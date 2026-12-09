@@ -23,7 +23,6 @@ type Props = {
   conFiltros: boolean;
   /** El botón de «Variables de control» (panel direccionable). */
   selector: ReactNode;
-  onElegirVariables: () => void;
   onIrAImportar: () => void;
   onQuitarFiltros: () => void;
   onReintentar: () => void;
@@ -63,8 +62,7 @@ export function TableroDePerfil(p: Props) {
         </div>
       ) : p.vacio === "sin-variables" ? (
         <div className="rec-contactos-vacio-caja" data-qa-geometry-capacity="owned">
-          <p>Elige qué columnas describen el perfil (como carrera, sexo o sede) para ver cómo se reparten los contactos.</p>
-          <PulsoButton variant="primary" size="sm" onClick={p.onElegirVariables}>Elegir variables de control</PulsoButton>
+          <p>Elige en "Variables de control" qué columnas describen el perfil (como carrera, sexo o sede) para ver cómo se reparten los contactos.</p>
         </div>
       ) : p.vacio === "sin-base" ? (
         <div className="rec-contactos-vacio-caja" data-qa-geometry-capacity="owned">

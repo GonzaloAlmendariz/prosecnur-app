@@ -35,9 +35,9 @@ export function proporcion(n: number, base: number): number | null {
 // cifras se alinean por la coma decimal y ninguna parece más redonda que otra.
 const PORCENTAJE = new Intl.NumberFormat("es-PE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** «34.5%», «33.0%»; sin base, «—». */
+/** "34.5 %", "33.0 %" (con espacio, como en el resto de la app); sin base, "—". */
 export function formatoPorcentaje(fraccion: number | null): string {
-  return fraccion === null || !Number.isFinite(fraccion) ? "—" : `${PORCENTAJE.format(fraccion * 100)}%`;
+  return fraccion === null || !Number.isFinite(fraccion) ? "—" : `${PORCENTAJE.format(fraccion * 100)} %`;
 }
 
 /** La tasa de respuesta de una categoría: quienes respondieron entre sus efectivos. */

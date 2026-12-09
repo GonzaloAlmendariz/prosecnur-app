@@ -148,81 +148,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
 }
 
-.rec-contactos-resumen {
-  display: grid;
-  gap: var(--pulso-space-3);
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  /* Las cuatro iguales entre sí y de alto intrínseco: si envuelven, cada fila
-     mide lo que la cifra más alta, nunca lo que el vecino de la cabeza. */
-  align-content: start;
-  grid-auto-rows: 1fr;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.rec-contactos-cifra {
-  background: var(--pulso-surface);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  display: grid;
-  gap: 4px;
-  grid-template-rows: auto auto 1fr;
-  min-height: 112px;
-  min-width: 0;
-  padding: var(--pulso-space-3) var(--pulso-space-4);
-  position: relative;
-}
-
-.rec-contactos-cifra::before {
-  background: var(--pulso-border-strong);
-  border-radius: var(--pulso-radius-chip);
-  content: "";
-  height: 3px;
-  left: var(--pulso-space-4);
-  position: absolute;
-  top: 0;
-  width: 28px;
-}
-
-.rec-contactos-cifra.is-acento::before {
-  background: var(--pulso-module-fieldkit);
-}
-
-.rec-contactos-cifra.is-aviso::before {
-  background: var(--pulso-warn-border);
-}
-
-.rec-contactos-cifra.is-exito::before {
-  background: var(--pulso-success-border);
-}
-
-.rec-contactos-cifra-titulo {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.rec-contactos-cifra-valor {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-kpi-size);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: -0.01em;
-  line-height: 1.1;
-}
-
-.rec-contactos-cifra-detalle {
-  align-self: end;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
-}
+.rec-contactos-resumen { min-width: 0; }
 
 .rec-contactos-enlace {
   background: var(--pulso-surface);
-  border: 1px solid var(--pulso-module-fieldkit-border);
+  border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   display: flex;
   flex-direction: column;
@@ -966,13 +896,6 @@ button.rec-contactos-dist-fila.is-on {
     gap: var(--pulso-space-3);
   }
 
-  .rec-contactos-cifra {
-    min-height: 96px;
-  }
-
-  .rec-contactos-cifra-valor {
-    font-size: var(--pulso-type-kpi-size);
-  }
 }
 
 /* Los interruptores de Contactos llevan el musgo del módulo (también dentro del
