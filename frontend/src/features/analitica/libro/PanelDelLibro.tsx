@@ -55,7 +55,8 @@ export function PanelDelLibro({
           </div>
           <PulsoButton variant="primary" onClick={onGenerar} disabled={generando}>
             <Play size={14} aria-hidden="true" />
-            Generar
+            {/* El botón dice qué sale: elegir el formato no cambia la vista previa (barrida 9 dic). */}
+            {formato === "pdf" ? "Generar PDF" : "Generar Excel"}
           </PulsoButton>
         </>
       )}
