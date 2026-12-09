@@ -30,7 +30,7 @@
   align-items: flex-start;
   padding: 9px;
   border: 1px solid var(--xls-border);
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ffffff;
   color: var(--pulso-text);
   text-align: left;
@@ -75,7 +75,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 20%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 8%, #ffffff);
   color: var(--pulso-primary);
 }
@@ -98,7 +98,7 @@
 .pulso-focus-choice-filter-head p code,
 .pulso-focus-choice-filter-code {
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 13%, var(--xls-border));
-  border-radius: 7px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 5%, #ffffff);
   color: var(--pulso-primary);
   font-family: ui-monospace, monospace;
@@ -123,7 +123,7 @@
   gap: 8px;
   padding: 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-success-fg) 17%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-success-bg) 34%, #ffffff);
   color: var(--pulso-success-fg);
 }
@@ -237,7 +237,7 @@
   gap: 8px;
   padding: 9px;
   border: 1px solid var(--xls-border);
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ffffff;
 }
 
@@ -412,7 +412,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-success-fg) 22%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-success-bg) 58%, #ffffff);
   color: var(--pulso-success-fg);
 }
@@ -520,7 +520,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   color: var(--pulso-primary);
 }

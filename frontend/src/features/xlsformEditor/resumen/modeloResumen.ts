@@ -225,11 +225,13 @@ export function minutos(segundos: number): string {
   return segundos < 60 ? "< 1" : String(Math.round(segundos / 60));
 }
 
-/** Duración como rango: del piso (lo que todos ven) al máximo (si se abre cada condición). "12–18 min" o "≈ 12 min" si coinciden (S14). */
+/** Duración como rango: del piso (lo que todos ven) al máximo (si se abre cada condición). "12 a 18 min", "hasta 4 min" si el piso no llega al
+ *  minuto, o "≈ 12 min" si coinciden (S14). Sin raya entre cifras (auditoría estética F7). */
 export function rangoMinutos(piso: number, maximo: number): string {
   const a = minutos(Math.min(piso, maximo));
   const b = minutos(Math.max(piso, maximo));
-  return a === b ? `≈ ${b} min` : `${a}–${b} min`;
+  if (a === b) return `≈ ${b} min`;
+  return a === "< 1" ? `hasta ${b} min` : `${a} a ${b} min`;
 }
 
 /** Duración legible: "< 1 min" o "~N min". */
@@ -374,22 +376,34 @@ export function pendientesParaPublicar(e: EntradaPendientes): Pendiente[] {
       ? {
           clave: "impreso",
           estado: "listo",
-          titulo: "El impreso tiene previa",
+          titulo: "Versión impresa al día",
           detalle: `${paginas ? `${plural(paginas, "página", "páginas")} en A4. ` : ""}Al día con el formulario.`,
           accion: { rotulo: "Ver", destino: { tipo: "impreso" } },
         }
       : {
           clave: "impreso",
           estado: estado === "vieja" ? "aviso" : "neutro",
-          titulo: estado === "vieja" ? "Vista previa de la versión impresa desactualizada" : "Versión impresa sin vista previa",
+          // Auditoría estética F7: el título largo se cortaba junto al enlace; la causa va en el detalle.
+          titulo: estado === "vieja" ? "Versión impresa desactualizada" : "Versión impresa sin vista previa",
           detalle: estado === "vieja"
-            ? "El formulario cambió después de generarla."
+            ? "El formulario cambió después de generar la vista previa."
             : "El número de páginas sale con el PDF.",
-          accion: { rotulo: "Abrir Versión impresa", destino: { tipo: "impreso" } },
+          accion: { rotulo: "Abrir", destino: { tipo: "impreso" } },
         },
   );
 
   return items;
+}
+
+const URGENCIA: Record<EstadoPendiente, number> = { error: 0, aviso: 1, neutro: 2, listo: 3 };
+
+/** F23 de la auditoría (2026-12-09): lo que falta va primero (errores, avisos, lo neutro) y lo que ya está en orden
+ *  después. El contador de la cabecera encabezaba una lista que abría con tildes verdes. El orden entre iguales se
+ *  conserva. */
+export function porUrgencia(items: readonly Pendiente[]): Pendiente[] {
+  return items.map((item, i) => ({ item, i }))
+    .sort((a, b) => URGENCIA[a.item.estado] - URGENCIA[b.item.estado] || a.i - b.i)
+    .map(({ item }) => item);
 }
 
 /** Cuántas filas de "Qué falta" piden algo: las que no están listas y llevan adónde resolverlo. Es el número del

@@ -190,11 +190,11 @@ export function TablaSecciones({ filas, kindDe, abierta, onAlternar, resaltada, 
           </table>
         </div>
       )}
-      <p className="pulso-xf-res-criterio">
+      {filas.length > 0 ? (<p className="pulso-xf-res-criterio">
         {sinCondiciones && filas.length > 0 ? "Ninguna sección tiene condiciones todavía. " : ""}
         Pesada: {Math.round(UMBRAL_SECCION_PESADA * 100)} % o más de las preguntas y {FACTOR_SOBRE_REPARTO_PAREJO} veces lo que
         le tocaría si todas las secciones tuvieran el mismo número.
-      </p>
+      </p>) : null}
     </Panel>
   );
 }

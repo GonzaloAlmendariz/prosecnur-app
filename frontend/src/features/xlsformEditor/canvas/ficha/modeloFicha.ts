@@ -272,8 +272,11 @@ export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 
 
 /** Avisos que la ficha muestra arriba. En una selección, «sin lista» y «lista sin opciones» ya los dice la tarjeta de
  * Respuesta con sus acciones: repetirlos en rojo encima es ruido (E11b). */
-export function avisosDeFicha<T extends { id: string }>(avisos: readonly T[], base: string): readonly T[] {
-  return esSeleccion(base) ? avisos.filter((a) => !/^catalog-(empty|missing)-/.test(a.id)) : avisos;
+export function avisosDeFicha<T extends { id: string }>(avisos: readonly T[], base: string, textoALaVista = false): readonly T[] {
+  // "La pregunta no tiene texto": con el campo de texto vacío en la misma ficha, el recuadro rojo sobra, y en una
+  // pregunta recién creada asustaba antes de escribir nada. La Estructura y la revisión del formulario lo siguen diciendo.
+  const sinTexto = textoALaVista ? avisos.filter((a) => !/^label-\d+$/.test(a.id)) : avisos;
+  return esSeleccion(base) ? sinTexto.filter((a) => !/^catalog-(empty|missing)-/.test(a.id)) : sinTexto;
 }
 
 /**

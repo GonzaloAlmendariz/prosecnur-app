@@ -71,7 +71,7 @@ describe("computeFormMetrics", () => {
 describe("formatRelativeSavedAt", () => {
   const now = 1_000_000_000_000;
   test("recién para diferencias menores a 45s", () => {
-    expect(formatRelativeSavedAt(now - 10_000, now)).toBe("recién");
+    expect(formatRelativeSavedAt(now - 10_000, now)).toBe("hace un momento");
   });
   test("minutos", () => {
     expect(formatRelativeSavedAt(now - 5 * 60_000, now)).toBe("hace 5 min");
@@ -87,7 +87,7 @@ describe("formatRelativeSavedAt", () => {
     expect(formatRelativeSavedAt(now - 70 * 86_400_000, now)).toBe("hace 2 meses");
   });
   test("timestamp futuro cae a recién", () => {
-    expect(formatRelativeSavedAt(now + 5_000, now)).toBe("recién");
+    expect(formatRelativeSavedAt(now + 5_000, now)).toBe("hace un momento");
   });
 });
 

@@ -130,8 +130,14 @@ export function formatSaveStatus(dirty: boolean, lastSavedAt: number | null, now
     if (lastSavedAt == null) return "Cambios sin guardar";
     return `Cambios sin guardar (último guardado ${formatRelativeTime(lastSavedAt, now)})`;
   }
-  if (lastSavedAt == null) return "Sin cambios";
+  if (lastSavedAt == null) return "Sin cambios desde que se abrió";
   return `Guardado ${formatRelativeTime(lastSavedAt, now)}`;
+}
+
+/** Lo que dice el chip: el mismo par que el proyecto y el Dashboard ("Guardado" y "Sin guardar", 2026-12-09). El
+ *  detalle con la hora va en el tooltip (`formatSaveStatus`). */
+export function etiquetaGuardado(dirty: boolean): string {
+  return dirty ? "Sin guardar" : "Guardado";
 }
 
 /** Convierte un timestamp ms epoch en frase tipo "hace 4 s" / "hace 2 min". */

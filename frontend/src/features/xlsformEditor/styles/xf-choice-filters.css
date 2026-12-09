@@ -23,7 +23,7 @@
   font-size: var(--pulso-type-body-size);
 }
 
-.xcf code { font-family: var(--xcf-mono); font-size: var(--pulso-type-caption-size); }
+.xcf code { font-family: var(--xcf-mono); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 /* Botones propios de la vista (fila de la lista, celda, tarjeta de intención): sin la forma del botón global. */
 .xcf-item,
@@ -78,7 +78,7 @@
   width: 100%;
   padding: 9px 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -106,6 +106,7 @@
   border-radius: 999px;
   background: var(--pulso-surface);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
   color: var(--pulso-text-soft);
   white-space: nowrap;
@@ -126,7 +127,7 @@
 }
 .xcf-detalle__cab { display: flex; flex-direction: column; gap: 6px; padding-top: 16px; }
 .xcf-detalle__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.xcf-detalle__codigo { padding: 1px 6px; border-radius: 5px; background: var(--pulso-surface-2); color: var(--pulso-text-soft); }
+.xcf-detalle__codigo { padding: 1px 6px; border-radius: 8px; background: var(--pulso-surface-2); color: var(--pulso-text-soft); }
 .xcf-esp { flex: 1 1 auto; }
 .xcf-detalle__meta .pulso-xf-editar-pie { padding: 0; border: 0; }
 .xcf-nota { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); margin: 0; }
@@ -251,7 +252,7 @@
   margin: 3px;
   padding: 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   cursor: pointer;
   transition: background-color var(--xcf-t) ease;
@@ -343,14 +344,17 @@
   color: var(--pulso-text-muted);
 }
 .xcf-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--pulso-text); }
-.xcf-busca:focus-within { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 0; }
+.xcf-busca:focus-within { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+/* El anillo es de la caja con la lupa; el estilo global de campos no le pone un segundo borde al de adentro. */
+.pulso-xlsform-frame .xcf-busca input:focus,
+.pulso-xlsform-frame .xcf-busca input:focus-visible { border: 0; outline: 0; box-shadow: none; }
 .xcf-input {
   box-sizing: border-box;
   width: 100%;
   min-height: 30px;
   padding: 4px 8px;
   border: 1px solid var(--pulso-border-strong);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--pulso-surface);
   font: inherit;
   color: var(--pulso-text);
@@ -429,7 +433,7 @@
   justify-items: start;
   gap: 8px;
   padding: 5px 8px;
-  border-radius: 6px;
+  border-radius: 8px;
   text-align: left;
   cursor: pointer;
 }
@@ -522,3 +526,41 @@
 .xfz-zona__cuerpo.is-matriz { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
 .xfz-zona__cuerpo.is-matriz > .xcf-matriz { flex: 1 1 0; min-height: 0; }
 .xfz-zona__cuerpo.is-matriz .xcf-matriz__marco { flex: 1 1 0; min-height: 160px; max-height: none; }
+
+/* ── Filtros sugeridos (2026-12-09): cascadas que el formulario trae sin declarar ── */
+.xcf-sugerencias {
+  flex: none;
+  padding: var(--pulso-space-3) 18px;
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-surface-2);
+}
+.xcf-sugerencias h3 {
+  margin: 0 0 var(--pulso-space-2);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.xcf-sugerencias ul {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xcf-sugerencia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  padding: 10px 14px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface);
+}
+.xcf-sugerencia__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.xcf-sugerencia__texto strong { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+.xcf-sugerencia__texto span { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); line-height: 1.4; }

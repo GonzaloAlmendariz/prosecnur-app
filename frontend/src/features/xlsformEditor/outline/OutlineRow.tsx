@@ -23,6 +23,7 @@ import { marcasNodo } from "../kit/marcasNodo";
 import { useContextoReglas } from "../kit/ContextoReglas";
 import { tituloPlano } from "../kit/CuerpoPanelMarca";
 import { typeLabel } from "../parsing/parseType";
+import { esMetadato, nombreAutomatico } from "../kit/tiposPregunta";
 import { previewKindLabel } from "../parsing/buildIndex";
 import { baseVisible } from "../ordenTabla/modeloOrdenTabla";
 import { definicionRol } from "../ocultos/modeloOcultos";
@@ -33,7 +34,13 @@ import { tituloPartible } from "./tituloPartible";
 export const ATAJOS_FILA = "Enter abre, Alt+↑ / Alt+↓ mueve, Insert o + agrega debajo";
 
 export function tituloDe(node: BuilderNode): string {
-  return stripMarkdown(node.label) || node.name || `fila_${node.rowIndex + 1}`;
+  const etiqueta = stripMarkdown(node.label);
+  // Un dato automático sin etiqueta se nombra por su tipo ("Inicio", "Fin", "Dispositivo") y su código va al lado,
+  // como en cualquier pregunta; antes el título era `start` y el tipo repetía "Inicio (automático)" (2026-12-09).
+  if ((!etiqueta || etiqueta === node.name) && node.kind === "question" && esMetadato(node.typeInfo.base)) return nombreAutomatico(node.typeInfo.base);
+  // Igual con un campo oculto con rol: se lee "Código del enlace personal" y su código `t` va al lado.
+  if ((!etiqueta || etiqueta === node.name) && node.rolOculto) return definicionRol(node.rolOculto).nombre;
+  return etiqueta || node.name || `fila_${node.rowIndex + 1}`;
 }
 
 export type OutlineRowProps = {
@@ -100,7 +107,6 @@ export const OutlineRow = memo(function OutlineRow({
         >
           <span className="pulso-outline-typeicon xfe-sello">
             <TypeIcon baseType={baseVisible(node)} size={14} />
-            {avisos?.length ? <PuntoAviso avisos={avisos} /> : null}
           </span>
           <span className="pulso-outline-text">
             <strong className="pulso-outline-title">{tituloPartible(titulo)}</strong>
@@ -108,15 +114,16 @@ export const OutlineRow = memo(function OutlineRow({
                 subtítulo recorta. Se lee entero o no se ve, nunca un fragmento con «…». */}
             <span className="pulso-outline-subtitle pulso-outline-subtitle--codigo">
               <span className="pulso-outline-kind">
-                {node.rolOculto ? definicionRol(node.rolOculto).nombre : node.kind === "question" ? typeLabel(baseVisible(node)) : previewKindLabel(node)}
+                {node.rolOculto ? (titulo === definicionRol(node.rolOculto).nombre ? "Campo oculto" : definicionRol(node.rolOculto).nombre) : node.kind === "question" ? (esMetadato(node.typeInfo.base) ? "Automático" : typeLabel(baseVisible(node))) : previewKindLabel(node)}
               </span>
-              {node.name && node.name !== stripMarkdown(node.label) ? (
+              {node.name && node.name !== titulo ? (
                 <span className="pulso-outline-codewrap">
                   <code className="pulso-outline-code">{node.name}</code>
                 </span>
               ) : null}
             </span>
           </span>
+          {avisos?.length ? <PuntoAviso avisos={avisos} /> : null}
         </div>
 
 
