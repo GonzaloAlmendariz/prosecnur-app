@@ -89,7 +89,7 @@ export function TerritorioEstructura({ territorios, confirmados, zonas, bloquead
                 onClick={() => setZonaFiltro(zonaFiltro === z.id ? null : z.id)}
               >
                 <span>{z.etiqueta}</span>
-                <b>{n ? `${n}/${z.ubigeos.length}` : z.ubigeos.length}</b>
+                <b>{`${n}/${z.ubigeos.length}`}</b>
               </button>
             );
           })}

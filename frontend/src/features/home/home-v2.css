@@ -869,7 +869,9 @@
   width: 100%;
   /* Toma el alto antes que los separadores del centrado: primero llenar filas hasta su techo. */
   flex: 10000 1 auto;
-  min-height: 0;
+  /* Piso = la suma de las filas (cada una minmax(222px, 1fr)). Con 0 la rejilla se encogía a 459 px en
+     1024x768 con siete módulos y las filas 3 y 4 quedaban debajo del pie; ahora la suite hace scroll. */
+  min-height: min-content;
   max-height: calc(var(--home-filas, 2) * var(--home-fila-techo, 330px) + (var(--home-filas, 2) - 1) * var(--home-gap));
   max-width: var(--home-ancho-contenido, calc(var(--home-cols, 4) * var(--home-ancho-col, 400px)));
   margin-inline: auto;

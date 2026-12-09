@@ -156,7 +156,7 @@ import { resolveUniversityClassroomTab, resolveUniversityLocalTab, universitySec
 import "./universidad/universidad-base.css";
 import "./calcMuestra.css";
 import { estrato, matrizEjemplo } from "./ComponenteTablas";
-import { AterrizajeDelPlanner, decidirAterrizaje } from "./AterrizajeDelPlanner";
+import { AterrizajeDelPlanner, decidirAterrizaje, indicadorDelAterrizaje } from "./AterrizajeDelPlanner";
 import { usePlannerModos } from "../estudio/usePlannerModos";
 import { AvisoDiferenciaDeTipo } from "./AvisoDiferenciaDeTipo";
 import { diferenciaDeTipo } from "./diferenciaDeTipo";
@@ -338,15 +338,6 @@ function railTitleForDesk(desk: ActiveDesk) {
   return "Tipo de estudio";
 }
 
-function deskSubtitleForDesk(desk: ActiveDesk) {
-  if (desk === "opinion_universitaria") return "Base institucional, cuotas, cursos-horario y seguimiento de aplicación.";
-  if (desk === "marco_disponible") return "Marco, método, selección y resultados.";
-  if (desk === "acreditacion") return "Grupos de informantes, canales, mínimos y reporte metodológico.";
-  if (desk === "territorial_handoff") return "Zonas, rutas y viviendas se resuelven en Hojas de ruta.";
-  if (desk === "legacy") return "Sesión antigua conservada para compatibilidad.";
-  return "Elige el tipo de muestra para abrir el cálculo.";
-}
-
 function railSectionsForDesk(desk: ActiveDesk): CalcMuestraSectionNavItem[] {
   if (desk === "opinion_universitaria") {
     return [
@@ -438,6 +429,8 @@ function chromeStatusForDesk({
   return { label: "Sin componentes", detail: "declara el marco", tone: "idle", icon: ClipboardList };
 }
 
+// El primer token se rotula "Modo", no "Tipo": el tipo es el de la Ficha ("Territorial aleatorio") y con el
+// mismo rótulo la barra decía "Tipo: Áreas y viviendas" encima de "Tipo fijado en la Ficha: Territorial aleatorio".
 export function chromeTokensForDesk({
   desk,
   estudio,
@@ -472,7 +465,7 @@ export function chromeTokensForDesk({
     const target = safeNumber(status?.selectedComp.resultado?.n_objetivo, 0);
     const selectedResultReady = status?.selectedResultReady ?? false;
     return [
-      { label: "Tipo", value: "Conglomerados en aulas", tone: "path" },
+      { label: "Modo", value: "Conglomerados en aulas", tone: "path" },
       { label: "Base", value: marcoTotal ? `${fmtInt(marcoTotal)} est.` : estratos.length ? `${fmtInt(estratos.length)} dominios` : "por validar", tone: marcoTotal ? "ready" : "working" },
       { label: "Cálculo", value: target ? `${fmtInt(target)} objetivo` : selectedResultReady ? "calculado" : "pendiente", tone: target || selectedResultReady ? "ready" : "working" },
       { label: "Cursos-horario", value: selectionReady ? "titulares + reemplazos" : comparisonReady ? "métodos listos" : "por seleccionar", tone: selectionReady ? "ready" : comparisonReady ? "working" : "neutral" },
@@ -482,7 +475,7 @@ export function chromeTokensForDesk({
   if (desk === "acreditacion") {
     const withChannel = componentes.filter((comp) => comp.canal_recojo !== "sin_definir").length;
     return [
-      { label: "Tipo", value: "Barridos por grupo", tone: "path" },
+      { label: "Modo", value: "Barridos por grupo", tone: "path" },
       { label: "Actores", value: componentes.length ? `${fmtInt(componentes.length)} componentes` : "sin actores", tone: componentes.length ? "ready" : "working" },
       { label: "Canales", value: `${withChannel}/${componentes.length || 0} definidos`, tone: componentes.length > 0 && withChannel === componentes.length ? "ready" : "working" },
       { label: "Salida", value: hasResult ? "metas listas" : productText, tone: hasResult ? "ready" : "neutral" },
@@ -491,16 +484,16 @@ export function chromeTokensForDesk({
 
   if (desk === "territorial_handoff") {
     return [
-      { label: "Tipo", value: "Áreas y viviendas", tone: "path" },
+      { label: "Modo", value: "Áreas y viviendas", tone: "path" },
       { label: "Base", value: "zonas/manzanas", tone: "ready" },
-      { label: "Tipo", value: "Hojas de Ruta", tone: "ready" },
+      { label: "Destino", value: "Hojas de ruta", tone: "ready" },
       { label: "Salida", value: "rutas y viviendas", tone: "neutral" },
     ];
   }
 
   if (desk === "legacy") {
     return [
-      { label: "Tipo", value: "Sesión anterior", tone: "path" },
+      { label: "Modo", value: "Sesión anterior", tone: "path" },
       { label: "Compatibilidad", value: "solo lectura", tone: "working" },
       { label: "Componentes", value: `${fmtInt(componentes.length)}`, tone: componentes.length ? "ready" : "neutral" },
       { label: "Salida", value: hasResult ? "conservada" : "migrar", tone: hasResult ? "ready" : "working" },
@@ -508,7 +501,7 @@ export function chromeTokensForDesk({
   }
 
   return [
-    { label: "Tipo", value: "Muestra general", tone: "path" },
+    { label: "Modo", value: "Muestra general", tone: "path" },
     { label: "Base", value: sourceReady ? "marco propio" : "por definir", tone: sourceReady ? "ready" : "working" },
     { label: "Método", value: firstComp ? compactTechniqueLabel(firstComp.tecnica) : "por elegir", tone: firstComp ? "ready" : "working" },
     { label: "Salida", value: hasResult ? "resultado listo" : productText, tone: hasResult ? "ready" : "neutral" },
@@ -2121,7 +2114,7 @@ export default function CalcMuestraPage() {
             contexto={
               desk === "sin_definir" ? (
                 <ChromeIndicatorGroup ariaLabel="Contexto del módulo">
-                  <ChromeIndicator label="Estudio" value={deskSubtitleForDesk(desk)} prioridad="alta" />
+                  <ChromeIndicator label="Estudio" value={indicadorDelAterrizaje(decidirAterrizaje(plannerModos, currentDesk, hasExistingDesk, plannerError))} prioridad="alta" />
                 </ChromeIndicatorGroup>
               ) : (
                 <ChromeIndicatorGroup ariaLabel="Resumen del recorrido muestral" resumen={desk === "opinion_universitaria" ? `${primaryChromeToken ? `${primaryChromeToken.label}: ${primaryChromeToken.value}, ` : ""}Etapa: ${(workspace.etapa ?? "propuesta") === "campo" ? "Campo" : "Propuesta"}` : undefined}>
@@ -2130,9 +2123,9 @@ export default function CalcMuestraPage() {
                       label={primaryChromeToken.label}
                       value={primaryChromeToken.value}
                       prioridad="alta"
-                      // El tipo abre el selector: mirar los otros tipos no borra nada.
+                      // Abre el selector de modos ("Modo": el tipo es el de la Ficha).
                       onClick={openStudyChooser}
-                      detalle="Ver los otros tipos de estudio"
+                      detalle="Ver los otros modos de Cálculo de muestra"
                     />
                   )}
                   {desk === "opinion_universitaria" && (

@@ -19,12 +19,14 @@ export function ResumenMarcoDeclarado({ marco }: { marco: CalcMuestraGeneralMarc
         <CifraMotor
           label="Estratos"
           value={conEstrato ? fmtInt(marco.estratos.length) : "Sin estrato"}
+          texto={!conEstrato}
           detalle={conEstrato ? `columna ${marco.columnas.estrato}` : "un solo grupo"}
         />
-        <CifraMotor label="Columnas" value={columnas} detalle="id, estrato y tamaño" monospace />
+        <CifraMotor label="Columnas" value={columnas} detalle="id, estrato y tamaño" texto />
         <CifraMotor
           label="Declarado"
           value={formatearFechaLocal(marco.declarado_at)}
+          texto
           detalle={marco.hoja ? `hoja ${marco.hoja}` : undefined}
         />
       </CifraFila>

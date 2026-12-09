@@ -166,7 +166,7 @@ export function RepartoAcreditacion({ componentes, workspace, onWorkspace }: {
             <div><strong>{fmtInt(datos.total)}</strong><small>{datos.extra > 0 ? `encuestas, ${fmtInt(datos.extra)} por el mínimo` : "encuestas"}</small></div>
             <div data-tono={datos.chicas.length ? "aviso" : undefined}><strong>{fmtInt(datos.chicas.length)}<span className="cmmp-de">/{fmtInt(datos.celdas)}</span></strong><small>{control ? "segmentos" : "celdas"} con menos de {fmtInt(datos.umbral)}</small></div>
             <div><strong>{fmtInt(menor?.n ?? 0)}</strong><small>segmento más chico, {menor?.categoria ?? ""}</small></div>
-            <div><strong>{menor?.margen == null ? "Sin margen" : `± ${(menor.margen * 100).toFixed(1)} %`}</strong><small>margen de ese segmento</small></div>
+            <div><strong>{menor?.margen == null ? "Sin margen" : `± ${(menor.margen * 100).toFixed(1)} pp`}</strong><small>margen de ese segmento</small></div>
           </div>
           <PulsoTable
             columnas={columnas}

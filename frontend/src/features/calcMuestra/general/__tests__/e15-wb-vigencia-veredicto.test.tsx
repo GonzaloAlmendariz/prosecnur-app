@@ -101,7 +101,7 @@ describe("P7 · Resultados abre con su veredicto", () => {
   it("Muestra general: margen alcanzado frente al pedido, con tono y título", () => {
     const ok = veredictoResultados({ modo: "marco_disponible", componentes: [calculado("g", "General")] });
     expect(ok).toMatchObject({ tono: "ok", titulo: "El n cumple el margen pedido" });
-    expect(ok?.detalle).toBe("234 completas, 390 a contactar; margen ±5.0 % frente a ±5.0 % pedido");
+    expect(ok?.detalle).toBe("234 completas, 390 a contactar; margen ±5.0 pp frente a ±5.0 pp pedido");
     const corto = veredictoResultados({
       modo: "marco_disponible",
       componentes: [calculado("g", "General", {}, { precision_alcanzada: 0.07 })],

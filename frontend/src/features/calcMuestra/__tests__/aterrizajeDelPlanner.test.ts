@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizarPlannerModos } from "../../../api/planner";
-import { decidirAterrizaje } from "../AterrizajeDelPlanner";
+import { decidirAterrizaje, indicadorDelAterrizaje } from "../AterrizajeDelPlanner";
 
 // ADR 0122 P2: Cálculo de muestra ya no pregunta el tipo de estudio; lo lee
 // del perfil declarado en el Planner.
@@ -34,5 +34,16 @@ describe("decidirAterrizaje", () => {
     const m = modos({ modo: "acreditacion", perfil: "acreditacion" });
     expect(decidirAterrizaje(m, "opinion_universitaria", true)).toMatchObject({ tipo: "cambiar", desk: "acreditacion" });
     expect(decidirAterrizaje(m, "acreditacion", true)).toEqual({ tipo: "al-dia", desk: "acreditacion" });
+  });
+});
+
+describe("indicadorDelAterrizaje", () => {
+  it("la barra dice lo mismo que la tarjeta, no pide elegir un tipo que ya fija la Ficha", () => {
+    const cuotas = normalizarPlannerModos({ perfiles: [], calc: {}, monitoreo: {}, material: {}, hojas_ruta: { modo: "cuotas" } });
+    const decision = decidirAterrizaje(cuotas, "sin_definir", false);
+    expect(decision.tipo).toBe("cuotas-en-hojas");
+    expect(indicadorDelAterrizaje(decision)).toBe("Territorial por cuotas, sin selección aleatoria");
+    expect(indicadorDelAterrizaje({ tipo: "cargando" })).not.toMatch(/Elige/);
+    expect(indicadorDelAterrizaje({ tipo: "sin-perfil" })).toBe("Falta declarar el tipo en la Ficha del estudio");
   });
 });

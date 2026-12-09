@@ -1189,20 +1189,24 @@
    confirmación a un click, jamás asignación silenciosa. */
 .cmv2-defi-var-motor {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   min-width: 0;
 }
 
+/* El nombre de la columna es el dato: en una línea con elipsis se leía "stud…" o "facu…". Ahora la frase
+   parte en dos líneas y el botón Confirmarla baja si no cabe. */
 .cmv2-defi-var-motor-copy {
+  flex: 1 1 140px;
+  min-width: 0;
   font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
   color: var(--pulso-text-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .cmv2-defi-var-motor-copy b {
+  overflow-wrap: anywhere;
   color: var(--pulso-text);
   font-weight: var(--pulso-weight-semibold);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

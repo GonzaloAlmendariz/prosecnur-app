@@ -54,7 +54,7 @@ export function MetaAcreditacion({
               <th scope="col" className="cmg-num">Población</th>
               <th scope="col" className="cmg-num">Respuesta esperada</th>
               <th scope="col" className="cmg-num">Meta</th>
-              <th scope="col" className="cmg-num">Margen <small className="cmg-th-nota">95 %</small></th>
+              <th scope="col" className="cmg-num">Margen <small className="cmg-th-nota"><abbr title="puntos porcentuales">pp</abbr>, 95 %</small></th>
               <th scope="col">Exige</th>
               <th scope="col">Técnica</th>
             </tr>
@@ -95,10 +95,10 @@ export function MetaAcreditacion({
                     {cuota && N > 1 ? (
                       <CampoMargen
                         margen={margen}
-                        etiqueta={`Margen de ${meta.label}`}
+                        etiqueta={`Margen de ${meta.label}, en puntos porcentuales`}
                         onMargen={(e) => { const n = metaPorMargen(e, N, 10); if (n != null) onComponente(comp.id, { meta: { valor: n, tipo: "cuota", origen: "usuario" } }); }}
                       />
-                    ) : <span className="cmg-sin-dato">{margen == null ? "" : `± ${(margen * 100).toFixed(1)} %`}</span>}
+                    ) : <span className="cmg-sin-dato">{margen == null ? "" : `± ${(margen * 100).toFixed(1)} pp`}</span>}
                   </td>
                   <td><Exige meta={metaN} N={N} esperada={esperada} /></td>
                   <td>

@@ -1022,7 +1022,8 @@ export default function HojasRutaMapaPage() {
                 <strong>{nombreDistrito(t.distrito)}</strong>
                 <small>
                   {fmt(t.poblacion)} habitantes, {fmt(t.manzanas)} manzanas
-                  {geometrias[t.ubigeo] ? "" : ", cargando el mapa…"}
+                  {/* Un distrito sin geometría (sinGeometria) decía "cargando el mapa…" para siempre. */}
+                  {geometrias[t.ubigeo] ? "" : sinGeometria.has(t.ubigeo) ? ", sin mapa de manzanas" : ", cargando el mapa…"}
                 </small>
               </li>
             ))}
