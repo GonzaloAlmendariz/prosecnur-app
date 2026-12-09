@@ -46,8 +46,16 @@ import { comparaEnLaPagina, type PlanDeComparar } from "./compararEnLaPagina";
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
 
+/**
+ * Tipos que en una columna (teléfono) piden su alto de partida y no solo el mínimo: su leyenda y los nombres del eje se
+ * parten en más líneas en el ancho angosto, y con el mínimo el dibujo quedaba en una franja de 80 px con los nombres
+ * del eje cortados.
+ */
+const ALTO_DE_PARTIDA_EN_UNA_COLUMNA: ReadonlySet<Bloque["tipo"]> = new Set(["lineas", "dispersion"]);
+
 /** Alto mínimo de cada tipo en una columna (teléfono); un título de sección, una fila. */
-const altoMinimo = (b: Bloque) => (esTituloDeSeccion(b) ? TAMANO_DE_SECCION.alto : CATALOGO[b.tipo].minAlto);
+const altoMinimo = (b: Bloque) =>
+  esTituloDeSeccion(b) ? TAMANO_DE_SECCION.alto : ALTO_DE_PARTIDA_EN_UNA_COLUMNA.has(b.tipo) ? CATALOGO[b.tipo].alto : CATALOGO[b.tipo].minAlto;
 
 /**
  * "Comparar por" del lector (`compararEnLaPagina.ts`). Con él, cada bloque que se compara por el cruce se dibuja en un

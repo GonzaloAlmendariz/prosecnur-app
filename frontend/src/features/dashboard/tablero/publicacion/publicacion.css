@@ -11,8 +11,8 @@
 .tablero-publicacion-subtitulo {
   margin: var(--pulso-space-4) 0 var(--pulso-space-2);
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .tablero-hoja-cab + .tablero-publicacion-subtitulo {
@@ -22,7 +22,8 @@
 .tablero-publicacion-nota {
   margin: var(--pulso-space-3) 0 0;
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
+  /* Lectura corrida: cuerpo (A8 de la pasada fina). */
+  font-size: var(--pulso-type-body-size);
   line-height: 1.45;
 }
 
@@ -46,6 +47,7 @@
 .tablero-publicacion-publicado small {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-publicacion-lista,
@@ -161,6 +163,7 @@
   min-width: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -579,6 +582,7 @@
   flex: none;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -587,4 +591,19 @@
    del peso en dos líneas, medía 18 px más que la de arriba (C2). */
 .tablero-publicacion-paquete .pulso-cifras-tarjeta {
   grid-auto-rows: 1fr;
+}
+
+/* A 1024 la hoja apila sus dos columnas y Contenido ocupa todo el ancho: las cuatro cifras caben en una fila. */
+@media (min-width: 760px) and (max-width: 1100px) {
+  .tablero-publicacion-paquete .pulso-cifras-tarjeta {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Pasada fina A8 (auditoría estética, 09-12): la línea de apoyo de un destino y las categorías del paquete son notas,
+   11.5/500. */
+.tablero-publicacion-destino-texto small,
+.tablero-publicacion-categorias > span,
+.tablero-publicacion-recorrido-cuenta {
+  font-weight: var(--pulso-type-caption-weight);
 }

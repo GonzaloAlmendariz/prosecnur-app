@@ -1,0 +1,65 @@
+/* Atajos del lienzo: la misma lista que "Atajos de la mesa" de Validación, con grupos. */
+.tablero-atajos-titulo {
+  margin: 0 0 var(--pulso-space-3);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-atajos-grupo + .tablero-atajos-grupo {
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-atajos-grupo-nombre {
+  margin: 0 0 var(--pulso-space-2);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-atajos-lista {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin: 0;
+}
+
+.tablero-atajos-lista > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-atajos-lista dt {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.tablero-atajos-lista dd {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-atajos-lista kbd {
+  display: inline-block;
+  min-inline-size: 14px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  text-align: center;
+}
+
+.tablero-atajos-gesto {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}

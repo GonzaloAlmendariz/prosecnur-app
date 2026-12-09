@@ -1,23 +1,23 @@
 {
   "navegacion_alias-instrumento": {
-    "marcado": "cef9da7524085b05f854385413aa6d843e1386856b01adb640583d7c9e4009b0"
+    "marcado": "ad7319bf6de4b09ded5ed337e56a2239045b9371912a20c04c054993ba43ab3e"
   },
   "navegacion_alias-limpieza": {
     "marcado": "f217301137ea720eba1c0104959b5becca39664b2623da8f8ef954c2b92c8e5f"
   },
   "navegacion_alias-panel-regla": {
-    "marcado": "0b6da22554788028617f38a5c7013885b665c93fbd2ce85309ed90c27e78e936"
+    "marcado": "26175310ade2e0c4eb133335ed9875f3bf6de6467083ef0d38423eddb899859e"
   },
   "navegacion_alias-reglas-custom": {
-    "marcado": "4c4f41fe3e2b85341ed8b72f4f86bc0847245a33316a1ba378d3b4601b5dba0f"
+    "marcado": "cf63b8bbf6a3110a74c45405c66121b1aa8c94c75e140128bf21b3181f1d723b"
   },
   "navegacion_clave-con-guion": {
-    "marcado": "c2144303c8e045b3da2be91715d6c087c3982a28e9bc8f4420675023f0532b43"
+    "marcado": "7ae542b33762aa0fb3886c5498c13ed2cdfec3cbd802a240e212e1b3443a716e"
   },
   "navegacion_clave-desconocida": {
     "marcado": "6b86f46c4fa9f4dca22b7e21d85630dd19c8a004a79b4b8f8e8ecd99bf9b4761"
   },
   "navegacion_recorrido": {
-    "marcado": "551b30451ae70c1faabe094c8e317928669e28f0f1512e22aa87d9bfc16cb946"
+    "marcado": "69dcf83aff1139a7d5cdc3aad386de067f6b93d3b34835886e8ec2cbc43fb60d"
   }
 }

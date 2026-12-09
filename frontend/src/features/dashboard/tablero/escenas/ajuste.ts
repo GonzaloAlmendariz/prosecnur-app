@@ -39,7 +39,9 @@ export const LINEAS_DE_ROTULO = [2, 3] as const;
 /** Hasta qué parte de su letra mayor baja un bloque para dejar sus rótulos en dos líneas antes de probar tres. */
 export const CEDE_LA_LETRA = 0.8;
 /** Rótulos de fila que no deben quedar cortados en una lámina mientras la letra pueda bajar. */
-const ROTULOS_QUE_NO_SE_CORTAN = ".tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-calor-rot, .tb-tabla-rot";
+// El rótulo de cada cifra de una fila también: con la letra mayor, tres cifras en una escena decían "¿Conoce la misión y
+// los…" en columnas de 70 px con media lámina vacía al lado (revisión del 2026-12-09).
+const ROTULOS_QUE_NO_SE_CORTAN = ".tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-calor-rot, .tb-tabla-rot, .tb-cifra-rot";
 
 /** ¿Algún rótulo de fila visible queda cortado en sus líneas? Mide por layout (alto de su caja frente a su contenido). */
 export function rotulosCortados(articulo: HTMLElement, rotulos: string = ROTULOS_QUE_NO_SE_CORTAN): boolean {

@@ -201,7 +201,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const [centroRef, centroCabe] = useCentroCabe(rotuloDelCentro, caja.w, caja.h);
   const principal = conCifraPrincipalActiva(bloque) && publicado && contexto.modo !== "lamina" ? cifraPrincipalDe(publicado, noSustantivasDe(contexto, variable), decimales) : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle} principal={principal ? <CifraPrincipal datos={principal} /> : null}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle} principal={principal ? <CifraPrincipal datos={principal} /> : null}>
       {segunCarga(carga, (res) => {
         if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
         if (situacion === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;

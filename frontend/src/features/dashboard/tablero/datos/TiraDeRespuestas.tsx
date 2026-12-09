@@ -17,9 +17,14 @@ export type TiraDeRespuestasProps = {
   estado: "cargando" | "listo" | "error";
   resultado: Resultado | null;
   suprimir: number;
+  /**
+   * Color de una opción (`var(--token)`), el que tendrá en sus gráficos y en la biblioteca de Diseño (colores por lista,
+   * `bloques/colorDeOpcion.ts`); `null` usa el tono de su posición.
+   */
+  colorDe?: (codigo: string | null) => string | null;
 };
 
-export function TiraDeRespuestas({ pregunta, estado, resultado, suprimir }: TiraDeRespuestasProps) {
+export function TiraDeRespuestas({ pregunta, estado, resultado, suprimir, colorDe }: TiraDeRespuestasProps) {
   const opciones = formatoConteoDe(pregunta.opciones.length, "opción", "opciones");
   if (pregunta.tipo === "multiple" && pregunta.opciones.length) return <ColumnasDeRespuestas pregunta={pregunta} estado={estado} resultado={resultado} opciones={opciones} />;
   if (pregunta.tipo !== "unica" && pregunta.tipo !== "escala") {
@@ -38,7 +43,7 @@ export function TiraDeRespuestas({ pregunta, estado, resultado, suprimir }: Tira
     <span className="tablero-datos-tira">
       <span className="tablero-datos-tira-barra" role="img" aria-label={`Respuestas de ${pregunta.etiqueta}: ${publicadas.map((c) => `${c.etiqueta} ${formatoPorcentaje(c.valor)}`).join(", ")}`}>
         {publicadas.map((c, i) => (
-          <i key={`${c.codigo ?? i}`} data-i={i % 6} style={{ flexGrow: c.valor ?? 0 }} title={`${c.etiqueta}: ${formatoPorcentaje(c.valor)}`} />
+          <i key={`${c.codigo ?? i}`} data-i={i % 6} style={{ flexGrow: c.valor ?? 0, ...(colorDe?.(c.codigo) ? { background: colorDe(c.codigo) ?? undefined } : {}) }} title={`${c.etiqueta}: ${formatoPorcentaje(c.valor)}`} />
         ))}
       </span>
       <span className="tablero-datos-tira-nota">
