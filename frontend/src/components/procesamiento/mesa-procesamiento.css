@@ -221,15 +221,13 @@
   font-weight: var(--pulso-weight-medium);
 }
 
-.pulso-cifra-pestana-punto {
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: var(--pulso-success-fg);
+/* El tono pinta el número, no un punto aparte (R13). La base ("/178") sigue tenue. */
+.pulso-cifra-pestana[data-tono="ok"] .pulso-cifra-pestana-numero {
+  color: var(--pulso-success-fg);
 }
 
-.pulso-cifra-pestana[data-tono="alerta"] .pulso-cifra-pestana-punto {
-  background: var(--pulso-warn-accent);
+.pulso-cifra-pestana[data-tono="alerta"] .pulso-cifra-pestana-numero {
+  color: var(--pulso-warn-fg);
 }
 
 .pulso-cifras-pestana-menu {

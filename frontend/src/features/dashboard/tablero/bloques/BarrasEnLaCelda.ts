@@ -21,16 +21,17 @@ import { useLayoutEffect, type RefObject } from "react";
  * la tabla cada fila de su cuerpo (la lista es el `tbody`; la fila de la base, en el `tfoot`, queda siempre) y en el
  * mapa de calor cada pregunta. Desde la revisión de la guía del 2026-12-08, también cada grupo del cruce apilado (y del
  * comparado en barras apiladas), cada opción del cruce agrupado (y de las barras pegadas) y cada dato de la ficha
- * técnica, y cada opción de la brecha por opción: en su celda mínima se desvanecían a media fila.
+ * técnica, y cada opción de la brecha por opción: en su celda mínima se desvanecían a media fila. Desde la tanda 10 del
+ * 2026-12-09, cada pregunta de la lista de valores del radar (`li[data-n]`).
  */
-export const FILAS = ":scope > .tb-barra, :scope > .tb-div-fila, :scope > .tb-escala-fila, :scope > tr, :scope > .tb-calor-fila, :scope > .tb-cruce-fila, :scope > .tb-agrupada, :scope > .tb-brecha-op-fila, :scope > div:has(> dt)";
+export const FILAS = ":scope > .tb-barra, :scope > .tb-div-fila, :scope > .tb-escala-fila, :scope > tr, :scope > .tb-calor-fila, :scope > .tb-cruce-fila, :scope > .tb-agrupada, :scope > .tb-brecha-op-fila, :scope > div:has(> dt), :scope > li[data-n]";
 
 /** El rótulo de una fila: el de su clase o, en la ficha técnica, el dato (`dt`) o la cabecera de su fila (`th`). */
 const ROTULOS = ".tb-barra-rot, .tb-escala-rot, .tb-tabla-rot, .tb-calor-rot, .tb-cruce-nombre, .tb-agrupada-rot";
 
 /** El nombre de una fila: el texto de su rótulo, sin la base que pueda llevar al lado. */
 function nombreDeFila(f: HTMLElement): string {
-  const rotulo = f.querySelector<HTMLElement>(ROTULOS) ?? f.querySelector<HTMLElement>(":scope > dt, :scope > th");
+  const rotulo = f.querySelector<HTMLElement>(ROTULOS) ?? f.querySelector<HTMLElement>(":scope > dt, :scope > th, :scope > span[title]");
   if (!rotulo) return "";
   return [...rotulo.childNodes]
     .filter((n) => n.nodeType === 3)

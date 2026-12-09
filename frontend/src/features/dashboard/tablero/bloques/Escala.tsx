@@ -273,6 +273,7 @@ export function Escala({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
     <BloqueMarco
       bloque={bloque}
       contexto={contexto}
+      datos={r}
       aviso={datos?.aviso ?? null}
       pie={datos?.pie ?? null}
       avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}

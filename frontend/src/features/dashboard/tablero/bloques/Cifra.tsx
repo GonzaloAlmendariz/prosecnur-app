@@ -220,7 +220,7 @@ export function Cifra({ bloque, carga, contexto }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const faltaFijar = contexto.modo === "editor" && codigoDelAspecto(bloque) === null && (r?.medida === "frecuencia" || r?.medida === "multiple");
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} avisos={r?.avisos} aviso={faltaFijar ? AVISO_FALTA_FIJAR : null}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} avisos={r?.avisos} aviso={faltaFijar ? AVISO_FALTA_FIJAR : null}>
       {segunCarga(
         carga,
         (res) => {
