@@ -96,36 +96,39 @@
 #' la causa y el arreglo; `ok = FALSE` con el primer problema encontrado.
 #' @keywords internal
 .cmail_kobo_veredicto <- function(variable, info, raiz_campana = NULL) {
-  no <- function(msg) list(ok = FALSE, mensaje = msg)
+  # `causa` dice a la UI qué arreglo ofrecer: "anonimo" se arregla desde la app
+  # (`collection_mail_kobo_permitir_anonimo`); el resto, en el formulario.
+  no <- function(msg, causa) list(ok = FALSE, mensaje = msg, causa = causa)
   if (!isTRUE(info$activo)) {
-    return(no("El formulario no está publicado en Kobo, así que el enlace no abre. Publícalo en Kobo y vuelve a revisar."))
+    return(no("El formulario no está publicado en Kobo, así que el enlace no abre. Publícalo en Kobo y vuelve a revisar.",
+              "no_publicado"))
   }
   campos <- info$campos
   i <- match(variable, campos$nombre)
   if (is.na(i)) {
     return(no(sprintf(paste("El formulario no tiene el campo \"%s\", así que Kobo no guardaría a quién corresponde cada",
                             "respuesta y nadie quedaría como \"Respondió\". Agrégale un campo oculto (tipo hidden)",
-                            "llamado \"%s\" y publícalo de nuevo."), variable, variable)))
+                            "llamado \"%s\" y publícalo de nuevo."), variable, variable), "sin_campo"))
   }
   if (!campos$tipo[[i]] %in% .CMAIL_KOBO_TIPOS_CAMPO) {
     return(no(sprintf("El campo \"%s\" es de tipo \"%s\" y el enlace no puede llenarlo. Cámbialo a oculto (hidden) y publica de nuevo.",
-                      variable, campos$tipo[[i]])))
+                      variable, campos$tipo[[i]]), "tipo_campo"))
   }
   if (isTRUE(campos$en_grupo[[i]])) {
     return(no(sprintf("El campo \"%s\" está dentro de un grupo y el enlace no llega a él. Sácalo del grupo, al inicio del formulario, y publica de nuevo.",
-                      variable)))
+                      variable), "en_grupo"))
   }
   raiz_campana <- as.character(raiz_campana %||% "")[1]
   if (!is.na(raiz_campana) && nzchar(raiz_campana) && !identical(raiz_campana, info$raiz)) {
     return(no(paste("Los enlaces de la campaña se generaron para otro formulario de Kobo. Vuelve a generarlos en",
-                    "Contactos › Enlace personal con este formulario.")))
+                    "Contactos › Enlace personal con este formulario."), "otro_formulario"))
   }
   if (!isTRUE(info$anonimo)) {
     return(no(paste("El formulario pide usuario y contraseña de Kobo, y quien abre el correo no los tiene. En Kobo,",
                     "abre el formulario, entra a Configuración › Compartir y activa que se puedan enviar respuestas sin",
-                    "iniciar sesión.")))
+                    "iniciar sesión."), "anonimo"))
   }
-  list(ok = TRUE, mensaje = sprintf("El formulario tiene el campo \"%s\" y acepta respuestas sin iniciar sesión: se sabrá quién respondió.", variable))
+  list(ok = TRUE, causa = "", mensaje = sprintf("El formulario tiene el campo \"%s\" y acepta respuestas sin iniciar sesión: se sabrá quién respondió.", variable))
 }
 
 # Hora de un envío en ISO con zona: `end` del formulario si existe (trae su
@@ -347,5 +350,48 @@ collection_mail_kobo_form_check <- function(sid, formulario = NULL, perfil = NUL
   if (!nzchar(formulario)) stop_api(422, "E_COLLECTION_MAIL_ENLACE_KOBO", "Elige el formulario de Kobo de la campaña.")
   info <- .cmail_kobo_leer(sid, formulario, perfil)$info
   verdict <- .cmail_kobo_veredicto(variable, info)
-  list(ok = TRUE, listo = isTRUE(verdict$ok), mensaje = verdict$mensaje, formulario = formulario, nombre = info$nombre)
+  list(ok = TRUE, listo = isTRUE(verdict$ok), mensaje = verdict$mensaje, causa = verdict$causa %||% "",
+       formulario = formulario, nombre = info$nombre)
+}
+
+# POST JSON a Kobo con el token. Aislada para reemplazarla en los tests.
+.cmail_kobo_http_post <- function(url, token, body) {
+  h <- .kobo_api_auth_handle(token)
+  curl::handle_setheaders(h, "Authorization" = paste("Token", token), "Accept" = "application/json",
+                          "Content-Type" = "application/json")
+  curl::handle_setopt(h, customrequest = "POST", copypostfields = jsonlite::toJSON(body, auto_unbox = TRUE))
+  res <- curl::curl_fetch_memory(url, handle = h)
+  list(status = as.integer(res$status_code))
+}
+
+#' `POST /api/recopiladores/mail-contacts/kobo-anonimo`: deja que el formulario
+#' reciba respuestas sin iniciar sesión, el permiso `add_submissions` del
+#' usuario anónimo de Kobo (lo mismo que el interruptor de Compartir en Kobo).
+#' Quien abre el correo no tiene cuenta de Kobo: sin esto el enlace pide
+#' usuario y contraseña. Devuelve la revisión del formulario después del cambio.
+#' @keywords internal
+collection_mail_kobo_permitir_anonimo <- function(sid, formulario = NULL, perfil = NULL, variable = NULL) {
+  .cmail_contactos_assert_local()
+  limpio <- function(x) { x <- trimws(as.character(x %||% "")[1]); if (is.na(x)) "" else x }
+  formulario <- limpio(formulario); perfil <- limpio(perfil)
+  if (!nzchar(formulario)) stop_api(422, "E_COLLECTION_MAIL_ENLACE_KOBO", "Elige el formulario de Kobo de la campaña.")
+  leido <- .cmail_kobo_leer(sid, formulario, perfil)
+  if (!isTRUE(leido$info$anonimo)) {
+    base <- .kobo_api_trim_base_url(leido$conn$base_url)
+    res <- tryCatch(
+      .cmail_kobo_http_post(sprintf("%s/api/v2/assets/%s/permission-assignments/", base, formulario), leido$conn$token,
+                            list(user = sprintf("%s/api/v2/users/AnonymousUser/", base),
+                                 permission = sprintf("%s/api/v2/permissions/add_submissions/", base))),
+      error = .cmail_kobo_error("E_MAILCHIMP_SYNC_KOBO", 502, "No se pudo cambiar el permiso en Kobo:"))
+    if (res$status %in% c(401L, 403L)) {
+      stop_api(409, "E_COLLECTION_MAIL_KOBO_PERMISO",
+               paste("Kobo no dejó cambiar el permiso: la cuenta conectada no es dueña del formulario o no puede",
+                     "administrarlo. Pide a quien lo creó que active en Kobo, Configuración › Compartir, que se",
+                     "puedan enviar respuestas sin iniciar sesión."))
+    }
+    if (res$status >= 400L) {
+      stop_api(502, "E_MAILCHIMP_SYNC_KOBO", sprintf("Kobo no cambió el permiso (HTTP %d). Vuelve a intentarlo.", res$status))
+    }
+  }
+  collection_mail_kobo_form_check(sid, formulario = formulario, perfil = perfil, variable = variable)
 }

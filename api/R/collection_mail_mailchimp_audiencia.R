@@ -203,6 +203,8 @@ collection_mail_mailchimp_audience_submit <- function(sid, campaign_id = NULL, l
   hook <- function(j) {
     res <- j$result_data
     if (is.list(res) && isTRUE(res$ok) && nzchar(ctl$sorteado_en)) .mreg_marcar_etiquetado(sid, ctl$campaign_id, ctl$sorteado_en)
+    # Lo subido queda en el proyecto para el recorrido de Envío por Mailchimp (collection_mail_mailchimp_ruta.R).
+    if (is.list(res) && isTRUE(res$ok)) .mruta_registrar_carga(sid, ctl$campaign_id, res)
     res
   }
   .mc_job_submit(sid, "recopiladores.mail_audience", "collection_mail_mailchimp_audience_job", input, on_complete = hook)

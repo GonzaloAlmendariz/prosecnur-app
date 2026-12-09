@@ -31,6 +31,7 @@ import {
   Presentation,
   Route,
   Search,
+  Send,
   ShieldAlert,
   Table2,
   Shuffle,
@@ -806,7 +807,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             tabs: [
               { id: "cronograma", label: "Cronograma del estudio", icon: Table2, to: "/material-campo?modo=correo&seccion=entrega&pestana=cronograma", layoutPolicy: "viewport" },
               { id: "calendario", label: "Calendario de envíos", icon: CalendarDays, to: "/material-campo?modo=correo&seccion=entrega&pestana=calendario", layoutPolicy: "viewport" },
-              { id: "audiencia", label: "Audiencia de Mailchimp", icon: Archive, to: "/material-campo?modo=correo&seccion=entrega&pestana=audiencia", layoutPolicy: "viewport" },
+              { id: "mailchimp", label: "Envío por Mailchimp", icon: Send, to: "/material-campo?modo=correo&seccion=entrega&pestana=mailchimp", layoutPolicy: "viewport" },
               { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=correo&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
             ],
           },

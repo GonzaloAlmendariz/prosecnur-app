@@ -138,6 +138,6 @@ export function problemaDeEtiquetas(template: Pick<MailTemplate, "fields">): Rec
 
 /** Qué hace cada plataforma con la audiencia y la salida, en una línea. */
 export const RESUMEN_DE_PLATAFORMA: Record<MailPlatform, string> = {
-  mailchimp: "Se importa como plantilla; la audiencia va aparte, en CSV.",
+  mailchimp: "La app sube los contactos a la audiencia y crea el borrador de cada envío; se envía desde Mailchimp.",
   surveymonkey: "Se pega como HTML personalizado; los contactos viven en el recopilador.",
 };

@@ -151,7 +151,14 @@ export type EncuestaGuardada = {
 
 export type FormularioDeKobo = { uid: string; nombre: string; url: string; envios: number };
 /** Revisión del formulario de Kobo elegido (ADR 0150 §4): `listo = false` trae la causa y el arreglo. */
-export type RevisionDeFormularioKobo = { listo: boolean; mensaje: string; formulario: string; nombre: string };
+export type RevisionDeFormularioKobo = {
+  listo: boolean;
+  mensaje: string;
+  formulario: string;
+  nombre: string;
+  /** Qué falta, para ofrecer su arreglo: "anonimo" se arregla desde la app; "" si está listo o no se sabe. */
+  causa: string;
+};
 
 export type PerfilDeKobo = {
   perfil: string;
@@ -475,6 +482,7 @@ export function normalizarRevisionDeFormularioKobo(valor: unknown): RevisionDeFo
     mensaje: texto(r.mensaje).trim(),
     formulario: texto(r.formulario).trim(),
     nombre: texto(r.nombre).trim(),
+    causa: texto(r.causa).trim(),
   };
 }
 

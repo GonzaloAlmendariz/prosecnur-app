@@ -155,6 +155,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_telefonica_drive(pr)           # ADR 0155 §3: generar y subir a Drive; fuera del modo público
     pr <- mount_telefonica_guion(pr)           # Guion de llamada de los operadores; fuera del modo público
     pr <- mount_mail_audiencia_columnas(pr)   # Vista previa de la carga a Mailchimp; fuera del modo público
+    pr <- mount_mail_ruta(pr)                  # Correo › Entrega › Envío por Mailchimp; fuera del modo público
     pr <- mount_recopiladores_seguimiento(pr)   # Correo › Seguimiento: archivar, prueba de horarios, correo personal
     pr <- mount_recopiladores_reglas(pr)        # Correo › Origen › Reglas: siempre reciben y grupo de control
     pr <- mount_recopiladores_medicion(pr)      # Correo › Seguimiento: flujo de respuesta y medición de las pruebas
