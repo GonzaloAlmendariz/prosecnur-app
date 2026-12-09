@@ -47,7 +47,7 @@ const TEXTO_DE_PERSONAS: Record<MailPlatform, { nota: string; sinLista: string }
     sinLista: "Sin destinatarios, la vista previa usa una persona de ejemplo y la audiencia no se puede exportar.",
   },
   surveymonkey: {
-    nota: "Los correos sólo van en contactos_surveymonkey.csv, dentro del paquete; aquí se muestran nombre y campos.",
+    nota: "Los correos solo van en contactos_surveymonkey.csv, dentro del paquete; aquí se muestran nombre y campos.",
     sinLista: "Sin lista, la vista previa usa una persona de ejemplo y el paquete sale sin el archivo de contactos.",
   },
 };
@@ -386,7 +386,7 @@ export function PanelDestinatarios({
                   </>
                 ) : null}
               </span>
-              {/* #12: sólo con lista hay una columna de nombre elegida arriba. */}
+              {/* #12: solo con lista hay una columna de nombre elegida arriba. */}
               <span className="rec-variables-linea">
                 <span className="rec-variables-linea-rotulo" aria-hidden>Columna</span>
                 {cargados ? (

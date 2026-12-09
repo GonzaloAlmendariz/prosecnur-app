@@ -532,6 +532,20 @@ describe("la sección entera", () => {
     expect(con).toContain('data-audit-ready="material-campo/correo/seguimiento/flujo"');
   });
 
+  it("las otras secciones vuelven a la campaña de la que se vino, cada una a su primera pestaña", () => {
+    useSeguimientoStore.setState({ estado: estado(1), carga: "lista", opciones: OPCIONES, error: "", errorOpciones: "" });
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={["/material-campo?modo=correo&campana=correo.a&seccion=seguimiento&pestana=respondieron"]}>
+        <SeguimientoShell pestana="respondieron" />
+      </MemoryRouter>,
+    );
+    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.a&amp;seccion=origen&amp;pestana=contactos"');
+    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.a&amp;seccion=entrega&amp;pestana=cronograma"');
+    // Sin campaña de origen, a la lista de campañas, no a un editor cualquiera.
+    const sin = pintar(<SeguimientoShell pestana="respondieron" />, estado(1));
+    expect(sin).not.toContain('href="/material-campo?modo=correo"');
+  });
+
   it("sin el estado todavía, no se declara lista", () => {
     const html = pintar(<SeguimientoShell pestana="respondieron" />, null);
     expect(html).not.toContain('data-audit-ready="material-campo/correo/seguimiento/respondieron"');

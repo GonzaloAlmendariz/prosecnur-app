@@ -1,4 +1,4 @@
-// Campaña telefónica › Origen, Material y Entrega (P10, ADR 0155 §1). Material guarda sólo la
+// Campaña telefónica › Origen, Material y Entrega (P10, ADR 0155 §1). Material guarda solo la
 // configuración del barrido; nombres y teléfonos viven en el archivo del operativo,
 // que Monitoreo telefónico lee como hoy.
 //
@@ -32,7 +32,7 @@ import { CargaDeBloque } from "../../../components/CargaDeBloque";
 type Datos = ReturnType<typeof useConfigTelefonica>;
 
 const TELEFONOS = [[1, "Uno"], [2, "Dos"], [3, "Tres"], [4, "Cuatro"]] as const;
-// T13: RMS dice «Observaciones»; PDM, MDV y CBI, «Observación». Monitoreo no lee esa columna.
+// T13: RMS dice "Observaciones"; PDM, MDV y CBI, "Observación". Monitoreo no lee esa columna.
 const OBSERVACIONES = ["Observación", "Observaciones"] as const;
 
 function Cargando({ datos, titulo }: { datos: Datos; titulo: string }) {
@@ -166,7 +166,7 @@ function ConfiguracionDeCasos({ datos, idLlave }: { datos: Datos; idLlave: strin
         <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><ShieldAlert size={16} aria-hidden /> Columnas sensibles</>}>
           <p className="rec-terr-nota">
             Una columna sensible, como el estatus legal, el documento o el correo, va marcada en rojo y no va al Sheets de los
-            operadores, donde de los datos personales sólo van nombre y teléfono; tampoco sale en ningún artefacto. Se guarda al elegir.
+            operadores, donde de los datos personales solo van nombre y teléfono; tampoco sale en ningún artefacto. Se guarda al elegir.
           </p>
           <div className="rec-tel-ajustes" data-qa-geometry-group="material-campo/telefonica/sensibles" data-qa-geometry-contract="intrinsic">
           {config.estratos.map((e) => (
@@ -211,7 +211,7 @@ export function AsignacionDeLaCampana({ datos, hrefOperadores }: { datos: Datos;
 export function LibroTelefonico({ datos, campaignId, hrefCasos }: { datos: Datos; campaignId: string; hrefCasos: string }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Libro de barrido" />;
-  // Igual que la plantilla (collection_barrido_plantilla.R): «Cod pulso» primero; Origen y Tanda sólo con backup;
+  // Igual que la plantilla (collection_barrido_plantilla.R): "Cod pulso" primero; Origen y Tanda solo con backup;
   // la cola de campo contigua y el reemplazo al final (T12). Las columnas se arman en DocumentoDelBarrido.
   return (
     <DocumentoDelBarrido

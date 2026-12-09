@@ -1,7 +1,7 @@
 // Unidades › Origen (E1e): de dónde sale la lista y qué cambió en la fuente.
 //
 // Puro: recibe la respuesta de `GET /api/recopiladores/origen` y devuelve lo que
-// se pinta. La pestaña no decide qué decir; sólo lo dibuja. Así cada frase se
+// se pinta. La pestaña no decide qué decir; solo lo dibuja. Así cada frase se
 // prueba sin montar React.
 //
 // Material de campo no decide las unidades: las recibe de otro módulo y las
@@ -193,7 +193,7 @@ export function vigenciaDelOrigen(origen: CollectionOrigen): VigenciaDelOrigen {
 // ---------------------------------------------------------------------------
 
 export type AccionActualizar = {
-  /** Primario sólo si hay algo que actualizar. */
+  /** Primario solo si hay algo que actualizar. */
   primaria: boolean;
   deshabilitada: boolean;
   /** Por qué no se puede, cuando no se puede. */
@@ -403,9 +403,9 @@ const VACIO_DEL_FILTRO: Readonly<Record<FiltroDeDiferencias, string>> = {
   roles: "Ninguna unidad cambió de rol.",
 };
 
-/** El vacío de la lista: dice por qué está vacía, no sólo que lo está. */
+/** El vacío de la lista: dice por qué está vacía, no solo que lo está. */
 export function vacioDeLaLista(origen: CollectionOrigen, filtro: FiltroDeDiferencias): string {
-  if (filtro === "todas" && origen.solo_corrida) return "Las unidades son las mismas; sólo cambió la corrida.";
+  if (filtro === "todas" && origen.solo_corrida) return "Las unidades son las mismas; solo cambió la corrida.";
   return VACIO_DEL_FILTRO[filtro];
 }
 
@@ -417,10 +417,10 @@ export function vacioDeLaLista(origen: CollectionOrigen, filtro: FiltroDeDiferen
  * Una línea en el resumen del plan que manda a Origen. Dos lecturas, una
  * decisión: `source_vigente` (del `/state`) dice si el plan es de OTRO sorteo;
  * el origen (por huella) dice si la fuente cambió aunque el sorteo sea el
- * mismo. Antes sólo leía lo primero y un aula cambiada en la misma corrida no
+ * mismo. Antes solo leía lo primero y un aula cambiada en la misma corrida no
  * avisaba aquí mientras Origen decía «La fuente cambió».
  *
- * `null` = nada que avisar. Sin origen leído todavía, sólo cuenta el sorteo.
+ * `null` = nada que avisar. Sin origen leído todavía, solo cuenta el sorteo.
  */
 /**
  * El plan coincide con la selección vigente (revamp v5): verde por conformidad, no por

@@ -247,7 +247,7 @@ function PasoPublicos() {
           <PulsoInput type="time" value={hasta} disabled={op.corriendo} onChange={(e) => setHoras({ desde, hasta: e.target.value })} onBlur={guardarHoras} />
         </PulsoField>
       </PulsoFieldRow>
-      <p className="rec-seg-nota">Los públicos con horario de oficina sólo reciben dentro de ese horario.</p>
+      <p className="rec-seg-nota">Los públicos con horario de oficina solo reciben dentro de ese horario.</p>
       {op.error ? <p className="rec-seg-error" role="alert">{op.error}</p> : null}
     </>
   );
