@@ -544,3 +544,24 @@
   line-height: 1.5;
   color: color-mix(in srgb, var(--pulso-surface) 72%, transparent);
 }
+
+/* En pantallas bajas la narración ocupa dos líneas y la sala cede margen: la escena conserva el alto que sus gráficos
+   necesitan (un mapa con su lista pasa a su forma corta si pierde más de unos 30 px). */
+@media (max-height: 820px) {
+  .tb-pres.con-narracion:has(.tb-trayecto) .tb-pres-cuerpo {
+    padding-top: var(--pulso-space-6);
+    padding-bottom: 112px;
+  }
+
+  .tb-narra {
+    bottom: 66px;
+    height: 44px;
+  }
+
+  .tb-narra-texto {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: var(--pulso-type-title-size);
+    line-height: 1.3;
+  }
+}
