@@ -197,6 +197,17 @@
   cursor: pointer;
 }
 
+/* Zona de clic de 24 px aunque el texto mida 18 (A16). */
+:where(.mon-dsc-codigo) {
+  position: relative;
+}
+
+.mon-dsc-codigo::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc(50% - 12px));
+}
+
 .mon-dsc-progres {
   display: block;
   color: var(--pulso-text-soft);
