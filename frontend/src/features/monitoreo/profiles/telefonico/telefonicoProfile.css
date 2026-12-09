@@ -61,7 +61,7 @@
  * Gráficos no encaja cajas: el campo se distingue por fondo y aire. */
 .is-telefonico-profile .mon-phone-source-slot-data span {
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-module-monitoring) 4%, var(--pulso-surface-2));
   padding: 7px 9px;
 }
@@ -96,7 +96,7 @@
 .is-telefonico-profile .mon-contract-block .mon-field-schedule-evidence-summary,
 .is-telefonico-profile .mon-contract-block .mon-field-schedule-evidence-days {
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-module-monitoring) 4%, var(--pulso-surface-2));
 }
 
@@ -134,7 +134,7 @@
 .is-telefonico-profile .mon-phone-quota-decision-path > span,
 .is-telefonico-profile .mon-phone-quota-summary > span {
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-module-monitoring) 4%, var(--pulso-surface-2));
 }
 
@@ -495,7 +495,7 @@
   gap: 10px;
   padding: 9px 11px;
   border: 1px solid color-mix(in srgb, var(--phone-kobo-portability) 22%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--phone-kobo-portability) 7%, #fff), rgba(255, 255, 255, 0.96)),
     var(--pulso-surface);
@@ -827,7 +827,7 @@
   gap: 5px 7px;
   min-height: 34px;
   padding: 6px 7px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .is-telefonico-profile .mon-phone-overview-grid .mon-phone-status-rank strong {
@@ -986,7 +986,7 @@
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, #0a6b8f 16%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), color-mix(in srgb, #e7f8fb 18%, #fff)),
     var(--pulso-surface);
@@ -1482,7 +1482,7 @@
   display: grid;
   gap: 2px;
   border: 1px solid color-mix(in srgb, #0a6b8f 14%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.76);
   padding: 7px 8px;
 }
@@ -1843,7 +1843,7 @@
 .is-telefonico-profile .mon-phone-advance-rule-console > section {
   align-content: center;
   gap: 2px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 8px;
 }
 
@@ -1872,7 +1872,7 @@
 .is-telefonico-profile .mon-phone-advance-rule-steps button {
   min-height: 48px;
   gap: 2px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 8px;
 }
 
@@ -1992,7 +1992,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-monitoring) 14%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), color-mix(in srgb, var(--pulso-module-monitoring-soft) 10%, #fff)),
     var(--pulso-surface);
@@ -2008,7 +2008,7 @@
   align-items: center;
   gap: 2px 8px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text);
   cursor: pointer;
@@ -2102,7 +2102,7 @@
   overflow: hidden;
   padding: 8px;
   align-content: start;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .is-telefonico-profile .mon-phone-layout--time {
@@ -2255,7 +2255,7 @@
   align-items: center;
   gap: 6px;
   border: 1px solid color-mix(in srgb, var(--phone-time-guide) 18%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--phone-time-guide) 6%, #fff);
   padding: 6px 8px;
 }
@@ -2330,7 +2330,7 @@
   justify-content: space-between;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--phone-time-case-tone) 14%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--phone-time-case-tone) 6%, #fff), rgba(255, 255, 255, 0.96)),
     var(--pulso-surface);
@@ -2367,7 +2367,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--phone-time-case) 18%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--phone-time-case) 5%, #fff);
   padding: 6px 8px;
 }
@@ -2495,7 +2495,7 @@
 
 .is-telefonico-profile .mon-phone-time-buckets article {
   min-height: 48px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 8px;
 }
 
@@ -2531,7 +2531,7 @@
 .is-telefonico-profile .mon-phone-time-cases {
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--phone-time-accent, var(--pulso-success-fg)) 16%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), color-mix(in srgb, var(--phone-time-accent, var(--pulso-success-fg)) 4%, #fff)),
     var(--pulso-surface);
@@ -2548,7 +2548,7 @@
   justify-content: space-between;
   gap: 10px;
   border: 1px solid color-mix(in srgb, var(--phone-time-accent, var(--pulso-success-fg)) 14%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.94);
   padding: 6px 8px;
   backdrop-filter: blur(14px);
@@ -3052,7 +3052,7 @@
   justify-content: space-between;
   gap: 8px;
   border: 1px solid color-mix(in srgb, #0a6b8f 10%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, #e7f8fb 34%, #fff);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
@@ -3095,7 +3095,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--field-day-tone) 16%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--field-day-tone) 4%, #fff);
   padding: 7px 8px;
   min-height: 58px;
@@ -3164,7 +3164,7 @@
   align-items: stretch;
   gap: 8px;
   border: 1px solid color-mix(in srgb, #0a6b8f 18%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(90deg, color-mix(in srgb, #e7f8fb 34%, #fff), rgba(255, 255, 255, 0.94) 38%),
     var(--pulso-surface);
@@ -3378,7 +3378,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--phone-consulted-accent) 18%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--phone-consulted-accent) 6%, #fff);
   padding: 8px 9px;
   color: var(--phone-consulted-accent);
@@ -3568,7 +3568,7 @@
   align-items: center;
   gap: 3px 8px;
   border: 1px solid color-mix(in srgb, var(--phone-crossing-accent) 18%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--phone-crossing-accent) 6%, #fff);
   padding: 7px 9px;
 }
@@ -3719,7 +3719,7 @@
   grid-template-columns: minmax(150px, 0.9fr) minmax(140px, 0.8fr) minmax(180px, 1fr);
   gap: 8px;
   border: 1px solid color-mix(in srgb, #b97611 18%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, #fff8ea 58%, #fff);
   padding: 9px;
   color: inherit;

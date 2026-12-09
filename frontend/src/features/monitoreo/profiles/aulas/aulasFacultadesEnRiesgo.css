@@ -27,7 +27,7 @@
   align-items: center;
   gap: 10px;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   /* El riesgo en el borde y no en el fondo: el fondo de color convierte una
      lista de cuatro en una alarma y las dos no piden la misma urgencia. */

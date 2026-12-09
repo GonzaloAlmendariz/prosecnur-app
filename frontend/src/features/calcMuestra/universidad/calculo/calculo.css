@@ -27,7 +27,7 @@
   align-content: start;
   padding: 16px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
 }
 
@@ -75,7 +75,7 @@
   align-items: flex-start;
   padding: 10px 12px;
   border: 1px solid var(--pulso-danger-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-danger-bg) 65%, transparent);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.45;
@@ -111,7 +111,7 @@
   align-items: flex-start;
   padding: 10px 12px;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-warn-bg) 65%, transparent);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.45;
@@ -532,7 +532,7 @@
   border: 1px solid var(--pulso-warn-border);
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   padding: 9px 12px;
   font-size: var(--pulso-type-caption-size);
   line-height: 1.5;
@@ -655,7 +655,7 @@
 .cmv2-university-desk .rec-formula > .cmv2-uni-formula {
   gap: 6px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .cmv2-university-desk .rec-formula .cmv2-uni-formula-body {
@@ -688,7 +688,7 @@
   gap: 0;
   overflow: hidden;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .cmv2-university-desk .rec-formula > .cmv2-uni-cifra-fila .cmv2-uni-cifra {
@@ -904,7 +904,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   border: 1px solid var(--cmv2-accent-border, var(--cmv2-border));
   background: var(--cmv2-accent-soft, var(--pulso-surface-2));
   box-shadow: 0 8px 20px color-mix(in srgb, var(--cmv2-accent) 12%, transparent);
@@ -1034,7 +1034,7 @@
   display: grid;
   gap: 2px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--cmv2-border, var(--pulso-border));
   background: var(--cmv2-surface-raised, var(--pulso-surface));
 }
@@ -1172,7 +1172,7 @@
 .cmv2-sindecision-aviso {
   margin: 0 0 12px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--pulso-warn-accent);
   background: color-mix(in srgb, var(--pulso-warn-bg) 60%, var(--pulso-surface));
   min-width: 0;

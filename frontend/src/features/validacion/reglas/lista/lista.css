@@ -153,7 +153,7 @@
   max-width: none;
   margin: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: none;
   box-shadow: none;
   color: var(--pulso-text);
@@ -476,7 +476,7 @@
   margin: 0;
   padding: var(--pulso-space-3) var(--pulso-space-4);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   font: inherit;
@@ -509,7 +509,7 @@ button.pulso-rl-sentido {
   margin: 0;
   padding: var(--pulso-space-3) var(--pulso-space-4);
   overflow-x: auto;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -584,7 +584,7 @@ button.pulso-rl-sentido {
   margin: 0;
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: none;
   color: var(--pulso-text);
   font: inherit;

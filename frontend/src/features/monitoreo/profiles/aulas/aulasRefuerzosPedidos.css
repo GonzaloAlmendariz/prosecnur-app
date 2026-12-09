@@ -32,7 +32,7 @@
   display: grid;
   gap: 1px;
   padding: 6px 9px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   border: 1px solid transparent;
   min-width: 0;
@@ -65,7 +65,7 @@
   align-items: center;
   gap: 10px;
   padding: 5px 8px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   min-width: 0;
 }

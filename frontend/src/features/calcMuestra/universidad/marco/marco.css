@@ -752,7 +752,7 @@
   gap: 0;
   overflow: hidden;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
 }
 
@@ -810,7 +810,7 @@
   margin-bottom: 14px;
   padding: 12px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
 }
 
@@ -890,7 +890,7 @@
   height: 28px;
   padding: 0 26px 0 10px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-control-bg, var(--cmv2-surface));
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -942,7 +942,7 @@
   max-width: 240px;
   padding: 0 26px 0 10px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-control-bg, var(--cmv2-surface));
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -955,7 +955,7 @@
   height: 28px;
   padding: 0 12px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-surface);
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
@@ -985,7 +985,7 @@
   align-items: center;
   gap: 10px;
   padding: 6px 4px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .cmv2-ch-sexo-row:nth-child(odd) {
@@ -1762,7 +1762,7 @@
      scroll de esta pestaña es el tab-panel (regla No Scroll Jail); una lista
      larga se recorre con la página, no contra ella. */
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 .cmv2-aulas-finales-row {

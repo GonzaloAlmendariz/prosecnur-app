@@ -81,7 +81,7 @@
   height: 26px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-title-size);
   font-weight: 700;
   color: var(--pulso-text-soft);
@@ -161,7 +161,7 @@
 .hr-lienzo-cursor {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--pulso-text) 14%, transparent);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);

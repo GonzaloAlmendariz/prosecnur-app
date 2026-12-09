@@ -358,7 +358,7 @@
   min-height: 44px;
   padding: 7px 9px;
   border: 1px solid color-mix(in srgb, var(--cmv2-border) 88%, transparent);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 92%, var(--cmv2-accent-soft));
   transition:
     background var(--motion-dur-fast) var(--motion-ease-out),
@@ -642,7 +642,7 @@
   display: grid;
   gap: 0;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   overflow: clip;
 }
 
@@ -979,7 +979,7 @@
 .cmv2-crit-scope-icon {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .cmv2-crit-scope-copy h3 {
@@ -1158,7 +1158,7 @@
   gap: 0;
   margin-top: 10px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   overflow: clip;
 }
 .cmv2-crit-minfac-head,
@@ -1566,7 +1566,7 @@
   grid-template-columns: minmax(0, 1.5fr) minmax(90px, 0.9fr) minmax(0, 1.1fr) minmax(0, auto);
   gap: 0;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   overflow: clip;
 }
 .cmv2-crit-tsf-row {
@@ -1895,7 +1895,7 @@
 .cmv2-crit-recorte-medido {
   margin: 0 0 10px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.45;
   color: var(--pulso-text-muted);
@@ -1926,7 +1926,7 @@
 .cmv2-crit-capa {
   margin: 0 0 10px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--cmv2-border) 16%, transparent);
   border: 1px solid var(--cmv2-border);
 }
@@ -1945,7 +1945,7 @@
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   border: 1px solid var(--cmv2-border);
 }
@@ -1997,7 +1997,7 @@
 .cmv2-salud-card {
   margin: 0 0 14px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--cmv2-border);
   background: color-mix(in srgb, var(--cmv2-border) 16%, transparent);
 }
@@ -2027,7 +2027,7 @@
 /* Sin franja lateral de acento: la fila se separa con su borde completo. */
 .cmv2-salud-crit {
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   border: 1px solid color-mix(in srgb, var(--pulso-warn-accent) 45%, var(--cmv2-border));
   min-width: 0;
@@ -2091,7 +2091,7 @@
 .cmv2-ficha-card {
   margin: 0 0 14px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--cmv2-border);
   background: var(--pulso-surface);
   min-width: 0;
@@ -2182,7 +2182,7 @@
   gap: 10px;
 }
 .cmv2-ficha {
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid var(--cmv2-border);
   background: color-mix(in srgb, var(--cmv2-border) 12%, transparent);
   min-width: 0;

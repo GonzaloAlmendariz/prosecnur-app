@@ -73,7 +73,7 @@
   gap: 2px;
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -192,7 +192,7 @@
   grid-auto-flow: column;
   gap: 2px;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
   box-shadow: inset 0 0 0 1px var(--pulso-border);
 }
@@ -201,7 +201,7 @@
   min-height: 26px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   box-shadow: none;
   color: var(--pulso-text-soft);
@@ -283,7 +283,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-faint);
   cursor: pointer;
@@ -350,7 +350,7 @@
   height: 32px;
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   font: inherit;
 }
@@ -659,7 +659,7 @@
   height: 36px;
   padding: 0 var(--pulso-space-3);
   border: 1px solid var(--pulso-border-strong);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -677,7 +677,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0 var(--pulso-space-4) var(--pulso-space-4);
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
 }
 

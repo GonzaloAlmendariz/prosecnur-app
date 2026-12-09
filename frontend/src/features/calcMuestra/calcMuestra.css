@@ -1765,7 +1765,7 @@
    error conservan su prominencia. */
 .cmv2-main > .pulso-alert-info {
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text-soft, var(--pulso-text-muted));
   background: color-mix(in srgb, var(--pulso-info-bg) 45%, transparent);
@@ -4074,7 +4074,7 @@
    una franja compacta: informa sin ocupar una banda entera de la pestaña. */
 .cmv2-frame .cmv2-main > .pulso-alert {
   padding: 7px 11px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   font-size: var(--pulso-type-body-size);
   line-height: 1.45;
   align-items: center;

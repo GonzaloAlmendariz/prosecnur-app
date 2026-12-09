@@ -18,7 +18,7 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), #fff 88%),
     var(--sheet-soft);
   border: 1px solid var(--sheet-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   box-shadow:
     0 1px 2px rgba(15, 23, 42, 0.06),
     0 14px 34px rgba(15, 23, 42, 0.06),
@@ -133,7 +133,7 @@
   align-items: center;
   background: #fff;
   border: 1px solid var(--sheet-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   box-sizing: border-box;
   display: inline-flex;
@@ -613,7 +613,7 @@
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 24%, #fff 76%));
   border: 1px solid var(--sheet-border, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   box-shadow:
     0 1px 2px rgba(15, 23, 42, 0.04),
     inset 0 1px 0 rgba(255, 255, 255, 0.82);
@@ -806,7 +806,7 @@
   width: 100%;
   padding: 6px 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   cursor: pointer;
   text-align: left;
@@ -868,7 +868,7 @@
 .pulso-sheet-filter-range input {
   padding: 6px 8px;
   border: 1px solid var(--pulso-border, #e2e7f0);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface, #fff);
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text, #17212f);

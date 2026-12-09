@@ -81,7 +81,7 @@
   height: 32px;
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
