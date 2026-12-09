@@ -15,9 +15,11 @@ import type {
   SlideMetadata,
 } from "../../api/client";
 import { useLocation, useNavigate } from "react-router-dom";
-import { usePanelDireccionable } from "../../lib/navegacion/paneles";
+import { searchConPanel, usePanelDireccionable } from "../../lib/navegacion/paneles";
+import { conNivel } from "../../lib/navegacion/direccion";
 import GraficadorPicker from "./GraficadorPicker";
 import {
+  PANEL_AVISOS_INFORME,
   PANEL_BIBLIOTECA_GRAFICADORES,
   searchDePanelRetirado,
 } from "./panelesGraficos";
@@ -76,11 +78,14 @@ export function slideAcceptsGraphSlot(
 }
 
 export function GraficosLibrariesHost({ children }: { children: ReactNode }) {
-  useAnuncioAvisosPlan();
   // G10 (2026-11-14): la Biblioteca de modelos se retiró. Su enlace viejo abre el selector de Tipo de lámina para
   // insertar; mientras se reescribe la dirección no se montan las pestañas, que leerían el panel viejo.
   const location = useLocation();
   const navigate = useNavigate();
+  // R22: el recordatorio de los avisos del plan lleva a Láminas con el panel de Avisos abierto.
+  useAnuncioAvisosPlan(() => {
+    navigate({ pathname: "/graficos", search: searchConPanel(conNivel(location.search, "pestana", "laminas"), PANEL_AVISOS_INFORME) });
+  });
   const searchReemplazo = searchDePanelRetirado(location.search);
   useEffect(() => {
     if (searchReemplazo === null) return;
