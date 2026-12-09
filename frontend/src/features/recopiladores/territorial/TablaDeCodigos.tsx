@@ -80,17 +80,19 @@ export function TablaDeCodigos({ f }: Props) {
       id: "uso",
       encabezado: "Se usa",
       ancho: 90,
-      celda: (c) => (
+      // Un fijo siempre se usa: se dice en texto, no con un interruptor apagado que parece roto (auditoría M22).
+      celda: (c) => (c.tipo === "fijo" ? (
+        <span className="rec-terr-codigo-siempre" aria-describedby={NOTA_FIJOS}>Siempre</span>
+      ) : (
         <PulsoSwitch
           size="sm"
           ariaLabel={`Usar código ${c.codigo}`}
           checked={c.se_usa}
-          disabled={c.tipo === "fijo" || guardando}
-          describedBy={c.tipo === "fijo" ? NOTA_FIJOS : undefined}
+          disabled={guardando}
           title={c.tipo === "propio" ? "Al apagarlo se quita de la lista" : undefined}
           onCheckedChange={(v) => { void guardar(c.tipo === "propio" ? { propios: sinPropio(formatos, c.codigo) } : { en_uso: conUso(formatos, c.codigo, v) }); }}
         />
-      ),
+      )),
     },
   ];
 
