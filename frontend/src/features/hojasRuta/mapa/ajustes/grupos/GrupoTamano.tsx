@@ -1,5 +1,6 @@
 import type { HojasRutaIntegratedConfig, HojasRutaSampleSizeConfig } from "../../../../../api/hojasRuta";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
+import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
 import { visitasCap, visitasPorRuta } from "../../../seleccion/visitas";
 import { fuenteDelReparto } from "../../muestra/BaseReparto2025";
@@ -93,26 +94,35 @@ export function GrupoTamano({ config, resultado: r, bloqueado, guardando, margen
           <h4>Supuestos</h4>
           <div className="hr-muestra-dos">
             <Numero etiqueta="Resultado esperado (p)" sufijo="%" valor={Math.round(s.expected_proportion * 1000) / 10} min={0.1} max={99.9} paso={5} deshabilitado={ed} onCambio={(v) => cambiarS({ expected_proportion: Math.min(0.999, Math.max(0.001, v / 100)) })} />
-            <Numero etiqueta="Respuesta esperada" sufijo="%" valor={Math.round(s.response_rate * 100)} min={1} max={100} paso={5} deshabilitado={ed} onCambio={(v) => cambiarS({ response_rate: Math.min(1, Math.max(0.01, v / 100)) })} ayuda={`${fmt(r.contactos)} contactos`} />
+            <Numero etiqueta="Respuesta esperada" sufijo="%" valor={Math.round(s.response_rate * 100)} min={1} max={100} paso={5} deshabilitado={ed} onCambio={(v) => cambiarS({ response_rate: Math.min(1, Math.max(0.01, v / 100)) })} ayuda={`${fmt(r.contactos)} contactos para lograr ${fmt(r.nUsado)} entrevistas`} />
           </div>
           <div className="hr-muestra-dos">
             <Numero etiqueta="Viviendas ocupadas" sufijo="%" valor={Math.round((s.ocupacion ?? 1) * 100)} min={5} max={100} paso={5} deshabilitado={ed} onCambio={(v) => cambiarS({ ocupacion: Math.min(1, Math.max(0.05, v / 100)) })} />
             <div className="hr-muestra-campo">
               <small>Visitas por ruta</small>
-              <strong className="hr-muestra-visitas">{visitasPorRuta(ruta, { respuesta: s.response_rate, ocupacion: s.ocupacion ?? 1 })}</strong>
+              <output className="hr-muestra-visitas">{visitasPorRuta(ruta, { respuesta: s.response_rate, ocupacion: s.ocupacion ?? 1 })}</output>
               <span className="hr-mapa-nota">hasta {visitasCap(ruta, { respuesta: s.response_rate, ocupacion: s.ocupacion ?? 1 })} en el 90 % de las rutas, para {ruta} entrevistas</span>
             </div>
           </div>
           <div className="hr-muestra-campo">
             <small>Efecto de diseño (DEFF)</small>
-            <div className="hr-mapa-chips hr-muestra-deff" role="group" aria-label="Efecto de diseño (DEFF)">
-              {DEFF_TIPICOS.map(([v, rotulo]) => (
-                <button key={v} type="button" className="hr-mapa-zona" aria-pressed={s.design_effect === v} data-estado={s.design_effect === v ? "todo" : undefined} disabled={ed} onClick={() => cambiarS({ design_effect: v, design_effect_fuente: "manual", icc_aplicado: null })}>
-                  <span>{rotulo}</span>
-                  <b>{v.toFixed(1)}</b>
-                </button>
-              ))}
-            </div>
+            {/* Gonzalo, 2026-12-09: las fichas de DEFF salían disparejas (la elegida sin borde). Es una elección entre
+                cuatro valores: va con el mismo segmentado que "Lógica del N". */}
+            <GlidingRadioGroup
+              value={s.design_effect}
+              options={DEFF_TIPICOS}
+              getOptionValue={(o) => o[0]}
+              onValueChange={(v) => cambiarS({ design_effect: v, design_effect_fuente: "manual", icc_aplicado: null })}
+              className="hr-muestra-opciones hr-muestra-deff"
+              aria-label="Efecto de diseño (DEFF)"
+              getOptionProps={() => ({ disabled: ed })}
+            >
+              {(o) => (
+                <span>
+                  {o[1]} <b>{o[0].toFixed(1)}</b>
+                </span>
+              )}
+            </GlidingRadioGroup>
           </div>
           <p className="hr-mapa-nota">
             {s.design_effect_fuente === "icc_biblioteca" && s.icc_aplicado
@@ -121,15 +131,16 @@ export function GrupoTamano({ config, resultado: r, bloqueado, guardando, margen
                 ? "Escrito a mano."
                 : s.design_effect_fuente === "legado"
                   ? "Heredado de la versión anterior del estudio: no se sabe de dónde salió."
-                  : "Por declarar: elige un valor."}
+                  : `Sin declarar: se calcula con ${deff.valor} hasta que elijas un valor.`}
           </p>
           <IccPanel config={config} deshabilitado={ed} onAplicar={(ss) => cambiar({ sample_size: ss })} />
           <div className="hr-muestra-guia">
             <small>Guía: con {ruta} entrevistas por ruta, DEFF ≈ 1 + ({ruta} − 1) × ICC</small>
             <div className="hr-mapa-chips">
               {[0.02, 0.05, 0.1].map((icc) => (
-                <button key={icc} type="button" className="hr-mapa-zona" disabled={ed} onClick={() => cambiarS({ design_effect: deffPorIcc(ruta, icc), design_effect_fuente: "manual", icc_aplicado: null })}>
-                  <span>ICC {formatoDecimal(icc, 3)} → {formatoDecimal(deffPorIcc(ruta, icc), 3)}</span>
+                <button key={icc} type="button" className="hr-mapa-zona" aria-pressed={s.design_effect === deffPorIcc(ruta, icc)} data-estado={s.design_effect === deffPorIcc(ruta, icc) ? "todo" : undefined} disabled={ed} onClick={() => cambiarS({ design_effect: deffPorIcc(ruta, icc), design_effect_fuente: "manual", icc_aplicado: null })}>
+                  <span>ICC {formatoDecimal(icc, 3)}</span>
+                  <b>DEFF {formatoDecimal(deffPorIcc(ruta, icc), 3)}</b>
                 </button>
               ))}
             </div>
