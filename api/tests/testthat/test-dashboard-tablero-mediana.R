@@ -86,16 +86,16 @@ test_that("con peso, la mediana es la ponderada de Analítica y cambia frente a 
   expect_false(identical(celda$valor, sin_peso))
 })
 
-test_that("con peso es el primer valor cuyo peso acumulado alcanza la mitad; sin peso no interpola", {
+test_that("con peso es el primer valor cuyo peso acumulado alcanza la mitad; sin peso es el promedio de los dos centrales", {
   minimo <- list(suprimir = 1L, insuficiente = 1L)
   sin_peso <- data.frame(x = c(1, 2, 3, 10))
-  expect_identical(.tablero_medida_mediana(list(), sin_peso, "x", minimo)$valor_crudo, 2)
+  expect_identical(.tablero_medida_mediana(list(), sin_peso, "x", minimo)$valor_crudo, 2.5)
   con_peso <- data.frame(x = c(1, 2, 3, 10), peso = c(1, 1, 1, 5))
   r <- .tablero_medida_mediana(list(), con_peso, "x", minimo)
   expect_identical(r$valor_crudo, 10)
   expect_identical(r$base, 4L)
   # Un caso con peso 0 no cuenta ni en la cifra ni en la base.
-  r0 <- .tablero_medida_mediana(list(), data.frame(x = c(1, 2, 50), peso = c(1, 1, 0)), "x", minimo)
+  r0 <- .tablero_medida_mediana(list(), data.frame(x = c(1, 2, 50), peso = c(2, 2, 0)), "x", minimo)
   expect_identical(r0$base, 2L)
   expect_identical(r0$valor_crudo, 1)
 })

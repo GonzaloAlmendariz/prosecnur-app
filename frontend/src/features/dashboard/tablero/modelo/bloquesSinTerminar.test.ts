@@ -106,7 +106,7 @@ describe("aviso de bloques sin terminar", () => {
   });
 
   it("con más de cuatro nombra cuatro y cuenta el resto", () => {
-    const seis = Array.from({ length: 6 }, (_, i) => ({ id: String(i), titulo: `Bloque ${i + 1}`, pagina: "Uno", falta: "Sin pregunta" }));
+    const seis = Array.from({ length: 6 }, (_, i) => ({ id: String(i), titulo: `Bloque ${i + 1}`, pagina: "Uno", paginaId: "p1", falta: "Sin pregunta" }));
     expect(avisoDeSinTerminar(seis)?.detalle).toBe("Bloque 1, página Uno; Bloque 2, página Uno; Bloque 3, página Uno; Bloque 4, página Uno y 2 más");
   });
 

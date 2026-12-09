@@ -123,3 +123,9 @@
   color: var(--pulso-text-soft);
   white-space: nowrap;
 }
+
+/* Reserva del alto de un interruptor para los tipos que no tienen ninguno (auditoría T19). */
+.estudio-ficha__reserva {
+  visibility: hidden;
+  pointer-events: none;
+}

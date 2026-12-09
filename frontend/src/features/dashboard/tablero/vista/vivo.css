@@ -12,7 +12,7 @@
   max-height: calc(100% - 24px);
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   transform: translateX(-50%);
   background: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
   box-shadow:

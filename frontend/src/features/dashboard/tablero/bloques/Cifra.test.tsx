@@ -34,6 +34,31 @@ function pintar(bloque = solidaridad, carga: CargaDeBloque, filtro = contextoDeP
 }
 const texto = () => host.textContent ?? "";
 
+describe("Cifra en su celda mínima", () => {
+  // Revisión de la guía del Dashboard (2026-12-08): en 3 filas, el rótulo, la cifra, la barrita y la base no entraban
+  // juntos y la base quedaba cortada. En 3 filas va sin barrita; desde 4, con ella. En una lámina, siempre con ella.
+  const r = () =>
+    resultadoDePrueba("frecuencia", 1283, [
+      ["1", "Sí", 0.436477007014809, 560, "publicable"],
+      ["2", "No", 0.55962587685113, 718, "publicable"],
+    ]);
+  const enCelda = (alto: number) => ({ ...solidaridad, posicion: { col: 0, fila: 0, ancho: 3, alto } });
+  it("en 3 filas va sin la barrita, con la cifra y la base", () => {
+    pintar(enCelda(3), { estado: "listo", resultado: r() });
+    expect(host.querySelector(".tb-cifra-mini")).toBeNull();
+    expect(host.querySelector(".tb-cifra-num")?.textContent).toBe(`43.6${E}%`);
+    expect(texto()).toContain("Base: 1,283 casos");
+  });
+  it("desde 4 filas lleva la barrita", () => {
+    pintar(enCelda(4), { estado: "listo", resultado: r() });
+    expect(host.querySelector(".tb-cifra-mini")).not.toBeNull();
+  });
+  it("en una lámina lleva la barrita aunque su bloque mida 3 filas", () => {
+    act(() => root.render(<Cifra bloque={enCelda(3)} carga={{ estado: "listo", resultado: r() }} contexto={{ ...contextoDePrueba(), modo: "lamina" }} resaltado={null} />));
+    expect(host.querySelector(".tb-cifra-mini")).not.toBeNull();
+  });
+});
+
 describe("Cifra", () => {
   it("publicable: la cifra de R, su barra fina y la base", () => {
     const r = resultadoDePrueba("frecuencia", 1283, [
@@ -41,7 +66,8 @@ describe("Cifra", () => {
       ["2", "No", 0.55962587685113, 718, "publicable"],
       ["99", "No responde", 0.00389711613406079, 5, "publicable"],
     ]);
-    pintar(solidaridad, { estado: "listo", resultado: r });
+    // En 4 filas: en la de partida (3) va sin la barrita (`ALTO_SIN_MINI`, "Cifra en su celda mínima").
+    pintar({ ...solidaridad, posicion: { ...solidaridad.posicion, alto: 4 } }, { estado: "listo", resultado: r });
     expect(host.querySelector(".tb-cifra-num")?.textContent).toBe(`43.6${E}%`);
     expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("Sí");
     expect(texto()).toContain("Base: 1,283 casos");

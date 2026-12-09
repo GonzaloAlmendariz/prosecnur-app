@@ -86,7 +86,7 @@
   cfg <- monitoreo_normalize_config(s$monitoreo_config %||% list(), data)
   if (!identical(.acb_scalar((cfg$monitoreo_profile %||% list())$family), "acreditacion")) {
     .acb_error(409, "E_ACREDITACION_BATCH_FAMILY",
-               "El batch sólo está disponible para un Monitoreo de acreditación.")
+               "El batch sólo está disponible para un Monitoreo multiactor.")
   }
 
   cache <- s$monitoreo_dashboard_cache_queries_summary %||% NULL

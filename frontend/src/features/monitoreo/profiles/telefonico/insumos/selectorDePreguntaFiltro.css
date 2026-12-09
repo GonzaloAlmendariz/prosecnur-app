@@ -1,5 +1,5 @@
-/* Selector de pregunta del filtro de efectiva y conteo por criterio (19 nov 2026). Solo tokens `--pulso-*`.
-   El disparador copia la geometría del select vecino ("Valor que cuenta"): 34 px, radio 8, texto en negrita. */
+/* Selector de pregunta del filtro de efectiva (19 nov 2026). Solo tokens `--pulso-*`.
+   Dentro del filtro, `filtroDeEfectiva.css` ajusta el disparador a la geometría de los selects de Insumos. */
 
 .mon-filtro-preg-disparador {
   display: flex;
@@ -160,50 +160,6 @@
   font-size: var(--pulso-type-micro-size);
 }
 
-
-/* --- Conteo por criterio ------------------------------------------------- */
-/* Misma anatomía que las celdas vecinas: rótulo arriba y cifra a la altura del control. */
-.is-telefonico-profile .mon-phone-filter-criterios .mon-platform-rule-row--filter.has-conteo {
-  grid-template-columns: 56px minmax(200px, 1.2fr) minmax(150px, 0.8fr) minmax(120px, auto) 30px;
-}
-
-.mon-filtro-conteo {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-
-.mon-filtro-conteo > strong {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  height: 34px;
-  line-height: 34px;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.mon-filtro-conteo > strong em {
-  color: var(--pulso-text-soft);
-  font-style: normal;
-  font-weight: var(--pulso-weight-medium, 500);
-}
-
-.mon-filtro-conteo.is-cero > strong { color: var(--pulso-danger-fg); }
-
-.mon-filtro-conteo.is-pendiente > strong { color: var(--pulso-text-soft); font-weight: var(--pulso-weight-medium, 500); }
-
-@media (max-width: 1100px) {
-  .is-telefonico-profile .mon-phone-filter-criterios .mon-platform-rule-row--filter.has-conteo {
-    grid-template-columns: 44px minmax(0, 1fr) 30px;
-  }
-
-  .is-telefonico-profile .mon-phone-filter-criterios .mon-platform-rule-row--filter.has-conteo > .mon-filtro-conteo {
-    grid-column: 2 / 3;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .mon-filtro-preg-disparador { transition: none; }

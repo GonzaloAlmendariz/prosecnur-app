@@ -1,8 +1,0 @@
-/* Confirmación de una acción de Carga (ConfirmarAccionDeCarga.tsx): la causa,
-   en el tono del texto secundario, como "Descartar los cambios de la regla". */
-
-.pulso-confirmar-carga-causa {
-  margin: 0;
-  color: var(--pulso-text-muted);
-  line-height: 1.5;
-}
