@@ -16,7 +16,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
-import { Loader2 } from "../../../vendor/lucide-react";
+import { Loader2, X } from "../../../vendor/lucide-react";
 import { useFocoDeRetorno } from "../campanas/focoDeRetorno";
 import { rotuloDeCampana } from "./modeloCampanas";
 import { frasesDeLaHermana } from "./modeloHermanas";
@@ -106,6 +106,9 @@ export function AplicarAHermanas({ panel, origen, campanas, sinGuardar, onAplica
                   : "Esa campaña ya no existe en el proyecto."}
               </Dialog.Description>
             </div>
+            <Dialog.Close asChild>
+              <PulsoButton variant="icon" size="sm" aria-label="Cerrar" disabled={ocupado}><X size={16} aria-hidden /></PulsoButton>
+            </Dialog.Close>
           </header>
           <div className="rec-camp-dialogo-cuerpo">
             {sinGuardar ? (

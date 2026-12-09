@@ -89,6 +89,11 @@ Decisión de Gonzalo del 09-12: "Barra mínima y cifras una vez".
 | F1 (M6) | El correo terminaba en x 1383 y las demás campañas en 1398: el contenedor de las pestañas del correo reservaba un segundo canal de barra. Ahora la pestaña de adentro es la única dueña del scroll | `styles/recopiladores-shell.css` (`.rec-correo-pestanas`) | ☑ medido: cabecera y tarjeta terminan en 1398 en Reglas |
 | F2 | La primera tarjeta quedaba a 12 px de la cabecera en correo y aulas y a 28 px en telefónica y territorial. Ahora a 16 px en todas | `styles/recopiladores-shell.css` (`.rec-cabecera-pestana`) | ☑ medido en correo, telefónica y aulas: 16 px |
 | F3 | Contactos: cabecera de tabla como la del kit (antes 13/600, las demás 11/600); títulos de tarjeta como `.pulso-panel-title`; "Todas las columnas" con el interruptor pequeño del resto | `correos/contactos/contactos.css`, `ListaDeContactos.tsx` | ☑ tests |
+| F4 | Asignación a operadores: Carga y Reparto, lado a lado, cierran a la misma altura (terminaban en 780 y 802) | `telefonica/asignacion.css` | ☑ medido: las dos en 791 |
+| B17 | Direcciones de panel del correo que "no abrían nada": se comprobó que `correo-envios`, `correo-identidad`, `correo-destinatarios` y `correo-revision` abren su pestaña del inspector (también sin `seccion`, la redirección lleva al editor) y `nueva-campana` abre su diálogo en la lista. La auditoría las abrió fuera de una campaña de correo | sin cambio | ☑ comprobado con la dirección en la práctica resuelta |
+| B14 | Campañas hermanas sin botón de cierre: lleva el de los demás diálogos del módulo | `correos/AplicarAHermanas.tsx` | ☑ captura |
+| B18 | Popover de variables de Contactos: interruptor del kit, "Cancelar" como botón secundario, "Guardando" sin puntos suspensivos | `correos/contactos/SelectorDeVariables.tsx` | ☑ captura |
+| F5 | Los diálogos del módulo (montados fuera de la página) tenían los interruptores en el azul de la app: llevan el verde del módulo, como en la página | `styles/recopiladores-shell.css` | ☑ medido en Campañas hermanas |
 
 ## Guía (capítulo 02 y Sesión 2)
 
