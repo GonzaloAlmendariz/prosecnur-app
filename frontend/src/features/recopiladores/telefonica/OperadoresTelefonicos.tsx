@@ -27,6 +27,7 @@ import { agregarOperador, quitarOperador, renombrarOperador, type ResultadoDeLis
 import "../campanas/campanas.css";
 import "../campanas/movimiento.css";
 import "./origen.css";
+import { parteDelTotal, rotuloDeCarga } from "./cargaDelOperador";
 
 type Props = {
   config: ConfigTelefonica;
@@ -51,6 +52,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
     return () => { vivo = false; };
   }, [config.campaign_id, firma]);
   const delOperador = new Map((reparto?.disponible ? reparto.por_operador : []).map((p) => [p.operador, p]));
+  const totalDeCasos = [...delOperador.values()].reduce((n, p) => n + p.total, 0);
 
   const aplicar = async (r: ResultadoDeLista): Promise<boolean> => {
     if ("error" in r) { setAviso(r.error); return false; }
@@ -91,7 +93,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
               ) : (
                 <>
                   <strong className="rec-tel-op-nombre">{nombre}</strong>
-                  <RepartoDeLaTarjeta reparto={delOperador.get(nombre) ?? null} />
+                  <RepartoDeLaTarjeta reparto={delOperador.get(nombre) ?? null} totalDeCasos={totalDeCasos} />
                   <MenuDeOperador
                     nombre={nombre}
                     deshabilitado={guardando}
@@ -118,13 +120,22 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
 }
 
 /** Los casos del operador en el reparto vigente, su carga y sus cuotas. Sin reparto, nada. */
-function RepartoDeLaTarjeta({ reparto }: { reparto: { total: number; carga: number; casos: Record<string, number> } | null }) {
+function RepartoDeLaTarjeta({ reparto, totalDeCasos }: { reparto: { total: number; carga: number; casos: Record<string, number> } | null; totalDeCasos: number }) {
   if (!reparto) return null;
   const cuotas = Object.entries(reparto.casos).filter(([, n]) => n > 0);
+  const parte = parteDelTotal(reparto.total, totalDeCasos);
   return (
     <div className="rec-tel-op-reparto">
       <span className="rec-tel-op-casos"><b>{fmt(reparto.total)}</b> {reparto.total === 1 ? "caso" : "casos"}</span>
-      <span className="rec-tel-op-carga">Carga {reparto.carga.toLocaleString("es-PE", { maximumFractionDigits: 1 })}</span>
+      {parte ? (
+        <span className="rec-tel-op-parte" title={`${fmt(reparto.total)} de ${fmt(totalDeCasos)} casos repartidos`}>
+          <span className="rec-tel-op-parte-barra" aria-hidden><span style={{ width: `${Math.min(100, parte.pct)}%` }} /></span>
+          {parte.texto}
+        </span>
+      ) : null}
+      <span className="rec-tel-op-carga" title="Proporción de casos que recibe dentro de su cuota frente a un operador de carga normal (1.0); se cambia en Entrega › Asignación">
+        {rotuloDeCarga(reparto.carga)}
+      </span>
       {cuotas.length > 1 ? (
         <ul className="rec-tel-op-cuotas" aria-label="Casos por cuota">
           {cuotas.map(([cuota, n]) => <li key={cuota}>{cuota}: {fmt(n)}</li>)}
