@@ -73,6 +73,10 @@ const OPCIONES = normalizeOpciones({
   mailchimp: { connected: true, audiences: [{ id: "abc123", name: "Acreditación", member_count: 45078 }] },
   surveymonkey: { connected: true, surveys: [{ id: "123456", title: "Egresados 2026", response_count: 900 }] },
 });
+const SIN_MAILCHIMP = normalizeOpciones({
+  mailchimp: { connected: false, audiences: [] },
+  surveymonkey: { connected: true, surveys: [] },
+});
 
 function pintar(nodo: React.ReactNode, e: EstadoSeguimiento | null) {
   useSeguimientoStore.setState({ estado: e, carga: e ? "lista" : "cargando", opciones: OPCIONES, error: "", errorOpciones: "" });
@@ -390,6 +394,17 @@ describe("Flujo de respuesta", () => {
   it("mientras lee, una carga y no un vacío", () => {
     conMedicion(null);
     expect(texto(pintar(<FlujoDeRespuesta />, estado(2)))).toContain("Leyendo la medición de envíos");
+  });
+
+  it("sin Mailchimp conectado, un solo vacío con la causa y Abrir Conexiones (auditoría M13)", () => {
+    conMedicion(medicion(0));
+    useSeguimientoStore.setState({ estado: estado(2), carga: "lista", opciones: SIN_MAILCHIMP, error: "", errorOpciones: "" });
+    const html = renderToStaticMarkup(<MemoryRouter><FlujoDeRespuesta /></MemoryRouter>);
+    const t = texto(html);
+    expect(t).toContain("Falta conectar Mailchimp");
+    expect(t).toContain("Abrir Conexiones");
+    expect(t).not.toContain("Todavía no hay series");
+    expect(html.match(/data-qa-geometry-capacity="owned"/g)?.length).toBe(1);
   });
 
   it.each([1, 12])("con %i campañas: la tabla con su Switch, las diez más recientes y lo leído", (n) => {

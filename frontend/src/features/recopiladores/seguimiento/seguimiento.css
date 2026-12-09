@@ -806,6 +806,16 @@
   min-width: 0;
 }
 
+/* Una pestaña que sin conexión no tiene nada que mostrar: el vacío ocupa el panel y se centra (C3). */
+.rec-seg-vacio-conexion {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  padding: var(--pulso-space-6) var(--pulso-space-4);
+}
+
 .rec-seg-audiencia {
   align-items: center;
   color: var(--pulso-text-soft);

@@ -52,6 +52,14 @@ Decisión de Gonzalo del 09-12: "Barra mínima y cifras una vez".
 | B8 | De paso: Zonas y cuotas abría con el panel bajado 160 px y la cabecera escondida | `territorial/CuotaPorUnidad.tsx` (compara con la zona anterior) | ☑ captura 1024 |
 | B9 | De paso: el menú de la campaña alineaba sus opciones al centro y usaba "…" en "Renombrar", "Aplicar a las hermanas" y "Borrar" | `campanas.css`, `accionesDeCampana.ts`, `correos/ConfirmarBorrarCampana.tsx` | ☑ |
 
+## Auditoría estética, P1 restantes
+
+| N.° | Indicación | Dónde vive | Estado |
+|---|---|---|---|
+| M12 | Cronograma del correo con la cabecera de Supervisión › Cortes: sin barras grises en la esquina, el mes en el rótulo de la semana, "Hoy" marcado, rótulos a 13 px; la fecha del calendario académico con tinte de aviso y en la leyenda (antes se confundía con el fin de semana) | `correos/CronogramaDeEnvios.tsx`, `correos/cronograma.css` | ☑ captura 1440 de la práctica resuelta |
+| M13 | Seguimiento sin conexión: el aviso de conexiones va una vez, bajo la cabecera, en las cuatro pestañas; sin Mailchimp no se pintan las cifras (todas decían "Sin leer"); Flujo de respuesta, que sin Mailchimp no tiene nada que mostrar, queda con un solo vacío centrado y "Abrir Conexiones". Prueba de horarios y Correo personal conservan los pasos que se pueden preparar sin conexión | `seguimiento/piezas.tsx` (`forma="vacio"`), `CabeceraDeSeguimiento.tsx`, `FlujoDeRespuesta.tsx`, test en `SeguimientoVista.test.tsx` | ☑ capturas de las cuatro pestañas |
+| M9 (parcial) | "Corte: martes 8 de diciembre, 9:13 p. m." pasa al formato único ("mar 8 dic, 21:13") | `seguimiento/modeloSeguimiento.ts` (`corteLegible`) en Flujo, Horarios y Correo personal | ☑; quedan los campos de fecha y hora nativos (M9, P2) |
+
 ## Guía (capítulo 02 y Sesión 2)
 
 | # | Qué cambia en la guía | Láminas o páginas | Estado |
@@ -60,6 +68,7 @@ Decisión de Gonzalo del 09-12: "Barra mínima y cifras una vez".
 | G2 | Fechas con el formato único ("jue 10 dic", "dom 6 dic, 16:53") | 68, 71, 78 y sus figuras del capítulo | ☐ igual |
 | G3 | Aprobación por pasos, Traspaso con enlaces, ficha elegida en grande | 78, 91, 138 y sus figuras | ☐ igual |
 | G4 | "Selección aleatoria" y "Elegir al azar" en vez de "sorteo" | 24 (captura y texto de specs7.py), 135; textos_libro_3.py | ☐ igual |
+| G6 | Cronograma del correo y Seguimiento sin conexión | Sesión 2: láminas del cronograma y del seguimiento; capítulo 02, figuras del correo | ☐ igual |
 | G5 | Barra mínima: toda lámina y figura con la barra de una campaña aulas, territorial o telefónica, y las que mencionan "Marcar como cerrada" | Sesión 2 y capítulo 02 enteros | ☐ igual |
 
 Leyenda: ☐ pendiente, ◐ en curso, ☑ hecho y verificado con captura, ⛔ bloqueado por decisión.

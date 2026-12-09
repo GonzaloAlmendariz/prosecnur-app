@@ -4,6 +4,8 @@
 //
 // Contrato de Superficie: `.../<pestaña>/cifras` (equal), cuatro tarjetas pares.
 
+import { AvisoDeConexiones, useConexiones } from "./piezas";
+import { necesitaSurveyMonkey } from "./modeloSeguimiento";
 import type { ReactNode } from "react";
 
 import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../components/CifrasEnTarjeta";
@@ -32,6 +34,12 @@ export function CabeceraDeSeguimiento({ pestana, titulo, detalle, icono }: {
   const estado = useSeguimientoStore((s) => s.estado);
   const medicion = useMedicionStore((s) => s.estado);
   const resultadosMedicion = useMedicionStore((s) => s.resultados);
+
+  const conexiones = useConexiones();
+  // Sin Mailchimp las cifras saldrían todas "Sin leer": no se pintan hasta conectar (auditoría M13).
+  const sinMailchimp = conexiones.leidas && !conexiones.mailchimp;
+  const necesita: ("mailchimp" | "surveymonkey")[] = pestana === "respondieron" && estado && necesitaSurveyMonkey(estado.campanas)
+    ? ["mailchimp", "surveymonkey"] : ["mailchimp"];
 
   let cifras: CifraEnTarjeta[] = [];
   if (estado && pestana === "respondieron") {
@@ -116,7 +124,9 @@ export function CabeceraDeSeguimiento({ pestana, titulo, detalle, icono }: {
   return (
     <>
       <TabHeading eyebrow="Seguimiento" titulo={titulo} detalle={detalle} icono={icono} />
-      {cifras.length ? <CifrasEnTarjeta cifras={cifras} grupo={`material-campo/correo/seguimiento/${pestana}/cifras`} /> : null}
+      {cifras.length && !sinMailchimp ? <CifrasEnTarjeta cifras={cifras} grupo={`material-campo/correo/seguimiento/${pestana}/cifras`} /> : null}
+      {/* El aviso de conexiones, una vez y en el mismo sitio en todas las pestañas; Flujo lo pinta como su vacío. */}
+      {pestana === "flujo" ? null : <AvisoDeConexiones necesita={necesita} />}
     </>
   );
 }
