@@ -3,7 +3,7 @@
 // =============================================================================
 // Una campaña sale para Mailchimp o para SurveyMonkey. La plantilla es la
 // misma: cambia cómo se escribe cada `{{campo}}` en el HTML. Mailchimp usa la
-// etiqueta del campo (`*|CARRERA|*`); SurveyMonkey sólo conoce su propio
+// etiqueta del campo (`*|CARRERA|*`); SurveyMonkey solo conoce su propio
 // vocabulario (`[FirstName]`, `[SurveyLink]`, `[LastName]`, `[CustomDataN]`), y
 // la correspondencia de cada campo se guarda en `fields[].sm`.
 //
@@ -94,7 +94,7 @@ export function etiquetasDePlataforma(template: Pick<MailTemplate, "fields">, di
 export function smSugerido(template: Pick<MailTemplate, "fields">, key: string): string | null {
   const usados = new Set(template.fields.flatMap((f) => (f.key !== key && f.sm ? [f.sm] : [])));
   const field = template.fields.find((f) => f.key === key);
-  // [SurveyLink] sólo para un enlace DECLARADO como la encuesta: con el destino
+  // [SurveyLink] solo para un enlace DECLARADO como la encuesta: con el destino
   // sin declarar no se adivina por el nombre del campo.
   if (field?.destino === "encuesta" && !usados.has("SurveyLink")) return "SurveyLink";
   for (let i = 1; i <= MAX_CUSTOM_DATA; i += 1) {
@@ -130,7 +130,7 @@ export function problemaDeEtiquetas(template: Pick<MailTemplate, "fields">): Rec
     else vistos.set(f.sm, f.label.trim() || f.key);
     const n = f.sm.match(/^CustomData(\d+)$/);
     if (!out[f.key] && n && Number(n[1]) > CUSTOM_DATA_SIN_ENTERPRISE) {
-      out[f.key] = `Fuera de los planes Team y Enterprise, SurveyMonkey sólo llega a [CustomData${CUSTOM_DATA_SIN_ENTERPRISE}].`;
+      out[f.key] = `Fuera de los planes Team y Enterprise, SurveyMonkey solo llega a [CustomData${CUSTOM_DATA_SIN_ENTERPRISE}].`;
     }
   }
   return out;

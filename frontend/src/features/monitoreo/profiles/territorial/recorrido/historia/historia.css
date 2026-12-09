@@ -31,7 +31,7 @@
   height: 64px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--mon-hist-tono, var(--pulso-brand-navy));
   color: var(--pulso-surface);
   font: inherit;

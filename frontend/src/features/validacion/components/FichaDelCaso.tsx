@@ -1,4 +1,4 @@
-// "Ficha del caso" en "Cómo se identifica un caso": el número de encuesta y
+// "Ficha del caso" en "Identificación del caso": el número de encuesta y
 // quién digitó la ficha. Con ellos la tabla de casos de Hallazgos y el caso
 // completo dicen qué ficha física buscar. No son la llave del caso: no cambian
 // cómo se guardan las decisiones.

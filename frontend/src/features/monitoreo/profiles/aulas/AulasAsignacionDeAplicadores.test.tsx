@@ -139,9 +139,9 @@ describe("AulasAsignacionDeAplicadores", () => {
     );
     expect(html).toContain("Aplicado ✓");
     expect(html).toContain("Volver a todo el horizonte");
-    // El resorteo declara en cuál sorteo va (semilla 1 = sorteo n.º 2).
-    expect(html).toContain("Resortear");
-    expect(html).toContain("sorteo n.º 2");
+    // Repartir de nuevo declara en cuál reparto va (semilla 1 = reparto n.º 2).
+    expect(html).toContain("Repartir de nuevo");
+    expect(html).toContain("reparto n.º 2");
   });
 });
 

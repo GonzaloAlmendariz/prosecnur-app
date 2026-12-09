@@ -4,7 +4,7 @@
   gap: var(--pulso-space-3);
   padding: var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .mon-falt-coord > header {

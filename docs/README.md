@@ -174,6 +174,7 @@ arquitectura canónica.
 - [Checklist del isotipo «Trenza»](qa/checklist-isotipo-trenza-2026-11-07.md): el paso del isotipo nuevo a vector y a la app (ADR 0132), con lo hecho y lo pendiente (manual de identidad, build empaquetado, QA con proyecto).
 - [Checklist de cierre del revamp de Monitoreo](qa/checklist-cierre-revamp-monitoreo-2026-12-06.md): hallazgos del recorrido de los cuatro modos y pendientes heredados, con su estado.
 - [Checklist del revamp visual de Material de campo](qa/checklist-revamp-material-campo-2026-12-08.md): hallazgos del recorrido de las cinco formas de campaña, la segunda pasada y su estado.
+- [Checklist de Material de campo en profundidad](qa/checklist-material-campo-profundidad-2026-12-09.md): mejoras de funciones, estética e identidad del módulo y la validación de los flujos de la guía, con su estado.
 - [Checklist de evaluación funcional del Dashboard](qa/checklist-dashboard-evaluacion-funcional-2026-12-09.md): estado de cada función del módulo, mejoras aplicadas y decisiones pendientes.
 - [Checklist de la revisión visual de Procesamiento](qa/checklist-revision-visual-procesamiento-2026-12-08.md): hallazgos del recorrido de Carga a Gráficos del 2026-12-08, con su estado.
 - [Checklist de identidad visual y flujos entre módulos](qa/checklist-identidad-transversal-2026-12-09.md): lo común a los cinco módulos de la capacitación (marco, cabeceras, cifras, fechas, guardado, saltos entre módulos y el Home), con lo derivado a cada módulo y su estado.
@@ -203,6 +204,8 @@ arquitectura canónica.
   la presentación por pestañas, con la encuesta que crece durante la sesión y el cierre en Probar formulario.
 - [Checklist de coherencia entre módulos](qa/checklist-coherencia-modulos-2026-12-08.md):
   margen único de la app, Home, un nombre por módulo y lo derivado a cada módulo, con cómo se midió.
+- [Checklist de tipografía, tablas, bordes y diálogos](qa/checklist-tipografia-tablas-bordes-2026-12-09.md):
+  roles de texto, radios de token, contraste, zonas de clic y diálogos del kit, con la medición antes y después.
 - [Checklist de los distritos rurales, fase 1](qa/checklist-distritos-rurales-fase1-2026-12-03.md):
   la cartografía de distritos fuera de las ciudades del atlas y lo que falta.
 - [Checklist de la duración activa con el registro de auditoría](qa/checklist-duracion-activa-auditoria-2026-12-04.md):

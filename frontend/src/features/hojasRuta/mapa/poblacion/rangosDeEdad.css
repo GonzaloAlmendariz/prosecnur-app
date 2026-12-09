@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   overflow: hidden;
 }
@@ -74,7 +74,7 @@
   height: 30px;
   padding: 0 4px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   font: inherit;
@@ -172,7 +172,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-faint);
   cursor: pointer;
@@ -227,7 +227,7 @@
 /* Z16 (C4): a 1024 "San Martín de Porres" se cortaba con elipsis; el nombre del distrito pasa a dos líneas. */
 .hr-pob-distrito-cab strong span { min-width: 0; overflow-wrap: break-word; }
 .hr-pob-distrito-cab strong i { flex: none; width: 9px; height: 9px; margin-top: calc((1lh - 9px) / 2); border-radius: 50%; }
-.hr-pob-distrito-cab b { font-size: var(--pulso-type-subtitle-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.hr-pob-distrito-cab b { font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-type-subtitle-weight); font-variant-numeric: tabular-nums; color: var(--pulso-text); }
 .hr-pob-pista { display: block; width: 100%; }
 .hr-pob-pista > .hr-pob-barra { width: var(--hr-largo, 100%); height: 8px; border-radius: 3px; }
 .hr-pob-distritos small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }

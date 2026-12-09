@@ -1,3 +1,4 @@
+import { useRetirarPanelSinElemento } from "../../../core/panelSinElemento";
 import { memo, useMemo } from "react";
 import { Ban, Users, X } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
@@ -14,6 +15,7 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./equipo.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 /**
  * Control › Equipo (territorial.md §3.8): una fila por código de aplicador con
@@ -33,6 +35,9 @@ function EquipoTabImpl({
   onStateChange?: (state: MonitoreoState) => void;
 }) {
   const modelo = useMemo(() => construirEquipo(consultas, validacion), [consultas, validacion]);
+  const porCuotas = useEnvioPorCuotas();
+  // N54: sin distancia medible (por cuotas, o un corte que no la trae) la columna era una raya en todas las filas.
+  const conGpsObservado = modelo.filas.some((fila) => fila.gpsObservado != null);
   // 2h: el registro del coordinador, al lado de Kobo y nunca sumado.
   const asignacion = useAsignacionPlanificada(phase);
   const coordinacion = useMemo(() => controlDeCoordinacion(asignacion), [asignacion]);
@@ -46,6 +51,7 @@ function EquipoTabImpl({
   );
 
   // Estado solo dice la excepción (producción anulada): sin ninguna, la columna entera quedaba vacía.
+  useRetirarPanelSinElemento(anular, { listo: modelo.filas.length > 0, hayElemento: pedido != null });
   const conExcepcion = modelo.filas.some((fila) => estadoDeExcepcion(fila) != null);
 
   if (!modelo.filas.length) {
@@ -89,17 +95,17 @@ function EquipoTabImpl({
                 <th scope="col">Encuestador</th>
                 {conExcepcion ? <th scope="col" className="is-estado">Estado</th> : null}
                 <th scope="col" className="is-num">Recibidas</th>
-                <th scope="col" className="is-num" title="Efectivas de Kobo que no se anularon, en observación incluidas, por quien las envió: la base del avance">Cuentan</th>
-                <th scope="col" className="is-num">UMP</th>
+                <th scope="col" className="is-num" title="Efectivas de la plataforma que no se anularon, en observación incluidas, por quien las envió: la base del avance">Cuentan</th>
+                {porCuotas ? null : <th scope="col" className="is-num">UMP</th>}
                 <th scope="col" className="is-distritos">Distritos</th>
-                <th scope="col">GPS observado</th>
+                {conGpsObservado ? <th scope="col">GPS observado</th> : null}
                 <th scope="col" className="is-num is-cortas">Menos de 5{"\u00a0"}min</th>
                 <th scope="col" className="is-por-dia">Cuentan por día</th>
                 <th scope="col" className="is-num" title="Cada respuesta una vez, por su motivo principal, como en la bandeja">Casos en observación</th>
                 {coordinacion ? (
                   <>
-                    <th scope="col" className="is-num is-coordinacion is-coordinacion-secundaria" title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</th>
-                    <th scope="col" className="is-num is-coordinacion" title="UMP donde lo declarado no coincide con Kobo validado">No cuadran</th>
+                    <th scope="col" className="is-num is-coordinacion is-coordinacion-secundaria" title="Efectivas que declara coordinación en su registro; no se suman a la plataforma">Declaradas</th>
+                    <th scope="col" className="is-num is-coordinacion" title="UMP donde lo declarado no coincide con la plataforma validada">No cuadran</th>
                     <th scope="col" className="is-num is-coordinacion is-coordinacion-secundaria" title="Efectivas en sus UMP planificadas sobre los intentos que declara coordinación">Rendimiento</th>
                     <th scope="col" className="is-coordinacion is-coordinacion-secundaria" title="Supervisión: aprobadas / no aprobadas">Supervisión</th>
                   </>
@@ -127,9 +133,9 @@ function EquipoTabImpl({
                   {conExcepcion ? <td className="is-estado">{estadoDeExcepcion(fila)}</td> : null}
                   <td className="is-num">{fmt(fila.recibidas)}</td>
                   <td className="is-num">{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</td>
-                  <td className="is-num">{fmt(fila.umps)}</td>
+                  {porCuotas ? null : <td className="is-num">{fmt(fila.umps)}</td>}
                   <td className="is-distritos" title={distritos.titulo || undefined}>{distritos.texto}</td>
-                  <td>{fila.gpsObservado ? <BarraDeProporcion casos={fila.gpsObservado.casos} base={fila.gpsObservado.base} texto={fila.gpsObservado.texto} /> : "—"}</td>
+                  {conGpsObservado ? <td>{fila.gpsObservado ? <BarraDeProporcion casos={fila.gpsObservado.casos} base={fila.gpsObservado.base} texto={fila.gpsObservado.texto} /> : "—"}</td> : null}
                   <td className="is-num">{fila.cortas == null ? "—" : fmt(fila.cortas)}</td>
                   <td className="is-por-dia">{fila.porDia ? <Sparkline valores={fila.porDia} codigo={fila.codigo} /> : "—"}</td>
                   <td className="is-num">{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</td>
@@ -214,6 +220,7 @@ function InspectorDeCodigo({
   onUmp: (ump: string) => void;
   onAnular: () => void;
 }) {
+  const porCuotas = useEnvioPorCuotas();
   return (
     <aside className="mon-eq-panel mon-eq-inspector" aria-labelledby="mon-eq-inspector-titulo" data-qa-geometry-member="inspector" data-entra="lado">
       <div key={fila.clave} className="mon-eq-inspector-cuerpo" data-entra="aparece">
@@ -228,7 +235,7 @@ function InspectorDeCodigo({
         </header>
         <dl className="mon-eq-cifras">
           <div><dt>Cuentan</dt><dd>{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</dd></div>
-          <div><dt>UMP</dt><dd>{fmt(fila.umps)}</dd></div>
+          {porCuotas ? null : <div><dt>UMP</dt><dd>{fmt(fila.umps)}</dd></div>}
           <div><dt>Casos en observación</dt><dd>{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</dd></div>
         </dl>
         {fila.porDia ? (
@@ -272,8 +279,8 @@ function InspectorDeCodigo({
             <h4 id="mon-eq-coordinacion" className="mon-eq-subtitulo">Registro de coordinación</h4>
             {coordinacion ? (
               <dl className="mon-eq-cifras is-coordinacion">
-                <div><dt title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</dt><dd>{coordinacion.declaradas}</dd></div>
-                <div><dt title="UMP donde lo declarado no coincide con Kobo validado">No cuadran</dt><dd className={coordinacion.noCuadran ? "mon-eq-no-cuadra" : undefined}>{fmt(coordinacion.noCuadran)}</dd></div>
+                <div><dt title="Efectivas que declara coordinación en su registro; no se suman a la plataforma">Declaradas</dt><dd>{coordinacion.declaradas}</dd></div>
+                <div><dt title="UMP donde lo declarado no coincide con la plataforma validada">No cuadran</dt><dd className={coordinacion.noCuadran ? "mon-eq-no-cuadra" : undefined}>{fmt(coordinacion.noCuadran)}</dd></div>
                 <div><dt title={coordinacion.tituloRendimiento}>Rendimiento</dt><dd>{coordinacion.rendimiento}</dd></div>
                 <div><dt title="Supervisión: aprobadas / no aprobadas">Supervisión</dt><dd>{coordinacion.supervision}</dd></div>
               </dl>

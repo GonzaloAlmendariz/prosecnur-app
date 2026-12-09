@@ -41,7 +41,7 @@
   color: var(--pulso-text-soft);
   box-shadow: none;
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .pulso-analitica-frame .libro-superficie .analitica-segmented button:hover:not(:disabled):not(.is-on),
@@ -74,13 +74,14 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .libro-hoja > p {
   margin: 0 0 var(--pulso-space-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .libro-hoja > .libro-error {
@@ -156,6 +157,7 @@
   border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.6;
 }
 
@@ -241,12 +243,13 @@
 .libro-deps li > div > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .libro-deps-ir {
   color: var(--module-accent, var(--pulso-primary));
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-decoration: none;
 }
 
@@ -393,6 +396,7 @@
 .libro-archivo > div > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* La ficha neutra de los tipos sin color propio (Calculada, Fecha, Confirmación):

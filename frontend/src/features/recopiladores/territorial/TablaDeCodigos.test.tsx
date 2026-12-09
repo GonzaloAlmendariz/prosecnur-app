@@ -36,12 +36,14 @@ const interruptor = (codigo: string) => host.querySelector<HTMLButtonElement>(`b
 const boton = (texto: string) => [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === texto);
 
 describe("Códigos de resultado", () => {
-  it("muestra Código, Resultado, Tipo y Se usa; el fijo está deshabilitado con su causa", () => {
+  it("muestra Código, Resultado, Tipo y Se usa; el fijo dice \"Siempre\" con su causa, sin interruptor", () => {
     montar();
     const cabeceras = [...host.querySelectorAll("th")].map((th) => th.textContent?.trim());
     expect(cabeceras).toEqual(expect.arrayContaining(["Código", "Resultado", "Tipo", "Se usa"]));
-    expect(interruptor("1")?.disabled).toBe(true);
-    const causa = document.getElementById(interruptor("1")?.getAttribute("aria-describedby")?.split(" ")[0] ?? "");
+    expect(interruptor("1")).toBeNull();
+    const siempre = host.querySelector(".rec-terr-codigo-siempre");
+    expect(siempre?.textContent).toBe("Siempre");
+    const causa = document.getElementById(siempre?.getAttribute("aria-describedby") ?? "");
     expect(causa?.textContent).toContain("Los fijos (1 y 8) siempre se usan");
     expect(interruptor("2")?.disabled).toBe(false);
   });

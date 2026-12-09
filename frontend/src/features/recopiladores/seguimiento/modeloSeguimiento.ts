@@ -18,6 +18,7 @@ import type {
   ResultadoDeActualizacion,
 } from "../../../api/mailSeguimiento";
 import { SIN_CIFRA, formatoConteo } from "../../../lib/formatoNumero";
+import { fechaConHora } from "../../../lib/formatoFecha";
 
 // ---- Cifras -------------------------------------------------------------------------
 
@@ -61,15 +62,16 @@ const plural = (v: number, a: string, b: string) => (v === 1 ? a : b);
 
 // ---- Fechas ---------------------------------------------------------------------------
 
-const FECHA_HORA = new Intl.DateTimeFormat("es-PE", {
-  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-});
-
-/** "11/11/2026 15:30" (hora del equipo); vacío si no se puede leer. */
+/** "mié 11 nov, 15:30" (hora del equipo, `lib/formatoFecha`); vacío si no se puede leer. */
 export function fechaHoraLegible(iso: string): string {
   if (!iso) return "";
-  const t = new Date(iso);
-  return Number.isNaN(t.getTime()) ? iso : FECHA_HORA.format(t);
+  return fechaConHora(iso) || iso;
+}
+
+/** El corte de una medición con el formato único de la app; el texto del backend solo si falta la fecha. */
+export function corteLegible(r: { corte: string; corte_txt: string } | null | undefined): string {
+  if (!r) return "";
+  return (r.corte ? fechaConHora(r.corte) : "") || r.corte_txt;
 }
 
 /** Hora real de salida para la celda del plan: sólo la hora si salió el día programado ("10:25"). */

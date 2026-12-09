@@ -1,11 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { FuenteDeConexion, MuestraDeCampo } from "./FuenteDeConexion";
+import { MuestraDeCampo, TablaDeConexiones } from "./FuenteDeConexion";
 import type { FuenteDelTablero } from "./conexionesTablero";
 
 // M10, C1 en Insumos › Conexiones: las tarjetas de cifras de cada fuente y de
 // la muestra de campo son pares y el runner las marcaba `geometry-undeclared`
-// (cuatro grupos en cada viewport). Cada fila declara su grupo `equal`.
+// (cuatro grupos en cada viewport). La muestra declara su grupo `equal`; las
+// fuentes pasaron a tabla (N13, 09-12).
 
 const FUENTE: FuenteDelTablero = {
   clave: "campo",
@@ -31,11 +32,14 @@ function gruposDe(html: string): string[] {
 }
 
 describe("Conexiones declara sus cifras", () => {
-  it("cada fuente declara su fila de cifras con un grupo propio", () => {
-    const campo = renderToStaticMarkup(<FuenteDeConexion fuente={FUENTE} conRotulo={false} ocupado={false} onAdministrar={() => {}} />);
-    const ocurrencias = renderToStaticMarkup(<FuenteDeConexion fuente={{ ...FUENTE, clave: "ocurrencias" }} conRotulo={false} ocupado={false} />);
-    expect(gruposDe(campo)).toEqual(["territorial-conexiones-cifras-campo"]);
-    expect(gruposDe(ocurrencias)).toEqual(["territorial-conexiones-cifras-ocurrencias"]);
+  it("las fuentes van en una tabla, una fila por fuente, con su cifra (N13)", () => {
+    const html = renderToStaticMarkup(
+      <TablaDeConexiones fuentes={[FUENTE, { ...FUENTE, clave: "ocurrencias", traer: false, administrar: false }]} ocupado={false} onAdministrar={() => {}} />,
+    );
+    expect(html.match(/<tr [^>]*data-fuente=/g)).toHaveLength(2);
+    expect(html).toContain("1,697");
+    expect(html).toContain('aria-label="Fuentes del proyecto"');
+    expect(html.match(/aria-label="Releer ficha o cambiar formulario/g)).toHaveLength(1);
   });
 
   it("la muestra de campo declara las suyas", () => {
@@ -46,7 +50,7 @@ describe("Conexiones declara sus cifras", () => {
   });
 
   it("la acción de administrar no termina en puntos suspensivos", () => {
-    const html = renderToStaticMarkup(<FuenteDeConexion fuente={FUENTE} conRotulo={false} ocupado={false} onAdministrar={() => {}} />);
+    const html = renderToStaticMarkup(<TablaDeConexiones fuentes={[FUENTE]} ocupado={false} onAdministrar={() => {}} />);
     expect(html).toContain("Releer ficha o cambiar formulario");
     expect(html).not.toContain("…");
   });

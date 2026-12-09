@@ -17,7 +17,7 @@
 /* El nombre de la sección se lee entero: pasa a dos líneas antes que cortarse (2026-12-08). */
 .xfsp-sec__marca { margin-top: 2px; }
 .xfsp-sec__titulo { min-width: 0; line-height: 1.35; overflow-wrap: break-word; }
-.xfsp-sec__dato { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xfsp-sec__dato { color: var(--pulso-text-muted); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .xfsp-sec.is-actual { background: var(--pulso-primary-soft); font-weight: var(--pulso-weight-semibold); }
 .xfsp-sec.is-actual .xfsp-sec__marca { box-shadow: inset 0 0 0 4px var(--pulso-primary); }
 .xfsp-sec.is-hecha .xfsp-sec__marca { background: var(--pulso-primary); box-shadow: none; }

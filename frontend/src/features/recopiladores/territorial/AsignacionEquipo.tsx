@@ -153,7 +153,7 @@ export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, gua
         <div className="rec-asig-cab">
           <strong>Encuestadores</strong>
         </div>
-        <CargaDeBloque label="Leyendo la lista de Monitoreo…" />
+        <CargaDeBloque label="Leyendo la lista de Monitoreo" />
       </div>
     ) : null;
   }
@@ -178,7 +178,7 @@ export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, gua
         </span>
         {!bloqueo ? (
           <PulsoButton size="sm" variant="primary" disabled={!cambiado || estado === "guardando"} onClick={guardar}>
-            {estado === "guardando" ? "Guardando…" : estado === "guardado" && !cambiado ? "Asignación guardada" : "Guardar asignación"}
+            {estado === "guardando" ? "Guardando" : estado === "guardado" && !cambiado ? "Asignación guardada" : "Guardar asignación"}
           </PulsoButton>
         ) : null}
       </div>

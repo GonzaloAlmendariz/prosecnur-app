@@ -102,11 +102,14 @@ export const SOBRE = "__sobre";
 export const CABECERA = "__cabecera";
 export type Seleccion = string;
 
-/** Plantillas reales: de qué estudio salió cada una. */
+/**
+ * Plantillas reales: de qué clase de estudio salió cada una. Se dice el tipo de estudio y no la institución ni el
+ * cliente: la app no nombra instituciones concretas y estos rótulos se ven en las capacitaciones.
+ */
 const ORIGEN_DE_PRESET: Record<string, string> = {
-  invitacion_encuesta_v1: "Acreditación PUCP 2026",
-  recuperacion_estudiantes_v1: "CCSS Perfil 2026",
-  invitacion_capacitacion_v1: "UNSA Hostigamiento 2026",
+  invitacion_encuesta_v1: "un estudio de acreditación",
+  recuperacion_estudiantes_v1: "un estudio de perfil del estudiante",
+  invitacion_capacitacion_v1: "una capacitación sobre hostigamiento",
 };
 
 export function origenDePreset(presetId: string): string | null {

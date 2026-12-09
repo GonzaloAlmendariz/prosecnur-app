@@ -46,7 +46,8 @@
 }
 
 .mon-insumos-cabecera > strong {
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-insumos-cabecera > span {
@@ -75,8 +76,8 @@
 }
 
 .mon-insumos-boton.is-primario:not(:disabled) {
-  border-color: var(--pulso-brand-navy);
-  background: var(--pulso-brand-navy);
+  border-color: var(--pulso-button-accent);
+  background: var(--pulso-button-accent);
   color: var(--pulso-surface);
 }
 
@@ -130,8 +131,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -251,7 +252,7 @@
 .mon-estados-tabla tbody th small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-regular);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* Sin regla: un borde lateral sólido y el chip de la columna del motor; la
@@ -268,7 +269,7 @@
 }
 
 .mon-estados-casos > i > i {
-  background: var(--pulso-accent-steel);
+  background: var(--mon-dato);
 }
 
 /* El color de la familia va en una muestra redonda a la izquierda del selector. */
@@ -460,6 +461,7 @@
 .mon-llave-tasa > small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-llave-filtro {
@@ -565,13 +567,15 @@
 
 .mon-llave-lista li > span {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-llave-lista li > small {
   grid-column: 1 / -1;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-llave-lista li > small:empty {

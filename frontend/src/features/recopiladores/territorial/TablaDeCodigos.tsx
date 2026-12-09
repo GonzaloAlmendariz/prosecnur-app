@@ -18,7 +18,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
-import { Hash, Lock, Plus } from "../../../vendor/lucide-react";
+import { Lock, Plus } from "../../../vendor/lucide-react";
 import { useFormatos } from "./HojasDeCampo";
 import { cambioDeRotulos, conPropioNuevo, conUso, listaConY, proximoCodigoPropio, rotulosDeLaTabla, sinPropio } from "./modeloCodigos";
 import "./revisionTerritorial.css";
@@ -40,7 +40,7 @@ export function TablaDeCodigos({ f }: Props) {
   const cambio = useMemo(() => (formatos ? cambioDeRotulos(formatos, rotulos) : null), [formatos, rotulos]);
   if (!formatos) {
     return (
-      <Panel data-qa-geometry-member title={<><Hash size={16} aria-hidden /> Códigos de resultado</>}>
+      <Panel data-qa-geometry-member aria-label="Códigos de resultado">
         {error ? <p className="rec-terr-error" role="alert">{error}</p> : <CargaDeBloque label="Leyendo los códigos" />}
       </Panel>
     );
@@ -80,17 +80,19 @@ export function TablaDeCodigos({ f }: Props) {
       id: "uso",
       encabezado: "Se usa",
       ancho: 90,
-      celda: (c) => (
+      // Un fijo siempre se usa: se dice en texto, no con un interruptor apagado que parece roto (auditoría M22).
+      celda: (c) => (c.tipo === "fijo" ? (
+        <span className="rec-terr-codigo-siempre" aria-describedby={NOTA_FIJOS}>Siempre</span>
+      ) : (
         <PulsoSwitch
           size="sm"
           ariaLabel={`Usar código ${c.codigo}`}
           checked={c.se_usa}
-          disabled={c.tipo === "fijo" || guardando}
-          describedBy={c.tipo === "fijo" ? NOTA_FIJOS : undefined}
+          disabled={guardando}
           title={c.tipo === "propio" ? "Al apagarlo se quita de la lista" : undefined}
           onCheckedChange={(v) => { void guardar(c.tipo === "propio" ? { propios: sinPropio(formatos, c.codigo) } : { en_uso: conUso(formatos, c.codigo, v) }); }}
         />
-      ),
+      )),
     },
   ];
 
@@ -98,7 +100,7 @@ export function TablaDeCodigos({ f }: Props) {
     <Panel
       data-qa-geometry-member
       className="rec-terr-codigos-tabla"
-      title={<><Hash size={16} aria-hidden /> Códigos de resultado</>}
+      aria-label="Códigos de resultado"
       actions={(
         <PulsoButton size="sm" variant="primary" disabled={!cambio || cambio.vacio || guardando} onClick={() => { if (cambio && !cambio.vacio) void guardar(cambio.cuerpo); }}>
           {guardando ? "Guardando" : "Guardar rótulos"}

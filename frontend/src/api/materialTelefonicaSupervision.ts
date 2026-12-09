@@ -53,6 +53,11 @@ export type CorteDeSupervision = {
   por_motivo: PorMotivo | null;
   /** La base construida: el archivo o el Sheets y cuándo. */
   generada: BaseGenerada | null;
+  /**
+   * "monitoreo": un corte que Monitoreo mandó por su cuenta (id `lote-<lote_id>`); no se edita ni viaja en el PUT de
+   * los cortes de Material. "material": los que se planean aquí.
+   */
+  origen?: "material" | "monitoreo";
 };
 
 /**
@@ -162,6 +167,7 @@ export function normalizarCorte(valor: unknown, estados: Record<string, unknown>
     casos: enteroONulo(o.casos),
     por_motivo: porMotivo(o.por_motivo),
     generada: generada(o.generada),
+    origen: texto(o.origen) === "monitoreo" ? "monitoreo" : "material",
   };
 }
 
