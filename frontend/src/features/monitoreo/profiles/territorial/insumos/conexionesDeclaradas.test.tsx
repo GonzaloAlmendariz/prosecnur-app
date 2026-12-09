@@ -7,7 +7,8 @@ import type { FuenteDelTablero } from "./conexionesTablero";
 // M10, C1 en Insumos › Conexiones: las tarjetas de cifras de cada fuente y de
 // la muestra de campo son pares y el runner las marcaba `geometry-undeclared`
 // (cuatro grupos en cada viewport). La muestra declara su grupo `equal`; las
-// fuentes pasaron a tabla (N13, 09-12).
+// fuentes pasaron a tabla (N13, 09-12) y luego a una tarjeta de conexión por
+// fuente (rediseño de Insumos, 09-12).
 
 const FUENTE: FuenteDelTablero = {
   clave: "campo",
@@ -33,11 +34,11 @@ function gruposDe(html: string): string[] {
 }
 
 describe("Conexiones declara sus cifras", () => {
-  it("las fuentes van en una tabla, una fila por fuente, con su cifra (N13)", () => {
+  it("una tarjeta de conexión por fuente, con su cifra", () => {
     const html = renderToStaticMarkup(
       <TablaDeConexiones fuentes={[FUENTE, { ...FUENTE, clave: "ocurrencias", traer: false, administrar: false }]} ocupado={false} onAdministrar={() => {}} />,
     );
-    expect(html.match(/<tr [^>]*data-fuente=/g)).toHaveLength(2);
+    expect(html.match(/<article [^>]*data-fuente=/g)).toHaveLength(2);
     expect(html).toContain("1,697");
     expect(html).toContain('aria-label="Fuentes del proyecto"');
     expect(html.match(/aria-label="Releer ficha o cambiar formulario/g)).toHaveLength(1);

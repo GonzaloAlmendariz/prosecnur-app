@@ -1,6 +1,6 @@
-// Insumos › Conexiones, las piezas de la vista: las fuentes en una tabla dentro
-// de un `Panel` del kit (N13, 09-12; antes una tarjeta por fuente), con la tira
-// de lecturas en su columna. La muestra de campo es otro `Panel` con sus cuatro
+// Insumos › Conexiones, las piezas de la vista: una tarjeta de conexión por
+// fuente (rediseño del 9 dic 2026, la misma de los cuatro modos), con la tira
+// de lecturas entre sus datos. La muestra de campo es otro `Panel` con sus cuatro
 // cifras. Modelo puro en `conexionesTablero.ts`.
 
 import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
 import { ClipboardList, Database, FileSpreadsheet, MapPinned, RefreshCw, RotateCcw, Settings2 } from "lucide-react";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../../components/CifrasEnTarjeta";
-import { EstadoChip } from "../../../../../components/EstadoChip";
+import { ListaDeConexiones, TarjetaDeConexion, type DatoDeConexion } from "../../../fuentes/TarjetaDeConexion";
 import { Panel } from "../../../../../components/Panel";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import type { MuestraEnviada } from "../../../../../api/monitoreoMuestraEnviada";
@@ -75,92 +75,66 @@ export function TablaDeConexiones({
   const conFicha = fuentes.some((fuente) => fuente.cifras.some((item) => item.id === "ficha-leida"));
   // Una columna de rayas no dice nada: la tira aparece cuando alguna fuente tiene dos lecturas o más.
   const conTira = fuentes.some((fuente) => fuente.tira);
+  const activas = fuentes.filter((fuente) => !fuente.discreta).length;
   return (
-    <Panel
-      className="mon-cnx-fuentes"
-      aria-label="Fuentes del proyecto"
-      data-qa-geometry-member="fuentes"
-      eyebrow={<RotuloDePestana />}
-      actions={conTraer ? (
-        <>
-          {onTraerNuevas ? (
-            <PulsoButton variant="primary" size="sm" disabled={ocupado} onClick={onTraerNuevas}>
-              <RefreshCw size={14} aria-hidden="true" />Traer nuevas
-            </PulsoButton>
-          ) : null}
-          {onTraerTodo ? (
-            <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={onTraerTodo}>
-              <RotateCcw size={14} aria-hidden="true" />Traer todo de nuevo
-            </PulsoButton>
-          ) : null}
-        </>
-      ) : undefined}
-    >
-      <div className="mon-cnx-marco">
-        <table className="mon-cnx-tabla">
-          <thead>
-            <tr>
-              <th scope="col">Fuente</th>
-              <th scope="col">Estado</th>
-              <th scope="col" className="is-num">Registros</th>
-              {conTira ? <th scope="col">Lecturas</th> : null}
-              <th scope="col">Última lectura</th>
-              <th scope="col" aria-label="Acción" />
-            </tr>
-          </thead>
-          <tbody>
-            {fuentes.map((fuente) => {
-              const Icono = ICONO[fuente.icono];
-              const principal = cifra(fuente, PRINCIPALES);
-              const secundaria = cifra(fuente, SECUNDARIAS);
-              const ultima = cifra(fuente, ["ultima-lectura"])?.valor ?? "—";
-              const ficha = cifra(fuente, ["ficha-leida"])?.valor;
-              return (
-                <tr key={fuente.clave} className={fuente.discreta ? "es-discreta" : undefined} data-fuente={fuente.clave}>
-                  <th scope="row">
-                    <span className="mon-cnx-fuente">
-                      <span className="mon-cnx-icono"><Icono size={15} aria-hidden="true" /></span>
-                      <span className="mon-cnx-nombre">
-                        <b>{fuente.titulo}</b>
-                        <span className={fuente.formularioEnMayusculas ? "mon-con-formulario es-versal" : "mon-con-formulario"}>{fuente.formulario}</span>
-                        {fuente.metadatos ? <small>{fuente.metadatos}</small> : null}
-                      </span>
-                    </span>
-                  </th>
-                  <td className="mon-cnx-estado"><EstadoChip label={fuente.estado} tone={fuente.tono} /></td>
-                  <td className="is-num">
-                    {principal ? (
-                      <span className="mon-cnx-cifra">
-                        <b><CifraQueCuenta valor={principal.valor} /></b>
-                        <small>{principal.rotulo.toLocaleLowerCase("es")}</small>
-                      </span>
-                    ) : <span className="mon-cnx-sin">—</span>}
-                    {secundaria ? (
-                      <small className="mon-cnx-nota">{secundaria.valor} {ROTULO_SECUNDARIO[secundaria.id] ?? secundaria.rotulo}{secundaria.nota ? `, ${secundaria.nota}` : ""}</small>
-                    ) : null}
-                  </td>
-                  {conTira ? <td>{fuente.tira ? <Tira tira={fuente.tira} /> : <span className="mon-cnx-sin">—</span>}</td> : null}
-                  <td className="mon-cnx-fecha">
-                    {ultima}
-                    {conFicha && ficha !== undefined ? (
-                      <small className="mon-cnx-nota">{ficha === "—" ? "Ficha sin leer" : `Ficha leída ${ficha}`}</small>
-                    ) : null}
-                  </td>
-                  <td className="mon-cnx-accion">
-                    {fuente.administrar && onAdministrar ? (
-                      // Botón de ícono: con el rótulo entero la tabla no cabía a 1024.
-                      <PulsoButton variant="icon" size="sm" onClick={onAdministrar} aria-label={`Releer ficha o cambiar formulario: ${fuente.titulo}`} ayuda="Releer ficha o cambiar formulario">
-                        <Settings2 size={16} aria-hidden="true" />
-                      </PulsoButton>
-                    ) : null}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
+    <div className="mon-cnx-fuentes" data-qa-geometry-member="fuentes">
+      <ListaDeConexiones
+        titulo={<RotuloDePestana />}
+        ariaLabel="Fuentes del proyecto"
+        resumen={`${activas} de la fase activa${fuentes.length > activas ? `, ${fuentes.length - activas} de otra fase` : ""}`}
+        acciones={conTraer ? (
+          <>
+            {onTraerNuevas ? (
+              <PulsoButton variant="primary" size="sm" disabled={ocupado} onClick={onTraerNuevas}>
+                <RefreshCw size={14} aria-hidden="true" />Traer nuevas
+              </PulsoButton>
+            ) : null}
+            {onTraerTodo ? (
+              <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={onTraerTodo}>
+                <RotateCcw size={14} aria-hidden="true" />Traer todo de nuevo
+              </PulsoButton>
+            ) : null}
+          </>
+        ) : undefined}
+      >
+        {fuentes.map((fuente) => {
+          const principal = cifra(fuente, PRINCIPALES);
+          const secundaria = cifra(fuente, SECUNDARIAS);
+          const ultima = cifra(fuente, ["ultima-lectura"])?.valor ?? "—";
+          const ficha = cifra(fuente, ["ficha-leida"])?.valor;
+          const datos: DatoDeConexion[] = [
+            {
+              rotulo: principal?.rotulo ?? "Registros",
+              valor: principal ? <CifraQueCuenta valor={principal.valor} /> : "Sin dato",
+              cifra: Boolean(principal),
+              nota: secundaria ? `${secundaria.valor} ${ROTULO_SECUNDARIO[secundaria.id] ?? secundaria.rotulo}${secundaria.nota ? `, ${secundaria.nota}` : ""}` : undefined,
+            },
+            { rotulo: "Última lectura", valor: ultima === "—" ? "Sin leer" : ultima, tono: ultima === "—" && !fuente.discreta ? "aviso" : undefined },
+          ];
+          if (conFicha && ficha !== undefined) datos.push({ rotulo: "Ficha del formulario", valor: ficha === "—" ? "Sin leer" : `Leída ${ficha}` });
+          if (fuente.tira) datos.push({ rotulo: "Respuestas por lectura", valor: <Tira tira={fuente.tira} /> });
+          return (
+            <TarjetaDeConexion
+              key={fuente.clave}
+              clave={fuente.clave}
+              icono={ICONO[fuente.icono]}
+              papel={fuente.titulo}
+              servicio="Kobo"
+              nombre={<span className={fuente.formularioEnMayusculas ? "mon-con-formulario es-versal" : "mon-con-formulario"}>{fuente.formulario}</span>}
+              detalle={fuente.metadatos || null}
+              estado={{ texto: fuente.estado, tono: fuente.tono }}
+              apagada={fuente.discreta}
+              datos={datos}
+              acciones={fuente.administrar && onAdministrar ? (
+                <PulsoButton variant="secondary" size="sm" onClick={onAdministrar} aria-label={`Releer ficha o cambiar formulario: ${fuente.titulo}`}>
+                  <Settings2 size={14} aria-hidden="true" />Releer ficha o cambiar formulario
+                </PulsoButton>
+              ) : undefined}
+            />
+          );
+        })}
+      </ListaDeConexiones>
+    </div>
   );
 }
 
