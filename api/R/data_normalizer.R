@@ -959,6 +959,10 @@ normalize_data_for_xlsform <- function(data,
   }
 
   out <- as.data.frame(data, stringsAsFactors = FALSE, check.names = FALSE)
+  # 0. Encabezados con la ruta de sus grupos (`datos/edad`, exportación de Kobo
+  #    con grupos en los encabezados): se quita la ruta (data_normalizer_grupos.R).
+  ruta_info <- .dn_quitar_ruta_de_grupos(out, survey)
+  out <- ruta_info$data
   # 1. Si el XLSForm usa convención `p<N>` (post-importador SM) y la data
   #    aún viene con nombres `q<N>...`, aliasamos q* → p* primero.
   q2p_info <- .dn_alias_q_to_p_columns(out, survey)
@@ -995,7 +999,7 @@ normalize_data_for_xlsform <- function(data,
   sm_rows <- survey[grepl("^select_multiple\\b", as.character(survey$type)), , drop = FALSE]
 
   dropped <- unique(c(q2p_info$dropped, alias_info$dropped, collapse_info$dropped, canon_info$dropped))
-  aliased_combined <- c(q2p_info$aliased, alias_info$aliased, canon_info$aliased)
+  aliased_combined <- c(ruta_info$aliased, q2p_info$aliased, alias_info$aliased, canon_info$aliased)
   single_child_collapses <- collapse_info$collapsed
   select_one_other_recodes <- c(choice_map_recode$recoded, other_recode_info$recoded)
   if (length(select_one_other_recodes)) {
