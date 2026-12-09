@@ -178,7 +178,7 @@ describe("las preguntas de un grupo que se repite en la lista (ADR 0157)", () =>
       { name: "srv_trato", label: "Trato", tabla: { n_registros: 1 }, seccion: "Servicio" },
     ], true);
     expect(grupos.map((g) => [g.nombre, g.nota ?? null, g.preguntas.map((p) => p.variable)])).toEqual([
-      ["Más preguntas del formulario", null, ["edad"]],
+      ["Más variables de la base", null, ["edad"]],
       ["Servicio", "Grupo que se repite, 1 registro", ["srv_trato"]],
     ]);
   });

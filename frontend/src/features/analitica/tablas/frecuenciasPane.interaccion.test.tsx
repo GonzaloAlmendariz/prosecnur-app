@@ -261,7 +261,7 @@ describe("Frecuencias: la lista y la tabla de la pregunta elegida", () => {
     api.preview.mockImplementation(async (entrada) => (entrada?.variables ? respuestaDeUna("q99", "Ingresos del hogar") : respuestaRecortada(3, 120)));
     await montar();
     expect(texto()).not.toContain("Se ven 3 de 120 tablas.");
-    expect(texto()).toContain("Más preguntas del formulario");
+    expect(texto()).toContain("Más variables de la base");
     expect(enLista("q99")?.textContent).toContain("Ingresos del hogar");
     await elegirEnLista("q99");
     expect(api.preview).toHaveBeenCalledWith({ variables: ["q99"], limite: 50 });

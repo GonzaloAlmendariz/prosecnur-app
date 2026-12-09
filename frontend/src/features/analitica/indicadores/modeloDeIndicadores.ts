@@ -5,6 +5,7 @@
 // se reparte el peso nominal de cada pregunta de un índice, que sale de la
 // estructura y no de los datos.
 
+import { serializarDireccion } from "../../../lib/navegacion/direccion";
 import type {
   CeldaDeIndicador,
   DimensionDeIndicadores,
@@ -159,17 +160,29 @@ export function gruposDelCatalogo(
 }
 
 /** Usos de un indicador, sin contar dos veces la calculada que es de otro indicador. */
-export function usosQueCuentan(usos: UsosDeIndicador, inds: readonly Indicador[]): string[] {
+/** Un uso del indicador ya redactado y, si vive en otro lugar de la app, la dirección donde se ve. */
+export type UsoQueCuenta = { texto: string; destino: string | null };
+
+const A_LAMINAS = serializarDireccion({ modulo: "procesamiento", seccion: "graficos", pestana: "laminas" });
+const A_TABLERO = serializarDireccion({ modulo: "dashboard" });
+
+/** Los usos con su destino: las citas en láminas llevan a Gráficos y los bloques del tablero al Dashboard. */
+export function usosConDestino(usos: UsosDeIndicador, inds: readonly Indicador[]): UsoQueCuenta[] {
   const nombre = new Map(inds.map((i) => [i.id, i.nombre]));
   const columnasDeIndicadores = new Set(inds.map((i) => i.columna));
+  const sin = (texto: string): UsoQueCuenta => ({ texto, destino: null });
   return [
-    ...usos.indicadores.map((id) => `Indicador ${nombre.get(id) ?? id}`),
-    ...usos.dimensiones.map(() => "Síntesis de su dimensión"),
-    ...usos.calculadas.filter((c) => !columnasDeIndicadores.has(c)).map((c) => `Variable calculada ${c}`),
-    ...(usos.graficos ? [usos.graficos === 1 ? "1 lámina" : `${formatoNumero(usos.graficos, 0)} citas en láminas`] : []),
-    ...(usos.tablero ? [usos.tablero === 1 ? "1 bloque del tablero" : `${formatoNumero(usos.tablero, 0)} bloques del tablero`] : []),
-    ...(usos.analisis ? [usos.analisis === 1 ? "1 análisis" : `${formatoNumero(usos.analisis, 0)} análisis`] : []),
+    ...usos.indicadores.map((id) => sin(`Indicador ${nombre.get(id) ?? id}`)),
+    ...usos.dimensiones.map(() => sin("Síntesis de su dimensión")),
+    ...usos.calculadas.filter((c) => !columnasDeIndicadores.has(c)).map((c) => sin(`Variable calculada ${c}`)),
+    ...(usos.graficos ? [{ texto: usos.graficos === 1 ? "1 lámina" : `${formatoNumero(usos.graficos, 0)} citas en láminas`, destino: A_LAMINAS }] : []),
+    ...(usos.tablero ? [{ texto: usos.tablero === 1 ? "1 bloque del tablero" : `${formatoNumero(usos.tablero, 0)} bloques del tablero`, destino: A_TABLERO }] : []),
+    ...(usos.analisis ? [sin(usos.analisis === 1 ? "1 análisis" : `${formatoNumero(usos.analisis, 0)} análisis`)] : []),
   ];
+}
+
+export function usosQueCuentan(usos: UsosDeIndicador, inds: readonly Indicador[]): string[] {
+  return usosConDestino(usos, inds).map((u) => u.texto);
 }
 
 /**
@@ -312,6 +325,24 @@ function rangoTexto(rango: [number, number] | null): string {
   return `${formatoNumero(lo, 0)} a ${formatoNumero(hi, 0)}`;
 }
 
+/**
+ * Las preguntas de una batería, separadas por punto y coma. Si todas empiezan con el mismo enunciado
+ * cerrado por dos puntos ("La formación desarrolla la competencia: Finanzas"), el enunciado va una vez:
+ * "La formación desarrolla la competencia: Finanzas; Auditoría; Costos".
+ */
+export function nombresDeBateria(items: readonly { etiqueta: string; nota?: string }[]): string {
+  const conNota = (texto: string, nota?: string) => (nota ? `${texto}, ${nota}` : texto);
+  const corte = (e: string) => e.lastIndexOf(":");
+  const primero = items[0]?.etiqueta ?? "";
+  const i = corte(primero);
+  const enunciado = i > 0 ? primero.slice(0, i + 1) : "";
+  const comparten = items.length > 1 && enunciado !== ""
+    && items.every((it) => it.etiqueta.startsWith(enunciado) && it.etiqueta.slice(enunciado.length).trim() !== "");
+  if (!comparten) return items.map((it) => conNota(it.etiqueta, it.nota)).join("; ");
+  const restos = items.map((it) => conNota(it.etiqueta.slice(enunciado.length).trim(), it.nota));
+  return `${enunciado} ${restos.join("; ")}`;
+}
+
 /** La definición redactada con lo que declara el indicador y las etiquetas de la base. */
 export function definicionDe(ind: Indicador, porId: ReadonlyMap<string, Indicador>, etiquetas: EtiquetasDeBase): string {
   const caso = ind.caso;
@@ -321,7 +352,7 @@ export function definicionDe(ind: Indicador, porId: ReadonlyMap<string, Indicado
     case "puntaje": {
       const preguntas = caso?.preguntas ?? [];
       if (!preguntas.length) return `Promedio del puntaje de ${citaDe(etiquetas, ind.columna)}.`;
-      const nombres = preguntas.map((p) => etiquetaDe(etiquetas, p.variable) + (p.invertir ? ", invertida" : "")).join("; ");
+      const nombres = nombresDeBateria(preguntas.map((p) => ({ etiqueta: etiquetaDe(etiquetas, p.variable), nota: p.invertir ? "invertida" : "" })));
       return `Promedio del puntaje de ${conteo(preguntas.length, "pregunta", "preguntas")} (${nombres}), con las opciones de cada pregunta, según su orden, llevadas a ${rangoTexto(caso?.rango ?? null)}. ${fraseDeCobertura(ind.cobertura, preguntas.length, "preguntas")}`.trim();
     }
     case "compuesto": {

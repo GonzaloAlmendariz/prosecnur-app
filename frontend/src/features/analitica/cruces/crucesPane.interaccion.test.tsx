@@ -237,7 +237,7 @@ describe("Cruces: la lista y la tabla de la pregunta elegida", () => {
     api.preview.mockImplementation(async () => respuestaRecortada());
     await montar();
     expect(texto()).not.toContain("Se ven 2 de 26 tablas.");
-    expect(texto()).toContain("Más preguntas del formulario");
+    expect(texto()).toContain("Más variables de la base");
     expect(enLista("E2_sex")?.textContent).toContain("¿Cuál es su sexo?");
   });
 });

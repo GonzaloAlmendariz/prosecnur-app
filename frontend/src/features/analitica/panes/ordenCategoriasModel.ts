@@ -115,6 +115,9 @@ export type ListaCatalogoEntry = {
   ordinalAuto: boolean;
   // Ordinalidad EFECTIVA = override explícito (`listas_ordinales`) ?? auto.
   ordinalEfectivo: boolean;
+  // Etiqueta de la primera pregunta que la usa: una lista de una sola pregunta se reconoce por ella
+  // y no por su nombre interno ("lst_edad_recod").
+  primeraPregunta: string;
 };
 
 // Deriva el catálogo de listas únicas a partir de las variables de selección.
@@ -158,6 +161,7 @@ export function derivarCatalogoListas(
       tieneOverride: !!override && override.length > 0,
       ordinalAuto,
       ordinalEfectivo: esListaOrdinalEfectiva(listName, ordinalOverrides, { [listName]: ordinalAuto }),
+      primeraPregunta: (vars[0]?.label ?? "").trim() || (vars[0]?.name ?? ""),
     });
   }
 
