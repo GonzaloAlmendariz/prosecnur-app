@@ -16,7 +16,7 @@
  */
 
 import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
@@ -118,7 +118,27 @@ type Cuerpo = {
   marca: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
 };
 
+/** Alto en píxeles del dibujo, para separar las cifras finales por lo que mide su letra y no por un porcentaje fijo. */
+function useAltoDelDibujo() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [alto, setAlto] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    // Alto de maqueta (`offsetHeight`), no el del rectángulo: en el lienzo de Diseño la página va con `transform: scale`.
+    const ro = new ResizeObserver(() => setAlto(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, alto] as const;
+}
+
+/** Separación mínima entre dos cifras finales, en puntos del alto del dibujo: 12 o lo que midan 17 px de letra en un
+ *  dibujo bajo (a 1024 el dibujo mide 86 px y 12 puntos eran 10 px: "73" y "65" se pisaban). */
+export const cercaDeCifras = (altoPx: number): number => (altoPx > 0 ? Math.max(12, (17 / altoPx) * 100) : 12);
+
 function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marca }: Cuerpo) {
+  const [refDibujo, altoDibujo] = useAltoDelDibujo();
   const segmento = bloque.consulta?.cruce ?? null;
   const columnas = columnasDelCalor(partes);
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
@@ -146,8 +166,9 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
     const c = s.celdas[j];
     return dibujable(c) && j === n - 1 ? [{ clave: s.clave, y: Y(c.valor) }] : [];
   });
-  const conCifraFinal = cifrasFinalesVisibles(finales);
-  const lados = ladosDeCifrasFinales(finales.filter((f) => conCifraFinal.has(f.clave)), 12);
+  const cerca = cercaDeCifras(altoDibujo);
+  const conCifraFinal = cifrasFinalesVisibles(finales, cerca);
+  const lados = ladosDeCifrasFinales(finales.filter((f) => conCifraFinal.has(f.clave)), cerca);
   const tramos = (celdas: (typeof series)[number]["celdas"]) => {
     const out: string[][] = [];
     let t: string[] = [];
@@ -206,7 +227,7 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
           eq.filas.map((f) => [f[0], columnas.map((s, j) => `${s.etiqueta} ${f[j + 1]}`).join(", ")] as const),
         )}
       >
-        <div className="tb-lineas-plot" data-qa-geometry-group="lineas-puntos" data-qa-geometry-contract="intrinsic">
+        <div ref={refDibujo} className="tb-lineas-plot" data-qa-geometry-group="lineas-puntos" data-qa-geometry-contract="intrinsic">
           {eje.marcas.map((m) => (
             <span key={m} className="tb-lineas-guia" style={{ top: `${Y(m).toFixed(2)}%` }}>
               <small>{textoCorto(m, escala)}</small>
