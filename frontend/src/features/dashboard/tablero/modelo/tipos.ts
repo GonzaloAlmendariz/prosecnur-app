@@ -1195,6 +1195,12 @@ export type PaquetePublicado = {
   combinaciones: number | null;
   /** La copia junto al proyecto, o `null` si el proyecto no está guardado. */
   guardado_en: string | null;
+  /** `sesion`: armado en esta sesión; `carpeta`: leído de Entregables/Dashboard al volver a abrir. */
+  origen: "sesion" | "carpeta";
+  /** Revisión del tablero con que se armó; `null` si no se lee. */
+  revision: number | null;
+  /** El tablero tiene una revisión posterior a la del archivo. */
+  desactualizado: boolean;
 };
 
 export type ListaDePublicados = {

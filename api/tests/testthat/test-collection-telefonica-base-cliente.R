@@ -65,6 +65,21 @@ test_that("lee el Excel por nombre de columna y cuenta muestra y respaldo sin de
   expect_false(any(vapply(session_get(sid)$files, function(m) identical(m$kind, "telefonica_base_cliente"), NA)))
 })
 
+test_that("sin casos declarados, la base del cliente los declara; lo ya declarado no se pisa", {
+  sid <- .tbc_sesion(); on.exit(session_delete(sid), add = TRUE)
+  cfg <- collection_telefonica_config_get(sid)
+  expect_identical(c(cfg$muestra, cfg$backup), c(0L, 0L))
+  r <- .tbc_subir(sid)
+  expect_true(r$declarados_desde_base)
+  cfg <- collection_telefonica_config_get(sid)
+  expect_identical(c(cfg$muestra, cfg$backup), c(6L, 6L))
+  # Otra base con otra cantidad: lo declarado queda y la diferencia la muestra la pestaña.
+  r2 <- .tbc_subir(sid, .tbc_base(20L), nombre = "Base corregida.xlsx")
+  expect_false(r2$declarados_desde_base)
+  cfg <- collection_telefonica_config_get(sid)
+  expect_identical(c(cfg$muestra, cfg$backup), c(6L, 6L))
+})
+
 test_that("cada problema de lectura se lista con su tipo y sus filas del Excel", {
   sid <- .tbc_sesion(estratos = list("Región", "Sexo", "Distrito")); on.exit(session_delete(sid), add = TRUE)
   df <- .tbc_base(8L)

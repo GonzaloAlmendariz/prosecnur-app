@@ -176,3 +176,27 @@ test_that("sin proyecto guardado no hay carpeta que leer y el alcance es la sesi
   expect_identical(r$alcance, "sesion")
   expect_identical(r$publicados, list())
 })
+
+test_that("un zip o un HTML armado antes del último cambio del tablero se lista como desactualizado (acnur_acg)", {
+  pulso <- .tpk_copia()
+  visor <- .tpk_visor()
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() visor)
+  sid <- .tpk_abrir(pulso)
+  withr::defer(session_delete(sid))
+  rev <- .tablero_guardar(sid, .tpk_doc(), 0L)$revision
+  .tpk_publicar(sid, "zip")
+  .tpk_publicar(sid, "html")
+  pub <- .tpk_get_publicados(sid)$json$publicados
+  expect_length(pub, 2L)
+  for (p in pub) {
+    expect_identical(p$revision, as.integer(rev), info = p$formato)
+    expect_false(p$desactualizado, info = p$formato)
+  }
+  # El analista cambia el tablero: los dos publicados quedan atrás.
+  doc <- .tablero_leer(session_get(sid)); doc$identidad$titulo <- "Otro título"
+  .tablero_guardar(sid, doc, rev)
+  for (p in .tpk_get_publicados(sid)$json$publicados) expect_true(p$desactualizado, info = p$formato)
+  # Un archivo que no se lee no se declara desactualizado.
+  expect_identical(.tablero_publicado_revision(tempfile(), "zip"), NA_integer_)
+  expect_false(.tablero_publicado_desactualizado(NA_integer_, 5L))
+})

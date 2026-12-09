@@ -457,7 +457,7 @@ export function rotuloCorto(b: Bloque, i: number, total: number): string {
   if (b.tipo === "fijo" || b.tipo === "lista") return inicio ? `empieza con ${nombreBloque(b)}` : nombreBloque(b);
   if (b.tipo === "digitos" && b.modo === "rango" && b.rotulo) {
     const w = anchoRango(b);
-    return `${b.rotulo.replace(/^una? /, "")} ${pad(Math.min(b.desde, b.hasta), w)}–${pad(Math.max(b.desde, b.hasta), w)}`;
+    return `${b.rotulo.replace(/^una? /, "")} ${pad(Math.min(b.desde, b.hasta), w)} a ${pad(Math.max(b.desde, b.hasta), w)}`;
   }
   return nombreBloque(b);
 }
