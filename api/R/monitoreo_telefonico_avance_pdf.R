@@ -183,7 +183,10 @@ monitoreo_telefonico_advance_report_pdf <- function(model, path, include_targets
   filas_tabla <- max(1L, ceiling(n_dias / n_hojas_tabla))
   hojas_tabla <- if (n_dias) split(seq_len(n_dias), ceiling(seq_len(n_dias) / filas_tabla)) else list()
   hay_cobertura <- isTRUE(facts$has_global_coverage)
-  total_paginas <- 1L + (if (n_dias) 1L else 0L) + length(hojas_paneles) +
+  # Avance por semana (monitoreo_avance_pdf_semanas.R): con una sola semana repetiría el ritmo diario.
+  semanas <- .mavs_semanas(serie, ultimo_en_curso)
+  hay_semanas <- nrow(semanas) >= 2L
+  total_paginas <- 1L + (if (n_dias) 1L else 0L) + (if (hay_semanas) 1L else 0L) + length(hojas_paneles) +
     (if (hay_cobertura) 1L else 0L) + length(hojas_tabla)
 
   corte_corto <- if (!is.na(corte$fecha)) paste("Corte", format(corte$fecha, "%d/%m/%Y"), corte$hora) else ""
@@ -317,6 +320,15 @@ monitoreo_telefonico_advance_report_pdf <- function(model, path, include_targets
                             rotulo_acumulado = if (con_meta) "Válidas acumuladas y encuestas previstas" else "Válidas acumuladas",
                             rotulo_diario = "Encuestas válidas por día",
                             formato = .acav_n)
+    pie()
+  }
+
+  # --- Avance por semana -----------------------------------------------------
+  if (hay_semanas) {
+    nueva("Avance por semana")
+    .mavs_hoja(semanas, .mavs_piezas(m, right, ancho, suelo, tk, ty, pesos, tx, caja, regla), palabra = "válidas",
+               referencia = if (con_meta) list(rotulo = "Avance sobre lo previsto", total = total_previstas),
+               hora = corte$hora)
     pie()
   }
 
