@@ -134,7 +134,7 @@
 .home-cinema .home-cinema-card.is-focused .home-cinema-card-icon {
   width: 66px;
   height: 66px;
-  border-radius: 19px;
+  border-radius: var(--pulso-radius-panel);
   flex-shrink: 0;
 }
 
@@ -175,7 +175,7 @@
 .home-cinema .home-cinema-card:not(.is-focused) .home-cinema-card-icon {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 .home-cinema .home-cinema-card:not(.is-focused) .home-cinema-card-icon svg {
@@ -305,7 +305,7 @@
 :root[data-pulso-layout-preset="compact"] .home-cinema {
   gap: 8px;
   padding: 12px 14px 10px;
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 :root[data-pulso-layout-preset="portable-compact"] .home-cinema-stage,
@@ -323,13 +323,13 @@
 :root[data-pulso-layout-preset="compact"] .home-cinema-card {
   padding: 15px;
   gap: 6px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 :root[data-pulso-layout-preset="short"] .home-cinema {
   gap: 6px;
   padding: 10px 12px 8px;
-  border-radius: 17px;
+  border-radius: var(--pulso-radius-panel);
   overflow: visible;
 }
 
@@ -353,13 +353,13 @@
   min-height: min(var(--home-card-min-height, 220px), 220px);
   padding: 13px;
   gap: 6px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 :root[data-pulso-layout-preset="short"] .home-cinema-card.is-focused .home-cinema-card-icon {
   width: 54px;
   height: 54px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 /* Banda de alto medio: no es "short", pero ya no cabe la ficha roomy completa.
@@ -385,7 +385,7 @@
   .home-cinema-card.is-focused .home-cinema-card-icon {
     width: 64px;
     height: 64px;
-    border-radius: 18px;
+    border-radius: var(--pulso-radius-panel);
   }
 
   .home-cinema-card.is-focused .home-cinema-card-icon svg {
@@ -424,7 +424,7 @@
   .home-cinema .home-cinema-card.is-focused .home-cinema-card-icon {
     width: 50px;
     height: 50px;
-    border-radius: 14px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-cinema .home-cinema-card.is-focused .home-cinema-card-icon svg {
@@ -476,7 +476,7 @@
   grid-template-rows: auto auto minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, white);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-popover);
   z-index: 220;
@@ -486,7 +486,7 @@
 .home-settings-icon {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -545,7 +545,7 @@
   align-items: start;
   padding: 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   background: var(--pulso-surface);
   text-align: left;
@@ -843,7 +843,7 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 1px;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   overflow: hidden;
   background: var(--pulso-border);
   box-shadow: 0 1px 2px rgba(0, 36, 87, 0.04);
@@ -1047,7 +1047,7 @@
   flex: 0 0 auto;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--home-mod-accent, var(--pulso-primary));
   color: #fff;
 }
@@ -1108,7 +1108,7 @@
   width: 28px;
   height: 28px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 0;
   background: transparent;
   color: var(--pulso-text-faint);
@@ -1123,7 +1123,7 @@
   z-index: 74;
   width: min(280px, calc(100vw - 24px));
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   padding: 6px;
   background: var(--pulso-surface);
   color: var(--pulso-text);
@@ -1177,7 +1177,7 @@
   width: 100%;
   min-height: 32px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 10px;
   background: transparent;
   color: inherit;
@@ -1474,7 +1474,7 @@
 .home-mc-phase {
   flex: 1;
   height: 9px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
 }
@@ -1601,7 +1601,7 @@
   flex-direction: column;
   gap: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   padding: 20px;
   background: var(--pulso-surface);
   box-shadow: 0 30px 80px rgba(0, 20, 50, 0.32);
@@ -1860,7 +1860,7 @@
   max-height: none;
   grid-template-columns: 264px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 .home-settings-rail {
@@ -1899,7 +1899,7 @@
   align-items: center;
   gap: 10px;
   border: 1px solid transparent;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   padding: 8px 10px;
   background: transparent;
   color: var(--pulso-text);
@@ -1942,7 +1942,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   transition: background var(--motion-dur-fast) ease, color var(--motion-dur-fast) ease;
@@ -2277,7 +2277,7 @@
   min-width: 0;
   padding: 15px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 86%, var(--pulso-border-strong) 14%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 253, 0.92)),
     var(--pulso-surface);
@@ -2302,7 +2302,7 @@
 .home-connection-icon {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2342,7 +2342,7 @@
   min-height: 68px;
   align-content: center;
   padding: 10px 11px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid var(--pulso-border);
 }
 
@@ -2374,7 +2374,7 @@
   min-width: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.05em;
   line-height: 1.2;
   text-transform: uppercase;
@@ -2385,7 +2385,7 @@
   min-width: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2434,7 +2434,7 @@
   gap: 10px;
   min-width: 0;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 86%, #fff 14%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 72%, #fff 28%);
 }
 
@@ -2475,7 +2475,7 @@
   align-items: center;
   padding: 3px 7px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-primary);
   background: #fff;
   font-size: var(--pulso-type-micro-size);
@@ -2528,7 +2528,7 @@
   width: 100%;
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 8px;
   color: var(--pulso-text);
   background: var(--pulso-surface);
@@ -2570,7 +2570,7 @@
   min-width: 0;
   padding: 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 84%, #fff 16%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: linear-gradient(180deg, rgba(248, 250, 253, 0.9), rgba(255, 255, 255, 0.84));
 }
 
@@ -2614,7 +2614,7 @@
   min-width: 0;
   padding: 7px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 
@@ -2660,7 +2660,7 @@
 .home-connection-profile-actions button {
   min-height: 24px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   padding: 3px 7px;
   color: var(--pulso-primary);
   background: #fff;
@@ -2685,7 +2685,7 @@
 .home-connection-actions button {
   min-height: 28px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 5px 8px;
   display: inline-flex;
   align-items: center;
@@ -2748,7 +2748,7 @@
   align-items: flex-start;
   gap: 7px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.4;
 }
@@ -2941,7 +2941,7 @@
   gap: 10px;
   padding: 10px 14px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
@@ -2954,7 +2954,7 @@
   flex: none;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
 }
