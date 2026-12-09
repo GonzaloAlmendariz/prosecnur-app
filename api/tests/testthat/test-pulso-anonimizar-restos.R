@@ -80,3 +80,12 @@ test_that("pulso_sanear_restos deja el gate en cero sin tocar lo que no es perso
   expect_true(all(grepl("^198\\.51\\.100\\.", b$ip_address)))
   expect_identical(attr(b$q0004, "label"), "¿Cuál es su código PUCP?")
 })
+
+test_that("el gate ve correos en catálogos, catálogos ajenos a la tabla y bases .sav", {
+  # Mutante: sin el gancho en pulso_detectar_pii, este .pulso daba cero hallazgos.
+  h <- pulso_detectar_pii(.par_pulso())
+  expect_true(any(h$tipo == "correo" & h$columna == "(texto suelto)"))
+  expect_true(any(h$tipo == "catalogo_personal" & grepl("^Nombre", h$columna)))
+  en_sav <- h[grepl("\\.sav$", h$ruta), ]
+  expect_true(all(c("correo", "dni_pe") %in% en_sav$tipo))
+})
