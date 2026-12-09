@@ -1470,9 +1470,10 @@ body:has(.pulso-bases-inspector-pie) .pulso-toaster {
   gap: var(--pulso-space-2) var(--pulso-space-3);
   margin-top: var(--pulso-space-2);
   padding: var(--pulso-space-3) 0 0;
+  /* El filete es una línea, no un marco: sombra interior arriba, sin borde (contrato de cajas propias). */
   border: 0;
-  border-top: 1px solid var(--pulso-border);
   border-radius: 0;
+  box-shadow: inset 0 1px 0 var(--pulso-border);
   background: transparent;
 }
 
