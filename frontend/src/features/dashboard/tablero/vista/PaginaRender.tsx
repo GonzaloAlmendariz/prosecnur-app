@@ -24,6 +24,7 @@ import "../bloques/animacion/animacion.css";
 import { componenteDe } from "../bloques/registro";
 import { EstadoVacio } from "../bloques/estados";
 import { CATALOGO } from "../modelo/catalogo";
+import { altoDeCifrasEnUnaColumna } from "../bloques/columnasDeLaFila";
 import { esTituloDeSeccion, TAMANO_DE_SECCION } from "../modelo/estiloDeBloque";
 import {
   contextosDePagina,
@@ -55,7 +56,13 @@ const ALTO_DE_PARTIDA_EN_UNA_COLUMNA: ReadonlySet<Bloque["tipo"]> = new Set(["li
 
 /** Alto mínimo de cada tipo en una columna (teléfono); un título de sección, una fila. */
 const altoMinimo = (b: Bloque) =>
-  esTituloDeSeccion(b) ? TAMANO_DE_SECCION.alto : ALTO_DE_PARTIDA_EN_UNA_COLUMNA.has(b.tipo) ? CATALOGO[b.tipo].alto : CATALOGO[b.tipo].minAlto;
+  esTituloDeSeccion(b)
+    ? TAMANO_DE_SECCION.alto
+    : b.tipo === "fila_cifras"
+      ? altoDeCifrasEnUnaColumna(b.consulta?.items.length ?? 0)
+      : ALTO_DE_PARTIDA_EN_UNA_COLUMNA.has(b.tipo)
+        ? CATALOGO[b.tipo].alto
+        : CATALOGO[b.tipo].minAlto;
 
 /**
  * "Comparar por" del lector (`compararEnLaPagina.ts`). Con él, cada bloque que se compara por el cruce se dibuja en un
