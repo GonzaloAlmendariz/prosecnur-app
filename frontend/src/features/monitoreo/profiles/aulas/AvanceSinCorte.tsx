@@ -11,16 +11,22 @@ import "./avanceSinCorte.css";
  * el campo), el mismo que ya usaban Modelo y Agenda sin tablero.
  *
  * Salidas queda fuera: ya declara por qué está bloqueada y enseña lo que
- * saldrá. Control tampoco entra: la agenda, el contacto y el registro de
- * reemplazos se trabajan antes del primer corte.
+ * saldrá. Control entra solo sin plan importado: con plan, la agenda, el
+ * contacto y el registro se trabajan antes del primer corte; sin plan, cada
+ * pestaña pintaba cifras en cero y bloques "todavía no…". Distribución queda
+ * fuera porque depende de los aplicadores y ya dice cómo resolverlo.
  */
-export function esAvanceSinCorte({ seccion, pestana, corte, cargando }: {
+export function esAvanceSinCorte({ seccion, pestana, corte, cargando, planImportado = true }: {
   seccion: string;
   pestana: string;
   corte: string | null | undefined;
   cargando: boolean;
+  planImportado?: boolean;
 }): boolean {
-  return seccion === "avance" && pestana !== "salidas" && !cargando && !corte;
+  if (cargando || corte) return false;
+  if (seccion === "avance") return pestana !== "salidas";
+  if (seccion === "control") return !planImportado && pestana !== "distribucion";
+  return false;
 }
 
 export function AvanceSinCorte({ titulo, vacio }: { titulo: string; vacio: ReactNode }) {

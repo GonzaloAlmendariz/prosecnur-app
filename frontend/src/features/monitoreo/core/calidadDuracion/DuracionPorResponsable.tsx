@@ -1,6 +1,8 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
-import { ChevronDown } from "../../../../vendor/lucide-react";
+import { ChevronDown, Clipboard } from "../../../../vendor/lucide-react";
+import { copiarTexto } from "../../../../lib/portapapeles";
+import { mensajeDeCasosCortos } from "./copiaDeCasos";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { alClicDeFilaQueReenvia } from "../../../../components/filaQueReenvia";
@@ -208,6 +210,16 @@ function TableroDelResponsable({ id, fila, nombre, modelo, umbral, onAbrirCaso, 
   const enFocoAbajo = elegido != null && casos.indexOf(elegido) >= FILAS_DE_LISTA;
   const { visibles, boton } = useFilasALaVista(casos, { siempre: enFocoAbajo });
   const abrir = (caso: CasoDeDuracion) => (onAbrirCaso ? onAbrirCaso(caso) : escribirFoco(claveDe(caso)));
+  // Monitoreo no reasigna: los casos cortos se copian para mandárselos al supervisor.
+  const [copia, setCopia] = useState<"exito" | "error" | null>(null);
+  const copiar = async () => {
+    try {
+      await copiarTexto(mensajeDeCasosCortos(nombre, casos, umbral));
+      setCopia("exito");
+    } catch {
+      setCopia("error");
+    }
+  };
   const secciones = modelo.seccionesPorResponsable[fila.responsable] ?? [];
   const apartar = corteEnTexto(modelo.apartarSegundos);
   const enEscala = Math.max(0, fila.conDuracion - fila.apartadas);
@@ -294,7 +306,13 @@ function TableroDelResponsable({ id, fila, nombre, modelo, umbral, onAbrirCaso, 
                 })}
               </tbody>
             </table>
-            {boton}
+            <div className="mon-cdur-tabla-pie">
+              {boton}
+              <button type="button" className="mon-cdur-ver-todos mon-cdur-copiar" data-estilo-propio="" onClick={() => { void copiar(); }} title="Un caso por línea, con su fecha, su duración y por qué entra">
+                <Clipboard size={13} aria-hidden="true" /> Copiar los casos
+              </button>
+              {copia ? <em className={`mon-cdur-copia is-${copia}`} role="status">{copia === "exito" ? "Copiados" : "No se pudo copiar"}</em> : null}
+            </div>
           </div>
           {elegido ? <FichaDelCaso caso={elegido} modelo={modelo} umbral={umbral} accion={accionDelCaso?.(elegido)} /> : null}
         </div>

@@ -936,3 +936,30 @@ li.is-abierta .mon-cdur-resp-chevron {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Pie de la tabla de casos: ver todos y copiar los casos para el supervisor. */
+.mon-cdur-tabla-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.mon-cdur-tabla-pie > .mon-cdur-ver-todos {
+  margin-top: var(--pulso-space-3);
+}
+
+.mon-cdur-copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+}
+
+.mon-cdur-copia {
+  margin-top: var(--pulso-space-3);
+  font-size: var(--pulso-type-caption-size);
+  font-style: normal;
+}
+
+.mon-cdur-copia.is-exito { color: var(--pulso-success-fg); }
+.mon-cdur-copia.is-error { color: var(--pulso-danger-fg); }

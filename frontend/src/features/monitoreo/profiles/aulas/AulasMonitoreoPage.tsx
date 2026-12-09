@@ -32,7 +32,7 @@ import {
   type MonitoreoSource,
   type MonitoreoState,
 } from "../../../../api/client";
-import { AulasOperationsPanel, aulasPlanImported } from "./AulasOperationsPanel";
+import { AulasOperationsPanel, aulasHayPlan, aulasPlanImported } from "./AulasOperationsPanel";
 import { VacioSinTablero } from "./VacioSinTablero";
 import { AULAS_SAMPLE_ROUTE, AulasApplicationFlow, type AulasFlowMetric } from "../../../aulasFlow/AulasApplicationFlow";
 import { RegistroDeCampo } from "./RegistroDeCampo";
@@ -2003,7 +2003,7 @@ export default function AulasMonitoreoPage() {
                 />
   );
   const propia = esPestanaPropia(direccion);
-  const sinCorte = esAvanceSinCorte({ seccion: seccionActiva, pestana: pestanaActiva, corte: state?.synced_at, cargando: loading });
+  const sinCorte = esAvanceSinCorte({ seccion: direccion.seccion, pestana: direccion.pestana, corte: state?.synced_at, cargando: loading, planImportado: aulasHayPlan(aulasConfig) });
   const resumenPropio = propia
     ? (
       <PestanaPropiaDeAulas
