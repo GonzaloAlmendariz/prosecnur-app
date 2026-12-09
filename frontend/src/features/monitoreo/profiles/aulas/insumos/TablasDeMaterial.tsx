@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Table2 } from "lucide-react";
-import { EstadoChip } from "../../../../../components/EstadoChip";
+import { ExternalLink, Table2 } from "lucide-react";
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
+import { PulsoButtonEnlace } from "../../../../../components/PulsoButton";
+import { TarjetaDeConexion } from "../../../fuentes/TarjetaDeConexion";
 import { tonoDeEstadoChip, type TonoDeAulas } from "../tonoDeEstadoChip";
 
 import {
@@ -32,34 +33,32 @@ function Fila({ nombre, trae, volumen, t, lectura }: {
   lectura: Lectura;
 }) {
   return (
-    <tr>
-      <th scope="row">
-        <span className="aulas-ins-fuente">
-          <Table2 size={15} aria-hidden="true" />
-          <span>
-            <b>{nombre}</b>
-            {lectura.nota ? <small>{lectura.nota}</small> : null}
-          </span>
-        </span>
-      </th>
-      <td className="is-trae">{trae}</td>
-      <td className="is-num">{volumen}</td>
-      <td className="is-num">{t.url ? <a href={t.url} target="_blank" rel="noreferrer">Abrir</a> : "—"}</td>
-      <td>
-        {lectura.falta ? (
-          <Link className="pulso-button pulso-button--secondary pulso-button--sm" to={RUTA_ENTREGA_DE_MATERIAL}>
-            Construir en Material
-          </Link>
-        ) : (
-          <EstadoChip label={lectura.estado} tone={tonoDeEstadoChip(lectura.tono)} />
-        )}
-      </td>
-    </tr>
+    <TarjetaDeConexion
+      clave={nombre}
+      icono={Table2}
+      papel={trae[0].toLocaleUpperCase("es") + trae.slice(1)}
+      servicio="Google Sheets"
+      marcas={[{ texto: "Lo construye Material de campo", tono: "material" }]}
+      nombre={nombre}
+      detalle={lectura.nota || null}
+      estado={{ texto: lectura.estado, tono: tonoDeEstadoChip(lectura.tono) }}
+      datos={[{ rotulo: "Contenido", valor: volumen === "—" ? "Sin dato" : volumen }]}
+      acciones={(
+        <>
+          {t.url ? (
+            <PulsoButtonEnlace variant="ghost" size="sm" href={t.url} target="_blank" rel="noreferrer">
+              Abrir en Google Sheets <ExternalLink size={13} aria-hidden="true" />
+            </PulsoButtonEnlace>
+          ) : null}
+          {lectura.falta ? <AbrirEnModulo modulo="material-campo" ruta={RUTA_ENTREGA_DE_MATERIAL} vista="la entrega" /> : null}
+        </>
+      )}
+    />
   );
 }
 
 /**
- * Las filas «Libro del operativo» y «Distribución de aplicadores» de Insumos ›
+ * Las tarjetas "Libro del operativo" y "Distribución de aplicadores" de Insumos ›
  * Fuentes (ADR 0125): Material las construye en el Sheets, Monitoreo comprueba
  * que existen —por los nombres de sus pestañas— y, si faltan, lleva a Material.
  */

@@ -165,8 +165,9 @@
   .acr-in-izquierda { grid-template-rows: auto; }
 }
 
-/* Fuentes (I2): maestro de fuentes por público a 380 px; la fuente elegida con
- * sus recopiladores al lado; la declaración de las encuestas debajo. */
+/* Fuentes (I2): una tarjeta de conexión por fuente, agrupadas por público; la
+ * elegida abre debajo su reparto y sus recopiladores; la declaración de las
+ * encuestas va al final. */
 .acr-in-fuentes {
   display: flex;
   flex-direction: column;
@@ -174,13 +175,64 @@
   min-height: 100%;
 }
 
-.acr-ps.is-fuentes {
-  grid-template-columns: 380px minmax(0, 1fr);
+.acr-in-conexiones .mon-conexiones-lista {
+  gap: var(--pulso-space-4);
 }
 
-.acr-ps.is-fuentes .acr-pr-filtros {
+.acr-in-grupo {
   display: flex;
   flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.acr-in-grupo-rotulo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  color: var(--pulso-text-muted);
+}
+
+.acr-in-grupo-rotulo > span {
+  color: var(--pulso-text-soft);
+  font-weight: 500;
+}
+
+.acr-in-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.acr-in-detalle-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.acr-in-detalle-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  min-height: 32px;
+}
+
+.acr-in-detalle-cabecera strong {
+  font-size: var(--pulso-type-body-size);
+  font-weight: 600;
+  color: var(--pulso-text);
+}
+
+.acr-in-recopiladores {
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
 }
 
 .acr-pr-grupo button.acr-in-fuente {
@@ -209,12 +261,6 @@
   color: var(--pulso-text-soft);
 }
 
-.acr-pr-datos.acr-in-datos-fuente {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--pulso-space-2) var(--pulso-space-4);
-}
-
 .acr-pub-tabla tr.is-excluida th,
 .acr-pub-tabla tr.is-excluida td:not(:last-child) {
   color: var(--pulso-text-soft);
@@ -222,10 +268,6 @@
 
 .acr-in-declaracion {
   padding: var(--pulso-space-3);
-}
-
-@media (max-width: 1200px), (max-height: 720px) {
-  .acr-ps.is-fuentes { grid-template-columns: minmax(0, 1fr); }
 }
 
 .acr-in-enlace {

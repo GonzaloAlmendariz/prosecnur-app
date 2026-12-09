@@ -218,6 +218,10 @@
     collected <- as.integer(.diseno_num(k$respuestas_total, 0))
     valid <- as.integer(.diseno_num(k$respuestas_validas, 0))
     avance <- .overview_pct(k$avance_pct)
+    # La meta del diseño (o del plan) que publica el espejo: con ella la
+    # tarjeta dice "8 de 32", igual que la cabecera de Monitoreo.
+    target <- as.integer(round(.diseno_num(k$meta, 0)))
+    if (target > 0L) avance_label <- "avance de meta"
     # **Una brecha antes de salir a campo no es una alerta: es el trabajo.**
     #
     # `brechas` cuenta cursos-horario por debajo de su meta y

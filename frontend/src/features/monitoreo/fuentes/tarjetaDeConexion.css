@@ -1,0 +1,391 @@
+/* Insumos de los cuatro modos: una tarjeta por fuente conectada (TarjetaDeConexion.tsx). */
+
+.mon-conexiones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.mon-conexiones-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-4);
+  min-height: 36px;
+}
+
+.mon-conexiones-cabecera > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.mon-conexiones-cabecera strong {
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  color: var(--pulso-text);
+}
+
+.mon-conexiones-cabecera span {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+
+.mon-conexiones-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  justify-content: flex-end;
+}
+
+.mon-conexiones-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+
+.mon-conexion {
+  --mon-conexion-tono: var(--mon-shell-accent, var(--pulso-module-monitoring));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+.mon-conexion.is-elegida {
+  border-color: var(--mon-conexion-tono);
+  box-shadow: inset 0 0 0 1px var(--mon-conexion-tono);
+}
+
+.mon-conexion.is-apagada .mon-conexion-quien,
+.mon-conexion.is-apagada .mon-conexion-datos {
+  opacity: 0.62;
+}
+
+.mon-conexion {
+  container-type: inline-size;
+}
+
+.mon-conexion-fila {
+  display: grid;
+  /* Columnas fijas para que los datos y el estado caigan en la misma vertical de tarjeta en tarjeta. */
+  grid-template-columns: 44px minmax(0, 1fr) var(--mon-conexion-ancho-datos, 280px) var(--mon-conexion-ancho-lado, 190px);
+  align-items: center;
+  gap: var(--pulso-space-3) var(--pulso-space-5);
+  padding: var(--pulso-space-4) var(--pulso-space-5);
+}
+
+.mon-conexion-icono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--pulso-radius);
+  color: var(--mon-conexion-tono);
+  background: color-mix(in srgb, var(--mon-conexion-tono) 9%, var(--pulso-surface));
+}
+
+.mon-conexion-quien {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mon-conexion-papel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  color: var(--pulso-text-muted);
+}
+
+.mon-conexion-marca {
+  padding: 1px 7px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  font-size: var(--pulso-type-micro-size);
+  font-style: normal;
+  font-weight: var(--pulso-type-caption-weight);
+  color: var(--pulso-text-soft);
+  background: var(--pulso-bg);
+}
+
+.mon-conexion-marca.is-material {
+  border-color: color-mix(in srgb, var(--pulso-module-fieldkit) 40%, var(--pulso-border));
+  color: var(--pulso-module-fieldkit);
+  background: color-mix(in srgb, var(--pulso-module-fieldkit) 7%, var(--pulso-surface));
+}
+
+.mon-conexion-marca.is-aviso {
+  border-color: var(--pulso-warn-border);
+  color: var(--pulso-warn-fg);
+  background: var(--pulso-warn-bg);
+}
+
+.mon-conexion-nombre {
+  min-width: 0;
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
+  line-height: 1.3;
+  color: var(--pulso-text);
+  overflow-wrap: anywhere;
+}
+
+.mon-conexion-nombre input {
+  width: min(100%, 520px);
+  margin-left: -7px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--pulso-radius);
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.mon-conexion-nombre input:hover {
+  border-color: var(--pulso-border);
+}
+
+.mon-conexion-nombre input:focus-visible {
+  border-color: var(--mon-conexion-tono);
+  outline: none;
+  background: var(--pulso-surface);
+}
+
+.mon-conexion-detalle {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+
+.mon-conexion-extra {
+  padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-3) calc(var(--pulso-space-5) + 44px + var(--pulso-space-5));
+  border-top: 1px solid var(--pulso-border);
+  background: var(--pulso-bg);
+}
+
+.mon-conexion-datos {
+  opacity: 0.62;
+}
+
+.mon-conexion {
+  container-type: inline-size;
+}
+
+.mon-conexion-fila {
+  display: grid;
+  /* Columnas fijas para que los datos y el estado caigan en la misma vertical de tarjeta en tarjeta. */
+  grid-template-columns: 44px minmax(0, 1fr) var(--mon-conexion-ancho-datos, 280px) var(--mon-conexion-ancho-lado, 190px);
+  align-items: center;
+  gap: var(--pulso-space-3) var(--pulso-space-5);
+  padding: var(--pulso-space-4) var(--pulso-space-5);
+}
+
+.mon-conexion-icono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--pulso-radius);
+  color: var(--mon-conexion-tono);
+  background: color-mix(in srgb, var(--mon-conexion-tono) 9%, var(--pulso-surface));
+}
+
+.mon-conexion-quien {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mon-conexion-papel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  color: var(--pulso-text-muted);
+}
+
+.mon-conexion-marca {
+  padding: 1px 7px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  font-size: var(--pulso-type-micro-size);
+  font-style: normal;
+  font-weight: var(--pulso-type-caption-weight);
+  color: var(--pulso-text-soft);
+  background: var(--pulso-bg);
+}
+
+.mon-conexion-marca.is-material {
+  border-color: color-mix(in srgb, var(--pulso-module-fieldkit) 40%, var(--pulso-border));
+  color: var(--pulso-module-fieldkit);
+  background: color-mix(in srgb, var(--pulso-module-fieldkit) 7%, var(--pulso-surface));
+}
+
+.mon-conexion-marca.is-aviso {
+  border-color: var(--pulso-warn-border);
+  color: var(--pulso-warn-fg);
+  background: var(--pulso-warn-bg);
+}
+
+.mon-conexion-nombre {
+  min-width: 0;
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
+  line-height: 1.3;
+  color: var(--pulso-text);
+  overflow-wrap: anywhere;
+}
+
+.mon-conexion-nombre input {
+  width: min(100%, 520px);
+  margin-left: -7px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--pulso-radius);
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.mon-conexion-nombre input:hover {
+  border-color: var(--pulso-border);
+}
+
+.mon-conexion-nombre input:focus-visible {
+  border-color: var(--mon-conexion-tono);
+  outline: none;
+  background: var(--pulso-surface);
+}
+
+.mon-conexion-detalle {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+
+.mon-conexion-extra {
+  padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-3) calc(var(--pulso-space-5) + 44px + var(--pulso-space-5));
+  border-top: 1px solid var(--pulso-border);
+  background: var(--pulso-bg);
+}
+
+.mon-conexion-banda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3) var(--pulso-space-5);
+  padding: var(--pulso-space-3) var(--pulso-space-5);
+  border-top: 1px solid var(--pulso-border);
+  background: var(--pulso-bg);
+}
+
+.mon-conexion-datos {
+  display: grid;
+  grid-template-columns: repeat(var(--mon-conexion-datos-columnas, 2), minmax(0, 1fr));
+  gap: var(--pulso-space-2) var(--pulso-space-5);
+  margin: 0;
+  min-width: 0;
+}
+
+.mon-conexion-dato {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mon-conexion-dato dt {
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+  color: var(--pulso-text-faint);
+}
+
+.mon-conexion-dato dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  color: var(--pulso-text);
+}
+
+.mon-conexion-dato dd .is-cifra {
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-conexion-dato dd small {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-body-weight);
+  color: var(--pulso-text-muted);
+}
+
+.mon-conexion-dato.is-aviso dd {
+  color: var(--pulso-warn-fg);
+}
+
+.mon-conexion-dato.is-error dd {
+  color: var(--pulso-danger-fg);
+}
+
+.mon-conexion-lado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+/* Un estado largo ("Fase no activa, sin formulario conectado") parte en dos
+ * líneas dentro de su columna en vez de salirse de la tarjeta. */
+.mon-conexion-lado > .pulso-estado-chip {
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+  white-space: normal;
+  text-align: right;
+}
+
+.mon-conexion-lado > .pulso-estado-chip .pulso-estado-chip-rotulo {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.mon-conexion-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pulso-space-2);
+}
+
+/* Panel angosto: quién es arriba con su estado; los datos y la acción bajan a una segunda fila. */
+@container (max-width: 760px) {
+  .mon-conexion-fila {
+    grid-template-columns: 44px minmax(0, 1fr) minmax(0, auto);
+  }
+
+  .mon-conexion-datos {
+    grid-column: 2 / 3;
+    grid-row: 2;
+  }
+
+  .mon-conexion-lado {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    justify-content: space-between;
+  }
+}

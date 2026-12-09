@@ -336,6 +336,16 @@ function cuotaDesdeCruce(grupos: GrupoDeCruce[], eje: EjeDelResumen, segundas: s
 // ---------------------------------------------------------------------------
 // Cuota por nivel (otro eje)
 
+/** Género del rótulo del eje ("la facultad", "la sede", "el nivel") por su terminación. */
+export function esFemenino(etiqueta: string): boolean {
+  const palabra = etiqueta.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  return /(a|ad|ión|umbre|sede|clase)$/.test(palabra) && !/^(día|programa|sistema|tema|mapa)$/.test(palabra);
+}
+
+function articulo(etiqueta: string): string {
+  return esFemenino(etiqueta) ? "la" : "el";
+}
+
 function cuotaPorEje(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResumen & { fuenteValor: string }): CuotaDeLaPestana {
   const titulo = `Cuota por ${enMinuscula(eje.etiqueta)}`;
   const bloque = dashboard?.avance_cuota ?? null;
@@ -381,11 +391,11 @@ function cuotaPorEje(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResum
   const plural = enMinuscula(eje.plural);
   const cuenta = conMeta.length
     ? `${fmt(cumplen)} de ${fmt(conMeta.length)} ${plural} con meta ya cumplen`
-    : `Ningún ${enMinuscula(eje.etiqueta)} tiene meta`;
+    : `${esFemenino(eje.etiqueta) ? "Ninguna" : "Ningún"} ${enMinuscula(eje.etiqueta)} tiene meta`;
   const origen = eje.fuenteValor === "padron"
-    ? `; el ${enMinuscula(eje.etiqueta)} sale del padrón con el código del alumno`
+    ? `; ${articulo(eje.etiqueta)} ${enMinuscula(eje.etiqueta)} sale del padrón con el código del alumno`
     : eje.fuenteValor === "plan"
-      ? `; el ${enMinuscula(eje.etiqueta)} sale del plan de cursos-horario`
+      ? `; ${articulo(eje.etiqueta)} ${enMinuscula(eje.etiqueta)} sale del plan de cursos-horario`
       : "";
   return { tipo: "eje", titulo, sub: `${cuenta}${origen}`, filas };
 }
