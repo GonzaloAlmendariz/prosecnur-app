@@ -20,7 +20,7 @@ describe("el barrido en el Sheets del estudio", () => {
 
   it("sin pestaña construida ofrece construir y dice que las sensibles no se copian", () => {
     const html = renderToStaticMarkup(<BarridoEnSheets campaignId="telefonica.principal" sensibles={["Estatus Legal"]} />);
-    for (const t of ["Construir en el Sheets", "sólo para el barrido", "Estatus Legal"]) expect(html).toContain(t);
+    for (const t of ["Construir en el Sheets", "solo para el barrido", "Estatus Legal"]) expect(html).toContain(t);
   });
 
   it("con pestaña construida, el control pasa a crear sólo las que falten", () => {

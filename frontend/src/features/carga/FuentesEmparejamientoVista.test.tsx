@@ -65,7 +65,7 @@ function filasDeTabla(html: string): number {
 describe("FuentesEmparejamientoVista", () => {
   it("fuente mixta: título, regla, cifras, insignias con texto y solo diferencias por defecto", () => {
     const html = render(datos([MIXTA]));
-    expect(html).toContain("Cómo se emparejaron las preguntas de Egresados Telefónico");
+    expect(html).toContain("Emparejado de preguntas de Egresados Telefónico");
     expect(html).toContain("Cada pregunta se empareja con la de la base por su texto y su escala, la misma regla que usa Equivalencias.");
     // Las cinco cifras, siempre, en su grupo de geometría igual.
     expect(html).toContain('data-qa-geometry-group="emparejamiento-cifras"');
@@ -142,7 +142,7 @@ describe("FuentesEmparejamientoVista", () => {
 
   it("cargando, error, base sin fuentes y foco ajeno quedan dentro del marco", () => {
     const cargando = render({ tipo: "cargando" });
-    expect(cargando).toContain("Leyendo cómo se emparejaron las preguntas");
+    expect(cargando).toContain("Leyendo el emparejado de preguntas");
     expect(cargando).toContain("pulso-emparejamiento-cuerpo");
 
     const error = render({ tipo: "error", mensaje: "Sin conexión [E_INTERNAL]" });

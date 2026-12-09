@@ -11,7 +11,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { CampanasPorRecordatorio } from "./CampanasPorRecordatorio";
 import { IrA, hrefDeSeguimiento } from "./enlacesDeSeguimiento";
 import { efectoDe, lineaDeLectura } from "./modeloMedicion";
-import { fechaHoraLegible } from "./modeloSeguimiento";
+import { fechaHoraLegible, corteLegible } from "./modeloSeguimiento";
 import { TarjetaDeRecordatorio } from "./ResultadosPorRecordatorio";
 import { useMedicionStore } from "./storeMedicion";
 
@@ -29,7 +29,7 @@ export function MedicionDeHorarios() {
       <div className="rec-seg-cabeza">
         <h4 className="rec-seg-subtitulo">Resultados por recordatorio</h4>
         <span className="rec-seg-acciones">
-          {r?.corte_txt ? <span className="rec-seg-nota">Corte: {r.corte_txt}</span> : null}
+          {corteLegible(r) ? <span className="rec-seg-nota">Corte: {corteLegible(r)}</span> : null}
           <PulsoButton variant="ghost" size="sm" disabled={leyendo} onClick={() => void useMedicionStore.getState().cargarResultados()}>
             {leyendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <RefreshCw size={14} aria-hidden />} Actualizar resultados
           </PulsoButton>

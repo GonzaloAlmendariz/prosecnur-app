@@ -33,3 +33,25 @@ describe("cálculos en el Mapa de lógica (E12)", () => {
     expect(g.edges.some((e) => g.byId.get(e.source)?.name === "mayor")).toBe(true);
   });
 });
+
+describe("campos ocultos en el Mapa de lógica (2026-12-09)", () => {
+  const structure = parseBuilderStructure({
+    columns: ["type", "name", "label", "relevant", "calculation", "pulso_oculto"],
+    rows: [
+      [...fila("hidden", "t", { label: "" }), "token"],
+      [...fila("hidden", "publico", { label: "" }), "publico"],
+      [...fila("text", "p1", { relevant: "${publico} = 'docentes'" }), ""],
+    ],
+  });
+  const g = buildLogicGraph(structure, []);
+  const porNombre = new Map([...g.byId.values()].map((n) => [n.name, n] as const));
+
+  it("el oculto que nada cita no se dibuja y se cuenta aparte", () => {
+    expect(porNombre.has("t")).toBe(false);
+    expect(g.ocultosOmitidos).toBe(1);
+  });
+
+  it("el oculto que condiciona se titula con su rol, no con su código", () => {
+    expect(porNombre.get("publico")?.title).toBe("Público del enlace");
+  });
+});

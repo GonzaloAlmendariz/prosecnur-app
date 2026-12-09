@@ -76,7 +76,7 @@
   display: block;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   /* En caja normal: en versalitas, a 10 px (el piso) «CORTE» no cabía en los
      40 px de la cápsula y se partía «Cort/e» (P1 de la pasada de formato). */
   white-space: nowrap;
@@ -116,6 +116,32 @@
    * en vez de cortarse («POR RESOLVI…», QA 30/10). */
   white-space: normal;
   overflow-wrap: break-word;
+}
+
+/* Antetítulo y título de la pestaña: los mismos tamaños que .mon-tel-rotulo. */
+.acr-enc-rotulo-copia {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 1px;
+  min-width: 0;
+}
+
+.acr-enc-rotulo-copia small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.acr-enc-rotulo-copia h2 {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .acr-enc-derecha,

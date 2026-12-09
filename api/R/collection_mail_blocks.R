@@ -42,8 +42,13 @@
 
 .cmail_block_heading <- function(b, ctx) {
   title <- identical(.cmail_style(b, "level", "titulo"), "titulo")
+  # Encabezado de verdad (h2 título, h3 subtítulo) para el lector de pantalla y
+  # la navegación por títulos; tamaño, alto de línea y peso inline para que
+  # ningún cliente le aplique los suyos. La importación de HTML los lee igual.
   .cmail_text_td(
-    sprintf('<p style="margin:0;font-weight:bold;"%s>%s</p>', .cmail_prop(ctx, "text"), .cmail_inline(b$text, ctx)),
+    sprintf('<%s style="margin:0;font-size:%dpx;line-height:%dpx;font-weight:bold;"%s>%s</%s>',
+            if (title) "h2" else "h3", if (title) 22L else 17L, if (title) 28L else 24L,
+            .cmail_prop(ctx, "text"), .cmail_inline(b$text, ctx), if (title) "h2" else "h3"),
     padding = if (title) "14px 48px 12px 48px" else "8px 48px 10px 48px",
     align = .cmail_style(b, "align", ctx$pal$heading_align),
     size = if (title) 22L else 17L, line = if (title) 28L else 24L, color = ctx$pal$text

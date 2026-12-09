@@ -165,6 +165,8 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_monitoreo_supervision_rondas(pr)
     pr <- mount_monitoreo_supervision_lotes(pr)      # ADR 0125 A3: el lote que Material convierte en campaña
     pr <- mount_monitoreo_supervision_marcados(pr)   # casos que el analista guarda para la próxima ronda
+    pr <- mount_monitoreo_lecturas(pr)               # historial de lecturas del campo, los cuatro modos
+    pr <- mount_monitoreo_mapeo_columnas(pr)         # columna que se lee por dato del telefónico
     pr <- mount_monitoreo_equipo_padron(pr)          # el padrón del equipo, del que asigna Material
     pr <- mount_monitoreo_mailchimp(pr)
     pr <- mount_monitoreo_cuotas(pr)

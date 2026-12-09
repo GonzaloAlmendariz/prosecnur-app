@@ -6,6 +6,7 @@
 // vacío vive en su caja; C4, el panel de la pestaña es el dueño del scroll.
 
 import { useEffect, useState } from "react";
+import { CampoFecha } from "../../../components/CampoFecha";
 
 import { apiMaterialCorreoCalendarioGuardar, type CalendarioAcademico as Calendario, type EventoDelCalendario } from "../../../api/materialCorreoCronograma";
 import { ApiError } from "../../../api/core";
@@ -79,8 +80,8 @@ export function CalendarioAcademico({ calendario, onGuardado }: Props) {
             return (
               <li key={e.id} className="rec-cal-fila" data-qa-geometry-member>
                 <PulsoInput size="sm" aria-label={`Nombre de la fecha ${i + 1}`} value={e.nombre} maxLength={LARGO_MAXIMO_DE_NOMBRE} placeholder="Nombre" onChange={(ev) => cambiar(e.id, { nombre: ev.target.value })} />
-                <PulsoInput size="sm" type="date" aria-label={`Del, fecha ${i + 1}`} value={e.desde} max={e.hasta || undefined} onChange={(ev) => cambiar(e.id, { desde: ev.target.value })} />
-                <PulsoInput size="sm" type="date" aria-label={`Al, fecha ${i + 1}`} value={e.hasta} min={e.desde || undefined} onChange={(ev) => cambiar(e.id, { hasta: ev.target.value })} />
+                <CampoFecha aria-label={`Del, fecha ${i + 1}`} value={e.desde} max={e.hasta || undefined} onChange={(v) => cambiar(e.id, { desde: v })} />
+                <CampoFecha aria-label={`Al, fecha ${i + 1}`} value={e.hasta} min={e.desde || undefined} onChange={(v) => cambiar(e.id, { hasta: v })} />
                 <PulsoButton variant="icon" size="sm" aria-label={`Quitar la fecha ${e.nombre.trim() || i + 1}`} onClick={() => setEventos((p) => p.filter((x) => x.id !== e.id))}>
                   <Trash2 size={14} aria-hidden />
                 </PulsoButton>

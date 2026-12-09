@@ -1,7 +1,7 @@
-// Los tres pasos de "Actualizar" (prototipo `.pp-pasos`). Solo indican dónde se
-// está: no se navega entre ellos, por eso es una lista y no un stepper con botones.
+// Los tres pasos de "Actualizar". Solo indican dónde se está; desde el 9 dic 2026 los dibuja el indicador de
+// pasos del kit (PasosDeDialogo), el mismo de todos los diálogos de varios pasos.
 
-import { Check } from "../../../vendor/lucide-react";
+import { PasosDeDialogo } from "../../../components/PasosDeDialogo";
 
 export type PasoDeActualizacion = "elegir" | "que-cambia" | "hecho";
 
@@ -17,17 +17,9 @@ export function estadoDelPaso(indice: number, paso: PasoDeActualizacion): "hecho
 }
 
 export function PasosDeActualizacion({ paso }: { paso: PasoDeActualizacion }) {
-  return (
-    <ol className="pulso-actualizar-pasos" aria-label="Pasos de la actualización">
-      {PASOS.map((p, i) => {
-        const e = estadoDelPaso(i, paso);
-        return (
-          <li key={p.id} data-e={e} aria-current={e === "actual" ? "step" : undefined}>
-            <i aria-hidden="true">{e === "hecho" ? <Check size={12} /> : i + 1}</i>
-            {p.rotulo}
-          </li>
-        );
-      })}
-    </ol>
-  );
+  const estados = Object.fromEntries(PASOS.map((p, i) => [p.id, estadoDelPaso(i, paso)])) as Record<
+    (typeof PASOS)[number]["id"],
+    ReturnType<typeof estadoDelPaso>
+  >;
+  return <PasosDeDialogo pasos={PASOS} estados={estados} etiqueta="Pasos de la actualización" />;
 }

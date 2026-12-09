@@ -36,7 +36,7 @@ const LECTURA = {
 
 const CASOS = {
   nombre: "Corte II",
-  fechas: "del 26-11 al 28-11",
+  fechas: "del 26 al 28 nov",
   seleccionado: true,
   lote_id: "ronda-2",
   por_motivo: { sorteo: 1, sospecha: 1, marcado: 1 },
@@ -93,14 +93,21 @@ const boton = (nombre: string): HTMLButtonElement => {
   return b;
 };
 
+// Las fechas van por el CampoFecha del kit: se abre el calendario, se navega al mes y se elige el día. Se
+// busca solo en el calendario abierto: el de otro campo puede seguir montado mientras sale.
+const calendario = () => [...document.querySelectorAll<HTMLElement>('.pulso-campo-fecha-panel[data-state="open"], [data-state="open"] .pulso-campo-fecha-panel')].pop() ?? null;
 const escribir = async (etiqueta: string, valor: string) => {
-  const input = contenedor.querySelector<HTMLInputElement>(`input[aria-label="${etiqueta}"]`);
-  if (!input) throw new Error(`Sin campo "${etiqueta}"`);
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-  await act(async () => {
-    setter?.call(input, valor);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  const boton = contenedor.querySelector<HTMLButtonElement>(`button[aria-label^="${etiqueta}:"]`);
+  if (!boton) throw new Error(`Sin campo "${etiqueta}"`);
+  await act(async () => { boton.click(); });
+  for (let vueltas = 0; vueltas < 24 && !calendario()?.querySelector(`[data-iso="${valor}"]`); vueltas += 1) {
+    const visible = calendario()?.querySelector<HTMLElement>("[data-iso]")?.dataset.iso ?? "";
+    const paso = valor < visible ? "Mes anterior" : "Mes siguiente";
+    await act(async () => { calendario()?.querySelector<HTMLButtonElement>(`button[aria-label="${paso}"]`)?.click(); });
+  }
+  const dia = calendario()?.querySelector<HTMLButtonElement>(`[data-iso="${valor}"]`);
+  if (!dia) throw new Error(`Sin el día ${valor} en el calendario de "${etiqueta}"`);
+  await act(async () => { dia.click(); });
 };
 
 beforeEach(() => {
@@ -135,10 +142,10 @@ describe("Supervisión › Cortes de supervisión", () => {
     expect(filas.map((f) => f.querySelector("b")?.textContent)).toEqual(["Corte I", "Corte II", "Corte III"]);
     expect(filas.map((f) => f.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
     expect(filas[2].textContent).toContain("sin casos aún");
-    expect(contenedor.querySelector(".rec-sup-crono-cabeza .is-hoy")?.textContent).toBe("Hoyma01-12");
+    expect(contenedor.querySelector(".rec-sup-crono-cabeza .is-hoy")?.textContent).toBe("Hoymar1 dic");
 
     const texto = contenedor.textContent ?? "";
-    expect(texto).toContain("Corte II, encuestas del 26-11 al 28-11");
+    expect(texto).toContain("Corte II, encuestas del 26 al 28 nov");
     expect(texto).toContain("Lista para generar");
     expect(texto).toContain("Por selección aleatoria");
     expect(llamadas.some((l) => l.url.includes("/supervision/casos?id=telefonica.principal&corte=corte-2026-11-26"))).toBe(true);
@@ -177,6 +184,29 @@ describe("Supervisión › Cortes de supervisión", () => {
     expect(filas[3].getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("un corte que mandó Monitoreo se lista pero no viaja en el PUT de los cortes de Material", async () => {
+    // Decisión de Gonzalo (2026-12-09): Monitoreo manda cortes por su cuenta (id lote-<lote_id>); se guardan allá.
+    const conLote = {
+      ...LECTURA,
+      cortes: [LECTURA.cortes[0], { ...LECTURA.cortes[1], id: "lote-ronda-2", origen: "monitoreo" }, LECTURA.cortes[2]],
+    };
+    simularBackend((url) => (url.includes("/supervision/casos") ? json(CASOS)
+      : url.includes("/supervision/columnas") ? json({ error: { code: "E_COLLECTION_CAMPAIGN_NOT_FOUND", message: "No." } }, 404)
+      : json(conLote)));
+    await montar();
+    await act(async () => { boton("Nuevo corte").click(); });
+    await escribir("Fecha inicial del corte", "2026-12-03");
+    await escribir("Fecha final del corte", "2026-12-05");
+    await act(async () => { boton("Crear corte").click(); });
+    await esperar();
+    const put = llamadas.find((l) => l.metodo === "PUT");
+    expect((put?.cuerpo as { cortes: unknown[] }).cortes).toEqual([
+      { desde: "2026-11-23", hasta: "2026-11-25" },
+      { desde: "2026-11-30", hasta: "2026-12-02" },
+      { desde: "2026-12-03", hasta: "2026-12-05" },
+    ]);
+  });
+
   it("un cruce muestra el aviso y no manda nada; al revés también", async () => {
     simularBackend(lecturaNormal);
     await montar();
@@ -194,13 +224,45 @@ describe("Supervisión › Cortes de supervisión", () => {
     expect(llamadas.some((l) => l.metodo === "PUT")).toBe(false);
   });
 
+  it("un corte sin casos ni base cambia de fechas o se quita; uno ya elegido por Monitoreo no ofrece nada", async () => {
+    simularBackend(lecturaNormal);
+    await montar();
+    // Abre el Corte II, lista para generar: no se toca.
+    expect([...document.querySelectorAll("button")].some((b) => b.textContent?.trim() === "Cambiar fechas")).toBe(false);
+
+    await act(async () => { contenedor.querySelectorAll<HTMLButtonElement>(".rec-sup-crono-fila")[2].click(); });
+    await esperar();
+    await act(async () => { boton("Cambiar fechas").click(); });
+    expect(contenedor.querySelector('button[aria-label^="Fecha inicial del corte:"]')?.getAttribute("aria-label")).toContain("30 nov");
+    await escribir("Fecha final del corte", "2026-12-03");
+    await act(async () => { boton("Guardar fechas").click(); });
+    await esperar();
+    const put = llamadas.filter((l) => l.metodo === "PUT").at(-1);
+    expect((put?.cuerpo as { cortes: unknown[] }).cortes).toEqual([
+      { desde: "2026-11-23", hasta: "2026-11-25" },
+      { desde: "2026-11-26", hasta: "2026-11-28" },
+      { desde: "2026-11-30", hasta: "2026-12-03" },
+    ]);
+
+    await act(async () => { contenedor.querySelectorAll<HTMLButtonElement>(".rec-sup-crono-fila")[2].click(); });
+    await esperar();
+    await act(async () => { boton("Quitar el corte").click(); });
+    await act(async () => { boton("Quitar").click(); });
+    await esperar();
+    const quitar = llamadas.filter((l) => l.metodo === "PUT").at(-1);
+    expect((quitar?.cuerpo as { cortes: unknown[] }).cortes).toEqual([
+      { desde: "2026-11-23", hasta: "2026-11-25" },
+      { desde: "2026-11-26", hasta: "2026-11-28" },
+    ]);
+  });
+
   it("elegir otra fila abre su detalle; sin casos dice qué hará Monitoreo", async () => {
     simularBackend(lecturaNormal);
     await montar();
     await act(async () => { contenedor.querySelectorAll<HTMLButtonElement>(".rec-sup-crono-fila")[2].click(); });
     await esperar();
     const texto = contenedor.textContent ?? "";
-    expect(texto).toContain("Corte III, encuestas del 30-11 al 02-12");
+    expect(texto).toContain("Corte III, encuestas del 30 nov al 2 dic");
     expect(texto).toContain("Encuestas en curso");
     expect(texto).toContain("Monitoreo los elige al cerrar el corte");
     // Con el libro aparte, la base va a Drive; el Excel queda como descarga.

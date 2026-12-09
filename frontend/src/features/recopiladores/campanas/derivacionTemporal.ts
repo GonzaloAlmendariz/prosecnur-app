@@ -23,6 +23,7 @@ import { MATERIAL_CAMPANAS_SCHEMA } from "../../../api/materialCampanas";
 import type { CollectionStatePayload } from "../../../api/recopiladores";
 import { LIMITE_CAMPANAS } from "../correos/modeloCampanas";
 import { ID_CAMPANA_AULAS, MOTIVO_TERRITORIAL, NOMBRE_CAMPANA_AULAS, campanaDeCorreo } from "./modeloRegistro";
+import { unidadesConAcceso } from "../aulas/coberturaDeAccesos";
 
 /** Marca que la UI muestra mientras la lista sale de esta derivación. */
 export const REGISTRO_DERIVADO_EN_EL_CLIENTE = true;
@@ -35,7 +36,7 @@ function campanaDeAulas(payload: CollectionStatePayload): CampanaMaterial | null
   const units = plan.units ?? [];
   const titulares = units.filter((u) => (u.role ?? "") === "titular");
   const base = titulares.length ? titulares : units;
-  const conAcceso = new Set((payload.state.deployment?.bindings ?? []).map((b) => b.unit_id));
+  const conAcceso = unidadesConAcceso(payload.state.deployment);
   return {
     id: ID_CAMPANA_AULAS,
     tipo: "aulas",

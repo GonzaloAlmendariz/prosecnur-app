@@ -99,14 +99,17 @@ export function TablaDeCola({
                     <span className="mon-cola-cuota" title={caso.cuota}>{siglaDeCuota(caso.cuota) ?? caso.cuota}</span>
                   ) : "—"}
                 </td>
+                {/* N46: la fecha en una línea ("09/11, hace 7 días") y la plataforma solo marca la excepción. */}
                 <td className="mon-cola-fecha">
                   <span>{fechaDeCola(caso.fecha) || "Sin fecha"}</span>
-                  <small>{diasDesde(caso.diasSinRegistro)}</small>
+                  {diasDesde(caso.diasSinRegistro) ? <small>{`, ${diasDesde(caso.diasSinRegistro)}`}</small> : null}
                 </td>
                 <td>
-                  <span className={`mon-cola-kobo${caso.efectivaKobo ? " is-efectiva" : ""}`}>
-                    {caso.efectivaKobo ? "Efectiva" : "Sin efectiva"}
-                  </span>
+                  {caso.efectivaKobo ? (
+                    <span className="mon-cola-kobo is-efectiva">Efectiva</span>
+                  ) : (
+                    <span className="mon-cola-kobo-vacia" title="Sin efectiva en la plataforma">—</span>
+                  )}
                 </td>
               </tr>
             );

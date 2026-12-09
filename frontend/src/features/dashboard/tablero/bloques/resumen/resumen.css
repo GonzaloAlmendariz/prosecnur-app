@@ -271,7 +271,7 @@
   min-width: min-content;
   max-width: calc(var(--tb-rot-espacio, 50) * 1cqw - 0.36em - 6px);
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   transform: translateY(-50%);
   white-space: nowrap;
   font-size: var(--pulso-type-caption-size);

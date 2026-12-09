@@ -1,6 +1,6 @@
 /* Lista de prueba del correo: tabla del equipo, agregar persona y preparar la prueba (prototipo v42). */
 
-.rec-pru-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-pru-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 .rec-pru-falla { margin: 0; color: var(--pulso-danger-fg); font-size: var(--pulso-type-caption-size); }
 .rec-pru-listo { margin: 0; color: var(--pulso-success-fg); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
 
@@ -20,7 +20,7 @@
   border-top: 1px solid var(--pulso-surface-3);
 }
 .rec-pru-envio { display: inline-flex; align-items: center; gap: var(--pulso-space-2); min-width: 240px; }
-.rec-pru-rotulo { white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-pru-rotulo { white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 @media (max-width: 1100px) {
   .rec-pru-agregar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -29,13 +29,18 @@
 .rec-pru.pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
 .rec-pru > .pulso-panel-header { margin-bottom: 0; }
 
-/* La lista y, a su lado, el correo que recibe (revamp 2026-12-08). Bajo 1100 px, uno debajo del otro. */
+/* La lista y, a su lado, el correo que recibe, con el mismo reparto que Aprobación (así la vista previa sale a la
+   misma escala en las dos pestañas). Bajo 1100 px, uno debajo del otro. */
 .rec-pru-mesa {
   align-items: start;
   display: grid;
   gap: var(--pulso-space-3);
-  grid-template-columns: minmax(0, 1.2fr) minmax(360px, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 @media (max-width: 1100px) {
   .rec-pru-mesa { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Quitar es secundario: gris, y rojo solo al pasar el cursor. */
+.rec-pru-quitar.pulso-button { color: var(--pulso-text-soft); }
+.rec-pru-quitar.pulso-button:hover:not(:disabled) { color: var(--pulso-danger-fg); }

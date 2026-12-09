@@ -31,6 +31,7 @@ export const TOKEN_DE_TRAMO: Record<TramoDeDistancia, string> = {
   cerca: "--pulso-success-fg",
   revision: "--pulso-warn-accent",
   lejos: "--pulso-danger-fg",
+  "sin-medir": "--pulso-brand-navy",
   "sin-gps": "--pulso-text-faint",
 };
 

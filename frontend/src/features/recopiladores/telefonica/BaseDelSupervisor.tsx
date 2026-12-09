@@ -136,7 +136,7 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
         className="rec-tel-tarjeta rec-sup-panel rec-sup-base"
         data-entra="sube"
         data-qa-geometry-member
-        title={<><Table2 size={16} aria-hidden /> Base del supervisor</>}
+        title={<><Table2 size={16} aria-hidden /> Vista previa de la base</>}
       >
         <p className="rec-terr-nota">
           Lo que abre el supervisor: la respuesta de la plataforma y el status del barrido, protegidos, y sus columnas al final. El

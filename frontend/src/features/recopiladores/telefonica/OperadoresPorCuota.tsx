@@ -1,7 +1,9 @@
 // Telefónica › Entrega › Asignación › Operadores por cuota (vista `telefonica.entrega.asignacion` del
 // prototipo): los operadores de la campaña arriba y una caja por cuota; se arrastra un operador a la cuota
 // que atiende y se quita con su ×. Con teclado: espacio toma al operador, las flechas saltan de cuota y
-// espacio lo suelta (como en Status del barrido).
+// espacio lo suelta (como en Status del barrido). Sin variable de cuota hay una sola caja: la lista de
+// arriba muestra solo a quien no está en ella (y desaparece si están todos), así no se lee dos veces la
+// misma lista de operadores.
 //
 // Contrato de Superficie: C1 `material-campo/telefonica/entrega/asignacion/cuotas` (equal): las cajas de
 // cuota son pares y comparten alto en cada fila (C2); el aire bajo sus operadores es de la caja, que es
@@ -81,6 +83,9 @@ export function OperadoresPorCuota({ cuotas, responsables, estratos, variable, c
   );
   const [arrastrado, setArrastrado] = useState<string | null>(null);
   const opciones = [{ value: SIN_CUOTA, label: "Sin cuota" }, ...estratos.map((e) => ({ value: e, label: e }))];
+  // Sin variable de cuota, la única caja ya lista a los operadores: arriba quedan solo los que se quitaron.
+  const unaSola = !variable && cuotas.length === 1;
+  const libres = unaSola ? responsables.filter((o) => !cuotas[0].operadores.includes(o)) : responsables;
   const nombreDe = (id: string | number) => String(id).slice(ID_OPERADOR.length);
   const cuotaDe = (id: string | number | undefined) => (id === undefined ? null : String(id).slice(ID_CUOTA.length));
 
@@ -111,8 +116,9 @@ export function OperadoresPorCuota({ cuotas, responsables, estratos, variable, c
       )}
     >
       <p className="rec-terr-nota">
-        Se arrastra a cada operador a la cuota que atiende; sus casos se reparten solo entre los operadores de esa cuota. Un
-        operador puede atender más de una.
+        {unaSola
+          ? "Sin variable de cuota, todos los casos se reparten entre los operadores de la lista; quien se quita con su × deja de recibir casos."
+          : "Se arrastra a cada operador a la cuota que atiende; sus casos se reparten solo entre los operadores de esa cuota. Un operador puede atender más de una."}
       </p>
       <DndContext
         sensors={sensores}
@@ -130,17 +136,19 @@ export function OperadoresPorCuota({ cuotas, responsables, estratos, variable, c
           },
         }}
       >
+        {libres.length ? (
         <div className="rec-tel-asg-pool">
-          <span className="rec-tel-asg-pool-titulo" id="rec-tel-asg-pool">Operadores</span>
+          <span className="rec-tel-asg-pool-titulo" id="rec-tel-asg-pool">{unaSola ? "Sin casos" : "Operadores"}</span>
           <ul
             className="rec-tel-asg-chips"
             aria-labelledby="rec-tel-asg-pool"
             data-qa-geometry-group="material-campo/telefonica/entrega/asignacion/operadores"
             data-qa-geometry-contract="intrinsic"
           >
-            {responsables.map((o) => <OperadorArrastrable key={o} nombre={o} />)}
+            {libres.map((o) => <OperadorArrastrable key={o} nombre={o} />)}
           </ul>
         </div>
+        ) : null}
         {causa !== null ? (
           <EstadoVacio icono={<Users size={18} />} titulo="Sin casos que repartir" descripcion={causa} />
         ) : (

@@ -13,11 +13,12 @@
 }
 
 .mon-commandbar.is-barra-comun .mon-path-context small,
-.mon-modo-stat small {
+.mon-modo-stat small,
+.mon-modo-corte-boton small {
   display: block;
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   letter-spacing: normal;
   line-height: 1.2;
   /* `.mon-command-token small` (monitoreoShell.css) lo pasa a mayúsculas: aquí no. */
@@ -25,11 +26,12 @@
 }
 
 .mon-commandbar.is-barra-comun .mon-path-context strong,
-.mon-modo-stat b {
+.mon-modo-stat b,
+.mon-modo-corte-boton b {
   display: block;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.2;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -65,9 +67,10 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-border);
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
+  /* N56: cifra de cápsula en 11/600, como el antetítulo; 11.5/700 no es rol. */
+  font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -88,7 +91,7 @@
   padding-left: 5px;
   border-left: 1px solid color-mix(in srgb, var(--pulso-text-muted) 40%, transparent);
   color: var(--pulso-text-muted);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .mon-modo-herramientas {
@@ -126,7 +129,8 @@
   color: var(--pulso-surface);
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  /* Rol de control, 13/600 (T28 de la auditoría estética). */
+  font-weight: var(--pulso-type-subtitle-weight);
   cursor: pointer;
 }
 
@@ -154,7 +158,13 @@
 
 .mon-commandbar.is-barra-comun .mon-modo-actualizar button:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: 1;
+}
+
+/* Apagado: el botón partido conserva fondo y borde en sus dos mitades; sólo el texto y el ícono bajan. Con opacity
+   sobre el botón entero la mitad apagada quedaba de otro color que la vecina. */
+.mon-commandbar.is-barra-comun .mon-modo-actualizar button:disabled > * {
+  opacity: 0.55;
 }
 
 .mon-commandbar.is-barra-comun .mon-modo-actualizar button:focus-visible {
@@ -332,6 +342,7 @@
 .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill,
 .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill .pulso-phase-pill-text {
   font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill.is-control {
@@ -397,12 +408,13 @@
   .mon-commandbar.is-barra-comun .mon-section-pill .pulso-phase-pill-text {
     max-width: none;
     font-size: var(--pulso-type-subtitle-size);
+    font-weight: var(--pulso-type-subtitle-weight);
   }
 
   .mon-commandbar.is-barra-comun .pulso-phase-pill-metric {
     margin-left: 0;
     padding: 1px 6px;
-    font-size: var(--pulso-type-caption-size);
+    font-size: var(--pulso-type-eyebrow-size);
   }
 
   .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill.is-control {
@@ -420,6 +432,7 @@
   }
 
   .mon-modo-stat,
+  .mon-modo-herramientas > .mon-modo-corte-boton,
   .mon-commandbar.is-barra-comun .mon-modo-selector {
     padding-inline: var(--pulso-space-2);
   }
@@ -446,4 +459,106 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* Corte abre las lecturas del campo: el mismo dato que .mon-modo-stat, ahora como botón sin caja. */
+.mon-modo-herramientas > .mon-modo-corte-boton {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 var(--pulso-space-3);
+  align-items: flex-start;
+  margin: 0;
+  border: 0;
+  border-radius: var(--pulso-control-radius);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mon-modo-herramientas > .mon-modo-corte-boton:hover {
+  background: var(--pulso-bg);
+}
+
+.mon-modo-herramientas > .mon-modo-corte-boton:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Lecturas del campo (popover desde Corte). */
+.mon-lecturas {
+  display: grid;
+  gap: var(--pulso-space-2);
+  min-width: 340px;
+}
+
+.mon-lecturas-cabecera {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+}
+
+.mon-lecturas-cabecera b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+}
+
+.mon-lecturas-cabecera span,
+.mon-lecturas-meta {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+}
+
+.mon-lecturas-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-lecturas-tabla th,
+.mon-lecturas-tabla td {
+  padding: 6px var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mon-lecturas-tabla thead th {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+}
+
+.mon-lecturas-tabla tbody th {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-type-body-weight);
+}
+
+.mon-lecturas-tabla .is-num {
+  text-align: right;
+}
+
+.mon-lecturas-tabla tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.mon-lecturas-cambio.is-sube {
+  color: var(--pulso-success-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-lecturas-cambio.is-baja {
+  color: var(--pulso-danger-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-lecturas-sin-filas {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
 }

@@ -41,7 +41,7 @@
   gap: 3px;
   padding: 4px 10px 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--pulso-text) 8%, transparent);
   font-size: var(--pulso-type-micro-size);
@@ -69,7 +69,7 @@
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--pulso-border);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--pulso-text) 8%, transparent);
 }
@@ -81,7 +81,7 @@
   height: 26px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-title-size);
   font-weight: 700;
   color: var(--pulso-text-soft);
@@ -103,7 +103,7 @@
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
   border: 1px solid var(--pulso-border);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--pulso-text) 8%, transparent);
@@ -133,6 +133,7 @@
   max-width: calc(100% - 220px);
   flex-wrap: wrap;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
 .hr-lienzo-leyenda > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -160,7 +161,7 @@
 .hr-lienzo-cursor {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--pulso-text) 14%, transparent);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);

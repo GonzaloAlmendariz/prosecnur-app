@@ -5,8 +5,8 @@
 
 .pulso-estado-chip {
   cursor: default;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 .pulso-estado-chip-punto {
   flex: none;

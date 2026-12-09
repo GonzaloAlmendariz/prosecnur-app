@@ -179,7 +179,7 @@
   height: 32px;
   padding: 0 var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -226,7 +226,7 @@
   height: 24px;
   padding: 0 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-module-monitoring);
   font: inherit;
@@ -248,7 +248,7 @@
   max-width: 220px;
   padding: 0 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -404,6 +404,11 @@
   max-width: 280px;
 }
 
+/* La acción principal en una línea: "Sustituir por el reemplazo" partido en dos se leía como dos botones. */
+.mon-rgps-tabla .mon-umps-tabla td.is-coordinacion .mon-mzu-accion {
+  white-space: nowrap;
+}
+
 /* Encuestador hasta 200 px: el código y nombre en una línea con puntos suspensivos (el `title` lo dice entero),
  * "Llegaron: …" en dos. */
 .mon-rgps-tabla .mon-umps-tabla td.is-encuestador .mon-rgps-tabla-tope {
@@ -441,11 +446,11 @@
   }
 
   .mon-rgps-tabla .mon-umps-tabla .is-coordinacion {
-    width: 200px;
+    width: 224px;
   }
 
   .mon-rgps-tabla .mon-umps-tabla td.is-coordinacion .mon-mzu-celda {
-    max-width: 220px;
+    max-width: 236px;
   }
 
   .mon-rgps-tabla .mon-umps-tabla td.is-encuestador .mon-rgps-tabla-tope {
@@ -551,6 +556,7 @@
 .mon-rgps-conteos dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   overflow-wrap: anywhere;
 }
 
@@ -578,7 +584,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-kpi-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-kpi-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -615,12 +621,14 @@
 .mon-rgps-fila-distrito {
   grid-template-columns: minmax(0, 1fr) minmax(56px, 90px) auto;
   align-items: center;
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* El texto ocupa lo que sobra y salta de línea; la cuota va a la derecha y nunca se desplaza. */
 .mon-rgps-fila-ump {
   grid-template-columns: 26px minmax(0, 1fr) max-content;
   align-items: start;
+  font-weight: var(--pulso-weight-regular);
 }
 
 .mon-rgps-fila-ump > .mon-rgps-num {
@@ -637,6 +645,7 @@
 .mon-rgps-casos button {
   grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) auto;
   align-items: center;
+  font-weight: var(--pulso-weight-regular);
 }
 
 .mon-rgps-caso-fila {
@@ -733,6 +742,7 @@
 .mon-rgps-fila-texto small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 
@@ -771,7 +781,8 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--pulso-brand-navy);
+  /* N54: el tono del módulo, como el pulgar de la barra; el azul marino era de otro módulo. */
+  background: var(--pulso-module-monitoring);
   color: var(--pulso-surface);
   cursor: pointer;
 }
@@ -909,6 +920,7 @@
 .mon-rgps-repro-nota {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-rgps-filtros {
@@ -955,6 +967,7 @@
 .mon-rgps-cifras dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-rgps-datos dd,
@@ -1083,4 +1096,11 @@
 .mon-rgps-cuotas-barra {
   display: flex;
   justify-content: flex-end;
+}
+
+/* El nombre de la fila (UMP, caso) va en semibold, el rol de subtítulo: la
+ * negrita del navegador para <b> lo dejaba en 700 (N57 de la auditoría estética). */
+.mon-rgps-fila-ump b,
+.mon-rgps-casos button b {
+  font-weight: var(--pulso-weight-semibold);
 }

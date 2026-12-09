@@ -6,14 +6,14 @@
   padding: 2px;
   gap: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--pulso-surface-2);
 }
 
 .pulso-logic-valuemode-opt {
   padding: 3px 9px;
   border: none;
-  border-radius: 5px;
+  border-radius: 8px;
   background: transparent;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
@@ -128,7 +128,7 @@
   gap: 6px;
   width: 100%;
   padding: 5px 8px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
   font-size: var(--pulso-type-body-size);
@@ -229,7 +229,7 @@ button.pulso-focus-calculation-recipe {
   min-height: 24px;
   padding: 4px 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff 18%);
-  border-radius: 7px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.72);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
@@ -322,7 +322,7 @@ button.pulso-focus-calculation-recipe {
 .pulso-questionnaire-quality-bar {
   height: 8px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-border) 72%, #fff 28%);
 }
 
@@ -434,7 +434,7 @@ button.pulso-focus-calculation-recipe {
   align-items: center;
   min-height: 22px;
   padding: 3px 7px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff 18%);
   background: color-mix(in srgb, var(--pulso-surface-2) 76%, #fff 24%);
   color: var(--pulso-text-soft);

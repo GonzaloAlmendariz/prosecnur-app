@@ -103,3 +103,32 @@
     border-right: 0; border-bottom: 1px solid var(--pulso-border);
   }
 }
+
+/* La cabecera del kit (TabHeading) en las pestañas de página completa: el mismo alto que la burbuja del riel,
+   para que el ícono del riel y el de la cabecera queden en la misma línea. */
+.pulso-xf-pestana .is-embebido > .pulso-xf-cabecera-pestana,
+.pulso-xf-pestana > .pulso-xf-cabecera-pestana,
+.pulso-xf-pestana .pulso-xf-imp > .pulso-xf-cabecera-pestana {
+  min-height: calc(var(--pulso-nav-item-height) + 2 * var(--pulso-rail-bubble-offset));
+  flex-shrink: 0;
+}
+
+/* Auditoría estética F4 (2026-12-09): en Filtros el interruptor encendido salía azul marino (primario de la app) y en
+   Versión impresa lila. Dentro del editor todos toman el tono del módulo, como Procesamiento hace con el suyo. */
+.pulso-xlsform-frame {
+  --pulso-switch-accent: var(--pulso-module-editor);
+  --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-module-editor) 18%, transparent);
+  /* El lila como texto (rótulos, "Toda la sección", marcas) un paso más oscuro: sobre blanco pasa de 3.7 a 5.5 de
+   * contraste (auditoría estética, mejoras finas A17, 2026-12-09). Fondos y bordes siguen con el tono del módulo. */
+  --xf-acento-texto: color-mix(in srgb, var(--pulso-module-editor) 80%, var(--pulso-text));
+}
+
+/* Riel en tres grupos (auditoría estética F2, 2026-12-09): armar, reglas y revisión, separados por una línea corta
+ * centrada, la misma de Procesamiento › Carga. */
+.pulso-xf-pestanas .pulso-context-tab-group {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 50%;
+  margin-block: var(--pulso-space-1);
+  border-top: 1px solid var(--pulso-border);
+}

@@ -87,7 +87,7 @@
   transform: translateX(-50%);
   z-index: 3;
   padding: 4px 9px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-text);
   color: var(--pulso-surface);
   font-size: var(--pulso-type-caption-size);
