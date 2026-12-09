@@ -16,11 +16,12 @@
 // campo, negrita y cursiva visibles, nunca asteriscos ni llaves. Lo que se
 // guarda en `opening` sigue siendo el mismo texto del contrato.
 
-import { useId, useRef, type CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 
 import type { MailPlatform, MailProblem, MailSend, MailTemplate } from "../../../api/materialMail";
+import { CampoFecha } from "../../../components/CampoFecha";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { AlertTriangle, CalendarDays, Plus, Trash2, Upload } from "../../../vendor/lucide-react";
+import { AlertTriangle, Plus, Trash2, Upload } from "../../../vendor/lucide-react";
 import { CampoConCampos } from "./CampoConCampos";
 import { CampoDeTexto } from "./CampoDeTexto";
 import { rotulosDeCampos } from "./rotulosDeCampos";
@@ -103,21 +104,10 @@ export function PanelEnvios({
   const invitacion = envios.find((e) => e.kind === "invitacion");
   const asuntoDe = (e: MailSend | undefined) => (e?.subject?.trim() || template.subject || "");
   const avisosGmail = esRecordatorio ? avisosDeRecordatorio(asuntoDe(activo), asuntoDe(invitacion), activo.opening) : [];
-  const fechaNativa = useRef<HTMLInputElement | null>(null);
-  const fechaLegible = fechaHumana(activo.date);
   const apertura = activo.opening ?? "";
   const aperturaLarga: MailProblem[] = apertura.length > LARGO_APERTURA
     ? [{ path: "opening", code: "too_long", detail: `La apertura pasa del largo que admite el envío (${LARGO_APERTURA} caracteres). Acórtala.` }]
     : [];
-  const abrirCalendario = () => {
-    const input = fechaNativa.current;
-    if (!input) return;
-    try {
-      input.showPicker();
-    } catch {
-      input.focus();
-    }
-  };
 
   return (
     <div {...CUERPO_DEL_INSPECTOR} className="rec-mail-insp-cuerpo rec-env">
@@ -203,27 +193,13 @@ export function PanelEnvios({
         <span className="rec-env-par">
           <span className="rec-env-campo">
             <span className="rec-mail-campo-rotulo"><span id={`${ids}-fecha`}>Fecha prevista</span></span>
-            {/* La fecha se lee como se dice («viernes 30 de octubre»); el calendario es el del sistema. */}
-            <span className="rec-env-fecha">
-              <button
-                type="button"
-                className={`rec-env-fecha-boton${fechaLegible ? "" : " is-vacia"}`}
-                aria-labelledby={`${ids}-fecha ${ids}-fecha-valor`}
-                onClick={abrirCalendario}
-              >
-                <CalendarDays size={14} aria-hidden />
-                <span id={`${ids}-fecha-valor`}>{fechaLegible || "Elegir fecha"}</span>
-              </button>
-              <input
-                ref={fechaNativa}
-                type="date"
-                className="rec-env-fecha-nativa"
-                tabIndex={-1}
-                aria-hidden
-                value={activo.date ?? ""}
-                onChange={(ev) => editar({ date: ev.target.value })}
-              />
-            </span>
+            <CampoFecha
+              className="rec-env-fecha"
+              value={activo.date ?? ""}
+              onChange={(date) => editar({ date })}
+              aria-label="Fecha prevista"
+              quitable
+            />
           </span>
           <label className="rec-env-campo">
             <span className="rec-mail-campo-rotulo"><span>A quién</span></span>
