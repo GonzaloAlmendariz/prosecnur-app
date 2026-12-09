@@ -17,7 +17,8 @@
 # Guardado: `s$xlsform_forms[[id]]$uso` ("encuesta" | "control"; sin valor es "encuesta"). Lo preserva el upsert
 # del autosave igual que `$impreso` (xlsform_forms.R).
 
-XLSFORM_USOS <- c("encuesta", "control")
+# "registro" y sus campos: xlsform_registro_contrato.R.
+XLSFORM_USOS <- c("encuesta", "control", "registro")
 
 #' Uso declarado de una entrada de la colección de formularios.
 #' @keywords internal
