@@ -136,7 +136,7 @@ button.pulso-xf-campana-contador[aria-expanded="true"] {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--module-accent);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
 }
@@ -319,7 +319,7 @@ button.pulso-xf-campana-contador[aria-expanded="true"] .pulso-xf-campana-contado
 .pulso-xf-home-card-campanas-chip[aria-expanded="true"] {
   border-color: var(--pulso-module-editor-border);
   background: var(--pulso-module-editor-soft);
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 
 .pulso-xf-home-card-campanas-chip[aria-expanded="true"] svg:last-child {

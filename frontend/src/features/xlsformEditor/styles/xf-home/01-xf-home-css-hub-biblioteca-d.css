@@ -52,7 +52,7 @@
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-bold);
   letter-spacing: 0.6px;
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 
 .pulso-xf-home-title {
@@ -432,7 +432,7 @@
   border: 1px dashed var(--pulso-module-editor-border);
   border-radius: 999px;
   background: var(--pulso-surface);
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
