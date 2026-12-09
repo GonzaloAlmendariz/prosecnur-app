@@ -176,6 +176,7 @@ arquitectura canónica.
 - [Checklist del revamp visual de Material de campo](qa/checklist-revamp-material-campo-2026-12-08.md): hallazgos del recorrido de las cinco formas de campaña, la segunda pasada y su estado.
 - [Checklist de Material de campo en profundidad](qa/checklist-material-campo-profundidad-2026-12-09.md): mejoras de funciones, estética e identidad del módulo y la validación de los flujos de la guía, con su estado.
 - [Checklist de evaluación funcional del Dashboard](qa/checklist-dashboard-evaluacion-funcional-2026-12-09.md): estado de cada función del módulo, mejoras aplicadas y decisiones pendientes.
+- [Checklist del envío por Mailchimp con Kobo](qa/checklist-correo-mailchimp-kobo-2026-12-09.md): tropiezos del recorrido de un analista nuevo, dónde vive cada arreglo y lo que falta probar con cuentas reales.
 - [Checklist de la revisión visual de Procesamiento](qa/checklist-revision-visual-procesamiento-2026-12-08.md): hallazgos del recorrido de Carga a Gráficos del 2026-12-08, con su estado.
 - [Checklist de identidad visual y flujos entre módulos](qa/checklist-identidad-transversal-2026-12-09.md): lo común a los cinco módulos de la capacitación (marco, cabeceras, cifras, fechas, guardado, saltos entre módulos y el Home), con lo derivado a cada módulo y su estado.
 - [Checklist del revamp visual del módulo Formularios](qa/checklist-revamp-formularios-2026-10-16.md):

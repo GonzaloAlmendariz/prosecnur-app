@@ -1,6 +1,12 @@
 # Checklist: envío por Mailchimp con encuesta en Kobo, sin salir de la app
 
-Versión 2026-12-09. Pedido: que un analista arme una campaña de correo de Mailchimp con enlace personal a Kobo,
+Autoridad: Pedido de Gonzalo (2026-12-09); sólo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-09
+
+Pedido: que un analista arme una campaña de correo de Mailchimp con enlace personal a Kobo,
 para una audiencia nueva que no está en Mailchimp, sin scripts ni ayuda técnica. Decisión del 2026-12-09: la app no
 envía ni programa (ADR 0110 §2); crea los borradores y muestra si quedaron programados o enviados.
 
