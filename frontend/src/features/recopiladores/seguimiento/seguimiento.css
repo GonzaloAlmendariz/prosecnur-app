@@ -771,37 +771,6 @@
   max-width: 72ch;
 }
 
-.rec-audiencia-datos {
-  display: grid;
-  gap: var(--pulso-space-3);
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  margin: 0;
-}
-
-.rec-audiencia-datos > div {
-  background: var(--pulso-surface-2);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-}
-
-.rec-audiencia-datos dt {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
-}
-
-.rec-audiencia-datos dd {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--pulso-weight-semibold);
-  margin: 0;
-}
-
 .rec-seg-aviso-conexion {
   min-width: 0;
 }
