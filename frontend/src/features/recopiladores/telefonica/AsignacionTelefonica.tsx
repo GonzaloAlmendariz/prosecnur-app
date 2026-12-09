@@ -11,7 +11,7 @@
 // rechaza, se descarta lo que esperaba, el error queda a la vista y la configuración se relee.
 //
 // Contrato de Superficie: los dos bloques son miembros del grupo `material-campo/telefonica/entrega/asignacion`
-// (intrinsic, declarado en el shell); Carga y Reparto forman `.../asignacion/par` (intrinsic). Mientras se lee
+// (intrinsic, declarado en el shell); Reparto va a todo el ancho. Mientras se lee
 // la configuración, CargaDeBloque (kit) detiene el QA; con el dato o el error, la marca desaparece. C5: sin selección de Cálculo, el vacío
 // dice la causa del backend (vacío legítimo).
 
@@ -34,7 +34,6 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { LayoutGrid, Users } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
-import { CargaDeOperadores } from "./CargaDeOperadores";
 import {
   avisoSinOperadores,
   cambiarCarga,
@@ -197,18 +196,7 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
         onVariable={(v) => aplicar(cambiarVariable(vigente, v))}
       />
       {error ? <p className="rec-terr-error rec-tel-asg-bloque" role="alert">{error}</p> : null}
-      <div
-        className="rec-tel-asg-par rec-tel-asg-bloque"
-        data-entra="sube"
-        data-qa-geometry-member
-        data-qa-geometry-group="material-campo/telefonica/entrega/asignacion/par"
-        data-qa-geometry-contract="intrinsic"
-      >
-        <CargaDeOperadores
-          operadores={datos.responsables}
-          cargaDe={(o) => cargaDe(vigente, o)}
-          onCarga={(o, c) => aplicar(cambiarCarga(vigente, o, c))}
-        />
+      <div className="rec-tel-asg-par rec-tel-asg-bloque" data-entra="sube">
         <RepartoPorCuota
           disponible={reparto.disponible}
           cuotas={columnas}
@@ -218,6 +206,8 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
           guardando={guardando}
           bloqueoDeAsignar={bloqueoDeAsignar}
           asignando={gen.estado.fase === "en_curso"}
+          cargaDe={(o) => cargaDe(vigente, o)}
+          onCarga={(o, c) => aplicar(cambiarCarga(vigente, o, c))}
           onSortear={() => pedir(otraSemilla(vigente))}
           onAsignar={() => { void gen.ejecutar(() => apiMaterialTelefonicaBaseBarrido(campaignId)); }}
           salida={<ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />}

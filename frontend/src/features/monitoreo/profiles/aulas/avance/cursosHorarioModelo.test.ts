@@ -144,7 +144,7 @@ describe("construirCursosHorario — la tabla", () => {
     if (sinAplicar.tabla.tipo === "vacio") expect(sinAplicar.tabla.vacio.causa).toContain("1 espera su aplicación");
 
     const fuera = construirCursosHorario(hsvg(), "MEDICINA");
-    expect(fuera.tabla).toMatchObject({ tipo: "vacio", vacio: { clase: "legitimo", causa: "El sorteo no dejó cursos-horario en Medicina." } });
+    expect(fuera.tabla).toMatchObject({ tipo: "vacio", vacio: { clase: "legitimo", causa: "La selección no dejó cursos-horario en Medicina." } });
   });
 
   it("muchas filas: el orden es total y estable", () => {

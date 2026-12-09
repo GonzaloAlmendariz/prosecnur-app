@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { ChipDeEntradaProps } from "./campanas/ChipDeEntrada";
+import type { ChromeStatusChip } from "../../components/ModuleCommandBar";
 import { CabeceraDeMaterial } from "./CabeceraDeMaterial";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -31,6 +33,7 @@ import { TIPO_DE_UNIDAD } from "./tipoDeUnidad";
 import { useProjectModules } from "../project/ProjectModulesContext";
 import "./styles/recopiladores-shell.css";
 import { LoadingBlock } from "../../components/States";
+import { unidadesConAcceso } from "./aulas/coberturaDeAccesos";
 
 const MODULE = PROSECNUR_MODULES.find((item) => item.slug === "material-campo")!;
 /** El juego de secciones del modo aulas (ADR 0111 §3): la campaña de aulas abierta. */
@@ -187,7 +190,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
 
   const activeMeta = SECCIONES_AULAS.find((section) => section.id === direction.seccion);
   const tabs = activeMeta?.tabs ?? [];
-  const conRail = tabs.length > 1;
+  const conRail = tabs.length > 0;
   const railItems: readonly ContextTabRailItem<RecopiladoresPestana>[] = tabs.map((tab) => ({
     key: tab.id as RecopiladoresPestana,
     label: tab.label,
@@ -216,7 +219,14 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
    */
   const pasosHechos: Record<RecopiladoresSeccion, boolean> = {
     origen: Boolean(state?.plan?.units?.length),
-    accesos: Boolean(state?.deployment?.bindings?.length),
+    // Hecha cuando cada aula de la base tiene acceso, con la misma comprobación que la fila y Canales (M43).
+    accesos: (() => {
+      const unidades = state?.plan?.units ?? [];
+      const titulares = unidades.filter((u) => (u.role ?? "") === "titular");
+      const base = titulares.length ? titulares : unidades;
+      const con = unidadesConAcceso(state?.deployment);
+      return base.length > 0 && base.every((u) => con.has(u.unit_id));
+    })(),
     // Un material renderizado deja su recibo: es la prueba de que existe algo
     // que llevar, no de que se haya elegido una plantilla. Material y Revisión
     // comparten esa prueba hasta que el material tenga la suya (ADR 0108, E1).
@@ -252,6 +262,24 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
     />
   );
 
+  // Origen y entrega de la campaña: van en la cabecera de la primera pestaña de cada sección (09-12).
+  // El chip dice de dónde entra el plan (la selección aleatoria de Cálculo de muestra o el plan de Monitoreo)
+  // y cuántos cursos-horario hay que visitar: titulares, no filas del plan con reservas y banco.
+  const origenDeCampana: ChipDeEntradaProps | null = state?.plan ? {
+            origen: state.plan.source_ref?.module === "monitoreo" ? "monitoreo" : "calculo",
+            dato: `${(state.plan.units.filter((u) => (u.role ?? "") === "titular").length || state.plan.units.length).toLocaleString("es-PE")} ${state.plan.unit_type ? (TIPO_DE_UNIDAD[state.plan.unit_type] ?? state.plan.unit_type).toLocaleLowerCase("es-PE") : "unidades"}`,
+            aviso: payload?.source_vigente?.desfasado === true,
+            detalle: payload?.source_vigente?.desfasado
+              ? "La selección cambió desde que se sembró el plan: revisa Origen de la lista"
+              : "Cursos-horario titulares del plan, sembrados desde la selección",
+          } : null;
+  const entregaDeCampana: ChromeStatusChip[] = [{
+            id: "deployment-status",
+            label: status === "handed_off" ? "Entregada a Monitoreo" : deploymentStatusLabel(status),
+            tone: status === "handed_off" ? "success" : status === "stale" ? "danger" : "neutral",
+            detail: "Lo que Monitoreo lee de esta campaña: la entrega de aulas, en Insumos › Fuentes",
+          }];
+
   const panel = (
     <section
       key={direction.seccion}
@@ -262,9 +290,9 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       data-qa-geometry-group={`material-campo/aulas/${direction.seccion}/${direction.pestana}`}
       data-qa-geometry-contract="intrinsic"
     >
-      {/* Material (catálogo y editor) es mesa a todo el alto: su propio encabezado nombra lo que se ve. */}
-      {direction.seccion === "material" ? null : (
-        <CabeceraDeMaterial modo="aulas" seccion={direction.seccion} pestana={direction.pestana} />
+      {/* Cada pestaña abre con su cabecera, salvo el editor, que es lienzo a todo el alto (igual que el correo). */}
+      {direction.seccion === "material" && direction.pestana === "editor" ? null : (
+        <CabeceraDeMaterial modo="aulas" seccion={direction.seccion} pestana={direction.pestana} origen={origenDeCampana} entrega={entregaDeCampana} />
       )}
       {loading && !state ? (
         <LoadingBlock label="Leyendo el estado del despliegue" />
@@ -343,26 +371,9 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       chrome={(
         <BarraDeCampana
           cabecera={cabecera}
-          // Revamp v5: el chip dice de dónde entra el plan (el sorteo de Cálculo de muestra o el plan de
-          // Monitoreo) y cuántos cursos-horario hay que visitar: titulares, no filas del plan con reservas
-          // y banco, que no son visitas.
-          origen={state?.plan ? {
-            origen: state.plan.source_ref?.module === "monitoreo" ? "monitoreo" : "calculo",
-            dato: `${(state.plan.units.filter((u) => (u.role ?? "") === "titular").length || state.plan.units.length).toLocaleString("es-PE")} ${state.plan.unit_type ? (TIPO_DE_UNIDAD[state.plan.unit_type] ?? state.plan.unit_type).toLocaleLowerCase("es-PE") : "unidades"}`,
-            aviso: payload?.source_vigente?.desfasado === true,
-            detalle: payload?.source_vigente?.desfasado
-              ? "La selección cambió desde que se sembró el plan: revisa Origen de la lista"
-              : "Cursos-horario titulares del plan, sembrados desde la selección",
-          } : null}
           secciones={sectionSelector}
           onActualizar={() => { void refresh(); }}
           actualizando={loading}
-          estado={[{
-            id: "deployment-status",
-            label: status === "handed_off" ? "Entregada a Monitoreo" : deploymentStatusLabel(status),
-            tone: status === "handed_off" ? "success" : status === "stale" ? "danger" : "neutral",
-            detail: "Lo que Monitoreo lee de esta campaña: la entrega de aulas, en Insumos › Fuentes",
-          }]}
           ariaLabel="Controles de Material de campo"
         />
       )}

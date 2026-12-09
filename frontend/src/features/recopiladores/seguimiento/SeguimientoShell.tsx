@@ -23,6 +23,7 @@ import { useDensidadDelChrome } from "../useDensidadDelChrome";
 import { CabeceraDeSeguimiento } from "./CabeceraDeSeguimiento";
 import { CorreoPersonal } from "./CorreoPersonal";
 import { FlujoDeRespuesta } from "./FlujoDeRespuesta";
+import { PESTANAS_DEL_CORREO_POR_SECCION, type SeccionCorreo } from "../correos/navegacionCorreo";
 import { SECCION_SEGUIMIENTO, type PestanaDeSeguimiento } from "./navegacionSeguimiento";
 import { PruebaDeHorarios } from "./PruebaDeHorarios";
 import { QuienRespondio } from "./QuienRespondio";
@@ -48,7 +49,7 @@ const RAIL: readonly ContextTabRailItem<PestanaDeSeguimiento>[] = (SECCION?.tabs
 }));
 
 const COPIA: Record<PestanaDeSeguimiento, { title: string; lead: string }> = {
-  respondieron: { title: "Quién respondió", lead: "Encuestas completas por campaña de Mailchimp." },
+  respondieron: { title: "Respuestas", lead: "Encuestas completas por campaña de Mailchimp." },
   flujo: { title: "Flujo de respuesta", lead: "Completas por hora desde cada envío, por serie de campañas." },
   horarios: { title: "Prueba de horarios", lead: "Grupo A contra grupo B, con recordatorios a horas distintas." },
   "correo-personal": { title: "Correo personal", lead: "Un segundo correo para una parte de quienes no responden." },
@@ -74,9 +75,11 @@ export function SeguimientoShell({ pestana }: { pestana: PestanaDeSeguimiento })
     void st.cargarOpciones();
   }, []);
 
+  // La campaña de la que se vino (si la hay): Seguimiento es del estudio, pero las otras secciones son de una campaña.
+  const campana = new URLSearchParams(location.search).get("campana") || undefined;
   const hrefDe = useCallback((p: PestanaDeSeguimiento) => (
-    `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", seccion: SECCION_SEGUIMIENTO, pestana: p })}`
-  ), [location.pathname, location.search]);
+    `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", campana, seccion: SECCION_SEGUIMIENTO, pestana: p })}`
+  ), [location.pathname, location.search, campana]);
 
   const copia = COPIA[pestana];
   // Flujo de respuesta vive de la medición de envíos: se declara lista cuando también la leyó.
@@ -118,7 +121,10 @@ export function SeguimientoShell({ pestana }: { pestana: PestanaDeSeguimiento })
                 label: s.label,
                 href: s.id === SECCION_SEGUIMIENTO
                   ? hrefDe(pestana)
-                  : `${location.pathname}${searchDeCampanas(location.search, { modo: "correo" })}`,
+                  // Con una campaña de origen, a esa sección de la campaña; sin ella, a la lista de campañas.
+                  : campana
+                    ? `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", campana, seccion: s.id, pestana: PESTANAS_DEL_CORREO_POR_SECCION[s.id as SeccionCorreo]?.[0] })}`
+                    : "/material-campo",
               }))}
             />
           )}
@@ -165,7 +171,6 @@ export function SeguimientoShell({ pestana }: { pestana: PestanaDeSeguimiento })
             <CabeceraDeSeguimiento
               pestana={pestana}
               titulo={copia.title}
-              detalle={copia.lead}
               icono={RAIL.find((t) => t.key === pestana)?.icon ?? Activity}
             />
             {pestana === "respondieron" ? <QuienRespondio /> : null}

@@ -7,7 +7,8 @@ import type {
   PerfilFaltante,
   UnidadDeAvance,
 } from "../../../../../api/monitoreoTerritorialCuotas";
-import { rotuloCelda } from "../../../../hojasRuta/mapa/cuotas/modeloDimensiones";
+import type { DimensionCuota } from "../../../../../api/cuotasDimensiones";
+import { frasePorDimensiones, rotuloCelda } from "../../../../hojasRuta/mapa/cuotas/modeloDimensiones";
 import { idDeCelda } from "../../../../hojasRuta/mapa/cuotas/vistaCuotas";
 import { fmt } from "../rotulos";
 
@@ -64,6 +65,88 @@ export function totalDeColumna(modelo: Pick<CuotasDeclaradas, "unidades">, id: s
 }
 
 export type PerfilAtrasado = PerfilFaltante & { unidad: string; ambito: string | null };
+
+/** Una celda del encabezado de la matriz: rótulo, columnas y filas que ocupa, y si abre un grupo de dimensiones. */
+export type CeldaDeEncabezado = { clave: string; rotulo: string; titulo: string; span: number; rowSpan: number; abreGrupo: boolean };
+
+export type EncabezadoDeMatriz = { columnas: ColumnaDeCelda[]; filas: CeldaDeEncabezado[][]; inicios: Set<string> };
+
+/**
+ * El encabezado de "Logrado frente a la cuota" en niveles, uno por dimensión (Hombre arriba; condición y ámbito
+ * debajo), en lugar de un rótulo de tres partes por columna que no cabe. Las columnas se agrupan por el juego de
+ * dimensiones que cruzan (una cuota por sexo y otra por edad son dos grupos, con su nombre arriba) y, dentro del
+ * grupo, se ordenan por el orden de los niveles del catálogo. Una columna con menos dimensiones que el grupo más
+ * hondo estira su último rótulo hasta abajo.
+ */
+export function encabezadoDeMatriz(columnas: readonly ColumnaDeCelda[], catalogo: readonly DimensionCuota[]): EncabezadoDeMatriz {
+  const orden = (k: string) => {
+    const i = catalogo.findIndex((d) => d.clave === k);
+    return i < 0 ? catalogo.length : i;
+  };
+  const clavesDe = (c: ColumnaDeCelda) => Object.keys(c.celda).filter((k) => c.celda[k] != null && c.celda[k] !== "").sort((a, b) => orden(a) - orden(b) || a.localeCompare(b));
+  const etiqueta = (k: string, v: string) => catalogo.find((d) => d.clave === k)?.niveles.find((n) => n.codigo === v)?.etiqueta || v;
+  const nivel = (k: string, v: string) => {
+    const i = catalogo.find((d) => d.clave === k)?.niveles.findIndex((n) => n.codigo === v) ?? -1;
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const grupos = new Map<string, { claves: string[]; columnas: ColumnaDeCelda[] }>();
+  for (const c of columnas) {
+    const claves = clavesDe(c);
+    const id = claves.join("|");
+    const g = grupos.get(id) ?? { claves, columnas: [] };
+    g.columnas.push(c);
+    grupos.set(id, g);
+  }
+  const lista = [...grupos.values()].map((g) => ({
+    ...g,
+    columnas: [...g.columnas].sort((a, b) => {
+      for (const k of g.claves) {
+        const d = nivel(k, a.celda[k]) - nivel(k, b.celda[k]);
+        if (d) return d;
+      }
+      return 0;
+    }),
+  }));
+  const conGrupos = lista.length > 1;
+  const hondo = Math.max(1, ...lista.map((g) => g.claves.length));
+  const filas: CeldaDeEncabezado[][] = Array.from({ length: hondo + (conGrupos ? 1 : 0) }, () => []);
+  const inicios = new Set<string>();
+  lista.forEach((g, gi) => {
+    if (g.columnas[0]) inicios.add(g.columnas[0].id);
+    if (conGrupos) {
+      const nombre = frasePorDimensiones(g.claves.map((k) => ({ etiqueta: catalogo.find((d) => d.clave === k)?.etiqueta || k })))
+        .replace(/^por /, "")
+        .replace(/^\p{Ll}/u, (l) => l.toLocaleUpperCase("es-PE")) || "Total";
+      filas[0].push({ clave: `g${gi}`, rotulo: nombre, titulo: nombre, span: g.columnas.length, rowSpan: 1, abreGrupo: true });
+    }
+    const base = conGrupos ? 1 : 0;
+    if (!g.claves.length) {
+      filas[base].push({ clave: `g${gi}-total`, rotulo: "Total", titulo: "Total", span: g.columnas.length, rowSpan: hondo, abreGrupo: true });
+      return;
+    }
+    g.claves.forEach((k, nivelIdx) => {
+      let i = 0;
+      while (i < g.columnas.length) {
+        const prefijo = (c: ColumnaDeCelda) => g.claves.slice(0, nivelIdx + 1).map((x) => c.celda[x]).join("|");
+        const p = prefijo(g.columnas[i]);
+        let j = i + 1;
+        while (j < g.columnas.length && prefijo(g.columnas[j]) === p) j += 1;
+        const ultimo = nivelIdx === g.claves.length - 1;
+        const rotulo = etiqueta(k, g.columnas[i].celda[k]);
+        filas[base + nivelIdx].push({
+          clave: `g${gi}-${nivelIdx}-${p}`,
+          rotulo,
+          titulo: ultimo ? g.columnas[i].rotulo : rotuloCelda(Object.fromEntries(g.claves.slice(0, nivelIdx + 1).map((x) => [x, g.columnas[i].celda[x]])), catalogo),
+          span: j - i,
+          rowSpan: ultimo ? hondo - nivelIdx : 1,
+          abreGrupo: i === 0,
+        });
+        i = j;
+      }
+    });
+  });
+  return { columnas: lista.flatMap((g) => g.columnas), filas, inicios };
+}
 
 /** El perfil más atrasado del estudio: el de mayor falta entre los de cada unidad (y sus ámbitos, si los tiene). */
 export function perfilMasAtrasado(modelo: Pick<CuotasDeclaradas, "unidades">): PerfilAtrasado | null {

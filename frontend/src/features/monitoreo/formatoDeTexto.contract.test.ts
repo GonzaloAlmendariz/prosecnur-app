@@ -50,7 +50,6 @@ const SNAPSHOT_PUNTO: Record<string, number> = {
   "core/acreditacionSources.ts": 2,
   "fieldOccurrences.ts": 1,
   "profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 2,
-  "profiles/acreditacion/avance/Ritmo.tsx": 1,
   "profiles/acreditacion/insumos/publicosModelo.ts": 1,
   "profiles/aulas/AulasAgendadasDeLaFila.tsx": 1,
   "profiles/aulas/AulasMetasBarras.tsx": 1,

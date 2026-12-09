@@ -63,8 +63,8 @@
 .rec-tel-st-cabeza h4 {
   margin: 0;
   color: var(--rec-tel-st-tono);
-  font-size: var(--pulso-type-body-size);
-  font-weight: 700;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .rec-tel-st-cuenta {
@@ -84,6 +84,7 @@
   margin: -4px 0 2px;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.4;
 }
 
@@ -222,7 +223,7 @@
   margin-top: 3px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: 400;
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -289,7 +290,8 @@
 
 .rec-tel-op-tarjetas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  /* Llenan la fila (auditoría M18), hasta cuatro por fila. */
+  grid-template-columns: repeat(auto-fit, minmax(max(230px, calc(25% - var(--pulso-space-2))), 1fr));
   grid-auto-rows: 1fr;
   gap: var(--pulso-space-2);
   margin: 0;
@@ -305,7 +307,7 @@
   min-height: 52px;
   padding: 8px 8px 8px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
 }
 
@@ -322,7 +324,8 @@
 .rec-tel-op-nombre {
   min-width: 0;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -379,16 +382,42 @@
   grid-area: reparto;
   min-width: 0;
 }
-.rec-tel-op-casos { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
-.rec-tel-op-casos b { color: var(--pulso-text); font-size: var(--pulso-type-kpi-size); font-variant-numeric: tabular-nums; font-weight: var(--pulso-weight-heavy); margin-right: 2px; }
-.rec-tel-op-carga { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-tel-op-casos { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
+.rec-tel-op-casos b { color: var(--pulso-text); font-size: var(--pulso-type-kpi-size); font-variant-numeric: tabular-nums; font-weight: var(--pulso-type-kpi-weight); margin-right: 2px; }
+.rec-tel-op-carga { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
+/* La parte de los casos del operador: una barra fina con el porcentaje al lado. */
+.rec-tel-op-parte {
+  align-items: center;
+  color: var(--pulso-text-muted);
+  display: flex;
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  gap: 8px;
+  align-self: stretch;
+  white-space: nowrap;
+}
+.rec-tel-op-parte-barra {
+  min-width: 48px;
+  background: var(--pulso-surface-2);
+  border-radius: 999px;
+  flex: 1 1 auto;
+  height: 4px;
+  overflow: hidden;
+}
+.rec-tel-op-parte-barra > span {
+  background: var(--pulso-module-fieldkit);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
 .rec-tel-op-cuotas { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 2px 0 0; padding: 0; }
 .rec-tel-op-cuotas li {
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
   border-radius: 999px;
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   padding: 1px 8px;
 }

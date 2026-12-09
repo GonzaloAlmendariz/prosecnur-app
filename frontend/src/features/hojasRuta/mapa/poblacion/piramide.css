@@ -5,7 +5,7 @@
 /* Revisión del 10 nov 2026 ("poca definición"): filas de 24 px, cifras a tamaño de leyenda y tintas más firmes. */
 .hr-piramide ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .hr-piramide li { display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr); align-items: center; gap: 6px; }
-.hr-piramide li b { font-size: var(--pulso-type-body-size); font-weight: 700; text-align: center; color: var(--pulso-text); white-space: nowrap; }
+.hr-piramide li b { font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-type-subtitle-weight); text-align: center; color: var(--pulso-text); white-space: nowrap; }
 .hr-piramide-lado { position: relative; display: flex; align-items: center; height: 24px; }
 /* La cifra vive en su propio margen, fuera de la barra, para leerse aunque la barra llegue al tope. */
 .hr-piramide-lado[data-sexo="H"] { padding-left: 52px; }

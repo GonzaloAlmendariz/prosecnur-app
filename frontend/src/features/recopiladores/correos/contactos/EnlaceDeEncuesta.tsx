@@ -148,7 +148,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
           </label>
           <PulsoButton type="submit" variant="primary" size="sm" disabled={enlace.generando || sinEfectivos}>
             {enlace.generando ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : null}
-            {enlace.generando ? "Generando…" : "Generar enlaces"}
+            {enlace.generando ? "Generando" : "Generar enlaces"}
           </PulsoButton>
         </div>
         {/* Con el formulario elegido, lo que dice Kobo reemplaza al requisito escrito. */}

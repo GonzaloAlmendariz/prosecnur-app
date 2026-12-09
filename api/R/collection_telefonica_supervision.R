@@ -69,10 +69,50 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
        formulario = .mtf_txt(c_$formulario), encuesta = .mtf_txt(c_$encuesta),
        spreadsheet_id = .mtf_txt(c_$spreadsheet_id),
        traslado_pendiente = if (is.list(c_$traslado_pendiente)) c_$traslado_pendiente else NULL,
+       generadas_lote = if (is.list(c_$generadas_lote)) c_$generadas_lote else list(),
        descartados = length(crudos) - length(cortes))
 }
 
 .mts_nombre <- function(i) paste("Corte", as.character(utils::as.roman(i)))
+
+# Decisión de Gonzalo (2026-12-09): Monitoreo manda los cortes, con sus casos aleatorios y fijos, y Material los toma
+# de insumo. Un lote de Monitoreo de esta campaña que no responde a un corte de Material (sin `corte_id`, o con uno
+# que Material no tiene) es un corte más: id "lote-<lote_id>", sus fechas las del lote o, si no las trae, la primera
+# y la última fecha de llamada de sus casos. Material no recalcula ni casos ni fechas; lo generado se guarda en
+# `generadas_lote` por lote_id.
+.mts_corte_de_lote <- function(l, generadas) {
+  fechas <- vapply(l$casos, function(c) substr(.mtf_txt(c$fecha_llamada), 1L, 10L), "")
+  fechas <- sort(Filter(Negate(is.na), lapply(fechas, .mts_fecha)) |> unlist() |> as.Date(origin = "1970-01-01"))
+  desde <- .mts_fecha(l$desde); hasta <- .mts_fecha(l$hasta)
+  if (is.na(desde)) desde <- if (length(fechas)) fechas[[1]] else .mts_fecha(substr(.mtf_txt(l$creado_en), 1L, 10L))
+  if (is.na(hasta)) hasta <- if (length(fechas)) fechas[[length(fechas)]] else desde
+  if (is.na(desde) || is.na(hasta)) return(NULL)
+  g <- generadas[[l$lote_id]]
+  list(id = paste0("lote-", l$lote_id), desde = format(desde), hasta = format(max(desde, hasta)),
+       creado_en = .mtf_txt(l$creado_en), generada = if (is.list(g) && length(g)) g else NULL,
+       origen = "monitoreo", lote_id = l$lote_id)
+}
+
+# Los cortes de una campaña: los que planeó Material y los que mandó Monitoreo por su cuenta, en orden de `desde`
+# y con su nombre visible ("Corte I", ...) por ese orden.
+.mts_todos <- function(s, campaign_id, cfg) {
+  propios <- lapply(cfg$cortes, function(k) c(k, list(origen = "material", lote_id = NULL)))
+  ids <- vapply(cfg$cortes, `[[`, "", "id")
+  # Un lote de antes de la etapa 6 nombra la campaña de siempre ("telefonica.principal"); si esa no existe y esta es
+  # la única telefónica, el lote es de esta.
+  tels <- tryCatch(vapply(.mcamp_telefonica_entries(.mcamp_registry(s)), function(h) h$entry$id, ""), error = function(e) character(0))
+  es_de_esta <- function(o) identical(o, campaign_id) ||
+    (identical(o, .MONITOREO_SUPERVISION_CAMPANA_ORIGEN) && !(o %in% tels) && identical(tels, campaign_id))
+  lotes <- Filter(function(l) es_de_esta(.mtf_txt(l$campana_origen)) && !(.mtf_txt(l$corte_id) %in% ids), .msup_lotes(s))
+  todos <- c(propios, Filter(Negate(is.null), lapply(lotes, .mts_corte_de_lote, generadas = cfg$generadas_lote %||% list())))
+  if (length(todos)) todos <- todos[order(vapply(todos, `[[`, "", "desde"), vapply(todos, `[[`, "", "id"))]
+  lapply(seq_along(todos), function(i) c(todos[[i]], list(nombre = .mts_nombre(i))))
+}
+
+# El lote de un corte: el suyo propio si vino de Monitoreo; si no, el que Monitoreo publicó con su `corte_id`.
+.mts_lote_del_corte <- function(s, campaign_id, k) {
+  if (identical(k$origen, "monitoreo")) .msup_lote(s, k$lote_id) else .mts_lote_de(s, campaign_id, k$id)
+}
 
 .mts_fechas <- function(k) sprintf("del %s al %s", format(as.Date(k$desde), "%d-%m"), format(as.Date(k$hasta), "%d-%m"))
 
@@ -93,18 +133,40 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
 
 .mts_estado <- function(k, lote, hoy) {
   if (!is.null(k$generada)) return("generada")
+  if (identical(k$origen, "monitoreo")) return("lista")
   if (hoy < as.Date(k$desde)) return("proximo")
   if (hoy <= as.Date(k$hasta)) return("en_curso")
   if (is.null(lote)) "esperando_monitoreo" else "lista"
 }
 
+# Días entre dos cortes seguidos que no cubre ninguno: las encuestas de esos días no se supervisan. Solo entre
+# cortes (antes del primero y después del último no se sabe dónde empieza ni termina el campo).
+.mts_avisos_huecos <- function(cortes) {
+  # `cortes` trae su `nombre` (los de .mts_todos).
+  out <- list()
+  for (i in seq_len(max(0L, length(cortes) - 1L))) {
+    fin <- as.Date(cortes[[i]]$hasta); ini <- as.Date(cortes[[i + 1L]]$desde)
+    if (ini - fin <= 1) next
+    d1 <- fin + 1L; d2 <- ini - 1L
+    mes <- function(d) c("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic")[as.integer(format(d, "%m"))]
+    dia <- function(d) as.integer(format(d, "%d"))
+    # Como formatoFecha del front: "2 dic", "26 al 28 nov", "30 nov al 2 dic".
+    dias <- if (d1 == d2) sprintf("del %d %s", dia(d1), mes(d1))
+            else if (identical(mes(d1), mes(d2))) sprintf("del %d al %d %s", dia(d1), dia(d2), mes(d2))
+            else sprintf("del %d %s al %d %s", dia(d1), mes(d1), dia(d2), mes(d2))
+    out[[length(out) + 1L]] <- sprintf("Las encuestas %s no entran en ningún corte: quedan entre el %s y el %s.",
+                                       dias, cortes[[i]]$nombre, cortes[[i + 1L]]$nombre)
+  }
+  out
+}
+
 .mts_publica <- function(s, campaign_id, cfg, hoy = Sys.Date()) {
   hoy <- as.Date(hoy)
-  cortes <- lapply(seq_along(cfg$cortes), function(i) {
-    k <- cfg$cortes[[i]]
-    lote <- .mts_lote_de(s, campaign_id, k$id)
+  todos <- .mts_todos(s, campaign_id, cfg)
+  cortes <- lapply(todos, function(k) {
+    lote <- .mts_lote_del_corte(s, campaign_id, k)
     estado <- .mts_estado(k, lote, hoy)
-    list(id = k$id, nombre = .mts_nombre(i), fechas = .mts_fechas(k), desde = k$desde, hasta = k$hasta,
+    list(id = k$id, nombre = k$nombre, origen = k$origen, fechas = .mts_fechas(k), desde = k$desde, hasta = k$hasta,
          creado_en = k$creado_en, estado = estado, estado_texto = unname(.MTS_ESTADOS[[estado]]),
          casos = if (is.null(lote)) NA else length(lote$casos),
          por_motivo = if (is.null(lote)) NA else .mts_por_motivo(lote$casos),
@@ -115,6 +177,7 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
     list(sprintf("%d %s guardado sin fechas válidas no se muestra.", cfg$descartados,
                  if (cfg$descartados == 1L) "corte" else "cortes"))
   } else list()
+  avisos <- c(avisos, .mts_avisos_huecos(todos))
   list(ok = TRUE, campaign_id = campaign_id, schema = MATERIAL_TELEFONICA_SUPERVISION_SCHEMA, revision = cfg$revision,
        hoy = format(hoy), cortes = cortes, libro = cfg$libro, formulario = cfg$formulario, encuesta = cfg$encuesta,
        spreadsheet_id = if (nzchar(cfg$spreadsheet_id)) cfg$spreadsheet_id else NA,
@@ -199,6 +262,7 @@ collection_telefonica_supervision_get <- function(sid, campaign_id = NULL, hoy =
   list(revision = cfg$revision, traslado_pendiente = cfg$traslado_pendiente,
        cortes = lapply(cfg$cortes, function(k) list(id = k$id, desde = k$desde, hasta = k$hasta, creado_en = k$creado_en,
                                                     generada = k$generada)),
+       generadas_lote = cfg$generadas_lote %||% list(),
        libro = cfg$libro, formulario = cfg$formulario, encuesta = cfg$encuesta, spreadsheet_id = cfg$spreadsheet_id,
        updated_at = .collection_now_iso())
 }
@@ -230,7 +294,8 @@ collection_telefonica_supervision_put <- function(sid, campaign_id = NULL, expec
     if (is.null(p)) config_nueva[[campo]] <- .mtf_txt(valor) else problemas[[length(problemas) + 1L]] <- p
   }
   if (!is.null(cortes)) {
-    nombres <- stats::setNames(vapply(seq_along(actual$cortes), .mts_nombre, ""), vapply(actual$cortes, `[[`, "", "id"))
+    todos <- .mts_todos(s, id, actual)
+    nombres <- stats::setNames(vapply(todos, `[[`, "", "nombre"), vapply(todos, `[[`, "", "id"))
     v <- .mts_validar_cortes(cortes, nombres)
     problemas <- c(problemas, v$problemas)
     if (!length(v$problemas)) {
@@ -265,14 +330,15 @@ collection_telefonica_supervision_put <- function(sid, campaign_id = NULL, expec
 
 # ---- Casos y base del supervisor --------------------------------------------------------------------------
 
-.mts_corte <- function(cfg, corte) {
+.mts_corte <- function(s, campaign_id, cfg, corte) {
   id <- .mtf_txt(corte)
-  i <- match(id, vapply(cfg$cortes, `[[`, "", "id"))
+  todos <- .mts_todos(s, campaign_id, cfg)
+  i <- match(id, vapply(todos, `[[`, "", "id"))
   if (is.na(i)) {
     stop_api(404, "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_NO_EXISTE", "Ese corte no existe en la campaña.",
              details = list(corte = id))
   }
-  c(cfg$cortes[[i]], list(nombre = .mts_nombre(i)))
+  todos[[i]]
 }
 
 #' Los casos que Monitoreo eligió para un corte, con su motivo. Sin selección todavía, la lista vacía.
@@ -280,8 +346,8 @@ collection_telefonica_supervision_put <- function(sid, campaign_id = NULL, expec
 collection_telefonica_supervision_casos <- function(sid, campaign_id = NULL, corte = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  k <- .mts_corte(.mts_config(s, hit$entry$id), corte)
-  lote <- .mts_lote_de(s, hit$entry$id, k$id)
+  k <- .mts_corte(s, hit$entry$id, .mts_config(s, hit$entry$id), corte)
+  lote <- .mts_lote_del_corte(s, hit$entry$id, k)
   casos <- if (is.null(lote)) list() else lapply(lote$casos, function(c) list(
     llave = c$llave, responsable = c$responsable, fecha = c$fecha_llamada, motivo = c$motivo,
     detalle = if (nzchar(.mtf_txt(c$detalle))) c$detalle else NA))
@@ -295,8 +361,8 @@ collection_telefonica_supervision_casos <- function(sid, campaign_id = NULL, cor
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   cfg <- .mts_config(s, hit$entry$id)
-  k <- .mts_corte(cfg, corte)
-  lote <- .mts_lote_de(s, hit$entry$id, k$id)
+  k <- .mts_corte(s, hit$entry$id, cfg, corte)
+  lote <- .mts_lote_del_corte(s, hit$entry$id, k)
   if (is.null(lote)) {
     stop_api(409, "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION",
              sprintf("Monitoreo todavía no eligió los casos del %s: la base se arma con su selección.", k$nombre),
@@ -311,7 +377,11 @@ collection_telefonica_supervision_casos <- function(sid, campaign_id = NULL, cor
 
 .mts_marcar_generada <- function(sid, campaign_id, corte_id, generada, spreadsheet_id = NULL) {
   cfg <- .mts_config(session_get(sid), campaign_id)
-  cfg$cortes <- lapply(cfg$cortes, function(k) { if (identical(k$id, corte_id)) k$generada <- generada; k })
+  if (startsWith(corte_id, "lote-")) {
+    cfg$generadas_lote[[sub("^lote-", "", corte_id)]] <- generada
+  } else {
+    cfg$cortes <- lapply(cfg$cortes, function(k) { if (identical(k$id, corte_id)) k$generada <- generada; k })
+  }
   if (!is.null(spreadsheet_id)) cfg$spreadsheet_id <- spreadsheet_id
   .mts_guardar(sid, campaign_id, .mts_a_guardar(cfg))
 }
@@ -443,7 +513,9 @@ collection_telefonica_supervision_cortes <- function(s) {
 .mts_documentos <- function(s) {
   x <- .mts_almacen(s)
   out <- unlist(lapply(names(x$por_campana), function(campana) {
-    lapply(.mts_config(s, campana)$cortes, function(k) {
+    cfg <- .mts_config(s, campana)
+    de_lote <- lapply(names(cfg$generadas_lote), function(l) list(id = paste0("lote-", l), generada = cfg$generadas_lote[[l]]))
+    lapply(c(cfg$cortes, de_lote), function(k) {
       g <- k$generada
       if (!is.list(g) || !identical(.mtf_txt(g$tipo), "sheets") || !nzchar(.mtf_txt(g$spreadsheet_id)) ||
           !nzchar(.mtf_txt(g$lote_id))) return(NULL)

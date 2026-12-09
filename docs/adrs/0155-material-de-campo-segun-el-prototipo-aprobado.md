@@ -54,6 +54,11 @@ decisiones de detalle están en `docs/qa/diseno-modulo-correo-campanas-2026-12-0
   - Responsable, Status, Intentos, Fecha y Observaciones de la supervisión;
   - Status final.
 - La base del supervisor puede ir dentro del libro de la ronda (PDM CBI) o en un libro aparte (PDM).
+- Decisión de Gonzalo (2026-12-09): Monitoreo manda los cortes, con sus casos aleatorios y los fijos (marcados), y
+  Material los toma de insumo para armar la base del supervisor y entregarla en el Sheets que indique el analista.
+  Un lote de Monitoreo que no responde a un corte de Material es un corte más de la campaña (id `lote-<lote_id>`,
+  con las fechas del lote). Las campañas de supervisión por lote del ADR 0125 A3 ya no se crean
+  (`E_COLLECTION_SUPERVISION_RETIRADA`); las de antes se siguen abriendo y su lote aparece en la telefónica.
 
 ### 3. Material genera las bases y las sube a Drive; Monitoreo las toma de Material
 

@@ -11,6 +11,7 @@ import {
 } from "../../../../../api/client";
 import { fmt } from "../rotulos";
 import { construirMapeo } from "./mapeoModel";
+import { ROLES_SIN_CUOTAS, useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
@@ -49,7 +50,11 @@ function MapeoTabImpl({
       .catch((error: unknown) => { if (!cancelado) setLectura({ tipo: "error", mensaje: error instanceof Error ? error.message : String(error) }); });
     return () => { cancelado = true; };
   }, [version]);
-  const modelo = useMemo(() => construirMapeo(lectura.tipo === "listo" ? lectura.mapeo : null, state, reports), [lectura, reports, state]);
+  const porCuotas = useEnvioPorCuotas();
+  const modelo = useMemo(
+    () => construirMapeo(lectura.tipo === "listo" ? lectura.mapeo : null, state, reports, porCuotas ? ROLES_SIN_CUOTAS : undefined),
+    [lectura, porCuotas, reports, state],
+  );
   const readiness = lectura.tipo === "cargando" ? "false" : lectura.tipo === "error" ? "vacio:mapeo-no-disponible" : "monitoreo-territorial-insumos-mapeo";
 
   return (

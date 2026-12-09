@@ -127,7 +127,7 @@ test_that("los casos del corte llegan con su motivo; un lote viejo sin corte no 
   lotes <- monitoreo_supervision_lotes(.monitoreo_supervision_rondas_normalizar(session_get(sid)$monitoreo_supervision_rondas))
   expect_identical(vapply(lotes, `[[`, "", "lote_id"), c("ronda-1", "ronda-2"))
   expect_true(is.na(lotes[[1]]$corte_id))
-  expect_identical(collection_campaign_create(sid, "supervision", "Sup R1", lote = "ronda-1")$campaign$estado$casos, 3L)
+  expect_identical(.mcamp_supervision_create(sid, "Sup R1", "ronda-1", list(), collection_campaigns_get(sid)$registry_revision)$campaign$estado$casos, 3L)
 })
 
 # ---- Monitoreo elige sobre las encuestas del corte ------------------------------------------------------
@@ -438,4 +438,53 @@ test_that("libro aparte: si el traslado a la carpeta falla, el documento ya qued
   expect_identical(creaciones(), 1L)
   expect_true(any(vapply(llamadas, function(l) identical(l$method, "PATCH") && grepl("addParents=CARPETA1", l$url, fixed = TRUE), TRUE)))
   expect_null(.mts_config(session_get(sid), .tsup_tel)$traslado_pendiente)
+})
+
+test_that("los días entre dos cortes que ninguno cubre se avisan; cortes seguidos no avisan", {
+  sid <- .tsup_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, .tsup_cuatro(), rev = 0L)
+  g <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_false(any(grepl("no entran en ningún corte", unlist(g$avisos))))
+  # Rojo sin el aviso: entre el 25 y el 29 de noviembre quedan tres días sin corte, y entre el 1 y el 3 de diciembre, uno.
+  sid2 <- .tsup_sesion(); on.exit(session_delete(sid2), add = TRUE)
+  .tsup_put(sid2, list(.tsup_corte("2026-11-23", "2026-11-25"), .tsup_corte("2026-11-29", "2026-12-01"),
+                       .tsup_corte("2026-12-03", "2026-12-04"), .tsup_corte("2026-12-10", "2026-12-11")), rev = 0L)
+  g2 <- collection_telefonica_supervision_get(sid2, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(unlist(g2$avisos), c(
+    "Las encuestas del 26 al 28 nov no entran en ningún corte: quedan entre el Corte I y el Corte II.",
+    "Las encuestas del 2 dic no entran en ningún corte: quedan entre el Corte II y el Corte III.",
+    "Las encuestas del 5 al 9 dic no entran en ningún corte: quedan entre el Corte III y el Corte IV."))
+})
+
+test_that("un lote que Monitoreo manda sin corte de Material es un corte más: se lista, se arma y queda generado", {
+  # Decisión de Gonzalo (2026-12-09): Monitoreo manda los cortes; Material los toma de insumo. Rojo sin el cambio:
+  # el lote sin corte_id no aparecía en la Supervisión de la telefónica.
+  sin_corte <- .tsup_ronda(numero = 2L, corte_id = "", desde = "", hasta = "")
+  sin_corte$casos$`Fecha Kobo` <- c("2026-12-02", "2026-12-01", "2026-12-03")
+  sid <- .tsup_sesion(rondas = list(.tsup_ronda(), sin_corte)); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, list(.tsup_corte("2026-11-23", "2026-11-25")), rev = 0L)
+  g <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(vapply(g$cortes, `[[`, "", "id"), c("corte-2026-11-23", "lote-ronda-2"))
+  expect_identical(vapply(g$cortes, `[[`, "", "origen"), c("material", "monitoreo"))
+  expect_identical(vapply(g$cortes, `[[`, "", "nombre"), c("Corte I", "Corte II"))
+  k <- g$cortes[[2]]
+  expect_identical(c(k$desde, k$hasta), c("2026-12-01", "2026-12-03"))
+  expect_identical(k$estado, "lista")
+  expect_identical(k$casos, 3L)
+  expect_identical(collection_telefonica_supervision_casos(sid, .tsup_tel, "lote-ronda-2")$lote_id, "ronda-2")
+  collection_supervision_columnas_put(sid, .tsup_tel, barrido = list("Nombre"))
+  r <- collection_telefonica_supervision_excel(sid, .tsup_tel, "lote-ronda-2")
+  g2 <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(g2$cortes[[2]]$estado, "generada")
+  expect_identical(g2$cortes[[2]]$generada$file_id, r$file_id)
+  # Guardar los cortes de Material (la lista entera) no borra lo generado del lote de Monitoreo.
+  .tsup_put(sid, list(.tsup_corte("2026-11-23", "2026-11-25"), .tsup_corte("2026-11-26", "2026-11-28")), rev = g2$revision)
+  g3 <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(vapply(g3$cortes, `[[`, "", "nombre"), c("Corte I", "Corte II", "Corte III"))
+  expect_identical(g3$cortes[[3]]$estado, "generada")
+  # Con las fechas del lote, esas mandan sobre las de las llamadas.
+  con_fechas <- .tsup_ronda(numero = 3L, corte_id = "", desde = "2026-12-05", hasta = "2026-12-07")
+  sid2 <- .tsup_sesion(rondas = list(con_fechas)); on.exit(session_delete(sid2), add = TRUE)
+  k2 <- collection_telefonica_supervision_get(sid2, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]
+  expect_identical(c(k2$id, k2$desde, k2$hasta), c("lote-ronda-3", "2026-12-05", "2026-12-07"))
 })

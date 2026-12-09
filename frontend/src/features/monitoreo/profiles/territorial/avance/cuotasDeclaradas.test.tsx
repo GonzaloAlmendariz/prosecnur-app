@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
 import { AvanceCuotasDeclaradas } from "./AvanceCuotasDeclaradas";
 import { avancePorZona, faltaDeZona } from "./porZonaModelo";
+import { columnasDeAvance, encabezadoDeMatriz } from "./cuotasDeclaradasVista";
 import { CORTE_LIMA_SIN_VARIABLE, CORTE_REGIONES } from "./fixtures/corteDeCuotasDeclaradas";
 
 // ADR 0147: el avance con dimensiones declaradas. Rojo antes: el tablero leía el corte v2 como heredado y
@@ -52,6 +53,25 @@ describe("avance con cuotas declaradas", () => {
       expect(html).toContain(t);
     }
     expect(html).not.toMatch(/edad<\/th>/i);
+  });
+
+  // N27 y N37 de la auditoría estética: el rótulo de tres partes por columna ("Hombre, cursa estudios superiores,
+  // urbano") se montaba con sus vecinos. Rojo antes: el encabezado era una sola fila con el rótulo entero.
+  it("el encabezado de la matriz va en niveles, uno por dimensión, con un grupo por juego de dimensiones", () => {
+    const m = normalizarCuotasDeclaradas(CORTE_REGIONES)!;
+    const e = encabezadoDeMatriz(columnasDeAvance(m), m.dimensiones);
+    expect(e.filas.length).toBeGreaterThan(1);
+    const cubiertas = (fila: typeof e.filas[number]) => fila.reduce((s, h) => s + h.span, 0);
+    expect(cubiertas(e.filas[0])).toBe(e.columnas.length);
+    // Ningún rótulo del encabezado junta dimensiones con comas: cada nivel dice una sola cosa.
+    for (const fila of e.filas.slice(e.filas.length > m.dimensiones.length ? 1 : 0)) for (const h of fila) expect(h.rotulo).not.toMatch(/, /);
+    const html = renderToStaticMarkup(<AvanceCuotasDeclaradas modelo={m} />);
+    const thead = html.slice(html.indexOf("<thead>"), html.indexOf("</thead>"));
+    expect(thead).toMatch(/<th scope="colgroup" colspan="\d+"[^>]*><span>Hombre<\/span>/i);
+    expect(thead).not.toContain("<span>Mujer, cursa, urbano</span>");
+    expect(thead).toContain('title="Hombre, cursa"');
+    // La celda dice la cifra y la meta; lo que falta va al título y a "Faltan por perfil".
+    expect(html).not.toMatch(/<em>faltan \d+<\/em>/);
   });
 
   it("un envío heredado no es declarado: sigue con el tablero de siempre", () => {

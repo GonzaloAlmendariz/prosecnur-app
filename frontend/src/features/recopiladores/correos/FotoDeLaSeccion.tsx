@@ -1,6 +1,6 @@
 // La foto de una sección en el inspector (GOAL editor profesional, L5 y L6):
 // Destacado, Pasos, Cita y Contacto. Verla, subirla o cambiarla, encuadrarla,
-// describirla y quitarla. Sin foto, la sección sale sólo con su texto (Contacto,
+// describirla y quitarla. Sin foto, la sección sale solo con su texto (Contacto,
 // con las iniciales), así que quitarla nunca deja un hueco.
 
 import { useRef, useState } from "react";
@@ -59,7 +59,7 @@ export function FotoDeLaSeccion({ block, vista, problemas, ocupado, onEditarBloq
         <div className="rec-capa-img-vista rec-pieza-lado-vista is-vacia" data-qa-geometry-capacity="owned">
           <span className="rec-capa-img-vacia">
             <ImagePlus size={18} aria-hidden />
-            <span>{tiene ? "Sin archivo todavía" : block.type === "contact" ? "Sin foto: salen las iniciales" : "Sin foto: sale sólo el texto"}</span>
+            <span>{tiene ? "Sin archivo todavía" : block.type === "contact" ? "Sin foto: salen las iniciales" : "Sin foto: sale solo el texto"}</span>
           </span>
         </div>
       )}

@@ -46,7 +46,7 @@ describe("Origen con la fuente cambiada", () => {
 
   it("pinta las diferencias con su filtro y el recuadro ámbar", () => {
     expect(html).toContain('role="radiogroup"');
-    for (const rotulo of ["Todas", "Altas", "Bajas", "Cambios", "Roles"]) expect(html).toContain(rotulo);
+    for (const rotulo of ["Todas", "Entran", "Salen", "Cambian", "Rol"]) expect(html).toContain(rotulo);
     expect(html).toContain("CH 191");
     expect(html).toContain("H-105");
     expect(html).toContain("H-110");
@@ -66,7 +66,7 @@ describe("Origen con la fuente cambiada", () => {
     expect(html).toContain("Qué entrega");
     expect(html).toContain("Huella y vigencia");
     expect(html).toContain("a3f2…19");
-    expect(html).toContain("sorteo del 1/8/2026");
+    expect(html).toContain("selección aleatoria del 1 ago 2026");
     expect(html).toContain("Si la fuente cambia");
     expect(html).toContain("Y del otro lado");
   });

@@ -61,7 +61,7 @@ export function PanelesDelOperativo({ inst, onReleer }: { inst: Instrumento; onR
       </Sideover>
       <Sideover
         panel={PANEL_ROLES_VALIDACION}
-        title="Cómo se identifica un caso"
+        title="Identificación del caso"
         icon={<KeyRound size={16} />}
         closeLabel="Cerrar cómo se identifica un caso"
         footer={<PieDelOperativo inst={inst} onReleer={onReleer} />}

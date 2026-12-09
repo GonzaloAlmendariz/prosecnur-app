@@ -11,6 +11,7 @@ import {
 import {
   buildModuleCardView,
   cifraRepiteInsignia,
+  taglineDeMaterial,
   type ModuleCardView,
   type ProcState,
 } from "./moduleCardModel";
@@ -349,7 +350,7 @@ describe("moduleCardModel", () => {
     expect(card.sub).toBe("2 campañas: campo en aulas y 1 correo");
     expect(card.facts).toEqual([
       { label: "Campo en aulas", value: "Accesos en borrador" },
-      { label: "Egresados 2026", value: "Invitación exportada 20/10 y Recordatorio 1 pendiente" },
+      { label: "Egresados 2026", value: "Invitación exportada 20 oct y Recordatorio 1 pendiente" },
     ]);
   });
 
@@ -364,6 +365,18 @@ describe("moduleCardModel", () => {
     };
     const card = view("material-campo", normalizeProjectOverview(crudo as unknown as ProjectOverview));
     expect(card.sub).toBe("2 campañas: campo telefónico y supervisión");
+  });
+
+  it("un estudio telefónico sin campañas pide crear la campaña y no habla de la muestra de aulas", () => {
+    const overview = makeOverview();
+    overview.facts.monitoreo = { ...overview.facts.monitoreo, family: "telefonico" };
+    overview.facts.calc = { ...overview.facts.calc, mode: "telefonico" };
+    overview.facts["material-campo"] = { ...overview.facts["material-campo"], total: 0, titulares: 0, with_link: 0, without_link: 0 };
+    const card = view("material-campo", normalizeProjectOverview(overview));
+    expect(card.sub).toBe("Falta crear la campaña telefónica");
+    expect(card.viz).toMatchObject({ kind: "stat", value: "Sin campañas" });
+    expect(card.facts.map((f) => f.label)).not.toContain("unidades en el plan");
+    expect(card.action.label).toBe("Crear la campaña");
   });
 
   it("sin `campaigns` la tarjeta de Material de campo sigue como antes", () => {
@@ -829,5 +842,51 @@ describe("tarjetas del Home en los demos", () => {
     const monitoreo = view("monitoreo", overview);
     expect(monitoreo.viz).toEqual({ kind: "stat", value: "32 %", label: "avance de meta" });
     expect(monitoreo.alert).toBe("58 por revisar");
+  });
+});
+
+describe("tarjeta del Dashboard sobre el tablero (ADR 0151)", () => {
+  const conTablero = (tablero: Record<string, unknown> | undefined) => {
+    const crudo = makeOverview() as unknown as { facts: { dashboard: Record<string, unknown> } };
+    // El modelo viejo dice "confirmado y con registros": la tarjeta ya no lo lee.
+    crudo.facts.dashboard = { ...crudo.facts.dashboard, confirmed: true, rows_count: 500, tablero };
+    return crudo as unknown as ReturnType<typeof makeOverview>;
+  };
+  const base = { revision: 0, paginas: 0, bloques: 0, recorridos: 0, filtros: 0, enlaces: 0, publicado_en: "", revision_publicada: 0 };
+
+  it("sin tablero guardado está por iniciar aunque el modelo viejo diga lo contrario", () => {
+    const card = view("dashboard", conTablero(undefined));
+    expect(card.viz).toMatchObject({ current: 0, display: "0/3" });
+    expect(card.sub).toBe("Elige las preguntas del tablero");
+    expect(card.facts.map((f) => `${f.value} ${f.label}`)).toEqual(["0 páginas", "0 bloques", "0 recorridos"]);
+  });
+
+  it("con bloques y sin enlace pide publicar y lleva a Publicación", () => {
+    const card = view("dashboard", conTablero({ ...base, revision: 12, paginas: 4, bloques: 19, recorridos: 1, filtros: 4 }));
+    expect(card.viz).toMatchObject({ current: 2, display: "2/3" });
+    expect(card.statusLabel).toBe("En diseño");
+    expect(card.sub).toBe("Falta publicar el tablero");
+    expect(card.facts.map((f) => `${f.value} ${f.label}`)).toEqual(["4 páginas", "19 bloques", "1 recorrido"]);
+    expect(card.action).toMatchObject({ label: "Publicar dashboard", route: "/tablero?seccion=publicacion" });
+  });
+
+  it("publicado con una revisión más nueva avisa los cambios sin publicar", () => {
+    const publicado = { ...base, revision: 9, paginas: 2, bloques: 6, enlaces: 1, publicado_en: "2026-12-01T15:00:00Z", revision_publicada: 9 };
+    expect(view("dashboard", conTablero(publicado))).toMatchObject({ state: "ready", statusLabel: "Publicado" });
+    const cambiado = view("dashboard", conTablero({ ...publicado, revision: 11 }));
+    expect(cambiado).toMatchObject({ state: "active", statusLabel: "Cambios sin publicar" });
+    // Publicación vuelve a pendiente: el enlace muestra una revisión anterior.
+    expect(cambiado.viz).toMatchObject({ current: 2, display: "2/3" });
+    expect(cambiado.sub).toMatch(/^Cambios sin publicar desde el /);
+    expect(cambiado.action).toMatchObject({ label: "Publicar dashboard", route: "/tablero?seccion=publicacion" });
+  });
+});
+
+describe("descripción de Material según el tipo de estudio (auditoría T14)", () => {
+  it("cada familia tiene su descripción y sin familia vale la del manifiesto", () => {
+    expect(taglineDeMaterial("telefonico")).toBe("Listado de contactos y guion de llamada");
+    expect(taglineDeMaterial("aulas_universitarias")).toBe("Fichas con QR, accesos y paquetes");
+    expect(taglineDeMaterial("")).toBeUndefined();
+    expect(taglineDeMaterial("otra")).toBeUndefined();
   });
 });

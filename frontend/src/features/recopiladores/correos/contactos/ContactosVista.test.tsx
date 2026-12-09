@@ -153,7 +153,7 @@ describe("pestaña Contactos", () => {
 
   it("sin variables elegidas: invita a elegirlas y no pinta cruce", () => {
     const html = pintar({ lista: pagina(5), perfil: perfil(2, 4, { control: [], variables: [], cruce: null }) });
-    expect(html).toContain("Elegir variables de control");
+    expect(html).toContain("qué columnas describen el perfil");
     expect(html).not.toContain("contactos-cruce");
   });
 

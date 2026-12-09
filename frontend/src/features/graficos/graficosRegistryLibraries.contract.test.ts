@@ -180,7 +180,7 @@ describe("bibliotecas gobernadas por el registry L6", () => {
     expect(fixture.schema).toBe("prosecnur.qa.graficos_libraries_fixture.v1");
     expect(fixture.source).toMatchObject({
       reference_project: "acnur_acg",
-      sha256: "24b9027912870783904dd6952de2bbd9a8262c355b9a8c3059502ae0d9ee1264",
+      sha256: "cd5362f04fd0a926a2699682737035368cf158aa5016fcd6554daaf04ba062bb",
       sanitized: true,
     });
     expect(registry.slides).toHaveLength(20);

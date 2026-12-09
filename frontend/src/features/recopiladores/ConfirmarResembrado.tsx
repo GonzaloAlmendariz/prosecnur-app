@@ -165,7 +165,7 @@ export function ConfirmarResembrado({
           >
             {fase.tipo === "leyendo" ? (
               <p className="rec-resembrar-estado" data-qa-geometry-member>
-                <Loader2 size={14} className="pulso-spin" aria-hidden /> Calculando qué cambia…
+                <Loader2 size={14} className="pulso-spin" aria-hidden /> Calculando qué cambia
               </p>
             ) : null}
             {fase.tipo === "error" ? (
@@ -206,6 +206,7 @@ export function ConfirmarResembrado({
             </Dialog.Close>
             <PulsoButton
               variant="danger"
+              confirm
               size="sm"
               disabled={!previa || rehaciendo}
               onClick={() => { if (previa) void confirmar(previa); }}
@@ -214,7 +215,7 @@ export function ConfirmarResembrado({
                 ? <Loader2 size={14} className="pulso-spin" aria-hidden />
                 : <RotateCcw size={14} aria-hidden />}
               {rehaciendo
-                ? (variante === "actualizar" ? "Actualizando…" : "Rehaciendo…")
+                ? (variante === "actualizar" ? "Actualizando" : "Rehaciendo")
                 : (texto?.confirmar ?? textoDelResembrado(null, null, variante).confirmar)}
             </PulsoButton>
           </div>

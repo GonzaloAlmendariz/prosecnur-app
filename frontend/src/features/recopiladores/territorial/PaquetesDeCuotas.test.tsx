@@ -14,16 +14,19 @@ const render = (u = unidades) => renderToStaticMarkup(
 describe("PaquetesDeCuotas", () => {
   it("cuenta unidades, fichas y entrevistas del envío por cuotas, no titulares de UMP", () => {
     const html = render();
-    for (const t of ["Zonas", "una hoja de conteo cada una", "Fichas", "de 8 encuestas cada una", "Entrevistas", "16", "Hojas de conteo", "Comas", "2 fichas"]) {
+    for (const t of ["Zonas", "donde se reparten las fichas", "Fichas", "de 8 encuestas cada una", "Entrevistas", "16", "Hojas de conteo", "Comas", "2 fichas"]) {
       expect(html).toContain(t);
     }
+    // Con fichas, Generar todas saca una hoja por ficha (con el mapa al dorso), no una por zona.
+    expect(html).toContain("Una por ficha, a dos caras");
+    expect(html).not.toContain("una hoja de conteo cada una");
     expect(html).not.toContain("Titulares");
     expect(html).not.toContain("Falta en Hojas de ruta");
   });
 
-  it("dice que las piezas por UMP no aplican y lleva a Zonas para una sola hoja", () => {
+  it("no explica las piezas que no aplican (auditoría M28) y lleva a Zonas para una sola hoja", () => {
     const html = render();
-    expect(html).toContain("en una muestra por cuotas no aplican");
+    expect(html).not.toContain("no aplican");
     expect(html).toContain('href="/material-campo?seccion=unidades"');
   });
 

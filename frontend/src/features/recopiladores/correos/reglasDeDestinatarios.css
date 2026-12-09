@@ -12,25 +12,33 @@
 .rec-reg-regla:first-of-type { border-top: 0; padding-top: 0; }
 .rec-reg-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); }
 .rec-reg-cabeza h4 { margin: 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
-.rec-reg-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-reg-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 .rec-reg-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
 .rec-reg-campo { display: flex; flex-direction: column; gap: var(--pulso-space-1); font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
 .rec-reg-campo.es-fila { flex-direction: row; align-items: center; gap: var(--pulso-space-2); }
 .rec-reg-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
-.rec-reg-cifra { font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text); }
-.rec-reg-aviso { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-warn-fg); }
+.rec-reg-cifra { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.rec-reg-aviso { margin: 0; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-warn-fg); }
 .rec-reg-campo.es-fila > span { flex: none; white-space: nowrap; }
 
-/* A lo ancho, las reglas van de a dos debajo de "Fuera del envío", que sigue a todo el ancho: en una sola columna
-   la tarjeta pasaba del alto de la pantalla con media fila vacía (checklist 12-08, C2). */
-@media (min-width: 1200px) {
-  .rec-reg.pulso-panel {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--pulso-space-6);
-    align-items: start;
-  }
-  .rec-reg > .pulso-panel-header,
-  .rec-reg > .rec-reg-regla:first-of-type { grid-column: 1 / -1; }
-  .rec-reg > .rec-reg-regla:nth-of-type(2) { border-top: 0; }
+/* Una fila por regla, con el mismo orden en todas (auditoría M14): nombre y descripción a la izquierda; estado e
+   interruptor a la derecha; lo que se edita, debajo y solo con la regla activa. Antes iban en una rejilla de 2x2
+   con el chip y el interruptor en sitios distintos. */
+.rec-reg-regla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--pulso-space-4);
+  row-gap: var(--pulso-space-1);
+  align-items: center;
 }
+.rec-reg-cabeza { display: contents; }
+.rec-reg-cabeza > :first-child { grid-column: 1; grid-row: 1; }
+.rec-reg-cabeza > :not(:first-child) { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+.rec-reg-regla > .rec-reg-nota { grid-column: 1; grid-row: 2; }
+.rec-reg-regla > :not(.rec-reg-cabeza, .rec-reg-nota) { grid-column: 1 / -1; }
+.rec-reg-regla > .rec-reg-cuerpo { margin-top: var(--pulso-space-2); max-width: 720px; }
+.rec-reg-exclusiones { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); list-style: none; margin: var(--pulso-space-1) 0 0; padding: 0; }
+.rec-reg-nota, .rec-reg-aviso { font-size: var(--pulso-type-body-size); }
+/* En "Fuera del envío" las exclusiones ocupan el lugar de la descripción; la nota del grupo de control va debajo. */
+.rec-reg-regla > .rec-reg-exclusiones { grid-column: 1; grid-row: 2; }
+.rec-reg-exclusiones ~ .rec-reg-nota { grid-column: 1 / -1; grid-row: 3; }

@@ -2425,6 +2425,9 @@ export function normalizarPublicados(x: unknown): ListaDePublicados {
           bloques: numeroONulo(po.bloques),
           combinaciones: numeroONulo(po.combinaciones),
           guardado_en: textoONulo(po.guardado_en),
+          origen: po.origen === "carpeta" ? ("carpeta" as const) : ("sesion" as const),
+          revision: numeroONulo(po.revision),
+          desactualizado: logico(po.desactualizado),
         },
       ];
     }),

@@ -29,7 +29,7 @@
 .xfc-rot code { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-micro-size); color: var(--pulso-text-faint); }
 .xfc-cab__x {
   display: inline-grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0;
-  border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--pulso-text-soft); box-shadow: none; cursor: pointer;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--pulso-text-soft); box-shadow: none; cursor: pointer;
 }
 .xfc-cab__x:hover { background: var(--pulso-surface); color: var(--pulso-text); }
 
@@ -37,7 +37,7 @@
 .xfc-pregunta { margin: 0 0 4px; padding: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 .xfc-pregunta code { color: var(--pulso-primary); }
 .xfc-ops { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.xfc-op { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.xfc-op { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfc-op:hover { background: var(--pulso-surface-2); }
 .xfc-op.is-on { background: var(--pulso-primary-soft); }
 .xfc-op > span { flex: 1; min-width: 0; }
@@ -51,19 +51,20 @@
   display: flex; align-items: center; gap: 6px; padding: 0 9px; min-height: 32px;
   border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); color: var(--pulso-text-faint);
 }
-.xfc-buscar:focus-within { border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
+.xfc-buscar:focus-within { border-color: var(--pulso-primary); outline: var(--mov-foco); outline-offset: 1px; }
 .xfc-buscar input { flex: 1; min-width: 0; min-height: 0; padding: 6px 0; border: 0; outline: 0; background: transparent; box-shadow: none; font: inherit; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfc-texto { box-sizing: border-box; width: 100%; padding: 7px 9px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); font: inherit; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
-.xfc-texto:focus { outline: 0; border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
+.xfc-texto:focus { border-color: var(--pulso-primary); outline: var(--mov-foco); outline-offset: 1px; }
 /* Alto fijo: 230 opciones o 2 ocupan lo mismo. A 720 px de alto (20 vh = 144 px) caben el resto del panel, la
    frase elegida y la lectura sin desplazarse (D4, capacitación 2026-12-03). */
 .xfc-opciones {
-  flex-shrink: 0; height: clamp(104px, 20vh, 208px); margin: 0; padding: 3px; list-style: none;
+  /* Alto por el total de opciones (no por las filtradas: al buscar no salta): 29 px por fila, con tope. */
+  flex-shrink: 0; height: min(calc(var(--xfc-filas, 7) * 29px + 8px), clamp(104px, 20vh, 208px)); margin: 0; padding: 3px; list-style: none;
   overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface-2);
 }
 .xfc-opcion {
   display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; gap: 8px; align-items: center;
-  padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text);
+  padding: 5px 8px; border-radius: 8px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text);
 }
 .xfc-opcion:hover, .xfc-opcion.is-activa { background: var(--pulso-surface); }
 .xfc-opcion.is-on { background: var(--pulso-primary-soft); color: var(--pulso-primary); }
@@ -73,7 +74,7 @@
 .xfc-elegido { margin: 0; min-height: 18px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfc-elegido strong { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
 
-.xfc-lectura { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 6px 10px; border: 1px solid var(--pulso-border); border-radius: 7px; background: var(--pulso-surface-2); }
+.xfc-lectura { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 6px 10px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface-2); }
 .xfc-lectura > span { flex-shrink: 0; font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-muted); }
 .xfc-lectura > p { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 

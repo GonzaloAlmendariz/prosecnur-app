@@ -17,7 +17,8 @@
 # sospecha o marcado) y `detalle` (por qué es sospechoso; vacío en el sorteo), y
 # el lote de una ronda pedida por corte lleva `corte_id`, `desde`, `hasta` y la
 # campaña telefónica del corte en `campana_origen`. Una ronda sin corte publica
-# esos tres en NA y la campaña de siempre.
+# `corte_id` en NA y la campaña de siempre; su `desde` y `hasta` son la primera
+# y la última fecha de sus casos (NA si ninguna se lee).
 # `llave` es la del barrido: el código Pulso del caso (`CodPulso`), que es la
 # columna «Código» que Material pone como llave de la campaña telefónica.
 
@@ -92,14 +93,25 @@ monitoreo_supervision_lotes <- function(rondas = list()) {
     } else list()
     corte_id <- .monitoreo_scalar(r$corte_id, "")
     campana <- .monitoreo_scalar(r$corte_campana, "")
+    # Una ronda sin corte publica las fechas de las encuestas que cubre (09-12, acuerdo con Material: el lote sin
+    # corte entra como corte propio con esas fechas). Sin fechas legibles quedan en NA.
+    desde <- .monitoreo_scalar(r$corte_desde, "")
+    hasta <- .monitoreo_scalar(r$corte_hasta, "")
+    if (!nzchar(desde) && !nzchar(hasta) && is.data.frame(casos) && nrow(casos)) {
+      fechas <- .monitoreo_supervision_fechas(casos[["Fecha Kobo"]])
+      if (!all(is.na(fechas))) {
+        desde <- format(min(fechas, na.rm = TRUE), "%Y-%m-%d")
+        hasta <- format(max(fechas, na.rm = TRUE), "%Y-%m-%d")
+      }
+    }
     list(
       lote_id = paste0("ronda-", r$numero),
       creado_en = .monitoreo_scalar(r$generada_el, ""),
       campana_origen = if (nzchar(campana)) campana else .MONITOREO_SUPERVISION_CAMPANA_ORIGEN,
       criterio = .monitoreo_supervision_lote_criterio(r),
       corte_id = if (nzchar(corte_id)) corte_id else NA_character_,
-      desde = if (nzchar(.monitoreo_scalar(r$corte_desde, ""))) r$corte_desde else NA_character_,
-      hasta = if (nzchar(.monitoreo_scalar(r$corte_hasta, ""))) r$corte_hasta else NA_character_,
+      desde = if (nzchar(desde)) desde else NA_character_,
+      hasta = if (nzchar(hasta)) hasta else NA_character_,
       casos = Filter(function(f) nzchar(f$llave), filas)
     )
   })

@@ -167,7 +167,7 @@
   max-width: 260px;
   padding: 9px 11px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-raised, var(--cmv2-surface));
   box-shadow:
     0 1px 2px rgb(0 0 0 / 6%),

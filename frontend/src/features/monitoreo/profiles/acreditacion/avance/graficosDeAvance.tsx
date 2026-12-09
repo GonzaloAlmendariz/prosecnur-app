@@ -159,10 +159,7 @@ export function CurvaAcumulada({
   const derecha = 24;
   const arriba = 30;
   const abajo = ALTO_DEL_EJE_DE_FECHAS + 4;
-  // La banda del día va bajo el eje, fuera de la escala del acumulado.
-  const banda = 46;
   const w = Math.max(0, ancho - izquierda - derecha);
-  const h = Math.max(0, alto - arriba - abajo - banda);
   const n = serie.length;
   const final = serie.at(-1)?.acumulado ?? 0;
   const tramo = tramoProyectado(final, meta, ritmo, n, diasALaMeta);
@@ -170,15 +167,26 @@ export function CurvaAcumulada({
   const marcasAcum = marcasDeEje(Math.max(final, meta) * 1.08);
   const maxAcum = marcasAcum.at(-1) ?? 1;
   const paso = w / Math.max(1, span);
+  // Toda barra con su cifra: lo que cede es la letra (`letraQueCabe`).
+  const cifrasDia = serie.map((dia) => fmt(dia.efectivas));
+  const letraDia = letraQueCabe(paso, cifrasDia);
+  // La banda del día va bajo el eje, fuera de la escala del acumulado. Giradas, las cifras van en una fila sobre la
+  // barra más alta y la banda crece lo que miden: al pie de cada barra se montaban sobre las vecinas más altas (N62).
+  // Si ni girada cabe una cifra por día (paso menor que la letra mínima), las cifras se montan unas sobre otras y no
+  // se leen: quedan la del día más alto y la del último, y cada barra conserva su cifra en el `title` (N62).
+  const seMontan = letraDia.girar && letraDia.letra > paso - 1;
+  const filaGirada = letraDia.girar && !seMontan ? altoDeCifras(letraDia, cifrasDia) : 0;
+  const indiceMaximo = serie.reduce((mejor, dia, indice) => (dia.efectivas > (serie[mejor]?.efectivas ?? -1) ? indice : mejor), 0);
+  const conCifra = (indice: number) => !seMontan || indice === indiceMaximo || indice === serie.length - 1;
+  const banda = 46 + filaGirada;
+  const h = Math.max(0, alto - arriba - abajo - banda);
   const x = (indice: number) => izquierda + (indice + 0.5) * paso;
   const yAcum = (valor: number) => arriba + h - (valor / maxAcum) * h;
   const pieDeBanda = arriba + h + banda - 4;
-  const franja = banda - 18;
+  const franja = banda - 18 - filaGirada;
   const maxDia = Math.max(1, ...serie.map((dia) => dia.efectivas));
   const altoDia = (valor: number) => (valor / maxDia) * franja;
   const anchoBarra = Math.max(2, Math.min(28, paso * 0.62));
-  // Toda barra con su cifra: lo que cede es la letra (`letraQueCabe`).
-  const letraDia = letraQueCabe(paso, serie.map((dia) => fmt(dia.efectivas)));
   const linea = serie.map((dia, indice) => `${indice ? "L" : "M"}${x(indice).toFixed(1)},${yAcum(dia.acumulado).toFixed(1)}`).join(" ");
   const area = n ? `${linea} L${x(n - 1).toFixed(1)},${yAcum(0)} L${x(0).toFixed(1)},${yAcum(0)} Z` : "";
   const indiceDeMeta = diaDeMeta ? serie.findIndex((dia) => dia.fecha === diaDeMeta) : -1;
@@ -204,7 +212,15 @@ export function CurvaAcumulada({
                 <rect className="acr-av-barra-dia" x={x(indice) - anchoBarra / 2} y={pieDeBanda - altoDia(dia.efectivas)} width={anchoBarra} height={altoDia(dia.efectivas)} rx={1.5}>
                   <title>{`${fechaCorta(dia.fecha)}: ${fmt(dia.efectivas)} efectivas`}</title>
                 </rect>
-                <CifraDeBarra className="acr-av-eje is-secundario" x={x(indice)} y={pieDeBanda - altoDia(dia.efectivas) - 3} texto={fmt(dia.efectivas)} letra={letraDia} />
+                {conCifra(indice) ? (
+                  <CifraDeBarra
+                    className="acr-av-eje is-secundario"
+                    x={x(indice)}
+                    y={letraDia.girar && !seMontan ? pieDeBanda - franja - 3 : pieDeBanda - altoDia(dia.efectivas) - 3}
+                    texto={fmt(dia.efectivas)}
+                    letra={seMontan ? { letra: letraDia.letra, girar: false } : letraDia}
+                  />
+                ) : null}
               </g>
             ) : null
           ))}

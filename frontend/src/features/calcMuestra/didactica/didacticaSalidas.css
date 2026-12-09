@@ -11,7 +11,7 @@
 /* Tarjeta del reporte metodológico */
 .cmv2-did-sal-card {
   border: 1px solid var(--cmv2-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background: var(--cmv2-surface);
   padding: 12px 14px;
   display: grid;

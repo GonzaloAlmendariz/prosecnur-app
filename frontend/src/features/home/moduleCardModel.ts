@@ -1,3 +1,4 @@
+import { fechaDelDia, haceCuanto } from "../../lib/tiempoRelativo";
 import type { DisenoEstudioSourceState, ProjectOverview } from "../../api/client";
 import type { ProsecnurModuleMeta } from "../../lib/modules";
 import { resumenDelInicio } from "../recopiladores/campanas/resumenDelInicio";
@@ -46,6 +47,8 @@ export type ModuleCardView = {
   alert?: string | null;
   /** Lectura del backend sobre el estado del módulo (overview.modules[].summary). */
   summary?: string;
+  /** Descripción según el tipo de estudio; sin ella va la del manifiesto (`module.tagline`). */
+  tagline?: string;
 };
 
 export type ProcState = {
@@ -65,8 +68,6 @@ const PROCESSING_STEPS = [
   { label: "Analítica", route: "/analitica" },
   { label: "Gráficos", route: "/graficos" },
 ] as const;
-
-const LIMA_TIME_ZONE = "America/Lima";
 
 type CalendarDate = { year: number; month: number; day: number };
 
@@ -93,16 +94,13 @@ function formatCutDate(iso: string): string {
   if (!iso) return "Sin corte";
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
   const calendar = dateOnly ? calendarDateFromIso(iso) : null;
+  // Fecha del calendario (sin hora) en hora local, para que "2026-11-16" no caiga el 15 al pasar por UTC.
   const date = calendar
-    ? new Date(Date.UTC(calendar.year, calendar.month - 1, calendar.day))
+    ? new Date(calendar.year, calendar.month - 1, calendar.day)
     : new Date(iso);
   if (Number.isNaN(date.getTime())) return "Fecha registrada";
-  return date.toLocaleDateString("es-PE", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: calendar ? "UTC" : LIMA_TIME_ZONE,
-  });
+  // Misma forma que el resto de la app: "16 nov", con el año solo si no es el actual (antes "16 nov. 2026").
+  return fechaDelDia(date.toISOString());
 }
 
 function formatCount(value: number): string {
@@ -117,18 +115,10 @@ function pluralLabel(count: number, plural: string): string {
 }
 
 export function formatSavedAt(iso: string, now?: number): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const minutes = Math.round(((now ?? Date.now()) - date.getTime()) / 60000);
-  if (minutes < 1) return "guardado ahora";
-  if (minutes < 60) return `guardado hace ${minutes} min`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `guardado hace ${hours} h`;
-  const days = Math.round(hours / 24);
-  if (days === 1) return "guardado ayer";
-  if (days < 30) return `guardado hace ${days} días`;
-  return `guardado el ${date.toLocaleDateString("es-PE", { day: "2-digit", month: "short" })}`;
+  const cuanto = haceCuanto(iso, now);
+  if (!cuanto) return "";
+  // "guardado hace 9 h", "guardado ayer", "guardado el 6 dic": la misma cuenta que el chip del proyecto.
+  return /^\d/.test(cuanto) ? `guardado el ${cuanto}` : `guardado ${cuanto}`;
 }
 
 function capitalize(value: string): string {
@@ -158,6 +148,30 @@ const MONITOREO_FAMILY_LABEL: Record<string, string> = {
   acreditacion: "Multiactor",
   digital_general: "Digital",
 };
+
+/**
+ * Material de campo cambia de contenido con el tipo de estudio (auditoría T14): "Fichas, accesos y paquetes" es
+ * Material de un estudio en aulas; en uno telefónico no hay ninguna de las tres.
+ */
+const MATERIAL_TAGLINE_POR_FAMILIA: Record<string, string> = {
+  aulas_universitarias: "Fichas con QR, accesos y paquetes",
+  telefonico: "Listado de contactos y guion de llamada",
+  territorial: "Plan de entrega y hojas de conteo por zona",
+  acreditacion: "Lista de envío, correo y recordatorios",
+  digital_general: "Lista de envío, correo y recordatorios",
+};
+
+/** La campaña que abre Material de campo según el tipo del estudio, cuando todavía no hay ninguna. */
+const CAMPANA_POR_FAMILIA: Record<string, string> = {
+  telefonico: "la campaña telefónica",
+  territorial: "la campaña territorial",
+  acreditacion: "la campaña de correo",
+  digital_general: "la campaña de correo",
+};
+
+export function taglineDeMaterial(familia: string | null | undefined): string | undefined {
+  return familia ? MATERIAL_TAGLINE_POR_FAMILIA[familia] : undefined;
+}
 
 /**
  * Lo que dice la tarjeta debajo de la cifra de preguntas. Si la cifra sale del
@@ -615,7 +629,8 @@ export function buildModuleCardView(
             ? subDelCuestionario(editor)
             : "Empieza o importa un formulario",
         facts: [
-          { label: "secciones", value: formatCount(editor.sections_count) },
+          // Un instrumento sin grupos no tiene secciones: "0 secciones" junto a "32 preguntas" se leía como falta.
+          ...(editor.sections_count > 0 ? [{ label: "secciones", value: formatCount(editor.sections_count) }] : []),
           { label: "catálogos", value: formatCount(editor.catalogs_count) },
           { label: "origen", value: origin },
         ],
@@ -682,6 +697,7 @@ export function buildModuleCardView(
       // Un backend viejo publicaba este bloque como `recopiladores`;
       // `normalizeProjectOverview` ya lo movió a su clave vigente.
       const collectors = facts["material-campo"];
+      const tagline = taglineDeMaterial(facts.monitoreo?.family);
       // ADR 0111 §9: con campañas, la tarjeta resume cada una con su avance.
       const porCampana = resumenDelInicio(collectors.campaigns);
       if (porCampana) {
@@ -695,11 +711,31 @@ export function buildModuleCardView(
           action: moduleAction(module, estado === "warning" ? "Revisar material de campo" : "Abrir material de campo"),
           alert: nodeAlert,
           summary,
+          tagline,
+        };
+      }
+      const planDeAulas = facts.calc.mode === "aulas";
+      // Sin campañas, lo que sigue es el plan de aulas (titulares con enlace). Un estudio telefónico, territorial o
+      // por correo no tiene ese plan: decía "Espera la selección de la muestra", el paso de un plan de aulas.
+      const familia = facts.monitoreo?.family ?? "";
+      const esDeAulas = familia === "aulas_universitarias" || planDeAulas || (!familia && collectors.titulares > 0);
+      if (!esDeAulas) {
+        const campana = CAMPANA_POR_FAMILIA[familia] ?? "la primera campaña";
+        const estado: ModuleStatusState = nodeState === "warning" ? "warning" : "pending";
+        return {
+          state: estado,
+          statusLabel: estado === "warning" ? "Requiere atención" : "Por iniciar",
+          viz: { kind: "stat", value: "Sin campañas", label: "en el estudio" },
+          sub: `Falta crear ${campana}`,
+          facts: [],
+          action: moduleAction(module, estado === "warning" ? "Revisar material de campo" : "Crear la campaña"),
+          alert: nodeAlert,
+          summary,
+          tagline,
         };
       }
       const total = Math.max(0, collectors.titulares);
       const current = Math.max(0, collectors.with_link);
-      const planDeAulas = facts.calc.mode === "aulas";
       const state: ModuleStatusState = nodeState === "warning"
         ? "warning"
         : total === 0
@@ -772,24 +808,29 @@ export function buildModuleCardView(
         ),
         alert: nodeAlert,
         summary,
+        tagline,
       };
     }
 
     case "dashboard": {
-      const dashboard = facts.dashboard;
-      const current = dashboard.published
-        ? 3
-        : dashboard.confirmed
-          ? 2
-          : dashboard.rows_count > 0
-            ? 1
-            : 0;
+      // La tarjeta cuenta el tablero (ADR 0151): Datos se da por hecho con el primer
+      // guardado, Diseño con el primer bloque y Publicación con un enlace publicado.
+      // El paquete exportado a carpeta no deja registro en el proyecto.
+      const t = facts.dashboard.tablero ?? {
+        revision: 0, paginas: 0, bloques: 0, recorridos: 0, filtros: 0,
+        enlaces: 0, publicado_en: "", revision_publicada: 0,
+      };
+      const publicado = t.enlaces > 0;
+      const conCambios = publicado && t.revision > t.revision_publicada;
+      // Con cambios sin publicar, Publicación vuelve a quedar pendiente: el enlace
+      // muestra una revisión anterior a la que se está editando.
+      const current = publicado && !conCambios ? 3 : t.bloques > 0 ? 2 : t.revision > 0 ? 1 : 0;
       const state: ModuleStatusState =
         nodeState === "warning"
           ? "warning"
-          : dashboard.published
+          : publicado && !conCambios
             ? "ready"
-            : current > 0 || nodeState === "active" || dashboard.sections_count > 0
+            : current > 0 || nodeState === "active"
               ? "active"
               : "pending";
       return {
@@ -797,46 +838,45 @@ export function buildModuleCardView(
         statusLabel:
           state === "warning"
             ? "Requiere atención"
-            : dashboard.published
-            ? "Publicado"
-            : dashboard.confirmed
-              ? "Curación confirmada"
-              : state === "active"
-                ? "En preparación"
-                : "Por iniciar",
+            : publicado
+              ? conCambios ? "Cambios sin publicar" : "Publicado"
+              : t.bloques > 0
+                ? "En diseño"
+                : state === "active"
+                  ? "En preparación"
+                  : "Por iniciar",
         viz: {
           kind: "progress",
           current,
           total: 3,
           display: `${current}/3`,
           label: "etapas",
-          steps: progressSteps(["Datos", "Curación", "Publicación"], current),
+          steps: progressSteps(["Datos", "Diseño", "Publicación"], current),
         },
-        sub:
-          dashboard.published
-            ? "Dashboard disponible para tu cliente"
-            : dashboard.confirmed
-              ? "Falta publicar el entregable"
-              : dashboard.rows_count > 0
-                ? "Los datos están listos para curación"
-                : "Conecta los datos propios del dashboard",
+        sub: conCambios
+          ? `Cambios sin publicar desde el ${formatCutDate(t.publicado_en)}`
+          : publicado
+          ? `Publicado el ${formatCutDate(t.publicado_en)}`
+          : t.bloques > 0
+            ? "Falta publicar el tablero"
+            : t.revision > 0
+              ? "Falta armar las páginas"
+              : "Elige las preguntas del tablero",
         facts: [
-          { label: "secciones", value: formatCount(dashboard.sections_count) },
-          { label: "registros", value: formatCount(dashboard.rows_count) },
-          { label: "excluidas", value: formatCount(dashboard.excluded_vars_count) },
+          { label: t.paginas === 1 ? "página" : "páginas", value: formatCount(t.paginas) },
+          { label: t.bloques === 1 ? "bloque" : "bloques", value: formatCount(t.bloques) },
+          { label: t.recorridos === 1 ? "recorrido" : "recorridos", value: formatCount(t.recorridos) },
         ],
-        action: moduleAction(
-          module,
+        action:
           state === "warning"
-            ? "Revisar dashboard"
-            : dashboard.published
-              ? "Abrir dashboard"
-              : dashboard.confirmed
-                ? "Publicar dashboard"
-                : dashboard.rows_count > 0
-                  ? "Curar dashboard"
-                  : "Preparar dashboard",
-        ),
+            ? moduleAction(module, "Revisar dashboard")
+            : publicado && !conCambios
+              ? moduleAction(module, "Abrir dashboard")
+              : t.bloques > 0
+                ? moduleAction(module, "Publicar dashboard", "/tablero?seccion=publicacion")
+                : t.revision > 0
+                  ? moduleAction(module, "Diseñar dashboard", "/tablero?seccion=diseno")
+                  : moduleAction(module, "Preparar dashboard"),
         alert: nodeAlert,
         summary,
       };

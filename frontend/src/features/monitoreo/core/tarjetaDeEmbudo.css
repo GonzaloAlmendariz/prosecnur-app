@@ -1,0 +1,64 @@
+/* Cuatro cifras con barra que abren el Barrido de Telefónico y de Multiactor
+   (N23: una sola composición de Barrido en el módulo). Movido desde
+   controlTelefonico.css. */
+.mon-embudo {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--pulso-space-6);
+  padding: var(--pulso-space-4);
+}
+
+.mon-embudo-tarjeta {
+  display: grid;
+  grid-template-rows: auto auto 16px auto;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mon-embudo .mon-embudo-tarjeta > strong {
+  font-size: var(--pulso-type-display-size);
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-align: left;
+}
+
+.mon-embudo-tarjeta-barra {
+  display: flex;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--pulso-bg-deep);
+}
+
+.mon-embudo-tarjeta-barra i {
+  display: block;
+  height: 100%;
+}
+
+.mon-embudo-tarjeta-barra .is-llamados { background: var(--pulso-accent-steel); }
+.mon-embudo-tarjeta-barra .is-sin-llamar { background: var(--pulso-border-strong); }
+.mon-embudo-tarjeta-barra .is-asignados { background: color-mix(in srgb, var(--pulso-accent-steel) 55%, var(--pulso-surface)); }
+.mon-embudo-tarjeta-barra .is-efectiva { background: var(--pulso-resultado-efectiva); }
+
+.mon-embudo-tarjeta-nota {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-embudo-tarjeta-barra .is-conciliados { background: var(--mon-estado-efectiva); }
+.mon-embudo-tarjeta-barra .is-padron { background: var(--pulso-border-strong); }
+
+@media (max-width: 1180px) {
+  .mon-embudo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mon-embudo-tarjeta-rotulo {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+}

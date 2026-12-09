@@ -30,7 +30,7 @@
 .xfx-cf-tarjeta ul { list-style: none; padding-left: 0; }
 .xfx-cf-tarjeta li { transition: color 300ms var(--xfx-cf-ease); }
 .xfx-cf-tarjeta li.is-resaltada { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.is-acento .xfx-cf-tarjeta li.is-resaltada::marker { color: var(--module-accent, var(--pulso-primary)); }
+.is-acento .xfx-cf-tarjeta li.is-resaltada::marker { color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor))); }
 
 .xfx-cf-chip {
   align-self: center; display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px;
@@ -86,7 +86,7 @@
 .xfx-cf-ancha.is-on { opacity: 1; transform: none; }
 .xfx-cf-suma { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface); }
 .xfx-cf-suma p { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); line-height: 1.45; }
-.xfx-cf-suma__barra { display: flex; height: 30px; border-radius: 6px; background: var(--pulso-surface-2); border: 1px solid var(--pulso-border); overflow: hidden; }
+.xfx-cf-suma__barra { display: flex; height: 30px; border-radius: 8px; background: var(--pulso-surface-2); border: 1px solid var(--pulso-border); overflow: hidden; }
 .xfx-cf-suma__barra i { display: grid; place-items: center; font-style: normal; font-size: var(--pulso-type-caption-size); white-space: nowrap; color: var(--pulso-surface); }
 .xfx-cf-suma__barra i.is-acento { background: var(--module-accent, var(--pulso-primary)); }
 .xfx-cf-suma__barra i.is-neutro { background: var(--xfx-cf-neutro); }

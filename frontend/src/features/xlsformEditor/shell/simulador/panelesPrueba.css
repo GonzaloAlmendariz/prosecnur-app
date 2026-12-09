@@ -17,7 +17,7 @@
 /* El nombre de la sección se lee entero: pasa a dos líneas antes que cortarse (2026-12-08). */
 .xfsp-sec__marca { margin-top: 2px; }
 .xfsp-sec__titulo { min-width: 0; line-height: 1.35; overflow-wrap: break-word; }
-.xfsp-sec__dato { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xfsp-sec__dato { color: var(--pulso-text-muted); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .xfsp-sec.is-actual { background: var(--pulso-primary-soft); font-weight: var(--pulso-weight-semibold); }
 .xfsp-sec.is-actual .xfsp-sec__marca { box-shadow: inset 0 0 0 4px var(--pulso-primary); }
 .xfsp-sec.is-hecha .xfsp-sec__marca { background: var(--pulso-primary); box-shadow: none; }
@@ -46,15 +46,23 @@
   background: var(--pulso-surface); color: var(--pulso-text-muted); font: inherit; font-size: var(--pulso-type-caption-size); cursor: pointer; box-shadow: none; min-height: 0;
 }
 .xfsp-resp__ir:hover { border-color: var(--pulso-primary); color: var(--pulso-primary); }
+/* Los cálculos van después de lo respondido, separados por una línea: se leen, no se responden. */
+.xfsp-calculos { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--pulso-border); }
+.xfsp-calculos__tit {
+  display: flex; justify-content: space-between; margin: 0 8px 4px; font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-muted);
+}
+.xfsp-calculos__tit span { font-weight: 400; font-variant-numeric: tabular-nums; }
+.xfsp-resp.is-calculo { grid-template-areas: "preg" "valor"; grid-template-columns: minmax(0, 1fr); }
 .xfsp-nota { margin: 0; color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); line-height: 1.5; }
 
 /* La hoja de prueba en el centro con las dos columnas a los lados; bajo 1180 px, solo la hoja como antes. */
 .pulso-xfsim-main.con-paneles { display: grid; grid-template-columns: 250px minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
 .pulso-xfsim-main.con-paneles > .pulso-xfsim-sheet { justify-self: center; width: 100%; max-width: 680px; }
-/* A9 (2026-11-07): sin preguntas no hay columnas laterales; el vacío ocupa todo el ancho y queda al centro. */
+/* A9 (2026-11-07): sin preguntas no hay columnas laterales. El vacío del kit va arriba a todo el ancho, como en
+ * Vista del cuestionario y Filtros de opciones. */
 .pulso-xfsim-main.con-paneles > .pulso-xfsim-empty {
-  grid-column: 1 / -1; justify-self: center; align-self: center; width: 100%; max-width: 420px;
-  min-height: 50vh; margin: 0; justify-content: center;
+  grid-column: 1 / -1; align-self: start; width: 100%; max-width: none; margin: 0; text-align: initial;
 }
 /* Bajo 1180 px los paneles no caben al lado: la cabecera muestra un botón por panel y el elegido se abre arriba de la
  * hoja, a todo el ancho de la columna y sin desplazamiento propio (el dueño del scroll sigue siendo la prueba). */
@@ -105,7 +113,7 @@
 .xfsp-fin { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 16px; text-align: center; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
 .xfsp-fin svg { color: var(--pulso-success-fg); }
 .xfsp-fin strong { color: var(--pulso-text); font-size: var(--pulso-type-title-size); }
-.xfsp-fin div { display: flex; gap: 8px; margin-top: 8px; }
+.xfsp-fin div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
 
 /* Una pregunta que se trae a la vista queda bajo la cabecera fija de la sección, no debajo de ella. */
 .pulso-xfsim-card { scroll-margin-top: 64px; }

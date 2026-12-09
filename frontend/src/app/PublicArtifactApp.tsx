@@ -34,7 +34,7 @@ export default function PublicArtifactApp() {
     };
   }, []);
 
-  if (loading) return <LoadingBlock label="Cargando publicacion..." />;
+  if (loading) return <LoadingBlock label="Cargando la publicación…" />;
 
   if (error) {
     return (
@@ -49,7 +49,7 @@ export default function PublicArtifactApp() {
   }
 
   return (
-    <Suspense fallback={<LoadingBlock label="Cargando dashboard..." />}>
+    <Suspense fallback={<LoadingBlock label="Cargando el dashboard…" />}>
       <DashboardPage publicMode />
     </Suspense>
   );

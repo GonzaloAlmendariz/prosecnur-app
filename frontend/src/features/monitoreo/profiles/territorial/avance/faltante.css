@@ -124,7 +124,7 @@
   align-items: center;
   padding: var(--pulso-space-3) var(--pulso-space-4);
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
 }
@@ -177,8 +177,8 @@
 }
 
 .mon-falt-tarjeta-linea > strong {
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-card-size, 14px);
+  font-weight: var(--pulso-type-card-weight, 700);
   font-variant-numeric: tabular-nums;
 }
 
@@ -259,13 +259,13 @@
 }
 
 .mon-falt-boton.is-primario {
-  border-color: var(--pulso-brand-navy);
-  background: var(--pulso-brand-navy);
+  border-color: var(--pulso-button-accent);
+  background: var(--pulso-button-accent);
   color: var(--pulso-surface);
 }
 
 .mon-falt-boton.is-primario:hover {
-  background: color-mix(in srgb, var(--pulso-brand-navy) 88%, var(--pulso-text));
+  background: color-mix(in srgb, var(--pulso-button-accent) 88%, var(--pulso-text));
 }
 
 .mon-falt-boton:focus-visible,
@@ -316,11 +316,21 @@
 .mon-falt-calor-tabla thead th {
   padding: 0 0 var(--pulso-space-1);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: center;
   white-space: nowrap;
 }
+
+/* Sexo y Edad con su nombre arriba y una línea entre ambos grupos (N37). */
+.mon-falt-calor-tabla thead tr.mon-falt-calor-grupos th {
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-falt-calor-tabla .is-grupo { border-left: 1px solid var(--pulso-border); padding-left: 4px; }
 
 .mon-falt-calor-tabla tbody th {
   padding-right: var(--pulso-space-2);
@@ -351,11 +361,12 @@
 
 .mon-falt-calor-celda b {
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-falt-calor-celda small {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   opacity: 0.82;
 }
 
@@ -400,7 +411,7 @@
   color: var(--pulso-text-soft);
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-subtitle-weight);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -485,8 +496,8 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: left;
   white-space: nowrap;
 }
@@ -554,7 +565,7 @@
 
 .mon-falt-tabla td.is-falta {
   color: var(--pulso-module-monitoring);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* La falta de la manzana en uso bajo la de la UMP ("4 en el reemplazo"), en tinta tenue. */
@@ -865,6 +876,7 @@
   margin-inline-end: 6px;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -967,6 +979,7 @@
   }
 
   .mon-falt-calor-celda b {
-    font-size: var(--pulso-type-body-size);
+    font-size: var(--pulso-type-subtitle-size);
+    font-weight: var(--pulso-type-subtitle-weight);
   }
 }

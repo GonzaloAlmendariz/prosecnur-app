@@ -1,5 +1,5 @@
 /* Telefónica › Entrega › Asignación a operadores (AsignacionTelefonica.tsx): Operadores por cuota a todo el
-   ancho; debajo, Carga y Reparto lado a lado cuando hay espacio para la tabla, y uno bajo el otro si no. */
+   ancho; debajo, Reparto (con la carga editable en su columna) también a todo el ancho. */
 
 .rec-terr .rec-terr-tarjetas > .rec-tel-asg-bloque { grid-column: 1 / -1; }
 .rec-terr .rec-terr-tarjetas > .rec-tel-asg-cuotas-panel { grid-column: 1 / -1; }
@@ -20,12 +20,6 @@
   margin-bottom: 0;
 }
 .rec-tel-asg-par > .pulso-panel > .pulso-panel-header { margin-bottom: 0; }
-
-/* Con espacio, la carga a la izquierda (sus filas son cortas) y el reparto, que tiene una columna por
-   cuota, a la derecha con más ancho. */
-@media (min-width: 1180px) {
-  .rec-tel-asg-par { grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); }
-}
 
 /* ---- Operadores por cuota -------------------------------------------------------------------------- */
 
@@ -55,6 +49,7 @@
 .rec-tel-asg-pool-titulo {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .rec-tel-asg-chips {
@@ -79,8 +74,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface);
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -151,13 +146,15 @@
 .rec-tel-asg-cuota-cabeza strong {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .rec-tel-asg-cuota-cifra {
   flex: none;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -171,40 +168,6 @@
   text-align: center;
 }
 
-/* ---- Carga ----------------------------------------------------------------------------------------- */
-
-.rec-tel-asg-cargas {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rec-tel-asg-carga {
-  display: grid;
-  grid-template-columns: minmax(96px, 9rem) minmax(0, 1fr) 2.5rem;
-  align-items: center;
-  gap: var(--pulso-space-3);
-  min-height: 30px;
-  font-size: var(--pulso-type-caption-size);
-}
-
-.rec-tel-asg-carga-nombre {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rec-tel-asg-carga input[type="range"] { width: 100%; }
-
-.rec-tel-asg-carga-valor {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 /* ---- Reparto --------------------------------------------------------------------------------------- */
 
 .rec-tel-asg-acciones {
@@ -216,10 +179,21 @@
 }
 
 .rec-tel-asg-semilla {
+  margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+}
+
+/* La carga se escribe en su celda: campo chico del kit, angosto y alineado a la derecha como el resto de cifras. */
+.rec-tel-asg-carga-campo.pulso-input {
+  --pulso-field-height: 24px;
+  width: 4.5rem;
+  margin-left: auto;
+  padding-right: var(--pulso-space-1);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .rec-tel-asg-tabla { min-width: 0; }

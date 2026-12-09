@@ -50,6 +50,7 @@ import { useReproduccionDeJornada } from "./useReproduccionDeJornada";
 import { useAltosDelPanel } from "../recorrido/useAltosDelPanel";
 import "../recorrido/recorrido.css";
 import "./gpsDeLaJornada.css";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 /**
  * Control › GPS de la jornada: una persona en un día. Mismo lienzo y marcador
@@ -67,6 +68,7 @@ function RecorridoTabImpl({
   avance?: MonitoreoTerritorialDashboard | null;
 }) {
   const modelo = useMemo(() => construirRecorrido(validacion), [validacion]);
+  const porCuotas = useEnvioPorCuotas();
   const indice = useMemo(() => new Map([...indiceDeManzanas(validacion), ...indiceDeManzanas(avance)]), [avance, validacion]);
   // Mide las barras del panel para que el mapa deje a la vista la barra de reproducción (recorrido.css).
   const refDelPanel = useAltosDelPanel();
@@ -209,11 +211,11 @@ function RecorridoTabImpl({
       hora: formulario.hora,
       chips: [{ texto: sexo }, ...(formulario.edad != null ? [{ texto: `${fmt(formulario.edad)} años` }] : [])],
       resultado: {
-        texto: `${formulario.rotuloDeEstado}, ${formulario.lat == null ? "sin GPS" : `${textoDeDistancia(formulario.distanciaM)} de su manzana`}`,
+        texto: `${formulario.rotuloDeEstado}, ${formulario.lat == null ? "sin GPS" : porCuotas ? "con GPS" : formulario.distanciaM == null ? "sin medir" : `${textoDeDistancia(formulario.distanciaM)} de su manzana`}`,
         punto: puntoDeEstado,
       },
     };
-  }, [porId]);
+  }, [porCuotas, porId]);
   const animacion = useMemo((): AnimacionDeLlegadas => ({ registro, tarjeta, memoria }), [memoria, registro, tarjeta]);
   const alPintar = useCallback((util: UtilLienzo) => { ultimoUtil.current = util; }, []);
 
@@ -308,7 +310,7 @@ function RecorridoTabImpl({
             </span>
             {avisoDelFoco ? <EstadoChip label={avisoDelFoco} tone="warn" /> : null}
           </header>
-          <div className="mon-rgps-marco" data-qa-geometry-capacity="owned">
+          <div className="mon-rgps-marco" data-qa-geometry-capacity="owned" aria-busy={esperando || undefined}>
             <MapaDeLaJornada
               ariaLabel={`GPS de la jornada de ${aplicador.aplicador} el ${jornada.rotulo}: ${fmt(resumen.formularios)} ${resumen.formularios === 1 ? "formulario" : "formularios"}, ${fmt(resumen.lejos)} a más de 150 m de la manzana de su UMP`}
               formularios={formularios}
@@ -334,7 +336,7 @@ function RecorridoTabImpl({
             onMover={mover}
           />
           <footer className="mon-rgps-pie">
-            <span>Fuentes: manzanas INEI 2017 y GPS reportado en campo</span>
+            <span>{porCuotas ? "Fuente: GPS reportado en campo" : "Fuentes: manzanas INEI 2017 y GPS reportado en campo"}</span>
             {avisosDeUmp.map((aviso) => <EstadoChip key={aviso} label={aviso} tone="warn" />)}
             {resumen.formularios > resumen.conGps ? <EstadoChip label={`${fmt(resumen.formularios - resumen.conGps)} sin GPS`} tone="warn" /> : null}
             {esperando ? <EstadoChip label="Cargando cartografía" tone="info" /> : null}
@@ -353,7 +355,7 @@ function RecorridoTabImpl({
               if (!formulario) return "Formulario";
               // La duración con el formateador del panel ("1 h 2 min"), no en minutos sueltos.
               const minutos = formulario.duracionSegundos != null ? `, ${textoDeDuracion(formulario.duracionSegundos)}` : "";
-              return `Formulario ${formulario.orden}, ${formulario.hora}${minutos}, ${formulario.lat == null ? "sin GPS" : `a ${textoDeDistancia(formulario.distanciaM)} de la manzana de su UMP`}`;
+              return `Formulario ${formulario.orden}, ${formulario.hora}${minutos}, ${formulario.lat == null ? "sin GPS" : porCuotas ? "con GPS" : formulario.distanciaM == null ? "sin medir" : `a ${textoDeDistancia(formulario.distanciaM)} de la manzana de su UMP`}`;
             }}
             estadoDe={estadoDeMarca}
             elegido={elegido?.id ?? null}
