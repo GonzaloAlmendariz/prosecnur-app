@@ -3321,7 +3321,7 @@ graficar_barras_apiladas <- function(
     all(!is.na(colores_leyenda_manual) & nzchar(colores_leyenda_manual))
   leg_grob <- NULL
   if (has_legend && !usar_leyenda_manual) {
-    leg_grob <- cowplot::get_legend(
+    leg_grob <- .pulso_leyenda_grob(
       p_for_legend + ggplot2::theme(
         legend.position  = if (legend_is_side) "right" else "bottom",
         legend.direction = if (legend_is_side) "vertical" else "horizontal",

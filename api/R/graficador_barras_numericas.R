@@ -748,7 +748,7 @@ graficar_barras_numericas <- function(
     # Leyenda aparte
     leg <- NULL
     if (mostrar_leyenda && n_items_leyenda > 0) {
-      leg <- cowplot::get_legend(
+      leg <- .pulso_leyenda_grob(
         p + ggplot2::theme(
           legend.position  = if (legend_is_side) "right" else "bottom",
           legend.direction = if (legend_is_side) "vertical" else "horizontal",
@@ -1371,7 +1371,7 @@ graficar_histograma <- function(
               unname(abbr[as.character(rows$.grupo)]),
               " ",
               pct_rows,
-              "(",
+              " (",
               rows$n,
               ")"
             )
@@ -1380,7 +1380,7 @@ graficar_histograma <- function(
               unname(abbr[as.character(rows$.grupo)]),
               " ",
               rows$n,
-              "(",
+              " (",
               pct_rows,
               ")"
             )
@@ -1596,7 +1596,7 @@ graficar_histograma <- function(
     panel_block <- p + ggplot2::theme(legend.position = "none")
     legend_block <- NULL
     if (isTRUE(mostrar_leyenda) && !identical(leyenda_posicion, "ninguna") && !is.null(grupo)) {
-      legend_block <- cowplot::get_legend(
+      legend_block <- .pulso_leyenda_grob(
         p + ggplot2::theme(
           legend.position = if (leyenda_posicion %in% c("arriba", "abajo")) "bottom" else "right",
           legend.box.spacing = grid::unit(legend_text_gap, "cm"),
