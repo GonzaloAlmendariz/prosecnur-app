@@ -12,6 +12,7 @@ import {
   type Ref,
 } from "react";
 import { flushSync } from "react-dom";
+import "./kit-segmentado.css";
 
 export type GlidingTabOrientation = "horizontal" | "vertical";
 export type GlidingNavigationMode = "tabs" | "nav";
