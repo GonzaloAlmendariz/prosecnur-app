@@ -196,41 +196,6 @@ export function MarkdownField({
     document.execCommand("insertText", false, text);
   };
 
-  // Botones del toolbar usan onMouseDown + preventDefault para conservar
-  // la selección del contenteditable. Si usaran onClick, el blur ya
-  // habría colapsado la selección al momento de ejecutar el comando.
-  const ToolbarButton = ({
-    onPress,
-    title,
-    ariaLabel,
-    abrePopover,
-    abierto,
-    children,
-  }: {
-    onPress: () => void;
-    title: string;
-    ariaLabel: string;
-    /** Declara que el botón despliega una superficie, no que ejecuta un comando. */
-    abrePopover?: boolean;
-    abierto?: boolean;
-    children: React.ReactNode;
-  }) => (
-    <button
-      type="button"
-      className="pulso-md-toolbar-btn"
-      onMouseDown={(e) => {
-        e.preventDefault();
-        onPress();
-      }}
-      title={title}
-      aria-label={ariaLabel}
-      aria-haspopup={abrePopover ? "menu" : undefined}
-      aria-expanded={abrePopover ? Boolean(abierto) : undefined}
-    >
-      {children}
-    </button>
-  );
-
   return (
     <div className="pulso-md-field">
       <div className="pulso-md-toolbar">
@@ -335,6 +300,49 @@ export function MarkdownField({
         onBlur={flush}
       />
     </div>
+  );
+}
+
+
+// Fuera del componente (2026-12-09): declarado dentro de MarkdownField era un tipo nuevo en cada render, y al
+// guardar el texto con Tab el botón que tomaba el foco (el primero de la barra del campo siguiente) se desmontaba y el
+// foco caía al cuerpo de la página: la ayuda tecleada después se perdía (Sesión 1, ejercicio 3). Fuera del orden de
+// Tab: actúan con el ratón y desde el teclado están Cmd+B y Cmd+I, así que Tab pasa del texto al campo siguiente.
+// Botones del toolbar usan onMouseDown + preventDefault para conservar
+// la selección del contenteditable. Si usaran onClick, el blur ya
+// habría colapsado la selección al momento de ejecutar el comando.
+function ToolbarButton({
+  onPress,
+  title,
+  ariaLabel,
+  abrePopover,
+  abierto,
+  children,
+}: {
+  onPress: () => void;
+  title: string;
+  ariaLabel: string;
+  /** Declara que el botón despliega una superficie, no que ejecuta un comando. */
+  abrePopover?: boolean;
+  abierto?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+  <button
+    type="button"
+    className="pulso-md-toolbar-btn"
+    onMouseDown={(e) => {
+      e.preventDefault();
+      onPress();
+    }}
+    title={title}
+    aria-label={ariaLabel}
+    aria-haspopup={abrePopover ? "menu" : undefined}
+    aria-expanded={abrePopover ? Boolean(abierto) : undefined}
+    tabIndex={-1}
+  >
+    {children}
+  </button>
   );
 }
 

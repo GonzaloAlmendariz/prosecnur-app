@@ -19,3 +19,11 @@ export function tomarFocoAlCrear(nombre: string): boolean {
 export function enfocarTexto(caja: HTMLElement | null): void {
   caja?.querySelector<HTMLElement>(".pulso-md-editor")?.focus();
 }
+
+/** Pone el cursor en el primer campo de texto de `caja` con su contenido seleccionado: una sección nace con
+ * "Nueva sección" y lo que se escribe lo reemplaza. */
+export function enfocarYSeleccionar(caja: HTMLElement | null): void {
+  const campo = caja?.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input[type=text], input:not([type])");
+  campo?.focus();
+  campo?.select();
+}
