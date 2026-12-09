@@ -65,8 +65,8 @@
     out[[length(out) + 1L]] <- diag(
       id = sprintf("ast-missing-ref-calculation-%d-%s", fila, ref),
       level = "warn",
-      title = sprintf("Referencia a variable inexistente: \"%s\"", ref),
-      detail = sprintf("La fórmula usa ${%s} pero esa pregunta no existe en el formulario.", ref),
+      title = sprintf("La lógica usa \"%s\", pero esa variable no existe", ref),
+      detail = sprintf("El cálculo usa ${%s}, pero esa pregunta no está en el formulario.", ref),
       row_index = fila
     )
   }

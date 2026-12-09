@@ -112,3 +112,20 @@ export function focoEnLista(lista: ListaLogica, foco: string | null): boolean {
   if (foco.startsWith("seccion:")) return lista.secciones.some((s) => s.rowIndex != null && `seccion:${s.rowIndex}` === foco);
   return lista.secciones.some((s) => s.items.some((it) => it.node.name === foco));
 }
+
+/**
+ * Variables que una regla nombra con ${x} y que no están en el formulario (F15 de la auditoría, 2026-12-09): la lista
+ * las marca en el color de error, porque "acepta_no_existe es 1" se leía como una regla cualquiera.
+ */
+export function variablesQueNoExisten(expr: string | null | undefined, nombres: ReadonlySet<string>): string[] {
+  if (!expr) return [];
+  const out = new Set<string>();
+  for (const m of expr.matchAll(/\$\{\s*([^}\s]+)\s*\}/g)) if (!nombres.has(m[1]!)) out.add(m[1]!);
+  return [...out];
+}
+
+/** "Usa \"x\", que no existe" para una o varias variables. */
+export function rotuloReglaRota(faltan: readonly string[]): string {
+  const citadas = faltan.map((n) => `"${n}"`).join(", ");
+  return faltan.length === 1 ? `Usa ${citadas}, que no existe` : `Usa ${citadas}, que no existen`;
+}
