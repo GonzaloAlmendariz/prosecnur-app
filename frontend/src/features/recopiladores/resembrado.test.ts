@@ -49,7 +49,7 @@ const NADA: CollectionReseedDescartado = {
 describe("texto del diálogo", () => {
   it("dice qué entra y qué sale con su cifra y su sorteo", () => {
     const t = textoDelResembrado(HSVG, { plan_run_id: "sel_aulas_20260821160928_bf10d14c", unidades: 2400 });
-    expect(t.entra).toBe(`Entra el plan del sorteo del 21 ago 2026, 16:09: ${(2400).toLocaleString("es-PE")} unidades.`);
+    expect(t.entra).toBe(`Entra el plan de la selección aleatoria del 21 ago 2026, 16:09: ${(2400).toLocaleString("es-PE")} unidades.`);
     expect(t.sale).toContain("1 ago 2026");
     expect(t.sale).toContain((2373).toLocaleString("es-PE"));
   });
@@ -95,7 +95,7 @@ describe("texto del diálogo", () => {
 
   it("sin previsualización no inventa cifras", () => {
     const t = textoDelResembrado(null, null);
-    expect(t.entra).toBe("Entra el plan del sorteo vigente.");
+    expect(t.entra).toBe("Entra el plan de la selección aleatoria vigente.");
     expect(t.descarta).toEqual([]);
     expect(t.conserva).toEqual([]);
   });

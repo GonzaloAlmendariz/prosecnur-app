@@ -100,9 +100,31 @@ test_that("status cuenta por universo desde territorial_overview_facts", {
   expect_equal(out$counts$total, 1351L)
   expect_equal(out$counts$validada, 1028L)
   expect_equal(out$counts$revision, 255L)
-  expect_equal(out$counts$no_defendible, 90L)
-  # processable = validada + revision, excluye no_defendible
+  # Las excluidas son las que no entran: total menos procesables, no la cifra de GPS.
+  expect_equal(out$counts$no_defendible, 68L)
+  # processable = validada + revision
   expect_equal(out$counts$processable, 1283L)
+})
+
+test_that("las excluidas son las que no cuentan en Monitoreo, no los casos con GPS lejos", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  # Corte con la cuenta única: los 21 con GPS lejos están entre las 50 en observación y cuentan.
+  s$monitoreo_snapshot <- list(
+    data = data.frame(`_uuid` = paste0("r", 1:517), check.names = FALSE),
+    territorial_overview_facts = list(total_respuestas = 517L, efectivas = 498L, validas = 498L,
+                                      revision = 50L, geo_no_defendible = 21L, meta = 800L)
+  )
+  .session_env[[sid]] <- s
+
+  out <- .carga_monitoreo_handoff_status(sid)
+
+  expect_equal(out$counts$processable, 498L)
+  expect_equal(out$counts$validada, 448L)
+  expect_equal(out$counts$revision, 50L)
+  expect_equal(out$counts$no_defendible, 19L)
+  expect_equal(out$counts$validada + out$counts$revision + out$counts$no_defendible, out$counts$total)
 })
 
 test_that("status sin filas procesables reporta detected=FALSE aunque haya snapshot", {

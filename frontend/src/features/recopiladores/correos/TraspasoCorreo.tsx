@@ -3,12 +3,10 @@
 // pudo leer se pinta "Sin dato" con su causa; nunca se supone "Al día".
 
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { apiSeguimiento, type CampanaSeguimiento } from "../../../api/mailSeguimiento";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
-import { PulsoButton } from "../../../components/PulsoButton";
-import { Activity } from "../../../vendor/lucide-react";
+import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
 import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
 import { A_MONITOREO_CORREO, PROPIO_CORREO, filasDelTraspasoCorreo, type LecturaDeRespuestas } from "../campanas/filasDelTraspaso";
 import { useCorreosStore } from "./store";
@@ -16,7 +14,6 @@ import { useCorreosStore } from "./store";
 type Props = { onListo?: (listo: boolean) => void };
 
 export function TraspasoCorreo({ onListo }: Props) {
-  const navigate = useNavigate();
   const campanas = useCorreosStore((s) => s.campanas);
   const [seguimiento, setSeguimiento] = useState<LecturaDeRespuestas>(null);
 
@@ -37,9 +34,10 @@ export function TraspasoCorreo({ onListo }: Props) {
 
   return (
     <TraspasoAMonitoreo
+      modo="acreditacion"
       filas={filasDelTraspasoCorreo({ campanas: envios, seguimiento })}
       propio={PROPIO_CORREO}
-      accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_CORREO)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
+      accion={<AbrirEnModulo modulo="monitoreo" ruta={A_MONITOREO_CORREO} variant="primary" />}
       pie={seguimiento === null ? <CargaDeBloque label="Leyendo el seguimiento" /> : null}
     />
   );

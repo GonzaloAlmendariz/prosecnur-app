@@ -350,7 +350,7 @@ describe("moduleCardModel", () => {
     expect(card.sub).toBe("2 campañas: campo en aulas y 1 correo");
     expect(card.facts).toEqual([
       { label: "Campo en aulas", value: "Accesos en borrador" },
-      { label: "Egresados 2026", value: "Invitación exportada 20/10 y Recordatorio 1 pendiente" },
+      { label: "Egresados 2026", value: "Invitación exportada 20 oct y Recordatorio 1 pendiente" },
     ]);
   });
 
@@ -365,6 +365,18 @@ describe("moduleCardModel", () => {
     };
     const card = view("material-campo", normalizeProjectOverview(crudo as unknown as ProjectOverview));
     expect(card.sub).toBe("2 campañas: campo telefónico y supervisión");
+  });
+
+  it("un estudio telefónico sin campañas pide crear la campaña y no habla de la muestra de aulas", () => {
+    const overview = makeOverview();
+    overview.facts.monitoreo = { ...overview.facts.monitoreo, family: "telefonico" };
+    overview.facts.calc = { ...overview.facts.calc, mode: "telefonico" };
+    overview.facts["material-campo"] = { ...overview.facts["material-campo"], total: 0, titulares: 0, with_link: 0, without_link: 0 };
+    const card = view("material-campo", normalizeProjectOverview(overview));
+    expect(card.sub).toBe("Falta crear la campaña telefónica");
+    expect(card.viz).toMatchObject({ kind: "stat", value: "Sin campañas" });
+    expect(card.facts.map((f) => f.label)).not.toContain("unidades en el plan");
+    expect(card.action.label).toBe("Crear la campaña");
   });
 
   it("sin `campaigns` la tarjeta de Material de campo sigue como antes", () => {
@@ -595,12 +607,11 @@ describe("la tarjeta no gasta sus ranuras repitiendo el mismo dato", () => {
 });
 
 describe("el vocabulario de la tarjeta es el de la app", () => {
-  it('Monitoreo de aulas se llama "Cursos-horario", como en todo el módulo', () => {
-    // El diccionario decía «Aulas» mientras la barra del módulo, el selector de
-    // propósito y las tarjetas del plan dicen «Cursos-horario». Dos nombres
-    // para la misma cosa obligan a averiguar si son dos cosas.
+  it('el tipo de Monitoreo de aulas se llama "Aulas universitarias", como en la Ficha', () => {
+    // Un nombre por tipo de estudio, el de la Ficha (decisión de Gonzalo,
+    // 2026-12-09). "Cursos-horario" queda para la unidad que se sigue.
     const tipo = (view("monitoreo").facts ?? []).find((f) => f.label === "tipo");
-    expect(tipo?.value).toBe("Cursos-horario");
+    expect(tipo?.value).toBe("Aulas universitarias");
   });
 });
 

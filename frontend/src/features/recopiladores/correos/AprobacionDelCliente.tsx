@@ -15,6 +15,7 @@ import {
 } from "../../../api/materialCorreoAprobacion";
 import { apiMailRevision } from "../../../api/materialMail";
 import { PreviaDelCorreoGuardado } from "./PreviaDelCorreoGuardado";
+import { BandejaDeEntrada } from "./BandejaDeEntrada";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { EstadoChip } from "../../../components/EstadoChip";
@@ -23,10 +24,13 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { AlertTriangle, CheckCheck, Download, Eye, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, Check, Download, Eye, Printer, X } from "../../../vendor/lucide-react";
+import { PruebaParaAprobacion } from "../impreso/PruebaParaAprobacion";
 import { MODULO_MATERIAL, archivoParaElKit } from "../entregas/modeloEntrega";
 import { fechaCorta, fechaLocal } from "./modeloCalendarioDeEnvios";
 import "./aprobacionDelCliente.css";
+import { pasosDeLaAprobacion, siguienteHito } from "./pasosDeLaAprobacion";
+import { fechaConHora } from "../../../lib/formatoFecha";
 
 type Lectura = { fase: "leyendo" } | { fase: "error"; causa: string } | { fase: "lista"; aprobacion: AprobacionDelCorreo };
 
@@ -42,8 +46,7 @@ function ahoraLocal(): string {
 
 /** "lu 30.11, 18:05" a partir de AAAA-MM-DDTHH:MM. */
 export function fechaDelHito(fecha: string): string {
-  const [dia, hora] = fecha.split("T");
-  return hora ? `${fechaCorta(dia)}, ${hora}` : fechaCorta(dia);
+  return fecha.includes("T") ? fechaConHora(fecha) : fechaCorta(fecha);
 }
 
 function causaDe(e: unknown, porDefecto: string): string {
@@ -58,10 +61,15 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
   const [guardando, setGuardando] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
   const gen = useGeneracion({ titulo: "Correo para el cliente", modulo: MODULO_MATERIAL, formato: "html", articulo: "el" });
+  const [imprimiendo, setImprimiendo] = useState(false);
+  const terminarImpresion = useCallback(() => setImprimiendo(false), []);
+  const fallarImpresion = useCallback((causa: string) => { setImprimiendo(false); setFalla(causa); }, []);
 
   const leer = useCallback(async () => {
     try {
-      setLectura({ fase: "lista", aprobacion: await apiAprobacionDelCorreo(campaignId) });
+      const leida = await apiAprobacionDelCorreo(campaignId);
+      setLectura({ fase: "lista", aprobacion: leida });
+      setTipo(siguienteHito(leida.eventos));
     } catch (e) {
       setLectura({ fase: "error", causa: causaDe(e, "No se pudo leer la aprobación.") });
     }
@@ -76,6 +84,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
     try {
       const a = await apiAnotarHitoDeAprobacion({ campaign_id: campaignId, tipo, fecha, detalle: detalle.trim() || undefined });
       setLectura({ fase: "lista", aprobacion: a });
+      setTipo(siguienteHito(a.eventos));
       setDetalle("");
       setFecha(ahoraLocal());
     } catch (e) {
@@ -88,7 +97,9 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
   const quitar = async (id: string) => {
     setFalla(null);
     try {
-      setLectura({ fase: "lista", aprobacion: await apiQuitarHitoDeAprobacion(campaignId, id) });
+      const a = await apiQuitarHitoDeAprobacion(campaignId, id);
+      setLectura({ fase: "lista", aprobacion: a });
+      setTipo(siguienteHito(a.eventos));
     } catch (e) {
       setFalla(causaDe(e, "No se pudo quitar el hito."));
     }
@@ -112,10 +123,21 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
       <div className="rec-apr-columna">
       <Panel
         className="rec-apr-historial"
-        title={<><CheckCheck size={16} aria-hidden /> Aprobación del cliente</>}
+        aria-label="Aprobación del cliente"
         actions={<EstadoChip label={ROTULO_DE_ESTADO[a.estado]} tone={TONO_DE_ESTADO[a.estado]} />}
         data-qa-geometry-member
       >
+        <ol className="rec-apr-pasos" aria-label="Pasos de la aprobación">
+          {pasosDeLaAprobacion(a.eventos).map((p, i) => (
+            <li key={p.tipo} className="rec-apr-paso" data-estado={p.estado} aria-current={p.estado === "siguiente" ? "step" : undefined}>
+              <span className="rec-apr-paso-num" aria-hidden>{p.estado === "hecho" ? <Check size={12} /> : i + 1}</span>
+              <span className="rec-apr-paso-texto">
+                <b>{p.rotulo}</b>
+                <span>{p.fecha ? fechaDelHito(p.fecha) : p.estado === "siguiente" ? "Siguiente" : "Pendiente"}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
         {a.eventos.length ? (
           <ol className="rec-apr-linea" aria-label="Historial de la aprobación">
             {a.eventos.map((e) => (
@@ -128,7 +150,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
                   </div>
                   {e.detalle ? <p className="rec-apr-detalle">{e.detalle}</p> : null}
                 </div>
-                <PulsoButton variant="ghost" size="sm" aria-label={`Quitar ${e.rotulo}, ${fechaDelHito(e.fecha)}`} title="Quitar este hito" onClick={() => { void quitar(e.id); }}>
+                <PulsoButton className="rec-apr-quitar" variant="ghost" size="sm" aria-label={`Quitar ${e.rotulo}, ${fechaDelHito(e.fecha)}`} title="Quitar este hito" onClick={() => { void quitar(e.id); }}>
                   <X size={14} aria-hidden />
                 </PulsoButton>
               </li>
@@ -160,9 +182,15 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         className="rec-apr-version"
         title={<><Eye size={16} aria-hidden /> Cambios desde la aprobación</>}
         actions={(
-          <PulsoButton variant="secondary" size="sm" disabled={gen.estado.fase === "en_curso"} onClick={descargar}>
-            <Download size={14} aria-hidden /> Descargar HTML
-          </PulsoButton>
+          <span className="rec-apr-acciones">
+            <PulsoButton variant="secondary" size="sm" disabled={imprimiendo} onClick={() => { setFalla(null); setImprimiendo(true); }}
+              ayuda="Cada envío con su asunto y el correo, y un recuadro de aprobación con firma">
+              <Printer size={14} aria-hidden /> Imprimir prueba
+            </PulsoButton>
+            <PulsoButton variant="secondary" size="sm" disabled={gen.estado.fase === "en_curso"} onClick={descargar}>
+              <Download size={14} aria-hidden /> Descargar HTML
+            </PulsoButton>
+          </span>
         )}
         data-qa-geometry-member
       >
@@ -181,9 +209,13 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         </div>
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
       </Panel>
+      <BandejaDeEntrada campaignId={campaignId} />
       </div>
       {/* Revamp 2026-12-08: lo que el cliente aprueba, a la vista junto a su historial. */}
       <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que se aprueba" />
+      {imprimiendo ? (
+        <PruebaParaAprobacion campaignId={campaignId} nombre={nombre} aprobacion={a} alTerminar={terminarImpresion} alFallar={fallarImpresion} />
+      ) : null}
     </div>
   );
 }

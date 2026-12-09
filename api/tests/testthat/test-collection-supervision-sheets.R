@@ -17,7 +17,7 @@
   s$monitoreo_supervision_rondas <- list(rondas = list(.msst_ronda(1)))
   if (con_barrido) s$material_telefonica_sheets <- list(campaign_id = "telefonica.principal", spreadsheet_id = "BARRIDO1")
   .session_env[[sid]] <- s
-  collection_campaign_create(sid, "supervision", "Sup R1", lote = "ronda-1")
+  .mcamp_supervision_create(sid, "Sup R1", "ronda-1", list(), collection_campaigns_get(sid)$registry_revision)
   collection_supervision_columnas_put(sid, "supervision.ronda-1", barrido = list("Nombre", "Teléfono 1", "Status"))
   sid
 }
@@ -128,7 +128,7 @@ test_that("un lote de una telefónica por ronda lee la pestaña de esa campaña 
     lote_id = paste0("ronda-", r$numero), creado_en = "", criterio = "x",
     campana_origen = if (r$numero == 2) "telefonica.egresados-r2" else "telefonica.principal",
     casos = list(list(llave = "P9", responsable = "Ana", fecha_llamada = "2026-10-30")))))
-  r <- collection_campaign_create(sid, "supervision", "Sup R2", lote = "ronda-2")
+  r <- .mcamp_supervision_create(sid, "Sup R2", "ronda-2", list(), collection_campaigns_get(sid)$registry_revision)
   expect_identical(r$campaign$relacion$viene_de, "telefonica.egresados-r2")
   e <- .msst_doble("es")
   local_mocked_bindings(.mss_cabecera_del_barrido = function(barrido_id, google, hoja) {

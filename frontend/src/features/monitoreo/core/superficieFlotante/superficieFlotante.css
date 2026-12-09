@@ -71,7 +71,7 @@
   inline-size: 32px;
   block-size: 32px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;

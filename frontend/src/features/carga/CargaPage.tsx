@@ -765,6 +765,7 @@ export default function CargaPage() {
         onQuitar,
         onUsarDelEditor: (f) => usarFormularioDelEditor(f, efectosDeInsumos),
         enlaceConRevision: state?.instrument_revision_binding,
+        vigenciaDeRevision: state?.instrument_revision_vigencia,
       }}
     />
   ) : activeCargaTab === "revision" ? (

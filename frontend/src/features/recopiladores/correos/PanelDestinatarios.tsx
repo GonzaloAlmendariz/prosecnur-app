@@ -43,21 +43,23 @@ const SIN_COLUMNA = "";
 /** Lo que Personas dice según la plataforma: dónde viajan los correos y qué falta sin lista. */
 const TEXTO_DE_PERSONAS: Record<MailPlatform, { nota: string; sinLista: string }> = {
   mailchimp: {
-    nota: "Los correos se ven solo en la audiencia exportada para Mailchimp; aquí se muestran nombre y campos. La lista vive en esta sesión y no entra al proyecto.",
+    nota: "Los correos se ven solo en la audiencia exportada para Mailchimp; aquí se muestran nombre y campos.",
     sinLista: "Sin destinatarios, la vista previa usa una persona de ejemplo y la audiencia no se puede exportar.",
   },
   surveymonkey: {
-    nota: "Los correos sólo van en contactos_surveymonkey.csv, dentro del paquete; aquí se muestran nombre y campos. La lista vive en esta sesión y no entra al proyecto.",
+    nota: "Los correos solo van en contactos_surveymonkey.csv, dentro del paquete; aquí se muestran nombre y campos.",
     sinLista: "Sin lista, la vista previa usa una persona de ejemplo y el paquete sale sin el archivo de contactos.",
   },
 };
 
 /** Lo que identifica a la persona en la muestra: sus campos, sin enlaces. */
-function datosDePersona(template: MailTemplate, fields: Record<string, string>): string {
-  return template.fields
+/** Lo que cambia de una persona a otra en el correo: la palabra del saludo por sexo y los campos con dato (sin
+ *  enlaces). Vacío si la plantilla no usa más que el nombre y el enlace: entonces la fila no lleva segunda línea. */
+export function datosDePersona(template: MailTemplate, fields: Record<string, string>, trato?: string): string {
+  const campos = template.fields
     .map((f) => fields[f.key] ?? "")
-    .filter((v) => v && !/^(https?:|mailto:)/i.test(v))
-    .join(", ");
+    .filter((v) => v && !/^(https?:|mailto:)/i.test(v));
+  return [trato ? `"${trato}"` : "", ...campos].filter(Boolean).join(", ");
 }
 
 function SelectorDeColumna({
@@ -333,7 +335,7 @@ export function PanelDestinatarios({
                 >
                   <span className="rec-mail-persona-nombre">
                     <b>{p.nombre || "Sin nombre"}</b>
-                    <span>{datosDePersona(template, p.fields) || "Sin campos con dato"}</span>
+                    {datosDePersona(template, p.fields, p.trato) ? <span>{datosDePersona(template, p.fields, p.trato)}</span> : null}
                   </span>
                   <span className="rec-mail-persona-n">{p.index}</span>
                 </button>
@@ -386,7 +388,7 @@ export function PanelDestinatarios({
                   </>
                 ) : null}
               </span>
-              {/* #12: sólo con lista hay una columna de nombre elegida arriba. */}
+              {/* #12: solo con lista hay una columna de nombre elegida arriba. */}
               <span className="rec-variables-linea">
                 <span className="rec-variables-linea-rotulo" aria-hidden>Columna</span>
                 {cargados ? (

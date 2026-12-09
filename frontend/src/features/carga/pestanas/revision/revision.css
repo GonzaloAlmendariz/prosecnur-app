@@ -17,7 +17,7 @@
   padding: 0 var(--pulso-space-3) var(--pulso-space-1);
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-eyebrow-weight);
   letter-spacing: 0.02em;
 }
 
@@ -38,7 +38,7 @@
   inline-size: 100%;
   padding: var(--pulso-space-3);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
@@ -116,6 +116,7 @@
 .pulso-revision-item-texto span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 
@@ -219,7 +220,7 @@
   inline-size: 44px;
   block-size: 44px;
   border: 1px solid var(--pulso-success-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
 }
@@ -227,8 +228,8 @@
 .pulso-revision-conforme-titulo {
   margin: 0;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-card-weight);
   line-height: 1.25;
 }
 

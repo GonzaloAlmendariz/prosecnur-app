@@ -207,7 +207,7 @@
 .cmail_sec_title <- function(b, ctx, align = "left", margin = "0 0 18px 0") {
   t <- .cmail_one(b$title)
   if (is.null(t) || !nzchar(trimws(t))) return("")
-  sprintf('<tr><td style="padding:%s;text-align:%s;"><p style="margin:0;font-family:%s;font-size:22px;line-height:28px;font-weight:bold;color:%s;"%s>%s</p></td></tr>',
+  sprintf('<tr><td style="padding:%s;text-align:%s;"><h2 style="margin:0;font-family:%s;font-size:22px;line-height:28px;font-weight:bold;color:%s;"%s>%s</h2></td></tr>',
           margin, align, .CMAIL_FONT, ctx$pal$callout_title, .cmail_prop(ctx, "title"), .cmail_inline(t, ctx))
 }
 

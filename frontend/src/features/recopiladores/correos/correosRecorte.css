@@ -8,7 +8,7 @@
 .rec-recorte-lienzo {
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   cursor: crosshair;
   display: block;
   line-height: 0;

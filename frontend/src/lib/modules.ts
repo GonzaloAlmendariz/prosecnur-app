@@ -14,6 +14,7 @@ import {
   DatabaseZap,
   Eye,
   FileSpreadsheet,
+  ScrollText,
   FileText,
   FlaskConical,
   Link2,
@@ -699,6 +700,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             layoutPolicy: "viewport",
             tabs: [
               { id: "plantilla", label: "Libro de barrido", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=material&pestana=plantilla", layoutPolicy: "viewport" },
+              { id: "guion", label: "Guion de llamada", icon: ScrollText, to: "/material-campo?modo=telefonica&seccion=material&pestana=guion", layoutPolicy: "viewport" },
             ],
           },
           {
@@ -818,7 +820,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=correo&seccion=seguimiento",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "respondieron", label: "Quién respondió", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron", layoutPolicy: "viewport" },
+              { id: "respondieron", label: "Respuestas", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron", layoutPolicy: "viewport" },
               // Flujo de respuesta: por dónde y cuándo responden después de cada envío (medición de envíos, 20 nov 2026).
               { id: "flujo", label: "Flujo de respuesta", icon: TrendingUp, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=flujo", layoutPolicy: "viewport" },
               { id: "horarios", label: "Prueba de horarios", icon: Clock, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=horarios", layoutPolicy: "viewport" },
@@ -906,7 +908,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       },
       {
         id: "aulas",
-        label: "Cursos-horario",
+        // Un nombre por tipo de estudio, el de la Ficha (decisión de Gonzalo, 2026-12-09).
+        label: "Aulas universitarias",
         sections: [
           // Esqueleto común de cuatro secciones (revamp, 2026-10-23). Las
           // direcciones anteriores (`fuentes`, `calidad`, `consultas` y las

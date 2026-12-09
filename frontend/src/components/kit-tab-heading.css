@@ -17,21 +17,34 @@
   align-items: center;
   gap: var(--pulso-space-3);
   box-sizing: border-box;
-  /* 62 = 1 (borde) + 6 + 14 (eyebrow) + 20 (título) + 15 (detalle) + 6.
-     Con o sin detalle, el marco mide lo mismo (C2). */
-  min-block-size: 62px;
+  /* Cabecera única (auditoría fina A3, criterio del coordinador 09-12): la tarjeta de Procesamiento para toda la
+     app. 68 = 2 (borde) + 12 + 14 (antetítulo) + 20 (título) + 8 + 12; el detalle cabe en el mismo alto (C2).
+     Ícono de 36 y texto a 12 px del ícono en las tres variantes. */
+  min-block-size: 68px;
   min-inline-size: 0;
-  padding: 6px 18px;
-  border-bottom: 1px solid var(--pulso-border);
+  padding: 12px 20px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   color: var(--pulso-text);
 }
 
+/* Con detalle (tres líneas) el relleno baja a 8 para que el alto siga en 68. */
+.pulso-tab-heading:has(.pulso-tab-heading-detalle) {
+  padding-block: 8px;
+}
+
+/* Dentro de un panel que ya es la tarjeta, la cabecera no repite borde ni fondo. */
+:where(.pulso-panel) > .pulso-tab-heading {
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
 .pulso-tab-heading[data-variante="compacta"] {
-  /* 5 px: con el botón del menú (28 px) la fila cabe en 40 (1 de borde + 5 + 28 + 5). */
-  min-block-size: 40px;
-  padding-block: 5px;
-  gap: 10px;
+  /* Una línea, sin antetítulo: 56 = 2 + 10 + 36 (ícono) + 8. */
+  min-block-size: 56px;
+  padding-block: 9px;
 }
 
 /* Sección (L14 opción a, estándar §2b G1): 44 px, antetítulo «SECCIÓN · GRUPO»
@@ -41,17 +54,13 @@
    10/700 en versalitas, título 18/700); TabHeading.seccion.contract.test.ts
    falla si las dos se separan mientras convivan. */
 .pulso-tab-heading[data-variante="seccion"] {
-  block-size: 44px;
-  min-block-size: 44px;
-  padding: 0;
-  border-bottom: 0;
-  background: transparent;
+  min-block-size: 68px;
 }
 
 .pulso-tab-heading[data-variante="seccion"] .pulso-tab-heading-icon {
   inline-size: 36px;
   block-size: 36px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-tab-heading[data-variante="seccion"] .pulso-tab-heading-copy {
@@ -67,8 +76,8 @@
 }
 
 .pulso-tab-heading[data-variante="seccion"] .pulso-tab-heading-title h2 {
-  font-size: 18px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-tab-size);
+  font-weight: var(--pulso-type-tab-weight);
   letter-spacing: -0.01em;
   line-height: 1.2;
 }
@@ -87,12 +96,6 @@
   border: 1px solid var(--pulso-tab-heading-accent-border);
   background: var(--pulso-tab-heading-accent-soft);
   color: var(--pulso-tab-heading-accent);
-}
-
-.pulso-tab-heading[data-variante="compacta"] .pulso-tab-heading-icon {
-  inline-size: 26px;
-  block-size: 26px;
-  border-radius: 8px;
 }
 
 /* 2 · Copy: eyebrow (sección) · título + estado · detalle. */
@@ -134,15 +137,11 @@
   /* 18/700 en todas las variantes salvo la compacta (auditoría fina A1): la
      pestaña se distingue de los títulos de tarjeta (14) y de diálogo (16/800).
      El interlineado de 20 px conserva el marco de 62. */
-  font-size: 18px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-tab-size);
+  font-weight: var(--pulso-type-tab-weight);
   letter-spacing: -0.01em;
   line-height: 20px;
   color: var(--pulso-text);
-}
-
-.pulso-tab-heading[data-variante="compacta"] .pulso-tab-heading-title h2 {
-  font-size: 14px;
 }
 
 /* El estado de readiness, dicho con palabras. Nunca un punto sobre el ícono. */
@@ -155,8 +154,8 @@
   border: 1px solid var(--pulso-border);
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-type-micro-weight);
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -187,7 +186,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 15px;
   color: var(--pulso-text-soft);
 }
@@ -284,10 +284,10 @@
   align-items: baseline;
   gap: 6px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid transparent;
   color: var(--pulso-text-soft);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   font-variant-numeric: tabular-nums;
 }

@@ -38,7 +38,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-control-bg);
   color: var(--pulso-text-muted);
 }
@@ -71,6 +71,7 @@
   border-radius: 999px;
   background: var(--pulso-surface-2);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-muted);
 }
 
@@ -117,6 +118,7 @@
 
 .cmv2-estudio-ficha dt {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-muted);
 }
 

@@ -30,6 +30,7 @@ export function leerColoresDeDistancia(): Record<TramoDeDistancia, string> {
     cerca: v(TOKEN_DE_TRAMO.cerca),
     revision: v(TOKEN_DE_TRAMO.revision),
     lejos: v(TOKEN_DE_TRAMO.lejos),
+    "sin-medir": v(TOKEN_DE_TRAMO["sin-medir"]),
     "sin-gps": v(TOKEN_DE_TRAMO["sin-gps"]),
   };
 }

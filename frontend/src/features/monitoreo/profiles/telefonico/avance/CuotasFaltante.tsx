@@ -87,7 +87,7 @@ function FilaDeLaTabla({ fila, ritmo, proyeccion, conCumplio, escala }: FilaConR
  */
 function BloqueReferencial({ filas, segmento }: { filas: FilaReferencial[]; segmento: string }) {
   return (
-    <section className="mon-tel-cuotas-panel mon-tel-cuotas-referenciales" aria-label="Cuotas referenciales"
+    <section className={`mon-tel-cuotas-panel mon-tel-cuotas-referenciales${filas.length ? "" : " is-vacio"}`} aria-label="Cuotas referenciales"
       data-qa-geometry-member="referenciales">
       <header className="mon-ctl-panel-cabecera">
         <b>Referenciales</b>

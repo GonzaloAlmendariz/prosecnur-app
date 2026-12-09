@@ -46,7 +46,7 @@ import {
 } from "./modeloSeguimiento";
 import { IrA } from "./enlacesDeSeguimiento";
 import { pasoAbierto, faltaDelPaso, resumenDelPaso } from "./modeloTablero";
-import { AvisoDeConexiones, Confirmar, Resultado, useConexiones } from "./piezas";
+import { Confirmar, Resultado, useConexiones } from "./piezas";
 import { BarraDeMedicion } from "./BarraDeMedicion";
 import { ImportarAsignacion } from "./ImportarAsignacion";
 import { MedicionDeHorarios } from "./MedicionDeHorarios";
@@ -78,7 +78,6 @@ export function PruebaDeHorarios() {
 
   return (
     <>
-      <AvisoDeConexiones necesita={["mailchimp"]} />
       <BarraDeMedicion informe={leidas} />
       <ol
         className="rec-seg-pasos"
@@ -248,7 +247,7 @@ function PasoPublicos() {
           <PulsoInput type="time" value={hasta} disabled={op.corriendo} onChange={(e) => setHoras({ desde, hasta: e.target.value })} onBlur={guardarHoras} />
         </PulsoField>
       </PulsoFieldRow>
-      <p className="rec-seg-nota">Los públicos con horario de oficina sólo reciben dentro de ese horario.</p>
+      <p className="rec-seg-nota">Los públicos con horario de oficina solo reciben dentro de ese horario.</p>
       {op.error ? <p className="rec-seg-error" role="alert">{op.error}</p> : null}
     </>
   );

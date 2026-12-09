@@ -140,11 +140,10 @@ function routePhaseLabel(phase: string): string {
 const MONITOREO_FAMILY_LABEL: Record<string, string> = {
   territorial: "Territorial",
   telefonico: "Telefónico",
-  // «Cursos-horario» y no «Aulas»: es como lo llama el resto de la app —el modo
-  // en la barra de Monitoreo, el selector de propósito, las tarjetas del
-  // plan—. Dos nombres para la misma cosa obligan al lector a averiguar si son
-  // dos cosas.
-  aulas_universitarias: "Cursos-horario",
+  // El nombre del tipo es el de la Ficha del estudio, también en el modo de
+  // Monitoreo (decisión de Gonzalo, 2026-12-09). "Cursos-horario" nombra la
+  // unidad que se sigue, no el tipo de estudio.
+  aulas_universitarias: "Aulas universitarias",
   acreditacion: "Multiactor",
   digital_general: "Digital",
 };
@@ -159,6 +158,14 @@ const MATERIAL_TAGLINE_POR_FAMILIA: Record<string, string> = {
   territorial: "Plan de entrega y hojas de conteo por zona",
   acreditacion: "Lista de envío, correo y recordatorios",
   digital_general: "Lista de envío, correo y recordatorios",
+};
+
+/** La campaña que abre Material de campo según el tipo del estudio, cuando todavía no hay ninguna. */
+const CAMPANA_POR_FAMILIA: Record<string, string> = {
+  telefonico: "la campaña telefónica",
+  territorial: "la campaña territorial",
+  acreditacion: "la campaña de correo",
+  digital_general: "la campaña de correo",
 };
 
 export function taglineDeMaterial(familia: string | null | undefined): string | undefined {
@@ -409,7 +416,8 @@ export function buildModuleCardView(
       // territorial el avance es "válidas sobre meta"; en acreditación y
       // telefónico es "efectivas sobre universo contactado". Rotular ambas
       // igual haría que la tarjeta mienta aunque las cifras sean correctas.
-      const validLabel = monitoring.valid_label || "válidos";
+      // Los rótulos del backend son femeninos ("válidas", "efectivas"): el sustantivo es "encuestas".
+      const validLabel = monitoring.valid_label || "válidas";
       const collectedLabel = monitoring.collected_label || "recolectados";
       const avanceLabel = monitoring.avance_label || "avance de campo";
       const viz: ModuleCardViz =
@@ -422,7 +430,7 @@ export function buildModuleCardView(
           // Monitoreo (`pctEntero`): «107 %» en los dos lados, no «106.9%» (L20).
           ? { kind: "stat", value: `${avance} %`, label: avanceLabel }
           : monitoring.valid > 0
-            ? { kind: "stat", value: formatCount(monitoring.valid), label: `casos ${validLabel}` }
+            ? { kind: "stat", value: formatCount(monitoring.valid), label: `encuestas ${validLabel}` }
             : monitoring.collected > 0
               ? { kind: "stat", value: formatCount(monitoring.collected), label: "casos recolectados" }
               : protocol.monitoring_sources_count > 0
@@ -706,9 +714,28 @@ export function buildModuleCardView(
           tagline,
         };
       }
+      const planDeAulas = facts.calc.mode === "aulas";
+      // Sin campañas, lo que sigue es el plan de aulas (titulares con enlace). Un estudio telefónico, territorial o
+      // por correo no tiene ese plan: decía "Espera la selección de la muestra", el paso de un plan de aulas.
+      const familia = facts.monitoreo?.family ?? "";
+      const esDeAulas = familia === "aulas_universitarias" || planDeAulas || (!familia && collectors.titulares > 0);
+      if (!esDeAulas) {
+        const campana = CAMPANA_POR_FAMILIA[familia] ?? "la primera campaña";
+        const estado: ModuleStatusState = nodeState === "warning" ? "warning" : "pending";
+        return {
+          state: estado,
+          statusLabel: estado === "warning" ? "Requiere atención" : "Por iniciar",
+          viz: { kind: "stat", value: "Sin campañas", label: "en el estudio" },
+          sub: `Falta crear ${campana}`,
+          facts: [],
+          action: moduleAction(module, estado === "warning" ? "Revisar material de campo" : "Crear la campaña"),
+          alert: nodeAlert,
+          summary,
+          tagline,
+        };
+      }
       const total = Math.max(0, collectors.titulares);
       const current = Math.max(0, collectors.with_link);
-      const planDeAulas = facts.calc.mode === "aulas";
       const state: ModuleStatusState = nodeState === "warning"
         ? "warning"
         : total === 0

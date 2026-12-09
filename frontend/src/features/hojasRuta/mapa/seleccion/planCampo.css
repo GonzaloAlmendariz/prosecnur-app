@@ -34,7 +34,7 @@
   align-items: center;
   justify-content: center;
   border: 1px dashed var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
 }
@@ -45,7 +45,7 @@
   min-width: 0;
   padding: 6px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
 }
 .hr-plan-jornada[data-corta] {

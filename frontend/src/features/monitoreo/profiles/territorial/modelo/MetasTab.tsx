@@ -8,10 +8,16 @@ import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritoria
 import { opcionesDeFase } from "../navegacion/fase";
 import { fmt } from "../rotulos";
 import { MapaDeLaMuestra } from "./MapaDeLaMuestra";
+import { ciudadElegida, ciudadesDeLaMuestra } from "./ciudadesDeLaMuestra";
+import { PulsoSelect } from "../../../../../components/PulsoSelect";
+import { useCiudad } from "../../../../../lib/navegacion/useCiudad";
 import { construirMetas } from "./metasModel";
+import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
+import { MetasDeCuotasDeclaradas } from "./ModeloCuotasDeclaradas";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./modelo.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 
 /**
  * Modelo › Metas y muestra (territorial.md §3.5): qué hay que lograr. Meta por
@@ -31,7 +37,12 @@ function MetasTabImpl({
   phase: MonitoreoTerritorialPhase;
 }) {
   const modelo = useMemo(() => construirMetas(reports), [reports]);
+  const declaradas = useMemo(() => normalizarCuotasDeclaradas(avance?.cuotas ?? reports?.cuotas), [avance, reports]);
   const fases = useMemo(() => opcionesDeFase(state, phase, modelo.total.meta || null), [modelo.total.meta, phase, state]);
+  // N39: en un estudio de varias ciudades el mapa se mira ciudad por ciudad, con la `ciudad` de la dirección.
+  const ciudades = useMemo(() => ciudadesDeLaMuestra(modelo.bloques), [modelo.bloques]);
+  const [ciudadPedida, escribirCiudad] = useCiudad();
+  const ciudad = ciudades.length > 1 ? ciudadElegida(ciudades, ciudadPedida) : null;
   const navigate = useNavigate();
   const abrirHojasDeRuta = () => navigate("/hojas-ruta?seccion=muestra");
   const conViviendas = modelo.total.viviendas != null;
@@ -50,6 +61,9 @@ function MetasTabImpl({
     );
   }
 
+  // Envío por cuotas declaradas (N29): no hay muestra de manzanas; la meta es la de cada sede o zona.
+  if (!modelo.disponible && declaradas) return <MetasDeCuotasDeclaradas modelo={declaradas} />;
+
   if (!modelo.disponible) {
     return (
       <section className="mon-mod mon-mod--vacio" data-audit-ready="vacio:sin-muestra" aria-label="Metas y muestra">
@@ -61,7 +75,7 @@ function MetasTabImpl({
             titulo="Sin muestra de Hojas de ruta"
             descripcion="La meta y las UMP salen de la muestra que se arma en Hojas de ruta."
             accion={
-              <button type="button" className="mon-mod-boton" onClick={abrirHojasDeRuta}>Abrir Hojas de ruta</button>
+              <AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" />
             }
           />
         </div>
@@ -180,8 +194,18 @@ function MetasTabImpl({
         data-qa-geometry-member="mapa"
         titulo="Manzanas de la muestra"
         tituloId="mon-mod-mapa"
+        acciones={ciudad ? (
+          <PulsoSelect
+            size="sm"
+            ariaLabel="Ciudad"
+            className="mon-mod-mapa-ciudad"
+            value={ciudad.codigo}
+            onValueChange={(valor) => escribirCiudad(valor)}
+            options={ciudades.map((item) => ({ value: item.codigo, label: `${item.nombre}, ${fmt(item.manzanas)} manzanas`, textValue: item.nombre }))}
+          />
+        ) : undefined}
       >
-        <MapaDeLaMuestra bloques={modelo.bloques} avance={avance} />
+        <MapaDeLaMuestra bloques={modelo.bloques} avance={avance} ciudad={ciudad} />
       </BloqueDeMonitoreo>
     </section>
   );

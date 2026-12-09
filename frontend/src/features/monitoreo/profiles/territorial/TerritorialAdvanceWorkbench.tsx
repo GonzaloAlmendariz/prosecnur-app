@@ -915,7 +915,7 @@ function TerritorialUmpGpsResponses({
     <section className="mon-territorial-ump-responses" aria-label="Respuestas GPS de la UMP seleccionada">
       <header>
         <span><MapPin size={14} /> GPS Kobo</span>
-        <strong>{loading ? "Cargando puntos..." : `${formatMetric(rows.length)} puntos vinculados`}</strong>
+        <strong>{loading ? "Cargando puntos…" : `${formatMetric(rows.length)} puntos vinculados`}</strong>
       </header>
       <div>
         {visibleRows.length ? visibleRows.map((point, index) => {

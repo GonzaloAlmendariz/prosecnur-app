@@ -12,20 +12,11 @@ import "./styles/accesosTablero.css";
 
 const miles = (n: number) => n.toLocaleString("es-PE");
 
-const ESTADO: Record<string, { rotulo: string; tono?: "aviso" | "listo" }> = {
-  draft: { rotulo: "Borrador" },
-  prepared: { rotulo: "Preparados", tono: "listo" },
-  handed_off: { rotulo: "Entregados", tono: "listo" },
-  stale: { rotulo: "Desactualizados", tono: "aviso" },
-};
-
-export function CifrasDeAccesos({ aulas, conAcceso, canal, estado }: {
-  aulas: number;
-  conAcceso: number;
-  canal: string;
-  estado: string | null;
-}) {
-  const e = estado ? ESTADO[estado] : null;
+/**
+ * Solo cifras (auditoría M4, 09-12): el canal ya se elige en el panel de al lado y el estado de los accesos
+ * va como chip en la cabecera de la pestaña. Se pinta una vez, en Canales, la primera pestaña de Accesos.
+ */
+export function CifrasDeAccesos({ aulas, conAcceso }: { aulas: number; conAcceso: number }) {
   return (
     <CifrasEnTarjeta
       grupo="material-campo/aulas/accesos/cifras"
@@ -35,12 +26,6 @@ export function CifrasDeAccesos({ aulas, conAcceso, canal, estado }: {
           id: "acceso", rotulo: "Con acceso", valor: miles(conAcceso), de: aulas,
           avance: { valor: conAcceso, total: aulas, etiqueta: "Aulas con acceso" },
         },
-        { id: "canal", rotulo: "Canal", valor: <span className="rec-acc-canal">{canal}</span>, nota: "de dónde salen los enlaces" },
-        {
-          id: "estado", rotulo: "Estado", valor: <span className="rec-acc-canal">{e?.rotulo ?? "Sin preparar"}</span>,
-          nota: e ? "de los accesos guardados" : "todavía no se guarda nada",
-          tono: e?.tono ?? "aviso",
-        },
       ]}
     />
   );
@@ -48,8 +33,8 @@ export function CifrasDeAccesos({ aulas, conAcceso, canal, estado }: {
 
 const CHEQUEOS = [
   { id: "plataforma", titulo: "La plataforma lo permite", detalle: "El formulario existe, acepta respuestas y admite el enlace por aula." },
-  { id: "pulso", titulo: "Pulso ya sabe hacerlo", detalle: "Hay una implementación para este canal en esta versión de la app." },
-  { id: "version", titulo: "Esta versión lo autoriza", detalle: "La política de la versión deja usar el canal para un operativo real." },
+  { id: "pulso", titulo: "La app arma los enlaces", detalle: "Esta versión de la app genera el enlace de cada aula para este canal." },
+  { id: "version", titulo: "Apto para un operativo real", detalle: "El canal se puede usar con encuestas reales, no solo de prueba." },
 ] as const;
 
 /** Antes de comprobar: lo que se va a mirar, con su estado y una sola acción. */

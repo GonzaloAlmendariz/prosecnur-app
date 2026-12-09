@@ -156,6 +156,20 @@ describe("fichasDelLote", () => {
     expect(fichasDelLote(unidades, "reemplazos").map((f) => f.unitId)).toEqual(["r1"]);
     expect(conteoPorFiltro(unidades)).toEqual({ todas: 11, titulares: 9, reemplazos: 1, adicionales: 1 });
   });
+
+  it("trae facultad, docente y la titular a la que reemplaza, por id o por referencia", () => {
+    const conDatos = [
+      u("t1", "titular", { legacy_ref: "CH 1", faculty: "Derecho", teacher: "Ana Ruiz", course_name: "Penal I", replacement_for: "CH 1" }),
+      u("r1", "chain_reserve", { legacy_ref: "R 1.1", replacement_for: "CH 1" }),
+      u("r2", "chain_reserve", { legacy_ref: "R 1.2", replacement_for: "t1" }),
+      u("r3", "chain_reserve", { legacy_ref: "R 9.1", replacement_for: "AULA-9" }),
+    ];
+    const [t, r1, r2, r3] = fichasDelLote(conDatos);
+    expect(t).toMatchObject({ facultad: "Derecho", docente: "Ana Ruiz", curso: "Penal I", reemplazaA: "" });
+    expect(r1.reemplazaA).toBe("CH 1");
+    expect(r2.reemplazaA).toBe("CH 1");
+    expect(r3.reemplazaA).toBe("AULA-9");
+  });
 });
 
 describe("Sheets del estudio", () => {
