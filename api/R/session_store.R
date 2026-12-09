@@ -1350,6 +1350,11 @@ estudio_processing_filter_sources <- function(sid, data_sources = NULL, inst_sou
   if (!estudio_is_independent_siblings(sid)) {
     return(list(data_sources = ds, inst_sources = is_))
   }
+  # La base panel derivada (ADR 0142) reúne todas las mediciones: no se filtra como una medición hermana más.
+  if (identical(names(ds), "panel") && exists(".analitica_base_derivada", mode = "function") &&
+      identical(tryCatch(.analitica_base_derivada(sid), error = function(e) NULL), "panel")) {
+    return(list(data_sources = ds, inst_sources = is_))
+  }
   active <- estudio_active_base(sid)
   if (is.null(active) || !nzchar(active)) {
     return(list(data_sources = list(), inst_sources = list()))

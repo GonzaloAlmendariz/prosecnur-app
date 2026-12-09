@@ -72,8 +72,13 @@ ANALITICA_BASE_PANEL <- "panel"
   cfg_all <- .analitica_get_config(sid)
   panel_cfg <- cfg_all$panel %||% list()
   src <- .analitica_panel_load_sources(sid, cfg_all)
-  firma <- .analitica_panel_firma(panel_cfg, src$data_sources)
   s <- session_get(sid, required = FALSE)
+  # El contrato de cada medición (códigos excluidos, reglas de denominador) se aplica antes de ensanchar, mientras
+  # las variables conservan su nombre original y sus dependencias de elegibilidad.
+  contratadas <- instrument_analysis_apply_sources(s %||% list(), src$data_sources, src$inst_sources)
+  src$data_sources <- contratadas$data_sources
+  src$inst_sources <- contratadas$inst_sources
+  firma <- .analitica_panel_firma(panel_cfg, src$data_sources)
   memo <- (s %||% list())$analitica_panel_derivada_memo
   if (is.list(memo) && identical(memo$firma, firma)) return(memo$valor)
 
