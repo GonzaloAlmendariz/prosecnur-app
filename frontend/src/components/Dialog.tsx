@@ -200,6 +200,37 @@ export function resolverRetornoDeFoco(
   return candidato && candidato.isConnected ? candidato : null;
 }
 
+/** Campos que reciben el foco inicial de un overlay: los que se llenan, no los que actúan. */
+const CAMPO_INICIAL =
+  'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [role="combobox"]:not([aria-disabled="true"]), [contenteditable="true"]';
+
+/**
+ * Foco inicial de un overlay (B2 de las mejoras finas, 9 dic 2026). Radix lo
+ * pone en el primer elemento tabulable, que en el kit es siempre la X de la
+ * cabecera: el usuario abría un diálogo y lo primero que veía era la ayuda
+ * "Cerrar" con su objeto encima del contenido. El orden es:
+ *
+ * 1. lo que el propio contenido pida (`data-autofocus` o `autofocus`);
+ * 2. el primer campo del cuerpo (o del stepper), que es lo que se va a llenar;
+ * 3. si no hay campo, el marco del diálogo, que se nombra por su título. Un
+ *    botón nunca recibe el foco solo: en una confirmación, la acción no se
+ *    dispara con un Enter distraído.
+ *
+ * Devuelve el elemento a enfocar; `contenido` cuando no hay nada mejor.
+ */
+export function focoInicialDeOverlay(contenido: HTMLElement): HTMLElement {
+  const pedido = contenido.querySelector<HTMLElement>("[data-autofocus], [autofocus]");
+  if (pedido) return pedido;
+  const zonas = contenido.querySelectorAll<HTMLElement>(".pulso-dialog__stepper, .pulso-dialog__body");
+  for (const zona of Array.from(zonas)) {
+    const campo = Array.from(zona.querySelectorAll<HTMLElement>(CAMPO_INICIAL)).find(
+      (el) => !el.closest("[hidden], [inert], [aria-hidden='true']") && el.tabIndex >= 0,
+    );
+    if (campo) return campo;
+  }
+  return contenido;
+}
+
 /** Cuánto se vigila el destino del foco tras devolverlo (ms). */
 const VIGILANCIA_RETORNO_MS = 1000;
 
@@ -341,9 +372,13 @@ function OverlayRender({
   const retorno = useRef<HTMLElement | null>(null);
   const alternativa = useRef(returnFocusTo);
   alternativa.current = returnFocusTo;
-  const alAbrirFoco = useCallback(() => {
+  const alAbrirFoco = useCallback((event: Event) => {
     const activo = document.activeElement;
     retorno.current = activo instanceof HTMLElement && activo !== document.body ? activo : null;
+    const nodo = contenido.current;
+    if (!nodo) return;
+    event.preventDefault();
+    focoInicialDeOverlay(nodo).focus({ preventScroll: true });
   }, []);
   const alCerrarFoco = useCallback((event: Event) => {
     const destino = resolverRetornoDeFoco(retorno.current, alternativa.current, document);
@@ -440,7 +475,9 @@ function OverlayRender({
             enDialogo
             className="pulso-dialog__head"
             data-qa-geometry-member=""
-            icono={icon ? (
+            // B3 (9 dic 2026): el recuadro con ícono solo cuando dice algo: en un asistente de varios pasos ancla el
+            // recorrido y en tono aviso o peligro anuncia la consecuencia. En un diálogo común competía con el título.
+            icono={icon && (stepper || tono !== "modulo") ? (
               <span
                 className={unirClases(
                   "pulso-dialog__tile",

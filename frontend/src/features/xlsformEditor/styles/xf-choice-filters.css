@@ -450,9 +450,6 @@
   --xcf-t: 170ms;
 }
 .xcf-dialogo-kit code { font-family: var(--xcf-mono); font-size: var(--pulso-type-caption-size); }
-.xcf-pasos { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
-.xcf-pasos .is-actual { color: var(--xcf-acento); font-weight: var(--pulso-weight-semibold); }
-.xcf-pasos .is-hecho { color: var(--pulso-text-soft); }
 .xcf-dialogo-kit__cuerpo { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .xcf-llamado {
   display: flex;
