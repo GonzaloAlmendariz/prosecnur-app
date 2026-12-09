@@ -32,11 +32,11 @@ describe("calendarioDeLaCampana", () => {
     expect(cal.sinFecha.map((e) => e.sendId)).toEqual(["recordatorio-3"]);
   });
 
-  it("arma semanas completas de lunes a domingo y marca hoy", () => {
+  it("arma al menos cinco semanas de lunes a domingo y marca hoy", () => {
     const cal = calendarioDeLaCampana(cronograma, "mail-a", { verOtras: false, hoy: "2026-12-04" });
     expect(cal.semanas.every((s) => s.length === 7)).toBe(true);
     expect(cal.semanas[0][0].fecha).toBe("2026-11-30");
-    expect(cal.semanas[cal.semanas.length - 1][6].fecha).toBe("2026-12-13");
+    expect(cal.semanas[cal.semanas.length - 1][6].fecha).toBe("2027-01-03");
     expect(cal.semanas.flat().filter((d) => d.esHoy).map((d) => d.fecha)).toEqual(["2026-12-04"]);
   });
 
