@@ -51,6 +51,15 @@ Las bases de Procesamiento de este proyecto son las de la auditoría canónica y
 | A4 | "El facultad sale del plan de cursos-horario" (artículo fijo en masculino). | `porFacultadModelo.ts` | derivado al hilo de Monitoreo |
 | A5 | Los hechos del proyecto que lee el Home siguen trayendo la Bitácora (retirada por el ADR 0124), y Material publica `with_link 0` junto a una campaña con 4 de 4 con enlace. | `project_overview.R` | nota: no se ve en pantalla |
 
+## Estudio multiactor (proyecto de referencia anonimizado)
+
+Monitoreo reporta 4 públicos con meta 287 y 188 efectivas; la base de Procesamiento (172 registros) se cargó directo desde la plataforma y no pasa por Monitoreo, así que no se compara.
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| M1 | El Home decía "188 de 287 efectivas" sin decir cuánto falta: la cifra "faltan" sin compensar entre públicos ya la sabía leer la tarjeta, pero nadie la publicaba. Con Egresados en 157 de 108, meta menos efectivas daría 99 cuando faltan 148. | `monitoreo_overview_facts.R` (`.monitoreo_overview_faltan`) y `project_overview.R` | hecho, test en `test-flujo-entre-modulos.R` con las cifras del recorrido |
+| M2 | El tipo se llama "Aulas universitarias" en la Ficha y "Cursos-horario" en la tarjeta de Monitoreo del Home y en el modo de Monitoreo; "Multiactor" coincide en los tres. | `copiaDelEstudio.ts`, `moduleCardModel.ts`, `modules.ts` | bloqueado: propuesta para Gonzalo (un nombre por tipo, como el de un nombre por módulo del 08-12) |
+
 Notas del recorrido:
 
 - Carga dice "Formulario cargado (XLSForm)" también cuando el formulario vino del editor. Menor; queda como nota.
