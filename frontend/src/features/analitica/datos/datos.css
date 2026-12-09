@@ -76,7 +76,8 @@
 /* Las columnas del prototipo: entra, código, etiqueta, tipo, con dato y opciones. */
 .datos-tabla {
   /* El código cabe entero en una línea hasta unos 22 caracteres (H2 del QA): "time_consent_start" no parte. */
-  --datos-columnas: 52px minmax(120px, 184px) minmax(0, 1fr) 120px minmax(112px, 140px) 64px;
+  /* R23: código hasta 160 y con dato hasta 128; lo que sobra es de la etiqueta. */
+  --datos-columnas: 52px minmax(120px, 160px) minmax(0, 1fr) 112px minmax(112px, 128px) 64px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -189,11 +190,17 @@
 }
 
 .datos-celda-etiqueta b {
+  /* R23 (2026-12-09): un texto de pregunta largo partía la fila en 10 a 13 líneas; queda en tres. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
   line-height: 1.35;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .datos-notas {

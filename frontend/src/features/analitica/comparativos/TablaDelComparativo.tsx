@@ -150,7 +150,7 @@ export function TablaDelComparativo({
                       checked={elegida}
                       disabled={!f.seleccionable}
                       ariaLabel={`Incluir en el comparativo: ${etiqueta}`}
-                      className="analitica-interruptor"
+                      className="analitica-interruptor pulso-switch--sm"
                       onToggle={() => onAlternar(f.clave)}
                     />
                   </span>
@@ -164,7 +164,7 @@ export function TablaDelComparativo({
                         onFoco(claveDeFoco(f));
                       }}
                     >
-                      <b>{etiqueta}</b>
+                      <b title={etiqueta}>{etiqueta}</b>
                     </button>
                     <small>
                       {tituloDeSeccion(f.seccion)}
@@ -180,7 +180,9 @@ export function TablaDelComparativo({
                       title={`${nombreDe(c.base)}: ${TEXTO_COBERTURA[c.estado]}`}
                     >
                       <IconoCelda estado={c.estado} />
-                      {TEXTO_CELDA[c.estado]}
+                      {/* R26 (2026-12-09): la celda solo escribe la excepción; "Comparable" queda en el visto y para el
+                          lector de pantalla, así la fila normal no repite la palabra en cada base. */}
+                      {c.estado === "comparable" ? <span className="pulso-sr-only">{TEXTO_CELDA[c.estado]}</span> : TEXTO_CELDA[c.estado]}
                     </span>
                   ))}
                 </div>

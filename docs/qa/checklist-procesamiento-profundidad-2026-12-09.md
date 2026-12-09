@@ -78,10 +78,12 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | N.° | Qué | Dónde vive | Estado |
 |---|---|---|---|
 | R22 | "El plan de gráficos cambió al abrirlo": caja flotante de siete líneas con comillas angulares que tapa contenido | graficos/avisosPlan.ts, GraficosLibrariesHost.tsx | Hecho: el toast ya se cerraba solo a los 10 s; ahora no copia el primer aviso, dice cuántos son y lleva la acción "Ver en Avisos", que abre Láminas con el panel. Prueba en avisosPlan.test.ts |
-| R23 | Etiqueta en columna angosta partida en 10 a 13 líneas (Variables, Comparativos, Libro de códigos) | analitica/ | Pendiente |
+| R23 | Etiqueta en columna angosta partida en 10 a 13 líneas (Variables, Comparativos, Libro de códigos) | analitica/datos, libro, comparativos | Hecho: columnas de etiqueta y pregunta más anchas, texto cortado a 3 líneas con el texto entero en el title. Visto en acrconta_mazo (estudiantes) |
 | R24 | Barra del informe con doce elementos; píldora de formato que deja leer "F"; "Cobertura" cambia de texto | graficos/laminas/BarraLaminas.tsx | Pendiente |
 | R25 | Índice de capítulos de Informe corta a 15 caracteres; filtros y datos con el mismo estilo | graficos/informe | Pendiente |
-| R26 | "Comparable" repetido cuatro veces por fila | analitica/comparativos | Pendiente |
+| R26 | "Comparable" repetido cuatro veces por fila | analitica/comparativos/TablaDelComparativo.tsx | Hecho: la celda comparable muestra solo el ícono (el texto queda para lector de pantalla); las no comparables siguen diciendo la causa |
+| R26b | (Hallado al revisar R23) Los interruptores de Variables excluidas, Ponderación y Comparativos crecieron a 44 px tras F5 | analitica/ (`pulso-switch--sm`) | Hecho: todos los `analitica-interruptor` usan el tamaño chico del kit |
+| R26c | (Hallado al revisar R23) La banda decía "52 casos recibidos" (docentes) con estudiantes (172) como base activa | `api/R/sesion_filas_base_activa.R`, `router_sistema.R` | Hecho: `active_data_rows` cuenta la base activa; test-sesion-filas-base-activa.R |
 | R27 | "Reemplazar las 67 láminas" es un botón neutro | graficos/plantillas | Pendiente |
 | R28 | Dos selectores distintos en Reglas | graficos/estilo | Pendiente |
 | R29 | Dos vacíos en Cruces sin variables | analitica/cruces | Pendiente |
