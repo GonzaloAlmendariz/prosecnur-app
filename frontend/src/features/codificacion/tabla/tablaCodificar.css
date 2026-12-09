@@ -31,6 +31,7 @@
   border: 0;
   border-radius: calc(var(--pulso-control-radius) - 2px);
   background: transparent;
+  box-shadow: none; /* sin la sombra del hover global bajo una opción sin fondo */
   color: var(--pulso-text-soft);
   font: inherit;
   font-size: var(--pulso-type-eyebrow-size);

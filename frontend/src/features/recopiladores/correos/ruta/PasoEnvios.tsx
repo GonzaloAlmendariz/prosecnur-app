@@ -11,7 +11,7 @@ import { PulsoButton, PulsoButtonEnlace } from "../../../../components/PulsoButt
 import { fechaConHora, fechaCorta } from "../../../../lib/formatoFecha";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { ExternalLink, FilePen } from "../../../../vendor/lucide-react";
-import { cargaVigente, envioEnCamino, remitenteListo, rotuloDelBorrador } from "./modeloRuta";
+import { cargaVigente, destinatariosDelEnvio, envioEnCamino, remitenteListo, rotuloDelBorrador } from "./modeloRuta";
 import { textoDeError } from "./useAccion";
 
 type Props = { estado: EstadoDeLaRuta; onCambio: () => void };
@@ -22,7 +22,7 @@ export function PasoEnvios({ estado, onCambio }: Props) {
   return (
     <div className="rec-ruta-bloque">
       <p className="rec-ruta-texto">
-        Cada envío se crea como borrador en Mailchimp, dirigido a la etiqueta "{estado.etiqueta_publico}". La app no lo
+        Cada envío de la campaña, la invitación y cada recordatorio, se crea como borrador en Mailchimp. La app no lo
         envía: ábrelo en Mailchimp, revísalo y pulsa Send, o Schedule para la fecha del envío.
       </p>
       {falta ? <p className="rec-ruta-nota">{falta}</p> : null}
@@ -43,7 +43,7 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
   const vivo = b && st !== "borrado";
   const enCamino = envioEnCamino(envio);
   const recordatorio = envio.kind === "recordatorio";
-  const sinRespuestas = recordatorio && estado.contactos.respondieron == null;
+  const destinatarios = destinatariosDelEnvio(estado, envio);
   const revisionPendiente = envio.revision != null && !envio.revision.listo;
 
   const crear = async () => {
@@ -81,14 +81,10 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
           {rotuloDelBorrador(envio)}
         </span>
       </div>
+      <p className="rec-ruta-nota">{destinatarios.texto}</p>
       {detalle ? <p className="rec-ruta-nota">{detalle}</p> : null}
       {revisionPendiente ? <p className="rec-ruta-nota">Este envío tiene puntos por corregir en la Revisión del editor.</p> : null}
-      {sinRespuestas && !enCamino ? (
-        <Alert kind="warn">
-          Antes de crear este recordatorio, marca en Mailchimp a quienes ya respondieron (paso "Quién respondió"): si no,
-          les llega también a ellos.
-        </Alert>
-      ) : null}
+      {destinatarios.aviso ? <Alert kind="warn">{destinatarios.aviso}</Alert> : null}
       <div className="rec-ruta-acciones">
         {!enCamino ? (
           <PulsoButton

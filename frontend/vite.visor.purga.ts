@@ -72,10 +72,9 @@ export function podarHojaDelVisor(): Plugin {
       raiz.walkRules((r) => {
         const parent = (r as unknown as { parent?: Nodo }).parent;
         if (parent?.type === "atrule" && /keyframes$/.test(String(parent.name))) return;
-        const partes = String(r.selector).split(",");
-        const vivos = partes.filter((s) => [...s.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].every((m) => claseViva(m[1])));
-        if (vivos.length === 0) r.remove();
-        else if (vivos.length < partes.length) r.selector = vivos.join(",");
+        const podado = podarSelector(String(r.selector), claseViva);
+        if (podado === null) r.remove();
+        else r.selector = podado;
       });
       raiz.walk((n) => {
         if (n.type === "atrule" && n.nodes && n.nodes.length === 0 && /^(media|supports|layer)$/.test(String(n.name))) n.remove();
@@ -83,4 +82,47 @@ export function podarHojaDelVisor(): Plugin {
       hoja.source = raiz.toString();
     },
   };
+}
+
+/** Parte un selector por sus comas de primer nivel: las de `:is(.a, .b)` o `:not(.a, .b)` quedan dentro de su parte. */
+export function partesDelSelector(selector: string): string[] {
+  const partes: string[] = [];
+  let hondo = 0;
+  let desde = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const c = selector[i];
+    if (c === "(" || c === "[") hondo++;
+    else if (c === ")" || c === "]") hondo = Math.max(0, hondo - 1);
+    else if (c === "," && hondo === 0) {
+      partes.push(selector.slice(desde, i));
+      desde = i + 1;
+    }
+  }
+  partes.push(selector.slice(desde));
+  return partes;
+}
+
+/** Las clases que una parte exige: las de fuera de paréntesis. Las de `:is()`, `:where()`, `:not()` o `:has()` no se
+ *  exigen (una alternativa muerta de `:is()` no mata a las otras; una clase muerta en `:not()` no impide nada). */
+function clasesExigidas(parte: string): string[] {
+  let afuera = "";
+  let hondo = 0;
+  for (const c of parte) {
+    if (c === "(") hondo++;
+    else if (c === ")") hondo = Math.max(0, hondo - 1);
+    else if (hondo === 0) afuera += c;
+  }
+  return [...afuera.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
+}
+
+/**
+ * Lo que queda de un selector tras quitar las partes que exigen una clase muerta, o `null` si no queda ninguna. Partir
+ * por toda coma rompía `:is(.tb-segmentado, .tb-mapa-medida) > button.is-activo`: quedaba `.tb-mapa-medida) > button…`,
+ * un selector inválido que el navegador descarta entero (el segmentado del mapa publicado perdía la opción elegida).
+ */
+export function podarSelector(selector: string, claseViva: (clase: string) => boolean): string | null {
+  const partes = partesDelSelector(selector);
+  const vivas = partes.filter((p) => clasesExigidas(p).every(claseViva));
+  if (vivas.length === 0) return null;
+  return vivas.length === partes.length ? selector : vivas.join(",");
 }

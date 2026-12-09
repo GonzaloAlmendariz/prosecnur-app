@@ -27,12 +27,15 @@ export function UniversityTabHeader({
   pestanaN,
   pestanaDe,
   pasos = [],
+  onElegirPaso,
 }: {
   tab: CalcMuestraSidebarTab;
   seccion?: string;
   pestanaN?: number;
   pestanaDe?: number;
   pasos?: readonly PasoDeSeccion[];
+  /** Abre la pestaña del paso: la barra de pasos se lee como pestañas (09-12-2026). */
+  onElegirPaso?: (pasoId: string) => void;
 }) {
   const titulo = seccion ?? "Cálculo de muestra";
   return (
@@ -46,7 +49,7 @@ export function UniversityTabHeader({
         estado={ESTADO[tab.status]}
         detalle={tab.detail}
       />
-      {pasos.length > 1 && <PasosDeSeccion titulo={titulo} pasos={pasos} />}
+      {pasos.length > 1 && <PasosDeSeccion titulo={titulo} pasos={pasos} onElegir={onElegirPaso} />}
     </>
   );
 }

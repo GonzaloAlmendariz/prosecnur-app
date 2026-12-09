@@ -59,7 +59,8 @@ describe("Barridos por grupo › Selección", () => {
     expect(pasos).toBeGreaterThan(selector);
   });
 
-  it("los pasos son los de la sección, el actual marcado, y no navegan", () => {
+  // Desde el 09-12-2026 cada paso abre su pestaña (Gonzalo: hacer clic en la barra no cambiaba la vista).
+  it("los pasos son los de la sección, el actual marcado, y cada uno es un botón", () => {
     const html = vista("seleccion-sorteo");
     const pasos = html.slice(html.indexOf('class="cmg-pasos"'), html.indexOf("</ol>", html.indexOf('class="cmg-pasos"')));
     expect(pasos).toContain("Archivo");
@@ -67,7 +68,7 @@ describe("Barridos por grupo › Selección", () => {
     expect(pasos).toContain("Resumen");
     expect(pasos).toContain("Unidades");
     expect(pasos).toMatch(/aria-current="step"[^>]*>[\s\S]*Selección aleatoria/);
-    expect(pasos).not.toContain("<button");
+    expect(pasos.match(/<button/g)).toHaveLength(4);
     expect(pasos).not.toContain("<a ");
   });
 

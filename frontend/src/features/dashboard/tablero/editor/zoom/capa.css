@@ -120,6 +120,13 @@
   min-height: 0;
 }
 
+/* El mapa guardado más chico que su mínimo tampoco sale de su cuerpo: su piso de dibujo (`--tb-mapa-min`, 160 a 220 px)
+   lo empujaba hacia abajo y la escala, el zoom y "Otras" pisaban el pie del bloque. Se dibuja más chico, entero. */
+.tablero-celda[data-fuera-de-limite] .tb-mapa {
+  --tb-mapa-min: 0px;
+  min-height: 0;
+}
+
 /* Por debajo del anillo mínimo de la dona (120 px de alto), la cifra del centro no cabe en el hueco y pisaba el anillo:
    se guarda (la leyenda lleva las mismas cifras). */
 @container tbdona (max-height: 119px) {

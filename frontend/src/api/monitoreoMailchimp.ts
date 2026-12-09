@@ -111,6 +111,14 @@ export type MonitoreoMailchimpEnvio = MonitoreoMailchimpCifrasEnvio & {
   /** Público mayoritario de los destinatarios (por token). */
   actor: string;
   por_actor: MonitoreoMailchimpEnvioPorActor[];
+  /**
+   * Envío del plan de Material de campo al que pertenece la campaña de Mailchimp (vacíos si se armó a mano): la
+   * campaña de correo, el envío, su rótulo ("Recordatorio 2") y el grupo de la prueba de horarios ("A" o "B").
+   */
+  campana?: string;
+  send_id?: string;
+  rotulo?: string;
+  grupo?: string;
 };
 
 export type MonitoreoMailchimpInvalidoFila = {
@@ -252,6 +260,10 @@ function envio(r: Record<string, unknown>): MonitoreoMailchimpEnvio {
     orden,
     actor: texto(r.actor),
     por_actor: lista(r.por_actor).map((a) => ({ ...cifrasEnvio(a), actor: texto(a.actor) || "Sin público" })),
+    campana: texto(r.campana),
+    send_id: texto(r.send_id),
+    rotulo: texto(r.rotulo),
+    grupo: texto(r.grupo),
   };
 }
 

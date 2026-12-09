@@ -257,7 +257,7 @@
 .rec-aul-enlace .rec-aul-kv { flex: 1 1 220px; }
 
 .rec-vinculacion-tabla tr:has(.rec-aul-etiqueta) > td { vertical-align: middle; }
-.rec-aul-vinculacion-enlace { max-width: 0; width: 46%; }
+.rec-aul-vinculacion-enlace { max-width: 0; width: 46%; min-width: 16ch; } /* a 1024 quedaba en "http…" (36 px) */
 .rec-aul-vinculacion-enlace > span {
   display: block;
   overflow: hidden;

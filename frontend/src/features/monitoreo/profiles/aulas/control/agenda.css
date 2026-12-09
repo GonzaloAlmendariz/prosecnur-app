@@ -375,6 +375,15 @@
   white-space: nowrap;
 }
 
+/* La tarjeta angosta (1024: 126 px) dice lo corto; el estado ya lo dice el color del borde. */
+.aulas-ag-cita { container: aulas-ag-cita / inline-size; }
+.aulas-ag-estado-corto { display: none; }
+
+@container aulas-ag-cita (max-width: 150px) {
+  .aulas-ag-estado-largo { display: none; }
+  .aulas-ag-estado-corto { display: inline; }
+}
+
 .aulas-ag-cita[data-estado="aplicada"] .aulas-ag-estado { color: var(--aulas-ag-ok); }
 .aulas-ag-cita[data-estado="sin-parte"] .aulas-ag-estado { color: var(--aulas-ag-aviso); }
 .aulas-ag-cita[data-estado="vencida"] .aulas-ag-estado { color: var(--aulas-ag-riesgo); }

@@ -54,7 +54,9 @@ export function tasaConBase(
 
 // ---------- Rótulos ----------
 
-export function etiquetaTipoEnvio(envio: Pick<MonitoreoMailchimpEnvio, "tipo" | "orden">): string {
+export function etiquetaTipoEnvio(envio: Pick<MonitoreoMailchimpEnvio, "tipo" | "orden"> & Partial<Pick<MonitoreoMailchimpEnvio, "rotulo" | "grupo">>): string {
+  // Envío del plan de Material de campo: su rótulo, y el grupo si la prueba de horarios lo partió.
+  if (envio.rotulo) return envio.grupo ? `${envio.rotulo}, grupo ${envio.grupo}` : envio.rotulo;
   if (envio.orden != null && envio.orden >= 1) {
     return envio.orden === 1 ? "Invitación" : `Recordatorio ${cifra(envio.orden - 1)}`;
   }

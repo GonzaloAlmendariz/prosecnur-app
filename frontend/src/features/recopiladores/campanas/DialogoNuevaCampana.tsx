@@ -180,19 +180,39 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
     if (presets.length) setOrigen((o) => (o === ORIGEN_EN_BLANCO ? presets[0].preset_id : o));
   }, [presets]);
 
+  // Un tipo que el estudio ya no admite (el telefónico con su campaña creada) no se elige: su tarjeta dice la causa
+  // y el pie no pide cambiar el nombre de algo que no se puede crear.
+  const sePuedeCrear = (t: TipoDeCampana) => !registro || disponibilidadDe(registro, t).disponible;
   const elegir = (t: TipoDeCampana) => {
-    if (!TIPOS.includes(t)) return;
+    if (!TIPOS.includes(t) || !sePuedeCrear(t)) return;
     setTipo(t);
     setError("");
     const deAcreditacion = proposito === "acreditacion" ? NOMBRE_DE_ACREDITACION[t] : undefined;
     setNombre(deAcreditacion ?? (t === "aulas" ? NOMBRE_CAMPANA_AULAS : t === "territorial" ? NOMBRE_CAMPANA_TERRITORIAL : t === "telefonica" ? NOMBRE_CAMPANA_TELEFONICA : ""));
     if (t === "telefonica" && rondasLibres.length === 1) setRondaElegida(rondasLibres[0].id);
   };
+  // El registro se relee tras crear una campaña: si el tipo elegido dejó de estar disponible, se suelta.
+  useEffect(() => {
+    if (tipo && !sePuedeCrear(tipo)) setTipo(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- depende del registro, no de la función
+  }, [registro, tipo]);
   // Abierto desde el vacío de la lista con un tipo ya elegido: se elige al abrir, una vez.
   useEffect(() => {
     if (abierto && tipoInicial && !tipo) elegir(tipoInicial);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al abrir
   }, [abierto, tipoInicial]);
+
+  // Un estudio que ofrece un solo tipo, y ese tipo se puede crear: queda elegido al abrir (pedir que se elija
+  // la única opción era un paso sin decisión).
+  const unicoTipo = (() => {
+    if (!registro) return null;
+    const ofrecidos = TIPOS.filter((t) => disponibilidadDe(registro, t).del_estudio !== false);
+    return ofrecidos.length === 1 && disponibilidadDe(registro, ofrecidos[0]).disponible ? ofrecidos[0] : null;
+  })();
+  useEffect(() => {
+    if (abierto && unicoTipo && !tipo && !tipoInicial) elegir(unicoTipo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al abrir o cuando llega el registro
+  }, [abierto, unicoTipo]);
 
   const problema = nombre.trim() ? problemaDelNombre(nombre) ?? (tipo === "correo" ? problemaDelActor(actor) : null) : null;
   // F1: el nombre no se repite; la campaña que ya lo usa se ofrece para abrirla.
@@ -200,8 +220,14 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
   // F12: por qué «Crear campaña» todavía no se puede pulsar, dicho junto al botón.
   const faltaFase = tipo === "territorial" && eleccion.tipo === "elegir" && !fase;
   const faltaRonda = tipo === "telefonica" && rondasLibres.length > 0 && !ronda;
+  // Ningún tipo del estudio se puede crear (p. ej. el telefónico ya tiene su campaña): no hay nada que elegir, y cada
+  // tarjeta ya dice su causa.
+  const ningunoDisponible = Boolean(registro) && TIPOS.every((t) => {
+    const d = disponibilidadDe(registro as RegistroDeCampanas, t);
+    return d.del_estudio === false || !d.disponible;
+  });
   const motivo = !tipo
-    ? "Elige un tipo para seguir."
+    ? ningunoDisponible ? "Este estudio no admite otra campaña." : "Elige un tipo para seguir."
     : faltaFase
       ? "Elige de qué fase se lee la muestra."
       : faltaRonda

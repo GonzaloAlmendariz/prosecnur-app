@@ -31,7 +31,7 @@ COLLECTION_BARRIDO_BASE_VERSION <- "barrido_telefonico_base/v1"
   con_listado <- Filter(function(c) is.list(c) && is.data.frame(c$unidades) && nrow(c$unidades) > 0L, g$corridas)
   if (!length(con_listado)) {
     stop_api(409, "E_COLLECTION_BARRIDO_SIN_SELECCION",
-             "Falta la selección de Cálculo de muestra: corre la selección antes de armar la base de barrido.")
+             "Faltan los casos del barrido: sube la base del cliente en Origen › Casos o corre la selección de Cálculo de muestra.")
   }
   pedido <- .mtf_txt(componente_id)
   comps <- s$calc_muestra_estudio$componentes %||% list()
@@ -46,7 +46,7 @@ COLLECTION_BARRIDO_BASE_VERSION <- "barrido_telefonico_base/v1"
   if (length(ids) != 1L) {
     stop_api(409, if (length(ids)) "E_COLLECTION_BARRIDO_SELECCION_AMBIGUA" else "E_COLLECTION_BARRIDO_SIN_SELECCION",
              if (length(ids)) "Cálculo de muestra tiene más de una selección: indica de qué componente sale la base de barrido."
-             else "Falta la selección de Cálculo de muestra: corre la selección antes de armar la base de barrido.",
+             else "Faltan los casos del barrido: sube la base del cliente en Origen › Casos o corre la selección de Cálculo de muestra.",
              details = list(componentes = as.list(names(con_listado))))
   }
   list(id = ids[[1]], corrida = con_listado[[ids[[1]]]], marco = g$marcos[[ids[[1]]]], componente = comp_de(ids[[1]]))

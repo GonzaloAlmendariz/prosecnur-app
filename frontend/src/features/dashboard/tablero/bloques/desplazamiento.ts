@@ -17,6 +17,17 @@ import type { TipoBloque } from "../modelo/tipos";
 export const FILAS_QUE_SE_CUENTAN =
   ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila";
 
+/**
+ * Las filas del bloque. Una lista que muestra solo sus primeras filas (las áreas del mapa, con "Otras (9)") declara su
+ * total en `data-tb-filas`: contar sus filas visibles daba "2 áreas" al pie de un mapa de 11.
+ */
+export function contarFilas(el: HTMLElement): number {
+  const declaradas = [...el.querySelectorAll<HTMLElement>("[data-tb-filas]")];
+  const total = declaradas.reduce((s, l) => s + (Number(l.dataset.tbFilas) || 0), 0);
+  const sueltas = [...el.querySelectorAll(FILAS_QUE_SE_CUENTAN)].filter((f) => !declaradas.some((l) => l.contains(f))).length;
+  return total + sueltas;
+}
+
 /** Cómo se llaman las filas de cada tipo: singular y plural. */
 const NOMBRE_DE_FILAS: Partial<Record<TipoBloque, readonly [string, string]>> = {
   barras: ["opción", "opciones"],
@@ -96,7 +107,7 @@ export function useDesplazamiento(caja: RefObject<HTMLDivElement | null>, activo
         // En el lienzo el cuerpo no se desplaza (crece entero): ahí nada se cuenta.
         desplaza = desplaza || (rebasa && seDesplaza);
       }
-      const filas = desplaza ? el.querySelectorAll(FILAS_QUE_SE_CUENTAN).length : 0;
+      const filas = desplaza ? contarFilas(el) : 0;
       setEstado((e) => (e.desplaza === desplaza && e.filas === filas ? e : { desplaza, filas }));
     };
     const pedir = () => {
