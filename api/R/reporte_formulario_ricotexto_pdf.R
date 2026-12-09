@@ -20,6 +20,18 @@
     error = function(e) NA_real_)
 }
 
+# Parte `tk` en trozos que miden `w` o menos (al menos una letra por trozo).
+.form_pdf_rt_trozos <- function(tk, w, fs, cara) {
+  letras <- strsplit(tk, "")[[1]]
+  res <- character(0); acc <- ""
+  for (ch in letras) {
+    cand <- paste0(acc, ch)
+    ancho <- .form_pdf_medir_npc(cand, fs, cara)
+    if (nzchar(acc) && is.finite(ancho) && ancho > w) { res <- c(res, acc); acc <- ch } else acc <- cand
+  }
+  c(res, acc)
+}
+
 .form_pdf_rt_cara <- function(b, i) {
   if (b && i) "bold.italic" else if (b) "bold" else if (i) "italic" else "plain"
 }
@@ -48,6 +60,20 @@
                 u = isTRUE(r$u), fs = fs + (r$s %||% 0))
       f$w <- .form_pdf_medir_npc(tk, f$fs, .form_pdf_rt_cara(f$b, f$i))
       if (!is.finite(f$w)) f$w <- nchar(tk) * f$fs * 0.5 / .FORM_PDF_REGION_PT
+      # Una palabra mas ancha que la linea (un enunciado pegado sin espacios, una
+      # URL) se salia del recuadro: se parte por letras y cada trozo va en su
+      # propia linea, como hace `.form_pdf_wrap_fit()` con el texto sin formato.
+      if (f$w > w) {
+        trozos <- .form_pdf_rt_trozos(tk, w, f$fs, .form_pdf_rt_cara(f$b, f$i))
+        for (k in seq_along(trozos)) {
+          g <- f; g$t <- trozos[[k]]
+          g$w <- .form_pdf_medir_npc(g$t, g$fs, .form_pdf_rt_cara(g$b, g$i))
+          if (!is.finite(g$w)) g$w <- nchar(g$t) * g$fs * 0.5 / .FORM_PDF_REGION_PT
+          actual[[length(actual) + 1L]] <- g
+          if (k < length(trozos)) cerrar()
+        }
+        next
+      }
       actual[[length(actual) + 1L]] <- f
     }
   }
