@@ -59,7 +59,7 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | F2 | Cierre de Validación: la franja de cifras intermedia baja la primera tarjeta a y 360 (Analítica, y 254); si la franja existe, va dentro de la cabecera | validacion/cierre | Pendiente |
 | F3 | Gráficos: antetítulo 16/400 más grande que el título 14/800 | cabecera de Gráficos | Pendiente (medido antes de R1; verificar con la cabecera común) |
 | F4 | Título de tarjeta 16/600 en Gráficos y 16/700 en el resto del módulo | graficos/ | Pendiente |
-| F5 | Interruptor propio de Analítica (34 por 20) junto al del kit (30 por 17) | analitica/ | Pendiente |
-| F6 | 26 textos cortados con puntos suspensivos (Variables, Categorías, lista de láminas) | anchos de columna | Pendiente |
+| F5 | Interruptor propio de Analítica (34 por 20) junto al del kit (30 por 17) | analitica/ | Hecho: InterruptorOpcion usa `pulso-switch--sm` del kit y analitica-v2.css ya no redefine el tamaño; visto en Analítica > Entrega |
+| F6 | 26 textos cortados con puntos suspensivos (Variables, Categorías, lista de láminas) | anchos de columna | En curso: en la lista de láminas el título sigue en un renglón, porque la fila mide 52 px fijos (arrastre y réplica) y dos renglones de título más dos de pregunta no caben (probado: las filas se pisan); el texto completo está en el title de la fila. Falta Variables y Categorías |
 | F7 | Etiquetas de la ficha de pregunta a 10.6 px y códigos a 10 px | components/procesamiento/FichaPregunta | Pendiente (componente del kit: coordinar con identidad) |
-| F8 | Gris text-faint a 11.5 px con contraste 4.18 en la lista de láminas (posición y pregunta) | graficos/laminas | Pendiente |
+| F8 | Gris text-faint a 11.5 px con contraste 4.18 en la lista de láminas (posición y pregunta) | graficos/laminas | Hecho: posición y detalle en text-soft (estructuraInforme.css) |
