@@ -26,6 +26,7 @@ import {
   apiRecopiladoresState,
   type CollectionStatePayload,
 } from "../../api/recopiladores";
+import { PulsoTable, type PulsoTableColumna } from "../../components/PulsoTable";
 import { PulsoButton } from "../../components/PulsoButton";
 import type { ControlPanel } from "../../lib/navegacion/paneles";
 import { Loader2, RotateCcw } from "../../vendor/lucide-react";
@@ -37,9 +38,17 @@ import {
   textoDelResembrado,
   type PreviaDelResembrado,
   type PuertoDelResembrado,
+  type FilaDelPlan,
   type VarianteDelResembrado,
 } from "./resembrado";
 import "./styles/confirmarResembrado.css";
+
+/** M54: el plan que entra y el que sale, con la selección aleatoria y las unidades en columnas. */
+const COLUMNAS_DE_PLANES: readonly PulsoTableColumna<FilaDelPlan>[] = [
+  { id: "rotulo", encabezado: "", ancho: 72, celda: (f) => <strong>{f.rotulo}</strong> },
+  { id: "seleccion", encabezado: "Selección aleatoria", ancho: 220, celda: (f) => f.seleccion || "Sin fecha", valor: (f) => f.seleccion },
+  { id: "unidades", encabezado: "Unidades", ancho: 140, tipo: "cifra", celda: (f) => f.unidades || "Sin dato", valor: (f) => f.unidades },
+];
 
 /** Una sola máquina de estados en vez de un racimo de `useState`. */
 type Fase =
@@ -177,9 +186,19 @@ export function ConfirmarResembrado({
                   {variante === "actualizar" && texto.diferencias ? (
                     <strong className="rec-resembrar-diferencias">{texto.diferencias}</strong>
                   ) : null}
-                  <strong>{texto.entra}</strong>
-                  {texto.sale ? <span>{texto.sale}</span> : null}
+                  {/* M54: dos frases casi iguales ("Entra el plan…", "Sale el plan actual…") costaban leer qué
+                      cambia; van en filas rotuladas, con la selección y las unidades en columnas. */}
+                  <span className="pulso-sr-only">{texto.entra} {texto.sale}</span>
                 </Dialog.Description>
+                <div className="rec-resembrar-planes" data-qa-geometry-member>
+                  <PulsoTable
+                    ariaLabel="Plan que entra y plan que sale"
+                    densidad="compacta"
+                    columnas={COLUMNAS_DE_PLANES}
+                    filas={texto.planes}
+                    idDeFila={(f) => f.rotulo}
+                  />
+                </div>
                 <section className="rec-resembrar-bloque is-descarta" data-qa-geometry-member aria-labelledby="rec-resembrar-descarta">
                   <h3 id="rec-resembrar-descarta">Se descarta</h3>
                   {texto.descarta.length ? (

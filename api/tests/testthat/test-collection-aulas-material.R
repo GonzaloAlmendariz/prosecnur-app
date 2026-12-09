@@ -93,3 +93,23 @@ test_that("R7: la pieza «asignacion» sale de la entrega y no toca el plan de M
   expect_true(file.exists(session_get(sid)$files[[a$file_id]]$path))
   expect_identical(session_get(sid)$monitoreo_aulas_plan, plan_monitoreo)
 })
+
+test_that("vista previa: cada plantilla trae sus hojas con las primeras filas y no deja archivo registrado", {
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  expect_identical(.mau_code(collection_aulas_plantilla_vista(sid, "libro")), "E_COLLECTION_HANDOFF_NOT_READY")
+  d <- collection_aulas_plantilla_vista(sid, "disponibilidad")
+  expect_true(length(d$hojas) >= 1L)
+  expect_identical(d$hojas[[1]]$nombre, "Disponibilidad")
+  expect_true(d$hojas[[1]]$total_columnas > length(d$hojas[[1]]$filas[[1]]))  # la vista corta las columnas y dice cuántas hay
+  session_set(sid, "monitoreo_aulas_plan", .mau_legacy())
+  seeded <- collection_state_seed(sid)
+  collection_handoff(sid, seeded$state_revision)
+  antes <- length(session_get(sid)$files)
+  a <- collection_aulas_plantilla_vista(sid, "asignacion")
+  hoja <- a$hojas[[1]]
+  expect_identical(unlist(hoja$filas[[1]])[1:2], c("Código", "Facultad"))
+  expect_identical(hoja$total_filas, 3L)  # cabecera + las dos titulares
+  expect_identical(unlist(hoja$filas[[2]])[1], "OP-01")
+  expect_identical(length(session_get(sid)$files), antes)  # la vista no registra descargas
+  expect_identical(.mau_code(collection_aulas_plantilla_vista(sid, "otra")), "E_COLLECTION_CAMPAIGN_INVALID")
+})

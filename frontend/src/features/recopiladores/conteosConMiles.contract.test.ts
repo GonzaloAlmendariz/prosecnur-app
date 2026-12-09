@@ -30,7 +30,6 @@ const SNAPSHOT: Record<string, number> = {
   "correos/contactos/SelectorDeVariables.tsx": 1,
   "territorial/AsignacionEquipo.tsx": 2,
   "territorial/ExcelDeAsignacion.tsx": 1,
-  "territorial/MaquetaDeHoja.tsx": 3,
   "territorial/PaquetesTerritoriales.tsx": 1,
 };
 

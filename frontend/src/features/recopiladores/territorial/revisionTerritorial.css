@@ -83,12 +83,47 @@
 .rec-terr-conteo-cab.es-grupo { grid-column: span 3; }
 .rec-terr-conteo-cab.es-parte { background: var(--pulso-surface); color: var(--pulso-text-soft); }
 .rec-terr-conteo-rejilla > .rec-terr-conteo-fila { justify-content: flex-start; text-align: left; font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); }
-.rec-terr-conteo-celda.es-cuota { font-weight: 700; }
+.rec-terr-conteo-celda.es-cuota { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); }
 
 /* Códigos de resultado: tabla de ancho completo; el pie agrega un resultado propio. */
 .rec-terr-codigo-tipo { display: inline-flex; align-items: center; gap: 4px; }
 .rec-terr-codigo-tipo svg { color: var(--pulso-text-soft); }
-.rec-terr-codigo-siempre { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+.rec-terr-codigo-siempre { color: var(--pulso-text-soft); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); letter-spacing: 0.04em; text-transform: uppercase; }
 .rec-terr-codigos-pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
 .rec-terr-codigos-pie .rec-terr-codigos-nuevo { flex: 0 1 380px; min-width: 220px; }
 .rec-terr-miniatura-lienzo .rec-terr-conteo-marco { overflow: hidden; }
+
+/* Códigos de resultado (09-12, T5): cómo cuenta Monitoreo cada código, en la tabla y en un resumen arriba. */
+.rec-terr-codigos-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  margin: 0 0 var(--pulso-space-3);
+  padding: 0;
+  list-style: none;
+}
+.rec-terr-codigos-resumen li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  padding: 6px 12px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 999px;
+  background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+.rec-terr-codigos-resumen li strong { color: var(--pulso-text); font-weight: 600; }
+.rec-terr-codigos-resumen li span { font-variant-numeric: tabular-nums; }
+.rec-terr-codigos-resumen li.es-efectiva { border-color: var(--pulso-module-fieldkit-border); background: var(--pulso-module-fieldkit-soft); }
+.rec-terr-codigo-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+.rec-terr-codigo-cuenta > i { width: 7px; height: 7px; border-radius: 50%; background: var(--pulso-text-faint); }
+.rec-terr-codigo-cuenta.es-efectiva { color: var(--pulso-text); font-weight: 600; }
+.rec-terr-codigo-cuenta.es-efectiva > i { background: var(--pulso-module-fieldkit); }
+.rec-terr-codigo-cuenta.es-manzana > i { background: var(--pulso-border-strong); }

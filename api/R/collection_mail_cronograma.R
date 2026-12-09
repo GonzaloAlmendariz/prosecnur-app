@@ -238,6 +238,8 @@
                        else "en una fecha del calendario académico"))
   }
 
+  avisos <- c(avisos, .cmail_crono_avisos_orden(por_campana))
+
   list(
     schema = "collection_mail_cronograma/v1",
     titulo = titulo, estudio = estudio,
@@ -257,6 +259,38 @@
 
 # El calendario académico del proyecto: eventos del almacén `material_correo_calendario`
 # (collection_mail_calendario.R), en la forma que lee el modelo; NULL si no hay eventos.
+# Orden de los envíos de cada campaña: un recordatorio antes de la invitación le llega a quien aún no recibió nada
+# (su audiencia "sin respuesta" incluye a todos), y dos envíos el mismo día llegan juntos a la misma bandeja.
+.cmail_crono_avisos_orden <- function(por_campana) {
+  avisos <- list()
+  dia <- function(f) sprintf("%d %s", as.integer(format(f, "%d")), .cmail_crono_mes(f))
+  nombre_envio <- function(e) if (nzchar(e$label)) e$label else if (identical(e$kind, "invitacion")) "La invitación" else "Un recordatorio"
+  for (cp in por_campana) {
+    fechados <- Filter(function(e) !is.na(e$fecha), cp$envios)
+    if (length(fechados) < 2L) next
+    invitaciones <- Filter(function(e) identical(e$kind, "invitacion"), fechados)
+    if (length(invitaciones)) {
+      inicio <- min(do.call(c, lapply(invitaciones, `[[`, "fecha")))
+      for (e in fechados) {
+        if (identical(e$kind, "invitacion") || e$fecha >= inicio) next
+        avisos[[length(avisos) + 1L]] <- list(
+          code = "recordatorio_antes_de_invitacion", campaign_id = cp$campaign_id, send_id = e$send_id,
+          detail = sprintf("%s de \"%s\" cae el %s, antes de la invitación (%s).", nombre_envio(e), cp$name, dia(e$fecha), dia(inicio)))
+      }
+    }
+    fechas <- do.call(c, lapply(fechados, `[[`, "fecha"))
+    for (f in unique(fechas[duplicated(fechas)])) {
+      f <- as.Date(f, origin = "1970-01-01")
+      juntos <- Filter(function(e) e$fecha == f, fechados)
+      avisos[[length(avisos) + 1L]] <- list(
+        code = "envios_mismo_dia", campaign_id = cp$campaign_id, send_ids = as.list(vapply(juntos, `[[`, "", "send_id")),
+        detail = sprintf("%d envíos de \"%s\" caen el mismo día, el %s: %s.", length(juntos), cp$name, dia(f),
+                         paste(vapply(juntos, nombre_envio, ""), collapse = " y ")))
+    }
+  }
+  avisos
+}
+
 .cmail_crono_calendario <- function(session) {
   eventos <- .cmail_cal_almacen(session)$eventos
   if (!length(eventos)) return(NULL)
