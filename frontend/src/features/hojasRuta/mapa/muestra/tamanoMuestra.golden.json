@@ -39,7 +39,7 @@
       "n_district_floor": 624,
       "n_recommended": 392,
       "n_used": 1200,
-      "margin_total_estimated": 0.0282841980580463,
+      "margin_total_estimated": 0.0308577287820064,
       "contacts_suggested": 1334,
       "distritos": [
         {
@@ -120,7 +120,7 @@
       "n_district_floor": 960,
       "n_recommended": 960,
       "n_used": 960,
-      "margin_total_estimated": 0.0325042693793855,
+      "margin_total_estimated": 0.0354615587225416,
       "contacts_suggested": 1200,
       "distritos": [
         {
@@ -207,7 +207,7 @@
       "n_district_floor": 1152,
       "n_recommended": 672,
       "n_used": 960,
-      "margin_total_estimated": 0.0417332044991523,
+      "margin_total_estimated": 0.046347398907429,
       "contacts_suggested": 1280,
       "distritos": [
         {
@@ -280,7 +280,7 @@
       "n_district_floor": 888,
       "n_recommended": 904,
       "n_used": 904,
-      "margin_total_estimated": 0.0399117624456608,
+      "margin_total_estimated": 0.042486599251318,
       "contacts_suggested": 1005,
       "distritos": [
         {

@@ -4375,7 +4375,7 @@ hojas_ruta_sample_size_preview <- function(config = list()) {
   used_by_district <- hojas_ruta_estrato_preview_rutas(district_ubigeos, n_used, cfg, route_status$ok) %||% used_by_district # ADR 0131 §1
   used_by_district[is.na(used_by_district) | used_by_district < 0L] <- 0L
 
-  margin_total <- .hojas_ruta_margin_error(total_population, n_used, params)
+  margin_total <- hojas_ruta_margen_total(cfg, district_pop, used_by_district, district_ubigeos, total_population, n_used, params)
   if (!is.na(margin_total) && margin_total > params$margin_total + 1e-9) {
     alerts[[length(alerts) + 1L]] <- list(
       level = "warn",
@@ -5478,7 +5478,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
   replacement_blocks_df <- replacement_assignment$blocks
   replacement_blocks_df <- .hojas_ruta_apply_replacement_route_ranges(replacement_blocks_df, blocks_df)
   replacement_blocks_df <- .hojas_ruta_order_replacements(replacement_blocks_df)
-  pim <- hojas_ruta_pi_muestra(blocks_df, replacement_blocks_df, frame, cfg) # ADR 0131 §5: π y estrato
+  pim <- hojas_ruta_pi_muestra(blocks_df, replacement_blocks_df, frame, cfg, cells) # ADR 0131 §5: π y estrato
   blocks_df <- pim$blocks; replacement_blocks_df <- pim$replacements; alerts <- c(alerts, replacement_assignment$alerts, pim$alerts)
   if (unassigned_total > 0L) {
     alerts[[length(alerts) + 1L]] <- list(
