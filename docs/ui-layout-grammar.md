@@ -324,6 +324,7 @@ nueva o un revamp usa la pieza del kit; una piel propia del módulo encima de el
 | Ir a otro módulo | `components/AbrirEnModulo.tsx` | "Abrir X" o "Abrir vista en X", con el ícono y el tono del destino |
 | Espera | `LoadingBlock` / `CargaDeBloque` | Rótulo con un solo carácter "…" |
 | Aviso efímero | `toast` de `components/toasterStore.ts` | Una acción como máximo ("Deshacer") |
+| Campo de fecha | `components/CampoFecha.tsx` | Nunca `<input type="date">`: el nativo cambia con el idioma del sistema |
 | Hace cuánto | `haceCuanto` y `fechaDelDia` de `lib/tiempoRelativo.ts` | "hace 9 h", "ayer", "6 dic"; nunca "06/12/2026" ni "6 dic." |
 
 Márgenes: el contenido de toda vista comparte los bordes de la barra del módulo (`--pulso-shell-gutter-*`). La reserva
