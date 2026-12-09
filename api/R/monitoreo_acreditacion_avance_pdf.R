@@ -319,7 +319,11 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
   n_hojas_tabla <- max(1L, ceiling(n_dias / cabida_tabla))
   filas_tabla <- max(1L, ceiling(n_dias / n_hojas_tabla))
   hojas_tabla <- if (n_dias) split(seq_len(n_dias), ceiling(seq_len(n_dias) / filas_tabla)) else list(integer())
-  total_paginas <- 1L + (if (n_dias) 1L else 0L) + length(hojas_paneles) + length(hojas_tabla)
+  # Avance por semana (monitoreo_avance_pdf_semanas.R): con una sola semana repetiría el ritmo diario.
+  semanas <- .mavs_semanas(serie, ultimo_en_curso)
+  hay_semanas <- nrow(semanas) >= 2L
+  total_paginas <- 1L + (if (n_dias) 1L else 0L) + (if (hay_semanas) 1L else 0L) + length(hojas_paneles) +
+    length(hojas_tabla)
   # Avance por segmento: sección opcional con los cortes elegidos en Salidas
   # (`model$segmentos`, `monitoreo_acreditacion_segmentos_salidas.R`).
   # La tabla arranca bajo el título, sin franja, y con filas compactas: un corte
@@ -506,6 +510,14 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
                             rotulo_acumulado = if (con_meta) "Completas acumuladas y mínimo esperado" else "Completas acumuladas",
                             rotulo_diario = "Encuestas completas por día",
                             formato = .acav_n)
+    pie()
+  }
+
+  # --- Avance por semana -----------------------------------------------------
+  if (hay_semanas) {
+    nueva("Avance por semana")
+    .mavs_hoja(semanas, .mavs_piezas(m, right, ancho, suelo, tk, ty, pesos, tx, caja, regla), palabra = "completas",
+               referencia = list(rotulo = "Avance sobre el universo", total = total_uni), hora = corte$hora)
     pie()
   }
 
