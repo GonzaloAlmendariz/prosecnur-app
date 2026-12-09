@@ -182,45 +182,7 @@
   white-space: nowrap;
 }
 
-/* Meta o referencial (ADR 0126): el radio del kit, compacto dentro de la fila.
- * Misma receta que los radios de Material, con el tono de Monitoreo. */
-.mon-metas-tabla .mon-metas-caracter.pulso-gliding-tab-list {
-  --pulso-gliding-indicator-bg: var(--pulso-surface);
-  --pulso-gliding-indicator-border: var(--pulso-border);
-  --pulso-gliding-indicator-shadow: 0 1px 3px color-mix(in srgb, var(--pulso-text) 14%, transparent);
-  display: inline-grid;
-  grid-auto-flow: column;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--pulso-radius);
-  background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
-  box-shadow: inset 0 0 0 1px var(--pulso-border);
-}
-
-.mon-metas-tabla .mon-metas-caracter.pulso-gliding-tab-list > button {
-  min-height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--pulso-control-radius);
-  background: transparent;
-  box-shadow: none;
-  color: var(--pulso-text-soft);
-  font: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.mon-metas-tabla .mon-metas-caracter.pulso-gliding-tab-list > button[aria-checked="true"] {
-  color: var(--pulso-module-monitoring);
-  font-weight: var(--pulso-weight-bold);
-}
-
-.mon-metas-tabla .mon-metas-caracter.pulso-gliding-tab-list > button:focus-visible {
-  outline: 2px solid var(--pulso-brand-navy);
-  outline-offset: -2px;
-}
+/* Meta o referencial (ADR 0126): el segmentado del kit (`pulso-segmentado is-compacto`), como en Material. */
 
 /* Con la columna de carácter, la tabla no cabe entera por debajo de 1500 px:
  * «Sobre el universo» cede su lugar, porque la barra de al lado lo dibuja. */

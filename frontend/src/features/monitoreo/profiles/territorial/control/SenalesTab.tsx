@@ -205,7 +205,7 @@ function MatrizPorDistrito({ modelo, sinDistancia }: { modelo: ReturnType<typeof
         {!porEncuestador && modelo.sinDistrito ? <span className="mon-ter-cuenta" title="Cuentan pero no traen distrito: no entran a la matriz">{fmt(modelo.sinDistrito)} sin distrito</span> : null}</>}
       acciones={
         <GlidingRadioGroup
-          className="mon-sen-corte"
+          className="pulso-segmentado is-compacto mon-sen-corte"
           aria-label="Agrupar las señales"
           value={corte}
           options={CORTES}
