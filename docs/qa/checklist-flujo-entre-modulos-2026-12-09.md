@@ -11,7 +11,7 @@ Estados: hecho, bloqueado (decisión de Gonzalo), derivado (lo cierra el hilo du
 
 | # | Hallazgo | Dónde vive | Estado |
 |---|---|---|---|
-| H1 | "Arma tu proyecto" ofrece Cálculo de muestra y Hojas de ruta en un estudio telefónico: la lista de módulos sugeridos no lee el tipo de la Ficha. | Home, armado del proyecto | bloqueado: propuesta de que la Ficha se llene primero y filtre los módulos sugeridos |
+| H1 | "Arma tu proyecto" ofrece Cálculo de muestra y Hojas de ruta en un estudio telefónico: la lista de módulos sugeridos no lee el tipo de la Ficha. | Home, armado del proyecto | hecho. Decisión de Gonzalo (09-12): "Filtrar por el tipo". `modulosSugeridos()` (features/home/modulosSugeridos.ts) quita Cálculo de muestra cuando el tipo no le fija modo (la muestra la entrega el cliente) y Hojas de ruta fuera de un territorial; sin tipo declarado se sugieren los siete. El "+" de la barra de módulos sigue ofreciendo todos. |
 | H2 | La pantalla de carga del proyecto muestra el nombre del archivo y no el nombre del estudio de la Ficha. | BootGate | nota |
 | H3 | La tarjeta de Material de campo del Home describe el flujo de aulas ("Espera la selección de la muestra") en un estudio telefónico. | `moduleCardModel.ts` | derivado al hilo de identidad (PR 40 toca el archivo) |
 | H4 | La tarjeta de Monitoreo del Home decía "Sin tipo registrado" con la Ficha en telefónico. | `router_diseno_estudio.R`: `monitoring_family` cae a `.planner_modos(s)$monitoreo$familia` | hecho, test en `test-flujo-entre-modulos.R` |
@@ -28,7 +28,7 @@ Estados: hecho, bloqueado (decisión de Gonzalo), derivado (lo cierra el hilo du
 | H15 | Carga no avisaba cuando la base sigue con una revisión del formulario anterior a la última publicada. | `.instrument_revision_vigencia` + `InstrumentRevisionBindingNotice.tsx` | hecho, tests en vitest y testthat |
 | H16 | El aviso de Carga sin coincidencia pedía exportar y volver a cargar el formulario antes de mencionar "Usar el formulario del editor". | `InstrumentRevisionBindingNotice.tsx` | hecho |
 | H17 | En Gráficos, "Armar el resumen ejecutivo" con "Elegir todas" inserta una lámina "Aperturas por grupo" con error que bloquea la exportación. | Gráficos, resumen ejecutivo | derivado al hilo de Procesamiento |
-| H18 | La lámina de cobertura toma padrón y meta solo de Cálculo de muestra o de Monitoreo de acreditación; no usa la base del cliente de Material de campo. | Gráficos, cobertura | bloqueado: decisión metodológica |
+| H18 | La lámina de cobertura toma padrón y meta solo de Cálculo de muestra o de Monitoreo de acreditación; no usa la base del cliente de Material de campo. | Gráficos, cobertura | cerrado sin cambio. Decisión de Gonzalo (09-12): "Dejarlo como está". |
 | H19 | El Dashboard abría como "Tablero sin título" con el nombre del estudio declarado en la Ficha. | `dashboard_tablero_modelo.R`: `.tablero_leer` | hecho, test en `test-flujo-entre-modulos.R` |
 | H20 | El formato de la base del cliente que descarga Material de campo no abría con openpyxl (relaciones de dibujo huérfanas). | `collection_telefonica_base_cliente.R` | hecho, test en `test-collection-telefonica-base-cliente.R` (rojo sin el arreglo). También corrige su rango "A1" con `xlsx_corregir_dimension` (del PR 43, ya en main) |
 | H21 | El skill `dominio-prosecnur` listaba módulos retirados (Planner, Bitácora). | `.claude/skills/dominio-prosecnur/SKILL.md` | hecho, `sync-agentic-os --check` verde |
