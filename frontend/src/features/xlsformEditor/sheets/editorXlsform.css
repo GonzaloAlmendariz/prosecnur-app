@@ -100,3 +100,15 @@
    las cifras bajan a su propia línea (F13 de la auditoría, 2026-12-09). */
 .xfx-panel .xfk-card__head { flex-wrap: wrap; row-gap: 2px; }
 .xfx-panel .xfk-card__title { white-space: nowrap; }
+
+/* F22 de la auditoría (2026-12-09): la última columna visible no se corta en seco; una sombra en el borde derecho dice
+   que la tabla sigue. Y la cruz de quitar va junto al nombre de la columna, no en una línea propia: así todas las
+   cabeceras de dos líneas comparten línea de base ("hint" quedaba 17 px más arriba que "label"). */
+.pulso-xlsform-frame .pulso-xfs-view .xfx-tabla { position: relative; }
+.pulso-xlsform-frame .pulso-xfs-view .xfx-tabla:has(> .pulso-xfs-table-wrap[data-mas-derecha])::after {
+  content: ""; position: absolute; z-index: 4; pointer-events: none;
+  right: calc(var(--xfx-sombra-der, 0px) - 1px); bottom: calc(var(--xfx-sombra-abajo, 0px) - 1px);
+  width: 24px; height: var(--xfx-sombra-alto, 0px);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pulso-text) 10%, transparent));
+}
+.pulso-xlsform-frame .pulso-xfs-view .pulso-xfs-iconbtn.xfx-quitar-col { margin-block: -3px; }

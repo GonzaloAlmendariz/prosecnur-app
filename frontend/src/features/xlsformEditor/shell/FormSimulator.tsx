@@ -43,7 +43,7 @@ import { TablaDeLoMarcado } from "../ordenTabla/TablaDeLoMarcado";
 import "../styles/xf-simulator.css";
 import { AccesosPaneles, RecorridoPrueba, RespuestasPrueba, type PanelPrueba } from "./simulador/PanelesPrueba";
 import { numerosDePreguntas } from "../canvas/ficha/modeloFicha";
-import { respuestasDadas, seccionesDelRecorrido } from "./simulador/modeloRecorrido";
+import { calculosDados, respuestasDadas, seccionesDelRecorrido } from "./simulador/modeloRecorrido";
 import { avisoDeBloqueo, bloqueosDePagina, esObligatoria, pendientesParaFinalizar, restriccionIncumplida, type Pendiente } from "./simulador/modeloFinalizar";
 import { PieDePrueba } from "./simulador/PieDePrueba";
 import { FaltantesPrueba, PruebaFinalizada } from "./simulador/FinalizarPrueba";
@@ -704,6 +704,7 @@ export function FormSimulator({
         )}
         {currentPage ? (
           <RespuestasPrueba respuestas={respondidas.map((r) => ({ ...r, enunciado: textoPreguntaPlano(r.enunciado, lector) }))}
+            calculos={calculosDados(structure?.outline ?? [], contexto).map((c) => ({ ...c, enunciado: textoPreguntaPlano(c.enunciado, lector) }))}
             onIrPregunta={irAPreguntaEnPrueba} desplegado={panelAbierto === "respuestas"} />
         ) : null}
       </div>

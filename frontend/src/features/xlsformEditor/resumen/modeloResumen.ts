@@ -395,6 +395,17 @@ export function pendientesParaPublicar(e: EntradaPendientes): Pendiente[] {
   return items;
 }
 
+const URGENCIA: Record<EstadoPendiente, number> = { error: 0, aviso: 1, neutro: 2, listo: 3 };
+
+/** F23 de la auditoría (2026-12-09): lo que falta va primero (errores, avisos, lo neutro) y lo que ya está en orden
+ *  después. El contador de la cabecera encabezaba una lista que abría con tildes verdes. El orden entre iguales se
+ *  conserva. */
+export function porUrgencia(items: readonly Pendiente[]): Pendiente[] {
+  return items.map((item, i) => ({ item, i }))
+    .sort((a, b) => URGENCIA[a.item.estado] - URGENCIA[b.item.estado] || a.i - b.i)
+    .map(({ item }) => item);
+}
+
 /** Cuántas filas de "Qué falta" piden algo: las que no están listas y llevan adónde resolverlo. Es el número del
  *  contador, contado sobre las mismas filas que se pintan. */
 export function tareasPendientes(items: readonly Pendiente[]): number {
