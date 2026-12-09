@@ -12,8 +12,8 @@
 .aulas-como-mide-campo { display: grid; gap: 6px; }
 
 .aulas-como-mide-rotulo {
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-heavy, 600);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   color: var(--pulso-text);
 }
 

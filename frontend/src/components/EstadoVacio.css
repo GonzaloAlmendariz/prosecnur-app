@@ -67,8 +67,8 @@
 .pulso-estado-vacio-titulo {
   margin: 0;
   color: var(--pulso-text);
-  font-size: 12px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.35;
 }
 

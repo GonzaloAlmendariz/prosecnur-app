@@ -2015,7 +2015,7 @@
 .mon-acr-source-status-metrics em {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -6752,7 +6752,7 @@
 .mon-phone-source-slot-main strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -6772,7 +6772,7 @@
   background: color-mix(in srgb, var(--pulso-warn-bg) 58%, #fff 42%);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-micro-weight);
   padding: 3px 8px;
 }
 
@@ -6806,7 +6806,7 @@
   overflow: hidden;
   color: var(--pulso-text);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-micro-weight);
   line-height: 1.18;
   text-overflow: ellipsis;
   white-space: nowrap;

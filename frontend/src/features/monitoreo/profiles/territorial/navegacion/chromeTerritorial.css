@@ -73,7 +73,7 @@
   display: block;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   /* En caja normal: en versalitas, a 10 px (el piso) «CORTE» no cabía en los
      40 px de la cápsula y se partía «Cort/e» (P1 de la pasada de formato). */
   white-space: nowrap;
@@ -110,8 +110,8 @@
 
 .mon-ter-fase-boton small {
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .mon-ter-fase-boton b {
@@ -119,7 +119,7 @@
   align-items: center;
   gap: 4px;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-ter-fase-boton:hover:not(:disabled) {
@@ -244,8 +244,8 @@
 
 .mon-ter-rotulo-copia small {
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -253,7 +253,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
   line-height: 1.2;
   white-space: nowrap;
 }

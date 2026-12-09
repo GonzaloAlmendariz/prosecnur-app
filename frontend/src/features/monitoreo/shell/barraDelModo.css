@@ -16,8 +16,8 @@
 .mon-modo-stat small {
   display: block;
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   letter-spacing: normal;
   line-height: 1.2;
   /* `.mon-command-token small` (monitoreoShell.css) lo pasa a mayúsculas: aquí no. */
@@ -29,7 +29,7 @@
   display: block;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.2;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -332,6 +332,7 @@
 .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill,
 .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill .pulso-phase-pill-text {
   font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill.is-control {
@@ -397,6 +398,7 @@
   .mon-commandbar.is-barra-comun .mon-section-pill .pulso-phase-pill-text {
     max-width: none;
     font-size: var(--pulso-type-subtitle-size);
+    font-weight: var(--pulso-type-subtitle-weight);
   }
 
   .mon-commandbar.is-barra-comun .pulso-phase-pill-metric {

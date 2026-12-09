@@ -58,8 +58,8 @@
   position: absolute;
   top: -20px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -130,7 +130,7 @@
   transform: translateX(-50%);
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   font-variant-numeric: tabular-nums;
   text-align: center;
   text-shadow: 0 0 3px var(--pulso-surface), 0 0 3px var(--pulso-surface);
@@ -233,8 +233,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 /* Una banda de uno o dos días no da ancho para el rótulo en horizontal: se

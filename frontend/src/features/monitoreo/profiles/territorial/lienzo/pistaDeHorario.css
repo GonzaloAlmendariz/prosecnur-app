@@ -48,7 +48,8 @@
   border-right: 1px dashed var(--pulso-border-strong);
   border-left: 1px dashed var(--pulso-border-strong);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   white-space: nowrap;
 }
 

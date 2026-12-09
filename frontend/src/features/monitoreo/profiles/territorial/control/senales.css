@@ -43,7 +43,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 /* La base del histograma lleva el mismo tipo que la bajada de los bloques de
@@ -51,8 +51,8 @@
  * arriba y en leyenda negrita abajo, en la misma pantalla. */
 .mon-sen-base {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -180,8 +180,8 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: left;
   white-space: nowrap;
 }
@@ -290,6 +290,7 @@
 .mon-sen-codigo {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 .mon-sen-tabla tbody td.is-lejos {
@@ -324,7 +325,7 @@
   color: var(--pulso-text-soft);
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-subtitle-weight);
   white-space: nowrap;
   cursor: pointer;
 }

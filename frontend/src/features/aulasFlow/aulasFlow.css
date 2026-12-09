@@ -56,7 +56,7 @@
 .aulas-flow-metrics small {
   color: var(--aulas-flow-accent);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.07em;
   line-height: 1.05;
   text-transform: uppercase;
@@ -65,7 +65,7 @@
 .aulas-flow-copy strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.12;
   overflow-wrap: normal;
   word-break: keep-all;
@@ -140,8 +140,8 @@
 
 .aulas-flow-steps li strong {
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .aulas-flow-steps li small {
@@ -242,8 +242,8 @@
   border-radius: 8px;
   background: var(--aulas-flow-accent);
   color: #fff;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
