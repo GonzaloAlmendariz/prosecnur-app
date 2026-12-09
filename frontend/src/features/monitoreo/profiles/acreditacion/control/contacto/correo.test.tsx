@@ -93,6 +93,14 @@ describe("Control › Correo con el plan de Material de campo", () => {
     expect(fila?.celdas[1]?.campaignIds).toEqual(["ga", "gb"]);
   });
 
+  it("un público minoritario cuenta los grupos como un envío y no deja huecos", () => {
+    const mixto = (e: MonitoreoMailchimpEnvio): MonitoreoMailchimpEnvio => ({ ...e, actor: "Pregrado", por_actor: [{ ...cifras(1, 1, 0, 0), actor: "Pregrado" }, { ...cifras(1, 0, 0, 0), actor: "Piloto" }] });
+    const r2 = { ...delPlan("r2", "2026-10-26T13:00:00Z", 3, "Recordatorio 2", "", cifras(2, 1, 0, 0)), send_id: "recordatorio-2" };
+    const lista = [...conGrupos, r2].map(mixto);
+    const fila = secuenciaDeEnvios(publicos, lista).filas.find((f) => f.publico.actor === "Piloto");
+    expect(fila?.celdas.map((celda) => celda?.posicion ?? null)).toEqual([1, 2, 3, null]);
+  });
+
   it("cada campaña lleva el rótulo del plan con su grupo", () => {
     const lista = campanas(publicos, conGrupos);
     expect(lista.map((c) => c.papeles[0]?.rotulo)).toEqual(["Invitación", "Último aviso, grupo A", "Último aviso, grupo B"]);

@@ -8,7 +8,7 @@
  */
 
 import type { MonitoreoMailchimpEnvio, MonitoreoMailchimpPublico } from "../../../../../../api/monitoreoMailchimp";
-import { rotuloDelEnvio, tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
+import { posicionesDeTramos, rotuloDelEnvio, tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
 
 export type CeldaDeEnvio = {
   posicion: number;
@@ -35,6 +35,7 @@ const sumar = (a: number | null, b: number | null) => (a == null || b == null ? 
 
 export function celdasDelPublico(envios: readonly MonitoreoMailchimpEnvio[], publico: string): CeldaDeEnvio[] {
   const tramos = tramosDelPublico(envios, publico);
+  const posiciones = posicionesDeTramos(tramos, publico);
   const usadas = new Set<number>();
   // Las campañas de un mismo envío del plan (grupos A y B, o un segundo borrador) van en una sola celda.
   const porEnvio = new Map<string, CeldaDeEnvio>();
@@ -50,8 +51,8 @@ export function celdasDelPublico(envios: readonly MonitoreoMailchimpEnvio[], pub
       if (e.rotulo) misma.titulo = e.rotulo;
       return;
     }
-    const propia = e.actor === publico && e.orden != null && e.orden >= 1 ? e.orden : null;
-    let posicion = propia ?? indice + 1;
+    // La misma posición que Avance: la del plan o, sin plan, el orden entre envíos ya agrupados.
+    let posicion = posiciones[indice];
     while (usadas.has(posicion)) posicion += 1;
     usadas.add(posicion);
     const celda: CeldaDeEnvio = {
