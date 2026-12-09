@@ -21,9 +21,17 @@ export type ExpositorProps = {
   siguiente: ReactNode;
   /** Cómo se llama cada paso: lámina (por defecto) o escena. */
   unidad?: "lámina" | "escena";
+  /** El párrafo de la lectura de la escena: lo que el público lee en la narración. Vacío, no se muestra. */
+  narracion?: string;
 };
 
-export function Expositor({ indice, total, nota, siguiente, unidad = "lámina" }: ExpositorProps) {
+/** La hora del reloj de quien presenta, "10:42". */
+function hora(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+export function Expositor({ indice, total, nota, siguiente, unidad = "lámina", narracion = "" }: ExpositorProps) {
   const Unidad = unidad === "escena" ? "Escena" : "Lámina";
   const inicio = useRef(Date.now());
   const [ahora, setAhora] = useState(inicio.current);
@@ -31,16 +39,30 @@ export function Expositor({ indice, total, nota, siguiente, unidad = "lámina" }
     const t = window.setInterval(() => setAhora(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, []);
+  // El tiempo en la escena a la vista: vuelve a cero al cambiar de escena.
+  const enEscena = useRef({ indice, desde: inicio.current });
+  if (enEscena.current.indice !== indice) enEscena.current = { indice, desde: Date.now() };
   const texto = nota.trim();
+  const leido = narracion.trim();
   return (
     <aside className="tb-pres-expositor" aria-label="Vista del expositor">
-      <div className="tb-pres-dato">
-        <span>Tiempo</span>
-        <b>{reloj(ahora - inicio.current)}</b>
-      </div>
-      <div className="tb-pres-dato">
-        <span>{Unidad}</span>
-        <b>{`${indice + 1} de ${total}`}</b>
+      <div className="tb-expo-datos">
+        <div className="tb-pres-dato">
+          <span>Tiempo</span>
+          <b>{reloj(ahora - inicio.current)}</b>
+        </div>
+        <div className="tb-pres-dato">
+          <span>{`En esta ${unidad}`}</span>
+          <b>{reloj(Math.max(0, ahora - enEscena.current.desde))}</b>
+        </div>
+        <div className="tb-pres-dato">
+          <span>{Unidad}</span>
+          <b>{`${indice + 1} de ${total}`}</b>
+        </div>
+        <div className="tb-pres-dato">
+          <span>Hora</span>
+          <b>{hora(ahora)}</b>
+        </div>
       </div>
       <div className="tb-pres-sig">
         <span>Siguiente</span>
@@ -50,6 +72,12 @@ export function Expositor({ indice, total, nota, siguiente, unidad = "lámina" }
         <span>Nota del expositor</span>
         <p className={texto ? undefined : "is-vacia"}>{texto || `Sin nota para esta ${unidad}.`}</p>
       </div>
+      {leido ? (
+        <div className="tb-expo-narra">
+          <span>Narración</span>
+          <p>{leido}</p>
+        </div>
+      ) : null}
     </aside>
   );
 }
