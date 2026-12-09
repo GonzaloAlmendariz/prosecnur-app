@@ -53,11 +53,13 @@ const TEXTO_DE_PERSONAS: Record<MailPlatform, { nota: string; sinLista: string }
 };
 
 /** Lo que identifica a la persona en la muestra: sus campos, sin enlaces. */
-function datosDePersona(template: MailTemplate, fields: Record<string, string>): string {
-  return template.fields
+/** Lo que cambia de una persona a otra en el correo: la palabra del saludo por sexo y los campos con dato (sin
+ *  enlaces). Vacío si la plantilla no usa más que el nombre y el enlace: entonces la fila no lleva segunda línea. */
+export function datosDePersona(template: MailTemplate, fields: Record<string, string>, trato?: string): string {
+  const campos = template.fields
     .map((f) => fields[f.key] ?? "")
-    .filter((v) => v && !/^(https?:|mailto:)/i.test(v))
-    .join(", ");
+    .filter((v) => v && !/^(https?:|mailto:)/i.test(v));
+  return [trato ? `"${trato}"` : "", ...campos].filter(Boolean).join(", ");
 }
 
 function SelectorDeColumna({
@@ -333,7 +335,7 @@ export function PanelDestinatarios({
                 >
                   <span className="rec-mail-persona-nombre">
                     <b>{p.nombre || "Sin nombre"}</b>
-                    <span>{datosDePersona(template, p.fields) || "Sin campos con dato"}</span>
+                    {datosDePersona(template, p.fields, p.trato) ? <span>{datosDePersona(template, p.fields, p.trato)}</span> : null}
                   </span>
                   <span className="rec-mail-persona-n">{p.index}</span>
                 </button>
