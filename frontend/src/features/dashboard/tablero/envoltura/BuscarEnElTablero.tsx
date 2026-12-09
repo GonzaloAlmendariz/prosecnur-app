@@ -10,6 +10,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Search } from "../../../../vendor/lucide-react";
 import type { Bloque, Pagina } from "../modelo/tipos";
+import { conModificador, nombreDeAtajo } from "../../../../lib/teclado";
 
 export type ResultadoDeBusqueda = { pagina: Pagina; bloque: Bloque | null; titulo: string };
 
@@ -70,8 +71,8 @@ export type BuscarEnElTableroProps = {
   abrirPagina: (paginaId: string) => void;
 };
 
-/** El atajo como se lee en cada sistema. El lector publicado no carga `src/lib` (superficie publicada sin la app). */
-const ATAJO = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl+K";
+/** El atajo como se lee en cada sistema (lib/teclado.ts, la única pieza de lib/ que viaja al publicado). */
+const ATAJO = nombreDeAtajo("K");
 
 export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnElTableroProps) {
   const id = useId();
@@ -88,7 +89,7 @@ export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnEl
   // Ctrl+K (Cmd+K en Mac) abre el buscador desde cualquier punto del lector, como en los buscadores de las aplicaciones.
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      if (e.key.toLowerCase() !== "k" || !conModificador(e) || e.altKey || e.shiftKey) return;
       e.preventDefault();
       setAbierto(true);
       campo.current?.focus();
