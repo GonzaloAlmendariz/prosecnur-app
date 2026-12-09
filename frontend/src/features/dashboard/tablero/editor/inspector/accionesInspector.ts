@@ -7,7 +7,7 @@
 import { conVariante, varianteDelBloque, type Variante } from "../../modelo/varianteDeBloque";
 import { useTableroStore } from "../../estado/useTableroStore";
 import { adaptarAlTipo } from "../../modelo/compatibles";
-import { actualizarBloque, cambiarTipo, fijarPosiciones, formaDeFiltro, renombrarPagina, renombrarTablero, type ParcheDeBloque } from "../../modelo/operaciones";
+import { actualizarBloque, cambiarTipo, conAltoDeSuForma, fijarPosiciones, formaDeFiltro, renombrarPagina, renombrarTablero, type ParcheDeBloque } from "../../modelo/operaciones";
 import type { Bloque, Filtro, FormaDeCorte, ObjetoLibre, Posicion, Tablero, TipoBloque, TipoPregunta, ValorJson } from "../../modelo/tipos";
 import { conTituloDePartida } from "./modeloInspector";
 
@@ -19,9 +19,10 @@ function editar(siguiente: Tablero) {
   if (siguiente !== documento()) useTableroStore.getState().editar(siguiente);
 }
 
+/** Un cambio de aspecto o de consulta que pasa a una forma más alta (columnas, barras agrupadas) agranda el bloque. */
 export function parcharBloque(id: string, parche: ParcheDeBloque) {
   const doc = documento();
-  if (doc) editar(actualizarBloque(doc, id, parche));
+  if (doc) editar(conAltoDeSuForma(actualizarBloque(doc, id, parche), id));
 }
 
 /** Aspecto con una clave cambiada; `null` o texto vacío la quitan, para que valga la de partida. */
@@ -67,12 +68,12 @@ export function cambiarTipoDelBloque(b: Bloque, tipo: TipoBloque, pregunta: Tipo
   if (!doc) return;
   if (b.tipo === tipo) {
     // El mismo tipo con otra forma: solo cambia la presentación (`modelo/varianteDeBloque.ts`).
-    if (varianteDelBloque(b) !== variante) editar(actualizarBloque(doc, b.id, { aspecto: conVariante(b.aspecto, tipo, variante) }));
+    if (varianteDelBloque(b) !== variante) editar(conAltoDeSuForma(actualizarBloque(doc, b.id, { aspecto: conVariante(b.aspecto, tipo, variante) }), b.id));
     return;
   }
   const conTipo = documentoConTipo(doc, b, tipo, pregunta, enunciados);
   const nuevo = conTipo.paginas.flatMap((p) => p.bloques).find((x) => x.id === b.id);
-  editar(nuevo ? actualizarBloque(conTipo, b.id, { aspecto: conVariante(nuevo.aspecto, tipo, variante) }) : conTipo);
+  editar(nuevo ? conAltoDeSuForma(actualizarBloque(conTipo, b.id, { aspecto: conVariante(nuevo.aspecto, tipo, variante) }), b.id) : conTipo);
 }
 
 /** Cambia tipo, consulta y aspecto de un bloque en un solo paso de deshacer, y acomoda la página al tipo nuevo. */

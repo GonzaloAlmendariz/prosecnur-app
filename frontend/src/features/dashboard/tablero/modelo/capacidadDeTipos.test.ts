@@ -95,8 +95,17 @@ describe("los demás topes medidos", () => {
   });
   it("los mínimos que la medición no subió son los del catálogo", () => {
     const subidos = TIPOS_BLOQUE.filter((t) => CAPACIDAD[t].minAncho !== CATALOGO[t].minAncho || CAPACIDAD[t].minAlto !== CATALOGO[t].minAlto);
-    expect(subidos).toEqual(["dona", "lineas", "mapa_cobertura", "mapa_resultado"]);
+    expect(subidos).toEqual(["cifra", "escala", "ranking", "radar", "hallazgo", "dona", "lineas", "mapa_cobertura", "mapa_resultado"]);
     expect(tamanoMinimo("dona")).toEqual({ ancho: 3, alto: 6 });
+    // Revisión de la guía del Dashboard (2026-12-08): en el mínimo anterior el contenido quedaba cortado o desvanecido.
+    expect([tamanoMinimo("cifra"), tamanoMinimo("hallazgo"), tamanoMinimo("ranking"), tamanoMinimo("escala"), tamanoMinimo("radar"), tamanoMinimo("lineas")]).toEqual([
+      { ancho: 2, alto: 3 },
+      { ancho: 3, alto: 4 },
+      { ancho: 3, alto: 4 },
+      { ancho: 4, alto: 4 },
+      { ancho: 4, alto: 7 },
+      { ancho: 5, alto: 6 },
+    ]);
   });
 });
 
