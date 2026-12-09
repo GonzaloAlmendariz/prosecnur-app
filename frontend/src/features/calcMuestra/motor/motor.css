@@ -65,7 +65,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.3;
 }
 
@@ -174,8 +174,8 @@
  * todas las celdas siguen midiendo lo mismo y solo crece el alto de la fila. */
 .rec-resumen-item small {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.25;
   white-space: normal;
 }
@@ -183,7 +183,7 @@
 .rec-resumen-item strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
@@ -192,8 +192,8 @@
  * la nota quede a la misma altura en toda la fila. */
 .rec-resumen-item[data-estado="vacio"] strong {
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-medium);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   line-height: calc(var(--pulso-type-title-size) * 1.15);
 }
 
@@ -211,7 +211,8 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.3;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

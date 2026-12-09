@@ -1456,7 +1456,7 @@
 .cmv2-aulas-repro .cmv2-uni-cifra[data-monospace="true"] .cmv2-uni-cifra-valor {
   font-variant-numeric: tabular-nums;
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
   letter-spacing: 0;
 }
 
@@ -1578,13 +1578,13 @@
 .cmv2-aulas-stage-copy small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-micro-weight);
 }
 
 .cmv2-aulas-stage-copy strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.25;
 }
 
@@ -1593,6 +1593,7 @@
   margin: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
 }
 
@@ -1949,6 +1950,7 @@
 .cmv2-classroom-risk-resumen p {
   margin: 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
   color: var(--pulso-text-soft);
 }
