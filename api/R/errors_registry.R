@@ -891,6 +891,8 @@ errores_registrados <- function() {
     "E_MONITOREO_NOTE_REQUIRED",                             "router_monitoreo.R",                "400",
     "E_MONITOREO_SUPERVISION_AGREGADO",                      "monitoreo_supervision_dirigida.R",  "400",
     "E_MONITOREO_LECTURA_CIFRA",                             "monitoreo_lecturas.R",              "400",
+    "E_MONITOREO_MAPEO_DATO",                                "monitoreo_mapeo_columnas.R",        "400",
+    "E_MONITOREO_MAPEO_FUENTE",                              "monitoreo_mapeo_columnas.R",        "404",
     "E_MONITOREO_SUPERVISION_EN_MATERIAL",                   "monitoreo_supervision_rondas.R",    "409",
     "E_MONITOREO_SUPERVISION_HOJA",                          "monitoreo_supervision_rondas.R",    "409",
     "E_MONITOREO_SUPERVISION_MARCADO_AUSENTE",               "monitoreo_supervision_dirigida.R",  "409",
