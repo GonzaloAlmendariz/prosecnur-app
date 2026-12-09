@@ -47,8 +47,8 @@
   box-shadow: none;
   color: var(--pulso-text-soft);
   font: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;

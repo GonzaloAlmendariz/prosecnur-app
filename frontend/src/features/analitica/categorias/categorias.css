@@ -114,8 +114,8 @@
   align-items: center;
   gap: var(--pulso-space-1) var(--pulso-space-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-type-caption-weight);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .categorias-lista-codigo {
@@ -125,6 +125,7 @@
   font-size: var(--pulso-type-micro-size);
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: var(--pulso-type-micro-weight);
 }
 
 .categorias-marca {
@@ -162,8 +163,8 @@
   justify-content: space-between;
   padding-inline: var(--pulso-space-2);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 /* Rejilla común (H1, segunda pasada): la columna del código mide lo que el código

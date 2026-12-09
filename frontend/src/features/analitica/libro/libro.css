@@ -116,6 +116,7 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.35;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .libro-grupo:last-child .libro-fila:last-child {
@@ -146,8 +147,8 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .libro-codigo {
@@ -405,4 +406,15 @@
   --pulso-ficha-fondo: var(--pulso-surface-3);
   --pulso-ficha-borde: var(--pulso-border-strong);
   --pulso-ficha-texto: var(--pulso-text-soft);
+}
+
+/* Zona de clic (auditoría, pasada 8): "Abrir" mide 27 x 14; su zona llega a 24 de alto. */
+.libro-deps-ir {
+  position: relative;
+}
+
+.libro-deps-ir::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
 }

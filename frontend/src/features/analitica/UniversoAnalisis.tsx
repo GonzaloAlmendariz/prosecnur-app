@@ -48,6 +48,10 @@ function UniversoLinea({ onAbrir, abierto }: { onAbrir?: () => void; abierto: bo
   if (lineas === null) return null;
   return (
     <div className="pulso-universo" role="status" aria-label="Casos que cuentan en el análisis">
+      {/* D6: con la base panel elegida en Comparativos, lo que se ve es la base panel, no la base activa de la banda. */}
+      {state?.analitica_base_derivada === "panel"
+        ? <EstadoChip label="Base panel: una fila por persona" tone="info" />
+        : null}
       {/* 5 nov 2026 (pulido de UI): cada línea es un estado del análisis y se dibuja con el chip del kit
           (EstadoChip), no como texto suelto bajo la cabecera; en ámbar si trae aviso. */}
       {lineas.length

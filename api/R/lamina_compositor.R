@@ -26,14 +26,15 @@
     .lam_txt(lz, toupper(ante), ml, yt - 0.17, 9, 0.26, .std_pt("antetitulo"), color_ante, bold = TRUE,
              nombre = "Antetitulo lamina")
   }
-  n_lin <- max(1L, .lam_lineas_tinta(trimws(as.character(titulo %||% "")[1]), 10.4, .std_pt("titulo"), TRUE))
+  tpt <- .lam_titulo_pt(titulo)   # más de cuatro líneas: achica hasta 16 pt (lamina_titulo_largo.R)
+  n_lin <- max(1L, .lam_lineas_tinta(trimws(as.character(titulo %||% "")[1]), 10.4, tpt, TRUE))
   # Ítem 16 de la ronda 2 de CCSS (decisión de Gonzalo, 2026-12-03): un título de dos líneas sube unos 10 pt
   # (`titulo_sube_dos_lineas`, la revisora lo subió entre 3 y 14 pt). Con antetítulo no sube: lo pisaría.
   sin_ante <- !length(leyenda) && !(!is.null(ante) && nzchar(ante))
   sube <- if (n_lin == 2L && sin_ante) .std_valor("ppt", "geometria", "titulo_sube_dos_lineas") %||% 0 else 0
-  .lam_txt(lz, titulo, ml, yt + 0.06 - sube, 10.4, 0.5, .std_pt("titulo"), .std_color("coral"), bold = TRUE, nombre = "Titulo lamina")
+  .lam_txt(lz, titulo, ml, yt + 0.06 - sube, 10.4, 0.5, tpt, .std_color("coral"), bold = TRUE, nombre = "Titulo lamina")
   # P8: un título de dos o más líneas empuja el subtítulo lo que miden las líneas de más (lamina_titulo_alto.R).
-  baja <- (n_lin - 1L) * .std_pt("titulo") * 1.2 / 72
+  baja <- (n_lin - 1L) * tpt * 1.2 / 72
   if (!is.null(sub) && nzchar(sub)) .lam_txt(lz, sub, ml, yt + 0.55 + baja, 10.4, 0.4, .std_pt("subtitulo"), .std_color("azul"), nombre = "Subtitulo lamina")   # 18 pt azul, como Conta
   .lam_agrupar(doc, lz, nombre = "prosecnur:titulo")
 }

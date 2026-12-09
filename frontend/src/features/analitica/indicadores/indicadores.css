@@ -54,8 +54,8 @@
   background: none;
   color: var(--pulso-text-muted);
   font: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-standard), color var(--motion-dur-fast) var(--motion-ease-standard);
@@ -298,8 +298,8 @@
 
 .ind-valor--insuf {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .ind-valor--sin {
@@ -451,7 +451,7 @@
   overflow: hidden;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-micro-weight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -514,6 +514,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.45;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .ind-datos {
@@ -720,4 +721,15 @@
   .ind-fila--indicador {
     transition: none;
   }
+}
+
+/* Zona de clic (auditoría, pasada 8): el nombre mide 16 px de alto; su zona crece hasta 24 sin mover la fila. */
+.ind-fila-boton {
+  position: relative;
+}
+
+.ind-fila-boton::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }

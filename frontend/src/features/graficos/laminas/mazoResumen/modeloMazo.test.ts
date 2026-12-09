@@ -5,7 +5,7 @@ import { conOpcion, type EstudioDelSelector } from "../selectores/opcionesLamina
 import {
   alternarPublico, contarElegidas, escalaDominante, escalasPorPublico, FALTA_DIVIDE, indicadoresDelEstudio, insertarTras,
   laminaDePropuesta, laminasDelMazo, META_NOMBRE, nombreAccesible, listaPublicos, mensajeInsertadas, moverA, ordenarPropuestas, ordenPublicos, proponerMazo,
-  publicoEnFrase, REFERENCIA_POR_DEFECTO, reglaEnPalabras, rotuloInsertar, textoElegidas, unirPublicos, type EntradaMazo,
+  idsParaElegirTodas, publicoEnFrase, REFERENCIA_POR_DEFECTO, reglaEnPalabras, rotuloInsertar, textoElegidas, unirPublicos, type EntradaMazo,
 } from "./modeloMazo";
 import { nombreSinTitulo } from "../tituloQueSale";
 import { origenesDelPlan } from "../cierreHallazgos/modeloCierre";
@@ -359,5 +359,15 @@ describe("la sola base principal no se nombra (P8)", () => {
     const m = await import("./modeloMazo");
     expect(m.unirPublicos(["default", "docentes"])).toBe("base principal y docentes");
     expect(m.dePublicos(["docentes"])).toBe("de docentes");
+  });
+});
+
+describe("Elegir todas", () => {
+  it("deja fuera la propuesta que pide un dato (aperturas sin la pregunta que divide)", () => {
+    const ps = proponerMazo(entrada());
+    const ids = idsParaElegirTodas(ps);
+    expect(ps.some((p) => p.id === "aperturas")).toBe(true);
+    expect(ids).not.toContain("aperturas");
+    expect(ids).toEqual(ps.filter((p) => p.id !== "aperturas").map((p) => p.id));
   });
 });

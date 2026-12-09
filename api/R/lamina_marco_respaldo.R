@@ -79,20 +79,20 @@
   g <- .std_geom
   hay_sub <- !is.null(sub) && length(sub) && !is.na(sub[1]) && nzchar(trimws(sub[1]))
   if (hay_sub) g("titulo_y") + 0.55 + .lam_titulo_baja(titulo) + 0.32 else
-    g("titulo_y") + 0.06 + max(1, .lam_titulo_lineas(titulo)) * .std_pt("titulo") * 1.2 / 72 + 0.05
+    g("titulo_y") + 0.06 + max(1, .lam_titulo_lineas(titulo)) * .lam_titulo_pt(titulo) * 1.2 / 72 + 0.05
 }
 
-#' Líneas del título a 24 pt en el ancho del título (mínimo 1)
+#' Líneas del título en el ancho del título, al cuerpo que le toca (`.lam_titulo_pt`; mínimo 1)
 #' @keywords internal
 .lam_titulo_lineas <- function(titulo) {
   t <- trimws(as.character(titulo %||% "")[1])
   if (is.na(t) || !nzchar(t)) return(1L)
-  max(1L, as.integer(.lam_lineas_tinta(t, 10.4, .std_pt("titulo"), TRUE)[1]))
+  max(1L, as.integer(.lam_lineas_tinta(t, 10.4, .lam_titulo_pt(t), TRUE)[1]))
 }
 
 #' Lo que baja el subtítulo por las líneas de título de más (pulgadas)
 #' @keywords internal
-.lam_titulo_baja <- function(titulo) (.lam_titulo_lineas(titulo) - 1L) * .std_pt("titulo") * 1.2 / 72
+.lam_titulo_baja <- function(titulo) (.lam_titulo_lineas(titulo) - 1L) * .lam_titulo_pt(titulo) * 1.2 / 72
 
 #' Propiedades del marcador de imagen del layout (para recortar su cajón), o `NULL`
 #' @keywords internal
