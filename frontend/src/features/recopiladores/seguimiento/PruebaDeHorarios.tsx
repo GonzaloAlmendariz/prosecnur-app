@@ -46,7 +46,7 @@ import {
 } from "./modeloSeguimiento";
 import { IrA } from "./enlacesDeSeguimiento";
 import { pasoAbierto, faltaDelPaso, resumenDelPaso } from "./modeloTablero";
-import { AvisoDeConexiones, Confirmar, Resultado, useConexiones } from "./piezas";
+import { Confirmar, Resultado, useConexiones } from "./piezas";
 import { BarraDeMedicion } from "./BarraDeMedicion";
 import { ImportarAsignacion } from "./ImportarAsignacion";
 import { MedicionDeHorarios } from "./MedicionDeHorarios";
@@ -78,7 +78,6 @@ export function PruebaDeHorarios() {
 
   return (
     <>
-      <AvisoDeConexiones necesita={["mailchimp"]} />
       <BarraDeMedicion informe={leidas} />
       <ol
         className="rec-seg-pasos"

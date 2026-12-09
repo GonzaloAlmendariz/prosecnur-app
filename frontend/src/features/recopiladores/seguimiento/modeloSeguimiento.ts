@@ -68,6 +68,12 @@ export function fechaHoraLegible(iso: string): string {
   return fechaConHora(iso) || iso;
 }
 
+/** El corte de una medición con el formato único de la app; el texto del backend solo si falta la fecha. */
+export function corteLegible(r: { corte: string; corte_txt: string } | null | undefined): string {
+  if (!r) return "";
+  return (r.corte ? fechaConHora(r.corte) : "") || r.corte_txt;
+}
+
 /** Hora real de salida para la celda del plan: sólo la hora si salió el día programado ("10:25"). */
 export function salioCorto(enviadoIso: string, programado: string): string {
   const completo = fechaHoraLegible(enviadoIso);
