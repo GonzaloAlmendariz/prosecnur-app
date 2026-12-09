@@ -41,8 +41,12 @@
 #' Coma por defecto; punto y coma o tabulador si la primera línea los usa más.
 #' @keywords internal
 .csv_separador <- function(texto) {
-  primera <- sub("[\r\n].*$", "", texto)
-  sin_comillas <- gsub("\"[^\"]*\"", "", primera)
+  # Primero se quitan los textos entre comillas (pueden traer saltos de línea,
+  # como un enunciado de varias líneas en el encabezado) y después se corta la
+  # primera línea: al revés, el separador que sigue a la comilla de cierre
+  # quedaba fuera y un CSV con ";" se leía como de una sola columna.
+  muestra <- substr(texto, 1L, 65536L)
+  sin_comillas <- sub("[\r\n].*$", "", gsub("\"[^\"]*\"", "", muestra))
   cuenta <- c(
     "," = lengths(regmatches(sin_comillas, gregexpr(",", sin_comillas, fixed = TRUE))),
     ";" = lengths(regmatches(sin_comillas, gregexpr(";", sin_comillas, fixed = TRUE))),

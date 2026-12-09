@@ -138,3 +138,14 @@ test_that("enumerar corta a cinco y dice cuántos más", {
   expect_identical(.carga_enumerar(c("a", "b")), "a y b")
   expect_identical(.carga_enumerar(letters[1:7]), "a, b, c, d y e (y 2 más)")
 })
+
+test_that("un encabezado entre comillas con salto de línea no confunde el separador", {
+  f <- tempfile(fileext = ".csv")
+  on.exit(unlink(f), add = TRUE)
+  writeLines(c("\"Pregunta de\nvarias líneas\";edad;sexo", "a;30;1", "b;41;2"), f, useBytes = TRUE)
+  texto <- .csv_texto_utf8(f)
+  expect_identical(.csv_separador(texto), ";")
+  df <- .read_csv_data(f, check.names = FALSE)
+  expect_identical(ncol(df), 3L)
+  expect_identical(df$edad, c(30L, 41L))
+})
