@@ -306,7 +306,7 @@
 
 /* Un tramo angosto no escribe su nombre a medias: lo dice al pasar el puntero o al enfocarlo. */
 @container (max-width: 44px) {
-  .pulso-xf-res-tramo span {
+  .pulso-xf-res-tramo span:not(.is-numero) {
     display: none;
   }
   /* Sin nombre no hace falta el relleno lateral: un tramo de 4 px medía 12 por su padding. */
@@ -348,6 +348,12 @@
   text-overflow: ellipsis;
 }
 
+.pulso-xf-res-tramo span.is-numero {
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+}
+
 .pulso-xf-res-tramo:hover:not(:disabled) {
   filter: brightness(0.94);
 }
@@ -381,6 +387,66 @@
   border-right: 1px solid var(--pulso-border-strong);
   padding-left: 0;
   padding-right: 4px;
+}
+
+/* Auditoría estética F7: la sección de cada tramo que solo lleva número. */
+.pulso-xf-res-tiempo-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--pulso-space-3);
+  margin: var(--pulso-space-2) 0 0;
+  padding: var(--pulso-space-2) 0 0;
+  border-top: 1px solid var(--pulso-border);
+  list-style: none;
+}
+
+.pulso-xf-res-tiempo-leyenda li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pulso-xf-res-tiempo-leyenda button {
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) auto;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: var(--pulso-radius-chip);
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pulso-xf-res-tiempo-leyenda button:hover,
+.pulso-xf-res-tiempo-leyenda button.is-resaltado {
+  background: color-mix(in srgb, var(--xf-res-acento) 10%, var(--pulso-surface));
+}
+
+.pulso-xf-res-tiempo-leyenda button:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
+}
+
+.pulso-xf-res-tiempo-leyenda-n {
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-xf-res-tiempo-leyenda-rotulo {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pulso-xf-res-tiempo-leyenda-min {
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

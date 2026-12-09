@@ -232,7 +232,8 @@ describe("S14: cifras que cuadran y eje legible", () => {
 
 describe("duración como rango (S14)", () => {
   test("del piso al máximo, y un solo valor si coinciden", () => {
-    expect(rangoMinutos(600, 1080)).toBe("10–18 min");
+    expect(rangoMinutos(600, 1080)).toBe("10 a 18 min");
+    expect(rangoMinutos(20, 240)).toBe("hasta 4 min");
     expect(rangoMinutos(600, 600)).toBe("≈ 10 min");
   });
 });
