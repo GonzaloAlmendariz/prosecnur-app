@@ -1,5 +1,10 @@
 # Checklist: campañas territoriales y de aulas, rediseño (2026-12-09)
 
+Tipo: Checklist vivo
+Estado: En curso
+Fecha: 2026-12-09
+Autoridad: pedido de Gonzalo del 2026-12-09; solo él da por terminado un ítem.
+
 Pedido: las pestañas de las campañas de Material de campo se ven pobres; faltan una UI más elegante, funciones pensadas
 para cada tipo de campaña, editores de calidad e impresos profesionales. Este frente toma la campaña territorial (por
 cuotas y por manzanas) y la de aulas. Correo y telefónica van en otro frente.
@@ -23,6 +28,12 @@ Recorrido de base: las 24 pestañas en las prácticas `territorial_practica`, `t
 | A3 | Aulas, diálogo "¿Actualizar desde la fuente?": dos frases casi iguales para el plan que entra y el que sale (auditoría, M54 de la pasada 8) | `ConfirmarResembrado.tsx`, `resembrado.ts` | hecho: tabla con filas "Entra" y "Sale", selección aleatoria y unidades en columnas; captura revisada |
 | A4 | Aulas, Accesos › Vinculación: campos con forma de píldora (auditoría, M52 de la pasada 7) | `AccessSection.tsx` | verificado sin defecto: en la captura de hoy los campos ya salen con el borde del kit |
 | A5 | Aulas, Origen › Diferencias: columnas "Antes" y "Ahora" vacías (auditoría, M53 de la pasada 7) | `OrigenDiferencias.tsx` | verificado sin defecto: ya se muestran solo cuando alguna fila cambia (`conCambios`) |
+| B1 | Credenciales del equipo y carta de presentación para el trabajo de campo territorial | `api/R/collection_territorial_credenciales.R`, `territorial/CredencialesYCarta.tsx`, pestaña Material › Credenciales y carta | hecho: 8 credenciales de 85.6x54 mm por hoja A4 con marcas de corte y una carta por persona; renders revisados |
+| B2 | Rendimiento de la vista impresa (Gonzalo: "que no demore demasiado") | `VistaImpresa.tsx` (`EsperaDeImpresos`), `pulso_pdf_theme.R` (logo memoizado) | hecho: sin pedidos descartados mientras llega la asignación; ruteo de 2.2 s a 0.6 s; repetición en caché en 0.1 s. El primer mapa de la sesión sigue en unos 8 s (arma la caché de Hojas de ruta) |
+| B3 | Pestañas de hojas de la vista previa de plantillas partidas en dos filas (comentario de Gonzalo) | `aulas/VistaDePlantilla.tsx`, `vistaDePlantilla.css` | hecho: una sola fila con desplazamiento propio y la hoja activa a la vista; captura revisada |
+| B4 | Tablas de la vista previa y del diálogo de actualización con `PulsoTable` | `VistaDePlantilla.tsx`, `ConfirmarResembrado.tsx` | hecho: contrato `tablasDelKit` en verde |
+| B5 | Reemplazo de una titular "Reemplazada" sin encuestador ni estado (ADR 0149, regla 5: hereda el encuestador) | Origen › Unidades y Entrega › Plan territorial | en curso |
+| B6 | Reparto y Plan de campo con más jerarquía y estados | `EntregaTerritorial.tsx`, `tableroEntrega.css` | pendiente |
 
 ## Bloqueados
 
