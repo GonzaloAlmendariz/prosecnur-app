@@ -21,7 +21,9 @@ import { frasesDeFiltros } from "./fraseFiltro";
 import { ListaFiltros } from "./ListaFiltros";
 import { analizarTodos } from "./modeloFiltros";
 import { preguntasElegibles } from "./candidatasFiltro";
-import { NuevoFiltro } from "./NuevoFiltro";
+import { BotonNuevoFiltro, NuevoFiltro } from "./NuevoFiltro";
+import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
+import { PANEL_NUEVO_FILTRO } from "./panelesFiltros";
 import { SugerenciasCascada } from "./SugerenciasCascada";
 import { aplicarSugerencia, sugerirCascadas } from "./sugerenciasCascada";
 import { CabeceraDePestana, chipConteo } from "../shell/CabeceraDePestana";
@@ -66,6 +68,7 @@ export function ChoiceFiltersView({
   onWorkbookChange,
 }: ChoiceFiltersViewProps) {
   const [editando, setEditando] = useState<number | null>(null);
+  const panelNuevo = usePanelDireccionable(PANEL_NUEVO_FILTRO);
   const puedeEditar = !!workbook && !!onWorkbookChange;
   // El modelo puede ser caro en formularios grandes: solo se arma con la pestaña abierta.
   const model = useMemo(() => {
@@ -95,7 +98,7 @@ export function ChoiceFiltersView({
           ...(porRevisar ? [chipConteo("revisar", porRevisar, "por revisar", "por revisar", { tono: "warn" as const, rank: 1 as const })] : []),
         ]}
         control={puedeEditar && model && workbook ? (
-          <NuevoFiltro preguntas={model.destinos} candidatasDe={model.candidatasDe} numericasDe={model.numericasDe} workbook={workbook} onAbrir={(n) => { setEditando(null); onSeleccionar(n); }}
+          <NuevoFiltro sinBoton={!actual} preguntas={model.destinos} candidatasDe={model.candidatasDe} numericasDe={model.numericasDe} workbook={workbook} onAbrir={(n) => { setEditando(null); onSeleccionar(n); }}
             onCrear={(wb, n) => { escribir(wb); setEditando(null); onSeleccionar(n); }} />
         ) : undefined}
       />
@@ -110,7 +113,12 @@ export function ChoiceFiltersView({
           tamano="normal"
           icono={<SlidersHorizontal size={20} />}
           titulo="Ninguna pregunta filtra sus opciones"
-          descripcion={puedeEditar && !model?.sugerencias.length ? 'Usa "Nuevo filtro" para crear el primero.' : undefined}
+          descripcion={!puedeEditar || model?.sugerencias.length
+            ? undefined
+            : model?.destinos.length
+              ? "Cada filtro muestra solo las opciones que corresponden a una respuesta anterior."
+              : "Hace falta una pregunta de selección; se agrega en el Constructor."}
+          accion={puedeEditar && model?.destinos.length ? <BotonNuevoFiltro onClick={panelNuevo.abrir} /> : undefined}
         />
       ) : (
         <div className="xcf-gestion" data-qa-geometry-group="xlsform/filtros-gestion" data-qa-geometry-contract="intrinsic">

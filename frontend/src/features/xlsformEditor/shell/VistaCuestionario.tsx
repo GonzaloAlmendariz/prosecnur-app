@@ -45,6 +45,7 @@ import "../cuestionario/cuestionario.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { alClicDeFilaQueReenvia } from "../../../components/filaQueReenvia";
 import { CabeceraDePestana, chipConteo } from "./CabeceraDePestana";
+import { IrAlConstructor } from "./IrAlConstructor";
 
 export type VistaCuestionarioProps = {
   workbook: XlsformEditorWorkbook;
@@ -59,6 +60,8 @@ export type VistaCuestionarioProps = {
   onEditar: (name: string) => void;
   /** Escribe el título de una sección sin título legible (su etiqueta). */
   onTitular?: (fila: number, texto: string) => void;
+  /** Sin preguntas, el vacío lleva al Constructor (F17 de la auditoría). */
+  onIrAlConstructor?: () => void;
 };
 
 /** Lo que cada pregunta necesita para abrir, cerrar y editar su ficha. */
@@ -321,7 +324,7 @@ function Seccion({ seccion, marcarOpcionales: opcionales, fichas, registrar, onT
   );
 }
 
-export function VistaCuestionario({ workbook, structure, logicaPendiente, onRevisarLogica, abierta, onAbrir, onEditar, onTitular }: VistaCuestionarioProps) {
+export function VistaCuestionario({ workbook, structure, logicaPendiente, onRevisarLogica, abierta, onAbrir, onEditar, onTitular, onIrAlConstructor }: VistaCuestionarioProps) {
   const catalogos = useMemo(() => buildCatalogs(workbook.choices), [workbook]);
   const resumen = useMemo(() => resumirFormulario(structure, catalogos), [structure, catalogos]);
   const secciones = useMemo(
@@ -437,7 +440,8 @@ export function VistaCuestionario({ workbook, structure, logicaPendiente, onRevi
             tamano="normal"
             icono={<FileText size={18} />}
             titulo="El cuestionario todavía no tiene preguntas"
-            descripcion="Agrega la primera en el Constructor."
+            descripcion="Se agregan en el Constructor."
+            accion={onIrAlConstructor ? <IrAlConstructor onClick={onIrAlConstructor} /> : undefined}
           />
         ) : (
           <div className="pulso-xf-cue-rejilla">

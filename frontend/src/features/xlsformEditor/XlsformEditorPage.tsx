@@ -1239,6 +1239,12 @@ export default function XlsformEditorPage() {
     () => buildSuiteMetrics(structure, readyCatalogsCount, diagnostics),
     [structure, readyCatalogsCount, diagnostics],
   );
+  // Lo que la cabecera anuncia, calculado una vez: Editor XLSForm, Cuestionario y Resumen leen el mismo estado.
+  const publicacionActiva = activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null;
+  const estadoCabecera = useMemo(
+    () => deriveEditorHeaderStatus(diagnostics, publicacionActiva, source, { vacio: suiteMetrics.fields === 0 }),
+    [diagnostics, publicacionActiva, source, suiteMetrics.fields],
+  );
   const movement = selection?.kind === "survey"
     ? getSiblingRows(structure, selection.rowIndex)
     : { prevRow: null as number | null, nextRow: null as number | null };
@@ -2142,6 +2148,8 @@ export default function XlsformEditorPage() {
     afterRowIndex?: number | null,
     reuseListName?: string,
     indiceFijo?: number,
+    /** Celdas con las que nace la fila (el texto de un ejemplo de Cálculos): van en la misma escritura. */
+    celdas?: Record<string, string>,
   ): string | null {
     if (!workbook) return null;
     // "Ordenar opciones" nace como tabla de lugares: selección múltiple con `pulso_orden = tabla` (ordenTabla/).
@@ -2190,6 +2198,7 @@ export default function XlsformEditorPage() {
         appearance: "",
         ...(orden ? CELDAS_ALTA_ORDEN : {}),
         ...(nextBaseType === "range" ? { parameters: PARAMETROS_ESCALA } : {}),
+        ...celdas,
       });
     });
     if (isSelect) setCatalogFocus(listName);
@@ -2744,7 +2753,7 @@ export default function XlsformEditorPage() {
                 workbook={workbook}
                 scope={logicScope}
                 structure={structure}
-                diagnostics={diagnostics}
+                diagnostics={estadoCabecera.revision}
                 onUpdateCell={sheetsUpdateCell}
                 onUpdateCells={(hoja, cambios, omitidas) => {
                   sheetsUpdateCells(hoja, cambios);
@@ -2899,7 +2908,8 @@ export default function XlsformEditorPage() {
               <VistaCuestionario
                 workbook={workbook}
                 structure={structure}
-                logicaPendiente={deriveEditorHeaderStatus(diagnostics, activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null, source).logicStepPending}
+                logicaPendiente={estadoCabecera.logicStepPending}
+                onIrAlConstructor={() => pestanaEditor.ir("constructor")}
                 onRevisarLogica={activeFormId ? () => { void openFormLogicReview(activeFormId); } : undefined}
                 abierta={pestanaEditor.foco}
                 onAbrir={fijarFocoEnSitio}
@@ -2920,6 +2930,7 @@ export default function XlsformEditorPage() {
                 structure={structure}
                 catalogs={catalogs}
                 onEditarEnConstructor={irAFila}
+                onIrAlConstructor={() => pestanaEditor.ir("constructor")}
                 acciones={source?.kind === "surveymonkey" || smLogicRules.length > 0 || smVisualLogicRules.length > 0 ? (
                   <button
                     type="button"
@@ -2951,7 +2962,7 @@ export default function XlsformEditorPage() {
             )}
             {pestana === "calculos" && (
               <PestanaCalculos structure={structure} survey={workbook?.survey ?? null} scope={logicScope} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} onCampo={updateSurveyField} catalogs={catalogs} raizFormulario={settingsRecord?.name} onIrCon={pestanaEditor.irConFoco}
-                onNuevo={workbook ? (despues) => { const nombre = addQuestion("calculate", null, undefined, despues != null && structure ? indiceInsercion(structure, { despuesDeFila: despues, seccionFila: null }, workbook.survey.rows.length) : indiceAlFinal(workbook)); if (nombre) fijarFocoEnSitio(nombre); } : undefined}
+                onNuevo={workbook ? (despues, celdas) => { const nombre = addQuestion("calculate", null, undefined, despues != null && structure ? indiceInsercion(structure, { despuesDeFila: despues, seccionFila: null }, workbook.survey.rows.length) : indiceAlFinal(workbook), celdas); if (nombre) fijarFocoEnSitio(nombre); return nombre; } : undefined}
                 onMover={structure ? (fila, despues) => updateWorkbook((d) => { const filas = moverDespuesDe(d.survey.rows, structure, fila, despues); if (filas) d.survey.rows = filas; }) : undefined}
                 onArmar={(fila, formula, aux) => { let motivo: string | null = null; updateWorkbook((d) => { const r = aplicarArmado(d, fila, formula, aux); if (!r.ok) motivo = r.motivo; }); return motivo; }} />
             )}
@@ -2995,6 +3006,7 @@ export default function XlsformEditorPage() {
                 structure={structure}
                 pregunta={pestanaEditor.foco}
                 onEditRow={irAFila}
+                onIrAlConstructor={() => pestanaEditor.ir("constructor")}
               />
             )}
             {pestana === "resumen" && (
@@ -3007,7 +3019,7 @@ export default function XlsformEditorPage() {
                 seccionAbierta={pestanaEditor.foco}
                 onSeccionAbierta={fijarFocoEnSitio}
                 contexto={contextoResumen(
-                  deriveEditorHeaderStatus(diagnostics, activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null, source),
+                  estadoCabecera,
                   {
                     formId: activeFormId,
                     escalasRepetidas,

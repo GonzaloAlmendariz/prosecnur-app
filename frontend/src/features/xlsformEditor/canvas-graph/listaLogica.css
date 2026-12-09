@@ -37,6 +37,8 @@
 .xfl-item__titulo, .xfl-item__lee { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfl-item__titulo { font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfl-item__lee { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+/* Regla que nombra una variable que no existe (F15 de la auditoría): el rótulo del problema en el color de error. */
+.xfl-item__rota { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-danger-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfl-item__tipos { display: inline-flex; gap: 3px; }
 .xfl-regla { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 8px; border: 1px solid var(--pulso-border); background: var(--pulso-surface); }
 .xfl-regla--aparece { color: var(--pulso-accent-violet); }

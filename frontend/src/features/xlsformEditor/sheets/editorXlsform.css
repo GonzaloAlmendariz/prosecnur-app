@@ -17,6 +17,7 @@
 .xfx-diag { margin: 0; padding: 0; list-style: none; }
 .xfx-diag li { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--pulso-border); }
 .xfx-diag li:last-child { border-bottom: 0; }
+.xfx-diag li.xfx-diag__mas { display: block; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
 .xfx-diag li.is-fila { background: var(--pulso-surface-2); }
 .xfx-diag__marca { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--pulso-text-faint); }
 .xfx-diag .is-error .xfx-diag__marca, .xfx-diag li.is-error .xfx-diag__marca { background: var(--pulso-danger-fg); }
@@ -95,3 +96,7 @@
   .pulso-xlsform-frame .pulso-xfs-view .xfx-quitar-col.xfx-eliminar--armado { opacity: 1; }
 }
 .pulso-xlsform-frame .pulso-xfs-view .pulso-xfs-iconbtn.xfx-quitar-col.xfx-eliminar--armado { width: auto; height: 22px; }
+/* "Revisión del formulario" no cabe junto a "6 errores, 1 aviso, 1 nota" en el panel angosto: el título no se parte y
+   las cifras bajan a su propia línea (F13 de la auditoría, 2026-12-09). */
+.xfx-panel .xfk-card__head { flex-wrap: wrap; row-gap: 2px; }
+.xfx-panel .xfk-card__title { white-space: nowrap; }
