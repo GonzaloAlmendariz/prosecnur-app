@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { PapelRural } from "./muestraRural";
 import { apiHojasRutaCentrosPoblados, type CentroPoblado } from "../../../../api/hojasRutaCentrosPoblados";
 import type { Caja } from "../lienzo/camara";
 import { proyectarLonLat } from "../lienzo/camara";
@@ -90,6 +91,7 @@ export function dibujarCentrosPoblados(
   senalado: string | null,
   ocupadas: readonly CajaOcupada[],
   reserva: { arriba: number; abajo: number },
+  papeles: ReadonlyMap<string, PapelRural> = new Map(),
 ): void {
   const enPantalla = centros
     .map((c) => {
@@ -109,12 +111,25 @@ export function dibujarCentrosPoblados(
     ctx.fill();
     ctx.stroke();
   }
+  // Muestra rural (ADR 0158): anillo lleno en los elegidos y fino en sus reemplazos.
+  for (const { c, x, y } of enPantalla) {
+    const papel = papeles.get(c.idccpp);
+    if (!papel || c.idccpp === senalado) continue;
+    ctx.lineWidth = papel === "titular" ? 2.5 : 1.25;
+    ctx.strokeStyle = papel === "titular" ? u.colores.texto : u.colores.acento;
+    ctx.beginPath();
+    ctx.arc(x, y, papel === "titular" ? 8 : 7, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = u.colores.fondo;
   // Rótulos: el señalado primero; los demás si caben y no son demasiados.
   ctx.font = "600 11px -apple-system, system-ui, sans-serif";
   ctx.textBaseline = "middle";
   ctx.textAlign = "left"; // el lienzo puede venir con "center" de otra capa
   const pintadas: CajaOcupada[] = [];
-  const orden = [...enPantalla].sort((a, b) => Number(b.c.idccpp === senalado) - Number(a.c.idccpp === senalado) || Number(b.c.area === "urbana") - Number(a.c.area === "urbana"));
+  const elegido = (c: CentroEnMapa) => papeles.get(c.idccpp) === "titular";
+  const orden = [...enPantalla].sort((a, b) => Number(b.c.idccpp === senalado) - Number(a.c.idccpp === senalado) || Number(elegido(b.c)) - Number(elegido(a.c)) || Number(b.c.area === "urbana") - Number(a.c.area === "urbana"));
   // Con muchos puntos se rotulan los que caben sin pisarse (urbanos primero), hasta el tope; nunca ninguno.
   for (const { c, x, y } of orden) {
     const activo = c.idccpp === senalado;

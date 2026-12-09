@@ -17,7 +17,8 @@ hojas_ruta_centros_poblados_manifest_path <- function() {
 .hojas_ruta_centros_poblados_vacio <- function() {
   data.frame(
     idccpp = character(0), codccpp = character(0), nombre = character(0),
-    area = character(0), lon = numeric(0), lat = numeric(0)
+    area = character(0), lon = numeric(0), lat = numeric(0),
+    poblacion = numeric(0), viviendas = numeric(0), region_natural = character(0), altitud = numeric(0)
   )
 }
 
@@ -26,7 +27,8 @@ hojas_ruta_centros_poblados_manifest_path <- function() {
 #' @param ubigeo ubigeo del distrito (6 digitos; se completa con ceros).
 #' @param area filtro opcional: "urbana", "rural" o NULL para todos.
 #' @return list(ok, ubigeo, departamento, provincia, distrito, count,
-#'   centros = data.frame(idccpp, codccpp, nombre, area, lon, lat), source,
+#'   centros = data.frame(idccpp, codccpp, nombre, area, lon, lat, poblacion,
+#'   viviendas, region_natural, altitud), source,
 #'   alerts). `ok = FALSE` con `centros` vacio si el distrito no esta en la capa.
 #' @keywords internal
 hojas_ruta_centros_poblados <- function(ubigeo, area = NULL) {
@@ -67,6 +69,7 @@ hojas_ruta_centros_poblados <- function(ubigeo, area = NULL) {
     .hojas_ruta_centros_poblados_vacio()
   }
   if (!is.null(area)) centros <- centros[centros$area == area, , drop = FALSE]
+  centros <- .hojas_ruta_centros_con_poblacion(centros)  # ADR 0158: población del directorio del INEI
   rownames(centros) <- NULL
   props <- j$properties %||% list()
   list(

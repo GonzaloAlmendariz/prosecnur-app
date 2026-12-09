@@ -9,6 +9,10 @@ export type CentroPoblado = {
   area: "urbana" | "rural" | "";
   lon: number;
   lat: number;
+  /** Población censada 2017 del directorio de centros poblados del INEI (ADR 0158); null si no casa. */
+  poblacion?: number | null;
+  /** Viviendas particulares 2017 del mismo directorio. */
+  viviendas?: number | null;
 };
 
 export type CentrosPobladosDistrito = {
@@ -42,7 +46,7 @@ export function normalizarCentrosPoblados(r: unknown): CentrosPobladosDistrito {
     const lat = numero(x.lat);
     if (!/^\d{10}$/.test(idccpp) || lon === null || lat === null) return [];
     const area = texto(x.area);
-    return [{ idccpp, codccpp: texto(x.codccpp) || idccpp.slice(6), nombre: texto(x.nombre), area: area === "urbana" || area === "rural" ? area : "", lon, lat }];
+    return [{ idccpp, codccpp: texto(x.codccpp) || idccpp.slice(6), nombre: texto(x.nombre), area: area === "urbana" || area === "rural" ? area : "", lon, lat, poblacion: numero(x.poblacion), viviendas: numero(x.viviendas) }];
   });
   const alertas = Array.isArray(o.alerts) ? o.alerts : [];
   const primera = alertas[0] && typeof alertas[0] === "object" ? texto((alertas[0] as Record<string, unknown>).message) : "";
