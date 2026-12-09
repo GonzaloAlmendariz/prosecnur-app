@@ -230,7 +230,6 @@ const HALOS_SOLOS_HEREDADOS: Record<string, number> = {
   "features/xlsformEditor/styles/xf-sheets.css": 4,
   "features/xlsformEditor/styles/xf-simulator.css": 4,
   "features/xlsformEditor/styles/xf-text-rules.css": 7,
-  "features/xlsformEditor/styles/xlsform-v2/02-fila-con-campo-numerico-tope.css": 8,
   "features/xlsformEditor/styles/xlsform-v2/05-choice-row-fila-ordenable-de.css": 1,
 };
 

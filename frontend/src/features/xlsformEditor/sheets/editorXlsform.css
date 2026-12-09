@@ -5,9 +5,9 @@
 .xfx-barra.is-vacia { grid-template-columns: auto minmax(0, 1fr); }
 .xfx-barra__dir { display: inline-flex; align-items: center; gap: 6px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); white-space: nowrap; }
 .xfx-barra__dir code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--pulso-text); }
-.xfx-barra__hoja { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--pulso-text-faint); }
-.xfx-barra__ayuda { padding-left: 6px; border-left: 1px solid var(--pulso-border); color: var(--pulso-text-faint); }
-.xfx-barra__nota { font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
+.xfx-barra__hoja { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--pulso-text-soft); }
+.xfx-barra__ayuda { padding-left: 6px; border-left: 1px solid var(--pulso-border); color: var(--pulso-text-soft); }
+.xfx-barra__nota { font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 .xfx-barra__valor { box-sizing: border-box; width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--pulso-border-strong); border-radius: 8px; background: var(--pulso-surface); font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--pulso-text); }
 .xfx-barra__valor:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 0; }
 .xfx-barra__lee { grid-column: 2; font-size: var(--pulso-type-body-size); line-height: 1.45; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
@@ -32,7 +32,7 @@
 .xfx-diag__fix:hover { background: var(--pulso-surface-2); }
 .xfx-diag__fix:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
 .pulso-xfs-colhead { flex-wrap: wrap; row-gap: 1px; }
-.xfx-colayuda { flex-basis: 100%; font-size: var(--pulso-type-micro-size); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--pulso-text-faint); white-space: nowrap; }
+.xfx-colayuda { flex-basis: 100%; font-size: var(--pulso-type-micro-size); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--pulso-text-soft); white-space: nowrap; }
 
 /* E10 (2026-10-20): hojas grandes, columnas fijas, eliminar en dos pasos y menos chrome en alturas bajas. */
 .pulso-xlsform-frame .pulso-xfs-view .xfx-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-shrink: 0; min-width: 0; }

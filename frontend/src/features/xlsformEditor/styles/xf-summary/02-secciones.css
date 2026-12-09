@@ -266,7 +266,8 @@
   flex: 0 0 auto;
   padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-panel);
+  /* Mismo radio de tarjeta que las tarjetas del módulo (mejoras finas A12); el título usa el de los paneles vecinos. */
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
 }
 
@@ -276,12 +277,6 @@
   justify-content: space-between;
   gap: var(--pulso-space-3);
   margin-bottom: var(--pulso-space-2);
-}
-
-.pulso-xf-res-tiempo-cabeza h3 {
-  margin: 0;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-xf-res-tiempo-cabeza span {
