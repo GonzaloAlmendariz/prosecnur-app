@@ -2148,6 +2148,7 @@ export function LogicCanvas({
                   window.setTimeout(() => {
                     nuevaPorFila.forEach((expr, row) => onSetRelevant(row, expr));
                     setDeletingUnitKey(null);
+                    pushToast(nuevaPorFila.size === 1 ? "Condición quitada" : `Condición quitada de ${nuevaPorFila.size} destinos`);
                   }, 220);
                 };
                 if (confirmingDelete) {

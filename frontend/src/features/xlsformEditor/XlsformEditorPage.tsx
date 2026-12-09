@@ -2930,15 +2930,9 @@ export default function XlsformEditorPage() {
                   // El canvas declara/edita/elimina relaciones de visibilidad
                   // (relevant). Una expresión vacía ELIMINA la condición (el
                   // elemento pasa a mostrarse siempre); una no vacía la crea/edita.
+                  // El aviso lo da el mapa junto a la acción ("Conexión creada", "Condición quitada"). Aquí se decidía
+                  // por la expresión y, al quitar una rama de una condición compuesta, decía "Conexión creada" (2026-12-09).
                   updateSurveyField(rowIndex, "relevant", expression);
-                  const cleared = expression.trim() === "";
-                  toasts.push({
-                    kind: "success",
-                    title: cleared ? "Relación eliminada" : "Conexión creada",
-                    detail: cleared
-                      ? "Se quitó la condición de visibilidad; el elemento se mostrará siempre."
-                      : "Se muestra solo cuando se cumple la condición elegida.",
-                  });
                 }}
               />
             </div>
