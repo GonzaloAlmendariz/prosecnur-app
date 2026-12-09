@@ -29,13 +29,18 @@
 .rec-pru.pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
 .rec-pru > .pulso-panel-header { margin-bottom: 0; }
 
-/* La lista y, a su lado, el correo que recibe (revamp 2026-12-08). Bajo 1100 px, uno debajo del otro. */
+/* La lista y, a su lado, el correo que recibe, con el mismo reparto que Aprobación (así la vista previa sale a la
+   misma escala en las dos pestañas). Bajo 1100 px, uno debajo del otro. */
 .rec-pru-mesa {
   align-items: start;
   display: grid;
   gap: var(--pulso-space-3);
-  grid-template-columns: minmax(0, 1.2fr) minmax(360px, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 @media (max-width: 1100px) {
   .rec-pru-mesa { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Quitar es secundario: gris, y rojo solo al pasar el cursor. */
+.rec-pru-quitar.pulso-button { color: var(--pulso-text-soft); }
+.rec-pru-quitar.pulso-button:hover:not(:disabled) { color: var(--pulso-danger-fg); }

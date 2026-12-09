@@ -145,7 +145,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
                   </div>
                   {e.detalle ? <p className="rec-apr-detalle">{e.detalle}</p> : null}
                 </div>
-                <PulsoButton variant="ghost" size="sm" aria-label={`Quitar ${e.rotulo}, ${fechaDelHito(e.fecha)}`} title="Quitar este hito" onClick={() => { void quitar(e.id); }}>
+                <PulsoButton className="rec-apr-quitar" variant="ghost" size="sm" aria-label={`Quitar ${e.rotulo}, ${fechaDelHito(e.fecha)}`} title="Quitar este hito" onClick={() => { void quitar(e.id); }}>
                   <X size={14} aria-hidden />
                 </PulsoButton>
               </li>
