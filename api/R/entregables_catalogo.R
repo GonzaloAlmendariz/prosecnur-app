@@ -45,7 +45,7 @@
   "xlsform_editor_export|XLSForm|fo|0|1",
   # Hojas de ruta
   "hojas_ruta_population_matrix|Matriz poblacional|hr|0|1",
-  "hojas_ruta_random_pdf|Hoja de ruta de prueba|hr|0|0",
+  "hojas_ruta_random_pdf|Hoja de ruta de prueba|hr|0|1",
   "hojas_ruta_reemplazos_puntuales|Reemplazos puntuales|hr|0|1",
   "hojas_ruta_operativo|Libro operativo de rutas|hr|0|1",
   "hojas_ruta_zip|Hojas de ruta|hr|0|1",

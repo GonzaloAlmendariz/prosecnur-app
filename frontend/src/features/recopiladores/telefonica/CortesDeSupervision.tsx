@@ -186,7 +186,7 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
               tamano="compacto"
               icono={<CalendarDays size={20} />}
               titulo="Sin cortes de supervisión"
-              descripcion="Cada corte cubre las encuestas de unos días. Al cerrarse, Monitoreo elige los casos y aquí se genera la base del supervisor."
+              descripcion="Todavía no hay cortes. El primero se crea con sus fechas de encuestas."
               accion={abierto ? undefined : (
                 <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={abrir}>
                   <Plus size={14} aria-hidden /> Nuevo corte
