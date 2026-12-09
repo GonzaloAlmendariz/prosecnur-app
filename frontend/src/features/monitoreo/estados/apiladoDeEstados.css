@@ -9,7 +9,7 @@
   display: grid;
   gap: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   padding: 10px 12px 8px;
 }

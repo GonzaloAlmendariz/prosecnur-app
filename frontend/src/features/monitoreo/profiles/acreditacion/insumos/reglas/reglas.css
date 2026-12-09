@@ -114,7 +114,7 @@
   gap: var(--pulso-space-2);
   min-height: 32px;
   padding: 0 var(--pulso-space-2);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
 }
 

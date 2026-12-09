@@ -45,6 +45,7 @@
   flex: 1 1 auto;
   margin: 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
 .rec-paq-formato-accion { display: flex; }

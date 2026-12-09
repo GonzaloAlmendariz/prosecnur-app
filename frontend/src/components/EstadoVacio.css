@@ -41,7 +41,7 @@
   justify-content: center;
   flex: 0 0 auto;
   border: 1px solid color-mix(in srgb, var(--estado-vacio-acento) 24%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--estado-vacio-acento);
   box-shadow: var(--pulso-shadow-low);
@@ -67,8 +67,8 @@
 .pulso-estado-vacio-titulo {
   margin: 0;
   color: var(--pulso-text);
-  font-size: 12px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.35;
 }
 

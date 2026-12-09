@@ -171,7 +171,9 @@ describe("Dialog — alto, tono, estado del pie y geometría (C1/C2)", () => {
   });
 
   test("tono del tile: módulo por defecto, aviso y peligro con su clase", () => {
-    expect(abrir({ icon: <svg /> })).toContain('data-tono="modulo"');
+    expect(abrir({ icon: <svg />, stepper: <ol /> })).toContain('data-tono="modulo"');
+    // B3: sin pasos y en el tono del módulo, el diálogo va sin recuadro de ícono.
+    expect(abrir({ icon: <svg /> })).not.toContain("pulso-dialog__tile");
     expect(abrir({ icon: <svg />, tono: "aviso" })).toContain("pulso-dialog__tile--aviso");
     expect(abrir({ icon: <svg />, tono: "peligro" })).toContain("pulso-dialog__tile--peligro");
   });

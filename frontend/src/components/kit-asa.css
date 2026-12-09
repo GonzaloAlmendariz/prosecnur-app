@@ -1,0 +1,47 @@
+/* AsaDeArrastre.tsx: una sola asa para toda la app, de 24 por 28 px como mínimo.
+   El acento al agarrarla es el del módulo; fuera de un módulo, el primario. */
+
+.pulso-asa {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 24px;
+  min-inline-size: 24px;
+  min-block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pulso-control-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text-faint);
+  cursor: grab;
+  touch-action: none;
+  transition:
+    background-color var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@media (hover: hover) {
+  .pulso-asa:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--pulso-text) 7%, transparent);
+    color: var(--pulso-text-soft);
+  }
+}
+
+.pulso-asa:active:not(:disabled),
+.pulso-asa[aria-pressed="true"] {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+  cursor: grabbing;
+}
+
+.pulso-asa:focus-visible {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: 1px;
+}
+
+.pulso-asa:disabled {
+  cursor: default;
+  opacity: 0.4;
+}

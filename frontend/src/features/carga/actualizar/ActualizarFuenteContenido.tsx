@@ -249,6 +249,8 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio }: {
       subtitle={subtitulo}
       icon={<RefreshCw size={16} aria-hidden="true" />}
       className="pulso-actualizar"
+      // B7: un aviso solo (enlace sin base, plataforma sin vista previa) no ocupa la ventana entera.
+      alto={!fila || !modo || modo === "plataforma" ? "contenido" : "ventana"}
       closeLabel="Cerrar la actualización de la fuente"
       dismissible={!trabajando}
       stepper={fila && modo === "archivo" ? <PasosDeActualizacion paso={pasoDe(estado)} /> : undefined}
