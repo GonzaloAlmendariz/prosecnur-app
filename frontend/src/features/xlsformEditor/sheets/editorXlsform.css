@@ -111,4 +111,5 @@
   width: 24px; height: var(--xfx-sombra-alto, 0px);
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pulso-text) 10%, transparent));
 }
-.pulso-xlsform-frame .pulso-xfs-view .pulso-xfs-iconbtn.xfx-quitar-col { margin-block: -3px; }
+/* F26 (pasada 8): el botón no alarga la primera línea de la cabecera; "Ayuda" queda a la altura de "Tipo". */
+.pulso-xlsform-frame .pulso-xfs-view .pulso-xfs-iconbtn.xfx-quitar-col { margin-block: -8px; }

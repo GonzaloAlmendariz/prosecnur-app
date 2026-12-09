@@ -171,7 +171,7 @@ import { contextoResumen } from "./resumen/contextoResumen";
 import { PestanaImpreso } from "./impreso/PestanaImpreso";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { FOCO_NUEVO_PARES, FOCO_PARES, FOCO_VINETAS, focoLista, focoRespaldo, focoVersiones, PestanaExperimentos } from "./pestanas/PestanaExperimentos";
-import { conEjemploParaPapel } from "./cuestionario/ejemploSorteo";
+import { paraPapel } from "./cuestionario/versionesEnPapel";
 import { cabeceraDePestanaLista } from "./shell/cabeceraDePestanaLista";
 import { itemAltaConjoint } from "./conjoint/altaConjoint";
 import { leerConjoint } from "./conjoint/leerConjoint";
@@ -1906,8 +1906,8 @@ export default function XlsformEditorPage() {
   ) {
     if (!workbook) return;
     resetMessages();
-    // El papel lleva cada par de conjoint con un sorteo de ejemplo (E8c).
-    const exportableWorkbook = conEjemploParaPapel({ ...workbook, diagnostico: null });
+    // El papel lleva las versiones de cada experimento al azar y cada par de conjoint con un sorteo de ejemplo (E8c).
+    const exportableWorkbook = paraPapel({ ...workbook, diagnostico: null });
     const isWord = format === "word";
     const exportFn = isWord ? apiXlsformEditorExportWord : apiXlsformEditorExportPdf;
     const filename = isWord
