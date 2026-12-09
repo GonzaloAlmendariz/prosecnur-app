@@ -388,12 +388,7 @@ function OverlayRender({
   }, [open, listo, esDialogo]);
 
   const raiz = esDialogo ? "pulso-dialog" : "pulso-sideover";
-  const pistaPorDefecto = dismissible ? (
-    <>
-      <kbd className="pulso-dialog__kbd">Esc</kbd>
-      <span>cierra</span>
-    </>
-  ) : null;
+  const pistaPorDefecto = dismissible ? <TeclaEscCierra /> : null;
   const pista = footerHint === undefined ? pistaPorDefecto : footerHint;
   const hayPie = footer !== undefined || footerHint !== undefined || footerStatus !== undefined;
   const altoFijo = esDialogo && variante.alto === "fijo";
@@ -533,6 +528,28 @@ export function OverlayDePanel({ panel, ...resto }: OverlayDePanelProps) {
       onOpenChange={onOpenChange}
       panelProps={control.props}
     />
+  );
+}
+
+function TeclaEscCierra() {
+  return (
+    <>
+      <kbd className="pulso-dialog__kbd">Esc</kbd>
+      <span>cierra</span>
+    </>
+  );
+}
+
+/**
+ * La ayuda "Esc cierra" del pie del kit, para los diálogos que todavía arman su
+ * propio pie sobre Radix (Material de campo): misma pieza y mismo lugar, a la
+ * izquierda de las acciones.
+ */
+export function PistaDeCierre() {
+  return (
+    <div className="pulso-dialog__hint">
+      <TeclaEscCierra />
+    </div>
   );
 }
 

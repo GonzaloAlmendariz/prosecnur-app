@@ -12,12 +12,13 @@ import { useEffect, useId, useState } from "react";
 
 import type { MailCampaignSummary } from "../../../api/materialMail";
 import type { MailHermana, ParteHermana } from "../../../api/materialMailHermanas";
+import { PistaDeCierre } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
 import { Loader2, X } from "../../../vendor/lucide-react";
-import { useFocoDeRetorno } from "../campanas/focoDeRetorno";
+import { enfocarPrimerControl, useFocoDeRetorno } from "../campanas/focoDeRetorno";
 import { rotuloDeCampana } from "./modeloCampanas";
 import { frasesDeLaHermana } from "./modeloHermanas";
 import type { ResultadoDeHermanas } from "./useHermanas";
@@ -95,6 +96,7 @@ export function AplicarAHermanas({ panel, origen, campanas, sinGuardar, onAplica
           data-paso={fase.paso}
           aria-busy={ocupado}
           aria-describedby={`${ids}-desc`}
+          onOpenAutoFocus={enfocarPrimerControl}
           onCloseAutoFocus={alCerrar}
         >
           <header className="rec-camp-dialogo-cabeza">
@@ -164,6 +166,7 @@ export function AplicarAHermanas({ panel, origen, campanas, sinGuardar, onAplica
             )}
           </div>
           <div className="rec-camp-borrar-acciones">
+            {ocupado ? null : <PistaDeCierre />}
             {fase.paso === "ver" ? (
               <PulsoButton variant="ghost" size="sm" onClick={() => setFase({ paso: "elegir", error: null })}>Atrás</PulsoButton>
             ) : null}

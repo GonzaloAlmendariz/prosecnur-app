@@ -20,6 +20,7 @@ import { Link } from "react-router-dom";
 import type { RegistroDeCampanas, TipoDeCampana } from "../../../api/materialCampanas";
 import type { FaseTerritorial } from "../../../api/materialTerritorial";
 import { MAIL_PLATFORMS, type MailPlatform, type MailPreset } from "../../../api/materialMail";
+import { PistaDeCierre } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
 import { ArrowLeft, FileCode2, FilePlus2, Loader2, Plus, X } from "../../../vendor/lucide-react";
@@ -29,7 +30,7 @@ import { ContadorDeNombre } from "./ContadorDeNombre";
 import { origenDePreset } from "../correos/modeloCorreo";
 import { AvisoDeNombreRepetido } from "./AvisoDeNombreRepetido";
 import { hrefDeCampana } from "./direccionDeCampanas";
-import { useFocoDeRetorno } from "./focoDeRetorno";
+import { enfocarPrimerControl, useFocoDeRetorno } from "./focoDeRetorno";
 import { NOMBRE_CAMPANA_AULAS, NOMBRE_CAMPANA_TELEFONICA, NOMBRE_CAMPANA_TERRITORIAL, NOMBRE_DE_ACREDITACION, QUE_ES_EL_TIPO, ROTULO_DE_FASE, ROTULO_DEL_TIPO, disponibilidadDe, fechaCorta } from "./modeloRegistro";
 import { eleccionDeFase, faseParaCrear } from "../territorial/fasesDelEnvio";
 import { useEnviosTerritoriales } from "../territorial/useEnviosTerritoriales";
@@ -228,6 +229,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
           data-audit-ready="true"
           aria-busy={ocupado}
           aria-describedby={`${ids}-desc`}
+          onOpenAutoFocus={enfocarPrimerControl}
           onCloseAutoFocus={alCerrar}
         >
           <header className="rec-nueva-cabeza">
@@ -427,6 +429,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
           </form>
 
           <footer className="rec-nueva-pie">
+            <PistaDeCierre />
             {problema ? <span className="rec-nueva-problema" role="alert">{problema}</span> : null}
             {error ? <span className="rec-nueva-problema" role="alert">{error}</span> : null}
             {motivo && !problema && !error ? <span className="rec-nueva-pie-motivo" id={`${ids}-motivo`}>{motivo}</span> : null}

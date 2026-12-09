@@ -13,6 +13,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useId, useReducer, useRef } from "react";
 
 import type { MailCampaignSummary } from "../../../api/materialMail";
+import { PistaDeCierre } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
 import { Loader2, Trash2, X } from "../../../vendor/lucide-react";
@@ -126,6 +127,7 @@ export function ConfirmarBorrarCampana({ panel, campana, onBorrar, onCancelar }:
             )}
           </div>
           <div className="rec-camp-borrar-acciones">
+            {borrando ? null : <PistaDeCierre />}
             {fase.paso === "nombre" ? (
               <PulsoButton variant="ghost" size="sm" onClick={() => dispatch({ type: "volver" })} disabled={borrando}>
                 Atrás
@@ -135,7 +137,7 @@ export function ConfirmarBorrarCampana({ panel, campana, onBorrar, onCancelar }:
               Cancelar
             </PulsoButton>
             {campana && fase.paso === "aviso" ? (
-              <PulsoButton variant="danger" size="sm" onClick={() => dispatch({ type: "continuar" })}>
+              <PulsoButton variant="danger" confirm size="sm" onClick={() => dispatch({ type: "continuar" })}>
                 <Trash2 size={14} aria-hidden /> Borrar
               </PulsoButton>
             ) : null}
