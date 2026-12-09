@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import {
+  fechaDelEnvio,
   duracionDeCaso,
   type CasoDeDuracion,
   type ModeloCalidadDuracion,
@@ -35,7 +36,7 @@ export function FichaDelCaso({ caso, modelo, umbral, accion }: {
       <header>
         <div>
           <h4>{caso.caso || caso.responseId || "Sin código"}</h4>
-          <p className="mon-cdur-ficha-sub">{caso.fecha ? `Envío ${caso.fecha}` : "Sin fecha de envío"}</p>
+          <p className="mon-cdur-ficha-sub">{caso.fecha ? `Envío ${fechaDelEnvio(caso.fecha, true)}` : "Sin fecha de envío"}</p>
         </div>
         {caso.clase === "corta" || caso.clase === "muy_corta"
           ? <EstadoChip label={`Menos de ${umbral}`} tone={caso.clase === "muy_corta" ? "danger" : "warn"} />

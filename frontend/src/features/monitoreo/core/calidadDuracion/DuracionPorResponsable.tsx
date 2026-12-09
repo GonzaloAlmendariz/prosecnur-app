@@ -7,6 +7,7 @@ import { alClicDeFilaQueReenvia } from "../../../../components/filaQueReenvia";
 import { BloqueDeMonitoreo } from "../BloqueDeMonitoreo";
 import { useFocoMonitoreo } from "../../useMonitoreoDireccion";
 import {
+  fechaDelEnvio,
   corteEnTexto,
   duracionDeCaso,
   type CasoDeDuracion,
@@ -281,7 +282,7 @@ function TableroDelResponsable({ id, fila, nombre, modelo, umbral, onAbrirCaso, 
                           {caso.caso || caso.responseId || "Sin código"}
                         </button>
                       </th>
-                      <td className="is-fecha">{caso.fecha || "Sin fecha"}</td>
+                      <td className="is-fecha">{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</td>
                       <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
                       {modelo.conAuditoria ? <td>{ROTULO_DE_ORIGEN[caso.origen ?? ""]}</td> : null}
                       {columnas.map((columna) => <td key={columna.titulo}>{columna.valor(caso)}</td>)}
