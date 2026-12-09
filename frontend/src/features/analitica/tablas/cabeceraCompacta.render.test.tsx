@@ -15,7 +15,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CrucesPreview, FrecuenciasPreview } from "../../../api/analitica";
 import { evaluarMarcas } from "../../../lib/navegacion/runtime";
 import { respuestaSinPesos as crucesSinPesos } from "../cruces/ejemploDeCruces.test-util";
@@ -59,6 +59,17 @@ let host: HTMLDivElement;
 let root: Root;
 
 const esperar = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+/**
+ * Las pestañas de Analítica se cargan con import dinámico (lazyWithReload): con la suite completa en paralelo un solo
+ * tick no alcanza y la prueba fallaba sin causa propia. Se espera a la condición, con tope de 5 s.
+ */
+async function esperarHasta(cond: () => boolean, tope = 5000) {
+  const fin = Date.now() + tope;
+  await esperar();
+  while (!cond() && Date.now() < fin) {
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  }
+}
 
 async function montar(pestana: string) {
   const { default: AnaliticaPage } = await import("../AnaliticaPage");
@@ -69,7 +80,9 @@ async function montar(pestana: string) {
       </MemoryRouter>,
     );
   });
-  await esperar();
+  // La pestaña montada publica su marca de readiness en #analitica-panel; sin config hidratada, la página lo dice.
+  await esperarHasta(() => Boolean(host.querySelector("#analitica-panel")?.getAttribute("data-audit-ready"))
+    || Boolean(host.textContent?.includes("Cargando la configuración de Analítica")));
 }
 
 const cabeceraDeLaPagina = () => host.querySelector<HTMLElement>(".pulso-analitica-panel-head");
@@ -80,6 +93,12 @@ const listo = () => evaluarMarcas(Array.from(host.querySelectorAll("[data-audit-
   inactiva: false,
   descripcion: e.className,
 }))).listo;
+
+// Causa de los fallos con la suite en paralelo: el primer import de AnaliticaPage transforma todo su grafo de módulos
+// y, con los workers ocupados, pasaba los 5 s de la prueba que lo pedía. Se hace una vez aquí, con su propio tope.
+beforeAll(async () => {
+  await import("../AnaliticaPage");
+}, 60_000);
 
 beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -172,7 +191,7 @@ describe("readiness de Frecuencias y Cruces", () => {
     expect(host.textContent).toContain(pestana === "cruces" ? "Leyendo las tablas cruzadas del archivo" : "Leyendo las tablas del archivo");
     expect(listo()).toBe(false);
     await act(async () => { soltar(); });
-    await esperar();
+    await esperarHasta(() => !host.textContent?.includes("Leyendo las tablas") && listo());
     expect(host.textContent).not.toContain("Leyendo las tablas");
     expect(listo()).toBe(true);
   });
