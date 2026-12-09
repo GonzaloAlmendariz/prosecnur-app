@@ -46,6 +46,7 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { FileText } from "../../../vendor/lucide-react";
 
 import { Panel } from "../../../components/Panel";
+import { CabeceraDePestana } from "./CabeceraDePestana";
 /** Lo que el editor sabe fuera de la estructura: lógica, listas, impreso y adónde llevar cada cosa. */
 export type ContextoResumen = {
   formId: string | null;
@@ -187,17 +188,10 @@ export function FormSummaryView({
       aria-label="Resumen del formulario"
       data-audit-ready="xlsform-resumen"
     >
-      <header className="pulso-graph-header">
-        <div className="pulso-graph-header-left">
-          <div className="pulso-graph-header-title">
-            <strong>Resumen</strong>
-            <span>
-              {nombre?.trim() || formTitle || "Formulario sin título"}
-              {nombre?.trim() && formTitle && formTitle !== nombre.trim() ? ` (título en el formulario: ${formTitle})` : ""}
-            </span>
-          </div>
-        </div>
-      </header>
+      <CabeceraDePestana
+        pestana="resumen"
+        detalle={`${nombre?.trim() || formTitle || "Formulario sin título"}${nombre?.trim() && formTitle && formTitle !== nombre.trim() ? ` (título en el formulario: ${formTitle})` : ""}`}
+      />
 
       <div className="pulso-xf-res" data-qa-scroll-owner="resumen">
         {/* Las cifras del kit (2026-12-09, revisión transversal): las mismas tarjetas que Dashboard y Material. */}

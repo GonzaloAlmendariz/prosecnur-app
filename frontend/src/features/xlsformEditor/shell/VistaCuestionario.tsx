@@ -44,6 +44,7 @@ import { disposicionOpciones } from "./simulador/disposicionOpciones";
 import "../cuestionario/cuestionario.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { alClicDeFilaQueReenvia } from "../../../components/filaQueReenvia";
+import { CabeceraDePestana } from "./CabeceraDePestana";
 
 export type VistaCuestionarioProps = {
   workbook: XlsformEditorWorkbook;
@@ -419,18 +420,10 @@ export function VistaCuestionario({ workbook, structure, logicaPendiente, onRevi
       aria-label="Vista del cuestionario"
       data-audit-ready="xlsform-cuestionario"
     >
-      <header className="pulso-graph-header">
-        <div className="pulso-graph-header-left">
-          <div className="pulso-graph-header-title">
-            <strong>Vista del cuestionario</strong>
-            <span>
-              {plural(resumen.preguntas, "pregunta", "preguntas")}, {plural(resumen.secciones, "sección", "secciones")}
-              {resumen.preguntas ? `, ≈ ${minutos(resumen.segundos)} min` : ""}
-              {sinTitulo > 0 && onTitular ? `, ${plural(sinTitulo, "sección sin título", "secciones sin título")}` : ""}
-            </span>
-          </div>
-        </div>
-      </header>
+      <CabeceraDePestana
+        pestana="cuestionario"
+        detalle={`${plural(resumen.preguntas, "pregunta", "preguntas")}, ${plural(resumen.secciones, "sección", "secciones")}${resumen.preguntas ? `, ≈ ${minutos(resumen.segundos)} min` : ""}${sinTitulo > 0 && onTitular ? `, ${plural(sinTitulo, "sección sin título", "secciones sin título")}` : ""}`}
+      />
 
       <div className="pulso-xf-cue" ref={documento} data-qa-scroll-owner="cuestionario">
         {secciones.length === 0 ? (
