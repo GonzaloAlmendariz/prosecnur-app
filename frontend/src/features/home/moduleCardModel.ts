@@ -140,11 +140,10 @@ function routePhaseLabel(phase: string): string {
 const MONITOREO_FAMILY_LABEL: Record<string, string> = {
   territorial: "Territorial",
   telefonico: "Telefónico",
-  // «Cursos-horario» y no «Aulas»: es como lo llama el resto de la app —el modo
-  // en la barra de Monitoreo, el selector de propósito, las tarjetas del
-  // plan—. Dos nombres para la misma cosa obligan al lector a averiguar si son
-  // dos cosas.
-  aulas_universitarias: "Cursos-horario",
+  // El nombre del tipo es el de la Ficha del estudio, también en el modo de
+  // Monitoreo (decisión de Gonzalo, 2026-12-09). "Cursos-horario" nombra la
+  // unidad que se sigue, no el tipo de estudio.
+  aulas_universitarias: "Aulas universitarias",
   acreditacion: "Multiactor",
   digital_general: "Digital",
 };
