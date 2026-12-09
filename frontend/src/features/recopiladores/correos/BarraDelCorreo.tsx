@@ -22,7 +22,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { MailPlatform, MailSend } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { Check, Loader2, Monitor, Moon, MoreHorizontal, PencilLine, Redo2, Save, Smartphone, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
+import { Check, ImageOff, Loader2, Monitor, Moon, MoreHorizontal, PencilLine, Redo2, Save, Smartphone, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
 import { NOMBRE_DE_PLATAFORMA } from "./dialectos";
 import type { VistaDelCorreo } from "./modeloCorreo";
 import { SelectorDeEnvio } from "./SelectorDeEnvio";
@@ -33,6 +33,7 @@ const DISPOSITIVOS: { value: VistaDelCorreo; label: string; icono: LucideIcon }[
   { value: "escritorio", label: "Escritorio", icono: Monitor },
   { value: "telefono", label: "Teléfono", icono: Smartphone },
   { value: "oscuro", label: "Modo oscuro", icono: Moon },
+  { value: "sin-imagenes", label: "Sin imágenes", icono: ImageOff },
 ];
 
 type Props = {

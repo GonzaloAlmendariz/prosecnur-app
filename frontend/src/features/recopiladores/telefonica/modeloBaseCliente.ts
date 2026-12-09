@@ -39,6 +39,7 @@ export const ROTULO_DE_PROBLEMA: Readonly<Record<string, string>> = {
   origen_desconocido: "Origen no reconocido",
   sin_telefono: "Fila sin teléfono",
   telefono_no_numerico: "Teléfono con caracteres que no son dígitos",
+  telefono_repetido: "Teléfono en más de un caso",
   estrato_faltante: "Columna de estrato faltante",
 };
 

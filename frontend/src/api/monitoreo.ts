@@ -6038,12 +6038,13 @@ export async function apiMonitoreoSources(sources: MonitoreoSourcePayload[]) {
   );
 }
 
-export async function apiMonitoreoConfig(config: Partial<MonitoreoConfig>) {
+/** `derivado`: la config sale de lo ya guardado (el modo de la Ficha) y no deja el proyecto sin guardar. */
+export async function apiMonitoreoConfig(config: Partial<MonitoreoConfig>, opciones: { derivado?: boolean } = {}) {
   return handle<{ ok: true; config: MonitoreoConfig; state: MonitoreoState }>(
     await apiFetch("/api/monitoreo/config", {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ config }),
+      body: JSON.stringify(opciones.derivado ? { config, derivado: true } : { config }),
     }),
   );
 }

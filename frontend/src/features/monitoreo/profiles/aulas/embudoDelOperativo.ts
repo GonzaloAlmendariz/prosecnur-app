@@ -108,8 +108,8 @@ export function embudoDelOperativo(
       valor: fmt(titulares),
       // La procedencia pegada a la cifra, patrón 1 del catálogo.
       detalle: reemplazos
-        ? `titulares sorteados, ${fmt(reemplazos)} con reemplazo activado`
-        : "titulares sorteados",
+        ? `titulares seleccionados, ${fmt(reemplazos)} con reemplazo activado`
+        : "titulares seleccionados",
       estado: "ready",
       // Lo que todavía no se ha aplicado no es una pérdida: es trabajo por
       // hacer. Se declara como merma porque es lo que separa un paso del

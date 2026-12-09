@@ -34,13 +34,13 @@ describe("el hueco de Selección distingue por qué está vacío", () => {
       { enabled: true, plan_rows: 0 },
       { selection_run_id: "sel_aulas_20260821160928_bf10d14c", unidades_disponibles: 686 },
     );
-    expect(html).toContain("686 cursos-horario sorteados sin traer");
-    expect(html).not.toContain("todavía no sorteó");
+    expect(html).toContain("686 cursos-horario seleccionados sin traer");
+    expect(html).not.toContain("todavía no seleccionó");
   });
 
   it("sin sorteo lo dice, en vez de sonar igual", () => {
     const html = render({ enabled: true, plan_rows: 0 }, null);
-    expect(html).toContain("todavía no sorteó aulas");
+    expect(html).toContain("todavía no seleccionó aulas");
     expect(html).not.toContain("sin traer");
   });
 

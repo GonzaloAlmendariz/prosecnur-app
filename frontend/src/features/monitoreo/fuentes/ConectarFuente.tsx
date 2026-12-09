@@ -40,7 +40,6 @@ import {
   PhoneCall,
   ListChecks,
   NotepadText,
-  PlugZap,
   Search,
   Table2,
   X,
@@ -528,7 +527,6 @@ export function ConectarFuente({
         * lo abre ve de un vistazo qué le falta al estudio y por dónde va. */}
       <aside className="fuentes-conectar-guion">
         <header>
-          <i aria-hidden="true"><PlugZap size={17} /></i>
           <span>{editando ? "Cambiar fuente" : "Conectar fuente"}</span>
           <strong>{editando ? editando.label || guion.modo : guion.modo}</strong>
         </header>

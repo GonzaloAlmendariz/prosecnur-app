@@ -108,6 +108,19 @@ test_that("cada problema de lectura se lista con su tipo y sus filas del Excel",
   expect_match(res$motivo, "fila 3", fixed = TRUE)
 })
 
+test_that("un teléfono en dos casos se avisa sin bloquear; repetido en la misma fila no cuenta", {
+  sid <- .tbc_sesion(); on.exit(session_delete(sid), add = TRUE)
+  df <- .tbc_base()
+  df[["Teléfono 2"]][2] <- df[["Teléfono 1"]][5]          # filas 3 y 6 del Excel comparten número, con otro formato
+  df[["Teléfono 2"]][7] <- gsub("[ -]", "", df[["Teléfono 1"]][7])   # mismo número dos veces en la fila 8
+  r <- .tbc_subir(sid, df)
+  p <- .tbc_problema(r, "telefono_repetido")
+  expect_identical(unlist(p$filas), c(3L, 6L))
+  expect_identical(p$detalle, "El mismo teléfono está en más de un caso.")
+  expect_false("telefono_repetido" %in% .MTBC_PROBLEMAS_BLOQUEAN)
+  expect_null(.tbc_problema(.tbc_subir(sid), "telefono_repetido"))
+})
+
 test_that("lo que no se puede leer es 422 con la causa: sin llave, sin Origen, sin teléfono, no Excel, demasiadas filas", {
   sid <- .tbc_sesion(); on.exit(session_delete(sid), add = TRUE)
   df <- .tbc_base(3L)

@@ -314,3 +314,17 @@
 .mon-con-asignado.is-fuera-del-corte {
   color: var(--pulso-text-soft);
 }
+
+/* Envío por cuotas (N30): sin UMP declarada, Códigos va solo y a lo ancho. */
+.mon-con-paneles.is-uno {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Con un solo panel (envío por cuotas, sin UMP) hay ancho para las cinco cifras en una fila. */
+.mon-con-paneles.is-uno .mon-con-cifras.is-cinco {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.mon-con-paneles.is-uno .mon-con-cifras.is-cinco > div {
+  grid-column: auto;
+}

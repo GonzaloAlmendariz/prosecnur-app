@@ -100,7 +100,7 @@ describe("embudoDelOperativo", () => {
 
   it("sin reemplazos no inventa la frase", () => {
     const e = embudoDelOperativo({ aulas_titulares: 193, aulas_aplicadas: 12 });
-    expect(e[0].detalle).toBe("titulares sorteados");
+    expect(e[0].detalle).toBe("titulares seleccionados");
   });
 
   it("un plan cerrado no declara merma", () => {

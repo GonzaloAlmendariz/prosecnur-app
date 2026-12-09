@@ -56,9 +56,9 @@ export function AulasRepresentatividad({ bloque }: {
         <p className="aulas-repr-lectura">
           La muestra que se está aplicando se desvía{" "}
           <strong>{vista.desvioMedio === null ? "—" : `${formatoDecimal(vista.desvioMedio, 1)} pp`}</strong>{" "}
-          en promedio de la que sorteó el diseño
+          en promedio de la que seleccionó el diseño
           {vista.cursosHorarioEnPie !== null && vista.cursosHorarioDelSorteo !== null
-            ? `, ${formatoConteo(vista.cursosHorarioEnPie)} cursos-horario en pie de los ${formatoConteo(vista.cursosHorarioDelSorteo)} del sorteo`
+            ? `, ${formatoConteo(vista.cursosHorarioEnPie)} cursos-horario en pie de los ${formatoConteo(vista.cursosHorarioDelSorteo)} de la selección`
             : ""}
           {". "}
           <span className="aulas-repr-escala">100 es composición idéntica; 0 es una desviación media de 5 pp o más.</span>
@@ -90,8 +90,8 @@ export function AulasRepresentatividad({ bloque }: {
 
       <p className="aulas-repr-pie">
         {vista.sinMoverse > 0
-          ? `Los otros ${formatoConteo(vista.sinMoverse)} estratos conservan su peso del sorteo.`
-          : "Todos los estratos del sorteo se han movido."}
+          ? `Los otros ${formatoConteo(vista.sinMoverse)} estratos conservan su peso de la selección.`
+          : "Todos los estratos de la selección se han movido."}
       </p>
     </div>
   );
