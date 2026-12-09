@@ -8,8 +8,12 @@
 
 import type { ReactNode } from "react";
 
+import { EstadoChip } from "../../components/EstadoChip";
+import type { ChromeStatusChip } from "../../components/ModuleCommandBar";
 import { TabHeading, type TabHeadingChip, type TabHeadingEstado } from "../../components/TabHeading";
 import { PROSECNUR_MODULES } from "../../lib/modules";
+import { ChipDeEntrada, type ChipDeEntradaProps } from "./campanas/ChipDeEntrada";
+import "./styles/cabeceraDeMaterial.css";
 
 const MODOS = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos ?? [];
 
@@ -53,16 +57,25 @@ export const DETALLE_DE_PESTANA: Readonly<Record<string, string>> = {
   "aulas/revision/paquetes": "El PDF del lote y el paquete por facultad.",
   "aulas/entrega/plantillas": "Los Excel del equipo de campo: libro, disponibilidad y asignación.",
   "aulas/entrega/traspaso": "Lo que se entrega a Monitoreo, con su recibo.",
+  "supervision/columnas/seleccion": "Las columnas de la base que recibe el supervisor.",
+  "supervision/entrega/base": "La base del lote, una fila por caso, y lo que lee Monitoreo.",
 };
 
-type Hoja = { seccion: string; label: string; icon: (typeof MODOS)[number]["sections"][number]["icon"]; tabLabel: string };
+type Hoja = {
+  seccion: string;
+  label: string;
+  icon: (typeof MODOS)[number]["sections"][number]["icon"];
+  tabLabel: string;
+  /** Es la primera pestaña de su sección: solo ahí van el origen y lo que se entrega (M1, M4). */
+  primera: boolean;
+};
 
 function hojaDe(modo: string, seccion: string, pestana: string, variante?: string | null): Hoja | null {
   const s = MODOS.find((m) => m.id === modo)?.sections.find((x) => x.id === seccion);
   const t = s?.tabs?.find((x) => x.id === pestana);
   if (!s || !t) return null;
   const tabLabel = (variante && t.labelsPorVariante?.[variante]) || t.label;
-  return { seccion: s.id, label: s.label, icon: t.icon, tabLabel };
+  return { seccion: s.id, label: s.label, icon: t.icon, tabLabel, primera: s.tabs?.[0]?.id === t.id };
 }
 
 type Props = {
@@ -76,11 +89,27 @@ type Props = {
   estado?: TabHeadingEstado;
   chips?: readonly TabHeadingChip[];
   control?: ReactNode;
+  /**
+   * De dónde entra la campaña (Hojas de ruta, Monitoreo) y lo que Monitoreo lee de ella. Antes iban en la
+   * barra de la campaña; desde la decisión de Gonzalo del 09-12 la barra queda con las migas, las secciones
+   * y Actualizar, y estos chips van una vez por sección, en la cabecera de su primera pestaña.
+   */
+  origen?: ChipDeEntradaProps | null;
+  entrega?: readonly ChromeStatusChip[];
+  /** Si es la primera pestaña de la sección, cuando la variante oculta la primera del manifiesto. */
+  primera?: boolean;
 };
 
-export function CabeceraDeMaterial({ modo, seccion, pestana, variante = null, detalle, estado, chips, control }: Props) {
+export function CabeceraDeMaterial({ modo, seccion, pestana, variante = null, detalle, estado, chips, control, origen = null, entrega = [], primera }: Props) {
   const hoja = hojaDe(modo, seccion, pestana, variante);
   if (!hoja) return null;
+  const conContexto = (primera ?? hoja.primera) && (origen !== null || entrega.length > 0);
+  const contexto = conContexto ? (
+    <div className="rec-contexto-campana" role="group" aria-label="Origen y entrega de la campaña">
+      {origen ? <ChipDeEntrada {...origen} /> : null}
+      {entrega.map((chip) => <EstadoChip key={chip.id} label={chip.label} tone={chip.tone} detail={chip.detail} onSelect={chip.onSelect} />)}
+    </div>
+  ) : null;
   return (
     <TabHeading
       className="rec-cabecera-pestana"
@@ -90,7 +119,7 @@ export function CabeceraDeMaterial({ modo, seccion, pestana, variante = null, de
       detalle={detalle ?? DETALLE_DE_PESTANA[`${modo}/${seccion}/${pestana}`]}
       estado={estado}
       chips={chips}
-      control={control}
+      control={contexto || control ? <>{contexto}{control}</> : undefined}
     />
   );
 }

@@ -8,11 +8,6 @@
 }
 .rec-access-pagina > .rec-access-layout { flex: 1 1 auto; min-height: 0; }
 
-.rec-acc-canal {
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-type-title-weight);
-}
-
 /* —— Los tres chequeos —— */
 .rec-acc-chequeos {
   display: flex;

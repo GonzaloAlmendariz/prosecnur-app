@@ -36,6 +36,22 @@ territorial por manzanas y aulas), una por pestaña, con los proyectos de la pr�
 | I4 | "Volver a sortear" en Telefónica › Entrega › Asignación y "Sortear" en el grupo de control del correo (hilo de identidad) | `telefonica/RepartoPorCuota.tsx`, `correos/ReglaGrupoDeControl.tsx` y avisos territoriales | ☑ "Nueva asignación aleatoria"; grupo de control: "Elegir al azar", "Elegir de nuevo", "Falta elegir el grupo"; avisos territoriales y de aulas con "selección aleatoria" |
 | I3 | Fichas del lote: miniaturas con el indicador de carga cuando la vista ya declara `data-audit-ready` (hilo de identidad) | `aulas/FichasDelLote.tsx` | ☑ es el contrato declarado en el archivo: la vista está lista con los marcos; cada miniatura lleva su `data-estado` y la rejilla `aria-busy`. Una captura de guía espera `aria-busy=false` |
 
+## Barra de campaña y cifras (auditoría M1, M2 y M4)
+
+Decisión de Gonzalo del 09-12: "Barra mínima y cifras una vez".
+
+| N.° | Indicación | Dónde vive | Estado |
+|---|---|---|---|
+| B1 | La barra queda con Campañas, el nombre con su menú, las secciones centradas y Actualizar | `campanas/BarraDeCampana.tsx` (sin `origen` ni `estado`) | ☑ captura 1440 telefónica, aulas y territorial |
+| B2 | "Marcar como cerrada" pasa al menú de la campaña, como primera opción con el nombre de la sección ("Marcar Origen como cerrada", "Reabrir Origen") | `campanas/MenuDeCampana.tsx`, `ControlDeCierre.tsx` (queda el tipo y `rotuloDeCierre`), test `MenuDeCampana.test.tsx` | ☑ captura del menú abierto |
+| B3 | El chip de origen y el de lo que se entrega a Monitoreo van en la cabecera de la primera pestaña de cada sección, con el mismo material de chip | `CabeceraDeMaterial.tsx` (`origen`, `entrega`, `primera`), `styles/cabeceraDeMaterial.css`, los cuatro shells; test `CabeceraDeMaterial.test.tsx` | ☑ telefónica, aulas y territorial; supervisión solo con tests (las prácticas no traen campaña de supervisión) |
+| B4 | La fila de cifras una vez: telefónica solo en Casos y Libro de barrido; aulas solo en Canales | `telefonica/CampanaTelefonicaShell.tsx`, `AccessSection.tsx` | ☑ captura de Casos, Status y Vinculación |
+| B5 | Una tarjeta de cifra solo lleva número: fuera "Libro de barrido" (telefónica), "Canal" y "Estado" (aulas); el estado ya va como chip | `CampanaTelefonicaShell.tsx`, `AccesosTablero.tsx` | ☑ |
+| B6 | A 1024 la barra cabe en una fila | `BarraDeCampana` mide igual que antes | ☑ captura territorial 1024x768 |
+| B7 | Supervisión ahora lleva la cabecera de pestaña como las demás | `supervision/CampanaSupervisionShell.tsx` | ☑ tests |
+| B8 | De paso: Zonas y cuotas abría con el panel bajado 160 px y la cabecera escondida | `territorial/CuotaPorUnidad.tsx` (compara con la zona anterior) | ☑ captura 1024 |
+| B9 | De paso: el menú de la campaña alineaba sus opciones al centro y usaba "…" en "Renombrar", "Aplicar a las hermanas" y "Borrar" | `campanas.css`, `accionesDeCampana.ts`, `correos/ConfirmarBorrarCampana.tsx` | ☑ |
+
 ## Guía (capítulo 02 y Sesión 2)
 
 | # | Qué cambia en la guía | Láminas o páginas | Estado |
@@ -44,5 +60,6 @@ territorial por manzanas y aulas), una por pestaña, con los proyectos de la pr�
 | G2 | Fechas con el formato único ("jue 10 dic", "dom 6 dic, 16:53") | 68, 71, 78 y sus figuras del capítulo | ☐ igual |
 | G3 | Aprobación por pasos, Traspaso con enlaces, ficha elegida en grande | 78, 91, 138 y sus figuras | ☐ igual |
 | G4 | "Selección aleatoria" y "Elegir al azar" en vez de "sorteo" | 24 (captura y texto de specs7.py), 135; textos_libro_3.py | ☐ igual |
+| G5 | Barra mínima: toda lámina y figura con la barra de una campaña aulas, territorial o telefónica, y las que mencionan "Marcar como cerrada" | Sesión 2 y capítulo 02 enteros | ☐ igual |
 
 Leyenda: ☐ pendiente, ◐ en curso, ☑ hecho y verificado con captura, ⛔ bloqueado por decisión.
