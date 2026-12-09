@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { disponibilidad, tieneCampanaDeCorreo } from "./modeloDelRail";
+import { correoDelEstudio, disponibilidad, tieneCampanaDeCorreo } from "./modeloDelRail";
 
 describe("Control › Correo en Multiactor", () => {
   it("existe con una campaña de correo de Material aunque no haya audiencia", () => {
@@ -15,5 +15,16 @@ describe("Control › Correo en Multiactor", () => {
 
   it("mientras no se sabe, se ofrece", () => {
     expect(disponibilidad({ correo: null, barrido: null })("control", "correo")).toBe(true);
+  });
+});
+
+describe("correoDelEstudio", () => {
+  it("un sí basta; sin sí, una respuesta que falta deja la capacidad sin saber", () => {
+    expect(correoDelEstudio(false, true)).toBe(true);
+    expect(correoDelEstudio(true, null)).toBe(true);
+    // Backend sin registro de campañas: no se oculta Correo por eso.
+    expect(correoDelEstudio(false, null)).toBeNull();
+    expect(correoDelEstudio(null, null)).toBeNull();
+    expect(correoDelEstudio(false, false)).toBe(false);
   });
 });

@@ -60,6 +60,17 @@ export function tieneCampanaDeCorreo(campanas: readonly { tipo: string; archived
 }
 
 /**
+ * Las dos respuestas juntas: con una que diga que sí, hay correo; sin ninguna
+ * que lo diga, cualquiera sin respuesta (`null`) deja la capacidad sin saber,
+ * y la pestaña se sigue ofreciendo con su vista diciendo qué falta.
+ */
+export function correoDelEstudio(deMailchimp: boolean | null, deMaterial: boolean | null): boolean | null {
+  if (deMailchimp === true || deMaterial === true) return true;
+  if (deMailchimp == null || deMaterial == null) return null;
+  return false;
+}
+
+/**
  * El rail de una sección pública: nombre, detalle e ícono del catálogo;
  * insignia y estado de la vista que la pestaña monta, que es la que sabe
  * cuántos casos hay. En Control, el `title` dice «Grupo · Pestaña» (G2).
