@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { verEnLaPagina } from "./recorridos/verEnLaPagina";
 
 import { Alert } from "../../../components/Alert";
 import { PageFrame } from "../../../components/PageFrame";
@@ -437,6 +438,7 @@ export default function TableroModulo() {
         pestana={pestanaPublicacion(pestana)}
         onPestana={(id) => irA("pestana", id, { replace: true })}
         onIrA={(s) => irA("seccion", s)}
+        onVerBloque={(paginaId, bloqueId) => verEnLaPagina(navigate, paginaId, bloqueId)}
       />
     ) : carga === "error" ? (
       <ErrorBlock label="No se pudo abrir el tablero" causa={errorDeCarga ?? "No se pudo leer el tablero."} />

@@ -67,6 +67,7 @@ import { useAtajosDelLienzo, type AccionDeTeclado } from "./atajos";
 import { buscarEnLaBiblioteca } from "./biblioteca/accionesBiblioteca";
 import { abrirPestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { BarraLienzo } from "./BarraLienzo";
+import { BotonSinTerminar } from "./pendientes/BotonSinTerminar";
 import { BloqueEditable } from "./BloqueEditable";
 import { altoDeRejilla, escalarPasos, pasosDeRejilla, rectDe, type Pasos, type Rect } from "./geometriaLienzo";
 import { MarcoSeleccion, useMarcoSeleccion } from "./MarcoSeleccion";
@@ -112,12 +113,14 @@ export type LienzoProps = {
   listas?: ListasDePreguntas;
   bases?: BasesDeLaVista;
   movimientoReducido: boolean;
+  /** Abre otra página del tablero (el botón de bloques sin terminar lleva al siguiente aunque esté en otra). */
+  onPagina?: (id: string) => void;
 };
 
 /** Con `memo`: lo que cambia fuera del lienzo (la selección la lee él mismo) no lo vuelve a pintar. */
 export const Lienzo = memo(LienzoSinMemo);
 
-function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, errorDeGeo, listas, bases, movimientoReducido }: LienzoProps) {
+function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, errorDeGeo, listas, bases, movimientoReducido, onPagina }: LienzoProps) {
   const seleccion = useSeleccionStore((s) => s.ids);
   const rejilla = useRef<HTMLDivElement | null>(null);
   /** Lienzo entero (barra y área): ahí valen Supr, flechas y Cmd o Ctrl D. */
@@ -463,6 +466,7 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
         alMenu={(lugar) => setMenu({ lugar })}
         extremo={(
           <>
+            <BotonSinTerminar tablero={tablero} pagina={pagina} onPagina={onPagina} />
             <BotonAcomodar pagina={pagina} />
             <span className="tablero-barra-lienzo-sep" aria-hidden="true" />
             <ControlDeZoom medidas={medidas} />
