@@ -43,6 +43,20 @@ export function BuscadorDistritosPeru() {
   );
 }
 
+/**
+ * El aviso de un distrito que el IGN publica junto con otro (Mazamari y Pangoa, en Satipo): el contorno dibujado es
+ * el de los dos y el límite entre ellos no está definido. Vacío en los demás.
+ */
+export function avisoDeContorno(d: Pick<DistritoPeru, "distrito" | "contorno" | "contornoNombre" | "contornoComun">): string {
+  if (d.contorno) {
+    return `El IGN publica ${nombreDistrito(d.contornoNombre || d.contorno).replace(" - ", " y ")} con un solo contorno, sin límite definido entre ellos: el dibujado es el de los dos. La lista trae solo los centros poblados de este distrito.`;
+  }
+  if (d.contornoComun?.length) {
+    return `Contorno común del IGN, sin límite definido entre ${nombreDistrito(d.distrito).replace(" - ", " y ")}: la lista junta los centros poblados de los ${d.contornoComun.length} distritos del censo.`;
+  }
+  return "";
+}
+
 /** Tarjeta del inspector para un distrito sin ciudad: dónde está y, debajo, sus centros poblados. */
 export function DistritoSinCiudadTarjeta({ distrito, cuerpo, onVolver }: { distrito: DistritoPeru; cuerpo: ReactNode; onVolver: () => void }) {
   return (
@@ -59,6 +73,7 @@ export function DistritoSinCiudadTarjeta({ distrito, cuerpo, onVolver }: { distr
       />
       <div className="hr-mapa-ins-cuerpo">
         <p className="hr-atlas-nota">Fuera de las ciudades con cartografía de manzanas: no se puede agregar al estudio.</p>
+        {avisoDeContorno(distrito) ? <p className="hr-atlas-nota hr-atlas-nota--aviso">{avisoDeContorno(distrito)}</p> : null}
         {cuerpo}
       </div>
     </>

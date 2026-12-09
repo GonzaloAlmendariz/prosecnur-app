@@ -428,3 +428,14 @@ export function metaDeCategoria(reports: MonitoreoAcreditacionReports | null | u
   const meta = fila ? numero(fila.Meta) : 0;
   return meta > 0 ? meta : null;
 }
+
+/**
+ * Cuándo fue el pico, con sus empates: "el 10/11", "el 10/11 y el 16/11" o
+ * "en 3 días". Nombrar solo el primero hacía creer que el otro día rindió
+ * menos (Sesión 4: el 10/11 y el 16/11 llegaron a 36).
+ */
+export function cuandoFueElPico(porFecha: Readonly<Record<string, number>>, casos: number): string {
+  const fechas = Object.keys(porFecha).filter((fecha) => porFecha[fecha] === casos).sort();
+  if (fechas.length > 2) return `en ${formatoConteo(fechas.length)} días`;
+  return fechas.map((fecha) => `el ${fechaCorta(fecha)}`).join(" y ");
+}

@@ -1,0 +1,72 @@
+/* Pasos de un diálogo o panel (PasosDeDialogo, B6 de las mejoras finas). Una fila: círculo numerado, rótulo y una
+   línea que llena el espacio hasta el paso siguiente. Rótulo en el rol de subtítulo (13/600); el actual en texto
+   pleno y su círculo con el acento del módulo; el hecho, relleno con el acento y un check. */
+.pulso-pasos {
+  display: flex;
+  margin: 0;
+  padding: var(--pulso-space-1) 0;
+  list-style: none;
+}
+
+.pulso-pasos li {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  white-space: nowrap;
+}
+
+.pulso-pasos li:last-child {
+  flex: 0 0 auto;
+}
+
+.pulso-pasos li::after {
+  content: "";
+  flex: 1 1 auto;
+  min-width: var(--pulso-space-3);
+  height: 1.5px;
+  margin-inline-end: var(--pulso-space-2);
+  background: var(--pulso-border-strong);
+}
+
+.pulso-pasos li:last-child::after {
+  display: none;
+}
+
+.pulso-pasos li[data-e="hecho"]::after {
+  background: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-pasos i {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-chip);
+  font-size: var(--pulso-type-micro-size);
+  font-style: normal;
+  font-weight: var(--pulso-type-micro-weight);
+}
+
+.pulso-pasos li[data-e="actual"] {
+  color: var(--pulso-text);
+}
+
+.pulso-pasos li[data-e="actual"] i {
+  border-color: var(--module-accent, var(--pulso-primary));
+  color: var(--module-accent, var(--pulso-primary));
+  box-shadow: 0 0 0 3px var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.pulso-pasos li[data-e="hecho"] i {
+  border-color: var(--module-accent, var(--pulso-primary));
+  background: var(--module-accent, var(--pulso-primary));
+  color: var(--pulso-surface);
+}

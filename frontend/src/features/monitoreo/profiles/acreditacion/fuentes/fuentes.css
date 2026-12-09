@@ -974,13 +974,13 @@
 .fuentes-encuestas-stack .mon-acr-collector-controls input:not([type="checkbox"]),
 .fuentes-encuestas-stack .mon-acr-collector-controls select {
   min-height: 36px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: none;
 }
 
 .fuentes-encuestas-stack .mon-acr-source-object-routing,
 .fuentes-encuestas-stack .mon-acr-collector-controls .mon-switch-line {
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: none;
 }
 

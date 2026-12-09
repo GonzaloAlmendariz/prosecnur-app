@@ -128,6 +128,9 @@ test_that("HTML de correo compatible: tablas de 600 px, botón bulletproof, alt 
   sid <- .cmail_fx_session(); on.exit(session_delete(sid), add = TRUE)
   for (builder in list(.cmail_preset_recuperacion, .cmail_preset_invitacion)) {
     t <- .cmail_template_normalize(builder())
+    # El justificado (y su regla) es el defecto del render; las plantillas de
+    # partida declaran "left" desde 2026-12-09.
+    t$theme$text_align <- NULL
     images <- .cmail_images_resolve(session_get(sid), t)
     mc <- collection_mail_render(t, "mailchimp", images = images)
     pv <- collection_mail_render(t, "preview", values = .cmail_synthetic_values(t), images = images)
@@ -143,6 +146,9 @@ test_that("HTML de correo compatible: tablas de 600 px, botón bulletproof, alt 
     expect_match(mc$html, .cmail_logo_style('class="cmail-logo"'), fixed = TRUE)
     rest <- sub(.cmail_pad_style(), "", sub(.cmail_justify_style('class="cmail-justify"'), "", mc$html, fixed = TRUE), fixed = TRUE)
     rest <- sub(.cmail_logo_style('class="cmail-logo"'), "", rest, fixed = TRUE)
+    # Y la cabecera de Outlook (96 ppp y Arial), que sólo lee Outlook de escritorio.
+    expect_match(mc$html, .CMAIL_MSO_HEAD, fixed = TRUE)
+    rest <- sub(.CMAIL_MSO_HEAD, "", rest, fixed = TRUE)
     rest <- gsub(' class="(cmail-justify cmail-pad|cmail-justify|cmail-pad|cmail-logo)"', "", rest)
     expect_false(grepl("<script|<style|class=", rest))
     imgs <- regmatches(mc$html, gregexpr("<img [^>]*>", mc$html))[[1]]

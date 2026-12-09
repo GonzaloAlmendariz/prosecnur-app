@@ -9,11 +9,28 @@ import { createContext, useContext, type ReactNode } from "react";
  */
 export type RotuloDePestana = {
   antetitulo: string;
+  /** El nombre de la pestaña, como título debajo del antetítulo (N1, 09-12). */
+  titulo?: string;
   chips: readonly string[];
   control?: ReactNode;
 };
 
 export const RotuloDePestanaContexto = createContext<RotuloDePestana | null>(null);
+
+/**
+ * Antetítulo pequeño y el nombre de la pestaña como título, la misma forma que
+ * Telefónico y Territorial (N1, 09-12). Antes era una miga en versalitas rojas
+ * ("INSUMOS › PÚBLICOS") sin título.
+ */
+function CopiaDelRotulo({ rotulo }: { rotulo: RotuloDePestana }) {
+  if (!rotulo.titulo) return <span className="acr-av-antetitulo acr-enc-rotulo">{rotulo.antetitulo}</span>;
+  return (
+    <span className="acr-enc-rotulo-copia">
+      <small>{rotulo.antetitulo}</small>
+      <h2>{rotulo.titulo}</h2>
+    </span>
+  );
+}
 
 /** Para una barra de herramientas que ya es la primera fila: el rótulo a su izquierda. */
 export function RotuloEnBarra() {
@@ -21,7 +38,7 @@ export function RotuloEnBarra() {
   if (!rotulo) return null;
   return (
     <span className="acr-enc-barra">
-      <span className="acr-av-antetitulo acr-enc-rotulo">{rotulo.antetitulo}</span>
+      <CopiaDelRotulo rotulo={rotulo} />
       {rotulo.control}
       {rotulo.chips.map((chip) => <span key={chip} className="acr-enc-chip">{chip}</span>)}
     </span>
@@ -48,7 +65,7 @@ export function CabeceraDeTarjeta({
     <header className={`acr-av-panel-cabecera${rotulo ? " is-con-rotulo" : ""}${className ? ` ${className}` : ""}`}>
       {rotulo ? (
         <div className="acr-enc-linea">
-          <span className="acr-av-antetitulo acr-enc-rotulo">{rotulo.antetitulo}</span>
+          <CopiaDelRotulo rotulo={rotulo} />
           {rotulo.control || rotulo.chips.length ? (
             <span className="acr-enc-derecha">
               {rotulo.control}

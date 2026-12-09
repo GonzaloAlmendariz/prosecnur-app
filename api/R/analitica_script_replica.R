@@ -23,10 +23,16 @@
 # interno de anulación; cero columnas de metadata/auditoría.
 
 # Candidatas de llave de caso, en orden de preferencia. Mismo criterio que
-# .monitoreo_territorial_response_candidate_keys (monitoreo_engine.R).
+# .monitoreo_territorial_response_candidate_keys (monitoreo_engine.R), más las
+# llaves de una base que llega por archivo: `respondent_id` (exportación de
+# SurveyMonkey) e `id`, el código de caso que el equipo escribe a mano. Sin
+# ellas, una base de archivo con su código en `id` no podía generar el script
+# de réplica ("No se encontró un identificador de caso común"). Van al final:
+# una base con `_uuid` sigue usando `_uuid`, y una `id` con duplicados la frena
+# E_SCRIPT_REPLICA_LLAVE_DUPLICADA.
 .SCRIPT_REPLICA_KEY_CANDIDATES <- c(
   "_uuid", "uuid", "response_id", "id_respuesta", "submission_uuid",
-  "instance_id", "instanceID", "meta/instanceID", "_id"
+  "instance_id", "instanceID", "meta/instanceID", "_id", "respondent_id", "id"
 )
 
 # Términos internos que NUNCA deben aparecer en el .R emitido.

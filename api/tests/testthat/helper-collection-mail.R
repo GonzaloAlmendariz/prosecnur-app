@@ -180,7 +180,32 @@
 # sobrio pasó de #8a909c (2,83:1) a `.CMAIL_FOOTER_TEXT` para leerse (AA). Ese
 # es el único cambio deliberado; se devuelve al de antes para que la huella siga
 # probando que nada más cambió.
-.cmail_fx_pie_l17 <- function(html) gsub(sprintf("color:%s;", .CMAIL_FOOTER_TEXT), "color:#8a909c;", html, fixed = TRUE)
+.cmail_fx_pie_l17 <- function(html) gsub(sprintf("color:%s;", .CMAIL_FOOTER_TEXT), "color:#8a909c;", .cmail_fx_accesible(html), fixed = TRUE)
+
+# Las huellas también son de antes de la pasada de accesibilidad y clientes
+# (plantillas de Material de campo, 2026-12-09): cabecera de Outlook (VML, 96 ppp,
+# Arial), contenedor `role="article"` con idioma y títulos en h2/h3. Se deshacen
+# esos tres cambios, y sólo esos, para que la huella siga probando el resto.
+.cmail_fx_accesible <- function(html) {
+  html <- sub(' xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"', "", html, fixed = TRUE)
+  html <- sub(.CMAIL_MSO_HEAD, "", html, fixed = TRUE)
+  html <- sub('<div role="article" aria-roledescription="email" aria-label="[^"]*" lang="es" dir="ltr" style="margin:0;padding:0;background-color:#?[0-9a-zA-Z]+;">', "", html, perl = TRUE)
+  html <- sub("</table></div></body></html>", "</table></body></html>", html, fixed = TRUE)
+  html <- gsub('<(h[23]) style="margin:0;font-size:[0-9]+px;line-height:[0-9]+px;font-weight:bold;"(.*?)</\\1>',
+               '<p style="margin:0;font-weight:bold;"\\2</p>', html, perl = TRUE)
+  html <- gsub('<h2 (style="margin:0;font-family:[^"]*font-size:22px;line-height:28px;font-weight:bold;[^"]*")(.*?)</h2>',
+               "<p \\1\\2</p>", html, perl = TRUE)
+  .cmail_fx_logos_fijos(html)
+}
+
+# Los logos de la cabecera ceden sin media query (width:100% con su max-width,
+# para Gmail con cuentas que no son de Gmail); antes llevaban ancho y alto fijos
+# en el estilo y la regla de teléfono ponía el tope. Se deshace para la huella.
+.cmail_fx_logos_fijos <- function(html) {
+  html <- gsub('(<img class="cmail-logo"[^>]*? width="([0-9]+)" height="([0-9]+)"[^>]*?style="[^"]*?)width:100%;max-width:[0-9]+px;height:auto;',
+               "\\1width:\\2px;height:\\3px;", html, perl = TRUE)
+  sub(".cmail-logo{height:auto !important;}", ".cmail-logo{max-width:100% !important;height:auto !important;}", html, fixed = TRUE)
+}
 
 # Las huellas también son de antes de que la firma fuera una sola fila (recorrido
 # del editor, 2026-11-26): despedida y firma eran dos filas hermanas. Se quita la

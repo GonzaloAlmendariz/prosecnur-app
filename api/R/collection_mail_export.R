@@ -272,6 +272,7 @@ collection_mail_preview <- function(sid, mode = "preview", recipient_index = NUL
     push <- .cmail_sm_checks(tpl, html, push)
     push(.cmail_accent_check(tpl))
     push <- .cmail_campana_checks(tpl, push)
+    push(.cmail_link_text_check(tpl))
     push_send_dates()
     # Con la lista (scope completo): la partición de la lista y el trato contra ella.
     store <- if (identical(scope, "completo") && !is.null(campaign)) .cmail_recipients_load(session, campaign_id)
@@ -300,6 +301,8 @@ collection_mail_preview <- function(sid, mode = "preview", recipient_index = NUL
   rep <- .cmail_subject_repeat_check(campaign, send, tpl)
   if (!is.null(rep)) push(rep)
   push(.cmail_contraction_check(tpl))
+  # Enlaces que no dicen adónde llevan (collection_mail_enlaces.R).
+  push(.cmail_link_text_check(tpl))
   if (identical(send$kind, "recordatorio")) {
     n_valid <- NULL
     if (!identical(scope, "plantilla") && !is.null(campaign)) {

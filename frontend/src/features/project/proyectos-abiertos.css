@@ -19,7 +19,7 @@
   height: 44px;
   padding: 0 12px 0 8px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text);
@@ -149,7 +149,7 @@
   z-index: 1300;
   width: min(420px, calc(100vw - 24px));
   padding: 8px;
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-high);
   transform-origin: var(--radix-popover-content-transform-origin);
@@ -183,7 +183,7 @@
   min-height: 60px;
   padding: 10px 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text);
   text-align: left;
@@ -213,7 +213,7 @@ button.proy-fila:hover { background: var(--pulso-surface-2); }
 
 .proy-fila-iso.is-espera,
 .proy-fila-iso.is-error {
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: inset 0 0 0 1.5px var(--pulso-border-strong);
   color: var(--pulso-text-faint);
 }
@@ -290,7 +290,7 @@ button.proy-fila:hover { background: var(--pulso-surface-2); }
   height: 34px;
   padding: 0 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-primary);
   color: var(--pulso-surface);
   font-size: var(--pulso-type-body-size);
@@ -316,7 +316,7 @@ button.proy-entrar:active { transform: scale(var(--mov-press)); }
   width: 100%;
   padding: 10px 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
@@ -352,7 +352,7 @@ button.proy-entrar:active { transform: scale(var(--mov-press)); }
   gap: 14px;
   max-width: min(520px, calc(100vw - 48px));
   padding: 12px 12px 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-high);
   color: var(--pulso-text);
@@ -379,7 +379,7 @@ button.proy-entrar:active { transform: scale(var(--mov-press)); }
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-faint);
   cursor: pointer;

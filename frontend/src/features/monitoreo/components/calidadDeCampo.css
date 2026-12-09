@@ -17,7 +17,7 @@
   padding: 10px 12px 12px;
   border: 1px solid var(--pulso-border);
   border-top: 2px solid color-mix(in srgb, var(--pulso-warn-accent) 55%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 
@@ -80,7 +80,7 @@
   padding: 9px 10px;
   border: 1px solid var(--pulso-border);
   border-color: color-mix(in srgb, var(--calidad-accent) 60%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   color: var(--calidad-accent);
 }

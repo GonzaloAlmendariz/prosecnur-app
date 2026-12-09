@@ -476,7 +476,13 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 #' base predeterminada o, si no la fija, bajo la base activa (sin escribir).
 #' @keywords internal
 .tablero_leer <- function(s) {
-  .tablero_normalizar(s[["dashboard_tablero"]] %||% NULL, base_activa = .tablero_base_activa_de_sesion(s))
+  doc <- .tablero_normalizar(s[["dashboard_tablero"]] %||% NULL, base_activa = .tablero_base_activa_de_sesion(s))
+  # Un tablero que nunca se guardó toma de partida el nombre del estudio de la Ficha, como las plantillas
+  # (`.tablero_plantilla_aplicar`): decía "Tablero sin título" con el estudio ya nombrado.
+  if (is.null(s[["dashboard_tablero"]]) && !nzchar(doc$identidad$titulo %||% "")) {
+    doc$identidad$titulo <- .tablero_texto(.limpieza_estudio_nombre(s) %||% "", 200L)
+  }
+  doc
 }
 
 #' ¿La sesión trae un tablero guardado (revisión 1 o más)? Lo usa el candado de

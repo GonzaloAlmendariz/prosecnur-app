@@ -147,7 +147,7 @@
 
 /* Marco › lista de actores (columna izquierda de la mesa). */
 .cmmp-cola { list-style: none; margin: 0; padding: 6px; display: grid; gap: 2px; }
-.cmmp-cola li { display: grid; gap: 6px; padding: 8px 10px 10px; border-radius: 9px; }
+.cmmp-cola li { display: grid; gap: 6px; padding: 8px 10px 10px; border-radius: var(--pulso-radius); }
 .cmmp-cola li[aria-current="true"] { background: var(--module-accent-soft); box-shadow: inset 0 0 0 1px var(--module-accent-border); }
 .cmmp-cola-actor { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; align-items: center; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--pulso-text); cursor: pointer; }
 .cmmp-cola-actor b { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); overflow-wrap: anywhere; }

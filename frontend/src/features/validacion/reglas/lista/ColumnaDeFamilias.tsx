@@ -103,7 +103,7 @@ export function ColumnaDeFamilias({
                   Controles del operativo
                 </PulsoButton>
                 <PulsoButton variant="link" size="sm" onClick={onRoles}>
-                  Cómo se identifica un caso
+                  Identificación del caso
                 </PulsoButton>
               </div>
             ) : null}

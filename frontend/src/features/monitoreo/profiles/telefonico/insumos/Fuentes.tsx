@@ -8,6 +8,7 @@ import { enlaceDeFuente } from "../../../fuentes/enlacesDeFuente";
 import { LO_TOMA_DE_MATERIAL, materialDeFuente } from "../../../../../api/monitoreoFuenteDeMaterial";
 import type { AcreditacionPhoneSourceContract } from "../TelefonicoSourcesModel";
 import { columnasQueSeLeen, filasDeFuentes } from "./fuentesModel";
+import { ColumnasQueSeLeen } from "./ColumnasQueSeLeen";
 import "../control/controlTelefonico.css";
 import "./insumosTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
@@ -25,8 +26,8 @@ function detalleDeFila(fila: { nombre: string; etiqueta: string; detalle: string
  * Insumos › Fuentes: qué se lee y de dónde. Arriba, las acciones de siempre
  * (traer de Sheets o Kobo, conectar una fuente) y la cadena del corte; luego
  * cada fuente con su papel, volumen y última lectura, el nombre editable y
- * «Cambiar conexión»; al pie, las columnas que cada pieza espera y la que la
- * fuente declara. Las columnas no se editan desde la app.
+ * "Cambiar conexión"; al pie, las columnas que cada pieza espera, la que se lee y si la
+ * última lectura la trajo; las del barrido y el universo se eligen a mano.
  *
  * El barrido que Monitoreo toma de Material (ADR 0155 §3, etapa 7, `origen:
  * "material"`) es de solo lectura: se abre en Drive, pero no se renombra ni se
@@ -42,6 +43,7 @@ export function Fuentes({
   cadena,
   onCambiar,
   onRenombrar,
+  onMapeoCambiado,
 }: {
   state: MonitoreoState | null | undefined;
   /** El corte: de él salen las variables de cuota que se leen del universo. */
@@ -54,6 +56,8 @@ export function Fuentes({
   cadena: ReactNode;
   onCambiar: (sourceId: string) => void;
   onRenombrar: (sourceId: string, nombre: string) => Promise<void>;
+  /** Tras elegir la columna de un dato: el corte se recalcula con ella. */
+  onMapeoCambiado?: () => Promise<void> | void;
 }) {
   const filas = useMemo(() => filasDeFuentes(fuentes, contrato), [fuentes, contrato]);
   const variablesDeCuota = useMemo(
@@ -67,7 +71,6 @@ export function Fuentes({
   const [mensaje, setMensaje] = useState<{ tono: "info" | "exito" | "error"; texto: string; fuente: string } | null>(null);
   const guardando = mensaje?.tono === "info" ? mensaje.fuente : "";
   const activas = filas.filter((fila) => fila.activa);
-  const declaradas = columnas.filter((columna) => columna.declarada).length;
 
   const renombrar = async (sourceId: string, nombre: string, anterior: string) => {
     setMensaje({ tono: "info", texto: `Guardando ${anterior}…`, fuente: sourceId });
@@ -181,32 +184,7 @@ export function Fuentes({
         )}
       </section>
 
-      <section className="mon-ctl-panel mon-fuentes-columnas" aria-label="Columnas que se leen" data-qa-geometry-capacity="owned">
-        <header className="mon-insumos-cabecera">
-          <strong>Columnas que se leen</strong>
-          <span title="Declaradas por la fuente. El resto se busca por nombre.">{n(declaradas)} {declaradas === 1 ? "declarada" : "declaradas"}</span>
-        </header>
-        <div className="mon-fuentes-marco">
-          <table className="mon-ctl-tabla mon-fuentes-tabla">
-            <thead>
-              <tr>
-                <th scope="col">Pieza</th>
-                <th scope="col">Dato</th>
-                <th scope="col">Columna</th>
-              </tr>
-            </thead>
-            <tbody>
-              {columnas.map((columna) => (
-                <tr key={`${columna.pieza}-${columna.dato}`}>
-                  <th scope="row">{columna.pieza}</th>
-                  <td>{columna.rotulo}</td>
-                  <td>{columna.declarada ? <data value={columna.columna}>{columna.columna}</data> : <span className="mon-fuentes-por-nombre">se busca por nombre</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <ColumnasQueSeLeen esperadas={columnas} lecturaClave={String(state?.synced_at ?? "")} onMapeoCambiado={onMapeoCambiado} />
     </div>
   );
 }

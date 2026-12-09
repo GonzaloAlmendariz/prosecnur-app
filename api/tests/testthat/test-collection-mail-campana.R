@@ -115,7 +115,7 @@ test_that("campaña: la onda es un PNG 1200 × 80 dentro del ZIP importable; sin
   expect_identical(.cmail_onda_png("#6b3fa0", "#f28c28"), onda$path)
 
   html <- collection_mail_render(s$template, "export", images = images)$html
-  expect_match(html, '</td></tr><tr><td style="padding:0;line-height:0;font-size:0;"><img src="onda-pie.png" width="600" alt="" style="display:block;border:0;outline:none;text-decoration:none;width:100%;height:auto;"></td></tr></table></body>', fixed = TRUE)
+  expect_match(html, '</td></tr><tr><td style="padding:0;line-height:0;font-size:0;"><img src="onda-pie.png" width="600" alt="" style="display:block;border:0;outline:none;text-decoration:none;width:100%;height:auto;"></td></tr></table></div></body>', fixed = TRUE)
   pv <- collection_mail_render(s$template, "preview", values = list(nombre = "Ana"), images = images)$html
   expect_match(pv, '<img src="data:image/png;base64,', fixed = TRUE)
 
@@ -148,7 +148,7 @@ test_that("campaña en SurveyMonkey: la onda sale como banda sólida de 24 px y 
   t$images$pulso$url <- "https://pulsopucp.github.io/correo-/pulso.png"
   images <- .cmail_images_resolve(session_get(sid), t)
   html <- collection_mail_render(t, "export", "surveymonkey", images = images)$html
-  expect_match(html, '<tr><td bgcolor="#f9d53e" style="background-color:#f9d53e;height:24px;line-height:24px;font-size:0;">&nbsp;</td></tr></table></body>', fixed = TRUE)
+  expect_match(html, '<tr><td bgcolor="#f9d53e" style="background-color:#f9d53e;height:24px;line-height:24px;font-size:0;">&nbsp;</td></tr></table></div></body>', fixed = TRUE)
   expect_false(grepl("onda-pie", html, fixed = TRUE))
   expect_true(.cmail_sm_html_verify(html)$ok)
   checks <- list(); push <- function(x) { checks[[length(checks) + 1L]] <<- x; invisible(push) }
@@ -213,8 +213,19 @@ test_that("revisión: contraste del texto, del botón y del pie, con targets a l
 
 # ---- justificado ---------------------------------------------------------------
 
+test_that("las plantillas de partida salen a la izquierda (decisión 2026-12-09)", {
+  for (f in .cmail_presets()) {
+    t <- .cmail_template_normalize(f())
+    expect_identical(t$theme$text_align, "left", info = t$preset_id)
+    expect_false(grepl("cmail-justify", collection_mail_render(t, "export")$html, fixed = TRUE), info = t$preset_id)
+  }
+})
+
 test_that("justificado por defecto en párrafos, recuadros y listas; a la izquierda en teléfono; nunca saludo, botón, firma ni pie", {
   t <- .cmail_template_normalize(.cmail_preset_recuperacion())
+  # Las plantillas de partida declaran "left" (decisión 2026-12-09); aquí se prueba
+  # el defecto del render, el de un tema sin text_align.
+  t$theme$text_align <- NULL
   t$blocks <- c(t$blocks, list(list(block_id = "lista", type = "list", items = list("Uno", "Dos"))))
   html <- collection_mail_render(t, "export")$html
   style <- '<style type="text/css">@media only screen and (max-width:480px){.cmail-justify{text-align:left !important;}}</style>'
@@ -237,8 +248,9 @@ test_that("justificado por defecto en párrafos, recuadros y listas; a la izquie
   h <- collection_mail_render(izq, "export")$html
   expect_false(grepl("cmail-justify", h, fixed = TRUE))
   # Solo la regla de márgenes en teléfono (E1p), que se emite siempre, y la de
-  # los logos de la cabecera (E1p logos), que se emite si hay logos.
-  expect_identical(lengths(regmatches(h, gregexpr("<style", h, fixed = TRUE))), 2L)
+  # los logos de la cabecera (E1p logos), que se emite si hay logos; más la de
+  # Outlook (Arial), que va dentro de su comentario condicional.
+  expect_identical(lengths(regmatches(h, gregexpr("<style", sub(.CMAIL_MSO_HEAD, "", h, fixed = TRUE), fixed = TRUE))), 2L)
   expect_match(h, .cmail_pad_style(), fixed = TRUE)
   expect_match(h, .cmail_logo_style(h), fixed = TRUE)
   # center: párrafos centrados, listas a la izquierda.
