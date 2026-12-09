@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 import type { CollectionOrigen } from "../../api/recopiladores";
 import { PulsoButton } from "../../components/PulsoButton";
-import { ArrowRight } from "../../vendor/lucide-react";
+import { AlertTriangle, ArrowRight } from "../../vendor/lucide-react";
 import {
   accionActualizar,
   delOtroLado,
@@ -80,7 +80,8 @@ export function OrigenConexion({ origen, onActualizar, dialogoAbierto }: Props) 
           </section>
         ) : null}
         <div className="rec-origen-vigencia" data-tono={vigencia.tono} role="status">
-          <strong><span className="rec-origen-punto" aria-hidden /> {vigencia.titulo}</strong>
+          {/* Con la fuente cambiada el título va en el pie, junto a la acción que lo resuelve (M44); aquí quedan las cifras. */}
+          {vigencia.tono === "cambio" ? null : <strong><span className="rec-origen-punto" aria-hidden /> {vigencia.titulo}</strong>}
           {vigencia.frases.map((frase) => <span key={frase}>{frase}</span>)}
         </div>
         <section className="rec-origen-bloque" aria-labelledby="rec-origen-si-cambia">
@@ -94,6 +95,11 @@ export function OrigenConexion({ origen, onActualizar, dialogoAbierto }: Props) 
       </div>
       {accion || seleccion ? (
         <footer className="rec-origen-conexion-pie">
+          {vigencia.tono === "cambio" ? (
+            <p className="rec-origen-aviso-pie" role="status">
+              <AlertTriangle size={14} aria-hidden /> La fuente cambió después de armar la lista.
+            </p>
+          ) : null}
           {accion?.motivo ? (
             <p id={ID_MOTIVO} className="rec-origen-motivo">
               {accion.motivo}
