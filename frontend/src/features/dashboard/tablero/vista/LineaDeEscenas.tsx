@@ -38,15 +38,15 @@ export function LineaDeEscenas({ titulares, indice, fin, llenado, alElegir }: Li
   }
   const rotulo = sobre !== null ? titulares[sobre]?.trim() ?? "" : "";
   return (
-    <nav className="tb-pres-progreso tb-linea" aria-label="Escenas del recorrido" onPointerLeave={() => setSobre(null)}>
-      <ol className="tb-linea-tramos">
+    <nav className="tb-pres-progreso tb-trayecto" aria-label="Escenas del recorrido" onPointerLeave={() => setSobre(null)}>
+      <ol className="tb-trayecto-tramos">
         {titulares.map((t, i) => {
           const estado = fin || i < indice ? "vista" : i === indice ? "actual" : "falta";
           return (
             <li key={i}>
               <button
                 type="button"
-                className="tb-linea-tramo"
+                className="tb-trayecto-tramo"
                 data-estado={estado}
                 aria-current={i === indice && !fin ? "step" : undefined}
                 aria-label={`Escena ${i + 1}${t.trim() ? `: ${t.trim()}` : ""}`}
@@ -69,7 +69,7 @@ export function LineaDeEscenas({ titulares, indice, fin, llenado, alElegir }: Li
         })}
       </ol>
       {sobre !== null ? (
-        <span className="tb-linea-rotulo" role="presentation" style={{ left: `${((sobre + 0.5) / total) * 100}%` }} data-lado={sobre < total * 0.2 ? "inicio" : sobre > total * 0.8 ? "fin" : "centro"}>
+        <span className="tb-trayecto-rotulo" role="presentation" style={{ left: `${((sobre + 0.5) / total) * 100}%` }} data-lado={sobre < total * 0.2 ? "inicio" : sobre > total * 0.8 ? "fin" : "centro"}>
           <b>{dosCifras(sobre + 1)}</b>
           {rotulo ? <span>{rotulo}</span> : null}
         </span>

@@ -3,7 +3,7 @@
 
 /* --- Línea de escenas ------------------------------------------------------------------ */
 
-.tb-pres-progreso.tb-linea {
+.tb-pres-progreso.tb-trayecto {
   height: auto;
   padding: 0 var(--pulso-space-8);
   background: none;
@@ -11,7 +11,7 @@
   padding-block: var(--pulso-space-3) var(--pulso-space-4);
 }
 
-.tb-linea-tramos {
+.tb-trayecto-tramos {
   display: flex;
   gap: 4px;
   margin: 0;
@@ -19,12 +19,12 @@
   list-style: none;
 }
 
-.tb-linea-tramos > li {
+.tb-trayecto-tramos > li {
   flex: 1 1 0;
   min-width: 0;
 }
 
-.tb-linea-tramo {
+.tb-trayecto-tramo {
   display: block;
   width: 100%;
   height: 16px;
@@ -38,8 +38,8 @@
 }
 
 /* El tramo: una pista tenue y su relleno. */
-.tb-linea-tramo::before,
-.tb-linea-tramo > i {
+.tb-trayecto-tramo::before,
+.tb-trayecto-tramo > i {
   content: "";
   position: absolute;
   left: 0;
@@ -50,59 +50,59 @@
   transition: transform var(--motion-dur-base) var(--motion-ease-out), opacity var(--motion-dur-base) var(--motion-ease-out);
 }
 
-.tb-linea-tramo::before {
+.tb-trayecto-tramo::before {
   background: color-mix(in srgb, var(--pulso-surface) 14%, transparent);
 }
 
-.tb-linea-tramo > i {
+.tb-trayecto-tramo > i {
   transform-origin: 0 50%;
   background: color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
 }
 
-.tb-linea-tramo[data-estado="falta"] > i {
+.tb-trayecto-tramo[data-estado="falta"] > i {
   transform: scaleX(0);
 }
 
-.tb-linea-tramo[data-estado="vista"] > i {
+.tb-trayecto-tramo[data-estado="vista"] > i {
   opacity: 0.55;
 }
 
-.tb-linea-tramo[data-estado="actual"] > i {
+.tb-trayecto-tramo[data-estado="actual"] > i {
   background: var(--pulso-surface);
 }
 
-@keyframes tb-linea-llena {
+@keyframes tb-trayecto-llena {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
 
-.tb-linea-tramo > i.is-llenando {
-  animation: tb-linea-llena linear both;
+.tb-trayecto-tramo > i.is-llenando {
+  animation: tb-trayecto-llena linear both;
   transition: none;
 }
 
 /* Al acercar el puntero, toda la línea engorda y el tramo señalado se enciende. */
-.tb-linea:hover .tb-linea-tramo::before,
-.tb-linea:hover .tb-linea-tramo > i,
-.tb-linea:focus-within .tb-linea-tramo::before,
-.tb-linea:focus-within .tb-linea-tramo > i {
+.tb-trayecto:hover .tb-trayecto-tramo::before,
+.tb-trayecto:hover .tb-trayecto-tramo > i,
+.tb-trayecto:focus-within .tb-trayecto-tramo::before,
+.tb-trayecto:focus-within .tb-trayecto-tramo > i {
   top: 4px;
   height: 8px;
   border-radius: 4px;
 }
 
-.tb-linea-tramo:hover::before,
-.tb-linea-tramo:focus-visible::before {
+.tb-trayecto-tramo:hover::before,
+.tb-trayecto-tramo:focus-visible::before {
   background: color-mix(in srgb, var(--pulso-surface) 34%, transparent);
 }
 
-.tb-linea-tramo:focus-visible {
+.tb-trayecto-tramo:focus-visible {
   outline: 2px solid var(--pulso-surface);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
-.tb-linea-rotulo {
+.tb-trayecto-rotulo {
   position: absolute;
   top: calc(100% - var(--pulso-space-2));
   z-index: 6;
@@ -121,21 +121,21 @@
   animation: tb-pres-fundido 120ms linear both;
 }
 
-.tb-linea-rotulo[data-lado="inicio"] {
+.tb-trayecto-rotulo[data-lado="inicio"] {
   transform: translateX(-12%);
 }
 
-.tb-linea-rotulo[data-lado="fin"] {
+.tb-trayecto-rotulo[data-lado="fin"] {
   transform: translateX(-88%);
 }
 
-.tb-linea-rotulo > b {
+.tb-trayecto-rotulo > b {
   font-weight: var(--pulso-weight-bold);
   font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--pulso-surface) 60%, transparent);
 }
 
-.tb-linea-rotulo > span {
+.tb-trayecto-rotulo > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -143,16 +143,16 @@
 }
 
 /* Con el puntero quieto la línea se queda, tenue: dice por dónde va el recorrido sin pedir atención. */
-.tb-pres.is-quieto .tb-linea {
+.tb-pres.is-quieto .tb-trayecto {
   opacity: 0.6;
 }
 
-.tb-linea {
+.tb-trayecto {
   transition: opacity var(--motion-dur-base) var(--motion-ease-out);
 }
 
 /* La línea ocupa el borde superior: la escena baja lo justo para no tocarla. */
-.tb-pres:has(.tb-linea) .tb-pres-cuerpo {
+.tb-pres:has(.tb-trayecto) .tb-pres-cuerpo {
   padding-top: calc(var(--pulso-space-7) + var(--pulso-space-2));
 }
 
@@ -200,19 +200,10 @@
 
 /* --- Puntero ----------------------------------------------------------------------------- */
 
-.tb-pres.con-puntero,
-.tb-pres.con-puntero * {
+/* Sobre la escena el cursor es el puntero; sobre la línea de escenas y los controles sigue siendo el del sistema. */
+.tb-pres.con-puntero .tb-pres-cuerpo,
+.tb-pres.con-puntero .tb-pres-cuerpo * {
   cursor: none;
-}
-
-/* Sobre los controles el cursor vuelve: hay que poder apuntarles. */
-.tb-pres.con-puntero :is(.tb-pres-ctl, .tb-linea, .tb-menu, .tb-esf, .tb-pres-rejilla, .tb-pres-final),
-.tb-pres.con-puntero :is(.tb-pres-ctl, .tb-linea, .tb-menu, .tb-esf, .tb-pres-rejilla, .tb-pres-final) * {
-  cursor: auto;
-}
-
-.tb-pres.con-puntero :is(.tb-pres-ctl, .tb-linea, .tb-menu, .tb-esf, .tb-pres-rejilla, .tb-pres-final) :is(button, a) {
-  cursor: pointer;
 }
 
 .tb-puntero {
@@ -408,8 +399,8 @@
   }
 }
 
-.tb-pres[data-movimiento="reducido"] :is(.tb-narra-texto, .tb-cierre-cab > *, .tb-cierre-indice, .tb-linea-rotulo, .tb-puntero-reflector),
-.tb-pres[data-movimiento="reducido"] .tb-linea-tramo > i {
+.tb-pres[data-movimiento="reducido"] :is(.tb-narra-texto, .tb-cierre-cab > *, .tb-cierre-indice, .tb-trayecto-rotulo, .tb-puntero-reflector),
+.tb-pres[data-movimiento="reducido"] .tb-trayecto-tramo > i {
   animation: none !important;
   transition: none;
 }
@@ -419,8 +410,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tb-pres :is(.tb-narra-texto, .tb-cierre-cab > *, .tb-cierre-indice, .tb-linea-rotulo, .tb-puntero-reflector),
-  .tb-pres .tb-linea-tramo > i {
+  .tb-pres :is(.tb-narra-texto, .tb-cierre-cab > *, .tb-cierre-indice, .tb-trayecto-rotulo, .tb-puntero-reflector),
+  .tb-pres .tb-trayecto-tramo > i {
     animation: none !important;
     transition: none;
   }
@@ -495,8 +486,10 @@
     transform var(--motion-dur-base) var(--motion-ease-out);
 }
 
-.tb-pres-rejilla-escena:hover .tb-pres-rejilla-mini {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .tb-pres-rejilla-escena:hover .tb-pres-rejilla-mini {
+    transform: translateY(var(--mov-hover-lift));
+  }
 }
 
 .tb-pres[data-movimiento="reducido"] .tb-pres-rejilla-lista > li {
