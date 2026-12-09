@@ -88,6 +88,7 @@ Recorrido completo de los cuatro modos con `ui-quick-check` a 1440x900 (y aulas 
 | 73 | N48, barras de conteo en tres azules | `shell/monitoreoShell.css` (`--mon-dato`), `controlTelefonico.css`, `insumosTelefonico.css` | Hecho | Una serie, un azul de datos en Barrido, Respuestas y Estados; las categorías de Ritmo por región siguen con su rampa |
 | 74 | N46, fecha en dos líneas y "Sin efectiva" en las 405 filas de Insistencia | `core/colaDeInsistencia/TablaDeCola.tsx`, `colaDeInsistencia.css` | Hecho | "09/11, hace 7 días" en una línea; la columna Plataforma marca solo la efectiva (raya en las demás, con su `title`) |
 | 75 | N47, semilla en la tarjeta de la ronda | `telefonico/control/RondasDeSupervision.tsx` | Hecho | La semilla va al `title` de la tarjeta ("Semilla de la selección aleatoria"); la tarjeta dice casos, porcentaje y fecha |
+| 76 | N28, "R'IMAC" y "SAN JER'ONIMO" en el proyecto territorial por cuotas | `api/scripts/reference_project_territorial_cuotas.R`, `api/inst/reference_projects/territorial_cuotas/` | Hecho | `iconv(..., "ASCII//TRANSLIT")` en macOS deja un apóstrofo por cada tilde; el generador quita tildes con `chartr`. Proyecto regenerado (733 casos, 100 fichas) y `make reference-project-verify` verde |
 
 ## Pendientes heredados (2026-10-28)
 
