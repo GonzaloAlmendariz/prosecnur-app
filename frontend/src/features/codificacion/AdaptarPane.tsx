@@ -16,7 +16,7 @@ import { FranjaRecorrido } from "../../components/procesamiento/FranjaRecorrido"
 import { PulsoButton, PulsoButtonEnlace } from "../../components/PulsoButton";
 import { ErrorBlock } from "../../components/States";
 import { useSession } from "../../lib/SessionContext";
-import { ArrowRight, Database, RefreshCw, Tags } from "../../vendor/lucide-react";
+import { Database, RefreshCw, Tags } from "../../vendor/lucide-react";
 import { AdaptarAplicacion } from "./AdaptarAplicacion";
 import { AdaptarOmitidas } from "./AdaptarOmitidas";
 import { DetalleAplicar } from "./aplicar/DetalleAplicar";
@@ -115,7 +115,7 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
           ) : null}
           {llevaAAnalitica ? (
             <PulsoButtonEnlace variant="primary" size="sm" nav href="/analitica" data-testid="codificacion-ir-a-analitica">
-              Ir a Analítica <ArrowRight size={14} aria-hidden="true" />
+              Ir a Analítica
             </PulsoButtonEnlace>
           ) : null}
         </>

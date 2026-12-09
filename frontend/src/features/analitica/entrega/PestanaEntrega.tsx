@@ -20,7 +20,7 @@ import { useSession } from "../../../lib/SessionContext";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { conNivel } from "../../../lib/navegacion/direccion";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
-import { ArrowRight, Package } from "../../../vendor/lucide-react";
+import { Package } from "../../../vendor/lucide-react";
 import { comparativosDisponibles } from "../panes/comparativosModel";
 import { EntregaDeBaseFinal } from "./EntregaDeBaseFinal";
 import { EntregaDeLaFicha } from "./EntregaDeLaFicha";
@@ -105,7 +105,7 @@ export function PestanaEntrega({ fuente }: { fuente: ReactNode }) {
             // primario de la vista es "Generar" del entregable elegido.
             acciones={(
               <PulsoButtonEnlace variant="secondary" size="sm" nav href="/graficos" data-testid="entrega-ir-a-graficos">
-                Ir a Gráficos <ArrowRight size={14} aria-hidden="true" />
+                Ir a Gráficos
               </PulsoButtonEnlace>
             )}
           />
