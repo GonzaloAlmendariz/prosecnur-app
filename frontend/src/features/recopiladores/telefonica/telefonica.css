@@ -70,8 +70,9 @@
 
 /* Contacto: rótulo a la izquierda, control a la derecha, un ajuste por renglón. */
 .rec-tel-ajuste {
-  display: grid;
-  grid-template-columns: minmax(140px, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
   gap: var(--pulso-space-3);
   padding: var(--pulso-space-2) 0;
@@ -86,6 +87,10 @@
 /* Revamp v5: los bloques de Casos son pares y comparten alto (C2); el vacío queda dentro de cada uno.
    Si pasan a dos filas (1024), la segunda conserva el alto de la primera: son el mismo rol. */
 .rec-tel-pares { align-items: stretch; grid-auto-rows: 1fr; }
+
+/* Con la tarjeta angosta el segmentado baja bajo su rótulo; cada opción mide al menos su texto con
+   el ✓, que antes encogía la columna y pisaba a la vecina ("✓ Tres" sobre "Cuatro"). */
+.rec-tel-tarjeta .rec-terr-opciones.pulso-gliding-tab-list { grid-auto-columns: minmax(max-content, 1fr); }
 
 /* D18: la opción elegida del segmentado lleva ✓, no sólo un cambio de tono. */
 .rec-tel-tarjeta .rec-terr-opciones.pulso-gliding-tab-list > button[aria-checked="true"]::before {
