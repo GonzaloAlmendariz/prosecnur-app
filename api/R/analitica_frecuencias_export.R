@@ -40,6 +40,7 @@
   notas <- .notas_pie_normalizar(cfg$notas)
 
   function(rp_data, rp_inst, base = NULL) {
+    base_panel <- attr(rp_data, "base_panel", exact = TRUE)
     reviewed <- .analitica_apply_data_review(rp_data, rp_inst, cfg)
     rp_data <- reviewed$data
     rp_inst <- reviewed$inst
@@ -56,6 +57,8 @@
     # Secciones: usa las del config si las hay; sino, detecta automáticamente las
     # del instrumento de ESTA base.
     secs <- secs_cfg
+    # Base panel (D6): las secciones del analista se mapean a las columnas de cada medición.
+    if (is.list(base_panel)) secs <- .analitica_panel_secciones_de(base_panel, names(data_out), secs_cfg)
     if (is.null(secs)) secs <- .secciones_desde_instrumento(rp_inst)
     secs <- .analitica_filter_sections(secs, rp_inst, numericas_arg, excluidas)
     secs <- .analitica_append_missing_select_multiple_sections(secs, rp_inst, numericas_arg, excluidas)

@@ -11,6 +11,7 @@ import { SegmentadoDeIndicadores, type OpcionSegmentada } from "../indicadores/S
 import { ComparativosPane } from "../panes/ComparativosPane";
 import { MultibaseTablasPane } from "../panes/MultibaseTablasPane";
 import { PanelBasePane } from "../panes/PanelBasePane";
+import { InterruptorBasePanel } from "./InterruptorBasePanel";
 import { conNivel } from "../../../lib/navegacion/direccion";
 import { searchConPanel, searchSinPanel, usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { PANEL_BASE_PANEL, PANEL_TABLAS_MULTIBASE } from "../panelesAnalitica";
@@ -60,7 +61,7 @@ export function PestanaComparativos({ serie, tablasMultibase, fuente }: {
   return (
     <div className="comparativos-vista" data-audit-ready="analitica-comparativos" data-vista-comparativos={vista}>
       <CabeceraDeAnalitica titulo="Comparativos" icono={GitCompare} fuente={<>{segmentado}{fuente}</>} />
-      {vista === "tablas" ? <MultibaseTablasPane /> : <PanelBasePane />}
+      {vista === "tablas" ? <MultibaseTablasPane /> : <><InterruptorBasePanel /><PanelBasePane /></>}
     </div>
   );
 }

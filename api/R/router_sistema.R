@@ -650,6 +650,8 @@ mount_sistema <- function(pr) {
         analitica_multibase_available = isTRUE(s$analitica_multibase_available),
         analitica_multibase_ok = isTRUE(s$analitica_multibase_ok),
         analitica_panel_ok = isTRUE(s$analitica_panel_ok),
+        # D6: la base que lee Analítica ("panel" o "" para las mediciones).
+        analitica_base_derivada = as.character(s$analitica_base_derivada %||% "")[1],
         analitica_ficha_tecnica_ok = isTRUE(s$analitica_ficha_tecnica_ok),
         analitica_fuente = s$analitica_fuente %||% NA_character_,
         analitica_fuente_detalle = list(

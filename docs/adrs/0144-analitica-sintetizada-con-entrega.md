@@ -48,3 +48,8 @@ Analítica pasa de 13 a 10 pestañas, Codificación de 4 a 3 y Procesamiento, co
 ## Cumplimiento
 
 Las pruebas de contrato del catálogo fijan el orden, los grupos y el conteo; `pestanaAnalitica.test.ts` fija los alias; el barrido de `direccionesRenombradasNoSeEscriben.contract.test.ts` impide escribir una clave retirada.
+
+## Enmienda del 2026-12-09: Comparativos con tres vistas y la base panel como base derivada
+
+Tablas multibase y Base panel dejaron de ser pestañas: son vistas de Comparativos (`?panel=tablas-multibase`, `?panel=base-panel`), y sus claves viejas se leen como alias. La base panel ya es una base derivada (D6): con el interruptor "Analizar la base panel", Analítica lee una fila por persona con una columna por pregunta y medición (`analitica_base_derivada` en la sesión, `/api/analitica/base-derivada`). El libro, las frecuencias y los cruces propios del panel siguen en su vista hasta comprobar en uso que la base derivada los reemplaza.
+

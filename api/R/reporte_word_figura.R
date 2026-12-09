@@ -103,6 +103,16 @@ to_wml.pulso_run_seq <- function(x, add_ns = FALSE, ...) {
 #' @keywords internal
 .word_figura <- function(doc, n, titulo, png, alto, ancho = .std_word("pagina", "ancho_util"), base = NULL, lectura = NULL,
                           tabla = NULL, nota_sig = NULL, tarjetas = NULL) {
+  # Una figura más alta que la página se inserta reducida entera, no cortada (reporte_word_figura_alta.R).
+  lineas_tit <- max(1L, ceiling(nchar(as.character(titulo %||% "")[1]) / 80))
+  cabe <- .word_figura_encajar(ancho, alto, .word_figura_alto_max(lineas_tit) - (if (is.null(tabla)) 0 else 1))
+  if (cabe$factor < 1) {
+    if (cabe$factor < 0.7) {
+      .pulso_aviso(sprintf("La figura \"%s\" no cabe en una página: va reducida al %d %% y su letra queda chica; conviene agrupar respuestas o partir el gráfico.",
+                           substr(as.character(titulo %||% "")[1], 1L, 60L), as.integer(round(cabe$factor * 100))))
+    }
+    ancho <- cabe$w; alto <- cabe$h
+  }
   doc <- .word_rotulo(doc, n, titulo)
   # Tabla de datos encima de la figura (reporte_word_tabla_grafico.R): rótulo, tabla e imagen quedan pegados.
   if (!is.null(tabla)) doc <- .word_tabla_encima(doc, tabla)

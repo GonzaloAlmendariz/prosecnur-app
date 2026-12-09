@@ -8,7 +8,7 @@ import {
 import { useFoco } from "../../../lib/navegacion/useFoco";
 import { useSession } from "../../../lib/SessionContext";
 import { resumenSecciones } from "../estructuraDeSecciones";
-import { claveDeLaBase } from "../ponderacion/useBaseDelCalculo";
+import { baseQueLeeAnalitica, claveDeLaBase } from "../ponderacion/useBaseDelCalculo";
 import { useAnaliticaStore } from "../store";
 import { AjustesDeFrecuencias } from "../tablas/AjustesDeFrecuencias";
 import { BotonGenerar } from "../tablas/BotonGenerar";
@@ -60,7 +60,7 @@ export function FrecuenciasPane({ encabezado = encabezadoDelCatalogo("frecuencia
   const vista = useVistaPreviaDeFrecuencias(foco);
   // Las variables del formulario: para elegir numéricas, bases por pregunta y las preguntas que la hoja no trae.
   const sesion = useSession().state;
-  const variables = useLecturaPorBase(leerVariables, claveDeLaBase(sesion?.active_base, sesion?.analitica_fuente, 0));
+  const variables = useLecturaPorBase(leerVariables, claveDeLaBase(baseQueLeeAnalitica(sesion), sesion?.analitica_fuente, 0));
   const lista = variables.datos ?? SIN_VARIABLES;
 
   // Numéricas: solo entran al análisis si se declaran aquí o vienen en la

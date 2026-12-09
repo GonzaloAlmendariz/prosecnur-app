@@ -2216,6 +2216,9 @@
 
 .load_rp_data <- function(sid) {
   .analitica_repair_project_context(sid)
+  # D6 (ADR 0142): con la base panel elegida, Analítica la lee como su base (analitica_base_derivada.R).
+  derivado <- .analitica_contexto_derivado(sid)
+  if (!is.null(derivado)) return(derivado)
   s <- session_get(sid)
   cfg <- .analitica_get_config(sid)
   fuente <- .analitica_effective_source(s, cfg)
@@ -2270,6 +2273,8 @@
 
 .load_rp_sources <- function(sid) {
   .analitica_repair_project_context(sid)
+  derivadas <- .analitica_fuentes_derivadas(sid)
+  if (!is.null(derivadas)) return(derivadas)
   s <- session_get(sid, required = FALSE)
   # Publica el override de etiquetas del proyecto en el env ambiente para que
   # la normalización de fuentes (capa de instrumento) lo aplique. Cubre también

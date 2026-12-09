@@ -31,6 +31,7 @@
   text-transform: inherit;
   white-space: inherit;
   overflow: visible;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-estado-chip[data-tone="neutral"] .pulso-estado-chip-punto {

@@ -11,7 +11,7 @@ import { cifrasDeCabeceraDeCruces, columnasPorVariable, etiquetasDeCategorias, m
 import { useVistaPreviaDeCruces } from "../cruces/useVistaPreviaDeCruces";
 import { VistaPreviaDeCruces } from "../cruces/VistaPreviaDeCruces";
 import { resumenSecciones } from "../estructuraDeSecciones";
-import { claveDeLaBase } from "../ponderacion/useBaseDelCalculo";
+import { baseQueLeeAnalitica, claveDeLaBase } from "../ponderacion/useBaseDelCalculo";
 import { useAnaliticaStore } from "../store";
 import { BotonGenerar } from "../tablas/BotonGenerar";
 import { CabeceraDeTablas, encabezadoDelCatalogo, type EncabezadoDePestana } from "../tablas/CabeceraDeTablas";
@@ -72,7 +72,7 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
   // Las tablas: las del motor, releídas cuando cambia lo que cambia el archivo.
   const vista = useVistaPreviaDeCruces(foco);
   // Las variables del formulario: para elegir variables de cruce, bases por pregunta y las preguntas que la hoja no trae.
-  const variables = useLecturaPorBase(leerVariables, claveDeLaBase(sesion?.active_base, sesion?.analitica_fuente, 0));
+  const variables = useLecturaPorBase(leerVariables, claveDeLaBase(baseQueLeeAnalitica(sesion), sesion?.analitica_fuente, 0));
   const lista = variables.datos ?? SIN_VARIABLES;
   const numericas = frec.numericas_override ?? numericasGlobal;
   const cruzables = useMemo(() => lista.filter((v) => Boolean(v.categorica) && !v.tabla), [lista]); // ADR 0157: la columna es de la encuesta

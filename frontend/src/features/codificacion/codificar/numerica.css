@@ -304,6 +304,7 @@
   line-height: 15px;
   text-align: center;
   white-space: nowrap;
+  font-weight: var(--pulso-type-micro-weight);
 }
 
 .pulso-cn-dist [data-escalon="1"] { background: var(--pulso-data-seq-1); }
@@ -326,6 +327,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   list-style: none;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-cn-dist-leyenda li {
