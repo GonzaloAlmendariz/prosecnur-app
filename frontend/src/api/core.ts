@@ -276,6 +276,12 @@ export type SessionState = {
    * en modo multibase, que es justo donde este enlace no hace falta explicar.
    */
   instrument_revision_binding?: string | null;
+  /**
+   * Revisión que usa la base activa y la última publicada de su formulario. Sin
+   * enlace el backend manda `null` o un objeto vacío: se lee con
+   * `vigenciaDeRevision` (features/carga/InstrumentRevisionBindingNotice.tsx).
+   */
+  instrument_revision_vigencia?: { revision_no?: number; ultima_no?: number; al_dia?: boolean } | null;
 };
 
 export type AnaliticaFuenteFile = {

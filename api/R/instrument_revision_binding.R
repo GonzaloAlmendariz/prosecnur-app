@@ -257,3 +257,26 @@ instrument_revision_bind_base <- function(sid, base_nombre) {
   .session_env[[sid]] <- s
   meta
 }
+
+#' La revisión que usa una base y la última publicada de su formulario, o `NULL`.
+#'
+#' Carga decía "corresponde a una revisión publicada" aunque en Formularios ya
+#' hubiera otra más nueva: el aviso de "revisión anterior" solo se veía desde el
+#' editor (recorrido entre módulos, 2026-12-09). Lectura pura.
+#' @return `list(revision_no, ultima_no, al_dia)` si la base está ligada a una revisión de un formulario.
+#' @keywords internal
+.instrument_revision_vigencia <- function(s, base_meta) {
+  rid <- .instrument_revision_binding_scalar((base_meta %||% list())$instrument_revision_id)
+  if (!nzchar(rid)) return(NULL)
+  revisiones <- unname(s$instrument_revisions %||% list())
+  propia <- Filter(function(r) identical(.instrument_revision_binding_scalar(r$revision_id), rid), revisiones)
+  if (!length(propia)) return(NULL)
+  form_id <- .instrument_revision_binding_scalar(propia[[1]]$form_id)
+  if (!nzchar(form_id)) return(NULL)
+  del_form <- Filter(function(r) identical(.instrument_revision_binding_scalar(r$form_id), form_id), revisiones)
+  numeros <- vapply(del_form, function(r) suppressWarnings(as.integer(r$revision_no %||% NA_integer_)), integer(1))
+  propio <- suppressWarnings(as.integer(propia[[1]]$revision_no %||% NA_integer_))
+  if (is.na(propio) || !any(!is.na(numeros))) return(NULL)
+  ultima <- max(numeros, na.rm = TRUE)
+  list(revision_no = propio, ultima_no = ultima, al_dia = propio >= ultima)
+}

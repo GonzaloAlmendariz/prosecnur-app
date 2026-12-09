@@ -168,9 +168,13 @@ export function getFormWorkflowView(
   const boundBases = publication.bound_bases ?? [];
   const basesAlDia = boundBases.filter((bound) => bound.is_latest);
   const basesAtrasadas = boundBases.filter((bound) => !bound.is_latest);
+  // "default" es el id interno de la base única: en pantalla es "la base del estudio".
   const nombrarBases = (bases: typeof boundBases) => bases
-    .map((bound) => `"${bound.base}"`)
+    .map((bound) => (bound.base === "default" ? "la base del estudio" : `"${bound.base}"`))
     .join(", ");
+  const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
+  // Paso en Procesamiento: el formulario del editor se usa tal cual, sin exportarlo ni volver a subirlo.
+  const comoLigar = "En Procesamiento › Carga, reemplaza el formulario de la base con \"Usar el formulario del editor\".";
 
   let processing: FormWorkflowStage;
   if (!hasAvailableRevision) {
@@ -186,14 +190,14 @@ export function getFormWorkflowView(
         : `En uso por ${basesAlDia.length} bases`,
       tone: "success",
       detail: basesAtrasadas.length > 0
-        ? `${nombrarBases(basesAtrasadas)} sigue con una revisión anterior; vuelve a cargar ahí el XLSForm de esta.`
+        ? `${conMayuscula(nombrarBases(basesAtrasadas))} sigue con una revisión anterior. ${comoLigar}`
         : `Validación y Analítica leen las decisiones de la revisión ${revisionNo}.`,
     };
   } else if (basesAtrasadas.length > 0) {
     processing = {
-      label: `${nombrarBases(basesAtrasadas)} usa una revisión anterior`,
+      label: `${conMayuscula(nombrarBases(basesAtrasadas))} usa una revisión anterior`,
       tone: "warning",
-      detail: `Para que tome la revisión ${revisionNo}, exporta el XLSForm y vuelve a cargarlo en Procesamiento.`,
+      detail: `Para que tome la revisión ${revisionNo}: ${comoLigar.charAt(0).toLowerCase()}${comoLigar.slice(1)}`,
     };
   } else if (publication.status === "published" && publication.blockers.length === 0) {
     processing = {
@@ -201,7 +205,7 @@ export function getFormWorkflowView(
       tone: "neutral",
       // El enlace se hace comparando el instrumento, no por el nombre del
       // archivo ni por el tipo de estudio.
-      detail: "Ninguna base la usa todavía. Carga en Procesamiento el XLSForm exportado de este formulario para ligarla.",
+      detail: "Ninguna base la usa todavía. En Procesamiento › Carga, elige \"Usar el formulario del editor\" al agregar la base.",
     };
   } else {
     processing = {
