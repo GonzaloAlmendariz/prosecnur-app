@@ -28,6 +28,7 @@ import { rowToRecord } from "./sheetUtils";
 import { LECTURA_FILA_ROTA, esFilaRota } from "../reglas/motor/filaRota";
 import { parseExpressionLectura } from "../logic/parse";
 import { absolutizarRutas } from "../reglas/motor/rutas";
+import { diagnosticosCodigosInexistentes } from "./codigosInexistentes";
 
 /** Mismo patrón que el validador del servidor (`.xlsform_editor_name_is_valid`): el aviso sale igual con o sin él. */
 const NOMBRE_VALIDO = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -335,6 +336,9 @@ export function buildDiagnostics(
       }
     });
   });
+
+  // Condiciones que comparan con un código que no está en la lista de la pregunta.
+  diagnostics.push(...diagnosticosCodigosInexistentes(index));
 
   // Referencias rotas
   index.missingReferences.forEach((dependency) => {
