@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+
+import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
+import { renderPestana } from "../TerritorialMonitoreoPage";
 
 import { normalizarMuestraRuralMonitoreo } from "../../../../../api/monitoreoTerritorialMuestraRural";
 import { lineaDeReemplazo, MuestraRuralPorCentro } from "./MuestraRuralPorCentro";
@@ -54,5 +58,16 @@ describe("muestra rural en Avance › Faltante (ADR 0158 §9)", () => {
     expect(html).toContain("sin variable de 16");
     expect(html).toContain("Falta atar la columna del centro poblado.");
     expect(html).not.toContain("0 de 16");
+  });
+
+  it("sin cuota por UMP ni envío por cuotas, Faltante muestra igual la muestra rural", () => {
+    const reports = { schema: "monitoreo_territorial_dashboard_v1", muestra_rural: crudo(true) } as unknown as MonitoreoTerritorialDashboard;
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={["/monitoreo?modo=territorial&seccion=avance&pestana=faltante"]}>
+        {renderPestana({ seccion: "avance", pestana: "faltante", panel: null }, reports, { cortes: { avance: reports, validacion: reports, consultas: null } })}
+      </MemoryRouter>,
+    );
+    expect(html).toContain("Muestra rural por centro poblado");
+    expect(html).not.toContain("Sin cuota territorial configurada");
   });
 });
