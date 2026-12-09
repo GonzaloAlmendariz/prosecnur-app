@@ -62,7 +62,7 @@ function plural(valor: number, uno: string, varios: string): string {
 
 function delSorteo(runId: string): string {
   const fecha = fechaDeCorrida(runId);
-  return fecha ? ` del sorteo del ${fecha}` : "";
+  return fecha ? ` de la selección aleatoria del ${fecha}` : "";
 }
 
 /**
@@ -81,7 +81,7 @@ export function textoDelResembrado(
 ): TextoDelResembrado {
   const entra = propuesto
     ? `Entra el plan${delSorteo(propuesto.plan_run_id)}: ${plural(propuesto.unidades, "unidad", "unidades")}.`
-    : "Entra el plan del sorteo vigente.";
+    : "Entra el plan de la selección aleatoria vigente.";
   const sale = descartado && descartado.unidades > 0
     ? `Sale el plan actual${delSorteo(descartado.plan_run_id)}: ${plural(descartado.unidades, "unidad", "unidades")}.`
     : "";
@@ -113,7 +113,7 @@ export function textoDelResembrado(
 
   const actualizar = variante === "actualizar";
   return {
-    titulo: actualizar ? "¿Actualizar desde la fuente?" : "¿Rehacer el plan con el sorteo vigente?",
+    titulo: actualizar ? "¿Actualizar desde la fuente?" : "¿Rehacer el plan con la selección aleatoria vigente?",
     diferencias: propuesto?.diferencias ? `${lineaDelConteo(propuesto.diferencias)}.` : "",
     entra,
     sale,

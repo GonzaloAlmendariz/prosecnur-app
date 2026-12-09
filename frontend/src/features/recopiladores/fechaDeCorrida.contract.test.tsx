@@ -71,7 +71,7 @@ describe("el aviso de plan desfasado", () => {
     const html = render(true);
     expect(html).toContain("1 ago 2026");
     expect(html).toContain("21 ago 2026");
-    expect(html).toContain("La selección vigente es de otro sorteo");
+    expect(html).toContain("La selección aleatoria vigente es otra");
   });
 
   it("lleva a Origen, donde está qué cambió", () => {

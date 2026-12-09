@@ -338,7 +338,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
             <dd>
               {nombreDelModulo(plan.source_ref.module)}
               {fechaDeCorrida(plan.source_ref.run_id) ? (
-                <>, sorteo del <b>{fechaDeCorrida(plan.source_ref.run_id)}</b></>
+                <>, selección aleatoria del <b>{fechaDeCorrida(plan.source_ref.run_id)}</b></>
               ) : null}
             </dd>
           </div>
