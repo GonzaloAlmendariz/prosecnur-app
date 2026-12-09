@@ -2627,9 +2627,12 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
       }
       # Doble underscore como separador — improbable en nombres reales,
       # se splittea sin ambigüedad en load.
-      safe_name <- gsub("[/\\\\]", "_", as.character(meta$original_name %||% "file"))
-      dst <- file.path(files_dir, sprintf("%s__%s", fid, safe_name))
-      file.copy(meta$path, dst, overwrite = TRUE)
+      # Nombre acortado (project_pulso_guardado_seguro.R): uno muy largo hacía fallar la copia.
+      dst <- file.path(files_dir, .pulso_nombre_en_paquete(fid, meta$original_name))
+      # Una copia que falla no se calla: el archivo saldría del .pulso sin aviso.
+      if (!isTRUE(suppressWarnings(file.copy(meta$path, dst, overwrite = TRUE)))) {
+        refs_perdidas <- c(refs_perdidas, .pulso_nombre_de_ref(s, fid, meta))
+      }
     }
     # El state.rds persistido recorta files al subset que efectivamente
     # viaja, para que al reabrir no queden referencias colgantes a archivos

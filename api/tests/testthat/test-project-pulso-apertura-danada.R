@@ -119,3 +119,43 @@ test_that("una carpeta donde no se puede escribir da la causa en llano", {
   expect_false(grepl("zip.c|Cannot open", conditionMessage(e)))
   expect_match(conditionMessage(e), "sigue sin guardar")
 })
+
+# --- Nombres de archivo largos dentro del .pulso ------------------------------
+
+test_that("el nombre dentro del paquete se acorta a 80 bytes y conserva la extensión", {
+  fid <- "abc"
+  expect_identical(.pulso_nombre_en_paquete(fid, "datos.xlsx"), "abc__datos.xlsx")
+  expect_identical(.pulso_nombre_en_paquete(fid, "a/b\\c.csv"), "abc__a_b_c.csv")
+  expect_identical(.pulso_nombre_en_paquete(fid, NULL), "abc__file")
+  largo <- .pulso_nombre_en_paquete(fid, paste0(strrep("ñ", 200), ".xlsx"))
+  expect_true(endsWith(largo, ".xlsx"))
+  expect_lte(nchar(sub("^abc__", "", largo), type = "bytes"), 80L + 5L)
+  expect_true(validUTF8(largo))
+})
+
+test_that("un formulario subido con un nombre de 300 caracteres viaja en el .pulso", {
+  sid <- session_create()
+  withr::defer(session_delete(sid))
+  form <- withr::local_tempfile(fileext = ".xlsx")
+  openxlsx::write.xlsx(list(
+    survey = data.frame(type = c("integer", "text"), name = c("edad", "obs"), label = c("Edad", "Obs")),
+    choices = data.frame(list_name = "x", name = "1", label = "Uno")
+  ), form)
+  meta <- save_upload(sid, "xlsform", paste0(strrep("n", 300), ".xlsx"), readBin(form, "raw", file.size(form)))
+  datos <- withr::local_tempfile(fileext = ".xlsx")
+  openxlsx::write.xlsx(data.frame(edad = 30, obs = "ok"), datos)
+  suppressMessages(.carga_procesar_instrumento(sid, meta))
+  d <- save_upload(sid, "data", "datos.xlsx", readBin(datos, "raw", file.size(datos)))
+  suppressMessages(.carga_sin_rastro_si_falla(sid, d$file_id, .carga_procesar_data(sid, d)))
+
+  destino <- withr::local_tempfile(fileext = ".pulso")
+  r <- build_pulso(sid, destino)
+  expect_length(unlist(r$refs_perdidas), 0L)
+  expect_true(any(startsWith(basename(zip::zip_list(destino)$filename), paste0(meta$file_id, "__"))))
+
+  abierto <- suppressMessages(load_pulso(destino))
+  withr::defer(session_delete(abierto$session_id))
+  reabierto <- session_get(abierto$session_id)$files[[meta$file_id]]
+  expect_true(file.exists(reabierto$path))
+  expect_identical(reabierto$original_name, meta$original_name)
+})

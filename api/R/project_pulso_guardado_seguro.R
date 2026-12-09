@@ -47,3 +47,24 @@
   if (dir.exists(a)) return(FALSE)
   suppressWarnings(file.copy(de, a, overwrite = TRUE))
 }
+
+#' Nombre de un archivo dentro de `files/` del `.pulso`: `<fid>__<nombre>`.
+#'
+#' El nombre original se acorta a 80 bytes (conservando la extensión): un
+#' archivo subido con un nombre de 300 caracteres pasaba el límite de 255 bytes
+#' del sistema de archivos, `file.copy` fallaba con un warning y el formulario
+#' salía del `.pulso` sin aviso (medido 2026-12-09). En Windows el tope real es
+#' la ruta entera (260), así que el margen también cubre la carpeta temporal.
+#' Al abrir se empareja por el prefijo `<fid>__`, así que acortar no cambia nada.
+#' @keywords internal
+.pulso_nombre_en_paquete <- function(fid, original) {
+  nombre <- as.character(original %||% "")[1]
+  if (is.na(nombre) || !nzchar(trimws(nombre))) nombre <- "file"
+  nombre <- gsub("[/\\\\]", "_", nombre)
+  ext <- tools::file_ext(nombre)
+  if (nchar(ext, type = "bytes") > 10L) ext <- ""
+  base <- if (nzchar(ext)) substr(nombre, 1L, nchar(nombre) - nchar(ext) - 1L) else nombre
+  while (nchar(base, type = "bytes") > 80L) base <- substr(base, 1L, nchar(base) - 1L)
+  if (!nzchar(base)) base <- "file"
+  sprintf("%s__%s%s", fid, base, if (nzchar(ext)) paste0(".", ext) else "")
+}
