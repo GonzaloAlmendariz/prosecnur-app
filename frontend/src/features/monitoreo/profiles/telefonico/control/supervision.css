@@ -770,3 +770,29 @@
   margin: 0;
   color: var(--pulso-text-soft);
 }
+
+/* Quitar un marcado: botón de ícono cuadrado con el borde del kit, no un
+ * enlace subrayado al lado del código. */
+.mon-sup-quitar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+  cursor: pointer;
+}
+
+.mon-sup-quitar:hover:not(:disabled) {
+  border-color: var(--pulso-border-strong);
+  color: var(--pulso-text);
+}
+
+.mon-sup-quitar:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: 2px;
+}

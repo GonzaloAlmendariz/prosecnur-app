@@ -63,6 +63,13 @@
   border-bottom: 1px solid var(--pulso-border);
 }
 
+/* Las notas bajo la cabecera de la tabla (envíos repetidos, metas de otra
+ * variable) van dentro del relleno de la tarjeta, no de borde a borde. */
+.mon-tel-cuotas-tabla-panel > .mon-nota {
+  flex: none;
+  margin: var(--pulso-space-3) var(--pulso-space-4) 0;
+}
+
 /* El criterio del chip "Atrasada", junto al título de la tabla. */
 .mon-tel-cuotas-criterio {
   color: var(--pulso-text-soft);
