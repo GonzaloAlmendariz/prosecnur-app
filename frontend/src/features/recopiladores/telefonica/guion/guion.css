@@ -406,3 +406,14 @@
   color: var(--pulso-text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+.rec-guion-whatsapp {
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-success-bg);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+  white-space: pre-line;
+}

@@ -77,6 +77,16 @@ function Objeciones({ borrador, valores }: { borrador: BorradorDelGuion; valores
   );
 }
 
+function MensajeDeWhatsapp({ config }: { config: ConfigTelefonica }) {
+  if (!config.speech_whatsapp.trim()) return null;
+  return (
+    <section className="rec-imp-bloque">
+      <h2 className="rec-imp-h2">Si no contesta: mensaje de WhatsApp</h2>
+      <p className="rec-imp-nota rec-imp-whatsapp">{config.speech_whatsapp}</p>
+    </section>
+  );
+}
+
 function CatalogoDeStatus({ config }: { config: ConfigTelefonica }) {
   const grupos = statusPorClase(config.status);
   if (!grupos.length) return null;
@@ -137,6 +147,7 @@ export function ImpresionDelGuion({ campana, estudio, borrador, config, operador
             <Pasos borrador={borrador} valores={valores} />
           </section>
           <Objeciones borrador={borrador} valores={valores} />
+          <MensajeDeWhatsapp config={config} />
           <CatalogoDeStatus config={config} />
           <Pie campana={campana} />
         </Hoja>
@@ -147,6 +158,7 @@ export function ImpresionDelGuion({ campana, estudio, borrador, config, operador
       <Cabecera antetitulo="Guion de llamada" titulo={campana} sub={estudio} />
       <Pasos borrador={borrador} valores={{ Estudio: estudio }} />
       <Objeciones borrador={borrador} valores={{ Estudio: estudio }} />
+      <MensajeDeWhatsapp config={config} />
       <CatalogoDeStatus config={config} />
       <Pie campana={campana} />
     </Hoja>

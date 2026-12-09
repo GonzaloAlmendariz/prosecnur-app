@@ -108,6 +108,13 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
         </section>
       ) : null}
 
+      {config.speech_whatsapp.trim() ? (
+        <section className="rec-guion-vista-bloque" aria-label="Mensaje de WhatsApp">
+          <h4 className="rec-guion-eyebrow">Si no contesta: mensaje de WhatsApp</h4>
+          <p className="rec-guion-whatsapp">{config.speech_whatsapp}</p>
+        </section>
+      ) : null}
+
       <section className="rec-guion-vista-bloque" aria-label="Catálogo de Status">
         <h4 className="rec-guion-eyebrow">Catálogo de Status</h4>
         {grupos.length ? (
