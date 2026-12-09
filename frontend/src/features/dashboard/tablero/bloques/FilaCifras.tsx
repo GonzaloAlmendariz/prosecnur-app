@@ -23,7 +23,7 @@ import { comparaConTotal } from "./marcas/MarcaTotal";
 import { EstadoPorCompletar, EstadoVacio, GuionSinCifra } from "./estados";
 import { conMediana, conPromedio, conSuOpcion, nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem, unidadDeItem } from "./partes";
 import { formatoCasos } from "../modelo/formato";
-import { cifrasQueCaben, columnasDeLaFila } from "./columnasDeLaFila";
+import { columnasEnLaFila } from "./columnasDeLaFila";
 
 /**
  * Rótulo bajo la cifra: el que escribió el analista, "Casos" en un conteo, o la pregunta y la opción. La pregunta se
@@ -132,7 +132,10 @@ function useColumnasParejas(n: number) {
     if (!el) return undefined;
     const medir = () => {
       const w = el.clientWidth;
-      setColumnas(w > 0 ? columnasDeLaFila(n, cifrasQueCaben(w)) : null);
+      const reparto = w > 0 ? columnasEnLaFila(n, w) : null;
+      setColumnas(reparto ? reparto.columnas : null);
+      if (reparto?.compacta) el.dataset.compacta = "si";
+      else delete el.dataset.compacta;
       apretarSiNoCabe(el);
     };
     medir();

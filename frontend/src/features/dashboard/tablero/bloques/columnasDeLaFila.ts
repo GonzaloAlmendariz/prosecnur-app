@@ -22,3 +22,17 @@ export function columnasDeLaFila(n: number, cabe: number): number {
   }
   return 1;
 }
+
+/** Ancho mínimo de cada cifra cuando la fila se aprieta (teléfono, celda angosta): número más chico, menos aire. */
+export const ANCHO_COMPACTO_DE_CIFRA = 100;
+
+/**
+ * Columnas de la fila para un ancho en px y si van apretadas. Cuando `columnasDeLaFila` dejaría una cifra por fila
+ * (hasta tres cifras que no entran a 132 px), la caja del bloque no crece con ellas y las de abajo se cortaban: en un
+ * teléfono, "El estudio en cifras" mostraba solo la primera. Si entran a 100 px, van todas en una fila, apretadas.
+ */
+export function columnasEnLaFila(n: number, ancho: number): { columnas: number; compacta: boolean } {
+  const columnas = columnasDeLaFila(n, cifrasQueCaben(ancho));
+  if (columnas === 1 && n > 1 && n <= 3 && Math.floor(ancho / ANCHO_COMPACTO_DE_CIFRA) >= n) return { columnas: n, compacta: true };
+  return { columnas, compacta: false };
+}

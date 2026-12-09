@@ -370,6 +370,14 @@
    cada cifra; la primera de cada fila la pierde en el recorte. */
 .tb-cifras { flex: none; display: grid; grid-template-columns: repeat(var(--tb-cols, auto-fit), minmax(min(132px, 100%), 1fr)); align-items: stretch; gap: 16px 0; min-width: 0; margin-left: -16px; overflow: clip; }
 .tb-cifras > .tb-cifra { padding: 2px 16px; box-shadow: -1px 0 0 var(--tb-borde); }
+/* Fila apretada (`columnasEnLaFila`): hasta tres cifras en un teléfono o una celda angosta, en una fila, con el número
+   en el tamaño de las cifras de tarjeta y menos aire a los lados. */
+.tb-cifras[data-compacta="si"] { grid-template-columns: repeat(var(--tb-cols, 3), minmax(0, 1fr)); }
+.tb-cifras[data-compacta="si"] > .tb-cifra { padding: 2px 10px; }
+.tb-cifras[data-compacta="si"] .tb-cifra-num { font-size: var(--pulso-type-kpi-size); }
+/* Apretada y además baja: el número no se pone al lado de la base (no hay ancho), va arriba y la base debajo. */
+:is(.tb-celda, .tablero-celda-contenido) .tb-cifras[data-compacta="si"][data-apretada="si"] > .tb-cifra { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+.tb-cifras[data-compacta="si"] .tb-cifra-base { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-cifras .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 /* Fila en una celda baja (`apretarSiNoCabe`, `FilaCifras.tsx`): el rótulo en una línea, entero en su `title`. */
 /* Va después de la regla de rótulos enteros de la página: la celda ya no crece (enmienda del 2026-11-26 al ADR 0151). */
