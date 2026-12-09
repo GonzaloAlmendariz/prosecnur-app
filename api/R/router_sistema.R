@@ -697,7 +697,8 @@ mount_sistema <- function(pr) {
         # Registros de la base activa (sesion_filas_base_activa.R).
         active_data_rows = .sesion_filas_base_activa(
           s$rp_data, bases,
-          if (is.null(s$estudio)) "" else as.character(estudio_active_base(sid) %||% "")
+          if (is.null(s$estudio)) "" else as.character(estudio_active_base(sid) %||% ""),
+          s$rp_data_sources
         ),
         # Enlace de la base activa con la revisión publicada del Editor. Va en
         # el estado de sesión —y no solo en `/api/estudio`— porque la página de

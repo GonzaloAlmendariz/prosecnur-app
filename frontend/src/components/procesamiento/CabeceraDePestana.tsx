@@ -56,11 +56,19 @@ export type CabeceraDePestanaProps = {
 function useDensidad(conAcciones: boolean, firmaCifras: string): [(nodo: HTMLDivElement | null) => void, TabHeadingDensidad] {
   const [nodo, setNodo] = useState<HTMLDivElement | null>(null);
   const [densidad, setDensidad] = useState<TabHeadingDensidad>("normal");
+  // El ancho medido: el segundo efecto vuelve a mirar la tira con cada ancho nuevo aunque la densidad no cambie.
+  const [ancho, setAncho] = useState(0);
   useLayoutEffect(() => {
     if (!nodo || typeof ResizeObserver === "undefined") return undefined;
+    // Solo un cambio de ancho reinicia la densidad: si bajar un paso cambia el alto de la cabecera, el observador no
+    // debe volver a "normal" y entrar en vaivén con el segundo efecto (verificador, R24).
+    let ultimoAncho = -1;
     const medir = () => {
-      const ancho = nodo.getBoundingClientRect().width;
-      if (ancho > 0) setDensidad(densidadPorAncho(ancho, conAcciones));
+      const ancho = Math.round(nodo.getBoundingClientRect().width);
+      if (ancho <= 0 || ancho === ultimoAncho) return;
+      ultimoAncho = ancho;
+      setAncho(ancho);
+      setDensidad(densidadPorAncho(ancho, conAcciones));
     };
     medir();
     const observador = new ResizeObserver(medir);
@@ -75,7 +83,7 @@ function useDensidad(conAcciones: boolean, firmaCifras: string): [(nodo: HTMLDiv
     if (!nodo || densidad === "tight") return;
     const tira = nodo.querySelector<HTMLElement>(".pulso-cifras-pestana");
     if (tira && tiraDesborda(tira)) setDensidad(densidad === "normal" ? "compact" : "tight");
-  }, [nodo, densidad, firmaCifras]);
+  }, [nodo, densidad, firmaCifras, ancho]);
   return [setNodo, densidad];
 }
 
