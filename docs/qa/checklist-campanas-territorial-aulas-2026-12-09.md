@@ -38,8 +38,5 @@ Recorrido de base: las 24 pestañas en las prácticas `territorial_practica`, `t
 
 ## Bloqueados
 
-- Las maquetas HTML que el impreso real reemplazó (`MaquetaFicha.tsx`, `MaquetaDeHoja.tsx`, `MaquetaDeConteo.tsx`,
-  `MiniaturaA4.tsx` y sus CSS) ya no se usan en la territorial. No se borran en este frente: los citan tres contratos
-  (`conteosConMiles.contract.test.ts`, `columnasDeRuteo.test.ts`, `panelesHermanosAlRas.contract.test.ts`) y el
-  borrado de archivos pide confirmación (gate 3 de CLAUDE.md). Comprobado con `grep -rn Maqueta frontend/src`.
+- (Resuelto: Gonzalo aprobó el borrado el 2026-12-09) Las maquetas HTML que el impreso real reemplazó se borraron: `MaquetaFicha.tsx`, `MaquetaDeHoja.tsx`, `MaquetaDeConteo.tsx`, `MiniaturaA4.tsx`, `MapaDeZona.tsx` (solo lo usaba `MaquetaDeHoja`), `maquetaFicha.css`, `maquetaDeHoja.css` y sus tests (`MaquetaFicha.test.tsx`, `columnasDeRuteo.test.ts`, `mapaDeZona.test.ts`). También salieron sus entradas de `conteosConMiles`, `panelesHermanosAlRas` y `readinessAnidada`. Comprobado con `grep -rn Maqueta frontend/src`: no queda ningún importador.
 - (Resuelto tras traer el PR 40) El "Abrir Monitoreo" de Entrega › Traspaso territorial y el de aulas (`DeliverySection.tsx`), y el "Ir a Hojas de ruta" del vacío de Origen, usan `components/AbrirEnModulo.tsx`. El enlace dentro de la frase del aviso de muestra desactualizada queda como enlace.
