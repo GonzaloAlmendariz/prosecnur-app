@@ -74,7 +74,7 @@ export default function CruceEnfrentados({ datos }: { datos: Enfrentados }) {
           {e.marcas.map((v) => (
             <g key={v}>
               <line className="vx-svg-rejilla is-vertical" x1={X(v)} x2={X(v)} y1={0} y2={alto} />
-              <text className="vx-svg-marca" x={X(v)} y={alto + 18} textAnchor="middle">{`${fmtN(v)}%`}</text>
+              <text className="vx-svg-marca" x={X(v)} y={alto + 18} textAnchor="middle">{`${fmtN(v)} %`}</text>
             </g>
           ))}
           <line className="vx-svg-eje" x1={izq} x2={izq + util} y1={alto} y2={alto} />
@@ -104,9 +104,9 @@ export default function CruceEnfrentados({ datos }: { datos: Enfrentados }) {
                 {destaca &&
                   o.valores.map((v, k) =>
                     v === lo ? (
-                      <text key={`v${k}`} className="vx-svg-valor" x={Math.min(X(v) + 4, medio - 3)} y={cy} textAnchor="end">{`${Math.round(v)}%`}</text>
+                      <text key={`v${k}`} className="vx-svg-valor" x={Math.min(X(v) + 4, medio - 3)} y={cy} textAnchor="end">{`${Math.round(v)} %`}</text>
                     ) : v === hi ? (
-                      <text key={`v${k}`} className="vx-svg-valor" x={Math.max(X(v) - 4, medio + 3)} y={cy} textAnchor="start">{`${Math.round(v)}%`}</text>
+                      <text key={`v${k}`} className="vx-svg-valor" x={Math.max(X(v) - 4, medio + 3)} y={cy} textAnchor="start">{`${Math.round(v)} %`}</text>
                     ) : null,
                   )}
                 <text className={destaca ? "vx-svg-anota" : "vx-svg-marca"} x={X(hi) + 14} y={y + 4}>{`${fmtDecimal(o.brecha, 1)} pts`}</text>

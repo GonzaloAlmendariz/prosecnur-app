@@ -33,7 +33,7 @@ export function fmtDecimal(x: number, decimales = 1): string {
 }
 
 export function fmtPct(x: number): string {
-  return `${fmtDecimal(x, 1)}%`;
+  return `${fmtDecimal(x, 1)} %`;
 }
 
 /** Número con los decimales que necesita (hasta 2): 1,150, 3.5 o 0.25. */
@@ -475,9 +475,9 @@ export function modeloCalor(
 
   const titulo =
     lectura === "columna"
-      ? tipoX === "so" ? "Cada columna suma 100%" : "% de cada columna que marca la opción de la fila"
+      ? tipoX === "so" ? "Cada columna suma 100 %" : "% de cada columna que marca la opción de la fila"
       : lectura === "fila"
-        ? tipoY === "so" ? "Cada fila suma 100%" : "% de cada fila que marca la opción de la columna"
+        ? tipoY === "so" ? "Cada fila suma 100 %" : "% de cada fila que marca la opción de la columna"
         : "Casos en cada celda";
   const nota = !conMultiple
     ? null
