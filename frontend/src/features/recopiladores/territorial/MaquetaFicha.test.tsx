@@ -56,6 +56,6 @@ describe("MaquetaFicha", () => {
     expect(leyendo).toContain('data-audit-ready="false"');
     const sinUbigeo = renderToStaticMarkup(<MaquetaFicha unidad={{ ...unidad("titular"), ubigeo: "" }} cara={2} />);
     expect(sinUbigeo).toContain("La UMP no trae ubigeo");
-    expect(sinUbigeo).not.toContain("data-audit-ready");
+    expect(sinUbigeo).toContain('data-audit-ready="vacio:mapa-sin-cartografia"');
   });
 });

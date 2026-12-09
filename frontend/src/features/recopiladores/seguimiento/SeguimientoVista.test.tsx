@@ -498,7 +498,7 @@ describe("la sección entera", () => {
     expect(html).toContain('data-audit-ready="material-campo/correo/seguimiento/horarios"');
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/horarios"');
     // El rail es de íconos: el nombre de cada pestaña va en su nombre accesible.
-    expect(html).toMatch(/role="tab"[^>]*aria-label="Quién respondió/);
+    expect(html).toMatch(/role="tab"[^>]*aria-label="Respuestas/);
     expect(html.match(/role="tab"/g)?.length).toBe(4);
     // Flujo de respuesta va antes de la prueba de horarios.
     expect(html.indexOf('aria-label="Flujo de respuesta')).toBeLessThan(html.indexOf('aria-label="Prueba de horarios'));

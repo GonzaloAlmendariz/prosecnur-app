@@ -18,6 +18,7 @@ import { encuestadoresPorUnidad } from "../territorial/modeloCuotas";
 import { armarTablero } from "../territorial/modeloTablero";
 import { armarTableroCuotas } from "../territorial/modeloTableroCuotas";
 import { fechaDelEnvio } from "../territorial/modeloUnidades";
+import { unidadesConAcceso } from "../aulas/coberturaDeAccesos";
 
 /** Las cinco formas en que Monitoreo recibe algo de Material. */
 export type ComoLlega = "toma" | "recibo" | "consulta" | "vuelve" | "lee";
@@ -96,7 +97,8 @@ function filaDeAccesos({ deployment, receipt }: DatosDelTraspasoAulas): FilaDelT
     return { ...base, detalle: "Falta preparar los accesos.", estado: "sin-entregar", rotuloEstado: "Sin preparar", accion: "ir-a-accesos" };
   }
   const total = deployment.coverage.units_total;
-  const detalle = `${formatoConteo(deployment.coverage.units_with_access)} de ${de(total, "aula")} con enlace`;
+  // Contadas con la comprobación de la fila de Vinculación, no con la cobertura guardada (M43).
+  const detalle = `${formatoConteo(Math.min(unidadesConAcceso(deployment).size, total))} de ${de(total, "aula")} con enlace`;
   if (!receipt) {
     return deployment.status === "stale"
       ? { ...base, detalle, estado: "sin-entregar", causa: "Los accesos cambiaron: hay que volver a prepararlos." }
@@ -227,7 +229,7 @@ function filaDeEnvios({ campanas }: DatosDelTraspasoCorreo): FilaDelTraspaso {
 }
 
 function filaDeRespuestas(seguimiento: LecturaDeRespuestas): FilaDelTraspaso {
-  const base = { id: "respuestas", que: "Quién respondió", como: "vuelve" as const, donde: DONDE_CORREO };
+  const base = { id: "respuestas", que: "Respuestas", como: "vuelve" as const, donde: DONDE_CORREO };
   if (seguimiento === null) return { ...base, detalle: "Leyendo las respuestas", estado: "sin-dato", rotuloEstado: "Leyendo" };
   if (seguimiento === "error") return { ...base, detalle: "Respuestas por público", estado: "sin-dato", causa: "No se pudo leer el seguimiento de las campañas." };
   const leidas = seguimiento.filter((c) => c.respondieron !== null);

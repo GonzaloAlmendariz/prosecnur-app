@@ -42,7 +42,7 @@ const deployment = (over: Partial<CollectionDeployment> = {}): CollectionDeploym
   deployment_fingerprint: "fp-dep",
   target: { provider: "kobo" },
   capabilities: {},
-  bindings: [],
+  bindings: Array.from({ length: 136 }, (_, i) => ({ access_id: `a${i}`, logical_collector_id: "c", unit_id: `u${i}`, access_kind: "parameterized_link" as const, access_ref: "https://kf.example/x", status: "ready" })),
   coverage: { units_total: 136, units_with_access: 136, units_missing_access: 0 },
   sensitivity: { access_urls: "operational" },
   status: "prepared",

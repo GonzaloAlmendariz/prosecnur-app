@@ -58,7 +58,7 @@ export function MapaDeZona({ ubigeo, zona, titulares, reemplazos }: { ubigeo: st
   if (!vista) {
     return (
       // Mientras llega la cartografía la vista no es juzgable (auditoría M20); sin ella, la causa en vez de un plano vacío.
-      <section className="rec-maqueta-bloque rec-maqueta-plano" aria-label="Mapa de la zona" aria-busy={cargando} data-audit-ready={cargando ? "false" : undefined}>
+      <section className="rec-maqueta-bloque rec-maqueta-plano" aria-label="Mapa de la zona" aria-busy={cargando} data-audit-ready={cargando ? "false" : "vacio:mapa-sin-cartografia"}>
         {cargando ? (
           <span className="rec-maqueta-plano-nota" role="status"><span className="rec-maqueta-trama-nota">Cargando el mapa</span></span>
         ) : (

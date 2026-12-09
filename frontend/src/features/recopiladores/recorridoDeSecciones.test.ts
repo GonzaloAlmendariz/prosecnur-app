@@ -19,7 +19,8 @@ describe("el selector de secciones dice qué falta", () => {
   it("cada paso se declara hecho por su propia evidencia", () => {
     // No por la sección visitada: entrar en Paquetes no genera materiales.
     expect(fuente).toContain("origen: Boolean(state?.plan?.units?.length)");
-    expect(fuente).toContain("accesos: Boolean(state?.deployment?.bindings?.length)");
+    // Accesos: cada aula de la base con acceso, con la comprobación compartida de coberturaDeAccesos.ts (M43).
+    expect(fuente).toMatch(/accesos: \(\(\) => \{[\s\S]*?unidadesConAcceso\(state\?\.deployment\)[\s\S]*?base\.every/);
     expect(fuente).toContain("material: Boolean(state?.artifact_receipts?.length)");
     expect(fuente).toContain("revision: Boolean(state?.artifact_receipts?.length)");
     expect(fuente).toContain("entrega: Boolean(payload?.handoff ?? state?.deployment?.handoff)");
