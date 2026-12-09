@@ -242,6 +242,12 @@
   gap: 14px;
 }
 
+/* Como el panel de configuración de Accesos: la ficha del lote se queda con el alto de sus filas y su botón;
+   estirarla al alto de la tarjeta de salidas dejaba media tarjeta en blanco bajo "Crear las fichas". */
+.rec-package-layout > .rec-package-card {
+  align-self: start;
+}
+
 .rec-package-card .pulso-panel-title svg {
   color: var(--rec-accent);
   flex-shrink: 0;

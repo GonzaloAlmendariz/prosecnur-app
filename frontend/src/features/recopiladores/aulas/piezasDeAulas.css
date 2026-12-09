@@ -356,7 +356,8 @@
 .rec-vinculacion-tabla th { white-space: nowrap; }
 .rec-vinculacion-tabla tr:has(.rec-aul-etiqueta) > td:first-child { min-width: 9rem; }
 .rec-vinculacion-tabla tr:has(.rec-aul-etiqueta) > td:first-child small { overflow-wrap: normal; word-break: normal; }
-.rec-vinculacion-tabla .rec-aul-etiqueta { white-space: normal; overflow-wrap: normal; }
+.rec-aul-codigos { display: flex; flex-wrap: wrap; gap: 4px; }
+.rec-vinculacion-tabla .rec-aul-etiqueta { white-space: nowrap; }
 .rec-vinculacion-tabla tr:has(.rec-aul-etiqueta) > td:nth-child(2) { min-width: 8rem; }
 .rec-vinculacion-tabla .rec-state { white-space: nowrap; }
 
