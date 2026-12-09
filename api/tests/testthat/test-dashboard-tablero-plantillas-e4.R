@@ -108,8 +108,13 @@ test_that("Preguntas: una página por sección raíz, cada pregunta una sola vez
   doc <- .tablero_plantilla(sid, "preguntas")$documento
   vars <- .tp4_vars_de(doc)
   expect_false(anyDuplicated(vars) > 0L)
-  # Todas las preguntas de opciones y numéricas con casos entran.
-  con_casos <- names(Filter(.tablero_plantilla_con_casos, por_var))
+  # Entran todas las preguntas de opciones y numéricas con casos, salvo las de una sola respuesta en
+  # toda la base (el consentimiento) y la original de una recodificada (va la recodificada).
+  con_casos <- names(Filter(function(v) .tablero_plantilla_con_casos(v) && !.tablero_plantilla_una_respuesta(v),
+                            .tablero_plantilla_sin_originales(por_var)))
+  expect_false("consent" %in% vars)
+  expect_true("D1_information_recod" %in% vars)
+  expect_false("D1_information" %in% vars)
   expect_setequal(vars, con_casos)
   # El orden de las páginas es el de las secciones raíz en el cuestionario.
   raiz_de <- vapply(por_var[vars], function(v) as.character(v$seccion_raiz$id %||% ""), "")
@@ -154,7 +159,8 @@ test_that("Preguntas parte una sección con más de 9 bloques y nunca pasa de 12
   expect_match(doc$paginas[[1]]$nombre, "^Todo \\(1 de [0-9]+\\)$")
   expect_false(anyDuplicated(vapply(doc$paginas, `[[`, "", "id")) > 0L)
   # Una batería de 14 preguntas de una opción con la misma lista: dos Escalas, de 12 y de 2.
-  unicas <- Filter(function(v) identical(v$tipo, "unica") && .tablero_plantilla_con_casos(v), vars)
+  unicas <- Filter(function(v) identical(v$tipo, "unica") && .tablero_plantilla_con_casos(v) &&
+                     !.tablero_plantilla_una_respuesta(v), vars)
   expect_gte(length(unicas), 14L)
   unicas <- unicas[1:14]
   bat <- lapply(unicas, function(v) { v$seccion_raiz <- list(id = "b", etiqueta = "B"); v$seccion <- v$seccion_raiz; v$lista <- "misma"; v })
@@ -321,4 +327,37 @@ test_that("Preguntas en un formulario sin secciones: una página 'Preguntas' con
   expect_identical(unlist(paginas[[1]]$bloques[[1]]$consulta$variables), c("g1", "g2", "g3"))
   # La lista de plantillas arma Preguntas por el mismo camino.
   expect_null(.tablero_plantilla_armar("preguntas", fuente, TABLERO_MINIMO_DEFECTO, vars)$no_aplica)
+})
+
+test_that("Preguntas trae los filtros de partida de Panorama y avisa las preguntas de una sola respuesta (acnur_acg)", {
+  sid <- .tp4_abrir("acnur_acg")
+  p <- .tablero_plantilla(sid, "preguntas")
+  expect_identical(p$documento$cortes$variables, .tablero_plantilla(sid, "panorama")$documento$cortes$variables)
+  expect_gt(length(p$documento$cortes$variables), 0L)
+  aviso <- Filter(function(a) identical(a$codigo, "preguntas_una_respuesta"), p$avisos)
+  expect_length(aviso, 1L)
+  expect_true("consent" %in% unlist(aviso[[1]]$variables))
+})
+
+test_that("Panorama no pone una batería como barras sueltas: la junta en una Escala (acnur_acg)", {
+  sid <- .tp4_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  por_var <- .tp4_por_var(fuente)
+  doc <- .tablero_plantilla(sid, "panorama")$documento
+  bloques <- doc$paginas[[1]]$bloques
+  for (b in Filter(function(b) identical(b$tipo, "barras"), bloques)) {
+    expect_lt(por_var[[b$consulta$variables[[1]]]]$bateria, .TABLERO_PANORAMA_BATERIA)
+  }
+  escala <- Filter(function(b) identical(b$tipo, "escala"), bloques)
+  expect_length(escala, 1L)
+  vars <- unlist(escala[[1]]$consulta$variables)
+  expect_gte(length(vars), .TABLERO_PANORAMA_BATERIA)
+  expect_length(unique(vapply(por_var[vars], `[[`, "", "lista")), 1L)
+  # Ningún bloque se monta sobre otro.
+  ocupa <- matrix(FALSE, 60, 12)
+  for (b in bloques) {
+    filas <- b$posicion$fila + seq_len(b$posicion$alto); cols <- b$posicion$col + seq_len(b$posicion$ancho)
+    expect_false(any(ocupa[filas, cols]), info = b$id)
+    ocupa[filas, cols] <- TRUE
+  }
 })

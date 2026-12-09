@@ -46,7 +46,7 @@
 }
 
 .pulso-xf-pdf-switch.is-on {
-  background: var(--pulso-primary);
+  background: var(--pulso-switch-accent, var(--pulso-primary));
 }
 
 .pulso-xf-pdf-switch-thumb {
@@ -104,7 +104,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--pulso-surface-2);
   color: var(--pulso-text-muted);
 }
@@ -198,10 +198,11 @@
   transition: border-color var(--motion-dur-fast) ease, box-shadow var(--motion-dur-fast) ease;
 }
 
-.pulso-xf-pdf-input:focus {
-  outline: none;
+.pulso-xlsform-frame .pulso-xf-pdf-input:focus {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
   border-color: var(--pulso-primary-border);
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  box-shadow: none;
 }
 
 .pulso-xf-pdf-select-wrap {
@@ -225,10 +226,11 @@
   transition: border-color var(--motion-dur-fast) ease, box-shadow var(--motion-dur-fast) ease;
 }
 
-.pulso-xf-pdf-select:focus {
-  outline: none;
+.pulso-xlsform-frame .pulso-xf-pdf-select:focus {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
   border-color: var(--pulso-primary-border);
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  box-shadow: none;
 }
 
 .pulso-xf-pdf-select-caret {
@@ -241,8 +243,9 @@
 .pulso-xf-pdf-card:focus-visible,
 .pulso-xf-pdf-switch-row:focus-visible,
 .pulso-xf-pdf-matrix-head:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  /* Anillo único de foco del kit (antes un halo al 15 %, casi invisible sobre el lila de Exportar). */
+  outline: var(--mov-foco);
+  outline-offset: 2px;
 }
 
 /* ── Responsivo compacto ───────────────────────────────────────────────── */
@@ -392,8 +395,9 @@
 .pulso-xlsform-frame .pulso-mode-toggle button:focus-visible,
 .pulso-xlsform-frame .pulso-xlsform-toolbar-button:focus-visible,
 .pulso-xlsform-frame .pulso-more-views-trigger:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  /* Anillo único de foco del kit (antes un halo al 15 %, casi invisible sobre el lila de Exportar). */
+  outline: var(--mov-foco);
+  outline-offset: 2px;
 }
 
 /* ── Accesibilidad de movimiento ───────────────────────────────────────── */
@@ -511,7 +515,8 @@
 
 .pulso-outline-code {
   font-family: ui-monospace, monospace;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   background: rgba(0, 0, 0, 0.04);
   padding: 0 4px;
   border-radius: 3px;

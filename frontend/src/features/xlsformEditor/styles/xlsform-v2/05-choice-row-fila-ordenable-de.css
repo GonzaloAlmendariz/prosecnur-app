@@ -5,7 +5,7 @@
   gap: 8px;
   padding: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--pulso-surface);
   transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
@@ -128,7 +128,7 @@
   background: transparent;
   border: 1px solid transparent;
   color: var(--pulso-text-soft);
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
   flex-shrink: 0;
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
@@ -176,7 +176,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 8%, #ffffff);
   color: var(--pulso-primary);
 }
@@ -305,7 +305,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 1px dashed color-mix(in srgb, var(--pulso-primary) 18%, var(--pulso-border));
-  border-radius: 7px;
+  border-radius: 8px;
   background: color-mix(in srgb, #ffffff 82%, var(--pulso-primary) 5%);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
@@ -367,7 +367,7 @@
   padding: 6px 8px;
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
   text-align: left;
   font-size: var(--pulso-type-body-size);
@@ -418,7 +418,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 10%, #ffffff);
   color: var(--pulso-primary-strong, var(--pulso-primary));
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--pulso-border));
@@ -453,7 +453,7 @@
   width: 100%;
   padding: 7px 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
@@ -505,7 +505,7 @@
   width: 100%;
   font-size: var(--pulso-type-body-size);
   padding: 5px 8px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { parseBuilderStructure } from "../parsing/buildIndex";
-import { dividirPorLogica, focoEnLista, listaLogica } from "./listaLogicaModel";
+import { dividirPorLogica, focoEnLista, listaLogica, rotuloReglaRota, variablesQueNoExisten } from "./listaLogicaModel";
 
 const D = "$";
 const survey = {
@@ -48,5 +48,15 @@ describe("foco de la lista (S18)", () => {
     expect(focoEnLista(lista, "horas")).toBe(true);
     expect(focoEnLista(lista, "no_existe")).toBe(false);
     expect(focoEnLista(lista, null)).toBe(true);
+  });
+});
+
+describe("regla que nombra una variable que no existe (F15)", () => {
+  test("lista las que faltan una vez y arma el rótulo con concordancia", () => {
+    const nombres = new Set(["acepta", "edad"]);
+    expect(variablesQueNoExisten("${acepta_no_existe} = '1' and ${edad} > 3 or ${acepta_no_existe} = '2'", nombres)).toEqual(["acepta_no_existe"]);
+    expect(variablesQueNoExisten("${acepta} = '1'", nombres)).toEqual([]);
+    expect(rotuloReglaRota(["x"])).toBe('Usa "x", que no existe');
+    expect(rotuloReglaRota(["x", "y"])).toBe('Usa "x", "y", que no existen');
   });
 });
