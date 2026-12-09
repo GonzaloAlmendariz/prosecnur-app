@@ -70,7 +70,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
       className="rec-tel-tarjeta rec-tel-operadores-panel"
       data-entra="sube"
       data-qa-geometry-member
-      title={<><Users size={16} aria-hidden /> Operadores <small className="rec-tel-op-total">{lista.length ? fmt(lista.length) : null}</small></>}
+      aria-label="Operadores"
     >
       <p className="rec-terr-nota">
         {config.responsables_del_padron

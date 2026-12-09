@@ -108,7 +108,7 @@ export function CorreoPersonal() {
       <BarraDeMedicion informe={leidas} />
       <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-cp">
         <header className="rec-seg-cabeza">
-          <h3 id="rec-seg-cp" className="rec-seg-titulo"><Contact size={16} aria-hidden /> Correo personal</h3>
+          <h3 id="rec-seg-cp" className="rec-seg-titulo"><Contact size={16} aria-hidden /> Destinatarios del correo personal</h3>
           <Chip>Opcional</Chip>
         </header>
         {sinColumnas ? (

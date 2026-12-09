@@ -148,7 +148,7 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
     <Panel
       className="rec-aul-fichas"
       data-qa-geometry-member
-      title={<><Eye size={16} aria-hidden /> Fichas del lote</>}
+      aria-label="Fichas del lote"
       actions={(
         <>
           <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquetes} disabled={!onIrAPaquetes}>

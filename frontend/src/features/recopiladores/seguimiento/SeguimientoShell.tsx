@@ -165,7 +165,6 @@ export function SeguimientoShell({ pestana }: { pestana: PestanaDeSeguimiento })
             <CabeceraDeSeguimiento
               pestana={pestana}
               titulo={copia.title}
-              detalle={copia.lead}
               icono={RAIL.find((t) => t.key === pestana)?.icon ?? Activity}
             />
             {pestana === "respondieron" ? <QuienRespondio /> : null}

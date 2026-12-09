@@ -89,7 +89,7 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
     <div className="rec-calenv" data-qa-geometry-group="material-campo/correo/entrega/calendario/paneles" data-qa-geometry-contract="intrinsic">
       <Panel
         className="rec-calenv-panel"
-        title={<><CalendarDays size={16} aria-hidden /> Calendario de envíos</>}
+        aria-label="Calendario de envíos"
         actions={irAEnvios}
         data-qa-geometry-member
       >

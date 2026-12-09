@@ -63,7 +63,7 @@ export function PlantillasDelEquipo() {
     <div className="rec-equipo-tarjetas" data-qa-geometry-group="material-campo/entrega/plantillas" data-qa-geometry-contract="intrinsic">
       <Panel
         data-qa-geometry-member
-        title={<><FileSpreadsheet size={16} aria-hidden /> Plantillas del equipo</>}
+        aria-label="Plantillas del equipo"
         hint="En blanco y con las aulas de la entrega ya puestas. Campo las llena; la lectura y el seguimiento siguen en Monitoreo."
       >
         <FormatosDeSalida>
