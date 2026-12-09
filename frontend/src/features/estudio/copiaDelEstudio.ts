@@ -7,7 +7,7 @@ export const ETIQUETA_PERFIL: Record<PlannerTipoPerfil, string> = {
   territorial: "Territorial presencial",
   aulas: "Aulas universitarias",
   telefonico: "Telefónico",
-  acreditacion: "Acreditación",
+  acreditacion: "Multiactor",
 };
 
 /**
@@ -18,13 +18,13 @@ export const ETIQUETA_PERFIL: Record<PlannerTipoPerfil, string> = {
  */
 export type OpcionTipo = "territorial:ump_aleatoria" | "territorial:conveniencia" | "aulas" | "telefonico" | "acreditacion";
 
-/** `diseno`: la ayuda bajo el tipo. Telefónico y Acreditación no la llevan: lo dice su interruptor. */
+/** `diseno`: la ayuda bajo el tipo. Telefónico y Multiactor no la llevan: lo dice su interruptor. */
 export const OPCIONES_TIPO: readonly { valor: OpcionTipo; rotulo: string; diseno?: string }[] = [
   { valor: "territorial:ump_aleatoria", rotulo: "Territorial aleatorio", diseno: "La muestra se sortea en Hojas de ruta, por manzanas." },
   { valor: "territorial:conveniencia", rotulo: "Territorial por cuotas", diseno: "Sin sorteo: las cuotas se fijan antes del campo." },
   { valor: "aulas", rotulo: "Aulas universitarias", diseno: "La muestra se diseña en Cálculo de muestra." },
   { valor: "telefonico", rotulo: "Telefónico" },
-  { valor: "acreditacion", rotulo: "Acreditación" },
+  { valor: "acreditacion", rotulo: "Multiactor" },
 ];
 
 /**

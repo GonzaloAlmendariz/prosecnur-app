@@ -54,9 +54,9 @@ export function friendlyWarmupMessage(raw: string | null | undefined, phase: Gat
   if (/consultas de revisi[oó]n/i.test(text)) {
     return "Preparando consultas de revisión";
   }
-  if (/acreditaci[oó]n/i.test(text)) {
-    if (/listo|preparad|complet/i.test(text)) return "Acreditación lista";
-    return "Preparando acreditación";
+  if (/multiactor|acreditaci[oó]n/i.test(text)) {
+    if (/listo|preparad|complet/i.test(text)) return "Multiactor listo";
+    return "Preparando multiactor";
   }
   if (/tablero telef[oó]nico/i.test(text)) {
     return "Preparando tablero telefónico";
@@ -208,8 +208,8 @@ export function warmupStepDetail(
 
 function warmupScopeLabel(scope: string, family = "") {
   if (family === "acreditacion") {
-    if (scope === "source") return "Fuentes de acreditación";
-    if (scope === "advance_summary") return "Avance de acreditación";
+    if (scope === "source") return "Fuentes multiactor";
+    if (scope === "advance_summary") return "Avance multiactor";
     if (scope === "queries_summary") return "Consultas de revisión";
     if (scope === "phone_summary") return "Seguimiento telefónico";
   }

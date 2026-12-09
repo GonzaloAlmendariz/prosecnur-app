@@ -33,9 +33,18 @@ import {
   validarSegmento,
   validarTramos,
   valoresParaRangos,
+  guardadoDeAdicional,
   type AccionSegmento,
   type BorradorSegmento,
 } from "./segmentosModel";
+import {
+  estadoConAdicionales,
+  opcionesParaAdicional,
+  preguntasEnLlano,
+  puedeAgregarAdicional,
+  rotuloAdicional,
+  textoReglaAdicionales,
+} from "./segmentosAdicionalesModel";
 
 const BASES = ["2024", "2025", "2026"];
 
@@ -45,6 +54,7 @@ const enBase = (extra: Partial<SegmentoEnBase> = {}): SegmentoEnBase => ({
   estado: "definido",
   n_sin_mapa: 0,
   codigos_sin_mapa: [],
+  adicionales: [],
   ...extra,
 });
 
@@ -274,7 +284,7 @@ describe("borrador y acciones", () => {
     const b = borradorDesde(segmento, BASES);
     expect(b.editando).toBe(true);
     expect(b.escala.map((c) => c.codigo)).toEqual(["1", "2"]);
-    expect(b.porBase["2025"]).toEqual({ origen: "P1_recod", mapa: { "1": "2" }, marcados: [] });
+    expect(b.porBase["2025"]).toEqual({ origen: "P1_recod", mapa: { "1": "2" }, marcados: [], adicionales: [] });
     expect(b.porBase["2026"].origen).toBe("");
   });
 
@@ -286,18 +296,18 @@ describe("borrador y acciones", () => {
       variable: "cruce_1",
     });
     expect(b.escala.map((c) => [c.codigo, c.etiqueta])).toEqual([["1", "18 a 20 años"], ["2", "21 años a más"]]);
-    expect(b.porBase["2024"]).toEqual({ origen: "cruce_1", mapa: { "1": "1", "2": "2" }, marcados: [] });
+    expect(b.porBase["2024"]).toEqual({ origen: "cruce_1", mapa: { "1": "1", "2": "2" }, marcados: [], adicionales: [] });
   });
 
   it("partir del origen YA elegido de una base la deja en identidad, sin tener que emparejarla", () => {
     let b = aplicar(borradorDesde(null, BASES), { tipo: "origen", base: "2024", variable: "cruce_1" });
     b = aplicar(b, { tipo: "destino", base: "2024", codigos: ["99"], destino: "" });
     b = aplicar(b, { tipo: "partir-de", opciones: ESCALA, base: "2024", variable: "cruce_1" });
-    expect(b.porBase["2024"]).toEqual({ origen: "cruce_1", mapa: { "1": "1", "2": "2", "99": "" }, marcados: [] });
+    expect(b.porBase["2024"]).toEqual({ origen: "cruce_1", mapa: { "1": "1", "2": "2", "99": "" }, marcados: [], adicionales: [] });
     // Una base con OTRO origen no cambia de origen ni recibe identidad.
     b = aplicar(b, { tipo: "origen", base: "2025", variable: "P1_recod" });
     b = aplicar(b, { tipo: "partir-de", opciones: ESCALA, base: "2025", variable: "P9" });
-    expect(b.porBase["2025"]).toEqual({ origen: "P1_recod", mapa: {}, marcados: [] });
+    expect(b.porBase["2025"]).toEqual({ origen: "P1_recod", mapa: {}, marcados: [], adicionales: [] });
   });
 
   it("cambiar un código de la escala arrastra lo asignado en todas las bases; quitarlo lo deja sin mapa", () => {
@@ -313,11 +323,11 @@ describe("borrador y acciones", () => {
 
   it("cambiar el origen limpia su mapa; marcar y asignar en masa", () => {
     let b = aplicar(borradorDesde(segmento, BASES), { tipo: "origen", base: "2025", variable: "P1" });
-    expect(b.porBase["2025"]).toEqual({ origen: "P1", mapa: {}, marcados: [] });
+    expect(b.porBase["2025"]).toEqual({ origen: "P1", mapa: {}, marcados: [], adicionales: [] });
     b = aplicar(b, { tipo: "marcar", base: "2025", codigos: ["18", "19"], marcado: true });
     expect(b.porBase["2025"].marcados).toEqual(["18", "19"]);
     b = aplicar(b, { tipo: "destino", base: "2025", codigos: ["18", "19"], destino: "1" });
-    expect(b.porBase["2025"]).toEqual({ origen: "P1", mapa: { "18": "1", "19": "1" }, marcados: [] });
+    expect(b.porBase["2025"]).toEqual({ origen: "P1", mapa: { "18": "1", "19": "1" }, marcados: [], adicionales: [] });
     b = aplicar(b, { tipo: "destino", base: "2025", codigos: ["19"], destino: null });
     expect(b.porBase["2025"].mapa).toEqual({ "18": "1" });
   });
@@ -375,7 +385,7 @@ describe("borrador y acciones", () => {
       "2026": [{ codigo: "1", etiqueta: "18 a 20 años" }],
     };
     const todas = mapasPorEtiqueta(b, codigosPorBase, ESCALA);
-    expect(todas).toEqual({ mapas: { "2024": { "1": "1", "2": "2" }, "2025": { "2": "2" } }, codigos: 3, bases: 2 });
+    expect(todas).toEqual({ mapas: { "2024": { "1": "1", "2": "2" }, "2025": { "2": "2" } }, adicionales: {}, codigos: 3, bases: 2, primera: "2024" });
     expect(textoEmparejarTodas(todas)).toBe("Lleva 3 códigos sin mapa en 2 bases a la categoría con su misma etiqueta. No toca lo ya asignado.");
     b = aplicar(b, { tipo: "aplicar-mapas", mapas: todas.mapas });
     expect(b.porBase["2024"].mapa).toEqual({ "1": "1", "2": "2" });
@@ -458,8 +468,8 @@ describe("validación y cuerpo del POST", () => {
       nota: "",
       escala: ESCALA,
       por_base: {
-        "2024": { origen: "cruce_1", mapa: { "1": "1", "2": "2" } },
-        "2025": { origen: "P1_recod", mapa: { "1": "2", "2": "" } },
+        "2024": { origen: "cruce_1", mapa: { "1": "1", "2": "2" }, adicionales: [] },
+        "2025": { origen: "P1_recod", mapa: { "1": "2", "2": "" }, adicionales: [] },
       },
     });
   });
@@ -500,5 +510,194 @@ describe("la matriz tras guardar o quitar un segmento", () => {
     const filas = normalizarEstadoEquivalencias(raw).filas ?? [];
     expect(filas[0].cruce).toBe(true);
     expect("cruce" in filas[1]).toBe(false);
+  });
+});
+
+describe("preguntas adicionales de una base (R21)", () => {
+  const LIMA_CALLAO = [
+    { codigo: "1", etiqueta: "Lima" },
+    { codigo: "2", etiqueta: "Callao" },
+    { codigo: "3", etiqueta: "Otro" },
+  ];
+  const distrito: Segmento = {
+    clave: "distrito",
+    nombre: "cruce_distrito",
+    etiqueta: "Distrito",
+    escala: LIMA_CALLAO,
+    por_base: {
+      "2024": enBase({
+        origen: "distrito_lima",
+        mapa: { "1": "1", "2": "1" },
+        estado: "incompleto",
+        n_sin_mapa: 4,
+        adicionales: [{ origen: "distrito_otro", mapa: { "10": "2" }, codigos_sin_mapa: ["11"], n_sin_mapa: 4 }],
+      }),
+    },
+    fila_ref: "SEG-distrito",
+  };
+
+  /** El borrador con una adicional nueva en 2024, ya con su pregunta elegida. */
+  function conAdicional(b: BorradorSegmento, variable: string): BorradorSegmento {
+    const despues = aplicar(b, { tipo: "adicional-agregar", base: "2024" });
+    const nueva = despues.porBase["2024"].adicionales.at(-1);
+    if (!nueva) throw new Error("no se agregó");
+    return aplicar(despues, { tipo: "adicional-origen", base: "2024", adicional: nueva.clave, variable });
+  }
+
+  it("lo guardado se lee en orden, con clave estable; la celda dice todas las preguntas", () => {
+    const b = borradorDesde(distrito, ["2024"]);
+    expect(b.porBase["2024"].adicionales).toEqual([
+      { clave: "a1", origen: "distrito_otro", mapa: { "10": "2" }, marcados: [] },
+    ]);
+    expect(estadoCelda(distrito.por_base["2024"])).toEqual({
+      tono: "aviso",
+      texto: "Faltan 4 casos por asignar",
+      detalle: "desde distrito_lima y distrito_otro",
+    });
+    expect(preguntasEnLlano({ origen: "P1", adicionales: [{ origen: "P2" }, { origen: "P3" }] })).toBe("P1, P2 y P3");
+  });
+
+  it("agregar, elegir la pregunta, mapear y marcar van a la adicional, no al origen", () => {
+    let b = aplicar(borradorDesde(null, ["2024"]), { tipo: "partir-de", opciones: LIMA_CALLAO }, { tipo: "origen", base: "2024", variable: "distrito_lima" });
+    b = conAdicional(b, "distrito_otro");
+    const [a] = b.porBase["2024"].adicionales;
+    expect(a).toEqual({ clave: "a1", origen: "distrito_otro", mapa: {}, marcados: [] });
+    b = aplicar(
+      b,
+      { tipo: "marcar", base: "2024", adicional: "a1", codigos: ["10", "11"], marcado: true },
+      { tipo: "destino", base: "2024", adicional: "a1", codigos: ["10"], destino: "2" },
+      { tipo: "aplicar-mapa", base: "2024", adicional: "a1", mapa: { "12": "" } },
+    );
+    expect(b.porBase["2024"].adicionales[0]).toEqual({ clave: "a1", origen: "distrito_otro", mapa: { "10": "2", "12": "" }, marcados: [] });
+    expect(b.porBase["2024"].mapa).toEqual({});
+    expect(b.porBase["2024"].marcados).toEqual([]);
+    // Cambiar la pregunta de la adicional limpia su mapa, como el origen.
+    b = aplicar(b, { tipo: "adicional-origen", base: "2024", adicional: "a1", variable: "distrito_prov" });
+    expect(b.porBase["2024"].adicionales[0].mapa).toEqual({});
+  });
+
+  it("quitar una adicional no toca las demás; la clave de una nueva no repite", () => {
+    let b = aplicar(borradorDesde(null, ["2024"]), { tipo: "origen", base: "2024", variable: "P1" });
+    b = conAdicional(conAdicional(b, "P2"), "P3");
+    b = aplicar(b, { tipo: "adicional-quitar", base: "2024", adicional: "a1" });
+    expect(b.porBase["2024"].adicionales.map((a) => [a.clave, a.origen])).toEqual([["a2", "P3"]]);
+    b = conAdicional(b, "P4");
+    expect(b.porBase["2024"].adicionales.map((a) => a.clave)).toEqual(["a2", "a3"]);
+  });
+
+  it("cambiar el origen de la base conserva sus adicionales", () => {
+    let b = conAdicional(aplicar(borradorDesde(null, ["2024"]), { tipo: "origen", base: "2024", variable: "P1" }), "P2");
+    b = aplicar(b, { tipo: "origen", base: "2024", variable: "" }, { tipo: "origen", base: "2024", variable: "P9" });
+    expect(b.porBase["2024"].origen).toBe("P9");
+    expect(b.porBase["2024"].adicionales.map((a) => a.origen)).toEqual(["P2"]);
+  });
+
+  it("renombrar o quitar una categoría de la escala arrastra también los mapas de las adicionales", () => {
+    let b = borradorDesde(distrito, ["2024"]);
+    const callao = b.escala[1].clave;
+    b = aplicar(b, { tipo: "categoria-codigo", clave: callao, valor: "5" });
+    expect(b.porBase["2024"].adicionales[0].mapa).toEqual({ "10": "5" });
+    b = aplicar(b, { tipo: "categoria-quitar", clave: callao });
+    expect(b.porBase["2024"].adicionales[0].mapa).toEqual({});
+    // "Partir de…" con otra escala quita lo que ya no existe, también en las adicionales.
+    b = aplicar(borradorDesde(distrito, ["2024"]), { tipo: "partir-de", opciones: [{ codigo: "1", etiqueta: "Lima" }] });
+    expect(b.porBase["2024"].adicionales[0].mapa).toEqual({});
+    expect(b.porBase["2024"].mapa).toEqual({ "1": "1", "2": "1" });
+  });
+
+  it("para elegir, fuera el origen y las otras adicionales; sin nada libre no se ofrece agregar", () => {
+    const b = conAdicional(aplicar(borradorDesde(null, ["2024"]), { tipo: "origen", base: "2024", variable: "P1" }), "P2");
+    const e = b.porBase["2024"];
+    const opciones = ["P1", "P2", "P3"].map((name) => ({ name, label: name, seccion: "" }));
+    expect(opcionesParaAdicional(opciones, e, "a1").map((o) => o.name)).toEqual(["P2", "P3"]);
+    expect(opcionesParaAdicional(opciones, e, "otra").map((o) => o.name)).toEqual(["P3"]);
+    expect(puedeAgregarAdicional(opciones, e)).toBe(true);
+    expect(puedeAgregarAdicional(opciones.slice(0, 2), e)).toBe(false);
+    expect(puedeAgregarAdicional(null, e)).toBe(false);
+    expect(puedeAgregarAdicional(opciones, { origen: "", adicionales: [] })).toBe(false);
+    const pendiente = aplicar(b, { tipo: "adicional-agregar", base: "2024" }).porBase["2024"];
+    expect(puedeAgregarAdicional([...opciones, { name: "P4", label: "P4", seccion: "" }], pendiente)).toBe(false);
+  });
+
+  it("validación: sin pregunta, repetida, sin códigos asignados y adicionales sin origen", () => {
+    let b = aplicar(
+      borradorDesde(null, ["2024"]),
+      { tipo: "etiqueta", valor: "Distrito" },
+      { tipo: "partir-de", opciones: LIMA_CALLAO, base: "2024", variable: "distrito_lima" },
+      { tipo: "adicional-agregar", base: "2024" },
+    );
+    expect(validarSegmento(b, ["2024"], [])).toEqual(["En 2024, elige la pregunta adicional o quítala."]);
+    b = conAdicional(b, "distrito_lima");
+    expect(validarSegmento(b, ["2024"], [])).toEqual([
+      "En 2024, elige la pregunta adicional 1 o quítala.",
+      "En 2024, distrito_lima ya se usa en este segmento.",
+    ]);
+    b = aplicar(b, { tipo: "adicional-quitar", base: "2024", adicional: "a1" });
+    b = aplicar(b, { tipo: "adicional-origen", base: "2024", adicional: "a2", variable: "distrito_otro" });
+    expect(validarSegmento(b, ["2024"], [])).toEqual(["En 2024, asigna al menos un código de distrito_otro a la escala."]);
+    // "Sin dato" no basta, igual que en el origen.
+    b = aplicar(b, { tipo: "destino", base: "2024", adicional: "a2", codigos: ["10"], destino: "" });
+    expect(validarSegmento(b, ["2024"], [])).toHaveLength(1);
+    b = aplicar(b, { tipo: "destino", base: "2024", adicional: "a2", codigos: ["11"], destino: "2" });
+    expect(validarSegmento(b, ["2024"], [])).toEqual([]);
+    b = aplicar(b, { tipo: "origen", base: "2024", variable: "" });
+    expect(validarSegmento(b, ["2024"], [])).toEqual([
+      "Elige la variable de origen en al menos una base.",
+      "En 2024, elige la pregunta de origen antes de las adicionales.",
+    ]);
+  });
+
+  it("el cuerpo lleva las adicionales en orden, sólo con pregunta y con destinos válidos; sin ellas, []", () => {
+    let b = borradorDesde(distrito, ["2024"]);
+    b = conAdicional(b, "distrito_prov");
+    b = aplicar(
+      b,
+      { tipo: "destino", base: "2024", adicional: "a2", codigos: ["20"], destino: "3" },
+      { tipo: "aplicar-mapa", base: "2024", adicional: "a2", mapa: { "21": "9", "22": "" } },
+      { tipo: "adicional-agregar", base: "2024" },
+    );
+    expect(segmentoParaGuardar(b, ["2024"]).por_base["2024"]).toEqual({
+      origen: "distrito_lima",
+      mapa: { "1": "1", "2": "1" },
+      adicionales: [
+        { origen: "distrito_otro", mapa: { "10": "2" } },
+        { origen: "distrito_prov", mapa: { "20": "3", "22": "" } },
+      ],
+    });
+    b = aplicar(b, { tipo: "adicional-quitar", base: "2024", adicional: "a1" }, { tipo: "adicional-quitar", base: "2024", adicional: "a2" });
+    expect(segmentoParaGuardar(b, ["2024"]).por_base["2024"].adicionales).toEqual([]);
+  });
+
+  it("los códigos de una adicional usan lo guardado de esa misma pregunta", () => {
+    const guardado = guardadoDeAdicional(distrito.por_base["2024"], "distrito_otro");
+    expect(codigosConocidos([], "distrito_otro", guardado, {}).map((c) => c.codigo)).toEqual(["10", "11"]);
+    expect(guardadoDeAdicional(distrito.por_base["2024"], "otra")).toBeUndefined();
+    expect(guardadoDeAdicional(distrito.por_base["2024"], "")).toBeUndefined();
+  });
+
+  it('"Emparejar todas" suma lo sin mapa de las adicionales y lo aplica a cada una', () => {
+    let b = borradorDesde(distrito, ["2024"]);
+    const todas = mapasPorEtiqueta(
+      b,
+      { "2024": [{ codigo: "1", etiqueta: "Lima" }, { codigo: "2", etiqueta: "Lima" }] },
+      LIMA_CALLAO,
+      { "2024": { a1: [{ codigo: "10", etiqueta: "Callao" }, { codigo: "11", etiqueta: "Otro" }], fantasma: [{ codigo: "1", etiqueta: "Lima" }] } },
+    );
+    expect(todas).toEqual({ mapas: {}, adicionales: { "2024": { a1: { "11": "3" } } }, codigos: 1, bases: 1, primera: "2024" });
+    expect(textoEmparejarTodas(todas)).toBe("Lleva 1 código sin mapa en 2024 a la categoría con su misma etiqueta. No toca lo ya asignado.");
+    b = aplicar(b, { tipo: "aplicar-mapas", mapas: todas.mapas, adicionales: todas.adicionales });
+    expect(b.porBase["2024"].adicionales[0].mapa).toEqual({ "10": "2", "11": "3" });
+  });
+
+  it("textos: rótulo, regla de precedencia y estado de la base", () => {
+    expect(rotuloAdicional(0, 1)).toBe("Pregunta adicional");
+    expect(rotuloAdicional(1, 2)).toBe("Pregunta adicional 2");
+    expect(textoReglaAdicionales(0)).toBe("");
+    expect(textoReglaAdicionales(1)).toBe("Si un caso responde las dos, cuenta la primera.");
+    expect(textoReglaAdicionales(2)).toBe("Si un caso responde más de una, cuenta la primera.");
+    expect(estadoConAdicionales("definido", [])).toBe("definido");
+    expect(estadoConAdicionales("definido", ["definido", "incompleto"])).toBe("incompleto");
+    expect(estadoConAdicionales("definido", ["sin_origen"])).toBe("incompleto");
+    expect(estadoConAdicionales("sin_origen", ["definido"])).toBe("sin_origen");
   });
 });

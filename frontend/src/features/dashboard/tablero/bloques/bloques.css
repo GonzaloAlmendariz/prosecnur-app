@@ -79,6 +79,10 @@
    2026-11-26): nunca una fila a medias ni un borde desvanecido. La fila de la base de la tabla (`tfoot`) queda. */
 :is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-escala, .tb-tabla > tbody, .tb-calor) > [data-fuera="si"] { display: none; }
 :is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-escala, .tb-tabla-marco, .tb-calor)) { overflow: visible; min-height: auto; flex-shrink: 0; }
+/* El cruce (apilado y agrupado, también comparado) y la ficha técnica, igual (revisión de la guía, 2026-12-08): en su
+   celda mínima el cuerpo se desplazaba y la última fila quedaba desvanecida a media altura. */
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-cruce, .tb-agrupadas, .tb-brecha-op, dl.tb-ficha-tecnica, table.tb-ficha-tecnica > tbody) > [data-fuera="si"] { display: none; }
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-cruce, .tb-agrupadas, .tb-brecha-op, .tb-ficha-tecnica)) { overflow: visible; min-height: auto; flex-shrink: 0; }
 /* Como en el lienzo, el cuerpo de unas barras no se desplaza ni se encoge: el marco del bloque recorta y la medida deja
    fuera las filas enteras que no entran, con la nota a la vista. Si la medida no corre, se ve hasta donde cabe. */
 .tb-celda:not(:fullscreen) .tb-bloque-cuerpo:has(> :is(.tb-barras, .tb-div)) { overflow: visible; min-height: auto; flex-shrink: 0; }
@@ -678,7 +682,13 @@ polyline.tb-radar-serie { fill: none; }
 .tb-lineas-plot, .tb-dispersion-plot { position: relative; flex: 1 1 200px; min-height: 110px; max-height: 440px; margin: 16px 12px 0 32px; overflow: clip; overflow-clip-margin: 30px; }
 /* En una celda de filas fijas el dibujo cede al alto del cuerpo (sin la base de 200 px): con ella una celda de seis filas
    desplazaba el cuerpo y las líneas bajas quedaban bajo el borde desvanecido. */
-:where(.tb-celda, .tablero-celda-contenido) :is(.tb-lineas, .tb-dispersion) { flex: 1 1 0; }
+:where(.tb-celda, .tablero-celda-contenido) :is(.tb-lineas, .tb-dispersion) { flex: 1 1 0; min-height: min-content; }
+/* El dibujo toma el alto que sobra; los separadores del cuerpo no crecen con él (revisión de la guía, 2026-12-08): se
+   repartían en tercios el alto libre, el dibujo quedaba en 80 px con una franja vacía encima y, con menos alto que su
+   contenido, el eje y la nota de los cuadrantes se montaban uno sobre otro. Pasado el tope del dibujo (440 px) el
+   conjunto se centra dentro de su caja (`justify-content: safe center`). */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-lineas, .tb-dispersion))::before,
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-lineas, .tb-dispersion))::after { flex-grow: 0; }
 :where(.tb-celda, .tablero-celda-contenido) :is(.tb-lineas-plot, .tb-dispersion-plot) { flex: 1 1 0; min-height: 80px; }
 .tb-lineas-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tb-lineas-guia { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--tb-borde); }
@@ -1144,6 +1154,9 @@ button.tb-mapa-otras:focus-visible { outline: var(--mov-foco); outline-offset: 2
    queda centrado: con pocas filas no queda una franja arriba y la caja vacía debajo (2026-11-25). */
 :where(.tb-celda, .tablero-celda-contenido) dl.tb-ficha-tecnica { flex: 1 1 auto; display: grid; grid-auto-rows: minmax(min-content, 56px); align-content: center; }
 :where(.tb-celda, .tablero-celda-contenido) dl.tb-ficha-tecnica > div { align-items: center; }
+/* Con datos fuera ("y N más", `BarrasEnLaCelda.ts`), las filas van a su alto: a 56 px cada una, en la celda mínima
+   (3 por 4) entraba un solo dato de cinco (revisión de la guía, 2026-12-08). */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo[data-quedan] > dl.tb-ficha-tecnica { grid-auto-rows: min-content; align-content: start; }
 .tb-ficha-linea { display: block; }
 .tb-ficha-linea + .tb-ficha-linea { margin-top: 4px; }
 .tb-ficha-detalle { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
