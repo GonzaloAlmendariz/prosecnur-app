@@ -342,7 +342,7 @@
   border-radius: 7px;
   border: 1px solid var(--pulso-module-editor-border);
   background: var(--pulso-module-editor-soft);
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
   line-height: 1.2;
@@ -438,7 +438,7 @@
   border-radius: 14px;
   border: 1.5px dashed var(--pulso-module-editor-border);
   background: color-mix(in srgb, var(--pulso-module-editor-soft) 45%, var(--pulso-surface));
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   cursor: pointer;
   text-align: center;
   transition:
@@ -466,7 +466,7 @@
   border-radius: 12px;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-module-editor-border);
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 
 .pulso-xf-home-add-label {

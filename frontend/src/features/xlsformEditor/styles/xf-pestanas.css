@@ -118,6 +118,9 @@
 .pulso-xlsform-frame {
   --pulso-switch-accent: var(--pulso-module-editor);
   --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-module-editor) 18%, transparent);
+  /* El lila como texto (rótulos, "Toda la sección", marcas) un paso más oscuro: sobre blanco pasa de 3.7 a 5.5 de
+   * contraste (auditoría estética, mejoras finas A17, 2026-12-09). Fondos y bordes siguen con el tono del módulo. */
+  --xf-acento-texto: color-mix(in srgb, var(--pulso-module-editor) 80%, var(--pulso-text));
 }
 
 /* Riel en tres grupos (auditoría estética F2, 2026-12-09): armar, reglas y revisión, separados por una línea corta

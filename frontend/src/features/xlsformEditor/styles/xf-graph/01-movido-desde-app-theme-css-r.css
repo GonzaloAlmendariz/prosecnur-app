@@ -218,7 +218,7 @@
 .pulso-graph-edge-panel-card-section .pulso-graph-edge-panel-card-icon {
   background: color-mix(in srgb, var(--pulso-module-editor) 10%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-module-editor) 16%, transparent);
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 
 .pulso-graph-edge-panel-card-clickable:hover .pulso-graph-edge-panel-card-chevron {

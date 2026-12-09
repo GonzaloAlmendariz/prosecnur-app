@@ -125,7 +125,7 @@
 
 .pulso-xlsform-frame .pulso-mode-toggle.pulso-xf-segmented button.is-on {
   background: var(--pulso-surface);
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   box-shadow: var(--pulso-shadow-low), 0 0 0 1px var(--pulso-border);
 }
 
@@ -175,7 +175,7 @@
 
 .pulso-xlsform-frame .pulso-focus-mode-toggle.pulso-gliding-tab-list button.is-on {
   background: var(--pulso-surface);
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   box-shadow: var(--pulso-shadow-low);
 }
 
@@ -213,7 +213,7 @@
 }
 
 .pulso-xlsform-frame .pulso-xf-export-menu .pulso-more-views-item.is-active strong {
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 
 /* ── Estado del formulario (U10) ─────────────────────────────────────────── */
@@ -495,7 +495,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font: inherit;
   font-weight: var(--pulso-weight-bold);
   text-decoration: underline;
@@ -578,7 +578,7 @@
   height: 28px;
   border-radius: 7px;
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, var(--pulso-surface));
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-texto {
   display: grid;
@@ -603,7 +603,7 @@
 .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-trigger:hover .pulso-xf-form-switcher-flecha { color: var(--pulso-text); }
 .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher.is-open .pulso-xf-form-switcher-flecha {
   transform: rotate(180deg);
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 /* Foco de teclado: el anillo oscuro pesaba más que el propio control. Es el anillo único del kit (--mov-foco, sin
    halo: anilloUnicoDeFoco.contract) en un tono más suave del acento, pegado al borde. */

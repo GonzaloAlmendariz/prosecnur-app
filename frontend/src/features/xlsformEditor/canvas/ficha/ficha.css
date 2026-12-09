@@ -110,6 +110,8 @@
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 textarea.xfh-texto { min-height: 38px; overflow: hidden; }
+/* Campo de una línea a 36 px con radio 8, como los demás campos de la ficha (mejoras finas A14, 2026-12-09). */
+input.xfh-texto { height: 36px; padding-block: 0; border-radius: 8px; }
 .xfh-texto.is-grande { min-height: 44px; font-size: var(--pulso-type-title-size); font-weight: 500; }
 .xfh-texto:focus-visible { outline: none; border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
 .xfh-campo__ayuda { font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }

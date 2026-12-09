@@ -52,7 +52,7 @@
 }
 .xfe-buscar input::placeholder { color: var(--pulso-text-faint); }
 .pulso-xlsform-frame select.xfe-filtro {
-  flex: 0 1 104px; min-width: 70px; max-width: 124px; height: 30px; padding: 0 22px 0 8px; border: 1px solid var(--pulso-border);
+  flex: 0 1 104px; min-width: 70px; max-width: 124px; height: 28px; padding: 0 22px 0 8px; border: 1px solid var(--pulso-border);
   border-radius: 8px; background-color: var(--pulso-surface); color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); text-overflow: ellipsis;
 }
 .pulso-xlsform-frame select.xfe-filtro[data-activo="true"] {
@@ -307,14 +307,14 @@
 .xfe-agrupada-cab { display: flex; align-items: center; gap: 6px; }
 .xfe-agrupada-cab .pulso-outline-body { flex: 1; min-width: 0; }
 .xfe-seccion.is-sorteo .xfe-sello,
-.xfe-seccion.is-experimento .xfe-sello { color: var(--module-accent, var(--pulso-primary)); }
+.xfe-seccion.is-experimento .xfe-sello { color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor))); }
 .xfe-seccion.is-experimento .xfe-sec-cab__conteo { white-space: nowrap; }
 .xfe-agrupada-cab__diseno {
   flex: none; height: 24px; min-height: 0; margin-right: 8px; padding: 0 9px; border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius); background: var(--pulso-surface); color: var(--pulso-text-muted);
   font: inherit; font-size: var(--pulso-type-caption-size); cursor: pointer; box-shadow: none;
 }
-.xfe-agrupada-cab__diseno:hover { border-color: var(--module-accent, var(--pulso-primary)); color: var(--module-accent, var(--pulso-primary)); }
+.xfe-agrupada-cab__diseno:hover { border-color: var(--module-accent, var(--pulso-primary)); color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor))); }
 
 /* La fila entera es la acción (2026-11-16): el cuerpo (role="button") estira su área sobre la fila con un ::after,
    así el relleno y los bordes de la fila también eligen o pliegan. El asa, el riel, "Diseño" y las acciones quedan
@@ -351,3 +351,6 @@
 /* La fila que se trae a la vista (al llegar con foco, al abrir el editor o con el teclado) queda entera bajo la
  * cabecera fija de columnas "Pregunta" del riel, que mide unos 27 px (2026-12-08: quedaba tapada o cortada). */
 [data-outline-row] { scroll-margin-top: 36px; scroll-margin-bottom: 8px; }
+
+/* Tipo y código de cada fila al rol nota (11.5 px) en lugar de 10.7 px (mejoras finas A9, 2026-12-09). */
+.pulso-xlsform-frame .xfe-arbol .pulso-outline-subtitle { font-size: var(--pulso-type-caption-size); }

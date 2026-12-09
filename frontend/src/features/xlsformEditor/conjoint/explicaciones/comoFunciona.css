@@ -30,7 +30,7 @@
 .xfx-cf-tarjeta ul { list-style: none; padding-left: 0; }
 .xfx-cf-tarjeta li { transition: color 300ms var(--xfx-cf-ease); }
 .xfx-cf-tarjeta li.is-resaltada { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.is-acento .xfx-cf-tarjeta li.is-resaltada::marker { color: var(--module-accent, var(--pulso-primary)); }
+.is-acento .xfx-cf-tarjeta li.is-resaltada::marker { color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor))); }
 
 .xfx-cf-chip {
   align-self: center; display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px;
