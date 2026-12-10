@@ -61,3 +61,32 @@ test_that("sin universo cruzado no se descarta ningún envío", {
   m <- monitoreo_mailchimp_modelo(snap, list())
   expect_identical(vapply(m$envios, `[[`, "", "campaign_id"), "x")
 })
+
+test_that("una lista importada con la columna del enlace da el token por correo (contactos cargados en Mailchimp)", {
+  store <- list(
+    rows = data.frame(Correo = c("Ana@x.pe", "luis@x.pe", "sin-correo", "eva@x.pe"),
+                      Tipo = c("institucional", "personal", "", "institucional"),
+                      Enlace = c("https://es.surveymonkey.com/r/ABC?t=AAA0000001", "https://es.surveymonkey.com/r/ABC?t=AAA0000002", "", ""),
+                      stringsAsFactors = FALSE),
+    mapping = list(email_column = "Correo")
+  )
+  tk <- .mcm_tokens_de_la_lista(store)
+  expect_identical(unname(tk[c("ana@x.pe", "luis@x.pe")]), c("AAA0000001", "AAA0000002"))
+  expect_false("eva@x.pe" %in% names(tk))
+  # Columna con el token suelto.
+  store$rows$Enlace <- NULL
+  store$rows$Token <- c("AAA0000001", "AAA0000002", "", "AAA0000004")
+  expect_identical(unname(.mcm_tokens_de_la_lista(store)[["eva@x.pe"]]), "AAA0000004")
+  # Sin columna de token: vacío.
+  store$rows$Token <- NULL
+  expect_length(.mcm_tokens_de_la_lista(store), 0L)
+})
+
+test_that("sin lista con correo y token, Monitoreo dice qué importar cuando hay destinatarios fuera del universo", {
+  local_mocked_bindings(.mcm_tokens_por_correo = function(session) character(0))
+  m <- list(avisos = list("120 destinatarios de Mailchimp no están en el universo de Monitoreo: se cuentan en sus envíos pero no en ningún público."))
+  expect_match(unlist(.mcm_aviso_sin_lista(m, list())), "importa en Material de campo")
+  expect_length(.mcm_aviso_sin_lista(list(avisos = list()), list()), 0L)
+  local_mocked_bindings(.mcm_tokens_por_correo = function(session) c(x = "AAA0000001"))
+  expect_length(.mcm_aviso_sin_lista(m, list()), 0L)
+})
