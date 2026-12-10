@@ -11,14 +11,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   apiMaterialTelefonicaBaseCliente,
+  apiMaterialTelefonicaColumnasBaseCliente,
   apiMaterialTelefonicaFormatoBaseCliente,
   apiMaterialTelefonicaQuitarBaseCliente,
   apiMaterialTelefonicaSubirBaseCliente,
   SIN_BASE_DEL_CLIENTE,
   type BaseDelCliente as Base,
   type ConfigTelefonica,
+  type EmparejamientoDeColumnas,
   type EstadoBaseDelCliente,
 } from "../../../api/materialTelefonica";
+import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { Dialog } from "../../../components/Dialog";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -28,10 +31,13 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
-import { AlertTriangle, Check, FileSpreadsheet, List, Loader2, Pencil, Phone, Table2, Trash2, Upload } from "../../../vendor/lucide-react";
+import { AlertTriangle, Check, Columns3, FileSpreadsheet, List, Loader2, Pencil, Phone, Table2, Trash2, Upload } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
+import { ColumnasDeLaBase } from "./ColumnasDeLaBase";
+import { EmparejarColumnas } from "./EmparejarColumnas";
 import {
   detalleDelFormato,
+  hayQuePreguntar,
   rondaEditable,
   resumenDeLectura,
   rotuloDeProblema,
@@ -51,6 +57,9 @@ type Lectura =
 
 type Accion = { tipo: "quieta" } | { tipo: "subiendo" } | { tipo: "quitando" } | { tipo: "fallo"; causa: string };
 
+/** Un Excel cuyas columnas no calzan por nombre: espera que se elija cuál es cuál. */
+type PorEmparejar = { archivo: File; emparejamiento: EmparejamientoDeColumnas; leyendo: boolean; error: string | null };
+
 /** La base de la ronda que se mira, con subir y quitar. Una sola máquina de estados por cada eje. */
 export function useBaseDelCliente(campaignId: string, ronda: number, alSubir?: () => void) {
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
@@ -66,17 +75,41 @@ export function useBaseDelCliente(campaignId: string, ronda: number, alSubir?: (
     return () => { vivo = false; };
   }, [campaignId, ronda]);
 
+  const [porEmparejar, setPorEmparejar] = useState<PorEmparejar | null>(null);
+
+  const leer = useCallback(async (archivo: File, columnas?: Record<string, string>) => {
+    setLectura({ fase: "lista", estado: await apiMaterialTelefonicaSubirBaseCliente(campaignId, ronda, archivo, columnas) });
+    setAccion({ tipo: "quieta" });
+    // Sin casos declarados, la base los declara en el backend: la configuración se vuelve a leer.
+    alSubir?.();
+  }, [campaignId, ronda, alSubir]);
+
+  // Primero los encabezados: si no calzan por nombre, se pregunta cuál es cuál antes de leer.
   const subir = useCallback(async (archivo: File) => {
     setAccion({ tipo: "subiendo" });
     try {
-      setLectura({ fase: "lista", estado: await apiMaterialTelefonicaSubirBaseCliente(campaignId, ronda, archivo) });
-      setAccion({ tipo: "quieta" });
-      // Sin casos declarados, la base los declara en el backend: la configuración se vuelve a leer.
-      alSubir?.();
+      const emparejamiento = await apiMaterialTelefonicaColumnasBaseCliente(campaignId, archivo);
+      if (emparejamiento && hayQuePreguntar(emparejamiento.pedidas)) {
+        setPorEmparejar({ archivo, emparejamiento, leyendo: false, error: null });
+        setAccion({ tipo: "quieta" });
+        return;
+      }
+      await leer(archivo);
     } catch (e: unknown) {
       setAccion({ tipo: "fallo", causa: errorLegible(e).causa });
     }
-  }, [campaignId, ronda, alSubir]);
+  }, [campaignId, leer]);
+
+  const leerEmparejado = useCallback(async (columnas: Record<string, string>) => {
+    if (!porEmparejar) return;
+    setPorEmparejar({ ...porEmparejar, leyendo: true, error: null });
+    try {
+      await leer(porEmparejar.archivo, columnas);
+      setPorEmparejar(null);
+    } catch (e: unknown) {
+      setPorEmparejar({ ...porEmparejar, leyendo: false, error: errorLegible(e).causa });
+    }
+  }, [porEmparejar, leer]);
 
   const quitar = useCallback(async (): Promise<boolean> => {
     setAccion({ tipo: "quitando" });
@@ -91,8 +124,13 @@ export function useBaseDelCliente(campaignId: string, ronda: number, alSubir?: (
     }
   }, [campaignId, ronda]);
 
-  return { lectura, accion, subir, quitar };
+  return { lectura, accion, subir, quitar, porEmparejar, leerEmparejado, cancelarEmparejar: () => setPorEmparejar(null) };
 }
+
+const USO_DEL_RESPALDO = [
+  [false, "Solo muestra"],
+  [true, "Muestra y respaldo"],
+] as const;
 
 type Props = {
   config: ConfigTelefonica;
@@ -101,10 +139,13 @@ type Props = {
   onEditar: () => void;
   /** Tras subir el Excel: sin casos declarados, la base los declara y la configuración cambia. */
   alSubir?: () => void;
+  /** Guarda si la ronda usa respaldo (el reemplazo de la campaña). Sin él, la pregunta se muestra fija. */
+  onUsoDelRespaldo?: (usa: boolean) => void;
+  guardando?: boolean;
 };
 
-export function BaseDelCliente({ config, ronda, onEditar, alSubir }: Props) {
-  const { lectura, accion, subir, quitar } = useBaseDelCliente(config.campaign_id, ronda, alSubir);
+export function BaseDelCliente({ config, ronda, onEditar, alSubir, onUsoDelRespaldo, guardando = false }: Props) {
+  const { lectura, accion, subir, quitar, porEmparejar, leerEmparejado, cancelarEmparejar } = useBaseDelCliente(config.campaign_id, ronda, alSubir);
   const formato = useGeneracion({ titulo: "Formato de la base del cliente", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "el" });
   // Cerrar el aviso de la descarga no deshace el paso: el archivo ya está bajado.
   const [formatoBajado, setFormatoBajado] = useState(false);
@@ -124,14 +165,22 @@ export function BaseDelCliente({ config, ronda, onEditar, alSubir }: Props) {
     {
       titulo: "Declarar los casos",
       detalle: declarados
-        ? `${config.muestra.toLocaleString("es-PE")} de muestra y ${config.backup.toLocaleString("es-PE")} de respaldo, llave "${config.llave}"`
+        ? config.reemplazo
+          ? `${config.muestra.toLocaleString("es-PE")} de muestra y ${config.backup.toLocaleString("es-PE")} de respaldo, llave "${config.llave}"`
+          : `${config.muestra.toLocaleString("es-PE")} de muestra, llave "${config.llave}"`
         : "Muestra, respaldo y llave, en Casos del barrido",
       hecho: declarados,
       ir: declarados ? undefined : onEditar,
     },
     // El formato bajado en esta pantalla también cuenta: el paso siguiente (llenarlo) ya puede empezar.
     { titulo: "Descargar el formato", detalle: detalleDelFormato(config), hecho: Boolean(base) || formatoBajado },
-    { titulo: "Llenarlo con la base del cliente", detalle: "Fuera de la app, una fila por caso; los de respaldo van marcados", hecho: Boolean(base) },
+    {
+      titulo: "Llenarlo con la base del cliente",
+      detalle: config.reemplazo
+        ? "Fuera de la app, una fila por caso; en Origen, muestra o respaldo"
+        : "Fuera de la app, una fila por caso",
+      hecho: Boolean(base),
+    },
     { titulo: "Subir el Excel llenado", detalle: base ? resumenDeLectura(base) : "Sin base del cliente", hecho: Boolean(base) },
   ];
 
@@ -180,6 +229,29 @@ export function BaseDelCliente({ config, ronda, onEditar, alSubir }: Props) {
       />
       <div className="rec-terr-tarjetas rec-tel-pares" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/base-cliente-pares" data-qa-geometry-contract="equal">
         <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><Phone size={16} aria-hidden /> Base del cliente</>} actions={acciones}>
+          {/* Lo primero que se decide: si hay respaldo. Sin respaldo, la columna Origen no se pide. */}
+          <div className="rec-tel-respaldo">
+            <span id={`rec-tel-respaldo-${ronda}`} className="rec-tel-respaldo-pregunta">¿La ronda usa casos de respaldo?</span>
+            <GlidingRadioGroup
+              value={config.reemplazo}
+              options={USO_DEL_RESPALDO}
+              getOptionValue={(o) => o[0]}
+              onValueChange={(v) => onUsoDelRespaldo?.(v)}
+              className="rec-terr-opciones"
+              aria-labelledby={`rec-tel-respaldo-${ronda}`}
+              getOptionProps={() => ({ disabled: !onUsoDelRespaldo || guardando || ocupado })}
+            >
+              {(o) => <span>{o[1]}</span>}
+            </GlidingRadioGroup>
+            <span className="rec-terr-nota">
+              {config.reemplazo
+                ? "Quien no contesta se reemplaza con un caso de respaldo. El Excel lleva la columna Origen."
+                : "Solo se llama a la muestra. El Excel no necesita la columna Origen."}
+              {!config.reemplazo && base && base.respaldo > 0
+                ? ` La base subida trae ${base.respaldo === 1 ? "1 caso" : `${fmt(base.respaldo)} casos`} de respaldo, que quedan fuera del libro.`
+                : ""}
+            </span>
+          </div>
           <ol className="rec-tel-pasos" data-qa-geometry-group="material-campo/telefonica/base-cliente-pasos" data-qa-geometry-contract="intrinsic">
             {pasos.map((p, i) => (
               <li key={p.titulo} className={`rec-tel-paso${p.hecho ? " is-hecho" : ""}`} data-qa-geometry-member>
@@ -229,8 +301,22 @@ export function BaseDelCliente({ config, ronda, onEditar, alSubir }: Props) {
         </Panel>
       </div>
 
+      <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><Columns3 size={16} aria-hidden /> Columnas del Excel</>}>
+        <ColumnasDeLaBase config={config} base={base} />
+      </Panel>
+
       {base && base.problemas.length ? <ProblemasDeLectura base={base} /> : null}
       {base ? <FilasLeidas base={base} /> : null}
+
+      {porEmparejar ? (
+        <EmparejarColumnas
+          emparejamiento={porEmparejar.emparejamiento}
+          leyendo={porEmparejar.leyendo}
+          error={porEmparejar.error}
+          onLeer={(columnas) => { void leerEmparejado(columnas); }}
+          onCancelar={cancelarEmparejar}
+        />
+      ) : null}
 
       <Dialog
         open={confirmando}

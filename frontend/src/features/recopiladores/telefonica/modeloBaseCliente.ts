@@ -1,17 +1,17 @@
 // Telefónica › Origen › Casos (ADR 0156): los textos que salen de la base del cliente y de las rondas.
 // Lógica pura; la vista la pinta BaseDelCliente y RondasTelefonicas.
 
-import type { BaseDelCliente, ConfigTelefonica, RondaTelefonica } from "../../../api/materialTelefonica";
+import type { BaseDelCliente, ColumnaPedida, ConfigTelefonica, RolDeColumna, RondaTelefonica } from "../../../api/materialTelefonica";
 
 const fmt = (n: number) => n.toLocaleString("es-PE");
 
 /** Cuántas filas afectadas se listan antes de resumir el resto. */
 export const FILAS_LISTADAS = 10;
 
-/** "Excel con las columnas que pide el barrido: Código, nombre, teléfono 1 a 3 y estratos". */
-export function detalleDelFormato(config: Pick<ConfigTelefonica, "llave" | "telefonos" | "estratos">): string {
+/** "Excel con las columnas que pide el barrido: Código, Origen, nombre, teléfono 1 a 3 y estratos". */
+export function detalleDelFormato(config: Pick<ConfigTelefonica, "llave" | "telefonos" | "estratos" | "reemplazo">): string {
   const telefonos = config.telefonos === 1 ? "teléfono" : `teléfono 1 a ${config.telefonos}`;
-  const partes = [config.llave, "nombre", telefonos];
+  const partes = [config.llave, ...(config.reemplazo ? ["Origen"] : []), "nombre", telefonos];
   if (config.estratos.length) partes.push("estratos");
   const ultima = partes.pop();
   return `Excel con las columnas que pide el barrido: ${partes.join(", ")} y ${ultima}`;
@@ -75,4 +75,65 @@ export function estadoDeRonda(r: RondaTelefonica): string {
 /** Solo la ronda en curso recibe o pierde su base; una cerrada se consulta. */
 export function rondaEditable(rondas: readonly RondaTelefonica[], numero: number): boolean {
   return rondas.find((r) => r.numero === numero)?.estado === "en_curso";
+}
+
+type ColumnaDeLaCampana = Omit<ColumnaPedida, "encontrada" | "sugerida">;
+
+/**
+ * Las columnas que pide la campaña, en el orden del formato. Es la misma regla que
+ * `.mtbc_columnas_pedidas` (collection_telefonica_base_cliente_columnas.R): Origen solo con respaldo, el primer
+ * teléfono obligatorio y los estratos opcionales (si faltan, se listan como problema de lectura).
+ */
+export function columnasPedidas(config: Pick<ConfigTelefonica, "llave" | "telefonos" | "estratos" | "reemplazo">): ColumnaDeLaCampana[] {
+  const telefonos = Math.max(1, config.telefonos || 1);
+  return [
+    { columna: config.llave, rol: "llave", obligatoria: true, para: "Identifica cada caso; no se repite." },
+    ...(config.reemplazo
+      ? [{ columna: "Origen", rol: "origen" as RolDeColumna, obligatoria: true, para: "Dice si el caso es de muestra o de respaldo." }]
+      : []),
+    { columna: "Nombre", rol: "nombre", obligatoria: false, para: "El nombre que ve el operador al llamar." },
+    ...Array.from({ length: telefonos }, (_, i) => ({
+      columna: `Teléfono ${i + 1}`,
+      rol: "telefono" as RolDeColumna,
+      obligatoria: i === 0,
+      para: i === 0 ? "El número al que se llama primero." : "Otro número del caso.",
+    })),
+    ...config.estratos.map((e) => ({ columna: e, rol: "estrato" as RolDeColumna, obligatoria: false, para: "Estrato de la campaña." })),
+  ];
+}
+
+/** Lo que se pregunta al subir: falta una obligatoria o hay una columna parecida para una que falta. */
+export function hayQuePreguntar(pedidas: readonly ColumnaPedida[]): boolean {
+  return pedidas.some((p) => !p.encontrada && (p.obligatoria || Boolean(p.sugerida)));
+}
+
+/** La elección de partida: la columna con el mismo nombre o la parecida; vacío si no hay ninguna. */
+export function eleccionInicial(pedidas: readonly ColumnaPedida[]): Record<string, string> {
+  return Object.fromEntries(pedidas.map((p) => [p.columna, p.encontrada ?? p.sugerida ?? ""]));
+}
+
+/** Las obligatorias que siguen sin columna del Excel. */
+export function obligatoriasSinElegir(pedidas: readonly ColumnaPedida[], eleccion: Readonly<Record<string, string>>): string[] {
+  return pedidas.filter((p) => p.obligatoria && !eleccion[p.columna]).map((p) => p.columna);
+}
+
+/** Una columna del Excel elegida para dos columnas de la campaña. */
+export function columnaRepetida(eleccion: Readonly<Record<string, string>>): string | null {
+  const vistas = new Set<string>();
+  for (const v of Object.values(eleccion)) {
+    if (!v) continue;
+    if (vistas.has(v)) return v;
+    vistas.add(v);
+  }
+  return null;
+}
+
+/** Lo que viaja a R: solo las elegidas con otro nombre (las que ya se llaman igual se leen solas). */
+export function columnasAEnviar(pedidas: readonly ColumnaPedida[], eleccion: Readonly<Record<string, string>>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of pedidas) {
+    const elegida = eleccion[p.columna];
+    if (elegida && elegida !== p.encontrada) out[p.columna] = elegida;
+  }
+  return out;
 }
