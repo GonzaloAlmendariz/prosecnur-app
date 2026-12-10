@@ -62,7 +62,7 @@
 
 .acr-plan-formulario {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--pulso-space-2) var(--pulso-space-3);
 }
 
@@ -103,10 +103,6 @@
 .acr-plan-aviso.is-ok { color: var(--pulso-success-fg); }
 .acr-plan-aviso.is-error { color: var(--pulso-danger-fg); }
 .acr-plan-aviso.is-info { color: var(--pulso-text-soft); }
-
-@media (max-width: 1180px) {
-  .acr-plan-formulario { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 
 @media (max-width: 900px) {
   .acr-plan-comparacion { grid-template-columns: minmax(0, 1fr); }

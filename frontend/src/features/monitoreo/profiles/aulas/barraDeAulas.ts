@@ -1,4 +1,5 @@
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { porcentajeDelAvance } from "../../../../lib/porcentajeDelAvance";
 import type { BarraDelModo } from "../../shell/BarraDelModo";
 import { corteCorto, estadoDelModo } from "../../core/barraComun";
 import type { MetricaDeSeccion } from "../../shell/metricaDeSeccion";
@@ -104,7 +105,7 @@ export function insigniasDeAulas(dashboard: MonitoreoAulasDashboard | null): Ins
   const muestra = numero(total?.cuota);
   if (cuentan != null && muestra != null && muestra > 0) {
     insignias.avance = {
-      valor: `${formatoConteo(Math.round((cuentan * 100) / muestra))} %`,
+      valor: porcentajeDelAvance(cuentan, muestra) ?? "",
       base: `${formatoConteo(cuentan)}/${formatoConteo(muestra)}`,
       lectura: `${formatoConteo(cuentan)} efectivas que cuentan de una muestra de ${formatoConteo(muestra)}`,
     };

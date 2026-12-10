@@ -5,7 +5,7 @@ import { apiMonitoreoConfig, type MonitoreoConfig, type MonitoreoReportWeekday, 
 import {
   acreditacionPrimarySchedulePhase,
   acreditacionScheduleDraftFromPhases,
-  positiveInteger,
+  diasEntreFechas,
   upsertAcreditacionFieldSchedulePhase,
   type AcreditacionFieldScheduleDraft,
 } from "../../telefonico/modelo/calendarioModel";
@@ -18,8 +18,8 @@ import "./planDeCampo.css";
 
 type Aviso = { tono: "ok" | "error" | "info"; texto: string } | null;
 
-function semanas(n: number) {
-  return `${fmt(n)} ${n === 1 ? "semana" : "semanas"}`;
+function dias(n: number) {
+  return `${fmt(n)} ${n === 1 ? "día" : "días"} de campo`;
 }
 
 /** «25 may a 22 jul», o lo que falte dicho en palabras. */
@@ -75,12 +75,12 @@ export function PlanDeCampo({
 
   // Sin fase guardada el borrador trae "Semana 1, 1 semana" por omisión: eso no es un plan declarado.
   const hayPlan = Boolean(acreditacionPrimarySchedulePhase(fases ?? []));
-  const finSemana = borrador.startWeek + borrador.durationWeeks - 1;
+  const diasDelPlan = diasEntreFechas(borrador.startDate, borrador.endDate);
 
   return (
     <section className="acr-av-panel acr-plan" aria-label="Plan de campo">
       <CabeceraDeTarjeta>
-        <h3>Plan de campo <span className="acr-av-tenue">Fechas, semanas y día del reporte</span></h3>
+        <h3>Plan de campo <span className="acr-av-tenue">Fechas y día del reporte</span></h3>
         <button type="button" className="acr-av-boton" onClick={() => { void guardar(); }} disabled={guardando}>
           {guardando ? <Loader2 size={13} className="pulso-spin" aria-hidden="true" /> : <Save size={13} aria-hidden="true" />}
           Guardar plan
@@ -90,8 +90,8 @@ export function PlanDeCampo({
         <dl className="acr-plan-comparacion" data-qa-geometry-group="acreditacion-plan-comparacion" data-qa-geometry-contract="equal">
           <div data-qa-geometry-member>
             <dt>Plan</dt>
-            <dd className="acr-av-num">{!hayPlan ? "Sin declarar" : borrador.durationWeeks === 1 ? `Semana ${fmt(borrador.startWeek)}` : `Semanas ${fmt(borrador.startWeek)} a ${fmt(finSemana)}`}</dd>
-            <small>{hayPlan ? `${rango(borrador.startDate, borrador.endDate)}, ${semanas(borrador.durationWeeks)}` : "Se declara con los campos de abajo"}</small>
+            <dd className="acr-av-num">{hayPlan && (borrador.startDate || borrador.endDate) ? rango(borrador.startDate, borrador.endDate) : "Sin declarar"}</dd>
+            <small>{diasDelPlan != null ? dias(diasDelPlan) : "Se declara con los campos de abajo"}</small>
           </div>
           <div data-qa-geometry-member>
             <dt>Día del reporte</dt>
@@ -107,14 +107,6 @@ export function PlanDeCampo({
           <label>
             <span>Fin del campo</span>
             <CampoFecha min={borrador.startDate || undefined} value={borrador.endDate} disabled={guardando} onChange={(valor) => cambiar({ endDate: valor })} />
-          </label>
-          <label>
-            <span>Semana de inicio</span>
-            <input type="number" min={1} value={borrador.startWeek} disabled={guardando} onChange={(evento) => cambiar({ startWeek: positiveInteger(evento.currentTarget.value, 1) })} />
-          </label>
-          <label>
-            <span>Duración en semanas</span>
-            <input type="number" min={1} value={borrador.durationWeeks} disabled={guardando} onChange={(evento) => cambiar({ durationWeeks: positiveInteger(evento.currentTarget.value, 1) })} />
           </label>
           <label>
             <span>Día del reporte</span>

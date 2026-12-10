@@ -48,7 +48,7 @@ describe("insigniasDeAulas", () => {
     }));
     expect(insignias.control).toEqual({ valor: "8", lectura: "8 titulares por resolver" });
     expect(insignias.avance).toEqual({
-      valor: "133 %",
+      valor: "133.1 %",
       base: "3,327/2,500",
       lectura: "3,327 efectivas que cuentan de una muestra de 2,500",
     });
