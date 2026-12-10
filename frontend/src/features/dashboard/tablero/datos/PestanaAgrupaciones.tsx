@@ -253,7 +253,7 @@ export function PestanaAgrupaciones({ tablero, fuente, onIrAPreguntas }: { table
             <p className="tablero-hoja-vacio">
               {tablero.proteccion === "estricta"
                 ? "Ninguna pregunta tiene opciones ocultas."
-                : `Ninguna opción con menos de ${tablero.minimo_casos.insuficiente} casos.`}
+                : `Ninguna pregunta tiene dos o más opciones con menos de ${tablero.minimo_casos.insuficiente} casos para juntar en "Otros".`}
             </p>
           )}
         </SeccionDeHoja>
