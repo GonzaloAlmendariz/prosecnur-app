@@ -15,6 +15,7 @@ import {
   resumenDeTarjeta,
   tipoDelId,
 } from "./modeloRegistro";
+import { etapasDeTarjeta } from "./TarjetaDeCampana";
 
 const REGISTRO = normalizarRegistroDeCampanas(REGISTRO_CRUDO);
 
@@ -165,6 +166,23 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
       { label: "Invitación", exportado: true, texto: "borrador 9 dic" },
       { label: "Recordatorio 1", exportado: false, texto: "pendiente" },
     ]);
+  });
+
+  it("la barra de envíos de la tarjeta marca el envío con borrador como hecho, igual que el resumen", () => {
+    const base = REGISTRO.campaigns[1];
+    const est = base.estado as Extract<typeof base.estado, { tipo: "correo" }>;
+    const { de, etapas } = etapasDeTarjeta({
+      ...base,
+      estado: {
+        ...est,
+        envios_detalle: [
+          { ...est.envios_detalle[0], last_export_at: null, borrador_at: "2026-12-09T15:00:00Z" },
+          { ...est.envios_detalle[1], last_export_at: null, borrador_at: null },
+        ],
+      },
+    });
+    expect(de).toBe("envios");
+    expect(etapas.map((e) => [e.cerrada, e.detalle])).toEqual([[true, "borrador 9 dic"], [false, "pendiente"]]);
   });
 
   it("correo: plataforma, envíos, bloques y qué envío ya salió (ADR 0111 §8)", () => {

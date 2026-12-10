@@ -114,11 +114,13 @@ export function etapasDeTarjeta(campana: CampanaMaterial): EtapasDeTarjeta {
   const secciones = seccionesDelTipo(campana.tipo);
   const e = campana.estado;
   if (e?.tipo === "correo" && e.envios_detalle.length) {
+    // La misma lectura que el resumen: en Mailchimp cuenta el borrador creado desde Entrega, no solo el paquete.
+    const envios = resumenDeTarjeta(campana).envios;
     return {
       de: "envios",
-      etapas: e.envios_detalle.map((envio) => {
-        const cuando = envio.last_export_at ? fechaCorta(envio.last_export_at) : null;
-        return { id: envio.send_id, rotulo: envio.label, cerrada: Boolean(cuando), detalle: cuando ? `exportado ${cuando}` : "pendiente" };
+      etapas: e.envios_detalle.map((envio, i) => {
+        const r = envios[i];
+        return { id: envio.send_id, rotulo: envio.label, cerrada: Boolean(r?.exportado), detalle: r?.texto ?? "pendiente" };
       }),
     };
   }
