@@ -6,12 +6,12 @@ import { campanaInicial, campanasDelPlan, conteoPorTono, marcaDelSobre, sobreIni
 
 const envio = (over: Partial<EnvioDelPlan>): EnvioDelPlan => ({
   campanaId: "correo.est", campana: "Estudiantes", sendId: "invitacion", label: "Invitación", kind: "invitacion",
-  posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, ...over,
+  posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, efectividad: null, ...over,
 });
 
-const publico = (nombre: string, envios: EnvioDelPlan[], fuera: PublicoDelPlan["fueraDelPlan"] = []): PublicoDelPlan => ({ publico: nombre, envios, fueraDelPlan: fuera, otras: [] });
+const publico = (nombre: string, envios: EnvioDelPlan[], fuera: PublicoDelPlan["fueraDelPlan"] = []): PublicoDelPlan => ({ publico: nombre, envios, fueraDelPlan: fuera, otras: [], baseAlcanzable: null, efectivas: null });
 
-const plan = (publicos: PublicoDelPlan[], hoy = "2026-12-10"): PlanDelEstudio => ({ hoy, lecturaMailchimpAt: "2026-12-10T08:00:00", inicio: "", anterioresAlInicio: 0, publicos, sinPublicoMailchimp: [] });
+const plan = (publicos: PublicoDelPlan[], hoy = "2026-12-10"): PlanDelEstudio => ({ hoy, lecturaMailchimpAt: "2026-12-10T08:00:00", inicio: "", anterioresAlInicio: 0, deOtroEstudio: 0, efectividadFuente: "sin_lectura", publicos, sinPublicoMailchimp: [] });
 
 const estudiantes = publico("Estudiantes", [
   envio({ fecha: "2026-11-23", estado: "enviado", enviadoAt: "2026-11-23T09:00:00", enviados: 4820, grupos: 1 }),
@@ -50,8 +50,8 @@ describe("modeloEnviosPorCampana", () => {
 
   it("las rondas fuera del plan van al final de su pila con su número de ronda en Mailchimp", () => {
     const p = publico("Estudiantes", estudiantes.envios, [
-      { dia: "2026-12-20", campanas: 2, enviados: 900, titulos: ["R B"], campanaId: "correo.est" },
-      { dia: "2026-12-17", campanas: 1, enviados: 1000, titulos: ["R A"], campanaId: "correo.est" },
+      { dia: "2026-12-20", campanas: 2, enviados: 900, titulos: ["R B"], campanaId: "correo.est", efectividad: null },
+      { dia: "2026-12-17", campanas: 1, enviados: 1000, titulos: ["R A"], campanaId: "correo.est", efectividad: null },
     ]);
     const [pila] = campanasDelPlan(plan([p]));
     expect(pila.delPlan).toBe(3);
@@ -63,8 +63,8 @@ describe("modeloEnviosPorCampana", () => {
 
   it("una ronda sin emparejar que no es posterior al plan conserva su número de Mailchimp", () => {
     const p = publico("Estudiantes", estudiantes.envios, [
-      { dia: "2026-11-24", campanas: 1, enviados: 800, titulos: ["R A"], campanaId: "correo.est" },
-      { dia: "2026-12-20", campanas: 1, enviados: 700, titulos: ["R B"], campanaId: "correo.est" },
+      { dia: "2026-11-24", campanas: 1, enviados: 800, titulos: ["R A"], campanaId: "correo.est", efectividad: null },
+      { dia: "2026-12-20", campanas: 1, enviados: 700, titulos: ["R B"], campanaId: "correo.est", efectividad: null },
     ]);
     const [pila] = campanasDelPlan(plan([p]));
     expect(pila.sobres.slice(3).map((s) => [s.nombre, s.posterior, marcaDelSobre(s)])).toEqual([
@@ -73,7 +73,7 @@ describe("modeloEnviosPorCampana", () => {
     ]);
     // Sin fechas en el plan no se sabe si son posteriores: ninguna se numera como recordatorio.
     const sinFechas = publico("Docentes", [envio({}), envio({ sendId: "recordatorio-1", label: "Recordatorio 1", kind: "recordatorio", posicion: 2 })], [
-      { dia: "2026-11-24", campanas: 1, enviados: 80, titulos: [], campanaId: "correo.est" },
+      { dia: "2026-11-24", campanas: 1, enviados: 80, titulos: [], campanaId: "correo.est", efectividad: null },
     ]);
     expect(campanasDelPlan(plan([sinFechas]))[0].sobres[2]).toMatchObject({ nombre: "Ronda 1 en Mailchimp", posterior: false });
   });

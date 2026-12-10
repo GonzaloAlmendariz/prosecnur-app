@@ -17,6 +17,7 @@ import { apiPlanDelEstudio, type PlanDelEstudio as Plan } from "../../../api/mat
 import type { TipoDeCampana } from "../../../api/materialCampanas";
 import { Panel } from "../../../components/Panel";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
+import { EfectividadPorEnvio } from "./EfectividadPorEnvio";
 import { fechaConHora, fechaCorta, fechaDia } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { CalendarRange, ClipboardCheck, Mail, MapPin, Phone, School } from "../../../vendor/lucide-react";
@@ -221,7 +222,13 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
               {" "}({plan.sinPublicoMailchimp.flatMap((r) => r.titulos).slice(0, 4).map((t) => `"${t}"`).join(", ")}{plan.sinPublicoMailchimp.flatMap((r) => r.titulos).length > 4 ? " y otros" : ""}).
             </p>
           ) : null}
+          {plan.deOtroEstudio ? (
+            <p className="rec-plan-nota">
+              {conteoDeEnvios(plan.deOtroEstudio)} de la audiencia de Mailchimp {plan.deOtroEstudio === 1 ? "fue" : "fueron"} a personas que no están en el universo del estudio y no se {plan.deOtroEstudio === 1 ? "cuenta" : "cuentan"}, aunque su etiqueta tenga el nombre de un público de este estudio: la audiencia está compartida con otro estudio.
+            </p>
+          ) : null}
           {plan.publicos.some((p) => p.envios.length || p.fueraDelPlan.length) ? <EnviosPorCampana plan={plan} ir={ir} /> : null}
+          <EfectividadPorEnvio publicos={plan.publicos} fuente={plan.efectividadFuente} />
         </>
       ) : null}
     </Panel>
