@@ -14,13 +14,7 @@
 # Sin universo cruzado en Monitoreo no hay respuestas atribuibles: `respondieron` y `aporte` quedan NA y `fuente`
 # lo dice ("sin_universo"); recibieron, abrieron y clic salen del reporte agregado de Mailchimp.
 
-.mcamp_efe_rollup <- function(s) {
-  for (clave in c("monitoreo_dashboard_cache_queries_summary", "monitoreo_dashboard_cache_full", "monitoreo_dashboard_cache")) {
-    rollup <- s[[clave]]$acreditacion_reports$internal_queries$case_rollup
-    if (is.list(rollup) && length(rollup)) return(rollup)
-  }
-  NULL
-}
+.mcamp_efe_rollup <- function(s) .mcm_rollup_de_sesion(s)
 
 .mcamp_efe_sumar <- function(a, b) if (is.na(a) || is.na(b)) NA_integer_ else a + b
 

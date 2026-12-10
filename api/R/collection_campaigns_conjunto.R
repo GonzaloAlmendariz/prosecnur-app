@@ -17,9 +17,11 @@
 #   - "borrador": tiene borrador en Mailchimp creado desde Entrega (sin enviar, o sin lectura que lo diga).
 #   - "exportado": salió el archivo para otra plataforma.
 #   - "previsto": sólo el plan, con o sin fecha.
-# Un envío de Mailchimp que la lectura trae y el registro no conoce (se armó fuera de la app, o salió del plan) NO se
-# empareja por orden ni por rótulo con un envío del plan: va a su público como envío fuera del plan, si su etiqueta es
-# la de una campaña del estudio; si no, a `sin_publico_mailchimp`. Los de un mismo día se juntan en una ronda (los
+# Un envío de Mailchimp que la lectura trae y el registro no conoce (se armó fuera de la app, o salió del plan) no se
+# empareja por rótulo con un envío del plan: va a su público, si su etiqueta es la de una campaña del estudio; si no,
+# a `sin_publico_mailchimp`. En su público, las rondas ocupan por orden de fecha los envíos del plan sin registro, y
+# el envío lo declara (`conciliado_por = "orden"`, collection_campaigns_por_orden.R); las que sobran quedan fuera del
+# plan. Los de un mismo día se juntan en una ronda (los
 # grupos mañana y tarde, A y B, correo institucional y personal salen el mismo día).
 # La audiencia de Mailchimp puede ser compartida con otros estudios: un envío sin registro anterior a la primera
 # fecha prevista del plan (`inicio`) no se cuenta, y la respuesta dice cuántos quedaron fuera (`anteriores_al_inicio`).
@@ -279,6 +281,16 @@ collection_campaigns_conjunto <- function(sid) {
            campana_id = g[[1]]$campana_id)
     })
   }
+
+  # Sin registro de la app, las rondas ocupan por orden de fecha los envíos del plan (collection_campaigns_por_orden.R).
+  fecha_de <- function(id) .mcamp_conj_txt((leidos$envios[[id]] %||% list())$enviado_at)
+  registrados <- names(Filter(function(r) .mcamp_conj_txt(r$uso) %in% c("envio", "grupo", "fuera"), registro))
+  publicos <- lapply(publicos, .mcamp_conj_por_orden, fecha_de = fecha_de, registrados = registrados)
+  # Cada campaña de Mailchimp del público con lo que dice el plan, para conciliarla a mano (collection_campaigns_conciliar.R).
+  publicos <- lapply(publicos, function(p) {
+    p$mailchimp <- .mcamp_conj_de_mailchimp(p, leidos, registro)
+    p
+  })
 
   # Los otros canales, en el público que declaran.
   for (c in l$campaigns) {

@@ -46,6 +46,8 @@ export type FilaDeContacto = {
   /** `null` si el backend manda un estado que este cliente no conoce. */
   estado: EstadoDeContacto | null;
   tiene_enlace: boolean;
+  /** El código personal que va al final de su enlace ("" sin enlace). Solo en la lista local. */
+  codigo: string;
   /** `null`: todavía no se leyó quién respondió. */
   respondio: boolean | null;
   /** Tiene una respuesta parcial y ninguna completa: no cuenta como respondió. */
@@ -298,6 +300,7 @@ function normalizarFila(valor: unknown, posicion: number): FilaDeContacto | null
     nombre: texto(valor.nombre),
     estado: estadoDe(valor.estado),
     tiene_enlace: booleanoONulo(valor.tiene_enlace) === true,
+    codigo: texto(valor.codigo),
     respondio: booleanoONulo(valor.respondio),
     a_medias: booleanoONulo(valor.a_medias) === true,
     valores: normalizarValores(valor.valores),
