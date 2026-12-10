@@ -4,8 +4,8 @@ import { TERRITORIAL_SECCIONES_PUBLICAS } from "../../../core/monitoreoRegistry"
 import { RotuloEnLinea } from "./RotuloDePestana";
 import { antetituloDePestana, bordesConMas, opcionesParaLlevarALaVista } from "./modeloDelRail";
 import { subvistasDePestana, type DireccionTerritorial, type SeccionTerritorial } from "./direccionTerritorial";
-// Las clases de la cabecera de pestaña (`mon-tel-cabecera`, `mon-tel-chip`,
-// `mon-tel-subvistas`) son el lenguaje común que estrenó Telefónico; se usan
+// Las clases de la cabecera de pestaña (`mon-tel-cabecera`, `mon-tel-chip`)
+// son el lenguaje común que estrenó Telefónico; se usan
 // tal cual para que los dos modos no diverjan.
 import "../../telefonico/navegacion/chromeTelefonico.css";
 import "./chromeTerritorial.css";

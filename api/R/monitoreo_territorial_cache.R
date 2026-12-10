@@ -576,12 +576,13 @@
   cache
 }
 
+# Tamaño aproximado del reporte, sólo para el diagnóstico del caché (ningún consumidor lo lee). Antes se serializaba el
+# reporte entero a JSON para medirlo: ~11 s de los ~90 s del calentamiento territorial (2026-12-09). object.size() da
+# el peso en memoria, del mismo orden y sin serializar.
 .monitoreo_territorial_report_payload_size <- function(dashboard) {
-  size <- tryCatch({
-    public <- .monitoreo_public_dashboard(dashboard, include_reports = TRUE)
-    nchar(jsonlite::toJSON(public, auto_unbox = TRUE, null = "null", dataframe = "rows"), type = "bytes")
-  }, error = function(e) NA_integer_)
-  as.integer(size %||% NA_integer_)
+  size <- tryCatch(as.numeric(utils::object.size(dashboard)), error = function(e) NA_real_)
+  if (length(size) != 1L || !is.finite(size)) return(NA_integer_)
+  as.integer(min(size, .Machine$integer.max))
 }
 
 .monitoreo_territorial_report_cache_lookup <- function(snapshot, key_info) {

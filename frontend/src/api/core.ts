@@ -38,7 +38,15 @@ export function registerMonitoreoMutationInvalidator(fn: () => void) {
   monitoreoMutationInvalidators.push(fn);
 }
 
+// Escrituras pedidas a la API (todo método que no sea de lectura). lecturaCompartida.ts lo usa para no unir una
+// lectura nueva a otra que salió antes de una escritura.
+let escrituras = 0;
+export function escriturasHechas(): number {
+  return escrituras;
+}
+
 export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (!["GET", "HEAD", "OPTIONS"].includes(String(init?.method ?? "GET").toUpperCase())) escrituras += 1;
   if (typeof input === "string") {
     const method = String(init?.method ?? "GET").toUpperCase();
     if (!["GET", "HEAD", "OPTIONS"].includes(method) && /^\/?api\/monitoreo(?:\/|$)/.test(input)) {

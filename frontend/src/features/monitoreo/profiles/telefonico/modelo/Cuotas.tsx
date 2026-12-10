@@ -333,7 +333,7 @@ export function Cuotas({
                           options={CARACTERES}
                           getOptionValue={(opcion) => opcion}
                           onValueChange={(caracter) => onCaracter?.(fila.value, caracter)}
-                          className="mon-metas-caracter"
+                          className="pulso-segmentado is-compacto mon-metas-caracter"
                           aria-label={`Carácter de ${fila.value}`}
                           getOptionProps={(opcion) => ({ disabled: !onCaracter, title: SENTIDO_DE_CARACTER[opcion] })}
                         >

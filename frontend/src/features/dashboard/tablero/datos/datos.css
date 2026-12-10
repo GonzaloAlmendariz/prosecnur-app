@@ -64,6 +64,18 @@ input.tablero-datos-buscador {
   width: 100%;
 }
 
+/* Las filas llevan un interruptor, la tira de respuestas y el campo del rótulo: con la fila cómoda del kit (36 px, sin
+   aire) el campo de 28 px quedaba a 4 px de las líneas y la tira de siete opciones tocaba la de abajo. Seis píxeles
+   arriba y abajo, y el interruptor centrado en su celda (se apoyaba en la línea de base). */
+.tablero-datos-tabla-preguntas .pulso-table td {
+  height: 32px;
+  padding-block: 6px;
+}
+
+.tablero-datos-tabla-preguntas .tablero-datos-interruptor {
+  vertical-align: middle;
+}
+
 .tablero-datos-nota,
 .tablero-datos-parrafo,
 .tablero-datos-causa {
@@ -849,7 +861,7 @@ input.tablero-datos-rotulo.is-sugerido {
   /* Rejilla de alto parejo (pasada fina de la auditoría estética, 09-12): cada tarjeta muestra hasta cinco filas y
      despliega el resto, así las de una fila miden lo mismo y el enlace "Ver las N" cae a la misma altura. */
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(var(--tb-chicas-columnas, 3), minmax(0, 1fr));
   align-items: stretch;
   gap: var(--pulso-space-3);
   font-size: var(--pulso-type-body-size);
@@ -860,6 +872,12 @@ input.tablero-datos-rotulo.is-sugerido {
 
 .tablero-datos-chicas > li {
   min-width: 0;
+}
+
+@media (max-width: 1279px) {
+  .tablero-datos-chicas {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
 }
 
 .tablero-datos-chica-cuenta {

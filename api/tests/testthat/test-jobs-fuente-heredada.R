@@ -34,10 +34,12 @@ test_that("sin variables de ruta, el worker carga la misma fuente que el servido
   sid <- session_create()
   job <- .jf_esperar(job_submit(sid = sid, kind = "unit.fuente_heredada", func = function() {
     ns <- asNamespace("prosecnurapp")
-    list(dev = pkgload::is_dev_package("prosecnurapp"), tiene_nueva = exists(".jobs_firma_paquete", envir = ns, inherits = FALSE))
+    list(dev = pkgload::is_dev_package("prosecnurapp"), tiene_nueva = exists(".jobs_firma_paquete", envir = ns, inherits = FALSE),
+         hash = get(".jobs_firma_paquete", envir = ns)()$hash)
   }))
   expect_equal(job$status, "done")
-  expect_true(isTRUE(job$result_data$dev))
+  # La fuente con load_all, o el instalado que lleva la huella de esa misma fuente (jobs_huella_fuente.R).
+expect_true(isTRUE(job$result_data$dev) || identical(job$result_data$hash, .jobs_firma_paquete()$hash))
   expect_true(isTRUE(job$result_data$tiene_nueva))
 })
 

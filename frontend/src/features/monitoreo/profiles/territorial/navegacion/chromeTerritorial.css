@@ -258,46 +258,10 @@
   white-space: nowrap;
 }
 
+/* El conmutador de subvistas es el segmentado del kit (`pulso-segmentado is-compacto`), igual que en los otros
+   modos; aquí solo no se encoge junto al título. */
 .mon-ter-rotulo-subvistas.pulso-gliding-tab-list {
-  /* M3: GlidingRadioGroup. La opción elegida la pinta el indicador que se desliza (blanco sobre el riel gris, como
-     el segmentado de Material); los botones quedan transparentes para que no haya dos píldoras durante el gesto. */
-  --pulso-gliding-indicator-bg: var(--pulso-surface);
-  --pulso-gliding-indicator-border: var(--pulso-border);
-  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
-  display: inline-flex;
   flex: 0 0 auto;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-surface-3);
-}
-
-.mon-ter-rotulo-subvistas.pulso-gliding-tab-list > button {
-  height: 26px;
-  padding: 0 var(--pulso-space-3);
-  border: 0;
-  border-radius: var(--pulso-control-radius);
-  background: transparent;
-  color: var(--pulso-text-soft);
-  font: inherit;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.mon-ter-rotulo-subvistas.pulso-gliding-tab-list > button:hover:not([aria-checked="true"]) {
-  color: var(--pulso-text);
-}
-
-.mon-ter-rotulo-subvistas.pulso-gliding-tab-list > button[aria-checked="true"] {
-  color: var(--pulso-text);
-}
-
-.mon-ter-rotulo-subvistas.pulso-gliding-tab-list > button:focus-visible {
-  outline: 2px solid var(--pulso-brand-navy);
-  outline-offset: 2px;
 }
 
 /* La cabecera que pinta la página para las subvistas que no llevan su rótulo (Avance › Distritos, Metas ›

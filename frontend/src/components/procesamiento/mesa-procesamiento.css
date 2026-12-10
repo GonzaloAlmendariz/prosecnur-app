@@ -208,7 +208,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }

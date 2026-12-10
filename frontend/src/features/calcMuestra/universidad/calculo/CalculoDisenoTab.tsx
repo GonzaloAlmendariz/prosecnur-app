@@ -193,7 +193,8 @@ export function CalculoDisenoTab({
             se regula, no se ejecuta. */}
         <p className="cmv2-calc-diseno-nota">
           <Sigma size={13} aria-hidden="true" />
-          Aquí se regulan los parámetros; la cifra se ejecuta en <strong>Propuestas</strong>.
+          {/* En un span: la nota es flex con gap y cada nodo de texto suelto quedaba separado de "Propuestas". */}
+          <span>Aquí se regulan los parámetros; la cifra se ejecuta en <strong>Propuestas</strong>.</span>
         </p>
       </Panel>
 

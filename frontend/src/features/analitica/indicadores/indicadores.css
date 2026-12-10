@@ -288,7 +288,7 @@
 /* ---------- Cifra ---------- */
 
 .ind-valor {
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

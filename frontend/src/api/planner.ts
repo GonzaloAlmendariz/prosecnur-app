@@ -5,7 +5,8 @@
 // dice su `origen`. Escribir una sección exige la revisión vigente (409
 // `E_PLANNER_DESACTUALIZADO` si cambió).
 
-import { apiFetch, handle, headers } from "./core";
+import { apiFetch, getSession, handle, headers } from "./core";
+import { lecturaCompartida } from "./lecturaCompartida";
 
 export const PLANNER_TIPOS_PERFIL = ["territorial", "aulas", "telefonico", "acreditacion"] as const;
 export type PlannerTipoPerfil = (typeof PLANNER_TIPOS_PERFIL)[number];
@@ -233,10 +234,11 @@ export function normalizarPlannerEstado(raw: unknown): PlannerEstado {
 }
 
 export async function apiPlannerEstado(): Promise<PlannerEstado> {
-  return normalizarPlannerEstado(await handle<unknown>(await apiFetch("/api/planner", { headers: headers() })));
+  return normalizarPlannerEstado(await lecturaCompartida("planner", async () => handle<unknown>(await apiFetch("/api/planner", { headers: headers() }))));
 }
 
 export async function apiPlannerDeclarar(seccion: PlannerSeccion, valor: unknown, expectedRevision: number): Promise<PlannerEstado> {
+  olvidarPlannerModos();
   return normalizarPlannerEstado(
     await handle<unknown>(
       await apiFetch(`/api/planner/${seccion}`, {
@@ -300,8 +302,38 @@ export function normalizarPlannerModos(raw: unknown): PlannerModos {
   };
 }
 
-export async function apiPlannerModos(): Promise<PlannerModos> {
-  return normalizarPlannerModos(await handle<unknown>(await apiFetch("/api/planner/modos", { headers: headers() })));
+/**
+ * Cuánto se reusa una lectura de los modos. Cada vista de Monitoreo territorial pregunta si el envío es por cuotas
+ * al montarse: un recorrido por sus pestañas pedía `/api/planner/modos` 23 veces, cada una en la cola del motor
+ * (medido 09-12 sobre demo_lima, hasta 53 s la más lenta). Las que llegan juntas comparten una sola lectura.
+ */
+export const VIGENCIA_DE_MODOS_MS = 10_000;
+
+let modosCompartidos: { sid: string | null; leidaEn: number | null; promesa: Promise<PlannerModos> } | null = null;
+
+/** Descarta la lectura compartida: la próxima pregunta vuelve al motor (tras declarar en la Ficha). */
+export function olvidarPlannerModos(): void {
+  modosCompartidos = null;
+}
+
+/** Los modos del estudio. `fresco` salta la lectura compartida. Un cambio de sesión (abrir otro proyecto) no la reusa. */
+export async function apiPlannerModos({ fresco = false }: { fresco?: boolean } = {}): Promise<PlannerModos> {
+  const sid = getSession();
+  const vigente = modosCompartidos
+    && modosCompartidos.sid === sid
+    && (modosCompartidos.leidaEn == null || Date.now() - modosCompartidos.leidaEn < VIGENCIA_DE_MODOS_MS);
+  if (!fresco && vigente && modosCompartidos) return modosCompartidos.promesa;
+  const entrada: { sid: string | null; leidaEn: number | null; promesa: Promise<PlannerModos> } = {
+    sid,
+    leidaEn: null,
+    promesa: Promise.resolve().then(async () => normalizarPlannerModos(await handle<unknown>(await apiFetch("/api/planner/modos", { headers: headers() })))),
+  };
+  modosCompartidos = entrada;
+  entrada.promesa.then(
+    () => { entrada.leidaEn = Date.now(); },
+    () => { if (modosCompartidos === entrada) modosCompartidos = null; },
+  );
+  return entrada.promesa;
 }
 
 // --- Cronograma y etapa operativa (ADR 0122 §2, 0123 §6) -------------------------

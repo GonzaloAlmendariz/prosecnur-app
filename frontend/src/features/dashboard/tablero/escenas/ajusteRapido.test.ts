@@ -61,3 +61,26 @@ describe("vigiaDelDibujo", () => {
     el.remove();
   });
 });
+
+describe("vigiaDelDibujo con textos repuestos", () => {
+  it("un texto que se escribe y vuelve a quedar como estaba no cuenta", async () => {
+    const el = document.createElement("div");
+    el.innerHTML = "<p>Satisfacción con la atención</p>";
+    document.body.appendChild(el);
+    const vigia = vigiaDelDibujo();
+    vigia.cambio(el);
+    vigia.limpiar();
+    const texto = (el.firstChild as HTMLElement).firstChild as Text;
+    // Un corte por palabra que prueba y repone, fuera del ajuste de la escena.
+    texto.nodeValue = "Satisfacción";
+    texto.nodeValue = "Satisfacción con la atención";
+    await Promise.resolve();
+    expect(vigia.cambio(el)).toBe(false);
+    // Un texto que sí cambia cuenta.
+    texto.nodeValue = "Satisfacción con el trato";
+    await Promise.resolve();
+    expect(vigia.cambio(el)).toBe(true);
+    vigia.soltar();
+    el.remove();
+  });
+});
