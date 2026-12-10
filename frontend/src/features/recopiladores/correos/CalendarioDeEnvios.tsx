@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { apiEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../api/mailchimpRuta";
 import { apiMaterialCorreoCronograma, type CronogramaDeEnvios as Cronograma } from "../../../api/materialCorreoCronograma";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -22,6 +23,8 @@ import {
   calendarioDeLaCampana, cuantoFalta, DIAS_DE_LA_SEMANA, diaInicial, fechaCorta, fechaLocal, ROTULO_DE_ESTADO,
   type EnvioDelCalendario, type EstadoDelEnvio,
 } from "./modeloCalendarioDeEnvios";
+import { leerEnvio, type LecturaDelEnvio } from "./estadoDelEnvio";
+import { TablaDeEnvios, type HrefsDeEnvios } from "./TablaDeEnvios";
 import "./calendarioDeEnvios.css";
 import { fechaConHora, rangoDeFechas } from "../../../lib/formatoFecha";
 
@@ -35,6 +38,8 @@ type Props = {
   exportados?: Readonly<Record<string, string>>;
   /** Dirección del panel Envíos del editor, donde se ponen las fechas y se agregan recordatorios. */
   hrefEnvios: string;
+  /** Dónde se resuelve cada cosa que le falta a un envío; con ellas, arriba va la tabla de envíos (M3). */
+  hrefs?: HrefsDeEnvios;
   onListo?: (listo: boolean) => void;
 };
 
@@ -50,7 +55,7 @@ function horaDeExportacion(iso: string): string {
   return fechaConHora(d);
 }
 
-export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo }: Props) {
+export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, hrefs, onListo }: Props) {
   const navigate = useNavigate();
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
   const [verOtras, setVerOtras] = useState(false);
@@ -65,12 +70,27 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
     }
   }, []);
   useEffect(() => { void leer(); }, [leer]);
+
+  // El estado de cada envío (R3): de la misma lectura que Envío por Mailchimp. Si no se puede leer, el calendario
+  // sigue con lo que sabe del registro (exportado, fecha pasada o planificado).
+  const [ruta, setRuta] = useState<EstadoDeLaRuta | null>(null);
+  const leerRuta = useCallback(async () => {
+    try { setRuta(await apiEstadoDeLaRuta(campaignId)); } catch { setRuta(null); }
+  }, [campaignId]);
+  useEffect(() => { void leerRuta(); }, [leerRuta]);
+  const lecturas = useMemo(() => {
+    const m = new Map<string, LecturaDelEnvio>();
+    if (!ruta) return m;
+    const ahora = new Date();
+    for (const s of ruta.envios) m.set(s.send_id, leerEnvio(ruta, s, { hoy, ahora, exportadoEn: exportados?.[s.send_id] ?? null }));
+    return m;
+  }, [ruta, hoy, exportados]);
   useEffect(() => { onListo?.(lectura.fase !== "leyendo"); }, [lectura.fase, onListo]);
   useEffect(() => () => onListo?.(false), [onListo]);
 
   const cal = useMemo(
-    () => (lectura.fase === "lista" ? calendarioDeLaCampana(lectura.cronograma, campaignId, { exportados, verOtras, hoy }) : null),
-    [lectura, campaignId, exportados, verOtras, hoy],
+    () => (lectura.fase === "lista" ? calendarioDeLaCampana(lectura.cronograma, campaignId, { exportados, verOtras, hoy, lecturas }) : null),
+    [lectura, campaignId, exportados, verOtras, hoy, lecturas],
   );
   // El detalle se abre al elegir un día o un envío: la lista de la derecha ya dice cuándo sale cada uno (M17).
   // Sin un día elegido se muestra el del próximo envío (o el último si ya salieron todos): el detalle nunca queda vacío.
@@ -88,6 +108,10 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
   );
 
   return (
+    <>
+    {hrefs && ruta ? (
+      <TablaDeEnvios estado={ruta} lecturas={lecturas} hoy={hoy} hrefs={hrefs} onReleer={() => { void leerRuta(); }} />
+    ) : null}
     <div className="rec-calenv" data-qa-geometry-group="material-campo/correo/entrega/calendario/paneles" data-qa-geometry-contract="intrinsic">
       <Panel
         className="rec-calenv-panel"
@@ -195,26 +219,29 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
           )}
         </Panel>
         ) : null}
-        {/* Revamp 2026-12-08: los envíos de la campaña en orden, para saltar a su día sin buscarlo en la grilla. */}
-        <Panel className="rec-calenv-todos" title={<><CalendarDays size={16} aria-hidden /> Envíos de la campaña</>} data-qa-geometry-member>
-          <ol className="rec-calenv-lista">
-            {propios.map((e) => (
-              <li key={e.sendId}>
-                <button type="button" className={`rec-calenv-item${e.fecha === dia ? " is-elegido" : ""}`} onClick={() => setElegido(e.fecha)}>
-                  <span className="rec-calenv-item-nombre" title={e.label}>{e.label}</span>
-                  <span className="rec-calenv-item-fecha">
-                    {fechaCorta(e.fecha)}
-                    {e.estado !== "exportado" ? <span className="rec-calenv-item-falta">, {cuantoFalta(e.fecha, hoy)}</span> : null}
-                  </span>
-                  {e.estado ? <EstadoChip label={ROTULO_DE_ESTADO[e.estado]} tone={TONO[e.estado]} /> : null}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </Panel>
+        {/* Los envíos de la campaña en orden (revamp 2026-12-08); con la tabla de envíos arriba (M3) la repetiría. */}
+        {!hrefs ? (
+          <Panel className="rec-calenv-todos" title={<><CalendarDays size={16} aria-hidden /> Envíos de la campaña</>} data-qa-geometry-member>
+            <ol className="rec-calenv-lista">
+              {propios.map((e) => (
+                <li key={e.sendId}>
+                  <button type="button" className={`rec-calenv-item${e.fecha === dia ? " is-elegido" : ""}`} onClick={() => setElegido(e.fecha)}>
+                    <span className="rec-calenv-item-nombre" title={e.label}>{e.label}</span>
+                    <span className="rec-calenv-item-fecha">
+                      {fechaCorta(e.fecha)}
+                      {e.estado !== "exportado" ? <span className="rec-calenv-item-falta">, {cuantoFalta(e.fecha, hoy)}</span> : null}
+                    </span>
+                    {e.estado ? <EstadoChip label={ROTULO_DE_ESTADO[e.estado]} tone={TONO[e.estado]} /> : null}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </Panel>
+        ) : null}
         </div>
       ) : null}
     </div>
+    </>
   );
 }
 
@@ -223,7 +250,7 @@ function DetalleDelEnvio({ envio }: { envio: EnvioDelCalendario }) {
     <li className="rec-calenv-ficha">
       <div className="rec-calenv-ficha-cabeza">
         <b>{envio.propio ? envio.label : `${envio.campana}: ${envio.label}`}</b>
-        {envio.estado ? <EstadoChip label={ROTULO_DE_ESTADO[envio.estado]} tone={TONO[envio.estado]} /> : <EstadoChip label="Otra campaña del estudio" tone="neutral" />}
+        {envio.lectura ? <EstadoChip label={envio.lectura.rotulo} tone={envio.lectura.tono} /> : envio.estado ? <EstadoChip label={ROTULO_DE_ESTADO[envio.estado]} tone={TONO[envio.estado]} /> : <EstadoChip label="Otra campaña del estudio" tone="neutral" />}
       </div>
       <dl className="rec-calenv-datos">
         <dt>Fecha prevista</dt><dd>{fechaCorta(envio.fecha)}</dd>
@@ -231,7 +258,7 @@ function DetalleDelEnvio({ envio }: { envio: EnvioDelCalendario }) {
         {envio.exportadoEn ? <><dt>Exportado</dt><dd>{horaDeExportacion(envio.exportadoEn)}</dd></> : null}
       </dl>
       {envio.estado === "vencido" ? (
-        <p className="rec-calenv-aviso">La fecha prevista ya pasó y el envío no se exportó desde la app. Si salió por otra vía, se actualiza su fecha en Envíos.</p>
+        <p className="rec-calenv-aviso">La fecha prevista ya pasó y el envío no salió. Si salió por otra vía, se actualiza su fecha en Envíos.</p>
       ) : null}
     </li>
   );

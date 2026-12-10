@@ -48,10 +48,12 @@ export const ROTULO_DE_AUDIENCIA: Record<MailSendAudience, string> = {
 export const NO_COMPLETARON = "No completaron la encuesta";
 
 /** A quién va un envío, dicho como lo hace su plataforma. */
-export function aQuienVa(envio: Pick<MailSend, "kind" | "audience">, plataforma: MailPlatform | null | undefined): string {
+export function aQuienVa(envio: { kind: string; audience: string }, plataforma: MailPlatform | null | undefined): string {
   if (envio.kind === "invitacion") return "Todos los contactos";
   if (plataforma === "mailchimp") return NO_COMPLETARON;
-  return ROTULO_DE_AUDIENCIA[envio.audience];
+  return Object.prototype.hasOwnProperty.call(ROTULO_DE_AUDIENCIA, envio.audience)
+    ? ROTULO_DE_AUDIENCIA[envio.audience as MailSendAudience]
+    : ROTULO_DE_AUDIENCIA.sin_respuesta;
 }
 
 /** En Mailchimp, la única opción de un recordatorio; en SurveyMonkey, las tres de «Send To». */

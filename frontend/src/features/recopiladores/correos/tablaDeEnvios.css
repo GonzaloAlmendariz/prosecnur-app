@@ -1,0 +1,32 @@
+/* Envíos de la campaña como tabla (Preparación > Envíos). Usa la tabla del kit (kit-table.css) con anchos
+   declarados; la columna de lo que falta es la única que envuelve, y crece hacia abajo. */
+
+.rec-tabenv { margin-bottom: var(--pulso-space-3); }
+.rec-tabenv-marco { margin-top: var(--pulso-space-1); }
+.rec-tabenv-tabla { min-width: 860px; }
+.rec-tabenv-c-envio { width: 18%; }
+.rec-tabenv-c-fecha { width: 15%; }
+.rec-tabenv-c-quien { width: 17%; }
+.rec-tabenv-c-llega { width: 12%; }
+.rec-tabenv-c-estado { width: 15%; }
+.rec-tabenv-c-falta { width: 23%; }
+
+.rec-tabenv-tabla td { vertical-align: middle; }
+.rec-tabenv-tabla td.rec-tabenv-falta {
+  height: auto;
+  min-height: var(--pulso-density-row);
+  padding-top: var(--pulso-space-2);
+  padding-bottom: var(--pulso-space-2);
+  white-space: normal;
+}
+.rec-tabenv-falta ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.rec-tabenv-falta li { font-size: var(--pulso-type-caption-size); line-height: 1.35; }
+.rec-tabenv-falta li.is-aviso { display: flex; align-items: center; gap: 4px; color: var(--pulso-warn-fg); }
+.rec-tabenv-falta a { color: var(--pulso-module-fieldkit); text-decoration: underline; text-underline-offset: 2px; }
+.rec-tabenv-falta a:focus-visible { outline: var(--mov-foco); outline-offset: 2px; border-radius: 2px; }
+
+.rec-tabenv-suave { color: var(--pulso-text-soft); }
+.rec-tabenv-error { margin: 0 0 var(--pulso-space-2); color: var(--pulso-danger-fg); font-size: var(--pulso-type-caption-size); }
+
+.rec-tabenv-lectura { display: inline-flex; align-items: center; gap: var(--pulso-space-3); }
+.rec-tabenv-lectura-texto { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); white-space: nowrap; }
