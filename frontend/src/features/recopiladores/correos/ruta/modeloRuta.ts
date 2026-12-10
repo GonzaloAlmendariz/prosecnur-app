@@ -5,6 +5,7 @@
 // cambió o no calza) o "espera" a un paso anterior. El primero que no está hecho es el que se abre.
 
 import type { EstadoDeLaRuta, EnvioDeLaRuta, EstadoEnMailchimp } from "../../../../api/mailchimpRuta";
+import { fechaConHora } from "../../../../lib/formatoFecha";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 
 export type IdDePaso = "conexion" | "audiencia" | "remitente" | "contactos" | "encuesta" | "revision" | "carga" | "envios" | "respuestas";
@@ -79,6 +80,17 @@ const ROTULO_MC: Readonly<Record<EstadoEnMailchimp, string>> = {
   borrado: "Borrado en Mailchimp",
   desconocido: "Creado en Mailchimp",
 };
+
+/** La línea que acompaña al estado del borrador: cuántos correos salieron, cuándo sale o cuándo se creó. */
+export function detalleDelBorrador(s: EnvioDeLaRuta): string {
+  const b = s.borrador;
+  if (!b) return "";
+  const st = b.mailchimp?.estado ?? null;
+  if (st === "sent") return `${b.mailchimp?.emails_sent != null ? `${formatoConteo(b.mailchimp.emails_sent)} correos, ` : ""}${b.mailchimp?.send_time ? fechaConHora(b.mailchimp.send_time) : ""}`;
+  if (st === "schedule" && b.mailchimp?.send_time) return `Sale el ${fechaConHora(b.mailchimp.send_time)}`;
+  if (st === "borrado") return "Se borró en Mailchimp: créalo de nuevo.";
+  return `Creado ${fechaConHora(b.at)}${b.recipient_count != null ? `, ${formatoConteo(b.recipient_count)} destinatarios` : ""}`;
+}
 
 export function rotuloDelBorrador(s: EnvioDeLaRuta): string {
   if (!s.borrador) return "Sin borrador";

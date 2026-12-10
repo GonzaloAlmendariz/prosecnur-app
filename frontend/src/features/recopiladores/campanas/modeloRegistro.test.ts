@@ -146,6 +146,27 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     expect(r.hechos).toContain("El plan no es el de la selección aleatoria vigente");
   });
 
+  it("correo de Mailchimp con borradores creados en Entrega: cuenta borradores, no exportaciones", () => {
+    const base = REGISTRO.campaigns[1];
+    const est = base.estado as Extract<typeof base.estado, { tipo: "correo" }>;
+    const r = resumenDeTarjeta({
+      ...base,
+      estado: {
+        ...est,
+        envios_detalle: [
+          { ...est.envios_detalle[0], last_export_at: null, borrador_at: "2026-12-09T15:00:00Z" },
+          { ...est.envios_detalle[1], last_export_at: null, borrador_at: null },
+        ],
+      },
+    });
+    expect(r.estado).toBe("Borradores en parte");
+    expect(r.avance).toEqual({ actual: 1, total: 2, rotulo: "envíos con borrador en Mailchimp" });
+    expect(r.envios).toEqual([
+      { label: "Invitación", exportado: true, texto: "borrador 9 dic" },
+      { label: "Recordatorio 1", exportado: false, texto: "pendiente" },
+    ]);
+  });
+
   it("correo: plataforma, envíos, bloques y qué envío ya salió (ADR 0111 §8)", () => {
     const r = resumenDeTarjeta(REGISTRO.campaigns[1]);
     expect(r.estado).toBe("Exportada en parte");

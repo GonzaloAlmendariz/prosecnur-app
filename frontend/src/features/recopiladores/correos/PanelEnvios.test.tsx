@@ -28,10 +28,15 @@ vi.mock("./CampoConCampos", () => ({
   },
 }));
 
-vi.mock("./MailchimpPorApi", () => ({
-  MailchimpPorApi: ({ campana }: { campana: string | null }) => {
-    sincronizaciones.push(campana);
-    return <i data-sincronizar={campana ?? ""} />;
+const campanaAbierta = vi.hoisted(() => ({ actual: null as string | null }));
+vi.mock("./store", () => ({
+  useCorreosStore: (selector: (s: { campana: string | null }) => unknown) => selector({ campana: campanaAbierta.actual }),
+}));
+
+vi.mock("./EnvioEnMailchimp", () => ({
+  EnvioEnMailchimp: ({ campaignId }: { campaignId: string }) => {
+    sincronizaciones.push(campaignId);
+    return <i data-sincronizar={campaignId} />;
   },
 }));
 
@@ -207,8 +212,14 @@ describe("el vacío del asunto y la vista previa dice qué sale", () => {
   });
 });
 
-describe("la tarjeta Mailchimp queda como la dejó la sincronización", () => {
+// El render en servidor no ve setState (lee el estado inicial): la campaña abierta se pone en el store simulado.
+function conCampanaAbierta(campana: string | null) {
+  campanaAbierta.actual = campana;
+}
+
+describe("la tarjeta Mailchimp dice dónde está el envío y lleva a Entrega", () => {
   it("se monta en todo envío de Mailchimp y en ninguno de SurveyMonkey", () => {
+    conCampanaAbierta("egresados");
     const { envios, recordatorio } = conRecordatorio(APERTURA);
     expect(pintar(envios, recordatorio, "mailchimp")).toContain("data-sincronizar");
     expect(pintar(envios, envios[0], "mailchimp")).toContain("data-sincronizar");
@@ -216,10 +227,16 @@ describe("la tarjeta Mailchimp queda como la dejó la sincronización", () => {
     expect(sincronizaciones).toHaveLength(2);
   });
 
+  it("sin campaña abierta no se monta", () => {
+    conCampanaAbierta(null);
+    const { envios, recordatorio } = conRecordatorio(APERTURA);
+    expect(pintar(envios, recordatorio, "mailchimp")).not.toContain("data-sincronizar");
+  });
+
   it("con su key por campaña y la campaña del store", () => {
     const fuente = readFileSync(join(AQUI, "PanelEnvios.tsx"), "utf8");
     expect(fuente).toContain("const campana = useCorreosStore((s) => s.campana);");
-    expect(fuente).toContain('{plataforma === "mailchimp" ? <MailchimpPorApi key={campana ?? ""} campana={campana} envio={activo} plantilla={template} porGuardar={porGuardar} /> : null}');
+    expect(fuente).toContain('{plataforma === "mailchimp" && campana ? <EnvioEnMailchimp key={campana} campaignId={campana} envio={activo} /> : null}');
     expect(fuente).toContain("avisosDeRecordatorio(asuntoDe(activo), asuntoDe(invitacion), activo.opening)");
   });
 });

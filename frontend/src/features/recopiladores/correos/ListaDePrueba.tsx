@@ -3,7 +3,7 @@
 // El equipo que recibe un envío real del correo con su nombre y un enlace de prueba, en lugar de la prueba de
 // Mailchimp ("Test First Name"). La lista es del estudio; cada campaña elige a quién incluye. "Preparar prueba real"
 // sube al equipo a la audiencia con la etiqueta de prueba y deja el borrador en Mailchimp: el envío se hace allá.
-// La audiencia y el remitente son los que se eligieron en el panel Envíos del editor (se recuerdan en este equipo).
+// La audiencia y el remitente son los del estudio, los de Entrega › Envío por Mailchimp (pasos 2 y 3, en el .pulso).
 //
 // Contrato de Superficie: C1, el panel declara su grupo intrínseco; C3, sin personas la tabla cede a un vacío con su
 // causa; C4, el formulario de agregar y la acción quedan a la vista bajo la tabla.
@@ -12,7 +12,6 @@ import { PreviaDelCorreoGuardado } from "./PreviaDelCorreoGuardado";
 import { BandejaDeEntrada } from "./BandejaDeEntrada";
 import "./aprobacionDelCliente.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import {
   apiGuardarListaDePrueba, apiIncluirEnPrueba, apiListaDePrueba, apiPrepararPruebaReal, type ListaDePrueba as Lista, type PersonaDePrueba,
@@ -28,16 +27,15 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
 import { AlertTriangle, Plus, Send, X } from "../../../vendor/lucide-react";
 import { fechaDelHito } from "./AprobacionDelCliente";
-import { leerEleccionMailchimp, leerRemitente } from "./mailchimpPorApiModel";
-import { leerEleccion } from "./sincronizacionModel";
+import { IrA, hrefDeAudiencia } from "../seguimiento/enlacesDeSeguimiento";
+import { remitenteListo } from "./ruta/modeloRuta";
+import { useEstadoDeLaRuta } from "./useEstadoDeLaRuta";
 import "./listaDePrueba.css";
 
 type Lectura = { fase: "leyendo" } | { fase: "error"; causa: string } | { fase: "lista"; lista: Lista };
 
 type Props = {
   campaignId: string;
-  /** Dirección del panel Envíos del editor, donde se eligen audiencia y remitente. */
-  hrefEnvios: string;
   onListo?: (listo: boolean) => void;
 };
 
@@ -47,8 +45,7 @@ function causaDe(e: unknown, porDefecto: string): string {
   return e instanceof Error && e.message ? e.message : porDefecto;
 }
 
-export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
-  const navigate = useNavigate();
+export function ListaDePrueba({ campaignId, onListo }: Props) {
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
   const [nueva, setNueva] = useState({ nombre: "", equipo: "", correo: "" });
   const [envio, setEnvio] = useState("");
@@ -63,14 +60,19 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
     }
   }, [campaignId]);
   useEffect(() => { void leer(); }, [leer]);
-  useEffect(() => { onListo?.(lectura.fase !== "leyendo"); }, [lectura.fase, onListo]);
   useEffect(() => () => onListo?.(false), [onListo]);
 
+  const ruta = useEstadoDeLaRuta(campaignId);
+  // Lista sin leer o audiencia y remitente sin leer: la vista todavía no dice si se puede preparar la prueba.
+  const rutaLeida = Boolean(ruta.estado) || Boolean(ruta.error);
+  useEffect(() => { onListo?.(lectura.fase !== "leyendo" && rutaLeida); }, [lectura.fase, rutaLeida, onListo]);
   const mailchimp = useMemo(() => {
-    const listId = leerEleccionMailchimp(campaignId)?.list_id || leerEleccion(campaignId)?.list_id || "";
-    const remitente = leerRemitente();
-    return { listId, remitente, listo: Boolean(listId && remitente.from_name && remitente.reply_to) };
-  }, [campaignId]);
+    const listId = ruta.estado?.audiencia.list_id ?? "";
+    const remitente = ruta.estado?.remitente ?? { from_name: "", reply_to: "" };
+    const faltaAudiencia = !listId;
+    const faltaRemitente = !ruta.estado || !remitenteListo(ruta.estado);
+    return { listId, remitente, faltaAudiencia, faltaRemitente, listo: Boolean(ruta.estado) && !faltaAudiencia && !faltaRemitente };
+  }, [ruta.estado]);
 
   const correr = async (accion: () => Promise<Lista>, porDefecto: string) => {
     setOcupado(true);
@@ -168,8 +170,13 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
           </PulsoButton>
         ) : (
           <p className="rec-pru-nota">
-            Falta elegir la audiencia de Mailchimp y el remitente en el panel Envíos del editor.{" "}
-            <PulsoButton variant="link" size="sm" onClick={() => navigate(hrefEnvios)}>Abrir Envíos</PulsoButton>
+            {!ruta.estado ? (ruta.error || "Leyendo la audiencia y el remitente del estudio.")
+              : `Falta ${mailchimp.faltaAudiencia && mailchimp.faltaRemitente ? "elegir la audiencia de Mailchimp y completar el remitente" : mailchimp.faltaAudiencia ? "elegir la audiencia de Mailchimp" : "completar el remitente"}: se hace en Entrega, Envío por Mailchimp.`}{" "}
+            {ruta.estado ? (
+              <IrA href={hrefDeAudiencia(campaignId)} llegada={{ pasoDeLaRuta: mailchimp.faltaAudiencia ? "audiencia" : "remitente" }}>
+                {mailchimp.faltaAudiencia ? "Elegir la audiencia" : "Completar el remitente"}
+              </IrA>
+            ) : null}
           </p>
         )}
       </div>
@@ -189,7 +196,7 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
       ) : null}
       {falla ? <p className="rec-pru-falla" role="alert">{falla}</p> : null}
     </Panel>
-    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} />
+    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} remitente={ruta.estado?.remitente.from_name ?? null} />
     </div>
     {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. */}
     <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que recibe la lista" />

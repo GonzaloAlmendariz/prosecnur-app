@@ -18,7 +18,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { Inbox, Loader2, Mail, RefreshCw } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
-import { IrA, hrefDeAudiencia } from "./enlacesDeSeguimiento";
+import { IrA, LLEGADA_A_LA_AUDIENCIA, hrefDeAudiencia } from "./enlacesDeSeguimiento";
 import { faltaParaLeer, lineaDeLectura } from "./modeloMedicion";
 import { fechaHoraLegible } from "./modeloSeguimiento";
 import { Resultado, useConexiones } from "./piezas";
@@ -116,8 +116,8 @@ export function CampanasEnviadas() {
           <EstadoVacio
             icono={<Inbox size={18} />}
             titulo="Falta la audiencia de Mailchimp"
-            descripcion="Elige la audiencia en Entrega, pestaña Audiencia."
-            accion={primeraCampana ? <IrA href={hrefDeAudiencia(primeraCampana)}>Elegir en Entrega</IrA> : undefined}
+            descripcion="Se elige en Entrega, Envío por Mailchimp, paso Audiencia."
+            accion={primeraCampana ? <IrA href={hrefDeAudiencia(primeraCampana)} llegada={LLEGADA_A_LA_AUDIENCIA}>Elegir en Entrega</IrA> : undefined}
           />
         </div>
       ) : !catalogo.length ? (

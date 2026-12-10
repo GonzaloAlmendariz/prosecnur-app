@@ -28,7 +28,7 @@ import { CalendarClock, CheckCheck, Loader2, Mail, RefreshCw, Users } from "../.
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
 import { conteoConPct, faltaEnCampana, faltaParaActualizar, fechaHoraLegible, resumenDeActualizacion } from "./modeloSeguimiento";
-import { IrA, hrefDeAudiencia, hrefDeContactos } from "./enlacesDeSeguimiento";
+import { IrA, LLEGADA_A_LA_AUDIENCIA, hrefDeAudiencia, hrefDeContactos } from "./enlacesDeSeguimiento";
 import { Resultado, useConexiones } from "./piezas";
 import { useSeguimientoStore } from "./store";
 import { useOperacion } from "./useOperacion";
@@ -78,7 +78,7 @@ export function QuienRespondio() {
         <p className="rec-seg-audiencia">
           <span>Audiencia de Mailchimp</span>
           <b>{audiencias.find((a) => a.id === estado.config.list_id)?.name ?? (estado.config.list_id ? "Guardada, sin leer de Mailchimp" : "Sin elegir")}</b>
-          <IrA href={hrefDeAudiencia(estado.campanas[0].campaign_id)}>{estado.config.list_id ? "Cambiar en Entrega" : "Elegir en Entrega"}</IrA>
+          <IrA href={hrefDeAudiencia(estado.campanas[0].campaign_id)} llegada={LLEGADA_A_LA_AUDIENCIA}>{estado.config.list_id ? "Cambiar en Entrega" : "Elegir en Entrega"}</IrA>
         </p>
         {sinContactos ? (
           <EstadoVacio
