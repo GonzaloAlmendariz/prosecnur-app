@@ -148,6 +148,8 @@
   font: inherit;
   color: inherit;
   background: transparent;
+  /* El input del tema dibuja una línea inferior con sombra: aquí el nombre se lee como título. */
+  box-shadow: none;
 }
 
 .mon-conexion-nombre input:hover {
@@ -256,6 +258,8 @@
   font: inherit;
   color: inherit;
   background: transparent;
+  /* El input del tema dibuja una línea inferior con sombra: aquí el nombre se lee como título. */
+  box-shadow: none;
 }
 
 .mon-conexion-nombre input:hover {

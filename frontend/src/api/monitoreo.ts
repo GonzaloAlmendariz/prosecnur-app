@@ -21,7 +21,9 @@ export type MonitoreoSourceRole =
   | "hoja_ruta"
   | "ocurrencias_campo"
   /** Hoja de supervisión del telefónico: cada ronda se publica en su pestaña «Ronda N». */
-  | "supervision";
+  | "supervision"
+  /** Formulario de control de campo (auditoría) declarado en Formularios; no cuenta en el avance. */
+  | "auditoria";
 
 export type MonitoreoIntegrationMode = "file" | "connected_read" | "controlled_write";
 

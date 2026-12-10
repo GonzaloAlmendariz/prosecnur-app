@@ -1,0 +1,300 @@
+/* Formularios › Uso y Kobo. Bloques con título, lista de campos con su estado y tres caminos a Kobo. */
+
+.fcx {
+  display: grid;
+  gap: var(--pulso-space-5);
+  min-width: 0;
+}
+
+.fcx-bloque {
+  display: grid;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.fcx-bloque h3 {
+  margin: 0;
+  font-size: var(--pulso-type-subtitle-size);
+  color: var(--pulso-text);
+}
+
+.fcx-bloque h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text);
+}
+
+.fcx-bloque h4 em {
+  font-style: normal;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  padding: 1px var(--pulso-space-2);
+  border-radius: 999px;
+}
+
+.fcx-bloque h4 em.is-ok {
+  color: var(--pulso-success-fg);
+  background: var(--pulso-success-bg);
+}
+
+.fcx-bloque h4 em.is-falta {
+  color: var(--pulso-warn-fg);
+  background: var(--pulso-warn-bg);
+}
+
+.fcx-ayuda {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+
+.fcx-nota {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-control-radius);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.fcx-nota.is-error {
+  color: var(--pulso-danger-fg);
+  background: var(--pulso-danger-bg);
+}
+
+.fcx-nota.is-ok {
+  color: var(--pulso-success-fg);
+  background: var(--pulso-success-bg);
+}
+
+.fcx-contrato,
+.fcx-campanas {
+  display: grid;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+.fcx-contrato ul,
+.fcx-campanas ul {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fcx-campanas li {
+  font-size: var(--pulso-type-body-size);
+}
+
+.fcx-campo {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--pulso-space-2);
+  align-items: start;
+}
+
+.fcx-campo > svg {
+  margin-top: 2px;
+}
+
+.fcx-campo.is-ok > svg { color: var(--pulso-success-fg); }
+.fcx-campo.is-tipo > svg { color: var(--pulso-warn-fg); }
+.fcx-campo.is-falta > svg { color: var(--pulso-text-soft); }
+
+.fcx-campo > div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fcx-campo strong {
+  font-size: var(--pulso-type-body-size);
+}
+
+.fcx-campo-nombre,
+.fcx-campo-para {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+
+.fcx-campo.is-falta .fcx-campo-para,
+.fcx-campo.is-tipo .fcx-campo-para {
+  color: var(--pulso-warn-fg);
+}
+
+.fcx-opcionales summary {
+  cursor: pointer;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  color: var(--pulso-text-soft);
+}
+
+.fcx-opcionales ul {
+  margin-top: var(--pulso-space-2);
+}
+
+.fcx-enlace {
+  justify-self: start;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.fcx-kobo {
+  display: grid;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-radius: var(--pulso-radius);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+.fcx-kobo-ficha {
+  display: grid;
+  gap: 2px;
+}
+
+.fcx-kobo-ficha span {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+
+.fcx-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.fcx-caminos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pulso-space-3);
+}
+
+.fcx-camino {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: var(--pulso-space-3);
+  border-radius: var(--pulso-radius);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+.fcx-camino > span {
+  flex: 1 1 auto;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+
+.fcx-camino.is-manual {
+  background: var(--pulso-surface-2);
+}
+
+.fcx-camino-bloqueo {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-warn-fg);
+}
+
+.fcx-vincular {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pulso-space-2);
+  width: 100%;
+}
+
+.fcx-vincular input {
+  min-width: 0;
+  min-height: var(--pulso-control-height-sm);
+  padding: 0 var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-control-radius);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .fcx-caminos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Franja de la tarjeta del formulario. */
+.fcx-franja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  min-width: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.fcx-franja-dato {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  color: var(--pulso-text-soft);
+}
+
+.fcx-franja-dato > span {
+  color: var(--pulso-text);
+  font-weight: 600;
+}
+
+.fcx-franja-dato em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--pulso-warn-fg);
+}
+
+.fcx-franja-dato.is-ok > svg {
+  color: var(--pulso-success-fg);
+}
+
+.fcx-franja-dato.is-aviso > svg {
+  color: var(--pulso-warn-fg);
+}
+
+.fcx-franja-boton {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--module-accent, var(--pulso-primary));
+  cursor: pointer;
+}
+
+.fcx-franja-boton:hover {
+  text-decoration: underline;
+}
+
+/* Material de campo › Formularios de control: una campaña por bloque, un interruptor por formulario. */
+.fcx-tipo {
+  margin-left: 8px;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+}
+
+.fcx-asignacion {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

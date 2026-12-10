@@ -1036,6 +1036,7 @@ export function renderPestana(
           onTraerNuevas={options.onSyncAvance}
           onTraerTodo={options.onSyncKobo ? () => { void options.onSyncKobo?.(); } : undefined}
           onAdministrar={() => options.irA?.({ seccion: "insumos", pestana: "conexiones", panel: "consola" })}
+          onStateChange={options.onStateChange}
         />
       );
     }

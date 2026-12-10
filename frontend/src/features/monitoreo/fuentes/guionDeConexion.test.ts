@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { MonitoreoSource } from "../../../api/client";
-import { guionConEstado, guionDeConexion, piezaPorLaQueSeguir } from "./guionDeConexion";
+import { fuentesDelPapel, guionConEstado, guionDeConexion, piezaPorLaQueSeguir } from "./guionDeConexion";
+import { direccionParaArmarControl, piezaEnFoco, actorEnFoco } from "./abrirConectarFuente";
 
 // El panel de conectar fuente preguntaba «Google Sheets / Kobo / SurveyMonkey»
 // para cualquier estudio. Medido en `acnur_pdm` (family telefónico): ofrecía
@@ -27,6 +28,8 @@ describe("cada modo declara sus piezas, no una lista de proveedores", () => {
       "respuestas",
       // Opcional: sólo la usa Control › Supervisión para publicar sus rondas.
       "supervision",
+      // Opcional: el formulario de control de campo, que se arma en Formularios.
+      "control",
     ]);
   });
 
@@ -42,7 +45,8 @@ describe("cada modo declara sus piezas, no una lista de proveedores", () => {
   });
 
   it("acreditación reparte sus piezas por actor y telefónico no", () => {
-    expect(guionDeConexion("acreditacion").piezas.every((p) => p.porActor)).toBe(true);
+    // El formulario de control es uno para el estudio: lleva el actor como campo, no se conecta por actor.
+    expect(guionDeConexion("acreditacion").piezas.filter((p) => p.papel !== "control").every((p) => p.porActor)).toBe(true);
     expect(guionDeConexion("telefonico").piezas.some((p) => p.porActor)).toBe(false);
   });
 
@@ -129,5 +133,55 @@ describe("piezaPorLaQueSeguir", () => {
     ]);
     expect(piezas.every((p) => p.lista)).toBe(true);
     expect(piezaPorLaQueSeguir(piezas)?.papel).toBe("respuestas");
+  });
+});
+
+describe("el formulario de control de campo", () => {
+  it("cada modo cierra su guion con la pieza de control, opcional y por Kobo", () => {
+    for (const familia of ["telefonico", "acreditacion", "territorial", "aulas_universitarias", "digital_general"]) {
+      const piezas = guionDeConexion(familia).piezas;
+      const control = piezas[piezas.length - 1];
+      expect(control.papel).toBe("control");
+      expect(control.opcional).toBe(true);
+      expect(control.servicios).toEqual(["kobo"]);
+    }
+  });
+
+  it("territorial nombra el consolidado del recorrido y no pide la hoja de ruta, que llega de Hojas de ruta", () => {
+    const piezas = guionDeConexion("territorial").piezas;
+    expect(piezas.map((p) => p.papel)).toEqual(["respuestas", "control"]);
+    expect(piezas[1].titulo).toBe("Consolidado del recorrido de la UMP");
+  });
+
+  it("cuenta como conectada la fuente de auditoría y el formulario de ocurrencias territorial", () => {
+    const sources = [
+      fuente({ id: "a", role: "auditoria" }),
+      fuente({ id: "o", role: "ocurrencias_campo" }),
+      fuente({ id: "r", role: "respuestas" }),
+    ];
+    expect(fuentesDelPapel(sources, "control").map((s) => s.id)).toEqual(["a", "o"]);
+  });
+
+  it("una opcional sin conectar queda lista pero no conectada: el guion no le pone el visto", () => {
+    const { piezas } = guionConEstado("telefonico", []);
+    const control = piezas.find((p) => p.papel === "control")!;
+    expect(control.lista).toBe(true);
+    expect(control.conectada).toBe(false);
+  });
+});
+
+describe("la vuelta desde Formularios", () => {
+  it("arma el formulario en el editor y vuelve al panel abierto en la pieza de control", () => {
+    const destino = direccionParaArmarControl("/monitoreo", "?modo=telefonico&seccion=insumos");
+    const url = new URL(destino, "http://x");
+    expect(url.pathname).toBe("/editor-xlsform");
+    expect(url.searchParams.get("panel")).toBe("nuevo-control");
+    const volver = url.searchParams.get("volver")!;
+    expect(volver.startsWith("/monitoreo?")).toBe(true);
+    const search = volver.slice(volver.indexOf("?"));
+    expect(new URLSearchParams(search).get("panel")).toBe("conectar-fuente");
+    expect(piezaEnFoco(search)).toBe("control");
+    // La pieza no se confunde con un actor.
+    expect(actorEnFoco(search)).toBe("");
   });
 });
