@@ -1,6 +1,8 @@
 import "./theme.css";
 import "./tipografia.css";
 import "./tokens-controles.css";
+/* Tailwind 4 sin preflight y en capa: convive con el CSS propio sin cambiarlo (ver tailwind.css). */
+import "./tailwind.css";
 /* El vocabulario común de movimiento (5 nov 2026): las hojas de features/ nombran sus gestos. */
 import "./movimiento.css";
 /* Continuidad al abrir un módulo y al cambiar de módulo (View Transitions API). */
