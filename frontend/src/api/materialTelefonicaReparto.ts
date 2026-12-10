@@ -10,6 +10,7 @@
 // como `null` y una lista con nombre vacía como `{}` o `[]`.
 
 import { apiFetch, handle, headers } from "./core";
+import { lecturaCompartida } from "./lecturaCompartida";
 
 /** La cuota única cuando la campaña no usa variable de cuota (`.MBR_UNA_CUOTA`). */
 export const CUOTA_UNICA = "Todos los casos";
@@ -177,9 +178,8 @@ export function normalizarConfigDelReparto(valor: unknown): ConfigDelReparto {
 
 export async function apiMaterialTelefonicaReparto(campaignId: string): Promise<ConfigDelReparto> {
   const qs = new URLSearchParams({ id: campaignId });
-  return normalizarConfigDelReparto(
-    await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/telefonica/config?${qs.toString()}`, { headers: headers() })),
-  );
+  const ruta = `/api/recopiladores/campaigns/telefonica/config?${qs.toString()}`;
+  return normalizarConfigDelReparto(await lecturaCompartida(ruta, async () => handle<unknown>(await apiFetch(ruta, { headers: headers() }))));
 }
 
 /** Reemplaza la asignación entera con la revisión leída; responde la configuración con el reparto nuevo. */
