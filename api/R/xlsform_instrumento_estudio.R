@@ -15,9 +15,11 @@
   bases <- s$estudio$bases
   if (!is.list(bases) || !length(bases)) return(NULL)
   for (base in names(bases)) {
-    fid <- as.character(bases[[base]]$xlsform_file_id %||% "")[1]
+    # El formulario publicado, no el adaptado por Codificación (D1, 2026-12-10); el adaptado solo si es lo
+    # único que hay (proyectos sin el original guardado).
+    meta <- estudio_base_recibida(s, bases[[base]], "xlsform")
+    fid <- as.character((meta %||% list())$file_id %||% bases[[base]]$xlsform_file_id %||% "")[1]
     if (is.na(fid) || !nzchar(fid)) next
-    meta <- s$files[[fid]]
     if (!is.list(meta) || !(as.character(meta$kind %||% "")[1] %in% .XLSFORM_KINDS_INSTRUMENTO_ESTUDIO)) next
     conteos <- .overview_instrumento_conteos(s$rp_inst_sources[[base]])
     return(list(

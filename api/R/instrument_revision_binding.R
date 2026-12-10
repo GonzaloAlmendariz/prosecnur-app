@@ -138,7 +138,9 @@ instrument_revision_workbook_from_xlsx <- function(path) {
 #'
 #' @return Lista con `ok`, `hash` y `reason` cuando no se pudo calcular.
 .instrument_revision_base_hash <- function(s, base_meta) {
-  file_id <- .instrument_revision_binding_scalar(base_meta$xlsform_file_id)
+  # Se compara el formulario recibido, no el adaptado por Codificación: codificar no desliga la base de su
+  # revisión publicada (D1, 2026-12-10; `estudio_base_recibida.R`).
+  file_id <- .instrument_revision_binding_scalar(.estudio_base_recibida_fid(s %||% list(), base_meta, "xlsform"))
   meta <- ((s %||% list())$files %||% list())[[file_id]] %||% NULL
   path <- .instrument_revision_binding_scalar((meta %||% list())$path)
   if (!nzchar(file_id) || is.null(meta) || !nzchar(path) || !file.exists(path)) {
