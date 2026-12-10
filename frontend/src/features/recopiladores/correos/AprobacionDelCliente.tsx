@@ -14,7 +14,7 @@ import {
   apiAnotarHitoDeAprobacion, apiAprobacionDelCorreo, apiQuitarHitoDeAprobacion,
   type AprobacionDelCorreo, type TipoDeHito,
 } from "../../../api/materialCorreoAprobacion";
-import { apiMailRevision } from "../../../api/materialMail";
+import { apiMailRevision, apiMailTemplate } from "../../../api/materialMail";
 import { PreviaDelCorreoGuardado } from "./PreviaDelCorreoGuardado";
 import { BandejaDeEntrada } from "./BandejaDeEntrada";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -63,6 +63,9 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
   const [falla, setFalla] = useState<string | null>(null);
   const gen = useGeneracion({ titulo: "Correo para el cliente", modulo: MODULO_MATERIAL, formato: "html", articulo: "el" });
   const [imprimiendo, setImprimiendo] = useState(false);
+  // Los envíos de la campaña, para ver en la vista previa y en la bandeja el que el cliente revisa (2026-12-10).
+  const [envios, setEnvios] = useState<{ send_id: string; label: string }[]>([]);
+  const [envioVisto, setEnvioVisto] = useState<string | null>(null);
   const terminarImpresion = useCallback(() => setImprimiendo(false), []);
   const fallarImpresion = useCallback((causa: string) => { setImprimiendo(false); setFalla(causa); }, []);
 
@@ -76,6 +79,14 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
     }
   }, [campaignId]);
   useEffect(() => { void leer(); }, [leer]);
+  useEffect(() => {
+    let vivo = true;
+    apiMailTemplate(campaignId)
+      .then((p) => { if (vivo) setEnvios(p.sends.map((s) => ({ send_id: s.send_id, label: s.label }))); })
+      // Sin la lista de envíos la vista sigue con la invitación, como antes.
+      .catch(() => { if (vivo) setEnvios([]); });
+    return () => { vivo = false; };
+  }, [campaignId]);
   useEffect(() => { onListo?.(lectura.fase !== "leyendo"); }, [lectura.fase, onListo]);
   useEffect(() => () => onListo?.(false), [onListo]);
 
@@ -107,7 +118,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
   };
 
   const descargar = () => {
-    void gen.ejecutar(async () => archivoParaElKit(await apiMailRevision({ campaign_ids: [campaignId], titulo: `Correo para revisar: ${nombre}` })));
+    void gen.ejecutar(async () => archivoParaElKit(await apiMailRevision({ campaign_ids: [campaignId], titulo: `Correo para revisar: ${nombre}`, envio: "todos" })));
   };
 
   if (lectura.fase === "leyendo") return <p className="rec-apr-nota" role="status">Leyendo la aprobación</p>;
@@ -196,7 +207,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         data-qa-geometry-member
       >
         <div className="rec-apr-version-cuerpo" data-qa-geometry-group="material-campo/correo/revision/aprobacion/cambios" data-qa-geometry-contract="intrinsic">
-        <p className="rec-apr-nota" data-qa-geometry-member>El HTML lleva el correo en computadora y en celular, con la persona de ejemplo, para adjuntarlo al cliente.</p>
+        <p className="rec-apr-nota" data-qa-geometry-member>El HTML lleva cada envío, con su asunto, su fecha y a quién va, en computadora y en celular, con la persona de ejemplo, para adjuntarlo al cliente.</p>
         {/* Los cambios desde la aprobación solo existen si hubo una (Gonzalo 10-12: sin aprobación no se muestran). */}
         {a.estado === "sin_aprobar" ? null : a.cambios.length ? (
           <>
@@ -209,10 +220,17 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         </div>
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
       </Panel>
-      <BandejaDeEntrada campaignId={campaignId} />
+      <BandejaDeEntrada campaignId={campaignId} sendId={envioVisto} />
       </div>
-      {/* Revamp 2026-12-08: lo que el cliente aprueba, a la vista junto a su historial. */}
-      <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que se aprueba" />
+      {/* Revamp 2026-12-08: lo que el cliente aprueba, a la vista junto a su historial. El cliente aprueba cada envío,
+          no solo la invitación: la tarjeta deja elegir cuál se ve (2026-12-10). */}
+      <PreviaDelCorreoGuardado
+        campaignId={campaignId}
+        titulo="El correo que se aprueba"
+        sendId={envioVisto}
+        envios={envios}
+        onSendId={setEnvioVisto}
+      />
       {imprimiendo ? (
         <PruebaParaAprobacion campaignId={campaignId} nombre={nombre} aprobacion={a} alTerminar={terminarImpresion} alFallar={fallarImpresion} />
       ) : null}

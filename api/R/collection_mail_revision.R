@@ -29,6 +29,33 @@
   NULL
 }
 
+#' Todos los envíos de una campaña, uno por columna (Aprobación del cliente).
+#'
+#' La prueba impresa ya llevaba cada envío con su asunto; el HTML solo llevaba el
+#' primer correo, así que el cliente aprobaba la invitación sin ver la apertura,
+#' el asunto ni la fecha de los recordatorios. Cada columna dice el envío, su
+#' fecha prevista y a quién va, que es lo que el cliente aprueba además del texto.
+#' @keywords internal
+.cmail_revision_todos <- function(session, campaign, ejemplo) {
+  tpl <- .cmail_campaign_template_checked(campaign, strict = FALSE)
+  attr(tpl, "problems") <- NULL
+  nombre <- .cmail_one(campaign$name) %||% .cmail_one(campaign$campaign_id)
+  dialecto <- .cmail_platform_of(campaign)
+  lapply(.cmail_sends_of(campaign), function(s) {
+    sp <- .cmail_send_pick(campaign, tpl, .cmail_one(s$send_id))
+    ef <- .cmail_template_for_send(tpl, sp$send)
+    rendered <- collection_mail_render(ef, mode = "preview", dialect = dialecto,
+                                       values = .cmail_synthetic_values(ef, ejemplo),
+                                       images = .cmail_images_resolve(session, ef), marks = FALSE)
+    fecha <- .cmail_one(sp$send$date)
+    audiencia <- .cmail_one(sp$send$audience) %||% "todos"
+    detalle <- c(.cmail_one(sp$send$label) %||% .CMAIL_REVISION_ENVIOS[["primero"]],
+                 if (!is.null(fecha) && nzchar(fecha)) .cmail_leeme_fecha(fecha),
+                 sprintf("para %s", .CMAIL_AUDIENCE_LABELS[[audiencia]] %||% audiencia))
+    list(nombre = nombre, html = rendered$html, subject = rendered$subject, envio = paste(detalle, collapse = ", "))
+  })
+}
+
 #' HTML del correo de una campaña, limpio, para la vista para revisión.
 #' @keywords internal
 .cmail_revision_correo <- function(session, campaign, ejemplo, envio = "primero") {
@@ -131,7 +158,8 @@
 #' Arma la vista para revisión de las campañas pedidas y la deja para descargar.
 #' @param campaign_ids ids de campaña (1 a 6), en el orden de las columnas.
 #' @param ejemplo "femenino" (Ana) o "masculino" (Luis).
-#' @param envio "primero", "recordatorio" o "ultimo" (L17).
+#' @param envio "primero", "recordatorio" o "ultimo" (L17), o "todos": cada envío
+#'   de cada campaña en su columna, con su fecha y a quién va.
 #' @keywords internal
 collection_mail_revision <- function(sid, campaign_ids, ejemplo = "femenino", titulo = NULL, envio = "primero") {
   session <- session_get(sid)
@@ -149,10 +177,14 @@ collection_mail_revision <- function(sid, campaign_ids, ejemplo = "femenino", ti
   ejemplo <- .cmail_one(ejemplo) %||% "femenino"
   if (!(ejemplo %in% names(.CMAIL_EJEMPLOS))) ejemplo <- "femenino"
   envio <- .cmail_one(envio) %||% "primero"
-  if (!(envio %in% names(.CMAIL_REVISION_ENVIOS))) {
-    stop_api(422, "E_COLLECTION_MAIL_REVISION", "El envío es \"primero\", \"recordatorio\" o \"ultimo\".")
+  if (!(envio %in% c(names(.CMAIL_REVISION_ENVIOS), "todos"))) {
+    stop_api(422, "E_COLLECTION_MAIL_REVISION", "El envío es \"primero\", \"recordatorio\", \"ultimo\" o \"todos\".")
   }
-  correos <- lapply(ids, function(id) .cmail_revision_correo(session, por_id[[id]], ejemplo, envio))
+  correos <- if (identical(envio, "todos")) {
+    unlist(lapply(ids, function(id) .cmail_revision_todos(session, por_id[[id]], ejemplo)), recursive = FALSE)
+  } else {
+    lapply(ids, function(id) .cmail_revision_correo(session, por_id[[id]], ejemplo, envio))
+  }
   titulo <- .cmail_one(titulo) %||% "Correos para revisar"
   html <- .cmail_revision_pagina(titulo, correos)
   dir.create(file.path(session$dir, "downloads"), recursive = TRUE, showWarnings = FALSE)

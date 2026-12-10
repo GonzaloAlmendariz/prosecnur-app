@@ -41,6 +41,9 @@
   rows <- draft$rows %||% list()
   draft <- .codif_normalize_legacy_select_one_modes(sid, draft, data_df, source = source)
   rows <- draft$rows %||% list()
+  # Un "Otro" codificado suelto y unido después: sus códigos son de la cerrada (codificacion_absorber_otro.R).
+  codif_absorber_codigos_del_otro(sid, source = source, draft = draft)
+  marcadas_set <- codif_get(sid, "marcadas", source = source) %||% list()
   # Las columnas de opción de una múltiple y las notas no son preguntas que
   # codificar, aunque el formulario derivado de un repeat las declare `text`.
   padres <- vapply(rows, function(r) as.character(r$parent %||% "")[1], character(1))
