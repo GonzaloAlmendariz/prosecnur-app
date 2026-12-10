@@ -219,7 +219,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                       />
                     ) : null}
                     {clave === "revision/prueba" ? (
-                      <ListaDePrueba campaignId={refDeCorreo(campana) ?? campana} hrefEnvios={hrefA("material", "editor", PANEL_CORREO_ENVIOS.id)} onListo={setPruebaLista} />
+                      <ListaDePrueba campaignId={refDeCorreo(campana) ?? campana} onListo={setPruebaLista} />
                     ) : null}
                     {clave === "revision/aprobacion" ? (
                       <AprobacionDelCliente campaignId={refDeCorreo(campana) ?? campana} nombre={nombre} onListo={setAprobacionLista} />

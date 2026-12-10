@@ -175,28 +175,11 @@
   padding: 0;
 }
 
-/* Tarjeta «Mailchimp» (MailchimpPorApi): tres pasos numerados. */
-.rec-mc-pasos {
-  display: grid;
-  gap: var(--pulso-space-3);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.rec-mc-paso {
-  align-items: flex-start;
-  border-top: 1px solid var(--pulso-border);
-  display: grid;
+/* Tarjeta "Mailchimp" del panel Envíos (EnvioEnMailchimp): el estado del envío y los dos enlaces. */
+.rec-mc-acciones {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--pulso-space-2);
-  grid-template-columns: 20px minmax(0, 1fr);
-  padding-top: var(--pulso-space-3);
-}
-
-.rec-mc-paso-cuerpo {
-  display: grid;
-  gap: var(--pulso-space-2);
-  min-width: 0;
 }
 
 .rec-mc-avance {
@@ -224,23 +207,6 @@
   .rec-mc-barra-relleno {
     transition: none;
   }
-}
-
-.rec-mc-abrir {
-  align-items: center;
-  color: var(--pulso-primary);
-  display: inline-flex;
-  font-weight: var(--pulso-weight-semibold);
-  gap: 4px;
-  justify-content: center;
-  justify-self: center;
-  margin-top: 2px;
-}
-
-.rec-mc-abrir:focus-visible {
-  border-radius: 4px;
-  outline: var(--mov-foco, 2px solid var(--pulso-primary));
-  outline-offset: 2px;
 }
 
 .rec-mc-nota {

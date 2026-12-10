@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// En la bandeja de entrada: asunto y texto de vista previa del envío pedido, remitente del panel Envíos o el aviso
-// de que falta, y el error del backend dentro de la tarjeta.
+// En la bandeja de entrada: asunto y texto de vista previa del envío pedido, remitente del estudio (Entrega, paso
+// Remitente) o el aviso de que falta, y el error del backend dentro de la tarjeta.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,8 @@ import { BandejaDeEntrada } from "./BandejaDeEntrada";
 
 const api = vi.hoisted(() => ({ apiMailPreview: vi.fn() }));
 vi.mock("../../../api/materialMail", () => api);
+const ruta = vi.hoisted(() => ({ apiEstadoDeLaRuta: vi.fn() }));
+vi.mock("../../../api/mailchimpRuta", () => ruta);
 
 let host: HTMLDivElement;
 let root: Root;
@@ -21,6 +23,8 @@ beforeEach(() => {
   root = createRoot(host);
   window.localStorage.clear();
   api.apiMailPreview.mockReset();
+  ruta.apiEstadoDeLaRuta.mockReset();
+  ruta.apiEstadoDeLaRuta.mockResolvedValue({ remitente: { from_name: "", reply_to: "" } });
 });
 
 afterEach(() => {
@@ -28,8 +32,8 @@ afterEach(() => {
   host.remove();
 });
 
-async function montar(sendId: string | null = null) {
-  await act(async () => { root.render(<BandejaDeEntrada campaignId="c1" sendId={sendId} />); });
+async function montar(sendId: string | null = null, remitente?: string | null) {
+  await act(async () => { root.render(<BandejaDeEntrada campaignId="c1" sendId={sendId} remitente={remitente} />); });
   await act(async () => { await Promise.resolve(); });
 }
 
@@ -41,15 +45,25 @@ describe("BandejaDeEntrada", () => {
     expect(host.textContent).toContain("Encuesta 2026");
     expect(host.textContent).toContain("Toma 10 minutos");
     expect(host.textContent).toContain("Remitente sin definir");
-    expect(host.textContent).toContain("panel Envíos");
+    expect(host.textContent).toContain("Entrega, Envío por Mailchimp, paso Remitente");
   });
 
-  it("usa el remitente guardado en el equipo", async () => {
-    window.localStorage.setItem("pulso.correos.mailchimp.remitente", JSON.stringify({ from_name: "Equipo de encuestas", reply_to: "a@b.pe" }));
+  it("usa el remitente del estudio, no el que quedó en el navegador", async () => {
+    window.localStorage.setItem("pulso.correos.mailchimp.remitente", JSON.stringify({ from_name: "Otro equipo", reply_to: "a@b.pe" }));
+    ruta.apiEstadoDeLaRuta.mockResolvedValue({ remitente: { from_name: "Equipo de encuestas", reply_to: "a@b.pe" } });
     api.apiMailPreview.mockResolvedValue({ subject: "S", preheader: "P", html: "" });
     await montar();
+    expect(ruta.apiEstadoDeLaRuta).toHaveBeenCalledWith("c1", expect.anything());
     expect(host.textContent).toContain("Equipo de encuestas");
+    expect(host.textContent).not.toContain("Otro equipo");
     expect(host.textContent).not.toContain("Remitente sin definir");
+  });
+
+  it("con el remitente dado no vuelve a leer la campaña", async () => {
+    api.apiMailPreview.mockResolvedValue({ subject: "S", preheader: "P", html: "" });
+    await montar(null, "Calidad académica");
+    expect(ruta.apiEstadoDeLaRuta).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Calidad académica");
   });
 
   it("deja el error dentro de la tarjeta", async () => {

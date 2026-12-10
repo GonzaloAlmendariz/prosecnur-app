@@ -137,7 +137,7 @@ export function campanaDeCorreo(c: MailCampaignSummary): CampanaMaterial {
       envios: c.sends.length,
       bloques: c.blocks,
       recipients_loaded: c.recipients_loaded,
-      envios_detalle: c.sends.map((s) => ({ send_id: s.send_id, label: s.label, last_export_at: null, last_export_platform: null })),
+      envios_detalle: c.sends.map((s) => ({ send_id: s.send_id, label: s.label, last_export_at: null, last_export_platform: null, borrador_at: null })),
     },
   };
 }
@@ -175,7 +175,7 @@ export function conCorreosVivos(registro: RegistroDeCampanas, correos: readonly 
           ...proyectada.estado,
           envios_detalle: proyectada.estado.envios_detalle.map((e) => {
             const anterior = detalle.get(e.send_id);
-            return anterior ? { ...e, last_export_at: anterior.last_export_at, last_export_platform: anterior.last_export_platform } : e;
+            return anterior ? { ...e, last_export_at: anterior.last_export_at, last_export_platform: anterior.last_export_platform, borrador_at: anterior.borrador_at } : e;
           }),
         }
         : proyectada.estado,
@@ -339,12 +339,19 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
     if (!estado || estado.tipo !== "correo") {
       return { estado: "En preparación", tono: "activo", avance: null, hechos: [], cifras: [], envios: [] };
     }
-    const exportados = estado.envios_detalle.filter((e) => e.last_export_at).length;
+    // En Mailchimp un envío sale cuando su borrador está creado (Entrega › Envío por Mailchimp; el Send se pulsa
+    // allá); exportar el paquete es la salida de SurveyMonkey y de las campañas de Mailchimp hechas antes de la ruta.
+    // Con un borrador creado, la tarjeta cuenta borradores (y un envío exportado como paquete también cuenta).
+    const porMailchimp = estado.platform === "mailchimp" && estado.envios_detalle.some((e) => e.borrador_at);
+    const salida = (e: (typeof estado.envios_detalle)[number]) => (porMailchimp ? e.borrador_at ?? e.last_export_at : e.last_export_at);
+    const exportados = estado.envios_detalle.filter((e) => salida(e)).length;
     const todos = estado.envios_detalle.length > 0 && exportados === estado.envios_detalle.length;
     // Los envíos van uno por línea con su estado; aquí, la salida y el tamaño.
     const envios = estado.envios_detalle.map((e) => {
-      const cuando = e.last_export_at ? fechaCorta(e.last_export_at) : null;
-      return { label: e.label, exportado: Boolean(cuando), texto: cuando ? `exportado ${cuando}` : "pendiente" };
+      const at = salida(e);
+      const cuando = at ? fechaCorta(at) : null;
+      const verbo = porMailchimp && e.borrador_at ? "borrador" : "exportado";
+      return { label: e.label, exportado: Boolean(cuando), texto: cuando ? `${verbo} ${cuando}` : "pendiente" };
     });
     // Revamp 2026-12-08: los envíos y los bloques como cifras, y los exportados como avance sobre los envíos.
     const total = estado.envios_detalle.length;
@@ -354,9 +361,13 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
         { valor: estado.bloques, rotulo: estado.bloques === 1 ? "bloque" : "bloques" },
       ],
       envios,
-      estado: todos ? "Exportada" : exportados ? "Exportada en parte" : "En preparación",
+      estado: porMailchimp
+        ? (todos ? "Borradores en Mailchimp" : exportados ? "Borradores en parte" : "En preparación")
+        : (todos ? "Exportada" : exportados ? "Exportada en parte" : "En preparación"),
       tono: todos ? "listo" : "activo",
-      avance: total > 0 ? { actual: exportados, total, rotulo: total === 1 ? "envío exportado" : "envíos exportados" } : null,
+      avance: total > 0
+        ? { actual: exportados, total, rotulo: porMailchimp ? (total === 1 ? "envío con borrador en Mailchimp" : "envíos con borrador en Mailchimp") : (total === 1 ? "envío exportado" : "envíos exportados") }
+        : null,
       hechos: [`Sale por ${NOMBRE_DE_PLATAFORMA[estado.platform]}`],
     };
   }

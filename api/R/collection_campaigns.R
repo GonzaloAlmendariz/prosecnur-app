@@ -175,9 +175,26 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   !identical(.cmail_template_material(tpl), .cmail_template_material(builtin))
 }
 
+# Borradores creados en Mailchimp desde Entrega › Envío por Mailchimp, por envío (`send_id` -> fecha ISO). Se leen
+# del registro de la ruta en `mail_seguimiento` (viaja en el .pulso); el estado vivo en Mailchimp (programado,
+# enviado) lo lee la ruta al abrirse, no la lista de campañas, que no llama a Mailchimp.
+.mcamp_correo_borradores <- function(session, campaign_id) {
+  cfg <- session$mail_seguimiento
+  if (!is.list(cfg) || !identical(cfg$schema, .MSEG_SCHEMA)) return(list())
+  b <- (.mruta_de(cfg, campaign_id))$borradores
+  if (!is.list(b)) return(list())
+  out <- list()
+  for (id in names(b)) {
+    at <- .cmail_one(b[[id]]$at)
+    if (!is.null(at) && !is.na(at) && nzchar(at)) out[[id]] <- at
+  }
+  out
+}
+
 .mcamp_correo_estado <- function(session, campaign) {
   summary <- .cmail_campaign_summary(session, campaign)
   sends <- .cmail_sends_of(campaign)
+  borradores <- .mcamp_correo_borradores(session, campaign$campaign_id)
   list(
     platform = summary$platform,
     envios = length(sends),
@@ -186,7 +203,8 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
     envios_detalle = lapply(sends, function(x) list(
       send_id = x$send_id, label = x$label %||% "",
       last_export_at = .cmail_one(x$last_export_at) %||% NA_character_,
-      last_export_platform = .cmail_one(x$last_export_platform) %||% NA_character_
+      last_export_platform = .cmail_one(x$last_export_platform) %||% NA_character_,
+      borrador_at = borradores[[x$send_id]] %||% NA_character_
     ))
   )
 }
