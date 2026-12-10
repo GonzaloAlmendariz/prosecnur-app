@@ -1,5 +1,4 @@
-// Envíos por ronda: los envíos del plan del estudio como sobres apilados, una ronda a la vez (prototipo aprobado
-// por Gonzalo el 10-12: "caja de sobres"). Las pestañas son las rondas (la invitación, cada recordatorio y lo
+// Envíos por ronda: los envíos del plan del estudio como sobres apilados en una caja, una ronda a la vez. Las pestañas son las rondas (la invitación, cada recordatorio y lo
 // enviado fuera del plan); en cada una, un sobre por público con su fecha, su estado y cuántos lo recibieron. El
 // sobre bajo el puntero se abre y deja ver su detalle; al elegirlo, a la derecha sale la carta con el correo.
 //
@@ -27,6 +26,9 @@ const ARRIBA = 10;
 const FRENTE = 14;
 const DESPLAZAMIENTO = 36;
 
+/** Un id válido en HTML a partir de la clave del sobre (lleva el nombre del público, que puede tener espacios). */
+const idDelSobre = (clave: string) => `rec-sobre-${clave.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+
 const reducido = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
 export function EnviosPorRonda({ plan, ir }: Props) {
@@ -45,10 +47,13 @@ export function EnviosPorRonda({ plan, ir }: Props) {
   if (!pila.current) pila.current = new PilaConResorte(reducido);
   useEffect(() => () => pila.current?.detener(), []);
 
-  // Si el plan cambia y la ronda abierta ya no existe, se abre la que corresponde.
+  // Si el plan cambia y la ronda o el sobre abiertos ya no existen, se abren los que corresponden.
   useEffect(() => {
-    if (!rondas.some((r) => r.clave === ronda)) setRonda(rondaInicial(rondas, plan.hoy));
-  }, [rondas, ronda, plan.hoy]);
+    const r = rondas.find((x) => x.clave === ronda) ?? rondas.find((x) => x.clave === rondaInicial(rondas, plan.hoy));
+    if (!r) return;
+    if (r.clave !== ronda) setRonda(r.clave);
+    if (!r.sobres.some((x) => x.clave === elegido)) setElegido(sobreInicial(r)?.clave ?? null);
+  }, [rondas, ronda, elegido, plan.hoy]);
 
   const sobres = actual?.sobres ?? [];
   const foco = sobres.findIndex((s) => s.clave === (encima ?? elegido));
@@ -134,14 +139,7 @@ export function EnviosPorRonda({ plan, ir }: Props) {
     <section className="rec-rondas" aria-label="Envíos por ronda" data-qa-geometry-group="material-campo/plan-del-estudio/envios-por-ronda" data-qa-geometry-contract="intrinsic">
       <h3 className="rec-rondas-titulo">Envíos por ronda</h3>
       <div className="rec-rondas-cuerpo">
-        <div
-          className="rec-rondas-caja"
-          tabIndex={0}
-          role="listbox"
-          aria-label={`${actual.rotulo}: ${conteo(sobres.length)}`}
-          aria-activedescendant={encima ?? elegido ?? undefined}
-          onKeyDown={teclas}
-        >
+        <div className="rec-rondas-caja">
           <div className="rec-rondas-pestanas" role="tablist" aria-label="Rondas" data-gliding-opt-out="separadores de la caja: la pestaña elegida sube, sin indicador deslizante">
             {rondas.map((r) => (
               <button key={r.clave} type="button" role="tab" aria-selected={r.clave === ronda} tabIndex={-1} data-gliding-opt-out="separador de la caja" onClick={() => irARonda(r.clave)}>
@@ -159,6 +157,11 @@ export function EnviosPorRonda({ plan, ir }: Props) {
           <div
             ref={pozo}
             className="rec-rondas-pozo"
+            tabIndex={0}
+            role="listbox"
+            aria-label={`${actual.rotulo}: ${conteo(sobres.length)}. Flechas arriba y abajo para recorrer, izquierda y derecha para cambiar de ronda`}
+            aria-activedescendant={(() => { const c = encima ?? elegido; return c ? idDelSobre(c) : undefined; })()}
+            onKeyDown={teclas}
             data-clic-delegado="el pozo elige el sobre bajo el puntero; con teclado se elige desde la caja (flechas y Enter)"
             style={{ height: alto }}
             onPointerMove={(e: PointerEvent) => { if (e.pointerType !== "touch") setEncima(enY(e.clientY)); }}
@@ -210,7 +213,7 @@ function Sobre({ sobre: s, visible, abierto, encima, elegido, capa, nodo }: Prop
   const clases = ["rec-sobre", `is-${s.tono}`, visible ? "" : "is-oculto", abierto ? "is-abierto" : "", encima ? "is-encima" : "", elegido ? "is-elegido" : ""].filter(Boolean).join(" ");
   const cuando = s.dia ? `${fechaDia(s.dia)}${s.hora ? `, ${s.hora}` : ""}` : "Sin fecha";
   return (
-    <div ref={nodo} id={s.clave} className={clases} style={{ zIndex: capa }} role="option" aria-selected={elegido} aria-hidden={!visible} aria-label={`${s.nombre} a ${s.publico}, ${cuando}, ${ROTULO_DEL_TONO[s.tono]}`}>
+    <div ref={nodo} id={idDelSobre(s.clave)} className={clases} style={{ zIndex: capa }} role="option" aria-selected={elegido} aria-hidden={!visible} aria-label={`${s.nombre} a ${s.publico}, ${cuando}, ${ROTULO_DEL_TONO[s.tono]}`}>
       <div className="rec-sobre-tope">
         <div className="rec-sobre-l1">
           <span className="rec-sobre-punto" aria-hidden />

@@ -29,7 +29,7 @@
   min-width: 0;
   border-radius: var(--pulso-radius-card);
 }
-.rec-rondas-caja:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+.rec-rondas-pozo:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 
 .rec-rondas-pestanas {
   display: flex;
