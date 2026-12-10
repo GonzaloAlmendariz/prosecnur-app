@@ -1844,7 +1844,7 @@ export function normalizeMailRevision(raw: unknown, porDefecto: string, falta: s
 }
 
 /** Qué envío de cada campaña muestra la vista para revisión (L17), sin numerar. */
-export const MAIL_REVISION_ENVIOS = ["primero", "recordatorio", "ultimo"] as const;
+export const MAIL_REVISION_ENVIOS = ["primero", "recordatorio", "ultimo", "todos"] as const;
 export type MailRevisionEnvio = (typeof MAIL_REVISION_ENVIOS)[number];
 
 export async function apiMailRevision(input: {
