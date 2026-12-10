@@ -175,6 +175,15 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
   bajas <- con_llave(snapshot$bajas, c("campaign_id", "token", "fecha", "motivo"))
   quejas <- con_llave(snapshot$quejas, c("campaign_id", "token", "fecha"))
   limpiados <- con_llave(snapshot$limpiados, c("token", "fecha", "motivo"))
+  # Envíos de otro estudio o pruebas en una audiencia compartida (monitoreo_mailchimp_estudio.R): fuera.
+  ajenos <- .mcm_envios_ajenos(personas, personas$actor, registro, hay_universo = any(nzchar(universo$llave)))
+  titulos_ajenos <- vapply(envios[intersect(ajenos, names(envios))], function(e) .mcm_chr(e$titulo), character(1))
+  if (length(ajenos)) {
+    envios <- envios[setdiff(names(envios), ajenos)]
+    personas <- personas[!personas$campaign_id %in% ajenos, , drop = FALSE]
+    bajas <- bajas[!bajas$campaign_id %in% ajenos, , drop = FALSE]
+    quejas <- quejas[!quejas$campaign_id %in% ajenos, , drop = FALSE]
+  }
   atribucion <- .mcm_atribuir(personas, universo, envios)
   atribuidas_a <- function(id) names(atribucion)[atribucion == id]
 
@@ -189,13 +198,18 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
     atr <- atribuidas_a(id)
     actores <- sort(table(p$actor), decreasing = TRUE)
     actor <- if (length(actores)) names(actores)[[1L]] else ""
+    # Destinatarios tomados de la medición de envíos (monitoreo_mailchimp_estudio.R): no hay aperturas por persona.
+    de_medicion <- identical(.mcm_chr(e$destinatarios_de), "medicion")
     por_actor <- if (length(actores) > 1L) {
       lapply(names(actores), function(a) {
         pa <- p[p$actor == a, , drop = FALSE]
-        c(list(actor = a), .mcm_cifras(pa, b, q, atr), list(aperturas_sin_proxy = NA_integer_))
+        cif <- .mcm_cifras(pa, b, q, atr)
+        if (de_medicion) { cif$aperturas <- NA_integer_; cif$tasa_apertura <- NA_real_ }
+        c(list(actor = a), cif, list(aperturas_sin_proxy = NA_integer_))
       })
     } else list()
     cifras <- .mcm_cifras(p, b, q, atr)
+    if (de_medicion) cifras$aperturas <- .mcm_int(e$aperturas_sin_proxy)
     # Sin destinatarios leídos (la lectura aún no bajó el detalle), el reporte
     # agregado de Mailchimp manda.
     if (!nrow(p)) {
@@ -213,7 +227,7 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
            etiqueta = .mcm_chr(e$etiqueta), tipo = .mcm_chr(e$tipo, "invitacion"), orden = 0L, actor = actor,
            # Envío del plan de Material de campo al que pertenece (vacío si se armó a mano en Mailchimp).
            campana = .mcm_chr(plan$campaign_id), send_id = .mcm_chr(plan$send_id), rotulo = .mcm_chr(plan$label),
-           grupo = .mcm_chr(plan$grupo)),
+           grupo = .mcm_chr(plan$grupo), destinatarios_de = .mcm_chr(e$destinatarios_de)),
       utils::modifyList(cifras, list(tasa_apertura = .mcm_tasa(.mcm_int(e$aperturas_sin_proxy), cifras$entregados))),
       list(aperturas_sin_proxy = .mcm_int(e$aperturas_sin_proxy), por_actor = por_actor)
     )
@@ -243,7 +257,10 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
     }
     pos <- suppressWarnings(as.integer(plan$posicion %||% NA_integer_))
     envios_out[[i]]$orden <- if (!is.na(pos) && pos >= 1L) pos else previa
+    # Sin plan, un título que dice "recordatorio" manda sobre el orden (el primero leído de un público puede ser
+    # un recordatorio si la invitación salió antes de conectar la audiencia).
     envios_out[[i]]$tipo <- if (!is.null(plan) && nzchar(.mcm_chr(plan$kind))) .mcm_chr(plan$kind)
+                            else if (grepl("recordatorio", e$titulo, ignore.case = TRUE)) "recordatorio"
                             else if (envios_out[[i]]$orden == 1L) "invitacion" else "recordatorio"
   }
 
@@ -308,6 +325,13 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
                                 format(sin_token, big.mark = ","), if (sin_token == 1L) "" else "s"))
   }
   if (!nrow(universo)) avisos <- c(avisos, "Monitoreo todavía no tiene el universo cruzado: sincroniza las fuentes para ver los públicos.")
+  if (length(ajenos)) {
+    muestra <- utils::head(unname(titulos_ajenos[nzchar(titulos_ajenos)]), 3L)
+    avisos <- c(avisos, sprintf("%d %s de la audiencia %s a personas que en su mayoría no están en el universo del estudio (otro estudio o pruebas) y no se %s%s.",
+                                length(ajenos), if (length(ajenos) == 1L) "envío" else "envíos", if (length(ajenos) == 1L) "fue" else "fueron",
+                                if (length(ajenos) == 1L) "cuenta" else "cuentan",
+                                if (length(muestra)) paste0(": ", paste(sprintf("\"%s\"", muestra), collapse = ", ")) else ""))
+  }
 
   list(
     publicos = publicos,
