@@ -194,3 +194,30 @@
 
 .rec-plan-canal:hover { border-color: var(--pulso-border-strong); background: var(--pulso-surface-2); }
 .rec-plan-canal:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+
+/* — Rendimiento por envío: una fila por envío o ronda, aporte con escala común por público — */
+.rec-efe { margin-top: var(--pulso-space-4); display: flex; flex-direction: column; gap: var(--pulso-space-2); }
+.rec-efe-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-3); flex-wrap: wrap; }
+.rec-efe-cabeza h3 { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
+.rec-efe-envio { display: inline-flex; align-items: center; gap: var(--pulso-space-2); min-width: 0; }
+.rec-efe-envio > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.rec-efe-envio strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-efe-envio small { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
+.rec-efe-marca {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--pulso-primary);
+  background: var(--pulso-primary-soft);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--pulso-text);
+}
+.rec-efe-marca.is-fuera { border-style: dotted; color: var(--pulso-primary); }
+.rec-efe-aporte { display: flex; align-items: center; gap: var(--pulso-space-2); width: 100%; }
+.rec-efe-pista { flex: 1; height: 8px; border-radius: 4px; background: var(--pulso-surface-2); overflow: hidden; }
+.rec-efe-pista > i { display: block; height: 100%; border-radius: inherit; background: var(--pulso-primary); }
+.rec-efe-aporte-cifra { flex: none; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }

@@ -149,3 +149,78 @@ test_that("estudio armado en Mailchimp fuera de la app: rondas por día, grupos 
   expect_identical(est$rondas_mailchimp, 2L)
 })
 
+
+# --- Efectividad por envío y ronda (collection_campaigns_efectividad.R) --------------------------------------------
+
+.ccj_universo <- function(sid) {
+  s <- session_get(sid)
+  fila <- function(tok, actor, at = "") list(case_key = paste0("codigo:", tok), actor = actor,
+                                              counts_in_advance = nzchar(at), response_datetime = at)
+  s$monitoreo_dashboard_cache <- list(acreditacion_reports = list(internal_queries = list(case_rollup = list(
+    fila("E1", "Estudiantes", "2026-10-30T10:00:00"), fila("E2", "Estudiantes"), fila("E3", "Estudiantes"),
+    fila("E4", "Estudiantes", "2026-11-03T20:00:00"),
+    fila("D1", "Docentes", "2026-11-07T10:00:00"), fila("D2", "Docentes")
+  ))))
+  per <- function(cid, tok, abrio = FALSE, clic = FALSE, clic_at = "") {
+    data.frame(campaign_id = cid, token = tok, entrega = "", abrio = abrio, clic = clic, clic_at = clic_at, stringsAsFactors = FALSE)
+  }
+  s$monitoreo_mailchimp$envios$multi <- .ccj_envio("Recordatorio a todos", "2026-11-06T08:00:00+00:00", "Estudiantes, Docentes", 2L)
+  s$monitoreo_mailchimp$personas <- rbind(
+    per("inv_e", "E1", TRUE, TRUE, "2026-10-29T09:00:00"), per("inv_e", "E2", TRUE), per("inv_e", "E3"), per("inv_e", "E4"),
+    per("r1_a", "E3"), per("r1_a", "E4", TRUE), per("r1_b", "E2"),
+    per("multi", "E3"), per("multi", "D1", TRUE)
+  )
+  .session_env[[sid]] <- s
+  invisible(sid)
+}
+
+test_that("sin universo de Monitoreo: recibieron sale del reporte de Mailchimp y no hay respuestas atribuidas", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .ccj_leido(sid)
+  g <- collection_campaigns_conjunto(sid)
+  expect_identical(g$efectividad_fuente, "sin_universo")
+  r1 <- g$publicos[[1]]$envios[[2]]$efectividad
+  expect_identical(r1$recibieron, 610L)
+  expect_true(is.na(r1$respondieron))
+  expect_true(is.na(r1$aporte))
+  expect_null(g$publicos[[1]]$envios[[3]]$efectividad)
+})
+
+test_that("con universo: cifras de Monitoreo por público, grupos sumados y una ronda a dos públicos repartida", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .ccj_leido(sid); .ccj_universo(sid)
+  g <- collection_campaigns_conjunto(sid)
+  expect_identical(g$efectividad_fuente, "monitoreo")
+  est <- g$publicos[[1]]
+  expect_identical(est$base_alcanzable, 4L)
+  inv <- est$envios[[1]]$efectividad
+  expect_identical(c(inv$recibieron, inv$abrieron, inv$clic, inv$respondieron), c(4L, 2L, 1L, 1L))
+  expect_equal(inv$aporte, 0.25)
+  r1 <- est$envios[[2]]$efectividad
+  expect_identical(c(r1$recibieron, r1$respondieron), c(3L, 1L))
+  # La ronda del 6 de noviembre llevaba las dos etiquetas: a cada público, lo suyo.
+  doc <- g$publicos[[2]]
+  dias <- vapply(doc$fuera_del_plan, `[[`, "", "dia")
+  expect_identical(dias, c("2026-11-04", "2026-11-06"))
+  d6 <- doc$fuera_del_plan[[2]]$efectividad
+  expect_identical(c(d6$recibieron, d6$abrieron, d6$respondieron), c(1L, 1L, 1L))
+  expect_equal(d6$aporte, 0.5)
+  e6 <- est$fuera_del_plan[[which(vapply(est$fuera_del_plan, `[[`, "", "dia") == "2026-11-06")]]$efectividad
+  expect_identical(c(e6$recibieron, e6$respondieron), c(1L, 0L))
+  # Sin destinatarios leídos (el envío a Docentes del 4) manda el reporte agregado.
+  expect_identical(doc$fuera_del_plan[[1]]$efectividad$recibieron, 120L)
+})
+
+test_that("audiencia compartida: un envío con la etiqueta 'Docentes' a destinatarios de otro estudio no se cuenta", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .ccj_leido(sid); .ccj_universo(sid)
+  s <- session_get(sid)
+  s$monitoreo_mailchimp$envios$otro_estudio <- .ccj_envio("Docentes DCI", "2026-11-10T08:00:00+00:00", "Docentes", 3L)
+  s$monitoreo_mailchimp$personas <- rbind(s$monitoreo_mailchimp$personas, data.frame(
+    campaign_id = "otro_estudio", token = c("X1", "X2", "D2"), entrega = "", abrio = FALSE, clic = FALSE, clic_at = "",
+    stringsAsFactors = FALSE))
+  .session_env[[sid]] <- s
+  g <- collection_campaigns_conjunto(sid)
+  expect_identical(g$de_otro_estudio, 1L)
+  expect_false("2026-11-10" %in% vapply(g$publicos[[2]]$fuera_del_plan, `[[`, "", "dia"))
+})
