@@ -84,7 +84,7 @@ export function construirMetas(dashboard: MonitoreoAulasDashboard | null): Model
     if (Number.isFinite(metaDelPlan) && metaDelPlan > 0) {
       return {
         estado: "sin-diseno",
-        causa: `Sin cuotas por variable en Cálculo de muestra. La meta de ${Math.round(metaDelPlan).toLocaleString("es-PE")} válidas sale del plan de aulas.`,
+        causa: `Sin cuotas por variable en Cálculo de muestra. La meta de ${fmt(Math.round(metaDelPlan))} válidas sale del plan de aulas.`,
       };
     }
     return { estado: "sin-diseno", causa: "El estudio todavía no tiene metas del diseño: se fijan en Cálculo de muestra." };
