@@ -30,7 +30,7 @@ import { ContactosVista } from "../correos/contactos/ContactosVista";
 import { CorreosEditor } from "../correos/CorreosEditor";
 import { resolverSeccionCorreo, SECCIONES_DEL_CORREO, PESTANAS_DEL_CORREO_POR_SECCION, type SeccionCorreo } from "../correos/navegacionCorreo";
 import type { Llegada } from "../correos/llegada";
-import { PANEL_CORREO_DESTINATARIOS, PANEL_CORREO_ENVIOS } from "../correos/panelesCorreos";
+import { PANEL_CORREO_ENVIOS } from "../correos/panelesCorreos";
 import { TraspasoCorreo } from "../correos/TraspasoCorreo";
 import { EnvioPorMailchimp } from "../correos/ruta/EnvioPorMailchimp";
 import type { AccionesDeCampanas } from "../correos/useCampanas";
@@ -106,9 +106,9 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
     [hrefA, navigate],
   );
 
-  // "Importar" llega con el selector de archivo abierto; "Revisar la lista" solo abre Personas.
+  // "Importar" llega a Contactos con el selector de archivo abierto; sin él, solo a Contactos.
   const irAImportar = useCallback(
-    (abrirSelector = true) => irA("preparacion", "editor", PANEL_CORREO_DESTINATARIOS.id, abrirSelector ? { abrirSelectorDeLista: true } : undefined),
+    (abrirSelector = true) => irA("preparacion", "contactos", undefined, abrirSelector ? { abrirSelectorDeLista: true } : undefined),
     [irA],
   );
   const actualizar = useCallback(() => {
@@ -189,6 +189,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                 onStateRefresh={onStateRefresh}
                 campanasAcc={campanasAcc}
                 exportados={exportados}
+                hrefContactos={hrefA("preparacion", "contactos")}
               />
             </section>
             {!esEditor ? (

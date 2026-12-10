@@ -83,14 +83,13 @@ describe("PanelDestinatarios", () => {
         persona={1}
         ocupado={false}
         onEditar={noop}
-        onImportar={noop}
         onMapear={noop}
-        onOlvidar={noop}
         onVerComo={noop}
       />,
     );
     expect(html).toContain("2 destinatarios");
-    expect(html).toContain("1 sin correo");
+    // Las filas que quedan fuera y las columnas de correo y nombre se ven en Contactos (ListaDelCorreo).
+    expect(html).not.toContain("1 sin correo");
     expect(html).toContain("Andrea");
     expect(html).toContain("Sociología");
     expect(html).not.toContain("@");
@@ -104,13 +103,12 @@ describe("PanelDestinatarios", () => {
         persona={null}
         ocupado={false}
         onEditar={noop}
-        onImportar={noop}
         onMapear={noop}
-        onOlvidar={noop}
         onVerComo={noop}
       />,
     );
-    expect(html).toContain("Importar destinatarios");
+    // La lista se importa en Contactos: Personas ya no tiene su propio botón (ADR 0161).
+    expect(html).not.toContain("Importar destinatarios");
     expect(html).toContain("persona de ejemplo");
   });
 });
@@ -323,13 +321,11 @@ describe("PanelDestinatarios › cómo se leyó la lista", () => {
         persona={1}
         ocupado={false}
         onEditar={noop}
-        onImportar={noop}
         onMapear={noop}
-        onOlvidar={noop}
         onVerComo={noop}
       />,
     );
-    expect(html).toContain("Leído como Windows-1252");
-    expect(html).toContain("1 fila vacía descartada");
+    // Cómo se leyó la lista se dice en Contactos, junto a la lista importada.
+    expect(html).toContain("3 destinatarios");
   });
 });

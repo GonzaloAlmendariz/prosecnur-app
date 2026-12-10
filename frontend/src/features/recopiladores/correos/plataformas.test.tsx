@@ -141,9 +141,7 @@ describe('"Exportar ▾" por plataforma (F7)', () => {
         ocupado={false}
         dialecto="surveymonkey"
         onEditar={noop}
-        onImportar={noop}
         onMapear={noop}
-        onOlvidar={noop}
         onVerComo={noop}
       />,
     );
@@ -168,7 +166,7 @@ describe('"Exportar ▾" por plataforma (F7)', () => {
     expect(html).toContain("Plantilla para importar en Mailchimp");
     const personas = renderToStaticMarkup(
       <PanelDestinatarios template={PLANTILLA} destinatarios={null} persona={null} ocupado={false}
-        onEditar={noop} onImportar={noop} onMapear={noop} onOlvidar={noop} onVerComo={noop} />,
+        onEditar={noop} onMapear={noop} onVerComo={noop} />,
     );
     expect(personas).toContain("Etiqueta de Mailchimp de");
     // #5 (QA e10): ni títulos ni nombres accesibles con la sintaxis de la plataforma o del motor.

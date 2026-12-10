@@ -179,12 +179,12 @@ describe("Quién respondió", () => {
     expect(html).not.toContain("Actualizar todas las campañas");
   });
 
-  it("campañas sin contactos: lo dice y lleva a importar la lista en Personas", () => {
+  it("campañas sin contactos: lo dice y lleva a importar la lista en Contactos", () => {
     const e = estado(2);
     const sin = { ...e, campanas: e.campanas.map((c) => ({ ...c, contactos: false })) };
     const html = pintar(<QuienRespondio />, sin);
     expect(texto(html)).toContain("Ninguna campaña tiene contactos");
-    expect(html).toContain("seccion=preparacion&amp;pestana=editor&amp;panel=correo-destinatarios");
+    expect(html).toContain("seccion=preparacion&amp;pestana=contactos");
     expect(texto(html)).toContain("Importar la lista");
   });
 
@@ -323,7 +323,7 @@ describe("Correo personal", () => {
     const sinColumnas = estado(1, {}, { campanas: [{ campaign_id: "c1", publico: "Público 1", columna: "", candidatas: [] }] });
     const html = pintar(<CorreoPersonal />, sinColumnas);
     expect(texto(html)).toContain("Ninguna lista trae una columna con correos personales");
-    expect(html).toContain("panel=correo-destinatarios");
+    expect(html).toContain("pestana=contactos");
     expect(texto(html)).toContain("Importar la lista");
   });
 
