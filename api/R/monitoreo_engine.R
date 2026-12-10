@@ -7930,22 +7930,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
   ""
 }
 
-.monitoreo_territorial_read_block_sf <- function(ubigeo) {
-  if (!requireNamespace("sf", quietly = TRUE)) return(NULL)
-  path <- .monitoreo_territorial_packaged_block_path(ubigeo)
-  if (!nzchar(path) || !file.exists(path)) return(NULL)
-  read_path <- if (grepl("[.]gz$", path)) paste0("/vsigzip/", normalizePath(path, mustWork = TRUE)) else path
-  sf_obj <- tryCatch(sf::st_read(read_path, quiet = TRUE, stringsAsFactors = FALSE), error = function(e) NULL)
-  if (is.null(sf_obj) || !nrow(sf_obj)) return(NULL)
-  id_col <- .monitoreo_territorial_feature_id_col(sf_obj)
-  if (is.na(id_col) || !nzchar(id_col)) return(NULL)
-  sf_obj$.__id_manzana <- trimws(as.character(sf_obj[[id_col]]))
-  sf_obj$.__id_norm <- sub("0$", "", sf_obj$.__id_manzana, perl = TRUE)
-  sf_obj$.__ubigeo <- trimws(as.character(sf_obj$UBIGEO %||% sf_obj$ubigeo %||% ubigeo))
-  sf_obj$.__zona <- trimws(as.character(sf_obj$CODZONA %||% sf_obj$zona %||% ""))
-  sf_obj$.__manzana <- trimws(as.character(sf_obj$CODMZNA %||% sf_obj$manzana %||% ""))
-  tryCatch(sf::st_make_valid(sf::st_transform(sf_obj, 4326)), error = function(e) sf_obj)
-}
+# `.monitoreo_territorial_read_block_sf()` vive en monitoreo_territorial_cartografia.R (lectura memorizada).
 
 .monitoreo_territorial_selected_sf <- function(blocks) {
   if (!requireNamespace("sf", quietly = TRUE) || !nrow(blocks)) return(NULL)
