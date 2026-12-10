@@ -21,7 +21,7 @@
     fid <- as.character((meta %||% list())$file_id %||% bases[[base]]$xlsform_file_id %||% "")[1]
     if (is.na(fid) || !nzchar(fid)) next
     if (!is.list(meta) || !(as.character(meta$kind %||% "")[1] %in% .XLSFORM_KINDS_INSTRUMENTO_ESTUDIO)) next
-    conteos <- .overview_instrumento_conteos(s$rp_inst_sources[[base]])
+    conteos <- .overview_instrumento_conteos(.estudio_instrumento_recibido(s, base))
     return(list(
       file_id = fid,
       nombre = as.character(meta$original_name %||% "")[1],

@@ -44,10 +44,13 @@ test_that("sin codificar, lo recibido es el archivo vigente", {
   expect_equal(estudio_base_recibida_ext(base, s$files$d_rec), "csv")
 })
 
-test_that("Formularios abre el formulario publicado, no el codificado", {
-  inst <- .xlsform_instrumento_del_estudio(sesion_codificada())
+test_that("Formularios y el Home abren y cuentan el formulario publicado, no el codificado", {
+  s <- sesion_codificada()
+  inst <- .xlsform_instrumento_del_estudio(s)
   expect_equal(inst$file_id, "x_rec")
   expect_equal(inst$nombre, "cuestionario.xlsx")
+  expect_equal(inst$n_questions, 2L)
+  expect_equal(.overview_instrumento_conteos(.overview_instrumento_vinculado(s))$questions_count, 2L)
 })
 
 test_that("Carga nombra los archivos recibidos de una base codificada", {
@@ -63,4 +66,17 @@ test_that("la base codificada se compara con su revisión por el formulario reci
   h_rec <- .instrument_revision_base_hash(s, list(xlsform_file_id = "x_rec"))
   expect_true(h_base$ok)
   expect_identical(h_base$hash, h_rec$hash)
+})
+
+test_that("si se depuró antes de codificar, lo recibido es el origen de la depuración", {
+  s <- sesion_codificada()
+  s$files$d_raw <- list(file_id = "d_raw", kind = "data", ext = "xlsx", original_name = "respuestas_campo.xlsx")
+  s$files$d_rec$kind <- "validacion_limpieza_base_limpia"
+  base <- s$estudio$bases$`Base 1`
+  base$limpieza <- list(enabled = TRUE, source_data_file_id = "d_raw", effective_data_file_id = "d_rec")
+  dat <- estudio_base_recibida(s, base, "data")
+  expect_equal(dat$file_id, "d_raw")
+  expect_equal(estudio_base_recibida_ext(base, dat), "xlsx")
+  base$limpieza$enabled <- FALSE
+  expect_equal(estudio_base_recibida(s, base, "data")$file_id, "d_rec")
 })
