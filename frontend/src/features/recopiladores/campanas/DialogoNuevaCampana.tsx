@@ -23,7 +23,8 @@ import { MAIL_PLATFORMS, type MailPlatform, type MailPreset } from "../../../api
 import { PistaDeCierre } from "../../../components/Dialog";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
-import { ArrowLeft, FileCode2, FilePlus2, Loader2, Map as MapaIcono, Plus, X } from "../../../vendor/lucide-react";
+import { ArrowLeft, FileCode2, FilePlus2, Loader2, Map as MapaIcono, Plus, Route, X } from "../../../vendor/lucide-react";
+import { PANEL_CANALES_PUBLICOS } from "./panelesCampanas";
 import { NOMBRE_DE_PLATAFORMA, RESUMEN_DE_PLATAFORMA } from "../correos/dialectos";
 import { LARGO_ACTOR, LARGO_NOMBRE, ORIGEN_EN_BLANCO, problemaDelActor, problemaDelNombre } from "../correos/modeloCampanas";
 import { ContadorDeNombre } from "./ContadorDeNombre";
@@ -142,8 +143,11 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
   );
 }
 
+const A_CANALES_POR_PUBLICO = `/material-campo?panel=${PANEL_CANALES_PUBLICOS.id}`;
+
 export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniaturas, ocupado, onCrearAulas, onCrearTerritorial, onCrearTelefonica, proposito = null, onCrearCorreo, onImportar, tipoInicial = null }: Props) {
   const ids = useId();
+  const navegar = useNavigate();
   const { abierto, cerrar } = panel;
   const [tipo, setTipo] = useState<TipoDeCampana | null>(null);
   const [nombre, setNombre] = useState("");
@@ -291,6 +295,25 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
 
           <form id={`${ids}-form`} className="rec-nueva-cuerpo" onSubmit={(e) => { void crear(e); }} data-qa-geometry-capacity="owned">
             <TiposDeCampana registro={registro} elegido={tipo} ocupado={ocupado} onElegir={elegir} />
+            {/* ADR 0161 §3: en un estudio multiactor los tipos que se ofrecen salen de los canales de cada público.
+                Sin decirlo, un estudio sin canales declarados ofrecía solo correo sin explicar por qué. */}
+            {proposito === "acreditacion" && (!tipo || tiposOfrecidos === 1) ? (
+              <p className="rec-nueva-canales">
+                <span>
+                  {tiposOfrecidos === 1 && registro
+                    ? `Solo se ofrece ${ROTULO_DEL_TIPO[TIPOS.find((t) => disponibilidadDe(registro, t).del_estudio !== false) ?? "correo"].toLowerCase()}: ningún público tiene otro canal declarado.`
+                    : "Se ofrecen los canales que cada público tiene declarados por ronda."}
+                </span>
+                <PulsoButtonEnlace
+                  variant="secondary"
+                  size="sm"
+                  href={A_CANALES_POR_PUBLICO}
+                  onClick={(e) => { e.preventDefault(); navegar(A_CANALES_POR_PUBLICO, { replace: true }); }}
+                >
+                  <Route size={14} aria-hidden /> Canales por público
+                </PulsoButtonEnlace>
+              </p>
+            ) : null}
 
             {tipo === "aulas" ? (
               <div className="rec-nueva-paso">

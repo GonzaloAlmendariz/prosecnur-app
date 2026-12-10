@@ -1,0 +1,165 @@
+/* Material de campo › Canales por público. Solo tokens de app/. */
+
+.rec-canales {
+  display: grid;
+  gap: var(--pulso-space-3);
+}
+
+.rec-canales-nota {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+}
+
+.rec-canales-nota.is-error,
+.rec-canales-estado.is-error {
+  color: var(--pulso-danger-fg);
+}
+
+.rec-canales-nota svg,
+.rec-canales-estado svg { vertical-align: -2px; }
+
+.rec-canales-estado {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-canales-publicos {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-canales-publico {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+.rec-canales-publico.is-foco {
+  border-color: var(--pulso-module-fieldkit-border);
+  box-shadow: 0 0 0 3px var(--pulso-module-fieldkit-soft);
+}
+
+.rec-canales-publico-cabeza {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.rec-canales-publico-cabeza b {
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-canales-publico-cabeza small {
+  flex: none;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Las rondas en fila, en el orden en que se abren, con una flecha entre una y la siguiente. */
+.rec-canales-rondas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-canales-flecha {
+  display: inline-flex;
+  color: var(--pulso-text-soft);
+}
+
+.rec-canales-ronda {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 44px;
+  padding: 4px 4px 4px 6px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+.rec-canales-icono {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+}
+
+.rec-canales-ronda.is-telefonico .rec-canales-icono {
+  background: var(--pulso-info-bg);
+  color: var(--pulso-info-fg);
+}
+
+.rec-canales-ronda.is-presencial .rec-canales-icono {
+  background: var(--pulso-success-bg);
+  color: var(--pulso-success-fg);
+}
+
+.rec-canales-texto {
+  display: grid;
+  line-height: 1.2;
+}
+
+.rec-canales-texto small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-canales-texto b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  white-space: nowrap;
+}
+
+.rec-canales-vacio {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+}
+
+/* Sumar ronda: tres botones del kit separados, con el ícono de su canal. */
+.rec-canales-sumar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pulso-space-2);
+}
+
+/* En un diálogo angosto, sumar ronda baja bajo las rondas. */
+@media (max-width: 760px) {
+  .rec-canales-publico { grid-template-columns: minmax(0, 1fr); }
+  .rec-canales-sumar { justify-content: flex-start; }
+}
+
+.rec-canales-sumar-rotulo {
+  margin-right: var(--pulso-space-1);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}

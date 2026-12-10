@@ -34,4 +34,14 @@ export const PANEL_FORMULARIOS_CONTROL: PanelDeclarado = {
   clase: "dialogo",
 };
 
-export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL] as const;
+/**
+ * Los canales de cada público por ronda (ADR 0161 §3): se declaran aquí y Monitoreo los lee.
+ * `?panel=canales-publicos&foco=<id del público>` sobre la lista de campañas.
+ */
+export const PANEL_CANALES_PUBLICOS: PanelDeclarado = {
+  id: "canales-publicos",
+  label: "Canales por público",
+  clase: "dialogo",
+};
+
+export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS] as const;

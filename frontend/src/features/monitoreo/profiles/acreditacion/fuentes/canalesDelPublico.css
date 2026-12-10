@@ -1,30 +1,67 @@
-/* Canales del público por ronda (ADR 0125 §5). */
+/* Canales del público por ronda (ADR 0125 §5), en solo lectura: se declaran en Material de campo (ADR 0161 §3). */
 .mon-acr-canales {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--pulso-space-2);
   min-width: 0;
 }
 
+.mon-acr-canales.is-compacto {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.mon-acr-canales.is-compacto .mon-acr-canales-rondas { flex-wrap: nowrap; }
+
 .mon-acr-canales-rondas {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--pulso-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.mon-acr-canales-flecha {
+  display: inline-flex;
+  color: var(--pulso-text-soft);
+}
+
 .mon-acr-canales-ronda {
   display: inline-flex;
   align-items: center;
   gap: var(--pulso-space-1);
-  padding: 2px 4px 2px 8px;
+  padding: 2px 8px 2px 2px;
   border: 1px solid var(--pulso-border);
   border-radius: 999px;
-  background: var(--pulso-surface-2);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
   white-space: nowrap;
+}
+
+.mon-acr-canales-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+}
+
+.mon-acr-canales-ronda.is-telefonico .mon-acr-canales-icono {
+  background: var(--pulso-info-bg);
+  color: var(--pulso-info-fg);
+}
+
+.mon-acr-canales-ronda.is-presencial .mon-acr-canales-icono {
+  background: var(--pulso-success-bg);
+  color: var(--pulso-success-fg);
 }
 
 .mon-acr-canales-numero {
@@ -32,32 +69,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mon-acr-canales-quitar {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pulso-text-faint);
-  cursor: pointer;
+.mon-acr-canales-vacio {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
 }
 
-.mon-acr-canales-quitar:hover:not(:disabled) {
-  background: var(--pulso-surface-3);
-  color: var(--pulso-text);
-}
-
-.mon-acr-canales-quitar:focus-visible {
-  outline: 2px solid var(--pulso-brand-navy);
-  outline-offset: 1px;
-}
-
-.mon-acr-canales-sumar {
-  display: flex;
-  flex-wrap: wrap;
+.mon-acr-canales-cambiar {
+  display: inline-flex;
   align-items: center;
-  gap: var(--pulso-space-2);
+  gap: 4px;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  text-decoration: none;
+}
+
+.mon-acr-canales-cambiar:hover {
+  color: var(--pulso-text);
+  text-decoration: underline;
+}
+
+.mon-acr-canales-cambiar:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
