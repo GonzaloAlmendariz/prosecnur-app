@@ -34,7 +34,7 @@ import { enfocarPrimerControl, useFocoDeRetorno } from "./focoDeRetorno";
 import { NOMBRE_CAMPANA_AULAS, NOMBRE_CAMPANA_TELEFONICA, NOMBRE_CAMPANA_TERRITORIAL, NOMBRE_DE_ACREDITACION, QUE_ES_EL_TIPO, ROTULO_DE_FASE, ROTULO_DEL_TIPO, disponibilidadDe, fechaCorta } from "./modeloRegistro";
 import { eleccionDeFase, faseParaCrear } from "../territorial/fasesDelEnvio";
 import { useEnviosTerritoriales } from "../territorial/useEnviosTerritoriales";
-import { campanaHomonima } from "./nombreUnico";
+import { campanaHomonima, nombreDeLaRonda } from "./nombreUnico";
 import { ICONO_DEL_TIPO } from "./TarjetaDeCampana";
 import type { FuenteDelRegistro } from "./useRegistroDeCampanas";
 import "../correos/correosCampanas.css";
@@ -189,7 +189,15 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
     setError("");
     const deAcreditacion = proposito === "acreditacion" ? NOMBRE_DE_ACREDITACION[t] : undefined;
     setNombre(deAcreditacion ?? (t === "aulas" ? NOMBRE_CAMPANA_AULAS : t === "territorial" ? NOMBRE_CAMPANA_TERRITORIAL : t === "telefonica" ? NOMBRE_CAMPANA_TELEFONICA : ""));
-    if (t === "telefonica" && rondasLibres.length === 1) setRondaElegida(rondasLibres[0].id);
+    if (t === "telefonica" && rondasLibres.length === 1) elegirRonda(rondasLibres[0].id, deAcreditacion);
+  };
+  // En acreditación hay una telefónica por público y ronda: el nombre por defecto suma el público,
+  // así la segunda no choca con la primera. Un nombre que el analista ya escribió no se toca.
+  const elegirRonda = (id: string, base = NOMBRE_DE_ACREDITACION.telefonica) => {
+    setRondaElegida(id);
+    const r = rondasLibres.find((x) => x.id === id);
+    if (!r || !base) return;
+    setNombre((actual) => nombreDeLaRonda(base, r, actual));
   };
   // El registro se relee tras crear una campaña: si el tipo elegido dejó de estar disponible, se suelta.
   useEffect(() => {
@@ -315,7 +323,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                     <span className="rec-nueva-plataformas-opciones">
                       {rondasLibres.map((r) => (
                         <label key={r.id} className={`rec-nueva-plataforma${rondaElegida === r.id ? " is-on" : ""}`}>
-                          <input type="radio" name={`${ids}-ronda`} value={r.id} checked={rondaElegida === r.id} onChange={() => setRondaElegida(r.id)} />
+                          <input type="radio" name={`${ids}-ronda`} value={r.id} checked={rondaElegida === r.id} onChange={() => elegirRonda(r.id)} />
                           <span>
                             <b>{r.etiqueta}, ronda {r.ronda}</b>
                             <small>{r.viene_de ? `Viene de "${registro?.campaigns.find((c) => c.id === r.viene_de)?.name ?? r.viene_de}"` : r.ronda > 1 ? "La ronda anterior no es telefónica" : "Primera ronda"}</small>
