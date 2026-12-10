@@ -93,16 +93,20 @@ function libre(base: string, usados: Set<string>): string {
 }
 
 /** Lista de opciones de la encuesta copiada al control; si ya hay una con ese nombre y otras opciones, va con otro nombre. */
-function copiarLista(control: XlsformEditorWorkbook, encuesta: XlsformEditorWorkbook, lista: string, listas: Set<string>): string {
+function copiarLista(control: XlsformEditorWorkbook, encuesta: XlsformEditorWorkbook, lista: string, listas: Set<string>, copiadas: Map<string, string>): string {
+  // Dos respuestas con la misma lista usan una sola copia.
+  const hecha = copiadas.get(lista);
+  if (hecha) return hecha;
   const opcionesDe = (wb: XlsformEditorWorkbook, nombre: string) => wb.choices.rows
     .map((_, i) => rowToRecord(wb.choices, i))
     .filter((r) => (r.list_name ?? "").trim() === nombre);
   const origen = opcionesDe(encuesta, lista);
   const firma = (ops: Record<string, string>[]) => ops.map((o) => `${o.name}=${o.label ?? ""}`).join("|");
-  if (listas.has(lista) && firma(opcionesDe(control, lista)) === firma(origen)) return lista;
+  if (listas.has(lista) && firma(opcionesDe(control, lista)) === firma(origen)) { copiadas.set(lista, lista); return lista; }
   const destino = listas.has(lista) ? libre(`${lista}_encuesta`, listas) : (listas.add(lista), lista);
   const etq = columnaDeEscritura(control.choices, "label");
   origen.forEach((o) => insertRecord(control.choices, control.choices.rows.length, { list_name: destino, name: o.name ?? "", [etq]: o.label ?? "" }));
+  copiadas.set(lista, destino);
   return destino;
 }
 
@@ -119,6 +123,7 @@ export function insertarUbicarEncuesta(control: XlsformEditorWorkbook, indice: n
   const usados = new Set(control.survey.rows.map((_, i) => (rowToRecord(control.survey, i).name ?? "").trim()).filter(Boolean));
   const listas = new Set(control.choices.rows.map((_, i) => (rowToRecord(control.choices, i).list_name ?? "").trim()).filter(Boolean));
   const etq = columnaDeEscritura(control.survey, "label");
+  const copiadas = new Map<string, string>();
   const datos = libre("encuesta", usados);
   const grupo = libre("ubicar_encuesta", usados);
   const campo = op.codigoEnControl && usados.has(op.codigoEnControl) ? op.codigoEnControl : libre("codigo_encuesta", usados);
@@ -156,7 +161,7 @@ export function insertarUbicarEncuesta(control: XlsformEditorWorkbook, indice: n
     if (!p || p.name === codigo.name || p.name === gps?.name) continue;
     const partes = p.type.trim().split(/\s+/);
     let type = p.base === "select_one" || p.base === "select_multiple"
-      ? `${p.base} ${copiarLista(control, op.encuesta, partes[1] ?? "", listas)}`
+      ? `${p.base} ${copiarLista(control, op.encuesta, partes[1] ?? "", listas, copiadas)}`
       : ["integer", "decimal", "date", "datetime", "time"].includes(p.base) ? p.base : "text";
     if (p.base === "geopoint" || p.base === "start-geopoint") type = "text";
     filas.push({ type, name: libre(`enc_${p.name}`, usados), [etq]: p.label, read_only: "yes", calculation: `${primera}/${p.ruta}`, relevant: hay });

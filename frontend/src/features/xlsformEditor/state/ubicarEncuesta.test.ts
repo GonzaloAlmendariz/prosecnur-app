@@ -71,6 +71,14 @@ describe("insertarUbicarEncuesta", () => {
     expect(f.filter((x) => x.name.startsWith("observaciones"))).toHaveLength(1);
   });
 
+  test("dos respuestas con la misma lista usan una sola copia", () => {
+    const enc = libro([["text", "codigo", "Código"], ["select_one sexo", "sexo_jefe", "Jefe"], ["select_one sexo", "sexo_conyuge", "Cónyuge"]], [["sexo", "1", "Hombre"], ["sexo", "2", "Mujer"]]);
+    const control = libro([["text", "a", "A"]], [["sexo", "h", "Hombre"]]);
+    insertarUbicarEncuesta(control, 1, { formId: "f1", encuesta: enc, codigoEnEncuesta: "codigo", codigoEnControl: null, gps: null, clave: ["sexo_jefe", "sexo_conyuge"] });
+    expect(control.choices.rows.map((o) => o[0])).toEqual(["sexo", "sexo_encuesta", "sexo_encuesta", "si_no", "si_no"]);
+    expect(filas(control).filter((x) => x.type === "select_one sexo_encuesta")).toHaveLength(2);
+  });
+
   test("sin pregunta de código no escribe nada", () => {
     const control = libro([["text", "a", "A"]]);
     const r = insertarUbicarEncuesta(control, 1, { formId: "f1", encuesta: encuesta(), codigoEnEncuesta: "nada", codigoEnControl: null, gps: null, clave: [] });

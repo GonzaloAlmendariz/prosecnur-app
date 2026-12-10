@@ -8,7 +8,8 @@
 # La revisión guarda sus nombres al publicarse (`variables`). Las revisiones anteriores a este cambio no los
 # guardaban: se leen una vez de su XLSX.
 
-.XNE_SIN_DATOS <- c("begin_group", "end_group", "begin_repeat", "end_repeat", "note", "begin", "end")
+# Filas sin columna de datos. `end` solo (la hora de fin de la plataforma) sí guarda datos; `end group` no.
+.XNE_SIN_DATOS <- c("begin_group", "end_group", "begin_repeat", "end_repeat", "note", "xml-external", "csv-external")
 
 #' Nombres de las filas que reciben datos de un workbook del editor (`{columns, rows}` por hoja).
 #' @keywords internal
@@ -24,9 +25,11 @@ xlsform_nombres_de_variables <- function(workbook) {
     if (is.na(v)) "" else trimws(v)
   }
   rows <- survey$rows %||% list()
-  tipos <- tolower(sub("\\s.*$", "", vapply(rows, celda, "", i = i_type)))
+  tipos <- tolower(vapply(rows, celda, "", i = i_type))
+  # `begin group` con espacio se lee como `begin_group`; de un `select_one lista` queda la base.
+  tipos <- sub("^(begin|end)\\s+(group|repeat)$", "\\1_\\2", tipos)
+  tipos <- sub("\\s.*$", "", tipos)
   nombres <- vapply(rows, celda, "", i = i_name)
-  # `begin group` con espacio queda como "begin" tras cortar en el primer espacio.
   unique(nombres[nzchar(nombres) & nzchar(tipos) & !tipos %in% .XNE_SIN_DATOS])
 }
 
@@ -39,7 +42,8 @@ xlsform_nombres_de_variables <- function(workbook) {
   # Revisión de antes de este cambio: se leen los nombres del XLSX publicado.
   survey <- tryCatch(readxl::read_excel(path, sheet = "survey", col_types = "text"), error = function(e) NULL)
   if (is.null(survey) || !all(c("type", "name") %in% names(survey))) return(NULL)
-  tipos <- tolower(sub("\\s.*$", "", trimws(as.character(survey$type))))
+  tipos <- tolower(trimws(as.character(survey$type)))
+  tipos <- sub("\\s.*$", "", sub("^(begin|end)\\s+(group|repeat)$", "\\1_\\2", tipos))
   nombres <- trimws(as.character(survey$name))
   ok <- !is.na(nombres) & nzchar(nombres) & !is.na(tipos) & !tipos %in% .XNE_SIN_DATOS
   unique(nombres[ok])
