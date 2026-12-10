@@ -356,6 +356,15 @@ describe("moduleCardModel", () => {
     ]);
   });
 
+  it("Material de campo con solo correos no repite la cifra en el subtítulo", () => {
+    const crudo = makeOverview() as unknown as { facts: Record<string, Record<string, unknown>> };
+    const correo = (id: string) => ({ id, tipo: "correo", name: id, archived: false, resumen: { platform: "mailchimp", envios: 1, bloques: 3, recipients_loaded: false, envios_detalle: [] } });
+    crudo.facts["material-campo"] = { ...crudo.facts["material-campo"], campaigns: [correo("correo.a"), correo("correo.b")] };
+    const card = view("material-campo", normalizeProjectOverview(crudo as unknown as ProjectOverview));
+    expect(card.viz).toMatchObject({ kind: "stat", value: "2", label: "campañas" });
+    expect(card.sub).toBe("Todas de correo");
+  });
+
   it("Material de campo del telefónico nombra sus dos campañas en vez de dejar los dos puntos colgando", () => {
     const crudo = makeOverview() as unknown as { facts: Record<string, Record<string, unknown>> };
     crudo.facts["material-campo"] = {
