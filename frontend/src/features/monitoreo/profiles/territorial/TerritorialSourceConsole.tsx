@@ -265,7 +265,7 @@ function sourceReadinessItems(config: MonitoreoConfig, reports: MonitoreoTerrito
     { key: "form", label: "Formulario Kobo", ready: hasAsset, detail: phaseSource?.kobo_asset_name || source?.label || reports?.source_coherence?.asset_name || "Sin asset" },
     { key: "district", label: "Distrito", ready: Boolean(mapping.district_var), detail: mapping.district_var || "Sin variable" },
     { key: "ump", label: "UMP / manzana", ready: Boolean(mapping.ump_var), detail: mapping.ump_var || "Sin variable" },
-    { key: "pulso", label: "Código Pulso", ready: Boolean(mapping.pulso_code_var), detail: mapping.pulso_code_var || "Sin variable" },
+    { key: "pulso", label: "Código del encuestador", ready: Boolean(mapping.pulso_code_var), detail: mapping.pulso_code_var || "Sin variable" },
     { key: "filter", label: "Filtro efectivo", ready: Boolean(mapping.platform_effective_var && effectiveValues.length), detail: mapping.platform_effective_var ? `${mapping.platform_effective_var} = ${effectiveValues.join(", ") || "sin valor"}` : "Sin filtro" },
   ];
   return checks.map((check) => {
@@ -989,7 +989,7 @@ function TerritorialSourceConsoleImpl({
                 <span><strong>{fmt(routeSheetMetrics?.assignments ?? 0)}</strong><em>asignaciones</em></span>
                 <span className={(routeSheetMetrics?.assigned_without_response ?? 0) ? "is-warning" : ""}><strong>{fmt(routeSheetMetrics?.assigned_without_response ?? 0)}</strong><em>sin primera encuesta</em></span>
                 <span className={(routeSheetMetrics?.wrong_ump_candidates ?? 0) ? "is-warning" : ""}><strong>{fmt(routeSheetMetrics?.wrong_ump_candidates ?? 0)}</strong><em>UMP sospechosa</em></span>
-                <span className={(routeSheetMetrics?.wrong_code_candidates ?? 0) ? "is-warning" : ""}><strong>{fmt(routeSheetMetrics?.wrong_code_candidates ?? 0)}</strong><em>Código Pulso</em></span>
+                <span className={(routeSheetMetrics?.wrong_code_candidates ?? 0) ? "is-warning" : ""}><strong>{fmt(routeSheetMetrics?.wrong_code_candidates ?? 0)}</strong><em>Código del encuestador</em></span>
               </div>
               <div className="mon-territorial-route-sheet-source-form">
                 <label>
@@ -1226,7 +1226,7 @@ function TerritorialSourceConsoleImpl({
               {[
                 ["district_var", "Distrito", MapPin],
                 ["ump_var", "UMP / manzana", Route],
-                ["pulso_code_var", "Código Pulso", ContactRound],
+                ["pulso_code_var", "Código del encuestador", ContactRound],
                 ["gps_var", "Geolocalización", MapPin],
                 ["age_var", "Edad", Table2],
                 ["sex_var", "Sexo", Table2],
@@ -1308,10 +1308,10 @@ function TerritorialSourceConsoleImpl({
                   </div>
                 </div>
                 <div className="mon-territorial-enumerator-fieldchips" aria-label="Campos de cruce Kobo">
-                  <span><strong>{mapping?.pulso_code_var || roster?.code_var || "codigo_pulso"}</strong><em>código Pulso</em></span>
+                  <span><strong>{mapping?.pulso_code_var || roster?.code_var || "codigo_pulso"}</strong><em>código del encuestador</em></span>
                   <span><strong>{mapping?.ump_var || roster?.ump_var || "ump"}</strong><em>UMP / manzana</em></span>
                 </div>
-                <div className="mon-territorial-enumerator-mode" aria-label="Formato de código Pulso">
+                <div className="mon-territorial-enumerator-mode" aria-label="Formato del código del encuestador">
                   <span>Tipo de código</span>
                   <div>
                     {(["PXXX", "DNI"] as const).map((mode) => (
@@ -1329,7 +1329,7 @@ function TerritorialSourceConsoleImpl({
                   <em>{rosterFormat === "DNI" ? "Requiere columna DNI completa y sin duplicados." : "Genera códigos aleatorios y conserva los ya asignados."}</em>
                 </div>
                 <p>
-                  Estos códigos identifican al responsable cuando Kobo trae el campo abierto de código Pulso. Deben copiarse exactamente; con PXXX se conservan los ya asignados y con DNI se usa el documento del Excel.
+                  Estos códigos identifican al responsable cuando Kobo trae el campo abierto del código del encuestador. Deben copiarse exactamente; con PXXX se conservan los ya asignados y con DNI se usa el documento del Excel.
                 </p>
                 <input
                   ref={fileInputRef}
@@ -1360,7 +1360,7 @@ function TerritorialSourceConsoleImpl({
                 <EntregaEnBloque entrega={codigosPadron} />
               </div>
 
-              <div className="mon-territorial-enumerator-table" aria-label="Asignaciones de código Pulso">
+              <div className="mon-territorial-enumerator-table" aria-label="Asignaciones de código del encuestador">
                 {rosterAssignments.length ? (
                   <>
                     <div className="mon-territorial-enumerator-table-toolbar">
@@ -1433,7 +1433,7 @@ function TerritorialSourceConsoleImpl({
 
       {activeTab === "reconciliation" ? (
         <div className="mon-territorial-source-workgrid is-single mon-territorial-source-workgrid--reconciliation">
-          <section className="mon-territorial-source-card mon-territorial-reconciliation-console" aria-label="Reconciliación UMP y Código Pulso">
+          <section className="mon-territorial-source-card mon-territorial-reconciliation-console" aria-label="Reconciliación de UMP y código del encuestador">
             <header>
               <span><Link2 size={14} /> Lote de reconciliación</span>
               <strong>{batchStatusTitle}</strong>

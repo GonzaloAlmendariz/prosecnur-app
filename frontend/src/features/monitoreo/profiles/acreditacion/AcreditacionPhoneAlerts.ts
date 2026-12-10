@@ -170,7 +170,7 @@ export function acreditacionQualityLevelLabel(level: string, tone: AcreditacionQ
 
 export function acreditacionQualityActionLabel(alert: AcreditacionQualityAlertItem) {
   const key = normalizeAcreditacionAlertMatch(`${alert.title} ${alert.detail} ${alert.type}`);
-  if (alert.signal.kind === "link_confusion") return "Contrastar persona, enlace enviado y llave de cruce.";
+  if (alert.signal.kind === "link_confusion") return "Contrastar persona, enlace enviado y código personal.";
   if (alert.signal.kind === "short_duration") return "Enviar a supervisión por duración atípica.";
   if (alert.signal.kind === "platform_gap") return "Conciliar plataforma contra base de barrido.";
   if (key.includes("sin responsable")) return "Asignar responsable antes de evaluar producción.";
@@ -375,7 +375,7 @@ function acreditacionQualityAlertTitle(type: string, detail: string, owner = "")
   if (key.includes("rechazo telefonico con respuesta")) return "Rechazo telefónico con respuesta de plataforma";
   if (key.includes("parcial sin cruce base")) return "Parcial sin cruce con base";
   if (key.includes("rechazo plataforma sin cruce base")) return "Rechazo sin cruce con base";
-  if (key.includes("respuesta sin llave")) return "Respuesta sin llave de cruce";
+  if (key.includes("respuesta sin llave")) return "Respuesta sin código personal";
   if (key.includes("parcial plataforma")) return "Respuesta parcial de plataforma";
   return "Observación de consistencia";
 }
@@ -436,10 +436,10 @@ function acreditacionQualityAlertDetail(type: string, detail: string, owner = ""
     return "El barrido marca el caso como efectivo, pero la plataforma no tiene una respuesta completa conciliada.";
   }
   if (key.includes("efectivo telefonico sin kobo")) {
-    return "El barrido marca el caso como efectivo, pero Kobo no tiene una efectiva conciliada para ese CodPulso.";
+    return "El barrido marca el caso como efectivo, pero Kobo no tiene una efectiva conciliada para ese código personal.";
   }
   if (key.includes("efectiva kobo sin telefonica")) {
-    return "Kobo tiene una efectiva filtrada, pero el barrido no declara ese CodPulso como efectivo.";
+    return "Kobo tiene una efectiva filtrada, pero el barrido no declara ese código personal como efectivo.";
   }
   if (key.includes("efectivo telefonico parcial plataforma")) {
     return "El barrido marca el caso como efectivo, pero SurveyMonkey conserva una respuesta parcial.";

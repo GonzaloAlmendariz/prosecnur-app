@@ -22,9 +22,9 @@ describe("Control › Cruce", () => {
     const html = renderToStaticMarkup(<Cruce consultas={consultas} />);
     expect(html).toContain("12 respuestas");
     // El padrón que no respondió no cuenta como «llave usada»: la vista es de respuestas.
-    expect(html).not.toContain("Llave del padrón, sin respuesta");
+    expect(html).not.toContain("Código del padrón, sin respuesta");
     expect(html).toContain("Código PUCP declarado");
-    expect(html).toContain("Cruzó por llave");
+    expect(html).toContain("Cruzó por código personal");
     expect(html).not.toMatch(/>[a-z0-9]+([_-][a-z0-9]+)+</);
   });
 
@@ -47,7 +47,7 @@ describe("Control › Cruce", () => {
     const html = renderToStaticMarkup(<Cruce consultas={consultas} />);
     expect(html).toContain("10 respuestas");
     expect(html).toContain("100 del padrón sin responder");
-    expect(renderToStaticMarkup(<Cruce consultas={{ ...consultas, case_rollup: [{ primary_identity_label: "Llave usada", base_result: "Cruzó", platform_state: "Completa" }] } as unknown as MonitoreoInternalQueries} />)).toContain("Llave configurada");
+    expect(renderToStaticMarkup(<Cruce consultas={{ ...consultas, case_rollup: [{ primary_identity_label: "Llave usada", base_result: "Cruzó", platform_state: "Completa" }] } as unknown as MonitoreoInternalQueries} />)).toContain("Código personal configurado");
     expect(html).not.toContain("Base sin respuesta");
   });
 

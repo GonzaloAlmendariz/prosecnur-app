@@ -103,7 +103,7 @@ export function PanelCaso({
           <Dato etiqueta="Canal" valor={fila.canal} />
           <Dato etiqueta="Recibida" valor={fila.fecha ? fechaCorta(fila.fecha) : ""} />
           <Dato etiqueta="Respondido" valor={fila.completitud} />
-          <Dato etiqueta="Llave" valor={fila.llave} />
+          <Dato etiqueta="Código personal" valor={fila.llave} />
           <Dato etiqueta="Encuesta" valor={rotuloDeEncuesta(caso?.source_label)} />
         </dl>
 
@@ -134,11 +134,11 @@ export function PanelCaso({
         </section>
 
         {caso ? (
-          <section className="acr-pr-bloque" aria-label="Llave por canal">
-            <span className="acr-av-antetitulo">Llave por canal</span>
+          <section className="acr-pr-bloque" aria-label="Código personal por canal">
+            <span className="acr-av-antetitulo">Código personal por canal</span>
             <dl className="acr-pr-datos is-llave">
               <Dato etiqueta="Cómo llega la llave" valor={caso.channel_key_strategy_label || "Sin estrategia declarada"} />
-              <Dato etiqueta={caso.primary_identity_label || "Llave principal"} valor={caso.primary_identity_value || "Vacía"} />
+              <Dato etiqueta={caso.primary_identity_label || "Código personal"} valor={caso.primary_identity_value || "Vacía"} />
               <Dato etiqueta={caso.secondary_identity_label || "Dato auxiliar"} valor={caso.secondary_identity_value || "Vacío"} />
               <Dato etiqueta="Código escrito" valor={review?.declared_code || "Vacío"} />
               <Dato etiqueta="Correo declarado" valor={review?.declared_email || "Vacío"} />
