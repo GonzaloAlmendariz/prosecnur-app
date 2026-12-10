@@ -7,8 +7,8 @@
 
 .srp_sin_comentarios <- function(lineas, comentario) sub(paste0(comentario, ".*$"), "", lineas)
 
-# Una ruta de usuario concreta: «/Users/<nombre>/», no el «/Users/.../» de un ejemplo. «/home/» cuenta solo como
-# raíz de una ruta, no como carpeta intermedia de un import («../features/home/ajustes/»).
+# Una ruta de usuario concreta: «/Users/<nombre>/», no el «/Users/.../» de un ejemplo. "/home/" cuenta solo como
+# raíz de una ruta, no como carpeta intermedia de un import ("../features/home/ajustes/").
 .SRP_RUTA_PERSONAL <- "(^|[^A-Za-z]:?)/Users/[A-Za-z0-9_-]+/|(^|[^A-Za-z0-9_.-])/home/[a-z][a-z0-9_-]+/"
 
 .srp_hallazgos <- function(archivos, comentario) {
