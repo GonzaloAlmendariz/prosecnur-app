@@ -90,6 +90,8 @@ function lista(value: unknown): unknown[] {
 }
 
 function textos(value: unknown): string[] {
+  // Un vector de largo 1 llega de jsonlite como escalar (auto_unbox): "select_one" y no ["select_one"].
+  if (typeof value === "string") return value ? [value] : [];
   return lista(value).map(texto).filter(Boolean);
 }
 

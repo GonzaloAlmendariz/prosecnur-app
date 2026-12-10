@@ -33,6 +33,9 @@ describe("normalizadores de la conexión de un formulario", () => {
     expect(r.cumple).toBe(false);
     expect(r.faltan).toEqual(["Supervisor", "Veredicto"]);
     expect(r.obligatorios[0]).toMatchObject({ nombre: "supervisor", estado: "falta", tipos: ["text"] });
+    // Un solo tipo llega como escalar.
+    expect(normalizarRevisionDeControl({ obligatorios: [{ nombre: "veredicto", tipos: "select_one" }] }).obligatorios[0].tipos)
+      .toEqual(["select_one"]);
   });
 
   test("un formulario sin id se descarta y cumple_control ausente queda en null", () => {

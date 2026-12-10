@@ -139,6 +139,14 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     });
   });
 
+  it('`?panel=formularios-control` abre sobre la lista, también pedido desde una campaña', () => {
+    expect(ir({ panel: "formularios-control" }).vista).toBe("lista");
+    expect(ir({ panel: "formularios-control" }).reescribir?.panel ?? "formularios-control").toBe("formularios-control");
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "origen", panel: "formularios-control" })).toEqual({
+      vista: "lista", campana: null, reescribir: { panel: "formularios-control" },
+    });
+  });
+
   it("una campaña inexistente o archivada vuelve a la lista sin rastro", () => {
     expect(ir({ modo: "correo", campana: "correo.borrada", seccion: "correo" })).toEqual({ vista: "lista", campana: null, reescribir: {} });
     const archivada: RegistroDeCampanas = {

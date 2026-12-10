@@ -728,6 +728,6 @@
 }
 
 .fuentes-conectar-armar {
-  justify-self: start;
-  margin-top: 8px;
+  align-self: flex-start;
+  margin-top: 4px;
 }
