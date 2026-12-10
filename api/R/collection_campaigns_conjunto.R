@@ -111,7 +111,9 @@
       dia = d, campanas = length(grupo),
       enviados = if (all(is.na(n))) NA_integer_ else sum(n, na.rm = TRUE),
       titulos = as.list(vapply(grupo, function(f) f$titulo, "")),
-      mc_ids = as.list(vapply(grupo, function(f) f$mc_id, ""))
+      mc_ids = as.list(vapply(grupo, function(f) f$mc_id, "")),
+      # Enviados de cada campaña de Mailchimp, en el orden de `mc_ids`: para juntar rondas sin contar dos veces.
+      enviados_por_id = as.list(n)
     )
   }
   out
@@ -263,12 +265,17 @@ collection_campaigns_conjunto <- function(sid) {
     fp <- publicos[[k]]$fuera_del_plan
     if (length(fp) < 2L) next
     dias <- vapply(fp, `[[`, "", "dia")
+    # Dos campañas con la misma etiqueta reciben el mismo envío de Mailchimp: se cuenta una vez, por su id.
     publicos[[k]]$fuera_del_plan <- lapply(sort(unique(dias)), function(d) {
       g <- fp[dias == d]
-      n <- vapply(g, function(r) r$enviados, integer(1))
-      list(dia = d, campanas = sum(vapply(g, function(r) r$campanas, integer(1))),
+      ids <- unlist(lapply(g, function(r) unlist(r$mc_ids)))
+      n <- unlist(lapply(g, function(r) as.integer(unlist(r$enviados_por_id))))
+      tit <- unlist(lapply(g, function(r) unlist(r$titulos)))
+      unico <- !duplicated(ids)
+      n <- n[unico]
+      list(dia = d, campanas = sum(unico),
            enviados = if (all(is.na(n))) NA_integer_ else sum(n, na.rm = TRUE),
-           titulos = as.list(unlist(lapply(g, `[[`, "titulos"))), mc_ids = as.list(unique(unlist(lapply(g, `[[`, "mc_ids")))),
+           titulos = as.list(tit[unico]), mc_ids = as.list(ids[unico]), enviados_por_id = as.list(n),
            campana_id = g[[1]]$campana_id)
     })
   }

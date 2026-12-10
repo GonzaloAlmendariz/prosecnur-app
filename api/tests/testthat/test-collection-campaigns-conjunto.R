@@ -224,3 +224,17 @@ test_that("audiencia compartida: un envío con la etiqueta 'Docentes' a destinat
   expect_identical(g$de_otro_estudio, 1L)
   expect_false("2026-11-10" %in% vapply(g$publicos[[2]]$fuera_del_plan, `[[`, "", "dia"))
 })
+
+test_that("dos campañas con la misma etiqueta no cuentan dos veces el mismo envío de Mailchimp", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  rev <- function() collection_mail_campaigns_get(sid)$state_revision
+  collection_mail_campaign_create(sid, rev(), name = "Docentes copia", actor = "Docentes")
+  .ccj_leido(sid)
+  g <- collection_campaigns_conjunto(sid)
+  doc <- g$publicos[[which(vapply(g$publicos, `[[`, "", "publico") == "Docentes")]]
+  r <- doc$fuera_del_plan[[1]]
+  expect_identical(r$dia, "2026-11-04")
+  expect_identical(r$campanas, 1L)
+  expect_identical(r$enviados, 120L)
+  expect_length(r$mc_ids, 1L)
+})

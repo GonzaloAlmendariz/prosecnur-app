@@ -8,6 +8,7 @@
  */
 
 import type { Efectividad, PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
+import { diaDe } from "./modeloPlanDelEstudio";
 
 export type FilaDeEfectividad = {
   clave: string;
@@ -32,7 +33,6 @@ export type EfectividadDelPublico = {
   atribuidas: number | null;
 };
 
-const diaDe = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : "");
 
 export function efectividadDelPublico(p: PublicoDelPlan): EfectividadDelPublico {
   const filas: FilaDeEfectividad[] = [];
