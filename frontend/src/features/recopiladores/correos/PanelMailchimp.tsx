@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import type { MailExportScope, MailReview } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { copiarTexto } from "../../../lib/portapapeles";
-import { Check, Copy, Upload } from "../../../vendor/lucide-react";
+import { Check, Copy, Send, Upload } from "../../../vendor/lucide-react";
 import { VerLosPuntos } from "./VerLosPuntos";
 import { revisionBloquea } from "./modeloCorreo";
 import { SALIDAS_DEL_ENVIO } from "./modeloSalidas";
@@ -22,6 +22,13 @@ const PASOS_MAILCHIMP: readonly { donde: string; que: string }[] = [
   { donde: '"Send",', que: 'no "Send a test email": la prueba muestra "<< Test … >>" porque no llena los campos.' },
 ];
 
+const BORRADOR = {
+  accion: "Crear el borrador en Mailchimp",
+  corto: "Borrador",
+  para: "en Salida a campo: sube la audiencia y deja el envío listo para pulsar Send.",
+  principal: true,
+} as const;
+
 type Props = {
   /** Rótulo del envío que se exporta, si la campaña tiene más de uno. */
   envio?: string | null;
@@ -33,6 +40,11 @@ type Props = {
   onExportar: (scope: MailExportScope) => void;
   /** Cierra Exportar y abre la Revisión (#13). */
   onVerRevision?: () => void;
+  /**
+   * Lleva a Salida a campo › Envío por Mailchimp. Desde el 2026-12-10 todo envío pasa por la app (decisión de
+   * Gonzalo): crear el borrador desde ahí es la salida principal y el archivo queda para importarlo a mano (M5).
+   */
+  onCrearBorrador?: () => void;
 };
 
 async function copiarHtml(html: string): Promise<void> {
@@ -71,6 +83,7 @@ export function PanelMailchimp({
   htmlActual,
   onExportar,
   onVerRevision,
+  onCrearBorrador,
 }: Props) {
   const [copia, setCopia] = useState<"" | "ok" | "error">("");
   const bloqueaPlantilla = revisionBloquea(revision, "plantilla");
@@ -111,7 +124,8 @@ export function PanelMailchimp({
     <div className="rec-exp-cuerpo" aria-label={`Para Mailchimp${envio ? `: ${envio}` : ""}`}>
       <span className="xfk-over">Para Mailchimp{envio ? `: ${envio}` : ""}</span>
       <ul className="rec-exp-salidas" data-qa-geometry-group="material-campo/correo/salidas-mailchimp" data-qa-geometry-contract="intrinsic">
-        {salida(plantilla, ocupado || bloqueaPlantilla, () => onExportar("plantilla"), <Upload size={14} aria-hidden />,
+        {onCrearBorrador ? salida(BORRADOR, false, onCrearBorrador, <Send size={14} aria-hidden />) : null}
+        {salida(onCrearBorrador ? { ...plantilla, principal: false } : plantilla, ocupado || bloqueaPlantilla, () => onExportar("plantilla"), <Upload size={14} aria-hidden />,
           "Sin datos personales")}
         {salida(completo, ocupado || bloqueaCompleto, () => onExportar("completo"), <Upload size={14} aria-hidden />,
           "Incluye la audiencia: contiene datos personales")}
