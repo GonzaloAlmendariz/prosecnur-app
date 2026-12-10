@@ -9,7 +9,7 @@ const cif = (recibieron: number, respondieron: number | null, aporte: number | n
 const envio = (over: Partial<EnvioDelPlan>): EnvioDelPlan => ({
   campanaId: "correo.e", campana: "Estudiantes", sendId: "invitacion", label: "Invitación", kind: "invitacion", posicion: 1,
   fecha: "2026-11-01", audiencia: "todos", estado: "enviado", enviadoAt: "2026-11-02T13:00:00+00:00", enviados: 10, grupos: 1,
-  efectividad: null, ...over,
+  conciliadoPor: null, efectividad: null, ...over,
 });
 
 const publico: PublicoDelPlan = {
