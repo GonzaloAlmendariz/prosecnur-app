@@ -239,3 +239,11 @@
   gap: var(--pulso-space-2);
   margin-left: auto;
 }
+
+/* Las dos columnas (eventos y reglas) se estiran a la altura de la más alta; el
+ * panel es una grilla y repartía ese alto entre la cabecera y el cuerpo, que
+ * dejaba un hueco en blanco bajo "Eventos operativos". Cabecera a su alto y el
+ * resto arriba. */
+.acr-rg-plegable .mon-bloque {
+  align-content: start;
+}
