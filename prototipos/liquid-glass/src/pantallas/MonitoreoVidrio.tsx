@@ -2,7 +2,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { FilterHorizontalIcon, SquareLock02Icon } from '@hugeicons/core-free-icons'
 import { useMemo, useState } from 'react'
 
-import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger } from '@/components/liquid-glass/glass-dialog'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
@@ -19,6 +19,8 @@ export const OPTICA_SUAVE = { bevel: 0.7, rim: 0.8, shadow: 0.6 }
  * Fondo de la pantalla: el gris claro de la app, sin el tono del módulo. El vidrio clear refleja
  * en su borde lo que tiene alrededor; con un fondo de color, los bordes se teñían.
  */
+export const PANEL = 'rounded-[14px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,36,87,0.04)]'
+
 export const FONDO = '#f3f5f9'
 
 export function MonitoreoVidrio() {
@@ -94,9 +96,10 @@ export function MonitoreoVidrio() {
         <Cifra rotulo="Aulas cerradas" valor={String(cerradas.length)} />
       </section>
 
-      {/* Fila de 48 px: un select va con botones lg. */}
+      {/* Fila de 40 px: select, botones y pestañas a la misma altura. */}
       <div className="mt-2 flex items-end gap-2">
         <GlassSelect
+          className="!w-56 [&_[data-glass-host]]:!h-10 [&_[data-glass-host]]:!pl-4 [&_[data-glass-host]]:!text-[13px]"
           label="Facultad"
           value={facultad ?? 'todas'}
           onValueChange={(v) => setFacultad(!v || v === 'todas' ? null : v)}
@@ -104,7 +107,7 @@ export function MonitoreoVidrio() {
         />
         {facultad ? (
           <GlassDialog>
-            <GlassDialogTrigger size="lg" icon={<HugeiconsIcon icon={SquareLock02Icon} />} iconPosition="start">
+            <GlassDialogTrigger size="md" icon={<HugeiconsIcon icon={SquareLock02Icon} />} iconPosition="start">
               Cerrar campo
             </GlassDialogTrigger>
             <GlassDialogContent optics={OPTICA_SUAVE}>
@@ -129,21 +132,19 @@ export function MonitoreoVidrio() {
         <span className="ml-auto pb-3 text-[13px] text-pulso-muted">{filas.length === 1 ? '1 aula' : `${filas.length} aulas`}</span>
       </div>
 
-      {/* La tabla en su propia tarjeta de vidrio; desplaza por dentro. */}
-      <GlassCard className="flex min-h-0 flex-col rounded-[20px]">
-        <div className="min-h-0 overflow-auto px-2 py-1">
-          <TablaAvance filas={filas} cerradas={cerradas} conReemplazos={conReemplazos} />
-        </div>
-      </GlassCard>
+      {/* Tabla en panel plano: el vidrio va en los controles. */}
+      <div className="min-h-0 overflow-auto rounded-[14px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,36,87,0.04)] px-2 py-1">
+        <TablaAvance filas={filas} cerradas={cerradas} conReemplazos={conReemplazos} />
+      </div>
     </div>
   )
 }
 
 export function Cifra({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <GlassCard className="flex flex-col gap-1 rounded-[20px] px-5 py-4">
+    <div className="flex flex-col gap-1 rounded-[14px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,36,87,0.04)] px-4 py-3">
       <span className="text-xs text-pulso-muted">{rotulo}</span>
-      <strong className="text-[22px] font-semibold tabular-nums">{valor}</strong>
-    </GlassCard>
+      <strong className="text-[20px] font-semibold tabular-nums">{valor}</strong>
+    </div>
   )
 }

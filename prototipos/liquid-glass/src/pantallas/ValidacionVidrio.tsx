@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 
-import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger } from '@/components/liquid-glass/glass-dialog'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { toast } from '@/components/liquid-glass/glass-toast'
 
 import { CASOS_EN_BASE, HALLAZGOS, REGLAS, ROTULO_DECISION, type Decision } from '../datos'
-import { Cifra, FONDO, OPTICA_SUAVE } from './MonitoreoVidrio'
+import { Cifra, FONDO, OPTICA_SUAVE, PANEL } from './MonitoreoVidrio'
 import { DatosHallazgo, TablaHallazgos } from './piezas'
 
 type FiltroSeveridad = 'todos' | 'Error' | 'Advertencia'
@@ -75,18 +75,18 @@ export function ValidacionVidrio() {
         <Cifra rotulo="Casos excluidos" valor={String(excluidos)} />
       </section>
 
-      {/* Fila de 48 px: el select va con controles de su altura. */}
+      {/* Fila de 40 px: select y pestañas a la misma altura. */}
       <div className="mt-2 flex items-end gap-3">
         <GlassSelect
           label="Regla"
           value={regla ?? 'todas'}
           onValueChange={(v) => setRegla(!v || v === 'todas' ? null : v)}
           options={[{ value: 'todas', label: 'Todas' }, ...REGLAS.map((r) => ({ value: r.id, label: r.nombre }))]}
-          className="!w-80"
+          className="!w-80 [&_[data-glass-host]]:!h-10 [&_[data-glass-host]]:!pl-4 [&_[data-glass-host]]:!text-[13px]"
         />
         <GlassTabs
           aria-label="Severidad"
-          size="lg"
+          size="md"
           value={severidad}
           onValueChange={(v) => v && setSeveridad(v)}
           options={[
@@ -99,14 +99,12 @@ export function ValidacionVidrio() {
       </div>
 
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_340px] gap-3">
-        <GlassCard className="flex min-h-0 flex-col rounded-[20px]">
-          <div className="min-h-0 overflow-auto px-2 py-1">
-            <TablaHallazgos filas={filas} decisiones={decisiones} elegido={actual.id} onElegir={setElegido} />
-          </div>
-        </GlassCard>
+        <div className={`min-h-0 overflow-auto ${PANEL} px-2 py-1`}>
+          <TablaHallazgos filas={filas} decisiones={decisiones} elegido={actual.id} onElegir={setElegido} />
+        </div>
 
         {/* Ficha del hallazgo: panel plano (la librería pone vidrio en los controles, no en los paneles). */}
-        <aside className="flex min-h-0 flex-col gap-4 overflow-auto rounded-[20px] bg-white/70 p-5">
+        <aside className={`flex min-h-0 flex-col gap-4 overflow-auto ${PANEL} p-5`}>
           <DatosHallazgo hallazgo={actual} />
           <div className="mt-auto flex flex-col gap-3">
             <span className="text-[13px] font-semibold">Decisión</span>
