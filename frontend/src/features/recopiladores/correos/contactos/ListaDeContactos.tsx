@@ -132,7 +132,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
                   <th scope="col">Correo</th>
                   <th scope="col">Nombre</th>
                   <th scope="col">Estado</th>
-                  <th scope="col">Enlace</th>
+                  <th scope="col" title="Se crea al generar los enlaces y va al final del enlace de cada persona">Código personal</th>
                   {respuestasLeidas ? <th scope="col">Respondió</th> : null}
                   {columnas.map((c) => <th key={c.key} scope="col">{c.label}</th>)}
                 </tr>
@@ -147,7 +147,9 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
                         {fila.estado ? ETIQUETA_DE_ESTADO[fila.estado] : "—"}
                       </span>
                     </td>
-                    <td>{fila.tiene_enlace ? "Sí" : <span className="rec-contactos-sin">—</span>}</td>
+                    <td className="rec-contactos-codigo">
+                      {fila.codigo ? <code>{fila.codigo}</code> : fila.tiene_enlace ? "Sí" : <span className="rec-contactos-sin">—</span>}
+                    </td>
                     {respuestasLeidas ? (
                       <td className={fila.a_medias && !fila.respondio ? "rec-contactos-a-medias" : undefined}>{textoDeRespuesta(fila)}</td>
                     ) : null}
