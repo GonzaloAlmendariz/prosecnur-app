@@ -40,6 +40,7 @@ import "./usoYKobo.css";
 const USOS: Array<{ clave: UsoDeFormulario; rotulo: string }> = [
   { clave: "encuesta", rotulo: "Encuesta del estudio" },
   { clave: "control", rotulo: "Control de campo" },
+  { clave: "registro", rotulo: "Registro de datos" },
 ];
 
 const NOMBRE_DE_TIPO: Record<string, string> = {
@@ -117,9 +118,11 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
   }
 
   const uso = conexion?.uso ?? "encuesta";
-  const control = conexion?.control ?? null;
+  // Un registro se revisa contra su propio contrato (unidad, fecha y quién registra), no contra el de control.
+  const control = uso === "registro" ? conexion?.contrato_uso ?? null : conexion?.control ?? null;
+  const esControl = uso === "control";
   const kobo = conexion?.kobo ?? null;
-  const bloqueado = uso === "control" && control !== null && !control.cumple;
+  const bloqueado = uso !== "encuesta" && control !== null && !control.cumple;
   const nFaltan = control?.obligatorios.filter((c) => c.estado !== "ok").length ?? 0;
 
   return (
@@ -146,7 +149,7 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
             aria-label="Uso del formulario"
             className="pulso-segmentado is-compacto"
             onRovingKeyChange={(clave) => {
-              if (clave !== uso && (clave === "encuesta" || clave === "control")) void hacer("uso", () => apiDeclararUso(formId, clave).then(() => undefined));
+              if (clave !== uso && USOS.some((u) => u.clave === clave)) void hacer("uso", () => apiDeclararUso(formId, clave as UsoDeFormulario).then(() => undefined));
             }}
           >
             {USOS.map((opcion) => (
@@ -168,7 +171,7 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
           ) : control ? (
             <>
               <p className="fcx-ayuda">
-                {control.titulo}. {control.descripcion} No cuenta en el avance: Monitoreo lo lee aparte para auditar el campo.
+                {control.titulo}. {control.descripcion}{esControl ? " No cuenta en el avance: Monitoreo lo lee aparte para auditar el campo." : ""}
               </p>
               <div className="fcx-contrato">
                 <h4>
@@ -181,14 +184,14 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
                 {control.opcionales.length ? (
                   <details className="fcx-opcionales">
                     <summary>
-                      Campos opcionales que Monitoreo aprovecha ({control.opcionales.filter((c) => c.estado === "ok").length} de {control.opcionales.length})
+                      Campos opcionales{esControl ? " que Monitoreo aprovecha" : ""} ({control.opcionales.filter((c) => c.estado === "ok").length} de {control.opcionales.length})
                     </summary>
                     <ul>{control.opcionales.map((campo) => <Campo key={campo.nombre} campo={campo} />)}</ul>
                   </details>
                 ) : null}
                 <p className="fcx-ayuda">Se reconoce por el nombre de la pregunta (columna name), no por su texto. Puede llevar más preguntas.</p>
               </div>
-              <div className="fcx-campanas">
+              {esControl ? <div className="fcx-campanas">
                 <h4>Campañas de Material de campo</h4>
                 {conexion?.campanas.length ? (
                   <ul>{conexion.campanas.map((c) => <li key={c.id}>{c.nombre}</li>)}</ul>
@@ -196,7 +199,7 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
                   <p className="fcx-ayuda">Todavía no va en ninguna campaña.</p>
                 )}
                 <Link className="fcx-enlace" to="/material-campo?panel=formularios-control" onClick={onCerrar}>Asignar en Material de campo</Link>
-              </div>
+              </div> : null}
             </>
           ) : null}
         </section>
