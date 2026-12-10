@@ -110,6 +110,7 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
       ) : null}
       {vivo && !enCamino && b?.mailchimp?.revision ? <RevisionDeMailchimpDelBorrador revision={b.mailchimp.revision} /> : null}
       {releer && !enCamino ? <p className="rec-ruta-nota">Al crearlo, primero se vuelve a leer quién respondió.</p> : null}
+      {alDia.aviso ? <p className="rec-ruta-nota is-aviso" role="status">{alDia.aviso}</p> : null}
       {error || alDia.error ? <p className="rec-ruta-error" role="alert">{error || alDia.error}</p> : null}
     </li>
   );

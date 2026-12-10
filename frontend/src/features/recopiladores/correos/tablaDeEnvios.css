@@ -21,3 +21,4 @@
 
 .rec-tabenv-lectura { display: inline-flex; align-items: center; gap: var(--pulso-space-3); }
 .rec-tabenv-lectura-texto { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); white-space: nowrap; }
+.rec-tabenv-aviso { margin: 0 0 var(--pulso-space-2); color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }

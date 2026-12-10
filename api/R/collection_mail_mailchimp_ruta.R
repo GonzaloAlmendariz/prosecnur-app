@@ -358,7 +358,10 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
     encuesta = list(plataforma = res_contactos$enlace_plataforma, formulario = res_contactos$enlace_formulario,
                     perfil = .mruta_txt((.cmail_enlace_kobo_of(store) %||% list())$perfil),
                     nombre = res_contactos$enlace_formulario_nombre, variable = res_contactos$enlace_variable,
-                    url = res_contactos$enlace_url),
+                    url = res_contactos$enlace_url,
+                    # La encuesta con que se lee quién respondió, resuelta como en Seguimiento (elegida en "Quién
+                    # respondió", el formulario de Kobo o la última lectura).
+                    survey_id = .mseg_encuesta_de(cfg, cid, store)),
     reglas = list(control_activo = isTRUE(reglas$control$activo), control_personas = reglas$control$personas,
                   control_etiqueta = reglas$control$etiqueta, control_desfasado = isTRUE(reglas$control$desfasado),
                   siempre_personas = reglas$siempre$personas, reciben_invitacion = reglas$reciben_invitacion),
