@@ -225,3 +225,68 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ---- ¿Usa respaldo? y columnas que pide la base (2026-12-10) ------------------------------- */
+
+.rec-tel-respaldo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+}
+.rec-tel-respaldo-pregunta {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.rec-tel-respaldo > .rec-terr-nota { flex-basis: 100%; margin: 0; }
+
+.rec-tel-pedidas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+/* Una sola grilla para toda la lista: la descripción arranca en la misma línea vertical en cada fila. */
+.rec-tel-pedidas-lista {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rec-tel-pedida { display: contents; }
+.rec-tel-pedida > .rec-tel-col { justify-self: start; }
+.rec-tel-pedida-para { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-tel-pedida-marca {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+.rec-tel-pedida-marca.is-obligatoria { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.rec-tel-pedidas > .rec-terr-nota { margin: 0; }
+
+/* ---- Emparejar columnas (diálogo) ------------------------------------------------------------ */
+
+.rec-tel-emparejar-intro { margin: 0 0 var(--pulso-space-3); }
+.rec-tel-emparejar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rec-tel-emparejar-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  align-items: center;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-2) 0;
+  border-bottom: 1px solid var(--pulso-border);
+}
+.rec-tel-emparejar-fila:last-child { border-bottom: 0; }
+.rec-tel-emparejar-pedida { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rec-tel-emparejar-pedida > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
