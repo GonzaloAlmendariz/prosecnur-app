@@ -149,7 +149,7 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
               botón genérico de `.mon-page .pulso-panel button` (monitoreo.css), que les ponía borde y fondo
               blanco a todas y el activo no se distinguía. */}
           <GlidingRadioGroup
-            className="mon-falt-segmentado"
+            className="pulso-segmentado is-compacto mon-falt-segmentado"
             aria-label="Qué UMP mostrar"
             value={filtro}
             options={FILTROS_DE_FALTANTE}

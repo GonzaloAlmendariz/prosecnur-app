@@ -32,7 +32,7 @@ export function TerritorialHandoff({ onOpen }: { onOpen: () => void }) {
       estado={estadoEntregaTerritorial(modos, error)}
       disenoDeRutas={estadoDelDisenoDeRutas(overview?.facts.hojas)}
       onOpen={onOpen}
-      onReintentar={() => void recargar()}
+      onReintentar={() => void recargar(true)}
     />
   );
 }
