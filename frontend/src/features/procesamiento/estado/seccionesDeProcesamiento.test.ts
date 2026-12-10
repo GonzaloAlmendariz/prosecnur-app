@@ -94,4 +94,13 @@ describe("seccionesDeProcesamiento", () => {
     expect(r[4].blockedReason).toBe("Bloqueada: prepara Analítica.");
     expect(r[4].faltaReason).toBeUndefined();
   });
+
+  it("Codificación aplicada con preguntas sin terminar en Codificar no se da por hecha y dice cuántas faltan", () => {
+    const st = sesion({ xlsform: true, data: true, codif_aplicado: true });
+    expect(seccionesDeProcesamiento(st)[2].done).toBe(true);
+    const r = seccionesDeProcesamiento(st, 1);
+    expect(r[2].done).toBe(false);
+    expect(r[2].faltaReason).toBe("1 pregunta por terminar en Codificar.");
+    expect(seccionesDeProcesamiento(st, 0)[2].done).toBe(true);
+  });
 });

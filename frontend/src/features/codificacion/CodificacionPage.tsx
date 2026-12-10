@@ -1,3 +1,4 @@
+import { usePendientesDeCodificar } from "./pendientesDeCodificar";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PARAMS_DIRECCION } from "../../lib/navegacion/direccion";
@@ -34,6 +35,7 @@ export default function CodificacionPage() {
   // El avance compartido de las preguntas es de la base activa: se vacía al cambiarla o al importar.
   useEffect(() => {
     useAvances.getState().vaciar();
+    usePendientesDeCodificar.getState().poner(null);
   }, [codifActive]);
 
   const prereqOk = !!state?.xlsform && !!state?.data;

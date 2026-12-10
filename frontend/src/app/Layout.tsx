@@ -50,6 +50,7 @@ import {
   nombrarParaTransicion,
 } from "./transicionDeVista";
 import { nBasesPrincipalesDeEstado } from "../lib/tablasDependientes";
+import { usePendientesDeCodificar } from "../features/codificacion/pendientesDeCodificar";
 
 // Layout global de la app. El header muestra marca, navegación, proyecto
 // activo y errores de sesión solo cuando existen. El topbar local de etapas
@@ -131,7 +132,8 @@ type NavItem = SeccionDeProcesamiento;
 // Las reglas viven en `seccionesDeProcesamiento`: las comparte "Estado del estudio".
 function useNavItems(): NavItem[] {
   const { state } = useSession();
-  return seccionesDeProcesamiento(state);
+  const codificarFaltan = usePendientesDeCodificar((s) => s.faltan);
+  return seccionesDeProcesamiento(state, codificarFaltan);
 }
 
 function Brand() {
@@ -192,7 +194,8 @@ function ProcessingPhaseDock({ items }: { items: NavItem[] }) {
         // El ✓ y el punto de desactualizada son de la base activa (estado por fase del motor, M8).
         const seccion = seccionDeRuta(it.to);
         const marca = seccion && marcas ? marcas.porSeccion[seccion] : null;
-        const hecha = marca?.hecha === true;
+        // Codificación no lleva ✓ mientras Codificar cuente preguntas sin terminar (pendientesDeCodificar.ts).
+        const hecha = marca?.hecha === true && !(it.to === "/codificacion" && it.faltaReason);
         return {
           id: it.to,
           label: it.label,
