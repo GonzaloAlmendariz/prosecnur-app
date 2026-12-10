@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { MonitoreoInternalQueryTotal, MonitoreoSource } from "../../../../../api/client";
 import type { MonitoreoActorUnit } from "../../../../../api/monitoreo";
-import { canalSegunMaterial, fuentesPorPublico, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, tipoDeRecopilador } from "./fuentesModelo";
+import { canalSegunMaterial, fuentesPorPublico, publicosParaElegir, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, tipoDeRecopilador } from "./fuentesModelo";
 import { FuentesVista } from "./Fuentes";
 
 const fuentes: MonitoreoSource[] = [
@@ -153,4 +153,10 @@ it("la confirmación de recopiladores dice quién deja de contar y quién cambia
   expect(texto).toContain("Faltantes deja de contar");
   expect(texto).toContain("Cambia el alias de Primer envío");
   expect(textoDeCambiosDeRecopiladores(guardados as never, guardados as never)).toContain("tal como está");
+});
+
+describe("Insumos › Fuentes: públicos para reasignar una encuesta", () => {
+  it("incluye los públicos que solo viven en fuentes conectadas", () => {
+    expect(publicosParaElegir([], fuentes).sort()).toEqual(["Docentes", "Estudiantes"]);
+  });
 });

@@ -21,7 +21,7 @@ import { useResumenDelCorte } from "../navegacion/resumenDelCorte";
 import type { AcreditacionCollectorRow } from "../AcreditacionSourcesModel";
 import { canalDeFuente, publicosDelMapa } from "./publicosModelo";
 import { useEstadoDeCuotas } from "./useEstadoDeCuotas";
-import { canalSegunMaterial, firmaDeRecopiladores, fuentesPorPublico, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, type FuenteDelMaestro, type RecopiladorDelDetalle } from "./fuentesModelo";
+import { canalSegunMaterial, firmaDeRecopiladores, publicosParaElegir, fuentesPorPublico, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, type FuenteDelMaestro, type RecopiladorDelDetalle } from "./fuentesModelo";
 import "../avance/avance.css";
 import "../control/casos/porResolver.css";
 import "../control/casos/personas.css";
@@ -134,9 +134,11 @@ function TablaDeRecopiladores({ recopiladores, onIncluir, onAlias, guardando }: 
  * Material de campo. Reemplaza a las fichas de "Encuestas en plataforma", que
  * repetían la encuesta y declaraban un "Canal base" propio de Monitoreo.
  */
-function PublicoYCanal({ elegida, unidades, onCambiarPublico, enlaceDeCanales }: {
+function PublicoYCanal({ elegida, unidades, publicos, onCambiarPublico, enlaceDeCanales }: {
   elegida: FuenteDelMaestro;
   unidades: readonly MonitoreoActorUnit[];
+  /** El elenco visible: los públicos declarados más los que solo viven en fuentes. */
+  publicos: readonly string[];
   onCambiarPublico?: PropsDeVista["onCambiarPublico"];
   enlaceDeCanales?: PropsDeVista["enlaceDeCanales"];
 }) {
@@ -145,9 +147,9 @@ function PublicoYCanal({ elegida, unidades, onCambiarPublico, enlaceDeCanales }:
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const opciones = useMemo(() => {
-    const nombres = [...new Set([...unidades.map((item) => item.actor || item.label), actual].filter(Boolean))];
+    const nombres = [...new Set([...publicos, actual].filter(Boolean))];
     return nombres.sort((a, b) => a.localeCompare(b, "es")).map((nombre) => ({ value: nombre, label: nombre }));
-  }, [unidades, actual]);
+  }, [publicos, actual]);
   const material = canalSegunMaterial(publico || actual, unidades);
   async function guardar() {
     if (!onCambiarPublico || !publico) return;
@@ -205,7 +207,7 @@ function PublicoYCanal({ elegida, unidades, onCambiarPublico, enlaceDeCanales }:
 }
 
 /** Lo que se abre bajo la tarjeta elegida: público y canal, reparto del padrón, recopiladores y su guardado. */
-function DetalleDeFuente({ elegida, recopiladores, totales, onIncluir, onAlias, onGuardar, pendientes, guardando, mensaje, reparto, unidades, onCambiarPublico, enlaceDeCanales }: {
+function DetalleDeFuente({ elegida, recopiladores, totales, onIncluir, onAlias, onGuardar, pendientes, guardando, mensaje, reparto, unidades, publicos, onCambiarPublico, enlaceDeCanales }: {
   elegida: FuenteDelMaestro;
   recopiladores: RecopiladorDelDetalle[];
   totales: PropsDeVista["totales"];
@@ -217,6 +219,7 @@ function DetalleDeFuente({ elegida, recopiladores, totales, onIncluir, onAlias, 
   mensaje: PropsDeVista["mensaje"];
   reparto: PropsDeVista["reparto"];
   unidades: readonly MonitoreoActorUnit[];
+  publicos: readonly string[];
   onCambiarPublico?: PropsDeVista["onCambiarPublico"];
   enlaceDeCanales?: PropsDeVista["enlaceDeCanales"];
 }) {
@@ -226,7 +229,7 @@ function DetalleDeFuente({ elegida, recopiladores, totales, onIncluir, onAlias, 
   if (!esEncuesta && !conRecopiladores && !repartoDeLaFuente && !mensaje) return null;
   return (
     <div className="acr-in-detalle">
-      {esEncuesta ? <PublicoYCanal key={elegida.id} elegida={elegida} unidades={unidades} onCambiarPublico={onCambiarPublico} enlaceDeCanales={enlaceDeCanales} /> : null}
+      {esEncuesta ? <PublicoYCanal key={elegida.id} elegida={elegida} unidades={unidades} publicos={publicos} onCambiarPublico={onCambiarPublico} enlaceDeCanales={enlaceDeCanales} /> : null}
       {repartoDeLaFuente}
       {mensaje ? <Alert kind={mensaje.tono === "error" ? "error" : "info"}>{mensaje.texto}</Alert> : null}
       {conRecopiladores && recopiladores.length ? (
@@ -249,6 +252,7 @@ function DetalleDeFuente({ elegida, recopiladores, totales, onIncluir, onAlias, 
 
 export function FuentesVista({ sources, borrador, totales, foco, onElegir, onIncluir, onAlias, onGuardar, pendientes, guardando, mensaje, unidades = [], onConectarPadron, onCambiarPublico, enlaceDeCanales, personasPorPublico = null, reparto }: PropsDeVista) {
   const grupos = useMemo(() => fuentesPorPublico(sources, borrador, personasPorPublico), [sources, borrador, personasPorPublico]);
+  const publicos = useMemo(() => publicosParaElegir(unidades, sources), [unidades, sources]);
   const todas = grupos.flatMap((grupo) => grupo.fuentes);
   const elegida = todas.find((item) => item.id === foco) ?? todas[0] ?? null;
   const recopiladores = elegida && elegida.papel === "respuestas" ? recopiladoresDeLaFuente(elegida.fuente, borrador, totales, sources) : [];
@@ -339,6 +343,7 @@ export function FuentesVista({ sources, borrador, totales, foco, onElegir, onInc
                       mensaje={mensaje}
                       reparto={reparto}
                       unidades={unidades}
+                      publicos={publicos}
                       onCambiarPublico={onCambiarPublico}
                       enlaceDeCanales={enlaceDeCanales}
                     />

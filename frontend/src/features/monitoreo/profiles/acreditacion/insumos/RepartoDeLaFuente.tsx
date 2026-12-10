@@ -28,6 +28,37 @@ export function mapaGuardado(fuente: FuenteDelMaestro["fuente"]): Record<string,
 type Valor = { valor: string; personas: number | null };
 
 /**
+ * Cuántas personas pasan al público nuevo y cuántas quedan, o `conConteo: false`
+ * cuando no se pueden contar. Del público nuevo solo se conoce el total, no lo
+ * que aporta cada valor ya repartido: las cifras valen mientras el reparto
+ * guardado siga entero, en la misma columna y hacia el mismo público. Si se
+ * suelta un valor ya repartido o se cambia la columna, vuelven personas que no
+ * se pueden contar y se omiten las cifras.
+ */
+export function cifrasDelReparto({ guardado, columna, columnaGuardada, elegidos, nombre, valoresElegidos, filasDelPadron, personasPorPublico }: {
+  guardado: Record<string, string>;
+  columna: string;
+  columnaGuardada: string;
+  elegidos: readonly string[];
+  nombre: string;
+  valoresElegidos: readonly Valor[];
+  filasDelPadron: number | null | undefined;
+  personasPorPublico?: ReadonlyMap<string, number> | null;
+}): { pasan: number; quedan: number | null; conConteo: boolean } {
+  const claves = Object.keys(guardado);
+  const repartido = claves.length > 0;
+  const repartoEntero = columna === columnaGuardada
+    && claves.every((clave) => elegidos.includes(clave))
+    && normalizeSourceMatch(nombre) === normalizeSourceMatch(Object.values(guardado)[0] ?? "");
+  const delNuevo = personasPorPublico?.get(normalizeSourceMatch(nombre)) ?? null;
+  const conConteo = !repartido || (repartoEntero && delNuevo != null);
+  const nuevosQuePasan = valoresElegidos.reduce((suma, item) => suma + (item.personas ?? 0), 0);
+  const pasan = nuevosQuePasan + (repartido ? delNuevo ?? 0 : 0);
+  const quedan = filasDelPadron != null && conConteo ? Math.max(0, filasDelPadron - nuevosQuePasan) : null;
+  return { pasan, quedan, conConteo };
+}
+
+/**
  * Insumos › Fuentes: repartir un padrón entre dos públicos (Gonzalo, 30/10:
  * «CENTRUM y Campus son dos perfiles separados a pesar de que pertenecen a una
  * misma base»), y en una encuesta, que cada respuesta tome el público de su fila
@@ -141,12 +172,16 @@ export function RepartoDeLaFuente({
   // Los valores ya repartidos no están en el padrón de este público: sus personas
   // son las del padrón del público nuevo, y la cifra del padrón ya no las incluye.
   const valoresElegidos = enPantalla.filter((item) => elegidos.includes(claveDeValor(item.valor)));
-  const yaRepartidos = valoresElegidos.filter((item) => item.personas == null);
-  const delNuevo = personasPorPublico?.get(normalizeSourceMatch(nombre)) ?? null;
-  const conConteo = !yaRepartidos.length || delNuevo != null;
-  const nuevosQuePasan = valoresElegidos.reduce((suma, item) => suma + (item.personas ?? 0), 0);
-  const pasan = nuevosQuePasan + (yaRepartidos.length ? delNuevo ?? 0 : 0);
-  const quedan = elegida.filas != null && conConteo ? Math.max(0, elegida.filas - nuevosQuePasan) : null;
+  const { pasan, quedan, conConteo } = cifrasDelReparto({
+    guardado,
+    columna,
+    columnaGuardada: fuente.actor_var ?? "",
+    elegidos,
+    nombre,
+    valoresElegidos,
+    filasDelPadron: elegida.filas,
+    personasPorPublico,
+  });
   const nombresElegidos = enumerar(valoresElegidos.map((item) => item.valor));
   const resumen = !columna
     ? `Elige la columna que separa a los dos públicos. Lo que elijas pasa al público nuevo y el resto queda en ${elegida.publico}.`

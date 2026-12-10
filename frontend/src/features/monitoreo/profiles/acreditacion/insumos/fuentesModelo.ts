@@ -9,6 +9,7 @@
 import type { MonitoreoInternalQueryTotal, MonitoreoLinkCollector, MonitoreoSource } from "../../../../../api/client";
 import type { MonitoreoActorUnit } from "../../../../../api/monitoreo";
 import { nombreDeFuente, servicioDeFuente } from "../../../fuentes/enlacesDeFuente";
+import { elencoVisible } from "../../../fuentes/rosterDeActores";
 import { acreditacionCollectorPlatformName, acreditacionCollectorsForSource, acreditacionSourceActor, acreditacionSourceResponseCount, type AcreditacionCollectorRow } from "../AcreditacionSourcesModel";
 import { acreditacionChannelLabel } from "../fuentes/canales";
 import { ROTULO_DEL_CANAL, canalesDesde } from "../fuentes/canalesDelPublicoModelo";
@@ -184,4 +185,12 @@ export function rutaDeCanalesEnMaterial(unidadId: string | null): string {
   const params = new URLSearchParams({ panel: "canales-publicos" });
   if (unidadId) params.set("foco", unidadId);
   return `/material-campo?${params.toString()}`;
+}
+
+/**
+ * Los públicos a los que se puede reasignar una encuesta: los declarados más los
+ * que solo viven en fuentes conectadas, el mismo elenco que "Conectar fuente".
+ */
+export function publicosParaElegir(unidades: readonly MonitoreoActorUnit[], sources: readonly MonitoreoSource[]): string[] {
+  return elencoVisible(unidades, sources).map((unit) => unit.actor || unit.label).filter(Boolean);
 }
