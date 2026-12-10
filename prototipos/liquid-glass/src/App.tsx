@@ -13,10 +13,10 @@ import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 const OPTICA_SUAVE = { bevel: 0.7, rim: 0.8, shadow: 0.6 }
 
 /**
- * Fondo de la pantalla: un solo degradado vertical, ordenado, del tono de Monitoreo arriba al gris
- * claro de la app. Es lo que el vidrio refracta en sus bordes, sin manchas sueltas.
+ * Fondo de la pantalla: el gris claro de la app, sin el tono del módulo. El vidrio clear refleja
+ * en su borde lo que tiene alrededor; con un fondo de color, los bordes se teñían.
  */
-const FONDO = 'linear-gradient(180deg, rgba(160,70,78,0.13) 0px, rgba(160,70,78,0.05) 180px, #f3f5f9 380px)'
+const FONDO = '#f3f5f9'
 
 const FACULTADES = ['Ingeniería', 'Ciencias Sociales', 'Medicina', 'Derecho', 'Educación']
 
