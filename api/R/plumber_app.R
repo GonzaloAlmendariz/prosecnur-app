@@ -154,6 +154,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_planner(pr)                   # ADR 0122: fuera del modo público (trae el equipo)
     pr <- mount_calc_muestra_representatividad(pr)  # ADR 0121 F4: declara en el Planner; fuera del modo público
     pr <- mount_recopiladores(pr)
+    pr <- mount_recopiladores_fuera_muestra(pr)  # aulas fuera de la muestra en la campaña de aulas
     pr <- mount_telefonica_base_cliente(pr)    # ADR 0156: base del cliente y rondas; fuera del modo público
     pr <- mount_telefonica_supervision(pr)     # ADR 0155 §2: cortes y base del supervisor; fuera del modo público
     pr <- mount_telefonica_drive(pr)           # ADR 0155 §3: generar y subir a Drive; fuera del modo público

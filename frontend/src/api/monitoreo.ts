@@ -1955,7 +1955,26 @@ export type MonitoreoAulasRefuerzosTablero = {
   [clave: string]: unknown;
 };
 
+export type MonitoreoAulasFueraDeMuestra = {
+  total: number;
+  respuestas: number;
+  respuestas_validas: number;
+  frase: string;
+  aulas: Array<{
+    codigo: string;
+    curso: string;
+    facultad: string;
+    docente: string;
+    horario: string;
+    enlace: string;
+    respuestas: number;
+    respuestas_validas: number;
+  }>;
+};
+
 export type MonitoreoAulasDashboard = {
+  /** Aulas agregadas en Material fuera de la muestra: aparte del diseño (monitoreo_aulas_fuera_muestra.R). */
+  fuera_de_muestra?: MonitoreoAulasFueraDeMuestra | null;
   schema: "monitoreo_aulas_dashboard_v1" | string;
   generated_at: string;
   /**

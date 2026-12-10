@@ -20,6 +20,8 @@ import { avisoDeLaLista, nombreDelModulo, planVigente } from "./origen";
 import { useOrigen } from "./useOrigen";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { formatoConteo } from "../../lib/formatoNumero";
+import { AulasFueraDeMuestraPanel } from "./aulas/AulasFueraDeMuestraPanel";
+import { esFueraDeMuestra } from "./aulas/fueraDeMuestra";
 
 type Props = {
   payload: CollectionStatePayload | null;
@@ -222,7 +224,11 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
   // guarda de «sin plan» cambia el número de hooks entre renders cuando el plan
   // se siembra en el mismo montaje y React tira #310. Lo fija
   // `PlanSection.hooks.test.ts`.
-  const unidades = plan?.units ?? SIN_UNIDADES;
+  const todas = plan?.units ?? SIN_UNIDADES;
+  // Las aulas agregadas fuera de la muestra no son cadenas del sorteo: van en su propio
+  // panel y al final de la tabla (aulas/fueraDeMuestra.ts).
+  const unidades = useMemo(() => todas.filter((u) => !esFueraDeMuestra(u)), [todas]);
+  const fuera = useMemo(() => todas.filter(esFueraDeMuestra), [todas]);
   // **La lista primaria son las TITULARES.** Antes eran 700 filas —193 titulares
   // y 507 reservas al mismo nivel—, que es tanto como decir que hay 700 aulas
   // que atender. No las hay: hay 193, y las reservas son contingencias que
@@ -243,7 +249,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
     [unidades],
   );
   const forma = useMemo(() => formaDesdeCadenas(operativo), [operativo]);
-  const conDocente = useMemo(() => planTraeDocente(unidades), [unidades]);
+  const conDocente = useMemo(() => planTraeDocente(todas), [todas]);
   // Qué cadenas están desplegadas. Colapsadas por defecto: la reserva importa
   // el día que su titular se cae, no antes.
   const [abiertas, setAbiertas] = useState<Set<string>>(() => new Set());
@@ -282,6 +288,9 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
         } : undefined}
       >
         {error ? <p className="rec-inline-error" role="alert">{error}</p> : null}
+        <div className="rec-fm-sin-plan">
+          <AulasFueraDeMuestraPanel payload={payload} aulas={SIN_UNIDADES} onState={onState} />
+        </div>
       </VacioSinPlanCard>
     );
   }
@@ -324,7 +333,11 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
             <span>en banco</span>
           </div>
         </div>
-        <p className="rec-forma-lectura">{lecturaDelRespaldo(forma)}</p>
+        <p className="rec-forma-lectura">
+          {forma.titulares === 0 && fuera.length
+            ? "La campaña sólo tiene aulas fuera de la muestra."
+            : lecturaDelRespaldo(forma)}
+        </p>
         <dl>
           {/* Decía sólo «calc-muestra», que es el módulo y nunca cambia. El
               plan guarda ADEMÁS de qué corrida salió (`source_ref.run_id`) y ese
@@ -357,7 +370,8 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
       {/* Con qué facultades se reparte el operativo. Va bajo el resumen y sobre
           la tabla porque es la pregunta con la que se abre esta pantalla: no
           «cuántas aulas hay» sino «de quién son». */}
-      <ComposicionPorFacultad unidades={plan.units} />
+      <ComposicionPorFacultad unidades={unidades} />
+      <AulasFueraDeMuestraPanel payload={payload} aulas={fuera} onState={onState} />
       </div>
       <Panel
         className="rec-data-card"
@@ -473,6 +487,32 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
                         ) : null}
                         <td className="rec-plan-num">{elegibles(unit)}</td>
                         <td><span className="rec-plan-sin-reservas">sin titular en el plan</span></td>
+                      </tr>
+                    ))
+                    : null}
+                  {pagination.end >= operativo.cadenas.length && fuera.length ? (
+                    <tr className="rec-plan-fuera-cabeza">
+                      <td colSpan={conDocente ? 5 : 4}>Fuera de la muestra ({formatoConteo(fuera.length)})</td>
+                    </tr>
+                  ) : null}
+                  {pagination.end >= operativo.cadenas.length
+                    ? fuera.map((unit) => (
+                      <tr key={unit.unit_id} className="rec-plan-fuera">
+                        <td>
+                          <strong>{codigoOperativoDe(unit) || unit.label}</strong>
+                          <small>{texto(unit.dimensions?.cycle) ? `Ciclo ${texto(unit.dimensions?.cycle)}` : "Agregada a mano"}</small>
+                        </td>
+                        <td className="rec-plan-curso">
+                          <strong>{capitalizarDelMarco(texto(unit.dimensions?.course_name)) || "—"}</strong>
+                          <small>{nombreCortoDeFacultad(texto(unit.dimensions?.faculty))}</small>
+                        </td>
+                        {conDocente ? (
+                          <td className="rec-plan-docente" title={texto(unit.dimensions?.teacher)}>
+                            {capitalizarDelMarco(texto(unit.dimensions?.teacher))}
+                          </td>
+                        ) : null}
+                        <td className="rec-plan-num">{elegibles(unit)}</td>
+                        <td><span className="rec-plan-sin-reservas">fuera de la muestra</span></td>
                       </tr>
                     ))
                     : null}
