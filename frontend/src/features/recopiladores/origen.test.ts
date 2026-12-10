@@ -267,7 +267,7 @@ describe("el aviso de Origen › Cursos-horario", () => {
   it("otro sorteo: lo dice con su fecha y manda a Origen", () => {
     expect(avisoDeLaLista({ selection_run_id: "sel_aulas_20260821160928_bf", desfasado: true }, null)).toEqual({
       texto: "La selección aleatoria vigente es otra (del 21 ago 2026, 16:09).",
-      enlace: { label: "Ver qué cambió", to: "/material-campo?modo=aulas&seccion=origen&pestana=fuente" },
+      enlace: { label: "Ver qué cambió", to: "/material-campo?modo=aulas&seccion=preparacion&pestana=fuente" },
     });
   });
 

@@ -173,15 +173,15 @@ function aSupervision(campana: CampanaMaterial, entrada: EntradaDeCampanas): Res
 }
 
 /**
- * El correo abierto: Origen, Material, Revisión y Entrega (ADR 0155 §1); la sección vieja `correo` con
- * `editor` o `contactos` se lee como alias y se reescribe. `foco` es el bloque del editor y se conserva en las
+ * El correo abierto, en las cinco etapas del ADR 0161; las secciones de antes (`correo`, Origen, Material y
+ * Entrega) se leen como alias y se reescriben. `foco` es el bloque del editor y se conserva en las
  * demás pestañas, donde el editor sigue montado (oculto) con su borrador.
  */
 function aCorreo(campana: CampanaMaterial, entrada: EntradaDeCampanas, bloque: string | null): ResolucionDeCampanas {
   const panel = limpio(entrada.panel);
   // Un panel del inspector del editor pedido desde otra sección abre el editor con ese panel (B17).
   const { seccion, pestana } = PANELES_DEL_EDITOR_DE_CORREO.includes(panel)
-    ? { seccion: "material", pestana: "editor" }
+    ? { seccion: "preparacion", pestana: "editor" }
     : resolverSeccionCorreo(entrada.seccion, entrada.pestana);
   const deseada: DireccionDeCampanas = {
     modo: "correo",
@@ -195,9 +195,8 @@ function aCorreo(campana: CampanaMaterial, entrada: EntradaDeCampanas, bloque: s
 }
 
 /**
- * Correo > Seguimiento: es del estudio entero, así que la dirección no lleva
- * `campana` (si llega, por ejemplo al saltar desde un correo abierto, se quita)
- * ni `foco`; el panel se conserva.
+ * Seguimiento de correos del estudio, abierto desde la lista: la dirección no lleva `campana` (una que no es
+ * de correo se quita) ni `foco`; el panel se conserva.
  */
 function aSeguimiento(entrada: EntradaDeCampanas): ResolucionDeCampanas {
   const pestana = resolverPestanaDeSeguimiento(entrada.pestana);
@@ -253,7 +252,10 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
 
   const modo = limpio(entrada.modo).toLowerCase();
   if (limpio(entrada.seccion).toLowerCase() === SECCION_SEGUIMIENTO && (!modo || modo === "correo")) {
-    return aSeguimiento(entrada);
+    // Dentro de una campaña de correo, Seguimiento es su etapa (ADR 0161) y conserva la barra de la campaña;
+    // sin una, es el seguimiento de correos del estudio, que se abre desde la lista.
+    const deLaCampana = campanaPedida ? campanaPorId(registro, campanaPedida) : null;
+    if (!deLaCampana || deLaCampana.archived || deLaCampana.tipo !== "correo") return aSeguimiento(entrada);
   }
 
   if (campanaPedida) {
@@ -277,9 +279,11 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
   if (esEnlaceViejoAlCorreo(entrada) || limpio(entrada.modo) === "correo") {
     const foco = limpio(entrada.foco);
     if (foco && esEnlaceViejoAlCorreo(entrada)) {
+      // Catálogo › Correos abría el editor: el foco es uno de sus bloques.
       const { cid, bloque } = partirFocoViejo(foco);
       const campana = campanaPorId(registro, idDeCorreo(cid));
-      return campana && !campana.archived ? aCorreo(campana, entrada, bloque) : aLaLista(entrada, "");
+      const alEditor = { ...entrada, seccion: "preparacion", pestana: "editor" };
+      return campana && !campana.archived ? aCorreo(campana, alEditor, bloque) : aLaLista(entrada, "");
     }
     const unica = laUnicaDe(registro, "correo");
     return unica ? aCorreo(unica, entrada, esEnlaceViejoAlCorreo(entrada) ? null : foco || null) : aLaLista(entrada, "");

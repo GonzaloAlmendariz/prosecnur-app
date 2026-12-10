@@ -13,7 +13,7 @@ Decisión: [ADR 0161](../adrs/0161-material-de-campo-en-cinco-etapas.md). Aproba
 | 7 | Portada del módulo: Calendario del estudio fuera de la campaña de correo | `campanas/` | pendiente |
 | 8 | Portada: Conexiones (Mailchimp: cuenta, audiencia, remitente) | `correos/ruta/` | pendiente |
 | 9 | Portada: seguimiento de correos del estudio (flujo, horarios, correo personal) | `seguimiento/` | pendiente |
-| 10 | Plan del estudio con canales por público editables | `campanas/PlanDelEstudio.tsx`, `/api/monitoreo/actores` | pendiente |
+| 10 | Plan del estudio con canales por público y por ronda editables; en Monitoreo › Insumos › Públicos "Canales por ronda" y el interruptor Teléfono pasan a solo lectura con enlace "Cambiar en Material de campo"; los canales ya guardados se conservan (decisión de Gonzalo, 10-12) | `campanas/PlanDelEstudio.tsx`, `/api/monitoreo/actores`, Monitoreo Insumos | pendiente |
 | 11 | Nueva campaña dice por qué solo ofrece correo y dónde se agregan canales | `campanas/DialogoNuevaCampana.tsx` | pendiente |
 | 12 | Correo sin duplicaciones: Envío por Mailchimp sin los pasos que viven en otra etapa | `correos/ruta/` | pendiente |
 | 13 | Editor de correo sin panel Personas duplicado | `correos/CorreosEditor.tsx` | pendiente |

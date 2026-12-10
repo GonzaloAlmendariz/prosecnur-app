@@ -96,9 +96,14 @@ type Props = {
   onRecargar: () => Promise<void>;
   /** Titular que llega marcada desde la ficha de Selección de Hojas de ruta (`?foco=<id_manzana>`). */
   focoInicial?: string | null;
+  /**
+   * ADR 0161: el paquete es de Salida a campo y los reemplazos puntuales, de Seguimiento (se piden cuando una
+   * titular falla en campo). La misma pieza muestra una u otra parte.
+   */
+  vista?: "paquetes" | "reemplazos";
 };
 
-export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar, focoInicial = null }: Props) {
+export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar, focoInicial = null, vista = "paquetes" }: Props) {
   const [e, setE] = useState<Generados>(INICIAL);
   const genZip = useGeneracion({ titulo: "Paquete de campo", modulo: MODULO_MATERIAL, formato: "zip", articulo: "el", describirError: causaConPista });
   const genExcel = useGeneracion({ titulo: "Excel operativo", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "el", describirError: causaConPista });
@@ -176,7 +181,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
       ) : null}
 
       {/* Pasada de diseño (2 nov 2026): lo que lleva el paquete se lee arriba, en cifras, y cada parte vive en su Panel. */}
-      <CifrasEnTarjeta
+      {vista === "paquetes" ? <CifrasEnTarjeta
         cifras={[
           { id: "titulares", rotulo: "Titulares", valor: fmt(paquete.titulares), nota: "una ficha y una hoja de ruteo cada una" },
           { id: "reemplazos", rotulo: "Reemplazos", valor: fmt(paquete.reemplazos), nota: "por si una titular falla" },
@@ -187,9 +192,9 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
           },
         ]}
         grupo="material-campo/territorial/paquetes/cifras"
-      />
-      <div className="rec-terr-paquetes" data-qa-geometry-group="material-campo/territorial/paquetes" data-qa-geometry-contract="intrinsic">
-        <div className="rec-terr-paquetes-principal" data-qa-geometry-member>
+      /> : null}
+      <div className="rec-terr-paquetes is-una-columna" data-qa-geometry-group={`material-campo/territorial/${vista}`} data-qa-geometry-contract="intrinsic">
+        {vista === "paquetes" ? <div className="rec-terr-paquetes-principal" data-qa-geometry-member>
           <Panel
             className="rec-terr-piezas"
             title={<><Archive size={16} aria-hidden /> Para campo</>}
@@ -265,10 +270,10 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
           </Panel>
 
           <HojasDelPaquete campaignId={campaignId} unidades={unidades} />
-        </div>
+        </div> : null}
 
-        <Panel
-          className="rec-terr-paquetes-secundaria"
+        {vista === "reemplazos" ? <Panel
+          className="rec-terr-paquetes-secundaria is-propia"
           data-qa-geometry-member
           aria-label="Reemplazos puntuales"
           title={<><Shuffle size={16} aria-hidden /> Reemplazos puntuales</>}
@@ -339,7 +344,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
               ? <span className="rec-entrega-nota">{fmt(e.puntuales.n_replacement_blocks)} reemplazos para {fmt(e.puntuales.n_titulars)} titulares</span>
               : undefined}
           />
-        </Panel>
+        </Panel> : null}
       </div>
     </div>
   );

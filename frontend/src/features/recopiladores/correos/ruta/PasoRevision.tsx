@@ -44,7 +44,7 @@ export function PasoRevision({ estado, irA }: Props) {
         </div>
       </dl>
       <div className="rec-ruta-acciones">
-        <PulsoButton variant="secondary" size="sm" onClick={() => irA("material", "editor", PANEL_CORREO_REVISION.id)}>
+        <PulsoButton variant="secondary" size="sm" onClick={() => irA("preparacion", "editor", PANEL_CORREO_REVISION.id)}>
           <ListChecks size={14} aria-hidden /> Revisión del correo
         </PulsoButton>
         <PulsoButton variant="secondary" size="sm" onClick={() => irA("revision", "prueba")}>

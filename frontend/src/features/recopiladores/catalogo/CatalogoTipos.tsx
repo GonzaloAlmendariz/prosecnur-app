@@ -21,7 +21,7 @@ import { useCatalogoDeMateriales } from "./useCatalogoDeMateriales";
 import "./catalogoTipos.css";
 import { LoadingBlock } from "../../../components/States";
 
-export const DIRECCION_DEL_EDITOR = "/material-campo?modo=aulas&seccion=material&pestana=editor";
+export const DIRECCION_DEL_EDITOR = "/material-campo?modo=aulas&seccion=preparacion&pestana=editor";
 
 type Props = {
   payload: CollectionStatePayload | null;

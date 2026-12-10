@@ -93,7 +93,7 @@ describe("cifras", () => {
 
 describe("lo que falta", () => {
   it("leer pide la audiencia y Mailchimp, en ese orden", () => {
-    expect(faltaParaLeer("", true)).toBe("Falta la audiencia de Mailchimp: se elige en Entrega, Envío por Mailchimp, paso Audiencia.");
+    expect(faltaParaLeer("", true)).toBe("Falta la audiencia de Mailchimp: se elige en Salida a campo, Envío por Mailchimp, paso Audiencia.");
     expect(faltaParaLeer("abc", false)).toBe("Falta conectar Mailchimp.");
     expect(faltaParaLeer("abc", true)).toBe("");
   });

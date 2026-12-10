@@ -47,7 +47,7 @@ describe("BandejaDeEntrada", () => {
     expect(host.textContent).toContain("Toma 10 minutos");
     expect(host.textContent).toContain("Falta el remitente");
     expect(host.textContent).toContain("Completar el remitente");
-    expect(host.textContent).toContain("Entrega, Envío por Mailchimp, paso Remitente");
+    expect(host.textContent).toContain("Salida a campo, Envío por Mailchimp, paso Remitente");
   });
 
   it("usa el remitente del estudio, no el que quedó en el navegador", async () => {

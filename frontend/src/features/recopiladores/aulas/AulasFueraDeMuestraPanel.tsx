@@ -1,4 +1,4 @@
-// Unidades › Cursos-horario: el panel de las aulas fuera de la muestra. Dice cuántas hay,
+// Seguimiento › Aulas fuera de la muestra (ADR 0161; antes en Cursos-horario): el panel de las aulas fuera de la muestra. Dice cuántas hay,
 // abre el diálogo para agregar y deja quitar las que se agregaron por error.
 
 import { useState } from "react";

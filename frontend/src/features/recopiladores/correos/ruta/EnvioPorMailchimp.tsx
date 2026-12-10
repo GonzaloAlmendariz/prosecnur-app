@@ -64,7 +64,7 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
   const [leyendo, setLeyendo] = useState(false);
   const [foco, setFoco] = useState<IdDePaso | null>(null);
   const vigente = useRef<AbortController | null>(null);
-  // Un enlace de otra pestaña (Seguimiento > Quién respondió: "Cambiar en Entrega") puede pedir un paso concreto.
+  // Un enlace de otra pestaña (Seguimiento > Quién respondió: "Cambiar en Salida a campo") puede pedir un paso concreto.
   useConsumirLlegada("pasoDeLaRuta", true, setFoco);
 
   const leer = useCallback(async () => {
