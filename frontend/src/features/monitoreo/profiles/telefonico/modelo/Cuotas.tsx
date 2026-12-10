@@ -19,6 +19,7 @@ import "../insumos/insumosTelefonico.css";
 import "./modeloTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { rotuloEnFrase } from "../segmentoDeCuotas";
+import { pedirConfirmacion } from "../../../../../components/ConfirmarAccion";
 
 /** La sub-vista Calendario de Modelo › Cuotas y calendario (`panel=calendario`, ver direccionTelefonica.ts). */
 export const PANEL_CALENDARIO: PanelDeclarado = { id: "calendario", label: "Calendario", clase: "inspector" };
@@ -219,7 +220,19 @@ export function Cuotas({
             <strong>Eje de cuota</strong>
             <span>{candidatas.length > 1 ? "Una variable, como máximo dos" : ""}</span>
             {variable && !variableGuardada && !enMetaUnica ? (
-              <button type="button" className="mon-insumos-boton" onClick={onUsar}>
+              <button
+                type="button"
+                className="mon-insumos-boton"
+                onClick={() => {
+                  // Cambia el modelo del estudio: se dice qué pasa antes de hacerlo (pedido de Gonzalo, 10 dic 2026).
+                  void pedirConfirmacion({
+                    titulo: `Usar ${etiquetaDeVariable} para cuotas`,
+                    causa: `${etiquetaDeVariable} pasa a ser el eje de cuota: el avance se reparte por ${nombreDeCategoria} y las metas se declaran para cada valor. Las metas de otro eje dejan de aplicarse y el corte se recalcula. No se borra ninguna respuesta.`,
+                    accion: "Usar para cuotas",
+                    tono: "modulo",
+                  }).then((ok) => { if (ok) onUsar(); });
+                }}
+              >
                 <CheckCircle2 size={13} /> Usar {etiquetaDeVariable} para cuotas
               </button>
             ) : null}

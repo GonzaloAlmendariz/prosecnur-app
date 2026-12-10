@@ -41,6 +41,11 @@ test_that("Kobo pagina assets survey y descarta tipos ajenos aun con respuesta p
   expect_true(all(vapply(out$assets, `[[`, character(1), "asset_type") == "survey"))
   expect_equal(out$count, 2L)
   expect_equal(out$total, 3L)
+  # Envíos y último envío viajan al catálogo; si la cuenta no los publica quedan vacíos, no en cero.
+  expect_identical(out$assets[[1]]$submission_count, 412L)
+  expect_identical(out$assets[[1]]$last_submission_time, "2026-12-09T15:20:11.000000Z")
+  expect_true(is.na(out$assets[[2]]$submission_count))
+  expect_identical(out$assets[[2]]$last_submission_time, "")
 })
 
 test_that("Kobo v2 traduce la firma legacy page/page_size a start/limit", {
