@@ -276,6 +276,13 @@ function partesDelMotor(invariante: unknown): PartesBrutas | null {
   return partes && typeof partes === "object" ? (partes as PartesBrutas) : null;
 }
 
+export function rotuloSinCursoHorario(deAulasFuera: number | null | undefined): string {
+  const n = Number(deAulasFuera ?? 0);
+  return n > 0
+    ? `Sin curso-horario del plan (${fmt(n)} fuera de la muestra)`
+    : "Sin curso-horario del plan";
+}
+
 function invarianteDe(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResumen): Invariante {
   const t = dashboard?.avance_cuota?.total ?? null;
   const inv = t?.invariante ?? null;
@@ -293,7 +300,13 @@ function invarianteDe(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResu
       principal: false,
     },
     { clave: "fuera_universo", rotulo: "Fuera del universo", valor: leer("fuera_universo", t?.fuera_universo), principal: false },
-    { clave: "huerfanas", rotulo: "Sin curso-horario del plan", valor: leer("huerfanas", t?.huerfanas), principal: false },
+    {
+      clave: "huerfanas",
+      // Las respuestas de las aulas agregadas fuera de la muestra no tienen celda: caen aquí y se dice cuántas.
+      rotulo: rotuloSinCursoHorario(dashboard?.fuera_de_muestra?.respuestas_validas),
+      valor: leer("huerfanas", t?.huerfanas),
+      principal: false,
+    },
     {
       clave: "sin_celda",
       rotulo: `En ${eje.plural.toLocaleLowerCase("es")} sin meta`,

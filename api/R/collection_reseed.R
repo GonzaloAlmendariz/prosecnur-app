@@ -98,7 +98,8 @@
   for (campo in .COLLECTION_RESEED_CONSERVA) {
     if (!is.null(current[[campo]])) nuevo[[campo]] <- current[[campo]]
   }
-  nuevo
+  # Las aulas cargadas a mano no vienen de la fuente: rehacer las conserva.
+  .collection_reseed_con_fuera_de_muestra(nuevo, current)
 }
 
 #' ¿El estado tiene un plan congelado?
@@ -143,7 +144,7 @@
 #'
 #' @keywords internal
 .collection_reseed_propuesto <- function(sembrado, current = NULL) {
-  p_nuevo <- .collection_origen_proyeccion(sembrado$plan$units %||% list())
+  p_nuevo <- .collection_origen_proyeccion(.collection_sin_fuera_de_muestra(sembrado$plan$units))
   out <- list(
     plan_run_id = .cm_aulas_scalar(sembrado$plan$source_ref$run_id %||% "", ""),
     unidades = length(sembrado$plan$units %||% list()),
@@ -152,7 +153,7 @@
   )
   if (is.list(current) && is.list(current$plan)) {
     cmp <- .collection_origen_comparar(
-      .collection_origen_proyeccion(current$plan$units %||% list()), p_nuevo
+      .collection_origen_proyeccion(.collection_sin_fuera_de_muestra(current$plan$units)), p_nuevo
     )
     out$diferencias <- list(
       altas = length(cmp$altas),
