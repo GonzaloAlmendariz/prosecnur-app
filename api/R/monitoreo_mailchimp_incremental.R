@@ -63,14 +63,23 @@
   out
 }
 
+# Tope de fichas de miembro que se piden una por una. Pasado el tope, releer el envío
+# entero son cuatro o cinco páginas y sale más rápido: en Acreditación, con los
+# recordatorios, casi todos los destinatarios de cada invitación tenían actividad nueva
+# (2,194 fichas, tres minutos por envío) y Mailchimp terminaba cortando la lectura.
+.MCM_MAX_FICHAS <- 300L
+
 #' Suma a los destinatarios guardados de un envío la actividad posterior a `desde`.
 #' Nadie pierde una apertura o un clic ya registrados: la actividad nueva solo agrega.
+#' Con más actividad nueva que `max_fichas` personas, relee el envío entero.
 #' @keywords internal
-.mcm_actualizar_personas <- function(key, list_id, campaign_id, previas, desde, avance = NULL) {
+.mcm_actualizar_personas <- function(key, list_id, campaign_id, previas, desde, avance = NULL,
+                                     max_fichas = .MCM_MAX_FICHAS) {
   actividad <- .mcm_paginas(key, sprintf("/reports/%s/email-activity", campaign_id), "emails",
                             fields = "emails.email_id,emails.activity", query = list(since = desde), avance = avance)
   if (!length(actividad)) return(previas)
   email_id <- vapply(actividad, function(p) .mcm_chr(p$email_id), character(1))
+  if (length(unique(email_id)) > max_fichas) return(.mcm_leer_personas(key, campaign_id, avance = avance))
   tokens <- .mcm_tokens_de_miembros(key, list_id, email_id)
   for (persona in actividad) {
     token <- tokens[[.mcm_chr(persona$email_id)]] %||% ""
