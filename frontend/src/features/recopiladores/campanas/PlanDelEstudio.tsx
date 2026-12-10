@@ -20,7 +20,7 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import { fechaConHora, fechaCorta, fechaDia } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { CalendarRange, ClipboardCheck, Mail, MapPin, Phone, School } from "../../../vendor/lucide-react";
-import { EnviosPorRonda } from "./EnviosPorRonda";
+import { EnviosPorCampana } from "./EnviosPorCampana";
 import { ROTULO_DEL_TIPO } from "./modeloRegistro";
 import { lunesDelRango, modeloDelPlan, posicionEn, type FilaDelPublico, type TonoDeHito } from "./modeloPlanDelEstudio";
 import "./planDelEstudio.css";
@@ -221,7 +221,7 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
               {" "}({plan.sinPublicoMailchimp.flatMap((r) => r.titulos).slice(0, 4).map((t) => `"${t}"`).join(", ")}{plan.sinPublicoMailchimp.flatMap((r) => r.titulos).length > 4 ? " y otros" : ""}).
             </p>
           ) : null}
-          {plan.publicos.some((p) => p.envios.length || p.fueraDelPlan.length) ? <EnviosPorRonda plan={plan} ir={ir} /> : null}
+          {plan.publicos.some((p) => p.envios.length || p.fueraDelPlan.length) ? <EnviosPorCampana plan={plan} ir={ir} /> : null}
         </>
       ) : null}
     </Panel>
