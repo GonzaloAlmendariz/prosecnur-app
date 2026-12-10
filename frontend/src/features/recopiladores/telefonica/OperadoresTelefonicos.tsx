@@ -30,6 +30,7 @@ import { agregarOperador, quitarOperador, renombrarOperador, type ResultadoDeLis
 import "../campanas/campanas.css";
 import "../campanas/movimiento.css";
 import "./origen.css";
+import "../campanas/panelAccionEnFila.css";
 import { parteDelTotal, rotuloDeCarga } from "./cargaDelOperador";
 
 type Props = {
@@ -73,7 +74,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
 
   return (
     <Panel
-      className="rec-tel-tarjeta rec-tel-operadores-panel"
+      className="rec-tel-tarjeta rec-tel-operadores-panel rec-accion-en-fila"
       data-entra="sube"
       data-qa-geometry-member
       aria-label="Operadores"
