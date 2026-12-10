@@ -106,6 +106,45 @@ test_that("la lectura usa sólo GET, guarda tokens y no correos, y reutiliza los
   guardado <- paste(capture.output(str(snap)), collapse = "\n")
   expect_false(grepl("@|\\be[1-5]\\b", guardado))
 
+  # Con las listas del estudio, el token sale del correo y no de la ficha (otro estudio la reescribió):
+  # e5 es del estudio aunque su ficha diga "ajeno99". El email_id no se guarda.
+  snap_correo <- .mcm_leer(.mcmt_key, "L1", tokens_por_correo = c(e5 = "tk0005"))
+  c1c <- snap_correo$personas[snap_correo$personas$campaign_id == "c1", ]
+  expect_identical(c1c$token, c("tk0001", "tk0002", "tk0003", "tk0004", "tk0005"))
+  expect_false(grepl("\\be[1-5]\\b", paste(capture.output(str(snap_correo)), collapse = "\n")))
+  # Una lectura guardada con tokens que no son del estudio se relee aunque el reporte no cambió.
+  llamadas$paths <- character(0)
+  .mcm_leer(.mcmt_key, "L1", previo = snap, tokens_por_correo = c(e1 = "zz1", e2 = "zz2", e3 = "zz3", e4 = "zz4", e5 = "zz5"))
+  expect_true(any(grepl("sent-to", llamadas$paths)))
+  # Revisado con ese mapa, un envío de otro estudio no se vuelve a releer en cada actualización.
+  revisado <- .mcm_leer(.mcmt_key, "L1", previo = snap, tokens_por_correo = c(x9 = "otro0000001"))
+  llamadas$paths <- character(0)
+  .mcm_leer(.mcmt_key, "L1", previo = revisado, tokens_por_correo = c(x9 = "otro0000001"))
+  expect_false(any(grepl("sent-to", llamadas$paths)))
+  # Un correo en dos campañas con tokens distintos: el token de la ficha que ya es del estudio se respeta.
+  snap_doble <- .mcm_leer(.mcmt_key, "L1", tokens_por_correo = c(e1 = "tk0009", e1 = "tk0001"))
+  expect_identical(snap_doble$personas$token[[1]], "tk0001")
+
+  # La medición de envíos de Material de campo, leída con los tokens de entonces, manda sobre una relectura cuyos
+  # tokens ya no son del estudio; la reutilización conserva su origen.
+  med <- list(c2 = list(
+    recibidos = data.frame(token = c("TKA0000001", "TKA0000002"), dominio = "", stringsAsFactors = FALSE),
+    clics = data.frame(token = "TKA0000001", dominio = "", t = as.numeric(as.POSIXct("2026-10-30 14:00:00", tz = "UTC")), stringsAsFactors = FALSE),
+    leido_en = "2026-11-20"))
+  llaves <- .mcm_llave(c("TKA0000001", "TKA0000002"))
+  snap_med <- .mcm_leer(.mcmt_key, "L1", llaves_del_estudio = llaves, medicion = med)
+  c2m <- snap_med$personas[snap_med$personas$campaign_id == "c2", ]
+  expect_identical(c2m$token, c("TKA0000001", "TKA0000002"))
+  expect_identical(c2m$clic, c(TRUE, FALSE))
+  expect_identical(c2m$clic_at[[1]], "2026-10-30T14:00:00+00:00")
+  expect_identical(snap_med$envios$c2$destinatarios_de, "medicion")
+  expect_null(snap_med$envios$c1$destinatarios_de)
+  reusado <- .mcm_leer(.mcmt_key, "L1", previo = snap_med, llaves_del_estudio = llaves, medicion = med)
+  expect_identical(reusado$envios$c2$destinatarios_de, "medicion")
+  m_med <- monitoreo_mailchimp_modelo(snap_med, list())
+  c2_mod <- Filter(function(e) identical(e$campaign_id, "c2"), m_med$envios)[[1]]
+  expect_identical(c2_mod$aperturas, 1L)
+
   # Segunda lectura con los mismos reportes: no vuelve a bajar destinatarios.
   llamadas$paths <- character(0)
   snap2 <- .mcm_leer(.mcmt_key, "L1", previo = snap)

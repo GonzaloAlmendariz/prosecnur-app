@@ -74,15 +74,20 @@
 #' Con más actividad nueva que `max_fichas` personas, relee el envío entero.
 #' @keywords internal
 .mcm_actualizar_personas <- function(key, list_id, campaign_id, previas, desde, avance = NULL,
-                                     max_fichas = .MCM_MAX_FICHAS) {
+                                     max_fichas = .MCM_MAX_FICHAS, tokens_por_correo = character(0)) {
   actividad <- .mcm_paginas(key, sprintf("/reports/%s/email-activity", campaign_id), "emails",
                             fields = "emails.email_id,emails.activity", query = list(since = desde), avance = avance)
   if (!length(actividad)) return(previas)
   email_id <- vapply(actividad, function(p) .mcm_chr(p$email_id), character(1))
-  if (length(unique(email_id)) > max_fichas) return(.mcm_leer_personas(key, campaign_id, avance = avance))
+  if (length(unique(email_id)) > max_fichas) {
+    return(.mcm_leer_personas(key, campaign_id, avance = avance, tokens_por_correo = tokens_por_correo))
+  }
   tokens <- .mcm_tokens_de_miembros(key, list_id, email_id)
   for (persona in actividad) {
-    token <- tokens[[.mcm_chr(persona$email_id)]] %||% ""
+    # El token del estudio por el correo manda sobre el de la ficha (monitoreo_mailchimp_estudio.R).
+    del_estudio <- if (length(tokens_por_correo)) unname(tokens_por_correo[.mcm_chr(persona$email_id)]) else NA_character_
+    actual <- tokens[[.mcm_chr(persona$email_id)]] %||% ""
+    token <- if (!is.na(del_estudio) && nzchar(del_estudio) && !(actual %in% tokens_por_correo)) del_estudio else actual
     if (!nzchar(token)) next
     i <- which(previas$token == token)
     if (!length(i)) next
