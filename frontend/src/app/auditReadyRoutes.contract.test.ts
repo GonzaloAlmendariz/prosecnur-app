@@ -495,11 +495,17 @@ describe("audit-ready route root contract", () => {
   });
 
   test("Material de campo delegates its exact directional readiness to the shell", () => {
-    // ADR 0111: la ruta monta el despachador de campañas, que elige la vista.
-    pageFunctionRoot(
+    // ADR 0111: la ruta monta el despachador de campañas, que elige la vista. En la prueba de vidrio
+    // lo envuelve `ZonaVidrio`, que solo pone un contexto y no añade nodos al DOM.
+    const { sourceFile: pagina, tag: zona } = pageFunctionRoot(
       "features/recopiladores/RecopiladoresPage.tsx",
-      "MaterialCampoShell",
+      "ZonaVidrio",
     );
+    const hijos = ts.isJsxOpeningElement(zona) && ts.isJsxElement(zona.parent)
+      ? zona.parent.children.filter((hijo) => !ts.isJsxText(hijo) || hijo.getText(pagina).trim() !== "")
+      : [];
+    expect(hijos.map((hijo) => (ts.isJsxSelfClosingElement(hijo) ? hijo.tagName.getText(pagina) : hijo.getText(pagina))))
+      .toEqual(["MaterialCampoShell"]);
     const { tag } = pageFunctionRoot(
       "features/recopiladores/RecopiladoresShell.tsx",
       "PageFrame",

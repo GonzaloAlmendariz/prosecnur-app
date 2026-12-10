@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown } from "../vendor/lucide-react";
+import { useKitDeVidrio, useSuperficieDeVidrio } from "../lib/vidrio/contexto";
 import { joinDescribedBy, usePulsoFieldControl } from "./PulsoField";
 import "./kit-inputs.css";
 
@@ -82,6 +83,30 @@ export function PulsoSelect({
   const nombreElegido = selected
     ? (selected.textValue ?? (typeof selected.label === "string" ? selected.label : undefined))
     : undefined;
+
+  // Prueba de vidrio (solo dentro de ZonaVidrio): la lista con nombre (aria-label o rótulo del campo)
+  // y placeholder de texto pasa a GlassSelect de la librería.
+  const kitDeVidrio = useKitDeVidrio();
+  const nombrada = Boolean(ariaLabel) || Boolean(field);
+  const conVidrio = useSuperficieDeVidrio(
+    kitDeVidrio !== null && nombrada && (placeholder === undefined || typeof placeholder === "string"),
+  );
+  if (kitDeVidrio && conVidrio) {
+    return (
+      <kitDeVidrio.Lista
+        value={value}
+        onValueChange={onValueChange}
+        options={options}
+        placeholder={typeof placeholder === "string" ? placeholder : undefined}
+        disabled={disabled}
+        name={name}
+        ariaLabel={ariaLabel}
+        etiquetadaPor={field ? `${field.controlId}-label` : undefined}
+        describedBy={joinDescribedBy(field?.describedBy, describedBy)}
+        className={className}
+      />
+    );
+  }
 
   function handleOpenChange(open: boolean) {
     if (!open || !triggerRef.current || typeof window === "undefined") return;

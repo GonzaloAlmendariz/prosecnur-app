@@ -111,6 +111,8 @@ export type GlidingTabListProps = Omit<HTMLAttributes<HTMLElement>, "children"> 
    * La transición al cambiar de selección no cambia.
    */
   snapOnLayoutChange?: boolean;
+  /** Primer hijo de la lista, antes del indicador: la capa de vidrio de la prueba (`data-glass-host`). */
+  capa?: ReactNode;
   children: ReactNode;
 };
 
@@ -245,6 +247,7 @@ export const GlidingTabList = forwardRef<HTMLElement, GlidingTabListProps>(
       indicatorClassName,
       onRovingKeyChange,
       snapOnLayoutChange = false,
+      capa,
       className,
       children,
       onKeyDown,
@@ -524,6 +527,7 @@ export const GlidingTabList = forwardRef<HTMLElement, GlidingTabListProps>(
         aria-orientation={rootProps.role === "tablist" ? orientation : undefined}
         onKeyDown={handleKeyDown}
       >
+        {capa}
         <span
           className={indicatorClasses}
           style={indicatorStyle}

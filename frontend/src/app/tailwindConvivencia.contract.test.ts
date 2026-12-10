@@ -38,9 +38,16 @@ function clasesDeLasHojas(): Set<string> {
   return clases;
 }
 
+/**
+ * La librería de vidrio (prueba de Material de campo) se escribe con utilidades de Tailwind a propósito:
+ * es lo único que las usa como clases, y se copia tal cual. Queda fuera del guard.
+ */
+const LIBRERIA_DE_VIDRIO = path.join(SRC, "vendor", "liquid-glass") + path.sep;
+
 function clasesDeLosComponentes(): Set<string> {
   const clases = new Set<string>();
   for (const archivo of archivos(SRC, /\.tsx$/)) {
+    if (archivo.startsWith(LIBRERIA_DE_VIDRIO)) continue;
     const texto = fs.readFileSync(archivo, "utf8");
     for (const m of texto.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
       const estatico = (m[1] ?? m[2] ?? "").replace(/\$\{[^}]*\}/g, " ");
