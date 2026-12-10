@@ -11,17 +11,22 @@
 // dice por público.
 
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiPlanDelEstudio, type PlanDelEstudio as Plan } from "../../../api/materialPlanDelEstudio";
 import type { TipoDeCampana } from "../../../api/materialCampanas";
 import { Panel } from "../../../components/Panel";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { EfectividadPorEnvio } from "./EfectividadPorEnvio";
 import { fechaConHora, fechaCorta, fechaDia } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { CalendarRange, ClipboardCheck, Mail, MapPin, Phone, School } from "../../../vendor/lucide-react";
+import { DialogoConciliarMailchimp } from "./DialogoConciliarMailchimp";
 import { EnviosPorRonda } from "./EnviosPorRonda";
+import { hayPorConciliar } from "./modeloConciliacion";
+import { PANEL_CONCILIAR_MAILCHIMP } from "./panelesCampanas";
 import { ROTULO_DEL_TIPO } from "./modeloRegistro";
 import { lunesDelRango, modeloDelPlan, posicionEn, type FilaDelPublico, type TonoDeHito } from "./modeloPlanDelEstudio";
 import "./planDelEstudio.css";
@@ -51,6 +56,17 @@ type Lectura = { fase: "leyendo" } | { fase: "lista"; plan: Plan } | { fase: "er
 export function PlanDelEstudio({ revision, hrefDeId }: Props) {
   const navegar = useNavigate();
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
+  // El diálogo de conciliación es un panel direccionable: `?panel=conciliar-mailchimp&foco=<público>`.
+  const location = useLocation();
+  const panelConciliar = usePanelDireccionable(PANEL_CONCILIAR_MAILCHIMP);
+  const conciliando = panelConciliar.abierto ? new URLSearchParams(location.search).get("foco") : null;
+  const setConciliando = (publico: string | null) => {
+    const params = new URLSearchParams(location.search);
+    if (publico) { params.set("panel", PANEL_CONCILIAR_MAILCHIMP.id); params.set("foco", publico); }
+    else { params.delete("panel"); params.delete("foco"); }
+    const search = params.toString();
+    navegar({ pathname: location.pathname, search: search ? `?${search}` : "" }, { replace: true });
+  };
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -67,7 +83,7 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
   const columnas: PulsoTableColumna<FilaDelPublico>[] = [
     { id: "publico", encabezado: "Público", ancho: 150, celda: (f) => <b>{f.publico}</b>, valor: (f) => f.publico },
     {
-      id: "campanas", encabezado: "Campañas", ancho: 260, celda: (f) => {
+      id: "campanas", encabezado: "Campañas", ancho: 200, celda: (f) => {
         const p = publicoDe(f.publico);
         if (!p) return null;
         const correos = Array.from(new Map(p.envios.map((e) => [e.campanaId, e.campana])).entries());
@@ -108,6 +124,16 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
     {
       id: "siguiente", encabezado: "Lo siguiente", ancho: 260,
       celda: (f) => (f.siguiente ? `${f.siguiente.rotulo}, ${fechaDia(f.siguiente.dia)}` : <span className="rec-plan-vacio">{f.planSinConciliar ? "Plan sin conciliar con Mailchimp" : f.total ? "Sin envíos por delante" : "Sin envíos"}</span>),
+    },
+    {
+      // Red de seguridad para envíos armados directamente en Mailchimp (collection_campaigns_conciliar.R).
+      id: "conciliar", encabezado: "Mailchimp", ancho: 130, celda: (f) => {
+        const p = publicoDe(f.publico);
+        if (!p?.mailchimp?.length || !p.envios.length) return null;
+        return hayPorConciliar(p)
+          ? <PulsoButton variant="secondary" size="sm" onClick={() => setConciliando(p.publico)}>Conciliar</PulsoButton>
+          : null;
+      },
     },
   ];
 
@@ -200,7 +226,7 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
           </ul>
 
           <PulsoTable<FilaDelPublico>
-            columnas={columnas}
+            columnas={plan.publicos.some(hayPorConciliar) ? columnas : columnas.filter((c) => c.id !== "conciliar")}
             filas={modelo.filas}
             idDeFila={(f) => f.publico}
             ariaLabel="Plan por público"
@@ -229,6 +255,11 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
           ) : null}
           {plan.publicos.some((p) => p.envios.length || p.fueraDelPlan.length) ? <EnviosPorRonda plan={plan} ir={ir} /> : null}
           <EfectividadPorEnvio publicos={plan.publicos} fuente={plan.efectividadFuente} />
+          <DialogoConciliarMailchimp
+            publico={conciliando ? publicoDe(conciliando) ?? null : null}
+            onCerrar={() => setConciliando(null)}
+            onGuardado={(nuevo) => { setLectura({ fase: "lista", plan: nuevo }); setConciliando(null); }}
+          />
         </>
       ) : null}
     </Panel>

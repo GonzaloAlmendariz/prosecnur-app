@@ -1,6 +1,7 @@
 // materialPlanDelEstudio.ts — Material de campo › Campañas: el plan del estudio por público.
 //
-//   GET /api/recopiladores/campaigns/conjunto   (api/R/collection_campaigns_conjunto.R)
+//   GET  /api/recopiladores/campaigns/conjunto            (api/R/collection_campaigns_conjunto.R)
+//   POST /api/recopiladores/campaigns/conjunto/conciliar  (api/R/collection_campaigns_conciliar.R)
 //
 // Por público: los envíos del plan de sus campañas de correo con su fecha prevista y su estado (enviado según la
 // última lectura de Mailchimp, borrador, exportado o previsto), los envíos que Mailchimp hizo fuera del plan y las
@@ -59,12 +60,41 @@ export type RondaFueraDelPlan = {
   campanaId: string;
   efectividad: Efectividad | null;
 };
+/** Qué es para el plan una campaña de Mailchimp: un envío, un grupo de un envío o un envío fuera del plan. */
+export type UsoEnElPlan = "envio" | "grupo" | "fuera";
+/** De dónde sale hoy esa asignación: el registro (borrador de la app o conciliación a mano), el orden por fecha o nada. */
+export type AsignadoPor = "registro" | "orden" | "sin_asignar";
+
+/** Una campaña de Mailchimp de un público, con lo que hoy dice el plan de ella: una fila del diálogo de conciliación. */
+export type EnvioDeMailchimp = {
+  mcId: string;
+  titulo: string;
+  enviadoAt: string;
+  enviados: number | null;
+  campanaId: string;
+  sendId: string;
+  uso: UsoEnElPlan;
+  grupo: string;
+  por: AsignadoPor;
+};
+
+/** Una decisión del diálogo; "automatico" borra la decisión guardada. `campaignId` va sin el prefijo "correo.". */
+export type Conciliacion = {
+  mcId: string;
+  uso: UsoEnElPlan | "automatico";
+  campaignId?: string;
+  sendId?: string;
+  grupo?: string;
+};
+
 export type OtraCampana = { id: string; tipo: TipoDeCampana; name: string; ronda: number | null };
 export type PublicoDelPlan = {
   publico: string;
   envios: EnvioDelPlan[];
   fueraDelPlan: RondaFueraDelPlan[];
   otras: OtraCampana[];
+  /** Sus campañas de Mailchimp, en orden de envío (vacío sin lectura). */
+  mailchimp?: EnvioDeMailchimp[];
   /** Universo del público menos correos inválidos sin respuesta (Monitoreo); null sin universo cruzado. */
   baseAlcanzable: number | null;
   efectivas: number | null;
@@ -158,6 +188,21 @@ function normalizarFuera(x: unknown): RondaFueraDelPlan | null {
     efectividad: normalizarEfectividad(x.efectividad) };
 }
 
+function normalizarDeMailchimp(x: unknown): EnvioDeMailchimp | null {
+  if (!esRegistro(x)) return null;
+  const mcId = texto(x.mc_id);
+  if (!mcId) return null;
+  const uso = texto(x.uso);
+  const por = texto(x.por);
+  return {
+    mcId, titulo: texto(x.titulo), enviadoAt: texto(x.enviado_at), enviados: entero(x.enviados),
+    campanaId: texto(x.campana_id), sendId: texto(x.send_id),
+    uso: uso === "grupo" ? "grupo" : uso === "fuera" ? "fuera" : "envio",
+    grupo: texto(x.grupo),
+    por: por === "registro" ? "registro" : por === "orden" ? "orden" : "sin_asignar",
+  };
+}
+
 function normalizarOtra(x: unknown): OtraCampana | null {
   if (!esRegistro(x)) return null;
   const tipo = texto(x.tipo);
@@ -185,6 +230,7 @@ export function normalizarPlanDelEstudio(x: unknown): PlanDelEstudio {
         envios: sinNulos(lista(p.envios).map(normalizarEnvio)),
         fueraDelPlan: sinNulos(lista(p.fuera_del_plan).map(normalizarFuera)),
         otras: sinNulos(lista(p.otras).map(normalizarOtra)),
+        mailchimp: sinNulos(lista(p.mailchimp).map(normalizarDeMailchimp)),
         baseAlcanzable: entero(p.base_alcanzable),
         efectivas: entero(p.efectivas),
       };
@@ -195,4 +241,15 @@ export function normalizarPlanDelEstudio(x: unknown): PlanDelEstudio {
 
 export async function apiPlanDelEstudio(signal?: AbortSignal): Promise<PlanDelEstudio> {
   return normalizarPlanDelEstudio(await handle<unknown>(await apiFetch("/api/recopiladores/campaigns/conjunto", { headers: headers(), signal })));
+}
+
+export async function apiConciliarConMailchimp(asignaciones: Conciliacion[]): Promise<PlanDelEstudio> {
+  const body = {
+    asignaciones: asignaciones.map((a) => ({
+      mc_id: a.mcId, uso: a.uso, campaign_id: a.campaignId ?? "", send_id: a.sendId ?? "", grupo: a.grupo ?? "",
+    })),
+  };
+  return normalizarPlanDelEstudio(await handle<unknown>(await apiFetch("/api/recopiladores/campaigns/conjunto/conciliar", {
+    method: "POST", headers: headers({ "Content-Type": "application/json" }), body: JSON.stringify(body),
+  })));
 }
