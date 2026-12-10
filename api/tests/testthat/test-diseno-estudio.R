@@ -119,3 +119,20 @@ test_that("sin ningun escenario activo no se anuncia un proyecto sin muestra", {
   expect_null(.diseno_componentes_activos(estudio))
   expect_equal(.diseno_calc_total(estudio, "n_objetivo"), 2500L)
 })
+
+test_that("Material de campo cuenta como trabajo hecho cuando hay campañas de correo, sin aulas", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  material <- function() {
+    s <- session_get(sid)
+    Filter(function(item) identical(item$id, "material-campo"),
+           .diseno_module_statuses(s, .diseno_protocol_summary(s)))[[1]]
+  }
+  expect_identical(material()$state, "pending")
+
+  collection_campaign_create(sid, "correo", "Docentes", expected_state_revision = collection_campaigns_get(sid)$state_revision)
+  collection_campaign_create(sid, "correo", "Egresados", expected_state_revision = collection_campaigns_get(sid)$state_revision)
+  m <- material()
+  expect_identical(m$state, "ready")
+  expect_identical(m$summary, "2 campañas de campo.")
+})
