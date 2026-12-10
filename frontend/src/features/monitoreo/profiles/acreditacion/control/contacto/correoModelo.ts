@@ -174,11 +174,11 @@ export function tasasPorPublico(publicos: readonly MonitoreoMailchimpPublico[]) 
     .sort((a, b) => (b.tasa ?? -1) - (a.tasa ?? -1) || a.publico.localeCompare(b.publico, "es"));
 }
 
-/** CSV de los correos inválidos: solo tokens, ningún correo. */
+/** CSV de los correos inválidos: solo el código personal de cada uno, ningún correo. */
 export function csvDeInvalidos(filas: ReadonlyArray<{ token: string; actor: string; motivo: string; campaign_id: string; fecha: string }>, titulos: ReadonlyMap<string, string>, motivo: (valor: string) => string) {
   const celda = (valor: string) => (/[",\n]/.test(valor) ? `"${valor.replace(/"/g, '""')}"` : valor);
   return [
-    ["Token", "Público", "Motivo", "Campaña", "Fecha"].join(","),
+    ["Código personal", "Público", "Motivo", "Campaña", "Fecha"].join(","),
     ...filas.map((fila) => [fila.token, fila.actor, motivo(fila.motivo), titulos.get(fila.campaign_id) ?? fila.campaign_id, fila.fecha].map(celda).join(",")),
   ].join("\n");
 }

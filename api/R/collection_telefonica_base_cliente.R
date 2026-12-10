@@ -177,9 +177,10 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
 # Un teléfono para revisarlo: sin espacios, guiones ni el prefijo +51.
 .mtbc_telefono_limpio <- function(x) sub("^\\+51", "", gsub("[[:space:]-]", "", x))
 
-# Las columnas del Excel que pide la campaña, buscadas por nombre. Llave, Origen y al menos un teléfono son
-# obligatorias (sin ellas no hay casos que llamar): si falta una, 422 con su nombre. Los estratos que faltan son
-# un problema de lectura, no un error: se listan.
+# Las columnas del Excel que pide la campaña, buscadas por nombre. Llave, al menos un teléfono y, si la campaña usa
+# respaldo, Origen son obligatorias (sin ellas no hay casos que llamar): si falta una, 422 con su nombre. Sin
+# respaldo, Origen ya viene agregada como muestra (`.mtbc_origen_por_defecto`). Los estratos que faltan son un
+# problema de lectura, no un error: se listan.
 .mtbc_mapeo <- function(nombres, cfg) {
   llave <- .mbb_columna_marco(nombres, cfg$llave)
   origen <- .mbb_columna_marco(nombres, .MTBC_ORIGEN)
@@ -187,7 +188,7 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   es_tel <- grepl("^telefono[0-9]+$", clave)
   telefonos <- nombres[es_tel][order(as.integer(sub("^telefono", "", clave[es_tel])))]
   faltan <- c(if (is.na(llave)) sprintf("\"%s\" (la llave del caso)", cfg$llave),
-              if (is.na(origen)) "\"Origen\" (muestra o respaldo)",
+              if (is.na(origen)) "\"Origen\" (muestra o respaldo; si la ronda no usa respaldo, elige Solo muestra)",
               if (!length(telefonos)) "\"Teléfono 1\"")
   if (length(faltan)) {
     mensaje <- sprintf("Al Excel le falta %s %s.", if (length(faltan) == 1L) "la columna" else "las columnas",
@@ -304,7 +305,8 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
 
 #' Lee el Excel subido con la base del cliente de una ronda, lo valida y lo guarda en la sesión.
 #' @keywords internal
-collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ronda = NULL, file_id = NULL) {
+collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ronda = NULL, file_id = NULL,
+                                                    columnas = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   fid <- .mtf_txt(file_id)
@@ -324,10 +326,15 @@ collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ro
   cfg <- .mtel_config(s, hit$entry$id)
   tabla <- .mtbc_leer_tabla(meta$path, meta$ext %||% tools::file_ext(meta$original_name %||% ""),
                             as.numeric(file.size(meta$path)))
+  # Lo emparejado en la pantalla se aplica antes de leer (collection_telefonica_base_cliente_columnas.R).
+  emparejado <- .mtbc_aplicar_columnas(tabla$df, columnas, cfg)
+  origen <- .mtbc_origen_por_defecto(emparejado$df, cfg)
+  tabla$df <- origen$df
   resumen <- .mtbc_analizar(tabla$df, cfg)
   base <- list(ronda = r$ronda$numero, archivo = .mtf_txt(meta$original_name), hoja = tabla$hoja,
                huella = paste0("sha256:", tolower(digest::digest(file = meta$path, algo = "sha256"))),
-               leida_en = .collection_now_iso())
+               leida_en = .collection_now_iso(), origen_supuesto = origen$supuesto,
+               columnas_emparejadas = emparejado$emparejadas)
   resumen <- c(base, resumen)
   store <- list(schema = .MTBC_SCHEMA, campaign_id = hit$entry$id, ronda = r$ronda$numero, filas = tabla$df,
                 resumen = resumen)
@@ -356,7 +363,7 @@ collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ro
 .mtbc_metadata <- function(resumen) {
   tipos <- vapply(resumen$problemas, `[[`, "", "tipo")
   c(resumen[c("archivo", "hoja", "huella", "leida_en", "filas", "muestra", "respaldo", "llave", "telefonos", "estratos",
-              "otras_columnas")],
+              "otras_columnas", "origen_supuesto", "columnas_emparejadas")],
     list(problemas = as.list(stats::setNames(vapply(resumen$problemas, function(p) length(p$filas), 0L), tipos))))
 }
 
@@ -394,9 +401,9 @@ collection_telefonica_base_cliente_quitar <- function(sid, campaign_id = NULL, r
 
 # ---- Formato --------------------------------------------------------------------------------------------------
 
-# Las columnas del formato: las que pide el barrido con la configuración de la campaña.
+# Las columnas del formato: las que pide el barrido con la configuración de la campaña (Origen, solo con respaldo).
 .mtbc_columnas_formato <- function(cfg) {
-  c(cfg$llave, .MTBC_ORIGEN, "Nombre", paste("Teléfono", seq_len(max(1L, cfg$telefonos))), .mbp_textos(cfg$estratos))
+  vapply(.mtbc_columnas_pedidas(cfg), `[[`, "", "columna")
 }
 
 #' El formato en Excel de la base del cliente: solo encabezados y la lista de Origen. Sin datos personales.
@@ -412,8 +419,10 @@ collection_telefonica_base_cliente_formato <- function(sid, campaign_id = NULL) 
                       headerStyle = openxlsx::createStyle(textDecoration = "bold", border = "Bottom"))
   openxlsx::freezePane(wb, .MTBC_HOJA, firstRow = TRUE)
   openxlsx::setColWidths(wb, .MTBC_HOJA, cols = seq_along(cols), widths = pmax(14, nchar(cols) + 4))
-  openxlsx::dataValidation(wb, .MTBC_HOJA, cols = match(.MTBC_ORIGEN, cols), rows = 2:(.MTBC_MAX_FILAS + 1L),
-                           type = "list", value = sprintf("\"%s\"", paste(.MTBC_ORIGEN_FORMATO, collapse = ",")))
+  if (.MTBC_ORIGEN %in% cols) {
+    openxlsx::dataValidation(wb, .MTBC_HOJA, cols = match(.MTBC_ORIGEN, cols), rows = 2:(.MTBC_MAX_FILAS + 1L),
+                             type = "list", value = sprintf("\"%s\"", paste(.MTBC_ORIGEN_FORMATO, collapse = ",")))
+  }
   path <- tempfile(fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
   # Que lo abra cualquier lector, no solo Excel: openxlsx deja relaciones a dibujos que no escribe (openpyxl no abre

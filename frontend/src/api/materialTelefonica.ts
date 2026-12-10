@@ -547,6 +547,34 @@ export type BaseDelCliente = {
   problemas: ProblemaDeLectura[];
   /** Hasta cinco filas, tal como entran al libro de barrido. */
   vista_previa: VistaPreviaDeLaBase;
+  /** Sin respaldo y sin columna Origen: todas las filas se leyeron como muestra. */
+  origen_supuesto: boolean;
+  /** Columnas del Excel que se eligieron para una columna de la campaña con otro nombre. */
+  columnas_emparejadas: ColumnaEmparejada[];
+};
+
+export type ColumnaEmparejada = { columna: string; del_excel: string };
+
+export type RolDeColumna = "llave" | "origen" | "nombre" | "telefono" | "estrato";
+
+/** Una columna que pide la campaña y, leído un Excel, cuál de sus columnas la trae o se le parece. */
+export type ColumnaPedida = {
+  columna: string;
+  rol: RolDeColumna;
+  obligatoria: boolean;
+  para: string;
+  encontrada: string | null;
+  sugerida: string | null;
+};
+
+/** Los encabezados de un Excel frente a lo que pide la campaña (`POST .../base-cliente/columnas`). */
+export type EmparejamientoDeColumnas = {
+  archivo: string;
+  filas: number;
+  columnas: string[];
+  pedidas: ColumnaPedida[];
+  /** Todas las obligatorias están por nombre: se puede leer sin preguntar. */
+  completo: boolean;
 };
 
 export type EstadoBaseDelCliente =
@@ -612,7 +640,41 @@ export function normalizarBaseDelCliente(valor: unknown, rondaPedida = 1): Estad
       otras_columnas: textos(o.otras_columnas),
       problemas,
       vista_previa: vistaPrevia(o.vista_previa),
+      origen_supuesto: escalar(o.origen_supuesto) === true,
+      columnas_emparejadas: lista(o.columnas_emparejadas).flatMap((c): ColumnaEmparejada[] => {
+        if (!esRegistro(c)) return [];
+        const columna = texto(c.columna);
+        const delExcel = texto(c.del_excel);
+        return columna && delExcel ? [{ columna, del_excel: delExcel }] : [];
+      }),
     },
+  };
+}
+
+const ROLES: readonly RolDeColumna[] = ["llave", "origen", "nombre", "telefono", "estrato"];
+
+export function normalizarEmparejamiento(valor: unknown): EmparejamientoDeColumnas {
+  const o = esRegistro(valor) ? valor : {};
+  const pedidas = lista(o.pedidas).flatMap((p): ColumnaPedida[] => {
+    if (!esRegistro(p)) return [];
+    const columna = texto(p.columna);
+    const rol = texto(p.rol) as RolDeColumna;
+    if (!columna || !ROLES.includes(rol)) return [];
+    return [{
+      columna,
+      rol,
+      obligatoria: escalar(p.obligatoria) === true,
+      para: texto(p.para),
+      encontrada: texto(p.encontrada) || null,
+      sugerida: texto(p.sugerida) || null,
+    }];
+  });
+  return {
+    archivo: texto(o.archivo),
+    filas: entero(o.filas),
+    columnas: textos(o.columnas),
+    pedidas,
+    completo: escalar(o.completo) === true,
   };
 }
 
@@ -634,19 +696,47 @@ export async function apiMaterialTelefonicaBaseCliente(campaignId: string, ronda
   }
 }
 
-/** Sube el Excel llenado y lo lee: R valida, guarda la base en el .pulso y devuelve el resumen. */
-export async function apiMaterialTelefonicaSubirBaseCliente(campaignId: string, ronda: number, archivo: File): Promise<EstadoBaseDelCliente> {
+/**
+ * Sube el Excel llenado y lo lee: R valida, guarda la base en el .pulso y devuelve el resumen. `columnas` empareja
+ * una columna que pide la campaña con la del Excel que la trae con otro nombre.
+ */
+export async function apiMaterialTelefonicaSubirBaseCliente(
+  campaignId: string,
+  ronda: number,
+  archivo: File,
+  columnas?: Readonly<Record<string, string>>,
+): Promise<EstadoBaseDelCliente> {
   const subido = await apiUpload(archivo, "telefonica_base_cliente");
   const r = await handle<unknown>(
     await apiFetch(RUTA_BASE, {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ id: campaignId, ronda, file_id: subido.file_id }),
+      body: JSON.stringify({ id: campaignId, ronda, file_id: subido.file_id, ...(columnas && Object.keys(columnas).length ? { columnas } : {}) }),
     }),
   );
   const leida = normalizarBaseDelCliente(r, ronda);
   if (!leida.disponible) throw new Error(leida.causa === SIN_BASE_DEL_CLIENTE ? "El Excel no trae filas para leer." : leida.causa);
   return leida;
+}
+
+/**
+ * Lee solo los encabezados del Excel y dice cómo se emparejan con las columnas que pide la campaña. No guarda nada.
+ * Sin la ruta (backend anterior), `null`: se sube como antes y R dice qué columna falta.
+ */
+export async function apiMaterialTelefonicaColumnasBaseCliente(campaignId: string, archivo: File): Promise<EmparejamientoDeColumnas | null> {
+  const subido = await apiUpload(archivo, "telefonica_base_cliente");
+  try {
+    return normalizarEmparejamiento(await handle<unknown>(
+      await apiFetch(`${RUTA_BASE}/columnas`, {
+        method: "POST",
+        headers: headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ id: campaignId, file_id: subido.file_id }),
+      }),
+    ));
+  } catch (e: unknown) {
+    if (rutaAusente(e)) return null;
+    throw e;
+  }
 }
 
 export async function apiMaterialTelefonicaQuitarBaseCliente(campaignId: string, ronda: number): Promise<void> {

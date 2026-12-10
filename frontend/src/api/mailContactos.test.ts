@@ -88,6 +88,7 @@ describe("normalizadores de contactos", () => {
       nombre: "Ana",
       estado: "efectivo",
       tiene_enlace: true,
+      codigo: "",
       respondio: null,
       a_medias: false,
       valores: { carrera: "Derecho", sexo: "F", sede: null },

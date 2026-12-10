@@ -1,8 +1,15 @@
 // Los textos de la base del cliente (ADR 0156): concordancia con el número y filas afectadas legibles.
 import { describe, expect, it } from "vitest";
 
+import type { ColumnaPedida } from "../../../api/materialTelefonica";
 import {
+  columnaRepetida,
+  columnasAEnviar,
+  columnasPedidas,
   detalleDelFormato,
+  eleccionInicial,
+  hayQuePreguntar,
+  obligatoriasSinElegir,
   estadoDeRonda,
   resumenDeLectura,
   rondaEditable,
@@ -15,10 +22,48 @@ import {
 
 describe("modelo de la base del cliente", () => {
   it("el formato nombra la llave, los teléfonos y los estratos de la campaña", () => {
-    expect(detalleDelFormato({ llave: "Código de usuario", telefonos: 3, estratos: ["Región"] }))
+    expect(detalleDelFormato({ llave: "Código de usuario", telefonos: 3, estratos: ["Región"], reemplazo: false }))
       .toBe("Excel con las columnas que pide el barrido: Código de usuario, nombre, teléfono 1 a 3 y estratos");
-    expect(detalleDelFormato({ llave: "Código", telefonos: 1, estratos: [] }))
+    expect(detalleDelFormato({ llave: "Código", telefonos: 1, estratos: [], reemplazo: false }))
       .toBe("Excel con las columnas que pide el barrido: Código, nombre y teléfono");
+    // Con respaldo, Origen va en el formato; sin respaldo no se pide (pedido de Gonzalo, 2026-12-10).
+    expect(detalleDelFormato({ llave: "Código", telefonos: 1, estratos: [], reemplazo: true }))
+      .toBe("Excel con las columnas que pide el barrido: Código, Origen, nombre y teléfono");
+  });
+
+  it("las columnas que pide la campaña: Origen solo con respaldo, el primer teléfono obligatorio", () => {
+    const sin = columnasPedidas({ llave: "Código", telefonos: 2, estratos: ["Región"], reemplazo: false });
+    expect(sin.map((c) => [c.columna, c.obligatoria])).toEqual([
+      ["Código", true], ["Nombre", false], ["Teléfono 1", true], ["Teléfono 2", false], ["Región", false],
+    ]);
+    const con = columnasPedidas({ llave: "Código", telefonos: 1, estratos: [], reemplazo: true });
+    expect(con.map((c) => c.columna)).toEqual(["Código", "Origen", "Nombre", "Teléfono 1"]);
+  });
+
+  it("al subir se pregunta solo si falta una obligatoria o hay una parecida; viaja solo lo elegido con otro nombre", () => {
+    const p = (columna: string, obligatoria: boolean, encontrada: string | null, sugerida: string | null): ColumnaPedida =>
+      ({ columna, rol: "telefono", obligatoria, para: "", encontrada, sugerida });
+    const todas = [p("Código", true, "Código", null), p("Nombre", false, null, null), p("Teléfono 1", true, "Teléfono 1", null)];
+    expect(hayQuePreguntar(todas)).toBe(false);
+    const celular = [p("Código", true, "Código", null), p("Nombre", false, null, "Nombres"), p("Teléfono 1", true, null, "Celular")];
+    expect(hayQuePreguntar(celular)).toBe(true);
+    const eleccion = eleccionInicial(celular);
+    expect(eleccion).toEqual({ Código: "Código", Nombre: "Nombres", "Teléfono 1": "Celular" });
+    expect(obligatoriasSinElegir(celular, eleccion)).toEqual([]);
+    expect(obligatoriasSinElegir(celular, { ...eleccion, "Teléfono 1": "" })).toEqual(["Teléfono 1"]);
+    expect(columnasAEnviar(celular, eleccion)).toEqual({ Nombre: "Nombres", "Teléfono 1": "Celular" });
+    expect(columnaRepetida({ a: "X", b: "Y", c: "" })).toBeNull();
+    expect(columnaRepetida({ a: "X", b: "X" })).toBe("X");
+  });
+
+  it("si falta un estrato y el Excel trae columnas sin usar, también se pregunta", () => {
+    const pedidas: ColumnaPedida[] = [
+      { columna: "Código", rol: "llave", obligatoria: true, para: "", encontrada: "Código", sugerida: null },
+      { columna: "Teléfono 1", rol: "telefono", obligatoria: true, para: "", encontrada: "Teléfono 1", sugerida: null },
+      { columna: "Región", rol: "estrato", obligatoria: false, para: "", encontrada: null, sugerida: null },
+    ];
+    expect(hayQuePreguntar(pedidas, ["Código", "Teléfono 1", "Zona"])).toBe(true);
+    expect(hayQuePreguntar(pedidas, ["Código", "Teléfono 1"])).toBe(false);
   });
 
   it("el resumen de lectura concuerda con el número", () => {

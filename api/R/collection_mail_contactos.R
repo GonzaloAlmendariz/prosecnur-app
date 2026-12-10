@@ -116,6 +116,10 @@
   # Enlace y respuesta son de la fila efectiva de cada persona: la fila repetida
   # no está en la campaña (no sale en la audiencia) y no se cuenta dos veces.
   tiene_enlace <- !is.null(url) & efectivo & key %in% names(tokens)
+  # El código personal de cada fila efectiva con enlace: la lista lo muestra para que se vea quién lo tiene
+  # (pedido de Gonzalo, 2026-12-10). Va solo en la página de la lista, que es local como los correos.
+  codigo <- ifelse(tiene_enlace, unname(tokens[key]), "")
+  codigo[is.na(codigo)] <- ""
   leidas <- !is.null(store$lectura)
   respondio <- rep(NA, n)
   if (leidas) {
@@ -128,7 +132,7 @@
   nombre <- if (!is.null(m$name_column)) .cmail_value(store$rows[[m$name_column]]) else rep("", n)
   list(
     n = n, email = email, key = key, estado = estado, efectivo = efectivo,
-    tiene_enlace = tiene_enlace, respondio = respondio, parcial = parcial, leidas = leidas, nombre = nombre,
+    tiene_enlace = tiene_enlace, codigo = codigo, respondio = respondio, parcial = parcial, leidas = leidas, nombre = nombre,
     fila = as.integer(store$source_row %||% (seq_len(n) + 1L))
   )
 }
@@ -213,7 +217,8 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
   query <- .cmail_one(as.list(q %||% list(NA_character_)))
   if (!is.null(query) && nzchar(trimws(query))) {
     needle <- .cmail_fold(trimws(query))
-    parts <- c(list(fr$email, fr$nombre), lapply(cols, function(c) .cmail_value(store$rows[[c]])))
+    # El código personal también se busca: así se encuentra a quién corresponde un código de una respuesta.
+    parts <- c(list(fr$email, fr$nombre, fr$codigo), lapply(cols, function(c) .cmail_value(store$rows[[c]])))
     hay <- .cmail_fold(do.call(paste, c(parts, sep = "\u001f")))
     mask <- mask & grepl(needle, hay, fixed = TRUE)
   }
@@ -226,7 +231,8 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
     vals <- lapply(values, function(v) na_if_empty(v[[i]]))
     if (!length(vals)) vals <- structure(list(), names = character(0))
     list(fila = fr$fila[[i]], email = na_if_empty(fr$email[[i]]), nombre = na_if_empty(fr$nombre[[i]]),
-         estado = fr$estado[[i]], tiene_enlace = isTRUE(fr$tiene_enlace[[i]]), respondio = fr$respondio[[i]],
+         estado = fr$estado[[i]], tiene_enlace = isTRUE(fr$tiene_enlace[[i]]), codigo = na_if_empty(fr$codigo[[i]]),
+         respondio = fr$respondio[[i]],
          a_medias = isTRUE(fr$parcial[[i]]), valores = vals)
   })
   list(

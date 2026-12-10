@@ -215,9 +215,14 @@ test_that("lista: el enlace generado no es columna visible y el resumen trae enl
   expect_true(l$rows[[1]]$tiene_enlace)
   # La URL cruda no aparece en la lista fuera del resumen.
   expect_false(any(grepl("t=", unlist(l$rows), fixed = TRUE)))
-  # Buscar por el token no encuentra a nadie: la URL no es un valor de la lista.
+  # La fila muestra el código personal (pedido de Gonzalo, 2026-12-10) y buscarlo encuentra a su persona; la URL
+  # cruda sigue fuera de la lista.
   tok <- .cct_tokens(sid)[["ana@ejemplo.org"]]
-  expect_identical(collection_mail_contacts_list(sid, "egresados", q = tok)$total, 0L)
+  fila_ana <- Find(function(r) identical(r$email, "ana@ejemplo.org"), l$rows)
+  expect_identical(fila_ana$codigo, tok)
+  busqueda <- collection_mail_contacts_list(sid, "egresados", q = tok)
+  expect_identical(busqueda$total, 1L)
+  expect_identical(busqueda$rows[[1]]$email, "ana@ejemplo.org")
   # Serializado: enlace_url sale como cadena y, sin enlace, como null.
   js <- jsonlite::toJSON(l$resumen, auto_unbox = TRUE, na = "null")
   expect_match(as.character(js), '"enlace_url":"https://es.surveymonkey.com/r/ABC?lang=es"', fixed = TRUE)
