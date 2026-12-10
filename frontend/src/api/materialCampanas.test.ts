@@ -46,8 +46,8 @@ describe("normalizarRegistroDeCampanas", () => {
       bloques: 7,
       recipients_loaded: true,
       envios_detalle: [
-        { send_id: "invitacion", label: "Invitación", last_export_at: "2026-09-02T15:20:00Z", last_export_platform: "mailchimp", borrador_at: null },
-        { send_id: "recordatorio-1", label: "Recordatorio 1", last_export_at: null, last_export_platform: null, borrador_at: null },
+        { send_id: "invitacion", label: "Invitación", last_export_at: "2026-09-02T15:20:00Z", last_export_platform: "mailchimp", borrador_at: null, enviado_at: null },
+        { send_id: "recordatorio-1", label: "Recordatorio 1", last_export_at: null, last_export_platform: null, borrador_at: null, enviado_at: null },
       ],
     });
   });

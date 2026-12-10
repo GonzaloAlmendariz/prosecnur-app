@@ -1,0 +1,196 @@
+/* Plan del estudio: línea de tiempo por público y tabla de lo que salió y lo que sigue. Solo tokens de app/. */
+
+.rec-plan { margin-bottom: 0; }
+
+.rec-plan-lectura,
+.rec-plan-nota {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-plan-nota { margin: 0; }
+.rec-plan .pulso-table-scroll + .rec-plan-nota,
+.rec-plan .rec-plan-nota + .rec-plan-nota { margin-top: var(--pulso-space-2); }
+.rec-plan-nota.is-error { color: var(--pulso-danger-fg); }
+
+.rec-plan-resumen {
+  margin: 0 0 var(--pulso-space-3);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+/* — Línea de tiempo: una columna para el público y la pista con los hitos — */
+.rec-plan-linea {
+  --rec-plan-col: 150px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-1);
+}
+
+.rec-plan-eje,
+.rec-plan-fila,
+.rec-plan-pie {
+  display: grid;
+  grid-template-columns: var(--rec-plan-col) minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+  align-items: center;
+}
+
+.rec-plan-eje { height: 22px; border-bottom: 1px solid var(--pulso-border); }
+.rec-plan-pie { height: 18px; }
+
+.rec-plan-fila {
+  height: 44px;
+  border-bottom: 1px solid var(--pulso-surface-3);
+}
+
+.rec-plan-fila:last-of-type { border-bottom: 0; }
+
+.rec-plan-publico {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-plan-pista {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+}
+
+.rec-plan-semana,
+.rec-plan-hoy-rotulo {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-micro-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rec-plan-hoy-rotulo {
+  transform: translate(-50%, -50%);
+  color: var(--pulso-primary);
+  font-weight: var(--pulso-type-subtitle-weight);
+}
+
+.rec-plan-guia {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--pulso-surface-3);
+}
+
+.rec-plan-hoy {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-1px);
+  background: var(--pulso-primary);
+  opacity: 0.45;
+}
+
+/* — Hitos: círculo con su marca (I, R1, R2, M) — */
+.rec-plan-hito {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  top: calc(50% - 12px);
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1.5px solid var(--pulso-border-strong);
+  border-radius: 999px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+  cursor: pointer;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  font-variant-numeric: tabular-nums;
+  transform: translateX(calc(-50% + var(--rec-plan-desfase, 0) * 27px));
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.rec-plan-hito:hover { transform: translateX(calc(-50% + var(--rec-plan-desfase, 0) * 27px)) scale(1.1); }
+.rec-plan-hito:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; }
+
+.rec-plan-hito.is-enviado { border-color: var(--pulso-primary); background: var(--pulso-primary); color: var(--pulso-surface); }
+.rec-plan-hito.is-listo { border-color: var(--pulso-primary); background: var(--pulso-primary-soft); color: var(--pulso-primary); }
+.rec-plan-hito.is-previsto { border-style: dashed; }
+.rec-plan-hito.is-pasado { border-color: var(--pulso-warn-border); background: var(--pulso-warn-bg); color: var(--pulso-warn-fg); }
+.rec-plan-hito.is-sin_conciliar { border-style: solid; background: var(--pulso-surface-2); color: var(--pulso-text-muted); }
+.rec-plan-hito.is-fuera { border-color: var(--pulso-primary); border-style: dotted; background: var(--pulso-primary-soft); color: var(--pulso-primary); }
+
+/* La muestra de la leyenda: el mismo círculo, chico y sin acción. */
+.rec-plan-muestra {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--pulso-border-strong);
+  border-radius: 999px;
+  background: var(--pulso-surface);
+}
+
+.rec-plan-muestra.is-enviado { border-color: var(--pulso-primary); background: var(--pulso-primary); }
+.rec-plan-muestra.is-listo { border-color: var(--pulso-primary); background: var(--pulso-primary-soft); }
+.rec-plan-muestra.is-previsto { border-style: dashed; }
+.rec-plan-muestra.is-pasado { border-color: var(--pulso-warn-border); background: var(--pulso-warn-bg); }
+.rec-plan-muestra.is-sin_conciliar { background: var(--pulso-surface-2); }
+.rec-plan-muestra.is-fuera { border-color: var(--pulso-primary); border-style: dotted; background: var(--pulso-primary-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-plan-hito { transition: none; }
+  .rec-plan-hito:hover { transform: translateX(calc(-50% + var(--rec-plan-desfase, 0) * 27px)); }
+}
+
+.rec-plan-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  margin: var(--pulso-space-2) 0 var(--pulso-space-3);
+  padding: 0;
+  list-style: none;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-plan-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+
+/* — Tabla por público (PulsoTable) — */
+.rec-plan-vacio { color: var(--pulso-text-muted); }
+
+.rec-plan-canales { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.rec-plan-canal {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  cursor: pointer;
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+.rec-plan-canal:hover { border-color: var(--pulso-border-strong); background: var(--pulso-surface-2); }
+.rec-plan-canal:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
