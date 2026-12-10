@@ -1,0 +1,81 @@
+# ADR 0161: Material de campo en cinco etapas iguales para todas las campañas
+
+Estado: Aceptado (Gonzalo aprobó la propuesta, 2026-12-10)
+
+Fecha: 2026-12-10
+
+Modifica: [ADR 0155](0155-material-de-campo-segun-el-prototipo-aprobado.md) §1 (secciones por tipo). Mantiene
+[ADR 0111](0111-material-de-campo-se-organiza-por-campanas-tipadas.md) (campañas tipadas) y
+[ADR 0125](0125-material-arma-monitoreo-sigue.md) (Material arma, Monitoreo sigue).
+
+## Contexto
+
+En la capacitación del 10-12 el módulo resultó el más difícil de enseñar. El recorrido por la app (50 vistas con
+los proyectos de prueba multiactor, telefónico, aulas y territorial) mostró que cada canal repartía sus acciones con
+su propia lógica:
+
+- En el correo, una misma acción vivía en varias secciones: los contactos en Origen, en el panel Personas del editor
+  y en el paso 4 de Envío por Mailchimp; probar en el panel Revisión del editor, en Revisión y en el paso 6; medir en
+  Seguimiento, en el Plan del estudio y en Monitoreo.
+- La Lista de prueba (Revisión) pedía el remitente que se elige en Entrega.
+- "Paquetes" estaba en Revisión en aulas y en Entrega en la territorial; "Status del barrido" en Origen; la
+  telefónica no tenía Revisión.
+- El Plan del estudio solo sabía de correos y los canales de cada público se declaraban en Monitoreo sin que
+  Material lo dijera.
+
+Diagnóstico completo: https://claude.ai/artifact/AZoQaHZWhyAN9Q3ffxtsu9
+
+## Decisión
+
+### 1. Toda campaña tiene las mismas cinco secciones
+
+| Sección | Qué se hace |
+|---|---|
+| Preparación (`preparacion`) | A quién se llega, con qué material y en qué fechas |
+| Revisión (`revision`) | Prueba interna, aprobación del cliente y comprobaciones antes de salir |
+| Salida a campo (`salida`) | Lo que pone el operativo en marcha: borradores en Mailchimp, libro del barrido, paquetes, equipo asignado |
+| Seguimiento (`seguimiento`) | Lo que Material todavía hace con el campo en marcha: quién respondió, cortes de supervisión, reemplazos |
+| Cierre (`cierre`) | Traspaso a Monitoreo con su recibo |
+
+Las pestañas de cada sección dependen del canal:
+
+| Sección | Correo | Telefónica | Aulas | Territorial |
+|---|---|---|---|---|
+| Preparación | Contactos, Reglas, Editor, Envíos | Casos, Operadores, Status del barrido, Libro de barrido, Guion | Origen de la lista, Cursos-horario, Canales, Vinculación, Tipos de ficha, Editor | Origen de la muestra o Zonas y cuotas, las hojas, Códigos, Credenciales |
+| Revisión | Lista de prueba, Aprobación del cliente | Comprobaciones | Fichas del lote | Material de una UMP |
+| Salida a campo | Envío por Mailchimp | Asignación a operadores | Paquetes, Plantillas del equipo | Plan de campo, Paquetes |
+| Seguimiento | Respuestas | Cortes de supervisión, Base del supervisor | Aulas fuera de la muestra | Reemplazos puntuales |
+| Cierre | Traspaso a Monitoreo | Traspaso a Monitoreo | Traspaso a Monitoreo | Traspaso a Monitoreo |
+
+Una acción tiene un solo lugar. Lo que se repetía se quita de los otros lugares y deja un enlace al suyo.
+
+### 2. Lo que es del estudio no vive dentro de una campaña
+
+La portada del módulo es el Plan del estudio, con las campañas por público. Lo que sirve a todas las campañas se
+abre desde ahí:
+
+- Calendario: el cronograma de envíos del estudio y los envíos por ronda.
+- Conexiones: Mailchimp (cuenta, audiencia y remitente) se configura una vez por estudio.
+- Seguimiento de correos: flujo de respuesta, prueba de horarios y correo personal.
+
+### 3. Los canales de cada público se ven en Material
+
+En un estudio multiactor el Plan del estudio muestra, por público, los canales por ronda que declara el Modelo de
+Monitoreo y se edita desde Material. El dato sigue donde está (`monitoreo_profile$units[[i]]$canales`): cambia
+quién lo edita, no dónde se guarda. "Nueva campaña" dice por qué ofrece solo los canales declarados y dónde se
+agregan.
+
+### 4. Compatibilidad
+
+- Las direcciones de antes (`seccion=origen|material|entrega|accesos|supervision` y sus pestañas) se leen como alias
+  y llevan a la pestaña de hoy; nunca se escriben.
+- Las secciones cerradas que guardó un `.pulso` viejo con las claves anteriores cuentan para la sección nueva que
+  las contiene cuando todas las que caen en ella estaban cerradas.
+- Las campañas de supervisión por lote del ADR 0125 A3 se siguen abriendo; sus lotes ya aparecen como cortes en la
+  telefónica.
+
+## Consecuencias
+
+- Quien aprende un canal sabe dónde está lo mismo en los otros.
+- La Sesión 2 y el capítulo 02 del libro se reescriben sobre las cinco etapas.
+- Los tests de navegación de cada canal se rehacen sobre las secciones nuevas y conservan los alias.
