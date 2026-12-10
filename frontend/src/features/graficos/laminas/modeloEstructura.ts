@@ -231,6 +231,9 @@ export function construirEstructura(slides: readonly Slide[], tituloDe?: TituloD
     }
     // Un gráfico de resultados nunca es Apertura (D7, Arte 2026-10-13: «¿Cuál es su género?» antes del objetivo quedaba en
     // «Apertura»; y U11: la Apertura reabierta tras «Cómo leer» se tragaba los resultados). Sin capítulo va a «Sin capítulo».
+    // Las láminas del resumen ejecutivo (las nombra el mazo al insertarlas) antes del primer capítulo son parte de la
+    // Apertura, no resultados sueltos (mapa de módulos, 2026-12-10).
+    if (leerSlideMeta(slide).nombre && (!abierto || abierto.clase === "apertura")) { enBloque("apertura").laminas.push(lam); return; }
     const esResultado = !APERTURA.has(slide.tipo) && !COMO_LEER.has(slide.tipo) && (SLIDE_GRAF_SLOTS[slide.tipo] ?? []).length > 0;
     if (esResultado && (!abierto || abierto.clase === "apertura")) { enBloque("sin-capitulo").laminas.push(lam); return; }
     if (abierto && abierto.clase !== "apertura") { abierto.nodo.laminas.push(lam); return; }
