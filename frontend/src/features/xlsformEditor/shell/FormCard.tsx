@@ -47,6 +47,8 @@ import {
 import { getFormWorkflowView, instrumentActorLabel, suggestAudienceFromTitle } from "./formWorkflowView";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { haceCuanto } from "../../../lib/tiempoRelativo";
+import type { FormularioDelEstudio } from "../../../api/formulariosConexion";
+import { UsoDelFormulario } from "../../formulariosConexion/UsoDelFormulario";
 
 export type ActorCatalogStatus = "loading" | "ready" | "empty" | "error";
 
@@ -78,6 +80,10 @@ export type FormCardProps = {
   onCampaignsChanged?: (id: string) => void;
   /** Declarar o deshacer «la lógica y la limpieza se hicieron fuera». */
   logicaExterna?: AccionesLogicaExterna;
+  /** Uso (encuesta o control) y proyecto en Kobo, leídos del servidor. */
+  conexion?: FormularioDelEstudio;
+  /** Cambió el uso o el vínculo con Kobo: la biblioteca relee. */
+  onConexionCambio?: () => void;
 };
 
 const ORIGIN_ACCENT: Record<FormOrigin, { accent: string; soft: string }> = {
@@ -115,6 +121,8 @@ export function FormCard({
   onAddCampaign,
   onCampaignsChanged,
   logicaExterna,
+  conexion,
+  onConexionCambio,
 }: FormCardProps) {
   const origin = normalizeOrigin(entry.source?.kind ?? null);
   const accent = ORIGIN_ACCENT[origin];
@@ -426,6 +434,9 @@ export function FormCard({
               onCambio={onCampaignsChanged}
             />
           </div>
+          {onConexionCambio ? (
+            <UsoDelFormulario formId={entry.id} formName={entry.name} formulario={conexion} onCambio={onConexionCambio} />
+          ) : null}
           {workflow ? (
             <div
               className="pulso-xf-home-card-workflow"

@@ -50,6 +50,7 @@ import {
   type ProjectScope,
 } from "../state/persistence";
 import "../styles/xfHome";
+import { useFormulariosDelEstudio } from "../../formulariosConexion/useFormulariosDelEstudio";
 
 export type FormsLibraryProps = {
   forms: LibraryEntry[];
@@ -120,6 +121,9 @@ export function FormsLibrary({
   logicaExterna,
 }: FormsLibraryProps) {
   const campana = useCampanaComplementariaPanel();
+  // Uso y proyecto en Kobo de cada formulario: una sola lectura para toda la biblioteca. Se relee cuando cambia
+  // la lista (un formulario nuevo nace como encuesta).
+  const conexiones = useFormulariosDelEstudio(forms.map((entry) => entry.id).join("|"));
   const formularioCampana = campana.formId
     ? forms.find((entry) => entry.id === campana.formId && admiteCampana(entry.source)) ?? null
     : null;
@@ -265,6 +269,8 @@ export function FormsLibrary({
             onAddCampaign={onCampaignsChanged ? campana.abrirPara : undefined}
             onCampaignsChanged={onCampaignsChanged ? () => onCampaignsChanged() : undefined}
             logicaExterna={logicaExterna}
+            conexion={conexiones.porId.get(entry.id)}
+            onConexionCambio={conexiones.recargar}
           />
         ))}
 

@@ -25,6 +25,8 @@
 // nadie mira hasta que el avance sale en cero.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { direccionParaArmarControl } from "./abrirConectarFuente";
 import { CatalogoDeEncuestas } from "./CatalogoDeEncuestas";
 import { desdeKobo, desdeSurveyMonkey } from "./modeloDeCatalogo";
 import type { ReactNode } from "react";
@@ -35,7 +37,9 @@ import {
   CheckCircle2,
   ClipboardCheck,
   ExternalLink,
+  FileText,
   Layers3,
+  UploadCloud,
   Loader2,
   PhoneCall,
   ListChecks,
@@ -50,13 +54,18 @@ import type {
   MonitoreoSheetsInspectResult,
   MonitoreoSource,
   MonitoreoState,
+  MonitoreoTerritorialPhase,
 } from "../../../api/client";
 import {
   apiMonitoreoKoboAssets,
   apiMonitoreoSheetsInspect,
   apiMonitoreoSheetsSource,
   apiMonitoreoSource,
+  apiMonitoreoTerritorialOccurrencesConfig,
+  apiMonitoreoTerritorialSource,
 } from "../../../api/client";
+import { apiPublicarEnKobo, type FormularioDelEstudio } from "../../../api/formulariosConexion";
+import { useFormulariosDelEstudio } from "../../formulariosConexion/useFormulariosDelEstudio";
 import { apiSurveyMonkeyMultibaseListSurveys } from "../../../api/surveymonkey";
 import { apiConnectionsList } from "../../../api/multiIntegrado";
 import { KOBO_SERVIDOR_PUBLICO, perfilKoboActivo, servidorKoboActivo } from "./servidorKobo";
@@ -73,6 +82,7 @@ import { enumerar } from "../../../lib/enumerar";
 import { conflictoDeCardinalidad } from "./rosterDeActores";
 import { BotonCerrar } from "../../../components/BotonCerrar";
 import { PasosDeDialogo, estadosPorIndice } from "../../../components/PasosDeDialogo";
+import { camposEnFrase } from "../../formulariosConexion/nombresDeFamilia";
 import "./conectarFuente.css";
 
 const SM_API = "https://api.surveymonkey.com/v3";
@@ -97,6 +107,7 @@ const ICONO_DE_PAPEL: Record<PapelDeFuente, LucideIcon> = {
   barrido: PhoneCall,
   respuestas: ListChecks,
   supervision: ClipboardCheck,
+  control: ClipboardCheck,
 };
 
 type Paso = "pieza" | "cual" | "verificar";
@@ -166,6 +177,7 @@ export function ConectarFuente({
   renderCanal,
   onCerrar,
   onStateChange,
+  fase,
 }: {
   sources: MonitoreoSource[];
   /** Familia del perfil de monitoreo; decide el guion. */
@@ -195,6 +207,11 @@ export function ConectarFuente({
   renderCanal?: (value: string, onChange: (value: string) => void) => ReactNode;
   onCerrar: () => void;
   onStateChange?: (state: MonitoreoState) => void;
+  /**
+   * Territorial: la fase (piloto o campo) a la que se conecta el formulario de campo. El modo lee una fuente
+   * por fase (`/api/monitoreo/territorial/source`).
+   */
+  fase?: MonitoreoTerritorialPhase;
 }) {
   const { guion, piezas } = useMemo(() => guionConEstado(familia, sources), [familia, sources]);
   const sugerida = useMemo(() => piezaPorLaQueSeguir(piezas), [piezas]);
@@ -204,6 +221,7 @@ export function ConectarFuente({
   // otra pregunta.
   const editando = fuenteAEditar ?? null;
 
+  const location = useLocation();
   const [papel, setPapel] = useState<PapelDeFuente>(() => (
     piezas.find((pieza) => pieza.papel === editando?.role)?.papel
       ?? piezas.find((pieza) => pieza.papel === papelInicial)?.papel
@@ -250,6 +268,16 @@ export function ConectarFuente({
   // perfil activo en vez de asumir el público: ver servidorKobo.ts.
   const [koboServidor, setKoboServidor] = useState(KOBO_POR_DEFECTO);
   const [encuestasSm, setEncuestasSm] = useState<Array<{ id: string; title: string; date_modified: string | null; response_count: number | null }> | null>(null);
+
+  // Los formularios del estudio (Formularios), con su uso y su proyecto en Kobo: el camino corto. Un formulario
+  // ya publicado se conecta con un clic; uno sin publicar se publica desde aquí mismo.
+  const delEstudio = useFormulariosDelEstudio();
+  const [publicando, setPublicando] = useState("");
+  const formulariosDeLaPieza = useMemo(() => {
+    if (!pieza || (pieza.papel !== "respuestas" && pieza.papel !== "control")) return [];
+    const uso = pieza.papel === "control" ? "control" : "encuesta";
+    return delEstudio.formularios.filter((f) => f.uso === uso);
+  }, [pieza, delEstudio.formularios]);
 
   const lecturaDeLoPegado = useMemo(
     () => (admiteDireccionPegada(servicio) ? leerDireccion(servicio, pegado) : null),
@@ -350,6 +378,22 @@ export function ConectarFuente({
     }
   }
 
+  /** Publica en Kobo un formulario del estudio que todavía no está allí y sigue a verificarlo. */
+  async function publicarYUsar(formulario: FormularioDelEstudio) {
+    setPublicando(formulario.id);
+    setError("");
+    try {
+      const r = await apiPublicarEnKobo(formulario.id);
+      delEstudio.recargar();
+      if (!r.kobo) throw new Error("Kobo no devolvió el proyecto publicado.");
+      await verificar({ servicio: "kobo", baseUrl: r.kobo.base_url, assetUid: r.kobo.asset_uid, nombre: r.kobo.nombre || formulario.nombre });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setPublicando("");
+    }
+  }
+
   /** Paso 3: leer de verdad antes de dejar guardar. */
   async function verificar(elegida: Eleccion) {
     setOcupado("leyendo");
@@ -429,7 +473,7 @@ export function ConectarFuente({
           label: editando?.label
             || (pieza.papel === "barrido" ? "Barrido telefónico" : pieza.papel === "supervision" ? "Hoja de supervisión" : `Base ${actor}`.trim()),
           enabled: true,
-          role: pieza.papel,
+          role: pieza.papel === "control" ? "auditoria" : pieza.papel,
           integration_mode: "connected_read",
           sheet_binding: { spreadsheet_id: eleccion.spreadsheetId, sheet_name: hoja, header_row: 1, range: "" },
           dimensions: {
@@ -441,13 +485,34 @@ export function ConectarFuente({
         });
         onStateChange?.(result.state);
         seguirODCerrar(result.state, pieza.papel);
+      } else if (eleccion.servicio === "kobo" && familia === "territorial" && pieza.papel === "control") {
+        // Territorial: el consolidado del recorrido es el formulario de ocurrencias que ya lee Control › Ocurrencias.
+        const result = await apiMonitoreoTerritorialOccurrencesConfig({
+          asset_uid: eleccion.assetUid,
+          asset_name: eleccion.nombre,
+          base_url: eleccion.baseUrl,
+        });
+        onStateChange?.(result.state);
+        seguirODCerrar(result.state, pieza.papel);
+      } else if (eleccion.servicio === "kobo" && familia === "territorial" && pieza.papel === "respuestas") {
+        // Territorial lee un formulario por fase: se conecta a la fase que el modo tiene activa.
+        const result = await apiMonitoreoTerritorialSource({
+          phase: fase ?? "field",
+          asset_uid: eleccion.assetUid,
+          name: eleccion.nombre,
+          base_url: eleccion.baseUrl,
+          ...(editando ? { source_id: editando.id } : {}),
+        });
+        onStateChange?.(result.state);
+        seguirODCerrar(result.state, pieza.papel);
       } else {
         const result = await apiMonitoreoSource({
           ...(editando ? { id: editando.id } : {}),
           kind: eleccion.servicio,
           label: eleccion.nombre,
           enabled: true,
-          role: "respuestas",
+          // Un formulario de control no son respuestas: no entra al avance (monitoreo_sync_fuentes.R).
+          role: pieza.papel === "control" ? "auditoria" : "respuestas",
           ...(eleccion.servicio === "kobo"
             ? { asset_uid: eleccion.assetUid, base_url: eleccion.baseUrl }
             : { survey_id: eleccion.surveyId, base_url: SM_API }),
@@ -539,11 +604,11 @@ export function ConectarFuente({
               <li key={item.papel}>
                 <button
                   type="button"
-                  className={`${activa ? "is-actual " : ""}${item.lista ? "is-lista" : "is-pendiente"}`}
+                  className={`${activa ? "is-actual " : ""}${item.conectada ? "is-lista" : item.opcional ? "is-opcional" : "is-pendiente"}`}
                   aria-current={activa ? "step" : undefined}
                   onClick={() => { setPapel(item.papel); setPaso("pieza"); }}
                 >
-                  <b aria-hidden="true">{item.lista ? <Check size={12} /> : index + 1}</b>
+                  <b aria-hidden="true">{item.conectada ? <Check size={12} /> : index + 1}</b>
                   <span>
                     <strong><Icono size={13} /> {item.titulo}</strong>
                     <em>{item.aporta}</em>
@@ -561,6 +626,8 @@ export function ConectarFuente({
                       * universo y barrido en la misma hoja, y sin decirlo el
                       * guion pedía conectar algo que el estudio ya tiene. */}
                     {item.cubiertaCon ? <i>La cubre {item.cubiertaCon.toLocaleLowerCase("es")}</i> : null}
+                    {/* Una opcional sin conectar no lleva el visto: no está hecha, solo no es obligatoria. */}
+                    {item.opcional && !item.conectada ? <i>Opcional</i> : null}
                   </span>
                 </button>
               </li>
@@ -690,16 +757,92 @@ export function ConectarFuente({
 
           {paso === "cual" ? (
             <div className="fuentes-conectar-paso">
+              {servicio === "kobo" && pieza && (pieza.papel === "respuestas" || pieza.papel === "control") ? (
+                <fieldset className="fuentes-conectar-grupo">
+                  <legend>{pieza.papel === "control" ? "Formularios de control del estudio" : "Formularios del estudio"}</legend>
+                  {formulariosDeLaPieza.length ? (
+                    <ul className="fuentes-conectar-formularios">
+                      {formulariosDeLaPieza.map((f) => {
+                        const incompleto = f.cumple_control === false;
+                        return (
+                          <li key={f.id} className={f.conectado ? "is-conectado" : undefined}>
+                            <FileText size={15} aria-hidden="true" />
+                            <span>
+                              <strong>{f.nombre}</strong>
+                              <em>
+                                {f.conectado
+                                  ? "Ya es una fuente de Monitoreo"
+                                  : incompleto
+                                    ? `Faltan campos obligatorios: ${camposEnFrase(f.faltan)}`
+                                    : f.kobo
+                                      ? `En Kobo, código ${f.kobo.asset_uid}`
+                                      : "Todavía no está en Kobo"}
+                                {f.campanas.length ? `. Material de campo: ${enumerar(f.campanas.map((c) => c.nombre))}` : ""}
+                              </em>
+                            </span>
+                            {f.conectado ? null : incompleto ? (
+                              <Link className="pulso-button" to="/editor-xlsform" onClick={onCerrar}>Completar en Formularios</Link>
+                            ) : f.kobo ? (
+                              <button
+                                type="button"
+                                className="pulso-button is-primary"
+                                disabled={Boolean(ocupado) || Boolean(publicando)}
+                                onClick={() => {
+                                  if (!f.kobo) return;
+                                  void verificar({ servicio: "kobo", baseUrl: f.kobo.base_url, assetUid: f.kobo.asset_uid, nombre: f.kobo.nombre || f.nombre });
+                                }}
+                              >
+                                <span>Usar este</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="pulso-button"
+                                disabled={Boolean(ocupado) || Boolean(publicando)}
+                                onClick={() => { void publicarYUsar(f); }}
+                              >
+                                {publicando === f.id ? <Loader2 size={14} className="pulso-spin" /> : <UploadCloud size={14} />}
+                                <span>{publicando === f.id ? "Publicando" : "Publicar en Kobo"}</span>
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="fuentes-conectar-pista is-neutra">
+                      {delEstudio.cargando
+                        ? "Leyendo los formularios del estudio."
+                        : pieza.papel === "control"
+                          ? "El estudio todavía no tiene un formulario de control. Se arma en Formularios con los campos que Monitoreo necesita."
+                          : "El estudio no tiene formularios en Formularios. Conecta uno de Kobo por su dirección."}
+                    </p>
+                  )}
+                  {/* El formulario de control se arma en Formularios, con los campos que exige el tipo de estudio, y
+                    * se vuelve aquí con este panel abierto en "Control de campo" para usarlo. */}
+                  {pieza.papel === "control" ? (
+                    <Link
+                      className="pulso-button fuentes-conectar-armar"
+                      to={direccionParaArmarControl(location.pathname, location.search)}
+                    >
+                      <FileText size={14} aria-hidden="true" />
+                      <span>{formulariosDeLaPieza.length ? "Armar otro formulario de control" : "Armar el formulario de control"}</span>
+                    </Link>
+                  ) : null}
+                </fieldset>
+              ) : null}
               {admiteDireccionPegada(servicio) ? (
                 <fieldset className="fuentes-conectar-grupo">
-                  <legend>{servicio === "kobo" ? "Dirección del proyecto en Kobo" : "Dirección del Google Sheet"}</legend>
+                  <legend>{servicio === "kobo"
+                    ? formulariosDeLaPieza.length ? "U otro proyecto de Kobo, por su dirección" : "Dirección del proyecto en Kobo"
+                    : "Dirección del Google Sheet"}</legend>
                   <input
                     value={pegado}
                     onChange={(event) => setPegado(event.currentTarget.value)}
                     placeholder={servicio === "kobo"
                       ? `${koboServidor}/#/forms/…`
                       : "https://docs.google.com/spreadsheets/d/…"}
-                    autoFocus
+                    autoFocus={!delEstudio.cargando && !formulariosDeLaPieza.length}
                   />
                   {/* N2/N5: el diagnóstico es local y aparece mientras se escribe,
                     * no después de apretar un botón y esperar al backend. */}

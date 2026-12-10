@@ -24,6 +24,9 @@ import { PANELES_POR_MODULO } from "../../../lib/navegacion/manifiesto";
 const PANEL = PANELES_POR_MODULO.monitoreo![0];
 
 const PREFIJO_FUENTE = "fuente:";
+// Una pieza del guion en la que abrir el panel. La usa la vuelta desde Formularios: quien armó ahí el formulario de
+// control vuelve con el panel abierto en "Control de campo" y el formulario recién publicado a la vista.
+const PREFIJO_PIEZA = "pieza:";
 
 /** Id de la fuente que `?foco=` pide cambiar, si es que pide una. */
 export function fuenteEnFoco(search: string): string {
@@ -32,11 +35,37 @@ export function fuenteEnFoco(search: string): string {
   return foco.startsWith(PREFIJO_FUENTE) ? foco.slice(PREFIJO_FUENTE.length).trim() : "";
 }
 
-/** El actor que `?foco=` trae, cuando no está pidiendo una fuente. */
+/** La pieza del guion que `?foco=` pide abrir, si es que pide una. */
+export function piezaEnFoco(search: string): string {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const foco = params.get("foco") ?? "";
+  return foco.startsWith(PREFIJO_PIEZA) ? foco.slice(PREFIJO_PIEZA.length).trim() : "";
+}
+
+/** El actor que `?foco=` trae, cuando no está pidiendo una fuente ni una pieza. */
 export function actorEnFoco(search: string): string {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const foco = params.get("foco") ?? "";
-  return foco.startsWith(PREFIJO_FUENTE) ? "" : foco.trim();
+  return foco.startsWith(PREFIJO_FUENTE) || foco.startsWith(PREFIJO_PIEZA) ? "" : foco.trim();
+}
+
+/**
+ * La dirección de Monitoreo a la que se vuelve después de armar un formulario de control en Formularios: la misma
+ * vista, con el panel de conectar abierto en la pieza de control.
+ */
+export function direccionDeVueltaAControl(pathname: string, search: string): string {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  params.set("panel", PANEL.id);
+  params.set("foco", `${PREFIJO_PIEZA}control`);
+  return `${pathname}?${params.toString()}`;
+}
+
+/** Abre Formularios para armar el formulario de control del estudio, con la vuelta a Monitoreo. */
+export function direccionParaArmarControl(pathname: string, search: string): string {
+  const params = new URLSearchParams();
+  params.set("panel", "nuevo-control");
+  params.set("volver", direccionDeVueltaAControl(pathname, search));
+  return `/editor-xlsform?${params.toString()}`;
 }
 
 /**

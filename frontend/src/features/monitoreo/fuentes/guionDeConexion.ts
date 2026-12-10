@@ -32,7 +32,10 @@ export type FamiliaDeMonitoreo =
   | "aulas_universitarias"
   | "digital_general";
 
-export type PapelDeFuente = "universo" | "barrido" | "respuestas" | "supervision";
+export type PapelDeFuente = "universo" | "barrido" | "respuestas" | "supervision" | "control";
+
+/** Los papeles en orden, para validar el que llega por la dirección. */
+export const PAPELES_DE_FUENTE: readonly PapelDeFuente[] = ["universo", "barrido", "respuestas", "supervision", "control"];
 
 export type PiezaDelGuion = {
   papel: PapelDeFuente;
@@ -83,6 +86,15 @@ const SHEETS = ["google_sheets"] as const;
 const KOBO = ["kobo"] as const;
 const PLATAFORMAS = ["surveymonkey", "kobo"] as const;
 
+/**
+ * El formulario de control de campo (auditoría), declarado como tal en Formularios (decisión de Gonzalo, 9 dic
+ * 2026). Es opcional en todos los modos: el estudio cierra sin él. Su nombre es el del contrato de control de
+ * cada tipo de estudio (`xlsform_control_contrato.R`).
+ */
+function piezaDeControl(titulo: string, aporta: string): PiezaDelGuion {
+  return { papel: "control", titulo, aporta, servicios: KOBO, porActor: false, opcional: true };
+}
+
 const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
   telefonico: {
     familia: "telefonico",
@@ -120,6 +132,7 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
         porActor: false,
         opcional: true,
       },
+      piezaDeControl("Verificación de llamadas", "Qué casos confirmó el supervisor al volver a llamar"),
     ],
   },
   acreditacion: {
@@ -156,6 +169,7 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
         porActor: true,
         opcional: true,
       },
+      piezaDeControl("Verificación de casos por actor", "Las respuestas confirmadas al verificarlas"),
     ],
   },
   territorial: {
@@ -169,13 +183,8 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
         servicios: KOBO,
         porActor: false,
       },
-      {
-        papel: "universo",
-        titulo: "Hoja de ruta",
-        aporta: "Las manzanas y cuotas asignadas a cada brigada",
-        servicios: SHEETS,
-        porActor: false,
-      },
+      // La hoja de ruta no se conecta aquí: la envía Hojas de ruta y Conexiones la muestra al costado.
+      piezaDeControl("Consolidado del recorrido de la UMP", "Visitas y resultados que reporta cada encuestador por UMP"),
     ],
   },
   aulas_universitarias: {
@@ -196,6 +205,7 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
         servicios: SHEETS,
         porActor: false,
       },
+      piezaDeControl("Control de aula", "Cómo se aplicó cada curso-horario, según quien supervisa"),
     ],
   },
   digital_general: {
@@ -216,6 +226,7 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
         servicios: SHEETS,
         porActor: false,
       },
+      piezaDeControl("Verificación de casos", "Las respuestas confirmadas al verificarlas"),
     ],
   },
 };
@@ -226,12 +237,18 @@ export function guionDeConexion(familia: string | undefined): GuionDeConexion {
 
 /** Las fuentes ya conectadas que cumplen un papel, activas o no. */
 export function fuentesDelPapel(sources: readonly MonitoreoSource[], papel: PapelDeFuente) {
+  // El formulario de control se guarda como `auditoria`; en territorial, como el formulario de ocurrencias que ya
+  // lee Control › Ocurrencias (`ocurrencias_campo`).
+  if (papel === "control") return sources.filter((source) => source.role === "auditoria" || source.role === "ocurrencias_campo");
   return sources.filter((source) => source.role === papel);
 }
 
 export type PiezaConEstado = PiezaDelGuion & {
   conectadas: MonitoreoSource[];
+  /** No queda pendiente: conectada, cubierta por otra u opcional. */
   lista: boolean;
+  /** Tiene una fuente activa (propia o la que la cubre). Una opcional sin conectar está `lista` pero no conectada. */
+  conectada: boolean;
   /** Actores que ya tienen esta pieza. Vacío cuando la pieza no se reparte. */
   actores: string[];
   /** Título de la pieza que la está cubriendo, cuando no tiene fuente propia. */
@@ -270,6 +287,7 @@ export function guionConEstado(
       ...pieza,
       conectadas,
       lista: propia || Boolean(cubridora) || Boolean(pieza.opcional),
+      conectada: propia || Boolean(cubridora),
       actores,
       cubiertaCon: cubridora?.titulo ?? "",
     };
