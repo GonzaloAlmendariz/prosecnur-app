@@ -68,3 +68,15 @@ test_that("un formulario sin variables no da libro de códigos", {
   r2 <- .xlsform_libro_codigos_generar(sid, list(workbook = wb, formato = "docx"))
   expect_match(r2$original_name, "\\.docx$")
 })
+
+test_that("una variable dentro de un grupo condicionado hereda su condición", {
+  survey <- data.frame(
+    type = c("select_one sn", "begin_group", "integer", "text", "end_group", "text"),
+    name = c("consiente", "g", "edad", "obs", "", "fuera"),
+    label = c("¿Acepta?", "Datos", "Edad", "Obs", "", "Fuera"),
+    relevant = c("", "${consiente} = '1'", "", "${edad} > 18", "", ""),
+    stringsAsFactors = FALSE
+  )
+  v <- xlsform_libro_codigos_modelo(survey, data.frame(list_name = "sn", name = "1", label = "Sí"))$variables
+  expect_equal(v$`Cuándo aparece`, c("", "${consiente} = '1'", "(${consiente} = '1') and (${edad} > 18)", ""))
+})

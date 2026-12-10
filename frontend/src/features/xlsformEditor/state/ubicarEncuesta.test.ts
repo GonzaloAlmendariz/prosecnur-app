@@ -79,6 +79,17 @@ describe("insertarUbicarEncuesta", () => {
     expect(filas(control).filter((x) => x.type === "select_one sexo_encuesta")).toHaveLength(2);
   });
 
+  test("una lista si_no con otras opciones no se reutiliza", () => {
+    const control = libro([["text", "a", "A"]], [["si_no", "a", "Pendiente"], ["si_no", "b", "Completado"]]);
+    insertarUbicarEncuesta(control, 1, { formId: "f1", encuesta: encuesta(), codigoEnEncuesta: "codigo", codigoEnControl: null, gps: null, clave: [] });
+    expect(filas(control).find((x) => x.name === "encontro_lugar")!.type).toBe("select_one si_no_2");
+    expect(control.choices.rows.filter((o) => o[0] === "si_no_2")).toEqual([["si_no_2", "1", "Sí"], ["si_no_2", "2", "No"]]);
+    const igual = libro([["text", "a", "A"]], [["si_no", "1", "Sí"], ["si_no", "2", "No"]]);
+    insertarUbicarEncuesta(igual, 1, { formId: "f1", encuesta: encuesta(), codigoEnEncuesta: "codigo", codigoEnControl: null, gps: null, clave: [] });
+    expect(filas(igual).find((x) => x.name === "encontro_lugar")!.type).toBe("select_one si_no");
+    expect(igual.choices.rows).toHaveLength(2);
+  });
+
   test("sin pregunta de código no escribe nada", () => {
     const control = libro([["text", "a", "A"]]);
     const r = insertarUbicarEncuesta(control, 1, { formId: "f1", encuesta: encuesta(), codigoEnEncuesta: "nada", codigoEnControl: null, gps: null, clave: [] });

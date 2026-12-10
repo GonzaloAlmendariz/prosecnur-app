@@ -168,9 +168,12 @@ export function insertarUbicarEncuesta(control: XlsformEditorWorkbook, indice: n
   }
   filas.push({ type: "end_group" });
   // Lo que anota el supervisor.
-  const siNo = listas.has("si_no") ? "si_no" : (() => {
+  // Una lista "si_no" que ya existe se usa solo si tiene exactamente Sí y No; si no, va una lista con otro nombre.
+  const e = columnaDeEscritura(control.choices, "label");
+  const opcionesSiNo = control.choices.rows.map((_, i) => rowToRecord(control.choices, i)).filter((r) => (r.list_name ?? "").trim() === "si_no");
+  const esSiNo = opcionesSiNo.map((o) => `${(o.name ?? "").trim()}=${(o[e] ?? o.label ?? "").trim()}`).join("|") === "1=Sí|2=No";
+  const siNo = listas.has("si_no") && esSiNo ? "si_no" : (() => {
     const l = libre("si_no", listas);
-    const e = columnaDeEscritura(control.choices, "label");
     insertRecord(control.choices, control.choices.rows.length, { list_name: l, name: "1", [e]: "Sí" });
     insertRecord(control.choices, control.choices.rows.length, { list_name: l, name: "2", [e]: "No" });
     return l;

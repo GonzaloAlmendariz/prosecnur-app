@@ -80,6 +80,8 @@ xlsform_libro_codigos_modelo <- function(survey, choices = data.frame(), setting
 
   filas <- list()
   seccion <- character(0)
+  # Condición de apertura de cada grupo abierto: una variable dentro de un grupo condicionado hereda su condición.
+  condicion <- character(0)
   for (i in seq_along(tipos)) {
     tipo <- tipos[i]
     partes <- strsplit(tipo, "[[:space:]]+")[[1]]
@@ -89,11 +91,15 @@ xlsform_libro_codigos_modelo <- function(survey, choices = data.frame(), setting
       rotulo <- if (nzchar(etiquetas[i])) etiquetas[i] else nombres[i]
       es_repeat <- grepl("repeat", tolower(tipo))
       seccion <- c(seccion, if (es_repeat) sprintf("%s (se repite)", rotulo) else rotulo)
+      condicion <- c(condicion, relevantes[i])
       next
     }
     if (tolower(tipo) %in% .LIBRO_CODIGOS_SIN_VARIABLE ||
         base %in% c("end_group", "end_repeat") || identical(base, "end") && length(partes) > 1) {
-      if (base != "note" && length(seccion)) seccion <- seccion[-length(seccion)]
+      if (base != "note" && length(seccion)) {
+        seccion <- seccion[-length(seccion)]
+        condicion <- condicion[-length(condicion)]
+      }
       next
     }
     if (!nzchar(nombres[i]) || !nzchar(base)) next
@@ -115,7 +121,11 @@ xlsform_libro_codigos_modelo <- function(survey, choices = data.frame(), setting
       Lista = lista,
       Opciones = texto_opciones,
       Obligatoria = obligatorias[i],
-      `Cuándo aparece` = relevantes[i],
+      `Cuándo aparece` = {
+        conds <- c(condicion, relevantes[i])
+        conds <- conds[nzchar(conds)]
+        if (length(conds) > 1) paste(sprintf("(%s)", conds), collapse = " and ") else paste(conds, collapse = "")
+      },
       `Restricción` = restricciones[i],
       `Mensaje si no se cumple` = mensajes[i],
       `Cálculo` = calculos[i],
