@@ -220,7 +220,8 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
     if (!TIPOS.includes(t) || !sePuedeCrear(t)) return;
     setTipo(t);
     setError("");
-    const deAcreditacion = proposito === "acreditacion" ? NOMBRE_DE_ACREDITACION[t] : undefined;
+    // El correo sin rondas declaradas sigue sin nombre por defecto: lo escribe el analista.
+    const deAcreditacion = proposito === "acreditacion" && (t !== "correo" || rondasDe(t).length > 0) ? NOMBRE_DE_ACREDITACION[t] : undefined;
     setNombre(deAcreditacion ?? (t === "aulas" ? NOMBRE_CAMPANA_AULAS : t === "territorial" ? NOMBRE_CAMPANA_TERRITORIAL : t === "telefonica" ? NOMBRE_CAMPANA_TELEFONICA : ""));
     setRondaElegida(null);
     const libres = rondasDe(t);
