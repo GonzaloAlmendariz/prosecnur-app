@@ -45,6 +45,22 @@ export function EnviosPorRonda({ plan, ir }: Props) {
   const pozo = useRef<HTMLDivElement | null>(null);
 
   if (!pila.current) pila.current = new PilaConResorte(reducido);
+  // Un callback de ref estable por sobre: uno nuevo en cada render haría que React lo llame con null y el resorte
+  // olvidara al sobre a mitad de camino. Así solo se olvida cuando el sobre de verdad se desmonta.
+  const refs = useRef(new Map<string, (el: HTMLDivElement | null) => void>());
+  const nodoDe = (clave: string) => {
+    let f = refs.current.get(clave);
+    if (!f) {
+      f = (el) => {
+        if (el) { nodos.current.set(clave, el); return; }
+        nodos.current.delete(clave);
+        refs.current.delete(clave);
+        pila.current?.olvidar(clave);
+      };
+      refs.current.set(clave, f);
+    }
+    return f;
+  };
   useEffect(() => () => pila.current?.detener(), []);
 
   // Si el plan cambia y la ronda o el sobre abiertos ya no existen, se abren los que corresponden.
@@ -182,7 +198,7 @@ export function EnviosPorRonda({ plan, ir }: Props) {
                 <Sobre
                   key={s.clave}
                   sobre={s}
-                  nodo={(el) => { if (el) nodos.current.set(s.clave, el); else { nodos.current.delete(s.clave); pila.current?.olvidar(s.clave); } }}
+                  nodo={nodoDe(s.clave)}
                   visible={k >= 0}
                   abierto={abierto}
                   encima={s.clave === encima}

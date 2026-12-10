@@ -50,7 +50,7 @@ function useCuenta(fin: number | null, espera: number): number | null {
 }
 
 const AVISO: Partial<Record<SobreDeEnvio["tono"], string>> = {
-  listo: "El borrador está en Mailchimp o exportado; sale en la fecha prevista.",
+  listo: "El borrador está en Mailchimp o exportado, pero no sale solo: hay que enviarlo o programarlo en Mailchimp para la fecha prevista.",
   previsto: "Falta crear el borrador en Mailchimp. Se arma desde la campaña, en Entrega.",
   pasado: "La fecha prevista pasó y no hay registro de que haya salido. Revisa la campaña en Mailchimp o cambia la fecha.",
   sin_conciliar: "Mailchimp registra un envío que no se pudo asociar a este. Revisa el registro de envíos de la campaña.",

@@ -72,4 +72,14 @@ describe("modeloEnviosPorRonda", () => {
     expect(rondaInicial(cerrado, "2026-12-10")).toBe("recordatorio-1");
     expect(rondaInicial([], "2026-12-10")).toBe("");
   });
+
+  it("la hora del envío real está en la misma zona que su día (un ISO con zona se pasa a la hora local)", () => {
+    const iso = "2026-12-10T02:30:00Z";
+    const p = publico("Docentes", [envio({ fecha: "2026-12-09", estado: "enviado", enviadoAt: iso, enviados: 10, grupos: 1 })]);
+    const s = rondasDelPlan(plan([p]))[0].sobres[0];
+    const f = new Date(iso);
+    const local = `${String(f.getHours()).padStart(2, "0")}:${String(f.getMinutes()).padStart(2, "0")}`;
+    const dia = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
+    expect([s.dia, s.hora]).toEqual([dia, local]);
+  });
 });
