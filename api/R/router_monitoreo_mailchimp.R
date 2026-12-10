@@ -27,10 +27,9 @@
 # prefiere decir «preparando» y volver a pedir.
 .mcm_case_rollup <- function(sid) {
   s <- session_get(sid)
-  for (clave in c("monitoreo_dashboard_cache_queries_summary", "monitoreo_dashboard_cache_full", "monitoreo_dashboard_cache")) {
-    rollup <- s[[clave]]$acreditacion_reports$internal_queries$case_rollup
-    if (is.list(rollup) && length(rollup)) return(rollup)
-  }
+  # Con el token de Mailchimp como llave cuando la base lo trae (monitoreo_mailchimp_universo.R).
+  rollup <- .mcm_rollup_de_sesion(s)
+  if (!is.null(rollup)) return(rollup)
   data <- s$monitoreo_snapshot$data
   # Sin corte no hay nada que esperar: universo vacío, no «preparando».
   if (!is.data.frame(data) || !nrow(data)) return(list())
@@ -53,7 +52,9 @@ monitoreo_mailchimp_estado <- function(sid) {
   control <- collection_mail_reglas_tokens_control(session_get(sid))
   # Qué envío del plan de Material de campo es cada campaña (collection_mail_mailchimp_envios.R).
   registro <- .mc_envios_registro(session_get(sid))
-  c(base, monitoreo_mailchimp_modelo(snap, rollup, control_tokens = control, registro = registro))
+  m <- monitoreo_mailchimp_modelo(snap, rollup, control_tokens = control, registro = registro)
+  m$avisos <- c(m$avisos, .mcm_aviso_sin_lista(m, session_get(sid)))
+  c(base, m)
 }
 
 monitoreo_mailchimp_audiencias <- function(sid) {
@@ -79,7 +80,16 @@ monitoreo_mailchimp_sync_submit <- function(sid) {
   if (!nzchar(.mcm_chr(snap$list_id))) {
     stop_api(400, "E_MONITOREO_MAILCHIMP_AUDIENCIA", "Elige primero la audiencia de Mailchimp del estudio.")
   }
-  input <- list(mc_key = key, list_id = snap$list_id, previo = snap)
+  # Correo (MD5, como el email_id de Mailchimp) -> token del estudio, de las listas de contactos: la lectura
+  # asigna a cada destinatario el token del estudio y no el que su ficha tiene hoy (monitoreo_mailchimp_estudio.R).
+  s <- session_get(sid)
+  mapa <- .mcm_tokens_por_correo(s)
+  # La medición de envíos de Material de campo guarda quién recibió y quién hizo clic con los tokens del momento:
+  # vale para los envíos que la relectura ya no puede atribuir.
+  medicion <- tryCatch(lapply(.mmed_store_load(s)$campanas, function(x) x[intersect(names(x), c("recibidos", "clics", "leido_en"))]),
+                       error = function(e) list())
+  input <- list(mc_key = key, list_id = snap$list_id, previo = snap, tokens_por_correo = mapa,
+                llaves_del_estudio = .mcm_llaves_del_estudio(s, mapa), medicion = medicion)
   .mc_job_submit(sid, "monitoreo.mailchimp_sync", "monitoreo_mailchimp_sync_job", input,
                  on_complete = .mcm_sync_hook(sid, snap$list_id))
 }
