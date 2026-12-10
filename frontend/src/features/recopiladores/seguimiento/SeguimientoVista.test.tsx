@@ -369,7 +369,7 @@ describe("Flujo de respuesta", () => {
     const html = pintar(<FlujoDeRespuesta />, estado(0));
     const t = texto(html);
     expect(t).toContain("Falta la audiencia de Mailchimp");
-    expect(t).toContain("Elige la audiencia en Entrega, pestaña Audiencia.");
+    expect(t).toContain("Se elige en Entrega, Envío por Mailchimp, paso Audiencia.");
     // Sin campañas de correo no hay a qué Entrega llevar; ya no apunta a Quién respondió.
     expect(html).not.toContain("pestana=respondieron");
     expect(t).toContain("Todavía no hay series");
@@ -380,7 +380,7 @@ describe("Flujo de respuesta", () => {
     // El vacío vive dentro de su caja (C3).
     expect(html.match(/data-qa-geometry-capacity="owned"/g)?.length).toBe(3);
     // Sin audiencia no se puede leer; sin campañas elegidas no se agrupa.
-    expect(html).toMatch(/disabled=""[^>]*title="Elige la audiencia en Entrega, pestaña Audiencia\."|title="Elige la audiencia en Entrega, pestaña Audiencia\."[^>]*disabled=""/);
+    expect(html).toMatch(/disabled=""[^>]*title="Falta la audiencia de Mailchimp: se elige en Entrega, Envío por Mailchimp, paso Audiencia\."|title="Falta la audiencia de Mailchimp: se elige en Entrega, Envío por Mailchimp, paso Audiencia\."[^>]*disabled=""/);
   });
 
   it("con audiencia y sin catálogo, pide leer las campañas de Mailchimp", () => {

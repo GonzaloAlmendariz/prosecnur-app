@@ -39,7 +39,7 @@ export function PasoContactos({ estado, irA }: Props) {
         La etiqueta del público es el actor de la campaña: todos sus contactos la reciben y cada envío va solo a ella.
       </p>
       <div className="rec-ruta-acciones">
-        <PulsoButton variant={c.importados ? "secondary" : "primary"} size="sm" onClick={() => irA("material", "editor", PANEL_CORREO_DESTINATARIOS.id)}>
+        <PulsoButton variant={c.importados ? "secondary" : "primary"} size="sm" onClick={() => irA("material", "editor", PANEL_CORREO_DESTINATARIOS.id, { abrirSelectorDeLista: true })}>
           <Users size={14} aria-hidden /> {c.importados ? "Cambiar la lista" : "Importar la lista"}
         </PulsoButton>
         <PulsoButton variant="secondary" size="sm" onClick={() => irA("origen", "reglas")}>

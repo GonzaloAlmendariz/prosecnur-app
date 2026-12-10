@@ -2,7 +2,8 @@
 // la de un celular: remitente, asunto y texto de vista previa, cortados por el ancho como los corta el cliente de
 // correo. Se usa en Revisión (Lista de prueba y Aprobación), con el correo GUARDADO y el envío elegido.
 //
-// El remitente es el del panel Envíos del editor (se guarda en este equipo); sin él, la fila lo dice.
+// El remitente es el del estudio (Entrega › Envío por Mailchimp, paso Remitente); sin él, la fila lo dice. Quien ya
+// leyó el estado de la ruta lo pasa; si no, la tarjeta lo lee.
 //
 // Contrato de Superficie: la tarjeta contiene su vacío y su error (C3); las dos bandejas tienen alto propio (C2).
 
@@ -11,16 +12,23 @@ import { useEffect, useState } from "react";
 import { apiMailPreview } from "../../../api/materialMail";
 import { Panel } from "../../../components/Panel";
 import { Inbox } from "../../../vendor/lucide-react";
-import { leerRemitente } from "./mailchimpPorApiModel";
+import { useEstadoDeLaRuta } from "./useEstadoDeLaRuta";
 import "./bandejaDeEntrada.css";
 
 type Lectura = { fase: "leyendo" } | { fase: "lista"; asunto: string; preheader: string } | { fase: "error"; causa: string };
 
-type Props = { campaignId: string; /** El envío a mostrar; sin él, la invitación. */ sendId?: string | null };
+type Props = {
+  campaignId: string;
+  /** El envío a mostrar; sin él, la invitación. */
+  sendId?: string | null;
+  /** El nombre del remitente del estudio, si quien la monta ya lo leyó; `undefined` la hace leerlo. */
+  remitente?: string | null;
+};
 
-export function BandejaDeEntrada({ campaignId, sendId = null }: Props) {
+export function BandejaDeEntrada({ campaignId, sendId = null, remitente: dado }: Props) {
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
-  const remitente = leerRemitente().from_name.trim();
+  const ruta = useEstadoDeLaRuta(campaignId, dado === undefined);
+  const remitente = ((dado === undefined ? ruta.estado?.remitente.from_name : dado) ?? "").trim();
 
   useEffect(() => {
     let vivo = true;
@@ -63,7 +71,7 @@ export function BandejaDeEntrada({ campaignId, sendId = null }: Props) {
               </div>
             </div>
           </div>
-          {!remitente ? <p className="rec-bandeja-nota">El nombre del remitente se escribe en el panel Envíos del editor.</p> : null}
+          {!remitente ? <p className="rec-bandeja-nota">El nombre del remitente se escribe en Entrega, Envío por Mailchimp, paso Remitente.</p> : null}
         </div>
       ) : null}
     </Panel>

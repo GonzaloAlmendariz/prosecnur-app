@@ -23,7 +23,8 @@ type Props = {
   conFiltros: boolean;
   /** El botón de «Variables de control» (panel direccionable). */
   selector: ReactNode;
-  onIrAImportar: () => void;
+  /** Abre Personas; con el selector de archivo abierto salvo que se pida `false`. */
+  onIrAImportar: (abrirSelector?: boolean) => void;
   onQuitarFiltros: () => void;
   onReintentar: () => void;
 };
@@ -53,12 +54,12 @@ export function TableroDePerfil(p: Props) {
       ) : p.vacio === "sin-efectivos" ? (
         <div className="rec-contactos-vacio-caja" data-qa-geometry-capacity="owned">
           <p>Ningún contacto de la lista tiene un correo que se pueda usar, así que no hay perfil que mostrar.</p>
-          <PulsoButton variant="secondary" size="sm" onClick={p.onIrAImportar}>Revisar la lista en Personas</PulsoButton>
+          <PulsoButton variant="secondary" size="sm" onClick={() => p.onIrAImportar(false)}>Revisar la lista en Personas</PulsoButton>
         </div>
       ) : p.vacio === "sin-candidatas" ? (
         <div className="rec-contactos-vacio-caja" data-qa-geometry-capacity="owned">
           <p>La lista no trae columnas con categorías (como carrera, sexo o sede) para describir el perfil.</p>
-          <PulsoButton variant="secondary" size="sm" onClick={p.onIrAImportar}>Importar otra lista</PulsoButton>
+          <PulsoButton variant="secondary" size="sm" onClick={() => p.onIrAImportar()}>Importar otra lista</PulsoButton>
         </div>
       ) : p.vacio === "sin-variables" ? (
         <div className="rec-contactos-vacio-caja" data-qa-geometry-capacity="owned">

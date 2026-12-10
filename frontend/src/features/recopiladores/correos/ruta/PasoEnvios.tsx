@@ -8,10 +8,9 @@ import { apiCrearBorrador } from "../../../../api/mailchimpSync";
 import type { EnvioDeLaRuta, EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
 import { Alert } from "../../../../components/Alert";
 import { PulsoButton, PulsoButtonEnlace } from "../../../../components/PulsoButton";
-import { fechaConHora, fechaCorta } from "../../../../lib/formatoFecha";
-import { formatoConteo } from "../../../../lib/formatoNumero";
+import { fechaCorta } from "../../../../lib/formatoFecha";
 import { ExternalLink, FilePen } from "../../../../vendor/lucide-react";
-import { cargaVigente, destinatariosDelEnvio, envioEnCamino, remitenteListo, rotuloDelBorrador } from "./modeloRuta";
+import { cargaVigente, destinatariosDelEnvio, detalleDelBorrador, envioEnCamino, remitenteListo, rotuloDelBorrador } from "./modeloRuta";
 import { textoDeError } from "./useAccion";
 
 type Props = { estado: EstadoDeLaRuta; onCambio: () => void };
@@ -66,11 +65,7 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
     }
   };
 
-  const detalle = !b ? ""
-    : st === "sent" ? `${b.mailchimp?.emails_sent != null ? `${formatoConteo(b.mailchimp.emails_sent)} correos, ` : ""}${b.mailchimp?.send_time ? fechaConHora(b.mailchimp.send_time) : ""}`
-      : st === "schedule" && b.mailchimp?.send_time ? `Sale el ${fechaConHora(b.mailchimp.send_time)}`
-        : st === "borrado" ? "Se borró en Mailchimp: créalo de nuevo."
-          : `Creado ${fechaConHora(b.at)}${b.recipient_count != null ? `, ${formatoConteo(b.recipient_count)} destinatarios` : ""}`;
+  const detalle = detalleDelBorrador(envio);
 
   return (
     <li className="rec-ruta-envio">
