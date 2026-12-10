@@ -353,3 +353,12 @@ test_that("Hojas de ruta aplica a todo territorial, también por cuotas, y no a 
   .planner_declarar(sid, "perfiles", list(list(tipo = "territorial", seleccion = "ump_aleatoria")), 2L)
   expect_true(.project_overview_payload(sid)$facts$hojas$aplica)
 })
+
+test_that("la tarjeta de Cálculo cuenta un público por componente aunque compartan categoría", {
+  s <- list(calc_muestra_estudio = list(componentes = list(
+    list(actor = "Estudiantes de pregrado", actor_categoria = "estudiantes", tecnica = "censo"),
+    list(actor = "Estudiantes de posgrado", actor_categoria = "estudiantes", tecnica = "censo"),
+    list(actor = "", actor_categoria = "docentes", tecnica = "censo")
+  )))
+  expect_identical(.overview_calc_facts(s)$actors_count, 3L)
+})

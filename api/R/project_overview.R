@@ -338,7 +338,12 @@
   faculties <- length(unique(fac_vals[nzchar(fac_vals)]))
   comps <- calc$componentes %||% list()
   tech_vals <- vapply(comps, function(c) .diseno_scalar(c$tecnica, ""), character(1))
-  actor_vals <- vapply(comps, function(c) .diseno_scalar(c$actor_categoria, ""), character(1))
+  # Un público por componente: dos con la misma categoría (pregrado y posgrado son
+  # "estudiantes") son dos públicos, como los cuenta Cálculo.
+  actor_vals <- vapply(comps, function(c) {
+    nombre <- .diseno_scalar(c$actor, "")
+    if (nzchar(nombre)) nombre else .diseno_scalar(c$actor_categoria, "")
+  }, character(1))
   territories <- 0L
   for (comp in comps) {
     r <- comp$resultado %||% list()
