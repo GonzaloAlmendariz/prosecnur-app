@@ -2,15 +2,21 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { FilterHorizontalIcon, SquareLock02Icon } from '@hugeicons/core-free-icons'
 import { useMemo, useState } from 'react'
 
-import { GlassButton, GlassTabs } from '@/components/liquid-glass'
+import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger } from '@/components/liquid-glass/glass-dialog'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 
-/** Menos bisel, borde y sombra en las superficies que lo admiten (Dialog y avisos). */
+/** Menos bisel, borde y sombra en las superficies que lo admiten (diálogo y avisos). */
 const OPTICA_SUAVE = { bevel: 0.7, rim: 0.8, shadow: 0.6 }
+
+/**
+ * Fondo de la pantalla: un solo degradado vertical, ordenado, del tono de Monitoreo arriba al gris
+ * claro de la app. Es lo que el vidrio refracta en sus bordes, sin manchas sueltas.
+ */
+const FONDO = 'linear-gradient(180deg, rgba(160,70,78,0.13) 0px, rgba(160,70,78,0.05) 180px, #f3f5f9 380px)'
 
 const FACULTADES = ['Ingeniería', 'Ciencias Sociales', 'Medicina', 'Derecho', 'Educación']
 
@@ -46,25 +52,24 @@ export default function App() {
         .filter((a) => (soloPendientes ? a.logradas < a.meta : true)),
     [facultad, soloPendientes],
   )
-  const logradas = filas.reduce((s, f) => s + f.logradas, 0)
+  const logradas = filas.reduce((s, f) => s + Math.min(f.meta, f.logradas + (conReemplazos ? f.reemplazos : 0)), 0)
   const meta = filas.reduce((s, f) => s + f.meta, 0)
   const completas = filas.filter((f) => f.logradas >= f.meta).length
 
   return (
-    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)]">
+    <div className="grid h-dvh grid-rows-[auto_auto_auto_minmax(0,1fr)] gap-3 px-5 pb-5" style={{ background: FONDO }}>
       <GlassToaster optics={OPTICA_SUAVE} side="bottom" align="end" title="Avisos" labels={{ less: 'Mostrar menos', clear: 'Limpiar' }} />
 
-      {/* Barra del módulo a la altura de los controles de Prosecnur (32 px, radio 8 px): el nombre a un lado, las acciones al otro y el control principal entre ellos.
-          El degradado en el tono del módulo es lo que el vidrio refracta; abajo se funde con la página, sin línea. */}
-      <header className="flex h-12 items-center gap-2 bg-[linear-gradient(to_bottom,transparent_45%,var(--color-pulso-bg)),linear-gradient(100deg,rgba(160,70,78,0.14),rgba(255,255,255,0.7)_38%,rgba(0,36,87,0.08))] px-5">
+      {/* Barra del módulo: sin fondo propio, el vidrio de sus controles refracta el fondo de la pantalla. */}
+      <header className="flex h-14 items-center gap-2">
         <div className="flex items-center gap-2 pr-4">
           <span aria-hidden className="size-2.5 rounded-full bg-pulso-monitoreo" />
-          <span className="text-base font-semibold">Monitoreo</span>
-          <span className="text-sm text-pulso-muted">Acreditación</span>
+          <span className="text-[15px] font-semibold">Monitoreo</span>
+          <span className="text-[13px] text-pulso-muted">Acreditación</span>
         </div>
         <GlassTabs
           aria-label="Secciones de Monitoreo"
-          size="sm"
+          size="md"
           value={seccion}
           onValueChange={(v) => v && setSeccion(v)}
           className="mx-auto"
@@ -76,28 +81,26 @@ export default function App() {
           ]}
         />
         <GlassPopover>
-          <GlassPopoverTrigger className="!h-8 !gap-1.5 !rounded-lg !border-pulso-border !bg-white/80 !px-3 !text-[13px]">
+          <GlassPopoverTrigger className="!h-10 !px-4 !text-sm">
             <HugeiconsIcon icon={FilterHorizontalIcon} />
             Filtros
           </GlassPopoverTrigger>
           <GlassPopoverContent over="edge" align="end">
             <GlassPopoverTitle>Filtros</GlassPopoverTitle>
             <GlassPopoverDescription>Se aplican a las cifras y a la tabla.</GlassPopoverDescription>
-            <div className="flex flex-col gap-4 py-1">
+            <div className="flex flex-col gap-3 rounded-2xl bg-black/[0.05] p-3">
               <Switch color="#002457" label="Solo aulas pendientes" checked={soloPendientes} onChange={setSoloPendientes} />
               <Switch color="#002457" label="Contar reemplazos" checked={conReemplazos} onChange={setConReemplazos} />
             </div>
-            <GlassPopoverClose variant="solid" className="bg-pulso-navy text-white">Listo</GlassPopoverClose>
+            <GlassPopoverClose variant="solid" className="!bg-pulso-navy text-white">Listo</GlassPopoverClose>
           </GlassPopoverContent>
         </GlassPopover>
         <GlassButton
-          size="sm"
           material="tinted"
-          className="rounded-lg bg-pulso-navy px-3 text-[13px] text-white"
+          className="bg-pulso-navy text-white"
           onClick={async () => {
             const csv = armarCsv(filas)
-            const blob = new Blob([csv], { type: 'text/csv' })
-            const bytes = (await blob.arrayBuffer()).byteLength
+            const bytes = (await new Blob([csv], { type: 'text/csv' }).arrayBuffer()).byteLength
             toast.success('Avance exportado', { description: `${filas.length} aulas, ${(bytes / 1024).toFixed(1)} KB` })
           }}
         >
@@ -105,78 +108,77 @@ export default function App() {
         </GlassButton>
       </header>
 
-      <main className="min-h-0 overflow-auto">
-        <div className="flex flex-col gap-3 p-5">
-          <section className="grid grid-cols-4 gap-3">
-            <Cifra rotulo="Encuestas logradas" valor={`${logradas} (${pct(logradas, meta)} %)`} />
-            <Cifra rotulo="Meta" valor={String(meta)} />
-            <Cifra rotulo="Aulas completas" valor={`${completas} de ${filas.length}`} />
-            <Cifra rotulo="Aulas cerradas" valor={String(cerradas.length)} />
-          </section>
+      <section className="grid grid-cols-4 gap-3">
+        <Cifra rotulo="Encuestas logradas" valor={`${logradas} (${pct(logradas, meta)} %)`} />
+        <Cifra rotulo="Meta" valor={String(meta)} />
+        <Cifra rotulo="Aulas completas" valor={`${completas} de ${filas.length}`} />
+        <Cifra rotulo="Aulas cerradas" valor={String(cerradas.length)} />
+      </section>
 
-          {/* Fila de 48 px: un select va con botones lg. El tono se desvanece hacia la página, sin caja. */}
-          <div className="flex items-end gap-2 bg-[radial-gradient(ellipse_22%_46%_at_16%_55%,rgba(160,70,78,0.14),transparent_100%),radial-gradient(ellipse_22%_46%_at_82%_50%,rgba(0,36,87,0.07),transparent_100%)] -mx-5 px-9 py-7">
-            <GlassSelect
-              label="Facultad"
-              value={facultad ?? 'todas'}
-              onValueChange={(v) => setFacultad(!v || v === 'todas' ? null : v)}
-              options={[{ value: 'todas', label: 'Todas' }, ...FACULTADES.map((f) => ({ value: f, label: f }))]}
-            />
-            {facultad ? (
-              <GlassDialog>
-                <GlassDialogTrigger size="lg" icon={<HugeiconsIcon icon={SquareLock02Icon} />} iconPosition="start">
+      {/* Fila de 48 px: un select va con botones lg. */}
+      <div className="mt-2 flex items-end gap-2">
+        <GlassSelect
+          label="Facultad"
+          value={facultad ?? 'todas'}
+          onValueChange={(v) => setFacultad(!v || v === 'todas' ? null : v)}
+          options={[{ value: 'todas', label: 'Todas' }, ...FACULTADES.map((f) => ({ value: f, label: f }))]}
+        />
+        {facultad ? (
+          <GlassDialog>
+            <GlassDialogTrigger size="lg" icon={<HugeiconsIcon icon={SquareLock02Icon} />} iconPosition="start">
+              Cerrar campo
+            </GlassDialogTrigger>
+            <GlassDialogContent optics={OPTICA_SUAVE}>
+              <GlassDialogTitle>¿Cerrar el campo de {facultad}?</GlassDialogTitle>
+              <GlassDialogDescription>Sus aulas pendientes dejan de recibir encuestas.</GlassDialogDescription>
+              <GlassDialogFooter>
+                <GlassDialogClose>Cancelar</GlassDialogClose>
+                <GlassDialogClose
+                  variant="solid"
+                  className="!bg-pulso-navy text-white"
+                  onClick={() => {
+                    setCerradas((c) => [...new Set([...c, ...AULAS.filter((a) => a.facultad === facultad).map((a) => a.codigo)])])
+                    toast(`Campo de ${facultad} cerrado`)
+                  }}
+                >
                   Cerrar campo
-                </GlassDialogTrigger>
-                <GlassDialogContent optics={OPTICA_SUAVE}>
-                  <GlassDialogTitle>¿Cerrar el campo de {facultad}?</GlassDialogTitle>
-                  <GlassDialogDescription>Sus aulas pendientes dejan de recibir encuestas.</GlassDialogDescription>
-                  <GlassDialogFooter>
-                    <GlassDialogClose>Cancelar</GlassDialogClose>
-                    <GlassDialogClose
-                      variant="solid"
-                      className="bg-pulso-navy text-white"
-                      onClick={() => {
-                        setCerradas((c) => [...new Set([...c, ...AULAS.filter((a) => a.facultad === facultad).map((a) => a.codigo)])])
-                        toast(`Campo de ${facultad} cerrado`)
-                      }}
-                    >
-                      Cerrar campo
-                    </GlassDialogClose>
-                  </GlassDialogFooter>
-                </GlassDialogContent>
-              </GlassDialog>
-            ) : null}
-            <span className="ml-auto pb-3 text-sm text-pulso-muted">
-              {filas.length === 1 ? '1 aula' : `${filas.length} aulas`}
-            </span>
-          </div>
+                </GlassDialogClose>
+              </GlassDialogFooter>
+            </GlassDialogContent>
+          </GlassDialog>
+        ) : null}
+        <span className="ml-auto pb-3 text-[13px] text-pulso-muted">{filas.length === 1 ? '1 aula' : `${filas.length} aulas`}</span>
+      </div>
 
-          <table className="w-full border-collapse overflow-hidden rounded-2xl border border-pulso-border bg-pulso-surface text-[13px]">
-            <thead>
+      {/* La tabla en su propia tarjeta de vidrio; desplaza por dentro. */}
+      <GlassCard className="flex min-h-0 flex-col rounded-[20px]">
+        <div className="min-h-0 overflow-auto px-2 py-1">
+          <table className="w-full border-collapse text-[13px]">
+            <thead className="sticky top-0 z-10 bg-white/90">
               <tr className="text-left text-pulso-muted">
                 {['Código', 'Facultad', 'Aula', 'Meta', 'Logradas', 'Avance', 'Estado'].map((c) => (
-                  <th key={c} className="border-b border-pulso-border px-3 py-2 font-semibold">{c}</th>
+                  <th key={c} className="border-b border-black/[0.06] px-3 py-2.5 font-semibold">{c}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {filas.map((f) => {
                 const cerrada = cerradas.includes(f.codigo)
-                const completa = f.logradas >= f.meta
-                const total = f.logradas + (conReemplazos ? f.reemplazos : 0)
+                const total = Math.min(f.meta, f.logradas + (conReemplazos ? f.reemplazos : 0))
+                const completa = total >= f.meta
                 return (
                   <tr key={f.codigo}>
-                    <td className="border-b border-pulso-border px-3 py-2">{f.codigo}</td>
-                    <td className="border-b border-pulso-border px-3 py-2">{f.facultad}</td>
-                    <td className="border-b border-pulso-border px-3 py-2">{f.aula}</td>
-                    <td className="border-b border-pulso-border px-3 py-2 tabular-nums">{f.meta}</td>
-                    <td className="border-b border-pulso-border px-3 py-2 tabular-nums">{Math.min(total, f.meta)}</td>
-                    <td className="border-b border-pulso-border px-3 py-2">
-                      <div className="h-1.5 w-40 rounded-full bg-pulso-bg">
-                        <div className="h-1.5 rounded-full bg-pulso-monitoreo" style={{ width: `${Math.min(100, (total / f.meta) * 100)}%` }} />
+                    <td className="border-b border-black/[0.05] px-3 py-2">{f.codigo}</td>
+                    <td className="border-b border-black/[0.05] px-3 py-2">{f.facultad}</td>
+                    <td className="border-b border-black/[0.05] px-3 py-2">{f.aula}</td>
+                    <td className="border-b border-black/[0.05] px-3 py-2 tabular-nums">{f.meta}</td>
+                    <td className="border-b border-black/[0.05] px-3 py-2 tabular-nums">{total}</td>
+                    <td className="border-b border-black/[0.05] px-3 py-2">
+                      <div className="h-1.5 w-40 rounded-full bg-black/[0.06]">
+                        <div className="h-1.5 rounded-full bg-pulso-monitoreo" style={{ width: `${(total / f.meta) * 100}%` }} />
                       </div>
                     </td>
-                    <td className="border-b border-pulso-border px-3 py-2">
+                    <td className="border-b border-black/[0.05] px-3 py-2">
                       <span
                         className={
                           completa
@@ -193,16 +195,16 @@ export default function App() {
             </tbody>
           </table>
         </div>
-      </main>
+      </GlassCard>
     </div>
   )
 }
 
 function Cifra({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-pulso-border bg-pulso-surface px-4 py-3.5">
+    <GlassCard className="flex flex-col gap-1 rounded-[20px] px-5 py-4">
       <span className="text-xs text-pulso-muted">{rotulo}</span>
       <strong className="text-[22px] font-semibold tabular-nums">{valor}</strong>
-    </div>
+    </GlassCard>
   )
 }
