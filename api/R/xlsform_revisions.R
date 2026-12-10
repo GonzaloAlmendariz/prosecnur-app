@@ -447,7 +447,8 @@
     draft_choice_code_maps_sha256 = draft_maps_hash,
     latest_revision = latest,
     blockers = blockers,
-    warnings = c(diagnostics$warnings, domain_warnings),
+    warnings = c(diagnostics$warnings, domain_warnings,
+                 xlsform_nombres_estables_avisos(s, entry$workbook %||% list(), latest)),
     bound_bases = .xlsform_revision_bound_bases(s, form_id, latest),
     can_publish = !length(blockers) && !identical(status, "published"),
     can_delete = is.null(latest)
@@ -669,6 +670,8 @@ xlsform_revision_publish <- function(sid, form_id, expected_content_sha256) {
     choice_code_maps = fresh_choice_code_maps,
     choice_code_maps_sha256 = fresh_choice_code_maps_hash,
     xlsform_file_id = staged$meta$file_id,
+    # Nombres publicados: el aviso de nombres que cambian los compara con el borrador (xlsform_nombres_estables.R).
+    variables = as.list(xlsform_nombres_de_variables(fresh_entry$workbook %||% list())),
     source = fresh_source,
     logic_audit = .xlsform_revision_logic_audit(
       fresh_source,

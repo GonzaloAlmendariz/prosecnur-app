@@ -17,7 +17,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import type { EstadoGeneracion } from "../../../components/entregables/tipos";
-import { Check, ChevronDown, Download, FileText } from "../../../vendor/lucide-react";
+import { BookOpen, Check, ChevronDown, Download, FileText } from "../../../vendor/lucide-react";
+import type { FormatoLibroCodigos } from "../../../api/formulariosIngesta";
 import "../entregas/entregas.css";
 
 export type ExportMenuProps = {
@@ -25,6 +26,8 @@ export type ExportMenuProps = {
   onIncludeAppColumnsChange: (next: boolean) => void;
   onExport: () => void;
   onOpenDocument: () => void;
+  /** Libro de códigos del formulario (variables, opciones y reglas) en Excel o Word. */
+  onExportLibroCodigos?: (formato: FormatoLibroCodigos) => void;
   disabled: boolean;
   /** El export del XLSForm en el contenedor del kit; sin él, no se pinta nada bajo el botón. */
   entrega?: { estado: EstadoGeneracion; cerrar: () => void };
@@ -50,11 +53,18 @@ const TARGETS = [
   },
 ] as const;
 
+// El libro de códigos sale del formulario, antes del campo: cada variable con su pregunta, opciones y reglas.
+const LIBRO_CODIGOS: readonly { formato: FormatoLibroCodigos; label: string; description: string }[] = [
+  { formato: "xlsx", label: "Excel", description: "Una fila por variable y una hoja con las opciones de cada lista." },
+  { formato: "docx", label: "Word", description: "Una tabla por sección, para entregar con el cuestionario." },
+];
+
 export function ExportMenu({
   includeAppColumns,
   onIncludeAppColumnsChange,
   onExport,
   onOpenDocument,
+  onExportLibroCodigos,
   disabled,
   entrega,
   conRevisionPublicada = false,
@@ -150,6 +160,31 @@ export function ExportMenu({
               <em>Configurar y exportar el cuestionario impreso (PDF o Word).</em>
             </span>
           </button>
+          {onExportLibroCodigos ? (
+            <>
+              <span className="pulso-more-views-eyebrow">Libro de códigos</span>
+              {LIBRO_CODIGOS.map((item) => (
+                <button
+                  key={item.formato}
+                  type="button"
+                  role="menuitem"
+                  className="pulso-more-views-item"
+                  onClick={() => {
+                    setOpen(false);
+                    onExportLibroCodigos(item.formato);
+                  }}
+                >
+                  <span className="pulso-more-views-item-icon">
+                    <BookOpen size={15} />
+                  </span>
+                  <span className="pulso-more-views-item-text">
+                    <strong>{item.label}</strong>
+                    <em>{item.description}</em>
+                  </span>
+                </button>
+              ))}
+            </>
+          ) : null}
         </div>
       )}
       {entrega && (

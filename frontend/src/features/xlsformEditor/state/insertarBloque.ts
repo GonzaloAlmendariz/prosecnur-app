@@ -16,6 +16,8 @@ export type CableadoBloque = {
   formId?: string | null;
   /** El cableado del render más reciente; después de esperar el catálogo se escribe con este, no con el del clic. */
   ahora?: () => CableadoBloque | null;
+  /** Abre el diálogo de "Ubicar la encuesta", que escribe el bloque en la fila `indice`. */
+  abrirUbicarEncuesta?: (indice: number) => void;
 };
 
 /** El destino del "+" del encabezado: después de lo elegido, o al final si no hay nada elegido. */
@@ -29,6 +31,11 @@ export async function insertarBloque(c: CableadoBloque, clave: string, destino: 
   const id: IdBloque = idDeBloque(clave);
   const total = workbook.survey.rows.length;
   const indice = destino && (destino.despuesDeFila != null || destino.seccionFila != null) ? indiceInsercion(structure, destino, total) : total;
+  if (id === "ubicar_encuesta") {
+    if (c.abrirUbicarEncuesta) c.abrirUbicarEncuesta(indice);
+    else c.avisar("No se agregó el bloque", "Este bloque se agrega desde el editor de formularios.");
+    return;
+  }
   if (necesitaBanco(id)) {
     let datos;
     try {

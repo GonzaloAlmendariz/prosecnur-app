@@ -109,16 +109,19 @@ xlsform_kobo_escribir_xlsx <- function(workbook, path) {
 xlsform_kobo_publicar <- function(sid, form_id, profile_id = NULL, base_url = "") {
   s <- session_get(sid)
   entry <- .xkv_entry(s, form_id)
-  if (identical(xlsform_uso_de(entry), "control")) {
-    revision <- xlsform_control_revisar(entry$workbook, xlsform_familia_del_estudio(s), s)
+  uso <- xlsform_uso_de(entry)
+  if (uso %in% c("control", "registro")) {
+    revision <- xlsform_uso_revisar(entry$workbook, uso, xlsform_familia_del_estudio(s), s)
     if (!isTRUE(revision$cumple)) {
       stop_api(409, "E_FORM_CONTROL_INCOMPLETO", sprintf(
-        "Este formulario de control todavía no tiene %s. Agrégalos antes de publicarlo: Monitoreo los necesita para cruzar cada registro.",
-        .xkv_enumerar(tolower(revision$faltan))))
+        "Este formulario de %s todavía no tiene %s. Agrégalos antes de publicarlo: sin ellos no se puede cruzar cada registro.",
+        uso, .xkv_enumerar(tolower(revision$faltan))))
     }
   }
   previo <- xlsform_kobo_de(entry)
   base_url <- .xkv_base_url(profile_id, if (nzchar(.xkv_txt(base_url))) base_url else previo$base_url %||% "")
+  # Las encuestas que lee el bloque "Ubicar la encuesta" tienen que estar publicadas antes (xlsform_datos_vinculados.R).
+  enlaces <- xlsform_datos_vinculados_requeridos(s, entry, base_url)
   token <- .connections_token_require("kobo", sid, profile_id = profile_id, base_url = base_url)
   path <- tempfile("xlsform_kobo_", fileext = ".xlsx")
   on.exit(unlink(path, force = TRUE), add = TRUE)
@@ -143,6 +146,7 @@ xlsform_kobo_publicar <- function(sid, form_id, profile_id = NULL, base_url = ""
   terminada <- estado %in% c("complete", "completed", "success", "successful", "done")
   if (!nzchar(uid) && terminada && !is.null(previo) && nzchar(destino)) uid <- previo$asset_uid
   if (!nzchar(uid)) stop_api(502, "E_FORM_KOBO_IMPORT", "Kobo importó el XLSForm pero no devolvió el proyecto creado.")
+  xlsform_kobo_enlazar_vinculados(enlaces, uid, token, base_url)
   despliegue <- tryCatch(kobo_api_deploy_asset(uid, token, base_url = base_url),
                          error = function(e) stop_api(502, "E_FORM_KOBO_DEPLOY", conditionMessage(e)))
   ahora <- .xlsform_forms_now()
@@ -189,7 +193,7 @@ xlsform_kobo_desvincular <- function(sid, form_id) {
   list(ok = TRUE)
 }
 
-#' Declara el uso del formulario: "encuesta" o "control".
+#' Declara el uso del formulario: "encuesta", "control" o "registro".
 #' @keywords internal
 xlsform_uso_declarar <- function(sid, form_id, uso) {
   uso <- .xkv_txt(uso)
@@ -214,6 +218,8 @@ xlsform_conexion_de <- function(sid, form_id) {
     uso = xlsform_uso_de(entry),
     familia = familia,
     control = xlsform_control_revisar(entry$workbook %||% list(), familia, s),
+    # El contrato del uso declarado (control o registro); NULL para la encuesta (xlsform_registro_contrato.R).
+    contrato_uso = xlsform_uso_revisar(entry$workbook %||% list(), xlsform_uso_de(entry), familia, s),
     kobo = xlsform_kobo_de(entry),
     campanas = material_formularios_control_campanas_de(s, entry$id)
   )
@@ -232,7 +238,8 @@ monitoreo_formularios_del_estudio <- function(s) {
   lapply(unname(forms), function(entry) {
     uso <- xlsform_uso_de(entry)
     kobo <- xlsform_kobo_de(entry)
-    control <- if (identical(uso, "control")) xlsform_control_revisar(entry$workbook %||% list(), familia, s) else NULL
+    # Control y registro se revisan contra su contrato; la encuesta no tiene (xlsform_registro_contrato.R).
+    control <- xlsform_uso_revisar(entry$workbook %||% list(), uso, familia, s)
     list(
       id = .xkv_txt(entry$id),
       nombre = .xkv_txt(entry$name),

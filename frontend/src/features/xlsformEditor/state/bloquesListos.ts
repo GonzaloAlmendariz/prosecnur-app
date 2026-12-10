@@ -13,7 +13,7 @@ import type { XlsformEditorWorkbook } from "../types";
 
 export const PREFIJO_BLOQUE = "bloque:";
 
-export type IdBloque = "cascada_territorio" | "cascada_lima" | "cascada_paises" | "listado_personas" | "por_persona";
+export type IdBloque = "cascada_territorio" | "cascada_lima" | "cascada_paises" | "listado_personas" | "por_persona" | "ubicar_encuesta";
 
 export type Bloque = {
   id: IdBloque;
@@ -31,6 +31,7 @@ export const BLOQUES: readonly Bloque[] = [
   { id: "cascada_paises", nombre: "Región y país", detalle: "Dos preguntas en cascada con los países por región.", sello: "select_one", busca: "país nacionalidad continente cascada filtro" },
   { id: "listado_personas", nombre: "Listado de personas del hogar", detalle: "Nombre, sexo y edad de cada persona, una vuelta por persona.", sello: "begin_repeat", busca: "miembros hogar repetición roster integrantes" },
   { id: "por_persona", nombre: "Preguntas por cada persona del listado", detalle: "Una sección que se repite por cada persona, con su nombre y su edad.", sello: "begin_repeat", busca: "miembros hogar repetición roster integrantes vuelta" },
+  { id: "ubicar_encuesta", nombre: "Ubicar la encuesta", detalle: "Para supervisar: con el código, el punto en el mapa y respuestas de la encuesta.", sello: "geopoint", busca: "supervisión control auditoría mapa gps código kobo vincular" },
 ];
 
 export const esBloque = (clave: string) => clave.startsWith(PREFIJO_BLOQUE);

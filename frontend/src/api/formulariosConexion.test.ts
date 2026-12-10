@@ -11,6 +11,7 @@ describe("normalizadores de la conexión de un formulario", () => {
   test("un uso desconocido o vacío es la encuesta", () => {
     expect(normalizarUso("control")).toBe("control");
     expect(normalizarUso(["control"])).toBe("control");
+    expect(normalizarUso("registro")).toBe("registro");
     expect(normalizarUso(undefined)).toBe("encuesta");
     expect(normalizarUso("otro")).toBe("encuesta");
   });
