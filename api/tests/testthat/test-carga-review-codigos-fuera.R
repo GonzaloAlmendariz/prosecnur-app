@@ -1,0 +1,46 @@
+# Carga > Revisión cuenta los códigos que la lista de su pregunta no tiene (recorrido de 10-12: un 7 en una escala
+# 1 a 4 pasaba como "Coinciden con su lista").
+
+instrumento_de_prueba <- function() {
+  list(
+    survey = data.frame(
+      type = c("select_one", "select_multiple", "select_one or_other", "integer", "select_one"),
+      name = c("acuerdo", "medios", "sexo", "edad", "externa"),
+      list_name = c("acuerdo", "medios", "sexo", NA, "sin_lista"),
+      stringsAsFactors = FALSE
+    ),
+    choices = data.frame(
+      list_name = c(rep("acuerdo", 5), rep("medios", 3), rep("sexo", 2)),
+      name = c("1", "2", "3", "4", "99", "1", "2", "3", "1", "2"),
+      stringsAsFactors = FALSE
+    )
+  )
+}
+
+test_that("cuenta los casos con un código fuera de la lista de su pregunta", {
+  data <- data.frame(
+    acuerdo = c(1, 7, 99, NA, 7),
+    medios = c("1 2", "3 8", "", NA, "9"),
+    sexo = c("1", "other", "2", "1", "2"),
+    edad = c(20, 30, 40, 50, 60),
+    externa = c("a", "b", "c", "d", "e"),
+    stringsAsFactors = FALSE
+  )
+  out <- .carga_review_codigos_fuera(data, instrumento_de_prueba())
+  expect_equal(out$n, 2L)
+  por_variable <- stats::setNames(out$preguntas, vapply(out$preguntas, `[[`, "", "variable"))
+  expect_equal(por_variable$acuerdo$casos, 2L)
+  expect_equal(unlist(por_variable$acuerdo$codigos), "7")
+  expect_equal(por_variable$medios$casos, 2L)
+  expect_equal(unlist(por_variable$medios$codigos), c("8", "9"))
+  # `or_other` admite "other"; una lista que no está en `choices` no se juzga.
+  expect_null(por_variable$sexo)
+  expect_null(por_variable$externa)
+})
+
+test_that("una base sin códigos fuera de lista devuelve cero preguntas", {
+  data <- data.frame(acuerdo = c(1, 2, 99), medios = c("1", "2 3", ""), stringsAsFactors = FALSE)
+  out <- .carga_review_codigos_fuera(data, instrumento_de_prueba())
+  expect_equal(out$n, 0L)
+  expect_length(out$preguntas, 0L)
+})

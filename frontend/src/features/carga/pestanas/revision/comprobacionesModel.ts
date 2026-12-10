@@ -111,16 +111,24 @@ export function comprobacionesDeRevision(entrada: EntradaDeRevision): Comprobaci
     lista.push(comprobacionDeColumnasPropias(revision));
     const mapeo = revision.choice_mapping;
     const pendiente = codigosPendientes(entrada);
+    // "Coinciden con su lista" se afirma solo si el motor miró los valores (recorrido del 10-12: un 7 en una escala
+    // de 1 a 4 pasaba con esa línea en verde).
+    const fuera = revision.codigos_fuera ?? null;
+    const conFuera = !pendiente && fuera !== null && fuera.n > 0;
     lista.push({
       clave: "codigos",
       titulo: "Códigos de las opciones",
       detalle: pendiente
         ? `${plural(mapeo.n_questions, "pregunta", "preguntas")} con códigos por confirmar`
-        : mapeo.status === "confirmed"
-          ? "Mapeo confirmado"
-          : "Coinciden con su lista",
-      tono: pendiente ? "aviso" : "ok",
-      pendientes: pendiente && mapeo.n_questions > 0 ? mapeo.n_questions : undefined,
+        : conFuera
+          ? `${plural(fuera.n, "pregunta", "preguntas")} con códigos fuera de su lista`
+          : mapeo.status === "confirmed"
+            ? "Mapeo confirmado"
+            : fuera === null
+              ? "Sin revisar los valores"
+              : "Coinciden con su lista",
+      tono: pendiente || conFuera ? "aviso" : fuera === null && mapeo.status !== "confirmed" ? "info" : "ok",
+      pendientes: pendiente && mapeo.n_questions > 0 ? mapeo.n_questions : conFuera ? fuera.n : undefined,
       grupo: "comprobacion",
     });
     const hallazgos = cargaReviewFuentesHallazgos(revision.fuentes);

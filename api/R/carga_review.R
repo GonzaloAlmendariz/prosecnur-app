@@ -334,6 +334,15 @@
     orden_editor = orden_editor,
     fuentes = fuentes,
     opciones_sin_leer = .carga_review_opciones_sin_leer(pair$data),
+    # Códigos que la lista de su pregunta no tiene (carga_review_codigos_fuera.R). No entra en `ready`: Validación
+    # decide qué hacer con ellos.
+    codigos_fuera = tryCatch(
+      .carga_review_codigos_fuera(pair$data, pair$instrumento),
+      error = function(e) {
+        message(sprintf("[carga_review] codigos fuera de lista sin leer: %s", conditionMessage(e)))
+        NULL
+      }
+    ),
     # Las columnas fuera del formulario no impiden seguir: una sin declarar
     # queda fuera del análisis, que es lo que antes decidía "quedan fuera".
     ready = isTRUE(compatibility$ok) &&
