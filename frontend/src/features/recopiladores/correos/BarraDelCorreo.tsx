@@ -112,6 +112,7 @@ export function BarraDelCorreo(p: Props) {
           onAgregar={p.onAgregarEnvio}
           onGestionar={p.onGestionarEnvios}
           exportados={p.exportados}
+          plataforma={p.plataforma}
         />
       </span>
 

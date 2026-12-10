@@ -9,9 +9,9 @@
 import * as Popover from "@radix-ui/react-popover";
 import { useState } from "react";
 
-import type { MailSend } from "../../../api/materialMail";
+import type { MailPlatform, MailSend } from "../../../api/materialMail";
 import { Check, ChevronDown, Plus, Send } from "../../../vendor/lucide-react";
-import { MAX_ENVIOS, ROTULO_DE_AUDIENCIA, marcaDeExportado, puedeAgregar, rotuloDeEnvio } from "./modeloEnvios";
+import { MAX_ENVIOS, aQuienVa, marcaDeExportado, puedeAgregar, rotuloDeEnvio } from "./modeloEnvios";
 import "./correosEnvios.css";
 
 type Props = {
@@ -22,9 +22,10 @@ type Props = {
   onGestionar: () => void;
   /** Cuándo se exportó cada envío (`send_id` → ISO) (F16). */
   exportados?: Readonly<Record<string, string>>;
+  plataforma?: MailPlatform;
 };
 
-export function SelectorDeEnvio({ envios, activo, onElegir, onAgregar, onGestionar, exportados = {} }: Props) {
+export function SelectorDeEnvio({ envios, activo, onElegir, onAgregar, onGestionar, exportados = {}, plataforma }: Props) {
   const [abierto, setAbierto] = useState(false);
   return (
     <Popover.Root open={abierto} onOpenChange={setAbierto}>
@@ -56,7 +57,7 @@ export function SelectorDeEnvio({ envios, activo, onElegir, onAgregar, onGestion
                     <span className="rec-env-menu-textos">
                       <b>{rotuloDeEnvio(e)}</b>
                       <span>
-                        {e.kind === "invitacion" ? "A todos" : `A: ${ROTULO_DE_AUDIENCIA[e.audience].toLocaleLowerCase("es-PE")}`}
+                        {e.kind === "invitacion" ? "A todos" : `A: ${aQuienVa(e, plataforma).toLocaleLowerCase("es-PE")}`}
                         {marcaDeExportado(exportados[e.send_id]) ? `, ${marcaDeExportado(exportados[e.send_id])}` : ""}
                       </span>
                     </span>

@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { mailSendInvitation, type MailSend } from "../../../api/materialMail";
 import {
   MAX_ENVIOS,
+  NO_COMPLETARON,
+  aQuienVa,
   agregarRecordatorio,
+  audienciasDeRecordatorio,
   asuntoDelEnvio,
   avisosDeFechas,
   cerrarApertura,
@@ -102,5 +105,16 @@ describe("modeloEnvios", () => {
   it("pasos en SurveyMonkey: la invitación por el recopilador; el recordatorio por seguimiento y su audiencia", () => {
     expect(pasosEnSurveyMonkey(INV)).toEqual(["Recopilador", "Invitación por correo", "Mensaje", "HTML personalizado"]);
     expect(pasosEnSurveyMonkey({ kind: "recordatorio", audience: "sin_respuesta" })).toEqual(["Seguimiento", "Enviar recordatorio", "Sin respuesta"]);
+  });
+
+  it("en Mailchimp un recordatorio va a quien no completó, sin elegir (decisión del 2026-12-10)", () => {
+    const r: Pick<MailSend, "kind" | "audience"> = { kind: "recordatorio", audience: "sin_respuesta" };
+    expect(aQuienVa(r, "mailchimp")).toBe(NO_COMPLETARON);
+    expect(aQuienVa(r, "surveymonkey")).toBe("Sin respuesta");
+    expect(aQuienVa(INV, "mailchimp")).toBe("Todos los contactos");
+    expect(audienciasDeRecordatorio("mailchimp")).toEqual(["ambos"]);
+    expect(audienciasDeRecordatorio("surveymonkey")).toEqual(["sin_respuesta", "parcial", "ambos"]);
+    expect(agregarRecordatorio([INV], null, "mailchimp").envios[1].audience).toBe("ambos");
+    expect(agregarRecordatorio([INV], null, "surveymonkey").envios[1].audience).toBe("sin_respuesta");
   });
 });
