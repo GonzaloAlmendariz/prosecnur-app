@@ -234,7 +234,8 @@
 # Bloques del documento por id, en el orden pedido. Un id que el documento no
 # tiene es un error: no se descarta.
 .tablero_bloques_por_id <- function(documento, ids) {
-  todos <- unlist(lapply(documento$paginas, `[[`, "bloques"), recursive = FALSE)
+  # Un tablero sin bloques deja `todos` en NULL, y setNames() sobre NULL falla (500 en Publicación).
+  todos <- unlist(lapply(documento$paginas, `[[`, "bloques"), recursive = FALSE) %||% list()
   por_id <- stats::setNames(todos, vapply(todos, `[[`, "", "id"))
   faltan <- setdiff(ids, names(por_id))
   if (length(faltan)) {
@@ -277,11 +278,13 @@
 .tablero_resolver_documento <- function(sid, ids = NULL, corte = NULL, errores_por_bloque = FALSE) {
   ctx <- .tablero_ctx(sid)
   documento <- ctx$documento
-  .tablero_exigir_calculable_documento(documento)
   if (is.null(ids)) {
     ids <- unlist(lapply(documento$paginas, function(p) vapply(p$bloques, `[[`, "", "id")), use.names = FALSE)
   }
   ids <- unique(as.character(ids))
+  # Nada que resolver (tablero sin bloques): no hace falta base ni corte.
+  if (!length(ids)) return(list(revision = documento$revision, resultados = list(), errores = list()))
+  .tablero_exigir_calculable_documento(documento)
   bloques <- .tablero_bloques_por_id(documento, ids)
   corte <- .tablero_corte_declarado(documento$cortes, corte)
   minimo <- documento$minimo_casos

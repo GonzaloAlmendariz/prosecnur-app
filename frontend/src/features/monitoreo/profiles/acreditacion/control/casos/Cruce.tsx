@@ -3,7 +3,7 @@ import { GitMerge } from "lucide-react";
 import type { MonitoreoInternalQueries } from "../../../../../../api/client";
 import { fmt } from "../../formato";
 import { useTamano } from "../../avance/graficosDeAvance";
-import { COLUMNAS, conteoPor, dibujarFlujo, esSinRespuesta, flujoDeRespuestas, type EnlaceDeFlujo } from "./flujoDeCruce";
+import { COLUMNAS, conteoPor, dibujarFlujo, esSinRespuesta, flujoDeRespuestas, rotulosSinChoque, type EnlaceDeFlujo } from "./flujoDeCruce";
 import "../../avance/avance.css";
 import "./cruce.css";
 import { enlacesDeRespuestas, esRespuestaRecibida } from "./respuestasModelo";
@@ -87,6 +87,7 @@ function Diagrama({ enlaces }: { enlaces: readonly EnlaceDeFlujo[] }) {
     [enlaces, ancho, alto],
   );
   const paso = COLUMNAS.length > 1 ? (Math.max(0, ancho - anchoRotulo) - 12) / (COLUMNAS.length - 1) : 0;
+  const rotulos = useMemo(() => rotulosSinChoque(dibujo.nodos, Math.max(0, alto - arriba - 4)), [dibujo.nodos, alto]);
   return (
     <div ref={ref} className="acr-cr-diagrama" role="img" aria-label={dibujo.nodos.map((nodo) => `${nodo.nombre}: ${fmt(nodo.valor)}`).join("; ")}>
       {ancho > 0 && alto > 0 ? (
@@ -103,7 +104,7 @@ function Diagrama({ enlaces }: { enlaces: readonly EnlaceDeFlujo[] }) {
             {dibujo.nodos.map((nodo) => (
               <g key={nodo.nombre}>
                 <rect className={`acr-cr-nodo is-${nodo.tono}`} x={nodo.x} y={nodo.y} width={12} height={nodo.alto} rx={2} />
-                <text className="acr-cr-rotulo" x={nodo.x + 18} y={nodo.y + Math.min(nodo.alto / 2, 16) + 4}>
+                <text className="acr-cr-rotulo" x={nodo.x + 18} y={rotulos.get(nodo.nombre) ?? nodo.y + Math.min(nodo.alto / 2, 16) + 4}>
                   <tspan className="is-nombre">{nodo.nombre}</tspan>
                   <tspan className="is-cifra" dx={6}>{fmt(nodo.valor)}</tspan>
                 </text>

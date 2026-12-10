@@ -32,14 +32,16 @@
 # Margen para la actividad que Mailchimp registra con algo de retraso.
 .MCM_MARGEN_SEGUNDOS <- 15L * 60L
 
-# `leido_at` («2026-10-30T12:25:38-0500») menos el margen, en UTC ISO 8601; "" si no se puede leer.
+# `leido_at` ("2026-10-30T12:25:38-0500") menos el margen, en UTC ISO 8601; "" si no se puede leer.
 .mcm_desde <- function(leido_at) {
   texto <- .mcm_chr(leido_at)
   if (!nzchar(texto)) return("")
   instante <- suppressWarnings(as.POSIXct(texto, format = "%Y-%m-%dT%H:%M:%S%z", tz = "UTC"))
   if (is.na(instante)) instante <- suppressWarnings(as.POSIXct(sub("Z$", "+0000", texto), format = "%Y-%m-%dT%H:%M:%S%z", tz = "UTC"))
   if (is.na(instante)) return("")
-  format(instante - .MCM_MARGEN_SEGUNDOS, "%Y-%m-%dT%H:%M:%S+00:00", tz = "UTC")
+  # En UTC con "Z" y no "+00:00": Mailchimp a veces lee el "+" como un espacio y responde HTTP 400
+  # ("is not a valid datetime"), y la lectura entera se cortaba (comprobado el 2026-12-10).
+  format(instante - .MCM_MARGEN_SEGUNDOS, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 }
 
 # Token de cada `email_id`, pidiendo la ficha de cada miembro en paralelo.
@@ -61,14 +63,23 @@
   out
 }
 
+# Tope de fichas de miembro que se piden una por una. Pasado el tope, releer el envío
+# entero son cuatro o cinco páginas y sale más rápido: en Acreditación, con los
+# recordatorios, casi todos los destinatarios de cada invitación tenían actividad nueva
+# (2,194 fichas, tres minutos por envío) y Mailchimp terminaba cortando la lectura.
+.MCM_MAX_FICHAS <- 300L
+
 #' Suma a los destinatarios guardados de un envío la actividad posterior a `desde`.
 #' Nadie pierde una apertura o un clic ya registrados: la actividad nueva solo agrega.
+#' Con más actividad nueva que `max_fichas` personas, relee el envío entero.
 #' @keywords internal
-.mcm_actualizar_personas <- function(key, list_id, campaign_id, previas, desde, avance = NULL) {
+.mcm_actualizar_personas <- function(key, list_id, campaign_id, previas, desde, avance = NULL,
+                                     max_fichas = .MCM_MAX_FICHAS) {
   actividad <- .mcm_paginas(key, sprintf("/reports/%s/email-activity", campaign_id), "emails",
                             fields = "emails.email_id,emails.activity", query = list(since = desde), avance = avance)
   if (!length(actividad)) return(previas)
   email_id <- vapply(actividad, function(p) .mcm_chr(p$email_id), character(1))
+  if (length(unique(email_id)) > max_fichas) return(.mcm_leer_personas(key, campaign_id, avance = avance))
   tokens <- .mcm_tokens_de_miembros(key, list_id, email_id)
   for (persona in actividad) {
     token <- tokens[[.mcm_chr(persona$email_id)]] %||% ""

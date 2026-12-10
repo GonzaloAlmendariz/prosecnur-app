@@ -66,3 +66,12 @@ export function subtituloDeCampana(
 export function rotuloDelMenu(c: { name: string }, subtitulo: string): string {
   return subtitulo ? `Acciones de ${c.name} (${subtitulo})` : `Acciones de ${c.name}`;
 }
+
+/**
+ * Nombre por defecto de una telefónica de acreditación (una por público y ronda): la base suma el
+ * público y, desde la segunda, la ronda. Un nombre que el analista escribió a mano se conserva.
+ */
+export function nombreDeLaRonda(base: string, ronda: { etiqueta: string; ronda: number }, actual: string): string {
+  const automatico = !actual.trim() || actual === base || actual.startsWith(`${base}, `);
+  return automatico ? `${base}, ${ronda.etiqueta}${ronda.ronda > 1 ? `, ronda ${ronda.ronda}` : ""}` : actual;
+}

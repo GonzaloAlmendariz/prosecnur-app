@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conteoPor, dibujarFlujo, esSinRespuesta, flujoDeRespuestas, normalizarFlujo, rotuloDeResultado } from "./flujoDeCruce";
+import { conteoPor, dibujarFlujo, esSinRespuesta, flujoDeRespuestas, normalizarFlujo, rotuloDeResultado, rotulosSinChoque } from "./flujoDeCruce";
 
 // Los 26 enlaces del flujo de Contabilidad (corte 23/07/26).
 const FLUJO = [
@@ -62,5 +62,15 @@ describe("flujo de las respuestas (sin el padrón pendiente)", () => {
     expect(esSinRespuesta({ platform_state: "Sin respuesta" })).toBe(true);
     expect(esSinRespuesta({ identity_status: "pendiente_base" })).toBe(true);
     expect(esSinRespuesta({ platform_state: "Completa" })).toBe(false);
+  });
+});
+
+describe("rotulosSinChoque", () => {
+  it("separa los rótulos de nodos chicos y no deja que el último se salga", () => {
+    const nodo = (nombre: string, y: number, alto: number) => ({ nombre, columna: "resultado" as const, valor: 1, x: 0, y, alto, tono: "neutro" as const });
+    const ys = rotulosSinChoque([nodo("Efectiva", 0, 260), nodo("No cuenta", 262, 2), nodo("Excluida", 266, 1)], 270);
+    expect(ys.get("Excluida")).toBe(270);
+    expect((ys.get("Excluida") ?? 0) - (ys.get("No cuenta") ?? 0)).toBeGreaterThanOrEqual(16);
+    expect(ys.get("Efectiva")).toBe(20);
   });
 });

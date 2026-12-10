@@ -238,6 +238,17 @@ describe("moduleCardModel", () => {
     expect(JSON.stringify(dashboard)).not.toContain("999");
   });
 
+  it("Cálculo avisa cuando Monitoreo trabaja con otra meta", () => {
+    const overview = makeOverview();
+    overview.facts.calc = { ...overview.facts.calc, mode: "acreditacion" };
+    overview.facts.monitoreo = { ...overview.facts.monitoreo, has_snapshot: true, target: 1_500 };
+    expect(view("calc-muestra", overview).sub).toBe("Monitoreo trabaja con una meta de 1,500");
+    overview.facts.monitoreo = { ...overview.facts.monitoreo, target: 2_088 };
+    expect(view("calc-muestra", overview).sub).not.toMatch(/Monitoreo/);
+    overview.facts.calc = { ...overview.facts.calc, censal: true };
+    expect(view("calc-muestra", overview).facts[0]?.label).toBe("a invitar");
+  });
+
   it("evita sustituciones cruzadas en Cálculo, Editor y Hojas de ruta", () => {
     const calc = view("calc-muestra");
     expect(calc.viz).not.toMatchObject({ value: "8", label: "aulas titulares" });
@@ -345,6 +356,15 @@ describe("moduleCardModel", () => {
       { label: "Campo en aulas", value: "Accesos en borrador" },
       { label: "Egresados 2026", value: "Invitación exportada 20 oct y Recordatorio 1 pendiente" },
     ]);
+  });
+
+  it("Material de campo con solo correos no repite la cifra en el subtítulo", () => {
+    const crudo = makeOverview() as unknown as { facts: Record<string, Record<string, unknown>> };
+    const correo = (id: string) => ({ id, tipo: "correo", name: id, archived: false, resumen: { platform: "mailchimp", envios: 1, bloques: 3, recipients_loaded: false, envios_detalle: [] } });
+    crudo.facts["material-campo"] = { ...crudo.facts["material-campo"], campaigns: [correo("correo.a"), correo("correo.b")] };
+    const card = view("material-campo", normalizeProjectOverview(crudo as unknown as ProjectOverview));
+    expect(card.viz).toMatchObject({ kind: "stat", value: "2", label: "campañas" });
+    expect(card.sub).toBe("Todas de correo");
   });
 
   it("Material de campo del telefónico nombra sus dos campañas en vez de dejar los dos puntos colgando", () => {

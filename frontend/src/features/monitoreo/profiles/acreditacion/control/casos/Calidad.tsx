@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { EstadoChip } from "../../../../../../components/EstadoChip";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Clock } from "lucide-react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../../api/client";
 import { fmt } from "../../formato";
 import { filasDeHoja } from "../../../telefonico/navegacion/bloques";
@@ -32,9 +32,11 @@ type PropsDeVista = {
   minimo: number;
   maximo: number;
   senales: AcreditacionQualityAlertItem[];
+  /** El corte no tiene de dónde medir la duración: ni columna de duración, ni inicio y fin. */
+  sinDuracion?: boolean;
 };
 
-export function CalidadVista({ duraciones, minimo, maximo, senales, union = "unida" }: PropsDeVista) {
+export function CalidadVista({ duraciones, minimo, maximo, senales, union = "unida", sinDuracion = false }: PropsDeVista) {
   // Regla de Gonzalo: el control de tiempo vigila las encuestas CORTAS. Las que
   // pasan del máximo no son un problema: quedan como dato neutro, fuera de lo
   // que se revisa.
@@ -52,8 +54,8 @@ export function CalidadVista({ duraciones, minimo, maximo, senales, union = "uni
         {union === "uniendo" && cortas.length ? <p className="acr-cal-union" role="status">Uniendo cada respuesta con su público y su estado.</p> : null}
         {union === "fallo" && cortas.length ? <p className="acr-cal-union is-fallo" role="status">No llegó la bandeja de respuestas: el público y el estado no se pudieron unir. Actualiza el corte para reintentar.</p> : null}
         <div className="acr-cl-cifras is-dos" data-qa-geometry-group="acreditacion-calidad-cifras" data-qa-geometry-contract="equal">
-          <div className="acr-res-kpi" data-qa-geometry-member><small>{`Menos de ${duracionLegible(minimo)}`}</small><b className="acr-av-num">{fmt(cortas.length)}</b></div>
-          <div className="acr-res-kpi is-neutra" data-qa-geometry-member><small>{`Más de ${duracionLegible(maximo)}, no se revisan`}</small><b className="acr-av-num">{fmt(largas)}</b></div>
+          <div className="acr-res-kpi" data-qa-geometry-member><small>{`Menos de ${duracionLegible(minimo)}`}</small><b className="acr-av-num">{sinDuracion ? "Sin dato" : fmt(cortas.length)}</b></div>
+          <div className="acr-res-kpi is-neutra" data-qa-geometry-member><small>{`Más de ${duracionLegible(maximo)}, no se revisan`}</small><b className="acr-av-num">{sinDuracion ? "Sin dato" : fmt(largas)}</b></div>
         </div>
         <div className="acr-pr-cola-marco" data-qa-geometry-capacity="owned">
           {cortas.length ? (
@@ -79,6 +81,9 @@ export function CalidadVista({ duraciones, minimo, maximo, senales, union = "uni
                 ))}
               </tbody>
             </table>
+          ) : sinDuracion ? (
+            // Sin duración no hay nada que contar: un "0" aquí sería verde por ausencia.
+            <VacioDeBloque icono={<Clock size={15} />} titulo="Sin duración medible" descripcion="Las respuestas no traen una columna de duración ni la hora de inicio y fin." />
           ) : <VacioDeBloque icono={<CheckCircle2 size={15} />} titulo={`Ninguna respuesta dura menos de ${duracionLegible(minimo)}.`} descripcion="El umbral se edita en Insumos › Reglas." />}
         </div>
       </section>
@@ -146,5 +151,8 @@ export function Calidad({ reports, state }: { reports: MonitoreoAcreditacionRepo
       </div>
     );
   }
-  return <CalidadVista duraciones={duraciones} minimo={minimo} maximo={maximo} senales={senales} union={union} />;
+  const config = state?.config;
+  const sinDuracion = Boolean(config) && !String(config?.duration_var ?? "").trim() &&
+    !(String(config?.start_var ?? "").trim() && String(config?.end_var ?? "").trim());
+  return <CalidadVista duraciones={duraciones} minimo={minimo} maximo={maximo} senales={senales} union={union} sinDuracion={sinDuracion && duraciones.length === 0} />;
 }
