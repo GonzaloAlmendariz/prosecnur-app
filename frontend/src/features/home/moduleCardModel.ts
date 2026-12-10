@@ -594,7 +594,7 @@ export function buildModuleCardView(
         facts: seleccion
           ? seleccion.facts
           : [
-              { label: "n operativo", value: formatCount(protocol.sample_operational_n) },
+              { label: calculation.censal ? "a invitar" : "n operativo", value: formatCount(protocol.sample_operational_n) },
               estratos > 0
                 ? { label: pluralLabel(estratos, "estratos"), value: formatCount(estratos) }
                 : { label: pluralLabel(protocol.sample_components_count, "componentes"), value: formatCount(protocol.sample_components_count) },

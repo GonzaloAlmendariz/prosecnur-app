@@ -245,6 +245,8 @@ describe("moduleCardModel", () => {
     expect(view("calc-muestra", overview).sub).toBe("Monitoreo trabaja con una meta de 1,500");
     overview.facts.monitoreo = { ...overview.facts.monitoreo, target: 2_088 };
     expect(view("calc-muestra", overview).sub).not.toMatch(/Monitoreo/);
+    overview.facts.calc = { ...overview.facts.calc, censal: true };
+    expect(view("calc-muestra", overview).facts[0]?.label).toBe("a invitar");
   });
 
   it("evita sustituciones cruzadas en Cálculo, Editor y Hojas de ruta", () => {

@@ -360,7 +360,9 @@
     faculties_count = as.integer(faculties),
     territories_count = as.integer(territories),
     techniques_count = length(unique(tech_vals[nzchar(tech_vals)])),
-    actors_count = length(unique(actor_vals[nzchar(actor_vals)]))
+    actors_count = length(unique(actor_vals[nzchar(actor_vals)])),
+    # Con intención censal el n operativo es toda la población a invitar, no una muestra.
+    censal = length(tech_vals[nzchar(tech_vals)]) > 0L && all(tech_vals[nzchar(tech_vals)] %in% c("intencion_censal", "censo"))
   ) |> c(.overview_calc_seleccion(s))
 }
 
@@ -701,7 +703,7 @@
     calc = safe(.overview_calc_facts(s),
                 list(macro_familia = "", mode = "general", aulas_titulares = 0L,
                      students_covered = 0L, faculties_count = 0L, territories_count = 0L,
-                     techniques_count = 0L, actors_count = 0L)),
+                     techniques_count = 0L, actors_count = 0L, censal = FALSE)),
     hojas = safe(.overview_hojas_facts(s),
                  list(phase = "", districts_count = 0L, n_objetivo = 0L, blocks_count = 0L,
                       replacement_blocks_count = 0L, interviews_count = 0L,
