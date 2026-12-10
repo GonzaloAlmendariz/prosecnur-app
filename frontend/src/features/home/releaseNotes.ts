@@ -54,6 +54,21 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.11.4",
+    date: "2026-12-10",
+    cambios: [
+      { area: "Inicio", texto: "En Ajustes, \"Tamaño de la interfaz\" agranda o achica toda la app entre 90 % y 125 %, y la medida queda guardada en la computadora." },
+      { area: "Formularios", texto: "Cada formulario declara su uso: encuesta del estudio, control de campo o registro de datos. \"Uso y Kobo\" lo publica desde la barra del editor, y Exportar saca el libro de códigos en Excel y en Word." },
+      { area: "Material de campo", texto: "Correo, Entrega, \"Envío por Mailchimp\" guía la campaña paso a paso, de la conexión y la audiencia a un borrador por envío. Los envíos se revisan y se mandan desde Mailchimp." },
+      { area: "Material de campo", texto: "La campaña telefónica tiene guion de llamada y una ficha impresa por operador. La territorial y la de aulas muestran la página real de cada impreso." },
+      { area: "Material de campo", texto: "El correo al encuestado se revisa también en modo oscuro y sin imágenes, y se lee bien en Outlook y con lector de pantalla." },
+      { area: "Monitoreo", texto: "Conectar fuentes usa los formularios del editor y las campañas de Material de campo, incluido el formulario de control del supervisor. En el territorial, Avance, Faltante mide la muestra rural por centro poblado." },
+      { area: "Procesamiento", texto: "Carga lee con sus tildes los CSV que Excel guarda en español, y un archivo o un proyecto dañado dice qué tiene en vez de mostrar un error de la app.", tipo: "arreglo" },
+      { area: "Dashboard", texto: "Recorridos se arma con una tarjeta por escena y se presenta desde el inicio o desde cualquier escena, con vista del expositor." },
+      { area: "Hojas de ruta", texto: "La muestra rural se elige en dos etapas: centros poblados según su población del Censo 2017 y un número fijo de encuestas en cada uno. El margen total con distritos de distinto tamaño es el estratificado." },
+    ],
+  },
+  {
     version: "0.11.3",
     date: "2026-12-07",
     cambios: [
@@ -63,7 +78,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       { area: "Formularios", texto: "\"Probar esta pregunta\" abre Probar en esa pregunta. Probar recorre también secciones repetidas dentro de otras." },
       { area: "Material de campo", texto: "En el correo puedes fijar contactos que siempre reciben el envío y separar un grupo de control elegido al azar." },
       { area: "Monitoreo", texto: "La duración de cada encuesta de Kobo se mide con su registro de tiempos, por encuestador y por sección." },
-      { area: "Gráficos", texto: "Hay láminas nuevas de indicadores en barras, tabla y cuadrantes. La portada, el separador y el pie se eligen en Identidad y se guardan con el formato." },
+      { area: "Gráficos", texto: "Los indicadores tienen láminas de barras, tabla y cuadrantes. La portada, el separador y el pie se eligen en Identidad y se guardan con el formato." },
       { area: "Procesamiento", texto: "Un indicador al 0 % o al 100 % ya no publica margen de error, y el pie de la lámina explica por qué." },
       { area: "Instalación", texto: "En macOS, el primer arranque funciona aunque la Mac tenga otra versión de R o no tenga XQuartz.", tipo: "arreglo" },
     ],
@@ -86,14 +101,14 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       { area: "Formularios", texto: "Cuántas veces se repite una sección se define desde su ficha, sin escribir funciones, y una lista de opciones puede filtrarse según otra respuesta." },
       { area: "Hojas de ruta", texto: "El mapa trae los contornos de todos los distritos del país, los centros poblados del censo 2017 y las áreas verdes de Lima y Callao." },
       { area: "Procesamiento", texto: "Validación, frecuencias y cruces leen las preguntas de una sección repetida desde su encuesta, y los indicadores muestran la consistencia de las escalas." },
-      { area: "Material de campo", texto: "En el correo: calendario de envíos, lista de prueba, aprobación del cliente y reglas sobre quién recibe cada envío." },
+      { area: "Material de campo", texto: "El correo suma calendario de envíos, lista de prueba, aprobación del cliente y reglas sobre quién recibe cada envío." },
     ],
   },
   {
     version: "0.11.0",
     date: "2026-12-03",
     cambios: [
-      { area: "Dashboard", texto: "El Dashboard se rehízo: junta varias bases, dibuja mapas hasta distrito y se arma en recorridos por escenas. Se comparte como carpeta, zip o un solo archivo que se abre sin internet." },
+      { area: "Dashboard", texto: "Se rehízo de cero: junta varias bases, dibuja mapas hasta distrito y se arma en recorridos por escenas. Se comparte como carpeta, zip o un solo archivo que se abre sin internet." },
       { area: "Procesamiento", texto: "Una sección repetida, como los servicios recibidos, se codifica, se tabula y se grafica desde su encuesta. Si excluyes a una persona, también salen sus servicios." },
       { area: "Procesamiento", texto: "La pestaña Indicadores reúne índices y dimensiones con su valor por caso y un resumen ponderado, y guarda los análisis en el proyecto." },
       { area: "Formularios", texto: "Los experimentos de tratamiento y control y las preguntas de máxima diferencia se arman en el editor y salen también en papel." },
@@ -131,7 +146,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     cambios: [
       { area: "Monitoreo", texto: "Telefónico, Acreditación y Territorial se actualizan con un solo botón \"Actualizar\", que muestra el paso en curso y al final dice qué trajo." },
       { area: "Inicio", texto: "Al abrir un proyecto ves cuánto tiempo lleva, cuánto falta según la última vez y en qué paso va." },
-      { area: "Material de campo", texto: "Secciones nuevas en el correo: destacado, pasos, fecha límite, beneficios, preguntas frecuentes y contacto. Tus secciones se guardan en el estudio y se llevan a otro proyecto." },
+      { area: "Material de campo", texto: "El correo tiene secciones de destacado, pasos, fecha límite, beneficios, preguntas frecuentes y contacto. Las secciones propias se guardan en el estudio y se llevan a otro proyecto." },
       { area: "Procesamiento", texto: "En Codificación, el panel de palabras une sinónimos, excluye términos y fija frases, y sugiere temas y subtemas para cada comentario." },
       { area: "Gráficos", texto: "Un comentario abierto sale como nube de palabras, como lámina de temas o como lámina de citas que apruebas una por una." },
     ],
@@ -142,7 +157,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     cambios: [
       { area: "Monitoreo", texto: "El telefónico se recorre en Insumos, Modelo, Control y Avance, y abre en lo que falta para cada cuota." },
       { area: "Monitoreo", texto: "Discrepancias compara Kobo con la hoja de llamadas en los dos sentidos, y cada caso se decide como \"Cuenta\" o \"No cuenta\"." },
-      { area: "Material de campo", texto: "El módulo se organiza por campañas de aulas o de correo. El correo se compone por bloques y no se exporta mientras queden textos por completar." },
+      { area: "Material de campo", texto: "El trabajo se organiza en campañas de aulas o de correo. El correo se compone por bloques y no se exporta mientras queden textos por completar." },
       { area: "Material de campo", texto: "Contactos guarda la lista de cada campaña, genera el enlace personal a la encuesta y registra quién respondió. Con Mailchimp conectado, los envíos quedan como borradores." },
       { area: "Formularios", texto: "Las listas de opciones y sus filtros tienen pestaña propia, con la vista de lo que verá la persona encuestada." },
       { area: "Procesamiento", texto: "Las tablas cruzadas grandes y los comparativos tardan una fracción de lo que tardaban, de minutos a segundos." },
@@ -155,7 +170,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       { area: "Procesamiento", texto: "En Carga, cada base admite columnas que vienen fuera del formulario, variables calculadas y columnas de otro archivo unidas por identificador." },
       { area: "Procesamiento", texto: "\"Qué casos cuentan\" define con qué personas trabaja cada base, y tablas, libro de códigos y gráficos usan ese mismo total." },
       { area: "Procesamiento", texto: "Una base cargada desde archivo recibe la versión nueva de sus respuestas sin perder su formulario ni los códigos confirmados." },
-      { area: "Formularios", texto: "Pestañas Restricciones y Cálculos en el editor, que prueban cada regla con valores de ejemplo y la leen en español." },
+      { area: "Formularios", texto: "El editor tiene las pestañas Restricciones y Cálculos: cada regla se prueba con valores de ejemplo y se lee en español." },
       { area: "Gráficos", texto: "La pestaña Word se organiza en portada, documento, capítulos, gráficos y cierre, y \"Previsualizar\" abre el Word real." },
       { area: "Procesamiento", texto: "La base en SPSS se exporta y se vuelve a abrir con sus fechas y etiquetas.", tipo: "arreglo" },
     ],
@@ -168,7 +183,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       { area: "Formularios", texto: "Listas de opciones unifica las escalas repetidas y sugiere el nombre que ya usan los otros formularios del proyecto." },
       { area: "Procesamiento", texto: "Antes de crear una base ves cuántas preguntas calzan con el formulario y qué respuestas usan opciones que el formulario no tiene." },
       { area: "Procesamiento", texto: "\"Agrupar categorías\" crea una variable nueva juntando códigos, rangos o textos de \"Otro\", sin tocar la original." },
-      { area: "Gráficos", texto: "Láminas nuevas: pregunta filtro con subpregunta, diferencias significativas entre públicos, cuadrantes, brecha entre grupos y nube de palabras." },
+      { area: "Gráficos", texto: "Hay láminas de pregunta filtro con subpregunta, diferencias significativas entre públicos, cuadrantes, brecha entre grupos y nube de palabras." },
     ],
   },
   {
@@ -191,7 +206,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       { area: "Cálculo de muestra", texto: "Cada facultad se dimensiona con su propio rendimiento, y puedes comparar la selección nueva con lo que el estudio anterior aplicó." },
       { area: "Cálculo de muestra", texto: "Los cálculos largos avisan cuánto van a tardar y siguen corriendo si te vas a otra pantalla." },
       { area: "Monitoreo", texto: "En aulas, el avance se mide contra la cuota del diseño, y la agenda dice cuándo llegas a la meta." },
-      { area: "Gráficos", texto: "El Top 2 Box se arma marcando las categorías que suman, Hay cinco tipos de gráfico nuevos." },
+      { area: "Gráficos", texto: "El Top 2 Box se arma marcando las categorías que suman. Hay cinco tipos de gráfico nuevos." },
       { area: "Procesamiento", texto: "La base depurada llega al informe final y los casos que excluiste ya no reaparecen.", tipo: "arreglo" },
     ],
   },
