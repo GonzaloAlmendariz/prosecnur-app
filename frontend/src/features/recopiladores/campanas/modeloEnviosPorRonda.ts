@@ -10,6 +10,7 @@
 import type { EnvioDelPlan, PlanDelEstudio } from "../../../api/materialPlanDelEstudio";
 import { MAIL_SEND_AUDIENCES, type MailSendAudience } from "../../../api/materialMail";
 import { ROTULO_DE_AUDIENCIA } from "../correos/modeloEnvios";
+import { leerFecha } from "../../../lib/formatoFecha";
 import { filaDelPublico, type TonoDeHito } from "./modeloPlanDelEstudio";
 
 export type SobreDeEnvio = {
@@ -68,9 +69,11 @@ export const PLURAL_DEL_TONO: Record<TonoDeHito, string> = {
 
 const ORDEN_DEL_TONO: Record<TonoDeHito, number> = { enviado: 0, fuera: 0, listo: 1, pasado: 2, sin_conciliar: 2, previsto: 3 };
 
+/** La hora local (HH:MM) del envío real, con la misma conversión que su día (diaDe usa leerFecha). */
 const horaDe = (iso: string) => {
-  const m = /T(\d{2}):(\d{2})/.exec(iso);
-  return m ? `${m[1]}:${m[2]}` : "";
+  if (!/T\d{2}:\d{2}/.test(iso)) return "";
+  const f = leerFecha(iso);
+  return f ? `${String(f.getHours()).padStart(2, "0")}:${String(f.getMinutes()).padStart(2, "0")}` : "";
 };
 
 const destinatariosDe = (a: string) =>
