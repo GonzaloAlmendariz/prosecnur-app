@@ -413,7 +413,7 @@ describe("anillo, tipo que sale y cifras de la cabecera (pasada de fidelidad)", 
   it("el tipo que sale: la pareja lo hereda; la abierta sin códigos está por definir; con códigos no se adivina", () => {
     expect(resultanteDeUnidad(una("p3"))).toEqual({ tipo: "unica", rotulo: "Única", leyenda: "Igual que p3" });
     expect(resultanteDeUnidad(una("D1"))).toEqual({ tipo: "multiple", rotulo: "Múltiple", leyenda: "Igual que D1" });
-    expect(resultanteDeUnidad(una("p10_otro"))).toEqual({ tipo: null, rotulo: "Por definir", leyenda: "Se define al codificar" });
+    expect(resultanteDeUnidad(una("p10_otro"))).toEqual({ tipo: null, rotulo: "Tipo por definir", leyenda: "Se define al codificar" });
     expect(resultanteDeUnidad(una("p9"))).toBeNull();
     expect(resultanteDeUnidad(una("p10"))).toBeNull();
   });

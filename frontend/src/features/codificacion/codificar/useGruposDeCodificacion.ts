@@ -147,6 +147,16 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
     return true;
   }, []);
 
+  /**
+   * Suelta el guardado pendiente sin hacerlo: lo usa quien va a mover estos códigos a otra pregunta (unir un "Otro"
+   * con su pregunta), para que el autoguardado no los vuelva a escribir aquí después.
+   */
+  const soltarGuardado = useCallback(() => {
+    if (reloj.current) window.clearTimeout(reloj.current);
+    reloj.current = null;
+    saltarGuardado.current = true;
+  }, []);
+
   return {
     carga,
     grupos,
@@ -157,6 +167,9 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
     ultimoPaso,
     cambiar,
     deshacer,
+    soltarGuardado,
+    /** Los códigos de este momento, sin esperar al siguiente pintado. */
+    actuales: () => actuales.current,
     reintentarCarga: () => setIntento((n) => n + 1),
     reintentarGuardado: () => void guardar(actuales.current),
   };

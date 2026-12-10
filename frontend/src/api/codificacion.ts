@@ -414,7 +414,7 @@ export function arquetipoOf(p: PreguntaAbierta, adoptedBy?: Map<string, Pregunta
     // longer orphan — it's officially a child. Check via reverse lookup.
     const col = p.col_efectiva || p.parent;
     if (adoptedBy && adoptedBy.has(col)) return "adoptada";
-    if (/_(otros?|especifique|detail|desc(ripcion)?)$/i.test(p.parent)) return "huerfana";
+    if (/_(otros?|others?|especifique|especificar|specify|detail|desc(ripcion)?)$/i.test(p.parent)) return "huerfana";
     return "solitaria";
   }
   return "solitaria";

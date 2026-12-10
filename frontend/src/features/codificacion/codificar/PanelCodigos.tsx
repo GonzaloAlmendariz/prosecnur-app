@@ -5,6 +5,8 @@ import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { Tags } from "../../../vendor/lucide-react";
 import { GrupoCodificacionCard } from "../GrupoCodificacionCard";
 import { respuestasParecidas, type AvisoDelLote, type TarjetaDeCodigo } from "./modeloDeCodificar";
+import { CabeceraDeTramo } from "./PiezasDeOpciones";
+import { tramosDeTarjetas } from "./opcionesDeLaPregunta";
 import { TarjetaCodigoNuevo } from "./TarjetaCodigoNuevo";
 import { useDeslizarTarjetas } from "./useDeslizarTarjetas";
 
@@ -29,6 +31,11 @@ export type PanelCodigosProps = {
   herramientas?: ReactNode;
   /** "Códigos" junto a las tarjetas; "Libro de códigos" junto a la tabla, como en el prototipo. */
   titulo?: string;
+  /** Antes de las tarjetas: unir el texto de un "Otro" con su pregunta, cuando todavía no lo está. */
+  antes?: ReactNode;
+  /** Respuestas sin código que coinciden con una opción de la pregunta, y cómo pasarlas todas. */
+  coincidencias?: number;
+  onPasarCoincidencias?: () => void;
   onAbrirNuevo: () => void;
   onCrear: (nombre: string) => void;
   onCancelarNuevo: () => void;
@@ -57,6 +64,9 @@ export function PanelCodigos({
   pendientesDeNuevo,
   herramientas,
   titulo = "Códigos",
+  antes,
+  coincidencias = 0,
+  onPasarCoincidencias,
   onAbrirNuevo,
   onCrear,
   onCancelarNuevo,
@@ -71,6 +81,23 @@ export function PanelCodigos({
   // Subir, bajar y quitar un código deslizan las tarjetas (useDeslizarTarjetas): la foto de antes se toma en el gesto.
   const lista = useRef<HTMLUListElement>(null);
   const fotografiar = useDeslizarTarjetas(lista, ids);
+  // Con opciones del formulario, el panel se parte en "Opciones de la pregunta" y "Códigos nuevos" (opcionesDeLaPregunta.ts).
+  const tramos = tramosDeTarjetas(tarjetas.map((t) => t.grupo));
+  const conOpciones = tramos.size > 0;
+  const sinNuevos = conOpciones && !tarjetas.some((t) => t.grupo.origen !== "existente");
+  const cabecera = (i: number) => {
+    const tramo = tramos.get(i);
+    if (!tramo) return null;
+    return (
+      <li key={`tramo-${i}`} className="pulso-cc-codigos-tramo" data-tramo={tramo}>
+        <CabeceraDeTramo
+          tramo={tramo}
+          coincidencias={tramo === "opciones" ? coincidencias : 0}
+          onPasarCoincidencias={onPasarCoincidencias}
+        />
+      </li>
+    );
+  };
   const fotografiarConTecla = (e: KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") fotografiar();
   };
@@ -84,6 +111,7 @@ export function PanelCodigos({
       grupo="codificacion/grupos"
     >
       <div className="pulso-cc-codigos-cuerpo" data-arrastrando={arrastrando ? "" : undefined}>
+        {antes}
         {/* C1: las tarjetas de un renglón comparten el alto; una que muestra sus respuestas crece sola. */}
         <ul
           ref={lista}
@@ -95,7 +123,8 @@ export function PanelCodigos({
         >
           {tarjetas.map((tarjeta, i) => {
             const id = tarjeta.grupo.id;
-            return (
+            return [
+              cabecera(i),
               <li key={id} data-codigo-id={id} data-qa-geometry-member="" data-recien-agregado={recientes.has(id) ? "" : undefined} ref={recientes.has(id) ? llevarALaVista : undefined}>
                 <GrupoCodificacionCard
                   tarjeta={tarjeta}
@@ -113,9 +142,14 @@ export function PanelCodigos({
                   onQuitarRespuesta={(clave) => onQuitarRespuesta(clave, id)}
                   onAgregarRespuesta={(clave) => onAgregarRespuesta(clave, id)}
                 />
-              </li>
-            );
+              </li>,
+            ];
           })}
+          {sinNuevos ? (
+            <li className="pulso-cc-codigos-tramo" data-tramo="nuevos">
+              <CabeceraDeTramo tramo="nuevos" />
+            </li>
+          ) : null}
           <li data-qa-geometry-member="nuevo">
             <TarjetaCodigoNuevo
               numero={siguiente}

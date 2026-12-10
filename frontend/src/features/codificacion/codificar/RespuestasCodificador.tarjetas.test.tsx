@@ -403,7 +403,7 @@ describe("Codificar en tarjetas: tarjetas de código", () => {
     expect(cab?.querySelector(".pulso-cc-codigo-ficha")?.getAttribute("title")).toBe("Categoría que ya trae la pregunta");
     expect(cab?.querySelector(".pulso-cc-codigo-casos")?.textContent).toBe("0");
     expect(cab?.textContent).not.toContain("Existente");
-    expect(tarjeta?.querySelector(".pulso-cc-codigo-tecla")?.textContent).toBe("1");
+    expect(tarjeta?.querySelector(".pulso-cc-codigo-tecla")?.textContent).toBe("Tecla 1");
     // Sin respuestas no hay "Respuestas" ni "Parecidas": solo el orden.
     expect(Array.from(tarjeta?.querySelectorAll(".pulso-cc-codigo-pie button") ?? []).map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual([
       "Subir el código 1. Trato del personal",
@@ -471,7 +471,7 @@ describe("Codificar en tarjetas: lo que cuenta la tarjeta de un código", () => 
     expect(nueve?.querySelector(".pulso-cc-codigo-fuera")?.textContent).toBe("2 textos guardados no están en la base actual");
     // Las respuestas del código se ven al pedirlas; las que la base ya no trae se marcan.
     act(() => {
-      Array.from(nueve?.querySelectorAll("button") ?? []).find((b) => b.textContent === "Respuestas")?.click();
+      Array.from(nueve?.querySelectorAll("button") ?? []).find((b) => b.textContent === "Ver respuestas")?.click();
     });
     expect(nueve?.parentElement?.querySelectorAll("li[data-fuera-de-la-base]")).toHaveLength(2);
   });
@@ -483,7 +483,7 @@ describe("Codificar en tarjetas: lo que cuenta la tarjeta de un código", () => 
     const uno = host.querySelector('article[aria-label^="Código 1. Trato del personal"]');
     expect(uno?.querySelector(".pulso-cc-codigo-fuera")?.textContent).toBe("1 texto guardado no está en la base actual");
     act(() => {
-      Array.from(uno?.querySelectorAll("button") ?? []).find((b) => b.textContent === "Respuestas")?.click();
+      Array.from(uno?.querySelectorAll("button") ?? []).find((b) => b.textContent === "Ver respuestas")?.click();
     });
     expect(uno?.parentElement?.querySelectorAll("li[data-fuera-de-la-base]")).toHaveLength(1);
   });
