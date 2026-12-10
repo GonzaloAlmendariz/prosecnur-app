@@ -106,6 +106,9 @@ type Props = {
 export function BaseDelCliente({ config, ronda, onEditar, alSubir }: Props) {
   const { lectura, accion, subir, quitar } = useBaseDelCliente(config.campaign_id, ronda, alSubir);
   const formato = useGeneracion({ titulo: "Formato de la base del cliente", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "el" });
+  // Cerrar el aviso de la descarga no deshace el paso: el archivo ya está bajado.
+  const [formatoBajado, setFormatoBajado] = useState(false);
+  useEffect(() => { if (formato.estado.fase === "lista") setFormatoBajado(true); }, [formato.estado.fase]);
   const entrada = useRef<HTMLInputElement>(null);
   const [confirmando, setConfirmando] = useState(false);
 
@@ -127,7 +130,7 @@ export function BaseDelCliente({ config, ronda, onEditar, alSubir }: Props) {
       ir: declarados ? undefined : onEditar,
     },
     // El formato bajado en esta pantalla también cuenta: el paso siguiente (llenarlo) ya puede empezar.
-    { titulo: "Descargar el formato", detalle: detalleDelFormato(config), hecho: Boolean(base) || formato.estado.fase === "lista" },
+    { titulo: "Descargar el formato", detalle: detalleDelFormato(config), hecho: Boolean(base) || formatoBajado },
     { titulo: "Llenarlo con la base del cliente", detalle: "Fuera de la app, una fila por caso; los de respaldo van marcados", hecho: Boolean(base) },
     { titulo: "Subir el Excel llenado", detalle: base ? resumenDeLectura(base) : "Sin base del cliente", hecho: Boolean(base) },
   ];
