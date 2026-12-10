@@ -62,6 +62,7 @@ import { avisoCodigoEnCitas, renombrarCodigoEnCitas } from "./opciones/renombrar
 import { useProjectShell } from "../project/ProjectShell";
 import { ImportSurveyMonkeyDialog } from "./shell/ImportSurveyMonkeyDialog";
 import { UbicarEncuestaDialog } from "./shell/UbicarEncuestaDialog";
+import { UsoYKoboDialog } from "../formulariosConexion/UsoYKoboDialog";
 import { direccionDeVuelta, moduloDeVuelta } from "./shell/formularioPorUsoDireccion";
 import { useFormularioPorUso } from "./shell/useFormularioPorUso";
 import { insertarUbicarEncuesta } from "./state/ubicarEncuesta";
@@ -888,6 +889,7 @@ export default function XlsformEditorPage() {
   const cableadoBloqueRef = useRef<CableadoBloque | null>(null);
   // Fila donde cae el bloque "Ubicar la encuesta" mientras su diálogo está abierto.
   const [ubicarEn, setUbicarEn] = useState<number | null>(null);
+  const [usoYKoboAbierto, setUsoYKoboAbierto] = useState(false);
   useEffect(() => {
     workbookRef.current = workbook;
   }, [workbook]);
@@ -2692,6 +2694,8 @@ export default function XlsformEditorPage() {
             });
           }}
           volver={volverA ? { modulo: moduloDeVuelta(volverA), onVolver: () => navigate(volverA) } : null}
+          // Publicar lee el formulario guardado en el servidor: antes se sube lo último que se editó.
+          onUsoYKobo={activeFormId ? () => { void persistence.flushAndSync().finally(() => setUsoYKoboAbierto(true)); } : undefined}
           busy={!!busy || exportacionXlsform.enCurso}
         />
       ) : undefined}
@@ -3147,6 +3151,10 @@ export default function XlsformEditorPage() {
           fuera del flujo Panel para que los toasts queden anclados a la
           esquina inferior-derecha sin romper el layout. */}
       <ToastDeck items={toasts.items} onDismiss={toasts.dismiss} />
+
+      {usoYKoboAbierto && activeFormId ? (
+        <UsoYKoboDialog formId={activeFormId} abierto onCerrar={() => setUsoYKoboAbierto(false)} onCambio={() => { void refreshBackendFormIndex().catch(() => undefined); }} />
+      ) : null}
 
       {ubicarEn != null && workbook ? (
         <UbicarEncuestaDialog

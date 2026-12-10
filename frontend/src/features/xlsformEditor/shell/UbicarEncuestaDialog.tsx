@@ -14,6 +14,8 @@ import { SelectorPreguntaFiltro, type PreguntaElegible } from "../choiceFilters/
 import { codigoProbable, gpsProbable, preguntasDeEncuesta, type OpcionesUbicarEncuesta } from "../state/ubicarEncuesta";
 
 const NUEVO = "__nuevo__";
+// Datos que la plataforma llena sola: no sirven de referencia para el supervisor.
+const METADATOS = new Set(["start", "end", "deviceid", "username"]);
 const SIN_GPS = "__sin__";
 
 type Props = {
@@ -68,7 +70,7 @@ export function UbicarEncuestaDialog({ formIdActivo, control, onInsertar, onCerr
 
   const preguntas = useMemo(() => (encuesta ? preguntasDeEncuesta(encuesta) : []), [encuesta]);
   const elegibles: PreguntaElegible[] = useMemo(
-    () => preguntas.filter((p) => p.name !== codigo && p.name !== gps).map((p) => ({ name: p.name, titulo: p.label, baseType: p.base })),
+    () => preguntas.filter((p) => p.name !== codigo && p.name !== gps && !METADATOS.has(p.base)).map((p) => ({ name: p.name, titulo: p.label, baseType: p.base })),
     [preguntas, codigo, gps],
   );
   const textosDelControl = useMemo(() => control.survey.rows
@@ -110,7 +112,7 @@ export function UbicarEncuestaDialog({ formIdActivo, control, onInsertar, onCerr
         {encuesta ? (
           <>
             <PulsoFieldRow geometryGroup="xlsform/ubicar-encuesta">
-            <PulsoField label="Pregunta con el código" hint="El supervisor escribe este código y el formulario busca la encuesta.">
+            <PulsoField label="Pregunta con el código">
               <PulsoSelect value={codigo || undefined} onValueChange={setCodigo} placeholder="Elige la pregunta"
                 options={preguntas.filter((p) => p.base !== "geopoint" && p.base !== "start-geopoint").map((p) => ({ value: p.name, label: `${p.name}: ${p.label}`, textValue: `${p.name} ${p.label}` }))} />
             </PulsoField>
@@ -125,7 +127,7 @@ export function UbicarEncuestaDialog({ formIdActivo, control, onInsertar, onCerr
             </PulsoFieldRow>
             <span className="xcf-campo__rot">Respuestas que ve el supervisor ({clave.length})</span>
             <SelectorPreguntaFiltro preguntas={elegibles} elegidas={clave} onElegir={alternar} etiqueta="Respuestas que ve el supervisor" multiple />
-            <p className="xcf-nota">Se muestran de solo lectura. Kobo enlaza los dos proyectos al publicar este formulario, y las encuestas nuevas aparecen con unos minutos de retraso.</p>
+            <p className="xcf-nota">El supervisor escribe el código y el formulario busca la encuesta. Las respuestas se muestran de solo lectura. Kobo enlaza los dos proyectos al publicar este formulario, y las encuestas nuevas aparecen con unos minutos de retraso.</p>
           </>
         ) : null}
       </div>

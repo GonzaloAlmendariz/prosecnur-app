@@ -21,7 +21,7 @@
 // =============================================================================
 
 import { IconRedo, IconUndo } from "../../../lib/icons";
-import { ArrowLeft } from "../../../vendor/lucide-react";
+import { ArrowLeft, UploadCloud } from "../../../vendor/lucide-react";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ModuleCommandBar } from "../../../components/ModuleCommandBar";
 import { ChromeIndicator, ChromeIndicatorGroup } from "../../../components/ChromeIndicator";
@@ -75,6 +75,8 @@ export type EditorCommandBarProps = {
   onExportLibroCodigos?: ExportMenuProps["onExportLibroCodigos"];
   /** Se llegó desde otro módulo para armar este formulario: el botón lleva de vuelta (ver formularioPorUsoDireccion.ts). */
   volver?: { modulo: string; onVolver: () => void } | null;
+  /** Abre "Uso y Kobo" del formulario abierto (uso declarado y publicación en Kobo) sin salir del editor. */
+  onUsoYKobo?: () => void;
   busy: boolean;
 };
 
@@ -162,6 +164,12 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
             <PulsoButton variant="secondary" size="sm" onClick={props.volver.onVolver}>
               <ArrowLeft size={14} aria-hidden="true" />
               Volver a {props.volver.modulo}
+            </PulsoButton>
+          ) : null}
+          {props.onUsoYKobo ? (
+            <PulsoButton variant="secondary" size="sm" onClick={props.onUsoYKobo}>
+              <UploadCloud size={14} aria-hidden="true" />
+              Uso y Kobo
             </PulsoButton>
           ) : null}
           <DiagnosticsBadge
