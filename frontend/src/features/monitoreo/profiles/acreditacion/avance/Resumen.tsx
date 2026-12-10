@@ -46,6 +46,9 @@ function ChipDeProyeccion({ serie, totales }: { serie: ReturnType<typeof serieDi
   if (lectura.tipo === "cumplida") {
     return <EstadoChip label={lectura.fecha ? `Meta cumplida el ${fechaCorta(lectura.fecha)}` : "Meta cumplida"} tone="success" />;
   }
+  if (lectura.tipo === "falta-en-publicos") {
+    return <EstadoChip label={`Faltan ${fmt(lectura.faltan)} en los públicos rezagados`} tone="warn" detail="El total pasó la meta, pero el excedente de un público no cubre a otro." />;
+  }
   // El chip dice la cifra; el cálculo que la sostiene va en el tooltip.
   const ritmo = formatoDecimal(lectura.ritmo, 1);
   return (

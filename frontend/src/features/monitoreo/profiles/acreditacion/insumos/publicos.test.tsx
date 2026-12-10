@@ -80,3 +80,18 @@ describe("padrón repartido entre dos públicos", () => {
     expect(filas[0].padrones).toHaveLength(1);
   });
 });
+
+describe("padrón con columna de público y sin mapa", () => {
+  it("es el padrón de cada público que trae personas, y las encuestas por padrón los alimentan", () => {
+    const padron = { ...fuente("Padrón del estudio", "universo", "google_sheets", ""), actor_var: "Público", actor_map: {} };
+    const encuesta = { ...fuente("Encuesta compartida", "respuestas", "kobo", "Docentes"), actor_por_padron: true };
+    const cuotas = [
+      { actor: "Docentes", universo: 400, efectivas: 90, meta: 120, variables: [] },
+      { actor: "Administrativos", universo: 300, efectivas: 150, meta: 100, variables: [] },
+    ];
+    const filas = padronesPorPublico(["Docentes", "Administrativos", "Egresados"], [padron, encuesta], cuotas);
+    expect(filas.map((fila) => [fila.publico, fila.padrones.length, fila.encuestas.length])).toEqual([
+      ["Docentes", 1, 1], ["Administrativos", 1, 1], ["Egresados", 0, 0],
+    ]);
+  });
+});

@@ -464,6 +464,14 @@
   NULL
 }
 
+# Filas del survey que no se le preguntan a nadie: notas, cálculos, ocultos y
+# datos automáticos. El editor no las cuenta como preguntas
+# (`esPreguntaDelFormulario`), y la tarjeta del Home tampoco.
+.OVERVIEW_TIPOS_NO_PREGUNTA <- c(
+  "note", "calculate", "hidden", "start", "end", "today", "deviceid", "username",
+  "start-geopoint", "audit", "phonenumber", "simserial", "subscriberid"
+)
+
 # Cuenta preguntas/secciones/catalogos de un instrumento ya normalizado
 # (survey + choices). Mismo criterio que el conteo del borrador del editor,
 # para que las dos lecturas sean comparables.
@@ -480,7 +488,7 @@
   for (i in seq_len(n)) {
     base <- tolower(trimws(sub("\\s.*$", "", tipos[[i]])))
     if (base %in% grupos) { secciones <- secciones + 1L; next }
-    if (base %in% cierres) next
+    if (base %in% cierres || base %in% .OVERVIEW_TIPOS_NO_PREGUNTA) next
     if (nzchar(trimws(nombres[[i]]))) preguntas <- preguntas + 1L
   }
   listas <- .overview_col_values(inst$choices, "list_name")
@@ -513,7 +521,7 @@
       nm <- if (!is.na(ni) && ni <= length(cells)) cells[[ni]] else ""
       base <- tolower(trimws(sub("\\s.*$", "", t)))
       if (base %in% group_markers) { sections <- sections + 1L; next }
-      if (base %in% skip_markers) next
+      if (base %in% skip_markers || base %in% .OVERVIEW_TIPOS_NO_PREGUNTA) next
       if (nzchar(nm)) questions <- questions + 1L
     }
   }

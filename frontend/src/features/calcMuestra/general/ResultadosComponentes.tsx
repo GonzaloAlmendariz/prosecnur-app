@@ -12,6 +12,7 @@ import { productoLabel, tecnicaCalculadaLabel, tecnicaProducto } from "./catalog
 import { avisosDelResultado, precisionEnPalabras, tipoIndicadorDe } from "./modeloParametros";
 import { filasDesdeActores, filasDesdeResultado } from "./repartoEstratos";
 import { RepartoEstratosGrafico } from "./RepartoEstratosGrafico";
+import { margenReferencia } from "./modeloPropuesta";
 import { hayResultado, vacioDeResultados, type ModoMesa } from "./secciones";
 import { useDesbordaHorizontal } from "./useDesbordaHorizontal";
 import { useMuestraGeneralStore } from "./store";
@@ -128,6 +129,11 @@ export function ResultadosComponentes({
                     coberturaObjetivo: r?.cobertura_objetivo,
                     relativa: tipoIndicadorDe(comp.parametros) === "media",
                   });
+                  // En acreditación un censo no trae precisión del motor: la columna caía a la
+                  // cobertura, que ya dice Ajuste. Se publica el margen de referencia de Meta.
+                  const margenCenso = modo === "acreditacion" && r?.precision_alcanzada == null
+                    ? margenReferencia(Number(r?.n_objetivo ?? 0), Number(comp.marco.marco_validado ?? 0))
+                    : null;
                   const ajuste = ajusteDeResultado(comp, modo);
                   return (
                     <tr key={comp.id}>
@@ -142,8 +148,17 @@ export function ResultadosComponentes({
                       <td className="cmg-col-num"><SwapValor firma={fmtInt(r?.n_objetivo)}>{fmtInt(r?.n_objetivo)}</SwapValor></td>
                       <td className="cmg-col-num"><SwapValor firma={fmtInt(r?.n_operativo)}>{fmtInt(r?.n_operativo)}</SwapValor></td>
                       <td className="cmg-col-num">
-                        {precisionEnPalabras(comp, precision.value)}
-                        {precision.note && <small>{precision.note}</small>}
+                        {margenCenso != null ? (
+                          <>
+                            {`± ${(margenCenso * 100).toFixed(1)} pp`}
+                            <small>de referencia</small>
+                          </>
+                        ) : (
+                          <>
+                            {precisionEnPalabras(comp, precision.value)}
+                            {precision.note && <small>{precision.note}</small>}
+                          </>
+                        )}
                       </td>
                       <td className="cmv2-note-cell">
                         {ajuste.texto}

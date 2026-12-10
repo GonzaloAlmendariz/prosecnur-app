@@ -112,7 +112,13 @@ export function lineaDelAvance(hechos: HechosDeMonitoreo): string {
   if (!base) return "";
   if (!(hechos.target > 0)) return base;
   const faltan = faltanPublicado(hechos);
-  if (faltan != null) return faltan === 0 ? `${base}, meta cumplida` : `${base}, faltan ${cuenta(faltan)}`;
+  if (faltan != null) {
+    if (faltan === 0) return `${base}, meta cumplida`;
+    // Con el total por encima de la meta, "faltan" solo se entiende dicho dónde.
+    return hechos.valid >= hechos.target
+      ? `${base}, faltan ${cuenta(faltan)} en los ${hechos.family === "acreditacion" ? "públicos" : "grupos"} rezagados`
+      : `${base}, faltan ${cuenta(faltan)}`;
+  }
   const grupos = hechos.actors_count ?? 0;
   const todosCumplidos = grupos <= 1 || (hechos.actors_done ?? 0) >= grupos;
   return hechos.valid >= hechos.target && todosCumplidos ? `${base}, meta cumplida` : base;

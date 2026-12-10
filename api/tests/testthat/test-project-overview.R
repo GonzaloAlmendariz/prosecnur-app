@@ -289,7 +289,8 @@ test_that("facts.editor lee el instrumento vinculado y no el borrador del editor
   ))
 
   editor <- .project_overview_payload(sid)$facts$editor
-  expect_equal(editor$questions_count, 4L)
+  # La nota no se le pregunta a nadie: 3 preguntas, como en la cabecera del editor.
+  expect_equal(editor$questions_count, 3L)
   expect_equal(editor$sections_count, 1L)
   expect_equal(editor$catalogs_count, 2L)
   expect_equal(editor$instruments_count, 1L)
@@ -313,6 +314,27 @@ test_that("sin instrumento vinculado, facts.editor sigue leyendo el borrador", {
   expect_equal(editor$questions_count, 2L)
   expect_equal(editor$sections_count, 1L)
   expect_equal(editor$instruments_count, 0L)
+})
+
+test_that("facts.editor no cuenta notas, cálculos ni datos automáticos como preguntas", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  session_set(sid, "project_path", tempfile(fileext = ".pulso"))
+  session_set(sid, "xlsform_state", list(
+    source = list(kind = "xlsform"),
+    workbook = list(
+      survey = list(
+        columns = list("type", "name"),
+        rows = list(
+          list("start", "inicio"), list("end", "fin"), list("note", "saludo"),
+          list("text", "p1"), list("select_one si_no", "p2"), list("calculate", "total"),
+          list("hidden", "origen"), list("integer", "p3")
+        )
+      ),
+      choices = list(columns = list("list_name"), rows = list(list("si_no")))
+    )
+  ))
+  expect_equal(.project_overview_payload(sid)$facts$editor$questions_count, 3L)
 })
 
 test_that("Hojas de ruta aplica a todo territorial, también por cuotas, y no a otro tipo (ADR 0125 §2)", {
