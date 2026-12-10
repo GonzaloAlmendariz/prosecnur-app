@@ -502,6 +502,16 @@ export function GlassStyles() {
   )
 }
 
+/**
+ * Prosecnur (cambio local a la librería): óptica por defecto de los controles de la página, los que no
+ * traen la suya (botones, el control de un select o un popover). Sirve para atenuar el bisel y el borde.
+ */
+let controlOptics: GlassOptics | undefined
+export function setGlassControlOptics(next: GlassOptics | undefined) {
+  controlOptics = next
+}
+export const glassControlOptics = () => controlOptics
+
 export function GlassLayer({
   material = 'clear',
   droplet = 'none',
@@ -529,8 +539,10 @@ export function GlassLayer({
   const roomY = Math.max(0, typeof slack === 'number' ? slack : (slack.y ?? 0))
   const fixedWidth = typeof slack === 'object' && !!slack.fixedWidth
   // Tint, frost and optics are read on every frame: changing them redraws, never rebuilds.
-  const tuneRef = useRef({ tint, blur, optics, restHeight })
-  tuneRef.current = { tint, blur, optics, restHeight }
+  // Prosecnur: los controles sin óptica propia toman la de la página (setGlassControlOptics).
+  const tuned = optics ?? controlOptics
+  const tuneRef = useRef({ tint, blur, optics: tuned, restHeight })
+  tuneRef.current = { tint, blur, optics: tuned, restHeight }
   const pokeRef = useRef<(() => void) | null>(null)
   useEffect(() => pokeRef.current?.(), [droplet, tint, blur, optics, restHeight])
   // A pulse plays when the value changes, never for the one the glass was mounted with.
