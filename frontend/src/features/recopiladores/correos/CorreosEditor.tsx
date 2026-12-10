@@ -485,7 +485,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
   const agregarEnvio = () => {
     const actual = useCorreosStore.getState();
     // F16: el recordatorio nace con «Recordatorio: <asunto>» del envío que se miraba.
-    const out = agregarRecordatorio(actual.envios, actual.borrador ? asuntoDelEnvio(envioElegido(actual), actual.borrador) : null);
+    const out = agregarRecordatorio(actual.envios, actual.borrador ? asuntoDelEnvio(envioElegido(actual), actual.borrador) : null, actual.plataforma);
     if (!out.sendId) return;
     st.editarEnvios(() => out.envios);
     st.setEnvio(out.sendId);
