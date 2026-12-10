@@ -2,7 +2,6 @@ import { useMemo, type ReactNode } from "react";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import { Alert } from "../../../../../components/Alert";
-import { Switch } from "../../../../../components/Switch";
 import type { MonitoreoActorUnit, MonitoreoSource, MonitoreoState } from "../../../../../api/client";
 import type { MonitoreoCuotaPublico } from "../../../../../api/monitoreoCuotas";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
@@ -177,7 +176,7 @@ export function Publicos({
                   <th scope="col">Padrón</th>
                   <th scope="col" className="is-num">Personas</th>
                   <th scope="col">Encuestas y canal</th>
-                  <th scope="col">Teléfono</th>
+                  <th scope="col">Canales por ronda</th>
                   <th scope="col" className="is-num">Variables</th>
                   <th scope="col"><span className="acr-in-oculto">Quitar</span></th>
                 </tr>
@@ -227,13 +226,8 @@ export function Publicos({
                         </span>
                       </td>
                       <td>
-                        <Switch
-                          checked={borrador.phone}
-                          onToggle={() => elenco.alternarCanalTelefonico(borrador.key)}
-                          ariaLabel={`Canal telefónico de ${borrador.actor || "este público"}`}
-                          disabled={elenco.guardando}
-                          className="acr-in-switch"
-                        />
+                        {/* ADR 0161 §3: los canales se declaran en Material de campo; aquí se leen. */}
+                        <CanalesDelPublico publico={borrador.actor} id={borrador.key} canales={borrador.canales} compacto />
                       </td>
                       <td className="is-num">{fila ? fmt(fila.variables.length) : "—"}</td>
                       <td>
@@ -300,9 +294,8 @@ export function Publicos({
             <CanalesDelPublico
               key={borradorEnPanel.key}
               publico={borradorEnPanel.actor}
+              id={borradorEnPanel.key}
               canales={borradorEnPanel.canales}
-              onCambio={(canales) => elenco.editar(borradorEnPanel.key, { canales })}
-              deshabilitado={elenco.guardando}
             />
           ) : null}
         />
