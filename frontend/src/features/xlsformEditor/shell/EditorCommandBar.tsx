@@ -21,6 +21,8 @@
 // =============================================================================
 
 import { IconRedo, IconUndo } from "../../../lib/icons";
+import { ArrowLeft, UploadCloud } from "../../../vendor/lucide-react";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { ModuleCommandBar } from "../../../components/ModuleCommandBar";
 import { ChromeIndicator, ChromeIndicatorGroup } from "../../../components/ChromeIndicator";
 import type { XlsformFormPublication } from "../../../api/xlsformEditor";
@@ -70,6 +72,11 @@ export type EditorCommandBarProps = {
   /** Avance, archivo listo o fallo del export del XLSForm (contenedor del kit, anclado bajo "Exportar"). */
   exportacion?: ExportMenuProps["entrega"];
   onOpenDocument: () => void;
+  onExportLibroCodigos?: ExportMenuProps["onExportLibroCodigos"];
+  /** Se llegó desde otro módulo para armar este formulario: el botón lleva de vuelta (ver formularioPorUsoDireccion.ts). */
+  volver?: { modulo: string; onVolver: () => void } | null;
+  /** Abre "Uso y Kobo" del formulario abierto (uso declarado y publicación en Kobo) sin salir del editor. */
+  onUsoYKobo?: () => void;
   busy: boolean;
 };
 
@@ -153,6 +160,18 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
       // (CabeceraDePestana) y la pastilla cambiaba de ancho y movía las cifras entre pestañas.
       herramientas={(
         <>
+          {props.volver ? (
+            <PulsoButton variant="secondary" size="sm" onClick={props.volver.onVolver}>
+              <ArrowLeft size={14} aria-hidden="true" />
+              Volver a {props.volver.modulo}
+            </PulsoButton>
+          ) : null}
+          {props.onUsoYKobo ? (
+            <PulsoButton variant="secondary" size="sm" onClick={props.onUsoYKobo}>
+              <UploadCloud size={14} aria-hidden="true" />
+              Uso y Kobo
+            </PulsoButton>
+          ) : null}
           <DiagnosticsBadge
             diagnostics={props.diagnostics}
             status={status}
@@ -168,6 +187,7 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
             onIncludeAppColumnsChange={props.onIncludeAppColumnsChange}
             onExport={props.onExport}
             onOpenDocument={props.onOpenDocument}
+            onExportLibroCodigos={props.onExportLibroCodigos}
             disabled={busy}
             entrega={props.exportacion}
             conRevisionPublicada={props.publication?.latest_revision != null}

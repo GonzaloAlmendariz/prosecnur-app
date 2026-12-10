@@ -43,6 +43,8 @@
   "formulario_pdf_previa|Vista previa del cuestionario|fo|0|0",
   "formulario_word_visor|Vista previa del cuestionario|fo|0|0",
   "xlsform_editor_export|XLSForm|fo|0|1",
+  "formulario_libro_codigos|Libro de códigos|fo|0|1",
+  "formulario_libro_codigos_word|Libro de códigos|fo|0|1",
   # Hojas de ruta
   "hojas_ruta_population_matrix|Matriz poblacional|hr|0|1",
   "hojas_ruta_random_pdf|Hoja de ruta de prueba|hr|0|1",
