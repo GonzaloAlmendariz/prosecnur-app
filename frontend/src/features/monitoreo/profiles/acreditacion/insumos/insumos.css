@@ -414,3 +414,11 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
 }
+
+/* Mapa M4: en el panel del padrón la llave solo se nombra; se declara en Insumos › Reglas. */
+.acr-pub-llave {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+}

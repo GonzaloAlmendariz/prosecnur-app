@@ -61,7 +61,7 @@ describe("Insumos › Públicos", () => {
     expect(html).not.toContain('role="switch"');
   });
 
-  it("con un solo canal no pinta la matriz de una columna, y una llave de una columna no lleva número", () => {
+  it("con un solo canal no pinta la matriz de una columna, y la llave solo se nombra con enlace a Reglas", () => {
     const soloCorreo = [
       fuente("Universo · Egresados", "universo", "google_sheets", "Egresados"),
       fuente("SurveyMonkey · Egresados · Correo", "respuestas", "surveymonkey", "Egresados", "correo"),
@@ -70,9 +70,10 @@ describe("Insumos › Públicos", () => {
       <MemoryRouter><Publicos sources={soloCorreo} unidades={[]} llave={["Token"]} cuotasDePrueba={CUOTAS} /></MemoryRouter>,
     );
     expect(html).not.toContain("Canales de entrada por público");
-    expect(html).toContain("Llave de cruce");
-    expect(html).toContain('<span class="acr-in-columna">Token</span>');
-    expect(html).not.toMatch(/acr-in-llave"><li><span class="acr-av-tenue/);
+    // Mapa M4: la llave se declara en un solo lugar (Insumos › Reglas).
+    expect(html).toContain("Se cruza con las respuestas por &quot;Token&quot;.");
+    expect(html).toContain("pestana=reglas");
+    expect(html).not.toContain("acr-in-llave");
   });
 });
 
