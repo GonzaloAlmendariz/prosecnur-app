@@ -157,6 +157,21 @@
   isTRUE(enabled[[1]]) || identical(as.character(enabled[[1]]), "TRUE")
 }
 
+# Una fuente de Kobo no guarda su conteo en la configuración: las respuestas están en el corte de
+# Monitoreo, una fila por respuesta con su `.source_id`. Sin esto, Carga decía "0 respuestas" a
+# fuentes con más de mil en Monitoreo.
+.estudio_suggestion_counts_from_snapshot <- function(sources, s) {
+  data <- (s$monitoreo_snapshot %||% list())$data
+  if (!is.data.frame(data) || !nrow(data) || !".source_id" %in% names(data)) return(sources)
+  por_fuente <- table(as.character(data$.source_id))
+  lapply(sources, function(src) {
+    if (is.na(src$response_count) && nzchar(src$source_id) && src$source_id %in% names(por_fuente)) {
+      src$response_count <- as.integer(por_fuente[[src$source_id]])
+    }
+    src
+  })
+}
+
 .estudio_suggestion_response_count <- function(src) {
   direct <- suppressWarnings(as.numeric(src$response_count %||% src$n_rows %||% src$total %||% NA_real_)[1])
   if (is.finite(direct)) return(as.integer(direct))
@@ -297,6 +312,7 @@
   sources_raw <- .estudio_suggestion_sources(s)
   sources <- lapply(sources_raw, .estudio_suggestion_source_payload)
   sources <- Filter(function(src) isTRUE(src$enabled), sources)
+  sources <- .estudio_suggestion_counts_from_snapshot(sources, s)
   survey_sources <- Filter(function(src) {
     src$kind %in% c("surveymonkey", "kobo") &&
       (.estudio_suggestion_key(src$role) %in% c("", "respuestas", "respuesta") ||
@@ -339,7 +355,7 @@
       platform <- rows[[1]]$kind
       response_counts <- vapply(rows, function(src) {
         value <- suppressWarnings(as.numeric(src$response_count)[1])
-        if (is.finite(value)) value else 0
+        if (is.finite(value)) value else NA_real_
       }, numeric(1))
       survey_input <- if (identical(platform, "surveymonkey")) {
         .estudio_suggestion_group_survey_input(rows, actor)
@@ -360,7 +376,8 @@
         label = sprintf("%s · %s", actor, if (identical(platform, "surveymonkey")) "SurveyMonkey" else "Kobo"),
         recommended_base_name = .estudio_suggestion_slug(actor, "base"),
         source_count = length(rows),
-        response_count = as.integer(sum(response_counts, na.rm = TRUE)),
+        # Sin conteo en ninguna fuente se manda NA: "0 respuestas" contradecía a Monitoreo.
+        response_count = if (all(is.na(response_counts))) NA_integer_ else as.integer(sum(response_counts, na.rm = TRUE)),
         importable = (identical(platform, "surveymonkey") && !is.null(survey_input)) ||
           (identical(platform, "kobo") && !is.null(kobo_input)),
         import_mode = if (identical(platform, "surveymonkey")) "surveymonkey_independent_sibling" else if (!is.null(kobo_input)) "kobo_independent_sibling" else "kobo_detected",

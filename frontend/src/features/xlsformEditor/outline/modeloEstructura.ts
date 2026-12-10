@@ -389,5 +389,7 @@ export function planMoverA(structure: BuilderStructure, desde: number, indice: n
 /** Subtítulo de la Estructura: «31 preguntas en 13 secciones». */
 export function subtituloEstructura(preguntas: number, secciones: number): string {
   const n = (v: number, uno: string, varios: string) => `${formatoConteo(v)} ${v === 1 ? uno : varios}`;
+  // Un formulario plano (sin grupos) no dice "en 0 secciones".
+  if (secciones <= 0) return n(preguntas, "pregunta", "preguntas");
   return `${n(preguntas, "pregunta", "preguntas")} en ${n(secciones, "sección", "secciones")}`;
 }
