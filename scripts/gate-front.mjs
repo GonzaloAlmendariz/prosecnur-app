@@ -38,6 +38,7 @@ const TRANSVERSALES = [
   "src/app/movimiento.contract.test.ts",           // transiciones de layout y animaciones sin motivo
   "src/app/microinteracciones.contract.test.ts",   // presión con nombre (--mov-press), sin escalas sueltas
   "src/app/anilloUnicoDeFoco.contract.test.ts",    // un solo anillo de foco: ninguna hoja suma halo al outline global
+  "src/app/tailwindConvivencia.contract.test.ts", // una clase propia que se llama como una utilidad de Tailwind
   "src/components/ModuleChrome.contract.test.ts",  // estados de navegación del chrome
   "src/components/toaster.contract.test.ts",       // avisos fuera del toaster
   "src/lib/teclado.contract.test.ts",              // atajos de teclado en conflicto

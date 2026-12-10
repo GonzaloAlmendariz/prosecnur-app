@@ -1,0 +1,86 @@
+/*
+ * Tailwind 4 junto al CSS propio de Prosecnur.
+ *
+ * - Sin preflight: el reseteo de la app es el de theme.css. Solo entran el tema
+ *   (variables que Tailwind emite cuando una utilidad las usa) y las utilidades.
+ * - Las utilidades viven en la capa `utilities`. Todo el CSS de la app está fuera
+ *   de capas, así que ante un empate gana siempre la app: una clase de Tailwind
+ *   no puede cambiar una superficie que ya tiene su estilo. Para que una utilidad
+ *   gane sobre un selector de la app hace falta el modificador `!` (`p-4!`).
+ * - Escanea solo src/. Ninguna clase propia puede llamarse como una utilidad
+ *   (`hidden`, `container`, `border`, ...): lo vigila
+ *   tailwindConvivencia.contract.test.ts. Las coincidencias que hoy genera el
+ *   escaneo salen de palabras sueltas en el código, no de clases que lleve un
+ *   elemento, así que no tocan ninguna superficie.
+ * - El tema mapea los tokens --pulso-* con `@theme inline`: `bg-primary` usa
+ *   `var(--pulso-primary)` en tiempo de ejecución, así que respeta el tono de
+ *   cada módulo y las variantes de densidad sin duplicar valores.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "../";
+
+@theme inline {
+  /* Escala de 4 px de branding/identity.json; no depende del tamaño de fuente raíz. */
+  --spacing: 4px;
+
+  --color-primary: var(--pulso-primary);
+  --color-primary-soft: var(--pulso-primary-soft);
+  --color-primary-border: var(--pulso-primary-border);
+  --color-primary-ring: var(--pulso-primary-ring);
+  --color-modulo: var(--module-accent);
+  --color-modulo-soft: var(--module-accent-soft);
+  --color-modulo-border: var(--module-accent-border);
+
+  --color-fondo: var(--pulso-bg);
+  --color-fondo-profundo: var(--pulso-bg-deep);
+  --color-superficie: var(--pulso-surface);
+  --color-superficie-2: var(--pulso-surface-2);
+  --color-superficie-3: var(--pulso-surface-3);
+  --color-superficie-elevada: var(--pulso-surface-raised);
+
+  --color-texto: var(--pulso-text);
+  --color-texto-suave: var(--pulso-text-soft);
+  --color-texto-tenue: var(--pulso-text-muted);
+  --color-texto-debil: var(--pulso-text-faint);
+
+  --color-borde: var(--pulso-border);
+  --color-borde-fuerte: var(--pulso-border-strong);
+
+  --color-exito: var(--pulso-success-fg);
+  --color-exito-fondo: var(--pulso-success-bg);
+  --color-exito-borde: var(--pulso-success-border);
+  --color-aviso: var(--pulso-warn-fg);
+  --color-aviso-fondo: var(--pulso-warn-bg);
+  --color-aviso-borde: var(--pulso-warn-border);
+  --color-peligro: var(--pulso-danger-fg);
+  --color-peligro-fondo: var(--pulso-danger-bg);
+  --color-peligro-borde: var(--pulso-danger-border);
+  --color-peligro-solido: var(--pulso-danger-solid);
+  --color-info: var(--pulso-info-fg);
+  --color-info-fondo: var(--pulso-info-bg);
+  --color-info-borde: var(--pulso-info-border);
+
+  --radius-control: var(--pulso-control-radius);
+  --radius-pulso: var(--pulso-radius);
+  --radius-chip: var(--pulso-radius-chip);
+  --radius-tarjeta: var(--pulso-radius-card);
+  --radius-panel: var(--pulso-radius-panel);
+
+  --shadow-baja: var(--pulso-shadow-low);
+  --shadow-suave: var(--pulso-shadow-soft);
+  --shadow-media: var(--pulso-shadow-med);
+  --shadow-alta: var(--pulso-shadow-high);
+  --shadow-popover: var(--pulso-shadow-popover);
+
+  --text-display: var(--pulso-type-display-size);
+  --text-kpi: var(--pulso-type-kpi-size);
+  --text-titulo: var(--pulso-type-title-size);
+  --text-subtitulo: var(--pulso-type-subtitle-size);
+  --text-cuerpo: var(--pulso-type-body-size);
+  --text-control: var(--pulso-type-control-size);
+  --text-leyenda: var(--pulso-type-caption-size);
+  --text-micro: var(--pulso-type-micro-size);
+}

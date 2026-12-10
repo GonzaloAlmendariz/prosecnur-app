@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import fs from "node:fs";
 import type { IncomingMessage } from "node:http";
 import path from "node:path";
@@ -217,6 +218,7 @@ export default defineConfig({
   plugins: [
     traceBuildModules(),
     react(),
+    tailwindcss(),
     injectPublicMetaTags(),
   ],
   base: normalizedBasePath,
