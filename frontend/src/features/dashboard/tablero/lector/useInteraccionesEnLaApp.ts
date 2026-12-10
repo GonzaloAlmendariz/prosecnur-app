@@ -25,7 +25,7 @@ import { rotulosDelBloque } from "../modelo/bases";
 
 export type InteraccionesEnLaApp = {
   /** Contenedor de la página: el clic en una categoría se escucha aquí. */
-  contenedor: RefObject<HTMLDivElement>;
+  contenedor: RefObject<HTMLDivElement | null>;
   /** Resaltado único para `PaginaRender` mientras no reciba uno por bloque. */
   resaltado: Resaltado;
   /** Resaltado de cada bloque (respeta "No afecta" y "Filtra"). */

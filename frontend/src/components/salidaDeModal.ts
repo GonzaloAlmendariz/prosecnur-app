@@ -189,8 +189,11 @@ export function useModalPropio<R extends HTMLElement = HTMLElement, P extends HT
   return { raiz, panel, seguirOrigen: () => seguir.current() };
 }
 
-/** Atributo `inert` para un nodo de React que sale (el tipo de JSX de React 18 no lo declara). */
-export const ATRIBUTOS_INERTES: Record<string, string> = { inert: "" };
+/**
+ * Atributo `inert` para un nodo de React que sale. React 19 lo trata como booleano: `inert=""` (lo que pedía
+ * React 18) ya no lo pone, así que va `true`.
+ */
+export const ATRIBUTOS_INERTES: { inert?: boolean } = { inert: true };
 
 /** `onAnimationEnd` que corta la retención solo cuando termina la animación del propio nodo, no la de un hijo. */
 export function alTerminarLaSalida(terminar: () => void) {

@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 // Las dos formas con las que el motor reemplaza al radar cuando tiene pocos criterios (o se piden): líneas y puntos
 // comparativos y barras comparativas. Una fila por criterio (3 a 8), dos tonos (apoyo y principal). Sin cifras: la maqueta
 // informa la naturaleza (M1). Los colores los resuelve glifoGrafico.css por clase. `filaY` es el único dueño de la

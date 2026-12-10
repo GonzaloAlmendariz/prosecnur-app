@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // QA del 19/11: los avisos de Aplicar entraban dos veces (al recibir la respuesta y al rehacerse el panel cuando
 // terminaba el trabajo) sin haber cambiado. Mata: un aviso que repite su entrada al volver a montarse.
-import { act, StrictMode } from "react";
+import { act, StrictMode, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SinRecodificarAviso } from "../features/codificacion/SinRecodificarAviso";

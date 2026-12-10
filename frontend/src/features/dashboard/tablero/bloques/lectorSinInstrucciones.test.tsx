@@ -4,7 +4,7 @@
  * "Sin cifra elegida") en la vista previa, en el tablero publicado y en una lámina; dónde se completa solo lo
  * dice el lienzo del editor.
  */
-import { act } from "react";
+import { act, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";

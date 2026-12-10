@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { AlertCircle, Check, CheckCircle2, Loader2, PencilLine } from "lucide-react";
 
 // Indicador de estado de autosave unificado entre Fases 3/4/5.

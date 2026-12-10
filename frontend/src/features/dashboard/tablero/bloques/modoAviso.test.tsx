@@ -6,7 +6,7 @@
  * casos de cada opción solo se muestran si R los manda (`mostrar_casos`). Lo
  * construido para el modo estricto sigue probado en los demás archivos.
  */
-import { act } from "react";
+import { act, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BloqueProps, CargaDeBloque } from "../modelo/contratoVista";

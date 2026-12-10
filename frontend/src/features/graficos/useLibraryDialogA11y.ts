@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 
-type FocusTargetRef = RefObject<HTMLElement>;
+type FocusTargetRef = RefObject<HTMLElement | null>;
 
 type LibraryDialogA11yOptions = {
-  searchRef: RefObject<HTMLInputElement>;
+  searchRef: RefObject<HTMLInputElement | null>;
   returnFocusRef?: FocusTargetRef | null;
   fallbackFocusRef: FocusTargetRef;
 };

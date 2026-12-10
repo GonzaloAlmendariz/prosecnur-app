@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 // Láminas de estructura dibujadas en su tamaño real (13,333 × 7,5 in) para `ComposicionLamina` (F6.2). No tienen ranuras
 // en el estándar: se dibujan desde la geometría del motor (api/R/lamina_identidad.R) con sus variantes —portada
 // centrada/izquierda/banda (23–25), índice arcos/facetas/círculos/bloques (31…), separador capítulo/subcapítulo (4, 5),

@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 // Íconos de los tipos de lámina (F6.1b). Fuente: docs/qa/inventario-iconos-recetario-2026-10-10.md.
 // - Los 22 tipos del recetario (capítulo 3) se dibujan desde las ranuras del estándar (ranurasEstandar.generated.ts)
 //   más sus rasgos: punto de población en la cabecera, cifras, renglones de texto.

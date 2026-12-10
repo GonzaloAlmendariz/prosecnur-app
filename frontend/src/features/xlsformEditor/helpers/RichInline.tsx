@@ -165,7 +165,7 @@ export function RichInline({
 
   return (
     <Tag
-      ref={ref as React.RefObject<HTMLElement>}
+      ref={ref as React.RefObject<HTMLElement | null>}
       role="textbox"
       aria-multiline={!singleLine}
       aria-label={ariaLabel}

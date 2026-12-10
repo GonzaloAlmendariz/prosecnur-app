@@ -6,7 +6,7 @@
  * Nada se calcula en el navegador: los tests comprueban que se escribe lo que
  * R trae y que lo que no trae no se dibuja.
  */
-import { act } from "react";
+import { act, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BloqueProps, CargaDeBloque } from "../modelo/contratoVista";

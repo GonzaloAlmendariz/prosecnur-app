@@ -94,7 +94,7 @@ type PropsPanel = Props & {
   id: string;
   abierto: boolean;
   propsPanel: { "data-pulso-panel": string };
-  ancla: RefObject<HTMLButtonElement>;
+  ancla: RefObject<HTMLButtonElement | null>;
   enfocarAlAbrir: MutableRefObject<boolean>;
   onCerrar: (devolverFoco: boolean) => void;
 };
@@ -271,7 +271,7 @@ function useMontadoConSalida(abierto: boolean, ms: number): boolean {
 }
 
 /** Bajo el botón (o, sin botón visible, bajo la barra del visor), contenido en la ventana (`posicionPanelGuias`). */
-function usePosicionBajo(ancla: RefObject<HTMLElement>, activo: boolean): { estilo: CSSProperties; anclado: PosicionPanel["anclado"] | null } {
+function usePosicionBajo(ancla: RefObject<HTMLElement | null>, activo: boolean): { estilo: CSSProperties; anclado: PosicionPanel["anclado"] | null } {
   const [estilo, setEstilo] = useState<CSSProperties>({});
   const [anclado, setAnclado] = useState<PosicionPanel["anclado"] | null>(null);
   useLayoutEffect(() => {

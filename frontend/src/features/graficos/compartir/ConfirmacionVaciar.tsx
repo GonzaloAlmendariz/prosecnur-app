@@ -6,7 +6,7 @@ import type { KeyboardEvent, RefObject } from "react";
 import { ConfirmacionCompartir } from "./ConfirmacionCompartir";
 import type { ControlVaciar } from "./useVaciarPlan";
 
-export function ConfirmacionVaciar({ control, retornoRef }: { control: ControlVaciar; retornoRef: RefObject<HTMLElement> }) {
+export function ConfirmacionVaciar({ control, retornoRef }: { control: ControlVaciar; retornoRef: RefObject<HTMLElement | null> }) {
   const volver = () => retornoRef.current?.focus();
   const cancelar = () => { control.cancelar(); volver(); };
   const alTeclear = (e: KeyboardEvent<HTMLDivElement>) => {

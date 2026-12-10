@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 /**
  * E7 · intuitividad de Muestra general y Acreditación: Método pinta sólo lo
  * que la técnica consume (G2), los avisos del motor van junto al campo y al n

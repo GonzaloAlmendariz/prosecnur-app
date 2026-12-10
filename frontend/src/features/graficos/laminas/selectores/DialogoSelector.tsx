@@ -26,7 +26,7 @@ type Props = {
   titulo: string;
   descripcion: string;
   /** Lo que recibe el foco al abrir (la opción elegida de la primera columna). */
-  focoInicialRef: RefObject<HTMLInputElement>;
+  focoInicialRef: RefObject<HTMLInputElement | null>;
   /** Campo de búsqueda en la cabecera, entre el título y el botón de cerrar (opcional). */
   buscador?: ReactNode;
   /** Una acción de la cabecera, tras el buscador («Armar el resumen ejecutivo»). */
@@ -59,7 +59,7 @@ export function DialogoSelector({
   const destinoRef = useRef(destinoAlCerrar);
   destinoRef.current = destinoAlCerrar;
   // Una ref que se lee al cerrar: el hook la consulta después de la navegación que cierra el panel.
-  const retornoRef = useMemo<RefObject<HTMLElement>>(() => ({ get current() { return destinoRef.current?.() ?? null; } }), []);
+  const retornoRef = useMemo<RefObject<HTMLElement | null>>(() => ({ get current() { return destinoRef.current?.() ?? null; } }), []);
   const a11y = useLibraryDialogA11y({ searchRef: focoInicialRef, returnFocusRef: retornoRef, fallbackFocusRef: anclaRef });
   // Las composiciones dibujadas llevan el título y el acento del formato vigente (ACNUR, no el coral de Pulso).
   const estilo = useFormatoVigente();

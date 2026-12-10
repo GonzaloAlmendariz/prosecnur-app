@@ -5,7 +5,7 @@
 // viewBox 24, trazo 1,5, todo en `currentColor` y un único acento que el contexto enciende (iconoTipo.css).
 // Tipo desconocido → marco con ranura punteada; nunca lucide.
 
-import { useId } from "react";
+import { useId, type JSX } from "react";
 import { dibujoGrafico } from "./iconosGrafico";
 import { dibujoLamina } from "./iconosLamina";
 import { Marco, RanuraPunteada } from "./rasgosLamina";

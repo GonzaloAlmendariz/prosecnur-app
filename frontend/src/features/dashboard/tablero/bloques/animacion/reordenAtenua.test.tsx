@@ -14,7 +14,7 @@ function Lista({ orden }: { orden: string[] }) {
   return (
     <ol>
       {orden.map((k) => (
-        <li key={k} data-k={k} ref={(el) => (el ? filas.current.set(k, el) : filas.current.delete(k))}>
+        <li key={k} data-k={k} ref={(el) => { if (el) filas.current.set(k, el); else filas.current.delete(k); }}>
           {k}
         </li>
       ))}

@@ -22,7 +22,7 @@ export function origenDelClic(destino: EventTarget | null): string | null {
   return destino.closest(".tb-celda[data-bloque]")?.getAttribute("data-bloque") ?? null;
 }
 
-export function useClicDelLector(contenedor: RefObject<HTMLElement>, puntero: Resaltado, alClic: ClicEnCategoria | null): void {
+export function useClicDelLector(contenedor: RefObject<HTMLElement | null>, puntero: Resaltado, alClic: ClicEnCategoria | null): void {
   const actual = useRef({ puntero, alClic });
   actual.current = { puntero, alClic };
   // El contenedor puede montarse después (la página del lector aparece al entrar en la Vista previa):

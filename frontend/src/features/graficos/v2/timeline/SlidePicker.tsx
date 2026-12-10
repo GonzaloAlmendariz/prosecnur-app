@@ -113,8 +113,8 @@ export type SlidePickerProps = {
   open: boolean;
   onClose: () => void;
   panel: ControlPanel;
-  returnFocusRef: RefObject<HTMLButtonElement>;
-  fallbackFocusRef: RefObject<HTMLElement>;
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
+  fallbackFocusRef: RefObject<HTMLElement | null>;
 };
 
 export function SlidePicker({
@@ -925,7 +925,7 @@ export function SlidePickerTrigger({
   triggerRef,
 }: {
   onOpen: () => void;
-  triggerRef: RefObject<HTMLButtonElement>;
+  triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
   return (
     <PulsoButton

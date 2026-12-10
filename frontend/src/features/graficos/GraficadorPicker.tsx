@@ -102,8 +102,8 @@ export default function GraficadorPicker({
   onPick?: (meta: GraficadorMetadata) => void;
   onCancel: () => void;
   panel: ControlPanel;
-  returnFocusRef?: RefObject<HTMLButtonElement>;
-  fallbackFocusRef: RefObject<HTMLElement>;
+  returnFocusRef?: RefObject<HTMLButtonElement | null>;
+  fallbackFocusRef: RefObject<HTMLElement | null>;
 }) {
   const { registry, loading, error } = useGraficosRegistry();
   const { state, sessionId } = useSession();

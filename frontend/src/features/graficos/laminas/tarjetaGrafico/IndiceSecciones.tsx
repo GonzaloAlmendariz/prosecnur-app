@@ -8,7 +8,7 @@ import { IndicePlegables } from "./IndicePlegables";
 
 const ENTRADAS = SECCIONES_TARJETA.map((s) => ({ clave: s, rotulo: ROTULO_INDICE[s], titulo: TITULO_GRUPO[s] }));
 
-export function IndiceSecciones({ tarjeta }: { tarjeta: RefObject<HTMLElement> }) {
+export function IndiceSecciones({ tarjeta }: { tarjeta: RefObject<HTMLElement | null> }) {
   const abrir = useLaminasUi((s) => s.abrirSeccionTarjeta);
   return (
     <IndicePlegables tarjeta={tarjeta} entradas={ENTRADAS} etiqueta="Secciones del gráfico"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "../../vendor/lucide-react";
 import { VariableInstrumento } from "../../api/client";

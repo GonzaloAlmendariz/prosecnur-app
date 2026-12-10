@@ -2,7 +2,7 @@
 // G2 de la segunda pasada de Gráficos (2026-11-14): "Plan portátil" y "Exportar o importar secciones" montan el Dialog
 // del kit (capa de modal, no la de la barra del informe) y sus acciones viven en el pie fijo, no bajo el pliegue del
 // cuerpo con el pie vacío. Fuera del diálogo (el popover del Editor anterior) las acciones siguen en su lugar.
-import { act, createRef } from "react";
+import { act, createRef, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";

@@ -96,6 +96,6 @@ export function useMarcoSeleccion({ rejilla, rects, escala, seleccion, alSelecci
 }
 
 /** El rectángulo del marco: oculto en reposo; el gesto le escribe lugar y tamaño (`useMarcoSeleccion`). */
-export function MarcoSeleccion({ nodo }: { nodo: RefObject<HTMLDivElement> }) {
+export function MarcoSeleccion({ nodo }: { nodo: RefObject<HTMLDivElement | null> }) {
   return <div ref={nodo} className="tablero-marco-seleccion" aria-hidden="true" hidden />;
 }

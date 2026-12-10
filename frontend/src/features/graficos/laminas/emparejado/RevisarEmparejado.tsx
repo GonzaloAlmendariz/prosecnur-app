@@ -49,7 +49,7 @@ type Props = {
   fuentes: readonly FuenteVariables[];
   /** Escribe los temas en el payload del contraste. */
   onTemas: (temas: TemaPublicos[]) => void;
-  retorno: RefObject<HTMLElement>;
+  retorno: RefObject<HTMLElement | null>;
 };
 
 const FILTROS: readonly FiltroEmparejado[] = ["todas", "por_confirmar", "sin_par"];

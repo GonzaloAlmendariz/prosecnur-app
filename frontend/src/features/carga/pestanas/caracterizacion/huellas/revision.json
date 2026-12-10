@@ -1,22 +1,22 @@
 {
   "una-base_con-insumos_revision": {
-    "marcado": "3b1a36c4389a2e76154b271c84139d11e8d069cd36d37b4dd19d4fa0bd37449a",
+    "marcado": "1e77be9df66b21dac3e1db95678116e1613aa0cda1d6f40dba4fd3bf226e3886",
     "pedidos": "dcfff690f09f91dffe5bedf03c93e611c3b798e113158cf5de308c45663e0b41"
   },
   "una-base_revision_columnas-incorporar": {
-    "marcado": "35e1b6a5ce28749586339e1a6657769ac98b2d41128db65d2db09148ee4a9911",
+    "marcado": "058458bcc0a031bc4e97b66f13970e5318461f20abe01e2f46a5397ad5c543f3",
     "pedidos": "dc48b5c55b72d535af8182b8f487cf39deef1277997e202b70be446fc03058a6"
   },
   "una-base_revision_con-pendientes": {
-    "marcado": "b879cd6d79c2987cd491b5e7b60903a3a7f785b3a6b5ef86f3b9c60f8e2853a9",
+    "marcado": "c886cc34e4796f36197c8e3eeb4d2886dec560a65dd4241acb4f6859e904ede1",
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_revision_dialogo-de-mapeo": {
-    "marcado": "087facc934f54d66ff2c448019c25a4e3d7888ef341e1e159bae0e9849acb47c",
+    "marcado": "69ff44806c5049dcf04e765ad9711a776328c0312dc5f81b7c89fec3cde6676d",
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_revision_lista": {
-    "marcado": "9fc994473065088eb41fb3f231685b2654141ed60d9ec3ff8f5e4ca558abfdf6",
+    "marcado": "ff3076a2240a05b2d396b8edcce34b14d92e3d3720bb1fef4457dfe80c04e823",
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_sin-archivos_revision": {
@@ -24,19 +24,19 @@
     "pedidos": "d65ce24193d0313f4beb2688d9448844ad733a2f0cc4c5efa3ea96dde5d48bc6"
   },
   "varias_integradas_revision": {
-    "marcado": "7d5c5f36deee20f8ab7bc75e9accf2ec0476af6708dbf0f044de5509663844c3",
+    "marcado": "cb445271beba8c869cb91c732c23d34dad7ed57db5a116b8351100ac9c47f322",
     "pedidos": "7d5ff1f31a097521bafe4b7b7dfa39547784f10a47a43005a03b88faa790c508"
   },
   "varias_separadas_revision": {
-    "marcado": "6af3c89cccea6cd47701d68562fc12e0d4daf1ddbd2a1d3bf727e2c2bae8db81",
+    "marcado": "7e64a9dbc06480473db2662c8ac432bcc7ccac8a549f1006fe3a330644e3a302",
     "pedidos": "67350f9f68c9932bd9c60583b3e0c5a085e224e92a71573c2d343ff16040f1c6"
   },
   "varias_separadas_revision_con-pendientes": {
-    "marcado": "1d9eba4f33271dd359f9baf1b5987e6ec8dd9fc1b6a6cf178c617b1b0fcf05fc",
+    "marcado": "56484fd0cfa4f798fbc85cbf46e6259f92ff90afb7bfbad3cf07f64394ba833a",
     "pedidos": "05ad91e942aef82943673eb3cd21119ce169c9eebdfafd03e739ae9cad630652"
   },
   "varias_separadas_revision_lista": {
-    "marcado": "340a68de20a55cee4fc6e69027bd26d9f778bee748b77d01ed82c62b16b64f7b",
+    "marcado": "731e6ca8521bd77b1ad485c5953531cca51c3676618062441618b0b25db3be3d",
     "pedidos": "05ad91e942aef82943673eb3cd21119ce169c9eebdfafd03e739ae9cad630652"
   },
   "varias_sin-bases_revision": {

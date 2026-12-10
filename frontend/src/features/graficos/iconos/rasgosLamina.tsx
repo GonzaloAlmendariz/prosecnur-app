@@ -3,7 +3,7 @@
 // acento único: cada ícono tiene exactamente un grupo de acento, que agrupa UN rasgo (marco, punto de población,
 // cifras, ranura activa o la categoría mayor de un gráfico).
 
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 import { MARCO, PUNTO_POBLACION, RASGO_MINIMO, TITULO, TONO, type RanuraIcono } from "./geometriaLamina";
 
 const TRAZO = RASGO_MINIMO;

@@ -84,7 +84,7 @@ type Props = {
   onAbrirAjustes: () => void;
   ajustesAbiertos: boolean;
   onVerAvisos: () => void;
-  ajustesRef: RefObject<HTMLButtonElement>;
+  ajustesRef: RefObject<HTMLButtonElement | null>;
   estructuraAbierta: boolean;
   onAlternarEstructura: () => void;
   /** Tira de miniaturas, bajo el lienzo. */

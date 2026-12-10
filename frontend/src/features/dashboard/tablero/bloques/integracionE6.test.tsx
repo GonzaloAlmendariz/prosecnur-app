@@ -9,7 +9,7 @@
  * - el mapa dice la causa cuando los contornos no llegan;
  * - rótulos del mapa: en un mapa angosto el que pisa al vecino va numerado.
  */
-import { act } from "react";
+import { act, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { contextoDeBloque, type BloqueProps, type CargaDeBloque, type ContextoDeBloque, type ListasDePreguntas } from "../modelo/contratoVista";

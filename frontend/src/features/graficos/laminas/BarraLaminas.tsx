@@ -313,7 +313,7 @@ function MenuMas({ undo, redo, compartir, vaciar, onIrEstilo, onDiferencias, dis
   onIrEstilo: () => void;
   /** «Diferencias del informe» (ADR 0128): la revisión en lote de las láminas con cruce, `?panel=diferencias`. */
   onDiferencias: () => void;
-  disparadorRef: RefObject<HTMLButtonElement>;
+  disparadorRef: RefObject<HTMLButtonElement | null>;
 }) {
   const [abierto, setAbierto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 // Glifos de los graficadores de indicadores (F3.4, ADR 0153 §5), en el lienzo de 160 × 100 de glifosGrafico.tsx y con
 // sus mismas clases de tono (glifoGrafico.css). Archivo propio para no hacer crecer el de los demás tipos; se mezcla en
 // GLIFOS con una línea.

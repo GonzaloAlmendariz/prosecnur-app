@@ -113,7 +113,7 @@ export function leyendaAlLado(ancho: number): boolean {
  * existe, no solo al montar el bloque. Medido solo al montar, una dona que se montó cargando nunca se medía y se dibujaba
  * distinta según cómo se llegó a ella.
  */
-function useCaja(): [RefObject<HTMLDivElement>, (el: HTMLDivElement | null) => void, { w: number; h: number }] {
+function useCaja(): [RefObject<HTMLDivElement | null>, (el: HTMLDivElement | null) => void, { w: number; h: number }] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const poner = useCallback((n: HTMLDivElement | null) => {
@@ -155,7 +155,7 @@ export function arcosDelCuadro(orden: readonly string[], largos: ReadonlyMap<str
 }
 
 /** El rótulo del centro solo se escribe si cabe entero en sus dos líneas; si no, el centro lleva solo la cifra. */
-function useCentroCabe(rotulo: string | null, w: number, h: number): [RefObject<HTMLElement>, boolean] {
+function useCentroCabe(rotulo: string | null, w: number, h: number): [RefObject<HTMLElement | null>, boolean] {
   const ref = useRef<HTMLElement>(null);
   const [cabe, setCabe] = useState(true);
   useLayoutEffect(() => {

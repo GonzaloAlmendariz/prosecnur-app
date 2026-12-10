@@ -2,7 +2,7 @@
 // (glifoGrafico.css), para las tarjetas y el detalle del selector «¿Qué gráfico?» y para las ranuras de
 // `ComposicionLamina`. No es una captura ni un ícono agrandado: los íconos de 16–24 px viven en IconoTipo.
 
-import { useId, type CSSProperties } from "react";
+import { useId, type CSSProperties, type JSX } from "react";
 import { dibujoGlifo, GLIFO, type OpcionesGlifo } from "./glifosGrafico";
 import "../../../app/tokens-datos.css";
 import "./glifoGrafico.css";

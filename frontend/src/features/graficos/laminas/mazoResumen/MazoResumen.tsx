@@ -43,7 +43,7 @@ export function MazoResumen({ posicion, cerrar }: Props) {
   const mazo = useMazoResumen(panel.abierto);
   const ui = useMazoResumenUi();
   // Se resuelve al cerrar, con la lámina que quedó en pantalla (quien abrió el panel pudo desmontarse).
-  const retorno = useMemo<RefObject<HTMLElement>>(() => ({ get current() { return destinoAlCerrarEnDocumento(null); } }), []);
+  const retorno = useMemo<RefObject<HTMLElement | null>>(() => ({ get current() { return destinoAlCerrarEnDocumento(null); } }), []);
 
   const miniaturas = useMiniaturasMazo(mazo.propuestas, mazo.scope, panel.abierto && !mazo.cargando && !mazo.error);
   const idLateral = `${useId()}-lateral`;
