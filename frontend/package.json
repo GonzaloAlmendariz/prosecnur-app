@@ -44,6 +44,8 @@
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.14.2",
     "@types/plotly.js-dist-min": "^2.3.4",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "html-to-image": "^1.11.13",
     "katex": "^0.16.47",
     "lucide-react": "^1.17.0",
