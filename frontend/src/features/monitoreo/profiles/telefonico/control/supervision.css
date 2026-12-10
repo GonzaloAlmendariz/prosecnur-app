@@ -821,7 +821,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: var(--pulso-type-body-size, 13px);
+  font-size: var(--pulso-type-body-size);
   color: var(--pulso-text-soft);
 }
 
@@ -837,7 +837,7 @@
   height: 20px;
   border-radius: 999px;
   border: 1px solid var(--pulso-border);
-  font-size: 11px;
+  font-size: var(--pulso-type-micro-size);
   font-variant-numeric: tabular-nums;
 }
 

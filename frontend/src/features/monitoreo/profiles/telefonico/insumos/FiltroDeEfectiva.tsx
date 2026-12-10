@@ -1,4 +1,4 @@
-// Filtro de efectiva del telefónico (Insumos › Llave y filtros). Cada condición se lee como una frase,
+// Filtro de efectiva del telefónico (Insumos › Reglas). Cada condición se lee como una frase,
 // "Cuenta si [pregunta] es [valor]", con lo que queda a su derecha; el total va una vez al pie. Misma
 // gramática que el armador de condiciones del editor de formularios: las condiciones se unen con "y".
 // Salió de `TelefonicoMonitoreoPage.tsx` (8 dic 2026) sin cambiar el filtro ni su contrato con el backend.

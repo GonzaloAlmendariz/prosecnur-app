@@ -1,5 +1,5 @@
 /**
- * Insumos › Llave y filtros del telefónico: con qué columna cruza cada
+ * Insumos › Reglas del telefónico: con qué columna cruza cada
  * respuesta con la hoja y cómo cruzaron las efectivas de este corte.
  *
  * La llave se lee, no se edita: las columnas candidatas viven en

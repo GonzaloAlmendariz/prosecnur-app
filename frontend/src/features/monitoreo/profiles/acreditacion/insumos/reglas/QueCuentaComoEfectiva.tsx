@@ -35,7 +35,7 @@ export function QueCuentaComoEfectiva({
           <ul className="acr-rg-frases">{frases.map((frase) => <li key={frase}>{frase}</li>)}</ul>
         ) : <Alert kind="info">El estudio no declara reglas de rechazo ni filtros: cuenta toda respuesta completa.</Alert>}
         <div>
-          <span className="acr-av-antetitulo">Duración válida</span>
+          <span className="acr-av-antetitulo">Umbrales de calidad: duración</span>
           <div className="acr-rg-duracion">
             <label>
               <span>Mínima</span>

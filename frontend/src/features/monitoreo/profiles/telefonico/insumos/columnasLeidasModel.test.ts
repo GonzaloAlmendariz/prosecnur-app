@@ -42,7 +42,7 @@ describe("Columnas que se leen (mapeo editable del telefónico)", () => {
     expect(de("telefono")).toMatchObject({ columna: "Teléfono 1", estado: "encontrada", sourceId: "hoja" });
     // La plataforma informa, no se elige aquí.
     expect(de("fecha")).toMatchObject({ columna: "_submission_time", estado: "encontrada", sourceId: "" });
-    expect(de("CodPulso")).toMatchObject({ estado: "declarada", dondeSeDeclara: "Llave y filtros" });
+    expect(de("CodPulso")).toMatchObject({ estado: "declarada", dondeSeDeclara: "Reglas" });
     expect(de("llave").estado).toBe("declarada");
     expect(de("cuota:Región").estado).toBe("declarada");
   });

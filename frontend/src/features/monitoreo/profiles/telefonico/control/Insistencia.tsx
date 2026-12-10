@@ -1,3 +1,5 @@
+import { PulsoButton } from "../../../../../components/PulsoButton";
+import { useIrA } from "../navegacion/useIrA";
 import { useMemo } from "react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
 import { ColaDeInsistencia } from "../../../core/ColaDeInsistencia";
@@ -57,6 +59,7 @@ export function Insistencia({
 }) {
   const estado = useMemo(() => estadoDeInsistencia(reports), [reports]);
   const hayRotulo = useHayRotulo();
+  const irA = useIrA();
   const casos = useMemo(
     () => (estado.clave === "lista" ? conDiasAlCorte(estado.casos, state?.synced_at) : []),
     [estado, state?.synced_at],
@@ -67,6 +70,7 @@ export function Insistencia({
         {hayRotulo ? <RotuloDePestana /> : <span className="mon-cola-antetitulo">Insistencia</span>}
         <strong>Sin hoja de barrido</strong>
         <p>Conecta la hoja de barrido en Insumos, Fuentes.</p>
+        <PulsoButton variant="secondary" size="sm" onClick={() => irA("insumos", "fuentes")}>Ir a Fuentes</PulsoButton>
       </section>
     );
   }
