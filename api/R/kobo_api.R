@@ -530,7 +530,16 @@ kobo_api_fetch_assets <- function(token,
             ""
         )[1],
         date_modified = as.character(item$date_modified %||% item$dateModified %||% "")[1],
-        deployment_active = isTRUE(item$deployment__active %||% item$deployment_active %||% FALSE)
+        deployment_active = isTRUE(item$deployment__active %||% item$deployment_active %||% FALSE),
+        # Envíos y último envío: la lista de Kobo ya los trae, y son lo que distingue el formulario en campo de
+        # sus copias de prueba al elegirlo por primera vez. NA y "" cuando la cuenta no los publica.
+        submission_count = suppressWarnings(as.integer(
+          (item$deployment__submission_count %||% item$submission_count %||% NA_integer_)[1]
+        )),
+        last_submission_time = {
+          ultimo <- as.character((item$deployment__last_submission_time %||% item$last_submission_time %||% "")[1])
+          if (is.na(ultimo)) "" else ultimo
+        }
       )
     }
     next_value <- trimws(as.character(payload[["next"]] %||% "")[1])

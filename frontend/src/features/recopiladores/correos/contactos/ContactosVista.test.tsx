@@ -44,6 +44,7 @@ function pagina(total: number, extra: Partial<Record<string, unknown>> = {}): Pa
       nombre: `Persona ${i + 1}`,
       estado: i === 0 ? "repetido" : "efectivo",
       tiene_enlace: i % 2 === 0,
+      codigo: i % 2 === 0 ? `Ab3dE9xY${String(i).padStart(2, "0")}` : "",
       respondio: i % 3 === 0,
       valores: { carrera: i % 2 ? "Derecho" : "Medicina", sexo: i % 2 ? "F" : "M", anio: "2020" },
     })),
@@ -169,15 +170,34 @@ describe("sin jerga en pantalla", () => {
   it("el guardián encuentra los archivos que vigila", () => {
     expect(archivos.length).toBeGreaterThan(10);
   });
+  // RecorridoDelCodigo explica el código personal y dice, a propósito, los otros nombres con que aparece (token,
+  // variable personalizada): es el glosario, no jerga suelta (pedido de Gonzalo, 2026-12-10).
+  const GLOSARIO = "RecorridoDelCodigo.tsx";
   it.each(archivos)("%s", (archivo) => {
     const fuente = fs.readFileSync(path.join(aqui, archivo), "utf8");
-    expect(jergaVisibleEn(fuente, ["token", "custom variable", "variable personalizada", "t=", "payload", "endpoint", "backend"]))
-      .toEqual([]);
+    const vetadas = archivo === GLOSARIO
+      ? ["custom variable", "payload", "endpoint", "backend"]
+      : ["token", "custom variable", "variable personalizada", "t=", "payload", "endpoint", "backend"];
+    expect(jergaVisibleEn(fuente, vetadas)).toEqual([]);
   });
 
   it("ni en lo que se pinta", () => {
-    const html = pintar({ lista: pagina(5), perfil: perfil(2, 4) }).replace(/<[^>]+>/g, " ");
+    // Fuera del recorrido del código personal, que es el único que nombra los otros nombres a propósito.
+    const pintado = pintar({ lista: pagina(5), perfil: perfil(2, 4) });
+    expect(pintado).toContain('data-testid="contactos-recorrido-codigo"');
+    const html = pintado
+      .replace(/<section class="rec-contactos-codigo-recorrido"[\s\S]*?<\/section>/, " ")
+      .replace(/<[^>]+>/g, " ");
     expect(html).not.toMatch(/\btoken\b|custom variable|\bt=/i);
+  });
+
+  it("el código personal se nombra igual en la lista y en su recorrido, con un código real de la lista", () => {
+    const pintado = pintar({ lista: pagina(5), perfil: perfil(2, 4) });
+    expect(pintado).toContain(">Código personal</th>");
+    expect(pintado).toContain("<code>Ab3dE9xY00</code>");
+    const recorrido = /<section class="rec-contactos-codigo-recorrido"[\s\S]*?<\/section>/.exec(pintado)?.[0] ?? "";
+    expect(recorrido).toContain("?t=Ab3dE9xY00");
+    expect(recorrido).not.toContain("es un ejemplo");
   });
 });
 

@@ -8,7 +8,9 @@
       "name": "Encuesta uno",
       "asset_type": "survey",
       "version_id": "v1",
-      "deployment__active": true
+      "deployment__active": true,
+      "deployment__submission_count": 412,
+      "deployment__last_submission_time": "2026-12-09T15:20:11.000000Z"
     },
     {
       "uid": "aLibraryNoise",

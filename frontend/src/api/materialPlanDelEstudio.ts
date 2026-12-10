@@ -42,6 +42,11 @@ export type EnvioDelPlan = {
   enviados: number | null;
   /** Cuántas campañas de Mailchimp lo enviaron (grupos A y B de una prueba de horarios: 2). */
   grupos: number;
+  /**
+   * Cómo se sabe que salió: "id" por el registro envío y campaña de Mailchimp; "orden" porque, sin registro de la
+   * app en ese público, la ronda de Mailchimp de su lugar por fecha ocupa este envío; null si no salió.
+   */
+  conciliadoPor: "id" | "orden" | null;
   efectividad: Efectividad | null;
 };
 
@@ -139,6 +144,7 @@ function normalizarEnvio(x: unknown): EnvioDelPlan | null {
     enviadoAt: texto(x.enviado_at),
     enviados: entero(x.enviados),
     grupos: entero(x.grupos) ?? 0,
+    conciliadoPor: texto(x.conciliado_por) === "orden" ? "orden" : texto(x.conciliado_por) === "id" ? "id" : null,
     efectividad: normalizarEfectividad(x.efectividad),
   };
 }

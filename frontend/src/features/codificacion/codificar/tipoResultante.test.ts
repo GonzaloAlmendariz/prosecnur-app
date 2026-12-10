@@ -18,7 +18,7 @@ describe("tipoResultanteActivo", () => {
   });
 
   test("una abierta sin códigos está por definir; con códigos, única hasta que una respuesta lleve dos", () => {
-    expect(tipoResultanteActivo({ parent: "p21", tipo: "text" }, "solitaria", [g("1", [])])).toMatchObject({ tipo: null, rotulo: "Por definir" });
+    expect(tipoResultanteActivo({ parent: "p21", tipo: "text" }, "solitaria", [g("1", [])])).toMatchObject({ tipo: null, rotulo: "Tipo por definir" });
     expect(tipoResultanteActivo({ parent: "p21", tipo: "text" }, "solitaria", [g("1", ["a"]), g("2", ["b"])])).toEqual({
       tipo: "unica",
       rotulo: "Única",
@@ -37,8 +37,11 @@ describe("tipoResultanteActivo", () => {
 describe("la lista de preguntas", () => {
   test("una abierta con códigos no dice su tipo: depende de sus casos", () => {
     expect(tipoResultanteDeLista({ parent: "p9", tipo: "text", n_codificadas: 3 }, "solitaria")).toBeNull();
-    expect(tipoResultanteDeLista({ parent: "p9", tipo: "text", n_codificadas: 0 }, "solitaria")).toMatchObject({ rotulo: "Por definir" });
+    expect(tipoResultanteDeLista({ parent: "p9", tipo: "text", n_codificadas: 0 }, "solitaria")).toMatchObject({ rotulo: "Tipo por definir" });
     expect(origenDeLista({ parent: "D1", tipo: "select_multiple" }, "pareja-sm")).toBe("Otro de D1");
     expect(origenDeLista({ parent: "p9", tipo: "text" }, "solitaria")).toBe("Abierta");
+    // Un "Otro" sin unir a su pregunta lo dice: sus respuestas todavía no pueden ir a las opciones de la pregunta.
+    expect(origenDeLista({ parent: "Where_spent_cash_details_other", tipo: "text" }, "solitaria")).toBe('"Otro" sin unir');
+    expect(origenDeLista({ parent: "p12b", tipo: "text", parent_label: "Otro, por favor especificar" }, "solitaria")).toBe('"Otro" sin unir');
   });
 });

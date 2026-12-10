@@ -154,7 +154,7 @@ export function GrupoCodificacionCard({
           {vacia ? null : (
             <span className="pulso-cc-codigo-enlaces">
               <PulsoButton variant="link" size="sm" aria-expanded={abierto === "respuestas"} onClick={() => alternar("respuestas")}>
-                Respuestas
+                Ver respuestas
               </PulsoButton>
               <PulsoButton variant="link" size="sm" aria-expanded={abierto === "parecidas"} onClick={() => alternar("parecidas")}>
                 Parecidas
@@ -186,7 +186,8 @@ export function GrupoCodificacionCard({
               </PulsoButton>
             )}
             {codigo.numero ? (
-              <kbd className="pulso-cc-codigo-tecla" title={`Tecla ${codigo.numero}: asigna las respuestas elegidas a este código`}>{codigo.numero}</kbd>
+              // La tecla se nombra: un número suelto al pie repetía el de la ficha y no decía para qué servía.
+              <kbd className="pulso-cc-codigo-tecla" title={`Tecla ${codigo.numero}: asigna las respuestas elegidas a este código`}>Tecla {codigo.numero}</kbd>
             ) : null}
           </span>
         </footer>
