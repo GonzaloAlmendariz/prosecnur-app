@@ -116,6 +116,14 @@ test_that("la lectura usa sólo GET, guarda tokens y no correos, y reutiliza los
   llamadas$paths <- character(0)
   .mcm_leer(.mcmt_key, "L1", previo = snap, tokens_por_correo = c(e1 = "zz1", e2 = "zz2", e3 = "zz3", e4 = "zz4", e5 = "zz5"))
   expect_true(any(grepl("sent-to", llamadas$paths)))
+  # Revisado con ese mapa, un envío de otro estudio no se vuelve a releer en cada actualización.
+  revisado <- .mcm_leer(.mcmt_key, "L1", previo = snap, tokens_por_correo = c(x9 = "otro0000001"))
+  llamadas$paths <- character(0)
+  .mcm_leer(.mcmt_key, "L1", previo = revisado, tokens_por_correo = c(x9 = "otro0000001"))
+  expect_false(any(grepl("sent-to", llamadas$paths)))
+  # Un correo en dos campañas con tokens distintos: el token de la ficha que ya es del estudio se respeta.
+  snap_doble <- .mcm_leer(.mcmt_key, "L1", tokens_por_correo = c(e1 = "tk0009", e1 = "tk0001"))
+  expect_identical(snap_doble$personas$token[[1]], "tk0001")
 
   # Segunda lectura con los mismos reportes: no vuelve a bajar destinatarios.
   llamadas$paths <- character(0)
