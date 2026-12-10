@@ -25,6 +25,7 @@ import { textoDelResultado } from "./modeloContactos";
 import { useContactosStore } from "./store";
 import { useRevisionDelFormularioKobo } from "./useRevisionDelFormularioKobo";
 import { ConectarKobo } from "../ruta/ConectarKobo";
+import { RecorridoDelCodigo } from "./RecorridoDelCodigo";
 
 type Props = {
   efectivos: number;
@@ -62,6 +63,8 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
   const setVariable = useContactosStore((s) => s.setVariableDelEnlace);
   const setPlataforma = useContactosStore((s) => s.setPlataformaDelEnlace);
   const setFormulario = useContactosStore((s) => s.setFormularioDelEnlace);
+  // Un código real de la página de la lista, para que el recorrido muestre uno de verdad.
+  const ejemplo = useContactosStore((s) => s.lista?.rows.find((f) => f.codigo)?.codigo ?? null);
   const kobo = enlace.plataforma === "kobo";
   // Conectar Kobo aquí mismo (antes remitía a Configuración › Conexiones) vuelve a leer los formularios.
   const [vuelta, setVuelta] = useState(0);
@@ -85,7 +88,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
         <Link2 size={16} aria-hidden />
         Enlace personal a la encuesta
       </h2>
-      <p className="rec-contactos-nota">Cada persona recibe su propio enlace; así se sabe quién respondió.</p>
+      <p className="rec-contactos-nota">Cada persona recibe su propio enlace, con su código personal al final; así se sabe quién respondió.</p>
       <form className="rec-contactos-enlace-form" onSubmit={enviar}>
         <div className="rec-contactos-enlace-plataforma">
           <span id="rec-contactos-enlace-plataforma" className="rec-contactos-etiqueta">Encuesta en</span>
@@ -136,7 +139,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
             </label>
           )}
           <label className="rec-contactos-enlace-campo rec-contactos-enlace-campo--variable">
-            <span className="rec-contactos-etiqueta">{kobo ? "Campo" : "Variable"}</span>
+            <span className="rec-contactos-etiqueta">{kobo ? "Campo del código" : "Variable del código"}</span>
             <input
               id="rec-contactos-enlace-variable"
               type="text"
@@ -172,7 +175,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
               ? " Revisando el formulario en Kobo"
               : kobo
                 ? `El formulario necesita un campo oculto (hidden) llamado "${enlace.variable.trim() || "t"}", fuera de grupos, y aceptar respuestas sin iniciar sesión.`
-                : 'La variable se llama igual que en la encuesta de SurveyMonkey ("t" si no se cambió).'}
+                : 'Se llama igual que la variable de la encuesta de SurveyMonkey que guarda el código ("t" si no se cambió).'}
           </p>
         )}
         {kobo && opciones?.aviso && !sinCuentaDeKobo ? <p className="rec-contactos-aviso" role="status">{opciones.aviso}</p> : null}
@@ -204,6 +207,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
           {formatoConteoDe(conEnlace, "contacto ya tiene", "contactos ya tienen")} su enlace. Generar de nuevo los conserva.
         </p>
       ) : null}
+      <RecorridoDelCodigo plataforma={enlace.plataforma} variable={enlace.variable} ejemplo={ejemplo} />
     </section>
   );
 }
