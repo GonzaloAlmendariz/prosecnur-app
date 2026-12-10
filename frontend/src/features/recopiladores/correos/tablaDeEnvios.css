@@ -1,0 +1,24 @@
+/* Envíos de la campaña como tabla (Preparación > Envíos), con la tabla del kit (PulsoTable). */
+
+.rec-tabenv { margin-bottom: var(--pulso-space-3); }
+/* PulsoTable pinta una línea por celda; la última columna (lo que falta) es la única que envuelve y crece hacia abajo. */
+.rec-tabenv .pulso-table td { vertical-align: middle; }
+.rec-tabenv .pulso-table td:last-child {
+  height: auto;
+  min-height: var(--pulso-density-row);
+  padding-top: var(--pulso-space-2);
+  padding-bottom: var(--pulso-space-2);
+  white-space: normal;
+}
+.rec-tabenv-falta { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.rec-tabenv-falta li { font-size: var(--pulso-type-caption-size); line-height: 1.35; }
+.rec-tabenv-falta li.is-aviso { display: flex; align-items: center; gap: 4px; color: var(--pulso-warn-fg); }
+.rec-tabenv-falta a { color: var(--pulso-module-fieldkit); text-decoration: underline; text-underline-offset: 2px; }
+.rec-tabenv-falta a:focus-visible { outline: var(--mov-foco); outline-offset: 2px; border-radius: 2px; }
+
+.rec-tabenv-suave { color: var(--pulso-text-soft); }
+.rec-tabenv-error { margin: 0 0 var(--pulso-space-2); color: var(--pulso-danger-fg); font-size: var(--pulso-type-caption-size); }
+
+.rec-tabenv-lectura { display: inline-flex; align-items: center; gap: var(--pulso-space-3); }
+.rec-tabenv-lectura-texto { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); white-space: nowrap; }
+.rec-tabenv-aviso { margin: 0 0 var(--pulso-space-2); color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }

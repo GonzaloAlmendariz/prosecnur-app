@@ -30,11 +30,13 @@ import { avisosDeRecordatorio } from "./sincronizacionModel";
 import { useCorreosStore } from "./store";
 import { CUERPO_DEL_INSPECTOR } from "./modeloCorreo";
 import {
-  AUDIENCIAS_DE_RECORDATORIO,
   LARGO_APERTURA,
   LARGO_ETIQUETA,
   MAX_ENVIOS,
+  NO_COMPLETARON,
   ROTULO_DE_AUDIENCIA,
+  aQuienVa,
+  audienciasDeRecordatorio,
   avisosDeFechas,
   esIdLocal,
   fechaCorta,
@@ -136,7 +138,7 @@ export function PanelEnvios({
                 <span className="rec-env-fila-textos">
                   <b>{e.label}</b>
                   <span>
-                    {fechaCorta(e.date) || "Sin fecha"}, {e.kind === "invitacion" ? "a todos" : ROTULO_DE_AUDIENCIA[e.audience].toLocaleLowerCase("es-PE")}
+                    {fechaCorta(e.date) || "Sin fecha"}, {e.kind === "invitacion" ? "a todos" : aQuienVa(e, plataforma).toLocaleLowerCase("es-PE")}
                     {marcaDeExportado(exportados[e.send_id]) ? `, ${marcaDeExportado(exportados[e.send_id])}` : ""}
                   </span>
                 </span>
@@ -203,13 +205,21 @@ export function PanelEnvios({
           </span>
           <label className="rec-env-campo">
             <span className="rec-mail-campo-rotulo"><span>A quién</span></span>
-            {esRecordatorio ? (
+            {esRecordatorio && plataforma === "mailchimp" ? (
+              <span className="rec-env-fijo">
+                {NO_COMPLETARON}
+                {activo.audience === "parcial" ? (
+                  // Guardado antes del 2026-12-10: Mailchimp no puede mandarlo solo a quien la dejó a medias.
+                  <PulsoButton variant="ghost" size="sm" onClick={() => editar({ audience: "ambos" })}>Corregir</PulsoButton>
+                ) : null}
+              </span>
+            ) : esRecordatorio ? (
               <select
                 className="rec-mail-select"
                 value={activo.audience}
                 onChange={(ev) => editar({ audience: ev.target.value as MailSend["audience"] })}
               >
-                {AUDIENCIAS_DE_RECORDATORIO.map((a) => <option key={a} value={a}>{ROTULO_DE_AUDIENCIA[a]}</option>)}
+                {audienciasDeRecordatorio(plataforma).map((a) => <option key={a} value={a}>{ROTULO_DE_AUDIENCIA[a]}</option>)}
               </select>
             ) : (
               <span className="rec-env-fijo">Todos los contactos</span>

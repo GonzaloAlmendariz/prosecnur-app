@@ -26,7 +26,16 @@ export type BorradorRegistrado = {
   recipient_count: number | null;
   at: string;
   /** Leído de Mailchimp al abrir la pestaña; null si no hay conexión. */
-  mailchimp: { estado: EstadoEnMailchimp; send_time: string; emails_sent: number | null } | null;
+  mailchimp: { estado: EstadoEnMailchimp; send_time: string; emails_sent: number | null; revision: RevisionDeMailchimp | null } | null;
+};
+
+/**
+ * Lo que Mailchimp revisa de un borrador antes de enviarlo (`GET /campaigns/{id}/send-checklist`), solo para un
+ * borrador sin enviar: si está listo y sus avisos y errores, con el texto de Mailchimp. `null` si no se pudo leer.
+ */
+export type RevisionDeMailchimp = {
+  listo: boolean;
+  observaciones: { tipo: "warning" | "error"; titulo: string; detalle: string }[];
 };
 
 export type RevisionDelEnvio = {
@@ -37,6 +46,12 @@ export type RevisionDelEnvio = {
   bloquea_audiencia: { code: string; detalle: string }[];
 };
 
+/**
+ * A cuántas personas llega hoy el envío (`collection_mail_llega_a.R`): `lista` para la invitación, `lectura` para un
+ * recordatorio según la última lectura de quién respondió; sin esa lectura (`sin_lectura`) o sin lista, sin cifra.
+ */
+export type LlegaA = { personas: number | null; segun: "lista" | "lectura" | "sin_lectura" | "sin_lista" };
+
 export type EnvioDeLaRuta = {
   send_id: string;
   kind: string;
@@ -46,6 +61,7 @@ export type EnvioDeLaRuta = {
   audience: string;
   revision: RevisionDelEnvio | null;
   borrador: BorradorRegistrado | null;
+  llega_a: LlegaA;
 };
 
 export type CargaRegistrada = {
@@ -93,7 +109,7 @@ export type EstadoDeLaRuta = {
   dominios: { dominio: string; verificado: boolean }[] | null;
   remitente_verificado: boolean | null;
   contactos: { importados: number; efectivos: number; con_enlace: number; respondieron: number | null; leido_en: string };
-  encuesta: { plataforma: string; formulario: string; perfil: string; nombre: string; variable: string; url: string };
+  encuesta: { plataforma: string; formulario: string; perfil: string; nombre: string; variable: string; url: string; survey_id: string };
   reglas: {
     control_activo: boolean;
     control_personas: number;
@@ -128,8 +144,21 @@ function normalizarBorrador(v: unknown): BorradorRegistrado | null {
           estado: (ESTADOS_MC as readonly string[]).includes(estado) ? (estado as EstadoEnMailchimp) : "desconocido",
           send_time: str(mc.send_time),
           emails_sent: numONulo(mc.emails_sent),
+          revision: normalizarRevisionDeMailchimp(mc.revision),
         }
       : null,
+  };
+}
+
+function normalizarRevisionDeMailchimp(v: unknown): RevisionDeMailchimp | null {
+  if (!esRegistro(v)) return null;
+  return {
+    listo: v.listo === true,
+    observaciones: lista(v.observaciones).filter(esRegistro).map((o) => ({
+      tipo: str(o.tipo) === "error" ? "error" as const : "warning" as const,
+      titulo: str(o.titulo),
+      detalle: str(o.detalle),
+    })).filter((o) => o.titulo || o.detalle),
   };
 }
 
@@ -141,6 +170,14 @@ function normalizarRevision(v: unknown): RevisionDelEnvio | null {
     avisos: numONulo(v.avisos),
     bloquea_audiencia: lista(v.bloquea_audiencia).filter(esRegistro).map((c) => ({ code: str(c.code), detalle: str(c.detalle) })),
   };
+}
+
+const SEGUN: readonly LlegaA["segun"][] = ["lista", "lectura", "sin_lectura", "sin_lista"];
+
+function normalizarLlegaA(v: unknown): LlegaA {
+  if (!esRegistro(v)) return { personas: null, segun: "sin_lista" };
+  const segun = (SEGUN as readonly string[]).includes(str(v.segun)) ? (str(v.segun) as LlegaA["segun"]) : "sin_lista";
+  return { personas: numONulo(v.personas), segun };
 }
 
 export function normalizarRemitente(v: unknown): Remitente {
@@ -204,6 +241,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       nombre: str(en.nombre),
       variable: str(en.variable),
       url: str(en.url),
+      survey_id: str(en.survey_id),
     },
     reglas: {
       control_activo: re.control_activo === true,
@@ -228,6 +266,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       audience: str(e.audience) || (str(e.kind) === "recordatorio" ? "sin_respuesta" : "todos"),
       revision: normalizarRevision(e.revision),
       borrador: normalizarBorrador(e.borrador),
+      llega_a: normalizarLlegaA(e.llega_a),
     })),
     aprobacion: ap ? { estado: str(ap.estado), aprobado_en: str(ap.aprobado_en) } : null,
     prueba: r.prueba ?? null,

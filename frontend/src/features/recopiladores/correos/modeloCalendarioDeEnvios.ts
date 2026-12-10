@@ -4,13 +4,14 @@
 // envíos de las otras campañas del estudio (comparten la audiencia del estudio). Sale del mismo modelo que el
 // Cronograma del estudio (`GET /api/recopiladores/correo/cronograma`): no hay una segunda fuente de fechas.
 //
-// Estado de cada envío propio, con lo que la app sabe de verdad:
-//   - "exportado": el registro de la campaña tiene la hora de su exportación (`exportados[send_id]`);
-//   - "vencido": la fecha prevista ya pasó y el envío no se exportó;
-//   - "planificado": la fecha prevista es hoy o después y todavía no se exportó.
-// La app no sabe si un borrador se envió desde la plataforma: no hay estado "Enviado".
+// Color de cada envío propio en la grilla, con lo que la app sabe de verdad:
+//   - "exportado" (Salió): ya está en la plataforma (borrador, programado, enviado o paquete exportado);
+//   - "vencido": la fecha prevista ya pasó y el envío no salió;
+//   - "planificado": la fecha prevista es hoy o después y todavía no salió.
+// El rótulo del estado (Enviado, Medido, Borrador en Mailchimp...) es el común de `estadoDelEnvio.ts` (R3).
 
 import type { CronogramaDeEnvios } from "../../../api/materialCorreoCronograma";
+import type { LecturaDelEnvio } from "./estadoDelEnvio";
 import { fechaDia } from "../../../lib/formatoFecha";
 
 export type EstadoDelEnvio = "exportado" | "vencido" | "planificado";
@@ -25,6 +26,8 @@ export type EnvioDelCalendario = {
   campana: string;
   estado: EstadoDelEnvio | null;
   exportadoEn: string | null;
+  /** El estado del envío en el vocabulario común (`estadoDelEnvio.ts`), cuando se pudo leer la campaña. */
+  lectura?: LecturaDelEnvio | null;
 };
 
 export type DiaDelCalendario = {
@@ -50,9 +53,9 @@ export type CalendarioDeLaCampana = {
 };
 
 export const ROTULO_DE_ESTADO: Readonly<Record<EstadoDelEnvio, string>> = {
-  exportado: "Exportado",
-  vencido: "Fecha pasada, sin exportar",
-  planificado: "Planificado",
+  exportado: "Salió",
+  vencido: "Fecha pasada sin salir",
+  planificado: "Por salir",
 };
 
 export const DIAS_DE_LA_SEMANA = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"] as const;
@@ -90,9 +93,9 @@ export function fechaCorta(fecha: string): string {
 export function calendarioDeLaCampana(
   cronograma: CronogramaDeEnvios,
   campaignId: string,
-  opciones: { exportados?: Readonly<Record<string, string>>; verOtras: boolean; hoy: string },
+  opciones: { exportados?: Readonly<Record<string, string>>; verOtras: boolean; hoy: string; lecturas?: ReadonlyMap<string, LecturaDelEnvio> },
 ): CalendarioDeLaCampana {
-  const { exportados = {}, verOtras, hoy } = opciones;
+  const { exportados = {}, verOtras, hoy, lecturas } = opciones;
   const propia = cronograma.fases.find((f) => f.campaign_id === campaignId) ?? null;
   const otras = cronograma.fases.filter((f) => f.campaign_id !== campaignId);
 
@@ -104,8 +107,12 @@ export function calendarioDeLaCampana(
       continue;
     }
     const exportadoEn = exportados[a.send_id] ?? null;
-    const estado: EstadoDelEnvio = exportadoEn ? "exportado" : a.fecha < hoy ? "vencido" : "planificado";
-    propios.push({ sendId: a.send_id, label: a.label, fecha: a.fecha, destinatarios: a.destinatarios, propio: true, campana: propia?.nombre ?? "", estado, exportadoEn });
+    // Con la lectura de la campaña manda su estado: salió si se envió o quedó en la plataforma (borrador, programado
+    // o paquete exportado). Sin ella, lo que dice el registro de exportaciones.
+    const lectura = lecturas?.get(a.send_id) ?? null;
+    const salio = lectura ? ["en_mailchimp", "exportado", "programado", "enviado", "medido"].includes(lectura.estado) : Boolean(exportadoEn);
+    const estado: EstadoDelEnvio = salio ? "exportado" : a.fecha < hoy ? "vencido" : "planificado";
+    propios.push({ sendId: a.send_id, label: a.label, fecha: a.fecha, destinatarios: a.destinatarios, propio: true, campana: propia?.nombre ?? "", estado, exportadoEn, lectura });
   }
   const ajenos: EnvioDelCalendario[] = verOtras
     ? otras.flatMap((f) => f.actividades

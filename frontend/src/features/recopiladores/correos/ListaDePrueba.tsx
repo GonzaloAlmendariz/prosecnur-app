@@ -30,6 +30,7 @@ import { fechaDelHito } from "./AprobacionDelCliente";
 import { IrA, hrefDeAudiencia } from "../seguimiento/enlacesDeSeguimiento";
 import { remitenteListo } from "./ruta/modeloRuta";
 import { useEstadoDeLaRuta } from "./useEstadoDeLaRuta";
+import { useConsumirLlegada } from "./llegada";
 import "./listaDePrueba.css";
 
 type Lectura = { fase: "leyendo" } | { fase: "error"; causa: string } | { fase: "lista"; lista: Lista };
@@ -61,6 +62,11 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
   }, [campaignId]);
   useEffect(() => { void leer(); }, [leer]);
   useEffect(() => () => onListo?.(false), [onListo]);
+
+  // Desde el editor, "Mandar a la lista de prueba" llega con el envío que se miraba (M2).
+  useConsumirLlegada("envioDePrueba", lectura.fase === "lista", (sendId) => {
+    if (lectura.fase === "lista" && lectura.lista.envios.some((e) => e.send_id === sendId)) setEnvio(sendId);
+  });
 
   const ruta = useEstadoDeLaRuta(campaignId);
   // Lista sin leer o audiencia y remitente sin leer: la vista todavía no dice si se puede preparar la prueba.
@@ -173,7 +179,7 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
         ) : (
           <p className="rec-pru-nota">
             {!ruta.estado ? (ruta.error || "Leyendo la audiencia y el remitente del estudio.")
-              : `Falta ${mailchimp.faltaAudiencia && mailchimp.faltaRemitente ? "elegir la audiencia de Mailchimp y completar el remitente" : mailchimp.faltaAudiencia ? "elegir la audiencia de Mailchimp" : "completar el remitente"}: se hace en Entrega, Envío por Mailchimp.`}{" "}
+              : `Falta ${mailchimp.faltaAudiencia && mailchimp.faltaRemitente ? "elegir la audiencia de Mailchimp y completar el remitente" : mailchimp.faltaAudiencia ? "elegir la audiencia de Mailchimp" : "completar el remitente"}: se hace en Salida a campo, Envío por Mailchimp.`}{" "}
             {ruta.estado ? (
               <IrA href={hrefDeAudiencia(campaignId)} llegada={{ pasoDeLaRuta: mailchimp.faltaAudiencia ? "audiencia" : "remitente" }}>
                 {mailchimp.faltaAudiencia ? "Elegir la audiencia" : "Completar el remitente"}
