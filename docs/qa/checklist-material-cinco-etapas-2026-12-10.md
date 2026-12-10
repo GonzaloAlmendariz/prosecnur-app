@@ -1,5 +1,10 @@
 # Checklist: Material de campo en cinco etapas (2026-12-10)
 
+Tipo: Checklist vivo
+Estado: En curso
+Fecha: 2026-12-10
+Autoridad: pedido de Gonzalo del 2026-12-10 tras la capacitación de Material de campo: un recorrido formal y ordenado para todas las campañas.
+
 Decisión: [ADR 0161](../adrs/0161-material-de-campo-en-cinco-etapas.md). Aprobada por Gonzalo el 10-12.
 
 | # | Ítem | Dónde vive | Estado |
@@ -18,3 +23,5 @@ Decisión: [ADR 0161](../adrs/0161-material-de-campo-en-cinco-etapas.md). Aproba
 | 12 | Correo sin duplicaciones: Envío por Mailchimp sin los pasos que viven en otra etapa | `correos/ruta/` | hecho: Envío por Mailchimp agrupa sus 9 pasos en "Cuenta de Mailchimp del estudio", "Comprobación de Preparación y Revisión" y "Salida de esta campaña" |
 | 13 | Editor de correo sin panel Personas duplicado | `correos/CorreosEditor.tsx` | bloqueado: el panel Personas es el inspector del editor que toca el PR 127 (M3, envíos fuera del inspector); se rehace después de ese merge para no pisarlo. Hoy Contactos e importación quedan los dos en Preparación |
 | 14 | Verificación: typecheck, suites del área, capturas en la matriz de viewports | | pendiente |
+| 15 | Correo, llamadas y correo otra vez: cada ronda de correo es su campaña, enlazada con la anterior (decisión de Gonzalo 10-12) | `collection_campaigns_acreditacion.R`, `collection_mail_campaigns.R`, `DialogoNuevaCampana.tsx` | hecho, con test (`test-collection-campaigns-acreditacion.R`) |
+| 16 | El correo de una ronda posterior no le llega a quien ya respondió en otra ronda del público | `collection_mail_otras_rondas.R`, `.mc_sync_run` | hecho: correos anteriores con test; el cruce con Monitoreo por llaves del universo queda sin test con datos reales (falta un .pulso con respuestas telefónicas por persona) |

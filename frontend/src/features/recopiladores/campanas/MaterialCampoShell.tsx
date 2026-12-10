@@ -311,7 +311,7 @@ export function MaterialCampoShell() {
     return { ok: true };
   }, [navigate, reg]);
 
-  const crearCorreo = useCallback(async (input: { name: string; actor: string; origen: string; platform: MailPlatform }): Promise<Resultado> => {
+  const crearCorreo = useCallback(async (input: { name: string; actor: string; origen: string; platform: MailPlatform; ronda?: { publico: string; ronda: number } }): Promise<Resultado> => {
     const out = await campanasAcc.crear({ ...input, name: nombreLibre(input.name, correos) });
     if (!out.ok) return out;
     if (out.aviso) setAviso({ tono: "ok", texto: out.aviso });

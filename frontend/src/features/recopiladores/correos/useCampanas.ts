@@ -39,6 +39,9 @@ export type ResultadoDelBorrado =
   | { ok: true }
   | { ok: false; mensaje: string };
 
+/** ADR 0161: la ronda de correo de un público que abre la campaña (acreditación). */
+export type RondaDeCorreo = { publico: string; ronda: number };
+
 /** Lo que `crearCampanaEncadenada` necesita del backend; en los tests, dobles. */
 export type PuertoDeCreacion = {
   crear: typeof apiMailCampaignCreate;
@@ -58,7 +61,7 @@ const PUERTO_REAL: PuertoDeCreacion = { crear: apiMailCampaignCreate, guardarPla
  */
 export async function crearCampanaEncadenada(
   puerto: PuertoDeCreacion,
-  input: { expected_revision: number; name: string; actor: string; origen: string; platform?: MailPlatform },
+  input: { expected_revision: number; name: string; actor: string; origen: string; platform?: MailPlatform; ronda?: RondaDeCorreo },
   anotar: (revision: number) => void,
 ): Promise<{ campana: MailCampaign; aviso?: string }> {
   const enBlanco = input.origen === ORIGEN_EN_BLANCO;
@@ -68,6 +71,7 @@ export async function crearCampanaEncadenada(
     actor: input.actor.trim(),
     preset_id: enBlanco ? null : input.origen,
     ...(input.platform ? { platform: input.platform } : {}),
+    ...(input.ronda ? { publico: input.ronda.publico, ronda: input.ronda.ronda } : {}),
   });
   anotar(creada.state_revision);
   let campana = creada.campaign;
@@ -171,14 +175,14 @@ export function useCampanas(opciones: { onEscrito?: () => void } = {}) {
   }, [s]);
 
   /** `origen`: un `preset_id` real o `ORIGEN_EN_BLANCO`. */
-  const crear = useCallback(async (input: { name: string; actor: string; origen: string; platform?: MailPlatform }): Promise<ResultadoDeCampana> => {
+  const crear = useCallback(async (input: { name: string; actor: string; origen: string; platform?: MailPlatform; ronda?: RondaDeCorreo }): Promise<ResultadoDeCampana> => {
     const revision = await revisionVigente();
     if (revision === null) return { ok: false, mensaje: "No se sabe qué versión del módulo está guardada. Vuelve a cargar." };
     s.getState().setOcupado("campanas");
     try {
       const { campana, aviso } = await crearCampanaEncadenada(
         PUERTO_REAL,
-        { expected_revision: revision, name: input.name, actor: input.actor, origen: input.origen, platform: input.platform },
+        { expected_revision: revision, name: input.name, actor: input.actor, origen: input.origen, platform: input.platform, ronda: input.ronda },
         escrito,
       );
       if (vivo.current) s.getState().setCampanas((lista) => ponerCampana(lista, resumenDeCampana(campana)));

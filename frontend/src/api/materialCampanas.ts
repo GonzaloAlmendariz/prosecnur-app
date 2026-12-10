@@ -142,7 +142,7 @@ export type DisponibilidadDeTipo = {
   del_estudio?: boolean;
   /** Sólo supervisión (ADR 0125 A3): los lotes de Monitoreo que todavía no tienen su campaña. */
   lotes_libres?: LoteDeSupervision[];
-  /** Sólo telefónica en acreditación (ADR 0125 §5): las rondas del Modelo que todavía no tienen su campaña. */
+  /** Telefónica y correo en acreditación (ADR 0125 §5, ADR 0161): las rondas de cada público que todavía no tienen su campaña. */
   rondas_libres?: RondaLibre[];
 };
 
@@ -353,7 +353,7 @@ function normalizarTipo(valor: unknown): DisponibilidadDeTipo | null {
   // Sin el campo (backend anterior) el tipo es del estudio.
   const delEstudio = valor.del_estudio == null ? true : logico(valor.del_estudio);
   const base: DisponibilidadDeTipo = { tipo, disponible, motivo: disponible ? null : motivoSinCodigo(textoONulo(valor.motivo)), del_estudio: delEstudio };
-  if (tipo === "telefonica" && valor.rondas_libres != null) {
+  if ((tipo === "telefonica" || tipo === "correo") && valor.rondas_libres != null) {
     const rondas_libres = lista(valor.rondas_libres).filter(esRegistro)
       .map((r) => ({ publico: texto(r.publico).trim(), etiqueta: texto(r.etiqueta).trim() || texto(r.publico).trim(), ronda: entero(r.ronda), id: texto(r.id).trim(), viene_de: textoONulo(r.viene_de) }))
       .filter((r) => r.publico && r.id);
