@@ -1,8 +1,8 @@
 # ADR 0161: Material de campo en cinco etapas iguales para todas las campañas
 
-Estado: Aceptado (Gonzalo aprobó la propuesta, 2026-12-10)
+Estado: Aceptado
 
-Fecha: 2026-12-10
+Fecha: 2026-12-10 (aprobado por Gonzalo el mismo día)
 
 Modifica: [ADR 0155](0155-material-de-campo-segun-el-prototipo-aprobado.md) §1 (secciones por tipo). Mantiene
 [ADR 0111](0111-material-de-campo-se-organiza-por-campanas-tipadas.md) (campañas tipadas) y
@@ -67,6 +67,15 @@ quién lo edita, no dónde se guarda. Monitoreo (Insumos, Públicos) muestra los
 "Cambiar en Material de campo" (`/material-campo?panel=canales-publicos&foco=<id del público>`). Los canales ya
 guardados se conservan tal cual. "Nueva campaña" dice por qué ofrece solo los canales declarados y dónde se
 agregan.
+
+### 3b. Cada ronda de correo es su campaña
+
+Decisión de Gonzalo (2026-12-10): un público puede ir por correo, luego por teléfono y después otra vez por correo,
+una o varias veces. Cada ronda declarada abre su campaña, también las de correo: la campaña de correo guarda su
+`relacion` (público y ronda) y se enlaza con la de la ronda anterior (`viene_de`), de cualquier canal. Un correo
+anterior a esta decisión, sin ronda guardada, se toma como la primera ronda de correo de su público. "Quién
+respondió" de una ronda de correo cuenta también a quien respondió en una ronda anterior del público: por la marca
+de los correos anteriores y por los casos que Monitoreo cuenta para el avance, cruzados por las llaves del universo.
 
 ### 4. Compatibilidad
 

@@ -1879,8 +1879,13 @@ export async function apiMailCampaignCreate(input: {
   platform?: MailPlatform;
   template?: MailTemplate | null;
   import_id?: string | null;
+  /** ADR 0161: en acreditación, la ronda de correo del público que abre esta campaña. */
+  publico?: string | null;
+  ronda?: number | null;
 }): Promise<MailCampaignWrite> {
   const body: Record<string, unknown> = { expected_revision: input.expected_revision, name: input.name, actor: input.actor ?? "" };
+  if (input.publico) body.publico = input.publico;
+  if (input.ronda != null) body.ronda = input.ronda;
   if (input.template) body.template = serializeMailTemplate(input.template);
   else if (input.preset_id) body.preset_id = input.preset_id;
   if (input.platform) body.platform = input.platform;

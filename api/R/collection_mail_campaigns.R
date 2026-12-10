@@ -233,7 +233,7 @@ COLLECTION_MAIL_CAMPAIGNS_SCHEMA <- "collection_mail_campaigns/v1"
 
 .cmail_campaign_public <- function(campaign, with_template = TRUE) {
   out <- campaign[intersect(c("campaign_id", "name", "actor", "created_at", "updated_at", "duplicated_from",
-                              "imported_from", "template"),
+                              "imported_from", "relacion", "template"),
                             names(campaign))]
   out$platform <- .cmail_platform_of(campaign)
   out$sends <- .cmail_sends_of(campaign)
@@ -281,11 +281,19 @@ collection_mail_campaigns_get <- function(sid) {
 #' una plantilla del cuerpo (p. ej. un HTML importado, con su `import_id`).
 #' @keywords internal
 collection_mail_campaign_create <- function(sid, expected_revision, name, actor = NULL, preset_id = NULL,
-                                            platform = NULL, template = NULL, import_id = NULL) {
+                                            platform = NULL, template = NULL, import_id = NULL,
+                                            publico = NULL, ronda = NULL) {
   session <- session_get(sid)
   current <- .collection_current(session)
   .collection_assert_revision(current, expected_revision)
   name <- .cmail_campaign_text(name, "name", 1L, 80L)
+  # ADR 0161: en acreditación con rondas de correo declaradas, cada correo abre una ronda de su público
+  # (collection_campaigns_acreditacion.R); el actor por defecto es el público.
+  relacion <- NULL
+  if (.macr_por_rondas(session, "correo")) {
+    relacion <- .mcamp_correo_ronda_elegida(session, .mcamp_registry(session), publico, ronda)
+    if (is.null(actor) || !nzchar(trimws(paste(as.character(unlist(actor)), collapse = "")))) actor <- substr(relacion$publico, 1L, 60L)
+  }
   actor <- if (is.null(actor)) "" else .cmail_campaign_text(actor, "actor", 0L, 60L)
   platform <- .cmail_platform_arg(platform) %||% .CMAIL_PLATFORM_DEFAULT
   if (!is.null(template) && !is.null(preset_id)) {
@@ -314,6 +322,8 @@ collection_mail_campaign_create <- function(sid, expected_revision, name, actor 
                    sends = list(.cmail_send_invitation_default()),
                    template = .cmail_campaign_template(base, id, revision = 1L))
   if (!is.null(imported)) campaign$imported_from <- imported
+  # ADR 0161: en acreditación cada ronda de correo es su campaña (collection_campaigns_acreditacion.R).
+  if (is.list(relacion)) campaign$relacion <- list(publico = relacion$publico, ronda = as.integer(relacion$ronda))
   # Destinatarios importados con la campaña virtual `correo-1` (sin campañas
   # guardadas): al crear la primera campaña real se purgan y se dice, en vez de
   # adoptarlos en silencio en una campaña que no es la suya (decisión del lead).
