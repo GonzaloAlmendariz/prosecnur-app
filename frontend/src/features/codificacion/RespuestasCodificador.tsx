@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
-import type { Grupo } from "../../api/client";
+import type { Grupo, PreguntaAbierta } from "../../api/client";
 import type { ModuloSugerible, PropuestaModulo } from "../../api/codificacion";
 import { Alert } from "../../components/Alert";
 import { toast } from "../../components/toasterStore";
@@ -44,6 +44,9 @@ import { Switch } from "../../components/Switch";
 import { avisosDelLote, marcasDelLote, buscarRespuestas, type CifraDeCasos, filasDeRespuestas, filtrarPorCodigo, sumarCasosConTexto, tarjetasDeCodigos } from "./codificar/modeloDeCodificar";
 import { BotonModuloSugerido, propuestasPorConfirmar } from "./codificar/ModuloSugerido";
 import { PanelCodigos } from "./codificar/PanelCodigos";
+import { CoincidenciaConOpcion, UnirConSuPregunta } from "./codificar/PiezasDeOpciones";
+import { coincidenciasConOpciones, type MadreDelOtro } from "./codificar/opcionesDeLaPregunta";
+import { unirOtroConSuPregunta, type ResultadoDeUnir } from "./codificar/unirOtroConSuPregunta";
 import {
   SELECCION_VACIA,
   alternarVarias,
@@ -97,12 +100,21 @@ type Props = {
    * la pregunta para ponerlo en su segundo renglón; si devuelve `null` (la ruta vieja), el avance va suelto.
    */
   cabeceraDePregunta: (grupos: readonly Grupo[], avance: ReactNode) => ReactNode;
+  /**
+   * El texto de un "Otro" que no está unido a su pregunta: de cuál es y qué hacer al unirlo (recargar la lista y
+   * pasar a la pregunta cerrada). Falta en cualquier otra pregunta.
+   */
+  unirOtro?: {
+    texto: PreguntaAbierta;
+    madre: MadreDelOtro;
+    onUnida: (madre: PreguntaAbierta, resultado: ResultadoDeUnir) => Promise<void> | void;
+  };
 };
 
 const SIN_RESPUESTAS: never[] = [];
 
 
-export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Props) {
+export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirOtro }: Props) {
   const [liveMsg, setLiveMsg] = useState("");
   const anunciar = useCallback((mensaje: string) => {
     setLiveMsg(mensaje);
@@ -180,6 +192,8 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
   const seleccion = useMemo(() => reconciliarSeleccion(seleccionElegida, orden), [seleccionElegida, orden]);
   const enJuego = lote.levantadas.length ? lote.levantadas : seleccion.claves;
   const avisos = useMemo(() => avisosDelLote(codigos, respuestas ?? SIN_RESPUESTAS, enJuego), [codigos, respuestas, enJuego]);
+  // Respuestas sin código que dicen lo mismo que una opción de la pregunta: se proponen para pasar a ella.
+  const coincidencias = useMemo(() => coincidenciasConOpciones(respuestas ?? SIN_RESPUESTAS, grupos), [respuestas, grupos]);
 
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   // Dónde cayó el fantasma (para que viaje hacia allá al soltar) y qué código recibió, para su pulso.
@@ -254,6 +268,24 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
     const paso = n === 1 ? "1 sugerencia aceptada" : `${formatoConteo(n)} sugerencias aceptadas`;
     mesa.cambiar((gs) => aceptarSugeridas(gs, porAceptar), paso);
     anunciar(`${paso}.`);
+  }
+
+  /** Pasa cada respuesta que coincide con una opción a esa opción, en un solo paso que se deshace entero. */
+  function pasarCoincidencias() {
+    if (!coincidencias.size) return;
+    const n = coincidencias.size;
+    const paso = n === 1 ? "1 respuesta pasada a su opción" : `${formatoConteo(n)} respuestas pasadas a su opción`;
+    mesa.cambiar((gs) => [...coincidencias].reduce((acc, [clave, g]) => asignarVarias(acc, [clave], g.id, esSM), gs), paso);
+    anunciar(`${paso}.`);
+    toast.info(paso, { accion: { label: "Deshacer", onSelect: () => void deshacer() } });
+  }
+
+  async function unirConMadre(madre: PreguntaAbierta) {
+    if (!unirOtro) return;
+    // Los códigos de este texto se mueven a la cerrada: el autoguardado no debe volver a escribirlos aquí.
+    mesa.soltarGuardado();
+    const resultado = await unirOtroConSuPregunta(unirOtro.texto, madre, mesa.actuales());
+    await unirOtro.onUnida(madre, resultado);
   }
 
   /** Quita un código de varias respuestas en un solo paso (una fila de la tabla que junta parecidas). */
@@ -423,15 +455,18 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
     <>
       {/* En la cabecera del contenedor el estado va en su ícono; el texto queda en su nombre y su `title`. */}
       <SaveStatusIndicator state={mesa.guardado} variant="badge" showLabel={false} />
+      {/* Con su nombre a la vista: la flecha sola no decía que deshace la última asignación. */}
       <PulsoButton
-        variant="icon"
+        variant="ghost"
         size="sm"
+        className="pulso-cc-deshacer"
         disabled={!mesa.ultimoPaso}
         onClick={deshacer}
         aria-label={textoDeshacer}
         title={rotuloDeAtajo(textoDeshacer, "Z")}
       >
-        <Undo2 aria-hidden="true" />
+        <Undo2 size={14} aria-hidden="true" />
+        Deshacer
       </PulsoButton>
     </>
   );
@@ -488,12 +523,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
           icono={<MessageSquare size={15} />}
           // Con el filtro "Por codificar" la píldora dice cuántas faltan; con "Todas", cuántas hay.
           conteo={filtro === "sin-codigo" ? `${formatoConteo(filas.length)} por codificar` : filas.length}
-          acciones={
-            <span className="pulso-cc-respuestas-acciones">
-              {guardadoYDeshacer}
-              <FiltroDeRespuestas filtro={filtro} onElegir={elegirFiltro} />
-            </span>
-          }
+          acciones={<span className="pulso-cc-respuestas-acciones">{guardadoYDeshacer}</span>}
         >
           <div className="pulso-codificacion-respuestas pulso-cc-mesa" data-audit-ready="codificacion-codificar" data-vista={vista} data-arrastrando={lote.levantadas.length > 0 ? "" : undefined}>
             {cabeceraDePregunta(grupos, avanceDeLaPregunta) ?? <div className="pulso-cc-avance-suelto">{avanceDeLaPregunta}</div>}
@@ -536,6 +566,8 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
                 />
               ) : null}
               <BuscadorRespuestas valor={query} onCambiar={setQuery} etiqueta={`Buscar respuestas de ${parent}`} placeholder="Buscar en las respuestas" />
+              {/* El filtro va con el buscador: los dos deciden qué respuestas se ven, y la cabecera queda para guardar y deshacer. */}
+              <FiltroDeRespuestas filtro={filtro} onElegir={elegirFiltro} />
               {vista === "tabla" ? (
                 // "Agrupar parecidas" junto al buscador; el orden se elige en la cabecera de la tabla (Respuesta, Veces).
                 <label className="pulso-cc-agrupar">
@@ -565,7 +597,9 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
                 onAsignarLote={(claves, grupoId) => asignar(claves, grupoId, "quedarse")}
                 onCrearLote={(claves, nombre) => crearCon(claves, nombre, "quedarse")}
                 onQuitarLote={(claves, grupoId) => quitarDeVarias(claves, grupoId)}
-                sugerenciaDe={mapaSugerencias.size > 0 ? (clave) => {
+                sugerenciaDe={mapaSugerencias.size > 0 || coincidencias.size > 0 ? (clave) => {
+                  const opcion = coincidencias.get(clave);
+                  if (opcion) return <CoincidenciaConOpcion opcion={opcion} onPasar={() => asignar([clave], opcion.id, "quedarse")} />;
                   const entrada = mapaSugerencias.get(clave);
                   if (!entrada?.propuestas.length) return null;
                   return (
@@ -611,7 +645,9 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
                 seleccion={seleccion}
                 onSeleccion={setSeleccion}
                 levantadas={lote.levantadas}
-                extraDeFila={mapaSugerencias.size > 0 ? (clave) => {
+                extraDeFila={mapaSugerencias.size > 0 || coincidencias.size > 0 ? (clave) => {
+                  const opcion = coincidencias.get(clave);
+                  if (opcion) return <CoincidenciaConOpcion opcion={opcion} onPasar={() => asignar([clave], opcion.id, "quedarse")} />;
                   const entrada = mapaSugerencias.get(clave);
                   // Sin propuesta no hay nada que decir: la ausencia no lleva rótulo ("Sin módulo claro" se retiró).
                   if (!entrada?.propuestas.length) return null;
@@ -643,6 +679,9 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
             siguiente={siguienteCodigo(grupos)}
             pendientesDeNuevo={lote.paraNuevo ? lote.paraNuevo.length : null}
             herramientas={herramientas}
+            antes={unirOtro ? <UnirConSuPregunta madre={unirOtro.madre} onUnir={unirConMadre} /> : undefined}
+            coincidencias={coincidencias.size}
+            onPasarCoincidencias={pasarCoincidencias}
             onAbrirNuevo={() => setLote((l) => ({ ...l, paraNuevo: l.paraNuevo ?? [] }))}
             onCrear={(nombre) => crearCon(lote.paraNuevo ?? [], nombre, "soltar")}
             onCancelarNuevo={() => setLote((l) => ({ ...l, paraNuevo: null }))}
@@ -660,6 +699,9 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta }: Pro
           siguiente={siguienteCodigo(grupos)}
           pendientesDeNuevo={lote.paraNuevo ? lote.paraNuevo.length : null}
           herramientas={herramientas}
+          antes={unirOtro ? <UnirConSuPregunta madre={unirOtro.madre} onUnir={unirConMadre} /> : undefined}
+          coincidencias={coincidencias.size}
+          onPasarCoincidencias={pasarCoincidencias}
           onAbrirNuevo={() => setLote((l) => ({ ...l, paraNuevo: l.paraNuevo ?? [] }))}
           onCrear={(nombre) => crearCon(lote.paraNuevo ?? [], nombre, "soltar")}
           onCancelarNuevo={() => setLote((l) => ({ ...l, paraNuevo: null }))}
