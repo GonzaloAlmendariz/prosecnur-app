@@ -13,7 +13,8 @@ export function UsoDelFormulario({ formId, formName, formulario, onCambio }: {
   onCambio?: () => void;
 }) {
   const [abierto, setAbierto] = useState(false);
-  const control = formulario?.uso === "control";
+  const uso = formulario?.uso ?? "encuesta";
+  const control = uso !== "encuesta";
   const faltan = formulario?.faltan.length ?? 0;
   const kobo = formulario?.kobo ?? null;
   return (
@@ -21,7 +22,7 @@ export function UsoDelFormulario({ formId, formName, formulario, onCambio }: {
       <span className={`fcx-franja-dato${control && faltan ? " is-aviso" : ""}`}>
         {control ? <ClipboardCheck size={13} aria-hidden="true" /> : <ListChecks size={13} aria-hidden="true" />}
         <span>
-          {control ? "Control de campo" : "Encuesta del estudio"}
+          {uso === "control" ? "Control de campo" : uso === "registro" ? "Registro de datos" : "Encuesta del estudio"}
           {control && faltan ? <em>, falta{faltan === 1 ? "" : "n"} {faltan} campo{faltan === 1 ? "" : "s"}</em> : null}
         </span>
       </span>

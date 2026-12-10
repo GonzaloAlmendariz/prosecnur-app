@@ -229,7 +229,8 @@ monitoreo_formularios_del_estudio <- function(s) {
   lapply(unname(forms), function(entry) {
     uso <- xlsform_uso_de(entry)
     kobo <- xlsform_kobo_de(entry)
-    control <- if (identical(uso, "control")) xlsform_control_revisar(entry$workbook %||% list(), familia, s) else NULL
+    # Control y registro se revisan contra su contrato; la encuesta no tiene (xlsform_registro_contrato.R).
+    control <- xlsform_uso_revisar(entry$workbook %||% list(), uso, familia, s)
     list(
       id = .xkv_txt(entry$id),
       nombre = .xkv_txt(entry$name),
