@@ -1,12 +1,50 @@
-# Prosecnur 0.11.3 (los bloques y los flujos de Formularios)
+# Prosecnur 0.11.4 (correo por Mailchimp, uso del formulario y muestra rural)
 
-- Formularios: Restricciones y Cálculos se arman con bloques. "Con bloques" es la forma con la que abren, y "Armado" ofrece además la regla o el cálculo guiado y la expresión XLSForm. Los bloques se arrastran y se sueltan en su hueco, y suman "unir textos", "el promedio entre vueltas" y "uno al azar entre varios valores".
-- Formularios: el "+" de la Estructura trae bloques listos: departamento, provincia y distrito; provincia y distrito de Lima; región y país; el listado de personas del hogar y una sección por cada persona con su nombre y edad. Una repetición puede dar una vuelta por cada opción de una lista o solo por las filas del listado que cumplen una condición.
-- Formularios: "Probar esta pregunta" lleva a Probar en esa pregunta; una sección se abre con un clic; los filtros dejan fuera las opciones ya marcadas o filtran por el inicio del código, y Probar recorre repeticiones anidadas y evalúa más funciones.
-- Monitoreo: la duración de cada encuesta de Kobo se mide con su registro de auditoría, por encuestador y por sección. Avance rotula "Por recalcular" un corte con cambios sin recalcular, y el PDF de avance de aulas mide el avance contra lo cubierto de la cuota.
-- Material de campo: el correo tiene "Siempre reciben" y grupo de control con su propio sorteo, y la hoja de conteo territorial funciona por zona o sede.
-- Gráficos e Indicadores: láminas nuevas de barras, tabla y cuadrantes de indicadores, y la cifra destacada se elige de un indicador. La portada, el separador de sección y el pie se eligen en Identidad y viajan con "Guardar como formato". El margen de error usa el n efectivo de Kish y la plantilla ACNUR incluye las selecciones múltiples del grupo que se repite.
-- Procesamiento: Validación ofrece vaciar la respuesta de un salto respondido sin corresponder y Codificación reconoce "Otro(a)", "Otro/a" e "indique" como la opción Otro. Un indicador al 0 %, al 100 % o con diseño declarado no publica margen de error, y el pie dice por qué.
-- Instalación en macOS: Prosecnur usa su propio R 4.5 junto al R que ya esté instalado, sin cambiar la versión por defecto. El primer arranque ya no se detiene en una Mac con R 4.6 o sin XQuartz.
+## Inicio
+
+- En Ajustes, "Tamaño de la interfaz" agranda o achica toda la app entre 90 % y 125 %, y la medida queda guardada en la computadora.
+- Monitoreo, Formularios y el Dashboard toman el nombre y el tipo de estudio declarados en la Ficha del estudio.
+
+## Formularios
+
+- Cada formulario declara su uso: encuesta del estudio, control de campo o registro de datos. "Uso y Kobo" lo publica desde la barra del editor, y Exportar saca el libro de códigos en Excel y en Word.
+- El impreso del cuestionario muestra las escalas de acuerdo en una fila por pregunta.
+
+## Material de campo
+
+- Correo, Entrega, "Envío por Mailchimp" guía la campaña paso a paso, de la conexión y la audiencia a un borrador por envío. Los envíos se revisan y se mandan desde Mailchimp.
+- La campaña telefónica tiene guion de llamada y una ficha impresa por operador. La territorial y la de aulas muestran la página real de cada impreso.
+- El correo al encuestado se revisa también en modo oscuro y sin imágenes, y se lee bien en Outlook y con lector de pantalla.
+- La lista de centros poblados de una sede se elige desde el Censo 2017.
+
+## Monitoreo
+
+- Conectar fuentes usa los formularios del editor y las campañas de Material de campo, incluido el formulario de control del supervisor.
+- En el territorial, Avance, Faltante mide la muestra rural por centro poblado.
+
+## Procesamiento
+
+- Carga lee con sus tildes los CSV que Excel guarda en español, y un archivo o un proyecto dañado dice qué tiene en vez de mostrar un error de la app.
+
+## Dashboard
+
+- Recorridos se arma con una tarjeta por escena y se presenta desde el inicio o desde cualquier escena, con vista del expositor.
+
+## Hojas de ruta y Cálculo de muestra
+
+- La muestra rural se elige en dos etapas: centros poblados según su población del Censo 2017 y un número fijo de encuestas en cada uno.
+- El margen total con distritos o estratos de distinto tamaño es el estratificado.
+
+## También incluye 0.11.3
+
+La 0.11.3 no se publicó por separado. Sus cambios vienen en esta versión:
+
+- Formularios: las restricciones y los cálculos se arman con bloques que se arrastran a su lugar; el "+" de la Estructura trae bloques listos (ubigeo, región y país, listado de personas del hogar); una sección puede repetirse por cada opción de una lista.
+- Material de campo: el correo tiene contactos que siempre reciben el envío y un grupo de control elegido al azar.
+- Monitoreo: la duración de cada encuesta de Kobo se mide con su registro de tiempos, por encuestador y por sección.
+- Gráficos: láminas de indicadores en barras, tabla y cuadrantes; portada, separador y pie se eligen en Identidad.
+- Instalación en macOS: el primer arranque funciona aunque la Mac tenga otra versión de R o no tenga XQuartz.
+
+## Instalación
 
 Los instalables salen sin firma de distribución: SmartScreen advierte en Windows. En macOS la app lleva firma ad-hoc, Gatekeeper dice que no pudo verificarla y se abre desde Ajustes del Sistema, Privacidad y seguridad, "Abrir de todos modos". Windows conserva su actualizador automático; macOS se actualiza descargando el DMG.
