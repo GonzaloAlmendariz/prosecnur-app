@@ -26,7 +26,8 @@ export type Kit = {
   Boton: (p: { children?: ReactNode; tipo?: 'principal' | 'secundario' | 'icono'; icono?: Icono; rotulo?: string; onClick?: () => void; disabled?: boolean }) => ReactNode
   Pestanas: (p: { rotulo: string; valor: string; opciones: Opcion[]; onCambio: (v: string) => void; chico?: boolean }) => ReactNode
   Lista: (p: { rotulo: string; valor: string; opciones: Opcion[]; onCambio: (v: string) => void; ancho?: 'angosto' | 'ancho' }) => ReactNode
-  Interruptor: (p: { rotulo: string; activo: boolean; onCambio: (v: boolean) => void }) => ReactNode
+  /** Sin `rotulo` visible, el control lleva solo `aria-label` (la columna ya dice qué es). */
+  Interruptor: (p: { rotulo: string; activo: boolean; onCambio: (v: boolean) => void; oculto?: boolean }) => ReactNode
   Campo: (p: { placeholder: string; icono?: Icono; valor: string; onCambio: (v: string) => void }) => ReactNode
   Confirmar: (p: { disparador: string; icono?: Icono; principal?: boolean; titulo: string; descripcion: string; accion: string; onAccion: () => void }) => ReactNode
   useAvisar: () => (titulo: string, detalle?: string) => void
@@ -61,7 +62,11 @@ export const KIT_VIDRIO: Kit = {
   Lista: ({ rotulo, valor, opciones, onCambio, ancho }) => (
     <GlassSelect label={rotulo} value={valor} onValueChange={(v) => v && onCambio(v)} options={opciones} className={`${ancho === 'ancho' ? '!w-72' : '!w-48'} ${ALTO_32} [&>*:first-child]:!text-xs [&>*:first-child]:!text-pulso-muted [&>*:first-child]:!font-medium gap-1.5`} />
   ),
-  Interruptor: ({ rotulo, activo, onCambio }) => <Switch size="sm" color={ACENTO} label={rotulo} checked={activo} onChange={onCambio} />,
+  Interruptor: ({ rotulo, activo, onCambio, oculto }) => (
+    <span aria-label={oculto ? rotulo : undefined} className="inline-flex">
+      <Switch size="sm" color={ACENTO} label={oculto ? '' : rotulo} checked={activo} onChange={onCambio} />
+    </span>
+  ),
   Campo: ({ placeholder, icono, valor, onCambio }) => (
     <GlassInput optics={OPTICA_CONTROLES} size="sm" placeholder={placeholder} value={valor} onChange={(e) => onCambio(e.target.value)} className="w-72" clearLabel="Borrar" start={icono ? <HugeiconsIcon icon={icono} className="size-4 opacity-60" /> : undefined} />
   ),
@@ -132,7 +137,7 @@ export const KIT_ACTUAL: Kit = {
       </select>
     </label>
   ),
-  Interruptor: ({ rotulo, activo, onCambio }) => <Interruptor rotulo={rotulo} activo={activo} onCambio={onCambio} />,
+  Interruptor: ({ rotulo, activo, onCambio, oculto }) => <Interruptor rotulo={oculto ? '' : rotulo} activo={activo} onCambio={onCambio} />,
   Campo: ({ placeholder, icono, valor, onCambio }) => (
     <span className="relative">
       {icono ? <HugeiconsIcon icon={icono} className="absolute top-2 left-2.5 size-4 opacity-60" /> : null}

@@ -1,5 +1,6 @@
-import { ArrowLeft01Icon, ArrowRight01Icon, Link01Icon, RefreshIcon, Search01Icon, SentIcon, FileDownloadIcon } from '@hugeicons/core-free-icons'
-import { useMemo, useState } from 'react'
+import { ArrowLeft01Icon, ArrowRight01Icon, Link01Icon, RefreshIcon, Search01Icon, SentIcon, Download04Icon } from '@hugeicons/core-free-icons'
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { FACULTADES } from '../datos'
 import type { Kit } from '../kits'
@@ -47,6 +48,11 @@ export function MaterialCampo({ kit }: { kit: Kit }) {
   const [pestanas, setPestanas] = useState<Record<string, string>>({ origen: 'fuente', accesos: 'canales', material: 'tipos', revision: 'paquetes', entrega: 'traspaso' })
   const pestana = pestanas[seccion]
   const actual = SECCIONES.find((s) => s.value === seccion)!
+  const [ranura, setRanura] = useState<HTMLDivElement | null>(null)
+  const irA = (s: string, p: string) => {
+    setSeccion(s)
+    setPestanas((x) => ({ ...x, [s]: p }))
+  }
 
   return (
     <div className="grid h-full grid-rows-[auto_auto_minmax(0,1fr)]" style={{ background: kit.fondo }}>
@@ -62,27 +68,39 @@ export function MaterialCampo({ kit }: { kit: Kit }) {
         <Chip tono="bien">Al día con la fuente</Chip>
       </header>
 
-      <div className="flex items-center gap-3 px-5 pt-3 pb-3">
+      <div className="flex min-h-14 items-center gap-3 px-5 py-3">
         <kit.Pestanas chico rotulo={`Pestañas de ${actual.label}`} valor={pestana} opciones={actual.pestanas} onCambio={(v) => setPestanas((p) => ({ ...p, [seccion]: v }))} />
+        {/* Las acciones de la pestaña viven en esta misma fila (se montan aquí con un portal). */}
+        <div ref={setRanura} className="ml-auto flex items-center gap-2" />
       </div>
 
+      <Ranura.Provider value={ranura}>
       <main className="min-h-0 overflow-auto px-5 pb-5">
         {pestana === 'fuente' && <Fuente kit={kit} avisar={avisar} />}
         {pestana === 'cursos' && <Cursos kit={kit} />}
         {pestana === 'canales' && <Canales kit={kit} avisar={avisar} />}
         {pestana === 'vinculacion' && <Vinculacion kit={kit} />}
-        {pestana === 'tipos' && <Tipos kit={kit} avisar={avisar} />}
+        {pestana === 'tipos' && <Tipos kit={kit} avisar={avisar} irA={irA} />}
         {pestana === 'editor' && <Editor kit={kit} />}
         {pestana === 'fichas' && <Fichas kit={kit} />}
         {pestana === 'paquetes' && <Paquetes kit={kit} avisar={avisar} />}
         {pestana === 'plantillas' && <Plantillas kit={kit} avisar={avisar} />}
         {pestana === 'traspaso' && <Traspaso kit={kit} avisar={avisar} />}
       </main>
+      </Ranura.Provider>
     </div>
   )
 }
 
 type Props = { kit: Kit; avisar: (t: string, d?: string) => void }
+
+const Ranura = createContext<HTMLElement | null>(null)
+
+/** Acciones de la pestaña: se dibujan a la derecha de las pestañas, no dentro del contenido. */
+function Acciones({ children }: { children: ReactNode }) {
+  const destino = useContext(Ranura)
+  return destino ? createPortal(children, destino) : null
+}
 
 function Fuente({ kit, avisar }: Props) {
   const [origen, setOrigen] = useState('sheets')
@@ -101,10 +119,10 @@ function Fuente({ kit, avisar }: Props) {
           <span className="text-pulso-muted">Última lectura</span>
           <span>Hoy, 08:42</span>
         </div>
-        <div className="ml-auto flex gap-2">
-          <kit.Boton icono={RefreshIcon} onClick={() => avisar('Lista leída otra vez', `${PLAN.length} aulas, sin cambios`)}>Volver a leer</kit.Boton>
-        </div>
       </div>
+      <Acciones>
+        <kit.Boton icono={RefreshIcon} onClick={() => avisar('Lista leída otra vez', `${PLAN.length} aulas, sin cambios`)}>Volver a leer</kit.Boton>
+      </Acciones>
       <div className="grid grid-cols-4 gap-3">
         <Cifra kit={kit} rotulo="Aulas" valor={String(PLAN.length)} />
         <Cifra kit={kit} rotulo="Titulares" valor={String(titulares)} />
@@ -116,7 +134,7 @@ function Fuente({ kit, avisar }: Props) {
           <thead><tr>{['Código', 'Facultad', 'Curso', 'Docente', 'Rol'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {PLAN.map((a) => (
-              <tr key={a.codigo}>
+              <tr key={a.codigo} className="hover:bg-black/[0.02]">
                 <td className={`${TD} tabular-nums`}>{a.codigo}</td>
                 <td className={TD}>{a.facultad}</td>
                 <td className={TD}>{a.curso}</td>
@@ -145,7 +163,7 @@ function Cursos({ kit }: { kit: Kit }) {
           <thead><tr>{['Código', 'Curso', 'Docente', 'Día', 'Franja'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {filas.map((a) => (
-              <tr key={a.codigo}>
+              <tr key={a.codigo} className="hover:bg-black/[0.02]">
                 <td className={`${TD} tabular-nums`}>{a.codigo}</td>
                 <td className={TD}>{a.curso}</td>
                 <td className={TD}>{a.docente}</td>
@@ -176,16 +194,16 @@ function Canales({ kit, avisar }: Props) {
           <span className="text-pulso-muted">Aulas con enlace</span>
           <strong className="text-[20px] font-semibold tabular-nums">{conEnlace} de {PLAN.length}</strong>
         </div>
-        <div>
+        <Acciones>
           <kit.Boton icono={Link01Icon} onClick={() => avisar('Enlace probado', 'pul.so/au-201 abre el formulario')}>Probar el enlace</kit.Boton>
-        </div>
+        </Acciones>
       </div>
       <div className={`min-h-0 overflow-auto ${kit.panel} px-2`}>
         <table className="w-full border-collapse text-[13px]">
           <thead><tr>{['Código', 'Curso', 'Enlace', 'Estado'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {PLAN.map((a) => (
-              <tr key={a.codigo}>
+              <tr key={a.codigo} className="hover:bg-black/[0.02]">
                 <td className={`${TD} tabular-nums`}>{a.codigo}</td>
                 <td className={TD}>{a.curso}</td>
                 <td className={`${TD} text-pulso-muted`}>{a.enlace ? `pul.so/${a.codigo.toLowerCase()}` : 'Sin enlace'}</td>
@@ -213,7 +231,7 @@ function Vinculacion({ kit }: { kit: Kit }) {
           <thead><tr>{['Código', 'Curso', 'Docente', 'Recopilador', 'Estado'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {filas.map((a) => (
-              <tr key={a.codigo}>
+              <tr key={a.codigo} className="hover:bg-black/[0.02]">
                 <td className={`${TD} tabular-nums`}>{a.codigo}</td>
                 <td className={TD}>{a.curso}</td>
                 <td className={TD}>{a.docente}</td>
@@ -228,7 +246,7 @@ function Vinculacion({ kit }: { kit: Kit }) {
   )
 }
 
-function Tipos({ kit, avisar }: Props) {
+function Tipos({ kit, avisar, irA }: Props & { irA: (s: string, p: string) => void }) {
   return (
     <div className="grid grid-cols-3 gap-3">
       {TIPOS_DE_FICHA.map((t) => (
@@ -246,7 +264,7 @@ function Tipos({ kit, avisar }: Props) {
           </div>
           <span className="text-[13px] text-pulso-muted">{t.descripcion}</span>
           <div className="flex gap-2">
-            <kit.Boton onClick={() => avisar(`Editor abierto: ${t.nombre}`)}>Editar</kit.Boton>
+            <kit.Boton onClick={() => irA('material', 'editor')}>Editar</kit.Boton>
             <kit.Boton onClick={() => avisar('Ficha de prueba generada', `${t.nombre}, PDF de 1 página`)}>Ficha de prueba</kit.Boton>
           </div>
         </div>
@@ -262,7 +280,7 @@ function Editor({ kit }: { kit: Kit }) {
   const [docente, setDocente] = useState(true)
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)_320px] gap-3">
-      <div className={`grid place-items-center ${kit.panel} p-6`}>
+      <div className={`grid place-items-center ${kit.panel} !bg-[#f7f8fa] p-6`}>
         <div className={`flex flex-col gap-3 rounded-md border border-black/[0.08] bg-white p-8 shadow-[0_6px_18px_rgba(0,36,87,0.06)] ${tamano === 'a4' ? 'aspect-[210/297] h-[460px]' : 'aspect-[216/279] h-[440px]'}`}>
           <strong className={letras === 'grande' ? 'text-[20px]' : 'text-[16px]'}>Encuesta de acreditación 2026-II</strong>
           <span className="text-[13px]">AU-204, Anatomía</span>
@@ -288,7 +306,7 @@ function Fichas({ kit }: { kit: Kit }) {
   const a = PLAN[i]
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)_320px] gap-3">
-      <div className={`flex flex-col items-center justify-center gap-4 ${kit.panel} p-6`}>
+      <div className={`flex flex-col items-center justify-center gap-4 ${kit.panel} !bg-[#f7f8fa] p-6`}>
         <div className="flex aspect-[210/297] h-[440px] flex-col gap-3 rounded-md border border-black/[0.08] bg-white p-8 shadow-[0_6px_18px_rgba(0,36,87,0.06)]">
           <strong className="text-[16px]">Encuesta de acreditación 2026-II</strong>
           <span className="text-[13px]">{a.codigo}, {a.curso}</span>
@@ -319,67 +337,73 @@ function Fichas({ kit }: { kit: Kit }) {
 
 function Paquetes({ kit, avisar }: Props) {
   const [preparados, setPreparados] = useState<string[]>(['Ingeniería', 'Medicina'])
+  const [elegida, setElegida] = useState('Ingeniería')
+  const listo = preparados.includes(elegida)
   return (
-    <div className="flex h-full flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <span className="text-[13px] text-pulso-muted">Paquete por facultad: {preparados.length} de {FACULTADES.length} preparados</span>
-        <div className="ml-auto flex gap-2">
-          <kit.Confirmar
-            disparador="Preparar todos"
-            principal
-            icono={FileDownloadIcon}
-            titulo="¿Preparar los paquetes de todas las facultades?"
-            descripcion="Se arma un PDF por facultad con sus fichas y su recibo. Los ya preparados se rehacen."
-            accion="Preparar"
-            onAccion={() => {
-              setPreparados(FACULTADES)
-              avisar('Paquetes preparados', `${FACULTADES.length} PDF, ${PLAN.length} fichas`)
-            }}
-          />
-        </div>
-      </div>
-      <div className={`min-h-0 flex-1 overflow-auto ${kit.panel} px-2`}>
+    <div className="flex flex-col gap-3">
+      <Acciones>
+        <kit.Boton icono={Download04Icon} disabled={!listo} onClick={() => avisar(`Paquete de ${elegida} descargado`, 'PDF con fichas y recibo')}>Descargar paquete</kit.Boton>
+        <kit.Confirmar
+          disparador="Preparar todos"
+          principal
+          titulo="¿Preparar los paquetes de todas las facultades?"
+          descripcion="Se arma un PDF por facultad con sus fichas y su recibo. Los ya preparados se rehacen."
+          accion="Preparar"
+          onAccion={() => {
+            setPreparados(FACULTADES)
+            avisar('Paquetes preparados', `${FACULTADES.length} PDF, ${PLAN.length} fichas`)
+          }}
+        />
+      </Acciones>
+      <div className={`${kit.panel} px-2`}>
         <table className="w-full border-collapse text-[13px]">
           <thead><tr>{['Facultad', 'Aulas', 'Fichas', 'Recibo', 'Estado'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {FACULTADES.map((f) => {
               const aulas = PLAN.filter((a) => a.facultad === f).length
-              const listo = preparados.includes(f)
+              const hecho = preparados.includes(f)
               return (
-                <tr key={f}>
+                <tr key={f} onClick={() => setElegida(f)} className={`cursor-pointer ${f === elegida ? 'bg-black/[0.04]' : 'hover:bg-black/[0.02]'}`}>
                   <td className={TD}>{f}</td>
                   <td className={`${TD} tabular-nums`}>{aulas}</td>
                   <td className={`${TD} tabular-nums`}>{aulas + 1}</td>
-                  <td className={TD}>{listo ? 'Incluido' : <span className="text-pulso-muted">Sin recibo</span>}</td>
-                  <td className={TD}>{listo ? <Chip tono="bien">Preparado</Chip> : <Chip tono="neutro">Sin preparar</Chip>}</td>
+                  <td className={TD}>{hecho ? 'Incluido' : <span className="text-pulso-muted">Sin recibo</span>}</td>
+                  <td className={TD}>{hecho ? <Chip tono="bien">Preparado</Chip> : <Chip tono="neutro">Sin preparar</Chip>}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
       </div>
+      <span className="px-1 text-[13px] text-pulso-muted">{preparados.length} de {FACULTADES.length} paquetes preparados. Cada paquete lleva una ficha por aula y el recibo de la facultad.</span>
     </div>
   )
 }
 
 function Plantillas({ kit, avisar }: Props) {
   const [incluidas, setIncluidas] = useState<Record<string, boolean>>({ plan: true, disp: true, accesos: true, recibo: false })
+  const hojas = Object.values(incluidas).filter(Boolean).length
   return (
-    <div className="flex h-full flex-col gap-3">
-      <div className={`flex flex-col divide-y divide-black/[0.05] ${kit.panel} px-5`}>
-        {PLANTILLAS.map((p) => (
-          <div key={p.id} className="flex items-center gap-4 py-3.5">
-            <div className="flex flex-1 flex-col">
-              <span className="text-[13px] font-medium">{p.nombre}</span>
-              <span className="text-xs text-pulso-muted">Hoja "{p.hoja}", {p.filas} filas</span>
-            </div>
-            <kit.Interruptor rotulo="Incluir en el libro" activo={incluidas[p.id]} onCambio={(v) => setIncluidas((x) => ({ ...x, [p.id]: v }))} />
-          </div>
-        ))}
+    <div className="flex flex-col gap-3">
+      <Acciones>
+        <kit.Boton tipo="principal" icono={Download04Icon} disabled={hojas === 0} onClick={() => avisar('Libro del equipo exportado', `${hojas} hojas, XLSX`)}>Exportar libro del equipo</kit.Boton>
+      </Acciones>
+      <div className={`${kit.panel} px-2`}>
+        <table className="w-full border-collapse text-[13px]">
+          <thead><tr>{['Plantilla', 'Hoja', 'Filas', 'En el libro'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
+          <tbody>
+            {PLANTILLAS.map((p) => (
+              <tr key={p.id} className="hover:bg-black/[0.02]">
+                <td className={`${TD} font-medium`}>{p.nombre}</td>
+                <td className={TD}>{p.hoja}</td>
+                <td className={`${TD} tabular-nums`}>{p.filas}</td>
+                <td className={TD}><kit.Interruptor oculto rotulo={`Incluir ${p.nombre}`} activo={incluidas[p.id]} onCambio={(v) => setIncluidas((x) => ({ ...x, [p.id]: v }))} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <div className="flex justify-end">
-        <kit.Boton tipo="principal" icono={FileDownloadIcon} onClick={() => avisar('Libro del equipo exportado', `${Object.values(incluidas).filter(Boolean).length} hojas, XLSX`)}>Exportar libro del equipo</kit.Boton>
-      </div>
+      <span className="px-1 text-[13px] text-pulso-muted">{hojas === 1 ? '1 hoja' : `${hojas} hojas`} en el libro del equipo.</span>
     </div>
   )
 }
@@ -387,27 +411,11 @@ function Plantillas({ kit, avisar }: Props) {
 function Traspaso({ kit, avisar }: Props) {
   const [entregado, setEntregado] = useState(false)
   const pasos = ['Origen', 'Accesos', 'Material', 'Revisión', 'Entrega']
+  const conEnlace = PLAN.filter((a) => a.enlace).length
+  const vinculadas = PLAN.filter((a) => a.recopilador).length
   return (
     <div className="flex flex-col gap-3">
-      <div className={`flex items-center gap-3 ${kit.panel} px-5 py-4`}>
-        {pasos.map((p, i) => {
-          const hecho = i < 4 || entregado
-          return (
-            <div key={p} className="flex items-center gap-2">
-              <span className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${hecho ? 'bg-[#4f752c] text-white' : 'border-2 border-[#4f752c] text-[#4f752c]'}`}>{i + 1}</span>
-              <span className={`text-[13px] ${hecho ? '' : 'font-semibold'}`}>{p}</span>
-              {i < pasos.length - 1 ? <span aria-hidden className="h-px w-8 bg-black/[0.12]" /> : null}
-            </div>
-          )
-        })}
-      </div>
-      <div className={`flex items-center gap-4 ${kit.panel} p-5`}>
-        <div className="flex flex-1 flex-col gap-1">
-          <strong className="text-[14px] font-semibold">{entregado ? 'Entregado a Monitoreo' : 'Aún no se entrega a Monitoreo'}</strong>
-          <span className="text-[13px] text-pulso-muted">
-            {entregado ? `${PLAN.length} aulas con su meta y su enlace. Monitoreo ya muestra el avance.` : `Monitoreo recibe las ${PLAN.length} aulas con su meta, su enlace y su recopilador.`}
-          </span>
-        </div>
+      <Acciones>
         {entregado ? (
           <Chip tono="bien">Entregado</Chip>
         ) : (
@@ -424,6 +432,37 @@ function Traspaso({ kit, avisar }: Props) {
             }}
           />
         )}
+      </Acciones>
+      <div className={`flex flex-col gap-5 ${kit.panel} p-5`}>
+        <div className="flex items-center gap-3">
+          {pasos.map((p, i) => {
+            const hecho = i < 4 || entregado
+            return (
+              <div key={p} className="flex items-center gap-2">
+                <span className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${hecho ? 'bg-[#4f752c] text-white' : 'border-2 border-[#4f752c] text-[#4f752c]'}`}>{i + 1}</span>
+                <span className={`text-[13px] ${hecho ? '' : 'font-semibold'}`}>{p}</span>
+                {i < pasos.length - 1 ? <span aria-hidden className="h-px w-8 bg-black/[0.12]" /> : null}
+              </div>
+            )
+          })}
+        </div>
+        <div className="flex flex-col gap-1">
+          <strong className="text-[14px] font-semibold">{entregado ? 'Entregado a Monitoreo' : 'Aún no se entrega a Monitoreo'}</strong>
+          <span className="text-[13px] text-pulso-muted">{entregado ? 'Monitoreo ya muestra el avance por aula.' : 'Monitoreo recibe esto:'}</span>
+        </div>
+        <div className="grid grid-cols-4 gap-3">
+          {[
+            ['Aulas', String(PLAN.length)],
+            ['Meta por aula', '25 encuestas'],
+            ['Con enlace', `${conEnlace} de ${PLAN.length}`],
+            ['Con recopilador', `${vinculadas} de ${PLAN.length}`],
+          ].map(([r, v]) => (
+            <div key={r} className="flex flex-col gap-1 rounded-[10px] bg-black/[0.03] px-4 py-3">
+              <span className="text-xs text-pulso-muted">{r}</span>
+              <strong className="text-[16px] font-semibold tabular-nums">{v}</strong>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   )
