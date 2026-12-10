@@ -38,6 +38,7 @@ import { PANELES_DASHBOARD } from "../../features/dashboard/panelesDashboard";
 import { PANELES_DISENO, PANELES_RECORRIDOS } from "./catalogos/dashboard";
 import { PANELES_CORREOS } from "../../features/recopiladores/correos/panelesCorreos";
 import { PANEL_REHACER_PLAN } from "../../features/recopiladores/resembrado";
+import { PANEL_AGREGAR_AULAS } from "../../features/recopiladores/aulas/fueraDeMuestra";
 import { PANEL_AJUSTES_LECTURA } from "../../features/recopiladores/seguimiento/navegacionSeguimiento";
 import { PANELES_CAMPANAS } from "../../features/recopiladores/campanas/panelesCampanas";
 import { PANEL_EDITOR_BLOQUE } from "../../features/recopiladores/editor/panelesEditor";
@@ -271,6 +272,8 @@ export const PANELES_POR_MODULO: Readonly<
     ...PANELES_CORREOS,
     PANEL_CONTACTOS_VARIABLES,
     PANEL_REHACER_PLAN,
+    // Aulas › Unidades › Cursos-horario: `?panel=agregar-aulas`, aulas fuera de la muestra.
+    PANEL_AGREGAR_AULAS,
     PANEL_EDITOR_BLOQUE,
     // Correo › Seguimiento › Flujo de respuesta: `?panel=ajustes-lectura`, corte, encuestas y variable del enlace.
     PANEL_AJUSTES_LECTURA,

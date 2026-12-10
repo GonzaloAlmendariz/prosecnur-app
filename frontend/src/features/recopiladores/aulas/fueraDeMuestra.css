@@ -1,0 +1,92 @@
+/* Aulas fuera de la muestra: el panel de Unidades › Cursos-horario y su diálogo. */
+
+.rec-fm-panel svg { color: var(--rec-accent); flex-shrink: 0; }
+
+.rec-fm-lectura,
+.rec-fm-aviso {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  margin: 0;
+}
+
+.rec-fm-aviso {
+  background: var(--pulso-success-bg);
+  border-radius: var(--pulso-radius);
+  color: var(--pulso-success-fg);
+  margin-top: var(--pulso-space-2);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.rec-fm-lista-aulas {
+  display: grid;
+  list-style: none;
+  margin: var(--pulso-space-2) 0 0;
+  padding: 0;
+}
+
+.rec-fm-lista-aulas li {
+  align-items: center;
+  border-top: 1px solid var(--pulso-border);
+  display: flex;
+  gap: var(--pulso-space-2);
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.rec-fm-aula {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rec-fm-aula small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-fm-dialogo .rec-fm-modos.pulso-gliding-tab-list { justify-self: start; }
+
+.rec-fm-campos {
+  display: grid;
+  gap: var(--pulso-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rec-fm-campos .rec-fm-ancho { grid-column: 1 / -1; }
+
+.rec-fm-ayuda {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-fm-lista { display: grid; gap: var(--pulso-space-3); }
+
+.rec-fm-lista textarea {
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: var(--pulso-radius);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  resize: vertical;
+}
+
+
+.rec-fm-previa { display: grid; gap: var(--pulso-space-2); }
+
+.rec-fm-previa-titulo {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+  margin: 0;
+}
+
+
+
+
+
+
+

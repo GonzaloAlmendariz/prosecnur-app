@@ -180,3 +180,19 @@ test_that("declared accreditation without sources has no actionable suggestions"
   expect_equal(payload$groups, list())
   expect_match(payload$message, "declarado como multiactor")
 })
+
+test_that("una fuente de Kobo sin conteo propio toma sus respuestas del corte de Monitoreo", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  session_set(sid, "monitoreo_config", list(monitoreo_profile = list(family = "acreditacion", variant = "multi_actor", route_selected = TRUE)))
+  session_set(sid, "monitoreo_sources", list(
+    list(id = "kobo_a", kind = "kobo", label = "Encuesta A", enabled = TRUE, role = "respuestas", asset_uid = "aA1", dimensions = list(actor = "Estudiantes")),
+    list(id = "kobo_b", kind = "kobo", label = "Encuesta B", enabled = TRUE, role = "respuestas", asset_uid = "aB1", dimensions = list(actor = "Docentes"))
+  ))
+  session_set(sid, "monitoreo_snapshot", list(data = data.frame(.source_id = c("kobo_a", "kobo_a", "kobo_a", "otro"), stringsAsFactors = FALSE)))
+  payload <- .estudio_processing_suggestions_payload(sid)
+  cuentas <- stats::setNames(vapply(payload$groups, function(g) g$response_count, integer(1)),
+                             vapply(payload$groups, function(g) g$actor, character(1)))
+  expect_identical(cuentas[["Estudiantes"]], 3L)
+  expect_true(is.na(cuentas[["Docentes"]]))
+})

@@ -473,3 +473,19 @@ test_that("con el registro de Material de campo, los grupos de un recordatorio s
   # El público recibió dos envíos del plan, no tres.
   expect_identical(m$publicos[[1]]$envios, 2L)
 })
+
+test_that("releer un envío ya leído conserva sus tokens si la audiencia los cambió", {
+  previas <- data.frame(campaign_id = "C1", token = c("a1", "a2", "a3"), entrega = "entregado",
+                        abrio = c(FALSE, FALSE, TRUE), clic = FALSE, clic_at = "", stringsAsFactors = FALSE)
+  # Otro estudio recargó la audiencia: dos de tres fichas traen otro token.
+  nuevas <- data.frame(campaign_id = "C1", token = c("a1", "z2", "z3"), entrega = "entregado",
+                       abrio = c(TRUE, TRUE, TRUE), clic = c(TRUE, FALSE, FALSE), clic_at = "", stringsAsFactors = FALSE)
+  out <- .mcm_conservar_tokens(nuevas, previas)
+  expect_identical(out$token, c("a1", "a2", "a3"))
+  expect_identical(out$abrio, c(TRUE, FALSE, TRUE))
+  expect_identical(out$clic, c(TRUE, FALSE, FALSE))
+  expect_true(isTRUE(attr(out, "tokens_cambiaron")))
+  # Con los mismos tokens, la relectura manda.
+  iguales <- transform(previas, abrio = TRUE)
+  expect_identical(.mcm_conservar_tokens(iguales, previas)$abrio, c(TRUE, TRUE, TRUE))
+})

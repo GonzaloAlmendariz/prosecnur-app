@@ -21,6 +21,7 @@ import { EfectividadPorEnvio } from "./EfectividadPorEnvio";
 import { fechaConHora, fechaCorta, fechaDia } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { CalendarRange, ClipboardCheck, Mail, MapPin, Phone, School } from "../../../vendor/lucide-react";
+import { EnviosPorRonda } from "./EnviosPorRonda";
 import { ROTULO_DEL_TIPO } from "./modeloRegistro";
 import { lunesDelRango, modeloDelPlan, posicionEn, type FilaDelPublico, type TonoDeHito } from "./modeloPlanDelEstudio";
 import "./planDelEstudio.css";
@@ -226,6 +227,7 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
               {conteoDeEnvios(plan.deOtroEstudio)} de la audiencia de Mailchimp {plan.deOtroEstudio === 1 ? "fue" : "fueron"} a personas que no están en el universo del estudio y no se {plan.deOtroEstudio === 1 ? "cuenta" : "cuentan"}, aunque su etiqueta tenga el nombre de un público de este estudio: la audiencia está compartida con otro estudio.
             </p>
           ) : null}
+          {plan.publicos.some((p) => p.envios.length || p.fueraDelPlan.length) ? <EnviosPorRonda plan={plan} ir={ir} /> : null}
           <EfectividadPorEnvio publicos={plan.publicos} fuente={plan.efectividadFuente} />
         </>
       ) : null}

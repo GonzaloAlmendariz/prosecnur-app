@@ -413,3 +413,20 @@
 .rec-data-card .rec-table-scroll tbody > tr {
   scroll-snap-align: start;
 }
+
+/* Aulas fuera de la muestra (aulas/fueraDeMuestra.ts): al final de la tabla y bajo el vacío sin plan. */
+.rec-plan-fuera td { color: var(--pulso-text-soft); }
+
+.rec-plan-fuera-cabeza td {
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-fm-sin-plan {
+  margin: var(--pulso-space-4) auto 0;
+  max-width: 560px;
+  text-align: left;
+  width: 100%;
+}

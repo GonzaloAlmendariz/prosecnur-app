@@ -341,7 +341,8 @@ COLLECTION_ORIGEN_PROYECCION <- "origen_aulas/v1"
 #'   consigo mismo (ver `.collection_origen_circular`).
 #' @keywords internal
 .collection_origen_diferencias <- function(state, fuente, atajo_circular = TRUE) {
-  plan_units <- state$plan$units %||% list()
+  # Las aulas fuera de la muestra no vienen de la fuente: no se comparan con ella.
+  plan_units <- .collection_sin_fuera_de_muestra(state$plan$units)
   p_plan <- .collection_origen_proyeccion(plan_units)
   circular <- .collection_origen_circular(fuente, state)
   p_fuente <- if (circular && isTRUE(atajo_circular)) p_plan else .collection_origen_proyeccion(fuente$units)
