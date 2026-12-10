@@ -200,3 +200,27 @@ export function flujoDeRespuestas(enlaces: readonly EnlaceDeFlujo[]): { enlaces:
 export function esSinRespuesta(caso: { platform_state?: unknown; identity_status?: unknown }): boolean {
   return normal(String(caso.platform_state ?? "")) === "sin respuesta" || String(caso.identity_status ?? "") === "pendiente_base";
 }
+
+/**
+ * Línea base del rótulo de cada nodo, sin que dos rótulos de la misma columna se pisen ni el último
+ * se salga por abajo. Los nodos chicos del final (los que no cuentan, los excluidos) caían a pocos
+ * píxeles uno del otro y el último quedaba cortado.
+ */
+export function rotulosSinChoque(nodos: readonly NodoDibujado[], limite: number, separacion = 16): Map<string, number> {
+  const out = new Map<string, number>();
+  const columnas = new Map<Columna, NodoDibujado[]>();
+  for (const nodo of nodos) columnas.set(nodo.columna, [...(columnas.get(nodo.columna) ?? []), nodo]);
+  for (const grupo of columnas.values()) {
+    const filas = grupo
+      .map((nodo) => ({ nombre: nodo.nombre, y: nodo.y + Math.min(nodo.alto / 2, 16) + 4 }))
+      .sort((a, b) => a.y - b.y);
+    for (let i = 1; i < filas.length; i += 1) filas[i].y = Math.max(filas[i].y, filas[i - 1].y + separacion);
+    const ultimo = filas.length - 1;
+    if (ultimo >= 0 && filas[ultimo].y > limite) {
+      filas[ultimo].y = limite;
+      for (let i = ultimo - 1; i >= 0; i -= 1) filas[i].y = Math.min(filas[i].y, filas[i + 1].y - separacion);
+    }
+    for (const fila of filas) out.set(fila.nombre, fila.y);
+  }
+  return out;
+}
