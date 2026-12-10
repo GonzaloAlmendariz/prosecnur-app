@@ -229,7 +229,7 @@ export function EnviosPorCampana({ plan, ir }: Props) {
             <div ref={lienzo} className="rec-campanas-lienzo" style={{ height: total }}>
               {separador !== null ? (
                 <div className="rec-campanas-separador" style={{ transform: `translateY(${separador}px)` }}>
-                  Después del plan, enviadas desde Mailchimp
+                  {sobres.slice(delPlan).every((s) => s.posterior) ? "Después del plan, enviadas desde Mailchimp" : "Enviadas desde Mailchimp sin registro en el plan"}
                 </div>
               ) : null}
               {pilas.flatMap((p) => p.sobres).map((s) => {
@@ -298,7 +298,7 @@ function Sobre({ sobre: s, visible, abierto, encima, elegido, capa, nodo }: Prop
         <span className="rec-sobre-sello"><b>{marcaDelSobre(s)}</b></span>
         {(s.tono === "enviado" || s.tono === "fuera") && s.dia ? <span className="rec-sobre-matasellos">{fechaDia(s.dia).split(" ").slice(1).join(" ")}{s.hora ? <><br />{s.hora}</> : null}</span> : null}
         <p className="rec-sobre-campana">{s.titulos.length ? s.titulos.slice(0, 2).map((t) => `"${t}"`).join(", ") + (s.titulos.length > 2 ? " y otras" : "") : s.campana}</p>
-        <p className="rec-sobre-pie">{s.destinatarios ? `Destinatarios: ${s.destinatarios.toLocaleLowerCase("es-PE")}` : "Enviado desde Mailchimp después del último envío del plan"}</p>
+        <p className="rec-sobre-pie">{s.destinatarios ? `Destinatarios: ${s.destinatarios.toLocaleLowerCase("es-PE")}` : s.posterior ? "Enviado desde Mailchimp después del último envío del plan" : "Enviado desde Mailchimp sin registro en la app"}</p>
       </div>
     </div>
   );

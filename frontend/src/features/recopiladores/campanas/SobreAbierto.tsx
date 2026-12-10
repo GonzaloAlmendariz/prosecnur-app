@@ -83,6 +83,9 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
   }, [s.campanaId, s.sendId, s.titulos]);
 
   const marca = marcaDelSobre(s);
+  const aviso = s.tono === "fuera" && !s.posterior
+    ? "Mailchimp lo envió sin registro en la app y todavía no está emparejado con un envío del plan."
+    : AVISO[s.tono];
   const cuando = s.dia ? `${fechaDia(s.dia)}${s.hora ? `, ${s.hora}` : ""}` : "Sin fecha";
   const titulo = carta?.asunto || s.nombre;
   const deQue = `${s.nombre}${s.tono === "fuera" ? ", fuera del plan" : ""}, campaña "${s.campana || s.publico}"`;
@@ -123,7 +126,7 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
           {s.grupos > 1 ? <><dt>Grupos</dt><dd>{formatoConteo(s.grupos)} campañas de Mailchimp</dd></> : null}
           {recibieron !== null ? <><dt>Lo recibieron</dt><dd className="rec-carta-cifra">{formatoConteo(recibieron)}</dd></> : null}
         </dl>
-        {AVISO[s.tono] ? <p className={`rec-carta-aviso is-${s.tono}`} style={{ "--i": 3 } as CSSProperties}>{AVISO[s.tono]}</p> : null}
+        {aviso ? <p className={`rec-carta-aviso is-${s.tono}`} style={{ "--i": 3 } as CSSProperties}>{aviso}</p> : null}
         <div className="rec-carta-acciones" style={{ "--i": 3 } as CSSProperties}>
           <PulsoButton variant="secondary" size="accion" nav onClick={onAbrirCampana}>Abrir la campaña</PulsoButton>
           <span className="rec-carta-pasos">
