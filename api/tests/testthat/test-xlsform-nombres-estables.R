@@ -48,3 +48,11 @@ test_that("una revisión sin nombres guardados los lee de su XLSX", {
   expect_match(avisos[[1]]$title, "una variable")
   expect_length(xlsform_nombres_estables_avisos(session_get(sid), wb, NULL), 0)
 })
+
+test_that("la hora de fin guarda datos y la fila xml-external no", {
+  wb <- list(survey = list(columns = list("type", "name"), rows = list(
+    list("end", "fin"), list("begin group", "g"), list("text", "q"), list("end group", ""),
+    list("xml-external", "encuesta"), list("select_one sexo", "sexo")
+  )))
+  expect_equal(xlsform_nombres_de_variables(wb), c("fin", "q", "sexo"))
+})

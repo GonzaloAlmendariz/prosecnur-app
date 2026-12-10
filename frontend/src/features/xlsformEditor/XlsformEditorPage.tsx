@@ -3163,12 +3163,12 @@ export default function XlsformEditorPage() {
           onCerrar={() => setUbicarEn(null)}
           onInsertar={(op) => {
             const donde = Math.min(ubicarEn, workbook.survey.rows.length);
-            let r: ReturnType<typeof insertarUbicarEncuesta> | null = null;
-            updateWorkbook((d) => { r = insertarUbicarEncuesta(d, donde, op); });
             setUbicarEn(null);
-            const fin = r as ReturnType<typeof insertarUbicarEncuesta> | null;
-            if (fin && "error" in fin) toasts.push({ kind: "warn", title: "No se agregó el bloque", detail: fin.error, durationMs: 6000 });
-            else if (fin) selectBuilderFocus({ kind: "survey", rowIndex: fin.rowIndex });
+            // Se prueba sobre una copia: un error no marca el borrador como cambiado ni deja un paso vacío al deshacer.
+            const prueba = insertarUbicarEncuesta(structuredClone(workbook), donde, op);
+            if ("error" in prueba) { toasts.push({ kind: "warn", title: "No se agregó el bloque", detail: prueba.error, durationMs: 6000 }); return; }
+            updateWorkbook((d) => { insertarUbicarEncuesta(d, donde, op); });
+            selectBuilderFocus({ kind: "survey", rowIndex: prueba.rowIndex });
           }}
         />
       ) : null}

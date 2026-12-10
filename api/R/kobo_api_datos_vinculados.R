@@ -2,7 +2,8 @@
 #
 # Un formulario de control puede leer las respuestas de la encuesta: el supervisor escribe el código y el
 # formulario trae el punto GPS y las respuestas que eligió el analista (bloque "Ubicar la encuesta",
-# xlsform_ubicar_encuesta.R). En Kobo eso exige dos pasos que la interfaz llama "Connect Projects":
+# frontend/src/features/xlsformEditor/state/ubicarEncuesta.ts). En Kobo eso exige dos pasos que la interfaz
+# llama "Connect Projects":
 #   1. la encuesta comparte sus datos (`data_sharing` del proyecto);
 #   2. el formulario de control importa esos datos con el nombre de su fila `xml-external`
 #      (`/api/v2/assets/<uid>/paired-data/`).

@@ -31,9 +31,11 @@ export async function apiFormularioPorUso(uso: UsoConContrato): Promise<Formular
       body: JSON.stringify({ uso }),
     }),
   );
+  const formId = typeof r.form_id === "string" ? r.form_id.trim() : "";
+  if (!formId) throw new Error("El servidor no devolvió el formulario.");
   return {
     ok: true,
-    form_id: typeof r.form_id === "string" ? r.form_id : "",
+    form_id: formId,
     creado: r.creado === true,
     nombre: typeof r.nombre === "string" ? r.nombre : "",
     uso,
