@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { leerLlegada, useConsumirLlegada, type Llegada } from "./llegada";
+import { conBasename, leerLlegada, useConsumirLlegada, type Llegada } from "./llegada";
 
 describe("leerLlegada", () => {
   test("descarta lo que no es del contrato", () => {
@@ -69,5 +69,29 @@ describe("useConsumirLlegada", () => {
     const alLlegar = vi.fn();
     act(() => root.render(<MemoryRouter><Probador listo alLlegar={alLlegar} /></MemoryRouter>));
     expect(alLlegar).not.toHaveBeenCalled();
+  });
+
+  test("con un basename, la app sigue en su ruta después de consumir la llegada", () => {
+    const alLlegar = vi.fn();
+    const rutas: string[] = [];
+    function Ruta() { rutas.push(useLocation().pathname); return null; }
+    act(() => root.render(
+      <MemoryRouter basename="/pulso" initialEntries={[{ pathname: "/pulso/material-campo", state: { pasoDeLaRuta: "envios" } }]}>
+        <Probador listo alLlegar={alLlegar} />
+        <Ruta />
+      </MemoryRouter>,
+    ));
+    expect(alLlegar).toHaveBeenCalledWith("envios");
+    // Sin el basename, el replace iría a "/material-campo", fuera de "/pulso", y el router dejaría de pintar.
+    expect(rutas[rutas.length - 1]).toBe("/material-campo");
+    expect(vistos[vistos.length - 1]).toBeNull();
+  });
+});
+
+describe("conBasename", () => {
+  test("une como useNavigate", () => {
+    expect(conBasename("/", "/material-campo")).toBe("/material-campo");
+    expect(conBasename("/pulso", "/material-campo")).toBe("/pulso/material-campo");
+    expect(conBasename("/pulso/", "/")).toBe("/pulso");
   });
 });

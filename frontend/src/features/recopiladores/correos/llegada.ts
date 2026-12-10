@@ -31,6 +31,12 @@ export function leerLlegada(state: unknown): Llegada {
   return llegada;
 }
 
+/** Une el basename del router con un pathname relativo a él, como hace useNavigate. */
+export function conBasename(basename: string, pathname: string): string {
+  if (!basename || basename === "/") return pathname;
+  return `${basename.replace(/\/+$/, "")}${pathname === "/" ? "" : pathname}` || "/";
+}
+
 /**
  * Consume una parte de la llegada: cuando `listo` es verdadero y la llegada trae la clave, llama `alLlegar` una vez y
  * la borra del historial (replace, misma dirección), para que volver atrás o recargar no la repita.
@@ -43,14 +49,18 @@ export function useConsumirLlegada<K extends keyof Llegada>(
   // Fuera de un router (paneles pintados sueltos en tests y vistas previas) no hay llegada: se leen los contextos
   // directamente en vez de useLocation/useNavigate, que lanzarían.
   const location = useContext(UNSAFE_LocationContext)?.location ?? null;
-  const navigator = useContext(UNSAFE_NavigationContext)?.navigator ?? null;
+  const navegacion = useContext(UNSAFE_NavigationContext);
+  const navigator = navegacion?.navigator ?? null;
+  // El pathname del contexto ya viene sin el basename (VITE_BASE_PATH); navigator.replace no lo agrega, así que se
+  // vuelve a poner, o con una base que no es "/" la llegada sacaría a la app de su ruta.
+  const basename = navegacion?.basename ?? "/";
   const valor = location ? leerLlegada(location.state)[clave] : undefined;
   useEffect(() => {
     if (!listo || valor === undefined || !location) return;
     alLlegar(valor as NonNullable<Llegada[K]>);
     const resto = { ...(location.state as Record<string, unknown>) };
     delete resto[clave];
-    navigator?.replace({ pathname: location.pathname, search: location.search, hash: location.hash }, Object.keys(resto).length ? resto : null);
+    navigator?.replace({ pathname: conBasename(basename, location.pathname), search: location.search, hash: location.hash }, Object.keys(resto).length ? resto : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- alLlegar cambia en cada render; el pedido se consume una vez por llegada
   }, [listo, valor, clave, location?.key]);
 }
