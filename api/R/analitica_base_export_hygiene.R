@@ -15,6 +15,7 @@
 #   - `dim_territorial_phase`, `dim_origen` (dimensiones internas del monitoreo)
 #   - derivadas redundantes de fecha kobo (`kobo_timestamp_iso`, `kobo_fecha_iso`,
 #     `kobo_fecha`, `kobo_hora`, `kobo_fecha_hora`)
+#   - `_index`, el número de fila (llave para cruzar, no variable de análisis)
 #
 # NO excluye metadata legítima de Kobo que el cliente sí analiza: `_uuid`, `_id`,
 # `_submission_time`, `start`, `end`, `today`.
@@ -37,6 +38,10 @@
   kobo_redundant <- c("kobo_timestamp_iso", "kobo_fecha_iso", "kobo_fecha",
                       "kobo_hora", "kobo_fecha_hora")
   out <- c(out, intersect(kobo_redundant, cols))
+  # `_index`: número de fila que agregan la plataforma o Codificación para cruzar filas
+  # (codificacion_llave_fila.R). No es una variable de análisis ni va en el libro de códigos; las salidas
+  # relacionales ya la quitan como llave técnica (`.repeat_drop_technical_cols`). Mapa de módulos, 2026-12-10.
+  out <- c(out, intersect("_index", cols))
 
   unique(out)
 }

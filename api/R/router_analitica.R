@@ -2950,6 +2950,8 @@
   var_names <- vapply(vars, function(v) as.character(v$name %||% ""), character(1))
   data_extra <- setdiff(names(data), c(var_names, names(dummy_lookup)))
   data_extra <- data_extra[!data_extra %in% known_extra_cols]
+  # Plumbing de la app (llave `_index`, tags de fuente): no es variable de la revisión ni del libro de códigos.
+  data_extra <- setdiff(data_extra, .analitica_base_internal_cols(data))
   data_extra <- data_extra[!grepl("^Pag[0-9]+$", data_extra)]
   data_extra <- data_extra[!grepl("^(nota|note)_", data_extra, ignore.case = TRUE)]
   data_extra <- data_extra[vapply(data_extra, function(nm) {
