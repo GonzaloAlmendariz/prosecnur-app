@@ -3,18 +3,26 @@ import { useEffect, useState } from 'react'
 import { GlassToaster } from '@/components/liquid-glass/glass-toast'
 
 import { ProveedorAvisos } from './actual/ui'
+import { CatalogoActual } from './pantallas/CatalogoActual'
+import { CatalogoVidrio } from './pantallas/CatalogoVidrio'
 import { MonitoreoActual } from './pantallas/MonitoreoActual'
 import { MonitoreoVidrio, OPTICA_SUAVE } from './pantallas/MonitoreoVidrio'
 import { ValidacionActual } from './pantallas/ValidacionActual'
 import { ValidacionVidrio } from './pantallas/ValidacionVidrio'
 
-type Pantalla = 'monitoreo' | 'validacion'
+type Pantalla = 'monitoreo' | 'validacion' | 'catalogo'
 type Estilo = 'vidrio' | 'actual'
 
 /** La dirección vive en el hash (#validacion-actual) para poder enlazar cada combinación. */
 function leerHash(): { pantalla: Pantalla; estilo: Estilo } {
   const [p, e] = window.location.hash.replace('#', '').split('-')
-  return { pantalla: p === 'validacion' ? 'validacion' : 'monitoreo', estilo: e === 'actual' ? 'actual' : 'vidrio' }
+  return { pantalla: p === 'validacion' || p === 'catalogo' ? p : 'monitoreo', estilo: e === 'actual' ? 'actual' : 'vidrio' }
+}
+
+const PANTALLAS = {
+  monitoreo: { vidrio: <MonitoreoVidrio />, actual: <MonitoreoActual /> },
+  validacion: { vidrio: <ValidacionVidrio />, actual: <ValidacionActual /> },
+  catalogo: { vidrio: <CatalogoVidrio />, actual: <CatalogoActual /> },
 }
 
 export default function App() {
@@ -32,12 +40,12 @@ export default function App() {
     <ProveedorAvisos>
       <div className="grid h-dvh grid-rows-[minmax(0,1fr)_44px]">
         <main className="min-h-0" key={`${pantalla}-${estilo}`}>
-          {pantalla === 'monitoreo' ? (estilo === 'vidrio' ? <MonitoreoVidrio /> : <MonitoreoActual />) : estilo === 'vidrio' ? <ValidacionVidrio /> : <ValidacionActual />}
+          {PANTALLAS[pantalla][estilo]}
         </main>
         {/* Barra de la prueba, fuera de la pantalla que se compara. */}
         <nav aria-label="Prueba" className="flex items-center gap-6 border-t border-pulso-border bg-white px-5 text-[13px]">
           <span className="font-semibold">Prueba de vidrio</span>
-          <Opciones rotulo="Pantalla" valor={pantalla} opciones={[['monitoreo', 'Monitoreo'], ['validacion', 'Validación']]} onCambio={(p) => ir(p, estilo)} />
+          <Opciones rotulo="Pantalla" valor={pantalla} opciones={[['monitoreo', 'Monitoreo'], ['validacion', 'Validación'], ['catalogo', 'Componentes']]} onCambio={(p) => ir(p, estilo)} />
           <Opciones rotulo="Estilo" valor={estilo} opciones={[['vidrio', 'Vidrio'], ['actual', 'Actual']]} onCambio={(e) => ir(pantalla, e)} />
           <span className="ml-auto text-pulso-muted">Datos inventados</span>
         </nav>

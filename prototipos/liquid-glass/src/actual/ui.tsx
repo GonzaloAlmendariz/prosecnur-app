@@ -68,7 +68,7 @@ export function Interruptor({ rotulo, activo, onCambio }: { rotulo: string; acti
         onClick={() => onCambio(!activo)}
         className={`relative h-[18px] w-8 rounded-full transition-colors duration-150 ${activo ? 'bg-pulso-navy' : 'bg-[#cbd5e4]'}`}
       >
-        <span className={`absolute top-0.5 size-[14px] rounded-full bg-white transition-transform duration-150 ${activo ? 'translate-x-[16px]' : 'translate-x-0.5'}`} />
+        <span className={`absolute top-0.5 left-0 size-[14px] rounded-full bg-white transition-transform duration-150 ${activo ? 'translate-x-[16px]' : 'translate-x-0.5'}`} />
       </button>
       {rotulo}
     </label>
