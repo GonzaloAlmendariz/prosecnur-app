@@ -81,3 +81,24 @@
   var <- sum((W^2 * v$S2_h * (1 - n_h / v$N_h) / n_h)[ok])
   as.numeric(par$z) * sqrt(max(0, var))
 }
+
+# ¿El piso cambió el reparto respecto del proporcional puro? Si no lo tocó, el
+# error de la fórmula global sigue valiendo y no se recalcula (evita avisos por
+# una diferencia de redondeo).
+.cm_general_piso_mueve_reparto <- function(cuotas, n, pesos, piso) {
+  if (!is.numeric(piso) || piso <= 0L || !length(pesos)) return(FALSE)
+  libre <- tryCatch(.cm_general_reparto(n, pesos, 0L), error = function(e) NULL)
+  if (is.null(libre) || length(libre) != length(cuotas)) return(FALSE)
+  any(as.integer(libre) != as.integer(cuotas))
+}
+
+# Estratos tecleados cuyos tamaños no suman el marco declarado: el n sale del
+# marco y el reparto de los tamaños de los estratos, y nadie lo veía.
+.cm_general_aviso_estratos_vs_marco <- function(pesos, N) {
+  suma <- sum(as.numeric(pesos))
+  if (!length(pesos) || !is.finite(suma) || suma <= 0 || is.na(N) || N <= 0) return(NULL)
+  if (abs(suma - N) < 0.5) return(NULL)
+  fmt <- function(x) format(as.integer(round(x)), big.mark = " ")
+  sprintf("Los estratos suman %s y el marco declara %s: el n se calculó con el marco y se repartió según los estratos. Revisa uno de los dos.",
+          fmt(suma), fmt(N))
+}
