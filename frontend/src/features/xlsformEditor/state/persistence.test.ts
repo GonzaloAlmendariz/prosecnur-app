@@ -16,6 +16,7 @@ import {
   reconcileSnapshotWithBackend,
   renameForm,
   syncFormToBackend,
+  guardarFormularioEnServidor,
   saveForm,
   saveSnapshot,
   scopeKey,
@@ -679,6 +680,14 @@ describe("el nombre de la biblioteca no sigue al form_title (E11)", () => {
     expect(listForms("proj-n")[0].name).toBe("Encuesta final");
     saveForm("proj-n", "form-n", workbook("B"), { sourceName: "Encuesta base.xlsx", sourceKind: "xlsform" });
     expect(listForms("proj-n")[0].name).toBe("Encuesta final");
+  });
+
+  // "Uso y Kobo" publica la copia del servidor: un guardado que falla no puede pasar en silencio (revisión de PR 103).
+  test("guardarFormularioEnServidor propaga el fallo que el autosave silencia", async () => {
+    vi.mocked(apiXlsformFormSave).mockRejectedValueOnce(new Error("sin red"));
+    await expect(syncFormToBackend("form-g", workbook("A"), { sourceName: null, sourceKind: null })).resolves.toBeUndefined();
+    vi.mocked(apiXlsformFormSave).mockRejectedValueOnce(new Error("sin red"));
+    await expect(guardarFormularioEnServidor("form-g", workbook("A"), { sourceName: null, sourceKind: null })).rejects.toThrow("sin red");
   });
 
   // Capacitación (2026-12-03): un formulario hecho de cero se llamaba "Nuevo formulario" aunque el título ya fuera otro.
