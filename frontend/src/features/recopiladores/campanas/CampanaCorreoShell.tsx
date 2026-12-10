@@ -190,6 +190,8 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                 campanasAcc={campanasAcc}
                 exportados={exportados}
                 hrefContactos={hrefA("preparacion", "contactos")}
+                hrefPrueba={hrefA("revision", "prueba")}
+                hrefSalida={hrefA("salida", "mailchimp")}
               />
             </section>
             {!esEditor ? (

@@ -70,6 +70,8 @@ type Props = {
   /** El guardado automático de estos cambios falló: se ofrece "Guardar", que dice la causa. */
   autoguardadoFallido: boolean;
   onGuardar: () => void;
+  /** Mandar el envío que se mira a la lista de prueba (M2): lleva a Revisión › Lista de prueba con ese envío. */
+  onProbarEnvio?: () => void;
 };
 
 /** El primer ancestro que hace scroll vertical: ahí escucha la barra. */
@@ -219,6 +221,12 @@ export function BarraDelCorreo(p: Props) {
                 <span className="rec-barra-menu-marca" aria-hidden />
                 <span>Siguiente persona<small>{p.puedeSiguientePersona ? "El correo de quien sigue en la lista" : "Importa destinatarios primero"}</small></span>
               </button>
+              {p.onProbarEnvio ? (
+                <button type="button" role="menuitem" className="rec-barra-menu-item" onClick={() => { setMas(false); p.onProbarEnvio?.(); }}>
+                  <span className="rec-barra-menu-marca" aria-hidden />
+                  <span>Mandar a la lista de prueba<small>{p.envio.label}, se prepara en Revisión</small></span>
+                </button>
+              ) : null}
               <button type="button" role="menuitem" className="rec-barra-menu-item" onClick={() => { setMas(false); p.onIrAlAsunto(); }}>
                 <span className="rec-barra-menu-marca" aria-hidden />
                 <span>Asunto<small title={p.asunto}>{p.asunto || "sin asunto"}</small></span>
