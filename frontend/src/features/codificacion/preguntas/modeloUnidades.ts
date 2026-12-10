@@ -539,7 +539,7 @@ export function recibePorDefecto(origen: PreguntaAbierta, destino: PreguntaAbier
 
 /**
  * El tipo de la columna que sale de codificar la unidad (plan 5.3, "Única o múltiple"), con lo que la lista
- * sabe: una pareja lo hereda de su pregunta cerrada; una abierta sin códigos está "Por definir". Una
+ * sabe: una pareja lo hereda de su pregunta cerrada; una abierta sin códigos tiene el "Tipo por definir". Una
  * abierta con códigos devuelve `null`: puede ser única o múltiple según sus casos con más de un código, y
  * eso no viene en la lista de preguntas (lo dice Codificar al abrirla).
  */
@@ -552,7 +552,7 @@ export function resultanteDeUnidad(u: Unidad): { tipo: TipoDePregunta | null; ro
   }
   if (u.principal.tipo === "integer") return { tipo: "unica", rotulo: "Única", leyenda: "Un código por rango" };
   if ((u.principal.n_codificadas ?? 0) > 0) return null;
-  return { tipo: null, rotulo: "Por definir", leyenda: "Se define al codificar" };
+  return { tipo: null, rotulo: "Tipo por definir", leyenda: "Se define al codificar" };
 }
 
 /**
@@ -614,8 +614,8 @@ export type SeccionDeCandidatas = { id: string; rotulo: string; preguntas: Pregu
 
 /**
  * Desde qué confianza un candidato del motor es una sugerencia (`.candidatos_texto_for`). El motor da 1 al
- * texto que se llama como la cerrada más uno de los sufijos otro, otros, especifique, detail, desc o
- * descripcion; 0.6 al que empieza con su nombre (ahí cae `_other`), y 0.3 a cualquier texto de la misma
+ * texto que se llama como la cerrada más uno de los sufijos otro, otros, other (Kobo), especifique, especificar,
+ * specify, detail, desc o descripcion; 0.6 al que empieza con su nombre, y 0.3 a cualquier texto de la misma
  * sección. Ese último no distingue nada (todas las cerradas de la sección lo proponen) y queda fuera.
  */
 export const CONFIANZA_SUGERIDA = 0.6;
