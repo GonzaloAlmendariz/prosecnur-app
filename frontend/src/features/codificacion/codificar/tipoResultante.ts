@@ -13,6 +13,7 @@
 import type { Arquetipo, Grupo, PreguntaAbierta } from "../../../api/codificacion";
 import type { TipoDePregunta } from "../../../components/procesamiento/FichaPregunta";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { esTextoDeOtro } from "./opcionesDeLaPregunta";
 
 export type TipoResultante = {
   /** `null` mientras no se puede saber: una abierta sin códigos. */
@@ -22,7 +23,7 @@ export type TipoResultante = {
   leyenda: string;
 };
 
-const POR_DEFINIR: TipoResultante = { tipo: null, rotulo: "Por definir", leyenda: "Se define al codificar" };
+const POR_DEFINIR: TipoResultante = { tipo: null, rotulo: "Tipo por definir", leyenda: "Se define al codificar" };
 
 export const ROTULO_DE_TIPO: Record<TipoDePregunta, string> = {
   unica: "Única",
@@ -85,9 +86,13 @@ export function tipoResultanteDeLista(pregunta: Pick<PreguntaAbierta, "parent" |
   return (pregunta.n_codificadas ?? 0) > 0 ? null : POR_DEFINIR;
 }
 
-/** El origen de la pregunta en la lista: de qué cerrada es el "Otro", o si es abierta. */
-export function origenDeLista(pregunta: Pick<PreguntaAbierta, "parent" | "tipo">, arquetipo: Arquetipo): string {
+/**
+ * El origen de la pregunta en la lista: de qué cerrada es el "Otro", un "Otro" que todavía no está unido a su
+ * pregunta (sus respuestas no pueden ir a las opciones que ya tiene) o una abierta.
+ */
+export function origenDeLista(pregunta: Pick<PreguntaAbierta, "parent" | "tipo"> & Partial<Pick<PreguntaAbierta, "parent_label">>, arquetipo: Arquetipo): string {
   if (arquetipo === "pareja-sm" || arquetipo === "pareja-so" || arquetipo === "config-so") return `Otro de ${pregunta.parent}`;
   if (arquetipo === "auto") return "Numérica";
+  if ((arquetipo === "huerfana" || arquetipo === "solitaria") && esTextoDeOtro({ parent_label: "", ...pregunta })) return '"Otro" sin unir';
   return "Abierta";
 }
