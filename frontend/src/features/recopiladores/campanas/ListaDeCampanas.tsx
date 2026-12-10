@@ -21,7 +21,7 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PageFrame } from "../../../components/PageFrame";
 import { TabHeading } from "../../../components/TabHeading";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
-import { Activity, AlertTriangle, Layers, Plus, RefreshCw } from "../../../vendor/lucide-react";
+import { Activity, AlertTriangle, ClipboardCheck, Layers, Plus, RefreshCw } from "../../../vendor/lucide-react";
 import { useNombreOficial } from "../../home/useNombreOficial";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import type { MiniaturaDeCorreo } from "./miniaturaDeCorreo";
@@ -49,6 +49,8 @@ type Props = {
   onAccion: (accion: IdDeAccion, campana: CampanaMaterial) => void;
   /** Abre "Nueva campaña"; con un tipo, el diálogo llega con ese tipo elegido (vacío de la lista). */
   onNueva: (tipo?: TipoDeCampana) => void;
+  /** Abre "Formularios de control": qué formulario de control se aplica en cada campaña. */
+  onFormulariosDeControl?: () => void;
   onReintentar: () => void;
   /**
    * Miniatura real de cada correo, por id de campaña. La tarjeta del prototipo aprobado (ADR 0155 §1) no lleva
@@ -90,7 +92,7 @@ function TituloDelEstudio({ nombre, campanas }: { nombre: string | undefined; ca
 }
 
 export function ListaDeCampanas({
-  registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onReintentar, asuntos = {},
+  registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onFormulariosDeControl, onReintentar, asuntos = {},
   hrefSeguimiento = null, asignadasTerritorial = null,
 }: Props) {
   const navegar = useNavigate();
@@ -136,6 +138,11 @@ export function ListaDeCampanas({
                   >
                     <Activity size={14} aria-hidden /> Seguimiento de correos
                   </PulsoButtonEnlace>
+                ) : null}
+                {onFormulariosDeControl && registro && visibles.length ? (
+                  <PulsoButton variant="secondary" size="sm" onClick={onFormulariosDeControl} data-retorno="formularios-control">
+                    <ClipboardCheck size={14} aria-hidden /> Formularios de control
+                  </PulsoButton>
                 ) : null}
                 {/* D8 (checklist visual 2/11): sin campañas el primario es el del vacío; aquí queda secundario. */}
                 <PulsoButton variant={registro && !visibles.length ? "secondary" : "primary"} size="sm" onClick={() => onNueva()} disabled={!registro} data-retorno="nueva-campana">
