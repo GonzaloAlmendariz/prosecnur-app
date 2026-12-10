@@ -350,8 +350,10 @@ export default function HojasRutaMapaPage() {
   // El grupo "Marco elegible" de Ajustes del diseño también necesita la vista previa, abierto desde cualquier sección.
   const marcoEnAjustes = /(?:^|[?&])panel=ajustes(?:&|$)/.test(location.search) && /(?:^|[?&])foco=marco(?:&|$)/.test(location.search);
   const firmaMarco = configSorteo && (enManzanas || marcoEnAjustes) && configSorteo.territorios.length ? JSON.stringify([configSorteo.territorios, configSorteo.marco_elegible ?? null, configSorteo.replacements_per_titular, configSorteo.entrevistas_por_manzana]) : "";
+  // El backend atiende un pedido a la vez: se pide después de los mapas de distrito, que son lo que se mira primero.
+  const geometriasListas = confirmados.every((u) => geometrias[u] || sinGeometria.has(u));
   useEffect(() => {
-    if (!firmaMarco || !configSorteo) return undefined;
+    if (!firmaMarco || !configSorteo || !geometriasListas) return undefined;
     let vivo = true;
     setCargandoMarco(true);
     const t = window.setTimeout(() => {
@@ -369,7 +371,7 @@ export default function HojasRutaMapaPage() {
     };
     // la firma resume lo que cambia la vista previa; configSorteo entero cambiaría en cada render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firmaMarco]);
+  }, [firmaMarco, geometriasListas]);
   // Con una corrida legacy la vista previa describe la adopción, no el estado actual: no se pinta como vigente.
   const marcoDeclarado = configSorteo?.marco_elegible?.declarado === true;
   const zonasCortas = useMemo(() => new Set(marcoDeclarado ? (vistaMarco?.capacidad ?? []).filter((z) => z.falta).map((z) => `${z.ubigeo}|${z.zona}`) : []), [vistaMarco, marcoDeclarado]);
