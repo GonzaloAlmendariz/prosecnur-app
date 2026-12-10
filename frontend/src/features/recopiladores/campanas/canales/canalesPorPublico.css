@@ -34,9 +34,7 @@
 
 .rec-canales-publico {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--pulso-space-2) var(--pulso-space-4);
+  gap: var(--pulso-space-3);
   padding: var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
@@ -48,8 +46,17 @@
   box-shadow: 0 0 0 3px var(--pulso-module-fieldkit-soft);
 }
 
+/* Cabecera del público: nombre y cuántas rondas a la izquierda, sumar ronda a la derecha, en una línea. */
 .rec-canales-publico-cabeza {
-  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  min-width: 0;
+}
+
+.rec-canales-publico-nombre {
   display: flex;
   align-items: baseline;
   gap: var(--pulso-space-2);
@@ -71,20 +78,15 @@
   font-size: var(--pulso-type-caption-size);
 }
 
-/* Las rondas en fila, en el orden en que se abren, con una flecha entre una y la siguiente. */
+/* Las rondas en el orden en que se abren, todas del mismo ancho y en columnas parejas: si no caben en una fila,
+   la siguiente empieza alineada bajo la primera. El número de ronda dice el orden. */
 .rec-canales-rondas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--pulso-space-1) var(--pulso-space-1);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 148px);
+  gap: var(--pulso-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.rec-canales-flecha {
-  display: inline-flex;
-  color: var(--pulso-text-soft);
 }
 
 .rec-canales-ronda {
@@ -95,8 +97,10 @@
   padding: 4px 4px 4px 6px;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface);
+  background: var(--pulso-surface-2);
 }
+
+.rec-canales-ronda .rec-canales-texto { flex: 1; min-width: 0; }
 
 .rec-canales-icono {
   display: inline-flex;
@@ -148,14 +152,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--pulso-space-2);
-}
-
-/* En un diálogo angosto, sumar ronda baja bajo las rondas. */
-@media (max-width: 760px) {
-  .rec-canales-publico { grid-template-columns: minmax(0, 1fr); }
-  .rec-canales-sumar { justify-content: flex-start; }
 }
 
 .rec-canales-sumar-rotulo {

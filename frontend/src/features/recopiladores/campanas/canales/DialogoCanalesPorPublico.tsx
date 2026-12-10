@@ -10,7 +10,7 @@
 // Contrato de Superficie: C1 `material-campo/canales-publicos` (intrinsic); C3 lectura, vacío y error dentro del
 // diálogo; C4 la lista desplaza dentro del cuerpo del diálogo.
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiMonitoreoActores, apiMonitoreoState, type MonitoreoActorUnit } from "../../../../api/monitoreo";
@@ -18,7 +18,7 @@ import { Dialog } from "../../../../components/Dialog";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { usePanelDireccionable, searchSinPanel } from "../../../../lib/navegacion/paneles";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { AlertTriangle, Check, ChevronRight, Loader2, Route, X } from "../../../../vendor/lucide-react";
+import { AlertTriangle, Check, Loader2, Route, X } from "../../../../vendor/lucide-react";
 import {
   ROTULO_DEL_CANAL,
   TIPOS_DE_CANAL,
@@ -150,58 +150,57 @@ export function DialogoCanalesPorPublico({ onGuardado }: { onGuardado?: () => vo
                   aria-label={p.actor}
                 >
                   <header className="rec-canales-publico-cabeza">
-                    <b>{p.actor}</b>
-                    <small>{p.canales.length ? conteoDeRondas(p.canales.length) : "Sin canales"}{cambioEnCanales(p) ? ", sin guardar" : ""}</small>
+                    <span className="rec-canales-publico-nombre">
+                      <b>{p.actor}</b>
+                      <small>{p.canales.length ? conteoDeRondas(p.canales.length) : "Sin canales"}{cambioEnCanales(p) ? ", sin guardar" : ""}</small>
+                    </span>
+                    <div className="rec-canales-sumar" role="group" aria-label={`Sumar una ronda a ${p.actor}`}>
+                      <span className="rec-canales-sumar-rotulo">Sumar ronda</span>
+                      {TIPOS_DE_CANAL.map((t) => {
+                        const Icono = ICONO_DEL_CANAL[t];
+                        return (
+                          <PulsoButton
+                            key={t}
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => editar(p.id, (x) => sumarRonda(x.canales, t))}
+                            disabled={guardando}
+                            aria-label={`Sumar una ronda de ${ROTULO_DEL_CANAL[t].toLowerCase()} a ${p.actor}`}
+                          >
+                            <Icono size={14} aria-hidden="true" /> {ROTULO_CORTO[t]}
+                          </PulsoButton>
+                        );
+                      })}
+                    </div>
                   </header>
                   {p.canales.length ? (
                     <ol className="rec-canales-rondas" aria-label={`Rondas de ${p.actor}`}>
-                      {p.canales.map((c, i) => {
+                      {p.canales.map((c) => {
                         const Icono = ICONO_DEL_CANAL[c.canal];
                         return (
-                          <Fragment key={c.ronda}>
-                            {i > 0 ? <li className="rec-canales-flecha" aria-hidden="true"><ChevronRight size={14} /></li> : null}
-                            <li className={`rec-canales-ronda is-${c.canal}`}>
-                              <span className="rec-canales-icono"><Icono size={16} aria-hidden="true" /></span>
-                              <span className="rec-canales-texto">
-                                <small>Ronda {c.ronda}</small>
-                                <b>{ROTULO_CORTO[c.canal]}</b>
-                              </span>
-                              <PulsoButton
-                                variant="icon"
-                                size="sm"
-                                className="rec-canales-quitar"
-                                onClick={() => editar(p.id, (x) => quitarRonda(x.canales, c.ronda))}
-                                disabled={guardando}
-                                aria-label={`Quitar la ronda ${c.ronda} (${ROTULO_DEL_CANAL[c.canal]}) de ${p.actor}`}
-                              >
-                                <X size={13} aria-hidden="true" />
-                              </PulsoButton>
-                            </li>
-                          </Fragment>
+                          <li key={c.ronda} className={`rec-canales-ronda is-${c.canal}`}>
+                            <span className="rec-canales-icono"><Icono size={16} aria-hidden="true" /></span>
+                            <span className="rec-canales-texto">
+                              <small>Ronda {c.ronda}</small>
+                              <b>{ROTULO_CORTO[c.canal]}</b>
+                            </span>
+                            <PulsoButton
+                              variant="icon"
+                              size="sm"
+                              className="rec-canales-quitar"
+                              onClick={() => editar(p.id, (x) => quitarRonda(x.canales, c.ronda))}
+                              disabled={guardando}
+                              aria-label={`Quitar la ronda ${c.ronda} (${ROTULO_DEL_CANAL[c.canal]}) de ${p.actor}`}
+                            >
+                              <X size={13} aria-hidden="true" />
+                            </PulsoButton>
+                          </li>
                         );
                       })}
                     </ol>
                   ) : (
                     <p className="rec-canales-vacio">Sin canales declarados: Material abre solo la campaña de correo.</p>
                   )}
-                  <div className="rec-canales-sumar" role="group" aria-label={`Sumar una ronda a ${p.actor}`}>
-                    <span className="rec-canales-sumar-rotulo">Sumar ronda</span>
-                    {TIPOS_DE_CANAL.map((t) => {
-                      const Icono = ICONO_DEL_CANAL[t];
-                      return (
-                        <PulsoButton
-                          key={t}
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => editar(p.id, (x) => sumarRonda(x.canales, t))}
-                          disabled={guardando}
-                          aria-label={`Sumar una ronda de ${ROTULO_DEL_CANAL[t].toLowerCase()} a ${p.actor}`}
-                        >
-                          <Icono size={14} aria-hidden="true" /> {ROTULO_CORTO[t]}
-                        </PulsoButton>
-                      );
-                    })}
-                  </div>
                 </li>
               );
             })}
