@@ -318,7 +318,8 @@
   out
 }
 
-.mcm_leer <- function(key, list_id, previo = list(), report = function(...) invisible(NULL)) {
+.mcm_leer <- function(key, list_id, previo = list(), report = function(...) invisible(NULL),
+                      tokens_por_correo = character(0)) {
   report("campaigns", percent = 3, message = "Mailchimp: buscando los envíos de la audiencia...")
   campanas <- .mcm_campanas_enviadas(key, list_id)
   etiquetas <- .mcm_etiquetas(key, list_id)
@@ -381,7 +382,8 @@
   # El token que se lee hoy es el que tiene la ficha ahora, no el del envío: si otro estudio cargó la
   # misma audiencia con tokens nuevos, releer un envío ya leído lo dejaba fuera del universo
   # (Acredita, dic. 2026: 54,667 destinatarios perdidos). Un envío ya leído conserva sus tokens.
-  for (id in names(personas)) {
+  # Con el mapa de correos del estudio (`tokens_por_correo`) la atribución ya es por correo y manda ella.
+  for (id in if (length(tokens_por_correo)) character(0) else names(personas)) {
     previas_del_envio <- previas_personas[previas_personas$campaign_id == id, , drop = FALSE]
     personas[[id]] <- .mcm_conservar_tokens(personas[[id]], previas_del_envio)
     if (isTRUE(attr(personas[[id]], "tokens_cambiaron"))) envios[[id]]$tokens_cambiaron <- TRUE
