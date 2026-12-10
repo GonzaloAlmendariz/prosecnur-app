@@ -11,7 +11,7 @@
 // dice por público.
 
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiPlanDelEstudio, type PlanDelEstudio as Plan } from "../../../api/materialPlanDelEstudio";
 import type { TipoDeCampana } from "../../../api/materialCampanas";
@@ -21,10 +21,12 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import { EfectividadPorEnvio } from "./EfectividadPorEnvio";
 import { fechaConHora, fechaCorta, fechaDia } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { CalendarRange, ClipboardCheck, Mail, MapPin, Phone, School } from "../../../vendor/lucide-react";
 import { DialogoConciliarMailchimp } from "./DialogoConciliarMailchimp";
 import { EnviosPorRonda } from "./EnviosPorRonda";
 import { hayPorConciliar } from "./modeloConciliacion";
+import { PANEL_CONCILIAR_MAILCHIMP } from "./panelesCampanas";
 import { ROTULO_DEL_TIPO } from "./modeloRegistro";
 import { lunesDelRango, modeloDelPlan, posicionEn, type FilaDelPublico, type TonoDeHito } from "./modeloPlanDelEstudio";
 import "./planDelEstudio.css";
@@ -54,7 +56,17 @@ type Lectura = { fase: "leyendo" } | { fase: "lista"; plan: Plan } | { fase: "er
 export function PlanDelEstudio({ revision, hrefDeId }: Props) {
   const navegar = useNavigate();
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
-  const [conciliando, setConciliando] = useState<string | null>(null);
+  // El diálogo de conciliación es un panel direccionable: `?panel=conciliar-mailchimp&foco=<público>`.
+  const location = useLocation();
+  const panelConciliar = usePanelDireccionable(PANEL_CONCILIAR_MAILCHIMP);
+  const conciliando = panelConciliar.abierto ? new URLSearchParams(location.search).get("foco") : null;
+  const setConciliando = (publico: string | null) => {
+    const params = new URLSearchParams(location.search);
+    if (publico) { params.set("panel", PANEL_CONCILIAR_MAILCHIMP.id); params.set("foco", publico); }
+    else { params.delete("panel"); params.delete("foco"); }
+    const search = params.toString();
+    navegar({ pathname: location.pathname, search: search ? `?${search}` : "" }, { replace: true });
+  };
 
   useEffect(() => {
     const ctl = new AbortController();
