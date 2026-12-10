@@ -79,7 +79,7 @@ export function lecturaVieja(e: EstadoDeLaRuta, s: EnvioDeLaRuta, ahora: Date): 
 export function llegaATexto(s: EnvioDeLaRuta): string {
   const n = s.llega_a.personas;
   if (n != null) return `${formatoConteo(n)} ${n === 1 ? "persona" : "personas"}`;
-  if (s.llega_a.segun === "sin_lectura") return "Falta leer quién respondió";
+  if (s.llega_a.segun === "sin_lectura") return "Sin dato";
   return "Sin lista";
 }
 

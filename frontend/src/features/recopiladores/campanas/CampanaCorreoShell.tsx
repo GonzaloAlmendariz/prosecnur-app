@@ -36,6 +36,7 @@ import { EnvioPorMailchimp } from "../correos/ruta/EnvioPorMailchimp";
 import type { AccionesDeCampanas } from "../correos/useCampanas";
 import { searchDeCampanas } from "./direccionDeCampanas";
 import { refDeCorreo } from "./modeloRegistro";
+import { EmbudoDeEnvios } from "../seguimiento/EmbudoDeEnvios";
 import { SECCION_SEGUIMIENTO, resolverPestanaDeSeguimiento } from "../seguimiento/navegacionSeguimiento";
 import { CargaDeSeguimiento, PanelDeSeguimiento, recargarSeguimiento, useSeguimientoListo } from "../seguimiento/PanelDeSeguimiento";
 import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
@@ -206,6 +207,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                 {esSeguimiento ? <PanelDeSeguimiento pestana={pestanaDeSeguimiento} /> : (
                   <CabeceraDeMaterial modo="correo" seccion={seccion} pestana={pestana} />
                 )}
+                {esSeguimiento && pestanaDeSeguimiento === "flujo" ? <EmbudoDeEnvios campanaId={campana} /> : null}
                 {esSeguimiento ? null : pestana === "contactos" ? (
                   <ContactosVista
                     campaignId={refDeCorreo(campana)}

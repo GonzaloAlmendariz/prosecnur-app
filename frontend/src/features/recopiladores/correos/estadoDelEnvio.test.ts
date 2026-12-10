@@ -49,7 +49,7 @@ describe("estado de un envío", () => {
     ]);
     const r = leerEnvio(sin, sin.envios[0], OP);
     expect(r.avisos.map((a) => a.clave)).toEqual(["sin_lectura"]);
-    expect(r.llegaA).toBe("Falta leer quién respondió");
+    expect(r.llegaA).toBe("Sin dato");
   });
 
   test("lo que falta va en orden y deja el envío en preparación; fecha pasada y cambio después de aprobar avisan", () => {
