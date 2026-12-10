@@ -120,6 +120,8 @@ xlsform_kobo_publicar <- function(sid, form_id, profile_id = NULL, base_url = ""
   }
   previo <- xlsform_kobo_de(entry)
   base_url <- .xkv_base_url(profile_id, if (nzchar(.xkv_txt(base_url))) base_url else previo$base_url %||% "")
+  # Las encuestas que lee el bloque "Ubicar la encuesta" tienen que estar publicadas antes (xlsform_datos_vinculados.R).
+  enlaces <- xlsform_datos_vinculados_requeridos(s, entry, base_url)
   token <- .connections_token_require("kobo", sid, profile_id = profile_id, base_url = base_url)
   path <- tempfile("xlsform_kobo_", fileext = ".xlsx")
   on.exit(unlink(path, force = TRUE), add = TRUE)
@@ -135,6 +137,7 @@ xlsform_kobo_publicar <- function(sid, form_id, profile_id = NULL, base_url = ""
   uid <- kobo_api_import_asset_uid(sondeado)
   if (!nzchar(uid) && !is.null(previo) && nzchar(destino)) uid <- previo$asset_uid
   if (!nzchar(uid)) stop_api(502, "E_FORM_KOBO_IMPORT", "Kobo importó el XLSForm pero no devolvió el proyecto creado.")
+  xlsform_kobo_enlazar_vinculados(enlaces, uid, token, base_url)
   despliegue <- tryCatch(kobo_api_deploy_asset(uid, token, base_url = base_url),
                          error = function(e) stop_api(502, "E_FORM_KOBO_DEPLOY", conditionMessage(e)))
   ahora <- .xlsform_forms_now()
