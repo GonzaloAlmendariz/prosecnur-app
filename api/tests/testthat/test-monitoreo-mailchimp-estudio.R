@@ -90,3 +90,32 @@ test_that("sin lista con correo y token, Monitoreo dice qué importar cuando hay
   local_mocked_bindings(.mcm_tokens_por_correo = function(session) c(x = "AAA0000001"))
   expect_length(.mcm_aviso_sin_lista(m, list()), 0L)
 })
+
+test_that("quien no respondió toma el token de su fila de la base cuando el universo no lo usa como llave", {
+  # Universo con correo y token: quien respondió cruzó por código (su token), quien no respondió quedó con su correo.
+  data <- data.frame(
+    Correo = c("ana@x.pe", "beto@x.pe", "caro@x.pe", "", ""),
+    Token = c("tokAAA0001", "tokBBB0002", "tokCCC0003", "", ""),
+    Publico = c("Pregrado", "Pregrado", "Docentes", "", ""),
+    .source_role = c("universo", "universo", "universo", "respuestas", "respuestas"),
+    stringsAsFactors = FALSE, check.names = FALSE
+  )
+  rollup <- list(
+    list(case_key = "codigo:TOKAAA0001", actor = "Pregrado", counts_in_advance = TRUE, response_datetime = "2026-11-02T10:00:00"),
+    list(case_key = "email:beto@x.pe", actor = "Pregrado", counts_in_advance = FALSE),
+    list(case_key = "email:caro@x.pe", actor = "Docentes", counts_in_advance = FALSE),
+    list(case_key = "email:fuera@x.pe", actor = "Docentes", counts_in_advance = FALSE)
+  )
+  tokens_mc <- c("tokAAA0001", "tokBBB0002", "tokCCC0003", "tokZZZ9999")
+  out <- .mcm_rollup_con_token(rollup, data, tokens_mc)
+  keys <- vapply(out, function(r) r$case_key, character(1))
+  expect_identical(keys, c("codigo:TOKAAA0001", "codigo:TOKBBB0002", "codigo:TOKCCC0003", "email:fuera@x.pe"))
+  # Con el token, el modelo ya ubica en su público a quien no respondió.
+  u <- .mcm_universo(out)
+  expect_identical(u$actor[u$llave == "codigo:TOKCCC0003"], "Docentes")
+
+  # Sin destinatarios de Mailchimp no hay columna que reconocer: nada cambia.
+  expect_identical(.mcm_rollup_con_token(rollup, data, character(0)), rollup)
+  # Una columna que no son los tokens de Mailchimp (otro estudio) no se usa.
+  expect_identical(.mcm_rollup_con_token(rollup, data, c("otroTOK0001", "otroTOK0002")), rollup)
+})

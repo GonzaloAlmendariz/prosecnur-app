@@ -91,11 +91,7 @@
 #' Llaves de las personas del estudio: las del universo de Monitoreo y las de los tokens del mapa por correo.
 #' @keywords internal
 .mcm_llaves_del_estudio <- function(session, tokens_por_correo = character(0)) {
-  rollup <- NULL
-  for (clave in c("monitoreo_dashboard_cache_queries_summary", "monitoreo_dashboard_cache_full", "monitoreo_dashboard_cache")) {
-    r <- session[[clave]]$acreditacion_reports$internal_queries$case_rollup
-    if (is.list(r) && length(r)) { rollup <- r; break }
-  }
+  rollup <- .mcm_rollup_de_sesion(session)
   llaves <- if (is.null(rollup)) character(0) else .mcm_universo(rollup)$llave
   unique(setdiff(c(llaves, .mcm_llave(unname(tokens_por_correo))), ""))
 }

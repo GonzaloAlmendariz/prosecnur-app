@@ -27,10 +27,9 @@
 # prefiere decir «preparando» y volver a pedir.
 .mcm_case_rollup <- function(sid) {
   s <- session_get(sid)
-  for (clave in c("monitoreo_dashboard_cache_queries_summary", "monitoreo_dashboard_cache_full", "monitoreo_dashboard_cache")) {
-    rollup <- s[[clave]]$acreditacion_reports$internal_queries$case_rollup
-    if (is.list(rollup) && length(rollup)) return(rollup)
-  }
+  # Con el token de Mailchimp como llave cuando la base lo trae (monitoreo_mailchimp_universo.R).
+  rollup <- .mcm_rollup_de_sesion(s)
+  if (!is.null(rollup)) return(rollup)
   data <- s$monitoreo_snapshot$data
   # Sin corte no hay nada que esperar: universo vacío, no «preparando».
   if (!is.data.frame(data) || !nrow(data)) return(list())
