@@ -1,6 +1,13 @@
 # Prueba de vidrio líquido en Material de campo
 
-Rama `claude/project-thread-udkugk`, sobre la de React 19 y Tailwind 4 (PR #110). Versión 2026-12-10.
+Tipo: Guía de prueba local
+Fecha: 2026-12-10
+Autoridad: Pedido de Gonzalo; él decide si el vidrio sigue
+
+Versión 1, 2026-12-10
+Estado: En curso
+
+Rama `claude/project-thread-udkugk`, sobre la de React 19 y Tailwind 4 (PR #110).
 
 ## Qué cambia
 
