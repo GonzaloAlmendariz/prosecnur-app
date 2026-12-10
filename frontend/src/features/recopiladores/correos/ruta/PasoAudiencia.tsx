@@ -6,19 +6,17 @@ import { useState } from "react";
 
 import { apiGuardarConfigSeguimiento } from "../../../../api/mailSeguimiento";
 import { apiCrearAudiencia, type EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
-import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { Loader2, Plus } from "../../../../vendor/lucide-react";
+import { ListChecks, Loader2, Plus } from "../../../../vendor/lucide-react";
 import { guardarAudienciaEnCampanas } from "../mailchimpPorApiModel";
 import { CamposDelPie, usePie } from "./CamposDelPie";
 import { useAccion } from "./useAccion";
 
 type Modo = "crear" | "elegir";
-const MODOS: readonly (readonly [Modo, string])[] = [["crear", "Crear una nueva"], ["elegir", "Elegir una de la cuenta"]];
 
 type Props = { estado: EstadoDeLaRuta; onCambio: () => void };
 
@@ -53,17 +51,27 @@ export function PasoAudiencia({ estado, onCambio }: Props) {
         Es la lista de Mailchimp a la que salen los correos del estudio, la misma para todas sus campañas. Cada
         campaña marca a sus contactos con la etiqueta de su público, así una audiencia compartida no mezcla estudios.
       </p>
-      <GlidingRadioGroup
-        value={modo}
-        options={MODOS}
-        getOptionValue={(o) => o[0]}
-        onValueChange={setModo}
-        className="rec-ruta-modo"
-        aria-label="Audiencia nueva o existente"
-        getOptionProps={() => ({ disabled: accion.corriendo })}
-      >
-        {(o) => <span>{o[1]}</span>}
-      </GlidingRadioGroup>
+      {/* Dos opciones en tarjeta, separadas y con la elegida marcada (Gonzalo 10-12: los dos botones se veían pegados
+          y sin jerarquía). Son radios nativos: el fieldset las deshabilita mientras corre una acción. */}
+      <fieldset className="rec-ruta-modo" disabled={accion.corriendo}>
+        <legend className="rec-ruta-modo-leyenda">Audiencia nueva o existente</legend>
+        <label className={`rec-ruta-modo-opcion${modo === "crear" ? " is-on" : ""}`}>
+          <input type="radio" name="rec-ruta-modo" value="crear" checked={modo === "crear"} onChange={() => setModo("crear")} />
+          <span className="rec-ruta-modo-icono" aria-hidden><Plus size={16} /></span>
+          <span className="rec-ruta-modo-texto">
+            <b>Crear una nueva</b>
+            <span>Para un estudio cuya población aún no está en Mailchimp.</span>
+          </span>
+        </label>
+        <label className={`rec-ruta-modo-opcion${modo === "elegir" ? " is-on" : ""}`}>
+          <input type="radio" name="rec-ruta-modo" value="elegir" checked={modo === "elegir"} onChange={() => setModo("elegir")} />
+          <span className="rec-ruta-modo-icono" aria-hidden><ListChecks size={16} /></span>
+          <span className="rec-ruta-modo-texto">
+            <b>Elegir una de la cuenta</b>
+            <span>{opciones.length ? `La cuenta tiene ${formatoConteo(opciones.length)} ${opciones.length === 1 ? "audiencia" : "audiencias"}.` : "La cuenta no tiene audiencias todavía."}</span>
+          </span>
+        </label>
+      </fieldset>
 
       {modo === "elegir" ? (
         <div className="rec-ruta-form">

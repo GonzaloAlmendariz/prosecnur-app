@@ -181,7 +181,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
       </Panel>
       <Panel
         className="rec-apr-version"
-        title={<><Eye size={16} aria-hidden /> Cambios desde la aprobación</>}
+        title={<><Eye size={16} aria-hidden /> Prueba para el cliente</>}
         actions={(
           <span className="rec-apr-acciones">
             <PulsoButton variant="secondary" size="sm" disabled={imprimiendo} onClick={() => { setFalla(null); setImprimiendo(true); }}
@@ -196,9 +196,9 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         data-qa-geometry-member
       >
         <div className="rec-apr-version-cuerpo" data-qa-geometry-group="material-campo/correo/revision/aprobacion/cambios" data-qa-geometry-contract="intrinsic">
-        {a.estado === "sin_aprobar" ? (
-          <p className="rec-apr-nota" data-qa-geometry-member>Sin aprobación: no hay una versión aprobada con la cual comparar.</p>
-        ) : a.cambios.length ? (
+        <p className="rec-apr-nota" data-qa-geometry-member>El HTML lleva el correo en computadora y en celular, con la persona de ejemplo, para adjuntarlo al cliente.</p>
+        {/* Los cambios desde la aprobación solo existen si hubo una (Gonzalo 10-12: sin aprobación no se muestran). */}
+        {a.estado === "sin_aprobar" ? null : a.cambios.length ? (
           <>
             <p className="rec-apr-nota" data-qa-geometry-member>Aprobado el {fechaDelHito(a.aprobado_en ?? "")}. Desde entonces cambió:</p>
             <ul className="rec-apr-cambios" data-qa-geometry-member>{a.cambios.map((c) => <li key={c}>{c}</li>)}</ul>
@@ -206,7 +206,6 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         ) : (
           <p className="rec-apr-nota" data-qa-geometry-member>Aprobado el {fechaDelHito(a.aprobado_en ?? "")}. El correo no cambió desde entonces.</p>
         )}
-        <p className="rec-apr-nota" data-qa-geometry-member>El HTML lleva el correo en computadora y en celular, con la persona de ejemplo, para adjuntarlo al cliente.</p>
         </div>
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
       </Panel>
