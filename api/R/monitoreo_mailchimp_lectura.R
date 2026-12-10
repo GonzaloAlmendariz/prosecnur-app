@@ -302,7 +302,24 @@
 #' Lectura completa (worker, sin sesión). `previo` es el snapshot guardado: los
 #' envíos cuya firma no cambió se reutilizan tal cual.
 #' @keywords internal
-.mcm_leer <- function(key, list_id, previo = list(), report = function(...) invisible(NULL)) {
+#' Si la relectura de un envío ya leído trae otros tokens (menos del 90 % coincide con los guardados),
+#' se conservan las filas guardadas: sus tokens son los del momento del envío. La actividad nueva de
+#' quienes sí coinciden se suma. Marca el resultado con el atributo `tokens_cambiaron`.
+.mcm_conservar_tokens <- function(nuevas, previas, umbral = 0.9) {
+  if (!is.data.frame(previas) || !nrow(previas) || !is.data.frame(nuevas) || !nrow(nuevas)) return(nuevas)
+  coinciden <- mean(nuevas$token %in% previas$token)
+  if (coinciden >= umbral) return(nuevas)
+  out <- previas
+  i <- match(out$token, nuevas$token)
+  hay <- !is.na(i)
+  out$abrio[hay] <- out$abrio[hay] | nuevas$abrio[i[hay]]
+  out$clic[hay] <- out$clic[hay] | nuevas$clic[i[hay]]
+  attr(out, "tokens_cambiaron") <- TRUE
+  out
+}
+
+.mcm_leer <- function(key, list_id, previo = list(), report = function(...) invisible(NULL),
+                      tokens_por_correo = character(0)) {
   report("campaigns", percent = 3, message = "Mailchimp: buscando los envíos de la audiencia...")
   campanas <- .mcm_campanas_enviadas(key, list_id)
   etiquetas <- .mcm_etiquetas(key, list_id)
@@ -361,6 +378,15 @@
     })
     bajas[[id]] <- if (.mcm_int(reporte$unsubscribed) > 0L) .mcm_leer_bajas(key, id) else NULL
     quejas[[id]] <- if (.mcm_int(reporte$abuse_reports) > 0L) .mcm_leer_quejas(key, id) else NULL
+  }
+  # El token que se lee hoy es el que tiene la ficha ahora, no el del envío: si otro estudio cargó la
+  # misma audiencia con tokens nuevos, releer un envío ya leído lo dejaba fuera del universo
+  # (Acredita, dic. 2026: 54,667 destinatarios perdidos). Un envío ya leído conserva sus tokens.
+  # Con el mapa de correos del estudio (`tokens_por_correo`) la atribución ya es por correo y manda ella.
+  for (id in if (length(tokens_por_correo)) character(0) else names(personas)) {
+    previas_del_envio <- previas_personas[previas_personas$campaign_id == id, , drop = FALSE]
+    personas[[id]] <- .mcm_conservar_tokens(personas[[id]], previas_del_envio)
+    if (isTRUE(attr(personas[[id]], "tokens_cambiaron"))) envios[[id]]$tokens_cambiaron <- TRUE
   }
   report("cleaned", percent = 92, message = "Mailchimp: correos que la audiencia ya dio por inválidos...")
   limpiados <- .mcm_leer_limpiados(key, list_id)

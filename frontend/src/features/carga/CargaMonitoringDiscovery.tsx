@@ -126,7 +126,7 @@ export function CargaMonitoringDiscovery({
               {groups.map((group) => (
                 <li key={group.id}>
                   <Database size={14} aria-hidden="true" />
-                  <span><strong>{group.actor || group.label}</strong><small>{group.sources[0]?.channel || group.platform}, {group.source_count} fuente{group.source_count === 1 ? "" : "s"}, {typeof group.response_count === "number" ? formatoConteoDe(group.response_count, "respuesta") : "sin conteo de respuestas"}</small></span>
+                  <span><strong>{group.actor || group.label}</strong><small>{tituloDeFuente(group)}{group.sources[0]?.channel || group.platform}, {group.source_count} fuente{group.source_count === 1 ? "" : "s"}, {typeof group.response_count === "number" ? formatoConteoDe(group.response_count, "respuesta") : "sin conteo de respuestas"}</small></span>
                 </li>
               ))}
             </ul>
@@ -170,4 +170,14 @@ export function CargaMonitoringDiscovery({
       {error ? <div className="pulso-carga-monitoring-error" role="alert"><AlertTriangle size={14} /> {error}</div> : null}
     </section>
   );
+}
+
+/**
+ * Un formulario puede servir a varios públicos y el grupo lleva el nombre del primero ("Docentes" para el de
+ * docentes, administrativos y egresados). Con una sola fuente se antepone su título, que dice a quién cubre.
+ */
+function tituloDeFuente(group: { actor?: string; sources: ReadonlyArray<{ title?: string; label?: string }> }): string {
+  if (group.sources.length !== 1) return "";
+  const titulo = (group.sources[0]?.title || group.sources[0]?.label || "").trim();
+  return titulo && titulo !== group.actor ? `${titulo}, ` : "";
 }

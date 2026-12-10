@@ -331,3 +331,10 @@ test("una cabecera junta también un sorteo de primer nivel (versiones y lista, 
   const e = a.hijos[1]!;
   expect(e.tipo === "experimento" && e.hijos.map((h) => h.tipo).join()).toBe("sorteo,fila");
 });
+
+describe("subtituloEstructura sin secciones", () => {
+  test("no dice en 0 secciones", () => {
+    expect(subtituloEstructura(57, 0)).toBe("57 preguntas");
+    expect(subtituloEstructura(3, 1)).toBe("3 preguntas en 1 sección");
+  });
+});
