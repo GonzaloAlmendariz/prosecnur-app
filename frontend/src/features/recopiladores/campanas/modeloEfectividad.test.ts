@@ -40,6 +40,13 @@ describe("modeloEfectividad", () => {
     expect(e.filas[0].barra).toBe(0);
   });
 
+  it("ubica el envío en el día local, no en el día UTC del timestamp", () => {
+    const e = efectividadDelPublico({ ...publico, envios: [envio({ enviadoAt: "2026-11-04T01:00:00+00:00", efectividad: cif(1, 0, 0) })], fueraDelPlan: [] });
+    const local = new Date("2026-11-04T01:00:00+00:00");
+    const esperado = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`;
+    expect(e.filas[0].dia).toBe(esperado);
+  });
+
   it("deja fuera los públicos sin ningún envío leído", () => {
     expect(efectividadDelPlan([publico, { ...publico, publico: "Docentes", envios: [], fueraDelPlan: [] }]).map((p) => p.publico)).toEqual(["Estudiantes"]);
   });
