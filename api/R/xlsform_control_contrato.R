@@ -31,7 +31,9 @@ xlsform_uso_de <- function(entry) {
 }
 
 .XCC_CODIGO <- c("select_one", "text", "integer")
-.XCC_CONTEO <- c("integer")
+# Un conteo puede ser una pregunta o un cálculo: el consolidado que arma el exportador territorial de Monitoreo
+# calcula `total_intentos` como efectivas más no efectivas.
+.XCC_CONTEO <- c("integer", "calculate")
 .XCC_ELECCION <- c("select_one")
 .XCC_TEXTO <- c("text")
 
@@ -45,21 +47,21 @@ xlsform_uso_de <- function(entry) {
       titulo = "Consolidado del recorrido de la UMP",
       descripcion = "Lo llena el encuestador al cerrar cada UMP: cuántas visitas hizo y cómo terminaron.",
       obligatorios = list(
+        # Los alias son exactamente los que acepta el lector del consolidado
+        # (.monitoreo_territorial_occurrence_canonical_field): un nombre que el lector no reconoce no debe cumplir.
         .xcc_campo("codigo_pulso", "Código del encuestador", .XCC_CODIGO,
                    "Cruzar el consolidado con la producción del encuestador",
-                   c("cod_pulso", "codigo", "pulso_codigo", "codigo_encuestador")),
-        .xcc_campo("ump", "UMP", .XCC_CODIGO, "Cruzar el consolidado con la UMP asignada en Hojas de ruta",
-                   c("unidad_muestreo", "cod_ump")),
+                   c("cod_pulso", "codigo", "pulso_codigo")),
+        .xcc_campo("ump", "UMP", .XCC_CODIGO, "Cruzar el consolidado con la UMP asignada en Hojas de ruta"),
         .xcc_campo("encuestas_efectivas", "Encuestas efectivas", .XCC_CONTEO,
                    "Comparar lo que reporta el encuestador con lo que llegó a la plataforma"),
-        .xcc_campo("total_intentos", "Total de intentos", .XCC_CONTEO, "Medir el esfuerzo por UMP",
-                   c("intentos", "total_visitas"))
+        .xcc_campo("total_intentos", "Total de intentos", .XCC_CONTEO, "Medir el esfuerzo por UMP")
       ),
       opcionales = c(
         conteos_territorial,
         list(
           .xcc_campo("total_no_efectivas", "Total de no efectivas", .XCC_CONTEO, "Cuadrar efectivas e intentos"),
-          .xcc_campo("observaciones", "Observaciones", .XCC_TEXTO, "Leer las notas del encuestador", c("observacion", "comentarios"))
+          .xcc_campo("observaciones", "Observaciones", .XCC_TEXTO, "Leer las notas del encuestador")
         )
       )
     ),
