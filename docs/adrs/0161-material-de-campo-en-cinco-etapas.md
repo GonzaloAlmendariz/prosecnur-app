@@ -44,7 +44,7 @@ Las pestañas de cada sección dependen del canal:
 | Preparación | Contactos, Reglas, Editor, Envíos | Casos, Operadores, Status del barrido, Libro de barrido, Guion | Origen de la lista, Cursos-horario, Canales, Vinculación, Tipos de ficha, Editor | Origen de la muestra o Zonas y cuotas, las hojas, Códigos, Credenciales |
 | Revisión | Lista de prueba, Aprobación del cliente | Comprobaciones | Fichas del lote | Material de una UMP |
 | Salida a campo | Envío por Mailchimp | Asignación a operadores | Paquetes, Plantillas del equipo | Plan de campo, Paquetes |
-| Seguimiento | Respuestas | Cortes de supervisión, Base del supervisor | Aulas fuera de la muestra | Reemplazos puntuales |
+| Seguimiento | Quién respondió, Flujo de respuesta, Prueba de horarios, Correo personal | Cortes de supervisión, Base del supervisor | Aulas fuera de la muestra | Reemplazos puntuales |
 | Cierre | Traspaso a Monitoreo | Traspaso a Monitoreo | Traspaso a Monitoreo | Traspaso a Monitoreo |
 
 Una acción tiene un solo lugar. Lo que se repetía se quita de los otros lugares y deja un enlace al suyo.
@@ -56,13 +56,16 @@ abre desde ahí:
 
 - Calendario: el cronograma de envíos del estudio y los envíos por ronda.
 - Conexiones: Mailchimp (cuenta, audiencia y remitente) se configura una vez por estudio.
-- Seguimiento de correos: flujo de respuesta, prueba de horarios y correo personal.
+- Seguimiento de correos: las mismas cuatro pestañas del Seguimiento de una campaña de correo, para todo el
+  estudio. Dentro de una campaña se ven con su barra de etapas; desde la lista, sin ella.
 
 ### 3. Los canales de cada público se ven en Material
 
 En un estudio multiactor el Plan del estudio muestra, por público, los canales por ronda que declara el Modelo de
 Monitoreo y se edita desde Material. El dato sigue donde está (`monitoreo_profile$units[[i]]$canales`): cambia
-quién lo edita, no dónde se guarda. "Nueva campaña" dice por qué ofrece solo los canales declarados y dónde se
+quién lo edita, no dónde se guarda. Monitoreo (Insumos, Públicos) muestra los canales en solo lectura con el enlace
+"Cambiar en Material de campo" (`/material-campo?panel=canales-publicos&foco=<id del público>`). Los canales ya
+guardados se conservan tal cual. "Nueva campaña" dice por qué ofrece solo los canales declarados y dónde se
 agregan.
 
 ### 4. Compatibilidad

@@ -78,7 +78,7 @@ export function QuienRespondio() {
         <p className="rec-seg-audiencia">
           <span>Audiencia de Mailchimp</span>
           <b>{audiencias.find((a) => a.id === estado.config.list_id)?.name ?? (estado.config.list_id ? "Guardada, sin leer de Mailchimp" : "Sin elegir")}</b>
-          <IrA href={hrefDeAudiencia(estado.campanas[0].campaign_id)} llegada={LLEGADA_A_LA_AUDIENCIA}>{estado.config.list_id ? "Cambiar en Entrega" : "Elegir en Entrega"}</IrA>
+          <IrA href={hrefDeAudiencia(estado.campanas[0].campaign_id)} llegada={LLEGADA_A_LA_AUDIENCIA}>{estado.config.list_id ? "Cambiar en Salida a campo" : "Elegir en Salida a campo"}</IrA>
         </p>
         {sinContactos ? (
           <EstadoVacio

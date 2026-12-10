@@ -297,8 +297,13 @@ describe("manifiesto primario de navegación", () => {
     ]);
   });
 
-  it("declara los modos de Material de campo: el tipo de la campaña abierta (ADR 0111)", () => {
+  it("declara los modos de Material de campo: el tipo de la campaña abierta en sus cinco etapas (ADR 0111, ADR 0161)", () => {
     const material = PROSECNUR_MODULES.find((module) => module.slug === "material-campo");
+    const etapa = (modo: string, seccion: string, pestanas: string[]) => ({
+      id: seccion,
+      to: `/material-campo?modo=${modo}&seccion=${seccion}`,
+      tabs: pestanas.map((p) => `/material-campo?modo=${modo}&seccion=${seccion}&pestana=${p}`),
+    });
     expect(material?.modos?.map((modo) => ({
       id: modo.id,
       sections: modo.sections.map(({ id, to, tabs }) => ({ id, to, tabs: (tabs ?? []).map((tab) => tab.to) })),
@@ -306,60 +311,52 @@ describe("manifiesto primario de navegación", () => {
       {
         id: "aulas",
         sections: [
-          { id: "origen", to: "/material-campo?modo=aulas&seccion=origen", tabs: ["/material-campo?modo=aulas&seccion=origen&pestana=fuente", "/material-campo?modo=aulas&seccion=origen&pestana=cursos"] },
-          { id: "accesos", to: "/material-campo?modo=aulas&seccion=accesos", tabs: ["/material-campo?modo=aulas&seccion=accesos&pestana=canales", "/material-campo?modo=aulas&seccion=accesos&pestana=vinculacion"] },
-          { id: "material", to: "/material-campo?modo=aulas&seccion=material", tabs: ["/material-campo?modo=aulas&seccion=material&pestana=tipos", "/material-campo?modo=aulas&seccion=material&pestana=editor"] },
-          { id: "revision", to: "/material-campo?modo=aulas&seccion=revision", tabs: ["/material-campo?modo=aulas&seccion=revision&pestana=fichas", "/material-campo?modo=aulas&seccion=revision&pestana=paquetes"] },
-          { id: "entrega", to: "/material-campo?modo=aulas&seccion=entrega", tabs: ["/material-campo?modo=aulas&seccion=entrega&pestana=plantillas", "/material-campo?modo=aulas&seccion=entrega&pestana=traspaso"] },
+          etapa("aulas", "preparacion", ["fuente", "cursos", "canales", "vinculacion", "tipos", "editor"]),
+          etapa("aulas", "revision", ["fichas"]),
+          etapa("aulas", "salida", ["paquetes", "plantillas"]),
+          etapa("aulas", "seguimiento", ["fuera"]),
+          etapa("aulas", "cierre", ["traspaso"]),
         ],
       },
       {
-        // ADR 0118 §4 y ADR 0155 §1: la campaña territorial, sobre la foto que envía Hojas de ruta,
-        // con las pestañas de los dos envíos (UMP y cuotas); cada envío ve las suyas.
+        // ADR 0118 §4: la campaña territorial, sobre la foto que envía Hojas de ruta, con las pestañas de los dos
+        // envíos (UMP y cuotas); cada envío ve las suyas.
         id: "territorial",
         sections: [
-          { id: "origen", to: "/material-campo?modo=territorial&seccion=origen", tabs: ["/material-campo?modo=territorial&seccion=origen&pestana=manzanas", "/material-campo?modo=territorial&seccion=origen&pestana=zonas"] },
-          { id: "material", to: "/material-campo?modo=territorial&seccion=material", tabs: ["/material-campo?modo=territorial&seccion=material&pestana=ficha", "/material-campo?modo=territorial&seccion=material&pestana=zona", "/material-campo?modo=territorial&seccion=material&pestana=ruteo", "/material-campo?modo=territorial&seccion=material&pestana=consolidados", "/material-campo?modo=territorial&seccion=material&pestana=conteo", "/material-campo?modo=territorial&seccion=material&pestana=codigos", "/material-campo?modo=territorial&seccion=material&pestana=credenciales"] },
-          { id: "revision", to: "/material-campo?modo=territorial&seccion=revision", tabs: ["/material-campo?modo=territorial&seccion=revision&pestana=hojas"] },
-          { id: "entrega", to: "/material-campo?modo=territorial&seccion=entrega", tabs: ["/material-campo?modo=territorial&seccion=entrega&pestana=paquetes", "/material-campo?modo=territorial&seccion=entrega&pestana=plan", "/material-campo?modo=territorial&seccion=entrega&pestana=traspaso"] },
+          etapa("territorial", "preparacion", ["manzanas", "zonas", "ficha", "zona", "ruteo", "consolidados", "conteo", "codigos", "credenciales"]),
+          etapa("territorial", "revision", ["hojas"]),
+          etapa("territorial", "salida", ["paquetes", "plan"]),
+          etapa("territorial", "seguimiento", ["reemplazos"]),
+          etapa("territorial", "cierre", ["traspaso"]),
         ],
       },
       {
-        // P10 y ADR 0155 §1 y §2: la campaña telefónica con Origen, Material, Entrega y Supervisión del prototipo aprobado.
         id: "telefonica",
         sections: [
-          { id: "origen", to: "/material-campo?modo=telefonica&seccion=origen", tabs: ["/material-campo?modo=telefonica&seccion=origen&pestana=casos", "/material-campo?modo=telefonica&seccion=origen&pestana=estados", "/material-campo?modo=telefonica&seccion=origen&pestana=operadores"] },
-          { id: "material", to: "/material-campo?modo=telefonica&seccion=material", tabs: ["/material-campo?modo=telefonica&seccion=material&pestana=plantilla", "/material-campo?modo=telefonica&seccion=material&pestana=guion"] },
-          { id: "entrega", to: "/material-campo?modo=telefonica&seccion=entrega", tabs: ["/material-campo?modo=telefonica&seccion=entrega&pestana=asignacion", "/material-campo?modo=telefonica&seccion=entrega&pestana=traspaso"] },
-          { id: "supervision", to: "/material-campo?modo=telefonica&seccion=supervision", tabs: ["/material-campo?modo=telefonica&seccion=supervision&pestana=cortes", "/material-campo?modo=telefonica&seccion=supervision&pestana=columnas"] },
+          etapa("telefonica", "preparacion", ["casos", "operadores", "estados", "plantilla", "guion"]),
+          etapa("telefonica", "revision", ["comprobaciones"]),
+          etapa("telefonica", "salida", ["asignacion"]),
+          etapa("telefonica", "seguimiento", ["cortes", "columnas"]),
+          etapa("telefonica", "cierre", ["traspaso"]),
         ],
       },
       {
         // ADR 0125 A3: la supervisión de un lote de Monitoreo.
         id: "supervision",
         sections: [
-          { id: "columnas", to: "/material-campo?modo=supervision&seccion=columnas", tabs: ["/material-campo?modo=supervision&seccion=columnas&pestana=seleccion"] },
-          { id: "entrega", to: "/material-campo?modo=supervision&seccion=entrega", tabs: ["/material-campo?modo=supervision&seccion=entrega&pestana=base"] },
+          etapa("supervision", "columnas", ["seleccion"]),
+          etapa("supervision", "entrega", ["base"]),
         ],
       },
       {
         id: "correo",
         sections: [
-          { id: "origen", to: "/material-campo?modo=correo&seccion=origen", tabs: ["/material-campo?modo=correo&seccion=origen&pestana=contactos", "/material-campo?modo=correo&seccion=origen&pestana=reglas"] },
-          { id: "material", to: "/material-campo?modo=correo&seccion=material", tabs: ["/material-campo?modo=correo&seccion=material&pestana=editor"] },
-          { id: "revision", to: "/material-campo?modo=correo&seccion=revision", tabs: ["/material-campo?modo=correo&seccion=revision&pestana=prueba", "/material-campo?modo=correo&seccion=revision&pestana=aprobacion"] },
-          { id: "entrega", to: "/material-campo?modo=correo&seccion=entrega", tabs: ["/material-campo?modo=correo&seccion=entrega&pestana=cronograma", "/material-campo?modo=correo&seccion=entrega&pestana=calendario", "/material-campo?modo=correo&seccion=entrega&pestana=mailchimp", "/material-campo?modo=correo&seccion=entrega&pestana=traspaso"] },
-          // Seguimiento de todas las campañas de Mailchimp del estudio (checklist correos A/B, 11 nov 2026).
-          {
-            id: "seguimiento",
-            to: "/material-campo?modo=correo&seccion=seguimiento",
-            tabs: [
-              "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron",
-              "/material-campo?modo=correo&seccion=seguimiento&pestana=flujo",
-              "/material-campo?modo=correo&seccion=seguimiento&pestana=horarios",
-              "/material-campo?modo=correo&seccion=seguimiento&pestana=correo-personal",
-            ],
-          },
+          etapa("correo", "preparacion", ["contactos", "reglas", "editor", "calendario"]),
+          etapa("correo", "revision", ["prueba", "aprobacion"]),
+          etapa("correo", "salida", ["mailchimp"]),
+          // Obra sobre todas las campañas de Mailchimp del estudio (checklist correos A/B, 11 nov 2026).
+          etapa("correo", "seguimiento", ["respondieron", "flujo", "horarios", "correo-personal"]),
+          etapa("correo", "cierre", ["traspaso"]),
         ],
       },
     ]);

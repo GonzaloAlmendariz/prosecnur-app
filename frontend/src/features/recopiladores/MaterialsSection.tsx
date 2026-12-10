@@ -69,7 +69,7 @@ export { bindingLabel, materialFieldBinding, materialFieldCanvasLabel } from "./
  * Sin plan no se inventa un denominador: se dice la cuenta a secas, porque «0
  * de 0» promete una comparación que no se puede hacer.
  */
-const A_ACCESOS = serializarDireccion({ modulo: "material-campo", seccion: "accesos" });
+const A_ACCESOS = serializarDireccion({ modulo: "material-campo", seccion: "preparacion", pestana: "canales" });
 const conMayuscula = (t: string) => (t ? t.charAt(0).toLocaleUpperCase("es-PE") + t.slice(1) : t);
 
 export function cuentaDeFichas(hechas: number, delPlan: number): string {

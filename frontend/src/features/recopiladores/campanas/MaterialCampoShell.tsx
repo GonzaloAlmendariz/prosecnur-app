@@ -39,6 +39,8 @@ import type { FaseTerritorial } from "../../../api/materialTerritorial";
 import { accionesDeCampana, type IdDeAccion } from "./accionesDeCampana";
 import { CabeceraDeCampana } from "./CabeceraDeCampana";
 import { seccionesDelTipo } from "./TarjetaDeCampana";
+import type { Etapa } from "./etapas";
+import { clavesQueCierran, etapasCerradasDe } from "./etapasDeMaterial";
 import { useAsignadasTerritorial } from "./useAsignadasTerritorial";
 import { CampanaCorreoShell } from "./CampanaCorreoShell";
 import { DialogoNuevaCampana, type Resultado } from "./DialogoNuevaCampana";
@@ -320,16 +322,32 @@ export function MaterialCampoShell() {
   );
   const seccionActiva = direccion?.seccion;
   const rotuloDeSeccion = abierta && seccionActiva ? seccionesDelTipo(abierta.tipo).find((s) => s.id === seccionActiva)?.label : undefined;
+  // ADR 0161 §3: una etapa también cuenta como cerrada por las secciones de antes que la componían; reabrirla
+  // quita su clave y esas, una por una (la respuesta de cada cambio trae la lista al día).
+  const etapaCerrada = abierta && seccionActiva ? (etapasCerradasDe(abierta) ?? []).includes(seccionActiva as Etapa) : false;
   const cierre = abierta && seccionActiva && rotuloDeSeccion && abierta.tipo !== "correo"
     ? {
       seccion: rotuloDeSeccion,
-      cerrada: (abierta.secciones_cerradas ?? []).includes(seccionActiva),
+      cerrada: etapaCerrada,
       ocupado: reg.ocupado,
       onAlternar: () => {
-        const cerrada = !(abierta.secciones_cerradas ?? []).includes(seccionActiva);
-        void reg.marcarSeccionCerrada(abierta, seccionActiva, cerrada).then((out) => {
-          if (!out.ok) setAviso({ tono: "error", texto: out.mensaje });
-        });
+        if (!etapaCerrada) {
+          void reg.marcarSeccionCerrada(abierta, seccionActiva, true).then((out) => {
+            if (!out.ok) setAviso({ tono: "error", texto: out.mensaje });
+          });
+          return;
+        }
+        void (async () => {
+          let campana = abierta;
+          for (const clave of clavesQueCierran(abierta, seccionActiva)) {
+            const out = await reg.marcarSeccionCerrada(campana, clave, false);
+            if (!out.ok) {
+              setAviso({ tono: "error", texto: out.mensaje });
+              return;
+            }
+            campana = out.campana;
+          }
+        })();
       },
     }
     : null;

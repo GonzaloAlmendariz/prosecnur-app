@@ -75,8 +75,8 @@ export function PasoCarga({ estado, irA, onCambio }: Props) {
       ) : null}
       {bloqueos.length ? (
         <Alert kind="error" acciones={bloqueos.some((b) => b.code === "tags_have_columns")
-          ? <PulsoButton variant="secondary" size="sm" onClick={() => irA("material", "editor", PANEL_CORREO_DESTINATARIOS.id)}>Abrir Personas</PulsoButton>
-          : <PulsoButton variant="secondary" size="sm" onClick={() => irA("origen", "contactos")}>Abrir Contactos</PulsoButton>}>
+          ? <PulsoButton variant="secondary" size="sm" onClick={() => irA("preparacion", "editor", PANEL_CORREO_DESTINATARIOS.id)}>Abrir Personas</PulsoButton>
+          : <PulsoButton variant="secondary" size="sm" onClick={() => irA("preparacion", "contactos")}>Abrir Contactos</PulsoButton>}>
           {bloqueos.map((b) => b.detalle).join(" ")}
         </Alert>
       ) : null}

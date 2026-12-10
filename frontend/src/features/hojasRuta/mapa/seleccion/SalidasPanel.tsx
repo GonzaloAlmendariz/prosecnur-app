@@ -25,7 +25,7 @@ import { useProjectModules } from "../../../project/ProjectModulesContext";
  * reemplazos puntuales se generan en Material.
  */
 
-export const HREF_CAMPANA_TERRITORIAL = "/material-campo?modo=territorial&campana=territorial.principal&seccion=origen&pestana=manzanas";
+export const HREF_CAMPANA_TERRITORIAL = "/material-campo?modo=territorial&campana=territorial.principal&seccion=preparacion&pestana=manzanas";
 
 const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(Number(n) || 0));
 const fecha = (iso: string | null) => {

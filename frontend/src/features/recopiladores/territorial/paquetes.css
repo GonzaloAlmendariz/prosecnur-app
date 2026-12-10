@@ -181,3 +181,8 @@
     linear-gradient(to top, var(--pulso-surface) 45%, transparent) center bottom / 100% 28px no-repeat local,
     radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--pulso-text) 16%, transparent), transparent) center bottom / 100% 12px no-repeat scroll;
 }
+
+/* ADR 0161: el paquete (Salida a campo) y los reemplazos puntuales (Seguimiento) son pestañas aparte; cada una
+   ocupa el ancho entero y los reemplazos dejan el tono secundario que tenían como columna lateral. */
+.rec-terr-paquetes.is-una-columna { grid-template-columns: minmax(0, 1fr); }
+.rec-terr-paquetes-secundaria.is-propia { background: color-mix(in srgb, var(--pulso-surface) 92%, transparent); }

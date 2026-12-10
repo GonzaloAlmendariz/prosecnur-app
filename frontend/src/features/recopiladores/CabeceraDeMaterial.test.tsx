@@ -27,22 +27,22 @@ function pintar(seccion: string, pestana: string, primera?: boolean) {
 
 describe("CabeceraDeMaterial con origen y entrega", () => {
   it("los pinta en la primera pestaña de la sección", () => {
-    pintar("origen", "casos");
+    pintar("preparacion", "casos");
     const grupo = host.querySelector('[role="group"][aria-label="Origen y entrega de la campaña"]');
     expect(grupo?.querySelector(".rec-entrada")?.getAttribute("aria-label")).toBe("Entra de Monitoreo: Ronda 2 del Modelo de Monitoreo");
     expect(grupo?.textContent).toContain("Libro de barrido sin generar");
   });
 
   it("no los repite en las demás pestañas de la sección", () => {
-    pintar("origen", "estados");
+    pintar("preparacion", "estados");
     expect(host.querySelector("h2")?.textContent).toBeTruthy();
     expect(host.querySelector(".rec-contexto-campana")).toBeNull();
   });
 
   it("respeta la primera pestaña que declara el shell cuando la variante oculta la del manifiesto", () => {
-    pintar("origen", "estados", true);
+    pintar("preparacion", "estados", true);
     expect(host.querySelector(".rec-contexto-campana")).not.toBeNull();
-    pintar("origen", "casos", false);
+    pintar("preparacion", "casos", false);
     expect(host.querySelector(".rec-contexto-campana")).toBeNull();
   });
 });

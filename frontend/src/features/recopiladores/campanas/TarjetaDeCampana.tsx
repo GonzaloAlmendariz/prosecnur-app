@@ -5,8 +5,8 @@
 // que sigue. Todo sale del registro (`resumenDeTarjeta` y el estado de cada
 // tipo); lo que el registro no publica no se pinta.
 //
-// Las etapas son las secciones de la campaña según el manifiesto. El registro
-// no dice qué sección está cerrada (sin `secciones_cerradas`), así que ninguna lleva check
+// Las etapas son las cinco del ADR 0161 según el manifiesto. Si el registro no dice qué etapa está cerrada
+// (sin `secciones_cerradas`), ninguna lleva check
 // (`cerrada: null`, sin dato). El correo muestra sus envíos: cada envío exportado sí es un cierre real.
 //
 // La tarjeta entera abre la campaña (`TarjetaAccionable`); el menú queda por
@@ -30,7 +30,8 @@ import { PROSECNUR_MODULES } from "../../../lib/modules";
 import type { CampanaMaterial, TipoDeCampana } from "../../../api/materialCampanas";
 import type { LucideIcon } from "../../../vendor/lucide-react";
 import { Backpack, Check, Inbox, Mail, MapPinned, PhoneCall, ShieldCheck } from "../../../vendor/lucide-react";
-import { SECCION_SEGUIMIENTO } from "../seguimiento/navegacionSeguimiento";
+import type { Etapa } from "./etapas";
+import { etapasCerradasDe } from "./etapasDeMaterial";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import { MenuDeCampana } from "./MenuDeCampana";
 import { ROTULO_DEL_TIPO, fechaCorta, resumenDeTarjeta, type ResumenDeTarjeta, type TonoDeCampana } from "./modeloRegistro";
@@ -104,10 +105,10 @@ export type EtapasDeTarjeta = { de: "secciones" | "envios"; etapas: EtapaDeTarje
 
 const MODOS_DE_MATERIAL = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos ?? [];
 
-/** Las secciones propias de una campaña de ese tipo, en el orden del manifiesto (Seguimiento es del estudio). */
+/** Las etapas de una campaña de ese tipo (ADR 0161), en el orden del manifiesto. */
 export function seccionesDelTipo(tipo: TipoDeCampana): { id: string; label: string }[] {
   const modo = MODOS_DE_MATERIAL.find((m) => m.id === tipo);
-  return (modo?.sections ?? []).filter((s) => s.id !== SECCION_SEGUIMIENTO).map((s) => ({ id: s.id, label: s.label }));
+  return (modo?.sections ?? []).map((s) => ({ id: s.id, label: s.label }));
 }
 
 export function etapasDeTarjeta(campana: CampanaMaterial): EtapasDeTarjeta {
@@ -125,30 +126,30 @@ export function etapasDeTarjeta(campana: CampanaMaterial): EtapasDeTarjeta {
     };
   }
   const porEvidencia = evidenciaDeAulas(campana);
+  const cerradas = etapasCerradasDe(campana);
   return {
     de: "secciones",
     etapas: secciones.map((s) => ({
       id: s.id,
       rotulo: s.label,
-      cerrada: campana.secciones_cerradas?.includes(s.id) || porEvidencia?.[s.id] === true
+      cerrada: cerradas?.includes(s.id as Etapa) || porEvidencia?.[s.id] === true
         ? true
-        : campana.secciones_cerradas ? false : porEvidencia?.[s.id] ?? null,
+        : cerradas ? false : porEvidencia?.[s.id] ?? null,
       detalle: "",
     })),
   };
 }
 
 /**
- * Además de las secciones cerradas del registro, una campaña de aulas marca las etapas que su estado prueba (auditoría
- * M11): Origen con la lista armada y Accesos con cada titular con enlace, la misma regla que el selector de
- * secciones de la campaña abierta. Las demás quedan sin dato: no hay en el registro con qué afirmarlas.
+ * Además de las etapas cerradas del registro, una campaña de aulas marca las que su estado prueba (auditoría M11):
+ * Preparación con la lista armada y cada titular con enlace, la misma regla que el selector de etapas de la
+ * campaña abierta. Las demás quedan sin dato: no hay en el registro con qué afirmarlas.
  */
 function evidenciaDeAulas(campana: CampanaMaterial): Record<string, boolean> | null {
   const e = campana.estado;
   if (e?.tipo !== "aulas") return null;
   return {
-    origen: e.unidades > 0,
-    accesos: e.titulares > 0 && e.con_enlace >= e.titulares,
+    preparacion: e.unidades > 0 && e.titulares > 0 && e.con_enlace >= e.titulares,
   };
 }
 
