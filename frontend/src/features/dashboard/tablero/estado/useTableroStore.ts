@@ -100,7 +100,8 @@ export type DependenciasDelTablero = {
 };
 
 function causa(error: unknown, defecto: string): string {
-  if (error instanceof Error && error.message.trim()) return error.message;
+  // El cliente añade " · E_CODIGO" al mensaje: el código no es texto para quien lee.
+  if (error instanceof Error && error.message.trim()) return error.message.replace(/ \u00b7 E_[A-Z0-9_]+$/, "");
   return defecto;
 }
 

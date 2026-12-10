@@ -569,6 +569,7 @@ export function buildModuleCardView(
         };
       }
       const showActors = calculation.actors_count > 1;
+      const metaDeMonitoreo = facts.monitoreo?.has_snapshot ? facts.monitoreo.target : 0;
       const seleccion = seleccionDelMarco(calculation);
       const estratos = calculation.strata_count ?? (calculation.mode === "territorial" ? calculation.territories_count : 0);
       return {
@@ -583,13 +584,17 @@ export function buildModuleCardView(
               : "Sin cálculo",
           label: "n objetivo",
         },
+        // La meta acordada vive en Monitoreo: si el cálculo propone otra, la tarjeta lo dice en vez de
+        // mostrar dos metas distintas sin aviso (DCI: 3,800 en Cálculo, 2,340 en Monitoreo).
         sub: seleccion
           ? seleccion.sub
-          : nodeState === "ready" && protocol.sample_target_n > 0 ? "Diseño muestral trazable" : "Completa el diseño muestral",
+          : metaDeMonitoreo > 0 && protocol.sample_target_n > 0 && metaDeMonitoreo !== protocol.sample_target_n
+            ? `Monitoreo trabaja con una meta de ${formatCount(metaDeMonitoreo)}`
+            : nodeState === "ready" && protocol.sample_target_n > 0 ? "Diseño muestral trazable" : "Completa el diseño muestral",
         facts: seleccion
           ? seleccion.facts
           : [
-              { label: "n operativo", value: formatCount(protocol.sample_operational_n) },
+              { label: calculation.censal ? "a invitar" : "n operativo", value: formatCount(protocol.sample_operational_n) },
               estratos > 0
                 ? { label: pluralLabel(estratos, "estratos"), value: formatCount(estratos) }
                 : { label: pluralLabel(protocol.sample_components_count, "componentes"), value: formatCount(protocol.sample_components_count) },

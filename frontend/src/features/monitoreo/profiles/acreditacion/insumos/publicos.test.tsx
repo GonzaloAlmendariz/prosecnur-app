@@ -44,6 +44,20 @@ describe("Insumos › Públicos", () => {
     expect(html).not.toMatch(/>[a-z0-9]+([_-][a-z0-9]+)+</);
   });
 
+  it("el panel del público declara sus canales por ronda (correo, teléfono o aulas)", () => {
+    const unidades = [
+      { id: "egresados", type: "actor", actor: "Egresados", label: "Egresados", segment: "", group: "", origin: "declarado",
+        canales: [{ ronda: 1, canal: "correo" }, { ronda: 2, canal: "telefonico" }] },
+      { id: "estudiantes", type: "actor", actor: "Estudiantes", label: "Estudiantes", segment: "", group: "", origin: "declarado" },
+    ] as unknown as MonitoreoActorUnit[];
+    const html = renderToStaticMarkup(
+      <MemoryRouter><Publicos sources={FUENTES} unidades={unidades} llave={["Token"]} cuotasDePrueba={CUOTAS} /></MemoryRouter>,
+    );
+    expect(html).toContain("Canales por ronda");
+    expect(html).toContain("Ronda 2");
+    expect(html).toContain("Sumar ronda");
+  });
+
   it("con un solo canal no pinta la matriz de una columna, y una llave de una columna no lleva número", () => {
     const soloCorreo = [
       fuente("Universo · Egresados", "universo", "google_sheets", "Egresados"),
@@ -78,5 +92,20 @@ describe("padrón repartido entre dos públicos", () => {
     expect(filas[1].padrones.map((item) => item.label)).toEqual(["Universo · Profesores"]);
     expect(filas[1].encuestas.map((item) => item.label)).toEqual(["Acreditación 2026 - Profesores"]);
     expect(filas[0].padrones).toHaveLength(1);
+  });
+});
+
+describe("padrón con columna de público y sin mapa", () => {
+  it("es el padrón de cada público que trae personas, y las encuestas por padrón los alimentan", () => {
+    const padron = { ...fuente("Padrón del estudio", "universo", "google_sheets", ""), actor_var: "Público", actor_map: {} };
+    const encuesta = { ...fuente("Encuesta compartida", "respuestas", "kobo", "Docentes"), actor_por_padron: true };
+    const cuotas = [
+      { actor: "Docentes", universo: 400, efectivas: 90, meta: 120, variables: [] },
+      { actor: "Administrativos", universo: 300, efectivas: 150, meta: 100, variables: [] },
+    ];
+    const filas = padronesPorPublico(["Docentes", "Administrativos", "Egresados"], [padron, encuesta], cuotas);
+    expect(filas.map((fila) => [fila.publico, fila.padrones.length, fila.encuestas.length])).toEqual([
+      ["Docentes", 1, 1], ["Administrativos", 1, 1], ["Egresados", 0, 0],
+    ]);
   });
 });

@@ -130,6 +130,17 @@ test_that("503 y error de curl: 1 s, 2 s, 4 s y a los 4 intentos se rinde", {
   expect_identical(n, 4L)
 })
 
+test_that("una página HTML en lugar de JSON se explica sin el texto del parser", {
+  local_mocked_bindings(
+    .mc_sleep = function(...) invisible(NULL),
+    .mc_http = function(...) stop("lexical error: invalid char in json text.\n <!DOCTYPE html> <html role='doc")
+  )
+  e <- tryCatch(mailchimp_api_ping(.mca_key), api_error = function(e) e)
+  expect_identical(e$code, "E_MAILCHIMP_API")
+  expect_match(conditionMessage(e), "frenó las consultas")
+  expect_no_match(conditionMessage(e), "lexical")
+})
+
 test_that("400, 401, 404 y 422 no se reintentan; el detalle no lleva correos", {
   for (st in c(400L, 401L, 403L, 404L, 422L)) {
     n <- 0L

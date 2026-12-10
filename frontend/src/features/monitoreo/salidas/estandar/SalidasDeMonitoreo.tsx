@@ -93,8 +93,8 @@ export function SalidasDeMonitoreo({
   const { motor, accionDe, dialogo } = useAccionesDeSalidas(entrada, elegida === "sheets-interno" ? "internal" : "client");
   const { readiness } = motor;
   const estadoDelCorte = readiness.puedePublicarCliente
-    ? <><EstadoChip label="Listo" tone="success" /> El corte puede salir a cliente.</>
-    : <><EstadoChip label="Bloqueado" tone="warn" /> {readiness.bloqueos[0]?.mensaje ?? "El corte todavía no puede salir a cliente."}</>;
+    ? <><EstadoChip label="Corte listo" tone="success" /> El corte puede salir a cliente.</>
+    : <><EstadoChip label="Corte bloqueado" tone="warn" /> {readiness.bloqueos[0]?.mensaje ?? "El corte todavía no puede salir a cliente."}</>;
 
   const fila = todas.find((f) => String(f.clave) === elegida) ?? null;
   const propia = filasPropias.find((f) => String(f.clave) === elegida);

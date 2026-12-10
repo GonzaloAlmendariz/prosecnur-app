@@ -70,4 +70,15 @@ describe("Control › Calidad", () => {
     expect(fallo).toContain("Sin dato");
     expect(fallo).toContain("No llegó la bandeja de respuestas");
   });
+
+  it("sin columna de duración ni inicio y fin no dice que ninguna respuesta es corta", () => {
+    const reports = { schema: "t", generated_at: "", reference_tabs: [], sheets: [] } as unknown as MonitoreoAcreditacionReports;
+    const sinColumnas = { config: { min_duration_seconds: 300, max_duration_seconds: 7200, duration_var: "", start_var: "", end_var: "" }, dashboard: { inconsistencies: [] } } as unknown as MonitoreoState;
+    const html = renderToStaticMarkup(<Calidad reports={reports} state={sinColumnas} />);
+    expect(html).toContain("Sin duración medible");
+    expect(html).not.toContain("Ninguna respuesta dura");
+    const conInicioYFin = { config: { min_duration_seconds: 300, max_duration_seconds: 7200, duration_var: "", start_var: "start", end_var: "end" }, dashboard: { inconsistencies: [] } } as unknown as MonitoreoState;
+    expect(renderToStaticMarkup(<Calidad reports={reports} state={conInicioYFin} />)).toContain("Ninguna respuesta dura menos de 5 min");
+  });
 });
+

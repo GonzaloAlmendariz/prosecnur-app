@@ -29,4 +29,10 @@ describe("la sub-línea de avance del Home", () => {
     // Con un único grupo, pasar el total es cumplir.
     expect(lineaDelAvance({ ...base, valid: 410 })).toBe("410 de 400 efectivas, meta cumplida");
   });
+
+  it("con el total por encima de la meta, dice dónde falta", () => {
+    expect(lineaDelAvance({ ...base, family: "acreditacion", valid: 370, target: 320, faltan: 30 }))
+      .toBe("370 de 320 efectivas, faltan 30 en los públicos rezagados");
+    expect(lineaDelAvance({ ...base, valid: 410, faltan: 12 })).toBe("410 de 400 efectivas, faltan 12 en los grupos rezagados");
+  });
 });
