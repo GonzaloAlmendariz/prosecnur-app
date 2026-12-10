@@ -2109,6 +2109,7 @@ export default function AulasMonitoreoPage() {
         // sin leer» viven en su menú (`barraDeAulas.ts`).
         barraDelModo={construirBarraDeAulas({
           registros: state ? state.n_rows ?? 0 : null,
+          dashboard,
           syncedAt: state?.synced_at ?? "",
           generationStatus: state?.generation_status ?? "",
           pendienteDeRecalcular: Boolean(state?.pending_regeneration),
