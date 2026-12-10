@@ -55,8 +55,9 @@ import "./movimiento.css";
 
 /** Donde Monitoreo calcula y sigue los lotes de supervisión (ADR 0125 A3). */
 const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
-import { PANEL_CANALES_PUBLICOS, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
+import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
 import { DialogoCanalesPorPublico } from "./canales/DialogoCanalesPorPublico";
+import { DialogoCalendarioDeEnvios } from "./DialogoCalendarioDeEnvios";
 import { resolverVistaDeCampanas } from "./redirecciones";
 import { useRegistroDeCampanas } from "./useRegistroDeCampanas";
 
@@ -108,6 +109,7 @@ export function MaterialCampoShell() {
   const nueva = usePanelDireccionable(PANEL_NUEVA_CAMPANA);
   const formulariosDeControl = usePanelDireccionable(PANEL_FORMULARIOS_CONTROL);
   const canalesPorPublico = usePanelDireccionable(PANEL_CANALES_PUBLICOS);
+  const calendarioDeEnvios = usePanelDireccionable(PANEL_CALENDARIO_ENVIOS);
   // El tipo elegido en el vacío de la lista: el diálogo se abre con él marcado (5 nov 2026).
   const [tipoInicial, setTipoInicial] = useState<TipoDeCampana | null>(null);
   const renombrar = usePanelDireccionable(PANEL_RENOMBRAR_CAMPANA);
@@ -461,6 +463,7 @@ export function MaterialCampoShell() {
         onAccion={onAccion}
         onNueva={(tipo) => { setTipoInicial(tipo ?? null); nueva.abrir(); }}
         onFormulariosDeControl={formulariosDeControl.abrir}
+        onCalendarioDeEnvios={(registro?.campaigns ?? []).some((c) => c.tipo === "correo" && !c.archived) ? calendarioDeEnvios.abrir : undefined}
         onCanalesPorPublico={modosDelEstudio?.material.proposito === "acreditacion" ? canalesPorPublico.abrir : undefined}
         onReintentar={() => { void recargar(false); }}
         miniaturas={miniaturasDeCorreo}
@@ -504,6 +507,7 @@ export function MaterialCampoShell() {
           {dialogosComunes}
           <DialogoFormulariosDeControl />
           <DialogoCanalesPorPublico onGuardado={() => { void recargar(); }} />
+          <DialogoCalendarioDeEnvios />
           <DialogoBorradorSinGuardar
             campana={nombreDelPendiente}
             onGuardar={guardarPendiente}

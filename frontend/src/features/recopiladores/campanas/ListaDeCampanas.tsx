@@ -21,7 +21,7 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PageFrame } from "../../../components/PageFrame";
 import { TabHeading } from "../../../components/TabHeading";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
-import { Activity, AlertTriangle, ClipboardCheck, Layers, Plus, RefreshCw, Route } from "../../../vendor/lucide-react";
+import { Activity, AlertTriangle, CalendarRange, ClipboardCheck, Layers, Plus, RefreshCw, Route } from "../../../vendor/lucide-react";
 import { useNombreOficial } from "../../home/useNombreOficial";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import type { MiniaturaDeCorreo } from "./miniaturaDeCorreo";
@@ -54,6 +54,8 @@ type Props = {
   onFormulariosDeControl?: () => void;
   /** Estudio multiactor: abre los canales de cada público por ronda (ADR 0161 §3). */
   onCanalesPorPublico?: () => void;
+  /** Con campañas de correo: abre el calendario de envíos del estudio (ADR 0161 §2). */
+  onCalendarioDeEnvios?: () => void;
   onReintentar: () => void;
   /**
    * Miniatura real de cada correo, por id de campaña. La tarjeta del prototipo aprobado (ADR 0155 §1) no lleva
@@ -95,7 +97,7 @@ function TituloDelEstudio({ nombre, campanas }: { nombre: string | undefined; ca
 }
 
 export function ListaDeCampanas({
-  registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onFormulariosDeControl, onCanalesPorPublico, onReintentar, asuntos = {},
+  registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onFormulariosDeControl, onCanalesPorPublico, onCalendarioDeEnvios, onReintentar, asuntos = {},
   hrefSeguimiento = null, asignadasTerritorial = null,
 }: Props) {
   const navegar = useNavigate();
@@ -141,6 +143,11 @@ export function ListaDeCampanas({
                   >
                     <Activity size={14} aria-hidden /> Seguimiento de correos
                   </PulsoButtonEnlace>
+                ) : null}
+                {onCalendarioDeEnvios && registro ? (
+                  <PulsoButton variant="secondary" size="sm" onClick={onCalendarioDeEnvios} data-retorno="calendario-envios">
+                    <CalendarRange size={14} aria-hidden /> Calendario de envíos
+                  </PulsoButton>
                 ) : null}
                 {onCanalesPorPublico && registro ? (
                   <PulsoButton variant="secondary" size="sm" onClick={onCanalesPorPublico} data-retorno="canales-publicos">

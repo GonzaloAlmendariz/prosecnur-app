@@ -58,6 +58,13 @@ const ROTULO_ESTADO: Readonly<Record<EstadoDePaso, string>> = {
   espera: "Espera",
 };
 
+/** Los pasos por dónde se resuelven (ADR 0161). Todo paso de `pasosDeLaRuta` cae en un grupo. */
+export const GRUPOS_DE_PASOS: readonly { id: string; titulo: string; nota: string; ids: readonly IdDePaso[] }[] = [
+  { id: "cuenta", titulo: "Cuenta de Mailchimp del estudio", nota: "Vale para todas las campañas de correo", ids: ["conexion", "audiencia", "remitente"] },
+  { id: "antes", titulo: "Comprobación de Preparación y Revisión", nota: "Se resuelve en su etapa; aquí se comprueba", ids: ["contactos", "encuesta", "revision"] },
+  { id: "salida", titulo: "Salida de esta campaña", nota: "Carga, borradores y quién respondió antes de cada recordatorio", ids: ["carga", "envios", "respuestas"] },
+];
+
 export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Props) {
   const [estado, setEstado] = useState<EstadoDeLaRuta | null>(null);
   const [error, setError] = useState("");
@@ -135,28 +142,40 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
             <span className="rec-ruta-barra-relleno" style={{ transform: `scaleX(${hechos / total})` }} />
           </span>
         </div>
-        <ol>
-          {pasos.map((p, i) => {
-            const Icono = ICONO[p.estado];
-            return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  className={`rec-ruta-paso is-${p.estado}${p.id === abierto ? " is-abierto" : ""}`}
-                  aria-current={p.id === abierto ? "step" : undefined}
-                  onClick={() => setFoco(p.id)}
-                >
-                  <span className="rec-ruta-paso-icono" aria-hidden><Icono size={16} /></span>
-                  <span className="rec-ruta-paso-texto">
-                    <span className="rec-ruta-paso-titulo">{i + 1}. {p.titulo}</span>
-                    <span className="rec-ruta-paso-resumen">{p.resumen}</span>
-                  </span>
-                  <span className="rec-ruta-sr">{ROTULO_ESTADO[p.estado]}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+        {/* ADR 0161: los pasos se agrupan por dónde se resuelven. La cuenta es del estudio y vale para todas las
+            campañas; contactos, enlaces y revisión se hacen en Preparación y Revisión y aquí solo se comprueban. */}
+        {GRUPOS_DE_PASOS.map((g) => {
+          const delGrupo = pasos.filter((p) => g.ids.includes(p.id));
+          if (!delGrupo.length) return null;
+          return (
+            <section key={g.id} className="rec-ruta-grupo" aria-labelledby={`rec-ruta-grupo-${g.id}`}>
+              <h4 id={`rec-ruta-grupo-${g.id}`} className="rec-ruta-grupo-titulo">{g.titulo}<small>{g.nota}</small></h4>
+              <ol>
+                {delGrupo.map((p) => {
+                  const i = pasos.indexOf(p);
+                  const Icono = ICONO[p.estado];
+                  return (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        className={`rec-ruta-paso is-${p.estado}${p.id === abierto ? " is-abierto" : ""}`}
+                        aria-current={p.id === abierto ? "step" : undefined}
+                        onClick={() => setFoco(p.id)}
+                      >
+                        <span className="rec-ruta-paso-icono" aria-hidden><Icono size={16} /></span>
+                        <span className="rec-ruta-paso-texto">
+                          <span className="rec-ruta-paso-titulo">{i + 1}. {p.titulo}</span>
+                          <span className="rec-ruta-paso-resumen">{p.resumen}</span>
+                        </span>
+                        <span className="rec-ruta-sr">{ROTULO_ESTADO[p.estado]}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          );
+        })}
       </nav>
 
       <section className="rec-ruta-detalle" aria-labelledby="rec-ruta-detalle-titulo">

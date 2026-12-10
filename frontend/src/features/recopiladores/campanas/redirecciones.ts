@@ -18,7 +18,7 @@ import { SECCION_SEGUIMIENTO, resolverPestanaDeSeguimiento, type PestanaDeSeguim
 import { resolverSeccionSupervision } from "../supervision/navegacionSupervision";
 import { resolverSeccionTelefonica } from "../telefonica/navegacionTelefonica";
 import { resolverSeccionTerritorial } from "../territorial/navegacionTerritorial";
-import { PANEL_CANALES_PUBLICOS, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
+import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
 import {
   ID_CAMPANA_AULAS,
   campanaAulasNaciente,
@@ -70,6 +70,7 @@ export const PANELES_DE_LA_LISTA: readonly string[] = [
   PANEL_RENOMBRAR_CAMPANA.id,
   PANEL_FORMULARIOS_CONTROL.id,
   PANEL_CANALES_PUBLICOS.id,
+  PANEL_CALENDARIO_ENVIOS.id,
   "correo-campana-borrar",
   "correo-hermanas",
   "correo-importar",
@@ -252,6 +253,11 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
   if (panel === PANEL_FORMULARIOS_CONTROL.id) return aLaLista(entrada, PANEL_FORMULARIOS_CONTROL.id);
   // Los canales por público son del estudio: se abren sobre la lista, también desde Monitoreo (ADR 0161 §3).
   if (panel === PANEL_CANALES_PUBLICOS.id) return aLaLista(entrada, PANEL_CANALES_PUBLICOS.id);
+  // El calendario de envíos es del estudio (ADR 0161 §2): el panel y la vieja pestaña Entrega › Cronograma abren
+  // el mismo diálogo sobre la lista.
+  if (panel === PANEL_CALENDARIO_ENVIOS.id || limpio(entrada.pestana).toLowerCase() === "cronograma") {
+    return aLaLista({ ...entrada, foco: undefined }, PANEL_CALENDARIO_ENVIOS.id);
+  }
 
   const modo = limpio(entrada.modo).toLowerCase();
   if (limpio(entrada.seccion).toLowerCase() === SECCION_SEGUIMIENTO && (!modo || modo === "correo")) {
