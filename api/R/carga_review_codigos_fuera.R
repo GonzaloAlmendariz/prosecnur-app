@@ -17,8 +17,6 @@
   }
   tipo <- tolower(trimws(as.character(survey$type)))
   base <- sub("\\s.*$", "", tipo)
-  # `or_other` admite "other" como respuesta.
-  con_otro <- grepl("or_other", tipo, fixed = TRUE)
   es_opcion <- base %in% c("select_one", "select_multiple")
   preguntas <- list()
   for (i in which(es_opcion)) {
@@ -29,7 +27,10 @@
     validos <- trimws(as.character(choices$name[!is.na(choices$list_name) & trimws(choices$list_name) == lista]))
     # Una lista que no está en `choices` (opciones externas) no se puede juzgar.
     if (!length(validos)) next
-    if (isTRUE(con_otro[[i]])) validos <- c(validos, "other")
+    # "other" es la respuesta de `or_other`. El lector del instrumento (`reporte_instrumento()`) parte `type` en
+    # tipo y lista y descarta el modificador, así que aquí no se sabe si la pregunta lo declara: "other" nunca se
+    # cuenta como fuera de la lista.
+    validos <- c(validos, "other")
     valores <- trimws(as.character(data[[variable]]))
     valores[is.na(valores)] <- ""
     if (identical(base[[i]], "select_multiple")) {

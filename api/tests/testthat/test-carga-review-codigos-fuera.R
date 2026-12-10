@@ -44,3 +44,30 @@ test_that("una base sin códigos fuera de lista devuelve cero preguntas", {
   expect_equal(out$n, 0L)
   expect_length(out$preguntas, 0L)
 })
+
+test_that("con el instrumento leído por reporte_instrumento(), \"other\" de or_other no cuenta como fuera de lista", {
+  # El lector real parte `type` en tipo y lista y descarta `or_other` (hallazgo de revisión del PR 135).
+  xlsx <- tempfile(fileext = ".xlsx")
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "survey")
+  openxlsx::writeData(wb, "survey", data.frame(
+    type = c("select_one sexo or_other", "select_one acuerdo"),
+    name = c("sexo", "acuerdo"),
+    label = c("Sexo", "Acuerdo"),
+    stringsAsFactors = FALSE
+  ))
+  openxlsx::addWorksheet(wb, "choices")
+  openxlsx::writeData(wb, "choices", data.frame(
+    list_name = c("sexo", "sexo", "acuerdo", "acuerdo"),
+    name = c("1", "2", "1", "2"),
+    label = c("Mujer", "Hombre", "Sí", "No"),
+    stringsAsFactors = FALSE
+  ))
+  openxlsx::saveWorkbook(wb, xlsx, overwrite = TRUE)
+  instrumento <- suppressWarnings(reporte_instrumento(xlsx))
+  expect_false(any(grepl("or_other", instrumento$survey$type, fixed = TRUE)))
+  data <- data.frame(sexo = c("1", "other", "2"), acuerdo = c("1", "2", "7"), stringsAsFactors = FALSE)
+  out <- .carga_review_codigos_fuera(data, instrumento)
+  expect_equal(out$n, 1L)
+  expect_equal(out$preguntas[[1]]$variable, "acuerdo")
+})
