@@ -311,13 +311,14 @@
 #' envíos cuya firma no cambió se reutilizan tal cual.
 #' @keywords internal
 .mcm_leer <- function(key, list_id, previo = list(), report = function(...) invisible(NULL),
-                      tokens_por_correo = character(0)) {
+                      tokens_por_correo = character(0), llaves_del_estudio = character(0), medicion = list()) {
   report("campaigns", percent = 3, message = "Mailchimp: buscando los envíos de la audiencia...")
   campanas <- .mcm_campanas_enviadas(key, list_id)
   etiquetas <- .mcm_etiquetas(key, list_id)
   previos <- previo$envios %||% list()
   previas_personas <- previo$personas %||% .mcm_personas_vacias()
   firma_mapa <- .mcm_firma_mapa(tokens_por_correo)
+  llaves <- unique(setdiff(c(llaves_del_estudio, .mcm_llave(unname(tokens_por_correo))), ""))
   envios <- list()
   personas <- list()
   bajas <- list()
@@ -339,7 +340,7 @@
     # Se relee una sola vez por mapa: un envío de otro estudio ya revisado con este mapa se reutiliza.
     tiene_previas <- !is.null(anterior) && any(previas_personas$campaign_id == id) &&
       (identical(.mcm_chr(anterior$tokens_revisados_con), firma_mapa) ||
-         .mcm_tokens_son_del_estudio(previas_personas$token[previas_personas$campaign_id == id], tokens_por_correo))
+         .mcm_tokens_son_del_estudio(previas_personas$token[previas_personas$campaign_id == id], llaves))
     reutiliza <- tiene_previas && identical(.mcm_chr(anterior$firma), firma)
     # Entrega igual y sólo se movieron aperturas o clics: se suma la actividad nueva
     # sin volver a bajar a todos los destinatarios (monitoreo_mailchimp_incremental.R).
@@ -357,6 +358,11 @@
       ),
       .mcm_resumen_reporte(reporte)
     )
+    # Un envío cuyos destinatarios vinieron de la medición los conserva al reutilizarse (sigue sin aperturas por persona).
+    if (reutiliza || incremental) {
+      envios[[id]]$destinatarios_de <- anterior$destinatarios_de
+      envios[[id]]$medicion_leida_en <- anterior$medicion_leida_en
+    }
     if (reutiliza) {
       personas[[id]] <- previas_personas[previas_personas$campaign_id == id, , drop = FALSE]
       bajas[[id]] <- (previo$bajas %||% data.frame())[(previo$bajas$campaign_id %||% character(0)) == id, , drop = FALSE]
@@ -379,6 +385,18 @@
     })
     bajas[[id]] <- if (.mcm_int(reporte$unsubscribed) > 0L) .mcm_leer_bajas(key, id) else NULL
     quejas[[id]] <- if (.mcm_int(reporte$abuse_reports) > 0L) .mcm_leer_quejas(key, id) else NULL
+  }
+  # Envíos medidos en Material de campo con los tokens de entonces: si lo leído hoy no es del estudio (otro estudio
+  # reescribió las fichas), mandan los destinatarios de la medición (monitoreo_mailchimp_estudio.R).
+  for (id in intersect(names(personas), names(medicion %||% list()))) {
+    leidas <- personas[[id]]
+    if (is.data.frame(leidas) && nrow(leidas) && .mcm_tokens_son_del_estudio(leidas$token, llaves) && length(llaves)) next
+    de_medicion <- .mcm_personas_de_medicion(medicion[[id]], id)
+    if (is.null(de_medicion)) next
+    if (is.data.frame(leidas) && nrow(leidas) && !length(llaves) && mean(leidas$token %in% de_medicion$token) >= 0.5) next
+    personas[[id]] <- de_medicion
+    envios[[id]]$destinatarios_de <- "medicion"
+    envios[[id]]$medicion_leida_en <- .mcm_chr(medicion[[id]]$leido_en)
   }
   report("cleaned", percent = 92, message = "Mailchimp: correos que la audiencia ya dio por inválidos...")
   limpiados <- .mcm_leer_limpiados(key, list_id)
@@ -409,6 +427,7 @@
 monitoreo_mailchimp_sync_job <- function(sid, input_path, progress_path = NULL) {
   .mc_job_run(input_path, progress_path, function(input, report) {
     .mcm_leer(input$mc_key, input$list_id, previo = input$previo %||% list(), report = report,
-              tokens_por_correo = input$tokens_por_correo %||% character(0))
+              tokens_por_correo = input$tokens_por_correo %||% character(0),
+              llaves_del_estudio = input$llaves_del_estudio %||% character(0), medicion = input$medicion %||% list())
   })
 }

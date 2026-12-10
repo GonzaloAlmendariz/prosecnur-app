@@ -10,9 +10,9 @@
 .mme_md5 <- function(x) as.character(openssl::md5(x))
 
 test_that("con lecturas guardadas de otro estudio, los tokens no se toman por buenos", {
-  mapa <- stats::setNames(c("AAA0000001", "AAA0000002"), .mme_md5(c("ana@x.pe", "luis@x.pe")))
-  expect_true(.mcm_tokens_son_del_estudio(c("AAA0000001", "AAA0000002", "ZZZ"), mapa))
-  expect_false(.mcm_tokens_son_del_estudio(c("DCI1", "DCI2", "AAA0000001"), mapa))
+  llaves <- .mcm_llave(c("AAA0000001", "AAA0000002"))
+  expect_true(.mcm_tokens_son_del_estudio(c("AAA0000001", "AAA0000002", "ZZZ"), llaves))
+  expect_false(.mcm_tokens_son_del_estudio(c("DCI1", "DCI2", "AAA0000001"), llaves))
   expect_true(.mcm_tokens_son_del_estudio(c("DCI1", "DCI2"), character(0)))
 })
 
