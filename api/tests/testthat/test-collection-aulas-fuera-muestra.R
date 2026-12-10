@@ -71,6 +71,30 @@ test_that("un código repetido (con el sorteo o en la lista) se rechaza sin muta
   expect_identical(.fm_rev(sid), rev)
   err3 <- tryCatch(collection_aulas_fuera_muestra_agregar(sid, list(), rev), api_error = function(e) e)
   expect_identical(err3$code, "E_COLLECTION_AULA_FUERA_INVALIDA")
+  # Monitoreo cruza "CH 1" y "CH1" como la misma aula: aquí también chocan.
+  err4 <- tryCatch(collection_aulas_fuera_muestra_agregar(sid, list(list(codigo = "CH1")), rev),
+                   api_error = function(e) e)
+  expect_identical(err4$code, "E_COLLECTION_AULA_FUERA_INVALIDA")
+  err5 <- tryCatch(collection_aulas_fuera_muestra_agregar(sid, list(list(codigo = "X 1"), list(codigo = "x1")), rev),
+                   api_error = function(e) e)
+  expect_identical(err5$code, "E_COLLECTION_AULA_FUERA_INVALIDA")
+  expect_identical(.fm_rev(sid), rev)
+})
+
+test_that("rehacer el plan no descarta un aula agregada cuyo código trae la selección nueva", {
+  sid <- .fm_sid()
+  on.exit(session_delete(sid), add = TRUE)
+  collection_aulas_fuera_muestra_agregar(sid, list(list(codigo = "CH 4", curso = "Agregada")), .fm_rev(sid))
+  sel <- session_get(sid)$calc_muestra_aulas_selection
+  sel$selection <- .fm_filas(4L)
+  session_set(sid, "calc_muestra_aulas_selection", sel)
+  rev <- .fm_rev(sid)
+  err <- tryCatch(collection_state_reseed(sid, rev), api_error = function(e) e)
+  expect_identical(err$code, "E_COLLECTION_AULA_FUERA_CHOCA")
+  expect_match(conditionMessage(err), "CH 4")
+  expect_identical(.fm_rev(sid), rev)
+  codigos <- vapply(.collection_current(session_get(sid))$plan$units, function(u) u$dimensions$legacy_ref, "")
+  expect_true("CH 4" %in% codigos)
 })
 
 test_that("sin sorteo ni agenda se arma un plan sólo con las aulas agregadas", {
@@ -90,7 +114,7 @@ test_that("con despliegue de Kobo, el aula nueva recibe su enlace y el plan qued
   dep <- r$state$deployment
   expect_identical(dep$status, "prepared")
   expect_identical(dep$coverage$units_missing_access, 0L)
-  b <- Filter(function(x) identical(x$unit_id, .collection_stable_id("unit-aulas-fm", "ACR 1")), dep$bindings)
+  b <- Filter(function(x) identical(x$unit_id, .collection_stable_id("unit-aulas-fm", .cafm_clave("ACR 1"))), dep$bindings)
   expect_length(b, 1L)
   expect_identical(b[[1]]$access_kind, "parameterized_link")
   expect_identical(unname(unlist(b[[1]]$prefill)), "ACR 1")
@@ -189,7 +213,7 @@ test_that("con enlaces armados a mano, el aula nueva copia el molde del enlace c
   )
   collection_deployment_put(sid, dep, st$state_revision)
   r <- collection_aulas_fuera_muestra_agregar(sid, list(list(codigo = "ACR 1")), .fm_rev(sid))
-  nuevo_id <- .collection_stable_id("unit-aulas-fm", "ACR 1")
+  nuevo_id <- .collection_stable_id("unit-aulas-fm", .cafm_clave("ACR 1"))
   b <- Filter(function(x) identical(x$unit_id, nuevo_id), r$state$deployment$bindings)[[1]]
   expect_identical(b$status, "ready")
   expect_identical(b$prefill$unidad, nuevo_id)

@@ -53,12 +53,45 @@ function clave(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase().replace(/[_.:]+/g, " ").replace(/\s+/g, " ");
 }
 
-function separador(lineas: string[]): RegExp {
+function separador(lineas: string[]): string {
   const muestra = lineas.slice(0, 5).join("\n");
-  if (muestra.includes("\t")) return /\t/;
-  if (muestra.includes(";")) return /;/;
-  if (muestra.includes(",")) return /,/;
-  return /\t/;
+  if (muestra.includes("\t")) return "\t";
+  if (muestra.includes(";")) return ";";
+  if (muestra.includes(",")) return ",";
+  return "\t";
+}
+
+/**
+ * Parte una fila respetando las comillas de un CSV: `ACR1,"Historia, arte",3` son tres
+ * celdas, y `""` dentro de comillas es una comilla literal.
+ */
+export function partirFila(linea: string, sep: string): string[] {
+  const celdas: string[] = [];
+  let actual = "";
+  let entreComillas = false;
+  for (let i = 0; i < linea.length; i++) {
+    const c = linea[i];
+    if (entreComillas) {
+      if (c === '"' && linea[i + 1] === '"') { actual += '"'; i++; }
+      else if (c === '"') entreComillas = false;
+      else actual += c;
+    } else if (c === '"' && actual.trim() === "") {
+      entreComillas = true;
+      actual = "";
+    } else if (c === sep) {
+      celdas.push(actual.trim());
+      actual = "";
+    } else {
+      actual += c;
+    }
+  }
+  celdas.push(actual.trim());
+  return celdas;
+}
+
+/** Misma clave con la que Monitoreo cruza respuestas y aulas: "CH 1" y "CH1" son la misma. */
+export function claveDeCodigo(codigo: string): string {
+  return codigo.trim().toUpperCase().replace(/[_,]/g, ".").replace(/\s+/g, "");
 }
 
 export type ListaLeida = {
@@ -81,7 +114,7 @@ export function leerListaDeAulas(texto: string): ListaLeida {
   const lineas = texto.replace(/\r\n?/g, "\n").split("\n").filter((l) => l.trim().length > 0);
   if (!lineas.length) return { aulas: [], columnas: [], conEncabezado: false, repetidos: [] };
   const sep = separador(lineas);
-  const filas = lineas.map((l) => l.split(sep).map((c) => c.trim().replace(/^"(.*)"$/, "$1").trim()));
+  const filas = lineas.map((l) => partirFila(l, sep));
   const cabecera = filas[0].map((c) => SINONIMOS[clave(c)] ?? null);
   const conEncabezado = cabecera.some((c) => c !== null);
   const ancho = Math.max(...filas.map((f) => f.length));
@@ -101,7 +134,7 @@ export function leerListaDeAulas(texto: string): ListaLeida {
       if (campo && valor && !aula[campo]) aula[campo] = valor;
     });
     if (!Object.keys(aula).length) continue;
-    const codigo = (aula.codigo ?? "").toUpperCase().replace(/\s+/g, " ");
+    const codigo = claveDeCodigo(aula.codigo ?? "");
     if (codigo) {
       if (vistos.has(codigo)) { repetidos.push(aula.codigo ?? ""); continue; }
       vistos.add(codigo);

@@ -38,10 +38,11 @@ COLLECTION_ROL_FUERA_DE_MUESTRA <- "fuera_de_muestra"
   Filter(function(u) !.collection_es_fuera_de_muestra(u), units %||% list())
 }
 
+# Misma canonicalización que usa Monitoreo para cruzar respuestas con aulas
+# (`.monitoreo_aulas_clave_colector`): "CH 1" y "CH1" son la misma aula allá, así
+# que aquí también chocan.
 .cafm_clave <- function(x) {
-  x <- as.character(unlist(x %||% character(0)))
-  x[is.na(x)] <- ""
-  toupper(gsub("[[:space:]]+", " ", trimws(x)))
+  .monitoreo_aulas_clave_colector(as.character(unlist(x %||% character(0))))
 }
 
 # Los códigos que ya usa el plan (los del sorteo y los de las aulas agregadas).
@@ -272,10 +273,21 @@ collection_aulas_fuera_muestra_quitar <- function(sid, unit_id, expected_revisio
   if (!length(fuera) || !is.list(nuevo$plan)) return(nuevo)
   en_uso <- .cafm_codigos_en_uso(nuevo$plan$units)
   ids <- vapply(nuevo$plan$units %||% list(), function(u) u$unit_id, character(1))
-  quedan <- Filter(function(u) {
-    !(u$unit_id %in% ids) && !(.cafm_clave(u$dimensions$legacy_ref) %in% en_uso)
-  }, fuera)
-  if (!length(quedan)) return(nuevo)
+  # Un aula agregada nunca se descarta en silencio: su enlace y su QR ya pueden
+  # estar repartidos. Si la selección nueva trae su mismo código, se avisa y no
+  # se rehace hasta que alguien cambie o quite esa aula.
+  choca <- vapply(fuera, function(u) {
+    d <- if (is.list(u$dimensions)) u$dimensions else list()
+    u$unit_id %in% ids || any(.cafm_clave(c(.cafm_txt(d$legacy_ref), .cafm_txt(d$classroom_id))) %in% en_uso)
+  }, logical(1))
+  if (any(choca)) {
+    codigos <- vapply(fuera[choca], function(u) .cafm_txt(u$dimensions$legacy_ref), character(1))
+    stop_api(409, "E_COLLECTION_AULA_FUERA_CHOCA",
+             paste0("La selección nueva usa el código de ",
+                    if (length(codigos) == 1L) "un aula agregada fuera de la muestra" else "aulas agregadas fuera de la muestra",
+                    " (", paste(codigos, collapse = ", "), "). Cambia o quita esa aula antes de rehacer el plan."))
+  }
+  quedan <- fuera
   nuevo$plan$units <- c(nuevo$plan$units, quedan)
   nuevo$plan$input_fingerprint <- .collection_plan_input_fingerprint(nuevo$plan)
   if (is.list(nuevo$deployment)) {
