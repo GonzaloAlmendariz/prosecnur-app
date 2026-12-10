@@ -127,7 +127,8 @@ describe("fecha local del corte", () => {
     );
     expect(html).toContain("Por público");
     expect(html).toContain("Diario y acumulado");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Por público/);
+    // El selector de subvistas es el segmentado del kit: radios con aria-checked.
+    expect(html).toMatch(/aria-checked="true"[^>]*>Por público/);
     expect(acumulado([3, 0, 5, 2])).toEqual([3, 3, 8, 10]);
   });
   it("el gráfico elegido viaja en el foco: ?foco=acumulado abre el diario con el acumulado (L19)", () => {

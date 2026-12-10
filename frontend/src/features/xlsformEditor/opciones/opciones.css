@@ -131,10 +131,15 @@
 
 /* Hallazgo 36: en "Dónde se usa" el enunciado se cortaba en "¿Cuáles de estos a…" con el panel medio vacío (el token
  * del kit es una píldora de una línea con el enunciado en base 0). Aquí ocupa el ancho y lee hasta dos líneas. */
-.xfo-uso .xfk-tok { display: flex; width: 100%; height: auto; min-height: 22px; padding-block: 3px; align-items: flex-start; white-space: normal; }
-.xfo-uso .xfk-tok svg { margin-top: 2px; }
-.xfo-uso .xfk-tok b { flex: none; white-space: nowrap; }
+/* Pasada fina 2026-12-09: código arriba y enunciado debajo, alineado con el código (antes el enunciado empezaba a la
+ * derecha del código y su segunda línea quedaba colgando bajo él). */
+.xfo-uso .xfk-tok {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 1px; width: 100%; height: auto;
+  min-height: 22px; padding-block: 4px; align-items: center; white-space: normal;
+}
+.xfo-uso .xfk-tok svg { grid-column: 1; grid-row: 1; }
+.xfo-uso .xfk-tok b { grid-column: 2; grid-row: 1; min-width: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfo-uso .xfk-tok i {
-  flex: 1 1 auto; overflow: hidden; line-height: 1.35;
+  grid-column: 2; grid-row: 2; overflow: hidden; line-height: 1.35;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }

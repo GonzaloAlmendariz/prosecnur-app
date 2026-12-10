@@ -12,9 +12,9 @@ import { acreditacionCollectorPlatformName, acreditacionCollectorsForSource, acr
 import { acreditacionChannelLabel } from "../fuentes/canales";
 import { normalizeSourceMatch } from "../formato";
 
-export type PapelDeFuente = "padron" | "respuestas" | "barrido";
+export type PapelDeFuente = "padron" | "respuestas" | "barrido" | "control";
 
-const PAPEL: Record<PapelDeFuente, string> = { padron: "Padrón", respuestas: "Respuestas", barrido: "Barrido" };
+const PAPEL: Record<PapelDeFuente, string> = { padron: "Padrón", respuestas: "Respuestas", barrido: "Barrido", control: "Control de campo" };
 
 export type FuenteDelMaestro = {
   id: string;
@@ -55,10 +55,12 @@ export function tipoDeRecopilador(value: string) {
 export function papelDe(fuente: MonitoreoSource): PapelDeFuente {
   if (fuente.role === "universo") return "padron";
   if (fuente.role === "barrido") return "barrido";
+  // El formulario de control de campo (auditoría) no son respuestas de la encuesta: no cuenta en el avance.
+  if (fuente.role === "auditoria") return "control";
   return "respuestas";
 }
 
-const ORDEN_DE_PAPEL: Record<PapelDeFuente, number> = { padron: 0, respuestas: 1, barrido: 2 };
+const ORDEN_DE_PAPEL: Record<PapelDeFuente, number> = { padron: 0, respuestas: 1, barrido: 2, control: 3 };
 
 /**
  * `personasPorPublico` (clave normalizada → personas del padrón, de

@@ -175,7 +175,7 @@ function VeredictoFranja({ veredicto }: { veredicto: VeredictoResultados }) {
     // margen inferior) sin su aria-live: el `status` ya anuncia.
     <div className="cmg-avisos-vivos cmg-veredicto" data-tono={veredicto.tono}>
       <AvisoModulo tone={TONO_VEREDICTO[veredicto.tono]} role="status" title={veredicto.titulo}>
-        <span>{veredicto.detalle}</span>
+        <span>{veredicto.detalle}{veredicto.falta ? "." : ""}</span>
         {veredicto.falta && <> <strong>{veredicto.falta}</strong></>}
       </AvisoModulo>
     </div>

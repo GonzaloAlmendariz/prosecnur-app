@@ -842,7 +842,7 @@ export function ConectarFuente({
                     placeholder={servicio === "kobo"
                       ? `${koboServidor}/#/forms/…`
                       : "https://docs.google.com/spreadsheets/d/…"}
-                    autoFocus={!formulariosDeLaPieza.length}
+                    autoFocus={!delEstudio.cargando && !formulariosDeLaPieza.length}
                   />
                   {/* N2/N5: el diagnóstico es local y aparece mientras se escribe,
                     * no después de apretar un botón y esperar al backend. */}

@@ -94,7 +94,7 @@ export function RotuloEnLinea({ antetitulo, titulo, subvistas, panel, onSubvista
       </span>
       {subvistas.length > 1 ? (
         <GlidingRadioGroup
-          className="mon-ter-rotulo-subvistas"
+          className="pulso-segmentado is-compacto mon-ter-rotulo-subvistas"
           aria-label="Vista de la pestaña"
           value={claveDeSubvista(panel)}
           options={subvistas}
@@ -105,8 +105,7 @@ export function RotuloEnLinea({ antetitulo, titulo, subvistas, panel, onSubvista
           }}
           getOptionProps={(item) => ({
             "data-subvista": claveDeSubvista(item.panel),
-            // Fuera del botón genérico de `.mon-page .pulso-panel button` (monitoreo.css): si no, le pinta borde y
-            // fondo blanco a cada opción y la elegida no se distingue.
+            // Fuera del botón genérico de `.mon-page .pulso-panel button` (monitoreo.css).
             "data-estilo-propio": "",
           } as Record<string, string>)}
         >

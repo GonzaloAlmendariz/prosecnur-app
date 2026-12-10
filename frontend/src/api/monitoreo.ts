@@ -4,6 +4,7 @@
 
 import type { CalcMuestraAulasFrame, CalcMuestraAulasSelection, CalcMuestraEstudio } from "./calcMuestra";
 import { ApiError, apiFetch, getSession, handle, headers, registerMonitoreoMutationInvalidator } from "./core";
+import { lecturaCompartida } from "./lecturaCompartida";
 import { type AsyncJobStart, camposDeEntregable, type CamposDeEntregable, type FileJobResult, jobResultDomainError, type JobStart } from "./jobs";
 import { type CargaMonitoreoHandoffValidity, normalizeKoboAssets } from "./xlsformEditor";
 import { captureUrlOk } from "../lib/captureUrl";
@@ -7376,6 +7377,8 @@ export function normalizeTerritorialReemplazosConOtroEncuestador(raw: unknown): 
 
 /** Solo los reemplazos asignados a otro encuestador que su titular, para el aviso de Material. */
 export async function apiMonitoreoTerritorialReemplazosConOtroEncuestador(): Promise<TerritorialReemplazoConOtroEncuestador[]> {
-  const respuesta = await handle<unknown>(await apiFetch("/api/monitoreo/territorial/asignacion-planificada", { headers: headers() }));
+  // Material de campo lo pide desde dos piezas del Traspaso a la vez y el motor tarda varios segundos: se comparte.
+  const ruta = "/api/monitoreo/territorial/asignacion-planificada";
+  const respuesta = await lecturaCompartida(ruta, async () => handle<unknown>(await apiFetch(ruta, { headers: headers() })));
   return normalizeTerritorialReemplazosConOtroEncuestador(respuesta);
 }

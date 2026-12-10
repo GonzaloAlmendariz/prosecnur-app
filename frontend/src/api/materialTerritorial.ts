@@ -20,6 +20,7 @@
 // rol que esta versión no conoce se descarta, no se inventa.
 
 import { ApiError, apiFetch, handle, headers } from "./core";
+import { lecturaCompartida } from "./lecturaCompartida";
 import { normalizarAvisoCuota, normalizarDimensionCuota, normalizarFiltroEdad, type DimensionCuota, type FiltroEdad } from "./cuotasDimensiones";
 import { camposDeEntregable, type CamposDeEntregable } from "./jobs";
 
@@ -511,9 +512,8 @@ export type LecturaDeUnidades =
 export async function apiMaterialTerritorialUnidades(campaignId: string): Promise<LecturaDeUnidades> {
   const qs = new URLSearchParams({ id: campaignId });
   try {
-    const crudo = await handle<unknown>(
-      await apiFetch(`/api/recopiladores/campaigns/territorial/unidades?${qs.toString()}`, { headers: headers() }),
-    );
+    const ruta = `/api/recopiladores/campaigns/territorial/unidades?${qs.toString()}`;
+    const crudo = await lecturaCompartida(ruta, async () => handle<unknown>(await apiFetch(ruta, { headers: headers() })));
     return { ok: true, datos: normalizarUnidadesTerritoriales(crudo) };
   } catch (causa) {
     if (causa instanceof ApiError && causa.code === CODIGO_SIN_FUENTE) {
@@ -525,7 +525,8 @@ export async function apiMaterialTerritorialUnidades(campaignId: string): Promis
 
 /** Qué fases de Hojas de ruta tienen una muestra enviada (para elegir la de la campaña). */
 export async function apiMaterialTerritorialEnvios(): Promise<EnviosPorFase> {
-  return normalizarEnviosPorFase(await handle<unknown>(await apiFetch("/api/hojas-ruta/state", { headers: headers() })));
+  // El estado de Hojas de ruta tarda unos 3 s en el motor y cada sección de la territorial lo leía dos veces a la vez.
+  return normalizarEnviosPorFase(await lecturaCompartida("hojas-ruta/state", async () => handle<unknown>(await apiFetch("/api/hojas-ruta/state", { headers: headers() }))));
 }
 
 // ---- asignación UMP → encuestador (decisión I3, «la de Monitoreo») ---------------
@@ -662,9 +663,8 @@ export function normalizarAsignacionTerritorial(valor: unknown): AsignacionTerri
 
 export async function apiMaterialTerritorialAsignacion(campaignId: string): Promise<AsignacionTerritorial> {
   const qs = new URLSearchParams({ id: campaignId });
-  return normalizarAsignacionTerritorial(
-    await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/territorial/asignacion?${qs.toString()}`, { headers: headers() })),
-  );
+  const ruta = `/api/recopiladores/campaigns/territorial/asignacion?${qs.toString()}`;
+  return normalizarAsignacionTerritorial(await lecturaCompartida(ruta, async () => handle<unknown>(await apiFetch(ruta, { headers: headers() }))));
 }
 
 /** La cuota de la hoja de una UMP, la misma que imprime su ficha: por sexo y por edad. */
@@ -953,9 +953,8 @@ export function normalizarFormatosTerritoriales(valor: unknown): FormatosTerrito
 
 export async function apiMaterialTerritorialFormatos(campaignId: string): Promise<FormatosTerritoriales> {
   const qs = new URLSearchParams({ id: campaignId });
-  return normalizarFormatosTerritoriales(
-    await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/territorial/formatos?${qs.toString()}`, { headers: headers() })),
-  );
+  const ruta = `/api/recopiladores/campaigns/territorial/formatos?${qs.toString()}`;
+  return normalizarFormatosTerritoriales(await lecturaCompartida(ruta, async () => handle<unknown>(await apiFetch(ruta, { headers: headers() }))));
 }
 
 export async function apiMaterialTerritorialGuardarFormatos(
