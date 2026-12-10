@@ -1,9 +1,11 @@
 import { useMemo, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import { Alert } from "../../../../../components/Alert";
 import type { MonitoreoActorUnit, MonitoreoSource, MonitoreoState } from "../../../../../api/client";
 import type { MonitoreoCuotaPublico } from "../../../../../api/monitoreoCuotas";
+import { serializarDireccion } from "../../../../../lib/navegacion/direccion";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { claveDeActor } from "../../../fuentes/rosterDeActores";
@@ -18,6 +20,9 @@ import "../control/casos/personas.css";
 import "./insumos.css";
 import { CabeceraDeTarjeta } from "../navegacion/rotuloDePestana";
 import { MarcaDeLectura } from "../navegacion/MarcaDeLectura";
+
+/** Insumos › Reglas, donde se declara la llave de cruce. */
+const A_REGLAS = serializarDireccion({ modulo: "monitoreo", modo: "acreditacion", seccion: "insumos", pestana: "reglas" });
 
 /** El padrón de un público es un panel direccionable: `panel=publico&foco=<público>`. */
 export const PANEL_PADRON: PanelDeclarado = { id: "publico", label: "Padrón del público", clase: "inspector" };
@@ -58,19 +63,11 @@ function PanelDelPadron({
             </dl>
           )) : <Alert kind="warn">Este público no tiene padrón: sin él no hay contra qué medir su avance.</Alert>}
         </section>
-        <section className="acr-pub-bloque" aria-label="Llave de cruce">
-          <span className="acr-av-antetitulo">Llave de cruce</span>
-          {llave.length === 1 ? (
-            // Una sola columna no necesita su número de orden.
-            <ol className="acr-in-llave"><li><span className="acr-in-columna">{llave[0]}</span></li></ol>
-          ) : llave.length ? (
-            <ol className="acr-in-llave">
-              {llave.map((columna, indice) => (
-                <li key={columna}><span className="acr-av-tenue acr-av-num">{fmt(indice + 1)}</span><span className="acr-in-columna">{columna}</span></li>
-              ))}
-            </ol>
-          ) : <Alert kind="info">El proyecto no declara columnas de llave; el motor las detecta.</Alert>}
-        </section>
+        {/* Mapa de Monitoreo M4: la llave se declara en un solo lugar, Insumos › Reglas; aquí solo se nombra. */}
+        <p className="acr-pub-llave">
+          {llave.length ? <>Se cruza con las respuestas por {llave.map((c) => `"${c}"`).join(", ")}. </> : null}
+          <Link to={A_REGLAS}>{llave.length ? "Cambiar la llave en Reglas" : "Declarar la llave en Reglas"}</Link>
+        </p>
         <section className="acr-pub-bloque" aria-label="Variables para cuotas">
           <span className="acr-av-antetitulo">Variables para cuotas</span>
           {fila.variables.length ? (
