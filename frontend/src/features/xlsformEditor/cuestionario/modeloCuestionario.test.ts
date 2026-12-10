@@ -36,7 +36,7 @@ describe("documento de lectura", () => {
   const doc = armarDocumento({ outline } as unknown as BuilderStructure, catalogos, [matriz]);
 
   test("secciones en orden, con el inicio aparte; numeración de corrido sólo para preguntas", () => {
-    expect(doc.map((s) => [s.rotulo, s.preguntas])).toEqual([["Inicio del formulario", 0], ["Pag1", 4]]);
+    expect(doc.map((s) => [s.rotulo, s.preguntas])).toEqual([["Sin sección", 0], ["Pag1", 4]]);
     const [p1, p2] = doc[1].bloques;
     expect(p1).toMatchObject({ tipo: "pregunta", pregunta: { numero: 1, forma: "una" } });
     expect(p2).toMatchObject({ tipo: "pregunta", pregunta: { numero: 2, forma: "numero", rango: { min: "18", max: "99" } } });
@@ -181,9 +181,9 @@ describe("preguntas sueltas después de la última sección", () => {
     ];
     const doc = armarDocumento({ outline: conSueltas } as unknown as BuilderStructure, catalogos, [matriz]);
     expect(doc.map((s) => [s.rotulo, s.preguntas])).toEqual([
-      ["Inicio del formulario", 0],
+      ["Sin sección", 0],
       ["Pag1", 4],
-      ["Fuera de toda sección", 1],
+      ["Sin sección", 1],
     ]);
   });
 });

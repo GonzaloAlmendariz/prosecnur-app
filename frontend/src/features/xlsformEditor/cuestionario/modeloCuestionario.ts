@@ -168,7 +168,7 @@ export function rotuloDeIndice(seccion: Pick<SeccionDoc, "rotulo" | "name">): st
 }
 
 const PREGUNTA_INICIAL: SeccionDoc = {
-  clave: "inicio", name: "", rotulo: "Inicio del formulario", fila: -1, sinTitulo: false, repite: false, condicion: null, preguntas: 0, segundos: 0, conCondicion: 0, bloques: [],
+  clave: "inicio", name: "", rotulo: "Sin sección", fila: -1, sinTitulo: false, repite: false, condicion: null, preguntas: 0, segundos: 0, conCondicion: 0, bloques: [],
 };
 
 export function armarDocumento(
@@ -286,7 +286,7 @@ export function armarDocumento(
   // y el índice decía 8 preguntas donde el Resumen decía 6.
   const volverARaiz = (i: number) => {
     cerrar();
-    actual = { ...PREGUNTA_INICIAL, clave: `fuera-${i}`, rotulo: "Fuera de toda sección", bloques: [] };
+    actual = { ...PREGUNTA_INICIAL, clave: `fuera-${i}`, rotulo: "Sin sección", bloques: [] };
     enRaiz = true;
   };
 
