@@ -164,7 +164,7 @@ export function DialogoCanalesPorPublico({ onGuardado }: { onGuardado?: () => vo
                               <span className="rec-canales-icono"><Icono size={16} aria-hidden="true" /></span>
                               <span className="rec-canales-texto">
                                 <small>Ronda {c.ronda}</small>
-                                <b>{ROTULO_DEL_CANAL[c.canal]}</b>
+                                <b>{ROTULO_CORTO[c.canal]}</b>
                               </span>
                               <PulsoButton
                                 variant="icon"
