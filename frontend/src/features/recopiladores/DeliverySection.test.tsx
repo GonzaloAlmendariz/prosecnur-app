@@ -157,7 +157,7 @@ describe("H25 — el recibo sólo se firma si hubo traspaso", () => {
     const markup = renderToStaticMarkup(
       <DeliverySection payload={payload} latestArtifact={null} onState={() => undefined} />,
     );
-    expect(markup).not.toContain("Recibo firmado");
+    expect(markup).not.toContain("Entrega registrada");
     expect(markup).toContain("Aún no se entrega a Monitoreo");
     expect(markup).toContain("&quot;Entregar a Monitoreo&quot;");
   });
@@ -176,9 +176,10 @@ describe("H25 — el recibo sólo se firma si hubo traspaso", () => {
     const markup = renderToStaticMarkup(
       <DeliverySection payload={payloadWithDeployment(deployment)} latestArtifact={null} onState={() => undefined} />,
     );
-    expect(markup).toContain("Recibo firmado");
+    expect(markup).toContain("Entrega registrada");
     expect(markup).not.toContain("Aún no se entrega a Monitoreo");
-    expect(markup).toContain("2026-10-16T10:00:00Z");
+    // Fecha legible (no el ISO) y la huella corta con la entera en el title.
+    expect(markup).toMatch(/title="2026-10-16T10:00:00Z">[a-z]{3} 16 oct[^<]*, \d\d:\d\d</);
     expect(markup).toContain("<dd>5</dd>");
     expect(markup).toContain(">fp-plan<");
   });

@@ -60,8 +60,8 @@
 }
 
 .rec-receipt > strong {
-  font-family: ui-monospace, monospace;
   font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .rec-receipt dl {
