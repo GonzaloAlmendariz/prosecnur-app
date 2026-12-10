@@ -86,7 +86,7 @@ function TarjetaDeDistrito({ fila }: { fila: DistritoDePartes }) {
       </div>
       <dl className="mon-ocu-distrito-cifras">
         <div><dt>Intentos</dt><dd>{fmt(fila.intentos)}</dd></div>
-        <div><dt>Efectivas declaradas</dt><dd>{fmt(fila.efectivas)}</dd></div>
+        <div><dt>Logradas según campo</dt><dd>{fmt(fila.efectivas)}</dd></div>
         <div><dt>No efectividad</dt><dd>{fila.noEfectividad}</dd></div>
         <div><dt>Completas sin parte</dt><dd>{fmt(fila.completasSinParte)}</dd></div>
         <div><dt>Incompletas sin parte</dt><dd>{fmt(fila.incompletasSinParte)}</dd></div>
@@ -155,7 +155,7 @@ function PorDia({ modelo }: { modelo: ModeloRitmoDePartes }) {
               <tr>
                 <th scope="col">Día</th>
                 <th scope="col">Intentos</th>
-                <th scope="col" className="is-num"><span className="mon-ocu-serie is-efectivas">Efectivas declaradas</span></th>
+                <th scope="col" className="is-num"><span className="mon-ocu-serie is-efectivas">Logradas según campo</span></th>
                 <th scope="col" className="is-num"><span className="mon-ocu-serie is-no-efectivas">No efectivas</span></th>
                 <th scope="col" className="is-num">Efectividad</th>
               </tr>

@@ -109,7 +109,7 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
             nota={`${porcentaje(modelo.listado ? (modelo.llamados / modelo.listado) * 100 : null)} del listado`}
           />
           <TarjetaDeEmbudo
-            rotulo="Efectivas en la hoja"
+            rotulo="Status Efectivo en la hoja"
             valor={modelo.efectivasHoja}
             base={modelo.llamados}
             tramos={[{ clave: "efectiva", valor: modelo.efectivasHoja }]}
