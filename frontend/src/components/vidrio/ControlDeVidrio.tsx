@@ -48,7 +48,10 @@ export function ControlDeVidrio() {
           ariaLabel="Límite de controles con vidrio"
           value={String(estado.limite)}
           onValueChange={(v) => setLimiteVidrio(Number(v))}
-          options={LIMITES.map((n) => ({ value: String(n), label: n === SIN_LIMITE ? "Sin límite" : `Hasta ${n}` }))}
+          options={(LIMITES.includes(estado.limite) ? LIMITES : [...LIMITES, estado.limite].sort((a, b) => (a || 1e9) - (b || 1e9))).map((n) => ({
+            value: String(n),
+            label: n === SIN_LIMITE ? "Sin límite" : `Hasta ${n}`,
+          }))}
           className="pulso-vidrio-control-limite"
         />
         <PulsoButton variant="secondary" size="sm" onClick={() => void medir()} disabled={midiendo}>

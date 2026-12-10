@@ -11,6 +11,24 @@
  */
 
 @layer base {
+  /* El preflight de Tailwind que la librería da por hecho, solo en sus piezas. Sin él, la lista de un
+     select (un elemento con el atributo `popover`) traía el borde de 3 px que el navegador le pone a
+     todo popover, y se veía negro un instante antes de que el vidrio lo tapara. */
+  :is([data-glass-popup], [data-vidrio-control]),
+  :is([data-glass-popup], [data-vidrio-control]) *,
+  :is([data-glass-popup], [data-vidrio-control]) ::before,
+  :is([data-glass-popup], [data-vidrio-control]) ::after {
+    box-sizing: border-box;
+    border: 0 solid;
+    margin: 0;
+    padding: 0;
+  }
+
+  [data-glass-popup] {
+    background: transparent;
+    color: inherit;
+  }
+
   :is(button, input, select, textarea):is([data-glass-host], [data-vidrio-control] *, [data-glass-popup] *) {
     margin: 0;
     padding: 0;
@@ -128,4 +146,62 @@ button.pulso-vidrio-boton--principal.pulso-vidrio-boton--principal[data-glass-ho
 .pulso-vidrio-control-texto {
   margin: 0;
   font-variant-numeric: tabular-nums;
+}
+
+/* El valor elegido va en una línea: un rótulo largo se corta con puntos suspensivos en vez de partir
+   el control en dos renglones. */
+.pulso-vidrio-lista .pulso-vidrio-lista-cuerpo [data-glass-host][data-glass-host] {
+  white-space: nowrap;
+}
+
+.pulso-vidrio-lista .pulso-vidrio-lista-cuerpo [data-glass-host] > :not(svg, canvas) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* La lista abierta con la letra de 13 px de la app, no la de 15 de la librería. */
+[data-glass-popup][data-glass-popup] {
+  font-size: 13px;
+}
+
+/* ---------- Integración de lo plano con el vidrio ----------
+   Con el vidrio encendido, ZonaVidrio marca <html data-vidrio="on">. Los paneles, tablas, tarjetas y
+   campos que siguen planos toman el mismo lenguaje que los controles de vidrio: bordes de un filete
+   casi transparente, esquinas más redondas, sombra difusa, campos en píldora translúcida. Solo vive
+   mientras Material de campo está abierto: al salir, la marca se quita y la app vuelve a su estilo. */
+html[data-vidrio="on"] {
+  --pulso-border: rgba(0, 36, 87, 0.07);
+  --pulso-border-strong: rgba(0, 36, 87, 0.12);
+  --pulso-surface-2: rgba(244, 246, 250, 0.6);
+  --pulso-surface-3: rgba(0, 36, 87, 0.04);
+  --pulso-radius-card: 18px;
+  --pulso-radius-panel: 20px;
+  --pulso-shadow-low: 0 1px 2px rgba(0, 36, 87, 0.03), 0 8px 24px rgba(0, 36, 87, 0.04);
+  --pulso-shadow-soft: 0 1px 2px rgba(0, 36, 87, 0.03), 0 12px 32px rgba(0, 36, 87, 0.06);
+  --glass-swap-time: 0.32s;
+  --glass-letter-time: 0.32s;
+}
+
+/* Los campos y botones que quedan planos (fuera del límite, de ícono, de texto) con el aspecto que la
+   librería da a su vidrio antes de dibujarlo: blanco translúcido, filete fino y desenfoque del fondo. */
+html[data-vidrio="on"] :is(input.pulso-input, .pulso-select-trigger, .pulso-button--primary, .pulso-button--secondary, .pulso-button--framed):not([data-glass-host]) {
+  border-radius: 999px;
+}
+
+html[data-vidrio="on"] :is(.pulso-input, .pulso-select-trigger, .pulso-button--secondary, .pulso-button--framed):not([data-glass-host]) {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 2px rgba(0, 36, 87, 0.05);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+}
+
+html[data-vidrio="on"] :is(.pulso-input, .pulso-select-trigger):not([data-glass-host]) {
+  padding-inline: 14px;
+}
+
+/* Tablas: cabecera sin fondo propio y filas separadas por un filete, como la lista del select. */
+html[data-vidrio="on"] :is(table, [role="table"], [role="grid"]) :is(th, [role="columnheader"]) {
+  background: transparent;
 }
