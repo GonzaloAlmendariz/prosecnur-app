@@ -1254,14 +1254,7 @@ hojas_ruta_nse_inei <- function(required = FALSE) {
     if (isTRUE(required)) stop("No se encontro NSE oficial GeoPeru/INEI empaquetado.", call. = FALSE)
     return(data.frame())
   }
-  df <- .hojas_ruta_leer_csv_con_registro(path, "nse")
-  if ("ubigeo" %in% names(df)) df$ubigeo <- .pulso_ceros_izq(6L, as.character(df$ubigeo))
-  if ("id_manzana" %in% names(df)) df$id_manzana <- as.character(df$id_manzana)
-  if ("id_manzana_norm" %in% names(df)) df$id_manzana_norm <- as.character(df$id_manzana_norm)
-  .hojas_ruta_numeric_cols(df, c(
-    "nse_codigo", "nse_distance_m", "nse_records_for_manzana",
-    "nse_income_per_capita", "nse_personas", "nse_hogares"
-  ))
+  .hojas_ruta_nse_inei_leer(path)
 }
 
 .hojas_ruta_nse_meta <- function(nse = NULL, load_data = TRUE) {
