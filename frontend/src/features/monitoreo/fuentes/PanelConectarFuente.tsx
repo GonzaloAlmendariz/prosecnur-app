@@ -116,7 +116,11 @@ export function PanelConectarFuente({
   useEffect(() => {
     if (!panel.abierto) return;
     const alPulsar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") cerrar();
+      // Con un diálogo del kit abierto encima (la confirmación de "Cambiar la
+      // conexión"), Escape es suyo: cierra solo ese diálogo y el panel sigue.
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector(".pulso-dialog-overlay")) return;
+      cerrar();
     };
     window.addEventListener("keydown", alPulsar);
     return () => window.removeEventListener("keydown", alPulsar);

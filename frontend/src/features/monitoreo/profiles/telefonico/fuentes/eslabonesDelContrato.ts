@@ -85,6 +85,24 @@ export function efectivasDeLaEncuesta(reports: MonitoreoAcreditacionReports | nu
   return filasDeBloque(reports, ["control_tiempo_kobo", "tiempos_kobo", "validacion_tiempos"]).length;
 }
 
+/**
+ * Filas que la última lectura trajo de cada fuente, por id. Sale de la metadata por fuente (`variables_by_source`,
+ * donde cada variable dice sobre cuántas filas se midió); una fuente sin metadata no aparece.
+ */
+export function filasLeidasPorFuente(state: { source_metadata?: { variables_by_source?: Record<string, ReadonlyArray<{ total?: number | null }> | undefined> } | null } | null | undefined): Record<string, number> {
+  const porFuente = state?.source_metadata?.variables_by_source ?? {};
+  const out: Record<string, number> = {};
+  Object.entries(porFuente).forEach(([id, variables]) => {
+    const total = Math.max(0, ...(variables ?? []).map((variable) => Number(variable.total) || 0));
+    if (total > 0) out[id] = total;
+  });
+  return out;
+}
+
+function sumaLeida(slot: AcreditacionPhoneSourceSlot, filasLeidas: Readonly<Record<string, number>>) {
+  return slot.sources.filter((source) => source.enabled).reduce((suma, source) => suma + (filasLeidas[source.id] ?? 0), 0);
+}
+
 export function eslabonesDelContrato(
   contract: AcreditacionPhoneSourceContract,
   nRows: number,
@@ -93,6 +111,8 @@ export function eslabonesDelContrato(
   casosDelBarrido = 0,
   /** Envíos que pasan el filtro de efectiva (`efectivasDeLaEncuesta`), cuando la fuente no trae conteo. */
   efectivasDeEncuesta = 0,
+  /** Filas que la última lectura trajo de cada fuente (`filasLeidasPorFuente`). */
+  filasLeidas: Readonly<Record<string, number>> = {},
 ): EslabonDeFuente[] {
   // Con universo y barrido en la misma hoja, el universo son los casos de esa
   // hoja; `n_rows` suma también las respuestas de Kobo (RMS ficticio: 1,163
@@ -100,7 +120,9 @@ export function eslabonesDelContrato(
   const ids = (slot: AcreditacionPhoneSourceSlot) => slot.sources.map((source) => source.id).sort().join("|");
   const mismaHoja = casosDelBarrido > 0 && ids(contract.universe) !== "" && ids(contract.universe) === ids(contract.sweep);
   return [
-    eslabonDelSlot(contract.universe, syncedAt, mismaHoja ? casosDelBarrido : nRows),
+    // Con universo y barrido en hojas distintas, `n_rows` suma las tres fuentes (padrón de 600, barrido de 400 y 180
+    // envíos daban 1,180 "personas por llamar"): vale lo leído del propio universo, y `n_rows` solo sin ese dato.
+    eslabonDelSlot(contract.universe, syncedAt, mismaHoja ? casosDelBarrido : (sumaLeida(contract.universe, filasLeidas) || nRows)),
     eslabonDelSlot(contract.sweep, syncedAt, casosDelBarrido),
     eslabonDelSlot(contract.platform, syncedAt, efectivasDeEncuesta),
   ];
