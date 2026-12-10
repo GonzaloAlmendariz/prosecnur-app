@@ -374,10 +374,13 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       const tocada = el !== null && (previa !== actual || vigia.cambio(el));
       if (el && tocada && !enVuelo(el)) {
         cajas.current = volar({ raiz: el, antes: cajas.current, llegada: "corte", porPartes: false, entradaDe: () => [0, 0], antesDeAnimar: () => ajustarEscena(el) });
+        // Al montar, el vigía todavía no miraba esta escena: empieza aquí, para que lo que cortó el ajuste no cuente.
+        vigia.cambio(el);
         vigia.limpiar();
+        rastro.current = leerRastro(el);
       }
-      if (el && tocada && !enVuelo(el)) rastro.current = leerRastro(el);
-      if (el) firma.current = firmaDelMarco(el);
+      // La firma del marco solo cambia con lo dibujado: medirla en cada pintura forzaba un layout por pintura.
+      if (el && (tocada || firma.current === SIN_MARCO)) firma.current = firmaDelMarco(el);
       return;
     }
     let llegada: Llegada = quieto ? "corte" : llegadaEntre(previa.resuelta.escena, escena, movimientoReducido);
@@ -537,6 +540,20 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
     return () => window.clearTimeout(t);
   }, []);
 
+  /**
+   * Un ajuste fuera de la pintura (un bloque que cambió de tamaño, cifras que aterrizan) también descarta lo que él
+   * mismo cortó y repuso: si no, la pintura siguiente lo leía como dibujo nuevo y volvía a ajustar la escena entera
+   * (tres o cuatro ajustes de más por paso de escena).
+   */
+  const ajustarFuera = useCallback(
+    (el: HTMLElement) => {
+      ajustarEscena(el);
+      vigia.cambio(el);
+      vigia.limpiar();
+    },
+    [vigia],
+  );
+
   // Un bloque que termina de dibujarse después (un mapa) vuelve a ajustarse a su caja, salvo en pleno vuelo.
   useEffect(() => {
     const el = raiz.current;
@@ -545,7 +562,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(cuadro);
       cuadro = requestAnimationFrame(() => {
-        if (!enVuelo(el)) ajustarEscena(el);
+        if (!enVuelo(el)) ajustarFuera(el);
       });
     });
     el.querySelectorAll(".tb-esc-bloque").forEach((s) => ro.observe(s));
@@ -563,7 +580,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       const el = raiz.current;
       if (!el) return;
       if (enVuelo(el)) t = window.setTimeout(alAterrizar, 120);
-      else ajustarEscena(el);
+      else ajustarFuera(el);
     };
     if (raiz.current && enVuelo(raiz.current)) t = window.setTimeout(alAterrizar, DURACION_DE_VUELO_MS);
     return () => window.clearTimeout(t);

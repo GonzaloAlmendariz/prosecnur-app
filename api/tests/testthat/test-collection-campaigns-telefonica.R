@@ -217,7 +217,7 @@ test_that("HTTP: el PUT lleva la asignación por cuota hasta el motor y el GET t
   expect_identical(unlist(p$body$asignacion$operadores_por_cuota$Lima), "Ana Flores")
   expect_identical(as.numeric(unlist(p$body$asignacion$carga$`Luis Paz`)), 0.5)
   expect_false(isTRUE(unlist(p$body$reparto$disponible)))
-  expect_match(unlist(p$body$reparto$causa), "Falta la selección de Cálculo de muestra")
+  expect_match(unlist(p$body$reparto$causa), "sube la base del cliente en Origen › Casos o corre la selección de Cálculo de muestra")
   mala <- .hre_call(pr, sid, "PUT", "/api/recopiladores/campaigns/telefonica/config",
                     body = .hre_json(list(id = "telefonica.principal", asignacion = list(carga = list(`Ana Flores` = 1.25)))))
   expect_identical(mala$status, 422L)

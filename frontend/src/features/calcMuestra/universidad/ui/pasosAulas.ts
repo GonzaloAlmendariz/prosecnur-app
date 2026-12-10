@@ -72,3 +72,13 @@ export function pasosDeAulas(
     };
   });
 }
+
+/** La pestaña que abre un paso al hacer clic: la primera suya que exista en la sección. */
+export function pestanaDelPaso(
+  seccion: string,
+  pasoId: string,
+  tabs: readonly Pick<CalcMuestraSidebarTab, "id" | "label">[],
+): string | null {
+  const paso = pasosDeLaSeccion(seccion, tabs).find((p) => p.id === pasoId);
+  return paso?.pestanas.find((id) => tabs.some((t) => t.id === id)) ?? null;
+}

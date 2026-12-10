@@ -38,6 +38,8 @@ export type Cita = {
   papel: string;
   estado: EstadoDeCita;
   texto: string;
+  /** Para la tarjeta angosta (a 1024 "Aplicada, 18 efectivas" se cortaba). */
+  textoCorto: string;
 };
 
 export type DiaDeLaSemana = { fecha: string; rotulo: string; esHoy: boolean; citas: Cita[] };
@@ -114,14 +116,22 @@ function lugarDe(r: Record<string, unknown>): string {
   return (texto(r.scheduled_venue) || texto(r.venue)).split(/\s+/)[0] ?? "";
 }
 
-function estadoDe(r: Record<string, unknown>, conParte: Set<string>, hoy: string): { estado: EstadoDeCita; texto: string } {
+/**
+ * `limite`: el día contra el que el motor juzga "vencida" (`vencida_al`, la
+ * última lectura de respuestas). Una cita entre ese día y hoy no está vencida:
+ * no hay datos desde el corte. Contra hoy, la celda decía "Cita vencida" y la
+ * franja, que cuenta lo del motor, "Citas vencidas 0".
+ */
+function estadoDe(r: Record<string, unknown>, conParte: Set<string>, hoy: string, limite: string): { estado: EstadoDeCita; texto: string; textoCorto?: string } {
   const codigo = texto(r.operational_code);
   const efectivas = numeroONulo(r.respuestas_validas) ?? 0;
   if (conParte.has(codigo) || texto(r.application_status).toLowerCase() === "aplicada") {
-    return { estado: "aplicada", texto: `Aplicada, ${fmt(efectivas)} efectivas` };
+    return { estado: "aplicada", texto: `Aplicada, ${fmt(efectivas)} efectivas`, textoCorto: `${fmt(efectivas)} efectivas` };
   }
-  if (efectivas > 0) return { estado: "sin-parte", texto: `${fmt(efectivas)} respuestas, sin parte` };
-  if (texto(r.scheduled_date) < hoy) return { estado: "vencida", texto: "Cita vencida" };
+  if (efectivas > 0) return { estado: "sin-parte", texto: `${fmt(efectivas)} respuestas, sin parte`, textoCorto: `${fmt(efectivas)} sin parte` };
+  const fecha = texto(r.scheduled_date).slice(0, 10);
+  if (fecha < limite) return { estado: "vencida", texto: "Cita vencida" };
+  if (fecha < hoy) return { estado: "por-aplicar", texto: "Después del corte" };
   return { estado: "por-aplicar", texto: "Por aplicar" };
 }
 
@@ -144,6 +154,8 @@ export function construirAgenda(dashboard: MonitoreoAulasDashboard | null, hoy: 
   const agendadas = agenda.filter((r) => /^\d{4}-\d{2}-\d{2}/.test(texto(r.scheduled_date)));
   const lunesConCitas = [...new Set(agendadas.map((r) => lunesDe(texto(r.scheduled_date))))].sort();
   const lunesHoy = lunesDe(hoy);
+  const vencidaAl = texto(dashboard.course_status_rol_y_estado?.vencida_al);
+  const limite = /^\d{4}-\d{2}-\d{2}/.test(vencidaAl) && vencidaAl < hoy ? vencidaAl.slice(0, 10) : hoy;
   const elegido = semana && lunesConCitas.includes(semana)
     ? semana
     : lunesConCitas.includes(lunesHoy)
@@ -157,10 +169,10 @@ export function construirAgenda(dashboard: MonitoreoAulasDashboard | null, hoy: 
       const hora = texto(r.scheduled_time);
       const minuto = minutoDeHora(hora);
       if (minuto == null) sinHora += 1;
-      const e = estadoDe(r, conParte, hoy);
+      const e = estadoDe(r, conParte, hoy, limite);
       return {
         codigo: texto(r.operational_code), fecha, minuto, hora, lugar: lugarDe(r),
-        papel: PAPEL[texto(r.sample_role)] ?? "Titular", estado: e.estado, texto: e.texto,
+        papel: PAPEL[texto(r.sample_role)] ?? "Titular", estado: e.estado, texto: e.texto, textoCorto: e.textoCorto ?? e.texto,
       };
     })
     .sort((a, b) => (a.minuto ?? 9999) - (b.minuto ?? 9999));

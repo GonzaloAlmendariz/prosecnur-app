@@ -117,7 +117,7 @@ export function PestanasMesa({
         />
         <div className="cmg-pestana-interior">
           {encima}
-          {pasos.length > 1 && <PasosDeSeccion titulo={tituloSeccion} pasos={pasos} />}
+          {pasos.length > 1 && <PasosDeSeccion titulo={tituloSeccion} pasos={pasos} onElegir={onElegir} />}
           <div
             className="cmg-pestana-cuerpo"
             data-qa-geometry-group={`calc-muestra/${grupo}-pestana-${meta.id}`}

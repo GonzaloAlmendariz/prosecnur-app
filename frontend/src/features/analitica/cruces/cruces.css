@@ -193,7 +193,7 @@
 
 .cruces-pct {
   color: var(--pulso-text);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* El Total queda fijo junto a la primera columna, en negrita y con la barra de su porcentaje. */
@@ -207,7 +207,7 @@
 }
 
 .cruces-fila > [data-columna="total"] .cruces-pct {
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .cruces-cabecera .cruces-fila > .cruces-total {

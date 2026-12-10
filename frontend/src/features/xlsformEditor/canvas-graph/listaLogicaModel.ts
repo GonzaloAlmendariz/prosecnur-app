@@ -5,6 +5,7 @@
 
 import { filasTecnicasDeRanking } from "../shell/editorMetrics";
 import { resumenDeVueltas } from "../canvas/ficha/resumenVueltas";
+import { esMetadato } from "../kit/tiposPregunta";
 import type { BuilderNode, BuilderStructure } from "../types";
 
 export type TipoRegla = "aparece" | "opciones";
@@ -81,7 +82,8 @@ export function listaLogica(structure: BuilderStructure | null): ListaLogica {
       continue;
     }
     const sec = asegurar(structure.rowToSectionId.get(node.rowIndex) ?? node.sectionId ?? "root");
-    if (node.kind === "question" || node.kind === "note") sec.preguntas++;
+    // Se cuentan como en Vista del cuestionario y Resumen: preguntas que se hacen, sin notas ni automáticos.
+    if (node.kind === "question" && !esMetadato(node.typeInfo.base) && node.typeInfo.base !== "hidden") sec.preguntas++;
     const tipos: TipoRegla[] = [];
     if (node.relevant.trim()) tipos.push("aparece");
     if (node.choiceFilter.trim()) tipos.push("opciones");

@@ -103,7 +103,7 @@ export function DetalleFormato({ estado, actualizar, tituloDelFormulario }: {
         </PulsoField>
         <PulsoFieldRow geometryGroup="xlsform/impreso-portada">
           <PulsoField label="Institución">
-            <PulsoInput value={estado.institution} placeholder="Ej. Equipo de investigación de campo"
+            <PulsoInput value={estado.institution} placeholder="Ej. Equipo de campo"
               onChange={(e) => actualizar({ institution: e.target.value })} />
           </PulsoField>
           <PulsoField label="Periodo">

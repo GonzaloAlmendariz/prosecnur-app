@@ -12,6 +12,7 @@ const { resolvePreviewRendererDir } = require("./preview-renderer.cjs");
 const { createHfPublishBroker } = require("./hf-publish-broker.cjs");
 const { crearHandlersEntregable, esMotivoPropio, instalarDescargas } = require("./descargas.cjs");
 const { createProjectHosts } = require("./project-hosts.cjs");
+const { crearPreferencias } = require("./preferencias.cjs");
 const {
   buildContentSecurityPolicy,
   canPersistSecret,
@@ -139,6 +140,11 @@ function setupAutoUpdaterIfEnabled(options) {
 }
 
 let mainWindow = null;
+let preferenciasCache = null;
+const preferencias = {
+  leer: () => (preferenciasCache ??= crearPreferencias(app.getPath("userData"))).leer(),
+  guardar: (cambios) => (preferenciasCache ??= crearPreferencias(app.getPath("userData"))).guardar(cambios),
+};
 let backend = null;
 let backendStopping = false;
 let backendPort = null;
@@ -1002,6 +1008,18 @@ function registerIpcHandlers() {
   trustedHandle("project:removeRecent", (_event, args = {}) => {
     if (args.path) removeRecentProject(args.path);
     return readRecentProjects();
+  });
+
+  // Ajustes, Pantalla: tamaño de la interfaz. Vive en userData y no en el localStorage del puerto, para que valga
+  // en el lobby y en todos los proyectos (preferencias.cjs).
+  trustedHandle("ventana:tamano", (event) => ({
+    factor: event.sender.getZoomFactor(),
+    guardado: preferencias.leer().tamanoInterfaz,
+  }));
+  trustedHandle("ventana:fijarTamano", (event, args = {}) => {
+    const { tamanoInterfaz } = preferencias.guardar({ tamanoInterfaz: args.factor });
+    event.sender.setZoomFactor(tamanoInterfaz);
+    return { factor: tamanoInterfaz };
   });
 
   trustedHandle("hf:getSettings", () => readHfSettings());
@@ -2249,6 +2267,11 @@ async function createWindow() {
   });
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
+  // Cada proyecto carga en su propio puerto: el tamaño elegido en Ajustes se vuelve a aplicar en cada carga.
+  mainWindow.webContents.on("did-finish-load", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.setZoomFactor(preferencias.leer().tamanoInterfaz);
+  });
   mainWindow.on("close", (event) => {
     if (closeGuard.shouldBlockClose()) {
       event.preventDefault();

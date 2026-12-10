@@ -63,6 +63,8 @@ describe("el conmutador de subvistas", () => {
     expect(html).toContain('role="radiogroup"');
     expect(html).toContain('aria-label="Vista de la pestaña"');
     expect(html).toContain("pulso-gliding-tab-list");
+    // El segmentado del kit, el mismo de los otros tres modos (SelectorDeSubvistas).
+    expect(html).toContain("pulso-segmentado is-compacto");
     expect(html).toContain("pulso-gliding-tab-indicator");
     expect(html.match(/role="radio"/g)).toHaveLength(3);
     expect(html).toMatch(/data-subvista="gps"[^>]*aria-checked="true"|aria-checked="true"[^>]*data-subvista="gps"/);

@@ -317,43 +317,7 @@
 }
 
 /* Agrupar por encuestador o por distrito: el mismo segmentado que Avance › Faltante. */
-.mon-sen-corte.pulso-gliding-tab-list {
-  --pulso-gliding-indicator-bg: var(--pulso-surface);
-  --pulso-gliding-indicator-border: var(--pulso-border);
-  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface-3);
-}
-.mon-sen-corte.pulso-gliding-tab-list > button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--pulso-radius-chip);
-  background: transparent;
-  color: var(--pulso-text-soft);
-  font: inherit;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-type-subtitle-weight);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.mon-sen-corte.pulso-gliding-tab-list > button:hover:not([aria-checked="true"]) {
-  color: var(--pulso-text);
-}
-.mon-sen-corte.pulso-gliding-tab-list > button[aria-checked="true"] {
-  color: var(--pulso-text);
-  font-weight: var(--pulso-weight-bold);
-}
-.mon-sen-corte.pulso-gliding-tab-list > button:focus-visible {
-  outline: 2px solid var(--pulso-brand-navy);
-  outline-offset: 2px;
-}
+/* Agrupar por encuestador o por distrito: el segmentado del kit (`pulso-segmentado is-compacto`). */
 
 /* N31: con cuatro cifras la tabla no las reparte a todo el ancho; el nombre toma el resto. */
 .mon-sen-tabla.is-pocas thead th.is-num {

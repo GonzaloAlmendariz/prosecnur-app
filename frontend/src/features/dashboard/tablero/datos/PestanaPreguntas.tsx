@@ -198,6 +198,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
           />
         )}
       >
+      <div className="tablero-datos-tabla-preguntas">
       <PulsoTable
         columnas={columnas}
         filas={filas}
@@ -211,6 +212,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
           />
         )}
       />
+      </div>
       </SeccionDeHoja>
     </Hoja>
   );
