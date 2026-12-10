@@ -1,0 +1,103 @@
+body { margin: 0; }
+
+.lab-app {
+  height: 100vh;
+  overflow: auto;
+  background: var(--pulso-bg);
+  color: var(--pulso-text);
+  font-family: var(--pulso-font-sans, system-ui);
+}
+
+/* Barra del módulo: fija; con vidrio, la tabla pasa por debajo y se ve esmerilada. */
+.lab-barra {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--pulso-surface);
+  border-bottom: 1px solid var(--pulso-border);
+}
+.lab-modulo { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.lab-modulo-punto {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--pulso-module-monitoring);
+}
+.lab-modo { color: var(--pulso-text-muted); font-size: 13px; }
+.lab-acciones { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.lab-comparar {
+  font: inherit; font-size: 12px; color: var(--pulso-text-muted); margin-left: 8px; white-space: nowrap;
+  background: none; border: 0; padding: 4px; text-decoration: underline; cursor: pointer;
+}
+
+/* Selector de sección: la píldora activa es la que lleva vidrio. */
+.lab-secciones {
+  display: flex; gap: 2px; padding: 3px;
+  background: var(--pulso-surface-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: 999px;
+}
+.lab-seccion {
+  position: relative;
+  border: 0; background: transparent; cursor: pointer;
+  padding: 5px 14px; border-radius: 999px;
+  font: inherit; font-size: 13px; color: var(--pulso-text-muted);
+}
+.lab-seccion[data-activa] {
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--pulso-text) 12%, transparent);
+}
+
+.lab-cuerpo { padding: 20px; display: grid; gap: 16px; }
+.lab-cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.lab-cifra {
+  display: grid; gap: 4px; padding: 14px 16px;
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border);
+  border-radius: 12px;
+}
+.lab-cifra span { font-size: 12px; color: var(--pulso-text-muted); }
+.lab-cifra strong { font-size: 22px; }
+
+.lab-tabla {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border);
+}
+.lab-tabla th, .lab-tabla td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--pulso-border); }
+.lab-tabla th { color: var(--pulso-text-muted); font-weight: 600; }
+.lab-barra-avance { height: 6px; border-radius: 3px; background: var(--pulso-surface-3); }
+.lab-barra-avance > div { height: 6px; border-radius: 3px; background: var(--pulso-module-monitoring); }
+.lab-estado { padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+.lab-estado[data-estado="completa"] {
+  background: var(--pulso-success-bg); color: var(--pulso-success-fg);
+}
+.lab-estado[data-estado="pendiente"] {
+  background: var(--pulso-module-monitoring-soft); color: var(--pulso-module-monitoring);
+}
+
+.lab-popover-cuerpo { display: grid; gap: 10px; padding: 4px; }
+
+/* Capa de vidrio detrás del contenido de un componente del kit (Dialog, Popover). */
+.lab-vidrio-host { isolation: isolate; }
+.lab-vidrio-capa {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--pulso-surface);
+  pointer-events: none;
+}
+.lab-vidrio-host:has(> .lab-vidrio-capa[data-glass-ready]) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+/* Con vidrio, las franjas internas del diálogo dejan ver la misma capa: el marco se lee como una sola pieza. */
+.lab-vidrio-host:has(> .lab-vidrio-capa[data-glass-ready]) :is(.pulso-dialog__head, .pulso-dialog__body, .pulso-dialog__foot) {
+  background: transparent;
+}

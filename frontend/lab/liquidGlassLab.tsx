@@ -1,112 +1,181 @@
-// Laboratorio de evaluación (no entra al build): componentes reales del kit con la capa
-// de liquid glass encima. `?glass=off|tinted|clear` y `?n=<botones extra>`.
-import React from "react";
+// Laboratorio de evaluación de liquid glass (no entra al build de la app).
+// Vidrio solo en el marco: barra del módulo, selector de sección, botones de la barra, diálogo y popover.
+// El contenido (cifras, tabla, avisos) queda como en la app. `#actual` muestra la vista actual.
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import ReactDOM from "react-dom/client";
 import "../src/app/theme.css";
 import "../src/app/tipografia.css";
 import "../src/app/tokens-controles.css";
+import "./liquidGlassLab.css";
+import { Dialog } from "../src/components/Dialog";
+import { Popover } from "../src/components/Popover";
 import { PulsoButton } from "../src/components/PulsoButton";
+import { PulsoSwitch } from "../src/components/PulsoSwitch";
 import { GlassLayer, GlassStyles, type GlassMaterial } from "../src/vendor/liquid-glass/glass-layer";
 
 const params = new URLSearchParams(location.search);
-const modo = (params.get("glass") ?? "tinted") as "off" | GlassMaterial;
-const extra = Number(params.get("n") ?? "0");
-const conVidrio = modo !== "off";
+let conVidrio = location.hash !== "#actual";
 
-function Capa({ material }: { material?: GlassMaterial }) {
-  return conVidrio ? <GlassLayer material={material ?? (modo as GlassMaterial)} /> : null;
+type Capa = { material: GlassMaterial; tint?: number; blur?: number };
+
+/**
+ * Pone el vidrio detrás del contenido de un componente del kit sin tocar el componente:
+ * busca la raíz (`raiz`, un selector) desde donde se monta y le agrega una capa al fondo.
+ */
+function CapaVidrio({ raiz, material, tint, blur }: Capa & { raiz: string }) {
+  const ancla = useRef<HTMLSpanElement>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const encontrado = ancla.current?.closest<HTMLElement>(raiz) ?? null;
+    encontrado?.classList.add("lab-vidrio-host");
+    setHost(encontrado);
+  }, [raiz]);
+  if (!conVidrio) return null;
+  return (
+    <>
+      <span ref={ancla} hidden />
+      {host
+        ? createPortal(
+            <span className="lab-vidrio-capa" data-glass-host="">
+              <GlassLayer material={material} tint={tint} blur={blur} swell={false} pull={false} />
+            </span>,
+            host,
+          )
+        : null}
+    </>
+  );
 }
 
-function Boton({ children, variant = "secondary" }: { children: string; variant?: "primary" | "secondary" }) {
+function BotonBarra({ children, primario = false, onClick }: { children: string; primario?: boolean; onClick?: () => void }) {
   return (
-    <PulsoButton variant={variant} data-glass-host={conVidrio ? "" : undefined}>
-      <Capa />
+    <PulsoButton variant={primario ? "primary" : "secondary"} data-glass-host={conVidrio ? "" : undefined} onClick={onClick}>
+      {conVidrio ? <GlassLayer material="tinted" /> : null}
       {children}
     </PulsoButton>
   );
 }
 
-const filas = Array.from({ length: 60 }, (_, i) => i);
-const columnas = ["Código", "Facultad", "Escuela", "Aula", "Meta", "Logradas", "Avance", "Estado"];
+const SECCIONES = ["Avance", "Cobertura", "Rechazos", "Equipo"];
+
+function SelectorSeccion() {
+  const [activa, setActiva] = useState("Avance");
+  return (
+    <div className="lab-secciones" role="tablist" aria-label="Secciones de Monitoreo">
+      {SECCIONES.map((s) => (
+        <button
+          key={s}
+          type="button"
+          role="tab"
+          aria-selected={s === activa}
+          className="lab-seccion"
+          data-activa={s === activa ? "" : undefined}
+          data-glass-host={conVidrio && s === activa ? "" : undefined}
+          onClick={() => setActiva(s)}
+        >
+          {conVidrio && s === activa ? <GlassLayer material="tinted" /> : null}
+          {s}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const filas = Array.from({ length: 40 }, (_, i) => ({
+  codigo: `AU-${String(i + 101).padStart(3, "0")}`,
+  facultad: ["Ingeniería", "Ciencias Sociales", "Medicina", "Derecho", "Educación"][i % 5],
+  aula: `Aula ${(i % 12) + 1}`,
+  meta: 25,
+  logradas: (i * 7) % 26,
+}));
 
 function Lab() {
-  const [dialogo, setDialogo] = React.useState(params.get("dialogo") === "1");
+  const [dialogo, setDialogo] = useState(params.get("dialogo") === "1");
+  const [soloPendientes, setSoloPendientes] = useState(false);
+  const visibles = soloPendientes ? filas.filter((f) => f.logradas < f.meta) : filas;
+  const total = filas.reduce((a, f) => a + f.logradas, 0);
+  const meta = filas.length * 25;
   return (
-    <div style={{ minHeight: "100vh", background: "var(--pulso-bg)", color: "var(--pulso-text)", fontFamily: "var(--pulso-font-sans, system-ui)" }}>
+    <div className="lab-app" data-vidrio={conVidrio ? "on" : "off"}>
       <GlassStyles />
-      <header
-        data-glass-host={conVidrio ? "" : undefined}
-        style={{ position: "sticky", top: 0, zIndex: 5, display: "flex", gap: 8, alignItems: "center", padding: "10px 16px", background: "var(--pulso-surface)", borderBottom: "1px solid var(--pulso-border)" }}
-      >
-        {conVidrio ? <GlassLayer material="clear" swell={false} pull={false} blur={12} /> : null}
-        <strong style={{ marginRight: "auto" }}>Monitoreo: Avance</strong>
-        {["Carga", "Validación", "Codificación", "Analítica", "Gráficos"].map((t) => (
-          <Boton key={t}>{t}</Boton>
-        ))}
-        <span onClick={() => setDialogo(true)}><Boton variant="primary">Exportar</Boton></span>
-      </header>
-      <main style={{ padding: 16, display: "grid", gap: 16 }}>
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
-          {["Encuestas", "Aulas cubiertas", "Rechazos", "Reemplazos"].map((t, i) => (
-            <div
-              key={t}
-              data-glass-host={conVidrio ? "" : undefined}
-              style={{ padding: 16, borderRadius: 12, background: "var(--pulso-surface)", border: "1px solid var(--pulso-border)" }}
-            >
-              {conVidrio ? <GlassLayer material={modo as GlassMaterial} swell={false} pull={false} /> : null}
-              <div style={{ fontSize: 12, color: "var(--pulso-text-muted)" }}>{t}</div>
-              <div style={{ fontSize: 28, fontWeight: 600 }}>{[421, 38, 12, 7][i]}</div>
-            </div>
-          ))}
-        </section>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {Array.from({ length: extra }, (_, i) => (
-            <Boton key={i}>{`Filtro ${i + 1}`}</Boton>
-          ))}
+      <header className="lab-barra" data-glass-host={conVidrio ? "" : undefined}>
+        {conVidrio ? <GlassLayer material="clear" tint={0.78} blur={18} swell={false} pull={false} /> : null}
+        <div className="lab-modulo">
+          <span className="lab-modulo-punto" aria-hidden />
+          <strong>Monitoreo</strong>
+          <span className="lab-modo">Acreditación</span>
         </div>
-        <table style={{ borderCollapse: "collapse", width: "100%", background: "var(--pulso-surface)", fontSize: 13 }}>
+        <SelectorSeccion />
+        <div className="lab-acciones">
+          <Popover
+            trigger={<span><BotonBarra>Filtros</BotonBarra></span>}
+            className="lab-popover"
+            maxWidth={300}
+            align="end"
+          >
+            <CapaVidrio raiz=".lab-popover" material="tinted" />
+            <div className="lab-popover-cuerpo">
+              <strong>Filtros</strong>
+              <PulsoSwitch checked={soloPendientes} onCheckedChange={setSoloPendientes} label="Solo aulas pendientes" />
+            </div>
+          </Popover>
+          <BotonBarra primario onClick={() => setDialogo(true)}>Exportar</BotonBarra>
+          <button type="button" className="lab-comparar" onClick={alternar}>
+            {conVidrio ? "Ver vista actual" : "Ver con vidrio"}
+          </button>
+        </div>
+      </header>
+
+      <main className="lab-cuerpo">
+        <section className="lab-cifras">
+          <div className="lab-cifra"><span>Encuestas logradas</span><strong>{total} ({((total / meta) * 100).toFixed(1)} %)</strong></div>
+          <div className="lab-cifra"><span>Meta del estudio</span><strong>{meta}</strong></div>
+          <div className="lab-cifra"><span>Aulas completas</span><strong>{filas.filter((f) => f.logradas >= 25).length} de {filas.length}</strong></div>
+          <div className="lab-cifra"><span>Aulas sin avance</span><strong>{filas.filter((f) => f.logradas === 0).length}</strong></div>
+        </section>
+        <table className="lab-tabla">
           <thead>
-            <tr>{columnas.map((c) => <th key={c} style={{ textAlign: "left", padding: 6, borderBottom: "1px solid var(--pulso-border)" }}>{c}</th>)}</tr>
+            <tr><th>Código</th><th>Facultad</th><th>Aula</th><th>Meta</th><th>Logradas</th><th>Avance</th><th>Estado</th></tr>
           </thead>
           <tbody>
-            {filas.map((f) => (
-              <tr key={f}>
-                {columnas.map((c, j) => (
-                  <td key={c} style={{ padding: 6, borderBottom: "1px solid var(--pulso-border)" }}>
-                    {j === 6 ? (
-                      <div style={{ height: 8, borderRadius: 4, background: "var(--pulso-surface-3)" }}>
-                        <div style={{ width: `${(f * 37) % 100}%`, height: 8, borderRadius: 4, background: "var(--pulso-module-monitoring, #2f7d5b)" }} />
-                      </div>
-                    ) : j === 7 ? (
-                      <span style={{ padding: "2px 8px", borderRadius: 99, background: f % 3 ? "var(--pulso-success-soft, #e3f4ea)" : "var(--pulso-warning-soft, #fff1d6)" }}>{f % 3 ? "Completa" : "Pendiente"}</span>
-                    ) : (
-                      `${c} ${f + 1}`
-                    )}
-                  </td>
-                ))}
+            {visibles.map((f) => (
+              <tr key={f.codigo}>
+                <td>{f.codigo}</td><td>{f.facultad}</td><td>{f.aula}</td><td>{f.meta}</td><td>{f.logradas}</td>
+                <td><div className="lab-barra-avance"><div style={{ width: `${(f.logradas / f.meta) * 100}%` }} /></div></td>
+                <td><span className="lab-estado" data-estado={f.logradas >= f.meta ? "completa" : "pendiente"}>{f.logradas >= f.meta ? "Completa" : "Pendiente"}</span></td>
               </tr>
             ))}
           </tbody>
         </table>
       </main>
-      {dialogo ? (
-        <div role="dialog" aria-label="Exportar" style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", background: "rgba(15, 23, 42, 0.18)", zIndex: 10 }}>
-          <div
-            data-glass-host={conVidrio ? "" : undefined}
-            style={{ width: 480, padding: 20, borderRadius: 16, background: "var(--pulso-surface)", border: "1px solid var(--pulso-border)", boxShadow: "0 20px 60px rgba(0,0,0,.18)" }}
-          >
-            {conVidrio ? <GlassLayer material="clear" swell={false} pull={false} blur={16} /> : null}
-            <h2 style={{ marginTop: 0 }}>Exportar avance</h2>
-            <p>Formato del archivo y alcance del reporte.</p>
-            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-              <span onClick={() => setDialogo(false)}><Boton>Cancelar</Boton></span>
-              <Boton variant="primary">Exportar</Boton>
-            </div>
-          </div>
-        </div>
-      ) : null}
+
+      <Dialog
+        open={dialogo}
+        onOpenChange={setDialogo}
+        title="Exportar avance"
+        subtitle="Reporte de avance por aula en Excel"
+        size="sm"
+        module={null}
+        footer={
+          <>
+            <PulsoButton variant="secondary" onClick={() => setDialogo(false)}>Cancelar</PulsoButton>
+            <PulsoButton variant="primary" onClick={() => setDialogo(false)}>Exportar</PulsoButton>
+          </>
+        }
+      >
+        <CapaVidrio raiz=".pulso-overlay" material="tinted" />
+        <p style={{ margin: 0 }}>Incluye {filas.length} aulas y las encuestas logradas hasta hoy.</p>
+      </Dialog>
     </div>
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(<Lab />);
+const raiz = ReactDOM.createRoot(document.getElementById("root")!);
+let version = 0;
+function alternar() {
+  conVidrio = !conVidrio;
+  history.replaceState(null, "", conVidrio ? "#vidrio" : "#actual");
+  version += 1;
+  raiz.render(<Lab key={version} />);
+}
+raiz.render(<Lab key={version} />);
