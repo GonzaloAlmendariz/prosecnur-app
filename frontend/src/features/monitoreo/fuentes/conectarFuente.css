@@ -668,3 +668,66 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+
+/* Pieza opcional sin conectar: número en gris, no en el acento de las que faltan. */
+.fuentes-conectar-guion li button.is-opcional b {
+  background: var(--pulso-bg);
+  color: var(--pulso-text-soft);
+}
+
+/* Formularios del estudio: uno por fila, con su estado y la acción que le toca. */
+.fuentes-conectar-formularios {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fuentes-conectar-formularios li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  padding: 8px 10px;
+  background: var(--pulso-surface);
+}
+
+.fuentes-conectar-formularios li > svg {
+  color: var(--module-accent);
+}
+
+.fuentes-conectar-formularios li span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fuentes-conectar-formularios li strong {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+  overflow-wrap: anywhere;
+}
+
+.fuentes-conectar-formularios li em {
+  font-style: normal;
+  font-size: var(--pulso-type-micro-size);
+  line-height: 1.35;
+  color: var(--pulso-text-soft);
+}
+
+.fuentes-conectar-formularios li.is-conectado {
+  background: var(--pulso-bg);
+}
+
+.fuentes-conectar-formularios li.is-conectado > svg {
+  color: var(--pulso-success-fg);
+}
+
+.fuentes-conectar-armar {
+  justify-self: start;
+  margin-top: 8px;
+}
