@@ -38,7 +38,7 @@ export function tituloDe(node: BuilderNode): string {
   // Un dato automático sin etiqueta se nombra por su tipo ("Inicio", "Fin", "Dispositivo") y su código va al lado,
   // como en cualquier pregunta; antes el título era `start` y el tipo repetía "Inicio (automático)" (2026-12-09).
   if ((!etiqueta || etiqueta === node.name) && node.kind === "question" && esMetadato(node.typeInfo.base)) return nombreAutomatico(node.typeInfo.base);
-  // Igual con un campo oculto con rol: se lee "Código del enlace personal" y su código `t` va al lado.
+  // Igual con un campo oculto con rol: se lee "Código personal" y su código `t` va al lado.
   if ((!etiqueta || etiqueta === node.name) && node.rolOculto) return definicionRol(node.rolOculto).nombre;
   return etiqueta || node.name || `fila_${node.rowIndex + 1}`;
 }
