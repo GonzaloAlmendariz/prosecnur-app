@@ -1,4 +1,4 @@
-import { forwardRef, type InputHTMLAttributes } from "react";
+import { type InputHTMLAttributes, type Ref } from "react";
 import { joinDescribedBy, usePulsoFieldControl } from "./PulsoField";
 import "./kit-inputs.css";
 
@@ -21,7 +21,7 @@ export type PulsoInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"
  * No es un booleano: para eso está `PulsoSwitch` (K1). Casillas y radios no
  * se pasan por aquí.
  */
-export const PulsoInput = forwardRef<HTMLInputElement, PulsoInputProps>(function PulsoInput(
+export function PulsoInput(
   {
     size = "md",
     invalid,
@@ -31,9 +31,9 @@ export const PulsoInput = forwardRef<HTMLInputElement, PulsoInputProps>(function
     className,
     "aria-describedby": ariaDescribedBy,
     "aria-invalid": ariaInvalid,
+    ref,
     ...inputProps
-  },
-  ref,
+  }: PulsoInputProps & { ref?: Ref<HTMLInputElement> },
 ) {
   const field = usePulsoFieldControl();
   const isInvalid = Boolean(invalid) || Boolean(field?.invalid) || ariaInvalid === true || ariaInvalid === "true";
@@ -53,4 +53,4 @@ export const PulsoInput = forwardRef<HTMLInputElement, PulsoInputProps>(function
       ].filter(Boolean).join(" ")}
     />
   );
-});
+}

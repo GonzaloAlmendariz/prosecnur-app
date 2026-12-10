@@ -17,7 +17,7 @@
 // Uso: el contenedor lleva `CLASE_CHIP_CON_CONTROLES` (un `li`, un `span`…) y
 // sus botones son `ChipControl`.
 
-import { forwardRef, type ButtonHTMLAttributes } from "react";
+import { type ButtonHTMLAttributes, type Ref } from "react";
 import "./chipConControles.css";
 
 export const CLASE_CHIP_CON_CONTROLES = "pulso-chip-controles";
@@ -27,9 +27,8 @@ export type ChipControlProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "ar
   "aria-label": string;
 };
 
-export const ChipControl = forwardRef<HTMLButtonElement, ChipControlProps>(function ChipControl(
-  { type = "button", className, ...props },
-  ref,
+export function ChipControl(
+  { type = "button", className, ref, ...props }: ChipControlProps & { ref?: Ref<HTMLButtonElement> },
 ) {
   return (
     <button
@@ -39,4 +38,4 @@ export const ChipControl = forwardRef<HTMLButtonElement, ChipControlProps>(funct
       className={["pulso-chip-control", className].filter(Boolean).join(" ")}
     />
   );
-});
+}

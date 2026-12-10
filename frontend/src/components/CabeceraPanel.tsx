@@ -1,5 +1,5 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
-import { forwardRef, type ReactNode, type Ref } from "react";
+import { type ReactNode, type Ref } from "react";
 import { BotonCerrar } from "./BotonCerrar";
 import "./kit-cabecera-panel.css";
 
@@ -71,7 +71,7 @@ function etiquetaPorDefecto(titulo: ReactNode, tituloCompleto: string | undefine
  *
  * Reglas: «Listo» y la X no conviven; una sola acción de texto en `acciones`.
  */
-export const CabeceraPanel = forwardRef<HTMLDivElement, CabeceraPanelProps>(function CabeceraPanel(
+export function CabeceraPanel(
   {
     titulo,
     tituloCompleto,
@@ -90,9 +90,9 @@ export const CabeceraPanel = forwardRef<HTMLDivElement, CabeceraPanelProps>(func
     enDialogo = false,
     como = "div",
     className,
+    ref,
     ...datos
-  },
-  ref,
+  }: CabeceraPanelProps & { ref?: Ref<HTMLDivElement> },
 ) {
   const Titulo = nivel === 3 ? "h3" : "h2";
   const Raiz = como;
@@ -143,4 +143,4 @@ export const CabeceraPanel = forwardRef<HTMLDivElement, CabeceraPanelProps>(func
       ) : null}
     </Raiz>
   );
-});
+}

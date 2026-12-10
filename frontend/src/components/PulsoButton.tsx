@@ -1,8 +1,8 @@
 import {
-  forwardRef,
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
   type ReactNode,
+  type Ref,
 } from "react";
 import { ArrowRight } from "../vendor/lucide-react";
 import { Tooltip } from "./Tooltip";
@@ -142,54 +142,53 @@ function FlechaNav({ size }: { size: PulsoButtonSize }) {
   );
 }
 
-export const PulsoButton = forwardRef<HTMLButtonElement, PulsoButtonProps>(
-  function PulsoButton(props, ref) {
-    const {
-      variant,
-      size = "md",
-      type = "button",
-      className,
-      children,
-      ...rest
-    } = props;
-    const {
-      nav: _nav,
-      confirm: _confirm,
-      intent: _intent,
-      tone: _tone,
-      ayuda,
-      atajo,
-      ...buttonProps
-    } = rest as typeof rest & { nav?: boolean; confirm?: boolean; intent?: "remove"; tone?: "quiet" | "framed" };
-    const nav = props.variant !== "icon" && props.variant !== "danger" && props.nav === true;
-    const confirm = props.variant === "danger" && props.confirm === true;
-    const intent = props.variant === "icon" ? props.intent : undefined;
-    const tone = props.variant === "icon" ? props.tone : undefined;
+export function PulsoButton(props: PulsoButtonProps & { ref?: Ref<HTMLButtonElement> }) {
+  const {
+    ref,
+    variant,
+    size = "md",
+    type = "button",
+    className,
+    children,
+    ...rest
+  } = props;
+  const {
+    nav: _nav,
+    confirm: _confirm,
+    intent: _intent,
+    tone: _tone,
+    ayuda,
+    atajo,
+    ...buttonProps
+  } = rest as typeof rest & { nav?: boolean; confirm?: boolean; intent?: "remove"; tone?: "quiet" | "framed" };
+  const nav = props.variant !== "icon" && props.variant !== "danger" && props.nav === true;
+  const confirm = props.variant === "danger" && props.confirm === true;
+  const intent = props.variant === "icon" ? props.intent : undefined;
+  const tone = props.variant === "icon" ? props.tone : undefined;
 
-    const conAyuda = Boolean(ayuda?.trim());
-    // Con ayuda, el `title` nativo se descarta: el globo ya la dice. Sin ella,
-    // el marcado queda idéntico al de siempre (mismo orden de atributos).
-    const nativas = conAyuda ? { ...buttonProps, title: undefined } : buttonProps;
-    const boton = (
-      <button
-        {...nativas}
-        ref={ref}
-        type={type}
-        data-intent={intent}
-        className={clasesDelKit({ variant, size, nav, confirm, tone, className })}
-      >
-        {children}
-        {nav ? <FlechaNav size={size} /> : null}
-      </button>
-    );
-    if (!ayuda || !conAyuda) return boton;
-    return (
-      <Tooltip texto={ayuda} atajo={atajo}>
-        {boton}
-      </Tooltip>
-    );
-  },
-);
+  const conAyuda = Boolean(ayuda?.trim());
+  // Con ayuda, el `title` nativo se descarta: el globo ya la dice. Sin ella,
+  // el marcado queda idéntico al de siempre (mismo orden de atributos).
+  const nativas = conAyuda ? { ...buttonProps, title: undefined } : buttonProps;
+  const boton = (
+    <button
+      {...nativas}
+      ref={ref}
+      type={type}
+      data-intent={intent}
+      className={clasesDelKit({ variant, size, nav, confirm, tone, className })}
+    >
+      {children}
+      {nav ? <FlechaNav size={size} /> : null}
+    </button>
+  );
+  if (!ayuda || !conAyuda) return boton;
+  return (
+    <Tooltip texto={ayuda} atajo={atajo}>
+      {boton}
+    </Tooltip>
+  );
+}
 
 type NativeAnchorProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "aria-label" | "href" | "children">;
 
@@ -216,25 +215,25 @@ export type PulsoButtonEnlaceProps = NativeAnchorProps & {
  * ícono exige `aria-label`. Nadie copia a mano las clases `pulso-button…`
  * sobre un `<a>`.
  */
-export const PulsoButtonEnlace = forwardRef<HTMLAnchorElement, PulsoButtonEnlaceProps>(
-  function PulsoButtonEnlace({ variant, size = "md", tone, nav = false, className, children, ...anchorProps }, ref) {
-    const conFlecha = variant !== "icon" && nav;
-    return (
-      <a
-        {...anchorProps}
-        ref={ref}
-        className={clasesDelKit({
-          variant,
-          size,
-          nav: conFlecha,
-          confirm: false,
-          tone: variant === "icon" ? tone : undefined,
-          className,
-        })}
-      >
-        {children}
-        {conFlecha ? <FlechaNav size={size} /> : null}
-      </a>
-    );
-  },
-);
+export function PulsoButtonEnlace({
+  variant, size = "md", tone, nav = false, className, children, ref, ...anchorProps
+}: PulsoButtonEnlaceProps & { ref?: Ref<HTMLAnchorElement> }) {
+  const conFlecha = variant !== "icon" && nav;
+  return (
+    <a
+      {...anchorProps}
+      ref={ref}
+      className={clasesDelKit({
+        variant,
+        size,
+        nav: conFlecha,
+        confirm: false,
+        tone: variant === "icon" ? tone : undefined,
+        className,
+      })}
+    >
+      {children}
+      {conFlecha ? <FlechaNav size={size} /> : null}
+    </a>
+  );
+}

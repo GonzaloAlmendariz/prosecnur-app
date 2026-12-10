@@ -1,4 +1,4 @@
-import { forwardRef, type CSSProperties, type TextareaHTMLAttributes } from "react";
+import { type CSSProperties, type TextareaHTMLAttributes, type Ref } from "react";
 import { joinDescribedBy, usePulsoFieldControl } from "./PulsoField";
 import type { PulsoInputSize } from "./PulsoInput";
 import "./kit-inputs.css";
@@ -21,7 +21,7 @@ export type PulsoTextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement
  * redimensiona a mano. Dentro de un `PulsoField` toma el id del label y el
  * `aria-describedby` del hint o del error.
  */
-export const PulsoTextarea = forwardRef<HTMLTextAreaElement, PulsoTextareaProps>(function PulsoTextarea(
+export function PulsoTextarea(
   {
     size = "md",
     invalid,
@@ -32,9 +32,9 @@ export const PulsoTextarea = forwardRef<HTMLTextAreaElement, PulsoTextareaProps>
     style,
     "aria-describedby": ariaDescribedBy,
     "aria-invalid": ariaInvalid,
+    ref,
     ...textareaProps
-  },
-  ref,
+  }: PulsoTextareaProps & { ref?: Ref<HTMLTextAreaElement> },
 ) {
   const field = usePulsoFieldControl();
   const isInvalid = Boolean(invalid) || Boolean(field?.invalid) || ariaInvalid === true || ariaInvalid === "true";
@@ -51,4 +51,4 @@ export const PulsoTextarea = forwardRef<HTMLTextAreaElement, PulsoTextareaProps>
       style={{ "--pulso-textarea-lineas": lineas, "--pulso-textarea-tope": tope, ...style } as CSSProperties}
     />
   );
-});
+}

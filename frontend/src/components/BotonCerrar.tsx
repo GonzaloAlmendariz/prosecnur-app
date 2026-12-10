@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes } from "react";
+import { type ButtonHTMLAttributes, type Ref } from "react";
 import { X } from "../vendor/lucide-react";
 import { PulsoButton } from "./PulsoButton";
 import "./kit-cerrar.css";
@@ -46,9 +46,8 @@ export type BotonCerrarProps = Omit<
  * Al pasar el mouse o llegar con el teclado muestra su nombre accesible en el
  * globo del kit (`Tooltip`), nunca un `title=` nativo.
  */
-export const BotonCerrar = forwardRef<HTMLButtonElement, BotonCerrarProps>(function BotonCerrar(
-  { size = "md", className, atajo, ...props },
-  ref,
+export function BotonCerrar(
+  { size = "md", className, atajo, ref, ...props }: BotonCerrarProps & { ref?: Ref<HTMLButtonElement> },
 ) {
   return (
     <PulsoButton
@@ -64,4 +63,4 @@ export const BotonCerrar = forwardRef<HTMLButtonElement, BotonCerrarProps>(funct
       <X aria-hidden="true" focusable="false" />
     </PulsoButton>
   );
-});
+}
