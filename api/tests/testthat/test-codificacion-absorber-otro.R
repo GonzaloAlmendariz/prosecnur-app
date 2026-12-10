@@ -51,3 +51,32 @@ test_that("al unir, los códigos del texto pasan a la cerrada y el texto deja de
   expect_length(codif_absorber_codigos_del_otro(sid), 0L)
   expect_length(codif_get(sid, "grupos_recod")$canales, 1L)
 })
+
+test_that("el código nuevo salta los ocupados, también los especiales de 70 en adelante", {
+  expect_identical(.codif_codigo_siguiente(c("1", "2")), "3")
+  expect_identical(.codif_codigo_siguiente(c("98", "99")), "100")
+  expect_identical(.codif_codigo_siguiente(c("1", "2", "3", "70", "71", "72")), "4")
+  expect_identical(.codif_codigo_siguiente(c("69", "70", "71")), "72")
+})
+
+test_that("en opción única modo hijo el texto conserva su catálogo propio", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  local_mocked_bindings(
+    codif_inst_cached = function(...) list(),
+    .choices_lookup = function(...) c("1" = "Docentes", "2" = "Afiches", "9" = "Otro")
+  )
+  draft <- list(rows = list(
+    list(parent = "medio", tipo = "select_one", modo_so = "hijo", text_col = "medio_otro", list_norm = "medios")
+  ))
+  codif_set(sid, "familias_draft", draft)
+  codif_set(sid, "grupos_recod", list(medio_otro = list(
+    g("1", "Docentes", c("un profesor")),
+    g("2", "Radio", c("por la radio"))
+  )))
+  expect_identical(codif_absorber_codigos_del_otro(sid), "medio_otro")
+  grupos <- codif_get(sid, "grupos_recod")$medio
+  expect_identical(vapply(grupos, function(x) x$origen, character(1)), c("nuevo", "nuevo"))
+  # Sin opciones de por medio, los números del texto no se renumeran.
+  expect_identical(vapply(grupos, function(x) x$codigo, character(1)), c("1", "2"))
+})

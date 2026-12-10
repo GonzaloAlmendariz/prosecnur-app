@@ -26,6 +26,9 @@ type OpcionDelFormulario = { codigo: string; etiqueta: string };
  * Los códigos de la pregunta: primero las opciones del formulario (con las respuestas que ya tuvieran
  * guardadas) y después los creados aquí.
  */
+/** Marca de "lo del motor no está al día": nunca es la misma lista que los códigos en pantalla. */
+const SIN_GUARDAR: Grupo[] = [];
+
 export function unirConOpciones(guardados: readonly Grupo[], opciones: readonly OpcionDelFormulario[]): Grupo[] {
   const porCodigo = new Map(guardados.map((g) => [g.codigo, g]));
   const lista: Grupo[] = [];
@@ -55,6 +58,8 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
   const pila = useRef<PasoDeHistorial[]>([]);
   const saltarGuardado = useRef(true);
   const reloj = useRef<number | null>(null);
+  // Lo último que el motor tiene (lo cargado o lo enviado a guardar): si `actuales` es otra cosa, hay algo por guardar.
+  const enElMotor = useRef<Grupo[] | null>(null);
   const decir = useRef(anunciar);
   decir.current = anunciar;
 
@@ -69,6 +74,7 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
         // Las claves guardadas se comparan con la lista por su forma normalizada, como lo hace el motor (clavesDeGrupo.ts).
         const unidos = alinearClavesConRespuestas(idsUnicos(unirConOpciones(r.grupos ?? [], r.opciones_existentes ?? [])), r.respuestas);
         actuales.current = unidos;
+        enElMotor.current = unidos;
         setGrupos(unidos);
         pila.current = [];
         setUltimoPaso(null);
@@ -83,8 +89,9 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
     };
   }, [parent, intento]);
 
-  const guardar = useCallback(
-    async (lista: Grupo[]) => {
+  /** Un guardado: devuelve `true` si llegó y `false` si falló (el error queda en `errorDeGuardado`). */
+  const guardarAhora = useCallback(
+    async (lista: Grupo[]): Promise<boolean> => {
       setGuardado("saving");
       try {
         // Un caso confirmado desde una sugerencia cuya respuesta ya salió del grupo deja de valer (sugerenciasModulo.ts).
@@ -92,13 +99,33 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
         setGuardado("saved");
         setErrorDeGuardado("");
         decir.current("Cambios guardados.");
+        return true;
       } catch (e) {
         setGuardado("error");
         setErrorDeGuardado((e as Error).message);
         decir.current("No se pudo guardar la codificación.");
+        return false;
       }
     },
     [parent],
+  );
+
+  // Los guardados van en fila: uno nuevo espera al que está en camino para no llegar antes que él.
+  const enVuelo = useRef<Promise<boolean> | null>(null);
+  const guardar = useCallback(
+    (lista: Grupo[]): Promise<boolean> => {
+      enElMotor.current = lista;
+      const previo = enVuelo.current ?? Promise.resolve(true);
+      const este = previo.then(() => guardarAhora(lista));
+      enVuelo.current = este;
+      void este.then((ok) => {
+        if (enVuelo.current === este) enVuelo.current = null;
+        // Un guardado que falló deja la lista como pendiente.
+        if (!ok && enElMotor.current === lista) enElMotor.current = SIN_GUARDAR;
+      });
+      return este;
+    },
+    [guardarAhora],
   );
 
   // Autoguardado: dos segundos después del último cambio.
@@ -110,7 +137,10 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
     }
     setGuardado("dirty");
     if (reloj.current) window.clearTimeout(reloj.current);
-    reloj.current = window.setTimeout(() => void guardar(grupos), 2000);
+    reloj.current = window.setTimeout(() => {
+      reloj.current = null;
+      void guardar(grupos);
+    }, 2000);
     return () => {
       if (reloj.current) window.clearTimeout(reloj.current);
     };
@@ -148,14 +178,22 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
   }, []);
 
   /**
-   * Suelta el guardado pendiente sin hacerlo: lo usa quien va a mover estos códigos a otra pregunta (unir un "Otro"
-   * con su pregunta), para que el autoguardado no los vuelva a escribir aquí después.
+   * Guarda ya lo pendiente (y espera al guardado que esté en camino) y deja de autoguardar. Lo usa quien va a mover
+   * estos códigos a otra pregunta (unir un "Otro" con su pregunta): el motor tiene que ver lo último que se asignó,
+   * y el autoguardado no debe volver a escribirlo aquí después. Falla si el guardado falla.
    */
-  const soltarGuardado = useCallback(() => {
+  const guardarYSoltar = useCallback(async (): Promise<void> => {
+    const pendiente = enElMotor.current !== null && actuales.current !== enElMotor.current;
     if (reloj.current) window.clearTimeout(reloj.current);
     reloj.current = null;
     saltarGuardado.current = true;
-  }, []);
+    // Sin cambios por guardar basta esperar al que esté en camino: no se reescribe lo que ya está en el motor.
+    const ok = pendiente ? await guardar(actuales.current) : await (enVuelo.current ?? Promise.resolve(true));
+    if (!ok) {
+      saltarGuardado.current = false;
+      throw new Error("No se pudieron guardar los últimos cambios de este texto.");
+    }
+  }, [guardar]);
 
   return {
     carga,
@@ -167,7 +205,7 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
     ultimoPaso,
     cambiar,
     deshacer,
-    soltarGuardado,
+    guardarYSoltar,
     /** Los códigos de este momento, sin esperar al siguiente pintado. */
     actuales: () => actuales.current,
     reintentarCarga: () => setIntento((n) => n + 1),

@@ -282,8 +282,9 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
 
   async function unirConMadre(madre: PreguntaAbierta) {
     if (!unirOtro) return;
-    // Los códigos de este texto se mueven a la cerrada: el autoguardado no debe volver a escribirlos aquí.
-    mesa.soltarGuardado();
+    // El motor mueve a la cerrada lo que tiene guardado: primero se guarda lo último asignado, y desde ahí el
+    // autoguardado ya no vuelve a escribir estos códigos aquí.
+    await mesa.guardarYSoltar();
     const resultado = await unirOtroConSuPregunta(unirOtro.texto, madre, mesa.actuales());
     await unirOtro.onUnida(madre, resultado);
   }
