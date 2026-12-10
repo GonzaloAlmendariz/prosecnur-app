@@ -62,6 +62,7 @@
     chain_reserve = "Reemplazos",
     reserva = "Reemplazos",
     extra_reserve_pool = "Adicionales",
+    fuera_de_muestra = "Fuera de la muestra",
     "Otros"
   )
   if (!identical(cajon, "Reemplazos")) return(cajon)

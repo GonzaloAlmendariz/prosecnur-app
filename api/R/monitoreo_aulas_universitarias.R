@@ -2231,6 +2231,9 @@ monitoreo_aulas_dashboard <- function(plan = list(), responses = data.frame(), c
                                       # fuentes: una cita posterior no se juzga
                                       # vencida (2g).
                                       corte = NULL) {
+  # Aulas fuera de la muestra: no pasan por la config (no se persisten en ella);
+  # las inyecta `monitoreo_aulas_dashboard_cached()` desde la sesión.
+  fuera_de_muestra <- if (is.list(config)) config[["fuera_de_muestra"]] else NULL
   cfg <- monitoreo_aulas_normalize_config(config)
   # **El plan se normaliza UNA vez, no dos.**
   #
@@ -2260,6 +2263,10 @@ monitoreo_aulas_dashboard <- function(plan = list(), responses = data.frame(), c
       schema = "monitoreo_aulas_dashboard_v1",
       generated_at = .monitoreo_now_iso(),
       kpis = list(total_aulas = 0L, aulas_aplicadas = 0L, respuestas_validas = 0L, brechas = 0L),
+      fuera_de_muestra = monitoreo_aulas_fuera_muestra_resumen(
+        fuera_de_muestra, .monitoreo_aulas_response_classroom(responses, cfg),
+        .monitoreo_aulas_valid_response(responses, cfg)
+      ),
       agenda = list(),
       avance_por_estrato = list(),
       # El marco del avance contra cuota es ESTABLE: viaja tambien sin plan,
@@ -2844,6 +2851,12 @@ monitoreo_aulas_dashboard <- function(plan = list(), responses = data.frame(), c
     atr_control$valid %in% TRUE & !(atr_control$matched %in% TRUE)
   } else {
     logical(0)
+  }
+  # Las respuestas de un aula fuera de la muestra tienen aula: no son huérfanas
+  # (monitoreo_aulas_fuera_muestra.R).
+  claves_fuera <- .monitoreo_aulas_claves_fuera_de_muestra(fuera_de_muestra)
+  if (length(huerfanas) && length(claves_fuera) && length(response_classroom) == length(huerfanas)) {
+    huerfanas <- huerfanas & !(.monitoreo_aulas_clave_colector(response_classroom) %in% claves_fuera)
   }
 
   # En un estudio de aulas el MISMO colector lo escanean todos los alumnos del
@@ -3519,6 +3532,10 @@ monitoreo_aulas_dashboard <- function(plan = list(), responses = data.frame(), c
     # estudio nunca importo uno, que es distinto de un libro sin hojas.
     libro = monitoreo_aulas_libro_recibo(cfg$libro, plan),
     representativity = representativity,
+    # Las aulas agregadas en Material fuera de la muestra, aparte del diseño.
+    fuera_de_muestra = monitoreo_aulas_fuera_muestra_resumen(
+      fuera_de_muestra, response_classroom, valid_response
+    ),
     validation = .monitoreo_aulas_records(validation)
   )
 }

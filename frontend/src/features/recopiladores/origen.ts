@@ -64,6 +64,8 @@ const MODULO: Readonly<Record<string, string>> = {
   "calc-muestra": "Cálculo de muestra",
   monitoreo: "Monitoreo",
   "hojas-ruta": "Hojas de ruta",
+  // Un plan armado sólo con aulas agregadas a mano (aulas/fueraDeMuestra.ts).
+  manual: "Aulas agregadas a mano",
 };
 
 const ORIGEN: Readonly<Record<string, string>> = {
@@ -290,6 +292,7 @@ const ROTULO_ROL: Readonly<Record<string, string>> = {
   chain_reserve: "Reserva",
   reserva: "Reserva",
   extra_reserve_pool: "Banco",
+  fuera_de_muestra: "Fuera de la muestra",
 };
 
 export function rotuloDelRol(rol: string | null | undefined): string {

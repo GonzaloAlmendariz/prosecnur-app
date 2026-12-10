@@ -324,6 +324,9 @@ monitoreo_aulas_dashboard_cached <- function(sid, plan, data, cfg, token) {
   # ADR 0125 §3: con marco de alumnos el anonimato lo fija el marco (monitoreo_aulas_anonimato_marco.R).
   con_marco <- .maam_con_marco_sesion(sid)
   cfg <- monitoreo_aulas_anonimato_por_marco(cfg, con_marco)
+  # Las aulas fuera de la muestra viven sólo en la sesión (monitoreo_aulas_fuera_muestra.R).
+  fuera <- .monitoreo_aulas_fuera_muestra_sesion(sid)
+  if (is.list(cfg)) cfg$fuera_de_muestra <- fuera
   # B29 + decisión del lead sobre el hueco de cache: el router (congelado)
   # deriva el token sin ver la sesión, y la disponibilidad vive SOLO en la
   # sesión. Este es el único punto sid-aware, así que aquí se completa el
@@ -336,7 +339,8 @@ monitoreo_aulas_dashboard_cached <- function(sid, plan, data, cfg, token) {
   # ausencia la que también tiene que invalidar, porque purgarlo cambia lo que
   # el tablero puede afirmar.
   if (nzchar(token)) {
-    token <- paste(token, .mac_padron_marca(padron), .mrpl_marca(planner_rep), paste0("marco:", con_marco), sep = "|")
+    token <- paste(token, .mac_padron_marca(padron), .mrpl_marca(planner_rep), paste0("marco:", con_marco),
+                   .mafm_marca(fuera), sep = "|")
   }
   construir <- function() {
     .mac_publicar_disponibilidad(
