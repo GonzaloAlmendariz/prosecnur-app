@@ -18,6 +18,7 @@ import { NOMBRE_DE_PLATAFORMA } from "../correos/dialectos";
 import { enumerar } from "../../../lib/enumerar";
 import { criterioDeLote, nombreDeLote } from "../supervision/criterioDeLote";
 import { fechaCorta as fechaCortaApp } from "../../../lib/formatoFecha";
+import { formatoConteo } from "../../../lib/formatoNumero";
 
 /** La única campaña de aulas mientras `collection_state` sea singular (ADR 0111 §6). */
 export const ID_CAMPANA_AULAS = "aulas.principal";
@@ -173,6 +174,10 @@ export function conCorreosVivos(registro: RegistroDeCampanas, correos: readonly 
       estado: proyectada.estado && proyectada.estado.tipo === "correo"
         ? {
           ...proyectada.estado,
+          // Lo que solo sabe el registro (la lectura de Mailchimp) no viene en el correo vivo: se conserva.
+          ...(campana.estado?.tipo === "correo" && campana.estado.rondas_mailchimp !== undefined
+            ? { rondas_mailchimp: campana.estado.rondas_mailchimp, ultima_ronda_mailchimp: campana.estado.ultima_ronda_mailchimp ?? null }
+            : {}),
           envios_detalle: proyectada.estado.envios_detalle.map((e) => {
             const anterior = detalle.get(e.send_id);
             return anterior ? { ...e, last_export_at: anterior.last_export_at, last_export_platform: anterior.last_export_platform, borrador_at: anterior.borrador_at, enviado_at: anterior.enviado_at } : e;
@@ -349,6 +354,9 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
     // Los envíos van uno por línea con su estado; aquí, la salida y el tamaño.
     // Lo que Mailchimp ya envió (última lectura de Monitoreo) manda sobre el borrador y la exportación.
     const enviados = estado.envios_detalle.filter((e) => e.enviado_at).length;
+    // Rondas que Mailchimp envió fuera del plan de la app (un estudio armado directo en Mailchimp): la campaña no
+    // está "En preparación" aunque su plan no tenga ningún envío registrado.
+    const rondasFuera = estado.rondas_mailchimp ?? 0;
     const envios = estado.envios_detalle.map((e) => {
       if (e.enviado_at) return { label: e.label, exportado: true, texto: `enviado ${fechaCorta(e.enviado_at)}` };
       const at = salida(e);
@@ -366,16 +374,23 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
       envios,
       estado: enviados
         ? (enviados === total ? "Enviada" : "Enviada en parte")
+        : rondasFuera
+          ? "Enviada en Mailchimp"
         : porMailchimp
           ? (todos ? "Borradores en Mailchimp" : exportados ? "Borradores en parte" : "En preparación")
           : (todos ? "Exportada" : exportados ? "Exportada en parte" : "En preparación"),
-      tono: enviados ? (enviados === total ? "listo" : "activo") : todos ? "listo" : "activo",
-      avance: total > 0
+      tono: enviados ? (enviados === total ? "listo" : "activo") : rondasFuera ? "activo" : todos ? "listo" : "activo",
+      avance: total > 0 && (enviados || !rondasFuera)
         ? enviados
           ? { actual: enviados, total, rotulo: total === 1 ? "envío salió por Mailchimp" : "envíos salieron por Mailchimp" }
           : { actual: exportados, total, rotulo: porMailchimp ? (total === 1 ? "envío con borrador en Mailchimp" : "envíos con borrador en Mailchimp") : (total === 1 ? "envío exportado" : "envíos exportados") }
         : null,
-      hechos: [`Sale por ${NOMBRE_DE_PLATAFORMA[estado.platform]}`],
+      hechos: [
+        `Sale por ${NOMBRE_DE_PLATAFORMA[estado.platform]}`,
+        ...(rondasFuera
+          ? [`${formatoConteo(rondasFuera)} ${rondasFuera === 1 ? "ronda enviada" : "rondas enviadas"} en Mailchimp fuera de la app${estado.ultima_ronda_mailchimp ? `, la última el ${fechaCorta(estado.ultima_ronda_mailchimp) ?? estado.ultima_ronda_mailchimp}` : ""}`]
+          : []),
+      ],
     };
   }
   if (campana.tipo === "territorial") {

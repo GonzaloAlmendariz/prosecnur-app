@@ -31,16 +31,21 @@ export type EnvioDelPlan = {
   grupos: number;
 };
 
-export type EnvioFueraDelPlan = { mcId: string; titulo: string; enviadoAt: string; enviados: number | null; campanaId: string };
+/** Envíos que Mailchimp hizo sin envío del plan de la app, juntados por día (los grupos de una ronda salen juntos). */
+export type RondaFueraDelPlan = { dia: string; campanas: number; enviados: number | null; titulos: string[]; campanaId: string };
 export type OtraCampana = { id: string; tipo: TipoDeCampana; name: string; ronda: number | null };
-export type PublicoDelPlan = { publico: string; envios: EnvioDelPlan[]; fueraDelPlan: EnvioFueraDelPlan[]; otras: OtraCampana[] };
+export type PublicoDelPlan = { publico: string; envios: EnvioDelPlan[]; fueraDelPlan: RondaFueraDelPlan[]; otras: OtraCampana[] };
 
 export type PlanDelEstudio = {
   hoy: string;
   /** Cuándo Monitoreo leyó Mailchimp por última vez; "" si nunca. */
   lecturaMailchimpAt: string;
+  /** Primera fecha prevista del plan: antes de ella, un envío sin registro de la app no se cuenta. "" sin fechas. */
+  inicio: string;
+  /** Cuántos envíos de la audiencia (compartida) quedaron fuera por ser anteriores al inicio. */
+  anterioresAlInicio: number;
   publicos: PublicoDelPlan[];
-  sinPublicoMailchimp: EnvioFueraDelPlan[];
+  sinPublicoMailchimp: RondaFueraDelPlan[];
 };
 
 type Registro = Record<string, unknown>;
@@ -86,11 +91,12 @@ function normalizarEnvio(x: unknown): EnvioDelPlan | null {
   };
 }
 
-function normalizarFuera(x: unknown): EnvioFueraDelPlan | null {
+function normalizarFuera(x: unknown): RondaFueraDelPlan | null {
   if (!esRegistro(x)) return null;
-  const mcId = texto(x.mc_id);
-  if (!mcId) return null;
-  return { mcId, titulo: texto(x.titulo), enviadoAt: texto(x.enviado_at), enviados: entero(x.enviados), campanaId: texto(x.campana_id) };
+  const dia = texto(x.dia);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return null;
+  const titulos = (Array.isArray(x.titulos) ? x.titulos : [x.titulos]).map(texto).filter(Boolean);
+  return { dia, campanas: entero(x.campanas) ?? titulos.length, enviados: entero(x.enviados), titulos, campanaId: texto(x.campana_id) };
 }
 
 function normalizarOtra(x: unknown): OtraCampana | null {
@@ -108,6 +114,8 @@ export function normalizarPlanDelEstudio(x: unknown): PlanDelEstudio {
   return {
     hoy: texto(r.hoy),
     lecturaMailchimpAt: texto(r.lectura_mailchimp_at),
+    inicio: texto(r.inicio),
+    anterioresAlInicio: entero(r.anteriores_al_inicio) ?? 0,
     publicos: sinNulos(lista(r.publicos).map((p) => {
       if (!esRegistro(p) || !texto(p.publico)) return null;
       return {

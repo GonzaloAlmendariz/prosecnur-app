@@ -12,14 +12,14 @@ import type { EnvioDelPlan, PlanDelEstudio, PublicoDelPlan } from "../../../api/
 import { leerFecha } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 
-export type TonoDeHito = "enviado" | "listo" | "previsto" | "pasado" | "fuera";
+export type TonoDeHito = "enviado" | "listo" | "previsto" | "pasado" | "sin_conciliar" | "fuera";
 
 export type Hito = {
   clave: string;
   /** AAAA-MM-DD del día en que se ubica. */
   dia: string;
   tono: TonoDeHito;
-  /** Rótulo de la marca: "I" la invitación, "R1", "R2" los recordatorios, "M" un envío fuera del plan. */
+  /** Rótulo de la marca: "I" la invitación, "R1", "R2" los recordatorios; "1", "2" las rondas fuera del plan. */
   marca: string;
   /** El nombre del envío ("Recordatorio 1") o, fuera del plan, su título en Mailchimp. */
   nombre: string;
@@ -34,6 +34,10 @@ export type FilaDelPublico = {
   sinFecha: number;
   salieron: number;
   total: number;
+  /** Rondas que Mailchimp envió fuera del plan de la app. */
+  rondas: number;
+  /** Hay rondas fuera de la app y ningún envío del plan registrado: el plan no se puede seguir envío por envío. */
+  planSinConciliar: boolean;
   ultimo: { rotulo: string; dia: string } | null;
   siguiente: { rotulo: string; dia: string } | null;
 };
@@ -67,9 +71,10 @@ function marcaDe(e: EnvioDelPlan): string {
   return e.kind === "invitacion" ? "I" : `R${Math.max(1, e.posicion - 1)}`;
 }
 
-function tonoDe(e: EnvioDelPlan, hoy: string): TonoDeHito {
+function tonoDe(e: EnvioDelPlan, hoy: string, conRondas: boolean): TonoDeHito {
   if (e.estado === "enviado") return "enviado";
-  if (e.fecha && e.fecha < hoy) return "pasado";
+  // Con rondas enviadas fuera de la app el plan no se puede conciliar envío por envío: no se da por incumplido.
+  if (e.fecha && e.fecha < hoy) return conRondas ? "sin_conciliar" : "pasado";
   return e.estado === "borrador" || e.estado === "exportado" ? "listo" : "previsto";
 }
 
@@ -78,7 +83,8 @@ const ROTULO_DE_ESTADO: Record<TonoDeHito, string> = {
   listo: "listo para enviar",
   previsto: "previsto",
   pasado: "fecha pasada sin envío registrado",
-  fuera: "enviado en Mailchimp fuera del plan",
+  sin_conciliar: "fecha pasada; lo enviado se armó en Mailchimp fuera de la app",
+  fuera: "ronda enviada en Mailchimp fuera de la app",
 };
 
 const conteo = (n: number | null) => (n === null ? "" : ` a ${formatoConteo(n)} ${n === 1 ? "persona" : "personas"}`);
@@ -87,8 +93,9 @@ const conteo = (n: number | null) => (n === null ? "" : ` a ${formatoConteo(n)} 
 export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
   const hitos: Hito[] = [];
   let sinFecha = 0;
+  const conRondas = p.fueraDelPlan.length > 0;
   for (const e of p.envios) {
-    const tono = tonoDe(e, hoy);
+    const tono = tonoDe(e, hoy, conRondas);
     const d = tono === "enviado" ? diaDe(e.enviadoAt) || e.fecha : e.fecha;
     if (!d) { sinFecha += 1; continue; }
     const grupos = e.grupos > 1 ? ` (${e.grupos} grupos)` : "";
@@ -102,11 +109,18 @@ export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
       campanaId: e.campanaId,
     });
   }
-  for (const f of p.fueraDelPlan) {
-    const d = diaDe(f.enviadoAt);
-    if (!d) continue;
-    hitos.push({ clave: `mc/${f.mcId}`, dia: d, tono: "fuera", marca: "M", nombre: f.titulo || "Envío fuera del plan", rotulo: `"${f.titulo}": ${ROTULO_DE_ESTADO.fuera}${conteo(f.enviados)}`, campanaId: f.campanaId });
-  }
+  p.fueraDelPlan.forEach((r, i) => {
+    const campanas = r.campanas > 1 ? `, ${formatoConteo(r.campanas)} campañas` : "";
+    hitos.push({
+      clave: `mc/${r.dia}`,
+      dia: r.dia,
+      tono: "fuera",
+      marca: String(i + 1),
+      nombre: `Ronda ${i + 1} en Mailchimp`,
+      rotulo: `Ronda ${i + 1}: ${ROTULO_DE_ESTADO.fuera}${conteo(r.enviados)}${campanas}${r.titulos.length ? ` (${r.titulos.slice(0, 3).map((t) => `"${t}"`).join(", ")}${r.titulos.length > 3 ? " y otras" : ""})` : ""}`,
+      campanaId: r.campanaId,
+    });
+  });
   hitos.sort((a, b) => a.dia.localeCompare(b.dia) || a.marca.localeCompare(b.marca));
 
   const salidos = hitos.filter((h) => h.tono === "enviado" || h.tono === "fuera");
@@ -114,13 +128,18 @@ export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
   const pendientes = p.envios
     .filter((e) => e.estado !== "enviado" && e.fecha && e.fecha >= hoy)
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
-  const sig = pendientes[0] ?? null;
+  // Con rondas armadas fuera de la app y ningún envío del plan registrado, el plan no sigue lo que pasa: no se
+  // anuncia un "siguiente" que no se va a enviar desde aquí.
+  const planSinConciliar = conRondas && !p.envios.some((e) => e.estado === "enviado");
+  const sig = planSinConciliar ? null : pendientes[0] ?? null;
   return {
     publico: p.publico,
     hitos,
     sinFecha,
     salieron: p.envios.filter((e) => e.estado === "enviado").length,
     total: p.envios.length,
+    rondas: p.fueraDelPlan.length,
+    planSinConciliar,
     ultimo: ultimo ? { rotulo: ultimo.nombre, dia: ultimo.dia } : null,
     siguiente: sig ? { rotulo: sig.label, dia: sig.fecha } : null,
   };
@@ -163,6 +182,7 @@ export type ResumenDelPlan = {
   salieron: number;
   total: number;
   pasados: number;
+  /** Rondas fuera del plan, en todo el estudio. */
   fuera: number;
   siguiente: { publico: string; rotulo: string; dia: string } | null;
 };

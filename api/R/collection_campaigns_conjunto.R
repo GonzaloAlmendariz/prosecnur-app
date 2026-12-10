@@ -17,9 +17,12 @@
 #   - "borrador": tiene borrador en Mailchimp creado desde Entrega (sin enviar, o sin lectura que lo diga).
 #   - "exportado": salió el archivo para otra plataforma.
 #   - "previsto": sólo el plan, con o sin fecha.
-# Un envío de Mailchimp que la lectura trae y el registro no conoce (se armó fuera de la app) NO se empareja por
-# orden ni por rótulo con un envío del plan: se muestra en su público como "enviado en Mailchimp" con su título y su
-# fecha, si su etiqueta es la de una campaña del estudio; si no, va a `sin_publico_mailchimp`.
+# Un envío de Mailchimp que la lectura trae y el registro no conoce (se armó fuera de la app, o salió del plan) NO se
+# empareja por orden ni por rótulo con un envío del plan: va a su público como envío fuera del plan, si su etiqueta es
+# la de una campaña del estudio; si no, a `sin_publico_mailchimp`. Los de un mismo día se juntan en una ronda (los
+# grupos mañana y tarde, A y B, correo institucional y personal salen el mismo día).
+# La audiencia de Mailchimp puede ser compartida con otros estudios: un envío sin registro anterior a la primera
+# fecha prevista del plan (`inicio`) no se cuenta, y la respuesta dice cuántos quedaron fuera (`anteriores_al_inicio`).
 
 .MCAMP_CONJ_ESTUDIO <- "Todo el estudio"
 
@@ -69,15 +72,90 @@
     r <- registro[[mc_id]]
     fila <- list(mc_id = mc_id, titulo = .mcamp_conj_txt(e$titulo), enviado_at = .mcamp_conj_txt(e$enviado_at),
                  enviados = .mcamp_conj_int(e$enviados), grupo = .mcamp_conj_txt(r$grupo))
-    if (!is.null(r) && nzchar(.mcamp_conj_txt(r$send_id))) {
+    # Solo un envío que sigue en el plan (posición conocida) se cuenta en su envío; uno retirado del plan o de una
+    # campaña borrada conserva su evidencia como envío fuera del plan.
+    en_plan <- !is.null(r) && nzchar(.mcamp_conj_txt(r$send_id)) && !is.na(.mcamp_conj_int(r$posicion))
+    if (en_plan) {
       k <- paste(.mcamp_conj_txt(r$campaign_id), .mcamp_conj_txt(r$send_id), sep = "\r")
       por_envio[[k]] <- c(por_envio[[k]] %||% list(), list(fila))
     } else {
       fila$etiqueta <- .mcamp_conj_txt(e$etiqueta)
+      fila$campaign_id <- if (is.null(r)) "" else .mcamp_conj_txt(r$campaign_id)
       sueltos[[length(sueltos) + 1L]] <- fila
     }
   }
   list(por_envio = por_envio, sueltos = sueltos)
+}
+
+# Día local (AAAA-MM-DD) de un ISO de Mailchimp ("2026-12-10T13:00:00+00:00"); "" si no se lee.
+.mcamp_conj_dia_local <- function(iso) {
+  x <- sub("([+-][0-9]{2}):?([0-9]{2})$", "\\1\\2", sub("Z$", "+0000", .mcamp_conj_txt(iso)))
+  t <- suppressWarnings(as.POSIXct(x, format = "%Y-%m-%dT%H:%M:%S%z", tz = "UTC"))
+  if (is.na(t)) return(substr(.mcamp_conj_txt(iso), 1L, 10L))
+  format(t, "%Y-%m-%d", tz = "")
+}
+
+# Junta en rondas los envíos de Mailchimp de un mismo día: los grupos de una ronda (mañana y tarde, A y B, correo
+# institucional y personal) salen el mismo día y se cuentan como una sola.
+.mcamp_conj_rondas <- function(filas) {
+  if (!length(filas)) return(list())
+  dias <- vapply(filas, function(f) .mcamp_conj_dia_local(f$enviado_at), "")
+  out <- list()
+  for (d in sort(unique(dias))) {
+    grupo <- filas[dias == d]
+    n <- vapply(grupo, function(f) f$enviados, integer(1))
+    out[[length(out) + 1L]] <- list(
+      dia = d, campanas = length(grupo),
+      enviados = if (all(is.na(n))) NA_integer_ else sum(n, na.rm = TRUE),
+      titulos = as.list(vapply(grupo, function(f) f$titulo, ""))
+    )
+  }
+  out
+}
+
+# Inicio del estudio para leer una audiencia compartida: la primera fecha prevista de los planes de correo. Antes de
+# ella, un envío sin registro de la app no se cuenta (puede ser de otro estudio o una prueba); se informa cuántos.
+.mcamp_conj_inicio <- function(correos) {
+  fechas <- unlist(lapply(correos, function(c) vapply(.cmail_sends_of(c), function(x) .mcamp_conj_txt(x$date), "")))
+  fechas <- sort(fechas[grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", fechas)])
+  if (length(fechas)) fechas[[1]] else ""
+}
+
+# Envíos de Mailchimp sin envío del plan: por campaña (registro o etiqueta del público), en rondas por día.
+#' @keywords internal
+.mcamp_conj_fuera <- function(cfg, correos, sueltos) {
+  inicio <- .mcamp_conj_inicio(correos)
+  etiqueta_de <- list()
+  for (c in correos) etiqueta_de[[.mcamp_conj_txt(c$campaign_id)]] <- .mcamp_conj_etiqueta(cfg, c)
+  por_campana <- list()
+  sin_publico <- list()
+  anteriores <- 0L
+  for (f in sueltos) {
+    registrado <- nzchar(f$campaign_id) && f$campaign_id %in% names(etiqueta_de)
+    if (!registrado && nzchar(inicio) && .mcamp_conj_dia_local(f$enviado_at) < inicio) {
+      anteriores <- anteriores + 1L
+      next
+    }
+    partes <- .mcamp_conj_llave(strsplit(f$etiqueta %||% "", ",", fixed = TRUE)[[1]])
+    cid <- if (registrado) f$campaign_id
+           else names(Filter(function(t) nzchar(t) && .mcamp_conj_llave(t) %in% partes, etiqueta_de))
+    if (length(cid)) por_campana[[cid[[1]]]] <- c(por_campana[[cid[[1]]]] %||% list(), list(f))
+    else sin_publico[[length(sin_publico) + 1L]] <- f
+  }
+  list(inicio = inicio, anteriores = anteriores,
+       por_campana = lapply(por_campana, .mcamp_conj_rondas), sin_publico = .mcamp_conj_rondas(sin_publico))
+}
+
+#' Rondas que Mailchimp envió para una campaña de correo fuera del plan de la app (la tarjeta lo dice).
+#' @keywords internal
+.mcamp_correo_rondas_fuera <- function(session, campaign_id) {
+  registro <- tryCatch(.mc_envios_registro(session), error = function(e) list())
+  leidos <- .mcamp_conj_leidos(session, registro)
+  if (!length(leidos$envios)) return(list())
+  state <- tryCatch(.collection_current(session), error = function(e) NULL)
+  correos <- if (is.null(state)) list() else .cmail_campaigns_of(state)$campaigns
+  fuera <- .mcamp_conj_fuera(session$mail_seguimiento, correos, .mcamp_conj_cruce(registro, leidos)$sueltos)
+  fuera$por_campana[[campaign_id]] %||% list()
 }
 
 #' Cuándo salió cada envío de una campaña de correo según la última lectura de Mailchimp (la primera de sus
@@ -124,14 +202,9 @@ collection_campaigns_conjunto <- function(sid) {
     k
   }
 
-  # Qué campaña de correo y qué envío es cada envío leído, por id (registro) y, si no, por etiqueta.
-  etiqueta_de <- list()
-  for (c in correos) {
-    etiqueta_de[[.mcamp_conj_txt(c$campaign_id)]] <- .mcamp_conj_etiqueta(cfg, c)
-  }
   cruce <- .mcamp_conj_cruce(registro, leidos)
   por_envio <- cruce$por_envio
-  sueltos <- cruce$sueltos
+  fuera <- .mcamp_conj_fuera(cfg, correos, cruce$sueltos)
 
   for (c in correos) {
     cid <- .mcamp_conj_txt(c$campaign_id)
@@ -158,19 +231,29 @@ collection_campaigns_conjunto <- function(sid) {
     }
   }
 
-  # Envíos leídos sin registro: a su público si la etiqueta es la de una campaña del estudio.
-  sin_publico <- list()
-  for (f in sueltos) {
-    partes <- .mcamp_conj_llave(strsplit(f$etiqueta, ",", fixed = TRUE)[[1]])
-    cid <- names(Filter(function(t) nzchar(t) && .mcamp_conj_llave(t) %in% partes, etiqueta_de))
-    if (length(cid)) {
-      camp <- Filter(function(c) identical(.mcamp_conj_txt(c$campaign_id), cid[[1]]), correos)[[1]]
-      k <- agregar(.mcamp_conj_txt(camp$actor))
-      f$campana_id <- paste0("correo.", cid[[1]])
-      publicos[[k]]$fuera_del_plan[[length(publicos[[k]]$fuera_del_plan) + 1L]] <- f
-    } else {
-      sin_publico[[length(sin_publico) + 1L]] <- f
+  # Envíos de Mailchimp fuera del plan, en rondas por día, en el público de su campaña.
+  for (c in correos) {
+    cid <- .mcamp_conj_txt(c$campaign_id)
+    rondas <- fuera$por_campana[[cid]] %||% list()
+    if (!length(rondas)) next
+    k <- agregar(.mcamp_conj_txt(c$actor))
+    for (r in rondas) {
+      r$campana_id <- paste0("correo.", cid)
+      publicos[[k]]$fuera_del_plan[[length(publicos[[k]]$fuera_del_plan) + 1L]] <- r
     }
+  }
+  # Dos campañas del mismo público con rondas el mismo día: se juntan en una.
+  for (k in names(publicos)) {
+    fp <- publicos[[k]]$fuera_del_plan
+    if (length(fp) < 2L) next
+    dias <- vapply(fp, `[[`, "", "dia")
+    publicos[[k]]$fuera_del_plan <- lapply(sort(unique(dias)), function(d) {
+      g <- fp[dias == d]
+      n <- vapply(g, function(r) r$enviados, integer(1))
+      list(dia = d, campanas = sum(vapply(g, function(r) r$campanas, integer(1))),
+           enviados = if (all(is.na(n))) NA_integer_ else sum(n, na.rm = TRUE),
+           titulos = as.list(unlist(lapply(g, `[[`, "titulos"))), campana_id = g[[1]]$campana_id)
+    })
   }
 
   # Los otros canales, en el público que declaran.
@@ -192,5 +275,6 @@ collection_campaigns_conjunto <- function(sid) {
   estudio <- .mcamp_conj_llave(.MCAMP_CONJ_ESTUDIO)
   orden <- c(setdiff(orden, estudio), intersect(orden, estudio))
   list(ok = TRUE, hoy = format(Sys.Date()), lectura_mailchimp_at = leidos$leido_at,
-       publicos = unname(publicos[orden]), sin_publico_mailchimp = sin_publico)
+       inicio = fuera$inicio, anteriores_al_inicio = fuera$anteriores,
+       publicos = unname(publicos[orden]), sin_publico_mailchimp = fuera$sin_publico)
 }

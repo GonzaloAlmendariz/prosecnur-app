@@ -65,6 +65,10 @@ export type EstadoCampanaCorreo = {
   bloques: number;
   recipients_loaded: boolean;
   envios_detalle: EnvioDeCampana[];
+  /** Rondas que Mailchimp envió fuera del plan de la app (por la etiqueta del público); 0 en backends viejos. */
+  rondas_mailchimp?: number;
+  /** Día (AAAA-MM-DD) de la última de esas rondas, o `null`. */
+  ultima_ronda_mailchimp?: string | null;
 };
 
 /** La campaña territorial (ADR 0118): la foto que envió Hojas de ruta en su fase. */
@@ -276,6 +280,9 @@ function normalizarEstado(tipo: TipoDeCampana, valor: unknown, ref?: unknown): E
       bloques: entero(valor.bloques),
       recipients_loaded: logico(valor.recipients_loaded),
       envios_detalle: lista(valor.envios_detalle).map(normalizarEnvio).filter((e): e is EnvioDeCampana => e !== null),
+      ...(valor.rondas_mailchimp !== undefined
+        ? { rondas_mailchimp: entero(valor.rondas_mailchimp), ultima_ronda_mailchimp: textoONulo(valor.ultima_ronda_mailchimp) }
+        : {}),
     };
   }
   return null;

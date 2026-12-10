@@ -9,6 +9,8 @@
 }
 
 .rec-plan-nota { margin: 0; }
+.rec-plan .pulso-table-scroll + .rec-plan-nota,
+.rec-plan .rec-plan-nota + .rec-plan-nota { margin-top: var(--pulso-space-2); }
 .rec-plan-nota.is-error { color: var(--pulso-danger-fg); }
 
 .rec-plan-resumen {
@@ -103,7 +105,7 @@
   all: unset;
   box-sizing: border-box;
   position: absolute;
-  top: calc(50% - 12px + var(--rec-plan-desfase, 0) * 7px);
+  top: calc(50% - 12px);
   left: 0;
   display: inline-flex;
   align-items: center;
@@ -119,17 +121,18 @@
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-type-subtitle-weight);
   font-variant-numeric: tabular-nums;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + var(--rec-plan-desfase, 0) * 27px));
   transition: transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.rec-plan-hito:hover { transform: translateX(-50%) scale(1.1); }
+.rec-plan-hito:hover { transform: translateX(calc(-50% + var(--rec-plan-desfase, 0) * 27px)) scale(1.1); }
 .rec-plan-hito:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; }
 
 .rec-plan-hito.is-enviado { border-color: var(--pulso-primary); background: var(--pulso-primary); color: var(--pulso-surface); }
 .rec-plan-hito.is-listo { border-color: var(--pulso-primary); background: var(--pulso-primary-soft); color: var(--pulso-primary); }
 .rec-plan-hito.is-previsto { border-style: dashed; }
 .rec-plan-hito.is-pasado { border-color: var(--pulso-warn-border); background: var(--pulso-warn-bg); color: var(--pulso-warn-fg); }
+.rec-plan-hito.is-sin_conciliar { border-style: solid; background: var(--pulso-surface-2); color: var(--pulso-text-muted); }
 .rec-plan-hito.is-fuera { border-color: var(--pulso-primary); border-style: dotted; background: var(--pulso-primary-soft); color: var(--pulso-primary); }
 
 /* La muestra de la leyenda: el mismo círculo, chico y sin acción. */
@@ -146,11 +149,12 @@
 .rec-plan-muestra.is-listo { border-color: var(--pulso-primary); background: var(--pulso-primary-soft); }
 .rec-plan-muestra.is-previsto { border-style: dashed; }
 .rec-plan-muestra.is-pasado { border-color: var(--pulso-warn-border); background: var(--pulso-warn-bg); }
+.rec-plan-muestra.is-sin_conciliar { background: var(--pulso-surface-2); }
 .rec-plan-muestra.is-fuera { border-color: var(--pulso-primary); border-style: dotted; background: var(--pulso-primary-soft); }
 
 @media (prefers-reduced-motion: reduce) {
   .rec-plan-hito { transition: none; }
-  .rec-plan-hito:hover { transform: translateX(-50%); }
+  .rec-plan-hito:hover { transform: translateX(calc(-50% + var(--rec-plan-desfase, 0) * 27px)); }
 }
 
 .rec-plan-leyenda {
