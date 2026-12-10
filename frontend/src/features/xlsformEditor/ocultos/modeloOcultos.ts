@@ -31,7 +31,7 @@ export type DefinicionRol = {
 export const ROLES_OCULTO: readonly DefinicionRol[] = [
   {
     rol: "token",
-    nombre: "Código del enlace personal",
+    nombre: "Código personal",
     codigo: "t",
     explicacion: "Lo llena el enlace personal de cada correo. Con él se sabe quién respondió y se le marca como \"Respondió\".",
     resumen: "Lo llena el enlace personal de cada correo.",

@@ -45,6 +45,9 @@
   # (preguntas con pareja comitteada) ya tienen use=TRUE porque lo seteó
   # /pareja, pero las text-huerfanas/solitarias/integer marcadas a mano
   # por la UI solo viven en codif_marcadas hasta este momento.
+  # Antes de promover marcas y leer los grupos: un "Otro" codificado suelto y
+  # unido después saldría dos veces (la cerrada y `<texto>_recod`).
+  codif_absorber_codigos_del_otro(sid, draft = draft)
   marcadas_set <- codif_get(sid, "marcadas") %||% list()
   if (length(marcadas_set) > 0L) {
     for (i in seq_along(draft$rows)) {

@@ -44,6 +44,7 @@ import {
   PhoneCall,
   ListChecks,
   NotepadText,
+  RefreshCw,
   Search,
   Table2,
 } from "../../../vendor/lucide-react";
@@ -68,7 +69,13 @@ import { apiPublicarEnKobo, type FormularioDelEstudio } from "../../../api/formu
 import { useFormulariosDelEstudio } from "../../formulariosConexion/useFormulariosDelEstudio";
 import { apiSurveyMonkeyMultibaseListSurveys } from "../../../api/surveymonkey";
 import { apiConnectionsList } from "../../../api/multiIntegrado";
-import { KOBO_SERVIDOR_PUBLICO, perfilKoboActivo, servidorKoboActivo } from "./servidorKobo";
+import { KOBO_SERVIDOR_PUBLICO, cuentaKoboConectada, perfilKoboActivo, servidorKoboActivo } from "./servidorKobo";
+import { CuentaDeKobo } from "./CuentaDeKobo";
+import { LecturaDeKobo, type LecturaDeFormularioKobo } from "./LecturaDeKobo";
+import { CierreDelGuion } from "./CierreDelGuion";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { pedirConfirmacion } from "../../../components/ConfirmarAccion";
+import { pedirActualizar } from "../sync/pedirActualizar";
 import { SelectorDeActor } from "./SelectorDeActor";
 import {
   admiteDireccionPegada,
@@ -110,7 +117,8 @@ const ICONO_DE_PAPEL: Record<PapelDeFuente, LucideIcon> = {
   control: ClipboardCheck,
 };
 
-type Paso = "pieza" | "cual" | "verificar";
+/** `listo`: todas las piezas obligatorias conectadas; el panel dice qué sigue en vez de cerrarse solo. */
+type Paso = "pieza" | "cual" | "verificar" | "listo";
 
 /**
  * Los pasos que esta pieza necesita de verdad.
@@ -131,7 +139,13 @@ const ROTULO_DEL_PASO: Record<Paso, string> = {
   pieza: "Qué vas a conectar",
   cual: "De dónde sale",
   verificar: "Qué se leyó",
+  listo: "Listo",
 };
+
+/** El mensaje de un error sin el código del final (el punto medio y E_CODIGO), que es para el registro y no para quien conecta. */
+function sinCodigo(mensaje: string) {
+  return mensaje.replace(/\s\u00B7\s[A-Z0-9_]+$/, "");
+}
 
 type Eleccion =
   | { servicio: "google_sheets"; spreadsheetId: string }
@@ -140,7 +154,7 @@ type Eleccion =
 
 type Lectura =
   | { tipo: "sheets"; inspeccion: MonitoreoSheetsInspectResult; hoja: string }
-  | { tipo: "encuesta"; nombre: string; detalle: string };
+  | { tipo: "encuesta"; nombre: string; detalle: string; kobo?: LecturaDeFormularioKobo };
 
 /**
  * La dirección de una fuente ya guardada, en la forma que el panel sabe leer.
@@ -267,6 +281,12 @@ export function ConectarFuente({
   // A qué servidor de Kobo pertenece la cuenta conectada. Se resuelve del
   // perfil activo en vez de asumir el público: ver servidorKobo.ts.
   const [koboServidor, setKoboServidor] = useState(KOBO_POR_DEFECTO);
+  // Si el equipo tiene cuenta de Kobo. `null` mientras se consulta; `false` muestra el alta de la cuenta en el paso.
+  const [cuentaKobo, setCuentaKobo] = useState<boolean | null>(null);
+  // Kobo rechazó la clave guardada: el paso vuelve a pedirla y dice por qué.
+  const [claveRechazada, setClaveRechazada] = useState(false);
+  // Encabezados de la pestaña elegida: se leen al elegirla, no solo los de la primera.
+  const [leyendoPestana, setLeyendoPestana] = useState(false);
   const [encuestasSm, setEncuestasSm] = useState<Array<{ id: string; title: string; date_modified: string | null; response_count: number | null }> | null>(null);
 
   // Los formularios del estudio (Formularios), con su uso y su proyecto en Kobo: el camino corto. Un formulario
@@ -295,6 +315,7 @@ export function ConectarFuente({
       .then((data) => {
         if (!vigente) return;
         setKoboServidor(servidorKoboActivo(data.connections));
+        setCuentaKobo(cuentaKoboConectada(data.connections));
       })
       .catch(() => undefined);
     return () => {
@@ -363,6 +384,10 @@ export function ConectarFuente({
         const servidor = servidorKoboActivo(conexiones?.connections);
         const perfil = perfilKoboActivo(conexiones?.connections);
         setKoboServidor(servidor);
+        if (conexiones && !cuentaKoboConectada(conexiones.connections)) {
+          setCuentaKobo(false);
+          return;
+        }
         const data = await apiMonitoreoKoboAssets(servidor, 100, { profile_id: perfil });
         setAssetsKobo(data.assets ?? []);
       } else if (servicio === "surveymonkey") {
@@ -372,9 +397,43 @@ export function ConectarFuente({
         })));
       }
     } catch (e) {
-      setError((e as Error).message);
+      const mensaje = (e as Error).message;
+      // Sin clave guardada no hay error que mostrar: falta la cuenta, y el paso la pide ahí mismo.
+      if (/E_KOBO_TOKEN(_REJECTED)?\b/.test(mensaje)) {
+        setClaveRechazada(mensaje.includes("E_KOBO_TOKEN_REJECTED"));
+        setCuentaKobo(false);
+      }
+      else setError(sinCodigo(mensaje));
     } finally {
       setOcupado(null);
+    }
+  }
+
+  /** Lo que la cuenta conectada informa de un formulario: del catálogo si ya se cargó; si no, se pide. */
+  async function formularioEnLaCuenta(assetUid: string) {
+    let lista = assetsKobo;
+    if (!lista) {
+      const conexiones = await apiConnectionsList().catch(() => null);
+      const data = await apiMonitoreoKoboAssets(servidorKoboActivo(conexiones?.connections), 100, {
+        profile_id: perfilKoboActivo(conexiones?.connections),
+      });
+      lista = data.assets ?? [];
+      setAssetsKobo(lista);
+    }
+    return desdeKobo(lista.filter((asset) => asset.uid === assetUid))[0] ?? null;
+  }
+
+  /** Los encabezados de una pestaña concreta: la primera lectura solo trae la lista de pestañas. */
+  async function leerPestana(spreadsheetId: string, hoja: string, base: MonitoreoSheetsInspectResult) {
+    setLeyendoPestana(true);
+    try {
+      const conEncabezados = await apiMonitoreoSheetsInspect({ spreadsheet_id: spreadsheetId, sheet_name: hoja, header_row: 1, range: "" });
+      setLectura({ tipo: "sheets", inspeccion: { ...base, headers: conEncabezados.headers }, hoja });
+    } catch (e) {
+      setLectura({ tipo: "sheets", inspeccion: { ...base, headers: [] }, hoja });
+      setError(sinCodigo((e as Error).message));
+    } finally {
+      setLeyendoPestana(false);
     }
   }
 
@@ -411,17 +470,31 @@ export function ConectarFuente({
           hoja.title.localeCompare(actor, "es", { sensitivity: "base" }) === 0
         ))?.title ?? inspeccion.sheets[0]?.title ?? "";
         setLectura({ tipo: "sheets", inspeccion, hoja: sugeridaHoja });
-      } else {
+        if (sugeridaHoja) await leerPestana(elegida.spreadsheetId, sugeridaHoja, inspeccion);
+      } else if (elegida.servicio === "kobo") {
+        // Se lee lo que la cuenta dice del formulario; una dirección pegada de otra cuenta o de otro servidor se
+        // nota aquí y no en la primera lectura fallida.
+        const enLaCuenta = await formularioEnLaCuenta(elegida.assetUid);
+        const nombre = enLaCuenta?.nombre || elegida.nombre;
+        elegida = { ...elegida, nombre };
         setLectura({
           tipo: "encuesta",
-          nombre: elegida.nombre,
-          detalle: elegida.servicio === "kobo" ? "Formulario de Kobo" : "Encuesta de SurveyMonkey",
+          nombre,
+          detalle: "Formulario de Kobo",
+          kobo: { nombre, codigo: elegida.assetUid, enLaCuenta },
         });
+      } else {
+        setLectura({ tipo: "encuesta", nombre: elegida.nombre, detalle: "Encuesta de SurveyMonkey" });
       }
       setEleccion(elegida);
       setPaso("verificar");
     } catch (e) {
-      setError((e as Error).message);
+      const mensaje = (e as Error).message;
+      if (/E_KOBO_TOKEN(_REJECTED)?\b/.test(mensaje)) {
+        setClaveRechazada(mensaje.includes("E_KOBO_TOKEN_REJECTED"));
+        setCuentaKobo(false);
+      }
+      else setError(sinCodigo(mensaje));
     } finally {
       setOcupado(null);
     }
@@ -445,6 +518,12 @@ export function ConectarFuente({
     const { piezas: actualizadas } = guionConEstado(familia, estado.sources ?? []);
     const siguiente = piezaSiguienteTrasConectar(actualizadas, papelConectado, actor);
     if (!siguiente) {
+      // Con todo lo obligatorio conectado, el panel dice qué sigue (Actualizar) en vez de cerrarse sin avisar.
+      if (actualizadas.every((item) => item.lista)) {
+        setPaso("listo");
+        setOcupado(null);
+        return;
+      }
       onCerrar();
       return;
     }
@@ -456,6 +535,21 @@ export function ConectarFuente({
 
   async function conectar() {
     if (!eleccion || !pieza) return;
+    // Cambiar una conexión reemplaza lo que el estudio lee: se dice qué deja de leerse y qué pasa con las cifras.
+    if (editando) {
+      const antes = editando.label || editando.id;
+      const despues = lectura?.tipo === "sheets"
+        ? `${lectura.inspeccion.title || "la hoja"}, pestaña ${lectura.hoja}`
+        : lectura?.nombre || "la fuente elegida";
+      const ok = await pedirConfirmacion({
+        titulo: "Cambiar la conexión",
+        causa: `${pieza.titulo} deja de leerse de "${antes}" y pasa a leerse de "${despues}". Las cifras del corte actual no cambian hasta Actualizar; nada se borra en la plataforma.`,
+        accion: "Cambiar la conexión",
+        icono: "reemplazar",
+        tono: "aviso",
+      });
+      if (!ok) return;
+    }
     setOcupado("guardando");
     setError("");
     try {
@@ -531,7 +625,7 @@ export function ConectarFuente({
         seguirODCerrar(result.state, pieza.papel);
       }
     } catch (e) {
-      setError((e as Error).message);
+      setError(sinCodigo((e as Error).message));
       setOcupado(null);
     }
   }
@@ -579,6 +673,10 @@ export function ConectarFuente({
   ), [servicio, assetsKobo, encuestasSm]);
 
   const indiceDelPaso = Math.max(0, pasos.indexOf(paso));
+  const pendienteFuera = piezas.find((item) => !item.lista && item.papel !== papel) ?? null;
+  // Kobo sin cuenta: el paso pide la cuenta y nada más, porque el catálogo, la dirección pegada y la publicación
+  // necesitan la clave para funcionar.
+  const pideCuentaKobo = paso === "cual" && servicio === "kobo" && cuentaKobo === false;
 
   return (
     <div
@@ -634,9 +732,11 @@ export function ConectarFuente({
             );
           })}
         </ol>
-        {sugerida && !sugerida.lista ? (
+        {/* La pista nombra lo que falta FUERA de la pieza abierta: decir "Sigue por la encuesta" con la encuesta en
+          * pantalla, o nombrar otra pieza mientras el panel avanzó a una tercera, contradecía al propio panel. */}
+        {pendienteFuera && paso !== "listo" ? (
           <p className="fuentes-conectar-guion-pista">
-            Sigue por {sugerida.titulo.toLocaleLowerCase("es")}.
+            Falta también {pendienteFuera.titulo.toLocaleLowerCase("es")}.
           </p>
         ) : null}
       </aside>
@@ -647,15 +747,17 @@ export function ConectarFuente({
             * lado, y ponerlo también aquí lo dejaba dos veces en la misma
             * línea. La cabecera nombra la pieza sobre la que se trabaja. */}
           <div>
-            <strong>{pieza?.titulo ?? "Fuente"}</strong>
+            <strong>{paso === "listo" ? "Fuentes conectadas" : pieza?.titulo ?? "Fuente"}</strong>
             {pieza?.cubiertaCon ? <span>La cubre {pieza.cubiertaCon.toLocaleLowerCase("es")}</span> : null}
           </div>
-          <PasosDeDialogo
-            className="fuentes-conectar-pasos"
-            pasos={pasos.map((item) => ({ id: item, rotulo: ROTULO_DEL_PASO[item] }))}
-            estados={estadosPorIndice(pasos.map((item) => ({ id: item })), paso)}
-            etiqueta="Pasos para conectar la fuente"
-          />
+          {paso === "listo" ? null : (
+            <PasosDeDialogo
+              className="fuentes-conectar-pasos"
+              pasos={pasos.map((item) => ({ id: item, rotulo: ROTULO_DEL_PASO[item] }))}
+              estados={estadosPorIndice(pasos.map((item) => ({ id: item })), paso)}
+              etiqueta="Pasos para conectar la fuente"
+            />
+          )}
           <BotonCerrar onClick={onCerrar} aria-label="Cerrar conectar fuente" atajo="Esc" />
         </header>
 
@@ -755,7 +857,15 @@ export function ConectarFuente({
             </div>
           ) : null}
 
-          {paso === "cual" ? (
+          {pideCuentaKobo ? (
+            <div className="fuentes-conectar-paso">
+              <CuentaDeKobo rechazada={claveRechazada} onConectada={() => { setClaveRechazada(false); setCuentaKobo(true); void cargarCatalogo(); }} />
+            </div>
+          ) : null}
+
+          {paso === "listo" ? <CierreDelGuion familia={guion.familia} piezas={piezas} /> : null}
+
+          {paso === "cual" && !pideCuentaKobo ? (
             <div className="fuentes-conectar-paso">
               {servicio === "kobo" && pieza && (pieza.papel === "respuestas" || pieza.papel === "control") ? (
                 <fieldset className="fuentes-conectar-grupo">
@@ -872,15 +982,16 @@ export function ConectarFuente({
               <fieldset className="fuentes-conectar-grupo">
                 <legend>{admiteDireccionPegada(servicio) ? "O elige del catálogo de tu cuenta" : "Catálogo de tu cuenta"}</legend>
                 {(servicio === "kobo" ? assetsKobo : encuestasSm) === null ? (
-                  <button
-                    type="button"
-                    className="pulso-button"
+                  <PulsoButton
+                    variant="secondary"
+                    size="accion"
+                    className="fuentes-conectar-ver-catalogo"
                     onClick={() => { void cargarCatalogo(); }}
                     disabled={ocupado === "catalogo"}
                   >
                     {ocupado === "catalogo" ? <Loader2 size={14} className="pulso-spin" /> : <Search size={14} />}
                     <span>Ver mis {servicio === "kobo" ? "formularios" : "encuestas"}</span>
-                  </button>
+                  </PulsoButton>
                 ) : (
                   <CatalogoDeEncuestas
                     items={catalogo}
@@ -923,7 +1034,11 @@ export function ConectarFuente({
                           key={hoja.title}
                           type="button"
                           className={lectura.hoja === hoja.title ? "is-elegido" : ""}
-                          onClick={() => setLectura({ ...lectura, hoja: hoja.title })}
+                          disabled={leyendoPestana}
+                          onClick={() => {
+                            if (eleccion?.servicio !== "google_sheets" || hoja.title === lectura.hoja) return;
+                            void leerPestana(eleccion.spreadsheetId, hoja.title, lectura.inspeccion);
+                          }}
                         >
                           <strong>{hoja.title}</strong>
                           <em>{contar(hoja.row_count, "fila", "filas")}</em>
@@ -931,7 +1046,11 @@ export function ConectarFuente({
                       ))}
                     </div>
                   </fieldset>
-                  {lectura.inspeccion.headers.length ? (
+                  {leyendoPestana ? (
+                    <p className="fuentes-conectar-pista is-neutra">
+                      <Loader2 size={13} className="pulso-spin" /> Leyendo las columnas de la pestaña {lectura.hoja}.
+                    </p>
+                  ) : lectura.inspeccion.headers.length ? (
                     <div className="fuentes-conectar-resultado">
                       <span>Columnas leídas</span>
                       <div className="fuentes-conectar-columnas">
@@ -947,6 +1066,8 @@ export function ConectarFuente({
                     </p>
                   )}
                 </>
+              ) : lectura.kobo ? (
+                <LecturaDeKobo lectura={lectura.kobo} />
               ) : (
                 <div className="fuentes-conectar-resultado">
                   <span>{lectura.detalle}</span>
@@ -991,55 +1112,65 @@ export function ConectarFuente({
         </div>
 
         <footer className="fuentes-conectar-pie">
-          {indiceDelPaso > 0 ? (
-            <button
-              type="button"
-              className="pulso-button"
-              onClick={() => setPaso(pasos[indiceDelPaso - 1])}
-            >
-              <ArrowLeft size={14} /><span>Atrás</span>
-            </button>
-          ) : <span />}
+          {paso === "listo" ? (
+            <>
+              <PulsoButton variant="secondary" size="accion" onClick={onCerrar}>Cerrar</PulsoButton>
+              <PulsoButton
+                variant="primary"
+                size="accion"
+                onClick={() => {
+                  pedirActualizar();
+                  onCerrar();
+                }}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>Leer los datos ahora</span>
+              </PulsoButton>
+            </>
+          ) : (
+            <>
+              {indiceDelPaso > 0 ? (
+                <PulsoButton variant="secondary" size="accion" onClick={() => setPaso(pasos[indiceDelPaso - 1])}>
+                  <ArrowLeft size={14} aria-hidden="true" /><span>Atrás</span>
+                </PulsoButton>
+              ) : <span />}
 
-          {paso === "pieza" ? (
-            <button
-              type="button"
-              className="pulso-button is-primary"
-              disabled={!puedeAvanzarDeLaPieza}
-              onClick={() => setPaso("cual")}
-            >
-              <span>Continuar</span>
-            </button>
-          ) : null}
+              {paso === "pieza" ? (
+                <PulsoButton variant="primary" size="accion" disabled={!puedeAvanzarDeLaPieza} onClick={() => setPaso("cual")}>
+                  <span>Continuar</span>
+                </PulsoButton>
+              ) : null}
 
-          {paso === "cual" && admiteDireccionPegada(servicio) ? (
-            <button
-              type="button"
-              className="pulso-button is-primary"
-              disabled={!lecturaDeLoPegado?.ok || ocupado === "leyendo"}
-              onClick={() => {
-                if (!lecturaDeLoPegado?.ok) return;
-                void verificar(lecturaDeLoPegado.servicio === "google_sheets"
-                  ? { servicio: "google_sheets", spreadsheetId: lecturaDeLoPegado.spreadsheetId }
-                  : { servicio: "kobo", baseUrl: lecturaDeLoPegado.baseUrl, assetUid: lecturaDeLoPegado.assetUid, nombre: "Formulario de Kobo" });
-              }}
-            >
-              {ocupado === "leyendo" ? <Loader2 size={14} className="pulso-spin" /> : <ExternalLink size={14} />}
-              <span>{ocupado === "leyendo" ? "Leyendo…" : "Leer y verificar"}</span>
-            </button>
-          ) : null}
+              {paso === "cual" && !pideCuentaKobo && admiteDireccionPegada(servicio) ? (
+                <PulsoButton
+                  variant="primary"
+                  size="accion"
+                  disabled={!lecturaDeLoPegado?.ok || ocupado === "leyendo"}
+                  onClick={() => {
+                    if (!lecturaDeLoPegado?.ok) return;
+                    void verificar(lecturaDeLoPegado.servicio === "google_sheets"
+                      ? { servicio: "google_sheets", spreadsheetId: lecturaDeLoPegado.spreadsheetId }
+                      : { servicio: "kobo", baseUrl: lecturaDeLoPegado.baseUrl, assetUid: lecturaDeLoPegado.assetUid, nombre: "Formulario de Kobo" });
+                  }}
+                >
+                  {ocupado === "leyendo" ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <ExternalLink size={14} aria-hidden="true" />}
+                  <span>{ocupado === "leyendo" ? "Leyendo" : "Leer y verificar"}</span>
+                </PulsoButton>
+              ) : null}
 
-          {paso === "verificar" ? (
-            <button
-              type="button"
-              className="pulso-button is-primary"
-              disabled={ocupado === "guardando" || (lectura?.tipo === "sheets" && !lectura.hoja)}
-              onClick={() => { void conectar(); }}
-            >
-              {ocupado === "guardando" ? <Loader2 size={14} className="pulso-spin" /> : <CheckCircle2 size={14} />}
-              <span>{ocupado === "guardando" ? "Conectando…" : "Conectar"}</span>
-            </button>
-          ) : null}
+              {paso === "verificar" ? (
+                <PulsoButton
+                  variant="primary"
+                  size="accion"
+                  disabled={ocupado === "guardando" || leyendoPestana || (lectura?.tipo === "sheets" && !lectura.hoja)}
+                  onClick={() => { void conectar(); }}
+                >
+                  {ocupado === "guardando" ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
+                  <span>{ocupado === "guardando" ? "Conectando" : editando ? "Cambiar la conexión" : "Conectar"}</span>
+                </PulsoButton>
+              ) : null}
+            </>
+          )}
         </footer>
       </div>
     </div>
