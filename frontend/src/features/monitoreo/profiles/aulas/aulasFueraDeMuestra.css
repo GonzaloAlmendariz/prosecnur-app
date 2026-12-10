@@ -1,0 +1,10 @@
+/* Aulas fuera de la muestra en Avance › Resumen: alto intrínseco. La vista de
+   aulas da a toda tabla un alto mínimo de pantalla (aulasMonitoreo.css); esta
+   lista suele tener pocas filas y debe medir lo que mide. */
+.mon-fm-bloque { flex: 0 0 auto; }
+.mon-profile-page.is-aulas-flow .aulas-mon-view .mon-fm-bloque .mon-profile-table-wrap {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  max-height: min(420px, 60vh);
+}

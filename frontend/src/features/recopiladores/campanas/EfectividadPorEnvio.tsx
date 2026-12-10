@@ -69,7 +69,7 @@ export function EfectividadPorEnvio({ publicos, fuente }: { publicos: readonly P
             options={datos}
             getOptionValue={(d) => d.publico}
             onValueChange={setElegido}
-            className="pulso-segmented"
+            className="pulso-segmentado is-compacto"
             aria-label="Público"
           >
             {(d) => d.publico}

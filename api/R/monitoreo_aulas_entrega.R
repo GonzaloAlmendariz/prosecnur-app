@@ -66,7 +66,9 @@ monitoreo_aulas_entrega_estado <- function(sid) {
   entrega <- tryCatch(collection_aulas_entrega_get(sid), error = function(e) NULL)
   s <- session_get(sid)
   plan <- s[["monitoreo_aulas_plan"]] %||% list()
-  sellos <- unique(vapply(Filter(is.list, plan), function(f) .monitoreo_scalar(f$collection_deployment_fingerprint, ""), ""))
+  # Una entrega hecha sólo de aulas fuera de la muestra deja su sello en esa lista, no en el plan.
+  con_sello <- c(Filter(is.list, plan), Filter(is.list, s[["monitoreo_aulas_fuera_muestra"]] %||% list()))
+  sellos <- unique(vapply(con_sello, function(f) .monitoreo_scalar(f$collection_deployment_fingerprint, ""), ""))
   sellos <- sellos[nzchar(sellos)]
   fp <- if (is.list(entrega)) .monitoreo_scalar(entrega$deployment_fingerprint, "") else ""
   estado <- if (!is.list(entrega) || !isTRUE(entrega$entregada)) {
@@ -84,7 +86,8 @@ monitoreo_aulas_entrega_estado <- function(sid) {
     deployment_fingerprint = if (nzchar(fp)) fp else NULL,
     unidades = if (is.list(entrega)) length(entrega$unidades %||% list()) else 0L,
     entregada_en = if (is.list(entrega) && is.list(entrega$handoff)) .monitoreo_scalar(entrega$handoff$handed_off_at, "") else "",
-    filas_del_plan = length(plan)
+    filas_del_plan = length(plan),
+    fuera_de_muestra = length(s[["monitoreo_aulas_fuera_muestra"]] %||% list())
   )
 }
 
@@ -100,10 +103,15 @@ monitoreo_aulas_traer_entrega <- function(sid) {
              "La entrega cambió después de su recibo: vuelve a entregar desde Material antes de traerla.")
   }
   s <- session_get(sid)
-  r <- .monitoreo_aulas_aplicar_entrega(s[["monitoreo_aulas_plan"]] %||% list(), entrega$unidades)
+  # Las aulas fuera de la muestra no entran al plan: van a su propia lista
+  # (monitoreo_aulas_fuera_muestra.R) y no tocan metas ni denominadores.
+  partes <- monitoreo_aulas_separar_fuera_de_muestra(entrega$unidades)
+  r <- .monitoreo_aulas_aplicar_entrega(s[["monitoreo_aulas_plan"]] %||% list(), partes$muestra)
   session_set(sid, "monitoreo_aulas_plan", r$plan)
+  session_set(sid, "monitoreo_aulas_fuera_muestra", partes$fuera)
   list(ok = TRUE, deployment_fingerprint = entrega$deployment_fingerprint,
-       actualizadas = r$actualizadas, agregadas = r$agregadas, conservadas = r$conservadas)
+       actualizadas = r$actualizadas, agregadas = r$agregadas, conservadas = r$conservadas,
+       fuera_de_muestra = length(partes$fuera))
 }
 
 mount_monitoreo_aulas_entrega <- function(pr) {
