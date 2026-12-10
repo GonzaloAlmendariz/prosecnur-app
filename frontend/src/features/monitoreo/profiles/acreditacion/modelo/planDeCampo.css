@@ -9,7 +9,7 @@
 
 .acr-plan-comparacion {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
   margin: 0;
   border-block: 1px solid color-mix(in srgb, var(--pulso-border) 60%, var(--pulso-surface));
