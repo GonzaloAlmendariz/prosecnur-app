@@ -25,7 +25,10 @@
   n <- n[!is.na(n)]
   if (!length(n)) return("1")
   propios <- n[n < 70L]
-  as.character(max(if (length(propios)) propios else n) + 1L)
+  cand <- max(if (length(propios)) propios else n) + 1L
+  # Los especiales (70 en adelante) también cuentan como ocupados.
+  while (as.character(cand) %in% as.character(usados)) cand <- cand + 1L
+  as.character(cand)
 }
 
 #' Junta los códigos del texto de un "Otro" con los de su pregunta cerrada.
@@ -105,7 +108,10 @@ codif_absorber_codigos_del_otro <- function(sid, source = NULL, draft = NULL) {
     if (is.na(tc) || !nzchar(tc) || identical(tc, parent) || !tipo %in% c("select_one", "select_multiple")) next
     del_texto <- grupos_map[[tc]] %||% list()
     if (!length(del_texto)) next
-    opciones <- if (!is.null(inst)) {
+    modo_so <- tolower(as.character(r$modo_so %||% "")[1])
+    # En modo hijo el texto tiene su propio catálogo: no se funde con las opciones.
+    hijo <- identical(tipo, "select_one") && identical(modo_so, "hijo")
+    opciones <- if (!hijo && !is.null(inst)) {
       tryCatch(.choices_lookup(inst, as.character(r$list_norm %||% "")), error = function(e) character(0))
     } else character(0)
     grupos_map[[parent]] <- .codif_unir_grupos_del_texto(
