@@ -98,6 +98,7 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
   }
   const l = lectura.lista;
   const envioElegido = envio || l.envios[0]?.send_id || "";
+  const envioRotulo = l.envios.length > 1 ? (l.envios.find((e) => e.send_id === envioElegido)?.label ?? "") : "";
   const sinDatos = (p: { nombre: string; equipo: string; correo: string; id?: string }) => ({ id: p.id, nombre: p.nombre, equipo: p.equipo, correo: p.correo });
   const nuevaValida = nueva.nombre.trim() && CORREO.test(nueva.correo.trim());
 
@@ -199,8 +200,13 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
     </Panel>
     <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} remitente={ruta.estado?.remitente.from_name ?? null} conEnlace={false} />
     </div>
-    {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. */}
-    <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que recibe la lista" />
+    {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. Pinta el envío elegido (2026-12-10): un
+        recordatorio llega con su asunto y su apertura, no con los de la invitación. */}
+    <PreviaDelCorreoGuardado
+      campaignId={campaignId}
+      sendId={envioElegido || null}
+      titulo={`El correo que recibe la lista${envioRotulo ? `: ${envioRotulo}` : ""}`}
+    />
     </div>
   );
 }
