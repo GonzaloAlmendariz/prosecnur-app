@@ -121,7 +121,7 @@ export type CampoDeTextoDelLibro = keyof typeof LIMITES_DEL_LIBRO;
 
 export const COD_PULSO = "Cod pulso";
 export const TELEFONO_DE_LA_ENCUESTA = "Teléfono de la encuesta";
-const COLUMNAS_DE_REEMPLAZO = ["Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?"];
+const COLUMNAS_DE_REEMPLAZO = ["Reemplaza a", "Reemplazado por", "¿Se reemplaza con el respaldo?"];
 const GRUPOS: readonly GrupoDeColumna[] = ["base", "asignacion", "operador", "reemplazo"];
 
 export const OPCIONES_DEL_LIBRO_POR_DEFECTO: OpcionesDelLibro = {

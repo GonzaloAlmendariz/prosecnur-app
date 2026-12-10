@@ -38,6 +38,8 @@ describe("sugerencias por nombre", () => {
   it("cada valor recibe el rol que su nombre sugiere; el vacío no tiene rol", () => {
     expect(rolSugerido("Muestra")).toBe("titular");
     expect(rolSugerido("Backup")).toBe("reserva");
+    // El libro de barrido de Material escribe "Respaldo"; los libros viejos traen "Backup".
+    expect(rolSugerido("Respaldo")).toBe("reserva");
     expect(rolSugerido("Sin dato")).toBe("sin_rol");
     expect(rolSugerido("Lista C")).toBe("sin_rol");
     expect(siSugerido(["No", "Sí", "SI", "Sin dato"])).toEqual(["Sí", "SI"]);

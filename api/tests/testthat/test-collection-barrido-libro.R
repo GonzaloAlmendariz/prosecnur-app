@@ -123,7 +123,7 @@ test_that("el GET devuelve la lista efectiva de columnas con grupo, protegida, i
   nombres <- vapply(g$columnas, `[[`, "", "nombre")
   expect_identical(nombres, c("Cod pulso", "Código de usuario", "Origen", "Tanda", "Nombre", "Teléfono 1", "Teléfono 2", "Región", "Sexo",
                               "Responsable", "Status", "Intentos", "Fecha", "Observación",
-                              "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?"))
+                              "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el respaldo?"))
   por <- stats::setNames(g$columnas, nombres)
   expect_identical(names(por[["Cod pulso"]]), c("nombre", "grupo", "protegida", "incluida", "fija"))
   expect_identical(por[["Región"]]$grupo, "base")
@@ -317,7 +317,7 @@ test_that("HTTP: el PUT lleva las claves nuevas hasta el motor", {
 
 test_that("las tres columnas del reemplazo se llenan en campo: editables en el xlsx y fuera de los rangos protegidos del Sheets", {
   sid <- .mbl_sesion(reemplazo = TRUE, backup = 2); on.exit(session_delete(sid), add = TRUE)
-  reemplazo <- c("Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?")
+  reemplazo <- c("Reemplaza a", "Reemplazado por", "¿Se reemplaza con el respaldo?")
   g <- collection_telefonica_config_get(sid)
   por <- stats::setNames(g$columnas, vapply(g$columnas, `[[`, "", "nombre"))
   for (x in reemplazo) expect_false(por[[x]]$protegida, info = x)

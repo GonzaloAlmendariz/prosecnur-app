@@ -30,9 +30,9 @@
 # =============================================================================
 
 .MONITOREO_SHEETS_ORIGEN_TITULAR <- c("muestra", "titular", "titulares", "principal", "original")
-.MONITOREO_SHEETS_ORIGEN_RESERVA <- c("backup", "backups", "reserva", "reservas", "reemplazo",
+.MONITOREO_SHEETS_ORIGEN_RESERVA <- c("backup", "backups", "respaldo", "respaldos", "reserva", "reservas", "reemplazo",
                                       "suplente", "suplentes", "sustituto", "sustituta")
-.MONITOREO_SHEETS_ORIGEN_PISTA <- "origen|muestra|backup|back up|reserva|titular|suplente|sustitu"
+.MONITOREO_SHEETS_ORIGEN_PISTA <- "origen|muestra|backup|back up|respaldo|reserva|titular|suplente|sustitu"
 # Con pista en la cabecera se tolera algún valor tecleado mal (se reporta).
 .MONITOREO_SHEETS_ORIGEN_MIN_RECONOCIDOS <- 0.9
 
