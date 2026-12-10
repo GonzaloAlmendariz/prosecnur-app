@@ -175,7 +175,7 @@ export function conCorreosVivos(registro: RegistroDeCampanas, correos: readonly 
           ...proyectada.estado,
           envios_detalle: proyectada.estado.envios_detalle.map((e) => {
             const anterior = detalle.get(e.send_id);
-            return anterior ? { ...e, last_export_at: anterior.last_export_at, last_export_platform: anterior.last_export_platform, borrador_at: anterior.borrador_at } : e;
+            return anterior ? { ...e, last_export_at: anterior.last_export_at, last_export_platform: anterior.last_export_platform, borrador_at: anterior.borrador_at, enviado_at: anterior.enviado_at } : e;
           }),
         }
         : proyectada.estado,
@@ -347,7 +347,10 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
     const exportados = estado.envios_detalle.filter((e) => salida(e)).length;
     const todos = estado.envios_detalle.length > 0 && exportados === estado.envios_detalle.length;
     // Los envíos van uno por línea con su estado; aquí, la salida y el tamaño.
+    // Lo que Mailchimp ya envió (última lectura de Monitoreo) manda sobre el borrador y la exportación.
+    const enviados = estado.envios_detalle.filter((e) => e.enviado_at).length;
     const envios = estado.envios_detalle.map((e) => {
+      if (e.enviado_at) return { label: e.label, exportado: true, texto: `enviado ${fechaCorta(e.enviado_at)}` };
       const at = salida(e);
       const cuando = at ? fechaCorta(at) : null;
       const verbo = porMailchimp && e.borrador_at ? "borrador" : "exportado";
@@ -361,12 +364,16 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
         { valor: estado.bloques, rotulo: estado.bloques === 1 ? "bloque" : "bloques" },
       ],
       envios,
-      estado: porMailchimp
-        ? (todos ? "Borradores en Mailchimp" : exportados ? "Borradores en parte" : "En preparación")
-        : (todos ? "Exportada" : exportados ? "Exportada en parte" : "En preparación"),
-      tono: todos ? "listo" : "activo",
+      estado: enviados
+        ? (enviados === total ? "Enviada" : "Enviada en parte")
+        : porMailchimp
+          ? (todos ? "Borradores en Mailchimp" : exportados ? "Borradores en parte" : "En preparación")
+          : (todos ? "Exportada" : exportados ? "Exportada en parte" : "En preparación"),
+      tono: enviados ? (enviados === total ? "listo" : "activo") : todos ? "listo" : "activo",
       avance: total > 0
-        ? { actual: exportados, total, rotulo: porMailchimp ? (total === 1 ? "envío con borrador en Mailchimp" : "envíos con borrador en Mailchimp") : (total === 1 ? "envío exportado" : "envíos exportados") }
+        ? enviados
+          ? { actual: enviados, total, rotulo: total === 1 ? "envío salió por Mailchimp" : "envíos salieron por Mailchimp" }
+          : { actual: exportados, total, rotulo: porMailchimp ? (total === 1 ? "envío con borrador en Mailchimp" : "envíos con borrador en Mailchimp") : (total === 1 ? "envío exportado" : "envíos exportados") }
         : null,
       hechos: [`Sale por ${NOMBRE_DE_PLATAFORMA[estado.platform]}`],
     };

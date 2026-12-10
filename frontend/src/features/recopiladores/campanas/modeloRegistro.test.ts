@@ -12,6 +12,7 @@ import {
   lineaDeEnvios,
   ponerEnRegistro,
   refDeCorreo,
+  conCorreosVivos,
   resumenDeTarjeta,
   tipoDelId,
 } from "./modeloRegistro";
@@ -166,6 +167,29 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
       { label: "Invitación", exportado: true, texto: "borrador 9 dic" },
       { label: "Recordatorio 1", exportado: false, texto: "pendiente" },
     ]);
+  });
+
+  it("correo con envíos que Mailchimp ya envió (última lectura): cuenta lo enviado y no se pierde al mezclar con el correo vivo", () => {
+    const base = REGISTRO.campaigns[1];
+    const est = base.estado as Extract<typeof base.estado, { tipo: "correo" }>;
+    const campana = {
+      ...base,
+      estado: {
+        ...est,
+        envios_detalle: [
+          { ...est.envios_detalle[0], borrador_at: "2026-12-06T15:00:00Z", enviado_at: "2026-12-07T13:00:00Z" },
+          { ...est.envios_detalle[1], last_export_at: null, borrador_at: "2026-12-09T15:00:00Z", enviado_at: null },
+        ],
+      },
+    };
+    const r = resumenDeTarjeta(campana);
+    expect(r.estado).toBe("Enviada en parte");
+    expect(r.avance).toEqual({ actual: 1, total: 2, rotulo: "envíos salieron por Mailchimp" });
+    expect(r.envios.map((e) => e.texto)).toEqual(["enviado 7 dic", "borrador 9 dic"]);
+    const vivo = { campaign_id: base.id.replace(/^correo\./, ""), name: base.name, actor: base.actor, platform: "mailchimp", sends: est.envios_detalle.map((e) => ({ send_id: e.send_id, label: e.label })) };
+    const mezclado = conCorreosVivos({ ...REGISTRO, campaigns: [campana] }, [vivo as unknown as Parameters<typeof conCorreosVivos>[1][number]]);
+    const det = mezclado.campaigns[0].estado as Extract<typeof base.estado, { tipo: "correo" }>;
+    expect(det.envios_detalle.map((e) => e.enviado_at ?? null)).toEqual(["2026-12-07T13:00:00Z", null]);
   });
 
   it("la barra de envíos de la tarjeta marca el envío con borrador como hecho, igual que el resumen", () => {
