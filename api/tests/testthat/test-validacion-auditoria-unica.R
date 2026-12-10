@@ -14,6 +14,10 @@
   as.character(validacion_scope_get(sid, base)$evaluacion$resumen$id_regla)
 }
 
+# Los ids del plan del formulario. Desde el 2026-12-10 el plan suma, junto a la
+# obligatoria, la regla automática de códigos fuera de la lista de su pregunta.
+.m1_ids_plan <- function(plan) vapply(plan$rules, function(r) as.character(r$id), character(1))
+
 .m1_n_regla <- function(sid, base, id) {
   res <- validacion_scope_get(sid, base)$evaluacion$resumen
   as.integer(res$n_inconsistencias[as.character(res$id_regla) == id])
@@ -24,7 +28,7 @@ test_that("los hallazgos de las reglas propias sobreviven a una auditoría desde
   sid <- .m1_sesion(dir)
   withr::defer(session_delete(sid))
   plan <- .m1_plan(sid, "Personas")
-  id_plan <- as.character(plan$rules[[1]]$id)
+  id_plan <- .m1_ids_plan(plan)
   validacion_scope_set(sid, "Personas", "reglas_custom", list(.m1_regla_edad()))
   registro <- new.env(); registro$llamadas <- list()
   local_mocked_bindings(job_submit = .m1_jobs_en_proceso(registro))
@@ -52,7 +56,7 @@ test_that("/reglas_custom/ejecutar audita el plan aunque no haya reglas propias"
 
   r <- .m1_http(.m1_router(), sid, "POST", "/api/validacion/v2/reglas_custom/ejecutar")
   expect_identical(r$status, 200L)
-  expect_identical(.m1_ids_evaluados(sid, "Personas"), as.character(plan$rules[[1]]$id))
+  expect_setequal(.m1_ids_evaluados(sid, "Personas"), .m1_ids_plan(plan))
   # Edad vacía en un caso.
   expect_identical(.m1_n_regla(sid, "Personas", as.character(plan$rules[[1]]$id)), 1L)
 })
@@ -82,7 +86,7 @@ test_that("el paquete quita desactivadas e inactivas y no duplica por id", {
   sid <- .m1_sesion(dir)
   withr::defer(session_delete(sid))
   plan <- .m1_plan(sid, "Personas")
-  id_plan <- as.character(plan$rules[[1]]$id)
+  id_plan <- .m1_ids_plan(plan)
   inactiva <- .m1_regla_p4_p21("RC_009"); inactiva$activa <- FALSE
   validacion_scope_set(sid, "Personas", "reglas_custom",
                        list(.m1_regla_edad(), .m1_regla_hermanos(), inactiva))
@@ -91,17 +95,17 @@ test_that("el paquete quita desactivadas e inactivas y no duplica por id", {
   p <- validacion_paquete_auditable(sid, "Personas")
   ids <- vapply(p$bundle$rules, function(r) r$id, character(1))
   expect_setequal(ids, c(id_plan, "RC_001"))
-  expect_identical(p$n_plan, 1L)
+  expect_identical(p$n_plan, length(id_plan))
   expect_identical(p$n_propias, 1L)
   expect_false(anyDuplicated(ids) > 0)
   expect_setequal(as.character(p$bundle$plan$ID), ids)
 
   # Una regla propia con el id de una del plan no se duplica: queda la del plan.
-  gemela <- .m1_regla_edad(id_plan)
+  gemela <- .m1_regla_edad(id_plan[[1]])
   validacion_scope_set(sid, "Personas", "reglas_custom", list(gemela))
   validacion_scope_set(sid, "Personas", "reglas_desactivadas", character(0))
   p2 <- validacion_paquete_auditable(sid, "Personas")
-  expect_length(p2$bundle$rules, 1L)
+  expect_length(p2$bundle$rules, length(id_plan))
   expect_identical(p2$bundle$rules[[1]]$fuente, plan$rules[[1]]$fuente)
 })
 
@@ -152,7 +156,7 @@ test_that("la huella dice si las reglas cambiaron desde la última auditoría", 
   dir <- withr::local_tempdir()
   sid <- .m1_sesion(dir)
   withr::defer(session_delete(sid))
-  .m1_plan(sid, "Personas")
+  n_plan <- length(.m1_ids_plan(.m1_plan(sid, "Personas")))
   validacion_scope_set(sid, "Personas", "reglas_custom", list(.m1_regla_edad()))
   registro <- new.env(); registro$llamadas <- list()
   local_mocked_bindings(job_submit = .m1_jobs_en_proceso(registro))
@@ -163,8 +167,8 @@ test_that("la huella dice si las reglas cambiaron desde la última auditoría", 
   expect_identical(.m1_http(pr, sid, "POST", "/api/validacion/v2/auditoria")$status, 200L)
   e1 <- estado()
   expect_identical(e1$estado, "vigente")
-  expect_identical(e1$n_reglas_vigentes, 2L)
-  expect_identical(e1$n_reglas_auditadas, 2L)
+  expect_identical(e1$n_reglas_vigentes, n_plan + 1L)
+  expect_identical(e1$n_reglas_auditadas, n_plan + 1L)
   expect_identical(e1$huella_vigente, e1$huella_auditada)
   ev <- validacion_scope_get(sid, "Personas")$evaluacion
   expect_setequal(names(ev$huella_reglas$por_regla), .m1_ids_evaluados(sid, "Personas"))
