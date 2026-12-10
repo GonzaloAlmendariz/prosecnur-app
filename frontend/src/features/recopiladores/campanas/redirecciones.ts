@@ -18,7 +18,7 @@ import { SECCION_SEGUIMIENTO, resolverPestanaDeSeguimiento, type PestanaDeSeguim
 import { resolverSeccionSupervision } from "../supervision/navegacionSupervision";
 import { resolverSeccionTelefonica } from "../telefonica/navegacionTelefonica";
 import { resolverSeccionTerritorial } from "../territorial/navegacionTerritorial";
-import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
+import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
 import {
   ID_CAMPANA_AULAS,
   campanaAulasNaciente,
@@ -71,6 +71,7 @@ export const PANELES_DE_LA_LISTA: readonly string[] = [
   PANEL_FORMULARIOS_CONTROL.id,
   PANEL_CANALES_PUBLICOS.id,
   PANEL_CALENDARIO_ENVIOS.id,
+  PANEL_CONCILIAR_MAILCHIMP.id,
   "correo-campana-borrar",
   "correo-hermanas",
   "correo-importar",
