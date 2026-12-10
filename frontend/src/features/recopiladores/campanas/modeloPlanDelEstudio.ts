@@ -1,0 +1,188 @@
+// modeloPlanDelEstudio.ts — el plan del estudio por público, sin React.
+//
+// De la lectura `GET campaigns/conjunto` salen: los hitos de cada público en una línea de tiempo común (un envío
+// del plan o un envío de Mailchimp armado fuera del plan), el rango de fechas con sus semanas y la marca de hoy, y
+// el resumen de lo que salió y lo que sigue. Un hito sin fecha no se ubica en la línea: se cuenta aparte.
+//
+// Fecha del hito: la del envío real si Mailchimp lo envió; si no, la prevista en el plan.
+// "Fecha pasada": un envío del plan que no salió y cuya fecha prevista ya pasó. Sin lectura de Mailchimp no se
+// puede saber si salió, y el texto lo dice así en vez de darlo por atrasado.
+
+import type { EnvioDelPlan, PlanDelEstudio, PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
+import { leerFecha } from "../../../lib/formatoFecha";
+import { formatoConteo } from "../../../lib/formatoNumero";
+
+export type TonoDeHito = "enviado" | "listo" | "previsto" | "pasado" | "fuera";
+
+export type Hito = {
+  clave: string;
+  /** AAAA-MM-DD del día en que se ubica. */
+  dia: string;
+  tono: TonoDeHito;
+  /** Rótulo de la marca: "I" la invitación, "R1", "R2" los recordatorios, "M" un envío fuera del plan. */
+  marca: string;
+  /** El nombre del envío ("Recordatorio 1") o, fuera del plan, su título en Mailchimp. */
+  nombre: string;
+  /** La frase completa para el lector de pantalla y el globo: envío, campaña, estado y cuántos recibió. */
+  rotulo: string;
+  campanaId: string;
+};
+
+export type FilaDelPublico = {
+  publico: string;
+  hitos: Hito[];
+  sinFecha: number;
+  salieron: number;
+  total: number;
+  ultimo: { rotulo: string; dia: string } | null;
+  siguiente: { rotulo: string; dia: string } | null;
+};
+
+export type Rango = { desde: string; hasta: string; dias: number };
+
+const dia = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** El día local (AAAA-MM-DD) de una fecha ISO con o sin hora; "" si no se lee. */
+export function diaDe(valor: string): string {
+  if (!valor) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor;
+  const f = leerFecha(valor);
+  return f ? dia(f) : "";
+}
+
+function diasEntre(a: string, b: string): number {
+  const fa = leerFecha(a);
+  const fb = leerFecha(b);
+  if (!fa || !fb) return 0;
+  return Math.round((fb.getTime() - fa.getTime()) / 86_400_000);
+}
+
+function sumarDias(d: string, n: number): string {
+  const f = leerFecha(d);
+  if (!f) return d;
+  return dia(new Date(f.getFullYear(), f.getMonth(), f.getDate() + n));
+}
+
+function marcaDe(e: EnvioDelPlan): string {
+  return e.kind === "invitacion" ? "I" : `R${Math.max(1, e.posicion - 1)}`;
+}
+
+function tonoDe(e: EnvioDelPlan, hoy: string): TonoDeHito {
+  if (e.estado === "enviado") return "enviado";
+  if (e.fecha && e.fecha < hoy) return "pasado";
+  return e.estado === "borrador" || e.estado === "exportado" ? "listo" : "previsto";
+}
+
+const ROTULO_DE_ESTADO: Record<TonoDeHito, string> = {
+  enviado: "enviado",
+  listo: "listo para enviar",
+  previsto: "previsto",
+  pasado: "fecha pasada sin envío registrado",
+  fuera: "enviado en Mailchimp fuera del plan",
+};
+
+const conteo = (n: number | null) => (n === null ? "" : ` a ${formatoConteo(n)} ${n === 1 ? "persona" : "personas"}`);
+
+/** Los hitos de un público y su resumen. */
+export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
+  const hitos: Hito[] = [];
+  let sinFecha = 0;
+  for (const e of p.envios) {
+    const tono = tonoDe(e, hoy);
+    const d = tono === "enviado" ? diaDe(e.enviadoAt) || e.fecha : e.fecha;
+    if (!d) { sinFecha += 1; continue; }
+    const grupos = e.grupos > 1 ? ` (${e.grupos} grupos)` : "";
+    hitos.push({
+      clave: `${e.campanaId}/${e.sendId}`,
+      dia: d,
+      tono,
+      marca: marcaDe(e),
+      nombre: e.label,
+      rotulo: `${e.label} de ${e.campana}: ${ROTULO_DE_ESTADO[tono]}${tono === "enviado" ? conteo(e.enviados) + grupos : ""}`,
+      campanaId: e.campanaId,
+    });
+  }
+  for (const f of p.fueraDelPlan) {
+    const d = diaDe(f.enviadoAt);
+    if (!d) continue;
+    hitos.push({ clave: `mc/${f.mcId}`, dia: d, tono: "fuera", marca: "M", nombre: f.titulo || "Envío fuera del plan", rotulo: `"${f.titulo}": ${ROTULO_DE_ESTADO.fuera}${conteo(f.enviados)}`, campanaId: f.campanaId });
+  }
+  hitos.sort((a, b) => a.dia.localeCompare(b.dia) || a.marca.localeCompare(b.marca));
+
+  const salidos = hitos.filter((h) => h.tono === "enviado" || h.tono === "fuera");
+  const ultimo = salidos.length ? salidos[salidos.length - 1] : null;
+  const pendientes = p.envios
+    .filter((e) => e.estado !== "enviado" && e.fecha && e.fecha >= hoy)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const sig = pendientes[0] ?? null;
+  return {
+    publico: p.publico,
+    hitos,
+    sinFecha,
+    salieron: p.envios.filter((e) => e.estado === "enviado").length,
+    total: p.envios.length,
+    ultimo: ultimo ? { rotulo: ultimo.nombre, dia: ultimo.dia } : null,
+    siguiente: sig ? { rotulo: sig.label, dia: sig.fecha } : null,
+  };
+}
+
+/**
+ * El rango de la línea: del lunes de la semana del primer hito al domingo de la del último. Hoy entra si cae a
+ * menos de 30 días del plan; un estudio cerrado hace meses no estira la línea hasta hoy.
+ */
+export function rangoDelPlan(filas: readonly FilaDelPublico[], hoy: string): Rango | null {
+  const dias = filas.flatMap((f) => f.hitos.map((h) => h.dia)).sort();
+  if (!dias.length) return null;
+  let desde = dias[0];
+  let hasta = dias[dias.length - 1];
+  if (diasEntre(hasta, hoy) <= 30 && diasEntre(hoy, desde) <= 30) {
+    if (hoy < desde) desde = hoy;
+    if (hoy > hasta) hasta = hoy;
+  }
+  const f0 = leerFecha(desde);
+  const f1 = leerFecha(hasta);
+  if (!f0 || !f1) return null;
+  desde = sumarDias(desde, -((f0.getDay() + 6) % 7));
+  hasta = sumarDias(hasta, 6 - ((f1.getDay() + 6) % 7));
+  return { desde, hasta, dias: diasEntre(desde, hasta) + 1 };
+}
+
+/** Dónde cae un día en la línea, en % del ancho (el centro del día). */
+export function posicionEn(rango: Rango, d: string): number {
+  return ((diasEntre(rango.desde, d) + 0.5) / rango.dias) * 100;
+}
+
+/** Los lunes del rango, para las marcas de semana. */
+export function lunesDelRango(rango: Rango): string[] {
+  const out: string[] = [];
+  for (let d = rango.desde; d <= rango.hasta; d = sumarDias(d, 7)) out.push(d);
+  return out;
+}
+
+export type ResumenDelPlan = {
+  salieron: number;
+  total: number;
+  pasados: number;
+  fuera: number;
+  siguiente: { publico: string; rotulo: string; dia: string } | null;
+};
+
+export function resumenDelPlan(filas: readonly FilaDelPublico[]): ResumenDelPlan {
+  const siguientes = filas
+    .filter((f) => f.siguiente)
+    .map((f) => ({ publico: f.publico, rotulo: f.siguiente!.rotulo, dia: f.siguiente!.dia }))
+    .sort((a, b) => a.dia.localeCompare(b.dia));
+  return {
+    salieron: filas.reduce((n, f) => n + f.salieron, 0),
+    total: filas.reduce((n, f) => n + f.total, 0),
+    pasados: filas.reduce((n, f) => n + f.hitos.filter((h) => h.tono === "pasado").length, 0),
+    fuera: filas.reduce((n, f) => n + f.hitos.filter((h) => h.tono === "fuera").length, 0),
+    siguiente: siguientes[0] ?? null,
+  };
+}
+
+/** El plan entero, listo para pintar. */
+export function modeloDelPlan(plan: PlanDelEstudio, hoy: string = plan.hoy) {
+  const filas = plan.publicos.map((p) => filaDelPublico(p, hoy));
+  return { filas, rango: rangoDelPlan(filas, hoy), resumen: resumenDelPlan(filas) };
+}

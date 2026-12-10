@@ -27,6 +27,7 @@ import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import type { MiniaturaDeCorreo } from "./miniaturaDeCorreo";
 import { campanaPorId, campanasArchivadas, campanasVisibles, cuentaDeCampanas } from "./modeloRegistro";
 import { agruparPorPublico, procedenciaDe } from "./rondasDelRegistro";
+import { PlanDelEstudio } from "./PlanDelEstudio";
 import { SiluetaDeCampanas } from "./SiluetaDeCampanas";
 import { TarjetaDeCampana } from "./TarjetaDeCampana";
 import type { FuenteDelRegistro } from "./useRegistroDeCampanas";
@@ -182,6 +183,11 @@ export function ListaDeCampanas({
           // ADR 0155 §1: la lista agrupa por estudio; en acreditación, dentro, un bloque por público (ADR 0125 §5).
           <section className="rec-lista-estudio" aria-label="Campañas del estudio" data-qa-geometry-group="material-campo/estudio" data-qa-geometry-contract="intrinsic">
             <TituloDelEstudio nombre={nombreDelEstudio} campanas={visibles} />
+            {/* Todas las campañas por público en una línea de tiempo (Gonzalo 10-12: vista panorámica). */}
+            <PlanDelEstudio
+              revision={`${registro.registry_revision ?? ""}-${registro.state_revision ?? ""}`}
+              hrefDeId={(id) => { const c = campanaPorId(registro, id); return c ? hrefDe(c) : null; }}
+            />
             {porPublico.grupos.map((g) => (
               <section key={g.publico} className="rec-campanas-publico" aria-label={`Campañas de ${g.publico}`}>
                 <h3 className="rec-campanas-publico-titulo">{g.publico}<small>{cuentaDeCampanas(g.campanas.length)}</small></h3>

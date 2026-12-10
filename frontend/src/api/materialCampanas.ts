@@ -54,6 +54,8 @@ export type EnvioDeCampana = {
   last_export_platform: MailPlatform | null;
   /** ISO de cuándo se creó su borrador en Mailchimp desde Entrega, o `null` si no tiene. */
   borrador_at: string | null;
+  /** ISO de cuándo Mailchimp lo envió según la última lectura de Monitoreo, o `null` (ausente en backends viejos). */
+  enviado_at?: string | null;
 };
 
 export type EstadoCampanaCorreo = {
@@ -216,6 +218,7 @@ function normalizarEnvio(valor: unknown): EnvioDeCampana | null {
     last_export_at: textoONulo(valor.last_export_at),
     last_export_platform: (MAIL_PLATFORMS as readonly string[]).includes(plataforma) ? (plataforma as MailPlatform) : null,
     borrador_at: textoONulo(valor.borrador_at),
+    enviado_at: textoONulo(valor.enviado_at),
   };
 }
 

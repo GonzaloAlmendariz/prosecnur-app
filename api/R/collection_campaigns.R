@@ -195,6 +195,8 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   summary <- .cmail_campaign_summary(session, campaign)
   sends <- .cmail_sends_of(campaign)
   borradores <- .mcamp_correo_borradores(session, campaign$campaign_id)
+  # Lo que Mailchimp ya envió según la última lectura de Monitoreo (collection_campaigns_conjunto.R).
+  enviados <- .mcamp_correo_enviados(session, campaign$campaign_id)
   list(
     platform = summary$platform,
     envios = length(sends),
@@ -204,7 +206,8 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
       send_id = x$send_id, label = x$label %||% "",
       last_export_at = .cmail_one(x$last_export_at) %||% NA_character_,
       last_export_platform = .cmail_one(x$last_export_platform) %||% NA_character_,
-      borrador_at = borradores[[x$send_id]] %||% NA_character_
+      borrador_at = borradores[[x$send_id]] %||% NA_character_,
+      enviado_at = enviados[[x$send_id]] %||% NA_character_
     ))
   )
 }
