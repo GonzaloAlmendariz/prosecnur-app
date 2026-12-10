@@ -9,6 +9,9 @@ import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescr
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 
+/** Menos bisel, borde y sombra en las superficies que lo admiten (Dialog y avisos). */
+const OPTICA_SUAVE = { bevel: 0.7, rim: 0.8, shadow: 0.6 }
+
 const FACULTADES = ['Ingeniería', 'Ciencias Sociales', 'Medicina', 'Derecho', 'Educación']
 
 type Aula = { codigo: string; facultad: string; aula: string; meta: number; logradas: number; reemplazos: number }
@@ -49,11 +52,11 @@ export default function App() {
 
   return (
     <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)]">
-      <GlassToaster side="bottom" align="end" title="Avisos" labels={{ less: 'Mostrar menos', clear: 'Limpiar' }} />
+      <GlassToaster optics={OPTICA_SUAVE} side="bottom" align="end" title="Avisos" labels={{ less: 'Mostrar menos', clear: 'Limpiar' }} />
 
       {/* Barra del módulo: el nombre a un lado, las acciones al otro y el control principal entre ellos.
           El degradado en el tono del módulo es lo que el vidrio refracta. */}
-      <header className="flex h-16 items-center gap-2 border-b border-pulso-border bg-[linear-gradient(100deg,rgba(160,70,78,0.16),rgba(255,255,255,0.9)_38%,rgba(0,36,87,0.10))] px-5">
+      <header className="flex h-14 items-center gap-2 border-b border-pulso-border bg-[linear-gradient(100deg,rgba(160,70,78,0.16),rgba(255,255,255,0.9)_38%,rgba(0,36,87,0.10))] px-5">
         <div className="flex items-center gap-2 pr-4">
           <span aria-hidden className="size-2.5 rounded-full bg-pulso-monitoreo" />
           <span className="text-base font-semibold">Monitoreo</span>
@@ -61,7 +64,7 @@ export default function App() {
         </div>
         <GlassTabs
           aria-label="Secciones de Monitoreo"
-          size="lg"
+          size="md"
           value={seccion}
           onValueChange={(v) => v && setSeccion(v)}
           className="mx-auto"
@@ -73,7 +76,7 @@ export default function App() {
           ]}
         />
         <GlassPopover>
-          <GlassPopoverTrigger>
+          <GlassPopoverTrigger className="h-10">
             <HugeiconsIcon icon={FilterHorizontalIcon} />
             Filtros
           </GlassPopoverTrigger>
@@ -88,7 +91,7 @@ export default function App() {
           </GlassPopoverContent>
         </GlassPopover>
         <GlassActionButton
-          size="lg"
+          size="md"
           material="tinted"
           className="bg-pulso-navy text-white"
           pendingLabel="Exportando"
@@ -114,8 +117,8 @@ export default function App() {
             <Cifra rotulo="Aulas cerradas" valor={String(cerradas.length)} />
           </section>
 
-          {/* Fila de 48 px: un select va con botones lg. */}
-          <div className="flex items-end gap-2 rounded-2xl bg-[linear-gradient(100deg,rgba(160,70,78,0.12),rgba(255,255,255,0.7)_45%,rgba(0,36,87,0.08))] p-4">
+          {/* Fila de 48 px: un select va con botones lg. El tono se desvanece hacia la página, sin caja. */}
+          <div className="flex items-end gap-2 bg-[radial-gradient(ellipse_22%_46%_at_16%_55%,rgba(160,70,78,0.14),transparent_100%),radial-gradient(ellipse_22%_46%_at_82%_50%,rgba(0,36,87,0.07),transparent_100%)] -mx-5 px-9 py-7">
             <GlassSelect
               label="Facultad"
               value={facultad ?? 'todas'}
@@ -127,7 +130,7 @@ export default function App() {
                 <GlassDialogTrigger size="lg" icon={<HugeiconsIcon icon={SquareLock02Icon} />} iconPosition="start">
                   Cerrar campo
                 </GlassDialogTrigger>
-                <GlassDialogContent>
+                <GlassDialogContent optics={OPTICA_SUAVE}>
                   <GlassDialogTitle>¿Cerrar el campo de {facultad}?</GlassDialogTitle>
                   <GlassDialogDescription>Sus aulas pendientes dejan de recibir encuestas.</GlassDialogDescription>
                   <GlassDialogFooter>
