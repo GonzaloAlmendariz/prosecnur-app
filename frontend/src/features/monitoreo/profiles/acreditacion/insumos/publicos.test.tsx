@@ -44,6 +44,20 @@ describe("Insumos › Públicos", () => {
     expect(html).not.toMatch(/>[a-z0-9]+([_-][a-z0-9]+)+</);
   });
 
+  it("el panel del público declara sus canales por ronda (correo, teléfono o aulas)", () => {
+    const unidades = [
+      { id: "egresados", type: "actor", actor: "Egresados", label: "Egresados", segment: "", group: "", origin: "declarado",
+        canales: [{ ronda: 1, canal: "correo" }, { ronda: 2, canal: "telefonico" }] },
+      { id: "estudiantes", type: "actor", actor: "Estudiantes", label: "Estudiantes", segment: "", group: "", origin: "declarado" },
+    ] as unknown as MonitoreoActorUnit[];
+    const html = renderToStaticMarkup(
+      <MemoryRouter><Publicos sources={FUENTES} unidades={unidades} llave={["Token"]} cuotasDePrueba={CUOTAS} /></MemoryRouter>,
+    );
+    expect(html).toContain("Canales por ronda");
+    expect(html).toContain("Ronda 2");
+    expect(html).toContain("Sumar ronda");
+  });
+
   it("con un solo canal no pinta la matriz de una columna, y una llave de una columna no lleva número", () => {
     const soloCorreo = [
       fuente("Universo · Egresados", "universo", "google_sheets", "Egresados"),

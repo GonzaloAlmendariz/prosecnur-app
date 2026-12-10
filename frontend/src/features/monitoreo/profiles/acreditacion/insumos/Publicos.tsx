@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import { Alert } from "../../../../../components/Alert";
@@ -11,6 +11,7 @@ import { claveDeActor } from "../../../fuentes/rosterDeActores";
 import { fmt } from "../formato";
 import { corteCorto } from "../../../core/barraComun";
 import { useElencoDeActores } from "../fuentes/useElencoDeActores";
+import { CanalesDelPublico } from "../fuentes/CanalesDelPublico";
 import { canalesDeLaMatriz, celda, fuenteRepiteAlPublico, nombreVisibleDeFuente, padronesPorPublico, servicioDe, type PadronDelPublico } from "./publicosModelo";
 import { useEstadoDeCuotas } from "./useEstadoDeCuotas";
 import "../avance/avance.css";
@@ -27,11 +28,14 @@ function PanelDelPadron({
   llave,
   elegido,
   onCerrar,
+  canalesPorRonda,
 }: {
   fila: PadronDelPublico;
   llave: readonly string[];
   elegido: boolean;
   onCerrar: () => void;
+  /** ADR 0125 §5: los canales del público por ronda; Material abre una campaña por canal. */
+  canalesPorRonda?: ReactNode;
 }) {
   return (
     <aside className="acr-av-panel acr-in-panel" aria-label={`Padrón de ${fila.publico}`} data-pulso-panel={elegido ? PANEL_PADRON.id : undefined}>
@@ -94,6 +98,12 @@ function PanelDelPadron({
             </ul>
           ) : <Alert kind="info">Sin encuestas conectadas. Se conectan en Insumos › Fuentes.</Alert>}
         </section>
+        {canalesPorRonda ? (
+          <section className="acr-pub-bloque" aria-label="Canales por ronda">
+            <span className="acr-av-antetitulo">Canales por ronda</span>
+            {canalesPorRonda}
+          </section>
+        ) : null}
       </div>
     </aside>
   );
@@ -134,6 +144,8 @@ export function Publicos({
   const canales = canalesDeLaMatriz(filas);
   const elegida = panel.abierto && foco ? filas.find((fila) => claveDeActor(fila.publico) === claveDeActor(foco)) ?? null : null;
   const enPanel = elegida ?? filas[0] ?? null;
+  // Las filas salen de los borradores en el mismo orden.
+  const borradorEnPanel = enPanel ? elenco.borradores[filas.indexOf(enPanel)] ?? null : null;
   const personas = filas.reduce((suma, fila) => suma + (fila.personas ?? 0), 0);
   const padrones = filas.filter((fila) => fila.padrones.length).length;
 
@@ -279,7 +291,21 @@ export function Publicos({
         </section> : null}
       </div>
       {enPanel ? (
-        <PanelDelPadron fila={enPanel} llave={llave} elegido={Boolean(elegida)} onCerrar={() => escribirFoco(null, { panel: null })} />
+        <PanelDelPadron
+          fila={enPanel}
+          llave={llave}
+          elegido={Boolean(elegida)}
+          onCerrar={() => escribirFoco(null, { panel: null })}
+          canalesPorRonda={borradorEnPanel ? (
+            <CanalesDelPublico
+              key={borradorEnPanel.key}
+              publico={borradorEnPanel.actor}
+              canales={borradorEnPanel.canales}
+              onCambio={(canales) => elenco.editar(borradorEnPanel.key, { canales })}
+              deshabilitado={elenco.guardando}
+            />
+          ) : null}
+        />
       ) : null}
     </div>
   );
