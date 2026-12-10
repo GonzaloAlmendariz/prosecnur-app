@@ -163,7 +163,7 @@ export function PanelCaso({
                   </li>
                 ))}
               </ul>
-            ) : <Alert kind="info">No hay coincidencia por código, correo ni nombre.</Alert>}
+            ) : <Alert kind="info">{motivo?.clave === "rechazo" ? "Un rechazo no se busca en el padrón: no suma al avance." : "No hay coincidencia por código, correo ni nombre."}</Alert>}
           </section>
         ) : null}
 

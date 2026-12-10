@@ -9,6 +9,7 @@ import {
 import { esperarResultadoImport } from "../../../../../carga/importEnSegundoPlano";
 import type { AvanceCorreoVistaProps } from "../../AvanceCorreoVista";
 import { cifra, ESTADO_CORREO_INICIAL, reducirCorreo } from "../../avanceCorreoModelo";
+import { useAbrirConfiguracion } from "../../../../../home/useAbrirConfiguracion";
 
 // Lectura de Mailchimp del estudio cruzada con el universo de Monitoreo:
 // estado, audiencias, elegir audiencia y lanzar la lectura como job. Salió de
@@ -20,6 +21,7 @@ function mensajeDeError(e: unknown, respaldo: string) {
 
 export function useCorreoMailchimp(): AvanceCorreoVistaProps {
   const [s, despachar] = useReducer(reducirCorreo, ESTADO_CORREO_INICIAL);
+  const abrirConfiguracion = useAbrirConfiguracion();
   const [elegida, setElegida] = useState("");
   const [cambiando, setCambiando] = useState(false);
   // Reloj de «Leído hace N min»: avanza cada minuto sin volver a leer nada.
@@ -113,5 +115,6 @@ export function useCorreoMailchimp(): AvanceCorreoVistaProps {
     onActualizar: () => { void actualizar(); },
     onReintentar: () => { void cargar(); },
     onPublico: (publico) => despachar({ tipo: "publico", publico }),
+    onConectar: () => abrirConfiguracion("connections"),
   };
 }
