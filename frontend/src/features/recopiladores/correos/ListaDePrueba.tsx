@@ -139,7 +139,8 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
     <Panel
       className="rec-pru"
       aria-label="Lista de prueba"
-      actions={<EstadoChip label={`${formatoConteo(l.incluidas)} de ${formatoConteoDe(l.personas.length, "persona")} en esta campaña`} tone="neutral" />}
+      // Sin personas la tabla ya lo dice; "0 de 0" no agrega nada.
+      actions={l.personas.length ? <EstadoChip label={`${formatoConteo(l.incluidas)} de ${formatoConteoDe(l.personas.length, "persona")} en esta campaña`} tone="neutral" /> : null}
       data-qa-geometry-group="material-campo/correo/revision/prueba"
       data-qa-geometry-contract="intrinsic"
     >
