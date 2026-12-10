@@ -122,6 +122,7 @@ export function TablaDeEnvios({ estado, lecturas, hoy, hrefs, onReleer }: Props)
       data-qa-geometry-member
     >
       {al.error ? <p className="rec-tabenv-error" role="alert">{al.error}</p> : null}
+      {al.aviso ? <p className="rec-tabenv-aviso" role="status">{al.aviso}</p> : null}
       <PulsoTable<EnvioDeLaRuta>
         columnas={columnas}
         filas={estado.envios}

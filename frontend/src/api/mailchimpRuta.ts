@@ -109,7 +109,7 @@ export type EstadoDeLaRuta = {
   dominios: { dominio: string; verificado: boolean }[] | null;
   remitente_verificado: boolean | null;
   contactos: { importados: number; efectivos: number; con_enlace: number; respondieron: number | null; leido_en: string };
-  encuesta: { plataforma: string; formulario: string; perfil: string; nombre: string; variable: string; url: string };
+  encuesta: { plataforma: string; formulario: string; perfil: string; nombre: string; variable: string; url: string; survey_id: string };
   reglas: {
     control_activo: boolean;
     control_personas: number;
@@ -241,6 +241,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       nombre: str(en.nombre),
       variable: str(en.variable),
       url: str(en.url),
+      survey_id: str(en.survey_id),
     },
     reglas: {
       control_activo: re.control_activo === true,

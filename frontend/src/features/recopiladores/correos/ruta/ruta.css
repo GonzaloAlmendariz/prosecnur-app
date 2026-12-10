@@ -519,6 +519,7 @@
 
 /* M1: la revisión de Mailchimp del borrador, con su texto. */
 .rec-ruta-nota.is-listo { color: var(--pulso-success-fg); }
+.rec-ruta-nota.is-aviso { color: var(--pulso-warn-fg); }
 .rec-ruta-revision-mc ul { margin: var(--pulso-space-1) 0 0; padding-left: var(--pulso-space-4); display: flex; flex-direction: column; gap: 2px; }
 .rec-ruta-revision-mc li { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
 .rec-ruta-revision-mc li.is-error { color: var(--pulso-danger-fg); }
