@@ -1132,7 +1132,7 @@ test_that("histograma apilado calcula proporciones por intervalo y total", {
   built_labels_group_pct <- unlist(lapply(ggplot2::ggplot_build(p_top_group_pct)$data, function(x) {
     if ("label" %in% names(x)) x$label else character()
   }), use.names = FALSE)
-  expect_true(any(grepl("H 1\\(50%\\).*M 1\\(50%\\)", built_labels_group_pct)))
+  expect_true(any(grepl("H 1 \\(50%\\).*M 1 \\(50%\\)", built_labels_group_pct)))
   expect_true(any(grepl("\n", built_labels_group_pct, fixed = TRUE)))
 
   p_sub <- graficar_histograma(
@@ -1146,8 +1146,8 @@ test_that("histograma apilado calcula proporciones por intervalo y total", {
     subtitulo = "Distribución por edad",
     usar_canvas = FALSE
   )
-  expect_equal(attr(p_sub, "pulso_histograma_resumen_grupos"), "Sexo: Hombre 50% · Mujer 50%")
-  expect_equal(attr(p_sub, "pulso_histograma_subtitulo"), "Distribución por edad\nSexo: Hombre 50% · Mujer 50%")
+  expect_equal(attr(p_sub, "pulso_histograma_resumen_grupos"), "Sexo: Hombre 50%, Mujer 50%")
+  expect_equal(attr(p_sub, "pulso_histograma_subtitulo"), "Distribución por edad\nSexo: Hombre 50%, Mujer 50%")
 })
 
 test_that("p_histograma y p_presets exponen contratos publicos", {
