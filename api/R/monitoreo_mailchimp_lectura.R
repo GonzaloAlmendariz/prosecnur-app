@@ -251,7 +251,8 @@
   email_id <- vapply(destinatarios, function(d) .mcm_chr(d$email_id), character(1))
   token <- vapply(destinatarios, function(d) .mcm_token_de_campos(d$merge_fields), character(1))
   del_estudio <- unname(tokens_por_correo[email_id])
-  hay <- !is.na(del_estudio) & nzchar(email_id)
+  # Un token que ya es del estudio se respeta: el mismo correo puede estar en dos campañas con tokens distintos.
+  hay <- !is.na(del_estudio) & nzchar(email_id) & !(token %in% tokens_por_correo)
   token[hay] <- del_estudio[hay]
   personas <- .mcm_df(list(
     campaign_id = rep(campaign_id, length(destinatarios)),
@@ -316,6 +317,7 @@
   etiquetas <- .mcm_etiquetas(key, list_id)
   previos <- previo$envios %||% list()
   previas_personas <- previo$personas %||% .mcm_personas_vacias()
+  firma_mapa <- .mcm_firma_mapa(tokens_por_correo)
   envios <- list()
   personas <- list()
   bajas <- list()
@@ -334,8 +336,10 @@
     anterior <- previos[[id]]
     # Lo guardado de un envío cuyos tokens no son los del estudio (otro estudio reescribió la audiencia antes de
     # esa lectura) no se reutiliza: se relee con los tokens por correo.
+    # Se relee una sola vez por mapa: un envío de otro estudio ya revisado con este mapa se reutiliza.
     tiene_previas <- !is.null(anterior) && any(previas_personas$campaign_id == id) &&
-      .mcm_tokens_son_del_estudio(previas_personas$token[previas_personas$campaign_id == id], tokens_por_correo)
+      (identical(.mcm_chr(anterior$tokens_revisados_con), firma_mapa) ||
+         .mcm_tokens_son_del_estudio(previas_personas$token[previas_personas$campaign_id == id], tokens_por_correo))
     reutiliza <- tiene_previas && identical(.mcm_chr(anterior$firma), firma)
     # Entrega igual y sólo se movieron aperturas o clics: se suma la actividad nueva
     # sin volver a bajar a todos los destinatarios (monitoreo_mailchimp_incremental.R).
@@ -347,7 +351,9 @@
         campaign_id = id, titulo = titulo, asunto = .mcm_chr(campana$settings$subject_line),
         enviado_at = .mcm_chr(campana$send_time), etiqueta = seg$etiqueta, excluye = seg$excluye,
         tipo = if (nzchar(seg$excluye)) "recordatorio" else "invitacion",
-        firma = firma, firma_entrega = .mcm_firma_entrega(reporte)
+        firma = firma, firma_entrega = .mcm_firma_entrega(reporte),
+        # Con qué mapa correo -> token quedaron revisados sus tokens ("" sin mapa).
+        tokens_revisados_con = firma_mapa
       ),
       .mcm_resumen_reporte(reporte)
     )

@@ -86,7 +86,8 @@
   for (persona in actividad) {
     # El token del estudio por el correo manda sobre el de la ficha (monitoreo_mailchimp_estudio.R).
     del_estudio <- if (length(tokens_por_correo)) unname(tokens_por_correo[.mcm_chr(persona$email_id)]) else NA_character_
-    token <- if (!is.na(del_estudio) && nzchar(del_estudio)) del_estudio else tokens[[.mcm_chr(persona$email_id)]] %||% ""
+    actual <- tokens[[.mcm_chr(persona$email_id)]] %||% ""
+    token <- if (!is.na(del_estudio) && nzchar(del_estudio) && !(actual %in% tokens_por_correo)) del_estudio else actual
     if (!nzchar(token)) next
     i <- which(previas$token == token)
     if (!length(i)) next

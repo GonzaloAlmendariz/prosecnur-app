@@ -34,12 +34,22 @@
     # cargaron directo en Mailchimp, con su columna de enlace o de token).
     tk <- c(store$tokens %||% character(0), .mcm_tokens_de_la_lista(store))
     tk <- tk[!is.na(names(tk)) & nzchar(names(tk)) & !is.na(tk) & nzchar(tk)]
-    tk <- tk[!duplicated(tolower(trimws(names(tk))))]
+    tk <- tk[!duplicated(paste(tolower(trimws(names(tk))), tk))]
     if (!length(tk)) next
     hash <- as.character(openssl::md5(tolower(trimws(names(tk)))))
     out <- c(out, stats::setNames(unname(tk), hash))
   }
-  out[!duplicated(names(out))]
+  # Un correo puede tener tokens distintos en dos campañas: se guardan todos (la búsqueda por nombre da el primero
+  # y la lectura respeta cualquier token que ya sea del estudio).
+  out[!duplicated(paste(names(out), out))]
+}
+
+#' Firma del mapa correo -> token: un envío revisado con este mismo mapa no se vuelve a releer.
+#' @keywords internal
+.mcm_firma_mapa <- function(tokens_por_correo) {
+  if (!length(tokens_por_correo)) return("")
+  o <- order(names(tokens_por_correo), tokens_por_correo)
+  as.character(openssl::md5(paste(names(tokens_por_correo)[o], tokens_por_correo[o], sep = "=", collapse = "|")))
 }
 
 #' Correo -> token desde las columnas de la lista importada: la columna (que no sea la del correo) donde la mayoría
