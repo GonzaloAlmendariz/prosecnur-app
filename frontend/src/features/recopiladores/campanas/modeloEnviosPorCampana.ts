@@ -2,7 +2,8 @@
 //
 // Cada campaña de correo (un público) es una pila: adelante la invitación y detrás sus recordatorios en el orden del
 // plan. Las rondas que Mailchimp envió después del último envío del plan quedan al final de la misma pila, numeradas
-// a continuación (Recordatorio 6, 7...) y marcadas "Fuera del plan". El emparejamiento de rondas de Mailchimp con
+// con su número de ronda en Mailchimp, como en la línea de tiempo (tras un plan de 6 envíos, "Ronda 7 en
+// Mailchimp"). Las que el backend no emparejó y no son posteriores van igual, con un aviso propio. El emparejamiento de rondas de Mailchimp con
 // los envíos del plan lo hace el backend (campaigns/conjunto); aquí solo se ordena.
 //
 // El tono y el día de cada sobre son los mismos de la línea de tiempo del Plan del estudio (filaDelPublico): un solo
@@ -21,8 +22,10 @@ export type SobreDeEnvio = {
   campana: string;
   /** `null` en un envío hecho fuera del plan. */
   sendId: string | null;
-  /** 0 la invitación, k el recordatorio k; las rondas fuera del plan siguen la numeración tras el último del plan. */
+  /** 0 la invitación, k el recordatorio k; una ronda fuera del plan, su número de ronda en Mailchimp (1 es la invitación). */
   ronda: number;
+  /** Ronda fuera del plan con fecha posterior al último envío del plan; si no, una sin emparejar con el plan. */
+  posterior: boolean;
   /** "Invitación", "Recordatorio 2" o el rótulo del plan ("Último recordatorio"). */
   nombre: string;
   tono: TonoDeHito;
@@ -105,6 +108,7 @@ export function campanasDelPlan(plan: PlanDelEstudio, hoy: string = plan.hoy): P
         const tono: TonoDeHito = h?.tono ?? (e.estado === "enviado" ? "enviado" : e.estado === "previsto" ? "previsto" : "listo");
         const n = rondaDe(e);
         return {
+          posterior: false,
           clave: `${p.publico}/${clave}`,
           publico: p.publico,
           campanaId: e.campanaId,
@@ -121,11 +125,18 @@ export function campanasDelPlan(plan: PlanDelEstudio, hoy: string = plan.hoy): P
           titulos: [],
         };
       });
+    // Solo una ronda con fecha posterior al último envío del plan es un recordatorio extra. Una anterior es un
+    // envío sin registro que el backend todavía no emparejó con el plan: conserva su número de ronda en Mailchimp.
     const ultima = delPlan.reduce((m, s) => Math.max(m, s.ronda), -1);
+    const ultimoDia = delPlan.map((s) => s.dia).filter(Boolean).sort().pop() ?? "";
+    let extra = 0;
     const fuera: SobreDeEnvio[] = [...p.fueraDelPlan]
       .sort((a, b) => a.dia.localeCompare(b.dia))
       .map((r, i) => {
-        const n = ultima + 1 + i;
+        const posterior = !delPlan.length || (!!ultimoDia && r.dia > ultimoDia && delPlan.every((s) => !!s.dia));
+        // El número de ronda en Mailchimp, como en la línea de tiempo: la invitación es la ronda 1, así que una ronda
+        // posterior al plan va tras las que ocupa el plan.
+        const n = posterior ? ultima + 2 + extra++ : i + 1;
         return {
           clave: `${p.publico}/mc/${r.dia}`,
           publico: p.publico,
@@ -133,7 +144,8 @@ export function campanasDelPlan(plan: PlanDelEstudio, hoy: string = plan.hoy): P
           campana: delPlan[0]?.campana ?? "",
           sendId: null,
           ronda: n,
-          nombre: rotuloDeRonda(n),
+          posterior,
+          nombre: `Ronda ${n} en Mailchimp`,
           tono: "fuera",
           dia: r.dia,
           hora: "",
@@ -183,7 +195,11 @@ export function conteoPorTono(pila: Pick<PilaDeCampana, "sobres">): { tono: Tono
   return [...n.entries()].map(([tono, k]) => ({ tono, n: k })).sort((a, b) => ORDEN_DEL_TONO[a.tono] - ORDEN_DEL_TONO[b.tono]);
 }
 
-/** Lo que va en el sello y el lacre, como en la leyenda del plan: "I" la invitación, "R2" el recordatorio 2. */
-export function marcaDelSobre(s: Pick<SobreDeEnvio, "ronda">): string {
+/**
+ * Lo que va en el sello y el lacre, como en la leyenda del plan: "I" la invitación, "R2" el recordatorio 2 y "7" la
+ * ronda 7 en Mailchimp, fuera del plan.
+ */
+export function marcaDelSobre(s: Pick<SobreDeEnvio, "ronda" | "tono">): string {
+  if (s.tono === "fuera") return String(s.ronda);
   return s.ronda === 0 ? "I" : `R${s.ronda}`;
 }

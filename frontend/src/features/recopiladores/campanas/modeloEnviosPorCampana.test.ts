@@ -48,7 +48,7 @@ describe("modeloEnviosPorCampana", () => {
     expect(campanaInicial(campanasDelPlan(plan([estudiantes, docentes])), "2026-12-10")).toBe("Docentes");
   });
 
-  it("las rondas fuera del plan van al final de su pila, numeradas tras el último envío del plan", () => {
+  it("las rondas fuera del plan van al final de su pila con su número de ronda en Mailchimp", () => {
     const p = publico("Estudiantes", estudiantes.envios, [
       { dia: "2026-12-20", campanas: 2, enviados: 900, titulos: ["R B"], campanaId: "correo.est" },
       { dia: "2026-12-17", campanas: 1, enviados: 1000, titulos: ["R A"], campanaId: "correo.est" },
@@ -56,9 +56,26 @@ describe("modeloEnviosPorCampana", () => {
     const [pila] = campanasDelPlan(plan([p]));
     expect(pila.delPlan).toBe(3);
     expect(pila.sobres.slice(3).map((s) => [s.nombre, s.ronda, s.tono, s.dia, s.grupos, marcaDelSobre(s)])).toEqual([
-      ["Recordatorio 3", 3, "fuera", "2026-12-17", 1, "R3"],
-      ["Recordatorio 4", 4, "fuera", "2026-12-20", 2, "R4"],
+      ["Ronda 4 en Mailchimp", 4, "fuera", "2026-12-17", 1, "4"],
+      ["Ronda 5 en Mailchimp", 5, "fuera", "2026-12-20", 2, "5"],
     ]);
+  });
+
+  it("una ronda sin emparejar que no es posterior al plan conserva su número de Mailchimp", () => {
+    const p = publico("Estudiantes", estudiantes.envios, [
+      { dia: "2026-11-24", campanas: 1, enviados: 800, titulos: ["R A"], campanaId: "correo.est" },
+      { dia: "2026-12-20", campanas: 1, enviados: 700, titulos: ["R B"], campanaId: "correo.est" },
+    ]);
+    const [pila] = campanasDelPlan(plan([p]));
+    expect(pila.sobres.slice(3).map((s) => [s.nombre, s.posterior, marcaDelSobre(s)])).toEqual([
+      ["Ronda 1 en Mailchimp", false, "1"],
+      ["Ronda 4 en Mailchimp", true, "4"],
+    ]);
+    // Sin fechas en el plan no se sabe si son posteriores: ninguna se numera como recordatorio.
+    const sinFechas = publico("Docentes", [envio({}), envio({ sendId: "recordatorio-1", label: "Recordatorio 1", kind: "recordatorio", posicion: 2 })], [
+      { dia: "2026-11-24", campanas: 1, enviados: 80, titulos: [], campanaId: "correo.est" },
+    ]);
+    expect(campanasDelPlan(plan([sinFechas]))[0].sobres[2]).toMatchObject({ nombre: "Ronda 1 en Mailchimp", posterior: false });
   });
 
   it("la hora del envío real está en la misma zona que su día (un ISO con zona se pasa a la hora local)", () => {

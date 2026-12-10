@@ -65,7 +65,8 @@
   touch-action: pan-y;
 }
 .rec-campanas-pozo:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
-.rec-campanas-lienzo { position: relative; }
+/* El lienzo recorta: los sobres de otra campaña, ocultos, no agrandan lo que se desplaza. */
+.rec-campanas-lienzo { position: relative; overflow: hidden; }
 
 .rec-campanas-separador {
   position: absolute;
