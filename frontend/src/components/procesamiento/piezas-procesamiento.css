@@ -316,8 +316,9 @@
   border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-ficha-fondo) 60%, var(--pulso-surface));
   color: var(--pulso-ficha-texto);
-  font-size: 0.92em;
-  font-weight: var(--pulso-weight-semibold);
+  /* Talla fija del rol de rótulo (11/600): con 0.92em salía 11.5 o 10.6 según la frase que la rodea. */
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-style: normal;
   letter-spacing: 0;
   line-height: 1.5;

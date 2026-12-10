@@ -75,7 +75,11 @@ job_submit <- function(sid,
       }
     }
   }
-  bootstrap <- function(.__job_inner_func__, .__job_repo_root__, .__job_api_dir__, .__job_args__, .__job_firma__ = NULL) {
+  # Cargar la fuente con load_all cuesta ~10 s por trabajo; el paquete instalado, ~0.5 s. Si el instalado lleva la
+  # huella de la fuente actual (jobs_huella_fuente.R), es el mismo código y se carga con library().
+  es_fuente <- .jobs_verificador_portatil()
+  bootstrap <- function(.__job_inner_func__, .__job_repo_root__, .__job_api_dir__, .__job_args__, .__job_firma__ = NULL,
+                        .__job_es_fuente__ = NULL) {
     # Locale UTF-8 en el subprocess. Igual que en launcher/launch.R: sin
     # esto, pkgload::load_all falla al parsear .R que tienen tildes en
     # comentarios o strings (ej. "Estadísticas"), porque callr arranca
@@ -97,7 +101,21 @@ job_submit <- function(sid,
       )
     }
 
-    if (nzchar(.__job_api_dir__) && dir.exists(.__job_api_dir__)) {
+    .__job_fuente__ <- if (nzchar(.__job_api_dir__) && dir.exists(.__job_api_dir__)) {
+      .__job_api_dir__
+    } else if (nzchar(.__job_repo_root__) && dir.exists(file.path(.__job_repo_root__, "api"))) {
+      file.path(.__job_repo_root__, "api")
+    } else {
+      ""
+    }
+    .__job_instalado_al_dia__ <- nzchar(.__job_fuente__) && is.function(.__job_es_fuente__) &&
+      isTRUE(tryCatch(.__job_es_fuente__(.__job_fuente__), error = function(e) FALSE))
+    if (.__job_instalado_al_dia__) {
+      suppressMessages(suppressWarnings(
+        library(prosecnurapp, quietly = TRUE, warn.conflicts = FALSE)
+      ))
+      get(".jobs_exponer_internos", envir = asNamespace("prosecnurapp"))()
+    } else if (nzchar(.__job_api_dir__) && dir.exists(.__job_api_dir__)) {
       if (requireNamespace("pkgload", quietly = TRUE)) {
         suppressMessages(pkgload::load_all(
           .__job_api_dir__,
@@ -144,7 +162,8 @@ job_submit <- function(sid,
     # progress_path (names(formals()) devuelve NULL en ese caso).
     inner_formals <- tryCatch(names(formals(.__job_inner_func__)), error = function(e) NA)
     if (!identical(inner_formals, NA)) {
-      inner_formals <- as.character(inner_formals %||% character(0))
+      # Sin %||%: con library() el worker sólo ve lo exportado (y R < 4.4 no lo trae en base).
+      inner_formals <- as.character(if (is.null(inner_formals)) character(0) else inner_formals)
       if (!("..." %in% inner_formals) &&
           "progress_path" %in% names(.__job_args__) &&
           !("progress_path" %in% inner_formals)) {
@@ -171,7 +190,8 @@ job_submit <- function(sid,
       .__job_repo_root__ = repo_root,
       .__job_api_dir__ = api_dir,
       .__job_args__ = args,
-      .__job_firma__ = firma
+      .__job_firma__ = firma,
+      .__job_es_fuente__ = es_fuente
     ),
     stdout = file.path(jobs_dir, paste0(job_id, ".out")),
     stderr = file.path(jobs_dir, paste0(job_id, ".err")),

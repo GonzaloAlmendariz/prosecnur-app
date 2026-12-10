@@ -3,6 +3,7 @@
 // importan del barrel ./client; este módulo no cambia el contrato.
 
 import { apiFetch, handle, headers } from "./core";
+import { lecturaCompartida } from "./lecturaCompartida";
 import { normalizarEnvioMeta, type EnvioMeta } from "./materialTerritorial";
 import type { DeclaracionCuotas } from "./cuotasDimensiones";
 import { camposDeEntregable, type CamposDeEntregable, type JobStart } from "./jobs";
@@ -1055,10 +1056,11 @@ export type HojasRutaRandomPdfResult = {
   alerts: HojasRutaAlert[];
 };
 
-export async function apiHojasRutaState() {
-  return handle<HojasRutaState>(
-    await apiFetch("/api/hojas-ruta/state", { headers: headers() }),
-  );
+export async function apiHojasRutaState(): Promise<HojasRutaState> {
+  // Material territorial pide el estado (unos 3 s en el motor) desde dos piezas a la vez; la lectura en camino se
+  // comparte con apiMaterialTerritorialEnvios y cada quien recibe su copia, porque este objeto se guarda en estado.
+  const crudo = await lecturaCompartida("hojas-ruta/state", async () => handle<unknown>(await apiFetch("/api/hojas-ruta/state", { headers: headers() })));
+  return structuredClone(crudo) as HojasRutaState;
 }
 
 export async function apiHojasRutaWarmupTargets(options: { maxUbigeos?: number } = {}) {
