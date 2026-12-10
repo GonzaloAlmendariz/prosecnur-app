@@ -58,7 +58,6 @@
   --color-peligro: var(--pulso-danger-fg);
   --color-peligro-fondo: var(--pulso-danger-bg);
   --color-peligro-borde: var(--pulso-danger-border);
-  --color-peligro-solido: var(--pulso-danger-solid);
   --color-info: var(--pulso-info-fg);
   --color-info-fondo: var(--pulso-info-bg);
   --color-info-borde: var(--pulso-info-border);
