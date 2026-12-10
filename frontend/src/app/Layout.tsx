@@ -6,6 +6,7 @@ import { useSession } from "../lib/SessionContext";
 import { apiEstudioActiveBaseSet, apiEstudioGet, type EstudioBase, type EstudioPayload } from "../api/client";
 import ProjectIndicator from "../features/project/ProjectIndicator";
 import { useOptionalProjectShell } from "../features/project/ProjectShell";
+import { nombreVisibleDelProyecto } from "../api/workspace";
 import { useProjectModules } from "../features/project/ProjectModulesContext";
 import {
   PROSECNUR_PRIMARY_ACTIVE_MODULES,
@@ -43,6 +44,7 @@ import { repartirDock } from "./moduleDockModel";
 import { useCupoDelDock } from "./useCupoDelDock";
 import "./module-dock.css";
 import { ObservadorDeLlegadas } from "./ObservadorDeLlegadas";
+import { TituloDeVentana } from "./TituloDeVentana";
 import {
   cambiarTipoDeTransicion,
   conTransicionDeVista,
@@ -712,6 +714,10 @@ export default function Layout() {
       {/* Los portales (diálogos, sideovers, popovers) viven fuera del frame del
           módulo: heredan su acento desde lo que esto publica en <body>. */}
       <TonoDePortales modulo={activeModule} />
+      <TituloDeVentana
+        proyecto={projectShell?.project.status.has_project ? nombreVisibleDelProyecto(projectShell.project.status) : null}
+        modulo={isHome ? null : activeModule?.title}
+      />
       {/* Host único del deck de toasts (ADR 0047). Sin Provider: quien emite
           importa `toast` de components/toasterStore. */}
       <Toaster />
