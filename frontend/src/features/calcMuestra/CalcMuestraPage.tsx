@@ -330,10 +330,10 @@ function defaultRailSectionForDesk(desk: ActiveDesk) {
 }
 
 function railTitleForDesk(desk: ActiveDesk) {
-  if (desk === "opinion_universitaria") return "Conglomerados en aulas";
+  if (desk === "opinion_universitaria") return "Aulas universitarias";
   if (desk === "marco_disponible") return "Muestra general";
-  if (desk === "acreditacion") return "Barridos por grupo";
-  if (desk === "territorial_handoff") return "Áreas y viviendas";
+  if (desk === "acreditacion") return "Multiactor";
+  if (desk === "territorial_handoff") return "Territorial aleatorio";
   if (desk === "legacy") return "Sesión anterior";
   return "Tipo de estudio";
 }
@@ -429,8 +429,8 @@ function chromeStatusForDesk({
   return { label: "Sin componentes", detail: "declara el marco", tone: "idle", icon: ClipboardList };
 }
 
-// El primer token se rotula "Modo", no "Tipo": el tipo es el de la Ficha ("Territorial aleatorio") y con el
-// mismo rótulo la barra decía "Tipo: Áreas y viviendas" encima de "Tipo fijado en la Ficha: Territorial aleatorio".
+// El primer token se rotula "Modo" y su valor es el nombre del tipo en la Ficha ("Territorial aleatorio"), no el del
+// método ("Áreas y viviendas"): un solo nombre para el mismo estudio (decisión de Gonzalo, 2026-12-10).
 export function chromeTokensForDesk({
   desk,
   estudio,
@@ -465,7 +465,7 @@ export function chromeTokensForDesk({
     const target = safeNumber(status?.selectedComp.resultado?.n_objetivo, 0);
     const selectedResultReady = status?.selectedResultReady ?? false;
     return [
-      { label: "Modo", value: "Conglomerados en aulas", tone: "path" },
+      { label: "Modo", value: "Aulas universitarias", tone: "path" },
       { label: "Base", value: marcoTotal ? `${fmtInt(marcoTotal)} est.` : estratos.length ? `${fmtInt(estratos.length)} dominios` : "por validar", tone: marcoTotal ? "ready" : "working" },
       { label: "Cálculo", value: target ? `${fmtInt(target)} objetivo` : selectedResultReady ? "calculado" : "pendiente", tone: target || selectedResultReady ? "ready" : "working" },
       { label: "Cursos-horario", value: selectionReady ? "titulares + reemplazos" : comparisonReady ? "métodos listos" : "por seleccionar", tone: selectionReady ? "ready" : comparisonReady ? "working" : "neutral" },
@@ -475,7 +475,7 @@ export function chromeTokensForDesk({
   if (desk === "acreditacion") {
     const withChannel = componentes.filter((comp) => comp.canal_recojo !== "sin_definir").length;
     return [
-      { label: "Modo", value: "Barridos por grupo", tone: "path" },
+      { label: "Modo", value: "Multiactor", tone: "path" },
       { label: "Actores", value: componentes.length ? `${fmtInt(componentes.length)} componentes` : "sin actores", tone: componentes.length ? "ready" : "working" },
       { label: "Canales", value: `${withChannel}/${componentes.length || 0} definidos`, tone: componentes.length > 0 && withChannel === componentes.length ? "ready" : "working" },
       { label: "Salida", value: hasResult ? "metas listas" : productText, tone: hasResult ? "ready" : "neutral" },
@@ -484,7 +484,7 @@ export function chromeTokensForDesk({
 
   if (desk === "territorial_handoff") {
     return [
-      { label: "Modo", value: "Áreas y viviendas", tone: "path" },
+      { label: "Modo", value: "Territorial aleatorio", tone: "path" },
       { label: "Base", value: "zonas/manzanas", tone: "ready" },
       { label: "Destino", value: "Hojas de ruta", tone: "ready" },
       { label: "Salida", value: "rutas y viviendas", tone: "neutral" },

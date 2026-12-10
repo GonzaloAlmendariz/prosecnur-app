@@ -12,7 +12,7 @@ export type EncabezadoDeSeccion = { titulo: string; linea: string };
 
 export const MODO_ETIQUETA: Record<ModoMesa, string> = {
   marco_disponible: "Muestra general",
-  acreditacion: "Barridos por grupo",
+  acreditacion: "Multiactor",
 };
 
 const ENCABEZADOS: Record<ModoMesa, Record<string, EncabezadoDeSeccion>> = {
