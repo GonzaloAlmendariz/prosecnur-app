@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 
-import { apiConnectionCheck, apiConnectionProfileSave } from "../../../api/multiIntegrado";
+import { apiConnectionCheck, apiConnectionProfileDelete, apiConnectionProfileSave } from "../../../api/multiIntegrado";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
 import { PulsoInput } from "../../../components/PulsoInput";
@@ -15,7 +15,7 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { AlertTriangle, KeyRound, Loader2 } from "../../../vendor/lucide-react";
 import { servidorDeLaCuenta, SERVIDORES_KOBO, OTRO_SERVIDOR } from "./servidorKobo";
 
-export function CuentaDeKobo({ onConectada }: { onConectada: () => void }) {
+export function CuentaDeKobo({ onConectada, rechazada = false }: { onConectada: () => void; rechazada?: boolean }) {
   const [servidor, setServidor] = useState<string>(SERVIDORES_KOBO[0].value);
   const [otro, setOtro] = useState("");
   const [clave, setClave] = useState("");
@@ -30,13 +30,19 @@ export function CuentaDeKobo({ onConectada }: { onConectada: () => void }) {
     setProbando(true);
     setError("");
     try {
-      await apiConnectionProfileSave("kobo", clave.trim(), {
+      const guardada = await apiConnectionProfileSave("kobo", clave.trim(), {
         base_url: elegido.url,
         server_label: elegido.corto,
         make_default: true,
       });
       const prueba = await apiConnectionCheck("kobo", { base_url: elegido.url });
-      if (!prueba.ok) throw new Error(`Kobo no aceptó la clave en ${elegido.url}. ${prueba.error}`);
+      if (!prueba.ok) {
+        // Una clave que Kobo rechaza no se queda guardada: si quedara, el panel la daría por
+        // conectada al volver a abrirlo y ya no ofrecería este formulario para corregirla.
+        const perfil = guardada.active_profile_id ?? "";
+        if (perfil) await apiConnectionProfileDelete("kobo", perfil).catch(() => undefined);
+        throw new Error(`Kobo no aceptó la clave en ${elegido.url}. ${prueba.error}`);
+      }
       setClave("");
       onConectada();
     } catch (e) {
@@ -57,8 +63,10 @@ export function CuentaDeKobo({ onConectada }: { onConectada: () => void }) {
     >
       <p className="fuentes-conectar-cuenta-titulo"><KeyRound size={14} aria-hidden="true" /> Cuenta de Kobo</p>
       <p className="fuentes-conectar-pista is-neutra">
-        Este equipo todavía no tiene una cuenta de Kobo. Con su clave, la app lista tus formularios y lee sus
-        respuestas; no crea ni cambia nada en Kobo.
+        {rechazada
+          ? "Kobo no aceptó la clave guardada en este equipo. Pega la clave de nuevo; la nueva reemplaza a la anterior."
+          : "Este equipo todavía no tiene una cuenta de Kobo."}{" "}
+        Con su clave, la app lista tus formularios y lee sus respuestas; no crea ni cambia nada en Kobo.
       </p>
       <ol className="fuentes-conectar-cuenta-pasos" aria-label="Dónde está la clave de Kobo">
         <li>En Kobo, abre tu cuenta (arriba a la derecha) y entra a <b>Account Settings</b>, <b>Security</b>.</li>

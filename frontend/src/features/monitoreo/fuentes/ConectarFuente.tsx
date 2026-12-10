@@ -283,6 +283,8 @@ export function ConectarFuente({
   const [koboServidor, setKoboServidor] = useState(KOBO_POR_DEFECTO);
   // Si el equipo tiene cuenta de Kobo. `null` mientras se consulta; `false` muestra el alta de la cuenta en el paso.
   const [cuentaKobo, setCuentaKobo] = useState<boolean | null>(null);
+  // Kobo rechazó la clave guardada: el paso vuelve a pedirla y dice por qué.
+  const [claveRechazada, setClaveRechazada] = useState(false);
   // Encabezados de la pestaña elegida: se leen al elegirla, no solo los de la primera.
   const [leyendoPestana, setLeyendoPestana] = useState(false);
   const [encuestasSm, setEncuestasSm] = useState<Array<{ id: string; title: string; date_modified: string | null; response_count: number | null }> | null>(null);
@@ -397,7 +399,10 @@ export function ConectarFuente({
     } catch (e) {
       const mensaje = (e as Error).message;
       // Sin clave guardada no hay error que mostrar: falta la cuenta, y el paso la pide ahí mismo.
-      if (/E_KOBO_TOKEN\b/.test(mensaje)) setCuentaKobo(false);
+      if (/E_KOBO_TOKEN(_REJECTED)?\b/.test(mensaje)) {
+        setClaveRechazada(mensaje.includes("E_KOBO_TOKEN_REJECTED"));
+        setCuentaKobo(false);
+      }
       else setError(sinCodigo(mensaje));
     } finally {
       setOcupado(null);
@@ -485,7 +490,10 @@ export function ConectarFuente({
       setPaso("verificar");
     } catch (e) {
       const mensaje = (e as Error).message;
-      if (/E_KOBO_TOKEN\b/.test(mensaje)) setCuentaKobo(false);
+      if (/E_KOBO_TOKEN(_REJECTED)?\b/.test(mensaje)) {
+        setClaveRechazada(mensaje.includes("E_KOBO_TOKEN_REJECTED"));
+        setCuentaKobo(false);
+      }
       else setError(sinCodigo(mensaje));
     } finally {
       setOcupado(null);
@@ -851,7 +859,7 @@ export function ConectarFuente({
 
           {pideCuentaKobo ? (
             <div className="fuentes-conectar-paso">
-              <CuentaDeKobo onConectada={() => { setCuentaKobo(true); void cargarCatalogo(); }} />
+              <CuentaDeKobo rechazada={claveRechazada} onConectada={() => { setClaveRechazada(false); setCuentaKobo(true); void cargarCatalogo(); }} />
             </div>
           ) : null}
 
