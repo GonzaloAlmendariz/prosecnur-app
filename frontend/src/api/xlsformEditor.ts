@@ -1188,7 +1188,8 @@ export type XlsformEditorRemoteDiagnostic = {
  * conviene calcular en R (balance de begin/end, integridad de catálogos,
  * regex de form_id, etc.).
  */
-export async function apiXlsformEditorValidate(workbook: XlsformEditorWorkbook) {
+/** `formId`: con él, el servidor avisa también si el borrador perdió nombres ya publicados. */
+export async function apiXlsformEditorValidate(workbook: XlsformEditorWorkbook, formId?: string | null) {
   return handle<{
     ok: true;
     diagnostics: XlsformEditorRemoteDiagnostic[];
@@ -1197,7 +1198,7 @@ export async function apiXlsformEditorValidate(workbook: XlsformEditorWorkbook) 
     await apiFetch("/api/xlsform-editor/validate", {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ workbook }),
+      body: JSON.stringify(formId ? { workbook, form_id: formId } : { workbook }),
     })
   );
 }

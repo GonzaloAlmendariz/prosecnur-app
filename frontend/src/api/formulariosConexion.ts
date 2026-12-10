@@ -8,7 +8,7 @@
 
 import { apiFetch, handle, headers } from "./core";
 
-export type UsoDeFormulario = "encuesta" | "control";
+export type UsoDeFormulario = "encuesta" | "control" | "registro";
 
 export type EstadoDeCampo = "ok" | "falta" | "tipo";
 
@@ -53,6 +53,8 @@ export type ConexionDeFormulario = {
   uso: UsoDeFormulario;
   familia: string;
   control: RevisionDeControl;
+  /** Campos que exige el uso declarado (control o registro); `null` en una encuesta. */
+  contrato_uso: RevisionDeControl | null;
   kobo: VinculoKobo | null;
   campanas: CampanaDeMaterial[];
 };
@@ -96,7 +98,8 @@ function textos(value: unknown): string[] {
 }
 
 export function normalizarUso(value: unknown): UsoDeFormulario {
-  return texto(value) === "control" ? "control" : "encuesta";
+  const uso = texto(value);
+  return uso === "control" || uso === "registro" ? uso : "encuesta";
 }
 
 export function normalizarVinculoKobo(value: unknown): VinculoKobo | null {
@@ -154,6 +157,7 @@ export function normalizarConexion(value: unknown): ConexionDeFormulario {
     uso: normalizarUso(r.uso),
     familia: texto(r.familia),
     control: normalizarRevisionDeControl(r.control),
+    contrato_uso: r.contrato_uso && typeof r.contrato_uso === "object" && !Array.isArray(r.contrato_uso) ? normalizarRevisionDeControl(r.contrato_uso) : null,
     kobo: normalizarVinculoKobo(r.kobo),
     campanas: lista(r.campanas).map(normalizarCampana),
   };
