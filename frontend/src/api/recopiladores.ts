@@ -459,6 +459,24 @@ export function normalizeReseedPropuesto(value: unknown): CollectionReseedPropue
   };
 }
 
+const CAMPOS_DE_TEXTO_DEL_DESTINO = [
+  "connection_profile_id", "asset_uid", "version_id", "asset_type", "collector_id", "type",
+  "base_access_url", "prefill_field", "return_url", "custom_variable",
+] as const;
+
+/**
+ * R serializa un `NULL` dentro de una lista como `{}`: en un campo de texto del destino eso significa que falta
+ * el valor. Sin este filtro el formulario de Accesos mostraba "[object Object]" en Return URL.
+ */
+export function normalizeCollectionTarget(value: unknown): CollectionTarget {
+  const target = isRecord(value) ? { ...value } : {};
+  for (const campo of CAMPOS_DE_TEXTO_DEL_DESTINO) {
+    if (campo in target && typeof target[campo] !== "string") target[campo] = null;
+  }
+  if (typeof target.provider !== "string") target.provider = "";
+  return target as CollectionTarget;
+}
+
 export function normalizeCollectionStatePayload(value: unknown): CollectionStatePayload {
   if (!isRecord(value)) throw contractError("la respuesta no es un objeto.");
   const rawState = isRecord(value.state) ? value.state : value;
@@ -487,7 +505,11 @@ export function normalizeCollectionStatePayload(value: unknown): CollectionState
   // El `handoff` del despliegue pasa por el mismo filtro: `{}` no es recibo.
   const normalizedDeployment: CollectionDeployment | null = deployment === null
     ? null
-    : { ...(deployment as CollectionDeployment), handoff: normalizeHandoffReceipt((deployment as { handoff?: unknown }).handoff) };
+    : {
+      ...(deployment as CollectionDeployment),
+      target: normalizeCollectionTarget((deployment as { target?: unknown }).target),
+      handoff: normalizeHandoffReceipt((deployment as { handoff?: unknown }).handoff),
+    };
 
   const state: CollectionState = {
     schema: "collection_state/v1",
