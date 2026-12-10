@@ -30,7 +30,7 @@ import { ContactosVista } from "../correos/contactos/ContactosVista";
 import { CorreosEditor } from "../correos/CorreosEditor";
 import { resolverSeccionCorreo, SECCIONES_DEL_CORREO, PESTANAS_DEL_CORREO_POR_SECCION, type SeccionCorreo } from "../correos/navegacionCorreo";
 import type { Llegada } from "../correos/llegada";
-import { PANEL_CORREO_ENVIOS } from "../correos/panelesCorreos";
+import { PANEL_CORREO_ENVIOS, PANEL_CORREO_REVISION } from "../correos/panelesCorreos";
 import { TraspasoCorreo } from "../correos/TraspasoCorreo";
 import { EnvioPorMailchimp } from "../correos/ruta/EnvioPorMailchimp";
 import type { AccionesDeCampanas } from "../correos/useCampanas";
@@ -231,6 +231,14 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                         campaignId={refDeCorreo(campana) ?? campana}
                         exportados={exportados}
                         hrefEnvios={hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id)}
+                        hrefs={{
+                          fecha: hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id),
+                          revision: hrefA("preparacion", "editor", PANEL_CORREO_REVISION.id),
+                          enlaces: hrefA("preparacion", "contactos"),
+                          aprobacion: hrefA("revision", "aprobacion"),
+                          borrador: hrefA("salida", "mailchimp"),
+                          respuestas: hrefA(SECCION_SEGUIMIENTO, "respondieron"),
+                        }}
                         onListo={setCalendarioListo}
                       />
                     ) : null}

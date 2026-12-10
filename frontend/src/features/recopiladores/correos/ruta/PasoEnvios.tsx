@@ -5,13 +5,14 @@
 import { useState } from "react";
 
 import { apiCrearBorrador } from "../../../../api/mailchimpSync";
-import type { EnvioDeLaRuta, EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
+import type { EnvioDeLaRuta, EstadoDeLaRuta, RevisionDeMailchimp } from "../../../../api/mailchimpRuta";
 import { Alert } from "../../../../components/Alert";
 import { PulsoButton, PulsoButtonEnlace } from "../../../../components/PulsoButton";
 import { fechaCorta } from "../../../../lib/formatoFecha";
 import { ExternalLink, FilePen } from "../../../../vendor/lucide-react";
 import { cargaVigente, destinatariosDelEnvio, detalleDelBorrador, envioEnCamino, remitenteListo, rotuloDelBorrador } from "./modeloRuta";
 import { textoDeError } from "./useAccion";
+import { paraActualizar, useQuienRespondioAlDia } from "../useQuienRespondioAlDia";
 
 type Props = { estado: EstadoDeLaRuta; onCambio: () => void };
 
@@ -44,10 +45,16 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
   const recordatorio = envio.kind === "recordatorio";
   const destinatarios = destinatariosDelEnvio(estado, envio);
   const revisionPendiente = envio.revision != null && !envio.revision.listo;
+  // D3 (decisión de Gonzalo del 2026-12-10): antes de crear el borrador de un recordatorio se vuelve a leer quién
+  // respondió, para que la etiqueta que el recordatorio excluye esté al día. Si no se puede leer desde aquí (falta
+  // elegir la encuesta), se crea igual y queda el aviso de siempre.
+  const alDia = useQuienRespondioAlDia(estado, () => undefined);
+  const releer = recordatorio && paraActualizar(estado).puede;
 
   const crear = async () => {
     setCreando(true); setError("");
     try {
+      if (releer && !(await alDia.actualizar())) return;
       await apiCrearBorrador({
         campaign_id: estado.campaign_id,
         send_id: envio.send_id,
@@ -89,7 +96,7 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
             title={bloqueado || undefined}
             onClick={() => void crear()}
           >
-            <FilePen size={14} aria-hidden /> {creando ? "Creando" : vivo ? "Crear otro borrador" : "Crear el borrador"}
+            <FilePen size={14} aria-hidden /> {alDia.actualizando ? "Leyendo quién respondió" : creando ? "Creando" : vivo ? "Crear otro borrador" : "Crear el borrador"}
           </PulsoButton>
         ) : null}
         {vivo && b?.edit_url ? (
@@ -101,7 +108,31 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
       {vivo && !enCamino && st === "save" ? (
         <p className="rec-ruta-nota">Crear otro deja el anterior en Mailchimp: bórralo allá si no lo usas.</p>
       ) : null}
-      {error ? <p className="rec-ruta-error" role="alert">{error}</p> : null}
+      {vivo && !enCamino && b?.mailchimp?.revision ? <RevisionDeMailchimpDelBorrador revision={b.mailchimp.revision} /> : null}
+      {releer && !enCamino ? <p className="rec-ruta-nota">Al crearlo, primero se vuelve a leer quién respondió.</p> : null}
+      {error || alDia.error ? <p className="rec-ruta-error" role="alert">{error || alDia.error}</p> : null}
     </li>
+  );
+}
+
+// M1 "Listo para salir": lo que Mailchimp revisa del borrador antes de dejarlo enviar, con sus palabras (vienen de
+// Mailchimp, en su idioma). Se lee al abrir este paso.
+function RevisionDeMailchimpDelBorrador({ revision }: { revision: RevisionDeMailchimp }) {
+  if (revision.listo && !revision.observaciones.length) {
+    return <p className="rec-ruta-nota is-listo">Mailchimp revisó el borrador: está listo para enviar.</p>;
+  }
+  return (
+    <div className="rec-ruta-revision-mc">
+      <p className="rec-ruta-nota">
+        {revision.listo ? "Mailchimp lo deja enviar, con estas observaciones:" : "Mailchimp no lo deja enviar todavía:"}
+      </p>
+      <ul>
+        {revision.observaciones.map((o, i) => (
+          <li key={`${o.titulo}-${i}`} className={o.tipo === "error" ? "is-error" : "is-aviso"}>
+            <b>{o.titulo}</b>{o.detalle ? `: ${o.detalle}` : ""}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
