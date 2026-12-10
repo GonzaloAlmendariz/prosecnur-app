@@ -6,10 +6,12 @@
 // libro, las frecuencias, los cruces y la ficha, y el motor apaga cada
 // indicador cuando cambia algo de lo que depende. Por eso apagado se dice
 // "Por generar". Base final, Script de réplica, Formulario final y Comparativo
-// no tienen un indicador que se apague: su fila no lleva estado (pedido E2 del
-// ADR 0144) en lugar de prometer uno que podría ser de un archivo viejo.
+// no tienen un indicador que se apague: se dan por generados cuando su archivo
+// está en Entregables/Procesamiento junto al proyecto, con la fecha del archivo
+// (decisión de Gonzalo del 2026-12-10); sin archivo, la fila no lleva estado.
 
 import type { SessionState } from "../../../api/core";
+import { fechaCorta } from "../../../lib/formatoFecha";
 import type { AnaliticaTabId } from "../../../lib/navegacion/catalogos/procesamiento";
 
 export type EntregableId =
@@ -72,9 +74,24 @@ const INDICADOR: Partial<Record<EntregableId, keyof SessionState>> = {
 
 /** El estado que el motor publica para la base activa; `null` si no publica uno que se apague. */
 export function estadoDeEntregable(id: EntregableId, state: SessionState | null): EstadoDeEntregable {
+  if (!state) return null;
   const indicador = INDICADOR[id];
-  if (!indicador || !state) return null;
+  if (!indicador) return archivoEnCarpeta(id, state) ? "generado" : null;
   return state[indicador] === true ? "generado" : "por-generar";
+}
+
+/** El archivo más reciente de este entregable en Entregables/Procesamiento junto al proyecto, si lo hay. */
+export function archivoEnCarpeta(id: EntregableId, state: SessionState | null): { archivo: string; fecha: string } | null {
+  const a = state?.entregables_en_carpeta?.[id];
+  return a && typeof a.archivo === "string" && typeof a.fecha === "string" ? a : null;
+}
+
+/** "Junto al proyecto, 9 dic": la línea de un entregable sin indicador que se reconoce por su archivo. */
+export function notaDeArchivo(id: EntregableId, state: SessionState | null): string | null {
+  if (INDICADOR[id]) return null;
+  const a = archivoEnCarpeta(id, state);
+  const fecha = a ? fechaCorta(a.fecha) : "";
+  return a && fecha ? `Junto al proyecto, ${fecha}` : null;
 }
 
 /** El rótulo de un estado; la lista y los archivos lo piden aquí para no decir cosas distintas. */
