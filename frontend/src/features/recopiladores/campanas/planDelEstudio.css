@@ -221,3 +221,19 @@
 .rec-efe-pista { flex: 1; height: 8px; border-radius: 4px; background: var(--pulso-surface-2); overflow: hidden; }
 .rec-efe-pista > i { display: block; height: 100%; border-radius: inherit; background: var(--pulso-primary); }
 .rec-efe-aporte-cifra { flex: none; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Conciliar con Mailchimp (DialogoConciliarMailchimp.tsx): una fila por campaña, el selector a la derecha. */
+.rec-conc-lista { list-style: none; margin: 0; padding: 0; }
+.rec-conc-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  gap: var(--pulso-space-3);
+  align-items: center;
+  padding: var(--pulso-space-2) 0;
+  border-top: 1px solid var(--pulso-border);
+}
+.rec-conc-fila:first-child { border-top: 0; }
+.rec-conc-campana { display: flex; flex-direction: column; min-width: 0; }
+.rec-conc-campana b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-conc-detalle { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
+.rec-conc-error { color: var(--pulso-danger-fg); }

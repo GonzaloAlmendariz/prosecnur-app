@@ -54,4 +54,14 @@ export const PANEL_CALENDARIO_ENVIOS: PanelDeclarado = {
   clase: "dialogo",
 };
 
-export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS] as const;
+/**
+ * Conciliar a mano las campañas de Mailchimp de un público con su plan (Plan del estudio).
+ * `?panel=conciliar-mailchimp&foco=<público>` sobre la lista de campañas.
+ */
+export const PANEL_CONCILIAR_MAILCHIMP: PanelDeclarado = {
+  id: "conciliar-mailchimp",
+  label: "Conciliar con Mailchimp",
+  clase: "dialogo",
+};
+
+export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS, PANEL_CONCILIAR_MAILCHIMP] as const;
