@@ -363,6 +363,17 @@ test_that("si la entrega no cambió, sólo se pide la actividad nueva y se suma 
   expect_identical(snap2$envios$c1$aperturas_unicas, snap$envios$c1$aperturas_unicas)
 })
 
+test_that("con mucha actividad nueva se relee el envío entero en vez de pedir ficha por ficha", {
+  llamadas <- new.env(); llamadas$paths <- character(0)
+  local_mocked_bindings(.mc_http = .mcmt_http(llamadas), .mc_sleep = function(...) invisible(NULL))
+  previas <- .mcm_personas_vacias()
+  personas <- .mcm_actualizar_personas(.mcmt_key, "L1", "c1", previas, "2026-10-30T17:10:38Z", max_fichas = 1L)
+  expect_true("/reports/c1/sent-to" %in% llamadas$paths)
+  expect_false(any(grepl("^/lists/L1/members/", llamadas$paths)))
+  expect_identical(nrow(personas), 5L)
+  expect_identical(personas$clic[personas$token == "tk0001"], TRUE)
+})
+
 test_that("la lectura en paralelo de Mailchimp sale con timeout y connecttimeout en cada handle", {
   # Censo de transporte (test-api-http-transporte.R): un handle sin esperas acotadas cuelga el backend
   # entero, porque Plumber atiende en un solo hilo. `.mcm_http_varias` arma su propio handle por página.
