@@ -69,7 +69,7 @@ test_that("con reemplazo, la columna Origen llega llena: muestra primero, backup
   r <- collection_telefonica_plantilla(sid)
   path <- session_get(sid)$files[[r$file_id]]$path
   hoja <- openxlsx::read.xlsx(path, sheet = "Barrido", check.names = FALSE, sep.names = " ")
-  expect_identical(hoja$Origen, c("Muestra", "Muestra", "Muestra", "Backup", "Backup"))
+  expect_identical(hoja$Origen, c("Muestra", "Muestra", "Muestra", "Respaldo", "Respaldo"))
   # Sin reemplazo no hay columna Origen.
   collection_telefonica_config_put(sid, reemplazo = FALSE)
   r2 <- collection_telefonica_plantilla(sid)

@@ -79,8 +79,8 @@ test_that("una fila por titular y por caso de respaldo, con llaves únicas y la 
   expect_identical(b$Nombre, marco$Nombre[fila])
   # Origen: la muestra primero y el respaldo al final; la cola de campo vacía.
   estado <- corrida$unidades$estado[match(b[["Código de usuario"]], corrida$unidades$id)]
-  expect_identical(b$Origen, ifelse(estado == "titular", "Muestra", "Backup"))
-  expect_true(all(diff(b$Origen == "Backup") >= 0))
+  expect_identical(b$Origen, ifelse(estado == "titular", "Muestra", "Respaldo"))
+  expect_true(all(diff(b$Origen == "Respaldo") >= 0))
   for (c in c("Status", "Intentos", "Fecha", "Observación")) expect_true(all(is.na(b[[c]])), info = c)
   expect_false("Teléfono de la encuesta" %in% names(b))  # apagada por defecto (ADR 0155 §4)
 })
@@ -147,7 +147,7 @@ test_that("Responsable sale del reparto por cuota: cargas, cuota sin operadores,
   norte <- table(m$Responsable[m$Región == "Norte"])
   expect_identical(as.integer(norte[["Operador 4"]]), as.integer(round(n_norte * 2 / 3)))
   # El respaldo va sin Responsable.
-  expect_true(all(is.na(b$Responsable[b$Origen == "Backup"])))
+  expect_true(all(is.na(b$Responsable[b$Origen == "Respaldo"])))
   control <- .mbb_leer(sid, r, "Control", colNames = FALSE)
   control <- stats::setNames(control[[2]], control[[1]])
   expect_identical(unname(control[["reparto_variable_cuota"]]), "Región")

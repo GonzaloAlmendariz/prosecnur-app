@@ -103,7 +103,7 @@ test_that("T12–T15: reemplazo al final, rótulo de la observación, columnas s
   expect_true("Teléfono 4" %in% cab)
   # T12: la cola contigua, la observación con su rótulo y el reemplazo al final.
   expect_identical(utils::tail(cab, 8), c("Responsable", "Status", "Intentos", "Fecha", "Observaciones",
-                                          "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?"))
+                                          "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el respaldo?"))
   # T14: la sensible se declara en la respuesta y en Control.
   expect_identical(unlist(r$sensibles), "Estatus Legal")
   control <- openxlsx::read.xlsx(l$path, sheet = "Control", colNames = FALSE)

@@ -219,3 +219,12 @@ test_that("mixto entre pestañas: un bloque y lado a lado dan el mismo Origen si
   expect_identical(as.integer(table(todo$Origen)[c("Muestra", "Backup")]), c(9L, 11L))
   expect_true(all(nzchar(todo$Origen)))
 })
+
+test_that("el libro de Material escribe «Respaldo» y los libros viejos «Backup»: los dos son reserva", {
+  expect_identical(
+    .monitoreo_sheets_origen_roles(c("Muestra", "Respaldo", "Backup", "respaldos", "")),
+    c("titular", "reserva", "reserva", "reserva", "")
+  )
+  df <- data.frame(Origen = c("Muestra", "Respaldo", "Muestra"), Nombre = c("a", "b", "c"))
+  expect_identical(.monitoreo_sheets_origen_columna(df), "Origen")
+})

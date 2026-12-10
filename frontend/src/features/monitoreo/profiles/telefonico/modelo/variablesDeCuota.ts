@@ -38,7 +38,7 @@ export function esColumnaDeIdentidad(variable: VariableCandidata) {
 }
 
 /** Columnas que lleva la operación del barrido, no el diseño: se ofrecen al final. */
-const PATRON_OPERATIVO = /(responsable|encuestador|supervisor|operador|estado|status|intentos?|fecha|hora|origen|backup|reemplaz|observaci|comentario|resultado)/i;
+const PATRON_OPERATIVO = /(responsable|encuestador|supervisor|operador|estado|status|intentos?|fecha|hora|origen|backup|respaldo|reemplaz|observaci|comentario|resultado)/i;
 
 const PREFERIDAS = ["sede", "distrito", "dim_segmento", "segmento", "dim_actor"];
 
