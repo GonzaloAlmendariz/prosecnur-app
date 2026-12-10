@@ -35,6 +35,9 @@ import { CargaDeCodificar, CargaDePreguntas } from "./codificar/CargaDeCodificar
 import { useAvancesNumericos } from "./codificar/useAvancesNumericos";
 import { useVistaCodificar } from "./tabla/vistaCodificarStore";
 import { tipoResultanteActivo } from "./codificar/tipoResultante";
+import { madreDelOtro } from "./codificar/opcionesDeLaPregunta";
+import type { ResultadoDeUnir } from "./codificar/unirOtroConSuPregunta";
+import { toast } from "../../components/toasterStore";
 import { useAvances, useCargarAvances } from "./avanceStore";
 import { estadoDeAvance, porcentajeDeAvance, type AvanceDeCodificacion } from "./avanceDeCodificacion";
 import "./codificar/codificar.css";
@@ -272,9 +275,21 @@ export function CodificarWizard({ onBackToOrganizar, baseActual }: Props) {
       ),
     });
   }
+  // Un "Otro" unido desde Codificar: la lista se relee (el texto pasa a ir dentro de su pregunta) y se sigue en la cerrada.
+  const alUnirOtro = async (madre: PreguntaAbierta, resultado: ResultadoDeUnir) => {
+    await cargar();
+    setActiveParent(madre.parent);
+    const nombre = sinEnfasis(questionLabel(madre));
+    const trasladados = resultado.trasladados === 1 ? " Su código pasó con ella." : resultado.trasladados > 1 ? ` Sus ${formatoConteo(resultado.trasladados)} códigos pasaron con ella.` : "";
+    if (resultado.faltaOpcionOtro) toast.info(`Unida a "${nombre}".${trasladados} Falta indicar en Preguntas cuál opción es "Otro".`);
+    else toast.info(`Unida a "${nombre}": sus opciones ya están en Códigos.${trasladados}`);
+  };
+
   return (
     <CodificadorPane
       p={activePregunta}
+      todas={data}
+      onUnirOtro={alUnirOtro}
       marco={marco}
       onAvanceNumerico={numericas.poner}
       onPrev={gotoPrev}
@@ -292,8 +307,10 @@ function tipoDeOrigen(arq: ReturnType<typeof arquetipoOf>): TipoDePregunta {
   return "texto";
 }
 
-function CodificadorPane({ p, marco, onAvanceNumerico, onPrev, onNext, prevLabel, nextLabel }: {
+function CodificadorPane({ p, todas, onUnirOtro, marco, onAvanceNumerico, onPrev, onNext, prevLabel, nextLabel }: {
   p: PreguntaAbierta;
+  todas: readonly PreguntaAbierta[];
+  onUnirOtro: (madre: PreguntaAbierta, resultado: ResultadoDeUnir) => Promise<void>;
   marco: MarcoDeCodificar;
   onAvanceNumerico: (parent: string, avance: AvanceDeCodificacion) => void;
   onPrev: () => void;
@@ -389,5 +406,15 @@ function CodificadorPane({ p, marco, onAvanceNumerico, onPrev, onNext, prevLabel
   }
   if (arq === "auto") return ancha(<IntegerCodificador key={p.parent} parent={p.parent} onAvance={alAvanzarNumerica} />);
   if (conModo && modo === "agrupar") return ancha(<AgruparCategoriasCodificador key={p.parent} parent={p.parent} />);
-  return <RespuestasCodificador key={p.parent} parent={p.parent} marco={marco} cabeceraDePregunta={cabeceraDePregunta} />;
+  // El texto de un "Otro" sin su pregunta: el panel de códigos ofrece unirlo para usar las opciones que ya tiene.
+  const madre = madreDelOtro(p, todas);
+  return (
+    <RespuestasCodificador
+      key={p.parent}
+      parent={p.parent}
+      marco={marco}
+      cabeceraDePregunta={cabeceraDePregunta}
+      unirOtro={madre ? { texto: p, madre, onUnida: onUnirOtro } : undefined}
+    />
+  );
 }
