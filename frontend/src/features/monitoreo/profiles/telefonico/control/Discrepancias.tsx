@@ -191,7 +191,7 @@ export function Discrepancias({
                   * Kobo: en dos columnas, a 1280 las dos cabeceras se salían de
                   * su celda y los nombres quedaban en «Fabio In…». */}
                 <th scope="col" title="Responsable en la hoja y, debajo, el operador del envío si es otro">Responsable</th>
-                <th scope="col">Decisión</th>
+                <th scope="col" title="Cómo cuenta el caso hasta que el supervisor decida">Mientras tanto</th>
               </tr>
             </thead>
             <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>

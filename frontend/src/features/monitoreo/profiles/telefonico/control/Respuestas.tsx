@@ -156,7 +156,7 @@ export function Respuestas({
                 <th scope="col">{segmento}</th>
                 <th scope="col">Envío</th>
                 <th scope="col">Duración</th>
-                <th scope="col">Llave</th>
+                <th scope="col">Código personal</th>
                 <th scope="col">La hoja dice</th>
                 <th scope="col">Responsable</th>
                 <th scope="col">Marca</th>

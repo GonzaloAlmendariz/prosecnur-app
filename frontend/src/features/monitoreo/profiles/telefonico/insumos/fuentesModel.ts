@@ -105,7 +105,7 @@ export function columnasQueSeLeen(
   const filas: ColumnaQueSeLee[] = [];
   const llave = state?.config?.monitoreo_profile?.key_rules;
   if (llave?.universe_fields?.length) {
-    filas.push({ pieza: "Universo y barrido", dato: "llave", rotulo: rotuloDeDato("llave") ?? "Llave del caso", columna: String(llave.universe_fields[0]), declarada: true });
+    filas.push({ pieza: "Universo y barrido", dato: "llave", rotulo: rotuloDeDato("llave") ?? "Código personal", columna: String(llave.universe_fields[0]), declarada: true });
   }
   ([["Universo", contrato.universe], ["Barrido", contrato.sweep], ["Respuestas", contrato.platform]] as const).forEach(([pieza, slot]) => {
     const dimensiones = new Map<string, string>();

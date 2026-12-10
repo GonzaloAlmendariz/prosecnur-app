@@ -5,7 +5,7 @@ import { avisoDeColumnasQueFaltan, filasDeColumnas } from "./columnasLeidasModel
 import type { ColumnaQueSeLee } from "./fuentesModel";
 
 const esperadas: ColumnaQueSeLee[] = [
-  { pieza: "Universo y barrido", dato: "llave", rotulo: "Llave del caso", columna: "CodPulso", declarada: true },
+  { pieza: "Universo y barrido", dato: "llave", rotulo: "Código personal", columna: "CodPulso", declarada: true },
   { pieza: "Universo", dato: "telefono", rotulo: "Teléfono", columna: "", declarada: false },
   { pieza: "Universo", dato: "cuota:Región", rotulo: "Cuota (Región)", columna: "Región", declarada: true },
   { pieza: "Barrido", dato: "responsable", rotulo: "Responsable", columna: "", declarada: false },

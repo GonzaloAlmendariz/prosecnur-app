@@ -894,7 +894,7 @@ function AcreditacionCanonicalModelWorkbench({
           {isPhoneModel ? (
             <>
               <AcreditacionActorDashboardTile label="Variable rectora" value={phoneQuotaVariable ? phoneQuotaVariableLabel(phoneQuotaVariable) : "Pendiente"} hint={`${fmt(phoneQuotaEditorRows.length)} categorías`} tone={phoneQuotaVariable ? "ready" : "warning"} />
-              <AcreditacionActorDashboardTile label="Base telefónica" value={fmt(phoneQuotaBaseTotal || totals.universe)} hint="casos con CodPulso" tone={phoneQuotaBaseTotal || totals.universe ? "ready" : "warning"} />
+              <AcreditacionActorDashboardTile label="Base telefónica" value={fmt(phoneQuotaBaseTotal || totals.universe)} hint="casos con código personal" tone={phoneQuotaBaseTotal || totals.universe ? "ready" : "warning"} />
               <AcreditacionActorDashboardTile label="Objetivo Kobo" value={phoneQuotaMetaTotal ? fmt(phoneQuotaMetaTotal) : "S/M"} hint="efectivas filtradas" tone={phoneQuotaMetaTotal ? "target" : "warning"} />
               <AcreditacionActorDashboardTile label="Categorías" value={fmt(phoneQuotaEditorRows.length)} hint={phoneQuotaVariable ? `metas por ${phoneQuotaVariableLabel(phoneQuotaVariable).toLowerCase()}` : "define variable"} tone={phoneQuotaEditorRows.length ? "ready" : "warning"} />
             </>
@@ -1081,7 +1081,7 @@ function AcreditacionPhoneModelReadingPanel({
         <i aria-hidden="true" />
         <span><em>Avance</em><strong>{quotaEffectiveTotal ? `${fmt(quotaEffectiveTotal)} efectivas` : "ritmo efectivo"}</strong><small>diario y cuotas</small></span>
         <i aria-hidden="true" />
-        <span><em>Llamadas</em><strong>{comparisonRows ? "CodPulso" : "cruce pendiente"}</strong><small>estado tel. individual</small></span>
+        <span><em>Llamadas</em><strong>{comparisonRows ? "Código personal" : "cruce pendiente"}</strong><small>estado tel. individual</small></span>
         <i aria-hidden="true" />
         <span><em>Reporte</em><strong>{scheduleWindow}</strong><small>{reportWeekdayLabel}</small></span>
       </div>
@@ -4710,7 +4710,7 @@ function AcreditacionPhoneSupervisionTimeControl({ model }: { model: Acreditacio
               <div className="mon-phone-time-case-list">
                 <div className="mon-phone-time-case-row is-head" aria-hidden="true">
                   <span>Clasificación</span>
-                  <span>CodPulso</span>
+                  <span>Código personal</span>
                   <span>Fecha</span>
                   <span>Duración</span>
                   <span>Responsable / sede</span>
@@ -4719,7 +4719,7 @@ function AcreditacionPhoneSupervisionTimeControl({ model }: { model: Acreditacio
                 {group.cases.map((item) => (
                   <article key={item.id} className={`mon-phone-time-case-row is-${item.tone}${item.alert ? " has-alert" : ""}`}>
                     <span className="mon-phone-time-case-status"><Clock3 size={12} /> {item.category}</span>
-                    <strong>{item.code || "Sin CodPulso"}</strong>
+                    <strong>{item.code || "Sin código personal"}</strong>
                     <span>{item.date ? phoneTimeDateLabel(item.date) : "Sin fecha"}</span>
                     <b>{item.duration || "Sin dato"}</b>
                     <span>{phoneTimeCaseContextLabel(item)}</span>
@@ -5178,7 +5178,7 @@ function AcreditacionPhonePendingInsistence({
                             {/* Sin nombre en la base, `name` ya es el CodPulso:
                                 repetirlo abajo era decir dos veces lo mismo. */}
                             <em>{[
-                              item.code && item.code !== item.name ? `CodPulso ${item.code}` : "",
+                              item.code && item.code !== item.name ? `Código personal ${item.code}` : "",
                               item.dateLabel,
                             ].filter(Boolean).join(", ") || "sin fecha"}</em>
                           </div>
@@ -5365,7 +5365,7 @@ function phoneCodPulsoDifferenceParts(comparison: Pick<PhonePlatformComparisonTo
     parts.push(`${fmt(comparison.phoneWithoutPlatform)} tel. efectivas sin Kobo`);
   }
   if (comparison.withoutCode) {
-    parts.push(`${fmt(comparison.withoutCode)} sin CodPulso`);
+    parts.push(`${fmt(comparison.withoutCode)} sin código personal`);
   }
   if (!parts.length && comparison.mismatch) parts.push(`${fmt(comparison.mismatch)} diferencias`);
   return parts;
@@ -5376,12 +5376,12 @@ export function phoneCodPulsoDifferenceHint(comparison: Pick<PhonePlatformCompar
   const parts: string[] = [];
   if (comparison.platformWithoutPhone) parts.push(`${fmt(comparison.platformWithoutPhone)} Kobo con telefono pendiente`);
   if (comparison.phoneWithoutPlatform) parts.push(`${fmt(comparison.phoneWithoutPlatform)} tel. sin Kobo`);
-  if (comparison.withoutCode) parts.push(`${fmt(comparison.withoutCode)} sin CodPulso`);
+  if (comparison.withoutCode) parts.push(`${fmt(comparison.withoutCode)} sin código personal`);
   return parts.length ? parts.join(", ") : `${fmt(comparison.mismatch)} diferencias`;
 }
 
 export function phoneCodPulsoDifferenceSentence(comparison: Pick<PhonePlatformComparisonTotals, "mismatch" | "phoneWithoutPlatform" | "platformWithoutPhone" | "withoutCode" | "total">) {
-  if (!comparison.mismatch) return comparison.total ? "Las efectivas telefonicas coinciden con Kobo por CodPulso individual." : "Todavia no hay efectivas telefonicas que cruzar con Kobo.";
+  if (!comparison.mismatch) return comparison.total ? "Las efectivas telefonicas coinciden con Kobo por código personal." : "Todavia no hay efectivas telefonicas que cruzar con Kobo.";
   return `${phoneCodPulsoDifferenceParts(comparison).join("; ")}.`;
 }
 
@@ -5611,7 +5611,7 @@ function AcreditacionPhonePlatformComparison({ rows }: { rows: Array<Record<stri
     <article className="mon-phone-ops-card mon-phone-ops-card--platform-match" aria-label="Comparación CodPulso entre barrido y Kobo">
       <header className="mon-phone-ops-head">
         <div>
-          <span>CodPulso</span>
+          <span>Código personal</span>
           <strong>Lo registrado en la hoja contra lo entrevistado</strong>
           <small>Kobo define las efectivas; el barrido confirma o queda pendiente por código individual.</small>
         </div>
