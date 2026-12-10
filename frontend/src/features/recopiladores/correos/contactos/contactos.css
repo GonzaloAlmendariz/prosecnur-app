@@ -915,3 +915,26 @@ button.rec-contactos-dist-fila.is-on {
 .rec-contactos-izq > .rec-contactos-a-monitoreo {
   margin: 0;
 }
+
+/* ADR 0161: la lista importada vive en Contactos, sobre el enlace personal, en la columna derecha. */
+.rec-contactos-der {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.rec-lista-botones {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-1);
+}
+
+.rec-lista-importar {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}

@@ -5,7 +5,6 @@ import type { EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { ArrowRight, ListChecks, Users } from "../../../../vendor/lucide-react";
-import { PANEL_CORREO_DESTINATARIOS } from "../panelesCorreos";
 import type { IrA } from "./tipos";
 
 type Props = { estado: EstadoDeLaRuta; irA: IrA };
@@ -39,7 +38,7 @@ export function PasoContactos({ estado, irA }: Props) {
         La etiqueta del público es el actor de la campaña: todos sus contactos la reciben y cada envío va solo a ella.
       </p>
       <div className="rec-ruta-acciones">
-        <PulsoButton variant={c.importados ? "secondary" : "primary"} size="sm" onClick={() => irA("preparacion", "editor", PANEL_CORREO_DESTINATARIOS.id, { abrirSelectorDeLista: true })}>
+        <PulsoButton variant={c.importados ? "secondary" : "primary"} size="sm" onClick={() => irA("preparacion", "contactos", undefined, { abrirSelectorDeLista: true })}>
           <Users size={14} aria-hidden /> {c.importados ? "Cambiar la lista" : "Importar la lista"}
         </PulsoButton>
         <PulsoButton variant="secondary" size="sm" onClick={() => irA("preparacion", "reglas")}>
