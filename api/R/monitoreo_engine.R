@@ -341,7 +341,7 @@
 .monitoreo_allowed_source_roles <- function() {
   c(
     "universo", "barrido", "respuestas", "avance_interno", "reporte_cliente",
-    "hoja_ruta", "ocurrencias_campo",
+    "hoja_ruta", "ocurrencias_campo", "auditoria", # auditoria: formulario de control de campo (xlsform_control_contrato.R)
     # Los tres papeles del libro operativo de aulas. `parte_campo` y no
     # "campo": ver la nota en `.monitoreo_source_role()`.
     "agendamiento", "parte_campo", "control", "supervision" # supervision: hoja de rellamadas del telefónico (monitoreo_supervision_estratificada.R)
@@ -383,7 +383,7 @@
     parte_campo = "parte_campo",
     partecampo = "parte_campo",
     aplicacion = "parte_campo",
-    control = "control", supervision = "supervision",
+    control = "control", supervision = "supervision", auditoria = "auditoria", control_campo = "auditoria",
     ""
   )
   if (!nzchar(role)) {

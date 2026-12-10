@@ -9,6 +9,7 @@ import { construirTableroDeConexiones } from "./conexionesTablero";
 import { MuestraDeCampo, TablaDeConexiones } from "./FuenteDeConexion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { useMuestraEnviada } from "./useMuestraEnviada";
+import { PanelConectarFuente } from "../../../fuentes/PanelConectarFuente";
 import "./insumos.css";
 import "./conexiones.css";
 
@@ -32,6 +33,7 @@ function ConexionesTabImpl({
   onTraerNuevas,
   onTraerTodo,
   onAdministrar,
+  onStateChange,
 }: {
   reports: MonitoreoTerritorialDashboard | null;
   avance?: MonitoreoTerritorialDashboard | null;
@@ -42,12 +44,25 @@ function ConexionesTabImpl({
   onTraerNuevas?: () => void;
   onTraerTodo?: () => void;
   onAdministrar: () => void;
+  onStateChange?: (state: MonitoreoState) => void;
 }) {
   const porCuotas = useEnvioPorCuotas();
   const modelo = useMemo(() => construirConexiones(state, reports, phase, { avance, consultas }, porCuotas), [avance, consultas, phase, porCuotas, reports, state]);
   const tablero = useMemo(() => construirTableroDeConexiones(modelo), [modelo]);
   const navigate = useNavigate();
   const muestraEnviada = useMuestraEnviada(`${phase}:${reports?.generated_at ?? ""}`);
+  // El panel guiado: ofrece los formularios del estudio (encuesta de la fase y el consolidado de control) antes que la
+  // dirección pegada. La consola de "Releer ficha o cambiar formulario" queda para lo que el panel no hace.
+  const conectar = (secundario: boolean) => (
+    <PanelConectarFuente
+      sources={state?.sources ?? []}
+      familia="territorial"
+      actoresSugeridos={[]}
+      fase={phase}
+      secundario={secundario}
+      onStateChange={onStateChange}
+    />
+  );
 
   if (!modelo.conFuenteDeCampo) {
     return (
@@ -59,9 +74,7 @@ function ConexionesTabImpl({
             icono={<PlugZap size={18} />}
             titulo="Sin formulario de Kobo para la fase Campo"
             descripcion="Conecta el formulario de Kobo de la fase para leer sus respuestas."
-            accion={
-              <button data-estilo-propio type="button" className="mon-ins-boton is-primario" onClick={onAdministrar}>Conectar Kobo</button>
-            }
+            accion={conectar(false)}
           />
         </div>
       </section>
@@ -82,6 +95,7 @@ function ConexionesTabImpl({
         onTraerNuevas={onTraerNuevas}
         onTraerTodo={onTraerTodo}
         onAdministrar={onAdministrar}
+        conectar={conectar(true)}
       />
       <MuestraDeCampo
         cifras={tablero.muestra}

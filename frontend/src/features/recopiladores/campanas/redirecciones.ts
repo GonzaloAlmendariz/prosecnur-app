@@ -18,7 +18,7 @@ import { SECCION_SEGUIMIENTO, resolverPestanaDeSeguimiento, type PestanaDeSeguim
 import { resolverSeccionSupervision } from "../supervision/navegacionSupervision";
 import { resolverSeccionTelefonica } from "../telefonica/navegacionTelefonica";
 import { resolverSeccionTerritorial } from "../territorial/navegacionTerritorial";
-import { PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
+import { PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
 import {
   ID_CAMPANA_AULAS,
   campanaAulasNaciente,
@@ -68,6 +68,7 @@ export const PANEL_CAMPANAS_LEGADO = "correo-campanas";
 export const PANELES_DE_LA_LISTA: readonly string[] = [
   PANEL_NUEVA_CAMPANA_ID,
   PANEL_RENOMBRAR_CAMPANA.id,
+  PANEL_FORMULARIOS_CONTROL.id,
   "correo-campana-borrar",
   "correo-hermanas",
   "correo-importar",
@@ -247,6 +248,8 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
   if (panel === PANEL_CAMPANAS_LEGADO) return aLaLista(entrada, PANEL_NUEVA_CAMPANA_ID);
   // "Nueva campaña" vive en la lista: pedido dentro de una campaña, se abre sobre la lista (B17).
   if (panel === PANEL_NUEVA_CAMPANA_ID) return aLaLista(entrada, PANEL_NUEVA_CAMPANA_ID);
+  // "Formularios de control" también vive en la lista; es adonde vuelve Formularios tras armar uno.
+  if (panel === PANEL_FORMULARIOS_CONTROL.id) return aLaLista(entrada, PANEL_FORMULARIOS_CONTROL.id);
 
   const modo = limpio(entrada.modo).toLowerCase();
   if (limpio(entrada.seccion).toLowerCase() === SECCION_SEGUIMIENTO && (!modo || modo === "correo")) {

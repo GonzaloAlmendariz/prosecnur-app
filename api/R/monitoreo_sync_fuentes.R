@@ -59,7 +59,8 @@ monitoreo_fuentes_avance <- function(sources = list(), family = "", candidatas =
       if (identical(kind, "google_sheets")) {
         return(role %in% c("universo", "barrido") || !nzchar(role))
       }
-      return(identical(kind, "kobo") &&
+      # Un formulario de control (auditoria) tiene asset de Kobo pero no son respuestas: no entra al avance.
+      return(identical(kind, "kobo") && !identical(role, "auditoria") &&
         (identical(role, "respuestas") || !nzchar(role) ||
           nzchar(.monitoreo_scalar(src$asset_uid, ""))))
     }
