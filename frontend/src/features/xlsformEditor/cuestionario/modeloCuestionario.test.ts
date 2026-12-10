@@ -172,3 +172,19 @@ describe("filtro de opciones en la vista", () => {
     expect(filtradaPor("", etq)).toBeNull();
   });
 });
+
+describe("preguntas sueltas después de la última sección", () => {
+  test("abren su propio bloque y no suman a la última sección", () => {
+    const conSueltas: BuilderNode[] = [
+      ...outline,
+      nodo(7, "p9_recod", "select_one", { sectionId: "root" }),
+    ];
+    const doc = armarDocumento({ outline: conSueltas } as unknown as BuilderStructure, catalogos, [matriz]);
+    expect(doc.map((s) => [s.rotulo, s.preguntas])).toEqual([
+      ["Inicio del formulario", 0],
+      ["Pag1", 4],
+      ["Fuera de toda sección", 1],
+    ]);
+  });
+});
+

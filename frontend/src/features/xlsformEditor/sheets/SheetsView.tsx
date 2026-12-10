@@ -220,7 +220,7 @@ export function SheetsView({
               title={`${tabHelp.detail} Hoja "${tabHelp.code}" del archivo.`}
             >
               {tabHelp.label}
-              <span className="pulso-xfs-tab-count">
+              <span className="pulso-xfs-tab-count" aria-label={`${workbook[tab]?.rows.length ?? 0} filas`}>
                 {workbook[tab]?.rows.length ?? 0}
               </span>
             </button>
