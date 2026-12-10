@@ -7,6 +7,7 @@ import { COLUMNAS, conteoPor, dibujarFlujo, esSinRespuesta, flujoDeRespuestas, r
 import "../../avance/avance.css";
 import "./cruce.css";
 import { enlacesDeRespuestas, esRespuestaRecibida } from "./respuestasModelo";
+import { internalCaseResponseStateValue } from "../../../../internalQueries";
 import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
 import { PestanaSinContenido, VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
 
@@ -147,7 +148,10 @@ export function Cruce({ consultas }: { consultas: MonitoreoInternalQueries }) {
     const rotulo = String(caso.primary_identity_label ?? "");
     return ROTULO_DE_LLAVE[rotulo] ?? rotulo;
   }), [personas]);
+  // Un rechazo trae su código y "cruza" con el padrón, pero no suma al avance: va en su propia fila para que
+  // "Cruzó por código personal" cuente lo mismo que Por resolver (M3 del mapa de Monitoreo).
   const cruce = useMemo(() => conteoPor(personas.filter((caso) => String(caso.base_result ?? "").toLowerCase().startsWith("cruz")), (caso) => {
+    if (internalCaseResponseStateValue(caso) === "refusal") return "Rechazó la encuesta, no suma";
     const valor = String(caso.base_result ?? "");
     return valor === "Cruzó" ? "Cruzó por código personal" : valor;
   }), [personas]);
