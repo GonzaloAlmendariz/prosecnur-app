@@ -13,8 +13,10 @@
 # y asigna a cada destinatario el token del estudio; ni el correo ni su
 # `email_id` se guardan en el snapshot.
 #
-# Un destinatario cuyo correo no está en ninguna lista del estudio conserva el
-# token leído (estudios sin listas en la app, o contactos cargados por fuera).
+# Las listas valen aunque los contactos se hayan cargado directo en Mailchimp:
+# si la lista importada en la campaña trae la columna del enlace o del token,
+# de ahí sale el token de cada correo. Un destinatario cuyo correo no está en
+# ninguna lista del estudio conserva el token leído.
 # =============================================================================
 
 #' Correo (MD5 en minúsculas, como el `email_id` de Mailchimp) -> token del estudio, de todas las listas de
@@ -27,13 +29,44 @@
   out <- character(0)
   for (c in campanas) {
     store <- tryCatch(.cmail_recipients_load(session, .cmail_one(c$campaign_id)), error = function(e) NULL)
-    tk <- if (is.list(store)) store$tokens %||% character(0) else character(0)
-    tk <- tk[nzchar(names(tk)) & !is.na(tk) & nzchar(tk)]
+    if (!is.list(store)) next
+    # Primero los tokens que generó la app; después, los que trae la lista importada (la de los contactos que se
+    # cargaron directo en Mailchimp, con su columna de enlace o de token).
+    tk <- c(store$tokens %||% character(0), .mcm_tokens_de_la_lista(store))
+    tk <- tk[!is.na(names(tk)) & nzchar(names(tk)) & !is.na(tk) & nzchar(tk)]
+    tk <- tk[!duplicated(tolower(trimws(names(tk))))]
     if (!length(tk)) next
     hash <- as.character(openssl::md5(tolower(trimws(names(tk)))))
     out <- c(out, stats::setNames(unname(tk), hash))
   }
   out[!duplicated(names(out))]
+}
+
+#' Correo -> token desde las columnas de la lista importada: la columna (que no sea la del correo) donde la mayoría
+#' de las filas trae un enlace personal o un token con la forma de los de la app. Vacío si ninguna lo trae.
+#' @keywords internal
+.mcm_tokens_de_la_lista <- function(store) {
+  filas <- store$rows
+  if (!is.data.frame(filas) || !nrow(filas)) return(character(0))
+  claves <- tryCatch(.cmail_contact_keys(store), error = function(e) NULL)
+  if (is.null(claves) || !any(claves$valid)) return(character(0))
+  token_de <- function(v) {
+    v <- trimws(as.character(v))
+    v[is.na(v)] <- ""
+    ifelse(grepl("^[A-Za-z0-9]{10}$", v), v, vapply(v, .mcm_token, character(1), USE.NAMES = FALSE))
+  }
+  cols <- setdiff(names(filas), c(store$mapping$email_column, store$mapping$name_column))
+  validas <- which(claves$valid)
+  muestra <- utils::head(validas, 200L)
+  mejor <- ""
+  mejor_n <- 0
+  for (col in cols) {
+    n <- mean(nzchar(token_de(filas[[col]][muestra])))
+    if (n >= 0.5 && n > mejor_n) { mejor <- col; mejor_n <- n }
+  }
+  if (!nzchar(mejor)) return(character(0))
+  tk <- token_de(filas[[mejor]][validas])
+  stats::setNames(tk, claves$key[validas])[nzchar(tk)]
 }
 
 #' ¿Los tokens guardados de un envío son los del estudio? Sin listas en la app no se puede saber: sí. Con listas,
@@ -59,4 +92,18 @@
   fuera <- tapply(actor_de_persona[con_token] == .MCM_FUERA, personas$campaign_id[con_token], mean)
   ajenos <- names(fuera)[fuera > 0.5]
   setdiff(ajenos, propios)
+}
+
+#' Aviso cuando muchos destinatarios quedan fuera del universo y el estudio no tiene una lista con correo y token
+#' de donde recuperar el token por correo. Dice qué hacer: importar la lista en Material de campo.
+#' @keywords internal
+.mcm_aviso_sin_lista <- function(modelo, session) {
+  fuera <- grepl("no están? en el universo de Monitoreo", unlist(modelo$avisos %||% list()))
+  if (!any(fuera)) return(list())
+  if (length(tryCatch(.mcm_tokens_por_correo(session), error = function(e) character(0)))) return(list())
+  list(paste(
+    "Si otro estudio comparte la audiencia, su carga pudo reescribir el token de estas fichas.",
+    "Para reconocer a cada destinatario por su correo, importa en Material de campo, en la campaña de correo de cada público,",
+    "la lista de contactos que se cargó en Mailchimp con su columna de enlace o de token, y vuelve a actualizar desde Mailchimp."
+  ))
 }
