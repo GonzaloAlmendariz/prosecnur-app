@@ -155,6 +155,15 @@ test_that("sin base analítica, resolver y fuente responden 409 E_TABLERO_SIN_BA
   expect_identical(f$json$error$code, "E_TABLERO_SIN_BASE")
 })
 
+test_that("un tablero sin bloques se resuelve vacío, sin base y sin error 500", {
+  sid <- session_create()
+  withr::defer(session_delete(sid))
+  r <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/resolver", body = list())
+  expect_identical(r$status, 200L)
+  expect_length(r$json$resultados, 0L)
+  expect_length(.tablero_bloques_por_id(list(paginas = list(list(id = "p1", bloques = list()))), character(0)), 0L)
+})
+
 # --- Caché --------------------------------------------------------------------------
 
 .tt_contador <- function(envir = parent.frame()) {

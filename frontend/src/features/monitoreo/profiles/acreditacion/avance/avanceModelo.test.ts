@@ -1,3 +1,4 @@
+import type { AcreditacionAdvanceCard } from "./tarjetasDeAvance";
 import { describe, expect, it } from "vitest";
 import {
   diaDeMetaCumplida,
@@ -64,6 +65,15 @@ describe("Avance de acreditación", () => {
     const ultimos = ultimosDias(serie);
     expect(ultimos.sinEfectivas).toBe(3);
     expect(ultimos.promedio7).toBe(450);
+  });
+
+  it("el total pasa la meta con un público rezagado: no es meta cumplida y faltan no compensa", () => {
+    const tarjeta = (actor: string, effective: number, meta: number) => ({ id: actor, actor, universe: 3000, effective, meta }) as unknown as AcreditacionAdvanceCard;
+    const totales = totalesDeAvance([tarjeta("Docentes", 90, 120), tarjeta("Administrativos", 150, 100), tarjeta("Egresados", 130, 100)]);
+    expect(totales.efectivas).toBeGreaterThan(totales.meta);
+    expect(proyeccion([], totales)).toEqual({ tipo: "falta-en-publicos", faltan: 30 });
+    const cumplidos = totalesDeAvance([tarjeta("Docentes", 120, 120), tarjeta("Administrativos", 150, 100)]);
+    expect(proyeccion([], cumplidos).tipo).toBe("cumplida");
   });
 
   it("efectivas por canal del público", () => {
