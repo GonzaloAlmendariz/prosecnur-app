@@ -94,6 +94,12 @@
     res <- tryCatch(.mc_http(method, url, key, body), error = function(e) e)
     last <- attempt == .MC_ATTEMPTS
     if (inherits(res, "error")) {
+      # Una página HTML en lugar de JSON: Mailchimp frenó las consultas por un rato (visto el
+      # 2026-12-10 tras una lectura larga, con HTTP 503). El texto del parser no le sirve a nadie.
+      if (last && grepl("<!DOCTYPE|<html", conditionMessage(res), ignore.case = TRUE)) {
+        stop_api(502, "E_MAILCHIMP_API",
+                 "Mailchimp frenó las consultas por un rato y respondió con una página en lugar de datos. Vuelve a leer en unos minutos.")
+      }
       if (last) {
         stop_api(502, "E_MAILCHIMP_API", paste("No se pudo conectar con Mailchimp:",
                                                gsub("[^[:space:]]+@[^[:space:]]+", "[correo]", conditionMessage(res))))

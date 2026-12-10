@@ -22,6 +22,11 @@ export type TotalesDeAvance = {
   meta: number;
   publicos: number;
   conMeta: number;
+  /**
+   * Lo que falta sumado por público sin compensar: el excedente de un público no
+   * cubre a otro. Es la cifra de la tarjeta del Inicio y de la hoja del cliente.
+   */
+  faltanSinCompensar?: number;
 };
 
 const ISO = /^\d{4}-\d{2}-\d{2}/;
@@ -54,6 +59,7 @@ export function totalesDeAvance(tarjetas: readonly AcreditacionAdvanceCard[]): T
     meta: suma((tarjeta) => tarjeta.meta ?? 0),
     publicos: tarjetas.length,
     conMeta: tarjetas.filter(tieneMeta).length,
+    faltanSinCompensar: suma((tarjeta) => (tieneMeta(tarjeta) ? Math.max(0, (tarjeta.meta ?? 0) - tarjeta.effective) : 0)),
   };
 }
 
@@ -70,6 +76,7 @@ export function diaDeMetaCumplida(serie: readonly DiaDeAvance[], meta: number): 
 export type Proyeccion =
   | { tipo: "cumplida"; fecha: string | null }
   | { tipo: "faltan"; faltan: number; ritmo: number; dias: number | null }
+  | { tipo: "falta-en-publicos"; faltan: number }
   | { tipo: "sin-meta" };
 
 /**
@@ -78,10 +85,16 @@ export type Proyeccion =
  */
 export function proyeccion(serie: readonly DiaDeAvance[], totales: TotalesDeAvance): Proyeccion {
   if (!(totales.meta > 0)) return { tipo: "sin-meta" };
-  if (totales.efectivas >= totales.meta) return { tipo: "cumplida", fecha: diaDeMetaCumplida(serie, totales.meta) };
+  const faltanPorPublico = totales.faltanSinCompensar ?? 0;
+  if (totales.efectivas >= totales.meta) {
+    // El total pasó la meta, pero un público rezagado no se cubre con el excedente
+    // de otro: no es "meta cumplida" mientras falte en alguno.
+    if (faltanPorPublico > 0) return { tipo: "falta-en-publicos", faltan: faltanPorPublico };
+    return { tipo: "cumplida", fecha: diaDeMetaCumplida(serie, totales.meta) };
+  }
   const ultimos = serie.slice(-7);
   const ritmo = ultimos.length ? ultimos.reduce((suma, dia) => suma + dia.efectivas, 0) / ultimos.length : 0;
-  const faltan = totales.meta - totales.efectivas;
+  const faltan = Math.max(totales.meta - totales.efectivas, faltanPorPublico);
   return { tipo: "faltan", faltan, ritmo, dias: ritmo > 0 ? Math.ceil(faltan / ritmo) : null };
 }
 
