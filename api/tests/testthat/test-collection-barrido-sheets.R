@@ -56,7 +56,7 @@ test_that("un documento vacío recibe las cuatro pestañas del libro, con la bas
   # Cinco casos: correlativo y Origen; el resto, vacío para que el analista pegue la base.
   expect_length(barrido, 6L)
   expect_identical(vapply(barrido[-1], function(f) f[[1]], ""), as.character(1:5))
-  expect_identical(vapply(barrido[-1], function(f) f[[match("Origen", cabecera)]], ""), c("Muestra", "Muestra", "Muestra", "Backup", "Backup"))
+  expect_identical(vapply(barrido[-1], function(f) f[[match("Origen", cabecera)]], ""), c("Muestra", "Muestra", "Muestra", "Respaldo", "Respaldo"))
   expect_true(all(vapply(barrido[-1], function(f) f[[match("Nombre", cabecera)]], "") == ""))
   # Sin Léeme (ADR 0155 §4): ningún pedido lo nombra.
   expect_false(any(vapply(valores, function(d) grepl("Léeme", d$range, fixed = TRUE), TRUE)))

@@ -34,7 +34,7 @@ describe("columnas del barrido", () => {
     expect(nombres(config().columnas)).toEqual([
       "Cod pulso", "Código proGres", "Origen", "Tanda", "Nombre", "Teléfono 1", "Teléfono 2", "Región", "Sexo", "Estatus Legal",
       "Responsable", "Status", "Intentos", "Fecha", "Observación",
-      "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?",
+      "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el respaldo?",
     ]);
     // "Teléfono de la encuesta" está apagada por defecto.
     expect(nombres(config().columnas)).not.toContain(TELEFONO_DE_LA_ENCUESTA);

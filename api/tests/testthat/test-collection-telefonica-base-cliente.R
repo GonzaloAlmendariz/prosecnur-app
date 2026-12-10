@@ -5,7 +5,7 @@
 .tbc_base <- function(n = 12L) {
   data.frame(
     `Código de usuario` = sprintf("C-%03d", seq_len(n)),
-    Origen = rep(c("Muestra", "muestra", "Respaldo", "BACKUP"), length.out = n),
+    Origen = rep(c("Muestra", "muestra", "Backup", "BACKUP"), length.out = n),
     Nombre = paste("Sintético", LETTERS[(seq_len(n) - 1L) %% 26L + 1L]),
     `Teléfono 1` = sprintf("+51 987-%03d-%03d", seq_len(n), seq_len(n)),
     `Teléfono 2` = rep("", n),
@@ -59,7 +59,7 @@ test_that("lee el Excel por nombre de columna y cuenta muestra y respaldo sin de
   expect_identical(names(v), c("Código de usuario", "Origen", "Nombre", "Teléfono 1", "Teléfono 2", "Región", "Sexo"))
   expect_identical(v[["Código de usuario"]], "C-001")
   expect_identical(v[["Origen"]], "Muestra")
-  expect_identical(r$vista_previa[[3]][["Origen"]], "Backup")
+  expect_identical(r$vista_previa[[3]][["Origen"]], "Respaldo")
   expect_false("Dato extra" %in% names(v))
   # El Excel subido sale del file store: sus filas quedan solo en la base del cliente.
   expect_false(any(vapply(session_get(sid)$files, function(m) identical(m$kind, "telefonica_base_cliente"), NA)))
@@ -235,7 +235,7 @@ test_that("la base de barrido sale de la base del cliente de la ronda en curso, 
   expect_false(any(grepl("extra", unlist(b), fixed = TRUE)))
   # Origen: muestra y respaldo según la base; el respaldo sin Responsable.
   muestra <- tolower(df$Origen[fila]) == "muestra"
-  expect_identical(b$Origen, ifelse(muestra, "Muestra", "Backup"))
+  expect_identical(b$Origen, ifelse(muestra, "Muestra", "Respaldo"))
   expect_true(all(is.na(b$Responsable[!muestra])))
   # Responsable del reparto por cuota: cada operador solo en su región.
   reg <- b$Región[muestra]; resp <- b$Responsable[muestra]

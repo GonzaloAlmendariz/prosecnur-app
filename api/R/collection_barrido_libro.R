@@ -117,7 +117,7 @@
 # Las columnas en el orden de siempre, con su grupo. `x` es la config o los parámetros de la plantilla: basta
 # con llave, reemplazo, telefonos, estratos, observacion y telefono_encuesta.
 # Editable (sin proteger): lo que llena el operador y las tres del reemplazo, que se llenan en campo cuando la
-# muestra de un estrato se agota ("¿Se reemplaza con el Backup?" la lee Monitoreo, monitoreo_telefonico_origen.R).
+# muestra de un estrato se agota ("¿Se reemplaza con el respaldo?" la lee Monitoreo, monitoreo_telefonico_origen.R).
 # Origen y Tanda, también del grupo reemplazo, siguen protegidas: las pone Material.
 .mbl_columnas_defecto <- function(x) {
   fila <- function(nombre, grupo, excluible = FALSE) {
@@ -298,7 +298,7 @@
   valida("Intentos", type = "whole", operator = "greaterThanOrEqual", value = 0)
   valida("Tanda", type = "whole", operator = "greaterThanOrEqual", value = 1)
   valida("Fecha", type = "date", operator = "greaterThanOrEqual", value = as.Date("2020-01-01"))
-  valida("¿Se reemplaza con el Backup?", type = "list", value = '"Sí,No"')
+  valida(.MBP_REEMPLAZO[[3]], type = "list", value = '"Sí,No"')
 
   # La fila de "Contactar después" resaltada entera; el Status que falta con Intentos o Fecha, en rojo suave.
   regla <- .mbl_formula_contactar(p, col$todas)

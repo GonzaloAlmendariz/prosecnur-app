@@ -68,7 +68,7 @@
   cuerpo <- matrix("", nrow = filas, ncol = length(cabecera))
   cuerpo[, match(.MBP_COD_PULSO, cabecera)] <- as.character(seq_len(filas))
   if (p$reemplazo && "Origen" %in% cabecera && (p$muestra + p$backup) > 0L) {
-    origen <- c(rep("Muestra", min(p$muestra, filas)), rep("Backup", max(0L, min(p$backup, filas - p$muestra))))
+    origen <- c(rep("Muestra", min(p$muestra, filas)), rep(.MBP_ORIGEN[[2]], max(0L, min(p$backup, filas - p$muestra))))
     cuerpo[seq_along(origen), match("Origen", cabecera)] <- origen
   }
   barrido <- rbind(cabecera, cuerpo)

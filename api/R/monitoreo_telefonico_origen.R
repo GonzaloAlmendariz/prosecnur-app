@@ -27,7 +27,7 @@
 # claves y no una columna propia.
 # =============================================================================
 
-.MONITOREO_ORIGEN_PATRON <- "origen|backup|reserva|titular|reemplaz|suplente|sustitu"
+.MONITOREO_ORIGEN_PATRON <- "origen|backup|respaldo|reserva|titular|reemplaz|suplente|sustitu"
 .MONITOREO_ORIGEN_MAX_VALORES <- 12L
 .MONITOREO_ORIGEN_SIN_DATO <- "Sin dato"
 
