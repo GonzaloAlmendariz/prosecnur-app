@@ -238,7 +238,10 @@
 }
 
 # Destinatarios de un envío con su token, entrega, apertura y clic.
-.mcm_leer_personas <- function(key, campaign_id, avance = NULL) {
+# `tokens_por_correo` (email_id de Mailchimp -> token del estudio, monitoreo_mailchimp_estudio.R): si el correo
+# está en una lista del estudio, manda ese token y no el que la ficha tiene hoy (otro estudio pudo reescribirlo).
+# El email_id solo se usa aquí: no se guarda.
+.mcm_leer_personas <- function(key, campaign_id, avance = NULL, tokens_por_correo = character(0)) {
   destinatarios <- .mcm_paginas(
     key, sprintf("/reports/%s/sent-to", campaign_id), "sent_to",
     fields = "sent_to.email_id,sent_to.status,sent_to.open_count,sent_to.merge_fields",
@@ -246,9 +249,13 @@
   )
   if (!length(destinatarios)) return(.mcm_personas_vacias())
   email_id <- vapply(destinatarios, function(d) .mcm_chr(d$email_id), character(1))
+  token <- vapply(destinatarios, function(d) .mcm_token_de_campos(d$merge_fields), character(1))
+  del_estudio <- unname(tokens_por_correo[email_id])
+  hay <- !is.na(del_estudio) & nzchar(email_id)
+  token[hay] <- del_estudio[hay]
   personas <- .mcm_df(list(
     campaign_id = rep(campaign_id, length(destinatarios)),
-    token = vapply(destinatarios, function(d) .mcm_token_de_campos(d$merge_fields), character(1)),
+    token = token,
     entrega = vapply(destinatarios, function(d) .mcm_chr(d$status, "sent"), character(1)),
     abrio = vapply(destinatarios, function(d) .mcm_int(d$open_count) > 0L, logical(1)),
     clic = rep(FALSE, length(destinatarios)),
@@ -302,7 +309,8 @@
 #' Lectura completa (worker, sin sesión). `previo` es el snapshot guardado: los
 #' envíos cuya firma no cambió se reutilizan tal cual.
 #' @keywords internal
-.mcm_leer <- function(key, list_id, previo = list(), report = function(...) invisible(NULL)) {
+.mcm_leer <- function(key, list_id, previo = list(), report = function(...) invisible(NULL),
+                      tokens_por_correo = character(0)) {
   report("campaigns", percent = 3, message = "Mailchimp: buscando los envíos de la audiencia...")
   campanas <- .mcm_campanas_enviadas(key, list_id)
   etiquetas <- .mcm_etiquetas(key, list_id)
@@ -324,7 +332,10 @@
     firma <- .mcm_firma(reporte)
     seg <- .mcm_segmento(campana, etiquetas)
     anterior <- previos[[id]]
-    tiene_previas <- !is.null(anterior) && any(previas_personas$campaign_id == id)
+    # Lo guardado de un envío cuyos tokens no son los del estudio (otro estudio reescribió la audiencia antes de
+    # esa lectura) no se reutiliza: se relee con los tokens por correo.
+    tiene_previas <- !is.null(anterior) && any(previas_personas$campaign_id == id) &&
+      .mcm_tokens_son_del_estudio(previas_personas$token[previas_personas$campaign_id == id], tokens_por_correo)
     reutiliza <- tiene_previas && identical(.mcm_chr(anterior$firma), firma)
     # Entrega igual y sólo se movieron aperturas o clics: se suma la actividad nueva
     # sin volver a bajar a todos los destinatarios (monitoreo_mailchimp_incremental.R).
@@ -348,13 +359,14 @@
     }
     if (incremental) {
       personas[[id]] <- .mcm_actualizar_personas(key, list_id, id, previas_personas[previas_personas$campaign_id == id, , drop = FALSE], desde,
+        tokens_por_correo = tokens_por_correo,
         avance = function(hecho, total) report("campaign", current = i, total = n, percent = base_pct,
           message = sprintf("Mailchimp: envío %d de %d · actividad nueva de %s personas", i, n, format(total, big.mark = ","))))
       bajas[[id]] <- if (.mcm_int(reporte$unsubscribed) > 0L) .mcm_leer_bajas(key, id) else NULL
       quejas[[id]] <- if (.mcm_int(reporte$abuse_reports) > 0L) .mcm_leer_quejas(key, id) else NULL
       next
     }
-    personas[[id]] <- .mcm_leer_personas(key, id, avance = function(hecho, total) {
+    personas[[id]] <- .mcm_leer_personas(key, id, tokens_por_correo = tokens_por_correo, avance = function(hecho, total) {
       report("campaign", current = i, total = n, percent = base_pct,
              message = sprintf("Mailchimp: envío %d de %d · %s de %s destinatarios", i, n,
                                format(hecho, big.mark = ","), format(total, big.mark = ",")))
@@ -390,6 +402,7 @@
 #' @keywords internal
 monitoreo_mailchimp_sync_job <- function(sid, input_path, progress_path = NULL) {
   .mc_job_run(input_path, progress_path, function(input, report) {
-    .mcm_leer(input$mc_key, input$list_id, previo = input$previo %||% list(), report = report)
+    .mcm_leer(input$mc_key, input$list_id, previo = input$previo %||% list(), report = report,
+              tokens_por_correo = input$tokens_por_correo %||% character(0))
   })
 }

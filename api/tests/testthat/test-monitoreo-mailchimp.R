@@ -106,6 +106,17 @@ test_that("la lectura usa sólo GET, guarda tokens y no correos, y reutiliza los
   guardado <- paste(capture.output(str(snap)), collapse = "\n")
   expect_false(grepl("@|\\be[1-5]\\b", guardado))
 
+  # Con las listas del estudio, el token sale del correo y no de la ficha (otro estudio la reescribió):
+  # e5 es del estudio aunque su ficha diga "ajeno99". El email_id no se guarda.
+  snap_correo <- .mcm_leer(.mcmt_key, "L1", tokens_por_correo = c(e5 = "tk0005"))
+  c1c <- snap_correo$personas[snap_correo$personas$campaign_id == "c1", ]
+  expect_identical(c1c$token, c("tk0001", "tk0002", "tk0003", "tk0004", "tk0005"))
+  expect_false(grepl("\\be[1-5]\\b", paste(capture.output(str(snap_correo)), collapse = "\n")))
+  # Una lectura guardada con tokens que no son del estudio se relee aunque el reporte no cambió.
+  llamadas$paths <- character(0)
+  .mcm_leer(.mcmt_key, "L1", previo = snap, tokens_por_correo = c(e1 = "zz1", e2 = "zz2", e3 = "zz3", e4 = "zz4", e5 = "zz5"))
+  expect_true(any(grepl("sent-to", llamadas$paths)))
+
   # Segunda lectura con los mismos reportes: no vuelve a bajar destinatarios.
   llamadas$paths <- character(0)
   snap2 <- .mcm_leer(.mcmt_key, "L1", previo = snap)
