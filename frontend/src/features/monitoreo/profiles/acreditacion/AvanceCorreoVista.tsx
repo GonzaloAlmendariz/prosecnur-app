@@ -39,6 +39,8 @@ export type AvanceCorreoVistaProps = {
   onActualizar: () => void;
   onReintentar: () => void;
   onPublico: (publico: string) => void;
+  /** Abre Configuración en Conexiones; sin él, el vacío solo dice dónde. */
+  onConectar?: () => void;
 };
 
 export function AvanceCorreoVista({
@@ -53,6 +55,7 @@ export function AvanceCorreoVista({
   onActualizar,
   onReintentar,
   onPublico,
+  onConectar,
 }: AvanceCorreoVistaProps) {
   const ids = useId();
   const estado = s.estado;
@@ -119,7 +122,8 @@ export function AvanceCorreoVista({
             tamano="normal"
             icono={<PlugZap size={18} />}
             titulo="Falta conectar Mailchimp"
-            descripcion="Agrega la clave de Mailchimp en Configuración › Conexiones y vuelve a esta pestaña."
+            descripcion="La clave de Mailchimp se guarda en Configuración › Conexiones, fuera del proyecto."
+            accion={onConectar ? <PulsoButton variant="primary" size="sm" onClick={onConectar}>Conectar Mailchimp</PulsoButton> : undefined}
           />
         </div>
       ) : null}
