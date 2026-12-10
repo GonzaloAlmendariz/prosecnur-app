@@ -27,6 +27,8 @@ import { apiMonitoreoAulasTablasConstruidas } from "../../api/monitoreoAulasTabl
 import { enumerar } from "../../lib/enumerar";
 import { GenerarEnFila } from "./entregas/GenerarEnFila";
 import { formatoDelNombre } from "../../components/entregables/archivoDesdeRespuesta";
+import { fechaConHora } from "../../lib/formatoFecha";
+import { huellaCorta } from "./origen";
 
 type Props = {
   payload: CollectionStatePayload | null;
@@ -175,12 +177,13 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
       >
         {receipt ? (
           <article className="rec-receipt">
-            <strong>Recibo firmado</strong>
+            {/* La fecha legible y las huellas cortas, como en Origen › Cadena de entrega: la huella entera va en el title. */}
+            <strong>Entrega registrada</strong>
             <dl>
-              <div><dt>Fecha</dt><dd>{receipt.handed_off_at}</dd></div>
+              <div><dt>Fecha</dt><dd title={receipt.handed_off_at}>{fechaConHora(receipt.handed_off_at) || receipt.handed_off_at}</dd></div>
               <div><dt>Revisión</dt><dd>{receipt.state_revision}</dd></div>
-              <div><dt>Plan</dt><dd title={receipt.plan_fingerprint}>{shortFingerprint(receipt.plan_fingerprint)}</dd></div>
-              <div><dt>Accesos</dt><dd title={receipt.deployment_fingerprint}>{shortFingerprint(receipt.deployment_fingerprint)}</dd></div>
+              <div><dt>Huella del plan</dt><dd title={receipt.plan_fingerprint}>{huellaCorta(receipt.plan_fingerprint)}</dd></div>
+              <div><dt>Huella de los accesos</dt><dd title={receipt.deployment_fingerprint}>{huellaCorta(receipt.deployment_fingerprint)}</dd></div>
             </dl>
             {/* El traspaso enlaza al que recibe: Material entrega y no hace seguimiento. */}
             <p className="rec-receipt-siguiente">
