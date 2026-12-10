@@ -29,12 +29,11 @@
   version <- tryCatch(as.character(utils::packageVersion("prosecnurapp")), error = function(e) NA_character_)
   dev <- requireNamespace("pkgload", quietly = TRUE) && isTRUE(pkgload::is_dev_package("prosecnurapp"))
   if (dev) {
-    ruta <- getNamespaceInfo(asNamespace("prosecnurapp"), "path")
-    fuentes <- sort(list.files(file.path(ruta, "R"), pattern = "\\.R$", full.names = TRUE))
-    sumas <- paste(basename(fuentes), unname(tools::md5sum(fuentes)), collapse = "\n")
-    f <- tempfile(); on.exit(unlink(f), add = TRUE); writeLines(sumas, f)
-    hash <- unname(tools::md5sum(f))
+    hash <- .jobs_huella_fuente(getNamespaceInfo(asNamespace("prosecnurapp"), "path"))
   } else {
+    # Instalado por el launcher desde una fuente (jobs_huella_fuente.R): es esa fuente, y lo dice con su huella.
+    marca <- .jobs_huella_instalada_cargada()
+    if (!is.na(marca)) return(list(version = version, origen = "fuente", hash = marca))
     d <- tryCatch(utils::packageDescription("prosecnurapp"), error = function(e) list())
     hash <- as.character(d$Packaged %||% d$Built %||% NA_character_)
   }
