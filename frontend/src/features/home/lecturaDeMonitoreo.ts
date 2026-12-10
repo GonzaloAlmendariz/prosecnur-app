@@ -1,4 +1,5 @@
 import type { ProjectOverview } from "../../api/client";
+import { decimalDelAvance, porcentajeDelAvance } from "../../lib/porcentajeDelAvance";
 
 /**
  * La lectura de avance de la tarjeta de Monitoreo (L20, Meta B): la cifra con
@@ -51,15 +52,13 @@ export function casosPorRevisar(hechos: HechosDeMonitoreo): number {
 }
 
 /**
- * El porcentaje de avance que se publica: entero y derivado del mismo par que
- * escribe la sub-línea (efectivas sobre meta), con aritmética exacta. Evita dos
- * redondeos para la misma cifra: 226 de 400 es 56.5 y se publica 57 %.
- * `(parte * 100) / total` y no `(parte / total) * 100`, que en coma flotante da
- * 56.49999 y redondea a 56.
+ * El porcentaje de avance que se publica: con un decimal, como la insignia de
+ * Avance de Monitoreo (T8), y derivado del mismo par que escribe la sub-línea
+ * (efectivas sobre meta): 226 de 400 se publica "56.5 %".
  */
-export function avanceEntero(hechos: HechosDeMonitoreo): number | null {
-  if (hechos.target > 0 && hechos.valid >= 0) return Math.round((hechos.valid * 100) / hechos.target);
-  if (hechos.avance_pct >= 0) return Math.round(hechos.avance_pct);
+export function avanceDelHome(hechos: HechosDeMonitoreo): string | null {
+  if (hechos.target > 0 && hechos.valid >= 0) return porcentajeDelAvance(hechos.valid, hechos.target);
+  if (hechos.avance_pct >= 0) return decimalDelAvance(Math.round(hechos.avance_pct * 10) / 10);
   return null;
 }
 

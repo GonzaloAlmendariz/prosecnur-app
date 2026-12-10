@@ -466,7 +466,7 @@ describe("moduleCardModel", () => {
     const monitoreo = view("monitoreo", overview);
     expect(monitoreo.viz).toMatchObject({
       kind: "stat",
-      value: "66 %",
+      value: "65.5 %",
       label: "avance de meta",
     });
     expect(monitoreo.sub).toBe("188 de 287 efectivas");
@@ -499,7 +499,7 @@ describe("moduleCardModel", () => {
       avance_label: "avance de meta",
     };
     const monitoreo = view("monitoreo", overview);
-    expect(monitoreo.viz).toMatchObject({ kind: "stat", value: "106 %" });
+    expect(monitoreo.viz).toMatchObject({ kind: "stat", value: "105.8 %" });
     expect(monitoreo.sub).toBe("423 de 400 efectivas, meta cumplida");
     expect(monitoreo.sub).not.toContain("Faltan");
     expect(monitoreo.facts).toContainEqual({ label: "universo", value: "2,296" });
@@ -810,7 +810,7 @@ describe("tarjetas del Home en los demos", () => {
       avance_label: "avance de meta",
     };
     const monitoreo = view("monitoreo", overview);
-    expect(monitoreo.viz).toEqual({ kind: "stat", value: "57 %", label: "avance de meta" });
+    expect(monitoreo.viz).toEqual({ kind: "stat", value: "56.5 %", label: "avance de meta" });
     // Meta menos total (174) no es lo que falta: Centro va 52 de 50 y su
     // excedente no cubre a otra región. Sin la cifra por región, solo la base.
     expect(monitoreo.sub).toBe("226 de 400 efectivas");
@@ -852,7 +852,7 @@ describe("tarjetas del Home en los demos", () => {
       avance_label: "avance de meta",
     };
     const monitoreo = view("monitoreo", overview);
-    expect(monitoreo.viz).toEqual({ kind: "stat", value: "32 %", label: "avance de meta" });
+    expect(monitoreo.viz).toEqual({ kind: "stat", value: "31.9 %", label: "avance de meta" });
     expect(monitoreo.alert).toBe("58 por revisar");
   });
 });
