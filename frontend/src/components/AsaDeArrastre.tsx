@@ -6,7 +6,7 @@
  * en pantallas táctiles (`touch-action: none`). Las librerías de arrastre le
  * pasan sus `listeners` y `attributes` como props y su `ref`.
  */
-import { forwardRef, type ButtonHTMLAttributes } from "react";
+import { type ButtonHTMLAttributes, type Ref } from "react";
 
 import { GripVertical } from "../vendor/lucide-react";
 import "./kit-asa.css";
@@ -16,13 +16,12 @@ export type AsaDeArrastreProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "
   "aria-label": string;
 };
 
-export const AsaDeArrastre = forwardRef<HTMLButtonElement, AsaDeArrastreProps>(function AsaDeArrastre(
-  { className, ...props },
-  ref,
+export function AsaDeArrastre(
+  { className, ref, ...props }: AsaDeArrastreProps & { ref?: Ref<HTMLButtonElement> },
 ) {
   return (
     <button ref={ref} type="button" className={className ? `pulso-asa ${className}` : "pulso-asa"} {...props}>
       <GripVertical size={14} aria-hidden="true" />
     </button>
   );
-});
+}

@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
 import { X } from "../vendor/lucide-react";
 import { PulsoButton } from "./PulsoButton";
 import "./kit-chip-seleccion.css";
@@ -68,7 +68,7 @@ export type ChipSeleccionProps = Omit<
  * El contenedor de varios chips los pone en `flex-wrap` con gap `--pulso-space-1`
  * y sin reservar alto vacío (contrato C5).
  */
-export const ChipSeleccion = forwardRef<HTMLButtonElement, ChipSeleccionProps>(function ChipSeleccion(
+export function ChipSeleccion(
   {
     etiqueta,
     activo,
@@ -86,9 +86,9 @@ export const ChipSeleccion = forwardRef<HTMLButtonElement, ChipSeleccionProps>(f
     disabled = false,
     title,
     className,
+    ref,
     ...rest
-  },
-  ref,
+  }: ChipSeleccionProps & { ref?: Ref<HTMLButtonElement> },
 ) {
   const hayCifra = cifra !== undefined && cifra !== null && cifra !== false;
   return (
@@ -154,4 +154,4 @@ export const ChipSeleccion = forwardRef<HTMLButtonElement, ChipSeleccionProps>(f
       ) : null}
     </span>
   );
-});
+}
