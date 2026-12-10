@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { motivoSinCodigo } from "../../../api/materialCampanas";
 import { AvisoDeNombreRepetido } from "./AvisoDeNombreRepetido";
 import { destinoDeRetorno, selectorDeRetorno } from "./focoDeRetorno";
-import { avisoDeHomonima, campanaHomonima, claveDeNombre, rotuloDelMenu, subtituloDeCampana } from "./nombreUnico";
+import { avisoDeHomonima, campanaHomonima, claveDeNombre, rotuloDelMenu, subtituloDeCampana, nombreDeLaRonda } from "./nombreUnico";
 
 const CAMPANAS = [
   { id: "aulas.principal", name: "Campo en aulas" },
@@ -79,5 +79,15 @@ describe("al cerrar un diálogo el foco vuelve a quien lo abrió (F10)", () => {
     const respaldo = destinoDeRetorno(doc({ '[data-retorno="menu-correo.x"]': menu }), { el: viejo, clave: null }, ['[data-retorno="nada"]', '[data-retorno="menu-correo.x"]']);
     expect((respaldo as unknown as Falso).nombre).toBe("⋯ de la campaña");
     expect(destinoDeRetorno(doc({}), { el: viejo, clave: null }, ['[data-retorno="nada"]'])).toBeNull();
+  });
+});
+
+describe("nombreDeLaRonda", () => {
+  it("suma el público a la base y la ronda desde la segunda", () => {
+    expect(nombreDeLaRonda("Multiactor telefónico", { etiqueta: "Egresados", ronda: 1 }, "Multiactor telefónico")).toBe("Multiactor telefónico, Egresados");
+    expect(nombreDeLaRonda("Multiactor telefónico", { etiqueta: "Docentes", ronda: 2 }, "Multiactor telefónico, Egresados")).toBe("Multiactor telefónico, Docentes, ronda 2");
+  });
+  it("respeta un nombre escrito a mano", () => {
+    expect(nombreDeLaRonda("Multiactor telefónico", { etiqueta: "Egresados", ronda: 1 }, "Llamadas a egresados")).toBe("Llamadas a egresados");
   });
 });

@@ -216,7 +216,10 @@ export function CurvaAcumulada({
   // donde la curva todavía está abajo (Gonzalo, 09-12).
   const anchoDeMeta = `Meta ${fmt(meta)}`.length * 7;
   const proyeccionEnElExtremo = tramo != null && xFinProyeccion > izquierda + w - anchoDeMeta - 16;
-  const metaALaDerecha = !proyeccionEnElExtremo && (cercaDeLaMeta || (tramo != null && xFinProyeccion < izquierda + w / 2));
+  // La fecha del hito en que se cruzó la meta se escribe a su izquierda: si cae al inicio, pisaba "Meta"
+  // (Egresados de DCI, cruce al segundo día).
+  const hitoPisaLaMeta = indiceDeMeta >= 0 && x(indiceDeMeta) - 9 - 44 < izquierda + 6 + anchoDeMeta + 8;
+  const metaALaDerecha = !proyeccionEnElExtremo && (cercaDeLaMeta || hitoPisaLaMeta || (tramo != null && xFinProyeccion < izquierda + w / 2));
   const metaAbajo = metaALaDerecha && metaAbajoSiVaALaDerecha;
   return (
     <div ref={ref} className="acr-av-grafico" role="img" aria-label={`Efectivas acumuladas: ${fmt(final)}${meta > 0 ? ` de una meta de ${fmt(meta)}` : ""}${tramo?.alcanzaLaMeta ? `; al ritmo actual la meta llega en ${fmt(tramo.dias)} días` : ""}`}>

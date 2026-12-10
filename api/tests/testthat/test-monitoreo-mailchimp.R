@@ -353,12 +353,25 @@ test_that("si la entrega no cambió, sólo se pide la actividad nueva y se suma 
   snap2 <- .mcm_leer(.mcmt_key, "L1", previo = snap)
 
   expect_false(any(grepl("/sent-to", llamadas$paths)))
-  expect_true(any(grepl("email-activity.*since=2026-10-30T17%3A10%3A38", llamadas$urls)))
+  expect_true(any(grepl("email-activity.*since=2026-10-30T17%3A10%3A38Z", llamadas$urls)))
+  # Sin "+" en la fecha: Mailchimp a veces lo lee como espacio y rechaza la página.
+  expect_false(any(grepl("since=[^&]*(%2B|\\+)", llamadas$urls)))
   c1 <- snap2$personas[snap2$personas$campaign_id == "c1", ]
   expect_identical(c1$clic, c(TRUE, FALSE, FALSE, TRUE, FALSE))
   expect_identical(c1$abrio[[4]], TRUE)
   expect_identical(c1$clic_at[[4]], "2026-10-30T17:41:00+00:00")
   expect_identical(snap2$envios$c1$aperturas_unicas, snap$envios$c1$aperturas_unicas)
+})
+
+test_that("con mucha actividad nueva se relee el envío entero en vez de pedir ficha por ficha", {
+  llamadas <- new.env(); llamadas$paths <- character(0)
+  local_mocked_bindings(.mc_http = .mcmt_http(llamadas), .mc_sleep = function(...) invisible(NULL))
+  previas <- .mcm_personas_vacias()
+  personas <- .mcm_actualizar_personas(.mcmt_key, "L1", "c1", previas, "2026-10-30T17:10:38Z", max_fichas = 1L)
+  expect_true("/reports/c1/sent-to" %in% llamadas$paths)
+  expect_false(any(grepl("^/lists/L1/members/", llamadas$paths)))
+  expect_identical(nrow(personas), 5L)
+  expect_identical(personas$clic[personas$token == "tk0001"], TRUE)
 })
 
 test_that("la lectura en paralelo de Mailchimp sale con timeout y connecttimeout en cada handle", {

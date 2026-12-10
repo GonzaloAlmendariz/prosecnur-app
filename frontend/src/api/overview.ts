@@ -93,6 +93,8 @@ export type ProjectOverviewFacts = {
     territories_count: number;
     techniques_count: number;
     actors_count: number;
+    /** Todos los públicos van con intención censal: el n operativo es la población a invitar. */
+    censal?: boolean;
   };
   hojas: {
     phase: string;

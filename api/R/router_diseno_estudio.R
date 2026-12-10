@@ -406,6 +406,10 @@
     length((s$plan_trabajo %||% list())$tasks %||% list()) > 0L
   has_recop <- .diseno_has_content(s$monitoreo_aulas_publication) ||
     .diseno_has_content(s$monitoreo_aulas_plan)
+  # Campañas de correo, telefónicas o de supervisión: también son trabajo del
+  # módulo. Sin esto, un estudio solo de correo abría en "Arma tu proyecto".
+  n_campanas <- length(Filter(function(c) !isTRUE(c$archived) && !identical(c$tipo, "aulas"),
+                              tryCatch(.mcamp_list(s)$campaigns, error = function(e) list())))
   has_mon <- .diseno_has_content(s$monitoreo_sources) ||
     .diseno_has_content(s$monitoreo_snapshot) ||
     .diseno_has_content(s$monitoreo_config)
@@ -479,9 +483,13 @@
       category = "campo"
     ),
     .diseno_status(
-      "material-campo", "Material de campo", "/material-campo", if (has_recop) "ready" else if (has_aulas) "active" else "pending",
-      if (has_recop) "Agenda o publicación de fichas de cursos-horario conectada." else if (has_aulas) "Selección de cursos-horario lista para preparar fichas." else "Requiere selección de cursos-horario.",
-      c(if (has_recop) "Agenda de aulas" else "", if (has_aulas) "Plan desde Calculo de muestra" else ""),
+      "material-campo", "Material de campo", "/material-campo",
+      if (has_recop || n_campanas > 0L) "ready" else if (has_aulas) "active" else "pending",
+      if (has_recop) "Agenda o publicación de fichas de cursos-horario conectada."
+      else if (n_campanas > 0L) sprintf(if (n_campanas == 1L) "%d campaña de campo." else "%d campañas de campo.", n_campanas)
+      else if (has_aulas) "Selección de cursos-horario lista para preparar fichas." else "Requiere selección de cursos-horario.",
+      c(if (has_recop) "Agenda de aulas" else "", if (has_aulas) "Plan desde Calculo de muestra" else "",
+        if (n_campanas > 0L) "Campañas de campo" else ""),
       category = "campo"
     ),
     .diseno_status(

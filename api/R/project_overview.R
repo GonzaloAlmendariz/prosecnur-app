@@ -338,7 +338,12 @@
   faculties <- length(unique(fac_vals[nzchar(fac_vals)]))
   comps <- calc$componentes %||% list()
   tech_vals <- vapply(comps, function(c) .diseno_scalar(c$tecnica, ""), character(1))
-  actor_vals <- vapply(comps, function(c) .diseno_scalar(c$actor_categoria, ""), character(1))
+  # Un público por componente: dos con la misma categoría (pregrado y posgrado son
+  # "estudiantes") son dos públicos, como los cuenta Cálculo.
+  actor_vals <- vapply(comps, function(c) {
+    nombre <- .diseno_scalar(c$actor, "")
+    if (nzchar(nombre)) nombre else .diseno_scalar(c$actor_categoria, "")
+  }, character(1))
   territories <- 0L
   for (comp in comps) {
     r <- comp$resultado %||% list()
@@ -355,7 +360,9 @@
     faculties_count = as.integer(faculties),
     territories_count = as.integer(territories),
     techniques_count = length(unique(tech_vals[nzchar(tech_vals)])),
-    actors_count = length(unique(actor_vals[nzchar(actor_vals)]))
+    actors_count = length(unique(actor_vals[nzchar(actor_vals)])),
+    # Con intención censal el n operativo es toda la población a invitar, no una muestra.
+    censal = length(tech_vals[nzchar(tech_vals)]) > 0L && all(tech_vals[nzchar(tech_vals)] %in% c("intencion_censal", "censo"))
   ) |> c(.overview_calc_seleccion(s))
 }
 
@@ -464,6 +471,14 @@
   NULL
 }
 
+# Filas del survey que no se le preguntan a nadie: notas, cálculos, ocultos y
+# datos automáticos. El editor no las cuenta como preguntas
+# (`esPreguntaDelFormulario`), y la tarjeta del Home tampoco.
+.OVERVIEW_TIPOS_NO_PREGUNTA <- c(
+  "note", "calculate", "hidden", "start", "end", "today", "deviceid", "username",
+  "start-geopoint", "audit", "phonenumber", "simserial", "subscriberid"
+)
+
 # Cuenta preguntas/secciones/catalogos de un instrumento ya normalizado
 # (survey + choices). Mismo criterio que el conteo del borrador del editor,
 # para que las dos lecturas sean comparables.
@@ -480,7 +495,7 @@
   for (i in seq_len(n)) {
     base <- tolower(trimws(sub("\\s.*$", "", tipos[[i]])))
     if (base %in% grupos) { secciones <- secciones + 1L; next }
-    if (base %in% cierres) next
+    if (base %in% cierres || base %in% .OVERVIEW_TIPOS_NO_PREGUNTA) next
     if (nzchar(trimws(nombres[[i]]))) preguntas <- preguntas + 1L
   }
   listas <- .overview_col_values(inst$choices, "list_name")
@@ -513,7 +528,7 @@
       nm <- if (!is.na(ni) && ni <= length(cells)) cells[[ni]] else ""
       base <- tolower(trimws(sub("\\s.*$", "", t)))
       if (base %in% group_markers) { sections <- sections + 1L; next }
-      if (base %in% skip_markers) next
+      if (base %in% skip_markers || base %in% .OVERVIEW_TIPOS_NO_PREGUNTA) next
       if (nzchar(nm)) questions <- questions + 1L
     }
   }
@@ -688,7 +703,7 @@
     calc = safe(.overview_calc_facts(s),
                 list(macro_familia = "", mode = "general", aulas_titulares = 0L,
                      students_covered = 0L, faculties_count = 0L, territories_count = 0L,
-                     techniques_count = 0L, actors_count = 0L)),
+                     techniques_count = 0L, actors_count = 0L, censal = FALSE)),
     hojas = safe(.overview_hojas_facts(s),
                  list(phase = "", districts_count = 0L, n_objetivo = 0L, blocks_count = 0L,
                       replacement_blocks_count = 0L, interviews_count = 0L,
