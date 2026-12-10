@@ -140,9 +140,13 @@ describe("Telefónica › Base del cliente", () => {
     expect(primero?.textContent).toContain("Declarar los casos");
     act(() => boton("Declarar").click());
     expect(editar).toHaveBeenCalledTimes(1);
-    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 60, backup: 20 }} ronda={2} onEditar={editar} /></MemoryRouter>); });
+    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 60, backup: 20, reemplazo: true }} ronda={2} onEditar={editar} /></MemoryRouter>); });
     await esperar();
     expect(contenedor.querySelector(".rec-tel-paso")?.textContent).toContain('60 de muestra y 20 de respaldo, llave "Código de usuario"');
+    // Solo muestra: el respaldo declarado no se llama y el paso no lo nombra.
+    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 60, backup: 20, reemplazo: false }} ronda={2} onEditar={editar} /></MemoryRouter>); });
+    await esperar();
+    expect(contenedor.querySelector(".rec-tel-paso")?.textContent).toContain('60 de muestra, llave "Código de usuario"');
   });
 
   it("quitar la base pide confirmación antes del DELETE", async () => {
