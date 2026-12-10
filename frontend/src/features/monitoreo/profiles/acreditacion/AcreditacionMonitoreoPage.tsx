@@ -1521,7 +1521,7 @@ function AcreditacionFieldSchedulePanel({
   );
 }
 
-function AcreditacionModelWorkbench({
+export function AcreditacionModelWorkbench({
   acreditacion,
   reports,
   state,
@@ -1542,19 +1542,10 @@ function AcreditacionModelWorkbench({
   onCerrar?: (planRefuerzo: string, aprobarBrechas: boolean) => Promise<void>;
   onStateChange?: (state: MonitoreoState) => void;
 }) {
-  if (String(activeTab) === "estructura") {
-    return <AcreditacionCanonicalModelWorkbench reports={reports} state={state} activeTab={activeTab} onStateChange={onStateChange} />;
-  }
-
-  if (!acreditacion?.enabled) {
-    return <AcreditacionCanonicalModelWorkbench reports={reports} state={state} activeTab={activeTab} onStateChange={onStateChange} />;
-  }
-  if (String(activeTab) === "resumen" || String(activeTab) === "estrategias") {
-    return <AcreditacionCanonicalModelWorkbench reports={reports} state={state} activeTab={activeTab} onStateChange={onStateChange} />;
-  }
-
-  const componentes = acreditacion.componentes ?? [];
-  const cards = acreditacion.dashboard.cards ?? [];
+  // Los hooks van antes de cualquier return: con el mismo componente montado, pasar de "resumen" a "casos"
+  // sumaba hooks entre dos renders y React cortaba la vista (lo detectó el React Compiler).
+  const componentes = acreditacion?.componentes ?? [];
+  const cards = acreditacion?.dashboard.cards ?? [];
   const [activeId, setActiveId] = useState(componentes[0]?.id ?? "");
   const selected = componentes.find((comp) => comp.id === activeId) ?? componentes[0] ?? null;
   const selectedCard = cards.find((card) => card.id === selected?.id) ?? cards[0] ?? null;
@@ -1586,6 +1577,12 @@ function AcreditacionModelWorkbench({
     setAprobarBrechas(Boolean(acreditacion?.aprobacion_metodologica));
   }, [acreditacion?.plan_refuerzo, acreditacion?.aprobacion_metodologica]);
 
+  if (String(activeTab) === "estructura" || !acreditacion?.enabled) {
+    return <AcreditacionCanonicalModelWorkbench reports={reports} state={state} activeTab={activeTab} onStateChange={onStateChange} />;
+  }
+  if (String(activeTab) === "resumen" || String(activeTab) === "estrategias") {
+    return <AcreditacionCanonicalModelWorkbench reports={reports} state={state} activeTab={activeTab} onStateChange={onStateChange} />;
+  }
   if (!acreditacion?.enabled) {
     return (
       <AcreditacionModelConfigWorkbench
