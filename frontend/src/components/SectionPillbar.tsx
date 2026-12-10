@@ -26,6 +26,7 @@
 
 import { Link } from "react-router-dom";
 
+import { useKitDeVidrio, useSuperficieDeVidrio } from "../lib/vidrio/contexto";
 import { CifraQueCuenta } from "./CifraQueCuenta";
 import { GlidingTabList } from "./GlidingTabList";
 import type { ProsecnurModuleSlug } from "../lib/modules";
@@ -91,6 +92,9 @@ export function SectionPillbar({
   className,
   navClassName,
 }: SectionPillbarProps) {
+  // Prueba de vidrio (solo dentro de ZonaVidrio): la pista de secciones lleva la capa de la librería.
+  const kitDeVidrio = useKitDeVidrio();
+  const conVidrio = useSuperficieDeVidrio(kitDeVidrio !== null && items.length > 0);
   if (items.length === 0) return null;
 
   return (
@@ -105,6 +109,8 @@ export function SectionPillbar({
         activeKey={seccionActiva ?? undefined}
         mode="nav"
         className={["pulso-phase-pillbar", className].filter(Boolean).join(" ")}
+        capa={kitDeVidrio && conVidrio ? <kitDeVidrio.Pista /> : undefined}
+        data-glass-host={kitDeVidrio && conVidrio ? "" : undefined}
       >
         <ol
           className="pulso-phase-pill-list"

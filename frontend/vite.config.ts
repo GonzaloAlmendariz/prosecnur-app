@@ -113,6 +113,10 @@ function manualChunks(id: string) {
   // arranque estático de index.html; sin regla viaja con su único consumidor.
   // Lo vigila app/arranqueSinKatex.contract.test.ts.
   if (normalized.endsWith("/src/components/Math.tsx")) return undefined;
+  // Prueba de vidrio líquido: la librería (src/vendor/liquid-glass, @ui-sdk) y su integración con el kit
+  // (src/components/vidrio) sólo las carga Material de campo. En app-core viajarían al arranque de todas
+  // las pantallas; el kit lee el contexto desde src/lib/vidrio, que no importa la librería.
+  if (normalized.includes("/src/components/vidrio/")) return undefined;
   if (normalized.includes("/src/components/") || normalized.includes("/src/lib/")) {
     // Kit de entregables (ADR 0133, fase 4): importa api/jobs, api/core y
     // api/workspace por valor; en app-core cerraría el mismo ciclo con api-client.

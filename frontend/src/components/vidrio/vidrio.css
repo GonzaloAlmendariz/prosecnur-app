@@ -1,0 +1,131 @@
+/*
+ * Prueba de vidrio líquido (Material de campo). Solo entra con el chunk del módulo.
+ *
+ * El `button {}` global de theme.css no tiene capa, así que gana a las utilidades de Tailwind (en capa)
+ * que dan forma a los controles de la librería. Aquí se deshace para esos controles en dos pasos:
+ *
+ * 1. Fuera de capa y con más especificidad que el global, cada propiedad que el global fija vuelve con
+ *    `revert-layer` a lo que digan las capas: la utilidad de la librería si la hay.
+ * 2. En la capa `base` (por debajo de las utilidades) el reseteo que la librería da por hecho, el
+ *    preflight que la app no carga: sin borde, sin fondo y con la letra del padre.
+ */
+
+@layer base {
+  :is(button, input, select, textarea):is([data-glass-host], [data-vidrio-control] *, [data-glass-popup] *) {
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    min-height: 0;
+    max-width: none;
+    line-height: inherit;
+    transition: none;
+    transform: none;
+  }
+}
+
+:is(button, input, select, textarea):is([data-glass-host], [data-vidrio-control] *, [data-glass-popup] *),
+:is(button, input, select, textarea):is([data-glass-host], [data-vidrio-control] *, [data-glass-popup] *):is(:hover, :active, :focus, :focus-visible, :disabled) {
+  font-family: revert-layer;
+  font-size: revert-layer;
+  font-weight: revert-layer;
+  line-height: revert-layer;
+  max-width: revert-layer;
+  min-height: revert-layer;
+  height: revert-layer;
+  display: revert-layer;
+  align-items: revert-layer;
+  justify-content: revert-layer;
+  gap: revert-layer;
+  padding: revert-layer;
+  border: revert-layer;
+  border-radius: revert-layer;
+  background: revert-layer;
+  color: revert-layer;
+  cursor: revert-layer;
+  white-space: revert-layer;
+  box-shadow: revert-layer;
+  outline: revert-layer;
+  outline-offset: revert-layer;
+  opacity: revert-layer;
+  transform: revert-layer;
+  transition: revert-layer;
+}
+
+/* Primario: vidrio teñido con el acento del módulo, oscurecido como el primario del kit. Especificidad
+   (0,3,1) para quedar por encima del deshacer de arriba también en :hover. */
+button.pulso-vidrio-boton--principal.pulso-vidrio-boton--principal[data-glass-host] {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 82%, #001b33 18%);
+  color: #fff;
+}
+
+.pulso-vidrio-interruptor {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Select de 32 px con texto de 13 y su rótulo propio solo para el lector de pantalla. */
+.pulso-vidrio-lista {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.pulso-vidrio-lista-cuerpo.pulso-vidrio-lista-cuerpo {
+  width: 100%;
+  min-width: 160px;
+  gap: 0;
+}
+
+.pulso-vidrio-lista-cuerpo > :first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Especificidad (0,4,0): por encima del deshacer de arriba también en :hover y :focus. */
+.pulso-vidrio-lista .pulso-vidrio-lista-cuerpo [data-glass-host][data-glass-host] {
+  height: 32px;
+  padding-left: 14px;
+  padding-right: 12px;
+  font-size: 13px;
+}
+
+/* Control flotante de la prueba. */
+.pulso-vidrio-control {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+  padding: 10px 12px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card, 12px);
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-popover);
+  font-size: 12px;
+  color: var(--pulso-text-muted, var(--pulso-text));
+}
+
+.pulso-vidrio-control-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pulso-vidrio-control-limite {
+  min-width: 112px;
+}
+
+.pulso-vidrio-control-texto {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

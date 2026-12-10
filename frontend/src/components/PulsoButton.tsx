@@ -4,6 +4,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { useKitDeVidrio, useSuperficieDeVidrio } from "../lib/vidrio/contexto";
 import { ArrowRight } from "../vendor/lucide-react";
 import { Tooltip } from "./Tooltip";
 import "./kit-buttons.css";
@@ -170,7 +171,23 @@ export function PulsoButton(props: PulsoButtonProps & { ref?: Ref<HTMLButtonElem
   // Con ayuda, el `title` nativo se descarta: el globo ya la dice. Sin ella,
   // el marcado queda idéntico al de siempre (mismo orden de atributos).
   const nativas = conAyuda ? { ...buttonProps, title: undefined } : buttonProps;
-  const boton = (
+  // Prueba de vidrio (solo dentro de ZonaVidrio): primario y secundario pasan a GlassButton mientras
+  // haya superficies libres. Los demás (ícono, fantasma, enlace, peligro) quedan como están.
+  const kitDeVidrio = useKitDeVidrio();
+  const conVidrio = useSuperficieDeVidrio(kitDeVidrio !== null && (variant === "primary" || variant === "secondary"));
+  const boton = kitDeVidrio && conVidrio ? (
+    <kitDeVidrio.Boton
+      principal={variant === "primary"}
+      tamano={size === "lg" ? "barra" : "control"}
+      className={className}
+      ref={ref}
+      type={type}
+      nativas={nativas}
+    >
+      {children}
+      {nav ? <FlechaNav size={size} /> : null}
+    </kitDeVidrio.Boton>
+  ) : (
     <button
       {...nativas}
       ref={ref}

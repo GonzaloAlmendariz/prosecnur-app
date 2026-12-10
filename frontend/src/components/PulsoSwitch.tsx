@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { useKitDeVidrio, useSuperficieDeVidrio } from "../lib/vidrio/contexto";
 import { joinDescribedBy, usePulsoFieldControl } from "./PulsoField";
 import "./kit-inputs.css";
 
@@ -86,6 +87,28 @@ export function PulsoSwitch(props: PulsoSwitchProps) {
   const chip = variant === "chip";
   const effectiveSize: PulsoSwitchSize = chip ? "sm" : size;
   const hasLabel = label !== undefined && label !== null && label !== false && label !== "";
+
+  // Prueba de vidrio (solo dentro de ZonaVidrio): el interruptor simple, con rótulo de texto o
+  // aria-label y sin descripción ni cifra, pasa al Switch de la librería.
+  const kitDeVidrio = useKitDeVidrio();
+  const rotuloDeVidrio = typeof label === "string" && label ? label : ariaLabel;
+  const conVidrio = useSuperficieDeVidrio(
+    kitDeVidrio !== null && !chip && !description && count === undefined && Boolean(rotuloDeVidrio),
+  );
+  if (kitDeVidrio && conVidrio && rotuloDeVidrio) {
+    return (
+      <kitDeVidrio.Interruptor
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        rotulo={rotuloDeVidrio}
+        visible={typeof label === "string" && label !== ""}
+        disabled={disabled}
+        id={switchId}
+        className={className}
+        title={title}
+      />
+    );
+  }
 
   function activate() {
     const next = nextSwitchValue(checked, disabled);
