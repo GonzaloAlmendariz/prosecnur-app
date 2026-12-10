@@ -29,6 +29,18 @@ describe("leerListaDeAulas", () => {
     expect(r.repetidos).toEqual(["a  1"]);
   });
 
+  it("como Monitoreo, \"CH 1\" y \"CH1\" son el mismo código", () => {
+    const r = leerListaDeAulas("codigo,curso\nCH 1,X\nch1,Y");
+    expect(r.aulas).toHaveLength(1);
+    expect(r.repetidos).toEqual(["ch1"]);
+  });
+
+  it("respeta las comillas del CSV: una coma dentro del nombre no parte la celda", () => {
+    const r = leerListaDeAulas('codigo,curso,ciclo\nACR1,"Historia, arte",3\nACR2,"Dice ""hola""",4');
+    expect(r.aulas[0]).toEqual({ codigo: "ACR1", curso: "Historia, arte", ciclo: "3" });
+    expect(r.aulas[1].curso).toBe('Dice "hola"');
+  });
+
   it("una lista vacía no produce aulas", () => {
     expect(leerListaDeAulas("  \n\n").aulas).toEqual([]);
   });

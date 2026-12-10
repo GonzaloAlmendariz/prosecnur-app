@@ -640,6 +640,7 @@ errores_registrados <- function() {
     "E_COL_NOT_FOUND",                                       "router_analitica.R",                "404",
     "E_COLLECTION_ADAPTER_UNKNOWN",                          "router_recopiladores.R",            "422",
     "E_COLLECTION_AULA_FUERA_INVALIDA",                      "collection_aulas_fuera_muestra.R",  "422",
+    "E_COLLECTION_AULA_FUERA_CHOCA",                         "collection_aulas_fuera_muestra.R",  "409",
     "E_COLLECTION_BAD_JSON",                                 "router_recopiladores.R",            "400",
     "E_COLLECTION_DEPLOYMENT_INVALID",                       "collection_engine.R",               "422",
     "E_COLLECTION_DEPLOYMENT_NOT_READY",                     "collection_engine.R",               "422",
