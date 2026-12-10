@@ -2,7 +2,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { FilterHorizontalIcon, SquareLock02Icon } from '@hugeicons/core-free-icons'
 import { useMemo, useState } from 'react'
 
-import { GlassActionButton, GlassTabs } from '@/components/liquid-glass'
+import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger } from '@/components/liquid-glass/glass-dialog'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@/components/liquid-glass/glass-popover'
@@ -54,9 +54,9 @@ export default function App() {
     <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)]">
       <GlassToaster optics={OPTICA_SUAVE} side="bottom" align="end" title="Avisos" labels={{ less: 'Mostrar menos', clear: 'Limpiar' }} />
 
-      {/* Barra del módulo: el nombre a un lado, las acciones al otro y el control principal entre ellos.
+      {/* Barra del módulo a la altura de los controles de Prosecnur (32 px, radio 8 px): el nombre a un lado, las acciones al otro y el control principal entre ellos.
           El degradado en el tono del módulo es lo que el vidrio refracta; abajo se funde con la página, sin línea. */}
-      <header className="flex h-14 items-center gap-2 bg-[linear-gradient(to_bottom,transparent_45%,var(--color-pulso-bg)),linear-gradient(100deg,rgba(160,70,78,0.14),rgba(255,255,255,0.7)_38%,rgba(0,36,87,0.08))] px-5">
+      <header className="flex h-12 items-center gap-2 bg-[linear-gradient(to_bottom,transparent_45%,var(--color-pulso-bg)),linear-gradient(100deg,rgba(160,70,78,0.14),rgba(255,255,255,0.7)_38%,rgba(0,36,87,0.08))] px-5">
         <div className="flex items-center gap-2 pr-4">
           <span aria-hidden className="size-2.5 rounded-full bg-pulso-monitoreo" />
           <span className="text-base font-semibold">Monitoreo</span>
@@ -64,7 +64,7 @@ export default function App() {
         </div>
         <GlassTabs
           aria-label="Secciones de Monitoreo"
-          size="md"
+          size="sm"
           value={seccion}
           onValueChange={(v) => v && setSeccion(v)}
           className="mx-auto"
@@ -76,7 +76,7 @@ export default function App() {
           ]}
         />
         <GlassPopover>
-          <GlassPopoverTrigger className="h-10">
+          <GlassPopoverTrigger className="!h-8 !gap-1.5 !rounded-lg !border-pulso-border !bg-white/80 !px-3 !text-[13px]">
             <HugeiconsIcon icon={FilterHorizontalIcon} />
             Filtros
           </GlassPopoverTrigger>
@@ -90,14 +90,11 @@ export default function App() {
             <GlassPopoverClose variant="solid" className="bg-pulso-navy text-white">Listo</GlassPopoverClose>
           </GlassPopoverContent>
         </GlassPopover>
-        <GlassActionButton
-          size="md"
+        <GlassButton
+          size="sm"
           material="tinted"
-          className="bg-pulso-navy text-white"
-          pendingLabel="Exportando"
-          successLabel="Exportado"
-          resetAfter={2500}
-          onAction={async () => {
+          className="rounded-lg bg-pulso-navy px-3 text-[13px] text-white"
+          onClick={async () => {
             const csv = armarCsv(filas)
             const blob = new Blob([csv], { type: 'text/csv' })
             const bytes = (await blob.arrayBuffer()).byteLength
@@ -105,7 +102,7 @@ export default function App() {
           }}
         >
           Exportar
-        </GlassActionButton>
+        </GlassButton>
       </header>
 
       <main className="min-h-0 overflow-auto">
