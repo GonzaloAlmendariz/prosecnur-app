@@ -69,7 +69,10 @@ xlsform_kobo_enlazar_vinculados <- function(enlaces, asset_uid, token, base_url)
     tryCatch({
       kobo_api_compartir_datos(e$fuente_uid, token, base_url = base_url)
       kobo_api_enlazar_datos(asset_uid, e$fuente_uid, e$nombre, token, base_url = base_url)
-    }, api_error = function(err) stop(err), error = function(err) {
+    }, error = function(err) {
+      # Un solo manejador: un `api_error = function(err) stop(err)` aparte lo atraparía este mismo `error` y el
+      # código de Kobo (token vencido, sin permiso) se perdería (test-errors-api-error-reemision.R).
+      if (inherits(err, "api_error")) stop(err)
       stop_api(502, "E_FORM_KOBO_ENLACE", sprintf(
         "Kobo no dejó enlazar las respuestas de \"%s\": %s", e$form_nombre, conditionMessage(err)))
     })
