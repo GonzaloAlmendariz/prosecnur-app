@@ -32,14 +32,16 @@
 # Margen para la actividad que Mailchimp registra con algo de retraso.
 .MCM_MARGEN_SEGUNDOS <- 15L * 60L
 
-# `leido_at` («2026-10-30T12:25:38-0500») menos el margen, en UTC ISO 8601; "" si no se puede leer.
+# `leido_at` ("2026-10-30T12:25:38-0500") menos el margen, en UTC ISO 8601; "" si no se puede leer.
 .mcm_desde <- function(leido_at) {
   texto <- .mcm_chr(leido_at)
   if (!nzchar(texto)) return("")
   instante <- suppressWarnings(as.POSIXct(texto, format = "%Y-%m-%dT%H:%M:%S%z", tz = "UTC"))
   if (is.na(instante)) instante <- suppressWarnings(as.POSIXct(sub("Z$", "+0000", texto), format = "%Y-%m-%dT%H:%M:%S%z", tz = "UTC"))
   if (is.na(instante)) return("")
-  format(instante - .MCM_MARGEN_SEGUNDOS, "%Y-%m-%dT%H:%M:%S+00:00", tz = "UTC")
+  # En UTC con "Z" y no "+00:00": Mailchimp a veces lee el "+" como un espacio y responde HTTP 400
+  # ("is not a valid datetime"), y la lectura entera se cortaba (comprobado el 2026-12-10).
+  format(instante - .MCM_MARGEN_SEGUNDOS, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 }
 
 # Token de cada `email_id`, pidiendo la ficha de cada miembro en paralelo.
