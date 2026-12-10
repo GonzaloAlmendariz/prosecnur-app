@@ -58,17 +58,19 @@
 }
 
 .rec-apr-form {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--pulso-space-2);
   align-items: center;
   padding-top: var(--pulso-space-3);
   border-top: 1px solid var(--pulso-surface-3);
 }
-/* En la columna del historial: el hito y la fecha en una fila, el detalle y "Anotar" en la siguiente. */
-.rec-apr-form > * { flex: 1 1 180px; min-width: 0; }
-.rec-apr-form > :nth-child(3) { flex: 3 1 240px; }
-.rec-apr-form > :last-child { flex: none; }
+/* Dos filas: hito y fecha con hora; detalle y Anotar. La columna de la derecha toma el ancho del campo de fecha y
+   hora, que no se encoge por debajo del suyo (antes la hora quedaba encima del detalle). */
+.rec-apr-form > :nth-child(1),
+.rec-apr-form > :nth-child(3) { min-width: 0; }
+.rec-apr-form > :nth-child(2) { width: auto; }
+.rec-apr-form > :last-child { justify-self: end; }
 .rec-apr-falla { margin: 0; color: var(--pulso-danger-fg); font-size: var(--pulso-type-caption-size); }
 
 .rec-apr-cambios { margin: 0; padding-left: var(--pulso-space-4); font-size: var(--pulso-type-caption-size); display: flex; flex-direction: column; gap: 2px; }
