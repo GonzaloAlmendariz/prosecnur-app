@@ -7,12 +7,12 @@ import { marcaDelSobre } from "./SobreAbierto";
 
 const envio = (over: Partial<EnvioDelPlan>): EnvioDelPlan => ({
   campanaId: "correo.est", campana: "Estudiantes", sendId: "invitacion", label: "Invitación", kind: "invitacion",
-  posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, ...over,
+  posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, efectividad: null, ...over,
 });
 
-const publico = (nombre: string, envios: EnvioDelPlan[], fuera: PublicoDelPlan["fueraDelPlan"] = []): PublicoDelPlan => ({ publico: nombre, envios, fueraDelPlan: fuera, otras: [] });
+const publico = (nombre: string, envios: EnvioDelPlan[], fuera: PublicoDelPlan["fueraDelPlan"] = []): PublicoDelPlan => ({ publico: nombre, envios, fueraDelPlan: fuera, otras: [], baseAlcanzable: null, efectivas: null });
 
-const plan = (publicos: PublicoDelPlan[], hoy = "2026-12-10"): PlanDelEstudio => ({ hoy, lecturaMailchimpAt: "2026-12-10T08:00:00", inicio: "", anterioresAlInicio: 0, publicos, sinPublicoMailchimp: [] });
+const plan = (publicos: PublicoDelPlan[], hoy = "2026-12-10"): PlanDelEstudio => ({ hoy, lecturaMailchimpAt: "2026-12-10T08:00:00", inicio: "", anterioresAlInicio: 0, deOtroEstudio: 0, efectividadFuente: "sin_lectura", publicos, sinPublicoMailchimp: [] });
 
 const estudiantes = publico("Estudiantes", [
   envio({ fecha: "2026-11-23", estado: "enviado", enviadoAt: "2026-11-23T09:00:00", enviados: 4820, grupos: 1 }),
@@ -55,7 +55,7 @@ describe("modeloEnviosPorRonda", () => {
 
   it("lo enviado fuera del plan va en su propia ronda, al final", () => {
     const conFuera = publico("Egresados", [envio({ campanaId: "correo.egr", fecha: "2026-11-24" })], [
-      { dia: "2026-11-27", campanas: 2, titulos: ["Egresados A", "Egresados B"], enviados: 900, campanaId: "correo.egr" },
+      { dia: "2026-11-27", campanas: 2, titulos: ["Egresados A", "Egresados B"], enviados: 900, campanaId: "correo.egr", efectividad: null },
     ]);
     const rondas = rondasDelPlan(plan([conFuera]));
     const ultima = rondas[rondas.length - 1];
