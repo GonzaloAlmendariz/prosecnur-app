@@ -5,6 +5,7 @@ import type { MonitoreoAulasDashboard } from "../../../../../api/monitoreo";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { esFocoDelEje, focoDesdeTexto } from "../AulasCuotasResumen";
 import { fmt } from "../kpisDeAulas";
+import { AulasFueraDeMuestra } from "../AulasFueraDeMuestra";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { tonoDeEstadoChip } from "../tonoDeEstadoChip";
 import { useAnchoMedido } from "../../../core/useAnchoMedido";
@@ -63,6 +64,8 @@ function ResumenAulasImpl({ dashboard, cargando, vacioSinTablero }: {
         <Acumuladas ritmo={modelo.ritmo} />
       </div>
       <PorGrupo modelo={modelo} />
+      {/* Las aulas agregadas en Material fuera de la muestra: aparte del avance del diseño. */}
+      <AulasFueraDeMuestra fuera={dashboard?.fuera_de_muestra} />
     </section>
   );
 }

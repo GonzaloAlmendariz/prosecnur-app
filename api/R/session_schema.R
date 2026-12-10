@@ -384,6 +384,7 @@ session_schema <- function() {
     "monitoreo_kobo_schema",       "literal", "persistible",    "router_monitoreo.R", "session_set", "",
     "monitoreo_kobo_schemas",      "literal", "persistible",    "router_monitoreo.R", "session_set", "",
     "monitoreo_aulas_plan",        "literal", "persistible",    "router_monitoreo.R", "session_set", "",
+    "monitoreo_aulas_fuera_muestra", "literal", "persistible", "monitoreo_aulas_entrega.R", "session_set", "aulas agregadas en Material fuera de la seleccion, aparte del plan",
     "monitoreo_aulas_snapshot",    "literal", "persistible",    "router_monitoreo.R", "session_set", "",
     "monitoreo_aulas_publication", "literal", "persistible",    "router_monitoreo.R", "session_set", "",
     "monitoreo_aulas_libro",        "literal", "persistible",    "carga_aulas_libro.R", "session_set", "libro operativo importado: hojas, sello y recibo de la carga",
