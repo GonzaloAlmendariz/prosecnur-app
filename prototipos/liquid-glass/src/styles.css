@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+
+/* Tokens de Prosecnur (frontend/src/app/theme.css), copiados para esta prueba. */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --color-pulso-bg: #f3f5f9;
+  --color-pulso-surface: #ffffff;
+  --color-pulso-border: #e2e7f0;
+  --color-pulso-text: #17212f;
+  --color-pulso-muted: #474f5b;
+  --color-pulso-navy: #002457;
+  --color-pulso-monitoreo: #a0464e;
+  --color-pulso-exito-bg: #dcfce7;
+  --color-pulso-exito: #166534;
+}
+
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--color-pulso-bg); color: var(--color-pulso-text); font-family: var(--font-sans); }
