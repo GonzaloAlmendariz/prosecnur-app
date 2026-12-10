@@ -79,7 +79,10 @@ monitoreo_mailchimp_sync_submit <- function(sid) {
   if (!nzchar(.mcm_chr(snap$list_id))) {
     stop_api(400, "E_MONITOREO_MAILCHIMP_AUDIENCIA", "Elige primero la audiencia de Mailchimp del estudio.")
   }
-  input <- list(mc_key = key, list_id = snap$list_id, previo = snap)
+  # Correo (MD5, como el email_id de Mailchimp) -> token del estudio, de las listas de contactos: la lectura
+  # asigna a cada destinatario el token del estudio y no el que su ficha tiene hoy (monitoreo_mailchimp_estudio.R).
+  input <- list(mc_key = key, list_id = snap$list_id, previo = snap,
+                tokens_por_correo = .mcm_tokens_por_correo(session_get(sid)))
   .mc_job_submit(sid, "monitoreo.mailchimp_sync", "monitoreo_mailchimp_sync_job", input,
                  on_complete = .mcm_sync_hook(sid, snap$list_id))
 }
