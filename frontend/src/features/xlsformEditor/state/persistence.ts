@@ -902,6 +902,24 @@ export async function syncFormToBackend(
   }
 }
 
+/** Igual que `syncFormToBackend`, pero el fallo se propaga: lo usa lo que después lee la copia del servidor (publicar
+ *  en Kobo desde "Uso y Kobo"), que no puede seguir con una versión vieja del formulario. */
+export async function guardarFormularioEnServidor(
+  formId: string,
+  workbook: XlsformEditorWorkbook,
+  meta: FormPersistenceMeta,
+): Promise<void> {
+  const source = sourceFromMeta(meta);
+  await apiXlsformFormSave({
+    id: formId,
+    name: nombresDeBiblioteca.get(formId) ?? deriveFormName(workbook, source),
+    workbook,
+    source,
+    hallazgos: meta.hallazgos ?? [],
+    saved_at: Date.now(),
+  });
+}
+
 /** `true` si el error propagado por el api client corresponde al tope de
  *  formularios del backend (`E_FORM_LIMIT`). El client mantiene el código
  *  dentro del mensaje (`mensaje · E_FORM_LIMIT`; legado `[E_FORM_LIMIT] …`),
