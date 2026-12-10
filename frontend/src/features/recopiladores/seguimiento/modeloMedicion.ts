@@ -153,7 +153,7 @@ export function efectoDe(r: ResultadosMedicion | null, etiqueta: string, ventana
 
 /** Por qué no se puede leer todavía; vacío si se puede. */
 export function faltaParaLeer(audiencia: string, mailchimp: boolean): string {
-  if (!audiencia) return "Elige la audiencia en Entrega, pestaña Audiencia.";
+  if (!audiencia) return "Falta la audiencia de Mailchimp: se elige en Entrega, Envío por Mailchimp, paso Audiencia.";
   if (!mailchimp) return "Falta conectar Mailchimp.";
   return "";
 }

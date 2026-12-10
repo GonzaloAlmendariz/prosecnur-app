@@ -30,6 +30,7 @@ import { ContactosVista } from "../correos/contactos/ContactosVista";
 import { CorreosEditor } from "../correos/CorreosEditor";
 import { CronogramaDeEnvios } from "../correos/CronogramaDeEnvios";
 import { resolverSeccionCorreo, SECCIONES_DEL_CORREO, PESTANAS_DEL_CORREO_POR_SECCION, type SeccionCorreo } from "../correos/navegacionCorreo";
+import type { Llegada } from "../correos/llegada";
 import { PANEL_CORREO_DESTINATARIOS, PANEL_CORREO_ENVIOS } from "../correos/panelesCorreos";
 import { TraspasoCorreo } from "../correos/TraspasoCorreo";
 import { EnvioPorMailchimp } from "../correos/ruta/EnvioPorMailchimp";
@@ -98,9 +99,16 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
     ...(direccion?.foco ? { foco: direccion.foco } : {}),
   })}`, [campana, direccion?.foco, location.pathname, location.search]);
 
-  const irA = useCallback((sec: SeccionCorreo, pes: string, panel?: string) => navigate(hrefA(sec, pes, panel)), [hrefA, navigate]);
+  const irA = useCallback(
+    (sec: SeccionCorreo, pes: string, panel?: string, llegada?: Llegada) => navigate(hrefA(sec, pes, panel), llegada ? { state: llegada } : undefined),
+    [hrefA, navigate],
+  );
 
-  const irAImportar = useCallback(() => irA("material", "editor", PANEL_CORREO_DESTINATARIOS.id), [irA]);
+  // "Importar" llega con el selector de archivo abierto; "Revisar la lista" solo abre Personas.
+  const irAImportar = useCallback(
+    (abrirSelector = true) => irA("material", "editor", PANEL_CORREO_DESTINATARIOS.id, abrirSelector ? { abrirSelectorDeLista: true } : undefined),
+    [irA],
+  );
   const actualizar = useCallback(() => {
     setActualizando(true);
     setVuelta((v) => v + 1);

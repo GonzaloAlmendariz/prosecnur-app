@@ -10,6 +10,7 @@ import { PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { ArrowRight } from "../../../vendor/lucide-react";
 import { RUTA_MATERIAL_CAMPO, searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { idDeCorreo } from "../campanas/modeloRegistro";
+import type { Llegada } from "../correos/llegada";
 import { PANEL_CORREO_ENVIOS } from "../correos/panelesCorreos";
 
 export function hrefDeContactos(campaignId: string): string {
@@ -20,15 +21,19 @@ export function hrefDeEnvios(campaignId: string): string {
   return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "material", pestana: "editor", panel: PANEL_CORREO_ENVIOS.id })}`;
 }
 
-/** Entrega > Envío por Mailchimp de una campaña: ahí se elige o se crea la audiencia de Mailchimp del estudio. */
+/** Entrega > Envío por Mailchimp de una campaña: ahí se elige o se crea la audiencia de Mailchimp del estudio. Se
+ * enlaza con `LLEGADA_A_LA_AUDIENCIA` para abrir ese paso y no el primero que falta. */
 export function hrefDeAudiencia(campaignId: string): string {
   return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "entrega", pestana: "mailchimp" })}`;
 }
 
-export function IrA({ href, children }: { href: string; children: ReactNode }) {
+/** Abre el paso "Audiencia" de Envío por Mailchimp al llegar. */
+export const LLEGADA_A_LA_AUDIENCIA: Llegada = { pasoDeLaRuta: "audiencia" };
+
+export function IrA({ href, llegada, children }: { href: string; llegada?: Llegada; children: ReactNode }) {
   const navegar = useNavigate();
   return (
-    <PulsoButtonEnlace variant="secondary" size="sm" href={href} onClick={(e) => { e.preventDefault(); navegar(href); }}>
+    <PulsoButtonEnlace variant="secondary" size="sm" href={href} onClick={(e) => { e.preventDefault(); navegar(href, llegada ? { state: llegada } : undefined); }}>
       {children} <ArrowRight size={14} aria-hidden />
     </PulsoButtonEnlace>
   );

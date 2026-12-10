@@ -226,7 +226,7 @@ function CargaCorreoPersonalTarjeta() {
   if (!estado) return null;
   const cp = estado.correo_personal;
   const publicos = Object.fromEntries(estado.campanas.map((c) => [c.campaign_id, c.publico]));
-  const falta = !cp.sorteado_en ? "Asigna primero al azar." : !estado.config.list_id ? "Elige la audiencia en Entrega, pestaña Audiencia." : !conexiones.mailchimp ? "Falta conectar Mailchimp." : "";
+  const falta = !cp.sorteado_en ? "Asigna primero al azar." : !estado.config.list_id ? "Falta la audiencia de Mailchimp: se elige en Entrega, Envío por Mailchimp, paso Audiencia." : !conexiones.mailchimp ? "Falta conectar Mailchimp." : "";
 
   const cargar = () => op.correr(async (onAvance) => {
     const { job_id } = await apiCargarCorreoPersonal();

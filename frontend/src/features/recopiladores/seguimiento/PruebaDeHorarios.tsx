@@ -337,7 +337,7 @@ function PasoEtiquetas() {
     if (!validos || (actual.A === h.etiquetas.A && actual.B === h.etiquetas.B)) { setNombres(null); return; }
     void guardado.guardar({ etiquetas: { A: actual.A.trim(), B: actual.B.trim() } }).then(() => setNombres(null));
   };
-  const falta = !h.sorteado_en ? "Asigna primero los grupos." : !estado.config.list_id ? "Elige la audiencia en Entrega, pestaña Audiencia." : !conexiones.mailchimp ? "Falta conectar Mailchimp." : "";
+  const falta = !h.sorteado_en ? "Asigna primero los grupos." : !estado.config.list_id ? "Falta la audiencia de Mailchimp: se elige en Entrega, Envío por Mailchimp, paso Audiencia." : !conexiones.mailchimp ? "Falta conectar Mailchimp." : "";
 
   const etiquetar = () => op.correr(async (onAvance) => {
     const { job_id } = await apiEtiquetarGrupos();

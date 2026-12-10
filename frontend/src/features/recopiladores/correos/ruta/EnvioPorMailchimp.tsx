@@ -33,6 +33,7 @@ import { PasoRemitente } from "./PasoRemitente";
 import { PasoRespuestas } from "./PasoRespuestas";
 import { PasoRevision } from "./PasoRevision";
 import type { IrA } from "./tipos";
+import { useConsumirLlegada } from "../llegada";
 import "./ruta.css";
 
 type Props = {
@@ -63,6 +64,8 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
   const [leyendo, setLeyendo] = useState(false);
   const [foco, setFoco] = useState<IdDePaso | null>(null);
   const vigente = useRef<AbortController | null>(null);
+  // Un enlace de otra pestaña (Seguimiento > Quién respondió: "Cambiar en Entrega") puede pedir un paso concreto.
+  useConsumirLlegada("pasoDeLaRuta", true, setFoco);
 
   const leer = useCallback(async () => {
     vigente.current?.abort();

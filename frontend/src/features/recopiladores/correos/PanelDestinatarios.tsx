@@ -1,10 +1,11 @@
-import { useId, useState, type ChangeEvent } from "react";
+import { useId, useRef, useState, type ChangeEvent } from "react";
 
 import type { MailField, MailGreetingBlock, MailPlatform, MailProblem, MailRecipients, MailRecipientsMapping, MailTemplate } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ArrowRight, FileUp, Plus, ShieldCheck, Sparkles, Trash2, Users } from "../../../vendor/lucide-react";
 import { Segmented } from "../../xlsformEditor/kit";
 import { NOMBRE_DE_PLATAFORMA } from "./dialectos";
+import { useConsumirLlegada } from "./llegada";
 import { notasDeLectura, nuevoCampo, problemaDeCampo, CUERPO_DEL_INSPECTOR } from "./modeloCorreo";
 import type { OfertaDelTrato } from "./modeloTrato";
 import { TratoDeLaCampana } from "./TratoDeLaCampana";
@@ -91,6 +92,16 @@ function SelectorDeColumna({
 
 function ImportarArchivo({ etiqueta, disabled, onArchivo, primario }: { etiqueta: string; disabled: boolean; onArchivo: (f: File) => void; primario?: boolean }) {
   const id = useId();
+  const entrada = useRef<HTMLInputElement>(null);
+  // "Importar la lista" desde Contactos o desde Envío por Mailchimp llega aquí pidiendo el selector: se abre apenas
+  // el panel deja de estar ocupado. Si el navegador lo bloquea por falta de gesto, el botón queda enfocado y a la vista.
+  useConsumirLlegada("abrirSelectorDeLista", !disabled, () => {
+    const input = entrada.current;
+    if (!input) return;
+    input.parentElement?.scrollIntoView({ block: "nearest" });
+    input.focus({ preventScroll: true });
+    input.click();
+  });
   const alElegir = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -100,6 +111,7 @@ function ImportarArchivo({ etiqueta, disabled, onArchivo, primario }: { etiqueta
     <span className={`rec-mail-subir${disabled ? " is-disabled" : ""}`}>
       <input
         id={id}
+        ref={entrada}
         type="file"
         accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         className="pulso-sr-only"

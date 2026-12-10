@@ -46,7 +46,8 @@ type Props = {
   cabecera?: ReactNode;
   onCargando?: (cargando: boolean) => void;
   /** Lleva a Personas, en el editor: ahí se importa la lista. */
-  onIrAImportar: () => void;
+  /** Abre Personas; con el selector de archivo abierto salvo que se pida `false`. */
+  onIrAImportar: (abrirSelector?: boolean) => void;
 };
 
 export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAImportar }: Props) {
@@ -124,7 +125,7 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
             icono={<Users size={22} />}
             titulo="Esta campaña todavía no tiene contactos"
             descripcion="La lista se importa en Personas, dentro del editor del correo. Con ella aquí se ve quién está y cómo se reparte."
-            accion={<PulsoButton variant="primary" size="sm" onClick={onIrAImportar}>Importar la lista</PulsoButton>}
+            accion={<PulsoButton variant="primary" size="sm" onClick={() => onIrAImportar()}>Importar la lista</PulsoButton>}
           />
         </div>
       ) : (
