@@ -53,3 +53,23 @@
   font-weight: var(--pulso-type-caption-weight);
   margin: var(--pulso-space-2) 0 0;
 }
+
+/* El envío que se ve (2026-12-10): su fila sobre el marco, con su rótulo; la cabecera queda con el dispositivo. */
+.rec-previa-envio-fila {
+  align-items: center;
+  display: flex;
+  gap: var(--pulso-space-2);
+  margin-bottom: var(--pulso-space-2);
+}
+
+.rec-previa-envio-rotulo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+  white-space: nowrap;
+}
+
+.rec-previa-envio-fila .rec-previa-envio {
+  max-width: 240px;
+  min-width: 180px;
+}
