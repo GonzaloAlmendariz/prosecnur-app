@@ -195,3 +195,47 @@
 @media (prefers-reduced-motion: reduce) {
   .acr-rg-plegable > summary::before { transition: none; }
 }
+
+/* Eventos de contacto dentro del plegable (10 dic 2026): el editor heredado
+ * conserva su contenido, pero con la tipografía del kit. Sin versalitas ni
+ * espaciado ancho en rótulos, y el guardado a la derecha de su cabecera. */
+.acr-rg-plegable .mon-acr-model,
+.acr-rg-plegable .mon-acr-model * {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Los rótulos heredados vienen en versalitas desde monitoreo.css con más
+ * especificidad: aquí se igualan al rótulo de campo del kit. */
+.acr-rg-plegable .mon-contract-block .mon-contract-block-head > span:first-child,
+.acr-rg-plegable .mon-contract-block .mon-chip-editor > span,
+.acr-rg-plegable .mon-contract-block .mon-token-picker > span,
+.acr-rg-plegable .mon-contract-block .mon-outcome-picker > span,
+.acr-rg-plegable .mon-contract-block label > span,
+.acr-rg-plegable .mon-contract-block .mon-event-row label > span,
+.acr-rg-plegable .mon-contract-block .mon-rule-row label > span {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.acr-rg-plegable .mon-contract-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.acr-rg-plegable .mon-contract-block .mon-contract-block-head > span:first-child {
+  font-size: var(--pulso-type-body-size);
+  font-weight: 600;
+  color: var(--pulso-text);
+}
+
+.acr-rg-plegable .mon-contract-guardar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin-left: auto;
+}

@@ -99,7 +99,6 @@ const SNAPSHOT_LENGTH_CRUDO: Record<string, number> = {
   "profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 4,
   "profiles/acreditacion/AcreditacionPhoneAlerts.ts": 1,
   "profiles/acreditacion/fuentes/ActoresDelEstudio.tsx": 1,
-  "profiles/acreditacion/fuentes/FuentesUniverso.tsx": 1,
   "profiles/acreditacion/fuentes/useElencoDeActores.ts": 1,
   "profiles/acreditacion/modelo/DistribucionPorActor.tsx": 1,
   "profiles/aulas/AulasAvancePorCurso.tsx": 1,

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { MonitoreoInternalQueryTotal, MonitoreoSource } from "../../../../../api/client";
-import { fuentesPorPublico, recopiladoresDeLaFuente, tipoDeRecopilador } from "./fuentesModelo";
+import type { MonitoreoActorUnit } from "../../../../../api/monitoreo";
+import { canalSegunMaterial, fuentesPorPublico, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, tipoDeRecopilador } from "./fuentesModelo";
 import { FuentesVista } from "./Fuentes";
 
 const fuentes: MonitoreoSource[] = [
@@ -84,4 +85,72 @@ it("el formulario de control de campo se rotula como tal, no como respuestas", (
   const [grupo] = fuentesPorPublico([auditoria]);
   expect(grupo.fuentes[0].papel).toBe("control");
   expect(grupo.fuentes[0].papelRotulo).toBe("Control de campo");
+});
+
+describe("Insumos › Fuentes lee el canal de Material de campo", () => {
+  const unidad = (actor: string, canales?: MonitoreoActorUnit["canales"]): MonitoreoActorUnit => ({
+    id: `u-${actor}`, type: "actor", actor, label: actor, segment: "", group: "", origin: "declarado", phone: { enabled: false, role: "" }, canales,
+  });
+
+  it("un público con rondas en Material muestra sus canales en orden", () => {
+    const unidades = [unidad("Docentes", [{ ronda: 1, canal: "correo" }, { ronda: 2, canal: "telefonico" }])];
+    expect(canalSegunMaterial("docentes", unidades)).toEqual({ texto: "Correo y Telefónico (2 rondas)", declarado: true, unidadId: "u-Docentes" });
+  });
+
+  it("sin rondas declaradas se abre solo correo y lo dice", () => {
+    expect(canalSegunMaterial("Estudiantes", [unidad("Estudiantes")])).toEqual({ texto: "Correo", declarado: false, unidadId: "u-Estudiantes" });
+  });
+
+  it("el enlace abre los canales del público en Material", () => {
+    expect(rutaDeCanalesEnMaterial("u-1")).toBe("/material-campo?panel=canales-publicos&foco=u-1");
+    expect(rutaDeCanalesEnMaterial(null)).toBe("/material-campo?panel=canales-publicos");
+  });
+
+  it("la tarjeta de la encuesta no declara canal propio ni repite el bloque viejo", () => {
+    const html = renderToStaticMarkup(
+      <FuentesVista
+        sources={fuentes}
+        borrador={[]}
+        totales={totales}
+        foco="sm1"
+        onElegir={() => {}}
+        onIncluir={() => {}}
+        onGuardar={() => {}}
+        pendientes={false}
+        guardando={false}
+        unidades={[unidad("Estudiantes", [{ ronda: 1, canal: "presencial" }]), unidad("Docentes")]}
+        onConectarPadron={() => {}}
+        enlaceDeCanales={() => <a href="#canales">canales</a>}
+      />,
+    );
+    expect(html).toContain("Presencial en aula");
+    expect(html).toContain("acr-in-publico-canal");
+    expect(html).toContain('href="#canales"');
+    expect(html).not.toMatch(/Canal base|Encuestas en plataforma|Guardar declaración/);
+  });
+
+  it("un público sin padrón tiene su tarjeta pendiente con la acción de conectarlo", () => {
+    const html = renderToStaticMarkup(
+      <FuentesVista sources={fuentes} borrador={[]} totales={null} foco={null} onElegir={() => {}} onIncluir={() => {}} onGuardar={() => {}} pendientes={false} guardando={false} onConectarPadron={() => {}} />,
+    );
+    expect(html).toContain("Sin padrón");
+    expect(html).toContain("Conectar padrón");
+  });
+});
+
+it("la confirmación de recopiladores dice quién deja de contar y quién cambia de alias", async () => {
+  const { textoDeCambiosDeRecopiladores } = await import("./Fuentes");
+  const base = { source_id: "sm1", collector_type: "weblink", channel: "Correo", operational_use: "correo_autoaplicado" } as const;
+  const guardados = [
+    { ...base, collector_id: "c1", collector_name: "Faltantes", enabled: true },
+    { ...base, collector_id: "c2", collector_name: "Envío 1", enabled: true },
+  ];
+  const borrador = [
+    { ...base, collector_id: "c1", collector_name: "Faltantes", enabled: false },
+    { ...base, collector_id: "c2", collector_name: "Primer envío", enabled: true },
+  ];
+  const texto = textoDeCambiosDeRecopiladores(guardados as never, borrador as never);
+  expect(texto).toContain("Faltantes deja de contar");
+  expect(texto).toContain("Cambia el alias de Primer envío");
+  expect(textoDeCambiosDeRecopiladores(guardados as never, guardados as never)).toContain("tal como está");
 });

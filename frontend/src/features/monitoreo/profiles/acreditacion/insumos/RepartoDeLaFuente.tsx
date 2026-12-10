@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, Split } from "lucide-react";
+import { Check, Loader2, Split } from "../../../../../vendor/lucide-react";
+import { PulsoButton } from "../../../../../components/PulsoButton";
+import { pedirConfirmacion } from "../../../../../components/ConfirmarAccion";
+import { enumerar } from "../../../../../lib/enumerar";
 import { apiMonitoreoSource, type MonitoreoState } from "../../../../../api/client";
 import { postMonitoreoCuotaProponer, type MonitoreoCuotaVariable } from "../../../../../api/monitoreoCuotas";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { PulsoInput } from "../../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
 import { sourcePayloadFromExisting } from "../../telefonico/fuentes/payloadDeFuente";
-import { fmt } from "../formato";
+import { fmt, normalizeSourceMatch } from "../formato";
 import type { FuenteDelMaestro } from "./fuentesModelo";
 import "./repartoDeLaFuente.css";
 
@@ -34,11 +37,14 @@ type Valor = { valor: string; personas: number | null };
 export function RepartoDeLaFuente({
   elegida,
   variables,
+  personasPorPublico = null,
   onStateChange,
 }: {
   elegida: FuenteDelMaestro;
   /** Variables del padrón de este público (las de Cuotas), para elegir la columna. */
   variables: readonly MonitoreoCuotaVariable[];
+  /** Personas del padrón de cada público (clave normalizada), para contar lo que ya se repartió. */
+  personasPorPublico?: ReadonlyMap<string, number> | null;
   onStateChange?: (state: MonitoreoState) => void;
 }) {
   const { fuente } = elegida;
@@ -87,12 +93,24 @@ export function RepartoDeLaFuente({
           checked={Boolean(fuente.actor_por_padron)}
           disabled={guardando}
           onCheckedChange={(siguiente) => {
-            void guardar(
-              { actor_por_padron: siguiente },
-              siguiente
-                ? "Cada respuesta tomará el público de su fila en el padrón al actualizar el corte."
-                : "Las respuestas vuelven a contar en el público de la encuesta al actualizar el corte.",
-            );
+            void (async () => {
+              const confirmada = await pedirConfirmacion(siguiente
+                ? {
+                  titulo: "Tomar el público del padrón",
+                  causa: `Al actualizar el corte, cada respuesta de ${elegida.nombre} contará en el público de la persona con que cruza en el padrón, no en ${elegida.publico}. Cambian las efectivas y el avance de cada público. Se puede deshacer apagando el interruptor.`,
+                  accion: "Tomar el público del padrón",
+                  tono: "modulo",
+                }
+                : {
+                  titulo: "Volver al público de la encuesta",
+                  causa: `Al actualizar el corte, todas las respuestas de ${elegida.nombre} vuelven a contar en ${elegida.publico}. Cambian las efectivas y el avance de cada público.`,
+                  accion: "Volver al público de la encuesta",
+                  tono: "aviso",
+                  icono: "descartar",
+                });
+              if (!confirmada) return;
+              await guardar({ actor_por_padron: siguiente }, "Guardado. Se aplica al actualizar el corte.");
+            })();
           }}
           label="Sale de su fila en el padrón"
           description="Para una encuesta que responden dos públicos de un mismo padrón: cada respuesta cuenta en el público de la persona con que cruza."
@@ -104,14 +122,66 @@ export function RepartoDeLaFuente({
   if (elegida.papel !== "padron") return null;
 
   const conCategorias = variables.filter((item) => item.categorias != null && item.categorias >= 2 && item.categorias <= 150);
-  const nombreValido = publicoNuevo.trim().length > 0 && publicoNuevo.trim().toLocaleLowerCase("es") !== elegida.publico.trim().toLocaleLowerCase("es");
+  const nombre = publicoNuevo.trim();
+  const nombreValido = nombre.length > 0 && nombre.toLocaleLowerCase("es") !== elegida.publico.trim().toLocaleLowerCase("es");
   const puedeGuardar = Boolean(columna) && nombreValido && elegidos.length > 0 && !guardando;
   const repartido = Object.keys(guardado).length > 0;
+  const publicoRepartido = Object.values(guardado)[0] ?? "";
+
+  // Con el reparto aplicado, los valores que ya pasaron no vuelven en el padrón de
+  // este público: se suman desde lo guardado para que se vean elegidos.
+  const enPantalla: Valor[] = [
+    ...(valores ?? []),
+    ...(columna === (fuente.actor_var ?? "") ? Object.keys(guardado) : [])
+      .filter((clave) => !(valores ?? []).some((item) => claveDeValor(item.valor) === clave))
+      .map((clave) => ({ valor: clave, personas: null })),
+  ];
+
+  // Lo que pasa, en cifras: las personas de los valores elegidos y las que quedan.
+  // Los valores ya repartidos no están en el padrón de este público: sus personas
+  // son las del padrón del público nuevo, y la cifra del padrón ya no las incluye.
+  const valoresElegidos = enPantalla.filter((item) => elegidos.includes(claveDeValor(item.valor)));
+  const yaRepartidos = valoresElegidos.filter((item) => item.personas == null);
+  const delNuevo = personasPorPublico?.get(normalizeSourceMatch(nombre)) ?? null;
+  const conConteo = !yaRepartidos.length || delNuevo != null;
+  const nuevosQuePasan = valoresElegidos.reduce((suma, item) => suma + (item.personas ?? 0), 0);
+  const pasan = nuevosQuePasan + (yaRepartidos.length ? delNuevo ?? 0 : 0);
+  const quedan = elegida.filas != null && conConteo ? Math.max(0, elegida.filas - nuevosQuePasan) : null;
+  const nombresElegidos = enumerar(valoresElegidos.map((item) => item.valor));
+  const resumen = !columna
+    ? `Elige la columna que separa a los dos públicos. Lo que elijas pasa al público nuevo y el resto queda en ${elegida.publico}.`
+    : !valoresElegidos.length
+      ? `Elige los valores de ${columna} que pasan al público nuevo. El resto queda en ${elegida.publico}.`
+      : `${conConteo ? `${fmt(pasan)} ${pasan === 1 ? "persona" : "personas"} (${nombresElegidos})` : nombresElegidos} ${conConteo && pasan === 1 ? "pasa" : "pasan"} a ${nombreValido ? nombre : "el público nuevo"}${quedan != null ? ` y ${fmt(quedan)} ${quedan === 1 ? "queda" : "quedan"} en ${elegida.publico}` : `; el resto queda en ${elegida.publico}`}.`;
+
+  async function repartir() {
+    const confirmada = await pedirConfirmacion({
+      titulo: `Repartir el padrón de ${elegida.publico}`,
+      causa: `${resumen.replace(/\.$/, "")} al actualizar el corte. Cambia el padrón de los dos públicos y con él su denominador de avance, sus cuotas y la meta que se calcula con su cobertura. Se puede deshacer con "Quitar el reparto".`,
+      accion: "Repartir el padrón",
+      tono: "modulo",
+    });
+    if (!confirmada) return;
+    await guardar(
+      { actor_var: columna, actor_map: Object.fromEntries(elegidos.map((valor) => [valor, nombre])) },
+      "Reparto guardado. Se aplica al actualizar el corte.",
+    );
+  }
+
+  async function quitarReparto() {
+    const confirmada = await pedirConfirmacion({
+      titulo: "Quitar el reparto",
+      causa: `Al actualizar el corte, las personas que hoy cuentan en ${publicoRepartido || "el público nuevo"} vuelven a ${elegida.publico}. Cambian el padrón, el denominador de avance, las cuotas y la meta de los dos públicos.`,
+      accion: "Quitar el reparto",
+      icono: "descartar",
+    });
+    if (!confirmada) return;
+    await guardar({ actor_var: "", actor_map: {} }, `Reparto quitado. El padrón vuelve a ser solo de ${elegida.publico} al actualizar el corte.`);
+  }
 
   return (
     <section className="acr-rp" aria-label="Repartir el padrón entre públicos">
       <span className="acr-av-antetitulo">Repartir el padrón entre públicos</span>
-      <p className="acr-rp-ayuda">Para un padrón que reúne a dos públicos: los valores elegidos pasan al público nuevo y el resto queda en {elegida.publico}.</p>
       <div className="acr-rp-campos">
         <label className="acr-rp-campo">
           <span>Columna</span>
@@ -126,44 +196,44 @@ export function RepartoDeLaFuente({
         </label>
         <label className="acr-rp-campo">
           <span>Público nuevo</span>
-          <PulsoInput value={publicoNuevo} onChange={(event) => setPublicoNuevo(event.currentTarget.value)} placeholder="Nombre del público" aria-label="Nombre del público nuevo" size="sm" />
+          <PulsoInput value={publicoNuevo} onChange={(event) => { setPublicoNuevo(event.currentTarget.value); setMensaje(null); }} placeholder="Nombre del público" aria-label="Nombre del público nuevo" size="sm" />
         </label>
       </div>
       {columna ? (
         leyendo ? <p className="acr-rp-ayuda" role="status"><Loader2 size={13} className="pulso-spin" aria-hidden="true" /> Leyendo los valores de {columna}.</p> : (
-          <div className="acr-rp-valores" role="group" aria-label={`Valores de ${columna} que pasan al público nuevo`}>
-            {(valores ?? []).map((item) => {
-              // Lo elegido se guarda por su clave: el motor la devuelve normalizada («centrum»).
-              const clave = claveDeValor(item.valor);
-              const activo = elegidos.includes(clave);
-              return (
-                <button key={item.valor} type="button" className={`acr-rp-valor${activo ? " is-activo" : ""}`} aria-pressed={activo} onClick={() => setElegidos((previo) => (activo ? previo.filter((valor) => valor !== clave) : [...previo, clave]))}>
-                  {activo ? <Check size={12} aria-hidden="true" /> : null}
-                  <span>{item.valor}</span>
-                  {item.personas == null ? null : <small className="acr-av-num">{fmt(item.personas)}</small>}
-                </button>
-              );
-            })}
+          <div className="acr-rp-campo">
+            <span>Valores que pasan al público nuevo</span>
+            <div className="acr-rp-valores" role="group" aria-label={`Valores de ${columna} que pasan al público nuevo`}>
+              {enPantalla.map((item) => {
+                // Lo elegido se guarda por su clave: el motor la devuelve normalizada ("centrum").
+                const clave = claveDeValor(item.valor);
+                const activo = elegidos.includes(clave);
+                return (
+                  <button key={item.valor} type="button" className={`acr-rp-valor${activo ? " is-activo" : ""}`} aria-pressed={activo} onClick={() => { setMensaje(null); setElegidos((previo) => (activo ? previo.filter((valor) => valor !== clave) : [...previo, clave])); }}>
+                    {activo ? <Check size={13} aria-hidden="true" /> : null}
+                    <span>{item.valor}</span>
+                    {item.personas == null ? null : <small className="acr-av-num">{fmt(item.personas)}</small>}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )
       ) : null}
+      <p className="acr-rp-ayuda" aria-live="polite">{resumen}</p>
       <div className="acr-rp-pie">
-        {repartido ? (
-          <button type="button" className="acr-av-boton" disabled={guardando} onClick={() => { void guardar({ actor_var: "", actor_map: {} }, `El padrón vuelve a ser sólo de ${elegida.publico} al actualizar el corte.`); }}>
-            Quitar el reparto
-          </button>
-        ) : <span />}
-        <button type="button" className="acr-av-boton is-primario" disabled={!puedeGuardar} onClick={() => {
-          const nombre = publicoNuevo.trim();
-          void guardar(
-            { actor_var: columna, actor_map: Object.fromEntries(elegidos.map((valor) => [valor, nombre])) },
-            `${(valores ?? []).filter((item) => elegidos.includes(claveDeValor(item.valor))).map((item) => item.valor).join(" y ") || "Los valores elegidos"} pasan a ${nombre} al actualizar el corte; el resto queda en ${elegida.publico}.`,
-          );
-        }}>
-          {guardando ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <Split size={14} aria-hidden="true" />} Guardar reparto
-        </button>
+        {mensaje ? <p className={`acr-rp-mensaje${mensaje.tono === "error" ? " is-error" : ""}`} role="status">{mensaje.texto}</p> : null}
+        <div className="acr-rp-acciones">
+          {repartido ? (
+            <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={() => { void quitarReparto(); }}>
+              Quitar el reparto
+            </PulsoButton>
+          ) : null}
+          <PulsoButton variant="primary" size="sm" disabled={!puedeGuardar} onClick={() => { void repartir(); }}>
+            {guardando ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <Split size={14} aria-hidden="true" />} Repartir el padrón
+          </PulsoButton>
+        </div>
       </div>
-      {mensaje ? <p className={`acr-rp-mensaje${mensaje.tono === "error" ? " is-error" : ""}`} role="status">{mensaje.texto}</p> : null}
     </section>
   );
 }
