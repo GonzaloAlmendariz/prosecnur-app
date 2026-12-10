@@ -79,13 +79,44 @@
   stats::setNames(tk, claves$key[validas])[nzchar(tk)]
 }
 
-#' ¿Los tokens guardados de un envío son los del estudio? Sin listas en la app no se puede saber: sí. Con listas,
-#' basta que la mitad de los destinatarios con token tenga uno del estudio.
+#' ¿Los tokens de un envío son los del estudio? `llaves` son las del universo de Monitoreo y las del mapa por correo
+#' (`.mcm_llave`). Sin ninguna no se puede saber: sí. Con ellas, basta la mitad de los destinatarios con token.
 #' @keywords internal
-.mcm_tokens_son_del_estudio <- function(tokens, tokens_por_correo) {
+.mcm_tokens_son_del_estudio <- function(tokens, llaves) {
   tokens <- tokens[!is.na(tokens) & nzchar(tokens)]
-  if (!length(tokens_por_correo) || !length(tokens)) return(TRUE)
-  mean(tokens %in% tokens_por_correo) >= 0.5
+  if (!length(llaves) || !length(tokens)) return(TRUE)
+  mean(.mcm_llave(tokens) %in% llaves) >= 0.5
+}
+
+#' Llaves de las personas del estudio: las del universo de Monitoreo y las de los tokens del mapa por correo.
+#' @keywords internal
+.mcm_llaves_del_estudio <- function(session, tokens_por_correo = character(0)) {
+  rollup <- NULL
+  for (clave in c("monitoreo_dashboard_cache_queries_summary", "monitoreo_dashboard_cache_full", "monitoreo_dashboard_cache")) {
+    r <- session[[clave]]$acreditacion_reports$internal_queries$case_rollup
+    if (is.list(r) && length(r)) { rollup <- r; break }
+  }
+  llaves <- if (is.null(rollup)) character(0) else .mcm_universo(rollup)$llave
+  unique(setdiff(c(llaves, .mcm_llave(unname(tokens_por_correo))), ""))
+}
+
+#' Destinatarios de un envío según la medición de envíos de Material de campo (Correo › Seguimiento), leída con los
+#' tokens de entonces: quién lo recibió y quién hizo clic en la encuesta, por token. No trae aperturas por persona:
+#' `abrio` queda como el clic (cota inferior) y el envío se marca para que las aperturas salgan del reporte.
+#' @keywords internal
+.mcm_personas_de_medicion <- function(campana, campaign_id) {
+  rec <- campana$recibidos
+  if (!is.data.frame(rec) || !nrow(rec) || !"token" %in% names(rec)) return(NULL)
+  tok <- as.character(rec$token)
+  clics <- if (is.data.frame(campana$clics) && nrow(campana$clics)) campana$clics else data.frame(token = character(0), t = numeric(0))
+  primero <- tapply(as.numeric(clics$t), as.character(clics$token), min)
+  t <- unname(primero[tok])
+  clic <- !is.na(t)
+  .mcm_df(list(
+    campaign_id = rep(campaign_id, length(tok)), token = tok, entrega = rep("sent", length(tok)),
+    abrio = clic, clic = clic,
+    clic_at = ifelse(clic, format(as.POSIXct(ifelse(clic, t, 0), origin = "1970-01-01", tz = "UTC"), "%Y-%m-%dT%H:%M:%S+00:00"), "")
+  ))
 }
 
 #' Envíos de Mailchimp que no son de este estudio: sin registro de la app, con destinatarios leídos, y con la

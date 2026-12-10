@@ -83,8 +83,14 @@ monitoreo_mailchimp_sync_submit <- function(sid) {
   }
   # Correo (MD5, como el email_id de Mailchimp) -> token del estudio, de las listas de contactos: la lectura
   # asigna a cada destinatario el token del estudio y no el que su ficha tiene hoy (monitoreo_mailchimp_estudio.R).
-  input <- list(mc_key = key, list_id = snap$list_id, previo = snap,
-                tokens_por_correo = .mcm_tokens_por_correo(session_get(sid)))
+  s <- session_get(sid)
+  mapa <- .mcm_tokens_por_correo(s)
+  # La medición de envíos de Material de campo guarda quién recibió y quién hizo clic con los tokens del momento:
+  # vale para los envíos que la relectura ya no puede atribuir.
+  medicion <- tryCatch(lapply(.mmed_store_load(s)$campanas, function(x) x[intersect(names(x), c("recibidos", "clics", "leido_en"))]),
+                       error = function(e) list())
+  input <- list(mc_key = key, list_id = snap$list_id, previo = snap, tokens_por_correo = mapa,
+                llaves_del_estudio = .mcm_llaves_del_estudio(s, mapa), medicion = medicion)
   .mc_job_submit(sid, "monitoreo.mailchimp_sync", "monitoreo_mailchimp_sync_job", input,
                  on_complete = .mcm_sync_hook(sid, snap$list_id))
 }
