@@ -158,6 +158,14 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     });
   });
 
+  it("los canales por público y el calendario de envíos son del estudio: se abren sobre la lista (ADR 0161)", () => {
+    expect(ir({ panel: "canales-publicos", foco: "docentes" })).toEqual({ vista: "lista", campana: null, reescribir: null });
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "entrega", pestana: "cronograma" })).toEqual({
+      vista: "lista", campana: null, reescribir: { panel: "calendario-envios" },
+    });
+    expect(ir({ panel: "calendario-envios" }).vista).toBe("lista");
+  });
+
   it("una campaña inexistente o archivada vuelve a la lista sin rastro", () => {
     expect(ir({ modo: "correo", campana: "correo.borrada", seccion: "correo" })).toEqual({ vista: "lista", campana: null, reescribir: {} });
     const archivada: RegistroDeCampanas = {

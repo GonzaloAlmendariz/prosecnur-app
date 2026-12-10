@@ -44,4 +44,14 @@ export const PANEL_CANALES_PUBLICOS: PanelDeclarado = {
   clase: "dialogo",
 };
 
-export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS] as const;
+/**
+ * El calendario de envíos de correo del estudio, con el calendario académico (ADR 0161 §2): es del estudio, no de
+ * una campaña. `?panel=calendario-envios` sobre la lista; la vieja pestaña `entrega/cronograma` aterriza aquí.
+ */
+export const PANEL_CALENDARIO_ENVIOS: PanelDeclarado = {
+  id: "calendario-envios",
+  label: "Calendario de envíos",
+  clase: "dialogo",
+};
+
+export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS] as const;
