@@ -55,8 +55,8 @@ export default function App() {
       <GlassToaster optics={OPTICA_SUAVE} side="bottom" align="end" title="Avisos" labels={{ less: 'Mostrar menos', clear: 'Limpiar' }} />
 
       {/* Barra del módulo: el nombre a un lado, las acciones al otro y el control principal entre ellos.
-          El degradado en el tono del módulo es lo que el vidrio refracta. */}
-      <header className="flex h-14 items-center gap-2 border-b border-pulso-border bg-[linear-gradient(100deg,rgba(160,70,78,0.16),rgba(255,255,255,0.9)_38%,rgba(0,36,87,0.10))] px-5">
+          El degradado en el tono del módulo es lo que el vidrio refracta; abajo se funde con la página, sin línea. */}
+      <header className="flex h-14 items-center gap-2 bg-[linear-gradient(to_bottom,transparent_45%,var(--color-pulso-bg)),linear-gradient(100deg,rgba(160,70,78,0.14),rgba(255,255,255,0.7)_38%,rgba(0,36,87,0.08))] px-5">
         <div className="flex items-center gap-2 pr-4">
           <span aria-hidden className="size-2.5 rounded-full bg-pulso-monitoreo" />
           <span className="text-base font-semibold">Monitoreo</span>
