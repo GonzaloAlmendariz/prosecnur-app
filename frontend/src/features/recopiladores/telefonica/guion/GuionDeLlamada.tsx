@@ -42,6 +42,7 @@ import {
   mismoGuion,
   mover,
   problemasDelGuion,
+  rellenosPendientes,
   type BorradorDelGuion,
 } from "./modeloGuion";
 import { VistaDelOperador } from "./VistaDelOperador";
@@ -157,6 +158,8 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
     );
   }
 
+  const rellenos = rellenosPendientes(borrador);
+  const faltaCompletar = rellenos.length ? `Falta completar ${rellenos.join(", ")} antes de imprimir.` : "";
   const minutos = minutosDeLectura(borrador);
   const lectura = minutos < 1 ? "menos de 1 minuto" : `${Math.round(minutos)} ${Math.round(minutos) === 1 ? "minuto" : "minutos"}`;
 
@@ -177,7 +180,13 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
               <RotateCcw size={14} aria-hidden /> Volver al de partida
             </PulsoButton>
           ) : null}
-          <PulsoButton variant="secondary" size="sm" onClick={() => setImprimiendo(true)} disabled={problemas.length > 0}>
+          <PulsoButton
+            variant="secondary"
+            size="sm"
+            onClick={() => setImprimiendo(true)}
+            disabled={problemas.length > 0 || rellenos.length > 0}
+            title={faltaCompletar || undefined}
+          >
             <Printer size={14} aria-hidden /> Imprimir guion
           </PulsoButton>
           <PulsoButton variant="primary" size="sm" onClick={() => { void guardar(); }} disabled={!sucio || guardando || problemas.length > 0}>
@@ -186,6 +195,11 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
         </div>
       </div>
       {error ? <p className="rec-terr-error rec-guion-error" role="alert">{error}</p> : null}
+      {faltaCompletar ? (
+        <p className="rec-guion-aviso" role="status">
+          {faltaCompletar} Son los datos del estudio que el guion de partida deja entre corchetes.
+        </p>
+      ) : null}
       {sucio && problemas.length ? (
         <p className="rec-guion-aviso" role="status">{problemas[0]}{problemas.length > 1 ? ` (y ${problemas.length - 1} más)` : ""}</p>
       ) : null}

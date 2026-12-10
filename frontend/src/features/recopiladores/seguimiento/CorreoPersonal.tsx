@@ -34,7 +34,7 @@ import { motivoDeFallo } from "../correos/mailchimpPorApiModel";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
 import { fechaHoraLegible, semillaDeHoy } from "./modeloSeguimiento";
 import { BarraDeMedicion } from "./BarraDeMedicion";
-import { IrA, hrefDeContactos } from "./enlacesDeSeguimiento";
+import { IrA, LLEGADA_AL_SELECTOR, hrefDePersonas } from "./enlacesDeSeguimiento";
 import { ImportarAsignacion } from "./ImportarAsignacion";
 import { Chip, Confirmar, Resultado, useConexiones } from "./piezas";
 import { ResultadoDeCanal } from "./ResultadoDeCanal";
@@ -115,8 +115,8 @@ export function CorreoPersonal() {
           <EstadoVacio
             icono={<Contact size={18} />}
             titulo="Ninguna lista trae una columna con correos personales"
-            descripcion="Se agrega como columna de la lista de contactos de cada campaña, con un correo por fila."
-            accion={<IrA href={hrefDeContactos(cp.campanas[0].campaign_id)}>Ir a Contactos</IrA>}
+            descripcion="Se agrega como una columna más de la lista de cada campaña, con un correo por fila, y se vuelve a importar la lista en Personas."
+            accion={<IrA href={hrefDePersonas(cp.campanas[0].campaign_id)} llegada={LLEGADA_AL_SELECTOR}>Importar la lista</IrA>}
           />
         ) : null}
         <PulsoTable

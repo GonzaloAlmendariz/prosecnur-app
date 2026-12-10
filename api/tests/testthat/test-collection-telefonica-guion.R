@@ -23,6 +23,11 @@ test_that("sin guion guardado se lee el de partida, con sus campos", {
   # El guion de partida solo usa campos que existen.
   todos <- unlist(lapply(c(g$pasos, g$objeciones), function(x) .mtg_campos_de(paste(unlist(x), collapse = " "))))
   expect_true(all(todos %in% unlist(g$campos)))
+  # Lo que solo el estudio sabe va entre corchetes, sin cifras inventadas (la duración no se supone).
+  texto <- paste(unlist(lapply(g$pasos, `[[`, "texto")), collapse = " ")
+  expect_match(texto, "[minutos]", fixed = TRUE)
+  expect_match(texto, "[tema del estudio]", fixed = TRUE)
+  expect_false(grepl("\\d+ minutos", texto))
 })
 
 test_that("guardar sube la revisión, limpia espacios y persiste por campaña", {

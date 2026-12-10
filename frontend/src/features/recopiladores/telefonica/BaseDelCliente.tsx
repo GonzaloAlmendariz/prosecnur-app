@@ -126,7 +126,8 @@ export function BaseDelCliente({ config, ronda, onEditar, alSubir }: Props) {
       hecho: declarados,
       ir: declarados ? undefined : onEditar,
     },
-    { titulo: "Descargar el formato", detalle: detalleDelFormato(config), hecho: Boolean(base) },
+    // El formato bajado en esta pantalla también cuenta: el paso siguiente (llenarlo) ya puede empezar.
+    { titulo: "Descargar el formato", detalle: detalleDelFormato(config), hecho: Boolean(base) || formato.estado.fase === "lista" },
     { titulo: "Llenarlo con la base del cliente", detalle: "Fuera de la app, una fila por caso; los de respaldo van marcados", hecho: Boolean(base) },
     { titulo: "Subir el Excel llenado", detalle: base ? resumenDeLectura(base) : "Sin base del cliente", hecho: Boolean(base) },
   ];
