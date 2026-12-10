@@ -247,6 +247,8 @@ mailchimp_api_lists <- function(key) {
     stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_TOKENS",
              "Ningún destinatario tiene su enlace personal a la encuesta. Genéralo en Contactos › Enlace personal o asocia a un campo la columna con el enlace de cada persona.")
   }
+  # ADR 0161: quien ya respondió en otra ronda del público; "aviso" si una fuente no se pudo leer.
+  otras <- .cmail_respondieron_en_otras_rondas(session, ct$campaign_id, store)
   list(
     campaign_id = ct$campaign_id, survey_id = survey_id, list_id = list_id, tag = tag, dry_run = isTRUE(dry_run),
     archive = isTRUE(archive) && !isTRUE(dry_run),
@@ -257,7 +259,8 @@ mailchimp_api_lists <- function(key) {
     # "Siempre reciben" (collection_mail_reglas.R): ni "Respondió" ni archivo.
     siempre = .mreg_siempre_claves(store),
     # ADR 0161: quien ya respondió en otra ronda del público (correo anterior o cualquier canal en Monitoreo).
-    otras_rondas = .cmail_respondieron_en_otras_rondas(session, ct$campaign_id, store),
+    otras_rondas = as.character(otras),
+    otras_rondas_aviso = attr(otras, "aviso"),
     sm_token = if (identical(plataforma, "surveymonkey")) .connections_token_require("surveymonkey", sid),
     kobo = if (identical(plataforma, "kobo")) .mc_kobo_input(sid, kobo),
     mc_key = if (!isTRUE(dry_run) && isTRUE(mc_key)) .connections_token_require("mailchimp", sid)
@@ -351,6 +354,7 @@ mailchimp_api_lists <- function(key) {
     # (`.mc_sync_mark`) y la quita antes de responder. Tokens, no correos.
     respondent_tokens = unique(c(tk[completed & in_campaign], tokens_previas)),
     respondieron_otra_ronda = length(previas),
+    aviso_otras_rondas = input$otras_rondas_aviso %||% "",
     respondent_times = as.list(stats::setNames(as.character(times), names(times))),
     partial_tokens = partial_tokens,
     partial_people = length(partial_tokens),

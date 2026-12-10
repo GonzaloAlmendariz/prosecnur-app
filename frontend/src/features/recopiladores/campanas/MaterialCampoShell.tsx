@@ -27,7 +27,7 @@ import { guardarBorradorPendiente } from "../correos/guardarPendiente";
 import { campanaConBorradorPendiente, hayCambios } from "../correos/store";
 import type { ParteHermana } from "../../../api/materialMailHermanas";
 import { useCorreosStore } from "../correos/store";
-import { useCampanas, type AccionesDeCampanas } from "../correos/useCampanas";
+import { useCampanas, type AccionesDeCampanas, type RondaDeCorreo } from "../correos/useCampanas";
 import { RecopiladoresShell } from "../RecopiladoresShell";
 import { usePlannerModos } from "../../estudio/usePlannerModos";
 import { CampanaSupervisionShell } from "../supervision/CampanaSupervisionShell";
@@ -62,10 +62,12 @@ import { resolverVistaDeCampanas } from "./redirecciones";
 import { useRegistroDeCampanas } from "./useRegistroDeCampanas";
 
 /** «Importar un correo existente» desde «Nueva campaña»: crea la campaña y la abre. */
-function ImportarDesdeLaLista({ campanasAcc, plataforma, onAbrir, registradas }: {
+function ImportarDesdeLaLista({ campanasAcc, plataforma, ronda, onAbrir, registradas }: {
   campanasAcc: AccionesDeCampanas;
   registradas: readonly CampanaMaterial[];
   plataforma: MailPlatform;
+  /** La ronda elegida en "Nueva campaña" antes de pasar a importar (acreditación, ADR 0161). */
+  ronda: RondaDeCorreo | null;
   onAbrir: (campaignId: string, aviso: string | undefined, conPanelDeIdentidad: boolean) => void;
 }) {
   const panel = usePanelDireccionable(PANEL_CORREO_IMPORTAR);
@@ -79,7 +81,7 @@ function ImportarDesdeLaLista({ campanasAcc, plataforma, onAbrir, registradas }:
       plataformaPorDefecto={plataforma}
       conCambios={false}
       ocupado={ocupado}
-      onCrear={campanasAcc.crearImportada}
+      onCrear={(input) => campanasAcc.crearImportada(ronda ? { ...input, ronda } : input)}
       registradas={registradas}
       onReemplazar={() => undefined}
       onAbrir={(campaignId, aviso, importada) => {
@@ -117,6 +119,7 @@ export function MaterialCampoShell() {
   const hermanas = usePanelDireccionable(PANEL_CORREO_HERMANAS);
   const [aviso, setAviso] = useState<AvisoDeLaLista | null>(null);
   const [plataformaImportar, setPlataformaImportar] = useState<MailPlatform>("mailchimp");
+  const [rondaImportar, setRondaImportar] = useState<RondaDeCorreo | null>(null);
   // ADR 0125 A4: en acreditación, «Nueva campaña» nombra «Acreditación telefónica» / «Acreditación en aulas».
   const { modos: modosDelEstudio } = usePlannerModos();
 
@@ -328,7 +331,7 @@ export function MaterialCampoShell() {
   const rotuloDeSeccion = abierta && seccionActiva ? seccionesDelTipo(abierta.tipo).find((s) => s.id === seccionActiva)?.label : undefined;
   // ADR 0161 §3: una etapa también cuenta como cerrada por las secciones de antes que la componían; reabrirla
   // quita su clave y esas, una por una (la respuesta de cada cambio trae la lista al día).
-  const etapaCerrada = abierta && seccionActiva ? (etapasCerradasDe(abierta) ?? []).includes(seccionActiva as Etapa) : false;
+  const etapaCerrada = abierta && seccionActiva ? (etapasCerradasDe(abierta) ?? []).includes(seccionActiva) : false;
   const cierre = abierta && seccionActiva && rotuloDeSeccion && abierta.tipo !== "correo"
     ? {
       seccion: rotuloDeSeccion,
@@ -489,8 +492,9 @@ export function MaterialCampoShell() {
             onCrearSupervision={crearSupervision}
             proposito={modosDelEstudio?.material.proposito ?? null}
             onCrearCorreo={crearCorreo}
-            onImportar={(platform) => {
+            onImportar={(platform, ronda) => {
               setPlataformaImportar(platform);
+              setRondaImportar(ronda ?? null);
               navigate({ pathname: location.pathname, search: conNivel(location.search, "panel", PANEL_CORREO_IMPORTAR.id) }, { replace: true });
             }}
           />
@@ -498,6 +502,7 @@ export function MaterialCampoShell() {
             campanasAcc={campanasAcc}
             registradas={registro?.campaigns ?? []}
             plataforma={plataformaImportar}
+            ronda={rondaImportar}
             onAbrir={(campaignId, avisoDeCreacion, conIdentidad) => {
               if (avisoDeCreacion) setAviso({ tono: "ok", texto: avisoDeCreacion });
               const apertura = direccionDeApertura({ id: idDeCorreo(campaignId), tipo: "correo" });

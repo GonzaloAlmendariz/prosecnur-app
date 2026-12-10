@@ -65,7 +65,7 @@ type Props = {
   onCrearSupervision?: (name: string, lote: string) => Promise<Resultado>;
   onCrearCorreo: (input: { name: string; actor: string; origen: string; platform: MailPlatform; ronda?: { publico: string; ronda: number } }) => Promise<Resultado>;
   /** «Desde un correo existente…»: cambia este diálogo por el de importar. */
-  onImportar: (platform: MailPlatform) => void;
+  onImportar: (platform: MailPlatform, ronda?: { publico: string; ronda: number }) => void;
   /** El tipo con que se abre (elegido en el vacío de la lista); sin él, el diálogo empieza por elegir. */
   tipoInicial?: TipoDeCampana | null;
 };
@@ -502,7 +502,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                       </button>
                     </li>
                     <li data-qa-geometry-member>
-                      <button type="button" className="rec-nueva-origen" disabled={ocupado} onClick={() => onImportar(plataforma)}>
+                      <button type="button" className="rec-nueva-origen" disabled={ocupado || faltaRonda} onClick={() => onImportar(plataforma, ronda ? { publico: ronda.publico, ronda: ronda.ronda } : undefined)}>
                         <span className="rec-nueva-mini" aria-hidden><FileCode2 size={24} /></span>
                         <b>Desde un correo existente</b>
                         <small>Un HTML de Mailchimp o SurveyMonkey, con su asunto</small>

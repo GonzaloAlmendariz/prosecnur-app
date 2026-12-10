@@ -41,6 +41,10 @@ export type ResultadoDeSincronizacion = {
   synced_at: string;
   /** Personas que dejaron la encuesta a medias sin completarla (no cuentan como respondió). */
   partial_people: number;
+  /** ADR 0161: de quienes respondieron, los que lo hicieron en otra ronda del público (correo anterior o Monitoreo). */
+  respondieron_otra_ronda: number;
+  /** Causa, si una fuente de otras rondas no se pudo leer; vacío si se leyeron todas. */
+  aviso_otras_rondas: string;
   /** Se pidió archivar a quienes respondieron. */
   archive: boolean;
   /** Correos de la lista archivados en Mailchimp. */
@@ -114,6 +118,8 @@ export function normalizeResultado(raw: unknown): ResultadoDeSincronizacion {
     dry_run: r.dry_run === true,
     synced_at: str(r.synced_at),
     partial_people: num(r.partial_people),
+    respondieron_otra_ronda: num(r.respondieron_otra_ronda),
+    aviso_otras_rondas: str(r.aviso_otras_rondas),
     archive: r.archive === true,
     archived: num(r.archived),
     archived_second: num(r.archived_second),

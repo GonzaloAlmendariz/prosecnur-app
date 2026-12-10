@@ -132,7 +132,7 @@ export function etapasDeTarjeta(campana: CampanaMaterial): EtapasDeTarjeta {
     etapas: secciones.map((s) => ({
       id: s.id,
       rotulo: s.label,
-      cerrada: cerradas?.includes(s.id as Etapa) || porEvidencia?.[s.id] === true
+      cerrada: cerradas?.includes(s.id) || porEvidencia?.[s.id] === true
         ? true
         : cerradas ? false : porEvidencia?.[s.id] ?? null,
       detalle: "",

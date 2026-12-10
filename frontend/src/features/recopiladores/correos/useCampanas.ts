@@ -33,7 +33,8 @@ export type ResultadoDeCampana =
   | { ok: false; mensaje: string };
 
 /** Una campaña nueva desde un HTML importado (E1l): su plantilla y el `import_id` que la cita. */
-export type CampanaImportada = { name: string; actor: string; platform: MailPlatform; template: MailTemplate; import_id: string };
+/** `ronda`: en acreditación, la ronda de correo que se eligió en "Nueva campaña" antes de pasar a importar (ADR 0161). */
+export type CampanaImportada = { name: string; actor: string; platform: MailPlatform; template: MailTemplate; import_id: string; ronda?: RondaDeCorreo };
 
 export type ResultadoDelBorrado =
   | { ok: true }
@@ -207,6 +208,7 @@ export function useCampanas(opciones: { onEscrito?: () => void } = {}) {
         platform: input.platform,
         template: input.template,
         import_id: input.import_id,
+        ...(input.ronda ? { publico: input.ronda.publico, ronda: input.ronda.ronda } : {}),
       });
       escrito(creada.state_revision);
       if (vivo.current) s.getState().setCampanas((lista) => ponerCampana(lista, resumenDeCampana(creada.campaign)));

@@ -16,9 +16,12 @@ const COMPOSICION: Readonly<Partial<Record<TipoDeCampana, Composicion>>> = {
 };
 
 /** Las etapas cerradas de la campaña, o `null` si el registro no publica secciones cerradas. */
-export function etapasCerradasDe(campana: Pick<CampanaMaterial, "tipo" | "secciones_cerradas">): Etapa[] | null {
+export function etapasCerradasDe(campana: Pick<CampanaMaterial, "tipo" | "secciones_cerradas">): string[] | null {
   if (!campana.secciones_cerradas) return null;
-  return etapasCerradas(campana.secciones_cerradas, COMPOSICION[campana.tipo] ?? {});
+  const composicion = COMPOSICION[campana.tipo];
+  // Un tipo que no pasó a las cinco etapas (supervisión: Columnas y Entrega) conserva sus secciones tal cual.
+  if (!composicion) return [...campana.secciones_cerradas];
+  return etapasCerradas(campana.secciones_cerradas, composicion);
 }
 
 /**

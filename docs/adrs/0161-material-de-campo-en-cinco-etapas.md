@@ -76,6 +76,9 @@ una o varias veces. Cada ronda declarada abre su campaña, también las de corre
 anterior a esta decisión, sin ronda guardada, se toma como la primera ronda de correo de su público. "Quién
 respondió" de una ronda de correo cuenta también a quien respondió en una ronda anterior del público: por la marca
 de los correos anteriores y por los casos que Monitoreo cuenta para el avance, cruzados por las llaves del universo.
+Si una de esas fuentes no se puede leer, la sincronización sigue y lo avisa en su resumen. Importar un correo
+existente desde "Nueva campaña" conserva la ronda elegida. Duplicar un correo no hereda la ronda: la copia es un
+borrador de trabajo y no ocupa la ronda de su original.
 
 ### 4. Compatibilidad
 
@@ -84,7 +87,7 @@ de los correos anteriores y por los casos que Monitoreo cuenta para el avance, c
 - Las secciones cerradas que guardó un `.pulso` viejo con las claves anteriores cuentan para la sección nueva que
   las contiene cuando todas las que caen en ella estaban cerradas.
 - Las campañas de supervisión por lote del ADR 0125 A3 se siguen abriendo; sus lotes ya aparecen como cortes en la
-  telefónica.
+  telefónica. Conservan sus secciones (Columnas y Entrega) y sus cierres tal como se guardaron.
 
 ## Consecuencias
 
