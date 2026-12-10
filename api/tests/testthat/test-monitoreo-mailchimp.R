@@ -353,7 +353,9 @@ test_that("si la entrega no cambió, sólo se pide la actividad nueva y se suma 
   snap2 <- .mcm_leer(.mcmt_key, "L1", previo = snap)
 
   expect_false(any(grepl("/sent-to", llamadas$paths)))
-  expect_true(any(grepl("email-activity.*since=2026-10-30T17%3A10%3A38", llamadas$urls)))
+  expect_true(any(grepl("email-activity.*since=2026-10-30T17%3A10%3A38Z", llamadas$urls)))
+  # Sin "+" en la fecha: Mailchimp a veces lo lee como espacio y rechaza la página.
+  expect_false(any(grepl("since=[^&]*(%2B|\\+)", llamadas$urls)))
   c1 <- snap2$personas[snap2$personas$campaign_id == "c1", ]
   expect_identical(c1$clic, c(TRUE, FALSE, FALSE, TRUE, FALSE))
   expect_identical(c1$abrio[[4]], TRUE)
