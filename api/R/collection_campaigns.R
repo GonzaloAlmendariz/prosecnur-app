@@ -197,11 +197,15 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   borradores <- .mcamp_correo_borradores(session, campaign$campaign_id)
   # Lo que Mailchimp ya envió según la última lectura de Monitoreo (collection_campaigns_conjunto.R).
   enviados <- .mcamp_correo_enviados(session, campaign$campaign_id)
+  rondas <- .mcamp_correo_rondas_fuera(session, campaign$campaign_id)
   list(
     platform = summary$platform,
     envios = length(sends),
     bloques = as.integer(summary$blocks %||% 0L),
     recipients_loaded = isTRUE(summary$recipients_loaded),
+    # Rondas que Mailchimp envió fuera del plan de la app (por la etiqueta del público): la tarjeta lo dice.
+    rondas_mailchimp = length(rondas),
+    ultima_ronda_mailchimp = if (length(rondas)) rondas[[length(rondas)]]$dia else NA_character_,
     envios_detalle = lapply(sends, function(x) list(
       send_id = x$send_id, label = x$label %||% "",
       last_export_at = .cmail_one(x$last_export_at) %||% NA_character_,

@@ -192,6 +192,17 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     expect(det.envios_detalle.map((e) => e.enviado_at ?? null)).toEqual(["2026-12-07T13:00:00Z", null]);
   });
 
+  it("correo armado en Mailchimp fuera de la app: no queda en preparación y dice sus rondas", () => {
+    const base = REGISTRO.campaigns[1];
+    const est = base.estado as Extract<typeof base.estado, { tipo: "correo" }>;
+    const r = resumenDeTarjeta({
+      ...base,
+      estado: { ...est, rondas_mailchimp: 14, ultima_ronda_mailchimp: "2026-12-03", envios_detalle: est.envios_detalle.map((e) => ({ ...e, last_export_at: null, borrador_at: null })) },
+    });
+    expect(r.estado).toBe("Enviada en Mailchimp");
+    expect(r.hechos).toEqual(["Sale por Mailchimp", "14 rondas enviadas en Mailchimp fuera de la app, la última el 3 dic"]);
+  });
+
   it("la barra de envíos de la tarjeta marca el envío con borrador como hecho, igual que el resumen", () => {
     const base = REGISTRO.campaigns[1];
     const est = base.estado as Extract<typeof base.estado, { tipo: "correo" }>;

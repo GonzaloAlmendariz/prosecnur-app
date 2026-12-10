@@ -72,9 +72,13 @@ test_that("lo enviado se reconoce por el registro; grupos A y B suman y la lista
   doc <- g$publicos[[2]]
   expect_identical(vapply(doc$envios, `[[`, "", "estado"), c("previsto", "previsto"))
   expect_length(doc$fuera_del_plan, 1L)
-  expect_identical(doc$fuera_del_plan[[1]]$titulo, "Recordatorio docentes")
+  expect_identical(doc$fuera_del_plan[[1]]$titulos, list("Recordatorio docentes"))
   expect_identical(doc$fuera_del_plan[[1]]$enviados, 120L)
+  expect_identical(doc$fuera_del_plan[[1]]$dia, "2026-11-04")
   expect_identical(doc$fuera_del_plan[[1]]$campana_id, "correo.docentes")
+  docentes <- Filter(function(c) identical(c$id, "correo.docentes"), collection_campaigns_get(sid)$campaigns)[[1]]
+  expect_identical(docentes$estado$rondas_mailchimp, 1L)
+  expect_identical(docentes$estado$ultima_ronda_mailchimp, "2026-11-04")
 
   # La tarjeta de la campaña lee la misma fecha de envío.
   pre <- Filter(function(c) identical(c$id, "correo.pregrado"), collection_campaigns_get(sid)$campaigns)[[1]]
@@ -82,7 +86,9 @@ test_that("lo enviado se reconoce por el registro; grupos A y B suman y la lista
                    c("2026-10-29T08:00:00+00:00", "2026-11-03T08:00:00+00:00", NA_character_))
 
   # Una etiqueta que no es de ninguna campaña del estudio no se asigna a ningún público.
-  expect_identical(vapply(g$sin_publico_mailchimp, `[[`, "", "titulo"), "Boletín")
+  expect_identical(g$sin_publico_mailchimp[[1]]$titulos, list("Boletín"))
+  expect_identical(g$inicio, "2026-10-29")
+  expect_identical(g$anteriores_al_inicio, 0L)
 })
 
 test_that("borrador y exportación se distinguen de lo enviado", {
@@ -101,3 +107,45 @@ test_that("el router monta la lectura del plan del estudio", {
   rutas <- vapply(pr$endpoints[[1]], function(e) e$path, "")
   expect_true("/api/recopiladores/campaigns/conjunto" %in% rutas)
 })
+
+test_that("un envío que Mailchimp hizo y luego salió del plan queda como fuera del plan, no desaparece", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .ccj_leido(sid)
+  s <- session_get(sid)
+  # Recordatorio 2 de Pregrado: enviado y registrado, y luego retirado del plan (el registro queda sin posición).
+  s$mail_seguimiento$envios_mc$r9 <- list(campaign_id = "pregrado", send_id = "recordatorio-9", kind = "recordatorio",
+                                          label = "Recordatorio retirado", uso = "envio")
+  s$monitoreo_mailchimp$envios$r9 <- .ccj_envio("Recordatorio retirado", "2026-11-10T08:00:00+00:00", "Otra etiqueta", 200L)
+  .session_env[[sid]] <- s
+  g <- collection_campaigns_conjunto(sid)
+  fuera <- g$publicos[[1]]$fuera_del_plan
+  expect_identical(fuera[[1]]$titulos, list("Recordatorio retirado"))
+  expect_identical(fuera[[1]]$campana_id, "correo.pregrado")
+  expect_identical(vapply(g$publicos[[1]]$envios, `[[`, "", "estado"), c("enviado", "enviado", "previsto"))
+})
+
+test_that("estudio armado en Mailchimp fuera de la app: rondas por día, grupos juntos y audiencia compartida filtrada", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$mail_seguimiento <- list(schema = .MSEG_SCHEMA)
+  s$monitoreo_mailchimp <- list(leido_at = "2026-11-20T09:00:00-0500", envios = list(
+    a1 = .ccj_envio("R1 mañana", "2026-11-03T13:00:00+00:00", "Estudiantes", 400L),
+    a2 = .ccj_envio("R1 tarde", "2026-11-03T15:00:00+00:00", "Estudiantes", 410L),
+    a3 = .ccj_envio("R1 correo personal", "2026-11-03T16:00:00+00:00", "Estudiantes", 90L),
+    b1 = .ccj_envio("R2", "2026-11-06T13:00:00+00:00", "Estudiantes", 700L),
+    # Otro estudio sobre la misma audiencia y con la misma etiqueta, antes de que empiece este.
+    x1 = .ccj_envio("Encuesta del año pasado", "2025-11-03T13:00:00+00:00", "Estudiantes", 999L)
+  ))
+  .session_env[[sid]] <- s
+  g <- collection_campaigns_conjunto(sid)
+  r <- g$publicos[[1]]$fuera_del_plan
+  expect_identical(vapply(r, `[[`, "", "dia"), c("2026-11-03", "2026-11-06"))
+  expect_identical(vapply(r, `[[`, integer(1), "campanas"), c(3L, 1L))
+  expect_identical(r[[1]]$enviados, 900L)
+  expect_identical(g$anteriores_al_inicio, 1L)
+  # El plan no se da por enviado: sus envíos siguen previstos y las rondas van aparte.
+  expect_identical(vapply(g$publicos[[1]]$envios, `[[`, "", "estado"), rep("previsto", 3L))
+  est <- Filter(function(c) identical(c$id, "correo.pregrado"), collection_campaigns_get(sid)$campaigns)[[1]]$estado
+  expect_identical(est$rondas_mailchimp, 2L)
+})
+

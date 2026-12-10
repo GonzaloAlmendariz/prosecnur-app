@@ -17,22 +17,29 @@ describe("modeloPlanDelEstudio", () => {
     envio({ sendId: "recordatorio-1", label: "Recordatorio 1", kind: "recordatorio", posicion: 2, fecha: "2026-12-09", estado: "borrador" }),
     envio({ sendId: "recordatorio-2", label: "Último recordatorio", kind: "recordatorio", posicion: 3, fecha: "2026-12-16" }),
     envio({ sendId: "recordatorio-3", label: "Recordatorio 3", kind: "recordatorio", posicion: 4 }),
-  ], [{ mcId: "m1", titulo: "Extra", enviadoAt: "2026-12-08T15:00:00+00:00", enviados: 150, campanaId: "correo.pregrado" }]);
+  ], [{ dia: "2026-12-08", campanas: 2, titulos: ["Extra mañana", "Extra tarde"], enviados: 150, campanaId: "correo.pregrado" }]);
 
   it("ubica cada envío por fecha, marca la fecha pasada sin envío y cuenta los que no tienen fecha", () => {
     const f = filaDelPublico(plan, "2026-12-10");
     expect(f.hitos.map((h) => [h.dia, h.marca, h.tono])).toEqual([
       ["2026-12-07", "I", "enviado"],
-      ["2026-12-08", "M", "fuera"],
-      ["2026-12-09", "R1", "pasado"],
+      ["2026-12-08", "1", "fuera"],
+      ["2026-12-09", "R1", "sin_conciliar"],
       ["2026-12-16", "R2", "previsto"],
     ]);
     expect(f.sinFecha).toBe(1);
     expect(f.salieron).toBe(1);
     expect(f.total).toBe(4);
-    expect(f.ultimo).toEqual({ rotulo: "Extra", dia: "2026-12-08" });
+    expect(f.rondas).toBe(1);
+    expect(f.ultimo).toEqual({ rotulo: "Ronda 1 en Mailchimp", dia: "2026-12-08" });
+    expect(f.hitos[1].rotulo).toContain("2 campañas");
     expect(f.siguiente).toEqual({ rotulo: "Último recordatorio", dia: "2026-12-16" });
     expect(f.hitos[0].rotulo).toContain("enviado a 1,800 personas");
+  });
+
+  it("sin rondas fuera de la app, la fecha pasada sin envío se marca", () => {
+    const f = filaDelPublico({ ...plan, fueraDelPlan: [] }, "2026-12-10");
+    expect(f.hitos.find((h) => h.marca === "R1")?.tono).toBe("pasado");
   });
 
   it("el rango va de lunes a domingo e incluye hoy si está cerca del plan", () => {
@@ -46,20 +53,23 @@ describe("modeloPlanDelEstudio", () => {
   });
 
   it("el resumen dice cuántos salieron y lo siguiente del estudio entero", () => {
-    const m = modeloDelPlan({ hoy: "2026-12-10", lecturaMailchimpAt: "", sinPublicoMailchimp: [], publicos: [plan, { ...publico([envio({ campanaId: "correo.doc", fecha: "2026-12-11" })]), publico: "Docentes" }] });
-    expect(m.resumen).toMatchObject({ salieron: 1, total: 5, pasados: 1, fuera: 1 });
+    const m = modeloDelPlan({ hoy: "2026-12-10", lecturaMailchimpAt: "", inicio: "", anterioresAlInicio: 0, sinPublicoMailchimp: [], publicos: [plan, { ...publico([envio({ campanaId: "correo.doc", fecha: "2026-12-11" })]), publico: "Docentes" }] });
+    // Con rondas fuera de la app, la fecha pasada del plan no cuenta como incumplida.
+    expect(m.resumen).toMatchObject({ salieron: 1, total: 5, pasados: 0, fuera: 1 });
     expect(m.resumen.siguiente).toEqual({ publico: "Docentes", rotulo: "Invitación", dia: "2026-12-11" });
   });
 
   it("normaliza la respuesta de R: escalares, listas vacías como {} y estados desconocidos", () => {
     const p = normalizarPlanDelEstudio({
       ok: true, hoy: ["2026-12-10"], lectura_mailchimp_at: "",
-      publicos: [{ publico: "Estudiantes", envios: { campana_id: "correo.x", send_id: "invitacion", estado: "raro", fecha: "NA", enviados: "NA" }, fuera_del_plan: {}, otras: [{ id: "telefonica.r2", tipo: "telefonica", name: "Llamadas", ronda: 2 }, { id: "x", tipo: "otro" }] }],
+      inicio: "2026-11-02", anteriores_al_inicio: 3,
+      publicos: [{ publico: "Estudiantes", envios: { campana_id: "correo.x", send_id: "invitacion", estado: "raro", fecha: "NA", enviados: "NA" }, fuera_del_plan: { dia: "2026-11-03", campanas: 2, enviados: 900, titulos: ["R1 A", "R1 B"], campana_id: "correo.x" }, otras: [{ id: "telefonica.r2", tipo: "telefonica", name: "Llamadas", ronda: 2 }, { id: "x", tipo: "otro" }] }],
       sin_publico_mailchimp: {},
     });
     expect(p.hoy).toBe("2026-12-10");
     expect(p.publicos[0].envios).toEqual([expect.objectContaining({ estado: "previsto", fecha: "", enviados: null, label: "invitacion" })]);
-    expect(p.publicos[0].fueraDelPlan).toEqual([]);
+    expect(p.publicos[0].fueraDelPlan).toEqual([{ dia: "2026-11-03", campanas: 2, enviados: 900, titulos: ["R1 A", "R1 B"], campanaId: "correo.x" }]);
+    expect([p.inicio, p.anterioresAlInicio]).toEqual(["2026-11-02", 3]);
     expect(p.publicos[0].otras).toEqual([{ id: "telefonica.r2", tipo: "telefonica", name: "Llamadas", ronda: 2 }]);
     expect(p.sinPublicoMailchimp).toEqual([]);
   });
