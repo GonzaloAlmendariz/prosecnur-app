@@ -289,12 +289,33 @@ monitoreo_aulas_overview_facts <- function(dashboard) {
   )
 }
 
-.monitoreo_overview_facts_for_family <- function(dashboard, family, goals = NULL) {
+# **Telefónico: el Home lee el reporte del corte, el mismo que la cabecera.**
+#
+# En telefónico el tablero que se rearma al abrir el proyecto trae un
+# `client_report$actors` con un solo actor de "Casos reconciliados" (medido el
+# 2026-12-10 sobre la práctica de la Sesión 4: 2 efectivas y universo 0),
+# mientras el reporte del corte (`snapshot$reports`, el que viaja en el payload
+# como `reports`) dice 226 de 1,401, que es la cifra de la cabecera y de
+# Avance. El warm start espejaba el primero y el Home quedaba en "2 de 400, 1 %"
+# sobre un módulo en 57 %. Con el reporte del corte a mano, manda ese; sin él
+# (corte viejo o proyecto sin sincronizar) se sigue leyendo el tablero.
+.monitoreo_overview_dashboard_telefonico <- function(dashboard, snapshot = NULL) {
+  reports <- (snapshot %||% list())$reports %||% NULL
+  actors <- ((reports %||% list())$client_report %||% list())$actors %||% NULL
+  if (.monitoreo_overview_rows_count(actors) == 0L) return(dashboard)
+  base <- if (is.list(dashboard)) dashboard else list()
+  base$acreditacion_reports <- reports
+  base
+}
+
+.monitoreo_overview_facts_for_family <- function(dashboard, family, goals = NULL, snapshot = NULL) {
   switch(
     .monitoreo_scalar(family, ""),
     territorial = monitoreo_territorial_overview_facts(dashboard),
     acreditacion = monitoreo_efectividad_overview_facts(dashboard, goals),
-    telefonico = monitoreo_efectividad_overview_facts(dashboard, goals),
+    telefonico = monitoreo_efectividad_overview_facts(
+      .monitoreo_overview_dashboard_telefonico(dashboard, snapshot), goals
+    ),
     aulas_universitarias = monitoreo_aulas_overview_facts(dashboard),
     NULL
   )
@@ -313,7 +334,7 @@ monitoreo_snapshot_refresh_overview_facts <- function(snapshot, dashboard, famil
   if (!is.list(snapshot)) return(list(snapshot = snapshot, changed = FALSE))
   field <- .monitoreo_overview_facts_field(family)
   if (is.null(field)) return(list(snapshot = snapshot, changed = FALSE))
-  facts <- .monitoreo_overview_facts_for_family(dashboard, family, goals)
+  facts <- .monitoreo_overview_facts_for_family(dashboard, family, goals, snapshot = snapshot)
   if (is.null(facts)) return(list(snapshot = snapshot, changed = FALSE))
   heredado <- nzchar(monitoreo_overview_facts_heredado_de(snapshot, field))
   if (!heredado && identical(snapshot[[field]] %||% NULL, facts)) {

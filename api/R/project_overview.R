@@ -245,6 +245,9 @@
     # `dash$kpis` NO sirve aqui (total = filas crudas de todas las fuentes,
     # valid == total, target = objetivo_total): daba 444.9% de avance.
     k <- snap$efectividad_overview_facts %||% NULL
+    # Telefónico lee el reporte del corte, como su cabecera (ver
+    # monitoreo_overview_facts.R, .monitoreo_overview_dashboard_telefonico).
+    if (identical(fam, "telefonico")) dash <- .monitoreo_overview_dashboard_telefonico(dash, snap)
     # Fallback sin espejo: las cuotas por actor viven en la config del
     # monitoreo, no en el reporte, asi que hay que pasarlas.
     if (is.null(k)) {
