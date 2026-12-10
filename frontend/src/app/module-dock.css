@@ -26,7 +26,8 @@
   flex: 0 0 auto;
   justify-content: flex-start;
   gap: 6px;
-  padding: 0 11px 0 5px;
+  /* El ícono queda a la misma distancia del borde a la izquierda que arriba y abajo. */
+  padding: 0 11px 0 calc(var(--tile-inset) - 1px);
 }
 
 .pulso-module-tile-name {
@@ -138,8 +139,8 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 34px;
-  padding: 4px 10px 4px 5px;
+  min-height: 36px;
+  padding: 5px 10px 5px 5px;
   border-radius: var(--pulso-radius);
   color: var(--pulso-text);
   font-size: 13px;
@@ -164,7 +165,7 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: var(--pulso-control-radius);
+  border-radius: calc(var(--pulso-radius) - 5px); /* concéntrico con la fila */
   color: var(--module-accent, var(--pulso-primary));
   background: var(--module-accent-soft, var(--pulso-primary-soft));
 }
