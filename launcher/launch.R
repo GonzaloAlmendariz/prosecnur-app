@@ -77,6 +77,10 @@ if (nzchar(Sys.getenv("PULSO_PROSECNUR_DEV", ""))) {
           "Podés desexportarlo sin problema.")
 }
 
+# Huella de la fuente y marca del instalado (api/R/jobs_huella_fuente.R): sólo base R, se lee antes de cargar el paquete.
+.huella <- new.env(parent = baseenv())
+sys.source(file.path(api_dir, "R", "jobs_huella_fuente.R"), envir = .huella)
+
 # --- Guard: mantener el paquete INSTALADO fresco para los jobs callr ---------
 # El backend principal carga la FUENTE con load_all (abajo), pero las
 # operaciones pesadas corren en subprocesos callr (auditoría de validación,
@@ -105,6 +109,7 @@ if (!packaged_runtime && !no_reinstall) local({
   if (isTRUE(needs_reinstall)) {
     cat("[prosecnur-app] Paquete instalado desactualizado vs fuente — ",
         "reinstalando para que los jobs callr corran código actual...\n", sep = "")
+    inicio_instalacion <- Sys.time() - 1
     ok <- tryCatch({
       utils::install.packages(
         api_dir, repos = NULL, type = "source", quiet = TRUE,
@@ -112,16 +117,37 @@ if (!packaged_runtime && !no_reinstall) local({
       )
       TRUE
     }, error = function(e) { message("[prosecnur-app] WARN: no se pudo reinstalar prosecnurapp: ", conditionMessage(e)); FALSE })
-    if (isTRUE(ok)) cat("[prosecnur-app] prosecnurapp reinstalado desde fuente.\n")
+    # install.packages() avisa con un warning, no con un error, cuando la instalación falla y deja el paquete
+    # anterior: sólo se marca el instalado si su DESCRIPTION se escribió en esta corrida y tiene la versión de la fuente.
+    instalado_nuevo <- isTRUE(ok) && local({
+      dir_pkg <- tryCatch(find.package("prosecnurapp", quiet = TRUE), error = function(e) character(0))
+      if (!length(dir_pkg)) return(FALSE)
+      desc_inst <- file.path(dir_pkg[1], "DESCRIPTION")
+      version_inst <- tryCatch(read.dcf(desc_inst, fields = "Version")[1, 1], error = function(e) NA_character_)
+      version_fuente <- tryCatch(read.dcf(file.path(api_dir, "DESCRIPTION"), fields = "Version")[1, 1], error = function(e) NA_character_)
+      isTRUE(file.info(desc_inst)$mtime >= inicio_instalacion) && identical(version_inst, version_fuente)
+    })
+    if (instalado_nuevo) {
+      .huella$.jobs_marcar_instalado(api_dir)
+      cat("[prosecnur-app] prosecnurapp reinstalado desde fuente.\n")
+    } else if (isTRUE(ok)) {
+      message("[prosecnur-app] WARN: la reinstalación de prosecnurapp no dejó el paquete nuevo; se sigue con load_all.")
+    }
   }
 })
 
+# Si el paquete instalado lleva la huella de esta misma fuente, se carga con library(): ~0.5 s en vez de los ~10 s del
+# load_all (medido en la nube, 2026-12-09). Fuente editada después de instalar o instalación sin marca: load_all.
+instalado_es_fuente <- !packaged_runtime && isTRUE(tryCatch(.huella$.jobs_instalado_es_fuente(api_dir), error = function(e) FALSE))
+if (instalado_es_fuente) cat("[prosecnur-app] paquete instalado al día con la fuente: se carga sin load_all.\n")
+
 # Cargar el paquete de la app (ya incluye el motor).
-if (packaged_runtime) {
+if (packaged_runtime || instalado_es_fuente) {
   if (!requireNamespace("prosecnurapp", quietly = TRUE)) {
     stop("El motor de Prosecnur no quedó instalado. Reinstala Prosecnur para reparar la librería local.")
   }
   library(prosecnurapp)
+  if (instalado_es_fuente) get(".jobs_exponer_internos", envir = asNamespace("prosecnurapp"))()
 } else if (requireNamespace("devtools", quietly = TRUE)) {
   devtools::load_all(api_dir, quiet = TRUE)
 } else if (requireNamespace("pkgload", quietly = TRUE)) {
@@ -162,7 +188,9 @@ if (nzchar(.bootstrap_path)) {
     stop(sprintf("[bootstrap] PULSO_BOOTSTRAP_PROJECT apunta a un archivo que no existe: %s", .bootstrap_path))
   }
   cat(sprintf("[bootstrap] cargando %s ...\n", .bootstrap_path))
-  .bs <- tryCatch(load_pulso(.bootstrap_path), error = function(e) {
+  # Con library() sólo se ven los exportados; load_pulso es interno.
+  .load_pulso <- get("load_pulso", envir = asNamespace("prosecnurapp"), inherits = FALSE)
+  .bs <- tryCatch(.load_pulso(.bootstrap_path), error = function(e) {
     stop(sprintf("[bootstrap] error cargando .pulso: %s", conditionMessage(e)))
   })
   Sys.setenv(PULSO_BOOTSTRAP_SID = .bs$session_id)
