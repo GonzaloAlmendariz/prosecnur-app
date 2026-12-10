@@ -338,12 +338,6 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   const raiz = useRef<HTMLDivElement | null>(null);
   useEscala(marco);
 
-  // La miniatura no recibe foco ni clics (React 18 no conoce `inert` como prop).
-  useLayoutEffect(() => {
-    if (mini) marco.current?.setAttribute("inert", "");
-    else marco.current?.removeAttribute("inert");
-  }, [mini]);
-
   // La escena que sale se dibuja en una capa encima mientras se desvanece; se retira al terminar.
   const [salida, setSalida] = useState<Salida | null>(null);
   const turno = useRef(0);
@@ -463,9 +457,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   // La capa que sale hacia el foco (o desde él) anima sus piezas una por una, antes de pintar.
   const capaQueSale = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
-    // Lo que sale no recibe foco ni clics (React 18 no conoce `inert` como prop).
     const capa = capaQueSale.current;
-    capa?.setAttribute("inert", "");
     if (salida?.foco && capa) animarSalida(capa, salida.foco.hacia, salida.foco.cambiaron);
     else if (salida && capa) {
       // El dibujo de la escena que sale ya estaba: sus barras no vuelven a crecer desde cero en la capa recién montada
@@ -594,6 +586,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   return (
     <div
       ref={marco}
+      inert={mini}
       className={`tb-esc-marco${className ? ` ${className}` : ""}`}
       data-escena={delPaso.id}
       data-vista-general={general ? "" : undefined}
@@ -625,7 +618,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
         </ContextoDeFormas.Provider>
       </div>
       {salida && salida.id === turno.current ? (
-        <div ref={capaQueSale} className={`tb-esc-capa is-saliendo${salida.foco ? " es-de-foco" : ""}`} data-llegada={salida.llegada} data-entre-focos={salida.foco?.aFoco && salida.foco.desdeFoco ? "" : undefined} data-iguales={salida.iguales.length ? salida.iguales.join(" ") : undefined} aria-hidden="true" key={`salida-${salida.id}`}>
+        <div ref={capaQueSale} inert className={`tb-esc-capa is-saliendo${salida.foco ? " es-de-foco" : ""}`} data-llegada={salida.llegada} data-entre-focos={salida.foco?.aFoco && salida.foco.desdeFoco ? "" : undefined} data-iguales={salida.iguales.length ? salida.iguales.join(" ") : undefined} aria-hidden="true" key={`salida-${salida.id}`}>
           <ContextoDeFormas.Provider value={null}>
             <CapaDeEscena fuente={fuente} de={salida.de} movimientoReducido mini ocultas={salida.ocultas} estatica />
           </ContextoDeFormas.Provider>

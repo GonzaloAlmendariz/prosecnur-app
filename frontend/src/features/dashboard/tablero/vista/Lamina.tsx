@@ -248,13 +248,6 @@ export function Lamina(props: LaminaProps) {
   const marco = useRef<HTMLDivElement | null>(null);
   const lamina = useRef<HTMLDivElement | null>(null);
   useEscala(marco);
-  // Una miniatura no recibe foco ni clics: es una imagen de la lámina (React 18 no conoce `inert` como prop).
-  useLayoutEffect(() => {
-    const el = marco.current;
-    if (!el) return;
-    if (modo === "mini") el.setAttribute("inert", "");
-    else el.removeAttribute("inert");
-  }, [modo]);
   const { enunciados } = props;
   // Una pregunta sin rótulo se nombra con el corto de su enunciado, nunca con su nombre interno.
   const piezas = useMemo((): PiezasDeLamina => {
@@ -318,6 +311,7 @@ export function Lamina(props: LaminaProps) {
   return (
     <div
       ref={marco}
+      inert={modo === "mini"}
       className={`tb-lam-marco${props.className ? ` ${props.className}` : ""}`}
       data-lam={paso.id}
       data-modo-lamina={modo}

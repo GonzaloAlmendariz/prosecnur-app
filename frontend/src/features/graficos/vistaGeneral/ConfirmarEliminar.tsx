@@ -10,7 +10,6 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useRef } from "react";
 import { Trash2 } from "../../../vendor/lucide-react";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { ATRIBUTOS_INERTES } from "../../../components/salidaDeModal";
 
 type Props = {
   titulos: string[] | null;
@@ -21,8 +20,6 @@ type Props = {
 };
 
 const MAX_LISTADAS = 5;
-
-const SIN_ATRIBUTOS: { inert?: boolean } = {};
 
 export function ConfirmarEliminar({ titulos, onConfirmar, onCancelar, retorno }: Props) {
   const cancelarRef = useRef<HTMLButtonElement>(null);
@@ -39,7 +36,7 @@ export function ConfirmarEliminar({ titulos, onConfirmar, onCancelar, retorno }:
           role="alertdialog"
           className="pulso-f6-vg-confirmar"
           data-qa-surface="graficos/f6-vg-confirmar"
-          {...(abierto ? SIN_ATRIBUTOS : ATRIBUTOS_INERTES)}
+          inert={!abierto}
           onOpenAutoFocus={(e) => { e.preventDefault(); cancelarRef.current?.focus({ preventScroll: true }); }}
           onCloseAutoFocus={(e) => { e.preventDefault(); retorno()?.focus({ preventScroll: true }); }}
         >

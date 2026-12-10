@@ -12,7 +12,7 @@ import { ChevronUp, ChevronDown, X, ListChecks, Inbox, Search } from "../../../.
 import { InspectorCabecera } from "../InspectorCabecera";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { Panel } from "../../../../components/Panel";
-import { ATRIBUTOS_INERTES, alTerminarLaSalida, useSalidaRetenida } from "../../../../components/salidaDeModal";
+import { alTerminarLaSalida, useSalidaRetenida } from "../../../../components/salidaDeModal";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import type { QuotaPlan, SelectedBlock } from "../../../../api/hojasRuta";
@@ -374,7 +374,7 @@ export function SeleccionCajon({ titulares, reemplazos, cuotas, nseDe = SIN_LECT
       data-saliendo={saliendo ? "" : undefined}
       aria-hidden={saliendo ? true : undefined}
       onAnimationEnd={saliendo ? alTerminarLaSalida(terminar) : undefined}
-      {...(saliendo ? ATRIBUTOS_INERTES : {})}
+      inert={saliendo}
       aria-label="Tablas de la selección"
       title="Tablas de la selección"
       actions={

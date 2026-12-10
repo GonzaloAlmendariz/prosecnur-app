@@ -23,7 +23,7 @@ export function Plegable({ clave, titulo, abierta, onAlternar, onAbrir, resumen,
   const id = useId();
   const cuerpo = useRef<HTMLDivElement>(null);
 
-  // React 18 sólo escribe `hidden` como booleano: el valor «until-found» se pone a mano, antes de pintar.
+  // React (también la 19) sólo escribe `hidden` como booleano: el valor «until-found» se pone a mano, antes de pintar.
   useLayoutEffect(() => {
     const el = cuerpo.current;
     if (!el) return;

@@ -14,7 +14,7 @@ import { FantasmaArrastre } from "../arrastre/FantasmaArrastre";
 import { TRANSICION_ORDENABLE } from "../arrastre/movimientoArrastre";
 import { useFantasma } from "../arrastre/useFantasma";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
-import { alTerminarLaSalida, ATRIBUTOS_INERTES, useSalidaRetenida } from "../../../components/salidaDeModal";
+import { alTerminarLaSalida, useSalidaRetenida } from "../../../components/salidaDeModal";
 import { PulsoButton } from "../../../components/PulsoButton";
 import {
   contarLaminas,
@@ -240,7 +240,7 @@ function NodoArbol({ nodo, registrar, abierto, onAlternar, onPlegado, fila }: {
           data-saliendo={saliendo ? "" : undefined}
           aria-hidden={saliendo || undefined}
           onAnimationEnd={saliendo ? alTerminarLaSalida(terminar) : undefined}
-          {...(saliendo ? ATRIBUTOS_INERTES : SIN_ATRIBUTOS)}
+          inert={saliendo}
         >
           {/* Filas de lámina: marco fijo de 52 px (C2), sea cual sea el título. */}
           <ul className="pulso-f6-filas" data-qa-geometry-group="graficos/f6-estructura-filas" data-qa-geometry-contract="equal">
@@ -314,7 +314,6 @@ function FilaLamina({ lamina, registrar, activa, reciente, sangria, resumen, val
   );
 }
 
-const SIN_ATRIBUTOS: { inert?: boolean } = {};
 
 /** La sangría con que se pinta una lámina: 0 en un bloque, 1 en un capítulo y 2 en un subcapítulo. */
 function sangriaDe(nodos: readonly NodoEstructura[], id: string): 0 | 1 | 2 {
