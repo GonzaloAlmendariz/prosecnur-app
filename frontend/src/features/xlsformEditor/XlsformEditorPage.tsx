@@ -2603,9 +2603,13 @@ export default function XlsformEditorPage() {
   // "Uso y Kobo" publica la copia del servidor: antes se guarda el borrador y, si el guardado falla, no se abre.
   async function abrirUsoYKobo(formId: string) {
     await persistence.flushAndSync();
-    if (workbook) {
+    // El libro de este momento, no el del clic: durante la espera el autosave pudo enviar uno más nuevo, y volver a
+    // enviar el del clic lo pisaría en el servidor.
+    if (activeFormIdRef.current !== formId) return;
+    const actual = workbookRef.current;
+    if (actual) {
       try {
-        await guardarFormularioEnServidor(formId, workbook, { sourceKind: source?.kind ?? null, sourceName: source?.original_name ?? null, source });
+        await guardarFormularioEnServidor(formId, actual, { sourceKind: source?.kind ?? null, sourceName: source?.original_name ?? null, source });
       } catch (e) {
         toasts.push({ kind: "warn", title: "No se pudo guardar el formulario", detail: `Antes de publicar hay que guardar el último cambio. ${e instanceof Error ? e.message : ""}`.trim(), durationMs: 8000 });
         return;
