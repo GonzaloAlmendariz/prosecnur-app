@@ -23,7 +23,7 @@ import {
   type EnvioDelCalendario, type EstadoDelEnvio,
 } from "./modeloCalendarioDeEnvios";
 import "./calendarioDeEnvios.css";
-import { fechaConHora } from "../../../lib/formatoFecha";
+import { fechaConHora, rangoDeFechas } from "../../../lib/formatoFecha";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
 
@@ -92,6 +92,11 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
       <Panel
         className="rec-calenv-panel"
         aria-label="Calendario de envíos"
+        // El periodo que muestra la grilla va en la fila de "Abrir Envíos": como las tarjetas vecinas, el panel
+        // abre con su ícono y su nombre, y la acción no queda sola en una fila vacía.
+        title={cal?.semanas.length ? (
+          <><CalendarDays size={16} aria-hidden /> {rangoDeFechas(cal.semanas[0][0].fecha, cal.semanas[cal.semanas.length - 1][6].fecha)}</>
+        ) : undefined}
         actions={irAEnvios}
         data-qa-geometry-member
       >
