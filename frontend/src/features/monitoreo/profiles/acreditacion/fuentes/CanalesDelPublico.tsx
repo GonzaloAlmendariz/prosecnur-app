@@ -1,6 +1,8 @@
 import { Fragment } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Pencil } from "lucide-react";
+import { ChevronRight, Mail, Pencil } from "lucide-react";
+
+import { EstadoVacio } from "../../../../../components/EstadoVacio";
 
 import { ROTULO_DEL_CANAL, type Canal } from "./canalesDelPublicoModelo";
 import { ICONO_DEL_CANAL } from "./iconoDelCanal";
@@ -54,7 +56,9 @@ export function CanalesDelPublico({ publico, id, canales, compacto = false }: {
           })}
         </ol>
       ) : (
-        <span className="mon-acr-canales-vacio">{compacto ? "Solo correo" : "Sin canales declarados: Material abre solo correo."}</span>
+        compacto
+          ? <span className="mon-acr-canales-nota">Solo correo</span>
+          : <EstadoVacio icono={<Mail size={16} />} titulo="Sin canales declarados" descripcion="Material abre solo correo." />
       )}
       {enlace}
     </div>
