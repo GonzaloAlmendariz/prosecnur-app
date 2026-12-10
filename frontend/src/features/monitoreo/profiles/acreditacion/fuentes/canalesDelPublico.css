@@ -69,7 +69,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mon-acr-canales-vacio {
+.mon-acr-canales-nota {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
 }
