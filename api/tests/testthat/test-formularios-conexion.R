@@ -4,17 +4,17 @@
 
 fc_hoja <- function(columns, rows) list(columns = as.list(columns), rows = lapply(rows, as.list))
 
-fc_consolidado <- function(con_intentos = TRUE, ump_tipo = "select_one ump") {
+fc_consolidado <- function(con_intentos = TRUE, ump_tipo = "select_one ump", intentos_tipo = "integer", ump_nombre = "ump") {
   filas <- list(
     c("start", "start", ""),
     c("begin_group", "identificacion_consolidado", "Identificación"),
     c("select_one enc", "codigo_pulso", "Código Pulso"),
-    c(ump_tipo, "ump", "UMP"),
+    c(ump_tipo, ump_nombre, "UMP"),
     c("end_group", "", ""),
     c("integer", "encuestas_efectivas", "Encuestas efectivas"),
     c("integer", "no_queria_participar", "No quería participar")
   )
-  if (con_intentos) filas <- c(filas, list(c("integer", "total_intentos", "Total de intentos")))
+  if (con_intentos) filas <- c(filas, list(c(intentos_tipo, "total_intentos", "Total de intentos")))
   list(
     survey = fc_hoja(c("type", "name", "label"), filas),
     choices = fc_hoja(c("list_name", "name", "label"), list(c("enc", "P001", "P001"), c("ump", "1", "UMP 1"))),
@@ -115,6 +115,42 @@ test_that("publicar en Kobo importa el XLSForm limpio, despliega y guarda el ví
   expect_true(otra$reemplazado)
   expect_equal(llamadas[[2]]$destination, "https://kf.kobotoolbox.org/api/v2/assets/asset9/")
   expect_equal(otra$kobo$asset_uid, "asset9")
+})
+
+test_that("el consolidado acepta el total calculado y solo los alias que lee Monitoreo", {
+  # El exportador territorial arma total_intentos como calculate (efectivas + no efectivas).
+  calculado <- xlsform_control_revisar(fc_consolidado(intentos_tipo = "calculate"), "territorial")
+  expect_true(calculado$cumple)
+  # `unidad_muestreo` no lo reconoce el lector del consolidado: no puede cumplir como UMP.
+  otro_nombre <- xlsform_control_revisar(fc_consolidado(ump_nombre = "unidad_muestreo"), "territorial")
+  expect_false(otro_nombre$cumple)
+  expect_true("UMP" %in% otro_nombre$faltan)
+  # Cada alias aceptado del contrato territorial lo resuelve el lector al mismo campo.
+  for (campo in xlsform_contrato_control("territorial")$obligatorios) {
+    canon <- .monitoreo_territorial_occurrence_canonical_field(campo$nombre)
+    for (a in campo$alias) expect_equal(.monitoreo_territorial_occurrence_canonical_field(a), canon)
+  }
+})
+
+test_that("si Kobo rechaza la importación al republicar, no se despliega el proyecto anterior", {
+  sid <- fc_sesion(uso = "control")
+  desplegados <- character(0)
+  rechazar <- FALSE
+  local_mocked_bindings(
+    .connections_token_require = function(...) "tok",
+    .connections_profile_base_url = function(...) "https://kf.kobotoolbox.org",
+    kobo_api_import_xlsform = function(...) list(uid = "imp", status = "processing"),
+    kobo_api_poll_import = function(payload, ...) {
+      if (rechazar) stop("Kobo devolvio un resultado de importacion no valido: provider_reported_failure")
+      list(status = "complete", messages = list(created = list(list(uid = "asset9"))))
+    },
+    kobo_api_deploy_asset = function(uid, ...) { desplegados <<- c(desplegados, uid); list(active = TRUE, version_id = "v1") }
+  )
+  xlsform_kobo_publicar(sid, "form-control")
+  rechazar <- TRUE
+  err <- tryCatch(xlsform_kobo_publicar(sid, "form-control"), api_error = function(e) e)
+  expect_s3_class(err, "api_error")
+  expect_equal(desplegados, "asset9")
 })
 
 test_that("un formulario de control incompleto no se publica: se dice qué falta", {
