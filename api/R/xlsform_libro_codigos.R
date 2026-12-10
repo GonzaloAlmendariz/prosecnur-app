@@ -171,7 +171,13 @@ xlsform_libro_codigos_xlsx <- function(modelo, path) {
 #' @keywords internal
 xlsform_libro_codigos_word <- function(modelo, path) {
   doc <- officer::read_docx()
-  doc <- officer::body_add_par(doc, sprintf("Libro de códigos: %s", .lc_encabezado(modelo)), style = "heading 1")
+  # Los estilos de título de la plantilla de officer traen numeración ("1.", "1.1"): los títulos van como párrafos
+  # en negrita, sin número.
+  titulo <- function(doc, texto, tam) {
+    officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(bold = TRUE, font.size = tam)),
+      fp_p = officer::fp_par(padding.top = 8, padding.bottom = 4)), style = "Normal")
+  }
+  doc <- titulo(doc, sprintf("Libro de códigos: %s", .lc_encabezado(modelo)), 14)
   vars <- modelo$variables
   if (!nrow(vars)) {
     doc <- officer::body_add_par(doc, "El formulario no tiene preguntas que reciban datos.", style = "Normal")
@@ -190,7 +196,7 @@ xlsform_libro_codigos_word <- function(modelo, path) {
   secciones <- unique(vars$`Sección`)
   for (sec in secciones) {
     idx <- which(vars$`Sección` == sec)
-    if (nzchar(sec)) doc <- officer::body_add_par(doc, sec, style = "heading 2")
+    if (nzchar(sec)) doc <- titulo(doc, sec, 11)
     tabla <- data.frame(
       Variable = vars$Variable[idx],
       Pregunta = vars$Pregunta[idx],
