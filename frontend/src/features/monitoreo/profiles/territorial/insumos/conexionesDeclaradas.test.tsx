@@ -41,7 +41,7 @@ describe("Conexiones declara sus cifras", () => {
     expect(html.match(/<article [^>]*data-fuente=/g)).toHaveLength(2);
     expect(html).toContain("1,697");
     expect(html).toContain('aria-label="Fuentes del proyecto"');
-    expect(html.match(/aria-label="Releer ficha o cambiar formulario/g)).toHaveLength(1);
+    expect(html.match(/aria-label="Administrar la fuente/g)).toHaveLength(1);
   });
 
   it("la muestra de campo declara las suyas", () => {
@@ -53,7 +53,7 @@ describe("Conexiones declara sus cifras", () => {
 
   it("la acción de administrar no termina en puntos suspensivos", () => {
     const html = renderToStaticMarkup(<TablaDeConexiones fuentes={[FUENTE]} ocupado={false} onAdministrar={() => {}} />);
-    expect(html).toContain("Releer ficha o cambiar formulario");
+    expect(html).toContain("Administrar la fuente");
     expect(html).not.toContain("…");
   });
 });

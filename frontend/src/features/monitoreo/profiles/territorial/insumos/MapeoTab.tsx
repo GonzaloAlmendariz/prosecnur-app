@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { UmbralDeDuracion } from "../../../core/calidadDuracion/UmbralDeDuracion";
+import { UmbralesTerritoriales } from "./UmbralesTerritoriales";
 import "../../../core/calidadDuracion/calidad-duracion.css";
 import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
 import { EstadoChip } from "../../../../../components/EstadoChip";
@@ -138,8 +139,10 @@ function MapeoTabImpl({
         <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-umbrales" titulo="Umbrales de calidad" tituloId="mon-ins-umbrales">
           <UmbralDeDuracion config={state?.config} ambito="territorial" onStateChange={onStateChange} />
           <dl className="mon-ins-cifras">
-            {modelo.umbrales.map((umbral) => <div key={umbral.rotulo} title={umbral.ayuda}><dt>{umbral.rotulo}</dt><dd>{umbral.valor}</dd></div>)}
+            {/* GPS, duración larga y edad se editan abajo (R4 del mapa); aquí quedan los tramos de duración. */}
+            {modelo.umbrales.filter((umbral) => umbral.rotulo.startsWith("Duración muy corta") || umbral.rotulo.startsWith("Duración corta")).map((umbral) => <div key={umbral.rotulo} title={umbral.ayuda}><dt>{umbral.rotulo}</dt><dd>{umbral.valor}</dd></div>)}
           </dl>
+          <UmbralesTerritoriales config={state?.config} onStateChange={onStateChange} />
         </BloqueDeMonitoreo>
         <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-distritos" titulo="Distritos de la base y su ubigeo" tituloId="mon-ins-distritos">
           {modelo.distritos.length ? (
