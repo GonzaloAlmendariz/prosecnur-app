@@ -21,9 +21,9 @@ export type BorradorDeOrigen = {
 
 export const SIN_DATO = "Sin dato";
 
-const PATRON_ORIGEN = /origen|titular|reserva|backup|lista|fuente de la muestra/i;
+const PATRON_ORIGEN = /origen|titular|reserva|backup|respaldo|lista|fuente de la muestra/i;
 const PATRON_MARCA = /reemplaz|sustitu|suplent/i;
-const PATRON_RESERVA = /backup|reserva|reemplazo|suplente|sustitut/i;
+const PATRON_RESERVA = /backup|respaldo|reserva|reemplazo|suplente|sustitut/i;
 const PATRON_TITULAR = /muestra|titular|original|principal|listado|base/i;
 const PATRON_SI = /^(s[ií]|y|yes|1|x|true|verdadero)$/i;
 

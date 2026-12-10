@@ -19,14 +19,14 @@ COLLECTION_BARRIDO_PLANTILLA_VERSION <- "barrido_telefonico/v2"
 # El correlativo interno de Pulso, primera columna en todas las bases reales (RMS, PDM, MDV, CBI).
 .MBP_COD_PULSO <- "Cod pulso"
 .MBP_COLA <- c("Responsable", "Status", "Teléfono de la encuesta", "Intentos", "Fecha", "Observación")
-.MBP_ORIGEN <- c("Muestra", "Backup")
+.MBP_ORIGEN <- c("Muestra", "Respaldo")
 .MBP_CLASES <- c("efectiva", "pendiente", "no_contacto", "rechazo", "invalido")
 .MBP_FILAS_MAX <- 20000L
 .MBP_TELEFONOS_MAX <- 4L          # PDM llega a Teléfono 4 (T15)
 .MBP_OBSERVACION <- "Observación"  # RMS la llama «Observaciones» (T13): el rótulo se configura
 .MBP_ROTULO_MAX <- 30L
 # Al final, después de la observación, con la instrucción en el rótulo como en RMS (T12).
-.MBP_REEMPLAZO <- c("Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?")
+.MBP_REEMPLAZO <- c("Reemplaza a", "Reemplazado por", "¿Se reemplaza con el respaldo?")
 .MBP_DEFINICION_MAX <- 300L
 
 # La cola de campo con el rótulo de la observación del estudio (todas sus columnas posibles: con ellas se
