@@ -4,7 +4,7 @@
 // cifras. Modelo puro en `conexionesTablero.ts`.
 
 import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ClipboardList, Database, FileSpreadsheet, MapPinned, RefreshCw, RotateCcw, Settings2 } from "lucide-react";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../../components/CifrasEnTarjeta";
@@ -64,12 +64,15 @@ export function TablaDeConexiones({
   onTraerNuevas,
   onTraerTodo,
   onAdministrar,
+  conectar,
 }: {
   fuentes: readonly FuenteDelTablero[];
   ocupado: boolean;
   onTraerNuevas?: () => void;
   onTraerTodo?: () => void;
   onAdministrar?: () => void;
+  /** El botón "Conectar fuente" con su panel guiado. */
+  conectar?: ReactNode;
 }) {
   const conTraer = fuentes.some((fuente) => fuente.traer);
   const conFicha = fuentes.some((fuente) => fuente.cifras.some((item) => item.id === "ficha-leida"));
@@ -82,14 +85,15 @@ export function TablaDeConexiones({
         titulo={<RotuloDePestana />}
         ariaLabel="Fuentes del proyecto"
         resumen={`${activas} de la fase activa${fuentes.length > activas ? `, ${fuentes.length - activas} de otra fase` : ""}`}
-        acciones={conTraer ? (
+        acciones={conTraer || conectar ? (
           <>
-            {onTraerNuevas ? (
+            {conectar}
+            {conTraer && onTraerNuevas ? (
               <PulsoButton variant="primary" size="sm" disabled={ocupado} onClick={onTraerNuevas}>
                 <RefreshCw size={14} aria-hidden="true" />Traer nuevas
               </PulsoButton>
             ) : null}
-            {onTraerTodo ? (
+            {conTraer && onTraerTodo ? (
               <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={onTraerTodo}>
                 <RotateCcw size={14} aria-hidden="true" />Traer todo de nuevo
               </PulsoButton>

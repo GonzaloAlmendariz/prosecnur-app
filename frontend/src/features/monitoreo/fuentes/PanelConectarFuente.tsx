@@ -18,8 +18,10 @@ import { PANELES_POR_MODULO } from "../../../lib/navegacion/manifiesto";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { alTerminarLaSalida, useHijosInertesAlSalir, useSalidaRetenida } from "../../../components/salidaDeModal";
 import { ConectarFuente } from "./ConectarFuente";
-import { actorEnFoco, fuenteEnFoco } from "./abrirConectarFuente";
+import { actorEnFoco, fuenteEnFoco, piezaEnFoco } from "./abrirConectarFuente";
 import type { PapelDeFuente } from "./guionDeConexion";
+import { PAPELES_DE_FUENTE } from "./guionDeConexion";
+import type { MonitoreoTerritorialPhase } from "../../../api/monitoreo";
 import "./conectarFuente.css";
 import "./conectarFuenteSalida.css";
 
@@ -35,6 +37,8 @@ export function PanelConectarFuente({
   elenco,
   renderCanal,
   onStateChange,
+  fase,
+  secundario = false,
 }: {
   sources: MonitoreoSource[];
   /** Familia del perfil: decide el guion que el panel presenta. */
@@ -46,6 +50,10 @@ export function PanelConectarFuente({
   /** El selector de canal del perfil. Ver `ConectarFuente`. */
   renderCanal?: (value: string, onChange: (value: string) => void) => ReactNode;
   onStateChange?: (state: MonitoreoState) => void;
+  /** En territorial, la fase cuya encuesta se conecta. Ver `ConectarFuente`. */
+  fase?: MonitoreoTerritorialPhase;
+  /** Junto a otra acción principal (Traer nuevas) el botón va como secundario. */
+  secundario?: boolean;
 }) {
   const panel = usePanelDireccionable(PANEL);
   // El panel sigue montado mientras dura su salida y devuelve el foco al control que lo abrió (W13).
@@ -82,6 +90,10 @@ export function PanelConectarFuente({
   // prefijo `fuente:` trae, en cambio, la conexión que se viene a cambiar.
   const actorPulsado = actorEnFoco(location.search);
   const idAEditar = fuenteEnFoco(location.search);
+  const piezaPedida = piezaEnFoco(location.search);
+  const papelPedido = (PAPELES_DE_FUENTE as readonly string[]).includes(piezaPedida)
+    ? piezaPedida as PapelDeFuente
+    : undefined;
   const fuenteAEditar = idAEditar
     ? sources.find((source) => source.id === idAEditar) ?? null
     : null;
@@ -112,7 +124,7 @@ export function PanelConectarFuente({
 
   return (
     <>
-      <button type="button" className="pulso-button is-primary" onClick={panel.abrir}>
+      <button type="button" className={secundario ? "pulso-button" : "pulso-button is-primary"} onClick={panel.abrir}>
         <Plus size={14} />
         <span>Conectar fuente</span>
       </button>
@@ -144,7 +156,8 @@ export function PanelConectarFuente({
             sources={sources}
             familia={familia}
             actoresSugeridos={actorPulsado ? [actorPulsado, ...actoresSugeridos.filter((item) => item !== actorPulsado)] : actoresSugeridos}
-            papelInicial={papelInicial}
+            papelInicial={papelPedido ?? papelInicial}
+            fase={fase}
             elenco={elenco}
             renderCanal={renderCanal}
             fuenteAEditar={fuenteAEditar}

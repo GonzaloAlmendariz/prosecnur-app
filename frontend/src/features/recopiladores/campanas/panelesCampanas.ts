@@ -24,4 +24,14 @@ export const PANEL_RENOMBRAR_CAMPANA: PanelDeclarado = {
   clase: "dialogo",
 };
 
-export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA] as const;
+/**
+ * Qué formulario de control se aplica en cada campaña (el uso se declara en Formularios).
+ * `?panel=formularios-control` sobre la lista de campañas.
+ */
+export const PANEL_FORMULARIOS_CONTROL: PanelDeclarado = {
+  id: "formularios-control",
+  label: "Formularios de control",
+  clase: "dialogo",
+};
+
+export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL] as const;
