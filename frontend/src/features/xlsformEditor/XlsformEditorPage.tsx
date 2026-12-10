@@ -143,6 +143,7 @@ import {
   clearSnapshot,
   clearSnapshotFromBackend,
   createPersistenceScheduler,
+  guardarFormularioEnServidor,
   deleteForm,
   deriveFormName,
   getActiveForm,
@@ -2599,6 +2600,20 @@ export default function XlsformEditorPage() {
 
   // Un solo catálogo de tipos (outline/tiposInsertables.ts) para este menú y el «+» de la Estructura; aquí se suma
   // el cierre suelto de sección, que en la Estructura no existe (el cierre es el borde de la sección).
+  // "Uso y Kobo" publica la copia del servidor: antes se guarda el borrador y, si el guardado falla, no se abre.
+  async function abrirUsoYKobo(formId: string) {
+    await persistence.flushAndSync();
+    if (workbook) {
+      try {
+        await guardarFormularioEnServidor(formId, workbook, { sourceKind: source?.kind ?? null, sourceName: source?.original_name ?? null, source });
+      } catch (e) {
+        toasts.push({ kind: "warn", title: "No se pudo guardar el formulario", detail: `Antes de publicar hay que guardar el último cambio. ${e instanceof Error ? e.message : ""}`.trim(), durationMs: 8000 });
+        return;
+      }
+    }
+    setUsoYKoboAbierto(true);
+  }
+
   const cableadoBloque: CableadoBloque = {
     workbook, structure, updateWorkbook, seleccionar: selectBuilderFocus, formId: activeFormId,
     avisar: (title: string, message?: string) => { toasts.push({ kind: "warn", title, detail: message, durationMs: 6000 }); },
@@ -2695,7 +2710,7 @@ export default function XlsformEditorPage() {
           }}
           volver={volverA ? { modulo: moduloDeVuelta(volverA), onVolver: () => navigate(volverA) } : null}
           // Publicar lee el formulario guardado en el servidor: antes se sube lo último que se editó.
-          onUsoYKobo={activeFormId ? () => { void persistence.flushAndSync().finally(() => setUsoYKoboAbierto(true)); } : undefined}
+          onUsoYKobo={activeFormId ? () => { void abrirUsoYKobo(activeFormId); } : undefined}
           busy={!!busy || exportacionXlsform.enCurso}
         />
       ) : undefined}
