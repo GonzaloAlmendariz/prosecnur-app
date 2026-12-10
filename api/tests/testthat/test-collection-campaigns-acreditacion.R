@@ -67,3 +67,48 @@ test_that("fuera de acreditación la telefónica sigue siendo una sola, la princ
   expect_null(r$campaign$relacion)
   expect_identical(.macrt_code(collection_campaign_create(sid, "telefonica", "Otra")), "E_COLLECTION_CAMPAIGN_TELEFONICA_UNICA")
 })
+
+test_that("correo, llamadas y correo otra vez: cada ronda de correo es su campaña y se enlaza con la anterior (ADR 0161)", {
+  local_mocked_bindings(.planner_modos = function(s) list(material = list(proposito = "acreditacion")))
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  rev <- function() collection_campaigns_get(sid)$state_revision
+  s <- session_get(sid)
+  s$monitoreo_config <- list(monitoreo_profile = list(family = "acreditacion", units = list(
+    list(id = "egresados", actor = "Egresados", label = "Egresados", canales = list(
+      list(ronda = 1L, canal = "correo"), list(ronda = 2L, canal = "telefonico"),
+      list(ronda = 3L, canal = "correo"), list(ronda = 4L, canal = "correo"))))))
+  .session_env[[sid]] <- s
+  correo <- function() Filter(function(t) identical(t$tipo, "correo"), collection_campaigns_get(sid)$tipos)[[1]]
+  expect_identical(vapply(correo()$rondas_libres, `[[`, 0L, "ronda"), c(1L, 3L, 4L))
+  expect_identical(.macrt_code(collection_campaign_create(sid, "correo", "Otro correo", expected_state_revision = rev())), "E_COLLECTION_CAMPAIGN_CORREO_SIN_RONDA")
+
+  r1 <- collection_campaign_create(sid, "correo", "Invitación egresados", publico = "Egresados", ronda = 1, expected_state_revision = rev())
+  expect_identical(r1$campaign$actor, "Egresados")
+  expect_identical(r1$campaign$relacion$ronda, 1L)
+  r2 <- collection_campaign_create(sid, "telefonica", "Llamadas egresados", publico = "Egresados", ronda = 2)
+  expect_identical(r2$campaign$relacion$viene_de, r1$campaign$id)
+  r3 <- collection_campaign_create(sid, "correo", "Correo tras las llamadas", publico = "Egresados", ronda = 3, expected_state_revision = rev())
+  expect_identical(r3$campaign$relacion$ronda, 3L)
+  expect_identical(r3$campaign$relacion$viene_de, "telefonica.egresados-r2")
+  r4 <- collection_campaign_create(sid, "correo", "Último correo", expected_state_revision = rev())
+  expect_identical(r4$campaign$relacion$viene_de, r3$campaign$id)
+  expect_false(correo()$disponible)
+  expect_match(correo()$motivo, "Canales por público")
+})
+
+test_that("un correo de antes, sin ronda guardada, toma la primera ronda de correo de su público", {
+  local_mocked_bindings(.planner_modos = function(s) list(material = list(proposito = "acreditacion")))
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  rev <- function() collection_campaigns_get(sid)$state_revision
+  collection_campaign_create(sid, "correo", "Invitación: Egresados", actor = "Egresados", expected_state_revision = rev())
+  s <- session_get(sid)
+  s$monitoreo_config <- list(monitoreo_profile = list(family = "acreditacion", units = list(
+    list(id = "egresados", actor = "Egresados", label = "Egresados", canales = list(
+      list(ronda = 1L, canal = "correo"), list(ronda = 2L, canal = "telefonico"))))))
+  .session_env[[sid]] <- s
+  viejo <- Find(function(c) identical(c$tipo, "correo"), collection_campaigns_get(sid)$campaigns)
+  expect_identical(viejo$relacion$ronda, 1L)
+  tel <- collection_campaign_create(sid, "telefonica", "Llamadas")
+  expect_identical(tel$campaign$relacion$viene_de, viejo$id)
+  expect_false(Filter(function(t) identical(t$tipo, "correo"), collection_campaigns_get(sid)$tipos)[[1]]$disponible)
+})

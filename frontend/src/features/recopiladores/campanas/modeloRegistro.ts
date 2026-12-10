@@ -39,6 +39,8 @@ export const NOMBRE_CAMPANA_TELEFONICA = "Barrido telefónico";
 export const NOMBRE_DE_ACREDITACION: Readonly<Partial<Record<TipoDeCampana, string>>> = {
   telefonica: "Multiactor telefónico",
   aulas: "Multiactor en aulas",
+  // El correo de una ronda se nombra por su público y su ronda ("Correo, Egresados, ronda 2").
+  correo: "Correo",
 };
 
 /** Cómo se dice cada fase de Hojas de ruta a quien elige la foto. */

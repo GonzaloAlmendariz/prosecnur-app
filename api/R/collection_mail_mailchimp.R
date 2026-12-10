@@ -247,6 +247,8 @@ mailchimp_api_lists <- function(key) {
     stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_TOKENS",
              "Ningún destinatario tiene su enlace personal a la encuesta. Genéralo en Contactos › Enlace personal o asocia a un campo la columna con el enlace de cada persona.")
   }
+  # ADR 0161: quien ya respondió en otra ronda del público; "aviso" si una fuente no se pudo leer.
+  otras <- .cmail_respondieron_en_otras_rondas(session, ct$campaign_id, store)
   list(
     campaign_id = ct$campaign_id, survey_id = survey_id, list_id = list_id, tag = tag, dry_run = isTRUE(dry_run),
     archive = isTRUE(archive) && !isTRUE(dry_run),
@@ -256,6 +258,9 @@ mailchimp_api_lists <- function(key) {
     linked = .mc_linked_emails(store),
     # "Siempre reciben" (collection_mail_reglas.R): ni "Respondió" ni archivo.
     siempre = .mreg_siempre_claves(store),
+    # ADR 0161: quien ya respondió en otra ronda del público (correo anterior o cualquier canal en Monitoreo).
+    otras_rondas = as.character(otras),
+    otras_rondas_aviso = attr(otras, "aviso"),
     sm_token = if (identical(plataforma, "surveymonkey")) .connections_token_require("surveymonkey", sid),
     kobo = if (identical(plataforma, "kobo")) .mc_kobo_input(sid, kobo),
     mc_key = if (!isTRUE(dry_run) && isTRUE(mc_key)) .connections_token_require("mailchimp", sid)
@@ -325,6 +330,12 @@ mailchimp_api_lists <- function(key) {
     stats::setNames(f[o][primero], k[o][primero])
   } else character(0)
   partial_tokens <- setdiff(unique(tk[st == "partial" & in_campaign]), unique(tk[completed & in_campaign]))
+  # ADR 0161: quien respondió en otra ronda del mismo público también cuenta como que respondió: así el correo de
+  # esta ronda no le llega. Se marca con su token, como los demás.
+  index_min <- tolower(unname(input$index))
+  previas <- setdiff(intersect(tolower(input$otras_rondas %||% character(0)), index_min), tolower(emails))
+  tokens_previas <- names(input$index)[index_min %in% previas]
+  emails <- unique(c(emails, unname(input$index[tokens_previas])))
 
   out <- list(
     ok = TRUE, campaign_id = input$campaign_id, survey_id = input$survey_id, list_id = input$list_id, tag = input$tag,
@@ -341,7 +352,9 @@ mailchimp_api_lists <- function(key) {
     synced_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
     # Para la marca por contacto (ADR 0112 §3): la aplica el proceso de la API
     # (`.mc_sync_mark`) y la quita antes de responder. Tokens, no correos.
-    respondent_tokens = unique(tk[completed & in_campaign]),
+    respondent_tokens = unique(c(tk[completed & in_campaign], tokens_previas)),
+    respondieron_otra_ronda = length(previas),
+    aviso_otras_rondas = input$otras_rondas_aviso %||% "",
     respondent_times = as.list(stats::setNames(as.character(times), names(times))),
     partial_tokens = partial_tokens,
     partial_people = length(partial_tokens),

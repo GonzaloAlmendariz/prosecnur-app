@@ -44,7 +44,7 @@ describe("Insumos › Públicos", () => {
     expect(html).not.toMatch(/>[a-z0-9]+([_-][a-z0-9]+)+</);
   });
 
-  it("el panel del público declara sus canales por ronda (correo, teléfono o aulas)", () => {
+  it("los canales por ronda se leen aquí y se cambian en Material de campo (ADR 0161)", () => {
     const unidades = [
       { id: "egresados", type: "actor", actor: "Egresados", label: "Egresados", segment: "", group: "", origin: "declarado",
         canales: [{ ronda: 1, canal: "correo" }, { ronda: 2, canal: "telefonico" }] },
@@ -55,10 +55,13 @@ describe("Insumos › Públicos", () => {
     );
     expect(html).toContain("Canales por ronda");
     expect(html).toContain("Ronda 2");
-    expect(html).toContain("Sumar ronda");
+    expect(html).toContain('href="/material-campo?panel=canales-publicos&amp;foco=egresados"');
+    expect(html).toContain("Solo correo");
+    expect(html).not.toContain("Sumar ronda");
+    expect(html).not.toContain('role="switch"');
   });
 
-  it("con un solo canal no pinta la matriz de una columna, y una llave de una columna no lleva número", () => {
+  it("con un solo canal no pinta la matriz de una columna, y la llave solo se nombra con enlace a Reglas", () => {
     const soloCorreo = [
       fuente("Universo · Egresados", "universo", "google_sheets", "Egresados"),
       fuente("SurveyMonkey · Egresados · Correo", "respuestas", "surveymonkey", "Egresados", "correo"),
@@ -67,9 +70,10 @@ describe("Insumos › Públicos", () => {
       <MemoryRouter><Publicos sources={soloCorreo} unidades={[]} llave={["Token"]} cuotasDePrueba={CUOTAS} /></MemoryRouter>,
     );
     expect(html).not.toContain("Canales de entrada por público");
-    expect(html).toContain("Llave de cruce");
-    expect(html).toContain('<span class="acr-in-columna">Token</span>');
-    expect(html).not.toMatch(/acr-in-llave"><li><span class="acr-av-tenue/);
+    // Mapa M4: la llave se declara en un solo lugar (Insumos › Reglas).
+    expect(html).toContain("Se cruza con las respuestas por &quot;Token&quot;.");
+    expect(html).toContain("pestana=reglas");
+    expect(html).not.toContain("acr-in-llave");
   });
 });
 

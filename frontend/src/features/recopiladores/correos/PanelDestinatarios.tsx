@@ -1,5 +1,7 @@
 import { useId, useRef, useState, type ChangeEvent } from "react";
 
+import { Link } from "react-router-dom";
+
 import { formatoConteoDe } from "../../../lib/formatoNumero";
 
 import type { MailField, MailGreetingBlock, MailPlatform, MailProblem, MailRecipients, MailRecipientsMapping, MailTemplate } from "../../../api/materialMail";
@@ -22,9 +24,10 @@ type Props = {
   persona: number | null;
   ocupado: boolean;
   onEditar: (update: (t: MailTemplate) => MailTemplate) => void;
-  onImportar: (file: File) => void;
+  /** Columna de cada variable de la plantilla (el correo y el nombre se eligen en Contactos). */
   onMapear: (mapping: MailRecipientsMapping) => void;
-  onOlvidar: () => void;
+  /** La lista se importa y se ajusta en Preparación › Contactos (ADR 0161): Personas enlaza ahí. */
+  hrefContactos?: string;
   onVerComo: (index: number) => void;
   /** La plataforma de la campaña: Personas habla su dialecto (F5). */
   dialecto?: MailPlatform;
@@ -65,7 +68,7 @@ export function datosDePersona(template: MailTemplate, fields: Record<string, st
   return [trato ? `"${trato}"` : "", ...campos].filter(Boolean).join(", ");
 }
 
-function SelectorDeColumna({
+export function SelectorDeColumna({
   label,
   value,
   columnas,
@@ -92,7 +95,7 @@ function SelectorDeColumna({
   );
 }
 
-function ImportarArchivo({ etiqueta, disabled, onArchivo, primario }: { etiqueta: string; disabled: boolean; onArchivo: (f: File) => void; primario?: boolean }) {
+export function ImportarArchivo({ etiqueta, disabled, onArchivo, primario }: { etiqueta: string; disabled: boolean; onArchivo: (f: File) => void; primario?: boolean }) {
   const id = useId();
   const entrada = useRef<HTMLInputElement>(null);
   // "Importar la lista" desde Contactos o desde Envío por Mailchimp llega aquí pidiendo el selector: se abre apenas
@@ -222,9 +225,8 @@ export function PanelDestinatarios({
   persona,
   ocupado,
   onEditar,
-  onImportar,
   onMapear,
-  onOlvidar,
+  hrefContactos,
   onVerComo,
   dialecto = "mailchimp",
   oferta = null,
@@ -241,13 +243,11 @@ export function PanelDestinatarios({
   const mapping = destinatarios?.mapping ?? null;
   const columnas = destinatarios?.columns ?? [];
   const counts = destinatarios?.counts ?? null;
-  const notas = notasDeLectura(destinatarios?.encoding ?? null, counts);
-  const fuera = counts ? counts.without_email + counts.invalid_email + counts.duplicated : 0;
-
-  const cambiarMapeo = (patch: Partial<MailRecipientsMapping>) => {
-    if (!mapping) return;
-    onMapear({ ...mapping, ...patch });
-  };
+  const enlaceAContactos = hrefContactos ? (
+    <Link className="rec-mail-link" to={hrefContactos}>
+      {cargados ? "Cambiar la lista en Contactos" : "Importar la lista en Contactos"} <ArrowRight size={12} aria-hidden />
+    </Link>
+  ) : null;
 
   const agregarCampo = () => {
     if (!nuevo.trim()) return;
@@ -270,19 +270,6 @@ export function PanelDestinatarios({
 
       {cargados && counts ? (
         <>
-          <p className="rec-mail-cuentas">
-            {counts.total.toLocaleString("es-PE")} filas
-            {fuera ? `; quedan fuera ${[
-              counts.without_email ? `${counts.without_email} sin correo` : "",
-              counts.invalid_email ? `${counts.invalid_email} con correo inválido` : "",
-              counts.duplicated ? `${counts.duplicated} ${counts.duplicated === 1 ? "repetido" : "repetidos"}` : "",
-            ].filter(Boolean).join(", ")}` : ", todas con correo válido"}
-          </p>
-          {notas.length ? <p className="rec-mail-ayuda">{notas.join("; ")}</p> : null}
-          {/* Sin columna de correo todas las filas quedan "sin correo": la causa es la columna, no las personas. */}
-          {!mapping?.email_column && counts.total > 0 ? (
-            <p className="rec-mail-ayuda" role="status">Ninguna columna se reconoce como correo: elígela en Correo.</p>
-          ) : null}
           {oferta?.tipo === "ofrecer" && onUsarColumnaDeSexo ? (
             <div className="rec-personas-trato" role="group" aria-label="Saludo según el sexo">
               <Sparkles size={14} aria-hidden />
@@ -302,41 +289,6 @@ export function PanelDestinatarios({
               ) : null}
             </p>
           ) : null}
-          <div className="rec-mail-mapeo">
-            <label className="rec-mail-mapeo-fila">
-              <span>Correo</span>
-              <SelectorDeColumna
-                label="Columna del correo"
-                value={mapping?.email_column ?? null}
-                columnas={columnas}
-                disabled={ocupado}
-                onChange={(email_column) => cambiarMapeo({ email_column })}
-              />
-            </label>
-            <label className="rec-mail-mapeo-fila">
-              <span>Nombre</span>
-              <SelectorDeColumna
-                label="Columna del nombre"
-                value={mapping?.name_column ?? null}
-                columnas={columnas}
-                disabled={ocupado}
-                onChange={(name_column) => cambiarMapeo({ name_column })}
-              />
-            </label>
-            <div className="rec-mail-mapeo-fila">
-              <span>Formato</span>
-              <Segmented
-                aria-label="Formato del nombre"
-                size="sm"
-                value={mapping?.name_format ?? "nombre"}
-                options={[
-                  { value: "nombre", label: "Nombre" },
-                  { value: "apellidos_coma_nombres", label: "Apellidos, Nombres" },
-                ]}
-                onChange={(name_format) => cambiarMapeo({ name_format })}
-              />
-            </div>
-          </div>
           <ul
             className="rec-mail-personas"
             aria-label="Muestra de destinatarios"
@@ -363,21 +315,13 @@ export function PanelDestinatarios({
           <p className="rec-mail-nota">
             <ShieldCheck size={13} aria-hidden /> {texto.nota}
           </p>
-          <span className="rec-mail-botones">
-            <ImportarArchivo etiqueta="Cambiar la lista" disabled={ocupado} onArchivo={onImportar} />
-            <PulsoButton variant="ghost" size="sm" disabled={ocupado} onClick={onOlvidar}>
-              <Trash2 size={14} aria-hidden /> Olvidar la lista
-            </PulsoButton>
-          </span>
+          {enlaceAContactos}
         </>
       ) : (
         <div className="rec-mail-sin-lista" data-qa-geometry-capacity="owned">
           <Users size={18} aria-hidden />
           <p>{texto.sinLista}</p>
-          <ImportarArchivo etiqueta="Importar destinatarios" primario disabled={ocupado} onArchivo={onImportar} />
-          <span className="rec-mail-ayuda">
-            Una fila por persona con su correo; el nombre y los campos se eligen después. La lista se guarda con el proyecto y se revisa en Contactos.
-          </span>
+          {enlaceAContactos}
         </div>
       )}
 
@@ -406,12 +350,12 @@ export function PanelDestinatarios({
                   </>
                 ) : null}
               </span>
-              {/* #12: solo con lista hay una columna de nombre elegida arriba. */}
+              {/* #12: solo con lista hay una columna de nombre, elegida en Contactos. */}
               <span className="rec-variables-linea">
                 <span className="rec-variables-linea-rotulo" aria-hidden>Columna</span>
                 {cargados ? (
                   <span className="rec-mail-ayuda">
-                    {mapping?.name_column ? <>"{mapping.name_column}", la que elegiste arriba.</> : "Elígela arriba, en Nombre."}
+                    {mapping?.name_column ? <>"{mapping.name_column}", elegida en Contactos.</> : "Elígela en Contactos, en Nombre."}
                   </span>
                 ) : (
                   <span className="rec-variables-sin-columna">{SIN_LISTA_COLUMNA}</span>

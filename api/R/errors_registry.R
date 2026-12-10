@@ -289,6 +289,7 @@ errores_registrados <- function() {
     "E_COLLECTION_CAMPAIGN_TELEFONICA_UNICA",                "collection_campaigns_telefonica.R", "409",
     "E_COLLECTION_TELEFONICA_CONFIG_STALE",                  "collection_campaigns_telefonica.R", "409",
     "E_COLLECTION_CAMPAIGN_TELEFONICA_SIN_RONDA",            "collection_campaigns_telefonica.R", "409",
+    "E_COLLECTION_CAMPAIGN_CORREO_SIN_RONDA",               "collection_campaigns_acreditacion.R", "409",
     "E_COLLECTION_TELEFONICA_CONFIG_INVALIDA",               "collection_campaigns_telefonica.R", "422",
     # Base del cliente y rondas de la campaña telefónica (ADR 0156).
     "E_COLLECTION_TELEFONICA_BASE_CLIENTE_ILEGIBLE",         "collection_telefonica_base_cliente.R", "422",

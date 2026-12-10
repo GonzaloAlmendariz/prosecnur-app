@@ -13,29 +13,24 @@
 // La carpeta conserva el nombre `recopiladores`: el renombre es del módulo, no
 // del código que lo implementa.
 
-export const SECCIONES = [
-  "origen",
-  "accesos",
-  "material",
-  "revision",
-  "entrega",
-] as const;
-export type RecopiladoresSeccion = (typeof SECCIONES)[number];
+import { ETAPAS, esEtapaCanonica, resolverEtapa, type Etapa, type ReglasDeEtapas } from "./campanas/etapas";
+
+export const SECCIONES = ETAPAS;
+export type RecopiladoresSeccion = Etapa;
 
 /**
- * Las pestañas del prototipo aprobado (ADR 0155 §1), en su orden. El aterrizaje
- * de cada sección es su primera pestaña.
+ * Las pestañas de cada etapa (ADR 0161), en su orden. El aterrizaje de cada etapa es su primera
+ * pestaña. Correos salió de aquí: cada correo es una campaña propia (ADR 0111 §3) y sus enlaces
+ * viejos los resuelve `campanas/redirecciones.ts`.
  */
 export const PESTANAS_POR_SECCION = {
-  // De qué fuente sale la lista y qué cambió en ella (E1e); después, la lista.
-  origen: ["fuente", "cursos"],
-  accesos: ["canales", "vinculacion"],
-  // Tipos primero: la galería de materiales con su página real (ADR 0109 §3).
-  // Correos salió de aquí: cada correo es una campaña propia (ADR 0111 §3) y
-  // sus enlaces viejos los resuelve `campanas/redirecciones.ts`.
-  material: ["tipos", "editor"],
-  revision: ["fichas", "paquetes"],
-  entrega: ["plantillas", "traspaso"],
+  // De qué fuente sale la lista, la lista, los accesos y el material (ADR 0109 §3).
+  preparacion: ["fuente", "cursos", "canales", "vinculacion", "tipos", "editor"],
+  revision: ["fichas"],
+  salida: ["paquetes", "plantillas"],
+  // Las aulas agregadas a mano después de la selección (PR 120).
+  seguimiento: ["fuera"],
+  cierre: ["traspaso"],
 } as const satisfies Record<RecopiladoresSeccion, readonly string[]>;
 
 export type RecopiladoresPestana =
@@ -48,31 +43,32 @@ export type DireccionRecopiladores = {
 
 /** Dónde aterriza el módulo cuando la dirección no dice nada. */
 export const DIRECCION_INICIAL: DireccionRecopiladores = {
-  seccion: "origen",
+  seccion: "preparacion",
   pestana: "fuente",
 };
 
-const CURSOS: DireccionRecopiladores = { seccion: "origen", pestana: "cursos" };
-const FUENTE: DireccionRecopiladores = { seccion: "origen", pestana: "fuente" };
-const EDITOR: DireccionRecopiladores = { seccion: "material", pestana: "editor" };
-const PAQUETES: DireccionRecopiladores = { seccion: "revision", pestana: "paquetes" };
-const TRASPASO: DireccionRecopiladores = { seccion: "entrega", pestana: "traspaso" };
+const CURSOS: DireccionRecopiladores = { seccion: "preparacion", pestana: "cursos" };
+const FUENTE: DireccionRecopiladores = { seccion: "preparacion", pestana: "fuente" };
+const CANALES: DireccionRecopiladores = { seccion: "preparacion", pestana: "canales" };
+const TIPOS: DireccionRecopiladores = { seccion: "preparacion", pestana: "tipos" };
+const EDITOR: DireccionRecopiladores = { seccion: "preparacion", pestana: "editor" };
+const PAQUETES: DireccionRecopiladores = { seccion: "salida", pestana: "paquetes" };
+const PLANTILLAS: DireccionRecopiladores = { seccion: "salida", pestana: "plantillas" };
+const TRASPASO: DireccionRecopiladores = { seccion: "cierre", pestana: "traspaso" };
 
 /**
- * Pestañas viejas → dirección canónica. Cada una nombra su sección porque el
- * reparto cambió tres veces: `listado` era una pestaña de Fichas y hoy es la
- * vinculación entre unidad y acceso; `paquetes` era pestaña de Materiales, fue
- * sección y hoy es pestaña de Revisión (ADR 0155 §1).
+ * Pestañas viejas → dirección canónica. El reparto cambió cuatro veces: `listado` era una pestaña
+ * de Fichas y hoy es la vinculación entre unidad y acceso; `paquetes` era pestaña de Materiales,
+ * fue sección, pestaña de Revisión (ADR 0155) y hoy es de Salida a campo (ADR 0161).
  */
 const ALIAS_PESTANA: Record<string, DireccionRecopiladores> = {
   // Pestañas de Recopiladores (ADR 0046).
   unidades: CURSOS,
   vista: EDITOR,
-  paquetes: PAQUETES,
   // Pestañas de Fichas QR.
   agenda: CURSOS,
-  enlaces: { seccion: "accesos", pestana: "canales" },
-  listado: { seccion: "accesos", pestana: "vinculacion" },
+  enlaces: CANALES,
+  listado: { seccion: "preparacion", pestana: "vinculacion" },
   salida: PAQUETES,
   retorno: TRASPASO,
   // Pestañas de antes del ADR 0155: Unidades › Lista y Origen, Paquetes › Armado.
@@ -80,9 +76,6 @@ const ALIAS_PESTANA: Record<string, DireccionRecopiladores> = {
   origen: FUENTE,
   armado: PAQUETES,
   // Nombres cortos que un humano escribiría a mano en la barra de direcciones.
-  // `validacion` apunta al traspaso mientras Entrega no tenga su propia
-  // pestaña de verificación: crearla sin contenido sería una superficie vacía
-  // inventada (C5).
   validacion: TRASPASO,
   monitoreo: TRASPASO,
 };
@@ -95,24 +88,25 @@ const ALIAS_PESTANA: Record<string, DireccionRecopiladores> = {
 export const PESTANAS_DEL_CORREO_LEGADAS: readonly string[] = ["correos", "correo", "mailchimp"];
 
 /**
- * Secciones viejas → sección canónica. `paquete` cae en Revisión › Paquetes: lo
- * que hacía era generar el PDF, que hoy es el armado del paquete.
- *
- * Materiales y Fichas nombran también la pestaña: aterrizaban en el editor de
- * la ficha y un enlace guardado debe seguir llevando ahí, no a la galería de
- * Tipos que Catálogo ganó después (ADR 0109).
+ * Secciones viejas → dirección canónica. `paquete` cae en Salida a campo › Paquetes: lo que hacía
+ * era generar el PDF, que hoy es el armado del paquete. Materiales y Fichas aterrizaban en el editor
+ * de la ficha y un enlace guardado debe seguir llevando ahí, no a la galería de Tipos.
  */
-const ALIAS_SECCION: Record<string, RecopiladoresSeccion | DireccionRecopiladores> = {
+const ALIAS_SECCION: Record<string, DireccionRecopiladores> = {
+  // Secciones del ADR 0155 que no son etapas del ADR 0161.
+  origen: FUENTE,
+  accesos: CANALES,
+  material: TIPOS,
+  entrega: PLANTILLAS,
   // Secciones de Material de campo antes del ADR 0155 §1.
   unidades: CURSOS,
-  catalogo: "material",
+  catalogo: TIPOS,
   paquetes: PAQUETES,
   // Secciones de Recopiladores (ADR 0046).
   "plan-recoleccion": CURSOS,
   materiales: EDITOR,
   "entrega-campo": TRASPASO,
   // Secciones de Fichas QR.
-  preparacion: CURSOS,
   fichas: EDITOR,
   paquete: PAQUETES,
   // El módulo se registraba con una única sección homónima.
@@ -122,13 +116,20 @@ const ALIAS_SECCION: Record<string, RecopiladoresSeccion | DireccionRecopiladore
 };
 
 /**
- * Pestañas viejas que, dentro de su sección vieja, nombran una vista de hoy.
- * Van antes que la tabla general porque `origen` es a la vez pestaña vieja y
- * sección nueva.
+ * Pestañas viejas que, dentro de su sección vieja, nombran una vista de hoy. Van antes que la
+ * tabla general porque `origen` es a la vez pestaña vieja y sección vieja.
  */
 const ALIAS_EN_SECCION: Readonly<Record<string, Readonly<Record<string, DireccionRecopiladores>>>> = {
   unidades: { lista: CURSOS, origen: FUENTE },
-  catalogo: { tipos: { seccion: "material", pestana: "tipos" }, editor: EDITOR },
+  catalogo: { tipos: TIPOS, editor: EDITOR },
+};
+
+const REGLAS: ReglasDeEtapas = {
+  pestanas: PESTANAS_POR_SECCION,
+  inicial: DIRECCION_INICIAL,
+  seccionesViejas: ALIAS_SECCION,
+  pestanasViejas: ALIAS_PESTANA,
+  enSeccionVieja: ALIAS_EN_SECCION,
 };
 
 /**
@@ -137,89 +138,30 @@ const ALIAS_EN_SECCION: Readonly<Record<string, Readonly<Record<string, Direccio
  * guardado `?seccion=unidades&panel=rehacer-plan` aterriza ahí con el diálogo
  * abierto.
  */
-const PESTANA_DEL_PANEL: Readonly<Record<string, DireccionRecopiladores>> = {
-  "rehacer-plan": FUENTE,
+const PESTANA_DEL_PANEL: Readonly<Record<string, { destino: DireccionRecopiladores; desde: readonly string[] }>> = {
+  // Solo desde la lista: el panel no arrastra a Origen de la lista desde Canales o el Editor.
+  "rehacer-plan": { destino: FUENTE, desde: ["fuente", "cursos"] },
 };
 
-/** Sólo las claves propias de una tabla: `constructor` o `toString` en la URL no son alias. */
-function propia(tabla: object, clave: string): boolean {
-  return Object.prototype.hasOwnProperty.call(tabla, clave);
-}
-
-function delPanelPedido(panelCrudo?: string | null): DireccionRecopiladores | null {
+function delPanelPedido(panelCrudo: string | null | undefined, pestana: string): DireccionRecopiladores | null {
   const panel = (panelCrudo ?? "").trim().toLowerCase();
-  return propia(PESTANA_DEL_PANEL, panel) ? PESTANA_DEL_PANEL[panel] : null;
-}
-
-function esSeccion(valor: string): valor is RecopiladoresSeccion {
-  return (SECCIONES as readonly string[]).includes(valor);
-}
-
-function pestanasDe(seccion: RecopiladoresSeccion): readonly string[] {
-  return PESTANAS_POR_SECCION[seccion];
-}
-
-function primeraPestana(seccion: RecopiladoresSeccion): RecopiladoresPestana {
-  return pestanasDe(seccion)[0] as RecopiladoresPestana;
+  if (!Object.prototype.hasOwnProperty.call(PESTANA_DEL_PANEL, panel)) return null;
+  const { destino, desde } = PESTANA_DEL_PANEL[panel];
+  return desde.includes(pestana) ? destino : null;
 }
 
 /**
  * Resuelve la dirección a partir de lo que traiga la URL, en el orden en que la
- * información es confiable: primero una pestaña conocida (dice sección y
- * pestaña), después la sección, y al final el aterrizaje por defecto.
+ * información es confiable (`campanas/etapas.ts`). Un panel que vive en una
+ * pestaña concreta la elige si la URL cae en una pestaña vecina.
  */
 export function resolverDireccion(
   seccionCruda?: string | null,
   pestanaCruda?: string | null,
   panelCrudo?: string | null,
 ): DireccionRecopiladores {
-  const delPanel = delPanelPedido(panelCrudo);
-  if (delPanel) {
-    const base = resolverSinPanel(seccionCruda, pestanaCruda);
-    if (base.seccion === delPanel.seccion) return delPanel;
-    return base;
-  }
-  return resolverSinPanel(seccionCruda, pestanaCruda);
-}
-
-function resolverSinPanel(
-  seccionCruda?: string | null,
-  pestanaCruda?: string | null,
-): DireccionRecopiladores {
-  const seccionPedida = (seccionCruda ?? "").trim().toLowerCase();
-  const pestanaPedida = (pestanaCruda ?? "").trim().toLowerCase();
-
-  // Una sección canónica es una afirmación de la app; una sección vieja es solo
-  // un enlace guardado. Solo la primera puede vetar el alias de la pestaña.
-  const seccionCanonica = esSeccion(seccionPedida) ? seccionPedida : null;
-  const seccionAlias = seccionCanonica || !propia(ALIAS_SECCION, seccionPedida) ? null : ALIAS_SECCION[seccionPedida];
-
-  const enSeccionVieja = propia(ALIAS_EN_SECCION, seccionPedida) && propia(ALIAS_EN_SECCION[seccionPedida], pestanaPedida)
-    ? ALIAS_EN_SECCION[seccionPedida][pestanaPedida]
-    : null;
-  if (!seccionCanonica && enSeccionVieja) return enSeccionVieja;
-
-  if (pestanaPedida) {
-    if (
-      seccionCanonica &&
-      (pestanasDe(seccionCanonica) as readonly string[]).includes(pestanaPedida)
-    ) {
-      return { seccion: seccionCanonica, pestana: pestanaPedida as RecopiladoresPestana };
-    }
-    const alias = propia(ALIAS_PESTANA, pestanaPedida) ? ALIAS_PESTANA[pestanaPedida] : null;
-    // La pestaña vieja es más específica que la sección vieja —`enlaces` dice
-    // más que `preparacion`— así que manda mientras la URL no haya nombrado una
-    // sección canónica distinta.
-    if (alias && (!seccionCanonica || seccionCanonica === alias.seccion)) return alias;
-  }
-
-  if (seccionCanonica) return { seccion: seccionCanonica, pestana: primeraPestana(seccionCanonica) };
-  if (seccionAlias) {
-    return typeof seccionAlias === "string"
-      ? { seccion: seccionAlias, pestana: primeraPestana(seccionAlias) }
-      : seccionAlias;
-  }
-  return DIRECCION_INICIAL;
+  const base = resolverEtapa(REGLAS, seccionCruda, pestanaCruda) as DireccionRecopiladores;
+  return delPanelPedido(panelCrudo, base.pestana) ?? base;
 }
 
 /** `true` si la dirección de la URL ya está en forma canónica. */
@@ -228,10 +170,8 @@ export function esDireccionCanonica(
   pestanaCruda?: string | null,
   panelCrudo?: string | null,
 ): boolean {
-  const seccion = (seccionCruda ?? "").trim().toLowerCase();
+  if (!esEtapaCanonica(REGLAS, seccionCruda, pestanaCruda)) return false;
   const pestana = (pestanaCruda ?? "").trim().toLowerCase();
-  if (!esSeccion(seccion)) return false;
-  if (!(pestanasDe(seccion) as readonly string[]).includes(pestana)) return false;
-  const delPanel = delPanelPedido(panelCrudo);
-  return !delPanel || delPanel.seccion !== seccion || delPanel.pestana === pestana;
+  const delPanel = delPanelPedido(panelCrudo, pestana);
+  return !delPanel || delPanel.pestana === pestana;
 }

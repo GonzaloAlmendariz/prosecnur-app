@@ -28,6 +28,8 @@ export function resumenDeSincronizacion(r: ResultadoDeSincronizacion): { titulo:
   if (r.partial_people) lineas.push(`${personas(r.partial_people)} ${uno(r.partial_people, "dejó la encuesta a medias: sigue", "dejaron la encuesta a medias: siguen")} recibiendo recordatorios.`);
   if (r.from_other_campaign) lineas.push(`${n(r.from_other_campaign)} ${uno(r.from_other_campaign, "respuesta llegó", "respuestas llegaron")} por un enlace que no es de esta campaña.`);
   if (r.without_token) lineas.push(`${n(r.without_token)} ${uno(r.without_token, "respuesta entró", "respuestas entraron")} sin enlace personal y no se ${uno(r.without_token, "puede", "pueden")} atribuir.`);
+  if (r.respondieron_otra_ronda) lineas.push(`${personas(r.respondieron_otra_ronda)} ${uno(r.respondieron_otra_ronda, "respondió", "respondieron")} en otra ronda de su público: ya no ${uno(r.respondieron_otra_ronda, "recibe", "reciben")} este correo.`);
+  if (r.aviso_otras_rondas) lineas.push(r.aviso_otras_rondas);
   if (!r.registra_parciales) lineas.push("Kobo guarda solo las encuestas enviadas: quien la dejó a medias no aparece y sigue recibiendo recordatorios.");
   return { titulo, lineas };
 }

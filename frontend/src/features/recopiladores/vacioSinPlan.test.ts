@@ -27,14 +27,14 @@ describe("origen del plan de Material de campo", () => {
 });
 
 describe("vacío sin plan por sección", () => {
-  it("Unidades lleva al origen; las demás, a Origen › Cursos-horario", () => {
+  it("Unidades lleva al origen; las demás, a Preparación › Cursos-horario", () => {
     const origen = { label: "Ir a Hojas de ruta", to: "/hojas-ruta?seccion=seleccion" };
     expect(vacioSinPlan("unidades", origen).accion).toBe(origen);
     for (const seccion of ["accesos", "paquetes", "entrega"] as const) {
       const { accion } = vacioSinPlan(seccion, origen);
-      expect(accion.to, seccion).toBe("/material-campo?modo=aulas&seccion=origen&pestana=cursos");
+      expect(accion.to, seccion).toBe("/material-campo?modo=aulas&seccion=preparacion&pestana=cursos");
       const destino = new URLSearchParams(accion.to.split("?")[1]);
-      expect(resolverDireccion(destino.get("seccion"), destino.get("pestana"))).toEqual({ seccion: "origen", pestana: "cursos" });
+      expect(resolverDireccion(destino.get("seccion"), destino.get("pestana"))).toEqual({ seccion: "preparacion", pestana: "cursos" });
     }
   });
 

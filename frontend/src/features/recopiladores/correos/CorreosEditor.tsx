@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { toast } from "../../../components/toasterStore";
 import { nombreDeAtajo } from "./atajosDelEditor";
@@ -74,6 +74,7 @@ import { envioElegido, hayCambios, hayQueGuardar, useCorreosStore } from "./stor
 import { useCampanaDelFoco } from "./useCampanaDelFoco";
 import type { AccionesDeCampanas } from "./useCampanas";
 import { causaDeExportacion, esBloqueoDeRevision, useCorreos } from "./useCorreos";
+import { useListaDelCorreo } from "./listaDelCorreo";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { MODULO_MATERIAL, archivoParaElKit } from "../entregas/modeloEntrega";
 import { SALIDAS_DEL_ENVIO, datosPersonalesDelPaquete } from "./modeloSalidas";
@@ -108,6 +109,8 @@ type Props = {
   cabecera?: ReactNode;
   /** Cuándo se exportó cada envío (`send_id` → ISO), del registro de campañas (F16). */
   exportados?: Readonly<Record<string, string>>;
+  /** Preparación › Contactos de esta campaña: ahí se importa la lista (ADR 0161). */
+  hrefContactos?: string;
 };
 
 type Pestana = "bloque" | "envios" | "identidad" | "destinatarios" | "revision";
@@ -121,9 +124,20 @@ const PARECE_CORREO = /[^\s@]+@[^\s@]+/;
  * plataforma; esta vista no envía nada. Crear, duplicar, renombrar y borrar la
  * campaña viven en la lista y en la cabecera de la campaña.
  */
-export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecera = null, exportados = {} }: Props) {
+export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecera = null, exportados = {}, hrefContactos }: Props) {
   const onEscrito = useCallback(() => { void onStateRefresh?.(); }, [onStateRefresh]);
   const acciones = useCorreos({ onEscrito });
+  // Contactos importa y ajusta la lista con las acciones del editor, que siempre está montado en la campaña.
+  const accionesRef = useRef(acciones);
+  accionesRef.current = acciones;
+  useEffect(() => {
+    useListaDelCorreo.getState().setAcciones({
+      importar: (file) => accionesRef.current.importar(file),
+      mapear: (mapping) => accionesRef.current.mapear(mapping),
+      olvidar: () => accionesRef.current.olvidar(),
+    });
+    return () => useListaDelCorreo.getState().setAcciones(null);
+  }, []);
   // Lo que sale de «Exportar ▾» (paquete, vista para revisión, Word) se espera y se entrega en un solo
   // contenedor anclado a ese botón (ADR 0133, forma anclada): una generación a la vez.
   const exportacion = useGeneracion({ titulo: "Paquete del envío", modulo: MODULO_MATERIAL, formato: "zip", articulo: "el", describirError: causaDeExportacion });
@@ -863,9 +877,8 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
                 problemasDelSaludo={saludo ? (problemas.porBloque[saludo.block_id] ?? []).filter(esProblemaDelTrato) : []}
                 onEditarSaludo={saludo ? (update, grupo) => editarUnBloque(saludo.block_id, (b) => (b.type === "greeting" ? update(b) : b), grupo) : undefined}
                 onEditar={editar}
-                onImportar={(file) => { void acciones.importar(file); }}
                 onMapear={(mapping) => { void acciones.mapear(mapping); }}
-                onOlvidar={() => { void acciones.olvidar(); }}
+                hrefContactos={hrefContactos}
                 onVerComo={st.setPersona}
               />
             ) : null}

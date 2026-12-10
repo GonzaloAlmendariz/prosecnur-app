@@ -311,7 +311,8 @@ mount_recopiladores <- function(pr) {
       body <- .collection_parse_body(req)
       collection_mail_campaign_create(session_header(req), expected_revision = body$expected_revision,
                                       name = body$name, actor = body$actor, preset_id = body$preset_id,
-                                      platform = body$platform, template = body$template, import_id = body$import_id)
+                                      platform = body$platform, template = body$template, import_id = body$import_id,
+                                      publico = body$publico, ronda = body$ronda)
     })) |>
     plumber::pr_post("/api/recopiladores/mail-campaigns/duplicate", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)

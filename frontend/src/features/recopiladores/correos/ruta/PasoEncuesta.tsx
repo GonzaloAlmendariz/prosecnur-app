@@ -49,7 +49,7 @@ export function PasoEncuesta({ estado, irA, onCambio }: Props) {
     setRevision({ estado: "lista", r });
   }, "No se pudo cambiar el permiso en Kobo.");
 
-  const irAEnlace = () => irA("origen", "contactos");
+  const irAEnlace = () => irA("preparacion", "contactos");
   const enlaces = c.efectivos > 0 ? `${formatoConteo(c.con_enlace)} de ${formatoConteo(c.efectivos)} contactos con enlace.` : "";
 
   return (

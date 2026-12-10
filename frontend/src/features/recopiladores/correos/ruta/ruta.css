@@ -489,3 +489,30 @@
 @media (prefers-reduced-motion: reduce) {
   .rec-ruta-barra-relleno { transition: none; }
 }
+
+/* Grupos de pasos (ADR 0161): la cuenta del estudio, lo que llega de otras etapas y la salida de la campaña. */
+.rec-ruta-grupo {
+  display: grid;
+  gap: var(--pulso-space-1);
+}
+
+.rec-ruta-grupo + .rec-ruta-grupo {
+  padding-top: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-surface-3);
+}
+
+.rec-ruta-grupo-titulo {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0 var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+}
+
+.rec-ruta-grupo-titulo small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 400;
+}

@@ -71,8 +71,8 @@ describe("el puente conserva la campaña abierta (ADR 0111 §4)", () => {
     vi.stubGlobal("window", { location: { pathname: "/material-campo", search: "?modo=aulas&campana=aulas.principal&seccion=unidades" } });
     const navegar = vi.fn();
     const limpiar = instalarPuenteNavegacion(navegar);
-    expect(window.__pulsoNav!.ir("material-campo/aulas/accesos/vinculacion")).toBe(true);
-    expect(navegar).toHaveBeenCalledWith("/material-campo?modo=aulas&campana=aulas.principal&seccion=accesos&pestana=vinculacion");
+    expect(window.__pulsoNav!.ir("material-campo/aulas/preparacion/vinculacion")).toBe(true);
+    expect(navegar).toHaveBeenCalledWith("/material-campo?modo=aulas&campana=aulas.principal&seccion=preparacion&pestana=vinculacion");
     limpiar();
   });
 });

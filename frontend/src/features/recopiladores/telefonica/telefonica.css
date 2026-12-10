@@ -112,3 +112,29 @@
 
 .rec-terr .rec-terr-tarjetas > .rec-tel-recorrido { grid-column: 1 / -1; }
 .rec-terr .rec-terr-tarjetas:has(> .rec-tel-recorrido) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ADR 0161, Revisión: lo que falta antes de repartir los casos, una fila por punto con su enlace. */
+.rec-terr .rec-terr-tarjetas > .rec-tel-revision { grid-column: 1 / -1; }
+.rec-tel-comprobaciones {
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rec-tel-comprobacion {
+  align-items: center;
+  display: grid;
+  gap: var(--pulso-space-3);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+}
+.rec-tel-comprobacion + .rec-tel-comprobacion { border-top: 1px solid var(--pulso-border); }
+.rec-tel-comprobacion-icono { display: inline-flex; }
+.rec-tel-comprobacion.is-ok .rec-tel-comprobacion-icono { color: var(--pulso-success-fg); }
+.rec-tel-comprobacion.is-falta .rec-tel-comprobacion-icono { color: var(--pulso-warn-fg); }
+.rec-tel-comprobacion-texto { display: grid; gap: 2px; min-width: 0; }
+.rec-tel-comprobacion-texto strong { color: var(--pulso-text); font-size: var(--pulso-type-body-size); font-weight: 600; }
+.rec-tel-comprobacion-texto span { color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); }
+.rec-tel-comprobacion-enlace { font-size: var(--pulso-type-body-size); white-space: nowrap; }

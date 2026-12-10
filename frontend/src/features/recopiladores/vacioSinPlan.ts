@@ -35,7 +35,7 @@ export type OrigenDelPlanEntrada = {
 
 const A_UNIDADES: DestinoDelVacio = {
   label: "Ir a Cursos-horario",
-  to: "/material-campo?modo=aulas&seccion=origen&pestana=cursos",
+  to: "/material-campo?modo=aulas&seccion=preparacion&pestana=cursos",
 };
 
 /** El módulo de donde sale la lista de unidades del plan. */

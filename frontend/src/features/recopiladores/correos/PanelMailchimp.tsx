@@ -122,7 +122,7 @@ export function PanelMailchimp({
         <p className="rec-exp-bloqueo" role="status">
           {bloqueaPlantilla
             ? <VerLosPuntos errores={revision?.errors ?? 0} onVer={onVerRevision} />
-            : "La audiencia espera la lista: impórtala en Personas."}
+            : "La audiencia espera la lista: impórtala en Contactos."}
         </p>
       ) : null}
       {copia === "error" ? (

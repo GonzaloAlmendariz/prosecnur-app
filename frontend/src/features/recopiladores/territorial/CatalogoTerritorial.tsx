@@ -76,7 +76,7 @@ function HojaDeZona({ campaignId, unidades }: { campaignId: string; unidades: Un
     return [...cuenta.entries()].sort((a, b) => a[0] - b[0]);
   }, [zonas]);
   const mayorReparto = Math.max(1, ...reparto.map(([, n]) => n));
-  const aPaquetes = `${location.pathname}${conNivel(conNivel(location.search, "seccion", "entrega"), "pestana", "paquetes")}`;
+  const aPaquetes = `${location.pathname}${conNivel(conNivel(location.search, "seccion", "salida"), "pestana", "paquetes")}`;
   // Pasada de diseño (2 nov 2026): el esquema de Fichas, con la hoja de la zona elegida en maqueta.
   return (
     <div className="rec-terr-ficha" data-qa-geometry-member>

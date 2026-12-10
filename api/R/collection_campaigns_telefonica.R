@@ -170,7 +170,7 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
   if (is.null(elegida)) {
     stop_api(409, "E_COLLECTION_CAMPAIGN_TELEFONICA_SIN_RONDA",
              if (length(libres)) "Elige el público y la ronda del Modelo que abre esta campaña."
-             else "Cada ronda telefónica del Modelo ya tiene su campaña: suma una ronda en Monitoreo › Modelo.",
+             else "Cada ronda telefónica ya tiene su campaña: suma una ronda en Canales por público.",
              details = list(publico = p, ronda = if (is.na(n)) NULL else n,
                             libres = lapply(libres, function(r) r[c("publico", "ronda")])))
   }

@@ -42,10 +42,12 @@ describe("las secciones se explican en el idioma de quien las usa", () => {
   });
 
   it("cada uno dice qué se hace ahí, no cómo está hecho", () => {
+    // ADR 0161: Preparación junta la lista, los accesos y la ficha.
     expect(leads[0]).toContain("aulas que entran a campo");
-    expect(leads[1]).toContain("enlace por el que responde cada aula");
-    expect(leads[2]).toContain("se imprime y se lleva al aula");
-    expect(leads[3]).toContain("agrupadas para el reparto");
+    expect(leads[0]).toContain("enlace por el que responde cada aula");
+    expect(leads[0]).toContain("se imprime y se lleva al aula");
+    expect(leads[1]).toContain("revisadas antes de imprimir");
+    expect(leads[2]).toContain("agrupadas para el reparto");
     expect(leads[4]).toContain("deja constancia");
   });
 });

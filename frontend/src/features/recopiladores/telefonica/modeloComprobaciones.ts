@@ -1,0 +1,84 @@
+// modeloComprobaciones.ts: lo que la campaña telefónica debe tener antes de repartir los casos (ADR 0161,
+// Revisión). Cada comprobación lee un dato de la configuración y nombra la pestaña que la resuelve; no se
+// inventa ninguna que la configuración no permita afirmar.
+
+import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import { formatoConteo } from "../../../lib/formatoNumero";
+import type { Etapa } from "../campanas/etapas";
+
+export type Comprobacion = {
+  id: string;
+  rotulo: string;
+  ok: boolean;
+  /** Lo que hay (si está bien) o la causa (si falta). */
+  detalle: string;
+  seccion: Etapa;
+  pestana: string;
+};
+
+function plural(n: number, uno: string, varios: string): string {
+  return `${formatoConteo(n)} ${n === 1 ? uno : varios}`;
+}
+
+export function comprobacionesTelefonicas(config: ConfigTelefonica): Comprobacion[] {
+  const casos = config.muestra + config.backup;
+  const sinDefinicion = config.status.filter((s) => !s.definicion.trim()).length;
+  const faltanEnLibro = [
+    !config.fecha_campo.trim() ? "la fecha de campo" : null,
+    !config.enlace_encuesta.trim() ? "el enlace de la encuesta" : null,
+  ].filter((x): x is string => Boolean(x));
+  return [
+    {
+      id: "casos",
+      rotulo: "Casos del cliente",
+      ok: casos > 0,
+      detalle: casos > 0
+        ? `${plural(config.muestra, "caso", "casos")} de muestra y ${formatoConteo(config.backup)} de respaldo`
+        : "La base del cliente no tiene casos todavía",
+      seccion: "preparacion",
+      pestana: "casos",
+    },
+    {
+      id: "operadores",
+      rotulo: "Operadores",
+      ok: config.responsables.length > 0,
+      detalle: config.responsables.length > 0
+        ? plural(config.responsables.length, "operador", "operadores")
+        : "Sin operadores, no hay a quién asignar los casos",
+      seccion: "preparacion",
+      pestana: "operadores",
+    },
+    {
+      id: "status",
+      rotulo: "Status del barrido",
+      ok: config.status.length > 0 && sinDefinicion === 0,
+      detalle: config.status.length === 0
+        ? "El catálogo de Status está vacío"
+        : sinDefinicion > 0
+          ? `${plural(sinDefinicion, "status sin definición", "status sin definición")}: el operador no sabe cuándo usarlo`
+          : `${plural(config.status.length, "status", "status")} con su definición`,
+      seccion: "preparacion",
+      pestana: "estados",
+    },
+    {
+      id: "informacion",
+      rotulo: "Hoja Información del libro",
+      ok: faltanEnLibro.length === 0,
+      detalle: faltanEnLibro.length === 0
+        ? "Fecha de campo y enlace de la encuesta anotados"
+        : `Falta ${faltanEnLibro.join(" y ")}`,
+      seccion: "preparacion",
+      pestana: "plantilla",
+    },
+    {
+      id: "libro",
+      rotulo: "Libro de barrido",
+      ok: config.barrido.construido,
+      detalle: config.barrido.construido
+        ? "Generado y listo para el equipo"
+        : "Sin generar: los operadores no tienen dónde anotar",
+      seccion: "preparacion",
+      pestana: "plantilla",
+    },
+  ];
+}
