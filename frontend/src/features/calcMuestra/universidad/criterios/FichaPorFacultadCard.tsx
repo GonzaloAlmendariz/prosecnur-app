@@ -125,7 +125,7 @@ export function FichaPorFacultadCard({
   periodo?: string;
 }) {
   // K3 (censo f224af2d): con 15 fichas la tarjeta mide ~5.300px y domina la
-  // pestaña. El lente deja ver UNA facultad sin perder el «todas» como
+  // pestaña. El lente deja ver UNA facultad sin perder el "todas" como
   // default; es filtro efimero de lectura, no navegacion (por eso useState).
   // Va antes del return del vacío para que el número de hooks no dependa de las fichas.
   const [lente, setLente] = useState("");
