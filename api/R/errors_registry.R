@@ -169,6 +169,7 @@ errores_registrados <- function() {
     "E_MONITOREO_SEGMENTO_SIN_CORTES",                       "router_monitoreo_segmentos.R",      "409",
     "E_COLLECTION_MAIL_SYNC_PLATFORM",                       "collection_mail_mailchimp_audiencia.R", "409",
     "E_COLLECTION_MAIL_SYNC_CAMPAIGN_INPUT",                 "collection_mail_mailchimp_borrador.R", "422",
+    "E_CAMPAIGNS_CONCILIAR_INPUT",                           "collection_campaigns_conciliar.R",  "422",
     "E_COLLECTION_MAIL_RUTA_INPUT",                          "collection_mail_mailchimp_ruta.R",  "422",
     "E_COLLECTION_MAIL_RUTA_LIMITE",                         "collection_mail_mailchimp_ruta.R",  "409",
     "E_COLLECTION_MAIL_KOBO_PERMISO",                        "collection_mail_kobo.R",            "409",

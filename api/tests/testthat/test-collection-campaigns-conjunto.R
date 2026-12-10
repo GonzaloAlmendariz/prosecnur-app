@@ -277,3 +277,57 @@ test_that("por orden: lo que excede el plan sigue fuera, y un público con un en
   exportado <- .mcamp_conj_por_orden(list(envios = list(envio("exportado")), fuera_del_plan = list(ronda("2026-11-03", "a"))), fecha_de)
   expect_identical(exportado$envios[[1]]$conciliado_por, "orden")
 })
+
+# --- Conciliación a mano con Mailchimp (collection_campaigns_conciliar.R) ------------------------------------------
+
+test_that("conciliar a mano: un envío del plan, un grupo y fuera del plan quedan en el registro por id", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$mail_seguimiento <- list(schema = .MSEG_SCHEMA)
+  s$monitoreo_mailchimp <- list(leido_at = "2026-11-20T09:00:00-0500", envios = list(
+    a1 = .ccj_envio("R1 mañana", "2026-11-03T13:00:00+00:00", "Estudiantes", 400L),
+    a2 = .ccj_envio("R1 tarde", "2026-11-03T18:00:00+00:00", "Estudiantes", 410L),
+    b1 = .ccj_envio("Recordatorio extra", "2026-11-06T13:00:00+00:00", "Estudiantes", 700L),
+    c1 = .ccj_envio("Invitación", "2026-10-29T13:00:00+00:00", "Estudiantes", 900L)
+  ))
+  .session_env[[sid]] <- s
+
+  # Antes: todo emparejado por orden y el diálogo lo dice.
+  antes <- collection_campaigns_conjunto(sid)$publicos[[1]]
+  expect_setequal(vapply(antes$mailchimp, `[[`, "", "por"), "orden")
+
+  g <- collection_campaigns_conciliar(sid, list(
+    list(mc_id = "c1", campaign_id = "pregrado", send_id = "invitacion", uso = "envio"),
+    list(mc_id = "a1", campaign_id = "pregrado", send_id = "recordatorio-1", uso = "grupo", grupo = "a"),
+    list(mc_id = "a2", campaign_id = "pregrado", send_id = "recordatorio-1", uso = "grupo", grupo = "B"),
+    list(mc_id = "b1", campaign_id = "pregrado", uso = "fuera")
+  ))
+  p <- g$publicos[[1]]
+  expect_identical(vapply(p$envios, `[[`, "", "estado"), c("enviado", "enviado", "previsto"))
+  expect_identical(vapply(p$envios, `[[`, "", "conciliado_por"), c("id", "id", NA_character_))
+  expect_identical(c(p$envios[[2]]$enviados, p$envios[[2]]$grupos), c(810L, 2L))
+  expect_identical(p$fuera_del_plan[[1]]$mc_ids, list("b1"))
+  mc <- p$mailchimp
+  expect_identical(vapply(mc, `[[`, "", "mc_id"), c("c1", "a1", "a2", "b1"))
+  expect_identical(vapply(mc, `[[`, "", "por"), rep("registro", 4L))
+  expect_identical(vapply(mc, `[[`, "", "grupo"), c("", "A", "B", ""))
+  expect_identical(session_get(sid)$mail_seguimiento$envios_mc$b1$uso, "fuera")
+
+  # Devolverla al automático borra la decisión: la ronda vuelve a quedar sin asignar.
+  g2 <- collection_campaigns_conciliar(sid, list(list(mc_id = "b1", uso = "automatico")))
+  expect_null(session_get(sid)$mail_seguimiento$envios_mc$b1)
+  expect_identical(tail(g2$publicos[[1]]$mailchimp, 1)[[1]]$por, "sin_asignar")
+})
+
+test_that("conciliar a mano rechaza lo que no está en la lectura o en el plan", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .ccj_leido(sid)
+  expect_error(collection_campaigns_conciliar(sid, list()), class = "api_error")
+  expect_error(collection_campaigns_conciliar(sid, list(list(mc_id = "no_leido", uso = "fuera", campaign_id = "pregrado"))), class = "api_error")
+  expect_error(collection_campaigns_conciliar(sid, list(list(mc_id = "fuera", uso = "envio", campaign_id = "pregrado", send_id = "no-existe"))), class = "api_error")
+  expect_error(collection_campaigns_conciliar(sid, list(list(mc_id = "fuera", uso = "grupo", campaign_id = "docentes", send_id = "invitacion", grupo = "AB"))), class = "api_error")
+  expect_error(collection_campaigns_conciliar(sid, list(list(mc_id = "fuera", uso = "otra"))), class = "api_error")
+  # La lista de prueba no se reasigna.
+  collection_campaigns_conciliar(sid, list(list(mc_id = "prb", uso = "fuera", campaign_id = "pregrado")))
+  expect_identical(session_get(sid)$mail_seguimiento$envios_mc$prb$uso, "prueba")
+})

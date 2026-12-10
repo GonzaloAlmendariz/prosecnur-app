@@ -122,7 +122,7 @@
 #' @keywords internal
 .mcm_envios_ajenos <- function(personas, actor_de_persona, registro = list(), hay_universo = TRUE) {
   if (!isTRUE(hay_universo) || !is.data.frame(personas) || !nrow(personas)) return(character(0))
-  propios <- names(Filter(function(r) .mcm_chr(r$uso) %in% c("envio", "grupo"), registro %||% list()))
+  propios <- names(Filter(function(r) .mcm_chr(r$uso) %in% c("envio", "grupo", "fuera"), registro %||% list()))
   # Solo cuentan los destinatarios con enlace personal: uno sin token no es de otro estudio, es uno sin cruzar.
   con_token <- nzchar(personas$llave %||% .mcm_llave(personas$token))
   if (!any(con_token)) return(character(0))
