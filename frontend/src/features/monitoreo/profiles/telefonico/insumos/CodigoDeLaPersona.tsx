@@ -58,9 +58,9 @@ export function CodigoDeLaPersona({
   };
 
   return (
-    <section className="mon-ctl-panel mon-codigo-persona" aria-label={`Pregunta con el código de la persona en ${fuente.label || fuente.id}`}>
+    <section className="mon-ctl-panel mon-codigo-persona" aria-label={`Pregunta con el código personal en ${fuente.label || fuente.id}`}>
       <header className="mon-insumos-cabecera">
-        <strong>Pregunta con el código de la persona</strong>
+        <strong>Pregunta con el código personal</strong>
         {ROTULO_DE_ORIGEN[estado.origen] ? <EstadoChip label={ROTULO_DE_ORIGEN[estado.origen]} tone={estado.origen === "declarada" ? "success" : "neutral"} /> : null}
         <button
           type="button"
@@ -78,7 +78,7 @@ export function CodigoDeLaPersona({
           <select
             value={elegida}
             onChange={(event) => setElegida(event.currentTarget.value)}
-            aria-label={`Pregunta con el código de la persona en ${fuente.label || fuente.id}`}
+            aria-label={`Pregunta con el código personal en ${fuente.label || fuente.id}`}
           >
             {elegida ? null : <option value="">Elige la pregunta</option>}
             {elegida && !estado.opciones.some((item) => item.nombre === elegida) ? <option value={elegida}>{elegida}</option> : null}
