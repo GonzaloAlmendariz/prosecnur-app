@@ -179,12 +179,13 @@ describe("Quién respondió", () => {
     expect(html).not.toContain("Actualizar todas las campañas");
   });
 
-  it("campañas sin contactos: lo dice y lleva a Contactos", () => {
+  it("campañas sin contactos: lo dice y lleva a importar la lista en Personas", () => {
     const e = estado(2);
     const sin = { ...e, campanas: e.campanas.map((c) => ({ ...c, contactos: false })) };
     const html = pintar(<QuienRespondio />, sin);
     expect(texto(html)).toContain("Ninguna campaña tiene contactos");
-    expect(html).toContain("campana=correo.c1&amp;seccion=origen&amp;pestana=contactos");
+    expect(html).toContain("seccion=material&amp;pestana=editor&amp;panel=correo-destinatarios");
+    expect(texto(html)).toContain("Importar la lista");
   });
 
   it.each([1, 5, 20])("con %i campañas declara su superficie y mantiene el marco", (n) => {
@@ -317,12 +318,13 @@ describe("Correo personal", () => {
     if (n === 3) expect(t).toContain("Sin columnas con correos");
   });
 
-  it("sin campañas, un vacío con su causa; sin columnas con correos, lleva a Contactos", () => {
+  it("sin campañas, un vacío con su causa; sin columnas con correos, lleva a importar la lista", () => {
     expect(texto(pintar(<CorreoPersonal />, estado(0)))).toContain("El estudio no tiene campañas de correo en Mailchimp");
     const sinColumnas = estado(1, {}, { campanas: [{ campaign_id: "c1", publico: "Público 1", columna: "", candidatas: [] }] });
     const html = pintar(<CorreoPersonal />, sinColumnas);
     expect(texto(html)).toContain("Ninguna lista trae una columna con correos personales");
-    expect(html).toContain("pestana=contactos");
+    expect(html).toContain("panel=correo-destinatarios");
+    expect(texto(html)).toContain("Importar la lista");
   });
 
   it("80 % por defecto, sin la medición todavía no hay resultado", () => {

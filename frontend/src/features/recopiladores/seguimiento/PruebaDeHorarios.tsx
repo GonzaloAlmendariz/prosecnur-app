@@ -52,6 +52,7 @@ import { ImportarAsignacion } from "./ImportarAsignacion";
 import { MedicionDeHorarios } from "./MedicionDeHorarios";
 import { PlanDeRecordatorios } from "./PlanDeRecordatorios";
 import { useSeguimientoStore } from "./store";
+import { useEstadoDeLaRuta } from "../correos/useEstadoDeLaRuta";
 import { cargarMedicion, useMedicionStore } from "./storeMedicion";
 import { useOperacion } from "./useOperacion";
 
@@ -62,6 +63,14 @@ export function PruebaDeHorarios() {
   const hayResultados = useMedicionStore((s) => Boolean(s.resultados?.recordatorios.length));
   const leidas = useMedicionStore((s) => (s.estado?.resumen.campanas_leidas ?? 0) > 0);
   const [remitente, setRemitente] = useState<Remitente>(leerRemitente);
+  // El remitente de partida es el del estudio (Entrega › Envío por Mailchimp, paso Remitente, en el .pulso), no solo
+  // el que quedó en este navegador: abierto el proyecto en otro equipo, los borradores salen con el mismo nombre.
+  const ruta = useEstadoDeLaRuta(estado?.campanas[0]?.campaign_id ?? null);
+  const delEstudio = ruta.estado?.remitente ?? null;
+  useEffect(() => {
+    if (!delEstudio) return;
+    setRemitente((r) => (r.from_name.trim() || r.reply_to.trim() ? r : { from_name: delEstudio.from_name, reply_to: delEstudio.reply_to }));
+  }, [delEstudio]);
   // La medición se lee al entrar a la pestaña, no al abrir el paso 6: la cabecera la
   // muestra y el paso 6 se abre solo cuando hay datos (si se leyera al abrirlo, nunca se abriría).
   useEffect(() => { cargarMedicion(); }, []);
@@ -403,7 +412,7 @@ function PasoBorradores({ remitente, onRemitente }: { remitente: Remitente; onRe
           <PulsoInput
             value={remitente.from_name}
             maxLength={100}
-            placeholder="PULSO PUCP"
+            placeholder="El nombre que ve la persona"
             autoComplete="organization"
             onChange={(e) => onRemitente({ ...remitente, from_name: e.target.value })}
           />
@@ -413,7 +422,7 @@ function PasoBorradores({ remitente, onRemitente }: { remitente: Remitente; onRe
             type="email"
             value={remitente.reply_to}
             maxLength={200}
-            placeholder="pulso@enviospulso.pucp.edu.pe"
+            placeholder="Un correo de un dominio verificado en Mailchimp"
             autoComplete="email"
             onChange={(e) => onRemitente({ ...remitente, reply_to: e.target.value })}
           />
