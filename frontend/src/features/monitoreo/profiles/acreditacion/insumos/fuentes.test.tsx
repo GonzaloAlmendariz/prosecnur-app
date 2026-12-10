@@ -78,3 +78,10 @@ describe("Insumos › Fuentes", () => {
     expect(html).toContain("acr-av-panel");
   });
 });
+
+it("el formulario de control de campo se rotula como tal, no como respuestas", () => {
+  const auditoria = { id: "aud", label: "Verificación", kind: "kobo", enabled: true, role: "auditoria", asset_uid: "a1" } as MonitoreoSource;
+  const [grupo] = fuentesPorPublico([auditoria]);
+  expect(grupo.fuentes[0].papel).toBe("control");
+  expect(grupo.fuentes[0].papelRotulo).toBe("Control de campo");
+});
