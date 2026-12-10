@@ -132,3 +132,16 @@ describe("quién respondió con Kobo (ADR 0150)", () => {
     expect(normalizeOpciones({}).campana).toBeNull();
   });
 });
+
+describe("otras rondas del público (ADR 0161)", () => {
+  it("cuenta a quien respondió en otra ronda y muestra el aviso si una fuente no se leyó", () => {
+    const r = resumenDeSincronizacion({ ...base, respondieron_otra_ronda: 3, aviso_otras_rondas: "No se pudo leer Monitoreo: quien respondió por otro canal no se excluyó." });
+    expect(r.lineas).toContain("3 personas respondieron en otra ronda de su público: ya no reciben este correo.");
+    expect(r.lineas).toContain("No se pudo leer Monitoreo: quien respondió por otro canal no se excluyó.");
+  });
+
+  it("sin otras rondas no agrega líneas", () => {
+    const r = resumenDeSincronizacion(base);
+    expect(r.lineas.some((l) => l.includes("otra ronda") || l.includes("Monitoreo"))).toBe(false);
+  });
+});
