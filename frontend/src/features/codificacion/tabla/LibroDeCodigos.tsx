@@ -12,6 +12,8 @@ import { zonaDeCodigo } from "../codificar/asignacionEnLote";
 import { cifrasDeTarjeta, type TarjetaDeCodigo } from "../codificar/modeloDeCodificar";
 import { TarjetaCodigoNuevo } from "../codificar/TarjetaCodigoNuevo";
 import { plegar } from "./tablaCodificarModelo";
+import { CabeceraDeTramo } from "../codificar/PiezasDeOpciones";
+import { tramosDeTarjetas } from "../codificar/opcionesDeLaPregunta";
 
 function RenglonDeCodigo({ tarjeta, casosConTexto, esDestino, recibio }: { tarjeta: TarjetaDeCodigo; casosConTexto: number; esDestino: boolean; recibio: boolean }) {
   const zona = useDroppable({ id: zonaDeCodigo(tarjeta.grupo.id) });
@@ -54,6 +56,9 @@ export function LibroDeCodigos({
   siguiente,
   pendientesDeNuevo,
   herramientas,
+  antes,
+  coincidencias = 0,
+  onPasarCoincidencias,
   onAbrirNuevo,
   onCrear,
   onCancelarNuevo,
@@ -68,6 +73,11 @@ export function LibroDeCodigos({
   siguiente: string;
   pendientesDeNuevo: number | null;
   herramientas?: ReactNode;
+  /** Antes del buscador: unir el texto de un "Otro" con su pregunta, cuando todavía no lo está. */
+  antes?: ReactNode;
+  /** Respuestas sin código que coinciden con una opción de la pregunta, y cómo pasarlas todas. */
+  coincidencias?: number;
+  onPasarCoincidencias?: () => void;
   onAbrirNuevo: () => void;
   onCrear: (nombre: string) => void;
   onCancelarNuevo: () => void;
@@ -77,6 +87,8 @@ export function LibroDeCodigos({
   const visibles = q
     ? tarjetas.filter((t) => plegar(t.codigo.nombre).includes(q) || (t.codigo.numero ?? t.grupo.codigo).startsWith(consulta.trim()))
     : tarjetas;
+  // Como en las tarjetas: "Opciones de la pregunta" y "Códigos nuevos", cada uno con su rótulo (sin buscar).
+  const tramos = q ? new Map() : tramosDeTarjetas(visibles.map((t) => t.grupo));
   // Enter sin un código que coincida crea uno con ese nombre (prototipo: "Buscar o crear un código").
   function alEnviar(evento: FormEvent) {
     evento.preventDefault();
@@ -99,6 +111,7 @@ export function LibroDeCodigos({
       )}
     >
       <div className="pulso-ct-libro" data-arrastrando={arrastrando ? "" : undefined}>
+        {antes}
         <form className="pulso-cv2-search pulso-ct-libro-buscar" onSubmit={alEnviar} role="search">
           <Search size={14} className="pulso-cv2-search-icon" aria-hidden="true" />
           <input
@@ -112,9 +125,17 @@ export function LibroDeCodigos({
         </form>
         {/* C1: un renglón por código; cada uno mide lo que su nombre y su ejemplo. */}
         <ul className="pulso-ct-libro-lista" data-qa-geometry-group="codificacion/libro-de-codigos" data-qa-geometry-contract="intrinsic">
-          {visibles.map((t) => (
-            <RenglonDeCodigo key={t.grupo.id} tarjeta={t} casosConTexto={casosConTexto} esDestino={arrastrando} recibio={receptor === t.grupo.id} />
-          ))}
+          {visibles.map((t, i) => {
+            const tramo = tramos.get(i);
+            return [
+              tramo ? (
+                <li key={`tramo-${i}`} className="pulso-ct-libro-tramo">
+                  <CabeceraDeTramo tramo={tramo} coincidencias={tramo === "opciones" ? coincidencias : 0} onPasarCoincidencias={onPasarCoincidencias} />
+                </li>
+              ) : null,
+              <RenglonDeCodigo key={t.grupo.id} tarjeta={t} casosConTexto={casosConTexto} esDestino={arrastrando} recibio={receptor === t.grupo.id} />,
+            ];
+          })}
         </ul>
         {q && visibles.length === 0 ? (
           <p className="pulso-ct-libro-nota">Ningún código se llama así. Enter crea "{consulta.trim()}".</p>

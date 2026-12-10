@@ -515,3 +515,107 @@
   font-variant-numeric: tabular-nums;
 }
 
+
+/* ---------- Opciones de la pregunta (PiezasDeOpciones.tsx) ---------- */
+
+/* Los rótulos de tramo ocupan el renglón entero de la rejilla: "Opciones de la pregunta" y "Códigos nuevos". */
+.pulso-cc-codigos-lista > li.pulso-cc-codigos-tramo {
+  grid-column: 1 / -1;
+  display: block;
+}
+
+.pulso-cc-codigos-tramo + li,
+.pulso-cc-codigos-lista > li.pulso-cc-codigos-tramo:not(:first-child) {
+  margin-top: var(--pulso-space-2);
+}
+
+.pulso-cc-tramo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.pulso-cc-tramo-titulo {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+}
+
+.pulso-cc-tramo-nota {
+  margin: -4px 0 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.4;
+}
+
+/* El texto de un "Otro" suelto: de qué pregunta es, sus opciones y el botón que lo une. */
+.pulso-cc-unir {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin-bottom: var(--pulso-space-5);
+  padding: var(--pulso-space-4);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-primary-soft);
+}
+
+.pulso-cc-unir-texto {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+}
+
+.pulso-cc-unir-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-cc-unir-opciones > li {
+  padding: 3px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.3;
+}
+
+.pulso-cc-unir-opciones > li.pulso-cc-unir-mas {
+  background: transparent;
+  color: var(--pulso-text-soft);
+}
+
+.pulso-cc-unir-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-cc-unir-pregunta {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.pulso-cc-unir-error {
+  margin: 0;
+  color: var(--pulso-danger-fg);
+  font-size: var(--pulso-type-body-size);
+}
+
+/* La opción que coincide, junto a la respuesta: a la medida de lectura del resto de la fila, no en micro. */
+.pulso-cc-coincide .pulso-cv2-modsug-chip {
+  min-height: 22px;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-cc-coincide .pulso-cv2-modsug-eyebrow {
+  font-size: var(--pulso-type-caption-size);
+}
