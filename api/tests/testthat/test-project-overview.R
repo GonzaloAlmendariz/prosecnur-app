@@ -361,4 +361,5 @@ test_that("la tarjeta de Cálculo cuenta un público por componente aunque compa
     list(actor = "", actor_categoria = "docentes", tecnica = "censo")
   )))
   expect_identical(.overview_calc_facts(s)$actors_count, 3L)
+  expect_true(.overview_calc_facts(s)$censal)
 })
