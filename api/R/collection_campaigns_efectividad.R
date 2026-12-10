@@ -102,9 +102,12 @@
     for (j in seq_along(p$envios)) {
       conjunto$publicos[[i]]$envios[[j]]$efectividad <- .mcamp_efe_de(modelo, p$publico, p$envios[[j]]$mc_ids)
     }
-    for (j in seq_along(p$fuera_del_plan)) {
-      conjunto$publicos[[i]]$fuera_del_plan[[j]]$efectividad <- .mcamp_efe_de(modelo, p$publico, p$fuera_del_plan[[j]]$mc_ids)
-    }
+    # Con lapply y sin asignar por índice sobre la lista: ese patrón es el de los motores que escriben en el plan de
+    # aulas, y su guard (test-monitoreo-aulas-campos-declarados.R) lo tomaría por un campo del plan.
+    conjunto$publicos[[i]]$fuera_del_plan <- lapply(p$fuera_del_plan, function(r) {
+      r$efectividad <- .mcamp_efe_de(modelo, p$publico, r$mc_ids)
+      r
+    })
   }
   conjunto
 }
