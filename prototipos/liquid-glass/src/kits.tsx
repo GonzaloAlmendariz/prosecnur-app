@@ -12,6 +12,7 @@ import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { toast } from '@/components/liquid-glass/glass-toast'
 
 import { Dialogo, Interruptor, Segmentado, useAvisar } from './actual/ui'
+import { M } from './medidas'
 import { OPTICA_CONTROLES } from './optica'
 import { OPTICA_SUAVE } from './pantallas/MonitoreoVidrio'
 
@@ -35,12 +36,11 @@ export type Kit = {
 
 const ACENTO = '#4f752c' // Material de campo, musgo (ADR 0108)
 const ACENTO_BOTON = '#41611f' // el kit oscurece el acento para sostener texto blanco
-const ALTO_32 = '[&_[data-glass-host]]:!h-8 [&_[data-glass-host]]:!pl-3.5 [&_[data-glass-host]]:!pr-3 [&_[data-glass-host]]:!text-[13px]'
 
 export const KIT_VIDRIO: Kit = {
   nombre: 'vidrio',
   fondo: '#f3f5f9',
-  panel: 'rounded-[14px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,36,87,0.04)]',
+  panel: M.panel,
   Boton: ({ children, tipo = 'secundario', icono, rotulo, onClick, disabled }) =>
     tipo === 'icono' ? (
       <GlassButton size="sm" aria-label={rotulo} onClick={onClick} disabled={disabled} className="!w-8 !px-0" icon={icono ? <HugeiconsIcon icon={icono} /> : undefined} />
@@ -58,9 +58,9 @@ export const KIT_VIDRIO: Kit = {
         {children}
       </GlassButton>
     ),
-  Pestanas: ({ rotulo, valor, opciones, onCambio, chico }) => <GlassTabs aria-label={rotulo} size={chico ? 'sm' : 'md'} value={valor} onValueChange={(v) => v && onCambio(v)} options={opciones} />,
+  Pestanas: ({ rotulo, valor, opciones, onCambio, chico }) => <GlassTabs aria-label={rotulo} size={chico ? 'sm' : 'md'} className={chico ? M.pestanas32 : undefined} value={valor} onValueChange={(v) => v && onCambio(v)} options={opciones} />,
   Lista: ({ rotulo, valor, opciones, onCambio, ancho }) => (
-    <GlassSelect label={rotulo} value={valor} onValueChange={(v) => v && onCambio(v)} options={opciones} className={`${ancho === 'ancho' ? '!w-72' : '!w-48'} ${ALTO_32} [&>*:first-child]:!text-xs [&>*:first-child]:!text-pulso-muted [&>*:first-child]:!font-medium gap-1.5`} />
+    <GlassSelect label={rotulo} value={valor} onValueChange={(v) => v && onCambio(v)} options={opciones} className={`${ancho === 'ancho' ? '!w-72' : '!w-48'} ${M.select32}`} />
   ),
   Interruptor: ({ rotulo, activo, onCambio, oculto }) => (
     <span aria-label={oculto ? rotulo : undefined} className="inline-flex">

@@ -10,6 +10,7 @@ import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { toast } from '@/components/liquid-glass/glass-toast'
 
 import { AULAS, FACULTADES, armarCsv, pct, resumirAvance } from '../datos'
+import { M } from '../medidas'
 import { TablaAvance } from './piezas'
 
 /** Menos bisel, borde y sombra en las superficies que lo admiten (diálogo y avisos). */
@@ -19,7 +20,7 @@ export const OPTICA_SUAVE = { bevel: 0.7, rim: 0.8, shadow: 0.6 }
  * Fondo de la pantalla: el gris claro de la app, sin el tono del módulo. El vidrio clear refleja
  * en su borde lo que tiene alrededor; con un fondo de color, los bordes se teñían.
  */
-export const PANEL = 'rounded-[14px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,36,87,0.04)]'
+export const PANEL = M.panel
 
 export const FONDO = '#f3f5f9'
 
@@ -39,13 +40,12 @@ export function MonitoreoVidrio() {
   const { logradas, meta, completas } = resumirAvance(filas, conReemplazos)
 
   return (
-    <div className="grid h-full grid-rows-[auto_auto_auto_minmax(0,1fr)] gap-3 px-5 pb-5" style={{ background: FONDO }}>
-
-      {/* Barra del módulo: sin fondo propio, el vidrio de sus controles refracta el fondo de la pantalla. */}
-      <header className="flex h-14 items-center gap-2">
+    <div className="grid h-full grid-rows-[auto_auto_minmax(0,1fr)]" style={{ background: FONDO }}>
+      {/* Barra del módulo: sin fondo propio, controles de 40. */}
+      <header className={M.barra}>
         <div className="flex items-center gap-2 pr-4">
           <span aria-hidden className="size-2.5 rounded-full bg-pulso-monitoreo" />
-          <span className="text-[15px] font-semibold">Monitoreo</span>
+          <span className={M.modulo}>Monitoreo</span>
           <span className="text-[13px] text-pulso-muted">Acreditación</span>
         </div>
         <GlassTabs
@@ -89,17 +89,10 @@ export function MonitoreoVidrio() {
         </GlassButton>
       </header>
 
-      <section className="grid grid-cols-4 gap-3">
-        <Cifra rotulo="Encuestas logradas" valor={`${logradas} (${pct(logradas, meta)} %)`} />
-        <Cifra rotulo="Meta" valor={String(meta)} />
-        <Cifra rotulo="Aulas completas" valor={`${completas} de ${filas.length}`} />
-        <Cifra rotulo="Aulas cerradas" valor={String(cerradas.length)} />
-      </section>
-
-      {/* Fila de 40 px: select, botones y pestañas a la misma altura. */}
-      <div className="mt-2 flex items-end gap-2">
+      {/* Fila de filtros: controles de 32. */}
+      <div className={M.fila}>
         <GlassSelect
-          className="!w-56 [&_[data-glass-host]]:!h-10 [&_[data-glass-host]]:!pl-4 [&_[data-glass-host]]:!text-[13px]"
+          className={`${M.selectEnLinea} [&_[data-glass-host]]:!w-48`}
           label="Facultad"
           value={facultad ?? 'todas'}
           onValueChange={(v) => setFacultad(!v || v === 'todas' ? null : v)}
@@ -107,7 +100,7 @@ export function MonitoreoVidrio() {
         />
         {facultad ? (
           <GlassDialog>
-            <GlassDialogTrigger size="md" icon={<HugeiconsIcon icon={SquareLock02Icon} />} iconPosition="start">
+            <GlassDialogTrigger size="sm" icon={<HugeiconsIcon icon={SquareLock02Icon} />} iconPosition="start">
               Cerrar campo
             </GlassDialogTrigger>
             <GlassDialogContent optics={OPTICA_SUAVE}>
@@ -129,12 +122,21 @@ export function MonitoreoVidrio() {
             </GlassDialogContent>
           </GlassDialog>
         ) : null}
-        <span className="ml-auto pb-3 text-[13px] text-pulso-muted">{filas.length === 1 ? '1 aula' : `${filas.length} aulas`}</span>
+        <span className="ml-auto text-[13px] text-pulso-muted">{filas.length === 1 ? '1 aula' : `${filas.length} aulas`}</span>
       </div>
 
-      {/* Tabla en panel plano: el vidrio va en los controles. */}
-      <div className="min-h-0 overflow-auto rounded-[14px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,36,87,0.04)] px-2 py-1">
-        <TablaAvance filas={filas} cerradas={cerradas} conReemplazos={conReemplazos} />
+      <div className={M.contenidoFijo}>
+        <section className="grid grid-cols-4 gap-3">
+            <Cifra rotulo="Encuestas logradas" valor={`${logradas} (${pct(logradas, meta)} %)`} />
+            <Cifra rotulo="Meta" valor={String(meta)} />
+            <Cifra rotulo="Aulas completas" valor={`${completas} de ${filas.length}`} />
+            <Cifra rotulo="Aulas cerradas" valor={String(cerradas.length)} />
+          </section>
+
+        {/* Tabla en panel plano: el vidrio va en los controles. */}
+        <div className={`min-h-0 flex-1 overflow-auto ${M.panel} px-2`}>
+          <TablaAvance filas={filas} cerradas={cerradas} conReemplazos={conReemplazos} />
+        </div>
       </div>
     </div>
   )
@@ -142,9 +144,9 @@ export function MonitoreoVidrio() {
 
 export function Cifra({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[14px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,36,87,0.04)] px-4 py-3">
-      <span className="text-xs text-pulso-muted">{rotulo}</span>
-      <strong className="text-[20px] font-semibold tabular-nums">{valor}</strong>
+    <div className={`flex flex-col gap-1 ${M.panel} px-4 py-3`}>
+      <span className={M.rotulo}>{rotulo}</span>
+      <strong className={M.cifra}>{valor}</strong>
     </div>
   )
 }

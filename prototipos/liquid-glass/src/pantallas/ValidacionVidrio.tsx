@@ -7,6 +7,7 @@ import { toast } from '@/components/liquid-glass/glass-toast'
 
 import { CASOS_EN_BASE, HALLAZGOS, REGLAS, ROTULO_DECISION, type Decision } from '../datos'
 import { Cifra, FONDO, OPTICA_SUAVE, PANEL } from './MonitoreoVidrio'
+import { M } from '../medidas'
 import { DatosHallazgo, TablaHallazgos } from './piezas'
 
 type FiltroSeveridad = 'todos' | 'Error' | 'Advertencia'
@@ -39,11 +40,11 @@ export function ValidacionVidrio() {
   }
 
   return (
-    <div className="grid h-full grid-rows-[auto_auto_auto_minmax(0,1fr)] gap-3 px-5 pb-5" style={{ background: FONDO }}>
-      <header className="flex h-14 items-center gap-2">
+    <div className="grid h-full grid-rows-[auto_auto_minmax(0,1fr)]" style={{ background: FONDO }}>
+      <header className={M.barra}>
         <div className="flex items-center gap-2 pr-4">
           <span aria-hidden className="size-2.5 rounded-full bg-pulso-procesamiento" />
-          <span className="text-[15px] font-semibold">Procesamiento</span>
+          <span className={M.modulo}>Procesamiento</span>
           <span className="text-[13px] text-pulso-muted">Validación</span>
         </div>
         <GlassTabs
@@ -68,25 +69,19 @@ export function ValidacionVidrio() {
         </GlassButton>
       </header>
 
-      <section className="grid grid-cols-4 gap-3">
-        <Cifra rotulo="Casos en la base" valor={String(CASOS_EN_BASE)} />
-        <Cifra rotulo="Hallazgos" valor={String(HALLAZGOS.length)} />
-        <Cifra rotulo="Decididos" valor={`${decididos} de ${HALLAZGOS.length}`} />
-        <Cifra rotulo="Casos excluidos" valor={String(excluidos)} />
-      </section>
-
-      {/* Fila de 40 px: select y pestañas a la misma altura. */}
-      <div className="mt-2 flex items-end gap-3">
+      {/* Fila de filtros: controles de 32 px, rótulo a la izquierda del select. */}
+      <div className={M.fila}>
         <GlassSelect
           label="Regla"
           value={regla ?? 'todas'}
           onValueChange={(v) => setRegla(!v || v === 'todas' ? null : v)}
           options={[{ value: 'todas', label: 'Todas' }, ...REGLAS.map((r) => ({ value: r.id, label: r.nombre }))]}
-          className="!w-80 [&_[data-glass-host]]:!h-10 [&_[data-glass-host]]:!pl-4 [&_[data-glass-host]]:!text-[13px]"
+          className={`${M.selectEnLinea} [&_[data-glass-host]]:!w-72`}
         />
         <GlassTabs
           aria-label="Severidad"
-          size="md"
+          size="sm"
+          className={`${M.pestanas32} ml-2`}
           value={severidad}
           onValueChange={(v) => v && setSeveridad(v)}
           options={[
@@ -95,22 +90,31 @@ export function ValidacionVidrio() {
             { value: 'Advertencia', label: 'Advertencias' },
           ]}
         />
-        <span className="ml-auto pb-3 text-[13px] text-pulso-muted">{filas.length === 1 ? '1 hallazgo' : `${filas.length} hallazgos`}</span>
+        <span className="ml-auto text-[13px] text-pulso-muted">{filas.length === 1 ? '1 hallazgo' : `${filas.length} hallazgos`}</span>
       </div>
 
-      <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_340px] gap-3">
+      <div className={M.contenidoFijo}>
+      <section className="grid shrink-0 grid-cols-4 gap-3">
+        <Cifra rotulo="Casos en la base" valor={String(CASOS_EN_BASE)} />
+        <Cifra rotulo="Hallazgos" valor={String(HALLAZGOS.length)} />
+        <Cifra rotulo="Decididos" valor={`${decididos} de ${HALLAZGOS.length}`} />
+        <Cifra rotulo="Casos excluidos" valor={String(excluidos)} />
+      </section>
+
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] gap-3">
         <div className={`min-h-0 overflow-auto ${PANEL} px-2 py-1`}>
           <TablaHallazgos filas={filas} decisiones={decisiones} elegido={actual.id} onElegir={setElegido} />
         </div>
 
         {/* Ficha del hallazgo: panel plano (la librería pone vidrio en los controles, no en los paneles). */}
-        <aside className={`flex min-h-0 flex-col gap-4 overflow-auto ${PANEL} p-5`}>
+        <aside className={`flex min-h-0 flex-col gap-4 overflow-auto ${PANEL} ${M.relleno}`}>
           <DatosHallazgo hallazgo={actual} />
           <div className="mt-auto flex flex-col gap-3">
-            <span className="text-[13px] font-semibold">Decisión</span>
+            <span className={M.titulo}>Decisión</span>
             <GlassTabs
               aria-label="Decisión"
-              size="md"
+              size="sm"
+              className={M.pestanas32}
               value={propuesta}
               onValueChange={(v) => v && setPropuesta(v)}
               options={[
@@ -121,7 +125,7 @@ export function ValidacionVidrio() {
             />
             {propuesta === 'excluir' ? (
               <GlassDialog>
-                <GlassDialogTrigger material="tinted" className="bg-pulso-navy text-white">Aplicar decisión</GlassDialogTrigger>
+                <GlassDialogTrigger size="sm" material="tinted" className="bg-pulso-navy text-white">Aplicar decisión</GlassDialogTrigger>
                 <GlassDialogContent optics={OPTICA_SUAVE}>
                   <GlassDialogTitle>¿Excluir el caso {actual.caso}?</GlassDialogTitle>
                   <GlassDialogDescription>Sale de la base limpia y de todas las tablas de Analítica.</GlassDialogDescription>
@@ -134,12 +138,13 @@ export function ValidacionVidrio() {
                 </GlassDialogContent>
               </GlassDialog>
             ) : (
-              <GlassButton material="tinted" className="bg-pulso-navy text-white" onClick={() => decidir(propuesta)}>
+              <GlassButton size="sm" material="tinted" className="bg-pulso-navy text-white" onClick={() => decidir(propuesta)}>
                 Aplicar decisión
               </GlassButton>
             )}
           </div>
         </aside>
+      </div>
       </div>
     </div>
   )

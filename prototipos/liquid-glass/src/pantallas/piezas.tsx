@@ -1,4 +1,5 @@
 import { ROTULO_DECISION, type Aula, type Decision, type Hallazgo, type Severidad } from '../datos'
+import { M } from '../medidas'
 
 /** Piezas de la tabla que no llevan vidrio: iguales en las dos versiones. */
 export function PillSeveridad({ severidad }: { severidad: Severidad }) {
@@ -36,7 +37,7 @@ export function TablaAvance({ filas, cerradas, conReemplazos }: { filas: Aula[];
           const total = Math.min(f.meta, f.logradas + (conReemplazos ? f.reemplazos : 0))
           const completa = total >= f.meta
           return (
-            <tr key={f.codigo}>
+            <tr key={f.codigo} className={M.fila_tabla}>
               <td className="border-b border-black/[0.05] px-3 py-2">{f.codigo}</td>
               <td className="border-b border-black/[0.05] px-3 py-2">{f.facultad}</td>
               <td className="border-b border-black/[0.05] px-3 py-2">{f.aula}</td>
@@ -81,7 +82,7 @@ export function TablaHallazgos({ filas, decisiones, elegido, onElegir }: { filas
           <tr
             key={h.id}
             onClick={() => onElegir(h.id)}
-            className={`cursor-pointer ${h.id === elegido ? 'bg-black/[0.04]' : 'hover:bg-black/[0.02]'}`}
+            className={`cursor-pointer transition-colors duration-150 ${h.id === elegido ? M.fila_elegida : M.fila_tabla}`}
           >
             <td className="border-b border-black/[0.05] px-3 py-2 tabular-nums">{h.caso}</td>
             <td className="border-b border-black/[0.05] px-3 py-2">{h.regla.nombre}</td>

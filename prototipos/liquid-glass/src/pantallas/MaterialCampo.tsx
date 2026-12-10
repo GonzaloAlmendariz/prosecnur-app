@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 
 import { FACULTADES } from '../datos'
 import type { Kit } from '../kits'
+import { M } from '../medidas'
 import { PLAN, PLANTILLAS, TIPOS_DE_FICHA } from './datosMaterial'
 
 const SECCIONES = [
@@ -22,21 +23,21 @@ const TONO = {
 }
 function Chip({ tono, children }: { tono: keyof typeof TONO; children: string }) {
   return (
-    <span className={`inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${TONO[tono]}`}>
+    <span className={`inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap ${TONO[tono]}`}>
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {children}
     </span>
   )
 }
 
-const TH = 'sticky top-0 z-10 border-b border-black/[0.06] bg-white px-3 py-2.5 text-left font-semibold text-pulso-muted'
-const TD = 'border-b border-black/[0.05] px-3 py-2'
+const TH = M.th
+const TD = M.td
 
 function Cifra({ kit, rotulo, valor }: { kit: Kit; rotulo: string; valor: string }) {
   return (
     <div className={`flex flex-col gap-1 ${kit.panel} px-4 py-3`}>
-      <span className="text-xs text-pulso-muted">{rotulo}</span>
-      <strong className="text-[20px] font-semibold tabular-nums">{valor}</strong>
+      <span className={M.rotulo}>{rotulo}</span>
+      <strong className={M.cifra}>{valor}</strong>
     </div>
   )
 }
@@ -56,10 +57,10 @@ export function MaterialCampo({ kit }: { kit: Kit }) {
 
   return (
     <div className="grid h-full grid-rows-[auto_auto_minmax(0,1fr)]" style={{ background: kit.fondo }}>
-      <header className={`flex h-14 items-center gap-3 px-5 ${kit.nombre === 'actual' ? 'border-b border-pulso-border bg-white' : ''}`}>
+      <header className={`${M.barra} ${kit.nombre === 'actual' ? 'border-b border-pulso-border bg-white' : ''}`}>
         <div className="flex items-center gap-2 pr-4">
           <span aria-hidden className="size-2.5 rounded-full bg-[#4f752c]" />
-          <span className="text-[15px] font-semibold">Material de campo</span>
+          <span className={M.modulo}>Material de campo</span>
           <span className="text-[13px] text-pulso-muted">Campo en aulas</span>
         </div>
         <div className="mx-auto">
@@ -68,14 +69,16 @@ export function MaterialCampo({ kit }: { kit: Kit }) {
         <Chip tono="bien">Al día con la fuente</Chip>
       </header>
 
-      <div className="flex min-h-14 items-center gap-3 px-5 py-3">
+      <div className={M.fila}>
         <kit.Pestanas chico rotulo={`Pestañas de ${actual.label}`} valor={pestana} opciones={actual.pestanas} onCambio={(v) => setPestanas((p) => ({ ...p, [seccion]: v }))} />
         {/* Las acciones de la pestaña viven en esta misma fila (se montan aquí con un portal). */}
         <div ref={setRanura} className="ml-auto flex items-center gap-2" />
       </div>
 
       <Ranura.Provider value={ranura}>
-      <main className="min-h-0 overflow-auto px-5 pb-5">
+      <main className={M.contenido}>
+        {/* La pestaña nueva entra con un fundido corto; la clave reinicia la animación en cada cambio. */}
+        <div key={`${seccion}-${pestana}`} className={`h-full ${M.entrada}`}>
         {pestana === 'fuente' && <Fuente kit={kit} avisar={avisar} />}
         {pestana === 'cursos' && <Cursos kit={kit} />}
         {pestana === 'canales' && <Canales kit={kit} avisar={avisar} />}
@@ -86,6 +89,7 @@ export function MaterialCampo({ kit }: { kit: Kit }) {
         {pestana === 'paquetes' && <Paquetes kit={kit} avisar={avisar} />}
         {pestana === 'plantillas' && <Plantillas kit={kit} avisar={avisar} />}
         {pestana === 'traspaso' && <Traspaso kit={kit} avisar={avisar} />}
+        </div>
       </main>
       </Ranura.Provider>
     </div>
@@ -134,7 +138,7 @@ function Fuente({ kit, avisar }: Props) {
           <thead><tr>{['Código', 'Facultad', 'Curso', 'Docente', 'Rol'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {PLAN.map((a) => (
-              <tr key={a.codigo} className="hover:bg-black/[0.02]">
+              <tr key={a.codigo} className={M.fila_tabla}>
                 <td className={`${TD} tabular-nums`}>{a.codigo}</td>
                 <td className={TD}>{a.facultad}</td>
                 <td className={TD}>{a.curso}</td>
@@ -163,7 +167,7 @@ function Cursos({ kit }: { kit: Kit }) {
           <thead><tr>{['Código', 'Curso', 'Docente', 'Día', 'Franja'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {filas.map((a) => (
-              <tr key={a.codigo} className="hover:bg-black/[0.02]">
+              <tr key={a.codigo} className={M.fila_tabla}>
                 <td className={`${TD} tabular-nums`}>{a.codigo}</td>
                 <td className={TD}>{a.curso}</td>
                 <td className={TD}>{a.docente}</td>
@@ -203,7 +207,7 @@ function Canales({ kit, avisar }: Props) {
           <thead><tr>{['Código', 'Curso', 'Enlace', 'Estado'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {PLAN.map((a) => (
-              <tr key={a.codigo} className="hover:bg-black/[0.02]">
+              <tr key={a.codigo} className={M.fila_tabla}>
                 <td className={`${TD} tabular-nums`}>{a.codigo}</td>
                 <td className={TD}>{a.curso}</td>
                 <td className={`${TD} text-pulso-muted`}>{a.enlace ? `pul.so/${a.codigo.toLowerCase()}` : 'Sin enlace'}</td>
@@ -231,7 +235,7 @@ function Vinculacion({ kit }: { kit: Kit }) {
           <thead><tr>{['Código', 'Curso', 'Docente', 'Recopilador', 'Estado'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {filas.map((a) => (
-              <tr key={a.codigo} className="hover:bg-black/[0.02]">
+              <tr key={a.codigo} className={M.fila_tabla}>
                 <td className={`${TD} tabular-nums`}>{a.codigo}</td>
                 <td className={TD}>{a.curso}</td>
                 <td className={TD}>{a.docente}</td>
@@ -363,7 +367,7 @@ function Paquetes({ kit, avisar }: Props) {
               const aulas = PLAN.filter((a) => a.facultad === f).length
               const hecho = preparados.includes(f)
               return (
-                <tr key={f} onClick={() => setElegida(f)} className={`cursor-pointer ${f === elegida ? 'bg-black/[0.04]' : 'hover:bg-black/[0.02]'}`}>
+                <tr key={f} onClick={() => setElegida(f)} className={`cursor-pointer ${f === elegida ? M.fila_elegida : M.fila_tabla}`}>
                   <td className={TD}>{f}</td>
                   <td className={`${TD} tabular-nums`}>{aulas}</td>
                   <td className={`${TD} tabular-nums`}>{aulas + 1}</td>
@@ -393,7 +397,7 @@ function Plantillas({ kit, avisar }: Props) {
           <thead><tr>{['Plantilla', 'Hoja', 'Filas', 'En el libro'].map((c) => <th key={c} className={TH}>{c}</th>)}</tr></thead>
           <tbody>
             {PLANTILLAS.map((p) => (
-              <tr key={p.id} className="hover:bg-black/[0.02]">
+              <tr key={p.id} className={M.fila_tabla}>
                 <td className={`${TD} font-medium`}>{p.nombre}</td>
                 <td className={TD}>{p.hoja}</td>
                 <td className={`${TD} tabular-nums`}>{p.filas}</td>
