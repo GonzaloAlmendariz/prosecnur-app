@@ -197,7 +197,7 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
       ) : null}
       {falla ? <p className="rec-pru-falla" role="alert">{falla}</p> : null}
     </Panel>
-    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} remitente={ruta.estado?.remitente.from_name ?? null} />
+    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} remitente={ruta.estado?.remitente.from_name ?? null} conEnlace={false} />
     </div>
     {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. */}
     <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que recibe la lista" />
