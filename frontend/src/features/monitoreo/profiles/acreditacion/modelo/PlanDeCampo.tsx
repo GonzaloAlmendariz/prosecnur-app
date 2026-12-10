@@ -29,21 +29,17 @@ function rango(desde: string, hasta: string) {
 }
 
 /**
- * Modelo › Ventana de campo, debajo de la ventana de cada público: el plan
- * declarado frente a lo que el corte muestra que ocurrió, y el formulario para
- * declararlo. Reemplaza al bloque «Plan y ejecución de campo» del workbench
- * anterior, que repetía la duración en dos fichas y mostraba fechas ISO.
- *
- * Lo ejecutado sale de la misma ventana que pinta la tarjeta de arriba
- * (`construirVentana`), así que las dos cuentan los mismos días.
+ * Modelo › Ventana de campo, debajo de las fases: el plan declarado y el
+ * formulario para declararlo. El Modelo solo declara; lo ejecutado se lee en
+ * Avance (decisión del 10-12).
  */
 export function PlanDeCampo({
   config,
-  ventana,
   onStateChange,
 }: {
   config: MonitoreoConfig | null;
-  ventana: ModeloDeVentana;
+  /** Se acepta por compatibilidad con el montaje; el plan ya no se compara con el campo (el avance vive en Avance). */
+  ventana?: ModeloDeVentana;
   onStateChange?: (state: MonitoreoState) => void;
 }) {
   const fases = config?.strategy_phases;
@@ -77,18 +73,14 @@ export function PlanDeCampo({
     }
   };
 
-  const semanasEjecutadas = ventana.diasDelCampo ? Math.ceil(ventana.diasDelCampo / 7) : 0;
-  const hayEjecucion = Boolean(ventana.desde && ventana.hasta);
-  // Sin fase guardada el borrador trae "Semana 1, 1 semana" por omisión: comparar contra eso marcaba "Fuera del
-  // plan" a un estudio que nunca declaró plan.
+  // Sin fase guardada el borrador trae "Semana 1, 1 semana" por omisión: eso no es un plan declarado.
   const hayPlan = Boolean(acreditacionPrimarySchedulePhase(fases ?? []));
-  const fueraDelPlan = hayPlan && hayEjecucion && semanasEjecutadas > borrador.durationWeeks;
   const finSemana = borrador.startWeek + borrador.durationWeeks - 1;
 
   return (
     <section className="acr-av-panel acr-plan" aria-label="Plan de campo">
       <CabeceraDeTarjeta>
-        <h3>Plan de campo <span className="acr-av-tenue">Lo declarado frente a lo que muestra el corte</span></h3>
+        <h3>Plan de campo <span className="acr-av-tenue">Fechas, semanas y día del reporte</span></h3>
         <button type="button" className="acr-av-boton" onClick={() => { void guardar(); }} disabled={guardando}>
           {guardando ? <Loader2 size={13} className="pulso-spin" aria-hidden="true" /> : <Save size={13} aria-hidden="true" />}
           Guardar plan
@@ -102,22 +94,9 @@ export function PlanDeCampo({
             <small>{hayPlan ? `${rango(borrador.startDate, borrador.endDate)}, ${semanas(borrador.durationWeeks)}` : "Se declara con los campos de abajo"}</small>
           </div>
           <div data-qa-geometry-member>
-            <dt>Ejecutado</dt>
-            <dd className="acr-av-num">{hayEjecucion ? rango(ventana.desde ?? "", ventana.hasta ?? "") : "Sin respuestas"}</dd>
-            <small>{hayEjecucion ? `${semanas(semanasEjecutadas)}, ${fmt(ventana.diasConEfectivas)} ${ventana.diasConEfectivas === 1 ? "día" : "días"} con efectivas` : "Aparece con las primeras respuestas con fecha"}</small>
-          </div>
-          <div data-qa-geometry-member className={fueraDelPlan ? "is-alerta" : hayPlan && hayEjecucion ? "is-ok" : undefined}>
-            <dt>Lectura</dt>
-            <dd>{!hayPlan || !hayEjecucion ? "Sin comparar" : fueraDelPlan ? "Fuera del plan" : "Dentro del plan"}</dd>
-            <small>
-              {!hayPlan
-                ? "Falta declarar el plan"
-                : !hayEjecucion
-                ? "Falta el campo ejecutado"
-                : fueraDelPlan
-                  ? `El campo lleva ${semanas(semanasEjecutadas)} y el plan declara ${semanas(borrador.durationWeeks)}`
-                  : borrador.durationWeeks === 1 ? "Cabe en la semana declarada" : `Cabe en las ${semanas(borrador.durationWeeks)} declaradas`}
-            </small>
+            <dt>Día del reporte</dt>
+            <dd>{CALENDAR_REPORT_WEEKDAYS.find((opcion) => opcion.value === borrador.reportWeekday)?.label ?? "Sin día"}</dd>
+            <small>{borrador.reportWeekday ? "El corte semanal se lee ese día" : "Se elige con los campos de abajo"}</small>
           </div>
         </dl>
         <div className="acr-plan-formulario" role="group" aria-label="Declarar el plan">
