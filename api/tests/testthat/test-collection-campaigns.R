@@ -623,3 +623,24 @@ test_that("HTTP: GET de unidades territoriales y POST con fase", {
   no <- .hre_call(pr, sid, "GET", "/api/recopiladores/campaigns/territorial/unidades", query = "id=territorial.otra")
   expect_identical(no$status, 404L)
 })
+
+test_that("la tarjeta de correo trae cuándo se creó el borrador de cada envío en Mailchimp", {
+  sid <- .cmail_fx_session(); on.exit(session_delete(sid), add = TRUE)
+  collection_mail_campaign_create(sid, 0L, name = "Egresados")
+  correo <- function() {
+    cs <- .mcamp_list(session_get(sid))$campaigns
+    cs[[which(vapply(cs, `[[`, "", "id") == "correo.egresados")]]$estado
+  }
+  e <- correo()
+  expect_true(all(is.na(vapply(e$envios_detalle, function(x) x$borrador_at, ""))))
+
+  send_id <- e$envios_detalle[[1]]$send_id
+  .mruta_registrar_borrador(sid, "egresados", send_id,
+                            list(mailchimp_campaign_id = "mc1", web_id = "1", edit_url = "https://x", subject = "S",
+                                 recipient_count = 10L), "lista1")
+  e <- correo()
+  expect_match(e$envios_detalle[[1]]$borrador_at, "^\\d{4}-\\d{2}-\\d{2}T")
+  # Lo que está en otra campaña no se cruza.
+  .mruta_registrar_borrador(sid, "otra", "x", list(mailchimp_campaign_id = "mc2"), "lista1")
+  expect_identical(length(Filter(function(x) !is.na(x$borrador_at), correo()$envios_detalle)), 1L)
+})

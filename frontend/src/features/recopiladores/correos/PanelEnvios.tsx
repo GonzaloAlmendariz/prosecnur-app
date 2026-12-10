@@ -25,7 +25,7 @@ import { AlertTriangle, Plus, Trash2, Upload } from "../../../vendor/lucide-reac
 import { CampoConCampos } from "./CampoConCampos";
 import { CampoDeTexto } from "./CampoDeTexto";
 import { rotulosDeCampos } from "./rotulosDeCampos";
-import { MailchimpPorApi } from "./MailchimpPorApi";
+import { EnvioEnMailchimp } from "./EnvioEnMailchimp";
 import { avisosDeRecordatorio } from "./sincronizacionModel";
 import { useCorreosStore } from "./store";
 import { CUERPO_DEL_INSPECTOR } from "./modeloCorreo";
@@ -218,7 +218,7 @@ export function PanelEnvios({
         </span>
         {avisoDelActivo ? <p className="rec-mail-problema-linea" role="status">{avisoDelActivo.detalle}</p> : null}
         {avisosGmail.map((a) => <p key={a} className="rec-mail-problema-linea" role="status">{a}</p>)}
-        {plataforma === "mailchimp" ? <MailchimpPorApi key={campana ?? ""} campana={campana} envio={activo} plantilla={template} porGuardar={porGuardar} /> : null}
+        {plataforma === "mailchimp" && campana ? <EnvioEnMailchimp key={campana} campaignId={campana} envio={activo} /> : null}
         <CampoDeTexto
           label="Asunto"
           valor={activo.subject ?? ""}
