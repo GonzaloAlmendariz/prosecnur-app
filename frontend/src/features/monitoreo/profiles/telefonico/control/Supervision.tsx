@@ -171,6 +171,7 @@ export function Supervision({
             onGuardada={hecha}
             hojaConectada={Boolean(hoja)}
             avisos={avisosDeSupervision(reports).map((fila) => fila.aviso)}
+            onIrAFuentes={onIrAFuentes}
           />
         <section className="mon-ctl-panel mon-insumos-tarjeta mon-sup-marcados" aria-label="Marcados para la próxima ronda">
           <header className="mon-ctl-panel-cabecera">
