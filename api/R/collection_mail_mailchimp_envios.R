@@ -17,8 +17,9 @@
 #
 # Vive en `s$mail_seguimiento$envios_mc` (viaja en el .pulso; sin correos):
 #   envios_mc[[mc_id]] = {campaign_id, send_id, kind, label, uso, grupo?, at}
-#   uso: "envio" (borrador del envío), "grupo" (prueba de horarios) o "prueba"
-#   (lista de prueba, no cuenta en Monitoreo).
+#   uso: "envio" (borrador del envío), "grupo" (prueba de horarios), "prueba"
+#   (lista de prueba, no cuenta en Monitoreo) o "fuera" (envío armado en
+#   Mailchimp que la persona declaró fuera del plan, collection_campaigns_conciliar.R).
 # Un proyecto anterior a este registro se lee igual: los borradores de Envío
 # por Mailchimp y el plan de la prueba de horarios ya guardaban sus ids.
 # =============================================================================
