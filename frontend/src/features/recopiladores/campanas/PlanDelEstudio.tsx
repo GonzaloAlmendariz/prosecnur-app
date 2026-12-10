@@ -71,7 +71,7 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
   const columnas: PulsoTableColumna<FilaDelPublico>[] = [
     { id: "publico", encabezado: "Público", ancho: 150, celda: (f) => <b>{f.publico}</b>, valor: (f) => f.publico },
     {
-      id: "campanas", encabezado: "Campañas", ancho: 260, celda: (f) => {
+      id: "campanas", encabezado: "Campañas", ancho: 200, celda: (f) => {
         const p = publicoDe(f.publico);
         if (!p) return null;
         const correos = Array.from(new Map(p.envios.map((e) => [e.campanaId, e.campana])).entries());
@@ -115,12 +115,12 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
     },
     {
       // Red de seguridad para envíos armados directamente en Mailchimp (collection_campaigns_conciliar.R).
-      id: "conciliar", encabezado: "Mailchimp", ancho: 150, celda: (f) => {
+      id: "conciliar", encabezado: "Mailchimp", ancho: 130, celda: (f) => {
         const p = publicoDe(f.publico);
         if (!p?.mailchimp?.length || !p.envios.length) return null;
         return hayPorConciliar(p)
           ? <PulsoButton variant="secondary" size="sm" onClick={() => setConciliando(p.publico)}>Conciliar</PulsoButton>
-          : <PulsoButton variant="ghost" size="sm" onClick={() => setConciliando(p.publico)}>Revisar</PulsoButton>;
+          : null;
       },
     },
   ];
@@ -214,7 +214,7 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
           </ul>
 
           <PulsoTable<FilaDelPublico>
-            columnas={columnas}
+            columnas={plan.publicos.some(hayPorConciliar) ? columnas : columnas.filter((c) => c.id !== "conciliar")}
             filas={modelo.filas}
             idDeFila={(f) => f.publico}
             ariaLabel="Plan por público"
