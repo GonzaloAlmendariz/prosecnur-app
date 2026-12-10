@@ -238,6 +238,15 @@ describe("moduleCardModel", () => {
     expect(JSON.stringify(dashboard)).not.toContain("999");
   });
 
+  it("Cálculo avisa cuando Monitoreo trabaja con otra meta", () => {
+    const overview = makeOverview();
+    overview.facts.calc = { ...overview.facts.calc, mode: "acreditacion" };
+    overview.facts.monitoreo = { ...overview.facts.monitoreo, has_snapshot: true, target: 1_500 };
+    expect(view("calc-muestra", overview).sub).toBe("Monitoreo trabaja con una meta de 1,500");
+    overview.facts.monitoreo = { ...overview.facts.monitoreo, target: 2_088 };
+    expect(view("calc-muestra", overview).sub).not.toMatch(/Monitoreo/);
+  });
+
   it("evita sustituciones cruzadas en Cálculo, Editor y Hojas de ruta", () => {
     const calc = view("calc-muestra");
     expect(calc.viz).not.toMatchObject({ value: "8", label: "aulas titulares" });
