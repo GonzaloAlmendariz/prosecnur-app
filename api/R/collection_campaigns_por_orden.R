@@ -28,8 +28,8 @@
   estados <- vapply(envios, function(e) .mcamp_conj_txt(e$estado), "")
   p$envios <- envios
   # Un envío registrado que salió del plan también dice que el equipo usó la app en este público: no se empareja.
-  con_registro <- any(unlist(lapply(rondas, function(r) as.character(unlist(r$mc_ids)))) %in% registrados)
-  if (any(estados %in% c("enviado", "borrador")) || con_registro || !length(rondas)) return(p)
+  hay_registrados <- any(unlist(lapply(rondas, function(r) as.character(unlist(r$mc_ids)))) %in% registrados)
+  if (any(estados %in% c("enviado", "borrador")) || hay_registrados || !length(rondas)) return(p)
   libres <- which(vapply(envios, function(e) .mcamp_conj_txt(e$estado) %in% .MCAMP_CONJ_LIBRES, logical(1)))
   n <- min(length(libres), length(rondas))
   for (j in seq_len(n)) {
