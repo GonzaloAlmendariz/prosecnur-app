@@ -731,3 +731,91 @@
   align-self: flex-start;
   margin-top: 4px;
 }
+
+/* La cuenta de Kobo pedida en el paso (CuentaDeKobo.tsx): dónde está la clave, servidor y clave, y probarla. */
+.fuentes-conectar-cuenta-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+.fuentes-conectar-cuenta-pasos {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+.fuentes-conectar-cuenta-campos {
+  display: grid;
+  gap: 12px;
+}
+.fuentes-conectar-cuenta-accion {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* El botón del catálogo no ocupa todo el ancho: es una acción, no una franja. */
+.fuentes-conectar-ver-catalogo {
+  align-self: flex-start;
+}
+
+/* Lo que Kobo informa del formulario elegido (LecturaDeKobo.tsx): tres datos en una fila. */
+.fuentes-conectar-lectura {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.fuentes-conectar-lectura > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+.fuentes-conectar-lectura dt {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+}
+.fuentes-conectar-lectura dd {
+  margin: 0;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El cierre del guion (CierreDelGuion.tsx): lo conectado y lo que sigue. */
+.fuentes-conectar-cierre-lista,
+.fuentes-conectar-cierre-pasos {
+  margin: 4px 0 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text);
+}
+.fuentes-conectar-cierre-lista {
+  padding: 0;
+  list-style: none;
+}
+.fuentes-conectar-cierre-lista li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.fuentes-conectar-cierre-lista em {
+  font-style: normal;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+.fuentes-conectar-cierre-pasos {
+  padding-left: 20px;
+}

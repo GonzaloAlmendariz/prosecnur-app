@@ -8,6 +8,7 @@ import {
   type PeticionDeActualizar,
   type PlanDeActualizar,
 } from "./menuDeActualizar";
+import { PEDIR_ACTUALIZAR } from "./pedirActualizar";
 
 /**
  * El control único «Actualizar ▾» de la barra del modo (L38, §2b), común a
@@ -86,6 +87,17 @@ export function useActualizarDelModo({
     () => planPropio ?? planDeActualizar({ fuentes, familia, deshabilitado, pendienteDeRecalcular }),
     [deshabilitado, familia, fuentes, pendienteDeRecalcular, planPropio],
   );
+
+  // El panel "Conectar fuente" pide la lectura al terminar (pedirActualizar.ts): se ejecuta la acción principal,
+  // con el mismo progreso y el mismo recibo que el botón de la barra.
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const alPedir = () => {
+      if (!plan.principal.disabled) void ejecutar(plan.principal.peticion);
+    };
+    window.addEventListener(PEDIR_ACTUALIZAR, alPedir);
+    return () => window.removeEventListener(PEDIR_ACTUALIZAR, alPedir);
+  }, [ejecutar, plan]);
 
   return useMemo(() => {
     const accion = (entrada: EntradaDeActualizar): AccionDeActualizar => ({

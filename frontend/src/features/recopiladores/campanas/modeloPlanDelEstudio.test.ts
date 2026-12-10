@@ -6,7 +6,7 @@ import { filaDelPublico, lunesDelRango, modeloDelPlan, posicionEn, rangoDelPlan 
 
 const envio = (over: Partial<EnvioDelPlan>): EnvioDelPlan => ({
   campanaId: "correo.pregrado", campana: "Pregrado", sendId: "invitacion", label: "Invitación", kind: "invitacion",
-  posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, efectividad: null, ...over,
+  posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null, ...over,
 });
 
 const publico = (envios: EnvioDelPlan[], fuera: PublicoDelPlan["fueraDelPlan"] = []): PublicoDelPlan => ({ publico: "Estudiantes", envios, fueraDelPlan: fuera, otras: [], baseAlcanzable: null, efectivas: null });
@@ -72,5 +72,21 @@ describe("modeloPlanDelEstudio", () => {
     expect([p.inicio, p.anterioresAlInicio]).toEqual(["2026-11-02", 3]);
     expect(p.publicos[0].otras).toEqual([{ id: "telefonica.r2", tipo: "telefonica", name: "Llamadas", ronda: 2 }]);
     expect(p.sinPublicoMailchimp).toEqual([]);
+  });
+  it("un envío ocupado por una ronda de Mailchimp lo dice, y las rondas que sobran siguen la numeración", () => {
+    const f = filaDelPublico(publico(
+      [envio({ estado: "enviado", enviadoAt: "2026-11-03T13:00:00+00:00", enviados: 900, conciliadoPor: "orden" })],
+      [{ dia: "2026-11-06", campanas: 1, enviados: 700, titulos: ["R2"], campanaId: "correo.pregrado", efectividad: null }],
+    ), "2026-11-20");
+    expect(f.hitos.map((h) => h.tono)).toEqual(["enviado", "fuera"]);
+    expect(f.hitos[0].rotulo).toContain("emparejada por fecha");
+    expect(f.hitos[1].nombre).toBe("Ronda 2 en Mailchimp");
+    expect(f.planSinConciliar).toBe(false);
+  });
+
+  it("normaliza cómo se sabe que salió un envío", () => {
+    const raw = (c: unknown) => normalizarPlanDelEstudio({ ok: true, hoy: "2026-11-20", publicos: [{ publico: "E", envios: [
+      { campana_id: "correo.e", send_id: "invitacion", estado: "enviado", conciliado_por: c }] }] }).publicos[0].envios[0].conciliadoPor;
+    expect([raw("orden"), raw("id"), raw(null), raw({})]).toEqual(["orden", "id", null, null]);
   });
 });

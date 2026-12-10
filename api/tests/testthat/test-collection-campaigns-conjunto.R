@@ -68,14 +68,17 @@ test_that("lo enviado se reconoce por el registro; grupos A y B suman y la lista
   expect_identical(est[[2]]$enviado_at, "2026-11-03T08:00:00+00:00")
   expect_identical(g$lectura_mailchimp_at, "2026-11-05T09:00:00-0500")
 
-  # Docentes: su plan sigue previsto (no se empareja por orden) y el envío armado fuera aparece aparte.
+  expect_identical(vapply(est, `[[`, "", "conciliado_por"), c("id", "id", NA_character_))
+
+  # Docentes: la app no registró ningún envío suyo; la ronda armada en Mailchimp ocupa el primer envío del plan y
+  # lo declara (por orden de fecha, no por registro).
   doc <- g$publicos[[2]]
-  expect_identical(vapply(doc$envios, `[[`, "", "estado"), c("previsto", "previsto"))
-  expect_length(doc$fuera_del_plan, 1L)
-  expect_identical(doc$fuera_del_plan[[1]]$titulos, list("Recordatorio docentes"))
-  expect_identical(doc$fuera_del_plan[[1]]$enviados, 120L)
-  expect_identical(doc$fuera_del_plan[[1]]$dia, "2026-11-04")
-  expect_identical(doc$fuera_del_plan[[1]]$campana_id, "correo.docentes")
+  expect_identical(vapply(doc$envios, `[[`, "", "estado"), c("enviado", "previsto"))
+  expect_identical(vapply(doc$envios, `[[`, "", "conciliado_por"), c("orden", NA_character_))
+  expect_identical(doc$envios[[1]]$enviados, 120L)
+  expect_identical(doc$envios[[1]]$mc_ids, list("fuera"))
+  expect_identical(doc$envios[[1]]$enviado_at, "2026-11-04T08:00:00+00:00")
+  expect_length(doc$fuera_del_plan, 0L)
   docentes <- Filter(function(c) identical(c$id, "correo.docentes"), collection_campaigns_get(sid)$campaigns)[[1]]
   expect_identical(docentes$estado$rondas_mailchimp, 1L)
   expect_identical(docentes$estado$ultima_ronda_mailchimp, "2026-11-04")
@@ -138,13 +141,16 @@ test_that("estudio armado en Mailchimp fuera de la app: rondas por día, grupos 
   ))
   .session_env[[sid]] <- s
   g <- collection_campaigns_conjunto(sid)
-  r <- g$publicos[[1]]$fuera_del_plan
-  expect_identical(vapply(r, `[[`, "", "dia"), c("2026-11-03", "2026-11-06"))
-  expect_identical(vapply(r, `[[`, integer(1), "campanas"), c(3L, 1L))
-  expect_identical(r[[1]]$enviados, 900L)
   expect_identical(g$anteriores_al_inicio, 1L)
-  # El plan no se da por enviado: sus envíos siguen previstos y las rondas van aparte.
-  expect_identical(vapply(g$publicos[[1]]$envios, `[[`, "", "estado"), rep("previsto", 3L))
+  # Las rondas, por fecha, ocupan los envíos del plan: la del 3 (tres grupos) es la invitación y la del 6, el
+  # recordatorio 1. El recordatorio 2 sigue previsto.
+  env <- g$publicos[[1]]$envios
+  expect_identical(vapply(env, `[[`, "", "estado"), c("enviado", "enviado", "previsto"))
+  expect_identical(vapply(env, `[[`, "", "conciliado_por"), c("orden", "orden", NA_character_))
+  expect_identical(c(env[[1]]$enviados, env[[1]]$grupos), c(900L, 3L))
+  expect_identical(env[[1]]$enviado_at, "2026-11-03T13:00:00+00:00")
+  expect_identical(env[[2]]$enviados, 700L)
+  expect_length(g$publicos[[1]]$fuera_del_plan, 0L)
   est <- Filter(function(c) identical(c$id, "correo.pregrado"), collection_campaigns_get(sid)$campaigns)[[1]]$estado
   expect_identical(est$rondas_mailchimp, 2L)
 })
@@ -199,16 +205,16 @@ test_that("con universo: cifras de Monitoreo por público, grupos sumados y una 
   r1 <- est$envios[[2]]$efectividad
   expect_identical(c(r1$recibieron, r1$respondieron), c(3L, 1L))
   # La ronda del 6 de noviembre llevaba las dos etiquetas: a cada público, lo suyo.
+  # Docentes, sin envíos registrados: sus dos rondas ocupan por orden la invitación y el recordatorio 1.
   doc <- g$publicos[[2]]
-  dias <- vapply(doc$fuera_del_plan, `[[`, "", "dia")
-  expect_identical(dias, c("2026-11-04", "2026-11-06"))
-  d6 <- doc$fuera_del_plan[[2]]$efectividad
+  expect_identical(vapply(doc$envios, `[[`, "", "conciliado_por"), c("orden", "orden"))
+  d6 <- doc$envios[[2]]$efectividad
   expect_identical(c(d6$recibieron, d6$abrieron, d6$respondieron), c(1L, 1L, 1L))
   expect_equal(d6$aporte, 0.5)
   e6 <- est$fuera_del_plan[[which(vapply(est$fuera_del_plan, `[[`, "", "dia") == "2026-11-06")]]$efectividad
   expect_identical(c(e6$recibieron, e6$respondieron), c(1L, 0L))
   # Sin destinatarios leídos (el envío a Docentes del 4) manda el reporte agregado.
-  expect_identical(doc$fuera_del_plan[[1]]$efectividad$recibieron, 120L)
+  expect_identical(doc$envios[[1]]$efectividad$recibieron, 120L)
 })
 
 test_that("audiencia compartida: un envío con la etiqueta 'Docentes' a destinatarios de otro estudio no se cuenta", {
@@ -223,6 +229,7 @@ test_that("audiencia compartida: un envío con la etiqueta 'Docentes' a destinat
   g <- collection_campaigns_conjunto(sid)
   expect_identical(g$de_otro_estudio, 1L)
   expect_false("2026-11-10" %in% vapply(g$publicos[[2]]$fuera_del_plan, `[[`, "", "dia"))
+  expect_false("otro_estudio" %in% unlist(lapply(g$publicos[[2]]$envios, `[[`, "mc_ids")))
 })
 
 test_that("dos campañas con la misma etiqueta no cuentan dos veces el mismo envío de Mailchimp", {
@@ -232,9 +239,41 @@ test_that("dos campañas con la misma etiqueta no cuentan dos veces el mismo env
   .ccj_leido(sid)
   g <- collection_campaigns_conjunto(sid)
   doc <- g$publicos[[which(vapply(g$publicos, `[[`, "", "publico") == "Docentes")]]
-  r <- doc$fuera_del_plan[[1]]
-  expect_identical(r$dia, "2026-11-04")
-  expect_identical(r$campanas, 1L)
-  expect_identical(r$enviados, 120L)
-  expect_length(r$mc_ids, 1L)
+  ocupados <- Filter(function(e) identical(e$conciliado_por, "orden"), doc$envios)
+  expect_length(ocupados, 1L)
+  expect_identical(ocupados[[1]]$enviados, 120L)
+  expect_identical(ocupados[[1]]$mc_ids, list("fuera"))
+  expect_length(doc$fuera_del_plan, 0L)
+})
+
+test_that("por orden: lo que excede el plan sigue fuera, y un público con un envío registrado o un borrador no se toca", {
+  envio <- function(estado = "previsto") list(estado = estado, enviado_at = NA_character_, enviados = NA_integer_)
+  ronda <- function(dia, id) list(dia = dia, enviados = 10L, mc_ids = list(id))
+  fecha_de <- function(id) c(a = "2026-11-03T13:00:00+00:00", b = "2026-11-06T13:00:00+00:00",
+                             c = "2026-11-09T13:00:00+00:00")[[id]]
+  # Las rondas llegan desordenadas: se ocupan por fecha.
+  p <- list(envios = list(envio(), envio()), fuera_del_plan = list(ronda("2026-11-09", "c"), ronda("2026-11-03", "a"),
+                                                                    ronda("2026-11-06", "b")))
+  out <- .mcamp_conj_por_orden(p, fecha_de)
+  expect_identical(lapply(out$envios, `[[`, "mc_ids"), list(list("a"), list("b")))
+  expect_identical(vapply(out$fuera_del_plan, `[[`, "", "dia"), "2026-11-09")
+
+  con_registro <- .mcamp_conj_por_orden(list(envios = list(envio("enviado"), envio()), fuera_del_plan = list(ronda("2026-11-03", "a"))), fecha_de)
+  expect_identical(vapply(con_registro$envios, `[[`, "", "estado"), c("enviado", "previsto"))
+  expect_identical(vapply(con_registro$envios, `[[`, "", "conciliado_por"), c("id", NA_character_))
+  expect_length(con_registro$fuera_del_plan, 1L)
+
+  con_borrador <- .mcamp_conj_por_orden(list(envios = list(envio("borrador"), envio()), fuera_del_plan = list(ronda("2026-11-03", "a"))), fecha_de)
+  expect_identical(vapply(con_borrador$envios, `[[`, "", "estado"), c("borrador", "previsto"))
+  expect_length(con_borrador$fuera_del_plan, 1L)
+
+  # Un envío registrado que luego salió del plan queda fuera del plan: no ocupa la invitación.
+  retirado <- .mcamp_conj_por_orden(list(envios = list(envio(), envio()), fuera_del_plan = list(ronda("2026-11-03", "a"))),
+                                    fecha_de, registrados = "a")
+  expect_identical(vapply(retirado$envios, `[[`, "", "estado"), c("previsto", "previsto"))
+  expect_length(retirado$fuera_del_plan, 1L)
+
+  # Una exportación (archivo para otra plataforma) sí se ocupa: el equipo armó el envío fuera de la app.
+  exportado <- .mcamp_conj_por_orden(list(envios = list(envio("exportado")), fuera_del_plan = list(ronda("2026-11-03", "a"))), fecha_de)
+  expect_identical(exportado$envios[[1]]$conciliado_por, "orden")
 })

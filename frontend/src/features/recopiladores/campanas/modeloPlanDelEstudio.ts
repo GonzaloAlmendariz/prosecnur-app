@@ -105,11 +105,15 @@ export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
       tono,
       marca: marcaDe(e),
       nombre: e.label,
-      rotulo: `${e.label} de ${e.campana}: ${ROTULO_DE_ESTADO[tono]}${tono === "enviado" ? conteo(e.enviados) + grupos : ""}`,
+      rotulo: `${e.label} de ${e.campana}: ${ROTULO_DE_ESTADO[tono]}${tono === "enviado" ? conteo(e.enviados) + grupos : ""}${
+        e.conciliadoPor === "orden" ? "; ronda de Mailchimp emparejada por fecha, sin registro de la app" : ""}`,
       campanaId: e.campanaId,
     });
   }
-  p.fueraDelPlan.forEach((r, i) => {
+  // Las rondas que ocuparon envíos del plan ya están contadas: las que sobran siguen su numeración.
+  const ocupadas = p.envios.filter((e) => e.conciliadoPor === "orden").length;
+  p.fueraDelPlan.forEach((r, j) => {
+    const i = ocupadas + j;
     const campanas = r.campanas > 1 ? `, ${formatoConteo(r.campanas)} campañas` : "";
     hitos.push({
       clave: `mc/${r.dia}`,
