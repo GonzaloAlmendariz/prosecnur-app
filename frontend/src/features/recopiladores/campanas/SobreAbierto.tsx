@@ -1,4 +1,4 @@
-// SobreAbierto: el detalle del envío elegido en "Envíos por ronda". El sobre llega cerrado con el lacre de su ronda,
+// SobreAbierto: el detalle del envío elegido en "Envíos por campaña". El sobre llega cerrado con el lacre de su ronda,
 // abre la solapa y sube la carta con el asunto, el preheader y, si el correo tiene, su imagen de cabecera. Al lado,
 // el estado, la fecha, el público y cuántos lo recibieron. Con movimiento reducido llega ya abierto.
 //
@@ -9,10 +9,12 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
 import { apiMailTemplate } from "../../../api/materialMail";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { fechaDia } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { ChevronLeft, ChevronRight } from "../../../vendor/lucide-react";
 import { miniaturaDeLaPlantilla, type MiniaturaDeCorreo } from "./miniaturaDeCorreo";
-import { ROTULO_DEL_TONO, type SobreDeEnvio } from "./modeloEnviosPorRonda";
+import { ROTULO_DEL_TONO, marcaDelSobre, type SobreDeEnvio } from "./modeloEnviosPorCampana";
 
 type Props = {
   sobre: SobreDeEnvio;
@@ -22,12 +24,6 @@ type Props = {
 };
 
 type Carta = { asunto: string; preheader: string; miniatura: MiniaturaDeCorreo | null };
-
-/** Lo que va en el sello y el lacre, como en la leyenda del plan: "I" la invitación, "R2" el recordatorio 2, "1" la ronda 1 en Mailchimp. */
-export function marcaDelSobre(s: Pick<SobreDeEnvio, "ronda" | "tono">): string {
-  if (s.tono === "fuera") return String(s.ronda);
-  return s.ronda === 0 ? "I" : `R${s.ronda}`;
-}
 
 const reducido = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
@@ -54,7 +50,7 @@ const AVISO: Partial<Record<SobreDeEnvio["tono"], string>> = {
   previsto: "Falta crear el borrador en Mailchimp. Se arma desde la campaña, en Entrega.",
   pasado: "La fecha prevista pasó y no hay registro de que haya salido. Revisa la campaña en Mailchimp o cambia la fecha.",
   sin_conciliar: "Mailchimp registra un envío que no se pudo asociar a este. Revisa el registro de envíos de la campaña.",
-  fuera: "Mailchimp lo envió sin que estuviera en el plan de la campaña.",
+  fuera: "Mailchimp lo envió después del último envío del plan de la campaña.",
 };
 
 export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente }: Props) {
@@ -89,7 +85,7 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
   const marca = marcaDelSobre(s);
   const cuando = s.dia ? `${fechaDia(s.dia)}${s.hora ? `, ${s.hora}` : ""}` : "Sin fecha";
   const titulo = carta?.asunto || s.nombre;
-  const deQue = s.tono === "fuera" ? `${s.nombre}: ${formatoConteo(s.grupos)} ${s.grupos === 1 ? "campaña" : "campañas"} de Mailchimp` : `${s.nombre}, campaña "${s.campana}"`;
+  const deQue = `${s.nombre}${s.tono === "fuera" ? ", fuera del plan" : ""}, campaña "${s.campana || s.publico}"`;
 
   return (
     <div className={`rec-carta${cerrado ? " is-cerrado" : ""}`}>
@@ -124,15 +120,15 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
           <dt>Público</dt><dd>{s.publico}</dd>
           {s.destinatarios ? <><dt>Destinatarios</dt><dd>{s.destinatarios}</dd></> : null}
           <dt>{s.tono === "enviado" || s.tono === "fuera" ? "Enviado" : "Fecha prevista"}</dt><dd>{cuando}</dd>
-          {s.grupos > 1 && s.tono !== "fuera" ? <><dt>Grupos</dt><dd>{formatoConteo(s.grupos)} campañas de Mailchimp (prueba de horarios)</dd></> : null}
+          {s.grupos > 1 ? <><dt>Grupos</dt><dd>{formatoConteo(s.grupos)} campañas de Mailchimp</dd></> : null}
           {recibieron !== null ? <><dt>Lo recibieron</dt><dd className="rec-carta-cifra">{formatoConteo(recibieron)}</dd></> : null}
         </dl>
         {AVISO[s.tono] ? <p className={`rec-carta-aviso is-${s.tono}`} style={{ "--i": 3 } as CSSProperties}>{AVISO[s.tono]}</p> : null}
         <div className="rec-carta-acciones" style={{ "--i": 3 } as CSSProperties}>
-          <button type="button" className="pulso-btn pulso-btn--secondary" onClick={onAbrirCampana}>Abrir la campaña</button>
+          <PulsoButton variant="secondary" size="accion" nav onClick={onAbrirCampana}>Abrir la campaña</PulsoButton>
           <span className="rec-carta-pasos">
-            <button type="button" className="pulso-btn pulso-btn--ghost" disabled={!onAnterior} onClick={() => onAnterior?.()}>Anterior</button>
-            <button type="button" className="pulso-btn pulso-btn--ghost" disabled={!onSiguiente} onClick={() => onSiguiente?.()}>Siguiente</button>
+            <PulsoButton variant="ghost" size="accion" disabled={!onAnterior} onClick={() => onAnterior?.()}><ChevronLeft size={14} aria-hidden /> Anterior</PulsoButton>
+            <PulsoButton variant="ghost" size="accion" disabled={!onSiguiente} onClick={() => onSiguiente?.()}>Siguiente <ChevronRight size={14} aria-hidden /></PulsoButton>
           </span>
         </div>
       </div>
