@@ -130,7 +130,7 @@ export function pagina<T>(filas: readonly T[], numero: number) {
 /** CSV con rótulos legibles en la cabecera; Excel lo abre con la marca UTF-8. */
 export function csvDePersonas(personas: readonly Persona[]): string {
   const celda = (valor: string) => `"${valor.replace(/"/g, "\"\"")}"`;
-  const cabecera = ["Llave", "Público", "Estado", "Canal", "Cómo cruzó", "Fecha"];
+  const cabecera = ["Código personal", "Público", "Estado", "Canal", "Cómo cruzó", "Fecha"];
   return [
     cabecera.map(celda).join(","),
     ...personas.map((persona) => [persona.llave, persona.publico, ROTULO_DE_ESTADO[persona.estado], persona.canal, persona.comoCruzo, persona.fecha].map(celda).join(",")),

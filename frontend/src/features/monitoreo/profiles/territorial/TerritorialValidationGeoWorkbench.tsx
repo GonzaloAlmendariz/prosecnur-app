@@ -1667,7 +1667,7 @@ function TerritorialGeoCaseList({
                               className={`mon-territorial-geo-case-row is-static is-${item.geoDisposition} is-${fitKind}-block${hasGps ? "" : " is-no-gps"}${focused ? " is-focused-point" : ""}`}
                               disabled={!rowClickable}
                               aria-pressed={rowClickable ? focused : undefined}
-                              aria-label={codeLabel !== "S/D" ? `${pointLabel}. Código Pulso ${codeLabel}` : pointLabel}
+                              aria-label={codeLabel !== "S/D" ? `${pointLabel}. Código del encuestador ${codeLabel}` : pointLabel}
                               onClick={() => {
                                 if (rowClickable) focusCasePoint(group.key, row.response_id);
                               }}

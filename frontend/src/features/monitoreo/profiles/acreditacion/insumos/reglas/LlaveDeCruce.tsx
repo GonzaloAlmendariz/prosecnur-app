@@ -28,8 +28,8 @@ export function LlaveDeCruce({
 }) {
   const total = (cruces ?? []).reduce((suma, item) => suma + item.casos, 0);
   return (
-    <section className="acr-av-panel acr-rg-tarjeta" aria-label="Llave de cruce" data-qa-geometry-member>
-      <header className="acr-av-panel-cabecera"><h3>Llave de cruce</h3></header>
+    <section className="acr-av-panel acr-rg-tarjeta" aria-label="Cruce por código personal" data-qa-geometry-member>
+      <header className="acr-av-panel-cabecera"><h3>Cruce por código personal</h3></header>
       <div className="acr-rg-cuerpo">
         <div className="acr-rg-columnas">
           <div>
@@ -46,8 +46,8 @@ export function LlaveDeCruce({
           </div>
         </div>
         <div className="acr-rg-switch">
-          <Switch checked={automatica} onToggle={() => onAutomatica(!automatica)} ariaLabel="Detectar la llave automáticamente" disabled={bloqueada} />
-          <span>Detectar la llave automáticamente</span>
+          <Switch checked={automatica} onToggle={() => onAutomatica(!automatica)} ariaLabel="Detectar el código personal automáticamente" disabled={bloqueada} />
+          <span>Detectar el código personal automáticamente</span>
         </div>
         <div className="acr-rg-switch">
           <Switch checked={respaldoNombre} onToggle={() => onRespaldoNombre(!respaldoNombre)} ariaLabel="Usar el nombre como respaldo" disabled={bloqueada} />

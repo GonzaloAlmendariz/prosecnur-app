@@ -28,7 +28,7 @@ const TIPOS_DECIDIDOS: readonly string[] = ["incluido_con_salvedad"];
 
 /** Rótulo de respaldo cuando el motor no trae `label`. Nunca se pinta la clave. */
 const ROTULO_DE_TIPO: Record<string, string> = {
-  fuera_base: "Llave fuera de base",
+  fuera_base: "Código fuera del padrón",
   sin_llave: "Respuesta sin llave",
   conflicto_telefonico: "Conflicto telefónico",
   parcial_no_identificable: "Parcial no identificable",

@@ -469,7 +469,7 @@ export function internalCaseCrossingValue(item: Pick<MonitoreoInternalQueryCase,
 
 export function internalCaseCrossingLabel(value: string) {
   const key = normalizeSearch(value);
-  if (key === "cruzo llave" || key === "cruzo_llave") return "Cruzó por llave";
+  if (key === "cruzo llave" || key === "cruzo_llave") return "Cruzó por código personal";
   if (key === "cruzo correo" || key === "cruzo_correo") return "Cruzó por correo";
   if (key === "sin llave" || key === "sin_llave") return "Sin llave";
   if (key === "sin cruce" || key === "sin_cruce") return "Sin cruce";
