@@ -109,6 +109,7 @@ if (!packaged_runtime && !no_reinstall) local({
   if (isTRUE(needs_reinstall)) {
     cat("[prosecnur-app] Paquete instalado desactualizado vs fuente — ",
         "reinstalando para que los jobs callr corran código actual...\n", sep = "")
+    inicio_instalacion <- Sys.time() - 1
     ok <- tryCatch({
       utils::install.packages(
         api_dir, repos = NULL, type = "source", quiet = TRUE,
@@ -116,9 +117,21 @@ if (!packaged_runtime && !no_reinstall) local({
       )
       TRUE
     }, error = function(e) { message("[prosecnur-app] WARN: no se pudo reinstalar prosecnurapp: ", conditionMessage(e)); FALSE })
-    if (isTRUE(ok)) {
+    # install.packages() avisa con un warning, no con un error, cuando la instalación falla y deja el paquete
+    # anterior: sólo se marca el instalado si su DESCRIPTION se escribió en esta corrida y tiene la versión de la fuente.
+    instalado_nuevo <- isTRUE(ok) && local({
+      dir_pkg <- tryCatch(find.package("prosecnurapp", quiet = TRUE), error = function(e) character(0))
+      if (!length(dir_pkg)) return(FALSE)
+      desc_inst <- file.path(dir_pkg[1], "DESCRIPTION")
+      version_inst <- tryCatch(read.dcf(desc_inst, fields = "Version")[1, 1], error = function(e) NA_character_)
+      version_fuente <- tryCatch(read.dcf(file.path(api_dir, "DESCRIPTION"), fields = "Version")[1, 1], error = function(e) NA_character_)
+      isTRUE(file.info(desc_inst)$mtime >= inicio_instalacion) && identical(version_inst, version_fuente)
+    })
+    if (instalado_nuevo) {
       .huella$.jobs_marcar_instalado(api_dir)
       cat("[prosecnur-app] prosecnurapp reinstalado desde fuente.\n")
+    } else if (isTRUE(ok)) {
+      message("[prosecnur-app] WARN: la reinstalación de prosecnurapp no dejó el paquete nuevo; se sigue con load_all.")
     }
   }
 })
