@@ -24,7 +24,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { CalendarRange, ClipboardCheck, Mail, MapPin, Phone, School } from "../../../vendor/lucide-react";
 import { DialogoConciliarMailchimp } from "./DialogoConciliarMailchimp";
-import { EnviosPorRonda } from "./EnviosPorRonda";
+import { EnviosPorCampana } from "./EnviosPorCampana";
 import { hayPorConciliar } from "./modeloConciliacion";
 import { PANEL_CONCILIAR_MAILCHIMP } from "./panelesCampanas";
 import { ROTULO_DEL_TIPO } from "./modeloRegistro";
@@ -253,7 +253,7 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
               {conteoDeEnvios(plan.deOtroEstudio)} de la audiencia de Mailchimp {plan.deOtroEstudio === 1 ? "fue" : "fueron"} a personas que no están en el universo del estudio y no se {plan.deOtroEstudio === 1 ? "cuenta" : "cuentan"}, aunque su etiqueta tenga el nombre de un público de este estudio: la audiencia está compartida con otro estudio.
             </p>
           ) : null}
-          {plan.publicos.some((p) => p.envios.length || p.fueraDelPlan.length) ? <EnviosPorRonda plan={plan} ir={ir} /> : null}
+          {plan.publicos.some((p) => p.envios.length || p.fueraDelPlan.length) ? <EnviosPorCampana plan={plan} ir={ir} /> : null}
           <EfectividadPorEnvio publicos={plan.publicos} fuente={plan.efectividadFuente} />
           <DialogoConciliarMailchimp
             publico={conciliando ? publicoDe(conciliando) ?? null : null}
