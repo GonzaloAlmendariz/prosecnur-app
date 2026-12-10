@@ -130,9 +130,18 @@ xlsform_kobo_publicar <- function(sid, form_id, profile_id = NULL, base_url = ""
   } else ""
   importado <- tryCatch(kobo_api_import_xlsform(path, token, base_url = base_url, destination = destino),
                         error = function(e) stop_api(502, "E_FORM_KOBO_IMPORT", conditionMessage(e)))
-  sondeado <- tryCatch(kobo_api_poll_import(importado, token, base_url = base_url), error = function(e) importado)
+  # Un fallo de la importación (un XLSForm que Kobo rechaza) se informa: seguir con el uid previo desplegaría el
+  # cuestionario viejo y diría que los cambios se publicaron.
+  sondeado <- tryCatch(kobo_api_poll_import(importado, token, base_url = base_url),
+                       error = function(e) stop_api(502, "E_FORM_KOBO_IMPORT", conditionMessage(e)))
+  estado <- tolower(.xkv_txt((sondeado %||% list())$status %||% (sondeado %||% list())$state))
+  if (estado %in% c("error", "failed", "failure")) {
+    stop_api(502, "E_FORM_KOBO_IMPORT", "Kobo rechazó el XLSForm. Revisa los avisos del formulario y vuelve a publicarlo.")
+  }
   uid <- kobo_api_import_asset_uid(sondeado)
-  if (!nzchar(uid) && !is.null(previo) && nzchar(destino)) uid <- previo$asset_uid
+  # Al reemplazar, Kobo puede no repetir el uid; se usa el previo solo si la importación terminó.
+  terminada <- estado %in% c("complete", "completed", "success", "successful", "done")
+  if (!nzchar(uid) && terminada && !is.null(previo) && nzchar(destino)) uid <- previo$asset_uid
   if (!nzchar(uid)) stop_api(502, "E_FORM_KOBO_IMPORT", "Kobo importó el XLSForm pero no devolvió el proyecto creado.")
   despliegue <- tryCatch(kobo_api_deploy_asset(uid, token, base_url = base_url),
                          error = function(e) stop_api(502, "E_FORM_KOBO_DEPLOY", conditionMessage(e)))
