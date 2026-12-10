@@ -102,9 +102,14 @@ export function columnasPedidas(config: Pick<ConfigTelefonica, "llave" | "telefo
   ];
 }
 
-/** Lo que se pregunta al subir: falta una obligatoria o hay una columna parecida para una que falta. */
-export function hayQuePreguntar(pedidas: readonly ColumnaPedida[]): boolean {
-  return pedidas.some((p) => !p.encontrada && (p.obligatoria || Boolean(p.sugerida)));
+/**
+ * Lo que se pregunta al subir: falta una obligatoria, hay una columna parecida para una que falta, o falta un
+ * estrato y el Excel trae columnas sin usar (los estratos no tienen sugerencia por nombre y el barrido los exige).
+ */
+export function hayQuePreguntar(pedidas: readonly ColumnaPedida[], columnasDelExcel: readonly string[] = []): boolean {
+  const usadas = new Set(pedidas.flatMap((p) => [p.encontrada, p.sugerida]).filter((c): c is string => Boolean(c)));
+  const hayLibres = columnasDelExcel.some((c) => !usadas.has(c));
+  return pedidas.some((p) => !p.encontrada && (p.obligatoria || Boolean(p.sugerida) || (p.rol === "estrato" && hayLibres)));
 }
 
 /** La elección de partida: la columna con el mismo nombre o la parecida; vacío si no hay ninguna. */

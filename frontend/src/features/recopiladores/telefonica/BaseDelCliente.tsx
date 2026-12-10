@@ -89,7 +89,7 @@ export function useBaseDelCliente(campaignId: string, ronda: number, alSubir?: (
     setAccion({ tipo: "subiendo" });
     try {
       const emparejamiento = await apiMaterialTelefonicaColumnasBaseCliente(campaignId, archivo);
-      if (emparejamiento && hayQuePreguntar(emparejamiento.pedidas)) {
+      if (emparejamiento && hayQuePreguntar(emparejamiento.pedidas, emparejamiento.columnas)) {
         setPorEmparejar({ archivo, emparejamiento, leyendo: false, error: null });
         setAccion({ tipo: "quieta" });
         return;

@@ -56,6 +56,16 @@ describe("modelo de la base del cliente", () => {
     expect(columnaRepetida({ a: "X", b: "X" })).toBe("X");
   });
 
+  it("si falta un estrato y el Excel trae columnas sin usar, también se pregunta", () => {
+    const pedidas: ColumnaPedida[] = [
+      { columna: "Código", rol: "llave", obligatoria: true, para: "", encontrada: "Código", sugerida: null },
+      { columna: "Teléfono 1", rol: "telefono", obligatoria: true, para: "", encontrada: "Teléfono 1", sugerida: null },
+      { columna: "Región", rol: "estrato", obligatoria: false, para: "", encontrada: null, sugerida: null },
+    ];
+    expect(hayQuePreguntar(pedidas, ["Código", "Teléfono 1", "Zona"])).toBe(true);
+    expect(hayQuePreguntar(pedidas, ["Código", "Teléfono 1"])).toBe(false);
+  });
+
   it("el resumen de lectura concuerda con el número", () => {
     expect(resumenDeLectura({ archivo: "Base.xlsx", filas: 1401, muestra: 1001, respaldo: 400 }))
       .toBe("Base.xlsx: 1,401 filas leídas, 1,001 de muestra y 400 de respaldo");
