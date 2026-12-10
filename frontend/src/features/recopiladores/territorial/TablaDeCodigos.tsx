@@ -22,6 +22,7 @@ import { Lock, Plus } from "../../../vendor/lucide-react";
 import { useFormatos } from "./HojasDeCampo";
 import { cambioDeRotulos, conPropioNuevo, conUso, listaConY, proximoCodigoPropio, rotulosDeLaTabla, sinPropio } from "./modeloCodigos";
 import "./revisionTerritorial.css";
+import "../campanas/panelAccionEnFila.css";
 
 const TIPO: Record<FilaDeCodigo["tipo"], string> = { fijo: "Fijo", editable: "Editable", propio: "Propio" };
 /** Cómo cuenta Monitoreo cada resultado (`grupo` del formato): sólo el 8 es efectiva y el 99 saca la manzana. */
@@ -107,7 +108,7 @@ export function TablaDeCodigos({ f }: Props) {
   return (
     <Panel
       data-qa-geometry-member
-      className="rec-terr-codigos-tabla"
+      className="rec-terr-codigos-tabla rec-accion-en-fila"
       aria-label="Códigos de resultado"
       actions={(
         <PulsoButton size="sm" variant="primary" disabled={!cambio || cambio.vacio || guardando} onClick={() => { if (cambio && !cambio.vacio) void guardar(cambio.cuerpo); }}>
