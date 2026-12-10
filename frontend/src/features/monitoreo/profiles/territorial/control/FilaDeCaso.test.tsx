@@ -106,9 +106,10 @@ describe("el encuestador nunca queda a medio nombre (N6)", () => {
 });
 
 describe("la celda UMP de la fila (G7-6)", () => {
-  it("un reemplazo se lee R66 y una titular solo su número: la columna ya se llama UMP", () => {
+  it("un reemplazo se lee R66 con su explicación al pasar el cursor, y una titular solo su número: la columna ya se llama UMP", () => {
     montar(false, { ...CASO, ump: "R66" });
     expect(host.querySelectorAll("td")[2]?.textContent).toBe("R66");
+    expect(host.querySelector("abbr")?.getAttribute("title")).toBe("Reemplazo de la UMP 66");
     montar(false, CASO);
     expect(host.querySelectorAll("td")[2]?.textContent).toBe("67");
     expect(host.textContent).not.toMatch(/UMP/);

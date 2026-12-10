@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { searchConNivel, useSeccion } from "../../../../../lib/navegacion/useDireccion";
+import { searchConNivel, useSeccion } from "../../../lib/navegacion/useDireccion";
 
 /**
- * Ir a otra pestaña del telefónico desde un vacío (decisión del 10-12: "botón en
+ * Ir a otra pestaña del modo desde un vacío o un aviso (decisión del 10-12: "botón en
  * cada vacío" de conexión). Escribe sección y pestaña con la gramática canónica,
  * que suelta panel y foco al cambiar de nivel padre.
  */

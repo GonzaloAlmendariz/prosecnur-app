@@ -1,3 +1,5 @@
+import { PulsoButton } from "../../../../../components/PulsoButton";
+import { useIrA } from "../../../core/useIrA";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Alert } from "../../../../../components/Alert";
@@ -362,6 +364,8 @@ function FaltanPorPerfil({ modelo }: { modelo: CuotasDeclaradas }) {
 /** Lo que no cuenta en ninguna celda: fuera del filtro de edad y sin celda por dimensión, con su causa. */
 function FueraDeLaCuota({ modelo }: { modelo: CuotasDeclaradas }) {
   const filas = sinCeldaPorDimension(modelo);
+  // C1 del mapa: el aviso dice dónde se revisa la columna que trae esos valores.
+  const irA = useIrA();
   const fuera = modelo.fueraDelFiltro;
   const rango = rangoDelFiltro(modelo.filtroEdad);
   return (
@@ -386,7 +390,10 @@ function FueraDeLaCuota({ modelo }: { modelo: CuotasDeclaradas }) {
           <div key={f.clave}>
             <dt>Sin celda por {f.etiqueta.toLocaleLowerCase("es-PE")}</dt>
             <dd><b>{fmt(f.n)}</b></dd>
-            <dd className="mon-cd-causa">{causaSinCelda(f)}</dd>
+            <dd className="mon-cd-causa">
+              {causaSinCelda(f)}{" "}
+              <PulsoButton variant="link" size="sm" onClick={() => irA("insumos", "mapeo")}>Ver la columna en Insumos › Reglas</PulsoButton>
+            </dd>
           </div>
         ))}
         {modelo.sinZona ? (

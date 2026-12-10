@@ -35,17 +35,29 @@ export function FilaDeCaso({ caso, elegido, onAlternar }: { caso: CasoDeBandeja;
   return (
     <tr role="row" data-clic-delegado="la fila reenvía al botón del código" className={`is-abrible${elegido ? " is-elegido" : ""}`} title={caso.distrito} onClick={alClic}>
       <th scope="row">
-        <button type="button" aria-pressed={elegido} aria-label={`Caso ${caso.etiqueta}: ${caso.rotuloDeMotivo}`} onClick={onAlternar}>
+        <button type="button" aria-pressed={elegido} aria-label={`Caso ${caso.etiqueta}: ${caso.rotuloDeMotivo}`} title={caso.responseId ? `Envío ${caso.responseId} en la plataforma` : undefined} onClick={onAlternar}>
           {caso.etiqueta}
         </button>
       </th>
       <td className="is-dia"><span>{caso.dia}</span>{caso.hora ? <> <span>{caso.hora}</span></> : null}</td>
       <td className="is-distrito" title={caso.distrito}><span className="mon-ban-recorte">{caso.distrito}</span></td>
-      <td>{caso.ump || "—"}</td>
+      <td><UmpDelCaso ump={caso.ump} /></td>
       <td className="is-aplicador" title={caso.aplicador}><Aplicador aplicador={caso.aplicador} /></td>
       <td title={caso.rotuloDeMotivo}><span className="mon-ban-recorte">{caso.rotuloDeMotivo}</span></td>
       <td className="is-num" title={caso.distancia === SIN_MEDIR ? CAUSA_SIN_MEDIR : undefined}>{caso.distancia}</td>
       <td className="is-num">{caso.duracion}</td>
     </tr>
   );
+}
+
+/**
+ * "R36" es el reemplazo de la UMP 36 (R5 del mapa de Monitoreo): la columna es angosta en todos los anchos, así
+ * que la R se queda y se explica con una abreviatura marcada, que dice "Reemplazo de la UMP 36" al pasar el cursor
+ * y al lector de pantalla.
+ */
+export function UmpDelCaso({ ump }: { ump: string }) {
+  const reemplazo = /^R\s*(\S+)$/i.exec(ump.trim());
+  if (!ump.trim()) return <>—</>;
+  if (!reemplazo) return <>{ump}</>;
+  return <abbr className="mon-ban-reemplazo" title={`Reemplazo de la UMP ${reemplazo[1]}`}>R{reemplazo[1]}</abbr>;
 }

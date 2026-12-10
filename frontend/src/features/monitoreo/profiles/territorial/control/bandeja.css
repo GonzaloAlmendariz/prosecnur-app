@@ -574,3 +574,10 @@
     flex-basis: 100%;
   }
 }
+
+/* "R36": la R del reemplazo se explica al pasar el cursor (R5 del mapa). */
+.mon-ban-reemplazo {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}

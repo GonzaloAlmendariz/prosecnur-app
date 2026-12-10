@@ -23,7 +23,7 @@ import { formatoConteo } from "../../../../../lib/formatoNumero";
 
 const ROLES: ReadonlyArray<{ id: RolDeOrigen; etiqueta: string }> = [
   { id: "titular", etiqueta: "Titular" },
-  { id: "reserva", etiqueta: "Reserva" },
+  { id: "reserva", etiqueta: "Respaldo" },
   { id: "sin_rol", etiqueta: "Sin rol" },
 ];
 
@@ -37,7 +37,7 @@ function casos(valor: number | null) {
 
 /**
  * Insumos › Reglas › Origen de la muestra: qué columna separa la
- * muestra titular de su reserva y qué columna marca un reemplazo, con los
+ * muestra titular de su respaldo y qué columna marca un reemplazo, con los
  * casos de cada valor. Sin declarar, se propone por el nombre de la columna y
  * el equipo confirma. Se guarda en el perfil (`sample_origin` y
  * `replacement_flag`); Modelo › Reserva y Avance › Reemplazos leen esas claves.
@@ -211,7 +211,7 @@ export function OrigenDeLaMuestra({
         <footer className="mon-origen-lectura" aria-label="Lectura del origen">
           <dl>
             <div><dt>Muestra titular</dt><dd className="is-num">{n(lectura.titular)}</dd></div>
-            <div><dt>Reserva</dt><dd className="is-num">{n(lectura.reserva)}</dd></div>
+            <div><dt>Respaldo</dt><dd className="is-num">{n(lectura.reserva)}</dd></div>
             {lectura.sinRol ? <div><dt>Sin rol</dt><dd className="is-num">{n(lectura.sinRol)}</dd></div> : null}
             {lectura.conConteoMarca ? <div><dt>Reemplazos marcados</dt><dd className="is-num">{n(lectura.reemplazos)}</dd></div> : null}
           </dl>
@@ -221,7 +221,7 @@ export function OrigenDeLaMuestra({
           <NotaDelModo tono="neutro" className="mon-origen-nota">
             {borrador.origen.columna || borrador.marca.columna
               ? "Los casos de cada valor se cuentan al confirmar y actualizar el corte."
-              : "Ninguna columna de la base parece separar la muestra titular de su reserva; si la hoja la trae, elígela arriba."}
+              : "Ninguna columna de la base parece separar la muestra titular de su respaldo; si la hoja la trae, elígela arriba."}
           </NotaDelModo>
         </footer>
       )}

@@ -1,5 +1,5 @@
 import { PulsoButton } from "../../../../../components/PulsoButton";
-import { useIrA } from "../navegacion/useIrA";
+import { useIrA } from "../../../core/useIrA";
 import { useMemo } from "react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
 import { ColaDeInsistencia } from "../../../core/ColaDeInsistencia";

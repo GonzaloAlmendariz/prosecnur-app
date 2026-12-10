@@ -15,6 +15,7 @@ import {
   type Lateral,
   type ModeloPorFacultad,
   type Vacio,
+  personasDeCuota,
 } from "./porFacultadModelo";
 import "./porFacultad.css";
 
@@ -229,7 +230,7 @@ function Cuota({ cuota, etiquetaEje, procedencia, avisoDelEje, enFoco, onFoco }:
                       ) : null}
                       <td>{f.sexo}</td>
                       <td className="is-num">{fmt(f.logradas)}</td>
-                      <td className="is-num">{f.cuota == null ? "—" : fmt(f.cuota)}</td>
+                      <td className="is-num">{f.cuota == null ? "—" : fmt(personasDeCuota(f.cuota))}</td>
                       <td aria-hidden="true" title={f.aria}>
                         <span className="aulas-pf-barra" data-tono={f.cumple ? "ok" : "aviso"}>
                           <i style={{ width: `${f.relleno}%` }} />

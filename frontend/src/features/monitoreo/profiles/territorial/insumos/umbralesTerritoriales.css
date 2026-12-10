@@ -1,0 +1,52 @@
+.mon-umt {
+  display: grid;
+  gap: var(--pulso-space-3);
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.mon-umt-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+.mon-umt-campos label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-umt-entrada {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-umt-entrada input {
+  width: 88px;
+  padding: 4px 8px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mon-umt-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+}
+
+.mon-umt-pie .mon-cdur-umbral-ayuda {
+  flex-basis: auto;
+}

@@ -1,5 +1,5 @@
 import { PulsoButton } from "../../../../../components/PulsoButton";
-import { useIrA } from "../navegacion/useIrA";
+import { useIrA } from "../../../core/useIrA";
 import { useMemo, useState } from "react";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { CheckCircle2, Clipboard } from "../../../../../vendor/lucide-react";
