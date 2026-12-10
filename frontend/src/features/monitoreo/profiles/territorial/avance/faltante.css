@@ -385,50 +385,9 @@
   padding-bottom: 0;
 }
 
-.mon-falt-segmentado.pulso-gliding-tab-list {
-  /* M6: GlidingRadioGroup. El indicador blanco que se desliza marca el activo sobre el riel gris; los botones
-     quedan transparentes para que no haya dos píldoras durante el gesto. */
-  --pulso-gliding-indicator-bg: var(--pulso-surface);
-  --pulso-gliding-indicator-border: var(--pulso-border);
-  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface-3);
-}
-
-.mon-falt-segmentado.pulso-gliding-tab-list > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--pulso-radius-chip);
-  background: transparent;
-  color: var(--pulso-text-soft);
-  font: inherit;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-type-subtitle-weight);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
+/* M6: el filtro es el segmentado del kit (`pulso-segmentado is-compacto`); aquí solo la cifra de cada opción. */
 .mon-falt-segmentado.pulso-gliding-tab-list > button b {
-  color: var(--pulso-text-soft);
   font-variant-numeric: tabular-nums;
-}
-
-.mon-falt-segmentado.pulso-gliding-tab-list > button:hover:not([aria-checked="true"]) {
-  color: var(--pulso-text);
-}
-
-.mon-falt-segmentado.pulso-gliding-tab-list > button[aria-checked="true"],
-.mon-falt-segmentado.pulso-gliding-tab-list > button[aria-checked="true"] b {
-  color: var(--pulso-text);
-  font-weight: var(--pulso-weight-bold);
 }
 
 /* M6: al cambiar el filtro las filas entran con un fundido y una subida corta (160 ms), escalonadas 30 ms con
