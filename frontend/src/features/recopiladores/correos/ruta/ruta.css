@@ -279,7 +279,9 @@
   gap: var(--pulso-space-3);
 }
 
+/* Arriba, para que un campo con ayuda debajo no suba el rótulo de sus vecinos (el pie: Dirección). */
 .rec-ruta-rejilla {
+  align-items: start;
   display: grid;
   gap: var(--pulso-space-2) var(--pulso-space-3);
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -303,8 +305,75 @@
 }
 
 .rec-ruta-modo {
-  justify-self: start;
+  border: 0;
+  display: grid;
+  gap: var(--pulso-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin: 0;
+  max-width: 760px;
+  min-width: 0;
+  padding: 0;
 }
+
+.rec-ruta-modo-leyenda {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.rec-ruta-modo-opcion {
+  align-items: flex-start;
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  cursor: pointer;
+  display: flex;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3);
+  position: relative;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.rec-ruta-modo-opcion:hover { border-color: var(--pulso-border-strong); }
+
+.rec-ruta-modo-opcion.is-on {
+  background: var(--pulso-primary-soft);
+  border-color: var(--pulso-primary);
+  box-shadow: inset 0 0 0 1px var(--pulso-primary);
+}
+
+.rec-ruta-modo-opcion input {
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+}
+
+.rec-ruta-modo-opcion:has(input:focus-visible) { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; }
+
+.rec-ruta-modo:disabled .rec-ruta-modo-opcion { cursor: default; opacity: 0.6; }
+
+.rec-ruta-modo-icono {
+  align-items: center;
+  background: var(--pulso-surface-2);
+  border-radius: var(--pulso-radius-chip);
+  color: var(--pulso-text-soft);
+  display: inline-flex;
+  flex: none;
+  height: 28px;
+  justify-content: center;
+  width: 28px;
+}
+
+.rec-ruta-modo-opcion.is-on .rec-ruta-modo-icono { background: var(--pulso-primary); color: var(--pulso-surface); }
+
+.rec-ruta-modo-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rec-ruta-modo-texto b { color: var(--pulso-text); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-type-subtitle-weight); }
+.rec-ruta-modo-texto span { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
 
 .rec-ruta-datos {
   border: 1px solid var(--pulso-border);
