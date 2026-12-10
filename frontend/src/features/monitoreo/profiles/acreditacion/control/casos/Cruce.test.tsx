@@ -66,4 +66,20 @@ describe("Control › Cruce", () => {
     expect(html).toContain("acr-cr-datos");
     expect(html).not.toContain('aria-label="Llave usada"');
   });
+
+  it("los rechazos con código no se cuentan como cruzados por código personal", () => {
+    const consultas = {
+      schema: "test", cases: [], issues: [], pending_exit: [],
+      totals: { actor: [], date: [], channel: [], source: [], collector: [] },
+      flow: { nodes: [], links: [{ source: "En base", target: "Correo", value: 3 }, { source: "Correo", target: "Completa", value: 3 }] },
+      case_rollup: [
+        { primary_identity_label: "Llave usada", base_result: "Cruzó", platform_state: "Completa", advancement: "valid" },
+        { primary_identity_label: "Llave usada", base_result: "Cruzó", platform_state: "Completa", advancement: "valid" },
+        { primary_identity_label: "Llave usada", base_result: "Cruzó", platform_state: "Rechazo", advancement: "refusal" },
+      ],
+    } as unknown as MonitoreoInternalQueries;
+    const html = renderToStaticMarkup(<Cruce consultas={consultas} />);
+    expect(html).toContain("Rechazó la encuesta, no suma");
+    expect(html).toMatch(/Cruzó por código personal[\s\S]*?>2</);
+  });
 });
