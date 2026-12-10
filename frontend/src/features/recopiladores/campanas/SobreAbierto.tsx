@@ -6,7 +6,7 @@
 // la plantilla. Mientras se lee, la carta muestra el nombre del envío. Un envío fuera del plan muestra el título
 // que tuvo en Mailchimp.
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { apiMailTemplate } from "../../../api/materialMail";
 import { fechaDia } from "../../../lib/formatoFecha";
@@ -60,7 +60,6 @@ const AVISO: Partial<Record<SobreDeEnvio["tono"], string>> = {
 export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente }: Props) {
   const [cerrado, setCerrado] = useState(() => !reducido());
   const [carta, setCarta] = useState<Carta | null>(null);
-  const vivo = useRef(true);
   const recibieron = useCuenta(s.enviados, 260);
 
   useEffect(() => {
@@ -70,12 +69,12 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
   }, [cerrado]);
 
   useEffect(() => {
-    vivo.current = true;
+    let vivo = true;
     // Un envío fuera del plan no es de la plantilla: su carta lleva el título que tuvo en Mailchimp.
     if (!s.sendId) { setCarta({ asunto: s.titulos[0] ?? "", preheader: "", miniatura: null }); return; }
     apiMailTemplate(s.campanaId)
       .then((p) => {
-        if (!vivo.current) return;
+        if (!vivo) return;
         const envio = s.sendId ? p.sends.find((x) => x.send_id === s.sendId) : undefined;
         setCarta({
           asunto: envio?.subject?.trim() || p.template.subject,
@@ -83,8 +82,8 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
           miniatura: miniaturaDeLaPlantilla(p.template),
         });
       })
-      .catch(() => { if (vivo.current) setCarta(null); });
-    return () => { vivo.current = false; };
+      .catch(() => { if (vivo) setCarta(null); });
+    return () => { vivo = false; };
   }, [s.campanaId, s.sendId, s.titulos]);
 
   const marca = marcaDelSobre(s);
@@ -93,7 +92,7 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
   const deQue = s.tono === "fuera" ? `${s.nombre}: ${formatoConteo(s.grupos)} ${s.grupos === 1 ? "campaña" : "campañas"} de Mailchimp` : `${s.nombre}, campaña "${s.campana}"`;
 
   return (
-    <div className={`rec-carta${cerrado ? " is-cerrado" : ""}`} aria-live="polite">
+    <div className={`rec-carta${cerrado ? " is-cerrado" : ""}`}>
       <div className="rec-carta-escena" aria-hidden>
         <div className="rec-carta-sobre">
           <div className="rec-carta-fondo" />
@@ -119,7 +118,7 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
       </div>
       <div className="rec-carta-info">
         <span className={`rec-carta-estado is-${s.tono}`} style={{ "--i": 0 } as CSSProperties}>{ROTULO_DEL_TONO[s.tono]}</span>
-        <h4 style={{ "--i": 1 } as CSSProperties}>{titulo}</h4>
+        <h4 style={{ "--i": 1 } as CSSProperties} aria-live="polite">{titulo}</h4>
         <p style={{ "--i": 1 } as CSSProperties}>{deQue}</p>
         <dl style={{ "--i": 2 } as CSSProperties}>
           <dt>Público</dt><dd>{s.publico}</dd>
