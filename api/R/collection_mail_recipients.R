@@ -189,7 +189,8 @@
   df <- df[!blank, , drop = FALSE]
   source_row <- source_row[!blank]
   if (!ncol(df) || !nrow(df)) {
-    stop_api(422, "E_COLLECTION_MAIL_RECIPIENTS_EMPTY", "El archivo no trae destinatarios.")
+    stop_api(422, "E_COLLECTION_MAIL_RECIPIENTS_EMPTY",
+             "El archivo no trae filas con datos: la primera fila son los encabezados y debajo va una persona por fila.")
   }
   if (nrow(df) > .CMAIL_RECIPIENTS_MAX_ROWS) {
     stop_api(413, "E_COLLECTION_MAIL_RECIPIENTS_TOO_MANY",
@@ -466,6 +467,11 @@
     file_raw <- tryCatch(jsonlite::base64_dec(.cmail_one(content_base64)), error = function(e) NULL)
   }
   name <- .cmail_one(file_name)
+  # Un archivo de cero bytes sí llegó: se dice que está vacío, no que falta (el mensaje técnico de abajo es para
+  # un pedido mal armado, que la interfaz no produce).
+  if (is.raw(file_raw) && !length(file_raw) && !is.null(name)) {
+    stop_api(422, "E_COLLECTION_MAIL_RECIPIENTS_EMPTY", "El archivo está vacío.")
+  }
   if (!is.raw(file_raw) || !length(file_raw) || is.null(name)) {
     stop_api(400, "E_COLLECTION_MAIL_RECIPIENTS_FILE", "Falta el archivo de destinatarios (file o file_name + content_base64).")
   }

@@ -1,5 +1,7 @@
 import { useId, useRef, useState, type ChangeEvent } from "react";
 
+import { formatoConteoDe } from "../../../lib/formatoNumero";
+
 import type { MailField, MailGreetingBlock, MailPlatform, MailProblem, MailRecipients, MailRecipientsMapping, MailTemplate } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ArrowRight, FileUp, Plus, ShieldCheck, Sparkles, Trash2, Users } from "../../../vendor/lucide-react";
@@ -258,7 +260,7 @@ export function PanelDestinatarios({
     <div {...CUERPO_DEL_INSPECTOR} className="rec-mail-insp-cuerpo">
       {dialecto === "surveymonkey" && !cargados ? <DestinatariosEnSurveyMonkey /> : null}
       <div className="rec-mail-insp-cabeza">
-        <h3>{cargados && counts ? `${counts.valid.toLocaleString("es-PE")} destinatarios` : "Destinatarios"}</h3>
+        <h3>{cargados && counts ? formatoConteoDe(counts.valid, "destinatario") : "Destinatarios"}</h3>
         <p>
           {cargados && destinatarios?.file_name
             ? `de ${destinatarios.file_name}`
@@ -277,6 +279,10 @@ export function PanelDestinatarios({
             ].filter(Boolean).join(", ")}` : ", todas con correo válido"}
           </p>
           {notas.length ? <p className="rec-mail-ayuda">{notas.join("; ")}</p> : null}
+          {/* Sin columna de correo todas las filas quedan "sin correo": la causa es la columna, no las personas. */}
+          {!mapping?.email_column && counts.total > 0 ? (
+            <p className="rec-mail-ayuda" role="status">Ninguna columna se reconoce como correo: elígela en Correo.</p>
+          ) : null}
           {oferta?.tipo === "ofrecer" && onUsarColumnaDeSexo ? (
             <div className="rec-personas-trato" role="group" aria-label="Saludo según el sexo">
               <Sparkles size={14} aria-hidden />

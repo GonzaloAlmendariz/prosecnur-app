@@ -46,6 +46,10 @@ test_that("el mapeo explícito se valida contra las columnas y los campos de la 
   ))
   expect_null(ok$mapping$fields$enlace)
   expect_identical(.cmail_e_code(.cmail_fx_import(sid, csv = "a,b\n")), "E_COLLECTION_MAIL_RECIPIENTS_EMPTY")
+  # Un archivo de cero bytes llegó: se dice que está vacío, no que falta el archivo.
+  vacio <- tryCatch(.cmail_fx_import(sid, csv = ""), api_error = function(e) e)
+  expect_identical(vacio$code, "E_COLLECTION_MAIL_RECIPIENTS_EMPTY")
+  expect_match(conditionMessage(vacio), "está vacío", fixed = TRUE)
   expect_identical(.cmail_e_code(collection_mail_recipients_import(sid, file_name = "x.pdf",
                                                                    content_base64 = jsonlite::base64_enc(charToRaw("x")))),
                    "E_COLLECTION_MAIL_RECIPIENTS_FORMAT")
