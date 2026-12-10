@@ -56,10 +56,15 @@ import {
 } from "../../api/client";
 import type { XlsformPaperExportOptions } from "../../api/xlsformEditor";
 import { useExportacionImpresa, useExportacionXlsform } from "./entregas/useExportaciones";
+import { apiLibroCodigos } from "../../api/formulariosIngesta";
 import { useCerrarAlCambiarPestana } from "./entregas/useCerrarAlCambiarPestana";
 import { avisoCodigoEnCitas, renombrarCodigoEnCitas } from "./opciones/renombrarCodigo";
 import { useProjectShell } from "../project/ProjectShell";
 import { ImportSurveyMonkeyDialog } from "./shell/ImportSurveyMonkeyDialog";
+import { UbicarEncuestaDialog } from "./shell/UbicarEncuestaDialog";
+import { direccionDeVuelta, moduloDeVuelta } from "./shell/formularioPorUsoDireccion";
+import { useFormularioPorUso } from "./shell/useFormularioPorUso";
+import { insertarUbicarEncuesta } from "./state/ubicarEncuesta";
 import { MatrizPulsoDialog } from "./shell/MatrizPulsoDialog";
 import { planMatrizPulsoForms } from "./shell/matrizPulso";
 import { compileVisualLogicRules, RuleWizard, type ConfirmedRule } from "./shell/RuleWizard";
@@ -194,6 +199,7 @@ import { RestoreOfferBanner } from "./shell/RestoreOfferBanner";
 import { OfertaInstrumentoDelEstudio } from "./shell/OfertaInstrumentoDelEstudio";
 import { ofrecerInstrumentoDelEstudio } from "./shell/instrumentoDelEstudio";
 import { avisoLlaveDelCaso } from "./shell/llaveDelCaso";
+import { avisosListaDelBanco } from "./shell/avisoListaDelBanco";
 import { workbookDuplicado } from "./shell/duplicarFormulario";
 import { LogicaExternaDialogo, LogicaExternaDisparador } from "./shell/LogicaExterna";
 import { useLogicaExterna } from "./shell/useLogicaExterna";
@@ -253,6 +259,7 @@ export default function XlsformEditorPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const requestedFormId = editorFormIdFromSearch(location.search);
+  const volverA = direccionDeVuelta(location.search);
   // Estado del workbook + dirty + lastSavedAt + history (undo/redo) en un
   // solo reducer para mantener consistencia transaccional. Las acciones
   // disponibles son SET (mutación normal), LOAD (importar/restaurar),
@@ -476,6 +483,12 @@ export default function XlsformEditorPage() {
     }));
     return backend;
   }, [projectScope]);
+  // Llegada desde otro módulo con `panel=nuevo-control` o `nuevo-registro`: crea o abre ese formulario.
+  useFormularioPorUso({
+    habilitado: !!projectScope,
+    refrescarBiblioteca: refreshBackendFormIndex,
+    avisar: (a) => { toasts.push({ ...a, durationMs: 8000 }); },
+  });
 
   // Tope de 6 formularios por proyecto (fuente de verdad en persistence).
   // `canCreate` gobierna el estado deshabilitado de las vías de creación en el
@@ -873,6 +886,8 @@ export default function XlsformEditorPage() {
   // El cableado del render más reciente: un bloque que espera el catálogo de lugares escribe sobre el libro de ese
   // momento, no sobre el del clic.
   const cableadoBloqueRef = useRef<CableadoBloque | null>(null);
+  // Fila donde cae el bloque "Ubicar la encuesta" mientras su diálogo está abierto.
+  const [ubicarEn, setUbicarEn] = useState<number | null>(null);
   useEffect(() => {
     workbookRef.current = workbook;
   }, [workbook]);
@@ -1168,7 +1183,9 @@ export default function XlsformEditorPage() {
     const propios = buildDiagnostics(workbook, xlsformIndex);
     // La llave del caso de Material de campo, si el cuestionario no la pregunta (shell/llaveDelCaso.ts).
     const llaveAusente = avisoLlaveDelCaso(workbook, llaveDelCaso);
-    return llaveAusente ? [...propios, llaveAusente] : propios;
+    // Lugares escritos a mano cuando el banco tiene su lista (shell/avisoListaDelBanco.ts).
+    const lugares = avisosListaDelBanco(workbook);
+    return [...propios, ...(llaveAusente ? [llaveAusente] : []), ...lugares];
   }, [workbook, xlsformIndex, llaveDelCaso]);
 
   // Diagnostics remotos (servidor R): balance estricto de begin/end, regex
@@ -1195,7 +1212,7 @@ export default function XlsformEditorPage() {
     validateTimerRef.current = setTimeout(() => {
       const requestId = ++validateRequestIdRef.current;
       const formIdPedido = activeFormIdRef.current;
-      apiXlsformEditorValidate(workbook)
+      apiXlsformEditorValidate(workbook, formIdPedido)
         .then((result) => {
           // Si llegó otro request mientras este iba en vuelo, descartamos.
           if (requestId !== validateRequestIdRef.current) return;
@@ -2584,6 +2601,7 @@ export default function XlsformEditorPage() {
     workbook, structure, updateWorkbook, seleccionar: selectBuilderFocus, formId: activeFormId,
     avisar: (title: string, message?: string) => { toasts.push({ kind: "warn", title, detail: message, durationMs: 6000 }); },
     ahora: () => cableadoBloqueRef.current,
+    abrirUbicarEncuesta: setUbicarEn,
   };
   cableadoBloqueRef.current = cableadoBloque;
   const addMenuItems: AddMenuItem[] = [
@@ -2666,6 +2684,14 @@ export default function XlsformEditorPage() {
           onExport={onExport}
           exportacion={exportacionXlsform}
           onOpenDocument={() => irPestana("impreso")}
+          onExportLibroCodigos={(formato) => {
+            if (!workbook) return;
+            resetMessages();
+            void exportacionXlsform.ejecutar(() => apiLibroCodigos(workbook, formato), {
+              titulo: "Libro de códigos", articulo: "el", formato,
+            });
+          }}
+          volver={volverA ? { modulo: moduloDeVuelta(volverA), onVolver: () => navigate(volverA) } : null}
           busy={!!busy || exportacionXlsform.enCurso}
         />
       ) : undefined}
@@ -3121,6 +3147,23 @@ export default function XlsformEditorPage() {
           fuera del flujo Panel para que los toasts queden anclados a la
           esquina inferior-derecha sin romper el layout. */}
       <ToastDeck items={toasts.items} onDismiss={toasts.dismiss} />
+
+      {ubicarEn != null && workbook ? (
+        <UbicarEncuestaDialog
+          formIdActivo={activeFormId}
+          control={workbook}
+          onCerrar={() => setUbicarEn(null)}
+          onInsertar={(op) => {
+            const donde = Math.min(ubicarEn, workbook.survey.rows.length);
+            let r: ReturnType<typeof insertarUbicarEncuesta> | null = null;
+            updateWorkbook((d) => { r = insertarUbicarEncuesta(d, donde, op); });
+            setUbicarEn(null);
+            const fin = r as ReturnType<typeof insertarUbicarEncuesta> | null;
+            if (fin && "error" in fin) toasts.push({ kind: "warn", title: "No se agregó el bloque", detail: fin.error, durationMs: 6000 });
+            else if (fin) selectBuilderFocus({ kind: "survey", rowIndex: fin.rowIndex });
+          }}
+        />
+      ) : null}
 
       {/* Diálogo de importación SurveyMonkey vía API. */}
       {smImportPanel.abierto ? (
