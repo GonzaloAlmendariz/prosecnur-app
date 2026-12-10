@@ -85,6 +85,26 @@ export function problemasDelGuion(g: BorradorDelGuion, campos: readonly string[]
   return out;
 }
 
+/**
+ * Los rellenos entre corchetes que siguen en el guion ("[tema del estudio]", "[minutos]"): lo que el guion de partida
+ * deja para que el estudio lo complete. Sin repetir, en el orden en que aparecen. Un corchete largo (más de 40
+ * caracteres) no se toma como relleno: es texto del estudio.
+ */
+export function rellenosPendientes(g: BorradorDelGuion): string[] {
+  const textos = [
+    ...g.pasos.flatMap((p) => [p.titulo, p.texto]),
+    ...g.objeciones.flatMap((o) => [o.objecion, o.respuesta]),
+  ];
+  const vistos: string[] = [];
+  for (const t of textos) {
+    for (const m of t.matchAll(/\[([^\[\]{}]{2,40})\]/g)) {
+      const r = `[${m[1].trim()}]`;
+      if (!vistos.includes(r)) vistos.push(r);
+    }
+  }
+  return vistos;
+}
+
 /** Cuánto se tarda en leer el guion en voz alta, a 150 palabras por minuto (ritmo de una llamada). */
 export function minutosDeLectura(g: BorradorDelGuion): number {
   const palabras = g.pasos.reduce((n, p) => n + p.texto.split(/\s+/).filter(Boolean).length, 0);

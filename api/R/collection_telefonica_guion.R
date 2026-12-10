@@ -19,7 +19,8 @@
 .mtg_objecion <- function(id, objecion, respuesta) list(id = id, objecion = objecion, respuesta = respuesta)
 
 # El guion de partida: la estructura habitual de una llamada de encuesta, con frases neutras que el estudio
-# reemplaza por las suyas (institución, duración, tema).
+# reemplaza por las suyas. Lo que solo el estudio sabe (tema, duración) va entre corchetes, como en las plantillas de
+# correo: la pestaña lo marca como pendiente y no deja imprimir hasta completarlo. Nada de cifras inventadas.
 .mtg_guion_defecto <- function() {
   list(
     pasos = list(
@@ -28,7 +29,7 @@
       .mtg_paso("confirmacion", "Confirmación de la persona",
                 "Antes de seguir, ¿me confirma que usted es {{Nombre}}? La encuesta es para esa persona."),
       .mtg_paso("objetivo", "Objetivo y duración",
-                "Estamos conversando con algunas personas para conocer su opinión. La encuesta toma unos 10 minutos."),
+                "Estamos conversando con algunas personas para conocer su opinión sobre [tema del estudio]. La encuesta toma unos [minutos] minutos."),
       .mtg_paso("consentimiento", "Consentimiento",
                 "Su participación es voluntaria y sus respuestas son confidenciales: solo se usan de forma agregada. ¿Podemos empezar?"),
       .mtg_paso("encuesta", "Encuesta",

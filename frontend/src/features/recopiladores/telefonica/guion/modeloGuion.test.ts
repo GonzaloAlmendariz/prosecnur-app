@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { camposAjenos, insertarCampo, mismoGuion, minutosDeLectura, mover, problemasDelGuion, statusPorClase, trozosDe } from "./modeloGuion";
+import { camposAjenos, insertarCampo, mismoGuion, minutosDeLectura, mover, problemasDelGuion, rellenosPendientes, statusPorClase, trozosDe } from "./modeloGuion";
 
 const CAMPOS = ["Nombre", "Operador", "Estudio"];
 
@@ -43,6 +43,18 @@ describe("modeloGuion", () => {
     const a = { pasos: [{ id: "a", titulo: "Uno ", texto: "Hola" }], objeciones: [] };
     expect(mismoGuion(a, { pasos: [{ id: "a", titulo: "Uno", texto: " Hola" }], objeciones: [] })).toBe(true);
     expect(mismoGuion(a, { pasos: [{ id: "a", titulo: "Dos", texto: "Hola" }], objeciones: [] })).toBe(false);
+  });
+
+  it("encuentra los rellenos entre corchetes del guion de partida, sin repetir y en orden", () => {
+    const g = {
+      pasos: [
+        { id: "a", titulo: "Objetivo", texto: "Su opinión sobre [tema del estudio]. Toma unos [minutos] minutos." },
+        { id: "b", titulo: "Otro [minutos]", texto: "Hola {{Nombre}}" },
+      ],
+      objeciones: [{ id: "o", objecion: "¿Quién llama?", respuesta: "Llamamos de parte de [institución]." }],
+    };
+    expect(rellenosPendientes(g)).toEqual(["[tema del estudio]", "[minutos]", "[institución]"]);
+    expect(rellenosPendientes({ pasos: [{ id: "a", titulo: "x", texto: "Toma 12 minutos (más o menos)." }], objeciones: [] })).toEqual([]);
   });
 
   it("estima la lectura a 150 palabras por minuto", () => {
