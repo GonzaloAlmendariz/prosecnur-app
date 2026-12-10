@@ -58,44 +58,6 @@
   white-space: nowrap;
 }
 
-/* Selector de vistas de una pestaña que absorbe más de una. */
-.mon-tel-subvistas {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface-3);
-}
-
-.mon-tel-subvista {
-  min-height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--pulso-radius-chip);
-  background: transparent;
-  color: var(--pulso-text-soft);
-  font: inherit;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-  cursor: pointer;
-}
-
-.mon-tel-subvista:hover:not(.is-active) {
-  color: var(--pulso-text);
-}
-
-.mon-tel-subvista.is-active {
-  background: var(--pulso-surface);
-  color: var(--pulso-text);
-  box-shadow: var(--pulso-shadow-low);
-}
-
-.mon-tel-subvista:focus-visible {
-  outline: 2px solid var(--pulso-brand-navy);
-  outline-offset: 2px;
-}
-
 /* Pie del rail: «CORTE» en gris, fecha y hora en dos líneas. */
 .is-telefonico-profile .pulso-context-tab-rail-meta > span {
   min-height: 0;

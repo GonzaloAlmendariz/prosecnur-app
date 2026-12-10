@@ -107,6 +107,11 @@ function manualChunks(id: string) {
   // initialization», 2026-11-02). Es una constante sin dependencias: viaja con
   // el manifiesto.
   if (normalized.endsWith("/src/features/estudio/panelEstudio.ts")) return "app-core";
+  // `components/Math.tsx` envuelve KaTeX (~600 kB sin comprimir, más su CSS y
+  // fuentes) y sólo lo usa Cálculo de muestra. En app-core arrastraba KaTeX al
+  // arranque estático de index.html; sin regla viaja con su único consumidor.
+  // Lo vigila app/arranqueSinKatex.contract.test.ts.
+  if (normalized.endsWith("/src/components/Math.tsx")) return undefined;
   if (normalized.includes("/src/components/") || normalized.includes("/src/lib/")) {
     // Kit de entregables (ADR 0133, fase 4): importa api/jobs, api/core y
     // api/workspace por valor; en app-core cerraría el mismo ciclo con api-client.

@@ -1,0 +1,29 @@
+/* Panel sin título (la pestaña ya lo nombra) con una acción: la acción sube a la fila de su primer contenido,
+   una frase o una fila de chips, en vez de quedar sola arriba a la derecha sobre una franja vacía. Es la
+   misma composición del Traspaso a Monitoreo (traspasoAMonitoreo.css). En una ventana angosta la acción vuelve arriba. */
+.pulso-panel.rec-accion-en-fila,
+.rec-terr .rec-terr-tarjetas > .pulso-panel.rec-accion-en-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--pulso-space-4);
+  row-gap: var(--pulso-space-3);
+  align-content: start;
+}
+.rec-accion-en-fila > * { grid-column: 1 / -1; min-width: 0; }
+.rec-accion-en-fila > .pulso-panel-header {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  margin: 0;
+}
+.rec-accion-en-fila > .pulso-panel-header > .pulso-panel-heading:empty { display: none; }
+.rec-accion-en-fila > .pulso-panel-header + * {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+}
+
+@media (max-width: 900px) {
+  .rec-accion-en-fila > .pulso-panel-header { grid-column: 1 / -1; grid-row: auto; justify-self: end; }
+  .rec-accion-en-fila > .pulso-panel-header + * { grid-column: 1 / -1; grid-row: auto; }
+}

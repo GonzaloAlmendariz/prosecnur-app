@@ -87,7 +87,8 @@ describe("salida de Configuración", () => {
   test("el foco vuelve al disparador al terminar de cerrar", () => {
     disparador.focus();
     pintar(true);
-    expect(document.activeElement?.classList.contains("home-settings-close")).toBe(true);
+    // Al abrir, el foco va al diálogo y no a la X, para que su globo no tape el título.
+    expect(document.activeElement?.getAttribute("role")).toBe("dialog");
     pintar(false);
     act(() => {
       dialogo()?.dispatchEvent(new Event("animationend", { bubbles: true }));

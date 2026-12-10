@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ClipboardList, Database, ExternalLink, ListChecks, Loader2, UsersRound, type LucideIcon } from "../../../../../vendor/lucide-react";
+import { Check, ChevronDown, ClipboardCheck, ClipboardList, Database, ExternalLink, ListChecks, Loader2, UsersRound, type LucideIcon } from "../../../../../vendor/lucide-react";
 import { PulsoButton, PulsoButtonEnlace } from "../../../../../components/PulsoButton";
 import type { ChromeStatusTone } from "../../../../../components/ModuleCommandBar";
 import { ListaDeConexiones, TarjetaDeConexion, type DatoDeConexion } from "../../../fuentes/TarjetaDeConexion";
@@ -41,7 +41,7 @@ type PropsDeVista = {
   reparto?: (elegida: FuenteDelMaestro) => ReactNode;
 };
 
-const ICONO_DE_PAPEL: Record<FuenteDelMaestro["papel"], LucideIcon> = { padron: UsersRound, respuestas: ListChecks, barrido: ClipboardList };
+const ICONO_DE_PAPEL: Record<FuenteDelMaestro["papel"], LucideIcon> = { padron: UsersRound, respuestas: ListChecks, barrido: ClipboardList, control: ClipboardCheck };
 
 function estadoDeFuente(item: FuenteDelMaestro): { texto: string; tono: ChromeStatusTone } {
   if (!item.activa) return { texto: "Apagada", tono: "neutral" };

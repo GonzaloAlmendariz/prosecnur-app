@@ -26,6 +26,7 @@ import {
 } from "./modeloCortes";
 import type { CorteDeSupervision } from "../../../api/materialTelefonicaSupervision";
 import type { DatosDeLaSupervision } from "./SupervisionTelefonica";
+import "../campanas/panelAccionEnFila.css";
 
 type Props = {
   campaignId: string;
@@ -119,7 +120,7 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
   return (
     <>
       <Panel
-        className="rec-tel-tarjeta rec-sup-panel"
+        className="rec-tel-tarjeta rec-sup-panel rec-accion-en-fila"
         data-entra="sube"
         data-qa-geometry-member
         aria-label="Cortes de supervisión"

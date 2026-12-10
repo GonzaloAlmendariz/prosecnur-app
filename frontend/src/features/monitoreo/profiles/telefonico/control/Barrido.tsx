@@ -22,6 +22,11 @@ function porcentaje(valor: number | null) {
 
 const ETIQUETA = new Map(FAMILIAS_DEL_CLIENTE.map((item) => [item.id, item.etiqueta]));
 
+const plano = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+export function mismoNombre(status: string, familia: string): boolean {
+  return Boolean(familia) && plano(status) === plano(familia);
+}
+
 /**
  * Dónde insistir ya no da contacto: casos de la cola sin contacto con el
  * objetivo de intentos o más, por categoría. Lo sin llamar ya está en la tabla.
@@ -202,13 +207,18 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
             {modelo.status.length ? null : (
               <EstadoVacio icono={<PhoneCall size={15} />} titulo={`Ningún caso llamado: los ${n(modelo.sinLlamar)} del listado siguen sin barrer.`} />
             )}
-            {modelo.status.map((grupo) => (
+            {modelo.status.map((grupo) => {
+              // Una familia con un solo status del mismo nombre ("Efectiva" bajo Efectiva) no repite la fila: el título
+              // ya dice el nombre y la cifra.
+              const unico = grupo.items.length === 1 && mismoNombre(grupo.items[0].status, ETIQUETA.get(grupo.familia) ?? "");
+              return (
               <div key={grupo.familia} className={`mon-barrido-familia is-${grupo.familia}`}>
                 <span className="mon-barrido-familia-titulo">
                   <i aria-hidden="true" />
                   <b>{ETIQUETA.get(grupo.familia)}</b>
                   <strong className="is-num">{n(grupo.total)}</strong>
                 </span>
+                {unico && grupo.items[0].conRegla && !grupo.items[0].porRegla ? null : (
                 <ul>
                   {grupo.items.map((item) => (
                     <li key={item.status}>
@@ -222,8 +232,10 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
                     </li>
                   ))}
                 </ul>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
           <footer className="mon-barrido-status-pie">
             <span className="mon-tel-chip">No barrido {n(modelo.sinLlamar)}</span>
