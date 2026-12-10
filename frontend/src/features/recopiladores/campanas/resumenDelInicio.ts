@@ -62,7 +62,10 @@ export function resumenDelInicio(campanas: readonly CampanaMaterial[] | undefine
       }
       : { kind: "stat", value: String(visibles.length), label: visibles.length === 1 ? "campaña" : "campañas" },
     // Sin tipo que nombrar, la cuenta va sola: nunca "2 campañas:" con los dos puntos colgando.
-    sub: partes.length ? `${cuentaDeCampanas(visibles.length)}: ${enumerar(partes)}` : cuentaDeCampanas(visibles.length),
+    // Si todas son de correo, "4 campañas: 4 correos" repetía la cifra grande: se dice el canal y nada más.
+    sub: correos === visibles.length
+      ? (correos === 1 ? "Campaña de correo" : "Todas de correo")
+      : partes.length ? `${cuentaDeCampanas(visibles.length)}: ${enumerar(partes)}` : cuentaDeCampanas(visibles.length),
     facts: visibles.slice(0, MAX_HECHOS).map((c) => ({ label: c.name, value: avanceDe(c) })),
   };
 }
