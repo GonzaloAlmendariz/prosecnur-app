@@ -1,5 +1,11 @@
 # Checklist: Formularios como herramienta de ingesta (2026-12-09)
 
+Autoridad: Pedido de Gonzalo (2026-12-09); solo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-09
+
 Alcance aprobado por Gonzalo el 2026-12-09: uso registro, avisos de estandarización, libro de códigos y bloque
 "Ubicar la encuesta"; más el ir y volver desde Monitoreo para armar el formulario de control. Decisión en el
 ADR 0160.
