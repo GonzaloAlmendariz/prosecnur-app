@@ -16,8 +16,8 @@ import { aConciliacion, opcionesDelPublico, valorDe } from "./modeloConciliacion
 
 const POR: Record<string, string> = {
   registro: "",
-  orden: "Hoy emparejada por fecha",
-  sin_asignar: "Hoy fuera del plan, sin decidir",
+  orden: "hoy emparejada por fecha",
+  sin_asignar: "hoy fuera del plan, sin decidir",
 };
 
 type Props = {
