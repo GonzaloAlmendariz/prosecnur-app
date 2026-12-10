@@ -13,6 +13,7 @@ import {
   apiRecopiladoresReseedPreview,
   apiRecopiladoresState,
   normalizeCollectionStatePayload,
+  normalizeCollectionTarget,
   normalizeReseedDescartado,
   normalizeReseedPropuesto,
   type CollectionPlan,
@@ -337,5 +338,16 @@ describe("rehacer el plan: previsualización y escritura", () => {
     expect(normalizeReseedDescartado([])).toBeNull();
     expect(normalizeReseedPropuesto(undefined)).toBeNull();
     expect(normalizeReseedPropuesto({ unidades: [5] })).toEqual({ plan_run_id: "", unidades: 5 });
+  });
+});
+
+describe("el destino del despliegue", () => {
+  it("un {} de R en un campo de texto es ausencia, no un objeto que se pinta", () => {
+    const t = normalizeCollectionTarget({ provider: "kobo", return_url: {}, prefill_field: "collectorID", asset_uid: [] });
+    expect(t.return_url).toBeNull();
+    expect(t.asset_uid).toBeNull();
+    expect(t.prefill_field).toBe("collectorID");
+    expect(t.provider).toBe("kobo");
+    expect(normalizeCollectionTarget(undefined).provider).toBe("");
   });
 });

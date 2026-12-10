@@ -11,4 +11,9 @@ describe("Plantillas del equipo de aulas", () => {
     expect(html).toContain("El reparto de cada día sobre la agenda lo rehace Monitoreo");
     expect(html).toMatch(/href="\/monitoreo\?[^"]*modo=aulas[^"]*seccion=modelo[^"]*pestana=carga/);
   });
+
+  it("mientras lee la entrega no dice que falta entregar: el primer pintado no la conoce", () => {
+    const html = renderToStaticMarkup(<MemoryRouter><PlantillasDelEquipo /></MemoryRouter>);
+    expect(html).not.toContain("Sale después de entregar el material a Monitoreo");
+  });
 });

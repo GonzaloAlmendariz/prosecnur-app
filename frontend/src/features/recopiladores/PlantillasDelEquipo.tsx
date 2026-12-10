@@ -70,7 +70,8 @@ export function PlantillasDelEquipo() {
       >
         <FormatosDeSalida>
           {PIEZAS.map((p) => {
-            const bloqueada = p.requiereEntrega && !entregada;
+            // Mientras se lee la entrega no se sabe si está hecha: los botones esperan, pero el aviso de "sale después" no se pinta.
+            const bloqueada = entrega !== null && p.requiereEntrega && !entregada;
             return (
               <FormatoDeSalida
                 key={p.pieza}
