@@ -222,7 +222,10 @@ function TarjetaDeCita({ cita, top }: { cita: Cita; top: number }) {
         {cita.hora ? <ChipHora>{cita.hora}</ChipHora> : null}
         {cita.lugar ? <ChipLugar lugar={cita.lugar} /> : null}
       </span>
-      <span className="aulas-ag-estado">{cita.texto}</span>
+      <span className="aulas-ag-estado" title={cita.texto}>
+        <span className="aulas-ag-estado-largo">{cita.texto}</span>
+        <span className="aulas-ag-estado-corto" aria-hidden="true">{cita.textoCorto}</span>
+      </span>
     </li>
   );
 }

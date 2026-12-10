@@ -58,3 +58,9 @@
   .hr-capas-plegable .hr-capas-celda > button > span { transition: transform var(--motion-dur-base) var(--motion-ease-out) 320ms, background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out); }
   .hr-capas-plegable:hover .hr-capas-celda > button > span { transition: transform var(--motion-dur-base) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out); }
 }
+
+/* Activa y hover con la misma pastilla (Gonzalo, 2026-12-09: "la geometría de hover y de click no coincide"): el botón
+   no pinta nada; el rótulo mide el alto completo del botón (26 px) y lleva fondo y borde en los dos estados. */
+.hr-capas-plegable .hr-capas-celda > button[aria-pressed="true"] { background: transparent; }
+.hr-capas-plegable .hr-capas-celda > button > span { display: inline-flex; align-items: center; height: 26px; box-sizing: border-box; }
+.hr-capas-plegable .hr-capas-celda > button[aria-pressed="true"] > span { background: var(--pulso-surface-3); box-shadow: inset 0 0 0 1px var(--pulso-border); color: var(--pulso-text); }

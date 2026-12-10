@@ -438,7 +438,10 @@ function gruposDe(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResumen)
       };
     }
     const fraccion = `${fmt(f.validas)} de ${fmt(f.cuota)}`;
-    const lectura = f.cumplida ? fraccion : `${fraccion}, faltan ${fmt(f.brecha)}`;
+    // La brecha se cuenta por celda (facultad y sexo): con el total cubierto,
+    // "134 de 129, faltan 3" se leía como una contradicción.
+    const enCeldas = f.cuota != null && f.validas >= f.cuota ? (f.brecha === 1 ? " en una celda" : " en sus celdas") : "";
+    const lectura = f.cumplida ? fraccion : `${fraccion}, ${f.brecha === 1 ? "falta" : "faltan"} ${fmt(f.brecha)}${enCeldas}`;
     const avanceTexto = pctPerfil(f.avance ?? 0);
     return {
       clave: f.clave,

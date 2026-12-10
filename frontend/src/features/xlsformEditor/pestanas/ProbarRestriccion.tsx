@@ -9,6 +9,7 @@ import { camposDeVuelta, lecturasDe, repeticionesFiltradas, type Vuelta } from "
 import { CamposPrueba, VueltasPrueba, type PreguntaPrueba } from "./CamposPrueba";
 import { etiquetaPlana, type EtiquetaDe } from "./variablesLegibles";
 import { EtiquetaLegible } from "./LecturaPiezas";
+import { opcionesDelTelefono } from "./opcionesDelTelefono";
 
 // ""Probar valores"" y ""Vista en el teléfono"" (revamp E5, 2026-10-16): los casos salen de la regla vigente y se puede
 // probar un valor propio. El primer valor rechazado se muestra como lo vería quien encuesta, con la forma real del tipo
@@ -70,6 +71,9 @@ export function ProbarRestriccion({ node, opciones = [], etiquetaDe, structure =
   const rPropio = propio.trim() ? resultado(propio) : null;
   const rechazado = rPropio === "rechaza" ? { v: propio, r: rPropio } : filas.find((f) => f.r === "rechaza");
   const mostrado = rechazado?.v ?? filas.find((f) => f.r === "acepta")?.v ?? "";
+  // El teléfono muestra las 5 primeras opciones y, además, las marcadas: si la marcada quedaba fuera, el error
+  // aparecía junto a una respuesta que se veía válida ("Ninguno" en sexto lugar).
+  const telefono = opcionesDelTelefono(opciones, mostrado);
   const mensajeCrudo = stripMarkdown(node.constraint_message ?? "").trim();
   const mensaje = mensajeCrudo === node.name ? "" : mensajeCrudo;
   const noEvaluable = filas.length > 0 && filas.every((f) => f.r === "no-evaluable" || f.r === "no-se-evalua");
@@ -121,8 +125,8 @@ export function ProbarRestriccion({ node, opciones = [], etiquetaDe, structure =
           <span className="xfp-telefono__enunciado">{node.label ? <EtiquetaLegible texto={node.label} etiquetaDe={etiquetaDe} /> : node.name}</span>
           {esSeleccion ? (
             <ul className="xfp-telefono__opciones" role="presentation">
-              {opciones.slice(0, 5).map((o) => {
-                const marcada = mostrado.split(/\s+/).includes(o.name);
+              {telefono.visibles.map((o) => {
+                const marcada = telefono.marcadas.has(o.name);
                 return (
                   <li key={o.name} className={marcada ? "is-marcada" : undefined}>
                     <span className={node.typeInfo.base === "select_one" ? "xfp-telefono__radio" : "xfp-telefono__casilla"} aria-hidden="true" />
@@ -130,6 +134,7 @@ export function ProbarRestriccion({ node, opciones = [], etiquetaDe, structure =
                   </li>
                 );
               })}
+              {telefono.ocultas > 0 ? <li className="xfp-telefono__mas">{telefono.ocultas === 1 ? "1 opción más" : `${telefono.ocultas} opciones más`}</li> : null}
             </ul>
           ) : (
             <span className={rechazado ? "xfp-telefono__campo is-error" : "xfp-telefono__campo"}>{mostrado || " "}</span>
@@ -144,3 +149,4 @@ export function ProbarRestriccion({ node, opciones = [], etiquetaDe, structure =
     </div>
   );
 }
+
