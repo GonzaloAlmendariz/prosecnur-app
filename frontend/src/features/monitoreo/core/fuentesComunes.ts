@@ -32,9 +32,14 @@ export function acreditacionCollectorPlatformName(
 export function acreditacionKoboResponseSources(sources: MonitoreoSource[]) {
   return acreditacionPlatformResponseSources(sources).filter((source) => source.kind === "kobo");
 }
+// Un formulario de control de campo (auditoría) también es Kobo y trae `asset_uid`, pero no son las respuestas de la
+// encuesta: se lee aparte y no cuenta en el avance.
+const ROLES_DE_CONTROL = new Set(["auditoria", "ocurrencias_campo"]);
+
 export function acreditacionPlatformResponseSources(sources: MonitoreoSource[]) {
   return sources.filter((source) => (
     (source.kind === "surveymonkey" || source.kind === "kobo")
+    && !ROLES_DE_CONTROL.has(normalizeKey(source.role))
     && (
       normalizeKey(source.role) === "respuestas"
       || !compactLabel(source.role)
