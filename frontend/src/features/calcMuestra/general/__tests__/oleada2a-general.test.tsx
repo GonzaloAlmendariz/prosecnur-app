@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 /**
  * Oleada 2, línea A (Muestra general): curvas en Parámetros (3.1), gráfico de
  * reparto en Estratos (3.2), tarjetas de elección con ícono en cuadro (3.8),

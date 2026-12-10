@@ -1,10 +1,10 @@
 {
   "una-base_con-insumos_datos": {
-    "marcado": "a3df6a3b63d00d3af9e861451bf7b6f8df8c26e50dcd75467ea9ec242233962b",
+    "marcado": "ab93c13ec80b22e4b511d599b7276a6d09544b82262b16de1fcbb578d577e2e9",
     "pedidos": "939a3f771ad723c31252c0f32b1394eca2f1a5e559999b7e5f1901c65ea1f250"
   },
   "una-base_con-insumos_respuestas": {
-    "marcado": "442620c00a564fa6361e92952f6ea4aa915eab1a45fa147a3acb1cda96b3f694",
+    "marcado": "363150ad336640bef706f97a38cbf77343ca37dc56f3dffcf2ce10b167f9ba7e",
     "pedidos": "939a3f771ad723c31252c0f32b1394eca2f1a5e559999b7e5f1901c65ea1f250"
   },
   "una-base_sin-archivos_datos": {
@@ -16,19 +16,19 @@
     "pedidos": "d65ce24193d0313f4beb2688d9448844ad733a2f0cc4c5efa3ea96dde5d48bc6"
   },
   "varias_integradas_datos": {
-    "marcado": "4b7dcb69bd7816e3d4e6f74187392ad0818e7ea1eb076c3fa84a8987464c1ef6",
+    "marcado": "324a0f2641694a05a6708e43df99405c3e39173e98f27ba425d131c2de266fe0",
     "pedidos": "8ecf30efd419753e09ac7da66d2ea9148a4debf9d61584af978128c03518a0a7"
   },
   "varias_integradas_respuestas": {
-    "marcado": "15515caebd17d00e0e2a6ba8d52b5f3dda2d64658117190e1d2c2dbafa764542",
+    "marcado": "137102c02bc53cfa68f063c542f252e980a9bee4a12a395eeead5bcd0717f96e",
     "pedidos": "8ecf30efd419753e09ac7da66d2ea9148a4debf9d61584af978128c03518a0a7"
   },
   "varias_separadas_datos": {
-    "marcado": "5b618e507bfb63a1ebc355a972668f8a75d6374831331795e36bad0dc45a66d7",
+    "marcado": "81329c4ef3318f363e7952f18bcbdc43e2c0d08ffd51f199cb43e3f41b1503a3",
     "pedidos": "fb829e998bb75f5835f9c9a8b2a23062a32f81fba9c11c65336e6ccacb8cca3e"
   },
   "varias_separadas_respuestas": {
-    "marcado": "8baae1f85bc167badd05765649dd57e2b2a0269c9581f011f4325bf6ba04d7bb",
+    "marcado": "3c0968ce62485af0be7c39e813397175662603539208aba1d8a4cbd41e783a57",
     "pedidos": "fb829e998bb75f5835f9c9a8b2a23062a32f81fba9c11c65336e6ccacb8cca3e"
   },
   "varias_separadas_respuestas_base-sin-respuestas": {
@@ -36,7 +36,7 @@
     "pedidos": "ce5dccb47d6adc4c8d1e30d26bebd8adab0fb3be39f4f3f5d283db32d359024b"
   },
   "varias_separadas_respuestas_con-selector": {
-    "marcado": "8baae1f85bc167badd05765649dd57e2b2a0269c9581f011f4325bf6ba04d7bb",
+    "marcado": "3c0968ce62485af0be7c39e813397175662603539208aba1d8a4cbd41e783a57",
     "pedidos": "fb829e998bb75f5835f9c9a8b2a23062a32f81fba9c11c65336e6ccacb8cca3e"
   },
   "varias_sin-bases_datos": {
@@ -48,7 +48,7 @@
     "pedidos": "e9754bc7cac83a6ea533e75848c07045e30d55af0583029d16964cc459054d23"
   },
   "varias_una-sola_respuestas": {
-    "marcado": "332688fc2123bf4b1ed274646ece8187d546535b2ff4f79401c29d4f2a075a2c",
+    "marcado": "013c81c805b0d07164bcd9b5ee5db5a468c6c95a06d8351f17afe05adad78640",
     "pedidos": "fb829e998bb75f5835f9c9a8b2a23062a32f81fba9c11c65336e6ccacb8cca3e"
   }
 }

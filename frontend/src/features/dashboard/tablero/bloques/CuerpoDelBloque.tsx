@@ -19,7 +19,7 @@ import type { TipoBloque } from "../modelo/tipos";
 /** Tipos cuyo dibujo deja de leerse por debajo de un tamaño de celda. */
 export const TIPOS_CON_DIBUJO: readonly TipoBloque[] = ["dona", "radar", "lineas", "dispersion", "mapa_calor", "mapa_cobertura", "mapa_resultado"];
 
-export function CuerpoDelBloque({ tipo, caja, children }: { tipo: TipoBloque; modo: ModoDeVista; caja: RefObject<HTMLDivElement>; children: ReactNode }) {
+export function CuerpoDelBloque({ tipo, caja, children }: { tipo: TipoBloque; modo: ModoDeVista; caja: RefObject<HTMLDivElement | null>; children: ReactNode }) {
   return (
     <div ref={caja} className="tb-bloque-cuerpo">
       {children}

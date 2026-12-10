@@ -1,6 +1,6 @@
 {
   "hallazgos_alcance-dicho": {
-    "marcado": "df0109e4cf0a5b1bea70bbc69a986b6948c784d0038fe702a27d7a505382c005",
+    "marcado": "946d9e9cf8ac58cdd5ae629e5224e4b3d8d36d90ecd169680ba67e1d67d95b87",
     "pedidos": "a269f9bbfefa2ea11d1f8151e7f0ae408aa525b39a7a79141d3fb732b282fb31",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"R_REQ_EDAD\"}",
@@ -9,7 +9,7 @@
     ]
   },
   "hallazgos_caso-por-direccion": {
-    "marcado": "0c753cda415c42fd6399b9a54edf5f16d124132bdd11ab6d2e2c0081414f2dd2",
+    "marcado": "d3bcbebdeb2c47455841c81c0ae4c0fa2ca8b94dc90d06af0bae4a2631eccb25",
     "pedidos": "d8ef3db12903cc1e1433e021f96c554a8e810a60376a7ee60c87e5148c49ce18",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"R_REQ_EDAD\"}",
@@ -17,7 +17,7 @@
     ]
   },
   "hallazgos_decision-no-aplicable": {
-    "marcado": "b710916619f1c1a400744106736362bc127c49c30fb64bca7f7a34f5cc3abfda",
+    "marcado": "85dc095c0169652772cb9ff67af4a0560746300b7fca99b0263d30e3b547e257",
     "pedidos": "83865b9f2fb5aa1104e0aed43d8d67c253f6a22fb55ac1a459dbd7ab4b8e9b4e",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_002\"}",
@@ -25,7 +25,7 @@
     ]
   },
   "hallazgos_ficha-fisica": {
-    "marcado": "25f367b88c3a9f19f543892146ec3cbe070372ab9dca4c557360f7ce54bce5e1",
+    "marcado": "149cf5dc8c51b4b8037c8138a706d0a2b19815d821d8cb46b5fff9e768ff42ef",
     "pedidos": "eb74ee9d05c660600b4d5eaa51260fa239eeca865d2710cd53fda7c85b9f70b0",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -35,7 +35,7 @@
     ]
   },
   "hallazgos_ficha-fisica-quitar": {
-    "marcado": "b3b661df72ec0d5e6ca837e15765af0baccb261494a1fed2554ab5922cd83a13",
+    "marcado": "7795e3354a531acea43437fc1dd044b0e55739226f33f86258ad95d24ca63b09",
     "pedidos": "3d5a43fb8ccf78f347c36a321aebb4e84cfe21f63bfd1752d4a5b6b7f0c3b6b3",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"R_REQ_EDAD\"}",
@@ -43,7 +43,7 @@
     ]
   },
   "hallazgos_ficha-fisica-todos": {
-    "marcado": "32a00578c7a08529b8512d708bd79168d916a667c8dc557164527376e706267d",
+    "marcado": "3b2f0644c20463ca08c1a192c84cb7115d2c3e00cbbc6565ee30a30b927a927f",
     "pedidos": "eb74ee9d05c660600b4d5eaa51260fa239eeca865d2710cd53fda7c85b9f70b0",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -53,14 +53,14 @@
     ]
   },
   "hallazgos_filtra-por-clase": {
-    "marcado": "d80d3907830a594a22fe0a34fbc42538a84ac008df480bff34d9825ecc284bc6",
+    "marcado": "c825b0108c4a6fecd265802ceb298f73ef47b3564e030b3fb8b055b5a083824f",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "hallazgos_incluir-casos-nuevos": {
-    "marcado": "3afb129a7494bef29dadca6b2c10c821c5871bccfc6fad581dac828c31de4369",
+    "marcado": "dc45d8f092dedf7a44c38fe53344139df26bbc1aad308723169a514168e15dbe",
     "pedidos": "fb7457d34fd5156372ab6c179f544e206dcd2b81456b085e8bf245228ce77397",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"R_REQ_EDAD\"}",
@@ -69,7 +69,7 @@
     ]
   },
   "hallazgos_omitir": {
-    "marcado": "b38fd349ce445d2330df74723ef1966dd7828a651a8795cc100cf63b73891a74",
+    "marcado": "c23d353679019a8ff50214bccef2667f04503675a698ed9b4dec81270571d55b",
     "pedidos": "6a674e74f51c81b5b3d8eb45a25e1c529aa630a081a5867072d44d708f5f3d8d",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -78,7 +78,7 @@
     ]
   },
   "limpieza_asigna-valor": {
-    "marcado": "86bd890079b7b943d469ed500c3e6b1fc4058a4e69b86fc6642fc2d5e68b483f",
+    "marcado": "4370d798b2f468eb867bfe237a68c6f51d9d75d5ec640ac370499dce85eb75ed",
     "pedidos": "1ee77e39477c62af787264f870545d5694953612804221fedcfb2adfe9b95381",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -94,7 +94,7 @@
     "pedidos": "6a67e0ee5f7b7a68437a0d681b2db8f376691966f7ef80868b89bd919bba0fcc"
   },
   "limpieza_borrador-sin-casos": {
-    "marcado": "a458ba2bd7f999e344dfff209fc4823fef38050c18f52a1c0c04e2e78d203274",
+    "marcado": "511b8c8dfa3eec5da5384b47fcf58753ad4a7640d62fe96aa76abcfe55f15dfe",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
@@ -117,21 +117,21 @@
     "pedidos": "1812eea26243b7d621925a1c6d058c74f1a61e301f49761cde6d0e6b5b884912"
   },
   "limpieza_decisiones-listas-y-borrador": {
-    "marcado": "f19449687cf1c5f0adad12231c0134bd27177f77015dcf2b0cb4ab7026fe80a4",
+    "marcado": "c507122640e443d892cd26e42778671fa1e20f9f9220799afd0a328368a9c9cf",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "limpieza_dos-bases": {
-    "marcado": "f19449687cf1c5f0adad12231c0134bd27177f77015dcf2b0cb4ab7026fe80a4",
+    "marcado": "c507122640e443d892cd26e42778671fa1e20f9f9220799afd0a328368a9c9cf",
     "pedidos": "06b7ac5c990fdee83d55b502afde34fe7c194ff780b4b5455d39eae086d5c981",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=estudiantes]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "limpieza_elige-decidido-con-historial": {
-    "marcado": "6d593009c603701d773587778dfbe25f80a79cbc35abf9eb9b235e2fcbdde449",
+    "marcado": "1634431e41458ca7325e861e2de61a0d399f5e72a266a6063e9762cbe7344c75",
     "pedidos": "6a674e74f51c81b5b3d8eb45a25e1c529aa630a081a5867072d44d708f5f3d8d",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -140,7 +140,7 @@
     ]
   },
   "limpieza_elimina-decision": {
-    "marcado": "d4e6ba04c65549524594bb75cfb2a9ee50d79be0c87ff242090cb2d9d1b87434",
+    "marcado": "d726c09bb6e121bb39f888cb61c2d8749be3002a65b51560ecfe3bc47c3f0336",
     "pedidos": "9fa4dbe93412bfc4f549d921e6e7255b55f89881a619d72ca219b0f26d023c45",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -155,7 +155,7 @@
     "pedidos": "7b2c23fa670c09443fffd39fb92815584434ba9005e65a668936f7bf0d8a531a"
   },
   "limpieza_guarda-borrador": {
-    "marcado": "c2f7762c20b648603547ec257795b9367adb10e73048f69520cb011afd018ba1",
+    "marcado": "5406f98ae285384e6f7375129961f7bbaa44aa53135e21b270086249e42e71e0",
     "pedidos": "604079311757ce15334f64491cf7fcfbe3299669713a1e3ad7db8afa21b5bc76",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -165,7 +165,7 @@
     ]
   },
   "limpieza_guarda-casos-elegidos": {
-    "marcado": "b38fd349ce445d2330df74723ef1966dd7828a651a8795cc100cf63b73891a74",
+    "marcado": "c23d353679019a8ff50214bccef2667f04503675a698ed9b4dec81270571d55b",
     "pedidos": "7e7c80b524dbd86b668d5c821512a55db8aa5a24e191fd913fb6232a06809b4c",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -176,7 +176,7 @@
     ]
   },
   "limpieza_guarda-y-siguiente": {
-    "marcado": "292bd57aaedf92672b4c8f0dd55525b6bf747cce565af2c37ac613437dde2aad",
+    "marcado": "17802e206d6036cbde1d21da39872bb7d2612ace6d394060a961e6d593784cc0",
     "pedidos": "5effe90c9537ced0656d8bb33eccb22b6177ce6b6ba8dcbc3515b5c90066c322",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}",
@@ -194,7 +194,7 @@
     ]
   },
   "limpieza_madre-e-hija": {
-    "marcado": "54109218430ec29830e2e2044826cf33d4b7c2a1a1d9e7a6bec9de7fa88dfef7",
+    "marcado": "0f1ebee4f14838d29b6a355ffd38aa764051315809fe2e779743bbd6a63468b5",
     "pedidos": "ae800af48f641d2d0ba4c4b062b29aaa5062ce47fd2f50c8e123d66d300bb395",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=miembros]\n{\"id_regla\":\"RC_001\"}"
@@ -216,7 +216,7 @@
     "pedidos": "e94eac00b50f09637c877475483097230c10775f57a8c2115f520092f51a1c19"
   },
   "limpieza_tres-clases": {
-    "marcado": "54109218430ec29830e2e2044826cf33d4b7c2a1a1d9e7a6bec9de7fa88dfef7",
+    "marcado": "0f1ebee4f14838d29b6a355ffd38aa764051315809fe2e779743bbd6a63468b5",
     "pedidos": "f9ce692966c2f8a35f340be8516cb9b4effc3ec29a687ca5131fa770731a923f",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"

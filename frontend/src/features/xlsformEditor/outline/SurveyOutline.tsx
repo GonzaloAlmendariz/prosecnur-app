@@ -14,7 +14,7 @@
 // =============================================================================
 
 import { hayFocoEnEstructuraPedido, tomarFocoEnEstructura } from "../canvas/ficha/focoAlCrear";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type JSX } from "react";
 import {
   DndContext,
   PointerSensor,

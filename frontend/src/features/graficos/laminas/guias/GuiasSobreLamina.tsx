@@ -14,7 +14,7 @@ type Props = {
   /** Elemento señalado desde la lista del panel (se resalta aunque la capa Cajas esté apagada). */
   resaltada: string | null;
   /** La hoja sobre la que se mide el puntero. */
-  hojaRef: RefObject<HTMLElement>;
+  hojaRef: RefObject<HTMLElement | null>;
 };
 
 const caja = (p: Porcentaje, i = 0): CSSProperties => ({
@@ -108,7 +108,7 @@ function Cota({ espacio: s, i }: { espacio: ModeloGuias["espacios"][number]; i: 
 }
 
 /** Tamaño en px de la hoja: los rótulos se colocan contra él (umbral, bordes y choques se miden en pantalla). */
-function useTamanoHoja(hojaRef: RefObject<HTMLElement>): HojaPx {
+function useTamanoHoja(hojaRef: RefObject<HTMLElement | null>): HojaPx {
   const [hoja, setHoja] = useState<HojaPx>({ ancho: 0, alto: 0 });
   useEffect(() => {
     const el = hojaRef.current;
@@ -128,7 +128,7 @@ function useTamanoHoja(hojaRef: RefObject<HTMLElement>): HojaPx {
 }
 
 /** Id de la forma bajo el puntero mientras alguna capa que mira formas está encendida. Escucha en la hoja: la capa no recibe eventos. */
-function useHoverCaja(hojaRef: RefObject<HTMLElement>, cajas: readonly CajaGuia[]): string | null {
+function useHoverCaja(hojaRef: RefObject<HTMLElement | null>, cajas: readonly CajaGuia[]): string | null {
   const [hover, setHover] = useState<string | null>(null);
   useEffect(() => {
     const hoja = hojaRef.current;

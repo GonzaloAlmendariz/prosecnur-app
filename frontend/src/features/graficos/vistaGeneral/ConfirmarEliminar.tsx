@@ -22,7 +22,7 @@ type Props = {
 
 const MAX_LISTADAS = 5;
 
-const SIN_ATRIBUTOS: Record<string, string> = {};
+const SIN_ATRIBUTOS: { inert?: boolean } = {};
 
 export function ConfirmarEliminar({ titulos, onConfirmar, onCancelar, retorno }: Props) {
   const cancelarRef = useRef<HTMLButtonElement>(null);

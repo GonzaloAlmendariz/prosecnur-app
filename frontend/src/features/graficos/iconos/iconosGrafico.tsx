@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 // Íconos de los tipos de gráfico (F6.1b). Sin marco: el esqueleto de lo que el RECETARIO dibuja, no el nombre del
 // graficador (barras categóricas = columnas, p68; barras agrupadas = ranking en barras horizontales, p73; indicador
 // numérico = columnas de promedios con su valor, p82). La categoría mayor va en el acento.

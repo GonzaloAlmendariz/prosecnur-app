@@ -27,7 +27,7 @@ type Props = {
   size: DialogSize;
   alto: DialogAlto;
   /** Adónde vuelve el foco si el disparador ya no está (el botón ⋯, que sobrevive al menú). */
-  retornoRef: RefObject<HTMLElement>;
+  retornoRef: RefObject<HTMLElement | null>;
   mensaje: string;
   error: string;
   children: ReactNode;

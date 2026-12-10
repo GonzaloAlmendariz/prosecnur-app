@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type JSX } from "react";
 import BaseLabelsField from "./BaseLabelsField";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Image as ImageIcon, Info, ListChecks, Palette, Pipette, Plus, RotateCcw, Sparkles, Trash2, X as XIcon } from "lucide-react";

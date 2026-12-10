@@ -7,7 +7,7 @@
  * dibuja como tal. Zoom con botones y teclado, foco y Enter en cada área,
  * resaltado enlazado con las áreas ordenadas.
  */
-import { act } from "react";
+import { act, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";

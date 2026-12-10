@@ -5,7 +5,7 @@
  * `partes`, situación y causas por parte, `sin_su_propio_filtro` en llano y el
  * promedio todavía sin calcular. Cifras de acnur_acg.
  */
-import { act } from "react";
+import { act, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BloqueProps, CargaDeBloque, ModoDeVista } from "../modelo/contratoVista";

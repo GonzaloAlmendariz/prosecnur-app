@@ -70,7 +70,7 @@ function dibujar(comparar: string | null) {
 
 const lugar = () => host.querySelector<HTMLElement>(".tb-cmp-lugar");
 /** El dibujo sin los ids que genera React (`useId`): cambian en cada montaje. */
-const dibujoSinIds = () => host.querySelector(".tb-cmp-dibujo")?.innerHTML.replace(/:r[0-9a-z]+:/g, ":id:");
+const dibujoSinIds = () => host.querySelector(".tb-cmp-dibujo")?.innerHTML.replace(/(:r[0-9a-z]+:|\u00abr[0-9a-z]+\u00bb|_r_[0-9a-z]+_)/g, ":id:");
 
 describe("CeldaQueCompara", () => {
   it("sin comparar dibuja el bloque de siempre", () => {

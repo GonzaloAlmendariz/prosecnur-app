@@ -13,7 +13,7 @@ export type EntradaIndice = { clave: string; rotulo: string; titulo: string };
 
 type Props = {
   /** Contenedor de las secciones (`[data-seccion-tarjeta]`) y del índice. */
-  tarjeta: RefObject<HTMLElement>;
+  tarjeta: RefObject<HTMLElement | null>;
   entradas: readonly EntradaIndice[];
   etiqueta: string;
   onAbrir: (clave: string) => void;

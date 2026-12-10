@@ -3,7 +3,7 @@
 // estructura (portada, índice, separador, cierre…) se dibujan con su variante. La lámina real, rasterizada por el
 // motor, es la del visor; esto explica el tipo.
 
-import { useId } from "react";
+import { useId, type JSX } from "react";
 import { CuerpoGlifo } from "./GlifoGrafico";
 import { GLIFO, type OpcionesGlifo } from "./glifosGrafico";
 import { composicionDe, LAMINA_PULGADAS, numeroDeRanura, type RanuraComposicion } from "./composicion";

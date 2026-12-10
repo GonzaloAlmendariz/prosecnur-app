@@ -6,7 +6,7 @@
  * Espacio igual que el clic, acciones del bloque y la ficha del resaltado
  * después del rótulo "Filtros".
  */
-import { act } from "react";
+import { act, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";

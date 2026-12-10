@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type JSX } from "react";
 import { AlertTriangle, Check, Copy } from "lucide-react";
 
 import { splitErrorDetail } from "./errorPresentation";

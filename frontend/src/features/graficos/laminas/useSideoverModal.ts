@@ -17,8 +17,8 @@ const ENFOCABLES = 'a[href],button:not([disabled]),input:not([disabled]),select:
 
 export function useSideoverModal({ activo, contenedor, retorno, onCerrar }: {
   activo: boolean;
-  contenedor: RefObject<HTMLElement>;
-  retorno: RefObject<HTMLElement>;
+  contenedor: RefObject<HTMLElement | null>;
+  retorno: RefObject<HTMLElement | null>;
   onCerrar: () => void;
 }): () => void {
   const cerrar = useCallback(() => {
@@ -60,7 +60,7 @@ export function useSideoverModal({ activo, contenedor, retorno, onCerrar }: {
 }
 
 /** El contenedor mide menos que `umbral` (la misma frontera que la container query del CSS). */
-export function useAnchoCompacto(ref: RefObject<HTMLElement>, umbral: number): boolean {
+export function useAnchoCompacto(ref: RefObject<HTMLElement | null>, umbral: number): boolean {
   const [compacto, setCompacto] = useState(false);
   useEffect(() => {
     const el = ref.current;

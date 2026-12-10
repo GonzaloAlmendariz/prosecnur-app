@@ -4,7 +4,7 @@
  * cifras que se presentaban mal en la vista previa. Cada test reproduce lo que
  * el QA vio y falla con el código anterior.
  */
-import { act } from "react";
+import { act, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";

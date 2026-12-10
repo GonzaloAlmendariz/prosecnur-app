@@ -36,7 +36,7 @@ function medir(raiz: HTMLElement, enLayout = false): Map<string, Punto> {
  * `orden` cambia cuando el plan se reordena; con cualquier otro render no se anima nada. Devuelve `recordar`, que toma
  * el "antes" en este instante: se llama al soltar un arrastre, con las vecinas todavía apartadas.
  */
-export function useFlipTarjetas(raiz: RefObject<HTMLElement>, orden: string): { recordar: () => void } {
+export function useFlipTarjetas(raiz: RefObject<HTMLElement | null>, orden: string): { recordar: () => void } {
   const previas = useRef<Map<string, Punto> | null>(null);
   const ordenPrevio = useRef(orden);
 

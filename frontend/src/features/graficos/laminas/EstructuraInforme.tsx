@@ -4,7 +4,7 @@
 // Cada fila se reordena arrastrando su asa, o con espacio y flechas sobre ella (ordenArrastre.ts, useOrdenLaminas.ts);
 // las flechas Subir/Bajar de la barra de acciones y Alt+↑/↓ siguen como alternativa de un paso.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type JSX } from "react";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { ladoInsercion, sinDesplazar } from "./indicadorInsercion";
@@ -314,7 +314,7 @@ function FilaLamina({ lamina, registrar, activa, reciente, sangria, resumen, val
   );
 }
 
-const SIN_ATRIBUTOS: Record<string, string> = {};
+const SIN_ATRIBUTOS: { inert?: boolean } = {};
 
 /** La sangría con que se pinta una lámina: 0 en un bloque, 1 en un capítulo y 2 en un subcapítulo. */
 function sangriaDe(nodos: readonly NodoEstructura[], id: string): 0 | 1 | 2 {

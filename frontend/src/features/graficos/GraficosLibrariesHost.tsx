@@ -33,7 +33,7 @@ export type GraficadorLibraryTarget = {
   slideId: string;
   slotName: string;
   slotLabel: string;
-  returnFocusRef: RefObject<HTMLButtonElement>;
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
 };
 
 type GraficosLibrariesContextValue = {

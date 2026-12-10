@@ -194,7 +194,7 @@ export function textoChip(chip: TabHeadingChip): string {
 /* -------------------------------------------------------------------------- */
 
 function useDensidadPorAncho(
-  ref: RefObject<HTMLElement>,
+  ref: RefObject<HTMLElement | null>,
   conControl: boolean,
   forzada: TabHeadingDensidad | undefined,
 ): TabHeadingDensidad {

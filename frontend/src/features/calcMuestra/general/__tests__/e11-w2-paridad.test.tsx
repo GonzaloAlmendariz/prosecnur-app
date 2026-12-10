@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 /**
  * E11 · W2 — paridad estética y de accesibilidad de Muestra general y
  * Acreditación con aulas (docs/qa/checklist-calc-muestra-paridad-visual-2026-09-24.md).

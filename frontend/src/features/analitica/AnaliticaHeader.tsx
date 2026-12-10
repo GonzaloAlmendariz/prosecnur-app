@@ -294,7 +294,7 @@ function AnaliticaTemplateMenu({
   /** La generación del JSON: su contenedor lo pinta la barra (forma anclada). */
   exportacion: Pick<Generacion, "estado" | "ejecutar">;
   /** El botón "Plantilla": el eje del que cuelga el contenedor. */
-  disparadorRef: RefObject<HTMLButtonElement>;
+  disparadorRef: RefObject<HTMLButtonElement | null>;
   onExport: () => Promise<unknown>;
   onImport: (parsed: unknown) => Promise<string | void>;
   /** El entregable en palabras, para el nombre del archivo con el código del estudio. */

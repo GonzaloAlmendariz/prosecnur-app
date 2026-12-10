@@ -35,7 +35,7 @@ export function deltaFlip(antes: Pick<DOMRect, "left" | "top" | "width" | "heigh
   return { dx, dy, s };
 }
 
-export function useReencajeLienzo(raiz: RefObject<HTMLElement>, clave: string): void {
+export function useReencajeLienzo(raiz: RefObject<HTMLElement | null>, clave: string): void {
   const claveVista = useRef(clave);
   const antes = useRef<DOMRect | null>(null);
   const animacion = useRef<Animation | null>(null);

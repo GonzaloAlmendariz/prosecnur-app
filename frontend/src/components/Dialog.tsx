@@ -74,7 +74,7 @@ export type DialogTono = "modulo" | "aviso" | "peligro";
  * un ítem de un menú que se desmontó al abrir el diálogo): un ref o un
  * selector CSS, resuelto en el momento de cerrar.
  */
-export type RetornoDeFoco = RefObject<HTMLElement> | string;
+export type RetornoDeFoco = RefObject<HTMLElement | null> | string;
 
 /** Apertura por dirección (`?panel=`) o controlada; nunca las dos. */
 export type OverlayApertura =

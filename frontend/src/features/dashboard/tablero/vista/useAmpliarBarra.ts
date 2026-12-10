@@ -28,7 +28,7 @@ function piezasDe(barra: HTMLElement): Map<HTMLElement, { x: number; y: number }
 }
 
 /** Devuelve `fotografiar`, que se llama justo antes de cambiar `ampliada`. */
-export function useAmpliarBarra(barra: RefObject<HTMLElement>, ampliada: boolean): () => void {
+export function useAmpliarBarra(barra: RefObject<HTMLElement | null>, ampliada: boolean): () => void {
   const foto = useRef<Foto | null>(null);
   const fotografiar = useCallback(() => {
     const el = barra.current;

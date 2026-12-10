@@ -139,7 +139,7 @@ function useMovimientoReducido(): boolean {
   return reducido;
 }
 
-function useColumnas(): [RefObject<HTMLDivElement>, ColumnasDeRejilla] {
+function useColumnas(): [RefObject<HTMLDivElement | null>, ColumnasDeRejilla] {
   const ref = useRef<HTMLDivElement>(null);
   const [columnas, setColumnas] = useState<ColumnasDeRejilla>(12);
   useEffect(() => {

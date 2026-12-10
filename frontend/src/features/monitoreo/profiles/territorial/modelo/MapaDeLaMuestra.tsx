@@ -31,7 +31,7 @@ const MARGEN = 36;
  * Lo que mide el lienzo en pantalla, para que el encuadre llene la tarjeta en
  * vez de quedar con la proporción fija del atlas (antes, media tarjeta vacía).
  */
-function useProporcion(): [RefObject<HTMLDivElement>, number] {
+function useProporcion(): [RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null);
   const [proporcion, setProporcion] = useState(0.62);
   useEffect(() => {

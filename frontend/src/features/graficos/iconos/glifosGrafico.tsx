@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 // Glifos de los tipos de gráfico (F6.2; dirección F6 §4.4 y §6 `GlifoGrafico`). Distintos de los íconos de 16–24 px
 // (iconosGrafico.tsx): aquí el esqueleto de lo que el recetario dibuja tiene sitio para rótulos, cifras y leyenda, en un
 // lienzo 16:10 de 160 × 100. Mismas reglas que el estándar (principio 4): la categoría mayor en el tono principal y las

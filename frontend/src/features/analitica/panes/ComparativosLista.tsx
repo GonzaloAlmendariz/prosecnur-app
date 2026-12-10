@@ -8,7 +8,7 @@
 //
 // La lógica (agrupar, filtrar, contar, cobertura) vive en `comparativosModel`.
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type JSX } from "react";
 import { Check, ChevronDown, ChevronRight, CircleSlash2, Minus, Search, SearchX } from "../../../vendor/lucide-react";
 import {
   TEXTO_COBERTURA,

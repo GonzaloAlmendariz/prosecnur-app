@@ -54,7 +54,7 @@ export function BarraSeleccion(props: Props) {
 type PropsBarra = Props & {
   destino: string;
   setDestino: (valor: string) => void;
-  barra: RefObject<HTMLDivElement>;
+  barra: RefObject<HTMLDivElement | null>;
   saliendo: boolean;
   onFinSalida: (evento: AnimationEvent<HTMLDivElement>) => void;
 };

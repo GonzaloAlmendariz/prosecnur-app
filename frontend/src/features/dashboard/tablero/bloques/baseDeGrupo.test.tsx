@@ -5,7 +5,7 @@
  * que el bloque la pida. Sin base (paquete anterior, modo estricto que la oculta) no se muestra nada a la vista y solo
  * la tabla para el lector de pantalla dice "sin base".
  */
-import { act } from "react";
+import { act, type JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BloqueProps, CargaDeBloque } from "../modelo/contratoVista";

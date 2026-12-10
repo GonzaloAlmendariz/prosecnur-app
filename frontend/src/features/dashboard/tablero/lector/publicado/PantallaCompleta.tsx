@@ -16,7 +16,7 @@ export function pantallaCompletaDisponible(doc: Document = document): boolean {
 }
 
 /** El nodo que va a pantalla completa: una referencia, o lo que se encuentra desde el botón. */
-export type ObjetivoDePantalla = RefObject<HTMLElement> | ((boton: HTMLElement) => HTMLElement | null);
+export type ObjetivoDePantalla = RefObject<HTMLElement | null> | ((boton: HTMLElement) => HTMLElement | null);
 
 function resolver(objetivo: ObjetivoDePantalla, boton: HTMLElement | null): HTMLElement | null {
   if (typeof objetivo === "function") return boton ? objetivo(boton) : null;
@@ -26,7 +26,7 @@ function resolver(objetivo: ObjetivoDePantalla, boton: HTMLElement | null): HTML
 /** Estado y acción de la pantalla completa sobre un nodo. */
 export function usePantallaCompleta(
   objetivo: ObjetivoDePantalla,
-  boton: RefObject<HTMLElement>,
+  boton: RefObject<HTMLElement | null>,
 ): { activa: boolean; disponible: boolean; alternar: () => void } {
   const [activa, setActiva] = useState(false);
   const disponible = typeof document !== "undefined" && pantallaCompletaDisponible();

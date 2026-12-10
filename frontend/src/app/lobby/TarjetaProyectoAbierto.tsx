@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from "react";
+import { useRef, type CSSProperties, type JSX } from "react";
 import { AlertTriangle, ArrowRight, Check, Clock, Loader2, Minus, X } from "lucide-react";
 import type { ProyectoAbierto } from "../../features/project/types";
 import { IsotipoCarga } from "../marca/IsotipoCarga";
