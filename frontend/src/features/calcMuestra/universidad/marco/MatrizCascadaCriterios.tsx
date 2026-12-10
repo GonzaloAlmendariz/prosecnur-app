@@ -160,6 +160,8 @@ export function MatrizCascadaCriterios({
   edicion?: CeldaEnEdicion;
 }) {
   const matriz = construirMatrizCascada(cascada, edicion);
+  // Antes del return del vacío: un marco que se publica con la matriz montada no cambia el número de hooks.
+  const cambiadas = useCeldasCambiadas(matriz);
 
   if (!matriz) {
     // C3 · La superficie contiene su propio vacío, y dice qué hacer.
@@ -171,7 +173,6 @@ export function MatrizCascadaCriterios({
     );
   }
 
-  const cambiadas = useCeldasCambiadas(matriz);
   const cuadra = cascada ? cuadraConElMotor(matriz, cascada) : true;
   const operativos = matriz.criterios.map((c) => c.operativo);
   const hayOperativos = operativos.some(Boolean);

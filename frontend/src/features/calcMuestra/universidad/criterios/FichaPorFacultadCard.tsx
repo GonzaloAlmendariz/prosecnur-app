@@ -124,6 +124,11 @@ export function FichaPorFacultadCard({
   fichas: FichaFacultad[];
   periodo?: string;
 }) {
+  // K3 (censo f224af2d): con 15 fichas la tarjeta mide ~5.300px y domina la
+  // pestaña. El lente deja ver UNA facultad sin perder el «todas» como
+  // default; es filtro efimero de lectura, no navegacion (por eso useState).
+  // Va antes del return del vacío para que el número de hooks no dependa de las fichas.
+  const [lente, setLente] = useState("");
   // C3: la superficie contiene su propio vacío. Medido contra HSVG2026 abierto:
   // sin estratos calculados la tarjeta desaparecía entera, y desde la pestaña no
   // se distingue «todavía no corriste el cálculo» de «esta tarjeta no existe».
@@ -144,10 +149,6 @@ export function FichaPorFacultadCard({
   // Igual que en la tarjeta general: sin ninguna cifra del estudio anterior, sus
   // dos columnas son noventa celdas vacias.
   const comparando = fichas.some((f) => f.pasos.some((p) => p.antes != null));
-  // K3 (censo f224af2d): con 15 fichas la tarjeta mide ~5.300px y domina la
-  // pestaña. El lente deja ver UNA facultad sin perder el «todas» como
-  // default; es filtro efimero de lectura, no navegacion (por eso useState).
-  const [lente, setLente] = useState("");
   const visibles = lente ? fichas.filter((f) => f.facultad === lente) : fichas;
 
   return (
