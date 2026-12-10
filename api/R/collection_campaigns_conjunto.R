@@ -284,7 +284,8 @@ collection_campaigns_conjunto <- function(sid) {
 
   # Sin registro de la app, las rondas ocupan por orden de fecha los envíos del plan (collection_campaigns_por_orden.R).
   fecha_de <- function(id) .mcamp_conj_txt((leidos$envios[[id]] %||% list())$enviado_at)
-  publicos <- lapply(publicos, .mcamp_conj_por_orden, fecha_de = fecha_de)
+  registrados <- names(Filter(function(r) .mcamp_conj_txt(r$uso) %in% c("envio", "grupo"), registro))
+  publicos <- lapply(publicos, .mcamp_conj_por_orden, fecha_de = fecha_de, registrados = registrados)
 
   # Los otros canales, en el público que declaran.
   for (c in l$campaigns) {
