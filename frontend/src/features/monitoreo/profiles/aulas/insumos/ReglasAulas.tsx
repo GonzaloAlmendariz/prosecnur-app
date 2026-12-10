@@ -108,7 +108,7 @@ function ReglasAulasImpl({ dashboard, cargando, vacioSinTablero, contexto }: {
       </div>
 
       <div className="aulas-ins-columna" data-qa-geometry-member="duracion" data-qa-geometry-group="aulas-insumos-reglas-duracion" data-qa-geometry-contract="intrinsic">
-        <Panel id="aulas-ins-duracion" titulo="Duración sospechosa" sub={m.duracion.resumen}>
+        <Panel id="aulas-ins-duracion" titulo="Umbrales de calidad" sub={m.duracion.resumen}>
           {contexto.onDeclararUmbralDeDuracion ? (
             <AulasUmbralDeDuracion
               declarado={m.duracion.declarado}

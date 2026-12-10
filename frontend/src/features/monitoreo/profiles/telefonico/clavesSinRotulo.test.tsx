@@ -207,7 +207,7 @@ const PESTANAS: Array<[string, () => string]> = [
   ["Control › Respuestas", () => pintar(<RespuestasDelCorte reports={REPORTS} state={STATE} />, `${RUTA}&seccion=control&pestana=respuestas`)],
   ["Control › Avisos", () => pintar(<Avisos reports={REPORTS} onIrA={nada} />, `${RUTA}&seccion=control&pestana=avisos`)],
   ["Insumos › Estados", () => pintar(<Estados reports={REPORTS} state={STATE} onIrA={nada} />, `${RUTA}&seccion=insumos&pestana=estados`)],
-  ["Insumos › Llave y filtros", () => pintar(
+  ["Insumos › Reglas", () => pintar(
     <LlaveYFiltros reports={REPORTS} state={STATE} filtro={null} tarjetaKobo={null} onIrA={nada} />,
     `${RUTA}&seccion=insumos&pestana=llave`,
   )],

@@ -1,3 +1,5 @@
+import { PulsoButton } from "../../../../../components/PulsoButton";
+import { useIrA } from "../navegacion/useIrA";
 import { useMemo, useState } from "react";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { CheckCircle2, Clipboard } from "../../../../../vendor/lucide-react";
@@ -160,6 +162,7 @@ export function NoBarridos({
   const [foco, escribirFoco] = useFocoMonitoreo();
   const [copia, setCopia] = useState<Copia>(null);
   const hayRotulo = useHayRotulo();
+  const irA = useIrA();
   const rotulo = hayRotulo ? <header className="mon-ctl-panel-cabecera mon-nb-rotulo"><RotuloDePestana /></header> : null;
 
   if (modelo.clave !== "lista") {
@@ -171,6 +174,7 @@ export function NoBarridos({
           icono={<CheckCircle2 size={22} />}
           titulo={modelo.clave === "sin-hoja" ? "Sin hoja de barrido" : "Este corte todavía no trae los casos sin barrer"}
           descripcion={modelo.clave === "sin-hoja" ? "Conecta la hoja de barrido en Insumos, Fuentes." : "Actualizar los arma con la hoja de barrido actual."}
+          accion={modelo.clave === "sin-hoja" ? <PulsoButton variant="secondary" size="sm" onClick={() => irA("insumos", "fuentes")}>Ir a Fuentes</PulsoButton> : undefined}
         />
       </section>
     );

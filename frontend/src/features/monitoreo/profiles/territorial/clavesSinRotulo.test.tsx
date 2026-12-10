@@ -206,7 +206,7 @@ const PESTANAS: Array<[string, () => string]> = [
     <ConexionesTab reports={{ ...CORRECCIONES, source_coherence: { survey_count: 79, choices_count: 61 }, advance: { meta: 1200 }, route_overview: { district_count: 6, route_count: 150, replacement_count: 150 } } as unknown as MonitoreoTerritorialDashboard} state={ESTADO_INSUMOS} phase="field" ocupado={false} onAdministrar={() => undefined} />,
     "/monitoreo?modo=territorial&seccion=insumos&pestana=conexiones",
   )],
-  ["Insumos › Mapeo y filtro", () => pintar(
+  ["Insumos › Reglas", () => pintar(
     <MapeoTab reports={{ source_validity: { field: "consent", field_label: "¿Acepta?", values: ["1"], options: [{ value: "1", label: "Sí" }], effective_count: 10, non_effective_count: 2, total_responses: 12 } } as unknown as MonitoreoTerritorialDashboard} state={ESTADO_INSUMOS} version="" onEditarMapeo={() => undefined} onEditarFiltro={() => undefined} />,
     "/monitoreo?modo=territorial&seccion=insumos&pestana=mapeo",
   )],

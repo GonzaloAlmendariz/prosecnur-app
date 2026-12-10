@@ -43,7 +43,7 @@ export const CINCO_MINUTOS = 300;
 export type MarcaDeEnvio = "corta" | "repetida" | "no-cruza";
 
 export const ETIQUETA_DE_MARCA: Record<MarcaDeEnvio, string> = {
-  // El umbral lo declara el estudio (Insumos › Llave y filtros, 5 min sin declarar): el rótulo no fija la cifra.
+  // El umbral lo declara el estudio (Insumos › Reglas, 5 min sin declarar): el rótulo no fija la cifra.
   corta: "Corta",
   repetida: "Repetida",
   "no-cruza": "No cruza",
@@ -51,7 +51,7 @@ export const ETIQUETA_DE_MARCA: Record<MarcaDeEnvio, string> = {
 
 /**
  * Cómo cruzó el código de un envío con la hoja. Lo pintan Control › Respuestas
- * e Insumos › Llave y filtros: vive aquí, junto al valor, para que las dos
+ * e Insumos › Reglas: vive aquí, junto al valor, para que las dos
  * pestañas no puedan decirlo distinto.
  */
 export const ROTULO_DE_LLAVE: Record<EnvioEfectivo["llave"], string> = {

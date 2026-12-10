@@ -6,7 +6,7 @@
  * después. P1: mientras no se decide, la efectiva de Kobo cuenta. P3: «la
  * hoja dice Efectivo y Kobo no tiene envío» va a Avisos. P4: el enumerador de
  * Kobo y el responsable de la hoja son la misma persona; la equivalencia de
- * nombres se confirma en Insumos › Llave y filtros.
+ * nombres se confirma en Insumos › Reglas.
  *
  * Fuente: bloque `discrepancias_telefonicas`
  * (`api/R/monitoreo_telefonico_discrepancias.R`): sentido, códigos, envío,
@@ -32,7 +32,7 @@ export type CasoDeDiscrepancia = {
   enumerador: string;
   /**
    * El operador que hizo el envío, con su nombre de la hoja si la equivalencia
-   * está confirmada en Llave y filtros ("t02" es Bruno Salazar); sin ella, el
+   * está confirmada en Reglas ("t02" es Bruno Salazar); sin ella, el
    * usuario de la plataforma tal cual.
    */
   operador: string;

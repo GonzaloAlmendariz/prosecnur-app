@@ -24,7 +24,7 @@ const { activas, sheets, survey, collectors } = MONITOREO_PESTANAS_INTERNAS_TELE
 
 // Conserva el orden histórico que todavía consume la rama de compatibilidad
 // del clon, pero cada objeto viene del catálogo común. Son vistas internas:
-// la dirección pública las nombra Insumos › Fuentes, Llave y filtros y Estados
+// la dirección pública las nombra Insumos › Fuentes, Reglas y Estados
 // (`navegacion/direccionTelefonica.ts`).
 export const ACREDITACION_SOURCE_TABS = [
   survey,

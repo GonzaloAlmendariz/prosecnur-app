@@ -36,8 +36,8 @@ export type FilaDeColumna = ColumnaQueSeLee & {
 };
 
 const DECLARADA_EN: Readonly<Record<string, string>> = {
-  llave: "Llave y filtros",
-  codpulso: "Llave y filtros",
+  llave: "Reglas",
+  codpulso: "Reglas",
   consentimiento: "Filtro de efectiva",
 };
 

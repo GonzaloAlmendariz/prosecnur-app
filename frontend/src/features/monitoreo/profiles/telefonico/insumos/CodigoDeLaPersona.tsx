@@ -16,7 +16,7 @@ const ROTULO_DE_ORIGEN = {
 } as const;
 
 /**
- * Insumos › Llave y filtros: en cada fuente de respuestas, la pregunta que trae
+ * Insumos › Reglas: en cada fuente de respuestas, la pregunta que trae
  * el código de la persona. Se sugiere por nombre o etiqueta (proGres,
  * CodPulso, código), el equipo confirma y se guarda en la fuente
  * (`declared_person_code_var`) por el mismo guardado que usa la página. El

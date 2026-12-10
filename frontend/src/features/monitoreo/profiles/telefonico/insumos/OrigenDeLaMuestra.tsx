@@ -36,7 +36,7 @@ function casos(valor: number | null) {
 }
 
 /**
- * Insumos › Llave y filtros › Origen de la muestra: qué columna separa la
+ * Insumos › Reglas › Origen de la muestra: qué columna separa la
  * muestra titular de su reserva y qué columna marca un reemplazo, con los
  * casos de cada valor. Sin declarar, se propone por el nombre de la columna y
  * el equipo confirma. Se guarda en el perfil (`sample_origin` y
