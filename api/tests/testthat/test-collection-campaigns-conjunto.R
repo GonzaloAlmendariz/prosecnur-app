@@ -267,6 +267,12 @@ test_that("por orden: lo que excede el plan sigue fuera, y un público con un en
   expect_identical(vapply(con_borrador$envios, `[[`, "", "estado"), c("borrador", "previsto"))
   expect_length(con_borrador$fuera_del_plan, 1L)
 
+  # Un envío registrado que luego salió del plan queda fuera del plan: no ocupa la invitación.
+  retirado <- .mcamp_conj_por_orden(list(envios = list(envio(), envio()), fuera_del_plan = list(ronda("2026-11-03", "a"))),
+                                    fecha_de, registrados = "a")
+  expect_identical(vapply(retirado$envios, `[[`, "", "estado"), c("previsto", "previsto"))
+  expect_length(retirado$fuera_del_plan, 1L)
+
   # Una exportación (archivo para otra plataforma) sí se ocupa: el equipo armó el envío fuera de la app.
   exportado <- .mcamp_conj_por_orden(list(envios = list(envio("exportado")), fuera_del_plan = list(ronda("2026-11-03", "a"))), fecha_de)
   expect_identical(exportado$envios[[1]]$conciliado_por, "orden")
