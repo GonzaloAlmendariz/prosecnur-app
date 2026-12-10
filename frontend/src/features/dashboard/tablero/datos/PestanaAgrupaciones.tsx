@@ -16,14 +16,14 @@ import { useMemo, useState } from "react";
 
 import { Alert } from "../../../../components/Alert";
 import { ChipSeleccion } from "../../../../components/ChipSeleccion";
-import { PulsoButton } from "../../../../components/PulsoButton";
+import { PulsoButton, PulsoButtonEnlace } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../../../components/States";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { BarChart3, Combine, Layers, Plus, Trash2 } from "../../../../vendor/lucide-react";
 import { ETIQUETA_OTRAS_RESPUESTAS } from "../modelo/otrasRespuestas";
-import { conExtremos, ID_OTROS, idsDelTablero, LARGO_ETIQUETA_GRUPO, ponerAgrupaciones, problemasDeAgrupaciones } from "../modelo/operaciones";
+import { conExtremos, ID_OTROS, idsDelTablero, LARGO_ETIQUETA_GRUPO, ponerAgrupaciones, problemasDeAgrupaciones, escalasDeAnalitica } from "../modelo/operaciones";
 import type { Agrupacion, FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
 import { codigosNoSustantivos, escalasConExtremos, nombreDe, opcionesConPocosCasos, type EscalaConExtremos } from "./modeloDatos";
@@ -219,17 +219,18 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
   );
 }
 
-export function PestanaAgrupaciones({ tablero, fuente, onIrAPreguntas }: { tablero: Tablero; fuente: FuenteDelTablero; onIrAPreguntas: () => void }) {
+export function PestanaAgrupaciones({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
   const capas = useCapasVigentes(tablero);
   const { varias } = useBasesDelEstudio();
-  const confirmadas = new Set(capas.escalas.confirmadas);
+  const deAnalitica = useMemo(() => escalasDeAnalitica(fuente), [fuente]);
+  const confirmadas = new Set(deAnalitica.confirmadas);
   const deUnaOpcion = useMemo(
     () => fuente.variables.filter((v) => (v.tipo === "unica" || v.tipo === "escala") && v.opciones.length > 0 && !capas.excluidas.includes(v.variable)),
     [fuente, capas.excluidas],
   );
   const variables = useMemo(() => deUnaOpcion.map((v) => v.variable), [deUnaOpcion]);
   const frecuencias = useFrecuencias(variables, varias ? capas.base_datos : null);
-  const escalas = useMemo(() => escalasConExtremos(fuente, capas).filter((e) => e.preguntas.some((v) => !capas.excluidas.includes(v.variable))), [fuente, capas]);
+  const escalas = useMemo(() => escalasConExtremos(fuente, { escalas: deAnalitica }).filter((e) => e.preguntas.some((v) => !capas.excluidas.includes(v.variable))), [fuente, deAnalitica, capas.excluidas]);
   // En una escala no se juntan puntos de la escala en "Otros": sus agrupaciones son los extremos.
   const conOcultas = frecuencias.estado === "listo"
     ? deUnaOpcion.filter((v) => !(v.lista && confirmadas.has(v.lista))).map((v) => ({ v, ocultas: opcionesConPocosCasos(frecuencias.resultados[v.variable], tablero.proteccion, tablero.minimo_casos.insuficiente, codigosNoSustantivos(v)) })).filter((x) => x.ocultas.length > 0 || (capas.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS))
@@ -266,9 +267,9 @@ export function PestanaAgrupaciones({ tablero, fuente, onIrAPreguntas }: { table
             <EmptyState
               variant="inline"
               icon={<BarChart3 size={20} aria-hidden="true" />}
-              title={confirmadas.size ? "Ninguna escala de 3 a 7 puntos" : "Ninguna escala confirmada"}
-              hint={confirmadas.size ? "Los extremos se suman en escalas de 3 a 7 puntos." : "Las escalas se confirman en Preguntas."}
-              cta={<PulsoButton variant="secondary" size="sm" nav onClick={onIrAPreguntas}>Ir a Preguntas</PulsoButton>}
+              title={confirmadas.size ? "Ninguna escala de 3 a 7 puntos" : "Ninguna escala"}
+              hint={confirmadas.size ? "Los extremos se suman en escalas de 3 a 7 puntos." : "Las escalas se declaran en Analítica."}
+              cta={<PulsoButtonEnlace variant="secondary" size="sm" nav href="/analitica?pestana=orden">Ir a Analítica</PulsoButtonEnlace>}
             />
           )}
         </SeccionDeHoja>

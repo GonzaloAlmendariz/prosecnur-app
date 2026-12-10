@@ -92,7 +92,7 @@ export function SeccionDatos({ tablero, fuente: fuenteDelTablero, cargandoFuente
   else if (!fuente && sinBase) cuerpo = <EmptyState icon={<Database size={20} aria-hidden="true" />} title="El estudio todavía no tiene base preparada" hint="Las preguntas del tablero salen de la base que se prepara en Procesamiento, sección Analítica." />;
   else if (!fuente) cuerpo = <ErrorBlock label="No se pudieron leer las preguntas del estudio" causa={errorDeFuente ?? "El estudio no tiene base preparada."} />;
   else if (pestana === "filtros") cuerpo = <PestanaFiltros tablero={tablero} fuente={fuente} />;
-  else if (pestana === "agrupaciones") cuerpo = <PestanaAgrupaciones tablero={tablero} fuente={fuente} onIrAPreguntas={() => onPestana("preguntas")} />;
+  else if (pestana === "agrupaciones") cuerpo = <PestanaAgrupaciones tablero={tablero} fuente={fuente} />;
   else if (pestana === "minimo") cuerpo = <PestanaMinimo tablero={tablero} fuente={fuente} />;
   else if (pestana === "territorio") cuerpo = <PestanaTerritorio tablero={tablero} fuente={fuente} />;
   else cuerpo = <PestanaPreguntas tablero={tablero} fuente={fuente} />;

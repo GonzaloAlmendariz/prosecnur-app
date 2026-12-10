@@ -386,7 +386,8 @@ export function listasDeLaFuente(fuente: Pick<FuenteDelTablero, "variables">, es
     const ya = porLista.get(v.lista);
     if (ya) ya.preguntas.push(v.etiqueta);
     else {
-      const escala = escalas.confirmadas.includes(v.lista) || (v.escala_detectada === true && !escalas.descartadas.includes(v.lista));
+      // Las escalas vienen de Analítica (`escalasDeAnalitica`); el Dashboard ya no confirma ni descarta.
+      const escala = escalas.confirmadas.includes(v.lista);
       porLista.set(v.lista, { lista: v.lista, opciones: v.opciones, preguntas: [v.etiqueta], escala, ordinal: esListaOrdinalSinPolos(v.opciones, escala) });
     }
   }

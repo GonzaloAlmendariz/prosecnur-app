@@ -360,9 +360,12 @@ test_that("una agrupación que no aplica se abstiene con su motivo, sin error y 
   .tdg_guardar(sid)
   .tdg_es_abstencion(.tdg_pedir(sid, variable = "D1_information", codigo = "suma", por = "E2_sex"), "respuesta múltiple")
   .tdg_es_abstencion(.tdg_pedir(sid, variable = "A7_trust", codigo = "favorable", por = "E2_sex"), "no declara esta agrupación")
-  doc <- .tdg_doc(); doc$escalas <- list(confirmadas = list(), descartadas = list())
-  .tdg_guardar(sid, doc)
-  .tdg_es_abstencion(.tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "E2_sex"), "no están confirmadas como escala")
+  # La escala sale de Analítica: sin la lista entre sus ordinales, el extremo se abstiene.
+  local({
+    original <- .tablero_escala_confirmada
+    local_mocked_bindings(.tablero_escala_confirmada = function(fuente, lista) FALSE)
+    .tdg_es_abstencion(.tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "E2_sex"), "Analítica no tiene las opciones de la pregunta como escala")
+  })
   doc <- .tdg_doc(); doc$agrupaciones$A1_leg[[1]]$codigos <- list("4", "77")
   .tdg_guardar(sid, doc)
   .tdg_es_abstencion(.tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "E2_sex"), "suma una respuesta que la pregunta no tiene")

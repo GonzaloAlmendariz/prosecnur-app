@@ -85,8 +85,8 @@ export type EscalaConExtremos = {
 };
 
 /**
- * Listas que la app propone como escala (`escala_detectada`), con las preguntas que
- * las comparten. El analista confirma o descarta cada una en Datos > Preguntas.
+ * Listas que son escala (`escala_detectada`), con las preguntas que
+ * las comparten: las listas que Analítica tiene por ordinales. Se declaran allí, no en el Dashboard.
  */
 export function propuestasDeEscala(fuente: FuenteDelTablero): Map<string, string[]> {
   const porLista = new Map<string, string[]>();

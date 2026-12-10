@@ -25,6 +25,7 @@ import { Segmentado } from "./controles/Segmentado";
 import { SeccionDelInspector } from "./inspector/SeccionDelInspector";
 import type { CSSProperties } from "react";
 import { useCapasVigentes } from "../estado/baseVigente";
+import { escalasDeAnalitica } from "../modelo/operaciones";
 
 const muestra = (token: string): CSSProperties => ({ "--tb-color": `var(${token})` }) as CSSProperties;
 
@@ -55,7 +56,7 @@ export function conAnimacionAlComparar(tema: Tablero["tema"], a: AnimacionCompar
 function FilaDeColores({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero | null }) {
   const capas = useCapasVigentes(tablero);
   const panel = usePanelDireccionable(PANEL_PALETAS);
-  const listas = fuente ? listasDeLaFuente(fuente, capas.escalas) : [];
+  const listas = fuente ? listasDeLaFuente(fuente, escalasDeAnalitica(fuente)) : [];
   const primera = listas[0];
   const colores = primera ? coloresDeLista(capas.paletas, primera.lista, primera.opciones, primera.escala, primera.ordinal) : null;
   return (

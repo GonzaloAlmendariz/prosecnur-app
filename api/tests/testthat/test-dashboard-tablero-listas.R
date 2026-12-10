@@ -98,9 +98,10 @@ test_that("GET /fuente marca la opción no sustantiva en toda lista con el detec
   expect_true(all(!is.na(mi)))
   expect_false(mi[["96"]])
 
-  # Descartada en Datos, employment_status deja de pintarse como escala y sus no respuestas siguen marcadas.
-  .tablero_guardar(sid, .tl_doc(descartadas = list("employment_status")), 1L)
-  fuente_d <- .tablero_fuente_con_documento(.tablero_fuente(sid), .tablero_leer(session_get(sid)))
+  # Si Analítica no la tiene por ordinal, employment_status deja de pintarse como escala y sus no respuestas siguen
+  # marcadas (la escala se declara solo en Analítica desde el 2026-12-10).
+  fuente_d <- .tablero_fuente(sid)
+  fuente_d$ordinal_lists <- setdiff(as.character(fuente_d$ordinal_lists), "employment_status")
   expect_false(isTRUE(.tablero_escala_pintada(fuente_d, "employment_status")))
   expect_identical(.tl_marcas(.tl_variable(.tablero_fuente_resumen(fuente_d), "M4_employment")),
                    c(`1` = FALSE, `2` = FALSE, `3` = FALSE, `4` = FALSE, `98` = TRUE, `99` = TRUE))
@@ -165,14 +166,14 @@ test_that("la regla de lista pintada como escala es la de la app (paletas.ts)", 
   skip_if_not(dir.exists(raiz), "sin el frontend en el árbol")
   paletas <- paste(readLines(file.path(raiz, "paletas.ts"), warn = FALSE), collapse = "\n")
   # Si el frontend cambia la regla, `.tablero_escala_pintada` tiene que cambiar con ella.
-  expect_true(grepl("escalas.confirmadas.includes(v.lista) || (v.escala_detectada === true && !escalas.descartadas.includes(v.lista))",
-                    paletas, fixed = TRUE))
+  expect_true(grepl("const escala = escalas.confirmadas.includes(v.lista);", paletas, fixed = TRUE))
   # Las opciones de una lista son las de su primera pregunta con dos o más opciones.
   expect_true(grepl("if (!v.lista || v.opciones.length < 2) continue;", paletas, fixed = TRUE))
+  # Las escalas del documento ya no deciden: solo las listas ordinales de Analítica.
   f <- list(escalas = list(confirmadas = list("a"), descartadas = list("c")), ordinal_lists = c("b", "c"))
-  expect_true(.tablero_escala_pintada(f, "a"))
+  expect_false(.tablero_escala_pintada(f, "a"))
   expect_true(.tablero_escala_pintada(f, "b"))
-  expect_false(.tablero_escala_pintada(f, "c"))
+  expect_true(.tablero_escala_pintada(f, "c"))
   expect_false(.tablero_escala_pintada(f, "d"))
   expect_identical(.tablero_escala_pintada(f, NA_character_), NA)
 })
@@ -193,7 +194,8 @@ test_that("el paquete lleva la lista de opciones de cada pregunta que usa el tab
   expect_identical(por_var$M4_employment$base_datos, "b1")
   expect_identical(por_var$M4_employment$lista, "employment_status")
   expect_true(por_var$M4_employment$escala)
-  expect_false(por_var$M4_employment$confirmada)
+  # Analítica la tiene por ordinal: es escala sin confirmarla en el Dashboard.
+  expect_true(por_var$M4_employment$confirmada)
   expect_true(por_var$A1_leg$escala && por_var$A1_leg$confirmada)
   expect_identical(por_var$A2_leg_inv$lista, "likert")
   expect_false(por_var$E2_sex$escala)
