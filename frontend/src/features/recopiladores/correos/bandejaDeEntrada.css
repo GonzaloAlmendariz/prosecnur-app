@@ -40,11 +40,6 @@
   border-radius: 0 0 var(--pulso-radius-card) var(--pulso-radius-card);
 }
 
-.rec-bandeja-fila.is-vecina {
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text-muted);
-}
-
 .rec-bandeja-fila.is-nueva .rec-bandeja-de,
 .rec-bandeja-fila.is-nueva b {
   color: var(--pulso-text);
@@ -63,10 +58,6 @@
 
 .rec-bandeja-linea {
   color: var(--pulso-text-muted);
-}
-
-.rec-bandeja-fila.is-vecina b {
-  font-weight: var(--pulso-type-body-weight);
 }
 
 .rec-bandeja-de.is-falta {
@@ -148,17 +139,14 @@
   font-size: var(--pulso-type-caption-size);
 }
 
+.rec-bandeja-falta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
 .rec-bandeja-nota.is-error {
   color: var(--pulso-danger-fg);
 }
-
-/* Las filas vecinas son solo el contexto de la lista: barras grises, sin texto. */
-.rec-bandeja-barra {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--pulso-border);
-}
-
-.rec-bandeja-barra.is-corta { width: 70%; }
-.rec-bandeja-barra.is-media { width: 55%; }

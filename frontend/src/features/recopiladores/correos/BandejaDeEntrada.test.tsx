@@ -3,6 +3,7 @@
 // Remitente) o el aviso de que falta, y el error del backend dentro de la tarjeta.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BandejaDeEntrada } from "./BandejaDeEntrada";
@@ -33,7 +34,7 @@ afterEach(() => {
 });
 
 async function montar(sendId: string | null = null, remitente?: string | null) {
-  await act(async () => { root.render(<BandejaDeEntrada campaignId="c1" sendId={sendId} remitente={remitente} />); });
+  await act(async () => { root.render(<MemoryRouter><BandejaDeEntrada campaignId="c1" sendId={sendId} remitente={remitente} /></MemoryRouter>); });
   await act(async () => { await Promise.resolve(); });
 }
 
@@ -44,7 +45,8 @@ describe("BandejaDeEntrada", () => {
     expect(api.apiMailPreview).toHaveBeenCalledWith(expect.objectContaining({ campaign_id: "c1", envio: { send_id: "recordatorio-1" } }));
     expect(host.textContent).toContain("Encuesta 2026");
     expect(host.textContent).toContain("Toma 10 minutos");
-    expect(host.textContent).toContain("Remitente sin definir");
+    expect(host.textContent).toContain("Falta el remitente");
+    expect(host.textContent).toContain("Completar el remitente");
     expect(host.textContent).toContain("Entrega, Envío por Mailchimp, paso Remitente");
   });
 
@@ -56,7 +58,7 @@ describe("BandejaDeEntrada", () => {
     expect(ruta.apiEstadoDeLaRuta).toHaveBeenCalledWith("c1", expect.anything());
     expect(host.textContent).toContain("Equipo de encuestas");
     expect(host.textContent).not.toContain("Otro equipo");
-    expect(host.textContent).not.toContain("Remitente sin definir");
+    expect(host.textContent).not.toContain("Falta el remitente");
   });
 
   it("con el remitente dado no vuelve a leer la campaña", async () => {
