@@ -7,8 +7,9 @@
 
 .srp_sin_comentarios <- function(lineas, comentario) sub(paste0(comentario, ".*$"), "", lineas)
 
-# Una ruta de usuario concreta: «/Users/<nombre>/», no el «/Users/.../» de un ejemplo.
-.SRP_RUTA_PERSONAL <- "(^|[^A-Za-z]:?)/Users/[A-Za-z0-9_-]+/|/home/[a-z][a-z0-9_-]+/"
+# Una ruta de usuario concreta: «/Users/<nombre>/», no el «/Users/.../» de un ejemplo. "/home/" cuenta solo como
+# raíz de una ruta, no como carpeta intermedia de un import ("../features/home/ajustes/").
+.SRP_RUTA_PERSONAL <- "(^|[^A-Za-z]:?)/Users/[A-Za-z0-9_-]+/|(^|[^A-Za-z0-9_.-])/home/[a-z][a-z0-9_-]+/"
 
 .srp_hallazgos <- function(archivos, comentario) {
   unlist(lapply(archivos, function(f) {
@@ -39,7 +40,8 @@ test_that("el detector ve una ruta de usuario y no un ejemplo ni un comentario",
     'x <- file.path("/Users/alguien/Documents/Pulso", f)',
     '# ejemplo: /Users/alguien/Proyecto.pulso',
     'y <- "/Users/.../Proyecto.pulso"',
-    'z <- "/home/otra/datos"'
+    'z <- "/home/otra/datos"',
+    'm <- "../features/home/ajustes/tamano"'
   ), f)
   expect_identical(.srp_hallazgos(f, "#"), sprintf("%s:%d", basename(f), c(1L, 4L)))
 })
