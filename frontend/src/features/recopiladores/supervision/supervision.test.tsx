@@ -37,6 +37,12 @@ describe("supervisión por lote de antes", () => {
     expect(resolverVistaDeCampanas({ modo: "supervision", seccion: "columnas" }, conTel).reescribir).toEqual(destino);
     // El enlace a un lote sin campaña también llega a su corte.
     expect(resolverVistaDeCampanas({ modo: "supervision", campana: "supervision.ronda-5" }, conTel).reescribir).toMatchObject({ foco: "lote-ronda-5" });
+    // Con dos telefónicas, el enlace de Monitoreo (solo el lote) llega por la supervisión de antes a la suya.
+    const otra = { ...tel, id: "telefonica.otra", name: "Otro barrido" };
+    const vieja = { ...CRUDO.campaigns[0], relacion: { publico: null, ronda: null, viene_de: "telefonica.otra" } };
+    const dos = normalizarRegistroDeCampanas({ ...CRUDO, campaigns: [vieja, tel, otra] });
+    expect(resolverVistaDeCampanas({ modo: "telefonica", seccion: "seguimiento", pestana: "cortes", foco: "lote-ronda-1" }, dos).reescribir)
+      .toEqual({ ...destino, campana: "telefonica.otra" });
     // Sin telefónica no hay adónde llevarla: la lista.
     expect(resolverVistaDeCampanas({ modo: "supervision" }, REGISTRO).vista.vista).toBe("lista");
   });

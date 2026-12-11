@@ -522,3 +522,16 @@ test_that("si un lote tiene base de su corte y de una supervisión de antes, Mon
   # El corte muestra su propia base, no la de antes.
   expect_identical(collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]$generada$spreadsheet_id, "DELCORTE")
 })
+
+test_that("un corte de Material cuyo lote tenía la base de una supervisión de antes la muestra", {
+  # Hallazgo de la revisión del PR 141: el lote con corte_id quedaba fuera y el corte ofrecía generar otra base.
+  sid <- .tsup_sesion(rondas = list(.tsup_ronda())); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, list(.tsup_corte("2026-11-23", "2026-11-25")), rev = 0L)
+  .mss_documento_guardar(sid, "supervision.ronda-1", "SUPVIEJO")
+  k <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]
+  expect_identical(k$id, "corte-2026-11-23")
+  expect_identical(k$estado, "generada")
+  expect_identical(k$generada$spreadsheet_id, "SUPVIEJO")
+  # Solo se lee: lo guardado del corte sigue sin base.
+  expect_null(.mts_config(session_get(sid), .tsup_tel)$cortes[[1]]$generada)
+})

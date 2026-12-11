@@ -316,6 +316,11 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
   }
 
   if (limpio(entrada.modo) === "telefonica") {
+    // "Ir a Material" de Monitoreo nombra el lote (`foco=lote-<lote_id>`) sin la campaña: con varias telefónicas, la
+    // supervisión de antes de ese lote sabe de cuál viene.
+    const lote = limpio(entrada.foco).startsWith("lote-") ? limpio(entrada.foco).slice("lote-".length) : "";
+    const vieja = lote ? campanaPorId(registro, `supervision.${lote}`) : null;
+    if (vieja && !laUnicaDe(registro, "telefonica")) return aSupervisionVieja(registro, entrada, vieja.id);
     const telefonica = laUnicaDe(registro, "telefonica");
     return telefonica ? aTelefonica(telefonica, entrada) : aLaLista(entrada, "");
   }

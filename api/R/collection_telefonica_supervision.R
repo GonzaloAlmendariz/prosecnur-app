@@ -113,7 +113,14 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
 # Los cortes de una campaña: los que planeó Material y los que mandó Monitoreo por su cuenta, en orden de `desde`
 # y con su nombre visible ("Corte I", ...) por ese orden.
 .mts_todos <- function(s, campaign_id, cfg) {
-  propios <- lapply(cfg$cortes, function(k) c(k, list(origen = "material", lote_id = NULL)))
+  propios <- lapply(cfg$cortes, function(k) {
+    # Un corte de Material sin base propia cuyo lote ya tenía la de una supervisión de antes la muestra igual.
+    if (!(is.list(k$generada) && length(k$generada))) {
+      lote <- .mts_lote_de(s, campaign_id, k$id)
+      if (!is.null(lote)) k$generada <- .mts_generadas_de_antes(s, list(lote), list())[[.mtf_txt(lote$lote_id)]]
+    }
+    c(k, list(origen = "material", lote_id = NULL))
+  })
   ids <- vapply(cfg$cortes, `[[`, "", "id")
   # Un lote de antes de la etapa 6 nombra la campaña de siempre ("telefonica.principal"); si esa no existe y esta es
   # la única telefónica, el lote es de esta.
