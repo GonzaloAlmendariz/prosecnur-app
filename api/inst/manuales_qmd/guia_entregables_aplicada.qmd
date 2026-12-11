@@ -106,7 +106,6 @@ Aquí nos vamos a concentrar solo en cuatro salidas:
 - `reporte_spss()`
 - `reporte_frecuencias()`
 - `reporte_cruces()` en modo estándar
-- `reporte_enumeradores()`
 
 No se cubren dimensiones, dashboard ni interactivo.
 
@@ -277,47 +276,6 @@ reporte_cruces(
 En esta guía nos quedamos solo con el modo estándar. Si su objetivo son tablas
 de dimensiones o productos más editoriales, eso pertenece a otro flujo.
 
-# Salida 5. Enumeradores
-
-`reporte_enumeradores()` genera un PDF orientado a seguimiento o producción de
-campo. A diferencia de codebook, SPSS, frecuencias o cruces, aquí el resultado
-final no es Excel sino un PDF narrativo listo para compartir.
-
-```{r}
-#| eval: false
-reporte_enumeradores(
-  # Base de datos donde ya existe la columna del enumerador.
-  data = rp_data,
-
-  # Variable que identifica al encuestador o enumerador.
-  col_enumerador = "nombre_encuestador",
-
-  # Cortes que quiere ver dentro del resumen por enumerador.
-  cols_corte = c("region", "sexo_encuestado_principal"),
-
-  # Ruta final del PDF.
-  output_file = "reporte_enumeradores.pdf",
-
-  # Título principal del documento.
-  titulo = "Producción de enumeradores",
-
-  # Subtítulo opcional.
-  subtitulo = "Seguimiento por región y sexo principal",
-
-  # Filtro mínimo para no mostrar enumeradores con muy pocos casos.
-  min_encuestas = 1,
-
-  # Reduce mensajes de Quarto durante la renderización.
-  quiet = TRUE
-)
-```
-
-Cuándo conviene usarlo:
-
-- cuando quiere monitorear producción de campo;
-- cuando necesita un PDF que ya esté organizado para circular;
-- cuando le interesa una lectura por enumerador y por cortes simples.
-
 # Un flujo corto de producción
 
 Si necesita una receta mínima para salir rápido, esta secuencia suele bastar:
@@ -328,7 +286,6 @@ Si necesita una receta mínima para salir rápido, esta secuencia suele bastar:
 4. `reporte_spss()`
 5. `reporte_frecuencias()`
 6. `reporte_cruces()`
-7. `reporte_enumeradores()`
 
 # Qué argumento tocar según lo que quiera cambiar
 

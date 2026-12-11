@@ -17,7 +17,7 @@ Helpers de medición/wrap: [`api/R/reporte_formulario_pdf.R`](../../api/R/report
 - **`grDevices::pdf()` + `grid`**, coordenadas en `npc` (0–1). Nada de HTML/LaTeX/Chrome.
 - `png` es **soft-dependency** (solo para el logo) con fallback textual "PULSO PUCP".
 - **Cero dependencias externas nuevas.** Solo paquetes ya en `api/DESCRIPTION` Imports.
-- Quarto (`reporte_enumeradores.R`, `reporte_muestra_territorial.R`, `reporte_calc_muestra.R`,
+- Quarto (`reporte_muestra_territorial.R`, `reporte_calc_muestra.R`,
   `reporte_manuales.R`) depende del **CLI de Quarto** — riesgoso en app empaquetada.
   **Evítalo para motores nuevos.**
 

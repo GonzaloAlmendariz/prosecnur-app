@@ -81,7 +81,6 @@ export const ESTADO_VACIO: SessionState = {
   analitica_frecuencias_ok: false,
   analitica_cruces_ok: false,
   analitica_spss_ok: false,
-  analitica_enumeradores_ok: false,
   analitica_dim_ok: false,
   analitica_multibase_available: false,
   analitica_multibase_ok: false,

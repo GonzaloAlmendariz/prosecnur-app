@@ -3,7 +3,7 @@
 #
 # Diseño:
 #   - Las funciones del motor (`reporte_codebook`, `reporte_frecuencias`,
-#     `reporte_cruces`, `reporte_enumeradores`, `reporte_spss`) SIGUEN
+#     `reporte_cruces`, `reporte_spss`) SIGUEN
 #     siendo single-base en su firma — reciben un data.frame y un
 #     instrumento. No las tocamos.
 #   - Este helper itera sobre `estudio_data_sources(sid)` llamando al

@@ -1609,13 +1609,3 @@ export async function apiGraficosPptConsolidado(
     }),
   );
 }
-
-export async function apiAnaliticaEnumeradores(col_enumerador: string) {
-  return handle<JobStart>(
-    await apiFetch("/api/analitica/enumeradores", {
-      method: "POST",
-      headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ col_enumerador }),
-    })
-  );
-}

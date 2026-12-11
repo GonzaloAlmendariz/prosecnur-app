@@ -980,7 +980,6 @@ errores_registrados <- function() {
     "E_NO_CANONICAL_XLSFORM",                                "surveymonkey_multibase.R",          "409",
     "E_NO_CHILD",                                            "router_codificacion.R",             "400",
     "E_NO_COL",                                              "router_analitica.R",                "400",
-    "E_NO_COL_ENUM",                                         "router_analitica.R",                "400",
     "E_NO_CONFIG",                                           "router_analitica.R",                "400",
     "E_NO_CRUCES",                                           "router_analitica.R",                "400",
     "E_NO_CRUCES_ANALITICAS",                                "router_analitica.R",                "400",
