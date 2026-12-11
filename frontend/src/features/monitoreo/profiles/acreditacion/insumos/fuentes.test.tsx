@@ -159,4 +159,21 @@ describe("Insumos › Fuentes: públicos para reasignar una encuesta", () => {
   it("incluye los públicos que solo viven en fuentes conectadas", () => {
     expect(publicosParaElegir([], fuentes).sort()).toEqual(["Docentes", "Estudiantes"]);
   });
+
+  it("con Kobo, cada formulario del público es su propia tarjeta con respuestas y llave, sin recopiladores", () => {
+    const kobo: MonitoreoSource[] = [
+      { id: "k1", kind: "kobo", label: "Egresados 2026", enabled: true, role: "respuestas", asset_uid: "aEg1", dimensions: { actor: "Egresados" }, last_sync_at: "2026-12-09T10:00:00Z", declared_person_code_label: "Código del egresado" },
+      { id: "k2", kind: "kobo", label: "Egresados 2026 con código", enabled: true, role: "respuestas", asset_uid: "aEg2", dimensions: { actor: "Egresados" }, last_sync_at: "2026-12-09T10:00:00Z" },
+    ];
+    const grupos = fuentesPorPublico(kobo);
+    expect(grupos).toHaveLength(1);
+    expect(grupos[0].fuentes.map((item) => item.nombre)).toEqual(["Egresados 2026", "Egresados 2026 con código"]);
+    const html = renderToStaticMarkup(
+      <FuentesVista sources={kobo} borrador={[]} totales={null} foco="k1" onElegir={() => undefined} onIncluir={() => undefined} onGuardar={() => undefined} pendientes={false} guardando={false} />,
+    );
+    expect(html).toContain("Respuestas");
+    expect(html).toContain("Código del egresado");
+    expect(html).not.toContain("Recopiladores");
+    expect(html).not.toContain("Filas leídas");
+  });
 });
