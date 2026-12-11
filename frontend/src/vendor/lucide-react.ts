@@ -127,6 +127,7 @@ export { default as Flashlight } from "lucide-react/dist/esm/icons/flashlight.mj
 export { default as FlaskConical } from "lucide-react/dist/esm/icons/flask-conical.mjs";
 export { default as Folder } from "lucide-react/dist/esm/icons/folder.mjs";
 export { default as FolderClosed } from "lucide-react/dist/esm/icons/folder-closed.mjs";
+export { default as FolderLock } from "lucide-react/dist/esm/icons/folder-lock.mjs";
 export { default as FolderMinus } from "lucide-react/dist/esm/icons/folder-minus.mjs";
 export { default as FolderOpen } from "lucide-react/dist/esm/icons/folder-open.mjs";
 export { default as FolderX } from "lucide-react/dist/esm/icons/folder-x.mjs";
@@ -183,6 +184,8 @@ export { default as ListPlus } from "lucide-react/dist/esm/icons/list-plus.mjs";
 export { default as ListTree } from "lucide-react/dist/esm/icons/list-tree.mjs";
 export { default as Loader2 } from "lucide-react/dist/esm/icons/loader-circle.mjs";
 export { default as Lock } from "lucide-react/dist/esm/icons/lock.mjs";
+export { default as LockKeyhole } from "lucide-react/dist/esm/icons/lock-keyhole.mjs";
+export { default as LockKeyholeOpen } from "lucide-react/dist/esm/icons/lock-keyhole-open.mjs";
 export { default as PanelLeft } from "lucide-react/dist/esm/icons/panel-left.mjs";
 export { default as Pin } from "lucide-react/dist/esm/icons/pin.mjs";
 export { default as MessageSquareText } from "lucide-react/dist/esm/icons/message-square-text.mjs";

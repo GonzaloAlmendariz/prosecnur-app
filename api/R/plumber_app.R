@@ -83,6 +83,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
   } else {
     pr <- mount_jobs(pr)
     pr <- mount_proyecto(pr)
+    pr <- mount_proteccion_diseno(pr)   # ADR 0162: clave que protege el diseño del estudio
     pr <- mount_project_overview(pr)
     pr <- mount_carga(pr)
     pr <- mount_equivalencias(pr)
@@ -218,6 +219,12 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
   # endpoints read-only del dashboard. NO-OP cuando PULSO_PUBLIC_MODE
   # no está activo (Electron local).
   pr <- apply_public_mode_filter(pr)
+  if (!is_public_mode()) {
+    # ADR 0162: con el diseño protegido, las rutas de diseño responden 423 y
+    # cualquier otra escritura que lo cambie se deshace.
+    pr <- plumber::pr_filter(pr, "proteccion_diseno", .proteccion_diseno_filtro)
+    pr <- .api_proteccion_diseno_hooks(pr)
+  }
 
   if (nzchar(static_dir) && dir.exists(static_dir)) {
     pr <- plumber::pr_filter(pr, "frontend_no_cache", function(req, res) {

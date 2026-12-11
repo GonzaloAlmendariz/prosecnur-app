@@ -14,6 +14,7 @@ import { isPublicMode } from "../lib/runtime";
 import { useApplyLayoutPreset } from "../lib/layoutPreference";
 import { useAplicarTamanoInterfaz } from "../features/home/ajustes/tamanoInterfaz";
 import { CargaDeModulo } from "../components/CargaDeModulo";
+import { SoloLecturaDelDiseno } from "../features/proteccionDiseno/SoloLecturaDelDiseno";
 import { ProveedorDeTooltips } from "../components/Tooltip";
 
 // Dashboard — code-split para no arrastrar plotly al bundle principal.
@@ -153,8 +154,8 @@ export default function App() {
                   <Route path="/codificacion/preguntas/:parent" element={<PreguntaDetalle />} />
                   <Route path="/analitica" element={<AnaliticaPage />} />
                   <Route path="/graficos" element={<GraficosPage />} />
-                  <Route path="/hojas-ruta" element={<HojasRutaPage />} />
-                  <Route path="/calc-muestra" element={<CalcMuestraPage />} />
+                  <Route path="/hojas-ruta" element={<SoloLecturaDelDiseno><HojasRutaPage /></SoloLecturaDelDiseno>} />
+                  <Route path="/calc-muestra" element={<SoloLecturaDelDiseno><CalcMuestraPage /></SoloLecturaDelDiseno>} />
                   {/* ADR 0124: el Planner y la Bitácora ya no son módulo; sus enlaces abren la
                       Ficha del estudio sobre el Home. */}
                   <Route path="/planner" element={<Navigate to="/?panel=estudio" replace />} />
