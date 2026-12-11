@@ -58,6 +58,10 @@ export type RondaDeSupervisionApi = {
   publicada: { en: string; pestana: string; spreadsheet_id: string; filas: number } | null;
   /** Última lectura de su pestaña «Ronda N»: `leida`, `pestana_borrada` o `sin_pestana`. */
   resultados: { estado: string; leido_el: string; pestana: string } | null;
+  /** La campaña telefónica de Material de la ronda ("" si no la trae). */
+  corte_campana: string;
+  /** Multiactor: el público de la ronda; "" en el telefónico. */
+  publico: string;
 };
 
 function numeroONulo(valor: unknown): number | null {
@@ -119,6 +123,8 @@ export function normalizarRondasDeSupervision(raw: unknown): RondaDeSupervisionA
       resultados: leida && textoDe(leida.estado) ? {
         estado: textoDe(leida.estado), leido_el: textoDe(leida.leido_el), pestana: textoDe(leida.pestana),
       } : null,
+      corte_campana: textoDe(r.corte_campana),
+      publico: textoDe(r.publico),
     }];
   }).sort((a, b) => a.numero - b.numero);
 }
@@ -135,7 +141,7 @@ export async function apiSupervisionRondas() {
  * `talCual`: en un proyecto sin rondas guardadas, guarda la Ronda 1 sin
  * guardar (el sorteo de antes) idéntica.
  */
-export async function apiSupervisionNuevaRonda(payload: { porcentaje?: number | null; agregados?: string[]; semilla?: number; talCual?: boolean }) {
+export async function apiSupervisionNuevaRonda(payload: { porcentaje?: number | null; agregados?: string[]; semilla?: number; talCual?: boolean; publico?: string }) {
   const raw = await handle<{ ok: true; ronda: unknown; rondas: unknown; marcados?: unknown; supervisados?: unknown; state?: MonitoreoState }>(
     await apiFetch("/api/monitoreo/telefonico/supervision/ronda", {
       method: "POST",
@@ -145,6 +151,8 @@ export async function apiSupervisionNuevaRonda(payload: { porcentaje?: number | 
         agregados: payload.agregados ?? [],
         ...(payload.semilla != null ? { semilla: payload.semilla } : {}),
         ...(payload.talCual ? { tal_cual: true } : {}),
+        // Multiactor: cada ronda sale de un público telefónico.
+        ...(payload.publico ? { publico: payload.publico } : {}),
       }),
     }),
   );
@@ -194,12 +202,12 @@ export function normalizarPreviaDeRonda(raw: unknown): PreviaDeRonda | null {
   };
 }
 
-export async function apiSupervisionPreviaRonda(payload: { porcentaje: number; agregados?: string[] }, init?: { signal?: AbortSignal }) {
+export async function apiSupervisionPreviaRonda(payload: { porcentaje: number; agregados?: string[]; publico?: string }, init?: { signal?: AbortSignal }) {
   const raw = await handle<{ ok: true; previa: unknown }>(
     await apiFetch("/api/monitoreo/telefonico/supervision/ronda/previa", {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ porcentaje: payload.porcentaje, agregados: payload.agregados ?? [] }),
+      body: JSON.stringify({ porcentaje: payload.porcentaje, agregados: payload.agregados ?? [], ...(payload.publico ? { publico: payload.publico } : {}) }),
       signal: init?.signal,
     }),
   );
