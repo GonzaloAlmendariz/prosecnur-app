@@ -75,6 +75,12 @@
   if (all(is.na(v))) NA_integer_ else as.integer(sum(v, na.rm = TRUE))
 }
 
+# Efectivas en la plataforma de las UMP que traen intentos declarados por coordinación.
+.mtap_kobo_con_intentos <- function(ump) {
+  con <- vapply(ump, function(u) !is.na(suppressWarnings(as.integer(u$intentos_declarados %||% NA))), logical(1))
+  as.integer(sum(vapply(ump[con], `[[`, 0L, "efectivas_kobo")))
+}
+
 # 2h: el control por encuestador. El encuestador es el PLANIFICADO de la UMP
 # (la llave es su código); el rendimiento es efectivas validadas en Kobo sobre
 # los intentos que declara coordinación, sólo cuando hay intentos declarados.
@@ -95,7 +101,10 @@
       !is.na(u$diferencia_coordinacion) && u$diferencia_coordinacion != 0L
     }, logical(1)))),
     intentos_declarados = intentos,
-    rendimiento = if (is.na(intentos) || intentos <= 0L) NA_real_ else round(kobo / intentos, 4),
+    efectivas_kobo_con_intentos = .mtap_kobo_con_intentos(suyas),
+    # Numerador y denominador de las MISMAS UMP: sólo las que traen intentos declarados. Con
+    # las efectivas de todas sus UMP, un encuestador con una sola UMP transcrita salía al 375 %.
+    rendimiento = if (is.na(intentos) || intentos <= 0L) NA_real_ else round(.mtap_kobo_con_intentos(suyas) / intentos, 4),
     supervision_aprobadas = .mtap_suma(suyas, "supervision_aprobadas"),
     supervision_no_aprobadas = .mtap_suma(suyas, "supervision_no_aprobadas")
   )

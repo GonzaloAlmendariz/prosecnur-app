@@ -60,6 +60,8 @@ export type EncuestadorControlado = {
   efectivasCoordinacion: number | null;
   umpQueNoCuadran: number;
   intentosDeclarados: number | null;
+  /** Efectivas de la plataforma de las UMP que traen intentos declarados: el numerador del rendimiento. */
+  efectivasKoboConIntentos: number;
   /** Efectivas de Kobo sobre intentos declarados, 0–1; `null` sin intentos. */
   rendimiento: number | null;
   supervisionAprobadas: number | null;
@@ -106,6 +108,7 @@ function cifrasDelControl(e: Record<string, unknown>): Omit<EncuestadorControlad
     efectivasCoordinacion: enteroONulo(e.efectivas_coordinacion),
     umpQueNoCuadran: entero(e.ump_que_no_cuadran),
     intentosDeclarados: enteroONulo(e.intentos_declarados),
+    efectivasKoboConIntentos: entero(e.efectivas_kobo_con_intentos ?? e.efectivas_kobo),
     rendimiento: numeroONulo(e.rendimiento),
     supervisionAprobadas: enteroONulo(e.supervision_aprobadas),
     supervisionNoAprobadas: enteroONulo(e.supervision_no_aprobadas),
