@@ -1460,7 +1460,12 @@ ul.acr-sa-puntos:not(.acr-sa-cuerpo) {
   min-height: 0;
 }
 
+/* La franja de cifras no cede alto: en la columna flex, con un detalle de
+ * muchas categorías, se encogía y el detalle le pisaba la última línea
+ * ("de 22,820 personas", el % de la más atrasada). Cede el detalle, que es
+ * dueño de su scroll. */
 .acr-pc-franja {
+  flex: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   align-items: stretch;
