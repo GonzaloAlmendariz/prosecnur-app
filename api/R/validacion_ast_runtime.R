@@ -42,7 +42,9 @@ validation_default_include_flags <- function() {
   # la familia de coherencia relacional del repeat (RC3/RC4/RC5, + RC2 vía el
   # gate de repeat_length). No se atan a toggles legacy — siempre ON
   # (estructurales/informativos).
-  c(out, "repeat_length", "external_dataset", "repeat_relational")
+  # catalog: códigos fuera de la lista de su pregunta (validacion_ast_infer_catalogo.R), siempre ON por decisión
+  # de Gonzalo del 2026-12-10.
+  c(out, "catalog", "repeat_length", "external_dataset", "repeat_relational")
 }
 
 .validation_legacy_bridge_flags <- function(incluir = NULL) {

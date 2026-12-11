@@ -979,6 +979,9 @@ monitoreo_aulas_normalize_plan <- function(plan = list()) {
     # destapado 2026-09-01). Mismo patron que teacher_phone, dos campos abajo.
     sesiones_legibles = get(c("sesiones_legibles", "sesiones_legible"), ""),
     venue = get(c("venue", "aula_fisica", "salon"), ""),
+    # La sede o local de la clase (mismos alias que el marco de Cálculo de muestra). Con ella el reparto de
+    # aplicadores no junta en un mismo día clases de sedes distintas (Gonzalo, 2026-12-11).
+    sede = get(c("sede", "campus", "filial", "local_sede", "sede_campus", "campus_sede"), ""),
     modality = get(c("modality", "modalidad"), ""),
     session_type = get(c("session_type", "tipo_sesion", "tipo_sesión"), ""),
     teacher = get(c("teacher", "docente"), ""),

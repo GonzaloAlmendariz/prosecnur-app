@@ -116,14 +116,14 @@ export function TablaSecciones({ filas, kindDe, abierta, onAlternar, resaltada, 
       title={<span id="xf-res-secciones-titulo">Secciones</span>}
       actions={
         <span className="pulso-xf-res-panel-nota">
-          {/* «Fuera de toda sección» es una fila, no una sección: el conteo cuadra con la cifra de arriba (S14). */}
-          {nSecciones} {nSecciones === 1 ? "sección" : "secciones"}{filas.length > nSecciones ? " y preguntas sueltas" : ""}
+          {/* "Sin sección" es una fila, no una sección: el conteo cuadra con la cifra de arriba (S14). */}
+          {nSecciones} {nSecciones === 1 ? "sección" : "secciones"}{filas.length > nSecciones ? " y preguntas sin sección" : ""}
           {pesadas ? `, ${pesadas} ${pesadas === 1 ? "pesada" : "pesadas"}` : ""}
         </span>
       }
     >
       {filas.length === 0 ? (
-        // Sin filas no hay ni secciones ni preguntas sueltas (esas van en la fila "Fuera de toda sección").
+        // Sin filas no hay ni secciones ni preguntas sueltas (esas van en la fila "Sin sección").
         <EstadoVacio icono={<ChevronRight size={14} />} titulo="El formulario todavía no tiene preguntas" descripcion="Se agregan en el Constructor." />
       ) : (
         <div className="pulso-xf-res-tabla-marco" ref={marcoDeLaTabla} data-qa-scroll-owner="resumen-secciones" tabIndex={0} aria-label="Tabla de secciones">

@@ -20,7 +20,7 @@ import {
   porRevisarEnLaLlave,
 } from "./llaveModel";
 import { CodigoDeLaPersona } from "./CodigoDeLaPersona";
-import { fuentesDeRespuestas } from "./codigoDePersonaModel";
+import { estadoDelCodigo, fuentesDeRespuestas } from "./codigoDePersonaModel";
 import { EquivalenciasDeNombres } from "./EquivalenciasDeNombres";
 import { OrigenDeLaMuestra } from "./OrigenDeLaMuestra";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
@@ -72,7 +72,14 @@ export function LlaveYFiltros({
   tarjetaKobo: ReactNode | ((encabezado: ReactNode) => ReactNode);
   onIrA: (seccion: string, pestana: string) => void;
 }) {
-  const llave = llaveDeclarada(state);
+  const declarada = llaveDeclarada(state);
+  // La columna de las respuestas es la misma que muestra «Pregunta con el código personal»
+  // (declarada, detectada o sugerida): antes aquí salía la lista genérica de la regla
+  // («CodPulso y 7 más») y las dos tarjetas parecían cruzar por columnas distintas.
+  const enUso = fuentesDeRespuestas(state?.sources)
+    .map((fuente) => estadoDelCodigo(fuente, state?.source_metadata?.variables_by_source?.[fuente.id] ?? []).actual)
+    .filter(Boolean);
+  const llave = { ...declarada, respuestas: [...new Set([...enUso, ...declarada.respuestas])] };
   const ejemplos = useMemo(() => ejemplosDeLlave(reports), [reports]);
   const respuestas = useMemo(() => construirRespuestas({ reports, segmento: segmentoDelCorte(reports) }), [reports]);
   const cruce = cruceDeLlave(respuestas);

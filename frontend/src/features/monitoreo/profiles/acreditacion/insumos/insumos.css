@@ -231,7 +231,8 @@
 
 .acr-in-recopiladores {
   border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
+  border-radius: 10px;
+  overflow: hidden;
   background: var(--pulso-surface);
 }
 
@@ -413,6 +414,70 @@
 .acr-in-servicio {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
+}
+
+/* Insumos › Fuentes: público y canal de la encuesta elegida (10 dic 2026). El
+ * público se reasigna aquí; el canal se lee de Material de campo. */
+.acr-in-publico-canal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-3) var(--pulso-space-5);
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  background: var(--pulso-surface);
+}
+
+/* Las secciones del detalle comparten el mismo borde izquierdo. */
+.acr-in-detalle .acr-rp {
+  margin: 0;
+}
+
+.acr-in-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.acr-in-campo-rotulo {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  color: var(--pulso-text-muted);
+}
+
+.acr-in-campo-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  min-width: 0;
+}
+
+.acr-in-campo-control > .pulso-select-trigger,
+.acr-in-campo-control > button[role="combobox"] {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.acr-in-campo-valor {
+  font-weight: 600;
+  color: var(--pulso-text);
+}
+
+.acr-in-campo-valor small {
+  font-weight: var(--pulso-weight-regular);
+  color: var(--pulso-text-muted);
+}
+
+.acr-in-recopiladores .acr-in-alias {
+  min-width: 140px;
+}
+
+@media (max-width: 1100px) {
+  .acr-in-publico-canal {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Mapa M4: en el panel del padrón la llave solo se nombra; se declara en Insumos › Reglas. */

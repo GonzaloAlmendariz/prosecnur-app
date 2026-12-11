@@ -662,6 +662,10 @@ xlsform_editor_validate <- function(survey, choices, settings) {
     )
   }
 
+  # 5b. Lo que el conversor rechaza: tipo desconocido, cálculo vacío, opción
+  #     sin código o repetida (xlsform_editor_validar_conversion.R).
+  diagnostics <- c(diagnostics, xlsform_editor_validar_conversion(survey, choices, settings))
+
   # 6. AST de cada expresión lógica — usamos `odk_parse_to_ast` (Fase 2).
   #    Si el parseo cae al escape hatch raw (degraded_to_raw=TRUE) y el
   #    origen NO es "pulldata" (que se descarta a propósito), emitimos

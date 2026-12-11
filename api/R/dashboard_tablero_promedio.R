@@ -5,9 +5,9 @@
 # cuyas opciones son números (una escala de 1 a 5, de 0 a 10). No es la `media`
 # de una pregunta numérica, que sigue en `.tablero_medida_media`.
 #
-# Dónde. Solo en una pregunta cuya lista de opciones el analista confirmó como
-# escala en Datos (`documento$escalas$confirmadas`, decisión 2 del dueño; la
-# detección de Analítica solo la propone). Si no, E_TABLERO_MEDIDA.
+# Dónde. Solo en una pregunta cuya lista de opciones Analítica tiene por ordinal
+# (`fuente$ordinal_lists`; desde el 2026-12-10 la escala se declara solo allí).
+# Si no, E_TABLERO_MEDIDA.
 #
 # Qué entra. Las opciones de la pregunta (instrumento y base) con código
 # numérico que NO están entre los códigos especiales que Analítica tiene
@@ -124,14 +124,15 @@
   list(n = n_s, valor = valor, estado = est, protege = protege)
 }
 
-#' ¿La lista de opciones es una escala confirmada por el analista? (decisión 2)
+#' ¿La lista de opciones es una escala?
 #'
-#' `fuente$escalas` es `documento$escalas`, que pone quien resuelve con el
-#' documento (`.tablero_resolver_bloques`, la ruta de la consulta suelta). Sin
-#' documento no hay nada confirmado.
+#' Se declara solo en Analítica (decisión de Gonzalo del 2026-12-10, que reemplaza
+#' la confirmación en Datos del Dashboard): es escala la lista que está entre las
+#' listas ordinales efectivas de Analítica, `fuente$ordinal_lists` (declaradas o
+#' detectadas allí). `documento$escalas` ya no decide nada.
 #' @keywords internal
 .tablero_escala_confirmada <- function(fuente, lista) {
-  !is.na(lista) && nzchar(lista) && lista %in% as.character(unlist(fuente$escalas$confirmadas %||% list()))
+  !is.na(lista) && nzchar(lista) && lista %in% as.character(unlist(fuente$ordinal_lists %||% character(0)))
 }
 
 .tablero_admite_promedio <- function(fuente, lista) .tablero_escala_confirmada(fuente, lista)
@@ -151,11 +152,11 @@
       sprintf("'%s' no es una pregunta de una opción: el promedio de escala se calcula sobre sus códigos (para una pregunta numérica usa la medida 'media').", var),
       variable = var, medida = "promedio", tipo = if (is.na(tipo)) NA_character_ else tipo)
   }
-  # Solo en escalas que el analista confirmó en Datos (decisión 2 del dueño).
+  # Solo en escalas: las listas que Analítica tiene por ordinales.
   lista <- .tablero_lista_de(fuente, var)
   if (!.tablero_escala_confirmada(fuente, lista)) {
     .tablero_promedio_error(
-      sprintf("'%s' no es una escala confirmada: su lista de opciones ('%s') no está confirmada como escala en Datos. El promedio solo se calcula en escalas confirmadas.",
+      sprintf("'%s' no es una escala: Analítica no tiene su lista de opciones ('%s') como escala. El promedio solo se calcula en escalas.",
               var, if (is.na(lista)) "" else lista),
       variable = var, medida = "promedio", lista = lista,
       escalas_confirmadas = as.list(as.character(unlist(fuente$escalas$confirmadas %||% list()))))

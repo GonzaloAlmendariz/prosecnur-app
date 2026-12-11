@@ -131,13 +131,15 @@ export function formatSaveStatus(dirty: boolean, lastSavedAt: number | null, now
     return `Cambios sin guardar (último guardado ${formatRelativeTime(lastSavedAt, now)})`;
   }
   if (lastSavedAt == null) return "Sin cambios desde que se abrió";
-  return `Guardado ${formatRelativeTime(lastSavedAt, now)}`;
+  return `Guardado en la biblioteca ${formatRelativeTime(lastSavedAt, now)}. El proyecto se guarda aparte.`;
 }
 
 /** Lo que dice el chip: el mismo par que el proyecto y el Dashboard ("Guardado" y "Sin guardar", 2026-12-09). El
  *  detalle con la hora va en el tooltip (`formatSaveStatus`). */
 export function etiquetaGuardado(dirty: boolean): string {
-  return dirty ? "Sin guardar" : "Guardado";
+  // "en la biblioteca": el editor guarda en la biblioteca del proyecto; el .pulso se guarda aparte y su ficha puede
+  // decir "sin guardar" a la vez (mapa de módulos, 2026-12-10).
+  return dirty ? "Sin guardar" : "Guardado en la biblioteca";
 }
 
 /** Convierte un timestamp ms epoch en frase tipo "hace 4 s" / "hace 2 min". */

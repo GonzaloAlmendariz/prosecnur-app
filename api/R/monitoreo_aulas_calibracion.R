@@ -549,7 +549,11 @@ monitoreo_aulas_avance_sexo_facultad <- function(plan = list(), cuotas = list(),
     factor <- .mac_factor_de_campo(cal, previsto)
     proy_ag_obs <- base + pendiente_ag * factor
     list(
-      faculty = .monitoreo_scalar(celda$faculty %||% "", ""), sex = sx,
+      # Se publica `F`/`M` aunque el marco traiga la palabra (HSUNSA: «MASCULINO»/«FEMENINO»):
+      # la UI sólo lee `F`/`M` y, sin esto, cada facultad salía con dos filas «Sin sexo
+      # declarado». Las claves internas (`acc`) siguen con el valor tal cual.
+      faculty = .monitoreo_scalar(celda$faculty %||% "", ""),
+      sex = if (nzchar(sx) && !is.na(.pulso_sexo_fm(sx))) .pulso_sexo_fm(sx) else sx,
       # **El grano de la celda viaja.** Una celda del EJE no tiene dimensión de
       # sexo, y eso es distinto de no conocerla: sin este campo la UI rotulaba
       # «Sin sexo declarado» donde no hay sexo que declarar. Vacío para las

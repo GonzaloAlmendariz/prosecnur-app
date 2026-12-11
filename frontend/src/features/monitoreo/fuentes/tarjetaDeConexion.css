@@ -317,6 +317,7 @@
 
 .mon-conexion-dato dd {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--pulso-space-2);
   margin: 0;
@@ -326,7 +327,9 @@
 }
 
 .mon-conexion-dato dd .is-cifra {
+  flex: none;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .mon-conexion-dato dd small {

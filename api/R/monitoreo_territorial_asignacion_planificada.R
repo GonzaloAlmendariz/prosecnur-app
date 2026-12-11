@@ -75,6 +75,24 @@
   if (all(is.na(v))) NA_integer_ else as.integer(sum(v, na.rm = TRUE))
 }
 
+# Efectivas en la plataforma de las UMP que traen intentos declarados por coordinación.
+.mtap_kobo_con_intentos <- function(ump) {
+  con <- vapply(ump, function(u) !is.na(suppressWarnings(as.integer(u$intentos_declarados %||% NA))), logical(1))
+  as.integer(sum(vapply(ump[con], `[[`, 0L, "efectivas_kobo")))
+}
+
+# Desglose del registro del coordinador: lo declarado por código de resultado
+# (desocupada, rechazo, nadie en casa…) sumado sobre las UMP del grupo. Lista
+# con nombre de código; vacía si ninguna UMP trae conteos.
+.mtap_suma_conteos <- function(ump) {
+  out <- list()
+  for (u in ump) for (k in names(u$conteos %||% list())) {
+    v <- suppressWarnings(as.integer(.monitoreo_scalar(u$conteos[[k]], NA)))
+    if (!is.na(v)) out[[k]] <- (out[[k]] %||% 0L) + v
+  }
+  if (length(out)) out else structure(list(), names = character(0))
+}
+
 # 2h: el control por encuestador. El encuestador es el PLANIFICADO de la UMP
 # (la llave es su código); el rendimiento es efectivas validadas en Kobo sobre
 # los intentos que declara coordinación, sólo cuando hay intentos declarados.
@@ -95,9 +113,13 @@
       !is.na(u$diferencia_coordinacion) && u$diferencia_coordinacion != 0L
     }, logical(1)))),
     intentos_declarados = intentos,
-    rendimiento = if (is.na(intentos) || intentos <= 0L) NA_real_ else round(kobo / intentos, 4),
+    efectivas_kobo_con_intentos = .mtap_kobo_con_intentos(suyas),
+    # Numerador y denominador de las MISMAS UMP: sólo las que traen intentos declarados. Con
+    # las efectivas de todas sus UMP, un encuestador con una sola UMP transcrita salía al 375 %.
+    rendimiento = if (is.na(intentos) || intentos <= 0L) NA_real_ else round(.mtap_kobo_con_intentos(suyas) / intentos, 4),
     supervision_aprobadas = .mtap_suma(suyas, "supervision_aprobadas"),
-    supervision_no_aprobadas = .mtap_suma(suyas, "supervision_no_aprobadas")
+    supervision_no_aprobadas = .mtap_suma(suyas, "supervision_no_aprobadas"),
+    conteos = .mtap_suma_conteos(suyas)
   )
 }
 
@@ -164,9 +186,12 @@ monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, 
   declarado <- list()
   # P2: los códigos del catálogo del estudio que cuentan como efectiva.
   codigos_efectiva <- character(0)
+  # La manzana no elegible (el 99) se declara pero no es un intento (Gonzalo, 2026-12-11).
+  codigos_manzana <- "99"
   if (is.list(estados) && !isTRUE(estados$stale) && !isTRUE(estados$desactualizada)) {
     for (c in estados$codigos %||% list()) {
       if (identical(.monitoreo_scalar(c$grupo, ""), "efectiva")) codigos_efectiva <- c(codigos_efectiva, .monitoreo_scalar(c$codigo, ""))
+      if (identical(.monitoreo_scalar(c$grupo, ""), "manzana")) codigos_manzana <- union(codigos_manzana, .monitoreo_scalar(c$codigo, ""))
     }
     for (u in estados$unidades %||% list()) {
       id_u <- .monitoreo_scalar(u$id_manzana, "")
@@ -218,8 +243,9 @@ monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, 
       sum(vapply(por_celda, function(v) suppressWarnings(as.integer(.monitoreo_scalar(v, 0L))), integer(1)), na.rm = TRUE)
     } else NA_integer_
     sup <- d$supervision %||% list()
+    de_intento <- conteos[setdiff(names(conteos), codigos_manzana)]
     intentos <- if (length(conteos)) {
-      sum(vapply(conteos, function(v) suppressWarnings(as.integer(.monitoreo_scalar(v, 0L))), integer(1)), na.rm = TRUE)
+      sum(vapply(de_intento, function(v) suppressWarnings(as.integer(.monitoreo_scalar(v, 0L))), integer(1)), na.rm = TRUE)
     } else NA_integer_
     list(
       id_manzana = id,
@@ -250,7 +276,8 @@ monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, 
       se_reemplaza = .monitoreo_scalar(d$se_reemplaza, ""),
       supervision_aprobadas = suppressWarnings(as.integer(.monitoreo_scalar(sup$aprobadas, NA))),
       supervision_no_aprobadas = suppressWarnings(as.integer(.monitoreo_scalar(sup$no_aprobadas, NA))),
-      intentos_declarados = intentos
+      intentos_declarados = intentos,
+      conteos = if (length(conteos)) conteos else structure(list(), names = character(0))
     )
   })
 
@@ -288,7 +315,10 @@ monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, 
     por_ump = por_ump,
     avisos = avisos,
     por_encuestador = por_encuestador,
-    por_region = .mtap_por_region(por_ump)
+    por_region = .mtap_por_region(por_ump),
+    # El catálogo con que se rotula el desglose por código (collection_territorial_formatos.R).
+    codigos = lapply(if (is.list(estados)) estados$codigos %||% list() else list(), function(k) list(
+      codigo = .monitoreo_scalar(k$codigo, ""), rotulo = .monitoreo_scalar(k$rotulo, ""), grupo = .monitoreo_scalar(k$grupo, "")))
   ))
 }
 

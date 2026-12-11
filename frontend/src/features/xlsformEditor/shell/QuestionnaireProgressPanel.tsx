@@ -124,7 +124,7 @@ function buildSectionViews(structure: BuilderStructure): SectionView[] {
     views.push({
       id: "root",
       rowIndex: null,
-      label: "Inicio del formulario",
+      label: "Sin sección",
       name: "root",
       depth: 0,
       kind: "root",

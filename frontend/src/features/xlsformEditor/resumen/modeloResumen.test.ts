@@ -110,7 +110,7 @@ describe("resumen del formulario", () => {
 
   test("las preguntas fuera de toda sección tienen su propia fila", () => {
     const conRaiz = resumirFormulario(estructura([nodo(1, "root", "text"), ...outline], [seccion("s1", "Pag1", 1), seccion("s2", "Pag2", 5)]), catalogos);
-    expect(conRaiz.filasSecciones[0]).toMatchObject({ id: "root", rotulo: "Fuera de toda sección", preguntas: 1 });
+    expect(conRaiz.filasSecciones[0]).toMatchObject({ id: "root", rotulo: "Sin sección", preguntas: 1 });
   });
 
   test("ordenar: primero de mayor a menor en columnas numéricas; el empate respeta el orden del formulario", () => {
@@ -207,7 +207,7 @@ describe("qué falta para publicar e imprimir", () => {
 });
 
 describe("S14: cifras que cuadran y eje legible", () => {
-  test('los automáticos (inicio, fin) no son preguntas ni suman tiempo, y no abren "Fuera de toda sección"', () => {
+  test('los automáticos (inicio, fin) no son preguntas ni suman tiempo, y no abren "Sin sección"', () => {
     const outline = [
       nodo(0, "root", "start", { name: "start", label: "" }),
       nodo(1, "root", "end", { name: "end", label: "" }),

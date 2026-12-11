@@ -26,6 +26,8 @@ export type SeccionDeProcesamiento = {
 
 export function seccionesDeProcesamiento(
   state: SessionState | null | undefined,
+  /** Preguntas marcadas que Codificar cuenta sin terminar; `null` si no se contaron (pendientesDeCodificar.ts). */
+  codificarFaltan: number | null = null,
 ): SeccionDeProcesamiento[] {
   const hasXlsform = !!state?.xlsform;
   const hasData = !!state?.data;
@@ -44,8 +46,13 @@ export function seccionesDeProcesamiento(
       to: "/codificacion",
       n: 3,
       label: "Codificación",
-      done: !!state?.codif_aplicado,
+      // Con preguntas sin terminar, la barra dice lo mismo que la pestaña Codificar ("En curso"), aunque la base
+      // ya se haya aplicado.
+      done: !!state?.codif_aplicado && !codificarFaltan,
       blockedReason: hasXlsform && hasData ? undefined : "Bloqueada: completa carga y consolidación.",
+      faltaReason: codificarFaltan
+        ? `${codificarFaltan === 1 ? "1 pregunta" : `${codificarFaltan} preguntas`} por terminar en Codificar.`
+        : undefined,
     },
     {
       to: "/analitica",

@@ -1374,17 +1374,14 @@ TABLERO_TOPE_VARIABLES <- 2L
 #' ¿La lista de opciones se pinta como escala?
 #'
 #' La regla de la app (`listasDeLaFuente` de
-#' `frontend/src/features/dashboard/tablero/modelo/paletas.ts`): confirmada por el
-#' analista en Datos o detectada por Analítica (`fuente$ordinal_lists`) y no
-#' descartada. Solo decide el color y la marca de opción no sustantiva; el
-#' promedio sigue pidiendo la confirmación (`.tablero_escala_confirmada`). NA sin
-#' lista. Un test compara la regla con el frontend.
+#' `frontend/src/features/dashboard/tablero/modelo/paletas.ts`): la misma que el
+#' promedio, la lista es escala si Analítica la tiene por ordinal
+#' (`.tablero_escala_confirmada`). NA sin lista. Un test compara la regla con el
+#' frontend.
 #' @keywords internal
 .tablero_escala_pintada <- function(fuente, lista) {
   if (length(lista) != 1L || is.na(lista) || !nzchar(lista)) return(NA)
-  descartadas <- as.character(unlist(fuente$escalas$descartadas %||% list()))
-  .tablero_escala_confirmada(fuente, lista) ||
-    (lista %in% as.character(fuente$ordinal_lists %||% character(0)) && !lista %in% descartadas)
+  .tablero_escala_confirmada(fuente, lista)
 }
 
 #' Opciones no sustantivas de una pregunta (residuales de una escala)
@@ -1552,7 +1549,7 @@ TABLERO_TOPE_VARIABLES <- 2L
       bateria = bateria[[i]],
       lista = lista,
       # Lo que propone Analítica (sus listas ordinales efectivas) y lo que confirmó el
-      # analista en Datos (`documento$escalas`); `ordinal` es lo confirmado.
+      # analista en Datos antes del 2026-12-10; hoy las dos salen de Analítica (`.tablero_escala_confirmada`).
       escala_detectada = if (is.na(lista)) NA else lista %in% as.character(fuente$ordinal_lists %||% character(0)),
       escala_confirmada = if (is.na(lista)) NA else .tablero_escala_confirmada(fuente, lista),
       ordinal = if (is.na(lista)) NA else .tablero_escala_confirmada(fuente, lista),

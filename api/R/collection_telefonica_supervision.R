@@ -447,6 +447,7 @@ collection_telefonica_supervision_sheets <- function(sid, campaign_id = NULL, co
   barrido_id <- .mts_barrido_id(x$s)
   pedido <- .monitoreo_extract_spreadsheet_id(.mtf_txt(enlace))
   if (identical(x$cfg$libro, "dentro")) {
+    .mba_frenar_escritura(x$s, "Con ese barrido, la base de supervisión va en un libro aparte.")
     if (nzchar(pedido) && !identical(pedido, barrido_id)) {
       stop_api(422, "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA",
                "Con la base dentro del libro de la ronda, la pestaña va en el Sheets del barrido y no en otro documento.",

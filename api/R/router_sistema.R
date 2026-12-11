@@ -652,6 +652,8 @@ mount_sistema <- function(pr) {
         # D6: la base que lee Analítica ("panel" o "" para las mediciones).
         analitica_base_derivada = as.character(s$analitica_base_derivada %||% "")[1],
         analitica_ficha_tecnica_ok = isTRUE(s$analitica_ficha_tecnica_ok),
+        # Analítica › Entrega: lo que ya está en Entregables/Procesamiento junto al .pulso (entregables_en_carpeta.R).
+        entregables_en_carpeta = tryCatch(.entregables_en_carpeta(s), error = function(e) structure(list(), names = character(0))),
         analitica_fuente = s$analitica_fuente %||% NA_character_,
         analitica_fuente_detalle = list(
           actual = s$analitica_fuente %||% NA_character_,

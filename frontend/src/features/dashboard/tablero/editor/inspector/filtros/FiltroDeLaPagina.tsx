@@ -20,6 +20,7 @@ import { Casilla } from "../Casilla";
 import { opciones } from "../Estantes";
 import { conEscalasConfirmadas, preguntasConCategorias } from "../modeloInspector";
 import { filtroDePaginaPosible } from "./modeloFiltros";
+import { escalasDeAnalitica } from "../../../modelo/operaciones";
 
 const SIN = "__sin";
 const OPCION_SIN_FILTRO: OpcionDePregunta = { valor: SIN, rotulo: "Sin filtro" };
@@ -29,7 +30,7 @@ export function FiltroDeLaPagina({ tablero, pagina }: { tablero: Tablero; pagina
   const base = baseDePagina(tablero, pagina, activa);
   const fuente = useFuenteDeBase(base);
   const capas = useCapas(tablero, base);
-  const variables = useMemo(() => conEscalasConfirmadas(fuente?.variables ?? [], capas.escalas), [fuente, capas.escalas]);
+  const variables = useMemo(() => conEscalasConfirmadas(fuente?.variables ?? [], escalasDeAnalitica(fuente)), [fuente]);
   const candidatas = preguntasConCategorias(variables).filter((v) => !capas.excluidas.includes(v.variable));
   const deFiltro = opciones(candidatas, capas.rotulos, (v) => filtroDePaginaPosible(pagina, v));
   const filtro = pagina.filtro;

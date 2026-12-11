@@ -467,6 +467,12 @@
 # es `if (is.null(a) || (length(a) == 1 && is.na(a))) b else a`, y con una
 # estructura de mas de un elemento el `is.na` truena en coercion a logical(1).
 .overview_instrumento_vinculado <- function(s) {
+  # Después de codificar, el Home cuenta el formulario recibido, no el codificado (D1, 2026-12-10).
+  primera <- names((s$estudio %||% list())$bases %||% list())[1]
+  if (!is.null(primera) && !is.na(primera)) {
+    recibido <- .estudio_instrumento_recibido(s, primera)
+    if (is.list(recibido)) return(recibido)
+  }
   fuentes <- s$rp_inst_sources
   if (is.list(fuentes) && length(fuentes) > 0L && is.list(fuentes[[1L]])) return(fuentes[[1L]])
   if (is.list(s$rp_inst)) return(s$rp_inst)

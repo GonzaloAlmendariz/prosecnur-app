@@ -8,6 +8,8 @@ import { type AsyncJobStart, type CamposDeEntregable, camposDeEntregable, jobRes
 import { normalizeShareArray } from "./graficos";
 import { normalizeCargaReviewOpcionesSinLeer, type CargaReviewOpcionesSinLeer } from "./cargaReviewOpcionesSinLeer";
 export type { CargaReviewOpcionSinLeer, CargaReviewOpcionesSinLeer } from "./cargaReviewOpcionesSinLeer";
+import { normalizeCargaReviewCodigosFuera, type CargaReviewCodigosFuera } from "./cargaReviewCodigosFuera";
+export type { CargaReviewCodigoFuera, CargaReviewCodigosFuera } from "./cargaReviewCodigosFuera";
 import { normalizeDatoPersonal, type DatoPersonal } from "./reconciliacionDatoPersonal";
 import { normalizeCargaReviewPropias, type CargaReviewPropias } from "./cargaReviewPropias";
 export type { CargaReviewPropia, CargaReviewPropias } from "./cargaReviewPropias";
@@ -2375,6 +2377,8 @@ export type CargaReviewPayload = {
   fuentes: CargaReviewFuentes | null;
   /** Columnas de opción múltiple que no se pudieron leer; `null` si no hay. */
   opciones_sin_leer: CargaReviewOpcionesSinLeer | null;
+  /** Códigos que la lista de su pregunta no tiene; `null` si el motor no pudo leer el instrumento. */
+  codigos_fuera: CargaReviewCodigosFuera | null;
   ready: boolean;
 };
 
@@ -2612,6 +2616,7 @@ function normalizeCargaReviewPayload(raw: unknown): CargaReviewPayload {
     orden_editor: normalizeCargaReviewOrdenEditor(root.orden_editor),
     fuentes: normalizeCargaReviewFuentes(root.fuentes),
     opciones_sin_leer: normalizeCargaReviewOpcionesSinLeer(root.opciones_sin_leer),
+    codigos_fuera: normalizeCargaReviewCodigosFuera(root.codigos_fuera),
     // Las columnas fuera del formulario no impiden seguir (decisión de Gonzalo del 2026-12-08).
     ready: reviewBoolean(root.ready)
       && !incompatible

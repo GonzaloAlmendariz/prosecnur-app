@@ -34,6 +34,7 @@ import type { FuenteDelRegistro } from "./useRegistroDeCampanas";
 import "./campanas.css";
 import "./listaDeCampanas.css";
 import "../correos/correosIconos.css";
+import "../styles/botonesPlanos.css";
 
 /** `alAbrir` deja lista la vista de destino antes de navegar (p. ej. el tipo preelegido del diálogo de nueva campaña). */
 export type AvisoDeLaLista = { tono: "ok" | "error"; texto: string; enlace?: { href: string; texto: string; alAbrir?: () => void } };

@@ -13,7 +13,7 @@ describe("textos de la pestaña Láminas", () => {
 
   it("«Como el informe (…)» sin paréntesis anidados", () => {
     expect(rotuloHeredado("mismo_actor_escala")).toBe("por pregunta");
-    expect(rotuloHeredado("automatico")).toBe("una figura por tema");
+    expect(rotuloHeredado("automatico")).toBe("por tema si tiene temas");
     expect(rotuloHeredado("un_grafico")).toBe("un gráfico");
     for (const m of ["mismo_actor_escala", "automatico", "un_grafico", "por_tema", "por_barra", "un_grafico_mismo_publico"] as const) {
       expect(rotuloHeredado(m)).not.toMatch(/[()]/);

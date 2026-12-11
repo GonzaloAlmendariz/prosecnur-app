@@ -8,7 +8,8 @@ import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import { DialogoDeAnulacion, PANEL_ANULAR } from "./DialogoDeAnulacion";
 import { construirEquipo, estadoDeExcepcion, rotuloDeDistritos, type FilaDeEquipo } from "./equipoModel";
-import { controlDeCoordinacion, reportePorRegion, type ControlDeCodigo } from "./coordinacionModelo";
+import { controlDeCoordinacion, desgloseDelRegistro, reportePorRegion, type ControlDeCodigo } from "./coordinacionModelo";
+import { ResultadosDeLasVisitas } from "./ResultadosDeLasVisitas";
 import { ReportePorRegion } from "./ReportePorRegion";
 import { useAsignacionPlanificada } from "../avance/useAsignacionPlanificada";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
@@ -42,6 +43,7 @@ function EquipoTabImpl({
   const asignacion = useAsignacionPlanificada(phase);
   const coordinacion = useMemo(() => controlDeCoordinacion(asignacion), [asignacion]);
   const porRegion = useMemo(() => reportePorRegion(asignacion), [asignacion]);
+  const desglose = useMemo(() => desgloseDelRegistro(asignacion), [asignacion]);
   const [foco, escribirFoco] = useFocoMonitoreo();
   const anular = usePanelDireccionable(PANEL_ANULAR);
   const elegida = modelo.filas.find((fila) => fila.codigo === String(foco ?? "").toUpperCase()) ?? null;
@@ -88,6 +90,7 @@ function EquipoTabImpl({
           <p className="mon-eq-coordinacion" data-tono={coordinacion.hayAlerta ? "aviso" : "ok"} role="status">{coordinacion.resumen}</p>
         ) : null}
         <ReportePorRegion filas={porRegion} />
+        <ResultadosDeLasVisitas desglose={desglose} />
         <div className="mon-eq-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Equipo por código, con desplazamiento">
           <table className="mon-eq-tabla">
             <thead>

@@ -25,6 +25,12 @@ describe("rutas de la selección", () => {
     expect(estados.get("c")).toBe("error");
   });
 
+  it("con numeración global, los distritos siguen la numeración de las hojas y no el nombre", () => {
+    const globales = [t("x", "150103", "ATE", 8), t("y", "150101", "LIMA", 1), t("z", "150110", "COMAS", 23)];
+    const g = rutasPorDistrito(globales, [], new Map(), { soloPorRevisar: false, busqueda: "" });
+    expect(g.map((x) => x.distrito)).toEqual(["LIMA", "ATE", "COMAS"]);
+  });
+
   it("agrupa por distrito en orden alfabético y ordena por número de hoja", () => {
     const g = rutasPorDistrito(titulares, reemplazos, estados, { soloPorRevisar: false, busqueda: "" });
     expect(g.map((x) => x.distrito)).toEqual(["ATE", "CHORRILLOS"]);

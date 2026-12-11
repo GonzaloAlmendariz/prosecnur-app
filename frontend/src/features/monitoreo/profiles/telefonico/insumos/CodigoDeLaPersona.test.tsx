@@ -50,3 +50,15 @@ describe("pregunta con el código de la persona", () => {
     expect(html).toContain("Hoy cruzan 0 de 360 envíos válidos.");
   });
 });
+
+describe("Cruce por código personal nombra la misma pregunta", () => {
+  it("la columna en las respuestas es la pregunta en uso, no la lista genérica de la regla", async () => {
+    const { LlaveYFiltros: Llave } = await import("./Llave");
+    const st = { ...estado(KOBO), config: { monitoreo_profile: { key_rules: { response_fields: ["CodPulso", "Cod Pulso"] } } } } as unknown as MonitoreoState;
+    const html = renderToStaticMarkup(
+      <Llave reports={{ sheets: [] } as never} state={st} filtro={null} tarjetaKobo={null} onIrA={() => {}} />,
+    ).replace(/<!-- -->/g, "");
+    const cruce = html.slice(html.indexOf("Cruce por código personal"));
+    expect(cruce).toContain('<data value="intro/Intro01">intro/Intro01</data>');
+  });
+});

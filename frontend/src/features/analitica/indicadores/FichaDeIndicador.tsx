@@ -97,7 +97,10 @@ export function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: Resum
       {t.margen !== null ? (
         <Dato rotulo="Margen de error (95 %)">
           <span title={resumen.pie.find((p) => p.startsWith("Margen")) ?? undefined}>
-            {"± "}{ind.tipo === "porcentaje" || ind.tipo === "neto" ? `${formatoNumero(t.margen, decimalesDe(ind, resumen))} puntos` : cifraConUnidad(ind, t.margen, resumen)}
+            {"± "}{ind.tipo === "porcentaje" || ind.tipo === "neto"
+              // El margen de un porcentaje va en pp, como en Cálculo de muestra y Hojas de ruta; el neto ya se mide en puntos.
+              ? `${formatoNumero(t.margen, decimalesDe(ind, resumen))} ${ind.tipo === "porcentaje" ? "pp" : "puntos"}`
+              : cifraConUnidad(ind, t.margen, resumen)}
             {t.nEfectivo !== null && resumen.ponderado ? ` (n efectivo ${formatoNumero(t.nEfectivo, 0)})` : ""}
           </span>
         </Dato>

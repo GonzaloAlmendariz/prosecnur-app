@@ -32,7 +32,7 @@ describe("el riel de Procesamiento separa faltar de estar bloqueada", () => {
   });
 
   test("el riel toma sus secciones del módulo compartido", () => {
-    expect(layout).toMatch(/return seccionesDeProcesamiento\(state\);/);
+    expect(layout).toMatch(/return seccionesDeProcesamiento\(state, codificarFaltan\);/);
   });
 
   test("lo que falta viaja por su propio campo", () => {

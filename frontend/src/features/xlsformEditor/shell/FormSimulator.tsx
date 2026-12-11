@@ -319,6 +319,8 @@ export function FormSimulator({
         ),
     [pages, nodeState],
   );
+  // La cifra de Probar: preguntas que se muestran con las respuestas dadas, no las de la cabecera (una condicional
+  // oculta no cuenta). El rótulo lo dice (mapa de módulos, 2026-12-10).
   const answeredCount = visibleQuestions.filter((node) =>
     hasAnswer(contexto[node.name]),
   ).length;
@@ -562,7 +564,7 @@ export function FormSimulator({
     >
       <CabeceraDePestana
         pestana="probar"
-        chips={[{ id: "respondidas", valor: answeredCount, base: visibleQuestions.length, label: "respondidas", rank: 1 }]}
+        chips={[{ id: "respondidas", valor: answeredCount, base: visibleQuestions.length, label: "respondidas de las que se muestran", rank: 1 }]}
         control={<div className="pulso-graph-header-right">
           {currentPage ? (
             <AccesosPaneles abierto={panelAbierto} respondidas={respondidas.length}

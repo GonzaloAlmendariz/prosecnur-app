@@ -15,6 +15,7 @@ import {
   SECUENCIA,
   tipoDePartida,
 } from "./paletas";
+import { escalasDeAnalitica } from "./operaciones";
 import type { VariableDeFuente } from "./tipos";
 
 const FRECUENCIA = ["No la uso", "Algunas veces al mes", "Uno o dos días por semana", "Tres o más días a la semana", "Todos los días, en momentos puntuales", "Todos los días, a lo largo del día"];
@@ -36,7 +37,7 @@ describe("paleta de partida de una frecuencia", () => {
     expect(tipoDePartida(true, 5, false)).toBe("escala");
     expect(tipoDePartida(false, 6, false)).toBe("tablero");
     const fuente = { variables: [variable("B8_1_1", "escala_frecuencia", FRECUENCIA, false), variable("C1_1", "escala_percepcion", ACUERDO, true)] };
-    const [frecuencia, acuerdo] = listasDeLaFuente(fuente, { confirmadas: [], descartadas: [] });
+    const [frecuencia, acuerdo] = listasDeLaFuente(fuente, escalasDeAnalitica(fuente));
     expect(frecuencia.ordinal).toBe(true);
     expect(acuerdo.escala).toBe(true);
     expect(acuerdo.ordinal).toBe(false);
@@ -73,7 +74,7 @@ describe("paleta de partida de un nivel educativo (ítem 20 del checklist del ta
     expect(esListaDeNivelEducativo(opciones(["Mi madre", "Mi padre", "Otra persona"]))).toBe(false);
     expect(esListaDeNivelEducativo(opciones(ACUERDO))).toBe(false);
     const fuente = { variables: [variable("F3", "nivel_edu", EDUCACION, false), variable("F4", "nivel_edu_esc", EDUCACION, true)] };
-    const [sinMarca, conMarca] = listasDeLaFuente(fuente, { confirmadas: [], descartadas: [] });
+    const [sinMarca, conMarca] = listasDeLaFuente(fuente, escalasDeAnalitica(fuente));
     for (const l of [sinMarca, conMarca]) {
       expect(l.ordinal).toBe(true);
       const hex = Object.values(coloresDeLista({}, l.lista, l.opciones, l.escala, l.ordinal)).map((c) => c.hex);

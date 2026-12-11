@@ -242,6 +242,16 @@ describe("cifras", () => {
     const g = gruposDeDecisiones({ aplicadas: c.decisiones_aplicadas!, cadena: c.cadena_casos, elementos: [] });
     expect(g[0].filas[1].nota).toBe("2 casos que también excluye ya los excluyó una decisión anterior.");
   });
+
+  it("una decisión que vacía valores y no cambió ninguno explica por qué queda en Sin cambios", () => {
+    const c = cierre({
+      decisiones: [{ ...DECISIONES[1], decision_id: "PD_C", efecto: "sin_cambios", n_celdas_cambiadas: 0, n_casos_revisados: 1 }],
+      grupos: [{ efecto: "sin_cambios", n_decisiones: 1, cifra: 1, unidad: "revisiones de casos" }],
+    });
+    const g = gruposDeDecisiones({ aplicadas: c.decisiones_aplicadas!, cadena: c.cadena_casos, elementos: [] });
+    expect(g[0].titulo).toBe("Sin cambios");
+    expect(g[0].filas[0].nota).toMatch(/^No cambió ningún valor/);
+  });
 });
 
 describe("lista y archivos", () => {

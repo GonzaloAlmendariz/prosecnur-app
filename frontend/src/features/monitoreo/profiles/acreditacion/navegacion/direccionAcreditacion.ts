@@ -25,7 +25,6 @@ export type { VistaInterna };
 const TABLA: readonly EntradaDeTabla<SeccionAcreditacion>[] = [
   entrada("insumos", "publicos", null, { seccion: "fuentes", pestana: "actores" }),
   entrada("insumos", "fuentes", null, { seccion: "fuentes", pestana: "fuentes" }, "Fuentes"),
-  entrada("insumos", "fuentes", "recopiladores", { seccion: "fuentes", pestana: "recopiladores" }, "Recopiladores"),
   entrada("insumos", "reglas", null, { seccion: "telefonico", pestana: "estados" }),
   entrada("modelo", "metas", null, { seccion: "modelo", pestana: "estructura" }),
   // Modelo › Cuotas (M2) se monta sobre la clave interna `resumen`, que el modo
@@ -74,6 +73,9 @@ const tabla = crearTablaDeDirecciones<SeccionAcreditacion>({
       `fuentes/${clave}`,
       { seccion: "fuentes", pestana: resolverPestanaDeFuentes(clave) },
     ])),
+    // Los recopiladores viven en la tarjeta de cada encuesta de Insumos › Fuentes:
+    // la sub-vista aparte repetía la tabla con el estilo anterior (10 dic 2026).
+    "fuentes/recopiladores": { seccion: "fuentes", pestana: "fuentes" },
   },
   internaPorDefecto: {
     fuentes: { seccion: "fuentes", pestana: "actores" },

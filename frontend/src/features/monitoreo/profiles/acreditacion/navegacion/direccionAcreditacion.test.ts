@@ -55,7 +55,8 @@ describe("dirección pública de Acreditación", () => {
 
   it("las sub-vistas se piden con `panel`", () => {
     expect(vistaPedida(pedida("control", "barrido", "ritmo"))).toEqual({ seccion: "telefonico", pestana: "dia" });
-    expect(vistaPedida(pedida("insumos", "fuentes", "recopiladores"))).toEqual({ seccion: "fuentes", pestana: "recopiladores" });
+    // Los recopiladores ya no son sub-vista: la dirección vieja cae en Fuentes.
+    expect(vistaPedida(pedida("insumos", "fuentes", "recopiladores"))).toEqual({ seccion: "fuentes", pestana: "fuentes" });
     expect(direccionDeVista({ seccion: "avance", pestana: "detalle" })).toEqual({ seccion: "avance", pestana: "cuotas", panel: "detalle" });
   });
 

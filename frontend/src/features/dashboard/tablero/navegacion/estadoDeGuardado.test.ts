@@ -8,7 +8,7 @@ describe("un solo estado de guardado en la barra (E17)", () => {
   });
 
   it("con el proyecto sin guardar dice lo mismo que la ficha del proyecto, aunque el tablero ya esté en la sesión", () => {
-    expect(estadoEnLaBarra("guardado", true).texto).toBe("Sin guardar");
+    expect(estadoEnLaBarra("guardado", true).texto).toBe("Sin guardar en el proyecto");
   });
 
   it("un cambio que todavía va camino de la sesión también está sin guardar", () => {

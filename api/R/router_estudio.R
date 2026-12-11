@@ -956,9 +956,10 @@
   list(
     nombre          = meta$nombre,
     xlsform_file_id = meta$xlsform_file_id,
-    xlsform_file_name = .estudio_file_payload(s, meta$xlsform_file_id)$filename,
+    # El nombre que ve Carga es el del archivo recibido, no el del adaptado por Codificación (D1).
+    xlsform_file_name = .estudio_file_payload(s, .estudio_base_recibida_fid(s, meta, "xlsform"))$filename,
     data_file_id    = meta$data_file_id,
-    data_file_name  = .estudio_file_payload(s, meta$data_file_id)$filename,
+    data_file_name  = .estudio_file_payload(s, .estudio_base_recibida_fid(s, meta, "data"))$filename,
     data_ext        = meta$data_ext,
     n_filas         = meta$n_filas,
     n_columnas      = meta$n_columnas,

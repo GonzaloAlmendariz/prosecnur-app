@@ -366,9 +366,12 @@ test_that("un grupo oculto con filtro no se despeja como total menos las demás 
   expect_identical(fugas, character(0))
 })
 
-test_that("un extremo de escala exige la lista confirmada; Otros y las uniones no (decisión 2, acnur_acg)", {
+test_that("un extremo de escala exige que Analítica tenga la lista por ordinal; Otros y las uniones no (acnur_acg)", {
   sid <- .tg_abrir()
+  # La escala se declara solo en Analítica (decisión de Gonzalo del 2026-12-10): sin la lista entre sus ordinales,
+  # no hay extremos.
   sin <- .tablero_fuente(sid)
+  sin$ordinal_lists <- setdiff(as.character(sin$ordinal_lists), "likert")
   ext <- .tg_agrupaciones(A7_trust = list(.tg_grupo("favorable", c("4", "5"))))
   e <- .tg_error(.tg_frecuencia(sin, "A7_trust", ext))
   expect_s3_class(e, "api_error")
@@ -377,8 +380,8 @@ test_that("un extremo de escala exige la lista confirmada; Otros y las uniones n
   expect_identical(e$details$lista, "likert")
   # Al publicar también.
   expect_identical(.tg_error(.tablero_agrupaciones_validar(sin, ext))$code, "E_TABLERO_CONSULTA")
-  # Confirmada, se calcula; "Otros" no la necesita.
-  expect_identical(.tg_frecuencia(.t_fuente(sid), "A7_trust", ext)$grupos[[1]]$codigo, "favorable")
+  # Ordinal en Analítica, se calcula; "Otros" no la necesita.
+  expect_identical(.tg_frecuencia(.tablero_fuente(sid), "A7_trust", ext)$grupos[[1]]$codigo, "favorable")
   otros <- .tg_agrupaciones(M4_employment = list(.tg_grupo("_otros", c("98", "99"))))
   expect_identical(.tg_frecuencia(sin, "M4_employment", otros)$grupos[[1]]$codigo, "_otros")
 })

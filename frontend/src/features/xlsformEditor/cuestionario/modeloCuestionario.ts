@@ -168,7 +168,7 @@ export function rotuloDeIndice(seccion: Pick<SeccionDoc, "rotulo" | "name">): st
 }
 
 const PREGUNTA_INICIAL: SeccionDoc = {
-  clave: "inicio", name: "", rotulo: "Inicio del formulario", fila: -1, sinTitulo: false, repite: false, condicion: null, preguntas: 0, segundos: 0, conCondicion: 0, bloques: [],
+  clave: "inicio", name: "", rotulo: "Sin sección", fila: -1, sinTitulo: false, repite: false, condicion: null, preguntas: 0, segundos: 0, conCondicion: 0, bloques: [],
 };
 
 export function armarDocumento(
@@ -279,13 +279,23 @@ export function armarDocumento(
 
   const secciones: SeccionDoc[] = [];
   let actual: SeccionDoc = { ...PREGUNTA_INICIAL, bloques: [] };
+  let enRaiz = true;
   const cerrar = () => { if (actual.bloques.length > 0) secciones.push(actual); };
+  // Una pregunta suelta después de la última sección (las recodificadas del formulario codificado, por ejemplo) no es
+  // de esa sección: abre su propio bloque, con el mismo nombre que le da el Resumen. Antes sumaba a la última sección
+  // y el índice decía 8 preguntas donde el Resumen decía 6.
+  const volverARaiz = (i: number) => {
+    cerrar();
+    actual = { ...PREGUNTA_INICIAL, clave: `fuera-${i}`, rotulo: "Sin sección", bloques: [] };
+    enRaiz = true;
+  };
 
   outline.forEach((nodo, i) => {
     // El grupo pX_orden de un ranking no abre sección: sus filas son de la pregunta del ranking.
     if (tecnicas.has(nodo.rowIndex)) return;
     if (nodo.kind === "section" || nodo.kind === "repeat") {
       cerrar();
+      enRaiz = false;
       // Una batería (table-list) no lleva rótulo propio: toma el de su sección y el código de la nota que la
       // presenta («Sección A… (A1)»), igual que en Probar. No es una sección sin título.
       const bateria = tituloTecnico(nodo.label, nodo.name) && appearanceTokens(nodo).includes("table-list");
@@ -305,6 +315,9 @@ export function armarDocumento(
         bloques: [],
       };
       return;
+    }
+    if (!enRaiz && nodo.sectionId === "root" && (nodo.kind === "note" || (nodo.kind === "question" && !noSePregunta(nodo)))) {
+      volverARaiz(i);
     }
     if (nodo.kind === "note") {
       // Una nota sin texto (la imagen del logo) no se lee: no es un bloque del cuestionario.

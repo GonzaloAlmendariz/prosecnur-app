@@ -80,8 +80,12 @@
   bundle
 }
 
+# Desde el 2026-12-10 el plan suma una regla automática "Código fuera de la lista" (VR_catalog_*) por pregunta de una
+# opción, también de la familia restricción: estos tests miran las del formulario.
+.m3_es_catalogo <- function(f) startsWith(as.character(f$id_motor %||% ""), "VR_catalog_")
+
 .m3_regla <- function(cat, familia, direccion = NULL) {
-  hit <- Filter(function(f) identical(f$familia, familia) && !is.na(f$id_motor) &&
+  hit <- Filter(function(f) identical(f$familia, familia) && !is.na(f$id_motor) && !.m3_es_catalogo(f) &&
                   (is.null(direccion) || identical(f$direccion, direccion)), cat$reglas)
   testthat::expect_length(hit, 1L)
   hit[[1]]
@@ -255,7 +259,7 @@ test_that("filtro por pregunta: solo las reglas que la leen, y una pregunta desc
   expect_identical(p8$variable, "p8")
   expect_true(p8$n_total > 0L && p8$n_total < todas$n_total)
   expect_true(all(vapply(p8$reglas, function(f) "p8" %in% unlist(f$variables), logical(1))))
-  expect_setequal(vapply(p8$reglas, `[[`, "", "familia"), "salto")
+  expect_setequal(vapply(Filter(Negate(.m3_es_catalogo), p8$reglas), `[[`, "", "familia"), "salto")
   expect_identical(p8$n_total, length(p8$reglas))
 
   nada <- validacion_reglas_catalogo(sid, "Personas", variable = "p99")
@@ -843,7 +847,7 @@ test_that("antes de la primera auditoría y tras reconstruir el plan, toda regla
                        list(.m1_regla("RC_001", "rango_num", list("edad"), list(min = 18, max = 65))))
   # Una desactivada no es "sin evaluar": dice que está desactivada.
   apagada <- vapply(validacion_reglas_catalogo(sid, "Personas")$reglas, function(f) {
-    if (identical(f$familia, "restriccion")) f$id_motor else NA_character_
+    if (identical(f$familia, "restriccion") && !.m3_es_catalogo(f)) f$id_motor else NA_character_
   }, character(1))
   validacion_scope_set(sid, "Personas", "reglas_desactivadas", apagada[!is.na(apagada)])
 

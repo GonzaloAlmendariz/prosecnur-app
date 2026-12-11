@@ -146,13 +146,15 @@ export function MesaDeVariables({
           <SelectorDeBaseCarga bases={bases} etiquetas={etiquetas} elegida={base ?? ""} onCambiar={onCambiarBase} deshabilitado={cambiandoBase} />
           {datos ? (
             <>
+              {/* Los indicadores se crean en Analítica: aquí es un enlace, y la acción propia de Carga es anexar
+                  columnas (mapa de módulos, 2026-12-10). */}
               {enRouter ? (
-                <Link className="pulso-button pulso-button--primary pulso-button--md" to={DESTINO_NUEVO_INDICADOR}>
+                <Link className="pulso-button pulso-button--secondary pulso-button--md" to={DESTINO_NUEVO_INDICADOR}>
                   <Plus size={14} aria-hidden="true" />
-                  Nuevo indicador
+                  Nuevo indicador en Analítica
                 </Link>
               ) : null}
-              <PulsoButton variant="secondary" size="md" aria-haspopup="dialog" onClick={() => despacharVista({ tipo: "modo", modo: { tipo: "anexar" } })}>
+              <PulsoButton variant="primary" size="md" aria-haspopup="dialog" onClick={() => despacharVista({ tipo: "modo", modo: { tipo: "anexar" } })}>
                 <FileUp size={14} aria-hidden="true" />
                 Anexar columnas
               </PulsoButton>

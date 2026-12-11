@@ -257,12 +257,13 @@ test_that("un ítem de una fila de cifras con promedio se resuelve como la cifra
 test_that("la salvaguarda de no respuesta usa el detector único: No recuerda, 9 No sabe y 0 Prefiero no responder (acnur_acg)", {
   sid <- .tpr_abrir()
   fuente <- .t_fuente(sid)
-  # D2_activity: 1 Sí, 2 No, 3 No recuerda. Aunque su lista se declare ordinal, sin el 3
+  # D2_activity: 1 Sí, 2 No, 3 No recuerda. Aunque Analítica tenga su lista por ordinal, sin el 3
   # configurado como especial el promedio falla.
   sv <- as.data.frame(fuente$survey)
   lista_d2 <- as.character(sv$list_name[match("D2_activity", sv$name)])
   fd <- fuente
-  fd$escalas$confirmadas <- c(fuente$escalas$confirmadas, list(lista_d2))
+  fd$cache <- new.env(parent = emptyenv()); fd$memoria <- NULL
+  fd$ordinal_lists <- unique(c(as.character(unlist(fuente$ordinal_lists)), lista_d2))
   e <- .tpr_error(.tpr_promedio(fd, "D2_activity"))
   expect_s3_class(e, "api_error")
   expect_identical(e$code, "E_TABLERO_MEDIDA")
@@ -293,24 +294,26 @@ test_that("una escala de promedios en varias preguntas dice media arriba y en ca
 
 # --- Decisiones del dueño -----------------------------------------------------------------------
 
-test_that("el promedio solo va en escalas confirmadas: lo detectado por Analítica no basta (acnur_acg)", {
+test_that("el promedio va en las escalas de Analítica, sin confirmación en el Dashboard (acnur_acg)", {
+  # Decisión de Gonzalo del 2026-12-10: las escalas se declaran solo en Analítica (`ordinal_lists`);
+  # `documento$escalas` ya no decide nada.
   sid <- .tpr_abrir()
-  fuente <- .t_fuente(sid, confirmadas = list("likert"))
-  # employment_status y whynotconsent: Analítica las detecta como escala, nadie las confirmó.
-  expect_true(all(c("employment_status", "whynotconsent") %in% fuente$ordinal_lists))
-  e <- .tpr_error(.tpr_promedio(fuente, "M4_employment"))
-  expect_s3_class(e, "api_error")
-  expect_identical(e$code, "E_TABLERO_MEDIDA")
-  expect_identical(e$details$lista, "employment_status")
-  expect_match(e$message, "confirmada")
-  sv <- as.data.frame(fuente$survey)
-  v_why <- as.character(sv$name[which(as.character(sv$list_name) == "whynotconsent")[1]])
-  expect_identical(.tpr_error(.tpr_promedio(fuente, v_why))$code, "E_TABLERO_MEDIDA")
-  for (v in c("E2_sex", "M3_edu")) expect_identical(.tpr_error(.tpr_promedio(fuente, v))$code, "E_TABLERO_MEDIDA", info = v)
-  # likert confirmada sí; sin confirmar, ya no.
+  fuente <- .tablero_fuente(sid)
+  expect_true("likert" %in% fuente$ordinal_lists)
   expect_identical(.tpr_promedio(fuente, "A7_trust")$celdas[[1]]$estado, "publicable")
-  sin <- .tablero_fuente(sid)
-  expect_identical(.tpr_error(.tpr_promedio(sin, "A7_trust"))$code, "E_TABLERO_MEDIDA")
+  # Descartarla en el documento no la saca: manda Analítica.
+  descartada <- fuente
+  descartada$escalas <- list(confirmadas = list(), descartadas = list("likert"))
+  expect_identical(.tpr_promedio(descartada, "A7_trust")$celdas[[1]]$estado, "publicable")
+  # Sin la lista entre las ordinales de Analítica, no hay promedio y el error dice cuál lista.
+  sin <- fuente
+  sin$cache <- new.env(parent = emptyenv()); sin$memoria <- NULL
+  sin$ordinal_lists <- setdiff(as.character(unlist(fuente$ordinal_lists)), "likert")
+  e <- .tpr_error(.tpr_promedio(sin, "A7_trust"))
+  expect_identical(e$code, "E_TABLERO_MEDIDA")
+  expect_identical(e$details$lista, "likert")
+  expect_match(e$message, "Analítica")
+  for (v in c("E2_sex", "M3_edu")) expect_identical(.tpr_error(.tpr_promedio(fuente, v))$code, "E_TABLERO_MEDIDA", info = v)
 })
 
 test_that("un promedio oculto con filtro no se despeja del total menos las demás categorías (acnur_acg)", {

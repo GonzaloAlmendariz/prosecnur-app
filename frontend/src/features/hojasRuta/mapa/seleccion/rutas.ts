@@ -60,7 +60,10 @@ export function rutasPorDistrito(
     grupos.set(t.ubigeo, g);
   }
   for (const g of grupos.values()) g.filas.sort((a, b) => a.numero - b.numero);
-  return [...grupos.values()].sort((a, b) => a.distrito.localeCompare(b.distrito, "es"));
+  // En el orden de la numeración de las hojas (UMP 1, 2, ...), que sigue el ubigeo: por nombre, Ate abría con la
+  // UMP 8 y Lima (UMP 1 a 7) quedaba en medio. Sin número, por nombre.
+  const primera = (g: GrupoRutas) => (g.filas.length && g.filas[0].numero > 0 ? g.filas[0].numero : Number.POSITIVE_INFINITY);
+  return [...grupos.values()].sort((a, b) => primera(a) - primera(b) || a.distrito.localeCompare(b.distrito, "es"));
 }
 
 /** La manzana (de las dadas) bajo un punto del mundo. Descarta por caja antes de mirar los anillos. */

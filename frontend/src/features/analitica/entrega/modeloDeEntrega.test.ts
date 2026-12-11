@@ -6,6 +6,7 @@ import {
   cifrasDeEntrega,
   entregablesDelEstudio,
   estadoDeEntregable,
+  notaDeArchivo,
   gruposDeEntrega,
   rotuloDeEstado,
 } from "./modeloDeEntrega";
@@ -28,6 +29,22 @@ describe("entregables de Analítica › Entrega", () => {
     expect(estadoDeEntregable("base-final", s)).toBeNull();
     expect(estadoDeEntregable("script", s)).toBeNull();
     expect(estadoDeEntregable("libro", null)).toBeNull();
+  });
+
+  it("los que no tienen indicador cuentan como generados si su archivo está junto al proyecto, con su fecha", () => {
+    const s = sesion({
+      analitica_codebook_ok: false,
+      entregables_en_carpeta: {
+        script: { archivo: "DEMO_Script_de_replicacion_09_12_26.R", fecha: "2026-12-09T15:00:00Z" },
+        libro: { archivo: "DEMO_Libro_de_codigos_09_12_26.xlsx", fecha: "2026-12-09T15:00:00Z" },
+      },
+    });
+    expect(estadoDeEntregable("script", s)).toBe("generado");
+    expect(notaDeArchivo("script", s)).toBe("Junto al proyecto, 9 dic");
+    expect(estadoDeEntregable("base-final", s)).toBeNull();
+    // El libro tiene indicador: apagado manda aunque haya un archivo viejo.
+    expect(estadoDeEntregable("libro", s)).toBe("por-generar");
+    expect(notaDeArchivo("libro", s)).toBeNull();
   });
 
   it("cuentan sobre la lista visible: generados, por generar y sin estado suman el total", () => {

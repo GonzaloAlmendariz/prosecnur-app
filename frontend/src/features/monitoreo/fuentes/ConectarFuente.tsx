@@ -372,6 +372,12 @@ export function ConectarFuente({
     )) ?? null;
   }, [eleccion, sources]);
 
+  // Las encuestas de la cuenta que ya son fuentes, para marcarlas en el catálogo antes de elegir.
+  const encuestasConectadas = useMemo(() => new Set(sources.flatMap((source) => {
+    const codigo = servicio === "kobo" ? source.asset_uid : source.survey_id;
+    return codigo && source.id !== editando?.id ? [String(codigo)] : [];
+  })), [sources, servicio, editando]);
+
   async function cargarCatalogo() {
     setOcupado("catalogo");
     setError("");
@@ -886,7 +892,7 @@ export function ConectarFuente({
                                     ? `Faltan campos obligatorios: ${camposEnFrase(f.faltan)}`
                                     : f.kobo
                                       ? `En Kobo, código ${f.kobo.asset_uid}`
-                                      : "Todavía no está en Kobo"}
+                                      : `${f.n_preguntas === 1 ? "1 pregunta" : `${f.n_preguntas} preguntas`}, todavía no está en Kobo`}
                                 {f.campanas.length ? `. Material de campo: ${enumerar(f.campanas.map((c) => c.nombre))}` : ""}
                               </em>
                             </span>
@@ -895,7 +901,7 @@ export function ConectarFuente({
                             ) : f.kobo ? (
                               <button
                                 type="button"
-                                className="pulso-button is-primary"
+                                className="pulso-button pulso-button--primary is-primary"
                                 disabled={Boolean(ocupado) || Boolean(publicando)}
                                 onClick={() => {
                                   if (!f.kobo) return;
@@ -996,6 +1002,7 @@ export function ConectarFuente({
                   <CatalogoDeEncuestas
                     items={catalogo}
                     servicio={servicio === "kobo" ? "kobo" : "surveymonkey"}
+                    conectadas={encuestasConectadas}
                     onElegir={(item) => {
                       void verificar(servicio === "kobo"
                         ? { servicio: "kobo", baseUrl: koboServidor, assetUid: item.id, nombre: item.nombre }
@@ -1012,7 +1019,7 @@ export function ConectarFuente({
             <div className="fuentes-conectar-paso">
               {yaConectada ? (
                 <p className="fuentes-conectar-pista is-aviso">
-                  <AlertTriangle size={13} /> Esta fuente ya está conectada como "{yaConectada.label || yaConectada.id}". Conectarla otra vez duplicaría sus respuestas en el corte.
+                  <AlertTriangle size={13} /> Esta fuente ya está conectada en Monitoreo. Conectarla otra vez duplicaría sus respuestas en el corte.
                 </p>
               ) : null}
 
@@ -1160,13 +1167,14 @@ export function ConectarFuente({
 
               {paso === "verificar" ? (
                 <PulsoButton
-                  variant="primary"
+                  // Si la fuente ya está conectada, conectar otra vez duplica respuestas: deja de ser la acción principal.
+                  variant={yaConectada && yaConectada.id !== editando?.id ? "secondary" : "primary"}
                   size="accion"
                   disabled={ocupado === "guardando" || leyendoPestana || (lectura?.tipo === "sheets" && !lectura.hoja)}
                   onClick={() => { void conectar(); }}
                 >
                   {ocupado === "guardando" ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
-                  <span>{ocupado === "guardando" ? "Conectando" : editando ? "Cambiar la conexión" : "Conectar"}</span>
+                  <span>{ocupado === "guardando" ? "Conectando" : editando ? "Cambiar la conexión" : yaConectada ? "Conectar de todas formas" : "Conectar"}</span>
                 </PulsoButton>
               ) : null}
             </>

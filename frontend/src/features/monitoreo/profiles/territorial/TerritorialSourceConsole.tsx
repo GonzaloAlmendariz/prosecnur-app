@@ -1137,7 +1137,7 @@ function TerritorialSourceConsoleImpl({
                   <strong>{pendingAsset.name}</strong>
                   <em>{shortenMiddle(pendingAsset.uid, 36)}{pendingAsset.version_id ? `, ${pendingAsset.version_id}` : ""}</em>
                 </div>
-                <button type="button" className="pulso-button is-primary" onClick={() => { void applyAsset(pendingAsset); }} disabled={saving || busy}>
+                <button type="button" className="pulso-button pulso-button--primary is-primary" onClick={() => { void applyAsset(pendingAsset); }} disabled={saving || busy}>
                   {saving ? <Loader2 size={13} className="pulso-spin" /> : <Save size={13} />}
                   <span>Aplicar a {phaseLabel(phase)}</span>
                 </button>
