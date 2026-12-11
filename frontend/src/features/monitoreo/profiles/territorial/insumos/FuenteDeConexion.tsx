@@ -5,7 +5,7 @@
 
 import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 import type { CSSProperties, ReactNode } from "react";
-import { ClipboardList, Database, FileSpreadsheet, MapPinned, RefreshCw, RotateCcw, Settings2 } from "lucide-react";
+import { ClipboardList, Database, FileSpreadsheet, MapPinned, Settings2 } from "lucide-react";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../../components/CifrasEnTarjeta";
 import { ListaDeConexiones, TarjetaDeConexion, type DatoDeConexion } from "../../../fuentes/TarjetaDeConexion";
@@ -60,21 +60,17 @@ function cifra(fuente: FuenteDelTablero, ids: readonly string[]): CifraDeFuente 
  */
 export function TablaDeConexiones({
   fuentes,
-  ocupado,
-  onTraerNuevas,
-  onTraerTodo,
   onAdministrar,
   conectar,
 }: {
   fuentes: readonly FuenteDelTablero[];
-  ocupado: boolean;
+  ocupado?: boolean;
   onTraerNuevas?: () => void;
   onTraerTodo?: () => void;
   onAdministrar?: () => void;
   /** El botón "Conectar fuente" con su panel guiado. */
   conectar?: ReactNode;
 }) {
-  const conTraer = fuentes.some((fuente) => fuente.traer);
   const conFicha = fuentes.some((fuente) => fuente.cifras.some((item) => item.id === "ficha-leida"));
   // Una columna de rayas no dice nada: la tira aparece cuando alguna fuente tiene dos lecturas o más.
   const conTira = fuentes.some((fuente) => fuente.tira);
@@ -85,19 +81,11 @@ export function TablaDeConexiones({
         titulo={<RotuloDePestana />}
         ariaLabel="Fuentes del proyecto"
         resumen={`${activas} de la fase activa${fuentes.length > activas ? `, ${fuentes.length - activas} de otra fase` : ""}`}
-        acciones={conTraer || conectar ? (
+        // "Traer nuevas" y "Traer todo de nuevo" repetían el menú Actualizar de la barra del modo (R1 del mapa):
+        // leer datos se hace ahí, en todos los modos.
+        acciones={conectar ? (
           <>
             {conectar}
-            {conTraer && onTraerNuevas ? (
-              <PulsoButton variant="primary" size="sm" disabled={ocupado} onClick={onTraerNuevas}>
-                <RefreshCw size={14} aria-hidden="true" />Traer nuevas
-              </PulsoButton>
-            ) : null}
-            {conTraer && onTraerTodo ? (
-              <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={onTraerTodo}>
-                <RotateCcw size={14} aria-hidden="true" />Traer todo de nuevo
-              </PulsoButton>
-            ) : null}
           </>
         ) : undefined}
       >
@@ -130,8 +118,8 @@ export function TablaDeConexiones({
               apagada={fuente.discreta}
               datos={datos}
               acciones={fuente.administrar && onAdministrar ? (
-                <PulsoButton variant="secondary" size="sm" onClick={onAdministrar} aria-label={`Releer ficha o cambiar formulario: ${fuente.titulo}`}>
-                  <Settings2 size={14} aria-hidden="true" />Releer ficha o cambiar formulario
+                <PulsoButton variant="secondary" size="sm" onClick={onAdministrar} aria-label={`Administrar la fuente: ${fuente.titulo}`}>
+                  <Settings2 size={14} aria-hidden="true" />Administrar la fuente
                 </PulsoButton>
               ) : undefined}
             />

@@ -7,6 +7,7 @@ import { COLUMNAS, conteoPor, dibujarFlujo, esSinRespuesta, flujoDeRespuestas, r
 import "../../avance/avance.css";
 import "./cruce.css";
 import { enlacesDeRespuestas, esRespuestaRecibida } from "./respuestasModelo";
+import { internalCaseResponseStateValue } from "../../../../internalQueries";
 import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
 import { PestanaSinContenido, VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
 
@@ -14,8 +15,8 @@ import { PestanaSinContenido, VacioDeBloque } from "../../piezas/AvisoDeTarjeta"
 // «Llave usada» es lo que pone el motor cuando la respuesta cruzó por la llave
 // configurada del estudio; como fila de «Llave usada» repetía el título.
 const ROTULO_DE_LLAVE: Record<string, string> = {
-  "Llave en base": "Llave del padrón, sin respuesta",
-  "Llave usada": "Llave configurada",
+  "Llave en base": "Código del padrón, sin respuesta",
+  "Llave usada": "Código personal configurado",
 };
 
 /** "1 persona", "2 personas". */
@@ -147,9 +148,12 @@ export function Cruce({ consultas }: { consultas: MonitoreoInternalQueries }) {
     const rotulo = String(caso.primary_identity_label ?? "");
     return ROTULO_DE_LLAVE[rotulo] ?? rotulo;
   }), [personas]);
+  // Un rechazo trae su código y "cruza" con el padrón, pero no suma al avance: va en su propia fila para que
+  // "Cruzó por código personal" cuente lo mismo que Por resolver (M3 del mapa de Monitoreo).
   const cruce = useMemo(() => conteoPor(personas.filter((caso) => String(caso.base_result ?? "").toLowerCase().startsWith("cruz")), (caso) => {
+    if (internalCaseResponseStateValue(caso) === "refusal") return "Rechazó la encuesta, no suma";
     const valor = String(caso.base_result ?? "");
-    return valor === "Cruzó" ? "Cruzó por llave" : valor;
+    return valor === "Cruzó" ? "Cruzó por código personal" : valor;
   }), [personas]);
   const estrategia = useMemo(() => conteoPor(personas, (caso) => String(caso.channel_key_strategy_label ?? "")), [personas]);
 
@@ -179,9 +183,9 @@ export function Cruce({ consultas }: { consultas: MonitoreoInternalQueries }) {
           <Diagrama enlaces={enlaces} />
         </div>
       </section>
-      <aside className="acr-cr-derecha acr-cr-pila" aria-label="Llave y estrategia">
+      <aside className="acr-cr-derecha acr-cr-pila" aria-label="Código personal y estrategia">
         <LecturasDelCruce unidad={consultas.case_rollup?.length ? "personas" : "respuestas"} lecturas={[
-          { titulo: "Llave usada", filas: llave },
+          { titulo: "Código personal usado", filas: llave },
           { titulo: "Cruce con el padrón", filas: cruce },
           { titulo: "Estrategia por canal", filas: estrategia },
         ]} />

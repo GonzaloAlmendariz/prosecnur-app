@@ -21,7 +21,7 @@ function conteoDeEstados(estados: readonly (keyof typeof ROTULO)[]) {
 }
 
 /**
- * Insumos › Llave y filtros › Enumerador y responsable (P4): el enumerador de
+ * Insumos › Reglas › Enumerador y responsable (P4): el enumerador de
  * Kobo y el responsable de la hoja son la misma persona escrita de dos formas.
  * Cada enumerador sin igual en la hoja trae una sugerencia por parecido; el
  * equipo la confirma o elige otro nombre, y se guarda en el perfil.

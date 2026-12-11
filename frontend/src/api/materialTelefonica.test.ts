@@ -93,9 +93,9 @@ describe("normalizarConfigTelefonica, el libro de barrido (etapa 4)", () => {
 
 describe("navegación y listas de la campaña telefónica", () => {
   it("la sección o pestaña desconocida cae en la primera de su nivel", () => {
-    expect(resolverSeccionTelefonica("origen", "estados")).toEqual({ seccion: "origen", pestana: "estados" });
-    expect(resolverSeccionTelefonica("entrega", "otra")).toEqual({ seccion: "entrega", pestana: "asignacion" });
-    expect(resolverSeccionTelefonica("nada", null)).toEqual({ seccion: "origen", pestana: "casos" });
+    expect(resolverSeccionTelefonica("origen", "estados")).toEqual({ seccion: "preparacion", pestana: "estados" });
+    expect(resolverSeccionTelefonica("entrega", "otra")).toEqual({ seccion: "salida", pestana: "asignacion" });
+    expect(resolverSeccionTelefonica("nada", null)).toEqual({ seccion: "preparacion", pestana: "casos" });
   });
 
   it("parte una lista por comas, sin vacíos ni repetidos", () => {

@@ -277,7 +277,6 @@ export type SessionState = {
   analitica_frecuencias_ok: boolean;
   analitica_cruces_ok: boolean;
   analitica_spss_ok: boolean;
-  analitica_enumeradores_ok: boolean;
   analitica_dim_ok: boolean;
   analitica_multibase_available: boolean;
   analitica_multibase_ok: boolean;

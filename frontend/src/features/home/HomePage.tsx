@@ -60,7 +60,6 @@ function useProcesamientoState(): ProcState {
     state?.analitica_panel_ok,
     state?.analitica_ficha_tecnica_ok,
     state?.analitica_spss_ok,
-    state?.analitica_enumeradores_ok,
     state?.analitica_multibase_ok,
   ];
   return {

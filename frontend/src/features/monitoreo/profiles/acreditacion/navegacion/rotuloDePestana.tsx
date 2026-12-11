@@ -11,6 +11,8 @@ export type RotuloDePestana = {
   antetitulo: string;
   /** El nombre de la pestaña, como título debajo del antetítulo (N1, 09-12). */
   titulo?: string;
+  /** Una línea con lo que se resuelve en la pestaña, cuando su nombre no basta (M11 del mapa). */
+  bajada?: string;
   chips: readonly string[];
   control?: ReactNode;
 };
@@ -28,6 +30,7 @@ function CopiaDelRotulo({ rotulo }: { rotulo: RotuloDePestana }) {
     <span className="acr-enc-rotulo-copia">
       <small>{rotulo.antetitulo}</small>
       <h2>{rotulo.titulo}</h2>
+      {rotulo.bajada ? <p className="acr-enc-bajada">{rotulo.bajada}</p> : null}
     </span>
   );
 }

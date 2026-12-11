@@ -29,7 +29,7 @@
   "codificacion_matriz_work", "collection_mail_manifest", "collection_mail_sm_manifest", "collection_mail_sm_zip", "collection_mail_template_zip",
   "collection_mail_zip", "collection_material_bundle", "collection_material_pdf", "collection_material_prueba", "collection_material_png",
   "comparativo_cruces", "comparativo_cruces_manifest", "comparativo_simple", "comparativo_simple_manifest",
-  "cruces", "cruces_zip", "data_adaptada", "data_normalizada", "enumeradores", "enumeradores_zip",
+  "cruces", "cruces_zip", "data_adaptada", "data_normalizada",
   "familias_template", "ficha_tecnica", "ficha_tecnica_panel", "formulario_pdf", "formulario_word",
   "frecuencias", "frecuencias_zip", "graficos_miniatura", "graficos_ppt_consolidado",
   "graficos_ppt_consolidado_manifest", "graficos_ppt_zip", "graficos_preview", "graficos_share",

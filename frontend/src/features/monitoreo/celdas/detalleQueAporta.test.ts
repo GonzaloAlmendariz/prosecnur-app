@@ -29,7 +29,7 @@ describe("detalleQueAporta", () => {
   });
 
   it("conserva la llave concreta cuando el cruce sí encontró una", () => {
-    expect(detalleQueAporta("Cruzó por llave", "89726404")).toBe("89726404");
+    expect(detalleQueAporta("Cruzó por código personal", "89726404")).toBe("89726404");
   });
 
   it("no pinta nada cuando no hay detalle", () => {

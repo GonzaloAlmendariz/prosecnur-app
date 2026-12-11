@@ -272,7 +272,6 @@ Cada endpoint de Analítica (Fase 4) decide cómo empaquetar su output:
 | `/codebook` | `codebook.xlsx` directo | ZIP con `docentes__codebook.xlsx`, `estudiantes__codebook.xlsx`, ... |
 | `/frecuencias` | `frecuencias.xlsx` | ZIP con N xlsx |
 | `/cruces` (async) | `cruces.xlsx` | ZIP con N xlsx |
-| `/enumeradores` (async) | `enumeradores.pdf` | ZIP con N pdfs (skip bases sin col) |
 | `/bases/sav` | `datos.sav` (+ sps si toggle) | ZIP con N sav (+ N sps si toggle) |
 | `/bases/csv` | `datos.csv` | ZIP con N csv |
 | `/bases/xlsx` | `datos.xlsx` | ZIP con N xlsx |
@@ -288,7 +287,7 @@ XLSForm final, frecuencias, cruces, CSV, XLSX y SAV salen como archivo
 directo de la base activa, con nombre prefijado por base. El ZIP se
 mantiene para el multibase normal.
 
-Para `cruces` y `enumeradores` (async, worker callr) la iteración vive
+Para `cruces` (async, worker callr) la iteración vive
 dentro del worker (serializa `rp_data_sources` como RDS lista nombrada).
 
 ## Codificación con state scoped (Sprint 4.B)

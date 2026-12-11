@@ -236,9 +236,11 @@ collection_mail_ruta_audiencia_crear <- function(sid, nombre = NULL, from_name =
   tryCatch({
     x <- .mc_call("GET", sprintf("/campaigns/%s", id), key,
                   query = list(fields = "status,send_time,emails_sent,recipients.recipient_count"))
-    list(estado = .mruta_txt(x$status), send_time = .mruta_txt(x$send_time),
+    estado <- .mruta_txt(x$status)
+    list(estado = estado, send_time = .mruta_txt(x$send_time),
          emails_sent = as.integer(x$emails_sent %||% NA_integer_),
-         recipient_count = as.integer(x$recipients$recipient_count %||% NA_integer_))
+         recipient_count = as.integer(x$recipients$recipient_count %||% NA_integer_),
+         revision = if (estado %in% c("save", "paused")) .mc_send_checklist(key, id) else NULL)
   }, api_error = function(e) {
     # 404: lo borraron en Mailchimp. El resto: no se pudo leer ahora.
     if (grepl("HTTP 404", conditionMessage(e), fixed = TRUE)) list(estado = "borrado") else list(estado = "desconocido")
@@ -306,7 +308,8 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
   kobo_state <- .connections_token_state("kobo", sid)
   store <- .cmail_recipients_load(session, cid)
   res_contactos <- if (is.null(store)) .cmail_no_store_resumen() else .cmail_contact_resumen(store, .cmail_contact_frame(store))
-  reglas <- .mreg_estado_de(session, campaign, .mreg_cfg(cfg, cid))
+  reglas_cfg <- .mreg_cfg(cfg, cid)
+  reglas <- .mreg_estado_de(session, campaign, reglas_cfg)
 
   tpl <- tryCatch(.cmail_campaign_template_checked(campaign), error = function(e) NULL)
   sends <- .cmail_sends_of(campaign)
@@ -320,7 +323,8 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
       send_id = sid_envio, kind = .mruta_txt(s$kind), label = .mruta_txt(s$label), date = .mruta_txt(s$date),
       audience = .mruta_txt(s$audience),
       revision = if (is.null(tpl)) NULL else .mruta_resumen_revision(session, campaign, tpl, s, store),
-      borrador = if (is.list(b)) b else NULL
+      borrador = if (is.list(b)) b else NULL,
+      llega_a = .cmail_llega_a(store, reglas_cfg, s, plataforma)
     )
   })
   apr <- tryCatch(.cmail_apr_modelo(campaign, .cmail_apr_eventos(.cmail_apr_almacen(session), cid)),
@@ -354,7 +358,10 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
     encuesta = list(plataforma = res_contactos$enlace_plataforma, formulario = res_contactos$enlace_formulario,
                     perfil = .mruta_txt((.cmail_enlace_kobo_of(store) %||% list())$perfil),
                     nombre = res_contactos$enlace_formulario_nombre, variable = res_contactos$enlace_variable,
-                    url = res_contactos$enlace_url),
+                    url = res_contactos$enlace_url,
+                    # La encuesta con que se lee quién respondió, resuelta como en Seguimiento (elegida en "Quién
+                    # respondió", el formulario de Kobo o la última lectura).
+                    survey_id = .mseg_encuesta_de(cfg, cid, store)),
     reglas = list(control_activo = isTRUE(reglas$control$activo), control_personas = reglas$control$personas,
                   control_etiqueta = reglas$control$etiqueta, control_desfasado = isTRUE(reglas$control$desfasado),
                   siempre_personas = reglas$siempre$personas, reciben_invitacion = reglas$reciben_invitacion),

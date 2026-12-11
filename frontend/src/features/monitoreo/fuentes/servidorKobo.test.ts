@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ConnectionTokenState } from "../../../api/multiIntegrado";
-import { KOBO_SERVIDOR_PUBLICO, perfilKoboActivo, servidorKoboActivo } from "./servidorKobo";
+import { KOBO_SERVIDOR_PUBLICO, OTRO_SERVIDOR, cuentaKoboConectada, perfilKoboActivo, servidorDeLaCuenta, servidorKoboActivo } from "./servidorKobo";
 
 // El wizard tenía el servidor público escrito a mano, así que con una cuenta en
 // un servidor propio mandaba el token al lugar equivocado y volvía
@@ -54,5 +54,35 @@ describe("perfilKoboActivo", () => {
   it("sin perfil activo devuelve vacío y el backend elige el suyo", () => {
     expect(perfilKoboActivo([conexion({})])).toBe("");
     expect(perfilKoboActivo(null)).toBe("");
+  });
+});
+
+describe("cuentaKoboConectada", () => {
+  it("dice que falta la cuenta cuando no hay clave de Kobo guardada", () => {
+    expect(cuentaKoboConectada([])).toBe(false);
+    expect(cuentaKoboConectada([conexion({ has_token: false })])).toBe(false);
+    expect(cuentaKoboConectada([conexion({ provider: "surveymonkey", label: "SurveyMonkey" })])).toBe(false);
+  });
+
+  it("la da por conectada con la clave guardada", () => {
+    expect(cuentaKoboConectada([conexion({})])).toBe(true);
+  });
+});
+
+describe("servidorDeLaCuenta", () => {
+  it("un servidor de la lista se guarda tal cual", () => {
+    expect(servidorDeLaCuenta(KOBO_SERVIDOR_PUBLICO, "")).toEqual({ ok: true, url: KOBO_SERVIDOR_PUBLICO, corto: "Global" });
+  });
+
+  it("uno propio se reduce a su origen aunque se pegue la dirección de un formulario", () => {
+    expect(servidorDeLaCuenta(OTRO_SERVIDOR, "https://kobo.miinstitucion.org/#/forms/aBc123")).toEqual({
+      ok: true, url: "https://kobo.miinstitucion.org", corto: "kobo.miinstitucion.org",
+    });
+    expect(servidorDeLaCuenta(OTRO_SERVIDOR, "kobo.miinstitucion.org")).toMatchObject({ ok: true, url: "https://kobo.miinstitucion.org" });
+  });
+
+  it("vacío o sin dominio no se acepta", () => {
+    expect(servidorDeLaCuenta(OTRO_SERVIDOR, "")).toMatchObject({ ok: false });
+    expect(servidorDeLaCuenta(OTRO_SERVIDOR, "kobo")).toMatchObject({ ok: false });
   });
 });

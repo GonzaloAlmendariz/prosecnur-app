@@ -15,6 +15,8 @@ export type Llegada = {
   abrirSelectorDeLista?: boolean;
   /** Paso de Envío por Mailchimp que se abre al llegar, en vez del primero que falta. */
   pasoDeLaRuta?: IdDePaso;
+  /** Envío que se elige al llegar a Revisión › Lista de prueba desde el editor (M2). */
+  envioDePrueba?: string;
 };
 
 const PASOS: readonly IdDePaso[] = ["conexion", "audiencia", "remitente", "contactos", "encuesta", "revision", "carga", "envios", "respuestas"];
@@ -28,6 +30,7 @@ export function leerLlegada(state: unknown): Llegada {
   if (typeof s.pasoDeLaRuta === "string" && (PASOS as readonly string[]).includes(s.pasoDeLaRuta)) {
     llegada.pasoDeLaRuta = s.pasoDeLaRuta as IdDePaso;
   }
+  if (typeof s.envioDePrueba === "string" && s.envioDePrueba.trim()) llegada.envioDePrueba = s.envioDePrueba.trim();
   return llegada;
 }
 

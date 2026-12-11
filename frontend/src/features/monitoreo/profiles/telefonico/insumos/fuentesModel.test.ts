@@ -30,7 +30,7 @@ describe("Insumos › Fuentes del telefónico", () => {
     const fuentes = [hoja, kobo];
     const state = { config: { monitoreo_profile: { key_rules: { universe_fields: ["CodPulso"], response_fields: [], use_name_fallback: false, automatic_detection: true } } } } as unknown as MonitoreoState;
     const columnas = columnasQueSeLeen(buildAcreditacionPhoneSourceContract(fuentes), state);
-    expect(columnas[0]).toEqual({ pieza: "Universo y barrido", dato: "llave", rotulo: "Llave del caso", columna: "CodPulso", declarada: true });
+    expect(columnas[0]).toEqual({ pieza: "Universo y barrido", dato: "llave", rotulo: "Código personal", columna: "CodPulso", declarada: true });
     // Atención no está declarada y el corte no la trae: no se lista (QA 2026-11-16).
     expect(columnas.find((fila) => fila.dato === "atencion")).toBeUndefined();
     const sede = columnas.find((fila) => fila.pieza === "Universo" && fila.dato === "sede");

@@ -227,7 +227,7 @@ function BandejaTabImpl({
               </colgroup>
               <thead>
                 <tr>
-                  <th scope="col">Caso</th>
+                  <th scope="col" title="Inicio del identificador del envío en la plataforma; el completo aparece al pasar el cursor">Envío</th>
                   <th scope="col" className="is-dia">Día</th>
                   <th scope="col" className="is-distrito">Distrito</th>
                   <th scope="col">UMP</th>

@@ -24,7 +24,7 @@ describe("cada pestaña de Fuentes muestra sólo lo suyo", () => {
     expect(reparto.slots).toEqual(["plataforma"]);
   });
 
-  it("Fuentes lleva las hojas y no repite la tarjeta de Kobo de Llave y filtros", () => {
+  it("Fuentes lleva las hojas y no repite la tarjeta de Kobo de Reglas", () => {
     // Desde T7 las tarjetas de universo y barrido viven en Fuentes: la pestaña
     // que antes las llevaba es ahora Estados.
     const reparto = repartoDeFuentes("activas", true);
@@ -89,7 +89,7 @@ describe("el resumen abre la puerta cuando falta una pieza", () => {
     expect(reparto.slots).toEqual(["universo", "barrido", "plataforma"]);
   });
 
-  it("con el contrato completo la tarjeta de Kobo queda en Llave y filtros", () => {
+  it("con el contrato completo la tarjeta de Kobo queda en Reglas", () => {
     const reparto = repartoDeFuentes("activas", true);
     expect(reparto.slots).not.toContain("plataforma");
   });

@@ -246,7 +246,7 @@ mount_sistema <- function(pr) {
           cli_path      = if (quarto_bin) quarto_bin_path else NA_character_,
           cli_version   = quarto_version,
           install_url   = "https://quarto.org/docs/get-started/",
-          required_for  = "Reporte de enumeradores en PDF (Fase 4 → Enumeradores)"
+          required_for  = "Informes en PDF de Cálculo de muestra y manuales"
         )
       )
     })) |>
@@ -640,7 +640,6 @@ mount_sistema <- function(pr) {
         analitica_frecuencias_ok = isTRUE(s$analitica_frecuencias_ok),
         analitica_cruces_ok = isTRUE(s$analitica_cruces_ok),
         analitica_spss_ok = isTRUE(s$analitica_spss_ok),
-        analitica_enumeradores_ok = isTRUE(s$analitica_enumeradores_ok),
         analitica_dim_ok = isTRUE(s$analitica_dim_ok),
         # Este endpoint es una lectura de estado: no debe preparar, reparar ni
         # cachear la fuente analitica. La disponibilidad se sella cuando el

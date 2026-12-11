@@ -246,7 +246,7 @@ export function SeleccionInspector({ titular, estado, reemplazos, revision, tota
           {!enviada && estado !== "ok" ? <p className="hr-mapa-nota">Para pedirle reemplazos nuevos sin tocar la selección, envía la muestra: el reemplazo puntual se genera en Material de campo.</p> : null}
           <div className="hr-mapa-acciones">
             {enviada ? (
-              <Link className="hr-entrega-enlace" title="Pedir reemplazos nuevos para esta titular sin tocar la selección" to={`${HREF_CAMPANA_TERRITORIAL.replace("seccion=origen&pestana=manzanas", "seccion=entrega&pestana=paquetes")}&foco=${encodeURIComponent(titular.id_manzana)}`}>
+              <Link className="hr-entrega-enlace" title="Pedir reemplazos nuevos para esta titular sin tocar la selección" to={`${HREF_CAMPANA_TERRITORIAL.replace("seccion=preparacion&pestana=manzanas", "seccion=seguimiento&pestana=reemplazos")}&foco=${encodeURIComponent(titular.id_manzana)}`}>
                 Reemplazo puntual
               </Link>
             ) : null}

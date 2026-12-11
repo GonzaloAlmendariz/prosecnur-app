@@ -162,8 +162,6 @@
   "bases_data_codificada_zip|Data codificada por base|pr|0|1",
   "bases_instrumento_zip|Instrumentos por base|pr|0|1",
   "bases_instrumento_codificado_zip|Instrumentos codificados por base|pr|0|1",
-  "enumeradores|Reporte de enumeradores|pr|1|1",
-  "enumeradores_zip|Reporte de enumeradores por base|pr|0|1",
   "base_panel|Base panel|pr|0|1",
   "base_panel_wide|Base panel ancha|pr|0|1",
   "base_panel_sav|Base panel|pr|0|1",

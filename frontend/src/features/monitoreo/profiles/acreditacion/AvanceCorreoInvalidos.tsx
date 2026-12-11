@@ -76,7 +76,7 @@ export function AvanceCorreoInvalidos({
             <table className="mon-correo-tabla mon-correo-invalidos">
               <thead>
                 <tr>
-                  <th scope="col">Token</th>
+                  <th scope="col">Código personal</th>
                   <th scope="col">Público</th>
                   <th scope="col">Motivo</th>
                   <th scope="col">Envío</th>

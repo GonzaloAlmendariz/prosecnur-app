@@ -334,7 +334,6 @@ session_schema <- function() {
     "analitica_frecuencias_ok",    "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_cruces_ok",         "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_spss_ok",           "literal", "persistible",    "router_analitica.R", "session_set", "",
-    "analitica_enumeradores_ok",   "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_dim_ok",            "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_multibase_ok",      "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_panel_ok",          "literal", "persistible",    "router_analitica.R", "session_set", "",

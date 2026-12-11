@@ -14,6 +14,6 @@ describe("rótulos de los datos que espera cada pieza", () => {
     expect(rotuloDeDato("atencion")).toBe("Atención");
     expect(rotuloDeDato("tramite")).toBe("Trámite");
     expect(rotuloDeDato("telefono")).toBe("Teléfono");
-    expect(rotuloDeDato("CodPulso")).toBe("CodPulso");
+    expect(rotuloDeDato("CodPulso")).toBe("Código personal en la respuesta");
   });
 });

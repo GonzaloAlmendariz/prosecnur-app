@@ -28,7 +28,7 @@ import { CalendarClock, CheckCheck, Loader2, Mail, RefreshCw, Users } from "../.
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
 import { conteoConPct, faltaEnCampana, faltaParaActualizar, fechaHoraLegible, resumenDeActualizacion } from "./modeloSeguimiento";
-import { IrA, LLEGADA_AL_SELECTOR, LLEGADA_A_LA_AUDIENCIA, hrefDeAudiencia, hrefDePersonas } from "./enlacesDeSeguimiento";
+import { IrA, LLEGADA_AL_SELECTOR, LLEGADA_A_LA_AUDIENCIA, hrefDeAudiencia, hrefDeContactos } from "./enlacesDeSeguimiento";
 import { Resultado, useConexiones } from "./piezas";
 import { useSeguimientoStore } from "./store";
 import { useOperacion } from "./useOperacion";
@@ -78,14 +78,14 @@ export function QuienRespondio() {
         <p className="rec-seg-audiencia">
           <span>Audiencia de Mailchimp</span>
           <b>{audiencias.find((a) => a.id === estado.config.list_id)?.name ?? (estado.config.list_id ? "Guardada, sin leer de Mailchimp" : "Sin elegir")}</b>
-          <IrA href={hrefDeAudiencia(estado.campanas[0].campaign_id)} llegada={LLEGADA_A_LA_AUDIENCIA}>{estado.config.list_id ? "Cambiar en Entrega" : "Elegir en Entrega"}</IrA>
+          <IrA href={hrefDeAudiencia(estado.campanas[0].campaign_id)} llegada={LLEGADA_A_LA_AUDIENCIA}>{estado.config.list_id ? "Cambiar en Salida a campo" : "Elegir en Salida a campo"}</IrA>
         </p>
         {sinContactos ? (
           <EstadoVacio
             icono={<Users size={18} />}
             titulo="Ninguna campaña tiene contactos"
-            descripcion="La lista de cada campaña se importa en Personas, en el editor del correo."
-            accion={<IrA href={hrefDePersonas(estado.campanas[0].campaign_id)} llegada={LLEGADA_AL_SELECTOR}>Importar la lista</IrA>}
+            descripcion="La lista de cada campaña se importa en Preparación › Contactos."
+            accion={<IrA href={hrefDeContactos(estado.campanas[0].campaign_id)} llegada={LLEGADA_AL_SELECTOR}>Importar la lista</IrA>}
           />
         ) : null}
         <TablaDeCampanas

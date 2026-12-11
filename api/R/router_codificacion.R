@@ -134,7 +134,6 @@
   s$analitica_frecuencias_ok <- FALSE
   s$analitica_cruces_ok <- FALSE
   s$analitica_spss_ok <- FALSE
-  s$analitica_enumeradores_ok <- FALSE
   s$analitica_dim_ok <- FALSE
   s$analitica_multibase_ok <- FALSE
   s$analitica_panel_ok <- FALSE
@@ -148,7 +147,7 @@
     if (is.null(status) || !is.list(status)) status <- list()
     for (key in c(
       "analitica_prep_ok", "analitica_codebook_ok", "analitica_frecuencias_ok",
-      "analitica_cruces_ok", "analitica_spss_ok", "analitica_enumeradores_ok",
+      "analitica_cruces_ok", "analitica_spss_ok",
       "analitica_dim_ok", "analitica_multibase_ok", "analitica_bases_data_ok",
       "analitica_bases_instrumento_ok", "analitica_bases_sav_ok",
       "analitica_bases_csv_ok", "analitica_bases_xlsx_ok", "analitica_panel_ok",
@@ -556,7 +555,8 @@
 # For a SO/SM pregunta, score candidate text columns in data that could be
 # its "Otros, especifique". Higher = more confident.
 # Rules:
-#   1.0  -  column named exactly <parent>_otro(s) | <parent>_especifique | <parent>_detail
+#   1.0  -  column named exactly <parent>_otro(s) | <parent>_other(s) (Kobo) |
+#           <parent>_especifique | <parent>_especificar | <parent>_specify | <parent>_detail
 #   0.6  -  starts with parent name but doesn't match pattern
 #   0.3  -  same section, any text-type column
 .candidatos_texto_for <- function(parent, data_df, section_info, all_text_rows) {
@@ -565,7 +565,7 @@
   # Use PCRE \Q...\E to quote the parent name literally — avoids having to
   # hand-escape each regex metachar (brackets, dots, plus, etc.).
   quoted_parent <- sprintf("\\Q%s\\E", parent)
-  strong_suffixes <- c("otro", "otros", "especifique", "detail", "desc", "descripcion")
+  strong_suffixes <- c("otro", "otros", "other", "especifique", "especificar", "specify", "detail", "desc", "descripcion")
   strong_rx <- sprintf("^%s[_ \\-]*(%s)s?$", quoted_parent, paste(strong_suffixes, collapse = "|"))
   prefix_rx <- sprintf("^%s[_ \\-]", quoted_parent)
   # Drop NA-name rows (begin_group/end_group markers) to keep `==` safe.
@@ -2454,7 +2454,10 @@ mount_codificacion <- function(pr) {
       draft$source <- "draft"
       draft$updated_at <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
       codif_set(sid, "familias_draft", draft)
-      list(ok = TRUE, parent = parent, child_col = child_col, modo_so = modo_so, dummy_col = dummy_col)
+      # Lo que ya se hubiera codificado en el texto pasa a su pregunta (codificacion_absorber_otro.R).
+      trasladados <- codif_absorber_codigos_del_otro(sid, draft = draft)
+      list(ok = TRUE, parent = parent, child_col = child_col, modo_so = modo_so, dummy_col = dummy_col,
+           codigos_trasladados = length(trasladados) > 0L)
     })) |>
     plumber::pr_get("/api/codificacion/respuestas", wrap_endpoint(function(req, res, parent = NULL) {
       sid <- session_header(req)

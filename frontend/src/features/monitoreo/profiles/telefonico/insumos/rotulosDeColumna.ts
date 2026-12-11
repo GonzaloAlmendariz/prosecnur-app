@@ -6,7 +6,7 @@
  */
 
 export const ROTULO_DE_DATO: Readonly<Record<string, string>> = {
-  llave: "Llave del caso",
+  llave: "Código personal",
   sede: "Sede",
   atencion: "Atención",
   tramite: "Trámite",
@@ -17,7 +17,7 @@ export const ROTULO_DE_DATO: Readonly<Record<string, string>> = {
   intento: "Intentos",
   fecha: "Fecha",
   observacion: "Observación",
-  codpulso: "CodPulso",
+  codpulso: "Código personal en la respuesta",
   consentimiento: "Consentimiento",
   respuesta: "Respuesta",
 };

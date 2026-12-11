@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { UmbralDeDuracion } from "../../../core/calidadDuracion/UmbralDeDuracion";
+import { UmbralesTerritoriales } from "./UmbralesTerritoriales";
 import "../../../core/calidadDuracion/calidad-duracion.css";
 import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
 import { EstadoChip } from "../../../../../components/EstadoChip";
@@ -21,7 +22,7 @@ import "./insumos.css";
 type Lectura = { tipo: "cargando" } | { tipo: "listo"; mapeo: MonitoreoTerritorialMapeo } | { tipo: "error"; mensaje: string };
 
 /**
- * Insumos › Mapeo y filtro (territorial.md §3.2): cada rol con su columna y si
+ * Insumos › Reglas (territorial.md §3.2): cada rol con su columna y si
  * está en la base; el filtro de efectivas con cuántas pasan; los umbrales que
  * alimentan la Bandeja y el cruce de distritos. Editar sigue en sus
  * sub-vistas (`panel=editar`, `panel=filtro`).
@@ -60,7 +61,7 @@ function MapeoTabImpl({
   return (
     <section
       className="mon-ins mon-ins-mapeo"
-      aria-label="Mapeo y filtro"
+      aria-label="Reglas"
       data-audit-ready={readiness}
       data-qa-geometry-group="territorial-insumos-mapeo"
       data-qa-geometry-contract="intrinsic"
@@ -135,11 +136,13 @@ function MapeoTabImpl({
             <p className="mon-ins-base">El corte no trae el filtro de efectivas.</p>
           )}
         </BloqueDeMonitoreo>
-        <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-umbrales" titulo="Umbrales de la Bandeja" tituloId="mon-ins-umbrales">
+        <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-umbrales" titulo="Umbrales de calidad" tituloId="mon-ins-umbrales">
           <UmbralDeDuracion config={state?.config} ambito="territorial" onStateChange={onStateChange} />
           <dl className="mon-ins-cifras">
-            {modelo.umbrales.map((umbral) => <div key={umbral.rotulo} title={umbral.ayuda}><dt>{umbral.rotulo}</dt><dd>{umbral.valor}</dd></div>)}
+            {/* GPS, duración larga y edad se editan abajo (R4 del mapa); aquí quedan los tramos de duración. */}
+            {modelo.umbrales.filter((umbral) => umbral.rotulo.startsWith("Duración muy corta") || umbral.rotulo.startsWith("Duración corta")).map((umbral) => <div key={umbral.rotulo} title={umbral.ayuda}><dt>{umbral.rotulo}</dt><dd>{umbral.valor}</dd></div>)}
           </dl>
+          <UmbralesTerritoriales config={state?.config} onStateChange={onStateChange} />
         </BloqueDeMonitoreo>
         <BloqueDeMonitoreo marco="kit" className="mon-ins-panel" aria-labelledby="mon-ins-distritos" titulo="Distritos de la base y su ubigeo" tituloId="mon-ins-distritos">
           {modelo.distritos.length ? (

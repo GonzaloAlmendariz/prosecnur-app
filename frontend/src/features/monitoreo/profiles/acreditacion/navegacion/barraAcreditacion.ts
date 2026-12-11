@@ -3,6 +3,7 @@ import type { MetricaDeSeccion } from "../../../shell/metricaDeSeccion";
 import type { AcreditacionAdvanceCard } from "../avance/tarjetasDeAvance";
 import type { CasosDelCorte } from "../control/casos/tiposDeCaso";
 import { fmt } from "../formato";
+import { porcentajeDelAvance } from "../../../../../lib/porcentajeDelAvance";
 
 /**
  * Lo que la barra del modo de acreditación dice en todas las pestañas (G1):
@@ -41,7 +42,7 @@ export function indicadoresDeAcreditacion(
 /** Avance contra la meta, redondeado para la insignia («146 %»). */
 export function porcentajeDeAvance(efectivas: number, meta: number): string | null {
   if (!(meta > 0)) return null;
-  return `${fmt(Math.round((efectivas / meta) * 100))} %`;
+  return porcentajeDelAvance(efectivas, meta);
 }
 
 /**

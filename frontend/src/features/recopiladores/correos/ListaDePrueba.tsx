@@ -30,6 +30,7 @@ import { fechaDelHito } from "./AprobacionDelCliente";
 import { IrA, hrefDeAudiencia } from "../seguimiento/enlacesDeSeguimiento";
 import { remitenteListo } from "./ruta/modeloRuta";
 import { useEstadoDeLaRuta } from "./useEstadoDeLaRuta";
+import { useConsumirLlegada } from "./llegada";
 import "./listaDePrueba.css";
 
 type Lectura = { fase: "leyendo" } | { fase: "error"; causa: string } | { fase: "lista"; lista: Lista };
@@ -61,6 +62,11 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
   }, [campaignId]);
   useEffect(() => { void leer(); }, [leer]);
   useEffect(() => () => onListo?.(false), [onListo]);
+
+  // Desde el editor, "Mandar a la lista de prueba" llega con el envío que se miraba (M2).
+  useConsumirLlegada("envioDePrueba", lectura.fase === "lista", (sendId) => {
+    if (lectura.fase === "lista" && lectura.lista.envios.some((e) => e.send_id === sendId)) setEnvio(sendId);
+  });
 
   const ruta = useEstadoDeLaRuta(campaignId);
   // Lista sin leer o audiencia y remitente sin leer: la vista todavía no dice si se puede preparar la prueba.
@@ -98,6 +104,7 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
   }
   const l = lectura.lista;
   const envioElegido = envio || l.envios[0]?.send_id || "";
+  const envioRotulo = l.envios.length > 1 ? (l.envios.find((e) => e.send_id === envioElegido)?.label ?? "") : "";
   const sinDatos = (p: { nombre: string; equipo: string; correo: string; id?: string }) => ({ id: p.id, nombre: p.nombre, equipo: p.equipo, correo: p.correo });
   const nuevaValida = nueva.nombre.trim() && CORREO.test(nueva.correo.trim());
 
@@ -172,7 +179,7 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
         ) : (
           <p className="rec-pru-nota">
             {!ruta.estado ? (ruta.error || "Leyendo la audiencia y el remitente del estudio.")
-              : `Falta ${mailchimp.faltaAudiencia && mailchimp.faltaRemitente ? "elegir la audiencia de Mailchimp y completar el remitente" : mailchimp.faltaAudiencia ? "elegir la audiencia de Mailchimp" : "completar el remitente"}: se hace en Entrega, Envío por Mailchimp.`}{" "}
+              : `Falta ${mailchimp.faltaAudiencia && mailchimp.faltaRemitente ? "elegir la audiencia de Mailchimp y completar el remitente" : mailchimp.faltaAudiencia ? "elegir la audiencia de Mailchimp" : "completar el remitente"}: se hace en Salida a campo, Envío por Mailchimp.`}{" "}
             {ruta.estado ? (
               <IrA href={hrefDeAudiencia(campaignId)} llegada={{ pasoDeLaRuta: mailchimp.faltaAudiencia ? "audiencia" : "remitente" }}>
                 {mailchimp.faltaAudiencia ? "Elegir la audiencia" : "Completar el remitente"}
@@ -199,8 +206,13 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
     </Panel>
     <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} remitente={ruta.estado?.remitente.from_name ?? null} conEnlace={false} />
     </div>
-    {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. */}
-    <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que recibe la lista" />
+    {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. Pinta el envío elegido (2026-12-10): un
+        recordatorio llega con su asunto y su apertura, no con los de la invitación. */}
+    <PreviaDelCorreoGuardado
+      campaignId={campaignId}
+      sendId={envioElegido || null}
+      titulo={`El correo que recibe la lista${envioRotulo ? `: ${envioRotulo}` : ""}`}
+    />
     </div>
   );
 }

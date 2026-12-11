@@ -77,6 +77,16 @@ export function construirMetas(dashboard: MonitoreoAulasDashboard | null): Model
   if (!dashboard) return { estado: "sin-tablero" };
   const rep = dashboard.representatividad_declarada;
   if (!rep || !rep.variables?.length || !rep.celdas?.length) {
+    // Sin cuotas por variable, la cabecera y Avance igual miden contra la meta
+    // del plan (lo esperado por aula): decir "no tiene metas" al lado de un 105 %
+    // se contradecía. Se dice de dónde sale la meta que sí hay.
+    const metaDelPlan = Number(dashboard.avance_cuota?.total?.cuota ?? 0);
+    if (Number.isFinite(metaDelPlan) && metaDelPlan > 0) {
+      return {
+        estado: "sin-diseno",
+        causa: `Sin cuotas por variable en Cálculo de muestra. La meta de ${fmt(Math.round(metaDelPlan))} válidas sale del plan de aulas.`,
+      };
+    }
     return { estado: "sin-diseno", causa: "El estudio todavía no tiene metas del diseño: se fijan en Cálculo de muestra." };
   }
   const [primera, segunda] = rep.variables;

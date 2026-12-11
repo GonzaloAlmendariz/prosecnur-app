@@ -70,7 +70,9 @@ export function upsertAcreditacionFieldSchedulePhase(
   const targetIndex = existingIndex >= 0 ? existingIndex : phases.length ? 0 : -1;
   const existing = targetIndex >= 0 ? phases[targetIndex] : null;
   const startWeek = positiveInteger(draft.startWeek, 1);
-  const durationWeeks = positiveInteger(draft.durationWeeks, 1);
+  // T12: el calendario pide solo fechas; las semanas que lee el motor salen de ellas.
+  const diasDelPlan = diasEntreFechas(draft.startDate, draft.endDate);
+  const durationWeeks = diasDelPlan != null ? Math.max(1, Math.ceil(diasDelPlan / 7)) : positiveInteger(draft.durationWeeks, 1);
   const nextPhase: MonitoreoStrategyPhase = {
     id: existing?.id || ACREDITACION_FIELD_PHASE_ID,
     stratum: existing?.stratum || "Multiactor",
@@ -92,17 +94,23 @@ export function upsertAcreditacionFieldSchedulePhase(
   return phases.map((phase, index) => index === targetIndex ? nextPhase : phase);
 }
 
+/** Días del plan contando el primero y el último; null si falta una fecha o el fin va antes del inicio. */
+export function diasEntreFechas(inicio: string, fin: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(fin)) return null;
+  const dias = Math.round((Date.parse(`${fin}T00:00:00Z`) - Date.parse(`${inicio}T00:00:00Z`)) / 86_400_000) + 1;
+  return Number.isFinite(dias) && dias > 0 ? dias : null;
+}
+
 /** Lo que el cronograma dice, en palabras, para la lectura de la tarjeta. */
 export function lecturaDelCronograma(draft: AcreditacionFieldScheduleDraft) {
-  const ventana = calendarWeekRangeLabel(draft.startWeek, draft.startWeek + draft.durationWeeks - 1);
+  const dias = diasEntreFechas(draft.startDate, draft.endDate);
   const fechas = draft.startDate && draft.endDate
     ? `${fechaLegible(draft.startDate)} a ${fechaLegible(draft.endDate)}`
     : draft.startDate || draft.endDate
       ? [draft.startDate ? fechaLegible(draft.startDate) : "inicio sin fecha", draft.endDate ? fechaLegible(draft.endDate) : "fin sin fecha"].join(" a ")
       : null;
   return {
-    ventana,
-    duracion: `${formatoConteo(draft.durationWeeks)} ${draft.durationWeeks === 1 ? "semana" : "semanas"}`,
+    duracion: dias != null ? `${formatoConteo(dias)} ${dias === 1 ? "día" : "días"} de campo` : null,
     fechas,
   };
 }

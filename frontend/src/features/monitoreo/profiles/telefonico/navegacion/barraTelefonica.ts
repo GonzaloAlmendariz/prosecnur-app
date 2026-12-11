@@ -1,4 +1,5 @@
 import { chipsDeEstados } from "../insumos/estadosModel";
+import { porcentajeDelAvance } from "../../../../../lib/porcentajeDelAvance";
 import { chipsDeRitmo } from "../avance/chipsDeRitmo";
 import { cruceDeLlave } from "../insumos/llaveModel";
 import { useMemo, useRef } from "react";
@@ -115,7 +116,7 @@ export function insigniasDelModo(resumen: ResumenDelModoTelefonico): Partial<Rec
   }
   if (resumen.meta != null && resumen.meta > 0) {
     insignias.avance = {
-      valor: `${fmt(Math.round((resumen.efectivas * 100) / resumen.meta))} %`,
+      valor: porcentajeDelAvance(resumen.efectivas, resumen.meta) ?? "",
       base: `${fmt(resumen.efectivas)}/${fmt(resumen.meta)}`,
       lectura: `${fmt(resumen.efectivas)} efectivas${sufijoDeOrigen(resumen.origen)} de una meta de ${fmt(resumen.meta)}`,
     };

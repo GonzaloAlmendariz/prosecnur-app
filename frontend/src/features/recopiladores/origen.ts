@@ -17,8 +17,8 @@ import { fechaDeCorrida } from "./fechaDeCorrida";
 import { enumerar } from "../../lib/enumerar";
 import { fechaConAnio, fechaCorta } from "../../lib/formatoFecha";
 
-export const DIRECCION_ORIGEN = "/material-campo?modo=aulas&seccion=origen&pestana=fuente";
-export const DIRECCION_LISTA = "/material-campo?modo=aulas&seccion=origen&pestana=cursos";
+export const DIRECCION_ORIGEN = "/material-campo?modo=aulas&seccion=preparacion&pestana=fuente";
+export const DIRECCION_LISTA = "/material-campo?modo=aulas&seccion=preparacion&pestana=cursos";
 /** La selección de cursos-horario, donde se decide qué entra a campo. */
 export const DIRECCION_SELECCION_CALC = "/calc-muestra?modo=opinion-universitaria&seccion=aulas";
 /** Entrega › Pase a Monitoreo: el lado de Cálculo que lee este módulo. */

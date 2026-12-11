@@ -216,12 +216,17 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   )
 }
 
-.mcamp_correo_public <- function(session, campaign, set) {
-  list(id = paste0("correo.", campaign$campaign_id), tipo = "correo", name = campaign$name %||% "",
+.mcamp_correo_public <- function(session, campaign, set, reg = NULL) {
+  out <- list(id = paste0("correo.", campaign$campaign_id), tipo = "correo", name = campaign$name %||% "",
        actor = campaign$actor %||% "", created_at = campaign$created_at %||% NA_character_,
        archived = FALSE, persisted = isTRUE(set$persisted),
        ref = list(store = "collection_state.mail_campaigns", campaign_id = campaign$campaign_id),
        estado = .mcamp_correo_estado(session, campaign))
+  # ADR 0161: en acreditación, la ronda del público que abre este correo y la campaña de la ronda anterior.
+  if (!is.null(reg) && identical(.mcamp_proposito(session), "acreditacion")) {
+    out$relacion <- .macr_relacion_de_correo(session, reg, campaign$campaign_id)
+  }
+  out
 }
 
 .mcamp_correo_visibles <- function(state) {
@@ -232,14 +237,16 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
 .mcamp_tipos <- function(aulas_hit, n_correo, territorial_tipo = list(tipo = "territorial", disponible = FALSE,
                                                                       motivo = .MCAMP_TERRITORIAL_MOTIVO),
                          telefonica_tipo = .mcamp_telefonica_tipo(NULL),
-                         supervision_tipo = list(tipo = "supervision", disponible = FALSE, motivo = .MCAMP_SUPERVISION_SIN_TELEFONICA)) {
+                         supervision_tipo = list(tipo = "supervision", disponible = FALSE, motivo = .MCAMP_SUPERVISION_SIN_TELEFONICA),
+                         correo_tipo = NULL) {
   list(
     if (is.null(aulas_hit)) list(tipo = "aulas", disponible = TRUE)
     else list(tipo = "aulas", disponible = FALSE,
               motivo = if (isTRUE(aulas_hit$entry$archived)) "El proyecto ya tiene su campaña de aulas (archivada): reábrela."
                        else "El proyecto ya tiene su campaña de aulas."),
     territorial_tipo,
-    if (n_correo < .CMAIL_CAMPAIGNS_MAX) list(tipo = "correo", disponible = TRUE)
+    if (!is.null(correo_tipo) && n_correo < .CMAIL_CAMPAIGNS_MAX) correo_tipo
+    else if (n_correo < .CMAIL_CAMPAIGNS_MAX) list(tipo = "correo", disponible = TRUE)
     else list(tipo = "correo", disponible = FALSE,
               motivo = sprintf("Un proyecto admite hasta %d campañas de correo.", .CMAIL_CAMPAIGNS_MAX)),
     telefonica_tipo,
@@ -262,12 +269,13 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
     if (!is.null(territorial)) list(.mcamp_territorial_public(s, territorial)),
     lapply(telefonicas, function(h) .mcamp_telefonica_public(s, h)),
     lapply(supervision, function(h) .mcamp_supervision_public(s, h)),
-    lapply(correo$campaigns, function(c) .mcamp_correo_public(s, c, correo$set))
+    lapply(correo$campaigns, function(c) .mcamp_correo_public(s, c, correo$set, reg))
   )
   list(state = state, reg = reg, aulas = aulas, territorial = territorial, telefonica = telefonica, correo = correo,
        supervision = supervision, campaigns = campaigns,
        tipos = .mcamp_tipos(aulas, length(correo$set$campaigns), .mcamp_territorial_tipo(s, territorial),
-                            .mcamp_telefonica_tipo(telefonica, s, reg), .mcamp_supervision_tipo(s, telefonica, supervision)))
+                            .mcamp_telefonica_tipo(telefonica, s, reg), .mcamp_supervision_tipo(s, telefonica, supervision),
+                            correo_tipo = .mcamp_correo_tipo_por_rondas(s, reg)))
 }
 
 #' Campañas del proyecto (ADR 0111): GET /api/recopiladores/campaigns.
@@ -390,7 +398,7 @@ collection_campaign_create <- function(sid, tipo, name, actor = NULL, platform =
   if (identical(tipo, "correo")) {
     created <- collection_mail_campaign_create(sid, expected_revision = expected_state_revision, name = name,
                                                actor = actor, preset_id = preset_id, platform = platform,
-                                               template = template, import_id = import_id)
+                                               template = template, import_id = import_id, publico = publico, ronda = ronda)
     out <- .mcamp_response(sid, paste0("correo.", created$campaign$campaign_id))
     out$recipients_purged_virtual <- isTRUE(created$recipients_purged_virtual)
     return(out)

@@ -9,7 +9,7 @@
 //   el resumen (`…/resumen`, equal) y las distribuciones (`…/distribuciones`,
 //   intrinsic).
 // - C3/C5: cada vacío vive en la caja de su sección y dice su causa y su
-//   arreglo: sin contactos (→ Personas), sin variables (→ elegirlas), filtros
+//   arreglo: sin contactos (→ importar aquí), sin variables (→ elegirlas), filtros
 //   que dejan la base en cero (→ quitarlos).
 // - C4: un solo dueño de scroll vertical, el panel de la pestaña; la barra se
 //   queda pegada arriba y las tablas se desplazan en horizontal dentro de sí.
@@ -17,14 +17,14 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { serializarDireccion } from "../../../../lib/navegacion/direccion";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
-import { RefreshCw, Users } from "../../../../vendor/lucide-react";
+import { RefreshCw } from "../../../../vendor/lucide-react";
 import { CruceDeVariables } from "./CruceDeVariables";
 import { EnlaceDeEncuesta } from "./EnlaceDeEncuesta";
 import { ListaDeContactos } from "./ListaDeContactos";
+import { ImportarLaLista, ListaDelCorreo } from "./ListaDelCorreo";
 import { cruceVigente, cuantosFiltros, vacioDelPerfil } from "./modeloContactos";
 import { PANEL_CONTACTOS_VARIABLES } from "./panelesContactos";
 import { ResumenContactos } from "./ResumenContactos";
@@ -45,8 +45,7 @@ type Props = {
   /** Volver a la lista, nombre y menú de la campaña. */
   cabecera?: ReactNode;
   onCargando?: (cargando: boolean) => void;
-  /** Lleva a Personas, en el editor: ahí se importa la lista. */
-  /** Abre Personas; con el selector de archivo abierto salvo que se pida `false`. */
+  /** Abre el selector de archivo de la lista, aquí en Contactos (desde el perfil vacío). */
   onIrAImportar: (abrirSelector?: boolean) => void;
 };
 
@@ -120,13 +119,7 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
         </div>
       ) : sinContactos ? (
         <div className="rec-contactos-vacio" data-qa-geometry-capacity="owned">
-          <EstadoVacio
-            tamano="normal"
-            icono={<Users size={22} />}
-            titulo="Esta campaña todavía no tiene contactos"
-            descripcion="La lista se importa en Personas, dentro del editor del correo. Con ella aquí se ve quién está y cómo se reparte."
-            accion={<PulsoButton variant="primary" size="sm" onClick={() => onIrAImportar()}>Importar la lista</PulsoButton>}
-          />
+          <ImportarLaLista onCambio={refrescar} />
         </div>
       ) : (
         <>
@@ -156,11 +149,14 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
                 onReintentar={refrescar}
               />
             </div>
-            <EnlaceDeEncuesta
-              efectivos={resumen?.efectivos ?? 0}
-              conEnlace={resumen?.con_enlace ?? 0}
-              onGenerar={() => { void acciones.generarEnlaces(); }}
-            />
+            <div className="rec-contactos-der">
+              <ListaDelCorreo onCambio={refrescar} />
+              <EnlaceDeEncuesta
+                efectivos={resumen?.efectivos ?? 0}
+                conEnlace={resumen?.con_enlace ?? 0}
+                onGenerar={() => { void acciones.generarEnlaces(); }}
+              />
+            </div>
           </div>
 
           {control.length > 0 && vacio === null ? (

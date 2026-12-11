@@ -1,7 +1,7 @@
 /**
  * Equivalencia de nombres entre el enumerador de Kobo y el responsable de la
  * hoja de barrido (P4: son la misma persona, escrita de dos formas). Se
- * confirma en Insumos › Llave y filtros y se guarda en
+ * confirma en Insumos › Reglas y se guarda en
  * `monitoreo_profile.enumerator_equivalences`; Discrepancias la usa para no
  * marcar como «otra persona» lo que es el mismo nombre.
  */

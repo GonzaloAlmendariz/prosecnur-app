@@ -17,12 +17,17 @@
 #   - "borrador": tiene borrador en Mailchimp creado desde Entrega (sin enviar, o sin lectura que lo diga).
 #   - "exportado": salió el archivo para otra plataforma.
 #   - "previsto": sólo el plan, con o sin fecha.
-# Un envío de Mailchimp que la lectura trae y el registro no conoce (se armó fuera de la app, o salió del plan) NO se
-# empareja por orden ni por rótulo con un envío del plan: va a su público como envío fuera del plan, si su etiqueta es
-# la de una campaña del estudio; si no, a `sin_publico_mailchimp`. Los de un mismo día se juntan en una ronda (los
+# Un envío de Mailchimp que la lectura trae y el registro no conoce (se armó fuera de la app, o salió del plan) no se
+# empareja por rótulo con un envío del plan: va a su público, si su etiqueta es la de una campaña del estudio; si no,
+# a `sin_publico_mailchimp`. En su público, las rondas ocupan por orden de fecha los envíos del plan sin registro, y
+# el envío lo declara (`conciliado_por = "orden"`, collection_campaigns_por_orden.R); las que sobran quedan fuera del
+# plan. Los de un mismo día se juntan en una ronda (los
 # grupos mañana y tarde, A y B, correo institucional y personal salen el mismo día).
 # La audiencia de Mailchimp puede ser compartida con otros estudios: un envío sin registro anterior a la primera
 # fecha prevista del plan (`inicio`) no se cuenta, y la respuesta dice cuántos quedaron fuera (`anteriores_al_inicio`).
+# Si Monitoreo ya cruzó el universo y la lectura trae los destinatarios, un envío sin registro cuya mayoría de
+# destinatarios no es del universo del estudio es de otro estudio, aunque su etiqueta se llame igual que un público
+# de este (`de_otro_estudio`, collection_campaigns_efectividad.R).
 
 .MCAMP_CONJ_ESTUDIO <- "Todo el estudio"
 
@@ -107,7 +112,10 @@
     out[[length(out) + 1L]] <- list(
       dia = d, campanas = length(grupo),
       enviados = if (all(is.na(n))) NA_integer_ else sum(n, na.rm = TRUE),
-      titulos = as.list(vapply(grupo, function(f) f$titulo, ""))
+      titulos = as.list(vapply(grupo, function(f) f$titulo, "")),
+      mc_ids = as.list(vapply(grupo, function(f) f$mc_id, "")),
+      # Enviados de cada campaña de Mailchimp, en el orden de `mc_ids`: para juntar rondas sin contar dos veces.
+      enviados_por_id = as.list(n)
     )
   }
   out
@@ -123,15 +131,20 @@
 
 # Envíos de Mailchimp sin envío del plan: por campaña (registro o etiqueta del público), en rondas por día.
 #' @keywords internal
-.mcamp_conj_fuera <- function(cfg, correos, sueltos) {
+.mcamp_conj_fuera <- function(cfg, correos, sueltos, ajenos = character(0)) {
   inicio <- .mcamp_conj_inicio(correos)
   etiqueta_de <- list()
   for (c in correos) etiqueta_de[[.mcamp_conj_txt(c$campaign_id)]] <- .mcamp_conj_etiqueta(cfg, c)
   por_campana <- list()
   sin_publico <- list()
   anteriores <- 0L
+  de_otro_estudio <- 0L
   for (f in sueltos) {
     registrado <- nzchar(f$campaign_id) && f$campaign_id %in% names(etiqueta_de)
+    if (!registrado && f$mc_id %in% ajenos) {
+      de_otro_estudio <- de_otro_estudio + 1L
+      next
+    }
     if (!registrado && nzchar(inicio) && .mcamp_conj_dia_local(f$enviado_at) < inicio) {
       anteriores <- anteriores + 1L
       next
@@ -139,10 +152,14 @@
     partes <- .mcamp_conj_llave(strsplit(f$etiqueta %||% "", ",", fixed = TRUE)[[1]])
     cid <- if (registrado) f$campaign_id
            else names(Filter(function(t) nzchar(t) && .mcamp_conj_llave(t) %in% partes, etiqueta_de))
-    if (length(cid)) por_campana[[cid[[1]]]] <- c(por_campana[[cid[[1]]]] %||% list(), list(f))
-    else sin_publico[[length(sin_publico) + 1L]] <- f
+    # Un envío con etiquetas de varios públicos (un recordatorio a profesores y administrativos) va a cada uno.
+    if (length(cid)) {
+      for (x in cid) por_campana[[x]] <- c(por_campana[[x]] %||% list(), list(f))
+    } else {
+      sin_publico[[length(sin_publico) + 1L]] <- f
+    }
   }
-  list(inicio = inicio, anteriores = anteriores,
+  list(inicio = inicio, anteriores = anteriores, de_otro_estudio = de_otro_estudio,
        por_campana = lapply(por_campana, .mcamp_conj_rondas), sin_publico = .mcamp_conj_rondas(sin_publico))
 }
 
@@ -154,7 +171,9 @@
   if (!length(leidos$envios)) return(list())
   state <- tryCatch(.collection_current(session), error = function(e) NULL)
   correos <- if (is.null(state)) list() else .cmail_campaigns_of(state)$campaigns
-  fuera <- .mcamp_conj_fuera(session$mail_seguimiento, correos, .mcamp_conj_cruce(registro, leidos)$sueltos)
+  sueltos <- .mcamp_conj_cruce(registro, leidos)$sueltos
+  ajenos <- .mcamp_conj_ajenos(session, lapply(sueltos, `[[`, "mc_id"))
+  fuera <- .mcamp_conj_fuera(session$mail_seguimiento, correos, sueltos, ajenos)
   fuera$por_campana[[campaign_id]] %||% list()
 }
 
@@ -204,7 +223,7 @@ collection_campaigns_conjunto <- function(sid) {
 
   cruce <- .mcamp_conj_cruce(registro, leidos)
   por_envio <- cruce$por_envio
-  fuera <- .mcamp_conj_fuera(cfg, correos, cruce$sueltos)
+  fuera <- .mcamp_conj_fuera(cfg, correos, cruce$sueltos, .mcamp_conj_ajenos(s, lapply(cruce$sueltos, `[[`, "mc_id")))
 
   for (c in correos) {
     cid <- .mcamp_conj_txt(c$campaign_id)
@@ -225,6 +244,7 @@ collection_campaigns_conjunto <- function(sid) {
         enviado_at = if (length(fechas)) fechas[[1]] else NA_character_,
         enviados = if (length(n) && !all(is.na(n))) sum(n, na.rm = TRUE) else NA_integer_,
         grupos = length(mc),
+        mc_ids = as.list(vapply(mc, function(m) m$mc_id, "")),
         borrador_at = .mcamp_conj_txt(detalles[[i]]$borrador_at),
         exportado_at = .mcamp_conj_txt(detalles[[i]]$last_export_at)
       )
@@ -247,14 +267,30 @@ collection_campaigns_conjunto <- function(sid) {
     fp <- publicos[[k]]$fuera_del_plan
     if (length(fp) < 2L) next
     dias <- vapply(fp, `[[`, "", "dia")
+    # Dos campañas con la misma etiqueta reciben el mismo envío de Mailchimp: se cuenta una vez, por su id.
     publicos[[k]]$fuera_del_plan <- lapply(sort(unique(dias)), function(d) {
       g <- fp[dias == d]
-      n <- vapply(g, function(r) r$enviados, integer(1))
-      list(dia = d, campanas = sum(vapply(g, function(r) r$campanas, integer(1))),
+      ids <- unlist(lapply(g, function(r) unlist(r$mc_ids)))
+      n <- unlist(lapply(g, function(r) as.integer(unlist(r$enviados_por_id))))
+      tit <- unlist(lapply(g, function(r) unlist(r$titulos)))
+      unico <- !duplicated(ids)
+      n <- n[unico]
+      list(dia = d, campanas = sum(unico),
            enviados = if (all(is.na(n))) NA_integer_ else sum(n, na.rm = TRUE),
-           titulos = as.list(unlist(lapply(g, `[[`, "titulos"))), campana_id = g[[1]]$campana_id)
+           titulos = as.list(tit[unico]), mc_ids = as.list(ids[unico]), enviados_por_id = as.list(n),
+           campana_id = g[[1]]$campana_id)
     })
   }
+
+  # Sin registro de la app, las rondas ocupan por orden de fecha los envíos del plan (collection_campaigns_por_orden.R).
+  fecha_de <- function(id) .mcamp_conj_txt((leidos$envios[[id]] %||% list())$enviado_at)
+  registrados <- names(Filter(function(r) .mcamp_conj_txt(r$uso) %in% c("envio", "grupo", "fuera"), registro))
+  publicos <- lapply(publicos, .mcamp_conj_por_orden, fecha_de = fecha_de, registrados = registrados)
+  # Cada campaña de Mailchimp del público con lo que dice el plan, para conciliarla a mano (collection_campaigns_conciliar.R).
+  publicos <- lapply(publicos, function(p) {
+    p$mailchimp <- .mcamp_conj_de_mailchimp(p, leidos, registro)
+    p
+  })
 
   # Los otros canales, en el público que declaran.
   for (c in l$campaigns) {
@@ -274,7 +310,10 @@ collection_campaigns_conjunto <- function(sid) {
   # "Todo el estudio" al final.
   estudio <- .mcamp_conj_llave(.MCAMP_CONJ_ESTUDIO)
   orden <- c(setdiff(orden, estudio), intersect(orden, estudio))
-  list(ok = TRUE, hoy = format(Sys.Date()), lectura_mailchimp_at = leidos$leido_at,
-       inicio = fuera$inicio, anteriores_al_inicio = fuera$anteriores,
-       publicos = unname(publicos[orden]), sin_publico_mailchimp = fuera$sin_publico)
+  conjunto <- list(ok = TRUE, hoy = format(Sys.Date()), lectura_mailchimp_at = leidos$leido_at,
+                   inicio = fuera$inicio, anteriores_al_inicio = fuera$anteriores,
+                   de_otro_estudio = fuera$de_otro_estudio,
+                   publicos = unname(publicos[orden]), sin_publico_mailchimp = fuera$sin_publico)
+  # Qué rindió cada envío y ronda, con las cifras de Monitoreo › Correo (collection_campaigns_efectividad.R).
+  .mcamp_efe_aplicar(conjunto, s, registro)
 }

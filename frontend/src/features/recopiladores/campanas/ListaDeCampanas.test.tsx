@@ -54,7 +54,7 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(html).toContain('data-qa-geometry-group="material-campo/campanas" data-qa-geometry-contract="equal"');
     // La tarjeta y sus dos etapas (los envíos del correo).
     expect(html.match(/data-qa-geometry-member/g)).toHaveLength(3);
-    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.c0&amp;seccion=material&amp;pestana=editor"');
+    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.c0&amp;seccion=preparacion&amp;pestana=contactos"');
     expect(html).toContain('data-audit-ready="material-campo/campanas"');
   });
 
@@ -67,7 +67,7 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(html).toContain("<span>Cálculo de muestra</span></p>");
     expect(html).toContain("<dt>unidades</dt><dd>2,468</dd>");
     expect(html).toContain("<span>Lista de contactos</span><b>cargada</b>");
-    expect(html).toContain('href="/material-campo?modo=aulas&amp;campana=aulas.principal&amp;seccion=origen&amp;pestana=fuente"');
+    expect(html).toContain('href="/material-campo?modo=aulas&amp;campana=aulas.principal&amp;seccion=preparacion&amp;pestana=fuente"');
     expect(lista(conCorreos(12)).match(/data-qa-geometry-member/g)).toHaveLength(12 * 3); // la tarjeta y sus dos envíos
   });
 
@@ -79,15 +79,14 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(html).not.toContain("Sin nombre en la Ficha del estudio");
   });
 
-  it("las etapas de aulas son sus secciones; sin cierres en el registro marcan lo que el estado prueba (M11)", () => {
+  it("las etapas de aulas son las cinco del ADR 0161; sin cierres en el registro marcan lo que el estado prueba (M11)", () => {
     const html = lista(LLENO);
     const aulas = html.slice(html.indexOf('data-campana="aulas.principal"'), html.indexOf('data-campana="correo.egresados"'));
     expect(aulas).toContain('aria-label="Secciones"');
-    for (const seccion of ["Origen", "Accesos", "Material", "Revisión", "Entrega"]) expect(aulas).toContain(seccion);
-    // 2,468 unidades: Origen está; 120 de 175 titulares con enlace: Accesos no. Las demás, sin dato.
-    expect(aulas).toMatch(/class="rec-etapa is-cerrada" data-cierre="cerrada"[^>]*title="Origen"/);
-    expect(aulas).toMatch(/class="rec-etapa" data-cierre="abierta"[^>]*title="Accesos"/);
-    expect(aulas.match(/data-cierre="sin-dato"/g)).toHaveLength(3);
+    for (const etapa of ["Preparación", "Revisión", "Salida a campo", "Seguimiento", "Cierre"]) expect(aulas).toContain(etapa);
+    // 2,468 unidades pero 120 de 175 titulares con enlace: Preparación no está. Las demás, sin dato.
+    expect(aulas).toMatch(/class="rec-etapa" data-cierre="abierta"[^>]*title="Preparación"/);
+    expect(aulas.match(/data-cierre="sin-dato"/g)).toHaveLength(4);
   });
 
   it("en correo cada envío es una etapa; la exportada se cierra con check", () => {

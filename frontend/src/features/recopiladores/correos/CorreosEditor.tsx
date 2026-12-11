@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { toast } from "../../../components/toasterStore";
 import { nombreDeAtajo } from "./atajosDelEditor";
@@ -74,6 +75,7 @@ import { envioElegido, hayCambios, hayQueGuardar, useCorreosStore } from "./stor
 import { useCampanaDelFoco } from "./useCampanaDelFoco";
 import type { AccionesDeCampanas } from "./useCampanas";
 import { causaDeExportacion, esBloqueoDeRevision, useCorreos } from "./useCorreos";
+import { useListaDelCorreo } from "./listaDelCorreo";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { MODULO_MATERIAL, archivoParaElKit } from "../entregas/modeloEntrega";
 import { SALIDAS_DEL_ENVIO, datosPersonalesDelPaquete } from "./modeloSalidas";
@@ -108,6 +110,12 @@ type Props = {
   cabecera?: ReactNode;
   /** Cuándo se exportó cada envío (`send_id` → ISO), del registro de campañas (F16). */
   exportados?: Readonly<Record<string, string>>;
+  /** Preparación › Contactos de esta campaña: ahí se importa la lista (ADR 0161). */
+  hrefContactos?: string;
+  /** Revisión › Lista de prueba de esta campaña: "Mandar a la lista de prueba" llega ahí con el envío elegido (M2). */
+  hrefPrueba?: string;
+  /** Salida a campo › Envío por Mailchimp: ahí se crea el borrador de cada envío (M5). */
+  hrefSalida?: string;
 };
 
 type Pestana = "bloque" | "envios" | "identidad" | "destinatarios" | "revision";
@@ -121,9 +129,21 @@ const PARECE_CORREO = /[^\s@]+@[^\s@]+/;
  * plataforma; esta vista no envía nada. Crear, duplicar, renombrar y borrar la
  * campaña viven en la lista y en la cabecera de la campaña.
  */
-export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecera = null, exportados = {} }: Props) {
+export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecera = null, exportados = {}, hrefContactos, hrefPrueba, hrefSalida }: Props) {
+  const navigate = useNavigate();
   const onEscrito = useCallback(() => { void onStateRefresh?.(); }, [onStateRefresh]);
   const acciones = useCorreos({ onEscrito });
+  // Contactos importa y ajusta la lista con las acciones del editor, que siempre está montado en la campaña.
+  const accionesRef = useRef(acciones);
+  accionesRef.current = acciones;
+  useEffect(() => {
+    useListaDelCorreo.getState().setAcciones({
+      importar: (file) => accionesRef.current.importar(file),
+      mapear: (mapping) => accionesRef.current.mapear(mapping),
+      olvidar: () => accionesRef.current.olvidar(),
+    });
+    return () => useListaDelCorreo.getState().setAcciones(null);
+  }, []);
   // Lo que sale de «Exportar ▾» (paquete, vista para revisión, Word) se espera y se entrega en un solo
   // contenedor anclado a ese botón (ADR 0133, forma anclada): una generación a la vez.
   const exportacion = useGeneracion({ titulo: "Paquete del envío", modulo: MODULO_MATERIAL, formato: "zip", articulo: "el", describirError: causaDeExportacion });
@@ -471,7 +491,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
   const agregarEnvio = () => {
     const actual = useCorreosStore.getState();
     // F16: el recordatorio nace con «Recordatorio: <asunto>» del envío que se miraba.
-    const out = agregarRecordatorio(actual.envios, actual.borrador ? asuntoDelEnvio(envioElegido(actual), actual.borrador) : null);
+    const out = agregarRecordatorio(actual.envios, actual.borrador ? asuntoDelEnvio(envioElegido(actual), actual.borrador) : null, actual.plataforma);
     if (!out.sendId) return;
     st.editarEnvios(() => out.envios);
     st.setEnvio(out.sendId);
@@ -695,6 +715,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
                   htmlActual={st.vistaPrevia?.html ?? null}
                   onExportar={exportarYVer}
                   onVerRevision={verRevisionDesdeExportar}
+                  onCrearBorrador={hrefSalida ? () => { st.setExportarAbierto(false); navigate(hrefSalida); } : undefined}
                 />
               )}
               <VistaParaRevision campana={st.campana} generacion={exportacion} onPedir={() => st.setExportarAbierto(false)} />
@@ -727,6 +748,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
           puedeGuardar={porGuardar && !ocupado}
           autoguardadoFallido={acciones.autoguardadoFallido}
           onGuardar={() => { void acciones.guardar(); }}
+          onProbarEnvio={hrefPrueba ? () => navigate(hrefPrueba, { state: { envioDePrueba: envio.send_id } }) : undefined}
         />
 
         {st.aviso ? (
@@ -863,9 +885,8 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
                 problemasDelSaludo={saludo ? (problemas.porBloque[saludo.block_id] ?? []).filter(esProblemaDelTrato) : []}
                 onEditarSaludo={saludo ? (update, grupo) => editarUnBloque(saludo.block_id, (b) => (b.type === "greeting" ? update(b) : b), grupo) : undefined}
                 onEditar={editar}
-                onImportar={(file) => { void acciones.importar(file); }}
                 onMapear={(mapping) => { void acciones.mapear(mapping); }}
-                onOlvidar={() => { void acciones.olvidar(); }}
+                hrefContactos={hrefContactos}
                 onVerComo={st.setPersona}
               />
             ) : null}
