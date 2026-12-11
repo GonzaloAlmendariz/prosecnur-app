@@ -4810,6 +4810,7 @@ mount_analitica <- function(pr) {
 		          # incluyó (`variables_extra_incluidas`). El include manda sobre el
 		          # empty-drop: una extra incluida-pero-vacía NO se dropea por vacía.
 		          rp_data <- .excluir_cols(reviewed$data, .analitica_bases_cols_fuera(reviewed$data, reviewed$inst, cfg))
+		          rp_data <- .analitica_llave_encuesta_simple(rp_data, origen = reviewed$data)
 		          rp_inst <- reviewed$inst
 		          df_base <- rp_data
           if (multi_select == "dummy_01") df_base <- .expand_multiselect(df_base, rp_inst)

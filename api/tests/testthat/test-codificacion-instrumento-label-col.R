@@ -156,3 +156,21 @@ test_that("el catálogo recodificado conserva las etiquetas del instrumento orig
     expect_false(identical(etiqueta_de(code), code))
   }
 })
+
+test_that(".guess_label_col reconoce la columna de cualquier idioma, no solo los nombres en inglés", {
+  # InfoACNUR 2026: el formulario usa `label::Español (es)` y no tiene `label`. La
+  # columna no se reconocía, las recodificadas se escribían en una `label` nueva
+  # y el libro de códigos salía sin la opción ni el rótulo de las reutilizadas.
+  df <- data.frame(
+    list_name = c("lst", "lst"),
+    name = c("a", "b"),
+    `label::Español (es)` = c("Primera", "Segunda"),
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
+  expect_equal(prosecnurapp:::.guess_label_col(df), "label::Español (es)")
+  df$label <- c(NA_character_, NA_character_)
+  expect_equal(prosecnurapp:::.guess_label_col(df), "label::Español (es)")
+  sin <- data.frame(list_name = "lst", name = "a", hint = "x", stringsAsFactors = FALSE)
+  expect_equal(prosecnurapp:::.guess_label_col(sin), "label")
+})

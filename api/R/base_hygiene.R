@@ -66,7 +66,16 @@
   if (!is.data.frame(data) || !length(names(data))) return(data)
   survey <- (inst %||% list())$survey
   if (is.null(survey) || !("name" %in% names(survey))) return(data)
-  sv <- as.character(survey$name)
+  sv_type <- if ("type" %in% names(survey)) tolower(trimws(as.character(survey$type))) else rep("", nrow(survey))
+  sv_type[is.na(sv_type)] <- ""
+  sv_all <- as.character(survey$name)
+  # Un grupo o una nota no tienen columna en la base: nunca son el nombre limpio
+  # de una columna con prefijo. Y `<pregunta>.<opción>` de una opción múltiple es
+  # su dummy, aunque el código de la opción se llame como un grupo
+  # (InfoACNUR 2026: opciones `derivacion` y `chatbot` y grupos con esos nombres).
+  sin_columna <- grepl("^(begin|end)[ _](group|repeat)$|^note$", sv_type)
+  sm_parents <- tolower(sv_all[grepl("^select_multiple\\b|^select_multiple_from_file\\b", sv_type)])
+  sv <- sv_all[!sin_columna]
   sv <- sv[!is.na(sv) & nzchar(sv)]
   if (!length(sv)) return(data)
 
@@ -86,6 +95,7 @@
     if (length(m) != 3L) next            # no es group-prefixed
     rest <- m[[3]]
     if (grepl("^[0-9]+$", rest)) next     # dummy `<parent>.<code>`: no tocar
+    if (tolower(m[[2]]) %in% sm_parents) next  # dummy de una opción múltiple: no tocar
 
     idx <- match(tolower(rest), canon_lower)
     if (is.na(idx)) next                  # rest no matchea survey (metadata): intacta

@@ -10,7 +10,9 @@
     "label_spanish_es","label::spanish","label","label::es"
   )
   nms <- tolower(names(df))
-  hits <- which(nms %in% cands)
+  # Cualquier `label::<idioma>` es una columna de rótulo, también `label::Español (es)`
+  # (InfoACNUR 2026): la lista en inglés no la reconocía y se escribía en una `label` nueva.
+  hits <- which(nms %in% cands | startsWith(nms, "label::"))
   if (!length(hits)) return("label")
 
   # Un XLSForm puede declarar la columna del idioma y dejarla casi vacía, con el

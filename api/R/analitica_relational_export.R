@@ -310,11 +310,18 @@
 .arx_llaves_para_libro <- function(sid, nombre, data) {
   if (is.null(sid) || is.null(nombre)) return(data)
   spec <- tryCatch(.analitica_relational_spec(sid), error = function(e) NULL)
-  if (is.null(spec) || !(nombre %in% spec$order)) return(data)
-  keys <- tryCatch(.arx_key_contract(spec, nombre, data), error = function(e) NULL)
-  if (is.null(keys)) return(data)
-  out <- .arx_add_public_keys(data, keys)
-  for (a in setdiff(names(attributes(data)), c("names", "row.names", "class"))) attr(out, a) <- attr(data, a)
+  if (is.null(spec)) {
+    # Sin salida relacional: el mismo `id_encuesta` que entrega /bases/xlsx.
+    out <- .analitica_llave_encuesta_simple(data)
+    if (!"id_encuesta" %in% names(out)) return(data)
+  } else if (!(nombre %in% spec$order)) {
+    return(data)
+  } else {
+    keys <- tryCatch(.arx_key_contract(spec, nombre, data), error = function(e) NULL)
+    if (is.null(keys)) return(data)
+    out <- .arx_add_public_keys(data, keys)
+    for (a in setdiff(names(attributes(data)), c("names", "row.names", "class"))) attr(out, a) <- attr(data, a)
+  }
   # El libro documenta lo que el formulario declara: las llaves entran como
   # preguntas de texto, con el rótulo que llevan en la hoja de etiquetas.
   inst <- attr(out, "instrumento_reporte", exact = TRUE)

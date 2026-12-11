@@ -120,3 +120,34 @@ test_that("el wrapper de analítica delega en el helper compartido (mismo result
   via_shared  <- .base_hygiene_collapse_group_prefixed_dupes(data, inst)
   expect_equal(names(via_wrapper), names(via_shared))
 })
+
+test_that("una dummy de opción múltiple cuyo código se llama como un grupo no se renombra", {
+  # InfoACNUR 2026: K1 tiene las opciones `derivacion` y `chatbot`, e I4 la opción
+  # `chatbot`; el formulario también tiene grupos `derivacion` y `chatbot`. La base
+  # entregada salía con columnas "derivacion" y "chatbot" en lugar de las dummies
+  # y perdía `prioridades_mejora.chatbot`.
+  survey <- data.frame(
+    type = c("begin_group", "select_one si_no", "end_group", "begin_group", "select_one si_no",
+             "end_group", "select_multiple canal", "select_multiple mejora", "text"),
+    name = c("derivacion", "hubo_derivacion", "", "chatbot", "uso_chatbot", "",
+             "canal_preferido", "prioridades_mejora", "intro"),
+    label = c("G. Derivación", "G1", "", "H. Chatbot", "H2", "", "I4", "K1", "Intro"),
+    stringsAsFactors = FALSE, check.names = FALSE
+  )
+  inst <- structure(list(survey = survey), class = "prosecnur_instrumento")
+  data <- data.frame(
+    hubo_derivacion = c("yes", "no"),
+    canal_preferido.chatbot = c(1L, 0L),
+    prioridades_mejora.derivacion = c(0L, 1L),
+    prioridades_mejora.chatbot = c(1L, 1L),
+    `prioridades_mejora/chatbot` = c(1L, 1L),
+    `Seccion.intro` = c("a", "b"),
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+  out <- .base_hygiene_collapse_group_prefixed_dupes(data, inst)
+  expect_true(all(c("canal_preferido.chatbot", "prioridades_mejora.derivacion",
+                    "prioridades_mejora.chatbot", "prioridades_mejora/chatbot") %in% names(out)))
+  expect_false(any(c("derivacion", "chatbot") %in% names(out)))
+  # Lo que sí es un prefijo de grupo se sigue renombrando a su variable.
+  expect_true("intro" %in% names(out))
+})
