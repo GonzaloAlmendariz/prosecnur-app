@@ -419,3 +419,55 @@
     display: none;
   }
 }
+
+/* ── Proyecto: protección del diseño (ADR 0162) ─────────────────────── */
+
+.ajustes-proteccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+
+.ajustes-proteccion-acciones {
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--pulso-space-3);
+}
+
+/* Campo y botón en una fila: el botón se alinea con el borde inferior del campo. */
+.ajustes-proteccion-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) auto;
+  align-items: end;
+  gap: var(--pulso-space-3);
+}
+
+.ajustes-proteccion-estado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+
+.ajustes-proteccion-estado > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--pulso-primary);
+}
+
+.ajustes-proteccion-estado > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.ajustes-proteccion-estado strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}

@@ -446,6 +446,9 @@ session_schema <- function() {
     "material_territorial_asignacion", "literal", "persistible", "collection_territorial_asignacion.R", "session_set", "Decisión I3: asignación UMP → código del equipo de Monitoreo (schema material_territorial_asignacion/v1, por id_manzana sobre la foto enviada; C7 suma `estados`/`estados_at`, el Estado y las fechas que declara campo en el Excel, aditivo; la etapa 9 suma `supervisores` = {mesa, campo por distrito o zona}, sólo nombres, aditivo). Sin clave (.pulso viejo) se lee vacía y no marca dirty",
     "material_campaigns",         "literal", "persistible",    "collection_campaigns.R", "session_set", "ADR 0111: registro material_campaigns/v1 de las campañas sin otro dueño (aulas); las de correo se proyectan de collection_state$mail_campaigns. Sin clave (.pulso viejo) la lista se proyecta al leer y no marca dirty",
 
+    # --- Protección del diseño ---
+    "proteccion_diseno",           "literal", "persistible",    "proteccion_diseno.R", "session_set", "ADR 0162: protección del diseño con clave (schema proteccion_diseno/v1: activa, sal, hash SHA-256 de sal:clave, desde). Nunca la clave. El desbloqueo de una sesión vive fuera de la sesión y no viaja. Un .pulso viejo no la trae y se lee sin protección",
+
     # --- Hojas de ruta ---
     "hojas_ruta_config",           "literal", "persistible",    "router_hojas_ruta.R", "session_set", "",
     "hojas_ruta_runs",             "literal", "persistible",    "router_hojas_ruta.R", "session_set", "",

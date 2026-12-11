@@ -43,7 +43,7 @@ describe("Ajustes", () => {
   test("el rail nombra las secciones por tarea y las cuentas van agrupadas por lo que se quiere hacer", async () => {
     await abrir();
     const rail = [...document.querySelectorAll('[role="tab"] strong')].map((nodo) => nodo.textContent);
-    expect(rail).toEqual(["Cuentas conectadas", "Pantalla", "Novedades", "Acerca de"]);
+    expect(rail).toEqual(["Cuentas conectadas", "Proyecto", "Pantalla", "Novedades", "Acerca de"]);
     const grupos = [...document.querySelectorAll(".ajustes-grupo .pulso-panel-title, .ajustes-grupo h3, .ajustes-grupo [id^='ajustes-grupo-']")]
       .map((nodo) => nodo.textContent)
       .filter((texto, indice, lista) => texto && lista.indexOf(texto) === indice);

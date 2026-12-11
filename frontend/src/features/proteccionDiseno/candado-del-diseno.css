@@ -1,0 +1,95 @@
+/* Candado del diseño (ADR 0162): en la barra de Cálculo de muestra y Hojas de
+   ruta, con el acento del módulo que hereda de su frame. */
+.candado-diseno {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px 0 9px;
+  border: 1px solid color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 32%, var(--pulso-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 9%, var(--pulso-surface));
+  color: var(--module-accent, var(--pulso-primary));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-dur-fast) var(--motion-ease-out),
+    border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.candado-diseno[data-compacto="true"] {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.candado-diseno:hover {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 15%, var(--pulso-surface));
+  border-color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 48%, var(--pulso-border));
+}
+
+.candado-diseno:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+/* Abierto: el mismo lugar, sin relleno, para que se note que el diseño se puede cambiar. */
+.candado-diseno[data-estado="abierto"] {
+  background: transparent;
+  border-style: dashed;
+  color: var(--pulso-text-soft);
+}
+
+.candado-diseno[data-estado="abierto"] svg {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.candado-diseno-cuerpo {
+  display: grid;
+  gap: 8px;
+  padding: 4px 2px;
+}
+
+.candado-diseno-titulo {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pulso-text);
+}
+
+.candado-diseno-texto {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--pulso-text-soft);
+}
+
+.candado-diseno-form {
+  display: grid;
+  gap: 10px;
+}
+
+.candado-diseno-acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.candado-diseno-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pulso-danger-fg);
+}
+
+/* Solo lectura del diseño: los controles que cambian datos quedan a la vista y apagados. */
+[data-diseno-protegido="true"] [data-protegido-apagado="true"] {
+  cursor: not-allowed;
+}
+
+/* El envoltorio no participa del layout: la página sigue siendo hija directa de su contenedor. */
+.solo-lectura-diseno {
+  display: contents;
+}

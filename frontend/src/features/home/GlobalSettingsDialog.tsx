@@ -20,13 +20,15 @@ import { GlidingTabList } from "../../components/GlidingTabList";
 import { Panel } from "../../components/Panel";
 import { useFocoDeVuelta } from "../../components/useFocoDeVuelta";
 import { PULSO_HF_DEFAULT_NAMESPACE, PULSO_HF_DEFAULT_TOKEN_ALIAS } from "../../lib/huggingFace";
-import { Info, KeyRound, Monitor, ScrollText, type LucideIcon } from "../../vendor/lucide-react";
+import { FolderLock, Info, KeyRound, Monitor, ScrollText, type LucideIcon } from "../../vendor/lucide-react";
 import { ConexionCloudflare } from "./ConexionCloudflare";
 import type { ReleaseNote } from "./releaseNotes";
 import type { SettingsTab, TarjetaDeConfiguracion } from "./seccionesConfiguracion";
 import { SeccionAcercaDe } from "./ajustes/SeccionAcercaDe";
 import { SeccionNovedades } from "./ajustes/SeccionNovedades";
 import { SeccionPantalla } from "./ajustes/SeccionPantalla";
+import { SeccionProyecto } from "./ajustes/SeccionProyecto";
+import { useProteccionDiseno } from "../proteccionDiseno/store";
 import { porcentajeDeTamano, useTamanoInterfaz } from "./ajustes/tamanoInterfaz";
 import {
   KOBO_SERVIDOR_GLOBAL,
@@ -176,6 +178,7 @@ const SALIDA_RESPALDO_MS = 320;
 export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionInicial, tarjetaInicial = null }: GlobalSettingsDialogProps) {
   const dialogoRef = useRef<HTMLElement | null>(null);
   const [activeTab, setActiveTab] = useState<SettingsTab>("connections");
+  const { estado: proteccion } = useProteccionDiseno();
   const [connections, setConnections] = useState<Record<ConnectionProvider, ConnectionTokenState>>(EMPTY_CONNECTIONS);
   const [hfSettings, setHfSettings] = useState<HfSettingsState>(EMPTY_HF_SETTINGS);
   const [hfUsername, setHfUsername] = useState("");
@@ -630,6 +633,15 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
       description: "Las claves quedan guardadas en este equipo y sirven para todos tus proyectos. Nunca viajan dentro del archivo .pulso.",
     },
     {
+      id: "project",
+      label: "Proyecto",
+      hint: "Protección del diseño",
+      Icon: FolderLock,
+      meta: proteccion.activa ? (proteccion.bloqueada ? "Protegido" : "Desbloqueado") : "",
+      title: "Proyecto",
+      description: "Rige para el proyecto abierto y viaja dentro de su archivo .pulso.",
+    },
+    {
       id: "appearance",
       label: "Pantalla",
       hint: "Tamaño de la interfaz",
@@ -791,6 +803,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
                 ))}
               </div>
             )}
+            {activeTab === "project" && <SeccionProyecto />}
             {activeTab === "appearance" && <SeccionPantalla />}
             {activeTab === "notes" && <SeccionNovedades notas={notes} />}
             {activeTab === "credits" && <SeccionAcercaDe pulsoName={pulsoName} ultima={latestNote} onVerNovedades={() => setActiveTab("notes")} />}
