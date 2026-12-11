@@ -15,8 +15,11 @@ export const CURVA_DEL_RECORRIDO = "cubic-bezier(0.2, 0, 0, 1)";
 /** Puntos de control de la curva, en el mismo orden que la función CSS. */
 export const PUNTOS_DE_LA_CURVA = [0.2, 0, 0, 1] as const;
 export const DESFASE_DEL_RECORRIDO_MS = 60;
-/** Cambio de página: la vista general de la página nueva se queda este tiempo después de su vuelo (prototipo, `ir`). */
-export const PAUSA_EN_LA_VISTA_GENERAL_MS = 760;
+/**
+ * Cambio de página: la vista general de la página nueva se queda este tiempo después de su vuelo. El prototipo la dejaba
+ * 760 ms; el dueño pidió un paso más ágil entre escenas (2026-12-09) y queda en un vistazo.
+ */
+export const PAUSA_EN_LA_VISTA_GENERAL_MS = 240;
 
 /**
  * Comparar (prototipo de comparar, `partir.js` y `directa.js`, tabla de la guía): cada transformación dura un múltiplo
