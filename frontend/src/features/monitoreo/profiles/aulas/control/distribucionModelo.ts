@@ -61,6 +61,11 @@ function diaDeSemana(fecha: string): number {
   return Number.isNaN(d.getTime()) ? -1 : d.getUTCDay();
 }
 
+/** Un arreglo del motor, o vacío si llegó como `{}`, `null` u otra cosa. */
+function lista<T>(valor: T[] | null | undefined): T[] {
+  return Array.isArray(valor) ? valor : [];
+}
+
 export function construirDistribucion(
   dashboard: MonitoreoAulasDashboard | null,
   config: MonitoreoAulasConfig | null | undefined,
@@ -68,7 +73,7 @@ export function construirDistribucion(
 ): ModeloDistribucion {
   if (!dashboard) return { estado: "sin-tablero" };
   const reparto = dashboard.reparto;
-  const diasCrudos = (reparto?.dias ?? []).filter((d) => d.fecha);
+  const diasCrudos = lista(reparto?.dias).filter((d) => d.fecha);
   if (!reparto || !diasCrudos.length) {
     return {
       estado: "sin-reparto",
@@ -130,17 +135,21 @@ export function construirDistribucion(
   }));
 
   const dist = reparto.distribucion;
+  // R serializa una lista vacía o NULL como `{}`: sin esta lectura, un reparto sin rango
+  // (`fuera_de_rango` ausente) tumbaba la pestaña entera con «reduce is not a function».
+  const fueraDeRango = lista(reparto.fuera_de_rango);
+  const fijadasSinCita = lista(reparto.fijadas_sin_cita);
   const cruce = [
     { clave: "sin-aplicador", rotulo: "Agendados sin aplicador", valor: Number(dist?.agendadas_sin_cita) || 0,
-      detalle: (dist?.sin_cita ?? []).slice(0, 6).map((c) => c.curso_horario).filter(Boolean).join(", ") },
-    { clave: "fijadas-sin-cita", rotulo: "Fijadas sin cita", valor: (reparto.fijadas_sin_cita ?? []).length,
-      detalle: (reparto.fijadas_sin_cita ?? []).slice(0, 6).join(", ") },
-    { clave: "fuera-de-rango", rotulo: "Citas fuera del rango", valor: (reparto.fuera_de_rango ?? []).reduce((s, f) => s + (f.codigos?.length ?? 0), 0),
-      detalle: (reparto.fuera_de_rango ?? []).map((f) => fechaCorta(f.fecha)).join(", ") },
+      detalle: lista(dist?.sin_cita).slice(0, 6).map((c) => c.curso_horario).filter(Boolean).join(", ") },
+    { clave: "fijadas-sin-cita", rotulo: "Fijadas sin cita", valor: fijadasSinCita.length,
+      detalle: fijadasSinCita.slice(0, 6).join(", ") },
+    { clave: "fuera-de-rango", rotulo: "Citas fuera del rango", valor: fueraDeRango.reduce((s, f) => s + lista(f.codigos).length, 0),
+      detalle: fueraDeRango.map((f) => fechaCorta(f.fecha)).join(", ") },
   ];
 
-  const max = Math.max(1, ...(reparto.equidad ?? []).map((e) => e.asignadas));
-  const equidad = [...(reparto.equidad ?? [])]
+  const max = Math.max(1, ...lista(reparto.equidad).map((e) => e.asignadas));
+  const equidad = [...lista(reparto.equidad)]
     .sort((a, b) => b.asignadas - a.asignadas)
     .map((e) => ({ aplicador: e.aplicador, citas: e.asignadas, ancho: (100 * e.asignadas) / max }));
 
@@ -163,7 +172,7 @@ export function construirDistribucion(
     cruce,
     equidad,
     hoja,
-    fijadas: (reparto.fijadas ?? []).length,
+    fijadas: lista(reparto.fijadas).length,
   };
 }
 
