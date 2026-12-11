@@ -21,9 +21,9 @@ describe("vista previa de otro tipo de estudio", () => {
     expect(seccionesDelTipo("acreditacion").map((s) => s.label)).toContain("Actores");
   });
 
-  it("la plantilla del modo acreditacion se llama como el modo (Gonzalo, 2026-11-14)", () => {
+  it("la plantilla del modo acreditacion se llama como el modo y el tipo de la Ficha (Gonzalo, 2026-11-14 y 2026-12-10)", () => {
     const tarjeta = TIPOS_DE_ESTUDIO.find((t) => t.id === "acreditacion");
-    expect(tarjeta?.title).toBe("Barridos por grupo");
+    expect(tarjeta?.title).toBe("Multiactor");
   });
 
   it("ir a Hojas de ruta no reinicia; los demás tipos sí", () => {

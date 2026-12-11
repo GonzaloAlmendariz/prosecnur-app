@@ -33,6 +33,7 @@ import {
   type Escalas,
   type Filtro,
   type FormaDeCorte,
+  type FuenteDelTablero,
   type NivelTerritorio,
   type OpcionDeVariable,
   type Pagina,
@@ -758,6 +759,19 @@ export function conExtremos(actuales: readonly Agrupacion[], extremos: { favorab
 // --- Escalas confirmadas (contrato E3, sección 8) ---------------------------------------
 
 export type DecisionDeEscala = "confirmada" | "descartada" | "pendiente";
+
+/**
+ * Las escalas de una fuente: las listas que Analítica tiene por ordinales (`escala_detectada`, declaradas o
+ * detectadas allí). Es la única declaración: el Dashboard ya no confirma ni descarta escalas (decisión de Gonzalo
+ * del 2026-12-10). `tablero.escalas` queda en el documento por compatibilidad, pero nada lo lee.
+ */
+export function escalasDeAnalitica(fuente: Pick<FuenteDelTablero, "variables"> | null | undefined): Escalas {
+  const confirmadas: string[] = [];
+  for (const v of fuente?.variables ?? []) {
+    if (v.escala_detectada === true && v.lista && !confirmadas.includes(v.lista)) confirmadas.push(v.lista);
+  }
+  return { confirmadas, descartadas: [] };
+}
 
 /** Listas de opciones que el analista confirmó como escala. */
 export function listasDeEscala(escalas: Pick<Escalas, "confirmadas">): Set<string> {

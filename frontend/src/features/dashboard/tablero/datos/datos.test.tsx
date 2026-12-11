@@ -133,28 +133,24 @@ describe("sección Datos", () => {
     expect(host.textContent).toContain("1 categoría con menos de 5 casos: el lector no la puede elegir.");
   });
 
-  it("Otros se propone para las opciones con menos de 30 casos y los extremos solo se ofrecen en la escala", async () => {
+  it("Otros se propone para las opciones con menos de 30 casos y los extremos salen de las escalas de Analítica", async () => {
     await act(async () => root.render(<Seccion pestana="agrupaciones" />));
     expect(host.textContent).toContain('Une "No sabe" y "No responde" en "Otras respuestas"');
     expect(host.textContent).not.toContain("se podría deducir");
-    // Sin escalas confirmadas no hay extremos, y la pantalla lleva a Preguntas.
-    expect(host.textContent).not.toContain("De acuerdo o totalmente de acuerdo");
-    expect(host.textContent).toContain("Ir a Preguntas");
+    // La lista "acuerdo" es ordinal en Analítica: sus extremos se ofrecen sin confirmar nada en el Dashboard.
+    expect(host.textContent).toContain("De acuerdo o totalmente de acuerdo");
     act(() => interruptor("Situación laboral")?.click());
     expect(useTableroStore.getState().documento?.agrupaciones.b?.M4).toEqual([{ id: "_otros", etiqueta: "Otras respuestas", codigos: ["98", "99"] }]);
   });
 
-  it("el analista confirma la escala en Preguntas: vale para la lista entera y habilita los extremos", async () => {
+  it("Preguntas muestra las escalas de Analítica, una fila por lista y sin interruptor propio", async () => {
     act(() => root.render(<Seccion pestana="preguntas" />));
-    // Una fila por lista de opciones, no una por pregunta: el interruptor no se repite en cada pregunta de la lista.
     const escalas = [...host.querySelectorAll(".tablero-datos-escala-fila")];
     expect(escalas).toHaveLength(1);
     expect(escalas[0].textContent).toContain("2 preguntas");
-    expect(host.querySelectorAll(".tablero-datos-escala")).toHaveLength(0);
-    act(() => escalas[0].querySelector<HTMLButtonElement>('[role="switch"]')?.click());
-    expect(useTableroStore.getState().documento?.escalas).toEqual({ b: { confirmadas: ["acuerdo"], descartadas: [] } });
+    expect(escalas[0].querySelector('[role="switch"]')).toBeNull();
+    expect(host.textContent).toContain("Cambiar en Analítica");
     await act(async () => root.render(<Seccion pestana="agrupaciones" />));
-    expect(host.textContent).toContain("De acuerdo o totalmente de acuerdo");
     expect(host.textContent).toContain("en 2 preguntas");
   });
 

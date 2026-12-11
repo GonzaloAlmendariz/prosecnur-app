@@ -146,8 +146,8 @@ export function resumirFormulario(
   const rotuloDe = (label: string) => stripMarkdown(label ?? "").replace(/\s+/g, " ").trim();
   const filasSecciones = secciones.map((s, i) => filaDe(s.id, s.name, rotuloDe(s.label) || s.name, i + 1));
   const enRaiz = preguntas.filter((n) => n.sectionId === "root");
-  if (enRaiz.length > 0) filasSecciones.unshift(filaDe("root", "", "Fuera de toda sección", 0));
-  // El reparto parejo se mide sobre las filas que reparten preguntas, incluida "Fuera de toda sección".
+  if (enRaiz.length > 0) filasSecciones.unshift(filaDe("root", "", "Sin sección", 0));
+  // El reparto parejo se mide sobre las filas que reparten preguntas, incluida "Sin sección".
   for (const fila of filasSecciones) fila.pesada = esSeccionPesada(fila.peso, filasSecciones.length);
 
   // Una pregunta es condicional si ella o alguna de sus secciones tiene `relevant`.

@@ -38,6 +38,7 @@ function revision(cambios: Partial<CargaReviewPayload> = {}): CargaReviewPayload
     orden_editor: null,
     fuentes: null,
     opciones_sin_leer: null,
+    codigos_fuera: { n: 0, preguntas: [] },
     ready: true,
     ...cambios,
   };
@@ -187,6 +188,27 @@ describe("columnas de opción sin leer", () => {
   it("sin columnas sin leer no aparece la fila", () => {
     const lista = comprobacionesDeRevision(entrada());
     expect(lista.some((c) => c.clave === "opciones-sin-leer")).toBe(false);
+  });
+});
+
+describe("códigos fuera de su lista", () => {
+  // Recorrido del 10-12: un 7 en una escala de 1 a 4 pasaba con "Coinciden con su lista".
+  it("se avisan con cuántas preguntas los tienen", () => {
+    const fuera = { n: 1, preguntas: [{ variable: "acuerdo_3", lista: "acuerdo", codigos: ["7"], casos: 1 }] };
+    const lista = comprobacionesDeRevision(entrada({ revision: revision({ codigos_fuera: fuera }) }));
+    expect(lista.find((c) => c.clave === "codigos")).toMatchObject({
+      tono: "aviso", pendientes: 1, detalle: "1 pregunta con códigos fuera de su lista",
+    });
+  });
+
+  it("sin la lectura del motor no afirma que coinciden", () => {
+    const lista = comprobacionesDeRevision(entrada({ revision: revision({ codigos_fuera: null, choice_mapping: { status: "not_required", pending: false, applied: false, requires_confirmation: false, n_questions: 0, maps: [] } }) }));
+    expect(lista.find((c) => c.clave === "codigos")).toMatchObject({ tono: "info", detalle: "Sin revisar los valores" });
+  });
+
+  it("con la lectura y nada fuera, coinciden", () => {
+    const lista = comprobacionesDeRevision(entrada({ revision: revision({ choice_mapping: { status: "not_required", pending: false, applied: false, requires_confirmation: false, n_questions: 0, maps: [] } }) }));
+    expect(lista.find((c) => c.clave === "codigos")).toMatchObject({ tono: "ok", detalle: "Coinciden con su lista" });
   });
 });
 

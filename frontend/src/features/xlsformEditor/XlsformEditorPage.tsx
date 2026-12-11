@@ -3121,7 +3121,7 @@ export default function XlsformEditorPage() {
                 storageKey={pdfDialogStorageKey(projectScope, activeFormId)}
                 candidatas={matrixCandidates}
                 consentimiento={consentQuestions}
-                nombrePdf={pdfFilenameFromSource(source?.original_name)}
+                nombrePdf={pdfFilenameFromSource(source?.original_name)} nombreDelFormulario={activeFormName}
                 parte={pestanaEditor.foco}
                 onParte={(parte) => pestanaEditor.fijarFoco(parte)}
                 onExportar={(formato, opciones) => { void onExportForm(formato, opciones); }}

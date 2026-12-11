@@ -783,7 +783,7 @@ input.tablero-datos-rotulo.is-sugerido {
 
 .tablero-datos-escala-fila {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--pulso-space-4);
   padding: var(--pulso-space-2) 0;

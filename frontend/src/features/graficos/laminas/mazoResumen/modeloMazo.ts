@@ -279,7 +279,8 @@ export function proponerMazo(e: EntradaMazo): PropuestaMazo[] {
     }));
   }
 
-  const panorama = disponible(TARJETA.panorama);
+  // El panorama compara públicos: con uno solo no tiene con qué (mapa de módulos, 2026-12-10).
+  const panorama = varios ? disponible(TARJETA.panorama) : null;
   if (panorama) {
     const args = argsDeTarjeta(panorama, estudio);
     if (e.admiteArg(panorama.grafico.graficador, "referencia")) args.referencia = e.referencia;
@@ -360,6 +361,9 @@ export function proponerMazo(e: EntradaMazo): PropuestaMazo[] {
 /** La clave de `payload.meta` con el nombre de la propuesta. El motor no la imprime (conserva las claves que no lee). */
 export const META_NOMBRE = "nombre";
 
+/** Las láminas del mazo que nacen con su nombre como título (no tienen pregunta de la que tomarlo). */
+const CON_TITULO_DE_PARTIDA: ReadonlySet<string> = new Set(["cobertura", "panorama"]);
+
 /**
  * La lámina de una propuesta: payload de partida del tipo, su gráfico y el origen «resumen». Sin título ni antetítulo.
  * M2: el nombre de la propuesta («Escala bajo 60%») va en `meta.nombre`, para que el editor la nombre como el mazo y no
@@ -375,6 +379,9 @@ export function laminaDePropuesta(p: PropuestaMazo, id: string): Slide {
   }
   const meta = payload.meta && typeof payload.meta === "object" && !Array.isArray(payload.meta) ? (payload.meta as Args) : {};
   payload.meta = { ...meta, [META_NOMBRE]: nombreAccesible(p) };
+  // Cobertura y Panorama no tienen pregunta de la que tomar un título: salen con su nombre en vez de "Sin título"; el
+  // analista lo cambia (mapa de módulos, 2026-12-10). Las demás toman el de su pregunta.
+  if (CON_TITULO_DE_PARTIDA.has(p.clase) && !(typeof payload.titulo === "string" && payload.titulo.trim())) payload.titulo = p.nombre;
   return { id, tipo: p.tipo, payload, origen: ORIGEN_RESUMEN };
 }
 
@@ -418,9 +425,19 @@ export function mensajeInsertadas(n: number): string {
   return n === 1 ? "Se insertó 1 lámina" : `Se insertaron ${formatoConteo(n)} láminas`;
 }
 
-/** El plan con las nuevas detrás de la lámina `posicion` (1-based); sin posición, al final. */
+/** Láminas de apertura que abren el informe (portada, objetivo, ficha técnica, índice). */
+const APERTURA_DEL_INFORME: ReadonlySet<string> = new Set(["p_slide_portada", "p_slide_objetivo_icono", "p_slide_tabla_tecnica", "p_slide_indice"]);
+
+/**
+ * El plan con las nuevas detrás de la lámina `posicion` (1-based); sin posición, al final. Una posición dentro de las
+ * láminas de apertura del comienzo (entre la portada y el índice) se corre al final de ellas: el resumen va después del
+ * índice y la Apertura no queda partida en dos (mapa de módulos, 2026-12-10).
+ */
 export function insertarTras(slides: readonly Slide[], nuevas: readonly Slide[], posicion: number | null): Slide[] {
-  const i = posicion === null ? slides.length : Math.max(0, Math.min(slides.length, Math.floor(posicion)));
+  let i = posicion === null ? slides.length : Math.max(0, Math.min(slides.length, Math.floor(posicion)));
+  let finApertura = 0;
+  while (finApertura < slides.length && APERTURA_DEL_INFORME.has(slides[finApertura].tipo)) finApertura += 1;
+  if (i > 0 && i < finApertura) i = finApertura;
   return [...slides.slice(0, i), ...nuevas, ...slides.slice(i)];
 }
 

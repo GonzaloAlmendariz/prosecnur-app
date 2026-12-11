@@ -63,6 +63,8 @@ export type PestanaImpresoProps = {
   consentimiento: readonly ConsentQuestion[];
   /** Nombre del archivo de la previa (el mismo que tendría el PDF exportado). */
   nombrePdf: string;
+  /** Nombre del formulario en la biblioteca: el título impreso cuando el formulario no tiene `form_title`. */
+  nombreDelFormulario?: string;
   /** Parte pedida por la dirección (`foco`). */
   parte: string | null;
   onParte: (parte: ParteImpreso) => void;
@@ -86,6 +88,7 @@ export function PestanaImpreso({
   candidatas: candidatasDetectadas,
   consentimiento,
   nombrePdf,
+  nombreDelFormulario,
   parte: partePedida,
   onParte,
   onExportar,
@@ -143,18 +146,22 @@ export function PestanaImpreso({
     [structure, papelAbierto],
   );
   const nombresConsent = useMemo(() => consentimiento.map((q) => q.name), [consentimiento]);
-  const opciones = useMemo(
-    () => buildPaperExportOptions(estado, candidatas, nombresConsent),
-    [estado, candidatas, nombresConsent],
-  );
+  // Sin título propio ni `form_title`, el impreso lleva el nombre de la biblioteca, no un texto de relleno (mapa de
+  // módulos, 2026-12-10). El motor recibe el mismo título que dibuja la vista previa.
+  const tituloDeRespaldo = tituloDelFormulario(workbook) ? "" : (nombreDelFormulario ?? "").trim();
+  const opciones = useMemo(() => {
+    const base = buildPaperExportOptions(estado, candidatas, nombresConsent);
+    return !base.title && tituloDeRespaldo ? { ...base, title: tituloDeRespaldo } : base;
+  }, [estado, candidatas, nombresConsent, tituloDeRespaldo]);
 
   const previa = usePreviaImpreso();
   const pagina = useMemo(() => {
     const p = primeraPagina(workbook, structure);
     // L36 · D-L36-5: «Así queda» dibuja el mismo título que imprimirá el motor.
     const propio = estado.documentTitle.trim();
-    return propio ? { ...p, titulo: propio } : p;
-  }, [workbook, structure, estado.documentTitle]);
+    if (propio) return { ...p, titulo: propio };
+    return !p.titulo && tituloDeRespaldo ? { ...p, titulo: tituloDeRespaldo } : p;
+  }, [workbook, structure, estado.documentTitle, tituloDeRespaldo]);
   // Otra previa de otro formulario no se muestra: se descarta al llegar.
   useEffect(() => {
     if (previa.formId !== null && previa.formId !== formId) previa.descartar();
@@ -222,7 +229,7 @@ export function PestanaImpreso({
           >
             {parte === "formato" && (
               <>
-                <DetalleFormato estado={estado} actualizar={actualizar} tituloDelFormulario={tituloDelFormulario(workbook)} />
+                <DetalleFormato estado={estado} actualizar={actualizar} tituloDelFormulario={tituloDelFormulario(workbook)} nombreDeRespaldo={tituloDeRespaldo} />
                 <EstilosImpreso />
                 <VersionesImpreso
                   sincronia={sincronia}

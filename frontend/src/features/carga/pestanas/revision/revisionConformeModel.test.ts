@@ -15,6 +15,7 @@ function revision(cambios: Partial<CargaReviewPayload> = {}): CargaReviewPayload
     orden_editor: null,
     fuentes: null,
     opciones_sin_leer: null,
+    codigos_fuera: { n: 0, preguntas: [] },
     ready: true,
     ...cambios,
   };

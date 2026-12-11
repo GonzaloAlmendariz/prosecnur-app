@@ -170,6 +170,16 @@ hojas_ruta_ficha_con_personal <- function(block, personal) {
   block
 }
 
+# La zona como la nombra la app ("001", "041-01"); el código INEI de 5 cifras
+# ("00100") queda en la casilla "Código de zona". La cabecera decía "zona 00100"
+# mientras la lista de Material y el título de la vista previa decían "zona 001".
+.hojas_ruta_rotulo_zona <- function(codigo) {
+  c <- trimws(as.character(codigo %||% "")[1])
+  if (is.na(c) || !grepl("^[0-9]{5}$", c)) return(c %||% "")
+  base <- substr(c, 1L, 3L); sufijo <- substr(c, 4L, 5L)
+  if (identical(sufijo, "00")) base else paste0(base, "-", sufijo)
+}
+
 # Aviso del reemplazo: a qué UMP reemplaza, con su zona, su manzana y sus
 # encuestas. Sin los datos del titular, cae a la etiqueta que trae el bloque.
 .hojas_ruta_ficha_reemplaza <- function(block, start, end) {
@@ -178,7 +188,7 @@ hojas_ruta_ficha_con_personal <- function(block, personal) {
   manzana <- .hojas_ruta_short_block_label(.hojas_ruta_ficha_txt(block$titular_id_manzana))
   if (!is.na(ump)) {
     partes <- c(sprintf("Reemplaza a la UMP %d", ump),
-                if (nzchar(zona)) sprintf("zona %s", zona),
+                if (nzchar(zona)) sprintf("zona %s", .hojas_ruta_rotulo_zona(zona)),
                 if (nzchar(manzana)) sprintf("manzana %s", manzana),
                 sprintf("encuestas %d a %d", start, end))
     return(paste(partes, collapse = ", "))
@@ -454,7 +464,7 @@ hojas_ruta_ficha_con_personal <- function(block, personal) {
   # --- Cabecera: antetítulo, título y la ficha de la ruta a la derecha -------
   .hfp_text(enc$territorio, L, 0.958, 7.4, tk$soft, "bold")
   .hfp_text(enc$titulo, L, 0.934, 19, tk$navy, "bold")
-  .hfp_text(sprintf("%s, zona %s, manzana %s", enc$distrito, enc$zona, enc$manzana),
+  .hfp_text(sprintf("%s, zona %s, manzana %s", enc$distrito, .hojas_ruta_rotulo_zona(enc$zona), enc$manzana),
             L, 0.910, 10.5, tk$ink)
   .hfp_text(sprintf("Ubigeo %s", enc$ubigeo), L, 0.893, 8, tk$soft)
 

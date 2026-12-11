@@ -7,6 +7,8 @@
 
 import { useCallback, useMemo, useState } from "react";
 
+import { PulsoButtonEnlace } from "../../../../components/PulsoButton";
+import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
@@ -14,7 +16,7 @@ import { EmptyState } from "../../../../components/States";
 import { BarChart3, Filter, ListChecks, SearchX } from "../../../../vendor/lucide-react";
 import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { IconoDeTipo } from "../editor/controles/IconoDeTipo";
-import { excluirPregunta, LARGO_ROTULO, rotularPregunta } from "../modelo/operaciones";
+import { escalasDeAnalitica, excluirPregunta, LARGO_ROTULO, rotularPregunta } from "../modelo/operaciones";
 import type { FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
 import { rotuloCorto } from "../modelo/rotulos";
@@ -105,10 +107,11 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
   const multiples = useMemo(() => fuente.variables.filter((v) => v.tipo === "multiple" && v.opciones.length > 0).map((v) => v.variable), [fuente]);
   const conLista = useMemo(() => fuente.variables.filter((v) => (v.tipo === "unica" || v.tipo === "escala" || v.tipo === "multiple") && v.opciones.length > 0).map((v) => v.variable), [fuente]);
   const frecuencias = useFrecuencias(conLista, varias ? capas.base_datos : null, multiples);
-  // La app propone escalas por lista de opciones; el analista las confirma aquí, una vez por lista (decisión del dueño).
-  const listas = useMemo(() => listasDeEscala(fuente, capas), [fuente, capas]);
-  const esEscala = (v: VariableDeFuente) => !!v.lista && capas.escalas.confirmadas.includes(v.lista);
-  // Una lista sin confirmar se muestra como pregunta de una opción: la escala la decide el analista.
+  // Las escalas se declaran en Analítica (decisión de Gonzalo del 2026-12-10): aquí se ven, una vez por lista.
+  const escalas = useMemo(() => escalasDeAnalitica(fuente), [fuente]);
+  const listas = useMemo(() => listasDeEscala(fuente, { escalas }), [fuente, escalas]);
+  const esEscala = (v: VariableDeFuente) => !!v.lista && escalas.confirmadas.includes(v.lista);
+  // Una lista que Analítica no tiene por ordinal se muestra como pregunta de una opción.
   const tipoMostrado = (v: VariableDeFuente): VariableDeFuente["tipo"] => (esEscala(v) ? "escala" : v.tipo === "escala" ? "unica" : v.tipo);
 
   // Los anchos suman 780 px: a 1024 la tabla cabe en la hoja sin barra horizontal; más ancho, se reparten.
@@ -174,12 +177,16 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
     },
   ];
 
-  const confirmadas = listas.filter((l) => l.confirmada).length;
   return (
     <Hoja grupo="tablero/datos/preguntas">
       {listas.length ? (
-        <SeccionDeHoja titulo="Escalas" icono={BarChart3} cuenta={`${confirmadas} de ${listas.length} confirmadas`}>
-          <ListasDeEscala listas={listas} fuente={fuente} base={capas.base_datos} />
+        <SeccionDeHoja
+          titulo="Escalas"
+          icono={BarChart3}
+          cuenta={formatoConteoDe(listas.length, "lista")}
+          acciones={<PulsoButtonEnlace variant="secondary" size="sm" nav href="/analitica?pestana=orden">Cambiar en Analítica</PulsoButtonEnlace>}
+        >
+          <ListasDeEscala listas={listas} />
         </SeccionDeHoja>
       ) : null}
       <SeccionDeHoja

@@ -267,12 +267,25 @@
 # -----------------------------------------------------------------------------
 # Label humano de una variable (label del XLSForm, o el nombre si no hay)
 # -----------------------------------------------------------------------------
+# Una recodificada (`edad_recod`) que trae el mismo enunciado que su original
+# salía dos veces igual en la lista de Explorar ("Edad (años)" y "Edad (años)").
+# Se rotula como en Frecuencias y Cruces: con el sufijo "(Recodificada)".
+.explorar_label_recod <- function(var, lab, instrumento) {
+  if (!grepl("_recod$", var)) return(lab)
+  original <- sub("_recod$", "", var)
+  for (surv in list(instrumento$survey_raw %||% NULL, instrumento$survey %||% NULL)) {
+    lab_o <- .explorar_label_from_df(surv, original)
+    if (nzchar(lab_o) && identical(trimws(lab_o), trimws(lab))) return(paste0(lab, " (Recodificada)"))
+  }
+  lab
+}
+
 .explorar_label_var <- function(var, instrumento) {
   var <- trimws(as.character(var %||% "")[1])
   if (is.na(var) || !nzchar(var)) return("")
   for (surv in list(instrumento$survey_raw %||% NULL, instrumento$survey %||% NULL)) {
     lab <- .explorar_label_from_df(surv, var)
-    if (nzchar(lab)) return(lab)
+    if (nzchar(lab)) return(.explorar_label_recod(var, lab, instrumento))
   }
 
   lab <- .explorar_label_var_fallback_base(var, instrumento)

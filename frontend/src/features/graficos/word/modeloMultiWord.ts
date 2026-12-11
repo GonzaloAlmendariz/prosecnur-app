@@ -21,8 +21,9 @@ export const MODO_INFORME_PREDETERMINADO: ModoMultiInforme = "mismo_actor_escala
 export const MODOS_MULTI_INFORME: readonly { clave: ModoMultiInforme; rotulo: string; detalle: string; soloInforme?: true }[] = [
   { clave: "mismo_actor_escala", rotulo: "Por pregunta (recomendado)", soloInforme: true,
     detalle: "Una figura por pregunta; un mismo actor con varias preguntas va en una sola, con las preguntas en el eje; la misma pregunta con varios actores va en una figura con una fila por actor." },
-  { clave: "automatico", rotulo: "Como antes (una figura por tema)", soloInforme: true,
-    detalle: "Como antes: una figura por tema cuando hay temas; si no, una por pregunta." },
+  // "Como antes" nombraba la historia de la app, que quien la usa por primera vez no conoce (recorrido del 10-12).
+  { clave: "automatico", rotulo: "Por tema si la lámina tiene temas", soloInforme: true,
+    detalle: "Una figura por tema cuando la lámina tiene temas; si no, una por pregunta." },
   { clave: "un_grafico", rotulo: "Un gráfico", detalle: "Toda la lámina en una figura, con sus temas rotulados." },
   { clave: "por_tema", rotulo: "Por tema", detalle: "Una figura por cada tema." },
   { clave: "por_barra", rotulo: "Por barra", detalle: "Una figura por cada pregunta." },
@@ -59,7 +60,7 @@ export function leerModoLamina(args: Record<string, unknown>): ModoMultiLamina {
 // Dentro de «Como el informe (…)»: sin «(recomendado)» ni «Como antes (…)», que anidaban paréntesis (U7 de CCSS).
 const HEREDADOS: Readonly<Record<ModoMultiInforme, string>> = {
   mismo_actor_escala: "por pregunta",
-  automatico: "una figura por tema",
+  automatico: "por tema si tiene temas",
   un_grafico: "un gráfico",
   por_tema: "por tema",
   por_barra: "por barra",

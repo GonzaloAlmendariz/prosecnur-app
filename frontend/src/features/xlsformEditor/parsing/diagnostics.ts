@@ -32,6 +32,7 @@ import { absolutizarRutas } from "../reglas/motor/rutas";
 import { diagnosticosCodigosInexistentes } from "./codigosInexistentes";
 import { esMetadato } from "../kit/tiposPregunta";
 import { diagnosticosExpresionIncompleta } from "./expresionIncompleta";
+import { tipoReconocido } from "./tiposConocidos";
 
 /** Mismo patrón que el validador del servidor (`.xlsform_editor_name_is_valid`): el aviso sale igual con o sin él. */
 const NOMBRE_VALIDO = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -119,6 +120,16 @@ export function buildDiagnostics(
 
   // Survey rows
   structure.outline.forEach((node) => {
+    // Un tipo que el conversor no conoce ("selec_one") impide publicar; el editor lo decía recién al exportar.
+    if (!tipoReconocido(node.typeInfo.raw)) {
+      diagnostics.push({
+        id: `type-unknown-${node.rowIndex}`,
+        level: "error",
+        rowIndex: node.rowIndex,
+        title: `Tipo de pregunta desconocido: "${node.typeInfo.raw}"`,
+        detail: "El conversor no reconoce ese tipo y el formulario no se publica. Elige el tipo en la ficha de la pregunta.",
+      });
+    }
     // `node.label` cae en el nombre interno cuando la celda está vacía: se mira la fila. El conversor rechaza una pregunta
     // o nota que se muestra sin texto, ayuda ni imagen (F16 de la auditoría, 2026-12-09; probado con pyxform).
     if (seMuestraEnPantalla(node, rowToRecord(workbook.survey, node.rowIndex)) && !tieneTextoVisible(workbook.survey, node.rowIndex)) {
@@ -201,7 +212,8 @@ export function buildDiagnostics(
     if (node.kind === "calculate" && !node.calculation) {
       diagnostics.push({
         id: `calculate-${node.rowIndex}`,
-        level: "warn",
+        // pyxform rechaza un cálculo sin fórmula ("Missing calculation"): no se publica.
+        level: "error",
         rowIndex: node.rowIndex,
         title: "El cálculo está vacío",
         detail:
@@ -295,6 +307,7 @@ export function buildDiagnostics(
   });
 
   // Choices
+  const repetidasPermitidas = ["yes", "true", "true()", "1"].includes((settings.allow_choice_duplicates ?? "").trim().toLowerCase());
   catalogs.forEach((catalog) => {
     const codes = new Map<string, number>();
     catalog.items.forEach((item) => {
@@ -316,7 +329,8 @@ export function buildDiagnostics(
       if (!(item.name ?? "").trim()) {
         diagnostics.push({
           id: `catalog-code-${item.rowIndex}`,
-          level: "warn",
+          // Sin código, pyxform no convierte el formulario ("Choices must have a name").
+          level: "error",
           catalogName: catalog.listName,
           title: `Hay una opción sin código en "${catalog.listName}"`,
           detail: "Cada opción necesita un código interno estable para guardar respuestas y analizar datos.",
@@ -324,7 +338,8 @@ export function buildDiagnostics(
       } else if ((codes.get(item.name) ?? 0) > 1) {
         diagnostics.push({
           id: `catalog-duplicate-${item.rowIndex}`,
-          level: "warn",
+          // Repetido sin `allow_choice_duplicates`, pyxform no convierte el formulario.
+          level: repetidasPermitidas ? "warn" : "error",
           catalogName: catalog.listName,
           title: `El código "${item.name}" está repetido`,
           detail: `Dentro del catálogo "${catalog.listName}", los códigos deberían ser únicos.`,

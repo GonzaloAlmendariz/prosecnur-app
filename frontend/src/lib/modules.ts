@@ -378,7 +378,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     modos: [
       {
         id: "opinion-universitaria",
-        label: "Muestra de cursos-horario",
+        label: "Aulas universitarias",
         sections: [
           { id: "definicion", label: "Datos", icon: IconStudyDesign, to: "/calc-muestra?modo=opinion-universitaria&seccion=definicion", layoutPolicy: "viewport", tabs: CALC_MUESTRA_UNIVERSIDAD_PESTANAS.definicion },
           { id: "marco", label: "Marco", icon: ClipboardList, to: "/calc-muestra?modo=opinion-universitaria&seccion=marco", layoutPolicy: "viewport", tabs: CALC_MUESTRA_UNIVERSIDAD_PESTANAS.marco },
@@ -399,7 +399,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       },
       {
         id: "acreditacion",
-        label: "Barridos por grupo",
+        label: "Multiactor",
         sections: [
           { id: "actores", label: "Actores", icon: Users, to: "/calc-muestra?modo=acreditacion&seccion=actores", layoutPolicy: "viewport" },
           { id: "marco", label: "Marco", icon: FileSpreadsheet, to: "/calc-muestra?modo=acreditacion&seccion=marco", layoutPolicy: "viewport" },
@@ -411,7 +411,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       },
       {
         id: "territorial-handoff",
-        label: "Territorial",
+        label: "Territorial aleatorio",
         sections: [
           { id: "hojas-ruta", label: "Diseño de rutas", icon: MapPinned, to: "/calc-muestra?modo=territorial-handoff&seccion=hojas-ruta", layoutPolicy: "viewport" },
         ],

@@ -73,6 +73,16 @@
   if (length(parts)>=2 && parts[1] %in% c("select_one","select_multiple")) parts[2] else NA_character_
 }
 
+.copiar_hoja_settings <- function(wb, path_origen) {
+  hojas <- tryCatch(readxl::excel_sheets(path_origen), error = function(e) character(0))
+  if (!"settings" %in% hojas) return(invisible(FALSE))
+  settings <- readxl::read_excel(path_origen, sheet = "settings", col_types = "text")
+  if (!ncol(settings)) return(invisible(FALSE))
+  openxlsx::addWorksheet(wb, "settings")
+  openxlsx::writeData(wb, "settings", as.data.frame(settings, check.names = FALSE))
+  invisible(TRUE)
+}
+
 .read_all_sheets <- function(path_xlsx){
   sh <- readxl::excel_sheets(path_xlsx)
   stats::setNames(lapply(sh, function(s){
@@ -1209,6 +1219,9 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
     openxlsx::addWorksheet(wb, "choices")
     openxlsx::writeData(wb, "survey", survey)
     openxlsx::writeData(wb, "choices", choices)
+    # El formulario codificado conserva `settings` (título, ID y versión): sin
+    # esa hoja, al abrirlo en Formularios falta el ID y no se puede publicar.
+    .copiar_hoja_settings(wb, path_instrumento_in)
 
     if (isTRUE(paint)) {
       # Colores pastel: SM (verde), SO (azul), INTEGER (morado)

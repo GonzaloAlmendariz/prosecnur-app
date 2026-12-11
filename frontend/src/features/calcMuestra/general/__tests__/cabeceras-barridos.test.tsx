@@ -1,7 +1,7 @@
 /**
  * D12 del plan de maquetas: en Barridos por grupo, las secciones sin pestañas
  * (Actores, Meta y Contexto) llevan la cabecera de sección de la maqueta, con
- * antetítulo "Barridos por grupo", el nombre de la sección y un chip de estado
+ * antetítulo "Multiactor", el nombre de la sección y un chip de estado
  * que sale del contenido. Nada de "Listo" sobre una sección vacía (C5).
  */
 import { renderToStaticMarkup } from "react-dom/server";
@@ -94,7 +94,7 @@ describe("la cabecera de sección se pinta en Actores, Meta y Contexto", () => {
     ["contexto", "Contexto"],
   ])("%s lleva antetítulo y título", (seccion, titulo) => {
     const html = cabecera(mesa(seccion, [calculado("a", 640)]));
-    expect(html).toContain(">Barridos por grupo</span>");
+    expect(html).toContain(">Multiactor</span>");
     expect(html).toContain(`<h2 id="cmg-seccion-${seccion}-titulo">${titulo}</h2>`);
   });
 

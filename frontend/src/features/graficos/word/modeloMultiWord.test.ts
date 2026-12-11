@@ -28,8 +28,8 @@ describe("multiapiladas en el Word", () => {
   it("el selector ofrece el criterio nuevo como recomendado y «como antes» para automatico", () => {
     expect(MODOS_MULTI_INFORME[0]).toMatchObject({ clave: "mismo_actor_escala", rotulo: "Por pregunta (recomendado)" });
     expect(MODOS_MULTI_INFORME[0].detalle).toContain("la misma pregunta con varios actores va en una figura con una fila por actor");
-    expect(MODOS_MULTI_INFORME.find((m) => m.clave === "automatico")?.rotulo).toBe("Como antes (una figura por tema)");
-    expect(rotuloModo("automatico")).toBe("Como antes (una figura por tema)");
+    expect(MODOS_MULTI_INFORME.find((m) => m.clave === "automatico")?.rotulo).toBe("Por tema si la lámina tiene temas");
+    expect(rotuloModo("automatico")).toBe("Por tema si la lámina tiene temas");
   });
   it("la lámina no ofrece lo que el motor rechaza en el slot", () => {
     expect(MODOS_MULTI_LAMINA.map((m) => m.clave)).toEqual(["un_grafico", "por_tema", "por_barra"]);

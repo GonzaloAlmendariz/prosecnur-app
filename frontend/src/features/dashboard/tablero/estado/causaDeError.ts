@@ -12,7 +12,6 @@ import type { EnlaceDeCausa } from "../modelo/contratoVista";
 
 export type CausaDeError = { mensaje: string; enlace?: EnlaceDeCausa };
 
-const A_PREGUNTAS: EnlaceDeCausa = { texto: "Ir a Datos", href: "/tablero?seccion=datos&pestana=preguntas" };
 const A_AGRUPACIONES: EnlaceDeCausa = { texto: "Ir a Datos", href: "/tablero?seccion=datos&pestana=agrupaciones" };
 export const CAUSA_GENERAL = "Esta cifra no se pudo calcular.";
 
@@ -105,7 +104,7 @@ export function causaEnLlano(error: unknown, rotulo: (variable: string) => strin
     const { motivo, detalles } = detalleDe(error);
     if (motivo === "medida_sin_segmento") return { mensaje: causaDeMedidaSinSegmento(detalles) };
     if (/escala|favorable|desfavorable|extremo/.test(texto)) {
-      return { mensaje: "Los extremos de esta pregunta necesitan que su lista esté confirmada como escala en Datos.", enlace: A_PREGUNTAS };
+      return { mensaje: "Los extremos de esta pregunta necesitan que su lista sea una escala en Analítica.", enlace: A_ANALITICA };
     }
     if (/c[oó]digo|no tiene|no existe/.test(texto)) {
       // Las agrupaciones nombran primero el grupo y después la pregunta: la pregunta es la que tiene rótulo.
@@ -131,7 +130,7 @@ export function causaEnLlano(error: unknown, rotulo: (variable: string) => strin
     };
   }
   if (codigo === "E_TABLERO_MEDIDA" && /promedio|escala/.test(texto)) {
-    return { mensaje: "El promedio solo se calcula en una pregunta confirmada como escala en Datos.", enlace: A_PREGUNTAS };
+    return { mensaje: "El promedio solo se calcula en una pregunta cuya lista es una escala en Analítica.", enlace: A_ANALITICA };
   }
   if (codigo === "E_TABLERO_VARIABLE") return { mensaje: "La pregunta de este gráfico no está en su base. Elige otra pregunta o cambia la base." };
   if (codigo === "E_TABLERO_SIN_BASE") return { mensaje: "El estudio todavía no tiene base preparada." };

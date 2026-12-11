@@ -116,7 +116,7 @@ export function reglaEnPalabras(regla: string | undefined, formulaN: string | un
   if (regla === "censo_estrato") return "Censo del estrato";
   const piso = /^piso_(\d+)$/.exec(regla);
   if (piso) return `Piso de ${piso[1]}`;
-  if (regla === "proporcional") return formulaN === "neyman" ? "Neyman" : "Proporcional";
+  if (regla === "proporcional") return formulaN === "neyman" ? "Neyman" : formulaN === "potencia" ? "Potencia" : "Proporcional";
   return regla.replace(/_/g, " ");
 }
 

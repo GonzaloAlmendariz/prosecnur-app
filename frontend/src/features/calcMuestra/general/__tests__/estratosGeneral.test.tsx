@@ -152,6 +152,8 @@ describe("resultado por estrato", () => {
   it("reglas", () => {
     expect(reglaEnPalabras("censo_estrato", undefined)).toBe("Censo del estrato");
     expect(reglaEnPalabras("proporcional", "proporcional_por_estrato")).toBe("Proporcional");
+    expect(reglaEnPalabras("proporcional", "neyman")).toBe("Neyman");
+    expect(reglaEnPalabras("proporcional", "potencia")).toBe("Potencia");
     expect(reglaEnPalabras(undefined, undefined)).toBe("—");
   });
 });

@@ -21,7 +21,10 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
   const fila = celda ? hoja.rows[celda.fila] ?? [] : [];
   const llenas = celda ? hoja.columns.map((c, i) => [c, fila[i] ?? ""] as const).filter(([, v]) => v.trim()) : [];
   const deLaFila = celda && hoja.name !== "choices" ? diagnosticos.filter((d) => d.rowIndex === celda.fila) : [];
-  const resto = diagnosticos.filter((d) => !deLaFila.includes(d));
+  // Los errores primero, como en el botón de la cabecera: un aviso arriba de lo que impide publicar se leía como lo
+  // más importante (recorrido del 10-12).
+  const gravedad = (nivel: string) => (nivel === "error" ? 0 : nivel === "warn" ? 1 : 2);
+  const resto = diagnosticos.filter((d) => !deLaFila.includes(d)).sort((a, b) => gravedad(a.level) - gravedad(b.level));
   const errores = diagnosticos.filter((d) => d.level === "error").length;
   const avisos = diagnosticos.filter((d) => d.level === "warn").length;
   // F18 de la auditoría (2026-12-09): un formulario sin preguntas abría aquí con "2 errores, 1 aviso" mientras la

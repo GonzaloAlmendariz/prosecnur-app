@@ -29,6 +29,7 @@ import { InspectorTablero } from "./InspectorTablero";
 import { conEscalasConfirmadas, porNombre } from "./modeloInspector";
 import type { ZonaDelEditorProps } from "../EditorDiseno";
 import "./inspector.css";
+import { escalasDeAnalitica } from "../../modelo/operaciones";
 
 export type InspectorProps = ZonaDelEditorProps & {
   cargas?: Readonly<Record<string, CargaDeBloque>>;
@@ -51,7 +52,7 @@ export default function Inspector({ tablero: documento, pagina: paginaAbierta, f
   const fuentePropia = useFuenteDeBase(base);
   const fuente = base === basePagina ? fuenteDePagina : fuentePropia;
   const capas = useCapas(documento, base);
-  const escalas = capas.escalas;
+  const escalas = useMemo(() => escalasDeAnalitica(fuente), [fuente]);
   const variables = useMemo(() => porNombre(conEscalasConfirmadas(fuente?.variables ?? [], escalas)), [fuente, escalas]);
   let contenido;
   if (seleccion.length === 1 && pagina) {

@@ -287,3 +287,30 @@ describe("fusionarDiagnosticos (I1)", () => {
     expect(fusionarDiagnosticos([], remotos).find((x) => x.id.startsWith("ast-unparseable-"))?.level).toBe("info");
   });
 });
+
+describe("buildDiagnostics: lo que el conversor rechaza es error (validación de flujos, 2026-12-10)", () => {
+  const wb = (survey: string[][], choices: string[][], settings: string[][] = [["Demo", "demo"]], colsSettings = ["form_title", "form_id"]): XlsformEditorWorkbook => ({
+    survey: { name: "survey", columns: ["type", "name", "label", "calculation"], rows: survey },
+    choices: { name: "choices", columns: ["list_name", "name", "label"], rows: choices },
+    settings: { name: "settings", columns: colsSettings, rows: settings },
+  });
+  const nivel = (w: XlsformEditorWorkbook, prefijo: string) =>
+    buildDiagnostics(w, buildXlsformIndex(w)).filter((d) => d.id.startsWith(prefijo)).map((d) => d.level);
+  const opciones = [["sn", "1", "Sí"], ["sn", "2", "No"]];
+
+  test("tipo desconocido", () => {
+    expect(nivel(wb([["selec_one sn", "p1", "P", ""]], opciones), "type-unknown-")).toEqual(["error"]);
+    expect(nivel(wb([["select_one sn or_other", "p1", "P", ""], ["begin_group", "g", "G", ""], ["end_group", "", "", ""], ["dateTime", "f", "F", ""]], opciones), "type-unknown-")).toEqual([]);
+  });
+
+  test("cálculo vacío, opción sin código y código repetido", () => {
+    expect(nivel(wb([["calculate", "c1", "", ""]], opciones), "calculate-")).toEqual(["error"]);
+    expect(nivel(wb([["select_one sn", "p1", "P", ""]], [["sn", "", "Sí"], ["sn", "2", "No"]]), "catalog-code-")).toEqual(["error"]);
+    expect(nivel(wb([["select_one sn", "p1", "P", ""]], [["sn", "1", "Sí"], ["sn", "1", "No"]]), "catalog-duplicate-")).toEqual(["error", "error"]);
+  });
+
+  test("con allow_choice_duplicates el código repetido queda en aviso", () => {
+    const w = wb([["select_one sn", "p1", "P", ""]], [["sn", "1", "Sí"], ["sn", "1", "No"]], [["Demo", "demo", "yes"]], ["form_title", "form_id", "allow_choice_duplicates"]);
+    expect(nivel(w, "catalog-duplicate-")).toEqual(["warn", "warn"]);
+  });
+});

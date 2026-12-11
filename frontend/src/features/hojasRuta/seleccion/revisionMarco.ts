@@ -16,6 +16,7 @@ export type TipoObservacion =
   | "reemplazo-corto"
   | "titular-sin-margen"
   | "titular-atipica"
+  | "reemplazo-atipico"
   | "titular-sin-reemplazo";
 
 export type UmpObservada = {
@@ -41,8 +42,11 @@ export type DistritoRevision = {
   distrito: string;
   titulares: number;
   reemplazos: number;
+  /** UMP que hay que mirar antes de campo (avisos y errores): el mismo criterio que "Por revisar" de la lista. */
   observaciones: number;
   errores: number;
+  /** UMP con una nota que no frena la ruta (atípica por tamaño). */
+  notas: number;
 };
 
 export type RevisionMarco = {
@@ -157,6 +161,10 @@ export function revisarSeleccion(titulares: readonly SelectedBlock[], reemplazos
     const viv = numero(r.viviendas);
     if (viv === 0) agregar("reemplazo-sin-viviendas", ump(r, ent, titular));
     else if (corta(viv, ent)) agregar("reemplazo-corto", ump(r, ent, titular));
+    // La misma vara que la titular (la mediana de las titulares del distrito): un reemplazo de 2,168 viviendas en Lima
+    // no se marcaba y el equipo llegaba sin saber por dónde empezar.
+    const med = medianaPorDistrito.get(r.ubigeo) ?? 0;
+    if (med > 0 && viv > FACTOR_ATIPICA * med) agregar("reemplazo-atipico", ump(r, ent, titular));
   }
 
   const DEF: Record<TipoObservacion, { tono: TonoRevision; titulo: (n: number) => string; detalle: string }> = {
@@ -170,6 +178,7 @@ export function revisarSeleccion(titulares: readonly SelectedBlock[], reemplazos
       ? { tono: "aviso", titulo: (n) => n === 1 ? "1 reemplazo no alcanza para sus visitas" : `${n} reemplazos no alcanzan para sus visitas`, detalle: "Si se activa, el reemplazo también se agotaría antes de completar la ruta." }
       : { tono: "aviso", titulo: (n) => n === 1 ? "1 reemplazo tiene menos viviendas que entrevistas" : `${n} reemplazos tienen menos viviendas que entrevistas`, detalle: "Si se activa, el reemplazo también se agotaría antes de completar la ruta." },
     "titular-sin-margen": { tono: "aviso", titulo: (n) => n === 1 ? "1 UMP tiene tantas viviendas como entrevistas" : `${n} UMP tienen tantas viviendas como entrevistas`, detalle: "No queda margen para rechazos ni viviendas desocupadas dentro de la manzana." },
+    "reemplazo-atipico": { tono: "info", titulo: (n) => n === 1 ? "1 reemplazo es atípico por su tamaño" : `${n} reemplazos son atípicos por su tamaño`, detalle: `Tienen más de ${FACTOR_ATIPICA} veces las viviendas de la mediana de las titulares de su distrito. Si se activa, conviene fijar por dónde empieza la ruta.` },
     "titular-atipica": { tono: "info", titulo: (n) => n === 1 ? "1 UMP es atípica por su tamaño" : `${n} UMP son atípicas por su tamaño`, detalle: `Tienen más de ${FACTOR_ATIPICA} veces las viviendas de la mediana de su distrito. El PPS las favorece; conviene fijar por dónde empieza la ruta.` },
     "titular-sin-reemplazo": { tono: "aviso", titulo: (n) => n === 1 ? "1 UMP no tiene reemplazo" : `${n} UMP no tienen reemplazo`, detalle: "Si la titular no completa, no hay manzana prevista para seguir." },
   };
@@ -186,7 +195,7 @@ export function revisarSeleccion(titulares: readonly SelectedBlock[], reemplazos
 
   const distritos = new Map<string, DistritoRevision>();
   const fila = (nombre: string) => {
-    const actual = distritos.get(nombre) ?? { distrito: nombre, titulares: 0, reemplazos: 0, observaciones: 0, errores: 0 };
+    const actual = distritos.get(nombre) ?? { distrito: nombre, titulares: 0, reemplazos: 0, observaciones: 0, errores: 0, notas: 0 };
     distritos.set(nombre, actual);
     return actual;
   };
@@ -194,7 +203,10 @@ export function revisarSeleccion(titulares: readonly SelectedBlock[], reemplazos
   for (const r of reemplazos) fila(r.distrito).reemplazos += 1;
   for (const g of lista) for (const u of g.umps) {
     const d = fila(u.distrito);
-    d.observaciones += 1;
+    // Una nota (tono info) no pone la ruta "por revisar": la lista de rutas y el
+    // veredicto ya la excluían y la tabla decía "1 por revisar" junto a "Por revisar, 0".
+    if (g.tono === "info") d.notas += 1;
+    else d.observaciones += 1;
     if (g.tono === "error") d.errores += 1;
   }
 
@@ -202,7 +214,7 @@ export function revisarSeleccion(titulares: readonly SelectedBlock[], reemplazos
     grupos: lista,
     conteo,
     porRevisar: marcadas.size,
-    distritos: [...distritos.values()].sort((a, b) => b.errores - a.errores || b.observaciones - a.observaciones || a.distrito.localeCompare(b.distrito, "es")),
+    distritos: [...distritos.values()].sort((a, b) => b.errores - a.errores || b.observaciones - a.observaciones || b.notas - a.notas || a.distrito.localeCompare(b.distrito, "es")),
     viviendasTitulares: titulares.map((b) => numero(b.viviendas)),
     viviendasReemplazos: reemplazos.map((r) => numero(r.viviendas)),
     entrevistasPorRuta: moda(titulares.map((b) => numero(b.entrevistas))) || 0,
