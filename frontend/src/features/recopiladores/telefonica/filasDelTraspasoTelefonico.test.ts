@@ -34,6 +34,14 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
     expect(filas.map((f) => f.estado)).toEqual(["al-dia", "al-dia", "al-dia"]);
   });
 
+  it("con el Sheets que ya leía Monitoreo, el libro está conectado y no dice que se subió a Drive", () => {
+    const [libro] = filasDelTraspasoTelefonico(
+      config({ construido: true, url: URL_LIBRO, pestana: "BBDD", monitoreo_lo_toma: "material", conectado_en_monitoreo: true, del_cliente: true }),
+      supervision([]),
+    );
+    expect([libro.estado, rotuloDelEstado(libro), libro.detalle]).toEqual(["al-dia", "Conectado", "Status, intentos y responsable de cada caso; el Sheets que ya leía Monitoreo"]);
+  });
+
   it("sin libro, Sin generar con dónde se genera", () => {
     const [libro] = filasDelTraspasoTelefonico(config(), supervision([]));
     expect([libro.estado, rotuloDelEstado(libro), libro.causa]).toEqual(["sin-entregar", "Sin generar", "Se genera en Material › Preparación › Libro de barrido."]);

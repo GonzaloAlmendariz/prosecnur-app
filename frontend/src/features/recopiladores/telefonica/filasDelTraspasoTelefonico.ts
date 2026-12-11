@@ -24,6 +24,10 @@ function filaDelLibro({ barrido }: ConfigTelefonica): FilaDelTraspaso {
   if (!barrido.construido) {
     return { ...base, detalle: DETALLE_DEL_LIBRO, estado: "sin-entregar", rotuloEstado: "Sin generar", causa: "Se genera en Material › Preparación › Libro de barrido." };
   }
+  // El Sheets que Monitoreo ya leía, tomado por la campaña: no se subió nada, Monitoreo sigue con su conexión.
+  if (barrido.del_cliente) {
+    return { ...base, detalle: `${DETALLE_DEL_LIBRO}; el Sheets que ya leía Monitoreo`, estado: "al-dia", rotuloEstado: "Conectado" };
+  }
   const detalle = `${DETALLE_DEL_LIBRO}; subido al Drive del estudio`;
   switch (barrido.monitoreo_lo_toma) {
     case "material":

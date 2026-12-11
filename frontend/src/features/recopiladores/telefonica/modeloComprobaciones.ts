@@ -74,7 +74,9 @@ export function comprobacionesTelefonicas(config: ConfigTelefonica): Comprobacio
       id: "libro",
       rotulo: "Libro de barrido",
       ok: config.barrido.construido,
-      detalle: config.barrido.construido
+      detalle: config.barrido.del_cliente
+        ? "El Sheets que ya lee Monitoreo"
+        : config.barrido.construido
         ? "Generado y listo para el equipo"
         : "Sin generar: los operadores no tienen dónde anotar",
       seccion: "preparacion",

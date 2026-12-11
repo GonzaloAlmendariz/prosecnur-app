@@ -8,8 +8,11 @@
   id <- .mtf_txt(b$spreadsheet_id)
   pestana <- .mtf_txt((b$pestanas %||% list())[[campaign_id]])
   if (!nzchar(id) || !nzchar(pestana)) {
+    # Lo que "Usar el Sheets que lee Monitoreo" tomaría (collection_barrido_adoptar.R), para ofrecerlo.
+    c_ <- tryCatch(.mba_candidato(s, campaign_id), error = function(e) list(disponible = FALSE))
     return(list(construido = FALSE, url = NULL, pestana = NULL, actualizado_en = NULL,
-                conectado_en_monitoreo = FALSE, monitoreo_lo_toma = NULL))
+                conectado_en_monitoreo = FALSE, monitoreo_lo_toma = NULL, del_cliente = FALSE,
+                de_monitoreo = if (isTRUE(c_$disponible)) list(url = c_$url, pestana = c_$pestana) else NULL))
   }
   fuentes <- Filter(function(f) is.list(f) && identical(.mtf_txt(f$kind), "google_sheets"),
                     s$monitoreo_sources %||% list())
@@ -24,6 +27,8 @@
   cuando <- .mtf_txt(b$actualizado_en)
   list(construido = TRUE, url = sprintf("https://docs.google.com/spreadsheets/d/%s/edit", id),
        pestana = pestana, actualizado_en = if (nzchar(cuando)) cuando else NULL,
+       # El Sheets que ya leía Monitoreo, tomado tal cual: la app solo lo lee (collection_barrido_adoptar.R).
+       del_cliente = isTRUE(b$del_cliente), de_monitoreo = NULL,
        conectado_en_monitoreo = any(conectada),
        # Si Monitoreo lee esta pestaña sin conexión manual ("material"), si gana una conexión manual a otro documento
        # ("otro_documento") o si la pestaña está conectada con otro rol ("otro_papel"): monitoreo_fuente_desde_material.R.
