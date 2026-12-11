@@ -22,8 +22,9 @@
  * suyo.
  */
 
-import type { MonitoreoSource } from "../../../api/client";
+import type { MonitoreoActorUnit, MonitoreoSource } from "../../../api/client";
 import type { ServicioDeFuente } from "./direccionDeFuente";
+import { actorDeLaFuente, basesDelActor, claveDeActor, elencoVisible } from "./rosterDeActores";
 
 export type FamiliaDeMonitoreo =
   | "telefonico"
@@ -210,13 +211,9 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
         servicios: PLATAFORMAS,
         porActor: false,
       },
-      {
-        papel: "universo",
-        titulo: "Marco de cursos-horario",
-        aporta: "Los cursos seleccionados y su matrícula",
-        servicios: SHEETS,
-        porActor: false,
-      },
+      // El marco de cursos-horario no se conecta aquí: llega como plan desde Cálculo de muestra (Insumos ›
+      // Fuentes › Importar plan) y el motor de aulas no lee ninguna fuente con papel de universo. Pedirlo como
+      // hoja obligatoria era exigir una base que el estudio no usa.
       piezaDeControl("Control de aula", "Cómo se aplicó cada curso-horario, según quien supervisa"),
     ],
   },
@@ -255,8 +252,44 @@ export function fuentesDelPapel(sources: readonly MonitoreoSource[], papel: Pape
   return sources.filter((source) => source.role === papel);
 }
 
+/**
+ * Dónde está un público frente a una pieza: su fuente ya entra (`conectada`), la necesita y no la tiene
+ * (`falta`) o sus canales no la piden (`no-se-pide`).
+ */
+export type EstadoDelPublico = "conectada" | "falta" | "no-se-pide";
+
+export type PublicoEnPieza = { publico: string; estado: EstadoDelPublico };
+
+/** Cómo se lee cada estado, igual en el guion, en las tarjetas de público y en la tabla de bases. */
+export const ROTULO_DEL_ESTADO: Record<EstadoDelPublico, string> = {
+  conectada: "Conectada",
+  falta: "Falta",
+  "no-se-pide": "No se pide",
+};
+
+/** Por qué una pieza no se le pide a un público: sale de sus canales. */
+export function motivoDeNoPedir(papel: PapelDeFuente): string {
+  if (papel === "universo") return "Solo se llama: lo cubre su barrido";
+  if (papel === "barrido") return "No tiene ronda telefónica";
+  return "";
+}
+
 export type PiezaConEstado = PiezaDelGuion & {
   conectadas: MonitoreoSource[];
+  /**
+   * El estado de cada público del elenco frente a esta pieza, en el orden del elenco. Vacío cuando la pieza no
+   * se reparte por público o el estudio no declara su elenco.
+   */
+  porPublico: PublicoEnPieza[];
+  /**
+   * Públicos que necesitan esta pieza según sus canales (`basesQueNecesita`), o `null` cuando el guion no la
+   * reparte por público o el estudio no declara su elenco.
+   */
+  requeridos: string[] | null;
+  /** Públicos que la necesitan y todavía no la tienen. */
+  faltan: string[];
+  /** Públicos que no la necesitan porque otra pieza suya la cubre (el padrón de quien solo se llama). */
+  cubiertosPorOtra: string[];
   /** No queda pendiente: conectada, cubierta por otra u opcional. */
   lista: boolean;
   /** Tiene una fuente activa (propia o la que la cubre). Una opcional sin conectar está `lista` pero no conectada. */
@@ -278,33 +311,121 @@ function actorDe(source: MonitoreoSource) {
  * actor. Lo que se dice de ella es cuántos ya tiene, que es la pregunta que se
  * hace quien viene a agregar el siguiente.
  */
+/** Los públicos a los que manda filas un padrón repartido (`actor_map`), por su clave. */
+function publicosDelMapa(source: MonitoreoSource): string[] {
+  const mapa = source.actor_map;
+  if (!mapa || Array.isArray(mapa) || typeof mapa !== "object") return [];
+  return Object.values(mapa).map((valor) => claveDeActor(valor)).filter(Boolean);
+}
+
+/** Un padrón con columna de público, sin mapa ni público propio: trae a todos los públicos del estudio. */
+function esPadronPorColumna(source: MonitoreoSource): boolean {
+  return source.role === "universo" && String(source.actor_var ?? "").trim() !== "" && !publicosDelMapa(source).length && !actorDeLaFuente(source);
+}
+
+/** Todos los públicos: la marca de un padrón por columna o una herencia desde él. */
+const TODOS = "\u0000todos";
+
+/**
+ * A qué públicos cubre una fuente, por clave. Además del público propio cuentan el reparto de un padrón
+ * (`actor_map`), el padrón por columna y la encuesta que toma el público de la fila del padrón
+ * (`actor_por_padron`), con la misma regla que Insumos › Públicos (`padronesPorPublico`).
+ */
+function publicosQueCubre(source: MonitoreoSource, sources: readonly MonitoreoSource[]): { has: (clave: string) => boolean } {
+  const propios = new Set<string>([claveDeActor(actorDeLaFuente(source))].filter(Boolean));
+  if (source.role === "universo") {
+    publicosDelMapa(source).forEach((clave) => propios.add(clave));
+    if (esPadronPorColumna(source)) propios.add(TODOS);
+  }
+  if (source.role === "respuestas" && source.actor_por_padron) {
+    const origen = claveDeActor(actorDeLaFuente(source));
+    sources.filter((otra) => otra.role === "universo" && otra.enabled !== false).forEach((padron) => {
+      if (esPadronPorColumna(padron)) propios.add(TODOS);
+      else if (claveDeActor(actorDeLaFuente(padron)) === origen) publicosDelMapa(padron).forEach((clave) => propios.add(clave));
+    });
+  }
+  return { has: (clave: string) => propios.has(TODOS) || propios.has(clave) };
+}
+
 export function guionConEstado(
   familia: string | undefined,
   sources: readonly MonitoreoSource[],
+  /**
+   * El elenco con sus canales por ronda (Material de campo). Con él, en multiactor lo que se pide sale de lo
+   * declarado: el padrón solo para los públicos con correo o visita, el barrido solo para los que se llaman.
+   */
+  elenco: readonly MonitoreoActorUnit[] = [],
 ): { guion: GuionDeConexion; piezas: PiezaConEstado[] } {
-  const guion = guionDeConexion(familia);
+  const base = guionDeConexion(familia);
   const activaDelPapel = (papel: PapelDeFuente) => (
     fuentesDelPapel(sources, papel).some((source) => source.enabled)
   );
-  const piezas = guion.piezas.map((pieza): PiezaConEstado => {
+  const publicos = base.familia === "acreditacion" && elenco.length
+    ? elencoVisible(elenco, sources).map((unit) => unit.actor || unit.label).filter(Boolean)
+    : [];
+  const tieneActiva = (papel: PapelDeFuente, publico: string) => fuentesDelPapel(sources, papel).some((source) => (
+    source.enabled !== false && publicosQueCubre(source, sources).has(claveDeActor(publico))
+  ));
+  const necesita = (papel: PapelDeFuente, publico: string) => {
+    if (papel === "universo") return basesDelActor(elenco, publico).padron;
+    if (papel === "barrido") return basesDelActor(elenco, publico).barrido;
+    return papel === "respuestas";
+  };
+  const piezas = base.piezas.flatMap((pieza): PiezaConEstado[] => {
     const conectadas = fuentesDelPapel(sources, pieza.papel);
     const actores = pieza.porActor
       ? Array.from(new Set(conectadas.map(actorDe).filter(Boolean)))
       : [];
+    if (publicos.length && pieza.porActor && pieza.papel !== "control") {
+      const requeridos = publicos.filter((publico) => necesita(pieza.papel, publico));
+      // Ningún público se llama: el barrido no aplica y no se ofrece (el servidor lo rechazaría igual).
+      if (pieza.papel === "barrido" && !requeridos.length && !conectadas.length) return [];
+      const faltan = requeridos.filter((publico) => !tieneActiva(pieza.papel, publico));
+      const cubiertosPorOtra = pieza.papel === "universo"
+        ? publicos.filter((publico) => !necesita("universo", publico))
+        : [];
+      const aporta = pieza.papel === "barrido" && requeridos.length
+        ? `${pieza.aporta}. Solo para ${requeridos.length === 1 ? "el público" : "los públicos"} con ronda telefónica`
+        : pieza.aporta;
+      return [{
+        ...pieza,
+        aporta,
+        opcional: !requeridos.length,
+        conectadas,
+        lista: !faltan.length,
+        conectada: conectadas.some((source) => source.enabled) && !faltan.length,
+        actores,
+        cubiertaCon: "",
+        requeridos,
+        faltan,
+        cubiertosPorOtra,
+        porPublico: publicos.map((publico): PublicoEnPieza => ({
+          publico,
+          estado: tieneActiva(pieza.papel, publico)
+            ? "conectada"
+            : requeridos.includes(publico) ? "falta" : "no-se-pide",
+        })),
+      }];
+    }
     const propia = conectadas.some((source) => source.enabled);
     const cubridora = !propia && pieza.cubiertaPor && activaDelPapel(pieza.cubiertaPor)
-      ? guion.piezas.find((item) => item.papel === pieza.cubiertaPor)
+      ? base.piezas.find((item) => item.papel === pieza.cubiertaPor)
       : undefined;
-    return {
+    return [{
       ...pieza,
       conectadas,
       lista: propia || Boolean(cubridora) || Boolean(pieza.opcional),
       conectada: propia || Boolean(cubridora),
       actores,
       cubiertaCon: cubridora?.titulo ?? "",
-    };
+      requeridos: null,
+      faltan: [],
+      cubiertosPorOtra: [],
+      porPublico: [],
+    }];
   });
-  return { guion, piezas };
+  const papeles = new Set(piezas.map((pieza) => pieza.papel));
+  return { guion: { ...base, piezas: base.piezas.filter((pieza) => papeles.has(pieza.papel)) }, piezas };
 }
 
 /**
@@ -341,10 +462,14 @@ export function piezaSiguienteTrasConectar(
   const posteriores = indice >= 0 ? piezas.slice(indice + 1) : piezas;
   const actorLimpio = actor.trim();
   if (actorLimpio) {
+    // Con el elenco declarado, lo siguiente es una pieza que ESTE público necesita y no tiene: a quien solo se
+    // llama no se le pide padrón después de su barrido.
     const faltaDeEsteActor = posteriores.find((pieza) => (
-      pieza.porActor && !pieza.actores.some((item) => (
-        item.localeCompare(actorLimpio, "es", { sensitivity: "base" }) === 0
-      ))
+      pieza.porActor && (pieza.requeridos
+        ? pieza.faltan.some((item) => claveDeActor(item) === claveDeActor(actorLimpio))
+        : !pieza.actores.some((item) => (
+          item.localeCompare(actorLimpio, "es", { sensitivity: "base" }) === 0
+        )))
     ));
     if (faltaDeEsteActor) return faltaDeEsteActor;
   }

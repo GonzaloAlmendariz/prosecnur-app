@@ -176,3 +176,23 @@ test_that("`caracter` sobrevive la entrada de cuotas; sin declarar no se escribe
   expect_null(q[[2]]$caracter)
   expect_false("caracter" %in% names(q[[3]]))
 })
+
+test_that("un público sin padrón toma sus personas de su propio barrido aunque otro público tenga padrón", {
+  # Multiactor con un público solo telefónico: su hoja de barrido ya dice a quién
+  # se llama. Antes el barrido solo se leía cuando NINGÚN público tenía padrón, y
+  # Egresados quedaba sin personas ni variables de cuota.
+  doc <- data.frame(Token = sprintf("d%02d", 1:4), Sexo = c("M", "F", "M", "F"),
+                    .source_role = "universo", dim_actor = "Docentes", check.names = FALSE, stringsAsFactors = FALSE)
+  egr <- data.frame(Token = sprintf("e%02d", 1:6), Sexo = c("M", "F", "M", "F", "M", "F"),
+                    .source_role = "barrido", dim_actor = "Egresados", check.names = FALSE, stringsAsFactors = FALSE)
+  # El barrido de un público que sí tiene padrón no suma personas: el padrón manda.
+  doc_barrido <- data.frame(Token = "d01", Sexo = "M", .source_role = "barrido", dim_actor = "Docentes",
+                            check.names = FALSE, stringsAsFactors = FALSE)
+  u <- monitoreo_cuotas_universo(rbind(doc, egr, doc_barrido), list("Token"))
+  por_actor <- table(u$filas$.mcu_actor)
+  expect_identical(as.integer(por_actor[["Docentes"]]), 4L)
+  expect_identical(as.integer(por_actor[["Egresados"]]), 6L)
+  m <- monitoreo_cuotas_modelo(u, list(), list())
+  egresados <- Filter(function(p) identical(p$actor, "Egresados"), m$publicos)[[1]]
+  expect_identical(egresados$universo, 6L)
+})

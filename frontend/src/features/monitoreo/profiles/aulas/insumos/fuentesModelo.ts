@@ -117,16 +117,20 @@ function filaDelLibro(dashboard: MonitoreoAulasDashboard | null): FilaDeFuente |
   if (!libro) return null;
   const unidades = n(libro.resumen?.unidades);
   const faltan = n(libro.hojas_ausentes);
+  // El libro no es requisito: un estudio puede registrar la agenda y el parte en la app
+  // (monitoreo_aulas_parte_en_app.R). Mientras nunca se leyó, se dice que es opcional en vez de un "Sin leer"
+  // en amarillo que lo pedía como pendiente.
+  const leido = Boolean(libro.importado_en);
   return {
     clave: "libro",
     fuente: "Libro del operativo",
-    sub: "el Excel o Sheets que llena el equipo",
+    sub: leido ? "el Excel o Sheets que llena el equipo" : "solo si el equipo lleva la agenda en un Excel o Sheets; si no, se registra en la app",
     trae: "agenda, partes de campo y control",
     volumen: unidades ? `${fmt(unidades)} cursos-horario` : "—",
     lectura: fechaCorta(libro.importado_en),
     // Un solo estado (A3 del mapa): "Completo" al lado de "Sin leer" se contradecía cuando el libro no se importó.
-    estado: !libro.importado_en
-      ? { texto: "Sin leer", tono: "aviso" }
+    estado: !leido
+      ? { texto: "Opcional", tono: "neutro" }
       : faltan
         ? { texto: faltan === 1 ? "Falta 1 hoja" : `Faltan ${fmt(faltan)} hojas`, tono: "riesgo" }
         : { texto: "Completo", tono: "ok" },
@@ -162,7 +166,8 @@ function reciboDe(dashboard: MonitoreoAulasDashboard | null): ModeloFuentes["rec
     codigos_sin_plan?: Array<{ codigo: string; filas: number }>;
     reservas_sin_cadena?: unknown;
   }) | undefined;
-  if (!libro) return null;
+  // Sin lectura no hay recibo: "Todas presentes" de un libro que nunca se leyó era una buena noticia sin base.
+  if (!libro || !libro.importado_en) return null;
   const ausentes = (libro.hojas ?? []).filter((h) => !h.vino).map((h) => h.hoja);
   const campos = libro.agenda_campos_ausentes ?? [];
   const estados = libro.estados_desconocidos ?? [];

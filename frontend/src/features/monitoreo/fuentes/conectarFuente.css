@@ -191,6 +191,11 @@
   color: var(--pulso-text-faint);
 }
 
+/* A qué público le falta la pieza: es lo que queda por hacer, en el color de aviso del kit. */
+.fuentes-conectar-guion li button i.is-falta {
+  color: var(--pulso-warn-fg);
+}
+
 .fuentes-conectar-guion li button.is-lista b {
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
@@ -828,4 +833,123 @@
 }
 .fuentes-conectar-cierre-pasos {
   padding-left: 20px;
+}
+
+/* Estado de un público frente a una pieza (multiactor): ícono y palabra, con el tono del estado. Se usa igual en
+ * el guion, en las tarjetas de público y en la tabla de bases para que se lea lo mismo en los tres lugares. */
+.fuentes-conectar-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-style: normal;
+  white-space: nowrap;
+}
+.fuentes-conectar-estado.is-conectada { color: var(--pulso-success-fg); }
+.fuentes-conectar-estado.is-falta { color: var(--pulso-warn-fg); }
+.fuentes-conectar-estado.is-no-se-pide { color: var(--pulso-text-faint); }
+
+.fuentes-conectar-guion-publicos {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);
+  list-style: none;
+}
+.fuentes-conectar-guion-publicos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+.fuentes-conectar-guion-publicos li > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fuentes-conectar-actor-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.fuentes-conectar-bases {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+}
+.fuentes-conectar-bases h3 {
+  margin: 0;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+.fuentes-conectar-bases table {
+  width: 100%;
+  max-width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  font-size: var(--pulso-type-caption-size);
+}
+.fuentes-conectar-bases th,
+.fuentes-conectar-bases td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--pulso-border);
+  text-align: left;
+  vertical-align: top;
+}
+.fuentes-conectar-bases thead th {
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+}
+.fuentes-conectar-bases thead th span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.fuentes-conectar-bases tbody th {
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+.fuentes-conectar-bases tbody tr.is-elegido {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 5%, transparent);
+}
+.fuentes-conectar-bases-publico {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fuentes-conectar-bases-publico i {
+  width: 28px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--pulso-module-monitoring) 20%, var(--pulso-border));
+  border-radius: var(--pulso-radius);
+  background: color-mix(in srgb, var(--pulso-module-monitoring-soft) 42%, transparent);
+  color: var(--pulso-module-monitoring);
+  font-style: normal;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-black);
+}
+.fuentes-conectar-bases-canales {
+  color: var(--pulso-text-soft);
+}
+.fuentes-conectar-bases-canales span {
+  display: block;
+  white-space: nowrap;
+}
+.fuentes-conectar-bases td small {
+  display: block;
+  margin-top: 2px;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
 }

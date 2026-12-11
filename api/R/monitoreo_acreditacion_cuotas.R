@@ -32,8 +32,14 @@ monitoreo_cuotas_universo <- function(data, campos_llave = character(0)) {
   vacio <- list(filas = data.frame(), columna_llave = "")
   if (!is.data.frame(data) || !nrow(data)) return(vacio)
   rol <- if (".source_role" %in% names(data)) as.character(data$.source_role) else rep("", nrow(data))
-  filas <- data[rol == "universo", , drop = FALSE]
-  if (!nrow(filas)) filas <- data[rol == "barrido", , drop = FALSE]
+  # Cada público se mide contra su padrón; el que no lo tiene, contra su hoja
+  # de barrido, que ya dice a quién se llama (público solo telefónico). Es la
+  # misma regla del resumen por público (`.monitoreo_report_summary_df`). Antes
+  # el barrido solo se leía cuando ningún público tenía padrón.
+  actor_de <- if ("dim_actor" %in% names(data)) trimws(as.character(data$dim_actor)) else rep("", nrow(data))
+  actor_de[is.na(actor_de)] <- ""
+  con_padron <- unique(actor_de[rol == "universo"])
+  filas <- data[rol == "universo" | (rol == "barrido" & !actor_de %in% con_padron), , drop = FALSE]
   if (!nrow(filas)) return(vacio)
   claves <- .monitoreo_text_key(names(filas))
   columna <- ""
