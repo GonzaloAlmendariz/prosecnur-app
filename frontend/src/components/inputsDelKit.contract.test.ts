@@ -80,9 +80,9 @@ const SNAPSHOT_CASILLAS: Record<string, number> = {
   "features/carga/segmentos/MapaDeCodigosSegmento.tsx": 1,
   "features/codificacion/PalabrasPanel.tsx": 1,
   "features/codificacion/RespuestasCodificador.tsx": 1,
-  "features/monitoreo/profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 4,
+  "features/monitoreo/profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 3,
   "features/monitoreo/profiles/aulas/AulasFiltrosDeEfectiva.tsx": 1,
-  "features/monitoreo/profiles/telefonico/TelefonicoMonitoreoPage.tsx": 5,
+  "features/monitoreo/profiles/telefonico/TelefonicoMonitoreoPage.tsx": 4,
   "features/recopiladores/AccessSection.tsx": 1,
   // Elegir a qué campañas aplicar (L16): selección múltiple, no un booleano.
   "features/recopiladores/correos/AplicarAHermanas.tsx": 1,

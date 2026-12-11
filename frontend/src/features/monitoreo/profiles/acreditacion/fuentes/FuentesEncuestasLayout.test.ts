@@ -19,11 +19,8 @@ function ruleBody(selector: string, source: string): string {
   return source.match(new RegExp(`${escapedSelector}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
 }
 
-const platformView = between(
-  page,
-  "function AcreditacionPlatformSurveySourcesView(",
-  "function collectorConfigFromRow(",
-);
+// "Encuestas en plataforma" (AcreditacionPlatformSurveySourcesView) se retiró el
+// 10 dic 2026: Insumos › Fuentes es el único lugar de las encuestas.
 const collectorsView = between(
   page,
   "function AcreditacionCollectorsSourceView(",
@@ -43,26 +40,14 @@ describe("Fuentes > Encuestas y recopiladores", () => {
   });
 
   test("declara cuatro colecciones condicionales y sus miembros", () => {
-    expect(platformView).toMatch(
-      /className="mon-acr-survey-declaration-list"[\s\S]*?data-qa-geometry-group="fuentes-encuestas-actores"[\s\S]*?data-qa-geometry-contract="equal"/,
-    );
-    expect(platformView).toMatch(
-      /className="mon-acr-survey-card-grid"[\s\S]*?data-qa-geometry-group=\{platformSources\.length \? "fuentes-encuestas-tarjetas" : undefined\}[\s\S]*?data-qa-geometry-contract=\{platformSources\.length \? "equal" : undefined\}/,
-    );
     expect(collectorsView).toMatch(
       /className="mon-acr-collector-picker"[\s\S]*?data-qa-geometry-group=\{surveySources\.length \? "fuentes-encuestas-selector" : undefined\}[\s\S]*?data-qa-geometry-contract=\{surveySources\.length \? "equal" : undefined\}/,
     );
     expect(collectorsView).toMatch(
       /className="mon-acr-collector-list"[\s\S]*?data-qa-geometry-group=\{collectorRows\.length \? "fuentes-encuestas-recopiladores" : undefined\}[\s\S]*?data-qa-geometry-contract=\{collectorRows\.length \? "equal" : undefined\}/,
     );
-    expect(platformView.match(/data-qa-geometry-member/g)).toHaveLength(2);
+    expect(page).not.toContain("function AcreditacionPlatformSurveySourcesView(");
     expect(collectorsView.match(/data-qa-geometry-member/g)).toHaveLength(2);
-  });
-
-  test("pone la capacidad en la lista interna de cada actor", () => {
-    expect(platformView).toMatch(
-      /className="mon-acr-survey-declaration-surveys"[\s\S]*?data-qa-geometry-capacity="owned"[\s\S]*?data-qa-geometry-content/,
-    );
   });
 
   test("mantiene cuatro columnas estiradas y filas equivalentes", () => {
@@ -105,11 +90,6 @@ describe("Fuentes > Encuestas y recopiladores", () => {
   });
 
   test("usa lenguaje de tarea y elimina duplicados del switch", () => {
-    expect(platformView).not.toMatch(/const (?:surveySources|koboSources)\s*=/);
-    expect(platformView).toContain("Conecta una fuente de respuestas y asigna la encuesta al actor correspondiente.");
-    expect(platformView).not.toContain("Guardando declaracion");
-    expect(platformView).not.toContain("quedo declarada");
-
     expect(collectorsView).toContain("Conecta una fuente de respuestas para elegir la encuesta.");
     expect(collectorsView).not.toMatch(/Sin metadata|metadata real|\bIDs\b|persistidos/);
     expect(collectorsView).not.toContain('row.enabled ? "Cuenta" : "No cuenta"');

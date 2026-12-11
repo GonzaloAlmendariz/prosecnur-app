@@ -7,6 +7,8 @@ import { AlertCircle, BarChart3, BarChartBig, CalendarRange, CheckCircle2, Chevr
 import { PageFrame } from "../../../../components/PageFrame";
 import { LoadingBlock } from "../../../../components/States";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { pedirConfirmacion } from "../../../../components/ConfirmarAccion";
 import { GlidingTabList } from "../../../../components/GlidingTabList";
 import {
   apiConnectionTokenLoad,
@@ -233,7 +235,6 @@ import { RutaDeSubsanacion, useBandejaDeSubsanacion } from "../../components/Rut
 import type { MonitoreoInterestVariable, MonitoreoStateRule } from "../../../../api/monitoreo";
 import type { MonitoreoReportScope } from "../types";
 import { FranjaDeFuentes } from "./fuentes/FranjaDeFuentes";
-import { FuentesUniverso } from "./fuentes/FuentesUniverso";
 import { DefinidorDeEstados } from "../../estados/DefinidorDeEstados";
 import { DistribucionPorActor } from "./modelo/DistribucionPorActor";
 import "./modelo/modeloOperativo.css";
@@ -2848,6 +2849,22 @@ function AcreditacionModelConfigWorkbench({
           <div className="mon-contract-block-head">
             <span>Estados válidos y reglas de avance</span>
             <span className="mon-contract-counter">{fmt(model.events.length)} eventos, {fmt(model.state_rules.length)} reglas</span>
+            {/* Sin la cabecera del modelo (Insumos › Reglas la pliega) el guardado va aquí, con el botón del kit. */}
+            {showHeader ? null : (
+              <span className="mon-contract-guardar">
+                {status ? <span className={`mon-acr-model-action-status is-${status.tone}`}>{status.message}</span> : null}
+                <PulsoButton variant="primary" size="sm" disabled={saving} onClick={() => {
+                  void pedirConfirmacion({
+                    titulo: "Guardar eventos y reglas",
+                    causa: `Quedan ${fmt(model.events.length)} eventos y ${fmt(model.state_rules.length)} reglas de estado final. Al actualizar el corte, cada respuesta se clasifica con estas reglas: pueden cambiar las efectivas, parciales y pendientes de todos los públicos.`,
+                    accion: "Guardar eventos y reglas",
+                    tono: "modulo",
+                  }).then((confirmada) => { if (confirmada) void saveConfig(); });
+                }}>
+                  {saving ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />} Guardar eventos y reglas
+                </PulsoButton>
+              </span>
+            )}
           </div>
           <div className="mon-form mon-form--two">
             <AcreditacionVarSelect label="Variable de estado" value={draft.status_var} vars={variableNames} onChange={(status_var) => patchConfig({ status_var })} />
@@ -5696,10 +5713,6 @@ function collectorUseOption(value: MonitoreoCollectorUse) {
     ?? MODEL_COLLECTOR_USE_OPTIONS[MODEL_COLLECTOR_USE_OPTIONS.length - 1];
 }
 
-function modalityForCollectorUse(value: MonitoreoCollectorUse): MonitoreoStrategyPhase["modality"] {
-  return collectorUseOption(value).modality;
-}
-
 function collectorChannelForUse(value: MonitoreoCollectorUse) {
   return collectorUseOption(value).channel;
 }
@@ -5747,401 +5760,12 @@ function acreditacionChannelModality(value: unknown): MonitoreoStrategyPhase["mo
   return channelOptionForValue(value).modality;
 }
 
-function collectorConfigFromDiscovery(item: MonitoreoSurveyMonkeyCollector | MonitoreoLinkCollector): MonitoreoLinkCollector {
-  const operationalUse = normalizeCollectorUse(item.operational_use || ("suggested_use" in item ? item.suggested_use : ""));
-  const channel = String(item.channel || collectorChannelForUse(operationalUse) || "Desconocido").trim() || "Desconocido";
-  const modality = normalizeModelModality(item.modality || acreditacionChannelModality(channel) || modalityForCollectorUse(operationalUse));
-  return {
-    id: item.id || `${item.source_id}::${item.collector_id}`,
-    source_id: item.source_id,
-    source_label: item.source_label,
-    survey_id: item.survey_id,
-    collector_id: item.collector_id,
-    collector_name: item.collector_name,
-    collector_type: item.collector_type,
-    enabled: item.enabled ?? true,
-    channel,
-    operational_use: operationalUse,
-    modality,
-    roster_required: item.roster_required ?? operationalUse === "telefono_asistido",
-  };
-}
-
 function AcreditacionCollectorMetric({ label, value, tone = "neutral" }: { label: string; value: number; tone?: "neutral" | "ready" | "warning" }) {
   return (
     <div className={`mon-collector-metric is-${tone}`}>
       <span>{label}</span>
       <strong>{fmt(value)}</strong>
     </div>
-  );
-}
-
-function AcreditacionChannelSelectorMatrix({
-  sources,
-  config,
-  onConfigChange,
-  onStateChange,
-}: {
-  sources: MonitoreoSource[];
-  config: MonitoreoConfig;
-  onConfigChange: (config: MonitoreoConfig) => void;
-  onStateChange?: (state: MonitoreoState) => void;
-}) {
-  const surveySources = useMemo(() => sources.filter((source) => source.kind === "surveymonkey"), [sources]);
-  const activeSurveySources = useMemo(() => surveySources.filter((source) => source.enabled), [surveySources]);
-  const sourceIds = useMemo(() => activeSurveySources.map((source) => source.id), [activeSurveySources]);
-  const sourceSignature = useMemo(() => surveySources.map((source) => `${source.id}:${sourceChannelLabel(source)}:${source.enabled}`).join("|"), [surveySources]);
-  const [sourceChannels, setSourceChannels] = useState<Record<string, string>>({});
-  const [items, setItems] = useState<MonitoreoSurveyMonkeyCollector[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState<"sources" | "collectors" | null>(null);
-  const [status, setStatus] = useState<AcreditacionActionStatus>(null);
-  const [loadedAt, setLoadedAt] = useState("");
-  const [loadMode, setLoadMode] = useState<"local_snapshot" | "surveymonkey" | "">("");
-
-  useEffect(() => {
-    setSourceChannels(Object.fromEntries(
-      surveySources.map((source) => [source.id, channelOptionForValue(sourceChannelLabel(source)).value]),
-    ));
-  }, [sourceSignature, surveySources]);
-
-  const configuredMap = useMemo(() => {
-    const out = new Map<string, MonitoreoLinkCollector>();
-    for (const item of config.operational_model.link_collectors) {
-      out.set(`${item.source_id}::${item.collector_id}`, item);
-    }
-    return out;
-  }, [config.operational_model.link_collectors]);
-  const sourceChannelById = useMemo(() => new Map(
-    surveySources.map((source) => [
-      source.id,
-      sourceChannels[source.id] || channelOptionForValue(sourceChannelLabel(source)).value,
-    ]),
-  ), [sourceChannels, surveySources]);
-
-  const mergedItems = useMemo(() => items.map((item) => {
-    const saved = configuredMap.get(`${item.source_id}::${item.collector_id}`);
-    const operationalUse = normalizeCollectorUse(saved?.operational_use ?? item.operational_use ?? item.configured_use ?? item.suggested_use);
-    const sourceChannel = sourceChannelById.get(item.source_id);
-    const channel = String(saved?.channel || item.channel || sourceChannel || collectorChannelForUse(operationalUse)).trim() || "Desconocido";
-    return {
-      ...item,
-      ...saved,
-      channel,
-      operational_use: operationalUse,
-      configured_use: operationalUse,
-      modality: normalizeModelModality(saved?.modality ?? item.modality ?? acreditacionChannelModality(channel)),
-      roster_required: saved?.roster_required ?? item.roster_required ?? operationalUse === "telefono_asistido",
-    };
-  }), [configuredMap, items, sourceChannelById]);
-
-  const summary = useMemo(() => {
-    const recipients = mergedItems.reduce((sum, item) => sum + collectorNumber(item.recipient_summary?.total), 0);
-    const links = mergedItems.reduce((sum, item) => sum + collectorNumber(item.recipient_summary?.personalized_link_count), 0);
-    const active = mergedItems.reduce((sum, item) => sum + collectorNumber(item.active_response_count || item.response_count), 0);
-    const unclassified = mergedItems.filter((item) => normalizeCollectorUse(item.operational_use) === "sin_clasificar").length;
-    const channels = new Set([
-      ...surveySources.map((source) => acreditacionChannelKey(sourceChannels[source.id] || sourceChannelLabel(source))),
-      ...mergedItems.map((item) => acreditacionChannelKey(item.channel || "")),
-    ]);
-    return { recipients, links, active, unclassified, channels: channels.size };
-  }, [mergedItems, sourceChannels, surveySources]);
-
-  const dirtySourceCount = useMemo(() => surveySources.filter((source) => (
-    (sourceChannels[source.id] || "") !== channelOptionForValue(sourceChannelLabel(source)).value
-  )).length, [sourceChannels, surveySources]);
-
-  async function loadCollectors(remote = false) {
-    if (!sourceIds.length) {
-      setItems([]);
-      setLoadMode("");
-      setLoadedAt("");
-      return;
-    }
-    setLoading(true);
-    setStatus({ tone: "info", message: remote ? "Leyendo recopiladores desde SurveyMonkey..." : "Leyendo recopiladores desde snapshot local..." });
-    try {
-      const result = await apiMonitoreoSurveyMonkeyCollectors(sourceIds, {
-        remote,
-        includeRecipients: remote,
-        includeDetails: remote,
-      });
-      setItems(result.collectors);
-      setLoadedAt(result.generated_at);
-      setLoadMode(result.mode);
-      setStatus({ tone: "success", message: `${fmt(result.collectors.length)} recopiladores disponibles para clasificar.` });
-    } catch (error) {
-      setStatus({ tone: "error", message: (error as Error).message });
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void loadCollectors(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceIds.join("|")]);
-
-  function updateCollector(item: MonitoreoSurveyMonkeyCollector, patch: Partial<MonitoreoLinkCollector>) {
-    const key = `${item.source_id}::${item.collector_id}`;
-    const current = configuredMap.get(key) ?? collectorConfigFromDiscovery(item);
-    const operationalUse = normalizeCollectorUse(patch.operational_use ?? current.operational_use);
-    const nextChannel = String(patch.channel ?? current.channel ?? item.channel ?? collectorChannelForUse(operationalUse)).trim() || "Desconocido";
-    const nextModality = patch.modality
-      ?? (patch.operational_use ? modalityForCollectorUse(operationalUse) : patch.channel ? acreditacionChannelModality(nextChannel) : current.modality);
-    const nextItem: MonitoreoLinkCollector = {
-      ...current,
-      ...patch,
-      channel: nextChannel,
-      operational_use: operationalUse,
-      modality: normalizeModelModality(nextModality),
-      roster_required: patch.roster_required ?? (patch.operational_use ? operationalUse === "telefono_asistido" : current.roster_required),
-    };
-    const others = config.operational_model.link_collectors.filter((collector) => `${collector.source_id}::${collector.collector_id}` !== key);
-    onConfigChange({
-      ...config,
-      operational_model: {
-        ...config.operational_model,
-        link_collectors: [...others, nextItem],
-      },
-    });
-  }
-
-  function applySuggestions() {
-    const next = mergedItems.map((item) => {
-      const suggested = normalizeCollectorUse(item.suggested_use);
-      const channel = item.channel || collectorChannelForUse(suggested);
-      return collectorConfigFromDiscovery({
-        ...item,
-        operational_use: suggested,
-        channel,
-        modality: acreditacionChannelModality(channel),
-        roster_required: suggested === "telefono_asistido",
-      });
-    });
-    onConfigChange({
-      ...config,
-      operational_model: {
-        ...config.operational_model,
-        link_collectors: next,
-      },
-    });
-    setStatus({ tone: "info", message: "Sugerencias aplicadas al borrador. Revisa y guarda para persistir." });
-  }
-
-  async function saveCollectors() {
-    setSaving("collectors");
-    setStatus({ tone: "info", message: "Guardando clasificación de recopiladores..." });
-    try {
-      const payload = mergedItems.length
-        ? mergedItems.map(collectorConfigFromDiscovery)
-        : config.operational_model.link_collectors;
-      const result = await apiMonitoreoCollectorsConfig(payload);
-      onStateChange?.(result.state);
-      setStatus({ tone: "success", message: "Recopiladores guardados en el modelo operativo." });
-    } catch (error) {
-      setStatus({ tone: "error", message: (error as Error).message });
-    } finally {
-      setSaving(null);
-    }
-  }
-
-  async function saveSourceChannels() {
-    const changed = surveySources.filter((source) => (
-      (sourceChannels[source.id] || "") !== channelOptionForValue(sourceChannelLabel(source)).value
-    ));
-    if (!changed.length) return;
-    setSaving("sources");
-    setStatus({ tone: "info", message: `Guardando canal en ${fmt(changed.length)} encuesta${changed.length === 1 ? "" : "s"}...` });
-    try {
-      let nextState: MonitoreoState | null = null;
-      for (const source of changed) {
-        const channel = sourceChannels[source.id] || "Desconocido";
-        const result = await apiMonitoreoSource(sourcePayloadFromExisting(source, {
-          dimensions: cleanSourceDimensions({
-            ...source.dimensions,
-            canal: channel,
-          }),
-        }));
-        nextState = result.state;
-      }
-      if (nextState) onStateChange?.(nextState);
-      setStatus({ tone: "success", message: "Canales de encuesta guardados." });
-    } catch (error) {
-      setStatus({ tone: "error", message: (error as Error).message });
-    } finally {
-      setSaving(null);
-    }
-  }
-
-  return (
-    <section className="mon-contract-block mon-contract-block--wide mon-channel-selector-matrix" aria-label="Selector de canal por encuesta y recopilador">
-      <div className="mon-contract-block-head">
-        <span>Canales, enlaces y recopiladores</span>
-        <div className="mon-collector-actions">
-          <button type="button" onClick={() => { void loadCollectors(false); }} disabled={loading || !sourceIds.length}>
-            {loading ? <Loader2 size={13} className="pulso-spin" /> : <RefreshCw size={13} />}
-            Snapshot
-          </button>
-          <button type="button" onClick={() => { void loadCollectors(true); }} disabled={loading || !sourceIds.length}>
-            {loading ? <Loader2 size={13} className="pulso-spin" /> : <PlugZap size={13} />}
-            SurveyMonkey
-          </button>
-          <button type="button" onClick={applySuggestions} disabled={!mergedItems.length}>
-            <CheckCircle2 size={13} />
-            Sugerir usos
-          </button>
-          <button type="button" onClick={() => { void saveSourceChannels(); }} disabled={saving != null || !dirtySourceCount}>
-            {saving === "sources" ? <Loader2 size={13} className="pulso-spin" /> : <Save size={13} />}
-            Guardar canales
-          </button>
-          <button type="button" className="pulso-primary" onClick={() => { void saveCollectors(); }} disabled={saving != null || loading}>
-            {saving === "collectors" ? <Loader2 size={13} className="pulso-spin" /> : <Save size={13} />}
-            Guardar recopiladores
-          </button>
-        </div>
-      </div>
-
-      <div className="mon-collector-summary" aria-label="Resumen de canales y recopiladores">
-        <span>{fmt(surveySources.length)} encuestas SM</span>
-        <span>{fmt(mergedItems.length)} recopiladores</span>
-        <span>{fmt(summary.channels)} canales</span>
-        <span>{fmt(summary.active)} respuestas</span>
-        <span>{fmt(summary.recipients)} destinatarios</span>
-        <span>{fmt(summary.links)} links usados</span>
-        {summary.unclassified ? <span>{fmt(summary.unclassified)} sin clasificar</span> : null}
-        {dirtySourceCount ? <span>{fmt(dirtySourceCount)} canales sin guardar</span> : null}
-        {loadMode ? <span>{loadMode === "surveymonkey" ? "API SurveyMonkey" : "Snapshot local"}</span> : null}
-        {loadedAt ? <span>{formatDate(loadedAt)}</span> : null}
-      </div>
-
-      {status ? <div className={status.tone === "error" ? "mon-sm-error" : "mon-sm-meta"}>{status.message}</div> : null}
-
-      <div className="mon-channel-matrix-layout">
-        <div className="mon-survey-channel-panel" aria-label="Canal por encuesta">
-          <header>
-            <div>
-              <span>Encuestas conectadas</span>
-              <strong>Canal operativo por fuente</strong>
-            </div>
-            <em>{fmt(activeSurveySources.length)} activas</em>
-          </header>
-          <div className="mon-survey-channel-list">
-            {surveySources.map((source) => {
-              const selected = sourceChannels[source.id] || channelOptionForValue(sourceChannelLabel(source)).value;
-              return (
-                <article key={source.id} className={`mon-survey-channel-row${source.enabled ? "" : " is-disabled"}`}>
-                  <div className="mon-survey-channel-main">
-                    <AcreditacionChannelBadge channel={selected} />
-                    <div>
-                      <strong>{source.survey_title || source.label || source.id}</strong>
-                      <em>{sourceActorLabel(source)}, {sourceExternalId(source)}</em>
-                    </div>
-                  </div>
-                  <AcreditacionChannelSelect
-                    value={selected}
-                    onChange={(channel) => setSourceChannels((current) => ({ ...current, [source.id]: channel }))}
-                    disabled={saving != null}
-                  />
-                </article>
-              );
-            })}
-            {!surveySources.length ? (
-              <EstadoVacio icono={<PlugZap size={15} />} titulo="Conecta una fuente SurveyMonkey para clasificar canales y recopiladores." />
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mon-collector-body mon-collector-body--matrix" aria-label="Canal por recopilador">
-          {loading ? (
-            <LoadingBlock variant="inline" label="Leyendo recopiladores locales..." />
-          ) : null}
-          {!loading && sourceIds.length > 0 && !mergedItems.length ? (
-            <EstadoVacio icono={<ListChecks size={15} />} titulo="Sin recopiladores detectados" descripcion="Revisa el snapshot local o lee SurveyMonkey de forma explícita." />
-          ) : null}
-          {!sourceIds.length ? (
-            <EstadoVacio icono={<ListChecks size={15} />} titulo="No hay encuestas SurveyMonkey activas para descubrir recopiladores." />
-          ) : null}
-          <div className="mon-collector-list">
-            {mergedItems.map((item) => {
-              const operationalUse = normalizeCollectorUse(item.operational_use);
-              const useOption = collectorUseOption(operationalUse);
-              const UseIcon = useOption.icon;
-              const channel = item.channel || collectorChannelForUse(operationalUse);
-              const completeCount = countFromRecord(item.recipient_summary?.response_status_counts, ["completely_responded", "completed", "complete"]);
-              return (
-                <article key={`${item.source_id}-${item.collector_id}`} className={`mon-collector-card mon-collector-card--channel is-${item.modality}`}>
-                  <div className="mon-collector-title">
-                    <span className="mon-collector-use-icon"><UseIcon size={14} /></span>
-                    <div>
-                      <strong>{collectorDisplayName(item)}</strong>
-                      <em>{item.source_label || item.source_id}</em>
-                    </div>
-                    <span className="mon-collector-chip">{collectorTypeLabel(item.collector_type)}</span>
-                  </div>
-
-                  <div className="mon-collector-metrics">
-                    <AcreditacionCollectorMetric label="Respuestas" value={collectorNumber(item.active_response_count || item.response_count)} tone={collectorNumber(item.active_response_count || item.response_count) ? "ready" : "neutral"} />
-                    <AcreditacionCollectorMetric label="Dest. obs." value={collectorNumber(item.recipient_summary?.total)} />
-                    <AcreditacionCollectorMetric label="Links usados" value={collectorNumber(item.recipient_summary?.personalized_link_count)} />
-                    <AcreditacionCollectorMetric label="Efectivas" value={completeCount} tone={completeCount ? "ready" : "neutral"} />
-                  </div>
-
-                  <div className="mon-collector-controls mon-collector-controls--channel">
-                    <label>
-                      <span>Uso</span>
-                      <select
-                        value={operationalUse}
-                        onChange={(event) => updateCollector(item, { operational_use: event.currentTarget.value as MonitoreoCollectorUse })}
-                      >
-                        {MODEL_COLLECTOR_USE_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <AcreditacionChannelSelect
-                      value={channelOptionForValue(channel).value}
-                      onChange={(channelValue) => updateCollector(item, { channel: channelValue })}
-                    />
-                    <label>
-                      <span>Modalidad</span>
-                      <select
-                        value={normalizeModelModality(item.modality)}
-                        onChange={(event) => updateCollector(item, { modality: event.currentTarget.value as MonitoreoStrategyPhase["modality"] })}
-                      >
-                        {MODEL_MODALITY_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="mon-switch-line mon-collector-roster">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(item.roster_required)}
-                        onChange={(event) => updateCollector(item, { roster_required: event.currentTarget.checked })}
-                      />
-                      <span>Barrido</span>
-                    </label>
-                  </div>
-
-                  <div className="mon-collector-channel-line">
-                    <AcreditacionChannelBadge channel={channel} />
-                    <span>{collectorDisplayName(item)}, {item.collector_id}</span>
-                  </div>
-
-                  {(item.warnings?.length || item.recipient_summary?.truncated) ? (
-                    <div className="mon-collector-warnings">
-                      {item.recipient_summary?.truncated ? <span>Conteo de destinatarios muestreado</span> : null}
-                      {item.warnings?.map((warning) => <span key={warning}>{warning}</span>)}
-                    </div>
-                  ) : null}
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -6158,9 +5782,12 @@ function AcreditacionSourceStatusStrip({
   unidades,
   reports,
   phoneMode = false,
+  conFranja = true,
   onStateChange,
 }: {
   sources: MonitoreoSource[];
+  /** Insumos › Fuentes ya cuenta sus fuentes en la lista: ahí la franja repetía las cifras. */
+  conFranja?: boolean;
   /** El elenco declarado del estudio. Alimenta el panel de conectar fuente. */
   unidades?: MonitoreoActorUnit[];
   reports: MonitoreoAcreditacionReports;
@@ -6182,7 +5809,7 @@ function AcreditacionSourceStatusStrip({
         <strong>{phoneContract ? "Paquete telefónico" : "Paquete multiactor"}</strong>
         <p>{fmt(packageTotalCount)} operativas, {fmt(packageActiveCount)} listas, corte {formatDate(reports.generated_at)}</p>
       </header>
-      <FranjaDeFuentes universo={baseCount} encuestas={surveyCount} barrido={sweepCount} />
+      {conFranja ? <FranjaDeFuentes universo={baseCount} encuestas={surveyCount} barrido={sweepCount} /> : null}
       {/* La familia decide el guion del panel: en acreditación se parte de los
         * instrumentos y se suma un actor cada vez; un estudio telefónico dentro
         * de este mismo perfil necesita barrido, padrón y encuesta en ese orden.
@@ -6192,11 +5819,11 @@ function AcreditacionSourceStatusStrip({
         familia={phoneContract ? "telefonico" : "acreditacion"}
         actoresSugeridos={opcionesDeActor(unidades, sources)}
         elenco={elencoVisible(unidades, sources)}
-        // El canal se declara al conectar, con el mismo control que usa la
-        // ficha de la encuesta. Antes la fuente nacía sin canal y se adivinaba.
-        renderCanal={(value, onChange) => (
+        // En acreditación el canal de cada público lo declara Material de campo
+        // y Monitoreo solo lo lee; el estudio telefónico sigue declarándolo al conectar.
+        renderCanal={phoneContract ? (value, onChange) => (
           <SelectorDeCanalBase value={value} onChange={onChange} label="Canal base" />
-        )}
+        ) : undefined}
         onStateChange={onStateChange}
       />
     </section>
@@ -6561,301 +6188,6 @@ function AcreditacionSheetSourceEditor({
   );
 }
 
-function AcreditacionSurveySourcePicker({
-  sources,
-  onStateChange,
-}: {
-  sources: MonitoreoSource[];
-  onStateChange?: (state: MonitoreoState) => void;
-}) {
-  const configuredSurveyIds = useMemo(() => new Set(
-    sources.map((source) => source.survey_id).filter((value): value is string => Boolean(value)),
-  ), [sources]);
-  const [query, setQuery] = useState("");
-  const [months, setMonths] = useState(6);
-  const [filter, setFilter] = useState("");
-  const [results, setResults] = useState<SurveyMonkeyMultibaseListItem[]>([]);
-  const [selectedId, setSelectedId] = useState("");
-  const [labels, setLabels] = useState<Record<string, string>>({});
-  const [actors, setActors] = useState<Record<string, string>>({});
-  const [channels, setChannels] = useState<Record<string, string>>({});
-  const [inspections, setInspections] = useState<Record<string, { loading: boolean; error: string; data: SurveyMonkeyMultibaseInspection | null }>>({});
-  const [meta, setMeta] = useState<{ totalRecent: number; months: number; fromCache: boolean } | null>(null);
-  const [busy, setBusy] = useState<"search" | "refresh" | string | null>(null);
-  const [status, setStatus] = useState<AcreditacionActionStatus>(null);
-  const actorOptions = useMemo(
-    () => acreditacionActorOptions(sources.filter(isPlatformResponseSource), ACREDITACION_DEFAULT_ACTORS),
-    [sources],
-  );
-
-  const visibleSurveys = useMemo(() => {
-    const needle = normalizeSourceMatch(filter);
-    const filtered = needle
-      ? results.filter((survey) => normalizeSourceMatch(`${survey.title} ${survey.nickname ?? ""} ${survey.id} ${actors[survey.id] ?? ""} ${channels[survey.id] ?? ""}`).includes(needle))
-      : results;
-    return filtered.sort((a, b) => {
-      const aSelected = a.id === selectedId;
-      const bSelected = b.id === selectedId;
-      if (aSelected !== bSelected) return aSelected ? -1 : 1;
-      const aAdded = configuredSurveyIds.has(a.id);
-      const bAdded = configuredSurveyIds.has(b.id);
-      if (aAdded !== bAdded) return aAdded ? 1 : -1;
-      return surveyMonkeyDisplayTitle(a).localeCompare(surveyMonkeyDisplayTitle(b), "es");
-    });
-  }, [actors, channels, configuredSurveyIds, filter, results, selectedId]);
-  const selectedSurvey = results.find((survey) => survey.id === selectedId) ?? visibleSurveys[0] ?? null;
-  const selectedActor = selectedSurvey ? (actors[selectedSurvey.id] ?? "").trim() : "";
-  const selectedChannel = selectedSurvey ? (channels[selectedSurvey.id] ?? "").trim() : "";
-  const canAddSelectedSurvey = Boolean(selectedSurvey && selectedActor && selectedChannel && !configuredSurveyIds.has(selectedSurvey.id));
-
-  const hydrateSurveyDefaults = (surveys: SurveyMonkeyMultibaseListItem[]) => {
-    setLabels((prev) => {
-      const next = { ...prev };
-      surveys.forEach((survey) => {
-        if (next[survey.id] == null) next[survey.id] = surveyMonkeyDisplayTitle(survey);
-      });
-      return next;
-    });
-    setActors((prev) => {
-      const next = { ...prev };
-      surveys.forEach((survey) => {
-        if (next[survey.id] == null) next[survey.id] = "";
-      });
-      return next;
-    });
-    setChannels((prev) => {
-      const next = { ...prev };
-      surveys.forEach((survey) => {
-        if (next[survey.id] == null) next[survey.id] = "";
-      });
-      return next;
-    });
-  };
-
-  const searchSurveys = async (forceRefresh = false) => {
-    setBusy(forceRefresh ? "refresh" : "search");
-    setStatus({ tone: "info", message: forceRefresh ? "Actualizando catálogo SurveyMonkey..." : "Buscando encuestas SurveyMonkey..." });
-    try {
-      const result = await apiSurveyMonkeyMultibaseListSurveys(query, 100, months, { forceRefresh });
-      hydrateSurveyDefaults(result.surveys);
-      setResults(result.surveys);
-      setSelectedId((current) => current || result.surveys[0]?.id || "");
-      setMeta({ totalRecent: result.total_recent, months: result.months, fromCache: result.from_cache });
-      setStatus(null);
-    } catch (error) {
-      setStatus({ tone: "error", message: (error as Error).message });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const inspectSurvey = async (survey: SurveyMonkeyMultibaseListItem) => {
-    setInspections((prev) => ({
-      ...prev,
-      [survey.id]: { loading: true, error: "", data: prev[survey.id]?.data ?? null },
-    }));
-    try {
-      const data = await apiSurveyMonkeyMultibaseInspectSurvey(survey.id, 5, "https://api.surveymonkey.com/v3");
-      setInspections((prev) => ({
-        ...prev,
-        [survey.id]: { loading: false, error: "", data },
-      }));
-    } catch (error) {
-      setInspections((prev) => ({
-        ...prev,
-        [survey.id]: { loading: false, error: (error as Error).message, data: prev[survey.id]?.data ?? null },
-      }));
-    }
-  };
-
-  const payloadForSurvey = (survey: SurveyMonkeyMultibaseListItem): MonitoreoSourcePayload => {
-    const actor = actors[survey.id] || "";
-    const channel = channels[survey.id] || "";
-    const label = labels[survey.id] || surveyMonkeyDisplayTitle(survey) || survey.title;
-    return {
-      kind: "surveymonkey",
-      label,
-      survey_id: survey.id,
-      survey_title: survey.title,
-      base_url: "https://api.surveymonkey.com/v3",
-      role: "respuestas",
-      integration_mode: "connected_read",
-      dimensions: cleanSourceDimensions({
-        actor,
-        segmento: actor,
-        carrera: actor,
-        canal: channel,
-        servicio: "Respuestas SurveyMonkey",
-        survey_title: survey.title,
-      }),
-    };
-  };
-
-  const addSurvey = async (survey: SurveyMonkeyMultibaseListItem) => {
-    if (configuredSurveyIds.has(survey.id)) return;
-    const actor = (actors[survey.id] ?? "").trim();
-    const channel = (channels[survey.id] ?? "").trim();
-    if (!actor || !channel) {
-      setSelectedId(survey.id);
-      setStatus({ tone: "error", message: "Elige actor y canal antes de agregar esta encuesta." });
-      return;
-    }
-    setBusy(survey.id);
-    setStatus({ tone: "info", message: `Agregando ${surveyMonkeyDisplayTitle(survey)}...` });
-    try {
-      const result = await apiMonitoreoSource(payloadForSurvey(survey));
-      onStateChange?.(result.state);
-      setStatus({ tone: "success", message: `${result.source.label || survey.title} quedó agregada al paquete.` });
-    } catch (error) {
-      setStatus({ tone: "error", message: (error as Error).message });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  return (
-    <div className={`mon-acr-source-editor mon-acr-survey-add${results.length ? " has-results" : " is-compact"}`} aria-label="Picker de respuestas SurveyMonkey">
-      <div className="mon-acr-survey-add-head">
-        <label>
-          <span>Buscar encuesta SurveyMonkey</span>
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Egresados, Estudiantes, Docentes..."
-            disabled={Boolean(busy)}
-          />
-        </label>
-        <label>
-          <span>Periodo</span>
-          <select value={months} onChange={(event) => setMonths(Number(event.currentTarget.value) || 1)} disabled={Boolean(busy)}>
-            <option value={1}>Último mes</option>
-            <option value={2}>Últimos 2 meses</option>
-            <option value={6}>Últimos 6 meses</option>
-            <option value={12}>Último año</option>
-            <option value={36}>Histórico reciente</option>
-          </select>
-        </label>
-        <button type="button" onClick={() => { void searchSurveys(false); }} disabled={Boolean(busy)}>
-          {busy === "search" ? <Loader2 size={14} className="pulso-spin" /> : <Search size={14} />}
-          Buscar
-        </button>
-        {results.length ? (
-          <button type="button" onClick={() => { void searchSurveys(true); }} disabled={Boolean(busy)}>
-            {busy === "refresh" ? <Loader2 size={14} className="pulso-spin" /> : <RefreshCw size={14} />}
-            Actualizar
-          </button>
-        ) : null}
-      </div>
-      {meta ? (
-        <div className="mon-sm-meta">
-          {fmt(results.length)} visibles, {fmt(meta.totalRecent)} recientes en {meta.months === 1 ? "el último mes" : `los últimos ${fmt(meta.months)} meses`}
-          {meta.fromCache ? ", catálogo local" : ", SurveyMonkey"}
-        </div>
-      ) : null}
-      {status ? <div className={status.tone === "error" ? "mon-sm-error" : "mon-sm-meta"}>{status.message}</div> : null}
-      {results.length ? (
-        <div className="mon-sm-survey-workflow">
-          <div className="mon-sm-survey-catalog">
-            <div className="pulso-sm-survey-picker">
-              <label className="pulso-sm-search">
-                <Search size={14} />
-                <input
-                  value={filter}
-                  onChange={(event) => setFilter(event.currentTarget.value)}
-                  placeholder="Filtrar por nombre, actor o ID"
-                  disabled={Boolean(busy)}
-                />
-              </label>
-              <div className="pulso-sm-list-caption">{fmt(visibleSurveys.length)} de {fmt(results.length)} encuestas</div>
-            </div>
-            <div className="pulso-sm-survey-list" aria-label="Encuestas SurveyMonkey">
-              {visibleSurveys.map((survey) => {
-                const selected = survey.id === selectedSurvey?.id;
-                const added = configuredSurveyIds.has(survey.id);
-                return (
-                  <button
-                    key={survey.id}
-                    type="button"
-                    className={`pulso-sm-survey-card${selected ? " is-selected" : ""}${added ? " is-added" : ""}`}
-                    onClick={() => setSelectedId(survey.id)}
-                    disabled={Boolean(busy)}
-                    aria-pressed={selected}
-                  >
-                    <span className="pulso-sm-survey-card-copy">
-                      <strong>{surveyMonkeyDisplayTitle(survey)}</strong>
-                      <small>{survey.id}{survey.date_modified ? `, ${formatDate(survey.date_modified)}` : ""}</small>
-                      <span className="pulso-sm-survey-card-meta">
-                        {survey.pais_guess ? <b>{survey.pais_guess}</b> : null}
-                        {survey.response_count != null ? <i>{fmt(survey.response_count)} respuestas</i> : null}
-                      </span>
-                    </span>
-                    <em>{added ? "Agregada" : selected ? "En edición" : "Elegir"}</em>
-                  </button>
-                );
-              })}
-              {!visibleSurveys.length ? <div className="pulso-sm-empty">No hay coincidencias con el filtro actual.</div> : null}
-            </div>
-          </div>
-          {selectedSurvey ? (
-            <div className="mon-sm-selected-survey">
-              <div className="pulso-sm-selected-head">
-                <strong>Encuesta seleccionada</strong>
-                <span>{surveyMonkeyDisplayTitle(selectedSurvey)}, {selectedSurvey.id}</span>
-              </div>
-              <div className="mon-sm-result">
-                <div className="mon-sm-result-main">
-                  <strong>{selectedSurvey.title}</strong>
-                  <span>{selectedSurvey.date_modified ? formatDate(selectedSurvey.date_modified) : "Sin fecha de modificación"}</span>
-                </div>
-                <div className="mon-sm-selected-fields">
-                  <label className="mon-source-name-field">
-                    <span>Nombre real en plataforma</span>
-                    <input value={labels[selectedSurvey.id] ?? ""} onChange={(event) => setLabels((prev) => ({ ...prev, [selectedSurvey.id]: event.currentTarget.value }))} placeholder={selectedSurvey.title || "Nombre visible"} />
-                  </label>
-                  <CampoDeActor
-                    value={actors[selectedSurvey.id] ?? ""}
-                    options={actorOptions}
-                    disabled={Boolean(busy)}
-                    onChange={(actor) => setActors((prev) => ({ ...prev, [selectedSurvey.id]: actor }))}
-                  />
-                  <AcreditacionChannelSelect
-                    value={channels[selectedSurvey.id] ?? ""}
-                    onChange={(channel) => setChannels((prev) => ({ ...prev, [selectedSurvey.id]: channel }))}
-                    disabled={Boolean(busy)}
-                    allowEmpty
-                  />
-                </div>
-                {!canAddSelectedSurvey && !configuredSurveyIds.has(selectedSurvey.id) ? (
-                  <div className="mon-sm-meta">Elige actor y canal para habilitar el alta individual.</div>
-                ) : null}
-                <div className="mon-sm-result-actions">
-                  <button type="button" onClick={() => { void inspectSurvey(selectedSurvey); }} disabled={Boolean(busy) || inspections[selectedSurvey.id]?.loading}>
-                    {inspections[selectedSurvey.id]?.loading ? <Loader2 size={14} className="pulso-spin" /> : <Eye size={14} />}
-                    Ver datos
-                  </button>
-                  <button type="button" onClick={() => { void addSurvey(selectedSurvey); }} disabled={Boolean(busy) || !canAddSelectedSurvey}>
-                    {busy === selectedSurvey.id ? <Loader2 size={14} className="pulso-spin" /> : <Plus size={14} />}
-                    {configuredSurveyIds.has(selectedSurvey.id) ? "Ya agregada" : "Agregar al proyecto"}
-                  </button>
-                </div>
-                <AcreditacionSurveyInspectionCard inspection={inspections[selectedSurvey.id]} />
-              </div>
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div className="mon-source-picker-note is-empty">
-          <Search size={15} />
-          <div>
-            <strong>Busca respuestas SurveyMonkey</strong>
-            <span>Los resultados aparecerán aquí antes de agregarlos al paquete multiactor.</span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function AcreditacionKoboSourcePicker({
   sources,
   phoneMode = false,
@@ -7143,283 +6475,6 @@ function AcreditacionKoboSourcePicker({
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function AcreditacionSurveyInspectionCard({
-  inspection,
-}: {
-  inspection?: { loading: boolean; error: string; data: SurveyMonkeyMultibaseInspection | null };
-}) {
-  if (!inspection) return null;
-  if (inspection.loading && !inspection.data) {
-    return (
-      <LoadingBlock variant="inline" label="Cargando estructura y respuestas..." />
-    );
-  }
-  if (inspection.error && !inspection.data) {
-    return <div className="mon-sm-error mon-sm-inspection-error">{inspection.error}</div>;
-  }
-  const data = inspection.data;
-  if (!data) return null;
-  const columns = data.columns.slice(0, 12);
-  const questions = data.questions.slice(0, 8);
-  return (
-    <div className="mon-sm-inspection">
-      <div className="mon-sm-inspection-head">
-        <div>
-          <span>Datos detectados</span>
-          <strong>{data.title || data.survey_id}</strong>
-        </div>
-        {inspection.loading ? <Loader2 size={14} className="pulso-spin" /> : null}
-      </div>
-      {inspection.error ? <div className="mon-sm-error">{inspection.error}</div> : null}
-      <div className="mon-sm-inspection-metrics">
-        <span>{fmt(data.n_pages)} páginas</span>
-        <span>{fmt(data.n_questions)} preguntas</span>
-        <span>{data.responses.total == null ? "Sin total" : `${fmt(data.responses.total)} respuestas`}</span>
-        <span>{fmt(data.columns.length)} columnas</span>
-      </div>
-      {columns.length ? (
-        <div className="mon-sm-column-list">
-          {columns.map((column) => (
-            <span key={column.name} title={column.examples.join(", ")}>
-              {column.name}
-              <em>{fmt(column.non_empty)}</em>
-            </span>
-          ))}
-        </div>
-      ) : null}
-      {questions.length ? (
-        <div className="mon-sm-question-list">
-          {questions.map((question) => (
-            <div key={`${question.qid}-${question.pos}`}>
-              <strong>Q{question.pos}</strong>
-              <span>{question.heading || question.family}</span>
-              <em>{question.family}{question.n_choices ? `, ${fmt(question.n_choices)} opciones` : ""}</em>
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {!data.responses.available && data.responses.error ? <div className="mon-sm-error">{data.responses.error}</div> : null}
-    </div>
-  );
-}
-
-function AcreditacionPlatformSurveySourcesView({
-  sources,
-  config,
-  onStateChange,
-}: {
-  sources: MonitoreoSource[];
-  config?: MonitoreoConfig;
-  onStateChange?: (state: MonitoreoState) => void;
-}) {
-  const platformSources = sources.filter(isPlatformResponseSource);
-  const platformProviders = proveedoresDeFuentes(platformSources);
-  const linkCollectors = config?.operational_model.link_collectors ?? [];
-  const configuredActorOptions = acreditacionActorOptions(platformSources);
-  const actorOptions = opcionesDeActor(
-    (config?.monitoreo_profile?.units ?? []) as unknown as MonitoreoActorUnit[],
-    platformSources,
-  );
-  const [drafts, setDrafts] = useState<Record<string, { actor: string; channel: string }>>({});
-  const [savingId, setSavingId] = useState("");
-  const [status, setStatus] = useState<AcreditacionActionStatus>(null);
-
-  useEffect(() => {
-    setDrafts(Object.fromEntries(platformSources.map((source) => [
-      source.id,
-      {
-        actor: sourceActorLabel(source) === "Sin actor" ? "" : sourceActorLabel(source),
-        channel: channelOptionForValue(sourceChannelLabel(source)).value,
-      },
-    ])));
-  }, [platformSources.map((source) => `${source.id}:${sourceActorLabel(source)}:${sourceChannelLabel(source)}`).join("|")]);
-
-  const declarationGroups = useMemo(() => {
-    const groups = new Map<string, { actor: string; sources: MonitoreoSource[] }>();
-    platformSources.forEach((source) => {
-      const actor = drafts[source.id]?.actor || sourceActorLabel(source);
-      const key = normalizeSourceMatch(actor) || source.id;
-      const group = groups.get(key) ?? { actor, sources: [] };
-      group.sources.push(source);
-      groups.set(key, group);
-    });
-    return Array.from(groups.values()).map((group) => {
-      const channels = new Map<string, ReturnType<typeof channelVisualForValue> & { count: number }>();
-      group.sources.forEach((source) => {
-        const channel = channelVisualForValue(drafts[source.id]?.channel || sourceChannelLabel(source), "Canal sin declarar");
-        const current = channels.get(channel.key);
-        channels.set(channel.key, current ? { ...current, count: current.count + 1 } : { ...channel, count: 1 });
-      });
-      return { ...group, channels: Array.from(channels.values()) };
-    });
-  }, [drafts, platformSources]);
-
-  async function saveSurvey(source: MonitoreoSource) {
-    const draft = drafts[source.id];
-    if (!draft) return;
-    setSavingId(source.id);
-    setStatus({ tone: "info", message: `Guardando declaración de ${acreditacionSurveySourceName(source)}...` });
-    try {
-      const result = await apiMonitoreoSource(sourcePayloadFromExisting(source, {
-        label: acreditacionSurveySourceName(source),
-        enabled: source.enabled,
-        dimensions: cleanSourceDimensions({
-          ...source.dimensions,
-          actor: draft.actor,
-          segmento: draft.actor,
-          carrera: draft.actor,
-          canal: draft.channel,
-          servicio: source.kind === "kobo" ? "Respuestas Kobo" : "Respuestas SurveyMonkey",
-          survey_title: source.survey_title || source.label,
-        }),
-      }));
-      onStateChange?.(result.state);
-      setStatus({ tone: "success", message: `${result.source.label || source.id} quedó declarada.` });
-    } catch (error) {
-      setStatus({ tone: "error", message: (error as Error).message });
-    } finally {
-      setSavingId("");
-    }
-  }
-
-  return (
-    <div className="mon-acr-source-view mon-acr-platform-surveys">
-      {status ? <div className={status.tone === "error" ? "mon-sm-error" : "mon-sm-meta"}>{status.message}</div> : null}
-      {/* N1: aquí vivían dos desplegables —«Agregar SurveyMonkey» y
-        * «Seleccionar encuesta Kobo»— que eran la segunda y la tercera puerta
-        * para conectar una fuente, cada una con su propio formulario y sin el
-        * paso de verificación. La puerta es una sola y está en la franja de la
-        * sección: «Conectar fuente». `AcreditacionKoboSourcePicker` sigue vivo
-        * porque el contrato telefónico lo usa; `AcreditacionSurveySourcePicker`
-        * queda sin montar y es candidato a retirarse en una limpieza aparte,
-        * cuando se confirme que el catálogo del panel lo cubre en producción. */}
-
-      <section className="mon-acr-object-surface" aria-label="Encuestas en plataforma configuradas">
-        <div className="mon-acr-object-surface-head">
-          <div>
-            <span>Encuestas en plataforma</span>
-            <strong title={platformProviders.length ? `Vienen de ${platformProviders.join(" y ")}` : undefined}>
-              {fmt(platformSources.length)} encuesta{platformSources.length === 1 ? "" : "s"} conectada{platformSources.length === 1 ? "" : "s"}
-            </strong>
-          </div>
-          <em>{fmt(configuredActorOptions.length)} actores detectados</em>
-        </div>
-        {declarationGroups.length ? (
-          <div className="mon-acr-survey-declaration-map" aria-label="Declarador de encuestas por actor y canal">
-            <header>
-              <span><Route size={14} /> Cobertura</span>
-              <strong>Qué actor usa qué encuesta y por qué canal</strong>
-            </header>
-            <div className="mon-acr-survey-declaration-list" data-qa-geometry-group="fuentes-encuestas-actores" data-qa-geometry-contract="equal">
-              {declarationGroups.map((group) => (
-                <article key={normalizeSourceMatch(group.actor) || group.actor} data-qa-geometry-member>
-                  <div className="mon-acr-survey-declaration-main">
-                    <ContactRound size={14} />
-                    <span>
-                      <small>Actor</small>
-                      <strong>{group.actor}</strong>
-                    </span>
-                    <em>{fmt(group.sources.length)} encuesta{group.sources.length === 1 ? "" : "s"}</em>
-                  </div>
-                  <div className="mon-acr-survey-declaration-surveys" data-qa-geometry-capacity="owned" data-qa-geometry-content>
-                    {group.sources.slice(0, 3).map((source) => {
-                      const channel = channelVisualForValue(drafts[source.id]?.channel || sourceChannelLabel(source), "Canal sin declarar");
-                      const Icon = channel.icon;
-                      return (
-                        <span key={source.id} className={`is-${channel.key}`}>
-                          <Icon size={12} />
-                          <strong>{acreditacionSurveySourceName(source)}</strong>
-                          <small>{channel.label}</small>
-                        </span>
-                      );
-                    })}
-                    {group.sources.length > 3 ? <span className="is-more">+{fmt(group.sources.length - 3)} más</span> : null}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        <div className="mon-acr-survey-card-grid" data-qa-geometry-group={platformSources.length ? "fuentes-encuestas-tarjetas" : undefined} data-qa-geometry-contract={platformSources.length ? "equal" : undefined}>
-          {platformSources.map((source) => {
-            const draft = drafts[source.id] ?? {
-              actor: sourceActorLabel(source) === "Sin actor" ? "" : sourceActorLabel(source),
-              channel: channelOptionForValue(sourceChannelLabel(source)).value,
-            };
-            const collectorCount = acreditacionCollectorCountForSource(source, linkCollectors);
-            const collectorRows = acreditacionCollectorsForSource(source, linkCollectors);
-            // Se compara el canal EFECTIVO de cada recopilador, no solo el
-            // guardado. Mirando `saved?.channel` la tarjeta decía «20 usan este
-            // canal · ninguno con excepción» mientras la lista de abajo mostraba
-            // 10 en Correo: una excepción que nadie guardó sigue siendo una
-            // excepción, y el resumen tiene que contarla.
-            const overrideCount = collectorRows.filter((row) => (
-              acreditacionChannelKey(row.channel) !== acreditacionChannelKey(draft.channel)
-            )).length;
-            const inheritedCount = Math.max(0, collectorRows.length - overrideCount);
-            const sourceActor = draft.actor || sourceActorLabel(source);
-            const actorInitial = actorInitialLabel(sourceActor);
-            const responseCount = acreditacionSourceResponseCount(source, linkCollectors);
-            const channel = channelVisualForValue(draft.channel, "Canal sin declarar");
-            const ChannelIcon = channel.icon;
-            const dirty = draft.actor !== (sourceActorLabel(source) === "Sin actor" ? "" : sourceActorLabel(source))
-              || draft.channel !== channelOptionForValue(sourceChannelLabel(source)).value;
-            return (
-              <article key={source.id} className={`mon-acr-source-object-card${source.enabled ? "" : " is-disabled"}`} data-qa-geometry-member>
-                <div className="mon-acr-source-object-main">
-                  <span className="mon-acr-source-object-icon" role="img" aria-label={`Actor ${sourceActor}`}>
-                    {actorInitial}
-                  </span>
-                  <div>
-                    {/* R1: el subtítulo decía el `survey_id` pelado
-                      * («527327742»). El identificador vive ahora en el detalle
-                      * técnico del Resumen; aquí manda de quién es la encuesta. */}
-                    <strong>{acreditacionSurveySourceName(source)}</strong>
-                    <em>{[servicioDeFuente(source), sourceActor].filter(Boolean).join(", ")}</em>
-                  </div>
-                  <span className={source.enabled ? "is-ready" : "is-muted"}>{source.enabled ? "Activa" : "Inactiva"}</span>
-                </div>
-                <div className="mon-acr-source-object-metrics">
-                  <span><small>Recopiladores</small><strong>{fmt(collectorCount)}</strong></span>
-                  <span><small>Último sync</small><strong>{sourceSyncLabel(source)}</strong></span>
-                  <span><small>Respuestas</small><strong>{fmt(responseCount)}</strong></span>
-                </div>
-                <div className="mon-acr-source-object-routing" aria-label="Declaración operativa de la encuesta">
-                  <CampoDeActor
-                    value={draft.actor}
-                    options={actorOptions}
-                    disabled={Boolean(savingId)}
-                    onChange={(actor) => setDrafts((current) => ({ ...current, [source.id]: { ...draft, actor } }))}
-                  />
-                  <SelectorDeCanalBase
-                    value={draft.channel}
-                    disabled={Boolean(savingId)}
-                    onChange={(nextChannel) => setDrafts((current) => ({ ...current, [source.id]: { ...draft, channel: nextChannel } }))}
-                  />
-                  <div className="mon-acr-source-inheritance">
-                    {/* §3: «Base Ficha QR · 20 heredan · 0 excepciones» describía
-                      * el modelo de datos. El vocabulario compartido lo dice en
-                      * la lengua del estudio. */}
-                    <span className={`is-${channel.key}`}><ChannelIcon size={13} /> {textoDeCanalPorDefecto(channel.label)}</span>
-                    <span><CheckCircle2 size={13} /> {textoDeHerencia(inheritedCount, overrideCount)}</span>
-                  </div>
-                  <button type="button" onClick={() => { void saveSurvey(source); }} disabled={Boolean(savingId) || !dirty}>
-                    {savingId === source.id ? <Loader2 size={14} className="pulso-spin" /> : <Save size={14} />}
-                    Guardar declaración
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-          {!platformSources.length ? (
-            <EstadoVacio icono={<ListChecks size={15} />} titulo="Sin encuestas conectadas" descripcion="Conecta una fuente de respuestas y asigna la encuesta al actor correspondiente." />
-          ) : null}
-        </div>
-      </section>
     </div>
   );
 }
@@ -8200,8 +7255,9 @@ function AcreditacionSourcesWorkbench({
   const activeSurveySources = platformSources.filter((source) => source.enabled);
   const activeSheetSources = sheetSources.filter((source) => source.enabled);
 
-  const sourceStatus = (
+  const franjaDeFuentes = (conFranja = true) => (
     <AcreditacionSourceStatusStrip
+      conFranja={conFranja}
       sources={operationalSources}
       unidades={(state?.config?.monitoreo_profile?.units ?? []) as unknown as MonitoreoActorUnit[]}
       reports={reports}
@@ -8209,6 +7265,17 @@ function AcreditacionSourcesWorkbench({
       onStateChange={onStateChange}
     />
   );
+  const sourceStatus = franjaDeFuentes();
+  // Insumos › Fuentes: reasignar una encuesta a otro público. Solo cambia el
+  // público; el canal guardado de la encuesta no se toca (lo declara Material).
+  const cambiarPublicoDeEncuesta = async (source: MonitoreoSource, actor: string) => {
+    const result = await apiMonitoreoSource(sourcePayloadFromExisting(source, {
+      label: acreditacionSurveySourceName(source),
+      enabled: source.enabled,
+      dimensions: cleanSourceDimensions({ ...source.dimensions, actor, segmento: actor, carrera: actor }),
+    }));
+    onStateChange?.(result.state);
+  };
   const phoneSourceContract = (focus: "all" | "sheets" | "kobo" = "all") => isPhoneSourceModel ? (
     <AcreditacionPhoneSourcesContractPanel
       state={state}
@@ -8264,13 +7331,14 @@ function AcreditacionSourcesWorkbench({
   if (!isPhoneSourceModel) { // Insumos › Fuentes (A6): maestro por público y recopiladores; la declaración, debajo.
     return (
       <div className="mon-profile-stack fuentes-resumen-stack is-inventario">
-        <div className="acr-in-barra"><RotuloEnBarra />{sourceStatus}</div>
+        <div className="acr-in-barra"><RotuloEnBarra />{franjaDeFuentes(false)}</div>
         <Fuentes
           sources={operationalSources}
           linkCollectors={state?.config?.operational_model.link_collectors ?? []}
           configDeRecopilador={collectorConfigFromRow}
           onStateChange={onStateChange}
-          declaracion={<><FuentesUniverso sources={operationalSources} /><AcreditacionPlatformSurveySourcesView sources={operationalSources} config={state?.config} onStateChange={onStateChange} /></>}
+          unidades={(state?.config?.monitoreo_profile?.units ?? []) as unknown as MonitoreoActorUnit[]}
+          onCambiarPublico={cambiarPublicoDeEncuesta}
         />
       </div>
     );
@@ -13625,7 +12693,7 @@ function renderAcreditacionView(
       if (esEstudioTelefonico) return definidor;
       // Insumos › Reglas (A6): llave, efectiva y alertas; estados del barrido y eventos, con sus editores.
       const conBarrido = filas.length > 0 || (options.state?.sources ?? []).some((fuente) => fuente.role === "barrido");
-      return <Reglas state={options.state} onStateChange={options.onStateChange} estadosDelBarrido={conBarrido ? definidor : undefined} eventos={<AcreditacionModelConfigWorkbench state={options.state} activeTab="reglas" onStateChange={options.onStateChange} />} />;
+      return <Reglas state={options.state} onStateChange={options.onStateChange} estadosDelBarrido={conBarrido ? definidor : undefined} eventos={<AcreditacionModelConfigWorkbench state={options.state} activeTab="reglas" onStateChange={options.onStateChange} showHeader={false} />} />;
     }
     return renderPhoneView(
       reports,
