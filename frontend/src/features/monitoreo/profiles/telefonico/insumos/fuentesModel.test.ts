@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoSource, MonitoreoState } from "../../../../../api/client";
 import { buildAcreditacionPhoneSourceContract } from "../TelefonicoSourcesModel";
-import { columnasQueSeLeen, filasDeFuentes } from "./fuentesModel";
+import { columnasQueSeLeen, filasDeFuentes, SIN_PAPEL } from "./fuentesModel";
 
 const hoja = {
   id: "barrido", kind: "google_sheets", label: "11_ACNUR_PDM_Base de barrido", enabled: true, role: "barrido",
@@ -48,5 +48,23 @@ describe("Insumos › Fuentes del telefónico", () => {
     expect(universo).not.toContain("Atención");
     expect(universo).not.toContain("Trámite");
     expect(universo).toContain("Cuota (Región)");
+  });
+
+  it("11 dic 2026: origen y teléfono no se piden si la hoja no los declara (sin respaldo no hay origen)", () => {
+    const sinDimensiones = { ...hoja, dimensions: {} } as unknown as MonitoreoSource;
+    const columnas = columnasQueSeLeen(buildAcreditacionPhoneSourceContract([sinDimensiones, kobo]), null);
+    const datos = columnas.filter((fila) => fila.pieza === "Universo").map((fila) => fila.dato);
+    expect(datos).not.toContain("origen");
+    expect(datos).not.toContain("telefono");
+    // Con respaldo, la hoja declara su columna de origen y sí se lista.
+    const conOrigen = columnasQueSeLeen(buildAcreditacionPhoneSourceContract([hoja, kobo]), null);
+    expect(conOrigen.find((fila) => fila.pieza === "Universo" && fila.dato === "origen")).toMatchObject({ columna: "origen", declarada: true });
+  });
+
+  it("una fuente que el corte no usa se rotula como tal", () => {
+    const baseDelCliente = { id: "cliente", kind: "google_sheets", label: "Base del cliente", enabled: true, role: "" } as unknown as MonitoreoSource;
+    const fuentes = [hoja, kobo, baseDelCliente];
+    const filas = filasDeFuentes(fuentes, buildAcreditacionPhoneSourceContract(fuentes));
+    expect(filas.find((fila) => fila.id === "cliente")?.papel).toBe(SIN_PAPEL);
   });
 });

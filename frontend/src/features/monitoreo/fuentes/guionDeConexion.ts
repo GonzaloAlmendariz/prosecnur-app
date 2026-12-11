@@ -22,8 +22,9 @@
  * suyo.
  */
 
-import type { MonitoreoSource } from "../../../api/client";
+import type { MonitoreoActorUnit, MonitoreoSource } from "../../../api/client";
 import type { ServicioDeFuente } from "./direccionDeFuente";
+import { actorDeLaFuente, basesDelActor, claveDeActor, elencoVisible } from "./rosterDeActores";
 
 export type FamiliaDeMonitoreo =
   | "telefonico"
@@ -198,13 +199,9 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
         servicios: PLATAFORMAS,
         porActor: false,
       },
-      {
-        papel: "universo",
-        titulo: "Marco de cursos-horario",
-        aporta: "Los cursos seleccionados y su matrícula",
-        servicios: SHEETS,
-        porActor: false,
-      },
+      // El marco de cursos-horario no se conecta aquí: llega como plan desde Cálculo de muestra (Insumos ›
+      // Fuentes › Importar plan) y el motor de aulas no lee ninguna fuente con papel de universo. Pedirlo como
+      // hoja obligatoria era exigir una base que el estudio no usa.
       piezaDeControl("Control de aula", "Cómo se aplicó cada curso-horario, según quien supervisa"),
     ],
   },
@@ -245,6 +242,15 @@ export function fuentesDelPapel(sources: readonly MonitoreoSource[], papel: Pape
 
 export type PiezaConEstado = PiezaDelGuion & {
   conectadas: MonitoreoSource[];
+  /**
+   * Públicos que necesitan esta pieza según sus canales (`basesQueNecesita`), o `null` cuando el guion no la
+   * reparte por público o el estudio no declara su elenco.
+   */
+  requeridos: string[] | null;
+  /** Públicos que la necesitan y todavía no la tienen. */
+  faltan: string[];
+  /** Públicos que no la necesitan porque otra pieza suya la cubre (el padrón de quien solo se llama). */
+  cubiertosPorOtra: string[];
   /** No queda pendiente: conectada, cubierta por otra u opcional. */
   lista: boolean;
   /** Tiene una fuente activa (propia o la que la cubre). Una opcional sin conectar está `lista` pero no conectada. */
@@ -269,30 +275,75 @@ function actorDe(source: MonitoreoSource) {
 export function guionConEstado(
   familia: string | undefined,
   sources: readonly MonitoreoSource[],
+  /**
+   * El elenco con sus canales por ronda (Material de campo). Con él, en multiactor lo que se pide sale de lo
+   * declarado: el padrón solo para los públicos con correo o visita, el barrido solo para los que se llaman.
+   */
+  elenco: readonly MonitoreoActorUnit[] = [],
 ): { guion: GuionDeConexion; piezas: PiezaConEstado[] } {
-  const guion = guionDeConexion(familia);
+  const base = guionDeConexion(familia);
   const activaDelPapel = (papel: PapelDeFuente) => (
     fuentesDelPapel(sources, papel).some((source) => source.enabled)
   );
-  const piezas = guion.piezas.map((pieza): PiezaConEstado => {
+  const publicos = base.familia === "acreditacion" && elenco.length
+    ? elencoVisible(elenco, sources).map((unit) => unit.actor || unit.label).filter(Boolean)
+    : [];
+  const tieneActiva = (papel: PapelDeFuente, publico: string) => fuentesDelPapel(sources, papel).some((source) => (
+    source.enabled !== false && claveDeActor(actorDeLaFuente(source)) === claveDeActor(publico)
+  ));
+  const necesita = (papel: PapelDeFuente, publico: string) => {
+    if (papel === "universo") return basesDelActor(elenco, publico).padron;
+    if (papel === "barrido") return basesDelActor(elenco, publico).barrido;
+    return papel === "respuestas";
+  };
+  const piezas = base.piezas.flatMap((pieza): PiezaConEstado[] => {
     const conectadas = fuentesDelPapel(sources, pieza.papel);
     const actores = pieza.porActor
       ? Array.from(new Set(conectadas.map(actorDe).filter(Boolean)))
       : [];
+    if (publicos.length && pieza.porActor && pieza.papel !== "control") {
+      const requeridos = publicos.filter((publico) => necesita(pieza.papel, publico));
+      // Ningún público se llama: el barrido no aplica y no se ofrece (el servidor lo rechazaría igual).
+      if (pieza.papel === "barrido" && !requeridos.length && !conectadas.length) return [];
+      const faltan = requeridos.filter((publico) => !tieneActiva(pieza.papel, publico));
+      const cubiertosPorOtra = pieza.papel === "universo"
+        ? publicos.filter((publico) => !necesita("universo", publico))
+        : [];
+      const aporta = pieza.papel === "barrido" && requeridos.length
+        ? `${pieza.aporta}. Solo para ${requeridos.length === 1 ? "el público" : "los públicos"} con ronda telefónica`
+        : pieza.aporta;
+      return [{
+        ...pieza,
+        aporta,
+        opcional: !requeridos.length,
+        conectadas,
+        lista: !faltan.length,
+        conectada: conectadas.some((source) => source.enabled) && !faltan.length,
+        actores,
+        cubiertaCon: "",
+        requeridos,
+        faltan,
+        cubiertosPorOtra,
+      }];
+    }
     const propia = conectadas.some((source) => source.enabled);
     const cubridora = !propia && pieza.cubiertaPor && activaDelPapel(pieza.cubiertaPor)
-      ? guion.piezas.find((item) => item.papel === pieza.cubiertaPor)
+      ? base.piezas.find((item) => item.papel === pieza.cubiertaPor)
       : undefined;
-    return {
+    return [{
       ...pieza,
       conectadas,
       lista: propia || Boolean(cubridora) || Boolean(pieza.opcional),
       conectada: propia || Boolean(cubridora),
       actores,
       cubiertaCon: cubridora?.titulo ?? "",
-    };
+      requeridos: null,
+      faltan: [],
+      cubiertosPorOtra: [],
+    }];
   });
-  return { guion, piezas };
+  const papeles = new Set(piezas.map((pieza) => pieza.papel));
+  return { guion: { ...base, piezas: base.piezas.filter((pieza) => papeles.has(pieza.papel)) }, piezas };
 }
 
 /**
@@ -329,10 +380,14 @@ export function piezaSiguienteTrasConectar(
   const posteriores = indice >= 0 ? piezas.slice(indice + 1) : piezas;
   const actorLimpio = actor.trim();
   if (actorLimpio) {
+    // Con el elenco declarado, lo siguiente es una pieza que ESTE público necesita y no tiene: a quien solo se
+    // llama no se le pide padrón después de su barrido.
     const faltaDeEsteActor = posteriores.find((pieza) => (
-      pieza.porActor && !pieza.actores.some((item) => (
-        item.localeCompare(actorLimpio, "es", { sensitivity: "base" }) === 0
-      ))
+      pieza.porActor && (pieza.requeridos
+        ? pieza.faltan.some((item) => claveDeActor(item) === claveDeActor(actorLimpio))
+        : !pieza.actores.some((item) => (
+          item.localeCompare(actorLimpio, "es", { sensitivity: "base" }) === 0
+        )))
     ));
     if (faltaDeEsteActor) return faltaDeEsteActor;
   }

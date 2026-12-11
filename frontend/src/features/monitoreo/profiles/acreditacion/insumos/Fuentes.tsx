@@ -20,6 +20,7 @@ import { fmt, normalizeSourceMatch } from "../formato";
 import { useResumenDelCorte } from "../navegacion/resumenDelCorte";
 import type { AcreditacionCollectorRow } from "../AcreditacionSourcesModel";
 import { canalDeFuente, publicosDelMapa } from "./publicosModelo";
+import { basesDelActor, type BasesDelPublico } from "../../../fuentes/rosterDeActores";
 import { useEstadoDeCuotas } from "./useEstadoDeCuotas";
 import { canalSegunMaterial, firmaDeRecopiladores, publicosParaElegir, fuentesPorPublico, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, type FuenteDelMaestro, type RecopiladorDelDetalle } from "./fuentesModelo";
 import "../avance/avance.css";
@@ -250,6 +251,30 @@ function DetalleDeFuente({ elegida, recopiladores, totales, onIncluir, onAlias, 
   );
 }
 
+/**
+ * Las bases que le faltan a un público, según lo que pide su canal (`basesQueNecesita`): el padrón si se le
+ * escribe o se le visita, el barrido si se le llama. A quien solo se llama no se le pide padrón: su barrido lo cubre.
+ */
+export function faltantesDelGrupo(fuentes: readonly FuenteDelMaestro[], bases: BasesDelPublico) {
+  const tiene = (papel: FuenteDelMaestro["papel"]) => fuentes.some((item) => item.papel === papel);
+  const faltan: Array<{ papel: "padron" | "barrido"; rotulo: string; nombre: string; detalle: string; accion: string }> = [];
+  if (bases.padron && !tiene("padron")) {
+    faltan.push({ papel: "padron", rotulo: "Padrón", nombre: "Sin padrón", detalle: "Sin padrón el avance de este público no tiene contra qué medirse.", accion: "Conectar padrón" });
+  }
+  if (bases.barrido && !tiene("barrido")) {
+    faltan.push({
+      papel: "barrido",
+      rotulo: "Barrido",
+      nombre: "Sin barrido",
+      detalle: bases.padron
+        ? "Tiene una ronda telefónica: el barrido trae el estado de cada llamada."
+        : "Solo se llama: el barrido trae el estado de cada llamada y es la base de su avance, sin padrón aparte.",
+      accion: "Conectar barrido",
+    });
+  }
+  return faltan;
+}
+
 export function FuentesVista({ sources, borrador, totales, foco, onElegir, onIncluir, onAlias, onGuardar, pendientes, guardando, mensaje, unidades = [], onConectarPadron, onCambiarPublico, enlaceDeCanales, personasPorPublico = null, reparto }: PropsDeVista) {
   const grupos = useMemo(() => fuentesPorPublico(sources, borrador, personasPorPublico), [sources, borrador, personasPorPublico]);
   const publicos = useMemo(() => publicosParaElegir(unidades, sources), [unidades, sources]);
@@ -278,22 +303,23 @@ export function FuentesVista({ sources, borrador, totales, foco, onElegir, onInc
         {grupos.map((grupo) => (
           <section key={grupo.publico} className="acr-in-grupo" aria-label={`Fuentes de ${grupo.publico}`}>
             <h4 className="acr-in-grupo-rotulo">{grupo.publico} <span className="acr-av-num">{fmt(grupo.fuentes.length)}</span></h4>
-            {grupo.publico !== "Sin público" && !grupo.fuentes.some((item) => item.papel === "padron") ? (
+            {grupo.publico === "Sin público" ? null : faltantesDelGrupo(grupo.fuentes, basesDelActor(unidades, grupo.publico)).map((falta) => (
               <TarjetaDeConexion
-                clave={`sin-padron-${grupo.publico}`}
-                icono={UsersRound}
-                papel="Padrón"
-                nombre="Sin padrón"
-                detalle="Sin padrón el avance de este público no tiene contra qué medirse."
+                key={falta.papel}
+                clave={`sin-${falta.papel}-${grupo.publico}`}
+                icono={ICONO_DE_PAPEL[falta.papel]}
+                papel={falta.rotulo}
+                nombre={falta.nombre}
+                detalle={falta.detalle}
                 estado={{ texto: "Pendiente", tono: "warn" }}
                 datos={[]}
                 acciones={onConectarPadron ? (
                   <PulsoButton variant="secondary" size="sm" onClick={() => onConectarPadron(grupo.publico)}>
-                    <Plus size={14} aria-hidden="true" /> Conectar padrón
+                    <Plus size={14} aria-hidden="true" /> {falta.accion}
                   </PulsoButton>
                 ) : null}
               />
-            ) : null}
+            ))}
             {grupo.fuentes.map((item) => {
               const esLaElegida = elegida?.id === item.id;
               const enlace = enlaceDeFuente(item.fuente);

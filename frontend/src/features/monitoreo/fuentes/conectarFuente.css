@@ -191,6 +191,11 @@
   color: var(--pulso-text-faint);
 }
 
+/* A qué público le falta la pieza: es lo que queda por hacer, en el color de aviso del kit. */
+.fuentes-conectar-guion li button i.is-falta {
+  color: var(--pulso-warn-fg);
+}
+
 .fuentes-conectar-guion li button.is-lista b {
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);

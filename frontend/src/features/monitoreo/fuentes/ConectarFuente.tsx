@@ -227,7 +227,7 @@ export function ConectarFuente({
    */
   fase?: MonitoreoTerritorialPhase;
 }) {
-  const { guion, piezas } = useMemo(() => guionConEstado(familia, sources), [familia, sources]);
+  const { guion, piezas } = useMemo(() => guionConEstado(familia, sources, elenco), [familia, sources, elenco]);
   const sugerida = useMemo(() => piezaPorLaQueSeguir(piezas), [piezas]);
 
   // Editar manda sobre el guion: quien abrió la tarjeta de una hoja concreta ya
@@ -515,7 +515,7 @@ export function ConectarFuente({
       onCerrar();
       return;
     }
-    const { piezas: actualizadas } = guionConEstado(familia, estado.sources ?? []);
+    const { piezas: actualizadas } = guionConEstado(familia, estado.sources ?? [], elenco);
     const siguiente = piezaSiguienteTrasConectar(actualizadas, papelConectado, actor);
     if (!siguiente) {
       // Con todo lo obligatorio conectado, el panel dice qué sigue (Actualizar) en vez de cerrarse sin avisar.
@@ -719,6 +719,12 @@ export function ConectarFuente({
                           ? `${contar(item.actores.length, "actor", "actores")}: ${enumerar(item.actores)}`
                           : "Todavía sin actores"}
                       </i>
+                    ) : null}
+                    {/* Lo que se pide sale de los canales de cada público (Material de campo): se nombra a quién le
+                      * falta y a quién no se le pide, para que el requisito se vea y no solo se cumpla. */}
+                    {item.faltan.length ? <i className="is-falta">Falta para {enumerar(item.faltan)}</i> : null}
+                    {item.cubiertosPorOtra.length ? (
+                      <i>{`No se pide a ${enumerar(item.cubiertosPorOtra)}: solo se ${item.cubiertosPorOtra.length === 1 ? "llama" : "llaman"} y lo cubre su barrido`}</i>
                     ) : null}
                     {/* Sin fuente propia pero cubierta: muchos estudios llevan
                       * universo y barrido en la misma hoja, y sin decirlo el

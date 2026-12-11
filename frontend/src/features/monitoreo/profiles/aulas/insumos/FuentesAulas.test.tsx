@@ -92,6 +92,14 @@ describe("construirFuentes", () => {
     expect(m.union).toBeNull();
   });
 
+  it("11 dic 2026: un libro que nunca se leyó es opcional y no trae recibo", () => {
+    const t = tablero();
+    const sinLeer = { ...t, libro: { ...t.libro!, importado_en: "" } } as unknown as MonitoreoAulasDashboard;
+    const m = construirFuentes(sinLeer, config, fuentes);
+    expect(m.filas.find((f) => f.clave === "libro")?.estado).toEqual({ texto: "Opcional", tono: "neutro" });
+    expect(m.recibo).toBeNull();
+  });
+
   it("fechas cortas en el formato del operativo", () => {
     expect(fechaCorta("2026-09-18T16:42:00Z")).toBe("18 set, 16:42");
     expect(fechaCorta("2026-09-02")).toBe("2 set");

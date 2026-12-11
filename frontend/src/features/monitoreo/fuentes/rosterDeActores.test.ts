@@ -6,6 +6,8 @@ import {
   cuentaDelActor,
   cuentasPorActor,
   elencoVisible,
+  basesDelActor,
+  basesQueNecesita,
   faltantesDelActor,
   nombreDisponible,
   tieneCanalTelefonico,
@@ -163,5 +165,26 @@ describe("faltantesDelActor y tieneCanalTelefonico", () => {
   it("un actor fuera del elenco no se trata como sin teléfono", () => {
     expect(tieneCanalTelefonico([unidad("Egresados")], "Egresados")).toBe(false);
     expect(tieneCanalTelefonico([unidad("Egresados")], "Empleadores")).toBe(true);
+  });
+});
+
+describe("basesQueNecesita: lo que se pide sale de los canales del público", () => {
+  it("correo pide padrón; teléfono pide barrido; los dos, ambas bases", () => {
+    expect(basesQueNecesita(unidad("A", { canales: [{ ronda: 1, canal: "correo" }] }))).toEqual({ padron: true, barrido: false });
+    expect(basesQueNecesita(unidad("B", { canales: [{ ronda: 1, canal: "telefonico" }] }))).toEqual({ padron: false, barrido: true });
+    expect(basesQueNecesita(unidad("C", { canales: [{ ronda: 1, canal: "correo" }, { ronda: 2, canal: "telefonico" }] })))
+      .toEqual({ padron: true, barrido: true });
+  });
+
+  it("sin canales declarados es correo (lo que abre Material), y el interruptor viejo suma teléfono", () => {
+    expect(basesQueNecesita(unidad("A"))).toEqual({ padron: true, barrido: false });
+    expect(basesQueNecesita(unidad("B", { phone: { enabled: true, role: "target" } }))).toEqual({ padron: true, barrido: true });
+    expect(basesDelActor([unidad("A")], "Fuera del elenco")).toEqual({ padron: true, barrido: false });
+  });
+
+  it("a un público que solo se llama no se le pide padrón: su barrido lo cubre", () => {
+    const soloTelefono = basesQueNecesita(unidad("Egresados", { canales: [{ ronda: 1, canal: "telefonico" }] }));
+    expect(faltantesDelActor({ actor: "Egresados", universo: 0, respuestas: 1, barrido: 1 }, soloTelefono)).toEqual([]);
+    expect(faltantesDelActor({ actor: "Egresados", universo: 0, respuestas: 1, barrido: 0 }, soloTelefono)).toEqual(["sin barrido"]);
   });
 });
