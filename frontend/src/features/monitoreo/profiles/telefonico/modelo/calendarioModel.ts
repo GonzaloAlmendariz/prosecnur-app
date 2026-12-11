@@ -13,6 +13,7 @@
 
 import type {
   MonitoreoAcreditacionReports,
+  MonitoreoFieldExtension,
   MonitoreoReportWeekday,
   MonitoreoStateRule,
   MonitoreoStrategyPhase,
@@ -27,6 +28,8 @@ export type AcreditacionFieldScheduleDraft = {
   startDate: string;
   endDate: string;
   reportWeekday: MonitoreoReportWeekday | "";
+  /** Públicos que siguen después del fin del plan (cierre previsto), con su nueva fecha. */
+  extensions?: MonitoreoFieldExtension[];
 };
 
 const ACREDITACION_FIELD_PHASE_ID = "acreditacion-campo";
@@ -59,7 +62,15 @@ export function acreditacionScheduleDraftFromPhases(phases: MonitoreoStrategyPha
     startDate: phase?.start_date ?? "",
     endDate: phase?.end_date ?? "",
     reportWeekday: normalizeCalendarReportWeekday(phase?.client_report_weekday),
+    extensions: (phase?.extensions ?? []).map((extension) => ({ actors: [...(extension.actors ?? [])], end_date: extension.end_date ?? "" })),
   };
+}
+
+/** Extensiones que se guardan: con fecha válida y al menos un público. */
+export function extensionesParaGuardar(extensions: readonly MonitoreoFieldExtension[]): MonitoreoFieldExtension[] {
+  return extensions
+    .map((extension) => ({ actors: [...new Set(extension.actors.map((actor) => actor.trim()).filter(Boolean))], end_date: extension.end_date }))
+    .filter((extension) => /^\d{4}-\d{2}-\d{2}$/.test(extension.end_date) && extension.actors.length > 0);
 }
 
 export function upsertAcreditacionFieldSchedulePhase(
@@ -89,6 +100,7 @@ export function upsertAcreditacionFieldSchedulePhase(
     breakdown_vars: existing?.breakdown_vars ?? [],
     attempts_var: existing?.attempts_var ?? "",
     outcome_var: existing?.outcome_var ?? "",
+    extensions: extensionesParaGuardar(draft.extensions ?? existing?.extensions ?? []),
   };
   if (targetIndex < 0) return [nextPhase];
   return phases.map((phase, index) => index === targetIndex ? nextPhase : phase);

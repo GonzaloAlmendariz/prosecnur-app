@@ -156,6 +156,12 @@ export type MonitoreoStrategyReportException = {
   note?: string;
 };
 
+/** Públicos que siguen en campo después del cierre previsto de la fase, y hasta cuándo. */
+export type MonitoreoFieldExtension = {
+  actors: string[];
+  end_date: string;
+};
+
 export type MonitoreoStrategyPhase = {
   id: string;
   stratum: string;
@@ -172,6 +178,7 @@ export type MonitoreoStrategyPhase = {
   breakdown_vars: string[];
   attempts_var: string;
   outcome_var: string;
+  extensions?: MonitoreoFieldExtension[];
 };
 
 export type MonitoreoOperationalStratum = {

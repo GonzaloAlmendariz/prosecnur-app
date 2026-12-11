@@ -766,7 +766,8 @@ pulso_pdf_rotulo_seccion <- function(x, y, texto, bajada = "", ancho = 0.10,
 #' @param formato función que escribe cada cifra. Por defecto la de miles con
 #'   coma; el avance de acreditación la pide sin separador de miles.
 #' @param marca `list(indice, rotulo)`: una línea vertical en ese día, como el
-#'   cierre previsto. Los días después del último dato llevan `diarias = 0` y
+#'   cierre previsto, o una lista de ellas (cierre previsto y cierre
+#'   extendido). Los días después del último dato llevan `diarias = 0` y
 #'   `acumulado = NA`.
 #' @export
 pulso_pdf_serie_partida <- function(x, y, w, h, dias, diarias, acumulado,
@@ -930,13 +931,19 @@ pulso_pdf_serie_partida <- function(x, y, w, h, dias, diarias, acumulado,
   # `marca = list(indice, rotulo)`. Cruza las dos cajas, porque es una fecha y
   # no una cifra. El rótulo va al pie de la caja del acumulado, del lado que
   # tenga sitio: arriba se montaba sobre el de la meta («Mínimo esperado»).
-  if (is.list(marca) && length(marca$indice) && marca$indice >= 1L && marca$indice <= n) {
-    xm <- px(marca$indice)
+  # Varias marcas (cierre previsto y cierre extendido) llegan como lista de
+  # marcas; sus rótulos se apilan para no pisarse cuando las fechas están cerca.
+  marcas <- if (is.list(marca) && !is.null(marca$indice)) list(marca) else if (is.list(marca)) marca else list()
+  for (k in seq_along(marcas)) {
+    mk <- marcas[[k]]
+    if (!is.list(mk) || !length(mk$indice) || is.na(mk$indice) || mk$indice < 1L || mk$indice > n) next
+    xm <- px(mk$indice)
     grid::grid.lines(x = grid::unit(c(xm, xm), "npc"), y = grid::unit(c(y, y_acu + h_acu), "npc"),
                      gp = grid::gpar(col = tokens$danger, lwd = pesos$bloque, lty = 3))
-    if (nzchar(marca$rotulo %||% "")) {
-      a_la_izquierda <- marca$indice > n / 2
-      grid::grid.text(marca$rotulo, x = xm + if (a_la_izquierda) -0.004 else 0.004, y = y_acu + 0.008,
+    if (nzchar(mk$rotulo %||% "")) {
+      a_la_izquierda <- mk$indice > n / 2
+      grid::grid.text(mk$rotulo, x = xm + if (a_la_izquierda) -0.004 else 0.004,
+                      y = y_acu + 0.008 + (k - 1L) * 0.022,
                       just = c(if (a_la_izquierda) "right" else "left", "bottom"),
                       gp = grid::gpar(col = tokens$danger, fontsize = fs, fontface = "bold"))
     }
