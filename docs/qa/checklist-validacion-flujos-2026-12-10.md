@@ -1,4 +1,10 @@
-# Validación de flujos y entregables por módulo (2026-12-10)
+# Validación de flujos y entregables por módulo: checklist
+
+Autoridad: Pedido de Gonzalo (2026-12-10); sólo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-10
 
 Pedido: comprobar en cada módulo que el flujo funcione, se entienda, valide sus entradas, avise bien los errores y dé
 resultados correctos, con casos de resultado conocido y casos límite, y revisar los entregables. Monitoreo queda en su
