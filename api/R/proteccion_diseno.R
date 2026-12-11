@@ -242,7 +242,9 @@ proteccion_diseno_ruta_bloqueada <- function(metodo, ruta) {
       if (!is.list(run)) return(run)
       cfg <- if (is.list(run$config)) hojas_ruta_integrada_normalize_config(run$config) else run$config
       salidas <- .hojas_ruta_workspace_outputs_normalize(run$workspace_outputs %||% list())
-      list(config = cfg, sample = salidas$sample, quota = salidas$quota)
+      list(config = cfg, sample = salidas$sample, quota = salidas$quota,
+           pilot_exclusion_mode = .hojas_ruta_pilot_exclusion_mode_normalize(
+             run$pilot_exclusion_mode %||% run$pilotExclusionMode, "exclude_titulars"))
     })
   } else {
     NULL

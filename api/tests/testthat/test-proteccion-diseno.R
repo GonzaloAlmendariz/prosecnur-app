@@ -113,6 +113,14 @@ test_that("con el candado, el motor rechaza las rutas de diseño y deshace lo qu
                                       ui_state = list(seccion = "muestra")))
   expect_identical(mirar$status, 200L)
 
+  # La regla del piloto también es diseño.
+  piloto <- http_post_json(srv, "/api/hojas-ruta/workspace", sid = sid,
+                           body = list(phase = "field", ligero = TRUE, config = estado$json$integrated_config,
+                                       pilot_exclusion_mode = "exclude_titulars"))
+  expect_identical(piloto$status, 423L)
+  sigue <- http_get(srv, "/api/hojas-ruta/state", sid = sid)
+  expect_identical(sigue$json$runs$field$pilot_exclusion_mode, "ignore")
+
   mal <- http_post_json(srv, "/api/project/proteccion-diseno/desbloquear", sid = sid, body = list(clave = "9999"))
   expect_identical(mal$status, 403L)
   bien <- http_post_json(srv, "/api/project/proteccion-diseno/desbloquear", sid = sid, body = list(clave = "1234"))
