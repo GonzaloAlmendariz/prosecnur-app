@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizeAsignacionPlanificada } from "../../../../../api/monitoreoAsignacionPlanificada";
-import { controlDeCoordinacion, reportePorRegion } from "./coordinacionModelo";
+import { controlDeCoordinacion, desgloseDelRegistro, reportePorRegion } from "./coordinacionModelo";
+import { ResultadosDeLasVisitas } from "./ResultadosDeLasVisitas";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { ReportePorRegion } from "./ReportePorRegion";
@@ -72,5 +73,47 @@ describe("reportePorRegion", () => {
   it("con una sola región no se pinta: repetiría el resumen", () => {
     expect(reportePorRegion(normalizeAsignacionPlanificada({ ...crudo, por_region: [{ region: "Sin región", ump: 4 }] }))).toEqual([]);
     expect(reportePorRegion(normalizeAsignacionPlanificada({ ...conRegiones, resumen: {} }))).toEqual([]);
+  });
+});
+
+describe("desgloseDelRegistro", () => {
+  // Ana declara 3 desocupadas, 2 rechazos y 4 efectivas; Luis 1 desocupada,
+  // 1 manzana no elegible y 2 efectivas. Total de intentos 9 y 3, en todo 12.
+  const conConteos = {
+    estado: "comparable",
+    por_ump: [],
+    por_encuestador: [
+      { codigo: "P844", nombre: "Ana Ruiz", conteos: { "1": 3, "4": 2, "8": 4 } },
+      { codigo: "P101", nombre: "Luis Paz", conteos: { "1": 1, "99": 1, "8": 2 } },
+      { codigo: "P200", nombre: "Sin registro", conteos: {} },
+    ],
+    codigos: [
+      { codigo: "1", rotulo: "Vivienda desocupada", grupo: "no_aplicada" },
+      { codigo: "2", rotulo: "Nadie en casa", grupo: "no_aplicada" },
+      { codigo: "4", rotulo: "Rechazo", grupo: "rechazo" },
+      { codigo: "8", rotulo: "Efectiva", grupo: "efectiva" },
+      { codigo: "99", rotulo: "Manzana no elegible", grupo: "manzana" },
+    ],
+    resumen: {},
+  };
+
+  it("suma por código en el orden del catálogo, solo con las columnas usadas", () => {
+    const d = desgloseDelRegistro(normalizeAsignacionPlanificada(conConteos))!;
+    expect(d.columnas.map((c) => c.rotulo)).toEqual(["Vivienda desocupada", "Rechazo", "Efectiva", "Manzana no elegible"]);
+    // La manzana no elegible se anota pero no suma intentos (Gonzalo, 2026-12-11).
+    expect(d.filas.map((f) => [f.nombre, f.valores, f.total])).toEqual([
+      ["Ana Ruiz (P844)", [3, 2, 4, null], 9],
+      ["Luis Paz (P101)", [1, null, 2, 1], 3],
+    ]);
+    expect(d.total.valores).toEqual([4, 2, 6, 1]);
+    expect(d.total.total).toBe(12);
+    const html = renderToStaticMarkup(createElement(ResultadosDeLasVisitas, { desglose: d }));
+    expect(html).toContain("12 intentos declarados");
+    expect(html.indexOf("Total de intentos")).toBeLessThan(html.indexOf("Manzana no elegible"));
+    expect(html).toContain("Vivienda desocupada");
+  });
+
+  it("sin conteos transcritos no hay desglose", () => {
+    expect(desgloseDelRegistro(normalizeAsignacionPlanificada(crudo))).toBeNull();
   });
 });

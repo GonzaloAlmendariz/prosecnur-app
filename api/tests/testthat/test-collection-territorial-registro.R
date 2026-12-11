@@ -172,3 +172,22 @@ test_that("Z22: los rótulos del registro van sin punto medio y el lector acepta
   expect_identical(anterior$conteos, vigente$conteos)
   expect_identical(anterior$efectivas, vigente$efectivas)
 })
+
+test_that("Total de intentos no suma la manzana no elegible (99)", {
+  sid <- .mtr_sesion(); on.exit(session_delete(sid), add = TRUE)
+  r <- collection_territorial_asignacion_excel(sid)
+  path <- session_get(sid)$files[[r$file_id]]$path
+  t <- .mtr_tabla(path, "Registro Lima")
+  col99 <- grep("\\(99\\)$", names(t))
+  col1 <- match("No quiso participar (1)", names(t))
+  col_int <- match("Total de intentos", names(t))
+  skip_if(!length(col99), "el catálogo de este estudio no usa el 99")
+  wb <- openxlsx::loadWorkbook(path)
+  hoja <- wb$worksheets[[match("Registro Lima", names(wb))]]
+  sd <- hoja$sheet_data
+  f <- sd$f[sd$rows == 5L & sd$cols == col_int]
+  # La fila vacía se detecta con todas las columnas (el 99 incluido); la suma, sin el 99.
+  suma <- sub("^.*?&quot;&quot;,", "", f)
+  expect_match(suma, paste0(openxlsx::int2col(col1), "5"), fixed = TRUE)
+  expect_false(grepl(paste0(openxlsx::int2col(col99), "5"), suma, fixed = TRUE))
+})

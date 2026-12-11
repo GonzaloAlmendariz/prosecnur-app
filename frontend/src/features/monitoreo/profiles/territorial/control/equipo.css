@@ -542,3 +542,13 @@
   color: var(--pulso-text);
   font-weight: var(--pulso-weight-semibold);
 }
+
+/* Resultados de las visitas: los rótulos de los códigos son frases largas
+   ("Manzana no elegible (terreno, parque)"); parten en dos líneas en vez de
+   ensanchar la tabla. */
+.mon-eq-resultados thead th:not(:first-child) {
+  min-width: 5.5rem;
+  max-width: 8.5rem;
+  vertical-align: bottom;
+  white-space: normal;
+}
