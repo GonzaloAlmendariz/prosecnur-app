@@ -32,6 +32,7 @@ export function accionDeObservacion(tipo: TipoObservacion, minimoMarco: number |
     case "titular-sin-reemplazo":
       return { texto: "Sube los reemplazos por titular en Manzanas y vuelve a seleccionar, o pide un reemplazo puntual para esa ruta.", destino: "manzanas" };
     case "titular-atipica":
+    case "reemplazo-atipico":
       // Su detalle ya dice qué hacer (fijar la esquina de inicio en la ficha).
       return null;
   }

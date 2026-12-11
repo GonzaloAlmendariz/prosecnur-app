@@ -75,3 +75,21 @@ describe("revisarSeleccion sin observaciones", () => {
     expect(codigoDeUmp(bloque({ tipo_manzana: "reemplazo", titular_hoja_num: 4, replacement_order: 2 }))).toBe("R 4.2");
   });
 });
+
+describe("reemplazo atípico por su tamaño (validación de flujos, 2026-12-10)", () => {
+  const b = (id: string, viv: number, extra: Partial<SelectedBlock> = {}) =>
+    ({ id_manzana: id, ubigeo: "150101", distrito: "LIMA", zona: "001", viviendas: viv, entrevistas: 8, tipo_manzana: "titular", hoja_num: 1, ...extra }) as unknown as SelectedBlock;
+  const titulares = [b("t1", 80), b("t2", 100, { hoja_num: 2 }), b("t3", 90, { hoja_num: 3 })];
+  const reemplazos = [
+    b("r1", 2168, { tipo_manzana: "reemplazo", titular_id_manzana: "t1", titular_hoja_num: 1, replacement_order: 1 }),
+    b("r2", 70, { tipo_manzana: "reemplazo", titular_id_manzana: "t2", replacement_order: 1 }),
+  ];
+
+  test("se marca con nota, con la mediana de las titulares del distrito", () => {
+    const rev = revisarSeleccion(titulares, reemplazos);
+    const g = rev.grupos.find((x) => x.tipo === "reemplazo-atipico");
+    expect(g?.tono).toBe("info");
+    expect(g?.umps.map((u) => [u.codigo, u.viviendas])).toEqual([["R 1", 2168]]);
+    expect(rev.porRevisar).toBe(0);
+  });
+});

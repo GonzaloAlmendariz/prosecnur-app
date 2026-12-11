@@ -18,6 +18,7 @@ const MOTIVO: Record<TipoObservacion, string> = {
   "reemplazo-corto": "no alcanza",
   "titular-sin-margen": "sin margen",
   "titular-atipica": "muy grande",
+  "reemplazo-atipico": "muy grande",
   "titular-sin-reemplazo": "sin reemplazo",
 };
 const PESO: Record<EstadoRuta, number> = { ok: 0, info: 1, aviso: 2, error: 3 };
