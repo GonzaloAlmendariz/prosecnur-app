@@ -17,13 +17,14 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
-import type { RegistroDeCampanas, TipoDeCampana } from "../../../api/materialCampanas";
+import type { RegistroDeCampanas, RondaLibre, TipoDeCampana } from "../../../api/materialCampanas";
 import type { FaseTerritorial } from "../../../api/materialTerritorial";
 import { MAIL_PLATFORMS, type MailPlatform, type MailPreset } from "../../../api/materialMail";
 import { PistaDeCierre } from "../../../components/Dialog";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
-import { ArrowLeft, FileCode2, FilePlus2, Loader2, Map as MapaIcono, Plus, X } from "../../../vendor/lucide-react";
+import { ArrowLeft, FileCode2, FilePlus2, Loader2, Map as MapaIcono, Plus, Route, X } from "../../../vendor/lucide-react";
+import { PANEL_CANALES_PUBLICOS } from "./panelesCampanas";
 import { NOMBRE_DE_PLATAFORMA, RESUMEN_DE_PLATAFORMA } from "../correos/dialectos";
 import { LARGO_ACTOR, LARGO_NOMBRE, ORIGEN_EN_BLANCO, problemaDelActor, problemaDelNombre } from "../correos/modeloCampanas";
 import { ContadorDeNombre } from "./ContadorDeNombre";
@@ -62,9 +63,9 @@ type Props = {
    * acepta mientras MaterialCampoShell lo pase; no se usa.
    */
   onCrearSupervision?: (name: string, lote: string) => Promise<Resultado>;
-  onCrearCorreo: (input: { name: string; actor: string; origen: string; platform: MailPlatform }) => Promise<Resultado>;
+  onCrearCorreo: (input: { name: string; actor: string; origen: string; platform: MailPlatform; ronda?: { publico: string; ronda: number } }) => Promise<Resultado>;
   /** «Desde un correo existente…»: cambia este diálogo por el de importar. */
-  onImportar: (platform: MailPlatform) => void;
+  onImportar: (platform: MailPlatform, ronda?: { publico: string; ronda: number }) => void;
   /** El tipo con que se abre (elegido en el vacío de la lista); sin él, el diálogo empieza por elegir. */
   tipoInicial?: TipoDeCampana | null;
 };
@@ -142,8 +143,38 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
   );
 }
 
+/** Las rondas de cada público que todavía no tienen su campaña (telefónica o correo), para elegir cuál se abre. */
+function RondasLibres({ ids, rondas, elegida, registro, onElegir }: {
+  ids: string;
+  rondas: readonly RondaLibre[];
+  elegida: string | null;
+  registro: RegistroDeCampanas | null;
+  onElegir: (id: string) => void;
+}) {
+  if (!rondas.length) return null;
+  return (
+    <fieldset className="rec-nueva-plataformas">
+      <legend>Público y ronda</legend>
+      <span className="rec-nueva-plataformas-opciones">
+        {rondas.map((r) => (
+          <label key={r.id} className={`rec-nueva-plataforma${elegida === r.id ? " is-on" : ""}`}>
+            <input type="radio" name={`${ids}-ronda`} value={r.id} checked={elegida === r.id} onChange={() => onElegir(r.id)} />
+            <span>
+              <b>{r.etiqueta}, ronda {r.ronda}</b>
+              <small>{r.viene_de ? `Viene de "${registro?.campaigns.find((c) => c.id === r.viene_de)?.name ?? r.viene_de}"` : r.ronda > 1 ? "La ronda anterior todavía no tiene su campaña" : "Primera ronda"}</small>
+            </span>
+          </label>
+        ))}
+      </span>
+    </fieldset>
+  );
+}
+
+const A_CANALES_POR_PUBLICO = `/material-campo?panel=${PANEL_CANALES_PUBLICOS.id}`;
+
 export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniaturas, ocupado, onCrearAulas, onCrearTerritorial, onCrearTelefonica, proposito = null, onCrearCorreo, onImportar, tipoInicial = null }: Props) {
   const ids = useId();
+  const navegar = useNavigate();
   const { abierto, cerrar } = panel;
   const [tipo, setTipo] = useState<TipoDeCampana | null>(null);
   const [nombre, setNombre] = useState("");
@@ -153,7 +184,9 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
   const [error, setError] = useState("");
   const [fase, setFase] = useState<FaseTerritorial | null>(null);
   const [rondaElegida, setRondaElegida] = useState<string | null>(null);
-  const rondasLibres = registro?.tipos.find((t) => t.tipo === "telefonica")?.rondas_libres ?? [];
+  // ADR 0125 §5 y ADR 0161: en acreditación la telefónica y el correo abren una ronda de un público.
+  const rondasDe = (t: TipoDeCampana | null) => (t === "telefonica" || t === "correo" ? registro?.tipos.find((x) => x.tipo === t)?.rondas_libres ?? [] : []);
+  const rondasLibres = rondasDe(tipo);
   const ronda = rondasLibres.find((r) => r.id === rondaElegida) ?? null;
   const territorialDisponible = registro ? disponibilidadDe(registro, "territorial").disponible : false;
   // Un estudio que ofrece un solo tipo no tiene "otro tipo" al que volver.
@@ -187,17 +220,22 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
     if (!TIPOS.includes(t) || !sePuedeCrear(t)) return;
     setTipo(t);
     setError("");
-    const deAcreditacion = proposito === "acreditacion" ? NOMBRE_DE_ACREDITACION[t] : undefined;
+    // El correo sin rondas declaradas sigue sin nombre por defecto: lo escribe el analista.
+    const deAcreditacion = proposito === "acreditacion" && (t !== "correo" || rondasDe(t).length > 0) ? NOMBRE_DE_ACREDITACION[t] : undefined;
     setNombre(deAcreditacion ?? (t === "aulas" ? NOMBRE_CAMPANA_AULAS : t === "territorial" ? NOMBRE_CAMPANA_TERRITORIAL : t === "telefonica" ? NOMBRE_CAMPANA_TELEFONICA : ""));
-    if (t === "telefonica" && rondasLibres.length === 1) elegirRonda(rondasLibres[0].id, deAcreditacion);
+    setRondaElegida(null);
+    const libres = rondasDe(t);
+    if (libres.length === 1) elegirRonda(libres[0].id, t, deAcreditacion);
   };
   // En acreditación hay una telefónica por público y ronda: el nombre por defecto suma el público,
   // así la segunda no choca con la primera. Un nombre que el analista ya escribió no se toca.
-  const elegirRonda = (id: string, base = NOMBRE_DE_ACREDITACION.telefonica) => {
+  const elegirRonda = (id: string, t: TipoDeCampana | null = tipo, base = t ? NOMBRE_DE_ACREDITACION[t] : undefined) => {
     setRondaElegida(id);
-    const r = rondasLibres.find((x) => x.id === id);
-    if (!r || !base) return;
-    setNombre((actual) => nombreDeLaRonda(base, r, actual));
+    const r = rondasDe(t).find((x) => x.id === id);
+    if (!r) return;
+    // El correo de una ronda va al público de esa ronda: su actor es el público.
+    if (t === "correo") setActor(r.publico.slice(0, LARGO_ACTOR));
+    if (base) setNombre((actual) => nombreDeLaRonda(base, r, actual));
   };
   // El registro se relee tras crear una campaña: si el tipo elegido dejó de estar disponible, se suelta.
   useEffect(() => {
@@ -227,7 +265,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
   const homonima = tipo && registro ? campanaHomonima(nombre, registro.campaigns) : null;
   // F12: por qué «Crear campaña» todavía no se puede pulsar, dicho junto al botón.
   const faltaFase = tipo === "territorial" && eleccion.tipo === "elegir" && !fase;
-  const faltaRonda = tipo === "telefonica" && rondasLibres.length > 0 && !ronda;
+  const faltaRonda = (tipo === "telefonica" || tipo === "correo") && rondasLibres.length > 0 && !ronda;
   // Ningún tipo del estudio se puede crear (p. ej. el telefónico ya tiene su campaña): no hay nada que elegir, y cada
   // tarjeta ya dice su causa.
   const ningunoDisponible = Boolean(registro) && TIPOS.every((t) => {
@@ -239,7 +277,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
     : faltaFase
       ? "Elige de qué fase se lee la muestra."
       : faltaRonda
-      ? "Elige el público y la ronda del Modelo."
+      ? "Elige el público y la ronda."
       : !nombre.trim()
       ? "Escribe el nombre de la campaña para crearla."
       : homonima
@@ -257,7 +295,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
         ? await onCrearTerritorial(nombre, faseParaCrear(eleccion, fase))
         : tipo === "telefonica"
         ? await onCrearTelefonica(nombre, ronda ? { publico: ronda.publico, ronda: ronda.ronda } : undefined)
-        : await onCrearCorreo({ name: nombre, actor, origen, platform: plataforma });
+        : await onCrearCorreo({ name: nombre, actor, origen, platform: plataforma, ronda: ronda ? { publico: ronda.publico, ronda: ronda.ronda } : undefined });
     if (!out.ok) setError(out.mensaje);
   };
 
@@ -291,6 +329,25 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
 
           <form id={`${ids}-form`} className="rec-nueva-cuerpo" onSubmit={(e) => { void crear(e); }} data-qa-geometry-capacity="owned">
             <TiposDeCampana registro={registro} elegido={tipo} ocupado={ocupado} onElegir={elegir} />
+            {/* ADR 0161 §3: en un estudio multiactor los tipos que se ofrecen salen de los canales de cada público.
+                Sin decirlo, un estudio sin canales declarados ofrecía solo correo sin explicar por qué. */}
+            {proposito === "acreditacion" && (!tipo || tiposOfrecidos === 1) ? (
+              <p className="rec-nueva-canales">
+                <span>
+                  {tiposOfrecidos === 1 && registro
+                    ? `Solo se ofrece ${ROTULO_DEL_TIPO[TIPOS.find((t) => disponibilidadDe(registro, t).del_estudio !== false) ?? "correo"].toLowerCase()}: ningún público tiene otro canal declarado.`
+                    : "Se ofrecen los canales que cada público tiene declarados por ronda."}
+                </span>
+                <PulsoButtonEnlace
+                  variant="secondary"
+                  size="sm"
+                  href={A_CANALES_POR_PUBLICO}
+                  onClick={(e) => { e.preventDefault(); navegar(A_CANALES_POR_PUBLICO, { replace: true }); }}
+                >
+                  <Route size={14} aria-hidden /> Canales por público
+                </PulsoButtonEnlace>
+              </p>
+            ) : null}
 
             {tipo === "aulas" ? (
               <div className="rec-nueva-paso">
@@ -317,22 +374,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                 ni saber qué seguía. */}
             {tipo === "telefonica" ? (
               <div className="rec-nueva-paso">
-                {rondasLibres.length ? (
-                  <fieldset className="rec-nueva-plataformas">
-                    <legend>Ronda del Modelo</legend>
-                    <span className="rec-nueva-plataformas-opciones">
-                      {rondasLibres.map((r) => (
-                        <label key={r.id} className={`rec-nueva-plataforma${rondaElegida === r.id ? " is-on" : ""}`}>
-                          <input type="radio" name={`${ids}-ronda`} value={r.id} checked={rondaElegida === r.id} onChange={() => elegirRonda(r.id)} />
-                          <span>
-                            <b>{r.etiqueta}, ronda {r.ronda}</b>
-                            <small>{r.viene_de ? `Viene de "${registro?.campaigns.find((c) => c.id === r.viene_de)?.name ?? r.viene_de}"` : r.ronda > 1 ? "La ronda anterior no es telefónica" : "Primera ronda"}</small>
-                          </span>
-                        </label>
-                      ))}
-                    </span>
-                  </fieldset>
-                ) : null}
+                <RondasLibres ids={ids} rondas={rondasLibres} elegida={rondaElegida} registro={registro} onElegir={(id) => elegirRonda(id)} />
                 <label className="rec-camp-campo rec-nueva-campo">
                   <span>Nombre de la campaña</span>
                   <input
@@ -401,6 +443,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
 
             {tipo === "correo" ? (
               <div className="rec-nueva-paso">
+                <RondasLibres ids={ids} rondas={rondasLibres} elegida={rondaElegida} registro={registro} onElegir={(id) => elegirRonda(id)} />
                 <span className="rec-nueva-campos">
                   <label className="rec-camp-campo rec-nueva-campo">
                     <span>Nombre de la campaña</span>
@@ -459,7 +502,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                       </button>
                     </li>
                     <li data-qa-geometry-member>
-                      <button type="button" className="rec-nueva-origen" disabled={ocupado} onClick={() => onImportar(plataforma)}>
+                      <button type="button" className="rec-nueva-origen" disabled={ocupado || faltaRonda} onClick={() => onImportar(plataforma, ronda ? { publico: ronda.publico, ronda: ronda.ronda } : undefined)}>
                         <span className="rec-nueva-mini" aria-hidden><FileCode2 size={24} /></span>
                         <b>Desde un correo existente</b>
                         <small>Un HTML de Mailchimp o SurveyMonkey, con su asunto</small>

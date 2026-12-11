@@ -86,6 +86,16 @@ export function CabeceraAcreditacion({
 }
 
 /** El mismo contenido de la cabecera, para llevarlo dentro de la primera tarjeta (§2a-bis). */
+/**
+ * Las cuatro listas de casos de Control se parecen; cada una dice para qué es (M11 del mapa de Monitoreo).
+ */
+const BAJADA_DE_PESTANA: Record<string, string> = {
+  "control/resolver": "Respuestas que no cruzan con el padrón y esperan una decisión.",
+  "control/cruce": "Recorrido de las respuestas desde su canal hasta el avance.",
+  "control/personas": "Cada persona del padrón con su estado, canal y forma de cruce.",
+  "control/respuestas": "Cada envío recibido de las plataformas, cuente o no.",
+};
+
 export function rotuloDeAcreditacion({
   seccion,
   pestana,
@@ -107,6 +117,7 @@ export function rotuloDeAcreditacion({
   return {
     antetitulo: antetituloDePestana(seccion, pestana),
     titulo: nombreDePestana(seccion, pestana),
+    bajada: BAJADA_DE_PESTANA[`${seccion}/${pestana}`],
     chips,
     control: opciones.length > 1 ? (
       <SelectorDeSubvistas

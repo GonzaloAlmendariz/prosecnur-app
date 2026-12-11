@@ -69,7 +69,7 @@ describe("cabecera del envío por cuotas (Z23)", () => {
 
   it("la insignia de Avance lee la cabecera", () => {
     expect(insigniasDelModo(lecturaDelAvance(CON_CABECERA), null).avance).toMatchObject({
-      valor: "90 %",
+      valor: "89.5 %",
       base: "716/800",
       lectura: "716 casos que cuentan de una meta de 800; faltan 90 en las celdas de cuota; 3 sin cuota; 10 encuestas quedan fuera del filtro de edad (18 a 25 años)",
     });

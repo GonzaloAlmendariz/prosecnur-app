@@ -49,7 +49,7 @@ describe("aviso de Material de campo en Cálculo de muestra", () => {
     expect(aviso?.texto).toBe(
       `Material de campo tiene un plan del sorteo del 1 ago (${(2468).toLocaleString("es-PE")} unidades); esta selección es del 21 ago.`,
     );
-    expect(aviso?.enlace).toEqual({ label: "Revisar diferencias", to: "/material-campo?modo=aulas&seccion=origen&pestana=fuente" });
+    expect(aviso?.enlace).toEqual({ label: "Revisar diferencias", to: "/material-campo?modo=aulas&seccion=preparacion&pestana=fuente" });
   });
 
   const alDia = {

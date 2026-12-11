@@ -365,8 +365,7 @@ export function fichaDeManzana(
   const cifras: CifraDeFicha[] = [
     { clave: "distrito", rotulo: "Distrito", valor: nombreDeDistrito(bloque.distrito) },
     { clave: "rango", rotulo: "Rango de viviendas", valor: rangoDe(bloque) ?? SIN_DATO },
-    { clave: "revision", rotulo: "En observación", valor: fmt(bloque.revision, SIN_DATO) },
-    { clave: "brecha", rotulo: "Brecha", valor: fmt(bloque.brecha, SIN_DATO) },
+    // "En observación" y "Brecha" son del corte: se leen en Avance › Recorrido (el Modelo solo declara).
     { clave: "responsable", rotulo: "Responsable", valor: base.responsable ?? "Sin asignar" },
   ];
   return {

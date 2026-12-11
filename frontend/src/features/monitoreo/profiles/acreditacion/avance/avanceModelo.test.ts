@@ -32,7 +32,7 @@ describe("Avance de acreditación", () => {
     const totales = totalesDeAvance(tarjetas);
     expect(totales).toMatchObject({ universo: 519, efectivas: 418, parciales: 8, meta: 287, publicos: 4, conMeta: 4 });
     expect(insigniasDeAcreditacion({ efectivas: totales.efectivas, meta: totales.meta }, null)).toEqual({
-      avance: { valor: "146 %", base: "418/287", lectura: "418 efectivas de una meta de 287" },
+      avance: { valor: "145.6 %", base: "418/287", lectura: "418 efectivas de una meta de 287" },
     });
     expect(valorDePublicos(tarjetas)).toBe("4");
   });

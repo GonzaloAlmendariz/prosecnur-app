@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Lo que un enlace pide al llegar ("Importar la lista" abre el selector, "Cambiar en Entrega" abre el paso
+// Lo que un enlace pide al llegar ("Importar la lista" abre el selector, "Cambiar en Salida a campo" abre el paso
 // Audiencia) viaja en el state de la navegación, se consume una vez y no queda en el historial.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

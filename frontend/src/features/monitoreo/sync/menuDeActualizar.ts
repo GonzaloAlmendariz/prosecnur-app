@@ -136,14 +136,14 @@ export function planDeActualizar({
   menu.push({
     clave: "todo",
     etiqueta: "Traer todo de nuevo",
-    detalle: completas.length === 1 ? "1 fuente activa" : `${completas.length} fuentes activas`,
+    detalle: completas.length === 1 ? "Lee desde cero la fuente activa" : `Lee desde cero las ${completas.length} fuentes activas`,
     titulo: completas.length ? "Volver a leer todas las fuentes activas desde cero y recalcular" : motivoSinFuentes("full"),
     disabled: deshabilitado || !completas.length,
     peticion: { tipo: "sync", modo: "full", fuentes: completas.map((fuente) => fuente.id) },
   }, {
     clave: "recalcular",
     etiqueta: "Recalcular",
-    detalle: pendienteDeRecalcular ? "Hay cambios sin recalcular" : "Sin traer nada",
+    detalle: pendienteDeRecalcular ? "Hay cambios sin recalcular" : "Sin leer las fuentes, tras cambiar reglas o metas",
     titulo: "Recalcular el tablero con lo que ya está en el proyecto",
     disabled: deshabilitado,
     peticion: { tipo: "recalcular" },

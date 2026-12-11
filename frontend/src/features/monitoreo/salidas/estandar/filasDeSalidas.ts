@@ -53,7 +53,7 @@ function filaDeSheets(clave: ClaveDeSalida, titulo: string, publicacion: Monitor
     clave, titulo,
     estado: puede ? "Sin publicar" : "Bloqueado",
     tono: puede ? "neutral" : "warn",
-    detalle: `${quien}. Todavía no tiene destino publicado.`,
+    detalle: `${quien}. Falta elegir la hoja de cálculo de destino.`,
   };
 }
 

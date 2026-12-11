@@ -385,3 +385,46 @@ test_that("aulas: sin cuota no inventa meta ni avance", {
   expect_null(facts$meta)
   expect_null(facts$avance_pct)
 })
+
+test_that("telefonico: el Home toma el reporte del corte y no el actor reconciliado del tablero", {
+  # Practica de la Sesion 4 (2026-12-10): el tablero rearmado al abrir traia un
+  # solo actor "Casos reconciliados" con 2 efectivas y universo 0; el reporte del
+  # corte, el de la cabecera de Monitoreo, decia 226 de 1,401.
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  session_set(sid, "project_path", tempfile(fileext = ".pulso"))
+  session_set(sid, "monitoreo_config", list(monitoreo_profile = list(family = "telefonico")))
+  reporte_del_corte <- list(client_report = list(actors = list(
+    list(Actor = "Encuesta de satisfaccion", Universo = 1401L, Efectivas = 226L, Parciales = 0L,
+         `Sin respuesta` = 1175L, Meta = "")
+  )))
+  session_set(sid, "monitoreo_snapshot", list(
+    synced_at = "2026-11-16T12:00:00Z",
+    data = data.frame(x = seq_len(3)),
+    reports = reporte_del_corte
+  ))
+  tablero_rearmado <- list(
+    kpis = list(total = 1637L, valid = 0L, target = 400L, inconsistencies = 1671L),
+    acreditacion_reports = list(client_report = list(actors = list(
+      list(Actor = "Barrido telefonico", Universo = 0L, Efectivas = 2L, Parciales = 0L,
+           `Sin respuesta` = 0L, Meta = "")
+    )))
+  )
+  s <- session_get(sid)
+  refrescado <- monitoreo_snapshot_refresh_overview_facts(s$monitoreo_snapshot, tablero_rearmado, "telefonico")
+  session_set(sid, "monitoreo_snapshot", refrescado$snapshot)
+
+  mon <- .project_overview_payload(sid)$facts$monitoreo
+  expect_equal(mon$valid, 226L)
+  expect_equal(mon$collected, 1401L)
+  expect_equal(mon$target, 400L)
+  expect_equal(mon$avance_pct, 56.5)
+
+  # Sin reporte del corte, se sigue leyendo el tablero (no se inventa nada).
+  sin_corte <- monitoreo_snapshot_refresh_overview_facts(list(synced_at = "x"), tablero_rearmado, "telefonico")
+  expect_equal(sin_corte$snapshot$efectividad_overview_facts$efectivas, 2L)
+
+  # Acreditacion no cambia: sigue leyendo el tablero.
+  acr <- monitoreo_snapshot_refresh_overview_facts(list(reports = reporte_del_corte), tablero_rearmado, "acreditacion")
+  expect_equal(acr$snapshot$efectividad_overview_facts$efectivas, 2L)
+})

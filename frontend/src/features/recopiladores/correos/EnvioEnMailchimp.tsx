@@ -41,7 +41,7 @@ export function EnvioEnMailchimp({ campaignId, envio }: Props) {
       {!estado && !error ? <p className="rec-sync-intro" role="status">Leyendo el envío en Mailchimp</p> : null}
       {error ? <p className="rec-mail-problema-linea" role="alert">{error}</p> : null}
       {estado && !delEnvio ? (
-        <p className="rec-sync-intro">Este envío todavía no está guardado: aparece en Entrega cuando se guarda el correo.</p>
+        <p className="rec-sync-intro">Este envío todavía no está guardado: aparece en Salida a campo cuando se guarda el correo.</p>
       ) : null}
       {delEnvio && b ? <p className="rec-sync-intro">{detalleDelBorrador(delEnvio)}</p> : null}
       <p className="rec-sync-intro">
@@ -49,7 +49,7 @@ export function EnvioEnMailchimp({ campaignId, envio }: Props) {
         remitente del estudio. El envío se pulsa en Mailchimp.
       </p>
       <span className="rec-mc-acciones">
-        <IrA href={hrefDeAudiencia(campaignId)} llegada={{ pasoDeLaRuta: "envios" }}>Abrir en Entrega</IrA>
+        <IrA href={hrefDeAudiencia(campaignId)} llegada={{ pasoDeLaRuta: "envios" }}>Abrir en Salida a campo</IrA>
         {b?.edit_url && st !== "borrado" ? (
           <PulsoButtonEnlace variant="ghost" size="sm" href={b.edit_url} target="_blank" rel="noreferrer">
             Abrir en Mailchimp <ExternalLink size={14} aria-hidden />

@@ -42,7 +42,7 @@ describe("pregunta con el código de la persona", () => {
     const html = renderToStaticMarkup(
       <CodigoDeLaPersona fuente={KOBO} state={estado(KOBO)} cruce={{ cruzan: 0, total: 360 }} />,
     ).replace(/<!-- -->/g, "");
-    expect(html).toContain("Pregunta con el código de la persona");
+    expect(html).toContain("Pregunta con el código personal");
     expect(html).toContain("Sugerida por el nombre");
     expect(html).toMatch(/<option value="intro\/Intro01" selected="">Código proGres \(intro\/Intro01\)<\/option>/);
     expect(html).toContain("CGU268000417, CGU268000007");

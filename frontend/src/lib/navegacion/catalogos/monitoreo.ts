@@ -18,7 +18,6 @@ import {
   Gauge,
   GitCompareArrows,
   Inbox,
-  KeyRound,
   Layers3,
   LifeBuoy,
   Link2,
@@ -158,8 +157,8 @@ export const MONITOREO_PESTANAS = {
   telefonico: {
     insumos: [
       pestana("telefonico", "insumos", "fuentes", "Fuentes", "Qué se lee y qué declara el proyecto", PlugZap),
-      pestana("telefonico", "insumos", "llave", "Llave y filtros", "Qué cuenta y cómo cruza", KeyRound),
-      pestana("telefonico", "insumos", "estados", "Estados", "Qué significa cada status de la hoja", SlidersHorizontal),
+      pestana("telefonico", "insumos", "llave", "Reglas", "Qué cuenta, cómo cruza y los umbrales de calidad", SlidersHorizontal),
+      pestana("telefonico", "insumos", "estados", "Estados", "Vocabulario de status de la hoja", ListChecks),
     ],
     modelo: [
       pestana("telefonico", "modelo", "cuotas", "Cuotas y calendario", "Sobre qué variable y cuánto", Target),
@@ -192,7 +191,7 @@ export const MONITOREO_PESTANAS = {
   territorial: {
     insumos: [
       pestana("territorial", "insumos", "conexiones", "Conexiones", "Qué fuentes alimentan el modo", PlugZap),
-      pestana("territorial", "insumos", "mapeo", "Mapeo y filtro", "Qué columna es cada cosa y qué cuenta", SlidersHorizontal),
+      pestana("territorial", "insumos", "mapeo", "Reglas", "Qué columna es cada cosa, qué cuenta y los umbrales de calidad", SlidersHorizontal),
       pestana("territorial", "insumos", "padron", "Padrón", "Quiénes son los aplicadores declarados", ContactRound),
       pestana("territorial", "insumos", "historial", "Historial", "Qué se leyó y cuándo", Clock),
     ],

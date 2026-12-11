@@ -49,9 +49,7 @@ function pintar(opciones: { destinatarios?: ReturnType<typeof normalizeMailRecip
       saludo={saludo}
       onEditarSaludo={saludo ? noop : undefined}
       onEditar={noop}
-      onImportar={noop}
       onMapear={noop}
-      onOlvidar={noop}
       onVerComo={noop}
     />,
   );
@@ -84,7 +82,7 @@ describe("variablesDePersona", () => {
     const html = pintar({ destinatarios: LISTA });
     expect(html).toContain('aria-label="Columna de Carrera"');
     expect(html).toMatch(/<option value="Carrera" selected="">Carrera<\/option>/);
-    expect(html).toContain("&quot;Nombre&quot;, la que elegiste arriba.");
+    expect(html).toContain("&quot;Nombre&quot;, elegida en Contactos.");
     expect(html).not.toContain("Elige la columna al importar la lista");
   });
 

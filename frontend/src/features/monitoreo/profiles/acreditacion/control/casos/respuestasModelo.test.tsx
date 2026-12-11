@@ -40,7 +40,7 @@ describe("embudo de respuestas", () => {
   const r = (cruce: string, cuenta: boolean) => ({ clave: cruce, id: "", recibida: "", publico: "", canal: "", encuesta: "", estado: "", cruce, cuenta });
   it("cuenta recibidas → cruzan → efectivas y separa lo que no llega", () => {
     const embudo = embudoDeRespuestas([
-      r("Cruzó por llave", true), r("Cruzó por llave", true), r("Cruzó por llave", false),
+      r("Cruzó por código personal", true), r("Cruzó por código personal", true), r("Cruzó por código personal", false),
       r("Cruzó por correo", true), r("Sin llave", false), r("Sin cruce", false), r("Sin base", false),
     ]);
     expect(embudo).toEqual({ recibidas: 7, cruzan: 4, efectivas: 3, sinLlave: 1, sinCruce: 2, noCuentan: 1 });

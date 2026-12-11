@@ -137,7 +137,7 @@ export function Personas({ consultas }: { consultas: MonitoreoInternalQueries })
         <header className="acr-av-panel-cabecera acr-ps-filtros">
           <label className="acr-pr-buscador">
             <Search size={14} aria-hidden="true" />
-            <input type="search" value={busqueda} onChange={(event) => { setBusqueda(event.target.value); setNumero(1); }} placeholder="Llave, canal o cruce" aria-label="Buscar personas" />
+            <input type="search" value={busqueda} onChange={(event) => { setBusqueda(event.target.value); setNumero(1); }} placeholder="Código personal, canal o cruce" aria-label="Buscar personas" />
           </label>
           <div className="acr-ps-chips" role="group" aria-label="Estado">
             <button type="button" className={`acr-av-chip${estado == null ? " is-activo" : ""}`} aria-pressed={estado == null} onClick={() => { setEstado(null); setNumero(1); }}>Todos</button>
@@ -157,7 +157,7 @@ export function Personas({ consultas }: { consultas: MonitoreoInternalQueries })
             <table className="acr-pub-tabla">
               <thead>
                 <tr>
-                  <th scope="col">Llave</th>
+                  <th scope="col">Código personal</th>
                   <th scope="col">Público</th>
                   <th scope="col">Estado</th>
                   {canalVaria ? <th scope="col">Canal y cruce</th> : null}

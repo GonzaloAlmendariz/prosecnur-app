@@ -265,7 +265,7 @@ export function buildAcreditacionPhoneSourceContract(
     // Nombra el objeto y dónde vive sin suponer el servicio: la encuesta puede
     // venir de varias plataformas (el chip del conector sí dice cuál).
     label: "Encuesta en la plataforma",
-    purpose: "Efectivas por CodPulso",
+    purpose: "Efectivas por código personal",
     expected: ["CodPulso", "consentimiento", "fecha", "respuesta"],
     sources: platformSources,
     ready: platformStatus === "ready",

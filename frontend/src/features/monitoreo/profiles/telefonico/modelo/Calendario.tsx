@@ -12,7 +12,6 @@ import {
   acreditacionScheduleDraftFromPhases,
   diasDeCampo,
   lecturaDelCronograma,
-  positiveInteger,
   upsertAcreditacionFieldSchedulePhase,
   type AcreditacionFieldScheduleDraft,
 } from "./calendarioModel";
@@ -28,10 +27,9 @@ function n(valor: number) {
 type Estado = { tono: "info" | "exito" | "error"; texto: string } | null;
 
 /**
- * Modelo › Cuotas y calendario › Calendario (`panel=calendario`). Se edita lo
- * mismo que en la vista anterior —semana de inicio, cuántas semanas, fechas
- * opcionales y día del reporte de avance— y se guarda igual
- * (`strategy_phases`). Lo nuevo es la forma (§2a-bis): el rótulo de la pestaña
+ * Modelo › Cuotas y calendario › Calendario (`panel=calendario`). Se editan
+ * las fechas de inicio y fin y el día del reporte de avance (T12: solo fechas;
+ * las semanas que guarda `strategy_phases` salen de ellas). Lo nuevo es la forma (§2a-bis): el rótulo de la pestaña
  * y el selector Cuotas | Calendario encabezan la primera tarjeta, y los días de
  * campo leen la misma serie que Ritmo y el calendario de Cuotas.
  */
@@ -105,26 +103,6 @@ export function Calendario({
             <>
               <div className="mon-calendario-formulario">
                 <label className="mon-calendario-campo">
-                  <span className="mon-ctl-antetitulo">Semana de inicio</span>
-                  <input
-                    type="number"
-                    min={1}
-                    value={draft.startWeek}
-                    disabled={guardando}
-                    onChange={(event) => cambiar({ startWeek: positiveInteger(event.currentTarget.value, 1) })}
-                  />
-                </label>
-                <label className="mon-calendario-campo">
-                  <span className="mon-ctl-antetitulo">Semanas de campo</span>
-                  <input
-                    type="number"
-                    min={1}
-                    value={draft.durationWeeks}
-                    disabled={guardando}
-                    onChange={(event) => cambiar({ durationWeeks: positiveInteger(event.currentTarget.value, 1) })}
-                  />
-                </label>
-                <label className="mon-calendario-campo">
                   <span className="mon-ctl-antetitulo">Inicio del campo</span>
                   <CampoFecha value={draft.startDate} disabled={guardando} onChange={(valor) => cambiar({ startDate: valor })} />
                 </label>
@@ -149,11 +127,10 @@ export function Calendario({
                 </label>
               </div>
               <dl className="mon-calendario-lectura">
-                <div><dt>Ventana</dt><dd>{lectura.ventana}</dd><span>{lectura.duracion}</span></div>
                 <div>
-                  <dt>Fechas</dt>
+                  <dt>Campo</dt>
                   <dd className={lectura.fechas ? undefined : "is-tenue"}>{lectura.fechas ?? "Sin fechas"}</dd>
-                  <span>{lectura.fechas ? "declaradas" : "son opcionales"}</span>
+                  <span>{lectura.duracion ?? "elige inicio y fin arriba"}</span>
                 </div>
                 <div>
                   <dt>Reporte</dt>

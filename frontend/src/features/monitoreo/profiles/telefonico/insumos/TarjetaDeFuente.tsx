@@ -11,7 +11,7 @@ import { ColumnasEsperadas } from "./ColumnasEsperadas";
  * Tarjeta de una pieza del contrato telefónico (universo, barrido o encuesta):
  * volumen, origen con enlace, última lectura, columnas esperadas y «Cambiar
  * conexión». Salió del page-file para que la prueba de claves sin rótulo la
- * alcance; la monta Insumos (Llave y filtros) y el panel de contrato.
+ * alcance; la monta Insumos (Reglas) y el panel de contrato.
  */
 export function AcreditacionPhoneSourceSlotCard({
   slot,

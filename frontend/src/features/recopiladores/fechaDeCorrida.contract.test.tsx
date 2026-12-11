@@ -77,7 +77,7 @@ describe("el aviso de plan desfasado", () => {
   it("lleva a Origen, donde está qué cambió", () => {
     const html = render(true);
     expect(html).toContain("Ver qué cambió");
-    expect(html).toContain("seccion=origen&amp;pestana=fuente");
+    expect(html).toContain("seccion=preparacion&amp;pestana=fuente");
   });
 
   it("no ofrece rehacer desde la Lista", () => {

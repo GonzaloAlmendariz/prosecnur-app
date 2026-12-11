@@ -30,13 +30,13 @@ const render = (viewMetrics: Record<string, unknown>) =>
     />,
   );
 
-const AVANCE = { valor: "106 %", base: "423/400", lectura: "423 efectivas de una meta de 400" };
+const AVANCE = { valor: "105.8 %", base: "423/400", lectura: "423 efectivas de una meta de 400" };
 
 describe("la insignia de Avance lleva su base", () => {
   it("la base se pinta dentro de la cápsula, junto al porcentaje", () => {
     const html = render({ avance: AVANCE });
     expect(html).toContain('class="pulso-phase-pill-metric has-base"');
-    expect(html).toContain('<span class="mon-pill-metric-valor">106 %</span>');
+    expect(html).toContain('<span class="mon-pill-metric-valor">105.8 %</span>');
     // W16: con la barra entre espacios, como en el resto de la app (de no separación: la cápsula no la parte).
     expect(html).toContain('<span class="mon-pill-metric-base">423\u00a0/\u00a0400</span>');
     expect(baseDeLaPildora("1,283/1,200")).toBe("1,283\u00a0/\u00a01,200");
@@ -45,8 +45,8 @@ describe("la insignia de Avance lleva su base", () => {
 
   it("el nombre accesible y el tooltip dicen la base entera", () => {
     const html = render({ avance: AVANCE });
-    expect(html).toContain('aria-label="Avance, 106 %, 423 efectivas de una meta de 400: Cuotas, ritmo y entregas"');
-    expect(html).toContain("title=\"Avance: 106 %, 423 efectivas de una meta de 400\nCuotas, ritmo y entregas\"");
+    expect(html).toContain('aria-label="Avance, 105.8 %, 423 efectivas de una meta de 400: Cuotas, ritmo y entregas"');
+    expect(html).toContain("title=\"Avance: 105.8 %, 423 efectivas de una meta de 400\nCuotas, ritmo y entregas\"");
   });
 
   it('un conteo suelto sigue siendo texto y el tooltip no encadena con "·"', () => {

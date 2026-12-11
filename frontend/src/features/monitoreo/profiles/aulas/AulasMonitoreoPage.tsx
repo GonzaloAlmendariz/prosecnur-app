@@ -63,7 +63,7 @@ import { avisoDisponibilidadImportada } from "./avisoDisponibilidadImportada";
 import { avisoTraslapeRecalculado } from "./avisoLibroPublicado";
 
 /** Material › Entrega de cursos-horario, donde se construyen las tablas del Sheets (R13). */
-const RUTA_CONSTRUIR_EN_MATERIAL = "/material-campo?modo=aulas&campana=aulas.principal&seccion=entrega&pestana=traspaso";
+const RUTA_CONSTRUIR_EN_MATERIAL = "/material-campo?modo=aulas&campana=aulas.principal&seccion=cierre&pestana=traspaso";
 import { sugerenciasDeDescarte } from "./AulasSexoYDescartes";
 import { AulasOrigenDesfasado } from "./AulasOrigenDesfasado";
 import { AulasCriterioDeAula } from "./AulasCriterioDeAula";
@@ -2109,6 +2109,7 @@ export default function AulasMonitoreoPage() {
         // sin leer» viven en su menú (`barraDeAulas.ts`).
         barraDelModo={construirBarraDeAulas({
           registros: state ? state.n_rows ?? 0 : null,
+          dashboard,
           syncedAt: state?.synced_at ?? "",
           generationStatus: state?.generation_status ?? "",
           pendienteDeRecalcular: Boolean(state?.pending_regeneration),
@@ -2282,7 +2283,7 @@ export default function AulasMonitoreoPage() {
               secondaryAction={{ to: AULAS_SAMPLE_ROUTE, label: "Ver muestra de cursos-horario" }}
               // Con su sección: el botón promete fichas y «/material-campo» a
               // secas aterriza en la lista de unidades.
-              action={{ to: "/material-campo?modo=aulas&seccion=material&pestana=editor", label: "Abrir fichas QR" }}
+              action={{ to: "/material-campo?modo=aulas&seccion=preparacion&pestana=editor", label: "Abrir fichas QR" }}
             />
           ) : null}
           <div

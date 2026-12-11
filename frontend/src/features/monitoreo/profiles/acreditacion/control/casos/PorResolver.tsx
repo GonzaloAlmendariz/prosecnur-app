@@ -152,7 +152,7 @@ export function PorResolver({
                 <tr>
                   <th scope="col">Respuesta</th>
                   <th scope="col">Público y canal</th>
-                  <th scope="col">Llave</th>
+                  <th scope="col">Código personal</th>
                   <th scope="col" className="is-num">Respondió</th>
                   <th scope="col">Estado</th>
                 </tr>

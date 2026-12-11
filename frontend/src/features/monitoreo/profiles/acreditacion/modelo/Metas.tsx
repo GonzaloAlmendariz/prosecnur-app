@@ -5,8 +5,7 @@ import { Alert } from "../../../../../components/Alert";
 import { apiMonitoreoConfig, type MonitoreoState } from "../../../../../api/client";
 import type { MonitoreoCuotaPublico } from "../../../../../api/monitoreoCuotas";
 import { pctConEspacio } from "../../../core/formatoComun";
-import { fmt, normalizeSourceMatch } from "../formato";
-import { useResumenDelCorte } from "../navegacion/resumenDelCorte";
+import { fmt } from "../formato";
 import { preferredGoalVariable } from "../AcreditacionActorGoals";
 import { useEstadoDeCuotas } from "../insumos/useEstadoDeCuotas";
 import {
@@ -46,7 +45,6 @@ export function Metas({
   publicosDePrueba?: MonitoreoCuotaPublico[];
 }) {
   const { estado, error: errorDeCuotas } = useEstadoDeCuotas();
-  const avance = useResumenDelCorte((memoria) => memoria.avance);
   const publicos = publicosDePrueba ?? estado?.publicos ?? [];
   const goals = state?.config?.goals;
   const filas = useMemo(() => filasDeMetas(publicos, goals ?? []), [publicos, goals]);
@@ -91,7 +89,6 @@ export function Metas({
     return <>{marca}<MetasEnEspera motivo={leyendo ? "leyendo" : estado?.preparando ? "preparando" : "sin-publicos"} error={errorDeCuotas || undefined} /></>;
   }
 
-  const efectivasDe = (publico: string) => avance?.tarjetas.find((tarjeta) => normalizeSourceMatch(tarjeta.actor) === normalizeSourceMatch(publico))?.effective ?? null;
   return (
     <div className="acr-mo-metas" data-qa-geometry-group="acreditacion-modelo-metas" data-qa-geometry-contract="intrinsic">
       {marca}
@@ -127,8 +124,9 @@ export function Metas({
         {filas.map((fila) => {
           const borrador = borradores[fila.publico] ?? borradorDe(fila);
           const meta = metaDelBorrador(borrador);
-          const efectivas = efectivasDe(fila.publico);
-          const estado = !meta ? "sin-meta" : efectivas == null ? "abierta" : efectivas >= meta ? "cumplida" : "en-curso";
+          // Modelo declara y no mide (ADR 0126, decisión de Gonzalo del 2026-12-10):
+          // las efectivas y lo que falta viven en Avance.
+          const estado = !meta ? "sin-meta" : "abierta";
           const cambiada = cambiadas.includes(fila);
           return (
             <article key={fila.publico} data-qa-geometry-member className={`acr-mo-tarjeta is-${estado}${cambiada ? " is-cambiada" : ""} ${clasePublico(paleta, fila.publico)}`} aria-label={`Meta de ${fila.publico}`}>
@@ -138,8 +136,8 @@ export function Metas({
                   <strong><i className="mon-publico-punto" aria-hidden="true" />{fila.publico}</strong>
                 </span>
                 <EstadoChip
-                  label={cambiada ? "Sin guardar" : estado === "cumplida" ? "Meta cumplida" : estado === "en-curso" ? `${pctConEspacio(((efectivas ?? 0) / (meta ?? 1)) * 100)} de la meta` : estado === "sin-meta" ? "Sin meta" : "Meta declarada"}
-                  tone={estado === "cumplida" ? "success" : estado === "en-curso" ? "warn" : "neutral"}
+                  label={cambiada ? "Sin guardar" : estado === "sin-meta" ? "Sin meta" : "Meta declarada"}
+                  tone="neutral"
                 />
               </header>
               <div className="acr-mo-teselas">
@@ -171,17 +169,13 @@ export function Metas({
                     disabled={guardando}
                   />
                 </label>
-                <div className="acr-mo-tesela">
-                  <small>Efectivas</small>
-                  <b className="acr-av-num">{efectivas == null ? "—" : fmt(efectivas)}</b>
-                </div>
               </div>
-              {/* La barra es el avance de la meta (Gonzalo, 30/10: E5). Antes repetía la
-                  cobertura, que ya está escrita en su casilla, y no decía cuánto falta. */}
+              {/* La barra es la parte de la meta del estudio que lleva este público. El
+                  avance (efectivas y cuánto falta) está en Avance (ADR 0126). */}
               <div className="acr-mo-tarjeta-pie">
-                <span className="acr-av-pista is-gruesa" aria-hidden="true"><i style={{ width: `${meta && efectivas != null ? Math.min(100, (efectivas / meta) * 100) : 0}%` }} /></span>
-                <span className="acr-av-tenue" title={meta != null && metaTotal ? `${pctConEspacio((meta / metaTotal) * 100)} de la meta del estudio` : undefined}>
-                  {!meta ? "Sin meta" : efectivas == null ? `Meta de ${fmt(meta)} efectivas` : efectivas >= meta ? `${fmt(efectivas)} efectivas, meta cumplida` : `${fmt(efectivas)} de ${fmt(meta)} efectivas, faltan ${fmt(meta - efectivas)}`}
+                <span className="acr-av-pista is-gruesa" aria-hidden="true"><i style={{ width: `${meta && metaTotal ? Math.min(100, (meta / metaTotal) * 100) : 0}%` }} /></span>
+                <span className="acr-av-tenue">
+                  {!meta ? "Sin meta" : metaTotal ? `Meta de ${fmt(meta)} efectivas, ${pctConEspacio((meta / metaTotal) * 100)} de la meta del estudio` : `Meta de ${fmt(meta)} efectivas`}
                 </span>
               </div>
             </article>

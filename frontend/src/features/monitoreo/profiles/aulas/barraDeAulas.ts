@@ -1,8 +1,10 @@
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { porcentajeDelAvance } from "../../../../lib/porcentajeDelAvance";
 import type { BarraDelModo } from "../../shell/BarraDelModo";
 import { corteCorto, estadoDelModo } from "../../core/barraComun";
 import type { MetricaDeSeccion } from "../../shell/metricaDeSeccion";
 import type { MonitoreoAulasDashboard } from "../../../../api/monitoreo";
+import { avanceCuota } from "./avanceCuota";
 
 /**
  * L38 · Cursos-horario entra a la barra común con un solo «Actualizar ▾», como
@@ -14,6 +16,7 @@ import type { MonitoreoAulasDashboard } from "../../../../api/monitoreo";
  */
 export function construirBarraDeAulas({
   registros,
+  dashboard = null,
   syncedAt,
   generationStatus,
   pendienteDeRecalcular,
@@ -30,6 +33,8 @@ export function construirBarraDeAulas({
 }: {
   /** `null` mientras no llega el estado: la barra dice «—», no «0». */
   registros: number | null;
+  /** El tablero del corte: de él salen el eje de cuota y lo que falta, como en los otros modos (A5). */
+  dashboard?: MonitoreoAulasDashboard | null;
   syncedAt: string;
   generationStatus: string;
   pendienteDeRecalcular: boolean;
@@ -45,7 +50,7 @@ export function construirBarraDeAulas({
   onReleerAvance: () => void;
 }): BarraDelModo {
   return {
-    indicadores: [{ etiqueta: "Registros", valor: formatoConteo(registros) }],
+    indicadores: indicadoresDeAulas(dashboard, registros),
     corte: corteCorto(syncedAt),
     estado: estadoDelModo({ actualizando, cargando, hayEstado, generationStatus, pendienteDeRecalcular, error }),
     actualizar: {
@@ -71,6 +76,36 @@ export function construirBarraDeAulas({
       },
     ],
   };
+}
+
+/**
+ * Los indicadores de la barra, los mismos que en Telefónico y Territorial (A5 del mapa de Monitoreo): el eje de
+ * cuota y lo que falta contra la muestra. Sin tablero todavía, la barra dice los registros leídos.
+ */
+export function indicadoresDeAulas(dashboard: MonitoreoAulasDashboard | null, registros: number | null): BarraDelModo["indicadores"] {
+  if (!dashboard) return [{ etiqueta: "Registros", valor: formatoConteo(registros) }];
+  const eje = dashboard.avance_cuota?.eje as { etiqueta?: unknown } | null | undefined;
+  const etiqueta = typeof eje?.etiqueta === "string" && eje.etiqueta.trim() ? eje.etiqueta.trim() : "Facultad";
+  const total = dashboard.avance_cuota?.total as { respuestas_validas?: unknown; cuota?: unknown } | undefined;
+  const cuentan = numero(total?.respuestas_validas);
+  const muestra = numero(total?.cuota);
+  if (cuentan == null || muestra == null || !(muestra > 0)) {
+    return [{ etiqueta: "Eje de cuota", valor: etiqueta }, { etiqueta: "Faltan", valor: "Sin muestra" }];
+  }
+  // Lo que falta se suma celda por celda, sin compensar el excedente de una facultad con el faltante de otra,
+  // como en Telefónico (`avanceContraMetas`) y en las chapas de Por facultad.
+  const faltan = avanceCuota(dashboard.avance_cuota)
+    .filas.filter((f) => f.cuota != null && f.estado !== "fuera_del_diseno" && f.estado !== "sin_cuota")
+    .reduce((suma, f) => suma + Math.max(0, f.brecha ?? 0), 0);
+  return [
+    { etiqueta: "Eje de cuota", valor: etiqueta },
+    {
+      etiqueta: "Faltan",
+      valor: `${formatoConteo(faltan)} de ${formatoConteo(muestra)}`,
+      tono: faltan > 0 ? "falta" : "cumple",
+      detalle: `${formatoConteo(cuentan)} efectivas que cuentan de una muestra de ${formatoConteo(muestra)}`,
+    },
+  ];
 }
 
 type InsigniasDeAulas = Partial<Record<"control" | "avance", MetricaDeSeccion>>;
@@ -104,7 +139,7 @@ export function insigniasDeAulas(dashboard: MonitoreoAulasDashboard | null): Ins
   const muestra = numero(total?.cuota);
   if (cuentan != null && muestra != null && muestra > 0) {
     insignias.avance = {
-      valor: `${formatoConteo(Math.round((cuentan * 100) / muestra))} %`,
+      valor: porcentajeDelAvance(cuentan, muestra) ?? "",
       base: `${formatoConteo(cuentan)}/${formatoConteo(muestra)}`,
       lectura: `${formatoConteo(cuentan)} efectivas que cuentan de una muestra de ${formatoConteo(muestra)}`,
     };

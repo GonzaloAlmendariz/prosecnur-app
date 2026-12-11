@@ -29,6 +29,7 @@ import {
 import { deploymentStatusLabel } from "./providerRules";
 import { BarraDeCampana } from "./campanas/BarraDeCampana";
 import { origenDelPlan } from "./vacioSinPlan";
+import { AulasFueraDeSeguimiento } from "./aulas/AulasFueraDeSeguimiento";
 import { TIPO_DE_UNIDAD } from "./tipoDeUnidad";
 import { useProjectModules } from "../project/ProjectModulesContext";
 import "./styles/recopiladores-shell.css";
@@ -59,24 +60,24 @@ const SECCIONES_AULAS = MODULE.modos?.find((modo) => modo.id === "aulas")?.secti
 export { TIPO_DE_UNIDAD } from "./tipoDeUnidad";
 
 const SECTION_COPY: Record<RecopiladoresSeccion, { title: string; lead: string }> = {
-  origen: {
-    title: "Origen",
-    lead: "Las aulas que entran a campo y con qué versión del cuestionario se aplican.",
-  },
-  accesos: {
-    title: "Accesos",
-    lead: "El enlace por el que responde cada aula. Se prepara sobre un formulario que ya existe, sin tocar nada en la plataforma.",
-  },
-  material: {
-    title: "Material",
-    lead: "La ficha que se imprime y se lleva al aula: código, QR, horario, salón y docente.",
+  preparacion: {
+    title: "Preparación",
+    lead: "Las aulas que entran a campo, el enlace por el que responde cada aula, que se prepara sin tocar nada en la plataforma, y la ficha que se imprime y se lleva al aula.",
   },
   revision: {
     title: "Revisión",
-    lead: "Las fichas de todas las unidades, agrupadas para el reparto en campo.",
+    lead: "Las fichas de todas las unidades, revisadas antes de imprimir.",
   },
-  entrega: {
-    title: "Entrega",
+  salida: {
+    title: "Salida a campo",
+    lead: "Las fichas agrupadas para el reparto en campo y las plantillas del equipo.",
+  },
+  seguimiento: {
+    title: "Seguimiento",
+    lead: "Las aulas que se agregan a mano cuando la campaña ya está en campo.",
+  },
+  cierre: {
+    title: "Cierre",
     // R6 del mapa de responsabilidades (2 nov 2026): qué se entrega, de dónde salen las metas y quién sigue.
     lead: "Entrega el registro que campo llena al inicio (aulas, accesos y fichas) y deja constancia de qué se entregó. Repetirla no duplica nada. Las metas salen de Cálculo de muestra y el seguimiento lo hace Monitoreo.",
   },
@@ -217,22 +218,23 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
    * el paso en curso con un badge. Aquí basta con un punto: el selector es
    * navegación y no debe convertirse en un panel.
    */
+  // Preparación está hecha cuando hay lista y cada aula de la base tiene acceso, con la misma comprobación que
+  // la fila y Canales (M43). Un material renderizado deja su recibo: es la prueba de que existe algo que
+  // llevar, no de que se haya elegido una plantilla (ADR 0108, E1). Seguimiento no se da por hecho: dura lo
+  // que dura el campo.
+  const accesosListos = (() => {
+    const unidades = state?.plan?.units ?? [];
+    const titulares = unidades.filter((u) => (u.role ?? "") === "titular");
+    const base = titulares.length ? titulares : unidades;
+    const con = unidadesConAcceso(state?.deployment);
+    return base.length > 0 && base.every((u) => con.has(u.unit_id));
+  })();
   const pasosHechos: Record<RecopiladoresSeccion, boolean> = {
-    origen: Boolean(state?.plan?.units?.length),
-    // Hecha cuando cada aula de la base tiene acceso, con la misma comprobación que la fila y Canales (M43).
-    accesos: (() => {
-      const unidades = state?.plan?.units ?? [];
-      const titulares = unidades.filter((u) => (u.role ?? "") === "titular");
-      const base = titulares.length ? titulares : unidades;
-      const con = unidadesConAcceso(state?.deployment);
-      return base.length > 0 && base.every((u) => con.has(u.unit_id));
-    })(),
-    // Un material renderizado deja su recibo: es la prueba de que existe algo
-    // que llevar, no de que se haya elegido una plantilla. Material y Revisión
-    // comparten esa prueba hasta que el material tenga la suya (ADR 0108, E1).
-    material: Boolean(state?.artifact_receipts?.length),
+    preparacion: Boolean(state?.plan?.units?.length) && accesosListos,
     revision: Boolean(state?.artifact_receipts?.length),
-    entrega: Boolean(payload?.handoff ?? state?.deployment?.handoff),
+    salida: Boolean(state?.artifact_receipts?.length),
+    seguimiento: false,
+    cierre: Boolean(payload?.handoff ?? state?.deployment?.handoff),
   };
   // **El rail de secciones compartido, sin numeral.** Material de campo
   // dibujaba su propio `<ol>` de píldoras con número (1 Unidades, 2 Accesos…)
@@ -291,7 +293,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       data-qa-geometry-contract="intrinsic"
     >
       {/* Cada pestaña abre con su cabecera, salvo el editor, que es lienzo a todo el alto (igual que el correo). */}
-      {direction.seccion === "material" && direction.pestana === "editor" ? null : (
+      {direction.pestana === "editor" ? null : (
         <CabeceraDeMaterial modo="aulas" seccion={direction.seccion} pestana={direction.pestana} origen={origenDeCampana} entrega={entregaDeCampana} />
       )}
       {loading && !state ? (
@@ -307,16 +309,16 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           No había nada que guardar: lo que enviaste es igual a lo que ya estaba.
         </div>
       ) : null}
-      {!loading && direction.seccion === "origen" && direction.pestana === "fuente" ? (
+      {!loading && direction.pestana === "fuente" ? (
         <OrigenSection payload={payload} onState={aplicarMutacion} onCargando={setSeccionCargando} />
       ) : null}
-      {!loading && direction.seccion === "origen" && direction.pestana === "cursos" ? (
+      {!loading && direction.pestana === "cursos" ? (
         <PlanSection payload={payload} onState={aplicarMutacion} origen={origen} onIr={irA} onCargando={setSeccionCargando} />
       ) : null}
-      {!loading && direction.seccion === "accesos" ? (
+      {!loading && (direction.pestana === "canales" || direction.pestana === "vinculacion") ? (
         <AccessSection payload={payload} activeTab={direction.pestana} onState={aplicarMutacion} onIr={irA} onVerVinculacion={() => selectTab("vinculacion")} />
       ) : null}
-      {!loading && direction.seccion === "material" && direction.pestana === "tipos" ? (
+      {!loading && direction.pestana === "tipos" ? (
         <CatalogoTipos
           payload={payload}
           onStateRefresh={refreshSilent}
@@ -324,7 +326,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           onIr={irA}
         />
       ) : null}
-      {!loading && direction.seccion === "material" && direction.pestana === "editor" ? (
+      {!loading && direction.pestana === "editor" ? (
         <EditorDeMaterial
           payload={payload}
           onStateRefresh={refreshSilent}
@@ -333,14 +335,14 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
         />
       ) : null}
       {/* Prototipo v42: la galería del lote con las miniaturas que dibuja el motor, paginada de 8 en 8. */}
-      {!loading && direction.seccion === "revision" && direction.pestana === "fichas" ? (
+      {!loading && direction.pestana === "fichas" ? (
         <FichasDelLote
           payload={payload}
           onIr={irA}
-          onIrAPaquetes={() => navigate(`${location.pathname}${searchFor(location.search, "revision", "paquetes")}`)}
+          onIrAPaquetes={() => navigate(`${location.pathname}${searchFor(location.search, "salida", "paquetes")}`)}
         />
       ) : null}
-      {!loading && direction.seccion === "revision" && direction.pestana === "paquetes" ? (
+      {!loading && direction.pestana === "paquetes" ? (
         <MaterialsSection
           payload={payload}
           activeTab={direction.pestana}
@@ -350,10 +352,11 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           onIr={irA}
         />
       ) : null}
-      {!loading && direction.seccion === "entrega" && direction.pestana === "traspaso" ? (
-        <DeliverySection payload={payload} latestArtifact={latestArtifact} onState={aplicarMutacion} onIr={irA} onIrAAccesos={() => navigate(`${location.pathname}${searchFor(location.search, "accesos", "canales")}`)} />
+      {!loading && direction.pestana === "traspaso" ? (
+        <DeliverySection payload={payload} latestArtifact={latestArtifact} onState={aplicarMutacion} onIr={irA} onIrAAccesos={() => navigate(`${location.pathname}${searchFor(location.search, "preparacion", "canales")}`)} />
       ) : null}
-      {!loading && direction.seccion === "entrega" && direction.pestana === "plantillas" ? <PlantillasDelEquipo /> : null}
+      {!loading && direction.pestana === "plantillas" ? <PlantillasDelEquipo /> : null}
+      {!loading && direction.pestana === "fuera" ? <AulasFueraDeSeguimiento payload={payload} onState={aplicarMutacion} /> : null}
     </section>
   );
 
