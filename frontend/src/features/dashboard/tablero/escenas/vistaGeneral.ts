@@ -13,7 +13,7 @@ import { DURACION_DEL_RECORRIDO_MS, PAUSA_EN_LA_VISTA_GENERAL_MS } from "./movim
 /** Sufijo del id de la vista general de una escena: el escenario la trata como otra escena y vuela de ella al encuadre. */
 export const MARCA_DE_VISTA_GENERAL = "~general";
 
-/** Cuánto se ve la vista general antes del vuelo al encuadre: su propio vuelo y la pausa (1,280 ms). */
+/** Cuánto se ve la vista general antes del vuelo al encuadre: su propio vuelo y la pausa (760 ms). */
 export const DURACION_DE_LA_VISTA_GENERAL_MS = DURACION_DEL_RECORRIDO_MS + PAUSA_EN_LA_VISTA_GENERAL_MS;
 
 /**

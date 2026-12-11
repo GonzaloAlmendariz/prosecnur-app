@@ -175,6 +175,9 @@ const SIN_TARJETA: UsarTarjetaDeEscena = () => null;
 const SIN_ELEGIR = (): void => undefined;
 const SIN_RESALTADOS: Readonly<Record<string, Resaltado>> = {};
 
+/** Veces que una escena se vuelve a ajustar porque un mapa cambió de forma tras su ajuste. */
+const REAJUSTES_POR_FORMA = 3;
+
 /** Una escena tiene todas sus cifras (o su causa), también las de su tarjeta de diferencias: nada sigue esperando. */
 export function escenaLista(r: EscenaResuelta, cargas: CargasDeGrupos, ficha: FuenteDeEscenas["ficha"], tarjeta: CargaDeTarjeta | null = null): boolean {
   if (tarjeta?.estado === "cargando") return false;
@@ -566,9 +569,26 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       });
     });
     el.querySelectorAll(".tb-esc-bloque").forEach((s) => ro.observe(s));
+    // Un mapa pasa su lista de debajo al lado cuando conoce su ancho, sin que cambie el tamaño de su lugar: lo ajustado
+    // con la forma anterior (filas fuera, "y 9 más") ya no vale. En vuelo se espera al aterrizaje. Con tope, porque la
+    // escala que elige el ajuste cambia el ancho que el mapa mide.
+    let reajustes = 0;
+    let espera = 0;
+    const reajustar = () => {
+      window.clearTimeout(espera);
+      if (enVuelo(el)) espera = window.setTimeout(reajustar, 120);
+      else if (reajustes < REAJUSTES_POR_FORMA) {
+        reajustes += 1;
+        ajustarFuera(el);
+      }
+    };
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(reajustar);
+    mo?.observe(el, { subtree: true, attributes: true, attributeFilter: ["data-lado", "data-compacta"] });
     return () => {
       cancelAnimationFrame(cuadro);
+      window.clearTimeout(espera);
       ro.disconnect();
+      mo?.disconnect();
     };
   }, [resuelta, cargas.porGrupo]);
 
