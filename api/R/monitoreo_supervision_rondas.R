@@ -687,13 +687,20 @@ mount_monitoreo_supervision_rondas <- function(pr) {
     plumber::pr_post("/api/monitoreo/telefonico/supervision/ronda/previa", wrap_endpoint(function(req, res, ...) {
       sid <- .monitoreo_session(req, res)
       parsed <- .monitoreo_parse_body(req)
+      corte <- .monitoreo_supervision_corte_pedido(session_get(sid), parsed$corte_id, parsed$campana, parsed$desde, parsed$hasta)
       ctx <- .monitoreo_supervision_contexto(sid)
       ctx <- .monitoreo_supervision_ctx_publico(ctx, .monitoreo_supervision_publico_pedido(ctx$cfg, parsed$publico))
       marcados <- .monitoreo_supervision_marcados_de_sesion(ctx$s)
       list(ok = TRUE, previa = .monitoreo_supervision_previa(
         ctx, porcentaje = parsed$porcentaje, agregados = parsed$agregados %||% list(),
-        marcados = .monitoreo_supervision_marcados_del_publico(ctx, .monitoreo_supervision_marcados_codigos(marcados)), semilla = parsed$semilla
+        marcados = .monitoreo_supervision_marcados_del_publico(ctx, .monitoreo_supervision_marcados_codigos(marcados)), semilla = parsed$semilla,
+        corte = corte
       ))
+    })) |>
+    # Los cortes de Material para elegir en "Nueva ronda" (monitoreo_supervision_cortes_material.R).
+    plumber::pr_get("/api/monitoreo/telefonico/supervision/cortes", wrap_endpoint(function(req, res, ...) {
+      sid <- .monitoreo_session(req, res)
+      list(ok = TRUE, cortes = .monitoreo_supervision_cortes_de_material(session_get(sid)))
     })) |>
     # ADR 0125 A3 (coordinación, 2 nov 2026): la base de supervisión la arma
     # Material, en el corte de la campaña telefónica; Monitoreo ya no escribe "Ronda N".
