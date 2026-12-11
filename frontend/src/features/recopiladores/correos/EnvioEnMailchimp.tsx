@@ -45,7 +45,7 @@ export function EnvioEnMailchimp({ campaignId, envio }: Props) {
       ) : null}
       {delEnvio && b ? <p className="rec-sync-intro">{detalleDelBorrador(delEnvio)}</p> : null}
       <p className="rec-sync-intro">
-        Los contactos se suben y el borrador de cada envío se crea en Entrega, Envío por Mailchimp, con la audiencia y el
+        Los contactos se suben y el borrador de cada envío se crea en Salida a campo, Envío por Mailchimp, con la audiencia y el
         remitente del estudio. El envío se pulsa en Mailchimp.
       </p>
       <span className="rec-mc-acciones">

@@ -11,7 +11,7 @@
 # uno solo de pregrado el miércoles 18; uno de pregrado sin fecha.
 .crono_campanas <- function() {
   list(
-    list(campaign_id = "pregrado", name = "Pregrado", actor = "Estudiantes", sends = list(
+    list(campaign_id = "pregrado", name = "Pregrado", actor = "Estudiantes", platform = "surveymonkey", sends = list(
       .crono_envio("invitacion", "2026-10-29", "todos", "Invitación"),
       .crono_envio("recordatorio", "2026-11-03", "sin_respuesta", "Recordatorio 1", "recordatorio-1"),
       .crono_envio("recordatorio", "2026-11-18", "ambos", "Recordatorio 2", "recordatorio-2"),
@@ -55,6 +55,16 @@ test_that("una fase por campaña, en su orden, con el público; alcance por día
   expect_identical(c(pre[[3]]$alcance$n_publicos, pre[[3]]$alcance$de_publicos), c(1L, 2L))
   expect_identical(m$resumen$a_algunos_publicos, 1L)
   expect_identical(m$resumen$publicos_con_envios_fechados, 2L)
+})
+
+test_that("en Mailchimp un recordatorio dice que va a quien no completó, sea cual sea la opción guardada", {
+  m <- .cmail_crono_modelo(.crono_campanas(), estudio = "E")
+  # Docentes sale por Mailchimp (la plataforma por defecto): Mailchimp no sabe quién la dejó a medias.
+  doc <- m$fases[[2]]$actividades
+  expect_identical(vapply(doc, `[[`, "", "destinatarios"),
+                   c("Destinatarios: todos", "Destinatarios: no completaron la encuesta"))
+  # Pregrado sale por SurveyMonkey: conserva su opción.
+  expect_identical(m$fases[[1]]$actividades[[2]]$destinatarios, "Destinatarios: sin respuesta")
 })
 
 test_that("un envío sin fecha queda en su fase y se avisa; una fecha ilegible también", {

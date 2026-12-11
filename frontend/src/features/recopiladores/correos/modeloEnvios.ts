@@ -15,6 +15,7 @@
 
 import {
   mailSendInvitation,
+  type MailPlatform,
   type MailSend,
   type MailSendAudience,
   type MailTemplate,
@@ -39,6 +40,26 @@ export const ROTULO_DE_AUDIENCIA: Record<MailSendAudience, string> = {
   parcial: "Respuesta parcial",
   ambos: "Sin respuesta y parcial",
 };
+
+/**
+ * En Mailchimp un recordatorio va a todo el que no completó la encuesta: Mailchimp no sabe quién la dejó a medias
+ * (decisión de Gonzalo del 2026-12-10, un solo grupo). El editor no ofrece elegir y nombra lo que pasa.
+ */
+export const NO_COMPLETARON = "No completaron la encuesta";
+
+/** A quién va un envío, dicho como lo hace su plataforma. */
+export function aQuienVa(envio: { kind: string; audience: string }, plataforma: MailPlatform | null | undefined): string {
+  if (envio.kind === "invitacion") return "Todos los contactos";
+  if (plataforma === "mailchimp") return NO_COMPLETARON;
+  return Object.prototype.hasOwnProperty.call(ROTULO_DE_AUDIENCIA, envio.audience)
+    ? ROTULO_DE_AUDIENCIA[envio.audience as MailSendAudience]
+    : ROTULO_DE_AUDIENCIA.sin_respuesta;
+}
+
+/** En Mailchimp, la única opción de un recordatorio; en SurveyMonkey, las tres de «Send To». */
+export function audienciasDeRecordatorio(plataforma: MailPlatform | null | undefined): readonly Exclude<MailSendAudience, "todos">[] {
+  return plataforma === "mailchimp" ? ["ambos"] : AUDIENCIAS_DE_RECORDATORIO;
+}
 
 /** Las opciones de «a quién» de un recordatorio (los rótulos de «Send To» de SurveyMonkey). */
 export const AUDIENCIAS_DE_RECORDATORIO: readonly Exclude<MailSendAudience, "todos">[] = ["sin_respuesta", "parcial", "ambos"];
@@ -81,19 +102,20 @@ export function puedeAgregar(envios: readonly MailSend[]): boolean {
 }
 
 /**
- * Suma un recordatorio al final, para quienes no respondieron. Sin fecha: la
- * fecha prevista la pone quien planifica, no la app.
+ * Suma un recordatorio al final, para quienes no respondieron (en Mailchimp, todo el que no completó). Sin fecha:
+ * la fecha prevista la pone quien planifica, no la app.
  */
 export function agregarRecordatorio(
   envios: readonly MailSend[],
   asuntoBase: string | null = null,
+  plataforma: MailPlatform | null = null,
 ): { envios: MailSend[]; sendId: string | null } {
   const base = conInvitacion(envios);
   if (!puedeAgregar(base)) return { envios: base, sendId: null };
   const send_id = idLocalLibre(base);
   const subject = asuntoDeRecordatorio(asuntoBase);
   const nuevo: MailSend = {
-    send_id, kind: "recordatorio", label: rotuloPorDefecto(base.length), audience: "sin_respuesta",
+    send_id, kind: "recordatorio", label: rotuloPorDefecto(base.length), audience: audienciasDeRecordatorio(plataforma)[0],
     ...(subject ? { subject } : {}),
   };
   return { envios: [...base, nuevo], sendId: send_id };

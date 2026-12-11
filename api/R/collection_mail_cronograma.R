@@ -23,6 +23,7 @@
 .CMAIL_CRONO_MESES <- c("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 .CMAIL_CRONO_AUDIENCIAS <- c(todos = "Todos", sin_respuesta = "Sin respuesta", parcial = "Respuesta parcial",
                              ambos = "Sin respuesta y parcial")
+.CMAIL_CRONO_NO_COMPLETARON <- "No completaron la encuesta"
 .CMAIL_CRONO_ALCANCES <- c(todos_los_publicos = "Envío a todos los públicos",
                            algunos_publicos = "Envío solo a algunos públicos",
                            referencia = "Calendario académico (referencial)")
@@ -87,6 +88,11 @@
     fecha <- .cmail_crono_fecha(crudo)
     audiencia <- .cmail_one(s$audience) %||% (if (identical(.cmail_one(s$kind), "invitacion")) "todos" else "sin_respuesta")
     rotulo_aud <- .CMAIL_CRONO_AUDIENCIAS[audiencia]
+    # En Mailchimp un recordatorio va a todo el que no completó: no sabe quién la dejó a medias (decisión de
+    # Gonzalo del 2026-12-10, un solo grupo). Se nombra lo que hace, no la opción guardada.
+    if (!is.na(rotulo_aud) && !identical(audiencia, "todos") && identical(.cmail_platform_of(campana), "mailchimp")) {
+      rotulo_aud <- .CMAIL_CRONO_NO_COMPLETARON
+    }
     if (is.na(rotulo_aud)) {
       stop_api(409, "E_MAIL_CRONOGRAMA_AUDIENCIA", "Un envío guardado tiene una audiencia que el cronograma no conoce.",
                details = list(campaign_id = .cmail_one(campana$campaign_id), send_id = .cmail_one(s$send_id),

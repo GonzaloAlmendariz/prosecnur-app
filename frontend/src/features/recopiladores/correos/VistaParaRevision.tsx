@@ -1,4 +1,5 @@
-// «Vista para revisión» (L9) dentro de Exportar: elige de 1 a 6 campañas y arma
+// "Para el cliente: vista para revisión" (L9) y "Para el archivo del estudio" (textos en Word) dentro de Exportar,
+// agrupados por a quién va cada salida (M5, 2026-12-10). La vista: elige de 1 a 6 campañas y arma
 // un HTML con sus correos lado a lado, en computadora y en celular, para mandar
 // a quien los aprueba. Para comparar dos propuestas se duplica la campaña.
 //
@@ -27,6 +28,7 @@ const ENVIOS: readonly { valor: MailRevisionEnvio; rotulo: string }[] = [
   { valor: "primero", rotulo: "Primer correo" },
   { valor: "recordatorio", rotulo: "Recordatorio" },
   { valor: "ultimo", rotulo: "Último recordatorio" },
+  { valor: "todos", rotulo: "Todos los envíos" },
 ];
 
 type Props = {
@@ -73,8 +75,8 @@ export function VistaParaRevision({ campana, generacion, onPedir }: Props) {
 
   return (
     <section className="rec-exp-revision" aria-labelledby={`${id}-titulo`}>
-      <h3 id={`${id}-titulo`} className="rec-exp-revision-titulo"><Eye size={14} aria-hidden /> Vista para revisión</h3>
-      <p className="rec-exp-revision-ayuda">Los correos lado a lado, en computadora y celular, en un solo archivo.</p>
+      <h3 id={`${id}-titulo`} className="rec-exp-revision-titulo"><Eye size={14} aria-hidden /> Para el cliente: vista para revisión</h3>
+      <p className="rec-exp-revision-ayuda">Los correos lado a lado, en computadora y celular, en un solo archivo para adjuntarlo.</p>
       <ul className="rec-exp-revision-lista">
         {campanas.map((c) => {
           const marcada = elegidas.includes(c.campaign_id);
@@ -110,6 +112,7 @@ export function VistaParaRevision({ campana, generacion, onPedir }: Props) {
           {`Armar la vista (${elegidas.length})`}
         </PulsoButton>
       </div>
+      <h3 className="rec-exp-revision-titulo"><FileText size={14} aria-hidden /> Para el archivo del estudio</h3>
       <div className="rec-exp-revision-acciones">
         <PulsoButton variant="secondary" size="sm" disabled={!elegidas.length || enCurso} onClick={armarWord}>
           <FileText size={14} aria-hidden /> Textos en Word

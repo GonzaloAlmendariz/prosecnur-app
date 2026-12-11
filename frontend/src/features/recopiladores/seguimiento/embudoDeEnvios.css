@@ -1,0 +1,31 @@
+/* Seguimiento de una campaña de correo: embudo por envío (EmbudoDeEnvios.tsx). */
+.rec-embudo { margin-top: var(--pulso-space-4); }
+.rec-embudo-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rec-embudo-fila {
+  display: grid;
+  grid-template-columns: minmax(160px, 200px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-3) 0;
+  border-top: 1px solid var(--pulso-border);
+}
+.rec-embudo-fila:first-child { border-top: 0; padding-top: 0; }
+.rec-embudo-envio { display: flex; flex-direction: column; min-width: 0; }
+.rec-embudo-envio strong { font-weight: 600; color: var(--pulso-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-embudo-envio small { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
+.rec-embudo-pasos {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pulso-space-3);
+}
+.rec-embudo-paso { display: grid; grid-template-rows: auto 8px auto; gap: 4px; min-width: 0; }
+.rec-embudo-rotulo { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
+.rec-embudo-pista { height: 8px; border-radius: 4px; background: var(--pulso-surface-2); overflow: hidden; }
+.rec-embudo-pista > i { display: block; height: 100%; border-radius: inherit; background: var(--pulso-primary); }
+.rec-embudo-paso.is-respondieron .rec-embudo-pista > i { background: var(--pulso-success-fg); }
+.rec-embudo-cifra { font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.rec-embudo-cifra small { color: var(--pulso-text-muted); }
+.rec-embudo-sin { margin: 0; color: var(--pulso-text-muted); }
+.rec-embudo-nota { margin: var(--pulso-space-3) 0 0; color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
+@media (max-width: 1100px) {
+  .rec-embudo-pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
