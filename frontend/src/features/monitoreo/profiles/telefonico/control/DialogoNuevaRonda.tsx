@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalPropio } from "../../../../../components/salidaDeModal";
-import { Loader2, Plus, X } from "../../../../../vendor/lucide-react";
+import { Check, Loader2, Plus, X } from "../../../../../vendor/lucide-react";
 import { rangoDeFechas } from "../../../../../lib/formatoFecha";
 import { esDelPublico } from "./supervisionPorPublico";
 import {
@@ -27,12 +27,19 @@ function n(valor: number) {
   return formatoConteo(valor);
 }
 
-/** ¿La fecha de la encuesta (AAAA-MM-DD al inicio) cae en el corte? Sin fecha legible, se deja pasar. */
+/** La fecha de la encuesta en AAAA-MM-DD, leída como el motor (`.monitoreo_supervision_fechas`: ISO o dd/mm/aaaa). */
+export function diaDeLaEncuesta(fecha: string): string | null {
+  const texto = fecha.trim().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+  const dmy = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);
+  return dmy ? `${dmy[3]}-${dmy[2]}-${dmy[1]}` : null;
+}
+
+/** ¿La encuesta cae en el corte? Sin fecha legible, el motor la deja fuera del corte, así que aquí también. */
 function dentroDelCorte(fecha: string, corte: CorteDeMaterial | null) {
   if (!corte) return true;
-  const dia = fecha.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return true;
-  return dia >= corte.desde && dia <= corte.hasta;
+  const dia = diaDeLaEncuesta(fecha);
+  return dia != null && dia >= corte.desde && dia <= corte.hasta;
 }
 
 const claveDelCorte = (corte: CorteElegido | null) => (corte ? `${corte.campana}|${corte.id}` : "");
@@ -89,8 +96,12 @@ export function DialogoNuevaRonda({
   const [agregados, setAgregados] = useState<string[]>([]);
   const [envio, setEnvio] = useState<{ guardando: boolean; error: string }>({ guardando: false, error: "" });
   const [vista, setVista] = useState<{ cargando: boolean; previa: PreviaDeRonda | null; error: string }>({ cargando: true, previa: null, error: "" });
-  const [cortes, setCortes] = useState<CorteDeMaterial[]>([]);
+  // null mientras se leen: con un corte pedido, no se genera nada hasta saber si existe.
+  const [cortes, setCortes] = useState<CorteDeMaterial[] | null>(null);
   const [claveCorte, setClaveCorte] = useState(claveDelCorte(corteInicial));
+  // El usuario eligió las encuestas a mano: el corte que pidió la dirección ya no manda.
+  const [encuestasElegidas, setEncuestasElegidas] = useState(false);
+  const elegirEncuestas = (clave: string) => { setEncuestasElegidas(true); setClaveCorte(clave); };
 
   // Los cortes de Material; sin ellos (o si no se pueden leer) la ronda sale de todas las efectivas nuevas.
   useEffect(() => {
@@ -102,17 +113,20 @@ export function DialogoNuevaRonda({
     return () => control.abort();
   }, []);
   const delPublico = useMemo(
-    () => (publico ? cortes.filter((k) => !k.publico || esDelPublico(k.publico, publico) || (publicoId ? esDelPublico(k.publico, publicoId) : false)) : cortes),
+    () => (cortes == null ? [] : publico ? cortes.filter((k) => !k.publico || esDelPublico(k.publico, publico) || (publicoId ? esDelPublico(k.publico, publicoId) : false)) : cortes),
     [cortes, publico, publicoId],
   );
   const corte = delPublico.find((k) => claveDelCorte(k) === claveCorte) ?? null;
   const elegido: CorteElegido | null = corte ? { id: corte.id, campana: corte.campana } : null;
+  // El corte que pidió Material todavía no se resolvió (o no está): la ronda no sale de todas las efectivas en su lugar.
+  const corteEnEspera = Boolean(corteInicial) && !encuestasElegidas && !corte;
+  const corteNoEncontrado = corteEnEspera && cortes != null;
 
   const disponibles = useMemo(() => base.filter((caso) => caso.ronda == null && dentroDelCorte(caso.fechaKobo, corte)), [base, corte]);
   const porcentajeValido = porcentaje >= 1 && porcentaje <= 100;
   const claveAgregados = agregados.join("|");
   useEffect(() => {
-    if (!porcentajeValido) return undefined;
+    if (!porcentajeValido || corteEnEspera) return undefined;
     const control = new AbortController();
     setVista((actual) => ({ ...actual, cargando: true, error: "" }));
     const espera = setTimeout(() => {
@@ -129,7 +143,7 @@ export function DialogoNuevaRonda({
       clearTimeout(espera);
       control.abort();
     };
-  }, [porcentaje, porcentajeValido, claveAgregados, publico, corte]);
+  }, [porcentaje, porcentajeValido, claveAgregados, publico, corte, corteEnEspera]);
   const previa = vista.previa;
   // Sin búsqueda se ven las primeras disponibles: elegir un caso no exige saber su código.
   const encontrados = useMemo(() => {
@@ -170,11 +184,17 @@ export function DialogoNuevaRonda({
         </header>
         <div className="mon-sup-dialogo-cuerpo">
           <Paso numero={1} titulo="Encuestas de la ronda">
-            {delPublico.length ? (
+            {corteEnEspera ? (
+              corteNoEncontrado
+                ? <NotaDelModo tono="error" estado>El corte que se pidió desde Material no está entre los cortes de este público. Elige las encuestas de la ronda.</NotaDelModo>
+                : <p className="mon-sup-pendiente" role="status"><Loader2 size={13} className="pulso-spin" /> Leyendo los cortes de Material</p>
+            ) : null}
+            {delPublico.length || corteNoEncontrado ? (
               <div className="mon-sup-cortes" role="radiogroup" aria-label="Encuestas de la ronda">
                 <label className="mon-sup-corte-opcion">
-                  <input type="radio" name="mon-sup-corte" checked={!corte} onChange={() => setClaveCorte("")} />
+                  <input type="radio" name="mon-sup-corte" checked={!corte && !corteEnEspera} onChange={() => elegirEncuestas("")} />
                   <span><b>Todas las efectivas nuevas</b><em>desde la última ronda</em></span>
+                  <Check size={14} className="mon-sup-corte-check" aria-hidden />
                 </label>
                 {delPublico.map((k) => (
                   <label key={claveDelCorte(k)} className="mon-sup-corte-opcion">
@@ -183,12 +203,13 @@ export function DialogoNuevaRonda({
                       name="mon-sup-corte"
                       checked={claveDelCorte(k) === claveCorte}
                       disabled={k.ronda != null}
-                      onChange={() => setClaveCorte(claveDelCorte(k))}
+                      onChange={() => elegirEncuestas(claveDelCorte(k))}
                     />
                     <span>
                       <b>Corte del {rangoDeFechas(k.desde, k.hasta)}</b>
                       <em>{k.ronda != null ? `ya tiene la Ronda ${n(k.ronda)}` : k.campanaNombre || k.campana}</em>
                     </span>
+                    <Check size={14} className="mon-sup-corte-check" aria-hidden />
                   </label>
                 ))}
               </div>
@@ -296,7 +317,7 @@ export function DialogoNuevaRonda({
           <button
             type="button"
             className="mon-insumos-boton is-primario"
-            disabled={envio.guardando || !porcentajeValido}
+            disabled={envio.guardando || !porcentajeValido || corteEnEspera}
             onClick={() => { void generar(); }}
           >
             {envio.guardando ? <Loader2 size={14} className="pulso-spin" /> : null}

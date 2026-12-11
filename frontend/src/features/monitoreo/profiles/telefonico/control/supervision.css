@@ -922,14 +922,39 @@
   gap: 4px;
 }
 
+/* Cada opción es una tarjeta elegible: sin el círculo de radio nativo; la elegida lleva el borde y el tinte del
+ * módulo y un check. El input queda para el teclado y el lector de pantalla. */
 .mon-sup-corte-opcion {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
-  padding: 6px var(--pulso-space-2);
+  min-height: 36px;
+  padding: 6px var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
   border-radius: 10px;
+  background: var(--pulso-surface);
   cursor: pointer;
+  transition: border-color var(--motion-dur-fast) ease, background var(--motion-dur-fast) ease;
+}
+
+.mon-sup-corte-opcion > input,
+.mon-sup-corte-opcion > input:disabled {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  appearance: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mon-sup-corte-opcion:hover {
+  border-color: var(--pulso-border-strong);
 }
 
 .mon-sup-corte-opcion:has(input:checked) {
@@ -937,9 +962,26 @@
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 6%, var(--pulso-surface));
 }
 
+.mon-sup-corte-opcion:has(input:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
 .mon-sup-corte-opcion:has(input:disabled) {
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+.mon-sup-corte-check {
+  flex: none;
+  margin-left: auto;
+  color: var(--module-accent, var(--pulso-primary));
+  opacity: 0;
+  transition: opacity var(--motion-dur-fast) ease;
+}
+
+.mon-sup-corte-opcion:has(input:checked) .mon-sup-corte-check {
+  opacity: 1;
 }
 
 .mon-sup-corte-opcion > span {
