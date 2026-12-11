@@ -2051,6 +2051,7 @@ export default function AulasMonitoreoPage() {
           ocupado: busy,
           importarPlan: () => { void importPlan(); },
           recargar: () => { void loadView(seccionActiva, true, true); },
+          onEstado: (next) => { setState(next); void loadView(seccionActiva, true, true); },
           operaciones: operacionesDelPlan,
           comoMide: comoMideDelEstudio,
           criterioDeEfectiva: criterioDeEfectivaDelEstudio,

@@ -344,6 +344,16 @@
 
 .acr-in-barra > .mon-acr-source-status-strip {
   flex: 1 1 100%;
+  /* Fila, no grilla: la regla base reparte la franja en dos columnas fijas y el botón caía en medio de la
+   * cabecera de Fuentes. Así queda como en los demás modos, contra el borde derecho. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.acr-in-barra > .mon-acr-source-status-strip > .pulso-button {
+  margin-left: auto;
 }
 
 /* «Conectar fuente» anclado al borde derecho: iba pegado a los chips, que cambian

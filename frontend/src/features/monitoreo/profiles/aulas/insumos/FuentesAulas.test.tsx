@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 
 import type { MonitoreoAulasConfig, MonitoreoAulasDashboard, MonitoreoSource } from "../../../../../api/monitoreo";
 import { construirFuentes, fechaCorta, readinessDeFuentes } from "./fuentesModelo";
@@ -109,18 +110,20 @@ describe("construirFuentes", () => {
 
 describe("FuentesAulas", () => {
   it("publica su marca, declara superficies y no tiene botones que escriban en un Sheets", () => {
-    const html = renderToStaticMarkup(<FuentesAulas dashboard={tablero()} cargando={false} contexto={contexto} />);
+    const html = renderToStaticMarkup(<MemoryRouter><FuentesAulas dashboard={tablero()} cargando={false} contexto={contexto} /></MemoryRouter>);
     expect(html).toContain('data-audit-ready="monitoreo-aulas-insumos-fuentes"');
     expect(html).toContain('data-qa-geometry-group="aulas-insumos-fuentes"');
     expect(html).toContain("Fuentes del estudio");
     expect(html).toContain("Última lectura del libro");
     expect(html).toContain("Respuestas unidas a su curso-horario");
     expect(html).not.toMatch(/Publicar/);
+    // El formulario del aula se conecta desde aquí, como en los demás modos.
+    expect(html).toContain("Conectar fuente");
     expect(readinessDeFuentes(true)).toBe("false");
   });
 
   it("sin libro, el recibo y el libro publican su vacío legítimo", () => {
-    const html = renderToStaticMarkup(<FuentesAulas dashboard={null} cargando={false} contexto={contexto} />);
+    const html = renderToStaticMarkup(<MemoryRouter><FuentesAulas dashboard={null} cargando={false} contexto={contexto} /></MemoryRouter>);
     expect(html.match(/data-qa-geometry-empty="legitimo"/g)?.length).toBe(2);
   });
 });
