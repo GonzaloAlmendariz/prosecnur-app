@@ -41,8 +41,11 @@ export type DistritoRevision = {
   distrito: string;
   titulares: number;
   reemplazos: number;
+  /** UMP que hay que mirar antes de campo (avisos y errores): el mismo criterio que "Por revisar" de la lista. */
   observaciones: number;
   errores: number;
+  /** UMP con una nota que no frena la ruta (atípica por tamaño). */
+  notas: number;
 };
 
 export type RevisionMarco = {
@@ -186,7 +189,7 @@ export function revisarSeleccion(titulares: readonly SelectedBlock[], reemplazos
 
   const distritos = new Map<string, DistritoRevision>();
   const fila = (nombre: string) => {
-    const actual = distritos.get(nombre) ?? { distrito: nombre, titulares: 0, reemplazos: 0, observaciones: 0, errores: 0 };
+    const actual = distritos.get(nombre) ?? { distrito: nombre, titulares: 0, reemplazos: 0, observaciones: 0, errores: 0, notas: 0 };
     distritos.set(nombre, actual);
     return actual;
   };
@@ -194,7 +197,10 @@ export function revisarSeleccion(titulares: readonly SelectedBlock[], reemplazos
   for (const r of reemplazos) fila(r.distrito).reemplazos += 1;
   for (const g of lista) for (const u of g.umps) {
     const d = fila(u.distrito);
-    d.observaciones += 1;
+    // Una nota (tono info) no pone la ruta "por revisar": la lista de rutas y el
+    // veredicto ya la excluían y la tabla decía "1 por revisar" junto a "Por revisar, 0".
+    if (g.tono === "info") d.notas += 1;
+    else d.observaciones += 1;
     if (g.tono === "error") d.errores += 1;
   }
 
@@ -202,7 +208,7 @@ export function revisarSeleccion(titulares: readonly SelectedBlock[], reemplazos
     grupos: lista,
     conteo,
     porRevisar: marcadas.size,
-    distritos: [...distritos.values()].sort((a, b) => b.errores - a.errores || b.observaciones - a.observaciones || a.distrito.localeCompare(b.distrito, "es")),
+    distritos: [...distritos.values()].sort((a, b) => b.errores - a.errores || b.observaciones - a.observaciones || b.notas - a.notas || a.distrito.localeCompare(b.distrito, "es")),
     viviendasTitulares: titulares.map((b) => numero(b.viviendas)),
     viviendasReemplazos: reemplazos.map((r) => numero(r.viviendas)),
     entrevistasPorRuta: moda(titulares.map((b) => numero(b.entrevistas))) || 0,

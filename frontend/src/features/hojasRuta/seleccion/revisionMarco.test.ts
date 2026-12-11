@@ -59,7 +59,7 @@ describe("revisarSeleccion con Ate (acnur_acg)", () => {
   test("cuenta por tono, por distrito y la referencia de 8 entrevistas por ruta", () => {
     expect(revision.conteo).toEqual({ error: 1, aviso: 2, info: 1 });
     expect(revision.porRevisar).toBe(3);
-    expect(revision.distritos).toEqual([{ distrito: "ATE", titulares: 25, reemplazos: 25, observaciones: 4, errores: 1 }]);
+    expect(revision.distritos).toEqual([{ distrito: "ATE", titulares: 25, reemplazos: 25, observaciones: 3, errores: 1, notas: 1 }]);
     expect(revision.entrevistasPorRuta).toBe(8);
     expect(grupo("titular-sin-reemplazo")).toBeUndefined();
   });

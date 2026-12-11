@@ -34,8 +34,8 @@ const COLUMNAS: readonly PulsoTableColumna<DistritoRevision>[] = [
     ancho: 96,
     celda: (d) => (
       <EstadoChip
-        label={d.errores ? `${formatoConteo(d.errores)} por corregir` : d.observaciones ? `${formatoConteo(d.observaciones)} por revisar` : "Lista"}
-        tone={d.errores ? "danger" : d.observaciones ? "warn" : "success"}
+        label={d.errores ? `${formatoConteo(d.errores)} por corregir` : d.observaciones ? `${formatoConteo(d.observaciones)} por revisar` : d.notas ? ESTADO.info.texto : "Lista"}
+        tone={d.errores ? "danger" : d.observaciones ? "warn" : d.notas ? "info" : "success"}
       />
     ),
     valor: (d) => d.errores * 1000 + d.observaciones,
