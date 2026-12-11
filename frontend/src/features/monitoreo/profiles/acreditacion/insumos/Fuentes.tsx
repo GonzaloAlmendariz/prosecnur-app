@@ -21,7 +21,7 @@ import { useResumenDelCorte } from "../navegacion/resumenDelCorte";
 import type { AcreditacionCollectorRow } from "../AcreditacionSourcesModel";
 import { canalDeFuente, publicosDelMapa } from "./publicosModelo";
 import { useEstadoDeCuotas } from "./useEstadoDeCuotas";
-import { canalSegunMaterial, firmaDeRecopiladores, publicosParaElegir, fuentesPorPublico, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, type FuenteDelMaestro, type RecopiladorDelDetalle } from "./fuentesModelo";
+import { canalSegunMaterial, firmaDeRecopiladores, publicosParaElegir, fuentesPorPublico, publicoConPadronCompartido, recopiladoresDeLaFuente, TODOS_LOS_PUBLICOS, rutaDeCanalesEnMaterial, type FuenteDelMaestro, type RecopiladorDelDetalle } from "./fuentesModelo";
 import "../avance/avance.css";
 import "../control/casos/porResolver.css";
 import "../control/casos/personas.css";
@@ -142,7 +142,7 @@ function PublicoYCanal({ elegida, unidades, publicos, onCambiarPublico, enlaceDe
   onCambiarPublico?: PropsDeVista["onCambiarPublico"];
   enlaceDeCanales?: PropsDeVista["enlaceDeCanales"];
 }) {
-  const actual = elegida.publico === "Sin público" ? "" : elegida.publico;
+  const actual = elegida.publico === "Sin público" || elegida.publico === TODOS_LOS_PUBLICOS ? "" : elegida.publico;
   const [publico, setPublico] = useState(actual);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -278,7 +278,7 @@ export function FuentesVista({ sources, borrador, totales, foco, onElegir, onInc
         {grupos.map((grupo) => (
           <section key={grupo.publico} className="acr-in-grupo" aria-label={`Fuentes de ${grupo.publico}`}>
             <h4 className="acr-in-grupo-rotulo">{grupo.publico} <span className="acr-av-num">{fmt(grupo.fuentes.length)}</span></h4>
-            {grupo.publico !== "Sin público" && !grupo.fuentes.some((item) => item.papel === "padron") ? (
+            {grupo.publico !== "Sin público" && grupo.publico !== TODOS_LOS_PUBLICOS && !grupo.fuentes.some((item) => item.papel === "padron") && !publicoConPadronCompartido(grupo.publico, sources) ? (
               <TarjetaDeConexion
                 clave={`sin-padron-${grupo.publico}`}
                 icono={UsersRound}
