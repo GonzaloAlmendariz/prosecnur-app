@@ -67,7 +67,9 @@ function estadoDeFuente(item: FuenteDelMaestro): { texto: string; tono: ChromeSt
 function datosDeFuente(item: FuenteDelMaestro, unidades: readonly MonitoreoActorUnit[]): DatoDeConexion[] {
   const { fuente } = item;
   const datos: DatoDeConexion[] = [
-    { rotulo: item.papel === "padron" ? "Personas" : "Filas leídas", valor: item.filas == null ? "Sin contar" : fmt(item.filas), cifra: item.filas != null },
+    // Una encuesta muestra sus respuestas: con Kobo cada versión del formulario es otra tarjeta del público, con
+    // su propia cifra y su llave, sin tabla de recopiladores (eso solo existe en SurveyMonkey).
+    { rotulo: item.papel === "padron" ? "Personas" : item.papel === "respuestas" ? "Respuestas" : "Filas leídas", valor: item.filas == null ? "Sin contar" : fmt(item.filas), cifra: item.filas != null },
     { rotulo: "Última lectura", valor: item.ultimaLectura ? corteCorto(item.ultimaLectura) : "Sin leer", tono: item.ultimaLectura ? undefined : "aviso" },
   ];
   if (item.papel === "respuestas") {
