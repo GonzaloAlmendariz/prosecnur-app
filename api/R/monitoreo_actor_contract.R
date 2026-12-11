@@ -100,8 +100,11 @@
   normalized
 }
 
+# Igual que `esCanalTelefonico` del frente (canales.ts): "Telefónico", "Teléfono" o
+# "Telefónica" son el mismo canal. Antes solo valía "telefonico" y una fuente
+# declarada "Teléfono" dejaba vacío el telefónico del multiactor que el frente sí mostraba.
 .monitoreo_source_channel_is_phone <- function(channel = "") {
-  identical(.monitoreo_text_key(.monitoreo_scalar(channel, "")), "telefonico")
+  grepl("telefon", .monitoreo_text_key(.monitoreo_scalar(channel, "")), fixed = TRUE)
 }
 
 .monitoreo_source_rows_enabled <- function(data = NULL, sources = list()) {

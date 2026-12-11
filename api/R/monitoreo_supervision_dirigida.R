@@ -106,7 +106,7 @@
   quien <- ifelse(sin_envio | !nzchar(enumerador), txt("Responsable"), enumerador)
   quien[tolower(quien) %in% .MONITOREO_SIN_RESPONSABLE] <- "Sin enumerador"
   out <- data.frame(
-    CodPulso = cod, proGres = txt("proGres"), Enumerador = quien, `Categoría` = rep("", length(cod)),
+    CodPulso = cod, proGres = txt("proGres"), Enumerador = quien, `Categoría` = txt("Público"),
     `Fecha Kobo` = txt("Fecha Kobo"), `Response ID` = txt("Response ID"), Corta = rep(FALSE, length(cod)),
     `Sin envío` = sin_envio, check.names = FALSE, stringsAsFactors = FALSE
   )
@@ -395,7 +395,9 @@ monitoreo_supervision_corte_invalidate <- function(sid = NULL) {
   filas <- .monitoreo_supervision_bloques_del_dashboard(sid, s, derived)
   origen <- if (is.null(filas)) "rehecho" else paste0("dashboard:", filas$scope)
   if (is.null(filas)) {
-    bloques <- .monitoreo_report_phone_blocks(data, cfg$monitoreo_profile %||% list(), cfg)
+    # En el multiactor, los bloques telefónicos salen solo de los públicos con canal telefónico (como en su reporte).
+    perfil <- cfg$monitoreo_profile %||% list()
+    bloques <- .monitoreo_report_phone_blocks(.monitoreo_report_phone_scope_data(data, perfil, cfg), perfil, cfg)
     de <- function(id) {
       b <- Filter(function(x) identical(x$id, id), bloques)
       if (length(b)) b[[1]]$rows else list()
@@ -404,7 +406,7 @@ monitoreo_supervision_corte_invalidate <- function(sid = NULL) {
   }
   base <- .monitoreo_supervision_df(filas$base, c(.MONITOREO_SUPERVISION_CASO_BASE, "Corta"))
   base$Corta <- .monitoreo_supervision_es_si(base$Corta)
-  disc <- .monitoreo_supervision_df(filas$disc, c("Sentido", "CodPulso", "proGres", "Responsable", "Fecha Kobo", "Enumerador Kobo", "Response ID"))
+  disc <- .monitoreo_supervision_df(filas$disc, c("Sentido", "CodPulso", "proGres", "Responsable", "Fecha Kobo", "Enumerador Kobo", "Response ID", "Público"))
   truncado <- nrow(disc) >= .MONITOREO_DISCREPANCIAS_MAX_FILAS
   avisos <- if (truncado) {
     sprintf("La lista de discrepancias llegó a su tope de %d filas: puede haber efectivas sin envío que no entren como sospechosas.",
@@ -423,7 +425,8 @@ monitoreo_supervision_corte_invalidate <- function(sid = NULL) {
   pct <- if (is.null(porcentaje)) .MONITOREO_SUPERVISION_PORCENTAJE_DEFECTO else porcentaje
   ronda <- .monitoreo_supervision_ronda_nueva(ctx$base, ctx$rondas, ctx$cfg, porcentaje = pct, agregados = agregados,
                                               semilla = semilla, externos = ctx$externos, marcados = marcados,
-                                              externos_truncados = isTRUE(ctx$truncado))
+                                              externos_truncados = isTRUE(ctx$truncado),
+                                              numero = length(ctx$rondas_todas %||% ctx$rondas) + 1L)
   conteo <- .monitoreo_supervision_conteo_motivos(ronda$casos)
   list(
     numero = ronda$numero, porcentaje = ronda$porcentaje, universo = ronda$universo, tamano = ronda$cantidad,

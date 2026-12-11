@@ -88,6 +88,8 @@
       # El corte de Material del que salió la ronda (etapa 6); vacío en las rondas sin corte.
       corte_id = .monitoreo_scalar(r$corte_id, ""), corte_campana = .monitoreo_scalar(r$corte_campana, ""),
       corte_desde = .monitoreo_scalar(r$corte_desde, ""), corte_hasta = .monitoreo_scalar(r$corte_hasta, ""),
+      # Multiactor: el público de la ronda (su Actor); vacío en el telefónico.
+      publico = .monitoreo_scalar(r$publico, ""),
       publicada = if (is.list(r$publicada) && length(r$publicada)) list(
         en = .monitoreo_scalar(r$publicada$en, ""),
         spreadsheet_id = .monitoreo_scalar(r$publicada$spreadsheet_id, ""),
@@ -223,7 +225,7 @@
                       Cortas = integer(0), `Sin envío` = integer(0), Marcados = integer(0), `Sospecha sin motivo` = integer(0),
                       `Al azar` = integer(0),
                       `Publicada en` = character(0),
-                      `Publicada el` = character(0), Lectura = character(0), `Leída el` = character(0), `Campaña` = character(0),
+                      `Publicada el` = character(0), Lectura = character(0), `Leída el` = character(0), `Campaña` = character(0), `Público` = character(0),
                       check.names = FALSE, stringsAsFactors = FALSE))
   }
   do.call(rbind, lapply(rondas, function(r) {
@@ -244,6 +246,7 @@
       `Leída el` = if (is.list(r$resultados)) r$resultados$leido_el else "",
       # La campaña telefónica del corte, para que "Ir a Material" abra la suya cuando hay varias ("" si no la trae).
       `Campaña` = .monitoreo_scalar(r$corte_campana, ""),
+      `Público` = .monitoreo_scalar(r$publico, ""),
       check.names = FALSE, stringsAsFactors = FALSE
     )
   }))
@@ -385,8 +388,9 @@
 .monitoreo_supervision_ronda_nueva <- function(base, guardadas, cfg = list(), porcentaje = NULL, agregados = character(0),
                                                semilla = NULL, ahora = .monitoreo_now_iso(), externos = NULL,
                                                marcados = character(0), tal_cual = FALSE, externos_truncados = FALSE,
-                                               corte = NULL) {
-  numero <- length(guardadas) + 1L
+                                               corte = NULL, numero = NULL) {
+  # `numero`: el que sigue entre TODAS las rondas; en el multiactor `guardadas` son solo las del público.
+  numero <- .monitoreo_int(numero, length(guardadas) + 1L)
   limpiar <- function(x) {
     x <- unique(trimws(.monitoreo_chr_vec(x)))
     x[nzchar(x)]
@@ -439,7 +443,10 @@
   casos <- seleccion$casos
   if (!nrow(casos)) {
     stop_api(409, "E_MONITOREO_SUPERVISION_SIN_NUEVAS",
-             sprintf("No hay efectivas nuevas desde la Ronda %d ni casos sospechosos o marcados: la Ronda %d quedaría vacía.", numero - 1L, numero),
+             if (length(guardadas)) {
+               sprintf("No hay efectivas nuevas desde la Ronda %d ni casos sospechosos o marcados: la Ronda %d quedaría vacía.",
+                       guardadas[[length(guardadas)]]$numero, numero)
+             } else sprintf("No hay efectivas ni casos sospechosos o marcados: la Ronda %d quedaría vacía.", numero),
              list(universo = nrow(universo)))
   }
   casos <- cbind(N = seq_len(nrow(casos)), casos[, .MONITOREO_SUPERVISION_CASO_COLS[-1], drop = FALSE])
@@ -644,16 +651,29 @@ mount_monitoreo_supervision_rondas <- function(pr) {
       # Etapa 6 (ADR 0155 §2): la selección de un corte de Material, solo sobre sus encuestas.
       corte <- .monitoreo_supervision_corte_pedido(session_get(sid), parsed$corte_id, parsed$campana, parsed$desde, parsed$hasta)
       ctx <- .monitoreo_supervision_contexto(sid)
+      # Multiactor: la ronda sale de un público telefónico (monitoreo_supervision_publico.R).
+      ctx <- .monitoreo_supervision_ctx_publico(ctx, .monitoreo_supervision_publico_pedido(ctx$cfg, parsed$publico))
       marcados <- .monitoreo_supervision_marcados_de_sesion(ctx$s)
+      tal_cual <- .monitoreo_bool(parsed$tal_cual, FALSE) && is.null(corte) && !length(parsed$agregados)
+      # La Ronda 1 sin guardar del multiactor se sorteó sobre todas las efectivas: se rehace igual y se filtra.
+      virtual_del_publico <- tal_cual && !is.null(ctx$publico) && !length(ctx$rondas_todas)
       ronda <- .monitoreo_supervision_ronda_nueva(
-        ctx$base, ctx$rondas, ctx$cfg,
+        if (virtual_del_publico) ctx$base_todas else ctx$base, ctx$rondas, ctx$cfg,
         porcentaje = parsed$porcentaje, agregados = parsed$agregados %||% list(), semilla = parsed$semilla,
         externos = ctx$externos, marcados = .monitoreo_supervision_marcados_codigos(marcados),
-        tal_cual = .monitoreo_bool(parsed$tal_cual, FALSE), externos_truncados = ctx$truncado, corte = corte
+        tal_cual = tal_cual, externos_truncados = ctx$truncado, corte = corte,
+        numero = length(ctx$rondas_todas %||% ctx$rondas) + 1L
       )
+      if (virtual_del_publico) ronda <- .monitoreo_supervision_virtual_del_publico(ronda, ctx$publico, ctx$base)
+      if (!is.null(ctx$publico)) {
+        ronda$publico <- ctx$publico$actor
+        if (!nzchar(.monitoreo_scalar(ronda$corte_campana, ""))) {
+          ronda$corte_campana <- .monitoreo_supervision_campana_del_publico(ctx$s, ctx$publico)
+        }
+      }
       avisos <- c(ctx$avisos, ronda$avisos %||% character(0))
       ronda$avisos <- NULL
-      rondas <- .monitoreo_supervision_guardar_rondas(sid, c(ctx$rondas, list(ronda)))
+      rondas <- .monitoreo_supervision_guardar_rondas(sid, c(ctx$rondas_todas %||% ctx$rondas, list(ronda)))
       # Los marcados que entraron (o que ya salieron en otra ronda) dejan la lista.
       consumo <- .monitoreo_supervision_marcados_consumir(marcados, rondas)
       if (length(consumo$consumidos)) .monitoreo_supervision_marcados_guardar(sid, consumo$quedan)
@@ -668,6 +688,7 @@ mount_monitoreo_supervision_rondas <- function(pr) {
       sid <- .monitoreo_session(req, res)
       parsed <- .monitoreo_parse_body(req)
       ctx <- .monitoreo_supervision_contexto(sid)
+      ctx <- .monitoreo_supervision_ctx_publico(ctx, .monitoreo_supervision_publico_pedido(ctx$cfg, parsed$publico))
       marcados <- .monitoreo_supervision_marcados_de_sesion(ctx$s)
       list(ok = TRUE, previa = .monitoreo_supervision_previa(
         ctx, porcentaje = parsed$porcentaje, agregados = parsed$agregados %||% list(),
@@ -675,11 +696,12 @@ mount_monitoreo_supervision_rondas <- function(pr) {
       ))
     })) |>
     # ADR 0125 A3 (coordinación, 2 nov 2026): la base de supervisión la arma
-    # Material por lote, en su propio documento; Monitoreo ya no escribe «Ronda N».
+    # Material, en el corte de la campaña telefónica; Monitoreo ya no escribe "Ronda N".
+    # Sin Material, la pestaña "Ronda N" se arma a mano en la hoja de supervisión conectada.
     plumber::pr_post("/api/monitoreo/telefonico/supervision/ronda/publicar", wrap_endpoint(function(req, res, ...) {
       stop_api(409, "E_MONITOREO_SUPERVISION_EN_MATERIAL",
-               paste("La base de supervisión se arma en Material: abre la campaña de supervisión del lote",
-                     "(supervision.ronda-N) y construye su documento. Monitoreo lee los resultados de ahí."))
+               paste("La base de supervisión se arma en Material, en los cortes de supervisión de la campaña telefónica.",
+                     "Sin Material, arma la pestaña \"Ronda N\" en la hoja de supervisión conectada: Monitoreo lee los resultados de ahí."))
     })) |>
     plumber::pr_post("/api/monitoreo/telefonico/supervision/resultados/leer", wrap_endpoint(function(req, res, ...) {
       sid <- .monitoreo_session(req, res)

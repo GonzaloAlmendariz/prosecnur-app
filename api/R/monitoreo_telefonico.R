@@ -286,7 +286,9 @@
   actors <- .monitoreo_source_declared_actor_values(data)
   if (!length(actors)) actors <- rep("", nrow(data))
   actor_keys <- vapply(actors, .monitoreo_report_phone_actor_key, character(1))
-  data[nzchar(actor_keys) & actor_keys %in% selected_actor_keys, , drop = FALSE]
+  # La hoja de supervisión es una para el estudio (sin público): entra entera.
+  supervision <- .monitoreo_report_role_mask(data, .MONITOREO_SUPERVISION_ROL)
+  data[(nzchar(actor_keys) & actor_keys %in% selected_actor_keys) | supervision, , drop = FALSE]
 }
 
 .monitoreo_report_phone_data <- function(data) {
@@ -1326,6 +1328,14 @@
     blocks <- c(blocks, .monitoreo_telefonico_no_barridos_blocks(phone, list(responsables = responsables, no_barrido = no_barrido_mask, dates = dates, keys = primary_keys, quota_variable = quota_variable, quota_values = if (nzchar(quota_variable)) quota_value_columns[[quota_variable]] else NULL), from_population = phone_from_population)) # monitoreo_telefonico_no_barridos.R
   }
   if (!isTRUE(standalone_phone)) {
+    # Supervisión del multiactor en el mismo flujo de rondas que el telefónico (decisión de Gonzalo, 2026-12-11): las
+    # discrepancias dan los sospechosos y la base lleva el público en "Categoría", que filtra cada ronda.
+    # Solo las efectivas del canal telefónico: las del correo no se vuelven a llamar.
+    efectivas_tel <- .monitoreo_supervision_efectivas_telefonicas(duration_control, data) # monitoreo_supervision_publico.R
+    blocks <- c(blocks, .monitoreo_supervision_publico_en_discrepancias(
+      .monitoreo_telefonico_discrepancias_blocks(phone, primary_keys, reconciliation_detail, efectivas_tel, profile, data[.monitoreo_report_role_mask(data, "respuestas"), , drop = FALSE]),
+      primary_keys, .monitoreo_report_trace_actor_values(phone, profile), efectivas_tel))
+    blocks <- c(blocks, .monitoreo_supervision_estratificada_blocks(efectivas_tel, cfg, .monitoreo_discrepancias_progres_mapa(phone, primary_keys), data[.monitoreo_report_role_mask(data, .MONITOREO_SUPERVISION_ROL), , drop = FALSE], responses)) # monitoreo_supervision_estratificada.R
     # Acreditación › Control › Reintentos (revamp A4): la misma cola sobre el barrido del estudio.
     blocks <- c(blocks, .monitoreo_telefonico_cola_blocks(phone, list(
       status = status, responsables = responsables, attempts = attempts, dates = dates,

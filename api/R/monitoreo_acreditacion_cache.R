@@ -30,14 +30,18 @@
 #
 #   v1 -> v2: los controles del reporte pasan a respetar `interest_variables`.
 #   v2 -> v3: el reporte del cliente trae `estado_marco` (Avance › Por segmento).
-.MONITOREO_ACR_CACHE_SCHEMA <- "monitoreo_acreditacion_report_cache_v3"
+#   v3 -> v4: la hoja telefónica del multiactor trae la supervisión por público
+#             (`supervision_*` y `discrepancias_telefonicas` con "Público").
+.MONITOREO_ACR_CACHE_SCHEMA <- "monitoreo_acreditacion_report_cache_v4"
 
 # Versiones anteriores cuyo corte se puede mostrar al abrir mientras no cambien
 # los datos ni la configuración (`.monitoreo_acr_cache_lookup_previo`). Se
 # eligen una por una al subir la versión: entra la anterior solo si sus números
 # siguen siendo correctos y la nueva solo AGREGA. v2 entra (v3 sumó
-# `estado_marco`); v1 no, porque sus controles ignoraban `interest_variables`.
-.MONITOREO_ACR_CACHE_SCHEMAS_LEGIBLES <- c("monitoreo_acreditacion_report_cache_v2")
+# `estado_marco`) y v3 también (v4 sumó la supervisión por público: hasta
+# actualizar, Supervisión pide actualizar); v1 no, porque sus controles
+# ignoraban `interest_variables`.
+.MONITOREO_ACR_CACHE_SCHEMAS_LEGIBLES <- c("monitoreo_acreditacion_report_cache_v3", "monitoreo_acreditacion_report_cache_v2")
 
 # Tope de seguridad: la poda deja una entrada por scope (cuatro por familia),
 # así que en uso normal no se alcanza.
