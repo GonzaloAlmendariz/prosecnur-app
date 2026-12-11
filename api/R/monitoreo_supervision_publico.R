@@ -115,6 +115,7 @@
   ctx$base_todas <- base
   ctx$base <- base[.monitoreo_nombre_clave(.monitoreo_supervision_texto(base[["Categoría"]])) == clave, , drop = FALSE]
   ext <- ctx$externos
+  ctx$externos_todos <- ext
   if (is.data.frame(ext) && nrow(ext)) {
     pub <- .monitoreo_nombre_clave(.monitoreo_supervision_texto(ext[["Categoría"]]))
     sin <- !nzchar(pub)
@@ -129,6 +130,19 @@
   ctx$rondas <- Filter(function(r) identical(.monitoreo_nombre_clave(.monitoreo_scalar(r$publico, "")), clave), ctx$rondas)
   ctx$publico <- publico
   ctx
+}
+
+#' Los marcados que entran a la selección del público: salen los que son casos
+#' de otro público (siguen marcados en la sesión para el suyo). Un código que no
+#' es caso de ningún público se queda, para que la selección avise que falta.
+#' @noRd
+.monitoreo_supervision_marcados_del_publico <- function(ctx, codigos) {
+  if (is.null(ctx$publico) || !length(codigos)) return(codigos)
+  todos <- .monitoreo_supervision_conocidos(ctx$base_todas, ctx$externos_todos)
+  propios <- .monitoreo_supervision_conocidos(ctx$base, ctx$externos)
+  en_todos <- !is.na(.monitoreo_supervision_ubicar(codigos, todos))
+  en_propios <- !is.na(.monitoreo_supervision_ubicar(codigos, propios))
+  codigos[en_propios | !en_todos]
 }
 
 #' La campaña telefónica de Material del público (relacion$publico), si es

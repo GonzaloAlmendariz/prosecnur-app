@@ -121,6 +121,19 @@ describe("supervisionPorPublico", () => {
     expect(resumen).toMatchObject({ Base: "3", Casos: "2", "Efectivas sin ronda": "0", Semilla: "7" });
   });
 
+  it("si la Ronda 1 sin guardar no trae casos del público, el público no la ve y puede pedir una nueva", () => {
+    const sinDocentes = reportes({
+      supervision_base: [base("EST-001", "Estudiantes", "Op-01"), base("DOC-001", "Docentes", "Op-01")],
+      supervision_rondas: [{ Ronda: 1, Guardada: "No", Universo: 2, Casos: 1, Sorteados: 1, "Al azar": 1, Público: "" }],
+      supervision_casos: [{ N: 1, CodPulso: "EST-001", Enumerador: "Op-01", "Categoría": "Estudiantes", Ronda: 1, Origen: "sorteo" }],
+      supervision_reparto: [{ Enumerador: "Op-01", Efectivas: 2, Casos: 1, Ronda: 1 }],
+    });
+    const doc = reportesDelPublico(sinDocentes, "Docentes");
+    expect(filasDeBloque(doc, ["supervision_rondas"])).toEqual([]);
+    expect(filasDeBloque(doc, ["supervision_reparto"])).toEqual([]);
+    expect(filasDeBloque(reportesDelPublico(sinDocentes, "Estudiantes"), ["supervision_rondas"])).toHaveLength(1);
+  });
+
   it("con rondas guardadas, cada público ve las suyas y sus casos de la hoja", () => {
     const doc = reportesDelPublico(CON_RONDAS, "docentes");
     expect(filasDeBloque(doc, ["supervision_rondas"]).map((f) => f.Ronda)).toEqual([1]);

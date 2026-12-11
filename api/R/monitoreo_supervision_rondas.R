@@ -660,7 +660,7 @@ mount_monitoreo_supervision_rondas <- function(pr) {
       ronda <- .monitoreo_supervision_ronda_nueva(
         if (virtual_del_publico) ctx$base_todas else ctx$base, ctx$rondas, ctx$cfg,
         porcentaje = parsed$porcentaje, agregados = parsed$agregados %||% list(), semilla = parsed$semilla,
-        externos = ctx$externos, marcados = .monitoreo_supervision_marcados_codigos(marcados),
+        externos = ctx$externos, marcados = .monitoreo_supervision_marcados_del_publico(ctx, .monitoreo_supervision_marcados_codigos(marcados)),
         tal_cual = tal_cual, externos_truncados = ctx$truncado, corte = corte,
         numero = length(ctx$rondas_todas %||% ctx$rondas) + 1L
       )
@@ -692,7 +692,7 @@ mount_monitoreo_supervision_rondas <- function(pr) {
       marcados <- .monitoreo_supervision_marcados_de_sesion(ctx$s)
       list(ok = TRUE, previa = .monitoreo_supervision_previa(
         ctx, porcentaje = parsed$porcentaje, agregados = parsed$agregados %||% list(),
-        marcados = .monitoreo_supervision_marcados_codigos(marcados), semilla = parsed$semilla
+        marcados = .monitoreo_supervision_marcados_del_publico(ctx, .monitoreo_supervision_marcados_codigos(marcados)), semilla = parsed$semilla
       ))
     })) |>
     # ADR 0125 A3 (coordinación, 2 nov 2026): la base de supervisión la arma

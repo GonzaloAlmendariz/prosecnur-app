@@ -203,3 +203,23 @@ test_that("la hoja de supervisión del estudio, sin público, entra al alcance t
   scope <- .monitoreo_report_phone_scope_data(datos, e$cfg$monitoreo_profile, e$cfg)
   expect_identical(sum(.monitoreo_report_role_mask(scope, .MONITOREO_SUPERVISION_ROL)), 1L)
 })
+
+test_that("un caso marcado de otro público no impide la ronda del público elegido", {
+  ctx <- mxs_ctx()
+  est <- .monitoreo_supervision_ctx_publico(ctx, .monitoreo_supervision_publico_pedido(ctx$cfg, "estudiantes"))
+  doc_cod <- ctx$base$CodPulso[ctx$base[["Categoría"]] == "Docentes"][[1]]
+  est_cod <- est$base$CodPulso[[2]]
+  marcados <- .monitoreo_supervision_marcados_del_publico(est, c(doc_cod, est_cod, "NO-EXISTE"))
+  # El de Docentes sale; el desconocido se queda para que la selección avise.
+  expect_identical(marcados, c(est_cod, "NO-EXISTE"))
+  r <- .monitoreo_supervision_ronda_nueva(est$base, est$rondas, est$cfg, porcentaje = 10, externos = est$externos,
+                                          marcados = .monitoreo_supervision_marcados_del_publico(est, c(doc_cod, est_cod)),
+                                          numero = 1L)
+  expect_true(est_cod %in% r$casos$CodPulso)
+  expect_false(doc_cod %in% r$casos$CodPulso)
+  # Sin el filtro, el marcado de Docentes hace fallar la ronda de Estudiantes.
+  expect_error(.monitoreo_supervision_ronda_nueva(est$base, est$rondas, est$cfg, porcentaje = 10, externos = est$externos,
+                                                  marcados = c(doc_cod, est_cod), numero = 1L))
+  # Sin público (telefónico), los marcados pasan tal cual.
+  expect_identical(.monitoreo_supervision_marcados_del_publico(ctx, c(doc_cod, "X")), c(doc_cod, "X"))
+})

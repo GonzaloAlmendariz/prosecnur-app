@@ -56,22 +56,26 @@ export function reportesDelPublico(reports: MonitoreoAcreditacionReports, actor:
   if (!hoja) return reports;
   const bloque = (id: string): MonitoreoRow[] => hoja.blocks.find((item) => item.id === id)?.rows ?? [];
   const base = bloque("supervision_base").filter((fila) => esDelPublico(fila["Categoría"], actor));
-  const rondas = bloque("supervision_rondas").filter((fila) => texto(fila.Guardada) !== "Sí" || esDelPublico(fila["Público"], actor));
-  const numeros = new Set(rondas.map((fila) => texto(fila.Ronda)));
-  const virtuales = new Set(rondas.filter((fila) => texto(fila.Guardada) !== "Sí").map((fila) => texto(fila.Ronda)));
+  const candidatas = bloque("supervision_rondas").filter((fila) => texto(fila.Guardada) !== "Sí" || esDelPublico(fila["Público"], actor));
+  const numerosCandidatos = new Set(candidatas.map((fila) => texto(fila.Ronda)));
+  const virtualesCandidatas = new Set(candidatas.filter((fila) => texto(fila.Guardada) !== "Sí").map((fila) => texto(fila.Ronda)));
   // La Ronda 1 sin guardar numera entre todos los públicos: sus casos se renumeran dentro del público.
   const porRonda = new Map<string, number>();
   const casos = bloque("supervision_casos")
-    .filter((fila) => numeros.has(texto(fila.Ronda)) && esDelPublico(fila["Categoría"], actor))
+    .filter((fila) => numerosCandidatos.has(texto(fila.Ronda)) && esDelPublico(fila["Categoría"], actor))
     .map((fila) => {
       const ronda = texto(fila.Ronda);
-      if (!virtuales.has(ronda)) return fila;
+      if (!virtualesCandidatas.has(ronda)) return fila;
       const n = (porRonda.get(ronda) ?? 0) + 1;
       porRonda.set(ronda, n);
       return { ...fila, N: n };
     });
   const codigos = new Set(casos.map((fila) => claveDeCodigo(texto(fila.CodPulso))));
   const casosDe = (ronda: string) => casos.filter((fila) => texto(fila.Ronda) === ronda);
+  // Si la Ronda 1 sin guardar no tiene casos del público, sale: el público empieza con "Nueva ronda".
+  const rondas = candidatas.filter((fila) => !virtualesCandidatas.has(texto(fila.Ronda)) || casosDe(texto(fila.Ronda)).length > 0);
+  const numeros = new Set(rondas.map((fila) => texto(fila.Ronda)));
+  const virtuales = new Set([...virtualesCandidatas].filter((ronda) => numeros.has(ronda)));
 
   // El reparto de la Ronda 1 sin guardar se recuenta: sus efectivas y casos eran de todos los públicos.
   const repartoVirtual = (ronda: string) => {
