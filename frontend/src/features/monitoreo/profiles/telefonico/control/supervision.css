@@ -542,6 +542,16 @@
   font: inherit;
 }
 
+/* Foco de los campos del diálogo: una línea del color del módulo pegada al
+ * borde, sin el anillo oscuro de 2 px separado del campo que pinta la regla
+ * global input:focus (Gonzalo, 2026-12-11). */
+.mon-sup-porcentaje input:focus,
+.mon-sup-buscar input:focus {
+  outline: 1px solid var(--module-accent, var(--pulso-primary-border));
+  outline-offset: 0;
+  border-color: var(--module-accent, var(--pulso-primary-border));
+}
+
 .mon-sup-dialogo-reparto,
 .mon-sup-dialogo-encontrados {
   display: flex;
