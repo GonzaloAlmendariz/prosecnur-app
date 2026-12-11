@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { MonitoreoInternalQueryTotal, MonitoreoSource } from "../../../../../api/client";
 import type { MonitoreoActorUnit } from "../../../../../api/monitoreo";
-import { canalSegunMaterial, fuentesPorPublico, publicosParaElegir, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, tipoDeRecopilador } from "./fuentesModelo";
+import { canalSegunMaterial, fuentesPorPublico, publicoConPadronCompartido, TODOS_LOS_PUBLICOS, publicosParaElegir, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, tipoDeRecopilador } from "./fuentesModelo";
 import { FuentesVista } from "./Fuentes";
 
 const fuentes: MonitoreoSource[] = [
@@ -35,6 +35,22 @@ describe("Insumos › Fuentes", () => {
     expect(fuentesPorPublico([padron])[0].fuentes[0].filas).toBeNull();
     const grupos = fuentesPorPublico([padron], [], new Map([["administrativos", 16]]));
     expect(grupos[0].fuentes[0].filas).toBe(16);
+  });
+
+  it("un padrón por columna de público va a Todos los públicos y cubre a cada público", () => {
+    const universo: MonitoreoSource = { id: "uni", kind: "google_sheets", label: "Universo", enabled: true, role: "universo", actor_var: "Publico" };
+    const encuesta: MonitoreoSource = { id: "enc", kind: "kobo", label: "Docentes", enabled: true, role: "respuestas", dimensions: { actor: "Docentes" } };
+    const grupos = fuentesPorPublico([encuesta, universo], [], new Map([["docentes", 40], ["estudiantes", 60]]));
+    expect(grupos.map((grupo) => grupo.publico)).toEqual([TODOS_LOS_PUBLICOS, "Docentes"]);
+    expect(grupos[0].fuentes[0].filas).toBe(100);
+    expect(publicoConPadronCompartido("Docentes", [encuesta, universo])).toBe(true);
+    expect(publicoConPadronCompartido("Docentes", [encuesta, { ...universo, enabled: false }])).toBe(false);
+  });
+
+  it("un padrón repartido cubre solo a los públicos de su mapa", () => {
+    const repartido: MonitoreoSource = { id: "rep", kind: "google_sheets", label: "Padrón", enabled: true, role: "universo", actor_var: "Tipo", actor_map: { D: "Docentes" }, dimensions: { actor: "Docentes" } };
+    expect(publicoConPadronCompartido("Docentes", [repartido])).toBe(true);
+    expect(publicoConPadronCompartido("Estudiantes", [repartido])).toBe(false);
   });
 
   it("toma respuestas y efectivas del cruce, no del metadato de la plataforma", () => {
@@ -158,5 +174,22 @@ it("la confirmación de recopiladores dice quién deja de contar y quién cambia
 describe("Insumos › Fuentes: públicos para reasignar una encuesta", () => {
   it("incluye los públicos que solo viven en fuentes conectadas", () => {
     expect(publicosParaElegir([], fuentes).sort()).toEqual(["Docentes", "Estudiantes"]);
+  });
+
+  it("con Kobo, cada formulario del público es su propia tarjeta con respuestas y llave, sin recopiladores", () => {
+    const kobo: MonitoreoSource[] = [
+      { id: "k1", kind: "kobo", label: "Egresados 2026", enabled: true, role: "respuestas", asset_uid: "aEg1", dimensions: { actor: "Egresados" }, last_sync_at: "2026-12-09T10:00:00Z", declared_person_code_label: "Código del egresado" },
+      { id: "k2", kind: "kobo", label: "Egresados 2026 con código", enabled: true, role: "respuestas", asset_uid: "aEg2", dimensions: { actor: "Egresados" }, last_sync_at: "2026-12-09T10:00:00Z" },
+    ];
+    const grupos = fuentesPorPublico(kobo);
+    expect(grupos).toHaveLength(1);
+    expect(grupos[0].fuentes.map((item) => item.nombre)).toEqual(["Egresados 2026", "Egresados 2026 con código"]);
+    const html = renderToStaticMarkup(
+      <FuentesVista sources={kobo} borrador={[]} totales={null} foco="k1" onElegir={() => undefined} onIncluir={() => undefined} onGuardar={() => undefined} pendientes={false} guardando={false} />,
+    );
+    expect(html).toContain("Respuestas");
+    expect(html).toContain("Código del egresado");
+    expect(html).not.toContain("Recopiladores");
+    expect(html).not.toContain("Filas leídas");
   });
 });

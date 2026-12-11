@@ -22,7 +22,7 @@ import type { AcreditacionCollectorRow } from "../AcreditacionSourcesModel";
 import { canalDeFuente, publicosDelMapa } from "./publicosModelo";
 import { basesDelActor, type BasesDelPublico } from "../../../fuentes/rosterDeActores";
 import { useEstadoDeCuotas } from "./useEstadoDeCuotas";
-import { canalSegunMaterial, firmaDeRecopiladores, publicosParaElegir, fuentesPorPublico, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, type FuenteDelMaestro, type RecopiladorDelDetalle } from "./fuentesModelo";
+import { canalSegunMaterial, firmaDeRecopiladores, publicosParaElegir, fuentesPorPublico, publicoConPadronCompartido, recopiladoresDeLaFuente, TODOS_LOS_PUBLICOS, rutaDeCanalesEnMaterial, type FuenteDelMaestro, type RecopiladorDelDetalle } from "./fuentesModelo";
 import "../avance/avance.css";
 import "../control/casos/porResolver.css";
 import "../control/casos/personas.css";
@@ -68,7 +68,9 @@ function estadoDeFuente(item: FuenteDelMaestro): { texto: string; tono: ChromeSt
 function datosDeFuente(item: FuenteDelMaestro, unidades: readonly MonitoreoActorUnit[]): DatoDeConexion[] {
   const { fuente } = item;
   const datos: DatoDeConexion[] = [
-    { rotulo: item.papel === "padron" ? "Personas" : "Filas leídas", valor: item.filas == null ? "Sin contar" : fmt(item.filas), cifra: item.filas != null },
+    // Una encuesta muestra sus respuestas: con Kobo cada versión del formulario es otra tarjeta del público, con
+    // su propia cifra y su llave, sin tabla de recopiladores (eso solo existe en SurveyMonkey).
+    { rotulo: item.papel === "padron" ? "Personas" : item.papel === "respuestas" ? "Respuestas" : "Filas leídas", valor: item.filas == null ? "Sin contar" : fmt(item.filas), cifra: item.filas != null },
     { rotulo: "Última lectura", valor: item.ultimaLectura ? corteCorto(item.ultimaLectura) : "Sin leer", tono: item.ultimaLectura ? undefined : "aviso" },
   ];
   if (item.papel === "respuestas") {
@@ -143,7 +145,7 @@ function PublicoYCanal({ elegida, unidades, publicos, onCambiarPublico, enlaceDe
   onCambiarPublico?: PropsDeVista["onCambiarPublico"];
   enlaceDeCanales?: PropsDeVista["enlaceDeCanales"];
 }) {
-  const actual = elegida.publico === "Sin público" ? "" : elegida.publico;
+  const actual = elegida.publico === "Sin público" || elegida.publico === TODOS_LOS_PUBLICOS ? "" : elegida.publico;
   const [publico, setPublico] = useState(actual);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -255,8 +257,9 @@ function DetalleDeFuente({ elegida, recopiladores, totales, onIncluir, onAlias, 
  * Las bases que le faltan a un público, según lo que pide su canal (`basesQueNecesita`): el padrón si se le
  * escribe o se le visita, el barrido si se le llama. A quien solo se llama no se le pide padrón: su barrido lo cubre.
  */
-export function faltantesDelGrupo(fuentes: readonly FuenteDelMaestro[], bases: BasesDelPublico) {
-  const tiene = (papel: FuenteDelMaestro["papel"]) => fuentes.some((item) => item.papel === papel);
+export function faltantesDelGrupo(fuentes: readonly FuenteDelMaestro[], bases: BasesDelPublico, padronCompartido = false) {
+  // Un padrón compartido (por columna o repartido) ya trae a este público.
+  const tiene = (papel: FuenteDelMaestro["papel"]) => (papel === "padron" && padronCompartido) || fuentes.some((item) => item.papel === papel);
   const faltan: Array<{ papel: "padron" | "barrido"; rotulo: string; nombre: string; detalle: string; accion: string }> = [];
   if (bases.padron && !tiene("padron")) {
     faltan.push({ papel: "padron", rotulo: "Padrón", nombre: "Sin padrón", detalle: "Sin padrón el avance de este público no tiene contra qué medirse.", accion: "Conectar padrón" });
@@ -303,7 +306,11 @@ export function FuentesVista({ sources, borrador, totales, foco, onElegir, onInc
         {grupos.map((grupo) => (
           <section key={grupo.publico} className="acr-in-grupo" aria-label={`Fuentes de ${grupo.publico}`}>
             <h4 className="acr-in-grupo-rotulo">{grupo.publico} <span className="acr-av-num">{fmt(grupo.fuentes.length)}</span></h4>
-            {grupo.publico === "Sin público" ? null : faltantesDelGrupo(grupo.fuentes, basesDelActor(unidades, grupo.publico)).map((falta) => (
+            {grupo.publico === "Sin público" || grupo.publico === TODOS_LOS_PUBLICOS ? null : faltantesDelGrupo(
+              grupo.fuentes,
+              basesDelActor(unidades, grupo.publico),
+              publicoConPadronCompartido(grupo.publico, sources),
+            ).map((falta) => (
               <TarjetaDeConexion
                 key={falta.papel}
                 clave={`sin-${falta.papel}-${grupo.publico}`}

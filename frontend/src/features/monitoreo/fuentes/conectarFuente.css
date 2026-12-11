@@ -674,6 +674,16 @@
   overflow-wrap: anywhere;
 }
 
+/* Encuesta que ya es una fuente: se puede abrir, pero no invita a conectarla otra vez. */
+.fuentes-conectar-catalogo button.fuentes-conectar-encuesta.is-conectada strong {
+  color: var(--pulso-text-muted);
+}
+
+.fuentes-conectar-catalogo button.fuentes-conectar-encuesta .fuentes-conectar-ya {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-success-fg);
+}
+
 /* Pieza opcional sin conectar: número en gris, no en el acento de las que faltan. */
 .fuentes-conectar-guion li button.is-opcional b {
   background: var(--pulso-bg);

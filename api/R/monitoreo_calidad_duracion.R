@@ -6,8 +6,9 @@
 #   - apartada: más de `max_duration_seconds` (2 h por defecto). Es el formulario que quedó
 #     abierto: no se juzga, y no entra ni en la escala del histograma ni en la mediana.
 #
-# Los bloques se calculan sobre todas las efectivas con duración; `control_tiempo_kobo`
-# se publica con tope de 500 filas y no sirve para contar.
+# Los bloques se calculan sobre todas las efectivas con duración. `control_tiempo_kobo` se
+# publica completo (antes con tope de 500 filas, que dejaba Insumos › Reglas y Control ›
+# Respuestas contando 500 aunque las efectivas fueran más).
 
 .MONITOREO_DURACION_UMBRAL_DEFECTO <- 300
 .MONITOREO_DURACION_MUY_CORTA_SEGUNDOS <- 120

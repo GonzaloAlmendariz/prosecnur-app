@@ -154,6 +154,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   const arrastre = useRef<{ x: number; y: number } | null>(null);
   const [caja, setCaja] = useState({ w: 0, h: 0 });
   const [medidas, setMedidas] = useState<Medidas>({ ancho: 0, alto: 0, lado: 0 });
+  const medirRef = useRef<() => void>(() => undefined);
   const idPropio = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const idTrama = `tb-trama-${idPropio}`;
   const idDesvanecido = `tb-desvanecido-${idPropio}`;
@@ -172,16 +173,18 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
     const fila = raiz.current;
     if (!el || !fila) return undefined;
     const medir = () => {
+      // Oculto (la rejilla de escenas tapa la lámina) no hay medida: se conserva la última, no se vuelve a la forma sin medir.
+      if (fila.clientWidth === 0 && el.clientWidth === 0) return;
       setCaja((c) => (c.w === el.clientWidth && c.h === el.clientHeight ? c : { w: el.clientWidth, h: el.clientHeight }));
       const m: Medidas = { ancho: fila.clientWidth, alto: el.parentElement?.clientHeight ?? el.clientHeight, lado: ladoRef.current?.clientHeight ?? 0 };
       setMedidas((x) => (x.ancho === m.ancho && x.alto === m.alto && x.lado === m.lado ? x : m));
     };
+    medirRef.current = medir;
     medir();
     if (typeof ResizeObserver === "undefined") return undefined;
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     ro.observe(fila);
-    if (ladoRef.current) ro.observe(ladoRef.current);
     return () => ro.disconnect();
   }, []);
   const H = altoDelLienzo(caja.w, caja.h);
@@ -506,6 +509,17 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   // Al lado con cuerpo ancho o, en uno angosto, si el territorio es alto y deja lugar para una lista compacta.
   const modoLado = lista.length > 0 ? listaAlLado(medidas.ancho, Math.max(220, altoDelBloque - 210), FRANJA_PX, razon) : null;
   const alLado = modoLado !== null;
+  // La caja de la lista de al lado aparece cuando el mapa conoce su ancho (el primer dibujo va sin medida, con la lista
+  // debajo): se vigila desde entonces, o su alto quedaba sin medir y la lista en una sola fila.
+  useEffect(() => {
+    const lado = ladoRef.current;
+    if (!alLado || !lado) return undefined;
+    medirRef.current();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => medirRef.current());
+    ro.observe(lado);
+    return () => ro.disconnect();
+  }, [alLado]);
   const columnasDebajo = medidas.ancho >= 400 ? 2 : 1;
   // Debajo del dibujo la lista toma a lo sumo dos quintos de lo que queda: el mapa sigue siendo lo principal.
   const porColumnaDebajo = Math.max(2, Math.floor(((altoDelBloque - RESTO_DEL_BLOQUE_PX) * 0.4 - OTRAS_PX - 12) / FILA_MINIMA_PX));
@@ -524,7 +538,8 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   useLayoutEffect(() => {
     const lado = ladoRef.current;
     const ol = lado?.querySelector<HTMLElement>(".tb-mapa-numeros");
-    if (!alLado || abierta || !lado || !ol || cerrada - quitar <= 1) return;
+    // Oculta (la rejilla de escenas tapa la lámina) la caja mide cero y toda fila parecería sobrar: no se quita ninguna.
+    if (!alLado || abierta || !lado || !ol || lado.clientHeight === 0 || cerrada - quitar <= 1) return;
     const otras = lado.querySelector<HTMLElement>(".tb-mapa-otras, .tb-mapa-otras-texto")?.offsetHeight ?? 0;
     if (ol.scrollHeight > lado.clientHeight - otras - 6 + 1) setQuitar((q) => q + 1);
   });

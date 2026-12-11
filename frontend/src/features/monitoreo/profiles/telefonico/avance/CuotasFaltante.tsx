@@ -40,6 +40,17 @@ const TONO: Record<FilaDeCuota["estado"], "success" | "warn" | "neutral"> = {
   "sin-meta": "neutral",
 };
 
+/**
+ * El chip de la fila. Atrasada: al ritmo actual no llega a su meta al cierre (`ritmoAlCierre`).
+ * Con el campo cerrado y faltante, «En curso» contradecía la celda de ritmo («Campo cerrado»):
+ * la cuota ya no se cumplió.
+ */
+export function chipDeLaCuota(estado: FilaDeCuota["estado"], ritmo: RitmoAlCierre): { label: string; tone: "success" | "warn" | "neutral" | "danger" } {
+  if (estado === "en-curso" && ritmo.estado === "no-alcanza") return { label: "Atrasada", tone: "danger" };
+  if (estado === "en-curso" && ritmo.estado === "cerrado") return { label: "No cumplió", tone: "danger" };
+  return { label: ESTADO[estado], tone: TONO[estado] };
+}
+
 function decimal(valor: number) {
   return new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(valor);
 }
@@ -54,13 +65,12 @@ type Escala = { tope: number; ventana: VentanaDeCampo | null; diasConEnvios: num
 type FilaConRitmo = { fila: FilaDeCuota; ritmo: RitmoAlCierre; proyeccion: number | null };
 
 function FilaDeLaTabla({ fila, ritmo, proyeccion, conCumplio, escala }: FilaConRitmo & { conCumplio: boolean; escala: Escala }) {
-  // Atrasada: al ritmo actual no llega a su meta al cierre (`ritmoAlCierre`).
-  const atrasada = fila.estado === "en-curso" && ritmo.estado === "no-alcanza";
+  const chip = chipDeLaCuota(fila.estado, ritmo);
   return (
     <div className="mon-tel-cuotas-fila" role="row">
       <span role="rowheader" className="mon-tel-cuotas-categoria">
         <b>{fila.nombre}</b>
-        {atrasada ? <EstadoChip label="Atrasada" tone="danger" /> : <EstadoChip label={ESTADO[fila.estado]} tone={TONO[fila.estado]} />}
+        <EstadoChip label={chip.label} tone={chip.tone} />
       </span>
       <span role="cell" className={`mon-tel-cuotas-faltan is-num${fila.faltan ? " is-falta" : fila.faltan === 0 ? " is-cumple" : ""}`}>
         {fila.faltan == null ? "—" : fmt(fila.faltan)}

@@ -31,12 +31,12 @@ describe("el barrido en el Sheets del estudio", () => {
 
 describe("el estado del barrido que manda la config (revamp v5)", () => {
   it("sin url no cuenta como construido aunque diga true", () => {
-    expect(normalizarEstadoDelBarrido({ construido: [true] })).toEqual({ construido: false, url: null, pestana: null, actualizado_en: null, conectado_en_monitoreo: false, monitoreo_lo_toma: null });
+    expect(normalizarEstadoDelBarrido({ construido: [true] })).toEqual({ construido: false, url: null, pestana: null, actualizado_en: null, conectado_en_monitoreo: false, monitoreo_lo_toma: null, del_cliente: false, de_monitoreo: null });
   });
 
   it("lee el documento y la conexión como los serializa R", () => {
     const e = normalizarEstadoDelBarrido({ construido: [true], url: ["https://x"], pestana: ["Barrido"], actualizado_en: ["2026-11-02T15:00:00Z"], conectado_en_monitoreo: [true] });
-    expect(e).toEqual({ construido: true, url: "https://x", pestana: "Barrido", actualizado_en: "2026-11-02T15:00:00Z", conectado_en_monitoreo: true, monitoreo_lo_toma: null });
+    expect(e).toEqual({ construido: true, url: "https://x", pestana: "Barrido", actualizado_en: "2026-11-02T15:00:00Z", conectado_en_monitoreo: true, monitoreo_lo_toma: null, del_cliente: false, de_monitoreo: null });
   });
 
   it("lee cómo lo toma Monitoreo (etapa 7); un valor desconocido o sin barrido queda en null", () => {

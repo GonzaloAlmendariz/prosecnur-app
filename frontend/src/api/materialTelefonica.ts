@@ -218,6 +218,10 @@ export type EstadoDelBarrido = {
   actualizado_en: string | null;
   conectado_en_monitoreo: boolean;
   monitoreo_lo_toma: MonitoreoLoToma | null;
+  /** El Sheets que Monitoreo ya leía, tomado tal cual: la app solo lo lee y no siembra pestañas en él. */
+  del_cliente: boolean;
+  /** Sin barrido: el Sheets de barrido conectado en Monitoreo que la campaña puede tomar, o `null`. */
+  de_monitoreo: { url: string; pestana: string } | null;
 };
 
 const LO_TOMA: readonly MonitoreoLoToma[] = ["material", "otro_documento", "otro_papel"];
@@ -234,7 +238,16 @@ export function normalizarEstadoDelBarrido(valor: unknown): EstadoDelBarrido {
     actualizado_en: construido ? texto(o.actualizado_en) || null : null,
     conectado_en_monitoreo: construido && escalar(o.conectado_en_monitoreo) === true,
     monitoreo_lo_toma: construido && LO_TOMA.includes(toma) ? toma : null,
+    del_cliente: construido && escalar(o.del_cliente) === true,
+    de_monitoreo: construido ? null : normalizarDeMonitoreo(o.de_monitoreo),
   };
+}
+
+function normalizarDeMonitoreo(valor: unknown): EstadoDelBarrido["de_monitoreo"] {
+  const o = esRegistro(valor) ? valor : {};
+  const url = texto(o.url);
+  const pestana = texto(o.pestana);
+  return url && pestana ? { url, pestana } : null;
 }
 
 export type TelefonosPorCaso = 1 | 2 | 3 | 4;
@@ -521,6 +534,34 @@ export async function apiMaterialTelefonicaSheetsDrive(campaignId: string): Prom
         body: JSON.stringify({ id: campaignId }),
       }),
     ),
+  );
+}
+
+// ---- El Sheets de barrido que Monitoreo ya lee (pedido de Gonzalo, 11-12) --------------------------------
+
+/**
+ * Toma como barrido de la campaña el Sheets que Monitoreo ya lee, sin escribir en él. Errores (409):
+ * E_COLLECTION_BARRIDO_SIN_DOCUMENTO_DE_MONITOREO (sin barrido en Monitoreo o en más de un documento) y
+ * E_COLLECTION_BARRIDO_YA_TIENE_DOCUMENTO.
+ */
+export async function apiMaterialTelefonicaBarridoAdoptar(campaignId: string): Promise<void> {
+  await handle<unknown>(
+    await apiFetch("/api/recopiladores/campaigns/telefonica/barrido/adoptar", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: campaignId }),
+    }),
+  );
+}
+
+/** Deja de usar el Sheets del cliente: la campaña queda sin barrido y se puede construir uno propio. */
+export async function apiMaterialTelefonicaBarridoSoltar(campaignId: string): Promise<void> {
+  await handle<unknown>(
+    await apiFetch("/api/recopiladores/campaigns/telefonica/barrido/soltar", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: campaignId }),
+    }),
   );
 }
 
