@@ -229,6 +229,19 @@ describe("multiactor: cada público pide las bases de su canal", () => {
     expect(de("universo")(piezas).faltan).toEqual(["Docentes"]);
   });
 
+  it("un padrón repartido y la encuesta que hereda el público cubren al público nuevo", () => {
+    const sources = [
+      { ...fuente({ id: "u1", role: "universo", dimensions: { actor: "Docentes Campus" } }), actor_var: "Modalidad", actor_map: { CENTRUM: "Docentes CENTRUM" } },
+      { ...fuente({ id: "r1", role: "respuestas", kind: "surveymonkey", dimensions: { actor: "Docentes Campus" } }), actor_por_padron: true },
+    ] as MonitoreoSource[];
+    const { piezas } = guionConEstado("acreditacion", sources, [publico("Docentes Campus", ["correo"]), publico("Docentes CENTRUM", ["correo"])]);
+    expect(de("universo")(piezas).faltan).toEqual([]);
+    expect(de("respuestas")(piezas).faltan).toEqual([]);
+    // Un padrón por columna, sin mapa ni público propio, trae a todos.
+    const porColumna = [{ ...fuente({ id: "u2", role: "universo", dimensions: {} }), actor_var: "Público" }] as MonitoreoSource[];
+    expect(de("universo")(guionConEstado("acreditacion", porColumna, [publico("Docentes", ["correo"])]).piezas).faltan).toEqual([]);
+  });
+
   it("sin elenco declarado se mantiene el guion de siempre", () => {
     const { piezas } = guionConEstado("acreditacion", []);
     expect(de("barrido")(piezas)).toMatchObject({ opcional: true, requeridos: null });

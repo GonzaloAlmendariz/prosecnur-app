@@ -272,6 +272,42 @@ function actorDe(source: MonitoreoSource) {
  * actor. Lo que se dice de ella es cuántos ya tiene, que es la pregunta que se
  * hace quien viene a agregar el siguiente.
  */
+/** Los públicos a los que manda filas un padrón repartido (`actor_map`), por su clave. */
+function publicosDelMapa(source: MonitoreoSource): string[] {
+  const mapa = source.actor_map;
+  if (!mapa || Array.isArray(mapa) || typeof mapa !== "object") return [];
+  return Object.values(mapa).map((valor) => claveDeActor(valor)).filter(Boolean);
+}
+
+/** Un padrón con columna de público, sin mapa ni público propio: trae a todos los públicos del estudio. */
+function esPadronPorColumna(source: MonitoreoSource): boolean {
+  return source.role === "universo" && String(source.actor_var ?? "").trim() !== "" && !publicosDelMapa(source).length && !actorDeLaFuente(source);
+}
+
+/** Todos los públicos: la marca de un padrón por columna o una herencia desde él. */
+const TODOS = "\u0000todos";
+
+/**
+ * A qué públicos cubre una fuente, por clave. Además del público propio cuentan el reparto de un padrón
+ * (`actor_map`), el padrón por columna y la encuesta que toma el público de la fila del padrón
+ * (`actor_por_padron`), con la misma regla que Insumos › Públicos (`padronesPorPublico`).
+ */
+function publicosQueCubre(source: MonitoreoSource, sources: readonly MonitoreoSource[]): { has: (clave: string) => boolean } {
+  const propios = new Set<string>([claveDeActor(actorDeLaFuente(source))].filter(Boolean));
+  if (source.role === "universo") {
+    publicosDelMapa(source).forEach((clave) => propios.add(clave));
+    if (esPadronPorColumna(source)) propios.add(TODOS);
+  }
+  if (source.role === "respuestas" && source.actor_por_padron) {
+    const origen = claveDeActor(actorDeLaFuente(source));
+    sources.filter((otra) => otra.role === "universo" && otra.enabled !== false).forEach((padron) => {
+      if (esPadronPorColumna(padron)) propios.add(TODOS);
+      else if (claveDeActor(actorDeLaFuente(padron)) === origen) publicosDelMapa(padron).forEach((clave) => propios.add(clave));
+    });
+  }
+  return { has: (clave: string) => propios.has(TODOS) || propios.has(clave) };
+}
+
 export function guionConEstado(
   familia: string | undefined,
   sources: readonly MonitoreoSource[],
@@ -289,7 +325,7 @@ export function guionConEstado(
     ? elencoVisible(elenco, sources).map((unit) => unit.actor || unit.label).filter(Boolean)
     : [];
   const tieneActiva = (papel: PapelDeFuente, publico: string) => fuentesDelPapel(sources, papel).some((source) => (
-    source.enabled !== false && claveDeActor(actorDeLaFuente(source)) === claveDeActor(publico)
+    source.enabled !== false && publicosQueCubre(source, sources).has(claveDeActor(publico))
   ));
   const necesita = (papel: PapelDeFuente, publico: string) => {
     if (papel === "universo") return basesDelActor(elenco, publico).padron;
