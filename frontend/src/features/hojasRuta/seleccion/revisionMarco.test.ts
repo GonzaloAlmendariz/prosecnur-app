@@ -83,6 +83,7 @@ describe("reemplazo atípico por su tamaño (validación de flujos, 2026-12-10)"
   const reemplazos = [
     b("r1", 2168, { tipo_manzana: "reemplazo", titular_id_manzana: "t1", titular_hoja_num: 1, replacement_order: 1 }),
     b("r2", 70, { tipo_manzana: "reemplazo", titular_id_manzana: "t2", replacement_order: 1 }),
+    b("r3", 60, { tipo_manzana: "reemplazo", titular_id_manzana: "t3", replacement_order: 1 }),
   ];
 
   test("se marca con nota, con la mediana de las titulares del distrito", () => {
