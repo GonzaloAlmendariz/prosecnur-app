@@ -36,7 +36,7 @@ describe("RondasDeSupervision", () => {
     // Los pasos de la ronda elegida (la 2, guardada sin base) llevan a Material una sola vez.
     expect(html.match(/Ir a Material/g)).toHaveLength(1);
     expect(html).toContain("Armar la base de llamadas en Material de campo");
-    expect(html).toContain("/material-campo?modo=supervision&amp;campana=supervision.ronda-2");
+    expect(html).toContain("/material-campo?modo=telefonica&amp;seccion=seguimiento&amp;pestana=cortes&amp;foco=lote-ronda-2");
     expect(html).toContain("4 efectivas nuevas desde la última");
     expect(html).toContain('aria-pressed="true"');
   });

@@ -41,12 +41,10 @@ export function resumenDelInicio(campanas: readonly CampanaMaterial[] | undefine
   const deAulas = visibles.some((c) => c.tipo === "aulas");
   const territorial = visibles.some((c) => c.tipo === "territorial");
   const telefonica = visibles.some((c) => c.tipo === "telefonica");
-  const supervisiones = visibles.filter((c) => c.tipo === "supervision").length;
   const partes = [
     ...(deAulas ? ["campo en aulas"] : []),
     ...(territorial ? ["campo territorial"] : []),
     ...(telefonica ? ["campo telefónico"] : []),
-    ...(supervisiones ? [supervisiones === 1 ? "supervisión" : `${supervisiones} supervisiones`] : []),
     ...(correos ? [`${correos} ${correos === 1 ? "correo" : "correos"}`] : []),
   ];
   return {

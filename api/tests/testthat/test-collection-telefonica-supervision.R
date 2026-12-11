@@ -488,3 +488,18 @@ test_that("un lote que Monitoreo manda sin corte de Material es un corte más: s
   k2 <- collection_telefonica_supervision_get(sid2, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]
   expect_identical(c(k2$id, k2$desde, k2$hasta), c("lote-ronda-3", "2026-12-05", "2026-12-07"))
 })
+
+test_that("la base de una supervisión por lote de antes queda como la base del corte de su lote", {
+  # Decisión de Gonzalo (2026-12-11): la supervisión por lote no es una campaña aparte; su lote es un corte de la
+  # telefónica. Rojo sin el cambio: el corte del lote salía "Lista para generar" aunque la base ya existía.
+  sin_corte <- .tsup_ronda(numero = 2L, corte_id = "", desde = "2026-12-01", hasta = "2026-12-03")
+  sid <- .tsup_sesion(rondas = list(sin_corte)); on.exit(session_delete(sid), add = TRUE)
+  .mss_documento_guardar(sid, "supervision.ronda-2", "SUPVIEJO")
+  k <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]
+  expect_identical(k$id, "lote-ronda-2")
+  expect_identical(k$estado, "generada")
+  expect_identical(k$generada$spreadsheet_id, "SUPVIEJO")
+  expect_identical(k$generada$pestana, "Supervisión ronda-2")
+  # Solo se lee: no se guarda como base del corte, así Monitoreo no ve el documento dos veces.
+  expect_null(.mts_config(session_get(sid), .tsup_tel)$generadas_lote[["ronda-2"]])
+})

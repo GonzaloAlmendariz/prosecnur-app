@@ -4,8 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { normalizarRegistroDeCampanas } from "../../../api/materialCampanas";
 import { normalizarColumnasDeSupervision } from "../../../api/materialSupervision";
-import { direccionDeApertura } from "../campanas/direccionDeCampanas";
-import { ponerEnRegistro } from "../campanas/modeloRegistro";
+import { campanasArchivadas, campanasVisibles, ponerEnRegistro } from "../campanas/modeloRegistro";
 import { resolverVistaDeCampanas } from "../campanas/redirecciones";
 import { ColumnasSupervision, EntregaSupervision } from "./SeccionesSupervision";
 
@@ -17,23 +16,34 @@ const COLUMNAS = normalizarColumnasDeSupervision({
   veredictos: ["Confirmada", "No confirmada", "No contactado"], revision: [0],
 });
 
-const REGISTRO = normalizarRegistroDeCampanas({
+const CRUDO = {
   schema: "material_campaigns/v1", registry_revision: 2, state_revision: 0,
   campaigns: [{ id: "supervision.ronda-1", tipo: "supervision", name: "Supervisión ronda 1", archived: false, persisted: true,
     ref: { store: "monitoreo_supervision_lotes", lote_id: "ronda-1" },
     estado: { lote_id: "ronda-1", casos: 2, sin_lote: false, criterio: "10 % de 20 efectivas nuevas" } }],
   tipos: [{ tipo: "supervision", disponible: true, lotes_libres: [{ lote_id: "ronda-2", criterio: "2 casos", casos: 2 }] }],
-});
+};
+const REGISTRO = normalizarRegistroDeCampanas(CRUDO);
 
-describe("campaña de supervisión", () => {
-  it("una dirección con el modo y sin campaña abre la única supervisión; sin ninguna, la lista", () => {
-    const r = resolverVistaDeCampanas({ modo: "supervision", seccion: "entrega" }, REGISTRO);
-    expect(r.vista.vista).toBe("campana");
-    expect(r.reescribir).toEqual({ modo: "supervision", campana: "supervision.ronda-1", seccion: "entrega", pestana: "base" });
-    const vacio = { ...REGISTRO, campaigns: [] };
-    expect(resolverVistaDeCampanas({ modo: "supervision", seccion: "columnas" }, vacio).vista.vista).toBe("lista");
-    const dos = { ...REGISTRO, campaigns: [REGISTRO.campaigns[0], { ...REGISTRO.campaigns[0], id: "supervision.ronda-2" }] };
-    expect(resolverVistaDeCampanas({ modo: "supervision" }, dos).vista.vista).toBe("lista");
+describe("supervisión por lote de antes", () => {
+  it("una supervisión de antes no es campaña aparte: su dirección abre el corte de su lote en la telefónica", () => {
+    // Decisión de Gonzalo (2026-12-11): las supervisiones por lote son cortes de la telefónica.
+    const tel = { id: "telefonica.principal", tipo: "telefonica", name: "Barrido", archived: false, persisted: true };
+    const conTel = normalizarRegistroDeCampanas({ ...CRUDO, campaigns: [...CRUDO.campaigns, tel] });
+    const destino = { modo: "telefonica", campana: "telefonica.principal", seccion: "seguimiento", pestana: "cortes", foco: "lote-ronda-1" };
+    const r = resolverVistaDeCampanas({ campana: "supervision.ronda-1", seccion: "entrega" }, conTel);
+    expect(r.vista).toMatchObject({ vista: "campana", modo: "telefonica" });
+    expect(r.reescribir).toEqual(destino);
+    expect(resolverVistaDeCampanas({ modo: "supervision", seccion: "columnas" }, conTel).reescribir).toEqual(destino);
+    // El enlace a un lote sin campaña también llega a su corte.
+    expect(resolverVistaDeCampanas({ modo: "supervision", campana: "supervision.ronda-5" }, conTel).reescribir).toMatchObject({ foco: "lote-ronda-5" });
+    // Sin telefónica no hay adónde llevarla: la lista.
+    expect(resolverVistaDeCampanas({ modo: "supervision" }, REGISTRO).vista.vista).toBe("lista");
+  });
+
+  it("no se lista: ni entre las visibles ni entre las archivadas", () => {
+    expect(campanasVisibles(REGISTRO)).toEqual([]);
+    expect(campanasArchivadas({ campaigns: REGISTRO.campaigns.map((c) => ({ ...c, archived: true })) })).toEqual([]);
   });
 
   it("el registro la lee con su estado y los lotes libres", () => {
@@ -41,13 +51,6 @@ describe("campaña de supervisión", () => {
     expect(c.tipo).toBe("supervision");
     expect(c.estado).toEqual({ tipo: "supervision", lote_id: "ronda-1", casos: 2, sin_lote: false, criterio: "10 % de 20 efectivas nuevas" });
     expect(REGISTRO.tipos.find((t) => t.tipo === "supervision")?.lotes_libres?.map((l) => l.lote_id)).toEqual(["ronda-2"]);
-  });
-
-  it("se abre en Columnas y una dirección incompleta cae en la canónica", () => {
-    expect(direccionDeApertura({ id: "supervision.ronda-1", tipo: "supervision" })).toEqual({ modo: "supervision", campana: "supervision.ronda-1", seccion: "columnas", pestana: "seleccion" });
-    const r = resolverVistaDeCampanas({ campana: "supervision.ronda-1", seccion: "inventada" }, REGISTRO);
-    expect(r.vista).toMatchObject({ vista: "campana", modo: "supervision" });
-    expect(r.reescribir).toMatchObject({ modo: "supervision", seccion: "columnas", pestana: "seleccion" });
   });
 
   it("crear una supervisión toma su lote y, sin lotes libres, cierra el tipo", () => {

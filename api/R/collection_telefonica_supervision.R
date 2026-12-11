@@ -93,6 +93,23 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
        origen = "monitoreo", lote_id = l$lote_id)
 }
 
+# Las bases ya armadas de los lotes. Una supervisión por lote de antes (ADR 0125 A3, `supervision.<lote_id>`) no es
+# una campaña aparte (decisión de Gonzalo, 2026-12-11): si construyó su Sheets, ese documento es la base del corte de
+# su lote mientras el corte no tenga una propia. Solo se lee: no se copia a `generadas_lote`, así Monitoreo no lo ve
+# dos veces (collection_supervision_documentos ya lo lista por la campaña de antes).
+.mts_generadas_de_antes <- function(s, lotes, generadas) {
+  for (l in lotes) {
+    lote_id <- .mtf_txt(l$lote_id)
+    if (!nzchar(lote_id) || (is.list(generadas[[lote_id]]) && length(generadas[[lote_id]]))) next
+    campana <- paste0("supervision.", lote_id)
+    id <- tryCatch(.mss_documento_guardado(s, campana), error = function(e) "")
+    if (!nzchar(id)) next
+    en <- .mtf_txt((((s$material_supervision_config %||% list())$por_campana %||% list())[[campana]] %||% list())$construida_en)
+    generadas[[lote_id]] <- list(tipo = "sheets", spreadsheet_id = id, pestana = .mss_pestana(lote_id), lote_id = lote_id, en = en)
+  }
+  generadas
+}
+
 # Los cortes de una campaña: los que planeó Material y los que mandó Monitoreo por su cuenta, en orden de `desde`
 # y con su nombre visible ("Corte I", ...) por ese orden.
 .mts_todos <- function(s, campaign_id, cfg) {
@@ -104,7 +121,8 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
   es_de_esta <- function(o) identical(o, campaign_id) ||
     (identical(o, .MONITOREO_SUPERVISION_CAMPANA_ORIGEN) && !(o %in% tels) && identical(tels, campaign_id))
   lotes <- Filter(function(l) es_de_esta(.mtf_txt(l$campana_origen)) && !(.mtf_txt(l$corte_id) %in% ids), .msup_lotes(s))
-  todos <- c(propios, Filter(Negate(is.null), lapply(lotes, .mts_corte_de_lote, generadas = cfg$generadas_lote %||% list())))
+  generadas <- .mts_generadas_de_antes(s, lotes, cfg$generadas_lote %||% list())
+  todos <- c(propios, Filter(Negate(is.null), lapply(lotes, .mts_corte_de_lote, generadas = generadas)))
   if (length(todos)) todos <- todos[order(vapply(todos, `[[`, "", "desde"), vapply(todos, `[[`, "", "id"))]
   lapply(seq_along(todos), function(i) c(todos[[i]], list(nombre = .mts_nombre(i))))
 }

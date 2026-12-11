@@ -129,7 +129,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           {pestana === "asignacion" ? <AsignacionDeLaCampana datos={datos} hrefOperadores={hrefDe("preparacion", "operadores")} /> : null}
           {pestana === "traspaso" ? <EntregaTelefonica config={config} /> : null}
           {/* ADR 0155 §2: cortes fechados y base del supervisor. */}
-          {esSupervision ? <SupervisionTelefonica campaignId={campana.id} pestana={pestana} config={config} onListo={setSupervisionLista} /> : null}
+          {esSupervision ? <SupervisionTelefonica campaignId={campana.id} pestana={pestana} config={config} onListo={setSupervisionLista} foco={direccion?.foco ?? null} /> : null}
         </div>
       </div>
     </section>

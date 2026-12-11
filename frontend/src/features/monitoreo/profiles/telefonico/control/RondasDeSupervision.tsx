@@ -233,7 +233,7 @@ function PasosDeLaRonda({ ronda, hojaConectada, onIrAFuentes }: { ronda: FilaDeR
       hecho: Boolean(ronda.publicadaEn),
       texto: ronda.publicadaEn ? `Base armada en Material (pestaña "${ronda.publicadaEn}")` : "Armar la base de llamadas en Material de campo",
       accion: ronda.guardada && !ronda.publicadaEn ? (
-        <Link className="mon-sup-enlace" to={`/material-campo?modo=supervision&campana=supervision.ronda-${ronda.numero}`}>Ir a Material</Link>
+        <Link className="mon-sup-enlace" to={`/material-campo?modo=telefonica&seccion=seguimiento&pestana=cortes&foco=lote-ronda-${ronda.numero}`}>Ir a Material</Link>
       ) : null,
     },
     {

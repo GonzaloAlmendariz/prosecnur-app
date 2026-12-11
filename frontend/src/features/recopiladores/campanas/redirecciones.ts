@@ -15,7 +15,6 @@ import { SEPARADOR_FOCO } from "../editor/modeloEditor";
 import { PESTANAS_DEL_CORREO_LEGADAS } from "../navegacion";
 import { resolverSeccionCorreo } from "../correos/navegacionCorreo";
 import { SECCION_SEGUIMIENTO, resolverPestanaDeSeguimiento, type PestanaDeSeguimiento } from "../seguimiento/navegacionSeguimiento";
-import { resolverSeccionSupervision } from "../supervision/navegacionSupervision";
 import { resolverSeccionTelefonica } from "../telefonica/navegacionTelefonica";
 import { resolverSeccionTerritorial } from "../territorial/navegacionTerritorial";
 import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
@@ -158,21 +157,30 @@ function aTelefonica(campana: CampanaMaterial, entrada: EntradaDeCampanas): Reso
     seccion,
     pestana,
     ...conPanelDelTipo(entrada.panel, "telefonica"),
+    // El corte elegido en Seguimiento › Cortes de supervisión; en las demás pestañas no significa nada.
+    ...(pestana === "cortes" && limpio(entrada.foco) ? { foco: limpio(entrada.foco) } : {}),
   };
   return resolucion({ vista: "campana", campana, modo: "telefonica" }, deseada, entrada);
 }
 
-/** Una campaña de supervisión abierta (ADR 0125 A3): sección y pestaña siempre canónicas. */
-function aSupervision(campana: CampanaMaterial, entrada: EntradaDeCampanas): ResolucionDeCampanas {
-  const { seccion, pestana } = resolverSeccionSupervision(entrada.seccion);
-  const deseada: DireccionDeCampanas = {
-    modo: "supervision",
-    campana: campana.id,
-    seccion,
-    pestana,
-    ...conPanelDelTipo(entrada.panel, "supervision"),
-  };
-  return resolucion({ vista: "campana", campana, modo: "supervision" }, deseada, entrada);
+/**
+ * Una supervisión por lote de antes (ADR 0125 A3; `campana=supervision.<lote>` o `modo=supervision`). Ya no es una
+ * campaña aparte (decisión de Gonzalo, 2026-12-11): su lote es un corte de la telefónica de la que viene, y la
+ * dirección abre ese corte en Seguimiento › Cortes de supervisión. Sin una telefónica a la que llevarla, la lista.
+ */
+function aSupervisionVieja(registro: RegistroDeCampanas, entrada: EntradaDeCampanas, campanaPedida: string): ResolucionDeCampanas {
+  const vieja = campanaPedida ? campanaPorId(registro, campanaPedida) : laUnicaVieja(registro);
+  const lote = (vieja?.estado?.tipo === "supervision" ? vieja.estado.lote_id : "")
+    || (campanaPedida.startsWith("supervision.") ? campanaPedida.slice("supervision.".length) : "");
+  const vieneDe = vieja?.relacion?.viene_de ? campanaPorId(registro, vieja.relacion.viene_de) : null;
+  const telefonica = vieneDe && vieneDe.tipo === "telefonica" && !vieneDe.archived ? vieneDe : laUnicaDe(registro, "telefonica");
+  if (!telefonica) return aLaLista({ ...entrada, foco: undefined }, "");
+  return aTelefonica(telefonica, { seccion: "seguimiento", pestana: "cortes", panel: entrada.panel, ...(lote ? { foco: `lote-${lote}` } : {}) });
+}
+
+function laUnicaVieja(registro: RegistroDeCampanas): CampanaMaterial | null {
+  const viejas = registro.campaigns.filter((c) => c.tipo === "supervision" && !c.archived);
+  return viejas.length === 1 ? viejas[0] : null;
 }
 
 /**
@@ -268,13 +276,16 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
     if (!deLaCampana || deLaCampana.archived || deLaCampana.tipo !== "correo") return aSeguimiento(entrada);
   }
 
+  if (campanaPedida.startsWith("supervision.") || (!campanaPedida && limpio(entrada.modo) === "supervision")) {
+    return aSupervisionVieja(registro, entrada, campanaPedida);
+  }
+
   if (campanaPedida) {
     const campana = campanaPorId(registro, campanaPedida);
     if (campana && !campana.archived) {
       if (campana.tipo === "aulas") return aAulas(campana, entrada);
       if (campana.tipo === "correo") return aCorreo(campana, entrada, limpio(entrada.foco) || null);
       if (campana.tipo === "telefonica") return aTelefonica(campana, entrada);
-      if (campana.tipo === "supervision") return aSupervision(campana, entrada);
       return aTerritorial(campana, entrada);
     }
     // La de aulas que todavía no existe pero se puede crear: nace al abrirla.
@@ -307,14 +318,6 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
   if (limpio(entrada.modo) === "telefonica") {
     const telefonica = laUnicaDe(registro, "telefonica");
     return telefonica ? aTelefonica(telefonica, entrada) : aLaLista(entrada, "");
-  }
-
-  // La supervisión vive dentro de una campaña (`campana=supervision.<lote>`): una dirección que llega solo con
-  // el modo (un enlace de la guía, el puente de navegación) abre la del estudio si hay una sola, igual que los
-  // demás tipos. Va antes de aulas: "columnas" y "entrega" se leerían como secciones de aulas.
-  if (limpio(entrada.modo) === "supervision") {
-    const supervision = laUnicaDe(registro, "supervision");
-    return supervision ? aSupervision(supervision, entrada) : aLaLista(entrada, "");
   }
 
   if (limpio(entrada.modo) === "aulas" || nombraAlgoDeAulas(entrada)) {
