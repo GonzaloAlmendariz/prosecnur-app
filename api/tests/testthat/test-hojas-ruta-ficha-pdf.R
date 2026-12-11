@@ -221,3 +221,12 @@ test_that("ADR 0155: la sección A lleva los campos de la ficha de ACNUR Acogida
   expect_match(txt2, "Encuestador Ejemplo Uno (P844)", fixed = TRUE)
   expect_match(txt2, "Supervisora Ejemplo Dos", fixed = TRUE)
 })
+
+test_that("la ficha nombra la zona como la app y deja el código INEI en su casilla", {
+  expect_identical(.hojas_ruta_rotulo_zona("00100"), "001")
+  expect_identical(.hojas_ruta_rotulo_zona("04101"), "041-01")
+  expect_identical(.hojas_ruta_rotulo_zona("A12"), "A12")
+  expect_match(.hojas_ruta_ficha_reemplaza(list(titular_hoja_num = 1L, titular_zona = "00100",
+                                                titular_id_manzana = "150101001000050"), 1L, 8L),
+               "zona 001,", fixed = TRUE)
+})
