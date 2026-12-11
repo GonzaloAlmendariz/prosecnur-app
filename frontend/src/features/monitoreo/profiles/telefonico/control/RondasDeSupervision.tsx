@@ -69,7 +69,10 @@ export function RondasDeSupervision({
   hojaConectada = false,
   avisos = [],
   onIrAFuentes,
+  publico,
 }: {
+  /** Multiactor: el público de las rondas; guardar "tal cual" guarda solo sus casos. */
+  publico?: string;
   rondas: readonly FilaDeRonda[];
   actual: number | null;
   proxima: number;
@@ -120,7 +123,7 @@ export function RondasDeSupervision({
   const guardarTalCual = async () => {
     setEnvio({ guardando: true, error: "" });
     try {
-      const resultado = await apiSupervisionNuevaRonda({ talCual: true });
+      const resultado = await apiSupervisionNuevaRonda({ talCual: true, publico });
       onGuardada(resultado.rondas, resultado.state);
       setEnvio({ guardando: false, error: "" });
     } catch (error) {
@@ -210,7 +213,10 @@ export function RondasDeSupervision({
           ))}
         </ul>
       ) : (
-        <EstadoVacio icono={<RefreshCw size={15} />} titulo="Todavía no hay rondas" descripcion={`La primera sale de todas las efectivas; la Ronda ${n(proxima)} se genera con "Nueva ronda".`} />
+        <EstadoVacio icono={<RefreshCw size={15} />} titulo="Todavía no hay rondas" descripcion={publico
+          // Multiactor: las rondas numeran entre todos los públicos, así que la primera de este puede no ser la 1.
+          ? `La primera de ${publico} sale de sus efectivas telefónicas y será la Ronda ${n(proxima)}, con "Nueva ronda".`
+          : `La primera sale de todas las efectivas; la Ronda ${n(proxima)} se genera con "Nueva ronda".`} />
       )}
       {rondaElegida ? (
         <PasosDeLaRonda ronda={rondaElegida} hojaConectada={hojaConectada} onIrAFuentes={onIrAFuentes} />

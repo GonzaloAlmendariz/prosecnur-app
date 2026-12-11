@@ -30,6 +30,8 @@ import { CargaDeBloque } from "../../../../../components/CargaDeBloque";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import { construirSupervision, porcentajeLegible } from "./supervisionModel";
+import { proximaRondaDelEstudio, reportesDelPublico } from "./supervisionPorPublico";
+import { usePanelEnLaVista } from "./panelEnLaVista";
 import { nombreEnLaHoja } from "./discrepanciasModel";
 import "./controlTelefonico.css";
 import "./supervision.css";
@@ -58,13 +60,18 @@ export function Supervision({
   state,
   onStateChange,
   onIrAFuentes,
+  publico,
 }: {
+  /** Multiactor: el público telefónico de las rondas (su Actor). Sin él, el telefónico de siempre. */
+  publico?: string;
   reports: MonitoreoAcreditacionReports;
   state?: MonitoreoState | null;
   onStateChange?: (state: MonitoreoState) => void;
   onIrAFuentes?: () => void;
 }) {
-  const modelo = useMemo(() => construirSupervision(reports), [reports]);
+  // Multiactor: los bloques de supervisión de un solo público (supervisionPorPublico.ts).
+  const vista = useMemo(() => (publico ? reportesDelPublico(reports, publico) : reports), [reports, publico]);
+  const modelo = useMemo(() => construirSupervision(vista), [vista]);
   // El operador con su nombre de la hoja (equivalencias confirmadas en Reglas), no el usuario de la plataforma.
   const equivalencias = state?.config?.monitoreo_profile?.enumerator_equivalences;
   const operador = (usuario: string) => (usuario ? nombreEnLaHoja(usuario, equivalencias ?? []) : usuario);
@@ -75,15 +82,24 @@ export function Supervision({
   const rondasApi = desdeApi && desdeApi.corte === (reports.generated_at ?? "") ? desdeApi.rondas : null;
   const [elegida, setElegida] = useState<number | null>(null);
   const hayRotulo = useHayRotulo();
-  const panelNueva = usePanelDireccionable(PANEL_NUEVA_RONDA);
-  const panelPublicar = usePanelDireccionable(PANEL_PUBLICAR_RONDA);
-  const rondas = rondasApi ? rondasDesdeApi(rondasApi) : rondasDesdeBloques(reports);
-  const base = useMemo(() => baseDeSupervision(reports), [reports]);
+  // Multiactor: Supervisión es la sub-vista `panel=supervision`, así que sus diálogos no van en la dirección.
+  const nuevaEnDireccion = usePanelDireccionable(PANEL_NUEVA_RONDA);
+  const publicarEnDireccion = usePanelDireccionable(PANEL_PUBLICAR_RONDA);
+  const nuevaEnVista = usePanelEnLaVista(PANEL_NUEVA_RONDA);
+  const publicarEnVista = usePanelEnLaVista(PANEL_PUBLICAR_RONDA);
+  const panelNueva = publico ? nuevaEnVista : nuevaEnDireccion;
+  const panelPublicar = publico ? publicarEnVista : publicarEnDireccion;
+  const todas = rondasApi ? rondasDesdeApi(rondasApi) : rondasDesdeBloques(vista);
+  // Las rondas de otros públicos no se muestran, pero cuentan para el número: la pestaña "Ronda N" es una por número.
+  const rondas = publico && rondasApi ? todas.filter((ronda) => ronda.publico === publico) : todas;
+  const base = useMemo(() => baseDeSupervision(vista), [vista]);
   const actual = elegida ?? rondas.at(-1)?.numero ?? null;
-  const proxima = (rondas.filter((ronda) => ronda.guardada).at(-1)?.numero ?? 0) + 1;
+  const proxima = publico
+    ? proximaRondaDelEstudio((rondasApi ? todas : rondasDesdeBloques(reports)).filter((ronda) => ronda.guardada).map((ronda) => ronda.numero))
+    : (rondas.filter((ronda) => ronda.guardada).at(-1)?.numero ?? 0) + 1;
   // Sin rondas guardadas, «efectivas sin ronda» del motor vale 0: la primera
   // sale de todas las efectivas y el diálogo las cuenta desde la base.
-  const hayGuardadas = proxima > 1;
+  const hayGuardadas = rondas.some((ronda) => ronda.guardada);
   // Publicar va sobre la elegida si se puede publicar; si no (o si el diálogo se
   // abrió por dirección), sobre la última guardada sin publicar.
   const publicables = rondas.filter((ronda) => ronda.guardada && !ronda.publicadaEn);
@@ -163,15 +179,16 @@ export function Supervision({
             rondas={rondasVisibles}
             actual={actual}
             proxima={proxima}
-            nuevas={hayGuardadas ? efectivasSinRonda(reports) : null}
-            pendientes={haySospechososPendientes(reports, marcados.marcados.length)}
+            nuevas={hayGuardadas ? efectivasSinRonda(vista) : null}
+            pendientes={haySospechososPendientes(vista, marcados.marcados.length)}
             onElegir={setElegida}
             onNueva={panelNueva.abrir}
             onPublicar={(numero) => { setElegida(numero); panelPublicar.abrir(); }}
             onGuardada={hecha}
             hojaConectada={Boolean(hoja)}
-            avisos={avisosDeSupervision(reports).map((fila) => fila.aviso)}
+            avisos={avisosDeSupervision(vista).map((fila) => fila.aviso)}
             onIrAFuentes={onIrAFuentes}
+            publico={publico}
           />
         <section className="mon-ctl-panel mon-insumos-tarjeta mon-sup-marcados" aria-label="Marcados para la próxima ronda">
           <header className="mon-ctl-panel-cabecera">
@@ -358,8 +375,9 @@ export function Supervision({
       {panelNueva.abierto ? (
         <DialogoNuevaRonda
           numero={proxima}
+          publico={publico}
           base={base}
-          nuevas={hayGuardadas ? efectivasSinRonda(reports) : null}
+          nuevas={hayGuardadas ? efectivasSinRonda(vista) : null}
           porcentajeInicial={PORCENTAJE_POR_DEFECTO}
           onCerrar={panelNueva.cerrar}
           onHecha={(nuevas, estado, quedan, supervisados) => { panelNueva.cerrar(); marcados.reemplazar(quedan, supervisados); hecha(nuevas, estado); }}

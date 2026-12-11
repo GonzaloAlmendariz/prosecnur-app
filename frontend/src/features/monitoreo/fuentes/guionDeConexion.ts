@@ -170,6 +170,18 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
         porActor: true,
         opcional: true,
       },
+      {
+        // Opcional, como en el telefónico: Control › Supervisión lee de aquí la
+        // pestaña "Ronda N" de cada ronda cuando la base no sale de Material
+        // (bases armadas a mano). Una sola hoja para todos los públicos: el
+        // número de ronda no se repite entre públicos.
+        papel: "supervision",
+        titulo: "Hoja de supervisión",
+        aporta: "El resultado de cada rellamada, en la pestaña de su ronda",
+        servicios: SHEETS,
+        porActor: false,
+        opcional: true,
+      },
       piezaDeControl("Verificación de casos por actor", "Las respuestas confirmadas al verificarlas"),
     ],
   },

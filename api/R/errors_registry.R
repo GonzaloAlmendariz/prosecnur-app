@@ -931,6 +931,8 @@ errores_registrados <- function() {
     "E_MONITOREO_SUPERVISION_PORCENTAJE",                    "monitoreo_supervision_rondas.R",    "400",
     "E_MONITOREO_SUPERVISION_PREGUNTA",                      "monitoreo_supervision_rondas.R",    "400",
     "E_MONITOREO_SUPERVISION_PUBLICADA",                     "monitoreo_supervision_rondas.R",    "409",
+    "E_MONITOREO_SUPERVISION_PUBLICO",                       "monitoreo_supervision_publico.R",   "422",
+    "E_MONITOREO_SUPERVISION_PUBLICO_NO_EXISTE",             "monitoreo_supervision_publico.R",   "404",
     "E_MONITOREO_SUPERVISION_CORTE_INVALIDO",                "monitoreo_supervision_rondas.R",    "422",
     "E_MONITOREO_SUPERVISION_CORTE_NO_EXISTE",               "monitoreo_supervision_rondas.R",    "404",
     "E_MONITOREO_SUPERVISION_CORTE_ELEGIDO",                 "monitoreo_supervision_rondas.R",    "409",

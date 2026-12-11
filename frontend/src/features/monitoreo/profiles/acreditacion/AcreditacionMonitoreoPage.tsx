@@ -80,6 +80,7 @@ import { Cruce } from "./control/casos/Cruce";
 import { Personas } from "./control/casos/Personas";
 import { Respuestas } from "./control/casos/Respuestas";
 import { Calidad } from "./control/casos/Calidad";
+import { SupervisionDelMultiactor } from "./control/casos/SupervisionDelMultiactor";
 import { Publicos } from "./insumos/Publicos";
 import { Metas } from "./modelo/Metas";
 import { Cuotas } from "./modelo/Cuotas";
@@ -12676,6 +12677,7 @@ function renderAcreditacionView(
     if ((options.activePhoneTab ?? "resumen") === "resumen" && !esEstudioTelefonico) return <Barrido reports={reports} state={options.state} />; // Control › Barrido (A5).
     if (options.activePhoneTab === "responsables" && !esEstudioTelefonico) return <Equipo reports={reports} state={options.state} />; // Control › Equipo (A5).
     if (options.activePhoneTab === "alertas" && !esEstudioTelefonico) return <Calidad reports={reports} state={options.state} />; // Control › Calidad (A5).
+    if (options.activePhoneTab === "supervision" && !esEstudioTelefonico) return <SupervisionDelMultiactor reports={reports} state={options.state} onStateChange={options.onStateChange} onIrAFuentes={() => options.onNavigateLocalTab?.("fuentes", "fuentes")} />; // Control › Supervisión por público (2026-12-11).
     if ((options.activePhoneTab ?? "resumen") === "estados") {
       // Los crudos salen del bloque que ya publica el motor; el definidor no
       // inventa estados, confirma los que el corte trajo.

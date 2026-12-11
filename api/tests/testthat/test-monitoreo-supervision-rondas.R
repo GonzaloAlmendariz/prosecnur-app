@@ -107,7 +107,7 @@ test_that("los bloques reflejan todas las rondas guardadas con su número", {
   expect_identical(unlist(b$supervision_rondas$columns), c(
     "Ronda", "Guardada", "Generada el", "Semilla", "Porcentaje", "Universo", "Corte anterior", "Corte",
     "Sorteados", "Agregados", "Casos", "Selección", "Cortas", "Sin envío", "Marcados", "Sospecha sin motivo", "Al azar",
-    "Publicada en", "Publicada el", "Lectura", "Leída el", "Campaña"))
+    "Publicada en", "Publicada el", "Lectura", "Leída el", "Campaña", "Público"))
   expect_identical(rondas$Ronda, c(1L, 2L))
   expect_identical(rondas$Guardada, c("Sí", "Sí"))
   expect_identical(rondas$Universo, c(20L, 10L))
