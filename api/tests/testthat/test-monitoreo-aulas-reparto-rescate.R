@@ -110,3 +110,26 @@ test_that("el reparto no junta en un día clases de sedes distintas si el plan d
   r2 <- monitoreo_aulas_reparto(sin_sede, disp[1], concentrado = TRUE)
   expect_length(.mrr_sin(r2), 0L)
 })
+
+test_that("el rescate no junta sedes al pasarle a otro la cita que estorba", {
+  # Martes 08/09. Ana puede de 12:00 a 19:00; Beto de 07:00 a 18:00.
+  # CH 2 (Norte, 08:30) solo la puede Beto. CH 3 (Centro, 12:00, ocupa desde
+  # las 11:30) también solo Beto. CH 1 (Norte, 12:30) la pueden los dos.
+  # Beto no puede llevar CH 2 y CH 3: son de sedes distintas. A mano, una de
+  # las dos queda sin aplicador, y nadie lleva dos sedes el mismo día.
+  # Antes, el rescate le pasaba CH 1 a Ana (lo único que se pisaba en horas)
+  # y le daba CH 3 a Beto, que ya tenía CH 2 en Norte.
+  plan <- list(
+    .mrr_cita(1, "2026-09-08", "12:30", "Norte"),
+    .mrr_cita(2, "2026-09-08", "08:30", "Norte"),
+    .mrr_cita(3, "2026-09-08", "12:00", "Centro")
+  )
+  sede <- c("CH 1" = "Norte", "CH 2" = "Norte", "CH 3" = "Centro")
+  disp <- list(.mrr_apl("Ana Uno", "12:00", "19:00"), .mrr_apl("Beto Dos", "07:00", "18:00"))
+  for (conc in c(FALSE, TRUE)) {
+    r <- monitoreo_aulas_reparto(plan, disp, concentrado = conc)
+    quien <- .mrr_quien(r)
+    expect_length(.mrr_sin(r), 1L)
+    for (p in unique(quien)) expect_length(unique(sede[names(quien)[quien == p]]), 1L)
+  }
+})
