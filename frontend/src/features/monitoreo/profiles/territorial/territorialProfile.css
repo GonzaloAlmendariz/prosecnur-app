@@ -7316,6 +7316,13 @@
   background: #b42318;
 }
 
+/* GPS impreciso: precisión declarada mayor que su distancia a la manzana; no se juzga. */
+.mon-territorial-map-point-node.is-geo_impreciso .mon-territorial-map-point-core,
+.mon-territorial-map-legend span.is-geo_impreciso::before {
+  fill: var(--pulso-info-fg);
+  background: var(--pulso-info-fg);
+}
+
 .mon-territorial-map-point-node.is-geo_sin_cruce .mon-territorial-map-point-core,
 .mon-territorial-map-point-node.is-sin_cruce .mon-territorial-map-point-core,
 .mon-territorial-map-legend span.is-geo_sin_cruce::before {

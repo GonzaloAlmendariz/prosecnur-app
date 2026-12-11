@@ -3719,7 +3719,7 @@ export type TerritorialResponseAuditRow = {
   lat: number | null;
   lon: number | null;
   gps_parseable: boolean;
-  geo_estado: "geo_ok" | "geo_cerca" | "geo_revision" | "geo_no_defendible" | "geo_sin_cruce" | "geo_sin_gps" | string;
+  geo_estado: "geo_ok" | "geo_cerca" | "geo_revision" | "geo_no_defendible" | "geo_impreciso" | "geo_sin_cruce" | "geo_sin_gps" | string;
   distance_m: number | null;
   nearest_block_id: string;
   nearest_block_type: string;
@@ -3730,7 +3730,7 @@ export type TerritorialResponseAuditRow = {
   gps_primary_altitude?: number | null;
   gps_primary_accuracy_m?: number | null;
   gps_primary_parseable?: boolean;
-  gps_primary_estado?: "geo_ok" | "geo_cerca" | "geo_revision" | "geo_no_defendible" | "geo_sin_cruce" | "geo_sin_gps" | string;
+  gps_primary_estado?: "geo_ok" | "geo_cerca" | "geo_revision" | "geo_no_defendible" | "geo_impreciso" | "geo_sin_cruce" | "geo_sin_gps" | string;
   gps_primary_distance_m?: number | null;
   gps_primary_nearest_block_id?: string;
   gps_primary_nearest_block_type?: string;
@@ -3740,7 +3740,7 @@ export type TerritorialResponseAuditRow = {
   gps_effective_lon?: number | null;
   gps_effective_altitude?: number | null;
   gps_effective_accuracy_m?: number | null;
-  gps_effective_estado?: "geo_ok" | "geo_cerca" | "geo_revision" | "geo_no_defendible" | "geo_sin_cruce" | "geo_sin_gps" | string;
+  gps_effective_estado?: "geo_ok" | "geo_cerca" | "geo_revision" | "geo_no_defendible" | "geo_impreciso" | "geo_sin_cruce" | "geo_sin_gps" | string;
   gps_effective_distance_m?: number | null;
   gps_effective_nearest_block_id?: string;
   gps_effective_nearest_block_type?: string;
@@ -4473,6 +4473,8 @@ export type MonitoreoTerritorialDashboard = {
     geo_cerca: number;
     geo_revision: number;
     geo_no_defendible: number;
+    /** Fuera por distancia con precisión declarada mayor que esa distancia (motores anteriores no lo traen). */
+    geo_impreciso?: number;
     geo_sin_cruce: number;
     geo_sin_gps?: number;
     duration_median: number | null;

@@ -36,3 +36,38 @@ test_that("un GPS a 145 m reales de su manzana en Arequipa queda en Hasta 150 m"
   expect_lt(out$own_block_distance_m[[1]], 150)
   expect_identical(out$geo_estado[[1]], "geo_cerca")
 })
+
+# GPS impreciso (Gonzalo, 2026-12-11): a 200 m de su manzana ("De 150 a 300 m")
+# pero con 250 m de precisión declarada, el punto puede estar en su manzana: no
+# se juzga fuera de zona. Con 50 m de precisión sí queda en revisión.
+test_that("un GPS cuya precisión es peor que su distancia se marca impreciso", {
+  skip_if_not_installed("sf")
+  lat0 <- -16.40; lon0 <- -71.54; lado <- 0.00045
+  leer <- function(ub) {
+    pol <- sf::st_polygon(list(rbind(c(lon0, lat0), c(lon0 + lado, lat0), c(lon0 + lado, lat0 + lado),
+                                     c(lon0, lat0 + lado), c(lon0, lat0))))
+    out <- sf::st_sf(IDMANZANA = "04010100100018", UBIGEO = ub, geometry = sf::st_sfc(pol, crs = 4326))
+    out$.__id_manzana <- out$IDMANZANA
+    out$.__id_norm <- sub("0$", "", out$.__id_manzana)
+    out$.__ubigeo <- ub
+    out
+  }
+  m_por_grado <- 111320 * cos(lat0 * pi / 180)
+  geo <- data.frame(lat = rep(lat0 + lado / 2, 3), lon = lon0 + lado + c(200, 200, 100) / m_por_grado,
+                    gps_parseable = TRUE, geo_estado = "geo_ok", gps_effective_accuracy_m = c(250, 50, 400),
+                    stringsAsFactors = FALSE)
+  out <- monitoreo_territorial_distancia_propia(
+    geo, rep("040101001000180", 3), operational_blocks = list(list(id_manzana = "040101001000180", ubigeo = "040101")),
+    leer_distrito = leer
+  )
+  expect_identical(out$geo_estado, c("geo_impreciso", "geo_revision", "geo_cerca"))
+  expect_identical(out$gps_impreciso, c(TRUE, FALSE, FALSE))
+  # Sin precisión efectiva se usa la del GPS principal.
+  geo2 <- geo[1, ]; geo2$gps_effective_accuracy_m <- NA_real_; geo2$gps_accuracy_m <- 250
+  out2 <- monitoreo_territorial_distancia_propia(
+    geo2, "040101001000180", operational_blocks = list(list(id_manzana = "040101001000180", ubigeo = "040101")),
+    leer_distrito = leer
+  )
+  expect_identical(out2$geo_estado, "geo_impreciso")
+  expect_identical(monitoreo_territorial_gps_banda_publicacion(list(), "geo_impreciso")$label, "GPS impreciso")
+})

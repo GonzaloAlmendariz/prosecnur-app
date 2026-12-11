@@ -37,11 +37,12 @@ import { ROTULO_DE_TRAMO, type FormularioDelRecorrido, type MarcaDeGps, type Tra
 import { claveDeManzana, type CartografiaDeManzanas } from "./useCartografiaDeManzanas";
 import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
-const TRAMOS: readonly TramoDeDistancia[] = ["cerca", "revision", "lejos", "sin-medir", "sin-gps"];
+const TRAMOS: readonly TramoDeDistancia[] = ["cerca", "revision", "lejos", "impreciso", "sin-medir", "sin-gps"];
 const LEYENDA_DE_TRAMO: Record<TramoDeDistancia, string> = {
   cerca: `${ROTULO_DE_TRAMO.cerca} de su manzana`,
   revision: ROTULO_DE_TRAMO.revision,
   lejos: ROTULO_DE_TRAMO.lejos,
+  impreciso: "GPS impreciso (precisión mayor que la distancia)",
   "sin-medir": "Con GPS, sin medir",
   "sin-gps": ROTULO_DE_TRAMO["sin-gps"],
 };
@@ -222,7 +223,7 @@ export function MapaDeLaJornada({
     <>
       {porCuotas
         ? TRAMOS_POR_CUOTAS.map((tramo) => <span key={tramo}><i className={`mon-gpsj-muestra is-${tramo}`} />{LEYENDA_POR_CUOTAS[tramo]}</span>)
-        : TRAMOS.filter((tramo) => tramo !== "sin-medir" || formularios.some((f) => f.tramo === "sin-medir")).map((tramo) => <span key={tramo}><i className={`mon-gpsj-muestra is-${tramo}`} />{LEYENDA_DE_TRAMO[tramo]}</span>)}
+        : TRAMOS.filter((tramo) => (tramo !== "sin-medir" && tramo !== "impreciso") || formularios.some((f) => f.tramo === tramo)).map((tramo) => <span key={tramo}><i className={`mon-gpsj-muestra is-${tramo}`} />{LEYENDA_DE_TRAMO[tramo]}</span>)}
       {conSexo ? (
         <>
           <span><i className="mon-rgps-muestra is-forma-cuadro" />Hombre</span>
