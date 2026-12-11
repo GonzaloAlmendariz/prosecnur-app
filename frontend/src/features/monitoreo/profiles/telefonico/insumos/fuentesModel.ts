@@ -41,8 +41,11 @@ export function papelesDeFuente(contrato: AcreditacionPhoneSourceContract): Map<
   return papeles;
 }
 
+/** El papel de una fuente que el corte no usa: se muestra, pero no es un pendiente. */
+export const SIN_PAPEL = "Sin papel en el corte";
+
 function unirPapeles(papeles: string[]) {
-  if (!papeles.length) return "Sin papel en el corte";
+  if (!papeles.length) return SIN_PAPEL;
   if (papeles.length === 1) return papeles[0];
   return `${papeles.slice(0, -1).join(", ")} y ${papeles[papeles.length - 1].toLowerCase()}`;
 }
@@ -90,11 +93,19 @@ export type ColumnaQueSeLee = {
  * primero, con su primera columna candidata.
  */
 /**
- * Variables de cuota que el contrato del universo lista por nombre (las de un
- * barrido con sede, atención y trámite). No se dan por leídas: salen sólo si
- * la fuente las declara; las que lee el corte llegan en `variablesDeCuota`.
+ * Columnas del universo que no se exigen: salen sólo si la fuente las declara.
+ *
+ * - Las variables de cuota que el contrato lista por nombre (las de un barrido
+ *   con sede, atención y trámite); las que lee el corte llegan en
+ *   `variablesDeCuota`.
+ * - El origen de la muestra, que solo existe cuando el estudio usa respaldo
+ *   (se declara en Insumos › Reglas; PR 133: sin respaldo no se pide).
+ * - El teléfono, que usa quien llama, no el monitoreo: ninguna cifra lo lee.
+ *
+ * Listarlas siempre como columnas esperadas, con "Sin leer" al lado, pedía una
+ * base más completa de la que el estudio necesita.
  */
-const CUOTAS_DEL_CONTRATO = new Set(["sede", "atencion", "tramite"]);
+const OPCIONALES_DEL_UNIVERSO = new Set(["sede", "atencion", "tramite", "origen", "telefono"]);
 
 export function columnasQueSeLeen(
   contrato: AcreditacionPhoneSourceContract,
@@ -116,7 +127,7 @@ export function columnasQueSeLeen(
     });
     slot.expected.forEach((dato) => {
       const declarada = dimensiones.get(dato.toLowerCase());
-      if (pieza === "Universo" && CUOTAS_DEL_CONTRATO.has(dato) && !declarada) return;
+      if (pieza === "Universo" && OPCIONALES_DEL_UNIVERSO.has(dato) && !declarada) return;
       filas.push({ pieza, dato, rotulo: rotuloDeDato(dato) ?? dato, columna: declarada ?? "", declarada: Boolean(declarada) });
     });
     if (pieza !== "Universo") return;

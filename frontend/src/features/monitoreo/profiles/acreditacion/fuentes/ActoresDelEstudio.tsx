@@ -22,7 +22,7 @@ import {
 } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoActorUnit, MonitoreoSource, MonitoreoState } from "../../../../../api/client";
-import { ACTORES_SEMILLA, claveDeActor, faltantesDelActor } from "../../../fuentes/rosterDeActores";
+import { ACTORES_SEMILLA, basesQueNecesita, claveDeActor, faltantesDelActor } from "../../../fuentes/rosterDeActores";
 import { CanalesDelPublico } from "./CanalesDelPublico";
 import { useElencoDeActores } from "./useElencoDeActores";
 import { actorInitialLabel } from "../formato";
@@ -89,7 +89,7 @@ export function ActoresDelEstudio({
               // cero y la nota prometía renombrar «sus 0 fuentes».
               const cuenta = cuentas.get(claveDeActor(fila.guardadoComo || fila.actor))
                 ?? { actor: fila.actor, universo: 0, respuestas: 0, barrido: 0 };
-              const faltan = faltantesDelActor(cuenta, fila.phone);
+              const faltan = faltantesDelActor(cuenta, basesQueNecesita({ canales: fila.canales, phone: { enabled: fila.phone, role: "" } }));
               const repetido = duplicados.has(fila.key);
               const renombrado = Boolean(fila.guardadoComo)
                 && claveDeActor(fila.actor) !== claveDeActor(fila.guardadoComo);

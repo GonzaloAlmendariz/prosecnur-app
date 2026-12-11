@@ -212,12 +212,80 @@ export function nombreDisponible(
  * Qué le falta a un actor para estar operativo, en la lengua del estudio.
  *
  * El orden importa: sin padrón no hay denominador y el avance no se puede
- * calcular, así que esa carencia se dice antes que la de encuestas.
+ * calcular, así que esa carencia se dice antes que la de encuestas. Lo que se
+ * pide sale de sus canales (`basesQueNecesita`): un público que solo se llama
+ * no pide padrón, porque su barrido lo cubre. Un booleano es el interruptor
+ * telefónico viejo: correo más teléfono.
  */
-export function faltantesDelActor(cuenta: CuentaDeActor, tienePhone: boolean): string[] {
+export function faltantesDelActor(cuenta: CuentaDeActor, necesita: BasesDelPublico | boolean): string[] {
+  const bases = typeof necesita === "boolean" ? { padron: true, barrido: necesita } : necesita;
   const faltan: string[] = [];
-  if (cuenta.universo === 0) faltan.push("sin padrón");
+  if (bases.padron && cuenta.universo === 0) faltan.push("sin padrón");
   if (cuenta.respuestas === 0) faltan.push("sin encuesta");
-  if (tienePhone && cuenta.barrido === 0) faltan.push("sin barrido");
+  if (bases.barrido && cuenta.barrido === 0) faltan.push("sin barrido");
   return faltan;
+}
+
+/** Qué bases necesita un público: depende de sus canales por ronda. */
+export type BasesDelPublico = {
+  /** El padrón: la lista de personas a la que se escribe o visita. */
+  padron: boolean;
+  /** La hoja de barrido: los estados de cada llamada. */
+  barrido: boolean;
+};
+
+/**
+ * Las bases que un público necesita, derivadas de los canales que declara
+ * Material de campo (ADR 0125 §5), no una lista fija.
+ *
+ * - Una ronda telefónica pide su hoja de barrido: es la que trae los estados de
+ *   llamada.
+ * - Una ronda por correo o presencial pide el padrón.
+ * - Un público que solo se llama no pide padrón: su barrido ya dice a quién se
+ *   llama, y el motor lo usa como base de ese público
+ *   (`.monitoreo_report_base_mask`, `monitoreo_cuotas_universo`).
+ *
+ * Sin canales declarados Material abre solo correo, así que se pide el padrón;
+ * con el interruptor telefónico viejo, correo y teléfono (`canalesDesde`).
+ */
+export function basesQueNecesita(unit: Pick<MonitoreoActorUnit, "canales" | "phone"> | null | undefined): BasesDelPublico {
+  const declarados = (unit?.canales ?? []).map((item) => String(item?.canal ?? "").trim()).filter(Boolean);
+  const canales = declarados.length ? declarados : unit?.phone?.enabled ? ["correo", "telefonico"] : ["correo"];
+  return {
+    padron: canales.some((canal) => canal !== "telefonico"),
+    barrido: canales.includes("telefonico"),
+  };
+}
+
+/** Las bases que necesita un público del elenco, buscado por su nombre. Fuera del elenco: solo el padrón. */
+export function basesDelActor(elenco: readonly MonitoreoActorUnit[], actor: string): BasesDelPublico {
+  const clave = claveDeActor(actor);
+  const unidad = clave ? elenco.find((unit) => claveDeActor(unit.actor || unit.label) === clave) : undefined;
+  return basesQueNecesita(unidad ?? null);
+}
+
+const NOMBRE_DEL_CANAL: Record<string, string> = {
+  correo: "Correo",
+  telefonico: "Teléfono",
+  presencial: "Presencial",
+};
+
+/**
+ * Los canales de un público por ronda, como se leen en Material de campo: "Correo (ronda 1), Teléfono (ronda 2)".
+ * Es la razón de lo que Insumos le pide, así que se muestra junto a sus bases.
+ */
+export function canalesDelPublico(elenco: readonly MonitoreoActorUnit[], actor: string): string {
+  const clave = claveDeActor(actor);
+  const unidad = clave ? elenco.find((unit) => claveDeActor(unit.actor || unit.label) === clave) : undefined;
+  const declarados = (unidad?.canales ?? [])
+    .filter((item) => String(item?.canal ?? "").trim())
+    .slice()
+    .sort((a, b) => Number(a.ronda) - Number(b.ronda));
+  if (declarados.length) {
+    return declarados
+      .map((item) => `${NOMBRE_DEL_CANAL[item.canal] ?? item.canal} (ronda ${item.ronda})`)
+      .join(", ");
+  }
+  if (unidad?.phone?.enabled) return "Correo y teléfono";
+  return "Correo, sin canales declarados";
 }

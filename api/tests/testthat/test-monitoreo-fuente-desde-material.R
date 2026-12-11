@@ -155,3 +155,30 @@ test_that("HTTP: el estado lista la virtual con origen material, el sync la lee 
   expect_identical(r2$status, 200L)
   expect_identical(vapply(enviadas_sheets, `[[`, "", "origen"), "material")
 })
+
+test_that("multiactor: el barrido manual de un público no apaga el barrido de Material de los otros", {
+  # Gonzalo (11 dic 2026): estudios con un barrido hecho a mano en Drive para un público y las llamadas de los
+  # demás armadas en Material. Antes, cualquier barrido manual a otro documento dejaba a TODAS las campañas sin su
+  # pestaña, y Docentes perdía el barrido que Material ya le había creado.
+  s <- list(
+    material_telefonica_sheets = .mfm_material(list("telefonica.docentes-r2" = "Barrido docentes")),
+    material_campaigns = list(campaigns = list(list(id = "telefonica.docentes-r2", tipo = "telefonica",
+                                                    relacion = list(publico = "Docentes", ronda = 2L)))),
+    monitoreo_sources = list(c(.mfm_manual("DRIVE7", "Llamadas"), list(dimensions = list(actor = "Egresados"))))
+  )
+  r <- monitoreo_fuente_material_resolver(s)
+  expect_identical(r$por_campana[["telefonica.docentes-r2"]], "material")
+  hojas <- vapply(r$fuentes, function(f) f$sheet_binding$sheet_name, "")
+  expect_setequal(hojas, c("Llamadas", "Barrido docentes"))
+  # La pestaña de Material es el barrido de SU público: así se agrupa y se cuenta con Docentes.
+  expect_identical(r$fuentes[[which(hojas == "Barrido docentes")]]$dimensions$actor, "Docentes")
+  manual <- r$fuentes[[which(hojas == "Llamadas")]]
+  expect_identical(manual$origen, "manual")
+  expect_null(manual$aviso_material)
+  # El barrido manual del MISMO público sí reemplaza al de Material, con su aviso.
+  s$monitoreo_sources <- list(c(.mfm_manual("DRIVE7", "Llamadas"), list(dimensions = list(actor = "docentes "))))
+  r2 <- monitoreo_fuente_material_resolver(s)
+  expect_identical(r2$por_campana[["telefonica.docentes-r2"]], "otro_documento")
+  expect_length(r2$fuentes, 1L)
+  expect_identical(r2$fuentes[[1]]$aviso_material, "Distinto al barrido de Material")
+})
