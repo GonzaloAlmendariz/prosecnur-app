@@ -33,7 +33,7 @@ const PIEZAS: readonly { pieza: PiezaDelEquipo; titulo: string; articulo: Articu
 ];
 
 /** Donde Monitoreo rehace el reparto de cada día sobre la agenda (control, no material). */
-const A_MONITOREO_REPARTO = serializarDireccion({ modulo: "monitoreo", modo: "aulas", seccion: "modelo", pestana: "carga" });
+const A_MONITOREO_REPARTO = serializarDireccion({ modulo: "monitoreo", modo: "aulas", seccion: "control", pestana: "distribucion" });
 
 export function PlantillasDelEquipo() {
   const [entrega, setEntrega] = useState<EntregaDeAulas | null>(null);
@@ -99,7 +99,7 @@ export function PlantillasDelEquipo() {
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
         <p className="rec-equipo-nota">
           La asignación inicial es con la que campo empieza. El reparto de cada día sobre la agenda lo rehace Monitoreo, en{" "}
-          <Link to={A_MONITOREO_REPARTO}>Modelo › Carga</Link>.
+          <Link to={A_MONITOREO_REPARTO}>Control › Distribución</Link>.
         </p>
         {entrega?.entregada && (entrega.desactualizada || !entrega.vigente) ? (
           <p className="rec-equipo-error" role="status">

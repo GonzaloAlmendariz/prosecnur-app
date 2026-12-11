@@ -9,7 +9,7 @@ describe("Plantillas del equipo de aulas", () => {
     const html = renderToStaticMarkup(<MemoryRouter><PlantillasDelEquipo /></MemoryRouter>);
     expect(html).toContain("Asignación inicial de aplicadores");
     expect(html).toContain("El reparto de cada día sobre la agenda lo rehace Monitoreo");
-    expect(html).toMatch(/href="\/monitoreo\?[^"]*modo=aulas[^"]*seccion=modelo[^"]*pestana=carga/);
+    expect(html).toMatch(/href="\/monitoreo\?[^"]*modo=aulas[^"]*seccion=control[^"]*pestana=distribucion/);
   });
 
   it("mientras lee la entrega no dice que falta entregar: el primer pintado no la conoce", () => {
