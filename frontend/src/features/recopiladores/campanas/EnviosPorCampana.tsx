@@ -189,25 +189,25 @@ export function EnviosPorCampana({ plan, ir }: Props) {
     .join(", ");
 
   return (
-    <section className="rec-campanas" aria-label="Envíos por campaña" data-qa-geometry-group="material-campo/plan-del-estudio/envios-por-campana" data-qa-geometry-contract="intrinsic">
-      <div className="rec-campanas-cabeza">
+    <section className="rec-envios" aria-label="Envíos por campaña" data-qa-geometry-group="material-campo/plan-del-estudio/envios-por-campana" data-qa-geometry-contract="intrinsic">
+      <div className="rec-envios-cabeza">
         <h3>Envíos por campaña</h3>
-        <div className="rec-campanas-elegir" role="group" aria-label="Campaña">
+        <div className="rec-envios-elegir" role="group" aria-label="Campaña">
           {pilas.map((p) => (
             <ChipSeleccion key={p.clave} etiqueta={p.rotulo} cifra={formatoConteo(p.sobres.length)} activo={p.clave === campana} onAlternar={() => irACampana(p.clave)} />
           ))}
         </div>
       </div>
-      <div className="rec-campanas-cuerpo">
-        <div className="rec-campanas-caja">
-          <div className="rec-campanas-franja">
+      <div className="rec-envios-cuerpo">
+        <div className="rec-envios-caja">
+          <div className="rec-envios-franja">
             <b>{actual.rotulo}</b>
             <span>{actual.desde ? rangoDeFechas(actual.desde, actual.hasta) : "Sin fecha"}</span>
-            <span className="rec-campanas-tonos">{tonos}</span>
+            <span className="rec-envios-tonos">{tonos}</span>
           </div>
           <div
             ref={pozo}
-            className="rec-campanas-pozo"
+            className="rec-envios-pozo"
             style={{ height: Math.min(total, ALTO_MAXIMO) }}
             tabIndex={0}
             role="listbox"
@@ -226,9 +226,9 @@ export function EnviosPorCampana({ plan, ir }: Props) {
               setElegido(clave);
             }}
           >
-            <div ref={lienzo} className="rec-campanas-lienzo" style={{ height: total }}>
+            <div ref={lienzo} className="rec-envios-lienzo" style={{ height: total }}>
               {separador !== null ? (
-                <div className="rec-campanas-separador" style={{ transform: `translateY(${separador}px)` }}>
+                <div className="rec-envios-separador" style={{ transform: `translateY(${separador}px)` }}>
                   {sobres.slice(delPlan).every((s) => s.posterior) ? "Después del plan, enviadas desde Mailchimp" : "Enviadas desde Mailchimp sin registro en el plan"}
                 </div>
               ) : null}
@@ -249,12 +249,12 @@ export function EnviosPorCampana({ plan, ir }: Props) {
               })}
             </div>
           </div>
-          <div className="rec-campanas-pie">
+          <div className="rec-envios-pie">
             <span>
               {formatoConteo(sobres.length)} {sobres.length === 1 ? "envío" : "envíos"}
               {fuera > 0 ? `: ${formatoConteo(delPlan)} del plan y ${formatoConteo(fuera)} fuera del plan` : ""}
             </span>
-            <span className="rec-campanas-teclas" aria-hidden>
+            <span className="rec-envios-teclas" aria-hidden>
               <kbd>↑</kbd><kbd>↓</kbd> sobre, <kbd>←</kbd><kbd>→</kbd> campaña, <kbd>Enter</kbd> abrir
             </span>
           </div>

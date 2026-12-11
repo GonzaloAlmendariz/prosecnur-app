@@ -152,6 +152,7 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
                 archived = FALSE, ref = list(store = "material_telefonica_config"))
   entry$proposito <- .mcamp_proposito(session_get(sid))  # ADR 0125 A4; NULL no deja la clave
   .mcamp_registry_commit(sid, l$reg, c(l$reg$campaigns, list(entry)))
+  .mtel_tomar_barrido_de_monitoreo(sid, .MCAMP_TELEFONICA_ID)
   .mcamp_response(sid, .MCAMP_TELEFONICA_ID)
 }
 
@@ -179,7 +180,17 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
                 ref = list(store = "material_telefonica_config"), proposito = "acreditacion",
                 relacion = list(publico = elegida$publico, ronda = elegida$ronda, viene_de = elegida$viene_de))
   .mcamp_registry_commit(sid, l$reg, c(l$reg$campaigns, list(entry)))
+  .mtel_tomar_barrido_de_monitoreo(sid, elegida$id)
   .mcamp_response(sid, elegida$id)
+}
+
+# Pedido de Gonzalo (11-12): una campaña nueva en un estudio que ya trabaja su barrido en un Sheets conectado en
+# Monitoreo toma ese documento en vez de partir vacía (collection_barrido_adoptar.R). La campaña ya quedó creada: un
+# fallo al tomarlo no la deshace, deja la campaña sin barrido y el botón "Usar el Sheets que lee Monitoreo" lo repite
+# con su mensaje.
+.mtel_tomar_barrido_de_monitoreo <- function(sid, campaign_id) {
+  tryCatch(collection_telefonica_barrido_adoptar(sid, campaign_id, silencioso = TRUE), error = function(e) NULL)
+  invisible()
 }
 
 .mtel_campana <- function(s, campaign_id) {

@@ -76,3 +76,11 @@ test_that("una llave repetida con proGres distintos no presta el proGres de otro
   mapa <- .monitoreo_discrepancias_progres_mapa(phone, c("X", "X", "Y"))
   expect_identical(.monitoreo_discrepancias_progres_de(c("X", "Y", "B2"), mapa), c("", "C-3", ""))
 })
+
+test_that("control_tiempo_kobo se publica completo: Llave y Respuestas cuentan de ahí", {
+  # Con tope de 500 filas, un estudio con 579 efectivas decía «500 de 500 envíos
+  # válidos» en Insumos › Reglas y Control › Respuestas, mientras Avance decía 579.
+  bar <- rms_barrido()
+  b <- llp_bloques(rms_escenario(bar = bar, resp = rms_respuestas(bar, n_huerfanas = 600L)))
+  expect_identical(nrow(llp_filas(b$control_tiempo_kobo)), 616L)
+})

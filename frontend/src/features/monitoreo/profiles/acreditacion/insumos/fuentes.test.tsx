@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { MonitoreoInternalQueryTotal, MonitoreoSource } from "../../../../../api/client";
 import type { MonitoreoActorUnit } from "../../../../../api/monitoreo";
-import { canalSegunMaterial, fuentesPorPublico, publicosParaElegir, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, tipoDeRecopilador } from "./fuentesModelo";
+import { canalSegunMaterial, fuentesPorPublico, publicoConPadronCompartido, TODOS_LOS_PUBLICOS, publicosParaElegir, recopiladoresDeLaFuente, rutaDeCanalesEnMaterial, tipoDeRecopilador } from "./fuentesModelo";
 import { FuentesVista } from "./Fuentes";
 
 const fuentes: MonitoreoSource[] = [
@@ -35,6 +35,22 @@ describe("Insumos › Fuentes", () => {
     expect(fuentesPorPublico([padron])[0].fuentes[0].filas).toBeNull();
     const grupos = fuentesPorPublico([padron], [], new Map([["administrativos", 16]]));
     expect(grupos[0].fuentes[0].filas).toBe(16);
+  });
+
+  it("un padrón por columna de público va a Todos los públicos y cubre a cada público", () => {
+    const universo: MonitoreoSource = { id: "uni", kind: "google_sheets", label: "Universo", enabled: true, role: "universo", actor_var: "Publico" };
+    const encuesta: MonitoreoSource = { id: "enc", kind: "kobo", label: "Docentes", enabled: true, role: "respuestas", dimensions: { actor: "Docentes" } };
+    const grupos = fuentesPorPublico([encuesta, universo], [], new Map([["docentes", 40], ["estudiantes", 60]]));
+    expect(grupos.map((grupo) => grupo.publico)).toEqual([TODOS_LOS_PUBLICOS, "Docentes"]);
+    expect(grupos[0].fuentes[0].filas).toBe(100);
+    expect(publicoConPadronCompartido("Docentes", [encuesta, universo])).toBe(true);
+    expect(publicoConPadronCompartido("Docentes", [encuesta, { ...universo, enabled: false }])).toBe(false);
+  });
+
+  it("un padrón repartido cubre solo a los públicos de su mapa", () => {
+    const repartido: MonitoreoSource = { id: "rep", kind: "google_sheets", label: "Padrón", enabled: true, role: "universo", actor_var: "Tipo", actor_map: { D: "Docentes" }, dimensions: { actor: "Docentes" } };
+    expect(publicoConPadronCompartido("Docentes", [repartido])).toBe(true);
+    expect(publicoConPadronCompartido("Estudiantes", [repartido])).toBe(false);
   });
 
   it("toma respuestas y efectivas del cruce, no del metadato de la plataforma", () => {
