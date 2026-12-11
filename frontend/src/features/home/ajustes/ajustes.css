@@ -437,7 +437,8 @@
 /* Campo y botón en una fila: el botón se alinea con el borde inferior del campo. */
 .ajustes-proteccion-fila {
   display: grid;
-  grid-template-columns: minmax(0, 260px) auto;
+  grid-template-columns: minmax(0, 260px) max-content;
+  justify-content: start;
   align-items: end;
   gap: var(--pulso-space-3);
 }

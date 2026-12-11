@@ -4,7 +4,7 @@
 // clave para desbloquear en esta sesión. Desbloqueado aparece abierto y
 // permite volver a bloquear. Sin clave en el proyecto no se dibuja.
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState } from "react";
 
 import { useProteccionDiseno } from "./store";
 import { LockKeyhole, LockKeyholeOpen } from "../../vendor/lucide-react";
@@ -41,9 +41,8 @@ export function CandadoDelDiseno({ compacto = false }: { compacto?: boolean }) {
     }
   }
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault();
-    if (!clave) return;
+  async function enviar() {
+    if (!clave || ocupado) return;
     setOcupado(true);
     setError("");
     try {
@@ -91,10 +90,10 @@ export function CandadoDelDiseno({ compacto = false }: { compacto?: boolean }) {
         </button>
       )}
     >
-      <div className="candado-diseno-cuerpo" aria-labelledby={idTitulo}>
+      <div className="candado-diseno-cuerpo" aria-labelledby={idTitulo} data-protegido-libre>
         <p className="candado-diseno-titulo" id={idTitulo}>{rotulo}</p>
         {bloqueada ? (
-          <form className="candado-diseno-form" onSubmit={(e) => void enviar(e)}>
+          <div className="candado-diseno-form">
             <p className="candado-diseno-texto">
               Cálculo de muestra, Hojas de ruta y el tipo de estudio se pueden ver pero no cambiar.
             </p>
@@ -105,14 +104,19 @@ export function CandadoDelDiseno({ compacto = false }: { compacto?: boolean }) {
                 autoComplete="off"
                 value={clave}
                 onChange={(e) => setClave(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  void enviar();
+                }}
               />
             </PulsoField>
             <div className="candado-diseno-acciones">
-              <PulsoButton variant="primary" size="sm" type="submit" disabled={!clave || ocupado}>
+              <PulsoButton variant="primary" size="sm" disabled={!clave || ocupado} onClick={() => void enviar()}>
                 Desbloquear
               </PulsoButton>
             </div>
-          </form>
+          </div>
         ) : (
           <div className="candado-diseno-form">
             <p className="candado-diseno-texto">

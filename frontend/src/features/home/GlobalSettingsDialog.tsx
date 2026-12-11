@@ -635,7 +635,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     {
       id: "project",
       label: "Proyecto",
-      hint: "Protección del diseño",
+      hint: "Clave del diseño",
       Icon: FolderLock,
       meta: proteccion.activa ? (proteccion.bloqueada ? "Protegido" : "Desbloqueado") : "",
       title: "Proyecto",
