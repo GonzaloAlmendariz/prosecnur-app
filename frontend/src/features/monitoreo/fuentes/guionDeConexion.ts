@@ -240,8 +240,35 @@ export function fuentesDelPapel(sources: readonly MonitoreoSource[], papel: Pape
   return sources.filter((source) => source.role === papel);
 }
 
+/**
+ * Dónde está un público frente a una pieza: su fuente ya entra (`conectada`), la necesita y no la tiene
+ * (`falta`) o sus canales no la piden (`no-se-pide`).
+ */
+export type EstadoDelPublico = "conectada" | "falta" | "no-se-pide";
+
+export type PublicoEnPieza = { publico: string; estado: EstadoDelPublico };
+
+/** Cómo se lee cada estado, igual en el guion, en las tarjetas de público y en la tabla de bases. */
+export const ROTULO_DEL_ESTADO: Record<EstadoDelPublico, string> = {
+  conectada: "Conectada",
+  falta: "Falta",
+  "no-se-pide": "No se pide",
+};
+
+/** Por qué una pieza no se le pide a un público: sale de sus canales. */
+export function motivoDeNoPedir(papel: PapelDeFuente): string {
+  if (papel === "universo") return "Solo se llama: lo cubre su barrido";
+  if (papel === "barrido") return "No tiene ronda telefónica";
+  return "";
+}
+
 export type PiezaConEstado = PiezaDelGuion & {
   conectadas: MonitoreoSource[];
+  /**
+   * El estado de cada público del elenco frente a esta pieza, en el orden del elenco. Vacío cuando la pieza no
+   * se reparte por público o el estudio no declara su elenco.
+   */
+  porPublico: PublicoEnPieza[];
   /**
    * Públicos que necesitan esta pieza según sus canales (`basesQueNecesita`), o `null` cuando el guion no la
    * reparte por público o el estudio no declara su elenco.
@@ -360,6 +387,12 @@ export function guionConEstado(
         requeridos,
         faltan,
         cubiertosPorOtra,
+        porPublico: publicos.map((publico): PublicoEnPieza => ({
+          publico,
+          estado: tieneActiva(pieza.papel, publico)
+            ? "conectada"
+            : requeridos.includes(publico) ? "falta" : "no-se-pide",
+        })),
       }];
     }
     const propia = conectadas.some((source) => source.enabled);
@@ -376,6 +409,7 @@ export function guionConEstado(
       requeridos: null,
       faltan: [],
       cubiertosPorOtra: [],
+      porPublico: [],
     }];
   });
   const papeles = new Set(piezas.map((pieza) => pieza.papel));

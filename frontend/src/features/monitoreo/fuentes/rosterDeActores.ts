@@ -263,3 +263,29 @@ export function basesDelActor(elenco: readonly MonitoreoActorUnit[], actor: stri
   const unidad = clave ? elenco.find((unit) => claveDeActor(unit.actor || unit.label) === clave) : undefined;
   return basesQueNecesita(unidad ?? null);
 }
+
+const NOMBRE_DEL_CANAL: Record<string, string> = {
+  correo: "Correo",
+  telefonico: "Teléfono",
+  presencial: "Presencial",
+};
+
+/**
+ * Los canales de un público por ronda, como se leen en Material de campo: "Correo (ronda 1), Teléfono (ronda 2)".
+ * Es la razón de lo que Insumos le pide, así que se muestra junto a sus bases.
+ */
+export function canalesDelPublico(elenco: readonly MonitoreoActorUnit[], actor: string): string {
+  const clave = claveDeActor(actor);
+  const unidad = clave ? elenco.find((unit) => claveDeActor(unit.actor || unit.label) === clave) : undefined;
+  const declarados = (unidad?.canales ?? [])
+    .filter((item) => String(item?.canal ?? "").trim())
+    .slice()
+    .sort((a, b) => Number(a.ronda) - Number(b.ronda));
+  if (declarados.length) {
+    return declarados
+      .map((item) => `${NOMBRE_DEL_CANAL[item.canal] ?? item.canal} (ronda ${item.ronda})`)
+      .join(", ");
+  }
+  if (unidad?.phone?.enabled) return "Correo y teléfono";
+  return "Correo, sin canales declarados";
+}

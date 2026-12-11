@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MonitoreoActorUnit, MonitoreoSource } from "../../../api/client";
 import { fuentesDelPapel, guionConEstado, guionDeConexion, piezaPorLaQueSeguir, piezaSiguienteTrasConectar } from "./guionDeConexion";
+import { canalesDelPublico } from "./rosterDeActores";
 import { direccionParaArmarControl, piezaEnFoco, actorEnFoco } from "./abrirConectarFuente";
 
 // El panel de conectar fuente preguntaba «Google Sheets / Kobo / SurveyMonkey»
@@ -209,6 +210,30 @@ describe("multiactor: cada público pide las bases de su canal", () => {
     expect(piezaPorLaQueSeguir(piezas)?.papel).toBe("barrido");
     // Tras la encuesta de Egresados lo siguiente es SU barrido, no un padrón.
     expect(piezaSiguienteTrasConectar(piezas, "respuestas", "Egresados")?.papel).toBe("barrido");
+  });
+
+  // Gonzalo (11 dic 2026): con "4 actores: …" y un visto por tarjeta "no queda muy claro quién tiene qué".
+  it("cada pieza dice, público por público, si está conectada, si falta o si no se pide", () => {
+    const sources = [
+      fuente({ id: "u1", role: "universo", dimensions: { actor: "Docentes" } }),
+      fuente({ id: "r2", role: "respuestas", kind: "kobo", dimensions: { actor: "Egresados" } }),
+    ];
+    const { piezas } = guionConEstado("acreditacion", sources, elenco);
+    expect(de("universo")(piezas).porPublico).toEqual([
+      { publico: "Docentes", estado: "conectada" },
+      { publico: "Egresados", estado: "no-se-pide" },
+    ]);
+    expect(de("respuestas")(piezas).porPublico).toEqual([
+      { publico: "Docentes", estado: "falta" },
+      { publico: "Egresados", estado: "conectada" },
+    ]);
+    expect(de("barrido")(piezas).porPublico).toEqual([
+      { publico: "Docentes", estado: "no-se-pide" },
+      { publico: "Egresados", estado: "falta" },
+    ]);
+    expect(canalesDelPublico(elenco, "Egresados")).toBe("Teléfono (ronda 1)");
+    expect(canalesDelPublico([publico("Docentes", ["correo", "telefonico"])], "docentes")).toBe("Correo (ronda 1), Teléfono (ronda 2)");
+    expect(canalesDelPublico([], "Otro")).toBe("Correo, sin canales declarados");
   });
 
   it("con su barrido, el público telefónico queda completo sin padrón", () => {

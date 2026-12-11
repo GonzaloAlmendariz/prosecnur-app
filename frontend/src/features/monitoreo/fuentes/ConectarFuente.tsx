@@ -82,7 +82,8 @@ import {
   leerDireccion,
 } from "./direccionDeFuente";
 import type { ServicioDeFuente } from "./direccionDeFuente";
-import { guionConEstado, piezaPorLaQueSeguir, piezaSiguienteTrasConectar } from "./guionDeConexion";
+import { ROTULO_DEL_ESTADO, guionConEstado, piezaPorLaQueSeguir, piezaSiguienteTrasConectar } from "./guionDeConexion";
+import { BasesPorPublico, IconoDelEstado } from "./BasesPorPublico";
 import type { PapelDeFuente, PiezaConEstado } from "./guionDeConexion";
 import { actorQueContradiceElNombre, contar } from "./vocabulario";
 import { enumerar } from "../../../lib/enumerar";
@@ -713,18 +714,26 @@ export function ConectarFuente({
                     {/* Una pieza repartida por actor no está «lista»: siempre
                       * puede entrar otro. Lo que se dice es cuántos ya tiene,
                       * que es la pregunta de quien viene a sumar el siguiente. */}
-                    {item.porActor ? (
+                    {/* Multiactor: una línea por público con su estado en palabras. Antes iba "4 actores: …" y
+                      * un visto por tarjeta, y no se entendía quién tenía qué ni qué faltaba. */}
+                    {item.porPublico.length ? (
+                      <ul className="fuentes-conectar-guion-publicos">
+                        {item.porPublico.map((fila) => (
+                          <li key={fila.publico}>
+                            <span>{fila.publico}</span>
+                            <span className={`fuentes-conectar-estado is-${fila.estado}`}>
+                              <IconoDelEstado estado={fila.estado} />
+                              {ROTULO_DEL_ESTADO[fila.estado]}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : item.porActor ? (
                       <i>
                         {item.actores.length
                           ? `${contar(item.actores.length, "actor", "actores")}: ${enumerar(item.actores)}`
                           : "Todavía sin actores"}
                       </i>
-                    ) : null}
-                    {/* Lo que se pide sale de los canales de cada público (Material de campo): se nombra a quién le
-                      * falta y a quién no se le pide, para que el requisito se vea y no solo se cumpla. */}
-                    {item.faltan.length ? <i className="is-falta">Falta para {enumerar(item.faltan)}</i> : null}
-                    {item.cubiertosPorOtra.length ? (
-                      <i>{`No se pide a ${enumerar(item.cubiertosPorOtra)}: solo se ${item.cubiertosPorOtra.length === 1 ? "llama" : "llaman"} y lo cubre su barrido`}</i>
                     ) : null}
                     {/* Sin fuente propia pero cubierta: muchos estudios llevan
                       * universo y barrido en la misma hoja, y sin decirlo el
@@ -813,6 +822,7 @@ export function ConectarFuente({
                     valor={actor}
                     sugeridos={actoresSugeridos}
                     yaConectados={pieza.actores}
+                    porPublico={pieza.porPublico}
                     onElegir={(elegido) => {
                       setActorEsLibre(false);
                       setActor(elegido);
@@ -870,6 +880,11 @@ export function ConectarFuente({
           ) : null}
 
           {paso === "listo" ? <CierreDelGuion familia={guion.familia} piezas={piezas} /> : null}
+          {/* Multiactor: qué base tiene cada público y por qué se le pide (sus canales), a la vista mientras se
+            * elige a quién conectar. */}
+          {paso === "pieza" || paso === "listo" ? (
+            <BasesPorPublico piezas={piezas} elenco={elenco} publicoElegido={pideActor ? actor : undefined} />
+          ) : null}
 
           {paso === "cual" && !pideCuentaKobo ? (
             <div className="fuentes-conectar-paso">
@@ -1088,6 +1103,7 @@ export function ConectarFuente({
                     valor={actor}
                     sugeridos={actoresSugeridos}
                     yaConectados={pieza.actores}
+                    porPublico={pieza.porPublico}
                     onElegir={(elegido) => {
                       setActorEsLibre(false);
                       setActor(elegido);
