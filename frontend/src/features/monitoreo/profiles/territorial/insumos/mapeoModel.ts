@@ -7,7 +7,7 @@ import { fmt, nombreDeDistrito, pctEntero } from "../rotulos";
 import { fuenteDeDuracion } from "../control/duracionModel";
 
 /**
- * Insumos › Mapeo y filtro (territorial.md §3.2): las reglas de lectura del
+ * Insumos › Reglas (territorial.md §3.2): las reglas de lectura del
  * formulario. Cada rol con la columna a la que apunta y si existe en la base;
  * el filtro de efectivas con cuántas pasan sobre su base; los umbrales que
  * alimentan la Bandeja; y el cruce de distritos de Kobo a ubigeo.

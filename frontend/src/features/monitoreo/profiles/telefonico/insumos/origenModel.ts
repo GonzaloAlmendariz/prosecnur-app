@@ -1,5 +1,5 @@
 /**
- * Origen de la muestra y marca de reemplazo (Insumos › Llave y filtros).
+ * Origen de la muestra y marca de reemplazo (Insumos › Reglas).
  *
  * El motor publica `origen_de_la_muestra` (`monitoreo_telefonico_origen.R`):
  * casos por valor de la columna de origen y de la marca de reemplazo

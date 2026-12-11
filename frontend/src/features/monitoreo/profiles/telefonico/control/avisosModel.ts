@@ -91,7 +91,7 @@ export function destinoDeAviso(tipo: string, senal: string): DestinoDeAviso {
   const clave = normal(tipo);
   if (clave.includes("status desconocido")) return { etiqueta: "Estados, en Insumos", direccion: { seccion: "insumos", pestana: "estados" } };
   if (clave.includes("filtro columna") || clave.includes("cruce llave") || clave.includes("llave")) {
-    return { etiqueta: "Llave y filtros, en Insumos", direccion: { seccion: "insumos", pestana: "llave" } };
+    return { etiqueta: "Reglas, en Insumos", direccion: { seccion: "insumos", pestana: "llave" } };
   }
   // La duración se revisa en Calidad, que lista las cortas por operador y las marca para supervisar (Sesión 4).
   if (senal === "short_duration" || clave.includes("duracion")) return { etiqueta: "Calidad, en Control", direccion: { seccion: "control", pestana: "calidad" } };

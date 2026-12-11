@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 
 import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
 import { AvanceCuotasDeclaradas } from "./AvanceCuotasDeclaradas";
@@ -20,7 +21,7 @@ describe("avance con cuotas declaradas", () => {
   });
 
   it("la matriz dice sin variable, nunca 0 de 50", () => {
-    const html = renderToStaticMarkup(<AvanceCuotasDeclaradas modelo={normalizarCuotasDeclaradas(CORTE_LIMA_SIN_VARIABLE)!} />);
+    const html = renderToStaticMarkup(<MemoryRouter><AvanceCuotasDeclaradas modelo={normalizarCuotasDeclaradas(CORTE_LIMA_SIN_VARIABLE)!} /></MemoryRouter>);
     expect(html).toContain("<b>sin variable</b><small>meta 50</small>");
     expect(html).not.toMatch(/<b>0<\/b><small>de 50<\/small>/);
     expect(html).toContain("Sin variable</strong>");
@@ -36,7 +37,7 @@ describe("avance con cuotas declaradas", () => {
     const f = m.fichas!.items[0];
     expect(f.estado).toBe("en_curso");
     expect(f.completa).toBe(false);
-    const html = renderToStaticMarkup(<AvanceCuotasDeclaradas modelo={m} />);
+    const html = renderToStaticMarkup(<MemoryRouter><AvanceCuotasDeclaradas modelo={m} /></MemoryRouter>);
     const fila = html.slice(html.indexOf("<b>F001</b>"), html.indexOf("<b>F002</b>"));
     expect(fila).toContain("3 de 4");
     expect(fila).not.toContain("5 de 4");
@@ -46,7 +47,7 @@ describe("avance con cuotas declaradas", () => {
   });
 
   it("regiones: celdas del catálogo, faltan por perfil por sede y ámbito, tope por centro y sin celda con su causa", () => {
-    const html = renderToStaticMarkup(<AvanceCuotasDeclaradas modelo={normalizarCuotasDeclaradas(CORTE_REGIONES)!} />);
+    const html = renderToStaticMarkup(<MemoryRouter><AvanceCuotasDeclaradas modelo={normalizarCuotasDeclaradas(CORTE_REGIONES)!} /></MemoryRouter>);
     for (const t of ["Mujer, cursa, urbano", "Cusco, Cusco urbano", "Cusco, Centros poblados", "(Urbano)", "(más atrasado)",
       "Huayllarcocha", "Excede el tope", "12 de 10", "1 encuesta del área sin centro poblado: no se descuenta de ningún tope.",
       "Sin celda por condición de estudio", "El valor no es un nivel declarado: &quot;3&quot; (3), &quot;(vacío)&quot; (1).", "Sede o zona"]) {
@@ -65,7 +66,7 @@ describe("avance con cuotas declaradas", () => {
     expect(cubiertas(e.filas[0])).toBe(e.columnas.length);
     // Ningún rótulo del encabezado junta dimensiones con comas: cada nivel dice una sola cosa.
     for (const fila of e.filas.slice(e.filas.length > m.dimensiones.length ? 1 : 0)) for (const h of fila) expect(h.rotulo).not.toMatch(/, /);
-    const html = renderToStaticMarkup(<AvanceCuotasDeclaradas modelo={m} />);
+    const html = renderToStaticMarkup(<MemoryRouter><AvanceCuotasDeclaradas modelo={m} /></MemoryRouter>);
     const thead = html.slice(html.indexOf("<thead>"), html.indexOf("</thead>"));
     expect(thead).toMatch(/<th scope="colgroup" colspan="\d+"[^>]*><span>Hombre<\/span>/i);
     expect(thead).not.toContain("<span>Mujer, cursa, urbano</span>");

@@ -65,7 +65,7 @@ export function Supervision({
   onIrAFuentes?: () => void;
 }) {
   const modelo = useMemo(() => construirSupervision(reports), [reports]);
-  // El operador con su nombre de la hoja (equivalencias confirmadas en Llave y filtros), no el usuario de la plataforma.
+  // El operador con su nombre de la hoja (equivalencias confirmadas en Reglas), no el usuario de la plataforma.
   const equivalencias = state?.config?.monitoreo_profile?.enumerator_equivalences;
   const operador = (usuario: string) => (usuario ? nombreEnLaHoja(usuario, equivalencias ?? []) : usuario);
   // Tras generar o publicar, las rondas que devuelve la API mandan hasta el
@@ -171,6 +171,7 @@ export function Supervision({
             onGuardada={hecha}
             hojaConectada={Boolean(hoja)}
             avisos={avisosDeSupervision(reports).map((fila) => fila.aviso)}
+            onIrAFuentes={onIrAFuentes}
           />
         <section className="mon-ctl-panel mon-insumos-tarjeta mon-sup-marcados" aria-label="Marcados para la próxima ronda">
           <header className="mon-ctl-panel-cabecera">

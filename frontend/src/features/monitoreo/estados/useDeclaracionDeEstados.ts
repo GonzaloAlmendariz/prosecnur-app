@@ -126,7 +126,11 @@ export function useDeclaracionDeEstados({
 
   return {
     detectados,
-    sinConfirmar: detectados.filter((item) => !item.confirmado).length,
+    // Una familia cambiada en el borrador no está confirmada hasta guardar (T13 del mapa de Monitoreo):
+    // antes la fila decía "Confirmado" apenas se elegía otra familia en el desplegable.
+    sinConfirmar: detectados.filter((item) => !item.confirmado || item.crudo in asignaciones).length,
+    /** ¿La familia de este crudo cambió en el borrador y falta confirmarla? */
+    cambiado: (crudo: string) => crudo in asignaciones,
     // Confirmar sin cambios también es una decisión: fija lo detectado. Sin esto,
     // un proyecto con todo "Detectado" no podía confirmarse sin tocar una fila.
     sucio: Object.keys(asignaciones).length > 0

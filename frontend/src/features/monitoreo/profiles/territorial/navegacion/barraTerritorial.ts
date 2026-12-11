@@ -2,7 +2,8 @@ import { normalizeTerritorialCuotasCabecera, type MonitoreoTerritorialDashboard 
 import type { MetricaDeSeccion } from "../../../shell/metricaDeSeccion";
 import { casosEnObservacion } from "../control/bandejaModel";
 import { fueraDelFiltroDeEdad } from "../avance/fueraDelFiltroDeEdad";
-import { fmt, pctEntero } from "../rotulos";
+import { porcentajeDelAvance } from "../../../../../lib/porcentajeDelAvance";
+import { fmt } from "../rotulos";
 
 /**
  * Lo que la barra del modo territorial dice en todas las pestañas (§0): CORTE,
@@ -61,7 +62,7 @@ export function insigniasDelModo(
   if (bandeja != null && bandeja > 0) insignias.control = fmt(bandeja);
   if (avance) {
     insignias.avance = {
-      valor: pctEntero(avance.cuentan, avance.meta),
+      valor: porcentajeDelAvance(avance.cuentan, avance.meta) ?? "",
       base: `${fmt(avance.cuentan)}/${fmt(avance.meta)}`,
       lectura: [
         `${fmt(avance.cuentan)} casos que cuentan de una meta de ${fmt(avance.meta)}`,

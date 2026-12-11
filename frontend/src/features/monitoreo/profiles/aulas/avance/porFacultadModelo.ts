@@ -381,9 +381,9 @@ function cuotaPorEje(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResum
         : { tono: "aviso" as const, texto: `Faltan ${fmt(f.brecha)}` };
       const avanceTexto = pctPerfil(f.avance ?? 0);
       return {
-        clave: f.clave, valor: f.facultad, nombre, efectivas: f.validas, cuotaTexto: fmt(f.cuota), relleno: f.relleno,
+        clave: f.clave, valor: f.facultad, nombre, efectivas: f.validas, cuotaTexto: fmt(personasDeCuota(f.cuota)), relleno: f.relleno,
         avanceTexto, estado, fuera: false,
-        aria: `${nombre}: ${fmt(f.validas)} de ${fmt(f.cuota)}, ${avanceTexto}, ${enMinuscula(estado.texto)}`,
+        aria: `${nombre}: ${fmt(f.validas)} de ${fmt(personasDeCuota(f.cuota))}, ${avanceTexto}, ${enMinuscula(estado.texto)}`,
       };
     });
   const conMeta = filas.filter((f) => !f.fuera);
@@ -599,4 +599,14 @@ export function readinessDePorFacultad(modelo: ModeloPorFacultad | null, cargand
   if (cargando || !modelo) return "false";
   if (modelo.estado === "listo") return MARCA_POR_FACULTAD_AULAS;
   return `vacio:${modelo.estado}`;
+}
+
+/**
+ * La cuota se reparte en proporción y llega con decimales (65.8); se muestra en personas enteras, redondeando
+ * hacia arriba como se cuenta lo que falta (A4 del mapa de Monitoreo). El porcentaje de avance usa el valor exacto.
+ */
+export function personasDeCuota(cuota: number): number;
+export function personasDeCuota(cuota: number | null): number | null;
+export function personasDeCuota(cuota: number | null): number | null {
+  return cuota == null ? null : Math.ceil(cuota - 1e-9);
 }

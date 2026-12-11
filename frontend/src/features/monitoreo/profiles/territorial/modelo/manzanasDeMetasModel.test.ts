@@ -96,7 +96,7 @@ describe("ficha de la manzana", () => {
     const ficha = fichaDeManzana(BLOQUES[1], reports);
     // El territorio muestral es un código (ubigeo y zona): no se pinta.
     expect(ficha?.detalle).toBeNull();
-    expect(ficha?.cifras.map((cifra) => cifra.rotulo)).toContain("En observación");
+    expect(ficha?.cifras.map((cifra) => cifra.rotulo)).not.toContain("En observación");
     expect(ficha?.asignaciones).toEqual([{ clave: "0-P132 · Ana Pérez", encuestador: "P132, Ana Pérez", estado: "En campo", validas: "5" }]);
     expect(ficha?.cuota?.edad.map((celda) => celda.rotulo)).toEqual(["18 a 29", "60 o más"]);
   });

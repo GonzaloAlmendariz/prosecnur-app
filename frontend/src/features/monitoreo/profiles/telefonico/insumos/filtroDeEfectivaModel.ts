@@ -1,4 +1,4 @@
-// Modelo del filtro de efectiva del telefónico (Insumos › Llave y filtros): qué preguntas se ofrecen, qué
+// Modelo del filtro de efectiva del telefónico (Insumos › Reglas): qué preguntas se ofrecen, qué
 // valores tiene cada una y cómo se lee cada condición del borrador. Salió de `TelefonicoMonitoreoPage.tsx`
 // junto con el editor (8 dic 2026); la lógica del filtro y su contrato con el backend no cambian.
 

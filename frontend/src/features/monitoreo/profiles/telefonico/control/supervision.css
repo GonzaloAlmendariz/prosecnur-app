@@ -805,3 +805,49 @@
   outline: 2px solid var(--pulso-brand-navy);
   outline-offset: 2px;
 }
+
+/* Pasos de la ronda elegida: crear, armar la base en Material, conectar la hoja y leer resultados. */
+.mon-sup-pasos {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--pulso-border);
+  list-style: none;
+}
+
+.mon-sup-pasos li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text-soft);
+}
+
+.mon-sup-pasos li.is-hecho {
+  color: var(--pulso-text);
+}
+
+.mon-sup-pasos-marca {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--pulso-border);
+  font-size: var(--pulso-type-micro-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-sup-pasos li.is-hecho .mon-sup-pasos-marca {
+  border-color: var(--pulso-success-fg);
+  color: var(--pulso-success-fg);
+}
+
+.mon-sup-pasos li > .mon-sup-enlace {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}

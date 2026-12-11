@@ -69,14 +69,24 @@
   background: var(--pulso-brand-navy);
 }
 
-.mon-cdur-cifras .is-corta .mon-cdur-cifra-rotulo i,
 .mon-cdur-leyenda .is-corta::before {
   background: var(--pulso-warn-accent);
 }
 
-.mon-cdur-cifras .is-muy-corta .mon-cdur-cifra-rotulo i,
 .mon-cdur-leyenda .is-muy-corta::before {
   background: var(--pulso-danger-fg);
+}
+
+/* En las cifras, "Menos de 5 min" lleva el rojo de los puntos y de las fichas
+   ("Menos de 5 min" es la alerta en toda la vista); "De ellas, menos de 2 min"
+   es un subconjunto y va con el mismo rojo en contorno. */
+.mon-cdur-cifras .is-corta .mon-cdur-cifra-rotulo i {
+  background: var(--pulso-danger-fg);
+}
+
+.mon-cdur-cifras .is-muy-corta .mon-cdur-cifra-rotulo i {
+  background: var(--pulso-danger-bg);
+  box-shadow: inset 0 0 0 2px var(--pulso-danger-fg);
 }
 
 .mon-cdur-cifras .is-apartada .mon-cdur-cifra-rotulo i {

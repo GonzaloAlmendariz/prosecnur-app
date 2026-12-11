@@ -8,7 +8,7 @@ describe("insignia de Avance territorial", () => {
     const insignias = insigniasDelModo(lecturaDelAvance(reports), 253);
     expect(insignias.control).toBe("253");
     expect(insignias.avance).toEqual({
-      valor: "108 %",
+      valor: "107.9 %",
       base: "1,295/1,200",
       lectura: "1,295 casos que cuentan de una meta de 1,200",
     });
