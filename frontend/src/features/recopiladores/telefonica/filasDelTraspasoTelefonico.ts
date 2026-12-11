@@ -22,7 +22,7 @@ export const CAUSA_OTRO_PAPEL = "Monitoreo tiene esta pestaña conectada como ot
 function filaDelLibro({ barrido }: ConfigTelefonica): FilaDelTraspaso {
   const base = { id: "libro", que: "Libro de barrido", como: "toma" as const, donde: "Insumos › Fuentes" };
   if (!barrido.construido) {
-    return { ...base, detalle: DETALLE_DEL_LIBRO, estado: "sin-entregar", rotuloEstado: "Sin generar", causa: "Se genera en Material › Libro de barrido." };
+    return { ...base, detalle: DETALLE_DEL_LIBRO, estado: "sin-entregar", rotuloEstado: "Sin generar", causa: "Se genera en Material › Preparación › Libro de barrido." };
   }
   const detalle = `${DETALLE_DEL_LIBRO}; subido al Drive del estudio`;
   switch (barrido.monitoreo_lo_toma) {
@@ -70,11 +70,11 @@ function filaDeBases(lectura: LecturaDeSupervision): FilaDelTraspaso {
   const causa = causaDeLectura(lectura);
   if (lectura === "error" || causa) return { ...base, estado: "sin-dato", causa: causa ?? undefined };
   const cortes = nombrarCortes(lectura.cortes);
-  if (!cortes.length) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin cortes", causa: "Los cortes se fechan en Material › Supervisión." };
+  if (!cortes.length) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin cortes", causa: "Los cortes se fechan en Material › Seguimiento › Cortes." };
   // Monitoreo lee la base de un corte cuando está en un Sheets (creado en Drive o pegado); el Excel no le llega.
   const subidos = cortes.filter((k) => k.generada?.tipo === "sheets").map((k) => k.nombre);
   if (!subidos.length) {
-    return { ...base, estado: "sin-entregar", rotuloEstado: "Sin subir", causa: "La base de cada corte se sube en Material › Supervisión › Cortes." };
+    return { ...base, estado: "sin-entregar", rotuloEstado: "Sin subir", causa: "La base de cada corte se sube en Material › Seguimiento › Cortes." };
   }
   return { ...base, estado: "al-dia", rotuloEstado: rotuloDeCortesSubidos(subidos) };
 }
