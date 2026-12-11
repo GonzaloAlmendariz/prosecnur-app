@@ -40,7 +40,7 @@
   out
 }
 
-.mfm_fuente_virtual <- function(b) {
+.mfm_fuente_virtual <- function(b, publico = "") {
   src <- monitoreo_normalize_sources(list(list(
     kind = "google_sheets", role = "barrido", integration_mode = "connected_read", enabled = TRUE,
     label = if (identical(b$sheet_name, .MBP_HOJA)) "Libro de barrido" else sprintf("Libro de barrido (%s)", b$sheet_name),
@@ -48,7 +48,24 @@
     # Fecha estable: con "ahora" la llave de la caché del estado cambiaría en cada lectura.
     created_at = b$actualizado_en
   )))[[1]]
-  c(src, list(origen = "material", solo_lectura = TRUE, campaign_id = b$campaign_id, url = .mfm_url(b$spreadsheet_id)))
+  out <- c(src, list(origen = "material", solo_lectura = TRUE, campaign_id = b$campaign_id, url = .mfm_url(b$spreadsheet_id)))
+  # En multiactor la campaña es de un público: la pestaña es SU barrido. Se agrega después de normalizar para que el
+  # id siga siendo el del documento y la pestaña. Sin público (estudio telefónico) no se inventa uno.
+  if (nzchar(publico)) out$dimensions <- utils::modifyList(out$dimensions %||% list(), list(actor = publico))
+  out
+}
+
+# El público de cada campaña telefónica de Material (`relacion$publico`), por id de campaña.
+.mfm_publico_de_campana <- function(s) {
+  campanas <- ((s %||% list())$material_campaigns %||% list())$campaigns %||% list()
+  out <- list()
+  for (c in campanas) {
+    if (!is.list(c)) next
+    id <- .monitoreo_scalar(c$id, "")
+    publico <- .monitoreo_scalar((c$relacion %||% list())$publico, "")
+    if (nzchar(id) && nzchar(publico)) out[[id]] <- publico
+  }
+  out
 }
 
 #' Resuelve qué barrido lee Monitoreo, fuente por fuente y campaña por campaña.
@@ -72,10 +89,26 @@ monitoreo_fuente_material_resolver <- function(s, fuentes = monitoreo_normalize_
     b <- barridos[[match(claves[[i]], de_material)]]
     fuentes[[i]][c("origen", "campaign_id", "url")] <- list("material", b$campaign_id, .mfm_url(b$spreadsheet_id))
   }
+  # Qué campañas de Material reemplaza cada barrido manual distinto. En multiactor el barrido es de un público: el
+  # que se hizo a mano en Drive para Egresados no reemplaza el de Docentes que armó Material. Uno sin público, o una
+  # campaña cuyo público no se conoce, reemplaza como antes (estudio telefónico: un solo barrido).
+  publico_de <- .mfm_publico_de_campana(s)
+  reemplaza <- function(i, b) {
+    actor <- .monitoreo_actor_key(.monitoreo_scalar((fuentes[[i]]$dimensions %||% list())$actor, ""))
+    publico <- .monitoreo_actor_key(publico_de[[b$campaign_id]] %||% "")
+    !nzchar(actor) || !nzchar(publico) || identical(actor, publico)
+  }
+  desplazadas <- character(0)
   for (i in distintas) {
+    suyas <- Filter(function(b) reemplaza(i, b), barridos)
+    desplazadas <- c(desplazadas, vapply(suyas, function(b) b$campaign_id, ""))
+    if (!length(suyas)) {
+      fuentes[[i]]$origen <- "manual"
+      next
+    }
     fuentes[[i]][c("origen", "aviso_material", "barrido_material")] <- list(
       "manual", .MFM_AVISO_DISTINTO,
-      lapply(barridos, function(b) list(campaign_id = b$campaign_id, url = .mfm_url(b$spreadsheet_id), pestana = b$sheet_name)))
+      lapply(suyas, function(b) list(campaign_id = b$campaign_id, url = .mfm_url(b$spreadsheet_id), pestana = b$sheet_name)))
   }
   ids <- vapply(fuentes, function(f) .monitoreo_scalar(f$id, ""), "")
   por_campana <- list()
@@ -84,10 +117,10 @@ monitoreo_fuente_material_resolver <- function(s, fuentes = monitoreo_normalize_
     k <- .mfm_clave(b$spreadsheet_id, b$sheet_name)
     estado <- if (k %in% claves[es_barrido]) {
       "material"
-    } else if (length(distintas)) {
+    } else if (b$campaign_id %in% desplazadas) {
       "otro_documento"
     } else {
-      v <- .mfm_fuente_virtual(b)
+      v <- .mfm_fuente_virtual(b, .monitoreo_scalar(publico_de[[b$campaign_id]], ""))
       # La misma pestaña conectada con otro rol (universo, por ejemplo) ya tiene ese id: no se lee dos veces.
       if (v$id %in% ids || k %in% claves[es_hoja]) {
         "otro_papel"
