@@ -68,7 +68,7 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
     let vivo = true;
     // Un envío fuera del plan no es de la plantilla: su carta lleva el título que tuvo en Mailchimp.
     if (!s.sendId) { setCarta({ asunto: s.titulos[0] ?? "", preheader: "", miniatura: null }); return; }
-    // `campanaId` es el id del registro («correo.x»); la plantilla se pide con el de la campaña de correo («x»).
+    // `campanaId` es el id del registro ("correo.x"); la plantilla se pide con el de la campaña de correo ("x").
     // Con el prefijo la API respondía 404 y la carta salía en blanco.
     apiMailTemplate(s.campanaId.replace(/^correo\./, ""))
       .then((p) => {
