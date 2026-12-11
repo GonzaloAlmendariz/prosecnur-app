@@ -60,7 +60,7 @@ monitoreo_aulas_reparto_rescatar <- function(citas, asignaciones, no_cubiertos,
         c0 <- cita_de[[item$codigo]]
         if (is.null(c0)) next
         clave <- paste(item$aplicador, fecha, sep = "\r")
-        ocup[[clave]] <- c(ocup[[clave]], list(c(c0$ini_ocupado, c0$fin, item$codigo)))
+        ocup[[clave]] <- c(ocup[[clave]], list(c(c0$ini_ocupado, c0$fin, item$codigo, c0$sede_id %||% 0)))
         if (item$aplicador %in% names(carga)) {
           carga[[item$aplicador]] <- carga[[item$aplicador]] + 1L
         }
@@ -68,10 +68,10 @@ monitoreo_aulas_reparto_rescatar <- function(citas, asignaciones, no_cubiertos,
     }
     list(ocupadas = ocup, carga = carga)
   }
-  # `puede` espera bloques numéricos c(ini, fin); el estado guarda también el
-  # código para saber qué asignación estorba.
+  # `puede` espera bloques numéricos c(ini, fin, sede); el estado guarda
+  # también el código para saber qué asignación estorba.
   ventanas <- function(ocup) {
-    lapply(ocup, function(bs) lapply(bs, function(b) as.numeric(b[1:2])))
+    lapply(ocup, function(bs) lapply(bs, function(b) as.numeric(b[c(1L, 2L, 4L)])))
   }
   elegir <- function(quienes, carga) {
     quienes[order(vapply(quienes, function(n) carga[[n]], numeric(1)),
@@ -111,11 +111,22 @@ monitoreo_aulas_reparto_rescatar <- function(citas, asignaciones, no_cubiertos,
         sin_p <- ocup
         sin_p[[paste(p, fecha, sep = "\r")]] <- list()
         if (!puede(p, fecha, c0, sin_p)) next
+        # Estorba lo que se pisa en horas y, con sedes declaradas, lo que es
+        # de otra sede ese día (`.marep_solapa`).
+        bloques_p <- st$ocupadas[[paste(p, fecha, sep = "\r")]] %||% list()
         estorban <- Filter(function(b) {
-          as.numeric(b[[1L]]) < c0$fin && c0$ini_ocupado < as.numeric(b[[2L]])
-        }, st$ocupadas[[paste(p, fecha, sep = "\r")]] %||% list())
+          .marep_solapa(list(as.numeric(b[c(1L, 2L, 4L)])), c0$ini_ocupado, c0$fin,
+                        c0$sede_id %||% 0)
+        }, bloques_p)
         if (length(estorban) != 1L) next
         cod_b <- as.character(estorban[[1L]][[3L]])
+        # Sin esa asignación, lo que le queda a P tiene que dejarle tomar la cita.
+        resto <- ocup
+        resto[[paste(p, fecha, sep = "\r")]] <- lapply(
+          Filter(function(b) !identical(as.character(b[[3L]]), cod_b), bloques_p),
+          function(b) as.numeric(b[c(1L, 2L, 4L)])
+        )
+        if (!puede(p, fecha, c0, resto)) next
         item_b <- NULL
         for (it in asignaciones[[fecha]]) {
           if (identical(it$codigo, cod_b)) item_b <- it

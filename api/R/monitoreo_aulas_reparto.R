@@ -121,12 +121,27 @@ MONITOREO_AULAS_MAX_POR_VIAJE <- 4L
   FALSE
 }
 
+# La sede como clave: sin tildes, mayúsculas ni espacios de más, para que
+# "Sede Centro" y "sede centro " sean la misma; "" si no hay sede.
+.marep_sede_clave <- function(sede) {
+  t <- trimws(tolower(as.character(sede %||% "")[1]))
+  if (is.na(t) || !nzchar(t)) return("")
+  gsub("\\s+", " ", iconv(t, to = "ASCII//TRANSLIT", sub = ""))
+}
+
 # ¿La ventana [ini, fin) se solapa con alguna ya asignada? La adyacencia (una
 # termina cuando la otra empieza) NO es solape — convención de franjas B11: a
 # esa hora el aplicador sale de un salón y entra al otro.
-.marep_solapa <- function(ocupadas, ini, fin) {
+#
+# Con `sede` (Gonzalo, 2026-12-11): cada bloque puede traer en su tercera
+# posición el número de la sede de su clase (0 = sin sede declarada). Una
+# clase de otra sede el MISMO día también choca, aunque las horas no se
+# crucen: un viaje junta solo clases de una sede. Sin sede declarada en
+# cualquiera de las dos, no se juzga.
+.marep_solapa <- function(ocupadas, ini, fin, sede = 0) {
   for (o in (ocupadas %||% list())) {
     if (ini < o[[2L]] && o[[1L]] < fin) return(TRUE)
+    if (sede > 0 && length(o) >= 3L && o[[3L]] > 0 && o[[3L]] != sede) return(TRUE)
   }
   FALSE
 }
@@ -254,6 +269,14 @@ monitoreo_aulas_reparto <- function(plan = list(), disponibilidad = list(),
   # `sin-hora` cuando no encuentra ventana legible— y así el coordinador ve la
   # fila, va al Sheets y corrige la hora.
   ilegibles <- list() # fecha -> códigos
+  # Las sedes del plan, numeradas por orden de aparición: el número viaja en
+  # los bloques ocupados (`.marep_solapa`), 0 cuando la clase no la declara.
+  sedes <- unique(vapply(aulas, function(a) .marep_sede_clave(a[["sede"]]), character(1)))
+  sedes <- sedes[nzchar(sedes)]
+  sede_id <- function(sede) {
+    k <- .marep_sede_clave(sede)
+    if (!nzchar(k)) 0 else as.numeric(match(k, sedes))
+  }
   for (aula in aulas) {
     fecha <- as.character(aula[["fecha"]] %||% "")
     if (!nzchar(fecha)) next
@@ -268,6 +291,8 @@ monitoreo_aulas_reparto <- function(plan = list(), disponibilidad = list(),
       citas[[length(citas) + 1L]] <- list(
         codigo = as.character(aula[["codigo"]] %||% ""),
         fecha = fecha, ini = ini, fin = fin,
+        # El número de su sede (0 sin sede declarada): ver `.marep_solapa`.
+        sede_id = sede_id(aula[["sede"]]),
         # B71: la ocupación real arranca en el recojo de materiales (T−30) —
         # cobertura y solape se juzgan sobre ella. El día no cruza hacia
         # atrás de medianoche: se recorta a 0.
@@ -352,7 +377,7 @@ monitoreo_aulas_reparto <- function(plan = list(), disponibilidad = list(),
     clave_dia <- paste(elegido, cita$fecha, sep = "\r")
     # B71: lo que se ocupa es la hora completa (recojo→fin), no la aplicación.
     ocupadas[[clave_dia]] <<- c(ocupadas[[clave_dia]],
-                                list(c(cita$ini_ocupado, cita$fin)))
+                                list(c(cita$ini_ocupado, cita$fin, cita$sede_id)))
     item <- list(
       codigo = cita$codigo,
       aplicador = elegido,
@@ -424,7 +449,7 @@ monitoreo_aulas_reparto <- function(plan = list(), disponibilidad = list(),
         # deshonesto que el dictado 2026-09-03 vino a matar.
         .marep_cubre(oferta[[n]][[dia_clave]], cita$ini_ocupado, cita$fin) &&
           !.marep_solapa(ocupadas[[paste(n, cita$fecha, sep = "\r")]],
-                         cita$ini_ocupado, cita$fin)
+                         cita$ini_ocupado, cita$fin, cita$sede_id)
       }, logical(1))]
     }
     if (!length(candidatos)) {
@@ -571,7 +596,7 @@ monitoreo_aulas_reparto <- function(plan = list(), disponibilidad = list(),
           if (is.null(ocup[[clave]])) {
             dias[[nm]] <- as.integer(dias[[nm]] %||% 0L) + 1L
           }
-          ocup[[clave]] <- c(ocup[[clave]], list(c(c0$ini_ocupado, c0$fin)))
+          ocup[[clave]] <- c(ocup[[clave]], list(c(c0$ini_ocupado, c0$fin, c0$sede_id)))
           if (!nm %in% names(crg)) crg <- c(crg, stats::setNames(0L, nm))
           crg[[nm]] <- crg[[nm]] + 1L
         }
@@ -586,7 +611,7 @@ monitoreo_aulas_reparto <- function(plan = list(), disponibilidad = list(),
       dia_clave <- if (nzchar(dia_token)) .marep_DIA_CLAVE[[dia_token]] else ""
       nzchar(dia_clave) &&
         .marep_cubre(oferta[[nm]][[dia_clave]], c0$ini_ocupado, c0$fin) &&
-        !.marep_solapa(ocup[[paste(nm, fecha, sep = "\r")]], c0$ini_ocupado, c0$fin)
+        !.marep_solapa(ocup[[paste(nm, fecha, sep = "\r")]], c0$ini_ocupado, c0$fin, c0$sede_id)
     }
 
     mover <- function(codigo, fecha, de, a) {
@@ -711,7 +736,7 @@ monitoreo_aulas_reparto <- function(plan = list(), disponibilidad = list(),
       dia_clave <- if (nzchar(dia_token)) .marep_DIA_CLAVE[[dia_token]] else ""
       nzchar(dia_clave) &&
         .marep_cubre(oferta[[nm]][[dia_clave]], c0$ini_ocupado, c0$fin) &&
-        !.marep_solapa(ocup[[paste(nm, fecha, sep = "\r")]], c0$ini_ocupado, c0$fin)
+        !.marep_solapa(ocup[[paste(nm, fecha, sep = "\r")]], c0$ini_ocupado, c0$fin, c0$sede_id)
     },
     nombres = nombres, prioridad = prioridad,
     nueva = function(c0, nm) list(

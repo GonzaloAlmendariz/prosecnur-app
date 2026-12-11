@@ -252,6 +252,13 @@ monitoreo_territorial_distancia_propia <- function(geo,
   propia <- is.finite(dist)
   umbrales <- .mtdp_umbrales(tcfg)
   nuevo <- monitoreo_territorial_geo_estado_por_distancia(dist[propia], umbrales$cerca, umbrales$revision)
+  # GPS impreciso (Gonzalo, 2026-12-11): fuera de la zona por distancia, pero el teléfono declara una precisión
+  # peor que esa distancia. El punto puede estar en su manzana: no se juzga como fuera de zona, se dice.
+  acc <- monitoreo_territorial_precision_gps(geo, n)
+  impreciso <- propia & is.finite(acc) & acc > dist & monitoreo_territorial_geo_estado_por_distancia(dist, umbrales$cerca, umbrales$revision) %in%
+    c("geo_revision", "geo_no_defendible")
+  nuevo[impreciso[propia]] <- "geo_impreciso"
+  geo$gps_impreciso <- impreciso
   geo$geo_estado[propia] <- nuevo
   if ("gps_effective_estado" %in% names(geo)) geo$gps_effective_estado[propia] <- nuevo
   geo$own_block_id <- own
@@ -261,10 +268,21 @@ monitoreo_territorial_distancia_propia <- function(geo,
   geo
 }
 
+#' Precisión declarada del GPS con que se midió (el efectivo; si no viene, el
+#' principal), en metros. NA cuando el teléfono no la reporta.
+#' @keywords internal
+monitoreo_territorial_precision_gps <- function(geo, n = nrow(geo)) {
+  leer <- function(col) if (col %in% names(geo)) suppressWarnings(as.numeric(geo[[col]])) else rep(NA_real_, n)
+  acc <- leer("gps_effective_accuracy_m")
+  falta <- !is.finite(acc)
+  acc[falta] <- leer("gps_accuracy_m")[falta]
+  acc
+}
+
 # Columnas que viajan a `response_audit` y a la capa de puntos.
 .monitoreo_territorial_distancia_propia_cols <- c(
   "own_block_id", "own_block_distance_m", "own_block_distance_source",
-  "own_block_fallback_reason", "nearest_geo_estado"
+  "own_block_fallback_reason", "nearest_geo_estado", "gps_impreciso"
 )
 
 #' Copia las columnas de distancia propia de `geo` a la auditoría (mismas filas).
@@ -273,7 +291,7 @@ monitoreo_territorial_distancia_propia_adjuntar <- function(audit, geo) {
   if (!is.data.frame(audit) || !is.data.frame(geo) || nrow(audit) != nrow(geo)) return(audit)
   if (!nrow(audit)) {
     for (col in setdiff(.monitoreo_territorial_distancia_propia_cols, names(audit))) {
-      audit[[col]] <- if (identical(col, "own_block_distance_m")) numeric(0) else character(0)
+      audit[[col]] <- if (identical(col, "own_block_distance_m")) numeric(0) else if (identical(col, "gps_impreciso")) logical(0) else character(0)
     }
     return(audit)
   }
@@ -375,6 +393,7 @@ monitoreo_territorial_gps_banda_publicacion <- function(row = NULL, status_key =
   }
 
   if (status_key %in% c("geo_ok", "geo_cerca")) return(list(label = "En zona", detail = "dentro de la zona de la UMP"))
+  if (status_key == "geo_impreciso") return(list(label = "GPS impreciso", detail = "la precisión declarada es mayor que su distancia a la manzana"))
   if (status_key == "geo_revision") return(list(label = "Fuera de zona", detail = "fuera de la zona de la UMP, de 150 a 300 m de su manzana"))
   list(label = "Fuera de zona", detail = "fuera de la zona de la UMP, a más de 300 m de su manzana")
 }

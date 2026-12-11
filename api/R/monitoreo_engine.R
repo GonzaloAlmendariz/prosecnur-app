@@ -7074,7 +7074,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
 .monitoreo_territorial_geo_severity <- function(state) {
   key <- .monitoreo_text_key(.monitoreo_scalar(state, ""))
   if (key %in% c("geo_ok", "geo_cerca")) return(0L)
-  if (identical(key, "geo_revision")) return(1L)
+  if (key %in% c("geo_revision", "geo_impreciso")) return(1L)
   if (key %in% c("geo_no_defendible", "geo_sin_cruce")) return(2L)
   3L
 }
@@ -13408,7 +13408,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
   if (identical(geo_estado, "geo_sin_gps")) return("gps_sin_gps")
   if (identical(geo_estado, "geo_sin_cruce")) return("gps_sin_cruce")
   if (identical(geo_estado, "geo_revision")) return("gps_fuera_zona")
-  "gps_por_revisar"
+  if (identical(geo_estado, "geo_impreciso")) "gps_impreciso" else "gps_por_revisar"
 }
 
 .monitoreo_territorial_operational_response_mask <- function(audit) {
@@ -14278,6 +14278,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   # Sin manzanas con las que cruzar, «sin cruce» tampoco es incidencia del caso.
   add_issue(geo$geo_estado == "geo_sin_cruce" & !sin_manzanas_cuotas, "gps_sin_cruce")
   add_issue(geo$geo_estado == "geo_revision", "gps_revision")
+  add_issue(geo$geo_estado == "geo_impreciso", "gps_impreciso")
   add_issue(duration_review, "duracion_revision")
   add_issue(age_review, "edad_revision")
   add_issue(pulso_code_range_warning, "codigo_pulso_parece_numero_encuesta")
@@ -14406,7 +14407,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   if (length(zonas_cuotas)) target_total <- sum(vapply(zonas_cuotas, function(z) .monitoreo_int(z$n, 0L), integer(1)))
   if (!is.finite(target_total)) target_total <- NA_integer_
   gps_crossable <- audit$gps_parseable & nzchar(audit$ubigeo) & !audit$geo_estado %in% c("geo_sin_cruce")
-  geo_counts <- table(factor(audit$geo_estado, levels = c("geo_ok", "geo_cerca", "geo_revision", "geo_no_defendible", "geo_sin_cruce", "geo_sin_gps")))
+  geo_counts <- table(factor(audit$geo_estado, levels = c("geo_ok", "geo_cerca", "geo_revision", "geo_no_defendible", "geo_impreciso", "geo_sin_cruce", "geo_sin_gps")))
   cuenta <- .monitoreo_territorial_efectivas(audit)
   visible_duration <- audit$duration_seconds
   kpis <- list(
@@ -14430,6 +14431,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     geo_cerca = as.integer(geo_counts[["geo_cerca"]]),
     geo_revision = as.integer(geo_counts[["geo_revision"]]),
     geo_no_defendible = as.integer(geo_counts[["geo_no_defendible"]]),
+    geo_impreciso = as.integer(geo_counts[["geo_impreciso"]]),
     geo_sin_cruce = as.integer(geo_counts[["geo_sin_cruce"]]),
     geo_sin_gps = as.integer(geo_counts[["geo_sin_gps"]]),
     duration_median = if (any(is.finite(visible_duration))) round(stats::median(visible_duration, na.rm = TRUE), 1) else NA_real_,
@@ -14792,6 +14794,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
         list(key = "geo_cerca", label = "Cerca: a 150 m o menos de su manzana"),
         list(key = "geo_revision", label = "Revisión: de 150 a 300 m de su manzana"),
         list(key = "geo_no_defendible", label = "Fuera: a más de 300 m de su manzana"),
+        list(key = "geo_impreciso", label = "GPS impreciso: su precisión es mayor que la distancia"),
         list(key = "geo_sin_cruce", label = "Sin cruce territorial"),
         list(key = "geo_sin_gps", label = "Sin GPS")
       )
@@ -14876,6 +14879,7 @@ monitoreo_territorial_scope_report <- function(report, report_scope = "full") {
     list(key = "geo_cerca", label = "Cerca: a 150 m o menos de su manzana"),
     list(key = "geo_revision", label = "Revisión: de 150 a 300 m de su manzana"),
     list(key = "geo_no_defendible", label = "Fuera: a más de 300 m de su manzana"),
+    list(key = "geo_impreciso", label = "GPS impreciso: su precisión es mayor que la distancia"),
     list(key = "geo_sin_cruce", label = "Sin cruce territorial"),
     list(key = "geo_sin_gps", label = "Sin GPS")
   )
@@ -28231,7 +28235,7 @@ monitoreo_publication_logic_parity_map <- function(code_gs_path = "/mnt/data/Cod
   rule_label <- function(reason, type = "", status = "", source = "") {
     key <- .monitoreo_text_key(paste(reason, type, status, source, sep = " "))
     if (grepl("gps_no_defendible|geo_no_defendible|gps_muy_lejos|fuera_de_zona", key)) return("GPS fuera del rango defendible")
-    if (grepl("geo_revision|gps_revision|gps_sospechoso|geo_cerca|sin_gps|gps_sin", key)) return("GPS requiere revisión territorial")
+    if (grepl("geo_revision|gps_revision|gps_sospechoso|geo_cerca|sin_gps|gps_sin|impreciso", key)) return("GPS requiere revisión territorial")
     if (grepl("duracion|duration|muy_corta|corta|larga|extrema", key)) return("Duración de entrevista fuera del rango esperado")
     if (grepl("ump_sin_cruce|sin_cruce|ump_no_esperada|manzana_no_esperada", key)) return("UMP o manzana declarada no cruza con la hoja de ruta")
     if (grepl("faltante|deficit|incompleta|incomplete|pendiente|por_completar", key)) return("Cuota o UMP pendiente de completar")
@@ -28330,7 +28334,7 @@ monitoreo_publication_logic_parity_map <- function(code_gs_path = "/mnt/data/Cod
 .monitoreo_publication_gps_band <- function(status = "", distance_m = NA_real_, row = NULL, route_blocks = data.frame()) {
   status_key <- .monitoreo_text_key(.monitoreo_scalar(status, ""))
   distance <- suppressWarnings(as.numeric(distance_m %||% NA_real_))
-  if (status_key %in% c("geo_ok", "geo_cerca", "geo_revision", "geo_no_defendible", "geo_sin_cruce", "geo_sin_gps")) {
+  if (status_key %in% c("geo_ok", "geo_cerca", "geo_revision", "geo_no_defendible", "geo_impreciso", "geo_sin_cruce", "geo_sin_gps")) {
     return(.monitoreo_publication_gps_row_band(row, status_key, distance, route_blocks))
   }
   list(label = "S/D", detail = "sin dato")

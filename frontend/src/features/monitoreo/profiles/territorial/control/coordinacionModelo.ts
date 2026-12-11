@@ -90,3 +90,46 @@ export function reportePorRegion(asig: AsignacionPlanificada | null): FilaDeRegi
       : `${fmt(r.supervisionAprobadas ?? 0)} / ${fmt(r.supervisionNoAprobadas ?? 0)}`,
   }));
 }
+
+/** `cuenta`: suma "Total de intentos". La manzana no elegible (99) se anota aparte (Gonzalo, 2026-12-11). */
+export type ColumnaDeResultado = { codigo: string; rotulo: string; esEfectiva: boolean; cuenta: boolean };
+export type FilaDeResultados = { clave: string; nombre: string; valores: Array<number | null>; total: number };
+export type DesgloseDelRegistro = { columnas: ColumnaDeResultado[]; filas: FilaDeResultados[]; total: FilaDeResultados };
+
+/**
+ * Resultados de las visitas según el registro del coordinador: cuántas
+ * viviendas declaró campo por código (desocupada, rechazo, nadie en casa…) por
+ * encuestador. Son los mismos números que suman "Total de intentos" en el
+ * Excel; la manzana no elegible se anota pero no es un intento. Solo las columnas con algún conteo, en el orden del catálogo; `null`
+ * si nadie transcribió conteos.
+ */
+export function desgloseDelRegistro(asig: AsignacionPlanificada | null): DesgloseDelRegistro | null {
+  if (!asig || asig.estado !== "comparable") return null;
+  const conConteos = asig.porEncuestador.filter((e) => Object.keys(e.conteos).length > 0);
+  if (!conConteos.length) return null;
+  const usados = new Set(conConteos.flatMap((e) => Object.keys(e.conteos)));
+  const delCatalogo = asig.codigos.filter((k) => usados.has(k.codigo));
+  const sinRotulo = [...usados].filter((c) => !delCatalogo.some((k) => k.codigo === c)).sort((a, b) => Number(a) - Number(b));
+  const todas: ColumnaDeResultado[] = [
+    ...delCatalogo.map((k) => ({
+      codigo: k.codigo,
+      rotulo: k.rotulo || `Código ${k.codigo}`,
+      esEfectiva: k.grupo === "efectiva",
+      cuenta: k.grupo !== "manzana",
+    })),
+    ...sinRotulo.map((codigo) => ({ codigo, rotulo: `Código ${codigo}`, esEfectiva: false, cuenta: codigo !== "99" })),
+  ];
+  // Las que suman intentos primero; lo que se anota aparte va después del total.
+  const columnas = [...todas.filter((c) => c.cuenta), ...todas.filter((c) => !c.cuenta)];
+  const fila = (clave: string, nombre: string, conteos: Record<string, number> | null): FilaDeResultados => {
+    const valores = columnas.map((c) => (conteos ? conteos[c.codigo] ?? null : null));
+    return { clave, nombre, valores, total: valores.reduce<number>((s, v, i) => s + (columnas[i].cuenta ? v ?? 0 : 0), 0) };
+  };
+  const filas = conConteos.map((e) => fila(e.codigo, e.nombre ? `${e.nombre} (${e.codigo})` : e.codigo, e.conteos));
+  const sumas = columnas.map((_, i) => filas.reduce<number>((s, f) => s + (f.valores[i] ?? 0), 0));
+  return {
+    columnas,
+    filas,
+    total: { clave: "total", nombre: "Total", valores: sumas, total: sumas.reduce((s, v, i) => s + (columnas[i].cuenta ? v : 0), 0) },
+  };
+}

@@ -19,13 +19,15 @@ import { umpCorregidaDeLaFila } from "./umpCorregida";
  */
 
 /** `sin-medir`: el formulario trae GPS pero no hay distancia a su manzana (envío por cuotas o corte que no la mide). */
-export type TramoDeDistancia = "cerca" | "revision" | "lejos" | "sin-medir" | "sin-gps";
+/** `impreciso`: fuera de la zona por distancia, pero con una precisión declarada mayor que esa distancia (no se juzga). */
+export type TramoDeDistancia = "cerca" | "revision" | "lejos" | "impreciso" | "sin-medir" | "sin-gps";
 export type EstadoDelFormulario = "cuenta" | "observacion" | "no-cuenta";
 
 export const ROTULO_DE_TRAMO: Record<TramoDeDistancia, string> = {
   cerca: "Hasta 150 m",
   revision: "De 150 a 300 m",
   lejos: "Más de 300 m",
+  impreciso: "GPS impreciso",
   "sin-medir": "Sin medir",
   "sin-gps": "Sin GPS",
 };
@@ -122,8 +124,9 @@ function texto(valor: unknown): string {
   return String(valor ?? "").trim();
 }
 
-export function tramoDeDistancia(metros: number | null, conGps: boolean): TramoDeDistancia {
+export function tramoDeDistancia(metros: number | null, conGps: boolean, impreciso = false): TramoDeDistancia {
   if (!conGps) return "sin-gps";
+  if (impreciso) return "impreciso";
   // N49: con GPS y sin distancia no es "Sin GPS": la lista, el mapa y la tarjeta decían lo contrario de los KPI.
   if (metros == null) return "sin-medir";
   if (metros <= 150) return "cerca";
@@ -177,7 +180,7 @@ function formularioDe(fila: TerritorialResponseAuditRow): Omit<FormularioDelReco
     motivoSinPropia: distancia.motivo,
     manzanaCercanaId: distancia.manzanaCercanaId,
     distanciaCercanaM: conGps ? distancia.distanciaCercanaM : null,
-    tramo: tramoDeDistancia(distanciaM, conGps),
+    tramo: tramoDeDistancia(distanciaM, conGps, fila.geo_estado === "geo_impreciso"),
     estado: estadoDe(fila),
     rotuloDeEstado: rotuloDeEstadoDe(fila),
     idManzana: distancia.idManzanaPropia,
@@ -294,9 +297,10 @@ export function textoDeDistanciaDeFormulario(formulario: Pick<FormularioDelRecor
   if (formulario.tramo === "sin-gps") return "Sin GPS";
   if (formulario.distanciaM == null) return "Sin medir";
   const metros = formulario.distanciaM;
-  return metros >= 1000
+  const texto = metros >= 1000
     ? `${formatoDecimal(metros / 1000, 1)} km de su manzana`
     : `${fmt(Math.round(metros))} m de su manzana`;
+  return formulario.tramo === "impreciso" ? `${texto}, GPS impreciso` : texto;
 }
 
 export function rotuloDeManzana(formulario: Pick<FormularioDelRecorrido, "ump" | "manzana" | "tipoManzana">): string {

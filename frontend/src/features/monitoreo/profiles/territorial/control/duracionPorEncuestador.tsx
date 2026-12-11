@@ -13,8 +13,8 @@ import { cuentaEnDuracion, ROTULO_DE_GPS } from "./duracionModel";
 
 /** A más de 150 m de su manzana: lo que el GPS deja para revisar. */
 const GPS_LEJOS = new Set(["geo_revision", "geo_no_defendible"]);
-/** Con un GPS que se pudo medir contra la manzana. */
-const GPS_MEDIDO = new Set(["geo_ok", "geo_cerca", "geo_revision", "geo_no_defendible"]);
+/** Con un GPS que se pudo medir contra la manzana. El impreciso se midió, pero su precisión no deja juzgarlo lejos. */
+const GPS_MEDIDO = new Set(["geo_ok", "geo_cerca", "geo_revision", "geo_no_defendible", "geo_impreciso"]);
 
 const pct = (parte: number, base: number) => (base > 0 ? `${formatoDecimal((100 * parte) / base, 1)} %` : "0 %");
 
@@ -42,14 +42,15 @@ export function gpsPorEncuestador(reports: MonitoreoTerritorialDashboard | null)
   const base = filasDeLaBase(reports);
   const medidas = base.filter((fila) => GPS_MEDIDO.has(String(fila.geo_estado)));
   const lejosEquipo = medidas.filter((fila) => GPS_LEJOS.has(String(fila.geo_estado))).length;
-  const porResponsable = new Map<string, { medidas: number; lejos: number; sinGps: number }>();
+  const porResponsable = new Map<string, { medidas: number; lejos: number; imprecisos: number; sinGps: number }>();
   for (const fila of base) {
     const clave = String(fila.responsible_display ?? "").trim() || "Sin responsable";
-    const grupo = porResponsable.get(clave) ?? { medidas: 0, lejos: 0, sinGps: 0 };
+    const grupo = porResponsable.get(clave) ?? { medidas: 0, lejos: 0, imprecisos: 0, sinGps: 0 };
     const estado = String(fila.geo_estado);
     if (GPS_MEDIDO.has(estado)) grupo.medidas += 1;
     else grupo.sinGps += 1;
     if (GPS_LEJOS.has(estado)) grupo.lejos += 1;
+    if (estado === "geo_impreciso") grupo.imprecisos += 1;
     porResponsable.set(clave, grupo);
   }
   return (responsable) => {
@@ -59,7 +60,7 @@ export function gpsPorEncuestador(reports: MonitoreoTerritorialDashboard | null)
       <li>
         <span>GPS a más de 150 m de la manzana</span>
         <b>{`${fmt(grupo.lejos)} (${pct(grupo.lejos, grupo.medidas)})`}</b>
-        <small>{`De ${fmt(grupo.medidas)} con GPS. Equipo: ${pct(lejosEquipo, medidas.length)}${grupo.sinGps ? `; ${fmt(grupo.sinGps)} sin GPS que cruzar` : ""}`}</small>
+        <small>{`De ${fmt(grupo.medidas)} con GPS. Equipo: ${pct(lejosEquipo, medidas.length)}${grupo.imprecisos ? `; ${fmt(grupo.imprecisos)} con GPS impreciso` : ""}${grupo.sinGps ? `; ${fmt(grupo.sinGps)} sin GPS que cruzar` : ""}`}</small>
       </li>
     );
   };
