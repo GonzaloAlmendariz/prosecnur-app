@@ -937,7 +937,7 @@
   background: color-mix(in srgb, var(--pulso-module-monitoring-soft) 42%, transparent);
   color: var(--pulso-module-monitoring);
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-black);
 }
 .fuentes-conectar-bases-canales {
@@ -951,5 +951,5 @@
   display: block;
   margin-top: 2px;
   color: var(--pulso-text-faint);
-  font-size: 11px;
+  font-size: var(--pulso-type-caption-size);
 }
