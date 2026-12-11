@@ -440,3 +440,15 @@ test_that("una celda que rinde POR ENCIMA de lo previsto proyecta más, no menos
   expect_gt(r$factor_de_campo, 1)
   expect_gt(r$proyeccion_agendada_observada, r$proyeccion_agendada)
 })
+
+test_that("la celda publica F/M aunque el marco traiga la palabra entera", {
+  # HSUNSA: el marco trae «MASCULINO»/«FEMENINO»; la UI sólo lee F/M y pintaba
+  # dos filas «Sin sexo declarado» por facultad.
+  cuotas <- list(
+    list(faculty = "DERECHO", sex = "FEMENINO", target = 200, observed = 68),
+    list(faculty = "DERECHO", sex = "Masculino", target = 100, observed = 38),
+    list(faculty = "DERECHO", sex = "otro", target = 5, observed = 1)
+  )
+  r <- monitoreo_aulas_avance_sexo_facultad(.mac_plan(), cuotas)
+  expect_identical(vapply(r, function(c) c$sex, ""), c("F", "M", "OTRO"))
+})
