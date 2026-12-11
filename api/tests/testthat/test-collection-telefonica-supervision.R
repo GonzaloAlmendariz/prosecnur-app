@@ -488,3 +488,50 @@ test_that("un lote que Monitoreo manda sin corte de Material es un corte más: s
   k2 <- collection_telefonica_supervision_get(sid2, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]
   expect_identical(c(k2$id, k2$desde, k2$hasta), c("lote-ronda-3", "2026-12-05", "2026-12-07"))
 })
+
+test_that("la base de una supervisión por lote de antes queda como la base del corte de su lote", {
+  # Decisión de Gonzalo (2026-12-11): la supervisión por lote no es una campaña aparte; su lote es un corte de la
+  # telefónica. Rojo sin el cambio: el corte del lote salía "Lista para generar" aunque la base ya existía.
+  sin_corte <- .tsup_ronda(numero = 2L, corte_id = "", desde = "2026-12-01", hasta = "2026-12-03")
+  sid <- .tsup_sesion(rondas = list(sin_corte)); on.exit(session_delete(sid), add = TRUE)
+  .mss_documento_guardar(sid, "supervision.ronda-2", "SUPVIEJO")
+  k <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]
+  expect_identical(k$id, "lote-ronda-2")
+  expect_identical(k$estado, "generada")
+  expect_identical(k$generada$spreadsheet_id, "SUPVIEJO")
+  expect_identical(k$generada$pestana, "Supervisión ronda-2")
+  # Solo se lee: no se guarda como base del corte, así Monitoreo no ve el documento dos veces.
+  expect_null(.mts_config(session_get(sid), .tsup_tel)$generadas_lote[["ronda-2"]])
+})
+
+test_that("si un lote tiene base de su corte y de una supervisión de antes, Monitoreo lee la del corte", {
+  # Rojo si collection_supervision_documentos vuelve a listar primero las supervisiones de antes.
+  sin_corte <- .tsup_ronda(numero = 2L, corte_id = "", desde = "2026-12-01", hasta = "2026-12-03")
+  sid <- .tsup_sesion(rondas = list(sin_corte)); on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$material_campaigns$campaigns[[length(s$material_campaigns$campaigns) + 1L]] <- list(
+    id = "supervision.ronda-2", tipo = "supervision", name = "Supervisión del lote 2", archived = FALSE,
+    ref = list(store = "monitoreo_supervision_lotes", lote_id = "ronda-2"))
+  .session_env[[sid]] <- s
+  .mss_documento_guardar(sid, "supervision.ronda-2", "VIEJO")
+  .mts_marcar_generada(sid, .tsup_tel, "lote-ronda-2", list(tipo = "sheets", spreadsheet_id = "DELCORTE",
+                                                            pestana = "Supervisión Corte I", lote_id = "ronda-2", en = "2026-12-04T10:00:00Z"))
+  docs <- .msdm_documentos(session_get(sid))
+  expect_identical(docs[["ronda-2"]]$spreadsheet_id, "DELCORTE")
+  expect_setequal(vapply(collection_supervision_documentos(session_get(sid)), `[[`, "", "spreadsheet_id"), c("DELCORTE", "VIEJO"))
+  # El corte muestra su propia base, no la de antes.
+  expect_identical(collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]$generada$spreadsheet_id, "DELCORTE")
+})
+
+test_that("un corte de Material cuyo lote tenía la base de una supervisión de antes la muestra", {
+  # Hallazgo de la revisión del PR 141: el lote con corte_id quedaba fuera y el corte ofrecía generar otra base.
+  sid <- .tsup_sesion(rondas = list(.tsup_ronda())); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, list(.tsup_corte("2026-11-23", "2026-11-25")), rev = 0L)
+  .mss_documento_guardar(sid, "supervision.ronda-1", "SUPVIEJO")
+  k <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]
+  expect_identical(k$id, "corte-2026-11-23")
+  expect_identical(k$estado, "generada")
+  expect_identical(k$generada$spreadsheet_id, "SUPVIEJO")
+  # Solo se lee: lo guardado del corte sigue sin base.
+  expect_null(.mts_config(session_get(sid), .tsup_tel)$cortes[[1]]$generada)
+})

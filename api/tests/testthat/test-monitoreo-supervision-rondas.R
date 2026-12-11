@@ -107,7 +107,7 @@ test_that("los bloques reflejan todas las rondas guardadas con su número", {
   expect_identical(unlist(b$supervision_rondas$columns), c(
     "Ronda", "Guardada", "Generada el", "Semilla", "Porcentaje", "Universo", "Corte anterior", "Corte",
     "Sorteados", "Agregados", "Casos", "Selección", "Cortas", "Sin envío", "Marcados", "Sospecha sin motivo", "Al azar",
-    "Publicada en", "Publicada el", "Lectura", "Leída el"))
+    "Publicada en", "Publicada el", "Lectura", "Leída el", "Campaña"))
   expect_identical(rondas$Ronda, c(1L, 2L))
   expect_identical(rondas$Guardada, c("Sí", "Sí"))
   expect_identical(rondas$Universo, c(20L, 10L))
@@ -392,4 +392,13 @@ test_that("cada resultado se asocia a su ronda: primero su pestaña, luego la de
   expect_identical(avisos$Ronda, 2L)
   rondas_b <- do.call(rbind, lapply(b$supervision_rondas$rows, as.data.frame, check.names = FALSE))
   expect_identical(rondas_b$Lectura, c("leida", "pestana_borrada"))
+})
+
+test_that("la fila de la ronda lleva la campaña telefónica de su corte", {
+  # Para que "Ir a Material" abra la telefónica de la ronda cuando el estudio tiene varias (revisión del PR 141).
+  df <- .monitoreo_supervision_rondas_df(list(
+    list(numero = 1L, guardada = TRUE, corte_campana = "telefonica.docentes", casos = data.frame(Origen = "sorteo")),
+    list(numero = 2L, guardada = TRUE, casos = data.frame(Origen = "sorteo"))))
+  expect_identical(df$`Campaña`, c("telefonica.docentes", ""))
+  expect_true("Campaña" %in% names(.monitoreo_supervision_rondas_df(list())))
 })
