@@ -893,6 +893,8 @@
 }
 .fuentes-conectar-bases table {
   width: 100%;
+  max-width: 100%;
+  table-layout: auto;
   border-collapse: collapse;
   font-size: var(--pulso-type-caption-size);
 }
@@ -906,7 +908,6 @@
 .fuentes-conectar-bases thead th {
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-soft);
-  white-space: nowrap;
 }
 .fuentes-conectar-bases thead th span {
   display: inline-flex;
