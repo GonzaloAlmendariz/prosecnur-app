@@ -8056,7 +8056,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
         }
         best_pos <- which.min(dists)
         best_idx <- sel_idx[[best_pos]]
-        d <- dists[[best_pos]]
+        d <- dists[[best_pos]] * monitoreo_territorial_escala_mercator(out$lat[[ri]])
         out$distance_m[ri] <- round(d, 1)
         out$nearest_block_id[ri] <- selected$.__id_manzana[[best_idx]]
         out$nearest_block_type[ri] <- selected$.__tipo_manzana[[best_idx]]

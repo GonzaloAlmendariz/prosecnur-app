@@ -66,6 +66,21 @@ monitoreo_territorial_geometry_match_por_distancia <- function(d, near_thr = 150
   out
 }
 
+#' Factor que pasa una distancia medida en EPSG:3857 a metros reales.
+#'
+#' La proyección web estira las distancias por 1/cos(latitud): a la latitud de
+#' Lima un tramo de 145 m se mide como 148 m, y en Arequipa como 151 m, ya
+#' del otro lado del umbral de 150 m. Para distancias de manzana (pocos cientos
+#' de metros) basta multiplicar por el coseno de la latitud del punto; el error
+#' que queda es menor que el redondeo a décimas.
+#' @keywords internal
+monitoreo_territorial_escala_mercator <- function(lat) {
+  lat <- suppressWarnings(as.numeric(lat))
+  out <- cos(lat * pi / 180)
+  out[!is.finite(out)] <- 1
+  out
+}
+
 .mtdp_umbrales <- function(tcfg) {
   list(
     cerca = .monitoreo_num(tcfg$geo_thresholds_m$cerca, 150),
@@ -229,6 +244,7 @@ monitoreo_territorial_distancia_propia <- function(geo,
           rep(NA_real_, length(filas))
         }
       )
+      d <- d * monitoreo_territorial_escala_mercator(lat[filas])
       motivo[filas[!is.finite(d)]] <- "sin_geometria"
       dist[filas] <- round(d, 1)
     }
