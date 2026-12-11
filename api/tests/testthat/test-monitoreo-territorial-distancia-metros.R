@@ -25,15 +25,14 @@ test_that("un GPS a 145 m reales de su manzana en Arequipa queda en Hasta 150 m"
   m_por_grado <- 111320 * cos(lat0 * pi / 180)
   geo <- data.frame(lat = lat0 + lado / 2, lon = lon0 + lado + 145 / m_por_grado,
                     gps_parseable = TRUE, geo_estado = "geo_ok", stringsAsFactors = FALSE)
-  real <- as.numeric(sf::st_distance(
-    sf::st_sfc(sf::st_point(c(geo$lon, geo$lat)), crs = 4326),
-    sf::st_geometry(leer("040101"))
-  ))
+  # A mano: el punto está 145 m al este del borde, a la misma latitud; el
+  # elipsoide WGS84 suma menos de 0.1 m a esa distancia.
+  real <- 145
   out <- monitoreo_territorial_distancia_propia(
     geo, "040101001000180", operational_blocks = list(list(id_manzana = "040101001000180", ubigeo = "040101")),
     leer_distrito = leer
   )
-  expect_equal(out$own_block_distance_m[[1]], real, tolerance = 0.01)
+  expect_equal(out$own_block_distance_m[[1]], real, tolerance = 0.005)
   expect_lt(out$own_block_distance_m[[1]], 150)
   expect_identical(out$geo_estado[[1]], "geo_cerca")
 })
