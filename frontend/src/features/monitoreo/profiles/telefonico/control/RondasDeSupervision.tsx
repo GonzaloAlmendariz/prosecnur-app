@@ -225,6 +225,12 @@ export function RondasDeSupervision({
  * de la ronda elegida, con su estado y el enlace al lugar donde se hace cada uno
  * (decisión de Gonzalo, 2026-12-10).
  */
+/** El corte de la ronda en Material › Telefónica › Seguimiento; con la campaña, la de esa ronda aunque haya varias. */
+export function hrefDelCorteEnMaterial(ronda: Pick<FilaDeRonda, "numero" | "campana">): string {
+  const campana = ronda.campana ? `&campana=${encodeURIComponent(ronda.campana)}` : "";
+  return `/material-campo?modo=telefonica${campana}&seccion=seguimiento&pestana=cortes&foco=lote-ronda-${ronda.numero}`;
+}
+
 function PasosDeLaRonda({ ronda, hojaConectada, onIrAFuentes }: { ronda: FilaDeRonda; hojaConectada: boolean; onIrAFuentes?: () => void }) {
   const pasos: Array<{ clave: string; hecho: boolean; texto: string; accion: ReactNode }> = [
     { clave: "guardada", hecho: ronda.guardada, texto: "Ronda guardada en Monitoreo", accion: null },
@@ -233,7 +239,7 @@ function PasosDeLaRonda({ ronda, hojaConectada, onIrAFuentes }: { ronda: FilaDeR
       hecho: Boolean(ronda.publicadaEn),
       texto: ronda.publicadaEn ? `Base armada en Material (pestaña "${ronda.publicadaEn}")` : "Armar la base de llamadas en Material de campo",
       accion: ronda.guardada && !ronda.publicadaEn ? (
-        <Link className="mon-sup-enlace" to={`/material-campo?modo=telefonica&seccion=seguimiento&pestana=cortes&foco=lote-ronda-${ronda.numero}`}>Ir a Material</Link>
+        <Link className="mon-sup-enlace" to={hrefDelCorteEnMaterial(ronda)}>Ir a Material</Link>
       ) : null,
     },
     {

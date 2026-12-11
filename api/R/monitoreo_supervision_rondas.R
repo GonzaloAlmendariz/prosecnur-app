@@ -223,7 +223,7 @@
                       Cortas = integer(0), `Sin envío` = integer(0), Marcados = integer(0), `Sospecha sin motivo` = integer(0),
                       `Al azar` = integer(0),
                       `Publicada en` = character(0),
-                      `Publicada el` = character(0), Lectura = character(0), `Leída el` = character(0),
+                      `Publicada el` = character(0), Lectura = character(0), `Leída el` = character(0), `Campaña` = character(0),
                       check.names = FALSE, stringsAsFactors = FALSE))
   }
   do.call(rbind, lapply(rondas, function(r) {
@@ -242,6 +242,8 @@
       `Publicada el` = if (is.list(r$publicada)) r$publicada$en else "",
       Lectura = if (is.list(r$resultados)) r$resultados$estado else "",
       `Leída el` = if (is.list(r$resultados)) r$resultados$leido_el else "",
+      # La campaña telefónica del corte, para que "Ir a Material" abra la suya cuando hay varias ("" si no la trae).
+      `Campaña` = .monitoreo_scalar(r$corte_campana, ""),
       check.names = FALSE, stringsAsFactors = FALSE
     )
   }))

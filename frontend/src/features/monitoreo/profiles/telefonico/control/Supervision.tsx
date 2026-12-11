@@ -131,7 +131,7 @@ export function Supervision({
   // Ronda 1 sin guardar, con el porcentaje que resultó sobre todas las efectivas.
   const rondasVisibles: FilaDeRonda[] = rondas.length || !modelo.casos ? rondas : [{
     numero: 1, guardada: false, generadaEl: "", porcentaje: modelo.porcentaje, semilla: Number(modelo.semilla) || null,
-    universo: modelo.base, corte: "", sorteados: modelo.casos, agregados: 0, casos: modelo.casos, publicadaEn: "", publicadaEl: "", lectura: "", leidaEl: "",
+    universo: modelo.base, corte: "", sorteados: modelo.casos, agregados: 0, casos: modelo.casos, publicadaEn: "", publicadaEl: "", lectura: "", leidaEl: "", campana: "",
     seleccion: "sorteo", porMotivo: { corta: 0, efectiva_sin_envio: 0, marcado: 0, sospecha: 0, aleatorio: modelo.casos },
   }];
   const rondaActual = rondasVisibles.find((ronda) => ronda.numero === actual) ?? null;
