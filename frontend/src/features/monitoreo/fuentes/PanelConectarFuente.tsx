@@ -128,7 +128,7 @@ export function PanelConectarFuente({
 
   return (
     <>
-      <button type="button" className={secundario ? "pulso-button" : "pulso-button is-primary"} onClick={panel.abrir}>
+      <button type="button" className={secundario ? "pulso-button pulso-button--secondary" : "pulso-button pulso-button--primary is-primary"} onClick={panel.abrir}>
         <Plus size={14} />
         <span>Conectar fuente</span>
       </button>

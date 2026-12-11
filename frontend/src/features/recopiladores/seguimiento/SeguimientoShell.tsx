@@ -19,6 +19,7 @@ import { SECCION_SEGUIMIENTO, type PestanaDeSeguimiento } from "./navegacionSegu
 import { CargaDeSeguimiento, COPIA_DE_SEGUIMIENTO, PanelDeSeguimiento, RAIL_DE_SEGUIMIENTO, recargarSeguimiento, useSeguimientoListo } from "./PanelDeSeguimiento";
 import { useSeguimientoStore } from "./store";
 import "../styles/recopiladores-shell.css";
+import "../styles/botonesPlanos.css";
 
 export function SeguimientoShell({ pestana }: { pestana: PestanaDeSeguimiento }) {
   const densidadChrome = useDensidadDelChrome();

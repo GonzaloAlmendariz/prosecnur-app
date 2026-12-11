@@ -144,7 +144,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--pulso-space-1);
+  gap: 6px var(--pulso-space-2);
 }
 
 .rec-guion-campos-rotulo,

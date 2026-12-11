@@ -895,7 +895,7 @@ export function ConectarFuente({
                             ) : f.kobo ? (
                               <button
                                 type="button"
-                                className="pulso-button is-primary"
+                                className="pulso-button pulso-button--primary is-primary"
                                 disabled={Boolean(ocupado) || Boolean(publicando)}
                                 onClick={() => {
                                   if (!f.kobo) return;

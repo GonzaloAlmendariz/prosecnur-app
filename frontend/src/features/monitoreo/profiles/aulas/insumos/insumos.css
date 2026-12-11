@@ -297,7 +297,7 @@
 .aulas-ins-tramos-selector {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2);
 }
 
 .aulas-ins-tramos-selector > button {

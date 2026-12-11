@@ -497,7 +497,7 @@
 .rec-mail-campos {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px var(--pulso-space-2);
 }
 
 .rec-mail-campo {

@@ -25,6 +25,7 @@ import "../styles/recopiladores-shell.css";
 import "../territorial/territorial.css";
 import "../telefonica/telefonica.css";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
+import "../styles/botonesPlanos.css";
 
 const COPIA: Record<SeccionSupervision, { title: string; lead: string }> = {
   columnas: { title: "Columnas", lead: "Qué lleva la base: del barrido, de los resultados y las tres de la supervisión." },

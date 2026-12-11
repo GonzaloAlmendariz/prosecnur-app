@@ -49,6 +49,7 @@ import { LoadingBlock } from "../../../components/States";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Eye } from "../../../vendor/lucide-react";
 import { MuestraRuralDeCampana } from "./MuestraRuralDeCampana";
+import "../styles/botonesPlanos.css";
 
 const COPIA: Record<SeccionTerritorial, { title: string; lead: string }> = {
   preparacion: { title: "Preparación", lead: "La muestra que envió Hojas de ruta y las piezas que se imprimen: ficha de cada UMP, hoja de cada zona y el papel que campo llena." },

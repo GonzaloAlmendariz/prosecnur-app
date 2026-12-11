@@ -42,6 +42,7 @@ import { CargaDeSeguimiento, PanelDeSeguimiento, recargarSeguimiento, useSeguimi
 import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
 import { BarraDeCampana } from "./BarraDeCampana";
 import "../styles/recopiladores-shell.css";
+import "../styles/botonesPlanos.css";
 
 function railDe(seccion: SeccionCorreo): readonly ContextTabRailItem<string>[] {
   return (SECCIONES_DEL_CORREO.find((s) => s.id === seccion)?.tabs ?? []).map((tab) => ({ key: tab.id, label: tab.label, icon: tab.icon }));

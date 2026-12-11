@@ -35,8 +35,7 @@ export function PaquetePorFacultad({ unidades }: { unidades: readonly Collection
     <Panel
       className="rec-aul-paquete"
       data-qa-geometry-member
-      title={<><Archive size={16} aria-hidden /> Paquete por facultad</>}
-      actions={<span className="rec-aul-arbol-total">{fichas(paquete.fichas)}</span>}
+      title={<><Archive size={16} aria-hidden /> Paquete por facultad <span className="rec-aul-arbol-total">{fichas(paquete.fichas)}</span></>}
     >
       {paquete.separaPorFacultad ? (
         <ul
