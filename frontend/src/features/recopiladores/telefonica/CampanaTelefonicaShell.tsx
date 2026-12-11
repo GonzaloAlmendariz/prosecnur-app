@@ -33,6 +33,7 @@ import { useNombreOficial } from "../../home/useNombreOficial";
 import "../styles/recopiladores-shell.css";
 import "../territorial/territorial.css";
 import "./telefonica.css";
+import "../styles/botonesPlanos.css";
 
 const COPIA: Record<SeccionTelefonica, { title: string; lead: string }> = {
   preparacion: { title: "Preparación", lead: "Casos del cliente, operadores, catálogo de Status, libro de barrido y guion de llamada." },

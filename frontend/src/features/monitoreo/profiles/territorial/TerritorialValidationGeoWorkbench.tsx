@@ -713,7 +713,7 @@ function TerritorialSpatialReconciliationBatchDialog({
           <button type="button" className="pulso-button" onClick={() => onOpenChange(false)} disabled={applying}>Cancelar</button>
           <button
             type="button"
-            className="pulso-button is-primary"
+            className="pulso-button pulso-button--primary is-primary"
             onClick={() => { void onApply().catch(() => undefined); }}
             disabled={!changes.length || applying}
           >

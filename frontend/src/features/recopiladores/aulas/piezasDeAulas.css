@@ -280,7 +280,7 @@
 
 /* ---- Paquete por facultad ----------------------------------------------------------------- */
 
-.rec-aul-arbol-total { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); font-variant-numeric: tabular-nums; }
+.rec-aul-arbol-total { margin-left: var(--pulso-space-1); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); font-variant-numeric: tabular-nums; }
 .rec-aul-arbol { display: grid; gap: var(--pulso-space-1); margin: 0; padding: 0; list-style: none; }
 .rec-aul-arbol summary {
   display: flex;
@@ -410,5 +410,5 @@
 }
 .rec-aul-elegida-dl dt { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
 .rec-aul-elegida-dl dd { margin: 0; font-size: var(--pulso-type-body-size); }
-.rec-aul-elegida-acciones { display: flex; align-items: center; gap: var(--pulso-space-1); }
+.rec-aul-elegida-acciones { display: flex; align-items: center; gap: var(--pulso-space-2); }
 .rec-aul-elegida-acciones .rec-entrega-anclaje { margin-left: var(--pulso-space-2); }

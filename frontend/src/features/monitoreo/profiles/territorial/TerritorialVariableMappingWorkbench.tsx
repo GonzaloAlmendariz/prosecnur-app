@@ -131,7 +131,7 @@ export function TerritorialVariableMappingWorkbench({
             </button>
             <button
               type="button"
-              className="pulso-button is-primary"
+              className="pulso-button pulso-button--primary is-primary"
               onClick={() => { void guardar(); }}
               disabled={guardando || cargando || !pendientesDeGuardar}
             >

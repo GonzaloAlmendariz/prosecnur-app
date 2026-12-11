@@ -227,7 +227,7 @@
 
 .aulas-ag-navegar {
   display: inline-flex;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2);
   margin-left: auto;
 }
 

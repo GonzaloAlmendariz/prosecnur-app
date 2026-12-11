@@ -1,0 +1,29 @@
+/* Botones propios de Material de campo sin la sombra de la regla base.
+ *
+ * La regla `button` de app/theme.css le pone a todo botón sin clase del kit un
+ * degradado, un filete blanco interior y, al pasar el mouse, una sombra difusa
+ * de 12 px. Los botones del kit (`pulso-button`) no llevan sombra (contrato D4),
+ * así que junto a ellos los botones propios del módulo se veían con un relieve
+ * mal hecho. Aquí se igualan al secundario del kit: fondo plano, borde y sin
+ * sombra, en reposo y al pasar el mouse.
+ *
+ * En reposo la especificidad es (0,0,1), la de la regla base: gana por orden y
+ * pierde ante cualquier clase del módulo que fije su fondo. Al pasar el mouse es
+ * (0,1,1): le gana al fondo en reposo de esas clases (antes el único aviso de
+ * hover era la sombra) y pierde ante un `:hover` propio del módulo. Entra también un
+ * `pulso-button` sin variante, que no recibe forma del kit. Quedan fuera los demás
+ * componentes compartidos (`pulso-*`), que ya tienen su forma, y al pasar el mouse
+ * los botones primarios y de peligro del módulo, de fondo oscuro y texto blanco.
+ * Los ítems de navegación los gobierna nav-states.css, con más especificidad. */
+:where(.rec-page, [data-module="material-campo"])
+  button:where(:not([class*="pulso-"]), .pulso-button:not([class*="pulso-button--"])) {
+  background: var(--pulso-surface);
+  box-shadow: none;
+}
+
+:where(.rec-page, [data-module="material-campo"])
+  button:where(:not([class*="pulso-"]), .pulso-button:not([class*="pulso-button--"])):where(:not([class*="primar"]):not([class*="peligro"]):not([class*="danger"]):not(:disabled):not(.is-active):not(.is-activa):not(.is-activo):not(.is-on):not(.is-elegido):not(.is-elegida):not(.is-selected):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-current])):hover {
+  border-color: var(--pulso-primary-border);
+  background: color-mix(in srgb, var(--pulso-primary-soft) 58%, var(--pulso-surface));
+  box-shadow: none;
+}

@@ -186,3 +186,17 @@
    ocupa el ancho entero y los reemplazos dejan el tono secundario que tenían como columna lateral. */
 .rec-terr-paquetes.is-una-columna { grid-template-columns: minmax(0, 1fr); }
 .rec-terr-paquetes-secundaria.is-propia { background: color-mix(in srgb, var(--pulso-surface) 92%, transparent); }
+
+/* En la pestaña propia los reemplazos ocupan el ancho entero: una fila por titular dejaba el interruptor a más de
+   1,200 px de su nombre a 1440. Las titulares van en una rejilla de tarjetas de 240 px, cada nombre con su
+   interruptor al lado, con borde propio para que se lean como piezas separadas. */
+.rec-terr-paquetes.is-una-columna .rec-terr-puntuales-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-content: start;
+  gap: var(--pulso-space-2);
+  padding: 2px;
+}
+.rec-terr-paquetes.is-una-columna .rec-terr-filas li { padding: var(--pulso-space-2) var(--pulso-space-3); border-radius: var(--pulso-control-radius); }
+.rec-terr-paquetes.is-una-columna .rec-terr-filas li:not([data-elegida]) { box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.rec-terr-paquetes.is-una-columna .rec-terr-filas li:not([data-elegida]):not(:hover) { background: var(--pulso-surface); }
