@@ -60,7 +60,7 @@ monitoreo_aulas_reparto_rescatar <- function(citas, asignaciones, no_cubiertos,
         c0 <- cita_de[[item$codigo]]
         if (is.null(c0)) next
         clave <- paste(item$aplicador, fecha, sep = "\r")
-        ocup[[clave]] <- c(ocup[[clave]], list(c(c0$ini_ocupado, c0$fin, item$codigo)))
+        ocup[[clave]] <- c(ocup[[clave]], list(c(c0$ini_ocupado, c0$fin, item$codigo, c0$sede_id %||% 0)))
         if (item$aplicador %in% names(carga)) {
           carga[[item$aplicador]] <- carga[[item$aplicador]] + 1L
         }
@@ -68,10 +68,10 @@ monitoreo_aulas_reparto_rescatar <- function(citas, asignaciones, no_cubiertos,
     }
     list(ocupadas = ocup, carga = carga)
   }
-  # `puede` espera bloques numéricos c(ini, fin); el estado guarda también el
-  # código para saber qué asignación estorba.
+  # `puede` espera bloques numéricos c(ini, fin, sede); el estado guarda
+  # también el código para saber qué asignación estorba.
   ventanas <- function(ocup) {
-    lapply(ocup, function(bs) lapply(bs, function(b) as.numeric(b[1:2])))
+    lapply(ocup, function(bs) lapply(bs, function(b) as.numeric(b[c(1L, 2L, 4L)])))
   }
   elegir <- function(quienes, carga) {
     quienes[order(vapply(quienes, function(n) carga[[n]], numeric(1)),

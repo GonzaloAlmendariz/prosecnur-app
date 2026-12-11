@@ -273,6 +273,9 @@ monitoreo_aulas_ventanas <- function(plan = list(),
         codigo = codigo, ventana = "confirmada", fecha = fecha,
         inicio = .mav_hhmm(ini), fin = .mav_hhmm(fin)
       )
+      # La sede viaja solo si el plan la declara: el reparto no junta sedes en un día.
+      sede <- trimws(.monitoreo_scalar(fila[["sede"]], ""))
+      if (nzchar(sede)) aula$sede <- sede
       # B71 (dictado 2026-09-03): el mapa del día —y su pico, que fija
       # cuántos aplicadores hacen falta— cuenta la OCUPACIÓN de la persona
       # ([recojo, fin]), no la aplicación sola: dos citas cuyas horas

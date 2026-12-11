@@ -1,11 +1,15 @@
 # Ninguna cita queda sin aplicador si el equipo podía cubrirla
 # (monitoreo_aulas_reparto_rescate.R). Casos resueltos a mano.
 
-.mrr_cita <- function(i, fecha, hora) list(
-  operational_code = sprintf("CH %d", i), classroom_id = sprintf("a%d", i),
-  sample_status = "agendada", operational_status = "agendada",
-  scheduled_date = fecha, scheduled_time = hora
-)
+.mrr_cita <- function(i, fecha, hora, sede = NULL) {
+  out <- list(
+    operational_code = sprintf("CH %d", i), classroom_id = sprintf("a%d", i),
+    sample_status = "agendada", operational_status = "agendada",
+    scheduled_date = fecha, scheduled_time = hora
+  )
+  if (!is.null(sede)) out$sede <- sede
+  out
+}
 
 .mrr_apl <- function(nombre, inicio, fin, dia = "martes") {
   list(nombre = nombre, dias = stats::setNames(list(list(list(inicio = inicio, fin = fin))), dia))
@@ -60,4 +64,49 @@ test_that("el rescate no mueve una fijada para cubrir otra cita", {
   r <- monitoreo_aulas_reparto(plan, disp, fijadas = list("CH 13" = "Beto Dos"), concentrado = TRUE)
   expect_equal(unname(.mrr_quien(r)[["CH 13"]]), "Beto Dos")
   expect_equal(.mrr_sin(r), "CH 14")
+})
+
+test_that("el rescate no pone a nadie en dos citas que se pisan por la tarde", {
+  # Martes 08/09. Carla es la única y puede de 15:30 a 19:00. CH 1 a las 16:30
+  # ocupa de 16:00 al fin de la aplicación; CH 2 a las 17:00 ocupa desde las
+  # 16:30 y se pisa con CH 1. A mano: CH 1 a Carla y CH 2 sin aplicador.
+  # Los minutos de la tarde cruzan de tres a cuatro cifras (16:30 = 990,
+  # 17:15 = 1035): el rescate guarda los bloques junto al código (texto) y
+  # debe compararlos como números.
+  plan <- list(.mrr_cita(1, "2026-09-08", "16:30"), .mrr_cita(2, "2026-09-08", "17:00"))
+  disp <- list(.mrr_apl("Carla Tres", "15:30", "19:00"))
+  for (conc in c(FALSE, TRUE)) {
+    r <- monitoreo_aulas_reparto(plan, disp, concentrado = conc)
+    expect_equal(unname(.mrr_quien(r)[["CH 1"]]), "Carla Tres")
+    expect_equal(.mrr_sin(r), "CH 2")
+  }
+})
+
+test_that("el reparto no junta en un día clases de sedes distintas si el plan declara sede", {
+  # Martes 08/09. Ana y Beto pueden de 07:00 a 18:00. CH 1 (08:30) y CH 2
+  # (14:00) son de la sede Centro; CH 3 (11:00) es de la sede Norte. Las horas
+  # no se pisan, así que sin sede una sola persona podría llevar las tres.
+  # A mano, con sede: quien lleva CH 3 no lleva ni CH 1 ni CH 2 ese día, y
+  # las tres quedan cubiertas.
+  plan <- list(
+    .mrr_cita(1, "2026-09-08", "08:30", "Sede Centro"),
+    .mrr_cita(2, "2026-09-08", "14:00", "sede centro "),
+    .mrr_cita(3, "2026-09-08", "11:00", "Sede Norte")
+  )
+  disp <- list(.mrr_apl("Ana Uno", "07:00", "18:00"), .mrr_apl("Beto Dos", "07:00", "18:00"))
+  for (conc in c(FALSE, TRUE)) {
+    r <- monitoreo_aulas_reparto(plan, disp, concentrado = conc)
+    quien <- .mrr_quien(r)
+    expect_length(.mrr_sin(r), 0L)
+    expect_false(quien[["CH 3"]] %in% c(quien[["CH 1"]], quien[["CH 2"]]))
+    # "Sede Centro" y "sede centro " son la misma sede.
+    expect_equal(unname(quien[["CH 1"]]), unname(quien[["CH 2"]]))
+  }
+  # Con una sola persona, la clase de la otra sede queda sin aplicador.
+  r1 <- monitoreo_aulas_reparto(plan, disp[1], concentrado = TRUE)
+  expect_length(.mrr_sin(r1), 1L)
+  # Sin sede declarada nada cambia: concentrado, una persona lleva las tres.
+  sin_sede <- lapply(plan, function(c0) { c0$sede <- NULL; c0 })
+  r2 <- monitoreo_aulas_reparto(sin_sede, disp[1], concentrado = TRUE)
+  expect_length(.mrr_sin(r2), 0L)
 })
