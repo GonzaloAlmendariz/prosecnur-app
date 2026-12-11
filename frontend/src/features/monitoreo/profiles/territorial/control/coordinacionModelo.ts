@@ -34,11 +34,11 @@ export function controlDeCoordinacion(asig: AsignacionPlanificada | null): Contr
     porCodigo.set(e.codigo.toUpperCase(), {
       declaradas: e.efectivasCoordinacion == null ? "—" : fmt(e.efectivasCoordinacion),
       noCuadran: e.umpQueNoCuadran,
-      rendimiento: e.intentosDeclarados ? pctEntero(e.efectivasKobo, e.intentosDeclarados) : "—",
+      rendimiento: e.intentosDeclarados ? pctEntero(e.efectivasKoboConIntentos, e.intentosDeclarados) : "—",
       supervision: sup,
       tituloRendimiento: e.intentosDeclarados == null
         ? "Sin intentos declarados por coordinación"
-        : `${fmt(e.efectivasKobo)} efectivas en la plataforma sobre ${fmt(e.intentosDeclarados)} intentos declarados`,
+        : `${fmt(e.efectivasKoboConIntentos)} efectivas en la plataforma sobre ${fmt(e.intentosDeclarados)} intentos declarados, en las UMP con intentos declarados`,
     });
   }
   const r = asig.resumen;
@@ -81,10 +81,10 @@ export function reportePorRegion(asig: AsignacionPlanificada | null): FilaDeRegi
     kobo: fmt(r.efectivasKobo),
     declaradas: r.efectivasCoordinacion == null ? "—" : fmt(r.efectivasCoordinacion),
     noCuadran: r.umpQueNoCuadran,
-    rendimiento: r.intentosDeclarados ? pctEntero(r.efectivasKobo, r.intentosDeclarados) : "—",
+    rendimiento: r.intentosDeclarados ? pctEntero(r.efectivasKoboConIntentos, r.intentosDeclarados) : "—",
     tituloRendimiento: r.intentosDeclarados == null
       ? "Sin intentos declarados por coordinación"
-      : `${fmt(r.efectivasKobo)} efectivas en la plataforma sobre ${fmt(r.intentosDeclarados)} intentos declarados`,
+      : `${fmt(r.efectivasKoboConIntentos)} efectivas en la plataforma sobre ${fmt(r.intentosDeclarados)} intentos declarados, en las UMP con intentos declarados`,
     supervision: r.supervisionAprobadas == null && r.supervisionNoAprobadas == null
       ? "—"
       : `${fmt(r.supervisionAprobadas ?? 0)} / ${fmt(r.supervisionNoAprobadas ?? 0)}`,

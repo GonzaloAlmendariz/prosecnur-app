@@ -702,6 +702,42 @@ monitoreo_aulas_reparto <- function(plan = list(), disponibilidad = list(),
     dias_por <- st$dias
   }
 
+  # CUARTA pasada — ninguna cita queda sin aplicador si el equipo podía
+  # cubrirla (monitoreo_aulas_reparto_rescate.R).
+  rescate <- monitoreo_aulas_reparto_rescatar(
+    citas, asignaciones, no_cubiertos,
+    puede = function(nm, fecha, c0, ocup) {
+      dia_token <- .mav_dia_token(fecha)
+      dia_clave <- if (nzchar(dia_token)) .marep_DIA_CLAVE[[dia_token]] else ""
+      nzchar(dia_clave) &&
+        .marep_cubre(oferta[[nm]][[dia_clave]], c0$ini_ocupado, c0$fin) &&
+        !.marep_solapa(ocup[[paste(nm, fecha, sep = "\r")]], c0$ini_ocupado, c0$fin)
+    },
+    nombres = nombres, prioridad = prioridad,
+    nueva = function(c0, nm) list(
+      codigo = c0$codigo, aplicador = nm, inicio = c0$inicio, fin = c0$fin_hhmm,
+      recojo = .mav_hhmm(c0$ini_ocupado),
+      salida = .mav_hhmm(max(0, c0$ini - .mav_SALIDA_MIN)),
+      fijada = FALSE
+    )
+  )
+  if (length(rescate$rescatadas)) {
+    asignaciones <- rescate$asignaciones
+    no_cubiertos <- rescate$no_cubiertos
+    ini_de <- stats::setNames(vapply(citas, function(x) x$ini, numeric(1)),
+                              vapply(citas, function(x) x$codigo, character(1)))
+    orden_dia <- lapply(asignaciones, function(items) {
+      vapply(items, function(a) unname(ini_de[a$codigo]), numeric(1))
+    })
+    carga[] <- 0L
+    for (fecha in names(asignaciones)) {
+      for (item in asignaciones[[fecha]]) {
+        if (!item$aplicador %in% names(carga)) carga <- c(carga, stats::setNames(0L, item$aplicador))
+        carga[[item$aplicador]] <- carga[[item$aplicador]] + 1L
+      }
+    }
+  }
+
   fechas <- sort(unique(c(
     names(asignaciones), names(no_cubiertos), names(pendientes)
   )))

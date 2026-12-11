@@ -7,7 +7,7 @@ import { pctConEspacio } from "../../../core/formatoComun";
 import { FaltanteDiario } from "./FaltanteDiario";
 import { FichaDeMetaUnica } from "./FichaDeMetaUnica";
 import type { CadenaDeLaCifra, CuotasFaltante as Modelo, FilaDeCuota, FilaReferencial } from "./cuotasFaltanteModel";
-import { fechaCorta, llevaFaltanteDiario } from "./cuotasFaltanteModel";
+import { fechaCorta, llevaFaltanteDiario, notaDeLoQueSobra } from "./cuotasFaltanteModel";
 import { BarraAlCierre, RitmoAlCierreCelda } from "./AvanceAlCierre";
 import {
   proyeccionAlCierre,
@@ -186,6 +186,7 @@ export function CuotasFaltante({
   const notaTotal = total.cumplio
     ? `cumplida el ${total.cumplio}`
     : total.desde && total.hasta ? `del ${total.desde} al ${total.hasta}` : "sin serie diaria";
+  const loQueSobra = notaDeLoQueSobra(filas);
   const segmentoMinuscula = rotuloEnFrase(segmento);
   // Una sola escala para todas las filas y el total: la meta en el mismo punto.
   const escala: Escala = {
@@ -277,7 +278,7 @@ export function CuotasFaltante({
           </div>
           <div role="row" className="mon-tel-cuotas-fila is-total">
             <span role="rowheader"><b>Total</b></span>
-            <span role="cell" className={`mon-tel-cuotas-faltan is-num${total.faltan ? " is-falta" : total.faltan === 0 ? " is-cumple" : ""}`}>
+            <span role="cell" className={`mon-tel-cuotas-faltan is-num${total.faltan ? " is-falta" : total.faltan === 0 ? " is-cumple" : ""}`} title={loQueSobra ?? undefined}>
               {total.faltan == null ? "—" : fmt(total.faltan)}
             </span>
             <span role="cell" className="mon-tel-cuotas-total-barra">
@@ -328,6 +329,7 @@ export function CuotasFaltante({
           >
             {sinMetas ? "Sin metas declaradas" : `${fmt(total.efectivas)} efectivas${sufijoDeOrigen(modelo.origen)}, ${notaTotal}`}
           </span>
+          {!sinMetas && loQueSobra ? <span className="mon-tel-cuotas-meta-nota" data-qa="lo-que-sobra">{`${loQueSobra}.`}</span> : null}
           <div className="mon-tel-cuotas-indicadores">
             <Indicador
               etiqueta="Ritmo"

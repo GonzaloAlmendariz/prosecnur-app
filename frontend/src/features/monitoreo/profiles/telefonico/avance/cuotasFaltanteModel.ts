@@ -19,6 +19,7 @@ import { DETALLE_DE_EFECTIVAS, PASO_DE_EFECTIVAS } from "../vocabularioDeEfectiv
 import { caracterEfectivo, estadoDeCuota, type CaracterDeCuota, type EstadoDeCuota } from "../../../core/caracterDeCuota";
 import { buildTelefonicoCumplimiento } from "../telefonicoGoalModel";
 import { parseAcreditacionDailyDate } from "./ritmoDiario";
+import { enumerar } from "../../../../../lib/enumerar";
 
 export type CuotaDeEntrada = {
   id: string;
@@ -334,4 +335,18 @@ export function cadenaDeLaCifra({
   if (unicos != null && unicos > 0) pasos.push({ nombre: PASO_DE_EFECTIVAS.unicos, detalle: DETALLE_DE_EFECTIVAS.unicos, valor: unicos });
   pasos.push({ nombre: PASO_DE_EFECTIVAS.efectivas, detalle: DETALLE_DE_EFECTIVAS.efectivas, valor: efectivas });
   return pasos;
+}
+
+/**
+ * Lo que pasa la meta en las cuotas cumplidas. No compensa a las demás (ADR
+ * 0079 §6), así que "Faltan" del total no es meta menos efectivas: con 226 de
+ * 400 y 2 de más en una cuota, faltan 176 y no 174. Esta frase lo dice al lado
+ * de la cifra; `null` cuando ninguna cuota pasa su meta.
+ */
+export function notaDeLoQueSobra(filas: ReadonlyArray<Pick<FilaDeCuota, "nombre" | "meta" | "efectivas">>): string | null {
+  const sobran = filas.filter((fila) => fila.meta != null && fila.efectivas > fila.meta);
+  if (!sobran.length) return null;
+  const cuantas = sobran.reduce((suma, fila) => suma + fila.efectivas - (fila.meta ?? 0), 0);
+  const en = enumerar(sobran.map((fila) => fila.nombre));
+  return `${cuantas} ${cuantas === 1 ? "efectiva" : "efectivas"} de ${en} ${cuantas === 1 ? "pasa" : "pasan"} su meta y no ${cuantas === 1 ? "cubre" : "cubren"} lo que falta en otras`;
 }
