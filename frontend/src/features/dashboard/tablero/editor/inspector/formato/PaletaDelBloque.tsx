@@ -17,6 +17,7 @@ import { pintura } from "../../colores/presentacion";
 import { TarjetaDePaleta } from "../../colores/TarjetaDePaleta";
 import { SeccionDelInspector } from "../SeccionDelInspector";
 import "../../colores/colores.css";
+import { escalasDeAnalitica } from "../../../modelo/operaciones";
 
 /** Tipos de bloque que pintan cada opción de su pregunta con el color de su lista. */
 const CON_PALETA: ReadonlySet<Bloque["tipo"]> = new Set<Bloque["tipo"]>(["escala", "cruce", "dona"]);
@@ -37,7 +38,7 @@ export function PaletaDelBloque({ bloque, tablero }: { bloque: Bloque; tablero: 
   const fuente = useFuenteDeBase(capas.base_datos);
   const variable = bloque.consulta?.variables[0];
   const pregunta = fuente?.variables.find((v) => v.variable === variable);
-  const lista = fuente && pregunta?.lista ? listasDeLaFuente(fuente, capas.escalas).find((l) => l.lista === pregunta.lista) : undefined;
+  const lista = fuente && pregunta?.lista ? listasDeLaFuente(fuente, escalasDeAnalitica(fuente)).find((l) => l.lista === pregunta.lista) : undefined;
   if (!lista) return null;
   const k = opcionesEnRampa(lista).length;
   const vigente = paletaVigente(capas.paletas, lista);

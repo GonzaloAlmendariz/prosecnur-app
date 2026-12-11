@@ -164,7 +164,7 @@ function DistribucionAulasImpl({ dashboard, cargando, vacioSinTablero, contexto 
           </ol>
           <div className="aulas-ins-acciones aulas-dist-hoja-acciones">
             {!modelo.hoja.conectada && contexto.onPublicarDistribucion ? (
-              <button type="button" className="pulso-button is-primary pulso-button--sm" disabled={contexto.ocupado} onClick={() => contexto.onPublicarDistribucion?.()} title="La hoja de los aplicadores se construye en Material › Entrega">
+              <button type="button" className="pulso-button pulso-button--primary is-primary pulso-button--sm" disabled={contexto.ocupado} onClick={() => contexto.onPublicarDistribucion?.()} title="La hoja de los aplicadores se construye en Material › Entrega">
                 Construir en Material
               </button>
             ) : null}
@@ -173,7 +173,7 @@ function DistribucionAulasImpl({ dashboard, cargando, vacioSinTablero, contexto 
                 <button type="button" className="pulso-button pulso-button--secondary pulso-button--sm" disabled={contexto.ocupado} onClick={() => contexto.onSincronizarDistribucion?.(false)}>
                   Revisar cambios
                 </button>
-                <button type="button" className="pulso-button is-primary pulso-button--sm" disabled={contexto.ocupado} onClick={() => contexto.onSincronizarDistribucion?.(true)}>
+                <button type="button" className="pulso-button pulso-button--primary is-primary pulso-button--sm" disabled={contexto.ocupado} onClick={() => contexto.onSincronizarDistribucion?.(true)}>
                   Agregar lo nuevo a la hoja
                 </button>
               </>

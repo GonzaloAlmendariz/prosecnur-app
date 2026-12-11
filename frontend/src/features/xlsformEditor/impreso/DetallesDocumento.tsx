@@ -85,19 +85,26 @@ const LOGICA: readonly OpcionTarjeta<"saltos" | "condiciones">[] = [
   { valor: "condiciones", icono: GitBranch, titulo: "Condiciones", detalle: 'Antes de la pregunta: "Filtro: aplique solo si…".' },
 ];
 
-export function DetalleFormato({ estado, actualizar, tituloDelFormulario }: {
+export function DetalleFormato({ estado, actualizar, tituloDelFormulario, nombreDeRespaldo = "" }: {
   estado: PdfDialogState;
   actualizar: Actualizar;
   /** El `form_title` del formulario: es lo que se imprime si el campo queda vacío. */
   tituloDelFormulario: string;
+  /** Sin `form_title`, el nombre de la biblioteca que se imprime en su lugar. */
+  nombreDeRespaldo?: string;
 }) {
+  const pista = tituloDelFormulario
+    ? `Si lo dejas vacío se imprime "${tituloDelFormulario}".`
+    : nombreDeRespaldo
+      ? `El formulario no tiene título en Ajustes: si lo dejas vacío se imprime "${nombreDeRespaldo}".`
+      : "El formulario no tiene título en Ajustes: escribe el que se imprime.";
   return (
     <>
       <TarjetaImpreso id="imp-titulo" titulo="Portada" ayuda="Título, institución y periodo de la primera página.">
-        <PulsoField label="Título impreso" hint={tituloDelFormulario ? `Si lo dejas vacío se imprime "${tituloDelFormulario}".` : "Si lo dejas vacío se imprime el título del formulario."}>
+        <PulsoField label="Título impreso" hint={pista}>
           <PulsoInput
             value={estado.documentTitle}
-            placeholder={tituloDelFormulario || "Título del formulario"}
+            placeholder={tituloDelFormulario || nombreDeRespaldo || "Título del formulario"}
             onChange={(e) => actualizar({ documentTitle: e.target.value })}
           />
         </PulsoField>

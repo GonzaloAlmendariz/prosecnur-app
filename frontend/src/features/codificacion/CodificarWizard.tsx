@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { marcadasParaCodificar } from "./marcadasParaCodificar";
+import { usePendientesDeCodificar } from "./pendientesDeCodificar";
 import { sinMarcadores } from "./sugerenciasModulo";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ClipboardList, Combine, List, MessageSquare } from "../../vendor/lucide-react";
@@ -164,6 +165,11 @@ export function CodificarWizard({ onBackToOrganizar, baseActual }: Props) {
     const a = avances[p.parent]?.avance;
     return a ? estadoDeAvance(a) === "codificada" : p.status === "completo";
   }).length;
+  // La barra de Procesamiento lee la misma cuenta (pendientesDeCodificar.ts).
+  const ponerPendientes = usePendientesDeCodificar((s) => s.poner);
+  useEffect(() => {
+    if (data) ponerPendientes(marcadas.length - codificadas);
+  }, [data, marcadas.length, codificadas, ponerPendientes]);
   const cifraPreguntas: CifraDePestana = {
     clave: "preguntas",
     valor: formatoConteo(codificadas),

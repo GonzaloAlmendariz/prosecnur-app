@@ -226,7 +226,10 @@
                                                  letra("Meta"), r, tot, letra("Meta"), r, .MTR_ESTADOS_1A[[3]], .MTR_ESTADOS_1A[[2]]),
                                startCol = idx(.MTR_ESTADO_DECLARADO), startRow = r)
       } else {
-        intentos <- if (length(cols_cod)) sprintf("%s+SUM(%s)", tot, rango(cols_cod, r)) else tot
+        # La manzana no elegible (grupo "manzana", el 99) no es una visita a una vivienda: se anota en su
+        # columna pero no suma intentos (Gonzalo, 2026-12-11).
+        de_intento <- cols_cod[!vapply(no_efectivos, function(k) identical(k$grupo, "manzana"), logical(1))]
+        intentos <- if (length(de_intento)) sprintf("%s+SUM(%s)", tot, rango(de_intento, r)) else tot
         openxlsx::writeFormula(wb, hoja, sprintf("IF(%s,\"\",%s)", vacio, intentos), startCol = idx("Total de intentos"), startRow = r)
       }
     }

@@ -336,10 +336,16 @@ function cifraDeFila(d: DecisionAplicada, efecto: EfectoAplicado): number | null
   return null;
 }
 
+/** Tratamientos que escriben en la base: si quedan en "Sin cambios", la fila lo explica. */
+const CAMBIAN_VALORES = new Set(["nullify_fields", "replace_value", "set_value", "recode_map", "complete_select_multiple_hierarchy", "adjust_select_multiple", "normalize_value", "impute_value"]);
+
 function notaDeFila(d: DecisionAplicada, efecto: EfectoAplicado): string | null {
   if (efecto === "no_se_aplica") {
     const a = normalizarAplicabilidad({ aplicable: false, motivo_no_aplicable: d.motivo_no_aplicable });
     return a.motivo_no_aplicable ? `No se aplicó: ${textoDeMotivoNoAplicable(a.motivo_no_aplicable, a.motivo_crudo)}.` : null;
+  }
+  if (efecto === "sin_cambios" && CAMBIAN_VALORES.has(d.action_type)) {
+    return "No cambió ningún valor: los casos ya tenían ese valor, o los cambió o excluyó otra decisión antes.";
   }
   const ya = d.n_filas_ya_excluidas ?? 0;
   if (ya > 0) return `${conteo(ya, "caso", "casos")} que también excluye ya ${ya === 1 ? "lo excluyó" : "los excluyó"} una decisión anterior.`;

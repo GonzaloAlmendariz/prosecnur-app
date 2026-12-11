@@ -744,6 +744,7 @@ function territorialDistanceBand(row: TerritorialReviewRow) {
   if (geoEstado === "geo_cerca") return { key: "geo_cerca", label: "Cerca", detail: "<=150 m" };
   if (geoEstado === "geo_revision") return { key: "geo_revision", label: "Revisión", detail: "150-300 m" };
   if (geoEstado === "geo_no_defendible") return { key: "geo_no_defendible", label: "Lejos", detail: distance == null ? ">300 m" : formatDistanceLabel(distance) };
+  if (geoEstado === "geo_impreciso") return { key: "geo_impreciso", label: "Impreciso", detail: "precisión mayor que la distancia" };
   if (geoEstado === "geo_sin_cruce") return { key: "geo_sin_cruce", label: "Sin cruce", detail: "sin ruta/crosswalk" };
   if (geoEstado === "geo_sin_gps") return { key: "geo_sin_gps", label: "Sin GPS", detail: "sin coordenada" };
   return { key: "geo_sin_gps", label: "S/D", detail: "sin dato" };

@@ -265,7 +265,7 @@ export function seccionesDestino(structure: BuilderStructure, rowIndex: number):
   const propia = structure.sections.get(`section-${rowIndex}`);
   const actual = (propia ? propia.parentId : structure.rowToSectionId.get(rowIndex)) ?? "root";
   const out: SeccionDestino[] = [];
-  if (actual !== "root") out.push({ rowIndex: null, etiqueta: "Fuera de toda sección", profundidad: 0 });
+  if (actual !== "root") out.push({ rowIndex: null, etiqueta: "Sin sección", profundidad: 0 });
   for (const meta of structure.sections.values()) {
     if (meta.kind === "root" || meta.rowIndex == null) continue;
     if (meta.rowIndex >= start && meta.rowIndex <= end) continue;

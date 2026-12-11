@@ -337,7 +337,8 @@
       gps_parseable = as.integer(sum(geo$gps_parseable %in% TRUE, na.rm = TRUE)),
       geo_ok = as.integer(sum(geo$geo_estado == "geo_ok", na.rm = TRUE)),
       geo_revision = as.integer(sum(geo$geo_estado %in% c("geo_cerca", "geo_revision"), na.rm = TRUE)),
-      geo_no_defendible = as.integer(sum(geo$geo_estado == "geo_no_defendible", na.rm = TRUE))
+      geo_no_defendible = as.integer(sum(geo$geo_estado == "geo_no_defendible", na.rm = TRUE)),
+      geo_impreciso = as.integer(sum(geo$geo_estado == "geo_impreciso", na.rm = TRUE))
     ),
     points = if (length(point_cols)) .monitoreo_territorial_df_rows(geo[, point_cols, drop = FALSE]) else list(),
     geo_results = geo

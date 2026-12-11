@@ -101,6 +101,11 @@ test_that("text matrix adaptation emits select_multiple mother and recoded dummi
     wb, "choices",
     data.frame(list_name = character(0), name = character(0), label = character(0))
   )
+  openxlsx::addWorksheet(wb, "settings")
+  openxlsx::writeData(
+    wb, "settings",
+    data.frame(form_title = "Encuesta de prueba", form_id = "prueba_2026", version = "1")
+  )
   openxlsx::saveWorkbook(wb, inst_path, overwrite = TRUE)
 
   openxlsx::write.xlsx(
@@ -154,6 +159,10 @@ test_that("text matrix adaptation emits select_multiple mother and recoded dummi
     choices$label[choices$list_name == "lst_p35_recod"],
     c("Tecnologia aplicada", "Practicas profesionales")
   )
+  # El formulario codificado conserva título e ID: sin `settings` no se publica.
+  settings <- readxl::read_excel(inst_out, sheet = "settings")
+  expect_equal(settings$form_id[[1]], "prueba_2026")
+  expect_equal(settings$form_title[[1]], "Encuesta de prueba")
 })
 
 test_that("matrix bridge patches text variables as virtual select_multiple columns", {

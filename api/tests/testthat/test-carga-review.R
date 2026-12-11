@@ -200,8 +200,10 @@ library(testthat)
     # columnas de opción múltiple que no se pudieron leer; NULL si no hay.
     # `propias` (decisión de Gonzalo del 2026-12-08): las columnas fuera del
     # formulario por su declaración, lo mismo que lee Carga > Variables.
+    # `codigos_fuera`: preguntas de opción con códigos que su lista no tiene;
+    # NULL si no hay formulario para comparar.
     c("base_nombre", "compatibility", "choice_mapping", "reconciliation", "propias",
-      "procedencia", "orden_editor", "fuentes", "opciones_sin_leer", "ready")
+      "procedencia", "orden_editor", "fuentes", "opciones_sin_leer", "codigos_fuera", "ready")
   )
   expect_setequal(
     names(payload$reconciliation),

@@ -1154,6 +1154,9 @@ infer_rules_from_xlsform <- function(instrumento,
   if ("constraint" %in% include) {
     all_rules <- c(all_rules, .infer_constraint(survey, ctx_map, choices_map = choices_map, collector = collector))
   }
+  if ("catalog" %in% include) {
+    all_rules <- c(all_rules, .infer_catalog(survey, ctx_map, instrumento$choices, choices_map = choices_map, collector = collector))
+  }
   if ("repeat_length" %in% include) {
     all_rules <- c(all_rules, .infer_repeat_length(survey, ctx_map, choices_map = choices_map, collector = collector))
   }

@@ -377,6 +377,22 @@ job_get <- function(job_id) {
   j
 }
 
+# El worker callr envuelve la causa: "! in callr subprocess. Caused by error: !
+# El paquete `quarto` es necesario". Esa envoltura llegaba tal cual al aviso de
+# la UI; el mensaje del job es el de la causa (un stop_api del motor dice ya qué
+# pasó y qué hacer).
+.job_mensaje_de_error <- function(err) {
+  causa <- err
+  for (i in seq_len(5L)) {
+    padre <- tryCatch(causa$parent, error = function(e) NULL)
+    if (!inherits(causa, "callr_error") || !inherits(padre, "condition")) break
+    causa <- padre
+  }
+  msg <- conditionMessage(causa)
+  if (!length(msg) || !nzchar(trimws(msg[[1]]))) msg <- conditionMessage(err)
+  msg
+}
+
 job_poll <- function(job_id) {
   j <- job_get(job_id)
   if (j$status %in% c("done", "error", "cancelled")) return(j)
@@ -389,7 +405,7 @@ job_poll <- function(job_id) {
   j$finished_at <- Sys.time()
   if (inherits(result, "error")) {
     j$status <- "error"
-    j$error <- conditionMessage(result)
+    j$error <- .job_mensaje_de_error(result)
   } else {
     j$status <- "done"
     j$result_data <- result

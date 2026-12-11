@@ -60,11 +60,18 @@ export type EncuestadorControlado = {
   efectivasCoordinacion: number | null;
   umpQueNoCuadran: number;
   intentosDeclarados: number | null;
+  /** Efectivas de la plataforma de las UMP que traen intentos declarados: el numerador del rendimiento. */
+  efectivasKoboConIntentos: number;
   /** Efectivas de Kobo sobre intentos declarados, 0–1; `null` sin intentos. */
   rendimiento: number | null;
   supervisionAprobadas: number | null;
   supervisionNoAprobadas: number | null;
+  /** Lo declarado en el registro del coordinador por código de resultado, sumado. */
+  conteos: Record<string, number>;
 };
+
+/** Un código de resultado del catálogo del estudio (rótulo del desglose). */
+export type CodigoDeResultado = { codigo: string; rotulo: string; grupo: string };
 
 /** 2h: el Reporte por región (la llave de las pestañas del registro del coordinador). */
 export type RegionControlada = Omit<EncuestadorControlado, "codigo" | "nombre"> & { region: string };
@@ -75,6 +82,7 @@ export type AsignacionPlanificada = {
   porUmp: UmpPlanificada[];
   porEncuestador: EncuestadorControlado[];
   porRegion: RegionControlada[];
+  codigos: CodigoDeResultado[];
   resumen: {
     asignadas: number;
     coinciden: number;
@@ -106,9 +114,13 @@ function cifrasDelControl(e: Record<string, unknown>): Omit<EncuestadorControlad
     efectivasCoordinacion: enteroONulo(e.efectivas_coordinacion),
     umpQueNoCuadran: entero(e.ump_que_no_cuadran),
     intentosDeclarados: enteroONulo(e.intentos_declarados),
+    efectivasKoboConIntentos: entero(e.efectivas_kobo_con_intentos ?? e.efectivas_kobo),
     rendimiento: numeroONulo(e.rendimiento),
     supervisionAprobadas: enteroONulo(e.supervision_aprobadas),
     supervisionNoAprobadas: enteroONulo(e.supervision_no_aprobadas),
+    conteos: Object.fromEntries(Object.entries(registro(e.conteos))
+      .map(([codigo, v]) => [codigo, enteroONulo(v)] as const)
+      .filter((par): par is readonly [string, number] => par[1] != null)),
   };
 }
 
@@ -159,6 +171,7 @@ export function normalizeAsignacionPlanificada(raw: unknown): AsignacionPlanific
       ...cifrasDelControl(e),
     })).filter((e) => e.codigo),
     porRegion: lista(r.por_region).map((e) => ({ region: texto(e.region), ...cifrasDelControl(e) })).filter((e) => e.region),
+    codigos: lista(r.codigos).map((k) => ({ codigo: texto(k.codigo), rotulo: texto(k.rotulo), grupo: texto(k.grupo) })).filter((k) => k.codigo),
     resumen: {
       asignadas: entero(resumen.asignadas),
       coinciden: entero(resumen.coinciden),

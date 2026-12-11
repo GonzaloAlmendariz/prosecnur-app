@@ -48,7 +48,7 @@ export function ActualizarAbierto({ fuentes, onActualizar, onRecalcular, onCerra
         <button type="button" className="pulso-button pulso-button--secondary pulso-button--sm" onClick={onRecalcular}>
           Recalcular sin leer
         </button>
-        <button type="button" className="pulso-button is-primary pulso-button--sm" onClick={onActualizar}>
+        <button type="button" className="pulso-button pulso-button--primary is-primary pulso-button--sm" onClick={onActualizar}>
           Actualizar ahora
         </button>
       </div>

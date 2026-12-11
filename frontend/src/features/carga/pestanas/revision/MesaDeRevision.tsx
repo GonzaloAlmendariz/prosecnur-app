@@ -251,6 +251,8 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
                 onMarcar={marcar}
                 ocupado={ocupado || guardado.guardando}
               />
+            ) : elegida === "codigos" && !revision.choice_mapping.pending && (revision.codigos_fuera?.n ?? 0) > 0 ? (
+              <AvisosDeLaBase clave="codigos" revision={revision} />
             ) : elegida === "codigos" ? (
               <CodigosPorConfirmar mapas={revision.choice_mapping.pending ? revision.choice_mapping.maps : []} />
             ) : elegida === "fuentes" || elegida === "versiones" || elegida === "orden" || elegida === "opciones-sin-leer" ? (
@@ -313,6 +315,12 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
           >
             <p className="pulso-revision-nada pulso-revision-relleno">
               Al confirmar, las respuestas de estas preguntas se leen con los códigos de su lista en el formulario.
+            </p>
+          </PanelDeMesa>
+        ) : elegida === "codigos" && revision && !revision.choice_mapping.pending && (revision.codigos_fuera?.n ?? 0) > 0 ? (
+          <PanelDeMesa zona="decision" titulo="Decisión">
+            <p className="pulso-revision-nada pulso-revision-relleno">
+              Se decide en Validación: vaciar estos valores, corregirlos o dejarlos como están.
             </p>
           </PanelDeMesa>
         ) : conDecision ? (

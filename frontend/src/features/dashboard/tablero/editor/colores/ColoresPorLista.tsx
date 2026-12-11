@@ -45,6 +45,7 @@ import { pintura, textoDelAlcance } from "./presentacion";
 import { useColoresStore } from "./useColoresStore";
 import "../controles/controles.css";
 import "./colores.css";
+import { escalasDeAnalitica } from "../../modelo/operaciones";
 
 const ALCANCES: readonly (readonly [AlcanceDeColor, string])[] = [
   ["lista", "Esta lista"],
@@ -73,7 +74,7 @@ export type ColoresPorListaProps = { tablero: Tablero; fuente: FuenteDelTablero 
 export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
   const capas = useCapasVigentes(tablero);
   const { elegida, elegir, alcance, ponerAlcance, vista, ponerVista } = useColoresStore();
-  const listas = fuente ? listasDeLaFuente(fuente, capas.escalas) : [];
+  const listas = fuente ? listasDeLaFuente(fuente, escalasDeAnalitica(fuente)) : [];
   const lista = listas.find((l) => l.lista === elegida) ?? listas[0] ?? null;
   const colores = lista ? coloresDeLista(capas.paletas, lista.lista, lista.opciones, lista.escala, lista.ordinal) : {};
   const destino = lista ? listasDelAlcance(listas, lista, alcance) : [];

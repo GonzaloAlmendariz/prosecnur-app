@@ -1044,6 +1044,7 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
     if (src$id %in% ids) src$last_sync_at <- result$synced_at
     src
   })
+  sources_now <- .monitoreo_sources_con_total_unido(sources_now, combined_data, incremental_source_ids) # monitoreo_sync_total_leido.R
   # 3.10e: el on_complete NUNCA hace red por collectors (corre dentro del
   # event loop de plumber: cada request síncrono congela TODAS las respuestas
   # HTTP; forense 3.11: ~33s por sync full de CONTA). El worker ya los baja en

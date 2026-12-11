@@ -9,7 +9,9 @@ export const SHEET_PANEL_ID = "xlsform-sheet-panel";
 
 export const TAB_HELP: Record<TabKey, { label: string; code: string; detail: string }> = {
   survey: {
-    label: "Preguntas",
+    // "Cuestionario" y no "Preguntas": la cifra de la pestaña cuenta filas (secciones, cierres y automáticos incluidos)
+    // y la cabecera del editor cuenta preguntas; con el mismo nombre decían 37 y 27 a la vez (recorrido del 10-12).
+    label: "Cuestionario",
     code: "survey",
     detail: "Filas del cuestionario: preguntas, notas, cálculos, secciones y lógica.",
   },

@@ -55,6 +55,19 @@ describe("construirDistribucion", () => {
   });
 });
 
+describe("construirDistribucion con listas vacías del motor", () => {
+  it("un reparto sin rango (fuera_de_rango llega como {}) no tumba la pestaña", () => {
+    // R serializa la lista nula como objeto vacío: así llega del motor real cuando no hay rango.
+    const crudo = JSON.parse(JSON.stringify(tablero)) as Record<string, Record<string, unknown>>;
+    crudo.reparto.fuera_de_rango = {};
+    crudo.reparto.fijadas_sin_cita = {};
+    (crudo.reparto.distribucion as Record<string, unknown>).sin_cita = {};
+    const m = construirDistribucion(crudo as unknown as MonitoreoAulasDashboard, config);
+    if (m.estado !== "listo") throw new Error("esperaba listo");
+    expect(m.cruce.map((c) => [c.clave, c.valor])).toEqual([["sin-aplicador", 1], ["fijadas-sin-cita", 0], ["fuera-de-rango", 0]]);
+  });
+});
+
 describe("DistribucionAulas", () => {
   const contexto: ContextoDeDistribucion = {
     config, ocupado: false, onConcentrar: () => {}, onResortear: () => {}, onPublicarDistribucion: () => {}, onSincronizarDistribucion: () => {},

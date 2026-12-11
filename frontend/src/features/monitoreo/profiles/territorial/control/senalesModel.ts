@@ -26,6 +26,8 @@ export type FilaDeSenales = {
   hasta150: number;
   de150a300: number;
   mas300: number;
+  /** Fuera por distancia, pero con precisión declarada mayor que esa distancia: no se juzga (Gonzalo, 2026-12-11). */
+  impreciso: number;
   sinGps: number;
   sinCruce: number;
   corta: number;
@@ -116,6 +118,7 @@ function acumular(acumulado: FilaDeSenales, fila: TerritorialResponseAuditRow): 
   else if (fila.geo_estado === "geo_cerca") acumulado.hasta150 += 1;
   else if (fila.geo_estado === "geo_revision") acumulado.de150a300 += 1;
   else if (fila.geo_estado === "geo_no_defendible") acumulado.mas300 += 1;
+  else if (fila.geo_estado === "geo_impreciso") acumulado.impreciso += 1;
   else if (fila.geo_estado === "geo_sin_cruce") acumulado.sinCruce += 1;
   else acumulado.sinGps += 1;
   const segundos = Number(fila.duration_seconds);
@@ -130,7 +133,7 @@ function acumular(acumulado: FilaDeSenales, fila: TerritorialResponseAuditRow): 
 }
 
 function filaVacia(distrito: string): FilaDeSenales {
-  return { distrito, casos: 0, enManzana: 0, hasta150: 0, de150a300: 0, mas300: 0, sinGps: 0, sinCruce: 0, corta: 0, muyCorta: 0 };
+  return { distrito, casos: 0, enManzana: 0, hasta150: 0, de150a300: 0, mas300: 0, impreciso: 0, sinGps: 0, sinCruce: 0, corta: 0, muyCorta: 0 };
 }
 
 export function construirSenales(
@@ -176,7 +179,7 @@ export function construirSenales(
     || (a.codigo || a.nombre).localeCompare(b.codigo || b.nombre, "es", { numeric: true })
   ));
   const total = distritos.reduce((suma, fila) => {
-    for (const clave of ["casos", "enManzana", "hasta150", "de150a300", "mas300", "sinGps", "sinCruce", "corta", "muyCorta"] as const) {
+    for (const clave of ["casos", "enManzana", "hasta150", "de150a300", "mas300", "impreciso", "sinGps", "sinCruce", "corta", "muyCorta"] as const) {
       suma[clave] += fila[clave];
     }
     return suma;

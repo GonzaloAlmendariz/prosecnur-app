@@ -81,6 +81,12 @@ calc_muestra_general_memoria <- function(comp, resultado) {
          .cm_general_num(resultado$precision_alcanzada, 4L))
   )
   if (por_estrato && !media) filas <- c(filas, .cm_general_memoria_campo(resultado, base, os, rr, N))
+  # Con un piso que movió el reparto, el motor mide el error con el reparto
+  # efectivo aunque no haya p por estrato: la fila lo dice con esa fórmula.
+  reglas <- vapply(resultado$distribucion_estratos %||% list(), function(d) as.character(d$regla %||% ""), "")
+  if (!por_estrato && !media && identical(comp$tecnica, "prob_estratificado") && any(grepl("^piso_", reglas))) {
+    filas[[length(filas)]] <- .cm_general_memoria_campo(resultado, base, os, rr, N)[[3L]]
+  }
   filas <- .cm_general_memoria_campo_por_estrato(filas, comp, resultado, rr, os)
   data.frame(
     paso = vapply(filas, `[[`, "", 1L),

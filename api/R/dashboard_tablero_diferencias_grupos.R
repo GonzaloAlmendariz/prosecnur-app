@@ -88,7 +88,7 @@
   causa <- if (!identical(e$details$agrupacion, grupo$id)) {
     "las agrupaciones de la pregunta no se pueden calcular y hay que revisarlas en Datos"
   } else if (!is.null(e$details$lista)) {
-    sprintf("\"%s\" es un extremo de escala y las opciones de la pregunta no están confirmadas como escala", grupo$etiqueta)
+    sprintf("\"%s\" es un extremo de escala y Analítica no tiene las opciones de la pregunta como escala", grupo$etiqueta)
   } else if (!is.null(e$details$codigos_inexistentes)) {
     sprintf("\"%s\" suma una respuesta que la pregunta no tiene", grupo$etiqueta)
   } else {

@@ -103,6 +103,7 @@ const ADVANCE_GPS_LEGEND = [
   { key: "geo_cerca", label: "Cerca" },
   { key: "geo_revision", label: "Revisión" },
   { key: "geo_no_defendible", label: "Lejos" },
+  { key: "geo_impreciso", label: "GPS impreciso" },
   { key: "geo_sin_cruce", label: "Sin cruce" },
   { key: "geo_sin_gps", label: "Sin GPS" },
 ] as const;

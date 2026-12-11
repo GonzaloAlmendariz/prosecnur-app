@@ -121,6 +121,7 @@ export const ROTULO_DE_GPS: Record<string, string> = {
   geo_cerca: "Hasta 150 m",
   geo_revision: "150 a 300 m",
   geo_no_defendible: "Más de 300 m",
+  geo_impreciso: "GPS impreciso",
   geo_sin_cruce: "GPS sin cruce",
 };
 

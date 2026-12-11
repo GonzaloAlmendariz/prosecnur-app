@@ -82,7 +82,7 @@ export function DefinidorDeEstados({
         </div>
         <button
           type="button"
-          className="pulso-button is-primary"
+          className="pulso-button pulso-button--primary is-primary"
           disabled={!sucio || guardando || !declaracion.puedeGuardar}
           onClick={() => { void guardar(); }}
         >

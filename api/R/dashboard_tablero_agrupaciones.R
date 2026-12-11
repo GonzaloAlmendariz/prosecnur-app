@@ -116,7 +116,7 @@ TABLERO_AGRUPACION_EXTREMOS <- c("favorable", "desfavorable")
   lista <- .tablero_lista_de(fuente, var)
   if (!.tablero_escala_confirmada(fuente, lista)) {
     .tablero_grupos_error(
-      sprintf("La agrupación '%s' de '%s' es un extremo de escala, y la lista '%s' no está confirmada como escala en Datos.",
+      sprintf("La agrupación '%s' de '%s' es un extremo de escala, y Analítica no tiene la lista '%s' como escala.",
               extremos[[1]], var, if (is.na(lista)) "" else lista),
       variable = var, agrupacion = extremos[[1]], lista = lista)
   }

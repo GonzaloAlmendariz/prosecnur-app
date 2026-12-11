@@ -194,6 +194,7 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   cfg <- .mtel_config(s, hit$entry$id)
+  .mba_frenar_escritura(s, "Para construir uno propio, primero deja de usarlo en Libro de barrido.")
   id <- .monitoreo_extract_spreadsheet_id(.mtf_txt(enlace))
   del_estudio <- .mtf_txt((s$material_telefonica_sheets %||% list())$spreadsheet_id)
   if (!nzchar(id)) id <- del_estudio  # vacío: el documento que el estudio ya tiene
@@ -280,6 +281,7 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
 collection_telefonica_sheets_generar <- function(sid, campaign_id = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
+  .mba_frenar_escritura(s, "Para construir uno propio, primero deja de usarlo en Libro de barrido.")
   previo <- s$material_telefonica_sheets %||% list()
   id <- .mtf_txt(previo$spreadsheet_id)
   creado <- FALSE

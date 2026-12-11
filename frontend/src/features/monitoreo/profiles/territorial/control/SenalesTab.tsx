@@ -150,6 +150,7 @@ const COLUMNAS: Array<[keyof FilaDeSenales, string]> = [
   ["hasta150", "Hasta 150 m"],
   ["de150a300", "150 a 300 m"],
   ["mas300", "Más de 300 m"],
+  ["impreciso", "GPS impreciso"],
   ["sinGps", "Sin GPS"],
   ["sinCruce", "GPS sin cruce"],
   ["corta", "corta"],
@@ -183,13 +184,16 @@ function NombreDeEncuestador({ fila }: { fila: FilaDeEncuestador }) {
   );
 }
 
-const COLUMNAS_DE_DISTANCIA: ReadonlySet<keyof FilaDeSenales> = new Set(["enManzana", "hasta150", "de150a300", "mas300", "sinCruce"]);
+const COLUMNAS_DE_DISTANCIA: ReadonlySet<keyof FilaDeSenales> = new Set(["enManzana", "hasta150", "de150a300", "mas300", "impreciso", "sinCruce"]);
 
 function MatrizPorDistrito({ modelo, sinDistancia }: { modelo: ReturnType<typeof construirSenales>; sinDistancia: boolean }) {
   const [corte, setCorte] = useState<Corte>("encuestador");
   // Sin distancia medible, las columnas de tramos de GPS irían en cero en todas las filas (N31): quedan casos, sin GPS
   // y duración.
-  const columnas = COLUMNAS.filter(([clave]) => (sinDistancia ? !COLUMNAS_DE_DISTANCIA.has(clave) : clave !== "sinCruce" || modelo.total.sinCruce > 0));
+  // "GPS sin cruce" y "GPS impreciso" solo cuando hay alguno: en cero en todas las filas no dicen nada.
+  const columnas = COLUMNAS.filter(([clave]) => (sinDistancia
+    ? !COLUMNAS_DE_DISTANCIA.has(clave)
+    : (clave !== "sinCruce" || modelo.total.sinCruce > 0) && (clave !== "impreciso" || modelo.total.impreciso > 0)));
   const porEncuestador = corte === "encuestador";
   const titulo = porEncuestador ? "Señales por encuestador" : "Señales por distrito";
   return (

@@ -1290,7 +1290,7 @@
     .monitoreo_report_block("estatus_telefonico", "Distribución por estatus", dist),
     .monitoreo_report_block("cuotas_variable", "Cuotas por variable", quotas, "Distribución de la base telefónica por variable de control."),
     .monitoreo_report_block("avance_efectivo_variable_dia", "Avance efectivo por variable y día", quota_day, "Efectivas por variable de cuota y fecha: de la plataforma si trae respuestas; si no, \"Completa\" de la hoja con su fecha."),
-    .monitoreo_report_block("control_tiempo_kobo", "Control de tiempos de la plataforma", utils::head(duration_control, 500L), "Efectivas de la plataforma que pasan el filtro y no son pruebas, clasificadas por duración."),
+    .monitoreo_report_block("control_tiempo_kobo", "Control de tiempos de la plataforma", duration_control, "Efectivas de la plataforma que pasan el filtro y no son pruebas, clasificadas por duración."),
     .monitoreo_report_block("produccion_dia", "Producción por día", by_day),
     # `suma_fuera` dice si `Efectivas` ya incluye la columna `Fuera de la base` (el PDF la resta solo entonces).
     c(.monitoreo_report_block("avance_efectivo_dia", "Avance efectivo por día", efectivo_dia, nota_fuera_de_la_base),

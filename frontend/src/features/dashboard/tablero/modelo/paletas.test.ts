@@ -29,6 +29,7 @@ import {
   tieneColoresPropios,
   tipoDePartida,
 } from "./paletas";
+import { escalasDeAnalitica } from "./operaciones";
 
 const HOJA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../app/tokens-datos.css");
 const opciones = ["1", "2", "3", "4", "5"].map((codigo) => ({ codigo }));
@@ -156,14 +157,14 @@ describe("colores por lista", () => {
     expect(listasDeLaFuente(fuente, { confirmadas: ["acuerdo"], descartadas: [] }).map((l) => [l.lista, l.preguntas.length, l.escala])).toEqual([["acuerdo", 2, true], ["sexo", 1, false]]);
   });
 
-  it("una lista que la app detecta como ordenada se pinta como escala hasta que el analista la descarta", () => {
+  it("una lista que Analítica tiene como escala se pinta como escala; las demás, no", () => {
     const v = (variable: string, lista: string, detectada: boolean) => ({
       variable, etiqueta: variable, tipo: "unica" as const, opciones: [1, 2, 3].map((i) => ({ codigo: String(i), etiqueta: `O${i}` })),
       sirve_como_corte: false, categorias: [], seccion: null, seccion_raiz: null, lista, ordinal: null, contexto: null, bateria: 1, escala_detectada: detectada,
     });
     const fuente = { base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 1, con_peso: 1 }, ponderado: false, avisos: [], variables: [v("A1", "likert", true), v("S", "sexo", false)] };
-    expect(listasDeLaFuente(fuente, { confirmadas: [], descartadas: [] }).map((l) => l.escala)).toEqual([true, false]);
-    expect(listasDeLaFuente(fuente, { confirmadas: [], descartadas: ["likert"] }).map((l) => l.escala)).toEqual([false, false]);
-    expect(listasDePreguntas(fuente, { confirmadas: [], descartadas: [] }).A1).toEqual({ lista: "likert", escala: true, opciones: ["1", "2", "3"] });
+    expect(escalasDeAnalitica(fuente)).toEqual({ confirmadas: ["likert"], descartadas: [] });
+    expect(listasDeLaFuente(fuente, escalasDeAnalitica(fuente)).map((l) => l.escala)).toEqual([true, false]);
+    expect(listasDePreguntas(fuente, escalasDeAnalitica(fuente)).A1).toEqual({ lista: "likert", escala: true, opciones: ["1", "2", "3"] });
   });
 });

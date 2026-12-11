@@ -617,11 +617,14 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
   })
   if (!is.null(resolved) && nzchar(resolved)) {
     base <- s$estudio$bases[[resolved]]
+    # Carga muestra lo recibido, no lo codificado (D1, 2026-12-10): `estudio_base_recibida.R`.
+    xls <- estudio_base_recibida(s, base, "xlsform") %||% get_file(sid, base$xlsform_file_id)
+    dat <- estudio_base_recibida(s, base, "data") %||% get_file(sid, base$data_file_id)
     return(list(
       base_nombre = resolved,
-      xlsform = get_file(sid, base$xlsform_file_id),
-      data = get_file(sid, base$data_file_id),
-      data_ext = as.character(base$data_ext %||% "")
+      xlsform = xls,
+      data = dat,
+      data_ext = estudio_base_recibida_ext(base, dat)
     ))
   }
 

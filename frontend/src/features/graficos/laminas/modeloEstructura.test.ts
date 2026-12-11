@@ -145,3 +145,17 @@ describe("un gráfico de resultados nunca es Apertura (D7)", () => {
     expect(est.nodos.map((n) => n.titulo)).toEqual(["Sin capítulo", "Apertura"]);
   });
 });
+
+describe("las láminas del resumen ejecutivo antes del primer capítulo son parte de la Apertura (mapa de módulos)", () => {
+  it("portada, resumen, ficha técnica e índice forman una sola Apertura", () => {
+    const est = construirEstructura([
+      s("p", "p_slide_portada"),
+      s("r1", "p_slide_1_grafico", { grafico: graf, meta: { nombre: "Cobertura y participación" } }),
+      s("r2", "p_slide_1_grafico", { grafico: graf, meta: { nombre: "Panorama de públicos" } }),
+      s("t", "p_slide_tabla_tecnica"),
+      s("i", "p_slide_indice"),
+      s("c", "p_slide_seccion", { titulo: "Perfil" }),
+    ]);
+    expect(est.nodos.map((n) => n.titulo)).toEqual(["Apertura", "Perfil"]);
+  });
+});

@@ -82,7 +82,8 @@ describe("el mazo propone en orden (ADR 0135; maqueta Mazo)", () => {
     expect(props.find((x) => x.id === "panorama")?.args.vars).toEqual(["estudiantes$*", "docentes$*"]);
     expect(props.find((x) => x.id === "cobertura")?.args.bases).toEqual(["estudiantes", "docentes"]);
     expect(props.filter((x) => x.clase === "fortalezas").map((x) => x.id)).toEqual(["fortalezas:estudiantes", "fortalezas:docentes"]);
-    expect(proponerMazo(entrada({ publicos: ["otra", "docentes"] })).find((x) => x.id === "panorama")?.args.vars).toEqual(["docentes$*"]);
+    // Con un solo público del estudio no hay panorama: no tiene con qué comparar.
+    expect(proponerMazo(entrada({ publicos: ["otra", "docentes"] })).find((x) => x.id === "panorama")).toBeUndefined();
   });
 
   it("el orden de los públicos: lo elegido, una base nueva detrás, y mover uno no se sale de la lista", () => {
@@ -249,7 +250,7 @@ describe("elegir y ordenar (el mazo arranca sin elegir)", () => {
 
   it("una elección de una propuesta que ya no está no cuenta", () => {
     const ps = proponerMazo(entrada({ publicos: ["docentes"] }));
-    expect(contarElegidas(ps, { panorama: true, "fortalezas:estudiantes": true })).toBe(1);
+    expect(contarElegidas(ps, { cobertura: true, "fortalezas:estudiantes": true })).toBe(1);
   });
 
   it("el orden del analista manda; lo que no nombra, detrás en su orden", () => {
@@ -268,7 +269,7 @@ describe("elegir y ordenar (el mazo arranca sin elegir)", () => {
 });
 
 describe("insertar", () => {
-  it("las elegidas, en el orden de las propuestas, sin título ni antetítulo y con origen «resumen»", () => {
+  it("las elegidas, en el orden de las propuestas, sin antetítulo y con origen «resumen»; solo la cobertura nace con título", () => {
     let n = 0;
     const ps = ordenarPropuestas(proponerMazo(entrada()), ["contraste", "cobertura"]);
     const nuevas = laminasDelMazo(ps, { cobertura: true, contraste: true, "fortalezas:docentes": true }, () => `s-${++n}`);
@@ -276,7 +277,8 @@ describe("insertar", () => {
     expect(nuevas[0]).toMatchObject({ id: "s-1", tipo: "p_slide_1_grafico", origen: "resumen" });
     expect(grafico(nuevas[0].payload.grafico as Record<string, unknown>)).toMatchObject({ graficador: "p_dumbbell" });
     for (const s of nuevas) {
-      expect(s.payload).toMatchObject({ titulo: "" });
+      const cobertura = (s.payload.meta as Record<string, unknown>)?.nombre?.toString().startsWith("Cobertura");
+      expect(s.payload).toMatchObject({ titulo: cobertura ? "Cobertura y participación" : "" });
       expect(JSON.stringify(s.payload)).not.toContain("antetitulo");
     }
   });
@@ -286,6 +288,9 @@ describe("insertar", () => {
     const nuevas: Slide[] = [{ id: "x", tipo: "p_slide_texto", payload: {} }, { id: "y", tipo: "p_slide_texto", payload: {} }];
     expect(insertarTras(viejas, nuevas, 1).map((s) => s.id)).toEqual(["a", "x", "y", "b"]);
     expect(insertarTras(viejas, nuevas, null).map((s) => s.id)).toEqual(["a", "b", "x", "y"]);
+    // Con el foco entre la portada y el índice, el resumen va después del índice: la Apertura no se parte.
+    const apertura: Slide[] = ["p_slide_portada", "p_slide_tabla_tecnica", "p_slide_indice", "p_slide_seccion"].map((tipo, i) => ({ id: `a${i}`, tipo, payload: {} }) as Slide);
+    expect(insertarTras(apertura, nuevas, 1).map((s) => s.id)).toEqual(["a0", "a1", "a2", "x", "y", "a3"]);
     expect(rotuloInsertar(8)).toBe("Insertar 8 láminas");
     expect(rotuloInsertar(1)).toBe("Insertar 1 lámina");
   });

@@ -26,6 +26,7 @@ import { listasDePreguntas } from "../modelo/paletas";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
 import { baseActivaDe, useTableroStore } from "./useTableroStore";
+import { escalasDeAnalitica } from "../modelo/operaciones";
 
 export type BaseListada = {
   base_datos: string;
@@ -136,15 +137,14 @@ const PROFUNDIDAD_DE_LAS_LISTAS = 7;
 export function useBasesDeLaVista(tablero: Tablero | null): BasesDeLaVista {
   const fuente = useTableroStore((s) => s.fuente);
   const bases = useBasesDelEstudio();
-  const escalas = tablero?.escalas;
   const previas = useRef<BasesDeLaVista[]>([]);
   const armadas = useMemo(() => {
     const listas: Record<string, ListasDePreguntas> = {};
-    if (fuente && escalas) {
+    if (fuente && tablero) {
       const nombres = new Set([bases.predeterminada, ...Object.keys(fuente.por_base)]);
       for (const base of nombres) {
         const f = fuenteDeBase(fuente, base);
-        if (f) listas[base] = listasDePreguntas(f, escalas[base] ?? { confirmadas: [], descartadas: [] });
+        if (f) listas[base] = listasDePreguntas(f, escalasDeAnalitica(f));
       }
     }
     // Un filtro sin rótulo propio se nombra con el corto de su enunciado, como en la barra del lector.
@@ -154,7 +154,7 @@ export function useBasesDeLaVista(tablero: Tablero | null): BasesDeLaVista {
       if (enunciado) filtros[v] = rotuloCorto(enunciado);
     }
     return { activa: bases.predeterminada, varias: bases.varias, rotulos: bases.delMotor, listas, filtros };
-  }, [fuente, escalas, tablero, bases.predeterminada, bases.varias, bases.delMotor]);
+  }, [fuente, tablero, bases.predeterminada, bases.varias, bases.delMotor]);
   // Se arma con cada cambio del documento y casi nunca cambia: con el objeto de antes, los bloques no se repintan.
   return elDeAntes(previas.current, armadas, PROFUNDIDAD_DE_LAS_LISTAS, 2);
 }

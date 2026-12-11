@@ -13,6 +13,7 @@ import { decidirAterrizajeDeMonitoreo } from "./core/aterrizajeDeMonitoreo";
 import { usePlannerModos } from "../estudio/usePlannerModos";
 import { PerfilNoDeclarado } from "../estudio/PerfilNoDeclarado";
 import "./MonitoreoShell.css";
+import "./botonesPlanos.css";
 import { CargaDeModulo } from "../../components/CargaDeModulo";
 
 function familyFromState(state: MonitoreoState | null): MonitoreoFamilyId {

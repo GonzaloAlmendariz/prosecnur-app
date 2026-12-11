@@ -24,11 +24,13 @@ function Estado({ estado }: { estado: EstadoDeEntregable }) {
   return <EstadoChip label={rotulo} tone={estado === "generado" ? "success" : "neutral"} />;
 }
 
-export function ListaDeEntregables({ entregables, elegido, estadoDe, causaDe, onElegir }: {
+export function ListaDeEntregables({ entregables, elegido, estadoDe, causaDe, notaDe, onElegir }: {
   entregables: readonly Entregable[];
   elegido: EntregableId;
   estadoDe: (id: EntregableId) => EstadoDeEntregable;
   causaDe: (id: EntregableId) => string | null;
+  /** Una línea bajo los formatos: "Junto al proyecto, 9 dic". */
+  notaDe?: (id: EntregableId) => string | null;
   onElegir: (id: EntregableId) => void;
 }) {
   const location = useLocation();
@@ -49,12 +51,14 @@ export function ListaDeEntregables({ entregables, elegido, estadoDe, causaDe, on
               {g.entregables.map((e) => {
                 n += 1;
                 const causa = causaDe(e.id);
+                const nota = notaDe?.(e.id) ?? null;
                 const contenido = (
                   <>
                     <i className="entrega-numero" aria-hidden="true">{n}</i>
                     <span className="entrega-texto">
                       <b>{e.nombre}</b>
                       <span>{e.formatos}</span>
+                      {nota ? <span>{nota}</span> : null}
                       {causa ? <span className="entrega-causa">{causa}</span> : null}
                     </span>
                     <span className="entrega-estado">

@@ -16,9 +16,30 @@ export function AvisosDeLaBase({
   clave,
   revision,
 }: {
-  clave: "fuentes" | "versiones" | "orden" | "opciones-sin-leer";
+  clave: "fuentes" | "versiones" | "orden" | "opciones-sin-leer" | "codigos";
   revision: CargaReviewPayload;
 }) {
+  if (clave === "codigos") {
+    const fuera = revision.codigos_fuera;
+    if (!fuera || fuera.n === 0) return null;
+    return (
+      <dl className="pulso-revision-ficha">
+        <dt>Preguntas</dt>
+        <dd>
+          <ul className="pulso-revision-motivos" aria-label="Códigos fuera de su lista">
+            {fuera.preguntas.map((p) => (
+              <li key={p.variable}>
+                <code>{p.variable}</code>
+                <span>{`${formatoConteo(p.casos)} ${p.casos === 1 ? "caso" : "casos"} con ${enumerar(p.codigos.map((c) => `"${c}"`))}, que la lista ${p.lista} no tiene.`}</span>
+              </li>
+            ))}
+          </ul>
+        </dd>
+        <dt>Efecto</dt>
+        <dd>Los valores pasan tal como vienen. En Validación se decide si se vacían o se corrigen; si no, llegan a la base limpia y a los entregables como una categoría más.</dd>
+      </dl>
+    );
+  }
   if (clave === "opciones-sin-leer") {
     const sinLeer = revision.opciones_sin_leer;
     if (!sinLeer) return null;

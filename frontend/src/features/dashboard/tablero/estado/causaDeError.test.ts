@@ -8,8 +8,8 @@ const rotulo = (v: string) => ({ A7_trust: "Huyen por violencia" })[v] ?? v;
 describe("causa en llano de un error del motor", () => {
   it("extremos en una lista no confirmada: la causa y el camino a Datos > Preguntas, sin nombres internos", () => {
     const c = causaEnLlano(error("E_TABLERO_CONSULTA", "La agrupación 'favorable' de 'A7_trust' solo vale en una escala confirmada; la lista 'likert' no lo está."), rotulo);
-    expect(c.mensaje).toBe("Los extremos de esta pregunta necesitan que su lista esté confirmada como escala en Datos.");
-    expect(c.enlace).toEqual({ texto: "Ir a Datos", href: "/tablero?seccion=datos&pestana=preguntas" });
+    expect(c.mensaje).toBe("Los extremos de esta pregunta necesitan que su lista sea una escala en Analítica.");
+    expect(c.enlace).toEqual({ texto: "Ir a Analítica", href: "/analitica" });
   });
 
   it("un código que la pregunta no tiene nombra la pregunta por su rótulo", () => {
@@ -28,7 +28,7 @@ describe("causa en llano de un error del motor", () => {
     expect(causaEnLlano(error("E_TABLERO_CORTE", "La cifra suma 3 variables entre filtros y segmento del cruce; el tope es 2."), rotulo).mensaje)
       .toBe("Esta cifra sumaría más de dos preguntas entre filtros y cruce.");
     expect(causaEnLlano(error("E_TABLERO_MEDIDA", "'A7_trust' no es una escala confirmada para el promedio."), rotulo).mensaje)
-      .toBe("El promedio solo se calcula en una pregunta confirmada como escala en Datos.");
+      .toBe("El promedio solo se calcula en una pregunta cuya lista es una escala en Analítica.");
   });
 
   it("un promedio con un código que parece no respuesta nombra el código, la pregunta y el camino a Analítica", () => {

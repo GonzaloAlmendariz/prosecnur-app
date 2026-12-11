@@ -144,16 +144,10 @@ test_that("el resumen de la fuente se arma una vez y se rehace si cambia lo que 
   f <- .tablero_fuente_respuesta(sid, filtro = list(list(variable = "E2_sex", codigo = "1")))
   expect_gt(marcas$n, primera)
   expect_false(identical(f$variables, a$variables))
-  # Confirmar una escala en el documento cambia `escala_confirmada`: se rehace.
-  lista <- Filter(function(v) !is.na(v$lista) && identical(v$tipo, "unica"), a$variables)[[1]]$lista
-  doc <- .tablero_leer(session_get(sid))
-  doc$escalas <- list(confirmadas = list(lista), descartadas = list())
-  .tablero_guardar(sid, doc, doc$revision)
-  antes <- marcas$n
-  c2 <- .tablero_fuente_respuesta(sid)
-  expect_gt(marcas$n, antes)
-  de_lista <- Filter(function(v) identical(v$lista, lista), c2$variables)
-  expect_true(all(vapply(de_lista, function(v) isTRUE(v$escala_confirmada), logical(1))))
+  # La escala sale de Analítica (2026-12-10): `escala_confirmada` es la detección de Analítica, haya o no escalas en
+  # el documento.
+  con_lista <- Filter(function(v) !is.na(v$lista), a$variables)
+  expect_true(all(vapply(con_lista, function(v) identical(isTRUE(v$escala_confirmada), isTRUE(v$escala_detectada)), logical(1))))
 })
 
 test_that("una fuente con la data cambiada no recibe el resumen guardado de la base", {

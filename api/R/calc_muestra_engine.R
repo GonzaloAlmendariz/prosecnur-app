@@ -1924,13 +1924,21 @@ calc_muestra_calcular_componente <- function(comp) {
       aviso_media <- c(aviso_media, "La precisión de cada estrato supone el mismo coeficiente de variación en todos; si un estrato es más disperso, su error propio es mayor.")
     }
   }
-  if (por_estrato) {
+  # Un piso que mueve el reparto lo aleja del proporcional también sin p por
+  # estrato: el error de la fórmula global ya no es el del diseño (piso de 30
+  # en un estrato de 200 junto a uno de 9800: ±5.0 publicado, ±5.1 real).
+  piso_mueve <- !media && !por_estrato && .cm_general_piso_mueve_reparto(cuotas, n_objetivo, pesos, piso)
+  if (por_estrato || piso_mueve) {
     # El error alcanzado sale de la asignación efectiva, no de la fórmula
     # global: es el que el diseño de verdad logra con esos n_h.
     base_result$precision_alcanzada <- .cm_general_error_estratificado(
       if (topado_error) esperadas_h else as.integer(cuotas), estratos, par)
+  }
+  if (por_estrato) {
     base_result$asignacion <- par$asignacion
     base_result$formula_n <- switch(par$asignacion, neyman = "neyman", potencia = "potencia", "proporcional_por_estrato")
+  }
+  if (por_estrato || piso_mueve) {
     # Un piso aleja el reparto del óptimo: el n de la fórmula ya no garantiza
     # el margen, y eso se dice con la cifra (Monte Carlo del verificador:
     # piso 40 con e = .035 dejaba ±.0364).
@@ -1952,6 +1960,7 @@ calc_muestra_calcular_componente <- function(comp) {
     aviso_error <- .cm_general_aviso_margen_topado(n_objetivo, sum(esperadas_h),
                                                    base_result$precision_alcanzada, par$e, relativo = media)
   }
+  aviso_marco <- .cm_general_aviso_estratos_vs_marco(pesos, N)
   distribucion_estratos <- lapply(seq_along(estratos), function(i) {
     e <- estratos[[i]]
     n_i <- as.integer(cuotas[[i]])
@@ -2001,7 +2010,7 @@ calc_muestra_calcular_componente <- function(comp) {
 
   c(base_result, list(
     distribucion_estratos = distribucion_estratos,
-    advertencia = paste(c(campo$advertencia, aviso_media, aviso_piso, aviso_vacios, aviso_error, cierre), collapse = " ")
+    advertencia = paste(c(aviso_marco, campo$advertencia, aviso_media, aviso_piso, aviso_vacios, aviso_error, cierre), collapse = " ")
   ))
 }
 

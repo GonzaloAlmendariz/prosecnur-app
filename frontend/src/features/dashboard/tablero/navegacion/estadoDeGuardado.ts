@@ -20,7 +20,8 @@ export type EstadoEnLaBarra = { clave: ClaveDelEstado; texto: string };
 
 export const TEXTO_DEL_ESTADO: Readonly<Record<ClaveDelEstado, string>> = {
   guardado: "Guardado",
-  "sin-guardar": "Sin guardar",
+  // Dice dónde falta guardar: el tablero se guarda con el proyecto, no aparte (mapa de módulos, 2026-12-10).
+  "sin-guardar": "Sin guardar en el proyecto",
   conflicto: "El tablero cambió",
   error: "No se pudo guardar",
 };

@@ -944,20 +944,28 @@ test_that("el resumen de la fuente trae sección, lista, ordinal y contexto por 
   expect_identical(v$A1_leg$lista, "likert")
   expect_identical(v$E2_sex$lista, "sex")
   expect_identical(v$E1_age$lista, NA_character_)
-  # Detectada: lo que propone Analítica (likert sí, sex no). Confirmada y ordinal: lo del documento (nada todavía).
+  # Detectada: lo que propone Analítica (likert sí, sex no). Confirmada y ordinal: las
+  # escalas de Analítica (fuente$ordinal_lists); el documento ya no confirma (decisión D3).
   expect_identical(v$A1_leg$escala_detectada, TRUE)
   expect_identical(v$E2_sex$escala_detectada, FALSE)
   expect_identical(v$M4_employment$escala_detectada, TRUE)
-  expect_identical(v$A1_leg$escala_confirmada, FALSE)
-  expect_identical(v$A1_leg$ordinal, FALSE)
-  expect_false(v$A1_leg$admite_promedio)
-  # Con likert confirmada en el documento: ordinal y promedio solo ahí.
-  v <- por_var(.tablero_fuente_resumen(fuente, escalas = list(confirmadas = list("likert"), descartadas = list())))
   expect_identical(v$A1_leg$escala_confirmada, TRUE)
   expect_identical(v$A1_leg$ordinal, TRUE)
   expect_true(v$A1_leg$admite_promedio)
-  expect_identical(v$M4_employment$ordinal, FALSE)
-  expect_false(v$M4_employment$admite_promedio)
+  expect_identical(v$M4_employment$ordinal, TRUE)
+  expect_identical(v$E2_sex$ordinal, FALSE)
+  expect_false(v$E2_sex$admite_promedio)
+  # Lo que diga el documento no cambia nada.
+  v <- por_var(.tablero_fuente_resumen(fuente, escalas = list(confirmadas = list(), descartadas = list("likert"))))
+  expect_identical(v$A1_leg$escala_confirmada, TRUE)
+  # Sin likert entre las escalas de Analítica: ni ordinal ni promedio.
+  sin <- fuente
+  sin$cache <- new.env(parent = emptyenv())
+  sin$memoria <- NULL
+  sin$ordinal_lists <- setdiff(as.character(unlist(fuente$ordinal_lists)), "likert")
+  v <- por_var(.tablero_fuente_resumen(sin))
+  expect_identical(v$A1_leg$ordinal, FALSE)
+  expect_false(v$A1_leg$admite_promedio)
   expect_false(v$D1_information$admite_promedio)   # múltiple
   # Contexto: la nota que abre una batería (preguntas seguidas con la misma lista en un grupo).
   expect_identical(v$A1_leg$contexto, as.character(sv$label[which(sv$name == "note_blocka")]))

@@ -35,6 +35,7 @@ import { useProjectModules } from "../project/ProjectModulesContext";
 import "./styles/recopiladores-shell.css";
 import { LoadingBlock } from "../../components/States";
 import { unidadesConAcceso } from "./aulas/coberturaDeAccesos";
+import "./styles/botonesPlanos.css";
 
 const MODULE = PROSECNUR_MODULES.find((item) => item.slug === "material-campo")!;
 /** El juego de secciones del modo aulas (ADR 0111 §3): la campaña de aulas abierta. */

@@ -58,12 +58,15 @@ const TIPO_GENERAL: TarjetaTipo = {
   icon: SlidersHorizontal,
 };
 
-/** Flujos preconfigurados para casos recurrentes; comparten el motor de cálculo. */
+/**
+ * Flujos preconfigurados para casos recurrentes; comparten el motor de cálculo. Cada uno se nombra con el tipo de la
+ * Ficha del estudio y su método va en el antetítulo (decisión de Gonzalo, 2026-12-10).
+ */
 const PLANTILLAS: TarjetaTipo[] = [
   {
     id: "opinion_universitaria",
-    title: "Conglomerados en aulas",
-    eyebrow: "Plantilla, instituciones educativas",
+    title: "Aulas universitarias",
+    eyebrow: "Plantilla, conglomerados en aulas",
     copy: "Para estudios donde se encuesta a grupos completos (cursos-horario, secciones) de una institución educativa, a partir de la matrícula por facultad y sexo.",
     action: "Empezar con esta plantilla",
     details: ["Matrícula", "Cuotas por facultad", "Aulas", "Seguimiento"],
@@ -76,8 +79,8 @@ const PLANTILLAS: TarjetaTipo[] = [
   },
   {
     id: "acreditacion",
-    title: "Barridos por grupo",
-    eyebrow: "Plantilla, cuotas por grupo",
+    title: "Multiactor",
+    eyebrow: "Plantilla, barridos por grupo",
     copy: "Para procesos que piden un mínimo de respuestas por grupo (estudiantes, docentes, egresados, empleadores), programa o canal, como las acreditaciones institucionales.",
     action: "Empezar con esta plantilla",
     details: ["Grupos", "Programas", "Canales de contacto", "Diferencia con la meta"],
@@ -90,8 +93,8 @@ const PLANTILLAS: TarjetaTipo[] = [
   },
   {
     id: "territorial_handoff",
-    title: "Muestreo de áreas y viviendas",
-    eyebrow: "Se diseña en Hojas de ruta",
+    title: "Territorial aleatorio",
+    eyebrow: "Áreas y viviendas, se diseña en Hojas de ruta",
     // Cálculo de muestra es «de todo menos de territorial aleatorio» (Gonzalo,
     // 2026-11-02): esta tarjeta no ofrece un cálculo, lleva a donde vive.
     copy: "No se calcula aquí: el muestreo territorial aleatorio —zonas, manzanas, viviendas y su reserva— se diseña en Hojas de ruta.",

@@ -34,6 +34,7 @@ import {
   entregablesDelEstudio,
   esEntregable,
   estadoDeEntregable,
+  notaDeArchivo,
   type EntregableId,
 } from "./modeloDeEntrega";
 import { useFichaTecnica } from "./useFichaTecnica";
@@ -98,7 +99,7 @@ export function PestanaEntrega({ fuente }: { fuente: ReactNode }) {
                 valor: formatoConteo(cifras.sinEstado),
                 base: formatoConteo(cifras.total),
                 rotulo: "sin registro", // P26: "sin estado" no decía qué falta
-                titulo: "Base final, script, formulario y comparativo: la app no registra si ya se generaron ni si están al día",
+                titulo: "Base final, script, formulario y comparativo sin archivo en Entregables/Procesamiento junto al proyecto",
               },
             ]}
             // Entrega es la última pestaña de Analítica: el paso que sigue es el informe. Botón con borde, porque el
@@ -116,6 +117,7 @@ export function PestanaEntrega({ fuente }: { fuente: ReactNode }) {
           elegido={elegido}
           estadoDe={(id) => estadoDeEntregable(id, state)}
           causaDe={(id) => (id === "ficha" ? causaFicha : null)}
+          notaDe={(id) => notaDeArchivo(id, state)}
           onElegir={elegir}
         />
         {elegido === "libro" ? <EntregaDelLibro fuente={fuente} /> : null}

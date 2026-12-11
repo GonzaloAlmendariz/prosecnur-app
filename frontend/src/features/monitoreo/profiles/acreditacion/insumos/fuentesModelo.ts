@@ -7,10 +7,18 @@
  */
 
 import type { MonitoreoInternalQueryTotal, MonitoreoLinkCollector, MonitoreoSource } from "../../../../../api/client";
+import type { MonitoreoActorUnit } from "../../../../../api/monitoreo";
 import { nombreDeFuente, servicioDeFuente } from "../../../fuentes/enlacesDeFuente";
+import { elencoVisible } from "../../../fuentes/rosterDeActores";
 import { acreditacionCollectorPlatformName, acreditacionCollectorsForSource, acreditacionSourceActor, acreditacionSourceResponseCount, type AcreditacionCollectorRow } from "../AcreditacionSourcesModel";
 import { acreditacionChannelLabel } from "../fuentes/canales";
-import { normalizeSourceMatch } from "../formato";
+import { ROTULO_DEL_CANAL, canalesDesde } from "../fuentes/canalesDelPublicoModelo";
+import { fmt, normalizeSourceMatch } from "../formato";
+import { enumerar } from "../../../../../lib/enumerar";
+import { esPadronPorColumna, publicosDelMapa } from "./publicosModelo";
+
+/** El grupo del padrón que trae a todos los públicos por su columna de público. */
+export const TODOS_LOS_PUBLICOS = "Todos los públicos";
 
 export type PapelDeFuente = "padron" | "respuestas" | "barrido" | "control";
 
@@ -76,9 +84,13 @@ export function fuentesPorPublico(
   const grupos = new Map<string, FuenteDelMaestro[]>();
   for (const fuente of fuentes) {
     const papel = papelDe(fuente);
-    const publico = acreditacionSourceActor(fuente) || "Sin público";
+    const porColumna = esPadronPorColumna(fuente);
+    const publico = acreditacionSourceActor(fuente) || (porColumna ? TODOS_LOS_PUBLICOS : "Sin público");
     const leidas = Math.max(Number(fuente.sync_cursor?.fetched_count) || 0, Number(fuente.sync_cursor?.remote_total) || 0);
-    const delPadron = papel === "padron" && !leidas ? personasPorPublico?.get(normalizeSourceMatch(publico)) ?? 0 : 0;
+    const personasDelPadron = porColumna
+      ? [...(personasPorPublico?.values() ?? [])].reduce((suma, n) => suma + n, 0)
+      : personasPorPublico?.get(normalizeSourceMatch(publico)) ?? 0;
+    const delPadron = papel === "padron" && !leidas ? personasDelPadron : 0;
     const filas = papel === "respuestas" ? acreditacionSourceResponseCount(fuente, recopiladores) : leidas || delPadron;
     const item: FuenteDelMaestro = {
       id: fuente.id,
@@ -99,7 +111,21 @@ export function fuentesPorPublico(
       publico,
       fuentes: lista.sort((a, b) => ORDEN_DE_PAPEL[a.papel] - ORDEN_DE_PAPEL[b.papel] || a.nombre.localeCompare(b.nombre, "es")),
     }))
-    .sort((a, b) => Number(a.publico === "Sin público") - Number(b.publico === "Sin público") || a.publico.localeCompare(b.publico, "es"));
+    .sort((a, b) =>
+      Number(b.publico === TODOS_LOS_PUBLICOS) - Number(a.publico === TODOS_LOS_PUBLICOS) ||
+      Number(a.publico === "Sin público") - Number(b.publico === "Sin público") ||
+      a.publico.localeCompare(b.publico, "es"));
+}
+
+/**
+ * Si el público ya tiene padrón aunque no esté en su grupo: un padrón activo por
+ * columna trae a todos, y un padrón repartido trae a los públicos de su mapa.
+ * Es la misma regla de Insumos › Públicos (`padronesPorPublico`).
+ */
+export function publicoConPadronCompartido(publico: string, fuentes: readonly MonitoreoSource[]): boolean {
+  const clave = normalizeSourceMatch(publico);
+  return fuentes.some((fuente) => fuente.enabled !== false && String(fuente.role ?? "") === "universo" &&
+    (esPadronPorColumna(fuente) || publicosDelMapa(fuente).some((otro) => normalizeSourceMatch(otro) === clave)));
 }
 
 /** Los recopiladores con nombre en la plataforma, con sus cifras del cruce. */
@@ -145,4 +171,48 @@ export function firmaDeRecopiladores(lista: readonly MonitoreoLinkCollector[]) {
     .map((item) => `${item.source_id}:${item.collector_id}:${item.enabled}:${item.collector_name}:${item.channel}:${item.operational_use}`)
     .sort()
     .join("|");
+}
+
+/** El canal de una encuesta tal como lo declara Material de campo para su público. */
+export type CanalSegunMaterial = {
+  /** "Correo", o "Correo y Telefónico (2 rondas)". */
+  texto: string;
+  /** false: el público no tiene rondas en Material y se abre solo correo. */
+  declarado: boolean;
+  /** El público del elenco (`units[].id`), para abrir sus canales en Material. */
+  unidadId: string | null;
+};
+
+/**
+ * Monitoreo no declara canales: los lee de Material de campo (units[].canales,
+ * ADR 0125 §5). Un público sin rondas declaradas recibe solo correo, que es lo
+ * que Material abre por omisión.
+ */
+export function canalSegunMaterial(publico: string, unidades: readonly MonitoreoActorUnit[]): CanalSegunMaterial {
+  const clave = normalizeSourceMatch(publico);
+  const unidad = clave
+    ? unidades.find((item) => normalizeSourceMatch(item.actor) === clave) ?? unidades.find((item) => normalizeSourceMatch(item.label) === clave) ?? null
+    : null;
+  const canales = unidad ? canalesDesde(unidad) : [];
+  if (!canales.length) return { texto: ROTULO_DEL_CANAL.correo, declarado: false, unidadId: unidad?.id ?? null };
+  const rotulos = [...new Set(canales.map((item) => ROTULO_DEL_CANAL[item.canal]))];
+  const texto = rotulos.length === 1 && canales.length === 1
+    ? rotulos[0]
+    : `${enumerar(rotulos)} (${fmt(canales.length)} ${canales.length === 1 ? "ronda" : "rondas"})`;
+  return { texto, declarado: true, unidadId: unidad?.id ?? null };
+}
+
+/** Dirección de los canales del público en Material de campo (panel del Plan del estudio). */
+export function rutaDeCanalesEnMaterial(unidadId: string | null): string {
+  const params = new URLSearchParams({ panel: "canales-publicos" });
+  if (unidadId) params.set("foco", unidadId);
+  return `/material-campo?${params.toString()}`;
+}
+
+/**
+ * Los públicos a los que se puede reasignar una encuesta: los declarados más los
+ * que solo viven en fuentes conectadas, el mismo elenco que "Conectar fuente".
+ */
+export function publicosParaElegir(unidades: readonly MonitoreoActorUnit[], sources: readonly MonitoreoSource[]): string[] {
+  return elencoVisible(unidades, sources).map((unit) => unit.actor || unit.label).filter(Boolean);
 }

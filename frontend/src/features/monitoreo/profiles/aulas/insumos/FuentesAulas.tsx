@@ -96,7 +96,7 @@ function FuentesAulasImpl({ dashboard, cargando, contexto }: {
                 </button>
                 <button
                   type="button"
-                  className="pulso-button is-primary pulso-button--sm"
+                  className="pulso-button pulso-button--primary is-primary pulso-button--sm"
                   onClick={() => { setConfirmando(false); contexto.importarPlan(); }}
                 >
                   Importar
