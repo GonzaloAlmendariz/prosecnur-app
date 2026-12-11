@@ -162,6 +162,8 @@ monitoreo_segmentos_para_informe <- function(sid, publicos = NULL, todos_si_vaci
   cortes <- cfg$cortes %||% list()
   if (length(publicos)) cortes <- Filter(function(q) .mcm_chr(q$actor) %in% publicos, cortes)
   tablas <- Filter(function(q) is.null(q$aviso), monitoreo_segmentos_cortes(st$marco, cortes, min_celda = .mpseg_min_celda(cfg)))
+  # Un corte que coincide con una cuota con metas se lee contra la meta.
+  tablas <- monitoreo_segmentos_con_metas(tablas, .mcu_config(sid)$cuotas)
   list(cortes = tablas, publicos = monitoreo_segmentos_publicos(st$marco), min_celda = .mpseg_min_celda(cfg))
 }
 
@@ -174,7 +176,8 @@ monitoreo_segmentos_xlsx_sesion <- function(sid, publicos = NULL) {
   dir <- file.path(s$dir, "downloads")
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   path <- file.path(dir, paste0("avance_por_segmento_", format(Sys.time(), "%Y%m%d%H%M%S"), ".xlsx"))
-  monitoreo_segmentos_xlsx(informe, path, corte = .mcm_chr(s$monitoreo_snapshot$synced_at))
+  monitoreo_segmentos_xlsx(informe, path, corte = .mcm_chr(s$monitoreo_snapshot$synced_at),
+                           metas = .mpsegm_tablas_metas_sesion(sid))
   meta <- entregable_registrar(sid, path, "monitoreo_avance_segmentos")
   entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
                             cortes = length(informe$cortes)), meta)

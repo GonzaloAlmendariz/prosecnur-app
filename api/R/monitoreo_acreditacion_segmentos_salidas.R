@@ -77,12 +77,17 @@
     regla(m, right, hy - hh / 2, col = tk$tbl_frame, lwd = pesos$columna)
     enc <- function(label, x, just = "right") tx(toupper(label), x, hy, size = ty$eyebrow, col = tk$soft,
                                                  face = "bold", just = c(just, "center"))
+    con_meta <- .mpsegm_con_meta(corte)
     enc(.mpseg_rotulo(corte), cols$segmento, "left")
-    enc("Marco", cols$marco); enc("Completas", cols$completas); enc("Parciales", cols$parciales)
-    enc("Sin respuesta", cols$sin_respuesta); enc("% de completas", cols$barra0, "left")
+    enc("Marco", cols$marco); enc("Completas", cols$completas)
+    if (con_meta) {
+      enc("Meta", cols$parciales); enc("Faltan", cols$sin_respuesta); enc("% de la meta", cols$barra0, "left")
+    } else {
+      enc("Parciales", cols$parciales); enc("Sin respuesta", cols$sin_respuesta); enc("% de completas", cols$barra0, "left")
+    }
     fy <- hy - hh / 2
     filas <- corte$filas
-    pinta <- function(seg, marco, completas, parciales, sin_resp, alto, lineas, cara = "plain") {
+    pinta <- function(seg, marco, completas, parciales, sin_resp, alto, lineas, cara = "plain", meta = NA_integer_, faltan = NULL, avance = NULL) {
       cy <- fy - alto / 2
       etiqueta <- if (lineas > 1L) paste(utils::head(strwrap(seg, width = ctx$chars), 2L), collapse = "\n") else seg
       # En la codificación del PDF el guion ASCII es el signo menos y se dibuja
@@ -91,6 +96,18 @@
       tx(etiqueta, cols$segmento, cy, size = ty$body - 0.6, face = cara, lineheight = 1.0)
       tx(.acav_n(marco), cols$marco, cy, face = cara, just = c("right", "center"))
       tx(.acav_n(completas), cols$completas, cy, col = tk$navy, face = "bold", just = c("right", "center"))
+      if (con_meta) {
+        # Sin meta (Sin dato) la fila no se mide contra nada: guion, sin barra.
+        tiene <- !is.na(meta) && meta > 0L
+        tx(if (tiene) .acav_n(meta) else "-", cols$parciales, cy, face = cara, just = c("right", "center"))
+        faltan <- faltan %||% max(meta - completas, 0L)
+        avance <- avance %||% (completas / meta)
+        tx(if (tiene) .acav_n(faltan) else "-", cols$sin_respuesta, cy, face = cara, just = c("right", "center"))
+        if (tiene) pulso_pdf_barra_progreso(cols$barra0, cy - 0.006, cols$barra1 - cols$barra0, 0.012,
+                                            min(1, avance), tokens = tk)
+        tx(if (tiene) .acav_pct(avance * meta, meta) else "-", cols$pct, cy, face = "bold", just = c("right", "center"))
+        return(invisible(NULL))
+      }
       tx(.acav_n(parciales), cols$parciales, cy, face = cara, just = c("right", "center"))
       tx(.acav_n(sin_resp), cols$sin_respuesta, cy, face = cara, just = c("right", "center"))
       pulso_pdf_barra_progreso(cols$barra0, cy - 0.006, cols$barra1 - cols$barra0, 0.012,
@@ -101,7 +118,7 @@
       alto <- hoja$altos[[i]]
       if (i %% 2L == 0L) caja(m, fy - alto, ancho, alto, tk$tbl_zebra)
       pinta(filas$segmento[[i]], filas$marco[[i]], filas$completas[[i]], filas$parciales[[i]],
-            filas$sin_respuesta[[i]], alto, hoja$lineas[[i]])
+            filas$sin_respuesta[[i]], alto, hoja$lineas[[i]], meta = if (con_meta) filas$meta[[i]] else NA_integer_)
       fy <- fy - alto
       regla(m, right, fy, col = tk$rule, lwd = pesos$fila)
     }
@@ -109,7 +126,9 @@
       alto <- ctx$alto_fila
       caja(m, fy - alto, ancho, alto, tk$tbl_zebra)
       regla(m, right, fy, col = tk$tbl_frame, lwd = pesos$columna)
-      pinta("Total", total$marco, total$completas, total$parciales, total$sin_respuesta, alto, 1L, cara = "bold")
+      pinta("Total", total$marco, total$completas, total$parciales, total$sin_respuesta, alto, 1L, cara = "bold",
+            meta = if (con_meta) total$meta else NA_integer_,
+            faltan = if (con_meta) total$faltan else NULL, avance = if (con_meta) total$pct_meta else NULL)
       fy <- fy - alto
       regla(m, right, fy, col = tk$tbl_frame, lwd = pesos$bloque)
     }
@@ -169,6 +188,16 @@
     `% de completas` = as.numeric(filas$pct_completas),
     check.names = FALSE, stringsAsFactors = FALSE
   )
+  # Un corte con cuota se lee contra la meta (monitoreo_acreditacion_segmentos_metas.R).
+  if ("meta" %in% names(filas)) {
+    out <- data.frame(
+      Segmento = out$Segmento, Marco = out$Marco, Completas = out$Completas,
+      Meta = ifelse(filas$meta > 0L, as.integer(filas$meta), NA_integer_),
+      Faltan = as.integer(filas$faltan),
+      `% de la meta` = as.numeric(filas$pct_meta),
+      check.names = FALSE, stringsAsFactors = FALSE
+    )
+  }
   names(out)[[1]] <- rotulo_segmento
   out
 }
@@ -183,7 +212,7 @@
 #' Excel del avance por segmento: avance por público, una hoja por corte y una
 #' hoja larga con todos los cortes. Cada tabla es una tabla de Excel con filtro.
 #' @keywords internal
-monitoreo_segmentos_xlsx <- function(informe, path, corte = "", hoja_larga = FALSE) {
+monitoreo_segmentos_xlsx <- function(informe, path, corte = "", hoja_larga = FALSE, metas = list()) {
   wb <- openxlsx::createWorkbook()
   titulo <- openxlsx::createStyle(fontSize = 13, textDecoration = "bold")
   pct <- openxlsx::createStyle(numFmt = "0.0%")
@@ -201,7 +230,7 @@ monitoreo_segmentos_xlsx <- function(informe, path, corte = "", hoja_larga = FAL
                              withFilter = TRUE, tableName = paste0("t_", gsub("[^A-Za-z0-9]", "_", nombre)))
     filas <- seq_len(nrow(df)) + 4L
     num_cols <- which(vapply(df, is.numeric, logical(1)))
-    pct_col <- which(names(df) == "% de completas")
+    pct_col <- which(names(df) %in% c("% de completas", "% de la meta"))
     if (length(filas)) {
       openxlsx::addStyle(wb, nombre, entero, rows = filas, cols = setdiff(num_cols, pct_col), gridExpand = TRUE)
       openxlsx::addStyle(wb, nombre, pct, rows = filas, cols = pct_col, gridExpand = TRUE)
@@ -237,15 +266,19 @@ monitoreo_segmentos_xlsx <- function(informe, path, corte = "", hoja_larga = FAL
   hoja_tabla("Avance por público", "Avance por público", pub_df, total = tot_pub)
 
   cortes <- informe$cortes %||% list()
-  nombres <- .mpseg_nombres_hoja(cortes, reservados = c("Avance por público", "Todos los cortes"))
+  nombres <- .mpseg_nombres_hoja(cortes, reservados = c("Avance por público", "Todos los cortes", "Metas por cuota"))
   largas <- list()
   for (k in seq_along(cortes)) {
     q <- cortes[[k]]
     df <- .mpseg_tabla_excel(q$filas, .mpseg_rotulo(q))
     t <- q$total
-    tot <- data.frame(a = "Total", b = t$marco, c = t$completas, d = t$parciales, e = t$sin_respuesta, f = t$pct_completas)
+    tot <- if (.mpsegm_con_meta(q)) {
+      data.frame(a = "Total", b = t$marco, c = t$completas, d = t$meta, e = t$faltan, f = t$pct_meta)
+    } else {
+      data.frame(a = "Total", b = t$marco, c = t$completas, d = t$parciales, e = t$sin_respuesta, f = t$pct_completas)
+    }
     hoja_tabla(nombres[[k]], .mpseg_titulo_corte(q), df, total = tot, ancho_primera = 48)
-    larga <- .mpseg_tabla_excel(q$filas, "Segmento")
+    larga <- .mpseg_tabla_excel(q$filas[, setdiff(names(q$filas), c("meta", "faltan", "pct_meta")), drop = FALSE], "Segmento")
     largas[[k]] <- cbind(data.frame(Público = q$actor, Corte = .mpseg_rotulo(q), check.names = FALSE, stringsAsFactors = FALSE), larga)
   }
   # La hoja larga con todos los cortes es opcional: el Excel del estudio lleva
@@ -255,6 +288,7 @@ monitoreo_segmentos_xlsx <- function(informe, path, corte = "", hoja_larga = FAL
     hoja_tabla("Todos los cortes", "Todos los cortes", todos, ancho_primera = 30)
     openxlsx::setColWidths(wb, "Todos los cortes", cols = 2:3, widths = c(26, 48))
   }
+  .mpsegm_hoja_metas(wb, metas, corte_txt)
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
   invisible(path)
 }
