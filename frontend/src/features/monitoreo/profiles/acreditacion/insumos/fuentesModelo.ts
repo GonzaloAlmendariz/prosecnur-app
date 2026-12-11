@@ -15,6 +15,10 @@ import { acreditacionChannelLabel } from "../fuentes/canales";
 import { ROTULO_DEL_CANAL, canalesDesde } from "../fuentes/canalesDelPublicoModelo";
 import { fmt, normalizeSourceMatch } from "../formato";
 import { enumerar } from "../../../../../lib/enumerar";
+import { esPadronPorColumna, publicosDelMapa } from "./publicosModelo";
+
+/** El grupo del padrón que trae a todos los públicos por su columna de público. */
+export const TODOS_LOS_PUBLICOS = "Todos los públicos";
 
 export type PapelDeFuente = "padron" | "respuestas" | "barrido" | "control";
 
@@ -80,9 +84,13 @@ export function fuentesPorPublico(
   const grupos = new Map<string, FuenteDelMaestro[]>();
   for (const fuente of fuentes) {
     const papel = papelDe(fuente);
-    const publico = acreditacionSourceActor(fuente) || "Sin público";
+    const porColumna = esPadronPorColumna(fuente);
+    const publico = acreditacionSourceActor(fuente) || (porColumna ? TODOS_LOS_PUBLICOS : "Sin público");
     const leidas = Math.max(Number(fuente.sync_cursor?.fetched_count) || 0, Number(fuente.sync_cursor?.remote_total) || 0);
-    const delPadron = papel === "padron" && !leidas ? personasPorPublico?.get(normalizeSourceMatch(publico)) ?? 0 : 0;
+    const personasDelPadron = porColumna
+      ? [...(personasPorPublico?.values() ?? [])].reduce((suma, n) => suma + n, 0)
+      : personasPorPublico?.get(normalizeSourceMatch(publico)) ?? 0;
+    const delPadron = papel === "padron" && !leidas ? personasDelPadron : 0;
     const filas = papel === "respuestas" ? acreditacionSourceResponseCount(fuente, recopiladores) : leidas || delPadron;
     const item: FuenteDelMaestro = {
       id: fuente.id,
@@ -103,7 +111,21 @@ export function fuentesPorPublico(
       publico,
       fuentes: lista.sort((a, b) => ORDEN_DE_PAPEL[a.papel] - ORDEN_DE_PAPEL[b.papel] || a.nombre.localeCompare(b.nombre, "es")),
     }))
-    .sort((a, b) => Number(a.publico === "Sin público") - Number(b.publico === "Sin público") || a.publico.localeCompare(b.publico, "es"));
+    .sort((a, b) =>
+      Number(b.publico === TODOS_LOS_PUBLICOS) - Number(a.publico === TODOS_LOS_PUBLICOS) ||
+      Number(a.publico === "Sin público") - Number(b.publico === "Sin público") ||
+      a.publico.localeCompare(b.publico, "es"));
+}
+
+/**
+ * Si el público ya tiene padrón aunque no esté en su grupo: un padrón activo por
+ * columna trae a todos, y un padrón repartido trae a los públicos de su mapa.
+ * Es la misma regla de Insumos › Públicos (`padronesPorPublico`).
+ */
+export function publicoConPadronCompartido(publico: string, fuentes: readonly MonitoreoSource[]): boolean {
+  const clave = normalizeSourceMatch(publico);
+  return fuentes.some((fuente) => fuente.enabled !== false && String(fuente.role ?? "") === "universo" &&
+    (esPadronPorColumna(fuente) || publicosDelMapa(fuente).some((otro) => normalizeSourceMatch(otro) === clave)));
 }
 
 /** Los recopiladores con nombre en la plataforma, con sus cifras del cruce. */
