@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Lo que un enlace pide al llegar ("Importar la lista" abre el selector, "Cambiar en Entrega" abre el paso
+// Lo que un enlace pide al llegar ("Importar la lista" abre el selector, "Cambiar en Salida a campo" abre el paso
 // Audiencia) viaja en el state de la navegación, se consume una vez y no queda en el historial.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -9,6 +9,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { conBasename, leerLlegada, useConsumirLlegada, type Llegada } from "./llegada";
 
 describe("leerLlegada", () => {
+  test("lee el envío de la lista de prueba que pide el editor (M2) y descarta uno vacío", () => {
+    expect(leerLlegada({ envioDePrueba: "recordatorio-1" })).toEqual({ envioDePrueba: "recordatorio-1" });
+    expect(leerLlegada({ envioDePrueba: "  " })).toEqual({});
+    expect(leerLlegada({ envioDePrueba: 3 })).toEqual({});
+  });
   test("descarta lo que no es del contrato", () => {
     expect(leerLlegada(null)).toEqual({});
     expect(leerLlegada("x")).toEqual({});

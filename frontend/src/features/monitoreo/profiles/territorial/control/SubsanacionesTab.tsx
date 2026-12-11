@@ -161,6 +161,9 @@ function SubsanacionesTabImpl({
         tituloId="mon-sub-deficit"
         bajada={<>{fmt(modelo.celdas)} {modelo.celdas === 1 ? "celda" : "celdas"} en {fmt(modelo.umps.length)} UMP</>}
       >
+        {modelo.umps.some((item) => !item.elegible) ? (
+          <p className="mon-sub-base">"Sin excedente compatible": ninguna UMP cercana tiene casos de más en esas celdas para moverlos; se completan con entrevistas nuevas en la UMP.</p>
+        ) : null}
         {modelo.umps.length ? (
           <ul className="mon-sub-lista" data-entra="aparece" data-qa-geometry-capacity="owned" data-qa-geometry-group="territorial-subsanaciones-deficit" data-qa-geometry-contract="intrinsic">
             <ReservaDeSiluetas distritos={modelo.umps.map((u) => u.distrito)}>{modelo.umps.map((item) => (
@@ -171,7 +174,7 @@ function SubsanacionesTabImpl({
                   <span>{item.distrito}{item.manzana ? `, manzana ${item.manzana}` : ""}</span>
                 </div>
                 <span className="mon-sub-chips">
-                  <EstadoChip label={item.elegible ? "Con excedente compatible" : "Bloqueada"} tone={item.elegible ? "info" : "warn"} />
+                  <EstadoChip label={item.elegible ? "Con excedente compatible" : "Sin excedente compatible"} tone={item.elegible ? "info" : "warn"} />
                   {/* N41: píldora sólo para el estado; la cifra en texto y las celdas en una lista corta. */}
                   <span className="mon-sub-cifra">{item.falta === 1 ? "Falta" : "Faltan"} {fmt(item.falta)} en {fmt(item.celdas.length)} {item.celdas.length === 1 ? "celda" : "celdas"}</span>
                 </span>

@@ -115,49 +115,6 @@ export type CrucesConfig = {
   };
 };
 
-// Modalidad típica en Pulso: sólo 3 valores. La UI los ofrece como
-// pills en el query builder, pero el schema acepta string libre para
-// compat con proyectos que usen otras etiquetas.
-export const MODALIDADES_PULSO = ["Presencial", "Telefónica", "Sin modalidad"] as const;
-export type ModalidadValor = typeof MODALIDADES_PULSO[number] | string;
-
-export type CondicionOperador = "==" | "!=" | "in" | "not_in";
-
-export type CondicionRegla = {
-  columna: string;
-  operador: CondicionOperador;
-  // Para `==` / `!=`: un solo valor. Para `in` / `not_in`: lista de valores.
-  valor: string | string[];
-};
-
-// Cada regla es un conjunto de condiciones AND. Las reglas se evalúan
-// en orden; la primera que matchea gana. El backend compila una
-// `modalidad_fn` dinámica desde este schema.
-// `patron` legacy se mantiene para retrocompatibilidad con proyectos
-// exportados antes del rediseño de enumeradores.
-export type ModalidadRegla = {
-  id: string;
-  condiciones: CondicionRegla[];
-  modalidad: ModalidadValor;
-  // Legacy (pre-rediseño): patrón glob contra el nombre del enumerador.
-  // Si `condiciones` está vacío pero `patron` existe, se trata como
-  // equivalente a [{columna: col_enumerador, operador: "==", valor: patron}].
-  patron?: string;
-};
-
-export type EnumeradoresConfig = {
-  col_enumerador: string;
-  cols_corte: string[];
-  col_modalidad?: string;
-  modalidades_esperadas: string[];
-  mostrar_vacias: boolean;
-  titulo: string;
-  min_encuestas: number;
-  ordenar_por: "total" | "nombre";
-  modalidad_reglas: ModalidadRegla[];
-  modalidad_default: string;
-};
-
 // ----- Dimensiones (tab Analítica → Dimensiones) ----------------------------
 // Los "subindices" del paquete R se exponen en la UI como "bloques" porque es
 // más intuitivo. La API conserva ambos términos. La pipeline es:
@@ -410,7 +367,6 @@ export type AnaliticaConfig = {
   multibase: MultibaseTablasConfig;
   panel: PanelConfig;
   cruces: CrucesConfig;
-  enumeradores: EnumeradoresConfig;
   bases: BasesConfig;
   datos: DatosConfig;
   dimensiones: DimensionesConfig;
@@ -518,18 +474,7 @@ export const DEFAULT_CONFIG: AnaliticaConfig = {
       colores: { rojo: "#F8D7DA", amarillo: "#FFF3CD", verde: "#D4EDDA" },
     },
   },
-  enumeradores: {
-    col_enumerador: "Enumerator_name",
-    cols_corte: [],
-    col_modalidad: undefined,
-    modalidades_esperadas: ["Presencial", "Telefónica"],
-    mostrar_vacias: false,
-    titulo: "Producción de Enumeradores",
-    min_encuestas: 0,
-    ordenar_por: "total",
-    modalidad_reglas: [],
-    modalidad_default: "Presencial",
-  },
+
   bases: {
     sav:  { incluir_sps: false },
     csv:  { valores: "etiquetas", separador: ",", multi_select: "dummy_01" },
@@ -616,7 +561,6 @@ type AnaliticaStore = {
   setPanel: (patch: Partial<PanelConfig>) => void;
   setPanelWave: (base: string, patch: Partial<PanelWaveConfig>) => void;
   setCruces: (patch: Partial<CrucesConfig>) => void;
-  setEnumeradores: (patch: Partial<EnumeradoresConfig>) => void;
 
   setBasesSav: (patch: Partial<BasesSavConfig>) => void;
   setBasesCsv: (patch: Partial<BasesCsvConfig>) => void;
@@ -863,10 +807,6 @@ export const useAnaliticaStore = create<AnaliticaStore>((set) => ({
   setCruces: (patch) =>
     set((s) => dirty({ config: { ...s.config, cruces: { ...s.config.cruces, ...patch } } })),
 
-  setEnumeradores: (patch) =>
-    set((s) =>
-      dirty({ config: { ...s.config, enumeradores: { ...s.config.enumeradores, ...patch } } }),
-    ),
 
   setBasesSav: (patch) =>
     set((s) =>
@@ -1191,7 +1131,6 @@ export function normalizeAnaliticaConfig(raw: AnaliticaConfig): AnaliticaConfig 
       cruces_vars: normalizeCrucesVars(((c as Partial<AnaliticaConfig>).cruces ?? {}).cruces_vars),
       orden: coerceOrdenTablas(((c as Partial<AnaliticaConfig>).cruces ?? {}).orden),
     },
-    enumeradores: { ...DEFAULT_CONFIG.enumeradores, ...((c as Partial<AnaliticaConfig>).enumeradores ?? {}) },
     bases: {
       ...DEFAULT_CONFIG.bases,
       ...((c as Partial<AnaliticaConfig>).bases ?? {}),

@@ -45,7 +45,6 @@
   s$analitica_frecuencias_ok <- FALSE
   s$analitica_cruces_ok <- FALSE
   s$analitica_spss_ok <- FALSE
-  s$analitica_enumeradores_ok <- FALSE
   s$analitica_dim_ok <- FALSE
   s$analitica_multibase_ok <- FALSE
   s$analitica_ficha_tecnica_ok <- FALSE

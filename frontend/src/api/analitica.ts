@@ -294,7 +294,7 @@ export type BasePerOutput = {
   // de sav (los archivos individuales solo se registran en el zip).
   sav?: string;
   sps?: string | null;
-  // Para enumeradores: bases skipped por falta de col_enumerador.
+  // Base omitida y su motivo.
   skipped?: boolean;
   reason?: string;
 };

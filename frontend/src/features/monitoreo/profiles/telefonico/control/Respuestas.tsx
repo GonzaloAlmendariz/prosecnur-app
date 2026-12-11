@@ -51,7 +51,7 @@ const TIPO_DE_REGLA: Record<ReglaQueCuenta["tipo"], string> = {
 /**
  * Control › Respuestas: la cadena de envíos a efectivas, la distribución de
  * duración y el registro de cada efectiva con sus marcas. Marcar no excluye;
- * lo que cuenta se edita en Insumos › Llave y filtros.
+ * lo que cuenta se edita en Insumos › Reglas.
  */
 export function Respuestas({
   modelo,
@@ -124,7 +124,7 @@ export function Respuestas({
               </li>
             ))}
           </ul>
-          <NotaDelModo tono="neutro">Se edita en Llave y filtros, en Insumos.</NotaDelModo>
+          <NotaDelModo tono="neutro">Se edita en Insumos › Reglas.</NotaDelModo>
         </section>
       </div>
 
@@ -156,7 +156,7 @@ export function Respuestas({
                 <th scope="col">{segmento}</th>
                 <th scope="col">Envío</th>
                 <th scope="col">Duración</th>
-                <th scope="col">Llave</th>
+                <th scope="col">Código personal</th>
                 <th scope="col">La hoja dice</th>
                 <th scope="col">Responsable</th>
                 <th scope="col">Marca</th>

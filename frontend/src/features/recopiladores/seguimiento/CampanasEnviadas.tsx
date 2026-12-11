@@ -116,8 +116,8 @@ export function CampanasEnviadas() {
           <EstadoVacio
             icono={<Inbox size={18} />}
             titulo="Falta la audiencia de Mailchimp"
-            descripcion="Se elige en Entrega, Envío por Mailchimp, paso Audiencia."
-            accion={primeraCampana ? <IrA href={hrefDeAudiencia(primeraCampana)} llegada={LLEGADA_A_LA_AUDIENCIA}>Elegir en Entrega</IrA> : undefined}
+            descripcion="Se elige en Salida a campo, Envío por Mailchimp, paso Audiencia."
+            accion={primeraCampana ? <IrA href={hrefDeAudiencia(primeraCampana)} llegada={LLEGADA_A_LA_AUDIENCIA}>Elegir en Salida a campo</IrA> : undefined}
           />
         </div>
       ) : !catalogo.length ? (

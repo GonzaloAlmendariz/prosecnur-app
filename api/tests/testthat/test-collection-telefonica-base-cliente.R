@@ -153,6 +153,76 @@ test_that("lo que no se puede leer es 422 con la causa: sin llave, sin Origen, s
   expect_false(any(vapply(session_get(sid)$files, function(m) identical(m$kind, "telefonica_base_cliente"), NA)))
 })
 
+test_that("sin respaldo no se pide Origen: el Excel sin esa columna se lee entero como muestra", {
+  sid <- .tbc_sesion(reemplazo = FALSE); on.exit(session_delete(sid), add = TRUE)
+  df <- .tbc_base(6L)
+  r <- .tbc_subir(sid, df[, setdiff(names(df), "Origen")])
+  expect_true(r$disponible)
+  expect_true(r$origen_supuesto)
+  expect_identical(c(r$filas, r$muestra, r$respaldo), c(6L, 6L, 0L))
+  expect_length(Filter(function(p) identical(p$tipo, "origen_desconocido"), r$problemas), 0L)
+  # El libro de barrido sale de esa base sin tropezar con la columna que no venía.
+  res <- collection_telefonica_base_barrido_resumen(sid)
+  expect_true(res$disponible)
+  expect_identical(c(res$muestra, res$respaldo), c(6L, 0L))
+  # Con Origen, se lee igual que siempre: el respaldo se cuenta y queda fuera del libro.
+  r2 <- .tbc_subir(sid, df)
+  expect_false(r2$origen_supuesto)
+  expect_identical(c(r2$muestra, r2$respaldo), c(4L, 2L))
+  # El formato sin respaldo no lleva Origen; con respaldo, sí.
+  expect_false("Origen" %in% unlist(collection_telefonica_base_cliente_formato(sid)$columnas))
+  sid2 <- .tbc_sesion(reemplazo = TRUE); on.exit(session_delete(sid2), add = TRUE)
+  expect_true("Origen" %in% unlist(collection_telefonica_base_cliente_formato(sid2)$columnas))
+  e <- tryCatch(.tbc_subir(sid2, df[, setdiff(names(df), "Origen")]), api_error = function(e) e)
+  expect_match(conditionMessage(e), "elige Solo muestra", fixed = TRUE)
+})
+
+test_that("las columnas se emparejan antes de leer: otro nombre se elige, nunca por posición", {
+  sid <- .tbc_sesion(reemplazo = FALSE); on.exit(session_delete(sid), add = TRUE)
+  df <- .tbc_base(4L)
+  df$Origen <- NULL
+  names(df)[names(df) == "Código de usuario"] <- "ID cliente"
+  names(df)[names(df) == "Teléfono 1"] <- "Celular"
+  names(df)[names(df) == "Nombre"] <- "Nombres"
+  # Solo encabezados: no guarda nada y suelta el Excel.
+  em <- collection_telefonica_base_cliente_columnas(sid, file_id = .tbc_subir_archivo(sid, df))
+  expect_false(em$completo)
+  expect_false(em$usa_respaldo)
+  expect_identical(em$filas, 4L)
+  por <- stats::setNames(em$pedidas, vapply(em$pedidas, `[[`, "", "columna"))
+  expect_false("Origen" %in% names(por))
+  expect_identical(por[["Código de usuario"]]$sugerida, "ID cliente")
+  expect_identical(por[["Teléfono 1"]]$sugerida, "Celular")
+  expect_identical(por[["Teléfono 2"]]$encontrada, "Teléfono 2")
+  # Una columna sugerida para una pedida no se vuelve a sugerir para otra.
+  sid3 <- .tbc_sesion(reemplazo = FALSE); on.exit(session_delete(sid3), add = TRUE)
+  cfg3 <- collection_telefonica_config_get(sid3)
+  collection_telefonica_config_put(sid3, telefonos = 3L, expected_revision = cfg3$revision)
+  em3 <- .mtbc_emparejar(names(df), .mtel_config(session_get(sid3), "telefonica.principal"))
+  por3 <- stats::setNames(em3, vapply(em3, `[[`, "", "columna"))
+  expect_identical(por3[["Teléfono 1"]]$sugerida, "Celular")
+  expect_null(por3[["Teléfono 3"]]$sugerida)
+  expect_identical(por[["Nombre"]]$sugerida, "Nombres")
+  expect_true(por[["Código de usuario"]]$obligatoria)
+  expect_false(collection_telefonica_base_cliente_get(sid)$disponible)
+  expect_false(any(vapply(session_get(sid)$files, function(m) identical(m$kind, "telefonica_base_cliente"), NA)))
+  # Sin emparejar falla con la causa; emparejado, se lee y la base queda con los nombres de la campaña.
+  expect_identical(.tbc_codigo(.tbc_subir(sid, df)), "E_COLLECTION_TELEFONICA_BASE_CLIENTE_ILEGIBLE")
+  columnas <- list(`Código de usuario` = "ID cliente", `Teléfono 1` = "Celular", Nombre = "Nombres")
+  r <- collection_telefonica_base_cliente_subir(sid, file_id = .tbc_subir_archivo(sid, df), columnas = columnas)
+  expect_identical(r$llave, "Código de usuario")
+  expect_identical(c(r$filas, r$muestra), c(4L, 4L))
+  expect_identical(names(r$vista_previa[[1]])[1:4], c("Código de usuario", "Origen", "Nombre", "Teléfono 1"))
+  expect_identical(r$vista_previa[[1]][["Código de usuario"]], "C-001")
+  expect_identical(vapply(r$columnas_emparejadas, `[[`, "", "del_excel"), c("ID cliente", "Celular", "Nombres"))
+  # Lo que no se puede aplicar es 422 con la causa.
+  mal <- function(cols) .tbc_codigo(collection_telefonica_base_cliente_subir(sid, file_id = .tbc_subir_archivo(sid, df), columnas = cols))
+  expect_identical(mal(list(`Teléfono 1` = "No existe", `Código de usuario` = "ID cliente")), "E_COLLECTION_TELEFONICA_BASE_CLIENTE_COLUMNAS")
+  expect_identical(mal(list(`Código de usuario` = "ID cliente", `Teléfono 1` = "ID cliente")), "E_COLLECTION_TELEFONICA_BASE_CLIENTE_COLUMNAS")
+  expect_identical(mal(list(Ciudad = "Región")), "E_COLLECTION_TELEFONICA_BASE_CLIENTE_COLUMNAS")
+  expect_identical(mal(list(`Código de usuario` = "ID cliente", `Teléfono 2` = "Celular")), "E_COLLECTION_TELEFONICA_BASE_CLIENTE_COLUMNAS")
+})
+
 test_that("GET sin base dice la causa; quitar la saca de la ronda y del estado", {
   sid <- .tbc_sesion(); on.exit(session_delete(sid), add = TRUE)
   g <- collection_telefonica_base_cliente_get(sid)
@@ -386,7 +456,7 @@ test_that("el formato trae las columnas que pide el barrido, sin filas, y se reg
   expect_false(grepl("<dimension ref=\"A1\"/>", hoja1, fixed = TRUE))
 })
 
-test_that("HTTP: las cinco rutas con el serializador de producción", {
+test_that("HTTP: las seis rutas con el serializador de producción", {
   testthat::skip_if_not_installed("plumber")
   sid <- .tbc_sesion(); on.exit(session_delete(sid), add = TRUE)
   pr <- mount_telefonica_base_cliente(plumber::pr() |> plumber::pr_set_serializer(.api_serializer()))
@@ -403,6 +473,10 @@ test_that("HTTP: las cinco rutas con el serializador de producción", {
   expect_identical(unlist(p$body$telefonos), c("Teléfono 1", "Teléfono 2"))
   expect_true(is.list(p$body$vista_previa[[1]]) && !is.null(names(p$body$vista_previa[[1]])))
   expect_identical(.hre_call(pr, sid, "GET", B, query = "id=telefonica.principal&ronda=1")$body$huella, p$body$huella)
+  em <- .hre_call(pr, sid, "POST", paste0(B, "/columnas"),
+                  body = .hre_json(list(id = "telefonica.principal", file_id = .tbc_subir_archivo(sid, .tbc_base()))))
+  expect_identical(em$status, 200L)
+  expect_true(em$body$completo)
   f <- .hre_call(pr, sid, "POST", paste0(B, "/formato"), body = .hre_json(list(id = "telefonica.principal")))
   expect_identical(f$status, 200L)
   expect_true(nzchar(f$body$file_id))

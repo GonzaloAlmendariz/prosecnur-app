@@ -46,7 +46,7 @@ describe("ReglasAulas", () => {
     const html = renderToStaticMarkup(<ReglasAulas dashboard={tablero()} cargando={false} vacioSinTablero={null} contexto={contexto} />);
     expect(html).toContain('data-audit-ready="monitoreo-aulas-insumos-reglas"');
     expect(html).toContain('data-qa-geometry-group="aulas-insumos-reglas"');
-    for (const pieza of ["EJE", "CRITERIO", "AULA", "Encuesta efectiva", "Duración sospechosa", "Lo que no cuenta, por facultad"]) {
+    for (const pieza of ["EJE", "CRITERIO", "AULA", "Encuesta efectiva", "Umbrales de calidad", "Lo que no cuenta, por facultad"]) {
       expect(html).toContain(pieza);
     }
   });

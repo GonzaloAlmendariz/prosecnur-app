@@ -60,7 +60,7 @@ describe("Insumos › Reglas", () => {
     const html = renderToStaticMarkup(
       <ReglasVista config={config} borrador={borradorDeReglas(config)} cruces={null} onCambiar={() => {}} onGuardar={() => {}} guardando={false} />,
     );
-    expect(html).toContain("Llave de cruce");
+    expect(html).toContain("Cruce por código personal");
     expect(html).toContain("Qué cuenta como efectiva");
     expect(html).toContain("Alertas");
     expect(html).toContain("pulso-alert");

@@ -124,9 +124,12 @@ function filaDelLibro(dashboard: MonitoreoAulasDashboard | null): FilaDeFuente |
     trae: "agenda, partes de campo y control",
     volumen: unidades ? `${fmt(unidades)} cursos-horario` : "—",
     lectura: fechaCorta(libro.importado_en),
-    estado: faltan
-      ? { texto: faltan === 1 ? "Falta 1 hoja" : `Faltan ${fmt(faltan)} hojas`, tono: "riesgo" }
-      : { texto: "Completo", tono: "ok" },
+    // Un solo estado (A3 del mapa): "Completo" al lado de "Sin leer" se contradecía cuando el libro no se importó.
+    estado: !libro.importado_en
+      ? { texto: "Sin leer", tono: "aviso" }
+      : faltan
+        ? { texto: faltan === 1 ? "Falta 1 hoja" : `Faltan ${fmt(faltan)} hojas`, tono: "riesgo" }
+        : { texto: "Completo", tono: "ok" },
     condicional: false,
   };
 }

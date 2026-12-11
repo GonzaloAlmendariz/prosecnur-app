@@ -49,17 +49,23 @@ describe("Modelo › Ventana de campo", () => {
 
   it("dibuja la línea de tiempo con fechas legibles, sin claves técnicas, y el editor debajo", () => {
     const html = renderToStaticMarkup(<VentanaDeCampo modelo={construirVentana(actores, diarioGeneral, diarioPorPublico, [])} editorDelPlan={<p>Editor del plan</p>} />);
-    expect(html).toContain("Plan de campo");
+    expect(html).toContain("Fases del plan");
     expect(html).toContain("Sin fases con fechas");
-    expect(html).toContain("Sin respuestas");
+    expect(html).not.toContain("Días con efectivas");
     expect(html).toContain("Editor del plan");
     expect(html).not.toMatch(/strategy_phases|daily_actor|2026-10-01/);
   });
 
-  it("sin respuestas con fecha avisa con el vacío del sistema, dentro de su tarjeta", () => {
+  it("sin fases con fechas avisa con el vacío del sistema, dentro de su tarjeta", () => {
     const html = renderToStaticMarkup(<VentanaDeCampo modelo={construirVentana([], [], [], [])} />);
     expect(html).toContain("pulso-estado-vacio");
     expect(html).toContain("acr-av-panel");
-    expect(html).toContain("todavía no trae respuestas con fecha");
+    expect(html).toContain("Sin fases con fechas");
+  });
+
+  it("con fases dibuja una fila por fase con sus fechas, sin la ventana observada", () => {
+    const html = renderToStaticMarkup(<VentanaDeCampo modelo={construirVentana(actores, diarioGeneral, diarioPorPublico, [fase({ start_date: "2026-09-28", end_date: "2026-10-15" })])} />);
+    expect(html).toContain("Fase 1");
+    expect(html).not.toContain("Docentes");
   });
 });

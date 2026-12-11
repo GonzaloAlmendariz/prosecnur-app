@@ -17,13 +17,15 @@ const fuente = fs.readFileSync(
 
 describe("el selector de secciones dice qué falta", () => {
   it("cada paso se declara hecho por su propia evidencia", () => {
-    // No por la sección visitada: entrar en Paquetes no genera materiales.
-    expect(fuente).toContain("origen: Boolean(state?.plan?.units?.length)");
-    // Accesos: cada aula de la base con acceso, con la comprobación compartida de coberturaDeAccesos.ts (M43).
-    expect(fuente).toMatch(/accesos: \(\(\) => \{[\s\S]*?unidadesConAcceso\(state\?\.deployment\)[\s\S]*?base\.every/);
-    expect(fuente).toContain("material: Boolean(state?.artifact_receipts?.length)");
+    // No por la sección visitada: entrar en Paquetes no genera materiales (ADR 0161: cinco etapas).
+    // Preparación: la lista y cada aula de la base con acceso, con la comprobación compartida de coberturaDeAccesos.ts (M43).
+    expect(fuente).toMatch(/const accesosListos = \(\(\) => \{[\s\S]*?unidadesConAcceso\(state\?\.deployment\)[\s\S]*?base\.every/);
+    expect(fuente).toContain("preparacion: Boolean(state?.plan?.units?.length) && accesosListos");
     expect(fuente).toContain("revision: Boolean(state?.artifact_receipts?.length)");
-    expect(fuente).toContain("entrega: Boolean(payload?.handoff ?? state?.deployment?.handoff)");
+    expect(fuente).toContain("salida: Boolean(state?.artifact_receipts?.length)");
+    // Seguimiento dura lo que dura el campo: no se da por hecho.
+    expect(fuente).toContain("seguimiento: false");
+    expect(fuente).toContain("cierre: Boolean(payload?.handoff ?? state?.deployment?.handoff)");
   });
 
   it("el avance va como marca no numérica del rail compartido", () => {

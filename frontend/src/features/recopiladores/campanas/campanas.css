@@ -1002,3 +1002,15 @@
   padding-inline: var(--pulso-space-4);
   text-align: center;
 }
+
+/* Nueva campaña en un estudio multiactor: de dónde salen los tipos ofrecidos (ADR 0161 §3). */
+.rec-nueva-canales {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  margin: var(--pulso-space-2) 0 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+}

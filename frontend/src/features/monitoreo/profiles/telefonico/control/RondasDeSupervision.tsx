@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ExternalLink, Loader2, Plus, RefreshCw, Save, Upload } from "../../../../../vendor/lucide-react";
+import { Check, Loader2, Plus, RefreshCw, Save, Upload } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { apiSupervisionLeerResultados, apiSupervisionNuevaRonda, type RondaDeSupervisionApi } from "../../../../../api/monitoreoTelefonico";
 import type { MonitoreoState } from "../../../../../api/client";
@@ -68,6 +68,7 @@ export function RondasDeSupervision({
   onGuardada,
   hojaConectada = false,
   avisos = [],
+  onIrAFuentes,
 }: {
   rondas: readonly FilaDeRonda[];
   actual: number | null;
@@ -85,6 +86,8 @@ export function RondasDeSupervision({
   hojaConectada?: boolean;
   /** Avisos de la hoja (una ronda publicada cuya pestaña se borró). */
   avisos?: readonly string[];
+  /** Lleva a Insumos › Fuentes para conectar la hoja de supervisión. */
+  onIrAFuentes?: () => void;
 }) {
   const [envio, setEnvio] = useState<{ guardando: boolean; error: string }>({ guardando: false, error: "" });
   const [lectura, setLectura] = useState<{ leyendo: boolean; recibo: string; avisos: readonly string[] | null }>({ leyendo: false, recibo: "", avisos: null });
@@ -95,6 +98,7 @@ export function RondasDeSupervision({
   // motor responde E_MONITOREO_SUPERVISION_SIN_NUEVAS. El botón se apaga y dice por qué.
   const sinNuevas = !sinGuardar && nuevas === 0 && !pendientes && rondas.some((ronda) => ronda.guardada);
   const motivoId = "mon-sup-rondas-motivo";
+  const rondaElegida = rondas.find((ronda) => ronda.numero === actual) ?? rondas[rondas.length - 1] ?? null;
 
   const leerResultados = async () => {
     setLectura({ leyendo: true, recibo: "", avisos: lectura.avisos });
@@ -201,17 +205,59 @@ export function RondasDeSupervision({
               </button>
               {/* ADR 0125 A3: la base de supervisión la arma Material por lote, en su
                   propio documento; Monitoreo lee los resultados de ahí. */}
-              {ronda.guardada && !ronda.publicadaEn ? (
-                <Link className="mon-insumos-boton" to={`/material-campo?modo=supervision&campana=supervision.ronda-${ronda.numero}`}>
-                  <ExternalLink size={13} /> Armar la base en Material
-                </Link>
-              ) : null}
+              {/* El enlace a Material vive en los pasos de la ronda (abajo), no se repite aquí. */}
             </li>
           ))}
         </ul>
       ) : (
         <EstadoVacio icono={<RefreshCw size={15} />} titulo="Todavía no hay rondas" descripcion={`La primera sale de todas las efectivas; la Ronda ${n(proxima)} se genera con "Nueva ronda".`} />
       )}
+      {rondaElegida ? (
+        <PasosDeLaRonda ronda={rondaElegida} hojaConectada={hojaConectada} onIrAFuentes={onIrAFuentes} />
+      ) : null}
     </section>
+  );
+}
+
+/**
+ * La supervisión pasa por tres lugares: la ronda se crea aquí, su base se arma en
+ * Material de campo y la hoja con los resultados se conecta en Fuentes. Los pasos
+ * de la ronda elegida, con su estado y el enlace al lugar donde se hace cada uno
+ * (decisión de Gonzalo, 2026-12-10).
+ */
+function PasosDeLaRonda({ ronda, hojaConectada, onIrAFuentes }: { ronda: FilaDeRonda; hojaConectada: boolean; onIrAFuentes?: () => void }) {
+  const pasos: Array<{ clave: string; hecho: boolean; texto: string; accion: ReactNode }> = [
+    { clave: "guardada", hecho: ronda.guardada, texto: "Ronda guardada en Monitoreo", accion: null },
+    {
+      clave: "base",
+      hecho: Boolean(ronda.publicadaEn),
+      texto: ronda.publicadaEn ? `Base armada en Material (pestaña "${ronda.publicadaEn}")` : "Armar la base de llamadas en Material de campo",
+      accion: ronda.guardada && !ronda.publicadaEn ? (
+        <Link className="mon-sup-enlace" to={`/material-campo?modo=supervision&campana=supervision.ronda-${ronda.numero}`}>Ir a Material</Link>
+      ) : null,
+    },
+    {
+      clave: "hoja",
+      hecho: hojaConectada,
+      texto: hojaConectada ? "Hoja de supervisión conectada" : "Conectar la hoja de supervisión en Insumos › Fuentes",
+      accion: !hojaConectada && onIrAFuentes ? <button type="button" className="mon-sup-enlace" onClick={onIrAFuentes}>Ir a Fuentes</button> : null,
+    },
+    {
+      clave: "resultados",
+      hecho: ronda.lectura === "leida",
+      texto: ronda.lectura === "leida" ? "Resultados leídos de la hoja" : "Resultados de la hoja sin leer",
+      accion: null,
+    },
+  ];
+  return (
+    <ol className="mon-sup-pasos" aria-label={`Pasos de la Ronda ${n(ronda.numero)}`}>
+      {pasos.map((paso, indice) => (
+        <li key={paso.clave} className={paso.hecho ? "is-hecho" : undefined}>
+          <span className="mon-sup-pasos-marca" aria-hidden="true">{paso.hecho ? <Check size={12} /> : indice + 1}</span>
+          <span>{paso.texto}</span>
+          {paso.accion}
+        </li>
+      ))}
+    </ol>
   );
 }

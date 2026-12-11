@@ -36,7 +36,7 @@ function haceDias(dias: number | null) {
   return dias === 0 ? "hoy" : dias === 1 ? "ayer" : `hace ${formatoConteo(dias)} días`;
 }
 
-const HOJA_SIN_ENVIO = "Efectivas en la hoja sin envío efectivo en la plataforma";
+const HOJA_SIN_ENVIO = "Status Efectivo en la hoja sin envío efectivo en la plataforma";
 const ENVIO_SIN_HOJA = "Envíos efectivos en la plataforma que la hoja no marca efectivos";
 const CORTAS = "Envíos efectivos de menos del umbral del estudio que hizo en la plataforma; el detalle está en Control › Calidad";
 const CONTACTO = "Llamados en que se habló con la persona: efectiva, rechazo, volver a llamar o informante no disponible";
@@ -307,7 +307,7 @@ function FichaDelOperador({ operador, modelo, sinBarrer, sinBarrerDisponible }: 
           <b>Hoja frente a la plataforma</b>
         </header>
         <dl className="mon-equipo-datos">
-          <div className={operador.hojaSinEnvio ? "is-alerta" : undefined}><dt>Efectivas en la hoja sin envío</dt><dd>{n(operador.hojaSinEnvio)}</dd></div>
+          <div className={operador.hojaSinEnvio ? "is-alerta" : undefined}><dt>Status Efectivo sin envío</dt><dd>{n(operador.hojaSinEnvio)}</dd></div>
           <div className={operador.envioSinHoja ? "is-desactualizada" : undefined}><dt>Envíos sin marcar en la hoja</dt><dd>{n(operador.envioSinHoja)}</dd></div>
         </dl>
       </section>

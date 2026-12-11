@@ -74,7 +74,7 @@ export function BandejaDeEntrada({ campaignId, sendId = null, remitente: dado, c
           </div>
           {!remitente ? (
             <div className="rec-bandeja-falta">
-              <p className="rec-bandeja-nota">El nombre del remitente se escribe en Entrega, Envío por Mailchimp, paso Remitente.</p>
+              <p className="rec-bandeja-nota">El nombre del remitente se escribe en Salida a campo, Envío por Mailchimp, paso Remitente.</p>
               {conEnlace ? <IrA href={hrefDeAudiencia(campaignId)} llegada={{ pasoDeLaRuta: "remitente" }}>Completar el remitente</IrA> : null}
             </div>
           ) : null}

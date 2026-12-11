@@ -143,24 +143,29 @@ function MetasTabImpl({
         </BloqueDeMonitoreo>
 
         <ul className="mon-mod-fases" data-qa-geometry-group="territorial-modelo-fases" data-qa-geometry-contract="equal">
-          {fases.map((fase) => (
-            <li key={fase.fase} className={`mon-mod-panel mon-mod-fase${fase.activa ? " is-activa" : ""}`}>
-              <strong>{fase.nombre}{fase.activa ? <EstadoChip label="Activa" tone="success" /> : null}</strong>
-              {fase.cifras.length ? (
-                <dl className="mon-mod-parametros mon-mod-fase-cifras" data-qa-geometry-group={`territorial-modelo-fase-${fase.fase}`} data-qa-geometry-contract="equal">
-                  {fase.cifras.map((cifra) => (
-                    <div key={cifra.clave} data-qa-geometry-member={cifra.clave}>
-                      <dt>{cifra.rotulo}</dt>
-                      <dd className={cifra.ayuda ? "tiene-ayuda" : undefined} title={cifra.ayuda}>{cifra.valor}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <span>{fase.detalle}</span>
-              )}
-              {fase.fecha ? <small>Última lectura {fase.fecha}</small> : null}
-            </li>
-          ))}
+          {fases.map((fase) => {
+            // El Modelo declara (decisión del 10-12): meta e inicio de la fase. Las respuestas que trae cada fase
+            // y su última lectura se leen en Avance e Insumos › Fuentes.
+            const declaradas = fase.cifras.filter((cifra) => cifra.clave !== "corte" && cifra.clave !== "respuestas");
+            const conectada = fase.cifras.length > 0;
+            return (
+              <li key={fase.fase} className={`mon-mod-panel mon-mod-fase${fase.activa ? " is-activa" : ""}`}>
+                <strong>{fase.nombre}{fase.activa ? <EstadoChip label="Activa" tone="success" /> : null}</strong>
+                {declaradas.length ? (
+                  <dl className="mon-mod-parametros mon-mod-fase-cifras" data-qa-geometry-group={`territorial-modelo-fase-${fase.fase}`} data-qa-geometry-contract="equal">
+                    {declaradas.map((cifra) => (
+                      <div key={cifra.clave} data-qa-geometry-member={cifra.clave}>
+                        <dt>{cifra.rotulo}</dt>
+                        <dd className={cifra.ayuda ? "tiene-ayuda" : undefined} title={cifra.ayuda}>{cifra.valor}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <span>{conectada ? "Formulario conectado, sin meta ni inicio declarados" : fase.detalle}</span>
+                )}
+              </li>
+            );
+          })}
         </ul>
 
         <BloqueDeMonitoreo

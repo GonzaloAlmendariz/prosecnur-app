@@ -63,7 +63,7 @@ function Banda({ modelo }: { modelo: ModeloOcurrencias }) {
       <header className="mon-ocu-cabecera"><RotuloDePestana /></header>
       <dl className="mon-ocu-cifras" data-qa-geometry-group="territorial-ocurrencias-cifras" data-qa-geometry-contract="equal">
         <div><dt>Intentos</dt><dd><CifraQueCuenta valor={modelo.intentos} formato={fmt} /></dd></div>
-        <div><dt>Efectivas declaradas</dt><dd><CifraQueCuenta valor={modelo.efectivas} formato={fmt} /></dd></div>
+        <div><dt>Logradas según campo</dt><dd><CifraQueCuenta valor={modelo.efectivas} formato={fmt} /></dd></div>
         <div><dt>Tasa</dt><dd><CifraQueCuenta valor={modelo.tasa} /></dd></div>
         <div><dt>No efectivas</dt><dd><CifraQueCuenta valor={modelo.noEfectivas} formato={fmt} /></dd></div>
       </dl>
@@ -104,7 +104,7 @@ function PorDistrito({ modelo }: { modelo: ModeloOcurrencias }) {
               <th scope="col">Distrito</th>
               <th scope="col" className="is-num">Intentos</th>
               <th scope="col" className="is-num">UMP con parte</th>
-              <th scope="col" className="is-num">Efectivas declaradas</th>
+              <th scope="col" className="is-num">Logradas según campo</th>
               {modelo.columnas.map((columna) => {
                 const tono = Math.max(0, modelo.motivos.findIndex((motivo) => motivo.clave === columna.clave)) % 6;
                 return (
@@ -166,7 +166,7 @@ function PorDia({ modelo }: { modelo: ModeloOcurrencias }) {
       </div>
       <span className="mon-ocu-leyenda">
         <span className="is-intentos">Intentos</span>
-        <span className="is-efectivas">Efectivas declaradas</span>
+        <span className="is-efectivas">Logradas según campo</span>
       </span>
     </BloqueDeMonitoreo>
   );
@@ -201,7 +201,7 @@ function TasaPorUmp({ modelo }: { modelo: ModeloOcurrencias }) {
 
 export const OcurrenciasTab = memo(OcurrenciasTabImpl);
 
-const CIFRAS_DE_LA_BANDA = ["Intentos", "Efectivas declaradas", "Tasa", "No efectivas"];
+const CIFRAS_DE_LA_BANDA = ["Intentos", "Logradas según campo", "Tasa", "No efectivas"];
 const TRAMOS_DE_TASA = construirOcurrencias(null).tasas.map((tramo) => tramo.rotulo);
 
 /**

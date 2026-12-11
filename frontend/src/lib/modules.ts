@@ -547,44 +547,25 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     ],
     modos: [
       {
-        // ADR 0155 §1: Origen, Accesos, Material, Revisión y Entrega del prototipo
-        // aprobado. Las direcciones de antes (Unidades, Catálogo, Paquetes) se leen
-        // como alias en `features/recopiladores/navegacion.ts`; el correo es una
-        // campaña propia (ADR 0111).
+        // ADR 0161: toda campaña recorre las mismas cinco etapas (Preparación, Revisión, Salida a campo,
+        // Seguimiento y Cierre). Las direcciones de antes (Origen, Accesos, Material, Entrega y las del
+        // ADR 0155) se leen como alias en `features/recopiladores/navegacion.ts`.
         id: "aulas",
         label: "Campo en aulas",
         sections: [
           {
-            id: "origen",
-            label: "Origen",
-            icon: Database,
-            to: "/material-campo?modo=aulas&seccion=origen",
+            id: "preparacion",
+            label: "Preparación",
+            icon: ClipboardList,
+            to: "/material-campo?modo=aulas&seccion=preparacion",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "fuente", label: "Origen de la lista", icon: DatabaseZap, to: "/material-campo?modo=aulas&seccion=origen&pestana=fuente", layoutPolicy: "viewport" },
-              { id: "cursos", label: "Cursos-horario", icon: ClipboardList, to: "/material-campo?modo=aulas&seccion=origen&pestana=cursos", layoutPolicy: "viewport" },
-            ],
-          },
-          {
-            id: "accesos",
-            label: "Accesos",
-            icon: IconCollector,
-            to: "/material-campo?modo=aulas&seccion=accesos",
-            layoutPolicy: "viewport",
-            tabs: [
-              { id: "canales", label: "Canales", icon: Link2, to: "/material-campo?modo=aulas&seccion=accesos&pestana=canales", layoutPolicy: "viewport" },
-              { id: "vinculacion", label: "Vinculación", icon: Search, to: "/material-campo?modo=aulas&seccion=accesos&pestana=vinculacion", layoutPolicy: "viewport" },
-            ],
-          },
-          {
-            id: "material",
-            label: "Material",
-            icon: IconTemplate,
-            to: "/material-campo?modo=aulas&seccion=material",
-            layoutPolicy: "viewport",
-            tabs: [
-              { id: "tipos", label: "Tipos de ficha", icon: LayoutGrid, to: "/material-campo?modo=aulas&seccion=material&pestana=tipos", layoutPolicy: "viewport" },
-              { id: "editor", label: "Editor", icon: IconTemplate, to: "/material-campo?modo=aulas&seccion=material&pestana=editor", layoutPolicy: "viewport" },
+              { id: "fuente", label: "Origen de la lista", icon: DatabaseZap, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=fuente", layoutPolicy: "viewport" },
+              { id: "cursos", label: "Cursos-horario", icon: ClipboardList, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=cursos", layoutPolicy: "viewport" },
+              { id: "canales", label: "Canales", icon: Link2, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=canales", layoutPolicy: "viewport" },
+              { id: "vinculacion", label: "Vinculación", icon: Search, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=vinculacion", layoutPolicy: "viewport" },
+              { id: "tipos", label: "Tipos de ficha", icon: LayoutGrid, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=tipos", layoutPolicy: "viewport" },
+              { id: "editor", label: "Editor", icon: IconTemplate, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=editor", layoutPolicy: "viewport" },
             ],
           },
           {
@@ -595,58 +576,65 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             layoutPolicy: "viewport",
             tabs: [
               { id: "fichas", label: "Fichas del lote", icon: Eye, to: "/material-campo?modo=aulas&seccion=revision&pestana=fichas", layoutPolicy: "viewport" },
-              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=aulas&seccion=revision&pestana=paquetes", layoutPolicy: "viewport" },
             ],
           },
           {
-            id: "entrega",
-            label: "Entrega",
-            icon: CheckCircle2,
-            to: "/material-campo?modo=aulas&seccion=entrega",
+            id: "salida",
+            label: "Salida a campo",
+            icon: Send,
+            to: "/material-campo?modo=aulas&seccion=salida",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "plantillas", label: "Plantillas del equipo", icon: FileSpreadsheet, to: "/material-campo?modo=aulas&seccion=entrega&pestana=plantillas", layoutPolicy: "viewport" },
-              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=aulas&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
+              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=aulas&seccion=salida&pestana=paquetes", layoutPolicy: "viewport" },
+              { id: "plantillas", label: "Plantillas del equipo", icon: FileSpreadsheet, to: "/material-campo?modo=aulas&seccion=salida&pestana=plantillas", layoutPolicy: "viewport" },
+            ],
+          },
+          {
+            id: "seguimiento",
+            label: "Seguimiento",
+            icon: Activity,
+            to: "/material-campo?modo=aulas&seccion=seguimiento",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "fuera", label: "Aulas fuera de la muestra", icon: Users, to: "/material-campo?modo=aulas&seccion=seguimiento&pestana=fuera", layoutPolicy: "viewport" },
+            ],
+          },
+          {
+            id: "cierre",
+            label: "Cierre",
+            icon: CheckCircle2,
+            to: "/material-campo?modo=aulas&seccion=cierre",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=aulas&seccion=cierre&pestana=traspaso", layoutPolicy: "viewport" },
             ],
           },
         ],
       },
       {
-        // ADR 0118 §1 y §4: la campaña territorial lee la foto de la muestra que
-        // Hojas de ruta envió (`ump_territorial_v1`). Sin Accesos: la UMP se
-        // recorre con la hoja impresa. ADR 0155 §1: Origen, Material, Revisión y
-        // Entrega del prototipo aprobado, con pestañas propias del envío por UMP
-        // o por cuotas (`variantes`). Las direcciones de antes (Unidades,
-        // Catálogo, Paquetes) se leen como alias en
-        // `features/recopiladores/territorial/navegacionTerritorial.ts`.
+        // ADR 0118 §1 y §4: la campaña territorial lee la foto de la muestra que Hojas de ruta envió
+        // (`ump_territorial_v1`), con pestañas propias del envío por UMP o por cuotas (`variantes`).
+        // ADR 0161: las cinco etapas; Seguimiento solo existe por UMP (reemplazos puntuales). Las
+        // direcciones de antes se leen como alias en `territorial/navegacionTerritorial.ts`.
         id: "territorial",
         label: "Territorial",
         sections: [
           {
-            id: "origen",
-            label: "Origen",
-            icon: Database,
-            to: "/material-campo?modo=territorial&seccion=origen",
+            id: "preparacion",
+            label: "Preparación",
+            icon: ClipboardList,
+            to: "/material-campo?modo=territorial&seccion=preparacion",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "manzanas", label: "Origen de la muestra", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=origen&pestana=manzanas", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "zonas", label: "Zonas y cuotas", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=origen&pestana=zonas", layoutPolicy: "viewport", variantes: ["cuotas"] },
-            ],
-          },
-          {
-            id: "material",
-            label: "Material",
-            icon: IconTemplate,
-            to: "/material-campo?modo=territorial&seccion=material",
-            layoutPolicy: "viewport",
-            tabs: [
-              { id: "ficha", label: "Ficha por UMP", icon: FileText, to: "/material-campo?modo=territorial&seccion=material&pestana=ficha", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "zona", label: "Hoja de zona", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=material&pestana=zona", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "ruteo", label: "Hoja de ruteo", icon: Route, to: "/material-campo?modo=territorial&seccion=material&pestana=ruteo", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=material&pestana=consolidados", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "conteo", label: "Hoja de conteo por zona", icon: Table2, to: "/material-campo?modo=territorial&seccion=material&pestana=conteo", layoutPolicy: "viewport", variantes: ["cuotas"] },
-              { id: "codigos", label: "Códigos de resultado", icon: ListChecks, to: "/material-campo?modo=territorial&seccion=material&pestana=codigos", layoutPolicy: "viewport" },
-              { id: "credenciales", label: "Credenciales y carta", icon: ContactRound, to: "/material-campo?modo=territorial&seccion=material&pestana=credenciales", layoutPolicy: "viewport" },
+              { id: "manzanas", label: "Origen de la muestra", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=manzanas", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "zonas", label: "Zonas y cuotas", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zonas", layoutPolicy: "viewport", variantes: ["cuotas"] },
+              { id: "ficha", label: "Ficha por UMP", icon: FileText, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ficha", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "zona", label: "Hoja de zona", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zona", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "ruteo", label: "Hoja de ruteo", icon: Route, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ruteo", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=consolidados", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "conteo", label: "Hoja de conteo por zona", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=conteo", layoutPolicy: "viewport", variantes: ["cuotas"] },
+              { id: "codigos", label: "Códigos de resultado", icon: ListChecks, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=codigos", layoutPolicy: "viewport" },
+              { id: "credenciales", label: "Credenciales y carta", icon: ContactRound, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=credenciales", layoutPolicy: "viewport" },
             ],
           },
           {
@@ -660,74 +648,99 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             ],
           },
           {
-            id: "entrega",
-            label: "Entrega",
-            icon: CheckCircle2,
-            to: "/material-campo?modo=territorial&seccion=entrega",
+            id: "salida",
+            label: "Salida a campo",
+            icon: Send,
+            to: "/material-campo?modo=territorial&seccion=salida",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=territorial&seccion=entrega&pestana=paquetes", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "plan", label: "Plan de campo", icon: CalendarDays, to: "/material-campo?modo=territorial&seccion=entrega&pestana=plan", layoutPolicy: "viewport", labelsPorVariante: { cuotas: "Encuestador por zona" } },
-              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=territorial&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
+              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=territorial&seccion=salida&pestana=paquetes", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "plan", label: "Plan de campo", icon: CalendarDays, to: "/material-campo?modo=territorial&seccion=salida&pestana=plan", layoutPolicy: "viewport", labelsPorVariante: { cuotas: "Encuestador por zona" } },
+            ],
+          },
+          {
+            id: "seguimiento",
+            label: "Seguimiento",
+            icon: Activity,
+            to: "/material-campo?modo=territorial&seccion=seguimiento",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "reemplazos", label: "Reemplazos puntuales", icon: Shuffle, to: "/material-campo?modo=territorial&seccion=seguimiento&pestana=reemplazos", layoutPolicy: "viewport", variantes: ["ump"] },
+            ],
+          },
+          {
+            id: "cierre",
+            label: "Cierre",
+            icon: CheckCircle2,
+            to: "/material-campo?modo=territorial&seccion=cierre",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=territorial&seccion=cierre&pestana=traspaso", layoutPolicy: "viewport" },
             ],
           },
         ],
       },
       {
-        // P10 (etapa 4): el barrido telefónico de un listado de casos. Material
-        // guarda sólo la configuración; nombres y teléfonos viven en el archivo
-        // del operativo, que Monitoreo telefónico sigue leyendo como hoy.
-        // ADR 0155 §1: Origen, Material y Entrega del prototipo aprobado; las
-        // direcciones de antes (Casos, Barrido, Entrega › Monitoreo) se leen como
-        // alias en `features/recopiladores/telefonica/navegacionTelefonica.ts`.
+        // P10 (etapa 4): el barrido telefónico de un listado de casos. Material guarda sólo la
+        // configuración; nombres y teléfonos viven en el archivo del operativo. ADR 0161: las cinco
+        // etapas; los cortes de supervisión (ADR 0155 §2) son el Seguimiento. Las direcciones de antes se
+        // leen como alias en `telefonica/navegacionTelefonica.ts`.
         id: "telefonica",
         label: "Telefónica",
         sections: [
           {
-            id: "origen",
-            label: "Origen",
-            icon: Database,
-            to: "/material-campo?modo=telefonica&seccion=origen",
+            id: "preparacion",
+            label: "Preparación",
+            icon: ClipboardList,
+            to: "/material-campo?modo=telefonica&seccion=preparacion",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "casos", label: "Casos", icon: PhoneCall, to: "/material-campo?modo=telefonica&seccion=origen&pestana=casos", layoutPolicy: "viewport" },
-              { id: "estados", label: "Status del barrido", icon: ListChecks, to: "/material-campo?modo=telefonica&seccion=origen&pestana=estados", layoutPolicy: "viewport" },
-              { id: "operadores", label: "Operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=origen&pestana=operadores", layoutPolicy: "viewport" },
+              { id: "casos", label: "Casos", icon: PhoneCall, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=casos", layoutPolicy: "viewport" },
+              { id: "operadores", label: "Operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=operadores", layoutPolicy: "viewport" },
+              { id: "estados", label: "Status del barrido", icon: ListChecks, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=estados", layoutPolicy: "viewport" },
+              { id: "plantilla", label: "Libro de barrido", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=plantilla", layoutPolicy: "viewport" },
+              { id: "guion", label: "Guion de llamada", icon: ScrollText, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=guion", layoutPolicy: "viewport" },
             ],
           },
           {
-            id: "material",
-            label: "Material",
-            icon: IconTemplate,
-            to: "/material-campo?modo=telefonica&seccion=material",
+            id: "revision",
+            label: "Revisión",
+            icon: Eye,
+            to: "/material-campo?modo=telefonica&seccion=revision",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "plantilla", label: "Libro de barrido", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=material&pestana=plantilla", layoutPolicy: "viewport" },
-              { id: "guion", label: "Guion de llamada", icon: ScrollText, to: "/material-campo?modo=telefonica&seccion=material&pestana=guion", layoutPolicy: "viewport" },
+              { id: "comprobaciones", label: "Comprobaciones", icon: ListChecks, to: "/material-campo?modo=telefonica&seccion=revision&pestana=comprobaciones", layoutPolicy: "viewport" },
             ],
           },
           {
-            id: "entrega",
-            label: "Entrega",
+            id: "salida",
+            label: "Salida a campo",
+            icon: Send,
+            to: "/material-campo?modo=telefonica&seccion=salida",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "asignacion", label: "Asignación a operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=salida&pestana=asignacion", layoutPolicy: "viewport" },
+            ],
+          },
+          {
+            id: "seguimiento",
+            label: "Seguimiento",
+            icon: Activity,
+            to: "/material-campo?modo=telefonica&seccion=seguimiento",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "cortes", label: "Cortes de supervisión", icon: CalendarDays, to: "/material-campo?modo=telefonica&seccion=seguimiento&pestana=cortes", layoutPolicy: "viewport" },
+              { id: "columnas", label: "Base del supervisor", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=seguimiento&pestana=columnas", layoutPolicy: "viewport" },
+            ],
+          },
+          {
+            id: "cierre",
+            label: "Cierre",
             icon: CheckCircle2,
-            to: "/material-campo?modo=telefonica&seccion=entrega",
+            to: "/material-campo?modo=telefonica&seccion=cierre",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "asignacion", label: "Asignación a operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=entrega&pestana=asignacion", layoutPolicy: "viewport" },
-              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=telefonica&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
-            ],
-          },
-          {
-            // ADR 0155 §2 (etapa 6): Material define los cortes fechados y arma la base del
-            // supervisor; Monitoreo elige los casos de cada corte.
-            id: "supervision",
-            label: "Supervisión",
-            icon: ClipboardCheck,
-            to: "/material-campo?modo=telefonica&seccion=supervision",
-            layoutPolicy: "viewport",
-            tabs: [
-              { id: "cortes", label: "Cortes de supervisión", icon: CalendarDays, to: "/material-campo?modo=telefonica&seccion=supervision&pestana=cortes", layoutPolicy: "viewport" },
-              { id: "columnas", label: "Base del supervisor", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=supervision&pestana=columnas", layoutPolicy: "viewport" },
+              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=telefonica&seccion=cierre&pestana=traspaso", layoutPolicy: "viewport" },
             ],
           },
         ],
@@ -761,32 +774,22 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
         ],
       },
       {
-        // El correo de una campaña, con identidad, destinatarios, plataforma,
-        // envíos, revisión e importar como paneles (ADR 0111 §3), y el
-        // seguimiento de todas las campañas de Mailchimp del estudio.
+        // El correo de una campaña (ADR 0111 §3) en las cinco etapas del ADR 0161. Seguimiento obra sobre todas
+        // las campañas de Mailchimp del estudio; sin `campana` en la dirección es el seguimiento de la lista.
         id: "correo",
         label: "Correo",
         sections: [
-          // ADR 0155 §1: Origen, Material, Revisión y Entrega, las secciones de una campaña de correo.
           {
-            id: "origen",
-            label: "Origen",
-            icon: Database,
-            to: "/material-campo?modo=correo&seccion=origen",
+            id: "preparacion",
+            label: "Preparación",
+            icon: ClipboardList,
+            to: "/material-campo?modo=correo&seccion=preparacion",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "contactos", label: "Contactos", icon: Users, to: "/material-campo?modo=correo&seccion=origen&pestana=contactos", layoutPolicy: "viewport" },
-              { id: "reglas", label: "Reglas", icon: ListChecks, to: "/material-campo?modo=correo&seccion=origen&pestana=reglas", layoutPolicy: "viewport" },
-            ],
-          },
-          {
-            id: "material",
-            label: "Material",
-            icon: IconTemplate,
-            to: "/material-campo?modo=correo&seccion=material",
-            layoutPolicy: "viewport",
-            tabs: [
-              { id: "editor", label: "Editor", icon: Mail, to: "/material-campo?modo=correo&seccion=material&pestana=editor", layoutPolicy: "viewport" },
+              { id: "contactos", label: "Contactos", icon: Users, to: "/material-campo?modo=correo&seccion=preparacion&pestana=contactos", layoutPolicy: "viewport" },
+              { id: "reglas", label: "Reglas", icon: ListChecks, to: "/material-campo?modo=correo&seccion=preparacion&pestana=reglas", layoutPolicy: "viewport" },
+              { id: "editor", label: "Editor", icon: Mail, to: "/material-campo?modo=correo&seccion=preparacion&pestana=editor", layoutPolicy: "viewport" },
+              { id: "calendario", label: "Envíos", icon: CalendarDays, to: "/material-campo?modo=correo&seccion=preparacion&pestana=calendario", layoutPolicy: "viewport" },
             ],
           },
           {
@@ -801,33 +804,39 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             ],
           },
           {
-            id: "entrega",
-            label: "Entrega",
-            icon: CheckCircle2,
-            to: "/material-campo?modo=correo&seccion=entrega",
+            id: "salida",
+            label: "Salida a campo",
+            icon: Send,
+            to: "/material-campo?modo=correo&seccion=salida",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "cronograma", label: "Cronograma del estudio", icon: Table2, to: "/material-campo?modo=correo&seccion=entrega&pestana=cronograma", layoutPolicy: "viewport" },
-              { id: "calendario", label: "Calendario de envíos", icon: CalendarDays, to: "/material-campo?modo=correo&seccion=entrega&pestana=calendario", layoutPolicy: "viewport" },
-              { id: "mailchimp", label: "Envío por Mailchimp", icon: Send, to: "/material-campo?modo=correo&seccion=entrega&pestana=mailchimp", layoutPolicy: "viewport" },
-              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=correo&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
+              { id: "mailchimp", label: "Envío por Mailchimp", icon: Send, to: "/material-campo?modo=correo&seccion=salida&pestana=mailchimp", layoutPolicy: "viewport" },
             ],
           },
           {
-            // Operaciones del estudio entero sobre todas sus campañas de Mailchimp a la vez
-            // (una por público): quién respondió, el flujo de respuesta, la prueba de horarios A/B y el correo personal.
-            // No es de una campaña: su dirección no lleva `campana`.
             id: "seguimiento",
             label: "Seguimiento",
             icon: Activity,
             to: "/material-campo?modo=correo&seccion=seguimiento",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "respondieron", label: "Respuestas", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron", layoutPolicy: "viewport" },
+              // Las cuatro obran sobre todas las campañas de Mailchimp del estudio (una por público): dentro de una
+              // campaña conservan su barra; sin `campana`, son el "Seguimiento de correos" de la lista.
+              { id: "respondieron", label: "Quién respondió", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron", layoutPolicy: "viewport" },
               // Flujo de respuesta: por dónde y cuándo responden después de cada envío (medición de envíos, 20 nov 2026).
               { id: "flujo", label: "Flujo de respuesta", icon: TrendingUp, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=flujo", layoutPolicy: "viewport" },
               { id: "horarios", label: "Prueba de horarios", icon: Clock, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=horarios", layoutPolicy: "viewport" },
               { id: "correo-personal", label: "Correo personal", icon: Contact, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=correo-personal", layoutPolicy: "viewport" },
+            ],
+          },
+          {
+            id: "cierre",
+            label: "Cierre",
+            icon: CheckCircle2,
+            to: "/material-campo?modo=correo&seccion=cierre",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=correo&seccion=cierre&pestana=traspaso", layoutPolicy: "viewport" },
             ],
           },
         ],

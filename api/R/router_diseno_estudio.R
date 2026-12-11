@@ -386,7 +386,7 @@
   has_codif <- .diseno_has_content(s$codif_por_base) || .diseno_bool(s$codif_aplicado)
   has_analitica <- any(vapply(c(
     "analitica_prep_ok", "analitica_codebook_ok", "analitica_frecuencias_ok",
-    "analitica_cruces_ok", "analitica_spss_ok", "analitica_enumeradores_ok",
+    "analitica_cruces_ok", "analitica_spss_ok",
     "analitica_dim_ok", "analitica_multibase_ok", "analitica_panel_ok",
     "analitica_ficha_tecnica_ok", "analitica_bases_data_ok",
     "analitica_bases_instrumento_ok", "analitica_bases_sav_ok",

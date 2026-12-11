@@ -1,0 +1,162 @@
+/* Material de campo › Canales por público. Solo tokens de app/. */
+
+.rec-canales {
+  display: grid;
+  gap: var(--pulso-space-3);
+}
+
+.rec-canales-nota {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+}
+
+.rec-canales-nota.is-error,
+.rec-canales-estado.is-error {
+  color: var(--pulso-danger-fg);
+}
+
+.rec-canales-nota svg,
+.rec-canales-estado svg { vertical-align: -2px; }
+
+.rec-canales-estado {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-canales-publicos {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-canales-publico {
+  display: grid;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+.rec-canales-publico.is-foco {
+  border-color: var(--pulso-module-fieldkit-border);
+  box-shadow: 0 0 0 3px var(--pulso-module-fieldkit-soft);
+}
+
+/* Cabecera del público: nombre y cuántas rondas a la izquierda, sumar ronda a la derecha, en una línea. */
+.rec-canales-publico-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  min-width: 0;
+}
+
+.rec-canales-publico-nombre {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.rec-canales-publico-cabeza b {
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-canales-publico-cabeza small {
+  flex: none;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Las rondas en el orden en que se abren, todas del mismo ancho y en columnas parejas: si no caben en una fila,
+   la siguiente empieza alineada bajo la primera. El número de ronda dice el orden. */
+.rec-canales-rondas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 148px);
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-canales-ronda {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 44px;
+  padding: 4px 4px 4px 6px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+}
+
+.rec-canales-ronda .rec-canales-texto { flex: 1; min-width: 0; }
+
+.rec-canales-icono {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+}
+
+.rec-canales-ronda.is-telefonico .rec-canales-icono {
+  background: var(--pulso-info-bg);
+  color: var(--pulso-info-fg);
+}
+
+.rec-canales-ronda.is-presencial .rec-canales-icono {
+  background: var(--pulso-success-bg);
+  color: var(--pulso-success-fg);
+}
+
+.rec-canales-texto {
+  display: grid;
+  line-height: 1.2;
+}
+
+.rec-canales-texto small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-canales-texto b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  white-space: nowrap;
+}
+
+.rec-canales-vacio {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+}
+
+/* Sumar ronda: tres botones del kit separados, con el ícono de su canal. */
+.rec-canales-sumar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.rec-canales-sumar-rotulo {
+  margin-right: var(--pulso-space-1);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}

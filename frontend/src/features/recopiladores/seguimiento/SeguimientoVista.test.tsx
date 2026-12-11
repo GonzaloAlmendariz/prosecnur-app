@@ -179,12 +179,12 @@ describe("Quién respondió", () => {
     expect(html).not.toContain("Actualizar todas las campañas");
   });
 
-  it("campañas sin contactos: lo dice y lleva a importar la lista en Personas", () => {
+  it("campañas sin contactos: lo dice y lleva a importar la lista en Contactos", () => {
     const e = estado(2);
     const sin = { ...e, campanas: e.campanas.map((c) => ({ ...c, contactos: false })) };
     const html = pintar(<QuienRespondio />, sin);
     expect(texto(html)).toContain("Ninguna campaña tiene contactos");
-    expect(html).toContain("seccion=material&amp;pestana=editor&amp;panel=correo-destinatarios");
+    expect(html).toContain("seccion=preparacion&amp;pestana=contactos");
     expect(texto(html)).toContain("Importar la lista");
   });
 
@@ -302,7 +302,7 @@ describe("Prueba de horarios", () => {
     useSeguimientoStore.setState({ estado: e, carga: "lista", opciones: OPCIONES });
     const html = renderToStaticMarkup(<MemoryRouter><PruebaDeHorarios /></MemoryRouter>);
     expect(texto(html)).toContain("El plan no tiene recordatorios");
-    expect(html).toMatch(/href="\/material-campo\?modo=correo&amp;campana=correo\.c1&amp;seccion=material&amp;pestana=editor&amp;panel=correo-envios"/);
+    expect(html).toMatch(/href="\/material-campo\?modo=correo&amp;campana=correo\.c1&amp;seccion=preparacion&amp;pestana=editor&amp;panel=correo-envios"/);
   });
 });
 
@@ -323,7 +323,7 @@ describe("Correo personal", () => {
     const sinColumnas = estado(1, {}, { campanas: [{ campaign_id: "c1", publico: "Público 1", columna: "", candidatas: [] }] });
     const html = pintar(<CorreoPersonal />, sinColumnas);
     expect(texto(html)).toContain("Ninguna lista trae una columna con correos personales");
-    expect(html).toContain("panel=correo-destinatarios");
+    expect(html).toContain("pestana=contactos");
     expect(texto(html)).toContain("Importar la lista");
   });
 
@@ -371,7 +371,7 @@ describe("Flujo de respuesta", () => {
     const html = pintar(<FlujoDeRespuesta />, estado(0));
     const t = texto(html);
     expect(t).toContain("Falta la audiencia de Mailchimp");
-    expect(t).toContain("Se elige en Entrega, Envío por Mailchimp, paso Audiencia.");
+    expect(t).toContain("Se elige en Salida a campo, Envío por Mailchimp, paso Audiencia.");
     // Sin campañas de correo no hay a qué Entrega llevar; ya no apunta a Quién respondió.
     expect(html).not.toContain("pestana=respondieron");
     expect(t).toContain("Todavía no hay series");
@@ -382,7 +382,7 @@ describe("Flujo de respuesta", () => {
     // El vacío vive dentro de su caja (C3).
     expect(html.match(/data-qa-geometry-capacity="owned"/g)?.length).toBe(3);
     // Sin audiencia no se puede leer; sin campañas elegidas no se agrupa.
-    expect(html).toMatch(/disabled=""[^>]*title="Falta la audiencia de Mailchimp: se elige en Entrega, Envío por Mailchimp, paso Audiencia\."|title="Falta la audiencia de Mailchimp: se elige en Entrega, Envío por Mailchimp, paso Audiencia\."[^>]*disabled=""/);
+    expect(html).toMatch(/disabled=""[^>]*title="Falta la audiencia de Mailchimp: se elige en Salida a campo, Envío por Mailchimp, paso Audiencia\."|title="Falta la audiencia de Mailchimp: se elige en Salida a campo, Envío por Mailchimp, paso Audiencia\."[^>]*disabled=""/);
   });
 
   it("con audiencia y sin catálogo, pide leer las campañas de Mailchimp", () => {
@@ -500,7 +500,7 @@ describe("la sección entera", () => {
     expect(html).toContain('data-audit-ready="material-campo/correo/seguimiento/horarios"');
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/horarios"');
     // El rail es de íconos: el nombre de cada pestaña va en su nombre accesible.
-    expect(html).toMatch(/role="tab"[^>]*aria-label="Respuestas/);
+    expect(html).toMatch(/role="tab"[^>]*aria-label="Quién respondió/);
     expect(html.match(/role="tab"/g)?.length).toBe(4);
     // Flujo de respuesta va antes de la prueba de horarios.
     expect(html.indexOf('aria-label="Flujo de respuesta')).toBeLessThan(html.indexOf('aria-label="Prueba de horarios'));
@@ -534,18 +534,13 @@ describe("la sección entera", () => {
     expect(con).toContain('data-audit-ready="material-campo/correo/seguimiento/flujo"');
   });
 
-  it("las otras secciones vuelven a la campaña de la que se vino, cada una a su primera pestaña", () => {
-    useSeguimientoStore.setState({ estado: estado(1), carga: "lista", opciones: OPCIONES, error: "", errorOpciones: "" });
-    const html = renderToStaticMarkup(
-      <MemoryRouter initialEntries={["/material-campo?modo=correo&campana=correo.a&seccion=seguimiento&pestana=respondieron"]}>
-        <SeguimientoShell pestana="respondieron" />
-      </MemoryRouter>,
-    );
-    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.a&amp;seccion=origen&amp;pestana=contactos"');
-    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.a&amp;seccion=entrega&amp;pestana=cronograma"');
-    // Sin campaña de origen, a la lista de campañas, no a un editor cualquiera.
-    const sin = pintar(<SeguimientoShell pestana="respondieron" />, estado(1));
-    expect(sin).not.toContain('href="/material-campo?modo=correo"');
+  it("abierto desde la lista: miga Campañas / Seguimiento de correos, sin las etapas de una campaña (ADR 0161)", () => {
+    const t = texto(pintar(<SeguimientoShell pestana="respondieron" />, estado(1)));
+    expect(t).toContain("Seguimiento de correos");
+    expect(t).not.toContain("Correos del estudio");
+    const html = pintar(<SeguimientoShell pestana="respondieron" />, estado(1));
+    expect(html).not.toContain('aria-label="Etapas de la campaña de correo"');
+    expect(html).not.toContain("seccion=preparacion");
   });
 
   it("sin el estado todavía, no se declara lista", () => {

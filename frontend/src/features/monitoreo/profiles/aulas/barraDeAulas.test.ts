@@ -48,7 +48,7 @@ describe("insigniasDeAulas", () => {
     }));
     expect(insignias.control).toEqual({ valor: "8", lectura: "8 titulares por resolver" });
     expect(insignias.avance).toEqual({
-      valor: "133 %",
+      valor: "133.1 %",
       base: "3,327/2,500",
       lectura: "3,327 efectivas que cuentan de una muestra de 2,500",
     });
@@ -68,5 +68,23 @@ describe("barra de Cursos-horario mientras carga", () => {
   it("sin estado los registros dicen «—», no 0", () => {
     const barra = construirBarraDeAulas({ ...base, registros: null, hayEstado: false, cargando: true, onActualizar: vi.fn(), onRecalcular: vi.fn(), onReleerAvance: vi.fn() });
     expect(barra.indicadores?.[0]).toEqual({ etiqueta: "Registros", valor: "—" });
+  });
+
+  it("con tablero, la barra dice el eje de cuota y lo que falta, como los otros modos (A5)", () => {
+    const dashboard = {
+      avance_cuota: {
+        eje: { etiqueta: "Facultad" },
+        total: { respuestas_validas: 480, cuota: 575 },
+        facultades: [
+          { faculty: "Derecho", cuota: 300, respuestas_validas: 320, brecha: 0, avance_pct: 106.7, estado: "ok" },
+          { faculty: "Letras", cuota: 275, respuestas_validas: 160, brecha: 115, avance_pct: 58.2, estado: "ok" },
+        ],
+      },
+    } as unknown as MonitoreoAulasDashboard;
+    const barra = construirBarraDeAulas({ ...base, dashboard, onActualizar: vi.fn(), onRecalcular: vi.fn(), onReleerAvance: vi.fn() });
+    expect(barra.indicadores).toEqual([
+      { etiqueta: "Eje de cuota", valor: "Facultad" },
+      { etiqueta: "Faltan", valor: "115 de 575", tono: "falta", detalle: "480 efectivas que cuentan de una muestra de 575" },
+    ]);
   });
 });

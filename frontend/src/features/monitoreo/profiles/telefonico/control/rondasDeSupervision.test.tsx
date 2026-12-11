@@ -33,7 +33,9 @@ describe("RondasDeSupervision", () => {
     const html = lista([RONDA(1, { publicadaEn: "Ronda 1" }), RONDA(2)]);
     expect(html).toContain("Publicada en &quot;Ronda 1&quot;");
     expect(html).toContain("Guardada");
-    expect(html.match(/Armar la base en Material/g)).toHaveLength(1);
+    // Los pasos de la ronda elegida (la 2, guardada sin base) llevan a Material una sola vez.
+    expect(html.match(/Ir a Material/g)).toHaveLength(1);
+    expect(html).toContain("Armar la base de llamadas en Material de campo");
     expect(html).toContain("/material-campo?modo=supervision&amp;campana=supervision.ronda-2");
     expect(html).toContain("4 efectivas nuevas desde la última");
     expect(html).toContain('aria-pressed="true"');
@@ -44,7 +46,7 @@ describe("RondasDeSupervision", () => {
     expect(html).toContain("Guardar la Ronda 1 tal cual");
     expect(html).toContain("Ronda 1 sin guardar");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*Nueva ronda/);
-    expect(html).not.toContain("Armar la base en Material");
+    expect(html).not.toContain("Ir a Material");
   });
 
   it('sin efectivas nuevas "Nueva ronda" se apaga y dice por qué (Gonzalo, 2026-10-27)', () => {

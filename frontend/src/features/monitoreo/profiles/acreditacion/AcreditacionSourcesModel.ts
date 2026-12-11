@@ -318,7 +318,7 @@ export function buildAcreditacionPhoneSourceContract(
     // Nombra el objeto y dónde vive con el servicio real de sus fuentes; si
     // no hay fuente o vienen de varios servicios, "la plataforma".
     label: encuestaEnLaPlataforma(platformSources),
-    purpose: "Efectivas de la plataforma filtradas para comparar avance por CodPulso.",
+    purpose: "Efectivas de la plataforma filtradas para comparar avance por código personal.",
     expected: ["CodPulso", "consentimiento", "fecha", "respuesta"],
     sources: platformSources,
     ready: platformStatus === "ready",

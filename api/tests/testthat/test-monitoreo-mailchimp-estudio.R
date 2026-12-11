@@ -119,3 +119,11 @@ test_that("quien no respondió toma el token de su fila de la base cuando el uni
   # Una columna que no son los tokens de Mailchimp (otro estudio) no se usa.
   expect_identical(.mcm_rollup_con_token(rollup, data, c("otroTOK0001", "otroTOK0002")), rollup)
 })
+
+test_that("un envío que la persona declaró fuera del plan es del estudio aunque sus destinatarios no crucen", {
+  personas <- data.frame(campaign_id = "f1", token = c("X1", "X2", "X3"), stringsAsFactors = FALSE)
+  personas$llave <- .mcm_llave(personas$token)
+  actor <- rep(.MCM_FUERA, 3L)
+  expect_identical(.mcm_envios_ajenos(personas, actor, list(), hay_universo = TRUE), "f1")
+  expect_identical(.mcm_envios_ajenos(personas, actor, list(f1 = list(uso = "fuera")), hay_universo = TRUE), character(0))
+})

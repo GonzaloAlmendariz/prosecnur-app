@@ -244,7 +244,7 @@ function identityEvidence(item: MonitoreoInternalQueryCase) {
   const declaredName = cleanText(review?.declared_name);
   if (cleanText(item.primary_identity_label) || cleanText(item.primary_identity_value)) {
     return {
-      label: cleanText(item.primary_identity_label) || "Llave principal",
+      label: cleanText(item.primary_identity_label) || "Código personal",
       detail: compact([
         item.primary_identity_value,
         item.secondary_identity_value ? `${item.secondary_identity_label || "Evidencia secundaria"}: ${item.secondary_identity_value}` : "",

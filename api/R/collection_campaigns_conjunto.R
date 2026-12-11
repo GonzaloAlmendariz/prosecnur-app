@@ -284,8 +284,13 @@ collection_campaigns_conjunto <- function(sid) {
 
   # Sin registro de la app, las rondas ocupan por orden de fecha los envíos del plan (collection_campaigns_por_orden.R).
   fecha_de <- function(id) .mcamp_conj_txt((leidos$envios[[id]] %||% list())$enviado_at)
-  registrados <- names(Filter(function(r) .mcamp_conj_txt(r$uso) %in% c("envio", "grupo"), registro))
+  registrados <- names(Filter(function(r) .mcamp_conj_txt(r$uso) %in% c("envio", "grupo", "fuera"), registro))
   publicos <- lapply(publicos, .mcamp_conj_por_orden, fecha_de = fecha_de, registrados = registrados)
+  # Cada campaña de Mailchimp del público con lo que dice el plan, para conciliarla a mano (collection_campaigns_conciliar.R).
+  publicos <- lapply(publicos, function(p) {
+    p$mailchimp <- .mcamp_conj_de_mailchimp(p, leidos, registro)
+    p
+  })
 
   # Los otros canales, en el público que declaran.
   for (c in l$campaigns) {

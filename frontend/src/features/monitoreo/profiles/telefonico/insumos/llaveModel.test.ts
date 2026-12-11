@@ -5,7 +5,7 @@ import { cruceDeLlave, ejemplosDeLlave, enviosPorLlave, filtroDePrueba, llaveDec
 
 const envio = (codigo: string, llave: EnvioEfectivo["llave"]) => ({ codigo, llave } as EnvioEfectivo);
 
-describe("Insumos › Llave y filtros del telefónico", () => {
+describe("Insumos › Reglas del telefónico", () => {
   it("lee las columnas de la llave, primero la que declara la encuesta, sin repetir", () => {
     const state = {
       config: { monitoreo_profile: { key_rules: {

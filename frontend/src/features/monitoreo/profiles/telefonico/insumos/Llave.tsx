@@ -49,7 +49,7 @@ function Columnas({ titulo, columnas }: { titulo: string; columnas: string[] }) 
 }
 
 /**
- * Insumos › Llave y filtros: con qué columna cruza cada respuesta con la hoja
+ * Insumos › Reglas: con qué columna cruza cada respuesta con la hoja
  * (en lectura: hoy no se edita desde la app), cómo cruzaron las efectivas de
  * este corte, qué cuenta como efectiva (el editor de siempre) y cada efectiva
  * con su cruce. A la derecha, la encuesta conectada y lo que no cruzó tal cual.
@@ -97,11 +97,11 @@ export function LlaveYFiltros({
       <div className="mon-insumos-columna">
         {conRevision ? null : <div className="mon-llave-kobo" data-qa-geometry-member>{kobo(hayRotulo ? <RotuloDePestana /> : null)}</div>}
         {conRevision ? null : codigos}
-        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Llave de cruce" data-qa-geometry-member>
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Cruce por código personal" data-qa-geometry-member>
           {conRevision && hayRotulo ? <header className="mon-tel-rotulo-de-tarjeta"><RotuloDePestana /></header> : null}
           <div className="mon-insumos-fila">
-            <strong>Llave de cruce</strong>
-            <EstadoChip label={llave.automatica ? "Detección automática" : "Declarada en el proyecto"} tone="neutral" />
+            <strong>Cruce por código personal</strong>
+            <EstadoChip label={llave.automatica ? "Detectado por la app" : "Declarado en el proyecto"} tone="neutral" />
           </div>
           <div className="mon-llave-pares">
             <Columnas titulo="Columna en la base" columnas={llave.base} />
@@ -118,7 +118,7 @@ export function LlaveYFiltros({
               caso.
             </NotaDelModo>
           ) : null}
-          <NotaDelModo tono="neutro">Las columnas de la llave no se editan desde la app.</NotaDelModo>
+          <NotaDelModo tono="neutro">La columna de la base sale del listado conectado en Fuentes; la de las respuestas se elige en "Pregunta con el código personal".</NotaDelModo>
         </section>
 
         <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Cruce con la base" data-qa-geometry-member>
@@ -165,8 +165,8 @@ export function LlaveYFiltros({
             </li>
           </ul>
         </div>
-        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Entrevista corta" data-qa-geometry-member>
-          <div className="mon-insumos-fila"><strong>Entrevista corta</strong></div>
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Umbrales de calidad" data-qa-geometry-member>
+          <div className="mon-insumos-fila"><strong>Umbrales de calidad</strong></div>
           <UmbralDeDuracion config={state?.config} ambito="estudio" onStateChange={onStateChange} />
         </section>
         <EquivalenciasDeNombres reports={reports} state={state} onStateChange={onStateChange} />
@@ -211,9 +211,9 @@ export function LlaveYFiltros({
         <div className="mon-insumos-lateral">
           <div className="mon-llave-kobo" data-qa-geometry-member>{kobo(null)}</div>
           {codigos}
-          <section className="mon-ctl-panel mon-llave-revisar" aria-label="Por revisar en la llave" data-qa-geometry-member data-qa-geometry-capacity="owned">
+          <section className="mon-ctl-panel mon-llave-revisar" aria-label="Por revisar en el cruce" data-qa-geometry-member data-qa-geometry-capacity="owned">
             <header className="mon-insumos-cabecera">
-              <strong>Por revisar en la llave</strong>
+              <strong>Por revisar en el cruce</strong>
               <span>{porRevisar.length ? n(porRevisar.length) : ""}</span>
               <button type="button" className="mon-insumos-boton" onClick={() => onIrA("control", "respuestas")}>Respuestas</button>
             </header>

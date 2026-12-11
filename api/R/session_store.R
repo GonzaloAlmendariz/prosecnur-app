@@ -262,7 +262,7 @@ session_header <- function(req) {
 .ESTUDIO_TOPOLOGIES <- c("single", "separate", "integrated", "independent")
 .ESTUDIO_ANALITICA_STATUS_KEYS <- c(
   "analitica_prep_ok", "analitica_codebook_ok", "analitica_frecuencias_ok",
-  "analitica_cruces_ok", "analitica_spss_ok", "analitica_enumeradores_ok",
+  "analitica_cruces_ok", "analitica_spss_ok",
   "analitica_dim_ok", "analitica_multibase_ok", "analitica_panel_ok", "analitica_ficha_tecnica_ok", "analitica_bases_data_ok",
   "analitica_bases_instrumento_ok", "analitica_bases_sav_ok",
   "analitica_bases_csv_ok", "analitica_bases_xlsx_ok"
@@ -1070,7 +1070,6 @@ validacion_key_present_any <- function(s, key) {
   s$analitica_frecuencias_ok <- FALSE
   s$analitica_cruces_ok <- FALSE
   s$analitica_spss_ok <- FALSE
-  s$analitica_enumeradores_ok <- FALSE
   s$analitica_dim_ok <- FALSE
   s$analitica_multibase_ok <- FALSE
   s$analitica_panel_ok <- FALSE

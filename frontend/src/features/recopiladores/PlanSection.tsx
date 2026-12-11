@@ -371,7 +371,6 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
           la tabla porque es la pregunta con la que se abre esta pantalla: no
           «cuántas aulas hay» sino «de quién son». */}
       <ComposicionPorFacultad unidades={unidades} />
-      <AulasFueraDeMuestraPanel payload={payload} aulas={fuera} onState={onState} />
       </div>
       <Panel
         className="rec-data-card"

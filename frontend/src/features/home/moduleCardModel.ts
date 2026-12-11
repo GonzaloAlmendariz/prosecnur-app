@@ -3,7 +3,7 @@ import type { DisenoEstudioSourceState, ProjectOverview } from "../../api/client
 import type { ProsecnurModuleMeta } from "../../lib/modules";
 import { resumenDelInicio } from "../recopiladores/campanas/resumenDelInicio";
 import {
-  avanceEntero,
+  avanceDelHome,
   baseDelAvance,
   casosPorRevisar,
   corteSinLeer,
@@ -407,7 +407,7 @@ export function buildModuleCardView(
       // Corte guardado sin su lectura (H3, demo nacional): ni cero ni avance.
       const sinLeer = !regenerando && corteSinLeer(monitoring);
       const porRevisar = sinLeer ? 0 : casosPorRevisar(monitoring);
-      const avance = avanceEntero(monitoring);
+      const avance = avanceDelHome(monitoring);
       const state: ModuleStatusState = regenerando || sinLeer ? "active" : porRevisar > 0 ? "warning" : nodeState;
       const family =
         MONITOREO_FAMILY_LABEL[monitoring.family] ??
@@ -426,9 +426,8 @@ export function buildModuleCardView(
           : sinLeer
           ? { kind: "stat", value: "Por leer", label: "corte guardado" }
           : avance != null
-          // Entero y con espacio, la convención de la insignia de Avance de
-          // Monitoreo (`pctEntero`): «107 %» en los dos lados, no «106.9%» (L20).
-          ? { kind: "stat", value: `${avance} %`, label: avanceLabel }
+          // Un decimal, igual que la insignia de Avance de Monitoreo y que Avance (T8): "106.9 %" en los tres.
+          ? { kind: "stat", value: avance, label: avanceLabel }
           : monitoring.valid > 0
             ? { kind: "stat", value: formatCount(monitoring.valid), label: `encuestas ${validLabel}` }
             : monitoring.collected > 0

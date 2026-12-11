@@ -29,13 +29,13 @@ describe("Control › Personas", () => {
   it("canal y cruce solo de quienes respondieron, y el cruce bien dicho", () => {
     const egresados = personas.filter((persona) => persona.publico === "Egresados");
     expect(conRespuestaPor(egresados, "canal")).toEqual([{ rotulo: "Correo", casos: 2 }, { rotulo: "Telefónico", casos: 1 }]);
-    expect(conRespuestaPor(egresados, "comoCruzo")).toEqual([{ rotulo: "Cruzó por llave", casos: 2 }, { rotulo: "Cruzó por barrido", casos: 1 }]);
+    expect(conRespuestaPor(egresados, "comoCruzo")).toEqual([{ rotulo: "Cruzó por código personal", casos: 2 }, { rotulo: "Cruzó por barrido", casos: 1 }]);
   });
 
   it("filtra, pagina y exporta con rótulos", () => {
     expect(filtrarPersonas(personas, { publico: "Egresados", estado: "efectiva", busqueda: "telef" })).toHaveLength(1);
     expect(pagina(Array.from({ length: 120 }, (_, i) => i), 3)).toMatchObject({ actual: 3, paginas: 3 });
-    expect(csvDePersonas(personas).split("\n")[0]).toBe("\"Llave\",\"Público\",\"Estado\",\"Canal\",\"Cómo cruzó\",\"Fecha\"");
+    expect(csvDePersonas(personas).split("\n")[0]).toBe("\"Código personal\",\"Público\",\"Estado\",\"Canal\",\"Cómo cruzó\",\"Fecha\"");
   });
 
   it("la vista no muestra claves crudas", () => {

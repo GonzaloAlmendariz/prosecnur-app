@@ -293,3 +293,12 @@ describe("artículo del eje", () => {
     expect(["Nivel", "Programa", "Ciclo", "Grado"].some(esFemenino)).toBe(false);
   });
 });
+
+describe("cuota en personas enteras (A4)", () => {
+  it("redondea hacia arriba la cuota proporcional y deja las enteras como están", async () => {
+    const { personasDeCuota } = await import("./porFacultadModelo");
+    expect(personasDeCuota(65.8)).toBe(66);
+    expect(personasDeCuota(129)).toBe(129);
+    expect(personasDeCuota(102.5)).toBe(103);
+  });
+});

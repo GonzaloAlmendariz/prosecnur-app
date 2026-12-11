@@ -61,7 +61,7 @@ describe("Modelo › Metas › Manzanas", () => {
     expect(html).not.toContain("SAN MARTIN DE PORRES");
     expect(html).toContain("Fuente: Perú 2026 encuesta de hogares (Campo)");
     expect(html).not.toContain("150135-00063");
-    expect(html).toContain("En observación");
+    expect(html).not.toContain("En observación");
   });
 
   it("la insignia de la manzana es una pastilla propia, no un chip de estado estirado", () => {
@@ -75,7 +75,7 @@ describe("Modelo › Metas › Manzanas", () => {
     expect(html.match(/class="mon-mzm-cuerpo"/g)).toHaveLength(2);
     expect(html).toMatch(/<li class="mon-mzm-ump" data-abierta="true" data-elegida="true"><button[^>]*class="mon-mzm-fila"[^>]*aria-expanded="true"/);
     expect(html).toMatch(/<li class="mon-mzm-ump" data-abierta="false" data-elegida="false"><button[^>]*class="mon-mzm-fila"[^>]*aria-expanded="false"/);
-    expect(html).toContain('data-entra="llena"');
+    expect(html).not.toContain('data-entra="llena"');
   });
 
   it("la manzana elegida es el foco de la dirección", () => {

@@ -146,10 +146,20 @@ export function motivoDeNoCruce(
   }
 
   if (estadoDeRespuesta === "refusal") {
+    // Un rechazo que llega por correo trae su código en el envío: decir "sin
+    // identificarse" al lado de "Código declarado EST1356" se contradecía.
+    if (principal || auxiliar) {
+      return {
+        clave: "rechazo",
+        etiqueta: "Rechazó la encuesta",
+        queHacer: "Se sabe quién es por su código, pero un rechazo no suma al avance. Se documenta el rechazo y se cierra.",
+        prioridad,
+      };
+    }
     return {
       clave: "rechazo",
       etiqueta: "Rechazó sin identificarse",
-      queHacer: "Sin llave no se puede asignar al universo. Se documenta el rechazo y se cierra.",
+      queHacer: "Sin código personal no se puede asignar al universo. Se documenta el rechazo y se cierra.",
       prioridad,
     };
   }

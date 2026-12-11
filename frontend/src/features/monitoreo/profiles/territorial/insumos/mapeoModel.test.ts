@@ -35,7 +35,7 @@ const REPORTS = {
   source_validity: { field: "consent", field_label: "¿Acepta continuar?", values: ["1"], options: [{ value: "1", label: "Sí" }, { value: "0", label: "No" }], effective_count: 1404, non_effective_count: 289, total_responses: 1693 },
 } as unknown as MonitoreoTerritorialDashboard;
 
-describe("Insumos › Mapeo y filtro", () => {
+describe("Insumos › Reglas", () => {
   const modelo = construirMapeo(MAPEO, STATE, REPORTS);
 
   it("cada rol con su columna y si está en la base, con el motivo de la falta", () => {

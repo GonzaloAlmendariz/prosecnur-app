@@ -34,4 +34,34 @@ export const PANEL_FORMULARIOS_CONTROL: PanelDeclarado = {
   clase: "dialogo",
 };
 
-export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL] as const;
+/**
+ * Los canales de cada público por ronda (ADR 0161 §3): se declaran aquí y Monitoreo los lee.
+ * `?panel=canales-publicos&foco=<id del público>` sobre la lista de campañas.
+ */
+export const PANEL_CANALES_PUBLICOS: PanelDeclarado = {
+  id: "canales-publicos",
+  label: "Canales por público",
+  clase: "dialogo",
+};
+
+/**
+ * El calendario de envíos de correo del estudio, con el calendario académico (ADR 0161 §2): es del estudio, no de
+ * una campaña. `?panel=calendario-envios` sobre la lista; la vieja pestaña `entrega/cronograma` aterriza aquí.
+ */
+export const PANEL_CALENDARIO_ENVIOS: PanelDeclarado = {
+  id: "calendario-envios",
+  label: "Calendario de envíos",
+  clase: "dialogo",
+};
+
+/**
+ * Conciliar a mano las campañas de Mailchimp de un público con su plan (Plan del estudio).
+ * `?panel=conciliar-mailchimp&foco=<público>` sobre la lista de campañas.
+ */
+export const PANEL_CONCILIAR_MAILCHIMP: PanelDeclarado = {
+  id: "conciliar-mailchimp",
+  label: "Conciliar con Mailchimp",
+  clase: "dialogo",
+};
+
+export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS, PANEL_CONCILIAR_MAILCHIMP] as const;

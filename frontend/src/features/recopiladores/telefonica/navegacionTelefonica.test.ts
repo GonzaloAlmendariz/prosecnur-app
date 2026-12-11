@@ -14,13 +14,14 @@ function reescribe(entrada: EntradaDeCampanas) {
   return resolverVistaDeCampanas(entrada, REGISTRO).reescribir;
 }
 
-describe("Telefónica: Origen, Material, Entrega y Supervisión (ADR 0155 §1 y §2)", () => {
-  it("el manifiesto declara las secciones y pestañas del prototipo, con sus rótulos", () => {
+describe("Telefónica: las cinco etapas (ADR 0161)", () => {
+  it("el manifiesto declara las etapas y pestañas, con sus rótulos", () => {
     expect(SECCIONES_TELEFONICAS.map((s) => ({ id: s.id, label: s.label, tabs: (s.tabs ?? []).map((t) => [t.id, t.label]) }))).toEqual([
-      { id: "origen", label: "Origen", tabs: [["casos", "Casos"], ["estados", "Status del barrido"], ["operadores", "Operadores"]] },
-      { id: "material", label: "Material", tabs: [["plantilla", "Libro de barrido"], ["guion", "Guion de llamada"]] },
-      { id: "entrega", label: "Entrega", tabs: [["asignacion", "Asignación a operadores"], ["traspaso", "Traspaso a Monitoreo"]] },
-      { id: "supervision", label: "Supervisión", tabs: [["cortes", "Cortes de supervisión"], ["columnas", "Base del supervisor"]] },
+      { id: "preparacion", label: "Preparación", tabs: [["casos", "Casos"], ["operadores", "Operadores"], ["estados", "Status del barrido"], ["plantilla", "Libro de barrido"], ["guion", "Guion de llamada"]] },
+      { id: "revision", label: "Revisión", tabs: [["comprobaciones", "Comprobaciones"]] },
+      { id: "salida", label: "Salida a campo", tabs: [["asignacion", "Asignación a operadores"]] },
+      { id: "seguimiento", label: "Seguimiento", tabs: [["cortes", "Cortes de supervisión"], ["columnas", "Base del supervisor"]] },
+      { id: "cierre", label: "Cierre", tabs: [["traspaso", "Traspaso a Monitoreo"]] },
     ]);
     // La tabla del resolvedor y el manifiesto no divergen.
     for (const s of SECCIONES_TELEFONICAS) {
@@ -28,8 +29,8 @@ describe("Telefónica: Origen, Material, Entrega y Supervisión (ADR 0155 §1 y 
     }
   });
 
-  it("la campaña abre en Origen › Casos", () => {
-    expect(hrefDeCampana(TELEFONICA)).toBe("/material-campo?modo=telefonica&campana=telefonica.principal&seccion=origen&pestana=casos");
+  it("la campaña abre en Preparación › Casos", () => {
+    expect(hrefDeCampana(TELEFONICA)).toBe("/material-campo?modo=telefonica&campana=telefonica.principal&seccion=preparacion&pestana=casos");
   });
 
   it("una dirección vigente no se reescribe", () => {
@@ -42,14 +43,23 @@ describe("Telefónica: Origen, Material, Entrega y Supervisión (ADR 0155 §1 y 
 
   it("las direcciones de antes se leen y se reescriben a la vista de hoy", () => {
     const casos = [
-      [{ seccion: "casos", pestana: "configuracion" }, { seccion: "origen", pestana: "casos" }],
-      [{ seccion: "casos" }, { seccion: "origen", pestana: "casos" }],
-      [{ seccion: "barrido", pestana: "status" }, { seccion: "origen", pestana: "estados" }],
-      [{ seccion: "barrido", pestana: "plantilla" }, { seccion: "material", pestana: "plantilla" }],
-      [{ seccion: "barrido" }, { seccion: "material", pestana: "plantilla" }],
-      [{ seccion: "entrega", pestana: "monitoreo" }, { seccion: "entrega", pestana: "traspaso" }],
-      [{ pestana: "configuracion" }, { seccion: "origen", pestana: "casos" }],
-      [{ pestana: "monitoreo" }, { seccion: "entrega", pestana: "traspaso" }],
+      [{ seccion: "casos", pestana: "configuracion" }, { seccion: "preparacion", pestana: "casos" }],
+      [{ seccion: "casos" }, { seccion: "preparacion", pestana: "casos" }],
+      [{ seccion: "barrido", pestana: "status" }, { seccion: "preparacion", pestana: "estados" }],
+      [{ seccion: "barrido", pestana: "plantilla" }, { seccion: "preparacion", pestana: "plantilla" }],
+      [{ seccion: "barrido" }, { seccion: "preparacion", pestana: "plantilla" }],
+      [{ seccion: "entrega", pestana: "monitoreo" }, { seccion: "cierre", pestana: "traspaso" }],
+      [{ pestana: "configuracion" }, { seccion: "preparacion", pestana: "casos" }],
+      [{ pestana: "monitoreo" }, { seccion: "cierre", pestana: "traspaso" }],
+      // ADR 0155: Origen, Material, Entrega y Supervisión.
+      [{ seccion: "origen", pestana: "estados" }, { seccion: "preparacion", pestana: "estados" }],
+      [{ seccion: "material", pestana: "guion" }, { seccion: "preparacion", pestana: "guion" }],
+      [{ seccion: "material" }, { seccion: "preparacion", pestana: "plantilla" }],
+      [{ seccion: "entrega", pestana: "asignacion" }, { seccion: "salida", pestana: "asignacion" }],
+      [{ seccion: "entrega", pestana: "traspaso" }, { seccion: "cierre", pestana: "traspaso" }],
+      [{ seccion: "entrega" }, { seccion: "salida", pestana: "asignacion" }],
+      [{ seccion: "supervision", pestana: "columnas" }, { seccion: "seguimiento", pestana: "columnas" }],
+      [{ seccion: "supervision" }, { seccion: "seguimiento", pestana: "cortes" }],
     ] as const;
     for (const [vieja, nueva] of casos) {
       expect(resolverSeccionTelefonica("seccion" in vieja ? vieja.seccion : null, "pestana" in vieja ? vieja.pestana : null)).toEqual(nueva);
@@ -59,15 +69,14 @@ describe("Telefónica: Origen, Material, Entrega y Supervisión (ADR 0155 §1 y 
 
   it("sin campaña en la URL, la única telefónica abre con la dirección canónica", () => {
     expect(reescribe({ modo: "telefonica", seccion: "barrido", pestana: "status" })).toEqual({
-      modo: "telefonica", campana: TELEFONICA.id, seccion: "origen", pestana: "estados",
+      modo: "telefonica", campana: TELEFONICA.id, seccion: "preparacion", pestana: "estados",
     });
   });
 
   it("lo desconocido cae en la primera pestaña de su nivel", () => {
-    expect(resolverSeccionTelefonica("entrega", "otra")).toEqual({ seccion: "entrega", pestana: "asignacion" });
-    expect(resolverSeccionTelefonica("origen", "monitoreo")).toEqual({ seccion: "origen", pestana: "casos" });
-    expect(resolverSeccionTelefonica("supervision", null)).toEqual({ seccion: "supervision", pestana: "cortes" });
-    expect(resolverSeccionTelefonica("supervision", "otra")).toEqual({ seccion: "supervision", pestana: "cortes" });
-    expect(resolverSeccionTelefonica("otra", null)).toEqual({ seccion: "origen", pestana: "casos" });
+    expect(resolverSeccionTelefonica("salida", "otra")).toEqual({ seccion: "salida", pestana: "asignacion" });
+    expect(resolverSeccionTelefonica("seguimiento", null)).toEqual({ seccion: "seguimiento", pestana: "cortes" });
+    expect(resolverSeccionTelefonica("seguimiento", "otra")).toEqual({ seccion: "seguimiento", pestana: "cortes" });
+    expect(resolverSeccionTelefonica("otra", null)).toEqual({ seccion: "preparacion", pestana: "casos" });
   });
 });

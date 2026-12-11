@@ -1,10 +1,9 @@
 import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
-import { memo, useMemo, useState, type CSSProperties } from "react";
+import { memo, useMemo, useState } from "react";
 import { ChevronDown, Map as MapIcon, Search, SearchX } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { PulsoInput } from "../../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
-import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritorialPhase } from "../../../../../api/client";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { monitoreoScopeCache, territorialSourceKeyFromState } from "../../../core/reportScopeCache";
@@ -12,7 +11,6 @@ import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import {
-  anchoDeBarra,
   bloquesDeLaRuta,
   claveDeBloque,
   conteo,
@@ -186,16 +184,12 @@ function ManzanasDeMetasImpl({ reports: recibido, state, phase }: Props) {
   );
 }
 
-function Avance({ miembro, indice, conCifra = true }: { miembro: MiembroDeRuta; indice: number; conCifra?: boolean }) {
+/** El Modelo declara (decisión del 10-12): la meta de la manzana; lo logrado se lee en Avance › Recorrido. */
+function Avance({ miembro }: { miembro: MiembroDeRuta; indice?: number }) {
   if (miembro.meta == null || miembro.meta <= 0) return <span className="mon-mzm-sin-meta">Sin meta</span>;
   return (
     <span className="mon-mzm-avance">
-      {miembro.avancePct != null ? (
-        <span className="mon-mzm-barra" aria-hidden="true">
-          <i data-entra="llena" style={{ width: anchoDeBarra(miembro.avancePct), "--i": indice } as CSSProperties} />
-        </span>
-      ) : null}
-      {conCifra ? <span className="mon-mzm-cifra">{fmt(miembro.validas ?? 0)} / {fmt(miembro.meta)}</span> : null}
+      <span className="mon-mzm-cifra">Meta {fmt(miembro.meta)}</span>
     </span>
   );
 }
@@ -280,18 +274,10 @@ function FichaDeLaManzana({ ficha, fuente }: { ficha: FichaDeManzana; fuente: st
 
       <div className="mon-mzm-ficha-avance">
         {ficha.meta != null && ficha.meta > 0 ? (
-          <>
-            <p className="mon-mzm-ficha-cifra">
-              <CifraQueCuenta as="b" clave={`territorial:manzanas:${ficha.clave}`} valor={ficha.validas ?? 0} formato={(n) => fmt(n)} />
-              <span>de {fmt(ficha.meta)} válidas</span>
-              {ficha.avancePct != null ? <em>{fmt(ficha.avancePct)} %</em> : null}
-            </p>
-            {ficha.avancePct != null ? (
-              <span className="mon-mzm-barra mon-mzm-barra--ficha" aria-hidden="true">
-                <i data-entra="llena" style={{ width: anchoDeBarra(ficha.avancePct) }} />
-              </span>
-            ) : null}
-          </>
+          <p className="mon-mzm-ficha-cifra">
+            <b>{fmt(ficha.meta)}</b>
+            <span>{ficha.meta === 1 ? "entrevista de meta" : "entrevistas de meta"}</span>
+          </p>
         ) : (
           <p className="mon-mzm-ficha-cifra"><span>Sin meta en este corte</span></p>
         )}
@@ -326,16 +312,12 @@ function FichaDeLaManzana({ ficha, fuente }: { ficha: FichaDeManzana; fuente: st
               <thead>
                 <tr>
                   <th scope="col">Encuestador</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col" className="is-num">Válidas</th>
                 </tr>
               </thead>
               <tbody>
                 {ficha.asignaciones.map((fila) => (
                   <tr key={fila.clave}>
                     <th scope="row">{fila.encuestador}</th>
-                    <td>{fila.estado}</td>
-                    <td className="is-num">{fila.validas}</td>
                   </tr>
                 ))}
               </tbody>

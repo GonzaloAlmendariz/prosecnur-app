@@ -116,7 +116,7 @@ export function Estados({
                     <th scope="row">
                       {/* Tal cual lo escribió el cliente, erratas incluidas: es la llave del cruce. */}
                       <b>{fila.crudo}</b>
-                      <small>{fila.confirmado ? "Confirmado" : "Detectado"}</small>
+                      <small>{declaracion.cambiado(fila.crudo) ? "Cambiado, sin confirmar" : fila.confirmado ? "Confirmado" : "Detectado"}</small>
                     </th>
                     <td className="is-num">
                       <div className="mon-estados-casos">
@@ -145,7 +145,7 @@ export function Estados({
                     </td>
                     <td>
                       {fila.conRegla || fila.motor === "sin-llamar" ? (
-                        <span className={`mon-estados-motor${fila.difiere ? " is-difiere" : ""}`} title={fila.difiere ? "La familia en los gráficos no corresponde a la regla del proyecto." : undefined}>
+                        <span className={`mon-estados-motor${fila.difiere ? " is-difiere" : ""}`} title={fila.difiere ? "La familia elegida para los gráficos no coincide con la regla del proyecto para este status." : undefined}>
                           {ETIQUETA_DEL_MOTOR[fila.motor]}
                           {fila.difiere ? <em>difiere</em> : null}
                         </span>
