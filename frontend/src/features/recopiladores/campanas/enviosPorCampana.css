@@ -1,29 +1,29 @@
 /* Envíos por campaña: la pila de sobres de una campaña y el sobre abierto del envío elegido. Solo tokens de app/.
    El movimiento es transform y opacity; con movimiento reducido la pila salta a su lugar y la carta llega abierta. */
 
-.rec-campanas {
+.rec-envios {
   container-type: inline-size;
   margin-top: var(--pulso-space-4);
   padding-top: var(--pulso-space-4);
   border-top: 1px solid var(--pulso-border);
 }
 
-.rec-campanas-cabeza {
+.rec-envios-cabeza {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--pulso-space-2) var(--pulso-space-4);
   margin-bottom: var(--pulso-space-3);
 }
-.rec-campanas-cabeza h3 {
+.rec-envios-cabeza h3 {
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-card-size);
   font-weight: var(--pulso-type-card-weight);
 }
-.rec-campanas-elegir { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
+.rec-envios-elegir { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
 
-.rec-campanas-cuerpo {
+.rec-envios-cuerpo {
   display: grid;
   grid-template-columns: minmax(360px, 1fr) minmax(0, 1.15fr);
   gap: var(--pulso-space-4);
@@ -32,7 +32,7 @@
 }
 
 /* — La caja: franja de la campaña, el pozo con la pila y el pie — */
-.rec-campanas-caja {
+.rec-envios-caja {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -42,7 +42,7 @@
   overflow: hidden;
 }
 
-.rec-campanas-franja {
+.rec-envios-franja {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -54,10 +54,10 @@
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-type-caption-weight);
 }
-.rec-campanas-franja b { color: var(--pulso-text); font-size: var(--pulso-type-body-size); font-weight: 600; }
-.rec-campanas-tonos { margin-left: auto; }
+.rec-envios-franja b { color: var(--pulso-text); font-size: var(--pulso-type-body-size); font-weight: 600; }
+.rec-envios-tonos { margin-left: auto; }
 
-.rec-campanas-pozo {
+.rec-envios-pozo {
   position: relative;
   /* Si la carta es más alta que la pila, el pozo crece y el pie queda abajo, a la altura de los botones. */
   flex: 1 0 auto;
@@ -67,11 +67,11 @@
   cursor: pointer;
   touch-action: pan-y;
 }
-.rec-campanas-pozo:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
+.rec-envios-pozo:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
 /* El lienzo recorta: los sobres de otra campaña, ocultos, no agrandan lo que se desplaza. */
-.rec-campanas-lienzo { position: relative; overflow: hidden; }
+.rec-envios-lienzo { position: relative; overflow: hidden; }
 
-.rec-campanas-separador {
+.rec-envios-separador {
   position: absolute;
   top: 0;
   left: var(--pulso-space-3);
@@ -88,9 +88,9 @@
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-type-eyebrow-weight);
 }
-.rec-campanas-separador::after { content: ""; flex: 1 1 auto; border-top: 1px dashed var(--pulso-border-strong); }
+.rec-envios-separador::after { content: ""; flex: 1 1 auto; border-top: 1px dashed var(--pulso-border-strong); }
 
-.rec-campanas-pie {
+.rec-envios-pie {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -101,8 +101,8 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
 }
-.rec-campanas-teclas { margin-left: auto; white-space: nowrap; }
-.rec-campanas-teclas kbd {
+.rec-envios-teclas { margin-left: auto; white-space: nowrap; }
+.rec-envios-teclas kbd {
   display: inline-block;
   min-width: 18px;
   margin-right: 2px;
@@ -444,12 +444,12 @@
 
 /* El ancho que manda es el del panel, no el de la ventana: debajo de 1000 px la carta va bajo la caja. */
 @container (max-width: 900px) {
-  .rec-campanas-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .rec-envios-cuerpo { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 600px) {
   .rec-carta { grid-template-columns: minmax(0, 1fr); }
-  .rec-campanas-tonos,
-  .rec-campanas-teclas { margin-left: 0; }
+  .rec-envios-tonos,
+  .rec-envios-teclas { margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
