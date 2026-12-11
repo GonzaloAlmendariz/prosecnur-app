@@ -2,7 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { MonitoreoActorUnit, MonitoreoSource } from "../../../../../api/client";
-import { canalesDeLaMatriz, celda, fuenteRepiteAlPublico, nombreVisibleDeFuente, padronesPorPublico } from "./publicosModelo";
+import { canalesDeLaMatriz, celda, estadoSinPadron, fuenteRepiteAlPublico, nombreVisibleDeFuente, padronesPorPublico } from "./publicosModelo";
+import { faltantesDelGrupo } from "./Fuentes";
+import { fuentesPorPublico } from "./fuentesModelo";
 import { Publicos } from "./Publicos";
 
 const fuente = (id: string, role: string, kind: string, actor: string, canal = ""): MonitoreoSource =>
@@ -111,5 +113,35 @@ describe("padrón con columna de público y sin mapa", () => {
     expect(filas.map((fila) => [fila.publico, fila.padrones.length, fila.encuestas.length])).toEqual([
       ["Docentes", 1, 1], ["Administrativos", 1, 1], ["Egresados", 0, 0],
     ]);
+  });
+});
+
+// 11 dic 2026: lo que se pide sale de los canales de cada público, no de una lista fija.
+describe("Insumos › Públicos: un público que solo se llama no pide padrón", () => {
+  const unidad = (actor: string, canales: string[]): MonitoreoActorUnit => ({
+    id: actor.toLowerCase(), type: "actor", actor, label: actor, segment: "", group: "", origin: "declarado",
+    phone: { enabled: canales.includes("telefonico"), role: "none" }, canales: canales.map((canal, i) => ({ ronda: i + 1, canal })),
+  });
+  const unidades = [unidad("Egresados", ["telefonico"]), unidad("Docentes", ["correo"])];
+  const fuentes = [
+    fuente("Barrido · Egresados", "barrido", "google_sheets", "Egresados"),
+    fuente("Kobo · Egresados", "respuestas", "kobo", "Egresados", "telefono"),
+    fuente("SurveyMonkey · Docentes", "respuestas", "surveymonkey", "Docentes", "correo"),
+  ];
+
+  it("la columna del padrón dice que lo cubre el barrido, y solo el de correo queda sin padrón", () => {
+    const [egresados, docentes] = padronesPorPublico(["Egresados", "Docentes"], fuentes, [], unidades);
+    expect(estadoSinPadron(egresados)).toMatchObject({ texto: "Lo cubre el barrido", tono: "info" });
+    expect(estadoSinPadron(docentes)).toMatchObject({ texto: "Sin padrón", tono: "warn" });
+    const [sinBarrido] = padronesPorPublico(["Egresados"], fuentes.slice(1), [], unidades);
+    expect(estadoSinPadron(sinBarrido)).toMatchObject({ texto: "Falta el barrido", tono: "warn" });
+  });
+
+  it("Fuentes no pone la tarjeta de padrón pendiente a quien solo se llama", () => {
+    const grupos = fuentesPorPublico(fuentes);
+    const de = (publico: string) => grupos.find((grupo) => grupo.publico === publico)!.fuentes;
+    expect(faltantesDelGrupo(de("Egresados"), { padron: false, barrido: true })).toEqual([]);
+    expect(faltantesDelGrupo(de("Docentes"), { padron: true, barrido: false }).map((item) => item.papel)).toEqual(["padron"]);
+    expect(faltantesDelGrupo(de("Docentes"), { padron: true, barrido: true }).map((item) => item.papel)).toEqual(["padron", "barrido"]);
   });
 });

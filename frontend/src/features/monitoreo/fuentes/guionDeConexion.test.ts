@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { MonitoreoSource } from "../../../api/client";
-import { fuentesDelPapel, guionConEstado, guionDeConexion, piezaPorLaQueSeguir } from "./guionDeConexion";
+import type { MonitoreoActorUnit, MonitoreoSource } from "../../../api/client";
+import { fuentesDelPapel, guionConEstado, guionDeConexion, piezaPorLaQueSeguir, piezaSiguienteTrasConectar } from "./guionDeConexion";
+import { canalesDelPublico } from "./rosterDeActores";
 import { direccionParaArmarControl, piezaEnFoco, actorEnFoco } from "./abrirConectarFuente";
 
 // El panel de conectar fuente preguntaba «Google Sheets / Kobo / SurveyMonkey»
@@ -183,5 +184,99 @@ describe("la vuelta desde Formularios", () => {
     expect(piezaEnFoco(search)).toBe("control");
     // La pieza no se confunde con un actor.
     expect(actorEnFoco(search)).toBe("");
+  });
+});
+
+// Gonzalo (11 dic 2026): "en Telefónica a veces lo único que hace falta es la base de barrido". En multiactor lo
+// que se exige sale de los canales que cada público declara en Material, no de una lista fija.
+describe("multiactor: cada público pide las bases de su canal", () => {
+  const publico = (actor: string, canales: string[]): MonitoreoActorUnit => ({
+    id: actor.toLowerCase(), type: "actor", actor, label: actor, segment: "", group: "", origin: "declarado",
+    phone: { enabled: canales.includes("telefonico"), role: "none" },
+    canales: canales.map((canal, i) => ({ ronda: i + 1, canal })),
+  });
+  const elenco = [publico("Docentes", ["correo"]), publico("Egresados", ["telefonico"])];
+  const de = (papel: string) => (piezas: ReturnType<typeof guionConEstado>["piezas"]) => piezas.find((p) => p.papel === papel)!;
+
+  it("al público que solo se llama no se le pide padrón y sí su barrido", () => {
+    const sources = [
+      fuente({ id: "u1", role: "universo", dimensions: { actor: "Docentes" } }),
+      fuente({ id: "r1", role: "respuestas", kind: "surveymonkey", dimensions: { actor: "Docentes" } }),
+      fuente({ id: "r2", role: "respuestas", kind: "kobo", dimensions: { actor: "Egresados" } }),
+    ];
+    const { piezas } = guionConEstado("acreditacion", sources, elenco);
+    expect(de("universo")(piezas)).toMatchObject({ requeridos: ["Docentes"], faltan: [], lista: true, cubiertosPorOtra: ["Egresados"] });
+    expect(de("barrido")(piezas)).toMatchObject({ requeridos: ["Egresados"], faltan: ["Egresados"], lista: false, opcional: false });
+    expect(piezaPorLaQueSeguir(piezas)?.papel).toBe("barrido");
+    // Tras la encuesta de Egresados lo siguiente es SU barrido, no un padrón.
+    expect(piezaSiguienteTrasConectar(piezas, "respuestas", "Egresados")?.papel).toBe("barrido");
+  });
+
+  // Gonzalo (11 dic 2026): con "4 actores: …" y un visto por tarjeta "no queda muy claro quién tiene qué".
+  it("cada pieza dice, público por público, si está conectada, si falta o si no se pide", () => {
+    const sources = [
+      fuente({ id: "u1", role: "universo", dimensions: { actor: "Docentes" } }),
+      fuente({ id: "r2", role: "respuestas", kind: "kobo", dimensions: { actor: "Egresados" } }),
+    ];
+    const { piezas } = guionConEstado("acreditacion", sources, elenco);
+    expect(de("universo")(piezas).porPublico).toEqual([
+      { publico: "Docentes", estado: "conectada" },
+      { publico: "Egresados", estado: "no-se-pide" },
+    ]);
+    expect(de("respuestas")(piezas).porPublico).toEqual([
+      { publico: "Docentes", estado: "falta" },
+      { publico: "Egresados", estado: "conectada" },
+    ]);
+    expect(de("barrido")(piezas).porPublico).toEqual([
+      { publico: "Docentes", estado: "no-se-pide" },
+      { publico: "Egresados", estado: "falta" },
+    ]);
+    expect(canalesDelPublico(elenco, "Egresados")).toBe("Teléfono (ronda 1)");
+    expect(canalesDelPublico([publico("Docentes", ["correo", "telefonico"])], "docentes")).toBe("Correo (ronda 1), Teléfono (ronda 2)");
+    expect(canalesDelPublico([], "Otro")).toBe("Correo, sin canales declarados");
+  });
+
+  it("con su barrido, el público telefónico queda completo sin padrón", () => {
+    const sources = [
+      fuente({ id: "u1", role: "universo", dimensions: { actor: "Docentes" } }),
+      fuente({ id: "r1", role: "respuestas", dimensions: { actor: "Docentes" } }),
+      fuente({ id: "r2", role: "respuestas", dimensions: { actor: "Egresados" } }),
+      fuente({ id: "b2", role: "barrido", dimensions: { actor: "Egresados" } }),
+    ];
+    const { piezas } = guionConEstado("acreditacion", sources, elenco);
+    expect(piezas.filter((p) => !p.lista).map((p) => p.papel)).toEqual([]);
+  });
+
+  it("un estudio sin rondas telefónicas no ofrece el barrido", () => {
+    const { guion, piezas } = guionConEstado("acreditacion", [], [publico("Docentes", ["correo"])]);
+    expect(piezas.map((p) => p.papel)).not.toContain("barrido");
+    expect(guion.piezas.map((p) => p.papel)).not.toContain("barrido");
+    expect(de("universo")(piezas).faltan).toEqual(["Docentes"]);
+  });
+
+  it("un padrón repartido y la encuesta que hereda el público cubren al público nuevo", () => {
+    const sources = [
+      { ...fuente({ id: "u1", role: "universo", dimensions: { actor: "Docentes Campus" } }), actor_var: "Modalidad", actor_map: { CENTRUM: "Docentes CENTRUM" } },
+      { ...fuente({ id: "r1", role: "respuestas", kind: "surveymonkey", dimensions: { actor: "Docentes Campus" } }), actor_por_padron: true },
+    ] as MonitoreoSource[];
+    const { piezas } = guionConEstado("acreditacion", sources, [publico("Docentes Campus", ["correo"]), publico("Docentes CENTRUM", ["correo"])]);
+    expect(de("universo")(piezas).faltan).toEqual([]);
+    expect(de("respuestas")(piezas).faltan).toEqual([]);
+    // Un padrón por columna, sin mapa ni público propio, trae a todos.
+    const porColumna = [{ ...fuente({ id: "u2", role: "universo", dimensions: {} }), actor_var: "Público" }] as MonitoreoSource[];
+    expect(de("universo")(guionConEstado("acreditacion", porColumna, [publico("Docentes", ["correo"])]).piezas).faltan).toEqual([]);
+  });
+
+  it("sin elenco declarado se mantiene el guion de siempre", () => {
+    const { piezas } = guionConEstado("acreditacion", []);
+    expect(de("barrido")(piezas)).toMatchObject({ opcional: true, requeridos: null });
+  });
+});
+
+describe("aulas no pide un marco en hoja de cálculo", () => {
+  it("el plan llega de Cálculo de muestra; el guion solo pide el formulario del aula", () => {
+    const papeles = guionDeConexion("aulas_universitarias").piezas.map((p) => p.papel);
+    expect(papeles).not.toContain("universo");
+    expect(papeles).toContain("respuestas");
   });
 });

@@ -82,13 +82,21 @@ export function tipoDelId(id: string | null | undefined): TipoDeCampana | null {
   return prefijo === "aulas" || prefijo === "territorial" || prefijo === "correo" || prefijo === "telefonica" || prefijo === "supervision" ? prefijo : null;
 }
 
+/**
+ * Una supervisión por lote de antes (ADR 0125 A3) no es una campaña aparte: su lote es un corte de la telefónica
+ * (decisión de Gonzalo, 2026-12-11) y no se lista ni entre las archivadas.
+ */
+function esCampanaDeLaLista(c: CampanaMaterial): boolean {
+  return c.tipo !== "supervision";
+}
+
 /** Las que se ven en la lista: todas menos las archivadas, en el orden del registro. */
 export function campanasVisibles(registro: Pick<RegistroDeCampanas, "campaigns">): CampanaMaterial[] {
-  return registro.campaigns.filter((c) => !c.archived);
+  return registro.campaigns.filter((c) => !c.archived && esCampanaDeLaLista(c));
 }
 
 export function campanasArchivadas(registro: Pick<RegistroDeCampanas, "campaigns">): CampanaMaterial[] {
-  return registro.campaigns.filter((c) => c.archived);
+  return registro.campaigns.filter((c) => c.archived && esCampanaDeLaLista(c));
 }
 
 export function campanaPorId(registro: Pick<RegistroDeCampanas, "campaigns">, id: string | null | undefined): CampanaMaterial | null {

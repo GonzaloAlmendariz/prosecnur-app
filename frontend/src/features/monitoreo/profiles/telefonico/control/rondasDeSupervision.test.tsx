@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { MonitoreoSource } from "../../../../../api/client";
 import { DialogoNuevaRonda } from "./DialogoNuevaRonda";
 import { DialogoPublicarRonda } from "./DialogoPublicarRonda";
-import { RondasDeSupervision } from "./RondasDeSupervision";
+import { RondasDeSupervision, hrefDelCorteEnMaterial } from "./RondasDeSupervision";
 import type { FilaDeRonda } from "./rondasModel";
 
 // El portal se pinta en línea: el render estático no tiene `document`.
@@ -17,7 +17,7 @@ vi.mock("react-dom", async (original) => ({ ...(await original<typeof import("re
 
 const RONDA = (numero: number, extra: Partial<FilaDeRonda> = {}): FilaDeRonda => ({
   numero, guardada: true, generadaEl: "2026-10-23T09:00:00", porcentaje: 20, semilla: 7, universo: 10, corte: "c",
-  sorteados: 2, agregados: 0, casos: 2, publicadaEn: "", publicadaEl: "", lectura: "", leidaEl: "", seleccion: "sorteo",
+  sorteados: 2, agregados: 0, casos: 2, publicadaEn: "", publicadaEl: "", lectura: "", leidaEl: "", seleccion: "sorteo", campana: "",
   porMotivo: { corta: 0, efectiva_sin_envio: 0, marcado: 0, sospecha: 0, aleatorio: 2 }, ...extra,
 });
 
@@ -36,7 +36,7 @@ describe("RondasDeSupervision", () => {
     // Los pasos de la ronda elegida (la 2, guardada sin base) llevan a Material una sola vez.
     expect(html.match(/Ir a Material/g)).toHaveLength(1);
     expect(html).toContain("Armar la base de llamadas en Material de campo");
-    expect(html).toContain("/material-campo?modo=supervision&amp;campana=supervision.ronda-2");
+    expect(html).toContain("/material-campo?modo=telefonica&amp;seccion=seguimiento&amp;pestana=cortes&amp;foco=lote-ronda-2");
     expect(html).toContain("4 efectivas nuevas desde la última");
     expect(html).toContain('aria-pressed="true"');
   });
@@ -148,5 +148,14 @@ describe("DialogoPublicarRonda", () => {
     );
     expect(html).toContain("No hay hoja de supervisión conectada");
     expect(html).toContain("Ir a Fuentes");
+  });
+});
+
+describe("enlace al corte en Material", () => {
+  it("con la campaña de la ronda abre esa telefónica; sin ella, la única", () => {
+    expect(hrefDelCorteEnMaterial({ numero: 3, campana: "telefonica.docentes" }))
+      .toBe("/material-campo?modo=telefonica&campana=telefonica.docentes&seccion=seguimiento&pestana=cortes&foco=lote-ronda-3");
+    expect(hrefDelCorteEnMaterial({ numero: 3, campana: "" }))
+      .toBe("/material-campo?modo=telefonica&seccion=seguimiento&pestana=cortes&foco=lote-ronda-3");
   });
 });

@@ -13,7 +13,7 @@ import { fmt } from "../formato";
 import { corteCorto } from "../../../core/barraComun";
 import { useElencoDeActores } from "../fuentes/useElencoDeActores";
 import { CanalesDelPublico } from "../fuentes/CanalesDelPublico";
-import { canalesDeLaMatriz, celda, fuenteRepiteAlPublico, nombreVisibleDeFuente, padronesPorPublico, servicioDe, type PadronDelPublico } from "./publicosModelo";
+import { canalesDeLaMatriz, celda, estadoSinPadron, fuenteRepiteAlPublico, nombreVisibleDeFuente, padronesPorPublico, servicioDe, type PadronDelPublico } from "./publicosModelo";
 import { useEstadoDeCuotas } from "./useEstadoDeCuotas";
 import "../avance/avance.css";
 import "../control/casos/personas.css";
@@ -61,7 +61,7 @@ function PanelDelPadron({
               <div className="acr-pr-dato"><dt>Personas</dt><dd className="acr-av-num">{fila.personas == null ? "—" : fmt(fila.personas)}</dd></div>
               <div className="acr-pr-dato"><dt>Última lectura</dt><dd>{fuente.last_sync_at ? corteCorto(fuente.last_sync_at) : "Sin leer"}</dd></div>
             </dl>
-          )) : <Alert kind="warn">Este público no tiene padrón: sin él no hay contra qué medir su avance.</Alert>}
+          )) : <Alert kind={estadoSinPadron(fila).tono === "info" ? "info" : "warn"}>{estadoSinPadron(fila).detalle}</Alert>}
         </section>
         {/* Mapa de Monitoreo M4: la llave se declara en un solo lugar, Insumos › Reglas; aquí solo se nombra. */}
         <p className="acr-pub-llave">
@@ -134,8 +134,8 @@ export function Publicos({
   const panel = usePanelDireccionable(PANEL_PADRON);
   const [foco, escribirFoco] = useFocoMonitoreo();
   const filas = useMemo(
-    () => padronesPorPublico(elenco.borradores.map((fila) => fila.guardadoComo || fila.actor), sources, cuotas),
-    [elenco.borradores, sources, cuotas],
+    () => padronesPorPublico(elenco.borradores.map((fila) => fila.guardadoComo || fila.actor), sources, cuotas, unidades),
+    [elenco.borradores, sources, cuotas, unidades],
   );
   const canales = canalesDeLaMatriz(filas);
   const elegida = panel.abierto && foco ? filas.find((fila) => claveDeActor(fila.publico) === claveDeActor(foco)) ?? null : null;
@@ -144,6 +144,8 @@ export function Publicos({
   const borradorEnPanel = enPanel ? elenco.borradores[filas.indexOf(enPanel)] ?? null : null;
   const personas = filas.reduce((suma, fila) => suma + (fila.personas ?? 0), 0);
   const padrones = filas.filter((fila) => fila.padrones.length).length;
+  // Los públicos que solo se llaman cuentan sus personas desde su barrido: la cabecera lo dice para que la suma cuadre.
+  const porBarrido = filas.filter((fila) => !fila.padrones.length && !fila.bases.padron && fila.barridos.length).length;
 
   return (
     <div className="acr-ps is-publicos" data-qa-geometry-group="acreditacion-insumos-publicos" data-qa-geometry-contract="intrinsic">
@@ -153,7 +155,7 @@ export function Publicos({
           <CabeceraDeTarjeta primera>
             <h3>
               {`${fmt(filas.length)} ${filas.length === 1 ? "público" : "públicos"}`}
-              <span className="acr-av-tenue">{leyendoCuotas ? "Leyendo las personas de cada padrón" : `${fmt(personas)} personas en ${fmt(padrones)} ${padrones === 1 ? "padrón" : "padrones"}`}</span>
+              <span className="acr-av-tenue">{leyendoCuotas ? "Leyendo las personas de cada padrón" : `${fmt(personas)} personas en ${fmt(padrones)} ${padrones === 1 ? "padrón" : "padrones"}${porBarrido ? ` y ${fmt(porBarrido)} ${porBarrido === 1 ? "barrido" : "barridos"}` : ""}`}</span>
             </h3>
             <span className="acr-in-acciones">
               <button type="button" className="acr-av-boton" onClick={() => elenco.agregar()} disabled={elenco.guardando}>
@@ -212,7 +214,7 @@ export function Publicos({
                               </span>
                             ))}
                           </span>
-                        ) : <EstadoChip label="Sin padrón" tone="warn" />}
+                        ) : fila ? <EstadoChip label={estadoSinPadron(fila).texto} tone={estadoSinPadron(fila).tono} /> : <EstadoChip label="Sin padrón" tone="warn" />}
                       </td>
                       <td className="is-num">{fila?.personas == null ? "—" : fmt(fila.personas)}</td>
                       <td>

@@ -86,8 +86,12 @@ borrador de trabajo y no ocupa la ronda de su original.
   y llevan a la pestaña de hoy; nunca se escriben.
 - Las secciones cerradas que guardó un `.pulso` viejo con las claves anteriores cuentan para la sección nueva que
   las contiene cuando todas las que caen en ella estaban cerradas.
-- Las campañas de supervisión por lote del ADR 0125 A3 se siguen abriendo; sus lotes ya aparecen como cortes en la
-  telefónica. Conservan sus secciones (Columnas y Entrega) y sus cierres tal como se guardaron.
+- Decisión de Gonzalo (2026-12-11): las supervisiones por lote son cortes dentro de la campaña telefónica, en
+  Seguimiento › Cortes de supervisión. Las campañas de supervisión por lote del ADR 0125 A3 dejan de ser campañas
+  aparte: no salen en la lista ni entre las archivadas, y el modo `supervision` sale del manifiesto. Una dirección
+  de antes (`campana=supervision.<lote>` o `modo=supervision`) abre el corte de su lote (`foco=lote-<lote_id>`) en la
+  telefónica de la que viene. Si esa supervisión ya había construido su Sheets, ese documento figura como la base del
+  corte mientras el corte no tenga una propia, y Monitoreo prefiere la del corte cuando hay las dos.
 
 ## Consecuencias
 

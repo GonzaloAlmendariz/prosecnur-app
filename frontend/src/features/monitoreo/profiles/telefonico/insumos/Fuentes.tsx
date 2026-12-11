@@ -9,7 +9,7 @@ import { variablesConMeta } from "../segmentoDeCuotas";
 import { enlaceDeFuente } from "../../../fuentes/enlacesDeFuente";
 import { LO_TOMA_DE_MATERIAL, materialDeFuente } from "../../../../../api/monitoreoFuenteDeMaterial";
 import type { AcreditacionPhoneSourceContract } from "../TelefonicoSourcesModel";
-import { columnasQueSeLeen, filasDeFuentes } from "./fuentesModel";
+import { columnasQueSeLeen, filasDeFuentes, SIN_PAPEL } from "./fuentesModel";
 import { ColumnasQueSeLeen } from "./ColumnasQueSeLeen";
 import "../control/controlTelefonico.css";
 import "./insumosTelefonico.css";
@@ -109,7 +109,10 @@ export function Fuentes({
           const material = materialDeFuente(fuente);
           const deMaterial = material.deMaterial;
           const barridoDeMaterial = material.barridosDeMaterial[0];
-          const sinLeer = fila.leida === "Sin sync";
+          // Una fuente que el corte no usa (la base del cliente cuando el barrido ya cubre el universo) no es un
+          // pendiente: decir "Sin leer" en amarillo pedía leer algo que el estudio no necesita.
+          const fueraDelCorte = fila.papel === SIN_PAPEL;
+          const sinLeer = fila.leida === "Sin sync" && !fueraDelCorte;
           const href = deMaterial && material.url ? material.url : enlace?.estado === "enlace" ? enlace.href : "";
           return (
             <TarjetaDeConexion
@@ -125,7 +128,8 @@ export function Fuentes({
               apagada={!fila.activa}
               estado={!fila.activa
                 ? { texto: "Apagada", tono: "neutral" }
-                : sinLeer ? { texto: "Sin leer", tono: "warn" } : { texto: "Leída", tono: "success" }}
+                : fueraDelCorte ? { texto: "No se usa", tono: "neutral" }
+                  : sinLeer ? { texto: "Sin leer", tono: "warn" } : { texto: "Leída", tono: "success" }}
               nombre={deMaterial ? fila.etiqueta : (
                 <input
                   defaultValue={fila.etiqueta}
@@ -154,7 +158,7 @@ export function Fuentes({
               datos={[
                 // Sin contador de la fuente no se pinta la celda: la cadena de arriba ya da la cifra del corte.
                 ...(fila.volumen ? [{ rotulo: fila.unidad === "filas" ? "Filas" : "Envíos", valor: n(fila.volumen), cifra: true }] : []),
-                { rotulo: "Última lectura", valor: sinLeer ? "Sin leer" : fila.leida === "Inactiva" ? "No se lee" : fila.leida, tono: sinLeer && fila.activa ? "aviso" : undefined },
+                { rotulo: "Última lectura", valor: fueraDelCorte && fila.leida === "Sin sync" ? "No se lee" : sinLeer ? "Sin leer" : fila.leida === "Inactiva" ? "No se lee" : fila.leida, tono: sinLeer && fila.activa ? "aviso" : undefined },
               ]}
               acciones={(
                 <>

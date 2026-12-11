@@ -8,7 +8,8 @@
 
 import type { MonitoreoSource } from "../../../../../api/client";
 import type { MonitoreoCuotaPublico } from "../../../../../api/monitoreoCuotas";
-import { actorDeLaFuente, claveDeActor } from "../../../fuentes/rosterDeActores";
+import type { MonitoreoActorUnit } from "../../../../../api/client";
+import { actorDeLaFuente, basesDelActor, claveDeActor, type BasesDelPublico } from "../../../fuentes/rosterDeActores";
 import { acreditacionSourceChannel } from "../AcreditacionSourcesModel";
 import { acreditacionChannelLabel } from "../fuentes/canales";
 
@@ -22,6 +23,8 @@ export type PadronDelPublico = {
   canales: string[];
   personas: number | null;
   variables: Array<{ variable: string; categorias: number | null }>;
+  /** Qué bases pide este público según sus canales por ronda (Material de campo). */
+  bases: BasesDelPublico;
 };
 
 const SERVICIO: Record<string, string> = { google_sheets: "Google Sheets", surveymonkey: "SurveyMonkey", kobo: "Kobo" };
@@ -79,6 +82,8 @@ export function padronesPorPublico(
   publicos: readonly string[],
   fuentes: readonly MonitoreoSource[],
   cuotas: readonly MonitoreoCuotaPublico[],
+  /** El elenco con sus canales: decide si el público pide padrón, barrido o los dos. */
+  unidades: readonly MonitoreoActorUnit[] = [],
 ): PadronDelPublico[] {
   const activas = fuentes.filter((fuente) => fuente.enabled !== false);
   const porColumna = activas.filter(esPadronPorColumna);
@@ -104,6 +109,7 @@ export function padronesPorPublico(
       canales: [...new Set(encuestas.map(canalDeFuente))],
       personas: cuota?.universo ?? null,
       variables: cuota?.variables ?? [],
+      bases: basesDelActor(unidades, publico),
     };
   });
 }
@@ -117,4 +123,19 @@ export function canalesDeLaMatriz(filas: readonly PadronDelPublico[]): string[] 
 export function celda(fila: PadronDelPublico, canal: string): CeldaDeCanal {
   const fuentes = canal === "Barrido" ? fila.barridos : fila.encuestas.filter((fuente) => canalDeFuente(fuente) === canal);
   return { canal, fuentes: fuentes.length, servicios: [...new Set(fuentes.map(servicioDe))] };
+}
+
+/**
+ * Qué dice la columna del padrón cuando el público no tiene uno. Un público que
+ * solo se llama no lo necesita: su barrido dice a quién se llama y el motor lo
+ * usa como su base. Solo cuando la base falta de verdad es un pendiente.
+ */
+export function estadoSinPadron(fila: Pick<PadronDelPublico, "bases" | "barridos">): { texto: string; tono: "info" | "warn"; detalle: string } {
+  if (!fila.bases.padron && fila.barridos.length) {
+    return { texto: "Lo cubre el barrido", tono: "info", detalle: "Este público solo se llama: su hoja de barrido dice a quién se llama y es la base de su avance." };
+  }
+  if (!fila.bases.padron) {
+    return { texto: "Falta el barrido", tono: "warn", detalle: "Este público solo se llama: no necesita padrón, pero sí su hoja de barrido, que es la base de su avance." };
+  }
+  return { texto: "Sin padrón", tono: "warn", detalle: "Este público no tiene padrón: sin él no hay contra qué medir su avance." };
 }

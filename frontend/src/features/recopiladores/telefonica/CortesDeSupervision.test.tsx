@@ -123,11 +123,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const montar = async (pestana = "cortes") => {
+const montar = async (pestana = "cortes", foco: string | null = null) => {
   await act(async () => {
     raiz.render(
       <MemoryRouter>
-        <SupervisionTelefonica campaignId="telefonica.principal" pestana={pestana} config={null} onListo={() => undefined} hoy={HOY} />
+        <SupervisionTelefonica campaignId="telefonica.principal" pestana={pestana} config={null} onListo={() => undefined} hoy={HOY} foco={foco} />
       </MemoryRouter>,
     );
   });
@@ -182,6 +182,19 @@ describe("Supervisión › Cortes de supervisión", () => {
     const filas = [...contenedor.querySelectorAll<HTMLButtonElement>(".rec-sup-crono-fila")];
     expect(filas.map((f) => f.querySelector("b")?.textContent)).toEqual(["Corte I", "Corte II", "Corte III", "Corte IV"]);
     expect(filas[3].getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("la dirección elige el corte por su id o por el lote de Monitoreo (supervisión de antes)", async () => {
+    // Decisión de Gonzalo (2026-12-11): una supervisión por lote de antes abre el corte de su lote.
+    simularBackend((url) => (url.includes("/supervision/casos") ? json(CASOS) : json(LECTURA)));
+    await montar("cortes", "lote-ronda-1");
+    const elegido = () => contenedor.querySelector(".rec-sup-crono-fila[aria-pressed='true'] b")?.textContent;
+    expect(elegido()).toBe("Corte I");
+    await montar("cortes", "corte-2026-11-30");
+    expect(elegido()).toBe("Corte III");
+    // Un foco que no está: el de siempre (el que espera la base).
+    await montar("cortes", "lote-ronda-9");
+    expect(elegido()).toBe("Corte II");
   });
 
   it("un corte que mandó Monitoreo se lista pero no viaja en el PUT de los cortes de Material", async () => {

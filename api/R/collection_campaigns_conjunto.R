@@ -292,9 +292,10 @@ collection_campaigns_conjunto <- function(sid) {
     p
   })
 
-  # Los otros canales, en el público que declaran.
+  # Los otros canales, en el público que declaran. Una supervisión por lote de antes se ve como corte de su
+  # telefónica y no se lista aquí (decisión de Gonzalo, 2026-12-11).
   for (c in l$campaigns) {
-    if (identical(c$tipo, "correo") || isTRUE(c$archived)) next
+    if (c$tipo %in% c("correo", "supervision") || isTRUE(c$archived)) next
     pub <- .mcamp_conj_txt((c$relacion %||% list())$publico)
     if (!nzchar(pub)) {
       actor <- .mcamp_conj_txt(c$actor)

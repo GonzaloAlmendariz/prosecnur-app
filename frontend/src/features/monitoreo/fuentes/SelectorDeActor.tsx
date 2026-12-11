@@ -1,6 +1,9 @@
 import { Plus } from "../../../vendor/lucide-react";
 
 import { inicialesDeActor } from "./inicialesDeActor";
+import { IconoDelEstado } from "./BasesPorPublico";
+import { ROTULO_DEL_ESTADO } from "./guionDeConexion";
+import type { PublicoEnPieza } from "./guionDeConexion";
 
 /**
  * Elegir el actor con el mismo objeto con que la app ya lo dibuja.
@@ -26,6 +29,7 @@ export function SelectorDeActor({
   onElegir,
   textoLibreAbierto,
   onAbrirTextoLibre,
+  porPublico = [],
 }: {
   valor: string;
   sugeridos: string[];
@@ -33,15 +37,22 @@ export function SelectorDeActor({
   onElegir: (actor: string) => void;
   textoLibreAbierto: boolean;
   onAbrirTextoLibre: () => void;
+  /**
+   * En multiactor, el estado de cada público frente a la pieza que se conecta. Con él cada tarjeta dice con
+   * palabras si esa pieza ya está, si falta o si no se le pide, en vez de un visto sin rótulo.
+   */
+  porPublico?: readonly PublicoEnPieza[];
 }) {
   const comparable = (nombre: string) => nombre.trim().toLocaleLowerCase("es-PE");
   const conectados = new Set(yaConectados.map(comparable));
+  const estadoDe = new Map(porPublico.map((item) => [comparable(item.publico), item.estado]));
 
   return (
     <div className="fuentes-conectar-actores" role="radiogroup" aria-label="Actor">
       {sugeridos.map((nombre) => {
         const elegido = !textoLibreAbierto && comparable(nombre) === comparable(valor);
         const yaTiene = conectados.has(comparable(nombre));
+        const estado = estadoDe.get(comparable(nombre));
         return (
           <button
             key={nombre}
@@ -54,13 +65,22 @@ export function SelectorDeActor({
             <span className="fuentes-conectar-actor-inicial" aria-hidden="true">
               {inicialesDeActor(nombre)}
             </span>
-            {/* En palabras y no con un visto: con varios actores conectados, una fila de vistos se leía como
-                si todos estuvieran elegidos para esta encuesta, cuando el elegido es uno solo. Va bajo el
-                nombre para no partirlo. */}
-            <span className="fuentes-conectar-actor-texto">
-              <strong>{nombre}</strong>
-              {yaTiene ? <small className="fuentes-conectar-actor-marca">ya conectado</small> : null}
-            </span>
+            {estado ? (
+              <span className="fuentes-conectar-actor-texto">
+                <strong>{nombre}</strong>
+                <span className={`fuentes-conectar-estado is-${estado}`}>
+                  <IconoDelEstado estado={estado} />
+                  {ROTULO_DEL_ESTADO[estado]}
+                </span>
+              </span>
+            ) : (
+              // En palabras y no con un visto: con varios actores conectados, una fila de vistos se leía como si
+              // todos estuvieran elegidos para esta encuesta, cuando el elegido es uno solo.
+              <span className="fuentes-conectar-actor-texto">
+                <strong>{nombre}</strong>
+                {yaTiene ? <small className="fuentes-conectar-actor-marca">ya conectado</small> : null}
+              </span>
+            )}
           </button>
         );
       })}

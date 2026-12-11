@@ -82,7 +82,8 @@ import {
   leerDireccion,
 } from "./direccionDeFuente";
 import type { ServicioDeFuente } from "./direccionDeFuente";
-import { guionConEstado, piezaPorLaQueSeguir, piezaSiguienteTrasConectar } from "./guionDeConexion";
+import { ROTULO_DEL_ESTADO, guionConEstado, piezaPorLaQueSeguir, piezaSiguienteTrasConectar } from "./guionDeConexion";
+import { BasesPorPublico, IconoDelEstado } from "./BasesPorPublico";
 import type { PapelDeFuente, PiezaConEstado } from "./guionDeConexion";
 import { actorQueContradiceElNombre, contar } from "./vocabulario";
 import { enumerar } from "../../../lib/enumerar";
@@ -227,7 +228,7 @@ export function ConectarFuente({
    */
   fase?: MonitoreoTerritorialPhase;
 }) {
-  const { guion, piezas } = useMemo(() => guionConEstado(familia, sources), [familia, sources]);
+  const { guion, piezas } = useMemo(() => guionConEstado(familia, sources, elenco), [familia, sources, elenco]);
   const sugerida = useMemo(() => piezaPorLaQueSeguir(piezas), [piezas]);
 
   // Editar manda sobre el guion: quien abrió la tarjeta de una hoja concreta ya
@@ -521,7 +522,7 @@ export function ConectarFuente({
       onCerrar();
       return;
     }
-    const { piezas: actualizadas } = guionConEstado(familia, estado.sources ?? []);
+    const { piezas: actualizadas } = guionConEstado(familia, estado.sources ?? [], elenco);
     const siguiente = piezaSiguienteTrasConectar(actualizadas, papelConectado, actor);
     if (!siguiente) {
       // Con todo lo obligatorio conectado, el panel dice qué sigue (Actualizar) en vez de cerrarse sin avisar.
@@ -719,7 +720,21 @@ export function ConectarFuente({
                     {/* Una pieza repartida por actor no está «lista»: siempre
                       * puede entrar otro. Lo que se dice es cuántos ya tiene,
                       * que es la pregunta de quien viene a sumar el siguiente. */}
-                    {item.porActor ? (
+                    {/* Multiactor: una línea por público con su estado en palabras. Antes iba "4 actores: …" y
+                      * un visto por tarjeta, y no se entendía quién tenía qué ni qué faltaba. */}
+                    {item.porPublico.length ? (
+                      <ul className="fuentes-conectar-guion-publicos">
+                        {item.porPublico.map((fila) => (
+                          <li key={fila.publico}>
+                            <span>{fila.publico}</span>
+                            <span className={`fuentes-conectar-estado is-${fila.estado}`}>
+                              <IconoDelEstado estado={fila.estado} />
+                              {ROTULO_DEL_ESTADO[fila.estado]}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : item.porActor ? (
                       <i>
                         {item.actores.length
                           ? `${contar(item.actores.length, "actor", "actores")}: ${enumerar(item.actores)}`
@@ -813,6 +828,7 @@ export function ConectarFuente({
                     valor={actor}
                     sugeridos={actoresSugeridos}
                     yaConectados={pieza.actores}
+                    porPublico={pieza.porPublico}
                     onElegir={(elegido) => {
                       setActorEsLibre(false);
                       setActor(elegido);
@@ -870,6 +886,11 @@ export function ConectarFuente({
           ) : null}
 
           {paso === "listo" ? <CierreDelGuion familia={guion.familia} piezas={piezas} /> : null}
+          {/* Multiactor: qué base tiene cada público y por qué se le pide (sus canales), a la vista mientras se
+            * elige a quién conectar. */}
+          {paso === "pieza" || paso === "listo" ? (
+            <BasesPorPublico piezas={piezas} elenco={elenco} publicoElegido={pideActor ? actor : undefined} />
+          ) : null}
 
           {paso === "cual" && !pideCuentaKobo ? (
             <div className="fuentes-conectar-paso">
@@ -1089,6 +1110,7 @@ export function ConectarFuente({
                     valor={actor}
                     sugeridos={actoresSugeridos}
                     yaConectados={pieza.actores}
+                    porPublico={pieza.porPublico}
                     onElegir={(elegido) => {
                       setActorEsLibre(false);
                       setActor(elegido);
