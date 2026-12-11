@@ -503,3 +503,22 @@ test_that("la base de una supervisión por lote de antes queda como la base del 
   # Solo se lee: no se guarda como base del corte, así Monitoreo no ve el documento dos veces.
   expect_null(.mts_config(session_get(sid), .tsup_tel)$generadas_lote[["ronda-2"]])
 })
+
+test_that("si un lote tiene base de su corte y de una supervisión de antes, Monitoreo lee la del corte", {
+  # Rojo si collection_supervision_documentos vuelve a listar primero las supervisiones de antes.
+  sin_corte <- .tsup_ronda(numero = 2L, corte_id = "", desde = "2026-12-01", hasta = "2026-12-03")
+  sid <- .tsup_sesion(rondas = list(sin_corte)); on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$material_campaigns$campaigns[[length(s$material_campaigns$campaigns) + 1L]] <- list(
+    id = "supervision.ronda-2", tipo = "supervision", name = "Supervisión del lote 2", archived = FALSE,
+    ref = list(store = "monitoreo_supervision_lotes", lote_id = "ronda-2"))
+  .session_env[[sid]] <- s
+  .mss_documento_guardar(sid, "supervision.ronda-2", "VIEJO")
+  .mts_marcar_generada(sid, .tsup_tel, "lote-ronda-2", list(tipo = "sheets", spreadsheet_id = "DELCORTE",
+                                                            pestana = "Supervisión Corte I", lote_id = "ronda-2", en = "2026-12-04T10:00:00Z"))
+  docs <- .msdm_documentos(session_get(sid))
+  expect_identical(docs[["ronda-2"]]$spreadsheet_id, "DELCORTE")
+  expect_setequal(vapply(collection_supervision_documentos(session_get(sid)), `[[`, "", "spreadsheet_id"), c("DELCORTE", "VIEJO"))
+  # El corte muestra su propia base, no la de antes.
+  expect_identical(collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)$cortes[[1]]$generada$spreadsheet_id, "DELCORTE")
+})
