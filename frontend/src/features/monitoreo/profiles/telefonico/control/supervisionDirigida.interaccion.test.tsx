@@ -28,7 +28,7 @@ vi.mock("../../../../../api/monitoreoTelefonico", async (original) => ({
   ...api,
 }));
 
-import { DialogoNuevaRonda } from "./DialogoNuevaRonda";
+import { DialogoNuevaRonda, diaDeLaEncuesta } from "./DialogoNuevaRonda";
 import { MarcarParaSupervisar } from "./MarcarParaSupervisar";
 import { Supervision } from "./Supervision";
 import { useMarcadosDeSupervisionStore } from "./marcadosDeSupervision";
@@ -155,6 +155,51 @@ describe("Diálogo Nueva ronda con cortes de Material", () => {
     expect(api.apiSupervisionNuevaRonda).toHaveBeenCalledWith(expect.objectContaining({
       agregados: ["A1"], corte: { id: "corte-2026-12-01", campana: "telefonica.est" },
     }));
+  });
+});
+
+describe("Diálogo Nueva ronda con un corte pedido que no se resuelve", () => {
+  it("no genera sobre todas las efectivas mientras el corte no aparece; elegir las encuestas lo habilita", async () => {
+    api.apiSupervisionCortesDeMaterial.mockResolvedValue([]);
+    api.apiSupervisionPreviaRonda.mockResolvedValue({
+      numero: 2, porcentaje: 30, universo: 4, tamano: 1, casos: 1,
+      porMotivo: { corta: 0, efectiva_sin_envio: 0, marcado: 0, sospecha: 0, aleatorio: 1 }, reparto: [], avisos: [],
+    });
+    api.apiSupervisionPreviaRonda.mockClear();
+    act(() => root.render(
+      <DialogoNuevaRonda numero={2} base={[]} nuevas={4} porcentajeInicial={30} corteInicial={{ id: "corte-x", campana: "telefonica.est" }} onCerrar={() => {}} onHecha={() => {}} />,
+    ));
+    await esperar();
+    const generar = () => [...document.body.querySelectorAll("button")].find((b) => b.textContent?.includes("Generar la Ronda 2")) as HTMLButtonElement;
+    expect(generar().disabled).toBe(true);
+    expect(document.body.textContent).toContain("no está entre los cortes de este público");
+    expect(api.apiSupervisionPreviaRonda).not.toHaveBeenCalled();
+    act(() => { document.body.querySelector<HTMLInputElement>('input[name="mon-sup-corte"]')?.click(); });
+    await esperar();
+    expect(generar().disabled).toBe(false);
+    expect(api.apiSupervisionPreviaRonda).toHaveBeenCalled();
+  });
+
+  it("lee dd/mm/aaaa como el motor y deja fuera del corte las efectivas sin fecha", async () => {
+    expect(diaDeLaEncuesta("02/12/2026 10:00")).toBe("2026-12-02");
+    expect(diaDeLaEncuesta("2026-12-02T10:00:00")).toBe("2026-12-02");
+    expect(diaDeLaEncuesta("")).toBeNull();
+    api.apiSupervisionCortesDeMaterial.mockResolvedValue([
+      { id: "corte-2026-12-01", campana: "telefonica.est", campanaNombre: "", publico: "", desde: "2026-12-01", hasta: "2026-12-05", ronda: null },
+    ]);
+    const base = [
+      { codigo: "D1", progres: "", enumerador: "Ana", categoria: "", fechaKobo: "02/12/2026", responseId: "", ronda: null },
+      { codigo: "D2", progres: "", enumerador: "Ana", categoria: "", fechaKobo: "09/12/2026", responseId: "", ronda: null },
+      { codigo: "D3", progres: "", enumerador: "Ana", categoria: "", fechaKobo: "", responseId: "", ronda: null },
+    ];
+    act(() => root.render(
+      <DialogoNuevaRonda numero={2} base={base} nuevas={3} porcentajeInicial={30} corteInicial={{ id: "corte-2026-12-01", campana: "telefonica.est" }} onCerrar={() => {}} onHecha={() => {}} />,
+    ));
+    await esperar();
+    const lista = document.body.querySelector('[aria-label="Casos para elegir"]')?.textContent ?? "";
+    expect(lista).toContain("D1");
+    expect(lista).not.toContain("D2");
+    expect(lista).not.toContain("D3");
   });
 });
 
