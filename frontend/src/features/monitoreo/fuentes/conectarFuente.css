@@ -456,9 +456,14 @@
 }
 /* La marca de «ya tiene esta pieza» sustituye a la frase que los enumeraba a
  * todos debajo del campo: el estado se ve en el actor que lo tiene. */
+.fuentes-conectar-actor-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 .fuentes-conectar-actor-marca {
-  flex: 0 0 auto;
-  color: var(--pulso-success-fg);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
 }
 .fuentes-conectar-actores button.is-otro .fuentes-conectar-actor-inicial {
   border-style: dashed;

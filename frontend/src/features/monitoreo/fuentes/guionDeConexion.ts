@@ -198,13 +198,8 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
         servicios: PLATAFORMAS,
         porActor: false,
       },
-      {
-        papel: "universo",
-        titulo: "Marco de cursos-horario",
-        aporta: "Los cursos seleccionados y su matrícula",
-        servicios: SHEETS,
-        porActor: false,
-      },
+      // El marco de cursos-horario no se conecta aquí: llega con "Importar plan" desde Cálculo de muestra, y el
+      // Actualizar de aulas no lee hojas con papel universo (monitoreo_sync_fuentes.R).
       piezaDeControl("Control de aula", "Cómo se aplicó cada curso-horario, según quien supervisa"),
     ],
   },
