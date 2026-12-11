@@ -377,8 +377,8 @@ job_get <- function(job_id) {
   j
 }
 
-# El worker callr envuelve la causa: «! in callr subprocess. Caused by error: !
-# El paquete `quarto` es necesario…». Esa envoltura llegaba tal cual al aviso de
+# El worker callr envuelve la causa: "! in callr subprocess. Caused by error: !
+# El paquete `quarto` es necesario". Esa envoltura llegaba tal cual al aviso de
 # la UI; el mensaje del job es el de la causa (un stop_api del motor dice ya qué
 # pasó y qué hacer).
 .job_mensaje_de_error <- function(err) {

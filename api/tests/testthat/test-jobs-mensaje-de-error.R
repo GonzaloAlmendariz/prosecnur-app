@@ -1,6 +1,6 @@
 # El error de un job llega sin la envoltura de callr (validación de flujos,
-# 2026-12-10: el informe de diseño muestral mostraba «! in callr subprocess.
-# Caused by error: ! El paquete `quarto`…»).
+# 2026-12-10: el informe de diseño muestral mostraba "! in callr subprocess.
+# Caused by error: ! El paquete `quarto`").
 
 test_that("el mensaje del job es el de la causa, no la envoltura de callr", {
   causa <- structure(class = c("api_error", "error", "condition"),
