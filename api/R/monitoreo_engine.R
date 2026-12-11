@@ -1381,7 +1381,8 @@ monitoreo_estado_cumplimiento <- function(n_efectivo, n_objetivo) {
       )),
       breakdown_vars = keep_phase_cols(item$breakdown_vars %||% item$variables_desglose %||% item$desagregaciones),
       attempts_var = keep_phase_col(item$attempts_var %||% item$variable_intentos),
-      outcome_var = keep_phase_col(item$outcome_var %||% item$variable_resultado)
+      outcome_var = keep_phase_col(item$outcome_var %||% item$variable_resultado),
+      extensions = .monitoreo_fase_extensiones(item$extensions %||% item$extensiones)
     )
 
     if (

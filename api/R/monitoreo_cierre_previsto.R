@@ -34,5 +34,7 @@ monitoreo_cierre_previsto <- function(config = list()) {
   model$report_kind <- "acreditacion_client_report_pdf"
   cierre <- monitoreo_cierre_previsto(cfg)
   model$cierre_previsto <- if (is.na(cierre)) "" else format(cierre, "%Y-%m-%d")
+  # Los públicos que siguen después del cierre previsto (`monitoreo_campo_extension.R`).
+  model$extensiones_campo <- monitoreo_campo_extensiones(cfg)
   model
 }

@@ -181,43 +181,83 @@
 }
 
 # «Del 29 de octubre al 4 de diciembre de 2026 (cierre previsto)»; sin cierre,
-# «Desde el 29 de octubre de 2026», como antes.
-.acav_periodo <- function(inicio, cierre) {
+# «Desde el 29 de octubre de 2026», como antes. Con públicos que siguen después
+# del cierre previsto, el periodo llega al cierre más tardío y lo dice:
+# "Del 29 de octubre al 11 de diciembre de 2026 (campo extendido)".
+.acav_periodo <- function(inicio, cierre, cierre_extendido = as.Date(NA)) {
   if (is.na(inicio)) return("")
   if (is.na(cierre) || cierre < inicio) return(paste("Desde el", .acav_fecha_larga(inicio)))
-  paste0("Del ", sub(" de \\d{4}$", "", .acav_fecha_larga(inicio)), " al ", .acav_fecha_larga(cierre),
-         " (cierre previsto)")
+  desde <- paste0("Del ", sub(" de \\d{4}$", "", .acav_fecha_larga(inicio)), " al ")
+  if (!is.na(cierre_extendido) && cierre_extendido > cierre) {
+    return(paste0(desde, .acav_fecha_larga(cierre_extendido), " (campo extendido)"))
+  }
+  paste0(desde, .acav_fecha_larga(cierre), " (cierre previsto)")
 }
+
+# "4 de diciembre", sin el año: para las frases del calendario.
+.acav_dia_y_mes <- function(fecha) sub(" de \\d{4}$", "", .acav_fecha_larga(fecha))
 
 # La tarjeta del cierre: la fecha y cuántos días de campo quedan después del
 # corte, el del cierre incluido. Pasado el cierre, lo dice en vez de contar en negativo.
-.acav_tarjeta_cierre <- function(cierre, fecha_corte) {
+# Con extensión salen dos tarjetas: el cierre previsto dice para cuántos
+# públicos se extendió (no "Cierra hoy" ni "Fecha ya cumplida", porque el campo
+# sigue) y el cierre extendido cuenta sus propios días.
+.acav_tarjeta_cierre <- function(cierre, fecha_corte, rotulo = "Cierre previsto") {
   quedan <- if (is.na(fecha_corte)) NA_integer_ else as.integer(cierre - fecha_corte)
   detalle <- if (is.na(quedan)) "" else if (quedan > 1L) paste("Quedan", quedan, "días de campo")
     else if (quedan == 1L) "Queda 1 día de campo" else if (quedan == 0L) "Cierra hoy" else "Fecha ya cumplida"
-  list("Cierre previsto", format(cierre, "%d/%m/%Y"), detalle)
+  list(rotulo, format(cierre, "%d/%m/%Y"), detalle)
+}
+
+.acav_tarjetas_cierre <- function(cal, fecha_corte) {
+  if (is.na(cal$previsto)) return(list())
+  if (!isTRUE(cal$hay_extension)) return(list(.acav_tarjeta_cierre(cal$previsto, fecha_corte)))
+  n_ext <- sum(vapply(cal$grupos, function(g) length(g$publicos), integer(1)))
+  list(
+    list("Cierre previsto", format(cal$previsto, "%d/%m/%Y"),
+         paste("Extendido para", n_ext, if (n_ext == 1L) "público" else "públicos")),
+    .acav_tarjeta_cierre(cal$vigente, fecha_corte, rotulo = "Cierre extendido")
+  )
+}
+
+# Bajo el nombre de cada público en el resumen, su cierre: sólo cuando hay
+# extensión, que es cuando los públicos dejan de cerrar todos el mismo día.
+.acav_estado_cierre <- function(cierre, estado) {
+  if (is.na(cierre)) return("")
+  f <- format(cierre, "%d/%m")
+  switch(estado,
+         cerrado = paste("Campo cerrado el", f),
+         cierra_hoy = paste("Campo hasta hoy,", f),
+         abierto = paste("Campo hasta el", f),
+         "")
 }
 
 # El eje del ritmo estirado hasta el cierre previsto. Los días por venir llevan
 # 0 completas (no dibujan barra) y acumulado NA (la curva se detiene en el
 # último dato). Sin cierre, o con cierre ya dentro de la serie, todo queda igual
 # salvo la marca.
-.acav_eje_hasta_cierre <- function(serie, etiquetas, cierre) {
+# Con cierre extendido, el eje llega hasta el más tardío de los dos y cada uno
+# lleva su marca: el previsto queda a la vista aunque el campo siga.
+.acav_eje_hasta_cierre <- function(serie, etiquetas, cierre, cierre_extendido = as.Date(NA)) {
   n <- nrow(serie)
   base <- list(etiquetas = etiquetas, diarias = serie$completas, acumulado = serie$acumulado, marca = NULL)
   if (!n || is.na(cierre) || cierre < serie$fecha[[1]]) return(base)
-  rotulo <- paste("Cierre previsto", format(cierre, "%d/%m"))
-  if (cierre <= serie$fecha[[n]]) {
-    base$marca <- list(indice = match(cierre, serie$fecha), rotulo = rotulo)
-    return(base)
+  hitos <- list(list(fecha = cierre, rotulo = paste("Cierre previsto", format(cierre, "%d/%m"))))
+  if (!is.na(cierre_extendido) && cierre_extendido > cierre) {
+    hitos[[2]] <- list(fecha = cierre_extendido, rotulo = paste("Cierre extendido", format(cierre_extendido, "%d/%m")))
   }
-  futuros <- seq(serie$fecha[[n]] + 1L, cierre, by = "day")
-  list(
-    etiquetas = c(etiquetas, .acav_etiquetas_de_dia(futuros)),
-    diarias = c(serie$completas, rep(0, length(futuros))),
-    acumulado = c(serie$acumulado, rep(NA_real_, length(futuros))),
-    marca = list(indice = n + length(futuros), rotulo = rotulo)
-  )
+  fin <- max(do.call(c, lapply(hitos, function(h) h$fecha)))
+  fechas <- serie$fecha
+  if (fin > serie$fecha[[n]]) {
+    futuros <- seq(serie$fecha[[n]] + 1L, fin, by = "day")
+    fechas <- c(fechas, futuros)
+    base$etiquetas <- c(etiquetas, .acav_etiquetas_de_dia(futuros))
+    base$diarias <- c(serie$completas, rep(0, length(futuros)))
+    base$acumulado <- c(serie$acumulado, rep(NA_real_, length(futuros)))
+  }
+  marcas <- lapply(hitos, function(h) list(indice = match(h$fecha, fechas), rotulo = h$rotulo))
+  base$marca <- if (length(marcas) == 1L) marcas[[1]] else marcas
+  base
 }
 
 #' PDF de avance de campo del perfil de acreditación (entregable al cliente).
@@ -274,6 +314,14 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
   # El cierre previsto: fin de la última fase del plan de campo
   # (`monitoreo_cierre_previsto()`); vacío si el plan no declara fechas.
   cierre <- tryCatch(as.Date(.monitoreo_scalar(model$cierre_previsto %||% "", "")), error = function(e) as.Date(NA))
+  # Extensión por público (`monitoreo_campo_extension.R`): cada público cierra
+  # en su fecha y el campo sigue para los extendidos.
+  cierres_pub <- .monitoreo_campo_cierres(pub$publico, cierre, model$extensiones_campo %||% list(), corte$fecha)
+  if (length(attr(cierres_pub, "no_encontrados"))) {
+    warning("La extensión del campo nombra públicos que el reporte no tiene: ",
+            paste(attr(cierres_pub, "no_encontrados"), collapse = ", "), call. = FALSE)
+  }
+  cal <- .monitoreo_campo_calendario(cierres_pub, cierre)
   # El último día está «en curso» si el corte cae ese mismo día: sus completas
   # son las registradas hasta la hora del corte, no las de un día cerrado.
   ultimo_en_curso <- n_dias > 0 && !is.na(corte$fecha) &&
@@ -356,8 +404,9 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
     titulo = titulo,
     subtitulo = estudio,
     cliente = .monitoreo_scalar(model$client_name %||% model$client_report$client_name %||% "", ""),
-    periodo = .acav_periodo(inicio, cierre),
-    corte = corte$texto
+    periodo = .acav_periodo(inicio, cierre, if (cal$hay_extension) cal$vigente else as.Date(NA)),
+    corte = corte$texto,
+    nota = .monitoreo_campo_frase_extension(cal, corte$fecha, .acav_dia_y_mes)
   ))
   grid::grid.newpage()
   # Rótulos cortos: en versalitas con aire, uno largo no cabe en su columna y se
@@ -450,7 +499,15 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
     }
     cara <- if (es_total) "bold" else "plain"
     den <- f$universo
-    tx(f$publico, cols$publico, cy, size = ty$body + 0.4, col = tk$ink, face = cara)
+    estado_cierre <- if (cal$hay_extension && !es_total) {
+      .acav_estado_cierre(cierres_pub$cierre[[i]], cierres_pub$estado[[i]])
+    } else ""
+    if (nzchar(estado_cierre)) {
+      tx(f$publico, cols$publico, cy + 0.008, size = ty$body + 0.4, col = tk$ink, face = cara)
+      tx(estado_cierre, cols$publico, cy - 0.010, size = ty$caption, col = tk$soft)
+    } else {
+      tx(f$publico, cols$publico, cy, size = ty$body + 0.4, col = tk$ink, face = cara)
+    }
     tx(.acav_n(f$universo), cols$universo, cy, size = ty$body, face = cara, just = c("right", "center"))
     tx(.acav_n(f$completas), cols$completas, cy, size = ty$body, col = tk$navy, face = "bold", just = c("right", "center"))
     pulso_pdf_barra_progreso(cols$barra0, cy - 0.007, cols$barra1 - cols$barra0, 0.014,
@@ -489,11 +546,14 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
       list("Mejor día", .acav_n(max(serie$completas)),
            format(serie$fecha[[which.max(serie$completas)]], "%d/%m"))
     )
-    if (!is.na(cierre)) ritmo[[length(ritmo) + 1L]] <- .acav_tarjeta_cierre(cierre, corte$fecha)
+    ritmo <- c(ritmo, .acav_tarjetas_cierre(cal, corte$fecha))
     kw <- (ancho - hueco * (length(ritmo) - 1L)) / length(ritmo)
     for (k in seq_along(ritmo)) {
       pulso_pdf_kpi(m + (k - 1L) * (kw + hueco), 0.665, kw, 0.135, ritmo[[k]][[1]], ritmo[[k]][[2]],
                     ritmo[[k]][[3]], tokens = tk, ty = ty)
+    }
+    if (cal$hay_extension) {
+      tx(.monitoreo_campo_frase_extension(cal, corte$fecha), m, 0.630, size = ty$body, col = tk$ink)
     }
     if (ultimo_en_curso) {
       tx(paste0("* Sin el día en curso (", format(serie$fecha[[n_dias]], "%d/%m"), ", hasta las ", corte$hora, ")."),
@@ -502,8 +562,9 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
     metas <- if (con_meta) stats::setNames(total_meta, "Mínimo esperado") else numeric(0)
     # Con cierre previsto, el eje llega hasta él: los días por venir quedan
     # vacíos y una línea marca la fecha. Así se ve cuánto calendario queda.
-    eje <- .acav_eje_hasta_cierre(serie, etiquetas, cierre)
-    pulso_pdf_serie_partida(m + 0.030, suelo + 0.040, ancho - 0.030, 0.455,
+    eje <- .acav_eje_hasta_cierre(serie, etiquetas, cierre, if (cal$hay_extension) cal$vigente else as.Date(NA))
+    # La frase de la extensión ocupa una línea entre las tarjetas y el gráfico.
+    pulso_pdf_serie_partida(m + 0.030, suelo + 0.040, ancho - 0.030, if (cal$hay_extension) 0.420 else 0.455,
                             dias = eje$etiquetas, diarias = eje$diarias, acumulado = eje$acumulado,
                             marca = eje$marca,
                             metas = metas, tokens = tk, ty = ty, geo = geo,
@@ -525,6 +586,10 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
   # El mismo gráfico que el de cursos-horario (hostigamiento): el acumulado es
   # una línea contra el mínimo esperado y las completas del día son barras, un
   # panel por público y cada uno con su escala.
+  # El cierre previsto se marca también en cada panel, sin rótulo (no cabe en
+  # un panel compacto): la leyenda lo nombra. El eje sigue hasta el corte.
+  idx_cierre <- if (!is.na(cierre)) match(cierre, serie$fecha) else NA_integer_
+  marca_panel <- if (!is.na(idx_cierre) && idx_cierre <= n_dias) list(indice = idx_cierre, rotulo = "") else NULL
   for (h in seq_along(hojas_paneles)) {
     nueva("Avance diario por público",
           if (length(hojas_paneles) > 1L) sprintf("%d de %d", h, length(hojas_paneles)) else "")
@@ -547,14 +612,16 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
       tx(p$publico, px, py + hp + 0.022, size = ty$body, col = tk$navy, face = "bold", just = c("left", "bottom"))
       diarias <- as.numeric(matriz[, p$publico])
       pulso_pdf_serie_partida(px, py, w - 0.026, hp, dias = etiquetas_panel, diarias = diarias,
-                              acumulado = cumsum(diarias),
+                              acumulado = cumsum(diarias), marca = marca_panel,
                               metas = if (con_meta) stats::setNames(p$meta, "") else numeric(0),
                               tokens = tk, ty = ty, geo = geo, compacto = TRUE, formato = .acav_n)
     }
     pulso_pdf_leyenda(m, suelo + 0.004, c(
       list(list(texto = "Acumulado", color = tk$success, forma = "linea"),
            list(texto = "Completas del día", color = tk$navy, forma = "barra")),
-      if (con_meta) list(list(texto = "Mínimo esperado", color = tk$danger, forma = "linea", lty = 2)) else list()
+      if (con_meta) list(list(texto = "Mínimo esperado", color = tk$danger, forma = "linea", lty = 2)) else list(),
+      if (!is.null(marca_panel)) list(list(texto = paste("Cierre previsto", format(cierre, "%d/%m")),
+                                           color = tk$danger, forma = "linea", lty = 3)) else list()
     ), tokens = tk, ty = ty, centrado = TRUE, ancho = ancho, fontsize = ty$body)
     pie()
   }

@@ -6,6 +6,7 @@ import {
   acreditacionPrimarySchedulePhase,
   acreditacionScheduleDraftFromPhases,
   diasEntreFechas,
+  extensionesParaGuardar,
   upsertAcreditacionFieldSchedulePhase,
   type AcreditacionFieldScheduleDraft,
 } from "../../telefonico/modelo/calendarioModel";
@@ -14,6 +15,7 @@ import { fechaCorta } from "../avance/graficosDeAvance";
 import { CabeceraDeTarjeta } from "../navegacion/rotuloDePestana";
 import { fmt } from "../formato";
 import type { ModeloDeVentana } from "./ventanaModelo";
+import { ExtensionDelCampo } from "./ExtensionDelCampo";
 import "./planDeCampo.css";
 
 type Aviso = { tono: "ok" | "error" | "info"; texto: string } | null;
@@ -35,10 +37,11 @@ function rango(desde: string, hasta: string) {
  */
 export function PlanDeCampo({
   config,
+  ventana,
   onStateChange,
 }: {
   config: MonitoreoConfig | null;
-  /** Se acepta por compatibilidad con el montaje; el plan ya no se compara con el campo (el avance vive en Avance). */
+  /** El plan no se compara con el campo (el avance vive en Avance); de aquí solo salen los públicos para la extensión. */
   ventana?: ModeloDeVentana;
   onStateChange?: (state: MonitoreoState) => void;
 }) {
@@ -59,6 +62,12 @@ export function PlanDeCampo({
   };
 
   const guardar = async () => {
+    // Una extensión a medio declarar no se descarta en silencio al guardar.
+    const extensiones = borrador.extensions ?? [];
+    if (extensionesParaGuardar(extensiones).length < extensiones.length) {
+      setAviso({ tono: "error", texto: "Cada extensión necesita su nuevo cierre y al menos un público." });
+      return;
+    }
     setGuardando(true);
     setAviso({ tono: "info", texto: "Guardando el plan…" });
     try {
@@ -116,6 +125,13 @@ export function PlanDeCampo({
             </select>
           </label>
         </div>
+        <ExtensionDelCampo
+          extensiones={borrador.extensions ?? []}
+          publicos={(ventana?.publicos ?? []).map((item) => item.publico)}
+          finDelPlan={borrador.endDate}
+          disabled={guardando}
+          onChange={(extensions) => cambiar({ extensions })}
+        />
         {aviso ? <p className={`acr-plan-aviso is-${aviso.tono}`} role="status">{aviso.texto}</p> : null}
       </div>
     </section>
