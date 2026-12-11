@@ -141,7 +141,7 @@ export async function apiSupervisionRondas() {
  * `talCual`: en un proyecto sin rondas guardadas, guarda la Ronda 1 sin
  * guardar (el sorteo de antes) idéntica.
  */
-export async function apiSupervisionNuevaRonda(payload: { porcentaje?: number | null; agregados?: string[]; semilla?: number; talCual?: boolean; publico?: string }) {
+export async function apiSupervisionNuevaRonda(payload: { porcentaje?: number | null; agregados?: string[]; semilla?: number; talCual?: boolean; publico?: string; corte?: CorteElegido | null }) {
   const raw = await handle<{ ok: true; ronda: unknown; rondas: unknown; marcados?: unknown; supervisados?: unknown; state?: MonitoreoState }>(
     await apiFetch("/api/monitoreo/telefonico/supervision/ronda", {
       method: "POST",
@@ -153,6 +153,8 @@ export async function apiSupervisionNuevaRonda(payload: { porcentaje?: number | 
         ...(payload.talCual ? { tal_cual: true } : {}),
         // Multiactor: cada ronda sale de un público telefónico.
         ...(payload.publico ? { publico: payload.publico } : {}),
+        // La ronda de un corte de Material: solo las efectivas de sus días.
+        ...(payload.corte ? { corte_id: payload.corte.id, campana: payload.corte.campana } : {}),
       }),
     }),
   );
@@ -202,16 +204,58 @@ export function normalizarPreviaDeRonda(raw: unknown): PreviaDeRonda | null {
   };
 }
 
-export async function apiSupervisionPreviaRonda(payload: { porcentaje: number; agregados?: string[]; publico?: string }, init?: { signal?: AbortSignal }) {
+export async function apiSupervisionPreviaRonda(payload: { porcentaje: number; agregados?: string[]; publico?: string; corte?: CorteElegido | null }, init?: { signal?: AbortSignal }) {
   const raw = await handle<{ ok: true; previa: unknown }>(
     await apiFetch("/api/monitoreo/telefonico/supervision/ronda/previa", {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ porcentaje: payload.porcentaje, agregados: payload.agregados ?? [], ...(payload.publico ? { publico: payload.publico } : {}) }),
+      body: JSON.stringify({
+        porcentaje: payload.porcentaje,
+        agregados: payload.agregados ?? [],
+        ...(payload.publico ? { publico: payload.publico } : {}),
+        ...(payload.corte ? { corte_id: payload.corte.id, campana: payload.corte.campana } : {}),
+      }),
       signal: init?.signal,
     }),
   );
   return normalizarPreviaDeRonda(raw.previa);
+}
+
+// ---------- Cortes de Material (motor: api/R/monitoreo_supervision_cortes_material.R) ----------
+
+/** El corte que se manda con la ronda: su id y su campaña telefónica. */
+export type CorteElegido = { id: string; campana: string };
+
+/** Un corte de supervisión que definió Material: unos días de encuestas de una campaña telefónica. */
+export type CorteDeMaterial = CorteElegido & {
+  campanaNombre: string;
+  /** Multiactor: el público de la campaña (id o rótulo); "" si no lo declara. */
+  publico: string;
+  desde: string;
+  hasta: string;
+  /** La ronda que ya eligió los casos de este corte, o null. */
+  ronda: number | null;
+};
+
+export function normalizarCortesDeMaterial(raw: unknown): CorteDeMaterial[] {
+  return filas(raw).flatMap((fila) => {
+    const id = textoDe(fila.id).trim();
+    const campana = textoDe(fila.campana).trim();
+    if (!id || !campana) return [];
+    const ronda = Number(fila.ronda);
+    return [{
+      id, campana, campanaNombre: textoDe(fila.campana_nombre), publico: textoDe(fila.publico),
+      desde: textoDe(fila.desde), hasta: textoDe(fila.hasta),
+      ronda: fila.ronda != null && Number.isFinite(ronda) ? ronda : null,
+    }];
+  });
+}
+
+export async function apiSupervisionCortesDeMaterial(init?: { signal?: AbortSignal }): Promise<CorteDeMaterial[]> {
+  const raw = await handle<{ ok: true; cortes: unknown }>(
+    await apiFetch("/api/monitoreo/telefonico/supervision/cortes", { headers: headers(), signal: init?.signal }),
+  );
+  return normalizarCortesDeMaterial(raw.cortes);
 }
 
 // ---------- Casos marcados para supervisar (motor: api/R/monitoreo_supervision_marcados.R) ----------
