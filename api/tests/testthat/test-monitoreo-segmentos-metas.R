@@ -72,3 +72,68 @@ test_that("el Excel suma la hoja Metas por cuota y el corte con cuota lleva Meta
   expect_equal(names(metas_hoja), c("Categoría", "Personas en el universo", "% del universo", "Cobertura", "Meta sin redondear", "Meta"))
   expect_true(all(c("Total", "Meta del público") %in% metas_hoja$Categoría))
 })
+
+# Mismo marco que test-monitoreo-acreditacion-segmentos.R: 13 administrativos,
+# 5 completas (3 de DTI).
+.segm_fixture <- function() {
+  codigos <- sprintf("2020%04d", 1:13)
+  unidad <- c(rep("DTI", 6), rep("DAF", 2), rep("DECANATO", 3), "BIBLIOTECA", "")
+  universo <- data.frame(
+    `Código PUCP` = codigos,
+    Nombre = paste("Persona", 1:13),
+    Unidad = unidad,
+    Cohorte = rep(c("2022", "2023"), length.out = 13),
+    dim_actor = "Administrativos",
+    dim_canal = "",
+    response_id = "",
+    response_status = "",
+    date_modified = "",
+    `.source_id` = "universo-adm",
+    `.source_label` = "Universo · Administrativos",
+    `.source_role` = "universo",
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+  # Completas: 3 de DTI, 1 de DAF, 1 de BIBLIOTECA; parcial: 1 de DECANATO.
+  responden <- c(1, 2, 3, 7, 12, 9)
+  respuestas <- data.frame(
+    `Código PUCP` = codigos[responden],
+    Nombre = "",
+    Unidad = "",
+    Cohorte = "",
+    dim_actor = "Administrativos",
+    dim_canal = "Enlace personalizado",
+    response_id = paste0("r", seq_along(responden)),
+    response_status = c(rep("completed", 5), "partial"),
+    date_modified = "2026-11-20T15:20:15Z",
+    `.source_id` = "respuestas-adm",
+    `.source_label` = "Acreditación - Administrativos",
+    `.source_role` = "respuestas",
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+  list(data = rbind(universo, respuestas), cfg = list(monitoreo_profile = list(family = "acreditacion")))
+}
+
+test_that("la pestaña Por segmento recibe la meta del corte que coincide con una cuota", {
+  fx <- .segm_fixture()
+  cfg <- monitoreo_normalize_config(fx$cfg, fx$data)
+  modelo <- monitoreo_acreditacion_client_report_model(fx$data, cfg)
+  marco <- monitoreo_segmentos_marco(fx$data, modelo$estado_marco)
+  cortes <- .mpseg_cortes_entrada(list(list(actor = "Administrativos", variable = "Unidad"),
+                                       list(actor = "Administrativos", variable = "Cohorte")))
+  cuotas <- list(list(actor = "Administrativos", variable = "Unidad", caracter = "meta", metas = list(DTI = 4L, DECANATO = 2L, DAF = 1L, BIBLIOTECA = 1L)))
+  local_mocked_bindings(
+    session_get = function(sid, ...) list(monitoreo_snapshot = list(synced_at = "2026-12-11T17:41:45Z")),
+    .mpseg_config = function(sid) list(cortes = cortes, min_celda = 0L),
+    .mpseg_marco_sesion = function(sid) list(estado = "listo", marco = marco),
+    .mcu_config = function(sid) list(cuotas = cuotas)
+  )
+  estado <- monitoreo_segmentos_estado("sid-prueba")
+  unidad <- estado$cortes[[1]]
+  expect_equal(unidad$total$meta, 8L)
+  dti <- unidad$filas[[which(vapply(unidad$filas, function(f) f$segmento, "") == "DTI")]]
+  expect_equal(c(dti$meta, dti$faltan), c(4L, 1L))
+  expect_equal(dti$pct_meta, 0.75)
+  # La cohorte no tiene cuota: sale como antes, sin meta.
+  expect_null(estado$cortes[[2]]$total$meta)
+  expect_false("meta" %in% names(estado$cortes[[2]]$filas[[1]]))
+})

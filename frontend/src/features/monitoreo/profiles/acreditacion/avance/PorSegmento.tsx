@@ -22,6 +22,7 @@ import { GrupoDeLista } from "../piezas/GrupoDeLista";
 import { MarcaDeLectura } from "../navegacion/MarcaDeLectura";
 import { AvisosDeTarjeta, PestanaSinContenido, VacioDeBloque } from "../piezas/AvisoDeTarjeta";
 import {
+  avanceDeFila,
   columnasLibres,
   corteElegido,
   cortesPorPublico,
@@ -94,7 +95,9 @@ type PropsDeVista = {
   excelEnCurso?: boolean;
 };
 
-const ENCABEZADOS: ReadonlyArray<{ clave: OrdenDeSegmentos | null; rotulo: string; num: boolean }> = [
+type Encabezado = { clave: OrdenDeSegmentos | null; rotulo: string; num: boolean };
+
+const ENCABEZADOS: ReadonlyArray<Encabezado> = [
   { clave: "nombre", rotulo: "", num: false },
   { clave: "marco", rotulo: "Marco", num: true },
   { clave: null, rotulo: "Completas", num: true },
@@ -103,19 +106,41 @@ const ENCABEZADOS: ReadonlyArray<{ clave: OrdenDeSegmentos | null; rotulo: strin
   { clave: "avance", rotulo: "% de completas", num: false },
 ];
 
-function Fila({ fila, total = false }: { fila: Omit<SegmentoFila, "agrupa" | "segmento"> & { segmento: string; agrupa?: number }; total?: boolean }) {
+/** Con cuota del mismo público y columna, las columnas del PDF: Meta, Faltan y % de la meta. */
+const ENCABEZADOS_CON_META: ReadonlyArray<Encabezado> = [
+  { clave: "nombre", rotulo: "", num: false },
+  { clave: "marco", rotulo: "Marco", num: true },
+  { clave: null, rotulo: "Completas", num: true },
+  { clave: null, rotulo: "Meta", num: true },
+  { clave: null, rotulo: "Faltan", num: true },
+  { clave: "avance", rotulo: "% de la meta", num: false },
+];
+
+type FilaDeTabla = Omit<SegmentoFila, "agrupa" | "segmento"> & { segmento: string; agrupa?: number };
+
+function Fila({ fila, conMeta, total = false }: { fila: FilaDeTabla; conMeta: boolean; total?: boolean }) {
   const Celda = total ? "th" : "td";
+  const avance = avanceDeFila(fila, conMeta);
   return (
     <tr className={fila.agrupa && fila.agrupa > 1 ? "is-agrupada" : undefined}>
       <th scope="row">{fila.segmento}</th>
       <Celda className="is-num">{fmt(fila.marco)}</Celda>
       <Celda className="is-num"><b>{fmt(fila.completas)}</b></Celda>
-      <Celda className="is-num">{fmt(fila.parciales)}</Celda>
-      <Celda className="is-num">{fmt(fila.sinRespuesta)}</Celda>
+      {conMeta ? (
+        <>
+          <Celda className="is-num">{fila.meta ? fmt(fila.meta) : "—"}</Celda>
+          <Celda className="is-num">{fila.meta ? fmt(fila.faltan) : "—"}</Celda>
+        </>
+      ) : (
+        <>
+          <Celda className="is-num">{fmt(fila.parciales)}</Celda>
+          <Celda className="is-num">{fmt(fila.sinRespuesta)}</Celda>
+        </>
+      )}
       <Celda className="acr-sg-col-avance">
         <span className="acr-sg-avance">
-          <span className="acr-av-pista" aria-hidden="true"><i style={{ width: `${Math.min(100, (fila.pctCompletas ?? 0) * 100)}%` }} /></span>
-          <b className="acr-av-num">{pct(fila.pctCompletas)}</b>
+          <span className="acr-av-pista" aria-hidden="true"><i style={{ width: `${Math.min(100, (avance ?? 0) * 100)}%` }} /></span>
+          <b className="acr-av-num">{pct(avance)}</b>
         </span>
       </Celda>
     </tr>
@@ -135,7 +160,9 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
   const publicoParaAgregar = publicos.find((publico) => publico.actor === actorParaAgregar) ?? null;
   const libres = columnasLibres(publicoParaAgregar, cortes);
   const columnaParaAgregar = libres.some((columna) => columna.variable === columnaNueva) ? columnaNueva : libres[0]?.variable ?? "";
-  const filas = useMemo(() => (corte ? ordenarFilas(corte.filas, orden) : []), [corte, orden]);
+  const conMeta = Boolean(corte?.conMeta);
+  const filas = useMemo(() => (corte ? ordenarFilas(corte.filas, orden, corte.conMeta) : []), [corte, orden]);
+  const encabezados = conMeta ? ENCABEZADOS_CON_META : ENCABEZADOS;
   const masBajo = corte ? segmentoMasBajo(corte) : null;
   const leyendo = !estado && !error;
   const preparando = Boolean(estado?.preparando);
@@ -182,7 +209,7 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
                             {item.aviso ?? `${fmt(item.filas.length)} ${item.filas.length === 1 ? "segmento" : "segmentos"}`}
                           </small>
                         </span>
-                        <b className="acr-av-num" title={bajo ? `Más bajo: ${bajo.segmento}` : undefined}>{bajo ? pct(bajo.pctCompletas) : "—"}</b>
+                        <b className="acr-av-num" title={bajo ? `${item.conMeta ? "Más atrasado" : "Más bajo"}: ${bajo.segmento}` : undefined}>{bajo ? pct(avanceDeFila(bajo, item.conMeta)) : "—"}</b>
                       </button>
                     </li>
                   );
@@ -230,11 +257,21 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
             <div className="acr-av-panel acr-pc-franja acr-sg-franja" data-qa-geometry-group="acreditacion-avance-segmentos-franja" data-qa-geometry-contract="equal">
               <div className="acr-res-kpi" data-qa-geometry-member><small>Marco</small><b className="acr-av-num">{fmt(corte.total.marco)}</b><span className="acr-av-tenue">{corte.actor}</span></div>
               <div className="acr-res-kpi" data-qa-geometry-member><small>Completas</small><b className="acr-av-num">{fmt(corte.total.completas)}</b><span className="acr-av-tenue acr-av-num">{`${pct(corte.total.pctCompletas)} del marco`}</span></div>
-              <div className="acr-res-kpi" data-qa-geometry-member><small>Parciales</small><b className="acr-av-num">{fmt(corte.total.parciales)}</b><span className="acr-av-tenue">No se suman a las completas</span></div>
+              {conMeta ? (
+                <div className="acr-res-kpi" data-qa-geometry-member><small>Meta</small><b className="acr-av-num">{fmt(corte.total.meta)}</b><span className="acr-av-tenue acr-av-num">{`${pct(corte.total.pctMeta)} de la meta, faltan ${fmt(corte.total.faltan)}`}</span></div>
+              ) : (
+                <div className="acr-res-kpi" data-qa-geometry-member><small>Parciales</small><b className="acr-av-num">{fmt(corte.total.parciales)}</b><span className="acr-av-tenue">No se suman a las completas</span></div>
+              )}
               <div className="acr-res-kpi" data-qa-geometry-member>
-                <small>Más bajo</small>
+                <small>{conMeta ? "Más atrasado" : "Más bajo"}</small>
                 <b>{masBajo ? masBajo.segmento : "—"}</b>
-                <span className="acr-av-tenue acr-av-num">{masBajo ? `${pct(masBajo.pctCompletas)} (${fmt(masBajo.completas)} de ${fmt(masBajo.marco)})` : "Sin segmentos publicables"}</span>
+                <span className="acr-av-tenue acr-av-num">
+                  {!masBajo
+                    ? "Sin segmentos publicables"
+                    : conMeta
+                      ? `${pct(masBajo.pctMeta)} (${fmt(masBajo.completas)} de ${fmt(masBajo.meta)})`
+                      : `${pct(masBajo.pctCompletas)} (${fmt(masBajo.completas)} de ${fmt(masBajo.marco)})`}
+                </span>
               </div>
             </div>
             <section className="acr-av-panel acr-pc-detalle-cuota acr-sg-tabla" aria-label={`${corte.actor} por ${corte.rotulo}`} data-qa-geometry-capacity="owned">
@@ -260,7 +297,7 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
                 <table className="acr-pub-tabla acr-sg-tabla-cuerpo">
                   <thead>
                     <tr>
-                      {ENCABEZADOS.map((encabezado) => {
+                      {encabezados.map((encabezado) => {
                         const rotulo = encabezado.rotulo || corte.rotulo;
                         const activo = encabezado.clave === orden;
                         return (
@@ -281,10 +318,10 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
                     </tr>
                   </thead>
                   <tbody>
-                    {filas.map((fila) => <Fila key={fila.segmento} fila={fila} />)}
+                    {filas.map((fila) => <Fila key={fila.segmento} fila={fila} conMeta={conMeta} />)}
                   </tbody>
                   <tfoot>
-                    <Fila fila={{ ...corte.total, segmento: "Total" }} total />
+                    <Fila fila={{ ...corte.total, segmento: "Total" }} conMeta={conMeta} total />
                   </tfoot>
                 </table>
               </div>

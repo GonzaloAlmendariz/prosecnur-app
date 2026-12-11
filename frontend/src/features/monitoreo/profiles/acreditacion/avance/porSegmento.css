@@ -73,7 +73,11 @@
   scroll-snap-align: start;
 }
 
+/* La cabecera mide justo el `scroll-padding-top` del marco: con menos, la fila
+ * anterior a la que encaja asomaba 2 o 3 px bajo la cabecera, cortada. */
 .acr-sg-tabla-cuerpo thead th {
+  box-sizing: border-box;
+  height: 52px;
   position: sticky;
   top: 0;
   z-index: 1;

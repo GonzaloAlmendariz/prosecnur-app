@@ -98,7 +98,9 @@ monitoreo_segmentos_estado <- function(sid) {
   c(base, list(
     preparando = FALSE,
     publicos = monitoreo_segmentos_publicos(st$marco),
-    cortes = lapply(monitoreo_segmentos_cortes(st$marco, cfg$cortes %||% list(), min_celda = .mpseg_min_celda(cfg)), .mpseg_corte_respuesta),
+    # Un corte que coincide con una cuota con metas se lee contra la meta, como en el PDF.
+    cortes = lapply(monitoreo_segmentos_con_metas(monitoreo_segmentos_cortes(st$marco, cfg$cortes %||% list(), min_celda = .mpseg_min_celda(cfg)),
+                                                  .mcu_config(sid)$cuotas), .mpseg_corte_respuesta),
     avisos = list()
   ))
 }

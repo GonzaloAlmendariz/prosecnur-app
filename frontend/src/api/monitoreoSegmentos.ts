@@ -35,6 +35,12 @@ export type SegmentoFila = {
   pctCompletas: number | null;
   /** Cuántas categorías del marco resume la fila: más de 1 en la fila agrupada. */
   agrupa: number;
+  /** Meta de la cuota del mismo público y columna; `null` si el corte no tiene cuota. */
+  meta: number | null;
+  /** Lo que falta para la meta, sin compensar con otras categorías; `null` sin meta. */
+  faltan: number | null;
+  /** Completas sobre la meta, de 0 en adelante; `null` sin meta. */
+  pctMeta: number | null;
 };
 
 export type SegmentoTotal = Omit<SegmentoFila, "segmento" | "agrupa">;
@@ -54,6 +60,8 @@ export type SegmentoCorte = {
   chicas: number;
   /** El corte no se pudo calcular: el público o la columna ya no están en el marco. */
   aviso: string | null;
+  /** Hay una cuota con metas para este público y columna: el corte se lee contra la meta. */
+  conMeta: boolean;
 };
 
 export type SegmentosEstado = {
@@ -80,6 +88,9 @@ function cifras(r: Record<string, unknown>): SegmentoTotal {
     parciales: numeroONulo(r.parciales),
     sinRespuesta: numeroONulo(r.sin_respuesta),
     pctCompletas: numeroONulo(r.pct_completas),
+    meta: numeroONulo(r.meta),
+    faltan: numeroONulo(r.faltan),
+    pctMeta: numeroONulo(r.pct_meta),
   };
 }
 
@@ -95,6 +106,7 @@ function corte(r: Record<string, unknown>): SegmentoCorte {
     agrupadas: numeroONulo(r.agrupadas) ?? 0,
     chicas: numeroONulo(r.chicas) ?? 0,
     aviso: texto(r.aviso) || null,
+    conMeta: (total?.meta ?? 0) > 0,
   };
 }
 

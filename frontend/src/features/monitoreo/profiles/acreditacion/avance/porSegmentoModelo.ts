@@ -31,24 +31,36 @@ function alFinal(fila: SegmentoFila): number {
   return fila.segmento === "Sin dato" ? 1 : 0;
 }
 
+/**
+ * El avance que se lee de una fila: completas sobre la meta si el corte tiene
+ * cuota, completas sobre el marco si no.
+ */
+export function avanceDeFila(fila: Pick<SegmentoFila, "pctCompletas" | "pctMeta">, conMeta: boolean): number | null {
+  return conMeta ? fila.pctMeta : fila.pctCompletas;
+}
+
 /** Ordena las filas de un corte; `nombre` compara con números (2022 antes que 2023). */
-export function ordenarFilas(filas: readonly SegmentoFila[], orden: OrdenDeSegmentos): SegmentoFila[] {
+export function ordenarFilas(filas: readonly SegmentoFila[], orden: OrdenDeSegmentos, conMeta = false): SegmentoFila[] {
   if (orden === "motor") return [...filas];
   const comparar = (a: SegmentoFila, b: SegmentoFila) => {
     const fin = alFinal(a) - alFinal(b);
     if (fin !== 0) return fin;
     if (orden === "marco") return (b.marco ?? 0) - (a.marco ?? 0) || a.segmento.localeCompare(b.segmento, "es");
-    if (orden === "avance") return (a.pctCompletas ?? 0) - (b.pctCompletas ?? 0) || (b.marco ?? 0) - (a.marco ?? 0);
+    if (orden === "avance") return (avanceDeFila(a, conMeta) ?? Infinity) - (avanceDeFila(b, conMeta) ?? Infinity) || (b.marco ?? 0) - (a.marco ?? 0);
     return a.segmento.localeCompare(b.segmento, "es", { numeric: true });
   };
   return [...filas].sort(comparar);
 }
 
-/** El segmento publicado con menor % de completas; la fila agrupada no compite. */
+/**
+ * El segmento publicado más atrasado: el de menor % de la meta si el corte
+ * tiene cuota, el de menor % de completas si no. La fila agrupada no compite.
+ */
 export function segmentoMasBajo(corte: SegmentoCorte): SegmentoFila | null {
-  const candidatas = corte.filas.filter((fila) => fila.agrupa <= 1 && fila.pctCompletas != null && fila.segmento !== "Sin dato");
+  const conMeta = corte.conMeta;
+  const candidatas = corte.filas.filter((fila) => fila.agrupa <= 1 && avanceDeFila(fila, conMeta) != null && fila.segmento !== "Sin dato");
   if (!candidatas.length) return null;
-  return candidatas.reduce((menor, fila) => ((fila.pctCompletas ?? 0) < (menor.pctCompletas ?? 0) ? fila : menor));
+  return candidatas.reduce((menor, fila) => ((avanceDeFila(fila, conMeta) ?? 0) < (avanceDeFila(menor, conMeta) ?? 0) ? fila : menor));
 }
 
 /** Columnas del público que aún no son un corte. */
