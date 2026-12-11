@@ -22,7 +22,7 @@ describe("la carta del sobre abierto", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const raiz = document.createElement("div");
     document.body.append(raiz);
-    await act(async () => { createRoot(raiz).render(<SobreAbierto sobre={SOBRE} onAbrirCampana={() => {}} />); });
+    await act(async () => { createRoot(raiz).render(<SobreAbierto sobre={SOBRE} onAbrirCampana={() => {}} onAnterior={null} onSiguiente={null} />); });
     expect(pedida).toHaveBeenCalledWith("invitacion-docentes");
   });
 });
