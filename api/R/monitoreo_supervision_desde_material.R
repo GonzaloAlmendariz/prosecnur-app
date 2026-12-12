@@ -2,7 +2,8 @@
 # (ADR 0125 A3; decisión de coordinación del 2 nov 2026: Monitoreo deja de
 # publicar sus pestañas «Ronda N»).
 #
-# Material arma una campaña `supervision.<lote_id>` por lote y la escribe en un
+# Material armaba una campaña `supervision.<lote_id>` por lote (hoy es un corte de
+# la telefónica; collection_telefonica_supervision.R) y la escribía en un
 # documento propio de supervisión, distinto del barrido, en la pestaña
 # «Supervisión <lote_id>» (contrato acordado con Hojas). Monitoreo sólo lee, por
 # «Código», las tres columnas fijas: «Observaciones del supervisor», «Estatus de
@@ -114,7 +115,7 @@ monitoreo_supervision_leer_resultados <- function(s, rondas, ahora = .monitoreo_
   if (is.null(fuente)) {
     if (!m$leidas) {
       stop_api(409, "E_MONITOREO_SUPERVISION_SIN_BASE",
-               "Todavía no hay base de supervisión: Material la arma por lote en su campaña de supervisión.")
+               "Todavía no hay base de supervisión: Material la arma en los cortes de supervisión de la campaña telefónica.")
     }
     return(m[c("rondas", "avisos", "leidas")])
   }

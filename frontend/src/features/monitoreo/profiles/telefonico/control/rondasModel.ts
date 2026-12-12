@@ -34,6 +34,10 @@ export type FilaDeRonda = {
   /** `dirigida`: sospechosos más azar. `sorteo`: guardada antes del 2026-11-17, sin buscar sospechosos. */
   seleccion: "dirigida" | "sorteo";
   porMotivo: ConteoPorMotivo;
+  /** La campaña telefónica del corte (`telefonica.<id>`), o "" si la ronda no la trae. */
+  campana: string;
+  /** Multiactor: el público de la ronda (su Actor); "" en el telefónico y en la Ronda 1 sin guardar. */
+  publico?: string;
 };
 
 /** Largo máximo de la nota de un marcado (`.MONITOREO_SUPERVISION_NOTA_MAX` en el motor). */
@@ -121,6 +125,8 @@ export function rondasDesdeBloques(reports: MonitoreoAcreditacionReports | null 
       publicadaEl: texto(fila["Publicada el"]),
       lectura: texto(fila.Lectura),
       leidaEl: texto(fila["Leída el"]),
+      campana: texto(fila["Campaña"]),
+      publico: texto(fila["Público"]),
       seleccion: texto(fila["Selección"]) === "dirigida" ? "dirigida" as const : "sorteo" as const,
       porMotivo: normalizarConteoPorMotivo({
         corta: fila.Cortas, efectiva_sin_envio: fila["Sin envío"], marcado: fila.Marcados, sospecha: fila["Sospecha sin motivo"],
@@ -153,6 +159,8 @@ export function rondasDesdeApi(rondas: readonly RondaDeSupervisionApi[]): FilaDe
       leidaEl: ronda.resultados?.leido_el ?? "",
       seleccion: ronda.seleccion,
       porMotivo: ronda.porMotivo,
+      campana: ronda.corte_campana,
+      publico: ronda.publico,
     };
   });
 }

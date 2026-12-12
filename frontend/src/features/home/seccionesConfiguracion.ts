@@ -2,7 +2,7 @@
 // Archivo liviano: <ConfiguracionHost/> vive en el Layout (bundle principal) y no
 // puede importar el diálogo, que se carga diferido.
 
-export type SettingsTab = "appearance" | "connections" | "notes" | "credits";
+export type SettingsTab = "project" | "appearance" | "connections" | "notes" | "credits";
 
 /** Tarjeta de Conexiones a la que llega un enlace: la configuración abre en Conexiones, desplazada y con el foco en ella. */
 export type TarjetaDeConfiguracion = "cloudflare";
@@ -19,6 +19,7 @@ export function tarjetaDeConfiguracion(foco: string | null | undefined): Tarjeta
 export function seccionDeConfiguracion(foco: string | null | undefined): SettingsTab | null {
   const valor = (foco ?? "").trim().toLowerCase();
   if (valor === "conexiones" || tarjetaDeConfiguracion(valor)) return "connections";
+  if (valor === "proyecto" || valor === "proteccion" || valor === "project") return "project";
   if (valor === "appearance" || valor === "connections" || valor === "notes" || valor === "credits") return valor;
   return null;
 }

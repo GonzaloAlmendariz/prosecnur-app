@@ -41,6 +41,7 @@ import {
   type CorteConNombre,
 } from "./modeloCortes";
 import { FalloEnDrive, ResultadoEnDrive, useSubirADrive } from "./SubirADrive";
+import { fechaConHora } from "../../../lib/formatoFecha";
 
 /** Monitoreo, Control › Supervisión del perfil telefónico: donde se ven y se marcan los casos. */
 export const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
@@ -174,7 +175,7 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
           {corte.generada ? (
             <>
               <dt>Base generada</dt>
-              <dd>{corte.generada.en || "Sin fecha"}</dd>
+              <dd>{fechaConHora(corte.generada.en) || corte.generada.en || "Sin fecha"}</dd>
             </>
           ) : null}
         </dl>

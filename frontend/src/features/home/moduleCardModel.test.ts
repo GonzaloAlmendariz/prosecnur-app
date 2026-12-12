@@ -367,7 +367,7 @@ describe("moduleCardModel", () => {
     expect(card.sub).toBe("Todas de correo");
   });
 
-  it("Material de campo del telefónico nombra sus dos campañas en vez de dejar los dos puntos colgando", () => {
+  it("Material de campo del telefónico nombra su campaña; la supervisión por lote de antes es un corte y no cuenta", () => {
     const crudo = makeOverview() as unknown as { facts: Record<string, Record<string, unknown>> };
     crudo.facts["material-campo"] = {
       ...crudo.facts["material-campo"],
@@ -377,7 +377,7 @@ describe("moduleCardModel", () => {
       ],
     };
     const card = view("material-campo", normalizeProjectOverview(crudo as unknown as ProjectOverview));
-    expect(card.sub).toBe("2 campañas: campo telefónico y supervisión");
+    expect(card.sub).toBe("1 campaña: campo telefónico");
   });
 
   it("un estudio telefónico sin campañas pide crear la campaña y no habla de la muestra de aulas", () => {

@@ -1,4 +1,4 @@
-import { Check, Plus } from "../../../vendor/lucide-react";
+import { Plus } from "../../../vendor/lucide-react";
 
 import { inicialesDeActor } from "./inicialesDeActor";
 import { IconoDelEstado } from "./BasesPorPublico";
@@ -74,15 +74,13 @@ export function SelectorDeActor({
                 </span>
               </span>
             ) : (
-              <strong>{nombre}</strong>
+              // En palabras y no con un visto: con varios actores conectados, una fila de vistos se leía como si
+              // todos estuvieran elegidos para esta encuesta, cuando el elegido es uno solo.
+              <span className="fuentes-conectar-actor-texto">
+                <strong>{nombre}</strong>
+                {yaTiene ? <small className="fuentes-conectar-actor-marca">ya conectado</small> : null}
+              </span>
             )}
-            {!estado && yaTiene ? (
-              <Check
-                size={13}
-                className="fuentes-conectar-actor-marca"
-                aria-label="Ya conectado"
-              />
-            ) : null}
           </button>
         );
       })}

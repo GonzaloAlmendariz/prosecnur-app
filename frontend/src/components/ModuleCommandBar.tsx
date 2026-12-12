@@ -32,6 +32,7 @@ import { useMemo, type ReactNode } from "react";
 
 import { ChromeOverflowMenu } from "./ChromeOverflowMenu";
 import { PulsoButton } from "./PulsoButton";
+import { CandadoEnLaBarra } from "./ranuraDelCandado";
 import type { ProsecnurModuleSlug } from "../lib/modules";
 import type { LucideIcon } from "../vendor/lucide-react";
 import "./chrome.css";
@@ -179,6 +180,8 @@ export function ModuleCommandBar({
       </div>
 
       <div className="pulso-command-bar-zone" data-zone="acciones">
+        {/* ADR 0162: el candado del diseño, en los módulos que la clave protege. */}
+        <CandadoEnLaBarra modulo={modulo} compacto={densidad !== "normal"} />
         {herramientas}
 
         {!chipsRecogidos && slotDeEstado && estado.length ? (

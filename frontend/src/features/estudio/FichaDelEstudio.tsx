@@ -27,6 +27,7 @@ import {
 import { PANEL_ESTUDIO } from "./panelEstudio";
 import { SelectorColorProyecto } from "./SelectorColorProyecto";
 import { useEstudioDeclarado } from "./useEstudioDeclarado";
+import { useProteccionDiseno } from "../proteccionDiseno/store";
 import type { PlannerSeccion } from "../../api/planner";
 import "./estudio.css";
 
@@ -34,6 +35,8 @@ const VACIO = { nombre: "", codigo: "", cliente: "", objetivo: "", color: "marin
 
 export default function FichaDelEstudio() {
   const { estado, cargando, guardando, error, declarar } = useEstudioDeclarado();
+  // ADR 0162: con el diseño protegido el tipo se ve pero no se cambia.
+  const tipoProtegido = useProteccionDiseno().estado.bloqueada;
   const base = estado?.planner.estudio ?? VACIO;
   const perfilPrevio = estado?.planner.perfiles[0];
   const [form, setForm] = useState(VACIO);
@@ -139,10 +142,10 @@ export default function FichaDelEstudio() {
           />
         </fieldset>
 
-        <fieldset className="estudio-ficha__grupo" disabled={!estado || guardando}>
+        <fieldset className="estudio-ficha__grupo" disabled={!estado || guardando || tipoProtegido}>
           <legend className="estudio-ficha__titulo">Tipo de estudio</legend>
           <PulsoFieldRow className="estudio-ficha__campos" geometryGroup="estudio/tipo">
-            <PulsoField label="Tipo" hint={detalleTipo ?? "Fija el modo en que abren Cálculo de muestra, Hojas de ruta, Material de campo y Monitoreo."}>
+            <PulsoField label="Tipo" hint={tipoProtegido ? "Protegido con la clave del diseño. Se desbloquea en Ajustes, Proyecto." : detalleTipo ?? "Fija el modo en que abren Cálculo de muestra, Hojas de ruta, Material de campo y Monitoreo."}>
               <PulsoSelect
                 value={opcion || undefined}
                 placeholder="Sin declarar"

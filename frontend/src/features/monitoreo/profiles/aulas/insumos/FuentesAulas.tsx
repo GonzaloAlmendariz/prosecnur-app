@@ -9,6 +9,7 @@ import { TablasDeMaterial } from "./TablasDeMaterial";
 import { construirFuentes, readinessDeFuentes, type FilaDeFuente } from "./fuentesModelo";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { TarjetaDeConexion } from "../../../fuentes/TarjetaDeConexion";
+import { PanelConectarFuente } from "../../../fuentes/PanelConectarFuente";
 import { tonoDeEstadoChip } from "../tonoDeEstadoChip";
 import "./insumos.css";
 
@@ -77,6 +78,17 @@ function FuentesAulasImpl({ dashboard, cargando, contexto }: {
               >
                 <Upload size={14} aria-hidden="true" /> Importar plan
               </button>
+              {/* El formulario del aula (Kobo o SurveyMonkey) se conecta aquí, como en los demás modos: sin él no
+                  había cómo leer respuestas en un estudio que arranca de cero. Con respuestas ya conectadas pasa a
+                  secundario y "Importar plan" sigue al lado. */}
+              <PanelConectarFuente
+                sources={[...contexto.fuentes]}
+                familia="aulas_universitarias"
+                actoresSugeridos={[]}
+                papelInicial="respuestas"
+                secundario={contexto.fuentes.some((f) => f.enabled && (f.role ?? "respuestas") === "respuestas")}
+                onStateChange={contexto.onEstado}
+              />
             </span>
           </header>
           {/* R6: dos entradas, cada una manda en lo suyo. */}

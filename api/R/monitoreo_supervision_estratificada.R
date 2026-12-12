@@ -450,6 +450,9 @@
   base_df <- base
   base_df$Ronda <- unname(ifelse(claves_base %in% names(caso_ronda), caso_ronda[claves_base], ""))
   base_df$Disponible <- ifelse(nzchar(base_df$Ronda), "No", "Sí")
+  # "Sin ronda": ninguna ronda guardada la tuvo en su universo ni como caso; es lo que cuenta
+  # "Efectivas sin ronda", fila a fila, para que el multiactor la cuente por público.
+  base_df$`Sin ronda` <- if (length(guardadas)) ifelse(claves_base %in% vistos, "No", "Sí") else rep("", nrow(base_df))
   list(
     .monitoreo_report_block("supervision_resumen", "Supervisión: resumen del sorteo", resumen),
     .monitoreo_report_block("supervision_reparto", "Supervisión: reparto por enumerador", reparto_df,

@@ -138,7 +138,7 @@ describe("contrato con el manifiesto de módulos", () => {
   test("el modo aulas declara exactamente las cinco etapas (ADR 0161)", () => {
     expect(modulo).toBeTruthy();
     expect(modulo?.sections.map((s) => s.id)).toEqual(["campanas"]);
-    expect(modulo?.modos?.map((m) => m.id)).toEqual(["aulas", "territorial", "telefonica", "supervision", "correo"]);
+    expect(modulo?.modos?.map((m) => m.id)).toEqual(["aulas", "territorial", "telefonica", "correo"]);
     expect(modoAulas?.sections.map((s) => s.id)).toEqual([...SECCIONES]);
   });
 

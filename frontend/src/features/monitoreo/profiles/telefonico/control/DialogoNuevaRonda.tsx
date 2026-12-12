@@ -35,7 +35,10 @@ export function DialogoNuevaRonda({
   porcentajeInicial,
   onCerrar,
   onHecha,
+  publico,
 }: {
+  /** Multiactor: el público del que sale la ronda (su Actor). */
+  publico?: string;
   /** Número que tendrá la ronda. */
   numero: number;
   base: readonly CasoDeLaBase[];
@@ -60,7 +63,7 @@ export function DialogoNuevaRonda({
     const control = new AbortController();
     setVista((actual) => ({ ...actual, cargando: true, error: "" }));
     const espera = setTimeout(() => {
-      apiSupervisionPreviaRonda({ porcentaje, agregados: claveAgregados ? claveAgregados.split("|") : [] }, { signal: control.signal })
+      apiSupervisionPreviaRonda({ porcentaje, agregados: claveAgregados ? claveAgregados.split("|") : [], publico }, { signal: control.signal })
         .then((previa) => setVista({ cargando: false, previa, error: "" }))
         .catch((error: unknown) => {
           if (!control.signal.aborted) setVista({ cargando: false, previa: null, error: mensajeDeError(error) });
@@ -70,7 +73,7 @@ export function DialogoNuevaRonda({
       clearTimeout(espera);
       control.abort();
     };
-  }, [porcentaje, porcentajeValido, claveAgregados]);
+  }, [porcentaje, porcentajeValido, claveAgregados, publico]);
   const previa = vista.previa;
   const encontrados = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
@@ -81,7 +84,7 @@ export function DialogoNuevaRonda({
   const generar = async () => {
     setEnvio({ guardando: true, error: "" });
     try {
-      const resultado = await apiSupervisionNuevaRonda({ porcentaje, agregados });
+      const resultado = await apiSupervisionNuevaRonda({ porcentaje, agregados, publico });
       onHecha(resultado.rondas, resultado.state, resultado.marcados, resultado.supervisados);
     } catch (error) {
       setEnvio({ guardando: false, error: mensajeDeError(error) });
@@ -100,12 +103,12 @@ export function DialogoNuevaRonda({
     <div ref={modal.raiz} data-modal-propio="fondo" className="mon-sup-dialogo-fondo" onMouseDown={(event) => { if (event.target === event.currentTarget) onCerrar(); }}>
       <section ref={refPanel} data-modal-propio="panel" tabIndex={-1} className="mon-sup-dialogo" role="dialog" aria-modal="true" aria-labelledby="mon-sup-nueva-titulo">
         <header>
-          <h2 id="mon-sup-nueva-titulo">Nueva ronda: Ronda {n(numero)}</h2>
+          <h2 id="mon-sup-nueva-titulo">Nueva ronda: Ronda {n(numero)}{publico ? `, ${publico}` : ""}</h2>
           <button type="button" className="mon-sup-cerrar" aria-label="Cerrar" onClick={onCerrar}><X size={16} /></button>
         </header>
         <div className="mon-sup-dialogo-cuerpo">
           <p className="mon-sup-dialogo-dato">
-            <strong className="is-num">{n(previa?.universo ?? nuevas ?? disponibles.length)}</strong> efectivas nuevas desde la última ronda.
+            <strong className="is-num">{n(previa?.universo ?? nuevas ?? disponibles.length)}</strong> efectivas nuevas{publico ? ` de ${publico}` : ""} desde la última ronda.
           </p>
           <label className="mon-sup-porcentaje">
             <span>Porcentaje a supervisar</span>

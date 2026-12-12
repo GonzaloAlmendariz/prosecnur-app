@@ -331,3 +331,17 @@ test_that("conciliar a mano rechaza lo que no está en la lectura o en el plan",
   collection_campaigns_conciliar(sid, list(list(mc_id = "prb", uso = "fuera", campaign_id = "pregrado")))
   expect_identical(session_get(sid)$mail_seguimiento$envios_mc$prb$uso, "prueba")
 })
+
+test_that("una supervisión por lote de antes no sale como campaña del plan: es un corte de su telefónica", {
+  # Decisión de Gonzalo (2026-12-11). Rojo sin el cambio: "Supervisión del lote 1" salía junto a la telefónica.
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  collection_campaign_create(sid, "telefonica", "Barrido de usuarios")
+  s <- session_get(sid)
+  s$material_campaigns$campaigns[[length(s$material_campaigns$campaigns) + 1L]] <- list(
+    id = "supervision.ronda-1", tipo = "supervision", name = "Supervisión del lote 1", created_at = "2026-11-17T09:45:54Z",
+    archived = FALSE, ref = list(store = "monitoreo_supervision_lotes", lote_id = "ronda-1"),
+    relacion = list(publico = NULL, ronda = NULL, viene_de = "telefonica.principal"))
+  .session_env[[sid]] <- s
+  otras <- unlist(lapply(collection_campaigns_conjunto(sid)$publicos, function(p) vapply(p$otras, `[[`, "", "tipo")))
+  expect_identical(unname(otras), "telefonica")
+})

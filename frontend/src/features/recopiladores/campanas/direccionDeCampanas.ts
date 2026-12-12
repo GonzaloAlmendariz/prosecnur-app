@@ -27,7 +27,9 @@ export function searchDeCampanas(search: string, direccion: DireccionDeCampanas)
 export function direccionDeApertura(campana: Pick<CampanaMaterial, "id" | "tipo">): DireccionDeCampanas {
   if (campana.tipo === "correo") return { modo: "correo", campana: campana.id, seccion: "preparacion", pestana: "contactos" };
   if (campana.tipo === "telefonica") return { modo: "telefonica", campana: campana.id, seccion: "preparacion", pestana: "casos" };
-  if (campana.tipo === "supervision") return { modo: "supervision", campana: campana.id, seccion: "columnas", pestana: "seleccion" };
+  // Una supervisión por lote de antes no tiene vista propia: con solo su id, la dirección lleva al corte de su lote en
+  // la telefónica (redirecciones.ts, decisión de Gonzalo 2026-12-11).
+  if (campana.tipo === "supervision") return { campana: campana.id };
   if (campana.tipo === "territorial") return { modo: "territorial", campana: campana.id, seccion: "preparacion", pestana: "manzanas" };
   return { modo: campana.tipo, campana: campana.id, seccion: "preparacion", pestana: "fuente" };
 }

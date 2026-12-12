@@ -45,8 +45,20 @@ export function escriturasHechas(): number {
   return escrituras;
 }
 
+// Guardia de escrituras (ADR 0162): con el diseño protegido, una escritura que el motor rechazaría no sale.
+// La registra features/proteccionDiseno/store.ts para no crear un ciclo de imports.
+type GuardiaDeEscritura = (metodo: string, ruta: string) => ApiError | null;
+let guardiaDeEscritura: GuardiaDeEscritura | null = null;
+export function registrarGuardiaDeEscritura(fn: GuardiaDeEscritura | null) {
+  guardiaDeEscritura = fn;
+}
+
 export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (!["GET", "HEAD", "OPTIONS"].includes(String(init?.method ?? "GET").toUpperCase())) escrituras += 1;
+  if (guardiaDeEscritura && typeof input === "string") {
+    const rechazo = guardiaDeEscritura(String(init?.method ?? "GET").toUpperCase(), input.split("?")[0] ?? input);
+    if (rechazo) throw rechazo;
+  }
   if (typeof input === "string") {
     const method = String(init?.method ?? "GET").toUpperCase();
     if (!["GET", "HEAD", "OPTIONS"].includes(method) && /^\/?api\/monitoreo(?:\/|$)/.test(input)) {
@@ -169,6 +181,9 @@ export async function handle<T>(res: Response): Promise<T> {
     // en memoria, no persistidas). Disparamos un evento global que
     // SessionContext captura para mostrar un banner claro al usuario
     // en vez de dejar el error crudo contaminando los pickers.
+    if (code === "E_DISENO_PROTEGIDO" && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("pulso:diseno-protegido"));
+    }
     if (code === "E_NO_SESSION" && typeof window !== "undefined") {
       localStorage.removeItem(SESSION_KEY);
       window.dispatchEvent(new CustomEvent("pulso:session-lost"));

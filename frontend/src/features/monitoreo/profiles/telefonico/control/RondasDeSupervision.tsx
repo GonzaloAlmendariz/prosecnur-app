@@ -69,7 +69,10 @@ export function RondasDeSupervision({
   hojaConectada = false,
   avisos = [],
   onIrAFuentes,
+  publico,
 }: {
+  /** Multiactor: el público de las rondas; guardar "tal cual" guarda solo sus casos. */
+  publico?: string;
   rondas: readonly FilaDeRonda[];
   actual: number | null;
   proxima: number;
@@ -120,7 +123,7 @@ export function RondasDeSupervision({
   const guardarTalCual = async () => {
     setEnvio({ guardando: true, error: "" });
     try {
-      const resultado = await apiSupervisionNuevaRonda({ talCual: true });
+      const resultado = await apiSupervisionNuevaRonda({ talCual: true, publico });
       onGuardada(resultado.rondas, resultado.state);
       setEnvio({ guardando: false, error: "" });
     } catch (error) {
@@ -210,7 +213,10 @@ export function RondasDeSupervision({
           ))}
         </ul>
       ) : (
-        <EstadoVacio icono={<RefreshCw size={15} />} titulo="Todavía no hay rondas" descripcion={`La primera sale de todas las efectivas; la Ronda ${n(proxima)} se genera con "Nueva ronda".`} />
+        <EstadoVacio icono={<RefreshCw size={15} />} titulo="Todavía no hay rondas" descripcion={publico
+          // Multiactor: las rondas numeran entre todos los públicos, así que la primera de este puede no ser la 1.
+          ? `La primera de ${publico} sale de sus efectivas telefónicas y será la Ronda ${n(proxima)}, con "Nueva ronda".`
+          : `La primera sale de todas las efectivas; la Ronda ${n(proxima)} se genera con "Nueva ronda".`} />
       )}
       {rondaElegida ? (
         <PasosDeLaRonda ronda={rondaElegida} hojaConectada={hojaConectada} onIrAFuentes={onIrAFuentes} />
@@ -225,6 +231,12 @@ export function RondasDeSupervision({
  * de la ronda elegida, con su estado y el enlace al lugar donde se hace cada uno
  * (decisión de Gonzalo, 2026-12-10).
  */
+/** El corte de la ronda en Material › Telefónica › Seguimiento; con la campaña, la de esa ronda aunque haya varias. */
+export function hrefDelCorteEnMaterial(ronda: Pick<FilaDeRonda, "numero" | "campana">): string {
+  const campana = ronda.campana ? `&campana=${encodeURIComponent(ronda.campana)}` : "";
+  return `/material-campo?modo=telefonica${campana}&seccion=seguimiento&pestana=cortes&foco=lote-ronda-${ronda.numero}`;
+}
+
 function PasosDeLaRonda({ ronda, hojaConectada, onIrAFuentes }: { ronda: FilaDeRonda; hojaConectada: boolean; onIrAFuentes?: () => void }) {
   const pasos: Array<{ clave: string; hecho: boolean; texto: string; accion: ReactNode }> = [
     { clave: "guardada", hecho: ronda.guardada, texto: "Ronda guardada en Monitoreo", accion: null },
@@ -233,7 +245,7 @@ function PasosDeLaRonda({ ronda, hojaConectada, onIrAFuentes }: { ronda: FilaDeR
       hecho: Boolean(ronda.publicadaEn),
       texto: ronda.publicadaEn ? `Base armada en Material (pestaña "${ronda.publicadaEn}")` : "Armar la base de llamadas en Material de campo",
       accion: ronda.guardada && !ronda.publicadaEn ? (
-        <Link className="mon-sup-enlace" to={`/material-campo?modo=supervision&campana=supervision.ronda-${ronda.numero}`}>Ir a Material</Link>
+        <Link className="mon-sup-enlace" to={hrefDelCorteEnMaterial(ronda)}>Ir a Material</Link>
       ) : null,
     },
     {

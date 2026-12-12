@@ -30,7 +30,6 @@ import { useCorreosStore } from "../correos/store";
 import { useCampanas, type AccionesDeCampanas, type RondaDeCorreo } from "../correos/useCampanas";
 import { RecopiladoresShell } from "../RecopiladoresShell";
 import { usePlannerModos } from "../../estudio/usePlannerModos";
-import { CampanaSupervisionShell } from "../supervision/CampanaSupervisionShell";
 import { CampanaTelefonicaShell } from "../telefonica/CampanaTelefonicaShell";
 import { CampanaTerritorialShell } from "../territorial/CampanaTerritorialShell";
 import { SeguimientoShell } from "../seguimiento/SeguimientoShell";
@@ -421,15 +420,6 @@ export function MaterialCampoShell() {
     return (
       <>
         <CampanaTelefonicaShell key={vista.campana.id} campana={vista.campana} cabecera={cabecera} />
-        {dialogosComunes}
-      </>
-    );
-  }
-
-  if (vista?.vista === "campana" && vista.modo === "supervision") {
-    return (
-      <>
-        <CampanaSupervisionShell key={vista.campana.id} campana={vista.campana} cabecera={cabecera} />
         {dialogosComunes}
       </>
     );

@@ -32,6 +32,11 @@ type Props = {
   campaignId: string;
   sup: DatosDeLaSupervision;
   hoy: string;
+  /**
+   * El corte que pide la dirección: su id, o `lote-<lote_id>` del lote de Monitoreo (así lo nombran Monitoreo y las
+   * supervisiones de antes). Si no está entre los cortes, se abre el de siempre.
+   */
+  foco?: string | null;
 };
 
 /** El corte que se abre primero: el que espera la base, el que corre hoy o el último. */
@@ -44,7 +49,7 @@ function corteInicial(cortes: readonly { id: string; estadoVigente: string }[]):
   );
 }
 
-export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
+export function CortesDeSupervision({ campaignId, sup, hoy, foco = null }: Props) {
   const ids = useId();
   const { datos, guardando, error, guardar } = sup;
   // Los estados los calcula el backend con su fecha; el cronograma marca ese mismo día.
@@ -55,7 +60,7 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
   );
   const dias = useMemo(() => diasDelCronograma(datos?.cortes ?? [], hoyVigente), [datos?.cortes, hoyVigente]);
   const [elegido, setElegido] = useState<string | null>(null);
-  const vigente = cortes.find((c) => c.id === elegido) ?? cortes.find((c) => c.id === corteInicial(cortes)) ?? null;
+  const vigente = cortes.find((c) => c.id === elegido) ?? (foco ? cortes.find((c) => c.id === foco || (c.lote_id && `lote-${c.lote_id}` === foco)) : undefined) ?? cortes.find((c) => c.id === corteInicial(cortes)) ?? null;
 
   const [abierto, setAbierto] = useState(false);
   // null: el formulario crea un corte; con un id, cambia las fechas de ese corte.

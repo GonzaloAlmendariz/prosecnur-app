@@ -130,8 +130,9 @@ collection_supervision_documentos <- function(s) {
     list(campaign_id = h$entry$id, lote_id = lote_id, spreadsheet_id = id, pestana = .mss_pestana(lote_id),
          construida_en = .mtf_txt(c_$construida_en))
   })
-  # Y las bases de los cortes de la telefónica construidas en Sheets (collection_telefonica_supervision.R).
-  c(Filter(Negate(is.null), out), .mts_documentos(s))
+  # Y las bases de los cortes de la telefónica construidas en Sheets (collection_telefonica_supervision.R). Van
+  # primero: si un lote tiene base de su corte y de una supervisión de antes, Monitoreo lee la del corte.
+  c(.mts_documentos(s), Filter(Negate(is.null), out))
 }
 
 # Siembra la pestaña de una base en el documento `id` y devuelve qué hizo con cada pestaña. Una pestaña que ya

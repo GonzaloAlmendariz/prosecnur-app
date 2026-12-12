@@ -47,7 +47,9 @@ describe("cada modo declara sus piezas, no una lista de proveedores", () => {
 
   it("acreditación reparte sus piezas por actor y telefónico no", () => {
     // El formulario de control es uno para el estudio: lleva el actor como campo, no se conecta por actor.
-    expect(guionDeConexion("acreditacion").piezas.filter((p) => p.papel !== "control").every((p) => p.porActor)).toBe(true);
+    // La hoja de supervisión también es una: las rondas numeran entre todos los públicos.
+    expect(guionDeConexion("acreditacion").piezas.filter((p) => p.papel !== "control" && p.papel !== "supervision").every((p) => p.porActor)).toBe(true);
+    expect(guionDeConexion("acreditacion").piezas.find((p) => p.papel === "supervision")).toMatchObject({ porActor: false, opcional: true });
     expect(guionDeConexion("telefonico").piezas.some((p) => p.porActor)).toBe(false);
   });
 

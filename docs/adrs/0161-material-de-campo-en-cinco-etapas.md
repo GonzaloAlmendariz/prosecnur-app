@@ -86,8 +86,19 @@ borrador de trabajo y no ocupa la ronda de su original.
   y llevan a la pestaña de hoy; nunca se escriben.
 - Las secciones cerradas que guardó un `.pulso` viejo con las claves anteriores cuentan para la sección nueva que
   las contiene cuando todas las que caen en ella estaban cerradas.
-- Las campañas de supervisión por lote del ADR 0125 A3 se siguen abriendo; sus lotes ya aparecen como cortes en la
-  telefónica. Conservan sus secciones (Columnas y Entrega) y sus cierres tal como se guardaron.
+- Decisión de Gonzalo (2026-12-11): las supervisiones por lote son cortes dentro de la campaña telefónica, en
+  Seguimiento › Cortes de supervisión. Las campañas de supervisión por lote del ADR 0125 A3 dejan de ser campañas
+  aparte: no salen en la lista ni entre las archivadas, y el modo `supervision` sale del manifiesto. Una dirección
+  de antes (`campana=supervision.<lote>` o `modo=supervision`) abre el corte de su lote (`foco=lote-<lote_id>`) en la
+  telefónica de la que viene. Si esa supervisión ya había construido su Sheets, ese documento figura como la base del
+  corte mientras el corte no tenga una propia, y Monitoreo prefiere la del corte cuando hay las dos.
+- Decisión de Gonzalo (2026-12-11): la supervisión telefónica del multiactor sigue el mismo flujo de rondas y cortes
+  que el telefónico, por público. Cada ronda sale de las efectivas de UN público con canal telefónico (solo las
+  respuestas de una fuente telefónica; las del correo no se vuelven a llamar) y queda atada a la campaña telefónica
+  de ese público en Material cuando hay una sola. Las rondas numeran entre todos los públicos, porque la pestaña
+  "Ronda N" de la hoja de supervisión es una por número. Material es opcional: con bases armadas a mano, la ronda se
+  lee de la hoja de supervisión conectada en Monitoreo › Insumos › Fuentes. La Ronda 1 sin guardar de antes se
+  muestra por público y "Guardar tal cual" guarda solo los casos de ese público.
 
 ## Consecuencias
 

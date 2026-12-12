@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { MonitoreoAulasConfig, MonitoreoSource } from "../../../../../api/monitoreo";
+import type { MonitoreoAulasConfig, MonitoreoSource, MonitoreoState } from "../../../../../api/monitoreo";
 import type { GenerarPlantillaDeDisponibilidad } from "../entregasDeAulas";
 
 /**
@@ -34,4 +34,6 @@ export type ContextoDeInsumos = {
   importarDisponibilidad?: (archivo: File) => void;
   /** Vuelve a pedir el corte (después de traer la entrega de Material). */
   recargar?: () => void;
+  /** El estado que devuelve "Conectar fuente" al guardar o leer una fuente. */
+  onEstado?: (state: MonitoreoState) => void;
 };

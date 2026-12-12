@@ -341,14 +341,6 @@ describe("manifiesto primario de navegación", () => {
         ],
       },
       {
-        // ADR 0125 A3: la supervisión de un lote de Monitoreo.
-        id: "supervision",
-        sections: [
-          etapa("supervision", "columnas", ["seleccion"]),
-          etapa("supervision", "entrega", ["base"]),
-        ],
-      },
-      {
         id: "correo",
         sections: [
           etapa("correo", "preparacion", ["contactos", "reglas", "editor", "calendario"]),

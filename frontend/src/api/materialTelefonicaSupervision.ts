@@ -58,6 +58,8 @@ export type CorteDeSupervision = {
    * los cortes de Material. "material": los que se planean aquí.
    */
   origen?: "material" | "monitoreo";
+  /** El lote de Monitoreo del corte (`ronda-2`), o "" mientras no hay selección. */
+  lote_id?: string;
 };
 
 /**
@@ -168,6 +170,7 @@ export function normalizarCorte(valor: unknown, estados: Record<string, unknown>
     por_motivo: porMotivo(o.por_motivo),
     generada: generada(o.generada),
     origen: texto(o.origen) === "monitoreo" ? "monitoreo" : "material",
+    lote_id: texto(o.lote_id),
   };
 }
 
