@@ -44,7 +44,7 @@ muestra, para que el porcentaje y el faltante cuenten lo mismo. Las efectivas si
 
 - Con las dos opciones y el mapeo de UNSA (`g_inicio/p4`, 46 etiquetas de la pestaña Carreras) el PDF reproduce el
   libro: 457 faltantes, 81.7 % de avance, 13 de 18 facultades cumplidas y la misma cifra por facultad y sexo.
-- Las opciones se escriben por `POST /api/monitoreo/aulas/config`. Todavía no tienen control en la pestaña Reglas.
+- Las opciones se cambian en Insumos > Reglas, panel "Eje de la cuota" ("Facultad de cada encuesta" y "Encuestas sin sexo declarado"), o por `POST /api/monitoreo/aulas/config`. La facultad declarada se ofrece apagada si el estudio no declara la pregunta de facultad del estudiante.
 - El control de facultad (`Control de facultad` del libro) sigue comparando las dos lecturas: con la opción
   encendida, la comparación deja de ser un aviso sobre el avance y pasa a ser una medida de cuánto se apoya el avance
   en el respaldo del aula.

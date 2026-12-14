@@ -1551,6 +1551,8 @@ export default function AulasMonitoreoPage() {
       if (cambio.eje !== undefined) cuerpo.eje_cuota = cambio.eje;
       if (cambio.agrupacion !== undefined) cuerpo.agrupacion_operativa = cambio.agrupacion;
       if (cambio.inicioCampo !== undefined) cuerpo.inicio_campo = cambio.inicioCampo;
+      if (cambio.facultadAtribucion !== undefined) cuerpo.facultad_atribucion = cambio.facultadAtribucion;
+      if (cambio.sinSexoCubre !== undefined) cuerpo.sin_sexo_cubre = cambio.sinSexoCubre;
       if (!Object.keys(cuerpo).length) return;
       await apiMonitoreoAulasConfig(cuerpo as Partial<MonitoreoAulasConfig>);
       const next = await apiMonitoreoState({
@@ -1917,7 +1919,10 @@ export default function AulasMonitoreoPage() {
                     ejeMotivo: state?.aulas_universitarias?.eje_cuota_motivo ?? "",
                     agrupacion: state?.aulas_universitarias?.agrupacion_operativa ?? "",
                     inicioCampo: state?.aulas_universitarias?.inicio_campo ?? "",
+                    facultadAtribucion: state?.aulas_universitarias?.facultad_atribucion ?? "aula",
+                    sinSexoCubre: state?.aulas_universitarias?.sin_sexo_cubre ?? true,
                   }}
+                  facultadDeclarable={Boolean(state?.aulas_universitarias?.source_mapping?.faculty_var)}
                   dimensiones={dashboard?.ejes_declarables ?? []}
                   padron={{
                     personas: Number(dashboard?.padron?.personas ?? 0) || 0,

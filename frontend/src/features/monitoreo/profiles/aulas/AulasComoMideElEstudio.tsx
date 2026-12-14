@@ -4,6 +4,7 @@ import { useState } from "react";
 import { fmt } from "./kpisDeAulas";
 import { Check, Layers } from "../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { AulasCuentaPorDeclaracion, type CuentaPorDeclaracion } from "./AulasCuentaPorDeclaracion";
 
 import "./aulasComoMide.css";
 
@@ -46,7 +47,7 @@ export type DimensionDeclarable = {
   requiere_padron: boolean;
 };
 
-export type ComoMideElEstudio = {
+export type ComoMideElEstudio = CuentaPorDeclaracion & {
   /** El eje de cuotas vigente. Vacío = `facultad`, el de siempre. */
   eje: string;
   /** Por qué se eligió, tal como lo declaró quien lo eligió. */
@@ -64,6 +65,7 @@ const DEFECTO = "facultad";
 
 export function AulasComoMideElEstudio({
   valores, dimensiones, padron, fueraDelOperativo = null, guardando = false, onGuardar = null,
+  facultadDeclarable = false,
 }: {
   valores: ComoMideElEstudio;
   /** El catálogo del motor. Vacío: no se ofrece nada, no se inventan opciones. */
@@ -75,6 +77,8 @@ export function AulasComoMideElEstudio({
    */
   fueraDelOperativo?: number | null;
   guardando?: boolean;
+  /** El estudio declara la pregunta de facultad del estudiante (`faculty_var`). */
+  facultadDeclarable?: boolean;
   /** `null` = sólo lectura: se enseña lo declarado y no se toca. */
   onGuardar?: ((cambio: Partial<ComoMideElEstudio>) => void) | null;
 }) {
@@ -213,6 +217,14 @@ export function AulasComoMideElEstudio({
             : "Sin fecha no se descarta nada por cuándo se recogió."}
         </p>
       </div>
+
+      <AulasCuentaPorDeclaracion
+        facultadAtribucion={valores.facultadAtribucion}
+        sinSexoCubre={valores.sinSexoCubre}
+        facultadDeclarable={facultadDeclarable}
+        guardando={guardando}
+        onGuardar={onGuardar}
+      />
     </div>
   );
 }

@@ -787,6 +787,18 @@ export type MonitoreoAulasConfig = {
    */
   inicio_campo?: string;
   /**
+   * **A qué facultad cuenta cada respuesta** (ADR 0163). `aula` (la del plan,
+   * el default) o `declarada`: la que el estudiante dice, con la del aula de
+   * respaldo. Exige que el estudio declare la pregunta de facultad.
+   */
+  facultad_atribucion?: string;
+  /**
+   * Si quien no declaró sexo cubre cuota (ADR 0163). `true` es lo de siempre:
+   * descuenta de lo que falta. `false`: la cuota de cada sexo la cubre solo
+   * quien lo declaró.
+   */
+  sin_sexo_cubre?: boolean;
+  /**
    * Qué es un aula válida en este estudio. `null` mientras no se declare, que
    * es como están todos los estudios hoy: el veredicto se lo cree al Excel.
    * En modo «esperado» se compara con `efectivas_esperadas`, la meta que el
