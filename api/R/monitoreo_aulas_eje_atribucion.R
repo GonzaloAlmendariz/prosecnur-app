@@ -134,6 +134,19 @@ monitoreo_aulas_eje_atribucion <- function(atr, plan_df = NULL, responses = NULL
       del_plan <- .maac_chr_col(plan_df, col)
       if (any(matched)) out$valor[matched] <- del_plan[atr$fila[matched]]
     }
+    # **La facultad que DECLARA el estudiante manda sobre la del aula** cuando el
+    # estudio lo declara (`facultad_atribucion = "declarada"`); sin valor
+    # reconocible queda la del aula, que es el respaldo. Sólo el eje facultad:
+    # nivel y carrera tienen su propia fuente. Ver
+    # `monitoreo_aulas_facultad_declarada.R`.
+    if (identical(.monitoreo_scalar(eje$clave, "facultad"), "facultad") &&
+        monitoreo_aulas_facultad_declarada_activa(cfg) && !is.null(responses)) {
+      declarada <- monitoreo_aulas_facultad_declarada_por_respuesta(responses, cfg)
+      if (length(declarada) == n) {
+        hit <- nzchar(declarada)
+        out$valor[hit] <- declarada[hit]
+      }
+    }
   }
 
   # Sin valor de eje, el destino depende de dónde DEBÍA venir el valor, y eso lo

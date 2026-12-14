@@ -521,6 +521,12 @@ monitoreo_aulas_default_config <- function() {
     # entienda la decisión al reabrir el proyecto, no un requisito del motor.
     eje_cuota = "facultad",
     eje_cuota_motivo = "",
+    # **Qué facultad cuenta cada respuesta, y si quien no declaró sexo cubre una
+    # celda.** Ver `monitoreo_aulas_facultad_declarada.R`. Por defecto lo de
+    # siempre: la facultad del aula, y la persona sin sexo descuenta de lo que
+    # falta (ADR 0079). UNSA mide por lo que declara el alumno.
+    facultad_atribucion = "aula",
+    sin_sexo_cubre = TRUE,
     # Por qué dimensión agrupa el RESUMEN OPERATIVO de Avance. Es otra pregunta
     # que el eje de cuotas y puede tener otra respuesta: ver
     # `monitoreo_aulas_agrupacion.R`.
@@ -892,6 +898,10 @@ monitoreo_aulas_normalize_config <- function(config = list(), previous = list())
     # retirado del catálogo cae al default en vez de envenenar la config.
     eje_cuota = config[["eje_cuota"]] %||% config[["ejeCuota"]] %||% defaults$eje_cuota,
     eje_cuota_motivo = config[["eje_cuota_motivo"]] %||% config[["ejeCuotaMotivo"]] %||% defaults$eje_cuota_motivo,
+    # Las dos opciones de abajo, por la MISMA razón que el eje: la lista es
+    # cerrada y sin nombrarlas no sobreviven al primer «actualizar».
+    facultad_atribucion = config[["facultad_atribucion"]] %||% config[["facultadAtribucion"]] %||% defaults$facultad_atribucion,
+    sin_sexo_cubre = config[["sin_sexo_cubre"]] %||% config[["sinSexoCubre"]] %||% defaults$sin_sexo_cubre,
     agrupacion_operativa = config[["agrupacion_operativa"]] %||% config[["agrupacionOperativa"]] %||% defaults$agrupacion_operativa,
     inicio_campo = config[["inicio_campo"]] %||% config[["inicioCampo"]] %||% defaults$inicio_campo,
     # La fuente del cruce, por la MISMA razón: sin nombrarla aquí, declararla no
@@ -2077,7 +2087,7 @@ monitoreo_aulas_from_calc <- function(estudio = NULL, selection = NULL, frame = 
   .monitoreo_aulas_plan_sex_faculty_targets(plan_df)
 }
 
-.monitoreo_aulas_response_faculty_values <- function(responses, plan_df, response_classroom) {
+.monitoreo_aulas_response_faculty_values <- function(responses, plan_df, response_classroom, cfg = NULL) {
   if (!is.data.frame(responses) || !nrow(responses)) return(character(0))
   faculty_col <- .monitoreo_aulas_col(responses, c("faculty", "facultad", "unidad", "escuela"))
   propia <- if (nzchar(faculty_col)) .monitoreo_aulas_values(responses, faculty_col, "") else rep("", nrow(responses))
@@ -2136,6 +2146,16 @@ monitoreo_aulas_from_calc <- function(estudio = NULL, selection = NULL, frame = 
   }
   sin_plan <- !nzchar(faculty)
   faculty[sin_plan] <- propia[sin_plan]
+  # **Un estudio que mide por lo que declara el alumno** (`facultad_atribucion =
+  # "declarada"`, ver `monitoreo_aulas_facultad_declarada.R`) invierte la
+  # precedencia: manda la facultad declarada y el aula queda de respaldo. Sin
+  # cfg, o con la opción apagada, no cambia un byte.
+  if (!is.null(cfg) && monitoreo_aulas_facultad_declarada_activa(cfg)) {
+    declarada <- monitoreo_aulas_facultad_declarada_por_respuesta(responses, cfg)
+    if (length(declarada) == length(faculty)) {
+      faculty[nzchar(declarada)] <- declarada[nzchar(declarada)]
+    }
+  }
   faculty
 }
 
@@ -2177,7 +2197,7 @@ monitoreo_aulas_from_calc <- function(estudio = NULL, selection = NULL, frame = 
   targets <- .monitoreo_aulas_quota_targets(plan_df, cfg)
   if (!is.data.frame(targets) || !nrow(targets)) return(list())
   sex_col <- monitoreo_aulas_columna_sexo(responses, cfg)
-  faculty <- .monitoreo_aulas_response_faculty_values(responses, plan_df, response_classroom)
+  faculty <- .monitoreo_aulas_response_faculty_values(responses, plan_df, response_classroom, cfg)
   sex <- if (nzchar(sex_col)) .monitoreo_aulas_values(responses, sex_col, "") else character(0)
   if (!length(sex)) {
     observed <- data.frame(faculty = character(0), sex = character(0), observed = integer(0), stringsAsFactors = FALSE)
@@ -3344,7 +3364,7 @@ monitoreo_aulas_dashboard <- function(plan = list(), responses = data.frame(), c
     # `monitoreo_aulas_ritmo_por_facultad.R`.
     ritmo_por_facultad = monitoreo_aulas_ritmo_por_facultad(
       responses, valid_response,
-      faculty_values = .monitoreo_aulas_response_faculty_values(responses, plan_df, response_classroom),
+      faculty_values = .monitoreo_aulas_response_faculty_values(responses, plan_df, response_classroom, cfg),
       avance_cuota = avance_cuota,
       desde = .ritmo_borde("desde"), hasta = .ritmo_borde("hasta")
     ),

@@ -491,7 +491,8 @@
     cuota <- x$cuota
     if (is.finite(cuota)) {
       x$brecha <- monitoreo_aulas_brecha_facultad(
-        cuota, x$respuestas_validas, celdas_de(.monitoreo_scalar(x$faculty_key, ""))
+        cuota, x$respuestas_validas, celdas_de(.monitoreo_scalar(x$faculty_key, "")),
+        sin_celda_cubre = monitoreo_aulas_sin_sexo_cubre(cfg)
       )
       # `> 0` y no `>= 0`: una cuota en cero no es una meta cumplida, es una
       # meta sin denominador — NA y no Inf. El avance por encima de 100 se
@@ -830,7 +831,7 @@
   # exactamente el patrón que ya costó tres copias del emparejamiento en este
   # módulo; `atr` solo aporta lo que esa función no dice: validez, match y
   # fuera de universo.
-  facultad <- .monitoreo_aulas_response_faculty_values(responses, plan_df, response_classroom)
+  facultad <- .monitoreo_aulas_response_faculty_values(responses, plan_df, response_classroom, cfg)
   if (length(facultad) != nrow(atr)) facultad <- rep("", nrow(atr))
   sex_col <- monitoreo_aulas_columna_sexo(responses, cfg)
   sexo_raw <- if (nzchar(sex_col)) .monitoreo_aulas_values(responses, sex_col, "") else character(0)

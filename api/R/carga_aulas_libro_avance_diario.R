@@ -154,7 +154,24 @@
     if (nzchar(k)) cuota_de[[k]] <- .cai_num(f$cuota)
   }
 
+  # **Con la facultad declarada, la serie se cuenta por ella.** Las efectivas de
+  # cada día salen de la facultad que dice el estudiante (con el aula de
+  # respaldo), no de la fila del plan; las aulas estrenadas y las esperadas
+  # siguen siendo del aula. Sin la opción es NULL y no cambia un byte.
+  por_respuesta <- if (monitoreo_aulas_facultad_declarada_activa(cfg)) {
+    monitoreo_aulas_facultad_por_respuesta(unidades, responses, valida, cfg)
+  } else {
+    NULL
+  }
   facultades <- sort(unique(fac_plan[nzchar(fac_plan)]))
+  if (!is.null(por_respuesta)) {
+    # Una facultad declarada por alguien y sin aula en el plan también tiene
+    # serie; el nombre sale de la cuota del diseño, que es quien la nombra.
+    facultades <- sort(unique(c(facultades, vapply(
+      ((cuotas %||% list())$facultades %||% list()),
+      function(f) .cai_txt(f$facultad), character(1)))))
+    facultades <- facultades[nzchar(facultades)]
+  }
   filas <- list()
   for (f in facultades) {
     idx <- fac_plan == f
@@ -167,7 +184,11 @@
     esperada_tasa <- .calar_tasa_esperada(esp_plan[idx], eleg_plan[idx])
     acumulado <- 0
     for (d in dias) {
-      del_dia <- sum(por_dia[[d]][idx], na.rm = TRUE)
+      del_dia <- if (is.null(por_respuesta)) {
+        sum(por_dia[[d]][idx], na.rm = TRUE)
+      } else {
+        sum(vivas & dia_resp == d & por_respuesta$cuenta & por_respuesta$clave == clave_fac)
+      }
       aplicadas_hoy <- idx & !is.na(primera) & primera == d
       # Ni efectivas ni aulas estrenadas: ese día esa facultad no estuvo en el
       # campo y una fila en cero sólo alarga la tabla.

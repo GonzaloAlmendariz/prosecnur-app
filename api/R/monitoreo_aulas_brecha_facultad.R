@@ -56,10 +56,14 @@ monitoreo_aulas_brecha_celda <- function(target, observed = 0, redondear = FALSE
 #'   Las conseguidas que no caen en ninguna celda se descuentan de la suma de
 #'   faltas, sin bajar del neto.
 #' @param redondear_celda techo por celda antes de sumar.
+#' @param sin_celda_cubre si las conseguidas sin celda (sin sexo) descuentan de
+#'   la suma de faltas. `TRUE` por defecto (ADR 0079); un estudio que mide por lo
+#'   que declara el alumno lo apaga y la brecha es la suma de las celdas.
 #' @return número no negativo, o `NA` sin cuota.
 #' @keywords internal
 monitoreo_aulas_brecha_facultad <- function(cuota, conseguidas, celdas = list(),
-                                            redondear_celda = FALSE) {
+                                            redondear_celda = FALSE,
+                                            sin_celda_cubre = TRUE) {
   cuota <- suppressWarnings(as.numeric(cuota %||% NA))[1]
   if (!is.finite(cuota)) return(NA_real_)
   conseguidas <- suppressWarnings(as.numeric(conseguidas %||% 0))[1]
@@ -80,6 +84,12 @@ monitoreo_aulas_brecha_facultad <- function(cuota, conseguidas, celdas = list(),
     o <- suppressWarnings(as.numeric(c$observed %||% 0))[1]
     if (is.finite(o)) o else 0
   }, numeric(1))
+  #
+  # **Salvo que el estudio diga que no** (`sin_celda_cubre = FALSE`, opción
+  # `sin_sexo_cubre`): quien no declaró sexo no está en ninguna celda y no cubre
+  # ninguna. La brecha es entonces la suma de lo que falta en cada celda, que es
+  # lo que cuenta el libro de seguimiento de UNSA.
+  if (!isTRUE(sin_celda_cubre)) return(sum(faltas[utiles]))
   sin_celda <- max(0, conseguidas - sum(observadas))
   max(neto, sum(faltas[utiles]) - sin_celda)
 }

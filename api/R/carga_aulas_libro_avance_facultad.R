@@ -221,6 +221,19 @@
   }
   con_reparto <- length(sexo_aula) > 0L
 
+  # **Un estudio que mide por lo que DECLARA el alumno** (`facultad_atribucion =
+  # "declarada"`) cuenta cada respuesta en la facultad que el estudiante dice,
+  # con el aula de respaldo, y no en la de la fila del plan. Una sola lectura de
+  # respuesta a celda para el total y para el sexo; las columnas de AULAS (las
+  # aplicadas, las previstas) siguen siendo del aula, que es lo que son. Sin la
+  # opción esto es NULL y la tabla no cambia un byte. Ver
+  # `monitoreo_aulas_facultad_declarada.R`.
+  por_respuesta <- if (!del_bloque && monitoreo_aulas_facultad_declarada_activa(cfg)) {
+    monitoreo_aulas_facultad_por_respuesta(unidades, responses, validas, cfg)
+  } else {
+    NULL
+  }
+
   # **Lo que el estudio DECLARA decide qué columnas existen.** Una raya
   # permanente es la regla del slop aplicada a la geometría: si el diseño no
   # publica sobremuestra, ni reparte cuota por sexo, ni el eje pertenece al
@@ -252,6 +265,13 @@
       # igual que cualquier otra cifra que no se pudo medir.
       if (is.null(celda)) NA_real_ else .cai_num(celda$respuestas_validas)
     } else if (is.null(efectivas)) NA_real_ else sum(ef_fila[idx], na.rm = TRUE)
+    if (!is.null(por_respuesta)) {
+      de_k <- por_respuesta$cuenta & por_respuesta$clave == k
+      conseguidas <- sum(de_k)
+      if (con_reparto) {
+        sx <- c(F = sum(de_k & por_respuesta$sexo == "F"), M = sum(de_k & por_respuesta$sexo == "M"))
+      }
+    }
     sm <- if (is.null(sobremuestra)) list(total = NA_real_, F = NA_real_, M = NA_real_) else sobremuestra[[i]]
 
     # A4 (2026-09-08): la MISMA brecha que el tablero (ADR 0079, una función
@@ -263,7 +283,8 @@
       list(target = t_m, observed = unname(sx[["M"]]))
     ) else list()
     brecha <- function(meta, cel) {
-      if (!is.finite(conseguidas)) NA_real_ else monitoreo_aulas_brecha_facultad(meta, conseguidas, cel)
+      if (!is.finite(conseguidas)) NA_real_ else monitoreo_aulas_brecha_facultad(
+        meta, conseguidas, cel, sin_celda_cubre = monitoreo_aulas_sin_sexo_cubre(cfg))
     }
     # Contra la MUESTRA, con el eje por persona, la brecha ya está calculada en
     # la celda —y con la regla del ADR 0079 aplicada por la misma función que
