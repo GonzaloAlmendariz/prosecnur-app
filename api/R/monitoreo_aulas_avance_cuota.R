@@ -514,18 +514,29 @@
     filas <- filas[order(-b, nm)]
   }
 
+  brecha_total <- if (is.finite(cuota_total)) {
+    b <- vapply(filas, function(x) .monitoreo_num(x$brecha, NA_real_), numeric(1))
+    if (all(is.na(b))) max(0, cuota_total - num_total) else sum(b, na.rm = TRUE)
+  } else NA_real_
+  cubierto_total <- if (is.finite(cuota_total) && is.finite(brecha_total)) {
+    max(0, cuota_total - brecha_total)
+  } else NA_real_
   total <- list(
     cuota = if (is.finite(cuota_total)) cuota_total else NA_real_,
     respuestas_validas = as.integer(num_total),
     # **Las partes suman el total.** Restar el total por su lado publicaba
     # «cero faltan» arriba con 17, 4 y 3 en tres filas de abajo: quien suma la
     # columna no llega nunca a la cifra de la cabecera.
-    brecha = if (is.finite(cuota_total)) {
-      b <- vapply(filas, function(x) .monitoreo_num(x$brecha, NA_real_), numeric(1))
-      if (all(is.na(b))) max(0, cuota_total - num_total) else sum(b, na.rm = TRUE)
-    } else NA_real_,
+    brecha = brecha_total,
+    # **Lo cubierto de la cuota**: la cuota menos lo que falta, sumado celda a
+    # celda. No son las válidas: las de una facultad que se pasó, y las de quien
+    # no declaró sexo cuando no cubre, no cubren nada de otra. El avance sale de
+    # aquí para que cuente lo mismo que `brecha` (el 133 % con 457 por completar
+    # eran dos respuestas a la misma pregunta). `respuestas_validas` sigue siendo
+    # el conteo de efectivas, aparte.
+    cubierto = cubierto_total,
     avance_pct = if (is.finite(cuota_total) && cuota_total > 0) {
-      round(100 * num_total / cuota_total, 1)
+      round(100 * (if (is.finite(cubierto_total)) cubierto_total else num_total) / cuota_total, 1)
     } else NA_real_,
     fuera_universo = as.integer(sum(eje_atr$fuera)),
     # Las huérfanas nunca entran a ninguna celda; se declaran aquí, no se

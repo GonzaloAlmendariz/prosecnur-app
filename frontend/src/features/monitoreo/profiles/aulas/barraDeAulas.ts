@@ -86,7 +86,7 @@ export function indicadoresDeAulas(dashboard: MonitoreoAulasDashboard | null, re
   if (!dashboard) return [{ etiqueta: "Registros", valor: formatoConteo(registros) }];
   const eje = dashboard.avance_cuota?.eje as { etiqueta?: unknown } | null | undefined;
   const etiqueta = typeof eje?.etiqueta === "string" && eje.etiqueta.trim() ? eje.etiqueta.trim() : "Facultad";
-  const total = dashboard.avance_cuota?.total as { respuestas_validas?: unknown; cuota?: unknown } | undefined;
+  const total = dashboard.avance_cuota?.total as { respuestas_validas?: unknown; cuota?: unknown; cubierto?: unknown } | undefined;
   const cuentan = numero(total?.respuestas_validas);
   const muestra = numero(total?.cuota);
   if (cuentan == null || muestra == null || !(muestra > 0)) {
@@ -103,9 +103,20 @@ export function indicadoresDeAulas(dashboard: MonitoreoAulasDashboard | null, re
       etiqueta: "Faltan",
       valor: `${formatoConteo(faltan)} de ${formatoConteo(muestra)}`,
       tono: faltan > 0 ? "falta" : "cumple",
-      detalle: `${formatoConteo(cuentan)} efectivas que cuentan de una muestra de ${formatoConteo(muestra)}`,
+      detalle: detalleDeLaMuestra(cuentan, numero(total?.cubierto), muestra),
     },
   ];
+}
+
+/**
+ * La frase bajo "Faltan": con lo cubierto de la cuota dice cuántas efectivas
+ * caben dentro de ella, que es lo que el faltante y el porcentaje cuentan; sin
+ * ese dato (un corte anterior) queda el conteo de efectivas de siempre.
+ */
+function detalleDeLaMuestra(cuentan: number, cubierto: number | null, muestra: number): string {
+  return cubierto == null
+    ? `${formatoConteo(cuentan)} efectivas que cuentan de una muestra de ${formatoConteo(muestra)}`
+    : `${formatoConteo(cubierto)} efectivas dentro de la cuota, de una muestra de ${formatoConteo(muestra)}`;
 }
 
 type InsigniasDeAulas = Partial<Record<"control" | "avance", MetricaDeSeccion>>;
@@ -134,14 +145,18 @@ export function insigniasDeAulas(dashboard: MonitoreoAulasDashboard | null): Ins
       lectura: porResolver === 1 ? "1 titular por resolver" : `${formatoConteo(porResolver)} titulares por resolver`,
     };
   }
-  const total = dashboard.avance_cuota?.total as { respuestas_validas?: unknown; cuota?: unknown } | undefined;
+  const total = dashboard.avance_cuota?.total as { respuestas_validas?: unknown; cuota?: unknown; cubierto?: unknown } | undefined;
   const cuentan = numero(total?.respuestas_validas);
   const muestra = numero(total?.cuota);
   if (cuentan != null && muestra != null && muestra > 0) {
+    // El numerador es lo cubierto de la cuota cuando el motor lo publica: el
+    // porcentaje y el faltante de la barra cuentan lo mismo.
+    const cubierto = numero(total?.cubierto);
+    const numerador = cubierto ?? cuentan;
     insignias.avance = {
-      valor: porcentajeDelAvance(cuentan, muestra) ?? "",
-      base: `${formatoConteo(cuentan)}/${formatoConteo(muestra)}`,
-      lectura: `${formatoConteo(cuentan)} efectivas que cuentan de una muestra de ${formatoConteo(muestra)}`,
+      valor: porcentajeDelAvance(numerador, muestra) ?? "",
+      base: `${formatoConteo(numerador)}/${formatoConteo(muestra)}`,
+      lectura: detalleDeLaMuestra(cuentan, cubierto, muestra),
     };
   }
   return insignias;

@@ -982,6 +982,13 @@ import type { BancoDeExtras } from "../features/monitoreo/profiles/aulas/AulasBa
 /** El total del bloque `avance_cuota`, ya agregado por el motor. */
 export type MonitoreoAulasAvanceCuotaTotal = {
   /**
+   * Lo cubierto de la cuota: la cuota menos lo que falta, sumado celda a celda.
+   * Distinto de `respuestas_validas`: lo que sobra en una facultad, y quien no
+   * declaró sexo cuando no cubre, no cubren nada de otra. `avance_pct` sale de
+   * aquí. Ausente en un corte anterior.
+   */
+  cubierto?: number;
+  /**
    * Las tres cifras que el eje por persona añade, y su comprobación.
    *
    * `sin_eje` son válidas cuya PERSONA no resuelve —sin código, ilegible, o no

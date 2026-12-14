@@ -241,7 +241,7 @@ test_that("una facultad del diseno sin aulas en el plan sale con 0 sobre su cuot
   expect_equal(b$total$cuota, 16)
 })
 
-test_that("cuota cero da avance NA, no Inf; y el avance sobre 100 va sin cap", {
+test_that("cuota cero da avance NA, no Inf; y el avance de la fila sobre 100 va sin cap y el del total cuenta lo cubierto", {
   plan <- list(.avc_aula("A1", "FAC1", expected = 10))
   d0 <- .avc_dash(plan, .avc_resp(c("A1", "A1")),
                   dt = .avc_dt(list(.avc_fac("FAC1", 0))))
@@ -255,7 +255,10 @@ test_that("cuota cero da avance NA, no Inf; y el avance sobre 100 va sin cap", {
   f150 <- .avc_fila(d150$avance_cuota, "FAC1")
   expect_equal(f150$avance_pct, 150)
   expect_equal(f150$brecha, 0)
-  expect_equal(d150$avance_cuota$total$avance_pct, 150)
+  # El total mide lo cubierto de la cuota (4 de 4), no las efectivas (6):
+  # lo que sobra en una celda no cubre otra.
+  expect_equal(d150$avance_cuota$total$avance_pct, 100)
+  expect_equal(d150$avance_cuota$total$cubierto, 4)
 })
 
 # --- numerador: huerfanas, dedupe, fuera de universo, reservas ----------------

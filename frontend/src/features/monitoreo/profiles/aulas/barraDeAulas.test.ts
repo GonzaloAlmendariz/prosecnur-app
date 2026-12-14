@@ -54,6 +54,20 @@ describe("insigniasDeAulas", () => {
     });
   });
 
+  it("con lo cubierto de la cuota, el avance cuenta lo mismo que lo que falta", () => {
+    // UNSA el 14/12: 2,546 efectivas, pero 2,043 caben en la cuota (faltan 457).
+    // La insignia decía 101.8 % con 457 por completar: dos respuestas a la misma
+    // pregunta, y la favorable era la que leía el cliente.
+    const insignias = insigniasDeAulas(tablero({
+      avance_cuota: { total: { respuestas_validas: 2546, cubierto: 2043, cuota: 2500 } },
+    }));
+    expect(insignias.avance).toEqual({
+      valor: "81.7 %",
+      base: "2,043/2,500",
+      lectura: "2,043 efectivas dentro de la cuota, de una muestra de 2,500",
+    });
+  });
+
   it("sin titulares por resolver ni cuota no inventa insignias", () => {
     expect(insigniasDeAulas(tablero({ refuerzos: { diseno: { sin_resolver: 0 } }, avance_cuota: { total: { respuestas_validas: 10 } } }))).toEqual({});
     expect(insigniasDeAulas(null)).toEqual({});
@@ -61,6 +75,29 @@ describe("insigniasDeAulas", () => {
 
   it("un titular por resolver concuerda en singular", () => {
     expect(insigniasDeAulas(tablero({ refuerzos: { diseno: { sin_resolver: 1 } } })).control).toEqual({ valor: "1", lectura: "1 titular por resolver" });
+  });
+});
+
+describe("barra de Cursos-horario con lo cubierto de la cuota", () => {
+  it("el detalle de Faltan habla de lo que cabe en la cuota, no de las efectivas a secas", () => {
+    const dashboard = {
+      avance_cuota: {
+        eje: { etiqueta: "Facultad" },
+        total: { respuestas_validas: 2546, cubierto: 2043, cuota: 2500 },
+        facultades: [
+          { faculty: "Procesos", cuota: 218, respuestas_validas: 2, brecha: 216, avance_pct: 0.9, estado: "ok" },
+          { faculty: "Producción", cuota: 391, respuestas_validas: 266, brecha: 138, avance_pct: 68, estado: "ok" },
+          { faculty: "Ciencias Naturales", cuota: 64, respuestas_validas: 1, brecha: 64, avance_pct: 1.6, estado: "ok" },
+          { faculty: "Geología", cuota: 112, respuestas_validas: 92, brecha: 21, avance_pct: 82.1, estado: "ok" },
+          { faculty: "Arquitectura", cuota: 81, respuestas_validas: 64, brecha: 18, avance_pct: 79, estado: "ok" },
+        ],
+      },
+    } as unknown as MonitoreoAulasDashboard;
+    const barra = construirBarraDeAulas({ ...base, dashboard, onActualizar: vi.fn(), onRecalcular: vi.fn(), onReleerAvance: vi.fn() });
+    expect(barra.indicadores?.[1]).toEqual({
+      etiqueta: "Faltan", valor: "457 de 2,500", tono: "falta",
+      detalle: "2,043 efectivas dentro de la cuota, de una muestra de 2,500",
+    });
   });
 });
 
