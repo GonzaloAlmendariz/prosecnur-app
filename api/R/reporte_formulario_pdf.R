@@ -2689,6 +2689,20 @@ formulario_pdf_render <- function(model, output_file) {
                                       function(b) .form_pdf_block_height(b, full_w))
       keep <- .form_pdf_arrastre_nota(blocks, bi, h, keep, y_top - y_bottom,
                                       function(b) .form_pdf_block_height(b, col_w))
+      # Una nota larga que no cabe (sola o con la pregunta que introduce) se parte
+      # antes de un apartado (reporte_formulario_partir_nota_pdf.R) en vez de
+      # saltar entera y dejar la pagina casi en blanco.
+      while ((yy - h < y_bottom || (yy - keep < y_bottom && yy < (y_top - 0.001))) &&
+             !is.null(sp <- .form_pdf_partir_nota(block, yy - y_bottom, function(b) .form_pdf_block_height(b, full_w)))) {
+        y_next <- .form_pdf_draw_block(sp$primero, full_x, yy, full_w)
+        .form_pdf_traza("ancho", page_no, yy, y_next)
+        new_page()
+        yy <- y_top
+        block <- sp$resto
+        h <- .form_pdf_block_height(block, full_w)
+        keep <- .form_pdf_alto_arrastre(blocks, bi, h, y_top - y_bottom,
+                                        function(b) .form_pdf_block_height(b, full_w))
+      }
       if (yy - h < y_bottom || (yy - keep < y_bottom && yy < (y_top - 0.001))) {
         new_page()
         yy <- y_top

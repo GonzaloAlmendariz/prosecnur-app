@@ -65,6 +65,12 @@
   k <- bi
   while (k < length(blocks) && (k - bi) < 3L && arrastra(blocks[[k]], k == bi)) {
     k <- k + 1L
+    # Una nota larga se parte entre paginas (reporte_formulario_partir_nota_pdf.R):
+    # de la cadena solo exige el primer tramo, y la cadena termina ahi.
+    if (.form_pdf_nota_partible(blocks[[k]], medir)) {
+      total <- total + .FORM_PDF_NOTA_TRAMO_MIN
+      break
+    }
     total <- total + medir(blocks[[k]])
   }
   if (total > alto_util) h else total
