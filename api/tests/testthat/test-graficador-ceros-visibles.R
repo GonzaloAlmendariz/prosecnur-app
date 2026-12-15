@@ -224,8 +224,19 @@ test_that("ceros a escala: 0 casos sin barra, 1 caso con su largo real y '<0.1%'
 
   antes <- largos(dibujar(minimo_cero_visual = 0.005))
   expect_gt(antes[[2]], antes[[1]])                    # el defecto: el cero quedaba más largo que el caso
-  ahora <- largos(dibujar(ceros_a_escala = TRUE))
-  expect_equal(ahora[1:2], c(0, 1 / 617), tolerance = 1e-9)
+  p_escala <- dibujar(ceros_a_escala = TRUE)
+  b_escala <- ggplot2::ggplot_build(p_escala)$data[[1]]
+  # 0 casos no lleva forma (NA, no largo 0): un rectángulo de ancho 0 sale al PPT como una línea fina.
+  expect_equal(sum(is.na(b_escala$y)), 1L)
+  expect_equal(largos(p_escala)[1], 1 / 617, tolerance = 1e-9)
+  skip_if_not_installed("rvg")
+  pptx <- withr::local_tempfile(fileext = ".pptx")
+  doc <- officer::add_slide(officer::read_pptx(), layout = "Title and Content", master = "Office Theme")
+  doc <- officer::ph_with(doc, rvg::dml(ggobj = p_escala, bg = "transparent"), location = officer::ph_location_fullsize())
+  print(doc, target = pptx)
+  dir_x <- withr::local_tempdir(); utils::unzip(pptx, files = "ppt/slides/slide1.xml", exdir = dir_x)
+  xml <- paste(readLines(file.path(dir_x, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "\n")
+  expect_false(grepl('<a:ext cx="0" cy="[1-9]', xml))   # ninguna barra de ancho cero en la lámina
 
   expect_identical(.barras_rotulo_bajo_resolucion(1), "<0.1%")
   expect_identical(.barras_rotulo_bajo_resolucion(0), "<1%")

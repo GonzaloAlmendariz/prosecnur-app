@@ -923,6 +923,11 @@ graficar_barras_agrupadas <- function(
     df_long$.valor_dibujo[zero_real] <- pmax(
       df_long$.valor_plot[zero_real], piso_cero, na.rm = TRUE)
   }
+  # Largo cero = sin barra. Un rectángulo de ancho 0 sale al PPT editable como
+  # forma con `cx="0"` y relleno, y PowerPoint la pinta como una línea fina al
+  # lado del 0.0 %. NA no se dibuja (`na.rm` en `geom_col`) pero conserva su
+  # hueco en el dodge; la cifra sale de `.valor_plot` y no cambia.
+  df_long$.valor_dibujo[!is.na(df_long$.valor_dibujo) & df_long$.valor_dibujo == 0] <- NA_real_
 
   # orden series
   niveles_series <- unname(etiquetas_series)
@@ -1290,6 +1295,7 @@ graficar_barras_agrupadas <- function(
     ggplot2::geom_col(
       position = ggplot2::position_dodge(width = width_dodge, reverse = isTRUE(cruce_agr$dodge_invertido)),
       width    = grosor_barras_eff,
+      na.rm    = TRUE,   # largo cero va como NA: sin forma en el PPT
       # Glifo de tamano ABSOLUTO: el key box hereda la altura del texto de la
       # leyenda (mas alto que ancho), asi que tanto el glifo default como
       # draw_key_rect salian rectangulares. Este dibuja siempre un cuadrado
