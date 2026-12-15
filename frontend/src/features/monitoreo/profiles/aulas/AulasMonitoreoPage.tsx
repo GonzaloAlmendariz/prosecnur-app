@@ -1256,7 +1256,11 @@ export default function AulasMonitoreoPage() {
    * componente se desmontaba en el mismo tic. Se refresca en silencio, llegan
    * los datos nuevos por props y lo que la acción dijo sigue en pantalla.
    */
+  // Solo la lectura más reciente escribe el estado: conectar dos piezas seguidas lanza dos recargas, y la que salió
+  // antes de guardar la segunda podía llegar última y borrar esa fuente de la lista.
+  const lecturaVigente = useRef(0);
   const loadView = useCallback(async (view: MonitoreoSeccion, force = false, silencioso = false) => {
+    const lectura = ++lecturaVigente.current;
     if (!silencioso) setLoading(true);
     try {
       const next = await apiMonitoreoState({
@@ -1265,9 +1269,11 @@ export default function AulasMonitoreoPage() {
         warmupCache: !force,
         force,
       });
+      if (lectura !== lecturaVigente.current) return;
       setState(next);
       setError("");
     } catch (e) {
+      if (lectura !== lecturaVigente.current) return;
       setError((e as Error).message);
     } finally {
       if (!silencioso) setLoading(false);
