@@ -59,7 +59,7 @@ export function ExtensionDelCampo({
         </button>
       </div>
       {extensiones.length === 0 ? (
-        <p className="acr-plan-extension-vacio">
+        <p className="acr-plan-extension-nota">
           {finDelPlan ? `Todos los públicos cierran el ${fechaCorta(finDelPlan)}.` : "Sin fin del campo declarado."}
         </p>
       ) : (
