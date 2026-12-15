@@ -32,7 +32,13 @@
 #   v2 -> v3: el reporte del cliente trae `estado_marco` (Avance › Por segmento).
 #   v3 -> v4: la hoja telefónica del multiactor trae la supervisión por público
 #             (`supervision_*` y `discrepancias_telefonicas` con "Público").
-.MONITOREO_ACR_CACHE_SCHEMA <- "monitoreo_acreditacion_report_cache_v4"
+#   v4 -> v5: mismos números; cambia cómo se guarda. Cada entrada con casos
+#             lleva su transporte al navegador (`cliente`) y en el `.pulso`
+#             `case_rollup` va como posiciones dentro de `cases`
+#             (monitoreo_acreditacion_compacto.R). Una versión anterior de la
+#             app no sabe leer eso: con el esquema nuevo no sirve estas
+#             entradas y las rearma.
+.MONITOREO_ACR_CACHE_SCHEMA <- "monitoreo_acreditacion_report_cache_v5"
 
 # Versiones anteriores cuyo corte se puede mostrar al abrir mientras no cambien
 # los datos ni la configuración (`.monitoreo_acr_cache_lookup_previo`). Se
@@ -40,8 +46,9 @@
 # siguen siendo correctos y la nueva solo AGREGA. v2 entra (v3 sumó
 # `estado_marco`) y v3 también (v4 sumó la supervisión por público: hasta
 # actualizar, Supervisión pide actualizar); v1 no, porque sus controles
-# ignoraban `interest_variables`.
-.MONITOREO_ACR_CACHE_SCHEMAS_LEGIBLES <- c("monitoreo_acreditacion_report_cache_v3", "monitoreo_acreditacion_report_cache_v2")
+# ignoraban `interest_variables`. v4 entra con todo: v5 sólo cambió cómo se
+# guarda.
+.MONITOREO_ACR_CACHE_SCHEMAS_LEGIBLES <- c("monitoreo_acreditacion_report_cache_v4", "monitoreo_acreditacion_report_cache_v3", "monitoreo_acreditacion_report_cache_v2")
 
 # Tope de seguridad: la poda deja una entrada por scope (cuatro por familia),
 # así que en uso normal no se alcanza.
@@ -196,7 +203,10 @@
 }
 
 #' Guarda el dashboard recién construido bajo su clave.
-.monitoreo_acr_cache_store <- function(snapshot, key_info, dashboard, build_ms = NA_real_) {
+#'
+#' Con `family`, la entrada lleva además el transporte al navegador ya calculado
+#' (monitoreo_acreditacion_cache_cliente.R).
+.monitoreo_acr_cache_store <- function(snapshot, key_info, dashboard, build_ms = NA_real_, family = NULL) {
   if (!is.list(key_info) || !nzchar(.monitoreo_scalar(key_info$key, "")) || !is.list(dashboard)) {
     return(snapshot)
   }
@@ -211,6 +221,9 @@
     build_ms = if (is.finite(build_ms)) as.numeric(build_ms) else NA_real_,
     stored_at = .monitoreo_now_iso()
   )
+  if (!is.null(family)) {
+    cache$entries[[key_info$key]] <- .monitoreo_acr_cliente_en_entrada(cache$entries[[key_info$key]], family)
+  }
   cache$entries <- .monitoreo_acr_cache_prune(cache$entries)
   # Recalculado este alcance, su corte de la versión anterior ya no se sirve.
   if (is.list(cache$previas)) {
@@ -239,8 +252,24 @@
   entrantes <- incoming$entries
   if (!is.list(entrantes) || !length(entrantes)) return(snapshot)
   for (clave in names(entrantes)) {
-    if (!nzchar(clave) || !is.null(cache$entries[[clave]])) next
+    if (!nzchar(clave)) next
     entry <- entrantes[[clave]]
+    if (is.list(entry)) entry$dashboard <- .monitoreo_acr_tablero_iq(entry$dashboard, .monitoreo_acr_rollup_expandir_iq)
+    if (!is.null(cache$entries[[clave]])) {
+      # Misma clave, mismo corte: si el entrante trae el transporte calculado y
+      # el de la sesión no, se toma; sin esto el warm start lo calculaba y se
+      # perdía al volver (monitoreo_acreditacion_cache_cliente.R).
+      if (is.list(entry) && is.list(entry$cliente) && !is.list(cache$entries[[clave]]$cliente)) {
+        cache$entries[[clave]]$cliente <- entry$cliente
+        # El campo de sesión apunta a este mismo tablero: su próximo GET ya no transporta.
+        familia <- .monitoreo_scalar(entry$cliente$family, "")
+        cliente <- .monitoreo_acr_cliente_de_entrada(cache$entries[[clave]], familia)
+        if (!is.null(cliente)) {
+          .monitoreo_acr_cliente_sembrar(cache$entries[[clave]]$dashboard, familia, .monitoreo_acr_cliente_salida(cache$entries[[clave]]$dashboard, cliente))
+        }
+      }
+      next
+    }
     if (!is.list(entry) || !is.list(entry$dashboard)) next
     cache$entries[[clave]] <- entry
   }

@@ -519,6 +519,22 @@
   ref
 }
 
+# ¿El proyecto es de una familia con corte de acreditación guardado?
+.pulso_familia_con_corte_acr <- function(s) {
+  familia <- tryCatch(
+    monitoreo_normalize_profile((s$monitoreo_config %||% list())$monitoreo_profile %||% list())$family,
+    error = function(e) ""
+  )
+  .monitoreo_scalar(familia, "") %in% .monitoreo_acr_cache_families
+}
+
+# Fuera de acreditación y telefónico el tablero liviano no se guarda (ver
+# `.pulso_strip_caches`). El censo lo marca persistible con esa salvedad.
+.pulso_liviano_solo_con_corte_acr <- function(s) {
+  if (.pulso_familia_con_corte_acr(s)) return(s)
+  .session_state_clear(s, c("monitoreo_dashboard_light_cache", "monitoreo_dashboard_light_cache_token"))
+}
+
 .pulso_strip_caches <- function(s) {
   if (!is.null(s$codif_por_base) && is.list(s$codif_por_base)) {
     for (src in names(s$codif_por_base)) {
@@ -545,12 +561,22 @@
     "dashboard_rp_inst",
     "dashboard_rp_data",
     "monitoreo_dashboard_cache",
-    "monitoreo_dashboard_cache_token",
-    "monitoreo_dashboard_light_cache",
-    "monitoreo_dashboard_light_cache_token"
+    "monitoreo_dashboard_cache_token"
   ))
+  # El tablero liviano (`monitoreo_dashboard_light_cache` y su token) viaja en
+  # acreditación y telefónico: es el primer pedido de su warm start y, sin él,
+  # cada apertura lo rearmaba desde el cruce por llave del universo. Medido con
+  # DCI (2026-12-15, 58.120 filas): 18.5 s de los 168 s del warm start, con la
+  # máquina libre. Su token cubre datos, corte, configuración y el esquema del
+  # corte de acreditación (que se sube cuando cambia el cálculo); en las demás
+  # familias el token no lleva versión del motor, así que no se guarda.
+  s <- .pulso_liviano_solo_con_corte_acr(s)
+  # Los tableros por scope que ya viajan en el corte guardado van como
+  # referencia, y `case_rollup` como posiciones dentro de `cases`
+  # (monitoreo_acreditacion_compacto.R; `load_pulso` los vuelve a enlazar).
+  s <- .monitoreo_acr_compactar_sesion(s)
   # Las variantes SCOPED (monitoreo_dashboard_cache_<scope> y su token) SÍ
-  # viajan en el .pulso — DECISIÓN DEL DUEÑO (2026-07-23): el warm start es
+  # viajan en el .pulso (las de acreditación, como referencia a su corte) — DECISIÓN DEL DUEÑO (2026-07-23): el warm start es
   # intencional; se acepta que el archivo pese más a cambio de abrir el
   # proyecto con los dashboards calientes y actualizar en tiempo real. (Se
   # strippearon brevemente ese mismo día y la apertura de un proyecto real
@@ -2746,6 +2772,9 @@ load_pulso <- function(src_path) {
     ))
   }
   s_saved <- .pulso_leer_estado(state_path)
+  # `case_rollup` vuelve a registros y, si el .pulso es de antes, se quitan los
+  # tableros guardados dos veces (monitoreo_acreditacion_compacto.R).
+  s_saved <- .monitoreo_acr_expandir_sesion_segura(s_saved)
 
   # 4) Crear sesión fresca (sid nuevo, tempdir propio)
   new_sid <- session_create()

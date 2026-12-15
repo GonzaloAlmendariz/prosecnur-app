@@ -101,3 +101,39 @@ directamente porque no representa una sesion de edicion local.
 Relacionado con ADR 0002 (`.pulso`), ADR 0005 (secretos fuera del proyecto),
 ADR 0011 (cache persistida de mapas de Monitoreo territorial) y ADR 0016
 (Monitoreo publica solo Google Sheets, sin sincronizacion implicita en warmup).
+
+## Enmienda 2026-12-15: corte de acreditación compacto
+
+Medido con DCI (58.120 filas, 54.702 contactos), el warm start de Monitoreo
+de acreditación tardaba 30 s con la máquina libre (136 a 171 s con swap), el
+primer pedido de Consultas tardaba 3 s y la sesión abierta ocupaba 2.9 GB. La
+causa era guardar y mover copias, no calcular. Se decide:
+
+- **Corte por scope sin copias.** El `.pulso` guarda una vez cada tablero de
+  acreditación y telefónico. El campo de sesión `monitoreo_dashboard_cache_<scope>`
+  que ya está en `monitoreo_snapshot$acreditacion_report_cache` (o en
+  `monitoreo_snapshot$dashboard`) va como referencia a ese corte, con su token,
+  y `load_pulso` lo vuelve a enlazar al mismo objeto. Mantiene la decisión del
+  2026-07-23 (los scopes viajan) sin escribirlos dos veces.
+- **`case_rollup` como posiciones.** En el `.pulso` y en la sesión que va al
+  worker, `case_rollup` va como posiciones dentro de `cases`
+  (`rollup_indices_v1`); al abrir se rearma compartiendo los casos.
+- **Transporte guardado.** Cada entrada del corte con casos guarda su
+  transporte al navegador (`cliente`, versión `cliente_v1`). La versión se sube
+  cuando cambia la reparación de caché o el transporte; uno de otra versión no
+  se sirve.
+- **Tablero liviano.** `monitoreo_dashboard_light_cache` y su token viajan
+  sólo en acreditación y telefónico, cuyo token lleva el esquema del corte.
+- **Parche del warm start.** Sólo trae lo que el worker calculó de nuevo.
+- **Versiones.** El esquema del corte pasa a `monitoreo_acreditacion_report_cache_v5`.
+  Al abrir, un corte v4 se pasa a v5 sin recalcular (sólo cambió cómo se
+  guarda). Una versión anterior de la app no lee v5 y rearma los scopes: tarda,
+  pero no sirve nada mal leído. No hace falta `requiere` en el manifiesto.
+- **Datos.** `cliente` y el tablero liviano son derivados de datos que el
+  `.pulso` ya guarda (el corte de Monitoreo); no agregan secretos ni datos
+  externos nuevos.
+
+Implementación: `api/R/monitoreo_acreditacion_compacto.R`,
+`api/R/monitoreo_acreditacion_cache_cliente.R`,
+`api/R/project_warmup_acr_peso.R`. Pruebas:
+`api/tests/testthat/test-monitoreo-acreditacion-apertura-rapida.R`.

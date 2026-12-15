@@ -1009,7 +1009,7 @@
       acr_cache_entry <- .monitoreo_acr_cache_lookup(snapshot %||% list(), acr_cache_info)
       territorial_report_cache_entry <- .monitoreo_territorial_report_cache_lookup(snapshot %||% list(), territorial_report_cache_info)
       if (!is.null(acr_cache_entry)) {
-        dashboard <- acr_cache_entry$dashboard
+        dashboard <- .monitoreo_acr_cache_servir(sid, acr_cache_entry, family) # transporte guardado (monitoreo_acreditacion_cache_cliente.R)
         dashboard_source <- "project"
       } else if (!is.null(territorial_report_cache_entry)) {
         dashboard <- territorial_report_cache_entry$dashboard
@@ -1047,7 +1047,7 @@
             snapshot$dashboard_report_scope <- report_scope
           }
           if (!is.null(acr_cache_info)) {
-            snapshot <- .monitoreo_acr_cache_store(snapshot, acr_cache_info, dashboard, build_ms = dashboard_build_ms)
+            snapshot <- .monitoreo_acr_cache_store(snapshot, acr_cache_info, dashboard, build_ms = dashboard_build_ms, family = family)
           }
           if (!is.null(territorial_report_cache_info)) {
             snapshot <- .monitoreo_territorial_report_cache_store(

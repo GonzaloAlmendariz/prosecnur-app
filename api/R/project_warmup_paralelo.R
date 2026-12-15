@@ -137,7 +137,8 @@
                                                  map_phases = character(0),
                                                  progress_path = NULL) {
   worker_started <- Sys.time()
-  s <- readRDS(session_path)
+  # La sesión llega compacta (monitoreo_acreditacion_compacto.R).
+  s <- .monitoreo_acr_expandir_sesion(readRDS(session_path))
   sid <- as.character(s$id %||% "")
   if (!nzchar(sid)) stop("Sesion invalida para el warmup territorial paralelo.", call. = FALSE)
   .session_env[[sid]] <- s

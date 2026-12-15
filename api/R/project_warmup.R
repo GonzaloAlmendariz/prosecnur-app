@@ -592,6 +592,7 @@
         message = "Preparando Monitoreo..."
       )
     }
+    acr_inicio <- .project_warmup_acr_inicio(sid) # project_warmup_acr_peso.R
     light_state <- tryCatch(
       .project_warmup_with_elapsed_limit(
         .monitoreo_state_payload(sid, include_reports = FALSE),
@@ -674,7 +675,7 @@
         pending_scopes = unname(vapply(scope_results, function(item) as.character(item$scope %||% ""), character(1))[scope_status != "ready"]),
         n_rows = as.integer(last_state$n_rows %||% light_state$n_rows %||% 0L)
       ),
-      session_patch = .project_warmup_acr_session_patch(sid, scopes)
+      session_patch = .project_warmup_acr_session_patch(sid, scopes, inicio = acr_inicio)
     ))
   }
   if (is.function(progress)) {
@@ -1029,7 +1030,8 @@
                                 budget_ms = .project_warmup_default_budget_ms,
                                 modules = NULL,
                                 progress_path = NULL) {
-  s <- readRDS(session_path)
+  # La sesión llega compacta (monitoreo_acreditacion_compacto.R).
+  s <- .monitoreo_acr_expandir_sesion(readRDS(session_path))
   sid <- as.character(s$id %||% "")
   if (!nzchar(sid)) stop("Sesion invalida para warmup de proyecto.", call. = FALSE)
   .session_env[[sid]] <- s
@@ -1226,7 +1228,9 @@ attr(.project_warmup_job, "prosecnur_job_function_name") <- ".project_warmup_job
     .analitica_warmup_prerepair(sid)
     s <- session_get(sid)
   }
-  session_path <- job_save_rds(sid, "project_warmup_session", s)
+  # Sin tableros duplicados y con `case_rollup` en posiciones: con DCI la
+  # sesión tardaba 10 s en escribirse y otros 10 en leerse en el worker.
+  session_path <- job_save_rds(sid, "project_warmup_session", .monitoreo_acr_compactar_sesion(s))
   job_id <- tryCatch(
     job_submit(
       sid = sid,

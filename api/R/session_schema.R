@@ -426,8 +426,8 @@ session_schema <- function() {
     "monitoreo_territorial_dimensiones", "literal", "persistible", "monitoreo_territorial_dimensiones.R", "session_set", "ADR 0147 §8: por fase, qué columna de la base trae cada dimensión de cuota del envío (schema monitoreo_territorial_dimensiones_v1) y las columnas de ficha y centro poblado. Un .pulso viejo no la trae y se lee como vacía",
     "monitoreo_dashboard_cache",   "literal", "cache_stripped", "router_monitoreo.R", "directa",     "clave sin scope (legacy)",
     "monitoreo_dashboard_cache_token", "literal", "cache_stripped", "router_monitoreo.R", "directa", "clave sin scope (legacy)",
-    "monitoreo_dashboard_light_cache", "literal", "cache_stripped", "router_monitoreo.R", "directa", "",
-    "monitoreo_dashboard_light_cache_token", "literal", "cache_stripped", "router_monitoreo.R", "directa", "",
+    "monitoreo_dashboard_light_cache", "literal", "persistible", "router_monitoreo.R", "directa", "tablero liviano; viaja sólo en acreditación y telefónico, para no rearmar el cruce por llave al abrir (2026-12-15)",
+    "monitoreo_dashboard_light_cache_token", "literal", "persistible", "router_monitoreo.R", "directa", "token del tablero liviano; viaja con él",
 
     # --- Recopiladores (ADR 0046: estado propio, aditivo al legado de aulas) ---
     "collection_state",           "literal", "persistible",    "collection_engine.R", "directa",     "schema collection_state/v1; load_pulso siembra aulas_v1 sin marcar dirty",
@@ -500,7 +500,7 @@ session_schema <- function() {
     "^monitoreo_publication_preflight_events_[a-z0-9_]+$",     "patron", "persistible", "router_monitoreo.R", "session_set", "clave por audiencia (client/internal)",
     "^monitoreo_publication_evidence_pack_events_[a-z0-9_]+$", "patron", "persistible", "router_monitoreo.R", "session_set", "clave por audiencia (client/internal)",
     "^monitoreo_publication_sheet_events_[a-z0-9_]+$",         "patron", "persistible", "router_monitoreo.R", "session_set", "clave por audiencia (client/internal)",
-    "^monitoreo_dashboard_cache(_token)?_[a-z0-9_]+$",         "patron", "persistible", "router_monitoreo.R", "session_set", "cache scoped por report_scope; PERSISTE por decision del dueño (warm start intencional 2026-07-23: el .pulso puede pesar mas a cambio de abrir caliente)"
+    "^monitoreo_dashboard_cache(_token)?_[a-z0-9_]+$",         "patron", "persistible", "router_monitoreo.R", "session_set", "cache scoped por report_scope; PERSISTE por decision del dueño (warm start intencional 2026-07-23: el .pulso puede pesar mas a cambio de abrir caliente). En acreditación el que ya está en el corte guardado viaja como referencia y se reenlaza al abrir (2026-12-15)"
   )
   stopifnot(length(tabla) %% 6L == 0L)
   m <- matrix(tabla, ncol = 6L, byrow = TRUE)

@@ -6472,7 +6472,7 @@ monitoreo_sync_sources <- function(sources, config = list(), since = NULL, progr
     source_id <- .monitoreo_scalar(source$id, "")
     if (!nzchar(source_id)) next
     source_rows <- .monitoreo_snapshot_source_rows(data, source_id)
-    variables_by_source[[source_id]] <- .monitoreo_snapshot_variable_stats_for_source(data, source_id, source)
+    variables_by_source[[source_id]] <- .monitoreo_variables_por_fuente_cacheadas(data, source_id, source) # recordado por huella (monitoreo_variables_por_fuente_cache.R)
     if (identical(.monitoreo_scalar(source$kind, ""), "surveymonkey")) {
       surveys[[source_id]] <- list(
         source_id = source_id,
