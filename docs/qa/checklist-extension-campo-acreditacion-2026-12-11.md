@@ -1,5 +1,10 @@
 # Checklist: extensión del campo en el reporte de avance de acreditación (2026-12-11)
 
+Tipo: Checklist vivo
+Estado: En curso
+Fecha: 2026-12-11
+Autoridad: pedido de Gonzalo del 2026-12-11 sobre la extensión del campo en el reporte de avance de acreditación.
+
 | # | Indicación | Dónde vive | Estado |
 |---|---|---|---|
 | 1 | El cierre previsto queda como marca en los gráficos de completas acumuladas y por día, con el eje hasta el corte, igual en todos | `.acav_eje_hasta_cierre()` y paneles por público en `api/R/monitoreo_acreditacion_avance_pdf.R`; varias marcas en `pulso_pdf_serie_partida()` (`api/R/pulso_pdf_dashboard.R`) | Hecho. Ritmo: marca del cierre previsto y del cierre extendido. Paneles: marca del cierre previsto sin rótulo, y la leyenda lo nombra |
