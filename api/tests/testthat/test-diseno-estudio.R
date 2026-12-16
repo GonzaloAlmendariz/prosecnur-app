@@ -136,3 +136,26 @@ test_that("Material de campo cuenta como trabajo hecho cuando hay campañas de c
   expect_identical(m$state, "ready")
   expect_identical(m$summary, "2 campañas de campo.")
 })
+
+test_that("la validacion guardada por base cuenta en el estado del modulo al reabrir", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  validacion <- function() {
+    s <- session_get(sid)
+    Filter(function(item) identical(item$id, "validacion"),
+           .diseno_module_statuses(s, .diseno_protocol_summary(s)))[[1]]
+  }
+  expect_identical(validacion()$state, "pending")
+
+  # Asi queda la sesion al abrir un .pulso: la auditoria solo en su base.
+  session_set(sid, "estudio", list(bases = list(default = list(validacion = list(
+    plan_result = list(reglas = list(list(id = "r1"))),
+    evaluacion = list(resumen = list(casos = 172L))
+  )))))
+  expect_identical(validacion()$state, "ready")
+
+  session_set(sid, "estudio", list(bases = list(default = list(validacion = list(
+    plan_result = list(reglas = list(list(id = "r1")))
+  )))))
+  expect_identical(validacion()$state, "active")
+})

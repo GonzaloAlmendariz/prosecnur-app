@@ -381,8 +381,11 @@
   has_project <- nzchar(.diseno_scalar(s$project_path, ""))
   has_form <- protocol$instruments_count > 0L || .diseno_has_content(s$xlsform_state)
   has_data <- protocol$records_count > 0L || protocol$bases_count > 0L
-  has_validation_plan <- .diseno_has_content(s$plan_result)
-  has_validation_result <- .diseno_has_content(s$evaluacion)
+  # La validación vive por base (`s$estudio$bases[[b]]$validacion`): al abrir un
+  # .pulso la raíz no la refleja y el Home decía "Sigue: Validación" con la base
+  # ya cerrada. Mismo criterio que el estado de la sesión (router_sistema.R).
+  has_validation_plan <- validacion_key_present_any(s, "plan_result")
+  has_validation_result <- validacion_key_present_any(s, "evaluacion")
   has_codif <- .diseno_has_content(s$codif_por_base) || .diseno_bool(s$codif_aplicado)
   has_analitica <- any(vapply(c(
     "analitica_prep_ok", "analitica_codebook_ok", "analitica_frecuencias_ok",
