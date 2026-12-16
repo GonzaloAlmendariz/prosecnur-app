@@ -4,6 +4,7 @@ import { FichaPregunta, type TipoDePregunta } from "../../../components/procesam
 import { sinEnfasis } from "../../../lib/enfasisTexto";
 import { TextoConEnfasis } from "../../../lib/TextoConEnfasis";
 import { ArrowRight, ChevronLeft, ChevronRight } from "../../../vendor/lucide-react";
+import { EleccionDeTipoSegmentado, type EleccionDeTipo } from "./EleccionDeTipo";
 import { ROTULO_DE_TIPO, type TipoResultante } from "./tipoResultante";
 
 export type CabeceraDePreguntaProps = {
@@ -19,6 +20,8 @@ export type CabeceraDePreguntaProps = {
   seccion?: string;
   /** Las acciones de la pregunta, antes del paso: cómo se codifica (agrupar categorías) y los atajos. */
   acciones?: ReactNode;
+  /** Solo una abierta: elegir "Única" o "Múltiple" en lugar de la ficha del tipo que sale. */
+  eleccion?: EleccionDeTipo;
   /** El avance de la pregunta (barra y cifras): cierra el segundo renglón, junto al tipo. */
   avance?: ReactNode;
   /** Etiqueta de la pregunta anterior y de la siguiente; vacío si no hay. */
@@ -38,7 +41,7 @@ function Pieza({ children }: { children: ReactNode }) {
  * pregunta en una línea (entera en el `title`), sus acciones y el paso a la anterior y a la siguiente;
  * debajo el tipo de la columna, la flecha y el tipo que sale con su razón ("Igual que su pregunta D1").
  */
-export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, etiqueta, seccion, acciones, avance, anterior, siguiente, onAnterior, onSiguiente }: CabeceraDePreguntaProps) {
+export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, eleccion, etiqueta, seccion, acciones, avance, anterior, siguiente, onAnterior, onSiguiente }: CabeceraDePreguntaProps) {
   const plano = sinEnfasis(etiqueta);
   return (
     <header className="pulso-cc-pregunta">
@@ -75,12 +78,18 @@ export function CabeceraDePregunta({ codigo, tipoOrigen, resultante, etiqueta, s
       <span className="pulso-cc-pregunta-tipo" data-qa-geometry-group="codificacion/pregunta-tipos" data-qa-geometry-contract="intrinsic">
         <Pieza><FichaPregunta tipo={tipoOrigen} etiqueta={ROTULO_DE_TIPO[tipoOrigen]} /></Pieza>
         <Pieza><ArrowRight size={12} aria-label="sale como" /></Pieza>
-        {resultante.tipo ? (
+        {eleccion ? (
+          <Pieza><EleccionDeTipoSegmentado eleccion={eleccion} /></Pieza>
+        ) : resultante.tipo ? (
           <Pieza><FichaPregunta tipo={resultante.tipo} etiqueta={resultante.rotulo} /></Pieza>
         ) : (
           <span className="pulso-cc-por-definir" data-qa-geometry-member="">{resultante.rotulo}</span>
         )}
-        <span className="pulso-cc-pregunta-leyenda" data-qa-geometry-member="" title={resultante.leyenda}>{resultante.leyenda}</span>
+        {eleccion?.error ? (
+          <span className="pulso-cc-pregunta-leyenda is-error" data-qa-geometry-member="" role="alert">No se pudo cambiar: {eleccion.error}</span>
+        ) : (
+          <span className="pulso-cc-pregunta-leyenda" data-qa-geometry-member="" title={resultante.leyenda}>{resultante.leyenda}</span>
+        )}
       </span>
       {avance}
       </div>

@@ -570,11 +570,27 @@ export type RespuestasResponse = {
     dummy_col: string;
     n_otros_marcados: number;
   } | null;
+  /** Solo una abierta: el analista pidió varios códigos por respuesta y sale como selección múltiple. */
+  varios_codigos?: boolean;
 };
 
 export async function apiCodifRespuestas(parent: string) {
   return handle<RespuestasResponse>(
     await apiFetch(`/api/codificacion/respuestas?parent=${encodeURIComponent(parent)}`, { headers: headers() })
+  );
+}
+
+/**
+ * Una abierta con varios códigos por respuesta: sale como selección múltiple (una columna 0/1 por código en
+ * la base, el SAV y el libro de códigos). Solo vale para preguntas de texto.
+ */
+export async function apiCodifVariosCodigos(parent: string, activo: boolean) {
+  return handle<{ ok: true; parent: string; varios_codigos: boolean }>(
+    await apiFetch("/api/codificacion/varios-codigos", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ parent, activo }),
+    })
   );
 }
 

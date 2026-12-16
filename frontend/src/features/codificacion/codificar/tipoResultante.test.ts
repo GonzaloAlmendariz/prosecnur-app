@@ -1,4 +1,4 @@
-// El tipo que sale de codificar una pregunta no se pregunta: se hereda o sale de lo codificado (plan 5.3).
+// El tipo que sale de codificar una pregunta se hereda o sale de lo codificado (plan 5.3); una abierta puede pedir múltiple.
 import { describe, expect, test } from "vitest";
 import type { Grupo } from "../../../api/codificacion";
 import { origenDeLista, respuestasConVariosCodigos, tipoResultanteActivo, tipoResultanteDeLista } from "./tipoResultante";
@@ -43,5 +43,18 @@ describe("la lista de preguntas", () => {
     // Un "Otro" sin unir a su pregunta lo dice: sus respuestas todavía no pueden ir a las opciones de la pregunta.
     expect(origenDeLista({ parent: "Where_spent_cash_details_other", tipo: "text" }, "solitaria")).toBe('"Otro" sin unir');
     expect(origenDeLista({ parent: "p12b", tipo: "text", parent_label: "Otro, por favor especificar" }, "solitaria")).toBe('"Otro" sin unir');
+  });
+});
+
+describe("tipoResultanteActivo con varios códigos por respuesta", () => {
+  test("una abierta que pidió varios códigos sale múltiple aunque nadie tenga dos todavía", () => {
+    expect(tipoResultanteActivo({ parent: "p35", tipo: "text" }, "solitaria", [], true)).toEqual({
+      tipo: "multiple",
+      rotulo: "Múltiple",
+      leyenda: "Varios códigos por respuesta",
+    });
+  });
+  test("en un \"Otro\" unido manda su pregunta, no la elección", () => {
+    expect(tipoResultanteActivo({ parent: "p3", tipo: "select_one" }, "pareja-so", [], true).tipo).toBe("unica");
   });
 });
