@@ -38,13 +38,18 @@
   border-radius: var(--pulso-radius-card);
   background: var(--module-accent-soft);
 }
+/* La pregunta va dentro de la caja, como título: la leyenda nativa cortaba el
+   borde por arriba. */
 .pulso-cv2-pal-union legend {
-  padding: 0 var(--pulso-space-1);
+  float: left;
+  width: 100%;
+  padding: 0;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text);
 }
 .pulso-cv2-pal-union-opciones {
+  clear: both;
   display: flex;
   flex-wrap: wrap;
   gap: var(--pulso-space-2) var(--pulso-space-4);
@@ -248,4 +253,9 @@ label.pulso-cv2-pal-texto {
   flex-direction: column;
   gap: var(--pulso-space-4);
   padding: 0 var(--pulso-space-3) var(--pulso-space-3);
+}
+
+/* La fila entera marca la palabra. */
+.pulso-cv2-pal-seccion label.pulso-cv2-resp-row {
+  cursor: pointer;
 }

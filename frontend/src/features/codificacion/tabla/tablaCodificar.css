@@ -581,3 +581,12 @@
   margin-top: var(--pulso-space-2);
   border-top: 1px solid var(--pulso-border);
 }
+
+/* Lo que juntó "Agrupar parecidas", sobre la tabla. */
+.pulso-ct-agrupadas {
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}

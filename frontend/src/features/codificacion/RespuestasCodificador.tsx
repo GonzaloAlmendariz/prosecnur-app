@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import type { Grupo, PreguntaAbierta } from "../../api/client";
 import type { ModuloSugerible, PropuestaModulo } from "../../api/codificacion";
+import { avisoDelLote } from "./codificar/avisoDelLote";
 import { Alert } from "../../components/Alert";
 import { toast } from "../../components/toasterStore";
 import { Panel } from "../../components/Panel";
@@ -94,6 +95,8 @@ import { useSugerenciasModulo, type EstadoSugerencias } from "./useSugerenciasMo
 
 type Props = {
   parent: string;
+  /** El rótulo de la pregunta, para nombrarla en los paneles (Palabras) en vez de su columna. */
+  rotulo?: string;
   /** El marco de la pestaña: cabecera con cifras y mesa de tres columnas (`codificar/marcoDeCodificar.ts`). */
   marco: MarcoDeCodificar;
   /**
@@ -115,7 +118,8 @@ type Props = {
 const SIN_RESPUESTAS: never[] = [];
 
 
-export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirOtro }: Props) {
+
+export function RespuestasCodificador({ parent, rotulo, marco, cabeceraDePregunta, unirOtro }: Props) {
   const [liveMsg, setLiveMsg] = useState("");
   const anunciar = useCallback((mensaje: string) => {
     setLiveMsg(mensaje);
@@ -255,7 +259,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
   }
   /** `"Iglesia"` para una respuesta, `3 respuestas` para varias. */
   function nombreDelLote(claves: readonly string[]): string {
-    return claves.length === 1 ? `"${textoDe(claves[0])}"` : `${formatoConteo(claves.length)} respuestas`;
+    return claves.length === 1 ? `"${textoDe(claves[0])}"` : avisoDelLote(claves, respuestas ?? SIN_RESPUESTAS);
   }
 
   // Con `esSM` el código se suma; sin él, la respuesta sale de donde esté (regla en tabla/asignacionCodigos.ts).
@@ -271,7 +275,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
     // tabla, donde se asigna fila tras fila con Enter, no se avisa cada vez.
     if (despues !== "quedarse") {
       const nombre = codigos.find((c) => c.id === grupoId)?.nombre ?? rotulo;
-      toast.info(`${claves.length === 1 ? "1 respuesta" : `${formatoConteo(claves.length)} respuestas`} a "${nombre}"`, {
+      toast.info(`${avisoDelLote(claves, respuestas ?? SIN_RESPUESTAS)} a "${nombre}"`, {
         accion: { label: "Deshacer", onSelect: () => void deshacer() },
       });
     }
@@ -521,7 +525,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
       {tipo === "text" && colEfectiva ? (
         <>
           <PalabrasBoton />
-          <PalabrasPanel variable={colEfectiva} onGuardado={alGuardarDiccionario} />
+          <PalabrasPanel variable={colEfectiva} rotulo={rotulo} onGuardado={alGuardarDiccionario} />
         </>
       ) : null}
     </>
