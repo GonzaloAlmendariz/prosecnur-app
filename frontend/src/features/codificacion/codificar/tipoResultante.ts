@@ -6,6 +6,9 @@
 // una múltiple; una numérica, opción única por rangos; una abierta sin pregunta cerrada, opción única
 // salvo que alguna persona tenga más de un código (casos de la matriz, `matrix_cases`).
 //
+// Una abierta puede pedir varios códigos por respuesta ("Única" o "Múltiple" en su cabecera, guardado en el
+// motor como `varios_codigos`): sale múltiple aunque ninguna persona tenga todavía dos códigos.
+//
 // Lo que falta del prototipo es de motor (D12, fase F4): que un "Otro" de opción única con dos códigos
 // pase a múltiple. Hasta entonces una pareja de opción única siempre sale única y la mesa no deja sumar
 // un segundo código.
@@ -61,10 +64,13 @@ export function tipoResultanteActivo(
   pregunta: Pick<PreguntaAbierta, "parent" | "tipo">,
   arquetipo: Arquetipo,
   grupos: readonly Grupo[],
+  /** La abierta pidió varios códigos por respuesta. */
+  variosCodigos = false,
 ): TipoResultante {
   if (arquetipo === "pareja-sm") return heredado("multiple", pregunta.parent);
   if (arquetipo === "pareja-so" || arquetipo === "config-so") return heredado("unica", pregunta.parent);
   if (arquetipo === "auto") return { tipo: "unica", rotulo: ROTULO_DE_TIPO.unica, leyenda: "Un código por rango" };
+  if (variosCodigos) return { tipo: "multiple", rotulo: ROTULO_DE_TIPO.multiple, leyenda: "Varios códigos por respuesta" };
   const conCodigo = grupos.some((g) => g.respuestas.length > 0 || (g.matrix_cases?.length ?? 0) > 0);
   if (!conCodigo) return POR_DEFINIR;
   const varios = respuestasConVariosCodigos(grupos);

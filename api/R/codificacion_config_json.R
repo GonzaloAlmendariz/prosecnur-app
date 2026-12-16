@@ -353,6 +353,7 @@ CODIF_CONFIG_SCHEMA_VERSION <- "prosecnur.coding_config.v1"
       familias_row = .codif_config_sanitize_row(row),
       grupos = groups,
       marcada = marked,
+      varios_codigos = isTRUE((state$varios_codigos %||% list())[[parent]]),
       respuestas_recod = .codif_config_recoded_for_row(row, state$respuestas_recod %||% list())
     )
   )
@@ -867,6 +868,10 @@ codif_config_preview_import <- function(sid, bundle, file_name = "") {
   marcadas <- codif_get(sid, "marcadas", source = target_base) %||% list()
   if (isTRUE(cfg$marcada) || length(final_groups) > 0L || isTRUE(row$use)) marcadas[[target_name]] <- TRUE
   codif_set(sid, "marcadas", marcadas, source = target_base)
+
+  varios <- codif_get(sid, "varios_codigos", source = target_base) %||% list()
+  varios[[target_name]] <- if (isTRUE(cfg$varios_codigos)) TRUE else NULL
+  codif_set(sid, "varios_codigos", varios, source = target_base)
   "imported"
 }
 

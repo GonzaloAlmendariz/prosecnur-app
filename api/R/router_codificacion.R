@@ -1654,7 +1654,10 @@ isTRUE_vec <- function(x) {
       sheet <- parent
       source_col <- if (nzchar(text_col)) text_col else parent
       recod_col <- paste0(source_col, "_recod")
-      ok <- if (.groups_have_matrix_cases(grupos)) {
+      # Varios códigos por respuesta (elegido, de la matriz o un texto en dos códigos):
+      # una columna 0/1 por código, que el resto del pipeline lee como múltiple.
+      multiple <- .codif_texto_sale_multiple(grupos, codificacion_varios_codigos_activo(sid, parent))
+      ok <- if (multiple) {
         .patch_text_matrix_sm_sheet(wb, sheet, source_col, source_col, grupos, data_df)
       } else {
         .patch_text_sheet(wb, sheet, recod_col, source_col, grupos, data_df)
@@ -2561,7 +2564,8 @@ mount_codificacion <- function(pr) {
         respuestas = respuestas,
         grupos = grupos,
         opciones_existentes = opciones_existentes,
-        sm_otros = otros_stats
+        sm_otros = otros_stats,
+        varios_codigos = identical(tipo, "text") && codificacion_varios_codigos_activo(sid, parent)
       )
     })) |>
     plumber::pr_post("/api/codificacion/grupos", wrap_endpoint(function(req, res, ...) {
@@ -2580,6 +2584,12 @@ mount_codificacion <- function(pr) {
       # Guarda y, si la base ya está adaptada, lleva los rótulos renombrados al
       # instrumento adaptado (codificacion_rotulos_adaptados.R, CCSS-TXT-24).
       codificacion_grupos_guardar(sid, parent, grupos)
+    })) |>
+    plumber::pr_post("/api/codificacion/varios-codigos", wrap_endpoint(function(req, res, ...) {
+      sid <- session_header(req)
+      session_get(sid)
+      parsed <- .codif_varios_codigos_body(req)
+      codificacion_varios_codigos_guardar(sid, parsed$parent, isTRUE(parsed$activo))
     })) |>
     plumber::pr_delete("/api/codificacion/pareja", wrap_endpoint(function(req, res, parent = NULL) {
       sid <- session_header(req)

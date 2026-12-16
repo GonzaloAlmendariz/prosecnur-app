@@ -36,6 +36,7 @@ import { CargaDeCodificar, CargaDePreguntas } from "./codificar/CargaDeCodificar
 import { useAvancesNumericos } from "./codificar/useAvancesNumericos";
 import { useVistaCodificar } from "./tabla/vistaCodificarStore";
 import { tipoResultanteActivo } from "./codificar/tipoResultante";
+import type { EleccionDeTipo } from "./codificar/EleccionDeTipo";
 import { madreDelOtro } from "./codificar/opcionesDeLaPregunta";
 import type { ResultadoDeUnir } from "./codificar/unirOtroConSuPregunta";
 import { toast } from "../../components/toasterStore";
@@ -325,6 +326,8 @@ function CodificadorPane({ p, todas, onUnirOtro, marco, onAvanceNumerico, onPrev
   nextLabel: string;
 }) {
   const arq = arquetipoOf(p);
+  // Una abierta con "Múltiple" en su cabecera suma códigos con Mayús y Enter, como el "Otro" de una múltiple.
+  const variosCodigos = useAvances((s) => !!s.porPregunta[p.parent]?.variosCodigos);
   const conModo = arq === "pareja-so" || arq === "config-so";
   const { modo, elegir } = useModoDeLaPregunta();
   const vista = useVistaCodificar((s) => s.vista);
@@ -350,17 +353,18 @@ function CodificadorPane({ p, todas, onUnirOtro, marco, onAvanceNumerico, onPrev
           <span className="pulso-cc-accion-texto">{agrupando ? "Codificar respuestas" : "Agrupar categorías"}</span>
         </PulsoButton>
       ) : null}
-      {conAtajos ? <AtajosDeCodificar vista={vista} permiteVarios={arq === "pareja-sm"} /> : null}
+      {conAtajos ? <AtajosDeCodificar vista={vista} permiteVarios={arq === "pareja-sm" || variosCodigos} /> : null}
     </>
   ) : undefined;
-  const cabeceraDePregunta = (grupos: readonly Grupo[], avance?: ReactNode) => (
+  const cabeceraDePregunta = (grupos: readonly Grupo[], avance?: ReactNode, eleccion?: EleccionDeTipo) => (
     <div className="pulso-cc-pregunta-zona">
       <CabeceraDePregunta
         acciones={acciones}
         avance={avance}
         codigo={p.col_efectiva || p.parent}
         tipoOrigen={tipoDeOrigen(arq)}
-        resultante={tipoResultanteActivo(p, arq, grupos)}
+        resultante={tipoResultanteActivo(p, arq, grupos, eleccion?.variosCodigos)}
+        eleccion={eleccion}
         etiqueta={questionLabel(p)}
         seccion={textoPlano(p.section_label) || undefined}
         anterior={prevLabel}

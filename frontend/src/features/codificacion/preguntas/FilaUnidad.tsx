@@ -57,7 +57,7 @@ const CuerpoDeFila = memo(function CuerpoDeFila({ unidad, seleccionada, tabulabl
   const dato = useAvances((s) => s.porPregunta[unidad.principal.parent]);
   const conAvance = unidadesConAvance([unidad]).length > 0;
   const avance = conAvance && dato ? dato.avance : null;
-  const resultante = resultanteDeUnidad(unidad) ?? (dato?.grupos ? tipoResultanteActivo(unidad.principal, unidad.arquetipo, dato.grupos) : null);
+  const resultante = resultanteDeUnidad(unidad) ?? (dato?.grupos ? tipoResultanteActivo(unidad.principal, unidad.arquetipo, dato.grupos, dato.variosCodigos) : null);
 
   return (
     <>

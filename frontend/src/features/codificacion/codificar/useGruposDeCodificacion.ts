@@ -4,7 +4,7 @@
 // último cambio); aquí solo se juntan en un lugar para que `RespuestasCodificador` componga la vista.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiCodifGrupos, apiCodifRespuestas, type Grupo, type RespuestaUnica } from "../../../api/client";
+import { apiCodifGrupos, apiCodifRespuestas, apiCodifVariosCodigos, type Grupo, type RespuestaUnica } from "../../../api/client";
 import { cleanCodificacionLabel } from "../codificacionLabels";
 import { podarCasosSugeridos } from "../sugerenciasModulo";
 import { alinearClavesConRespuestas, idsUnicos } from "./clavesDeGrupo";
@@ -18,6 +18,8 @@ export type CargaDeRespuestas = {
   /** La columna que se codifica: con ella se pide la propuesta de módulo y el diccionario de palabras. */
   colEfectiva: string;
   smOtros: { dummy_col: string; n_otros_marcados: number } | null;
+  /** Una abierta con varios códigos por respuesta: cada código se suma y sale como selección múltiple. */
+  variosCodigos: boolean;
 };
 
 type OpcionDelFormulario = { codigo: string; etiqueta: string };
@@ -78,7 +80,7 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
         setGrupos(unidos);
         pila.current = [];
         setUltimoPaso(null);
-        setCarga({ respuestas: r.respuestas, tipo: r.tipo, colEfectiva: r.col_efectiva || parent, smOtros: r.sm_otros ?? null });
+        setCarga({ respuestas: r.respuestas, tipo: r.tipo, colEfectiva: r.col_efectiva || parent, smOtros: r.sm_otros ?? null, variosCodigos: !!r.varios_codigos });
         setGuardado("idle");
       } catch (e) {
         if (vivo) setErrorDeCarga((e as Error).message);
@@ -195,8 +197,40 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
     }
   }, [guardar]);
 
+  /**
+   * Elige si la abierta admite varios códigos por respuesta. Se ve al momento y se guarda en el motor; si el
+   * guardado falla, vuelve a lo que estaba y lo dice. Devuelve si quedó guardado.
+   */
+  const [eligiendoTipo, setEligiendoTipo] = useState(false);
+  const [errorDeTipo, setErrorDeTipo] = useState("");
+  const elegirVariosCodigos = useCallback(
+    async (activo: boolean): Promise<boolean> => {
+      setCarga((c) => (c ? { ...c, variosCodigos: activo } : c));
+      setEligiendoTipo(true);
+      setErrorDeTipo("");
+      try {
+        await apiCodifVariosCodigos(parent, activo);
+        decir.current(activo ? "La pregunta admite varios códigos por respuesta." : "La pregunta admite un código por respuesta.");
+        return true;
+      } catch (e) {
+        setCarga((c) => (c ? { ...c, variosCodigos: !activo } : c));
+        setErrorDeTipo((e as Error).message);
+        decir.current("No se pudo cambiar el tipo de la pregunta.");
+        return false;
+      } finally {
+        setEligiendoTipo(false);
+      }
+    },
+    [parent],
+  );
+
   return {
     carga,
+    elegirVariosCodigos,
+    /** Mientras se guarda la elección de única o múltiple. */
+    eligiendoTipo,
+    /** Por qué no se guardó la última elección de única o múltiple; vacío si se guardó. */
+    errorDeTipo,
     grupos,
     errorDeCarga,
     guardado,

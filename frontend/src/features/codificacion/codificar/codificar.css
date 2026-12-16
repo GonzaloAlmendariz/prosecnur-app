@@ -447,6 +447,10 @@
   white-space: nowrap;
 }
 
+.pulso-cc-pregunta-leyenda.is-error {
+  color: var(--pulso-danger-fg);
+}
+
 .pulso-cc-pregunta-paso {
   display: inline-flex;
   flex: 0 0 auto;
