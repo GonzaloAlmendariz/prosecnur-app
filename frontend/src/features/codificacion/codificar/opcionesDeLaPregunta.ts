@@ -10,7 +10,7 @@
 
 import type { Grupo, PreguntaAbierta, RespuestaUnica } from "../../../api/codificacion";
 import { textoPlano } from "../../../lib/textoPlano";
-import { agruparCandidatas, esCerrada, esEmparejada, rotuloEsOtro } from "../preguntas/modeloUnidades";
+import { agruparCandidatas, CONFIANZA_SUGERIDA, esCerrada, esEmparejada, rotuloEsOtro } from "../preguntas/modeloUnidades";
 import { normalizarTextoCodif, sinMarcadores } from "../sugerenciasModulo";
 
 /** Sufijos con que los formularios nombran el texto de un "Otro" (Kobo usa `_other`). */
@@ -50,8 +50,13 @@ export function madreDelOtro(texto: PreguntaAbierta, todas: readonly PreguntaAbi
   const libres = todas.filter((p) => p !== texto && esCerrada(p) && !esEmparejada(p) && p.status !== "no-aplica");
   if (!libres.length) return null;
   const { sugeridas } = agruparCandidatas(texto, libres);
-  let sugerida = sugeridas[0] ?? null;
   const pareceOtro = esTextoDeOtro(texto);
+  // Una abierta que no se rotula como "Otro" solo se une si el motor la propone por el nombre. La vecina de sección
+  // con opción "Otro" no basta: en la demo del 16-12, "¿Qué cambiaría de la carrera?" salía como el "Otro" de
+  // Canales solo por estar en la misma sección.
+  const propuestaPorElMotor = (p: PreguntaAbierta) =>
+    (p.candidatos_texto ?? []).some((c) => propias.has(c.col) && (c.confianza ?? 0) >= CONFIANZA_SUGERIDA);
+  let sugerida = (pareceOtro ? sugeridas[0] : sugeridas.find(propuestaPorElMotor)) ?? null;
   if (!sugerida && pareceOtro && texto.q_order != null) {
     const antes = libres
       .filter((p) => p.q_order != null && p.q_order < (texto.q_order as number))

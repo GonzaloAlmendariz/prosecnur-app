@@ -81,7 +81,7 @@ export function TarjetaCodigoNuevo({ numero, unica = false, esDestino, pendiente
             </span>
           ) : null}
           <span className="pulso-cc-nuevo-acciones">
-            <PulsoButton variant="ghost" size="sm" type="button" onClick={onCancelar}>
+            <PulsoButton variant="secondary" size="sm" type="button" onClick={onCancelar}>
               Cancelar
             </PulsoButton>
             <PulsoButton variant="primary" size="sm" type="submit" disabled={nombre.trim() === ""}>

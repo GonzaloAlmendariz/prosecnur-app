@@ -4,6 +4,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useLayoutPreset } from "../../lib/layoutPreference";
 import { useSession } from "../../lib/SessionContext";
 import { coberturaGraficos } from "../graficos/coberturaBases";
+import { cifrasDeEntrega, entregablesDelEstudio } from "../analitica/entrega/modeloDeEntrega";
+import { comparativosDisponibles } from "../analitica/panes/comparativosModel";
+import { nBasesPrincipalesDeEstado } from "../../lib/tablasDependientes";
 import { useProjectShell } from "../project/ProjectShell";
 import { useProjectModules } from "../project/ProjectModulesContext";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
@@ -51,22 +54,15 @@ function useProcesamientoState(): ProcState {
     if (!phase.done) break;
     done += 1;
   }
-  // Sub-salidas de Analítica generadas (progreso característico dentro de la fase).
-  const analiticaFlags = [
-    state?.analitica_codebook_ok,
-    state?.analitica_frecuencias_ok,
-    state?.analitica_cruces_ok,
-    state?.analitica_dim_ok,
-    state?.analitica_panel_ok,
-    state?.analitica_ficha_tecnica_ok,
-    state?.analitica_spss_ok,
-    state?.analitica_multibase_ok,
-  ];
+  // Entregables de Analítica generados, con la misma lista y el mismo criterio
+  // que Analítica › Entrega.
+  const entregables = entregablesDelEstudio({ conComparativo: comparativosDisponibles(nBasesPrincipalesDeEstado(state)) });
+  const cifras = cifrasDeEntrega(entregables, state ?? null);
   return {
     done,
     total: phases.length,
-    analiticaDone: analiticaFlags.filter(Boolean).length,
-    analiticaTotal: analiticaFlags.length,
+    analiticaDone: cifras.generados,
+    analiticaTotal: cifras.total,
     ppt: !!state?.graficos_ppt_ok,
     word: !!state?.graficos_word_ok,
   };

@@ -47,6 +47,23 @@
   FALSE
 }
 
+# Las reglas que "Leer el formulario" ya trae para que el código esté en la lista
+# de su pregunta (`tipo_regla = "catalog"`, validacion_ast_infer_catalogo.R)
+# cubren lo mismo que la propuesta "Fuera de la lista de opciones". Se pasan al
+# sembrado como criterios existentes para que no la vuelva a ofrecer: usarla
+# duplicaba el caso en Hallazgos (recorrido de la demo del 16-12, Sexo).
+.semilla_cubiertas_por_formulario <- function(plan_result) {
+  reglas <- plan_result$bundle$rules %||% list()
+  out <- list()
+  for (r in reglas) {
+    if (!is.list(r) || !identical(as.character(r$tipo_regla %||% ""), "catalog")) next
+    var <- as.character(r$primary_var %||% r$variable_roles$target %||% "")
+    if (length(var) != 1L || is.na(var) || !nzchar(var)) next
+    out[[length(out) + 1L]] <- list(tipo = "fuera_catalogo", variables = list(var))
+  }
+  out
+}
+
 # --- Cómo se nombra una variable o una opción en los textos ------------------
 # Siempre la etiqueta primero y el código entre paréntesis. El analista lee la
 # pregunta, no el nombre de la columna; el código va detrás porque lo necesita

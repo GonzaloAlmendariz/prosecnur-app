@@ -54,6 +54,21 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.11.5",
+    date: "2026-12-16",
+    cambios: [
+      { area: "Inicio", texto: "En Ajustes, Proyecto, el diseño del estudio se protege con una clave. Con el diseño bloqueado, el equipo trabaja en Material de campo, Monitoreo y Procesamiento sin cambiarlo por accidente." },
+      { area: "Inicio", texto: "Las tarjetas de Procesamiento y de Monitoreo dicen lo mismo que sus módulos al reabrir un proyecto: Procesamiento ya no pide Validación con la base cerrada.", tipo: "arreglo" },
+      { area: "Material de campo", texto: "Las campañas de correo, telefónica, aulas y territorial se recorren en las mismas cinco etapas: Preparación, Revisión, Salida a campo, Seguimiento y Cierre." },
+      { area: "Material de campo", texto: "Plan del estudio reúne las campañas de cada público, con sus envíos apilados por ronda y lo que rindió cada uno: recibieron, abrieron, hicieron clic y respondieron." },
+      { area: "Material de campo", texto: "Cada envío de correo tiene un solo estado y dice a cuántas personas llega hoy. Las rondas armadas directamente en Mailchimp se concilian con el plan." },
+      { area: "Monitoreo", texto: "Insumos pide solo las bases que el estudio usa, y Conectar fuente guía la primera encuesta de Kobo sin salir del panel, también en aulas." },
+      { area: "Monitoreo", texto: "En el territorial, Control, Equipo muestra los resultados de las visitas por código, con el 99 aparte, y un GPS impreciso ya no deja el punto como lejano." },
+      { area: "Monitoreo", texto: "La supervisión telefónica se arma por cortes dentro de la campaña, y el multiactor la hace por público con sus rondas." },
+      { area: "Procesamiento", texto: "En Codificación, una pregunta abierta elige \"Única\" o \"Múltiple\", y el \"Otro\" de una cerrada se codifica directamente a las opciones de su pregunta." },
+    ],
+  },
+  {
     version: "0.11.4",
     date: "2026-12-10",
     cambios: [

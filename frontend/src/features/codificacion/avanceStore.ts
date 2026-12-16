@@ -8,7 +8,12 @@ import { apiCodifRespuestas, type Grupo, type PreguntaAbierta } from "../../api/
 import { avanceDeCodificacion, type AvanceDeCodificacion } from "./avanceDeCodificacion";
 import { armarUnidades, fuenteDeRespuestas, tieneTexto, type Unidad } from "./preguntas/modeloUnidades";
 
-export type AvanceDePregunta = { avance: AvanceDeCodificacion; grupos: readonly Grupo[] | null };
+export type AvanceDePregunta = {
+  avance: AvanceDeCodificacion;
+  grupos: readonly Grupo[] | null;
+  /** Una abierta con varios códigos por respuesta (sale como selección múltiple). */
+  variosCodigos?: boolean;
+};
 
 type EstadoAvances = {
   porPregunta: Record<string, AvanceDePregunta>;
@@ -57,7 +62,7 @@ export function useCargarAvances(preguntas: readonly PreguntaAbierta[] | null) {
         }
         try {
           const r = await apiCodifRespuestas(parent);
-          if (vivo) poner(parent, { avance: avanceDeCodificacion(r.respuestas ?? [], r.grupos ?? []), grupos: r.grupos ?? [] });
+          if (vivo) poner(parent, { avance: avanceDeCodificacion(r.respuestas ?? [], r.grupos ?? []), grupos: r.grupos ?? [], variosCodigos: !!r.varios_codigos });
         } catch {
           // Sin la lectura no se dice avance: la fila va sin anillo ni porcentaje.
         }

@@ -63,6 +63,8 @@ export function PalabrasBoton() {
 type PalabrasPanelProps = {
   /** Columna de texto de la pregunta (la que se codifica). */
   variable: string;
+  /** El rótulo de la pregunta en el antetítulo; sin él, la columna. */
+  rotulo?: string;
   /** Tras guardar: la sugerencia de módulo no se recalcula sola. */
   onGuardado: () => void;
 };
@@ -71,13 +73,13 @@ export function PalabrasPanel(props: PalabrasPanelProps) {
   return useInRouterContext() ? <PanelConDireccion {...props} /> : null;
 }
 
-function PanelConDireccion({ variable, onGuardado }: PalabrasPanelProps) {
+function PanelConDireccion({ variable, rotulo, onGuardado }: PalabrasPanelProps) {
   const panel = usePanelDireccionable(PANEL_PALABRAS);
   const { estado, despachar, guardar } = useDiccionarioPalabras(variable, panel.abierto, onGuardado);
   return (
     <PanelLateralFuentes
       panel={panel}
-      antetitulo={`Codificación › ${variable}`}
+      antetitulo={`Codificación › ${rotulo || variable}`}
       titulo="Palabras"
       descripcion="Une las palabras que dicen lo mismo, excluye las que no aportan y fija las frases que se repiten. Se aplica a la nube, a las citas y al módulo sugerido de esta pregunta."
       barra={<PalabrasBarra estado={estado} despachar={despachar} onGuardar={() => { void guardar(); }} />}
@@ -109,7 +111,7 @@ export function PalabrasBarra({ estado, despachar, onGuardar }: BarraProps) {
           type="search"
           className="pulso-cv2-search-input"
           value={estado.consulta}
-          placeholder="Buscar una palabra…"
+          placeholder="Buscar una palabra"
           aria-label="Buscar una palabra"
           disabled={!lista}
           onChange={(e) => despachar({ tipo: "buscar", consulta: e.target.value })}
@@ -142,7 +144,7 @@ export function PalabrasBarra({ estado, despachar, onGuardar }: BarraProps) {
               <Check size={14} aria-hidden="true" />
               Confirmar unión
             </PulsoButton>
-            <PulsoButton variant="ghost" size="sm" onClick={() => despachar({ tipo: "cancelar-union" })}>
+            <PulsoButton variant="secondary" size="sm" onClick={() => despachar({ tipo: "cancelar-union" })}>
               Cancelar
             </PulsoButton>
           </div>
@@ -307,7 +309,9 @@ function PalabraFila({ p, estado, despachar }: { p: PalabraReconocida } & Cuerpo
   const otras = p.formas.filter((f) => f !== p.forma);
   const marcada = estado.seleccion.includes(p.clave);
   return (
-    <div className={`pulso-cv2-resp-row${grupo ? " is-assigned" : ""}${marcada ? " is-marcada" : ""}`} data-qa-geometry-member="palabra">
+    // Toda la fila marca la palabra (es un `label`): en la demo del 16-12, un clic en la palabra no hacía nada y solo
+    // respondía la casilla.
+    <label className={`pulso-cv2-resp-row${grupo ? " is-assigned" : ""}${marcada ? " is-marcada" : ""}`} data-qa-geometry-member="palabra">
       <input
         type="checkbox"
         checked={marcada}
@@ -330,7 +334,7 @@ function PalabraFila({ p, estado, despachar }: { p: PalabraReconocida } & Cuerpo
           ))}
         </div>
       </div>
-    </div>
+    </label>
   );
 }
 

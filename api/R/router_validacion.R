@@ -1929,7 +1929,8 @@ mount_validacion <- function(pr) {
           base_nombre = base %||% NA_character_,
           semillas = reglas_semilla_todas(
             data,
-            scope$reglas_custom %||% list(),
+            c(scope$reglas_custom %||% list(),
+              .semilla_cubiertas_por_formulario(scope$plan_result)),
             survey = inst$survey %||% NULL,
             choices = inst$choices %||% NULL,
             config = scope$operational_config %||% NULL

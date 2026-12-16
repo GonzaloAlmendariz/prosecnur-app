@@ -75,6 +75,19 @@ describe("madreDelOtro", () => {
     const unida = pregunta("canales", "select_multiple", { text_col: "canales_otro", pareja: { child_col: "canales_otro", modo_so: "", dummy_col: "" } });
     expect(madreDelOtro(texto, [unida, texto])).toBeNull();
   });
+
+  it("una abierta no es el Otro de la cerrada vecina solo por compartir sección", () => {
+    // Demo del 16-12: "¿Qué cambiaría de la carrera?" salía como el "Otro" de Canales, que tiene opción "Otro".
+    const conOtro = pregunta("canales", "select_multiple", {
+      q_order: 5,
+      opciones_sm: [{ codigo: "1", label: "Redes sociales" }, { codigo: "7", label: "Otro", es_otros_por_rotulo: true }],
+      candidatos_texto: [{ col: "canales_otro", parent_detectado: "canales", confianza: 1 }],
+    } as Partial<PreguntaAbierta>);
+    const comentario = pregunta("comentario", "text", { q_order: 9, parent_label: "¿Qué cambiaría de la carrera?" });
+    expect(madreDelOtro(comentario, [sexo, conOtro, comentario])).toBeNull();
+    // El texto del "Otro" sigue encontrando su pregunta.
+    expect(madreDelOtro(texto, [sexo, conOtro, texto])?.sugerida?.parent).toBe("canales");
+  });
 });
 
 describe("coincidenciasConOpciones", () => {

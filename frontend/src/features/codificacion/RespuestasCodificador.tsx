@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import type { Grupo, PreguntaAbierta } from "../../api/client";
 import type { ModuloSugerible, PropuestaModulo } from "../../api/codificacion";
+import { avisoDelLote } from "./codificar/avisoDelLote";
 import { Alert } from "../../components/Alert";
 import { toast } from "../../components/toasterStore";
 import { Panel } from "../../components/Panel";
@@ -32,6 +33,7 @@ import { usePulsoDelReceptor } from "./usePulsoDelReceptor";
 import { CifrasDeCodificar } from "./codificar/CifrasDeCodificar";
 import type { MarcoDeCodificar } from "./codificar/marcoDeCodificar";
 import { respuestasConVariosCodigos } from "./codificar/tipoResultante";
+import type { EleccionDeTipo } from "./codificar/EleccionDeTipo";
 import { ConmutadorVista } from "./tabla/ConmutadorVista";
 import { CargaDeCodificar } from "./codificar/CargaDeCodificar";
 import { FantasmaRespuestas } from "./codificar/FantasmaRespuestas";
@@ -93,13 +95,15 @@ import { useSugerenciasModulo, type EstadoSugerencias } from "./useSugerenciasMo
 
 type Props = {
   parent: string;
+  /** El rótulo de la pregunta, para nombrarla en los paneles (Palabras) en vez de su columna. */
+  rotulo?: string;
   /** El marco de la pestaña: cabecera con cifras y mesa de tres columnas (`codificar/marcoDeCodificar.ts`). */
   marco: MarcoDeCodificar;
   /**
    * La pregunta que se codifica, sobre la lista; el tipo que sale depende de los códigos. Recibe el avance de
    * la pregunta para ponerlo en su segundo renglón; si devuelve `null` (la ruta vieja), el avance va suelto.
    */
-  cabeceraDePregunta: (grupos: readonly Grupo[], avance: ReactNode) => ReactNode;
+  cabeceraDePregunta: (grupos: readonly Grupo[], avance: ReactNode, eleccion?: EleccionDeTipo) => ReactNode;
   /**
    * El texto de un "Otro" que no está unido a su pregunta: de cuál es y qué hacer al unirlo (recargar la lista y
    * pasar a la pregunta cerrada). Falta en cualquier otra pregunta.
@@ -114,7 +118,8 @@ type Props = {
 const SIN_RESPUESTAS: never[] = [];
 
 
-export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirOtro }: Props) {
+
+export function RespuestasCodificador({ parent, rotulo, marco, cabeceraDePregunta, unirOtro }: Props) {
   const [liveMsg, setLiveMsg] = useState("");
   const anunciar = useCallback((mensaje: string) => {
     setLiveMsg(mensaje);
@@ -125,8 +130,14 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
   const respuestas = carga?.respuestas ?? null;
   const tipo = carga?.tipo ?? "";
   const colEfectiva = carga?.colEfectiva ?? "";
-  // La única regla de cuándo una respuesta admite varios códigos: una múltiple con su opción "Otros".
-  const esSM = tipo === "select_multiple" && !!carga?.smOtros;
+  // La única regla de cuándo una respuesta admite varios códigos: una múltiple con su opción "Otros", o una
+  // abierta a la que se le eligió "Múltiple" en su cabecera.
+  // En una abierta cuenta lo que el motor hará al aplicar (`.codif_texto_sale_multiple`): la elección, los casos de
+  // una matriz importada o un texto que ya está en dos códigos.
+  const conVarios = useMemo(() => respuestasConVariosCodigos(grupos), [grupos]);
+  const conMatriz = useMemo(() => grupos.some((g) => (g.matrix_cases?.length ?? 0) > 0), [grupos]);
+  const variosCodigos = tipo === "text" && (!!carga?.variosCodigos || conMatriz || conVarios > 0);
+  const esSM = (tipo === "select_multiple" && !!carga?.smOtros) || variosCodigos;
 
   // Tarjetas o tabla, y todas o por codificar: se recuerdan entre preguntas (este componente se vuelve a montar con cada una).
   const vista = useVistaCodificar((s) => s.vista);
@@ -176,8 +187,29 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
   const avanceCod = useMemo(() => avanceDeCodificacion(respuestas ?? SIN_RESPUESTAS, grupos), [respuestas, grupos]);
   const ponerAvance = useAvances((s) => s.poner);
   useEffect(() => {
-    if (respuestas) ponerAvance(parent, { avance: avanceCod, grupos });
-  }, [parent, respuestas, avanceCod, grupos, ponerAvance]);
+    if (respuestas) ponerAvance(parent, { avance: avanceCod, grupos, variosCodigos });
+  }, [parent, respuestas, avanceCod, grupos, variosCodigos, ponerAvance]);
+  // Una abierta elige en su cabecera si sale única o múltiple. Volver a única pide que ninguna respuesta tenga
+  // dos códigos y que los códigos no vengan por persona de una matriz: si no, se diría única y saldría múltiple.
+  const elegirVariosCodigos = mesa.elegirVariosCodigos;
+  const eleccionDeTipo = useMemo<EleccionDeTipo | undefined>(
+    () =>
+      tipo === "text" && carga
+        ? {
+            variosCodigos,
+            ocupada: mesa.eligiendoTipo,
+            error: mesa.errorDeTipo,
+            unicaBloqueada:
+              conVarios > 0
+                ? `${formatoConteo(conVarios)} ${conVarios === 1 ? "respuesta tiene" : "respuestas tienen"} varios códigos: deja uno en cada una para volver a única`
+                : conMatriz
+                  ? "Los códigos vienen por persona de la matriz importada: salen como selección múltiple"
+                  : null,
+            onElegir: (multiple: boolean) => void elegirVariosCodigos(multiple),
+          }
+        : undefined,
+    [tipo, carga, variosCodigos, mesa.eligiendoTipo, mesa.errorDeTipo, conVarios, conMatriz, elegirVariosCodigos],
+  );
   const nOtros = esSM ? carga?.smOtros?.n_otros_marcados : null;
   const casos: CifraDeCasos[] = [
     ...cifrasDelAvance(avanceCod),
@@ -227,7 +259,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
   }
   /** `"Iglesia"` para una respuesta, `3 respuestas` para varias. */
   function nombreDelLote(claves: readonly string[]): string {
-    return claves.length === 1 ? `"${textoDe(claves[0])}"` : `${formatoConteo(claves.length)} respuestas`;
+    return claves.length === 1 ? `"${textoDe(claves[0])}"` : avisoDelLote(claves, respuestas ?? SIN_RESPUESTAS);
   }
 
   // Con `esSM` el código se suma; sin él, la respuesta sale de donde esté (regla en tabla/asignacionCodigos.ts).
@@ -243,7 +275,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
     // tabla, donde se asigna fila tras fila con Enter, no se avisa cada vez.
     if (despues !== "quedarse") {
       const nombre = codigos.find((c) => c.id === grupoId)?.nombre ?? rotulo;
-      toast.info(`${claves.length === 1 ? "1 respuesta" : `${formatoConteo(claves.length)} respuestas`} a "${nombre}"`, {
+      toast.info(`${avisoDelLote(claves, respuestas ?? SIN_RESPUESTAS)} a "${nombre}"`, {
         accion: { label: "Deshacer", onSelect: () => void deshacer() },
       });
     }
@@ -493,7 +525,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
       {tipo === "text" && colEfectiva ? (
         <>
           <PalabrasBoton />
-          <PalabrasPanel variable={colEfectiva} onGuardado={alGuardarDiccionario} />
+          <PalabrasPanel variable={colEfectiva} rotulo={rotulo} onGuardado={alGuardarDiccionario} />
         </>
       ) : null}
     </>
@@ -527,7 +559,7 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
           acciones={<span className="pulso-cc-respuestas-acciones">{guardadoYDeshacer}</span>}
         >
           <div className="pulso-codificacion-respuestas pulso-cc-mesa" data-audit-ready="codificacion-codificar" data-vista={vista} data-arrastrando={lote.levantadas.length > 0 ? "" : undefined}>
-            {cabeceraDePregunta(grupos, avanceDeLaPregunta) ?? <div className="pulso-cc-avance-suelto">{avanceDeLaPregunta}</div>}
+            {cabeceraDePregunta(grupos, avanceDeLaPregunta, eleccionDeTipo) ?? <div className="pulso-cc-avance-suelto">{avanceDeLaPregunta}</div>}
             <div className="pulso-sr-only" aria-live="polite" aria-atomic="true">
               {liveMsg}
             </div>
