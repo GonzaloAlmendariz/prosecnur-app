@@ -12,6 +12,6 @@ Autoridad: pedido de Gonzalo del 2026-12-11 sobre la extensión del campo en el 
 | 3 | Sin "Cierra hoy" vencido; los públicos cerrados aparecen cerrados en su fecha | `.monitoreo_campo_cierres()` y `.acav_tarjetas_cierre()`; en el Resumen, el estado bajo cada público | Hecho. Con extensión, el cierre previsto dice "Extendido para N públicos"; cada público dice "Campo cerrado el 04/12" o "Campo hasta el 11/12" |
 | 4 | Redacción según CLAUDE.md | `node scripts/revisar-redaccion.mjs` sobre los archivos nuevos | Hecho, sin hallazgos en los archivos nuevos |
 
-Verificación: render real desde una copia del `.pulso` del estudio (corte 11/12/2026 06:33), con la extensión de Docentes Campus, Docentes CENTRUM y Administrativos al 11/12. Se leyeron las páginas 1, 2, 3 y 5 en imagen y el resto en texto. Tests: `test-monitoreo-campo-extension.R` y `extensionesDelPlan.test.ts`.
+Verificación: render real desde una copia del `.pulso` del estudio (corte 11/12/2026 06:33), con la extensión de Docentes Campus, Docentes CENTRUM y Administrativos al 11/12. Se leyeron las páginas 1, 2, 3 y 5 en imagen y el resto en texto. Tests: `test-monitoreo-campo-extension.R` y `extensionDelCampoEnElPlan.test.ts`.
 
 Pendiente del usuario: declarar la extensión en el `.pulso` real (Modelo › Ventana de campo › Plan de campo › Agregar extensión), guardar y generar el PDF desde Salidas.
