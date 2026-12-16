@@ -4,7 +4,8 @@ import { FichaPregunta } from "../../../components/procesamiento/FichaPregunta";
 import { sinEnfasis } from "../../../lib/enfasisTexto";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { TextoConEnfasis } from "../../../lib/TextoConEnfasis";
-import { origenDeLista, tipoResultanteDeLista } from "./tipoResultante";
+import { useAvances } from "../avanceStore";
+import { origenDeLista, tipoResultanteActivo, tipoResultanteDeLista } from "./tipoResultante";
 
 export type ListaDePreguntasProps = {
   preguntas: readonly PreguntaAbierta[];
@@ -40,6 +41,8 @@ function dejarALaVista(cuerpo: HTMLElement, elemento: HTMLElement) {
  */
 export function ListaDePreguntas({ preguntas, activa, etiquetaDe, onElegir, avanceDe, posicion }: ListaDePreguntasProps) {
   const lista = useRef<HTMLUListElement | null>(null);
+  // Una abierta con códigos dice única o múltiple según sus respuestas leídas (y su elección), como en Preguntas.
+  const leidas = useAvances((s) => s.porPregunta);
 
   // El dueño del desplazamiento es el cuerpo del contenedor (PanelDeMesa): se le devuelve la posición
   // guardada, se deja a la vista la pregunta elegida y cada desplazamiento se vuelve a guardar.
@@ -67,7 +70,10 @@ export function ListaDePreguntas({ preguntas, activa, etiquetaDe, onElegir, avan
         // La pregunta trae `n_codificadas` de cuando se leyó la lista; el avance es el de ahora. Sin esto,
         // una abierta recién codificada seguía con el tipo por definir en la lista con el 100 % al lado.
         const codificadas = Math.max(p.n_codificadas ?? 0, avance?.codificadas ?? 0);
-        const resultante = tipoResultanteDeLista({ ...p, n_codificadas: codificadas }, arquetipo);
+        const leida = leidas[p.parent];
+        const resultante =
+          tipoResultanteDeLista({ ...p, n_codificadas: codificadas }, arquetipo) ??
+          (leida?.grupos ? tipoResultanteActivo(p, arquetipo, leida.grupos, leida.variosCodigos) : null);
         const esActiva = p.parent === activa;
         const detalleAvance = avance
           ? `${formatoConteo(avance.codificadas)} de ${formatoConteo(avance.total)} ${avance.total === 1 ? "respuesta" : "respuestas"} con código`
