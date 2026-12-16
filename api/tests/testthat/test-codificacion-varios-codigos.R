@@ -111,3 +111,21 @@ test_that("con Múltiple, un texto en dos códigos llega a la base adaptada y al
     c("Tecnología aplicada", "Prácticas profesionales")
   )
 })
+
+test_that("al combinar una configuración que no trae la elección, se conserva Múltiple", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  codif_set(sid, "varios_codigos", list(p35 = TRUE), source = "base1")
+  local_mocked_bindings(
+    .codif_config_map_row_to_target = function(row, ...) list(parent = "p35", tipo = "text"),
+    .codif_config_tag_matrix_groups = function(groups, ...) groups,
+    .codif_config_existing_groups_for_target = function(...) list(),
+    .codif_config_upsert_row = function(...) invisible(NULL)
+  )
+  item <- list(target = list(base_id = "base1", name = "p35", label = "Recomendaciones"))
+  exportado <- list(name = "p35", configuration = list(grupos = list(), varios_codigos = FALSE))
+  .codif_config_apply_one(sid, exportado, item, list(strategy = "merge_missing"))
+  expect_true(isTRUE(codif_get(sid, "varios_codigos", source = "base1")$p35))
+  .codif_config_apply_one(sid, exportado, item, list(strategy = "replace"))
+  expect_null(codif_get(sid, "varios_codigos", source = "base1")$p35)
+})

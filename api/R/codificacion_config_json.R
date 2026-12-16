@@ -870,7 +870,9 @@ codif_config_preview_import <- function(sid, bundle, file_name = "") {
   codif_set(sid, "marcadas", marcadas, source = target_base)
 
   varios <- codif_get(sid, "varios_codigos", source = target_base) %||% list()
-  varios[[target_name]] <- if (isTRUE(cfg$varios_codigos)) TRUE else NULL
+  # Al combinar (merge_missing) se conserva una elección "Múltiple" que ya estaba: el archivo solo la suma.
+  conservar <- identical(strategy, "merge_missing") && isTRUE(varios[[target_name]])
+  varios[[target_name]] <- if (conservar || isTRUE(cfg$varios_codigos)) TRUE else NULL
   codif_set(sid, "varios_codigos", varios, source = target_base)
   "imported"
 }

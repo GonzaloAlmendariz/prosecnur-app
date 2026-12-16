@@ -159,6 +159,14 @@ describe("Única o Múltiple en una abierta", () => {
     expect(unica.title).toBe("1 respuesta tiene varios códigos: deja uno en cada una para volver a única");
   });
 
+  test("con casos de una matriz importada dice Múltiple aunque no se haya elegido, y no deja volver a Única", async () => {
+    const conCaso: Grupo = { ...codigo("g1", "1", "Tecnología", []), matrix_cases: [{ id_caso: "c1", respuesta: "", codigo: "1", etiqueta: "", obs: "" }] };
+    await montar(false, [conCaso, codigo("g2", "2", "Prácticas", [])]);
+    expect(opcion("Múltiple").getAttribute("aria-checked")).toBe("true");
+    expect(opcion("Única").disabled).toBe(true);
+    expect(opcion("Única").title).toBe("Los códigos vienen por persona de la matriz importada: salen como selección múltiple");
+  });
+
   test("si el motor no guarda la elección, vuelve a la anterior", async () => {
     api.varios.mockRejectedValueOnce(new Error("sin conexión"));
     await montar(false);

@@ -128,7 +128,12 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
   const colEfectiva = carga?.colEfectiva ?? "";
   // La única regla de cuándo una respuesta admite varios códigos: una múltiple con su opción "Otros", o una
   // abierta a la que se le eligió "Múltiple" en su cabecera.
-  const esSM = (tipo === "select_multiple" && !!carga?.smOtros) || (tipo === "text" && !!carga?.variosCodigos);
+  // En una abierta cuenta lo que el motor hará al aplicar (`.codif_texto_sale_multiple`): la elección, los casos de
+  // una matriz importada o un texto que ya está en dos códigos.
+  const conVarios = useMemo(() => respuestasConVariosCodigos(grupos), [grupos]);
+  const conMatriz = useMemo(() => grupos.some((g) => (g.matrix_cases?.length ?? 0) > 0), [grupos]);
+  const variosCodigos = tipo === "text" && (!!carga?.variosCodigos || conMatriz || conVarios > 0);
+  const esSM = (tipo === "select_multiple" && !!carga?.smOtros) || variosCodigos;
 
   // Tarjetas o tabla, y todas o por codificar: se recuerdan entre preguntas (este componente se vuelve a montar con cada una).
   const vista = useVistaCodificar((s) => s.vista);
@@ -177,13 +182,11 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
   // distintos" las respuestas únicas. La cabecera dice respuestas; la barra, textos distintos.
   const avanceCod = useMemo(() => avanceDeCodificacion(respuestas ?? SIN_RESPUESTAS, grupos), [respuestas, grupos]);
   const ponerAvance = useAvances((s) => s.poner);
-  const variosCodigos = tipo === "text" && !!carga?.variosCodigos;
   useEffect(() => {
     if (respuestas) ponerAvance(parent, { avance: avanceCod, grupos, variosCodigos });
   }, [parent, respuestas, avanceCod, grupos, variosCodigos, ponerAvance]);
   // Una abierta elige en su cabecera si sale única o múltiple. Volver a única pide que ninguna respuesta tenga
-  // dos códigos: si no, se diría única y el motor la sacaría múltiple.
-  const conVarios = useMemo(() => respuestasConVariosCodigos(grupos), [grupos]);
+  // dos códigos y que los códigos no vengan por persona de una matriz: si no, se diría única y saldría múltiple.
   const elegirVariosCodigos = mesa.elegirVariosCodigos;
   const eleccionDeTipo = useMemo<EleccionDeTipo | undefined>(
     () =>
@@ -193,13 +196,15 @@ export function RespuestasCodificador({ parent, marco, cabeceraDePregunta, unirO
             ocupada: mesa.eligiendoTipo,
             error: mesa.errorDeTipo,
             unicaBloqueada:
-              variosCodigos && conVarios > 0
+              conVarios > 0
                 ? `${formatoConteo(conVarios)} ${conVarios === 1 ? "respuesta tiene" : "respuestas tienen"} varios códigos: deja uno en cada una para volver a única`
-                : null,
+                : conMatriz
+                  ? "Los códigos vienen por persona de la matriz importada: salen como selección múltiple"
+                  : null,
             onElegir: (multiple: boolean) => void elegirVariosCodigos(multiple),
           }
         : undefined,
-    [tipo, carga, variosCodigos, mesa.eligiendoTipo, mesa.errorDeTipo, conVarios, elegirVariosCodigos],
+    [tipo, carga, variosCodigos, mesa.eligiendoTipo, mesa.errorDeTipo, conVarios, conMatriz, elegirVariosCodigos],
   );
   const nOtros = esSM ? carga?.smOtros?.n_otros_marcados : null;
   const casos: CifraDeCasos[] = [
