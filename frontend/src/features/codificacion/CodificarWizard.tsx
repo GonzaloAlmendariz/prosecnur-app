@@ -422,6 +422,7 @@ function CodificadorPane({ p, todas, onUnirOtro, marco, onAvanceNumerico, onPrev
     <RespuestasCodificador
       key={p.parent}
       parent={p.parent}
+      rotulo={sinMarcadores(textoPlano(p.parent_label ?? "")) || p.parent}
       marco={marco}
       cabeceraDePregunta={cabeceraDePregunta}
       unirOtro={madre ? { texto: p, madre, onUnida: onUnirOtro } : undefined}

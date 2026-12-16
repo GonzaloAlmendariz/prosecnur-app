@@ -101,9 +101,10 @@ export function TablaCodificar({
   const agrupar = useVistaCodificar((s) => s.agrupar);
 
   const codigos = useMemo(() => codigosDeTabla(grupos, respuestas), [grupos, respuestas]);
-  const filas = useMemo(() => {
+  const { filas, juntadas } = useMemo(() => {
     const base = filasDeTabla(tramos, grupos, codigos, orden);
-    return agrupar ? agruparParecidas(base) : base;
+    const vista = agrupar ? agruparParecidas(base) : base;
+    return { filas: vista, juntadas: base.length - vista.length };
   }, [tramos, grupos, codigos, orden, agrupar]);
   const elementos = useMemo(() => elementosDeTabla(filas), [filas]);
 
@@ -280,6 +281,15 @@ export function TablaCodificar({
     <div className="pulso-ct">
       {buscadorPropio ? <BuscadorRespuestas valor={busqueda} onCambiar={onBuscar} etiqueta={`Buscar respuestas de ${pregunta}`} /> : null}
 
+      {/* Encender "Agrupar parecidas" sin variantes de escritura no cambiaba nada a la vista y parecía roto
+          (demo del 16-12): la línea dice qué juntó. */}
+      {agrupar && filas.length > 0 ? (
+        <p className="pulso-ct-agrupadas" role="status">
+          {juntadas === 0
+            ? "Ninguna respuesta está escrita de otra forma: no hay filas que juntar."
+            : `${formatoConteo(juntadas)} ${juntadas === 1 ? "texto escrito de otra forma va" : "textos escritos de otra forma van"} en la fila de su parecida.`}
+        </p>
+      ) : null}
       <div ref={marco} className="pulso-cv2-resp-list pulso-ct-marco">
         {filas.length === 0 ? (
           busqueda.trim() ? (

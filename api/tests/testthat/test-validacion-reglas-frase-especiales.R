@@ -44,3 +44,13 @@ test_that("sin ninguna opción de la lista entre los valores, un 99 se lee como 
   expect_equal(texto_de(.vrf_cond(x, ctx)), "Sexo es 99")
   expect_length(ctx$estado$fuera_de_opciones, 1L)
 })
+
+test_that("la regla de la lista no repite cada opción por su código y su rótulo", {
+  ctx <- ctx_sexo()
+  x <- ast_not_in_set("sexo", c("1", "2", "3", "Mujer", "Hombre", "Prefiero no responder"))
+  expect_equal(texto_de(.vrf_cond(x, ctx)), "Sexo no está entre Mujer, Hombre y Prefiero no responder")
+  expect_length(ctx$estado$fuera_de_opciones, 0L)
+  # Un rótulo sin su código en la lista se conserva.
+  y <- ast_in_set("sexo", c("1", "Hombre"))
+  expect_equal(texto_de(.vrf_cond(y, ctx)), "Sexo es Mujer o Hombre")
+})

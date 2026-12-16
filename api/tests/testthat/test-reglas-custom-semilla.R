@@ -151,6 +151,25 @@ test_that("propone una regla por variable con valores fuera de su lista", {
   expect_true(all(c("1", "2", "98", "99") %in% unlist(p$params$valores)))
 })
 
+test_that("no propone fuera de lista donde el formulario ya trae la regla de su lista", {
+  # Demo del 16-12: tras "Leer el formulario" existe "Restricción de Sexo"
+  # (tipo catalog) y la propuesta seguía ofreciéndose; usarla duplicaba el caso.
+  d <- data.frame(p_sexo = c("1", "2", "9"), p_nse = c("A", "B", "Z"),
+                  p_texto = c("x", "y", "z"), stringsAsFactors = FALSE)
+  plan <- list(bundle = list(rules = list(
+    list(tipo_regla = "catalog", primary_var = "p_sexo"),
+    list(tipo_regla = "constraint", primary_var = "p_nse")
+  )))
+  cubiertas <- .semilla_cubiertas_por_formulario(plan)
+  expect_length(cubiertas, 1L)
+  props <- reglas_semilla_dominio(d, .sem_survey(), .sem_choices(), cubiertas)
+  expect_identical(vapply(props, function(p) unlist(p$variables), ""), "p_nse")
+  # Sin plan del formulario se propone igual que antes.
+  expect_length(.semilla_cubiertas_por_formulario(NULL), 0L)
+  expect_length(reglas_semilla_dominio(d, .sem_survey(), .sem_choices(),
+                                       .semilla_cubiertas_por_formulario(NULL)), 2L)
+})
+
 test_that("los valores especiales de la casa no se reportan como fuera de catálogo", {
   # Sin esta tolerancia, toda pregunta que use 98/99 sin declararlos en choices
   # produciría un falso positivo por caso.

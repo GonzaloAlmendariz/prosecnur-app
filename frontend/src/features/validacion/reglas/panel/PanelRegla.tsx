@@ -373,7 +373,13 @@ function EditorDelPanel({
     pie = (
       <>
         {!nueva && onEliminar ? (
-          <PulsoButton variant="danger" size="lg" onClick={() => setConfirmarEliminar(true)} disabled={envio.guardando}>
+          <PulsoButton
+            variant="danger"
+            size="lg"
+            className="pulso-panel-regla-eliminar"
+            onClick={() => setConfirmarEliminar(true)}
+            disabled={envio.guardando}
+          >
             <Trash2 size={14} aria-hidden="true" />
             Eliminar la regla
           </PulsoButton>
@@ -430,7 +436,7 @@ function EditorDelPanel({
       {/* Un nombre largo baja a la segunda línea: el campo no lo corta. */}
       <textarea
         className="pulso-input pulso-panel-regla-nombre-campo"
-        rows={2}
+        rows={1}
         value={nombre}
         aria-label="Nombre de la regla"
         title={nombre}
