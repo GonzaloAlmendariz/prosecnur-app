@@ -54,9 +54,8 @@ function useProcesamientoState(): ProcState {
     if (!phase.done) break;
     done += 1;
   }
-  // Entregables de Analítica generados: la misma lista y el mismo criterio que
-  // Analítica › Entrega. Antes contaba ocho banderas sueltas (panel, multibase
-  // y dimensiones) y el Home decía "3/8" donde Entrega decía 6 de 7.
+  // Entregables de Analítica generados, con la misma lista y el mismo criterio
+  // que Analítica › Entrega.
   const entregables = entregablesDelEstudio({ conComparativo: comparativosDisponibles(nBasesPrincipalesDeEstado(state)) });
   const cifras = cifrasDeEntrega(entregables, state ?? null);
   return {
