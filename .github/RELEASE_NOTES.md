@@ -31,7 +31,7 @@
 
 ## Procesamiento
 
-- En Codificación, una pregunta abierta elige "Única" o "Múltiple".
+- En Codificación, una pregunta abierta elige "Única" o "Múltiple". Con "Múltiple", una respuesta suma varios códigos y la pregunta sale como selección múltiple, con una columna por código en la base, el SAV y el libro de códigos.
 - Codificar muestra las opciones de la pregunta, y el "Otro" de una cerrada se codifica a ellas sin unirlo antes en Preguntas.
 - Palabras marca una palabra con un clic, "Agrupar parecidas" dice qué juntó, y el aviso al asignar cuenta las respuestas igual que la cabecera.
 - En Validación, la sugerida "Fuera de la lista de opciones" ya no se ofrece cuando "Leer el formulario" trajo la regla de esa lista, y la frase de la regla nombra cada opción una vez.
