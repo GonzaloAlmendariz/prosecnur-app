@@ -1,49 +1,44 @@
-# Prosecnur 0.11.4 (correo por Mailchimp, uso del formulario y muestra rural)
+# Prosecnur 0.11.5 (Material de campo en cinco etapas y supervisión por cortes)
 
 ## Inicio
 
-- En Ajustes, "Tamaño de la interfaz" agranda o achica toda la app entre 90 % y 125 %, y la medida queda guardada en la computadora.
-- Monitoreo, Formularios y el Dashboard toman el nombre y el tipo de estudio declarados en la Ficha del estudio.
+- En Ajustes, Proyecto, el diseño del estudio se protege con una clave. Con el diseño bloqueado, el equipo trabaja en Material de campo, Monitoreo y Procesamiento sin cambiarlo por accidente.
+- La tarjeta de Procesamiento ya no pide Validación al reabrir un proyecto con la base cerrada, y sus salidas se cuentan igual que en Analítica, Entrega.
+- La tarjeta de Monitoreo de un estudio telefónico dice la misma cifra que el módulo.
 
 ## Formularios
 
-- Cada formulario declara su uso: encuesta del estudio, control de campo o registro de datos. "Uso y Kobo" lo publica desde la barra del editor, y Exportar saca el libro de códigos en Excel y en Word.
-- El impreso del cuestionario muestra las escalas de acuerdo en una fila por pregunta.
+- Un estudio multiactor abre sin cifras ni avisos que no cuadran, y un formulario sin secciones dice cuántas preguntas tiene.
 
 ## Material de campo
 
-- Correo, Entrega, "Envío por Mailchimp" guía la campaña paso a paso, de la conexión y la audiencia a un borrador por envío. Los envíos se revisan y se mandan desde Mailchimp.
-- La campaña telefónica tiene guion de llamada y una ficha impresa por operador. La territorial y la de aulas muestran la página real de cada impreso.
-- El correo al encuestado se revisa también en modo oscuro y sin imágenes, y se lee bien en Outlook y con lector de pantalla.
-- La lista de centros poblados de una sede se elige desde el Censo 2017.
+- Las campañas de correo, telefónica, aulas y territorial se recorren en las mismas cinco etapas: Preparación, Revisión, Salida a campo, Seguimiento y Cierre.
+- Plan del estudio reúne las campañas de cada público, con sus envíos apilados por ronda y lo que rindió cada uno: recibieron, abrieron, hicieron clic y respondieron.
+- Cada envío de correo tiene un solo estado (En preparación, Listo para salir, Borrador en Mailchimp, Exportado, Programado, Enviado, Medido) y dice a cuántas personas llega hoy. La lista de prueba y la aprobación del cliente muestran el envío elegido.
+- Las rondas armadas directamente en Mailchimp ocupan por fecha los envíos del plan, y un diálogo permite conciliarlas a mano.
+- La campaña de aulas acepta aulas fuera de la muestra, con su enlace y su QR.
+- El código de cada contacto se llama "código personal" en toda la app, y la base telefónica ya no exige columnas que no usa.
+- Las supervisiones por lote son cortes dentro de la campaña telefónica, en Seguimiento, Cortes de supervisión.
 
 ## Monitoreo
 
-- Conectar fuentes usa los formularios del editor y las campañas de Material de campo, incluido el formulario de control del supervisor.
-- En el territorial, Avance, Faltante mide la muestra rural por centro poblado.
+- Insumos muestra una sola vista de fuentes y pide solo las bases que el estudio usa, diciendo a quién le falta cada una.
+- Conectar fuente guía la primera encuesta de Kobo sin salir del panel, también en aulas. Cada formulario de Kobo de un público muestra sus respuestas.
+- En el territorial, Control, Equipo muestra los resultados de las visitas por código, con el 99 aparte, y un GPS impreciso ya no deja el punto como lejano.
+- El multiactor supervisa por público, con rondas y cortes como el telefónico.
+- En aulas, el reparto asigna aplicadores a citas que antes quedaban sin cubrir.
+- Los destinatarios de Mailchimp se cruzan por su correo y no se cuentan envíos de otro estudio.
 
 ## Procesamiento
 
-- Carga lee con sus tildes los CSV que Excel guarda en español, y un archivo o un proyecto dañado dice qué tiene en vez de mostrar un error de la app.
+- En Codificación, una pregunta abierta elige "Única" o "Múltiple". Con "Múltiple", una respuesta suma varios códigos y la pregunta sale como selección múltiple, con una columna por código en la base, el SAV y el libro de códigos.
+- Codificar muestra las opciones de la pregunta, y el "Otro" de una cerrada se codifica a ellas sin unirlo antes en Preguntas.
+- Palabras marca una palabra con un clic, "Agrupar parecidas" dice qué juntó, y el aviso al asignar cuenta las respuestas igual que la cabecera.
+- En Validación, la sugerida "Fuera de la lista de opciones" ya no se ofrece cuando "Leer el formulario" trajo la regla de esa lista, y la frase de la regla nombra cada opción una vez.
 
 ## Dashboard
 
-- Recorridos se arma con una tarjeta por escena y se presenta desde el inicio o desde cualquier escena, con vista del expositor.
-
-## Hojas de ruta y Cálculo de muestra
-
-- La muestra rural se elige en dos etapas: centros poblados según su población del Censo 2017 y un número fijo de encuestas en cada uno.
-- El margen total con distritos o estratos de distinto tamaño es el estratificado.
-
-## También incluye 0.11.3
-
-La 0.11.3 no se publicó por separado. Sus cambios vienen en esta versión:
-
-- Formularios: las restricciones y los cálculos se arman con bloques que se arrastran a su lugar; el "+" de la Estructura trae bloques listos (ubigeo, región y país, listado de personas del hogar); una sección puede repetirse por cada opción de una lista.
-- Material de campo: el correo tiene contactos que siempre reciben el envío y un grupo de control elegido al azar.
-- Monitoreo: la duración de cada encuesta de Kobo se mide con su registro de tiempos, por encuestador y por sección.
-- Gráficos: láminas de indicadores en barras, tabla y cuadrantes; portada, separador y pie se eligen en Identidad.
-- Instalación en macOS: el primer arranque funciona aunque la Mac tenga otra versión de R o no tenga XQuartz.
+- El mapa de Presentar conserva su lista al volver de la rejilla de escenas, y el paso entre páginas es más ágil.
 
 ## Instalación
 
