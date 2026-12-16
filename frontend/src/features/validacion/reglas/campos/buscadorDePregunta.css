@@ -13,8 +13,10 @@
 
 /* El kit vuelve caja de texto al primer hijo del disparador (dos renglones con
    corte); aquí ese hijo es la fila punto, código y etiqueta, y sin flex el
-   código se pegaba a la etiqueta ("sexoSexo") y el punto no se veía. */
-.pulso-regla-buscador-disparador > .pulso-regla-pregunta-opcion {
+   código se pegaba a la etiqueta ("sexoSexo") y el punto no se veía. La regla
+   del kit (`.pulso-select-trigger > span:first-child`) pesa 0,2,1: este
+   selector repite la clase del kit para ganarle. */
+.pulso-regla-buscador-disparador.pulso-select-trigger > .pulso-regla-pregunta-opcion {
   display: flex;
   align-items: center;
   gap: 6px;

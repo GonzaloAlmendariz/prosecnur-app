@@ -88,8 +88,8 @@ export const MAX_FILAS_DE_EJEMPLO = 8;
 
 const ANCHO_TABLA = 272;
 const ANCHO_CASO = 88;
-/** Lo mínimo que cabe una respuesta en su celda ("Fuertemente" entera); con más columnas, la tabla se desplaza. */
-const ANCHO_MINIMO_DE_VALOR = 132;
+/** Lo mínimo que cabe una respuesta en su celda ("Fuertemente" entera). Dos preguntas caben en la columna de casos del diálogo (320 px): con 132 la segunda quedaba cortada contra el borde (demo del 16-12, "Octavo ciclo"). Con tres o más, la tabla se desplaza. */
+const ANCHO_MINIMO_DE_VALOR = 112;
 const MAX_COLUMNAS = 3;
 
 /** El caso se identifica por la llave del estudio cuando el motor la manda; sin llave, por su fila. */

@@ -76,10 +76,17 @@
   font-weight: var(--pulso-weight-regular, 400);
 }
 
-/* Dos líneas: el nombre largo se lee entero. */
+/* Una línea a la altura de los botones del pie; un nombre largo crece hasta dos
+   y se lee entero (`field-sizing`, Chromium de Electron). Con dos filas fijas
+   el campo quedaba más alto que Cancelar y Guardar, con el texto arriba. */
 .pulso-panel-regla-nombre-pie .pulso-panel-regla-nombre-campo {
+  /* Base 0: con `field-sizing` el ancho también seguiría al texto y empujaría
+     los botones a otra fila. */
+  flex: 1 1 0;
+  field-sizing: content;
   height: auto;
-  min-height: 0;
+  min-height: 36px;
+  max-height: calc(2 * 1.3em + 14px);
   padding: 6px 11px;
   line-height: 1.3;
   resize: none;
@@ -115,6 +122,16 @@
 .pulso-panel-regla-motivo {
   color: var(--pulso-warn-fg);
   font-weight: var(--pulso-weight-semibold);
+}
+
+/* Al editar, los cinco botones bajan a su propia fila: Eliminar se separa a la
+   izquierda, lejos de Cancelar y Guardar, para no tocarlo por error. */
+.pulso-panel-regla .pulso-dialog__actions {
+  flex: 1 1 auto;
+}
+
+.pulso-panel-regla .pulso-dialog__actions > .pulso-panel-regla-eliminar {
+  margin-right: auto;
 }
 
 .pulso-panel-regla .pulso-dialog__actions .pulso-panel-regla-principal {
@@ -424,6 +441,12 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--pulso-space-1);
   align-items: center;
+}
+
+/* Con la lista de opciones debajo, el botón de comparar va arriba, junto a la
+   primera fila de interruptores; centrado quedaba suelto a media lista. */
+.pulso-regla-valor[data-con-comparar][data-lista] {
+  align-items: start;
 }
 
 .pulso-panel-regla .pulso-button.pulso-regla-comparar[aria-pressed="true"] {

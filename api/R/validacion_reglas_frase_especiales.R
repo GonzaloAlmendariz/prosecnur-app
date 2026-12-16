@@ -36,8 +36,25 @@
 # "no está entre A, B y C, ni es un código especial (...)" o "es A, B o C, o un
 # código especial (...)", según `excluye`.
 .vrf_conjunto <- function(x, ctx, excluye) {
-  partes <- .vrf_separar_especiales(x$values, x$var, ctx)
+  partes <- .vrf_separar_especiales(.vrf_sin_rotulos_repetidos(x$values, x$var, ctx), x$var, ctx)
   c(.vrf_q(x$var, ctx), .vrf_t(if (excluye) " no está entre " else " es "),
     .vrf_lista_valores(partes$lista, x$var, ctx, conector = if (excluye) " y " else " o "),
     .vrf_cola_especiales(partes$especiales, en_lista = excluye))
+}
+
+# La regla automática "Código fuera de la lista" (validacion_ast_infer_catalogo.R)
+# admite cada opción por su código y por su rótulo, para no marcar una base que
+# guarda el texto. Como la frase traduce el código a su rótulo, cada opción salía
+# dos veces: "no está entre Mujer, Hombre, Prefiero no responder, Mujer, Hombre y
+# Prefiero no responder" (demo del 16-12). Un rótulo cuyo código ya está en la
+# lista se quita; un rótulo suelto, sin su código, se conserva.
+.vrf_sin_rotulos_repetidos <- function(valores, var, ctx) {
+  valores <- as.character(unlist(valores %||% character(0)))
+  v <- as.character(var %||% "")[1]
+  ops <- if (!is.null(ctx) && !is.na(v) && nzchar(v)) ctx$opciones[[v]] else NULL
+  if (!length(ops) || !length(valores)) return(valores)
+  cods <- names(ops)
+  rots <- as.character(unlist(ops))
+  repetido <- valores %in% rots[cods %in% valores] & !(valores %in% cods)
+  unique(valores[!repetido])
 }
