@@ -95,6 +95,10 @@ Atajos del lienzo y Escena grabada a 1024x600.
 |---|---|---|---|
 | 23 | Acomodar en la página Resumen de la práctica la alargaba de 18 a 23 filas: cada bloque bajaba a una fila nueva tras subir a su tamaño mínimo. Ahora, si los anchos ya están bien, prueba también dejar cada bloque en su columna y subirlo hasta el primer hueco libre, y se queda con el acomodo más bajo. El aviso dice cuántos bloques suben a su tamaño mínimo cuando la página crece. | `modelo/rejilla.ts` (`subir`), `editor/acomodar/modeloAcomodo.ts` | Hecho |
 | 24 | Con el motor caído, Publicación > Paquete y Datos > Cifras y bases mostraban el código interno E_INTERNAL tras la causa, contra la regla del tablero de no pintar códigos `E_*`; Efecto en el estudio no tenía cómo reintentar. Ahora muestran la causa en llano y Efecto en el estudio lleva Reintentar al lado. | `publicacion/usePublicacionStore.ts`, `publicacion/PanelEfecto.tsx`, `datos/PestanaMinimo.tsx` | Hecho |
+| 25 | Armado de Recorridos con el teclado: cada una de las 8 escenas del guion era una parada de Tab, aunque las flechas ya recorren el guion. Ahora el guion es una sola parada (la escena elegida) y las flechas pasan a las demás. | `recorridos/GuionDeEscenas.tsx` | Hecho |
+| 26 | Pestañas de Datos y de Publicación: el cuerpo cambiaba de golpe y la pestaña nueva quedaba en el desplazamiento de la anterior (Preguntas a 600 px, luego Cifras y bases). Ahora el cuerpo entra con el fundido común de la app (`data-entra="aparece"`) y empieza arriba. | `datos/MarcoDePestanas.tsx` | Hecho |
+
+Revisado sin cambio en la tanda 8: orden de Tab de Diseño (barra, páginas, biblioteca, lienzo); el interruptor de vista previa tiene nombre por `aria-labelledby`. La nota de las tarjetas de cifras en los otros módulos sigue en gris también en las tarjetas de aviso (su regla pesa más que la del tono). La tinta del mapa de calor sigue por APCA, decisión del 27-11.
 
 ## Verificación
 
