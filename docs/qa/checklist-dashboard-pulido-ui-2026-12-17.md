@@ -57,3 +57,15 @@ Revisado sin cambio: movimiento reducido (cada hoja con animación tiene su regl
 inspector es un desvanecido ligado al desplazamiento); estados de carga de Paquete, Publicados y Recorridos con la API
 demorada 6 s; inspector de los 19 bloques de la práctica (sin cortes ni desbordes); Buscar en el tablero; panel de
 Filtros en teléfono.
+
+## Tanda 4
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 18 | Las cifras que cuentan (Cifras, Hallazgo) daban su valor final con `aria-label` en un `span` sin rol, que los lectores de pantalla ignoran (axe, aria-prohibited-attr, en la Vista previa y el publicado). Ahora llevan `role="img"`. | `bloques/animacion/CifraQueCuenta.tsx` | Hecho |
+| 19 | Tablero publicado sin zona principal: la página era un `main` con rol de panel de pestaña, así que el documento no tenía `main` y la cabecera, las pestañas y los filtros quedaban fuera de toda zona (axe, landmark-one-main, region, aria-allowed-role). Ahora el tablero entero es el `main` y la página es el panel. | `visor-tablero/VisorApp.tsx` | Hecho |
+| 20 | Tablero publicado: bajo el h1 del tablero los títulos de los bloques eran h3 (axe, heading-order en tres de las cuatro páginas). Ahora la página lleva su nombre como h2 solo para lectores. | `visor-tablero/VisorApp.tsx` | Hecho |
+
+Revisado sin cambio: el contraste de las cifras del mapa de calor sale por APCA y no por WCAG 2 (decisión de Gonzalo del
+2026-11-27, `tintaDelCalor.ts`); axe lo marca con su regla WCAG 2 y queda así a propósito. Vista previa en escritorio y
+teléfono y Leer sin hallazgos de axe. El visor sigue en 399.4 kB comprimido.

@@ -139,8 +139,8 @@ function useMovimientoReducido(): boolean {
   return reducido;
 }
 
-function useColumnas(): [RefObject<HTMLDivElement>, ColumnasDeRejilla] {
-  const ref = useRef<HTMLDivElement>(null);
+function useColumnas(): [RefObject<HTMLElement>, ColumnasDeRejilla] {
+  const ref = useRef<HTMLElement>(null);
   const [columnas, setColumnas] = useState<ColumnasDeRejilla>(12);
   useEffect(() => {
     const el = ref.current;
@@ -221,7 +221,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const abierto = dirRecorrido ? resolverRecorrido(tablero, dirRecorrido) : null;
   const [recorridoListo, setRecorridoListo] = useState(false);
   const [contenedor, columnas] = useColumnas();
-  const paginaRef = useRef<HTMLElement>(null);
+  const paginaRef = useRef<HTMLDivElement>(null);
   const reducido = useMovimientoReducido();
   // Contornos del mapa: `undefined` mientras se leen, `null` si el paquete no los trae.
   const [geo, setGeo] = useState<GeoDelTablero | null | undefined>(undefined);
@@ -408,7 +408,9 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const textoDeCasos =
     casosDelEstudio !== null ? textoDeCasosDelVisor(casosDelEstudio, conFiltro, bases.varias ? (tablero.bases.rotulos[basePagina] ?? null) : null, filtro.map(enPalabras)) : null;
   return (
-    <div
+    // El tablero entero es la zona principal del documento (axe, landmark-one-main y region): la cabecera, las pestañas,
+    // los filtros y la página quedan dentro. La página es el panel de su pestaña, que no puede ser a la vez `main`.
+    <main
       className="tb-tablero visor"
       ref={contenedor}
       {...atributosDeTema(tablero.tema)}
@@ -469,12 +471,15 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             resaltado={ficha}
             comparar={<CompararPor preguntas={cmp.preguntas} elegida={cmp.elegida} filtro={filtro} alElegir={setComparar} apagado={cmp.apagado} />}
           />
-          <main
+          <div
             id={ID_PANEL_DEL_VISOR}
             className="visor-pagina"
             ref={paginaRef}
-            {...(tablero.paginas.length > 1 ? { role: "tabpanel", "aria-labelledby": idDePestana(pagina.id) } : { "aria-label": pagina.nombre })}
+            {...(tablero.paginas.length > 1 ? { role: "tabpanel", "aria-labelledby": idDePestana(pagina.id) } : { role: "region", "aria-label": pagina.nombre })}
           >
+            {/* El nombre de la página como h2, solo para lectores: los títulos de los bloques son h3 y bajo el h1 del tablero
+                saltaban un nivel (axe, heading-order). Sin título del tablero, el h1 ya es el nombre de la página. */}
+            {titulo ? <h2 className="tb-solo-lector">{pagina.nombre}</h2> : null}
             <PaginaRender
               tablero={tablero}
               pagina={pagina}
@@ -495,7 +500,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
               aLaSala={aLaSala}
               comparacion={cmp.pagina}
             />
-          </main>
+          </div>
           {sala && recorridoDeLaSala && paginaBajoLaSala ? (
             <SalaDesdeLaPagina
               paquete={paquete}
@@ -519,6 +524,6 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           {explorando && !sala ? <VueltaALaEscena escena={explorando.indice + 1} alVolver={() => abrirSala(explorando.bloque, false)} /> : null}
         </>
       )}
-    </div>
+    </main>
   );
 }
