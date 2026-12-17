@@ -1053,7 +1053,8 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-trama-raya { stroke: var(--tb-texto-tenue); stroke-width: 2; }
 .tb-mapa-area.is-marcada, .tb-mapa-area.is-resaltada { stroke: var(--tb-texto); stroke-width: 2.4; stroke-dasharray: none; }
 /* El área destacada (desde la lista, el puntero o el foco) lleva su contorno encima de las vecinas, que lo tapaban. */
-.tb-mapa-realce { fill: none; stroke: var(--tb-texto); stroke-width: 2.4; pointer-events: none; }
+/* Con un halo de la superficie a cada lado: sobre el área más oscura (el tramo más alto) el contorno oscuro se perdía. */
+.tb-mapa-realce { fill: none; stroke: var(--tb-texto); stroke-width: 2.4; pointer-events: none; filter: drop-shadow(0 0 1px var(--tb-superficie)) drop-shadow(0 0 1px var(--tb-superficie)); }
 /* El foco de un área es su contorno: el anillo rectangular del navegador taparía las vecinas. */
 .tb-mapa-area:focus, .tb-mapa-burbuja:focus { outline: none; }
 .tb-mapa-area:focus-visible, .tb-mapa-burbuja:focus-visible { stroke: var(--tb-acento); stroke-width: 3; }

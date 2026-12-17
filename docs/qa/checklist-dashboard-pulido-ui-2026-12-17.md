@@ -69,3 +69,13 @@ Filtros en teléfono.
 Revisado sin cambio: el contraste de las cifras del mapa de calor sale por APCA y no por WCAG 2 (decisión de Gonzalo del
 2026-11-27, `tintaDelCalor.ts`); axe lo marca con su regla WCAG 2 y queda así a propósito. Vista previa en escritorio y
 teléfono y Leer sin hallazgos de axe. El visor sigue en 399.4 kB comprimido.
+
+## Tanda 5
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 21 | Mapa, foco con teclado en el área más oscura (Arequipa, 49.2 %): el contorno oscuro de realce casi no se veía sobre el relleno del tramo más alto. Ahora lleva un halo de la superficie a cada lado y se distingue sobre cualquier tramo. | `bloques/bloques.css` | Hecho |
+
+Revisado sin cambio: orden de Tab del tablero publicado a 1440 y 390 px (Buscar, Pantalla completa, pestañas, recorrido,
+Filtros, Foco y Presentar de cada bloque, áreas del mapa); todas las paradas con foco visible. El visor queda en
+399.5 kB comprimido: lo próximo que se sume a la vista publicada tiene que compensar su peso.
