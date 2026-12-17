@@ -231,7 +231,7 @@ describe("secciones de la hoja", () => {
 });
 
 describe("versión de la config guardada", () => {
-  const otra = { ...DEFAULT_CONFIG, frecuencias: { ...DEFAULT_CONFIG.frecuencias, orden: "desc" as const } };
+  const otra = { ...DEFAULT_CONFIG, frecuencias: { ...DEFAULT_CONFIG.frecuencias, orden: "original" as const } };
   it("solo cuenta una versión nueva cuando la config está guardada y su contenido es otro", () => {
     const inicio = siguienteVersionGuardada({ config: null, firma: null, version: null }, DEFAULT_CONFIG, false);
     expect(inicio.version).toBeNull();

@@ -9,15 +9,14 @@
 // aunque se elija Dimensiones (la generación no recibe el modo guardado). Su
 // valor sigue en la config y el aviso del motor lo dice en el pie de la tabla.
 
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import type { CrucesPreviewRegla, VariableInstrumento } from "../../../api/analitica";
 import { SlidersHorizontal } from "../../../vendor/lucide-react";
 import { InterruptorOpcion } from "../InterruptorOpcion";
 import { NotasPieEditor } from "../panes/NotasPieEditor";
-import { Segmentado } from "../ponderacion/Segmentado";
 import type { CruceVarConfig, CrucesConfig } from "../store";
-import { OPCIONES_DE_ORDEN } from "../tablas/cifrasDeFrecuencias";
+import { OrdenDeRespuestas } from "../tablas/OrdenDeRespuestas";
 import { PanelDeZona } from "../tablas/PanelDeZona";
 import { SeccionDeAjustes } from "../tablas/SeccionDeAjustes";
 import { ReglaDeLetras } from "./ReglaDeLetras";
@@ -50,7 +49,6 @@ export function AjustesDeCruces({
   onQuitar: (variable: string) => void;
   onExcluidas: (variable: string, excluidas: string[]) => void;
 }) {
-  const idOrden = useId();
   return (
     <PanelDeZona
       zona="ajustes"
@@ -72,15 +70,7 @@ export function AjustesDeCruces({
         />
       </SeccionDeAjustes>
 
-      <SeccionDeAjustes titulo="Orden de las filas" idDelTitulo={idOrden}>
-        <Segmentado
-          etiquetadoPor={idOrden}
-          valor={cruces.orden}
-          opciones={OPCIONES_DE_ORDEN}
-          onCambio={(orden) => onCambio({ orden })}
-        />
-        <p className="tablas-nota">Las listas ordinales conservan su orden.</p>
-      </SeccionDeAjustes>
+      <OrdenDeRespuestas titulo="Orden de las filas" orden={cruces.orden} onCambio={(orden) => onCambio({ orden })} />
 
       <SeccionDeAjustes titulo="Significancia">
         <div className="tablas-interruptores">

@@ -92,8 +92,8 @@
   list(opciones = opciones, codes_row = codes_row, omitidas = omitidas)
 }
 
-# Orden de las filas por frecuencia marginal: solo nominales y con orden desc/asc. Las ordinales y el modo
-# "original" conservan el orden de get_categorias; las columnas nunca se reordenan.
+# Orden de las filas por frecuencia marginal: solo nominales y con orden desc/asc (Otros y NS/NR al final, Sí/No
+# en su orden). Las ordinales y el modo "original" conservan el orden de get_categorias; las columnas nunca se reordenan.
 .cruces_tabla_ordenar <- function(cats, data, var, tp, survey, orden, ordinal_lists, weight_col) {
   codes_row <- cats$codes_row
   if (!(orden %in% c("desc", "asc") && length(codes_row) > 1L)) return(cats)
@@ -102,8 +102,9 @@
   if (es_ordinal) return(cats)
   marg <- contar_por_opcion(data = data, var = var, codes = codes_row, tp = tp,
                             mask = rep(TRUE, nrow(data)), weight_col = weight_col)
-  # order(-x)/order(x) es estable: los empates conservan el orden original de get_categorias.
-  ord_idx <- if (identical(orden, "desc")) order(-marg) else order(marg)
+  # La regla de Gráficos (.orden_por_frecuencia_idx): residuales al final, Sí/No en su orden; los empates
+  # conservan el orden original de get_categorias.
+  ord_idx <- .orden_por_frecuencia_idx(cats$opciones, marg, orden, multiple = !identical(tp, "so"))
   cats$codes_row <- codes_row[ord_idx]
   cats$opciones <- cats$opciones[ord_idx]
   cats
