@@ -1,4 +1,9 @@
-# Pulido de la interfaz de Gráficos (2026-12-17)
+# Checklist: pulido de la interfaz de Gráficos (2026-12-17)
+
+Tipo: Checklist vivo
+Estado: En curso
+Fecha: 2026-12-17
+Autoridad: pedido de Gonzalo del 2026-12-17: interfaz de Gráficos pulcra, con revisión de detalle, accesibilidad, estructura, dinamismo y animaciones, en tandas con su PR.
 
 Pedido: dejar la interfaz de Procesamiento > Gráficos pulcra, con revisión de detalle visual, accesibilidad, estructura,
 dinamismo, animaciones y fallas. Se trabaja por tandas; cada una con su PR.
