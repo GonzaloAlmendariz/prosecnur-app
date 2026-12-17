@@ -81,6 +81,14 @@ Revisado sin cambio: orden de Tab del tablero publicado a 1440 y 390 px (Buscar,
 Filtros, Foco y Presentar de cada bloque, áreas del mapa); todas las paradas con foco visible. El visor queda en
 399.5 kB comprimido: lo próximo que se sume a la vista publicada tiene que compensar su peso.
 
+## Tanda 6 y 7, revisado sin cambio
+
+Leer en un teléfono (la lámina fija arriba y los pasos debajo); lienzo al elegir, mover y cambiar el tamaño de un
+bloque, con su guía de columnas; Acomodar (sube cada bloque hasta su tamaño mínimo, por eso la página de la práctica
+pasa de 18 a 23 filas: es lo que declara `modeloAcomodo.ts`); Patrón de escena, menú de Presentar y menús Más y Ajustes
+de la sala; Territorio con su vista previa al pasar sobre cada área; Revisión antes de publicar, Tipo de gráfico,
+Atajos del lienzo y Escena grabada a 1024x600.
+
 ## Verificación
 
 Tipos (`tsc --noEmit`), `make gate-front AREA=dashboard` (5399 pruebas), las suites de los demás módulos que usan las
@@ -88,3 +96,6 @@ cifras en tarjeta (3370 pruebas), gobierno de documentos y redacción, en verde.
 Agrupaciones, Cifras y bases, Diseño, Recorridos y Paquete sin hallazgos visuales ni de geometría. Las cifras en tarjeta
 de Material de campo (`recopiladores-shell.css`, ajuste entre 900 y 1100 px) no alcanzan a la nota: su regla pesa menos
 que la de la nota, y la barra de avance mide en píxeles.
+
+El CI del PR fallaba en `pnpm audit --audit-level=high` por GHSA-p4f5-76q4-ffq7 (Vite, crítica, publicada después de la
+última corrida verde de main). Vite sube a 6.4.6 en este PR; la auditoría local queda en verde.
