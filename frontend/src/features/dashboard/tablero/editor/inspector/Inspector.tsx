@@ -15,7 +15,8 @@
  * alinear están en la barra del lienzo).
  */
 
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
+import { useInRouterContext } from "react-router-dom";
 import { Panel } from "../../../../../components/Panel";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
@@ -25,7 +26,7 @@ import { useCapas, useFuenteDeBase } from "../../estado/useBases";
 import { baseDeLectura, baseDePagina, rotulosDelBloque } from "../../modelo/bases";
 import { contextoDeBloque, etiquetasDeCategorias, type BasesDeLaVista, type CargaDeBloque } from "../../modelo/contratoVista";
 import { InspectorBloque } from "./InspectorBloque";
-import { InspectorTablero } from "./InspectorTablero";
+import { InspectorTablero, type InspectorTableroProps } from "./InspectorTablero";
 import { conEscalasConfirmadas, porNombre } from "./modeloInspector";
 import type { ZonaDelEditorProps } from "../EditorDiseno";
 import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
@@ -40,19 +41,27 @@ export type InspectorProps = ZonaDelEditorProps & {
   bases?: BasesDeLaVista;
 };
 
+/**
+ * Sin selección: el inspector del tablero o, con `?panel=apariencia`, la galería de formatos en su lugar. Elegir un
+ * bloque cierra la galería (lo hace la galería al ver la selección).
+ */
+function TableroOFormato({ tablero, pagina, fuente }: InspectorTableroProps) {
+  const apariencia = usePanelDireccionable(PANEL_APARIENCIA);
+  return apariencia.abierto ? (
+    <GaleriaDeApariencia tablero={tablero} fuente={fuente} alCerrar={apariencia.cerrar} panelProps={apariencia.props} />
+  ) : (
+    <InspectorTablero tablero={tablero} pagina={pagina} fuente={fuente} />
+  );
+}
+
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
 
 const SIN_CARGAS: Readonly<Record<string, CargaDeBloque>> = {};
 
 export default function Inspector({ tablero: documento, pagina: paginaAbierta, fuente: fuenteDePagina, cargas = SIN_CARGAS, bases }: InspectorProps) {
   const ids = useSeleccionStore((s) => s.ids);
-  // Formato del tablero (`?panel=apariencia`): ocupa la columna mientras no haya un bloque elegido. Elegir uno la cierra.
-  const apariencia = usePanelDireccionable(PANEL_APARIENCIA);
-  const conSeleccion = ids.length > 0;
-  const cerrarApariencia = apariencia.cerrar;
-  useEffect(() => {
-    if (conSeleccion && apariencia.abierto) cerrarApariencia();
-  }, [conSeleccion, apariencia.abierto, cerrarApariencia]);
+  // Los paneles viven en la dirección: fuera de un router (una prueba suelta del inspector) no hay galería.
+  const conDireccion = useInRouterContext();
   // La página vigente del documento (la de las props puede ser de un render anterior).
   const pagina = documento.paginas.find((p) => p.id === paginaAbierta.id) ?? null;
   const seleccion = pagina ? pagina.bloques.filter((b) => ids.includes(b.id)) : [];
@@ -109,8 +118,8 @@ export default function Inspector({ tablero: documento, pagina: paginaAbierta, f
         </div>
       </>
     );
-  } else if (apariencia.abierto) {
-    contenido = <GaleriaDeApariencia tablero={documento} fuente={fuente} alCerrar={cerrarApariencia} panelProps={apariencia.props} />;
+  } else if (conDireccion) {
+    contenido = <TableroOFormato tablero={documento} pagina={pagina} fuente={fuente} />;
   } else {
     contenido = <InspectorTablero tablero={documento} pagina={pagina} fuente={fuente} />;
   }

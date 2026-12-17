@@ -34,7 +34,7 @@ import { useTableroStore } from "../estado/useTableroStore";
 import { atributosDeTema } from "../lector/publicado/temaDelTablero";
 import { AvisoDePrevia } from "./apariencia/AvisoDePrevia";
 import { BotonFormato } from "./apariencia/BotonFormato";
-import { useTemaALaVista } from "./apariencia/usePreviaDeApariencia";
+import { useFundidoDeTema, useTemaALaVista } from "./apariencia/usePreviaDeApariencia";
 import { usePestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { FichasDeClic } from "./FichasDeClic";
 import { contextosDePagina, type BasesDeLaVista, type CargaDeBloque, type ContextoDeBloque, type EtiquetasDeCategorias, type ListasDePreguntas } from "../modelo/contratoVista";
@@ -133,6 +133,7 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
   const hoja = useRef<HTMLDivElement | null>(null);
   // Con la galería de formatos abierta, el lienzo es la vista previa: se pinta con el tema que se está probando.
   const temaALaVista = useTemaALaVista(tablero.tema);
+  const fundido = useFundidoDeTema(temaALaVista, movimientoReducido);
   const nodos = useRef(new Map<string, HTMLElement>());
   /** Lo que mide el área por dentro, sin su relleno: decide la escala. */
   const [util, setUtil] = useState({ ancho: 0, alto: 0 });
@@ -487,6 +488,7 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
         data-zoom={zoom.modo}
         data-desplaza-al-arrastrar=""
         {...atributosDeTema(temaALaVista)}
+        {...fundido}
         {...marcoSel.propsDelArea}
       >
         <div

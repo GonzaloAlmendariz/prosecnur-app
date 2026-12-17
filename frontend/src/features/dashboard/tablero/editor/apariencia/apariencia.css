@@ -64,8 +64,11 @@
     border-color var(--motion-dur-fast) var(--motion-ease-out),
     transform var(--motion-dur-fast) var(--motion-ease-out);
 }
-.tablero-apa-opcion:hover { border-color: var(--pulso-border-strong); transform: translateY(-1px); }
-.tablero-apa-opcion:active { transform: translateY(0) scale(0.99); }
+.tablero-apa-opcion:hover { border-color: var(--pulso-border-strong); }
+@media (hover: hover) {
+  .tablero-apa-opcion:hover { transform: translateY(var(--mov-hover-lift)); }
+}
+.tablero-apa-opcion:active { transform: scale(var(--mov-press-tarjeta)); }
 .tablero-apa-opcion:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .tablero-apa-opcion[data-elegida="si"] {
   border-color: var(--pulso-primary);
@@ -144,7 +147,7 @@
 }
 .tablero-mini-bloque { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .tablero-mini-cuerpo { flex: 1 1 auto; display: flex; min-height: 0; padding: 4px 16px 16px; }
-.tablero-mini-cifra { align-self: center; font-size: 56px; font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
+.tablero-mini-cifra { align-self: center; font-size: calc(var(--pulso-type-display-size) * 2); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
 .tablero-mini-barras { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-around; }
 .tablero-mini-barras > i { display: block; height: 18px; border-radius: var(--tb-barra-radio); background: var(--tb-barra); }
 .tablero-mini-dona {
@@ -199,13 +202,21 @@
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* El lienzo cambia de tema con un fundido corto, no de golpe. */
-.tablero-lienzo-area .tb-pagina { transition: background-color var(--motion-dur-base) var(--motion-ease-out); }
+/* El lienzo cambia de tema con un fundido corto, no de golpe: solo mientras dura el cambio (`useFundidoDeTema`). */
+.tablero-lienzo-area[data-apa-fundido],
+.tablero-lienzo-area[data-apa-fundido] .tb-pagina,
+.tablero-lienzo-area[data-apa-fundido] .tb-pagina * {
+  transition:
+    background-color 220ms var(--motion-ease-out),
+    border-color 220ms var(--motion-ease-out),
+    color 220ms var(--motion-ease-out),
+    fill 220ms var(--motion-ease-out),
+    stroke 220ms var(--motion-ease-out) !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .tablero-apa-opcion,
   .tablero-apa-opcion:hover,
   .tablero-apa-opcion:active { transition: none; transform: none; }
   .tablero-apa-previa { animation: none; }
-  .tablero-lienzo-area .tb-pagina { transition: none; }
 }

@@ -16,6 +16,7 @@ const ALTO = 540;
 
 const BARRAS = [0.62, 0.48, 0.31, 0.18] as const;
 const COLUMNAS = [0.42, 0.66, 0.54, 0.8, 0.7] as const;
+const TONOS = ["--pulso-tablero-cat-1", "--pulso-tablero-cat-2", "--pulso-tablero-cat-3", "--pulso-tablero-cat-4", "--pulso-tablero-cat-5"] as const;
 
 function Bloque({ titulo, children, style }: { titulo: string; children: ReactNode; style?: CSSProperties }) {
   return (
@@ -76,7 +77,7 @@ export function MiniaturaDeFormato({ tema, titulo }: MiniaturaDeFormatoProps) {
           <Bloque titulo="Edad" style={{ gridArea: "columnas" }}>
             <span className="tablero-mini-columnas">
               {COLUMNAS.map((v, i) => (
-                <i key={i} style={{ blockSize: `${v * 100}%`, background: `var(--pulso-tablero-cat-${(i % 5) + 1})` }} />
+                <i key={i} style={{ blockSize: `${v * 100}%`, background: `var(${TONOS[i % TONOS.length]})` }} />
               ))}
             </span>
           </Bloque>

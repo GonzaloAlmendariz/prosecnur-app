@@ -15,6 +15,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, typ
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { ArrowLeft, Check } from "../../../../../vendor/lucide-react";
 import { editarDocumento } from "../../datos/editarDocumento";
+import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { conModoDeTema, modoDelTema, MODOS_DE_TEMA, type ModoDeTema } from "../../lector/publicado/temaDelTablero";
 import type { FuenteDelTablero, Tablero } from "../../modelo/tipos";
 import { Segmentado } from "../controles/Segmentado";
@@ -164,6 +165,16 @@ export function GaleriaDeApariencia({ tablero, fuente, alCerrar, panelProps }: G
   // Al abrir, el foco va al formato en uso; al cerrar (Volver, Esc o la dirección) el lienzo vuelve a su tema y el
   // foco al botón que abrió la galería.
   const raiz = useRef<HTMLDivElement | null>(null);
+  // Elegir un bloque en el lienzo cierra la galería: la columna pasa al inspector de ese bloque.
+  const cerrarAlElegir = useRef(alCerrar);
+  cerrarAlElegir.current = alCerrar;
+  useEffect(
+    () =>
+      useSeleccionStore.subscribe((s, antes) => {
+        if (s.ids.length && !antes.ids.length) cerrarAlElegir.current();
+      }),
+    [],
+  );
   useEffect(() => {
     raiz.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus({ preventScroll: true });
     return () => quitar();
