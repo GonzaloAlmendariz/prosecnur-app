@@ -598,41 +598,10 @@ label.pulso-f6-opcion:has(input:focus-visible) {
   font-size: var(--pulso-type-body-size);
 }
 
-/* El triángulo nativo del plegable no sigue la tipografía ni el color del panel: chevron dibujado con borde, que gira
-   al abrir (mismo trazo que los plegables del editor de formularios). */
 .pulso-f6-medidas summary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
-  min-height: 24px;
-  list-style: none;
   cursor: pointer;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
-}
-
-.pulso-f6-medidas summary::-webkit-details-marker {
-  display: none;
-}
-
-.pulso-f6-medidas summary::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid var(--pulso-text-muted);
-  border-bottom: 1.5px solid var(--pulso-text-muted);
-  transform: rotate(-45deg);
-  transition: transform 0.15s ease;
-}
-
-.pulso-f6-medidas[open] summary::before {
-  transform: rotate(45deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulso-f6-medidas summary::before {
-    transition: none;
-  }
 }
 
 .pulso-f6-medidas summary:focus-visible {

@@ -92,3 +92,4 @@ sombra y botones pegados (menos de 4 px entre cajas con borde o fondo).
 | # | Hallazgo | Dónde vive | Estado |
 |---|---|---|---|
 | 40 | Previsualizar mientras la lámina se dibuja por primera vez: tres avisos a la vez ("Generando" en la barra, una píldora "Dibujando la lámina" sobre el borde de la hoja y la nota de la maqueta) | `laminas/VisorLamina.tsx`: se quita la píldora; quedan "Generando" con su porcentaje y la nota de la maqueta | Hecho |
+| 41 | Guías de la lámina: "Elementos (14)" con el triángulo nativo, y cada elemento de la lista a una sangría distinta (la regla global de button centraba el contenido) | `plegables.css` (chevron común para los plegables de Gráficos, también "Medidas del estándar"), `laminas/guias/guias.css` | Hecho |

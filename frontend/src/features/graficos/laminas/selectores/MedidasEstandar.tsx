@@ -5,6 +5,7 @@
 import type { RanuraComposicion } from "../../iconos/composicion";
 import type { LaminaEstandar } from "../../iconos/estandarLaminas.generated";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
+import "../../plegables.css";
 
 // es-PE escribe punto decimal («0.75 in»); el locale «es» a secas escribía «0,75».
 const num = (n: number): string => formatoDecimal(n, 3);
