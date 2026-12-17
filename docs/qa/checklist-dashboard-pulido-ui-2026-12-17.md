@@ -85,9 +85,16 @@ Filtros, Foco y Presentar de cada bloque, áreas del mapa); todas las paradas co
 
 Leer en un teléfono (la lámina fija arriba y los pasos debajo); lienzo al elegir, mover y cambiar el tamaño de un
 bloque, con su guía de columnas; Acomodar (sube cada bloque hasta su tamaño mínimo, por eso la página de la práctica
-pasa de 18 a 23 filas: es lo que declara `modeloAcomodo.ts`); Patrón de escena, menú de Presentar y menús Más y Ajustes
+pasa de 18 a 23 filas; se rehízo en la tanda 8, ítem 23); Patrón de escena, menú de Presentar y menús Más y Ajustes
 de la sala; Territorio con su vista previa al pasar sobre cada área; Revisión antes de publicar, Tipo de gráfico,
 Atajos del lienzo y Escena grabada a 1024x600.
+
+## Tanda 8
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 23 | Acomodar en la página Resumen de la práctica la alargaba de 18 a 23 filas: cada bloque bajaba a una fila nueva tras subir a su tamaño mínimo. Ahora, si los anchos ya están bien, prueba también dejar cada bloque en su columna y subirlo hasta el primer hueco libre, y se queda con el acomodo más bajo. El aviso dice cuántos bloques suben a su tamaño mínimo cuando la página crece. | `modelo/rejilla.ts` (`subir`), `editor/acomodar/modeloAcomodo.ts` | Hecho |
+| 24 | Con el motor caído, Publicación > Paquete y Datos > Cifras y bases mostraban el código interno E_INTERNAL tras la causa, contra la regla del tablero de no pintar códigos `E_*`; Efecto en el estudio no tenía cómo reintentar. Ahora muestran la causa en llano y Efecto en el estudio lleva Reintentar al lado. | `publicacion/usePublicacionStore.ts`, `publicacion/PanelEfecto.tsx`, `datos/PestanaMinimo.tsx` | Hecho |
 
 ## Verificación
 

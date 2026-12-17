@@ -5,6 +5,7 @@
  * Datos > Cifras y bases y Publicación > Paquete.
  */
 
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { CifrasEnTarjeta } from "../../../../components/CifrasEnTarjeta";
 import { SeccionDeHoja } from "../editor/controles/Hoja";
 import { formatoConteo } from "../../../../lib/formatoNumero";
@@ -13,7 +14,17 @@ import type { EfectoEnElEstudio } from "../modelo/tipos";
 import { cifrasDelEfecto, lineaDelEfecto } from "./modeloPublicacion";
 import "./publicacion.css";
 
-export function PanelEfecto({ efecto, cargando = false, error = null }: { efecto: EfectoEnElEstudio | null; cargando?: boolean; error?: string | null }) {
+export function PanelEfecto({
+  efecto,
+  cargando = false,
+  error = null,
+  onReintentar,
+}: {
+  efecto: EfectoEnElEstudio | null;
+  cargando?: boolean;
+  error?: string | null;
+  onReintentar?: () => void;
+}) {
   let contenido;
   if (efecto && efecto.grupos === 0) {
     // Sin filtros no hay combinaciones que contar: se dice en una línea, sin tarjetas en cero.
@@ -31,7 +42,16 @@ export function PanelEfecto({ efecto, cargando = false, error = null }: { efecto
   } else if (cargando) {
     contenido = <p className="tablero-datos-parrafo" aria-busy="true">Contando los casos de cada combinación de filtros</p>;
   } else if (error) {
-    contenido = <p className="tablero-datos-parrafo">{`No se pudo contar: ${error}`}</p>;
+    contenido = (
+      <div className="tablero-efecto-error" role="alert">
+        <p className="tablero-datos-parrafo">{`No se pudo contar: ${error}`}</p>
+        {onReintentar ? (
+          <PulsoButton variant="secondary" size="sm" onClick={onReintentar}>
+            Reintentar
+          </PulsoButton>
+        ) : null}
+      </div>
+    );
   } else {
     contenido = <p className="tablero-hoja-vacio">El tablero no tiene páginas.</p>;
   }

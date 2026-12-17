@@ -613,3 +613,14 @@
 .tablero-publicacion-recorrido-cuenta {
   font-weight: var(--pulso-type-caption-weight);
 }
+
+/* Efecto en el estudio sin respuesta del motor: la causa y el reintento en una fila, separados. */
+.tablero-efecto-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.tablero-efecto-error > .tablero-datos-parrafo {
+  margin: 0;
+}
