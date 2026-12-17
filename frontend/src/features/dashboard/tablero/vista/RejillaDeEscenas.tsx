@@ -131,7 +131,8 @@ export function RejillaDeEscenas({ fuente, escenas, actual, alElegir, alCerrar, 
               data-i={i}
               className={`tb-pres-rejilla-escena${i === actual ? " is-actual" : ""}`}
               aria-current={i === actual ? "step" : undefined}
-              aria-label={`Escena ${i + 1}${e.titular.trim() ? `: ${e.titular.trim()}` : ""}`}
+              // El nombre empieza con lo que se ve (número y titular), para quien dicta lo que lee en pantalla.
+              aria-label={`Escena ${dosCifras(i + 1)}${e.titular.trim() ? ` ${e.titular.trim()}` : ""}`}
               onClick={() => alElegir(i)}
             >
               <span className="tb-pres-rejilla-mini" aria-hidden="true">

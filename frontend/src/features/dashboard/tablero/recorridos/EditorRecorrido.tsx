@@ -25,7 +25,7 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EscenarioDeArmado } from "./EscenarioDeArmado";
 import { GuionDeEscenas } from "./GuionDeEscenas";
 import { InspectorDelArmado } from "./InspectorDelArmado";
-import { ContextoDePrevia, conPrevia, conTransicion, type ControlDePrevia, type PreviaDeFormato } from "./previaDelFormato";
+import { ContextoDePrevia, conTransicion, type ControlDePrevia, type PreviaDeFormato } from "./previaDelFormato";
 import { PresentarElRecorrido, type ComoPresentar } from "./PresentarElRecorrido";
 import { ID_PANEL_RECORRIDO, idDePestanaDeRecorrido } from "./PestanasDeRecorridos";
 import "./recorridos.css";
@@ -73,8 +73,7 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
   const control = useMemo((): ControlDePrevia => ({ previa, poner }), [previa, poner]);
   // Otro recorrido: la vista previa no lo sigue.
   useEffect(() => setPrevia(null), [p.recorrido.id]);
-  const recorrido = conPrevia(p.recorrido, previa);
-  const fuente = useMemo(() => (recorrido === p.fuente.recorrido ? p.fuente : { ...p.fuente, recorrido }), [p.fuente, recorrido]);
+  const { recorrido } = p;
   // El editor llega hasta el pie de la ventana: se mide dónde empieza (como el cajón de Diseño).
   const marco = useRef<HTMLDivElement | null>(null);
   const [arriba, setArriba] = useState<number | null>(null);
@@ -92,7 +91,7 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
   return (
     <div ref={marco} className="tablero-rec-marco" style={arriba !== null ? ({ "--tablero-rec-arriba": `${arriba}px` } as CSSProperties) : undefined}>
       <ContextoDePrevia.Provider value={control}>
-      <ProveedorDeArmado fuente={fuente} recorrido={recorrido} paso={paso} enunciados={c.enunciados}>
+      <ProveedorDeArmado fuente={p.fuente} recorrido={recorrido} paso={paso} enunciados={c.enunciados}>
         <div className="tablero-arm" data-qa-geometry-group="tablero/armado" data-qa-geometry-contract="intrinsic">
           {p.fila ? <div className="tablero-arm-fila">{p.fila}</div> : null}
           <GuionDeEscenas alElegir={p.alElegir} alMover={p.alMover} alDuplicar={p.alDuplicar} alBorrar={p.alBorrar} alNueva={p.alNueva} />

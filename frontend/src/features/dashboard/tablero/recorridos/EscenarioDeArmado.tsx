@@ -12,7 +12,7 @@
  * (`is-titular-largo`); el panel lo avisa.
  */
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { ChevronLeft, ChevronRight, MousePointer2, RotateCcw } from "../../../../vendor/lucide-react";
@@ -21,6 +21,7 @@ import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { useArmado } from "./armado";
 import { CapaDeEdicion } from "./CapaDeEdicion";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
+import { conPrevia, usePreviaDelFormato } from "./previaDelFormato";
 import { vecinaEnElGuion } from "./resumenDelRecorrido";
 
 export type EscenarioDeArmadoProps = {
@@ -78,11 +79,18 @@ export function EscenarioDeArmado({ alExplorar, alElegir }: EscenarioDeArmadoPro
     setEntrada({ vuelta: vueltas.current, fase: "antes" });
   };
   const indice = entrada?.fase === "antes" && anterior !== null ? anterior : a.indice;
+  // Vista previa del formato: solo el escenario se dibuja con el estilo que se mira (el guion queda como está guardado).
+  const { previa } = usePreviaDelFormato();
+  const base = a.fuenteDelEscenario;
+  const fuente = useMemo(() => {
+    const r = conPrevia(base.recorrido, previa);
+    return r === base.recorrido ? base : { ...base, recorrido: r };
+  }, [base, previa]);
   return (
     <section className="tablero-arm-escenario" aria-label={`Escena ${a.indice + 1} en edición`}>
       <div className="tablero-arm-escenario-caja" data-qa-geometry-group="tablero/armado-escenario" data-qa-geometry-contract="intrinsic" data-qa-geometry-capacity="owned">
         <div ref={marco} className="tablero-arm-escenario-marco">
-          <Escenario key={vueltas.current} fuente={a.fuenteDelEscenario} escenas={a.escenas} indice={indice} movimientoReducido={c.movimientoReducido} alListo={alListo} />
+          <Escenario key={vueltas.current} fuente={fuente} escenas={a.escenas} indice={indice} movimientoReducido={c.movimientoReducido} alListo={alListo} />
           {entrada ? null : <CapaDeEdicion marco={marco} />}
         </div>
         <div className="tablero-arm-escenario-pie">
