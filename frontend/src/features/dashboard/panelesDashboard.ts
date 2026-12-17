@@ -14,4 +14,14 @@ export const PANEL_VISTAS_TABLERO: PanelDeclarado = {
   clase: "popover",
 };
 
-export const PANELES_DASHBOARD = [PANEL_PALETAS, PANEL_VISTAS_TABLERO] as const satisfies readonly PanelDeclarado[];
+/**
+ * Dashboard › Diseño › Formato del tablero: la galería de formatos, modo y paleta, en la columna del inspector y con
+ * el lienzo a la vista como vista previa. `?panel=apariencia`.
+ */
+export const PANEL_APARIENCIA: PanelDeclarado = {
+  id: "apariencia",
+  label: "Formato del tablero",
+  clase: "inspector",
+};
+
+export const PANELES_DASHBOARD = [PANEL_PALETAS, PANEL_VISTAS_TABLERO, PANEL_APARIENCIA] as const satisfies readonly PanelDeclarado[];

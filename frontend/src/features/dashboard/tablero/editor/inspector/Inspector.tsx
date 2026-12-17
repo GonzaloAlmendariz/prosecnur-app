@@ -15,7 +15,7 @@
  * alinear están en la barra del lienzo).
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Panel } from "../../../../../components/Panel";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
@@ -28,6 +28,9 @@ import { InspectorBloque } from "./InspectorBloque";
 import { InspectorTablero } from "./InspectorTablero";
 import { conEscalasConfirmadas, porNombre } from "./modeloInspector";
 import type { ZonaDelEditorProps } from "../EditorDiseno";
+import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
+import { PANEL_APARIENCIA } from "../../../panelesDashboard";
+import { GaleriaDeApariencia } from "../apariencia/GaleriaDeApariencia";
 import "./inspector.css";
 import { escalasDeAnalitica } from "../../modelo/operaciones";
 
@@ -43,6 +46,13 @@ const SIN_CARGAS: Readonly<Record<string, CargaDeBloque>> = {};
 
 export default function Inspector({ tablero: documento, pagina: paginaAbierta, fuente: fuenteDePagina, cargas = SIN_CARGAS, bases }: InspectorProps) {
   const ids = useSeleccionStore((s) => s.ids);
+  // Formato del tablero (`?panel=apariencia`): ocupa la columna mientras no haya un bloque elegido. Elegir uno la cierra.
+  const apariencia = usePanelDireccionable(PANEL_APARIENCIA);
+  const conSeleccion = ids.length > 0;
+  const cerrarApariencia = apariencia.cerrar;
+  useEffect(() => {
+    if (conSeleccion && apariencia.abierto) cerrarApariencia();
+  }, [conSeleccion, apariencia.abierto, cerrarApariencia]);
   // La página vigente del documento (la de las props puede ser de un render anterior).
   const pagina = documento.paginas.find((p) => p.id === paginaAbierta.id) ?? null;
   const seleccion = pagina ? pagina.bloques.filter((b) => ids.includes(b.id)) : [];
@@ -99,6 +109,8 @@ export default function Inspector({ tablero: documento, pagina: paginaAbierta, f
         </div>
       </>
     );
+  } else if (apariencia.abierto) {
+    contenido = <GaleriaDeApariencia tablero={documento} fuente={fuente} alCerrar={cerrarApariencia} panelProps={apariencia.props} />;
   } else {
     contenido = <InspectorTablero tablero={documento} pagina={pagina} fuente={fuente} />;
   }

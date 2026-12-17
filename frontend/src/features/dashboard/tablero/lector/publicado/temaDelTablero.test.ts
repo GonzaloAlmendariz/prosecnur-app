@@ -10,3 +10,14 @@ describe("tema del tablero", () => {
     expect(atributosDeTema(t)).toEqual({ "data-tb-tema": "oscuro" });
   });
 });
+
+describe("formato y paleta del tablero", () => {
+  it("pone el atributo solo con un id de texto", () => {
+    expect(atributosDeTema({ modo: "oscuro", formato: "informe", paleta: "sobria" })).toEqual({
+      "data-tb-tema": "oscuro",
+      "data-tb-formato": "informe",
+      "data-tb-paleta": "sobria",
+    });
+    expect(atributosDeTema({ formato: "", paleta: 3 })).toEqual({ "data-tb-tema": "claro" });
+  });
+});

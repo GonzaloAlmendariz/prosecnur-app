@@ -27,7 +27,32 @@ export function conModoDeTema(tema: Tablero["tema"], modo: ModoDeTema): Tablero[
   return { ...tema, modo };
 }
 
-/** Atributo que activa el tema en el contenedor de la superficie. */
-export function atributosDeTema(tema: Tablero["tema"]): { "data-tb-tema": ModoDeTema } {
-  return { "data-tb-tema": modoDelTema(tema) };
+/**
+ * Formato y paleta del tablero (`tema.formato`, `tema.paleta`): el id de una entrada del catálogo de formatos, o
+ * ausente para el de la casa. Un id que no es texto, o vacío, no cuenta. El CSS de cada formato cuelga de
+ * `[data-tb-formato]` y `[data-tb-paleta]`; aquí solo se lee el id, sin el catálogo (el visor publicado lo importa).
+ */
+function idDeTema(valor: Tablero["tema"][string]): string | null {
+  return typeof valor === "string" && valor.trim() !== "" ? valor : null;
+}
+
+export function formatoDelTema(tema: Tablero["tema"]): string | null {
+  return idDeTema(tema.formato);
+}
+
+export function paletaDelTema(tema: Tablero["tema"]): string | null {
+  return idDeTema(tema.paleta);
+}
+
+export type AtributosDeTema = { "data-tb-tema": ModoDeTema; "data-tb-formato"?: string; "data-tb-paleta"?: string };
+
+/** Atributos que activan el tema en el contenedor de la superficie: modo y, si los hay, formato y paleta. */
+export function atributosDeTema(tema: Tablero["tema"]): AtributosDeTema {
+  const formato = formatoDelTema(tema);
+  const paleta = paletaDelTema(tema);
+  return {
+    "data-tb-tema": modoDelTema(tema),
+    ...(formato ? { "data-tb-formato": formato } : {}),
+    ...(paleta ? { "data-tb-paleta": paleta } : {}),
+  };
 }
