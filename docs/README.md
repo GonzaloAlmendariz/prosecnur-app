@@ -179,6 +179,7 @@ arquitectura canónica.
 - [Checklist de Material de campo en profundidad](qa/checklist-material-campo-profundidad-2026-12-09.md): mejoras de funciones, estética e identidad del módulo y la validación de los flujos de la guía, con su estado.
 - [Checklist de campañas territoriales y de aulas](qa/checklist-campanas-territorial-aulas-2026-12-09.md): rediseño de las campañas territorial, por manzanas y de aulas (impreso real, credenciales, vista previa de plantillas), con su estado.
 - [Checklist de evaluación funcional del Dashboard](qa/checklist-dashboard-evaluacion-funcional-2026-12-09.md): estado de cada función del módulo, mejoras aplicadas y decisiones pendientes.
+- [Checklist de pulido de la interfaz del Dashboard](qa/checklist-dashboard-pulido-ui-2026-12-17.md): hallazgos medidos pantalla por pantalla y su estado.
 - [Checklist del envío por Mailchimp con Kobo](qa/checklist-correo-mailchimp-kobo-2026-12-09.md): tropiezos del recorrido de un analista nuevo, dónde vive cada arreglo y lo que falta probar con cuentas reales.
 - [Checklist de la revisión visual de Procesamiento](qa/checklist-revision-visual-procesamiento-2026-12-08.md): hallazgos del recorrido de Carga a Gráficos del 2026-12-08, con su estado.
 - [Checklist de la evaluación funcional de Hojas de ruta y Cálculo de muestra](qa/checklist-evaluacion-hojas-calc-muestra-2026-12-09.md): fórmulas cotejadas, defectos arreglados y decisiones del 2026-12-09, con su estado.

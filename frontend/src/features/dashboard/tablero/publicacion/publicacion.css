@@ -383,6 +383,12 @@
   font-size: var(--pulso-type-caption-size);
 }
 
+/* El rótulo de la opción apagada va en el color del texto; su causa queda en el tono de nota. */
+.tablero-publicacion-sin-conexion .tablero-publicacion-destino-texto strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+}
+
 .tablero-publicacion-sin-conexion {
   display: flex;
   flex-wrap: wrap;

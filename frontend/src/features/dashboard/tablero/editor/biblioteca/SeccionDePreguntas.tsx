@@ -94,7 +94,7 @@ function SeccionDePreguntasSinMemo({
   return (
     <section ref={raiz} className="tablero-bib-grupo" aria-label={grupo.seccion} data-plegada={plegada ? "si" : undefined} data-qa-geometry-member {...{ [SECCION_DE_LA_BIBLIOTECA]: clave }}>
       <div className="tablero-bib-grupo-cab">
-        <h4 className="tablero-bib-grupo-tit">
+        <h3 className="tablero-bib-grupo-tit">
           <button
             type="button"
             className="tablero-bib-grupo-plegar"
@@ -107,7 +107,7 @@ function SeccionDePreguntasSinMemo({
             <span className="tablero-bib-grupo-nombre">{grupo.seccion}</span>
           </button>
           <small>{n}</small>
-        </h4>
+        </h3>
         {seccion && n > 1 ? (
           <PulsoButton variant="ghost" size="sm" className="tablero-bib-grupo-anadir" disabled={!seccion.entran.length} aria-label={`${rotuloDeAnadir}, sección ${grupo.seccion}`} onClick={() => alAnadirSeccion(seccion)}>
             <ListPlus size={14} aria-hidden="true" />

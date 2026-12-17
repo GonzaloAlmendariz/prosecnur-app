@@ -138,6 +138,11 @@
   border-bottom: 1px solid var(--pulso-border);
 }
 
+/* Al cierre de una sección el filete de la sección siguiente ya separa: dos líneas a 16 px se leían como un hueco. */
+.tablero-insp-sec .tablero-roles:last-child {
+  border-bottom: 0;
+}
+
 .tablero-rol {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;

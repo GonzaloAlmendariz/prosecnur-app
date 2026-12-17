@@ -564,7 +564,9 @@
 
 /* La escena y su pie, juntos y al centro de la mesa. */
 .tablero-arm-escenario-caja {
-  --arm-pie: 40px;
+  /* El pie mide lo que sus controles (28 px) más el aire que lo separa del escenario: sin relleno debajo, que el
+     chequeo de geometría leía como capacidad sin usar (6 px) y le quitaba ese alto al escenario. 36 = 8 de aire + 28 del control. */
+  --arm-pie: 36px;
   --arm-escenario: min(100cqw, calc((100cqh - var(--arm-pie)) * 16 / 9));
   flex: 1 1 auto;
   min-height: 0;
@@ -597,8 +599,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--pulso-space-2);
+  box-sizing: border-box;
   width: var(--arm-escenario);
   height: var(--arm-pie);
+  padding-top: var(--pulso-space-2);
   margin-inline: auto;
   container: arm-pie / inline-size;
 }

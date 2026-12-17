@@ -18,7 +18,9 @@ export function RecorridosAPublicar({ tablero }: { tablero: Pick<Tablero, "recor
   const publicados = recorridos.filter((r) => r.publicar).length;
   return (
     <SeccionDeHoja titulo="Recorridos" icono={Presentation} cuenta={`${publicados} de ${recorridos.length}`} grupo="tablero/publicacion/recorridos" className="tablero-publicacion-recorridos-publicar">
+      {/* El mismo interruptor que el de cada recorrido (y que los de Datos): un tamaño por módulo. */}
       <PulsoSwitch
+        size="sm"
         label="Incluir recorridos"
         checked={incluyeRecorridos(tablero)}
         onCheckedChange={(si) => editarDocumento((d) => publicarTodosLosRecorridos(d, si))}

@@ -1,0 +1,34 @@
+# Checklist: pulido de la interfaz del Dashboard (2026-12-17)
+
+Autoridad: Pedido de Gonzalo (2026-12-17); sólo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-17
+
+Pedido: recorrer la interfaz del Dashboard pantalla por pantalla y dejarla pulcra (desbordes, alineación, jerarquía,
+textos, estados), además de accesibilidad, estructura, dinamismo y animaciones.
+Estudio de prueba: la práctica resuelta de la Sesión 5 (612 casos, cuatro páginas, un recorrido de 8 escenas).
+Cómo se midió: capturas a 1440x1000, 1366x768 y 1024x600 de Datos (cinco pestañas), Diseño, Recorridos (Armar, Leer y
+Presentar) y Publicación (Paquete y Publicados), más el tablero publicado; axe-core (WCAG 2 A y AA y buenas prácticas)
+sobre las nueve vistas; recorrido con Tab para el foco visible; `ui-quick-check` con `--ir` en las nueve direcciones.
+
+## Tanda 1
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 1 | La cuenta de "Preguntas sin sección" caía unos píxeles bajo la línea del nombre: el botón que pliega tomaba la línea de base de su flecha (un SVG). | `editor/biblioteca/biblioteca.css` | Hecho |
+| 2 | Diseño saltaba de h1 a h4 (axe, heading-order): la biblioteca no tenía título propio y sus secciones eran h4. Ahora un h2 oculto "Biblioteca" y secciones h3. | `editor/biblioteca/Biblioteca.tsx`, `SeccionDePreguntas.tsx`, `BibliotecaBloques.tsx` | Hecho |
+| 3 | Las cifras en tarjeta (Cifras y bases, Paquete) ponían la nota y la barra como `span` y `div` sueltos dentro de la lista de definiciones (axe, definition-list). Ahora son `dd` de su cifra. | `components/CifrasEnTarjeta.tsx`, `components/cifras-en-tarjeta.css` | Hecho |
+| 4 | Inspector, "Esta página": dos filetes seguidos al cierre de la sección (el de la casilla y el de la sección siguiente). | `editor/inspector/inspector.css` | Hecho |
+| 5 | "Filtro de la página" llevaba el ícono de documento; ahora el de filtro, como "Filtros del lector". | `editor/inspector/filtros/FiltroDeLaPagina.tsx` | Hecho |
+| 6 | Paquete: "Incluir recorridos" era el único interruptor grande del módulo. | `publicacion/RecorridosAPublicar.tsx` | Hecho |
+| 7 | Leer en la app: la lámina fija iba pegada al borde derecho del cuerpo y su sombra se cortaba en línea recta. | `recorridos/recorridos.css` | Hecho |
+| 8 | Armar: el pie del escenario dejaba 6 px sin usar debajo de sus controles (`ui-quick-check`, capacity-drift en `tablero/armado-escenario`, en las tres medidas). | `recorridos/armado.css` | Hecho |
+| 9 | Revisión antes de publicar: las causas de los destinos apagados salían como líneas sueltas bajo "Carpeta o zip"; ahora cada una nombra su destino. | `publicacion/DestinoDeEnlace.tsx`, `publicacion/publicacion.css` | Hecho |
+| 10 | Fichas "Resalta, Filtra, No afecta" del lienzo: a 61 % su letra quedaba en unos 7 px. Ahora no bajan del 80 % de la interfaz y, en un bloque angosto, la elegida queda en su ícono para no tapar el título. | `tablero.css` | Hecho |
+| 11 | Datos, Escalas: el filete de color de la escala se doblaba hacia abajo en los extremos y en "Sin información" por la esquina redonda. | `datos/datos.css` | Hecho |
+
+Revisado sin cambio: foco visible con Tab en Diseño, Filtros, Recorridos y Paquete (las tarjetas pintan el foco en la
+tarjeta); marca de escenas con zona de clic de 24 px; barra de Presentar (los huecos son la cuenta de respuestas y el
+lugar compartido de "Volver al guion" y "Retomar", fijos a propósito); tablero publicado en sus cuatro páginas.

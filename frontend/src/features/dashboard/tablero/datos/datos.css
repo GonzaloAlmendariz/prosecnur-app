@@ -821,8 +821,10 @@ input.tablero-datos-rotulo.is-sugerido {
   overflow-wrap: anywhere;
 }
 
-.tablero-datos-escala-opciones > li:first-child { border-radius: var(--pulso-radius-chip) 0 0 var(--pulso-radius-chip); }
-.tablero-datos-escala-opciones > li:last-child { border-radius: 0 var(--pulso-radius-chip) var(--pulso-radius-chip) 0; }
+/* Solo se redondean las esquinas de abajo: arriba va el filete de 3 px con el tono, y una esquina redonda lo doblaba
+   hacia abajo en los extremos de la escala y en "Sin información". */
+.tablero-datos-escala-opciones > li:first-child { border-radius: 0 0 0 var(--pulso-radius-chip); }
+.tablero-datos-escala-opciones > li:last-child { border-radius: 0 0 var(--pulso-radius-chip) 0; }
 .tablero-datos-escala-opciones > li[data-paso="0"] { border-top-color: var(--pulso-data-seq-0); }
 .tablero-datos-escala-opciones > li[data-paso="1"] { border-top-color: var(--pulso-data-seq-1); }
 .tablero-datos-escala-opciones > li[data-paso="2"] { border-top-color: var(--pulso-data-seq-2); }
@@ -834,12 +836,12 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-datos-escala-opciones > li[data-fuera] {
   margin-left: var(--pulso-space-2);
   border-top-color: var(--pulso-border-strong);
-  border-radius: var(--pulso-radius-chip);
+  border-radius: 0 0 var(--pulso-radius-chip) var(--pulso-radius-chip);
   color: var(--pulso-text-muted);
 }
 
 .tablero-datos-escala-opciones > li:not([data-fuera]):has(+ li[data-fuera]) {
-  border-radius: 0 var(--pulso-radius-chip) var(--pulso-radius-chip) 0;
+  border-radius: 0 0 var(--pulso-radius-chip) 0;
 }
 
 .tablero-datos-escala-fila[data-confirmada="false"] .tablero-datos-escala-opciones > li {
