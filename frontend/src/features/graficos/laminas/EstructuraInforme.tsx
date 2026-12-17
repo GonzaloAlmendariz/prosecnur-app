@@ -4,7 +4,7 @@
 // Cada fila se reordena arrastrando su asa, o con espacio y flechas sobre ella (ordenArrastre.ts, useOrdenLaminas.ts);
 // las flechas Subir/Bajar de la barra de acciones y Alt+↑/↓ siguen como alternativa de un paso.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { ladoInsercion, sinDesplazar } from "./indicadorInsercion";
@@ -154,7 +154,8 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
         ) : (
           <DndContext {...orden}>
             <SortableContext items={visibles} strategy={sinDesplazar}>
-              <ul className="pulso-f6-arbol" data-qa-geometry-group="graficos/f6-estructura-nodos" data-qa-geometry-contract="intrinsic">
+              <ul className="pulso-f6-arbol" data-qa-geometry-group="graficos/f6-estructura-nodos" data-qa-geometry-contract="intrinsic"
+                onKeyDown={moverFocoEnArbol}>
                 {nodos.map((nodo) => (
                   <NodoArbol
                     key={nodo.id}
@@ -297,9 +298,13 @@ function FilaLamina({ lamina, registrar, activa, reciente, sangria, resumen, val
       className={`pulso-f6-fila-ordenable is-sangria-${sangria}${isDragging ? " is-arrastrando" : ""}${lado ? ` is-destino-${lado}` : ""}`}
       data-qa-geometry-member
     >
-      <AsaLamina ref={setActivatorNodeRef} donde="estructura" etiqueta={`Mover ${nombreParaMover(lamina)}`} {...attributes} {...listeners} />
+      {/* Una sola parada de Tab en la lista: la fila activa y su asa; el resto se recorre con ↑/↓ (moverFocoEnArbol).
+          Antes eran dos paradas por lámina: 34 Tab para cruzar un informe de 17 láminas. */}
+      <AsaLamina ref={setActivatorNodeRef} donde="estructura" etiqueta={`Mover ${nombreParaMover(lamina)}`} {...attributes} {...listeners}
+        tabIndex={activa ? 0 : -1} />
       <button
         type="button"
+        tabIndex={activa ? 0 : -1}
         className={`pulso-f6-lamina is-sangria-${sangria}${activa ? " is-activa" : ""}`}
         aria-current={activa ? "true" : undefined}
         aria-label={`Lámina ${lamina.posicion}: ${lamina.titulo.replace(/[.\s]+$/, "")}. ${detalleCompleto}${detalle.conTipo ? `. ${lamina.tipoLabel}` : ""}. ${punto.texto}`}
@@ -315,6 +320,25 @@ function FilaLamina({ lamina, registrar, activa, reciente, sangria, resumen, val
 }
 
 const SIN_ATRIBUTOS: Record<string, string> = {};
+
+/** ↑/↓ recorren las cabeceras y las filas a la vista; Inicio y Fin van a la primera y a la última. */
+export function moverFocoEnArbol(e: KeyboardEvent<HTMLElement>) {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+  const actual = e.target as HTMLElement;
+  if (!actual.matches(".pulso-f6-lamina, .pulso-f6-nodo-cabeza")) return;
+  const todos = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(".pulso-f6-lamina, .pulso-f6-nodo-cabeza"))
+    .filter((el) => !el.closest("[data-saliendo]"));
+  const i = todos.indexOf(actual);
+  const destino = e.key === "Home" ? todos[0]
+    : e.key === "End" ? todos[todos.length - 1]
+      : todos[i + (e.key === "ArrowDown" ? 1 : -1)];
+  if (!destino) return;
+  e.preventDefault();
+  e.stopPropagation();
+  destino.focus();
+  destino.scrollIntoView({ block: "nearest" });
+}
 
 /** La sangría con que se pinta una lámina: 0 en un bloque, 1 en un capítulo y 2 en un subcapítulo. */
 function sangriaDe(nodos: readonly NodoEstructura[], id: string): 0 | 1 | 2 {

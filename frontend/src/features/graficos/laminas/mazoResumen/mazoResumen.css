@@ -553,3 +553,9 @@
   --pulso-field-height: var(--pulso-chrome-control-h);
   border-radius: var(--pulso-control-radius);
 }
+
+/* Referencia a la misma altura que el Indicador de al lado (antes 28 contra 32: rótulos y campos quedaban 4 px
+   corridos entre sí). */
+.pulso-f6-mazo .pulso-f6-mazo-campo.is-referencia .pulso-f6-numero-fila {
+  height: var(--pulso-chrome-control-h);
+}

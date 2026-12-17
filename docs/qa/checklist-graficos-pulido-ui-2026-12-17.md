@@ -22,7 +22,17 @@ sombra y botones pegados (menos de 4 px entre cajas con borde o fondo).
 | 8 | Formato: la sección "ilustración" se dibujaba con nueve cajas huecas que parecían letras sin fuente; en el PowerPoint es una curva en la esquina | `formato/LaminaDeFormato.tsx` y `laminaDeFormato.css` | Hecho |
 | 9 | Títulos de la miniatura de la tarjeta del Informe cortados sin el texto completo | Sin cambio: la tarjeta ya lleva el título completo en su pie y en su `title`; la miniatura es un dibujo | Sin cambio, con motivo |
 
-## Tanda 2 (pendiente)
+## Tanda 2
 
-Paneles y diálogos (resumen ejecutivo, selectores de tipo, inspector), viewports 1280x720 y 1024x600, recorrido con
-teclado y foco, animaciones de entrada y salida.
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 10 | Las pestañas del inspector de la lámina pintaban la pestaña activa con el relleno sólido del módulo y sombra, más pesado que el resto del panel | `laminas/inspectorLamina.css`: indicador suave con el acento del módulo, sin sombra | Hecho |
+| 11 | Menú Exportar: se llamaba "Exportar reporte", repetía el subtítulo en cada base, el PowerPoint usaba el ícono genérico y la cabecera quedaba desalineada con su ícono | `ExportarInformeMenu.tsx`, `v2/styles/editor-v2.css` | Hecho |
+| 12 | Estructura del informe: cada fila (y su asa) era una parada de Tab, con 17 láminas hacían falta más de 30 Tab para salir del árbol | `laminas/EstructuraInforme.tsx` (`moverFocoEnArbol`): una sola parada en la lámina activa, ↑/↓, Inicio y Fin recorren las filas; test `moverFocoEnArbol.test.tsx` | Hecho |
+| 13 | Plantillas: el detalle de cada parte iba a la derecha y se partía en escalera ("una por grupo del cuestionario; sin grupos, una por base") | `plantillas/plantillas.css`: nombre y detalle en dos columnas; medido, el detalle arranca en la misma x en las cinco filas | Hecho |
+| 14 | Resumen ejecutivo: el campo "Referencia (%)" quedaba más bajo que "Indicador" | `laminas/mazoResumen/mazoResumen.css` | Hecho |
+
+## Tanda 3 (pendiente)
+
+Diálogo de tipo de lámina (disclosure nativo y doble anillo del ítem activo), viewports 1280x720 y 1024x600,
+animaciones de entrada y salida de paneles.

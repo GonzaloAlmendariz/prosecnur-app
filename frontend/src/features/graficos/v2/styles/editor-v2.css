@@ -19493,7 +19493,7 @@
 .pulso-gv2-export-menu-head {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr);
-  align-items: start;
+  align-items: center;
   gap: 10px;
 }
 
