@@ -220,3 +220,60 @@
   .tablero-apa-opcion:active { transition: none; transform: none; }
   .tablero-apa-previa { animation: none; }
 }
+
+/* ------------------------------------------------------------------ demostración de la animación al comparar */
+.tablero-apa-demo { display: flex; align-items: flex-end; gap: var(--pulso-space-2); margin-top: var(--pulso-space-2); }
+.tablero-apa-demo-escena {
+  position: relative;
+  flex: 1 1 auto;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-2);
+}
+.tablero-apa-demo-escena > i {
+  position: absolute;
+  top: 0;
+  left: var(--pulso-space-2);
+  right: var(--pulso-space-2);
+  height: 12px;
+  border-radius: 3px;
+  transform-origin: 0 50%;
+}
+/* Estado final (el que queda quieto con movimiento reducido): cada grupo en su fila con su largo. */
+.tablero-apa-demo-trozo {
+  --en-total: translate(calc(var(--desde) * 100%), 26px) scaleX(var(--ancho));
+  --en-grupo: translate(0, calc(var(--fila) * 20px + 6px)) scaleX(var(--largo));
+  transform: var(--en-grupo);
+}
+.tablero-apa-demo-total { background: var(--pulso-tablero-cat-1); opacity: 0; transform: translate(0, 26px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-animacion="vuelo"] > .tablero-apa-demo-trozo {
+    animation: tablero-apa-vuelo 1100ms var(--motion-ease-out) calc(var(--orden) * 60ms) both;
+  }
+  [data-animacion="division"] > .tablero-apa-demo-trozo {
+    animation: tablero-apa-division 1200ms var(--motion-ease-out) both;
+  }
+  [data-animacion="fundido"] > .tablero-apa-demo-trozo { animation: tablero-apa-aparece 900ms var(--motion-ease-out) both; }
+  [data-animacion="fundido"] > .tablero-apa-demo-total { animation: tablero-apa-apaga 900ms var(--motion-ease-out) both; }
+}
+@keyframes tablero-apa-vuelo {
+  0%, 20% { transform: var(--en-total); }
+  100% { transform: var(--en-grupo); }
+}
+@keyframes tablero-apa-division {
+  0%, 15% { transform: var(--en-total); }
+  40% { transform: translate(calc(var(--desde) * 100% + (var(--orden) - 1) * 4px), 26px) scaleX(var(--ancho)); }
+  55% { transform: translate(calc(var(--desde) * 100% + (var(--orden) - 1) * 4px), calc(var(--fila) * 20px + 6px)) scaleX(var(--ancho)); }
+  100% { transform: translate(0, calc(var(--fila) * 20px + 6px)) scaleX(var(--largo)); }
+}
+@keyframes tablero-apa-aparece {
+  0%, 35% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes tablero-apa-apaga {
+  0%, 15% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+.tablero-apa-demo-repetir { flex: none; }

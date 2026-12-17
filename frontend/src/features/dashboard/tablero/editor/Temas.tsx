@@ -29,6 +29,7 @@ import type { CSSProperties } from "react";
 import { useCapasVigentes } from "../estado/baseVigente";
 import { formatosDisponibles, idDeLaPaletaVigente, idDelFormatoVigente, paletasDisponibles } from "./apariencia/catalogo";
 import { CATALOGO_DE_FORMATOS, CATALOGO_DE_PALETAS } from "./apariencia/fuentes";
+import { DemoDeAnimacion } from "./apariencia/DemoDeAnimacion";
 import { MiniaturaDeFormato } from "./apariencia/MiniaturaDeFormato";
 import { usePreviaDeApariencia } from "./apariencia/usePreviaDeApariencia";
 import "./apariencia/apariencia.css";
@@ -128,6 +129,7 @@ export function Temas({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDel
       <PulsoFieldRow geometryGroup="dashboard/tablero/editor/apariencia" ariaLabel="Apariencia del tablero" role="group">
         <PulsoField label="Animación al comparar" hint={DESCRIPCION_DE_ANIMACION[animacion]} group>
           <Segmentado valor={animacion} opciones={ANIMACIONES_AL_COMPARAR} alCambiar={ponerAnimacion} etiqueta="Animación al comparar" />
+          <DemoDeAnimacion animacion={animacion} />
         </PulsoField>
       </PulsoFieldRow>
       {conDireccion ? <FilaDeColores tablero={tablero} fuente={fuente} /> : null}
