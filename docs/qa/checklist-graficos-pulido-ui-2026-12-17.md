@@ -32,7 +32,18 @@ sombra y botones pegados (menos de 4 px entre cajas con borde o fondo).
 | 13 | Plantillas: el detalle de cada parte iba a la derecha y se partía en escalera ("una por grupo del cuestionario; sin grupos, una por base") | `plantillas/plantillas.css`: nombre y detalle en dos columnas; medido, el detalle arranca en la misma x en las cinco filas | Hecho |
 | 14 | Resumen ejecutivo: el campo "Referencia (%)" quedaba más bajo que "Indicador" | `laminas/mazoResumen/mazoResumen.css` | Hecho |
 
-## Tanda 3 (pendiente)
+## Tanda 3
 
-Diálogo de tipo de lámina (disclosure nativo y doble anillo del ítem activo), viewports 1280x720 y 1024x600,
-animaciones de entrada y salida de paneles.
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 15 | Tipo de lámina: "Medidas del estándar" con el triángulo nativo del navegador, fuera de la tipografía del panel | `laminas/selectores/selectores.css`: chevron que gira al abrir, zona de 24 px | Hecho |
+| 16 | Al abrir el panel, la familia elegida mostraba dos marcos (el anillo del foco separado del borde de la selección) | `selectores.css`: el anillo se pega al borde | Hecho |
+| 17 | La tabla de ranuras decía "13,333 × 7,5" con coma decimal y los valores con punto | `MedidasEstandar.tsx` | Hecho |
+| 18 | Los diálogos Tipo de lámina, Tipo de gráfico, Biblioteca de íconos y la biblioteca de gráficos se montaban de golpe | `selectores.css` y `graficadorPicker.css`: velo que aparece y diálogo que escala desde .97 (gestos de `app/movimiento.css`; con movimiento reducido, solo opacidad). Medido: el diálogo sigue centrado | Hecho |
+| 19 | Tipo de gráfico: la descripción de cada tarjeta se cortaba en un renglón con media tarjeta vacía debajo | `selectores.css`: hasta tres renglones | Hecho |
+| 20 | Buscadores con "…" en el texto de ejemplo ("Buscar lámina…") | Sin cambio: es la convención de los textos de ejemplo de la app (32 campos); la regla de redacción rige para rótulos | Sin cambio, con motivo |
+| 21 | Banda del estudio a 1024 px: "casos en la base limpia" y "Estado del estudio" recortados | Sin cambio aquí: la banda es común a toda la app (hilo de identidad) | Fuera de este frente |
+
+## Tanda 4 (pendiente)
+
+Paneles del inspector a 1024x600, Word y Reglas con teclado.

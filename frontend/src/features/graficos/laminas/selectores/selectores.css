@@ -25,7 +25,8 @@
   grid-template-rows: auto minmax(0, 1fr);
   width: min(1240px, calc(100vw - var(--pulso-space-7)));
   height: min(820px, calc(100vh - var(--pulso-space-7)));
-  transform: translate(-50%, -50%);
+  /* translate y no transform: así el gesto de entrada (escala) no pisa el centrado. */
+  translate: -50% -50%;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
@@ -36,6 +37,22 @@
 
 .pulso-f6-selector:focus-visible {
   outline: none;
+}
+
+/* Entrada con el vocabulario común (app/movimiento.css): el velo aparece y el diálogo se presenta escalando desde .97.
+   Antes se montaba de golpe, el único diálogo grande de Gráficos sin gesto. */
+.pulso-f6-selector-velo {
+  animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) backwards;
+}
+
+.pulso-f6-selector {
+  animation: pulso-mov-escala var(--motion-dur-base) var(--motion-ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-selector {
+    animation-name: pulso-mov-aparece;
+  }
 }
 
 /* W3: la cabecera es CabeceraPanel (kit-cabecera-panel.css): rejilla, título, antetítulo en text-faint, X en la línea
@@ -158,6 +175,12 @@
 .pulso-f6-variante:has(input:focus-visible) {
   outline: var(--pulso-nav-focus-outline-width) solid var(--module-accent);
   outline-offset: var(--pulso-nav-focus-offset);
+}
+
+/* Al abrir el panel el foco cae en la familia elegida: con separación, el anillo del foco y el borde de la selección
+   dibujaban dos marcos. Pegado al borde queda uno solo, más grueso. */
+.pulso-f6-opcion:has(input:focus-visible) {
+  outline-offset: -1px;
 }
 
 /* ---- Galería: tarjetas pares de caja fija ---- */
@@ -294,12 +317,17 @@
   min-width: 0;
 }
 
+/* Hasta tres renglones: en una línea, a 1024 px "Compara un porcentaje descriptivo" se cortaba con la tarjeta medio
+   vacía debajo. El texto entero sigue en el detalle de la derecha. */
 .pulso-f6-tarjeta-meta {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
 }
 
 .pulso-f6-tarjeta-cuerpo {
@@ -568,10 +596,41 @@
   font-size: var(--pulso-type-body-size);
 }
 
+/* El triángulo nativo del plegable no sigue la tipografía ni el color del panel: chevron dibujado con borde, que gira
+   al abrir (mismo trazo que los plegables del editor de formularios). */
 .pulso-f6-medidas summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 24px;
+  list-style: none;
   cursor: pointer;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-f6-medidas summary::-webkit-details-marker {
+  display: none;
+}
+
+.pulso-f6-medidas summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--pulso-text-muted);
+  border-bottom: 1.5px solid var(--pulso-text-muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.pulso-f6-medidas[open] summary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-medidas summary::before {
+    transition: none;
+  }
 }
 
 .pulso-f6-medidas summary:focus-visible {
