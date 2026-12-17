@@ -100,6 +100,14 @@ Atajos del lienzo y Escena grabada a 1024x600.
 
 Revisado sin cambio en la tanda 8: orden de Tab de Diseño (barra, páginas, biblioteca, lienzo); el interruptor de vista previa tiene nombre por `aria-labelledby`. La nota de las tarjetas de cifras en los otros módulos sigue en gris también en las tarjetas de aviso (su regla pesa más que la del tono). La tinta del mapa de calor sigue por APCA, decisión del 27-11.
 
+## Tanda 9
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 27 | Tablero publicado en un teléfono (390 px), radar de Formación con 6 ejes: el dibujo reservaba 160 px y la lista quedaba en 4 filas y media con desplazamiento propio. Ahora la lista muestra sus 6 filas y el dibujo baja hasta 130 px; con más ejes vuelve a desplazarse. | `bloques/bloques.css` | Hecho |
+
+Revisado sin cambio en la tanda 9: Datos, Diseño, Recorridos y Publicación a 1024x600 (sin desbordes ni botones pegados del tablero; los pares juntos son grupos del kit: navegación, segmentados, botón partido de Presentar, zoom del lienzo); las cuatro páginas del tablero publicado a 390 y 768 px. Las barras apiladas que se veían sin llenar en una captura de página entera son un efecto de esa captura: en la vista desplazada se llenan bien. Derivado al kit: el botón de ícono quieto deshabilitado (Subir del primer filtro) usa text-faint #5f6a7b y casi no se distingue del habilitado #474f5b.
+
 ## Verificación
 
 Tipos (`tsc --noEmit`), `make gate-front AREA=dashboard` (5399 pruebas), las suites de los demás módulos que usan las

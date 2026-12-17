@@ -673,7 +673,9 @@ polyline.tb-radar-serie { fill: none; }
 .tb-escala-ley > li.tb-radar-ley-total > i { height: 0; background: none; border-top: 2px dashed var(--tb-texto-suave); vertical-align: middle; }
 /* Bloque angosto: el dibujo arriba, con los nombres de los ejes, y la lista debajo en columnas; ocupa solo lo que mide. */
 @container tbcuerpo (max-width: 560px) {
-  .tb-radar { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 1fr) minmax(64px, max-content); align-items: stretch; }
+  .tb-radar { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(130px, 1fr) minmax(64px, max-content); align-items: stretch; }
+  /* La lista se queda con su alto antes que el dibujo pase de 130 px: con 6 ejes en un teléfono, el dibujo a 160 px
+     dejaba la lista en 4 filas y media con desplazamiento propio. */
   /* La leyenda de muchos grupos con nombres largos va en columnas: en una sola se comía el alto del dibujo. */
   .tb-escala-ley[data-larga="si"]:has(+ .tb-radar) { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); column-gap: 16px; }
   .tb-radar .tb-radar-marco { --tb-radar-holgura: 64px; --tb-radar-aire: 22px; min-height: 0; }
@@ -684,7 +686,7 @@ polyline.tb-radar-serie { fill: none; }
 }
 /* Muy angosto: cada eje lleva su número y el nombre queda en la lista. */
 @container tbcuerpo (max-width: 360px) {
-  .tb-radar .tb-radar-marco { --tb-radar-holgura: 22px; --tb-radar-aire: 22px; }
+  .tb-radar .tb-radar-marco { --tb-radar-holgura: 22px; --tb-radar-aire: 16px; }
   .tb-radar .tb-radar-rot > span { display: none; }
   .tb-radar .tb-radar-rot::before,
   .tb-radar .tb-radar-valores > li::before { content: attr(data-n); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; }
