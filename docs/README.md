@@ -217,6 +217,8 @@ arquitectura canónica.
   la muestra rural por centros poblados del ADR 0158, la población del Censo 2017 y lo que falta.
 - [Checklist de la duración activa con el registro de auditoría](qa/checklist-duracion-activa-auditoria-2026-12-04.md):
   la duración sin pausas y el tiempo por sección para las encuestas de Kobo que llevan la fila `audit`.
+- [Checklist de la interfaz de Recorridos](qa/checklist-recorridos-interfaz-2026-12-17.md):
+  formato del recorrido con estilos, paletas y patrón en el panel del armado, estilo de partida y revisión del guion.
 - [El XLSForm final ignora los overrides en `label::es`](qa/bug-xlsform-final-label-es-sin-overrides.md):
   defecto abierto; el instrumento exportado se contradice con la base de datos.
 - [Prompt del loop de la superficie](qa/prompt-goal-loop-calc-muestra-frontend.md).
