@@ -37,10 +37,10 @@ function conId<T>(op: (doc: Tablero) => { documento: Tablero; valor: T }): T | n
   return r.valor;
 }
 
-export function nuevoRecorrido(datos: DatosParaProponer, listo?: { nombre: string; pasos: readonly Paso[] }): string | null {
+export function nuevoRecorrido(datos: DatosParaProponer, listo?: { nombre: string; pasos: readonly Paso[] }, formato?: { estilo: EstiloRecorrido }): string | null {
   return conId((doc) => {
     const pasos = listo?.pasos ?? [laminaDePartida(doc, "portada", datos)];
-    const { documento, id } = crearRecorrido(doc, { nombre: listo?.nombre, pasos });
+    const { documento, id } = crearRecorrido(doc, { nombre: listo?.nombre, pasos, estilo: formato?.estilo });
     return { documento, valor: id };
   });
 }

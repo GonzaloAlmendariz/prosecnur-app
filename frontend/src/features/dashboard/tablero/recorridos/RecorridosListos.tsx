@@ -2,15 +2,19 @@
  * Nuevo recorrido: la galería de los recorridos listos que el tablero permite armar y el recorrido en blanco. Cada
  * tarjeta lleva su portada en grande, el nombre, cuántas escenas tiene y cuánto dura en la reproducción automática, y
  * la tira de sus primeras láminas reales; cuando hay más de las que caben, la última casilla dice cuántas faltan.
- * La tarjeta entera es el botón, y la flecha junto al nombre lo dice al pasar el puntero.
+ * La tarjeta entera es el botón, y la flecha junto al nombre lo dice al pasar el puntero. Sobre la galería, el estilo con
+ * que nace el recorrido (`FormatoDePartida`): las tarjetas se dibujan en él.
  */
+
+import { useState } from "react";
 
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
 import { ArrowRight, ChevronLeft, Layers, MapPin, Plus, Presentation, FilePlus2, type LucideIcon } from "../../../../vendor/lucide-react";
 import { PATRON_DE_PARTIDA } from "../modelo/operacionesDeRecorridos";
-import type { Recorrido } from "../modelo/tipos";
+import type { EstiloRecorrido, Recorrido } from "../modelo/tipos";
+import { FormatoDePartida } from "./FormatoDePartida";
 import type { ClaveDeListo, RecorridoListo } from "./laminasDePartida";
 import { LaminaConCifras } from "./LaminaConCifras";
 import { resumenDelRecorrido } from "./resumenDelRecorrido";
@@ -20,12 +24,15 @@ const ICONOS: Record<ClaveDeListo, LucideIcon> = { resumen: Presentation, seccio
 /** Casillas de la tira: dos renglones de tres. */
 const MINIS = 6;
 
-function comoRecorrido(listo: RecorridoListo): Recorrido {
-  return { id: `listo-${listo.clave}`, nombre: listo.nombre, estilo: "editorial", patron: PATRON_DE_PARTIDA, publicar: true, graficos: [], pasos: listo.pasos };
+function comoRecorrido(listo: RecorridoListo, estilo: EstiloRecorrido): Recorrido {
+  return { id: `listo-${listo.clave}`, nombre: listo.nombre, estilo, patron: PATRON_DE_PARTIDA, publicar: true, graficos: [], pasos: listo.pasos };
 }
 
-function TarjetaDeListo({ listo, alElegir }: { listo: RecorridoListo; alElegir: () => void }) {
-  const r = comoRecorrido(listo);
+/** Lo que el recorrido nuevo toma de la galería además de sus escenas. */
+export type FormatoNuevo = { estilo: EstiloRecorrido };
+
+function TarjetaDeListo({ listo, estilo, alElegir }: { listo: RecorridoListo; estilo: EstiloRecorrido; alElegir: () => void }) {
+  const r = comoRecorrido(listo, estilo);
   const Icono = ICONOS[listo.clave];
   // Con más escenas que casillas, la última casilla es la cuenta de las que no se ven.
   const sobran = listo.pasos.length > MINIS;
@@ -57,13 +64,15 @@ function TarjetaDeListo({ listo, alElegir }: { listo: RecorridoListo; alElegir: 
 
 export type RecorridosListosProps = {
   listos: readonly RecorridoListo[];
-  alElegir: (listo: RecorridoListo) => void;
-  alBlanco: () => void;
+  alElegir: (listo: RecorridoListo, formato: FormatoNuevo) => void;
+  alBlanco: (formato: FormatoNuevo) => void;
   /** Con recorridos ya creados: vuelve al último abierto. */
   alVolver?: () => void;
 };
 
 export function RecorridosListos({ listos, alElegir, alBlanco, alVolver }: RecorridosListosProps) {
+  const [estilo, setEstilo] = useState<EstiloRecorrido>("editorial");
+  const muestra = listos[0] ? comoRecorrido(listos[0], estilo) : null;
   return (
     <Panel
       className="tablero-rec-listos"
@@ -75,6 +84,7 @@ export function RecorridosListos({ listos, alElegir, alBlanco, alVolver }: Recor
         </PulsoButton>
       ) : undefined}
     >
+      {muestra ? <FormatoDePartida muestra={muestra} estilo={estilo} alCambiar={setEstilo} /> : null}
       <ul
         className="tablero-rec-listos-lista"
         data-qa-geometry-group="tablero/recorridos-listos"
@@ -82,7 +92,7 @@ export function RecorridosListos({ listos, alElegir, alBlanco, alVolver }: Recor
         data-qa-geometry-capacity="owned"
       >
         {listos.map((l) => (
-          <TarjetaDeListo key={l.clave} listo={l} alElegir={() => alElegir(l)} />
+          <TarjetaDeListo key={l.clave} listo={l} estilo={estilo} alElegir={() => alElegir(l, { estilo })} />
         ))}
         {/* Junto a los listos y del mismo tamaño (auditoría estética D11): una opción más, no una fila aparte. */}
         <TarjetaAccionable as="li" className="tablero-rec-listo tablero-rec-blanco" data-qa-geometry-member>
@@ -96,7 +106,7 @@ export function RecorridosListos({ listos, alElegir, alBlanco, alVolver }: Recor
           <span className="tablero-rec-listo-pie">
             <span className="tablero-rec-listo-nombre">
               <FilePlus2 size={16} aria-hidden="true" />
-              <AccionPrincipal onClick={alBlanco}>Recorrido en blanco</AccionPrincipal>
+              <AccionPrincipal onClick={() => alBlanco({ estilo })}>Recorrido en blanco</AccionPrincipal>
               <ArrowRight className="tablero-rec-listo-flecha" size={16} aria-hidden="true" />
             </span>
             <span className="tablero-rec-listo-cuenta">Empieza con una portada</span>
