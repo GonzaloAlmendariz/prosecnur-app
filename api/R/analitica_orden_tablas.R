@@ -38,16 +38,28 @@
 #' @param n conteo por opción, alineado con `etiquetas`.
 #' @param orden `"desc"` o `"asc"`.
 #' @param multiple `TRUE` si la variable es de opción múltiple.
+#' @param etiquetas_instrumento rótulos de la lista completa del instrumento, para
+#'   decidir la dicotomía aunque no se hayan observado todas las opciones.
 #' @return índices de `etiquetas` en el orden en que se escriben.
 #' @noRd
-.orden_por_frecuencia_idx <- function(etiquetas, n, orden = "desc", multiple = FALSE) {
+.orden_por_frecuencia_idx <- function(etiquetas, n, orden = "desc", multiple = FALSE,
+                                     etiquetas_instrumento = NULL) {
   etiquetas <- as.character(etiquetas)
   etiquetas[is.na(etiquetas)] <- ""
   idx <- seq_along(etiquetas)
   if (!length(idx)) return(idx)
   residual <- .graficos_no_sustantivos_rotulo(trimws(etiquetas), residuales = TRUE)
   sustantivas <- idx[!residual]
-  if (isTRUE(multiple) || length(sustantivas) > 2L) {
+  # La dicotomía se decide con la lista completa del instrumento: si solo se
+  # observaron dos opciones de una lista de tres o más, sigue siendo nominal.
+  n_sustantivas <- length(sustantivas)
+  lista <- as.character(etiquetas_instrumento %||% character(0))
+  lista <- trimws(lista[!is.na(lista)])
+  lista <- lista[nzchar(lista)]
+  if (length(lista)) {
+    n_sustantivas <- max(n_sustantivas, sum(!.graficos_no_sustantivos_rotulo(lista, residuales = TRUE)))
+  }
+  if (isTRUE(multiple) || n_sustantivas > 2L) {
     v <- suppressWarnings(as.numeric(n))[sustantivas]
     v[!is.finite(v)] <- 0
     sustantivas <- sustantivas[order(if (identical(orden, "asc")) v else -v, sustantivas)]

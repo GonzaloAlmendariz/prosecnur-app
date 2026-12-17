@@ -1336,9 +1336,11 @@ mk_styles_spss <- function() {
 
 #' Filas de una tabla de Frecuencias (sin el Total) en el orden por frecuencia.
 #' @noRd
-.freq_ordenar_cuerpo <- function(body0, orden = "desc", multiple = FALSE) {
+.freq_ordenar_cuerpo <- function(body0, orden = "desc", multiple = FALSE,
+                                 etiquetas_instrumento = NULL) {
   if (!nrow(body0) || !"n" %in% names(body0)) return(body0)
-  body0[.orden_por_frecuencia_idx(body0$Opciones, body0$n, orden, multiple = multiple), , drop = FALSE]
+  body0[.orden_por_frecuencia_idx(body0$Opciones, body0$n, orden, multiple = multiple,
+    etiquetas_instrumento = etiquetas_instrumento), , drop = FALSE]
 }
 
 #' Tabla categórica que se escribe: opciones, `n`, `pct` (proporción 0 a 1) y la fila Total.
@@ -1372,7 +1374,13 @@ mk_styles_spss <- function() {
         tryCatch(.freq_deteccion_variable(data, var, survey, sm_vars_force, orders_list)$tipo, error = function(e) ""),
         "sm"
       )
-      body0 <- .freq_ordenar_cuerpo(body0, orden, multiple = multiple)
+      body0 <- .freq_ordenar_cuerpo(
+        body0, orden, multiple = multiple,
+        etiquetas_instrumento = tryCatch(
+          as.character(orders_list[[var]][["labels"]]),
+          error = function(e) NULL
+        )
+      )
     }
     tab <- dplyr::bind_rows(body0, total0)
   }

@@ -56,3 +56,25 @@ test_that("Cruces ordena las filas con la misma regla; una escala conserva su or
   escala <- .cruces_tabla_ordenar(cats, data, "color", "so", survey, "desc", "colores", NULL)
   expect_equal(escala$opciones, cats$opciones)
 })
+
+test_that("una lista de tres opciones con dos observadas se sigue ordenando por frecuencia", {
+  idx <- .orden_por_frecuencia_idx(c("Rojo", "Azul"), c(2, 8), "desc",
+    etiquetas_instrumento = c("Rojo", "Azul", "Verde"))
+  expect_equal(idx, c(2L, 1L))
+  expect_equal(.orden_por_frecuencia_idx(c("Rojo", "Azul"), c(2, 8), "desc"), c(1L, 2L))
+  data <- data.frame(color = c(rep("1", 2), rep("2", 8)), stringsAsFactors = FALSE)
+  survey <- data.frame(name = "color", type = "select_one colores", label = "Color", stringsAsFactors = FALSE)
+  orders_list <- list(color = list(names = c("1", "2", "3"), labels = c("Rojo", "Azul", "Verde")))
+  tab <- .freq_tabla_archivo(data, "color", survey = survey, orders_list = orders_list,
+    mostrar_todo = FALSE, orden = "desc")
+  expect_equal(tab$Opciones, c("Azul", "Rojo", "Total"))
+})
+
+test_that("Cruces decide la dicotomía con la lista del instrumento", {
+  data <- data.frame(color = c(rep("1", 2), rep("2", 8)), stringsAsFactors = FALSE)
+  survey <- data.frame(name = "color", type = "select_one colores", label = "Color", stringsAsFactors = FALSE)
+  cats <- list(codes_row = c("1", "2"), opciones = c("Rojo", "Azul"),
+               lista_instrumento = c("Rojo", "Azul", "Verde"))
+  out <- .cruces_tabla_ordenar(cats, data, "color", "so", survey, "desc", character(0), NULL)
+  expect_equal(out$opciones, c("Azul", "Rojo"))
+})

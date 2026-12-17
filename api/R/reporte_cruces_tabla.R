@@ -89,7 +89,8 @@
       opciones <- opciones[!to_drop]
     }
   }
-  list(opciones = opciones, codes_row = codes_row, omitidas = omitidas)
+  list(opciones = opciones, codes_row = codes_row, omitidas = omitidas,
+       lista_instrumento = cats_var$labels)
 }
 
 # Orden de las filas por frecuencia marginal: solo nominales y con orden desc/asc (Otros y NS/NR al final, Sí/No
@@ -104,7 +105,8 @@
                             mask = rep(TRUE, nrow(data)), weight_col = weight_col)
   # La regla de Gráficos (.orden_por_frecuencia_idx): residuales al final, Sí/No en su orden; los empates
   # conservan el orden original de get_categorias.
-  ord_idx <- .orden_por_frecuencia_idx(cats$opciones, marg, orden, multiple = !identical(tp, "so"))
+  ord_idx <- .orden_por_frecuencia_idx(cats$opciones, marg, orden, multiple = !identical(tp, "so"),
+                                       etiquetas_instrumento = cats$lista_instrumento)
   cats$codes_row <- codes_row[ord_idx]
   cats$opciones <- cats$opciones[ord_idx]
   cats
