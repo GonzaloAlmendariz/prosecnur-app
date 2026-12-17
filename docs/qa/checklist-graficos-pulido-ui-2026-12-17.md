@@ -70,6 +70,16 @@ sombra y botones pegados (menos de 4 px entre cajas con borde o fondo).
 | 31 | Barrido de clases con la misma regla suelta en dos hojas de Gráficos (24 clases): la caja de las familias del diálogo de tipo (`pulso-f6-opcion`) se aplicaba también al texto de las opciones del select del inspector, con 12 px de sangría, borde y cursor de mano | `laminas/selectores/selectores.css` (sólo `label`). Comprobado: el contrato de tarjetas accionables bajó su hallazgo en `AjusteRegistro.tsx` de 1 a 0 (línea base ajustada) y con un elemento de prueba la sangría del disparador mide 0 px | Hecho |
 | 32 | Las otras clases repetidas (`pulso-f6-filas`, `pulso-f6-publicos`, `pulso-f6-regla`, hojas del banco de trabajo) | Sin cambio: repiten propiedades compatibles (lista sin viñetas, separación) o son la misma superficie en dos hojas | Sin cambio, con motivo |
 
-## Tanda 6 (pendiente)
+## Tanda 6
 
-Estados vacíos y de error de las pestañas; barras, escalas y comparar en el inspector.
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 33 | Proyecto sin formulario ni respuestas: Gráficos muestra un vacío con causa y "Ir a Carga" | Recorrido con un proyecto en blanco | Sin cambio, verificado |
+| 34 | Plan vaciado: "Cerrar todo" seguía en la Estructura, gris y sin nada que plegar | `laminas/EstructuraInforme.tsx` | Hecho |
+| 35 | Lienzo vacío: la tercera acción ("Armar el resumen ejecutivo") bajaba sola a un segundo renglón, y el texto hablaba de "un plan sugerido" cuando el botón dice "Elegir una plantilla" | `laminas/laminasWorkbench.css`, `laminas/LaminasWorkbench.tsx`, `vistaGeneral/VistaGeneral.tsx` | Hecho |
+| 36 | Word sin láminas: "A4, unas 3 páginas y 0 gráficos" | `word/PestanaWord.tsx`: "y sin gráficos" | Hecho |
+| 37 | CI: aviso de seguridad de Vite que rompía la auditoría de todos los PR | `frontend/package.json` y lock: Vite 6.4.6 (mismo cambio que el PR 156) | Hecho |
+
+## Tanda 7 (pendiente)
+
+Barras, escalas y comparar en el inspector; 1280x720.

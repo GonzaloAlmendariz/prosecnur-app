@@ -140,9 +140,12 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
             onKeyDown={(e) => { if (e.key === "Escape") setConsulta(""); }}
           />
         </label>
-        <PulsoButton variant="ghost" size="sm" onClick={() => fijarCerrados(todoCerrado ? [] : plegables)} disabled={!plegables.length}>
-          {todoCerrado ? "Abrir todo" : "Cerrar todo"}
-        </PulsoButton>
+        {/* Sin láminas no hay nada que plegar: el botón no se muestra (antes quedaba gris junto al vacío). */}
+        {estructura.laminas.length > 0 && (
+          <PulsoButton variant="ghost" size="sm" onClick={() => fijarCerrados(todoCerrado ? [] : plegables)} disabled={!plegables.length}>
+            {todoCerrado ? "Abrir todo" : "Cerrar todo"}
+          </PulsoButton>
+        )}
       </div>
       {acciones}
       <nav ref={cuerpoRef} className="pulso-f6-estructura-cuerpo" aria-label="Láminas del informe" data-qa-scroll-owner="estructura">
