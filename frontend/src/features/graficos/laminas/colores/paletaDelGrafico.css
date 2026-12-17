@@ -24,6 +24,8 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pulso-text);
+  /* Tamaño de cuerpo: heredaba 16 px y quedaba más grande que el rótulo "Colores" de su sección. */
+  font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -82,7 +84,8 @@
   padding: 0;
   list-style: none;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
+  /* Leyenda bajo el nombre de la escala: un paso menos que él. */
+  font-size: var(--pulso-type-caption-size);
 }
 
 .pulso-pg-leyenda li {

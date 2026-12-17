@@ -80,6 +80,9 @@ sombra y botones pegados (menos de 4 px entre cajas con borde o fondo).
 | 36 | Word sin láminas: "A4, unas 3 páginas y 0 gráficos" | `word/PestanaWord.tsx`: "y sin gráficos" | Hecho |
 | 37 | CI: aviso de seguridad de Vite que rompía la auditoría de todos los PR | `frontend/package.json` y lock: Vite 6.4.6 (mismo cambio que el PR 156) | Hecho |
 
-## Tanda 7 (pendiente)
+## Tanda 7
 
-Barras, escalas y comparar en el inspector; 1280x720.
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 38 | Multiapiladas, Colores: el nombre de la escala heredaba 16 px y quedaba más grande que el rótulo de su sección; la leyenda iba al mismo tamaño que ese nombre | `laminas/colores/paletaDelGrafico.css`: nombre en tamaño de cuerpo (ahora cabe entero "Totalmente en desacuerdo a Totalmente de acuerdo"), leyenda un paso menor | Hecho |
+| 39 | Barrido a 1280x720 de las seis pestañas: sin controles sin nombre ni botones con sombra; "Estructura" en la barra queda solo con ícono por diseño a ese ancho; las zonas chicas son las de la maqueta (antetítulo, pie) y el enlace estirado de las cifras, que ya cubre la cifra entera | Recorrido | Sin cambio, con motivo |
