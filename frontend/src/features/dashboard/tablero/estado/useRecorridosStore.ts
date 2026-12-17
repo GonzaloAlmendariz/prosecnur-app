@@ -47,7 +47,16 @@ export type ModoDeGaleria = "cambiar" | "nueva";
 /** Grupos del panel de la escena (prototipo, `armar.js`): los cinco primeros abren de partida. */
 export const GRUPOS_DEL_PANEL = ["encuadre", "composicion", "texto", "elementos", "estado", "movimiento", "nota"] as const;
 export type GrupoDelPanel = (typeof GRUPOS_DEL_PANEL)[number];
-const ABIERTOS_DE_PARTIDA: Readonly<Record<GrupoDelPanel, boolean>> = {
+/** Grupos del formato del recorrido (`recorridos/PanelDelFormato.tsx`): abren todos de partida. */
+export const GRUPOS_DEL_FORMATO = ["estilo", "paleta", "patron", "revision"] as const;
+export type GrupoDelFormato = (typeof GRUPOS_DEL_FORMATO)[number];
+/** Cualquier grupo plegable del panel de la derecha, de la escena o del formato. */
+export type GrupoPlegable = GrupoDelPanel | GrupoDelFormato;
+const ABIERTOS_DE_PARTIDA: Readonly<Record<GrupoPlegable, boolean>> = {
+  estilo: true,
+  paleta: true,
+  patron: true,
+  revision: true,
   encuadre: true,
   composicion: true,
   texto: true,
@@ -84,13 +93,13 @@ type RecorridosState = {
   /** Se exploraba el tablero desde una lámina: la barra "Volver a la lámina" lo dice. */
   explorando: Exploracion | null;
   /** Grupos abiertos del panel de la escena; se conservan al pasar de una escena a otra. */
-  gruposAbiertos: Record<GrupoDelPanel, boolean>;
+  gruposAbiertos: Record<GrupoPlegable, boolean>;
   eleccion: EleccionEnEscena | null;
   borrador: Borrador | null;
   pedidoDeVistaGeneral: PedidoDeVistaGeneral | null;
   /** Escena cuyo titular no cabe en dos líneas ni con el escalón menor (lo mide el escenario). */
   titularLargo: string | null;
-  alternarGrupo: (grupo: GrupoDelPanel, abierto?: boolean) => void;
+  alternarGrupo: (grupo: GrupoPlegable, abierto?: boolean) => void;
   elegirEnEscena: (eleccion: EleccionEnEscena | null) => void;
   escribirBorrador: (borrador: Borrador | null) => void;
   pedirVistaGeneral: (pedido: PedidoDeVistaGeneral | null) => void;

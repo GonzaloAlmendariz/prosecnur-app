@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { contextoDelArmado, fuenteDelArmado, RECORRIDO_DEL_ARMADO, TABLERO_DEL_ARMADO, variablesDelArmado } from "../arnes/armadoDelArnes";
 import { escenasDelRecorrido } from "../escenas/entradas";
-import { useRecorridosStore } from "../estado/useRecorridosStore";
+import { GRUPOS_DEL_PANEL, useRecorridosStore } from "../estado/useRecorridosStore";
 import { useTableroStore } from "../estado/useTableroStore";
 import type { Escena, Tablero } from "../modelo/tipos";
 import { escenaNueva, quitarEscena } from "./accionesDeEscenas";
@@ -259,14 +259,36 @@ describe("vista de armado", () => {
   it("panel: un grupo plegado dice su resumen y el botón de la cabecera pliega y despliega todos", () => {
     montar();
     act(() => boton("Plegar los grupos").click());
-    expect(Object.values(useRecorridosStore.getState().gruposAbiertos).some(Boolean)).toBe(false);
+    // El botón pliega los grupos de la escena; los del formato del recorrido no son suyos.
+    const deLaEscena = () => GRUPOS_DEL_PANEL.map((g) => useRecorridosStore.getState().gruposAbiertos[g]);
+    expect(deLaEscena().some(Boolean)).toBe(false);
     const resumenes = Object.fromEntries([...host.querySelectorAll(".tablero-arm-grupo")].map((g) => [g.getAttribute("data-grupo"), g.querySelector(".tablero-insp-sec-res")?.textContent ?? null]));
     expect(resumenes.composicion).toBe("Lado a lado");
     expect(resumenes.texto).toBe(escenaActual().titular.trim() || "Sin titular");
     expect(resumenes.nota).toBe(escenaActual().nota.trim() ? "Con nota" : "Sin nota");
     expect(Object.values(resumenes).every((x) => typeof x === "string" && x.length > 0)).toBe(true);
     act(() => boton("Desplegar los grupos").click());
-    expect(Object.values(useRecorridosStore.getState().gruposAbiertos).every(Boolean)).toBe(true);
+    expect(deLaEscena().every(Boolean)).toBe(true);
+  });
+
+  it("formato: el panel de la derecha pasa a Formato, mirar un estilo lo dibuja sin guardarlo y elegirlo lo guarda", () => {
+    montar();
+    act(() => boton("Formato").click());
+    expect(host.querySelector('[aria-label="Formato del recorrido"]')).not.toBeNull();
+    expect([...host.querySelectorAll(".tablero-arm-panel .tablero-insp-sec-tit")].map((x) => x.textContent)).toEqual(["Estilo", "Patrón de escena"]);
+    const marco = () => host.querySelector(".tablero-arm-escenario .tb-esc-marco")?.getAttribute("data-estilo") ?? host.querySelector(".tablero-arm-escenario [data-estilo]")?.getAttribute("data-estilo");
+    expect(marco()).toBe("editorial");
+    const sala = host.querySelector<HTMLInputElement>('.tablero-rec-formato-radio[value="sala"]');
+    if (!sala) throw new Error("falta el estilo de sala");
+    act(() => sala.closest("label")?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
+    act(() => sala.focus());
+    expect(marco()).toBe("sala");
+    expect(host.querySelector(".tablero-arm-formato-estado")?.textContent).toBe("Vista previaOscuro de sala");
+    expect(documento().recorridos[0].estilo).toBe("editorial");
+    act(() => sala.click());
+    expect(documento().recorridos[0].estilo).toBe("sala");
+    act(() => host.querySelector<HTMLButtonElement>(".tablero-arm-panel-seg > button")?.click());
+    expect(host.querySelector(".tablero-arm-panel .tablero-insp-sec-tit")?.textContent).toBe("Encuadre");
   });
 
   it("sin documento, sin recorrido o con la escena ya borrada no revienta: espera sin dibujar", () => {

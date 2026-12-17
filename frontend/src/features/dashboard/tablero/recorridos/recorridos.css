@@ -31,41 +31,114 @@
 }
 
 /* Estilo: cada opción con la portada del recorrido en ese estilo. */
-.tablero-rec-estilos {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
+/* Galería de estilos del formato del recorrido (`SelectorDeEstilo.tsx`): tarjetas de dos en fondo, cada una con la
+   escena elegida dibujada en su estilo, el nombre y para qué sirve. El radio nativo va dentro, oculto: la tarjeta
+   entera se pulsa y el foco se ve en ella. */
+.tablero-rec-galeria {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
   min-width: 0;
+  margin: 0;
+  padding: 0 0 var(--pulso-space-2);
+  border: 0;
 }
 
-.tablero-rec-estilos-rot {
-  flex: none;
+.tablero-rec-galeria-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-galeria-tono {
+  margin: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
 }
 
-.tablero-rec-estilo {
-  display: inline-flex;
-  align-items: center;
+.tablero-rec-galeria-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--pulso-space-2);
-  white-space: nowrap;
 }
 
-.tablero-rec-estilo-mini {
+.tablero-rec-formato {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 6px var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  cursor: pointer;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-rec-formato.is-elegido {
+  border-color: var(--pulso-primary);
+  background: var(--pulso-primary-soft);
+}
+
+.tablero-rec-formato:has(.tablero-rec-formato-radio:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tablero-rec-formato:not(.is-elegido):hover {
+    border-color: var(--pulso-border-strong);
+    background: var(--pulso-surface-2);
+  }
+}
+
+.tablero-rec-formato-radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tablero-rec-formato-mini {
   display: block;
-  flex: none;
-  width: 40px;
+  overflow: hidden;
   border-radius: 4px;
   box-shadow: 0 0 0 1px var(--pulso-border);
+  pointer-events: none;
 }
 
-.tablero-rec-estilo-mini .tb-lam-marco {
+.tablero-rec-formato-mini .tb-lam-marco {
   border-radius: 4px;
 }
 
-.tablero-rec-estilo b {
-  font-weight: inherit;
+.tablero-rec-formato-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  padding-inline: 2px;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+}
+
+.tablero-rec-formato-nombre > svg {
+  flex: none;
+  color: var(--pulso-primary);
+}
+
+.tablero-rec-formato-uso {
+  padding-inline: 2px;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
 }
 
 .tablero-rec-panel-nota {
@@ -269,41 +342,19 @@
 }
 
 /* Patrón de lámina: panel desplegable bajo su botón (prototipo, `.tb-rec-patron`). */
-.tablero-rec-patron {
-  position: relative;
-  display: inline-flex;
-}
-
-.tablero-rec-patron-panel {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + var(--pulso-space-2));
-  right: 0;
-  width: 360px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--pulso-radius-card, 14px);
-  background: var(--pulso-surface);
-  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-popover);
-  transform-origin: top right;
-  animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out);
-}
-
-/* La cabecera es la del kit (CabeceraPanel): título y X a 16 px del borde, con su filete. */
 .tablero-rec-patron-cuerpo {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+  padding-bottom: var(--pulso-space-3);
 }
 
-.tablero-rec-patron-panel .is-ancho {
+.tablero-rec-patron-cuerpo .is-ancho {
   display: flex;
   width: 100%;
 }
 
-.tablero-rec-patron-panel .is-ancho > * {
+.tablero-rec-patron-cuerpo .is-ancho > * {
   flex: 1 1 0;
 }
 
@@ -375,7 +426,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tablero-rec-patron-panel,
+  .tablero-rec-formato {
+    transition: none;
+  }
+
   .tablero-rec-explorando {
     animation: none;
   }

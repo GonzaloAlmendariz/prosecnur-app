@@ -1,5 +1,5 @@
 /**
- * Panel de la escena, a la derecha del escenario (prototipo aprobado, `armar.js`, `pintarPanel`): la cabecera con
+ * Panel de la escena, a la derecha del escenario (una de las dos vistas de `InspectorDelArmado`) (prototipo aprobado, `armar.js`, `pintarPanel`): la cabecera con
  * el número y el tipo de escena, los avisos (lo que el motor rechazaría de la escena tal como llegó y los de la
  * revisión contra la base) y los grupos en este orden: Encuadre, Composición, Texto, Elementos, Estado, Movimiento
  * y Nota del expositor. Desplaza por dentro cuando no cabe.
@@ -43,7 +43,7 @@ export function PanelDeEscena() {
   };
   const Plegar = algunoAbierto ? ChevronsDownUp : ChevronsUpDown;
   return (
-    <aside className="tablero-arm-panel" aria-label={`Escena ${a.indice + 1}`}>
+    <div className="tablero-arm-panel-vista" id="tablero-arm-escena" role="region" aria-label={`Escena ${a.indice + 1}`}>
       <header className="tablero-arm-panel-cab">
         <span className="tablero-arm-panel-nombre">
           <small>{`Escena ${a.indice + 1}`}</small>
@@ -72,6 +72,6 @@ export function PanelDeEscena() {
         <GrupoMovimiento />
         <GrupoNota />
       </div>
-    </aside>
+    </div>
   );
 }
