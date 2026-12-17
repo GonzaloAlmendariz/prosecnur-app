@@ -581,19 +581,20 @@ export default function TableroModulo() {
         puedeRehacer,
         onDeshacer: () => useTableroStore.getState().deshacer(),
         onRehacer: () => useTableroStore.getState().rehacer(),
-        // Grabar escena (K4): la vista actual, en Diseño o en Vista previa, pasa a ser una escena de un recorrido.
-        herramientas: seccion === "diseno" && pagina ? (
-          <HerramientasDeDiseno
+        // Biblioteca al editar; el ancho de pantalla en la Vista previa.
+        herramientas: seccion === "diseno" && pagina ? <HerramientasDeDiseno vistaPrevia={vistaPrevia} /> : undefined,
+        // El modo de la sección, en el extremo derecho. En Diseño, Vista previa y la puerta a Recorridos (grabar escena,
+        // presentar, abrir un recorrido): lo que es de Recorridos sale por esa sola puerta.
+        modo: seccion === "diseno" && pagina ? (
+          <ModoDeDiseno
             pagina={pagina}
             vistaPrevia={vistaPrevia}
+            onVistaPrevia={alcance.ponerVistaPrevia}
             filtro={filtro}
             foco={!vistaPrevia && seleccion.length === 1 ? seleccion[0] : vistaPrevia ? foco : null}
+            bloques={vistaPrevia ? (foco ? [foco] : []) : seleccion}
             vista={vistaDeLaMiniatura}
           />
-        ) : undefined,
-        // El modo de la sección, en el extremo derecho: Presentar queda en el mismo sitio en Diseño y en Recorridos.
-        modo: seccion === "diseno" && pagina ? (
-          <ModoDeDiseno vistaPrevia={vistaPrevia} onVistaPrevia={alcance.ponerVistaPrevia} bloques={vistaPrevia ? (foco ? [foco] : []) : seleccion} />
         ) : seccion === "recorridos" && documento?.paginas.length ? (
           <HerramientasDeRecorridos />
         ) : seccion === "publicacion" && documento ? (

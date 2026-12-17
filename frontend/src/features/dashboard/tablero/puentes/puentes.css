@@ -1,0 +1,20 @@
+/* Puertas entre el tablero y sus recorridos (integración sin fusión, 2026-12-17). Un botón del kit con la flecha que
+ * dice que abre un menú. */
+.tablero-puente {
+  gap: var(--pulso-space-1);
+}
+
+.tablero-puente-flecha {
+  color: var(--pulso-text-soft);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-puente[aria-expanded="true"] .tablero-puente-flecha {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-puente-flecha {
+    transition: none;
+  }
+}
