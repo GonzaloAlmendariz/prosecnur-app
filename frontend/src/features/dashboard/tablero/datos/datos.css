@@ -1041,6 +1041,13 @@ input.tablero-datos-rotulo.is-sugerido {
 
 .tablero-datos-chica-categorias > li > .tablero-datos-categoria-nombre {
   font-size: var(--pulso-type-body-size);
+  /* En una tarjeta de base pequeña la categoría se lee entera, como en las tarjetas por categoría: a 1024 px "Prefiero no
+     responder" quedaba en "Prefiero no resp..." en una columna de unos 100 px. */
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 /* El interruptor de "En el tablero" no lleva etiqueta al lado: su zona de clic cubre la celda (96 por 38 px) sin cambiar

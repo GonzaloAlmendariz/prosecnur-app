@@ -885,6 +885,20 @@
   font-weight: var(--pulso-weight-medium);
 }
 
+/* Una cifra destacada sola en "Gráfico a todo el ancho" va al centro de su lugar, con la pregunta encima también al centro
+   (escenario.css): pegada a la izquierda dejaba vacíos dos tercios de la lámina. El ajuste de la escena ya la lleva a su escala. */
+.tb-lam .tb-lam-slot.is-grafico .tb-bloque[data-tipo="hallazgo"] {
+  text-align: center;
+}
+
+.tb-lam .tb-lam-slot.is-grafico .tb-bloque[data-tipo="hallazgo"] .tb-hallazgo {
+  align-self: center;
+}
+
+.tb-lam .tb-lam-slot.is-grafico .tb-bloque[data-tipo="hallazgo"] .tb-hallazgo:not(.is-en-linea) {
+  align-items: center;
+}
+
 .tb-lam .tb-lam-slot.is-cita .tb-hallazgo-cifra {
   color: var(--lam-acento);
 }

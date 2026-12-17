@@ -32,3 +32,16 @@ sobre las nueve vistas; recorrido con Tab para el foco visible; `ui-quick-check`
 Revisado sin cambio: foco visible con Tab en Diseño, Filtros, Recorridos y Paquete (las tarjetas pintan el foco en la
 tarjeta); marca de escenas con zona de clic de 24 px; barra de Presentar (los huecos son la cuenta de respuestas y el
 lugar compartido de "Volver al guion" y "Retomar", fijos a propósito); tablero publicado en sus cuatro páginas.
+
+## Tanda 2
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 12 | Paquete de un tablero con una página vacía decía "Tablero sin páginas"; ahora "Tablero sin bloques" cuando ya hay páginas. | `publicacion/PestanaPaquete.tsx` | Hecho |
+| 13 | "Escena grabada" solo se cerraba con Esc si el foco estaba dentro de la tarjeta; ahora también desde el botón "Grabar escena" que la abrió. | `recorridos/EscenaGrabada.tsx` | Hecho |
+| 14 | Cifras y bases a 1024 px: en las tarjetas de base pequeña por pregunta la categoría se cortaba ("Prefiero no resp..."), mientras en las tarjetas por categoría partía en líneas. Ahora parte en líneas en las dos. | `datos/datos.css` | Hecho |
+| 15 | Presentar, escena "Gráfico a todo el ancho" con una cifra destacada: la cifra quedaba pegada a la izquierda de un lugar de 966 px. Ahora va al centro, con su pregunta encima también al centro. | `vista/laminas.css`, `escenas/escenario.css` | Hecho |
+
+Revisado sin cambio: Datos, Diseño, Recorridos y Publicación a 1024x600; sala de Presentar a 1024x600 en sus 8 escenas,
+la rejilla y los atajos; guion angosto con dos renglones reservados para el titular (decisión previa, C2). El visor
+publicado queda en 399.4 kB comprimido, bajo el tope de 400 kB.
