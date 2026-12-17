@@ -75,6 +75,7 @@ teléfono y Leer sin hallazgos de axe. El visor sigue en 399.4 kB comprimido.
 | # | Hallazgo | Dónde vive | Estado |
 |---|---|---|---|
 | 21 | Mapa, foco con teclado en el área más oscura (Arequipa, 49.2 %): el contorno oscuro de realce casi no se veía sobre el relleno del tramo más alto. Ahora lleva un halo de la superficie a cada lado y se distingue sobre cualquier tramo. | `bloques/bloques.css` | Hecho |
+| 22 | Recorrido publicado en un teléfono (390 px): la barra de Presentar desplaza de lado y "Terminar la presentación" quedaba fuera de la vista, a 128 px de desplazamiento; en un teléfono no hay Esc para salir. Ahora queda fija al final de la barra, con un fundido delante. | `vista/sala.css` | Hecho |
 
 Revisado sin cambio: orden de Tab del tablero publicado a 1440 y 390 px (Buscar, Pantalla completa, pestañas, recorrido,
 Filtros, Foco y Presentar de cada bloque, áreas del mapa); todas las paradas con foco visible. El visor queda en
