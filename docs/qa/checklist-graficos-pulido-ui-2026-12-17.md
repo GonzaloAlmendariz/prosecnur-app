@@ -60,6 +60,16 @@ sombra y botones pegados (menos de 4 px entre cajas con borde o fondo).
 | 26 | Texto narrativo: "Párrafo de 2-4 líneas" | `api/R/graficos_metadata.R`: "2 a 4 líneas" | Hecho |
 | 27 | Aspecto: "Invertir" pegado (6 px) al segmentado de Orden | `laminas/ordenCategorias.css` | Hecho |
 
-## Tanda 5 (pendiente)
+## Tanda 5
 
-Resto de tipos de gráfico en el inspector (barras, escalas, comparar), estados vacíos y de error.
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 28 | Fortalezas y alertas, "Regla de preguntas": una barra sólida tapaba la opción elegida. La clase `pulso-f6-regla-tipos` era también la del plegable de Reglas, cuyo filete y relleno corrían los botones 8 px bajo el indicador; además el indicador era el sólido del kit y las demás opciones tenían relieve de botón y texto centrado | `estiloInforme/estiloInforme.css` (regla sólo para `details`), `laminas/reglaPreguntas/reglaPreguntas.css` (indicador suave, filas a la izquierda), `filasPlanas.css` y su contrato | Hecho |
+| 29 | La opción "Las de más Sin información" sin comillas en el nombre de la categoría | `reglaPreguntas/modeloReglaPreguntas.ts` | Hecho |
+| 30 | Públicos: "todas las de escala" salía en negrita oscura; una regla del padrón pisaba la de la lista | `laminas/gruposPadron/gruposPadron.css` (sólo dentro de la fila del padrón) | Hecho |
+| 31 | Barrido de clases con la misma regla suelta en dos hojas de Gráficos (24 clases): la caja de las familias del diálogo de tipo (`pulso-f6-opcion`) se aplicaba también al texto de las opciones del select del inspector, con 12 px de sangría, borde y cursor de mano | `laminas/selectores/selectores.css` (sólo `label`). Comprobado: el contrato de tarjetas accionables bajó su hallazgo en `AjusteRegistro.tsx` de 1 a 0 (línea base ajustada) y con un elemento de prueba la sangría del disparador mide 0 px | Hecho |
+| 32 | Las otras clases repetidas (`pulso-f6-filas`, `pulso-f6-publicos`, `pulso-f6-regla`, hojas del banco de trabajo) | Sin cambio: repiten propiedades compatibles (lista sin viñetas, separación) o son la misma superficie en dos hojas | Sin cambio, con motivo |
+
+## Tanda 6 (pendiente)
+
+Estados vacíos y de error de las pestañas; barras, escalas y comparar en el inspector.
