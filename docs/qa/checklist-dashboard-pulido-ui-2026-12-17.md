@@ -80,3 +80,11 @@ teléfono y Leer sin hallazgos de axe. El visor sigue en 399.4 kB comprimido.
 Revisado sin cambio: orden de Tab del tablero publicado a 1440 y 390 px (Buscar, Pantalla completa, pestañas, recorrido,
 Filtros, Foco y Presentar de cada bloque, áreas del mapa); todas las paradas con foco visible. El visor queda en
 399.5 kB comprimido: lo próximo que se sume a la vista publicada tiene que compensar su peso.
+
+## Verificación
+
+Tipos (`tsc --noEmit`), `make gate-front AREA=dashboard` (5399 pruebas), las suites de los demás módulos que usan las
+cifras en tarjeta (3370 pruebas), gobierno de documentos y redacción, en verde. `ui-quick-check` a 1366x768 en
+Agrupaciones, Cifras y bases, Diseño, Recorridos y Paquete sin hallazgos visuales ni de geometría. Las cifras en tarjeta
+de Material de campo (`recopiladores-shell.css`, ajuste entre 900 y 1100 px) no alcanzan a la nota: su regla pesa menos
+que la de la nota, y la barra de avance mide en píxeles.
