@@ -12,7 +12,7 @@
  */
 
 import { MAQUETAS_DE_LAMINA } from "./maquetas";
-import type { Anotacion, Escena, EstiloRecorrido, GraficoPropio, Maqueta, Paso, PatronDeLamina, Recorrido, Tablero } from "./tipos";
+import { PALETA_DE_PARTIDA, type Anotacion, type Escena, type EstiloRecorrido, type GraficoPropio, type Maqueta, type PaletaRecorrido, type Paso, type PatronDeLamina, type Recorrido, type Tablero } from "./tipos";
 
 /** Fuente de azar para los ids nuevos; los tests pasan una fija. */
 export type Azar = () => number;
@@ -196,6 +196,15 @@ export function borrarRecorrido(t: Tablero, id: string): { documento: Tablero; a
 
 export function cambiarEstilo(t: Tablero, id: string, estilo: EstiloRecorrido): Tablero {
   return conRecorrido(t, id, (r) => (r.estilo === estilo ? r : { ...r, estilo }));
+}
+
+/** Otra paleta para las láminas del recorrido. La de partida no se escribe: quitarla es volver a ella. */
+export function cambiarPaleta(t: Tablero, id: string, paleta: PaletaRecorrido): Tablero {
+  return conRecorrido(t, id, (r) => {
+    if ((r.paleta ?? PALETA_DE_PARTIDA) === paleta) return r;
+    const { paleta: _anterior, ...resto } = r;
+    return paleta === PALETA_DE_PARTIDA ? resto : { ...resto, paleta };
+  });
 }
 
 export function cambiarPatron(t: Tablero, id: string, cambios: Partial<PatronDeLamina>): Tablero {

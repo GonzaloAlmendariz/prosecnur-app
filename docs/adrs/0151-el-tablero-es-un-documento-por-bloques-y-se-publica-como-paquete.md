@@ -577,6 +577,11 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
   filtros que no aplican y similares); los diagnósticos del motor (`fila_sin_codigo`, `categorias_sin_area` y cualquier
   aviso desconocido) quedan en el editor. Decisión de Gonzalo: un tablero para el cliente no lleva notas internas.
 
+## Enmienda del 2026-12-17: tope del visor a 410 kB
+
+- Tope del visor: de 400 a 410 kB comprimido, autorizado por Gonzalo el 2026-12-17. Main pesaba 399.4 kB; los cinco
+  estilos y ocho paletas de las láminas de los recorridos suman 1.8 kB y los formatos y paletas del tablero, 2.1 kB.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

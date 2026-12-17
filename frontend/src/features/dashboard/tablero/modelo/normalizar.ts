@@ -58,6 +58,8 @@ import {
   ESCALAS,
   ESTADOS_CELDA,
   ESTILOS_RECORRIDO,
+  PALETA_DE_PARTIDA,
+  PALETAS_RECORRIDO,
   MOTIVOS_FUERA_DEL_MAPA,
   PROTECCIONES,
   FORMAS_DE_CORTE,
@@ -467,7 +469,7 @@ const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
 const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos", "zonas"] as const;
 const CLAVES_AMBITO = ["codigo", "ubigeo"] as const;
 const CLAVES_VISTA = ["id", "nombre", "pagina", "filtro"] as const;
-const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "patron", "publicar", "graficos", "pasos"] as const;
+const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "paleta", "patron", "publicar", "graficos", "pasos"] as const;
 const CLAVES_PATRON = ["logo", "estudio", "fecha", "numero", "margen"] as const;
 const CLAVES_ANOTACION = ["id", "tipo", "ancla", "ancla_fin", "lado", "nota", "dx", "dy"] as const;
 const CLAVES_PASO = [
@@ -1515,10 +1517,13 @@ function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes, 
       pasos.map((p) => p.id),
       "escenas del recorrido",
     );
+    const paleta = opcionRequerida(PALETAS_RECORRIDO, r.paleta ?? PALETA_DE_PARTIDA, "paleta");
     return {
       id: rid,
       nombre: textoLibre(r.nombre, 120),
       estilo: opcionRequerida(ESTILOS_RECORRIDO, r.estilo ?? "editorial", "estilo"),
+      // La de partida no se escribe (como `animacion_comparar`): un documento viejo y uno nuevo sin paleta son iguales.
+      ...(paleta === PALETA_DE_PARTIDA ? {} : { paleta }),
       patron: normPatron(r.patron),
       publicar: logico(r.publicar, true),
       graficos,

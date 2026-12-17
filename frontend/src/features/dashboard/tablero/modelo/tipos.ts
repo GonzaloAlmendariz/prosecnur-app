@@ -340,8 +340,22 @@ export const MAQUETAS = [
 ] as const;
 export type Maqueta = (typeof MAQUETAS)[number];
 
-export const ESTILOS_RECORRIDO = ["editorial", "sala", "acento"] as const;
+/**
+ * Estilos de lámina del recorrido. Los tres primeros son los de origen; los demás suman formatos de presentación:
+ * informe (al modo de los informes de acreditación del equipo), banda de color, titulares grandes, blanco mínimo y alto
+ * contraste. `TABLERO_ESTILOS_RECORRIDO` en R (`dashboard_tablero_modelo_capas.R`) lleva la misma lista.
+ */
+export const ESTILOS_RECORRIDO = ["editorial", "sala", "acento", "informe", "banda", "titular", "minimo", "contraste"] as const;
 export type EstiloRecorrido = (typeof ESTILOS_RECORRIDO)[number];
+
+/**
+ * Paletas del recorrido: el color principal y el secundario de sus láminas (ceja, titular, marcas, banda, portada y las
+ * barras de un solo tono). No cambian los colores por lista: una escala sigue con los suyos. "tablero" es la de partida
+ * (el acento del tablero) y el documento no la escribe. `TABLERO_PALETAS_RECORRIDO` en R lleva la misma lista.
+ */
+export const PALETAS_RECORRIDO = ["tablero", "marino", "coral", "bosque", "petroleo", "ciruela", "ocre", "grafito"] as const;
+export type PaletaRecorrido = (typeof PALETAS_RECORRIDO)[number];
+export const PALETA_DE_PARTIDA: PaletaRecorrido = "tablero";
 
 export const TRANSICIONES = ["transformar", "fundido", "desplazar"] as const;
 export type Transicion = (typeof TRANSICIONES)[number];
@@ -536,6 +550,8 @@ export type Recorrido = {
   id: string;
   nombre: string;
   estilo: EstiloRecorrido;
+  /** Paleta de las láminas; ausente vale `PALETA_DE_PARTIDA` y el modelo no la escribe. */
+  paleta?: PaletaRecorrido;
   patron: PatronDeLamina;
   /**
    * Si viaja con el tablero publicado (verdadero por defecto). Uno que no viaja sigue en la app para presentarlo;
