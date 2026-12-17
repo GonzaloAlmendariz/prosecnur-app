@@ -86,3 +86,9 @@ sombra y botones pegados (menos de 4 px entre cajas con borde o fondo).
 |---|---|---|---|
 | 38 | Multiapiladas, Colores: el nombre de la escala heredaba 16 px y quedaba más grande que el rótulo de su sección; la leyenda iba al mismo tamaño que ese nombre | `laminas/colores/paletaDelGrafico.css`: nombre en tamaño de cuerpo (ahora cabe entero "Totalmente en desacuerdo a Totalmente de acuerdo"), leyenda un paso menor | Hecho |
 | 39 | Barrido a 1280x720 de las seis pestañas: sin controles sin nombre ni botones con sombra; "Estructura" en la barra queda solo con ícono por diseño a ese ancho; las zonas chicas son las de la maqueta (antetítulo, pie) y el enlace estirado de las cifras, que ya cubre la cifra entera | Recorrido | Sin cambio, con motivo |
+
+## Tanda 8
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 40 | Previsualizar mientras la lámina se dibuja por primera vez: tres avisos a la vez ("Generando" en la barra, una píldora "Dibujando la lámina" sobre el borde de la hoja y la nota de la maqueta) | `laminas/VisorLamina.tsx`: se quita la píldora; quedan "Generando" con su porcentaje y la nota de la maqueta | Hecho |
