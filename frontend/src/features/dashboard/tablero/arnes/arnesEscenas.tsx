@@ -4,7 +4,7 @@
  * pantalla las once composiciones, las clases, la capa de presentación, "comparar por" y los estados sin datos.
  *
  * Se abre con `vite` en `/src/features/dashboard/tablero/arnes/escenas.html`. Dirección: `?estilo=sala` (o
- * `acento`), `?ancho=640` (ancho de cada escena, por defecto 960) y `?escena=comparar` para una sola.
+ * cualquier otro estilo), `?paleta=bosque` (una paleta del recorrido), `?ancho=640` (ancho de cada escena, por defecto 960) y `?escena=comparar` para una sola.
  * `window.__arnes.medir()` devuelve la medición de cada escena con bloques (`medirEscenas.ts`).
  */
 
@@ -21,7 +21,7 @@ import "../vista/laminas.css";
 import "./arnes.css";
 import "./arnesEscenas.css";
 import { Escenario } from "../escenas/Escenario";
-import { ESTILOS_RECORRIDO, type EstiloRecorrido } from "../modelo/tipos";
+import { ESTILOS_RECORRIDO, PALETAS_RECORRIDO, type EstiloRecorrido, type PaletaRecorrido } from "../modelo/tipos";
 import { ESCENAS_DEL_ARNES, fuenteDelArnes } from "./escenasDelArnes";
 import { medirEscenas, type MedidaDeEscena } from "./medirEscenas";
 
@@ -35,7 +35,8 @@ const q = new URLSearchParams(window.location.search);
 const estilo: EstiloRecorrido = (ESTILOS_RECORRIDO as readonly string[]).includes(q.get("estilo") ?? "") ? (q.get("estilo") as EstiloRecorrido) : "editorial";
 const ancho = Math.max(320, Number(q.get("ancho")) || 960);
 const sola = q.get("escena");
-const fuente = fuenteDelArnes(estilo);
+const paleta = (PALETAS_RECORRIDO as readonly string[]).includes(q.get("paleta") ?? "") ? (q.get("paleta") as PaletaRecorrido) : undefined;
+const fuente = fuenteDelArnes(estilo, paleta);
 const escenas = ESCENAS_DEL_ARNES;
 
 function ArnesDeEscenas() {

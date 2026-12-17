@@ -215,3 +215,33 @@
   --pulso-data-estado-terminal: #94a3b8;
   --pulso-data-estado-rechazo: #9f1239;
 }
+
+/* Paletas de los recorridos (Dashboard, `modelo/paletasDeRecorrido.ts`): el principal y el secundario de las láminas
+ * claras y el principal de las oscuras. Solo las lee la superficie de las láminas (`vista/estilosDeLamina.css`); no son
+ * colores de datos: una escala sigue con los suyos. `paletasDeRecorrido.test.ts` falla si se separan del modelo. */
+:root {
+  --pulso-lamina-marino-principal: #0b2a5b;
+  --pulso-lamina-marino-secundario: #ca5651;
+  --pulso-lamina-marino-claro: #9db8ea;
+  --pulso-lamina-coral-principal: #b0413c;
+  --pulso-lamina-coral-secundario: #1f3b63;
+  --pulso-lamina-coral-claro: #f2a29c;
+  --pulso-lamina-bosque-principal: #1d5c3b;
+  --pulso-lamina-bosque-secundario: #b9762a;
+  --pulso-lamina-bosque-claro: #86cfa4;
+  --pulso-lamina-petroleo-principal: #0e5a66;
+  --pulso-lamina-petroleo-secundario: #c27c12;
+  --pulso-lamina-petroleo-claro: #7fd3dc;
+  --pulso-lamina-ciruela-principal: #5a2a6e;
+  --pulso-lamina-ciruela-secundario: #c9772e;
+  --pulso-lamina-ciruela-claro: #cfa6e3;
+  --pulso-lamina-ocre-principal: #8b5a10;
+  --pulso-lamina-ocre-secundario: #24507a;
+  --pulso-lamina-ocre-claro: #e9c16f;
+  --pulso-lamina-grafito-principal: #2c3139;
+  --pulso-lamina-grafito-secundario: #c8433a;
+  --pulso-lamina-grafito-claro: #d3d8df;
+  /* Estilo de alto contraste: fondo casi negro y tinta blanca (21 a 1 menos el tinte del fondo). */
+  --pulso-lamina-contraste-fondo: #0b0d10;
+  --pulso-lamina-contraste-tinta: #ffffff;
+}

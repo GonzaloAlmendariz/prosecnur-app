@@ -301,6 +301,23 @@ test_that("un paso de recorrido apunta a una página, un bloque y un ítem que e
                    "E_TABLERO_ID_DUPLICADO")
 })
 
+test_that("el estilo y la paleta del recorrido salen de su catálogo y la paleta de partida no se escribe", {
+  rec <- function(...) list(c(list(id = "r1", nombre = "Gerencia", pasos = list(.tm_paso("s1"))), list(...)))
+  t <- .tablero_normalizar(.tm_documento(recorridos = rec(estilo = "informe", paleta = "bosque")))
+  expect_identical(t$recorridos[[1]]$estilo, "informe")
+  expect_identical(t$recorridos[[1]]$paleta, "bosque")
+  expect_identical(names(t$recorridos[[1]])[1:5], c("id", "nombre", "estilo", "paleta", "patron"))
+  expect_identical(.tablero_normalizar(t), t)
+
+  t <- .tablero_normalizar(.tm_documento(recorridos = rec(estilo = "contraste", paleta = "tablero")))
+  expect_false("paleta" %in% names(t$recorridos[[1]]))
+  for (e in TABLERO_ESTILOS_RECORRIDO) {
+    expect_identical(.tablero_normalizar(.tm_documento(recorridos = rec(estilo = e)))$recorridos[[1]]$estilo, e)
+  }
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(paleta = "fucsia")))), "E_TABLERO_INVALIDO")
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(estilo = "revista")))), "E_TABLERO_INVALIDO")
+})
+
 test_that("las agrupaciones son por código, con ids únicos y sin un código en dos grupos", {
   grupos <- function(...) list(A7_trust = list(...))
   fav <- list(id = "favorable", etiqueta = "De acuerdo", codigos = list("4", "5"))

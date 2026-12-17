@@ -208,10 +208,10 @@ export function useCargasDelArnes(grupos: readonly GrupoDeCarga[]): CargasDeGrup
 const FICHA_CARGA: CargaDeBloque = { estado: "listo", resultado: FICHA };
 
 /** La fuente del arnés, con el estilo pedido. */
-export function fuenteDelArnes(estilo: Recorrido["estilo"] = "editorial"): FuenteDeEscenas {
+export function fuenteDelArnes(estilo: Recorrido["estilo"] = "editorial", paleta?: Recorrido["paleta"]): FuenteDeEscenas {
   return {
     tablero: TABLERO_DEL_ARNES,
-    recorrido: { ...RECORRIDO_DEL_ARNES, estilo },
+    recorrido: { ...RECORRIDO_DEL_ARNES, estilo, ...(paleta ? { paleta } : {}) },
     estudio: { casos: 1283, ambito: "6 distritos", periodo: "Del 3 de marzo al 20 de abril de 2026" },
     ficha: FICHA_CARGA,
     useCargas: useCargasDelArnes,

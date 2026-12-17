@@ -27,7 +27,11 @@ TABLERO_NIVELES_TERRITORIO <- c(departamento = 2L, provincia = 4L, distrito = 6L
 # agrupación puede empezar con guion bajo.
 TABLERO_AGRUPACION_OTROS <- "_otros"
 
-TABLERO_ESTILOS_RECORRIDO <- c("editorial", "sala", "acento")
+# Estilos de lámina de un recorrido: los tres de origen y los formatos de presentación que se sumaron (informe, banda de
+# color, titulares grandes, blanco mínimo y alto contraste). `ESTILOS_RECORRIDO` de TypeScript lleva la misma lista.
+TABLERO_ESTILOS_RECORRIDO <- c("editorial", "sala", "acento", "informe", "banda", "titular", "minimo", "contraste")
+# Paletas de las láminas de un recorrido. "tablero" es la de partida y no se escribe (`PALETAS_RECORRIDO` en TypeScript).
+TABLERO_PALETAS_RECORRIDO <- c("tablero", "marino", "coral", "bosque", "petroleo", "ciruela", "ocre", "grafito")
 TABLERO_MAQUETAS <- c("portada", "separador", "cifra", "grafico", "grafico-texto", "comparacion", "mapa",
                       "tres-cifras", "cita", "cierre", "texto", "imagen", "metodologia")
 TABLERO_TRANSICIONES <- c("transformar", "fundido", "desplazar")
@@ -502,7 +506,7 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
        margen = .tablero_opcion(x$margen %||% d$margen, c("normal", "amplio"), "patron.margen", contexto))
 }
 
-#' Recorridos: `[{id, nombre, estilo, patron, publicar, graficos[], pasos[]}]`
+#' Recorridos: `[{id, nombre, estilo, paleta?, patron, publicar, graficos[], pasos[]}]`
 #'
 #' `publicar` (verdadero por defecto) dice si el recorrido viaja con el tablero publicado; uno que no
 #' viaja sigue en la app para presentarlo (`.tablero_documento_a_publicar`, dashboard_tablero_paquete.R).
@@ -540,12 +544,15 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
       .tablero_norm_escena(p, ref, id)
     })
     .tablero_exigir_unicos(vapply(pasos, `[[`, "", "id"), "escenas del recorrido", ctx)
-    list(id = id, nombre = .tablero_texto(r$nombre, 120L),
-         estilo = .tablero_opcion(r$estilo %||% "editorial", TABLERO_ESTILOS_RECORRIDO, "estilo", ctx),
-         patron = .tablero_norm_patron(r$patron, ctx),
-         publicar = .tablero_logico(r$publicar, "publicar", TRUE, ctx),
-         graficos = graficos[[i]],
-         pasos = pasos)
+    paleta <- .tablero_opcion(r$paleta %||% "tablero", TABLERO_PALETAS_RECORRIDO, "paleta", ctx)
+    c(list(id = id, nombre = .tablero_texto(r$nombre, 120L),
+           estilo = .tablero_opcion(r$estilo %||% "editorial", TABLERO_ESTILOS_RECORRIDO, "estilo", ctx)),
+      # La de partida no se escribe: un documento sin paleta y uno con "tablero" quedan iguales.
+      if (!identical(paleta, "tablero")) list(paleta = paleta),
+      list(patron = .tablero_norm_patron(r$patron, ctx),
+           publicar = .tablero_logico(r$publicar, "publicar", TRUE, ctx),
+           graficos = graficos[[i]],
+           pasos = pasos))
   })
 }
 
