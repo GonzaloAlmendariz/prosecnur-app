@@ -44,6 +44,17 @@ sombra y botones pegados (menos de 4 px entre cajas con borde o fondo).
 | 20 | Buscadores con "…" en el texto de ejemplo ("Buscar lámina…") | Sin cambio: es la convención de los textos de ejemplo de la app (32 campos); la regla de redacción rige para rótulos | Sin cambio, con motivo |
 | 21 | Banda del estudio a 1024 px: "casos en la base limpia" y "Estado del estudio" recortados | Sin cambio aquí: la banda es común a toda la app (hilo de identidad) | Fuera de este frente |
 
-## Tanda 4 (pendiente)
+## Tanda 4
 
-Paneles del inspector a 1024x600, Word y Reglas con teclado.
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 22 | Word y Reglas con teclado: todos los controles alcanzables, con anillo de foco y nombre (los radios de Word se nombran por su etiqueta) | Recorrido de 45 Tab por pestaña | Sin cambio, verificado |
+| 23 | Inspector: dos filetes a 13 px sobre "Composición" (el de la barra de pestañas y el del primer grupo) | `laminas/inspectorLamina.css` | Hecho |
+| 24 | Selector de pregunta del inspector: con la pregunta en dos renglones el texto quedaba pegado al borde de arriba y los renglones juntos | `laminas/datosGrafico.css` | Hecho |
+| 25 | Torta y dona: "Máximo de categorías" vacío sin decir qué pasa; su ayuda hablaba de "las K categorías" con comillas simples; el registro las describía como "Pie chart clásico" y "grids densas" | `laminas/argsDatosGrafico.ts` (texto de ejemplo "Todas"), `api/R/graficos_metadata.R` (ayuda, rótulo y descripciones) | Hecho |
+| 26 | Texto narrativo: "Párrafo de 2-4 líneas" | `api/R/graficos_metadata.R`: "2 a 4 líneas" | Hecho |
+| 27 | Aspecto: "Invertir" pegado (6 px) al segmentado de Orden | `laminas/ordenCategorias.css` | Hecho |
+
+## Tanda 5 (pendiente)
+
+Resto de tipos de gráfico en el inspector (barras, escalas, comparar), estados vacíos y de error.

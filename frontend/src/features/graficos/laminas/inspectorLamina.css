@@ -571,3 +571,9 @@ textarea.pulso-f6-input {
 
 /* R9-13 (contrato D1-D2): «Lámina de resumen» es un antetítulo y va en text-faint como las demás clases; el acento queda
    para la selección, el foco, la procedencia y el único CTA. */
+
+/* Bajo las pestañas del inspector ya corre el filete de la barra: el primer grupo de la pestaña no dibuja el suyo
+   (eran dos líneas a 13 px una de otra sobre "Composición"). */
+.pulso-f6-inspector-cuerpo > .pulso-f6-datos > .pulso-f6-grupo:first-child {
+  border-top: 0;
+}
