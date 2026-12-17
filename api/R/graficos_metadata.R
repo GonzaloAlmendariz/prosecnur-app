@@ -3848,8 +3848,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   # PIE
   # =========================================================================
   pie = list(
-    titulo_humano = "Pie",
-    descripcion   = "Gráfico de torta con porcentajes. 'Donut' hereda su configuración por defecto — definilo acá y el donut lo respeta.",
+    titulo_humano = "Gráfico de torta",
+    descripcion   = "Gráfico de torta con porcentajes. La dona hereda de aquí su configuración por defecto.",
     icono_ui      = "PieChart",
     args = list(
 
@@ -3947,8 +3947,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   # DONUT (hereda pie)
   # =========================================================================
   donut = list(
-    titulo_humano = "Donut",
-    descripcion   = "Variante compacta del pie con hueco central. Por defecto hereda TODO del preset 'Pie'; los args acá solo lo sobrescriben.",
+    titulo_humano = "Gráfico de dona",
+    descripcion   = "Torta con hueco central. Hereda la configuración de la torta; lo que se ajuste aquí sólo la reemplaza.",
     icono_ui      = "CircleDot",
     args = list(
 
@@ -3957,8 +3957,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 
       list(name = "tipo_pie",             label = "Tipo",                   tipo_input = "choice", grupo = "estilo", default = "donut",
            choices = list(
-             list(value = "pie",   label = "Pie"),
-             list(value = "donut", label = "Donut")
+             list(value = "pie",   label = "Torta"),
+             list(value = "donut", label = "Dona")
            )),
       list(name = "donut_hole",           label = "Tamaño del hueco",      tipo_input = "number", grupo = "estilo", default = 0.60,
            descripcion = "Fracción del radio ocupada por el hueco central. 0 = pie, 0.4 = donut grueso, 0.7 = donut fino."),

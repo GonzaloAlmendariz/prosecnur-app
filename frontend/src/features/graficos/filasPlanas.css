@@ -1,0 +1,23 @@
+/* Filas, pestañas y controles planos de Gráficos: sin la sombra del botón del kit.
+   La regla global `button` (theme.css) pinta un filete blanco interior y una sombra de 1 px, y al pasar el mouse una
+   sombra de 12 px. En un botón con fondo y borde eso le da relieve; en una fila transparente (Estructura, índice del
+   Informe, partes del Word, pestañas del inspector, opciones de un segmentado) deja una mancha gris bajo cada fila.
+   Esta lista nombra los botones planos de la sección; su barrido (sombraFantasma.contract.test.ts) falla si una regla
+   del módulo les vuelve a poner sombra. La especificidad de clase gana a la de `button` y a `button:where(:hover)`. */
+
+:is(
+  .pulso-f6-lamina,
+  .pulso-f6-nodo-cabeza,
+  .pulso-f6-vg-ol,
+  .pulso-lista-partes-fila,
+  .pulso-f6-inspector-tab,
+  .pulso-f6-ayuda-boton,
+  .pulso-f6-mazo-asa,
+  .pulso-f6-mazo-elegir
+) {
+  box-shadow: none;
+}
+
+.pulso-f6-modo.pulso-gliding-tab-list > button {
+  box-shadow: none;
+}

@@ -51,6 +51,7 @@ import { lazyWithReload } from "../../lib/lazyWithReload";
 // anterior: al retirarlo (d5aa22564) dejaron de cargarse. Se cargan aquí, como cuando el editor estaba montado.
 import "./v2/styles/editor-v2.css";
 import "./graficosPestanas.css";
+import "./filasPlanas.css";
 import { resolverPestanaGraficos, PESTANAS_GRAFICOS, type GraficosTabId } from "./pestanaGraficos";
 import { useSeccion } from "../../lib/navegacion/useDireccion";
 import { CargaDeModulo } from "../../components/CargaDeModulo";
@@ -272,7 +273,7 @@ export default function GraficosPage() {
       toolbar={
         <>
           {isSharedReport && sharedPreflightStatus === "loading" && (
-            <Alert kind="info">Comprobando las aprobaciones de todas las bases…</Alert>
+            <Alert kind="info">Comprobando las aprobaciones de todas las bases</Alert>
           )}
 
           {isSharedReport && seededSlideCount > 0 && !dirty && (
@@ -371,13 +372,13 @@ export default function GraficosPage() {
                 : pestana === "laminas"
                 ? <LaminasWorkbench />
                 : pestana === "informe"
-                  ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando la vista general…" /></div>}><VistaGeneral /></Suspense>
+                  ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el informe" /></div>}><VistaGeneral /></Suspense>
                   : pestana === "identidad"
-                    ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando la identidad…" /></div>}><PestanaEstilo /></Suspense>
+                    ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el formato" /></div>}><PestanaEstilo /></Suspense>
                   : pestana === "reglas"
-                    ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando las reglas…" /></div>}><PestanaEstiloInforme /></Suspense>
+                    ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando las reglas" /></div>}><PestanaEstiloInforme /></Suspense>
                   : pestana === "word"
-                    ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el Word…" /></div>}><PestanaWord /></Suspense>
+                    ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el Word" /></div>}><PestanaWord /></Suspense>
                   : <LaminasWorkbench />}
             </div>
           </AdaptiveSplitView>

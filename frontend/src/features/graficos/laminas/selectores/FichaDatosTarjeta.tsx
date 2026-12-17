@@ -83,7 +83,7 @@ export function FichaDatosTarjeta({ usa, inventario, grupo, difiere }: Props) {
         <div {...fila("estudio")} data-qa-geometry-member>
           <dt>Tu estudio</dt>
           <dd aria-live="polite">
-            {inventario.estado === "cargando" && <CargaDeBloque label="Leyendo el estudio…" />}
+            {inventario.estado === "cargando" && <CargaDeBloque label="Leyendo el estudio" />}
             {inventario.estado === "error" && <ErrorBlock label="No se pudo leer el estudio" detail={inventario.mensaje} />}
             {cruce && (
               <>

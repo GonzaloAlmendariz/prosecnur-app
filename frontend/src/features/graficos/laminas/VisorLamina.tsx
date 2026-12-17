@@ -373,7 +373,7 @@ export function VisorLamina({
         {presentacion.dibujandoPrimera && (
           <p className="pulso-f6-lienzo-aviso is-info" role="status">
             <Loader2 size={14} className="pulso-spin" aria-hidden="true" />
-            Dibujando la lámina…
+            Dibujando la lámina
           </p>
         )}
         {presentacion.error && (
