@@ -45,3 +45,15 @@ lugar compartido de "Volver al guion" y "Retomar", fijos a propósito); tablero 
 Revisado sin cambio: Datos, Diseño, Recorridos y Publicación a 1024x600; sala de Presentar a 1024x600 en sus 8 escenas,
 la rejilla y los atajos; guion angosto con dos renglones reservados para el titular (decisión previa, C2). El visor
 publicado queda en 399.4 kB comprimido, bajo el tope de 400 kB.
+
+## Tanda 3
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 16 | Agrupaciones: en "Extremos de las escalas" el interruptor iba a la derecha, mientras en "Opciones con pocos casos" y en Filtros va delante del texto. Ahora va delante y las opciones quedan bajo el texto. | `datos/PestanaAgrupaciones.tsx`, `datos/datos.css` | Hecho |
+| 17 | Vista previa en tableta y teléfono: el marco ponía un bisel claro alrededor de un tablero sin margen, con el título al ras del fondo, y la tableta mostraba el tablero 48 px más ancho que el publicado. Ahora el marco mide 768 o 390 px y adentro va el margen del publicado (28 24 40 y 18 14 28). | `navegacion/marco.css` | Hecho |
+
+Revisado sin cambio: movimiento reducido (cada hoja con animación tiene su regla `prefers-reduced-motion`; la del
+inspector es un desvanecido ligado al desplazamiento); estados de carga de Paquete, Publicados y Recorridos con la API
+demorada 6 s; inspector de los 19 bloques de la práctica (sin cortes ni desbordes); Buscar en el tablero; panel de
+Filtros en teléfono.

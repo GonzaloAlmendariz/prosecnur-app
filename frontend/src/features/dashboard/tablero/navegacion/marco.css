@@ -55,6 +55,10 @@
   padding: 0 var(--pulso-space-6) var(--pulso-space-4);
 }
 
+/* Tableta y teléfono: el marco es la pantalla del aparato, de 768 o 390 px en total, y adentro el tablero lleva el margen
+   del publicado a ese ancho (`visor-tablero/visor.css`: 28 24 40 y, hasta 560 px, 18 14 28). Antes el marco ponía un
+   bisel claro alrededor de un tablero sin margen: el título y las pestañas quedaban al ras del fondo gris y el tablero
+   era 48 px más ancho que el publicado en una tableta. */
 .tablero-ancho-lector[data-ancho="tableta"] {
   max-width: 768px;
 }
@@ -64,14 +68,25 @@
 }
 
 .tablero-ancho-lector:not([data-ancho="escritorio"]) {
-  /* El ancho elegido es el del lector, sin el relleno del marco. */
-  box-sizing: content-box;
+  box-sizing: border-box;
+  width: 100%;
   margin-top: var(--pulso-space-2);
   margin-bottom: var(--pulso-space-4);
-  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
   border-radius: var(--pulso-radius-panel);
-  background: var(--pulso-surface-2);
   box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-low);
   /* Sin recorte: la cabecera y la fila de pestañas del lector responden al ancho de la ventana y no al del marco, y lo
      que no quepa a 390 px tiene que seguir a la vista y al alcance. */
+}
+
+.tablero-ancho-lector:not([data-ancho="escritorio"]) > .tablero-diseno {
+  box-sizing: border-box;
+  border-radius: inherit;
+}
+
+.tablero-ancho-lector[data-ancho="tableta"] > .tablero-diseno {
+  padding: 28px 24px 40px;
+}
+
+.tablero-ancho-lector[data-ancho="telefono"] > .tablero-diseno {
+  padding: 18px 14px 28px;
 }

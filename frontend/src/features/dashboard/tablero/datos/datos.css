@@ -240,11 +240,20 @@ input.tablero-datos-buscador {
   border-top: 1px solid var(--pulso-border);
 }
 
+/* El interruptor va delante, con el hueco de un interruptor chico del kit (7 px), y las opciones y la causa quedan bajo
+   el texto: igual que "Opciones con pocos casos" en la misma pestaña. */
+.tablero-datos-extremos {
+  --extremos-sangria: calc(36px + 7px);
+}
+
 .tablero-datos-extremos-cab {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--pulso-space-3);
+  gap: 7px;
+}
+
+.tablero-datos-extremos > :is(.tablero-datos-opciones, .tablero-datos-causa) {
+  margin-left: var(--extremos-sangria);
 }
 
 .tablero-datos-extremos-textos {
