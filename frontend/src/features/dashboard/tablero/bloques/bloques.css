@@ -112,6 +112,13 @@
 /* Tenues en reposo; plenas con el puntero en el bloque o el foco dentro. */
 .tb-bloque:is(:hover, :focus-within) .tb-bloque-acciones .tb-lector-boton { color: var(--tb-texto); }
 .tb-bloque-acciones .tb-lector-boton:hover:not(:disabled) { background: var(--tb-hover); color: var(--tb-texto); }
+/* En la página del lector, con puntero, las acciones de cada bloque aparecen al pasar por él o con el foco dentro: en
+   reposo la página son sus gráficos, sin una hilera de íconos por tarjeta. Conservan su lugar (opacidad, sin reflujo);
+   en pantallas táctiles se quedan a la vista. */
+@media (hover: hover) {
+  .tb-celda .tb-bloque :is(.tb-bloque-acciones, .tb-bloque-sala) { opacity: 0; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+  .tb-celda .tb-bloque:is(:hover, :focus-within) :is(.tb-bloque-acciones, .tb-bloque-sala) { opacity: 1; }
+}
 /* Una marca enfocable con el teclado (barra, opción de la leyenda o vértice): el anillo de foco de la superficie. */
 .tb-pagina [data-marca="si"][tabindex]:not(path, circle):focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .tb-bloque-cab { flex: none; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; padding: 12px 16px 4px; min-width: 0; }
@@ -1325,9 +1332,12 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 .tb-bloque[data-tipo="texto"]:has(.tb-texto[data-corto="si"]) > .tb-bloque-cuerpo::before,
 .tb-bloque[data-tipo="texto"]:has(.tb-texto[data-corto="si"]) > .tb-bloque-cuerpo::after { content: ""; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-texto[data-corto="si"] { font-size: clamp(var(--pulso-type-body-size), calc((var(--tb-alto-min, 0px) - 60px) * 0.07), 20px); line-height: 1.45; }
-/* Dona: el diámetro sale del lado menor de su mitad, hasta 440 px. */
+/* Dona: el diámetro sale del lado menor de su mitad, hasta 440 px. En la página, la columna del dibujo no pasa del alto
+   que le toca al cuerpo (`--tb-tope-cuerpo`): en una caja ancha y baja el anillo quedaba en medio de una columna vacía
+   y la leyenda suelta al otro extremo; así anillo y leyenda van juntos y centrados como un solo grupo. */
 @container tbcuerpo (min-width: 461px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-columns: minmax(96px, 440px) fit-content(440px); }
+  .tb-celda .tb-dona { grid-template-columns: minmax(96px, min(440px, var(--tb-tope-cuerpo, 440px))) fit-content(440px); gap: 8px 32px; }
 }
 /* Bloque angosto: el dibujo arriba y la leyenda debajo. El dibujo cede primero: baja hasta 72 px antes de que la
    leyenda pierda una fila, y la leyenda aprieta su paso, así las 5 opciones que dibuja una dona (`capacidadDeTipos.ts`)
