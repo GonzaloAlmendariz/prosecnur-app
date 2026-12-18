@@ -197,7 +197,7 @@ function releer(pila: readonly Nivel[]): Nivel[] {
   for (let i = 1; i < pila.length; i += 1) {
     const antes = out[i - 1].acciones;
     const n = pila[i];
-    if (n.corte !== undefined) out.push({ ...n, acciones: restoParaMas(antes.slice(n.corte)) });
+    if (n.corte !== undefined) out.push({ ...n, acciones: queSePueden(restoParaMas(antes.slice(n.corte))) });
     else {
       const de = antes.find((a) => a.id === n.de?.id) ?? n.de;
       out.push({ acciones: de?.sub ? queSePueden(de.sub()) : n.acciones, de });
