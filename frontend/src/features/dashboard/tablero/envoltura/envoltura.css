@@ -81,6 +81,17 @@
   font-size: var(--pulso-type-body-size);
 }
 
+/* "Elaborado por" y "Por encargo de", como la portada de los informes (`CabeceraDelTablero`). */
+.tb-env-autoria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-5);
+  margin: var(--pulso-space-2) 0 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+.tb-env-autoria strong { color: var(--pulso-text); font-weight: var(--pulso-weight-bold); }
+
 .tb-env-casos,
 .tb-env-campo {
   display: inline-flex;

@@ -129,11 +129,12 @@ export type Logo = {
 export type Identidad = {
   titulo: string;
   subtitulo: string;
-  /** Quién hizo el estudio ("Elaborado por"), como en la portada de los informes. Ausente o vacío no se muestra. */
+  /** Quién hizo el estudio ("Elaborado por"), como en la portada de los informes. Ausente vale "PULSO PUCP"
+   *  (`creditosDelTablero.ts`); vacío no se muestra. */
   elaborado_por?: string;
   /** Para quién ("Por encargo de"), como en la portada de los informes. Ausente vale el cliente de la Ficha del
    *  estudio (al publicar lo escribe el paquete); vacío no se muestra. */
-  encargo?: string;
+  por_encargo_de?: string;
   logos: Logo[];
 };
 
