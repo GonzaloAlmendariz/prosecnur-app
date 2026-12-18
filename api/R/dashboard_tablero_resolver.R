@@ -1211,7 +1211,8 @@ TABLERO_TOPE_VARIABLES <- 2L
       media = .tablero_medida_media(fuente, data, var, minimo),
       mediana = .tablero_mediana_calcular(fuente, data, var, minimo, consulta, corte, filtros, modo),   # dashboard_tablero_mediana.R
       conteo = .tablero_medida_conteo(fuente, data, consulta, minimo),
-      tramos = .tablero_medida_tramos(fuente, data, var, minimo, consulta$tramos)   # dashboard_tablero_histograma.R
+      tramos = .tablero_medida_tramos(fuente, data, var, minimo, consulta$tramos),   # dashboard_tablero_histograma.R
+      orden = .tablero_medida_orden(fuente, data, var, minimo)   # dashboard_tablero_orden.R
     )
   }
   # Protección entre estados (dashboard_tablero_entre_estados.R): con un filtro
@@ -1237,7 +1238,7 @@ TABLERO_TOPE_VARIABLES <- 2L
   }
   escala <- switch(medida, media = , mediana = , promedio = "media", conteo = "conteo", "proporcion")
   suman_uno <- switch(medida,
-    frecuencia = TRUE, tramos = TRUE, multiple = FALSE, cruce = !isTRUE(res$multiple), NA)
+    frecuencia = TRUE, tramos = TRUE, orden = TRUE, multiple = FALSE, cruce = !isTRUE(res$multiple), NA)
   orden <- if (!is.null(consulta$cruce) && medida %in% c("cruce", "promedio")) paste0("cruces_", res$orden) else "cuestionario"
   base <- as.integer(res$base)
   avisos <- res$avisos
@@ -1275,6 +1276,7 @@ TABLERO_TOPE_VARIABLES <- 2L
   )
   if (!is.null(grupos)) out$grupos <- grupos
   if (!is.null(res$codigos)) out$codigos <- res$codigos
+  if (!is.null(res$orden) && length(celdas)) out$orden <- res$orden   # dashboard_tablero_orden.R
   # Promedio (dashboard_tablero_promedio.R): la base de la tabla va aparte y la del
   # promedio se oculta si el promedio se oculta para no despejar una opción.
   if (!is.null(res$base_tabla)) {
@@ -1432,6 +1434,7 @@ TABLERO_TOPE_VARIABLES <- 2L
 
 # Tipo de una variable para el editor: unica, multiple, numerica u otra.
 .tablero_tipo_variable <- function(fuente, var, tipo_xls) {
+  if (grepl("^rank\\b", tipo_xls)) return("orden")
   if (grepl("^select_multiple", tipo_xls)) return("multiple")
   if (grepl("^select_one", tipo_xls)) return("unica")
   if (tipo_xls %in% c("integer", "decimal", "range")) return("numerica")
