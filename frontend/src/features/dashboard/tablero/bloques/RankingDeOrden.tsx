@@ -15,7 +15,7 @@
  * de la fila no se publica).
  */
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ObjetoLibre, OpcionDeOrden, Resultado } from "../modelo/tipos";
@@ -25,6 +25,7 @@ import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { TONOS_SECUENCIA, tonoOrdinal } from "./partes";
 import { cifraConPorcentaje, TramosApilados } from "./TramosApilados";
 import { useDetalleDelBloque } from "./detalleDelBloque";
+import { useAjusteDeOrden } from "./ajusteDeOrden";
 import { CabeceraDeLectura, columnaDeLectura, FilaDeEje, FilaDeMapa, FilaDePares, lecturaDeOrden, notaDeLectura } from "./LecturasDeOrden";
 import "./rankingDeOrden.css";
 
@@ -212,9 +213,11 @@ export function RankingDeOrden({ bloque, carga, contexto, alResaltar }: BloquePr
         ? "Posición entre quienes la ubicaron"
         : null
       : notaDeLectura(lectura, columna, orden?.completo ?? true);
-  const pie = r ? [textoDeBase(r), nota].filter(Boolean).join(". ") : null;
+  const pie = r ? textoDeBase(r) : null;
+  const lista = useRef<HTMLOListElement | null>(null);
+  const ajuste = useAjusteDeOrden(lista, `${lectura}|${realce.tipo}|${orden?.opciones.length ?? 0}|${r?.base ?? ""}`);
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} avisos={r?.avisos} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} notas={[nota]} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {
@@ -233,7 +236,7 @@ export function RankingDeOrden({ bloque, carga, contexto, alResaltar }: BloquePr
                     <span className="tb-orden-cab-llave">{`Los ${NUMEROS[realce.n] ?? realce.n} primeros`}</span>
                   </div>
                 ) : null}
-                <ol className="tb-orden" data-realce={realce.tipo} data-lectura={lectura} aria-label={`Ranking, ${formatoCasos(res.base)}`}>
+                <ol ref={lista} className="tb-orden" data-realce={realce.tipo} data-lectura={lectura} data-compacto={ajuste} aria-label={`Ranking, ${formatoCasos(res.base)}`}>
                   <CabeceraDeLectura lectura={lectura} r={res} lugares={lugares} rotulo={columnaDeLectura(lectura, columna)} realzadas={realce.n} />
                   {opciones.map((o, i) => (
                     <Fila key={o.codigo} opcion={o} realzada={posicionRealzada(i, realce.n)} {...comun} />
@@ -250,7 +253,7 @@ export function RankingDeOrden({ bloque, carga, contexto, alResaltar }: BloquePr
                 {realce.tipo === "llave" ? <span className="tb-orden-cab-llave">{`Los ${NUMEROS[realce.n] ?? realce.n} primeros`}</span> : null}
                 {conteos ? null : <span className="tb-orden-cab-col">{rotuloDeColumna(columna)}</span>}
               </div>
-              <ol className="tb-orden" data-realce={realce.tipo} aria-label={`Ranking, ${formatoCasos(res.base)}`}>
+              <ol ref={lista} className="tb-orden" data-realce={realce.tipo} data-compacto={ajuste} aria-label={`Ranking, ${formatoCasos(res.base)}`}>
                 {opciones.map((o, i) => (
                   <FilaDeOrden key={o.codigo} opcion={o} realzada={posicionRealzada(i, realce.n)} r={res} lugares={lugares} columna={columna} decimales={decimales} contexto={contexto} conteos={conteos} marca={marca} />
                 ))}

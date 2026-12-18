@@ -223,3 +223,18 @@
   flex-shrink: 0;
   mask-image: none;
 }
+
+/* Ranking compactado para caber en su caja (`ajusteDeOrden.ts`): primero barras más bajas, menos aire y rótulos en
+   una línea; después, sin las cifras chicas que salían fuera de su tramo (quedan en el detalle al pasar). */
+.tb-orden[data-compacto="justo"],
+.tb-orden[data-compacto="apretado"] { row-gap: 2px; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-fila { min-height: 20px; padding-block: 0; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-rot { -webkit-line-clamp: 1; line-clamp: 1; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-escala-pista { min-height: 18px; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-celda { height: 20px; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-eje { height: 18px; }
+.tb-orden[data-compacto="justo"] .tb-escala-pista.tb-tramos.con-guias[data-guia-abajo="si"] { margin-bottom: 1em; }
+.tb-orden[data-compacto="justo"] .tb-escala-pista.tb-tramos.con-guias[data-guia-arriba="si"] { margin-top: 1em; }
+.tb-orden[data-compacto="justo"] .tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] { height: 1em; }
+.tb-orden[data-compacto="apretado"] .tb-escala-pista.tb-tramos.con-guias { margin-block: 0; }
+.tb-orden[data-compacto="apretado"] .tb-escala-pista.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] { visibility: hidden; }
