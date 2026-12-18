@@ -535,11 +535,16 @@
 
 /* La marca de la opción elegida aparece con un pequeño pop al abrir la lista. */
 .pulso-select-item-indicator > svg {
-  animation: pulso-mov-pop var(--motion-dur-fast) var(--motion-ease-resorte-suave, var(--motion-ease-out)) backwards;
+  animation: pulso-select-marca-pop var(--motion-dur-fast) var(--motion-ease-resorte-suave, var(--motion-ease-out)) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pulso-switch:active:not(:disabled) .pulso-switch-thumb {
     scale: none;
   }
+}
+
+/* El resorte solo gobierna transform (contrato resortes): la marca crece sin tocar la opacidad. */
+@keyframes pulso-select-marca-pop {
+  from { transform: scale(0.6); }
 }
