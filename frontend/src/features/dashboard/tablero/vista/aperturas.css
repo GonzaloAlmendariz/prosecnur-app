@@ -674,7 +674,9 @@
 /* Sobre un fondo de color u oscuro, los logos van en negativo (en blanco), como la versión de un logo para fondos
    oscuros: una placa blanca cortaba la lámina en franjas. */
 .tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos, .tb-lam-logo) img,
-.tb-lam[data-tb-tema="oscuro"] .tb-lam-logos img,
+.tb-lam[data-tb-tema="oscuro"] :is(.tb-lam-logos, .tb-lam-logo) img,
 .tb-lam .tb-lam-ap-panel .tb-lam-logos img {
+  padding: 0;
+  background: none;
   filter: brightness(0) invert(1);
 }
