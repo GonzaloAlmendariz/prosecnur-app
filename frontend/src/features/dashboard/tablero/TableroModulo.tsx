@@ -56,6 +56,7 @@ import { fijarLaBase } from "./lector/publicado/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
 import { useEstudioDeclarado } from "../../estudio/useEstudioDeclarado";
+import { ELABORADO_POR_DE_PARTIDA } from "./modelo/creditosDelTablero";
 import { EntradaDeRecorridos } from "./envoltura/EntradaDeRecorridos";
 import { ConExtremoDePestanas } from "./envoltura/ExtremoDePestanas";
 import type { Filtro, Tablero } from "./modelo/tipos";
@@ -491,8 +492,8 @@ export default function TableroModulo() {
             titulo={documento.identidad.titulo.trim() || pagina.nombre}
             subtitulo={documento.identidad.subtitulo || null}
             casos={conFiltroEnCabecera.estado !== "sin_filtro" ? casosDeLaCabecera : null}
-            elaboradoPor={documento.identidad.elaborado_por || null}
-            encargo={(documento.identidad.encargo ?? clienteDeLaFicha) || null}
+            elaboradoPor={(documento.identidad.elaborado_por ?? ELABORADO_POR_DE_PARTIDA) || null}
+            encargo={(documento.identidad.por_encargo_de ?? clienteDeLaFicha) || null}
             filtros={(
               <FichasDeFiltros
                 fichas={fichasDeFiltros(filtrosDeLaBarra(documento, fuente), filtro)}

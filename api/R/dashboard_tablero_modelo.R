@@ -4,7 +4,7 @@
 #
 #   schema        "tablero/v1"
 #   revision      entero; cada escritura manda `expected_revision` (409 si no coincide)
-#   identidad     titulo, subtitulo, elaborado_por y encargo (opcionales), logos[{id, alt}]
+#   identidad     titulo, subtitulo, elaborado_por y por_encargo_de (opcionales), logos[{id, alt}]
 #   tema          objeto libre; solo se validan los tipos (valores escalares), salvo
 #                 animacion_comparar: vuelo, division o fundido (dashboard_tablero_animacion.R)
 #   bases         {predeterminada, rotulos}: la base que heredan las páginas y el
@@ -152,15 +152,15 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_norm_identidad <- function(x) {
   x <- .tablero_objeto_libre(x, "identidad")
-  ajenas <- setdiff(names(x), c("titulo", "subtitulo", "elaborado_por", "encargo", "logos"))
+  ajenas <- setdiff(names(x), c("titulo", "subtitulo", "elaborado_por", "por_encargo_de", "logos"))
   if (length(ajenas)) {
     .tablero_invalido("E_TABLERO_INVALIDO",
       sprintf("La identidad del tablero trae un campo que no se conoce: '%s'.", ajenas[[1]]), campo = ajenas[[1]])
   }
   out <- list(titulo = .tablero_texto(x$titulo, 200L), subtitulo = .tablero_texto(x$subtitulo, 300L))
   # "Elaborado por" y "Por encargo de", como en la portada de los informes. Ausente no es lo mismo que vacío: sin
-  # `encargo` vale el cliente de la Ficha del estudio (dashboard_tablero_identidad.R); "" lo quita a propósito.
-  for (k in c("elaborado_por", "encargo")) {
+  # `por_encargo_de` vale el cliente de la Ficha del estudio (dashboard_tablero_identidad.R); "" lo quita a propósito.
+  for (k in c("elaborado_por", "por_encargo_de")) {
     if (!is.null(x[[k]])) out[[k]] <- .tablero_texto(x[[k]], 200L)
   }
   out$logos <- .tablero_norm_logos(x$logos)   # dashboard_tablero_modelo_capas.R

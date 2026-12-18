@@ -447,7 +447,7 @@ const CLAVES_TABLERO = [
 const CLAVES_BASES = ["predeterminada", "rotulos"] as const;
 const CLAVES_BASE_COMPARADA = ["base_datos", "variable", "variables"] as const;
 const CLAVES_ESCALAS = ["confirmadas", "descartadas"] as const;
-const CLAVES_IDENTIDAD = ["titulo", "subtitulo", "elaborado_por", "encargo", "logos"] as const;
+const CLAVES_IDENTIDAD = ["titulo", "subtitulo", "elaborado_por", "por_encargo_de", "logos"] as const;
 const CLAVES_LOGO = ["id", "alt"] as const;
 const CLAVES_CORTES = ["variables", "cruzar_dos", "formas", "origen", "comparar"] as const;
 const CLAVES_MINIMO = ["suprimir", "insuficiente"] as const;
@@ -624,13 +624,13 @@ function normIdentidad(x: unknown): Identidad {
     logos.map((l) => l.id),
     "logos",
   );
-  // Una clave ausente y una vacía no dicen lo mismo: sin `encargo` vale el cliente de la Ficha del estudio; con "" la
+  // Una clave ausente y una vacía no dicen lo mismo: sin `por_encargo_de` vale el cliente de la Ficha del estudio; con "" la
   // persona lo quitó a propósito (`tipos.ts`).
   return {
     titulo: textoLibre(o.titulo, 200),
     subtitulo: textoLibre(o.subtitulo, 300),
     ...(o.elaborado_por !== undefined ? { elaborado_por: textoLibre(o.elaborado_por, 200) } : {}),
-    ...(o.encargo !== undefined ? { encargo: textoLibre(o.encargo, 200) } : {}),
+    ...(o.por_encargo_de !== undefined ? { por_encargo_de: textoLibre(o.por_encargo_de, 200) } : {}),
     logos,
   };
 }

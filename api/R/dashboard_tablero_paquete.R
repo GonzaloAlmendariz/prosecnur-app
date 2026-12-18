@@ -55,7 +55,7 @@ TABLERO_PAQUETE_MAX_ESTADOS <- 1000L
 # Claves que pueden aparecer en un JSON del paquete.
 TABLERO_PAQUETE_CLAVES <- c(
   # documento (tablero.json)
-  "schema", "revision", "identidad", "titulo", "subtitulo", "elaborado_por", "encargo", "tema", "cortes", "variables",
+  "schema", "revision", "identidad", "titulo", "subtitulo", "elaborado_por", "por_encargo_de", "tema", "cortes", "variables",
   "cruzar_dos", "minimo_casos", "suprimir", "insuficiente", "paginas", "id", "nombre", "icono",
   "bloques", "tipo", "posicion", "col", "fila", "ancho", "alto", "consulta", "medida", "cruce",
   "aspecto", "interaccion", "animacion",
