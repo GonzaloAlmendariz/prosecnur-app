@@ -23,3 +23,11 @@
   --pulso-control-disabled-bg: var(--pulso-surface-3);
   --pulso-control-disabled-border: color-mix(in srgb, var(--pulso-border) 80%, var(--pulso-surface));
 }
+
+/* El anillo de foco en el tono del módulo, de verdad (18 dic 2026). --mov-foco se declara en :root
+   (movimiento.css) y ahí `var(--module-accent)` se resuelve contra :root, donde no hay módulo: todos los anillos
+   salían navy, también dentro de Monitoreo o Material. Redeclararlo sobre el propio control lo resuelve con el
+   acento que el control hereda de su módulo. :where() deja la especificidad en cero: quien fije su anillo gana. */
+:where(button, a, input, select, textarea, summary, [tabindex], [role="button"], [role="tab"], [role="switch"]) {
+  --mov-foco: 2px solid var(--module-accent, var(--pulso-primary));
+}

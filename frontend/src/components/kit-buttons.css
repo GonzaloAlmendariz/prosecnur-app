@@ -277,3 +277,12 @@ p .pulso-button.pulso-button--link:hover:not(:disabled, [aria-disabled="true"]) 
   color: var(--pulso-control-disabled-fg);
   cursor: not-allowed;
 }
+
+/* El fantasma deshabilitado tampoco conserva el acento a media opacidad. */
+.pulso-button.pulso-button--ghost:is(:disabled, [aria-disabled="true"]) {
+  opacity: 1;
+  border-color: transparent;
+  background: transparent;
+  color: var(--pulso-control-disabled-fg);
+  cursor: not-allowed;
+}

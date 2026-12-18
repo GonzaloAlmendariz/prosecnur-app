@@ -43,7 +43,6 @@ const SNAPSHOT_HOVER_SIN_GUARDA: Record<string, number> = {
   "features/monitoreo/MonitoreoShell.css": 1,
   "features/monitoreo/monitoreo.css": 8,
   "features/monitoreo/profiles/acreditacion/AvanceCorreo.css": 1,
-  "features/monitoreo/profiles/acreditacion/avance/avance.css": 1,
   "features/monitoreo/profiles/profilePage.css": 1,
   "features/monitoreo/profiles/territorial/territorialProfile.css": 1,
   "features/monitoreo/salidas/outputsWorkbench.css": 1,

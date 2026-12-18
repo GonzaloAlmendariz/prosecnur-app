@@ -648,7 +648,7 @@
   background: var(--pulso-surface);
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-medium);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pulso-surface) 82%, transparent), var(--pulso-shadow-low);
+  box-shadow: none;
 }
 .pulso-xlsform-frame .pulso-xf-cmdbar .xf-leyenda-boton { width: 28px; padding: 0; }
 .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-diagnostics-badge:hover,

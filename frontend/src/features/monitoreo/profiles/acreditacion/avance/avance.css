@@ -122,33 +122,26 @@
   gap: var(--pulso-space-1);
   min-height: 30px;
   padding: 0 var(--pulso-space-3);
-  /* Relieve en todo el borde, como el botón de la app (theme.css): un botón de
-   * verdad, no un texto con fondo (Gonzalo, 30/10). */
+  /* Un botón de verdad, no un texto con fondo (Gonzalo, 30/10): borde entero y la misma superficie lisa del botón de
+   * la app (theme.css, plano desde el 18 dic 2026). */
   border: 1px solid color-mix(in srgb, var(--pulso-border) 70%, var(--pulso-border-strong));
   border-radius: 8px;
-  background: linear-gradient(180deg, var(--pulso-surface) 0%, color-mix(in srgb, var(--pulso-surface-2) 70%, var(--pulso-surface)) 100%);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--pulso-surface) 85%, transparent),
-    0 1px 2px color-mix(in srgb, var(--pulso-text) 8%, transparent);
+  background: var(--pulso-surface);
+  box-shadow: none;
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
-  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .acr-av-boton:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--module-accent, var(--pulso-module-monitoring)) 30%, var(--pulso-border));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--pulso-surface) 90%, transparent),
-    0 3px 10px color-mix(in srgb, var(--pulso-text) 9%, transparent);
-  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-surface-2)) 55%, var(--pulso-surface));
 }
 
 .acr-av-boton:active:not(:disabled) {
-  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--pulso-text) 14%, transparent);
-  transform: translateY(0);
+  background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-surface-2)) 90%, var(--pulso-surface));
 }
 
 .acr-av-icono:hover {

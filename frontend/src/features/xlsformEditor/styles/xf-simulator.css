@@ -774,7 +774,7 @@ input[type="range"].pulso-xfsim-range-input:focus-visible::-moz-range-thumb {
   background: var(--pulso-primary);
   border-color: var(--pulso-primary);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+  box-shadow: none;
 }
 
 /* ── Estado vacío ──────────────────────────────────────────────────────── */
