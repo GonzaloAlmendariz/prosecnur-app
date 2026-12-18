@@ -1,44 +1,30 @@
-# Prosecnur 0.11.5 (Material de campo en cinco etapas y supervisión por cortes)
+# Prosecnur 0.11.6 (formatos del Dashboard y Recorridos como sección propia)
 
 ## Inicio
 
-- En Ajustes, Proyecto, el diseño del estudio se protege con una clave. Con el diseño bloqueado, el equipo trabaja en Material de campo, Monitoreo y Procesamiento sin cambiarlo por accidente.
-- La tarjeta de Procesamiento ya no pide Validación al reabrir un proyecto con la base cerrada, y sus salidas se cuentan igual que en Analítica, Entrega.
-- La tarjeta de Monitoreo de un estudio telefónico dice la misma cifra que el módulo.
-
-## Formularios
-
-- Un estudio multiactor abre sin cifras ni avisos que no cuadran, y un formulario sin secciones dice cuántas preguntas tiene.
-
-## Material de campo
-
-- Las campañas de correo, telefónica, aulas y territorial se recorren en las mismas cinco etapas: Preparación, Revisión, Salida a campo, Seguimiento y Cierre.
-- Plan del estudio reúne las campañas de cada público, con sus envíos apilados por ronda y lo que rindió cada uno: recibieron, abrieron, hicieron clic y respondieron.
-- Cada envío de correo tiene un solo estado (En preparación, Listo para salir, Borrador en Mailchimp, Exportado, Programado, Enviado, Medido) y dice a cuántas personas llega hoy. La lista de prueba y la aprobación del cliente muestran el envío elegido.
-- Las rondas armadas directamente en Mailchimp ocupan por fecha los envíos del plan, y un diálogo permite conciliarlas a mano.
-- La campaña de aulas acepta aulas fuera de la muestra, con su enlace y su QR.
-- El código de cada contacto se llama "código personal" en toda la app, y la base telefónica ya no exige columnas que no usa.
-- Las supervisiones por lote son cortes dentro de la campaña telefónica, en Seguimiento, Cortes de supervisión.
+- Los botones y controles de toda la app son planos, un control deshabilitado ya no se confunde con uno activo y el foco toma el tono del módulo.
+- La letra pesa menos: la negrita tiene tope y las notas y antetítulos van en seminegrita.
 
 ## Monitoreo
 
-- Insumos muestra una sola vista de fuentes y pide solo las bases que el estudio usa, diciendo a quién le falta cada una.
-- Conectar fuente guía la primera encuesta de Kobo sin salir del panel, también en aulas. Cada formulario de Kobo de un público muestra sus respuestas.
-- En el territorial, Control, Equipo muestra los resultados de las visitas por código, con el 99 aparte, y un GPS impreciso ya no deja el punto como lejano.
-- El multiactor supervisa por público, con rondas y cortes como el telefónico.
-- En aulas, el reparto asigna aplicadores a citas que antes quedaban sin cubrir.
-- Los destinatarios de Mailchimp se cruzan por su correo y no se cuentan envíos de otro estudio.
+- En acreditación, un proyecto con un universo grande abre más rápido.
 
 ## Procesamiento
 
-- En Codificación, una pregunta abierta elige "Única" o "Múltiple". Con "Múltiple", una respuesta suma varios códigos y la pregunta sale como selección múltiple, con una columna por código en la base, el SAV y el libro de códigos.
-- Codificar muestra las opciones de la pregunta, y el "Otro" de una cerrada se codifica a ellas sin unirlo antes en Preguntas.
-- Palabras marca una palabra con un clic, "Agrupar parecidas" dice qué juntó, y el aviso al asignar cuenta las respuestas igual que la cabecera.
-- En Validación, la sugerida "Fuera de la lista de opciones" ya no se ofrece cuando "Leer el formulario" trajo la regla de esa lista, y la frase de la regla nombra cada opción una vez.
+- Frecuencias y Cruces ordenan por defecto como Gráficos: las preguntas nominales de mayor a menor, las escalas y las de Sí o No en el orden del formulario, y Otros, No sabe y NS/NR al final.
+- En Gráficos, "Filtrar respuestas" vuelve a aparecer en el inspector y filtra con varias respuestas a la vez, por ejemplo dos regiones, con la base del gráfico ya filtrada.
+- El informe sugerido de Gráficos trae portada con el cliente de la Ficha, índice, objetivo del estudio y el perfil en barras por categoría.
+- Gráficos dibuja primero la lámina abierta, y las filas de Estructura y del índice del informe ya no llevan sombra.
 
 ## Dashboard
 
-- El mapa de Presentar conserva su lista al volver de la rejilla de escenas, y el paso entre páginas es más ágil.
+- Recorridos es una sección propia del Dashboard, con la lista de recorridos del tablero, y se conecta con Diseño desde el botón "Recorridos" y la puerta "Tablero".
+- Cada recorrido se publica aparte, en carpeta comprimida o en un solo archivo HTML. El dashboard publicado ya no los lleva.
+- El tablero se elige entre siete formatos y nueve paletas desde una galería con vista previa en el lienzo. Los recorridos tienen ocho estilos, ocho paletas y formas de portada, separador y cierre.
+- Los filtros admiten varias opciones a la vez, por ejemplo dos o tres regiones, en Vista previa, Datos y el tablero publicado.
+- El tablero y los recorridos sugieren buenas prácticas de presentación: páginas vacías o con demasiados gráficos, valores sin escribir, recorridos sin portada o sin ficha técnica. Varias se arreglan con un clic.
+- En Presentar, el menú de herramientas de un gráfico es una lista con título que dice qué está puesto, y la fila "También en esta escena" dice qué se puede ampliar.
+- El tablero ordena las preguntas como Gráficos, y Otros y No sabe cierran también la tabla y la dona.
 
 ## Instalación
 
