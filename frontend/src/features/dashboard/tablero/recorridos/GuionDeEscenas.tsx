@@ -31,6 +31,7 @@ import { getEventCoordinates } from "@dnd-kit/utilities";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { conModificador, nombreDeAtajo } from "../../../../lib/teclado";
 import { Copy, GripVertical, Plus, Trash2, TriangleAlert } from "../../../../vendor/lucide-react";
+import { useRevisionDelGuion } from "./revisionDelGuion";
 import { escenasDelRecorrido } from "../escenas/entradas";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { nombreDeEscena } from "../modelo/operacionesDeEscenas";
@@ -71,6 +72,7 @@ const centradaEnElPuntero: Modifier = ({ activatorEvent, draggingNodeRect, trans
   };
 };
 const MODIFICADORES = [centradaEnElPuntero];
+const SIN_AVISOS: readonly string[] = [];
 
 /** Teclas del teclado que toman y sueltan una escena: Intro queda para elegirla. */
 const TECLAS_DE_ARRASTRE = { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] };
@@ -83,17 +85,19 @@ type ItemDelGuionProps = {
   /** Dónde queda la escena que se arrastra si se suelta ahora: antes o después de esta. */
   destino: "antes" | "despues" | null;
   unaSola: boolean;
+  /** Lo que la revisión del guion avisa de esta escena (solo avisos; las sugerencias no marcan la tarjeta). */
+  delGuion: readonly string[];
   alElegir: () => void;
   alDuplicar: () => void;
   alBorrar: () => void;
 };
 
-function ItemDelGuion({ escena, indice, activa, pedir, destino, unaSola, alElegir, alDuplicar, alBorrar }: ItemDelGuionProps) {
+function ItemDelGuion({ escena, indice, activa, pedir, destino, unaSola, delGuion, alElegir, alDuplicar, alBorrar }: ItemDelGuionProps) {
   const a = useArmado();
   const c = useContextoDeRecorridos();
   const { attributes, listeners, setNodeRef, isDragging } = useSortable({ id: escena.id });
   const avisos = avisosDelPaso(c.revision, a.recorrido.id, escena.id);
-  const motivo = avisos.map((x) => textoDelAviso(x, c.rotulo)).join(" ");
+  const motivo = [...avisos.map((x) => textoDelAviso(x, c.rotulo)), ...delGuion].join(" ");
   const titular = escena.titular.trim() || nombreDeEscena(escena);
   const detalle = detalleDeEscena(escena);
   // Ninguna tarjeta se mueve al arrastrar: la que se lleva se atenúa en su sitio, una ficha sigue al puntero
@@ -116,7 +120,7 @@ function ItemDelGuion({ escena, indice, activa, pedir, destino, unaSola, alElegi
       </span>
       <span className="tablero-arm-guion-mini">
         <MiniaturaDeEscena fuente={a.fuente} escena={escena} indice={indice} pedir={pedir} />
-        {avisos.length ? (
+        {avisos.length || delGuion.length ? (
           <span className="tablero-arm-guion-aviso" aria-hidden="true">
             <TriangleAlert size={12} />
           </span>
@@ -152,6 +156,12 @@ function ItemDelGuion({ escena, indice, activa, pedir, destino, unaSola, alElegi
 
 export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNueva }: GuionDeEscenasProps) {
   const a = useArmado();
+  const guion = useRevisionDelGuion();
+  const delGuionPorEscena = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const x of guion) if (x.escena && x.gravedad === "aviso") m.set(x.escena, [...(m.get(x.escena) ?? []), x.texto]);
+    return m;
+  }, [guion]);
   const calculando = useRecorridosStore((s) => s.calculando);
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -238,6 +248,7 @@ export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNuev
                   pedir={!calculando}
                   destino={destinoDe(e.id)}
                   unaSola={unaSola}
+                  delGuion={delGuionPorEscena.get(e.id) ?? SIN_AVISOS}
                   alElegir={() => alElegir(e.id)}
                   alDuplicar={() => alDuplicar(e.id)}
                   alBorrar={() => alBorrar(e.id)}

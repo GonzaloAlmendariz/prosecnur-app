@@ -75,17 +75,26 @@ export const PANEL_EXPOSITOR_RECORRIDO: PanelDeclarado = {
   clase: "dialogo",
 };
 
-/** Recorridos › el patrón de lámina del recorrido abierto (logo, pie, numeración y márgenes). */
-export const PANEL_PATRON_RECORRIDO: PanelDeclarado = {
-  id: "patron",
-  label: "Patrón de escena",
-  clase: "popover",
+/**
+ * Recorridos › el patrón de lámina tenía un desplegable propio (`panel=patron`). Pasó al formato del recorrido: un
+ * enlace guardado con él abre el formato (`recorridos/direccionDeRecorridos.ts`). No se escribe en navegación nueva.
+ */
+export const PANEL_PATRON_RETIRADO = "patron";
+
+/**
+ * Recorridos › el formato del recorrido abierto en el panel de la derecha, en lugar del de la escena: estilo, paleta,
+ * patrón de escena (logo, pie, numeración y márgenes) y la revisión del guion.
+ */
+export const PANEL_FORMATO_RECORRIDO: PanelDeclarado = {
+  id: "formato",
+  label: "Formato del recorrido",
+  clase: "inspector",
 };
 
 export const PANELES_RECORRIDOS = [
   PANEL_PRESENTAR_RECORRIDO,
   PANEL_EXPOSITOR_RECORRIDO,
-  PANEL_PATRON_RECORRIDO,
+  PANEL_FORMATO_RECORRIDO,
 ] as const satisfies readonly PanelDeclarado[];
 
 // --- Diseño del tablero nuevo (ADR 0151) ----------------------------------------------------

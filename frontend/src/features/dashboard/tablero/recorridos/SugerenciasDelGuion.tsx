@@ -2,7 +2,7 @@
  * Lo que la revisión del guion dice de la escena elegida (`modelo/buenasPracticas.ts`), en el panel de la escena debajo
  * de los avisos del motor. Un aviso (lo que el público no va a poder leer) va en el tono de aviso; una sugerencia, en
  * neutro con una bombilla. Cuando hay un arreglo evidente, su botón lo aplica (con deshacer). Las sugerencias del
- * recorrido entero van en su propia lista, "Del recorrido".
+ * recorrido entero se leen en la revisión del formato del recorrido (`RevisionDelRecorrido`).
  */
 
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -38,7 +38,6 @@ export function SugerenciasDelGuion({ avisos, escena }: { avisos: readonly Aviso
   return (
     <>
       <Lista titulo="En esta escena" avisos={avisos.filter((a) => a.escena === escena)} />
-      <Lista titulo="Del recorrido" avisos={avisos.filter((a) => a.escena === null)} />
     </>
   );
 }

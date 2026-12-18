@@ -9,10 +9,12 @@ type Props = {
   noPadding?: boolean;
   variant?: "content" | "subtle";
   className?: string;
+  /** Nivel del título en la página (h3 por defecto); h2 cuando el panel es lo primero bajo el título de la página. */
+  titleLevel?: 2 | 3;
 } & Omit<ComponentPropsWithoutRef<"section">, "title" | "className" | "children">;
 
 export function Panel({
-  title, eyebrow, actions, hint, children, noPadding, variant = "content", className, ...rest
+  title, eyebrow, actions, hint, children, noPadding, variant = "content", className, titleLevel = 3, ...rest
 }: Props) {
   const hasHeader = title || eyebrow || actions;
   const classes = [
@@ -27,7 +29,7 @@ export function Panel({
         <div className="pulso-panel-header">
           <div className="pulso-panel-heading">
             {eyebrow && <div className="pulso-section-eyebrow">{eyebrow}</div>}
-            {title && <h3 className="pulso-panel-title">{title}</h3>}
+            {title && (titleLevel === 2 ? <h2 className="pulso-panel-title">{title}</h2> : <h3 className="pulso-panel-title">{title}</h3>)}
           </div>
           {actions && <div className="pulso-panel-actions">{actions}</div>}
         </div>

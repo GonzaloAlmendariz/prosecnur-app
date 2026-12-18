@@ -16,8 +16,20 @@ describe("panel=maquetas, retirado (contrato de escenas, sección 5)", () => {
   });
 
   it("sale de la lista de paneles registrada de la sección y del manifiesto del módulo", () => {
-    expect(PANELES_RECORRIDOS.map((p) => p.id)).toEqual(["presentar", "expositor", "patron"]);
+    expect(PANELES_RECORRIDOS.map((p) => p.id)).toEqual(["presentar", "expositor", "formato"]);
     expect((PANELES_POR_MODULO.dashboard ?? []).some((p) => p.id === "maquetas")).toBe(false);
+  });
+});
+
+describe("panel=patron, pasado al formato del recorrido", () => {
+  it("un enlace guardado con él abre el formato y conserva el resto de la dirección", () => {
+    expect(sinPanelRetirado("?seccion=recorridos&pestana=r-1&panel=patron")).toBe("?seccion=recorridos&pestana=r-1&panel=formato");
+  });
+  it("no reescribe el formato ya abierto", () => {
+    expect(sinPanelRetirado("?seccion=recorridos&panel=formato")).toBeNull();
+  });
+  it("el patrón sale de la lista de paneles de la sección", () => {
+    expect((PANELES_POR_MODULO.dashboard ?? []).some((p) => p.id === "patron")).toBe(false);
   });
 });
 
