@@ -3,9 +3,20 @@ import { describe, expect, it } from "vitest";
 import { DURACION_DE_PARTIDA } from "../modelo/tecladoDePresentacion";
 import { detalleDeEscena, resumenDelRecorrido, segundosEnAutomatica, textoDeDuracion, vecinaEnElGuion } from "./resumenDelRecorrido";
 
-const con = (segundos: number | null) => ({ movimiento: { segundos } });
+const vacia = { clase: null, titular: "", apoyo: "", puntos: [], elementos: [], encuadre: { pagina: null, principal: null, bloques: [] } };
+const con = (segundos: number | null) => ({ ...vacia, movimiento: { segundos } });
 
 describe("resumen del recorrido", () => {
+  it("una escena con mucho texto y sin segundos propios dura lo que pide leerla", () => {
+    const puntos = Array.from({ length: 4 }, () => "Cada punto tiene nueve palabras para leer con mucha calma");
+    const larga = { ...con(null), clase: "texto" as const, titular: "La confianza en la municipalidad cae en los tres distritos del sur", puntos };
+    // 12 palabras del titular y 30 de los tres puntos a la vista (el cuarto no se dibuja), a 3.5 por segundo: 12 s.
+    expect(segundosEnAutomatica([larga])).toBe(12);
+    // Una escena con gráfico no muestra puntos: su titular y 3 s para el gráfico.
+    expect(segundosEnAutomatica([{ ...larga, clase: null }])).toBe(8);
+    expect(segundosEnAutomatica([{ ...larga, movimiento: { segundos: 9 } }])).toBe(9);
+  });
+
   it("la duración suma los segundos de cada escena, y la que no declara toma los de partida de la presentación", () => {
     expect(segundosEnAutomatica([con(null), con(12), con(null)])).toBe(2 * DURACION_DE_PARTIDA + 12);
     expect(segundosEnAutomatica([])).toBe(0);

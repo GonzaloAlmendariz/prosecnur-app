@@ -53,6 +53,7 @@ import { punteroSiguiente, type PunteroDeSala as ModoDePuntero } from "./prefere
 import { bloqueDeLaClave, type PaginaBajoLaSala } from "./salaDesdeLaPagina";
 import { cajaDesdePantalla, FONDO_DE_LA_SALA_MS, RETIRO_DEL_FONDO, volarHaciaFuera, type VueloDesdeFuera } from "../escenas/vueloDeFoco";
 import { DURACION_DE_VUELO_MS } from "../escenas/vuelo";
+import { segundosDePartida } from "../modelo/tiempoDeLectura";
 import { ContextoDeTema, useTemaDeSala } from "./temaDeSala";
 import "./presentacion.css";
 import "./sala.css";
@@ -241,7 +242,8 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     alSalir: () => alSalir(indiceVigente.current),
     alCambiar,
     construye: (i) => !escenas && recorrido.pasos[i]?.construir === true,
-    duracion: (i) => (escenas ? escenas[i]?.movimiento.segundos ?? null : recorrido.pasos[i]?.duracion ?? null),
+    // Una escena sin segundos propios dura lo que pide leerla (`modelo/tiempoDeLectura.ts`), nunca menos de 8 s.
+    duracion: (i) => (escenas ? (escenas[i] ? escenas[i].movimiento.segundos ?? segundosDePartida(escenas[i]) : null) : recorrido.pasos[i]?.duracion ?? null),
     retenida,
     alAccion: (a) => {
       if (a === "expositor") cambiarExpositorRef.current(!expositorRef.current);
