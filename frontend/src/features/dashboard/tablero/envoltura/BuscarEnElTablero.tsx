@@ -137,7 +137,7 @@ export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnEl
       <button
         ref={boton}
         type="button"
-        className="tb-lector-boton"
+        className="tb-lector-boton tb-lector-buscar"
         aria-expanded={abierto}
         aria-controls={`${id}-panel`}
         aria-label="Buscar en el tablero"
@@ -146,6 +146,9 @@ export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnEl
       >
         <Search size={14} aria-hidden="true" />
         <span className="tb-lector-boton-txt">Buscar</span>
+        <kbd className="tb-lector-atajo" aria-hidden="true">
+          {ATAJO}
+        </kbd>
       </button>
       {abierto ? (
         <div className="tb-vistas tb-buscar" id={`${id}-panel`} role="search" aria-label="Buscar en el tablero">

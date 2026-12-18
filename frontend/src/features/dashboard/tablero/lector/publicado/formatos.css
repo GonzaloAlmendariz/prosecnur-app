@@ -66,9 +66,13 @@
 :is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) :is(.tb-env-subtitulo, .tb-env-meta) {
   color: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 78%, var(--pulso-fmt-banda));
 }
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-acciones {
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *) {
   border-color: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 28%, var(--pulso-fmt-banda));
   background: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 8%, var(--pulso-fmt-banda));
+}
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-atajo {
+  background: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 14%, var(--pulso-fmt-banda));
+  color: var(--pulso-fmt-banda-tinta);
 }
 :is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *),
 :is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *) > svg {

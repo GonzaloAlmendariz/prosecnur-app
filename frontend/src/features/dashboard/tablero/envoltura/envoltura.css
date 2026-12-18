@@ -198,35 +198,68 @@
   padding-top: 3px;
 }
 
-/* Las acciones de la cabecera van juntas y discretas (ítem 15 del checklist del 2026-11-26): un solo grupo con filete
-   fino, cada botón sin caja propia y en gris; el título es lo que manda. */
+/* Las acciones de la cabecera, con la forma del botón secundario del kit (`PulsoButton`, alto de acción): cada una con
+   su caja, separadas por 8 px, en tinta neutra para que el título siga mandando. Antes iban pegadas dentro de un solo
+   filete, sin caja propia, y se leían como texto suelto. Buscar va primero y con forma de campo: es la acción que más
+   se usa y lleva su atajo a la vista. */
 .tb-env-acciones .tb-lector-acciones {
   flex-wrap: nowrap;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--pulso-border);
-  border-radius: calc(var(--pulso-control-radius, 8px) + 2px);
-  background: var(--pulso-surface);
+  gap: var(--pulso-space-2);
 }
 
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) {
-  min-height: 30px;
+  min-height: var(--pulso-control-height-accion);
   padding: 0 var(--pulso-space-3);
-  border-color: transparent;
-  background: transparent;
-  color: var(--pulso-text-soft);
+  border-color: color-mix(in srgb, var(--pulso-text) 14%, transparent);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
   font-weight: var(--pulso-weight-medium);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) > svg {
-  color: var(--pulso-text-muted);
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--pulso-text-soft);
 }
 
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *):hover:not(:disabled),
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *)[aria-expanded="true"],
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *)[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--pulso-text) 6%, transparent);
+  border-color: color-mix(in srgb, var(--pulso-text) 26%, transparent);
+  background: color-mix(in srgb, var(--pulso-text) 4%, var(--pulso-surface));
   color: var(--pulso-text);
+}
+
+.tb-env-acciones .tb-lector-boton:not(.tb-vistas *):is(:hover:not(:disabled), [aria-expanded="true"], [aria-pressed="true"]) > svg {
+  color: var(--pulso-text);
+}
+
+/* Buscar, con forma de campo: más ancho, el texto en tono de sugerencia y el atajo al final. */
+.tb-env-acciones .tb-lector-boton.tb-lector-buscar {
+  justify-content: flex-start;
+  min-width: 220px;
+  padding-right: var(--pulso-space-2);
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-regular);
+}
+
+.tb-lector-buscar > .tb-lector-boton-txt {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.tb-lector-atajo {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pulso-text) 6%, transparent);
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.5;
 }
 
 /* --- Pestañas de página --------------------------------------------------------- */
@@ -629,13 +662,39 @@
   }
 }
 
+/* Entre 900 y 1180 px la búsqueda conserva su campo y las demás acciones quedan en su ícono, para que el título no se
+   parta en tres líneas. */
+@container tbenvcab (min-width: 901px) and (max-width: 1180px) {
+  .tb-env-acciones .tb-lector-boton.tb-lector-buscar {
+    min-width: 180px;
+  }
+
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *, .tb-lector-buscar) {
+    min-width: var(--pulso-control-height-accion);
+    padding: 0 var(--pulso-space-2);
+  }
+
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *, .tb-lector-buscar) > .tb-lector-boton-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* La cabecera mide su propio ancho, no el de la ventana: en la Vista previa de tableta y teléfono (768 y 390 px dentro
    de la app) la ventana es de escritorio y las reglas por @media no se enteran. Hasta 900 px las acciones quedan en su
    ícono, con el nombre para el lector de pantalla, y el título conserva el ancho. */
 @container tbenvcab (max-width: 900px) {
-  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) {
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *),
+  .tb-env-acciones .tb-lector-boton.tb-lector-buscar {
     min-width: var(--pulso-control-height-accion);
     padding: 0 var(--pulso-space-2);
+  }
+
+  .tb-env-acciones .tb-lector-atajo {
+    display: none;
   }
 
   .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) > .tb-lector-boton-txt {
@@ -733,9 +792,14 @@
   }
 
   /* Como en una ventana de teléfono (`lector.css`): el ícono a la vista y el nombre para el lector de pantalla. */
-  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) {
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *),
+  .tb-env-acciones .tb-lector-boton.tb-lector-buscar {
     min-width: var(--pulso-control-height-accion);
     padding: 0 var(--pulso-space-2);
+  }
+
+  .tb-env-acciones .tb-lector-atajo {
+    display: none;
   }
 
   .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) > .tb-lector-boton-txt {
