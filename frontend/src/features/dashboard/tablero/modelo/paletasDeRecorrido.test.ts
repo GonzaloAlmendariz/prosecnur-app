@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { tableroDePrueba } from "../recorridos/recorridosDePrueba";
 import { estiloConTema } from "../vista/temaDeSala";
 import { NOMBRES_DE_ESTILO } from "./maquetas";
+import { tableroParaR } from "./escenas";
 import { normalizarTablero } from "./normalizar";
 import { cambiarPaleta } from "./operacionesDeRecorridos";
 import { COLORES_DE_PALETA, ESTILO_OSCURO, MUESTRA_DE_PALETA, NOMBRES_DE_PALETA, atributoDePaleta, paletaDe } from "./paletasDeRecorrido";
@@ -73,6 +74,13 @@ describe("paletas del recorrido", () => {
     expect(cambiarPaleta(con, id, "bosque")).toBe(con);
     const sin = cambiarPaleta(con, id, PALETA_DE_PARTIDA);
     expect("paleta" in sin.recorridos[0]).toBe(false);
+  });
+
+  it("el documento que se guarda lleva la paleta", () => {
+    const t = tableroDePrueba();
+    const id = t.recorridos[0].id;
+    expect(tableroParaR(cambiarPaleta(t, id, "ocre")).recorridos[0].paleta).toBe("ocre");
+    expect("paleta" in tableroParaR(t).recorridos[0]).toBe(false);
   });
 
   it("el normalizador lee la paleta, omite la de partida y rechaza una que no existe", () => {
