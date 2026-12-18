@@ -24,6 +24,16 @@ test_that("una columna por opción con su número de lugar rehace los lugares si
   expect_true(all(is.na(pos[3, ])))
 })
 
+test_that("selección múltiple con una pregunta de lugar por opción: mandan los lugares y una sola elegida va primera", {
+  d <- data.frame(p = c("a b c", "b", "a c", ""), p_la = c("3", NA, "1", NA), p_lb = c("1", NA, NA, NA),
+                  p_lc = c("2", NA, "2", NA), stringsAsFactors = FALSE)
+  pos <- .ranking_posiciones(d, "p", .rk_cod, .rk_lab)
+  expect_identical(unname(pos[1, ]), c(3L, 1L, 2L))          # no el orden de la lista
+  expect_identical(unname(pos[2, ]), c(NA, 1L, NA))          # una sola elegida, sin lugares
+  expect_identical(unname(pos[3, ]), c(1L, NA, 2L))
+  expect_true(all(is.na(pos[4, ])))
+})
+
 test_that("el resumen reparte cada opción en sus lugares, ordena por puntaje y pondera", {
   pos <- .ranking_posiciones_de_texto(c("a b c", "a c b", "b a c", "c b a"), .rk_cod, .rk_lab)
   r <- .ranking_resumen(pos, .rk_lab)
