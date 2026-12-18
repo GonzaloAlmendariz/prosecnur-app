@@ -8,16 +8,16 @@
 # DISEÑO. Cinco lecturas del mismo resumen (graficos_ranking_orden.R), todas ordenadas por el ranking (la opción con
 # más puntaje arriba) y numeradas con su puesto:
 #   - `distribucion` (de fábrica): una barra al 100 % por opción con la parte que la puso en cada lugar, del primer
-#     lugar en azul oscuro al último en celeste, y el lugar mediano en una columna a la derecha. Es la que cuenta
+#     lugar en azul oscuro al último en celeste, y la posición mediana en una columna a la derecha. Es la que cuenta
 #     todo en una lámina: quién lidera, con cuánta ventaja y qué tan dividido está el orden.
 #   - `promedio` (rotulado "Lugar en el eje"): un punto por opción en un eje de lugares (1.er lugar a la izquierda) en
-#     su lugar mediano, con una banda del primer al tercer cuartil.
+#     su posición mediana, con una banda del primer al tercer cuartil.
 #   - `primeros`: el porcentaje que la ubicó en el primer lugar (o entre los `primeros` lugares), como ranking con
 #     puntos. Es la lámina 72 del recetario, así que sale con su pieza nativa.
 #   - `mapa`: la tabla opción por lugar (la matriz de marginales de Marden, 1995) con cada celda teñida según su %.
 #   - `pares`: preferencia por pares (Condorcet): % que puso la opción de la fila antes que la de la columna, y a
 #     cuántas les gana cada una.
-# CENTRO. Los lugares son ordinales (Stevens, 1946): de fábrica el centro es el lugar mediano y el rango
+# CENTRO. Los lugares son ordinales (Stevens, 1946): de fábrica el centro es la posición mediana y el rango
 # intercuartílico. La posición promedio, que es el rango medio de Friedman y equivale al orden de Borda con
 # ordenamientos completos, queda como `centro = "promedio"`.
 # La pieza nativa de las dos primeras vive en lamina_ranking.R; este archivo arma la especificación y el dibujo ggplot
@@ -71,7 +71,7 @@
 #'
 #' @param resumen Resumen de `.ranking_resumen()`.
 #' @param estilo `distribucion`, `promedio`, `primeros`, `mapa` o `pares`.
-#' @param centro Centro de los lugares: `mediana` (lugar mediano, con el rango intercuartílico en el estilo
+#' @param centro Centro de los lugares: `mediana` (posición mediana, con el rango intercuartílico en el estilo
 #'   `promedio`) o `promedio` (posición promedio).
 #' @param primeros En el estilo `primeros`, cuántos lugares suman (1 = el primer lugar).
 #' @param top_n Conserva sólo las primeras N opciones del ranking. `NULL` = todas.
@@ -131,13 +131,19 @@ graficar_ranking <- function(
                            pos_nota_pie = pos_nota_pie, mostrar_valores = mostrar_valores, size_ejes = size_ejes,
                            size_valores = size_valores, color_titulo = color_titulo, size_titulo = size_titulo,
                            textos_negrita = textos_negrita, font_family = font_family)
-    e <- attr(p, "pulso_espec")
-    if (!is.null(e)) {
-      e$encabezado <- .ranking_encabezado_primeros(p_lug)
-      e$nota_recorte <- nota_recorte
-      e$graficador <- "ranking"
-      attr(p, "pulso_espec") <- e
-    }
+    # La lámina nativa usa la misma geometría que las otras lecturas del ranking (puesto, rótulo a la izquierda, barra
+    # y columna de cifras): la pieza del lollipop dejaba media lámina vacía a la izquierda. El ggplot de respaldo
+    # (ranuras de dos gráficos y Word) sigue siendo el lollipop. El puesto es el de esta lectura.
+    o <- order(-pct, seq_along(pct))
+    attr(p, "pulso_espec") <- list(
+      tipo = "ranking", forma = "primeros", graficador = "ranking",
+      rotulos = ops$etiqueta[o], puestos = seq_along(o), destacadas = destacada[o], lugares = L,
+      valores = unname(pct[o]), anchos_rel = unname(pct[o]),   # la pista es el 100 % de la base
+      encabezado = .ranking_encabezado_primeros(p_lug),
+      columna = list(encabezado = if (p_lug <= 1L) "En primer lugar" else sprintf("Entre los %s primeros", .ranking_numero_en_letras(p_lug)),
+                     cifras = .pulso_fmt_pct_half_up(unname(pct[o]), 0L)),
+      completo = isTRUE(resumen$completo), nota = nota, nota_recorte = nota_recorte
+    )
     return(p)
   }
 
@@ -163,21 +169,21 @@ graficar_ranking <- function(
     pct_primero = ops$pct_primero, completo = isTRUE(resumen$completo),
     nota = nota, nota_recorte = nota_recorte
   )
-  # La columna de la derecha: con ordenamientos completos, el lugar mediano (o la posición promedio); con parciales
+  # La columna de la derecha: con ordenamientos completos, la posición mediana (o la posición promedio); con parciales
   # ("las tres más importantes") el centro sólo cuenta a quienes la ubicaron y premia a la que pocos eligieron, así que
   # la columna dice qué parte la ubicó entre sus lugares. En el estilo `promedio`, el punto ya es el centro: la columna
   # dice el primer lugar.
   espec$columna <- if (identical(estilo, "promedio")) {
     list(encabezado = "En primer lugar", cifras = .pulso_fmt_pct_half_up(ops$pct_primero, 0L))
   } else if (isTRUE(resumen$completo)) {
-    list(encabezado = if (identical(centro, "mediana")) "Lugar mediano" else "Posición promedio", cifras = espec$cifras_promedio)
+    list(encabezado = if (identical(centro, "mediana")) "Posición mediana" else "Posición promedio", cifras = espec$cifras_promedio)
   } else {
     list(encabezado = sprintf("Entre los %s primeros", .ranking_numero_en_letras(L)), cifras = .pulso_fmt_pct_half_up(ops$pct_ubico, 0L))
   }
   if (identical(estilo, "promedio")) {
     entre <- if (isTRUE(resumen$completo)) "" else " entre quienes la ubicaron"
     nota_centro <- if (identical(centro, "mediana")) {
-      sprintf("Punto: lugar mediano%s. Banda: del primer al tercer cuartil.", entre)
+      sprintf("Punto: posición mediana%s. Banda: del primer al tercer cuartil.", entre)
     } else if (nzchar(entre)) sprintf("Posición promedio%s.", entre) else NULL
     nota <- paste(c(nota, nota_centro), collapse = " ")
     if (!nzchar(nota)) nota <- NULL

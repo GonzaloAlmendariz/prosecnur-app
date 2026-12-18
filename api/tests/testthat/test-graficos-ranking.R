@@ -58,17 +58,18 @@ test_that("las tres lecturas arman su especificación; dejar fuera y recortar lo
   r <- .ranking_resumen(pos, .rk_lab)
   d <- attr(graficar_ranking(r, resaltar = "Empleo"), "pulso_espec")
   expect_identical(d$tipo, "ranking"); expect_identical(d$forma, "distribucion")
-  # De fábrica el centro es el lugar mediano (dato ordinal); la posición promedio queda como opción.
-  expect_identical(d$columna$encabezado, "Lugar mediano"); expect_identical(d$columna$cifras, c("1.er", "2.\u00ba", "2.\u00ba"))
+  # De fábrica el centro es la posición mediana (dato ordinal); la posición promedio queda como opción.
+  expect_identical(d$columna$encabezado, "Posición mediana"); expect_identical(d$columna$cifras, c("1.er", "2.\u00ba", "2.\u00ba"))
   dm <- attr(graficar_ranking(r, centro = "promedio"), "pulso_espec")
   expect_identical(dm$columna$encabezado, "Posición promedio"); expect_identical(dm$columna$cifras, c("1.8", "2.0", "2.3"))
   expect_identical(d$destacadas, c(FALSE, TRUE, FALSE)); expect_identical(d$puestos, 1:3)
   pr <- attr(graficar_ranking(r, estilo = "promedio"), "pulso_espec")
   expect_identical(pr$columna$encabezado, "En primer lugar"); expect_identical(pr$columna$cifras, c("50%", "25%", "25%"))
   pp <- attr(graficar_ranking(r, estilo = "primeros", primeros = 2), "pulso_espec")
-  expect_identical(pp$tipo, "categorica"); expect_identical(pp$forma, "lollipop")   # la pieza de la lámina 72
+  expect_identical(pp$tipo, "ranking"); expect_identical(pp$forma, "primeros")   # misma geometría que las otras lecturas
+  expect_identical(pp$columna$encabezado, "Entre los dos primeros"); expect_equal(max(pp$anchos_rel), 0.75)
   expect_identical(pp$encabezado, "% que la ubicó entre los dos primeros lugares")
-  expect_identical(pp$cifras, c("75%", "75%", "50%"))
+  expect_identical(pp$columna$cifras, c("75%", "75%", "50%"))
   t2 <- attr(graficar_ranking(r, top_n = 2), "pulso_espec")
   expect_identical(t2$rotulos, c("Salud", "Empleo")); expect_match(t2$nota_recorte, "2 primeras de 3")
   sin <- .ranking_sin_opciones(r, "Empleo")
@@ -87,7 +88,7 @@ test_that("la lámina nativa dibuja puesto, rótulo, tramos, columna y leyenda; 
   expect_identical(txt("ranking:puesto_numero"), c("1", "2", "3"))
   expect_identical(txt("ranking:rotulo"), .rk_lab)
   expect_identical(txt("ranking:columna_cifra"), c("1.er", "2.\u00ba", "2.\u00ba"))
-  expect_identical(txt("ranking:columna_encabezado"), "Lugar mediano")
+  expect_identical(txt("ranking:columna_encabezado"), "Posición mediana")
   expect_true(all(c("1.er lugar", "3.er lugar") %in% txt("leyenda:texto")))
   expect_true(.lam_ranking_cabe(e))
   e13 <- e; e13$rotulos <- rep(e$rotulos, 5)[1:13]
@@ -100,7 +101,7 @@ test_that("la lámina nativa dibuja puesto, rótulo, tramos, columna y leyenda; 
   expect_length(xml2::xml_find_all(xml2_, "//p:sp[p:nvSpPr/p:cNvPr[@name='ranking:banda']]"), 3L)   # del 1.er al 3.er cuartil
 })
 
-test_that("el lugar mediano y los cuartiles son lugares que existen, ponderados", {
+test_that("la posición mediana y los cuartiles son lugares que existen, ponderados", {
   expect_identical(.ranking_cuantil(c(1, 2, 3, 3), rep(1, 4), 0.5), 2)
   expect_identical(.ranking_cuantil(c(1, 2, 3, 3), c(1, 1, 1, 5), 0.5), 3)
   expect_identical(.ranking_cuantil(c(1, NA, 4), rep(1, 3), 0.75), 4)
@@ -109,7 +110,7 @@ test_that("el lugar mediano y los cuartiles son lugares que existen, ponderados"
   r <- .ranking_resumen(pos, .rk_lab)
   expect_equal(r$opciones$mediana, c(1, 2, 2)); expect_equal(r$opciones$q1, c(1, 1, 1)); expect_equal(r$opciones$q3, c(2, 2, 3))
   e <- attr(graficar_ranking(r, estilo = "promedio"), "pulso_espec")
-  expect_equal(e$rango$desde, c(1, 1, 1)); expect_match(e$nota, "lugar mediano")
+  expect_equal(e$rango$desde, c(1, 1, 1)); expect_match(e$nota, "posición mediana")
 })
 
 test_that("preferencia por pares: % que pone la fila antes que la columna, quien no ubica una la pone después", {
@@ -160,7 +161,7 @@ test_that("en la ruta real p_ranking sale nativo, con su base y el filtro aplica
   grupos <- function(k) xml2::xml_attr(xml2::xml_find_all(sl(k), "//p:grpSp/p:nvGrpSpPr/p:cNvPr"), "name")
   expect_true("prosecnur:grafico:ranking" %in% grupos(1))
   expect_true("prosecnur:grafico:ranking" %in% grupos(2))
-  expect_true("prosecnur:grafico:lollipop" %in% grupos(3))
+  expect_true("prosecnur:grafico:ranking" %in% grupos(3))
   expect_match(paste(xml2::xml_text(xml2::xml_find_all(sl(1), "//a:t")), collapse = " "), "Base: 60")
   expect_match(paste(xml2::xml_text(xml2::xml_find_all(sl(2), "//a:t")), collapse = " "), "Base: 30")
   expect_error(p_ranking("prio", estilo = "otro"), "estilo")

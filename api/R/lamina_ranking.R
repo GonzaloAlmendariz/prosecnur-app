@@ -12,7 +12,8 @@
 #   - Mapa: una celda por lugar, teñida según su % (más oscura, más gente), con la cifra dentro.
 #   - Pares: una celda por cada otra opción (columnas numeradas con el puesto) con el % que puso la fila antes; las
 #     de más del 50 % en el tono de la casa. La columna derecha dice a cuántas les gana.
-# El estilo `primeros` es un ranking con puntos y sale con la pieza de la lámina 72 (lamina_lollipop.R).
+#   - Primeros: una barra por opción con su % en primer lugar (o entre los primeros) sobre una pista clara que es el
+#     100 % de la base; la cifra va en la columna.
 
 #' Geometría común de las dos láminas de ranking
 #'
@@ -117,6 +118,24 @@
                  nombre = "ranking:cifra")
       } else {
         .lam_txt(lz, espec$cifras_promedio[i], xp(v) + 0.1, yc - 0.15, 0.7, 0.3, 12, col, bold = TRUE, nombre = "ranking:cifra")
+      }
+    }
+    doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
+    doc <- .lam_pie(doc, base, folio)
+    return(list(doc = por_lamina(doc), partes = 1L))
+  }
+
+  if (identical(espec$forma, "primeros")) {
+    # Una barra por opción, larga según su %, sobre una pista clara que es el 100 % de la base; la cifra en la columna.
+    for (i in seq_len(k)) {
+      yc <- ys[i]
+      .lam_ranking_fila(lz, espec, geo, i, yc, pt)
+      hb <- min(geo$h_barra, 0.34)
+      .lam_caja(lz, geo$x_barra, yc - hb / 2, geo$w_barra, hb, .std_color("banda_clara"), nombre = "ranking:pista")
+      wb <- geo$w_barra * max(0, min(1, espec$anchos_rel[i]))
+      if (wb > 0.004) {
+        .lam_caja(lz, geo$x_barra, yc - hb / 2, wb, hb, if (isTRUE(espec$destacadas[i])) .std_color("coral") else azul,
+                  nombre = "ranking:barra")
       }
     }
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
