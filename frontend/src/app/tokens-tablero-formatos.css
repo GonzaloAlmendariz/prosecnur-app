@@ -26,14 +26,15 @@
 [data-tb-tema="claro"][data-tb-paleta="grafito"] { --pulso-tablero-cat-1: #26303f; --pulso-tablero-cat-2: #ca5651; --pulso-tablero-cat-3: #6b7683; --pulso-tablero-cat-4: #4a6a5a; --pulso-tablero-cat-5: #9a7b4f; --pulso-tablero-cat-6: #7a5a5a; }
 [data-tb-tema="oscuro"][data-tb-paleta="grafito"] { --pulso-tablero-cat-1: #6981a4; --pulso-tablero-cat-2: #cc5e59; --pulso-tablero-cat-3: #75808e; --pulso-tablero-cat-4: #5f8874; --pulso-tablero-cat-5: #9a7b4f; --pulso-tablero-cat-6: #9a7777; }
 [data-tb-tema="claro"][data-tb-formato="informe"] {
-  --pulso-tablero-fondo: #ffffff;
-  --pulso-tablero-superficie: #ffffff;
+  --pulso-tablero-fondo: #f2f2f2;
+  --pulso-tablero-superficie: #f2f2f2;
   --pulso-tablero-borde: #d5d9df;
   --pulso-tablero-texto: #26303f;
   --pulso-tablero-texto-suave: #5a6480;
   --pulso-fmt-banda: #002060;
   --pulso-fmt-banda-tinta: #ffffff;
-  --pulso-fmt-titular: #002060;
+  --pulso-fmt-titular: #b8443f;
+  --pulso-fmt-raya: #002060;
   --pulso-fmt-seccion: #ca5651;
 }
 [data-tb-tema="claro"][data-tb-formato="editorial"] {

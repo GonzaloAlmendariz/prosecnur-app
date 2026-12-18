@@ -73,14 +73,22 @@
    editorial le pone la línea fuerte de sus bloques. */
 [data-tb-formato="editorial"] .tb-filtros { border-bottom: 2px solid var(--tb-texto); }
 
-/* Informe institucional: el de los informes de acreditación. Tarjetas con filete y esquinas casi rectas, títulos de
-   bloque en azul marino, secciones en mayúsculas con el coral del estándar y la pestaña activa subrayada en coral. */
+/* Informe institucional: el de los informes finales de Pulso (Contabilidad y Estudios Generales de Arte, 2026). Papel
+   gris claro sin tarjetas, cada bloque con un filete fino; títulos de bloque en mayúsculas en coral con una raya
+   vertical azul marino a la izquierda, la base al pie en negrita azul marino y las pestañas subrayadas en coral. */
 [data-tb-formato="informe"] .tb-bloque:not(.tb-seccion) {
   border-color: var(--tb-borde);
-  border-radius: 4px;
+  border-radius: 0;
   box-shadow: none;
 }
-[data-tb-tema="claro"][data-tb-formato="informe"] .tb-bloque-titulo { color: var(--pulso-fmt-titular); font-weight: var(--pulso-weight-bold); }
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-bloque:not(.tb-seccion) > .tb-bloque-cab .tb-bloque-titulo {
+  padding-left: 10px;
+  box-shadow: inset 3px 0 0 var(--pulso-fmt-raya);
+  color: var(--pulso-fmt-titular);
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
 [data-tb-formato="informe"] .tb-env-titulo { font-weight: var(--pulso-weight-heavy); letter-spacing: -0.01em; }
 [data-tb-formato="informe"] .tb-seccion-titulo {
   color: var(--pulso-fmt-seccion, var(--tb-texto));
@@ -94,9 +102,12 @@
 }
 [data-tb-formato="informe"] .tb-env-pestana { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; }
 [data-tb-formato="informe"] .tb-env-subrayado { height: 3px; background: var(--pulso-fmt-seccion, var(--pulso-text)); }
-[data-tb-tema="claro"][data-tb-formato="informe"] .tb-cifra-num:not([data-tono]) { color: var(--pulso-fmt-titular); }
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-cifra-num:not([data-tono]) { color: var(--pulso-fmt-raya); }
 /* La base al pie en negrita, como en las láminas del estándar (`ppt.composicion.pie.base_negrita`). */
 [data-tb-formato="informe"] .tb-bloque-base { font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-bloque-base { color: var(--pulso-fmt-raya); }
+/* La portada del informe: título en azul marino y filete coral debajo. */
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-env-cab-sup { border-bottom-width: 2px; border-bottom-color: var(--pulso-fmt-seccion); }
 
 /* Editorial: sin tarjetas. Cada bloque abre con una línea gruesa, el título va más fuerte y las cifras más grandes y
    ligeras; la cabecera, con un titular de revista y una doble línea debajo de las pestañas. */
