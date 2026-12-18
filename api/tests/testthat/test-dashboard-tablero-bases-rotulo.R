@@ -55,3 +55,9 @@ test_that("en un estudio real con hija, el rótulo de cada base la distingue (ac
   expect_false(anyDuplicated(rotulos) > 0L)
   expect_false("Base" %in% rotulos)
 })
+
+test_that("una base nombrada con su propia escritura conserva sus minúsculas en el rótulo", {
+  s <- .tbr_sesion(list(a = list(), Estudiantes_de_posgrado_CENTRUM = list()))
+  expect_identical(.tablero_rotulo_base(s, list(), "Estudiantes_de_posgrado_CENTRUM")$rotulo, "Estudiantes de posgrado CENTRUM")
+  expect_identical(.tablero_rotulo_desde_nombre("mi_base"), "Mi Base")
+})
