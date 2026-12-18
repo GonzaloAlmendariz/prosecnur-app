@@ -431,3 +431,89 @@
 .tb-lam-cierre[data-forma-de="cifras"] .tb-lam-ap-cifra span {
   color: var(--lam-suave);
 }
+
+/* --- Texto (puntos) ---------------------------------------------------------------------- */
+
+.tb-lam[data-forma="centrada"][data-maqueta="texto"] .tb-lam-cab {
+  align-items: center;
+  text-align: center;
+}
+
+.tb-lam[data-forma="centrada"][data-maqueta="texto"] :is(.tb-lam-titular, .tb-lam-apoyo) {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.tb-lam[data-forma="centrada"][data-maqueta="texto"] .tb-lam-cuerpo.is-texto {
+  justify-items: center;
+}
+
+.tb-lam[data-forma="centrada"][data-maqueta="texto"] .tb-lam-puntos li {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: calc(8 * var(--lam-u));
+  text-align: center;
+}
+
+/* Bloque, cifras y revista: los puntos en una rejilla de columnas iguales. */
+.tb-lam:is([data-forma="bloque"], [data-forma="cifras"])[data-maqueta="texto"] .tb-lam-puntos {
+  max-width: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(24 * var(--lam-u));
+}
+
+.tb-lam:is([data-forma="bloque"], [data-forma="cifras"])[data-maqueta="texto"] .tb-lam-puntos li {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: calc(14 * var(--lam-u));
+  font-size: calc(26 * var(--lam-u));
+}
+
+.tb-lam[data-forma="cifras"][data-maqueta="texto"] .tb-lam-puntos li {
+  padding-top: calc(18 * var(--lam-u));
+  border-top: calc(5 * var(--lam-u)) solid var(--lam-acento);
+}
+
+.tb-lam[data-forma="cifras"][data-maqueta="texto"] .tb-lam-puntos li::before {
+  font-size: calc(64 * var(--lam-u));
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.tb-lam[data-forma="bloque"][data-maqueta="texto"] .tb-lam-puntos li {
+  min-height: calc(260 * var(--lam-u));
+  padding: calc(28 * var(--lam-u));
+  border-top: 0;
+  border-radius: calc(6 * var(--lam-u));
+  background: var(--lam-acento);
+  color: var(--lam-fondo);
+}
+
+.tb-lam[data-forma="bloque"][data-maqueta="texto"] .tb-lam-puntos li::before {
+  color: var(--lam-fondo);
+  font-size: calc(28 * var(--lam-u));
+}
+
+.tb-lam[data-forma="revista"][data-maqueta="texto"] .tb-lam-puntos {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(22 * var(--lam-u)) calc(48 * var(--lam-u));
+}
+
+/* El primer punto es la afirmación de la lámina: a todo el ancho y en grande. */
+.tb-lam[data-forma="revista"][data-maqueta="texto"] .tb-lam-puntos li:first-child {
+  grid-column: 1 / -1;
+  padding-top: 0;
+  border-top: 0;
+  font-size: calc(44 * var(--lam-u));
+  line-height: 1.18;
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: -0.02em;
+}
+
+.tb-lam[data-forma="revista"][data-maqueta="texto"] .tb-lam-puntos li:not(:first-child) {
+  font-size: calc(22 * var(--lam-u));
+}

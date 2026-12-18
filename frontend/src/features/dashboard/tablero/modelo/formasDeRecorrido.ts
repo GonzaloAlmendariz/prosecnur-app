@@ -36,13 +36,18 @@ export const USO_DE_FORMA: Readonly<Record<FormaRecorrido, string>> = {
   revista: "Titular muy grande y el número de la sección de fondo.",
 };
 
-export type ClaseDeApertura = Extract<Maqueta, "portada" | "separador" | "cierre">;
+export type ClaseDeApertura = Extract<Maqueta, "portada" | "separador" | "cierre" | "texto">;
 
-/** Las formas que cambian cada clase de lámina. Por ahora las seis valen para las tres. */
+/**
+ * Las formas que cambian cada clase de lámina. Las seis valen para portada, separador y cierre. En la de texto, la
+ * centrada pone los puntos en el eje, la de bloque los vuelve paneles de color, la de cifras tarjetas numeradas y la
+ * de revista agranda el primero como afirmación; la de índice deja la lista clásica.
+ */
 export const FORMAS_DE_CLASE: Readonly<Record<ClaseDeApertura, readonly FormaRecorrido[]>> = {
   portada: FORMAS_RECORRIDO,
   separador: FORMAS_RECORRIDO,
   cierre: FORMAS_RECORRIDO,
+  texto: ["clasica", "centrada", "bloque", "cifras", "revista"],
 };
 
 export const formaDe = (r: { forma?: FormaRecorrido }): FormaRecorrido => r.forma ?? FORMA_DE_PARTIDA;
