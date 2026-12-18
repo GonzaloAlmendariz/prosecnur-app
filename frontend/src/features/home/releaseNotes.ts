@@ -54,6 +54,20 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.11.6",
+    date: "2026-12-18",
+    cambios: [
+      { area: "Inicio", texto: "Los botones y controles de toda la app son planos, un control deshabilitado ya no se confunde con uno activo y el foco toma el tono del módulo." },
+      { area: "Procesamiento", texto: "Frecuencias y Cruces ordenan por defecto como Gráficos: las nominales de mayor a menor, las escalas y las de Sí o No en el orden del formulario, y Otros y No sabe al final." },
+      { area: "Procesamiento", texto: "En Gráficos, \"Filtrar respuestas\" filtra con varias respuestas a la vez, y el informe sugerido trae portada con el cliente, índice y el perfil en barras." },
+      { area: "Dashboard", texto: "Recorridos es una sección propia del Dashboard, y cada recorrido se publica aparte, en carpeta comprimida o en un solo archivo HTML." },
+      { area: "Dashboard", texto: "El tablero se elige entre siete formatos y nueve paletas con vista previa en el lienzo, y los recorridos entre ocho estilos y ocho paletas." },
+      { area: "Dashboard", texto: "Los filtros del tablero admiten varias opciones a la vez, por ejemplo dos o tres regiones." },
+      { area: "Dashboard", texto: "El tablero y los recorridos dan recomendaciones de presentación, como agregar una portada o escribir los valores, y varias se aplican con un clic." },
+      { area: "Dashboard", texto: "En Presentar, el menú de herramientas de un gráfico es una lista con título que dice qué está puesto." },
+    ],
+  },
+  {
     version: "0.11.5",
     date: "2026-12-16",
     cambios: [
