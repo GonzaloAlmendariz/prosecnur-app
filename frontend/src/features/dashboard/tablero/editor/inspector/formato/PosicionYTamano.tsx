@@ -24,7 +24,8 @@ export const AJUSTES_DE_POSICION = ["Posición y tamaño", "Columna", "Fila", "A
 export function PosicionYTamano({ bloque, vecinos }: { bloque: Bloque; vecinos: readonly Bloque[] }) {
   const p = bloque.posicion;
   const hueco = altoHastaElVecino(vecinos, bloque.id);
-  // Al elegir un bloque con hueco (o llegar desde la sugerencia), el arreglo queda a la vista en el inspector.
+  // Al elegir un bloque con hueco, o cuando el hueco aparece con el inspector abierto (se achicó desde el lienzo), la
+  // sección se vuelve a montar abierta (`key`) y el arreglo queda a la vista.
   const arreglo = useRef<HTMLDivElement>(null);
   const conHueco = hueco !== null;
   useEffect(() => {
@@ -38,7 +39,7 @@ export function PosicionYTamano({ bloque, vecinos }: { bloque: Bloque; vecinos: 
     if (siguiente.col !== p.col || siguiente.fila !== p.fila || siguiente.ancho !== p.ancho || siguiente.alto !== p.alto) ponerPosicion(bloque, siguiente);
   };
   return (
-    <SeccionDelInspector icono={Ruler} titulo="Posición y tamaño" resumen={`${p.ancho} × ${p.alto}`} abierta={hueco !== null}>
+    <SeccionDelInspector key={`${bloque.id}-${conHueco}`} icono={Ruler} titulo="Posición y tamaño" resumen={`${p.ancho} × ${p.alto}`} abierta={hueco !== null}>
       <PulsoFieldRow geometryGroup={`tablero/inspector/posicion/${bloque.id}`}>
         <CampoDeNumero rotulo="Columna" valor={p.col + 1} alCambiar={(v) => v !== null && pedir({ columna: v })} />
         <CampoDeNumero rotulo="Fila" valor={p.fila + 1} alCambiar={(v) => v !== null && pedir({ fila: v })} />
