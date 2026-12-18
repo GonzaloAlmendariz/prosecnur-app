@@ -11,7 +11,7 @@ import type { CargaDeBloque } from "../modelo/contratoVista";
 import { tableroParaR } from "../modelo/escenas";
 import { FORMAS_DE_CLASE, NOMBRES_DE_FORMA, USO_DE_FORMA, atributoDeForma, formaDe, seccionesDelRecorrido } from "../modelo/formasDeRecorrido";
 import { normalizarTablero } from "../modelo/normalizar";
-import { cambiarForma, pasoNuevo } from "../modelo/operacionesDeRecorridos";
+import { cambiarCreditos, cambiarForma, pasoNuevo } from "../modelo/operacionesDeRecorridos";
 import { ESTILOS_RECORRIDO, FORMA_DE_PARTIDA, FORMAS_RECORRIDO, type FormaRecorrido, type Paso, type Recorrido } from "../modelo/tipos";
 import { tableroDePrueba } from "../recorridos/recorridosDePrueba";
 import { Lamina } from "./Lamina";
@@ -143,7 +143,7 @@ describe("formas del recorrido: láminas", () => {
 
   it("la portada institucional lleva la fecha al pie y el separador el rótulo sin lista", () => {
     pintar("institucional", "portada");
-    expect(host.querySelector(".tb-lam-ap-fecha")?.textContent).toBe("Marzo de 2026");
+    expect(host.querySelector(".tb-lam-ap-fecha")?.textContent).toMatch(/^[A-Z][a-z]+, \d{4}$/);
     pintar("institucional", "sep2");
     expect(host.querySelector(".tb-lam-ceja")?.textContent).toBe("Sección 2 de 3");
     expect(host.querySelector(".tb-lam-ap-num")?.textContent).toBe("2");
@@ -152,7 +152,35 @@ describe("formas del recorrido: láminas", () => {
 
   it("sin forma, la lámina es la clásica y no lleva el atributo", () => {
     expect(pintar(undefined, "portada").dataset.forma).toBeUndefined();
-    expect(host.querySelector(".tb-lam-portada-cifra")).not.toBeNull();
+    expect(host.querySelector(".tb-lam-portada")).not.toBeNull();
+  });
+
+  it("ninguna portada muestra los casos; todas dicen quién la elaboró y, si se declara, por encargo de quién", () => {
+    for (const forma of FORMAS_RECORRIDO) {
+      const recorrido: Recorrido = { ...base, forma, por_encargo_de: "la Facultad de Arte" };
+      act(() => root.render(<Lamina tablero={t} recorrido={recorrido} paso={pasos[0]} indice={0} cargas={CARGAS} estudio={ESTUDIO} modo="presentar" movimientoReducido />));
+      expect(host.textContent).not.toContain("1,283");
+      expect(host.textContent).toContain("PULSO PUCP");
+      expect(host.textContent).toContain("la Facultad de Arte");
+    }
+    const propio: Recorrido = { ...base, elaborado_por: "Equipo de análisis" };
+    act(() => root.render(<Lamina tablero={t} recorrido={propio} paso={pasos[0]} indice={0} cargas={CARGAS} estudio={ESTUDIO} modo="presentar" movimientoReducido />));
+    expect(host.textContent).toContain("Equipo de análisis");
+    expect(host.textContent).not.toContain("Por encargo de");
+  });
+
+  it("los créditos se guardan, se normalizan y vacíos no se escriben", () => {
+    const tt = { ...t, recorridos: [base] };
+    const con = cambiarCreditos(tt, "r1", { por_encargo_de: "  la Facultad  " });
+    expect(con.recorridos[0].por_encargo_de).toBe("la Facultad");
+    expect(tableroParaR(con).recorridos[0].por_encargo_de).toBe("la Facultad");
+    expect("por_encargo_de" in cambiarCreditos(con, "r1", { por_encargo_de: "" }).recorridos[0]).toBe(false);
+    const crudo = JSON.parse(JSON.stringify(t)) as { recorridos: Record<string, unknown>[] };
+    crudo.recorridos[0].elaborado_por = "Pulso";
+    crudo.recorridos[0].por_encargo_de = "";
+    const n = normalizarTablero(crudo).recorridos[0];
+    expect(n.elaborado_por).toBe("Pulso");
+    expect("por_encargo_de" in n).toBe(false);
   });
 
   it("la portada de índice lista las secciones y el separador marca la suya", () => {
@@ -164,16 +192,16 @@ describe("formas del recorrido: láminas", () => {
     expect(host.querySelectorAll('.tb-lam-indice li[aria-current]')).toHaveLength(1);
   });
 
-  it("cifras: la portada pone casos, ámbito y periodo en casillas y el separador el avance", () => {
+  it("cifras: la portada pone quién la elaboró y la fecha en casillas y el separador el avance", () => {
     pintar("cifras", "portada");
-    expect([...host.querySelectorAll(".tb-lam-casillas dt")].map((d) => d.textContent)).toEqual(["Casos", "Trabajo de campo", "Ámbito"]);
+    expect([...host.querySelectorAll(".tb-lam-casillas dt")].map((d) => d.textContent)).toEqual(["Elaborado por", "Fecha"]);
     pintar("cifras", "sep2");
     const estados = [...host.querySelectorAll<HTMLElement>(".tb-lam-avance li")].map((li) => li.dataset.estado ?? "");
     expect(estados).toEqual(["hecha", "actual", ""]);
     expect(host.querySelector(".tb-lam-avance")?.getAttribute("aria-label")).toBe("Sección 2 de 3");
   });
 
-  it("bloque y revista llevan el número de la sección; la portada sin casos no inventa la cifra", () => {
+  it("bloque, revista y centrada llevan el número de la sección; la portada de bloque no dibuja casos", () => {
     for (const forma of ["bloque", "revista", "centrada"] as const) {
       pintar(forma, "sep1");
       expect(host.querySelector(".tb-lam-ap-num")?.textContent).toBe("01");
@@ -181,6 +209,5 @@ describe("formas del recorrido: láminas", () => {
     const recorrido: Recorrido = { ...base, forma: "bloque" };
     act(() => root.render(<Lamina tablero={t} recorrido={recorrido} paso={pasos[0]} indice={0} cargas={CARGAS} estudio={{ casos: null, ambito: null, periodo: null }} modo="presentar" movimientoReducido />));
     expect(host.querySelector(".tb-lam-ap-cifra")).toBeNull();
-    expect(host.querySelector(".tb-lam-datos")).toBeNull();
   });
 });

@@ -508,7 +508,7 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
        margen = .tablero_opcion(x$margen %||% d$margen, c("normal", "amplio"), "patron.margen", contexto))
 }
 
-#' Recorridos: `[{id, nombre, estilo, paleta?, forma?, patron, publicar, graficos[], pasos[]}]`
+#' Recorridos: `[{id, nombre, estilo, paleta?, forma?, elaborado_por?, por_encargo_de?, patron, publicar, graficos[], pasos[]}]`
 #'
 #' `publicar` (verdadero por defecto) dice si el recorrido viaja con el tablero publicado; uno que no
 #' viaja sigue en la app para presentarlo (`.tablero_documento_a_publicar`, dashboard_tablero_paquete.R).
@@ -553,6 +553,9 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
       # La de partida no se escribe: un documento sin paleta y uno con "tablero" quedan iguales.
       if (!identical(paleta, "tablero")) list(paleta = paleta),
       if (!identical(forma, "clasica")) list(forma = forma),
+      # Créditos de la portada ("Elaborado por", "Por encargo de"): vacíos no se escriben.
+      Filter(nzchar, list(elaborado_por = trimws(.tablero_texto(r$elaborado_por, 160L)),
+                          por_encargo_de = trimws(.tablero_texto(r$por_encargo_de, 160L)))),
       list(patron = .tablero_norm_patron(r$patron, ctx),
            publicar = .tablero_logico(r$publicar, "publicar", TRUE, ctx),
            graficos = graficos[[i]],

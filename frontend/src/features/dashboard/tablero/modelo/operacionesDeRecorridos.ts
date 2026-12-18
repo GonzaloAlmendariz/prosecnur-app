@@ -216,6 +216,20 @@ export function cambiarForma(t: Tablero, id: string, forma: FormaRecorrido): Tab
   });
 }
 
+/** "Elaborado por" y "Por encargo de" de la portada. Un texto vacío quita el campo. */
+export function cambiarCreditos(t: Tablero, id: string, cambios: { elaborado_por?: string; por_encargo_de?: string }): Tablero {
+  return conRecorrido(t, id, (r) => {
+    const siguiente: Recorrido = { ...r };
+    for (const clave of ["elaborado_por", "por_encargo_de"] as const) {
+      if (!(clave in cambios)) continue;
+      const v = (cambios[clave] ?? "").trim();
+      if (v) siguiente[clave] = v;
+      else delete siguiente[clave];
+    }
+    return siguiente.elaborado_por === r.elaborado_por && siguiente.por_encargo_de === r.por_encargo_de ? r : siguiente;
+  });
+}
+
 export function cambiarPatron(t: Tablero, id: string, cambios: Partial<PatronDeLamina>): Tablero {
   return conRecorrido(t, id, (r) => {
     const patron = { ...r.patron, ...cambios };

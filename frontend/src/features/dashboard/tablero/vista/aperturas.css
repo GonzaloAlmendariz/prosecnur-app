@@ -795,3 +795,58 @@
 .tb-lam-cierre[data-forma-de="institucional"] .tb-lam-marca {
   display: none;
 }
+
+/* --- Créditos de la portada --------------------------------------------------------------- */
+
+.tb-lam-portada-cifra.is-logos {
+  align-items: center;
+  padding: calc(48 * var(--lam-u));
+}
+
+.tb-lam-logos.is-columna {
+  align-self: center;
+  flex-direction: column;
+  gap: calc(40 * var(--lam-u));
+}
+
+.tb-lam-logos.is-columna img {
+  max-height: calc(96 * var(--lam-u));
+  max-width: calc(300 * var(--lam-u));
+}
+
+.tb-lam-logos.is-panel {
+  align-self: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(28 * var(--lam-u));
+}
+
+.tb-lam-logos.is-panel img {
+  max-height: calc(72 * var(--lam-u));
+  max-width: calc(260 * var(--lam-u));
+}
+
+.tb-lam-ap-encargo {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--lam-u));
+  margin-top: calc(36 * var(--lam-u));
+  font-size: calc(19 * var(--lam-u));
+  color: var(--lam-tinta);
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-ap-fecha,
+.tb-lam-ap[data-forma-de="bloque"] .tb-lam-ap-fecha,
+.tb-lam-ap[data-forma-de="indice"] .tb-lam-ap-fecha {
+  align-self: auto;
+  margin: 0;
+  font-size: calc(17 * var(--lam-u));
+  color: var(--lam-suave);
+}
+
+.tb-lam-casillas div:first-child dd {
+  font-size: calc(28 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: 0;
+  color: var(--lam-tinta);
+}

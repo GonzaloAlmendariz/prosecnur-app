@@ -331,6 +331,16 @@ test_that("la forma del recorrido sale de su catálogo y la clásica no se escri
   expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(forma = "espiral")))), "E_TABLERO_INVALIDO")
 })
 
+test_that("los créditos de la portada se guardan recortados y vacíos no se escriben", {
+  rec <- function(...) list(c(list(id = "r1", nombre = "Gerencia", pasos = list(.tm_paso("s1"))), list(...)))
+  t <- .tablero_normalizar(.tm_documento(recorridos = rec(elaborado_por = " Pulso ", por_encargo_de = "la Facultad")))
+  expect_identical(t$recorridos[[1]]$elaborado_por, "Pulso")
+  expect_identical(t$recorridos[[1]]$por_encargo_de, "la Facultad")
+  expect_identical(.tablero_normalizar(t), t)
+  t <- .tablero_normalizar(.tm_documento(recorridos = rec(por_encargo_de = "")))
+  expect_false(any(c("elaborado_por", "por_encargo_de") %in% names(t$recorridos[[1]])))
+})
+
 test_that("las agrupaciones son por código, con ids únicos y sin un código en dos grupos", {
   grupos <- function(...) list(A7_trust = list(...))
   fav <- list(id = "favorable", etiqueta = "De acuerdo", codigos = list("4", "5"))

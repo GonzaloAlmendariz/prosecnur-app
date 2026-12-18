@@ -563,6 +563,10 @@ export type Recorrido = {
   paleta?: PaletaRecorrido;
   /** Forma de la portada, los separadores y el cierre; ausente vale `FORMA_DE_PARTIDA` y el modelo no la escribe. */
   forma?: FormaRecorrido;
+  /** "Elaborado por" de la portada; ausente o vacío vale "PULSO PUCP" (como la portada del Word). */
+  elaborado_por?: string;
+  /** "Por encargo de" de la portada (el cliente); ausente, la portada no lo dice. */
+  por_encargo_de?: string;
   patron: PatronDeLamina;
   /**
    * Si viaja con el tablero publicado (verdadero por defecto). Uno que no viaja sigue en la app para presentarlo;

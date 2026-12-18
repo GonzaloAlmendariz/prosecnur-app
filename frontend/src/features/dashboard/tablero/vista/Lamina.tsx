@@ -312,8 +312,8 @@ export function Lamina(props: LaminaProps) {
   };
   const logo = tablero.identidad.logos[0];
   const srcLogo = logo ? imagenes?.[logo.id] : undefined;
-  // En la portada y el cierre de una forma que no es la clásica, los logos van en el lugar que la forma les reserva.
-  const logosEnLaForma = formaDe(recorrido) !== "clasica" && (paso.maqueta === "portada" || paso.maqueta === "cierre");
+  // En la portada (toda forma) y en el cierre de una forma que no es la clásica, los logos van en el lugar que la forma les reserva.
+  const logosEnLaForma = paso.maqueta === "portada" || (formaDe(recorrido) !== "clasica" && paso.maqueta === "cierre");
   const conLogo = !logosEnLaForma && (recorrido.patron.logo === "arriba" || (recorrido.patron.logo === "abajo" && paso.maqueta === "portada"));
   const oscuro = esEstiloOscuro(estilo);
   const conMarcas = MAQUETAS_CON_GRAFICO.has(paso.maqueta) && (paso.anotaciones.length > 0 || paso.enfasis !== null);
