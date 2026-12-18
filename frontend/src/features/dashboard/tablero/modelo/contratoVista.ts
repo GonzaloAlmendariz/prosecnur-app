@@ -16,6 +16,7 @@
 
 import { baseDeLectura, basesComparadas, capasDe, rotuloDeBase, rotuloPropioDelFiltro } from "./bases";
 import type { GeoDelTablero } from "./geo";
+import { opcionesALaVez } from "./opcionesALaVez";
 import type { Bloque, Celda, Filtro, MinimoCasos, Pagina, PaletasDeBase, Resultado, ResultadosPorBloque, Tablero, Territorio } from "./tipos";
 
 /** Hasta dos filtros activos del lector, con variables distintas (ADR 0151 §7). */
@@ -97,6 +98,8 @@ export type ContextoDeBloque = {
   imagenes?: Readonly<Record<string, string>>;
   /** `cortes.cruzar_dos` del documento, para el bloque de Filtro (E4). */
   cruzarDos?: boolean;
+  /** Cuántas opciones a la vez admite cada filtro (`modelo/opcionesALaVez.ts`), para el bloque de Filtro. */
+  opcionesALaVez?: Readonly<Record<string, number>>;
   /** `mostrar_casos` del documento (sección 11): sin él, el detalle del puntero no da casos por opción (E5). */
   mostrarCasos?: boolean;
   /**
@@ -245,6 +248,16 @@ export function contextoDeBloque(p: PropsDeContexto): ContextoDeBloque {
     ...(p.categorias ? { categorias: p.categorias } : {}),
     ...(p.imagenes ? { imagenes: p.imagenes } : {}),
     cruzarDos: p.tablero.cortes.cruzar_dos,
+    ...(p.categorias
+      ? {
+          opcionesALaVez: opcionesALaVez(
+            p.tablero.cortes.variables.map((v) => ({ variable: v, categorias: Object.keys(p.categorias?.[v] ?? {}).length })),
+            p.tablero.cortes.cruzar_dos,
+            p.tablero.proteccion,
+            p.tablero.cortes.varias_opciones === true,
+          ),
+        }
+      : {}),
     mostrarCasos: p.tablero.mostrar_casos === true,
     ...(p.entregarImagen ? { entregarImagen: p.entregarImagen } : {}),
     ...(geoDeBase !== undefined ? { geo: geoDeBase } : {}),

@@ -343,7 +343,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   if (length(propio)) {
     avisos[[length(avisos) + 1L]] <- list(codigo = "filtro_territorial_marcado",
       mensaje = sprintf("El mapa muestra todas las áreas de '%s' y marca la del filtro.", var),
-      variables = list(var), codigos = lapply(propio, `[[`, "codigo"))
+      variables = list(var), codigos = as.list(unlist(lapply(propio, .tablero_corte_codigos), use.names = FALSE)))
   }
   if (length(resto) > 1L) {
     avisos[[length(avisos) + 1L]] <- list(codigo = "mapa_un_filtro",

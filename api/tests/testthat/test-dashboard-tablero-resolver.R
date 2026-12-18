@@ -284,7 +284,8 @@ test_that("una variable de corte que no existe es un error con código, no un fi
   expect_s3_class(e, "api_error")
   expect_identical(e$code, "E_TABLERO_CORTE")
   expect_identical(e$details$variable, "no_existe")
-  # Una categoría que la variable no tiene, tres cortes o la misma variable dos veces, también.
+  # Una categoría que la variable no tiene, tres cortes o, sin documento (protección estricta), dos opciones de la
+  # misma variable, también (test-dashboard-tablero-filtro-varias.R).
   expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, consulta,
     corte = list(list(variable = "M5_district", codigo = "lima")))), "E_TABLERO_CORTE")
   expect_identical(.tr_codigo(.tablero_resolver_consulta(fuente, consulta, corte = list(

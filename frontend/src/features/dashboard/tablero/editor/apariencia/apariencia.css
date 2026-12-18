@@ -1,0 +1,280 @@
+/* Formato del tablero: galería en la columna del inspector, tarjeta del inspector y aviso de vista previa sobre el
+ * lienzo. Solo tokens; movimiento con transform y opacity, y quieto con movimiento reducido. */
+
+.tablero-apa {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.tablero-apa-cab { gap: var(--pulso-space-2); }
+.tablero-apa-volver { flex: none; }
+.tablero-apa-cab .tablero-insp-cab-tit { flex: 1 1 auto; min-width: 0; }
+
+.tablero-apa-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-5);
+  padding: var(--pulso-space-4);
+}
+
+.tablero-apa-ayuda {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-apa-sec { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
+.tablero-apa-tit {
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+.tablero-apa-grupo-tit {
+  grid-column: 1 / -1;
+  margin: var(--pulso-space-2) 0 0;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+  color: var(--pulso-text-muted);
+}
+
+/* ------------------------------------------------------------------ opciones (formato y paleta) */
+.tablero-apa-formatos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pulso-space-2); }
+.tablero-apa-formatos > .tablero-apa-grupo-tit:first-child { margin-top: 0; }
+.tablero-apa-paletas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pulso-space-2); }
+
+.tablero-apa-opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+.tablero-apa-opcion:hover { border-color: var(--pulso-border-strong); }
+@media (hover: hover) {
+  .tablero-apa-opcion:hover { transform: translateY(var(--mov-hover-lift)); }
+}
+.tablero-apa-opcion:active { transform: scale(var(--mov-press-tarjeta)); }
+.tablero-apa-opcion:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+.tablero-apa-opcion[data-elegida="si"] {
+  border-color: var(--pulso-primary);
+  box-shadow: inset 0 0 0 1px var(--pulso-primary);
+}
+
+.tablero-apa-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0 2px 2px; white-space: normal; }
+.tablero-apa-nombre {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.tablero-apa-nombre-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Dos líneas de descripción como mucho: la entera va en el aviso de la vista previa sobre el lienzo. */
+.tablero-apa-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--pulso-type-micro-size);
+  line-height: 1.4;
+  color: var(--pulso-text-muted);
+}
+.tablero-apa-marca { flex: none; margin-left: auto; color: var(--pulso-primary); }
+
+/* Cada galería pone su relleno: la de formatos deja la miniatura casi al borde, la de paletas respira a los lados. */
+.tablero-apa-formatos > .tablero-apa-opcion { padding: var(--pulso-space-2); }
+.tablero-apa-paletas > .tablero-apa-opcion { padding: var(--pulso-space-2) var(--pulso-space-3); }
+.tablero-apa-paletas .tablero-apa-nombre { font-size: var(--pulso-type-caption-size); }
+.tablero-apa-franja { display: flex; height: 12px; border-radius: var(--pulso-radius-chip); overflow: hidden; }
+.tablero-apa-franja > i { flex: 1 1 0; }
+
+.tablero-apa-avisos { display: flex; flex-direction: column; gap: var(--pulso-space-2); margin: 0; padding: 0; list-style: none; }
+.tablero-apa-avisos > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+  color: var(--pulso-text-soft);
+}
+.tablero-apa-avisos > li > svg { flex: none; margin-top: 1px; color: var(--pulso-text-muted); }
+.tablero-apa-avisos > li[data-nivel="aviso"] > svg { color: var(--pulso-warn-accent); }
+
+/* ------------------------------------------------------------------ miniatura */
+.tablero-mini {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-bg);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+.tablero-mini-pagina {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-separacion);
+  padding: 20px 24px;
+  box-sizing: border-box;
+  background: var(--tb-fondo);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.tablero-mini-seccion { flex: none; }
+.tablero-mini-rejilla {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  grid-template-rows: 1fr 1.3fr;
+  grid-template-areas: "cifra barras dona" "columnas columnas dona";
+  gap: var(--tb-separacion);
+}
+.tablero-mini-bloque { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.tablero-mini-cuerpo { flex: 1 1 auto; display: flex; min-height: 0; padding: 4px 16px 16px; }
+.tablero-mini-cifra { align-self: center; font-size: calc(var(--pulso-type-display-size) * 2); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
+.tablero-mini-barras { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-around; }
+.tablero-mini-barras > i { display: block; height: 18px; border-radius: var(--tb-barra-radio); background: var(--tb-barra); }
+.tablero-mini-dona {
+  align-self: center;
+  margin: 0 auto;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--pulso-tablero-cat-1) 0 47%,
+    var(--pulso-tablero-cat-2) 47% 80%,
+    var(--pulso-tablero-cat-3) 80% 100%
+  );
+  -webkit-mask: radial-gradient(circle, transparent 52%, var(--pulso-text) 53%);
+  mask: radial-gradient(circle, transparent 52%, var(--pulso-text) 53%);
+}
+.tablero-mini-columnas { flex: 1 1 auto; display: flex; align-items: flex-end; gap: 14px; }
+.tablero-mini-columnas > i { flex: 1 1 0; border-radius: var(--tb-barra-radio) var(--tb-barra-radio) 0 0; }
+
+/* ------------------------------------------------------------------ tarjeta del inspector */
+.tablero-apa-actual { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
+.tablero-apa-actual-fila { display: flex; align-items: center; gap: var(--pulso-space-3); }
+.tablero-apa-actual-fila .tablero-mini { flex: none; width: 112px; }
+.tablero-apa-actual-textos { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+.tablero-apa-actual-nombre { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); color: var(--pulso-text); }
+.tablero-apa-actual-detalle { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+
+/* ------------------------------------------------------------------ aviso de vista previa sobre el lienzo */
+.tablero-apa-previa-estado { margin: 0; }
+.tablero-apa-previa {
+  position: absolute;
+  z-index: 6;
+  bottom: var(--pulso-space-4);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: var(--pulso-space-1) var(--pulso-space-3);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-text);
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: tablero-apa-entra var(--motion-dur-fast) var(--motion-ease-out);
+}
+@keyframes tablero-apa-entra {
+  from { opacity: 0; transform: translate(-50%, 4px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* El lienzo cambia de tema con un fundido corto, no de golpe: solo mientras dura el cambio (`useFundidoDeTema`). */
+.tablero-lienzo-area[data-apa-fundido],
+.tablero-lienzo-area[data-apa-fundido] .tb-pagina,
+.tablero-lienzo-area[data-apa-fundido] .tb-pagina * {
+  transition:
+    background-color 220ms var(--motion-ease-out),
+    border-color 220ms var(--motion-ease-out),
+    color 220ms var(--motion-ease-out),
+    fill 220ms var(--motion-ease-out),
+    stroke 220ms var(--motion-ease-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-apa-opcion,
+  .tablero-apa-opcion:hover,
+  .tablero-apa-opcion:active { transition: none; transform: none; }
+  .tablero-apa-previa { animation: none; }
+}
+
+/* ------------------------------------------------------------------ demostración de la animación al comparar */
+.tablero-apa-demo { display: flex; align-items: flex-end; gap: var(--pulso-space-2); margin-top: var(--pulso-space-2); }
+.tablero-apa-demo-escena {
+  position: relative;
+  flex: 1 1 auto;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-2);
+}
+.tablero-apa-demo-escena > i {
+  position: absolute;
+  top: 0;
+  left: var(--pulso-space-2);
+  right: var(--pulso-space-2);
+  height: 12px;
+  border-radius: 3px;
+  transform-origin: 0 50%;
+}
+/* Estado final (el que queda quieto con movimiento reducido): cada grupo en su fila con su largo. */
+.tablero-apa-demo-trozo {
+  --en-total: translate(calc(var(--desde) * 100%), 26px) scaleX(var(--ancho));
+  --en-grupo: translate(0, calc(var(--fila) * 20px + 6px)) scaleX(var(--largo));
+  transform: var(--en-grupo);
+}
+.tablero-apa-demo-total { background: var(--pulso-tablero-cat-1); opacity: 0; transform: translate(0, 26px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-animacion="vuelo"] > .tablero-apa-demo-trozo {
+    animation: tablero-apa-vuelo 1100ms var(--motion-ease-out) calc(var(--orden) * 60ms) both;
+  }
+  [data-animacion="division"] > .tablero-apa-demo-trozo {
+    animation: tablero-apa-division 1200ms var(--motion-ease-out) both;
+  }
+  [data-animacion="fundido"] > .tablero-apa-demo-trozo { animation: tablero-apa-aparece 900ms var(--motion-ease-out) both; }
+  [data-animacion="fundido"] > .tablero-apa-demo-total { animation: tablero-apa-apaga 900ms var(--motion-ease-out) both; }
+}
+@keyframes tablero-apa-vuelo {
+  0%, 20% { transform: var(--en-total); }
+  100% { transform: var(--en-grupo); }
+}
+@keyframes tablero-apa-division {
+  0%, 15% { transform: var(--en-total); }
+  40% { transform: translate(calc(var(--desde) * 100% + (var(--orden) - 1) * 4px), 26px) scaleX(var(--ancho)); }
+  55% { transform: translate(calc(var(--desde) * 100% + (var(--orden) - 1) * 4px), calc(var(--fila) * 20px + 6px)) scaleX(var(--ancho)); }
+  100% { transform: translate(0, calc(var(--fila) * 20px + 6px)) scaleX(var(--largo)); }
+}
+@keyframes tablero-apa-aparece {
+  0%, 35% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes tablero-apa-apaga {
+  0%, 15% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+.tablero-apa-demo-repetir { flex: none; }

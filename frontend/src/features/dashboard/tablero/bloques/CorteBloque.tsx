@@ -11,7 +11,7 @@
  */
 
 import type { BloqueProps } from "../modelo/contratoVista";
-import { siguienteFiltro } from "../vista/BarraFiltros";
+import { alternarOpcion, codigosElegidos } from "../modelo/filtroConVarias";
 import { BloqueMarco, rotuloCortoDe, textoDelAspecto } from "./BloqueMarco";
 import { EstadoPorCompletar, EstadoVacio } from "./estados";
 
@@ -19,11 +19,15 @@ export function CorteBloque({ bloque, contexto, alCambiarFiltro }: BloqueProps) 
   const variable = textoDelAspecto(bloque.aspecto, "variable");
   const categorias = variable ? contexto.categorias?.[variable] : undefined;
   const nombre = variable ? (rotuloCortoDe(bloque, contexto, variable) ?? "Filtro") : "Filtro";
-  const elegido = variable ? (contexto.filtro.find((f) => f.variable === variable)?.codigo ?? null) : null;
+  const elegidas = variable ? codigosElegidos(contexto.filtro, variable) : [];
+  // Un filtro con varias opciones se usa solo: con otro filtro elegido, este va de a una.
+  const conOtro = contexto.filtro.some((f) => f.variable !== variable);
+  const tope = variable && !conOtro ? (contexto.opcionesALaVez?.[variable] ?? 1) : 1;
   const editor = contexto.modo === "editor";
+  // Como en la barra: con tope 1 una ficha reemplaza a la otra; con más, se suman hasta el tope.
   const elegir = (codigo: string | null) => {
     if (!variable || editor || !alCambiarFiltro) return;
-    alCambiarFiltro(siguienteFiltro(contexto.filtro, variable, codigo, contexto.cruzarDos ?? false));
+    alCambiarFiltro(alternarOpcion(contexto.filtro, variable, codigo, { cruzarDos: contexto.cruzarDos ?? false, tope }));
   };
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} tituloOpcional>
@@ -35,17 +39,18 @@ export function CorteBloque({ bloque, contexto, alCambiarFiltro }: BloqueProps) 
         <div className="tb-corte-bloque" role="group" aria-label={nombre}>
           <span className="tb-filtro-rot">{nombre}</span>
           <div className="tb-fichas">
-            <button type="button" className={`tb-ficha${elegido === null ? " is-activo" : ""}`} aria-pressed={elegido === null} disabled={editor} onClick={() => elegir(null)}>
+            <button type="button" className={`tb-ficha${elegidas.length === 0 ? " is-activo" : ""}`} aria-pressed={elegidas.length === 0} disabled={editor} onClick={() => elegir(null)}>
               Todos
             </button>
             {Object.entries(categorias).map(([codigo, etiqueta]) => (
               <button
                 key={codigo}
                 type="button"
-                className={`tb-ficha${elegido === codigo ? " is-activo" : ""}`}
-                aria-pressed={elegido === codigo}
-                disabled={editor}
-                onClick={() => elegir(elegido === codigo ? null : codigo)}
+                className={`tb-ficha${elegidas.includes(codigo) ? " is-activo" : ""}`}
+                aria-pressed={elegidas.includes(codigo)}
+                disabled={editor || (tope > 1 && !elegidas.includes(codigo) && elegidas.length >= tope)}
+                title={tope > 1 && !elegidas.includes(codigo) && elegidas.length >= tope ? `Hasta ${tope} opciones a la vez` : undefined}
+                onClick={() => elegir(codigo)}
               >
                 {etiqueta}
               </button>

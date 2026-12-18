@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claveDeCorte, codigoElegido, corteDelBloque, fijosDe, notaDeFiltros, respondeAlLector, segmentoDe } from "./corteDeBloque";
+import { claveDeCorte, codigosDelFiltro, corteDelBloque, fijosDe, notaDeFiltros, respondeAlLector, segmentoDe } from "./corteDeBloque";
 import type { Bloque, Consulta, Filtro, TipoBloque } from "./tipos";
 
 function consulta(c: Partial<Consulta> = {}): Consulta {
@@ -49,8 +49,17 @@ describe("qué filtro pide cada bloque", () => {
     expect(c.aplica).toEqual([edu]);
     expect(c.propios).toEqual([sexo]);
     expect(c.ignorados).toEqual([]);
-    expect(codigoElegido([sexo, edu], "sexo")).toBe("1");
-    expect(codigoElegido([edu], "sexo")).toBeNull();
+    expect(codigosDelFiltro([sexo, edu], "sexo")).toEqual(["1"]);
+    expect(codigosDelFiltro([edu], "sexo")).toBeNull();
+  });
+
+  it("varias opciones de un filtro cuentan como un solo corte y la clave no depende del orden", () => {
+    const sexo2 = { variable: "sexo", codigo: "2" };
+    const c = corteDelBloque(bloque("barras", { variables: ["edu"] }), null, [sexo, sexo2, edu]);
+    expect(c.aplica).toEqual([sexo, sexo2]);
+    expect(c.ignorados).toEqual([]);
+    expect(codigosDelFiltro([sexo, sexo2], "sexo")).toEqual(["1", "2"]);
+    expect(claveDeCorte([sexo2, sexo])).toBe(claveDeCorte([sexo, sexo2]));
   });
 
   it("los fijos van primero, cuentan para el tope y el pie los nombra", () => {

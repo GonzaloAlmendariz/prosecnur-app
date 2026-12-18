@@ -10,6 +10,7 @@
  * `BotonPantallaCompleta`) son los mismos que usará el visor.
  */
 
+import { agruparFiltro, textoDeOpciones } from "../modelo/filtroConVarias";
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { urlImagenTablero } from "../../../../api/dashboardTablero";
@@ -121,7 +122,9 @@ export function AccionesEnLaApp({ tablero, pagina, filtro, rotulo, categoria, ca
             antetitulo: tablero.identidad.titulo.trim() || null,
             logos: [...logos],
             pie: pieDeLaImagen({
-              filtros: filtro.map(enPalabras),
+              filtros: agruparFiltro(filtro).map((g) =>
+                g.codigos.length === 1 ? enPalabras({ variable: g.variable, codigo: g.codigos[0] }) : `${rotulo(g.variable)}: ${textoDeOpciones(g.codigos.map((c) => categoria(g.variable, c) ?? c))}`,
+              ),
               filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,
               base: casos ? `${casos}. Cada bloque dice su base en su pie.` : "Cada bloque dice su base en su pie.",
             }),

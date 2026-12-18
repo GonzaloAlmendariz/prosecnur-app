@@ -209,34 +209,41 @@
   padding-top: 3px;
 }
 
-/* Las acciones de la cabecera van juntas y discretas (ítem 15 del checklist del 2026-11-26): un solo grupo con filete
-   fino, cada botón sin caja propia y en gris; el título es lo que manda. */
+/* Las acciones de la cabecera, con la forma del botón secundario del kit (`PulsoButton`, alto de acción): cada una con
+   su caja, separadas por 8 px, en tinta neutra para que el título siga mandando. Antes iban pegadas dentro de un solo
+   filete, sin caja propia, y se leían como texto suelto. Buscar va primero y con forma de campo: es la acción que más
+   se usa y lleva su atajo a la vista. */
 .tb-env-acciones .tb-lector-acciones {
   flex-wrap: nowrap;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--pulso-border);
-  border-radius: calc(var(--pulso-control-radius, 8px) + 2px);
-  background: var(--pulso-surface);
+  gap: var(--pulso-space-2);
 }
 
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) {
-  min-height: 30px;
+  min-height: var(--pulso-control-height-accion);
   padding: 0 var(--pulso-space-3);
-  border-color: transparent;
-  background: transparent;
-  color: var(--pulso-text-soft);
+  border-color: color-mix(in srgb, var(--pulso-text) 14%, transparent);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
   font-weight: var(--pulso-weight-medium);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) > svg {
-  color: var(--pulso-text-muted);
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--pulso-text-soft);
 }
 
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *):hover:not(:disabled),
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *)[aria-expanded="true"],
 .tb-env-acciones .tb-lector-boton:not(.tb-vistas *)[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--pulso-text) 6%, transparent);
+  border-color: color-mix(in srgb, var(--pulso-text) 26%, transparent);
+  background: color-mix(in srgb, var(--pulso-text) 4%, var(--pulso-surface));
+  color: var(--pulso-text);
+}
+
+.tb-env-acciones .tb-lector-boton:not(.tb-vistas *):is(:hover:not(:disabled), [aria-expanded="true"], [aria-pressed="true"]) > svg {
   color: var(--pulso-text);
 }
 
@@ -478,6 +485,88 @@
   padding-bottom: var(--pulso-space-2);
 }
 
+/* Con filtros, su barra va pegada bajo la línea de las pestañas (sin otra franja de aire entre las dos) y el hueco de
+   24 px pasa a separarla de la primera fila de tarjetas. La barra queda fija arriba al desplazar (`bloques.css`). */
+.tb-env-nav:has(+ .tb-filtros) {
+  margin-bottom: 0;
+}
+
+.tb-env-nav + .tb-filtros {
+  margin-bottom: var(--pulso-space-5);
+}
+
+/* Con la barra de filtros a la vista (siempre bajo las pestañas, con cada opción elegida y "Quitar filtros"), las fichas
+   de los filtros activos en la cabecera repetían lo mismo y empujaban las pestañas hacia abajo. En un teléfono la barra
+   reducida es solo "Filtros" (`barraFiltros.css`) y las fichas vuelven. */
+@container tblector (min-width: 561px) {
+  .tb-env-cab:has(~ .tb-filtros) .tb-env-fichas {
+    display: none;
+  }
+}
+
+/* --- Panel de la cabecera (formato de la casa) ------------------------------------ */
+
+/* Con el formato de la casa (tarjetas blancas sobre gris), cabecera, pestañas y barra de filtros forman un solo panel
+   blanco arriba de la página, con la sangría del título de una tarjeta (16 px): el lector ve primero de qué trata el
+   tablero y con qué lo está mirando, y las tarjetas debajo. Antes esas tres franjas iban sueltas sobre el gris y la
+   página se leía como piezas sin centro. Cada pieza pone su tramo del fondo (no hay envoltorio común: las monta quien
+   arma la página); la última cierra el panel con el radio de abajo y la sombra, que solo cae hacia abajo para que no
+   oscurezca la unión con la pieza de arriba. Los demás formatos dibujan su propia cabecera (`formatos.css`). */
+.tb-env-cab:not([data-tb-formato] *) {
+  padding: var(--pulso-space-5) var(--pulso-space-4) 0;
+  border-radius: var(--tb-radio, 18px) var(--tb-radio, 18px) 0 0;
+  background: var(--pulso-surface);
+}
+
+.tb-env-cab:not([data-tb-formato] *) + .tb-env-nav {
+  margin-top: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-4) 0;
+  border-bottom: 0;
+  background: var(--pulso-surface);
+  /* La línea de las pestañas, dentro de la sangría del panel. */
+  background-image: linear-gradient(var(--pulso-border), var(--pulso-border));
+  background-position: var(--pulso-space-4) 100%;
+  background-size: calc(100% - 2 * var(--pulso-space-4)) 1px;
+  background-repeat: no-repeat;
+}
+
+.tb-env-cab:not([data-tb-formato] *) ~ .tb-filtros {
+  padding-inline: var(--pulso-space-4);
+  border-bottom: 0;
+  background: var(--pulso-surface);
+}
+
+/* La pieza que cierra el panel. */
+.tb-env-cab:not([data-tb-formato] *):not(:has(+ :is(.tb-env-nav, .tb-filtros))),
+.tb-env-cab:not([data-tb-formato] *) + .tb-env-nav:not(:has(+ .tb-filtros)),
+.tb-env-cab:not([data-tb-formato] *) ~ .tb-filtros {
+  padding-bottom: var(--pulso-space-3);
+  border-radius: 0 0 var(--tb-radio, 18px) var(--tb-radio, 18px);
+  box-shadow: 0 12px 20px -14px color-mix(in srgb, var(--pulso-text) 28%, transparent);
+}
+
+/* En el tema oscuro las tarjetas no llevan sombra (`--pulso-tablero-sombra: none`): el panel tampoco. */
+[data-tb-tema="oscuro"] :is(
+  .tb-env-cab:not([data-tb-formato] *):not(:has(+ :is(.tb-env-nav, .tb-filtros))),
+  .tb-env-cab:not([data-tb-formato] *) + .tb-env-nav:not(:has(+ .tb-filtros)),
+  .tb-env-cab:not([data-tb-formato] *) ~ .tb-filtros
+) {
+  box-shadow: none;
+}
+
+.tb-env-cab:not([data-tb-formato] *):not(:has(+ :is(.tb-env-nav, .tb-filtros))) {
+  border-radius: var(--tb-radio, 18px);
+  margin-bottom: var(--pulso-space-5);
+}
+
+.tb-env-cab:not([data-tb-formato] *) + .tb-env-nav:not(:has(+ .tb-filtros)) {
+  margin-bottom: var(--pulso-space-5);
+}
+
+.tb-env-cab:not([data-tb-formato] *) ~ .tb-filtros {
+  padding-top: var(--pulso-space-3);
+}
+
 /* --- Entrada a los recorridos --------------------------------------------------- */
 
 .tb-env-recorridos {
@@ -555,6 +644,23 @@
 @container tbenvcab (max-width: 720px) {
   .tb-env-titulo {
     font-size: var(--pulso-type-kpi-size);
+  }
+}
+
+/* Entre 900 y 1180 px Buscar conserva su nombre y las demás acciones quedan en su ícono, para que el título no se
+   parta en tres líneas. */
+@container tbenvcab (min-width: 901px) and (max-width: 1180px) {
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *, .tb-lector-buscar) {
+    min-width: var(--pulso-control-height-accion);
+    padding: 0 var(--pulso-space-2);
+  }
+
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *, .tb-lector-buscar) > .tb-lector-boton-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

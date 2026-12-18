@@ -12,6 +12,7 @@
  * La vista previa en marcos de dispositivo del prototipo no está: necesita dibujar cada página en miniatura.
  */
 
+import { textoDeTopes } from "../modelo/opcionesALaVez";
 import { avisoDeSinTerminar, type BloqueSinTerminar } from "../modelo/bloquesSinTerminar";
 import type { Practica } from "../modelo/buenasPracticasTablero";
 import { SugerenciasDePracticas } from "./SugerenciasDePracticas";
@@ -56,7 +57,14 @@ function queMasViaja(r: ResumenDelPaquete): { id: string; texto: string; si: boo
   return [
     { id: "imagenes", texto: r.viaja.imagenes ? `${plural(r.viaja.imagenes, "imagen", "imágenes")} del tablero` : "Sin imágenes", si: r.viaja.imagenes > 0 },
     { id: "geo", texto: r.viaja.geo ? "Contornos de los mapas" : "Sin mapas", si: r.viaja.geo },
+    ...(r.filtros.variables.length ? [opcionesQueViajan(r)] : []),
   ];
+}
+
+/** Cuántas opciones de un filtro puede elegir el lector a la vez en el publicado (`modelo/opcionesALaVez.ts`). */
+function opcionesQueViajan(r: ResumenDelPaquete): { id: string; texto: string; si: boolean } {
+  const texto = textoDeTopes(r.filtros.variables.map((v) => r.opciones_a_la_vez?.[v] ?? 1));
+  return texto ? { id: "varias", texto, si: true } : { id: "varias", texto: "Una opción por filtro", si: false };
 }
 
 /** La fila "Enlace público" de Destino según la conexión con Cloudflare. */

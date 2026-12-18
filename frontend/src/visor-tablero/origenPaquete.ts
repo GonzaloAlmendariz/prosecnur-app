@@ -34,6 +34,7 @@ import { baseDeLectura, basePredeterminada, capasDe, rotuloPropioDelFiltro } fro
 import type { BasesDeLaVista, FiltroActivo, ListaDePregunta, ListasDePreguntas } from "../features/dashboard/tablero/modelo/contratoVista";
 import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import { corteDelBloque } from "../features/dashboard/tablero/modelo/corteDeBloque";
+import { agruparFiltro } from "../features/dashboard/tablero/modelo/filtroConVarias";
 import { desenvolver, esNulo, normalizarEstadoDelPaquete, normalizarIndiceDelPaquete, normalizarResultado, normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
 import type { CategoriasDeComparar, ComparacionPublicada, OrigenDeEscenas, PropiosLeidos, ViaPublicada } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import type { TarjetaDibujable } from "../features/dashboard/tablero/modelo/tarjetaDeDiferencias";
@@ -111,10 +112,12 @@ function rutaDeEstadoEn(carpeta: string, corte: readonly Filtro[], variables: re
     const i = variables.indexOf(v);
     return i < 0 ? variables.length : i;
   };
+  // Un filtro con varias opciones las junta con comas, ordenadas por su forma escrita (ASCII): "dep=07,15", como
+  // `.tablero_paquete_nombre_estado` en R.
   const nombre = corte.length
-    ? `${[...corte]
+    ? `${agruparFiltro(corte)
         .sort((a, b) => orden(a.variable) - orden(b.variable))
-        .map((f) => `${segmento(f.variable)}=${segmento(f.codigo)}`)
+        .map((g) => `${segmento(g.variable)}=${[...new Set(g.codigos.map(segmento))].sort().join(",")}`)
         .join("+")}.json`
     : "todos.json";
   return `${carpeta}/${nombre}`;
@@ -122,7 +125,7 @@ function rutaDeEstadoEn(carpeta: string, corte: readonly Filtro[], variables: re
 
 /** Filtros de una ruta de datos de un solo filtro (`datos/p1/E2_sex=1.json`), o `null`. */
 export function filtroDeRuta(ruta: string): { pagina: string; filtro: Filtro } | null {
-  const m = /^datos\/([^/]+)\/([^/+=]+)=([^/+=]+)\.json$/.exec(ruta);
+  const m = /^datos\/([^/]+)\/([^/+=,]+)=([^/+=,]+)\.json$/.exec(ruta);
   if (!m) return null;
   return { pagina: desdeSegmento(m[1]), filtro: { variable: desdeSegmento(m[2]), codigo: desdeSegmento(m[3]) } };
 }
