@@ -53,3 +53,13 @@ Medición: sonda de superficies (degradado, sombra proyectada y desenfoque) sobr
 | 21 | Que no vuelva | `components/controlesSinRelieve.contract.test.ts` | Hecho | Cubre barra de mando, barra de fases y la de Procesamiento. |
 
 Medido y sin cambio: los bloques del lienzo del Dashboard y las portadas de los recorridos conservan su sombra (son hojas sobre un lienzo); las tarjetas de recorrido ya tienen hover con borde del acento y flecha.
+
+## Cuarta tanda: botones pegados en el riel lateral
+
+Medición: sonda de separación (pares de botones con borde o fondo a menos de 6 px y botones a menos de 3 px del borde de su contenedor) sobre las 18 vistas de Gráficos y Dashboard, a 1440x900 y 1440x600.
+
+| # | Indicación | Dónde vive | Estado | Cómo se comprobó |
+|---|---|---|---|---|
+| 22 | Riel de pestañas sin margen y con botones pegados | `components/ContextTabRail.css` | Hecho | `.pulso-adaptive-rail` reservaba 16 px de canal de barra de desplazamiento a la derecha: los botones quedaban a 0 px del borde izquierdo y a 4 px entre sí (a 600 de alto). Ahora 8 px de margen a cada lado y 8 px entre botones (6 px en pantallas de menos de 720 de alto). Rige para todos los rieles de pestañas de la app. |
+| 23 | Filtros del Informe pegados | `features/graficos/vistaGeneral/vistaGeneral.css` | Hecho | De 4 a 8 px. |
+| 24 | Que no vuelva | `components/separacionBotones.contract.test.ts` | Hecho | Falla sobre `main` (3 de 4) y pasa en la rama. Sonda a 1440x600: 143 casos en `main`, 0 en la rama. |

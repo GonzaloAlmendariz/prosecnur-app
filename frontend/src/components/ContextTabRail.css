@@ -4,6 +4,10 @@
 
 .pulso-context-tab-layout > .pulso-adaptive-rail {
   overflow: hidden;
+  /* `.pulso-adaptive-rail` reserva el canal de la barra de desplazamiento (`scrollbar-gutter: stable`), y en un riel de
+     56 px ese canal se comía 16 px a la derecha: los botones quedaban pegados al borde izquierdo, sin margen. Este riel
+     no se desplaza (lo hace su lista), así que no reserva canal. */
+  scrollbar-gutter: auto;
 }
 
 .pulso-context-tab-layout > .pulso-context-tab-rail {
@@ -33,7 +37,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--pulso-chrome-commandbar-gap);
+  /* Separación propia, no la de la barra de mando: cada botón lleva su borde y a 4 o 6 px se leían pegados. */
+  gap: var(--pulso-rail-separacion, var(--pulso-space-2));
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
@@ -346,6 +351,7 @@
 @media (max-height: 720px) {
   .pulso-context-tab-rail {
     --pulso-chrome-commandbar-gap: var(--pulso-space-1);
+    --pulso-rail-separacion: 6px;
   }
 }
 
