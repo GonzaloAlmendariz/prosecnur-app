@@ -8,23 +8,23 @@
 # DISEÑO. Cinco lecturas del mismo resumen (graficos_ranking_orden.R), todas ordenadas por el ranking (la opción con
 # más puntaje arriba) y numeradas con su puesto:
 #   - `distribucion` (de fábrica): una barra al 100 % por opción con la parte que la puso en cada lugar, del primer
-#     lugar en azul oscuro al último en celeste, y la posición mediana en una columna a la derecha. Es la que cuenta
+#     lugar en azul oscuro al último en celeste, y la posición promedio en una columna a la derecha. Es la que cuenta
 #     todo en una lámina: quién lidera, con cuánta ventaja y qué tan dividido está el orden.
 #   - `promedio` (rotulado "Lugar en el eje"): un punto por opción en un eje de lugares (1.er lugar a la izquierda) en
-#     su posición mediana, con una banda del primer al tercer cuartil.
+#     su posición promedio (o en su posición mediana, con una banda del primer al tercer cuartil).
 #   - `primeros`: el porcentaje que la ubicó en el primer lugar (o entre los `primeros` lugares), como ranking con
 #     puntos. Es la lámina 72 del recetario, así que sale con su pieza nativa.
 #   - `mapa`: la tabla opción por lugar (la matriz de marginales de Marden, 1995) con cada celda teñida según su %.
 #   - `pares`: preferencia por pares (Condorcet): % que puso la opción de la fila antes que la de la columna, y a
 #     cuántas les gana cada una.
-# CENTRO. Los lugares son ordinales (Stevens, 1946): de fábrica el centro es la posición mediana y el rango
-# intercuartílico. La posición promedio, que es el rango medio de Friedman y equivale al orden de Borda con
-# ordenamientos completos, queda como `centro = "promedio"`.
+# CENTRO. De fábrica, la posición promedio: es el rango medio de Friedman y equivale al orden de Borda con
+# ordenamientos completos (Gonzalo, 2026-12-18). Como los lugares son ordinales (Stevens, 1946), la posición
+# mediana con el rango intercuartílico queda como `centro = "mediana"`.
 # La pieza nativa de las dos primeras vive en lamina_ranking.R; este archivo arma la especificación y el dibujo ggplot
 # de respaldo (ranuras de dos gráficos y Word).
 
 .RANKING_ESTILOS <- c("distribucion", "promedio", "primeros", "mapa", "pares")
-.RANKING_CENTROS <- c("mediana", "promedio")
+.RANKING_CENTROS <- c("promedio", "mediana")
 
 #' Colores de los lugares: del azul oscuro del primero al celeste del último (paleta `ranking` del estándar)
 #' @keywords internal
@@ -82,7 +82,7 @@
 graficar_ranking <- function(
     resumen,
     estilo = c("distribucion", "promedio", "primeros", "mapa", "pares"),
-    centro = c("mediana", "promedio"),
+    centro = c("promedio", "mediana"),
     primeros = 1L,
     top_n = NULL,
     resaltar = NULL,

@@ -9,10 +9,10 @@
 #' Ranking de una pregunta de ordenamiento
 #'
 #' @param var Pregunta de ordenamiento (tipo `rank` del formulario).
-#' @param estilo `distribucion` (barra por lugares y posición mediana), `promedio` (puntos en un eje de lugares),
+#' @param estilo `distribucion` (barra por lugares y posición promedio), `promedio` (puntos en un eje de lugares),
 #'   `primeros` (% que la ubicó en el primer lugar o entre los primeros), `mapa` (opción por lugar, celdas teñidas) o
 #'   `pares` (preferencia por pares). `NULL` = `distribucion`.
-#' @param centro `mediana` (posición mediana y rango intercuartílico) o `promedio` (posición promedio). `NULL` = `mediana`.
+#' @param centro `mediana` (posición mediana y rango intercuartílico) o `promedio` (posición promedio). `NULL` = `promedio`.
 #' @param primeros En el estilo `primeros`, cuántos lugares suman.
 #' @param top_n Conserva sólo las primeras N opciones del ranking (recorte visual; el pie lo dice).
 #' @param resaltar Opciones que van con el color de énfasis.
