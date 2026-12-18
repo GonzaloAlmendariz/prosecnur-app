@@ -11,15 +11,15 @@ import { useState } from "react";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
-import { ArrowRight, ChevronLeft, Layers, MapPin, Plus, Presentation, FilePlus2, type LucideIcon } from "../../../../vendor/lucide-react";
+import { ArrowRight, ChevronLeft, Layers, Lightbulb, ListChecks, MapPin, Plus, Presentation, FilePlus2, type LucideIcon } from "../../../../vendor/lucide-react";
 import { PATRON_DE_PARTIDA } from "../modelo/operacionesDeRecorridos";
 import { PALETA_DE_PARTIDA, type EstiloRecorrido, type PaletaRecorrido, type Recorrido } from "../modelo/tipos";
 import { FormatoDePartida } from "./FormatoDePartida";
 import type { ClaveDeListo, RecorridoListo } from "./laminasDePartida";
 import { LaminaConCifras } from "./LaminaConCifras";
-import { resumenDelRecorrido } from "./resumenDelRecorrido";
+import { conTextoDelPaso, resumenDelRecorrido } from "./resumenDelRecorrido";
 
-const ICONOS: Record<ClaveDeListo, LucideIcon> = { resumen: Presentation, secciones: Layers, territorio: MapPin };
+const ICONOS: Record<ClaveDeListo, LucideIcon> = { resumen: Presentation, secciones: Layers, territorio: MapPin, hallazgos: Lightbulb, contexto: ListChecks };
 
 /** Casillas de la tira: dos renglones de tres. */
 const MINIS = 6;
@@ -49,7 +49,7 @@ function TarjetaDeListo({ listo, formato, alElegir }: { listo: RecorridoListo; f
           <AccionPrincipal onClick={alElegir}>{listo.nombre}</AccionPrincipal>
           <ArrowRight className="tablero-rec-listo-flecha" size={16} aria-hidden="true" />
         </span>
-        <span className="tablero-rec-listo-cuenta">{resumenDelRecorrido(listo.pasos.map((p) => ({ movimiento: { segundos: p.duracion } })))}</span>
+        <span className="tablero-rec-listo-cuenta">{resumenDelRecorrido(listo.pasos.map(conTextoDelPaso))}</span>
         <span className="tablero-rec-listo-tira" aria-hidden="true" data-qa-geometry-group={`tablero/recorridos/listo/${listo.clave}`} data-qa-geometry-contract="equal">
           {visibles.map((p, i) => (
             <LaminaConCifras key={p.id} recorrido={r} paso={p} indice={i} modo="mini" className="tablero-rec-listo-mini" />

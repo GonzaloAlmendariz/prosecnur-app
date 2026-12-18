@@ -3,18 +3,32 @@
  * automática y qué lleva cada escena (su composición, sus segundos si los declara y si tiene nota del expositor).
  *
  * La duración es la que usa la presentación (`modelo/tecladoDePresentacion.ts`, `esperaAutomatica`): los segundos de la
- * escena o, si no declara, `DURACION_DE_PARTIDA`. Una escena por partes reparte esos mismos segundos entre sus partes,
+ * escena o, si no declara, los que pide leerla (`modelo/tiempoDeLectura.ts`, `segundosDePartida`, de 8 a 60). Una escena por partes reparte esos mismos segundos entre sus partes,
  * así que el total del recorrido es la suma de sus escenas.
  */
 
 import { nombreDeEscena } from "../modelo/operacionesDeEscenas";
-import { DURACION_DE_PARTIDA } from "../modelo/tecladoDePresentacion";
-import type { Escena } from "../modelo/tipos";
+import { segundosDePartida, type TextoDeEscena } from "../modelo/tiempoDeLectura";
+import type { Escena, Paso } from "../modelo/tipos";
 
-type ConMovimiento = { movimiento: Pick<Escena["movimiento"], "segundos"> };
+type ConMovimiento = { movimiento: Pick<Escena["movimiento"], "segundos"> } & TextoDeEscena;
 
 /** Segundos de una escena en la reproducción automática. */
-export const segundosDeLaEscena = (e: ConMovimiento): number => e.movimiento.segundos ?? DURACION_DE_PARTIDA;
+export const segundosDeLaEscena = (e: ConMovimiento): number => e.movimiento.segundos ?? segundosDePartida(e);
+
+/**
+ * Lo que la duración necesita de una lámina que todavía no es escena (un recorrido listo): sus segundos, sus textos y
+ * su bloque.
+ */
+export const conTextoDelPaso = (p: Pick<Paso, "maqueta" | "duracion" | "titular" | "apoyo" | "puntos" | "foco" | "foco_b">): ConMovimiento => ({
+  movimiento: { segundos: p.duracion },
+  clase: p.maqueta === "texto" || p.maqueta === "metodologia" ? p.maqueta : null,
+  titular: p.titular,
+  apoyo: p.apoyo,
+  puntos: p.puntos,
+  elementos: [],
+  encuadre: { pagina: null, principal: null, bloques: [p.foco, p.foco_b].filter((b): b is string => !!b).map((bloque) => ({ bloque, lado: null, filtro: [], forma: null, item: null, tramo: null })) },
+});
 
 /** Segundos del recorrido entero en la reproducción automática. */
 export function segundosEnAutomatica(escenas: readonly ConMovimiento[]): number {

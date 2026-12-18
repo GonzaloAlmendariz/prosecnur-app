@@ -73,8 +73,31 @@ describe("lámina de texto de partida", () => {
 describe("recorridos listos", () => {
   const listos = recorridosListos(t, datos);
 
-  it("propone resumen, secciones y territorio (el tablero tiene un mapa)", () => {
-    expect(listos.map((l) => l.clave)).toEqual(["resumen", "secciones", "territorio"]);
+  it("propone resumen, secciones, territorio (el tablero tiene un mapa), hallazgos clave y contexto", () => {
+    expect(listos.map((l) => l.clave)).toEqual(["resumen", "secciones", "territorio", "hallazgos", "contexto"]);
+  });
+
+  it("hallazgos clave anuncia primero los titulares de las escenas que muestra y cierra con la metodología", () => {
+    const h = listos.find((l) => l.clave === "hallazgos")!;
+    // El tablero de prueba no tiene bloques de hallazgo ni de cifra destacada: los hallazgos son dos gráficos.
+    expect(h.pasos.map((p) => p.maqueta)).toEqual(["portada", "texto", "grafico", "grafico", "metodologia", "cierre"]);
+    expect(h.pasos[1].puntos).toEqual(h.pasos.slice(2, 4).map((p) => p.titular));
+  });
+
+  it("informe al cliente: contexto, hallazgos y recomendaciones y las recomendaciones quedan para que el analista las escriba", () => {
+    const c = listos.find((l) => l.clave === "contexto")!;
+    expect(c.pasos.map((p) => p.maqueta)).toEqual(["portada", "separador", "tres-cifras", "metodologia", "separador", "grafico", "grafico-texto", "grafico", "comparacion", "texto", "cierre"]);
+    expect(c.pasos.filter((p) => p.maqueta === "separador").map((p) => p.titular)).toEqual(["Contexto", "Hallazgos"]);
+    expect(c.pasos[9]).toMatchObject({ titular: "Recomendaciones", puntos: [] });
+  });
+
+  it("resultados por sección lleva una lámina de contenido con tres secciones o más", () => {
+    const tres = { ...datos, seccion: (v: string) => (v.length % 3 === 0 ? "Uno" : v.length % 3 === 1 ? "Dos" : "Tres") };
+    const s = recorridosListos(t, tres).find((l) => l.clave === "secciones")!;
+    expect(s.pasos[1]).toMatchObject({ maqueta: "texto", titular: "Contenido" });
+    expect(s.pasos[1].puntos.length).toBeGreaterThanOrEqual(3);
+    const dos = { ...datos, seccion: () => "Única" };
+    expect(recorridosListos(t, dos).find((l) => l.clave === "secciones")!.pasos[1].maqueta).toBe("separador");
   });
 
   it("todos abren con portada y terminan con cierre (X14)", () => {
@@ -123,7 +146,7 @@ describe("recorridos listos", () => {
 
   it("un tablero sin mapa no propone Territorio; sin páginas, ninguno", () => {
     const sinMapa = { ...t, paginas: t.paginas.map((p) => ({ ...p, bloques: p.bloques.filter((b) => b.tipo !== "mapa_cobertura") })), recorridos: [] };
-    expect(recorridosListos(sinMapa, datos).map((l) => l.clave)).toEqual(["resumen", "secciones"]);
+    expect(recorridosListos(sinMapa, datos).map((l) => l.clave)).toEqual(["resumen", "secciones", "hallazgos", "contexto"]);
     expect(recorridosListos({ ...t, paginas: [], recorridos: [] }, datos)).toEqual([]);
   });
 });

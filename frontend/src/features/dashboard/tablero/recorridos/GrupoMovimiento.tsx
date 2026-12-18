@@ -1,7 +1,7 @@
 /**
  * Grupos Movimiento y Nota del expositor del panel de la escena (contrato de escenas, 1.8; prototipo aprobado,
  * `armar.js`, `grupoMovimiento` y `grupoNota`): la llegada (viaje o fundido), la entrada por partes con el Switch del
- * kit y los segundos en la reproducción automática; la nota que solo ve quien presenta.
+ * kit y los segundos en la reproducción automática (vacío: los que pide leer la escena, `modelo/tiempoDeLectura.ts`); la nota que solo ve quien presenta.
  */
 
 import { PulsoField } from "../../../../components/PulsoField";
@@ -9,7 +9,7 @@ import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { ArrowRight, FileText } from "../../../../vendor/lucide-react";
 import { Segmentado } from "../editor/controles/Segmentado";
-import { DURACION_DE_PARTIDA } from "../modelo/tecladoDePresentacion";
+import { segundosDePartida } from "../modelo/tiempoDeLectura";
 import { ponerMovimiento, ponerTexto } from "../modelo/operacionesDeEscenas";
 import { useArmado } from "./armado";
 import { CampoLargo } from "./CampoLargo";
@@ -38,7 +38,7 @@ export function GrupoMovimiento() {
             numeric
             inputMode="numeric"
             defaultValue={m.segundos === null ? "" : String(m.segundos)}
-            placeholder={String(DURACION_DE_PARTIDA)}
+            placeholder={String(segundosDePartida(e))}
             aria-label="Segundos en la reproducción automática"
             onBlur={(ev) => a.editar((x) => ponerMovimiento(x, { segundos: segundosDe(ev.currentTarget.value) }))}
             onKeyDown={(ev) => {
