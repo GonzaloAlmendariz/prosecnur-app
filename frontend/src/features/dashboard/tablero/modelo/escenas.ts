@@ -394,6 +394,8 @@ export function tableroParaR(t: Tablero): Omit<Tablero, "recorridos"> & { recorr
       id: r.id,
       nombre: r.nombre,
       estilo: r.estilo,
+      // La paleta de partida no se escribe (igual que en `normalizar.ts`).
+      ...(r.paleta ? { paleta: r.paleta } : {}),
       patron: r.patron,
       publicar: r.publicar,
       graficos: r.graficos,
