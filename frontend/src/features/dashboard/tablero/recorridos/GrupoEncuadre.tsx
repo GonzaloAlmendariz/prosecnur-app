@@ -96,7 +96,7 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
       <div className="tablero-arm-cuenta-fila">
         <p className="tablero-arm-cuenta">{cuenta}</p>
         {pagina && aVer ? (
-          <PulsoButton variant="ghost" size="sm" nav ayuda={`Seleccionar ${nombreDe(aVer)} en Diseño`} onClick={() => verEnLaPagina(navigate, pagina.id, aVer)}>
+          <PulsoButton variant="ghost" size="sm" nav ayuda={`Seleccionar ${nombreDe(aVer)} en el Dashboard`} onClick={() => verEnLaPagina(navigate, pagina.id, aVer)}>
             Ver en la página
           </PulsoButton>
         ) : null}

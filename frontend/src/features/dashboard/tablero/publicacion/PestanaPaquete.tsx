@@ -114,7 +114,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
           icon={<Package size={22} aria-hidden="true" />}
           title={resumen.paginas > 0 ? "Tablero sin bloques" : "Tablero sin páginas"}
           hint="Publicar requiere al menos un bloque en una página."
-          cta={<PulsoButton variant="secondary" size="sm" nav onClick={() => onIrA("diseno")}>Ir a Diseño</PulsoButton>}
+          cta={<PulsoButton variant="secondary" size="sm" nav onClick={() => onIrA("diseno")}>Ir al Dashboard</PulsoButton>}
         />
       </Hoja>
     );
@@ -192,7 +192,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
               kind="warn"
               acciones={onVerBloque && sinTerminar[0] ? (
                 <PulsoButton variant="link" size="sm" nav onClick={() => onVerBloque(sinTerminar[0].paginaId, sinTerminar[0].id)}>
-                  {sinTerminar.length === 1 ? "Verlo en Diseño" : "Ver el primero en Diseño"}
+                  {sinTerminar.length === 1 ? "Verlo en el Dashboard" : "Ver el primero en el Dashboard"}
                 </PulsoButton>
               ) : undefined}
             >

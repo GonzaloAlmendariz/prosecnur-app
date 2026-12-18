@@ -116,7 +116,7 @@ export function friendlyWarmupMessage(raw: string | null | undefined, phase: Gat
     return "Gráficos locales";
   }
   if (/configuracion o curacion de dashboard disponible/i.test(text)) {
-    return "Dashboard local";
+    return "Datos de Presentaciones";
   }
   if (/agenda de aulas disponible/i.test(text)) {
     return "Agenda de aulas";

@@ -238,8 +238,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
         <EmptyState
           icon={<Presentation size={22} aria-hidden="true" />}
           title="El tablero todavía no tiene páginas"
-          hint="Las escenas muestran los bloques del tablero: ármalo primero en Diseño."
-          cta={<PulsoButton variant="secondary" size="sm" onClick={onIrADiseno}>Ir a Diseño</PulsoButton>}
+          hint="Las escenas muestran los bloques del tablero: ármalo primero en el Dashboard."
+          cta={<PulsoButton variant="secondary" size="sm" onClick={onIrADiseno}>Ir al Dashboard</PulsoButton>}
         />
       </div>
     );

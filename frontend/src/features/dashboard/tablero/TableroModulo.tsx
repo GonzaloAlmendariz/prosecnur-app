@@ -108,8 +108,8 @@ function SeccionEnConstruccion({ seccion, onIrADiseno }: { seccion: Exclude<Secc
       <EmptyState
         icon={<LayoutTemplate size={22} aria-hidden="true" />}
         title={ROTULO_EN_CONSTRUCCION[seccion]}
-        hint="Por ahora el tablero se arma en Diseño."
-        cta={<PulsoButton variant="secondary" size="sm" onClick={onIrADiseno}>Ir a Diseño</PulsoButton>}
+        hint="Por ahora el tablero se arma en el Dashboard."
+        cta={<PulsoButton variant="secondary" size="sm" onClick={onIrADiseno}>Ir al Dashboard</PulsoButton>}
       />
     </div>
   );
@@ -567,7 +567,7 @@ export default function TableroModulo() {
   const vistaDeLaMiniatura = { rotulo, activa: basesDeLaVista.activa ?? null, categorias, imagenes, geo, errorDeGeo, listas };
   return (
     <PageFrame
-      title="Dashboard"
+      title="Presentaciones"
       headerMode="sr-only"
       layout="canvas"
       scrollOwner={enMarco || conRail ? "panels" : "page"}

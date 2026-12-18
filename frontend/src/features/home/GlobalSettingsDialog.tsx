@@ -62,7 +62,7 @@ const GRUPOS_DE_CUENTAS: Array<{ id: string; titulo: string; ayuda: string; prov
   { id: "datos", titulo: "Traer formularios y respuestas", ayuda: "Las plataformas desde donde llegan los cuestionarios y las bases.", proveedores: ["surveymonkey", "kobo"] },
   { id: "hojas", titulo: "Hojas de cálculo compartidas", ayuda: "Para leer y publicar las hojas de Monitoreo y Material de campo.", proveedores: ["google_sheets"] },
   { id: "correo", titulo: "Envío de correos", ayuda: "Para las campañas de correo de Material de campo.", proveedores: ["mailchimp"] },
-  { id: "publicar", titulo: "Publicar tableros en la web", ayuda: "Para compartir los tableros del Dashboard con un enlace.", proveedores: [], publicar: true },
+  { id: "publicar", titulo: "Publicar tableros en la web", ayuda: "Para compartir los tableros de Presentaciones con un enlace.", proveedores: [], publicar: true },
 ];
 
 const EMPTY_HF_SETTINGS: HfSettingsState = {

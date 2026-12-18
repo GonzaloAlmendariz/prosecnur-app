@@ -86,7 +86,7 @@ describe("dock de módulos con siete módulos (L35)", () => {
     expect(ultimo?.getAttribute("aria-label")).toBe("Agregar módulo");
     const activo = host.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
     expect(activo?.getAttribute("href")).toBe("/tablero");
-    expect(activo?.textContent).toContain("Dashboard");
+    expect(activo?.textContent).toContain("Presentaciones");
 
     const mas = host.querySelector<HTMLButtonElement>("button.pulso-module-tile-more");
     expect(mas).not.toBeNull();

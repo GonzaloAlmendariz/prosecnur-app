@@ -47,7 +47,7 @@ export function PuenteAlTablero({ enPortada }: { enPortada: boolean }) {
       icono: FileText,
       alElegir: () => navigate(direccionDePagina(p.id)),
     }));
-    const abrir: GrupoDeMenu = { id: "paginas", rotulo: "Abrir en el tablero", opciones: paginas };
+    const abrir: GrupoDeMenu = { id: "paginas", rotulo: "Abrir en el Dashboard", opciones: paginas };
     if (enPortada || pestana === PESTANA_RECORRIDO_NUEVO) return [abrir];
     const { recorrido } = recorridoElegido(documento, pestana);
     const paso = laminaElegida(recorrido, foco, recorrido ? ultimaLamina[recorrido.id] : null);
@@ -62,7 +62,7 @@ export function PuenteAlTablero({ enPortada }: { enPortada: boolean }) {
         opciones: [
           {
             id: "ver",
-            texto: "Ver la escena en Diseño",
+            texto: "Ver la escena en el Dashboard",
             icono: LayoutTemplate,
             causa: enTablero ? undefined : sinPagina,
             alElegir: enTablero
@@ -97,7 +97,7 @@ export function PuenteAlTablero({ enPortada }: { enPortada: boolean }) {
         className="tablero-barra-herramienta tablero-puente tablero-puente--tablero"
         aria-haspopup="menu"
         aria-expanded={lugar !== null}
-        ayuda={titulo ? `Ir a las páginas de ${titulo}` : "Ir a las páginas del tablero"}
+        ayuda={titulo ? `Ir a las páginas de ${titulo}` : "Ir a las páginas del Dashboard"}
         disabled={!documento || !documento.paginas.length}
         onClick={() => {
           if (recienCerrado.current) return;
@@ -105,13 +105,13 @@ export function PuenteAlTablero({ enPortada }: { enPortada: boolean }) {
         }}
       >
         <LayoutTemplate size={15} aria-hidden="true" />
-        <span className="tablero-barra-rotulo">Tablero</span>
+        <span className="tablero-barra-rotulo">Dashboard</span>
         <ChevronDown className="tablero-puente-flecha" size={14} aria-hidden="true" />
       </PulsoButton>
       {lugar ? (
         <MenuFlotante
           lugar={lugar}
-          ariaLabel="Tablero"
+          ariaLabel="Dashboard"
           grupos={grupos}
           alCerrar={(devolver) => {
             setLugar(null);

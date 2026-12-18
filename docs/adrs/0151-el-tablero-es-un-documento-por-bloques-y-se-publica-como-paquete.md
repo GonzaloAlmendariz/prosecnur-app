@@ -619,3 +619,16 @@ los puentes). Reemplaza, en lo que toca a la barra, lo que la auditoría del edi
   `tablero/puentes/`.
 - El tablero publicado no cambia. Detalle: `docs/qa/checklist-recorridos-dashboard-integracion-2026-12-17.md`.
 
+
+## Enmienda del 2026-12-18: el módulo se llama "Presentaciones" y Diseño pasa a "Dashboard"
+
+Decisión de Gonzalo (2026-12-18, "Presentaciones, con Dashboard"). El módulo junta el tablero y sus recorridos, así que
+su nombre visible es "Presentaciones", y la sección donde se arma el tablero se llama "Dashboard". Las secciones quedan
+Datos, Dashboard, Recorridos y Publicación.
+
+- Solo cambian los rótulos: la ruta `/tablero`, el slug `dashboard`, `seccion=diseno`, el tono
+  `--pulso-module-dashboard` y la carpeta `Entregables/Dashboard` del paquete publicado siguen igual, así que los
+  enlaces y los proyectos guardados no se tocan.
+- La puerta de Recorridos hacia el tablero se rotula "Dashboard" ("Ver la escena en el Dashboard", "Abrir en el
+  Dashboard").
+- Las notas de versión ya publicadas conservan el área "Dashboard".

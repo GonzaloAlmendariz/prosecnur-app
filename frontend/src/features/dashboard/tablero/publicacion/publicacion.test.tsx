@@ -141,7 +141,7 @@ describe("Publicación > Paquete", () => {
     expect(texto).toContain("Tablero sin bloques");
     expect(texto).not.toMatch(/Se publica|0 combinaciones|0 KB|El tablero no tiene páginas|Contenido/);
     expect(boton("Publicar")?.disabled).toBe(true);
-    act(() => boton("Ir a Diseño")?.click());
+    act(() => boton("Ir al Dashboard")?.click());
     expect(onIrA).toHaveBeenCalledWith("diseno");
   });
 
