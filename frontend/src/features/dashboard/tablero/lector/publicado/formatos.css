@@ -43,44 +43,30 @@
 [data-tb-paleta="grafito"] { --pulso-data-seq-4: var(--pulso-tablero-cat-2); }
 
 /* --- 2. Neutros de cada formato ---------------------------------------------------
-   Viven en `app/tokens-tablero-formatos.css`, por tema. En el oscuro, los formatos con banda la ponen sobre la
-   tarjeta, y Paneles toma su franja de la superficie elevada. */
-[data-tb-tema="oscuro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"]) {
-  --pulso-fmt-banda: var(--pulso-tablero-superficie);
-  --pulso-fmt-banda-tinta: var(--pulso-tablero-texto);
+   Viven en `app/tokens-tablero-formatos.css`, por tema. En el oscuro, el filete de la cabecera va en la tinta suave, y Paneles toma su franja de la superficie elevada. */
+[data-tb-tema="oscuro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) {
+  --pulso-fmt-banda: var(--pulso-tablero-texto-suave);
 }
 [data-tb-tema="oscuro"][data-tb-formato="paneles"] { --pulso-fmt-cabeza: var(--pulso-surface-2); }
 
 /* --- 3. Presentación de cada formato ------------------------------------------------ */
 
-/* Cabecera en banda (Informe, Ejecutivo y Noche): el título del estudio sobre un color lleno, como la portada de un
-   informe. Las acciones van en blanco translúcido sobre la banda. */
+/* Cabecera de Informe, Ejecutivo y Noche: sin color lleno (Gonzalo, 2026-12-18). El título va en el color del formato
+   y la cabecera cierra con un filete grueso, como la portada de un informe; el logo queda sobre el fondo de la página,
+   con sus colores. */
 :is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup {
-  padding: var(--pulso-space-5) var(--pulso-space-6);
-  border-radius: 6px;
-  background: var(--pulso-fmt-banda);
+  padding-bottom: var(--pulso-space-4);
+  border-bottom: 3px solid var(--pulso-fmt-banda);
 }
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) :is(.tb-env-titulo, .tb-env-subtitulo, .tb-env-meta, .tb-env-casos svg, .tb-env-campo svg) {
-  color: var(--pulso-fmt-banda-tinta);
-}
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) :is(.tb-env-subtitulo, .tb-env-meta) {
-  color: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 78%, var(--pulso-fmt-banda));
-}
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *) {
-  border-color: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 28%, var(--pulso-fmt-banda));
-  background: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 8%, var(--pulso-fmt-banda));
-}
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-atajo {
-  background: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 14%, var(--pulso-fmt-banda));
-  color: var(--pulso-fmt-banda-tinta);
-}
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *),
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *) > svg {
-  color: var(--pulso-fmt-banda-tinta);
-}
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *):is(:hover:not(:disabled), [aria-expanded="true"], [aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 16%, var(--pulso-fmt-banda));
-  color: var(--pulso-fmt-banda-tinta);
+[data-tb-tema="claro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"]) .tb-env-titulo { color: var(--pulso-fmt-banda); }
+
+/* En el tema oscuro el logo va en negativo (en blanco), sin la placa clara de `tema.css`, igual que en las láminas de
+   los recorridos (`vista/aperturas.css`): la placa se leía como un recuadro pegado. */
+[data-tb-tema="oscuro"] .tb-env-logos img {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  filter: brightness(0) invert(1);
 }
 
 /* La barra de filtros del lector (`vista/BarraFiltros.tsx`) ya toma fondo y filete del formato por `--tb-*`; el
@@ -109,6 +95,8 @@
 [data-tb-formato="informe"] .tb-env-pestana { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; }
 [data-tb-formato="informe"] .tb-env-subrayado { height: 3px; background: var(--pulso-fmt-seccion, var(--pulso-text)); }
 [data-tb-tema="claro"][data-tb-formato="informe"] .tb-cifra-num:not([data-tono]) { color: var(--pulso-fmt-titular); }
+/* La base al pie en negrita, como en las láminas del estándar (`ppt.composicion.pie.base_negrita`). */
+[data-tb-formato="informe"] .tb-bloque-base { font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
 
 /* Editorial: sin tarjetas. Cada bloque abre con una línea gruesa, el título va más fuerte y las cifras más grandes y
    ligeras; la cabecera, con un titular de revista y una doble línea debajo de las pestañas. */
