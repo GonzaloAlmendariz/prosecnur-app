@@ -115,6 +115,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const { geo, errorDeGeo } = useGeoDelTablero(guardado ? capasPredeterminadas(guardado, bases.activa).territorio : null, paginaDeMapas, bases.activa);
 
   const enNuevo = pestana === PESTANA_RECORRIDO_NUEVO;
+  // Sin recorrido en la dirección, la sección abre su portada (integración sin fusión, `puentes/`).
+  const enPortada = esPortadaDeRecorridos(documento, pestana, presentando) && !enLectura;
   const { recorrido, retirado } = documento ? recorridoElegido(documento, enNuevo ? null : pestana) : { recorrido: null, retirado: false };
   const paso = laminaElegida(recorrido, foco, recorrido ? ultimaLamina[recorrido.id] : null);
   const indice = recorrido && paso ? recorrido.pasos.indexOf(paso) : -1;
@@ -125,8 +127,9 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const pasoDelArmado = (presentando && recorrido?.pasos.find((p) => p.id === deLaQueSePartio.current)) || paso;
 
   useEffect(() => {
-    if (recorrido && paso) useRecorridosStore.getState().recordarLamina(recorrido.id, paso.id);
-  }, [recorrido, paso]);
+    // La portada no abre ningún recorrido: no cambia el último abierto (destino de "Grabar escena" en Diseño).
+    if (recorrido && paso && !enPortada) useRecorridosStore.getState().recordarLamina(recorrido.id, paso.id);
+  }, [recorrido, paso, enPortada]);
   // La escena que la lectura tiene a la vista: Presentar parte de ella.
   const enLaLectura = useRef<number | null>(null);
   // Las escenas que esta sesión ya mostró: un foco que era una de ellas lo borró un deshacer, no es un enlace viejo.
@@ -152,8 +155,6 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     return () => window.removeEventListener("pulso:session-changed", alCambiar);
   }, []);
   const enListos = !!documento && documento.paginas.length > 0 && (enNuevo || !documento.recorridos.length);
-  // Sin recorrido en la dirección, la sección abre su portada (integración sin fusión, `puentes/`).
-  const enPortada = esPortadaDeRecorridos(documento, pestana, presentando) && !enLectura;
   // Cmd o Ctrl Z en la vista de armado; no mientras se presenta ni en la lectura.
   useDeshacerConTeclado(!!recorrido && !!paso && !enListos && !presentando && !enLectura);
   useEffect(() => {

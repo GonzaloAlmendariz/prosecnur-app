@@ -147,3 +147,11 @@
 .tablero-portada-rec--nuevo .tablero-portada-rec-vacia {
   color: var(--module-accent, var(--pulso-primary));
 }
+
+/* El escenario quieto ocupa la caja 16:9 mientras llegan sus cifras (C2). */
+.tablero-portada-rec-lamina {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--pulso-surface);
+}

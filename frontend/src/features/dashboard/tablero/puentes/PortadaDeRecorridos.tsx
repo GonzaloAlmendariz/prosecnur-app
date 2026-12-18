@@ -14,14 +14,47 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
 import { ArrowRight, FilePlus2, LayoutTemplate, Lock, Package, Play, Plus, Presentation } from "../../../../vendor/lucide-react";
 import { escenasDelRecorrido } from "../escenas/entradas";
-import type { Recorrido, Tablero } from "../modelo/tipos";
-import { LaminaConCifras } from "../recorridos/LaminaConCifras";
+import { Escenario } from "../escenas/Escenario";
+import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
+import type { Escena, Recorrido, Tablero } from "../modelo/tipos";
+import { useContextoDeRecorridos } from "../recorridos/contextoDeRecorridos";
 import { resumenDelRecorrido } from "../recorridos/resumenDelRecorrido";
 import { paginasDelRecorrido } from "./paginasDelRecorrido";
 import "./portada.css";
 
+/**
+ * La primera escena con el escenario real, quieto, como la miniatura del guion y la de "Escena grabada": así respeta su
+ * encuadre, su composición y sus filtros guardados.
+ */
+function PrimeraEscena({ recorrido, escenas }: { recorrido: Recorrido; escenas: readonly Escena[] }) {
+  const c = useContextoDeRecorridos();
+  const fuente = useFuenteDeEscenasEnVivo({
+    tablero: c.tablero,
+    guardado: c.guardado,
+    recorrido,
+    estudio: c.estudio,
+    ficha: c.ficha,
+    rotulo: c.rotulo,
+    activa: c.activa,
+    categorias: c.categorias,
+    imagenes: c.imagenes,
+    geo: c.geo,
+    errorDeGeo: c.errorDeGeo,
+    listas: c.listas,
+    enunciados: c.enunciados,
+  });
+  const primera = useMemo(() => escenas.slice(0, 1), [escenas]);
+  if (!fuente) return <span className="tablero-portada-rec-lamina is-esperando" />;
+  return (
+    <span className="tablero-portada-rec-lamina">
+      <Escenario fuente={fuente} escenas={primera} indice={0} movimientoReducido quieto mini />
+    </span>
+  );
+}
+
 function TarjetaDeRecorrido({ tablero, recorrido, alArmar, alPresentar }: { tablero: Tablero; recorrido: Recorrido; alArmar: () => void; alPresentar: () => void }) {
-  const resumen = useMemo(() => resumenDelRecorrido(escenasDelRecorrido(tablero, recorrido)), [tablero, recorrido]);
+  const escenas = useMemo(() => escenasDelRecorrido(tablero, recorrido), [tablero, recorrido]);
+  const resumen = useMemo(() => resumenDelRecorrido(escenas), [escenas]);
   const paginas = useMemo(() => paginasDelRecorrido(tablero, recorrido), [tablero, recorrido]);
   const nombre = recorrido.nombre.trim() || "Recorrido sin nombre";
   const primera = recorrido.pasos[0];
@@ -29,7 +62,7 @@ function TarjetaDeRecorrido({ tablero, recorrido, alArmar, alPresentar }: { tabl
     <TarjetaAccionable as="li" className="tablero-portada-rec" data-qa-geometry-member>
       <span className="tablero-portada-rec-vista" aria-hidden="true">
         {primera ? (
-          <LaminaConCifras recorrido={recorrido} paso={primera} indice={0} modo="mini" className="tablero-portada-rec-lamina" />
+          <PrimeraEscena recorrido={recorrido} escenas={escenas} />
         ) : (
           <span className="tablero-portada-rec-vacia">Sin escenas</span>
         )}
