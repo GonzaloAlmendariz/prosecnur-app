@@ -42,6 +42,7 @@ import { LecturaPorLaminas } from "../vista/LecturaPorLaminas";
 import { Presentacion } from "../vista/Presentacion";
 import { BarraDelRecorrido } from "../envoltura/BarraDelRecorrido";
 import { atributosDeTema } from "../lector/publicado/temaDelTablero";
+import { useEstudioDeclarado } from "../../../estudio/useEstudioDeclarado";
 import { nuevoRecorrido } from "./accionesDeRecorridos";
 import { copiarEscena, escenaNueva, moverEscenaA, quitarEscena } from "./accionesDeEscenas";
 import { useDeshacerConTeclado } from "./deshacerConTeclado";
@@ -50,7 +51,7 @@ import { ProveedorDeRecorridos, type ContextoDeRecorridos } from "./contextoDeRe
 import { EditorRecorrido } from "./EditorRecorrido";
 import { datosDeLaFuente, recorridosListos, tituloCortoDelBloque, type RecorridoListo } from "./laminasDePartida";
 import { PestanasDeRecorridos } from "./PestanasDeRecorridos";
-import { RecorridosListos } from "./RecorridosListos";
+import { RecorridosListos, type FormatoNuevo } from "./RecorridosListos";
 import { olvidarFicha, useFichaDelEstudio } from "./useFichaDelEstudio";
 import { useRevisionDeRecorridos } from "./useRevisionDeRecorridos";
 import { olvidarVuelta, tomarVuelta } from "./vueltaDeLaPresentacion";
@@ -71,6 +72,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const { pestana, foco } = useSeccion("dashboard");
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const cliente = useEstudioDeclarado().estado?.planner.estudio.cliente ?? "";
   // Registra los paneles de la sección (el inspector de la dirección los enumera).
   usePanelDireccionable(PANEL_PRESENTAR_RECORRIDO);
   usePanelDireccionable(PANEL_EXPOSITOR_RECORRIDO);
@@ -234,8 +236,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     );
   }
 
-  const crear = (listo?: RecorridoListo) => {
-    const id = nuevoRecorrido(datos, listo);
+  const crear = (listo: RecorridoListo | undefined, formato: FormatoNuevo) => {
+    const id = nuevoRecorrido(datos, listo, formato, cliente);
     if (id) ir({ pestana: id, foco: null }, false);
   };
 
@@ -279,8 +281,10 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     cuerpo = (
       <RecorridosListos
         listos={listos}
-        alElegir={(l) => crear(l)}
-        alBlanco={() => crear()}
+        alElegir={(l, formato) => crear(l, formato)}
+        alBlanco={(formato) => crear(undefined, formato)}
+        creados={documento.recorridos}
+        alEditar={(id) => ir({ pestana: id, foco: null })}
         alVolver={documento.recorridos.length ? () => ir({ pestana: documento.recorridos[0].id, foco: null }) : undefined}
       />
     );

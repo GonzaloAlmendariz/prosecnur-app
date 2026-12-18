@@ -8,8 +8,7 @@ import type { GraficadorRef } from "../../../api/graficos";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
 import MultiApiladasBuilder from "../MultiApiladasBuilder";
 import { usePlanStore } from "../store";
-import { useVariables } from "../useVariables";
-import { FiltersPanel } from "../v2/inspector/FiltersPanel";
+import { FiltrarRespuestas } from "./filtros/FiltrarRespuestas";
 import { useLaminasUi } from "./laminasStore";
 import "./editorAmplio.css";
 
@@ -18,7 +17,6 @@ export function EditorAmplio() {
   const setEditor = useLaminasUi((s) => s.setEditorAmplio);
   const slide = usePlanStore((s) => (editor ? s.plan.slides.find((x) => x.id === editor.slideId) : undefined));
   const updateSlotArgs = usePlanStore((s) => s.updateSlotArgs);
-  const { variables } = useVariables();
   const ref = useRef<HTMLElement>(null);
   const disparadorRef = useRef<HTMLElement | null>(null);
   const tituloId = useId();
@@ -62,7 +60,7 @@ export function EditorAmplio() {
       <div className="pulso-f6-editor-amplio-cuerpo">
         {editor.tipo === "bloques" && valor?.graficador
           ? <MultiApiladasBuilder graf={valor} memoriaKey={`${slide.id}:${editor.slot}`} onArgs={(patch) => updateSlotArgs(slide.id, editor.slot, patch)} />
-          : <FiltersPanel slide={slide} variables={variables} slotNames={[editor.slot]} />}
+          : <FiltrarRespuestas key={`${slide.id}:${editor.slot}`} slide={slide} slot={editor.slot} />}
       </div>
     </section>
   );

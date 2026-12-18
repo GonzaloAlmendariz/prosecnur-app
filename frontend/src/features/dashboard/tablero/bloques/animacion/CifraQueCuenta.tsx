@@ -31,8 +31,8 @@ export function CifraQueCuenta({ reducido, ...resto }: CifraQueCuentaProps) {
 export function CifraContada({ valor, mostrado, formato, etiqueta, sinValor = null, className }: Omit<CifraQueCuentaProps, "reducido"> & { mostrado: number | null }) {
   if (valor === null || mostrado === null) return <>{sinValor}</>;
   return (
-    // `role="img"`: un `span` sin rol no admite `aria-label` (axe, aria-prohibited-attr) y los lectores lo ignoran; así se lee
-    // el valor final y no los intermedios de la cuenta.
+    // `role="img"`: un `span` sin rol no admite `aria-label` (axe, aria-prohibited-attr) y el lector de pantalla lo
+    // ignoraba; con el rol lee el valor final y no los dígitos que cuentan.
     <span className={`tb-cifra-cuenta${className ? ` ${className}` : ""}`} role="img" aria-label={(etiqueta ?? formato)(valor)}>
       <span aria-hidden="true">{formato(mostrado)}</span>
     </span>

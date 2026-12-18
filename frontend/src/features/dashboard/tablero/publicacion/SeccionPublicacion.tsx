@@ -26,8 +26,9 @@ import { usePublicacionStore } from "./usePublicacionStore";
 import "../datos/datos.css";
 import { MarcoDePestanas } from "../datos/MarcoDePestanas";
 import "./publicacion.css";
-import { capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
+import { baseDeLectura, capasDe, capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
 import { bloquesSinTerminar, conBloquesSinCalcular } from "../modelo/bloquesSinTerminar";
+import { revisarBuenasPracticas } from "../modelo/buenasPracticasTablero";
 import { useBloquesSinCalcular } from "./useBloquesSinCalcular";
 import { tituloDelBloque } from "../bloques/BloqueMarco";
 
@@ -114,6 +115,12 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
     const titulo = (b: Parameters<typeof tituloDelBloque>[0]) => tituloDelBloque(b, rotulos);
     return conBloquesSinCalcular(bloquesSinTerminar(tablero, titulo), tablero, sinCalcular, titulo);
   }, [tablero, sinCalcular]);
+  // Las sugerencias de buenas prácticas (jerarquía, densidad, valores, decimales, títulos, ficha y filtros).
+  // Cada título con los rótulos de la base que lee el bloque (la de su página o su consulta), como lo ve el lector.
+  const practicas = useMemo(
+    () => revisarBuenasPracticas(tablero, { titulo: (b, pagina) => tituloDelBloque(b, capasDe(tablero, baseDeLectura(tablero, pagina, b, null)).rotulos) }),
+    [tablero],
+  );
 
   let cuerpo;
   if (pestana === "publicados") cuerpo = <PestanaPublicados publicados={publicados} onIrAPaquete={() => onPestana("paquete")} onAbrirConexiones={abrirConexiones} />;
@@ -136,6 +143,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
         laminas={laminas}
         onIrA={onIrA}
         sinTerminar={sinTerminar}
+        practicas={practicas}
         onAbrirConexiones={abrirConexiones}
         onVerBloque={onVerBloque}
       />
@@ -161,6 +169,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
           laminas={laminas}
           onIrARecorridos={() => onIrA("recorridos")}
           sinTerminar={sinTerminar}
+          practicas={practicas}
         />
       )}
     >
