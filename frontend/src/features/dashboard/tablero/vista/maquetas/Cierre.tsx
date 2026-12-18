@@ -4,9 +4,13 @@
  * es el bloque Ficha técnica con los datos que el motor publica (X13: letra legible).
  */
 
+import { formaDe } from "../../modelo/formasDeRecorrido";
+import { CierreConForma } from "./aperturas";
 import { Apoyo, Marca, Pie, RanuraDeFicha, titularDibujado, type MaquetaProps } from "./comun";
 
 export function Cierre(p: MaquetaProps) {
+  const forma = formaDe(p.recorrido);
+  if (forma !== "clasica") return <CierreConForma p={p} forma={forma} />;
   return (
     <>
       <div className="tb-lam-cierre">

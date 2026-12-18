@@ -1,0 +1,279 @@
+/* Paletas y estilos nuevos de las láminas de un recorrido (`modelo/paletasDeRecorrido.ts`). Superficie publicada: solo
+ * tokens de app/tokens.css y tokens-datos.css, y las variables de la lámina (--lam-*) de `laminas.css`.
+ *
+ * La paleta pone tres colores, --lam-p1 (principal), --lam-p2 (secundario) y --lam-pc (principal sobre fondo oscuro), y
+ * con ellos el acento de la lámina y el tono de las barras de una serie. Sin `data-paleta` (la del tablero) nada
+ * cambia. Los estilos nuevos leen esos tres colores:
+ *
+ * - informe: papel blanco, titular de la dimensión en mayúsculas con el secundario y tinta del principal, filete
+ *   superior, pie con raya y número en caja, al modo de los informes de acreditación del equipo;
+ * - banda: cabecera en una banda del principal con el titular en blanco;
+ * - titular: titulares más grandes y ceja con raya, tipo revista;
+ * - minimo: blanco sin adornos, titular en semibold y pie sin raya;
+ * - contraste: casi negro con tinta blanca, para proyector.
+ *
+ * Portada, separador y cierre (`data-maqueta`) de informe, banda y contraste van a sangre en el principal o en el fondo
+ * oscuro, como los del estilo de acento. Una escena mide 1280 x 720: todo en múltiplos de --lam-u. */
+
+/* --- Paletas --------------------------------------------------------------------------- */
+
+.tb-lam[data-paleta="informe"],
+.tb-lam[data-estilo="informe"]:not([data-paleta]) {
+  --lam-p1: var(--pulso-lamina-informe-principal);
+  --lam-p2: var(--pulso-lamina-informe-secundario);
+  --lam-pc: var(--pulso-lamina-informe-claro);
+}
+.tb-lam[data-paleta="azul"] {
+  --lam-p1: var(--pulso-lamina-azul-principal);
+  --lam-p2: var(--pulso-lamina-azul-secundario);
+  --lam-pc: var(--pulso-lamina-azul-claro);
+}
+.tb-lam[data-paleta="vino"] {
+  --lam-p1: var(--pulso-lamina-vino-principal);
+  --lam-p2: var(--pulso-lamina-vino-secundario);
+  --lam-pc: var(--pulso-lamina-vino-claro);
+}
+.tb-lam[data-paleta="verde"] {
+  --lam-p1: var(--pulso-lamina-verde-principal);
+  --lam-p2: var(--pulso-lamina-verde-secundario);
+  --lam-pc: var(--pulso-lamina-verde-claro);
+}
+.tb-lam[data-paleta="pizarra"] {
+  --lam-p1: var(--pulso-lamina-pizarra-principal);
+  --lam-p2: var(--pulso-lamina-pizarra-secundario);
+  --lam-pc: var(--pulso-lamina-pizarra-claro);
+}
+.tb-lam[data-paleta="sepia"] {
+  --lam-p1: var(--pulso-lamina-sepia-principal);
+  --lam-p2: var(--pulso-lamina-sepia-secundario);
+  --lam-pc: var(--pulso-lamina-sepia-claro);
+}
+.tb-lam[data-paleta="grafito"] {
+  --lam-p1: var(--pulso-lamina-grafito-principal);
+  --lam-p2: var(--pulso-lamina-grafito-secundario);
+  --lam-pc: var(--pulso-lamina-grafito-claro);
+}
+
+/* Sin paleta propia, los estilos nuevos toman el acento del tablero y el ocre de su categórica. */
+:where(.tb-lam) {
+  --lam-p1: var(--pulso-data-seq-4);
+  --lam-p2: var(--pulso-tablero-cat-2);
+  --lam-pc: var(--pulso-data-seq-2);
+}
+
+/* Con paleta, el acento y las barras de una serie son su principal (el claro, sobre fondo oscuro). */
+.tb-lam:is([data-paleta], [data-estilo="informe"]) {
+  --lam-acento: var(--lam-p1);
+  --lam-acento-suave: color-mix(in srgb, var(--lam-p1) 11%, transparent);
+  --tb-acento: var(--lam-p1);
+  --tb-barra-de-partida: var(--lam-p1);
+}
+.tb-lam[data-tb-tema="oscuro"]:is([data-paleta], [data-estilo="contraste"]) {
+  --lam-acento: var(--lam-pc);
+  --lam-acento-suave: color-mix(in srgb, var(--lam-pc) 16%, transparent);
+  --tb-acento: var(--lam-pc);
+  --tb-barra-de-partida: var(--lam-pc);
+}
+.tb-lam[data-paleta][data-estilo="acento"]:is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) {
+  --lam-fondo: var(--lam-p1);
+}
+
+/* --- Estilos de papel blanco ------------------------------------------------------------- */
+
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="titular"], [data-estilo="minimo"]) {
+  --lam-fondo: var(--pulso-tablero-superficie);
+  --lam-linea: var(--pulso-tablero-borde);
+}
+
+/* --- Informe ----------------------------------------------------------------------------- */
+
+.tb-lam[data-estilo="informe"] {
+  --lam-tinta: color-mix(in oklab, var(--lam-p1) 55%, var(--pulso-tablero-texto));
+  --lam-suave: color-mix(in oklab, var(--lam-p1) 30%, var(--pulso-tablero-texto-suave));
+  --lam-tit-peso: var(--pulso-weight-heavy);
+  --lam-tit-esp: 0.01em;
+  --lam-tit-escala: 0.8;
+}
+.tb-lam[data-estilo="informe"]:not([data-maqueta="portada"]):not([data-maqueta="separador"]):not([data-maqueta="cierre"])::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(8 * var(--lam-u));
+  background: var(--lam-p1);
+}
+.tb-lam[data-estilo="informe"] :is(.tb-esc-titular, .tb-lam-titular:not(.is-portada):not(.is-sep)) {
+  color: var(--lam-p2);
+  text-transform: uppercase;
+}
+.tb-lam[data-estilo="informe"] :is(.tb-esc-ceja-txt, .tb-lam-ceja) {
+  color: var(--lam-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: calc(13 * var(--lam-u));
+}
+.tb-lam[data-estilo="informe"] :is(.tb-esc-pie, .tb-lam-pie) {
+  border-top: calc(2 * var(--lam-u)) solid var(--lam-p1);
+  color: var(--lam-suave);
+}
+.tb-lam[data-estilo="informe"] .tb-lam-num b {
+  padding: calc(3 * var(--lam-u)) calc(9 * var(--lam-u));
+  border-radius: calc(3 * var(--lam-u));
+  background: var(--lam-p1);
+  color: var(--pulso-tablero-superficie);
+}
+
+/* --- Banda ------------------------------------------------------------------------------- */
+
+.tb-esc[data-estilo="banda"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(178 * var(--lam-u));
+  background: var(--lam-p1);
+}
+.tb-lam[data-estilo="banda"]:not([data-maqueta="portada"]):not([data-maqueta="separador"]):not([data-maqueta="cierre"]) > .tb-lam-cab {
+  padding-bottom: calc(28 * var(--lam-u));
+  background: var(--lam-p1);
+}
+.tb-lam[data-estilo="banda"] :is(.tb-esc-cab, .tb-lam-cab) {
+  --lam-tinta: var(--pulso-tablero-superficie);
+  --lam-acento: color-mix(in srgb, var(--pulso-tablero-superficie) 84%, transparent);
+  --lam-acento-suave: color-mix(in srgb, var(--pulso-tablero-superficie) 18%, transparent);
+}
+.tb-lam[data-estilo="banda"] .tb-esc-ficha,
+.tb-lam[data-estilo="banda"] .tb-lam-cab .tb-lam-filtro {
+  color: var(--pulso-tablero-superficie);
+}
+.tb-lam[data-estilo="banda"] .tb-lam-num b {
+  color: var(--lam-p1);
+}
+
+/* --- Titulares grandes ------------------------------------------------------------------- */
+
+.tb-lam[data-estilo="titular"] {
+  --lam-tit-escala: 1.3;
+  --lam-tit-esp: -0.034em;
+}
+.tb-esc[data-estilo="titular"] .tb-esc-cab {
+  top: calc(34 * var(--lam-u));
+}
+.tb-lam[data-estilo="titular"] :is(.tb-esc-titular, .tb-lam-titular) {
+  line-height: 1.08;
+}
+.tb-lam[data-estilo="titular"] .tb-lam-titular:not(.is-portada):not(.is-sep) {
+  font-size: calc(50 * var(--lam-u));
+}
+.tb-lam[data-estilo="titular"] :is(.tb-esc-ceja-txt, .tb-lam-ceja) {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(12 * var(--lam-u));
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: calc(13 * var(--lam-u));
+  color: var(--lam-tinta);
+}
+.tb-lam[data-estilo="titular"] :is(.tb-esc-ceja-txt, .tb-lam-ceja)::before {
+  content: "";
+  flex: none;
+  width: calc(30 * var(--lam-u));
+  height: calc(4 * var(--lam-u));
+  background: var(--lam-p1);
+}
+.tb-lam[data-estilo="titular"] .tb-lam-titular.is-portada {
+  max-width: 14ch;
+  font-size: calc(82 * var(--lam-u));
+  letter-spacing: -0.04em;
+}
+.tb-lam[data-estilo="titular"] .tb-lam-titular.is-sep {
+  font-size: calc(84 * var(--lam-u));
+}
+.tb-lam[data-estilo="titular"] .tb-lam-sep-num {
+  font-size: calc(300 * var(--lam-u));
+}
+.tb-lam[data-estilo="titular"] .tb-lam-portada-cifra {
+  border-left: 0;
+  background: var(--lam-acento-suave);
+}
+
+/* --- Blanco mínimo ----------------------------------------------------------------------- */
+
+.tb-lam[data-estilo="minimo"] {
+  --lam-linea: color-mix(in srgb, var(--pulso-tablero-borde) 60%, transparent);
+  --lam-tit-peso: var(--pulso-weight-semibold);
+  --lam-tit-esp: -0.012em;
+}
+.tb-lam[data-estilo="minimo"] :is(.tb-esc-ceja-txt, .tb-lam-ceja) {
+  color: var(--lam-tenue);
+  font-weight: var(--pulso-weight-semibold);
+}
+.tb-lam[data-estilo="minimo"] :is(.tb-esc-pie, .tb-lam-pie) {
+  border-top-color: transparent;
+}
+.tb-lam[data-estilo="minimo"] .tb-lam-marca {
+  visibility: hidden;
+}
+.tb-lam[data-estilo="minimo"] .tb-lam-portada-cifra {
+  border-left: 0;
+}
+.tb-lam[data-estilo="minimo"] :is(.tb-lam-portada-cifra b, .tb-lam-sep-num) {
+  font-weight: var(--pulso-weight-medium);
+}
+
+/* --- Alto contraste ---------------------------------------------------------------------- */
+
+.tb-lam[data-estilo="contraste"] {
+  --lam-fondo: var(--pulso-lamina-contraste-fondo);
+  --lam-tinta: var(--pulso-lamina-contraste-tinta);
+  --lam-suave: color-mix(in srgb, var(--pulso-lamina-contraste-tinta) 86%, transparent);
+  --lam-tenue: color-mix(in srgb, var(--pulso-lamina-contraste-tinta) 72%, transparent);
+  --lam-linea: color-mix(in srgb, var(--pulso-lamina-contraste-tinta) 34%, transparent);
+  --tb-texto: var(--pulso-lamina-contraste-tinta);
+  --tb-texto-suave: color-mix(in srgb, var(--pulso-lamina-contraste-tinta) 86%, transparent);
+  --tb-pista: color-mix(in srgb, var(--pulso-lamina-contraste-tinta) 12%, var(--pulso-lamina-contraste-fondo));
+}
+.tb-lam[data-estilo="contraste"]:not([data-paleta]) {
+  --lam-pc: var(--pulso-lamina-sepia-claro);
+}
+.tb-lam[data-estilo="contraste"] :is(.tb-esc-pie, .tb-lam-pie) {
+  border-top: calc(2 * var(--lam-u)) solid var(--lam-linea);
+}
+
+/* --- Portada, separador y cierre a sangre (informe y banda) ------------------------------ */
+
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) {
+  --lam-fondo: var(--lam-p1);
+  --lam-tinta: var(--pulso-tablero-superficie);
+  --lam-suave: color-mix(in srgb, var(--pulso-tablero-superficie) 84%, transparent);
+  --lam-tenue: color-mix(in srgb, var(--pulso-tablero-superficie) 68%, transparent);
+  --lam-acento: var(--pulso-tablero-superficie);
+  --lam-linea: color-mix(in srgb, var(--pulso-tablero-superficie) 30%, transparent);
+  --tb-pista: color-mix(in srgb, var(--pulso-tablero-texto) 1%, var(--pulso-surface-3));
+}
+.tb-lam[data-estilo="informe"]:is([data-maqueta="portada"], [data-maqueta="separador"]) .tb-lam-titular {
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+.tb-lam[data-estilo="informe"][data-maqueta="portada"] .tb-lam-titular.is-portada {
+  font-size: calc(52 * var(--lam-u));
+}
+/* La cifra de la portada en el coral del informe; con otra paleta, en blanco (un secundario oscuro no se lee a sangre). */
+.tb-lam[data-estilo="informe"]:is(:not([data-paleta]), [data-paleta="informe"]) :is(.tb-lam-portada-cifra b, .tb-lam-sep-num) {
+  color: color-mix(in oklab, var(--lam-p2) 55%, var(--pulso-tablero-superficie));
+}
+
+/* La ficha del cierre a sangre vuelve al papel: sobre el principal, su letra y sus filetes no se leían. */
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"])[data-maqueta="cierre"] .tb-lam-slot.is-ficha {
+  --lam-fondo: var(--pulso-tablero-superficie);
+  --lam-tinta: var(--pulso-tablero-texto);
+  --lam-suave: var(--pulso-tablero-texto-suave);
+  --lam-tenue: var(--pulso-tablero-texto-tenue);
+  --lam-linea: var(--pulso-tablero-borde);
+  color: var(--lam-tinta);
+}
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"])[data-maqueta="cierre"] .tb-lam-slot.is-ficha > .tb-lam-bloque > .tb-bloque {
+  background: var(--pulso-tablero-superficie);
+}
