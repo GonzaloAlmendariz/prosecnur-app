@@ -303,9 +303,9 @@ test_that("un paso de recorrido apunta a una página, un bloque y un ítem que e
 
 test_that("el estilo y la paleta del recorrido salen de su catálogo y la paleta de partida no se escribe", {
   rec <- function(...) list(c(list(id = "r1", nombre = "Gerencia", pasos = list(.tm_paso("s1"))), list(...)))
-  t <- .tablero_normalizar(.tm_documento(recorridos = rec(estilo = "informe", paleta = "bosque")))
+  t <- .tablero_normalizar(.tm_documento(recorridos = rec(estilo = "informe", paleta = "vino")))
   expect_identical(t$recorridos[[1]]$estilo, "informe")
-  expect_identical(t$recorridos[[1]]$paleta, "bosque")
+  expect_identical(t$recorridos[[1]]$paleta, "vino")
   expect_identical(names(t$recorridos[[1]])[1:5], c("id", "nombre", "estilo", "paleta", "patron"))
   expect_identical(.tablero_normalizar(t), t)
 

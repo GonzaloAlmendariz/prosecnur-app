@@ -63,15 +63,15 @@ describe("paletas del recorrido", () => {
   it("la de partida no se escribe y no marca la lámina", () => {
     expect(paletaDe({})).toBe(PALETA_DE_PARTIDA);
     expect(atributoDePaleta(PALETA_DE_PARTIDA)).toBeUndefined();
-    expect(atributoDePaleta("bosque")).toBe("bosque");
+    expect(atributoDePaleta("vino")).toBe("vino");
   });
 
   it("cambiarPaleta escribe la elegida y quita la de partida", () => {
     const t = tableroDePrueba();
     const id = t.recorridos[0].id;
-    const con = cambiarPaleta(t, id, "bosque");
-    expect(con.recorridos[0].paleta).toBe("bosque");
-    expect(cambiarPaleta(con, id, "bosque")).toBe(con);
+    const con = cambiarPaleta(t, id, "vino");
+    expect(con.recorridos[0].paleta).toBe("vino");
+    expect(cambiarPaleta(con, id, "vino")).toBe(con);
     const sin = cambiarPaleta(con, id, PALETA_DE_PARTIDA);
     expect("paleta" in sin.recorridos[0]).toBe(false);
   });
@@ -79,15 +79,15 @@ describe("paletas del recorrido", () => {
   it("el documento que se guarda lleva la paleta", () => {
     const t = tableroDePrueba();
     const id = t.recorridos[0].id;
-    expect(tableroParaR(cambiarPaleta(t, id, "ocre")).recorridos[0].paleta).toBe("ocre");
+    expect(tableroParaR(cambiarPaleta(t, id, "sepia")).recorridos[0].paleta).toBe("sepia");
     expect("paleta" in tableroParaR(t).recorridos[0]).toBe(false);
   });
 
   it("el normalizador lee la paleta, omite la de partida y rechaza una que no existe", () => {
     const t = tableroDePrueba();
     const crudo = JSON.parse(JSON.stringify(t)) as { recorridos: Record<string, unknown>[] };
-    crudo.recorridos[0].paleta = "petroleo";
-    expect(normalizarTablero(crudo).recorridos[0].paleta).toBe("petroleo");
+    crudo.recorridos[0].paleta = "pizarra";
+    expect(normalizarTablero(crudo).recorridos[0].paleta).toBe("pizarra");
     crudo.recorridos[0].paleta = "tablero";
     expect("paleta" in normalizarTablero(crudo).recorridos[0]).toBe(false);
     crudo.recorridos[0].paleta = "fucsia";

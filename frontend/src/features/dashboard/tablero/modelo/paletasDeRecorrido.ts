@@ -1,6 +1,9 @@
 /**
  * Estilos y paletas de las láminas de un recorrido: nombre, si el estilo es oscuro y los colores de cada paleta.
  *
+ * Las paletas son sobrias, de la línea de Pulso (pedido de Gonzalo del 2026-12-18: "más académicas"); "informe" es el
+ * marino y el coral de los informes del equipo y lleva el mismo id y nombre ("Informe Pulso") que la paleta del tablero.
+ *
  * Un recorrido combina un estilo (fondo, letra, cabecera y pie: `vista/estilosDeLamina.css`) con una paleta (el
  * principal y el secundario de sus láminas). La paleta "tablero" es la de partida: toma el acento del tablero y el
  * documento no la escribe. Los colores viven como tokens `--pulso-lamina-<paleta>-*` en `app/tokens-datos.css`; aquí
@@ -19,12 +22,12 @@ export const esEstiloOscuro = (e: EstiloRecorrido): boolean => ESTILO_OSCURO.has
 
 export const NOMBRES_DE_PALETA: Readonly<Record<PaletaRecorrido, string>> = {
   tablero: "Del tablero",
-  marino: "Marino y coral",
-  coral: "Coral",
-  bosque: "Bosque",
-  petroleo: "Petróleo",
-  ciruela: "Ciruela",
-  ocre: "Ocre",
+  informe: "Informe Pulso",
+  azul: "Azul institucional",
+  vino: "Vino",
+  verde: "Verde académico",
+  pizarra: "Pizarra",
+  sepia: "Sepia",
   grafito: "Grafito",
 };
 
@@ -38,13 +41,13 @@ export type ColoresDePaleta = { principal: string; secundario: string; claro: st
 export const COLORES_DE_PALETA: Readonly<Record<PaletaRecorrido, ColoresDePaleta>> = {
   // La de partida: el acento del tablero (`--pulso-data-seq-4`) y el ocre de su categórica.
   tablero: { principal: "#2457d6", secundario: "#c8742b", claro: "#7aa2f8" },
-  marino: { principal: "#0b2a5b", secundario: "#ca5651", claro: "#9db8ea" },
-  coral: { principal: "#b0413c", secundario: "#1f3b63", claro: "#f2a29c" },
-  bosque: { principal: "#1d5c3b", secundario: "#b9762a", claro: "#86cfa4" },
-  petroleo: { principal: "#0e5a66", secundario: "#c27c12", claro: "#7fd3dc" },
-  ciruela: { principal: "#5a2a6e", secundario: "#c9772e", claro: "#cfa6e3" },
-  ocre: { principal: "#8b5a10", secundario: "#24507a", claro: "#e9c16f" },
-  grafito: { principal: "#2c3139", secundario: "#c8433a", claro: "#d3d8df" },
+  informe: { principal: "#002060", secundario: "#ca5651", claro: "#9db8ea" },
+  azul: { principal: "#1f4e79", secundario: "#a5770a", claro: "#9fc3e6" },
+  vino: { principal: "#6b1e2e", secundario: "#8a6d3b", claro: "#e3a3b1" },
+  verde: { principal: "#1b4332", secundario: "#a5770a", claro: "#8fcfae" },
+  pizarra: { principal: "#3a4a5c", secundario: "#4f7faf", claro: "#c3cfdc" },
+  sepia: { principal: "#5b4636", secundario: "#b4541f", claro: "#d9c2a7" },
+  grafito: { principal: "#26303f", secundario: "#ca5651", claro: "#d3d8df" },
 };
 
 /** Tinta de las láminas claras, la primera muestra de cada paleta. */
@@ -58,12 +61,12 @@ const muestra = (p: PaletaRecorrido): readonly string[] => {
 /** Muestra de una paleta para el selector, en orden: tinta, principal, secundario y el principal sobre fondo oscuro. */
 export const MUESTRA_DE_PALETA: Readonly<Record<PaletaRecorrido, readonly string[]>> = {
   tablero: muestra("tablero"),
-  marino: muestra("marino"),
-  coral: muestra("coral"),
-  bosque: muestra("bosque"),
-  petroleo: muestra("petroleo"),
-  ciruela: muestra("ciruela"),
-  ocre: muestra("ocre"),
+  informe: muestra("informe"),
+  azul: muestra("azul"),
+  vino: muestra("vino"),
+  verde: muestra("verde"),
+  pizarra: muestra("pizarra"),
+  sepia: muestra("sepia"),
   grafito: muestra("grafito"),
 };
 

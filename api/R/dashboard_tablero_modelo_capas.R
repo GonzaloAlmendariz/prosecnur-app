@@ -31,7 +31,7 @@ TABLERO_AGRUPACION_OTROS <- "_otros"
 # color, titulares grandes, blanco mínimo y alto contraste). `ESTILOS_RECORRIDO` de TypeScript lleva la misma lista.
 TABLERO_ESTILOS_RECORRIDO <- c("editorial", "sala", "acento", "informe", "banda", "titular", "minimo", "contraste")
 # Paletas de las láminas de un recorrido. "tablero" es la de partida y no se escribe (`PALETAS_RECORRIDO` en TypeScript).
-TABLERO_PALETAS_RECORRIDO <- c("tablero", "marino", "coral", "bosque", "petroleo", "ciruela", "ocre", "grafito")
+TABLERO_PALETAS_RECORRIDO <- c("tablero", "informe", "azul", "vino", "verde", "pizarra", "sepia", "grafito")
 TABLERO_MAQUETAS <- c("portada", "separador", "cifra", "grafico", "grafico-texto", "comparacion", "mapa",
                       "tres-cifras", "cita", "cierre", "texto", "imagen", "metodologia")
 TABLERO_TRANSICIONES <- c("transformar", "fundido", "desplazar")

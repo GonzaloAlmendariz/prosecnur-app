@@ -350,10 +350,11 @@ export type EstiloRecorrido = (typeof ESTILOS_RECORRIDO)[number];
 
 /**
  * Paletas del recorrido: el color principal y el secundario de sus láminas (ceja, titular, marcas, banda, portada y las
- * barras de un solo tono). No cambian los colores por lista: una escala sigue con los suyos. "tablero" es la de partida
+ * barras de un solo tono). Tonos sobrios, de la línea de Pulso: "informe" es el marino y el coral de sus informes. No
+ * cambian los colores por lista: una escala sigue con los suyos. "tablero" es la de partida
  * (el acento del tablero) y el documento no la escribe. `TABLERO_PALETAS_RECORRIDO` en R lleva la misma lista.
  */
-export const PALETAS_RECORRIDO = ["tablero", "marino", "coral", "bosque", "petroleo", "ciruela", "ocre", "grafito"] as const;
+export const PALETAS_RECORRIDO = ["tablero", "informe", "azul", "vino", "verde", "pizarra", "sepia", "grafito"] as const;
 export type PaletaRecorrido = (typeof PALETAS_RECORRIDO)[number];
 export const PALETA_DE_PARTIDA: PaletaRecorrido = "tablero";
 
