@@ -125,10 +125,10 @@ describe("casos con el filtro en la cabecera del visor", () => {
     expect(cabecera()).not.toContain("en el estudio");
   });
 
-  it("sin filtro, los casos del estudio", async () => {
+  it("sin filtro, la cabecera no repite los casos del estudio (van en la ficha técnica y al pie de cada gráfico)", async () => {
     servir();
     await abrir("?pagina=p2");
-    expect(cabecera()).toBe("1,283 casos en el estudio");
+    expect(document.querySelector(".tb-env-casos")).toBeNull();
   });
 });
 
@@ -156,10 +156,10 @@ describe("casos con el filtro desde el índice (`casos_por_estado`, motor del 20
 describe("periodo de campo junto a los casos (`resumen.campo`)", () => {
   const campoEnCabecera = () => document.querySelector(".tb-env-campo")?.textContent ?? null;
 
-  it("con la ventana declarada, la cabecera dice el campo al lado de los casos", async () => {
+  it("con la ventana declarada, la cabecera dice el campo (sin filtro, sin los casos del estudio)", async () => {
     servir(false, undefined, { inicio: "2026-11-03", fin: "2026-11-21" });
     await abrir("?pagina=p2");
-    expect(cabecera()).toBe("1,283 casos en el estudio");
+    expect(cabecera()).toBe("");
     expect(campoEnCabecera()).toBe("Campo: 3 al 21 de noviembre de 2026");
     expect(document.querySelector(".tb-env-meta")?.contains(document.querySelector(".tb-env-campo"))).toBe(true);
   });
@@ -167,8 +167,7 @@ describe("periodo de campo junto a los casos (`resumen.campo`)", () => {
   it("sin la clave en el índice, la cabecera no dice nada del campo", async () => {
     servir();
     await abrir("?pagina=p2");
-    expect(cabecera()).toBe("1,283 casos en el estudio");
     expect(campoEnCabecera()).toBeNull();
-    expect(document.querySelector(".tb-env-meta")?.textContent).not.toContain("Campo");
+    expect(document.querySelector(".tb-env-meta")?.textContent ?? "").not.toContain("Campo");
   });
 });
