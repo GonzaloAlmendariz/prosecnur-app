@@ -372,22 +372,23 @@
 .tb-esc-foco {
   position: absolute;
   right: 0;
-  top: calc(-26 * var(--lam-u));
+  top: calc(-30 * var(--lam-u));
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: calc(6 * var(--lam-u));
   min-height: 0;
-  width: calc(26 * var(--lam-u));
   height: calc(26 * var(--lam-u));
-  padding: 0;
+  padding: 0 calc(11 * var(--lam-u)) 0 calc(9 * var(--lam-u));
   border: 1px solid var(--lam-linea);
   border-radius: 999px;
   background: var(--lam-fondo);
   box-shadow: none;
   font: inherit;
-  font-size: var(--mando);
-  font-weight: var(--pulso-weight-bold);
+  font-size: max(calc(13 * var(--lam-u)), var(--letra-menor));
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
+  white-space: nowrap;
   color: var(--lam-acento);
   opacity: 0;
   pointer-events: none;
@@ -397,12 +398,13 @@
 
 .tb-esc-foco > svg {
   flex: none;
-  width: calc(15 * var(--lam-u));
-  height: calc(15 * var(--lam-u));
+  width: calc(14 * var(--lam-u));
+  height: calc(14 * var(--lam-u));
 }
 
-/* El gráfico entero lleva al foco (clic, toque, Enter o Z): el contorno basta para el puntero. El botón queda para
-   quien recorre la sala con Tab y solo se ve cuando lo tiene. */
+/* El gráfico entero lleva al foco (clic, toque, Enter o Z). Con el puntero encima, el contorno y "Ampliar" con su texto dicen
+   que se puede (2026-12-18: quien no conoce la presentación no sabía que el gráfico se pulsa); con Tab, igual. */
+.tb-esc-bloque[data-sobre] > .tb-esc-foco-caja > .tb-esc-foco,
 .tb-esc-foco:focus-visible {
   opacity: 1;
   pointer-events: auto;
@@ -438,11 +440,27 @@
 
 /* --- Repisa ------------------------------------------------------------------------------ */
 
+/* La fila dice qué es y cada pieza dice lo que hace (2026-12-18): el rótulo "También en esta escena" a la izquierda; la
+   pieza entera es "Ampliar" (ícono de ampliar y nombre); "Ver los dos" va con su texto. Sin miniaturas. */
 .tb-esc-repisa {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
+}
+
+.tb-esc-rep-rotulo {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+  white-space: nowrap;
+  font-size: max(calc(13 * var(--lam-u)), var(--letra-menor));
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.2;
+  color: var(--lam-suave);
 }
 
 .tb-esc-rep {
@@ -451,11 +469,13 @@
   display: flex;
   align-items: stretch;
   border: 1px solid var(--lam-linea);
-  border-radius: calc(12 * var(--lam-u));
+  border-radius: calc(10 * var(--lam-u));
+  background: var(--lam-fondo);
   transition: border-color var(--motion-dur-press) var(--motion-ease-out);
 }
 
-.tb-esc-rep:hover {
+.tb-esc-rep:hover,
+.tb-esc-rep:focus-within {
   border-color: var(--lam-acento);
 }
 
@@ -483,8 +503,8 @@
   inset: calc((50 * var(--lam-u) - max(50 * var(--lam-u), var(--blanco))) / 2) 0;
 }
 
-/* La pieza entera es el botón de foco: su área cubre toda la pieza (y llega a 44 px de alto); "Al lado" queda encima, como
-   hermano (`TarjetaAccionable`, R3 del contrato "el contenedor entero es el botón"). */
+/* La pieza entera es el botón de ampliar: su área cubre toda la pieza (y llega a 44 px de alto); "Ver los dos" queda encima,
+   como hermano (`TarjetaAccionable`, R3 del contrato "el contenedor entero es el botón"). */
 .tb-esc-rep > .tb-esc-rep-foco {
   position: static;
 }
@@ -501,30 +521,36 @@
   z-index: 1;
 }
 
-.tb-esc-rep > button:hover {
-  color: var(--lam-acento);
-}
-
 .tb-esc-rep-foco {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
   text-align: left;
-  border-radius: calc(12 * var(--lam-u)) 0 0 calc(12 * var(--lam-u));
+  border-radius: calc(10 * var(--lam-u)) 0 0 calc(10 * var(--lam-u));
 }
 
+/* El ícono de ampliar: el mismo que aparece al pasar sobre un gráfico de la escena, y el lugar al que vuela el que baja. */
 .tb-esc-rep-lugar {
   flex: none;
-  width: calc(64 * var(--lam-u));
-  height: calc(40 * var(--lam-u));
-  margin: 0 calc(12 * var(--lam-u)) 0 calc(8 * var(--lam-u) - 1px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(20 * var(--lam-u));
+  height: calc(20 * var(--lam-u));
+  margin: 0 calc(10 * var(--lam-u)) 0 calc(14 * var(--lam-u) - 1px);
+  color: var(--lam-acento);
+}
+
+.tb-esc-rep-lugar > svg {
+  width: calc(17 * var(--lam-u));
+  height: calc(17 * var(--lam-u));
 }
 
 .tb-esc-rep-txt {
   flex: 1 1 auto;
   min-width: 0;
-  padding-right: calc(8 * var(--lam-u));
+  padding-right: calc(12 * var(--lam-u));
   font-size: max(calc(13 * var(--lam-u)), var(--letra-menor));
   font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
@@ -554,83 +580,49 @@
   color: var(--lam-acento);
 }
 
+.tb-esc-rep-foco:hover .tb-esc-rep-txt > b {
+  color: var(--lam-acento);
+}
+
 .tb-esc-rep > .tb-esc-rep-lado {
   flex: none;
-  width: max(calc(42 * var(--lam-u)), var(--blanco));
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: calc(6 * var(--lam-u));
+  padding: 0 calc(14 * var(--lam-u));
   border-left: 1px solid var(--lam-linea);
-  border-radius: 0 calc(12 * var(--lam-u)) calc(12 * var(--lam-u)) 0;
+  border-radius: 0 calc(10 * var(--lam-u)) calc(10 * var(--lam-u)) 0;
+  font-size: max(calc(13 * var(--lam-u)), var(--letra-menor));
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
   color: var(--lam-suave);
+  transition: color var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-esc-rep > .tb-esc-rep-lado:hover {
+  color: var(--lam-acento);
 }
 
 .tb-esc-rep-lado > svg {
-  width: calc(18 * var(--lam-u));
-  height: calc(18 * var(--lam-u));
+  flex: none;
+  width: calc(16 * var(--lam-u));
+  height: calc(16 * var(--lam-u));
 }
 
-/* Con la lámina chica y dos o tres piezas, la silueta no se ve (el nombre no cabría a su lado), pero sigue siendo el lugar al
-   que vuela su gráfico. Una pieza sola es ancha: conserva su silueta. */
-.tb-esc-marco[data-chico] .tb-esc-repisa:not([data-piezas="1"]) .tb-esc-rep-lugar {
+/* Con la lámina chica y dos o tres piezas, la letra mínima no deja lugar: el rótulo se oculta (el grupo conserva su nombre
+   para el lector de pantalla) y "Ver los dos" deja solo su ícono, con el texto en su nombre y en su título. */
+.tb-esc-marco[data-chico] .tb-esc-repisa:not([data-piezas="1"]) .tb-esc-rep-rotulo {
   visibility: hidden;
-  width: calc(12 * var(--lam-u));
-  margin: 0;
 }
 
-.tb-esc-silueta {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.tb-sil-pista {
-  fill: var(--tb-pista);
-}
-
-.tb-sil-barra {
-  fill: var(--tb-barra);
-}
-
-.tb-sil-linea {
-  fill: none;
-  stroke: var(--tb-barra);
-  stroke-width: 2.5;
-}
-
-.tb-sil-mapa {
-  fill: color-mix(in srgb, var(--tb-barra) 45%, var(--tb-pista));
-  stroke: var(--lam-fondo);
-  stroke-width: 1;
-}
-
-.tb-sil-tramo {
-  fill: var(--tb-barra);
-}
-
-.tb-sil-tramo.is-2 {
-  fill: color-mix(in srgb, var(--tb-barra) 60%, var(--tb-pista));
-}
-
-.tb-sil-tramo.is-3 {
-  fill: color-mix(in srgb, var(--tb-barra) 30%, var(--tb-pista));
-}
-
-.tb-sil-tramo.is-4 {
-  fill: var(--tb-pista);
-}
-
-g[fill="none"] > .tb-sil-tramo {
-  fill: none;
-  stroke: var(--tb-barra);
-}
-
-g[fill="none"] > .tb-sil-tramo.is-2 {
-  stroke: color-mix(in srgb, var(--tb-barra) 60%, var(--tb-pista));
-}
-
-g[fill="none"] > .tb-sil-tramo.is-3 {
-  stroke: color-mix(in srgb, var(--tb-barra) 30%, var(--tb-pista));
+.tb-esc-marco[data-chico] .tb-esc-repisa:not([data-piezas="1"]) .tb-esc-rep-lado > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Con repisa la base tiene su ancho y el número no se mueve. */
@@ -799,8 +791,8 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
 
 /* El marco aparece por partes mientras el gráfico crece: el hilo desde 140 ms, el título desde 160 y la línea de estado desde
    200. Las piezas solo se aclaran, sin deslizarse: la fila de fichas que el prototipo traía con 6 px de recorrido ya no está. */
-.tb-esc-capa.is-a-foco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-rep),
-.tb-esc-capa.is-a-foco .tb-esc-silueta {
+.tb-esc-capa.is-a-foco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-rep, .tb-esc-rep-rotulo),
+.tb-esc-capa.is-a-foco .tb-esc-rep-lugar {
   animation: tb-esc-foco-hilo 340ms linear backwards;
 }
 
@@ -813,12 +805,12 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
   animation-duration: 400ms;
 }
 
-.tb-esc-capa.is-a-foco .tb-esc-rep {
+.tb-esc-capa.is-a-foco :is(.tb-esc-rep, .tb-esc-rep-rotulo) {
   animation-name: tb-esc-foco-pieza;
   animation-duration: 460ms;
 }
 
-.tb-esc-capa.is-a-foco .tb-esc-silueta {
+.tb-esc-capa.is-a-foco .tb-esc-rep-lugar {
   animation-name: tb-esc-foco-silueta;
   animation-duration: 400ms;
 }
@@ -899,13 +891,13 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
   transition: none;
 }
 
-.tb-esc-marco[data-movimiento="reducido"] :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-rep, .tb-esc-silueta, .tb-esc-cab, .tb-lam-logo, .tb-esc-bloque) {
+.tb-esc-marco[data-movimiento="reducido"] :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-rep, .tb-esc-rep-rotulo, .tb-esc-rep-lugar, .tb-esc-cab, .tb-lam-logo, .tb-esc-bloque) {
   animation: none;
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tb-esc-marco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-rep, .tb-esc-silueta, .tb-lam-logo, .tb-esc-bloque) {
+  .tb-esc-marco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-rep, .tb-esc-rep-rotulo, .tb-esc-rep-lugar, .tb-lam-logo, .tb-esc-bloque) {
     animation: none;
     transition: none;
   }

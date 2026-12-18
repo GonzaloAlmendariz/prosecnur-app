@@ -102,7 +102,7 @@ function Cuerpo({ estado, lamina, errorCarga, donde, onReintentar, onAbrirRegla,
   switch (estado) {
     case "calculando":
       // La marca «todavía no» la lleva CargaDeBloque; se quita al llegar la lámina o su error.
-      return <CargaDeBloque label="Comparando los públicos…" />;
+      return <CargaDeBloque label="Comparando los públicos" />;
     case "error": {
       const e = lamina?.error ?? errorCarga;
       return (

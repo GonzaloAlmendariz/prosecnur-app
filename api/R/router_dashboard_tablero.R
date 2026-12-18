@@ -20,7 +20,8 @@
 #                                         cada base pedida (dashboard_tablero_bases_servicio.R)
 #   GET  /api/dashboard/tablero/equivalencias?base_datos=&variable=  preguntas de otras bases que la matriz
 #                                         de equivalencias propone comparar (dashboard_tablero_comparar_bases.R)
-#   POST /api/dashboard/tablero/paquete   {formato?: "zip" | "html"}: lanza el job que arma el paquete descargable
+#   POST /api/dashboard/tablero/paquete   {formato?: "zip" | "html", recorrido?}: lanza el job que arma el paquete
+#                                         descargable del dashboard o, con `recorrido`, el de ese recorrido solo
 #                                         o el archivo HTML único (dashboard_tablero_publicar.R); sin cuerpo, zip
 #   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
 #   GET  /api/dashboard/tablero/publicados  paquetes de la sesión y de la carpeta del proyecto (dashboard_tablero_publicados_carpeta.R)
@@ -211,14 +212,14 @@ mount_dashboard_tablero <- function(pr) {
     plumber::pr_post("/api/dashboard/tablero/paquete", serializer = .tablero_serializer(),
                      wrap_endpoint(function(req, res, ...) {
       body <- .tablero_parse_body(req)
-      .tablero_body_campos(body, "formato")
-      .tablero_publicar_lanzar(session_header(req), .tablero_publicar_formato(body$formato))
+      .tablero_body_campos(body, c("formato", "recorrido"))
+      .tablero_publicar_lanzar(session_header(req), .tablero_publicar_formato(body$formato), body$recorrido)
     })) |>
 
     # Síncrona: cuenta estados y estima peso y tiempo, no escribe nada.
     plumber::pr_get("/api/dashboard/tablero/paquete/resumen", serializer = .tablero_serializer(),
-                    wrap_endpoint(function(req, res, ...) {
-      c(list(ok = TRUE), .tablero_publicar_resumen(session_header(req)))
+                    wrap_endpoint(function(req, res, recorrido = NULL, ...) {
+      c(list(ok = TRUE), .tablero_publicar_resumen(session_header(req), .tablero_param(recorrido)))
     })) |>
 
     # Registro de entregables de la sesión más los publicados que siguen junto al proyecto

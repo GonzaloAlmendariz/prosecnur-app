@@ -5,16 +5,15 @@
 // vista, en secciones separadas por una línea; el cuerpo del panel es el dueño
 // del scroll.
 
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import type { VariableInstrumento } from "../../../api/analitica";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { SlidersHorizontal } from "../../../vendor/lucide-react";
 import { InterruptorOpcion } from "../InterruptorOpcion";
 import { NotasPieEditor } from "../panes/NotasPieEditor";
-import { Segmentado } from "../ponderacion/Segmentado";
 import type { FrecuenciasConfig } from "../store";
-import { OPCIONES_DE_ORDEN } from "./cifrasDeFrecuencias";
+import { OrdenDeRespuestas } from "./OrdenDeRespuestas";
 import { NumericasDelArchivo } from "./NumericasDelArchivo";
 import { PanelDeZona } from "./PanelDeZona";
 import { SeccionDeAjustes } from "./SeccionDeAjustes";
@@ -30,7 +29,6 @@ export function AjustesDeFrecuencias({ frecuencias, numericas, variables, conTab
   datos?: ReactNode;
   onCambio: (cambio: Partial<FrecuenciasConfig>) => void;
 }) {
-  const idOrden = useId();
   return (
     <PanelDeZona
       zona="ajustes"
@@ -38,15 +36,7 @@ export function AjustesDeFrecuencias({ frecuencias, numericas, variables, conTab
       icono={<SlidersHorizontal size={16} aria-hidden="true" />}
       grupo="analitica/frecuencias-ajustes"
     >
-      <SeccionDeAjustes titulo="Orden de las respuestas" idDelTitulo={idOrden}>
-        <Segmentado
-          etiquetadoPor={idOrden}
-          valor={frecuencias.orden}
-          opciones={OPCIONES_DE_ORDEN}
-          onCambio={(orden) => onCambio({ orden })}
-        />
-        <p className="tablas-nota">Las listas ordinales conservan su orden.</p>
-      </SeccionDeAjustes>
+      <OrdenDeRespuestas titulo="Orden de las respuestas" orden={frecuencias.orden} onCambio={(orden) => onCambio({ orden })} />
 
       <SeccionDeAjustes
         titulo="Con resumen numérico"

@@ -428,23 +428,25 @@ export async function apiTableroRecorridosRevision(): Promise<RevisionDeRecorrid
 }
 
 /** Lo que tendría el paquete (estados, peso y tiempo estimados), sin armarlo. */
-export async function apiTableroPaqueteResumen(): Promise<ResumenDelPaquete> {
+export async function apiTableroPaqueteResumen(recorrido: string | null = null): Promise<ResumenDelPaquete> {
+  const q = recorrido ? `?recorrido=${encodeURIComponent(recorrido)}` : "";
   return normalizarResumenDelPaquete(
-    await manejar(await apiFetch(`${RUTA}/paquete/resumen`, { headers: headers() })),
+    await manejar(await apiFetch(`${RUTA}/paquete/resumen${q}`, { headers: headers() })),
   );
 }
 
 /**
- * Lanza el armado del paquete: la carpeta comprimida (`zip`, el de siempre) o el archivo HTML único (`html`). El
+ * Lanza el armado del paquete: la carpeta comprimida (`zip`, el de siempre) o el archivo HTML único (`html`). Sin
+ * `recorrido` es el dashboard, que no lleva recorridos; con él, ese recorrido solo, como entregable aparte. El
  * progreso y el resultado se leen con `apiJobStatus(job_id)`; el formato armado, con `normalizarResultadoDelPaquete`.
  * Con `html` y sin página de lectura instalada responde 409 `E_TABLERO_HTML_SIN_VISOR` antes de lanzar el trabajo.
  */
-export async function apiTableroPaqueteLanzar(formato: FormatoDelPaquete = "zip"): Promise<PaqueteLanzado> {
+export async function apiTableroPaqueteLanzar(formato: FormatoDelPaquete = "zip", recorrido: string | null = null): Promise<PaqueteLanzado> {
   return normalizarPaqueteLanzado(
     await manejar(await apiFetch(`${RUTA}/paquete`, {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ formato }),
+      body: JSON.stringify(recorrido ? { formato, recorrido } : { formato }),
     })),
   );
 }

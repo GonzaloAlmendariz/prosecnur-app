@@ -91,7 +91,7 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
       : [];
   if (!hayVivo(vivo) && !enFoco) salida.push(...cerrarLaTarjeta);
   else {
-    salida.push({ clave: "volver", grupo: "Guion", texto: "Volver al guion", pista: "Esc", causa: null, hecho: { tipo: "volver" } });
+    salida.push({ clave: "volver", grupo: "Guion", texto: "Volver a la escena", pista: "Esc", causa: null, hecho: { tipo: "volver" } });
     salida.push({ clave: "guardar", grupo: "Guion", texto: "Guardar como escena", causa: causaDeNoGuardar(actual.escena, vivo), hecho: { tipo: "guardar" } });
     salida.push(...cerrarLaTarjeta);
     if (vivo.resaltada) {

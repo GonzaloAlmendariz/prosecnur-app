@@ -25,7 +25,11 @@
 .TABLERO_PUBLICADOS_FORMATOS <- c(zip = "zip", html = "html")
 
 # Kind del entregable por formato (catálogo de entregables_catalogo.R).
-.tablero_publicados_kinds <- function() c(zip = TABLERO_PUBLICAR_ENTREGABLE, html = TABLERO_HTML_ENTREGABLE)
+# Los de un recorrido publicado aparte (dashboard_tablero_paquete_entrega.R) se listan junto a los del dashboard.
+.tablero_publicados_kinds <- function() {
+  c(zip = TABLERO_PUBLICAR_ENTREGABLE, html = TABLERO_HTML_ENTREGABLE,
+    zip = TABLERO_RECORRIDO_ENTREGABLE, html = TABLERO_RECORRIDO_HTML_ENTREGABLE)
+}
 
 #' Patrón del nombre de un publicado del tablero, por su kind
 #' @keywords internal
@@ -44,10 +48,10 @@
   nombres <- sort(list.files(carpeta, all.files = FALSE, no.. = TRUE))
   nombres <- nombres[!dir.exists(file.path(carpeta, nombres))]
   kinds <- .tablero_publicados_kinds()
-  filas <- lapply(names(kinds), function(fmt) {
-    ok <- grepl(.tablero_publicados_patron(kinds[[fmt]], .TABLERO_PUBLICADOS_FORMATOS[[fmt]]), nombres, ignore.case = TRUE)
+  filas <- lapply(seq_along(kinds), function(i) {
+    ok <- grepl(.tablero_publicados_patron(kinds[[i]], .TABLERO_PUBLICADOS_FORMATOS[[names(kinds)[[i]]]]), nombres, ignore.case = TRUE)
     if (!any(ok)) return(NULL)
-    data.frame(path = file.path(carpeta, nombres[ok]), kind = kinds[[fmt]], stringsAsFactors = FALSE)
+    data.frame(path = file.path(carpeta, nombres[ok]), kind = kinds[[i]], stringsAsFactors = FALSE)
   })
   out <- do.call(rbind, Filter(Negate(is.null), filas))
   if (is.null(out)) vacio else out[order(basename(out$path)), , drop = FALSE]

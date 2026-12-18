@@ -95,7 +95,7 @@ const EXPECTED_PRIMARY_NAVIGATION: Record<
     to: "/tablero",
     sections: [
       { id: "datos", label: "Datos", to: "/tablero?seccion=datos", layoutPolicy: "viewport" },
-      { id: "diseno", label: "Diseño", to: "/tablero?seccion=diseno", layoutPolicy: "viewport" },
+      { id: "diseno", label: "Dashboard", to: "/tablero?seccion=diseno", layoutPolicy: "viewport" },
       { id: "recorridos", label: "Recorridos", to: "/tablero?seccion=recorridos", layoutPolicy: "viewport" },
       { id: "publicacion", label: "Publicación", to: "/tablero?seccion=publicacion", layoutPolicy: "viewport" },
     ],

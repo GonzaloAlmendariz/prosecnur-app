@@ -107,6 +107,9 @@ describe("revisión del guion: una idea por escena y ritmo", () => {
     expect(a?.escena).toBe("b");
     const arreglado = aplicar(t, a);
     expect(arreglado.recorridos[0].pasos.map((p) => p.id)).toEqual(["p", "a", "c"]);
+    // Con otra forma de "Ver como" no es la misma escena.
+    const otraForma = grafico("b", { titular: "Otro", encuadre: { pagina, bloques: [{ ...entradaDe("b_confianza"), comparar_forma: "tabla" }], principal: null } });
+    expect(codigos(revisar(conEscenas([portada, grafico("a"), otraForma, cierre])))).not.toContain("escena_repetida");
   });
 
   it("cuatro gráficos en rejilla, sin uno principal, sugiere partirla; más de tres anotaciones también se dicen", () => {

@@ -145,7 +145,9 @@ export function LaminaDeFormato({
         {logosArriba}
         {S.estilo === "ilustracion" && (
           <>
-            <div className="pulso-lm-sec-ilus">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ borderColor: S.color }} />)}</div>
+            {/* La ilustración del layout es una curva en la esquina inferior derecha (dos tonos del color de sección),
+                como sale en el PowerPoint; antes eran nueve cajas huecas en fila que se leían como letras sin fuente. */}
+            <div className="pulso-lm-sec-ilus" aria-hidden="true" style={{ color: S.color }}><i /><i /></div>
             <div className="pulso-lm-sec-pts" style={{ borderColor: S.acento }} />
           </>
         )}

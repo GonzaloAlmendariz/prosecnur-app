@@ -23,6 +23,7 @@ import { pasoNuevo } from "../modelo/operacionesDeRecorridos";
 import { esEnunciado, titularDeEnunciado } from "../modelo/rotulos";
 import type { Bloque, Filtro, FuenteDelTablero, Maqueta, Paso, Recorrido, Tablero, TipoBloque, RotulosDeBase } from "../modelo/tipos";
 import { rotulosDelBloque, territorioDePagina } from "../modelo/bases";
+import { PUNTOS_A_LA_VISTA } from "../modelo/tiempoDeLectura";
 
 /** Lo que el editor sabe de la base para proponer: las categorías de cada filtro, por código. */
 export type DatosParaProponer = {
@@ -305,8 +306,14 @@ export function recorridosListos(t: Tablero, datos: DatosParaProponer): Recorrid
         n += 1;
       });
     }
-    // Con tres secciones o más, una lámina de contenido después de la portada dice qué viene.
-    if (grupos.size >= 3) pasos.splice(1, 0, lamina("texto", null, { titular: "Contenido", puntos: [...grupos.keys()].slice(0, 6) }));
+    // Con tres secciones o más, el contenido después de la portada dice qué viene. Una lámina de texto muestra tres
+    // puntos (`vista/maquetas/Texto.tsx`): con más secciones, el contenido sigue en otra lámina con el mismo titular.
+    if (grupos.size >= 3) {
+      const secciones = [...grupos.keys()];
+      const contenido: Paso[] = [];
+      for (let i = 0; i < secciones.length; i += PUNTOS_A_LA_VISTA) contenido.push(lamina("texto", null, { titular: "Contenido", puntos: secciones.slice(i, i + PUNTOS_A_LA_VISTA) }));
+      pasos.splice(1, 0, ...contenido);
+    }
     pasos.push(lamina("cierre", null));
     if (grupos.size) listos.push({ clave: "secciones", nombre: "Resultados por sección", pasos: conIds(sinRepetir(t, pasos), "secciones") });
   }

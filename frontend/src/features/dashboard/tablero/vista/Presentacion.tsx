@@ -445,7 +445,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   const transicion = (pres.sentido < 0 ? saliente?.transicion : paso?.transicion) ?? "transformar";
   const efectiva = pres.sentido === 0 ? "fundido" : transicion;
   const progreso = total ? (pres.indice + 1) / total : 0;
-  const autoTexto = pres.enPausa ? "En pausa" : "Automática";
+  const autoTexto = pres.enPausa ? "En pausa" : "Avance automático";
   const mandos: MandosDePresentar = {
     indice: pres.indice,
     total,

@@ -183,7 +183,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
           </div>
           {vacio ? (
             loading && !registry
-              ? <CargaDeBloque label="Cargando los gráficos del estudio…" />
+              ? <CargaDeBloque label="Cargando los gráficos del estudio" />
               : <EstadoVacio icono={<BarChart3 size={16} aria-hidden="true" />} titulo={vacio} />
           ) : (
             <ul
