@@ -565,3 +565,23 @@ test_that("un fingerprint nuevo exige confirmación explícita para reemplazar",
   expect_false(accepted$already_materialized)
   expect_equal(session_get(setup$sid)$estudio$bases$administrativos$n_filas, 15L)
 })
+
+test_that("el contexto del lote lee el público que la respuesta hereda del padrón, sin cambiar la huella del cache", {
+  setup <- .acb_test_setup()
+  on.exit(session_delete(setup$sid), add = TRUE)
+  s <- session_get(setup$sid)
+  antes <- .acb_cache_context(s)
+  llamado <- FALSE
+  restore <- .acb_test_mock_binding("monitoreo_heredar_actor_del_padron", function(data, profile) {
+    llamado <<- TRUE
+    data$actor[[1]] <- "Heredado del padrón"
+    data
+  })
+  on.exit(restore(), add = TRUE)
+  ctx <- .acb_cache_context(s)
+  expect_true(llamado)
+  expect_identical(ctx$data$actor[[1]], "Heredado del padrón")
+  # La huella se calcula sobre el corte tal como se guardó: el cache sigue vigente.
+  expect_true(nzchar(ctx$cache_token))
+  expect_identical(ctx$cache_token, antes$cache_token)
+})
