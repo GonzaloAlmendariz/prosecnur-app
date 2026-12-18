@@ -131,9 +131,9 @@ describe("elegir formato y paleta", () => {
   it("el formato trae su paleta mientras el analista no elija otra", () => {
     const tema = conFormato({ modo: "claro" }, "informe");
     expect(tema).toEqual({ modo: "claro", formato: "informe" });
-    expect(atributosDeFormato(tema)).toEqual({ "data-tb-formato": "informe", "data-tb-paleta": "acredita" });
-    const conOtra = conPaleta(tema, "tierra");
-    expect(atributosDeFormato(conOtra)).toEqual({ "data-tb-formato": "informe", "data-tb-paleta": "tierra" });
+    expect(atributosDeFormato(tema)).toEqual({ "data-tb-formato": "informe", "data-tb-paleta": "informe" });
+    const conOtra = conPaleta(tema, "sepia");
+    expect(atributosDeFormato(conOtra)).toEqual({ "data-tb-formato": "informe", "data-tb-paleta": "sepia" });
     // Volver a la del formato borra la elección.
     expect(conPaleta(conOtra, null)).toEqual(tema);
   });

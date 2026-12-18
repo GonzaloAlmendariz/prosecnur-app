@@ -15,16 +15,16 @@ export const PALETA_DE_LA_CASA = "pulso";
 /** Cada formato con la paleta que trae de partida. */
 export const PALETA_DEL_FORMATO: Readonly<Record<string, string>> = {
   pulso: PALETA_DE_LA_CASA,
-  informe: "acredita",
+  informe: "informe",
   editorial: "grafito",
-  ejecutivo: "oceano",
-  paneles: "bosque",
+  ejecutivo: "azul",
+  paneles: "verde",
   minimo: PALETA_DE_LA_CASA,
-  noche: "vibrante",
+  noche: "azul",
 };
 
 /** Las paletas que existen. */
-export const IDS_DE_PALETA: readonly string[] = [PALETA_DE_LA_CASA, "acredita", "oceano", "tierra", "bosque", "ciruela", "grafito", "vibrante", "andino"];
+export const IDS_DE_PALETA: readonly string[] = [PALETA_DE_LA_CASA, "informe", "azul", "vino", "verde", "pizarra", "sepia", "grafito"];
 
 const esFormato = (x: unknown): x is string => typeof x === "string" && Object.hasOwn(PALETA_DEL_FORMATO, x);
 const esPaleta = (x: unknown): x is string => typeof x === "string" && IDS_DE_PALETA.includes(x);
