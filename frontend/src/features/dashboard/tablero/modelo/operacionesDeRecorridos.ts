@@ -12,7 +12,7 @@
  */
 
 import { MAQUETAS_DE_LAMINA } from "./maquetas";
-import type { Anotacion, Escena, EstiloRecorrido, GraficoPropio, Maqueta, Paso, PatronDeLamina, Recorrido, Tablero } from "./tipos";
+import { FORMA_DE_PARTIDA, PALETA_DE_PARTIDA, type FormaRecorrido, type Anotacion, type Escena, type EstiloRecorrido, type GraficoPropio, type Maqueta, type PaletaRecorrido, type Paso, type PatronDeLamina, type Recorrido, type Tablero } from "./tipos";
 
 /** Fuente de azar para los ids nuevos; los tests pasan una fija. */
 export type Azar = () => number;
@@ -196,6 +196,46 @@ export function borrarRecorrido(t: Tablero, id: string): { documento: Tablero; a
 
 export function cambiarEstilo(t: Tablero, id: string, estilo: EstiloRecorrido): Tablero {
   return conRecorrido(t, id, (r) => (r.estilo === estilo ? r : { ...r, estilo }));
+}
+
+/** Otra paleta para las láminas del recorrido. La de partida no se escribe: quitarla es volver a ella. */
+export function cambiarPaleta(t: Tablero, id: string, paleta: PaletaRecorrido): Tablero {
+  return conRecorrido(t, id, (r) => {
+    if ((r.paleta ?? PALETA_DE_PARTIDA) === paleta) return r;
+    const { paleta: _anterior, ...resto } = r;
+    return paleta === PALETA_DE_PARTIDA ? resto : { ...resto, paleta };
+  });
+}
+
+/** Otra forma para la portada, los separadores y el cierre. La de partida no se escribe. */
+export function cambiarForma(t: Tablero, id: string, forma: FormaRecorrido): Tablero {
+  return conRecorrido(t, id, (r) => {
+    if ((r.forma ?? FORMA_DE_PARTIDA) === forma) return r;
+    const { forma: _anterior, ...resto } = r;
+    return forma === FORMA_DE_PARTIDA ? resto : { ...resto, forma };
+  });
+}
+
+/** "Elaborado por" y "Por encargo de" de la portada. Un texto vacío quita el campo. */
+/**
+ * Cambia los créditos de la portada. `null` borra la clave y el recorrido vuelve a heredar (del tablero, luego
+ * "PULSO PUCP" y el cliente de la Ficha); "" oculta el crédito; un texto lo fija. Una clave ausente no se toca.
+ */
+export function cambiarCreditos(
+  t: Tablero,
+  id: string,
+  cambios: { elaborado_por?: string | null; por_encargo_de?: string | null },
+): Tablero {
+  return conRecorrido(t, id, (r) => {
+    const siguiente: Recorrido = { ...r };
+    for (const clave of ["elaborado_por", "por_encargo_de"] as const) {
+      if (!(clave in cambios)) continue;
+      const v = cambios[clave];
+      if (v === null || v === undefined) delete siguiente[clave];
+      else siguiente[clave] = v.trim();
+    }
+    return siguiente.elaborado_por === r.elaborado_por && siguiente.por_encargo_de === r.por_encargo_de ? r : siguiente;
+  });
 }
 
 export function cambiarPatron(t: Tablero, id: string, cambios: Partial<PatronDeLamina>): Tablero {

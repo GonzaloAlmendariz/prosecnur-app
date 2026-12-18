@@ -4,10 +4,14 @@
  * `22-v14-rec2-*-separador`). Sin el tablero de fondo (V3).
  */
 
+import { formaDe } from "../../modelo/formasDeRecorrido";
 import { dosCifras, numeroDeSeparador, titularesDeLaSeccion } from "../../modelo/maquetas";
+import { SeparadorConForma } from "./aperturas";
 import { Apoyo, Pie, titularDibujado, type MaquetaProps } from "./comun";
 
 export function Separador(p: MaquetaProps) {
+  const forma = formaDe(p.recorrido);
+  if (forma !== "clasica") return <SeparadorConForma p={p} forma={forma} />;
   const { n, de } = numeroDeSeparador(p.recorrido.pasos, p.paso.id);
   const siguen = titularesDeLaSeccion(p.recorrido.pasos, p.paso.id);
   const titular = titularDibujado(p.paso, p.tablero);

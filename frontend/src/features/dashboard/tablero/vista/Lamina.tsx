@@ -16,6 +16,8 @@
  * tokens de `tokens.css`, `tokens-datos.css`, `movimiento.css` y `tipografia.css`.
  */
 
+import { atributoDePaleta, esEstiloOscuro, paletaDe } from "../modelo/paletasDeRecorrido";
+import { atributoDeForma, formaDe } from "../modelo/formasDeRecorrido";
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react";
 import "../bloques/animacion/animacion.css";
 import "../bloques/bloques.css";
@@ -28,6 +30,8 @@ import { Anotaciones } from "./Anotaciones";
 import type { AvisoSinBloque, DatosDelEstudio, MaquetaProps, ModoDeLamina } from "./maquetas/comun";
 import { MAQUETAS } from "./maquetas/registro";
 import "./laminas.css";
+import "./estilosDeLamina.css";
+import "./aperturas.css";
 import { useEstiloConTema } from "./temaDeSala";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 import { CapaLibre, libresDeLaEscena } from "../escenas/CapaDePresentacion";
@@ -308,8 +312,10 @@ export function Lamina(props: LaminaProps) {
   };
   const logo = tablero.identidad.logos[0];
   const srcLogo = logo ? imagenes?.[logo.id] : undefined;
-  const conLogo = recorrido.patron.logo === "arriba" || (recorrido.patron.logo === "abajo" && paso.maqueta === "portada");
-  const oscuro = estilo === "sala";
+  // En la portada (toda forma) y en el cierre de una forma que no es la clásica, los logos van en el lugar que la forma les reserva.
+  const logosEnLaForma = paso.maqueta === "portada" || (formaDe(recorrido) !== "clasica" && paso.maqueta === "cierre");
+  const conLogo = !logosEnLaForma && (recorrido.patron.logo === "arriba" || (recorrido.patron.logo === "abajo" && paso.maqueta === "portada"));
+  const oscuro = esEstiloOscuro(estilo);
   const conMarcas = MAQUETAS_CON_GRAFICO.has(paso.maqueta) && (paso.anotaciones.length > 0 || paso.enfasis !== null);
   const hasta = props.hasta;
   const enfasisActivo = paso.enfasis !== null && (hasta === undefined || hasta >= PARTE_DEL_ENFASIS);
@@ -328,6 +334,8 @@ export function Lamina(props: LaminaProps) {
         className="tb-tablero tb-lam"
         data-maqueta={paso.maqueta}
         data-estilo={estilo}
+        data-paleta={atributoDePaleta(paletaDe(recorrido))}
+        data-forma={atributoDeForma(formaDe(recorrido))}
         data-margen={recorrido.patron.margen}
         data-alinear={paso.alinear ?? "izquierda"}
         data-tb-tema={oscuro ? "oscuro" : undefined}

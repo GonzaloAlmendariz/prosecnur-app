@@ -346,8 +346,31 @@ export const MAQUETAS = [
 ] as const;
 export type Maqueta = (typeof MAQUETAS)[number];
 
-export const ESTILOS_RECORRIDO = ["editorial", "sala", "acento"] as const;
+/**
+ * Estilos de lámina del recorrido. Los tres primeros son los de origen; los demás suman formatos de presentación:
+ * informe (al modo de los informes de acreditación del equipo), banda de color, titulares grandes, blanco mínimo y alto
+ * contraste. `TABLERO_ESTILOS_RECORRIDO` en R (`dashboard_tablero_modelo_capas.R`) lleva la misma lista.
+ */
+export const ESTILOS_RECORRIDO = ["editorial", "sala", "acento", "informe", "banda", "titular", "minimo", "contraste"] as const;
 export type EstiloRecorrido = (typeof ESTILOS_RECORRIDO)[number];
+
+/**
+ * Paletas del recorrido: el color principal y el secundario de sus láminas (ceja, titular, marcas, banda, portada y las
+ * barras de un solo tono). Tonos sobrios, de la línea de Pulso: "informe" es el marino y el coral de sus informes. No
+ * cambian los colores por lista: una escala sigue con los suyos. "tablero" es la de partida
+ * (el acento del tablero) y el documento no la escribe. `TABLERO_PALETAS_RECORRIDO` en R lleva la misma lista.
+ */
+export const PALETAS_RECORRIDO = ["tablero", "informe", "azul", "vino", "verde", "pizarra", "sepia", "grafito"] as const;
+export type PaletaRecorrido = (typeof PALETAS_RECORRIDO)[number];
+export const PALETA_DE_PARTIDA: PaletaRecorrido = "tablero";
+
+/**
+ * Forma del recorrido: la composición de su portada, sus separadores y su cierre (`vista/maquetas/aperturas.tsx`).
+ * "clasica" es la de partida y el documento no la escribe. `TABLERO_FORMAS_RECORRIDO` en R lleva la misma lista.
+ */
+export const FORMAS_RECORRIDO = ["clasica", "institucional", "centrada", "bloque", "indice", "cifras", "revista"] as const;
+export type FormaRecorrido = (typeof FORMAS_RECORRIDO)[number];
+export const FORMA_DE_PARTIDA: FormaRecorrido = "clasica";
 
 export const TRANSICIONES = ["transformar", "fundido", "desplazar"] as const;
 export type Transicion = (typeof TRANSICIONES)[number];
@@ -542,6 +565,15 @@ export type Recorrido = {
   id: string;
   nombre: string;
   estilo: EstiloRecorrido;
+  /** Paleta de las láminas; ausente vale `PALETA_DE_PARTIDA` y el modelo no la escribe. */
+  paleta?: PaletaRecorrido;
+  /** Forma de la portada, los separadores y el cierre; ausente vale `FORMA_DE_PARTIDA` y el modelo no la escribe. */
+  forma?: FormaRecorrido;
+  /** "Elaborado por" de la portada. Ausente hereda el del tablero y luego "PULSO PUCP"; "" lo oculta
+   *  (`creditosDeRecorrido.ts`). */
+  elaborado_por?: string;
+  /** "Por encargo de" de la portada. Ausente hereda el del tablero y luego el cliente de la Ficha; "" lo oculta. */
+  por_encargo_de?: string;
   patron: PatronDeLamina;
   /**
    * Si viaja con el tablero publicado (verdadero por defecto). Uno que no viaja sigue en la app para presentarlo;
