@@ -31,6 +31,13 @@ function bloque(modo: "claro" | "oscuro", capa: "paleta" | "formato", id: string
   return new Map([...cuerpo.matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map((m) => [m[1], m[2].toLowerCase()]));
 }
 
+const datos = new Map([...tokensDatos.matchAll(/(--pulso-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map((m) => [m[1], m[2].toLowerCase()]));
+const valor = (token: string): string => {
+  const v = datos.get(token);
+  if (!v) throw new Error(`${token} no tiene valor en tokens-datos.css`);
+  return v;
+};
+
 function luminancia(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -82,6 +89,13 @@ describe("contraste de los tonos de dato", () => {
       expect(bajos).toEqual([]);
     });
   }
+
+  it("en el oscuro, la cifra en tinta oscura se lee sobre el escalón más oscuro de la secuencia (3 a 1)", () => {
+    // `tema.css` pone `--pulso-data-seq-5` a toda cifra sobre un tramo en el oscuro; el escalón más oscuro es el tono 1.
+    const tinta = valor("--pulso-data-seq-5");
+    const bajos = PALETAS_DE_TABLERO.filter((p) => p.id !== "pulso").filter((p) => contraste(bloque("oscuro", "paleta", p.id).get("--pulso-tablero-cat-1")!, tinta) < 3);
+    expect(bajos.map((p) => p.id)).toEqual([]);
+  });
 
   it("las tintas de cada formato se leen sobre su tarjeta y su banda (4.5 a 1)", () => {
     const bajos: string[] = [];

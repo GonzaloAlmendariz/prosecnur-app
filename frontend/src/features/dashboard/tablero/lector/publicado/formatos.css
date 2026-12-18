@@ -13,25 +13,31 @@
    Los seis tonos de cada paleta, por tema, están en `app/tokens-tablero-formatos.css`. Aquí, lo que se arma con ellos. */
 
 [data-tb-paleta] {
-  /* Secuencial de un solo matiz: el tono 1 mezclado con la tarjeta. En el claro, más es más oscuro; en el oscuro, el
-     tono 1 ya es claro y más es más luminoso. */
+  /* Secuencial de un solo matiz armada con el tono 1. En el claro se mezcla con la tarjeta: más es más oscuro. */
   --pulso-tablero-seq-1: color-mix(in srgb, var(--pulso-tablero-cat-1) 28%, var(--pulso-tablero-superficie));
   --pulso-tablero-seq-2: color-mix(in srgb, var(--pulso-tablero-cat-1) 46%, var(--pulso-tablero-superficie));
   --pulso-tablero-seq-3: color-mix(in srgb, var(--pulso-tablero-cat-1) 64%, var(--pulso-tablero-superficie));
   --pulso-tablero-seq-4: color-mix(in srgb, var(--pulso-tablero-cat-1) 82%, var(--pulso-tablero-superficie));
   --pulso-tablero-seq-5: var(--pulso-tablero-cat-1);
-  /* El acento del tablero (cifra destacada, foco, calor y burbujas) es el tono 1 de la paleta. */
-  --pulso-data-seq-4: var(--pulso-tablero-cat-1);
-}
-/* En el oscuro, la secuencia de una escala sin colores propios y la de los mapas (`--tb-seq-*`, `tema.css`) sale de la
-   misma mezcla: el tono 1, ya claro, es el extremo de "más". */
-[data-tb-tema="oscuro"][data-tb-paleta] {
+  /* La escala sin colores propios y los mapas leen `--tb-seq-*` (`bloques/partes.ts`, `mapaClases.ts`): la misma
+     secuencia en los dos temas, para que ningún escalón quede con el azul de la casa. */
   --tb-seq-0: var(--pulso-tablero-seq-1);
   --tb-seq-1: var(--pulso-tablero-seq-1);
   --tb-seq-2: var(--pulso-tablero-seq-2);
   --tb-seq-3: var(--pulso-tablero-seq-3);
   --tb-seq-4: var(--pulso-tablero-seq-4);
   --tb-seq-5: var(--pulso-tablero-seq-5);
+  /* El acento del tablero (cifra destacada, foco, calor y burbujas) es el tono 1 de la paleta. */
+  --pulso-data-seq-4: var(--pulso-tablero-cat-1);
+}
+/* En el oscuro el tono 1 ya llega a 4 a 1 sobre la tarjeta y se aclara hacia el blanco: más es más luminoso, y la
+   tinta oscura de las cifras sobre un tramo (`tema.css`) se lee en todos los escalones. */
+[data-tb-tema="oscuro"][data-tb-paleta] {
+  --pulso-tablero-seq-1: var(--pulso-tablero-cat-1);
+  --pulso-tablero-seq-2: color-mix(in srgb, var(--pulso-tablero-cat-1) 82%, white);
+  --pulso-tablero-seq-3: color-mix(in srgb, var(--pulso-tablero-cat-1) 64%, white);
+  --pulso-tablero-seq-4: color-mix(in srgb, var(--pulso-tablero-cat-1) 46%, white);
+  --pulso-tablero-seq-5: color-mix(in srgb, var(--pulso-tablero-cat-1) 28%, white);
 }
 /* Grafito: el único color es el naranja, y es el acento. */
 [data-tb-paleta="grafito"] { --pulso-data-seq-4: var(--pulso-tablero-cat-2); }
