@@ -1,0 +1,141 @@
+/* Filtrar respuestas (18-12): tarjetas de condición planas sobre la superficie del panel ancho, numeradas, con
+   la "y" entre ellas en el margen; arriba el resumen en prosa con la base que queda. Sin sombras ni franjas. */
+
+.pulso-f6-filtrar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4, 16px);
+  min-width: 0;
+}
+
+.pulso-f6-filtrar-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1, 4px);
+  margin: 0;
+  padding: var(--pulso-space-3, 12px) var(--pulso-space-4, 16px);
+  border-radius: var(--pulso-radius-card);
+  background: var(--module-accent-soft, var(--pulso-surface-2));
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-f6-filtrar-resumen.is-vacio {
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+}
+
+.pulso-f6-filtrar-resumen-rotulo,
+.pulso-f6-filtrar-base {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-f6-filtrar-base {
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-f6-filtrar-frases {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: var(--pulso-weight-semibold);
+  text-wrap: pretty;
+}
+
+.pulso-f6-filtrar-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-f6-filtrar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pulso-space-2, 8px);
+  min-width: 0;
+}
+
+.pulso-f6-filtrar-y {
+  align-self: flex-start;
+  margin-left: var(--pulso-space-4, 16px);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-f6-filtrar-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3, 12px);
+  min-width: 0;
+  padding: var(--pulso-space-3, 12px) var(--pulso-space-4, 16px) var(--pulso-space-4, 16px);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+.pulso-f6-filtrar-tarjeta-cab {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-3, 12px);
+}
+
+.pulso-f6-filtrar-tarjeta-num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-f6-filtrar-pregunta {
+  min-width: 0;
+}
+
+.pulso-f6-filtrar-tarjeta-cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-3, 12px);
+  min-width: 0;
+  padding-left: calc(22px + var(--pulso-space-3, 12px));
+}
+
+.pulso-f6-filtrar-tarjeta-cuerpo > .pulso-f6-dato {
+  align-self: stretch;
+  padding: 0;
+  border-top: 0;
+}
+
+.pulso-f6-filtrar-comparar {
+  display: grid;
+  grid-template-columns: minmax(160px, auto) minmax(0, 200px);
+  gap: var(--pulso-space-2, 8px);
+}
+
+.pulso-f6-filtrar-pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--pulso-space-3, 12px);
+}
+
+.pulso-f6-filtrar-fijo {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}

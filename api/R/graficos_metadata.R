@@ -6176,7 +6176,10 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       available     = available,
       disabled_reason = disabled_reason,
       args          = .normalize_args_for_ui(meta$args %||% list()),
-      args_extra    = as.list(args_extra)
+      args_extra    = as.list(args_extra),
+      # `filtros` no viaja en `args` (tiene su panel propio, "Filtrar respuestas"): sin esta marca el inspector no sabía
+      # que el gráfico se puede filtrar y el botón no salía nunca (18-12).
+      admite_filtros = "filtros" %in% c(curated_names, formals_names)
     )
   })
   familias_editor <- lapply(names(.GRAFICOS_FAMILIAS_EDITOR), function(id) list(id = id, label = .GRAFICOS_FAMILIAS_EDITOR[[id]]))

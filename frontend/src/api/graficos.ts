@@ -393,6 +393,8 @@ export type GraficadorMetadata = {
   preset_key?: string;
   args: ArgMetadata[];
   args_extra: string[];
+  /** El gráfico acepta `args.filtros` (panel "Filtrar respuestas"); `filtros` no viaja en `args`. */
+  admite_filtros?: boolean;
 };
 
 /** Tipo de gráfico retirado (ADR 0137, fase 1): un plan guardado lo conserva y la ranura sale en blanco con aviso. */
