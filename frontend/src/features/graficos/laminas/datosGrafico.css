@@ -160,6 +160,8 @@
   height: auto;
   min-height: var(--pulso-control-height-lg);
   align-items: flex-start;
+  /* Con la pregunta en dos renglones, los 3 px del disparador base dejaban el texto pegado al borde de arriba. */
+  padding-block: var(--pulso-space-2);
 }
 
 .pulso-f6-dato-control .pulso-gv2-variable-trigger:hover {
@@ -173,6 +175,7 @@
 
 .pulso-f6-dato-control .pulso-gv2-variable-trigger-copy,
 .pulso-f6-dato-control .pulso-gv2-variable-trigger-copy * {
+  line-height: 1.3;
   white-space: normal;
   overflow: visible;
   text-overflow: clip;

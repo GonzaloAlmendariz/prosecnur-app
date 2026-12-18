@@ -33,7 +33,6 @@ import { ASAS, type Asa } from "../modelo/operaciones";
 import { mismoBloque, mismoDibujo } from "../modelo/estables";
 import type { Bloque } from "../modelo/tipos";
 import type { Marca } from "../escenas/partir";
-import { EscenasDelBloque } from "./EscenasDelBloque";
 import { marcasDeLaCelda, transformarAlLlegar } from "./galeria/continuidadDeTipo";
 import { desplazamientoParaCentrar, tomarLlegada, useLlegadaAlBloque } from "./guion/llegadaAlBloque";
 import { useAvisoDeBloqueCitado } from "./guion/useAvisoDeBloqueCitado";
@@ -276,7 +275,6 @@ function BloqueEditableSinMemo(props: BloqueEditableProps) {
         </span>
       ) : null}
     </div>
-    <EscenasDelBloque bloque={bloque} />
     </>
   );
 }

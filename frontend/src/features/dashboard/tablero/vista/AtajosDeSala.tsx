@@ -4,7 +4,7 @@
  */
 
 const FILAS: readonly (readonly [readonly string[], string])[] = [
-  [["→", "Espacio"], "Escena siguiente o volver al guion"],
+  [["→", "Espacio"], "Escena siguiente o volver a la escena"],
   [["←", "Retroceso"], "Escena anterior o atrás"],
   [["Número", "Intro"], "Ir a esa escena"],
   [["Z"], "Foco o escena completa"],
@@ -14,8 +14,8 @@ const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["C"], "Comparar por la última pregunta o quitar la comparación"],
   [["1 a 9"], "Herramienta de ese número, con las herramientas abiertas"],
   [["T"], "Frente al total"],
-  [["V"], "Volver al guion"],
-  [["R"], "Retomar"],
+  [["V"], "Volver a la escena"],
+  [["R"], "Retomar lo explorado"],
   [["Ctrl Z", "Ctrl Mayús Z"], "Deshacer y rehacer"],
   [["P", "/"], "Preguntar"],
   [["G"], "Escenas"],

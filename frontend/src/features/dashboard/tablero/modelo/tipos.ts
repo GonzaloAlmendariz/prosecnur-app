@@ -1427,6 +1427,11 @@ export type IndiceDelPaquete = {
   listas: ListaDelIndice[];
   archivos: ArchivoDelPaquete[];
   peso_total_bytes: number;
+  /**
+   * Un recorrido publicado aparte (dos entregables, 2026-12-18): el visor abre ese recorrido sin el tablero alrededor.
+   * Sin él, el paquete es el dashboard.
+   */
+  entrega?: { tipo: "recorrido"; recorrido: string };
 };
 
 /** Un archivo `datos/<pagina>/<estado>.json` del paquete. */

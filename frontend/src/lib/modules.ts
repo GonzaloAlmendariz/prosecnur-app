@@ -995,8 +995,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
           "compartidos, asi que no divergen aunque se llamen distinto.",
       },
     },
-    title: "Dashboard",
-    shortLabel: "Dashboard",
+    title: "Presentaciones",
+    shortLabel: "Presentaciones",
     tagline: "Exploración de resultados, cruces y base de datos",
     blurb:
       "Tablero interactivo de resultados como entregable final: resumen por sección, cruces de variables y base de datos consultable, con identidad visual personalizable.",
@@ -1026,7 +1026,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       },
       {
         id: "diseno",
-        label: "Diseño",
+        label: "Dashboard",
         icon: LayoutTemplate,
         to: "/tablero?seccion=diseno",
         layoutPolicy: "viewport",

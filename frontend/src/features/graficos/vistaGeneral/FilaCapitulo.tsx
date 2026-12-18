@@ -98,7 +98,11 @@ export function FilaCapitulo({
         ) : (
           <span className="pulso-f6-vg-asa-hueco" aria-hidden="true" />
         )}
-        {fila.numero && <span className="pulso-f6-num pulso-f6-vg-num">{fila.numero}</span>}
+        {/* Sin número (Apertura, Cierre) el hueco se guarda igual: los títulos de bloques y capítulos caen en la misma
+            columna en vez de correrse 26 px. */}
+        {fila.numero
+          ? <span className="pulso-f6-num pulso-f6-vg-num">{fila.numero}</span>
+          : <span className="pulso-f6-num pulso-f6-vg-num is-hueco" aria-hidden="true" />}
         <h3 id={idTitulo} className="pulso-f6-vg-fila-titulo" title={fila.titulo}>{fila.titulo}</h3>
         <span className={`pulso-f6-vg-fila-conteo${atencion ? " is-atencion" : ""}`}>{textoConteo(fila.conteo, atencion)}</span>
         <span className="pulso-f6-col-sp" />

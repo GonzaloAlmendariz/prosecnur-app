@@ -47,8 +47,6 @@ export type EditorRecorridoProps = {
   alNueva: () => void;
   /** Presenta desde el inicio, desde la escena elegida o con la vista del expositor. */
   alPresentar: (como: ComoPresentar) => void;
-  /** "Explorar el tablero" desde la escena elegida. */
-  alExplorar: () => void;
   /** Sin la impresión ni el patrón (el arnés de desarrollo, que no tiene enrutador de la app). */
   sinHerramientas?: boolean;
   /** La fila de pestañas de los recorridos: va en la rejilla para que las columnas empiecen donde en Diseño. */
@@ -92,7 +90,7 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
                 <PresentarElRecorrido numero={recorrido.pasos.indexOf(paso) + 1} alPresentar={p.alPresentar} />
               </span>
             </header>
-            <EscenarioDeArmado alExplorar={p.alExplorar} alElegir={p.alElegir} />
+            <EscenarioDeArmado alElegir={p.alElegir} />
           </div>
           <PanelDeEscena />
         </div>

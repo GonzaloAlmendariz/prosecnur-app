@@ -609,3 +609,49 @@ checklist de la reforma.
   precarga del proyecto (`project_warmup.R`), el guardado del `.pulso` (`project_pulso.R`), la portada
   (`project_overview.R`) y la auditoría de referencia todavía lo llaman. Se retira en un paso propio, con esas
   dependencias resueltas.
+
+## Enmienda del 2026-12-17: Recorridos es una sección propia, conectada por puertas
+
+Decisión de Gonzalo (2026-12-17, "Sección propia dentro del Dashboard"; descartó volverla módulo propio y solo ordenar
+los puentes). Reemplaza, en lo que toca a la barra, lo que la auditoría del editor fijó en K1 y T7 ("Presentar" y
+"Grabar escena" en la barra de Diseño).
+
+- Recorridos sigue en `/tablero?seccion=recorridos` y en el mismo documento y paquete. Su barra dice "Recorridos" en
+  lugar del título del tablero, y la sección sin `pestana` abre su portada: la lista de recorridos del tablero.
+- Diseño y Recorridos se conectan por dos puertas simétricas, cada una un botón con menú en la barra: "Recorridos" en
+  Diseño (grabar la vista como escena, presentar, abrir un recorrido) y "Tablero" en Recorridos (ver la escena en
+  Diseño, explorar el tablero con su filtro, abrir una página). Las direcciones que cruzan salen de
+  `tablero/puentes/`.
+- El tablero publicado no cambia. Detalle: `docs/qa/checklist-recorridos-dashboard-integracion-2026-12-17.md`.
+
+
+## Enmienda del 2026-12-18: el módulo se llama "Presentaciones" y Diseño pasa a "Dashboard"
+
+Decisión de Gonzalo (2026-12-18, "Presentaciones, con Dashboard"). El módulo junta el tablero y sus recorridos, así que
+su nombre visible es "Presentaciones", y la sección donde se arma el tablero se llama "Dashboard". Las secciones quedan
+Datos, Dashboard, Recorridos y Publicación.
+
+- Solo cambian los rótulos: la ruta `/tablero`, el slug `dashboard`, `seccion=diseno`, el tono
+  `--pulso-module-dashboard` y la carpeta `Entregables/Dashboard` del paquete publicado siguen igual, así que los
+  enlaces y los proyectos guardados no se tocan.
+- La puerta de Recorridos hacia el tablero se rotula "Dashboard" ("Ver la escena en el Dashboard", "Abrir en el
+  Dashboard").
+- Las notas de versión ya publicadas conservan el área "Dashboard".
+
+## Enmienda del 2026-12-18: el dashboard y cada recorrido son dos entregables
+
+Decisión de Gonzalo (2026-12-18, "Separarlos en dos entregables"): el dashboard y el recorrido comparten módulo porque
+los dos trabajan con datos dinámicos, pero son entregables distintos y ninguno lleva al otro. Reemplaza la enmienda del
+2026-12-17 en lo que toca a las puertas y lo que el ADR fijaba sobre publicar los recorridos con el tablero.
+
+- El paquete del dashboard sale sin recorridos (`recorridos` vacío en `tablero.json`), así que el tablero publicado no
+  muestra la entrada de recorridos ni "Presentar desde aquí" en los bloques.
+- Cada recorrido se publica aparte desde Publicación, en carpeta o zip o en archivo HTML único, con sus entregables
+  propios en el catálogo (`dashboard_recorrido_paquete`, `dashboard_recorrido_html`). Su paquete lleva solo ese
+  recorrido, e `indice.json` dice `entrega: {tipo: "recorrido", recorrido: <id>}`; el visor abre directo en él y sin
+  "Volver al tablero". El motor del paquete está en `api/R/dashboard_tablero_paquete_entrega.R`.
+- La marca `publicar` de cada recorrido se conserva en el documento pero ya no decide nada.
+- En la app no hay puertas entre las dos secciones: se quitan los menús "Recorridos" y "Dashboard", "Explorar el
+  tablero", "Ver en la página" y las marcas de escenas sobre los bloques. Cada sección se alcanza por la barra del
+  módulo.
+- Los paquetes publicados antes de esta enmienda siguen abriéndose con sus recorridos: el visor conserva esa entrada.

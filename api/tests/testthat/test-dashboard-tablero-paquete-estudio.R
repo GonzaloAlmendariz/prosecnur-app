@@ -40,9 +40,11 @@ source("setup-load-all.R")
 
 .tpe_guardar <- function(sid, doc) .tablero_guardar(sid, doc, .tablero_leer(session_get(sid))$revision)
 
-.tpe_armar <- function(sid, envir = parent.frame()) {
+# Las láminas de cierre y de metodología son escenas del recorrido r1: viajan en su entrega, aparte del dashboard.
+# `recorrido = NULL` arma el dashboard.
+.tpe_armar <- function(sid, recorrido = "r1", envir = parent.frame()) {
   destino <- file.path(withr::local_tempdir(.local_envir = envir), "paquete")
-  list(destino = destino, indice = .tablero_paquete_armar(sid, destino))
+  list(destino = destino, indice = .tablero_paquete_armar(sid, destino, recorrido = recorrido))
 }
 
 .tpe_resultado <- function(destino, pagina, bloque) {
@@ -96,11 +98,17 @@ test_that("una lámina de cierre publica la ficha del estudio sin bloque Ficha t
   expect_identical(indice$resumen$casos, 1283L)
   expect_identical(indice$ficha, "ficha.json")
   # El resumen previo cuenta la ficha: qué viaja y cuántas copias .js.
-  previo <- .tablero_publicar_resumen(sid)
+  previo <- .tablero_publicar_resumen(sid, recorrido = "r1")
   expect_true(previo$viaja$ficha)
   # Desde e74c01d98 el resumen previo cuenta también las copias .js de "Comparar por" del lector: todas las del
   # paquete.
   expect_identical(previo$archivos_js, sum(clases == "js"))
+  # El dashboard no lleva el recorrido: sin bloque Ficha técnica, la ficha no viaja, y los casos del estudio sí.
+  tablero <- .tpe_armar(sid, recorrido = NULL)
+  expect_null(.tablero_paquete_leer(file.path(tablero$destino, "indice.json"))$ficha)
+  expect_false(file.exists(file.path(tablero$destino, "ficha.json")))
+  expect_identical(tablero$indice$resumen$casos, 1283L)
+  expect_false(.tablero_publicar_resumen(sid)$viaja$ficha)
 })
 
 test_that("con bloque Ficha técnica y bloque de conteo, ficha.json y los casos del índice son la misma cifra que esos bloques (acnur_acg)", {
@@ -134,7 +142,7 @@ test_that("sin láminas de cierre ni de metodología la ficha no viaja y el índ
   expect_true("ficha" %in% names(indice))
   expect_null(indice$ficha)
   expect_identical(indice$resumen$casos, 1283L)
-  previo <- .tablero_publicar_resumen(sid)
+  previo <- .tablero_publicar_resumen(sid, recorrido = "r1")
   expect_false(previo$viaja$ficha)
   expect_identical(previo$archivos_js, sum(vapply(r$indice$archivos, `[[`, "", "clase") == "js"))
 })

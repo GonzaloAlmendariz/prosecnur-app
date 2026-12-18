@@ -100,8 +100,8 @@ describe("presentar", () => {
 
   it("la reproducción automática reparte la duración de la lámina entre sus pasos", () => {
     act(() => root.render(<Presentacion recorrido={recorrido} desde={1} movimientoReducido dibujar={dibujar} alSalir={() => undefined} />));
-    act(() => boton("Automática")?.click());
-    expect(boton("Automática")?.getAttribute("aria-pressed")).toBe("true");
+    act(() => boton("Avance automático")?.click());
+    expect(boton("Avance automático")?.getAttribute("aria-pressed")).toBe("true");
     // 4 segundos entre dos pasos (el texto y la lámina siguiente): 2 s cada uno.
     act(() => vi.advanceTimersByTime(2100));
     expect(lamina()?.dataset.hasta).toBe("3");

@@ -59,7 +59,7 @@
     return(out)
   }
 
-  opciones <- .analitica_cruces_opciones(cc)
+  opciones <- .analitica_cruces_opciones(cc, version = cfg$version)
 
   # Multibase: cada base se filtra por `cruces_map` (las exclusiones de categorías aplican a todas) y el worker
   # itera por base.
@@ -124,13 +124,12 @@
 }
 
 # Opciones de la tabla guardadas en `cfg$cruces`, con sus valores por defecto.
-.analitica_cruces_opciones <- function(cc) {
+.analitica_cruces_opciones <- function(cc, version = NULL) {
   alpha <- suppressWarnings(as.numeric(cc$alpha %||% 0.05))
   if (!is.finite(alpha)) alpha <- 0.05
   # Orden por frecuencia marginal de las filas nominales (las columnas nunca se reordenan). Ordinales conservan
-  # orden fijo.
-  orden_cruces <- as.character(cc$orden %||% "original")
-  if (!orden_cruces %in% c("desc", "asc", "original")) orden_cruces <- "original"
+  # orden fijo; Otros y NS/NR van al final (analitica_orden_tablas.R).
+  orden_cruces <- .analitica_orden_tablas(cc$orden, version)
   brecha <- cc$brecha %||% list()
   sem <- cc$semaforo %||% list()
   sem_modo <- as.character(sem$modo %||% "grupos")

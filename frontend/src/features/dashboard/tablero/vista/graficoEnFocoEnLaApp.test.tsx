@@ -201,7 +201,7 @@ describe("hilo, guion y retomar", () => {
     expect(cuenta()).toBe(`${i("s-vivienda") + 2} de ${escenas.length}`);
     await tecla("PageUp");
     expect(titular()).toBe(guion);
-    await pulsar(boton("Retomar"));
+    await pulsar(boton("Retomar lo explorado"));
     expect(titulo()).toBe("Situación laboral");
     expect(hilo()).toHaveLength(3);
   });
@@ -270,7 +270,7 @@ describe("hilo, guion y retomar", () => {
     expect(hiloDe(useVivoStore.getState(), "s-vivienda").pasos).toHaveLength(1);
     await montar(i("s-vivienda"));
     expect(titulo()).toBeNull();
-    expect(boton("Retomar")?.disabled).toBe(true);
+    expect(boton("Retomar lo explorado")?.disabled).toBe(true);
   });
 });
 
@@ -299,7 +299,7 @@ describe("protección y teclado", () => {
     const ultimo = () => [...document.querySelectorAll(".tb-pres-ctl button")].at(-1)?.getAttribute("aria-label");
     const enGuion = n();
     expect(ultimo()).toBe("Terminar la presentación");
-    expect(boton("Retomar")?.disabled).toBe(true);
+    expect(boton("Retomar lo explorado")?.disabled).toBe(true);
     await tecla("z");
     expect(n()).toBe(enGuion);
     expect(ultimo()).toBe("Terminar la presentación");
@@ -324,7 +324,7 @@ describe("protección y teclado", () => {
     await pulsar(boton("Más"));
     const items = [...document.querySelectorAll<HTMLElement>(".tb-sala-mas [data-nav]")];
     // La pantalla en negro y dónde van los controles pasaron al engranaje de ajustes (indicación del dueño, 2026-11-25).
-    expect(items.map((x) => x.querySelector(".tb-menu-txt")?.firstChild?.textContent)).toEqual(["Explorar el tablero", "Mapa del tablero", "Vista del expositor", "Automática", "Puntero láser", "Reflector"]);
+    expect(items.map((x) => x.querySelector(".tb-menu-txt")?.firstChild?.textContent)).toEqual(["Explorar el tablero", "Mapa del tablero", "Vista del expositor", "Avance automático", "Puntero láser", "Reflector"]);
     expect(items.filter((x) => x.getAttribute("aria-disabled")).map((x) => x.querySelector(".tb-sala-causa")?.textContent)).toEqual(["Solo con la escena completa.", "Solo en el guion."]);
     expect(document.activeElement).toBe(items[0]);
     await tecla("Escape", items[0]);
@@ -346,7 +346,7 @@ describe("protección y teclado", () => {
       items: [...g.querySelectorAll<HTMLElement>("[data-nav]")].map((x) => `${x.querySelector(".tb-menu-txt")?.firstChild?.textContent}:${x.getAttribute("role")}:${x.getAttribute("aria-checked") ?? "-"}`),
     }));
     expect(grupos).toEqual([
-      { rotulo: "Controles", items: ["En barra:menuitemradio:true", "En esfera:menuitemradio:false"] },
+      { rotulo: "Controles", items: ["En barra:menuitemradio:true", "En un botón de esquina:menuitemradio:false"] },
       { rotulo: "Tema", items: ["Del recorrido:menuitemradio:true", "Claro:menuitemradio:false", "Oscuro:menuitemradio:false"] },
       { rotulo: null, items: ["Pantalla en negro:menuitem:-", "Atajos de teclado:menuitemcheckbox:false"] },
     ]);
@@ -594,10 +594,10 @@ describe("revisión del 2026-11-24", () => {
     await tecla("z");
     expect(titulo()).not.toBeNull();
     await tecla("ArrowRight");
-    expect(boton("Retomar")?.disabled).toBe(false);
+    expect(boton("Retomar lo explorado")?.disabled).toBe(false);
     await tecla("ArrowRight");
     expect(document.querySelector(".tb-pres-final")).not.toBeNull();
-    for (const b of ["Retomar", "Rehacer", "Preguntar"]) expect(boton(b)?.disabled, b).toBe(true);
+    for (const b of ["Retomar lo explorado", "Rehacer", "Preguntar"]) expect(boton(b)?.disabled, b).toBe(true);
   });
 
   it("11. otro proyecto mientras se explora olvida los hilos, aunque la sección no esté montada", async () => {
@@ -608,7 +608,7 @@ describe("revisión del 2026-11-24", () => {
     root = createRoot(host);
     await montar(i("s-vivienda"));
     expect(titulo()).toBeNull();
-    expect(boton("Retomar")?.disabled).toBe(true);
+    expect(boton("Retomar lo explorado")?.disabled).toBe(true);
   });
 
   it("15. Guardar dice por qué no guardó", async () => {
@@ -640,7 +640,7 @@ describe("controles en esfera de esquina", () => {
     vi.stubGlobal("localStorage", { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => void guardado.set(k, v), removeItem: (k: string) => void guardado.delete(k) });
     await montar(i("s-vivienda"));
     await pulsar(boton("Ajustes"));
-    const item = [...document.querySelectorAll<HTMLElement>(".tb-sala-ajustes [data-nav]")].find((x) => x.textContent?.includes("En esfera"));
+    const item = [...document.querySelectorAll<HTMLElement>(".tb-sala-ajustes [data-nav]")].find((x) => x.textContent?.includes("En un botón de esquina"));
     await pulsar(item);
     const esquina = document.querySelector<HTMLButtonElement>(".tb-pres-ctl .tb-sala-esquina");
     expect(esquina?.getAttribute("aria-label")).toBe("Controles de la presentación");

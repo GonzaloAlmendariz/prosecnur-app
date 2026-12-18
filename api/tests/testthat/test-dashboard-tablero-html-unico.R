@@ -91,8 +91,9 @@ source("setup-load-all.R")
   # La escena compara por distrito: su escena~e1.json (partes, vía y grupos enumerados) también hace la ida y vuelta.
   recorridos = list(list(id = "r1", nombre = "Gerencia", pasos = list(.th_escena("edu", comparar = "M5_district")))))
 
-# Arma una vez por archivo de test la carpeta verificada y su HTML.
-.th_fixture <- function(clave, slug, documento) {
+# Arma una vez por archivo de test la carpeta verificada y su HTML. `recorrido = NULL` arma el dashboard, que no
+# lleva recorridos; con el id de un recorrido arma la entrega de ese recorrido solo.
+.th_fixture <- function(clave, slug, documento, recorrido = NULL) {
   if (!is.null(.TH[[clave]])) return(.TH[[clave]])
   sid <- .th_abrir(slug, envir = testthat::teardown_env())
   local_mocked_bindings(.tablero_paquete_visor_origen = function() .th_visor())
@@ -102,18 +103,21 @@ source("setup-load-all.R")
   dir.create(dir)
   withr::defer(unlink(dir, recursive = TRUE), envir = testthat::teardown_env())
   carpeta <- file.path(dir, "paquete")
-  .tablero_paquete_armar(sid, carpeta)
+  .tablero_paquete_armar(sid, carpeta, recorrido = recorrido)
   html <- file.path(dir, "tablero.html")
   info <- .tablero_html_unico_escribir(carpeta, html, .th_visor())
   .TH[[clave]] <- list(sid = sid, carpeta = carpeta, html = html, info = info, doc = doc)
   .TH[[clave]]
 }
 
-.th_base <- function() .th_fixture("base", "acnur_acg", function(sid) {
+.th_doc_base <- function(sid) {
   logo <- .tablero_imagen_registrar(sid, "logo.png",
                                     paste0("data:image/png;base64,", jsonlite::base64_enc(.th_png(texto = TRUE))))$id
   .th_doc(list(titulo = "Resultados", logos = list(list(id = logo, alt = "Logo del estudio"))))
-})
+}
+.th_base <- function() .th_fixture("base", "acnur_acg", .th_doc_base)
+# El mismo documento publicado como entrega del recorrido r1: trae su escena y su comparación.
+.th_recorrido <- function() .th_fixture("recorrido", "acnur_acg", .th_doc_base, recorrido = "r1")
 
 .TH_CORTA <- "</script><script>window.__x=1</script><!--"
 .TH_LITERAL <- "Para menor que escribe \\u003c en el campo"
@@ -190,9 +194,19 @@ test_that("ida y vuelta: la carpeta desarmada es idéntica a la verificada y el 
   json <- Filter(function(a) !identical(a$clase, "visor") && grepl("\\.json$", a$ruta), ix$archivos)
   expect_identical(d$ruta, c("indice.json", vapply(json, `[[`, "", "ruta")))
   expect_false(any(grepl("\\.js$", d$ruta)))
-  # La comparación de la escena viaja en su bloque, con las claves nuevas de la lista cerrada.
-  expect_true("datos/_recorridos/r1/escena~e1.json" %in% d$ruta)
-  esc <- .tablero_paquete_leer(file.path(fx$carpeta, "datos", "_recorridos", "r1", "escena~e1.json"))
+  # El dashboard no lleva recorridos: ni su entrada en tablero.json ni sus archivos de datos.
+  expect_false(any(startsWith(d$ruta, "datos/_recorridos/")))
+  expect_length(.tablero_paquete_leer(file.path(fx$carpeta, "tablero.json"))$recorridos, 0L)
+  # La entrega del recorrido r1 también hace la ida y vuelta, y la comparación de su escena viaja en su bloque,
+  # con las claves nuevas de la lista cerrada.
+  fr <- .th_recorrido()
+  expect_null(.th_verificar(fr, fr$html))
+  .th_identicas(.th_desarmar(fr), fr$carpeta)
+  dr <- .tablero_html_capturas(.th_texto(fr$html), .TABLERO_HTML_RE_DATO)
+  expect_true("datos/_recorridos/r1/escena~e1.json" %in% dr$ruta)
+  expect_identical(.tablero_paquete_leer(file.path(fr$carpeta, "indice.json"))$entrega,
+                   list(tipo = "recorrido", recorrido = "r1"))
+  esc <- .tablero_paquete_leer(file.path(fr$carpeta, "datos", "_recorridos", "r1", "escena~e1.json"))
   expect_true(all(c("categorias_de_comparar", "resultados") %in% names(esc)))
   expect_identical(esc$resultados[[1]][c("via", "parte")], list(via = "cruce", parte = NULL))
   # Cada imagen del índice en su bloque, con su data URI.
@@ -249,7 +263,8 @@ test_that("un correo y un DNI en el título del bloque tablero.json: E_TABLERO_P
 })
 
 test_that("la nota del expositor dentro del bloque tablero.json: E_TABLERO_PAQUETE_LISTA con clave nota", {
-  fx <- .th_base()
+  # La escena solo viaja en la entrega de su recorrido.
+  fx <- .th_recorrido()
   html <- .th_sabotear(fx, function(txt) .th_cambiar_bloque(txt, "tablero.json", .th_json(function(x) {
     x$recorridos[[1]]$pasos[[1]]$nota <- "Interno"
     x
@@ -373,12 +388,14 @@ test_that("de punta a punta: el HTML no trae la nota, la excluida, el nombre int
            list(id = "p_doc", base_datos = "docentes",
                 bloques = list(.th_bloque("b_doc", 0L, list(medida = "frecuencia", variables = list("p15_1")))))),
          recorridos = list(list(id = "r1", nombre = "Gerencia", pasos = list(.th_escena("b_est", nota = nota)))))
-  })
+  }, recorrido = "r1")   # la escena con la nota viaja en la entrega de su recorrido
   skip_if(is.null(excluida) || is.na(excluida), "acrconta_mazo sin una pregunta numérica para excluir")
   guardado <- .tablero_leer(session_get(fx$sid))
   expect_identical(guardado$recorridos[[1]]$pasos[[1]]$nota, nota)
   expect_true(length(unlist(guardado$excluidas)) > 0L)
   txt <- .th_texto(fx$html)
+  # El recorrido viaja (su nombre está), su nota no.
+  expect_true(grepl('"Gerencia"', txt, fixed = TRUE))
   expect_false(grepl(nota, txt, fixed = TRUE))
   expect_false(grepl(sprintf('"%s"', excluida), txt, fixed = TRUE))
   expect_false(grepl('"excluidas"', txt, fixed = TRUE))

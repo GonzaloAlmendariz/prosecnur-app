@@ -62,7 +62,7 @@ export default function PestanaWord() {
     <div className="pulso-f6-informe" data-audit-ready="graficos-word" data-qa-surface="graficos/f6-word" data-scope={scope}>
       <header className="pulso-f6-informe-barra">
         <p className="pulso-f6-informe-ayuda" role="note">
-          {paginasReales ? `A4, ${paginasReales} páginas en la última vista previa` : `A4, unas ${formatoConteo(paginas.length)} páginas`} y {nGraficos} {nGraficos === 1 ? "gráfico" : "gráficos"}
+          {paginasReales ? `A4, ${paginasReales} páginas en la última vista previa` : `A4, unas ${formatoConteo(paginas.length)} páginas`}{nGraficos === 0 ? " y sin gráficos" : ` y ${nGraficos} ${nGraficos === 1 ? "gráfico" : "gráficos"}`}
         </p>
         {/* W8: el Word real, con sus cifras. En el informe compartido el Word no sale. */}
         {!disponibilidad.motivoWord && <span className="pulso-f6-w-previa"><PreviaWord prepOk={!!sesion?.state?.analitica_prep_ok} /></span>}

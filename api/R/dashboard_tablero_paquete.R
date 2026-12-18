@@ -93,7 +93,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   # escalas confirmadas (dashboard_tablero_modelo_capas.R)
   "escalas", "confirmadas", "descartadas",
   # indice.json
-  "generado", "visor", "resumen", "filtros", "estados", "completos", "base_insuficiente",
+  "generado", "visor", "resumen", "entrega", "filtros", "estados", "completos", "base_insuficiente",
   "sin_publicar", "archivos", "ruta", "bytes", "peso_total_bytes", "carpetas", "recursos", "categorias",
   "archivo", "clase",
   # recursos del índice (dashboard_tablero_imagenes.R)
@@ -171,14 +171,8 @@ TABLERO_PAQUETE_CLAVES <- c(
 .TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES <- c(paletas = 3L, rotulos = 2L, formas = 1L, agrupaciones = 2L,
                                              escalas = 1L, territorio = 1L, origen = 1L)
 
-# Los recorridos que viajan con el tablero publicado: los que tienen `publicar` (ítem 14 del checklist de
-# 2026-11-26). Los demás, con sus escenas y sus gráficos propios, no entran al paquete ni a su resumen, y
-# siguen en la app para presentarlos. Se aplica antes de calcular nada, así que ni sus archivos de datos ni
-# la revisión de sus escenas cuentan para publicar.
-.tablero_documento_a_publicar <- function(documento) {
-  documento$recorridos <- Filter(function(r) !isFALSE(r$publicar), documento$recorridos %||% list())
-  documento
-}
+# Qué recorridos viajan (ninguno en el dashboard, uno en la entrega de un recorrido) lo decide
+# `.tablero_documento_a_publicar` (dashboard_tablero_paquete_entrega.R), antes de calcular nada.
 
 # Lo que el documento guarda y no viaja al paquete publicado: la nota del
 # expositor de cada escena (material interno del analista; el texto de una
@@ -977,9 +971,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #' siempre al final.
 #' @return El índice escrito (lista).
 #' @keywords internal
-.tablero_paquete_armar <- function(sid, destino, progreso = NULL) {
+.tablero_paquete_armar <- function(sid, destino, progreso = NULL, recorrido = NULL) {
   avanzar <- if (is.function(progreso)) progreso else function(...) invisible(NULL)
-  documento <- .tablero_documento_a_publicar(.tablero_leer(session_get(sid)))
+  documento <- .tablero_documento_a_publicar(.tablero_leer(session_get(sid)), recorrido)
   documento$identidad <- .tablero_identidad_con_encargo(documento$identidad, session_get(sid))   # dashboard_tablero_identidad.R
   if (!length(documento$paginas)) {
     .tablero_paquete_error(409, "E_TABLERO_PAQUETE_VACIO", "El tablero no tiene páginas: no hay nada que publicar.")
@@ -1130,6 +1124,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   )
   # Periodo de campo declarado del estudio; sin declarar no viaja (dashboard_tablero_paquete_campo.R).
   indice$resumen$campo <- .tablero_paquete_campo(session_get(sid, required = FALSE))
+  # Un recorrido publicado aparte se abre sin el tablero alrededor (dashboard_tablero_paquete_entrega.R).
+  indice$entrega <- .tablero_entrega_indice(recorrido)
   .tablero_paquete_json(indice, file.path(destino, "indice.json"))
   .tablero_paquete_escribir_js(destino, "indice.json")
 

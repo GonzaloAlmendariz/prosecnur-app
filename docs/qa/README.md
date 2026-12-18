@@ -467,3 +467,4 @@ una reparación esté implementada.
 - [Checklist: Material de campo en cinco etapas](checklist-material-cinco-etapas-2026-12-10.md): Preparación, Revisión, Salida a campo, Seguimiento y Cierre en todas las campañas (ADR 0161), con su estado.
 - [Checklist: extensión del campo en el reporte de avance de acreditación](checklist-extension-campo-acreditacion-2026-12-11.md): cierre previsto y extendido en gráficos, portada y Ritmo del campo, con su estado.
 - [Checklist: el envío de correo como unidad](checklist-correo-envio-como-unidad-2026-12-10.md): cada envío con su estado, a cuántos llega, lo que le falta y su embudo, con su estado.
+- [Checklist: pulido de la interfaz de Gráficos](checklist-graficos-pulido-ui-2026-12-17.md): hallazgos por tanda en las seis pestañas, paneles y diálogos de Gráficos, con su estado.

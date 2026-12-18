@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { ChevronLeft, ChevronRight, MousePointer2, RotateCcw } from "../../../../vendor/lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw } from "../../../../vendor/lucide-react";
 import { Escenario } from "../escenas/Escenario";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { useArmado } from "./armado";
@@ -24,7 +24,6 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { vecinaEnElGuion } from "./resumenDelRecorrido";
 
 export type EscenarioDeArmadoProps = {
-  alExplorar: () => void;
   /** Pasa a otra escena del guion (las flechas del pie). */
   alElegir: (id: string) => void;
 };
@@ -53,7 +52,7 @@ function useTitularLargo(marco: RefObject<HTMLDivElement | null>, paso: string) 
   }, [marco, paso]);
 }
 
-export function EscenarioDeArmado({ alExplorar, alElegir }: EscenarioDeArmadoProps) {
+export function EscenarioDeArmado({ alElegir }: EscenarioDeArmadoProps) {
   const a = useArmado();
   const c = useContextoDeRecorridos();
   const marco = useRef<HTMLDivElement | null>(null);
@@ -106,10 +105,6 @@ export function EscenarioDeArmado({ alExplorar, alElegir }: EscenarioDeArmadoPro
             >
               <RotateCcw size={14} aria-hidden="true" />
               <span className="tablero-arm-pie-rotulo">Ver la entrada</span>
-            </PulsoButton>
-            <PulsoButton variant="ghost" size="sm" aria-label="Explorar el tablero" onClick={alExplorar}>
-              <MousePointer2 size={14} aria-hidden="true" />
-              <span className="tablero-arm-pie-rotulo">Explorar el tablero</span>
             </PulsoButton>
           </span>
         </div>

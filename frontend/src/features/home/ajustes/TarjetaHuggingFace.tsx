@@ -92,7 +92,7 @@ export function TarjetaHuggingFace({
     <FichaDeCuenta
       icono={Cloud}
       titulo="Hugging Face"
-      paraQue="Publica los tableros del Dashboard como página web."
+      paraQue="Publica los tableros de Presentaciones como página web."
       estado={estadoDeHuggingFace(desktopAvailable, utiles.length, guardadas.length)}
       actual={seleccionada ? `Usando ${seleccionada.name || seleccionada.hf_username || "la clave guardada"}${seleccionada.masked_token ? `, clave ${seleccionada.masked_token}` : ""}. Publica en ${espacio}.` : null}
       conectada={utiles.length > 0}
