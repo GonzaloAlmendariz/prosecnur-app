@@ -113,6 +113,13 @@ describe("un clic que filtra pasa por el corte del bloque", () => {
     expect(r.notas).toEqual({});
   });
 
+  it("con varias opciones en otro filtro, el clic filtra solo por su categoría y lo dice", () => {
+    const lector = [{ variable: "E2_sex", codigo: "1" }, { variable: "E2_sex", codigo: "2" }];
+    const r = filtrosDeLaPagina(p, lector, filtra, ["m5_district", "E2_sex"], titulo, rotulo);
+    expect(r.porBloque).toEqual({ b: [distrito] });
+    expect(r.notas.b).toBe("b se filtra solo por Distrito: un filtro con varias opciones no se combina con otro.");
+  });
+
   it("una pregunta que no es filtro del tablero no se filtra, y el destino lo dice", () => {
     const r = filtrosDeLaPagina(p, [], filtra, ["E2_sex"], titulo, rotulo);
     expect(r.porBloque).toEqual({});
