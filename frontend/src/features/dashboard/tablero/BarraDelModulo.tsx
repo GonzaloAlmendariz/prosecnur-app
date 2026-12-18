@@ -80,7 +80,7 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
               props.identidad.alAbrir ? (
                 <button
                   type="button"
-                  className="tablero-barra-titulo is-editable is-enlace"
+                  className="tablero-barra-titulo is-editable tablero-barra-identidad"
                   aria-label={props.identidad.ayuda ? `${props.identidad.titulo}: ${props.identidad.ayuda}` : props.identidad.titulo}
                   title={props.identidad.ayuda}
                   onClick={props.identidad.alAbrir}

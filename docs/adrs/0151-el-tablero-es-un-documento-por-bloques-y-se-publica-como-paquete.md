@@ -604,3 +604,18 @@ checklist de la reforma.
   precarga del proyecto (`project_warmup.R`), el guardado del `.pulso` (`project_pulso.R`), la portada
   (`project_overview.R`) y la auditoría de referencia todavía lo llaman. Se retira en un paso propio, con esas
   dependencias resueltas.
+
+## Enmienda del 2026-12-17: Recorridos es una sección propia, conectada por puertas
+
+Decisión de Gonzalo (2026-12-17, "Sección propia dentro del Dashboard"; descartó volverla módulo propio y solo ordenar
+los puentes). Reemplaza, en lo que toca a la barra, lo que la auditoría del editor fijó en K1 y T7 ("Presentar" y
+"Grabar escena" en la barra de Diseño).
+
+- Recorridos sigue en `/tablero?seccion=recorridos` y en el mismo documento y paquete. Su barra dice "Recorridos" en
+  lugar del título del tablero, y la sección sin `pestana` abre su portada: la lista de recorridos del tablero.
+- Diseño y Recorridos se conectan por dos puertas simétricas, cada una un botón con menú en la barra: "Recorridos" en
+  Diseño (grabar la vista como escena, presentar, abrir un recorrido) y "Tablero" en Recorridos (ver la escena en
+  Diseño, explorar el tablero con su filtro, abrir una página). Las direcciones que cruzan salen de
+  `tablero/puentes/`.
+- El tablero publicado no cambia. Detalle: `docs/qa/checklist-recorridos-dashboard-integracion-2026-12-17.md`.
+
