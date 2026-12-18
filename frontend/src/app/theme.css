@@ -3401,15 +3401,9 @@ a { color: var(--pulso-primary); }
   border: 1px solid
     color-mix(in srgb, var(--command-bar-accent) var(--command-bar-accent-mix), var(--pulso-material-border));
   border-radius: var(--command-bar-radius);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 253, 0.84)),
-    var(--pulso-material-bg);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.025),
-    0 10px 28px rgba(15, 23, 42, 0.055);
-  backdrop-filter: blur(18px) saturate(1.08);
-  -webkit-backdrop-filter: blur(18px) saturate(1.08);
+  /* Una sola capa, como la cabecera y la barra de fases: superficie, borde y sombra de contacto. */
+  background: var(--pulso-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .pulso-context-bar > *,

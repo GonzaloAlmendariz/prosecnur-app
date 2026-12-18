@@ -53,7 +53,7 @@ describe("controles planos en las reglas compartidas", () => {
     expect(proyecta("box-shadow: none;")).toBe(false);
   });
 
-  test.each([".pulso-nav-cluster", ".pulso-phase-pillbar"])(
+  test.each([".pulso-nav-cluster", ".pulso-phase-pillbar", ".pulso-command-bar"])(
     "%s: una sola capa lisa, a lo sumo una sombra de contacto de 2 px",
     (selector) => {
       const c = cuerpo(tema, selector);

@@ -375,6 +375,15 @@
   border-bottom: 1px solid var(--pulso-border);
 }
 
+/* Tres grupos (crear, mover, eliminar): el separador aleja el borrado de los demás. */
+.pulso-f6-acciones-separador {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin-inline: var(--pulso-space-1);
+  background: var(--pulso-border);
+}
+
 .pulso-f6-acciones-rotulo {
   flex: 1;
   min-width: 0;

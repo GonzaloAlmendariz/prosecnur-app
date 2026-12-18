@@ -26,5 +26,30 @@ Medición: sonda en el DOM sobre 40 vistas de Formularios, Material de campo (co
 
 Fuera de este pedido, anotado:
 
-- `tb-opcion.is-activo` del Dashboard conserva su sombra: lo están rehaciendo los hilos del Dashboard y se les avisó.
+- `tb-opcion.is-activo` del Dashboard conserva una sombra de contacto de 1 px, la misma que el indicador del segmentado del kit: no es relieve.
 - El rail de pestañas mantiene su ficha con borde teñido en reposo (decisión previa: que cada destino se vea antes de tocarlo); sólo perdió el degradado y la sombra.
+
+## Segunda tanda: movimiento de los controles
+
+| # | Indicación | Dónde vive | Estado | Cómo se comprobó |
+|---|---|---|---|---|
+| 11 | Diálogos | `components/kit-dialog.css` | Hecho | Entra con resorte suave solo en `transform` (desde 0.97 y 8 px abajo) y el fondo se difumina al abrir. Capturas a velocidad 0.05. |
+| 12 | Interruptores | `components/kit-inputs.css` | Hecho | El pulgar se estira al presionar (1.18 en horizontal) hacia el lado al que va. |
+| 13 | Menús desplegables | `components/kit-inputs.css` | Hecho | El ítem elegido queda en semibold y su marca aparece con un pop corto. |
+| 14 | Pestañas | `app/theme.css` (indicador deslizante) | Hecho | El indicador viaja con resorte solo en posición; ancho y alto cambian sin rebote. Contrato `GlidingTabList`. |
+| 15 | Campos y foco | `app/theme.css`, `components/kit-inputs.css` | Hecho | El anillo de foco se asienta (transición de `outline-offset`). |
+| 16 | Peso de las fases | `app/theme.css` | Hecho | Procesamiento pasaba a 700 y los demás módulos 600; ahora 600 en todos (medido en el DOM). |
+
+## Tercera tanda: Gráficos y Dashboard
+
+Medición: sonda de superficies (degradado, sombra proyectada y desenfoque) sobre las 18 vistas de Gráficos y Dashboard del proyecto multiactor.
+
+| # | Indicación | Dónde vive | Estado | Cómo se comprobó |
+|---|---|---|---|---|
+| 17 | Barra de mando en una sola capa | `app/theme.css` (`.pulso-command-bar`, `.pulso-phase-pillbar`, `.pulso-processing-phase-bar`) | Hecho | Las 18 vistas tenían degradado, relieve, desenfoque y sombra de 10 px en la barra de mando y en la de fases; ahora superficie lisa con sombra de contacto de 1 px. |
+| 18 | Eliminar lámina separado | `features/graficos/laminas/AccionesLamina.tsx` | Hecho | Separadores entre crear, mover y eliminar en la barra de la lámina. |
+| 19 | Tarjetas dentro de panel | `components/cifras-en-tarjeta.css` | Hecho | Las cifras de Publicación (y las demás `pulso-cifra-tarjeta`) quedan con borde, sin sombra. |
+| 20 | Estado vacío | `components/states.css` | Hecho | El ícono del vacío pierde degradado y sombra. |
+| 21 | Que no vuelva | `components/controlesSinRelieve.contract.test.ts` | Hecho | Cubre barra de mando, barra de fases y la de Procesamiento. |
+
+Medido y sin cambio: los bloques del lienzo del Dashboard y las portadas de los recorridos conservan su sombra (son hojas sobre un lienzo); las tarjetas de recorrido ya tienen hover con borde del acento y flecha.
