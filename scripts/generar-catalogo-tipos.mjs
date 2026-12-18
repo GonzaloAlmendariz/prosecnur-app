@@ -68,7 +68,7 @@ export function generarCatalogo(c) {
     "/** Qué datos usa un tipo de gráfico (api/R/graficos_tipos_usa.R): los tipos de pregunta que acepta (el principal",
     " *  primero), cuántos públicos, si pide padrón y si abre por los grupos de otra variable. «cualquiera» = no pide un tipo",
     " *  de pregunta, y va solo en el arreglo. */",
-    'export type PreguntaQueUsa = "escala" | "opcion_unica" | "multiple" | "numerica" | "abierta" | "cualquiera";',
+    'export type PreguntaQueUsa = "escala" | "opcion_unica" | "multiple" | "orden" | "numerica" | "abierta" | "cualquiera";',
     'export type PublicosQueUsa = "uno" | "varios" | "uno_o_varios";',
     "export type UsaGrafico = { pregunta: PreguntaQueUsa[]; publicos: PublicosQueUsa; padron: boolean; cruce: boolean };",
     "",

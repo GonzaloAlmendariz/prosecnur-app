@@ -2,7 +2,7 @@
 //
 // Contrato: `api/R/router_graficos_inventario.R` y `.graficos_inventario()` (graficos_inventario.R).
 //   GET /api/graficos/resumenes/inventario?scope=
-//     -> {ok, bases: [{base, publico, n, preguntas: {escala, opcion_unica, multiple, numerica, abierta},
+//     -> {ok, bases: [{base, publico, n, preguntas: {escala, opcion_unica, multiple, orden, numerica, abierta},
 //                      padron: {declarado, valor, origen, motivo}}]}
 // El selector lo cruza con el `usa` de cada tipo (CATALOGO_GRAFICOS). Los tipos de pregunta no se solapan: «escala» es
 // el criterio del ADR 0135 (batería o declarada ordinal, cuatro o más opciones sustantivas) y «opcion_unica», el resto de
@@ -16,6 +16,8 @@ export type PreguntasDelPublico = {
   escala: number;
   opcion_unica: number;
   multiple: number;
+  /** Preguntas de ordenamiento (tipo `rank` del formulario). */
+  orden: number;
   numerica: number;
   abierta: number;
 };
@@ -87,6 +89,7 @@ export function normalizarInventario(raw: unknown): InventarioPublico[] {
         escala: comoConteo(p.escala),
         opcion_unica: comoConteo(p.opcion_unica),
         multiple: comoConteo(p.multiple),
+        orden: comoConteo(p.orden),
         numerica: comoConteo(p.numerica),
         abierta: comoConteo(p.abierta),
       },

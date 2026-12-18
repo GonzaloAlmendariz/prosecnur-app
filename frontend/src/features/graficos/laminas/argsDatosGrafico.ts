@@ -319,7 +319,16 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   corte: { rotulo: "Corte", excepto: ["p_dumbbell"] },
   corte_etiqueta: { rotulo: "Rótulo del corte" },
   // ADR 0134: la composición del resumen ejecutivo; el padrón sólo lo escribe el contraste con tabla de base.
-  estilo: { rotulo: "Estilo", ayuda: AYUDA_ESTILO, soloEn: ESTILO_RESUMEN },
+  // En el ranking de una pregunta de ordenamiento `estilo` es la lectura (graficador_ranking.R), no el del resumen.
+  estilo: {
+    rotulo: "Estilo", ayuda: AYUDA_ESTILO, soloEn: [...ESTILO_RESUMEN, "p_ranking"],
+    textosEn: { p_ranking: () => ({ rotulo: "Lectura", ayuda: undefined }) },
+  },
+  primeros: { rotulo: "Lugares que suman", placeholder: "1", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "primeros" },
+  mostrar_sin_ubicar: {
+    rotulo: "Quienes no la ubicaron", ayuda: "Cuando cada persona ordena sólo algunas opciones, la barra termina en gris con esa parte.",
+    soloEn: ["p_ranking"], cuando: (v) => v.estilo !== "promedio" && v.estilo !== "primeros",
+  },
   universos: {
     rotulo: "Padrón de cada grupo", ayuda: AYUDA_UNIVERSOS, placeholder: "Docentes: 123; Estudiantes: 327",
     // Gonzalo, 2026-11-10: la nota de la base lleva sólo los casos; el padrón sólo se lee en las columnas de la tabla.
@@ -380,7 +389,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     rotulo: "Máximo de categorías",
     ayuda: "Recorte sólo visual: no cambia el denominador.",
     placeholder: "Todas",
-    soloEn: ["p_lollipop"],
+    soloEn: ["p_lollipop", "p_ranking"],
   },
   agrupar_resto_en_otros: { rotulo: "Agrupar el resto en Otros", siActivo: undefined },
   // Formal de p_barras_agrupadas (e93c51d), p_pie y p_donut (reporte_plan_slides.R). En agrupadas sale con la agrupación

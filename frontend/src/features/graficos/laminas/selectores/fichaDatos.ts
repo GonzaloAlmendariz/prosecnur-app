@@ -17,6 +17,7 @@ export const ROTULO_PREGUNTA: Readonly<Record<PreguntaQueUsa, string>> = {
   escala: "Escala",
   opcion_unica: "Opción única",
   multiple: "Opción múltiple",
+  orden: "Ordenamiento",
   numerica: "Numérica",
   abierta: "Abierta",
   cualquiera: "Cualquier tipo",
@@ -27,6 +28,7 @@ const PREGUNTA_EN_FRASE: Readonly<Record<Exclude<PreguntaQueUsa, "cualquiera">, 
   escala: "de escala",
   opcion_unica: "de opción única",
   multiple: "de opción múltiple",
+  orden: "de ordenamiento",
   numerica: "numéricas",
   abierta: "abiertas",
 };
@@ -70,11 +72,11 @@ export type CruceConEstudio = {
   alcanza: boolean;
 };
 
-const TIPOS: readonly (keyof PreguntasDelPublico)[] = ["escala", "opcion_unica", "multiple", "numerica", "abierta"];
+const TIPOS: readonly (keyof PreguntasDelPublico)[] = ["escala", "opcion_unica", "multiple", "orden", "numerica", "abierta"];
 
 function preguntasQueUsa(p: PreguntasDelPublico, usa: readonly PreguntaQueUsa[]): number {
   const tipos = usa.includes("cualquiera") ? TIPOS : TIPOS.filter((t) => usa.includes(t));
-  return tipos.reduce((s, t) => s + p[t], 0);
+  return tipos.reduce((s, t) => s + (p[t] ?? 0), 0);
 }
 
 /** «de escala», «de escala o de opción múltiple»; con «cualquiera», nada (son «preguntas» a secas). */
