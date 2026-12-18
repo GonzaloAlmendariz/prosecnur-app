@@ -106,7 +106,7 @@
      y los títulos de las tarjetas de acción salían sin su peso). */
   --pulso-weight-regular: 400;
   --pulso-weight-semibold: 600;
-  --pulso-weight-bold: 700;
+  --pulso-weight-bold: 650;
   color: var(--pulso-text);
   background: var(--pulso-bg);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;

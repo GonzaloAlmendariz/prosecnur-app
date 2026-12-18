@@ -198,7 +198,7 @@
   padding-bottom: 3px;
   color: var(--pulso-brand-navy);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   border-bottom: 2px solid var(--pulso-brand-navy);
 }
 

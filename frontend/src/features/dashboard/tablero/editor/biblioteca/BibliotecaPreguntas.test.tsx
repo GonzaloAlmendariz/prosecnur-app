@@ -62,8 +62,8 @@ describe("añadir la sección entera", () => {
   it("añade a la página abierta las que faltan y después dice que están todas; la otra página no cambia", () => {
     pintar("p2");
     // Solo la sección con varias preguntas: con una, su fila ya hace lo mismo.
-    expect(botones().map((b) => b.textContent)).toEqual(["Añadir las 2 que faltan"]);
-    expect(botones()[0].getAttribute("aria-label")).toBe("Añadir las 2 que faltan, sección Datos generales");
+    expect(botones().map((b) => b.textContent)).toEqual(["Añadir 2 preguntas"]);
+    expect(botones()[0].getAttribute("aria-label")).toBe("Añadir 2 preguntas, sección Datos generales");
     act(() => botones()[0].click());
     const doc = useTableroStore.getState().documento!;
     expect(doc.paginas[1].bloques.map((b) => b.consulta?.variables[0])).toEqual(["q2", "q1", "q3"]);

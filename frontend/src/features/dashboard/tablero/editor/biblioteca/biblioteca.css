@@ -156,20 +156,30 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
 }
 
 /* --- Tarjeta de una pregunta ------------------------------------------------------ */
 
-/* Sin recuadro propio: la biblioteca ya es su marco. El cuerpo (tipo y marcas, enunciado y distribución) a la
-   izquierda y el asa a la derecha, centrada en el alto. Al pasar el puntero cambia el fondo, sin sombra ni salto;
-   el fondo sobresale del texto para que el texto quede alineado con la cabecera de la sección. */
+/* Cada pregunta en su tarjeta del kit (`TarjetaAccionable`, variante tarjeta: borde fino, superficie y radio de
+   tarjeta), para distinguirlas una de otra en listas largas. Al pasar el puntero el borde toma el acento del módulo,
+   sin sombra ni salto: en una lista densa el salto marea. */
 .tablero-bib-pregunta.pulso-tarjeta-accionable {
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
-  margin-inline: calc(-1 * var(--pulso-space-2));
-  padding: 6px var(--pulso-space-2) var(--pulso-space-2);
+  padding: 10px 10px 8px 12px;
+}
+
+@media (hover: hover) {
+  .tablero-bib-pregunta.pulso-tarjeta-accionable--tarjeta:not(.is-deshabilitada):has(.pulso-tarjeta-accionable__principal:hover) {
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+.tablero-bib-pregunta.pulso-tarjeta-accionable--tarjeta:not(.is-deshabilitada):has(.pulso-tarjeta-accionable__principal:active) {
+  transform: none;
 }
 
 .tablero-bib-pregunta-cuerpo {
@@ -180,12 +190,32 @@
   min-width: 0;
 }
 
+/* Pie de propiedades de la tarjeta, separado del cuerpo por un filete: en la primera línea lo que la pregunta es
+   (tipo y gráfico, nivel, recodificada) y en la segunda su estado en el tablero, en etiquetas chicas. */
+.tablero-bib-pregunta-pie {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 5px;
+  padding-top: 7px;
+  border-top: 1px solid var(--pulso-border);
+  min-width: 0;
+}
+
 .tablero-bib-pregunta-marcas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px var(--pulso-space-3);
   min-width: 0;
+}
+
+.tablero-bib-pregunta-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }
 
 /* El tipo de la pregunta: su ícono y una línea fina de texto con el color de su tipo, sin relleno. Celeste una
@@ -225,12 +255,20 @@
   white-space: nowrap;
 }
 
+.tablero-bib-filtro,
+.tablero-bib-enpagina {
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
 .tablero-bib-filtro {
   color: var(--module-accent, var(--pulso-primary));
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
 }
 
 .tablero-bib-enpagina {
-  color: var(--pulso-text-faint);
+  color: var(--pulso-text-soft);
+  background: var(--pulso-surface-2);
 }
 
 /* La tarjeta se arrastra al lienzo o a una casilla del panel: toda ella lleva la mano. */
@@ -251,6 +289,15 @@
 }
 
 /* Un enunciado largo ocupa hasta tres renglones y queda entero en `title`. */
+/* El nombre de la pregunta manda en la tarjeta (18 dic 2026): va primero, en el cuerpo (13/500) y con el color del
+   texto; debajo el enunciado y la distribución, y al pie las propiedades. */
+.tablero-accion.tablero-bib-pregunta-accion .tablero-bib-pregunta-rot {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.3;
+}
+
 .tablero-bib-pregunta-rot {
   overflow-wrap: break-word;
   display: -webkit-box;

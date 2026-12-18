@@ -203,9 +203,10 @@
   padding-top: var(--pulso-space-2);
   padding-bottom: var(--pulso-space-2);
   background: var(--pulso-surface-2);
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
+  /* Cabecera de tabla con el rol antetítulo (11/600), como la tabla del kit (18 dic 2026). */
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   overflow-wrap: normal;
   white-space: nowrap;
 }

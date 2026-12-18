@@ -107,3 +107,10 @@ test('marca "sorteo" en texto visible, no en identificadores', () => {
   assert.deepEqual(reglas('Aulas.tsx', '<span>186 cursos-horario sorteados</span>'), ['sorteo'])
   assert.deepEqual(reglas('modelo.ts', 'const sorteo = calcularSorteo(marco, "semilla")'), [])
 })
+
+test('un rótulo "las que faltan" se marca; el número con su objeto no', () => {
+  assert.deepEqual(reglas('modelo.ts', 'const r = `Añadir las ${n} que faltan`'), ['las-que-faltan'])
+  assert.deepEqual(reglas('modelo.ts', 'const r = "Añadir la que falta"'), ['las-que-faltan'])
+  assert.deepEqual(reglas('modelo.ts', 'const r = `Añadir ${n} preguntas`'), [])
+  assert.deepEqual(reglas('modelo.ts', '// añade de una vez las que faltan'), [])
+})

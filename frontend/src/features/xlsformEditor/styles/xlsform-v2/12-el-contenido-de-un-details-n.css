@@ -105,7 +105,7 @@
 .pulso-focus-select-data-guide-grid strong {
   color: #253149;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
 }
 

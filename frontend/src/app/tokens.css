@@ -300,13 +300,13 @@
    * 44 valores distintos repartidos en ~4.800 declaraciones (570, 580, 770,
    * 910, 940 con un puñado de usos cada uno), lo que hacía que dos elementos
    * del mismo rango se vieran distinto según el archivo que los definía.
-   * Cualquier peso nuevo usa uno de estos tokens; no se escriben literales. */
+   * Cualquier peso nuevo usa uno de estos tokens (tope 740: ver tipografia.css). */
   --pulso-weight-regular: 400;
   --pulso-weight-medium: 500;
   --pulso-weight-semibold: 600;
-  --pulso-weight-bold: 700;
-  --pulso-weight-heavy: 800;
-  --pulso-weight-black: 900;
+  --pulso-weight-bold: 650;
+  --pulso-weight-heavy: 700;
+  --pulso-weight-black: 740;
   /* Peso de trabajo de controles del kit: Medium (500); la jerarquía se hace
    * con tamaño y color, no con bold. Windows compensa vía data-platform
    * porque Segoe UI renderiza Medium más liviano que SF Pro. */

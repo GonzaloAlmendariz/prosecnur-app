@@ -1,7 +1,7 @@
 /**
  * Una pregunta de la biblioteca (prototipo aprobado, `editor.js`, `listaVariables`): su tipo en un ícono y una línea
  * fina de texto con el color de su tipo (tokens `--tipo-*`, sin píldora rellena), la marca de filtro del tablero, el
- * enunciado y la distribución de sus respuestas. Sin recuadro propio: la biblioteca ya es su marco.
+ * enunciado y la distribución de sus respuestas, cada pregunta en su tarjeta con borde.
  *
  * La tarjeta entera es el control: un clic o Enter añade el bloque de la pregunta al final de la página, y
  * arrastrada va al lienzo o a una casilla del inspector. El asa de la derecha es solo la señal de que se arrastra.
@@ -95,7 +95,7 @@ function TarjetaDePreguntaSinMemo({
   return (
     <TarjetaAccionable
       as="li"
-      variante="fila"
+      variante="tarjeta"
       className={`tablero-bib-pregunta${arrastre.arrastrando ? " is-arrastrando" : ""}`}
       data-tipo={v.tipo}
       data-variable={v.variable}
@@ -106,48 +106,6 @@ function TarjetaDePreguntaSinMemo({
       data-qa-geometry-member
     >
       <span className="tablero-bib-pregunta-cuerpo">
-      {/* Lo dice el botón en su descripción: las marcas son para quien ve. */}
-      <span className="tablero-bib-pregunta-marcas" aria-hidden="true">
-        <span className="tablero-bib-tipo" data-tono={TONO_DEL_TIPO[v.tipo]}>
-          <IconoDeTipo tipo={v.tipo} />
-          {NOMBRE_DE_PREGUNTA[v.tipo]}
-        </span>
-        {grafico ? (
-          <span className="tablero-bib-grafico">
-            <ArrowRight size={10} aria-hidden="true" />
-            {grafico}
-          </span>
-        ) : null}
-        {nivel ? (
-          <span className="tablero-bib-territorial">
-            <MapPin size={11} aria-hidden="true" />
-            {NOMBRE_DEL_NIVEL[nivel]}
-          </span>
-        ) : null}
-        {recodificada ? (
-          <span className="tablero-bib-recodificada">
-            <Shuffle size={11} aria-hidden="true" />
-            Recodificada
-          </span>
-        ) : null}
-        {filtro ? (
-          <span className="tablero-bib-filtro">
-            <Filter size={11} aria-hidden="true" />
-            Filtro
-          </span>
-        ) : null}
-        {enLaPagina ? (
-          <span className="tablero-bib-enpagina">
-            <Check size={11} aria-hidden="true" />
-            En la página
-          </span>
-        ) : enOtraPagina ? (
-          <span className="tablero-bib-enpagina" title={`En ${enOtraPagina}`}>
-            <Check size={11} aria-hidden="true" />
-            En el tablero
-          </span>
-        ) : null}
-      </span>
       <AccionPrincipal
         ref={arrastre.ref}
         {...arrastre.listeners}
@@ -164,6 +122,55 @@ function TarjetaDePreguntaSinMemo({
       ) : null}
       <MiniDistribucion tipo={v.tipo} leida={leida} colorDe={colorDe} className="tablero-bib-pregunta-dist" />
       {nivel && alMapa ? <AccionDeMapa accion={declarada ? "anadir" : "armar"} rotulo={rotulo} alElegir={() => alMapa(v, nivel, declarada)} /> : null}
+      {/* Pie de propiedades: a la izquierda lo que la pregunta es (tipo, gráfico, nivel, recodificada) y a la derecha
+          su estado en el tablero (filtro, en la página). Lo dice el botón en su descripción: las marcas son para quien ve. */}
+      <span className="tablero-bib-pregunta-pie" aria-hidden="true">
+        <span className="tablero-bib-pregunta-marcas">
+          <span className="tablero-bib-tipo" data-tono={TONO_DEL_TIPO[v.tipo]}>
+            <IconoDeTipo tipo={v.tipo} />
+            {NOMBRE_DE_PREGUNTA[v.tipo]}
+          </span>
+          {grafico ? (
+            <span className="tablero-bib-grafico">
+              <ArrowRight size={10} aria-hidden="true" />
+              {grafico}
+            </span>
+          ) : null}
+          {nivel ? (
+            <span className="tablero-bib-territorial">
+              <MapPin size={11} aria-hidden="true" />
+              {NOMBRE_DEL_NIVEL[nivel]}
+            </span>
+          ) : null}
+          {recodificada ? (
+            <span className="tablero-bib-recodificada">
+              <Shuffle size={11} aria-hidden="true" />
+              Recodificada
+            </span>
+          ) : null}
+        </span>
+        {filtro || enLaPagina || enOtraPagina ? (
+          <span className="tablero-bib-pregunta-estado">
+            {filtro ? (
+              <span className="tablero-bib-filtro">
+                <Filter size={11} aria-hidden="true" />
+                Filtro
+              </span>
+            ) : null}
+            {enLaPagina ? (
+              <span className="tablero-bib-enpagina">
+                <Check size={11} aria-hidden="true" />
+                En la página
+              </span>
+            ) : enOtraPagina ? (
+              <span className="tablero-bib-enpagina" title={`En ${enOtraPagina}`}>
+                <Check size={11} aria-hidden="true" />
+                En el tablero
+              </span>
+            ) : null}
+          </span>
+        ) : null}
+      </span>
       </span>
       <span className="tablero-bib-asa" aria-hidden="true">
         <GripVertical size={14} />

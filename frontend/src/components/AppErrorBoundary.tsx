@@ -101,7 +101,7 @@ export class AppErrorBoundary extends Component<Props, State> {
         <div style={{ maxWidth: 880, width: "100%" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
             <AlertTriangle size={28} color="#b91c1c" />
-            <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>
+            <h1 style={{ fontSize: 22, fontWeight: "var(--pulso-weight-heavy)", margin: 0 }}>
               La aplicación se detuvo por un error
             </h1>
           </div>

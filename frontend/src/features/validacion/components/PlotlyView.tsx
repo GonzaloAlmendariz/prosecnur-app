@@ -399,7 +399,7 @@ function NativeBarChart({
                 minWidth: 30,
                 textAlign: "right",
                 fontSize: "var(--pulso-type-subtitle-size)",
-                fontWeight: 800,
+                fontWeight: "var(--pulso-weight-heavy)",
                 color: "var(--pulso-primary)",
                 fontVariantNumeric: "tabular-nums",
               }}
@@ -470,7 +470,7 @@ function NativeHeatmap({ summary }: { summary: NativeHeatmapSummary }) {
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
               fontSize: "var(--pulso-type-caption-size)",
-              fontWeight: 800,
+              fontWeight: "var(--pulso-weight-heavy)",
               color: "var(--pulso-text)",
             }}
           >
@@ -525,7 +525,7 @@ function NativeHeatmap({ summary }: { summary: NativeHeatmapSummary }) {
                     style={{
                       fontSize: value > 0 ? "var(--pulso-type-title-size)" : "var(--pulso-type-subtitle-size)",
                       lineHeight: 1,
-                      fontWeight: 800,
+                      fontWeight: "var(--pulso-weight-heavy)",
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
@@ -618,7 +618,7 @@ function ChartHeader({
         <span
           style={{
             fontSize: "var(--pulso-type-micro-size)",
-            fontWeight: 800,
+            fontWeight: "var(--pulso-weight-heavy)",
             textTransform: "uppercase",
             letterSpacing: 0.6,
             color: "var(--pulso-primary)",
@@ -632,7 +632,7 @@ function ChartHeader({
         <div
           style={{
             fontSize: "var(--pulso-type-title-size)",
-            fontWeight: 800,
+            fontWeight: "var(--pulso-weight-heavy)",
             lineHeight: 1.25,
             color: "var(--pulso-text)",
             letterSpacing: -0.2,
@@ -736,7 +736,7 @@ function ChartFooter({
         <div
           style={{
             fontSize: "var(--pulso-type-micro-size)",
-            fontWeight: 800,
+            fontWeight: "var(--pulso-weight-heavy)",
             textTransform: "uppercase",
             letterSpacing: 0.5,
             color: actionable ? "var(--pulso-primary)" : "var(--pulso-text-soft)",
@@ -773,7 +773,7 @@ function EmptyChartHint({ hint }: { hint: string }) {
         <div
           style={{
             fontSize: "var(--pulso-type-micro-size)",
-            fontWeight: 800,
+            fontWeight: "var(--pulso-weight-heavy)",
             textTransform: "uppercase",
             letterSpacing: 0.6,
             color: "var(--pulso-text-soft)",

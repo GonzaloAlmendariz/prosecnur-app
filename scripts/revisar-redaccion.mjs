@@ -49,6 +49,8 @@ export const REGLAS = [
   // Gonzalo, 2026-12-03, sobre "Así se lee la lógica" y "13 instrucciones, tal como irán al papel": "redacción AI
   // slop en presentación y en módulo". Un rótulo "Cómo se …" es la paráfrasis de lo que hace; "tal como irá…" es relleno.
   { id: 'rotulo-como-se', patron: /["'`>]\s*C[oó]mo se [a-záéíóúñ]+(?: [a-záéíóúñ]+){0,6}\s*["'`<.]/u, soloCadenas: true, mensaje: 'Rótulo "Cómo se …": nombrar el objeto con un sustantivo, por ejemplo "Formato de la lógica".' },
+  // Gonzalo, 2026-12-18: "Añadir las 23 que faltan" es AI slop. Se nombra el objeto con su número: "Añadir 23 preguntas".
+  { id: 'las-que-faltan', patron: /["'`>][^"'`<>]*\b(?:l[ao]s? (?:\$\{[^}]+\} |\d+ )?que faltan?)\b/iu, soloCadenas: true, mensaje: 'Rótulo "las que faltan": nombrar el objeto con su número, por ejemplo "Añadir 23 preguntas".' },
   { id: 'tal-como-ira', patron: /\btal como (?:ir[aá]n?|quedar[aá]n?|se ver[aá]n?|saldr[aá]n?)\b/iu, soloCadenas: true, mensaje: 'Relleno "tal como irá …": decir el dato y nada más.' },
   { id: 'cliche', patron: /\bno es (?:solo |sólo )?(?:un|una|el|la) [^.,;]{3,40}[,;:] (?:es|sino)\b/iu, mensaje: 'Fórmula "no es X, es Y".' },
   { id: 'plataforma-supuesta', patron: /\b(?:reportad[oa]s?|registrad[oa]s?) en Kobo\b/iu, soloCadenas: true, mensaje: 'No suponer la plataforma: "plataforma" o "reportado en campo".' },
