@@ -17,12 +17,13 @@
 import { CATALOGO } from "./catalogo";
 import { colorGuardado, esColorLibre } from "./paletas";
 import { leerFormato } from "./formatoBloque";
+import { altoHastaElVecino } from "./alargarHastaElVecino";
 import { ordenDeLectura } from "./rejilla";
 import type { Bloque, Pagina, Tablero, TipoBloque } from "./tipos";
 
 export type NivelDePractica = "aviso" | "consejo";
 
-export const REGLAS_DE_PRACTICA = ["pagina_vacia", "densidad", "apertura", "sin_valores", "decimales", "titulo_repetido", "sin_ficha", "filtros"] as const;
+export const REGLAS_DE_PRACTICA = ["pagina_vacia", "densidad", "apertura", "sin_valores", "decimales", "titulo_repetido", "hueco", "sin_ficha", "filtros"] as const;
 export type ReglaDePractica = (typeof REGLAS_DE_PRACTICA)[number];
 
 export type Practica = {
@@ -147,6 +148,21 @@ function titulosRepetidos(p: Pagina, ctx: ContextoDePracticas): Practica[] {
   return out;
 }
 
+/** Un bloque más bajo que el vecino de su franja deja un espacio en blanco debajo (`alargarHastaElVecino.ts`). */
+function huecos(p: Pagina, ctx: ContextoDePracticas): Practica[] {
+  return ordenDeLectura(p.bloques).flatMap((b) => {
+    const alto = altoHastaElVecino(p.bloques, b.id);
+    if (alto === null) return [];
+    return [{
+      regla: "hueco" as const,
+      nivel: "consejo" as const,
+      texto: `"${ctx.titulo(b, p)}" es más bajo que el bloque de al lado y deja un espacio en blanco debajo. En Posición y tamaño se alarga a ${alto} filas.`,
+      paginaId: p.id,
+      bloqueId: b.id,
+    }];
+  });
+}
+
 function sinFicha(t: Tablero): Practica[] {
   const bloques = t.paginas.flatMap((p) => p.bloques);
   if (!bloques.some(esGrafico) || bloques.some((b) => b.tipo === "ficha_tecnica")) return [];
@@ -178,7 +194,7 @@ function filtros(t: Tablero): Practica[] {
 export function revisarBuenasPracticas(tablero: Tablero, ctx: ContextoDePracticas): Practica[] {
   const delTablero = [...sinFicha(tablero), ...filtros(tablero), ...apertura(tablero)];
   const porPagina = tablero.paginas.flatMap((p) => {
-    const todas = [...paginaVacia(p), ...sinValores(p, ctx), ...densidad(p), ...decimales(p), ...titulosRepetidos(p, ctx)];
+    const todas = [...paginaVacia(p), ...sinValores(p, ctx), ...densidad(p), ...decimales(p), ...titulosRepetidos(p, ctx), ...huecos(p, ctx)];
     return [...todas.filter((x) => x.nivel === "aviso"), ...todas.filter((x) => x.nivel === "consejo")];
   });
   return [...delTablero, ...porPagina];

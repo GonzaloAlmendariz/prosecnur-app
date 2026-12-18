@@ -210,18 +210,28 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
 
 # Ubica los bloques en filas de 12 columnas, en orden de lectura: cada bloque
 # sigue al anterior y salta de fila cuando no cabe. Los bloques llegan con
-# `posicion$ancho` y `posicion$alto`.
+# `posicion$ancho` y `posicion$alto`. Al cerrar una fila, sus bloques toman el
+# alto del más largo: uno más bajo dejaría un espacio en blanco debajo
+# (sugerencia "hueco", `modelo/alargarHastaElVecino.ts`; Gonzalo, 2026-12-18).
 .tablero_plantilla_empacar <- function(bloques) {
-  col <- 0L; fila <- 0L; alto_fila <- 0L
+  col <- 0L; fila <- 0L; alto_fila <- 0L; en_fila <- integer()
+  igualar <- function(bs, idx, alto) {
+    for (j in idx) bs[[j]]$posicion$alto <- as.integer(alto)
+    bs
+  }
   for (i in seq_along(bloques)) {
     p <- bloques[[i]]$posicion
-    if (col + p$ancho > TABLERO_COLUMNAS) { col <- 0L; fila <- fila + alto_fila; alto_fila <- 0L }
+    if (col + p$ancho > TABLERO_COLUMNAS) {
+      bloques <- igualar(bloques, en_fila, alto_fila)
+      col <- 0L; fila <- fila + alto_fila; alto_fila <- 0L; en_fila <- integer()
+    }
     bloques[[i]]$posicion <- list(col = as.integer(col), fila = as.integer(fila),
                                   ancho = as.integer(p$ancho), alto = as.integer(p$alto))
     col <- col + p$ancho
     alto_fila <- max(alto_fila, p$alto)
+    en_fila <- c(en_fila, i)
   }
-  bloques
+  igualar(bloques, en_fila, alto_fila)
 }
 
 # Identificador estable de página desde el nombre del grupo del instrumento:

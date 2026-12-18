@@ -100,7 +100,7 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
         {partes.topTwoBox ? <TopTwoBoxDelBloque bloque={bloque} tablero={tablero} /> : null}
         {partes.color ? <FormatoCondicional bloque={bloque} /> : null}
         {partes.paleta ? <PaletaDelBloque bloque={bloque} tablero={tablero} /> : null}
-        {partes.posicion ? <PosicionYTamano bloque={bloque} /> : null}
+        {partes.posicion ? <PosicionYTamano bloque={bloque} vecinos={tablero.paginas.find((pg) => pg.bloques.some((b) => b.id === bloque.id))?.bloques ?? []} /> : null}
         {ninguna ? <p className="tablero-insp-nota tablero-insp-sin-ajustes">Ningún ajuste coincide con la búsqueda.</p> : null}
       </BusquedaDeAjuste.Provider>
     </div>
