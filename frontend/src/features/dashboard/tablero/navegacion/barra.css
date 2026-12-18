@@ -182,3 +182,9 @@
     animation: none;
   }
 }
+
+/* En Recorridos el nombre de la sección lleva a su portada: se ve como el título editable, con mano en vez de cursor
+ * de texto y el ícono de la lista en lugar del lápiz (integración sin fusión, 2026-12-17). */
+.tablero-barra-titulo.is-enlace {
+  cursor: pointer;
+}

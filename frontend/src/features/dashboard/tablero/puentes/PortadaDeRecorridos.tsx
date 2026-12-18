@@ -12,7 +12,7 @@ import { useMemo } from "react";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
-import { ArrowRight, FilePlus2, LayoutTemplate, Lock, Package, Play, Presentation } from "../../../../vendor/lucide-react";
+import { ArrowRight, FilePlus2, LayoutTemplate, Lock, Package, Play, Plus, Presentation } from "../../../../vendor/lucide-react";
 import { escenasDelRecorrido } from "../escenas/entradas";
 import type { Recorrido, Tablero } from "../modelo/tipos";
 import { LaminaConCifras } from "../recorridos/LaminaConCifras";
@@ -70,21 +70,27 @@ export type PortadaDeRecorridosProps = {
 export function PortadaDeRecorridos({ tablero, alArmar, alPresentar, alNuevo }: PortadaDeRecorridosProps) {
   const n = tablero.recorridos.length;
   return (
-    <Panel
-      className="tablero-portada-recs"
-      title="Recorridos del tablero"
-      eyebrow={`${n} ${n === 1 ? "recorrido" : "recorridos"}`}
-      actions={(
-        <PulsoButton variant="secondary" size="sm" onClick={alNuevo}>
-          <FilePlus2 size={15} aria-hidden="true" />
-          Recorrido nuevo
-        </PulsoButton>
-      )}
-    >
+    <Panel className="tablero-portada-recs" title={`Recorridos del tablero (${n})`}>
       <ul className="tablero-portada-recs-lista" data-qa-geometry-group="tablero/recorridos-portada" data-qa-geometry-contract="equal" data-qa-geometry-capacity="owned">
         {tablero.recorridos.map((r) => (
           <TarjetaDeRecorrido key={r.id} tablero={tablero} recorrido={r} alArmar={() => alArmar(r.id)} alPresentar={() => alPresentar(r.id)} />
         ))}
+        {/* Junto a los recorridos y del mismo tamaño, como en la galería de recorridos listos. */}
+        <TarjetaAccionable as="li" className="tablero-portada-rec tablero-portada-rec--nuevo" data-qa-geometry-member>
+          <span className="tablero-portada-rec-vista" aria-hidden="true">
+            <span className="tablero-portada-rec-vacia">
+              <Plus size={22} />
+            </span>
+          </span>
+          <span className="tablero-portada-rec-pie">
+            <span className="tablero-portada-rec-nombre">
+              <FilePlus2 size={16} aria-hidden="true" />
+              <AccionPrincipal onClick={alNuevo}>Recorrido nuevo</AccionPrincipal>
+              <ArrowRight className="tablero-portada-rec-flecha" size={16} aria-hidden="true" />
+            </span>
+            <span className="tablero-portada-rec-dato">Desde un recorrido listo o en blanco</span>
+          </span>
+        </TarjetaAccionable>
       </ul>
     </Panel>
   );

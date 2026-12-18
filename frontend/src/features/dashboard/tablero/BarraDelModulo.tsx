@@ -5,7 +5,7 @@ import type { ModuleCommandBarElement } from "../../../components/PageFrame";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { IconDashboard } from "../../../lib/icons";
 import { nombreDeAtajo } from "../../../lib/teclado";
-import { Check, CircleAlert, PencilLine, Presentation, Redo2, RefreshCw, TriangleAlert, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
+import { Check, CircleAlert, LayoutGrid, PencilLine, Presentation, Redo2, RefreshCw, TriangleAlert, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
 import type { ClaveDelEstado, EstadoEnLaBarra } from "./navegacion/estadoDeGuardado";
 import { SeccionesDelTablero } from "./navegacion/SeccionesDelTablero";
 import { TituloDelTablero } from "./navegacion/TituloDelTablero";
@@ -78,11 +78,18 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
           <span className="tablero-barra-textos">
             {props.identidad ? (
               props.identidad.alAbrir ? (
-                <PulsoButton variant="ghost" size="sm" nav className="tablero-barra-titulo tablero-barra-identidad" ayuda={props.identidad.ayuda} onClick={props.identidad.alAbrir}>
-                  {props.identidad.titulo}
-                </PulsoButton>
+                <button
+                  type="button"
+                  className="tablero-barra-titulo is-editable is-enlace"
+                  aria-label={props.identidad.ayuda ? `${props.identidad.titulo}: ${props.identidad.ayuda}` : props.identidad.titulo}
+                  title={props.identidad.ayuda}
+                  onClick={props.identidad.alAbrir}
+                >
+                  <span className="tablero-barra-titulo-texto">{props.identidad.titulo}</span>
+                  <LayoutGrid size={12} aria-hidden="true" className="tablero-barra-titulo-lapiz" />
+                </button>
               ) : (
-                <span className="tablero-barra-titulo tablero-barra-identidad">{props.identidad.titulo}</span>
+                <span className="tablero-barra-titulo">{props.identidad.titulo}</span>
               )
             ) : props.titulo === null ? (
               <span className="tablero-barra-titulo">Nuevo tablero</span>

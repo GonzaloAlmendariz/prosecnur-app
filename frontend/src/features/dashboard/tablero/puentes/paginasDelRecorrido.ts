@@ -11,6 +11,8 @@ import type { Pagina, Paso, Recorrido, Tablero } from "../modelo/tipos";
 
 /** La página que encuadra la escena, o `null` si no encuadra ninguna. */
 export function paginaDeLaEscena(t: Pick<Tablero, "paginas">, p: Paso): Pagina | null {
+  // Una escena de clase (portada, separador, cierre, texto) no encuadra páginas, aunque guarde una: como en su panel.
+  if (p.escena && p.escena.clase !== null) return null;
   const e = p.escena?.encuadre;
   if (e) {
     const porId = e.pagina ? t.paginas.find((x) => x.id === e.pagina) : undefined;
