@@ -79,10 +79,9 @@
   color: var(--pulso-fmt-banda-tinta);
 }
 
-/* La franja de Filtros toma el marco del formato: con filete donde la tarjeta no se separa del fondo por color. */
-:is([data-tb-formato="informe"], [data-tb-formato="paneles"], [data-tb-formato="noche"]) .tb-panel-filtros-disparador { border-color: var(--tb-borde); border-radius: 6px; box-shadow: none; }
-:is([data-tb-formato="editorial"], [data-tb-formato="minimo"]) .tb-panel-filtros-disparador { border-color: var(--tb-borde); border-radius: 0; box-shadow: none; background: transparent; }
-[data-tb-formato="editorial"] .tb-panel-filtros-disparador { border-width: 3px 0 0; border-color: var(--tb-texto); }
+/* La barra de filtros del lector (`vista/BarraFiltros.tsx`) ya toma fondo y filete del formato por `--tb-*`; el
+   editorial le pone la línea fuerte de sus bloques. */
+[data-tb-formato="editorial"] .tb-filtros { border-bottom: 2px solid var(--tb-texto); }
 
 /* Informe institucional: el de los informes de acreditación. Tarjetas con filete y esquinas casi rectas, títulos de
    bloque en azul marino, secciones en mayúsculas con el coral del estándar y la pestaña activa subrayada en coral. */
