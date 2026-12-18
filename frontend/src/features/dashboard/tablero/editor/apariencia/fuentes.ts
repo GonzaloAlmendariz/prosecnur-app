@@ -1,14 +1,24 @@
 /**
- * Avisos de buenas prácticas sobre la apariencia elegida. Los define el frente de buenas prácticas
- * (`modelo/buenasPracticas.ts`, `avisosDeApariencia`); al unirse se importan aquí, en este archivo solo.
+ * Avisos de buenas prácticas sobre la apariencia elegida. Las reglas las define el frente de buenas prácticas
+ * (`modelo/buenasPracticasTablero.ts`, `avisosDeApariencia`); aquí solo se les da el nombre de cada opción.
  */
 
+import { avisosDeApariencia as reglas, type AvisoDeApariencia } from "../../modelo/buenasPracticasTablero";
 import type { FuenteDelTablero, Tablero } from "../../modelo/tipos";
 
-/** Aviso o consejo de buenas prácticas sobre la apariencia elegida. */
-export type AvisoDeApariencia = { nivel: "aviso" | "consejo"; texto: string };
+export type { AvisoDeApariencia };
 
-/** Hoy no hay reglas: llegan con `modelo/buenasPracticas.ts`. */
-export function avisosDeApariencia(_tablero: Tablero, _fuente: FuenteDelTablero | null): AvisoDeApariencia[] {
-  return [];
+/** Rótulo de cada opción por lista (`{lista: {codigo: rótulo}}`), sacado de las variables de la fuente. */
+export function rotulosDeListas(fuente: FuenteDelTablero | null): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  for (const v of fuente?.variables ?? []) {
+    if (!v.lista) continue;
+    const lista = (out[v.lista] ??= {});
+    for (const o of v.opciones) lista[o.codigo] ??= o.etiqueta;
+  }
+  return out;
+}
+
+export function avisosDeApariencia(tablero: Tablero, fuente: FuenteDelTablero | null): AvisoDeApariencia[] {
+  return reglas(tablero, rotulosDeListas(fuente));
 }
