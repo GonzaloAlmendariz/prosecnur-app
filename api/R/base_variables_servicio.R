@@ -34,6 +34,10 @@
   }
   inst <- reporte_instrumento(path = xls_path)
   data <- normalize_data_for_xlsform(.analitica_read_data_file(pair$data), inst)
+  # Las columnas anexadas desde otro archivo (carga_columnas_anexadas.R) son
+  # columnas de la base fuera del formulario: sin unirlas aquí, anexar decía
+  # que quedaban "Por incorporar" y la lista de variables no las mostraba.
+  data <- .base_columnas_anexadas_unir(data, meta)
   list(inst = inst, data = data, xls_path = xls_path)
 }
 
