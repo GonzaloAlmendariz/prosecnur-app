@@ -36,7 +36,9 @@ import { rotuloCorto } from "../modelo/rotulos";
 import type { Pagina } from "../modelo/tipos";
 import { useAnchoDelTablero } from "../navegacion/useAnchoDelTablero";
 import { useAlcanceTablero } from "../navegacion/useAlcanceTablero";
-import { filtroParaExplorar } from "./explorar";
+import { explorarDesdeLaEscena } from "../puentes/desdeLaEscena";
+import { esPortadaDeRecorridos } from "../puentes/direcciones";
+import { PortadaDeRecorridos } from "../puentes/PortadaDeRecorridos";
 import { LecturaPorLaminas } from "../vista/LecturaPorLaminas";
 import { Presentacion } from "../vista/Presentacion";
 import { BarraDelRecorrido } from "../envoltura/BarraDelRecorrido";
@@ -150,11 +152,13 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     return () => window.removeEventListener("pulso:session-changed", alCambiar);
   }, []);
   const enListos = !!documento && documento.paginas.length > 0 && (enNuevo || !documento.recorridos.length);
+  // Sin recorrido en la dirección, la sección abre su portada (integración sin fusión, `puentes/`).
+  const enPortada = esPortadaDeRecorridos(documento, pestana, presentando) && !enLectura;
   // Cmd o Ctrl Z en la vista de armado; no mientras se presenta ni en la lectura.
   useDeshacerConTeclado(!!recorrido && !!paso && !enListos && !presentando && !enLectura);
   useEffect(() => {
-    if (enListos || !documento?.paginas.length) useRecorridosStore.getState().ponerCalculando(false);
-  }, [enListos, documento?.paginas.length]);
+    if (enListos || enPortada || !documento?.paginas.length) useRecorridosStore.getState().ponerCalculando(false);
+  }, [enListos, enPortada, documento?.paginas.length]);
 
   /** Una sola escritura de la dirección: recorrido, lámina y panel. */
   const ir = useCallback(
@@ -221,16 +225,9 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
    * se vuelve (la lámina y, si se presentaba, la presentación). La barra "Volver a la lámina" lo dice en Diseño.
    */
   const explorar = (i: number, origen: "editor" | "presentacion" | "lectura") => {
-    const p = recorrido?.pasos[i];
-    if (!documento || !recorrido || !p) return;
-    let volver = conNivel(conNivel(search, "pestana", recorrido.id), "foco", p.id);
-    volver = searchSinPanel(searchSinPanel(volver, PANEL_PRESENTAR_RECORRIDO), PANEL_EXPOSITOR_RECORRIDO);
-    if (origen === "presentacion") volver = searchConPanel(volver, conExpositor ? PANEL_EXPOSITOR_RECORRIDO : PANEL_PRESENTAR_RECORRIDO);
-    useRecorridosStore.getState().explorar({ volverA: `${pathname}${volver}`, indice: i });
-    const destino = filtroParaExplorar(documento, p);
-    let q = conNivel(conNivel("", "seccion", "diseno"), "pestana", destino.pagina);
-    q = conFiltroTablero(conVistaPreviaTablero(q, true), destino.filtro);
-    navigate(`${pathname}${q}`);
+    if (!documento || !recorrido) return;
+    const destino = explorarDesdeLaEscena(documento, recorrido, i, { pathname, search }, origen, conExpositor);
+    if (destino) navigate(destino);
   };
 
   if (!documento || !contexto) return <LoadingBlock label="Abriendo los recorridos" />;
@@ -253,7 +250,19 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   };
 
   let cuerpo;
-  if (enLectura && recorrido && recorrido.pasos.length && !enListos) {
+  if (enPortada) {
+    cuerpo = (
+      <PortadaDeRecorridos
+        tablero={documento}
+        alArmar={(id) => ir({ pestana: id, foco: null }, false)}
+        alPresentar={(id) => {
+          const primera = documento.recorridos.find((r) => r.id === id)?.pasos[0];
+          if (primera) ir({ pestana: id, foco: primera.id, presentar: true }, false);
+        }}
+        alNuevo={() => ir({ pestana: PESTANA_RECORRIDO_NUEVO, foco: null }, false)}
+      />
+    );
+  } else if (enLectura && recorrido && recorrido.pasos.length && !enListos) {
     // La lectura es la del tablero publicado: su barra (volver al tablero) y el texto sin "Explorar el tablero", que queda
     // en Presentar y en el armado (inventario a tres bandas, A2). "Presentar" no se repite en la barra de la lectura: es
     // una posición del control de modo y parte de la escena a la vista, que se escribe en `foco` al leer.

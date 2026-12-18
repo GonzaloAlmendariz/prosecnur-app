@@ -5,7 +5,7 @@ import type { ModuleCommandBarElement } from "../../../components/PageFrame";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { IconDashboard } from "../../../lib/icons";
 import { nombreDeAtajo } from "../../../lib/teclado";
-import { Check, CircleAlert, PencilLine, Redo2, RefreshCw, TriangleAlert, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
+import { Check, CircleAlert, PencilLine, Presentation, Redo2, RefreshCw, TriangleAlert, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
 import type { ClaveDelEstado, EstadoEnLaBarra } from "./navegacion/estadoDeGuardado";
 import { SeccionesDelTablero } from "./navegacion/SeccionesDelTablero";
 import { TituloDelTablero } from "./navegacion/TituloDelTablero";
@@ -44,6 +44,11 @@ export type BarraDelModuloProps = {
    * sitio al pasar de Diseño a Recorridos.
    */
   modo?: ReactNode;
+  /**
+   * La identidad propia de una sección que no es el tablero (integración sin fusión, 2026-12-17): en Recorridos la
+   * barra dice "Recorridos" con su ícono, en vez del título del tablero. Con `alAbrir`, el nombre lleva a su portada.
+   */
+  identidad?: { titulo: string; alAbrir?: () => void; ayuda?: string };
 };
 
 /**
@@ -67,11 +72,19 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
       className="tablero-barra"
       contexto={(
         <div className="tablero-barra-documento">
-          <span className="tablero-barra-icono" aria-hidden="true">
-            <IconDashboard size={18} />
+          <span className="tablero-barra-icono" aria-hidden="true" data-seccion={props.identidad ? "propia" : undefined}>
+            {props.identidad ? <Presentation size={18} /> : <IconDashboard size={18} />}
           </span>
           <span className="tablero-barra-textos">
-            {props.titulo === null ? (
+            {props.identidad ? (
+              props.identidad.alAbrir ? (
+                <PulsoButton variant="ghost" size="sm" nav className="tablero-barra-titulo tablero-barra-identidad" ayuda={props.identidad.ayuda} onClick={props.identidad.alAbrir}>
+                  {props.identidad.titulo}
+                </PulsoButton>
+              ) : (
+                <span className="tablero-barra-titulo tablero-barra-identidad">{props.identidad.titulo}</span>
+              )
+            ) : props.titulo === null ? (
               <span className="tablero-barra-titulo">Nuevo tablero</span>
             ) : (
               <TituloDelTablero titulo={props.titulo} editable={props.tituloEditable} alGuardar={props.onTitulo} />

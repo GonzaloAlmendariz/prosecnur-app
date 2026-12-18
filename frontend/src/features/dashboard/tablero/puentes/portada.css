@@ -1,0 +1,141 @@
+/* Portada de Recorridos (integración sin fusión, 2026-12-17). Misma geometría que la galería de recorridos listos,
+ * para que la portada y "Recorrido nuevo" se lean como la misma sección: tarjetas iguales (C2), cuatro por fila desde
+ * 1280 px, la lámina sobre una mesa más honda que el papel. */
+.tablero-portada-recs {
+  margin: 0;
+}
+
+.tablero-portada-recs-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--pulso-space-4);
+}
+
+.tablero-portada-rec {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tablero-portada-rec-vista {
+  display: grid;
+  place-items: center;
+  padding: var(--pulso-space-5) var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-surface-3);
+}
+
+.tablero-portada-rec-lamina {
+  width: 100%;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-soft);
+  transition: transform var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tablero-portada-rec-lamina .tb-lam-marco {
+  border-radius: 6px;
+}
+
+.tablero-portada-rec-vacia {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px dashed var(--pulso-border-strong);
+  border-radius: 6px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-portada-rec-pie {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+}
+
+.tablero-portada-rec-nombre {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-portada-rec-nombre > svg {
+  flex: none;
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-portada-rec-nombre > .tablero-portada-rec-flecha {
+  margin-left: auto;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-portada-rec:has(.pulso-tarjeta-accionable__principal:focus-visible) .tablero-portada-rec-flecha {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tablero-portada-rec:has(.pulso-tarjeta-accionable__principal:hover) .tablero-portada-rec-flecha {
+    opacity: 1;
+    transform: none;
+  }
+
+  .tablero-portada-rec:has(.pulso-tarjeta-accionable__principal:hover) .tablero-portada-rec-lamina {
+    transform: scale(1.02);
+  }
+}
+
+.tablero-portada-rec-dato {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-portada-rec-paginas {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-portada-rec-paginas > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Al pie, el estado de publicación y Presentar: separados y con su jerarquía (botón del kit, sin sombra propia). */
+.tablero-portada-rec-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  margin-top: auto;
+  padding-top: var(--pulso-space-3);
+}
+
+.tablero-portada-rec-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-portada-rec-lamina,
+  .tablero-portada-rec-nombre > .tablero-portada-rec-flecha {
+    transition: none;
+  }
+}

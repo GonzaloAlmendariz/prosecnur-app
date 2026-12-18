@@ -23,7 +23,8 @@ import { Alert } from "../../../components/Alert";
 import { PageFrame } from "../../../components/PageFrame";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States";
-import { esSeccionTablero, PESTANA_RECORRIDO_NUEVO, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
+import { esSeccionTablero, PANEL_EXPOSITOR_RECORRIDO, PANEL_PRESENTAR_RECORRIDO, PESTANA_RECORRIDO_NUEVO, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
+import { panelAbiertoEn } from "../../../lib/navegacion/paneles";
 import { conFiltroTablero, conNivel, conVistaPreviaTablero } from "../../../lib/navegacion/direccion";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
@@ -68,6 +69,8 @@ import { HerramientasDeDiseno, ModoDeDiseno } from "./navegacion/HerramientasDeD
 import { BarraExplorando } from "./recorridos/BarraExplorando";
 import { HerramientasDeRecorridos } from "./recorridos/HerramientasDeRecorridos";
 import { SeccionRecorridos } from "./recorridos/SeccionRecorridos";
+import { DIRECCION_PORTADA_DE_RECORRIDOS, esPortadaDeRecorridos } from "./puentes/direcciones";
+import { PuenteAlTablero } from "./puentes/PuenteAlTablero";
 import { recorridoElegido, useRecorridosStore } from "./estado/useRecorridosStore";
 import { PaginaRender } from "./vista/PaginaRender";
 import { CompararPor } from "./vista/CompararPor";
@@ -359,7 +362,10 @@ export default function TableroModulo() {
 
   // Diseño al editar y Recorridos al armar comparten el marco de tres columnas (K3): desplazan las columnas, no la
   // página, y al pasar de uno al otro el marco se queda quieto (`navegacion/marco.css`).
-  const recorridoAbierto = seccion === "recorridos" && documento && pestana !== PESTANA_RECORRIDO_NUEVO ? recorridoElegido(documento, pestana).recorrido : null;
+  // La portada de Recorridos (sin recorrido en la dirección) desplaza la página, como Datos sin riel.
+  const presentandoRecorrido = panelAbiertoEn(search, PANEL_PRESENTAR_RECORRIDO) || panelAbiertoEn(search, PANEL_EXPOSITOR_RECORRIDO);
+  const enPortadaDeRecorridos = seccion === "recorridos" && !alcance.vistaPrevia && esPortadaDeRecorridos(documento, pestana, presentandoRecorrido);
+  const recorridoAbierto = seccion === "recorridos" && documento && pestana !== PESTANA_RECORRIDO_NUEVO && !enPortadaDeRecorridos ? recorridoElegido(documento, pestana).recorrido : null;
   const enMarco = (seccion === "diseno" && pagina !== null && !vistaPrevia) || (!alcance.vistaPrevia && Boolean(recorridoAbierto?.pasos.length));
   // Datos y Publicación llevan sus pestañas en el riel de íconos (`datos/MarcoDePestanas`): desplaza su panel, no la página.
   const conRail = (seccion === "datos" || seccion === "publicacion") && carga === "listo" && documento !== null;
@@ -582,7 +588,17 @@ export default function TableroModulo() {
         onDeshacer: () => useTableroStore.getState().deshacer(),
         onRehacer: () => useTableroStore.getState().rehacer(),
         // Biblioteca al editar; el ancho de pantalla en la Vista previa.
-        herramientas: seccion === "diseno" && pagina ? <HerramientasDeDiseno vistaPrevia={vistaPrevia} /> : undefined,
+        herramientas: seccion === "diseno" && pagina ? (
+          <HerramientasDeDiseno vistaPrevia={vistaPrevia} />
+        ) : seccion === "recorridos" && documento?.paginas.length ? (
+          // La puerta de vuelta al tablero: el espejo de "Recorridos" en Diseño.
+          <PuenteAlTablero enPortada={enPortadaDeRecorridos} />
+        ) : undefined,
+        // Recorridos es una sección propia dentro del Dashboard (decisión de Gonzalo, 2026-12-17): su barra dice
+        // "Recorridos" y el nombre lleva a su portada.
+        identidad: seccion === "recorridos" && documento
+          ? { titulo: "Recorridos", alAbrir: enPortadaDeRecorridos ? undefined : () => navigate(DIRECCION_PORTADA_DE_RECORRIDOS), ayuda: "Todos los recorridos del tablero" }
+          : undefined,
         // El modo de la sección, en el extremo derecho. En Diseño, Vista previa y la puerta a Recorridos (grabar escena,
         // presentar, abrir un recorrido): lo que es de Recorridos sale por esa sola puerta.
         modo: seccion === "diseno" && pagina ? (
@@ -595,7 +611,7 @@ export default function TableroModulo() {
             bloques={vistaPrevia ? (foco ? [foco] : []) : seleccion}
             vista={vistaDeLaMiniatura}
           />
-        ) : seccion === "recorridos" && documento?.paginas.length ? (
+        ) : seccion === "recorridos" && documento?.paginas.length && !enPortadaDeRecorridos ? (
           <HerramientasDeRecorridos />
         ) : seccion === "publicacion" && documento ? (
           <BotonPublicar />
