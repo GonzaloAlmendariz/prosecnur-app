@@ -5,7 +5,7 @@
 # `por_encargo_de`, el cliente de la Ficha del estudio. El tablero publicado no lee la Ficha, así que el paquete las
 # escribe al armarse. Un "" guardado se respeta: la persona lo quitó a propósito.
 
-# "Elaborado por" de partida, como la portada del Word y las de los recorridos (creditosDelTablero.ts lo repite).
+# "Elaborado por" de partida, como la portada del Word y las de los recorridos (creditosDeRecorrido.ts lo repite).
 TABLERO_ELABORADO_POR_DE_PARTIDA <- "PULSO PUCP"
 
 #' La identidad del documento con "Elaborado por" y "Por encargo de" resueltos para publicar
