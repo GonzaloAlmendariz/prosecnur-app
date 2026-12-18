@@ -385,6 +385,12 @@
   font-size: var(--pulso-type-caption-size);
 }
 
+/* El rótulo de la opción apagada va en el color del texto; su causa queda en el tono de nota. */
+.tablero-publicacion-sin-conexion .tablero-publicacion-destino-texto strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+}
+
 .tablero-publicacion-sin-conexion {
   display: flex;
   flex-wrap: wrap;
@@ -639,6 +645,17 @@
 .tablero-publicacion-categorias > span,
 .tablero-publicacion-recorrido-cuenta {
   font-weight: var(--pulso-type-caption-weight);
+}
+
+/* Efecto en el estudio sin respuesta del motor: la causa y el reintento en una fila, separados. */
+.tablero-efecto-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.tablero-efecto-error > .tablero-datos-parrafo {
+  margin: 0;
 }
 
 /* Buenas prácticas (`SugerenciasDePracticas.tsx`): una sugerencia por renglón, con su ícono y el enlace al bloque. */

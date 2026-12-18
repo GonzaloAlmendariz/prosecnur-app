@@ -92,6 +92,14 @@ function FilaExtremos({ escala, tablero }: { escala: EscalaConExtremos; tablero:
   return (
     <li className="tablero-datos-extremos">
       <div className="tablero-datos-extremos-cab">
+        {/* El interruptor va delante de lo que suma, como en "Opciones con pocos casos" y en Filtros. */}
+        <PulsoSwitch
+          size="sm"
+          ariaLabel={`Sumar los extremos en ${formatoConteoDe(escala.preguntas.length, "pregunta")}`}
+          checked={conTodas}
+          disabled={!conTodas && choques.length > 0}
+          onCheckedChange={alternar}
+        />
         <span className="tablero-datos-extremos-textos">
           <span className="tablero-datos-extremo">
             <strong>{favorable.etiqueta}</strong>
@@ -102,13 +110,6 @@ function FilaExtremos({ escala, tablero }: { escala: EscalaConExtremos; tablero:
             <small>{`Suma ${etiqueta(desfavorable.codigos)}`}</small>
           </span>
         </span>
-        <PulsoSwitch
-          size="sm"
-          ariaLabel={`Sumar los extremos en ${formatoConteoDe(escala.preguntas.length, "pregunta")}`}
-          checked={conTodas}
-          disabled={!conTodas && choques.length > 0}
-          onCheckedChange={alternar}
-        />
       </div>
       {!conTodas && choques.length ? <p className="tablero-datos-causa">{choques[0]}</p> : null}
       <ul

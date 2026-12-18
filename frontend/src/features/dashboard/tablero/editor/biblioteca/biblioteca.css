@@ -139,7 +139,10 @@
   visibility: hidden;
 }
 
+/* La cuenta de la cabecera se alinea por la línea de base del nombre: sin esto el botón toma la de la flecha (un SVG,
+   sin texto) y la cuenta caía unos píxeles por debajo del nombre. */
 .tablero-bib-grupo-nombre {
+  align-self: baseline;
   min-width: 0;
   overflow-wrap: anywhere;
 }

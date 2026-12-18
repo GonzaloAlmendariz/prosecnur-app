@@ -8,7 +8,7 @@
 import { useMemo } from "react";
 import { PulsoField } from "../../../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../../../components/PulsoSelect";
-import { FileText } from "../../../../../../vendor/lucide-react";
+import { Filter } from "../../../../../../vendor/lucide-react";
 import { useCapas, useFuenteDeBase } from "../../../estado/useBases";
 import { baseActivaDe, useTableroStore } from "../../../estado/useTableroStore";
 import { baseDePagina } from "../../../modelo/bases";
@@ -44,7 +44,7 @@ export function FiltroDeLaPagina({ tablero, pagina }: { tablero: Tablero; pagina
   };
   return (
     <Casilla
-      icono={FileText}
+      icono={Filter}
       nombre="Filtro de la página"
       valor={filtro ? `${elegida?.rotulo ?? filtro.variable}: ${categoria}` : null}
       titulo={elegida?.enunciado}

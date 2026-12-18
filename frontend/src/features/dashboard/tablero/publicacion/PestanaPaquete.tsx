@@ -115,7 +115,8 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
       <Hoja className="tablero-publicacion-paquete tablero-publicacion-sin-contenido">
         <EmptyState
           icon={<Package size={22} aria-hidden="true" />}
-          title={resumen.paginas > 0 ? "Tablero sin bloques" : "Tablero sin páginas"}
+          // El resumen del motor cuenta las páginas que publican (con bloques): una página vacía no es "sin páginas".
+          title={resumen.paginas > 0 || tablero.paginas.length > 0 ? "Tablero sin bloques" : "Tablero sin páginas"}
           hint="Publicar requiere al menos un bloque en una página."
           cta={<PulsoButton variant="secondary" size="sm" nav onClick={() => onIrA("diseno")}>Ir al Dashboard</PulsoButton>}
         />

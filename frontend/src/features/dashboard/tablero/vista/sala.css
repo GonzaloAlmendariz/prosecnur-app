@@ -238,6 +238,19 @@
   .tb-pres-ctl.is-sala .tb-sala-guion > span {
     display: none;
   }
+
+  /* La barra desplaza de lado en un teléfono: "Terminar" queda fija al final, siempre a la vista (en un teléfono no hay
+     Esc), con un fundido delante que avisa que hay más botones debajo. A 390 px quedaba fuera, a 128 px de desplazamiento. */
+  .tb-pres-ctl.is-sala > .tb-pres-b[data-ctl="terminar"] {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: color-mix(in oklab, var(--pulso-brand-navy), black 42%);
+    /* El fundido delante y, detrás, el relleno de la barra tapado: ahí también pasaban los botones al desplazar. */
+    box-shadow:
+      -14px 0 10px -6px color-mix(in oklab, var(--pulso-brand-navy), black 42%),
+      6px 0 0 0 color-mix(in oklab, var(--pulso-brand-navy), black 42%);
+  }
 }
 
 /* Esfera de esquina (prototipo, `.esf-boton`): sin la barra, solo un botón "+" abajo a la derecha que abre los controles

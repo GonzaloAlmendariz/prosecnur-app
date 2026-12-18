@@ -208,6 +208,13 @@ describe("vista de armado", () => {
     expect(alMover).not.toHaveBeenCalled();
   });
 
+  it("guion: una sola tarjeta entra en el orden de Tab, la de la escena elegida", () => {
+    montar();
+    const ids = documento().recorridos[0].pasos.map((x) => x.id);
+    const botones = [...host.querySelectorAll<HTMLButtonElement>(".tablero-arm-guion-boton")];
+    expect(botones.map((b) => b.tabIndex)).toEqual(ids.map((id) => (id === foco ? 0 : -1)));
+  });
+
   it("guion: duplicar y borrar de una tarjeta actúan sobre esa escena, y los de la cabecera sobre la elegida", () => {
     const alDuplicar = vi.fn();
     const alBorrar = vi.fn();

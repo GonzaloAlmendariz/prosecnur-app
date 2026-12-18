@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apartar, altoEnPixeles, cerrarHuecos, choca, columnasPorAncho, empacar, filasOcupadas, igualarFilas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
+import { apartar, altoEnPixeles, cerrarHuecos, choca, columnasPorAncho, empacar, filasOcupadas, igualarFilas, ordenDeLectura, reflujo, subir, type ConPosicion } from "./rejilla";
 
 const b = (id: string, col: number, fila: number, ancho: number, alto: number): ConPosicion => ({ id, posicion: { col, fila, ancho, alto } });
 const pos = (xs: ConPosicion[]) => Object.fromEntries(xs.map((x) => [x.id, [x.posicion.col, x.posicion.fila, x.posicion.ancho, x.posicion.alto]]));
@@ -195,5 +195,15 @@ describe("empacar (Acomodar): sin huecos y en el mismo orden de lectura", () => 
     expect(separados.find((x) => x.id === "b")!.posicion).toEqual({ col: 0, fila: 3, ancho: 12, alto: 3 });
     const acomodada = empacar(pagina);
     expect(empacar(acomodada)).toEqual(acomodada);
+  });
+});
+
+describe("subir", () => {
+  it("sube cada bloque hasta donde no choca, sin cambiar columna ni tamaño, y conserva lo apilado al lado de uno alto", () => {
+    const xs = [b("mapa", 0, 2, 7, 11), b("dona", 7, 2, 5, 6), b("barras", 7, 9, 5, 5), b("pie", 0, 16, 12, 3)];
+    const r = subir(xs);
+    expect(pos(r)).toEqual({ mapa: [0, 0, 7, 11], dona: [7, 0, 5, 6], barras: [7, 6, 5, 5], pie: [0, 11, 12, 3] });
+    expect(sinSolapes(r)).toBe(true);
+    expect(filasOcupadas(r)).toBeLessThanOrEqual(filasOcupadas(xs));
   });
 });

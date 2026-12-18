@@ -165,7 +165,7 @@ export const usePublicacionStore = create<Estado>((set, get) => ({
       // Sin archivo HTML posible (sin página de lectura o el resumen cortó antes), el destino vuelve al zip.
       if (mio === pedido) set((s) => ({ resumen, cargaDelResumen: "listo", destino: s.destino === "html" && !htmlElegible(resumen) ? "zip" : s.destino }));
     } catch (e) {
-      if (mio === pedido) set({ cargaDelResumen: "error", errorDelResumen: e instanceof Error ? e.message : "No se pudo leer el resumen del tablero publicado." });
+      if (mio === pedido) set({ cargaDelResumen: "error", errorDelResumen: e instanceof Error && e.message ? causaDe(e) : "El motor no respondió." });
     }
   },
   cargarConexion: async () => {

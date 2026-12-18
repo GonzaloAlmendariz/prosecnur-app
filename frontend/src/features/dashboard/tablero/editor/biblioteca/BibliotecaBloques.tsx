@@ -45,7 +45,7 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alResumen
     <div className="tablero-bib-grupos" data-qa-geometry-group="tablero/biblioteca/familias" data-qa-geometry-contract="intrinsic">
       {grupos.map((g) => (
         <section key={g.familia} className="tablero-bib-grupo" aria-label={g.familia} data-qa-geometry-member>
-          <h4 className="tablero-bib-grupo-tit">{g.familia}</h4>
+          <h3 className="tablero-bib-grupo-tit">{g.familia}</h3>
           <ul className="tablero-bib-tipos" data-qa-geometry-group={`tablero/biblioteca/bloques/${g.familia}`} data-qa-geometry-contract="equal">
             {g.tipos.map((e) => (
               <TarjetaAccionable key={e.estilo ? `${e.tipo}-${e.estilo}` : e.tipo} as="li" variante="fila" className="tablero-bib-tipo-tarjeta" data-qa-geometry-member>
@@ -71,7 +71,7 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alResumen
       ))}
       {resumenes.length ? (
         <section className="tablero-bib-grupo" aria-label={FAMILIA_DE_RESUMENES} data-qa-geometry-member>
-          <h4 className="tablero-bib-grupo-tit">{FAMILIA_DE_RESUMENES}</h4>
+          <h3 className="tablero-bib-grupo-tit">{FAMILIA_DE_RESUMENES}</h3>
           <ul className="tablero-bib-tipos" data-qa-geometry-group="tablero/biblioteca/bloques/resumenes" data-qa-geometry-contract="equal">
             {resumenes.map((e) => (
               <TarjetaAccionable key={e.clave} as="li" variante="fila" className="tablero-bib-tipo-tarjeta" data-qa-geometry-member>

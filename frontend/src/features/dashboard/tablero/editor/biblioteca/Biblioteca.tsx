@@ -76,6 +76,8 @@ function Biblioteca({ tablero: documento, pagina: paginaAbierta, fuente }: Bibli
   return (
     <Panel noPadding className="tablero-bib">
       <div className="tablero-bib-cab">
+        {/* El esquema de títulos de Diseño: la biblioteca abre su nivel y sus secciones cuelgan de ella (h3). */}
+        <h2 className="pulso-sr-only">Biblioteca</h2>
         <GlidingTabList className="tablero-seg tablero-bib-pestanas" role="tablist" aria-label="Biblioteca" activeKey={pestana} onRovingKeyChange={(k) => setPestana(k as PestanaDeBiblioteca)}>
           {pestanas.map((p) => (
             <button

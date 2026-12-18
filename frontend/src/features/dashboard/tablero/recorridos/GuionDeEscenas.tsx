@@ -81,6 +81,8 @@ type ItemDelGuionProps = {
   escena: Escena;
   indice: number;
   activa: boolean;
+  /** La única tarjeta del guion que entra en el orden de Tab: la elegida (o la primera si ninguna lo está). */
+  enTab: boolean;
   pedir: boolean;
   /** Dónde queda la escena que se arrastra si se suelta ahora: antes o después de esta. */
   destino: "antes" | "despues" | null;
@@ -92,7 +94,7 @@ type ItemDelGuionProps = {
   alBorrar: () => void;
 };
 
-function ItemDelGuion({ escena, indice, activa, pedir, destino, unaSola, delGuion, alElegir, alDuplicar, alBorrar }: ItemDelGuionProps) {
+function ItemDelGuion({ escena, indice, activa, enTab, pedir, destino, unaSola, delGuion, alElegir, alDuplicar, alBorrar }: ItemDelGuionProps) {
   const a = useArmado();
   const c = useContextoDeRecorridos();
   const { attributes, listeners, setNodeRef, isDragging } = useSortable({ id: escena.id });
@@ -114,6 +116,8 @@ function ItemDelGuion({ escena, indice, activa, pedir, destino, unaSola, delGuio
         onClick={alElegir}
         {...attributes}
         {...listeners}
+        // Una sola parada de Tab para todo el guion (la escena elegida); las flechas recorren las demás.
+        tabIndex={enTab ? 0 : -1}
       />
       <span className="tablero-arm-guion-num" aria-hidden="true">
         {indice + 1}
@@ -245,6 +249,7 @@ export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNuev
                   escena={e}
                   indice={i}
                   activa={e.id === elegida}
+                  enTab={e.id === elegida || (i === 0 && !ids.includes(elegida))}
                   pedir={!calculando}
                   destino={destinoDe(e.id)}
                   unaSola={unaSola}

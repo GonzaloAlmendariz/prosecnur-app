@@ -781,6 +781,14 @@
   }
 }
 
+/* Leer en la app: el cuerpo del módulo desplaza con `overflow: auto` y recorta en su borde. La lámina fija iba pegada al
+ * borde derecho, con la sombra cortada en línea recta; el aire es el mismo que el de la vista previa del tablero
+ * (`navegacion/marco.css`, `.tablero-ancho-lector`). El tablero publicado trae su propio margen. */
+.tablero-recorridos > .tb-env-recorrido-abierto {
+  box-sizing: border-box;
+  padding-inline: var(--pulso-space-6);
+}
+
 /* --- Revisión del guion (modelo/buenasPracticas.ts) ------------------------------------- */
 
 /* Debajo de los avisos del motor, en el panel de la escena: los avisos en su tono, las sugerencias en neutro. */

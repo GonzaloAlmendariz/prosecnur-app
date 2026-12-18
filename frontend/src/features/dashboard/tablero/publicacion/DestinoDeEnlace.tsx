@@ -79,13 +79,20 @@ export function DestinoDeEnlace({ onAbrirConexiones }: { onAbrirConexiones: () =
 
       {causaDelHtml ? (
         <div className="tablero-publicacion-sin-conexion" data-causa="html">
-          <span>{causaDelHtml}</span>
+          {/* Cada causa nombra la opción apagada que explica: sin rótulo se leían como notas del destino elegido. */}
+          <span className="tablero-publicacion-destino-texto">
+            <strong>Archivo HTML único</strong>
+            <small>{causaDelHtml}</small>
+          </span>
         </div>
       ) : null}
 
       {!conectada && sabido ? (
         <div className="tablero-publicacion-sin-conexion">
-          <span>{TEXTO_SIN_CONEXION}</span>
+          <span className="tablero-publicacion-destino-texto">
+            <strong>Enlace público</strong>
+            <small>{TEXTO_SIN_CONEXION}</small>
+          </span>
           <PulsoButton variant="secondary" size="sm" onClick={onAbrirConexiones}>
             <KeyRound size={14} aria-hidden="true" />
             Abrir Conexiones

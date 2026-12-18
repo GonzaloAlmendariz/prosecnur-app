@@ -47,8 +47,13 @@ export function CifrasEnTarjeta({ cifras, grupo }: {
             {c.valor}
             {c.de !== undefined ? <small> de {c.de.toLocaleString("es-PE")}</small> : null}
           </dd>
-          {c.avance ? <BarraDeAvance {...c.avance} /> : null}
-          {c.nota ? <span>{c.nota}</span> : null}
+          {/* Dentro de la lista de definiciones todo es dt o dd: la barra y la nota describen la misma cifra. */}
+          {c.avance ? (
+            <dd className="pulso-cifra-tarjeta-avance">
+              <BarraDeAvance {...c.avance} />
+            </dd>
+          ) : null}
+          {c.nota ? <dd className="pulso-cifra-tarjeta-nota">{c.nota}</dd> : null}
         </div>
       ))}
     </dl>
