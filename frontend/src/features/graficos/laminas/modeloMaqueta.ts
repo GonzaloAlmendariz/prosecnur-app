@@ -433,6 +433,15 @@ export function preguntaDeLamina(slide: Pick<Slide, "tipo" | "payload">): string
 }
 
 /**
+ * La primera pregunta del gráfico de un hueco de la lámina (`slot`), o null. A diferencia de `preguntaDeLamina`, sirve
+ * en láminas con varios gráficos: el editor de un gráfico sabe en qué hueco está.
+ */
+export function preguntaDelHueco(slide: Pick<Slide, "payload">, slot: string): string | null {
+  const ref = (slide.payload as Record<string, unknown>)[slot] as GraficadorRef | undefined;
+  return preguntasDelGrafico((ref?.args ?? {}) as Record<string, unknown>)[0] ?? null;
+}
+
+/**
  * Los filtros del único gráfico de la lámina como texto (`filtrosDeLaLamina`), o "" si no tiene o si la lámina lleva
  * varios gráficos. Una lámina de un servicio del grupo que se repite lleva `{ current_code: "acnur" }`.
  */

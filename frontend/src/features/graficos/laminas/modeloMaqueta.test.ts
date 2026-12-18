@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Slide } from "../../../api/graficos";
-import { baseAutomatica, filtrosDelGraficoUnico, nBaseDeLamina, preguntaDeLamina, ranurasDeMaqueta, ttbDeBloque } from "./modeloMaqueta";
+import { baseAutomatica, filtrosDelGraficoUnico, nBaseDeLamina, preguntaDeLamina, preguntaDelHueco, ranurasDeMaqueta, ttbDeBloque } from "./modeloMaqueta";
 
 const slide = (grafico: unknown) => ({ tipo: "p_slide_1_grafico", payload: { titulo: "T", grafico } }) as unknown as Slide;
 
@@ -200,5 +200,22 @@ describe("tienePistasDeOrden: la misma regla que .goc_pistas_orden del motor", (
   it("una escala en romanos con Top Two Box encendido y sin categorías: la maqueta lo muestra para que la tarjeta avise", async () => {
     const { twoBoxEnPregunta } = await import("./modeloMaqueta");
     expect(twoBoxEnPregunta(true, undefined, ["Ciclo I", "Ciclo II", "Ciclo III"].map((rotulo) => ({ rotulo })))).toBe(true);
+  });
+});
+
+describe("preguntaDelHueco: la base del filtro en láminas con dos gráficos", () => {
+  const lamina = {
+    tipo: "p_slide_cifras_y_graficos",
+    payload: {
+      grafico_izquierda: { graficador: "p_barras", args: { var: "alumnos$region" } },
+      grafico_derecha: { graficador: "p_barras", args: { var: "docentes$region" } },
+    },
+  } as unknown as Slide;
+  it("lee la pregunta del hueco pedido aunque la lámina tenga varios gráficos", () => {
+    expect(preguntaDelHueco(lamina, "grafico_izquierda")).toBe("alumnos$region");
+    expect(preguntaDelHueco(lamina, "grafico_derecha")).toBe("docentes$region");
+  });
+  it("un hueco vacío no tiene pregunta", () => {
+    expect(preguntaDelHueco(lamina, "otro")).toBeNull();
   });
 });
