@@ -37,3 +37,10 @@ test_that("una pregunta de otra base que el cruce se rechaza con un motivo claro
   src <- .db_sources(); src$data_sources$b2 <- src$data_sources$b1; src$inst_sources$b2 <- src$inst_sources$b1
   expect_error(.dumbbell_grupos_datos(list(X = "b2$a"), "4", "b1$sexo", c("1", "2"), src), "misma base")
 })
+
+test_that("los temas de la brecha entre grupos salen sin el marcado HTML del formulario", {
+  src <- .db_sources()
+  src$inst_sources$b1$survey$label[2] <- "¿Qué medio? Seleccione <span style=\"font-weight:bold\">hasta 3</span> opciones."
+  temas <- .dumbbell_grupos_temas(c("b1$a", "b1$b"), src)
+  expect_identical(names(temas)[1], "¿Qué medio? Seleccione hasta 3 opciones.")
+})
