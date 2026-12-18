@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Practica } from "../../modelo/buenasPracticas";
+import type { Practica } from "../../modelo/buenasPracticasTablero";
 import { tableroVacio } from "../../modelo/normalizar";
 import type { Bloque, Pagina, Tablero } from "../../modelo/tipos";
 import { siguientePractica } from "./siguientePractica";

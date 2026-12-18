@@ -259,7 +259,7 @@ export default function MultiApiladasBuilder({ graf, onArgs, memoriaKey }: Props
   }
 
   if (loading) {
-    return <CargaDeBloque label="Cargando variables del estudio…" />;
+    return <CargaDeBloque label="Cargando variables del estudio" />;
   }
 
   return (

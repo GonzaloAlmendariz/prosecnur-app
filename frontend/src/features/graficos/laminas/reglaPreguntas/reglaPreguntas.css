@@ -7,6 +7,11 @@
 }
 
 .pulso-f6-regla-tipos.pulso-gliding-tab-list {
+  /* El indicador deslizante con el tono suave de la opción elegida (el del kit es sólido y se comía el texto). */
+  --pulso-gliding-indicator-bg: var(--module-accent-soft);
+  --pulso-gliding-indicator-border: var(--module-accent);
+  --pulso-gliding-indicator-shadow: none;
+  --pulso-gliding-active-color: var(--module-accent);
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -27,17 +32,21 @@
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
+/* Filas de una lista, no botones (la sombra la quita filasPlanas.css): alineadas a la izquierda como el resto del
+   inspector (el contenedor deslizante las centraba). */
+.pulso-f6-regla-tipos.pulso-gliding-tab-list > .pulso-f6-regla-tipo {
+  justify-content: flex-start;
+}
+
 .pulso-f6-regla-tipo:hover {
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
 }
 
-/* Como la opción elegida del Segmentado de Gráficos: en vertical el kit no pinta el radio marcado (sólo aria-selected). */
+/* La opción elegida: el fondo y el borde los dibuja el indicador deslizante; aquí sólo el texto. */
 .pulso-f6-regla-tipo[aria-checked="true"] {
-  background: var(--module-accent-soft);
   color: var(--module-accent);
   font-weight: var(--pulso-weight-semibold);
-  box-shadow: inset 0 0 0 1px var(--module-accent);
 }
 
 .pulso-f6-regla-tipo:focus-visible {

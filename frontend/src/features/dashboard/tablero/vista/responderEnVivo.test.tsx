@@ -120,14 +120,14 @@ describe("Preguntar en Presentar", () => {
     expect(fichas()).toContain("Sexo: Mujer");
     expect(titular()).toBe("Situación laboral");
     expect(boton("Guardar como escena")).toBeDefined();
-    expect(boton("Volver al guion")).toBeDefined();
+    expect(boton("Volver a la escena")).toBeDefined();
     expect(boton("Guardar como escena")?.disabled).toBe(false);
     // Esc vuelve al guion, no termina la presentación.
     await tecla("Escape", document.body);
     expect(salio).toBe(-1);
     expect(titular()).toBe(guion);
-    expect(boton("Volver al guion")).toBeUndefined();
-    expect(boton("Retomar")?.disabled).toBe(false);
+    expect(boton("Volver a la escena")).toBeUndefined();
+    expect(boton("Retomar lo explorado")?.disabled).toBe(false);
   });
 
   it("las flechas saltan las acciones desactivadas, que dicen su causa; Esc cierra el buscador y devuelve el foco", async () => {
@@ -191,7 +191,7 @@ describe("guardar como escena desde la barra", () => {
     expect(document.querySelector(".tb-vivo-declarar")).toBeNull();
     expect(document.activeElement).toBe(guardar);
     // Sigue fuera del guion: la pregunta cerrada no descarta la respuesta.
-    expect(boton("Volver al guion")).toBeDefined();
+    expect(boton("Volver a la escena")).toBeDefined();
   });
 
   it("al declarar y guardar, la presentación pasa a la escena nueva y lo dice", async () => {
@@ -207,7 +207,7 @@ describe("guardar como escena desde la barra", () => {
     expect(document.querySelector(".tb-pres-cuenta")?.textContent).toBe(`${iLaboral + 2} de ${escenas.length + 1}`);
     expect(document.querySelector(".tb-vivo-aviso")?.textContent).toBe(`Escena guardada en el guion, en el lugar ${iLaboral + 2}.`);
     expect(titular()).toBe("Situación laboral");
-    expect(boton("Volver al guion")).toBeUndefined();
+    expect(boton("Volver a la escena")).toBeUndefined();
   });
 });
 

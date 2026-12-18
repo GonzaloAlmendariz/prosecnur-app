@@ -81,7 +81,7 @@ export function HiloDePasos({ escena, pasos, titulo, fichas = SIN_FICHAS, alGuio
   return (
     <div className="tb-esc-foco-cab">
       <nav ref={hilo} className="tb-esc-hilo" aria-label="Recorrido de la sala">
-        <button type="button" className="tb-esc-hilo-paso" title="Volver al guion (V)" onClick={alGuion}>
+        <button type="button" className="tb-esc-hilo-paso" title="Volver a la escena (V)" onClick={alGuion}>
           {`Escena ${escena}`}
         </button>
         {ultimoPlegado ? (

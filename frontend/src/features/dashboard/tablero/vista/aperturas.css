@@ -1,0 +1,852 @@
+/* Formas de la portada, el separador y el cierre (`maquetas/aperturas.tsx`, `modelo/formasDeRecorrido.ts`). Medidas
+ * en múltiplos de --lam-u sobre la lámina de 1280 x 720, como `laminas.css`. Solo variables de la lámina: el estilo
+ * y la paleta pintan cada forma. El panel de color invierte la lámina (fondo en el acento, letra en el fondo), así
+ * que sobre una portada a sangre queda claro y sobre una clara, del color de la paleta. */
+
+.tb-lam-ap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tb-lam-ap-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--lam-u));
+}
+
+.tb-lam-ap-panel {
+  --lam-tinta: var(--lam-fondo);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(64 * var(--lam-u)) calc(48 * var(--lam-u)) calc(56 * var(--lam-u)) calc(64 * var(--lam-u));
+  background: var(--lam-acento);
+  color: var(--lam-fondo);
+}
+
+.tb-lam-ap-panel .tb-lam-marca {
+  background: var(--lam-fondo);
+}
+
+.tb-lam-ap-panel .tb-lam-ceja {
+  color: var(--lam-fondo);
+}
+
+.tb-lam-ap-cifra {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--lam-u));
+}
+
+.tb-lam-ap-cifra b {
+  font-size: calc(112 * var(--lam-u));
+  line-height: 1;
+  font-weight: var(--pulso-weight-medium);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tb-lam-ap-cifra span {
+  font-size: calc(22 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tb-lam-ap-num {
+  font-size: calc(200 * var(--lam-u));
+  line-height: 0.9;
+  font-weight: var(--pulso-weight-medium);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--lam-acento);
+}
+
+.tb-lam-datos.is-fila {
+  flex-wrap: nowrap;
+}
+
+/* Índice de secciones: la portada lo lista, el separador marca la suya y el cierre lo repasa. */
+.tb-lam-indice {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tb-lam-indice li {
+  display: grid;
+  grid-template-columns: calc(52 * var(--lam-u)) minmax(0, 1fr);
+  align-items: baseline;
+  padding: calc(14 * var(--lam-u)) 0;
+  border-top: 1px solid var(--lam-linea);
+  font-size: calc(21 * var(--lam-u));
+  line-height: 1.3;
+  color: var(--lam-suave);
+}
+
+.tb-lam-indice li:last-child {
+  border-bottom: 1px solid var(--lam-linea);
+}
+
+.tb-lam-indice b {
+  font-weight: var(--pulso-weight-heavy);
+  color: var(--lam-acento);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-lam-indice.is-sep li {
+  color: var(--lam-tenue);
+}
+
+.tb-lam-indice.is-sep li[aria-current] {
+  color: var(--lam-tinta);
+  font-weight: var(--pulso-weight-semibold);
+  font-size: calc(24 * var(--lam-u));
+}
+
+.tb-lam-indice.is-sep li:not([aria-current]) b {
+  color: var(--lam-tenue);
+}
+
+.tb-lam-indice.is-cierre li {
+  padding: calc(8 * var(--lam-u)) 0;
+  font-size: calc(17 * var(--lam-u));
+}
+
+/* --- Portada ----------------------------------------------------------------------------- */
+
+.tb-lam-ap.is-portada[data-forma-de="centrada"] {
+  align-items: center;
+  justify-content: center;
+  gap: calc(22 * var(--lam-u));
+  padding: calc(64 * var(--lam-u)) calc(120 * var(--lam-u));
+  text-align: center;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-titular.is-portada {
+  max-width: 20ch;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-datos {
+  justify-content: center;
+  margin-top: calc(12 * var(--lam-u));
+  padding: calc(22 * var(--lam-u)) calc(40 * var(--lam-u)) 0;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-datos div {
+  align-items: center;
+}
+
+.tb-lam-ap.is-portada[data-forma-de="bloque"],
+.tb-lam-ap.is-sep[data-forma-de="bloque"] {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+}
+
+.tb-lam-ap[data-forma-de="bloque"] > .tb-lam-ap-txt {
+  justify-content: center;
+  padding: calc(64 * var(--lam-u)) calc(80 * var(--lam-u)) calc(56 * var(--lam-u)) calc(64 * var(--lam-u));
+}
+
+.tb-lam-ap.is-portada[data-forma-de="indice"] {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: calc(56 * var(--lam-u));
+  padding: calc(72 * var(--lam-u)) calc(80 * var(--lam-u)) calc(64 * var(--lam-u));
+}
+
+.tb-lam-ap[data-forma-de="indice"] > .tb-lam-ap-txt {
+  justify-content: center;
+}
+
+.tb-lam-ap-lado {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(18 * var(--lam-u));
+}
+
+.tb-lam-ap.is-portada[data-forma-de="cifras"] {
+  justify-content: space-between;
+  padding: calc(72 * var(--lam-u)) calc(80 * var(--lam-u)) calc(64 * var(--lam-u));
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="cifras"] .tb-lam-titular.is-portada {
+  max-width: 22ch;
+  font-size: calc(54 * var(--lam-u));
+}
+
+.tb-lam-casillas {
+  margin: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(28 * var(--lam-u));
+}
+
+.tb-lam-casillas div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--lam-u));
+  padding-top: calc(18 * var(--lam-u));
+  border-top: calc(2 * var(--lam-u)) solid var(--lam-acento);
+}
+
+.tb-lam-casillas dd {
+  margin: 0;
+  font-size: calc(28 * var(--lam-u));
+  line-height: 1.2;
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-lam-casillas div:first-child dd {
+  font-size: calc(72 * var(--lam-u));
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--lam-acento);
+}
+
+.tb-lam-casillas dt {
+  font-size: calc(15 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--lam-tenue);
+}
+
+.tb-lam-ap.is-portada[data-forma-de="revista"] {
+  justify-content: space-between;
+  /* La franja queda bajo el logo de arriba, no a su lado. */
+  padding: calc(96 * var(--lam-u)) calc(80 * var(--lam-u)) calc(64 * var(--lam-u));
+}
+
+.tb-lam-ap-franja {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(32 * var(--lam-u));
+  padding-bottom: calc(18 * var(--lam-u));
+  border-bottom: 1px solid var(--lam-tinta);
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="revista"] .tb-lam-titular.is-portada {
+  max-width: 17ch;
+  font-size: calc(86 * var(--lam-u));
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-datos {
+  margin-top: calc(8 * var(--lam-u));
+}
+
+/* --- Separador --------------------------------------------------------------------------- */
+
+.tb-lam-ap.is-sep {
+  padding-bottom: calc(18 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="centrada"] {
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--lam-u));
+  padding-inline: calc(120 * var(--lam-u));
+  text-align: center;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-ap-num {
+  font-size: calc(120 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="centrada"] > .tb-lam-ap-txt {
+  align-items: center;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-sep-lista {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-inline: calc(48 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="bloque"] {
+  padding-bottom: 0;
+}
+
+.tb-lam-ap[data-forma-de="bloque"] .tb-lam-ap-num {
+  color: var(--lam-fondo);
+  font-size: calc(230 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="bloque"] .tb-lam-sep-lista {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tb-lam-ap.is-sep[data-forma-de="indice"] {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  align-items: center;
+  gap: calc(64 * var(--lam-u));
+  padding: calc(56 * var(--lam-u)) calc(80 * var(--lam-u)) calc(18 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="cifras"] {
+  justify-content: space-between;
+  padding: calc(56 * var(--lam-u)) calc(80 * var(--lam-u)) calc(18 * var(--lam-u));
+}
+
+.tb-lam-avance {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(10 * var(--lam-u));
+}
+
+.tb-lam-avance li {
+  padding-top: calc(12 * var(--lam-u));
+  border-top: calc(3 * var(--lam-u)) solid var(--lam-linea);
+  font-size: calc(16 * var(--lam-u));
+  color: var(--lam-tenue);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-lam-avance li[data-estado] {
+  border-top-color: var(--lam-acento);
+}
+
+.tb-lam-avance li[data-estado="actual"] {
+  color: var(--lam-tinta);
+}
+
+.tb-lam-ap[data-forma-de="cifras"] .tb-lam-ap-num {
+  font-size: calc(96 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="revista"] {
+  justify-content: flex-end;
+  padding: calc(40 * var(--lam-u)) calc(80 * var(--lam-u)) calc(18 * var(--lam-u));
+}
+
+/* El número de fondo, solo el contorno: no compite con el titular que tiene encima. */
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-ap-num {
+  position: absolute;
+  right: calc(72 * var(--lam-u));
+  top: calc(84 * var(--lam-u));
+  font-size: calc(360 * var(--lam-u));
+  color: transparent;
+  -webkit-text-stroke: calc(2 * var(--lam-u)) var(--lam-acento);
+  opacity: 0.8;
+}
+
+.tb-lam-ap.is-sep[data-forma-de="revista"] > .tb-lam-ap-txt {
+  position: relative;
+}
+
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-ceja {
+  padding-bottom: calc(12 * var(--lam-u));
+  border-bottom: 1px solid var(--lam-tinta);
+  align-self: flex-start;
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="revista"] .tb-lam-titular.is-sep {
+  font-size: calc(84 * var(--lam-u));
+  line-height: 1;
+}
+
+/* --- Cierre ------------------------------------------------------------------------------ */
+
+.tb-lam-cierre[data-forma-de="centrada"],
+.tb-lam-cierre[data-forma-de="revista"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(28 * var(--lam-u));
+  padding-top: calc(48 * var(--lam-u));
+}
+
+.tb-lam-cierre[data-forma-de="centrada"] > .tb-lam-cierre-txt {
+  align-items: center;
+  text-align: center;
+}
+
+.tb-lam-cierre[data-forma-de="centrada"] > .tb-lam-slot.is-ficha {
+  justify-self: center;
+  width: min(100%, calc(860 * var(--lam-u)));
+}
+
+.tb-lam-cierre[data-forma-de="revista"] > .tb-lam-cierre-txt {
+  padding-bottom: calc(18 * var(--lam-u));
+  border-bottom: 1px solid var(--lam-tinta);
+}
+
+.tb-lam .tb-lam-cierre[data-forma-de="revista"] .tb-lam-titular.is-cierre {
+  font-size: calc(72 * var(--lam-u));
+}
+
+.tb-lam-cierre[data-forma-de="revista"] > .tb-lam-slot.is-ficha {
+  align-self: start;
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  align-items: stretch;
+  padding: 0 calc(80 * var(--lam-u)) 0 0;
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] > .tb-lam-cierre-txt {
+  --lam-tinta: var(--lam-fondo);
+  justify-content: center;
+  padding: calc(64 * var(--lam-u)) calc(48 * var(--lam-u)) calc(56 * var(--lam-u)) calc(64 * var(--lam-u));
+  background: var(--lam-acento);
+  color: var(--lam-fondo);
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] > .tb-lam-cierre-txt .tb-lam-marca {
+  background: var(--lam-fondo);
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] > .tb-lam-cierre-txt .tb-lam-apoyo {
+  color: var(--lam-fondo);
+}
+
+.tb-lam-cierre[data-forma-de="cifras"] .tb-lam-ap-cifra {
+  margin-top: calc(12 * var(--lam-u));
+  color: var(--lam-acento);
+}
+
+.tb-lam-cierre[data-forma-de="cifras"] .tb-lam-ap-cifra span {
+  color: var(--lam-suave);
+}
+
+/* --- Texto (puntos) ---------------------------------------------------------------------- */
+
+.tb-lam[data-forma="centrada"][data-maqueta="texto"] .tb-lam-cab {
+  align-items: center;
+  text-align: center;
+}
+
+.tb-lam[data-forma="centrada"][data-maqueta="texto"] :is(.tb-lam-titular, .tb-lam-apoyo) {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.tb-lam[data-forma="centrada"][data-maqueta="texto"] .tb-lam-cuerpo.is-texto {
+  justify-items: center;
+}
+
+.tb-lam[data-forma="centrada"][data-maqueta="texto"] .tb-lam-puntos li {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: calc(8 * var(--lam-u));
+  text-align: center;
+}
+
+/* Bloque, cifras y revista: los puntos en una rejilla de columnas iguales. */
+.tb-lam:is([data-forma="bloque"], [data-forma="cifras"])[data-maqueta="texto"] .tb-lam-puntos {
+  max-width: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(24 * var(--lam-u));
+}
+
+.tb-lam:is([data-forma="bloque"], [data-forma="cifras"])[data-maqueta="texto"] .tb-lam-puntos li {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: calc(14 * var(--lam-u));
+  font-size: calc(26 * var(--lam-u));
+}
+
+.tb-lam[data-forma="cifras"][data-maqueta="texto"] .tb-lam-puntos li {
+  padding-top: calc(18 * var(--lam-u));
+  border-top: calc(5 * var(--lam-u)) solid var(--lam-acento);
+}
+
+.tb-lam[data-forma="cifras"][data-maqueta="texto"] .tb-lam-puntos li::before {
+  font-size: calc(64 * var(--lam-u));
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.tb-lam[data-forma="bloque"][data-maqueta="texto"] .tb-lam-puntos li {
+  min-height: calc(260 * var(--lam-u));
+  padding: calc(28 * var(--lam-u));
+  border-top: 0;
+  border-radius: calc(6 * var(--lam-u));
+  background: var(--lam-acento);
+  color: var(--lam-fondo);
+}
+
+.tb-lam[data-forma="bloque"][data-maqueta="texto"] .tb-lam-puntos li::before {
+  color: var(--lam-fondo);
+  font-size: calc(28 * var(--lam-u));
+}
+
+.tb-lam[data-forma="revista"][data-maqueta="texto"] .tb-lam-puntos {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(22 * var(--lam-u)) calc(48 * var(--lam-u));
+}
+
+/* El primer punto es la afirmación de la lámina: a todo el ancho y en grande. */
+.tb-lam[data-forma="revista"][data-maqueta="texto"] .tb-lam-puntos li:first-child {
+  grid-column: 1 / -1;
+  padding-top: 0;
+  border-top: 0;
+  font-size: calc(44 * var(--lam-u));
+  line-height: 1.18;
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: -0.02em;
+}
+
+.tb-lam[data-forma="revista"][data-maqueta="texto"] .tb-lam-puntos li:not(:first-child) {
+  font-size: calc(22 * var(--lam-u));
+}
+
+/* --- Logos del estudio en la portada y el cierre ----------------------------------------- */
+
+.tb-lam-logos {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: calc(36 * var(--lam-u));
+  min-height: calc(40 * var(--lam-u));
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-logos,
+.tb-lam-cierre[data-forma-de="centrada"] .tb-lam-logos {
+  align-self: center;
+}
+
+.tb-lam-logos img {
+  display: block;
+  max-height: calc(44 * var(--lam-u));
+  max-width: calc(190 * var(--lam-u));
+  object-fit: contain;
+}
+
+.tb-lam-logos.is-lugar {
+  gap: calc(10 * var(--lam-u));
+  font-size: calc(14 * var(--lam-u));
+  color: var(--lam-tenue);
+}
+
+.tb-lam-ap[data-forma-de="centrada"] > .tb-lam-logos {
+  margin-bottom: calc(12 * var(--lam-u));
+}
+
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-logos {
+  min-height: 0;
+}
+
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-logos img {
+  max-height: calc(40 * var(--lam-u));
+}
+
+.tb-lam-logos.is-cierre {
+  margin-top: calc(12 * var(--lam-u));
+}
+
+.tb-lam-cierre[data-forma-de="centrada"] .tb-lam-logos.is-cierre {
+  justify-content: center;
+}
+
+.tb-lam-logos.is-contraportada {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] .tb-lam-logos.is-contraportada {
+  grid-column: 2;
+  justify-self: start;
+  padding-bottom: calc(24 * var(--lam-u));
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] > .tb-lam-cierre-txt {
+  grid-row: 1 / -1;
+}
+
+/* --- Institucional (los informes finales de Pulso PUCP) --------------------------------- */
+
+/* Papel gris claro en todas sus láminas claras, y la portada, el separador y el cierre nunca a sangre: el principal
+   queda para la tinta, la raya del titular y los números. */
+.tb-lam.tb-lam[data-forma="institucional"]:not([data-tb-tema="oscuro"]) {
+  --lam-fondo: var(--pulso-tablero-fondo);
+}
+.tb-lam.tb-lam[data-forma="institucional"]:not([data-tb-tema="oscuro"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) {
+  --lam-tinta: color-mix(in oklab, var(--lam-p1) 70%, var(--pulso-tablero-texto));
+  --lam-suave: color-mix(in oklab, var(--lam-p1) 40%, var(--pulso-tablero-texto-suave));
+  --lam-tenue: var(--pulso-tablero-texto-tenue);
+  --lam-acento: var(--lam-p1);
+  --lam-linea: var(--pulso-tablero-borde);
+}
+.tb-lam.tb-lam[data-forma="institucional"]:not([data-tb-tema="oscuro"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos, .tb-lam-logo) img {
+  filter: none;
+}
+
+.tb-lam-solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tb-lam-ap.is-portada[data-forma-de="institucional"] {
+  padding: calc(48 * var(--lam-u)) calc(64 * var(--lam-u)) calc(56 * var(--lam-u));
+}
+
+/* Los logos en las esquinas de arriba, grandes: el primero a la izquierda y los demás a la derecha. */
+.tb-lam-ap[data-forma-de="institucional"] > .tb-lam-ap-franja {
+  padding: 0;
+  border: 0;
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-logos {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-logos img {
+  max-height: calc(80 * var(--lam-u));
+  max-width: calc(280 * var(--lam-u));
+}
+
+.tb-lam-ap.is-portada[data-forma-de="institucional"] > .tb-lam-ap-txt {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: calc(14 * var(--lam-u));
+  padding-inline: calc(48 * var(--lam-u));
+  text-align: center;
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="institucional"] .tb-lam-titular.is-portada {
+  max-width: 44ch;
+  font-size: calc(34 * var(--lam-u));
+  line-height: 1.25;
+  font-weight: var(--pulso-weight-heavy);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  color: var(--lam-tinta);
+}
+
+.tb-lam-ap-filete {
+  align-self: stretch;
+  border-top: 1px solid var(--lam-p2);
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-apoyo.is-portada {
+  font-size: calc(22 * var(--lam-u));
+  font-weight: var(--pulso-weight-heavy);
+  color: var(--lam-tinta);
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-ceja {
+  margin-top: calc(40 * var(--lam-u));
+  font-size: calc(19 * var(--lam-u));
+  font-weight: var(--pulso-weight-regular);
+  color: var(--lam-tinta);
+}
+
+.tb-lam-ap-fecha {
+  align-self: flex-end;
+  margin-right: calc(120 * var(--lam-u));
+  font-size: calc(19 * var(--lam-u));
+  color: var(--lam-tinta);
+}
+
+/* El separador: número grande en el secundario, raya vertical y titular en mayúsculas, entre dos líneas de puntos. */
+.tb-lam-ap.is-sep[data-forma-de="institucional"] {
+  justify-content: center;
+  padding: 0 calc(80 * var(--lam-u)) calc(18 * var(--lam-u)) calc(360 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="institucional"]::before,
+.tb-lam-ap.is-sep[data-forma-de="institucional"]::after {
+  content: "";
+  position: absolute;
+  border-top: calc(2 * var(--lam-u)) dotted var(--lam-p2);
+}
+
+.tb-lam-ap.is-sep[data-forma-de="institucional"]::before {
+  top: calc(236 * var(--lam-u));
+  left: calc(360 * var(--lam-u));
+  right: calc(80 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="institucional"]::after {
+  bottom: calc(170 * var(--lam-u));
+  left: calc(560 * var(--lam-u));
+  right: calc(80 * var(--lam-u));
+  border-top-color: var(--lam-tenue);
+}
+
+.tb-lam-ap-sep-fila {
+  display: flex;
+  align-items: center;
+  gap: calc(22 * var(--lam-u));
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-ap-sep-fila .tb-lam-ap-num {
+  padding-right: calc(22 * var(--lam-u));
+  border-right: calc(2 * var(--lam-u)) solid var(--lam-p2);
+  font-size: calc(76 * var(--lam-u));
+  line-height: 1;
+  font-weight: var(--pulso-weight-bold);
+  color: var(--lam-p2);
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="institucional"] .tb-lam-titular.is-sep {
+  max-width: 24ch;
+  padding: 0;
+  font-size: calc(36 * var(--lam-u));
+  line-height: 1.2;
+  font-weight: var(--pulso-weight-heavy);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  color: var(--lam-tinta);
+}
+
+.tb-lam-cierre[data-forma-de="institucional"] {
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding-bottom: calc(24 * var(--lam-u));
+}
+
+/* Escenas de contenido: la raya vertical del principal junto al titular en mayúsculas en el secundario, como las
+   láminas de gráficos de los informes finales; la base al pie en negrita. */
+.tb-lam.tb-esc[data-forma="institucional"] .tb-esc-titular {
+  padding-left: calc(18 * var(--lam-u));
+  border-left: calc(6 * var(--lam-u)) solid var(--lam-acento);
+  font-weight: var(--pulso-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  color: var(--lam-p2);
+}
+
+.tb-lam.tb-esc[data-forma="institucional"] {
+  --lam-tit-escala: 0.72;
+}
+
+.tb-lam.tb-esc[data-forma="institucional"] .tb-esc-ceja {
+  padding-left: calc(24 * var(--lam-u));
+  font-size: calc(12 * var(--lam-u));
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--lam-suave);
+}
+
+/* Texto institucional: tarjetas con filete, como el cierre con hallazgos del PPT. */
+.tb-lam[data-forma="institucional"][data-maqueta="texto"] .tb-lam-puntos {
+  max-width: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(24 * var(--lam-u));
+}
+
+.tb-lam[data-forma="institucional"][data-maqueta="texto"] .tb-lam-puntos li {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: calc(14 * var(--lam-u));
+  min-height: calc(220 * var(--lam-u));
+  padding: calc(24 * var(--lam-u));
+  border: 1px solid var(--lam-linea);
+  border-top: calc(5 * var(--lam-u)) solid var(--lam-acento);
+  font-size: calc(24 * var(--lam-u));
+}
+
+/* Sobre un fondo de color u oscuro, los logos van en negativo (en blanco), como la versión de un logo para fondos
+   oscuros: una placa blanca cortaba la lámina en franjas. */
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos, .tb-lam-logo) img,
+.tb-lam[data-tb-tema="oscuro"] :is(.tb-lam-logos, .tb-lam-logo) img,
+.tb-lam .tb-lam-ap-panel .tb-lam-logos img {
+  padding: 0;
+  background: none;
+  filter: brightness(0) invert(1);
+}
+
+/* El cierre institucional titula la ficha como una lámina de contenido: raya vertical y mayúsculas en el secundario. */
+.tb-lam .tb-lam-cierre[data-forma-de="institucional"] .tb-lam-titular.is-cierre {
+  padding-left: calc(18 * var(--lam-u));
+  border-left: calc(6 * var(--lam-u)) solid var(--lam-acento);
+  font-size: calc(34 * var(--lam-u));
+  font-weight: var(--pulso-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  color: var(--lam-p2);
+}
+
+.tb-lam-cierre[data-forma-de="institucional"] .tb-lam-marca {
+  display: none;
+}
+
+/* --- Créditos de la portada --------------------------------------------------------------- */
+
+.tb-lam-portada-cifra.is-logos {
+  align-items: center;
+  padding: calc(48 * var(--lam-u));
+}
+
+.tb-lam-logos.is-columna {
+  align-self: center;
+  flex-direction: column;
+  gap: calc(40 * var(--lam-u));
+}
+
+.tb-lam-logos.is-columna img {
+  max-height: calc(96 * var(--lam-u));
+  max-width: calc(300 * var(--lam-u));
+}
+
+.tb-lam-logos.is-panel {
+  align-self: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(28 * var(--lam-u));
+}
+
+.tb-lam-logos.is-panel img {
+  max-height: calc(72 * var(--lam-u));
+  max-width: calc(260 * var(--lam-u));
+}
+
+.tb-lam-ap-encargo {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--lam-u));
+  margin-top: calc(36 * var(--lam-u));
+  font-size: calc(19 * var(--lam-u));
+  color: var(--lam-tinta);
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-ap-fecha,
+.tb-lam-ap[data-forma-de="bloque"] .tb-lam-ap-fecha,
+.tb-lam-ap[data-forma-de="indice"] .tb-lam-ap-fecha {
+  align-self: auto;
+  margin: 0;
+  font-size: calc(17 * var(--lam-u));
+  color: var(--lam-suave);
+}
+
+.tb-lam-casillas div:first-child dd {
+  font-size: calc(28 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: 0;
+  color: var(--lam-tinta);
+}

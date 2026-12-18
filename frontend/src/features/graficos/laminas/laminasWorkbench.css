@@ -350,8 +350,9 @@
   box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--pulso-text) 30%, transparent);
 }
 
+/* 640 px: las tres acciones del vacío caben en una fila (con 520 la tercera bajaba sola a un segundo renglón). */
 .pulso-f6-lamina-fantasma > .pulso-estado-vacio {
-  width: min(100%, 520px);
+  width: min(100%, 640px);
   border: 0;
   background: transparent;
 }

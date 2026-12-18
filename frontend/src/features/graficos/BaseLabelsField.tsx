@@ -50,7 +50,7 @@ export function BaseLabelsField({ value, onChange }: BaseLabelsFieldProps) {
   const mapa = useMemo(() => parseBaseLabels(value), [value]);
 
   if (loading) {
-    return <CargaDeBloque label="Leyendo las bases del estudio…" />;
+    return <CargaDeBloque label="Leyendo las bases del estudio" />;
   }
   if (!bases.length) {
     // Sin bases declaradas no hay columnas que renombrar. Se dice, en vez de

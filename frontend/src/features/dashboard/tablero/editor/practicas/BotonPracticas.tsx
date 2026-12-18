@@ -1,6 +1,6 @@
 /**
  * "N sugerencias" en la barra del lienzo, junto a "N sin terminar": las sugerencias de buenas prácticas del tablero
- * (`modelo/buenasPracticas.ts`), las mismas que Publicación lista. La ayuda dice la siguiente entera; cada clic abre su
+ * (`modelo/buenasPracticasTablero.ts`), las mismas que Publicación lista. La ayuda dice la siguiente entera; cada clic abre su
  * página, elige el bloque, lo centra y late una vez. Las del tablero entero (ficha técnica, filtros) y las de una
  * página sin bloque señalado no tienen bloque al que llevar: se cuentan, y si no queda ninguna con bloque el clic abre
  * Publicación, Paquete, donde se leen todas. Sin sugerencias no se dibuja.
@@ -11,7 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { conNivel } from "../../../../../lib/navegacion/direccion";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { Lightbulb } from "../../../../../vendor/lucide-react";
-import { revisarBuenasPracticas, textoDeSugerencias } from "../../modelo/buenasPracticas";
+import { revisarBuenasPracticas, textoDeSugerencias } from "../../modelo/buenasPracticasTablero";
 import type { Bloque, Pagina, Tablero } from "../../modelo/tipos";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { pedirLlegada } from "../guion/llegadaAlBloque";

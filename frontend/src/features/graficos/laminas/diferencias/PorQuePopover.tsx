@@ -177,7 +177,7 @@ function CapaPorQue({ slideId, cerrarPanel, panelProps }: { slideId: string; cer
             </p>
           </CajaDiferencias>
         ) : !lamina ? (
-          <CargaDeBloque label="Leyendo las diferencias de la lámina…" />
+          <CargaDeBloque label="Leyendo las diferencias de la lámina" />
         ) : !par || !datos || !activo ? (
           varios ? <BloquesSinPares bloques={bloques} /> : (
             <CajaDiferencias><p className="pulso-sig-texto">{lamina.estado === "abstencion" ? (lamina.motivo ?? lamina.nota) : "Esta lámina no tiene pares comparados."}</p></CajaDiferencias>

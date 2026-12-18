@@ -28,7 +28,7 @@ import { MarcoDePestanas } from "../datos/MarcoDePestanas";
 import "./publicacion.css";
 import { baseDeLectura, capasDe, capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
 import { bloquesSinTerminar, conBloquesSinCalcular } from "../modelo/bloquesSinTerminar";
-import { revisarBuenasPracticas } from "../modelo/buenasPracticas";
+import { revisarBuenasPracticas } from "../modelo/buenasPracticasTablero";
 import { useBloquesSinCalcular } from "./useBloquesSinCalcular";
 import { tituloDelBloque } from "../bloques/BloqueMarco";
 

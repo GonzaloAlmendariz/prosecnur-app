@@ -1,5 +1,5 @@
 /**
- * El recorrido de las sugerencias de buenas prácticas desde Diseño (`modelo/buenasPracticas.ts`), como el de los
+ * El recorrido de las sugerencias de buenas prácticas desde Diseño (`modelo/buenasPracticasTablero.ts`), como el de los
  * bloques sin terminar (`editor/pendientes/siguienteSinTerminar.ts`): solo las que llevan a un bloque, en el orden de
  * las páginas y de lectura. "La siguiente" es la primera después del bloque elegido; sin elegido, la primera desde el
  * inicio de la página abierta. Al llegar al final vuelve a la primera.
@@ -7,7 +7,7 @@
  * Puro: sin React.
  */
 
-import type { Practica } from "../../modelo/buenasPracticas";
+import type { Practica } from "../../modelo/buenasPracticasTablero";
 import { ordenDeLectura } from "../../modelo/rejilla";
 import type { Tablero } from "../../modelo/tipos";
 

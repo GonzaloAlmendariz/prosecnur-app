@@ -370,7 +370,11 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     soloEn: ["p_serie_temporal"],
   },
   max_categorias: { rotulo: "Máximo de categorías" },
-  top_k: { rotulo: "Máximo de categorías" },
+  // Torta y dona: vacío dibuja todas las porciones; el campo lo dice en vez de quedar en blanco.
+  top_k: {
+    rotulo: "Máximo de categorías",
+    placeholder: "Todas",
+  },
   // Sólo el del ranking: en radar y tabla `top_n` espera la nota «Se muestran X de Y» del motor (C40, D1).
   top_n: {
     rotulo: "Máximo de categorías",

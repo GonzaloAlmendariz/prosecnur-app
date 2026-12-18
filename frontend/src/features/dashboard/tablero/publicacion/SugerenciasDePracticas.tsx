@@ -1,12 +1,12 @@
 /**
- * "Buenas prácticas" en Publicación, Paquete: las sugerencias del tablero (`modelo/buenasPracticas.ts`), cada una con
+ * "Buenas prácticas" en Publicación, Paquete: las sugerencias del tablero (`modelo/buenasPracticasTablero.ts`), cada una con
  * su página y, si la tiene, el enlace al bloque o a la página en Diseño. No impiden publicar.
  */
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { Check, Lightbulb, TriangleAlert } from "../../../../vendor/lucide-react";
 import { SeccionDeHoja } from "../editor/controles/Hoja";
-import type { Practica } from "../modelo/buenasPracticas";
+import type { Practica } from "../modelo/buenasPracticasTablero";
 
 export type SugerenciasDePracticasProps = {
   practicas: readonly Practica[];

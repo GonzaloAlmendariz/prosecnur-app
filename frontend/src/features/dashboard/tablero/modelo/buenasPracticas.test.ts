@@ -1,135 +1,157 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { avisosDeApariencia, contraste, filaDeSugerencias, revisarBuenasPracticas, SUPERFICIE_DEL_TEMA, textoDeSugerencias, type ReglaDePractica } from "./buenasPracticas";
-import { tableroVacio } from "./normalizar";
-import type { Bloque, Consulta, ObjetoLibre, Pagina, Tablero, TipoBloque } from "./tipos";
 
-const consulta = (c: Partial<Consulta>): Consulta =>
-  ({ medida: "frecuencia", variables: ["P1"], items: [], cruce: null, cortes: true, comparar_total: false, ...c }) as Consulta;
+import { escenasDelRecorrido } from "../escenas/entradas";
+import { tableroDePrueba } from "../recorridos/recorridosDePrueba";
+import { baseDeLectura } from "./bases";
+import { avisosDeLaEscena, cuentaDelGuion, revisarGuion, type AvisoDeGuion } from "./buenasPracticas";
+import { entradaDe, escenaEnBlanco, pasoConEscena, recomponer } from "./operacionesDeEscenas";
+import type { Escena, Tablero } from "./tipos";
 
-let n = 0;
-const bloque = (tipo: TipoBloque, aspecto: ObjetoLibre = {}, fila = 0, c: Partial<Consulta> | null = {}): Bloque => ({
-  id: `b${++n}`,
-  tipo,
-  posicion: { col: 0, fila, ancho: 4, alto: 4 },
-  consulta: ["texto", "imagen", "corte", "comparar", "ficha_tecnica"].includes(tipo) ? null : consulta(c ?? {}),
-  aspecto,
-  interaccion: {},
-  animacion: {},
-});
+const t0 = tableroDePrueba();
+const R = t0.recorridos[0].id;
+const pagina = escenasDelRecorrido(t0, t0.recorridos[0]).find((e) => e.id === "e_uno_texto")!.encuadre.pagina;
 
-const pagina = (nombre: string, bloques: Bloque[]): Pagina => ({ id: `p-${nombre}`, nombre, icono: "", base_datos: null, filtro: null, bloques });
-
-function tablero(paginas: Pagina[], extra: Partial<Tablero> = {}): Tablero {
-  return { ...tableroVacio(), paginas, ...extra };
+/** El tablero de prueba con el primer recorrido reemplazado por estas escenas. */
+function conEscenas(escenas: Escena[], t: Tablero = t0): Tablero {
+  return { ...t, recorridos: t.recorridos.map((r, i) => (i === 0 ? { ...r, pasos: escenas.map((e) => pasoConEscena(t, e)) } : r)) };
 }
+const grafico = (id: string, cambios: Partial<Escena> = {}, bloques = ["b_confianza"]) =>
+  recomponer(escenaEnBlanco(id, { encuadre: { pagina, bloques: bloques.map((b) => entradaDe(b)), principal: null }, titular: `Titular de ${id}`, ...cambios }));
+const portada = escenaEnBlanco("p", { clase: "portada", titular: "Estudio" });
+const cierre = escenaEnBlanco("c", { clase: "cierre", titular: "Ficha técnica" });
+const revisar = (t: Tablero) => revisarGuion(t, t.recorridos[0]);
+const codigos = (avisos: readonly AvisoDeGuion[]) => avisos.map((a) => a.codigo);
+const aplicar = (t: Tablero, a: AvisoDeGuion | undefined) => {
+  expect(a?.arreglo).toBeTruthy();
+  return a!.arreglo!.aplicar(t);
+};
 
-const ctx = { titulo: (b: Bloque) => (typeof b.aspecto.titulo === "string" ? b.aspecto.titulo : `Pregunta de ${b.id}`) };
-const reglas = (t: Tablero): ReglaDePractica[] => revisarBuenasPracticas(t, ctx).map((p) => p.regla);
-const ficha = () => bloque("ficha_tecnica", {}, 99);
-
-describe("buenas prácticas del tablero", () => {
-  it("un tablero bien armado no tiene sugerencias", () => {
-    const t = tablero([pagina("Resumen", [bloque("fila_cifras", {}, 0), bloque("barras", {}, 1), bloque("dona", {}, 1), bloque("mapa_cobertura", {}, 2), ficha()])]);
-    expect(revisarBuenasPracticas(t, ctx)).toEqual([]);
+describe("revisión del guion: estructura", () => {
+  it("un recorrido bien armado no tiene avisos (verde por conformidad: las demás pruebas lo ponen rojo)", () => {
+    expect(revisar(conEscenas([portada, grafico("a"), grafico("b", { titular: "Otro titular" }, ["b_sexo"]), cierre]))).toEqual([]);
   });
 
-  it("una página vacía es un aviso que lleva a la página", () => {
-    const [p] = revisarBuenasPracticas(tablero([pagina("Resumen", [bloque("cifra"), ficha()]), pagina("Anexo", [])]), ctx);
-    expect(p).toMatchObject({ regla: "pagina_vacia", nivel: "aviso", paginaId: "p-Anexo", bloqueId: null });
-    expect(p.texto).toBe('La página "Anexo" no tiene bloques: el lector la verá vacía.');
+  it("sin portada, lo dice y el arreglo la pone primera con el título del estudio", () => {
+    const t = conEscenas([grafico("a"), grafico("b", {}, ["b_sexo"]), cierre]);
+    const a = revisar(t).find((x) => x.codigo === "sin_portada");
+    expect(a?.escena).toBeNull();
+    const arreglado = aplicar(t, a);
+    const primera = escenasDelRecorrido(arreglado, arreglado.recorridos[0])[0];
+    expect(primera.clase).toBe("portada");
+    expect(primera.titular).toBe(t.identidad.titulo);
+    expect(codigos(revisar(arreglado))).not.toContain("sin_portada");
   });
 
-  it("más de 9 gráficos en una página; 9 no, y los textos, filtros y la ficha no cuentan", () => {
-    const nueve = Array.from({ length: 9 }, (_, i) => bloque("barras", {}, i + 1));
-    const conTextos = [bloque("cifra"), ...nueve.slice(1), bloque("texto"), bloque("corte"), ficha()];
-    expect(reglas(tablero([pagina("Resumen", conTextos)]))).not.toContain("densidad");
-    const diez = tablero([pagina("Resumen", [bloque("cifra"), ...nueve, ficha()])]);
-    const d = revisarBuenasPracticas(diez, ctx).find((p) => p.regla === "densidad");
-    expect(d?.texto).toBe('La página "Resumen" tiene 10 gráficos: con más de 9 no se abarcan en una pantalla. Conviene repartirlos en dos páginas.');
+  it("sin cierre, el arreglo agrega la ficha técnica al final", () => {
+    const t = conEscenas([portada, grafico("a"), grafico("b", {}, ["b_sexo"])]);
+    const arreglado = aplicar(t, revisar(t).find((x) => x.codigo === "sin_cierre"));
+    const escenas = escenasDelRecorrido(arreglado, arreglado.recorridos[0]);
+    expect(escenas[escenas.length - 1].clase).toBe("cierre");
+    expect(codigos(revisar(arreglado))).not.toContain("sin_cierre");
   });
 
-  it("la primera página con tres gráficos o más abre con una cifra; un título de sección arriba no cuenta", () => {
-    const sinCifra = tablero([pagina("Resumen", [bloque("texto", { estilo: "seccion" }, 0), bloque("barras", {}, 1), bloque("dona", {}, 1), bloque("cifra", {}, 2), ficha()])]);
-    const a = revisarBuenasPracticas(sinCifra, ctx).find((p) => p.regla === "apertura");
-    expect(a).toMatchObject({ nivel: "consejo", paginaId: "p-Resumen" });
-    expect(a?.bloqueId).toBe(sinCifra.paginas[0].bloques[1].id);
-    expect(reglas(tablero([pagina("Resumen", [bloque("texto", {}, 0), bloque("hallazgo", {}, 1), bloque("barras", {}, 2), bloque("dona", {}, 2), ficha()])]))).not.toContain("apertura");
-    // Dos gráficos: una página corta no se juzga por cómo abre.
-    expect(reglas(tablero([pagina("Resumen", [bloque("barras"), bloque("dona"), ficha()])]))).not.toContain("apertura");
+  it("una racha de más de 7 escenas con datos pide un separador a la mitad", () => {
+    const racha = Array.from({ length: 9 }, (_, i) => grafico(`g${i}`, { titular: `Titular ${i}` }, [i % 2 ? "b_sexo" : "b_confianza"]));
+    const t = conEscenas([portada, ...racha, cierre]);
+    const a = revisar(t).find((x) => x.codigo === "sin_separadores");
+    expect(a?.texto).toBe("Las escenas 2 a 10 van seguidas sin separador. Uno cada 5 a 7 escenas marca dónde empieza cada tema.");
+    const arreglado = aplicar(t, a);
+    expect(escenasDelRecorrido(arreglado, arreglado.recorridos[0])[5].clase).toBe("separador");
+    expect(codigos(revisar(arreglado))).not.toContain("sin_separadores");
+    // Con siete seguidas no hace falta.
+    expect(codigos(revisar(conEscenas([portada, ...racha.slice(0, 7), cierre])))).not.toContain("sin_separadores");
   });
 
-  it("unas barras sin valores escritos son un aviso con su título; una dona sin etiquetas no", () => {
-    const b = bloque("barras", { titulo: "Medio de información", formato: { etiquetas: "ninguna" } });
-    const t = tablero([pagina("Resumen", [b, bloque("dona", { formato: { etiquetas: "ninguna" } }), ficha()])]);
-    const s = revisarBuenasPracticas(t, ctx).filter((p) => p.regla === "sin_valores");
-    expect(s).toHaveLength(1);
-    expect(s[0]).toMatchObject({ nivel: "aviso", bloqueId: b.id });
-    expect(s[0].texto).toBe('"Medio de información" no escribe sus valores: la cifra solo se ve al pasar el puntero, y en la imagen o en la impresión no se lee.');
-  });
-
-  it("porcentajes con distintos decimales en una página señalan el que se aparta de la mayoría; un promedio no cuenta", () => {
-    const distinto = bloque("barras", { formato: { decimales: 0 } }, 2);
-    const t = tablero([pagina("Gestión", [bloque("cifra", {}, 0), bloque("barras", {}, 1), distinto, bloque("cifra", { formato: { decimales: 2 } }, 3, { medida: "promedio" }), ficha()])]);
-    const d = revisarBuenasPracticas(t, ctx).filter((p) => p.regla === "decimales");
-    expect(d).toHaveLength(1);
-    expect(d[0]).toMatchObject({ bloqueId: distinto.id, paginaId: "p-Gestión" });
-    expect(d[0].texto).toBe('La página "Gestión" muestra porcentajes con 0 y 1 decimales: con la misma cantidad en todos las cifras se comparan mejor.');
-  });
-
-  it("dos gráficos con el mismo título en una página, sin distinguir tildes ni mayúsculas", () => {
-    const segundo = bloque("dona", { titulo: "Satisfacción" }, 2);
-    const t = tablero([pagina("Resumen", [bloque("cifra", {}, 0), bloque("barras", { titulo: "satisfaccion" }, 1), segundo, ficha()])]);
-    const r = revisarBuenasPracticas(t, ctx).filter((p) => p.regla === "titulo_repetido");
-    expect(r).toHaveLength(1);
-    expect(r[0].bloqueId).toBe(segundo.id);
-  });
-
-  it("sin ficha técnica y con más de 6 filtros del lector: sugerencias del tablero entero, primero", () => {
-    const t = tablero([pagina("Resumen", [bloque("cifra")])], { cortes: { ...tableroVacio().cortes, variables: ["a", "b", "c", "d", "e", "f", "g"] } });
-    const s = revisarBuenasPracticas(t, ctx);
-    expect(s.map((p) => p.regla)).toEqual(["sin_ficha", "filtros"]);
-    expect(s.every((p) => p.paginaId === null)).toBe(true);
-    expect(s[1].texto).toContain("El lector tiene 7 filtros");
-    // Un tablero sin gráficos no pide ficha.
-    expect(reglas(tablero([pagina("Portada", [bloque("texto")])]))).toEqual([]);
-  });
-
-  it("la fila de la revisión nombra las dos primeras, cuenta el resto y es aviso solo si alguna lo es", () => {
-    const t = tablero([pagina("Resumen", [bloque("barras", { formato: { etiquetas: "ninguna" } })]), pagina("Anexo", [])]);
-    const f = filaDeSugerencias(revisarBuenasPracticas(t, ctx));
-    expect(f?.titulo).toBe("3 sugerencias de buenas prácticas");
-    expect(f?.aviso).toBe(true);
-    expect(f?.detalle).toMatch(/^El tablero no tiene ficha técnica.*no escribe sus valores.* Y 1 más en Paquete\.$/);
-    expect(filaDeSugerencias(revisarBuenasPracticas(tablero([pagina("Resumen", [bloque("cifra")])]), ctx))).toMatchObject({ titulo: "1 sugerencia de buenas prácticas", aviso: false });
-    expect(filaDeSugerencias([])).toBeNull();
-  });
-
-  it("cuenta las sugerencias con concordancia", () => {
-    expect(textoDeSugerencias(1)).toBe("1 sugerencia");
-    expect(textoDeSugerencias(3)).toBe("3 sugerencias");
+  it("más de 20 escenas con datos sugiere partir el recorrido", () => {
+    const muchas = Array.from({ length: 21 }, (_, i) => grafico(`g${i}`, { titular: `Titular ${i}` }, [i % 2 ? "b_sexo" : "b_confianza"]));
+    expect(revisar(conEscenas([portada, ...muchas, cierre])).find((x) => x.codigo === "recorrido_largo")?.texto).toMatch(/^El recorrido tiene 21 escenas con datos\./);
   });
 });
 
-describe("avisos de apariencia", () => {
-  it("un color libre que no llega a 3 a 1 con la tarjeta; los del catálogo y los que contrastan, no", () => {
-    const t = { tema: {}, paletas: { base: { medio: { "1": "#f2f2f2", "2": "#123456", "3": "#081f5c", "4": "#dbe8ff" } } } } as unknown as Tablero;
-    const a = avisosDeApariencia(t, { medio: { "1": "Radio" } });
-    // #dbe8ff es del catálogo (secuencia de la casa): no se avisa aunque sea claro.
-    expect(a).toEqual([{ nivel: "aviso", texto: 'El color #F2F2F2 de "Radio" casi no se distingue del fondo en el tema claro (contraste de 1.1 a 1; se pide al menos 3 a 1).' }]);
+describe("revisión del guion: una idea por escena y ritmo", () => {
+  it("titular sin escribir, largo o repetido", () => {
+    const largo = "La confianza en la municipalidad distrital cae en los tres distritos del sur de la ciudad este año";
+    const t = conEscenas([portada, grafico("a", { titular: "" }), grafico("b", { titular: largo }, ["b_sexo"]), grafico("c", { titular: largo.toUpperCase() }, ["b_informacion"]), cierre]);
+    const avisos = revisar(t);
+    expect(avisosDeLaEscena(avisos, "a").map((x) => [x.codigo, x.gravedad])).toEqual([["sin_titular", "aviso"]]);
+    expect(codigos(avisosDeLaEscena(avisos, "b"))).toEqual(["titular_largo"]);
+    expect(avisosDeLaEscena(avisos, "c").find((x) => x.codigo === "titular_repetido")?.texto).toBe("El titular repite el de la escena 3: dos escenas con el mismo titular parecen la misma.");
   });
 
-  it("en el tema oscuro mide contra la tarjeta oscura", () => {
-    const t = { tema: { modo: "oscuro" }, paletas: { base: { medio: { "1": "#f2f2f2", "2": "#2a2f38" } } } } as unknown as Tablero;
-    expect(avisosDeApariencia(t).map((x) => x.texto)).toEqual([expect.stringContaining('#2A2F38 de "2" casi no se distingue del fondo en el tema oscuro')]);
+  it("puntos que no se ven, un punto largo y mucho texto en pantalla", () => {
+    const punto = "Cada punto con seis palabras justas";
+    const largo = Array.from({ length: 60 }, () => "palabra").join(" ");
+    const texto = escenaEnBlanco("x", { clase: "texto", titular: "Hallazgos", puntos: [punto, largo, punto, punto, punto] });
+    const t = conEscenas([portada, texto, grafico("a"), cierre]);
+    const x = avisosDeLaEscena(revisar(t), "x");
+    expect(codigos(x)).toEqual(["puntos_ocultos", "punto_largo", "mucho_texto"]);
+    expect(x[0].texto).toBe("La escena tiene 5 puntos y muestra solo 3: 2 puntos no se ven.");
+    expect(x[1].texto).toBe("El punto 2 tiene 60 palabras: un punto se lee mejor en una o dos líneas.");
+    // Una escena con gráfico no dibuja sus puntos: no cuentan.
+    expect(avisosDeLaEscena(revisar(conEscenas([portada, grafico("a", { puntos: [largo, largo, largo, largo] }), cierre])), "a")).toEqual([]);
   });
 
-  it("el contraste es el de WCAG y la superficie copia la de tokens-datos.css", () => {
-    expect(contraste("#000000", "#ffffff")).toBeCloseTo(21, 5);
-    const css = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../app/tokens-datos.css"), "utf8");
-    const valores = [...css.matchAll(/--pulso-tablero-superficie:\s*(#[0-9a-f]{6})/gi)].map((m) => m[1].toLowerCase());
-    expect(valores).toEqual([SUPERFICIE_DEL_TEMA.claro, SUPERFICIE_DEL_TEMA.oscuro]);
+  it("la duración declarada que no alcanza para leer se arregla con los segundos de la lectura", () => {
+    const apoyo = Array.from({ length: 40 }, () => "palabra").join(" ");
+    const t = conEscenas([portada, grafico("a", { apoyo, movimiento: { llegada: null, por_partes: null, segundos: 5 } }), cierre]);
+    const a = revisar(t).find((x) => x.codigo === "tiempo_corto");
+    expect(a?.texto).toBe("En la reproducción automática la escena dura 5 s y leerla toma unos 16 s.");
+    const arreglado = aplicar(t, a);
+    expect(escenasDelRecorrido(arreglado, arreglado.recorridos[0])[1].movimiento.segundos).toBe(16);
+    expect(codigos(revisar(arreglado))).not.toContain("tiempo_corto");
+  });
+
+  it("dos escenas seguidas con lo mismo a la vista: el arreglo borra la segunda", () => {
+    const t = conEscenas([portada, grafico("a"), grafico("b", { titular: "Otro" }), cierre]);
+    const a = revisar(t).find((x) => x.codigo === "escena_repetida");
+    expect(a?.escena).toBe("b");
+    const arreglado = aplicar(t, a);
+    expect(arreglado.recorridos[0].pasos.map((p) => p.id)).toEqual(["p", "a", "c"]);
+    // Con otra forma de "Ver como" no es la misma escena.
+    const otraForma = grafico("b", { titular: "Otro", encuadre: { pagina, bloques: [{ ...entradaDe("b_confianza"), comparar_forma: "tabla" }], principal: null } });
+    expect(codigos(revisar(conEscenas([portada, grafico("a"), otraForma, cierre])))).not.toContain("escena_repetida");
+  });
+
+  it("cuatro gráficos en rejilla, sin uno principal, sugiere partirla; más de tres anotaciones también se dicen", () => {
+    const t = conEscenas([portada, grafico("a", {}, ["b_cifras", "b_sexo", "b_confianza", "b_informacion"]), cierre]);
+    expect(codigos(avisosDeLaEscena(revisar(t), "a"))).toContain("muchos_graficos");
+    const anotada = escenasDelRecorrido(t0, t0.recorridos[0]).find((e) => e.id === "e_uno_texto")!;
+    const ancla = anotada.elementos.find((el) => el.tipo === "anotacion")!;
+    const cuatro = { ...anotada, elementos: [1, 2, 3, 4].map((k) => ({ ...ancla, id: `n${k}` })) };
+    expect(codigos(avisosDeLaEscena(revisar(conEscenas([portada, cuatro, cierre])), cuatro.id))).toContain("muchas_anotaciones");
+  });
+});
+
+describe("revisión del guion: accesibilidad", () => {
+  it("una imagen sin texto alternativo es un aviso", () => {
+    const img = escenaEnBlanco("i", { clase: "imagen", titular: "El distrito", elementos: [{ id: "x1", tipo: "imagen", imagen: "logo", alt: " ", caja: null }] });
+    const t = conEscenas([portada, img, grafico("a"), cierre]);
+    expect(avisosDeLaEscena(revisar(t), "i").map((x) => [x.codigo, x.gravedad])).toEqual([["imagen_sin_alt", "aviso"]]);
+  });
+
+  it("los colores propios de una lista que se confunden con deuteranopía se dicen con el nombre de sus opciones", () => {
+    const pag = t0.paginas.find((p) => p.bloques.some((b) => b.id === "b_sexo"))!;
+    const bloque = pag.bloques.find((b) => b.id === "b_sexo")!;
+    const variable = bloque.consulta!.variables[0];
+    const base = baseDeLectura(t0, pag, bloque);
+    // Ocre y mostaza: a la vista común se distinguen (ΔE 18); con deuteranopía, no.
+    const t = conEscenas([portada, grafico("a", {}, ["b_sexo"]), cierre], { ...t0, paletas: { ...t0.paletas, [base]: { sexo: { "1": "#c8742b", "2": "#2a9d8f", "3": "#b0921a" } } } });
+    const datos = { listas: { [variable]: { lista: "sexo", escala: false, opciones: ["1", "2", "3"] } }, categorias: { [variable]: { "1": "Hombre", "2": "Mujer", "3": "Otro" } } };
+    const a = revisarGuion(t, t.recorridos[0], datos).filter((x) => x.codigo === "colores_confundidos");
+    expect(a.map((x) => x.texto)).toEqual(['Los colores de "Hombre" y "Otro" se confunden con deuteranopía: quien la tiene no los distingue en el gráfico.']);
+    // En una lista ordenada, dos vecinas parecidas no cuentan: su orden las distingue.
+    const ordenada = { [variable]: { lista: "sexo", escala: true, opciones: ["1", "3", "2"] } };
+    expect(revisarGuion(t, t.recorridos[0], { ...datos, listas: ordenada }).filter((x) => x.codigo === "colores_confundidos")).toEqual([]);
+    // Sin colores propios, no se revisa nada (los de la casa tienen su propia prueba).
+    expect(revisarGuion(conEscenas([portada, grafico("a", {}, ["b_sexo"]), cierre]), t0.recorridos[0], datos).filter((x) => x.codigo === "colores_confundidos")).toEqual([]);
+  });
+});
+
+describe("cuenta del guion", () => {
+  it("concuerda en número", () => {
+    const a = (gravedad: AvisoDeGuion["gravedad"]): AvisoDeGuion => ({ id: gravedad, codigo: "sin_titular", gravedad, escena: null, texto: "", arreglo: null });
+    expect(cuentaDelGuion([])).toBe("");
+    expect(cuentaDelGuion([a("aviso")])).toBe("1 aviso");
+    expect(cuentaDelGuion([a("aviso"), a("sugerencia"), a("sugerencia")])).toBe("1 aviso y 2 sugerencias");
   });
 });

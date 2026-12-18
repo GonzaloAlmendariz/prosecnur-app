@@ -116,8 +116,8 @@ describe("fallos en llano", () => {
   it("un tablero con páginas y sin bloques tampoco se publica, y la causa dice qué falta", () => {
     const sinBloques = resumen({ paginas: 1, bloques: 0, estados: 1, efecto: null });
     expect(falloPrevisto(sinBloques)).toBe("E_TABLERO_PAQUETE_VACIO");
-    expect(causaDelFallo("E_TABLERO_PAQUETE_VACIO", "", sinBloques).causa).toBe("El tablero no tiene bloques: no hay nada que publicar. Añade al menos un bloque en Diseño.");
-    expect(causaDelFallo("E_TABLERO_PAQUETE_VACIO", "", resumen({ paginas: 0, bloques: 0 })).causa).toBe("El tablero no tiene páginas: no hay nada que publicar. Arma al menos una página en Diseño.");
+    expect(causaDelFallo("E_TABLERO_PAQUETE_VACIO", "", sinBloques).causa).toBe("El tablero no tiene bloques: no hay nada que publicar. Añade al menos un bloque en el Dashboard.");
+    expect(causaDelFallo("E_TABLERO_PAQUETE_VACIO", "", resumen({ paginas: 0, bloques: 0 })).causa).toBe("El tablero no tiene páginas: no hay nada que publicar. Arma al menos una página en el Dashboard.");
   });
 });
 

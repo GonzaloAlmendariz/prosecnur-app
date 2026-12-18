@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import type { Practica } from "../modelo/buenasPracticas";
+import type { Practica } from "../modelo/buenasPracticasTablero";
 import { COMPROBACIONES, SugerenciasDePracticas } from "./SugerenciasDePracticas";
 
 function dibujar(practicas: Practica[], onVer?: (p: string, b: string) => void) {

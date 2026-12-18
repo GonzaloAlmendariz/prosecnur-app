@@ -70,7 +70,9 @@
   color: var(--pulso-warn-fg);
 }
 
-.pulso-f6-publicos-nombre {
+/* Sólo en la fila del padrón: suelta, esta regla también ponía en negrita el "todas las de escala" de la lista de
+   Públicos (PublicosGrafico), que va en gris y en letra chica. */
+.pulso-f6-grupos-fila > .pulso-f6-publicos-nombre {
   color: var(--pulso-text);
   font-weight: var(--pulso-weight-semibold);
   overflow-wrap: anywhere;

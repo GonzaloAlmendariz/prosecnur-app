@@ -17,7 +17,7 @@
 import type { ReactNode } from "react";
 
 import { avisoDeSinTerminar, type BloqueSinTerminar } from "../modelo/bloquesSinTerminar";
-import { filaDeSugerencias, type Practica } from "../modelo/buenasPracticas";
+import { filaDeSugerencias, type Practica } from "../modelo/buenasPracticasTablero";
 import { Dialog } from "../../../../components/Dialog";
 import { ContenedorEntregable } from "../../../../components/entregables/ContenedorEntregable";
 import type { Generacion } from "../../../../components/entregables/useGeneracion";

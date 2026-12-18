@@ -25,7 +25,9 @@ import { tableroParaR } from "./escenas";
 import { BASE_SIN_ESTUDIO, CAPAS_POR_BASE } from "./bases";
 import {
   ESTILOS_RECORRIDO,
+  PALETAS_RECORRIDO,
   FORMAS_DE_CORTE,
+  FORMAS_RECORRIDO,
   MAQUETAS,
   MEDIDAS,
   NIVELES_TERRITORIO,
@@ -560,6 +562,8 @@ describe("normalizarTablero: catálogos y claves iguales a los de R, en los dos 
     igual(MEDIDAS, vector("TABLERO_MEDIDAS"));
     igual(MAQUETAS, vector("TABLERO_MAQUETAS"));
     igual(ESTILOS_RECORRIDO, vector("TABLERO_ESTILOS_RECORRIDO"));
+    igual(PALETAS_RECORRIDO, vector("TABLERO_PALETAS_RECORRIDO"));
+    igual(FORMAS_RECORRIDO, vector("TABLERO_FORMAS_RECORRIDO"));
     igual(TRANSICIONES, vector("TABLERO_TRANSICIONES"));
     igual(TIPOS_ANOTACION, vector("TABLERO_ANOTACIONES"));
     igual(FORMAS_DE_CORTE, vector("TABLERO_FORMAS_FILTRO"));

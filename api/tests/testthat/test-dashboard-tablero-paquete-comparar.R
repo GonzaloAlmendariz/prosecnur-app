@@ -71,9 +71,10 @@ source("setup-load-all.R")
 
 .tpc_guardar <- function(sid, doc = .tpc_doc()) .tablero_guardar(sid, doc, .tablero_leer(session_get(sid))$revision)
 
+# Las escenas viajan en la entrega del recorrido r1, aparte del dashboard.
 .tpc_armar <- function(sid, envir = parent.frame()) {
   destino <- file.path(withr::local_tempdir(.local_envir = envir), "paquete")
-  ix <- .tablero_paquete_armar(sid, destino)
+  ix <- .tablero_paquete_armar(sid, destino, recorrido = "r1")
   list(destino = destino, indice = ix)
 }
 
@@ -181,7 +182,7 @@ test_that("paquete: cada vía escribe sus partes, sus grupos y una cifra igual a
   expect_gte(.tpc_una_funcion(sid, p, ponderado = FALSE), 19L)
   # Resumen previo igual al armado, también con las escenas de cada vía y, desde e74c01d98, con los archivos de
   # "Comparar por" de cada página (clase "comparar").
-  res <- .tablero_publicar_resumen(sid)
+  res <- .tablero_publicar_resumen(sid, recorrido = "r1")
   datos <- sum(vapply(p$indice$archivos, function(a) a$clase %in% c("datos", "comparar"), logical(1)))
   expect_identical(res$archivos_de_datos, as.integer(datos))
 })
@@ -217,7 +218,7 @@ test_that("un grupo guardado que no existe y una parte que el motor no calcula d
   avisos <- unlist(lapply(rev$recorridos[[1]]$pasos, function(x) vapply(x$avisos, function(a) paste(x$paso, a$codigo, a$valor, sep = "|"), "")))
   expect_identical(avisos, "e_items|comparar_grupos_no_aplica|zz")
   destino <- file.path(withr::local_tempdir(), "p")
-  e <- .tpc_error(.tablero_paquete_armar(sid, destino))
+  e <- .tpc_error(.tablero_paquete_armar(sid, destino, recorrido = "r1"))
   expect_identical(e$code, "E_TABLERO_RECORRIDO")
   expect_false(dir.exists(destino))
   # Una parte que el motor no calcula: comparar_no_calcula con el código del motor. La carpeta de
@@ -229,7 +230,7 @@ test_that("un grupo guardado que no existe y una parte que el motor no calcula d
     if (identical(en$bloque$id, "edad")) stop_api(400, "E_TABLERO_CONSULTA", "La consulta no se puede calcular.")
     list()
   })
-  e <- .tpc_error(.tablero_paquete_armar(sid, destino))
+  e <- .tpc_error(.tablero_paquete_armar(sid, destino, recorrido = "r1"))
   expect_identical(e$code, "E_TABLERO_RECORRIDO")
   aviso <- e$details$recorridos[[1]]$pasos[[1]]$avisos[[1]]
   expect_identical(aviso[c("codigo", "bloque", "motivo")], list(codigo = "comparar_no_calcula", bloque = "edad", motivo = "E_TABLERO_CONSULTA"))
