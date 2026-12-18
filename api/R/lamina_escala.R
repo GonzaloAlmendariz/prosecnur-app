@@ -60,7 +60,7 @@
       wl <- max(ws, 0.7)
       .lam_txt(lz, seg$cifra[k], xx + ws / 2 - wl / 2, y + (h - 0.3) / 2, wl, 0.3, .std_pt("cifra"),
                .lam_cifra_color_seg(seg, k), bold = TRUE, align = "center", nombre = "cifra")
-    } else if (ws > 0) {
+    } else if (ws > 0 && nzchar(seg$cifra[k])) {   # sin cifra (la fila no tiene aire para sacarla) no hay guía
       peq[[length(peq) + 1L]] <- list(c = xx + ws / 2, v = seg$cifra[k])
     }
     xx <- xx + ws

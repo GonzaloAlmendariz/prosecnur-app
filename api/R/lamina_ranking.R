@@ -258,6 +258,7 @@
   cols <- espec$categorias$color
   # Las cifras que no caben suben 0.28 in sobre su barra: la barra deja ese aire bajo la fila de arriba.
   hb <- max(0.2, min(geo$h_barra, geo$fl - 0.3))
+  con_aire <- geo$fl - hb >= 0.3 - 1e-9
   for (i in seq_len(k)) {
     yc <- ys[i]
     .lam_ranking_fila(lz, espec, geo, i, yc, pt)
@@ -265,6 +266,9 @@
     # carril común, como las cifras chicas de las barras Likert (Gonzalo, 2026-12-18).
     seg <- data.frame(ancho = as.numeric(espec$anchos[i, ]), cifra = as.character(espec$cifras[i, ]), color = cols,
                       dibujar = as.numeric(espec$anchos[i, ]) >= 0.005, blanca = FALSE, stringsAsFactors = FALSE)
+    # Con muchas opciones la fila no deja 0.3 in sobre la barra: una cifra que no cabe en su tramo no sale con guía
+    # (pisaría la barra de arriba y a sus vecinas); el tramo queda sin cifra, como en el tablero apretado.
+    if (!con_aire) seg$cifra[geo$w_barra * seg$ancho < .lam_ancho_txt(seg$cifra, .std_pt("cifra"), TRUE) + 0.12] <- ""
     .lam_barra_apilada(lz, geo$x_barra, yc - hb / 2, geo$w_barra, seg, hb)
   }
   .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")

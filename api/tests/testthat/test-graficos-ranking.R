@@ -241,4 +241,22 @@ test_that("el control Mostrar quienes no la ubicaron llega a overrides desde el 
   el <- do.call(p_ranking, args)
   expect_false(el$overrides$mostrar_sin_ubicar)
   expect_null(p_ranking("p1")$overrides$mostrar_sin_ubicar)
+
+test_that("con muchas opciones la fila no saca cifras con guía que pisarían la barra de arriba", {
+  cod <- paste0("o", 1:10); lab <- setNames(paste("Opción", 1:10), cod)
+  set.seed(3)
+  txt <- vapply(1:120, function(i) paste(sample(cod, 10, prob = 10:1), collapse = " "), "")
+  r <- .ranking_resumen(.ranking_posiciones_de_texto(txt, cod, lab), lab)
+  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
+  fuera <- function(r) {
+    e <- attr(graficar_ranking(r), "pulso_espec")
+    o <- .lam_laminas_ranking(doc, e, "Muchas", folio = 1)
+    out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
+    x <- xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", length(o$doc))))
+    length(xml2::xml_find_all(x, "//p:sp[p:nvSpPr/p:cNvPr[@name='cifra_fuera']]"))
+  }
+  expect_identical(fuera(r), 0L)
+  # Con seis opciones la fila tiene aire y las cifras chicas siguen saliendo con su guía.
+  pos <- .ranking_posiciones_de_texto(c(rep("a b c", 30), "c b a"), .rk_cod, .rk_lab)
+  expect_gt(fuera(.ranking_resumen(pos, .rk_lab)), 0L)
 })
