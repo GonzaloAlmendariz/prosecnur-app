@@ -26,7 +26,7 @@ import { usePublicacionStore } from "./usePublicacionStore";
 import "../datos/datos.css";
 import { MarcoDePestanas } from "../datos/MarcoDePestanas";
 import "./publicacion.css";
-import { capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
+import { baseDeLectura, capasDe, capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
 import { bloquesSinTerminar, conBloquesSinCalcular } from "../modelo/bloquesSinTerminar";
 import { revisarBuenasPracticas } from "../modelo/buenasPracticas";
 import { useBloquesSinCalcular } from "./useBloquesSinCalcular";
@@ -116,10 +116,11 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
     return conBloquesSinCalcular(bloquesSinTerminar(tablero, titulo), tablero, sinCalcular, titulo);
   }, [tablero, sinCalcular]);
   // Las sugerencias de buenas prácticas (jerarquía, densidad, valores, decimales, títulos, ficha y filtros).
-  const practicas = useMemo(() => {
-    const rotulos = capasPredeterminadas(tablero).rotulos;
-    return revisarBuenasPracticas(tablero, { titulo: (b) => tituloDelBloque(b, rotulos) });
-  }, [tablero]);
+  // Cada título con los rótulos de la base que lee el bloque (la de su página o su consulta), como lo ve el lector.
+  const practicas = useMemo(
+    () => revisarBuenasPracticas(tablero, { titulo: (b, pagina) => tituloDelBloque(b, capasDe(tablero, baseDeLectura(tablero, pagina, b, null)).rotulos) }),
+    [tablero],
+  );
 
   let cuerpo;
   if (pestana === "publicados") cuerpo = <PestanaPublicados publicados={publicados} onIrAPaquete={() => onPestana("paquete")} onAbrirConexiones={abrirConexiones} />;
