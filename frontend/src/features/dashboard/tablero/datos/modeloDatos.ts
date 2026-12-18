@@ -17,6 +17,7 @@ export const NOMBRE_TIPO: Record<VariableDeFuente["tipo"], string> = {
   multiple: "Varias opciones",
   escala: "Escala",
   numerica: "Numérica",
+  orden: "Ordenamiento",
 };
 
 export type GrupoDePreguntas = { id: string; seccion: string; preguntas: VariableDeFuente[] };

@@ -41,7 +41,7 @@ const CATALOGO_DATOS: Record<TipoBloque, Datos> = {
   cifra: { familia: "Cifras", nombre: "Cifra destacada", ancho: 3, alto: 3, minAncho: 2, minAlto: 2, acepta: ["unica", "escala", "numerica"], cambiaA: ["hallazgo", "histograma"], territorio: false, conConsulta: true },
   fila_cifras: { familia: "Cifras", nombre: "Fila de cifras", ancho: 12, alto: 3, minAncho: 6, minAlto: 3, acepta: [], cambiaA: [], territorio: false, conConsulta: true },
   barras: { familia: "Distribuciones", nombre: "Barras", ancho: 4, alto: 6, minAncho: 3, minAlto: 3, acepta: ["unica", "escala"], cambiaA: ["ranking", "cruce", "escala", "cifra", "dona", "tabla"], territorio: false, conConsulta: true },
-  ranking: { familia: "Distribuciones", nombre: "Ranking", ancho: 4, alto: 5, minAncho: 3, minAlto: 3, acepta: ["unica", "multiple"], cambiaA: ["barras", "tabla"], territorio: false, conConsulta: true },
+  ranking: { familia: "Distribuciones", nombre: "Ranking", ancho: 4, alto: 5, minAncho: 3, minAlto: 3, acepta: ["unica", "multiple", "orden"], cambiaA: ["barras", "tabla"], territorio: false, conConsulta: true },
   multiple: { familia: "Distribuciones", nombre: "Múltiple", ancho: 4, alto: 8, minAncho: 3, minAlto: 4, acepta: ["multiple"], cambiaA: ["ranking", "tabla"], territorio: false, conConsulta: true },
   escala: { familia: "Distribuciones", nombre: "Escala", ancho: 8, alto: 6, minAncho: 4, minAlto: 3, acepta: ["escala", "unica"], cambiaA: ["mapa_calor", "radar", "barras", "tabla"], territorio: false, conConsulta: true },
   dona: { familia: "Distribuciones", nombre: "Dona", ancho: 4, alto: 6, minAncho: 3, minAlto: 4, acepta: ["unica"], cambiaA: ["barras", "tabla"], territorio: false, conConsulta: true },
@@ -90,6 +90,7 @@ export const BLOQUE_DE_PREGUNTA: Readonly<Record<TipoPregunta, { tipo: TipoBloqu
   multiple: { tipo: "multiple", medida: "multiple" },
   escala: { tipo: "escala", medida: "frecuencia" },
   numerica: { tipo: "cifra", medida: "media" },
+  orden: { tipo: "ranking", medida: "orden" },
 };
 
 /** Nombre del tipo de pregunta en la biblioteca. */
@@ -98,6 +99,7 @@ export const NOMBRE_DE_PREGUNTA: Readonly<Record<TipoPregunta, string>> = {
   multiple: "Varias opciones",
   escala: "Escala",
   numerica: "Numérica",
+  orden: "Ordenamiento",
 };
 
 export function puedeCambiar(desde: TipoBloque, hacia: TipoBloque): boolean {

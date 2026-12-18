@@ -122,21 +122,46 @@ function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifr
         if (forma !== "larga") nuevo.set(k, forma);
       });
       setFormas((antes) => (antes.size === nuevo.size && [...nuevo].every(([k, f]) => antes.get(k) === f) ? antes : nuevo));
+      // Una cifra que aún no tiene ancho (la lámina de un recorrido se monta antes de mostrarse) no se da por buena: se
+      // vuelve a medir en el cuadro siguiente, unas pocas veces.
+      const sinAncho = w > 0 && cifras.some((c) => (c.querySelector<HTMLElement>(".tb-tramo-cifra-txt.is-larga")?.offsetWidth ?? 1) === 0);
+      if (sinAncho && intentos < 20 && typeof requestAnimationFrame !== "undefined") {
+        intentos += 1;
+        cuadro = requestAnimationFrame(medir);
+      }
     };
+    let intentos = 0;
+    let cuadro = 0;
     medir();
-    if (typeof ResizeObserver === "undefined") return undefined;
+    if (typeof ResizeObserver === "undefined") return () => { if (cuadro && typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(cuadro); };
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     el.querySelectorAll(":scope > .tb-tramo-cifra > .tb-tramo-cifra-txt").forEach((t) => ro.observe(t));
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      if (cuadro && typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(cuadro);
+    };
   }, [pista, firma, textoDeCifras, firmaSiCabe]);
   return formas;
 }
 
 const desplazar = (x: number) => ({ transform: `translateX(${((x - 0.5) * 100).toFixed(3)}%)` });
 
-/** `grupoQa` declara la pista como grupo de geometría de contrato intrínseco: los tramos miden lo que vale cada opción (C1). */
-export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly Tramo[]; etiqueta?: string; grupoQa: string }) {
+/**
+ * Dónde va cada cifra que no cabe en su tramo, con `fueraConGuia`: debajo de la pista y, la siguiente, encima, para que
+ * dos tramos angostos seguidos no se pisen (como las cifras con guía de la lámina, `lamina_escala.R`). `null`: dentro.
+ */
+export function ladosFuera(fuera: readonly boolean[]): ("abajo" | "arriba" | null)[] {
+  let k = 0;
+  return fuera.map((f) => (f ? (k++ % 2 === 0 ? "abajo" : "arriba") : null));
+}
+
+/**
+ * `grupoQa` declara la pista como grupo de geometría de contrato intrínseco: los tramos miden lo que vale cada opción (C1).
+ * `fueraConGuia` (Ranking de una pregunta de ordenamiento): la cifra que no cabe sale de la pista con una guía en vez de
+ * quedar solo en el título del tramo.
+ */
+export function TramosApilados({ tramos, etiqueta, grupoQa, fueraConGuia = false }: { tramos: readonly Tramo[]; etiqueta?: string; grupoQa: string; fueraConGuia?: boolean }) {
   const lim = acumulados(tramos);
   const n = tramos.length;
   const pista = useRef<HTMLSpanElement | null>(null);
@@ -149,10 +174,13 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
     vistas.add(c);
     return c;
   });
+  const lados = fueraConGuia ? ladosFuera(tramos.map((t, k) => !!t.cifra && lim[k].hasta > lim[k].desde && formas.get(k) === "fuera")) : tramos.map(() => null);
   return (
     <span
       ref={pista}
-      className="tb-escala-pista is-apilada tb-tramos"
+      className={`tb-escala-pista is-apilada tb-tramos${fueraConGuia ? " con-guias" : ""}`}
+      data-guia-abajo={lados.includes("abajo") ? "si" : undefined}
+      data-guia-arriba={lados.includes("arriba") ? "si" : undefined}
       role={etiqueta ? "img" : undefined} aria-label={etiqueta} aria-hidden={etiqueta ? undefined : true}
       data-qa-geometry-group={grupoQa}
       data-qa-geometry-contract="intrinsic"
@@ -182,8 +210,9 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
           <span
             key={`cifra-${claves[k]}`}
             className={`tb-tramo-cifra${t.claro ? " is-claro" : ""}`}
-            data-visible={t.cifra && forma !== "fuera" ? "si" : "no"}
+            data-visible={t.cifra && (forma !== "fuera" || lados[k]) ? "si" : "no"}
             data-forma={forma === "corta" ? "corta" : "larga"}
+            data-guia={lados[k] ?? undefined}
             style={{ ...t.estilo, ...desplazar((lim[k].desde + lim[k].hasta) / 2) }}
             aria-hidden="true"
           >

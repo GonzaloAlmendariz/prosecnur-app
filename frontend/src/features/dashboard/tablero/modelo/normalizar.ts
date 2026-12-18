@@ -171,6 +171,8 @@ import {
   type PuntoDeNivel,
   type EstadoDePuntoDeNivel,
   type CoberturaDelResultado,
+  type OpcionDeOrden,
+  type OrdenDelResultado,
   type PublicoDeCobertura,
   type EstadoDePublico,
   type PublicoDelPanorama,
@@ -1850,7 +1852,22 @@ export function normalizarResultado(x: unknown): Resultado | null {
     ...(esNulo(o.extremos) ? {} : { extremos: normExtremosDelResultado(o.extremos) }),
     ...(esNulo(o.lineas_nivel) ? {} : { lineas_nivel: normLineasNivelDelResultado(o.lineas_nivel) }),
     ...(esNulo(o.cobertura) ? {} : { cobertura: normCoberturaDelResultado(o.cobertura) }),
+    ...(esNulo(o.orden) ? {} : { orden: normOrdenDelResultado(o.orden) }),
   };
+}
+
+/** `orden` de un resultado (`.tablero_medida_orden`): una opción sin código no se lee; un puesto o un promedio raro, `null`. */
+function normOrdenDelResultado(x: unknown): OrdenDelResultado {
+  const o = objeto(x, "orden", forma);
+  const opciones = lista(o.opciones, "orden.opciones", forma).flatMap((px, i): OpcionDeOrden[] => {
+    const po = objeto(px, "orden.opciones", forma);
+    const codigo = textoONulo(po.codigo);
+    if (codigo === null) return [];
+    const puesto = numeroONulo(po.puesto);
+    return [{ codigo, etiqueta: textoODefecto(po.etiqueta, codigo), puesto: puesto !== null && puesto >= 1 ? Math.round(puesto) : i + 1, promedio: numeroONulo(po.promedio), mediana: numeroONulo(po.mediana) }];
+  });
+  const lugares = numeroONulo(o.lugares);
+  return { lugares: lugares !== null && lugares >= 1 ? Math.round(lugares) : opciones.length, completo: logico(o.completo), opciones };
 }
 
 /** Estados de un punto de la línea por nivel (`.tablero_lineas_nivel_serie`); solo los dos primeros llevan valor. */

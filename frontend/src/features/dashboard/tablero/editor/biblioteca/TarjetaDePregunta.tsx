@@ -26,7 +26,7 @@ import type { DistribucionLeida } from "./distribuciones";
 import { MiniDistribucion } from "./MiniDistribucion";
 
 /** Familia de color de cada tipo de pregunta: una opción y escala comparten la suya, como en el resto de la app. */
-export const TONO_DEL_TIPO: Record<TipoPregunta, "so" | "sm" | "int"> = { unica: "so", escala: "so", multiple: "sm", numerica: "int" };
+export const TONO_DEL_TIPO: Record<TipoPregunta, "so" | "sm" | "int"> = { unica: "so", escala: "so", multiple: "sm", numerica: "int", orden: "sm" };
 
 export type TarjetaDePreguntaProps = {
   pregunta: VariableDeFuente;

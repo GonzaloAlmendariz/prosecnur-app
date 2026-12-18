@@ -15,6 +15,7 @@ import { createElement, memo, type ComponentType } from "react";
 import type { BloqueProps } from "../modelo/contratoVista";
 import type { TipoBloque } from "../modelo/tipos";
 import { Barras } from "./Barras";
+import { esRankingDeOrden, RankingDeOrden } from "./RankingDeOrden";
 import { BarrasConVariante } from "./BarrasConVariante";
 import { Columnas } from "./Columnas";
 import { BloqueSinVista } from "./BloqueMarco";
@@ -39,11 +40,16 @@ import { EscalaConVariante } from "./variantes/EscalaConVariante";
 import { FilaCifras } from "./FilaCifras";
 import { Tabla } from "./Tabla";
 
+/** Ranking: con una pregunta de ordenamiento, los lugares de cada opción (`RankingDeOrden`); con otra, las barras. */
+function Ranking(props: BloqueProps) {
+  return createElement(esRankingDeOrden(props.bloque) ? RankingDeOrden : Barras, props);
+}
+
 export const COMPONENTES: Partial<Record<TipoBloque, ComponentType<BloqueProps>>> = {
   cifra: Cifra,
   barras: BarrasConVariante,
   multiple: Barras,
-  ranking: Barras,
+  ranking: Ranking,
   escala: EscalaConVariante,
   fila_cifras: FilaCifras,
   dona: Dona,

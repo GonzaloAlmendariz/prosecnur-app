@@ -10,11 +10,11 @@
 
 import { NOMBRE_DE_PREGUNTA } from "../../modelo/catalogo";
 import type { TipoPregunta } from "../../modelo/tipos";
-import { CircleDot, Hash, ListChecks, SlidersHorizontal, type LucideIcon } from "../../../../../vendor/lucide-react";
+import { CircleDot, Hash, ListChecks, ListOrdered, SlidersHorizontal, type LucideIcon } from "../../../../../vendor/lucide-react";
 import "./controles.css";
 
-const ICONO: Record<TipoPregunta, LucideIcon> = { unica: CircleDot, multiple: ListChecks, escala: SlidersHorizontal, numerica: Hash };
-const TONO: Record<TipoPregunta, "so" | "sm" | "int"> = { unica: "so", escala: "so", multiple: "sm", numerica: "int" };
+const ICONO: Record<TipoPregunta, LucideIcon> = { unica: CircleDot, multiple: ListChecks, escala: SlidersHorizontal, numerica: Hash, orden: ListOrdered };
+const TONO: Record<TipoPregunta, "so" | "sm" | "int"> = { unica: "so", escala: "so", multiple: "sm", numerica: "int", orden: "sm" };
 
 export function IconoDeTipo({ tipo }: { tipo: TipoPregunta }) {
   const Icono = ICONO[tipo];

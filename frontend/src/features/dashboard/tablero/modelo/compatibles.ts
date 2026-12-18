@@ -51,6 +51,7 @@ const NUMERICA = "La pregunta es numérica: se resume con su promedio o su histo
 const RADAR_TRES = "Compara al menos tres preguntas de la misma escala";
 const CALOR_DOS = "Compara varias preguntas de la misma escala";
 const DISPERSION_DOS = "Compara dos preguntas, una por eje";
+const ORDEN = "La pregunta pide ordenar las opciones: se lee con su ranking";
 
 /** Mínimo de preguntas de cada tipo de varias. */
 export const MINIMO_DE_PREGUNTAS: Partial<Record<TipoBloque, number>> = { radar: 3, mapa_calor: 2, dispersion: 2 };
@@ -125,6 +126,8 @@ export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
       ];
     case "numerica":
       return [disponible("cifra"), disponible("histograma"), apagado("barras", NUMERICA), apagado("tabla", NUMERICA)];
+    case "orden":
+      return [disponible("ranking"), apagado("barras", ORDEN), apagado("dona", ORDEN), apagado("escala", ORDEN), apagado("tabla", ORDEN)];
   }
 }
 
@@ -142,6 +145,7 @@ export function admite(p: PerfilDePregunta, tipo: TipoBloque): boolean {
 export function medidaPara(tipo: TipoBloque, pregunta: TipoPregunta): Medida {
   if (pregunta === "numerica") return tipo === "histograma" ? "tramos" : "media";
   if (pregunta === "multiple") return "multiple";
+  if (pregunta === "orden") return "orden";
   if (tipo === "cruce" || tipo === "mapa_calor" || tipo === "lineas" || tipo === "dispersion") return "cruce";
   return "frecuencia";
 }
@@ -226,6 +230,7 @@ export function preguntasQueSeSuman(
       !excluidas.includes(v.variable) &&
       v.tipo !== "numerica" &&
       v.tipo !== "multiple" &&
+      v.tipo !== "orden" &&
       (!primera || (v.tipo === primera.tipo && (primera.lista === null || v.lista === primera.lista))),
   );
 }

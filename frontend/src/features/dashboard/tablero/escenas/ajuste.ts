@@ -15,7 +15,7 @@ import { mayorQueCabe, primerasPalabras, rotulosEnteros } from "../bloques/corte
 
 /** Filas de un bloque que la escena puede dejar fuera, enteras. */
 const FILAS =
-  ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila, .tb-paneles.is-de-bloques > .tb-paneles-panel";
+  ".tb-barras > .tb-barra, .tb-escala > li, .tb-orden > .tb-orden-fila, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila, .tb-paneles.is-de-bloques > .tb-paneles-panel";
 /** Un panel comparado no se vacía: las filas de su cuerpo no se dejan fuera, el panel sale entero o se queda. */
 const filasDe = (cuerpo: HTMLElement): HTMLElement[] => [...cuerpo.querySelectorAll<HTMLElement>(FILAS)].filter((f) => f.closest(".tb-paneles-cuerpo") === null);
 
