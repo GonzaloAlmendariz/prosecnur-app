@@ -41,9 +41,9 @@
 }
 
 .pulso-chip-seleccion.is-deshabilitado {
-  border-color: var(--pulso-border);
-  background: var(--pulso-surface-3);
-  color: var(--pulso-text-faint);
+  border-color: var(--pulso-control-disabled-border);
+  background: var(--pulso-control-disabled-bg);
+  color: var(--pulso-control-disabled-fg);
 }
 
 .pulso-chip-seleccion .pulso-chip-seleccion__alternar {

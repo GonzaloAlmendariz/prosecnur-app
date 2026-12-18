@@ -16,4 +16,10 @@
   --pulso-close-size: 28px;
   --pulso-close-hit: 32px;
   --pulso-panel-head-h: calc(var(--pulso-control-height-md) + 2 * var(--pulso-space-2));
+  /* Deshabilitado de controles (18 dic 2026). text-faint daba 5.5:1 y el ícono apagado se confundía con el activo
+     (text-soft, 8.4:1). Este gris da ~2.3:1 sobre blanco: se lee y no se confunde con un control vivo. Lo usan
+     botones, segmentados y chips; la navegación conserva text-faint porque informa un recorrido (nav-states.css). */
+  --pulso-control-disabled-fg: color-mix(in srgb, var(--pulso-text-faint) 55%, var(--pulso-surface));
+  --pulso-control-disabled-bg: var(--pulso-surface-3);
+  --pulso-control-disabled-border: color-mix(in srgb, var(--pulso-border) 80%, var(--pulso-surface));
 }

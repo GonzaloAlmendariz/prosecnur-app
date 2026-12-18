@@ -61,7 +61,7 @@
 }
 
 .pulso-segmentado.pulso-gliding-tab-list > button:disabled {
-  color: var(--pulso-text-faint);
+  color: var(--pulso-control-disabled-fg);
   cursor: not-allowed;
 }
 

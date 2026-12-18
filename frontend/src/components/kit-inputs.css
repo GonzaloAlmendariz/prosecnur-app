@@ -30,6 +30,9 @@
    --pulso-bg y ≈3,8:1 sobre blanco (lo comprueba PulsoSwitch.test.tsx). */
 .pulso-switch:not([aria-checked="true"]) {
   border-color: color-mix(in srgb, var(--pulso-text-faint) 80%, var(--pulso-border-strong));
+  /* Pista lisa (18 dic 2026): sin el degradado ni la sombra interior de --pulso-switch-track. */
+  background: var(--pulso-surface-3);
+  box-shadow: none;
 }
 
 .pulso-switch:disabled {
@@ -436,6 +439,9 @@
   cursor: pointer;
   user-select: none;
   outline: none;
+  transition:
+    background-color var(--motion-dur-press) var(--motion-ease-out),
+    color var(--motion-dur-press) var(--motion-ease-out);
 }
 
 /* El texto de la opción cabe en el tope de la lista: recorta con elipsis en vez de ensancharla. */
@@ -452,11 +458,11 @@
 }
 
 .pulso-select-item[data-state="checked"] {
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-select-item[data-disabled] {
-  opacity: 0.5;
+  color: var(--pulso-control-disabled-fg);
   cursor: not-allowed;
 }
 

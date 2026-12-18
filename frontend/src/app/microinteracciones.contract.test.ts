@@ -19,7 +19,7 @@ const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** Foto del 5 nov 2026, tras migrar 162 escalas en 41 hojas. Sólo baja. */
 const SNAPSHOT: Record<string, number> = {
   "app/boot.css": 6,
-  "app/theme.css": 2,
+  "app/theme.css": 1,
   "components/recent-project-card.css": 1,
   "features/calcMuestra/didactica/didactica.css": 1,
   "features/graficos/v2/styles/editor-v2.css": 6,
