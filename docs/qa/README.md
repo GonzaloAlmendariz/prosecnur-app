@@ -174,6 +174,7 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
 - [Checklist: duración de las entrevistas en Control › Calidad (2026-11-19)](checklist-calidad-duracion-2026-11-19.md): checklist de pedido con varias indicaciones, 2026-11-19.
 - [Checklist: subida de archivos en Carga](checklist-carga-subida-2026-11-23.md): checklist de pedido con varias indicaciones, 2026-11-23.
 - [Checklist: reforma del módulo Dashboard](checklist-dashboard-reforma-2026-11-20.md): checklist de pedido con varias indicaciones, 2026-11-20.
+- [Checklist: formatos y paletas del tablero](checklist-dashboard-formatos-2026-12-17.md): checklist de pedido con varias indicaciones, 2026-12-17.
 - [Datos de aulas: Explorador, Variables, Fuentes y solicitud de la base](checklist-datos-aulas-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
 - [Checklist: preguntas de orden con filtro y claridad de Filtros de opciones (2026-11-19)](checklist-filtros-de-opciones-2026-11-19.md): checklist de pedido con varias indicaciones, 2026-11-19.
 - [Checklist: mejoras de Kobo en campañas de correo (2026-11-18)](checklist-kobo-correo-mejoras-2026-11-18.md): checklist de pedido con varias indicaciones, 2026-11-18.

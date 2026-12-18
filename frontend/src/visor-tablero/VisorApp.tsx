@@ -294,12 +294,16 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
 
   // El tema también va en la raíz del documento: con el tablero más corto que la ventana, o al final del
   // desplazamiento, el fondo del documento seguía claro bajo el cuerpo.
-  const modoDelTema = atributosDeTema(tablero.tema)["data-tb-tema"];
+  // Con el formato y la paleta, que cambian el fondo (`lector/publicado/formatos.css`).
+  const atributosDeLaRaiz = JSON.stringify(atributosDeTema(tablero.tema));
   useEffect(() => {
     const raiz = document.documentElement;
-    raiz.setAttribute("data-tb-tema", modoDelTema);
-    return () => raiz.removeAttribute("data-tb-tema");
-  }, [modoDelTema]);
+    const atributos = Object.entries(JSON.parse(atributosDeLaRaiz) as Record<string, string>);
+    for (const [nombre, valor] of atributos) raiz.setAttribute(nombre, valor);
+    return () => {
+      for (const [nombre] of atributos) raiz.removeAttribute(nombre);
+    };
+  }, [atributosDeLaRaiz]);
 
   // Otra página: lo resaltado y lo señalado eran de los bloques de la anterior.
   const tituloDeBusqueda = useCallback((p: Pagina, b: Bloque) => tituloDelBloque(b, rotulosDelBloque(tablero, p, b, bases.activa)), [tablero, bases.activa]);
@@ -423,7 +427,9 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         nivel={1}
         titulo={titulo || pagina.nombre}
         subtitulo={tablero.identidad.subtitulo || null}
-        casos={textoDeCasos}
+        casos={conFiltro.estado !== "sin_filtro" ? textoDeCasos : null}
+        elaboradoPor={tablero.identidad.elaborado_por || null}
+        encargo={tablero.identidad.por_encargo_de || null}
         filtros={abierto ? null : <FichasDeFiltros fichas={fichasDeFiltros(barra, filtro)} alQuitar={(v) => setFiltro(filtro.filter((f) => f.variable !== v))} alQuitarTodos={() => setFiltro([])} />}
         campo={textoDelCampo(paquete.estudio)}
         logos={tablero.identidad.logos.filter((l) => imagenes[l.id]).map((l) => ({ id: l.id, src: imagenes[l.id], alt: l.alt }))}

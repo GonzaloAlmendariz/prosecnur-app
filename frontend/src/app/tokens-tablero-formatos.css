@@ -1,0 +1,82 @@
+/* tokens-tablero-formatos.css: formatos y paletas del tablero publicado (pedido de Gonzalo del 2026-12-17; paletas académicas, 2026-12-18).
+ *
+ * Cada bloque vale solo dentro de un contenedor con `data-tb-tema` y `data-tb-paleta` o `data-tb-formato`
+ * (`features/dashboard/tablero/modelo/formatosDeTablero.ts`, `atributosDeFormato`); fuera de él los `--pulso-*` de la
+ * app y del tablero no cambian. La hoja `lector/publicado/formatos.css` hace el resto sin colores propios.
+ *
+ * - Paleta: los seis tonos de la categórica del tablero (`--pulso-tablero-cat-*`) en cada tema. En el claro, 3 a 1 o
+ *   más sobre cada tarjeta; en el oscuro, el mismo matiz aclarado hasta 4 a 1 sobre la tarjeta oscura
+ *   (`formatosDeTablero.test.ts` mide los dos).
+ * - Formato: neutros del tablero (página, tarjeta, filete y tintas) y los propios del formato (`--pulso-fmt-*`: banda
+ *   de la cabecera y su tinta, titular, sección y franja de título del bloque).
+ * - La paleta `informe` y el formato `informe` salen del estándar de los informes (`api/inst/estandar/estandar_pulso.json`,
+ *   `word.colores`: titulares #002060, acento #CA5651, filete #D5D9DF). */
+[data-tb-tema="claro"][data-tb-paleta="informe"] { --pulso-tablero-cat-1: #002060; --pulso-tablero-cat-2: #ca5651; --pulso-tablero-cat-3: #4f7faf; --pulso-tablero-cat-4: #5b8a4a; --pulso-tablero-cat-5: #a5770a; --pulso-tablero-cat-6: #6e5a96; }
+[data-tb-tema="oscuro"][data-tb-paleta="informe"] { --pulso-tablero-cat-1: #3276ff; --pulso-tablero-cat-2: #cc5e59; --pulso-tablero-cat-3: #5282b1; --pulso-tablero-cat-4: #5b8a4a; --pulso-tablero-cat-5: #a5770a; --pulso-tablero-cat-6: #8876ad; }
+[data-tb-tema="claro"][data-tb-paleta="azul"] { --pulso-tablero-cat-1: #1f4e79; --pulso-tablero-cat-2: #a5770a; --pulso-tablero-cat-3: #7a3b3b; --pulso-tablero-cat-4: #4f7a62; --pulso-tablero-cat-5: #6a6385; --pulso-tablero-cat-6: #5a7d9a; }
+[data-tb-tema="oscuro"][data-tb-paleta="azul"] { --pulso-tablero-cat-1: #3482ca; --pulso-tablero-cat-2: #a5770a; --pulso-tablero-cat-3: #b76969; --pulso-tablero-cat-4: #59896e; --pulso-tablero-cat-5: #817a9c; --pulso-tablero-cat-6: #5e82a0; }
+[data-tb-tema="claro"][data-tb-paleta="vino"] { --pulso-tablero-cat-1: #6b1e2e; --pulso-tablero-cat-2: #8a6d3b; --pulso-tablero-cat-3: #3f5f7a; --pulso-tablero-cat-4: #5f7550; --pulso-tablero-cat-5: #6e6a80; --pulso-tablero-cat-6: #a0524a; }
+[data-tb-tema="oscuro"][data-tb-paleta="vino"] { --pulso-tablero-cat-1: #d05770; --pulso-tablero-cat-2: #9c7b43; --pulso-tablero-cat-3: #5884a9; --pulso-tablero-cat-4: #6e875c; --pulso-tablero-cat-5: #807c92; --pulso-tablero-cat-6: #b66a62; }
+[data-tb-tema="claro"][data-tb-paleta="verde"] { --pulso-tablero-cat-1: #1b4332; --pulso-tablero-cat-2: #a5770a; --pulso-tablero-cat-3: #4f6f8a; --pulso-tablero-cat-4: #8a4a3a; --pulso-tablero-cat-5: #6a5f7a; --pulso-tablero-cat-6: #6f7f45; }
+[data-tb-tema="oscuro"][data-tb-paleta="verde"] { --pulso-tablero-cat-1: #3a8f6b; --pulso-tablero-cat-2: #a5770a; --pulso-tablero-cat-3: #5f84a3; --pulso-tablero-cat-4: #b96b58; --pulso-tablero-cat-5: #867a97; --pulso-tablero-cat-6: #758649; }
+[data-tb-tema="claro"][data-tb-paleta="pizarra"] { --pulso-tablero-cat-1: #3a4a5c; --pulso-tablero-cat-2: #4f7faf; --pulso-tablero-cat-3: #a5770a; --pulso-tablero-cat-4: #8a4a4a; --pulso-tablero-cat-5: #5f7a5a; --pulso-tablero-cat-6: #7a6a8a; }
+[data-tb-tema="oscuro"][data-tb-paleta="pizarra"] { --pulso-tablero-cat-1: #67819f; --pulso-tablero-cat-2: #5282b1; --pulso-tablero-cat-3: #a5770a; --pulso-tablero-cat-4: #b06b6b; --pulso-tablero-cat-5: #688663; --pulso-tablero-cat-6: #897a99; }
+[data-tb-tema="claro"][data-tb-paleta="sepia"] { --pulso-tablero-cat-1: #5b4636; --pulso-tablero-cat-2: #b4541f; --pulso-tablero-cat-3: #4f6f7a; --pulso-tablero-cat-4: #76763f; --pulso-tablero-cat-5: #6a5070; --pulso-tablero-cat-6: #2f4a6a; }
+[data-tb-tema="oscuro"][data-tb-paleta="sepia"] { --pulso-tablero-cat-1: #9b775c; --pulso-tablero-cat-2: #ca5e23; --pulso-tablero-cat-3: #5f8693; --pulso-tablero-cat-4: #838346; --pulso-tablero-cat-5: #95759c; --pulso-tablero-cat-6: #5581b4; }
+[data-tb-tema="claro"][data-tb-paleta="grafito"] { --pulso-tablero-cat-1: #26303f; --pulso-tablero-cat-2: #ca5651; --pulso-tablero-cat-3: #6b7683; --pulso-tablero-cat-4: #4a6a5a; --pulso-tablero-cat-5: #9a7b4f; --pulso-tablero-cat-6: #7a5a5a; }
+[data-tb-tema="oscuro"][data-tb-paleta="grafito"] { --pulso-tablero-cat-1: #6981a4; --pulso-tablero-cat-2: #cc5e59; --pulso-tablero-cat-3: #75808e; --pulso-tablero-cat-4: #5f8874; --pulso-tablero-cat-5: #9a7b4f; --pulso-tablero-cat-6: #9a7777; }
+[data-tb-tema="claro"][data-tb-formato="informe"] {
+  --pulso-tablero-fondo: #f2f2f2;
+  --pulso-tablero-superficie: #f2f2f2;
+  --pulso-tablero-borde: #d5d9df;
+  --pulso-tablero-texto: #26303f;
+  --pulso-tablero-texto-suave: #5a6480;
+  --pulso-fmt-banda: #002060;
+  --pulso-fmt-banda-tinta: #ffffff;
+  --pulso-fmt-titular: #b8443f;
+  --pulso-fmt-raya: #002060;
+  --pulso-fmt-seccion: #ca5651;
+}
+[data-tb-tema="claro"][data-tb-formato="editorial"] {
+  --pulso-tablero-fondo: #f6f3ec;
+  --pulso-tablero-superficie: #f6f3ec;
+  --pulso-tablero-borde: #d9d3c7;
+  --pulso-tablero-borde-fuerte: #d9d3c7;
+  --pulso-tablero-texto: #1d1b17;
+  --pulso-tablero-texto-suave: #4f4a40;
+  --pulso-tablero-texto-tenue: #6b6558;
+}
+[data-tb-tema="claro"][data-tb-formato="ejecutivo"] {
+  --pulso-tablero-fondo: #edf0f4;
+  --pulso-tablero-superficie: #ffffff;
+  --pulso-tablero-borde: #dde2e9;
+  --pulso-tablero-texto: #111827;
+  --pulso-tablero-texto-suave: #4b5563;
+  --pulso-fmt-banda: #0f1b2d;
+  --pulso-fmt-banda-tinta: #ffffff;
+}
+[data-tb-tema="claro"][data-tb-formato="paneles"] {
+  --pulso-tablero-fondo: #e9edf1;
+  --pulso-tablero-superficie: #ffffff;
+  --pulso-tablero-borde: #d3d9e0;
+  --pulso-tablero-texto: #17212f;
+  --pulso-fmt-cabeza: #f2f5f8;
+}
+[data-tb-tema="claro"][data-tb-formato="minimo"] {
+  --pulso-tablero-fondo: #ffffff;
+  --pulso-tablero-superficie: #ffffff;
+  --pulso-tablero-borde: #e6e7ea;
+  --pulso-tablero-texto: #1b1f24;
+  --pulso-tablero-texto-suave: #555c66;
+}
+[data-tb-tema="oscuro"][data-tb-formato="noche"] {
+  --pulso-tablero-fondo: #0b1222;
+  --pulso-tablero-superficie: #121b30;
+  --pulso-tablero-borde: #22304d;
+  --pulso-tablero-borde-fuerte: #22304d;
+  --pulso-tablero-texto: #e8edf7;
+  --pulso-tablero-texto-suave: #b3bdd1;
+  --pulso-tablero-texto-tenue: #93a0b8;
+  --pulso-fmt-banda: #16223d;
+  --pulso-fmt-banda-tinta: #e8edf7;
+}

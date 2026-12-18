@@ -8,6 +8,7 @@
  * Puro y sin la app.
  */
 
+import { atributosDeFormato } from "../../modelo/atributosDeFormato";
 import type { Tablero } from "../../modelo/tipos";
 
 export type ModoDeTema = "claro" | "oscuro";
@@ -28,6 +29,6 @@ export function conModoDeTema(tema: Tablero["tema"], modo: ModoDeTema): Tablero[
 }
 
 /** Atributo que activa el tema en el contenedor de la superficie. */
-export function atributosDeTema(tema: Tablero["tema"]): { "data-tb-tema": ModoDeTema } {
-  return { "data-tb-tema": modoDelTema(tema) };
+export function atributosDeTema(tema: Tablero["tema"]): Record<string, string> {
+  return { "data-tb-tema": modoDelTema(tema), ...atributosDeFormato(tema) };
 }

@@ -23,8 +23,12 @@ export type CabeceraDelTableroProps = {
   /** 1 en el tablero publicado (es la página entera); 2 en la app, bajo el `h1` del módulo. */
   nivel: 1 | 2;
   subtitulo?: string | null;
-  /** "1,283 casos en el estudio" y, con un filtro, sus casos. `null` mientras no se sabe. */
+  /** Con un filtro, sus casos ("641 casos con el filtro..."). Sin filtro no se pasa: los casos del estudio van en la
+   *  ficha técnica y al pie de cada gráfico (Gonzalo, 2026-12-18). `null` mientras no se sabe. */
   casos?: string | null;
+  /** "Elaborado por" y "Por encargo de" (`identidad`), como en la portada de los informes. */
+  elaboradoPor?: string | null;
+  encargo?: string | null;
   /** "Campo: 3 al 21 de noviembre de 2026", junto a los casos. `null` si el estudio no declara su ventana de campo. */
   campo?: string | null;
   logos?: readonly LogoDeLaCabecera[];
@@ -89,7 +93,7 @@ function TituloDelTablero({ titulo, nivel }: { titulo: string; nivel: 1 | 2 }) {
   );
 }
 
-export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = null, campo = null, logos = [], acciones, filtros, debajo }: CabeceraDelTableroProps) {
+export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = null, campo = null, elaboradoPor = null, encargo = null, logos = [], acciones, filtros, debajo }: CabeceraDelTableroProps) {
   return (
     <header className="tb-env-cab">
       <div className="tb-env-cab-sup">
@@ -105,6 +109,20 @@ export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = nu
           {subtitulo ? (
             <p className="tb-env-subtitulo" title={subtitulo}>
               {subtitulo}
+            </p>
+          ) : null}
+          {elaboradoPor || encargo ? (
+            <p className="tb-env-autoria">
+              {elaboradoPor ? (
+                <span>
+                  Elaborado por <strong>{elaboradoPor}</strong>
+                </span>
+              ) : null}
+              {encargo ? (
+                <span>
+                  Por encargo de <strong>{encargo}</strong>
+                </span>
+              ) : null}
             </p>
           ) : null}
           {casos || campo ? (

@@ -31,7 +31,7 @@ const FEATURES_PERMITIDAS = [
   // La envoltura que el lector ve en la app y en el publicado (cabecera, pestañas, entrada a recorridos).
   "features/dashboard/tablero/envoltura/",
 ];
-const HOJAS_PERMITIDAS = ["app/tokens.css", "app/tokens-datos.css", "app/movimiento.css", "app/tipografia.css"];
+const HOJAS_PERMITIDAS = ["app/tokens.css", "app/tokens-datos.css", "app/tokens-tablero-formatos.css", "app/movimiento.css", "app/tipografia.css"];
 
 /** Especificadores de import, export-from, import dinámico e import de efecto (el mismo detector que `superficiePublicadaSinApp`). */
 export function especificadores(fuente: string): string[] {
