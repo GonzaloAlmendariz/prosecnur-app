@@ -7,6 +7,7 @@
 
 import { Database, LayoutDashboard } from "../../../../../vendor/lucide-react";
 import { useBasesDelEstudio } from "../../estado/useBases";
+import { ELABORADO_POR_DE_PARTIDA } from "../../modelo/creditosDelTablero";
 import { formatoCasos } from "../../modelo/formato";
 import type { FuenteDelTablero, Pagina, Tablero } from "../../modelo/tipos";
 import { elaborarTablero, encargarTablero, subtitularTablero, titularTablero } from "./accionesInspector";
@@ -26,7 +27,7 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
   // La base se dice con su rótulo ("Base del estudio" si no tiene); el nombre interno no se muestra.
   const bases = useBasesDelEstudio();
   const cliente = useClienteDelEstudio();
-  const { elaborado_por: elaboradoPor, encargo } = tablero.identidad;
+  const { elaborado_por: elaboradoPor, por_encargo_de: encargo } = tablero.identidad;
   const encargoDeLaFicha = encargo === undefined && cliente !== "";
   return (
     <>
@@ -44,7 +45,7 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
           {/* Sin título, la barra y la cabecera del inspector dicen "Tablero sin título": el campo lo muestra de partida. */}
           <CampoDeTexto rotulo="Título" valor={tablero.identidad.titulo} partida="Tablero sin título" alCambiar={titularTablero} />
           <CampoDeTexto rotulo="Subtítulo" valor={tablero.identidad.subtitulo} alCambiar={subtitularTablero} />
-          <CampoDeTexto rotulo="Elaborado por" valor={elaboradoPor ?? ""} alCambiar={elaborarTablero} />
+          <CampoDeTexto rotulo="Elaborado por" valor={elaboradoPor ?? ELABORADO_POR_DE_PARTIDA} alCambiar={elaborarTablero} />
           <CampoDeTexto
             rotulo="Por encargo de"
             valor={encargo ?? cliente}

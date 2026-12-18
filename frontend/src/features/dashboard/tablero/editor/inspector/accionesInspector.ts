@@ -95,7 +95,7 @@ export function subtitularTablero(subtitulo: string) {
   if (doc && doc.identidad.subtitulo !== limpio) editar({ ...doc, identidad: { ...doc.identidad, subtitulo: limpio } });
 }
 
-/** "Elaborado por": quién hizo el estudio. Vacío no se muestra en la cabecera. */
+/** "Elaborado por": quién hizo el estudio. Sin la clave vale ELABORADO_POR_DE_PARTIDA; "" no se muestra. */
 export function elaborarTablero(elaboradoPor: string) {
   const doc = documento();
   const limpio = elaboradoPor.replace(/\s+/g, " ").trim().slice(0, 160);
@@ -103,13 +103,13 @@ export function elaborarTablero(elaboradoPor: string) {
 }
 
 /**
- * "Por encargo de": para quién. Mientras la clave falta, la cabecera usa el cliente de la Ficha del estudio; borrarlo
+ * "Por encargo de" (`por_encargo_de`): para quién. Mientras la clave falta, la cabecera usa el cliente de la Ficha del estudio; borrarlo
  * guarda "" y la cabecera deja de mostrarlo.
  */
 export function encargarTablero(encargo: string) {
   const doc = documento();
   const limpio = encargo.replace(/\s+/g, " ").trim().slice(0, 160);
-  if (doc && doc.identidad.encargo !== limpio) editar({ ...doc, identidad: { ...doc.identidad, encargo: limpio } });
+  if (doc && doc.identidad.por_encargo_de !== limpio) editar({ ...doc, identidad: { ...doc.identidad, por_encargo_de: limpio } });
 }
 
 export function nombrarPagina(paginaId: string, nombre: string) {
