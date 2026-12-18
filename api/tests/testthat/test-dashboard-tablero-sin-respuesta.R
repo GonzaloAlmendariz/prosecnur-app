@@ -202,8 +202,11 @@ test_that("viaja en el paquete: en el estado de página con cruce y en escena~<e
   expect_identical(empleo[[TABLERO_SIN_RESPUESTA_CAMPO]],
                    list(variable = "E6_impact", casos = .tsr_sin_responder(d, "M4_employment", "E6_impact"),
                         estado = "publicable", motivo = NULL))
-  # Escena comparada por E6_impact: la parte del cruce trae el número de su pregunta.
-  esc <- .tablero_paquete_leer(file.path(destino, "datos", "_recorridos", "r1", "escena~e1.json"))
+  # Escena comparada por E6_impact: la parte del cruce trae el número de su pregunta. El recorrido se publica en su
+  # propio paquete (dos entregables, 2026-12-18).
+  destino_r <- file.path(withr::local_tempdir(), "paquete-r1")
+  .tablero_paquete_armar(sid, destino_r, recorrido = "r1")
+  esc <- .tablero_paquete_leer(file.path(destino_r, "datos", "_recorridos", "r1", "escena~e1.json"))
   parte <- Find(function(x) identical(x$bloque, "conf"), esc$resultados)
   expect_identical(parte$via, "cruce")
   expect_identical(parte$resultado[[TABLERO_SIN_RESPUESTA_CAMPO]]$casos, .tsr_sin_responder(d, "A7_trust", "E6_impact"))
@@ -212,7 +215,7 @@ test_that("viaja en el paquete: en el estado de página con cruce y en escena~<e
   expect_identical(parte$resultado[[TABLERO_SIN_RESPUESTA_CAMPO]], vivo)
   ejemplos <- Sys.getenv("TABLERO_EJEMPLOS")
   if (nzchar(ejemplos)) {
-    file.copy(file.path(destino, "datos", "_recorridos", "r1", "escena~e1.json"), file.path(ejemplos, "escena-e1-con-sin-respuesta.json"),
+    file.copy(file.path(destino_r, "datos", "_recorridos", "r1", "escena~e1.json"), file.path(ejemplos, "escena-e1-con-sin-respuesta.json"),
               overwrite = TRUE)
   }
 })
