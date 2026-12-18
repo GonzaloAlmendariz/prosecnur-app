@@ -91,18 +91,18 @@ export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<
   const conCasos: Dato[] = casos !== null ? [["Casos", formatoEntero(casos)], ...datos] : datos;
 
   if (forma === "institucional") {
-    // La portada del PPT estándar de Pulso: logos grandes en las esquinas de arriba, rótulo en mayúsculas, titular al
-    // centro, un filete largo debajo y la fecha del campo.
+    // La portada de los informes finales de Pulso PUCP: logos grandes en las esquinas de arriba, titular en
+    // mayúsculas al centro, un filete debajo, la bajada en negrita, el nombre del recorrido y la fecha a la derecha.
     return (
       <div className="tb-lam-ap is-portada" data-forma-de="institucional">
         <div className="tb-lam-ap-franja">{logos}</div>
         <div className="tb-lam-ap-txt">
-          {ceja ? <span className="tb-lam-ceja" data-parte="1">{ceja}</span> : null}
           {titular ? <h2 className="tb-lam-titular is-portada" data-parte="1">{titular}</h2> : null}
-          <Apoyo texto={p.paso.apoyo} clase="is-portada" parte={1} />
           <span className="tb-lam-ap-filete" aria-hidden="true" />
-          {p.estudio.periodo ? <span className="tb-lam-ap-fecha" data-parte="1">{p.estudio.periodo}</span> : null}
+          <Apoyo texto={p.paso.apoyo} clase="is-portada" parte={1} />
+          {ceja ? <span className="tb-lam-ceja" data-parte="1">{ceja}</span> : null}
         </div>
+        {p.estudio.periodo ? <span className="tb-lam-ap-fecha" data-parte="1">{p.estudio.periodo}</span> : null}
       </div>
     );
   }
@@ -211,12 +211,15 @@ export function SeparadorConForma({ p, forma }: { p: MaquetaProps; forma: Exclud
 
   let cuerpo;
   if (forma === "institucional") {
-    // El separador del PPT estándar: rótulo en mayúsculas, filete corto, titular y bajada; sin lista.
+    // El separador de los informes finales: el número grande en el secundario, una raya vertical y el titular en
+    // mayúsculas, entre dos líneas de puntos.
     cuerpo = (
       <div className="tb-lam-ap-txt">
-        <span className="tb-lam-ceja" data-parte="1">{n ? `Sección ${n}` : "Sección"}</span>
-        <Marca />
-        {tit}
+        <span className="tb-lam-ceja tb-lam-solo-lector" data-parte="1">{n ? `Sección ${n} de ${de}` : "Sección"}</span>
+        <div className="tb-lam-ap-sep-fila" data-parte="1">
+          {n ? <span className="tb-lam-ap-num" aria-hidden="true">{n}</span> : null}
+          {tit}
+        </div>
         {apoyo}
       </div>
     );

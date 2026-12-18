@@ -145,7 +145,8 @@ describe("formas del recorrido: láminas", () => {
     pintar("institucional", "portada");
     expect(host.querySelector(".tb-lam-ap-fecha")?.textContent).toBe("Marzo de 2026");
     pintar("institucional", "sep2");
-    expect(host.querySelector(".tb-lam-ceja")?.textContent).toBe("Sección 2");
+    expect(host.querySelector(".tb-lam-ceja")?.textContent).toBe("Sección 2 de 3");
+    expect(host.querySelector(".tb-lam-ap-num")?.textContent).toBe("2");
     expect(host.querySelector(".tb-lam-sep-lista")).toBeNull();
   });
 
