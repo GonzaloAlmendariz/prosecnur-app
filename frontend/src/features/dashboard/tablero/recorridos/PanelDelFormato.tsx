@@ -8,10 +8,11 @@
 import { NOMBRES_DE_FORMA, formaDe } from "../modelo/formasDeRecorrido";
 import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
 import { NOMBRES_DE_PALETA, paletaDe } from "../modelo/paletasDeRecorrido";
-import { ClipboardCheck, LayoutPanelTop, LayoutTemplate, Paintbrush, Palette } from "../../../../vendor/lucide-react";
+import { ClipboardCheck, Contact, LayoutPanelTop, LayoutTemplate, Paintbrush, Palette } from "../../../../vendor/lucide-react";
 import { cuentaDelGuion } from "../modelo/buenasPracticas";
 import { estiloRecorrido, formaRecorrido, paletaRecorrido } from "./accionesDeRecorridos";
 import { useArmado } from "./armado";
+import { CreditosDelRecorrido } from "./CreditosDelRecorrido";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { PatronDeLamina } from "./PatronDeLamina";
 import { useRevisionDelGuion } from "./revisionDelGuion";
@@ -40,6 +41,9 @@ export function PanelDelFormato({ alElegir }: { alElegir: (id: string) => void }
       <div className="tablero-arm-panel-cuerpo" data-qa-geometry-group="tablero/armado-formato" data-qa-geometry-contract="intrinsic">
         <GrupoDelPanel grupo="forma" titulo="Forma" icono={LayoutPanelTop} resumen={NOMBRES_DE_FORMA[formaDe(r)]}>
           <SelectorDeForma recorrido={r} paso={a.paso} indice={a.indice} alCambiar={(f) => formaRecorrido(r.id, f)} />
+        </GrupoDelPanel>
+        <GrupoDelPanel grupo="creditos" titulo="Créditos de la portada" icono={Contact} resumen={r.elaborado_por?.trim() || "PULSO PUCP"}>
+          <CreditosDelRecorrido recorrido={r} />
         </GrupoDelPanel>
         <GrupoDelPanel grupo="estilo" titulo="Estilo" icono={Palette} resumen={NOMBRES_DE_ESTILO[r.estilo]}>
           <SelectorDeEstilo recorrido={r} paso={a.paso} indice={a.indice} alCambiar={(e) => estiloRecorrido(r.id, e)} />

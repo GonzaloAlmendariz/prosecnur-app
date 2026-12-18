@@ -48,12 +48,13 @@ export type ModoDeGaleria = "cambiar" | "nueva";
 export const GRUPOS_DEL_PANEL = ["encuadre", "composicion", "texto", "elementos", "estado", "movimiento", "nota"] as const;
 export type GrupoDelPanel = (typeof GRUPOS_DEL_PANEL)[number];
 /** Grupos del formato del recorrido (`recorridos/PanelDelFormato.tsx`): abren todos de partida. */
-export const GRUPOS_DEL_FORMATO = ["forma", "estilo", "paleta", "patron", "revision"] as const;
+export const GRUPOS_DEL_FORMATO = ["forma", "creditos", "estilo", "paleta", "patron", "revision"] as const;
 export type GrupoDelFormato = (typeof GRUPOS_DEL_FORMATO)[number];
 /** Cualquier grupo plegable del panel de la derecha, de la escena o del formato. */
 export type GrupoPlegable = GrupoDelPanel | GrupoDelFormato;
 const ABIERTOS_DE_PARTIDA: Readonly<Record<GrupoPlegable, boolean>> = {
   forma: true,
+  creditos: true,
   estilo: true,
   paleta: true,
   patron: true,

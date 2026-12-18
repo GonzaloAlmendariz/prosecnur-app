@@ -876,3 +876,15 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
 }
+
+/* Créditos de la portada (`CreditosDelRecorrido.tsx`): los dos campos uno bajo otro y la sugerencia del cliente. */
+.tablero-rec-creditos {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-creditos > .pulso-button {
+  align-self: flex-start;
+}
