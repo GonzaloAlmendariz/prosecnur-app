@@ -167,7 +167,7 @@
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
-  padding: 8px 10px 10px 12px;
+  padding: 10px 10px 8px 12px;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
@@ -188,12 +188,32 @@
   min-width: 0;
 }
 
+/* Pie de propiedades de la tarjeta, separado del cuerpo por un filete: en la primera línea lo que la pregunta es
+   (tipo y gráfico, nivel, recodificada) y en la segunda su estado en el tablero, en etiquetas chicas. */
+.tablero-bib-pregunta-pie {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 5px;
+  padding-top: 7px;
+  border-top: 1px solid var(--pulso-border);
+  min-width: 0;
+}
+
 .tablero-bib-pregunta-marcas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px var(--pulso-space-3);
   min-width: 0;
+}
+
+.tablero-bib-pregunta-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }
 
 /* El tipo de la pregunta: su ícono y una línea fina de texto con el color de su tipo, sin relleno. Celeste una
@@ -233,12 +253,20 @@
   white-space: nowrap;
 }
 
+.tablero-bib-filtro,
+.tablero-bib-enpagina {
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
 .tablero-bib-filtro {
   color: var(--module-accent, var(--pulso-primary));
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
 }
 
 .tablero-bib-enpagina {
-  color: var(--pulso-text-faint);
+  color: var(--pulso-text-soft);
+  background: var(--pulso-surface-2);
 }
 
 /* La tarjeta se arrastra al lienzo o a una casilla del panel: toda ella lleva la mano. */
@@ -260,16 +288,7 @@
 
 /* Un enunciado largo ocupa hasta tres renglones y queda entero en `title`. */
 /* El nombre de la pregunta manda en la tarjeta (18 dic 2026): va primero, en el cuerpo (13/500) y con el color del
-   texto; el tipo, el gráfico y "En la página" bajan a una línea de notas debajo del nombre (y del enunciado). Antes el
-   nombre iba en 11.5 px como sus propias marcas y debajo de ellas, y la lista se leía como una columna de metadatos. */
-.tablero-bib-pregunta-accion {
-  order: -2;
-}
-
-.tablero-bib-pregunta-enun {
-  order: -1;
-}
-
+   texto; debajo el enunciado y la distribución, y al pie las propiedades. */
 .tablero-accion.tablero-bib-pregunta-accion .tablero-bib-pregunta-rot {
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
