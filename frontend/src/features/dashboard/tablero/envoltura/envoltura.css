@@ -478,9 +478,12 @@
 }
 
 /* Con la barra de filtros a la vista (siempre bajo las pestañas, con cada opción elegida y "Quitar filtros"), las fichas
-   de los filtros activos en la cabecera repetían lo mismo y empujaban las pestañas hacia abajo. */
-.tb-env-cab:has(~ .tb-filtros) .tb-env-fichas {
-  display: none;
+   de los filtros activos en la cabecera repetían lo mismo y empujaban las pestañas hacia abajo. En un teléfono la barra
+   reducida es solo "Filtros" (`barraFiltros.css`) y las fichas vuelven. */
+@container tblector (min-width: 561px) {
+  .tb-env-cab:has(~ .tb-filtros) .tb-env-fichas {
+    display: none;
+  }
 }
 
 /* --- Panel de la cabecera (formato de la casa) ------------------------------------ */
@@ -522,6 +525,15 @@
   padding-bottom: var(--pulso-space-3);
   border-radius: 0 0 var(--tb-radio, 18px) var(--tb-radio, 18px);
   box-shadow: 0 12px 20px -14px color-mix(in srgb, var(--pulso-text) 28%, transparent);
+}
+
+/* En el tema oscuro las tarjetas no llevan sombra (`--pulso-tablero-sombra: none`): el panel tampoco. */
+[data-tb-tema="oscuro"] :is(
+  .tb-env-cab:not([data-tb-formato] *):not(:has(+ :is(.tb-env-nav, .tb-filtros))),
+  .tb-env-cab:not([data-tb-formato] *) + .tb-env-nav:not(:has(+ .tb-filtros)),
+  .tb-env-cab:not([data-tb-formato] *) ~ .tb-filtros
+) {
+  box-shadow: none;
 }
 
 .tb-env-cab:not([data-tb-formato] *):not(:has(+ :is(.tb-env-nav, .tb-filtros))) {

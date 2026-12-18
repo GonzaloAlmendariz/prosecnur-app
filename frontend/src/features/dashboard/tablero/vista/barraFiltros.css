@@ -191,3 +191,20 @@
   .tb-opcion > span { transition: none; }
   .tb-filtros[data-ampliada] .tb-opciones { animation: none; }
 }
+
+/* --- Ancho de teléfono ------------------------------------------------------------- */
+
+/* Quien monta la barra (la Vista previa de la app o el visor) mide su propio ancho: la Vista previa de teléfono vive en
+   una ventana ancha, así que una consulta de la ventana no alcanza. */
+:has(> .tb-filtros) {
+  container: tblector / inline-size;
+}
+
+/* En un teléfono la fila no cabe ni con un filtro y "Comparar por" a la vez: reducida, la barra es solo "Filtros" (y
+   "Quitar filtros" si hay alguno puesto), y al ampliarla cada filtro va en su fila. Los filtros puestos se leen en las
+   fichas de la cabecera (`envoltura.css`). */
+@container tblector (max-width: 560px) {
+  .tb-filtros { flex-wrap: wrap; }
+  .tb-filtros:not([data-ampliada]) > .tb-filtros-fila { display: none; }
+  .tb-filtros[data-ampliada] > .tb-filtros-fila { flex-basis: 100%; }
+}
