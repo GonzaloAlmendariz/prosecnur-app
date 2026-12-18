@@ -55,6 +55,7 @@ import { fichasDeFiltros, FichasDeFiltros } from "./envoltura/FichasDeFiltros";
 import { fijarLaBase } from "./lector/publicado/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
+import { useEstudioDeclarado } from "../../estudio/useEstudioDeclarado";
 import { EntradaDeRecorridos } from "./envoltura/EntradaDeRecorridos";
 import { ConExtremoDePestanas } from "./envoltura/ExtremoDePestanas";
 import type { Filtro, Tablero } from "./modelo/tipos";
@@ -292,6 +293,8 @@ export default function TableroModulo() {
     casosDeLaPagina,
     guardado?.revision ?? null,
   );
+  // "Por encargo de": sin la clave en el documento vale el cliente de la Ficha del estudio (`modelo/tipos.ts`).
+  const clienteDeLaFicha = useEstudioDeclarado().estado?.planner.estudio.cliente ?? "";
   const fuenteDeLaCabecera = fuenteDePagina ?? fuente;
   // Los casos del estudio con la definición del paquete (sin ponderar, peso mayor que 0) y, con un filtro, el mismo
   // texto que el tablero publicado en sus cuatro casos (revisión metodológica del 2026-11-24, M5 y M7).
@@ -487,7 +490,9 @@ export default function TableroModulo() {
             nivel={2}
             titulo={documento.identidad.titulo.trim() || pagina.nombre}
             subtitulo={documento.identidad.subtitulo || null}
-            casos={casosDeLaCabecera}
+            casos={conFiltroEnCabecera.estado !== "sin_filtro" ? casosDeLaCabecera : null}
+            elaboradoPor={documento.identidad.elaborado_por || null}
+            encargo={(documento.identidad.encargo ?? clienteDeLaFicha) || null}
             filtros={(
               <FichasDeFiltros
                 fichas={fichasDeFiltros(filtrosDeLaBarra(documento, fuente), filtro)}

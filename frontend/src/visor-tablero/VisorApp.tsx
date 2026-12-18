@@ -423,7 +423,9 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         nivel={1}
         titulo={titulo || pagina.nombre}
         subtitulo={tablero.identidad.subtitulo || null}
-        casos={textoDeCasos}
+        casos={conFiltro.estado !== "sin_filtro" ? textoDeCasos : null}
+        elaboradoPor={tablero.identidad.elaborado_por || null}
+        encargo={tablero.identidad.encargo || null}
         filtros={abierto ? null : <FichasDeFiltros fichas={fichasDeFiltros(barra, filtro)} alQuitar={(v) => setFiltro(filtro.filter((f) => f.variable !== v))} alQuitarTodos={() => setFiltro([])} />}
         campo={textoDelCampo(paquete.estudio)}
         logos={tablero.identidad.logos.filter((l) => imagenes[l.id]).map((l) => ({ id: l.id, src: imagenes[l.id], alt: l.alt }))}

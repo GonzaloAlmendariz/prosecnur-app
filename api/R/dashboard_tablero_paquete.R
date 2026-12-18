@@ -55,7 +55,7 @@ TABLERO_PAQUETE_MAX_ESTADOS <- 1000L
 # Claves que pueden aparecer en un JSON del paquete.
 TABLERO_PAQUETE_CLAVES <- c(
   # documento (tablero.json)
-  "schema", "revision", "identidad", "titulo", "subtitulo", "tema", "cortes", "variables",
+  "schema", "revision", "identidad", "titulo", "subtitulo", "elaborado_por", "encargo", "tema", "cortes", "variables",
   "cruzar_dos", "minimo_casos", "suprimir", "insuficiente", "paginas", "id", "nombre", "icono",
   "bloques", "tipo", "posicion", "col", "fila", "ancho", "alto", "consulta", "medida", "cruce",
   "aspecto", "interaccion", "animacion",
@@ -980,6 +980,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 .tablero_paquete_armar <- function(sid, destino, progreso = NULL) {
   avanzar <- if (is.function(progreso)) progreso else function(...) invisible(NULL)
   documento <- .tablero_documento_a_publicar(.tablero_leer(session_get(sid)))
+  documento$identidad <- .tablero_identidad_con_encargo(documento$identidad, session_get(sid))   # dashboard_tablero_identidad.R
   if (!length(documento$paginas)) {
     .tablero_paquete_error(409, "E_TABLERO_PAQUETE_VACIO", "El tablero no tiene páginas: no hay nada que publicar.")
   }
