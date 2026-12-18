@@ -1,0 +1,161 @@
+/* Formatos y paletas del tablero (`modelo/formatosDeTablero.ts`). Quien monta la superficie pone `data-tb-formato` y
+ * `data-tb-paleta` junto a `data-tb-tema`, en el mismo contenedor: la Vista previa, el lienzo y el visor. Sin atributo
+ * vale lo de la casa y esta hoja no hace nada.
+ *
+ * Tres capas, cada una solo con tokens (`app/tokens-tablero-formatos.css`), nunca con colores propios:
+ * 1. Paleta: los seis tonos de la categórica del tablero, la secuencial armada con el primero y el acento.
+ * 2. Neutros del formato: página, tarjeta, filetes y tintas, en el tema claro (y en Noche, en el oscuro).
+ * 3. Presentación del formato: marco del bloque, cabecera, pestañas, títulos y cifras. Vale en los dos temas.
+ *
+ * La letra es la de la marca en todos (contrato `letraDeMarca`): los formatos cambian peso, tamaño, caja y espaciado. */
+
+/* --- 1. Paletas ------------------------------------------------------------------
+   Los seis tonos de cada paleta, por tema, están en `app/tokens-tablero-formatos.css`. Aquí, lo que se arma con ellos. */
+
+[data-tb-paleta] {
+  /* Secuencial de un solo matiz: el tono 1 mezclado con la tarjeta. En el claro, más es más oscuro; en el oscuro, el
+     tono 1 ya es claro y más es más luminoso. */
+  --pulso-tablero-seq-1: color-mix(in srgb, var(--pulso-tablero-cat-1) 28%, var(--pulso-tablero-superficie));
+  --pulso-tablero-seq-2: color-mix(in srgb, var(--pulso-tablero-cat-1) 46%, var(--pulso-tablero-superficie));
+  --pulso-tablero-seq-3: color-mix(in srgb, var(--pulso-tablero-cat-1) 64%, var(--pulso-tablero-superficie));
+  --pulso-tablero-seq-4: color-mix(in srgb, var(--pulso-tablero-cat-1) 82%, var(--pulso-tablero-superficie));
+  --pulso-tablero-seq-5: var(--pulso-tablero-cat-1);
+  /* El acento del tablero (cifra destacada, foco, calor y burbujas) es el tono 1 de la paleta. */
+  --pulso-data-seq-4: var(--pulso-tablero-cat-1);
+}
+/* En el oscuro, la secuencia de una escala sin colores propios y la de los mapas (`--tb-seq-*`, `tema.css`) sale de la
+   misma mezcla: el tono 1, ya claro, es el extremo de "más". */
+[data-tb-tema="oscuro"][data-tb-paleta] {
+  --tb-seq-0: var(--pulso-tablero-seq-1);
+  --tb-seq-1: var(--pulso-tablero-seq-1);
+  --tb-seq-2: var(--pulso-tablero-seq-2);
+  --tb-seq-3: var(--pulso-tablero-seq-3);
+  --tb-seq-4: var(--pulso-tablero-seq-4);
+  --tb-seq-5: var(--pulso-tablero-seq-5);
+}
+/* Grafito: el único color es el naranja, y es el acento. */
+[data-tb-paleta="grafito"] { --pulso-data-seq-4: var(--pulso-tablero-cat-2); }
+
+/* --- 2. Neutros de cada formato ---------------------------------------------------
+   Viven en `app/tokens-tablero-formatos.css`, por tema. En el oscuro, los formatos con banda la ponen sobre la
+   tarjeta, y Paneles toma su franja de la superficie elevada. */
+[data-tb-tema="oscuro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"]) {
+  --pulso-fmt-banda: var(--pulso-tablero-superficie);
+  --pulso-fmt-banda-tinta: var(--pulso-tablero-texto);
+}
+[data-tb-tema="oscuro"][data-tb-formato="paneles"] { --pulso-fmt-cabeza: var(--pulso-surface-2); }
+
+/* --- 3. Presentación de cada formato ------------------------------------------------ */
+
+/* Cabecera en banda (Informe, Ejecutivo y Noche): el título del estudio sobre un color lleno, como la portada de un
+   informe. Las acciones van en blanco translúcido sobre la banda. */
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup {
+  padding: var(--pulso-space-5) var(--pulso-space-6);
+  border-radius: 6px;
+  background: var(--pulso-fmt-banda);
+}
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) :is(.tb-env-titulo, .tb-env-subtitulo, .tb-env-meta, .tb-env-casos svg, .tb-env-campo svg) {
+  color: var(--pulso-fmt-banda-tinta);
+}
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) :is(.tb-env-subtitulo, .tb-env-meta) {
+  color: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 78%, var(--pulso-fmt-banda));
+}
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-acciones {
+  border-color: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 28%, var(--pulso-fmt-banda));
+  background: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 8%, var(--pulso-fmt-banda));
+}
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *),
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *) > svg {
+  color: var(--pulso-fmt-banda-tinta);
+}
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *):is(:hover:not(:disabled), [aria-expanded="true"], [aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 16%, var(--pulso-fmt-banda));
+  color: var(--pulso-fmt-banda-tinta);
+}
+
+/* La franja de Filtros toma el marco del formato: con filete donde la tarjeta no se separa del fondo por color. */
+:is([data-tb-formato="informe"], [data-tb-formato="paneles"], [data-tb-formato="noche"]) .tb-panel-filtros-disparador { border-color: var(--tb-borde); border-radius: 6px; box-shadow: none; }
+:is([data-tb-formato="editorial"], [data-tb-formato="minimo"]) .tb-panel-filtros-disparador { border-color: var(--tb-borde); border-radius: 0; box-shadow: none; background: transparent; }
+[data-tb-formato="editorial"] .tb-panel-filtros-disparador { border-width: 3px 0 0; border-color: var(--tb-texto); }
+
+/* Informe institucional: el de los informes de acreditación. Tarjetas con filete y esquinas casi rectas, títulos de
+   bloque en azul marino, secciones en mayúsculas con el coral del estándar y la pestaña activa subrayada en coral. */
+[data-tb-formato="informe"] .tb-bloque:not(.tb-seccion) {
+  border-color: var(--tb-borde);
+  border-radius: 4px;
+  box-shadow: none;
+}
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-bloque-titulo { color: var(--pulso-fmt-titular); font-weight: var(--pulso-weight-bold); }
+[data-tb-formato="informe"] .tb-env-titulo { font-weight: var(--pulso-weight-heavy); letter-spacing: -0.01em; }
+[data-tb-formato="informe"] .tb-seccion-titulo {
+  color: var(--pulso-fmt-seccion, var(--tb-texto));
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-tb-formato="informe"] :where(.tb-celda, .tablero-celda-contenido) > .tb-bloque.tb-seccion {
+  border-bottom-width: 2px;
+  border-color: var(--pulso-fmt-seccion, var(--tb-borde-fuerte));
+}
+[data-tb-formato="informe"] .tb-env-pestana { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; }
+[data-tb-formato="informe"] .tb-env-subrayado { height: 3px; background: var(--pulso-fmt-seccion, var(--pulso-text)); }
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-cifra-num:not([data-tono]) { color: var(--pulso-fmt-titular); }
+
+/* Editorial: sin tarjetas. Cada bloque abre con una línea gruesa, el título va más fuerte y las cifras más grandes y
+   ligeras; la cabecera, con un titular de revista y una doble línea debajo de las pestañas. */
+[data-tb-formato="editorial"] .tb-bloque:not(.tb-seccion) {
+  border-width: 3px 0 0;
+  border-color: var(--tb-texto);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-tb-formato="editorial"] .tb-bloque-titulo { font-size: calc(var(--pulso-tablero-letra-bloque) + 1px); font-weight: var(--pulso-weight-bold); letter-spacing: -0.01em; }
+[data-tb-formato="editorial"] .tb-env-titulo { font-size: calc(var(--pulso-tablero-letra-titulo) * 1.35); font-weight: var(--pulso-weight-heavy); letter-spacing: -0.035em; }
+[data-tb-formato="editorial"] .tb-env-pestanas { border-bottom: 3px double var(--pulso-text); }
+[data-tb-formato="editorial"] .tb-env-pestana { font-weight: var(--pulso-weight-semibold); }
+[data-tb-formato="editorial"] .tb-seccion-titulo { font-size: calc(var(--pulso-tablero-letra-seccion) * 1.3); font-weight: var(--pulso-weight-heavy); letter-spacing: -0.02em; }
+[data-tb-formato="editorial"] :where(.tb-celda, .tablero-celda-contenido) > .tb-bloque.tb-seccion { border-color: var(--tb-texto); }
+[data-tb-formato="editorial"] .tb-cifra-num { font-weight: var(--pulso-weight-regular); letter-spacing: -0.04em; }
+
+/* Ejecutivo: cabecera oscura, título de bloque en versalitas (rótulo corto que no compite con la cifra) y cifras en el
+   acento de la paleta. */
+[data-tb-formato="ejecutivo"] .tb-bloque:not(.tb-seccion) { border-radius: 12px; }
+[data-tb-formato="ejecutivo"] .tb-env-titulo { font-size: calc(var(--pulso-tablero-letra-titulo) * 1.15); font-weight: var(--pulso-weight-heavy); }
+[data-tb-formato="ejecutivo"] .tb-bloque-titulo {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--tb-texto-suave);
+}
+[data-tb-formato="ejecutivo"] .tb-cifra-num:not([data-tono]) { color: var(--tb-acento); font-weight: var(--pulso-weight-bold); }
+[data-tb-formato="ejecutivo"] .tb-seccion-titulo { font-weight: var(--pulso-weight-bold); }
+[data-tb-formato="ejecutivo"] .tb-env-subrayado { height: 3px; background: var(--tb-acento, var(--pulso-text)); }
+
+/* Paneles: cada bloque con su franja de título y filete, como un panel de control. */
+[data-tb-formato="paneles"] .tb-bloque:not(.tb-seccion) { border-color: var(--tb-borde); border-radius: 8px; }
+[data-tb-formato="paneles"] .tb-bloque:not(.tb-seccion) > .tb-bloque-cab {
+  padding-block: 9px 4px;
+  border-bottom: 1px solid var(--tb-borde);
+  background: var(--pulso-fmt-cabeza, var(--tb-hover));
+}
+[data-tb-formato="paneles"] .tb-bloque-titulo { font-size: var(--pulso-type-body-size); }
+[data-tb-formato="paneles"] .tb-env-pestanas { border-bottom-width: 2px; }
+
+/* Mínimo: sin borde, sin sombra y sin radio; un filete fino arriba separa cada bloque. */
+[data-tb-formato="minimo"] .tb-bloque:not(.tb-seccion) {
+  border-width: 1px 0 0;
+  border-color: var(--tb-borde);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-tb-formato="minimo"] .tb-bloque-titulo { font-weight: var(--pulso-weight-medium); }
+[data-tb-formato="minimo"] .tb-env-titulo { font-weight: var(--pulso-weight-semibold); }
+[data-tb-formato="minimo"] .tb-env-pestanas { border-bottom-color: var(--tb-borde, var(--pulso-border)); }
+
+/* Noche: tarjetas con filete luminoso y radio amplio sobre el azul noche. */
+[data-tb-formato="noche"] .tb-bloque:not(.tb-seccion) { border-color: var(--tb-borde); border-radius: 14px; box-shadow: none; }
+[data-tb-formato="noche"] .tb-env-titulo { font-weight: var(--pulso-weight-heavy); }
+[data-tb-formato="noche"] .tb-cifra-num:not([data-tono]) { color: var(--tb-acento); }
+[data-tb-formato="noche"] .tb-env-subrayado { height: 3px; background: var(--tb-acento, var(--pulso-text)); }
