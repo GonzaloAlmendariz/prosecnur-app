@@ -282,6 +282,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
         listos={listos}
         alElegir={(l, formato) => crear(l, formato)}
         alBlanco={(formato) => crear(undefined, formato)}
+        creados={documento.recorridos}
+        alEditar={(id) => ir({ pestana: id, foco: null })}
         alVolver={documento.recorridos.length ? () => ir({ pestana: documento.recorridos[0].id, foco: null }) : undefined}
       />
     );

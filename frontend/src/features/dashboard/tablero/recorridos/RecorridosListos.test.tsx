@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * La galería de recorridos nuevos con el estilo de partida: las tarjetas se dibujan en el estilo elegido y el
- * recorrido nace con él (en blanco o desde un listo).
+ * El creador de recorridos: lo elegido se ve en la vista previa y el recorrido nace con ello al crearlo (en blanco o
+ * desde un listo); uno ya creado se abre para editarlo.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -45,22 +45,53 @@ function montar(alElegir = vi.fn(), alBlanco = vi.fn()) {
   return { alElegir, alBlanco };
 }
 
-const estilosDeLasTarjetas = () => new Set([...host.querySelectorAll(".tablero-rec-listo-portada [data-estilo], .tablero-rec-listo-portada[data-estilo]")].map((x) => x.getAttribute("data-estilo")));
+const crearBoton = () => [...host.querySelectorAll<HTMLButtonElement>(".tablero-rec-creador-accion button")][0];
+const vista = (atributo: string) => new Set([...host.querySelectorAll(`.tablero-rec-creador-vista [${atributo}]`)].map((x) => x.getAttribute(atributo)));
+const radio = (valor: string) => host.querySelector<HTMLInputElement>(`.tablero-rec-creador input[value="${valor}"]`);
 
-describe("recorrido nuevo con su estilo de partida", () => {
-  it("parte del claro editorial; elegir otro estilo redibuja las tarjetas y el recorrido nace con él", () => {
+describe("creador de recorridos", () => {
+  it("elegir contenido y forma solo cambia la vista previa; el recorrido se crea con el botón, con lo elegido", () => {
     const { alElegir, alBlanco } = montar();
-    const elegidos = () => [...host.querySelectorAll<HTMLInputElement>(".tablero-rec-partida input:checked")].map((x) => x.value);
-    expect(elegidos()).toEqual(["clasica", "editorial", "tablero"]);
-    expect(estilosDeLasTarjetas()).toEqual(new Set(["editorial"]));
-    act(() => host.querySelector<HTMLInputElement>('.tablero-rec-partida input[value="sala"]')?.click());
-    expect(estilosDeLasTarjetas()).toEqual(new Set(["sala"]));
-    act(() => host.querySelector<HTMLButtonElement>(".tablero-rec-listo:not(.tablero-rec-blanco) button")?.click());
-    expect(alElegir).toHaveBeenCalledWith(LISTO, { forma: "clasica", estilo: "sala", paleta: "tablero" });
-    // La forma también: las tarjetas se dibujan en ella y el recorrido nace con ella.
-    act(() => host.querySelector<HTMLInputElement>('.tablero-rec-partida input[value="revista"]')?.click());
-    expect(new Set([...host.querySelectorAll(".tablero-rec-listo-portada [data-forma]")].map((x) => x.getAttribute("data-forma")))).toEqual(new Set(["revista"]));
-    act(() => host.querySelector<HTMLButtonElement>(".tablero-rec-blanco button")?.click());
+    expect(radio("listo:resumen")?.checked).toBe(true);
+    expect(radio("clasica")?.checked).toBe(true);
+    // La vista previa lista todas las escenas que se van a crear.
+    expect(host.querySelectorAll(".tablero-rec-creador-escena")).toHaveLength(LISTO.pasos.length);
+    act(() => radio("revista")?.click());
+    expect(vista("data-forma")).toEqual(new Set(["revista"]));
+    expect(alElegir).not.toHaveBeenCalled();
+    // Estilo y paleta van plegados en "Más opciones".
+    expect(radio("sala")).toBeNull();
+    const mas = host.querySelector<HTMLButtonElement>(".tablero-rec-creador-mas");
+    expect(mas?.getAttribute("aria-expanded")).toBe("false");
+    act(() => mas?.click());
+    act(() => radio("sala")?.click());
+    expect(vista("data-estilo")).toEqual(new Set(["sala"]));
+    act(() => crearBoton()?.click());
+    expect(alElegir).toHaveBeenCalledWith(LISTO, { forma: "revista", estilo: "sala", paleta: "tablero" });
+    act(() => radio("blanco")?.click());
+    expect(host.querySelectorAll(".tablero-rec-creador-escena")).toHaveLength(1);
+    act(() => crearBoton()?.click());
     expect(alBlanco).toHaveBeenCalledWith({ forma: "revista", estilo: "sala", paleta: "tablero" });
+  });
+
+  it("un recorrido ya creado se elige para editarlo: muestra sus escenas y el botón lo abre", () => {
+    const alEditar = vi.fn();
+    const fuente = fuenteDelArmado(DOC, RECORRIDO_DEL_ARMADO);
+    act(() =>
+      root.render(
+        <MemoryRouter>
+          <ProveedorDeRecorridos valor={contextoDelArmado(DOC, fuente, variablesDelArmado(DOC))}>
+            <RecorridosListos listos={[LISTO]} creados={[RECORRIDO_DEL_ARMADO]} alElegir={vi.fn()} alBlanco={vi.fn()} alEditar={alEditar} />
+          </ProveedorDeRecorridos>
+        </MemoryRouter>,
+      ),
+    );
+    act(() => radio(`creado:${RECORRIDO_DEL_ARMADO.id}`)?.click());
+    expect(host.querySelectorAll(".tablero-rec-creador-escena")).toHaveLength(RECORRIDO_DEL_ARMADO.pasos.length);
+    // La forma no se elige para uno ya creado: se cambia en su formato.
+    expect(radio("clasica")).toBeNull();
+    expect(crearBoton()?.textContent).toBe("Editar el recorrido");
+    act(() => crearBoton()?.click());
+    expect(alEditar).toHaveBeenCalledWith(RECORRIDO_DEL_ARMADO.id);
   });
 });
