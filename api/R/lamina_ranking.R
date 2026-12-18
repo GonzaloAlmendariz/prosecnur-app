@@ -190,25 +190,16 @@
   }
 
   cols <- espec$categorias$color
+  # Las cifras que no caben suben 0.28 in sobre su barra: la barra deja ese aire bajo la fila de arriba.
+  hb <- max(0.2, min(geo$h_barra, geo$fl - 0.3))
   for (i in seq_len(k)) {
     yc <- ys[i]
     .lam_ranking_fila(lz, espec, geo, i, yc, pt)
+    # La barra apilada de la escala (lamina_escala.R): la cifra dentro si cabe y, si no, encima con su guía por el
+    # carril común, como las cifras chicas de las barras Likert (Gonzalo, 2026-12-18).
     seg <- data.frame(ancho = as.numeric(espec$anchos[i, ]), cifra = as.character(espec$cifras[i, ]), color = cols,
-                      stringsAsFactors = FALSE)
-    x <- geo$x_barra; yb <- yc - geo$h_barra / 2
-    for (s in seq_len(nrow(seg))) {
-      ws <- geo$w_barra * seg$ancho[s]
-      if (ws <= 0.004) next
-      .lam_caja(lz, x, yb, ws + (if (s < nrow(seg)) 0.004 else 0), geo$h_barra, seg$color[s], nombre = "ranking:segmento")
-      # La cifra va al tamaño de las cifras; en un tramo angosto baja hasta 10 pt antes de quedar fuera.
-      pt_s <- Filter(function(pc) ws >= .lam_ancho_tinta(seg$cifra[s], pc, TRUE) + 0.1, c(.std_pt("cifra"), 12, 11, 10))
-      if (length(pt_s)) {
-        wl <- max(ws, 0.7)
-        .lam_txt(lz, seg$cifra[s], x + ws / 2 - wl / 2, yc - 0.15, wl, 0.3, pt_s[[1]], .lam_texto_sobre(seg$color[s]),
-                 bold = TRUE, align = "center", nombre = "ranking:cifra")
-      }
-      x <- x + ws
-    }
+                      dibujar = as.numeric(espec$anchos[i, ]) >= 0.005, blanca = FALSE, stringsAsFactors = FALSE)
+    .lam_barra_apilada(lz, geo$x_barra, yc - hb / 2, geo$w_barra, seg, hb)
   }
   .lam_leyenda(lz, .std_geom("leyenda_y"), espec$categorias$rotulo, cols, geo$x_barra + geo$w_barra / 2)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
