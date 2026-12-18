@@ -22,6 +22,7 @@ import { useArmado } from "./armado";
 import { CapaDeEdicion } from "./CapaDeEdicion";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { conPrevia, usePreviaDelFormato } from "./previaDelFormato";
+import { aperturaParaLaForma } from "./SelectorDeForma";
 import { vecinaEnElGuion } from "./resumenDelRecorrido";
 
 export type EscenarioDeArmadoProps = {
@@ -78,9 +79,12 @@ export function EscenarioDeArmado({ alExplorar, alElegir }: EscenarioDeArmadoPro
     vueltas.current += 1;
     setEntrada({ vuelta: vueltas.current, fase: "antes" });
   };
-  const indice = entrada?.fase === "antes" && anterior !== null ? anterior : a.indice;
   // Vista previa del formato: solo el escenario se dibuja con el estilo que se mira (el guion queda como está guardado).
   const { previa } = usePreviaDelFormato();
+  // Una forma solo cambia las aperturas (portada, separador, cierre, texto): si la escena elegida no es una, la vista
+  // previa de la forma se ve en la primera apertura del guion.
+  const apertura = previa?.forma ? aperturaParaLaForma(a.recorrido.pasos, a.indice) : null;
+  const indice = apertura ?? (entrada?.fase === "antes" && anterior !== null ? anterior : a.indice);
   const base = a.fuenteDelEscenario;
   const fuente = useMemo(() => {
     const r = conPrevia(base.recorrido, previa);
@@ -91,7 +95,7 @@ export function EscenarioDeArmado({ alExplorar, alElegir }: EscenarioDeArmadoPro
       <div className="tablero-arm-escenario-caja" data-qa-geometry-group="tablero/armado-escenario" data-qa-geometry-contract="intrinsic" data-qa-geometry-capacity="owned">
         <div ref={marco} className="tablero-arm-escenario-marco">
           <Escenario key={vueltas.current} fuente={fuente} escenas={a.escenas} indice={indice} movimientoReducido={c.movimientoReducido} alListo={alListo} />
-          {entrada ? null : <CapaDeEdicion marco={marco} />}
+          {entrada || apertura !== null ? null : <CapaDeEdicion marco={marco} />}
         </div>
         <div className="tablero-arm-escenario-pie">
           <span className="tablero-arm-pie-pasos">

@@ -63,6 +63,27 @@
   gap: var(--pulso-space-2);
 }
 
+/* Formas del recorrido: una ficha por fila, con la portada, el separador y el cierre dibujados en la forma. */
+.tablero-rec-formas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-forma-minis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.tablero-rec-forma-minis[data-escenas="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tablero-rec-forma-minis[data-escenas="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .tablero-rec-formato {
   position: relative;
   display: flex;

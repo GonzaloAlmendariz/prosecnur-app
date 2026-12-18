@@ -50,13 +50,17 @@ const estilosDeLasTarjetas = () => new Set([...host.querySelectorAll(".tablero-r
 describe("recorrido nuevo con su estilo de partida", () => {
   it("parte del claro editorial; elegir otro estilo redibuja las tarjetas y el recorrido nace con él", () => {
     const { alElegir, alBlanco } = montar();
-    expect(host.querySelector<HTMLInputElement>(".tablero-rec-partida input:checked")?.value).toBe("editorial");
+    const elegidos = () => [...host.querySelectorAll<HTMLInputElement>(".tablero-rec-partida input:checked")].map((x) => x.value);
+    expect(elegidos()).toEqual(["clasica", "editorial", "tablero"]);
     expect(estilosDeLasTarjetas()).toEqual(new Set(["editorial"]));
     act(() => host.querySelector<HTMLInputElement>('.tablero-rec-partida input[value="sala"]')?.click());
     expect(estilosDeLasTarjetas()).toEqual(new Set(["sala"]));
     act(() => host.querySelector<HTMLButtonElement>(".tablero-rec-listo:not(.tablero-rec-blanco) button")?.click());
-    expect(alElegir).toHaveBeenCalledWith(LISTO, { estilo: "sala", paleta: "tablero" });
+    expect(alElegir).toHaveBeenCalledWith(LISTO, { forma: "clasica", estilo: "sala", paleta: "tablero" });
+    // La forma también: las tarjetas se dibujan en ella y el recorrido nace con ella.
+    act(() => host.querySelector<HTMLInputElement>('.tablero-rec-partida input[value="revista"]')?.click());
+    expect(new Set([...host.querySelectorAll(".tablero-rec-listo-portada [data-forma]")].map((x) => x.getAttribute("data-forma")))).toEqual(new Set(["revista"]));
     act(() => host.querySelector<HTMLButtonElement>(".tablero-rec-blanco button")?.click());
-    expect(alBlanco).toHaveBeenCalledWith({ estilo: "sala", paleta: "tablero" });
+    expect(alBlanco).toHaveBeenCalledWith({ forma: "revista", estilo: "sala", paleta: "tablero" });
   });
 });

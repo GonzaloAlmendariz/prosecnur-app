@@ -275,7 +275,7 @@ describe("vista de armado", () => {
     montar();
     act(() => boton("Formato").click());
     expect(host.querySelector('[aria-label="Formato del recorrido"]')).not.toBeNull();
-    expect([...host.querySelectorAll(".tablero-arm-panel .tablero-insp-sec-tit")].map((x) => x.textContent)).toEqual(["Estilo", "Paleta", "Patrón de escena", "Revisión del guion"]);
+    expect([...host.querySelectorAll(".tablero-arm-panel .tablero-insp-sec-tit")].map((x) => x.textContent)).toEqual(["Forma", "Estilo", "Paleta", "Patrón de escena", "Revisión del guion"]);
     const marco = () => host.querySelector(".tablero-arm-escenario .tb-esc-marco")?.getAttribute("data-estilo") ?? host.querySelector(".tablero-arm-escenario [data-estilo]")?.getAttribute("data-estilo");
     expect(marco()).toBe("editorial");
     const sala = host.querySelector<HTMLInputElement>('.tablero-rec-formato-radio[value="sala"]');
@@ -283,18 +283,26 @@ describe("vista de armado", () => {
     act(() => sala.closest("label")?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
     act(() => sala.focus());
     expect(marco()).toBe("sala");
-    expect(host.querySelector(".tablero-arm-formato-estado")?.textContent).toBe("Vista previaOscuro de sala, paleta Del tablero");
+    expect(host.querySelector(".tablero-arm-formato-estado")?.textContent).toBe("Vista previaClásica, Oscuro de sala, paleta Del tablero");
     expect(documento().recorridos[0].estilo).toBe("editorial");
     act(() => sala.click());
     expect(documento().recorridos[0].estilo).toBe("sala");
     // Una paleta, igual: se mira en el escenario y se guarda al elegirla.
-    const bosque = host.querySelector<HTMLInputElement>('.tablero-rec-paleta input[value="bosque"]');
-    if (!bosque) throw new Error("falta la paleta bosque");
-    act(() => bosque.focus());
-    expect(host.querySelector(".tablero-arm-escenario [data-paleta]")?.getAttribute("data-paleta")).toBe("bosque");
+    const verde = host.querySelector<HTMLInputElement>('.tablero-rec-paleta input[value="verde"]');
+    if (!verde) throw new Error("falta la paleta verde");
+    act(() => verde.focus());
+    expect(host.querySelector(".tablero-arm-escenario [data-paleta]")?.getAttribute("data-paleta")).toBe("verde");
     expect(documento().recorridos[0].paleta).toBeUndefined();
-    act(() => bosque.click());
-    expect(documento().recorridos[0].paleta).toBe("bosque");
+    act(() => verde.click());
+    expect(documento().recorridos[0].paleta).toBe("verde");
+    // Y una forma: la portada se recompone en el escenario sin guardarla, y se guarda al elegirla.
+    const indice = host.querySelector<HTMLInputElement>('.tablero-rec-forma input[value="indice"]');
+    if (!indice) throw new Error("falta la forma índice");
+    act(() => indice.focus());
+    expect(host.querySelector(".tablero-arm-escenario [data-forma]")?.getAttribute("data-forma")).toBe("indice");
+    expect(documento().recorridos[0].forma).toBeUndefined();
+    act(() => indice.click());
+    expect(documento().recorridos[0].forma).toBe("indice");
     act(() => host.querySelector<HTMLButtonElement>(".tablero-arm-panel-seg > button")?.click());
     expect(host.querySelector(".tablero-arm-panel .tablero-insp-sec-tit")?.textContent).toBe("Encuadre");
   });

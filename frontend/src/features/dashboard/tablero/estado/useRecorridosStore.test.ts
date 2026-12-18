@@ -50,7 +50,7 @@ describe("estado efímero de Recorridos", () => {
 
   it("grupos del panel: los cinco primeros abiertos de partida; se conservan al cambiar de escena y reiniciar los vuelve a la partida", () => {
     const s = useRecorridosStore.getState();
-    expect(useRecorridosStore.getState().gruposAbiertos).toEqual({ encuadre: true, composicion: true, texto: true, elementos: true, estado: true, movimiento: false, nota: false, estilo: true, paleta: true, patron: true, revision: true });
+    expect(useRecorridosStore.getState().gruposAbiertos).toEqual({ encuadre: true, composicion: true, texto: true, elementos: true, estado: true, movimiento: false, nota: false, forma: true, estilo: true, paleta: true, patron: true, revision: true });
     s.alternarGrupo("movimiento");
     s.alternarGrupo("encuadre", false);
     expect(useRecorridosStore.getState().gruposAbiertos).toMatchObject({ movimiento: true, encuadre: false });

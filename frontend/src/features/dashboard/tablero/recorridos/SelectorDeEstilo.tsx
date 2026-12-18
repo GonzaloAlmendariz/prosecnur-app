@@ -14,7 +14,7 @@ import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
 import { ESTILOS_RECORRIDO, type EstiloRecorrido, type Paso, type Recorrido } from "../modelo/tipos";
 import { estilosPorTono, fichaDeEstilo, NOMBRE_DEL_TONO } from "./fichasDeFormato";
 import { LaminaConCifras } from "./LaminaConCifras";
-import { usePreviaDelFormato } from "./previaDelFormato";
+import { salioDeVerdad, usePreviaDelFormato } from "./previaDelFormato";
 
 export type SelectorDeEstiloProps = {
   recorrido: Recorrido;
@@ -31,7 +31,7 @@ export function SelectorDeEstilo({ recorrido, paso, indice, alCambiar }: Selecto
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) poner(null);
   };
   return (
-    <fieldset className="tablero-rec-galeria" onPointerLeave={() => poner(null)} onBlur={salir}>
+    <fieldset className="tablero-rec-galeria" onPointerLeave={(e) => salioDeVerdad(e) && poner(null)} onBlur={salir}>
       <legend className="tablero-rec-oculto">Estilo de las escenas</legend>
       {estilosPorTono(ESTILOS_RECORRIDO).map((g) => (
         <div key={g.tono} className="tablero-rec-galeria-grupo">

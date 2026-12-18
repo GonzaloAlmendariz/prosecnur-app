@@ -1,5 +1,5 @@
 /**
- * El formato del recorrido en la cabecera del escenario: el estilo guardado (o el que se mira en la galería, con
+ * El formato del recorrido en la cabecera del escenario: la forma, el estilo y la paleta guardados (o el que se mira en la galería, con
  * "Vista previa") y el botón que abre el formato en el panel de la derecha (`?panel=formato`). Junto a él, "Revisión"
  * con cuántos avisos tiene el guion: abre el mismo panel en la revisión del guion.
  */
@@ -11,6 +11,7 @@ import { ClipboardCheck, Palette } from "../../../../vendor/lucide-react";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { cuentaDelGuion } from "../modelo/buenasPracticas";
 import { useRevisionDelGuion } from "./revisionDelGuion";
+import { NOMBRES_DE_FORMA, formaDe } from "../modelo/formasDeRecorrido";
 import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
 import { NOMBRES_DE_PALETA, paletaDe } from "../modelo/paletasDeRecorrido";
 import type { Recorrido } from "../modelo/tipos";
@@ -20,8 +21,9 @@ export function BotonDelFormato({ guardado, previa }: { guardado: Recorrido; pre
   const formato = usePanelDireccionable(PANEL_FORMATO_RECORRIDO);
   const estilo = previa?.estilo ?? guardado.estilo;
   const paleta = previa?.paleta ?? paletaDe(guardado);
-  const mirando = estilo !== guardado.estilo || paleta !== paletaDe(guardado);
-  const texto = `${NOMBRES_DE_ESTILO[estilo]}, paleta ${NOMBRES_DE_PALETA[paleta]}`;
+  const forma = previa?.forma ?? formaDe(guardado);
+  const mirando = estilo !== guardado.estilo || paleta !== paletaDe(guardado) || forma !== formaDe(guardado);
+  const texto = `${NOMBRES_DE_FORMA[forma]}, ${NOMBRES_DE_ESTILO[estilo]}, paleta ${NOMBRES_DE_PALETA[paleta]}`;
   return (
     <span className="tablero-arm-formato">
       <PulsoButton

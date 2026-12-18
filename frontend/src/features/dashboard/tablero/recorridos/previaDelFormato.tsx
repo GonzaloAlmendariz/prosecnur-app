@@ -10,11 +10,12 @@
 import { createContext, useContext } from "react";
 import { flushSync } from "react-dom";
 
+import { formaDe, type FormaRecorrido } from "../modelo/formasDeRecorrido";
 import { paletaDe } from "../modelo/paletasDeRecorrido";
 import type { EstiloRecorrido, PaletaRecorrido, Recorrido } from "../modelo/tipos";
 
-/** Lo que se mira sin guardar: un estilo o una paleta (lo que no se nombra queda como está guardado). */
-export type PreviaDeFormato = { estilo?: EstiloRecorrido; paleta?: PaletaRecorrido } | null;
+/** Lo que se mira sin guardar: una forma, un estilo o una paleta (lo que no se nombra queda como está guardado). */
+export type PreviaDeFormato = { forma?: FormaRecorrido; estilo?: EstiloRecorrido; paleta?: PaletaRecorrido } | null;
 
 export type ControlDePrevia = {
   previa: PreviaDeFormato;
@@ -34,12 +35,23 @@ export function conPrevia(recorrido: Recorrido, previa: PreviaDeFormato): Recorr
   if (!previa) return recorrido;
   const estilo = previa.estilo ?? recorrido.estilo;
   const paleta = previa.paleta ?? paletaDe(recorrido);
-  if (estilo === recorrido.estilo && paleta === paletaDe(recorrido)) return recorrido;
-  return { ...recorrido, estilo, paleta };
+  const forma = previa.forma ?? formaDe(recorrido);
+  if (estilo === recorrido.estilo && paleta === paletaDe(recorrido) && forma === formaDe(recorrido)) return recorrido;
+  return { ...recorrido, estilo, paleta, forma };
 }
 
 /** Dos vistas previas iguales (para no redibujar cuando el puntero vuelve a la misma ficha). */
-export const mismaPrevia = (a: PreviaDeFormato, b: PreviaDeFormato): boolean => (a?.estilo ?? null) === (b?.estilo ?? null) && (a?.paleta ?? null) === (b?.paleta ?? null);
+export const mismaPrevia = (a: PreviaDeFormato, b: PreviaDeFormato): boolean =>
+  (a?.forma ?? null) === (b?.forma ?? null) && (a?.estilo ?? null) === (b?.estilo ?? null) && (a?.paleta ?? null) === (b?.paleta ?? null);
+
+/**
+ * ¿El puntero salió de la galería de verdad? Mientras dura una transición de vista, el documento entero toma el puntero
+ * y la ficha que se mira recibe una salida hacia `<html>`: no es una salida, y tomarla como tal haría volver la vista
+ * previa a lo guardado con otro fundido, y así sin fin.
+ */
+export const salioDeVerdad = (e: { nativeEvent: { relatedTarget: EventTarget | null } }): boolean =>
+  // El evento nativo: el de React pone la ventana como destino de toda salida fuera de su raíz.
+  e.nativeEvent.relatedTarget !== document.documentElement;
 
 type DocumentoConTransicion = Document & { startViewTransition?: (cambio: () => void) => unknown };
 

@@ -10,7 +10,7 @@ import { useId, type FocusEvent } from "react";
 import { Check } from "../../../../vendor/lucide-react";
 import { MUESTRA_DE_PALETA, NOMBRES_DE_PALETA } from "../modelo/paletasDeRecorrido";
 import { PALETAS_RECORRIDO, type PaletaRecorrido } from "../modelo/tipos";
-import { usePreviaDelFormato } from "./previaDelFormato";
+import { salioDeVerdad, usePreviaDelFormato } from "./previaDelFormato";
 
 export type SelectorDePaletaProps = {
   paleta: PaletaRecorrido;
@@ -29,7 +29,7 @@ export function SelectorDePaleta({ paleta, alCambiar, sinPrevia, compacta }: Sel
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) poner(null);
   };
   return (
-    <fieldset className={`tablero-rec-paletas${compacta ? " is-compacta" : ""}`} onPointerLeave={() => poner(null)} onBlur={salir}>
+    <fieldset className={`tablero-rec-paletas${compacta ? " is-compacta" : ""}`} onPointerLeave={(e) => salioDeVerdad(e) && poner(null)} onBlur={salir}>
       <legend className="tablero-rec-oculto">Paleta de colores</legend>
       <div className="tablero-rec-paletas-rejilla" data-qa-geometry-group="tablero/recorridos/paletas" data-qa-geometry-contract="equal">
         {PALETAS_RECORRIDO.map((p) => {

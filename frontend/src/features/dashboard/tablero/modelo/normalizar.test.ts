@@ -324,8 +324,8 @@ describe("tableroParaR: el formato del recorrido llega al motor", () => {
     const t = normalizarTablero(copia(COMPLETO));
     const r = t.recorridos[0];
     expect(r).toBeDefined();
-    const conPaleta = { ...t, recorridos: t.recorridos.map((x, i) => (i === 0 ? { ...x, paleta: "bosque" as const } : x)) };
-    expect(tableroParaR(conPaleta).recorridos[0]).toHaveProperty("paleta", "bosque");
+    const conPaleta = { ...t, recorridos: t.recorridos.map((x, i) => (i === 0 ? { ...x, paleta: "verde" as const } : x)) };
+    expect(tableroParaR(conPaleta).recorridos[0]).toHaveProperty("paleta", "verde");
     expect(tableroParaR(t).recorridos[0]).not.toHaveProperty("paleta");
   });
 });

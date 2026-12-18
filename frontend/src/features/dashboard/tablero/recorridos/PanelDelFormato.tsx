@@ -5,17 +5,19 @@
  * y la Revisión del guion (las buenas prácticas de todo el recorrido, con su escena y su arreglo). Se enlaza con `?panel=formato`.
  */
 
+import { NOMBRES_DE_FORMA, formaDe } from "../modelo/formasDeRecorrido";
 import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
 import { NOMBRES_DE_PALETA, paletaDe } from "../modelo/paletasDeRecorrido";
-import { ClipboardCheck, LayoutTemplate, Paintbrush, Palette } from "../../../../vendor/lucide-react";
+import { ClipboardCheck, LayoutPanelTop, LayoutTemplate, Paintbrush, Palette } from "../../../../vendor/lucide-react";
 import { cuentaDelGuion } from "../modelo/buenasPracticas";
-import { estiloRecorrido, paletaRecorrido } from "./accionesDeRecorridos";
+import { estiloRecorrido, formaRecorrido, paletaRecorrido } from "./accionesDeRecorridos";
 import { useArmado } from "./armado";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { PatronDeLamina } from "./PatronDeLamina";
 import { useRevisionDelGuion } from "./revisionDelGuion";
 import { RevisionDelRecorrido } from "./RevisionDelRecorrido";
 import { SelectorDeEstilo } from "./SelectorDeEstilo";
+import { SelectorDeForma } from "./SelectorDeForma";
 import { SelectorDePaleta } from "./SelectorDePaleta";
 
 const LOGO: Readonly<Record<string, string>> = { arriba: "logo arriba", abajo: "logo abajo", ninguno: "sin logo" };
@@ -36,6 +38,9 @@ export function PanelDelFormato({ alElegir }: { alElegir: (id: string) => void }
         </span>
       </header>
       <div className="tablero-arm-panel-cuerpo" data-qa-geometry-group="tablero/armado-formato" data-qa-geometry-contract="intrinsic">
+        <GrupoDelPanel grupo="forma" titulo="Forma" icono={LayoutPanelTop} resumen={NOMBRES_DE_FORMA[formaDe(r)]}>
+          <SelectorDeForma recorrido={r} paso={a.paso} indice={a.indice} alCambiar={(f) => formaRecorrido(r.id, f)} />
+        </GrupoDelPanel>
         <GrupoDelPanel grupo="estilo" titulo="Estilo" icono={Palette} resumen={NOMBRES_DE_ESTILO[r.estilo]}>
           <SelectorDeEstilo recorrido={r} paso={a.paso} indice={a.indice} alCambiar={(e) => estiloRecorrido(r.id, e)} />
         </GrupoDelPanel>

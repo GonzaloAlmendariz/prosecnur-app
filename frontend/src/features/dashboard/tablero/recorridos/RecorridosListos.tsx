@@ -13,6 +13,7 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
 import { ArrowRight, ChevronLeft, Layers, Lightbulb, ListChecks, MapPin, Plus, Presentation, FilePlus2, type LucideIcon } from "../../../../vendor/lucide-react";
 import { PATRON_DE_PARTIDA } from "../modelo/operacionesDeRecorridos";
+import { FORMA_DE_PARTIDA, type FormaRecorrido } from "../modelo/formasDeRecorrido";
 import { PALETA_DE_PARTIDA, type EstiloRecorrido, type PaletaRecorrido, type Recorrido } from "../modelo/tipos";
 import { FormatoDePartida } from "./FormatoDePartida";
 import type { ClaveDeListo, RecorridoListo } from "./laminasDePartida";
@@ -25,10 +26,10 @@ const ICONOS: Record<ClaveDeListo, LucideIcon> = { resumen: Presentation, seccio
 const MINIS = 6;
 
 /** Lo que el recorrido nuevo toma de la galería además de sus escenas. */
-export type FormatoNuevo = { estilo: EstiloRecorrido; paleta: PaletaRecorrido };
+export type FormatoNuevo = { forma: FormaRecorrido; estilo: EstiloRecorrido; paleta: PaletaRecorrido };
 
 function comoRecorrido(listo: RecorridoListo, formato: FormatoNuevo): Recorrido {
-  return { id: `listo-${listo.clave}`, nombre: listo.nombre, estilo: formato.estilo, paleta: formato.paleta, patron: PATRON_DE_PARTIDA, publicar: true, graficos: [], pasos: listo.pasos };
+  return { id: `listo-${listo.clave}`, nombre: listo.nombre, forma: formato.forma, estilo: formato.estilo, paleta: formato.paleta, patron: PATRON_DE_PARTIDA, publicar: true, graficos: [], pasos: listo.pasos };
 }
 
 function TarjetaDeListo({ listo, formato, alElegir }: { listo: RecorridoListo; formato: FormatoNuevo; alElegir: () => void }) {
@@ -71,7 +72,7 @@ export type RecorridosListosProps = {
 };
 
 export function RecorridosListos({ listos, alElegir, alBlanco, alVolver }: RecorridosListosProps) {
-  const [formato, setFormato] = useState<FormatoNuevo>({ estilo: "editorial", paleta: PALETA_DE_PARTIDA });
+  const [formato, setFormato] = useState<FormatoNuevo>({ forma: FORMA_DE_PARTIDA, estilo: "editorial", paleta: PALETA_DE_PARTIDA });
   const muestra = listos[0] ? comoRecorrido(listos[0], formato) : null;
   return (
     <Panel
