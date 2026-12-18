@@ -20,6 +20,7 @@ base pequeña revisados, y una barra clara con el resumen de lo elegido y un bot
 | 12 | Cabecera "448 casos con el filtro", fichas y pie de la imagen exportada nombran la pregunta una vez con sus opciones | `TableroModulo.tsx`, `filtrosALaVista.ts`, `AccionesEnLaApp.tsx`, `BloqueMarco.tsx`, `normalizar.ts` (`corteLeido` abre `codigos`) | Hecho |
 | 13 | Publicación, Paquete: "Hasta N opciones a la vez por filtro" en "También viaja" | `publicacion/PestanaPaquete.tsx` | Hecho |
 | 14 | Bloque Filtro (fichas dentro de la página) con varias opciones | `bloques/CorteBloque.tsx` | Hecho |
+| 17 | Filtro por clic de un gráfico con un filtro de varias opciones activo: filtra solo por la categoría del clic y el destino lo dice (el paquete no trae esa combinación) | `lector/publicado/Resaltado.ts` (`filtrosDeLaPagina`) | Hecho (hallazgo de la revisión automática del PR 166) |
 | 15 | Escenas de Recorridos con varias opciones | `modelo/operacionesDeEscenas.ts` | Fuera de alcance: las escenas siguen de a una opción por filtro (cada escena fija su filtro al armarla; el pedido era el filtro del lector) |
 | 16 | Peso del visor | `scripts/visor-peso.mjs` | Bloqueado: el visor de esta rama pesa 403.8 kB comprimido contra un tope de 400 kB; la base ya venía sobre 400 (PR 159, 401.5 kB) y depende del tope de 410 kB que aprobó Gonzalo en el PR 158 |
 
