@@ -84,9 +84,11 @@ type Props = {
   hoy?: string;
   /** El corte que pide la dirección (`foco`), p. ej. `lote-ronda-2` de una supervisión de antes. */
   foco?: string | null;
+  /** Multiactor: el público de la campaña telefónica. */
+  publico?: string | null;
 };
 
-export function SupervisionTelefonica({ campaignId, pestana, config, onListo, hoy = hoyIso(), foco = null }: Props) {
+export function SupervisionTelefonica({ campaignId, pestana, config, onListo, hoy = hoyIso(), foco = null, publico = null }: Props) {
   const sup = useSupervisionTelefonica(campaignId);
   const columnas = useColumnasSupervision(campaignId);
   const supListo = Boolean(sup.datos) || Boolean(sup.error);
@@ -99,7 +101,7 @@ export function SupervisionTelefonica({ campaignId, pestana, config, onListo, ho
   if (pestana === "columnas") {
     return <BaseDelSupervisor sup={sup} columnas={columnas} config={config} />;
   }
-  return <CortesDeSupervision campaignId={campaignId} sup={sup} hoy={hoy} foco={foco} />;
+  return <CortesDeSupervision campaignId={campaignId} sup={sup} hoy={hoy} foco={foco} publico={publico} />;
 }
 
 export type DatosDeLaSupervision = ReturnType<typeof useSupervisionTelefonica>;

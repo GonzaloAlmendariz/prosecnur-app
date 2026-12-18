@@ -861,3 +861,193 @@
   margin-left: auto;
   white-space: nowrap;
 }
+
+/* Nueva ronda en cuatro pasos (encuestas, entran siempre, al azar, elegidos a mano). */
+.mon-sup-dialogo.is-por-pasos {
+  width: min(680px, 100%);
+}
+
+.mon-sup-dialogo.is-por-pasos .mon-sup-dialogo-cuerpo {
+  gap: 0;
+  padding: 0 var(--pulso-space-4);
+}
+
+.mon-sup-paso {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) 0;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.mon-sup-paso:last-of-type {
+  border-bottom: 0;
+}
+
+.mon-sup-paso-numero {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, var(--pulso-surface));
+  color: var(--module-accent, var(--pulso-primary));
+  font-weight: 600;
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-sup-paso-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.mon-sup-paso-cuerpo h3 {
+  margin: 2px 0 0;
+  font-size: var(--pulso-type-body-size);
+  font-weight: 600;
+}
+
+.mon-sup-paso-ayuda {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-sup-cortes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Cada opción es una tarjeta elegible: sin el círculo de radio nativo; la elegida lleva el borde y el tinte del
+ * módulo y un check. El input queda para el teclado y el lector de pantalla. */
+.mon-sup-corte-opcion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 36px;
+  padding: 6px var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  background: var(--pulso-surface);
+  cursor: pointer;
+  transition: border-color var(--motion-dur-fast) ease, background var(--motion-dur-fast) ease;
+}
+
+.mon-sup-corte-opcion > input,
+.mon-sup-corte-opcion > input:disabled {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  appearance: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mon-sup-corte-opcion:hover {
+  border-color: var(--pulso-border-strong);
+}
+
+.mon-sup-corte-opcion:has(input:checked) {
+  border-color: var(--module-accent, var(--pulso-primary-border));
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 6%, var(--pulso-surface));
+}
+
+.mon-sup-corte-opcion:has(input:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.mon-sup-corte-opcion:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.mon-sup-corte-check {
+  flex: none;
+  margin-left: auto;
+  color: var(--module-accent, var(--pulso-primary));
+  opacity: 0;
+  transition: opacity var(--motion-dur-fast) ease;
+}
+
+.mon-sup-corte-opcion:has(input:checked) .mon-sup-corte-check {
+  opacity: 1;
+}
+
+.mon-sup-corte-opcion > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--pulso-space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.mon-sup-corte-opcion em {
+  color: var(--pulso-text-soft);
+  font-style: normal;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-sup-elegidos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-sup-elegidos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 999px;
+  background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-sup-elegidos button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text-soft);
+  cursor: pointer;
+}
+
+.mon-sup-elegidos button:hover {
+  background: color-mix(in srgb, var(--pulso-text) 8%, transparent);
+  color: var(--pulso-text);
+}
+
+.mon-sup-dialogo-total {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* El panel del diálogo recibe el foco al abrir (useDialogoDeRonda, enElPanel): es el contenedor, no un control, así
+ * que no lleva anillo. Los campos y botones de adentro conservan el suyo. */
+.mon-sup-dialogo:focus,
+.mon-sup-dialogo:focus-visible {
+  outline: none;
+}
