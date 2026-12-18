@@ -33,7 +33,7 @@ TABLERO_ESTILOS_RECORRIDO <- c("editorial", "sala", "acento", "informe", "banda"
 # Paletas de las láminas de un recorrido. "tablero" es la de partida y no se escribe (`PALETAS_RECORRIDO` en TypeScript).
 TABLERO_PALETAS_RECORRIDO <- c("tablero", "informe", "azul", "vino", "verde", "pizarra", "sepia", "grafito")
 # Formas de la portada, los separadores y el cierre. "clasica" es la de partida y no se escribe (`FORMAS_RECORRIDO`).
-TABLERO_FORMAS_RECORRIDO <- c("clasica", "centrada", "bloque", "indice", "cifras", "revista")
+TABLERO_FORMAS_RECORRIDO <- c("clasica", "institucional", "centrada", "bloque", "indice", "cifras", "revista")
 TABLERO_MAQUETAS <- c("portada", "separador", "cifra", "grafico", "grafico-texto", "comparacion", "mapa",
                       "tres-cifras", "cita", "cierre", "texto", "imagen", "metodologia")
 TABLERO_TRANSICIONES <- c("transformar", "fundido", "desplazar")

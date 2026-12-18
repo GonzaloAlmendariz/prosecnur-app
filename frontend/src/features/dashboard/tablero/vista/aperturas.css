@@ -46,7 +46,7 @@
 .tb-lam-ap-cifra b {
   font-size: calc(112 * var(--lam-u));
   line-height: 1;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-medium);
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -60,7 +60,7 @@
 .tb-lam-ap-num {
   font-size: calc(200 * var(--lam-u));
   line-height: 0.9;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-medium);
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
   color: var(--lam-acento);
@@ -197,19 +197,20 @@
   flex-direction: column;
   gap: calc(8 * var(--lam-u));
   padding-top: calc(18 * var(--lam-u));
-  border-top: calc(5 * var(--lam-u)) solid var(--lam-acento);
+  border-top: calc(2 * var(--lam-u)) solid var(--lam-acento);
 }
 
 .tb-lam-casillas dd {
   margin: 0;
-  font-size: calc(30 * var(--lam-u));
-  line-height: 1.15;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: calc(28 * var(--lam-u));
+  line-height: 1.2;
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
 .tb-lam-casillas div:first-child dd {
-  font-size: calc(64 * var(--lam-u));
+  font-size: calc(72 * var(--lam-u));
+  font-weight: var(--pulso-weight-medium);
   line-height: 1;
   letter-spacing: -0.04em;
   color: var(--lam-acento);
@@ -233,13 +234,7 @@
   justify-content: space-between;
   gap: calc(32 * var(--lam-u));
   padding-bottom: calc(18 * var(--lam-u));
-  border-bottom: calc(2 * var(--lam-u)) solid var(--lam-tinta);
-}
-
-.tb-lam-ap-casos {
-  font-size: calc(18 * var(--lam-u));
-  font-weight: var(--pulso-weight-heavy);
-  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--lam-tinta);
 }
 
 .tb-lam .tb-lam-ap[data-forma-de="revista"] .tb-lam-titular.is-portada {
@@ -319,7 +314,7 @@
 
 .tb-lam-avance li {
   padding-top: calc(12 * var(--lam-u));
-  border-top: calc(6 * var(--lam-u)) solid var(--lam-linea);
+  border-top: calc(3 * var(--lam-u)) solid var(--lam-linea);
   font-size: calc(16 * var(--lam-u));
   color: var(--lam-tenue);
   font-variant-numeric: tabular-nums;
@@ -349,7 +344,7 @@
   top: calc(84 * var(--lam-u));
   font-size: calc(360 * var(--lam-u));
   color: transparent;
-  -webkit-text-stroke: calc(3 * var(--lam-u)) var(--lam-acento);
+  -webkit-text-stroke: calc(2 * var(--lam-u)) var(--lam-acento);
   opacity: 0.8;
 }
 
@@ -359,7 +354,7 @@
 
 .tb-lam-ap[data-forma-de="revista"] .tb-lam-ceja {
   padding-bottom: calc(12 * var(--lam-u));
-  border-bottom: calc(2 * var(--lam-u)) solid var(--lam-tinta);
+  border-bottom: 1px solid var(--lam-tinta);
   align-self: flex-start;
 }
 
@@ -390,7 +385,7 @@
 
 .tb-lam-cierre[data-forma-de="revista"] > .tb-lam-cierre-txt {
   padding-bottom: calc(18 * var(--lam-u));
-  border-bottom: calc(2 * var(--lam-u)) solid var(--lam-tinta);
+  border-bottom: 1px solid var(--lam-tinta);
 }
 
 .tb-lam .tb-lam-cierre[data-forma-de="revista"] .tb-lam-titular.is-cierre {
@@ -516,4 +511,170 @@
 
 .tb-lam[data-forma="revista"][data-maqueta="texto"] .tb-lam-puntos li:not(:first-child) {
   font-size: calc(22 * var(--lam-u));
+}
+
+/* --- Logos del estudio en la portada y el cierre ----------------------------------------- */
+
+.tb-lam-logos {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: calc(36 * var(--lam-u));
+  min-height: calc(40 * var(--lam-u));
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-logos,
+.tb-lam-cierre[data-forma-de="centrada"] .tb-lam-logos {
+  align-self: center;
+}
+
+.tb-lam-logos img {
+  display: block;
+  max-height: calc(44 * var(--lam-u));
+  max-width: calc(190 * var(--lam-u));
+  object-fit: contain;
+}
+
+.tb-lam-logos.is-lugar {
+  gap: calc(10 * var(--lam-u));
+  font-size: calc(14 * var(--lam-u));
+  color: var(--lam-tenue);
+}
+
+.tb-lam-ap[data-forma-de="centrada"] > .tb-lam-logos {
+  margin-bottom: calc(12 * var(--lam-u));
+}
+
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-logos {
+  min-height: 0;
+}
+
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-logos img {
+  max-height: calc(40 * var(--lam-u));
+}
+
+.tb-lam-logos.is-cierre {
+  margin-top: calc(12 * var(--lam-u));
+}
+
+.tb-lam-cierre[data-forma-de="centrada"] .tb-lam-logos.is-cierre {
+  justify-content: center;
+}
+
+.tb-lam-logos.is-contraportada {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] .tb-lam-logos.is-contraportada {
+  grid-column: 2;
+  justify-self: start;
+  padding-bottom: calc(24 * var(--lam-u));
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] > .tb-lam-cierre-txt {
+  grid-row: 1 / -1;
+}
+
+/* --- Institucional (el PPT estándar de Pulso) -------------------------------------------- */
+
+.tb-lam-ap.is-portada[data-forma-de="institucional"] {
+  justify-content: space-between;
+  padding: calc(40 * var(--lam-u)) calc(80 * var(--lam-u)) calc(48 * var(--lam-u));
+}
+
+/* Los logos en la franja de arriba: el primero a la izquierda y los demás a la derecha, sobre un filete. */
+.tb-lam-ap[data-forma-de="institucional"] > .tb-lam-ap-franja {
+  min-height: calc(64 * var(--lam-u));
+  border-bottom-width: 1px;
+  border-bottom-color: var(--lam-linea);
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-logos {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-ceja {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--lam-acento);
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-marca {
+  width: calc(64 * var(--lam-u));
+  height: calc(4 * var(--lam-u));
+  border-radius: 0;
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="institucional"] .tb-lam-titular.is-portada {
+  max-width: 22ch;
+  font-size: calc(56 * var(--lam-u));
+}
+
+.tb-lam-ap-pie {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(32 * var(--lam-u));
+}
+
+.tb-lam-ap-pie .tb-lam-datos {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tb-lam-ap-fecha {
+  margin-left: auto;
+  font-size: calc(20 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--lam-acento);
+}
+
+.tb-lam-ap.is-sep[data-forma-de="institucional"] {
+  justify-content: center;
+  padding: calc(56 * var(--lam-u)) calc(80 * var(--lam-u)) calc(18 * var(--lam-u));
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="institucional"] .tb-lam-titular.is-sep {
+  max-width: 22ch;
+  font-size: calc(60 * var(--lam-u));
+}
+
+.tb-lam-cierre[data-forma-de="institucional"] {
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding-bottom: calc(24 * var(--lam-u));
+}
+
+/* Texto institucional: tarjetas con filete, como el cierre con hallazgos del PPT. */
+.tb-lam[data-forma="institucional"][data-maqueta="texto"] .tb-lam-puntos {
+  max-width: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(24 * var(--lam-u));
+}
+
+.tb-lam[data-forma="institucional"][data-maqueta="texto"] .tb-lam-puntos li {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: calc(14 * var(--lam-u));
+  min-height: calc(220 * var(--lam-u));
+  padding: calc(24 * var(--lam-u));
+  border: 1px solid var(--lam-linea);
+  border-top: calc(5 * var(--lam-u)) solid var(--lam-acento);
+  font-size: calc(24 * var(--lam-u));
+}
+
+/* Sobre un fondo de color u oscuro, los logos van en negativo (en blanco), como la versión de un logo para fondos
+   oscuros: una placa blanca cortaba la lámina en franjas. */
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos, .tb-lam-logo) img,
+.tb-lam[data-tb-tema="oscuro"] .tb-lam-logos img,
+.tb-lam .tb-lam-ap-panel .tb-lam-logos img {
+  filter: brightness(0) invert(1);
 }

@@ -54,10 +54,18 @@ const ESCENAS: readonly Escena[] = [
 ];
 const MOSTRADAS = [0, 4, ESCENAS.length - 1];
 
+/** Un segundo logo sintético, el del cliente: la portada institucional pone uno a cada lado. */
+const LOGO_CLIENTE =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40"><circle cx="20" cy="20" r="14" fill="none" stroke="dimgray" stroke-width="4"/><rect x="42" y="12" width="70" height="7" rx="3" fill="dimgray"/><rect x="42" y="23" width="48" height="6" rx="3" fill="darkgray"/></svg>',
+  );
+
 function fuenteDe(forma: FormaRecorrido) {
   const f = fuenteDelArnes(estilo, paleta, forma);
   const pasos = ESCENAS.map((e) => f.recorrido.pasos.find((p) => p.id === e.id) ?? ({ ...f.recorrido.pasos.find((p) => p.id === "clase_separador"), id: e.id, titular: e.titular } as Paso));
-  return { ...f, recorrido: { ...f.recorrido, pasos } };
+  const identidad = { ...f.tablero.identidad, logos: [...f.tablero.identidad.logos, { id: "logo_cliente", alt: "Logo del cliente" }] };
+  return { ...f, tablero: { ...f.tablero, identidad }, imagenes: { ...f.imagenes, logo_cliente: LOGO_CLIENTE }, recorrido: { ...f.recorrido, pasos } };
 }
 
 function ArnesDeFormas() {
