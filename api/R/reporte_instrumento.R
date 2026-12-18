@@ -233,6 +233,8 @@ reporte_instrumento <- function(path,
       survey$label <- NA_character_
     }
   }
+  # Rótulos con marcado del formulario (negritas de Kobo en HTML): los informes muestran el texto, no la etiqueta.
+  survey$label <- .inst_sin_html(survey$label)
 
   if ("type" %in% names(survey)) {
     survey <- tidyr::separate(
@@ -259,6 +261,7 @@ reporte_instrumento <- function(path,
       choices$label <- NA_character_
     }
   }
+  choices$label <- .inst_sin_html(choices$label)
 
   if (!"list_name" %in% names(choices)) {
     choices$list_name <- NA_character_
