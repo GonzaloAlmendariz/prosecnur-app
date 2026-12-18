@@ -81,6 +81,8 @@ import "./bloques/estilos.css";
 import "./bloques/manual.css";
 import "./lector/publicado/lector.css";
 import "./lector/publicado/tema.css";
+import "../../../app/tokens-tablero-formatos.css";
+import "./lector/publicado/formatos.css";
 import "./estilos/botonBase.css";
 import "./tablero.css";
 import "./navegacion/marco.css";

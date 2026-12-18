@@ -1,0 +1,20 @@
+# Checklist: formatos y paletas del tablero
+
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-12-17
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
+Pedido del 2026-12-17: revisar a fondo el formato y la paleta actuales del tablero, sumar muchos más, algunos parecidos a los informes de acreditación pero dinámicos. La elección en el editor (selector con vista previa) la hace el hilo de interfaz del Dashboard sobre este catálogo.
+
+| # | Ítem | Dónde vive | Estado |
+|---|---|---|---|
+| F1 | Revisión del formato actual: un solo formato (tarjetas blancas sobre gris), claro u oscuro, barras de un tono | Capturas del tablero publicado de la práctica de la Sesión 5 | Hecho |
+| F2 | Catálogo de formatos y paletas guardado en el documento (`tema.formato`, `tema.paleta`; ausentes valen la casa) | `modelo/formatosDeTablero.ts`, `modelo/atributosDeFormato.ts` | Hecho |
+| F3 | Informe institucional, el de los informes de acreditación: cabecera azul marino, secciones en mayúsculas en coral, tarjetas con filete, paleta Acreditación | `lector/publicado/formatos.css`, `app/tokens-tablero-formatos.css` | Hecho |
+| F4 | Editorial, Ejecutivo, Paneles, Mínimo y Noche | Ídem | Hecho |
+| F5 | Ocho paletas nuevas (Acreditación, Océano, Tierra, Bosque, Ciruela, Grafito, Vibrante, Andino) con su valor en el tema oscuro; secuencial y acento salen del tono 1 | Ídem | Hecho |
+| F6 | Contraste: 3 a 1 en el claro y 4 a 1 en el oscuro para cada tono de dato sobre cada tarjeta; 4.5 a 1 para las tintas | `modelo/formatosDeTablero.test.ts` | Hecho |
+| F7 | Mismo formato en el lienzo, la Vista previa y el tablero publicado (también el fondo del documento) | `temaDelTablero.ts`, `visor-tablero/VisorApp.tsx` | Hecho |
+| F8 | Tope del visor publicado: los formatos suman 2.1 kB | Enmienda del ADR 0151 en el PR 158 (410 kB, aprobado por Gonzalo) | Hecho en otro PR |
+| F9 | Selector con vista previa en el editor | Hilo "Integrar el Dashboard en una mejor interfaz" | Fuera de este frente |

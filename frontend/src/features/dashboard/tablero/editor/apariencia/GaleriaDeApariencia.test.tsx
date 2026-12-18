@@ -15,11 +15,6 @@ vi.mock("../../../../../api/dashboardTablero", async (original) => ({
 }));
 
 vi.mock("./fuentes", () => ({
-  CATALOGO_DE_FORMATOS: [
-    { id: "sala", nombre: "Sala", descripcion: "Fondo oscuro para proyectar.", grupo: "Presentación", modo: "oscuro", muestra: [] },
-    { id: "informe", nombre: "Informe", descripcion: "Como un informe impreso.", grupo: "Informe", paleta: "sobria", muestra: [] },
-  ],
-  CATALOGO_DE_PALETAS: [{ id: "sobria", nombre: "Sobria", tokens: ["--pulso-tablero-cat-1"] }],
   avisosDeApariencia: (t: Tablero) => (t.tema.modo === "oscuro" ? [{ nivel: "consejo", texto: "Consejo de prueba." }] : []),
 }));
 
@@ -61,42 +56,44 @@ describe("galería de formatos", () => {
   it("un solo grupo de radios con la familia de cada formato y el de la casa elegido", () => {
     pintar();
     const grupo = host.querySelector('[role="radiogroup"][aria-label="Formato del tablero"]')!;
-    expect([...grupo.querySelectorAll(".tablero-apa-grupo-tit")].map((h) => h.textContent)).toEqual(["De la casa", "Presentación", "Informe"]);
+    expect([...grupo.querySelectorAll(".tablero-apa-grupo-tit")].map((h) => h.textContent)).toEqual(["De la casa", "Informe", "Presentación"]);
     expect(radio("Pulso").getAttribute("aria-checked")).toBe("true");
     expect(document.activeElement).toBe(grupo.querySelector('[role="radio"]'));
   });
 
   it("apuntar muestra la vista previa sin tocar el documento y salir la quita", () => {
     pintar();
-    act(() => { radio("Sala").dispatchEvent(new PointerEvent("pointerenter", { bubbles: false })); });
+    act(() => { radio("Noche").dispatchEvent(new PointerEvent("pointerenter", { bubbles: false })); });
     // React escucha pointerenter por pointerover.
-    act(() => { radio("Sala").dispatchEvent(new PointerEvent("pointerover", { bubbles: true })); });
+    act(() => { radio("Noche").dispatchEvent(new PointerEvent("pointerover", { bubbles: true })); });
     esperar();
-    expect(usePreviaDeApariencia.getState().previa?.tema).toEqual({ modo: "oscuro", formato: "sala" });
+    expect(usePreviaDeApariencia.getState().previa?.tema).toEqual({ modo: "oscuro", formato: "noche" });
     expect(useTableroStore.getState().documento?.tema).toEqual({});
-    act(() => { radio("Sala").closest('[role="radiogroup"]')!.dispatchEvent(new PointerEvent("pointerout", { bubbles: true })); });
+    act(() => { radio("Noche").closest('[role="radiogroup"]')!.dispatchEvent(new PointerEvent("pointerout", { bubbles: true })); });
     expect(usePreviaDeApariencia.getState().previa).toBeNull();
   });
 
   it("las flechas recorren y muestran la vista previa; Intro aplica y se puede deshacer", () => {
     pintar();
     const grupo = host.querySelector<HTMLElement>('[role="radiogroup"][aria-label="Formato del tablero"]')!;
-    act(() => { grupo.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); });
+    act(() => { grupo.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })); });
     esperar();
-    expect(document.activeElement).toBe(radio("Sala"));
-    expect(usePreviaDeApariencia.getState().previa?.rotulo).toBe("Formato Sala");
-    act(() => { radio("Sala").click(); });
-    expect(useTableroStore.getState().documento?.tema).toEqual({ modo: "oscuro", formato: "sala" });
+    expect(document.activeElement).toBe(radio("Noche"));
+    expect(usePreviaDeApariencia.getState().previa?.rotulo).toBe("Formato Noche");
+    act(() => { radio("Noche").click(); });
+    expect(useTableroStore.getState().documento?.tema).toEqual({ modo: "oscuro", formato: "noche" });
     expect(usePreviaDeApariencia.getState().previa).toBeNull();
-    expect(radio("Sala").getAttribute("aria-checked")).toBe("true");
+    expect(radio("Noche").getAttribute("aria-checked")).toBe("true");
     expect(useTableroStore.getState().historial.atras.length).toBe(1);
   });
 
-  it("la paleta de un formato queda elegida y los avisos de buenas prácticas aparecen con lo aplicado", () => {
+  it("la paleta que trae un formato queda elegida y los avisos de buenas prácticas aparecen con lo aplicado", () => {
     pintar({ modo: "oscuro" });
     expect(host.textContent).toContain("Consejo de prueba.");
-    act(() => { radio("Informe").click(); });
-    expect(radio("Sobria").getAttribute("aria-checked")).toBe("true");
+    act(() => { radio("Informe institucional").click(); });
+    expect(radio("Acreditación").getAttribute("aria-checked")).toBe("true");
+    act(() => { radio("Tierra").click(); });
+    expect(useTableroStore.getState().documento?.tema).toMatchObject({ formato: "informe", paleta: "tierra" });
   });
 
   it("Esc vuelve al inspector y deja dicho que el foco regresa al botón", () => {

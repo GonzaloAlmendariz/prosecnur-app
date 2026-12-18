@@ -10,7 +10,7 @@
  * entrada a los colores, una fila que abre su diálogo, como las de los filtros.
  */
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useInRouterContext } from "react-router-dom";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
@@ -27,8 +27,7 @@ import { Segmentado } from "./controles/Segmentado";
 import { SeccionDelInspector } from "./inspector/SeccionDelInspector";
 import type { CSSProperties } from "react";
 import { useCapasVigentes } from "../estado/baseVigente";
-import { formatosDisponibles, idDeLaPaletaVigente, idDelFormatoVigente, paletasDisponibles } from "./apariencia/catalogo";
-import { CATALOGO_DE_FORMATOS, CATALOGO_DE_PALETAS } from "./apariencia/fuentes";
+import { formatoVigente, paletaVigente } from "./apariencia/catalogo";
 import { DemoDeAnimacion } from "./apariencia/DemoDeAnimacion";
 import { MiniaturaDeFormato } from "./apariencia/MiniaturaDeFormato";
 import { usePreviaDeApariencia } from "./apariencia/usePreviaDeApariencia";
@@ -90,10 +89,8 @@ function FilaDeColores({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDe
 function FormatoVigente({ tablero }: { tablero: Tablero }) {
   const panel = usePanelDireccionable(PANEL_APARIENCIA);
   const boton = useRef<HTMLButtonElement | null>(null);
-  const formatos = useMemo(() => formatosDisponibles(CATALOGO_DE_FORMATOS), []);
-  const paletas = useMemo(() => paletasDisponibles(CATALOGO_DE_PALETAS), []);
-  const formato = formatos.find((f) => f.id === idDelFormatoVigente(tablero.tema, formatos)) ?? formatos[0];
-  const paleta = paletas.find((p) => p.id === idDeLaPaletaVigente(tablero.tema, paletas)) ?? paletas[0];
+  const formato = formatoVigente(tablero.tema);
+  const paleta = paletaVigente(tablero.tema);
   const modo = modoDelTema(tablero.tema) === "oscuro" ? "Oscuro" : "Claro";
   useEffect(() => {
     if (!usePreviaDeApariencia.getState().volverAlFoco) return;

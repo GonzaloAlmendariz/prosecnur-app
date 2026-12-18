@@ -11,27 +11,27 @@
  * Intro o Espacio eligen, Esc vuelve al inspector del tablero.
  */
 
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { ArrowLeft, Check } from "../../../../../vendor/lucide-react";
 import { editarDocumento } from "../../datos/editarDocumento";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
-import { conModoDeTema, modoDelTema, MODOS_DE_TEMA, type ModoDeTema } from "../../lector/publicado/temaDelTablero";
+import { atributosDeTema, conModoDeTema, modoDelTema, MODOS_DE_TEMA, type ModoDeTema } from "../../lector/publicado/temaDelTablero";
 import type { FuenteDelTablero, Tablero } from "../../modelo/tipos";
 import { Segmentado } from "../controles/Segmentado";
 import { AvisosDeApariencia } from "./AvisosDeApariencia";
 import {
   conFormato,
   conPaleta,
-  formatosDisponibles,
+  FORMATOS_DE_TABLERO,
   formatosPorGrupo,
-  idDeLaPaletaVigente,
-  idDelFormatoVigente,
-  paletasDisponibles,
+  formatoVigente,
+  PALETAS_DE_TABLERO,
+  paletaVigente,
   type FormatoDeTablero,
   type PaletaDeTablero,
 } from "./catalogo";
-import { CATALOGO_DE_FORMATOS, CATALOGO_DE_PALETAS } from "./fuentes";
+import { PALETA_DEL_FORMATO } from "../../modelo/atributosDeFormato";
 import { MiniaturaDeFormato } from "./MiniaturaDeFormato";
 import { usePreviaDeApariencia } from "./usePreviaDeApariencia";
 import "./apariencia.css";
@@ -153,11 +153,12 @@ export type GaleriaDeAparienciaProps = {
 
 export function GaleriaDeApariencia({ tablero, fuente, alCerrar, panelProps }: GaleriaDeAparienciaProps) {
   const quitar = usePreviaDeApariencia((s) => s.quitar);
-  const formatos = useMemo(() => formatosDisponibles(CATALOGO_DE_FORMATOS), []);
-  const paletas = useMemo(() => paletasDisponibles(CATALOGO_DE_PALETAS), []);
+  const formatos = FORMATOS_DE_TABLERO;
+  const paletas = PALETAS_DE_TABLERO;
   const tema = tablero.tema;
-  const formato = idDelFormatoVigente(tema, formatos);
-  const paleta = idDeLaPaletaVigente(tema, paletas);
+  const formato = formatoVigente(tema).id;
+  const paleta = paletaVigente(tema).id;
+  const paletaDelFormato = PALETA_DEL_FORMATO[formato];
   const modo = modoDelTema(tema);
   const titulo = tablero.identidad.titulo || "Tablero sin título";
   const [aviso, setAviso] = useState("");
@@ -185,9 +186,9 @@ export function GaleriaDeApariencia({ tablero, fuente, alCerrar, panelProps }: G
   // familia se dibuja delante de su primer formato cuando hay más de una.
   const variasFamilias = formatosPorGrupo(formatos).length > 1;
   const opcionesDeFormato: Opcion[] = formatosPorGrupo(formatos).flatMap((g) =>
-    g.formatos.map((f) => ({ id: f.id, rotulo: `Formato ${f.nombre}`, tema: conFormato(tema, f), grupo: variasFamilias ? g.grupo : undefined, descripcion: f.descripcion })),
+    g.formatos.map((f) => ({ id: f.id, rotulo: `Formato ${f.nombre}`, tema: conFormato(tema, f.id), grupo: variasFamilias ? g.grupo : undefined, descripcion: f.descripcion })),
   );
-  const opcionesDePaleta: Opcion[] = paletas.map((p) => ({ id: p.id, rotulo: `Paleta ${p.nombre}`, tema: conPaleta(tema, p.id) }));
+  const opcionesDePaleta: Opcion[] = paletas.map((p) => ({ id: p.id, rotulo: `Paleta ${p.nombre}`, tema: conPaleta(tema, p.id), descripcion: p.descripcion }));
 
   const cerrar = () => {
     usePreviaDeApariencia.getState().marcarRegreso(true);
@@ -195,7 +196,7 @@ export function GaleriaDeApariencia({ tablero, fuente, alCerrar, panelProps }: G
   };
   const elegirFormato = (id: string) => {
     const f = porId(id);
-    editarDocumento((d) => ({ ...d, tema: conFormato(d.tema, f) }));
+    editarDocumento((d) => ({ ...d, tema: conFormato(d.tema, f.id) }));
     setAviso(`Formato ${f.nombre} aplicado.`);
   };
   const elegirPaleta = (id: string) => {
@@ -267,7 +268,7 @@ export function GaleriaDeApariencia({ tablero, fuente, alCerrar, panelProps }: G
               const p = paletas.find((x) => x.id === o.id) as PaletaDeTablero;
               return (
                 <>
-                  <span className="tablero-apa-franja" aria-hidden="true">
+                  <span className="tablero-apa-franja" aria-hidden="true" {...atributosDeTema(o.tema)}>
                     {p.tokens.map((t) => (
                       <i key={t} style={{ background: `var(${t})` }} />
                     ))}
@@ -276,6 +277,7 @@ export function GaleriaDeApariencia({ tablero, fuente, alCerrar, panelProps }: G
                     <span className="tablero-apa-nombre-texto">{p.nombre}</span>
                     {elegida ? <Check className="tablero-apa-marca" size={13} strokeWidth={2.5} aria-hidden="true" /> : null}
                   </span>
+                  {p.id === paletaDelFormato ? <span className="tablero-apa-desc">La del formato</span> : null}
                 </>
               );
             }}
