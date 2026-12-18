@@ -21,8 +21,7 @@
   activas <- .as_chr_vec(fc$secciones_activas)
   secs_cfg <- .secciones_from_config(cfg, activas_filter = if (length(activas) > 0L) activas else NULL)
 
-  orden <- as.character(fc$orden %||% "desc")
-  if (!orden %in% c("desc", "asc", "original")) orden <- "desc"
+  orden <- .analitica_orden_tablas(fc$orden, cfg$version)
   # Default TRUE cuando la config NO lo trae seteado (proyecto sin config
   # explícita): muestra la escala completa con 0. Si el usuario lo apagó, su
   # FALSE explícito se respeta.

@@ -147,7 +147,7 @@ export function ConexionCloudflare({
     <FichaDeCuenta
       icono={Cloud}
       titulo="Cloudflare"
-      paraQue="Da a cada tablero del Dashboard un enlace público para compartirlo."
+      paraQue="Da a cada tablero de Presentaciones un enlace público para compartirlo."
       estado={{ texto: ocupado === "cargar" ? "Leyendo" : rotulo.texto, tono: ocupado === "cargar" ? "neutral" : rotulo.tono }}
       actual={`${actual}. ${dondeQuedan}`}
       conectada={estado.tieneToken}

@@ -61,9 +61,10 @@ source("setup-load-all.R")
 
 .tpd_guardar <- function(sid, doc) .tablero_guardar(sid, doc, .tablero_leer(session_get(sid))$revision)
 
+# Las tarjetas de las escenas viajan en la entrega del recorrido r1, aparte del dashboard.
 .tpd_armar <- function(sid, envir = parent.frame()) {
   destino <- file.path(withr::local_tempdir(.local_envir = envir), "paquete")
-  list(destino = destino, indice = .tablero_paquete_armar(sid, destino))
+  list(destino = destino, indice = .tablero_paquete_armar(sid, destino, recorrido = "r1"))
 }
 
 .tpd_tarjeta <- function(destino, escena) {
@@ -237,7 +238,7 @@ test_that("un error del motor da E_TABLERO_RECORRIDO con diferencias_no_calcula 
     stop_api(409, "E_TABLERO_DIFERENCIAS", "La regla de diferencias no tiene la base 'x' entre las de Gráficos.")
   })
   destino <- file.path(withr::local_tempdir(), "paquete")
-  e <- .tpd_error(.tablero_paquete_armar(sid, destino))
+  e <- .tpd_error(.tablero_paquete_armar(sid, destino, recorrido = "r1"))
   expect_identical(e$code, "E_TABLERO_RECORRIDO")
   expect_equal(e$status, 409)
   expect_false(dir.exists(destino))
@@ -252,7 +253,7 @@ test_that("un error del motor da E_TABLERO_RECORRIDO con diferencias_no_calcula 
   expect_true(all(vapply(pasos, function(p) p$avisos[[1]]$codigo, "") %in% TABLERO_RECORRIDO_AVISOS))
   # Un error que no es del motor sigue su camino (la ruta lo da como E_INTERNAL) y tampoco deja carpeta.
   local_mocked_bindings(.tablero_dif_regla = function(...) stop("falla interna de prueba"))
-  e2 <- tryCatch(.tablero_paquete_armar(sid, destino), error = function(e) e)
+  e2 <- tryCatch(.tablero_paquete_armar(sid, destino, recorrido = "r1"), error = function(e) e)
   expect_false(inherits(e2, "api_error"))
   expect_match(conditionMessage(e2), "falla interna de prueba", fixed = TRUE)
   expect_false(dir.exists(destino))
@@ -269,7 +270,7 @@ test_that("el resumen previo cuenta los archivos de tarjetas igual que el armado
   datos <- sum(vapply(p$indice$archivos, function(a) a$clase %in% c("datos", "comparar"), logical(1)))
   tarjetas <- grep("diferencias~", vapply(p$indice$archivos, `[[`, "", "ruta"), value = TRUE, fixed = TRUE)
   expect_length(tarjetas, 6L)   # tres tarjetas y sus copias .js
-  res <- .tablero_publicar_resumen(sid)
+  res <- .tablero_publicar_resumen(sid, recorrido = "r1")
   expect_identical(res$archivos_de_datos, as.integer(datos))
   rutas <- .tablero_paquete_escenas_rutas(doc, .tablero_paquete_categorias_bases(.tablero_ctx(sid)))
   expect_identical(sum(grepl("diferencias~", rutas, fixed = TRUE)), 3L)
@@ -308,7 +309,7 @@ test_that("el detector de datos personales recorre el archivo de la tarjeta (acn
   dir.create(dirname(result_path), recursive = TRUE, showWarnings = FALSE)
   state_path <- job_save_rds(sid, "tablero_paquete_estado", s)
   withr::defer(job_unlink_inputs(state_path), envir = parent.frame())
-  list(datos = tablero_paquete_job_runner(sid, state_path, carpeta, result_path, NULL), carpeta = carpeta,
+  list(datos = tablero_paquete_job_runner(sid, state_path, carpeta, result_path, NULL, recorrido = "r1"), carpeta = carpeta,
        zip = result_path)
 }
 
@@ -332,7 +333,7 @@ test_that("el job de publicación con el worker callr real arma la escena con ta
   sid <- .tpd_abrir()
   on.exit(jobs_kill_all(), add = TRUE)
   .tpd_guardar(sid, .tpd_doc())
-  lanzado <- .tablero_publicar_lanzar(sid)
+  lanzado <- .tablero_publicar_lanzar(sid, recorrido = "r1")
   limite <- Sys.time() + 600
   repeat {
     job <- job_poll(lanzado$job_id)
@@ -345,6 +346,7 @@ test_that("el job de publicación con el worker callr real arma la escena con ta
   # El zip registrado en la sesión por el cierre del job (`.tablero_publicar_on_complete`).
   pub <- .tablero_publicados(session_get(sid))$publicados
   expect_length(pub, 1L)
+  expect_identical(pub[[1]]$entrega, "recorrido")
   meta <- session_get(sid)$files[[pub[[1]]$file_id]]
   en_zip <- utils::unzip(meta$path, list = TRUE)$Name
   expect_true(all(sprintf("datos/_recorridos/r1/diferencias~%s.json", c("e_simple", "e_lados", "e_abstencion")) %in% en_zip))

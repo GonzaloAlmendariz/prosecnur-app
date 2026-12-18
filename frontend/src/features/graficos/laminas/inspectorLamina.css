@@ -35,6 +35,16 @@
   color: var(--pulso-text-faint);
 }
 
+/* Lámina | Gráfico: la ficha elegida va en el tono suave del módulo con el texto en el acento, como la fila activa de
+   la Estructura. El indicador por defecto (relleno sólido con sombra de 12 px) pesaba más que el título del panel y
+   chocaba con el segmentado Datos | Cálculo | Aspecto que va justo debajo. */
+.pulso-f6-inspector-tabs.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: var(--module-accent-soft);
+  --pulso-gliding-indicator-border: color-mix(in srgb, var(--module-accent) 22%, transparent);
+  --pulso-gliding-indicator-shadow: none;
+  --pulso-gliding-active-color: var(--module-accent);
+}
+
 .pulso-f6-inspector-tabs {
   position: relative;
   flex: none;
@@ -561,3 +571,9 @@ textarea.pulso-f6-input {
 
 /* R9-13 (contrato D1-D2): «Lámina de resumen» es un antetítulo y va en text-faint como las demás clases; el acento queda
    para la selección, el foco, la procedencia y el único CTA. */
+
+/* Bajo las pestañas del inspector ya corre el filete de la barra: el primer grupo de la pestaña no dibuja el suyo
+   (eran dos líneas a 13 px una de otra sobre "Composición"). */
+.pulso-f6-inspector-cuerpo > .pulso-f6-datos > .pulso-f6-grupo:first-child {
+  border-top: 0;
+}

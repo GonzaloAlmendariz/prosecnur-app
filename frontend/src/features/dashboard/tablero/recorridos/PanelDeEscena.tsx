@@ -1,7 +1,7 @@
 /**
  * Panel de la escena, a la derecha del escenario (prototipo aprobado, `armar.js`, `pintarPanel`): la cabecera con
  * el número y el tipo de escena, los avisos (lo que el motor rechazaría de la escena tal como llegó y los de la
- * revisión contra la base) y los grupos en este orden: Encuadre, Composición, Texto, Elementos, Estado, Movimiento
+ * revisión contra la base), lo que la revisión del guion sugiere (`SugerenciasDelGuion`) y los grupos en este orden: Encuadre, Composición, Texto, Elementos, Estado, Movimiento
  * y Nota del expositor. Desplaza por dentro cuando no cabe.
  */
 
@@ -19,12 +19,15 @@ import { GrupoEncuadre } from "./GrupoEncuadre";
 import { GrupoEstado } from "./GrupoEstado";
 import { GrupoMovimiento, GrupoNota } from "./GrupoMovimiento";
 import { GrupoTexto } from "./GrupoTexto";
+import { useRevisionDelGuion } from "./revisionDelGuion";
+import { SugerenciasDelGuion } from "./SugerenciasDelGuion";
 import { tituloCortoDelBloque } from "./laminasDePartida";
 
 export function PanelDeEscena() {
   const a = useArmado();
   const c = useContextoDeRecorridos();
   const { tablero: t, recorrido: r } = a;
+  const guion = useRevisionDelGuion();
   const avisos = [...(a.error ? [a.error.mensaje] : []), ...avisosDelPaso(c.revision, r.id, a.paso.id).map((x) => textoDelAviso(x, c.rotulo))];
   const nombreDe = (id: string): string => {
     const g = r.graficos.find((x) => x.id === id);
@@ -64,6 +67,7 @@ export function PanelDeEscena() {
             ))}
           </ul>
         ) : null}
+        <SugerenciasDelGuion avisos={guion} escena={a.paso.id} />
         <GrupoEncuadre nombreDe={nombreDe} />
         <GrupoComposicion nombreDe={nombreDe} />
         <GrupoTexto />

@@ -6,7 +6,7 @@ import MonitoreoPublicReportPage from "../features/monitoreo/public/MonitoreoPub
 
 // El modo público solo sirve el informe de Monitoreo. El tablero anterior del Dashboard, que se publicaba aquí, se
 // retiró el 2026-12-09 (decisión de Gonzalo): el tablero se publica como paquete, sin servidor (ADR 0151).
-const SIN_TABLERO = "Este tablero se publicó con una versión anterior de la app. Para verlo, publícalo otra vez desde Dashboard, Publicación.";
+const SIN_TABLERO = "Este tablero se publicó con una versión anterior de la app. Para verlo, publícalo otra vez desde Presentaciones, Publicación.";
 
 export default function PublicArtifactApp() {
   const [artifact, setArtifact] = useState<PublicArtifactDescriptor | null>(null);

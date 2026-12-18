@@ -25,7 +25,8 @@
   grid-template-rows: auto minmax(0, 1fr);
   width: min(1240px, calc(100vw - var(--pulso-space-7)));
   height: min(820px, calc(100vh - var(--pulso-space-7)));
-  transform: translate(-50%, -50%);
+  /* translate y no transform: así el gesto de entrada (escala) no pisa el centrado. */
+  translate: -50% -50%;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
@@ -36,6 +37,22 @@
 
 .pulso-f6-selector:focus-visible {
   outline: none;
+}
+
+/* Entrada con el vocabulario común (app/movimiento.css): el velo aparece y el diálogo se presenta escalando desde .97.
+   Antes se montaba de golpe, el único diálogo grande de Gráficos sin gesto. */
+.pulso-f6-selector-velo {
+  animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) backwards;
+}
+
+.pulso-f6-selector {
+  animation: pulso-mov-escala var(--motion-dur-base) var(--motion-ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-selector {
+    animation-name: pulso-mov-aparece;
+  }
 }
 
 /* W3: la cabecera es CabeceraPanel (kit-cabecera-panel.css): rejilla, título, antetítulo en text-faint, X en la línea
@@ -110,7 +127,9 @@
   pointer-events: none;
 }
 
-.pulso-f6-opcion {
+/* label: el select del inspector (AjusteRegistro) usa la misma clase en un span, y esta caja le sumaba 12 px de
+   sangría, borde y relieve al pasar el puntero. */
+label.pulso-f6-opcion {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -121,12 +140,12 @@
   cursor: pointer;
 }
 
-.pulso-f6-opcion strong {
+label.pulso-f6-opcion strong {
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
 }
 
-.pulso-f6-opcion > span:last-child {
+label.pulso-f6-opcion > span:last-child {
   grid-column: 1 / -1;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
@@ -140,24 +159,30 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pulso-f6-opcion:hover {
+label.pulso-f6-opcion:hover {
   background: var(--pulso-surface-3);
 }
 
-.pulso-f6-opcion:has(input:checked) {
+label.pulso-f6-opcion:has(input:checked) {
   border-color: var(--module-accent-border);
   background: var(--module-accent-soft);
 }
 
-.pulso-f6-opcion:has(input:checked) strong {
+label.pulso-f6-opcion:has(input:checked) strong {
   color: var(--module-accent);
 }
 
-.pulso-f6-opcion:has(input:focus-visible),
+label.pulso-f6-opcion:has(input:focus-visible),
 .pulso-f6-tarjeta-tipo:has(input:focus-visible),
 .pulso-f6-variante:has(input:focus-visible) {
   outline: var(--pulso-nav-focus-outline-width) solid var(--module-accent);
   outline-offset: var(--pulso-nav-focus-offset);
+}
+
+/* Al abrir el panel el foco cae en la familia elegida: con separación, el anillo del foco y el borde de la selección
+   dibujaban dos marcos. Pegado al borde queda uno solo, más grueso. */
+label.pulso-f6-opcion:has(input:focus-visible) {
+  outline-offset: -1px;
 }
 
 /* ---- Galería: tarjetas pares de caja fija ---- */
@@ -294,12 +319,17 @@
   min-width: 0;
 }
 
+/* Hasta tres renglones: en una línea, a 1024 px "Compara un porcentaje descriptivo" se cortaba con la tarjeta medio
+   vacía debajo. El texto entero sigue en el detalle de la derecha. */
 .pulso-f6-tarjeta-meta {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
 }
 
 .pulso-f6-tarjeta-cuerpo {
@@ -669,7 +699,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .pulso-f6-tarjeta-tipo,
-  .pulso-f6-opcion,
+  label.pulso-f6-opcion,
   .pulso-f6-variante {
     transition:
       border-color var(--motion-dur-press) var(--motion-ease-out),

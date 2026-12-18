@@ -392,7 +392,7 @@ describe("Cruces: estados de la vista previa", () => {
   it("si el guardado falla: el aviso una vez y Generar espera", async () => {
     await montar();
     const s = await store();
-    await act(async () => { s.getState().setCruces({ orden: "desc" }); });
+    await act(async () => { s.getState().setCruces({ orden: "original" }); });
     await act(async () => { s.getState().setErrorGuardado("Sin conexión con el backend."); });
     expect(texto().match(/No se pudieron guardar los ajustes\. La vista previa muestra los anteriores\./g)).toHaveLength(1);
     expect(boton("Generar Excel")?.disabled).toBe(true);
@@ -405,7 +405,7 @@ describe("Cruces: un pedido por cambio guardado", () => {
     await montar();
     expect(api.preview).toHaveBeenCalledTimes(1);
     const s = await store();
-    await act(async () => { s.getState().setCruces({ orden: "desc" }); });
+    await act(async () => { s.getState().setCruces({ orden: "original" }); });
     await esperar();
     expect(api.preview).toHaveBeenCalledTimes(1);
     expect(host.querySelector(".cruces-hoja")?.hasAttribute("data-releyendo")).toBe(true);
@@ -562,9 +562,9 @@ describe("Cruces: lo que cada control escribe y lo que se envía", () => {
     await montar();
     const titulos = Array.from(host.querySelectorAll(".tablas-panel--ajustes .tablas-seccion-titulo")).map((t) => t.textContent);
     expect(titulos).toEqual(["Variables de cruce", "Orden de las filas", "Significancia", "Notas al pie"]);
-    const mayor = Array.from(host.querySelectorAll<HTMLButtonElement>('.tablas-panel--ajustes [role="radio"]')).find((b) => b.textContent === "Mayor a menor");
+    const mayor = Array.from(host.querySelectorAll<HTMLButtonElement>('.tablas-panel--ajustes [role="radio"]')).find((b) => b.textContent === "Formulario");
     await act(async () => { mayor?.click(); });
-    expect((await config()).cruces.orden).toBe("desc");
+    expect((await config()).cruces.orden).toBe("original");
     const interruptor = (titulo: string) => host.querySelector<HTMLButtonElement>(`[role="switch"][aria-label="${titulo}"]`);
     await act(async () => { interruptor("Nombres de sección")?.click(); });
     expect((await config()).cruces.incluir_secciones).toBe(false);

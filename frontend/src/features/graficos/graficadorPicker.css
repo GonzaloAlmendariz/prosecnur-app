@@ -30,7 +30,19 @@
   border-radius: var(--pulso-radius-panel);
   box-shadow: var(--pulso-shadow-popover);
   outline: none;
-  transform: translate(-50%, -50%);
+  /* translate y no transform: el gesto de entrada (escala, app/movimiento.css) no pisa el centrado. */
+  translate: -50% -50%;
+  animation: pulso-mov-escala var(--motion-dur-base) var(--motion-ease-out) backwards;
+}
+
+.pulso-graficador-library-overlay {
+  animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-graficador-library-dialog {
+    animation-name: pulso-mov-aparece;
+  }
 }
 
 .pulso-graficador-library-header {

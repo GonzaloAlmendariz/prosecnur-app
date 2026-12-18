@@ -243,18 +243,29 @@
 
 .pulso-lm-sec-ilus {
   position: absolute;
-  top: 15cqw;
-  left: 30cqw;
-  display: flex;
-  gap: 2cqw;
+  right: 0;
+  bottom: 0;
+  width: 34cqw;
+  height: 46cqw;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .pulso-lm-sec-ilus i {
-  width: 4.4cqw;
-  height: 5.6cqw;
-  border: 0.3cqw solid;
-  border-radius: 2.2cqw 2.2cqw 0.6cqw 0.6cqw;
-  opacity: 0.8;
+  position: absolute;
+  right: -30cqw;
+  bottom: -22cqw;
+  width: 52cqw;
+  height: 52cqw;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.1;
+}
+
+.pulso-lm-sec-ilus i + i {
+  right: -30cqw;
+  bottom: -30cqw;
+  opacity: 0.2;
 }
 
 .pulso-lm-sec-pts {

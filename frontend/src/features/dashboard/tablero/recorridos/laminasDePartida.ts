@@ -7,9 +7,11 @@
  *   necesita: el de la misma página si hay uno, si no el primero del tablero (X5: cada
  *   maqueta toma un bloque de su clase, nunca todas el mismo mapa).
  * - `titularDePartida` es el titular que se propone y luego se edita.
- * - `recorridosListos` propone tres recorridos armados con los bloques del tablero:
- *   Resumen ejecutivo, Resultados por sección y Territorio (este último solo si el
- *   tablero tiene un mapa).
+ * - `recorridosListos` propone recorridos armados con los bloques del tablero:
+ *   Resumen ejecutivo, Resultados por sección (con su lámina de contenido), Territorio (solo si
+ *   el tablero tiene un mapa), Hallazgos clave (la conclusión primero: los hallazgos se anuncian
+ *   en una lámina y después se muestran uno por uno) e Informe al cliente (contexto, hallazgos y recomendaciones:
+ *   el orden de un informe).
  *
  * Archivo puro: lo prueba `laminasDePartida.test.ts`.
  */
@@ -21,6 +23,7 @@ import { pasoNuevo } from "../modelo/operacionesDeRecorridos";
 import { esEnunciado, titularDeEnunciado } from "../modelo/rotulos";
 import type { Bloque, Filtro, FuenteDelTablero, Maqueta, Paso, Recorrido, Tablero, TipoBloque, RotulosDeBase } from "../modelo/tipos";
 import { rotulosDelBloque, territorioDePagina } from "../modelo/bases";
+import { PUNTOS_A_LA_VISTA } from "../modelo/tiempoDeLectura";
 
 /** Lo que el editor sabe de la base para proponer: las categorías de cada filtro, por código. */
 export type DatosParaProponer = {
@@ -199,7 +202,7 @@ export function laminaDePartida(
 
 // --- Recorridos listos ------------------------------------------------------------------
 
-export type ClaveDeListo = "resumen" | "secciones" | "territorio";
+export type ClaveDeListo = "resumen" | "secciones" | "territorio" | "hallazgos" | "contexto";
 
 export type RecorridoListo = {
   clave: ClaveDeListo;
@@ -303,6 +306,14 @@ export function recorridosListos(t: Tablero, datos: DatosParaProponer): Recorrid
         n += 1;
       });
     }
+    // Con tres secciones o más, el contenido después de la portada dice qué viene. Una lámina de texto muestra tres
+    // puntos (`vista/maquetas/Texto.tsx`): con más secciones, el contenido sigue en otra lámina con el mismo titular.
+    if (grupos.size >= 3) {
+      const secciones = [...grupos.keys()];
+      const contenido: Paso[] = [];
+      for (let i = 0; i < secciones.length; i += PUNTOS_A_LA_VISTA) contenido.push(lamina("texto", null, { titular: "Contenido", puntos: secciones.slice(i, i + PUNTOS_A_LA_VISTA) }));
+      pasos.splice(1, 0, ...contenido);
+    }
     pasos.push(lamina("cierre", null));
     if (grupos.size) listos.push({ clave: "secciones", nombre: "Resultados por sección", pasos: conIds(sinRepetir(t, pasos), "secciones") });
   }
@@ -325,6 +336,54 @@ export function recorridosListos(t: Tablero, datos: DatosParaProponer): Recorrid
       }
       pasos.push(lamina("cierre", null));
       listos.push({ clave: "territorio", nombre: "Territorio", pasos: conIds(sinRepetir(t, pasos), "territorio") });
+    }
+  }
+
+  // Hallazgos clave: la conclusión primero. Una lámina anuncia tres hallazgos (sus titulares; la lámina de texto muestra
+  // tres puntos) y después cada uno se muestra en su escena, de lo más contundente (un hallazgo o una cifra) al gráfico; cierra con la metodología.
+  {
+    const usados = new Set<string>();
+    const tomar = (fn: (b: Bloque) => boolean) => {
+      const x = todos.find((y) => !usados.has(y.bloque.id) && fn(y.bloque)) ?? null;
+      if (x) usados.add(x.bloque.id);
+      return x;
+    };
+    const escenas: Paso[] = [];
+    // Primero lo que el analista ya marcó como hallazgo o como cifra destacada, en grande; un gráfico de barras no se
+    // reduce a una cifra (su titular sería el de una pregunta, no el de un resultado).
+    for (const x of [tomar((b) => b.tipo === "hallazgo" && encaja("cifra", b)), tomar((b) => b.tipo === "cifra" && b.consulta?.medida !== "conteo")]) {
+      if (x) escenas.push(lamina("cifra", x));
+    }
+    // Una pregunta que el tablero usa como filtro (sexo, turno, zona) describe la muestra: no es un hallazgo.
+    const deFiltro = (b: Bloque) => {
+      const v = b.consulta?.variables ?? [];
+      return v.length > 0 && v.every((x) => t.cortes.variables.includes(x));
+    };
+    const simple = (b: Bloque) => grafico(b) && GRAFICOS_SIMPLES.has(b.tipo) && !deFiltro(b);
+    for (const x of [tomar((b) => b.tipo === "escala"), tomar(simple), tomar(simple)]) {
+      if (x && escenas.length < 3) escenas.push(lamina("grafico", x));
+    }
+    if (escenas.length >= 2) {
+      const anuncio = lamina("texto", null, { titular: "Hallazgos clave", puntos: escenas.map((p) => p.titular.trim()).filter(Boolean) });
+      const pasos = [lamina("portada", null), anuncio, ...escenas, lamina("metodologia", null), lamina("cierre", null)];
+      listos.push({ clave: "hallazgos", nombre: "Hallazgos clave", pasos: conIds(sinRepetir(t, pasos), "hallazgos") });
+    }
+  }
+
+  // Informe al cliente: contexto, hallazgos y recomendaciones, el orden de un informe. El contexto dice quién respondió (las cifras
+  // clave), los hallazgos muestran los gráficos y una comparación, y las recomendaciones quedan en una lámina de texto que
+  // el analista escribe: la app no las propone.
+  {
+    const cifras = primero((b) => b.tipo === "fila_cifras" && (b.consulta?.items.length ?? 0) >= 2);
+    const graficos = todos.filter((x) => grafico(x.bloque)).slice(0, 3);
+    if (graficos.length) {
+      const pasos: Paso[] = [lamina("portada", null), lamina("separador", null, { titular: "Contexto" })];
+      if (cifras) pasos.push(lamina("tres-cifras", cifras));
+      pasos.push(lamina("metodologia", null), lamina("separador", null, { titular: "Hallazgos" }));
+      graficos.forEach((x, i) => pasos.push(lamina(i === 1 ? "grafico-texto" : "grafico", x)));
+      if (dosCategorias(t, datos, graficos[0].bloque)) pasos.push(lamina("comparacion", graficos[0], { comparar: "filtros" }));
+      pasos.push(lamina("texto", null, { titular: "Recomendaciones" }), lamina("cierre", null));
+      listos.push({ clave: "contexto", nombre: "Informe al cliente", pasos: conIds(sinRepetir(t, pasos), "contexto") });
     }
   }
   return listos;

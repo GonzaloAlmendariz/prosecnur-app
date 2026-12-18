@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronDown, Database, Download, FileText } from "../../vendor/lucide-react";
+import { ArrowRight, ChevronDown, Database, Download, FileText, Presentation } from "../../vendor/lucide-react";
 import { PulsoButton } from "../../components/PulsoButton";
 import { ContenedorEntregable } from "../../components/entregables/ContenedorEntregable";
 import type { Generacion } from "../../components/entregables/useGeneracion";
@@ -97,14 +97,15 @@ export function ExportarInformeMenu({
               </PulsoButton>
 
               {exportMenuOpen && (
-                <div className="pulso-gv2-export-menu-popover" role="dialog" aria-label="Exportar reporte">
+                <div className="pulso-gv2-export-menu-popover" role="dialog" aria-label="Exportar informe">
                   <div className="pulso-gv2-export-menu-head">
                     <span className="pulso-gv2-export-menu-mark" aria-hidden="true">
                       <Download size={15} />
                     </span>
                     <div>
-                      <strong>{isSharedReport ? "Exportar informe compartido" : "Exportar reporte"}</strong>
-                      <span>{isSharedReport ? "PPTX conjunto de todas las fuentes." : "Archivo final del informe."}</span>
+                      <strong>{isSharedReport ? "Exportar informe compartido" : "Exportar informe"}</strong>
+                      {/* Las dos opciones ya dicen qué sale; sólo el compartido aclara que junta todas las bases. */}
+                      {isSharedReport && <span>Un PowerPoint con todas las bases</span>}
                     </div>
                   </div>
 
@@ -119,7 +120,7 @@ export function ExportarInformeMenu({
                       aria-describedby={coloresPendientes.length ? ID_COLORES_PENDIENTES : undefined}
                     >
                       <span className="pulso-gv2-export-menu-action-icon" aria-hidden="true">
-                        <FileText size={14} />
+                        <Presentation size={14} />
                       </span>
                       <span>
                         <strong>PowerPoint</strong>

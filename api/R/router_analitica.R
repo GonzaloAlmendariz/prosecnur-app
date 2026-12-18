@@ -3640,7 +3640,7 @@ mount_analitica <- function(pr) {
       # introducción (el frontend keya contra estos nombres exactos).
       if (is.null(cfg$listas_ordinales)) cfg$listas_ordinales <- stats::setNames(list(), character(0))
       if (is.null(cfg$cruces)) cfg$cruces <- list()
-      if (is.null(cfg$cruces$orden)) cfg$cruces$orden <- "original"
+      if (is.null(cfg$cruces$orden)) cfg$cruces$orden <- "desc"
       list(ok = TRUE, config = cfg)
     })) |>
     plumber::pr_post("/api/analitica/config", wrap_endpoint(function(req, res, ...) {

@@ -74,7 +74,7 @@ export default function VarsListPicker({ value, onChange }: Props) {
   const visibleOptions = options.slice(0, 160);
   const selectedVars = vals.map((ref) => selectedInfo(ref, variables, multi));
 
-  if (loading) return <CargaDeBloque label="Cargando variables…" />;
+  if (loading) return <CargaDeBloque label="Cargando variables" />;
 
   function toggleOpen() {
     if (open) {

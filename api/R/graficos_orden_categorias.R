@@ -91,7 +91,7 @@
       return(vacio)
     }
   }
-  data.frame(codigo = codigos, etiqueta = etiquetas, residual = grepl(.CATEGORIAS_RESIDUALES, etiquetas, ignore.case = TRUE),
+  data.frame(codigo = codigos, etiqueta = etiquetas, residual = .graficos_no_sustantivos_rotulo(etiquetas, residuales = TRUE),
              stringsAsFactors = FALSE)
 }
 

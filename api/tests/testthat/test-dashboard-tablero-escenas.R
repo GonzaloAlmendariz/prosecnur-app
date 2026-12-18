@@ -388,8 +388,8 @@ test_that("revisión: cifra, anotación, resaltada y comparar se avisan con su c
   no_aplica <- Filter(function(a) identical(a$codigo, "comparar_no_aplica"),
                       Filter(function(p) identical(p$paso, "e_lados"), rev$recorridos[[1]]$pasos)[[1]]$avisos)
   expect_identical(unique(vapply(no_aplica, `[[`, "", "motivo")), "no_esta")
-  # Con avisos el paquete no se arma.
-  e <- .tes_error(.tablero_paquete_armar(sid, file.path(withr::local_tempdir(), "p")))
+  # Con avisos el paquete del recorrido no se arma.
+  e <- .tes_error(.tablero_paquete_armar(sid, file.path(withr::local_tempdir(), "p"), recorrido = "r1"))
   expect_identical(e$code, "E_TABLERO_RECORRIDO")
 })
 
@@ -399,9 +399,12 @@ test_that("paquete: gráficos propios en cada estado, la comparación de cada es
   base <- estudio_active_base(sid)
   doc <- .tablero_guardar(sid, .tes_doc(.tes_escenas_validas(), base_grafico = base), .tablero_leer(session_get(sid))$revision)
   destino <- file.path(withr::local_tempdir(), "paquete")
-  ix <- .tablero_paquete_armar(sid, destino)
+  # Las escenas viajan en la entrega del recorrido r1, aparte del dashboard.
+  ix <- .tablero_paquete_armar(sid, destino, recorrido = "r1")
+  expect_identical(ix$entrega, list(tipo = "recorrido", recorrido = "r1"))
   rutas <- vapply(ix$archivos, `[[`, "", "ruta")
   t <- .tablero_paquete_leer(file.path(destino, "tablero.json"))
+  expect_identical(vapply(t$recorridos, `[[`, "", "id"), "r1")
   # La nota del expositor no viaja, en ningún archivo.
   texto <- paste(vapply(list.files(destino, recursive = TRUE, full.names = TRUE), function(f) paste(readLines(f, warn = FALSE), collapse = ""), ""),
                  collapse = "")
@@ -441,7 +444,7 @@ test_that("paquete: gráficos propios en cada estado, la comparación de cada es
   expect_identical(lados$resultados[[1]]$corte, list(list(variable = "M5_district", codigo = "ate")))
   # El resumen previo cuenta los archivos de _recorridos y, desde e74c01d98, los de "Comparar por" de cada página
   # (`datos/_comparar/`, clase "comparar"): los mismos JSON de datos que arma el paquete.
-  res <- .tablero_publicar_resumen(sid)
+  res <- .tablero_publicar_resumen(sid, recorrido = "r1")
   datos <- sum(vapply(ix$archivos, function(a) a$clase %in% c("datos", "comparar"), logical(1)))
   expect_identical(res$archivos_de_datos, as.integer(datos))
 })

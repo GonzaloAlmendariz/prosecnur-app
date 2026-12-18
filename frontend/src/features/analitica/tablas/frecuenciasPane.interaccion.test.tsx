@@ -471,8 +471,8 @@ describe("Frecuencias: se vuelve a pedir cuando cambia lo que cambia el archivo"
     await montar("?pestana=frecuencias&foco=M4_employment");
     expect(api.preview).toHaveBeenCalledTimes(1);
 
-    await pulsar("Mayor a menor");
-    expect((await config()).frecuencias.orden).toBe("desc");
+    await pulsar("Formulario");
+    expect((await config()).frecuencias.orden).toBe("original");
     // El cambio todavía no está guardado: no se pide, lo que se ve es de antes.
     expect(api.preview).toHaveBeenCalledTimes(1);
     expect(hoja()?.hasAttribute("data-releyendo")).toBe(true);
@@ -490,7 +490,7 @@ describe("Frecuencias: se vuelve a pedir cuando cambia lo que cambia el archivo"
   it("con ajustes sin guardar, Generar espera al guardado", async () => {
     await montar();
     expect(boton("Generar Excel")?.disabled).toBe(false);
-    await pulsar("Mayor a menor");
+    await pulsar("Formulario");
     expect(boton("Generar Excel")?.disabled).toBe(true);
     expect(texto()).toContain("Guardando los ajustes");
     await guardado();
@@ -500,7 +500,7 @@ describe("Frecuencias: se vuelve a pedir cuando cambia lo que cambia el archivo"
 
   it("si el guardado falla, la vista previa lo dice una vez, deja de atenuarse y Reintentar vuelve a guardar", async () => {
     await montar();
-    await pulsar("Mayor a menor");
+    await pulsar("Formulario");
     expect(hoja()?.hasAttribute("data-releyendo")).toBe(true);
     const s = await store();
     await act(async () => { s.getState().setErrorGuardado("Sin conexión con el backend."); });
@@ -564,7 +564,7 @@ describe("Frecuencias: se vuelve a pedir cuando cambia lo que cambia el archivo"
   it("un pedido por cambio, también en StrictMode como la app", async () => {
     await montar("?pestana=frecuencias", { estricto: true });
     expect(api.preview).toHaveBeenCalledTimes(1);
-    await pulsar("Mayor a menor");
+    await pulsar("Formulario");
     await guardado();
     expect(api.preview).toHaveBeenCalledTimes(2);
     await pulsar("Todas las opciones");
@@ -666,10 +666,17 @@ describe("Frecuencias: lo que cada control escribe y lo que se envía", () => {
     const ajustes = host.querySelector<HTMLElement>(".tablas-panel--ajustes");
     const grupoDeOrden = ajustes?.querySelector('[role="radiogroup"]');
     expect(document.getElementById(grupoDeOrden?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Orden de las respuestas");
-    expect(Array.from(ajustes?.querySelectorAll('[role="radio"]') ?? []).map((r) => r.textContent)).toEqual(["Formulario", "Mayor a menor", "Menor a mayor"]);
+    expect(Array.from(ajustes?.querySelectorAll('[role="radio"]') ?? []).map((r) => r.textContent)).toEqual(["Mayor a menor", "Formulario", "Menor a mayor"]);
+    // Por defecto rige la regla de Gráficos y la nota la dice; no hay nada que devolver.
+    expect(ajustes?.textContent).toContain("Recomendado. Las escalas y las preguntas de Sí o No quedan en el orden del formulario; Otros y No sabe, al final.");
+    expect(ajustes?.textContent).not.toContain("Usar el recomendado");
     await pulsar("Menor a mayor");
     expect((await config()).frecuencias.orden).toBe("asc");
     expect(boton("Menor a mayor")?.getAttribute("aria-checked")).toBe("true");
+    // Fuera del recomendado, un enlace lo devuelve.
+    await pulsar("Usar el recomendado");
+    expect((await config()).frecuencias.orden).toBe("desc");
+    expect(boton("Mayor a menor")?.getAttribute("aria-checked")).toBe("true");
   });
 
   it("los dos interruptores escriben su ajuste", async () => {

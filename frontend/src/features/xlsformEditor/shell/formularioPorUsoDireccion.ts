@@ -26,7 +26,7 @@ export function moduloDeVuelta(volver: string): string {
     "/monitoreo": "Monitoreo",
     "/material-campo": "Material de campo",
     "/procesamiento": "Procesamiento",
-    "/tablero": "Dashboard",
+    "/tablero": "Presentaciones",
   };
   return nombres[ruta] ?? "donde estabas";
 }
