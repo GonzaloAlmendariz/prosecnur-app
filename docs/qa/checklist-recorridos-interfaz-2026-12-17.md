@@ -1,7 +1,7 @@
 # Checklist: interfaz de Recorridos para formatos, paletas y buenas prácticas (2026-12-17)
 
 Tipo: Checklist vivo
-Estado: Hecho, espera revisión de Gonzalo
+Estado: Vigente
 Fecha: 2026-12-17
 Autoridad: pedido de Gonzalo del 2026-12-17: muchos más formatos de recorrido, paletas de colores y buenas prácticas, integrados en una mejor interfaz.
 
