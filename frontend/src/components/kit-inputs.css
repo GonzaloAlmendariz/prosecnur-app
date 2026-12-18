@@ -231,10 +231,12 @@
   font: inherit;
   font-size: 13px;
   line-height: 1.2;
+  /* outline-offset: al enfocar, el anillo se asienta desde el borde hasta su separación de 2 px. */
   transition:
     border-color var(--motion-dur-fast) var(--motion-ease-out),
     background-color var(--motion-dur-press) var(--motion-ease-out),
-    box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out),
+    outline-offset var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* W3: el tamaño chico entra en la familia de controles 28/32/36 (antes 30): mide lo mismo que un botón sm/md y
@@ -513,4 +515,31 @@
    su base coincida con la de los inputs vecinos. */
 .pulso-field-row > .pulso-field > .pulso-switch-field {
   min-height: 30px;
+}
+
+/* ---------- Dinamismo de interruptor y lista (18 dic 2026) ---------- */
+
+/* La perilla se estira hacia su recorrido al apretar, y vuelve con el resorte al soltar. */
+.pulso-switch .pulso-switch-thumb {
+  transition-property: transform, scale;
+  transform-origin: left center;
+}
+
+.pulso-switch[aria-checked="true"] .pulso-switch-thumb {
+  transform-origin: right center;
+}
+
+.pulso-switch:active:not(:disabled) .pulso-switch-thumb {
+  scale: 1.18 1;
+}
+
+/* La marca de la opción elegida aparece con un pequeño pop al abrir la lista. */
+.pulso-select-item-indicator > svg {
+  animation: pulso-mov-pop var(--motion-dur-fast) var(--motion-ease-resorte-suave, var(--motion-ease-out)) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-switch:active:not(:disabled) .pulso-switch-thumb {
+    scale: none;
+  }
 }

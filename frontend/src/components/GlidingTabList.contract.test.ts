@@ -41,13 +41,16 @@ describe("GlidingTabList navigation contract", () => {
   // tiene que aparecer cruda en el archivo: el resto del árbol no se parsea.
   const tablistSources = parseSourcesContaining("tablist");
 
-  test("keeps the 180ms global motion curve and reduced-motion fallback exact", () => {
+  // 18 dic 2026: el indicador viaja con el resorte de movimiento.css (solo transform, 220 ms) y ajusta su caja en la
+  // curva de salida. Antes: 180 ms con una cúbica propia para las cuatro propiedades.
+  test("keeps the spring travel on transform only and the reduced-motion fallback exact", () => {
     const theme = fs.readFileSync(path.join(srcDir, "app", "theme.css"), "utf8");
 
-    expect(theme).toMatch(/transform 180ms cubic-bezier\(\.2, \.8, \.2, 1\)/);
-    expect(theme).toMatch(/width 180ms cubic-bezier\(\.2, \.8, \.2, 1\)/);
-    expect(theme).toMatch(/height 180ms cubic-bezier\(\.2, \.8, \.2, 1\)/);
-    expect(theme).toMatch(/border-radius 180ms cubic-bezier\(\.2, \.8, \.2, 1\)/);
+    expect(theme).toMatch(/transform var\(--motion-dur-base\) var\(--motion-ease-resorte, var\(--motion-ease-out\)\)/);
+    expect(theme).toMatch(/width var\(--motion-dur-base\) var\(--motion-ease-out\)/);
+    expect(theme).toMatch(/height var\(--motion-dur-base\) var\(--motion-ease-out\)/);
+    expect(theme).toMatch(/border-radius var\(--motion-dur-base\) var\(--motion-ease-out\)/);
+    expect(theme).not.toMatch(/(width|height) [^;,]*--motion-ease-resorte/);
     expect(theme).toMatch(
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.pulso-gliding-tab-indicator\.is-motion-ready[\s\S]*?transition: none/,
     );

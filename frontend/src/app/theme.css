@@ -197,7 +197,8 @@ button {
     background var(--motion-dur-fast) var(--motion-ease-out),
     border-color var(--motion-dur-fast) var(--motion-ease-out),
     box-shadow var(--motion-dur-fast) var(--motion-ease-out),
-    color var(--motion-dur-fast) var(--motion-ease-out);
+    color var(--motion-dur-fast) var(--motion-ease-out),
+    outline-offset var(--motion-dur-fast) var(--motion-ease-out);
 }
 button:where(:hover:not(:disabled):not(.is-active):not(.is-on):not([aria-selected="true"]):not([aria-pressed="true"])) {
   background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 55%, var(--pulso-surface));
@@ -376,7 +377,8 @@ input, textarea, select {
     background var(--motion-dur-fast) ease,
     border-color var(--motion-dur-fast) ease,
     box-shadow var(--motion-dur-fast) var(--motion-ease-out),
-    color var(--motion-dur-fast) ease;
+    color var(--motion-dur-fast) ease,
+    outline-offset var(--motion-dur-fast) var(--motion-ease-out);
 }
 input:focus, textarea:focus, select:focus {
   outline: var(--mov-foco);
@@ -2033,12 +2035,12 @@ a { color: var(--pulso-primary); }
   opacity: 1;
 }
 
-.pulso-gliding-tab-indicator.is-motion-ready {
+.pulso-gliding-tab-indicator.is-motion-ready { /* El viaje llega con el resorte (solo transform); la caja se ajusta en la curva de salida. */
   transition:
-    transform 180ms cubic-bezier(.2, .8, .2, 1),
-    width 180ms cubic-bezier(.2, .8, .2, 1),
-    height 180ms cubic-bezier(.2, .8, .2, 1),
-    border-radius 180ms cubic-bezier(.2, .8, .2, 1);
+    transform var(--motion-dur-base) var(--motion-ease-resorte, var(--motion-ease-out)),
+    width var(--motion-dur-base) var(--motion-ease-out),
+    height var(--motion-dur-base) var(--motion-ease-out),
+    border-radius var(--motion-dur-base) var(--motion-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2060,18 +2062,12 @@ a { color: var(--pulso-primary); }
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(246, 248, 252, 0.76)),
-    var(--pulso-material-bg);
+  /* Una sola capa, como la cabecera: superficie, borde y sombra de contacto. */
+  background: var(--pulso-surface);
   border: 1px solid var(--pulso-material-border);
   border-radius: 9999px;
   padding: 3px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.035),
-    0 8px 18px rgba(15, 23, 42, 0.055);
-  backdrop-filter: blur(16px) saturate(1.12);
-  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   scrollbar-width: none;
 }
 
@@ -2630,10 +2626,6 @@ a { color: var(--pulso-primary); }
   --pill-pad-x: 11px;
   --pill-gap: 2px;
   border-color: color-mix(in srgb, var(--pulso-module-processing-border) 44%, var(--pulso-material-border));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.035),
-    0 8px 18px color-mix(in srgb, var(--pulso-module-processing) 8%, transparent);
 }
 
 /* L15: el rail del kit; :where() conserva la especificidad de antes. */
@@ -2646,7 +2638,7 @@ a { color: var(--pulso-primary); }
 :where(.pulso-processing-phase-dock) .pulso-phase-pill {
   min-width: 0;
   border: 0;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight); /* el mismo peso que las fases de los demás módulos */
   color: color-mix(in srgb, var(--pulso-module-processing) 76%, var(--pulso-text));
 }
 

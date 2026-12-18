@@ -53,11 +53,21 @@ describe("controles planos en las reglas compartidas", () => {
     expect(proyecta("box-shadow: none;")).toBe(false);
   });
 
-  test(".pulso-nav-cluster: una sola capa lisa, a lo sumo una sombra de contacto de 2 px", () => {
-    const c = cuerpo(tema, ".pulso-nav-cluster");
-    expect(c).not.toMatch(/gradient\(/);
-    expect(c).not.toMatch(/inset/);
-    expect(c).toMatch(/box-shadow:\s*(none|0 1px 2px rgba\([^)]*\));/);
+  test.each([".pulso-nav-cluster", ".pulso-phase-pillbar"])(
+    "%s: una sola capa lisa, a lo sumo una sombra de contacto de 2 px",
+    (selector) => {
+      const c = cuerpo(tema, selector);
+      expect(c).not.toMatch(/gradient\(/);
+      expect(c).not.toMatch(/inset|backdrop-filter/);
+      expect(c).toMatch(/box-shadow:\s*(none|0 1px 2px rgba\([^)]*\));/);
+    },
+  );
+
+  test("la barra de fases de Procesamiento no repone el halo", () => {
+    expect(proyecta(cuerpo(tema, ".pulso-processing-phase-bar"))).toBe(false);
+  });
+
+  test("el dock de módulos no lleva sombra", () => {
     expect(cuerpo(tema, ".pulso-module-dock")).toMatch(/box-shadow:\s*none/);
   });
 
