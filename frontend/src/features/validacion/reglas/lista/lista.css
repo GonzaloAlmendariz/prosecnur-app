@@ -171,6 +171,11 @@
   min-height: 40px;
   padding: var(--pulso-space-2) var(--pulso-space-3);
   font-size: var(--pulso-type-body-size);
+  /* Fila en 500 y la elegida en 600, como las listas del kit (18 dic 2026). */
+  font-weight: var(--pulso-weight-medium);
+}
+
+.pulso-rl-familia[aria-current] {
   font-weight: var(--pulso-weight-semibold);
 }
 

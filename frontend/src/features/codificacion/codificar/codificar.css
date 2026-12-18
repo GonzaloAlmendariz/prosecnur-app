@@ -267,12 +267,17 @@
   outline-offset: -2px;
 }
 
+.pulso-cc-preguntas-fila[aria-current] .pulso-cc-preguntas-etiqueta {
+  font-weight: var(--pulso-weight-semibold);
+}
+
 /* La etiqueta se lee en dos renglones; entera va en el `title` de la fila. */
 .pulso-cc-preguntas-etiqueta {
   display: -webkit-box;
   overflow: hidden;
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
+  /* Fila en 500 y la pregunta en curso en 600, como las listas del kit (18 dic 2026). */
+  font-weight: var(--pulso-weight-medium);
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
