@@ -147,7 +147,7 @@ export function rotuloDeAnadirSeccion(s: SeccionALaPagina, total: number): strin
   const n = s.entran.length;
   if (!n) return s.sinGrafico ? "Sin preguntas que añadir" : "Todas en la página";
   if (n === total) return `Añadir las ${n} preguntas`;
-  return n === 1 ? "Añadir la que falta" : `Añadir las ${n} que faltan`;
+  return n === 1 ? "Añadir 1 pregunta" : `Añadir ${n} preguntas`;
 }
 
 /** Las que no entraron y por qué, para el aviso; `null` si entraron todas. */
