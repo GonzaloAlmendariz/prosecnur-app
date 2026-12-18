@@ -1,16 +1,18 @@
 /**
  * Formato del recorrido, en el panel de la derecha del armado en lugar del de la escena (`InspectorDelArmado`): lo que
  * vale para todas las escenas. Grupos plegables como los de la escena: Estilo (la galería con vista previa en el
- * escenario) y Patrón de escena (logo, pie, numeración y márgenes). Se enlaza con `?panel=formato`.
+ * escenario), Paleta (sus muestras, también con vista previa) y Patrón de escena (logo, pie, numeración y márgenes). Se enlaza con `?panel=formato`.
  */
 
 import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
-import { LayoutTemplate, Palette } from "../../../../vendor/lucide-react";
-import { estiloRecorrido } from "./accionesDeRecorridos";
+import { NOMBRES_DE_PALETA, paletaDe } from "../modelo/paletasDeRecorrido";
+import { LayoutTemplate, Paintbrush, Palette } from "../../../../vendor/lucide-react";
+import { estiloRecorrido, paletaRecorrido } from "./accionesDeRecorridos";
 import { useArmado } from "./armado";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { PatronDeLamina } from "./PatronDeLamina";
 import { SelectorDeEstilo } from "./SelectorDeEstilo";
+import { SelectorDePaleta } from "./SelectorDePaleta";
 
 const LOGO: Readonly<Record<string, string>> = { arriba: "logo arriba", abajo: "logo abajo", ninguno: "sin logo" };
 
@@ -31,6 +33,9 @@ export function PanelDelFormato() {
       <div className="tablero-arm-panel-cuerpo" data-qa-geometry-group="tablero/armado-formato" data-qa-geometry-contract="intrinsic">
         <GrupoDelPanel grupo="estilo" titulo="Estilo" icono={Palette} resumen={NOMBRES_DE_ESTILO[r.estilo]}>
           <SelectorDeEstilo recorrido={r} paso={a.paso} indice={a.indice} alCambiar={(e) => estiloRecorrido(r.id, e)} />
+        </GrupoDelPanel>
+        <GrupoDelPanel grupo="paleta" titulo="Paleta" icono={Paintbrush} resumen={NOMBRES_DE_PALETA[paletaDe(r)]}>
+          <SelectorDePaleta paleta={paletaDe(r)} alCambiar={(x) => paletaRecorrido(r.id, x)} />
         </GrupoDelPanel>
         <GrupoDelPanel grupo="patron" titulo="Patrón de escena" icono={LayoutTemplate} resumen={resumenPatron}>
           <PatronDeLamina recorrido={r} />

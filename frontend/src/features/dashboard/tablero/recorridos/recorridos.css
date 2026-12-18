@@ -175,20 +175,124 @@
 
 /* --- Recorridos listos ------------------------------------------------------------------ */
 
+/* Paletas (`SelectorDePaleta.tsx`): fichas con sus cuatro muestras y el nombre, de dos en fondo en el formato; en fila
+   y solo las muestras al crear un recorrido. */
+.tablero-rec-paletas {
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 var(--pulso-space-2);
+  border: 0;
+}
+
+.tablero-rec-paletas-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-paletas.is-compacta {
+  padding: 0;
+}
+
+.tablero-rec-paletas.is-compacta .tablero-rec-paletas-rejilla {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tablero-rec-paleta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  cursor: pointer;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-rec-paletas.is-compacta .tablero-rec-paleta {
+  justify-content: center;
+  min-height: 40px;
+}
+
+.tablero-rec-paleta.is-elegido {
+  border-color: var(--pulso-primary);
+  background: var(--pulso-primary-soft);
+}
+
+.tablero-rec-paleta:has(.tablero-rec-formato-radio:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tablero-rec-paleta:not(.is-elegido):hover {
+    border-color: var(--pulso-border-strong);
+    background: var(--pulso-surface-2);
+  }
+}
+
+/* Las cuatro muestras en una tira de esquinas redondeadas: tinta, principal, secundario y el principal sobre oscuro. */
+.tablero-rec-paleta-muestras {
+  display: flex;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  pointer-events: none;
+}
+
+.tablero-rec-paletas.is-compacta .tablero-rec-paleta-muestras {
+  width: 64px;
+}
+
+.tablero-rec-paleta-muestras > span {
+  flex: 1 1 0;
+}
+
+.tablero-rec-paleta-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  padding-inline: 2px;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+}
+
+.tablero-rec-paleta-nombre > svg {
+  flex: none;
+  color: var(--pulso-primary);
+}
+
 /* Estilo de partida, sobre la galería (`FormatoDePartida.tsx`): fichas con la portada en cada estilo y su nombre. */
+.tablero-rec-partidas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0 0 var(--pulso-space-4);
+}
+
 .tablero-rec-partida {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--pulso-space-2) var(--pulso-space-3);
   min-width: 0;
-  margin: 0 0 var(--pulso-space-4);
+  margin: 0;
   padding: 0;
   border: 0;
 }
 
 .tablero-rec-partida-rot {
   float: left;
+  min-width: 128px;
   margin: 0;
   padding: 0;
   color: var(--pulso-text-muted);
@@ -501,6 +605,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tablero-rec-formato,
+  .tablero-rec-paleta,
   .tablero-rec-partida-ficha {
     transition: none;
   }

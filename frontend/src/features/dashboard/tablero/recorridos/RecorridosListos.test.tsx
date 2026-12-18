@@ -55,8 +55,8 @@ describe("recorrido nuevo con su estilo de partida", () => {
     act(() => host.querySelector<HTMLInputElement>('.tablero-rec-partida input[value="sala"]')?.click());
     expect(estilosDeLasTarjetas()).toEqual(new Set(["sala"]));
     act(() => host.querySelector<HTMLButtonElement>(".tablero-rec-listo:not(.tablero-rec-blanco) button")?.click());
-    expect(alElegir).toHaveBeenCalledWith(LISTO, { estilo: "sala" });
+    expect(alElegir).toHaveBeenCalledWith(LISTO, { estilo: "sala", paleta: "tablero" });
     act(() => host.querySelector<HTMLButtonElement>(".tablero-rec-blanco button")?.click());
-    expect(alBlanco).toHaveBeenCalledWith({ estilo: "sala" });
+    expect(alBlanco).toHaveBeenCalledWith({ estilo: "sala", paleta: "tablero" });
   });
 });

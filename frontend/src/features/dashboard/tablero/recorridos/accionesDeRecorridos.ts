@@ -11,6 +11,7 @@ import {
   borrarLamina,
   borrarRecorrido,
   cambiarEstilo,
+  cambiarPaleta,
   cambiarMaqueta,
   cambiarPatron,
   crearRecorrido,
@@ -23,7 +24,7 @@ import {
   type CambiosDeLamina,
 } from "../modelo/operacionesDeRecorridos";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
-import type { Anotacion, EstiloRecorrido, Filtro, Maqueta, Pagina, Paso, PatronDeLamina, Recorrido, Tablero, TipoAnotacion } from "../modelo/tipos";
+import type { Anotacion, EstiloRecorrido, Filtro, Maqueta, Pagina, PaletaRecorrido, Paso, PatronDeLamina, Recorrido, Tablero, TipoAnotacion } from "../modelo/tipos";
 import { idDeRecorrido, idsDeRecorridos } from "../modelo/operacionesDeRecorridos";
 import { insertarAntesDelCierre, pasosGrabados } from "./grabarPaso";
 import { completarPaso, laminaDePartida, textoDePartida, titularDePartida, type DatosParaProponer } from "./laminasDePartida";
@@ -37,11 +38,12 @@ function conId<T>(op: (doc: Tablero) => { documento: Tablero; valor: T }): T | n
   return r.valor;
 }
 
-export function nuevoRecorrido(datos: DatosParaProponer, listo?: { nombre: string; pasos: readonly Paso[] }, formato?: { estilo: EstiloRecorrido }): string | null {
+export function nuevoRecorrido(datos: DatosParaProponer, listo?: { nombre: string; pasos: readonly Paso[] }, formato?: { estilo: EstiloRecorrido; paleta?: PaletaRecorrido }): string | null {
   return conId((doc) => {
     const pasos = listo?.pasos ?? [laminaDePartida(doc, "portada", datos)];
-    const { documento, id } = crearRecorrido(doc, { nombre: listo?.nombre, pasos, estilo: formato?.estilo });
-    return { documento, valor: id };
+    const creado = crearRecorrido(doc, { nombre: listo?.nombre, pasos, estilo: formato?.estilo });
+    const documento = formato?.paleta ? cambiarPaleta(creado.documento, creado.id, formato.paleta) : creado.documento;
+    return { documento, valor: creado.id };
   });
 }
 
@@ -60,6 +62,8 @@ export const quitarRecorrido = (id: string) =>
   });
 
 export const estiloRecorrido = (id: string, estilo: EstiloRecorrido) => editarDocumento((d) => cambiarEstilo(d, id, estilo));
+
+export const paletaRecorrido = (id: string, paleta: PaletaRecorrido) => editarDocumento((d) => cambiarPaleta(d, id, paleta));
 
 export const patronRecorrido = (id: string, cambios: Partial<PatronDeLamina>) => editarDocumento((d) => cambiarPatron(d, id, cambios));
 

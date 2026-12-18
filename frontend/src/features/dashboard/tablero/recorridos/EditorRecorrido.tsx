@@ -25,7 +25,7 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EscenarioDeArmado } from "./EscenarioDeArmado";
 import { GuionDeEscenas } from "./GuionDeEscenas";
 import { InspectorDelArmado } from "./InspectorDelArmado";
-import { ContextoDePrevia, conTransicion, type ControlDePrevia, type PreviaDeFormato } from "./previaDelFormato";
+import { ContextoDePrevia, conTransicion, mismaPrevia, type ControlDePrevia, type PreviaDeFormato } from "./previaDelFormato";
 import { PresentarElRecorrido, type ComoPresentar } from "./PresentarElRecorrido";
 import { ID_PANEL_RECORRIDO, idDePestanaDeRecorrido } from "./PestanasDeRecorridos";
 import "./recorridos.css";
@@ -65,7 +65,7 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
   // Sin cambio, nada (ni el fundido): el puntero entra y sale de la misma tarjeta muchas veces.
   const poner = useCallback(
     (x: PreviaDeFormato) => {
-      if ((actual.current?.estilo ?? null) === (x?.estilo ?? null)) return;
+      if (mismaPrevia(actual.current, x)) return;
       conTransicion(() => setPrevia(x), movimientoReducido);
     },
     [movimientoReducido],

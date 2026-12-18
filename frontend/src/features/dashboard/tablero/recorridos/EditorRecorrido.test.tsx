@@ -275,7 +275,7 @@ describe("vista de armado", () => {
     montar();
     act(() => boton("Formato").click());
     expect(host.querySelector('[aria-label="Formato del recorrido"]')).not.toBeNull();
-    expect([...host.querySelectorAll(".tablero-arm-panel .tablero-insp-sec-tit")].map((x) => x.textContent)).toEqual(["Estilo", "Patrón de escena"]);
+    expect([...host.querySelectorAll(".tablero-arm-panel .tablero-insp-sec-tit")].map((x) => x.textContent)).toEqual(["Estilo", "Paleta", "Patrón de escena"]);
     const marco = () => host.querySelector(".tablero-arm-escenario .tb-esc-marco")?.getAttribute("data-estilo") ?? host.querySelector(".tablero-arm-escenario [data-estilo]")?.getAttribute("data-estilo");
     expect(marco()).toBe("editorial");
     const sala = host.querySelector<HTMLInputElement>('.tablero-rec-formato-radio[value="sala"]');
@@ -283,10 +283,18 @@ describe("vista de armado", () => {
     act(() => sala.closest("label")?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
     act(() => sala.focus());
     expect(marco()).toBe("sala");
-    expect(host.querySelector(".tablero-arm-formato-estado")?.textContent).toBe("Vista previaOscuro de sala");
+    expect(host.querySelector(".tablero-arm-formato-estado")?.textContent).toBe("Vista previaOscuro de sala, paleta Del tablero");
     expect(documento().recorridos[0].estilo).toBe("editorial");
     act(() => sala.click());
     expect(documento().recorridos[0].estilo).toBe("sala");
+    // Una paleta, igual: se mira en el escenario y se guarda al elegirla.
+    const bosque = host.querySelector<HTMLInputElement>('.tablero-rec-paleta input[value="bosque"]');
+    if (!bosque) throw new Error("falta la paleta bosque");
+    act(() => bosque.focus());
+    expect(host.querySelector(".tablero-arm-escenario [data-paleta]")?.getAttribute("data-paleta")).toBe("bosque");
+    expect(documento().recorridos[0].paleta).toBeUndefined();
+    act(() => bosque.click());
+    expect(documento().recorridos[0].paleta).toBe("bosque");
     act(() => host.querySelector<HTMLButtonElement>(".tablero-arm-panel-seg > button")?.click());
     expect(host.querySelector(".tablero-arm-panel .tablero-insp-sec-tit")?.textContent).toBe("Encuadre");
   });

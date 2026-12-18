@@ -6,6 +6,9 @@
  * Archivo puro: lo prueba `fichasDeFormato.test.ts`.
  */
 
+import { esEstiloOscuro } from "../modelo/paletasDeRecorrido";
+import { ESTILOS_RECORRIDO, type EstiloRecorrido } from "../modelo/tipos";
+
 export type TonoDeEstilo = "claro" | "oscuro";
 
 export type FichaDeEstilo = {
@@ -16,17 +19,19 @@ export type FichaDeEstilo = {
 
 const FICHAS: Readonly<Record<string, FichaDeEstilo>> = {
   editorial: { uso: "Fondo cálido y tinta oscura, para leer en pantalla o imprimir.", tono: "claro" },
-  acento: { uso: "Toma el color de acento del tablero en titulares y cifras.", tono: "claro" },
+  acento: { uso: "Fondo del color de la paleta, con titulares y cifras en blanco.", tono: "claro" },
   informe: { uso: "Título de dimensión, filete y pie con la base, como un informe institucional.", tono: "claro" },
-  banda: { uso: "Cabecera en una banda de color con el título en blanco.", tono: "claro" },
+  banda: { uso: "Cabecera en una banda del color de la paleta, con el título en blanco.", tono: "claro" },
   titular: { uso: "Cifra y titular a gran tamaño, para una idea por escena.", tono: "claro" },
   minimo: { uso: "Sin adornos y con mucho aire alrededor del dato.", tono: "claro" },
   sala: { uso: "Fondo oscuro para proyectar en una sala con poca luz.", tono: "oscuro" },
   contraste: { uso: "Negro y blanco con un acento, para proyectores débiles.", tono: "oscuro" },
 };
 
+/** La ficha de un estilo; el tono lo decide el modelo (`esEstiloOscuro`), no esta tabla. */
 export function fichaDeEstilo(estilo: string): FichaDeEstilo {
-  return FICHAS[estilo] ?? { uso: "", tono: "claro" };
+  const tono: TonoDeEstilo = (ESTILOS_RECORRIDO as readonly string[]).includes(estilo) && esEstiloOscuro(estilo as EstiloRecorrido) ? "oscuro" : (FICHAS[estilo]?.tono ?? "claro");
+  return { uso: FICHAS[estilo]?.uso ?? "", tono };
 }
 
 /** Los estilos en dos grupos, claros primero, conservando el orden del modelo dentro de cada uno. */

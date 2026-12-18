@@ -1,6 +1,6 @@
 /**
- * Vista previa del formato en el armado: mientras el puntero pasa (o el foco del teclado está) sobre un estilo de la
- * galería, el escenario y el guion se dibujan con él sin guardarlo. Al salir de la galería vuelve el guardado; un
+ * Vista previa del formato en el armado: mientras el puntero pasa (o el foco del teclado está) sobre un estilo o una
+ * paleta de la galería, el escenario se dibuja con él sin guardarlo. Al salir de la galería vuelve el guardado; un
  * clic o la tecla Espacio lo guardan (`PanelDelFormato`).
  *
  * El cambio de la vista previa se dibuja con un fundido corto (`conTransicion`), salvo con movimiento reducido o en un
@@ -10,9 +10,11 @@
 import { createContext, useContext } from "react";
 import { flushSync } from "react-dom";
 
-import type { EstiloRecorrido, Recorrido } from "../modelo/tipos";
+import { paletaDe } from "../modelo/paletasDeRecorrido";
+import type { EstiloRecorrido, PaletaRecorrido, Recorrido } from "../modelo/tipos";
 
-export type PreviaDeFormato = { estilo: EstiloRecorrido } | null;
+/** Lo que se mira sin guardar: un estilo o una paleta (lo que no se nombra queda como está guardado). */
+export type PreviaDeFormato = { estilo?: EstiloRecorrido; paleta?: PaletaRecorrido } | null;
 
 export type ControlDePrevia = {
   previa: PreviaDeFormato;
@@ -29,9 +31,15 @@ export function usePreviaDelFormato(): ControlDePrevia {
 
 /** El recorrido como lo dibuja el armado: con la vista previa encima, si hay una distinta de lo guardado. */
 export function conPrevia(recorrido: Recorrido, previa: PreviaDeFormato): Recorrido {
-  if (!previa || previa.estilo === recorrido.estilo) return recorrido;
-  return { ...recorrido, estilo: previa.estilo };
+  if (!previa) return recorrido;
+  const estilo = previa.estilo ?? recorrido.estilo;
+  const paleta = previa.paleta ?? paletaDe(recorrido);
+  if (estilo === recorrido.estilo && paleta === paletaDe(recorrido)) return recorrido;
+  return { ...recorrido, estilo, paleta };
 }
+
+/** Dos vistas previas iguales (para no redibujar cuando el puntero vuelve a la misma ficha). */
+export const mismaPrevia = (a: PreviaDeFormato, b: PreviaDeFormato): boolean => (a?.estilo ?? null) === (b?.estilo ?? null) && (a?.paleta ?? null) === (b?.paleta ?? null);
 
 type DocumentoConTransicion = Document & { startViewTransition?: (cambio: () => void) => unknown };
 
