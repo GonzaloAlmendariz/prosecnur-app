@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { GraficadorRef, Slide } from "../../../../api/client";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { Panel } from "../../../../components/Panel";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
@@ -172,7 +173,7 @@ function TarjetaCondicion({ regla, indice, base, scope, info, onCambio, onQuitar
   };
 
   return (
-    <section className="pulso-f6-filtrar-tarjeta" aria-label={rotulo}>
+    <Panel variant="content" className="pulso-f6-filtrar-tarjeta" aria-label={rotulo}>
       <header className="pulso-f6-filtrar-tarjeta-cab">
         <span className="pulso-f6-filtrar-tarjeta-num" aria-hidden="true">{indice + 1}</span>
         <div className="pulso-f6-filtrar-pregunta">
@@ -243,6 +244,6 @@ function TarjetaCondicion({ regla, indice, base, scope, info, onCambio, onQuitar
           )}
         </div>
       )}
-    </section>
+    </Panel>
   );
 }

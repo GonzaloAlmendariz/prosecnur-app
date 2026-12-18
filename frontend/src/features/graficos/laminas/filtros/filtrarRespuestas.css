@@ -71,15 +71,12 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+/* El marco, el radio y el padding los pone components/Panel (contrato cajasPropias). */
 .pulso-f6-filtrar-tarjeta {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3, 12px);
   min-width: 0;
-  padding: var(--pulso-space-3, 12px) var(--pulso-space-4, 16px) var(--pulso-space-4, 16px);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface);
 }
 
 .pulso-f6-filtrar-tarjeta-cab {
