@@ -99,6 +99,8 @@ describe("ranking de una pregunta de ordenamiento", () => {
 
   it("la cifra que no cabe sale con su guía, alternando abajo y arriba", () => {
     expect(ladosFuera([false, true, true, false, true])).toEqual([null, "abajo", "arriba", null, "abajo"]);
+    expect(ladosFuera([true, false, true])).toEqual(["abajo", null, "abajo"]);
+    expect(ladosFuera([true, true, true])).toEqual(["abajo", "arriba", "abajo"]);
     dibujar(PARCIAL, { columna_orden: "primeros", primeros_orden: 1 });
     const fila = host.querySelectorAll(".tb-orden-fila")[2];
     expect(fila.querySelector('.tb-tramo-cifra[data-guia="abajo"]')?.getAttribute("data-visible")).toBe("si");

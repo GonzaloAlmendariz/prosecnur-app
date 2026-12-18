@@ -15,6 +15,11 @@ export function desborda(cuerpo: { scrollHeight: number; clientHeight: number })
   return cuerpo.scrollHeight > cuerpo.clientHeight + 2;
 }
 
+/** ¿El cuerpo crece con su contenido (una columna, comparado)? Entonces nunca hace falta compactar. */
+function creceConSuContenido(cuerpo: HTMLElement): boolean {
+  return typeof getComputedStyle === "function" && getComputedStyle(cuerpo).overflowY === "visible";
+}
+
 export function useAjusteDeOrden(lista: RefObject<HTMLElement | null>, firma: string): AjusteDeOrden {
   const [nivel, setNivel] = useState(0);
   const caja = useRef("");
@@ -26,15 +31,20 @@ export function useAjusteDeOrden(lista: RefObject<HTMLElement | null>, firma: st
   useLayoutEffect(() => {
     const cuerpo = lista.current?.closest<HTMLElement>(".tb-bloque-cuerpo");
     if (!cuerpo) return;
+    if (creceConSuContenido(cuerpo)) {
+      if (nivel !== 0) setNivel(0);
+      return;
+    }
     if (nivel < NIVELES.length - 1 && desborda(cuerpo)) setNivel(nivel + 1);
   });
   useLayoutEffect(() => {
     const cuerpo = lista.current?.closest<HTMLElement>(".tb-bloque-cuerpo");
     if (!cuerpo || typeof ResizeObserver === "undefined") return;
+    // Vuelve a empezar si la caja se ensancha o crece; no cuando se achica, que es lo que el propio ajuste ya mide.
     const obs = new ResizeObserver(() => {
-      const medida = `${cuerpo.clientWidth}x${cuerpo.clientHeight}`;
-      if (caja.current && caja.current !== medida) setNivel(0);
-      caja.current = medida;
+      const [w, h] = caja.current ? caja.current.split("x").map(Number) : [0, 0];
+      if (caja.current && (cuerpo.clientWidth !== w || cuerpo.clientHeight > h + 2)) setNivel(0);
+      caja.current = `${cuerpo.clientWidth}x${cuerpo.clientHeight}`;
     });
     obs.observe(cuerpo);
     return () => obs.disconnect();

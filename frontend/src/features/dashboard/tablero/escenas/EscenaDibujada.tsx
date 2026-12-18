@@ -325,6 +325,10 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     x.original ? tituloConSuPregunta(tituloDelBloque(x.original, rotulosDelBloque(tablero, x.pagina, x.original)), x.original, (v) => (enunciados?.[v] ? rotuloDeVariable(v) : null)) : "";
   const comparacion = e.composicion === "comparacion";
   const varios = resuelta.entradas.length > 1;
+  // Sin titular escrito, una escena de un solo gráfico lleva el nombre del gráfico como titular: la franja del titular no
+  // queda vacía sobre el dibujo y el nombre no se repite encima de él.
+  const unico = !varios && !comparacion && e.composicion !== "pagina" ? resuelta.entradas[0] : undefined;
+  const titularDeLaEscena = e.titular.trim() || (unico ? nombreDe(unico).trim() : "");
   // En foco el título ya nombra el gráfico: sobre el dibujo va el enunciado de su pregunta.
   const enunciadoDe = (x: EntradaResuelta): string | null => {
     const v = x.original?.consulta?.variables;
@@ -352,7 +356,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     }
     // Un gráfico solo también lleva su pregunta encima (prototipo, `bq-titulo`), salvo que el titular ya la diga.
     const nombre = nombreDe(x).trim();
-    if (!nombre || (!varios && mismoTexto(nombre, e.titular))) return null;
+    if (!nombre || (!varios && mismoTexto(nombre, titularDeLaEscena))) return null;
     return nombre;
   };
 
@@ -468,7 +472,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const baseComun = bases.length > 0 && (foco !== null || new Set(bases.map((b) => b.base)).size === 1);
   const fichas = foco ? [] : fichasDelEstado(e, rotuloDeFiltro, rotuloDeVariable);
   const pagina = e.encuadre.pagina ? tablero.paginas.find((p) => p.id === e.encuadre.pagina) : undefined;
-  const titular = e.titular.trim();
+  const titular = titularDeLaEscena;
   const cejaCruda = pagina?.nombre.trim() || tablero.identidad.titulo.trim();
   const ceja = cejaCruda && !titular.toLocaleLowerCase("es").startsWith(cejaCruda.toLocaleLowerCase("es")) ? cejaCruda : "";
   const logo = tablero.identidad.logos[0];

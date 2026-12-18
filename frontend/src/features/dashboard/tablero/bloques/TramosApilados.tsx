@@ -148,12 +148,14 @@ function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifr
 const desplazar = (x: number) => ({ transform: `translateX(${((x - 0.5) * 100).toFixed(3)}%)` });
 
 /**
- * Dónde va cada cifra que no cabe en su tramo, con `fueraConGuia`: debajo de la pista y, la siguiente, encima, para que
- * dos tramos angostos seguidos no se pisen (como las cifras con guía de la lámina, `lamina_escala.R`). `null`: dentro.
+ * Dónde va cada cifra que no cabe en su tramo, con `fueraConGuia`: debajo de la pista; si el tramo de al lado también la
+ * saca, encima, para que dos tramos angostos seguidos no se pisen (como las cifras con guía de la lámina,
+ * `lamina_escala.R`). Una cifra suelta va siempre debajo: la fila no reserva aire arriba sin necesidad. `null`: dentro.
  */
 export function ladosFuera(fuera: readonly boolean[]): ("abajo" | "arriba" | null)[] {
-  let k = 0;
-  return fuera.map((f) => (f ? (k++ % 2 === 0 ? "abajo" : "arriba") : null));
+  const out: ("abajo" | "arriba" | null)[] = [];
+  fuera.forEach((f, k) => out.push(!f ? null : out[k - 1] === "abajo" ? "arriba" : "abajo"));
+  return out;
 }
 
 /**

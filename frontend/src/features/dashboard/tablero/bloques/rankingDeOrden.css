@@ -10,8 +10,10 @@
   padding: 0;
   display: grid;
   grid-template-columns: 22px fit-content(34%) minmax(80px, 1fr) minmax(56px, auto);
-  grid-auto-rows: min-content;
-  align-content: space-evenly;
+  /* Las filas se reparten el alto (y no el aire entre ellas): así la tarjeta, la llave y el filete de las realzadas
+     cubren el hueco entre filas sin medirlo. Filas `auto` y no `1fr`: con `1fr` todas medían lo que la más alta. */
+  grid-auto-rows: auto;
+  align-content: stretch;
   column-gap: 12px;
   row-gap: 6px;
   flex: 100 1 auto;
@@ -52,7 +54,10 @@
 
 /* Cifras fuera de su tramo, con su guía (`TramosApilados`, `fueraConGuia`): la pista deja ver lo que sale de ella y
    cada capa conserva las esquinas redondeadas por su cuenta. */
-.tb-escala-pista.tb-tramos.con-guias { overflow: visible; }
+/* La pista deja ver lo que sale de ella hasta 1.6em (las cifras con guía arriba y abajo, y media cifra en los extremos),
+   no más: sus capas, filos y cifras son del ancho de la pista y van corridas, y sin el recorte ensanchaban la fila (en
+   una escena, el ranking no entraba y quedaba con la letra menor). */
+.tb-escala-pista.tb-tramos.con-guias { overflow: clip; overflow-clip-margin: 1.6em; }
 .tb-escala-pista.tb-tramos.con-guias > .tb-tramo-capa { clip-path: inset(0 round 5px); }
 .tb-escala-pista.tb-tramos.con-guias[data-guia-abajo="si"] { margin-bottom: 1.15em; }
 .tb-escala-pista.tb-tramos.con-guias[data-guia-arriba="si"] { margin-top: 1.15em; }
@@ -150,7 +155,7 @@
 .tb-orden[data-realce="coral"] .tb-orden-ejes.is-puestos i.is-top { background: var(--tb-orden-coral); color: var(--tb-superficie); }
 
 /* El eje: guías de cada lugar, la pista, la banda del primer al tercer cuartil y el punto con su cifra. */
-.tb-orden-eje { position: relative; height: 24px; }
+.tb-orden-eje { position: relative; height: 20px; }
 .tb-orden-eje > .tb-orden-guia { position: absolute; top: -4px; bottom: -4px; width: 1px; left: calc(10px + (100% - 20px) * var(--x)); background: color-mix(in srgb, var(--tb-texto-tenue) 30%, var(--tb-superficie)); }
 .tb-orden-eje > .tb-orden-linea { position: absolute; left: 10px; right: 10px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: color-mix(in srgb, var(--tb-orden-marca) 10%, var(--tb-superficie)); }
 .tb-orden-eje > .tb-orden-banda {
@@ -158,8 +163,9 @@
   top: 50%;
   height: 16px;
   margin-top: -8px;
-  left: calc(10px + (100% - 20px) * var(--x0) - 8px);
-  width: calc((100% - 20px) * (var(--x1) - var(--x0)) + 16px);
+  /* La banda pasa 8 px de cada cuartil (el punto entra entero en ella) sin salir del eje, del 1.er al último lugar. */
+  left: max(calc(10px + (100% - 20px) * var(--x0) - 8px), 10px);
+  right: max(calc(10px + (100% - 20px) * (1 - var(--x1)) - 8px), 10px);
   border-radius: 8px;
   background: var(--tb-seq-1, var(--pulso-data-seq-1));
 }
@@ -184,9 +190,14 @@
   color: var(--tb-orden-marca);
   white-space: nowrap;
 }
-/* El borde de la banda queda 8 px más allá de su cuartil y el del punto, 7 px: la cifra se aparta 6 px más. */
-.tb-orden-cifra[data-lado="derecha"] { left: calc(10px + (100% - 20px) * var(--x) + 14px); }
-.tb-orden-cifra[data-lado="izquierda"] { right: calc(10px + (100% - 20px) * (1 - var(--x)) + 14px); }
+/* La cifra va sobre el punto, como en la lámina; en una fila compactada (`ajusteDeOrden.ts`) no hay aire arriba y va al
+   lado, pasada la banda: el borde de la banda queda 8 px más allá del cuartil y el del punto, 7 px. */
+.tb-orden-cifra { left: calc(10px + (100% - 20px) * var(--xp)); transform: translate(-50%, calc(-100% - 9px)); line-height: 1; }
+.tb-orden[data-compacto]:not([data-compacto="holgado"]) .tb-orden-cifra { transform: translateY(-50%); }
+.tb-orden[data-compacto]:not([data-compacto="holgado"]) .tb-orden-cifra[data-lado="derecha"] { left: calc(10px + (100% - 20px) * var(--x) + 14px); }
+.tb-orden[data-compacto]:not([data-compacto="holgado"]) .tb-orden-cifra[data-lado="izquierda"] { left: auto; right: calc(10px + (100% - 20px) * (1 - var(--x)) + 14px); }
+/* Con la cifra arriba, la fila del eje deja su aire. */
+.tb-orden[data-lectura="eje"]:not([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-eje { margin-top: 12px; }
 .tb-orden[data-realce="coral"] .is-top .tb-orden-punto { background: var(--tb-orden-coral); }
 .tb-orden[data-realce="coral"] .is-top .tb-orden-cifra { color: var(--tb-orden-coral); }
 
@@ -238,3 +249,10 @@
 .tb-orden[data-compacto="justo"] .tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] { height: 1em; }
 .tb-orden[data-compacto="apretado"] .tb-escala-pista.tb-tramos.con-guias { margin-block: 0; }
 .tb-orden[data-compacto="apretado"] .tb-escala-pista.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] { visibility: hidden; }
+
+/* Con el contorno, las cifras de fuera se apartan lo que ocupa el filo (2 px de separación y 1.5 px de línea): la guía
+   empieza fuera del contorno y no lo cruza. */
+.tb-orden[data-realce="contorno"]:not([data-compacto="apretado"]) .is-top .tb-escala-pista.tb-tramos.con-guias[data-guia-abajo="si"] { margin-bottom: calc(1.15em + 4px); }
+.tb-orden[data-realce="contorno"]:not([data-compacto="apretado"]) .is-top .tb-escala-pista.tb-tramos.con-guias[data-guia-arriba="si"] { margin-top: calc(1.15em + 4px); }
+.tb-orden[data-realce="contorno"]:not([data-compacto="apretado"]) .is-top .tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia="abajo"] { top: calc(100% + 4px); }
+.tb-orden[data-realce="contorno"]:not([data-compacto="apretado"]) .is-top .tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia="arriba"] { bottom: calc(100% + 4px); }

@@ -157,7 +157,7 @@ export function FilaDeEje({ opcion, realzada, r, lugares, columna }: FilaProps) 
         <i className="tb-orden-linea" />
         {banda ? <i className="tb-orden-banda" style={{ "--x0": banda[0], "--x1": banda[1] } as CSSProperties} /> : null}
         {x !== null ? <span className="tb-orden-punto" style={{ "--x": x } as CSSProperties} title={leida} /> : null}
-        {x !== null ? <b className="tb-orden-cifra" data-lado={lado} style={{ "--x": ancla } as CSSProperties}>{cifra}</b> : null}
+        {x !== null ? <b className="tb-orden-cifra" data-lado={lado} style={{ "--x": ancla, "--xp": x } as CSSProperties}>{cifra}</b> : null}
       </span>
       <b className="tb-orden-col">{enPrimero}</b>
     </li>

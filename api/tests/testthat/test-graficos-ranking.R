@@ -241,6 +241,7 @@ test_that("el control Mostrar quienes no la ubicaron llega a overrides desde el 
   el <- do.call(p_ranking, args)
   expect_false(el$overrides$mostrar_sin_ubicar)
   expect_null(p_ranking("p1")$overrides$mostrar_sin_ubicar)
+})
 
 test_that("con muchas opciones la fila no saca cifras con guía que pisarían la barra de arriba", {
   cod <- paste0("o", 1:10); lab <- setNames(paste("Opción", 1:10), cod)
