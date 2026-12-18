@@ -42,7 +42,7 @@ export type Armado = {
 };
 
 export function useArmadoDelPaquete(titulo: string): Armado {
-  const generacion = useGeneracion({ titulo: "Tablero publicado", modulo: "Dashboard", formato: "zip", articulo: "el", describirError: causaDelTrabajo });
+  const generacion = useGeneracion({ titulo: "Tablero publicado", modulo: "Presentaciones", formato: "zip", articulo: "el", describirError: causaDelTrabajo });
   const { estado } = generacion;
 
   useEffect(() => {

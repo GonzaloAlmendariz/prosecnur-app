@@ -96,9 +96,10 @@ describe("envoltura única del tablero", () => {
     }
     expect(readFileSync(path.join(VISOR, "RecorridoDelVisor.tsx"), "utf8")).toContain("envoltura/BarraDelRecorrido");
     const app = readFileSync(path.join(TABLERO, "TableroModulo.tsx"), "utf8");
-    for (const pieza of ["CabeceraDelTablero", "EntradaDeRecorridos"]) {
-      expect(app, `TableroModulo.tsx usa ${pieza}`).toContain(`envoltura/${pieza}`);
-    }
+    expect(app, "TableroModulo.tsx usa CabeceraDelTablero").toContain("envoltura/CabeceraDelTablero");
+    // El dashboard no lleva a los recorridos (dos entregables, 2026-12-18): la Vista previa no monta su entrada. El
+    // visor la conserva para los paquetes publicados antes, que todavía traen recorridos.
+    expect(app, "TableroModulo.tsx no monta EntradaDeRecorridos").not.toContain("envoltura/EntradaDeRecorridos");
     expect(readFileSync(path.join(TABLERO, "lector", "AccionesEnLaApp.tsx"), "utf8")).toContain("envoltura/AccionesDelTablero");
     expect(readFileSync(path.join(TABLERO, "editor", "PestanasDePagina.tsx"), "utf8")).toContain("envoltura/PestanasDelTablero");
   });

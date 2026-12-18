@@ -45,7 +45,8 @@ export type RecorridoDelVisorProps = {
   /** Casos del estudio de la base predeterminada (los del índice o, en un paquete anterior, los del bloque de conteo); la portada los muestra. Sin ellos, los de la ficha. */
   casos?: number | null;
   alCambiar: (direccion: DireccionDelRecorrido) => void;
-  alVolver: () => void;
+  /** Volver al tablero; sin él (un recorrido publicado aparte) la barra no lo ofrece. */
+  alVolver?: () => void;
   /** Avisa si todas las escenas tienen sus cifras (la readiness del visor). */
   alListo?: (listo: boolean) => void;
 };

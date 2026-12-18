@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Recorridos y tablero por separado al publicar (ítem 14 del checklist de 2026-11-26): `publicar` en el modelo, los
- * interruptores de Publicación sobre el store real y la entrada a los recorridos de la cabecera, que solo ofrece los
- * que viajan. La API de guardado no responde (el lote queda programado).
+ * Dashboard y recorridos son dos entregables (decisión de Gonzalo, 2026-12-18): Publicación ofrece cada recorrido
+ * aparte, en carpeta comprimida o en archivo HTML, y lanza el armado con su id. `publicar` sigue en el modelo para no
+ * tocar los documentos guardados. La API de lanzar no responde (el trabajo queda en curso).
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -12,13 +12,13 @@ import { EntradaDeRecorridos } from "../envoltura/EntradaDeRecorridos";
 import { recorridosConEscenas } from "../envoltura/recorridos";
 import { useTableroStore } from "../estado/useTableroStore";
 import { normalizarTablero, tableroVacio } from "../modelo/normalizar";
-import { incluyeRecorridos, publicarRecorrido, publicarTodosLosRecorridos } from "../modelo/publicarRecorridos";
 import type { Paso, Recorrido, Tablero } from "../modelo/tipos";
 import { RecorridosAPublicar } from "./RecorridosAPublicar";
 
 vi.mock("../../../../api/dashboardTablero", async (original) => ({
   ...(await original<typeof import("../../../../api/dashboardTablero")>()),
   apiTableroGuardar: vi.fn(() => new Promise(() => undefined)),
+  apiTableroPaqueteLanzar: vi.fn(() => new Promise(() => undefined)),
 }));
 
 const paso = (id: string) => ({ id }) as unknown as Paso;
@@ -50,14 +50,6 @@ describe("publicar en el modelo", () => {
     expect(leido.recorridos.map((r) => r.publicar)).toEqual([true, false]);
   });
 
-  it("el interruptor general enciende si alguno viaja y mueve todos", () => {
-    const t = documento([recorrido("r1", "A", true), recorrido("r2", "B", false)]);
-    expect(incluyeRecorridos(t)).toBe(true);
-    expect(incluyeRecorridos(publicarRecorrido(t, "r1", false))).toBe(false);
-    expect(publicarTodosLosRecorridos(t, false).recorridos.map((r) => r.publicar)).toEqual([false, false]);
-    expect(publicarTodosLosRecorridos(t, true).recorridos.map((r) => r.publicar)).toEqual([true, true]);
-    expect(publicarRecorrido(t, "r1", true)).toBe(t);
-  });
 });
 
 describe("entrada a los recorridos en la cabecera", () => {
@@ -87,25 +79,36 @@ describe("Publicación, sección Recorridos", () => {
   const sembrar = (t: Tablero) =>
     useTableroStore.setState({ documento: t, guardado: t, carga: "listo", estadoDeGuardado: "guardado", historial: { atras: [], adelante: [] } });
 
-  it("un interruptor general y uno por recorrido, que cambian el documento", () => {
-    sembrar(documento([recorrido("r1", "Resumen ejecutivo", true), recorrido("r2", "Equipo interno", true)]));
+  it("cada recorrido con sus dos formatos, que lanzan el armado de ese recorrido solo", async () => {
+    const { apiTableroPaqueteLanzar } = await import("../../../../api/dashboardTablero");
+    sembrar(documento([recorrido("r1", "Resumen ejecutivo", true), recorrido("r2", "Equipo interno", false, 0)]));
     act(() => root.render(<Seccion />));
-    const [general, r1, r2] = interruptores();
-    expect(nombreDe(general)).toContain("Incluir recorridos");
-    expect(nombreDe(r1)).toBe("Publicar con el tablero: Resumen ejecutivo");
-    expect(nombreDe(r2)).toBe("Publicar con el tablero: Equipo interno");
-    expect(host.textContent).toContain("2 de 2");
-    act(() => r2.click());
-    expect(useTableroStore.getState().documento?.recorridos.map((r) => r.publicar)).toEqual([true, false]);
-    expect(host.textContent).toContain("1 de 2");
-    act(() => interruptores()[0].click());
-    expect(useTableroStore.getState().documento?.recorridos.map((r) => r.publicar)).toEqual([false, false]);
-    expect(interruptores()[0].getAttribute("aria-checked")).toBe("false");
+    expect(interruptores()).toHaveLength(0);
+    expect(host.textContent).toContain("El dashboard publicado no los lleva");
+    const botones = [...host.querySelectorAll<HTMLButtonElement>(".tablero-publicacion-recorrido-acciones button")];
+    expect(botones.map((b) => b.textContent?.trim())).toEqual(["Carpeta o zip", "Archivo HTML", "Carpeta o zip", "Archivo HTML"]);
+    // Sin escenas no hay nada que publicar (discriminante: el primero sí se puede).
+    expect(botones[0].disabled).toBe(false);
+    expect(botones[2].disabled).toBe(true);
+    await act(async () => botones[0].click());
+    expect(apiTableroPaqueteLanzar).toHaveBeenCalledWith("zip", "r1");
+  });
+
+  it("sin página de lectura el archivo HTML se apaga con su causa", () => {
+    sembrar(documento([recorrido("r1", "Resumen ejecutivo", true)]));
+    function ConCausa() {
+      const doc = useTableroStore((s) => s.documento)!;
+      return <RecorridosAPublicar tablero={doc} causaDelHtml="Falta la página de lectura" />;
+    }
+    act(() => root.render(<ConCausa />));
+    const [zip, html] = [...host.querySelectorAll<HTMLButtonElement>(".tablero-publicacion-recorrido-acciones button")];
+    expect(zip.disabled).toBe(false);
+    expect(html.disabled).toBe(true);
   });
 
   it("sin recorridos no se dibuja", () => {
     sembrar(documento([]));
     act(() => root.render(<Seccion />));
-    expect(interruptores()).toHaveLength(0);
+    expect(host.querySelector(".tablero-publicacion-recorridos-publicar")).toBeNull();
   });
 });

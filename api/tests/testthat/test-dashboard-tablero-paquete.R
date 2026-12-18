@@ -50,11 +50,12 @@ source("setup-load-all.R")
   )
 }
 
-.tp_armar <- function(sid, doc, envir = parent.frame()) {
+# `recorrido = NULL` arma el dashboard, que no lleva recorridos; con el id de un recorrido arma ese recorrido solo.
+.tp_armar <- function(sid, doc, recorrido = NULL, envir = parent.frame()) {
   rev <- .tablero_leer(session_get(sid))$revision
   .tablero_guardar(sid, doc, rev)
   destino <- file.path(withr::local_tempdir(.local_envir = envir), "paquete")
-  indice <- .tablero_paquete_armar(sid, destino)
+  indice <- .tablero_paquete_armar(sid, destino, recorrido = recorrido)
   list(destino = destino, indice = indice)
 }
 
@@ -317,7 +318,8 @@ test_that("la nota del expositor y las preguntas excluidas no viajan; el texto d
   doc$recorridos <- list(list(id = "r1", nombre = "Gerencia", pasos = list(list(
     id = "s1", maqueta = "grafico", pagina = "p1", foco = "edu", nota = "Interno: revisar con el cliente",
     anotaciones = list(list(id = "a1", tipo = "llamada", ancla = "3", nota = "La más alta"))))))
-  p <- .tp_armar(sid, doc)
+  # La lámina viaja en la entrega del recorrido r1, aparte del dashboard.
+  p <- .tp_armar(sid, doc, recorrido = "r1")
   t <- .tablero_paquete_leer(file.path(p$destino, "tablero.json"))
   expect_false("excluidas" %in% names(t))
   paso <- t$recorridos[[1]]$pasos[[1]]
