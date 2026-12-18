@@ -132,9 +132,10 @@
 #' @param pos Matriz de posiciones (`.ranking_posiciones`).
 #' @param etiquetas Rótulos de las opciones (columnas de `pos`).
 #' @param peso Peso por persona; `NULL` = 1.
-#' @return Lista con `opciones` (data frame en el orden del ranking: codigo, etiqueta, puesto, promedio, puntaje,
-#'   pct_primero, pct_ubico, n_ubico), `dist` (opciones x lugares, proporción de la base), `sin_ubicar` (proporción
-#'   de la base que no ubicó la opción), `lugares`, `base_casos`, `base_ponderada`, `completo` y `desconocidas`.
+#' @return Lista con `opciones` (data frame en el orden del ranking: codigo, etiqueta, puesto, promedio, mediana, q1,
+#'   q3, puntaje, pct_primero, pct_ubico, n_ubico), `dist` (opciones x lugares, proporción de la base), `sin_ubicar` (proporción
+#'   de la base que no ubicó la opción), `pares` (opciones x opciones, parte de la base que puso la fila antes que la
+#'   columna), `lugares`, `base_casos`, `base_ponderada`, `completo` y `desconocidas`.
 #' @keywords internal
 .ranking_resumen <- function(pos, etiquetas = colnames(pos), peso = NULL) {
   if (!is.matrix(pos) || !ncol(pos)) stop("La pregunta de ordenamiento no tiene opciones.", call. = FALSE)
@@ -154,15 +155,38 @@
     ok <- !is.na(pos[, j]); if (!any(ok) || sum(w[ok]) <= 0) return(NA_real_)
     sum(pos[ok, j] * w[ok]) / sum(w[ok])
   }, numeric(1))
+  cuantil <- function(j, prob) .ranking_cuantil(pos[, j], w, prob)
+  mediana <- vapply(seq_len(k), cuantil, numeric(1), prob = 0.5)
+  q1 <- vapply(seq_len(k), cuantil, numeric(1), prob = 0.25)
+  q3 <- vapply(seq_len(k), cuantil, numeric(1), prob = 0.75)
+  # Preferencia por pares: parte de la base que puso la opción de la fila antes que la de la columna. Quien ubicó una
+  # y no la otra la puso antes; quien no ubicó ninguna de las dos no cuenta para ese par (ni antes ni después).
+  pares <- matrix(NA_real_, k, k, dimnames = list(colnames(pos), colnames(pos)))
+  rp <- ifelse(is.na(pos), Inf, pos)
+  for (a in seq_len(k)) for (b in seq_len(k)) if (a != b) pares[a, b] <- sum(w[rp[, a] < rp[, b]]) / base_pond
   puntos <- ifelse(is.na(pos), 0, lugares + 1 - pos)
   puntaje <- colSums(puntos * w) / base_pond
-  ops <- data.frame(codigo = colnames(pos), etiqueta = as.character(etiquetas), promedio = promedio, puntaje = puntaje,
+  ops <- data.frame(codigo = colnames(pos), etiqueta = as.character(etiquetas), promedio = promedio, mediana = mediana,
+                    q1 = q1, q3 = q3, puntaje = puntaje,
                     pct_primero = dist[, 1], pct_ubico = ubico, n_ubico = as.integer(n_ubico), stringsAsFactors = FALSE)
   orden <- order(-ops$puntaje, -ops$pct_primero, seq_len(k))
   ops <- ops[orden, , drop = FALSE]; ops$puesto <- seq_len(k); rownames(ops) <- NULL
-  list(opciones = ops, dist = dist[orden, , drop = FALSE], sin_ubicar = 1 - ubico[orden], lugares = lugares,
+  list(opciones = ops, dist = dist[orden, , drop = FALSE], pares = pares[orden, orden, drop = FALSE], sin_ubicar = 1 - ubico[orden], lugares = lugares,
        base_casos = base_casos, base_ponderada = base_pond, completo = all(ubico >= 1 - 1e-9),
        desconocidas = attr(pos, "desconocidas") %||% character(0))
+}
+
+#' Cuantil ponderado de los lugares de una opción entre quienes la ubicaron
+#'
+#' Es el menor lugar en que el peso acumulado alcanza `prob` del total: siempre un lugar que existe ("2.º"), nunca un
+#' punto medio entre dos lugares, como corresponde a un dato ordinal.
+#' @keywords internal
+.ranking_cuantil <- function(x, w, prob) {
+  ok <- !is.na(x) & w > 0
+  if (!any(ok)) return(NA_real_)
+  x <- x[ok]; w <- w[ok]; o <- order(x); x <- x[o]; w <- w[o]
+  acum <- cumsum(w) / sum(w)
+  x[which(acum >= prob - 1e-9)[1]]
 }
 
 #' Quita opciones del resumen (las excluidas no entran al ranking ni a su distribución; la base no cambia)
@@ -174,5 +198,21 @@
   if (all(fuera)) stop("Se excluyeron todas las opciones de la pregunta.", call. = FALSE)
   res$opciones <- res$opciones[!fuera, , drop = FALSE]; res$opciones$puesto <- seq_len(nrow(res$opciones))
   res$dist <- res$dist[!fuera, , drop = FALSE]; res$sin_ubicar <- res$sin_ubicar[!fuera]
+  if (is.matrix(res$pares)) res$pares <- res$pares[!fuera, !fuera, drop = FALSE]
   res
+}
+
+# Casos con algún lugar en las columnas por opción (`var/cod`, `var.cod`, `var_cod`): el inventario del plan sugerido
+# solo mira la columna madre y las dummies con punto, y sin esto un ranking guardado por opción quedaba como vacío.
+.ranking_n_con_orden <- function(data, var) {
+  if (!is.data.frame(data) || !nrow(data) || !nzchar(var %||% "")) return(0L)
+  pref <- tolower(paste0(var, c("/", ".", "_")))
+  nms <- tolower(names(data))
+  idx <- which(vapply(nms, function(n) any(startsWith(n, pref) & nchar(n) > nchar(pref)), logical(1)))
+  if (!length(idx)) return(0L)
+  ubico <- Reduce(`|`, lapply(idx, function(i) {
+    x <- suppressWarnings(as.numeric(as.character(data[[i]])))
+    !is.na(x) & x >= 1
+  }), rep(FALSE, nrow(data)))
+  sum(ubico)
 }

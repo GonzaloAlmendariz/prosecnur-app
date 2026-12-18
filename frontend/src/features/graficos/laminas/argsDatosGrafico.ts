@@ -327,7 +327,11 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   primeros: { rotulo: "Lugares que suman", placeholder: "1", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "primeros" },
   mostrar_sin_ubicar: {
     rotulo: "Quienes no la ubicaron", ayuda: "Cuando cada persona ordena sólo algunas opciones, la barra termina en gris con esa parte.",
-    soloEn: ["p_ranking"], cuando: (v) => v.estilo !== "promedio" && v.estilo !== "primeros",
+    soloEn: ["p_ranking"], cuando: (v) => v.estilo !== "promedio" && v.estilo !== "primeros" && v.estilo !== "pares",
+  },
+  centro: {
+    rotulo: "Centro de los lugares", soloEn: ["p_ranking"],
+    cuando: (v) => v.estilo !== "primeros" && v.estilo !== "pares",
   },
   universos: {
     rotulo: "Padrón de cada grupo", ayuda: AYUDA_UNIVERSOS, placeholder: "Docentes: 123; Estudiantes: 327",

@@ -2426,7 +2426,7 @@
   # =========================================================================
   p_ranking = list(
     titulo_humano = "Ranking de una pregunta de ordenamiento",
-    descripcion   = "Para preguntas donde cada persona ordena las opciones. Las opciones van de la primera a la última del ranking, con la parte que puso cada una en cada lugar, su posición promedio o la parte que la puso en primer lugar.",
+    descripcion   = "Para preguntas donde cada persona ordena las opciones. Las opciones van de la primera a la última del ranking, con la parte que puso cada una en cada lugar, su lugar mediano, la parte que la puso en primer lugar o cómo le va contra cada otra opción.",
     icono_ui      = "ListOrdered",
     categoria     = "distribution",
     blueprint     = "bars-stacked",
@@ -2435,11 +2435,19 @@
            descripcion = "Pregunta de ordenamiento. Cada persona cuenta una vez, aunque haya ordenado sólo algunas opciones."),
       list(name = "estilo", label = "Lectura", tipo_input = "choice", grupo = "estilo", default = "distribucion",
            choices = list(
-             list(value = "distribucion", label = "Lugares de cada opción", hint = "Barra al 100 % con la parte que la puso en cada lugar y la posición promedio al lado."),
-             list(value = "promedio", label = "Posición promedio", hint = "Un punto por opción en el eje de lugares; al lado, la parte que la puso en primer lugar."),
-             list(value = "primeros", label = "Primeros lugares", hint = "La parte que la puso en primer lugar, o entre los primeros.")
+             list(value = "distribucion", label = "Lugares de cada opción", hint = "Barra al 100 % con la parte que la puso en cada lugar y el lugar mediano al lado."),
+             list(value = "promedio", label = "Lugar en el eje", hint = "Un punto por opción en el eje de lugares, con la banda del primer al tercer cuartil; al lado, la parte que la puso en primer lugar."),
+             list(value = "primeros", label = "Primeros lugares", hint = "La parte que la puso en primer lugar, o entre los primeros."),
+             list(value = "mapa", label = "Mapa de lugares", hint = "Una celda por opción y lugar, más oscura cuanta más gente la puso ahí."),
+             list(value = "pares", label = "Preferencia por pares", hint = "Qué parte puso cada opción antes que cada otra, y a cuántas les gana.")
            ),
-           descripcion = "Qué lectura del orden muestra la lámina. El orden de las opciones es el mismo en las tres."),
+           descripcion = "Qué lectura del orden muestra la lámina. El orden de las opciones es el mismo en todas."),
+      list(name = "centro", label = "Centro de los lugares", tipo_input = "choice", grupo = "estilo", default = "mediana",
+           choices = list(
+             list(value = "mediana", label = "Lugar mediano", hint = "El lugar en que la mitad la puso igual o más arriba. Es lo propio de un dato ordinal."),
+             list(value = "promedio", label = "Posición promedio", hint = "El promedio de los lugares, con un decimal (rango medio de Friedman).")
+           ),
+           descripcion = "Qué resume el lugar de cada opción en la columna y en el eje."),
       list(name = "primeros", label = "Lugares que suman", tipo_input = "number", grupo = "estilo", min = 1, max = 20, step = 1, default = 1,
            descripcion = "En Primeros lugares: 1 es el primer lugar; 3 suma los tres primeros."),
       list(name = "excluir_opciones", label = "Dejar fuera", tipo_input = "codigos_list", grupo = "filtro",

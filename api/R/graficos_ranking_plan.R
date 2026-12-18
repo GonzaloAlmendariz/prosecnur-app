@@ -9,14 +9,17 @@
 #' Ranking de una pregunta de ordenamiento
 #'
 #' @param var Pregunta de ordenamiento (tipo `rank` del formulario).
-#' @param estilo `distribucion` (barra por lugares y posición promedio), `promedio` (puntos en un eje de lugares) o
-#'   `primeros` (% que la ubicó en el primer lugar o entre los primeros). `NULL` = `distribucion`.
+#' @param estilo `distribucion` (barra por lugares y lugar mediano), `promedio` (puntos en un eje de lugares),
+#'   `primeros` (% que la ubicó en el primer lugar o entre los primeros), `mapa` (opción por lugar, celdas teñidas) o
+#'   `pares` (preferencia por pares). `NULL` = `distribucion`.
+#' @param centro `mediana` (lugar mediano y rango intercuartílico) o `promedio` (posición promedio). `NULL` = `mediana`.
 #' @param primeros En el estilo `primeros`, cuántos lugares suman.
 #' @param top_n Conserva sólo las primeras N opciones del ranking (recorte visual; el pie lo dice).
 #' @param resaltar Opciones que van con el color de énfasis.
 #' @export
 p_ranking <- function(var,
                       estilo = NULL,
+                      centro = NULL,
                       primeros = NULL,
                       top_n = NULL,
                       resaltar = NULL,
@@ -30,6 +33,7 @@ p_ranking <- function(var,
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   ov <- .ppt_slot_override(overrides, "estilo", estilo, "opcion", opciones = .RANKING_ESTILOS)
+  ov <- .ppt_slot_override(ov, "centro", centro, "opcion", opciones = .RANKING_CENTROS)
   if (!is.null(primeros)) {
     pr <- suppressWarnings(as.integer(primeros)[1])
     if (!is.finite(pr) || pr < 1L) .plan_spec_abort("p_ranking(): `primeros` debe ser un entero de 1 en adelante.")
@@ -67,8 +71,8 @@ p_ranking <- function(var,
 
 #' Resumen de la pregunta de ordenamiento de un elemento con las funciones del render
 #' @keywords internal
-.ranking_resumen_de_el <- function(el) {
-  resolver <- dynGet(".resolve_ref", ifnotfound = NULL); filtrar <- dynGet(".filter_data", ifnotfound = NULL)
+.ranking_resumen_de_el <- function(el, resolver = dynGet(".resolve_ref", ifnotfound = NULL),
+                                  filtrar = dynGet(".filter_data", ifnotfound = NULL)) {
   if (!is.function(resolver) || !is.function(filtrar)) stop("ranking: el render no expone `.resolve_ref()` ni `.filter_data()`.", call. = FALSE)
   ctx <- resolver(el$var, source = el$source %||% NULL, arg_name = "var")
   d <- filtrar(el$filtros %||% list(), source = ctx$source)
@@ -85,6 +89,16 @@ p_ranking <- function(var,
   peso <- if (nrow(d)) .peso_vec(d) else NULL
   res <- .ranking_resumen(pos, op$etiquetas, peso)
   .ranking_sin_opciones(res, el$overrides$excluir_opciones)
+}
+
+# Base del pie: las mismas personas que entran al gráfico (quienes ordenaron al menos una opción). La base automática
+# genérica cuenta dummies con un 1 y no reconoce las columnas `var_cod`, así que con una columna por opción no
+# coincidiría con las barras. La llama `.plan_tt_caption()` (reporte_plan_temas_texto.R).
+.ranking_caption <- function(el, formato, resolver, filtrar) {
+  if (!inherits(el, "ppt_element") || !identical(el$.element_type %||% "", "ranking")) return(NULL)
+  res <- tryCatch(.ranking_resumen_de_el(el, resolver, filtrar), error = function(e) NULL)
+  if (is.null(res) || !is.finite(res$base_casos) || res$base_casos <= 0) return(NULL)
+  sprintf(formato %||% "Base: %s", format(res$base_casos, big.mark = ",", scientific = FALSE))
 }
 
 #' @keywords internal

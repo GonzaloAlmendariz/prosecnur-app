@@ -1,5 +1,5 @@
 # =============================================================================
-# lamina_ranking.R — lámina nativa de una pregunta de ordenamiento (p_ranking, estilos distribución y promedio)
+# lamina_ranking.R — lámina nativa de una pregunta de ordenamiento (p_ranking: distribución, eje, mapa y pares)
 # =============================================================================
 #
 # La geometría es la de la escala (estándar `geometria.likert`): rótulo a la izquierda, barra de 5.2 a 11.4 in y una
@@ -7,8 +7,11 @@
 # círculo; las opciones que el analista resalta llevan el círculo en coral y el rótulo en negrita.
 #   - Distribución: barra al 100 % con la parte de cada lugar (azul oscuro el primero, celeste el último, gris claro
 #     quien no la ubicó), la cifra dentro del tramo si cabe, y la leyenda de lugares al pie.
-#   - Promedio: un eje de lugares (1.er lugar a la izquierda) con una pista por opción y un punto en su posición
-#     promedio, con la cifra encima.
+#   - Eje (`promedio`): un eje de lugares (1.er lugar a la izquierda) con una pista por opción y un punto en su lugar
+#     mediano sobre la banda del primer al tercer cuartil (o en su posición promedio), con la cifra encima.
+#   - Mapa: una celda por lugar, teñida según su % (más oscura, más gente), con la cifra dentro.
+#   - Pares: una celda por cada otra opción (columnas numeradas con el puesto) con el % que puso la fila antes; las
+#     de más del 50 % en el tono de la casa. La columna derecha dice a cuántas les gana.
 # El estilo `primeros` es un ranking con puntos y sale con la pieza de la lámina 72 (lamina_lollipop.R).
 
 #' Geometría común de las dos láminas de ranking
@@ -102,12 +105,64 @@
       v <- espec$promedios[i]
       if (!is.finite(v)) next
       col <- if (isTRUE(espec$destacadas[i])) .std_color("coral") else azul
+      d <- espec$rango$desde[i] %||% NA_real_; h <- espec$rango$hasta[i] %||% NA_real_
+      if (is.finite(d) && is.finite(h)) {
+        x0 <- xp(d) - 0.13; x1 <- xp(h) + 0.13
+        .lam_forma_borde(lz, x0, yc - 0.13, x1 - x0, 0.26, fill = unname(.std_paleta("ranking"))[2], geom = "roundRect",
+                         radio = 0.13, nombre = "ranking:banda")
+      }
       .lam_caja(lz, xp(v) - 0.12, yc - 0.12, 0.24, 0.24, col, nombre = "ranking:punto", geom = "ellipse")
       if (cifra_arriba) {
         .lam_txt(lz, espec$cifras_promedio[i], xp(v) - 0.4, yc - 0.46, 0.8, 0.3, 12, col, bold = TRUE, align = "center",
                  nombre = "ranking:cifra")
       } else {
         .lam_txt(lz, espec$cifras_promedio[i], xp(v) + 0.1, yc - 0.15, 0.7, 0.3, 12, col, bold = TRUE, nombre = "ranking:cifra")
+      }
+    }
+    doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
+    doc <- .lam_pie(doc, base, folio)
+    return(list(doc = por_lamina(doc), partes = 1L))
+  }
+
+  if (espec$forma %in% c("mapa", "pares")) {
+    m <- ncol(espec$anchos); gap <- 0.06
+    wc <- (geo$w_barra - gap * (m - 1)) / m; hc <- min(geo$fl - 0.08, 0.56)
+    cab <- espec$cabeceras
+    if (identical(espec$forma, "mapa") && max(.lam_ancho_tinta(cab, 10)) + 0.06 > wc) {
+      cab <- c(.ranking_rotulo_posicion(seq_len(espec$lugares), corto = TRUE), utils::tail(cab, m - espec$lugares))
+    }
+    for (j in seq_len(m)) {
+      xc <- geo$x_barra + (j - 1) * (wc + gap)
+      if (identical(espec$forma, "pares")) {
+        dj <- isTRUE(espec$destacadas[j]); dw <- min(0.3, wc)
+        .lam_caja(lz, xc + wc / 2 - dw / 2, geo$y_cab, dw, dw, if (dj) .std_color("coral") else .std_color("numero_fondo"),
+                  nombre = "ranking:cabecera_puesto", geom = "ellipse")
+        .lam_txt(lz, cab[j], xc, geo$y_cab + dw / 2 - 0.14, wc, 0.28, 10, if (dj) "#FFFFFF" else azul, bold = TRUE,
+                 align = "center", nombre = "ranking:cabecera")
+      } else {
+        .lam_txt(lz, cab[j], xc - 0.05, geo$y_cab, wc + 0.1, 0.28, 10, tenue, align = "center", nombre = "ranking:cabecera")
+      }
+    }
+    # Las cifras de las celdas van a un solo tamaño: el mayor (desde el de las cifras hasta 9 pt) en que todas caben en
+    # una línea con su margen; si ni a 9 pt caben, las celdas van sin cifra.
+    cifs <- espec$cifras[nzchar(espec$cifras)]
+    pt_c <- NA_real_
+    for (pc in c(.std_pt("cifra"), 11, 10, 9)) {
+      if (!length(cifs) || max(.lam_ancho_tinta(cifs, pc, TRUE)) + 0.2 <= wc) { pt_c <- pc; break }
+    }
+    for (i in seq_len(k)) {
+      yc <- ys[i]
+      .lam_ranking_fila(lz, espec, geo, i, yc, pt)
+      for (j in seq_len(m)) {
+        tono <- espec$tonos[i, j]
+        if (is.na(tono)) next
+        xc <- geo$x_barra + (j - 1) * (wc + gap)
+        .lam_caja(lz, xc, yc - hc / 2, wc, hc, tono, nombre = "ranking:celda")
+        cif <- espec$cifras[i, j]
+        if (nzchar(cif) && is.finite(pt_c)) {
+          .lam_txt(lz, cif, xc - 0.05, yc - 0.15, wc + 0.1, 0.3, pt_c, .lam_texto_sobre(tono), bold = TRUE, align = "center",
+                   nombre = "ranking:cifra")
+        }
       }
     }
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")

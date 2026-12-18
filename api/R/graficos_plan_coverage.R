@@ -1145,6 +1145,7 @@
       is_repeat = is_repeat
     )
     n_non_empty <- .graficos_var_non_empty_n(data, nm)
+    if (!n_non_empty && identical(tb, "rank")) n_non_empty <- .ranking_n_con_orden(data, nm)   # graficos_ranking_orden.R
     parent_inherited <- FALSE
     if ("parent_inherited" %in% names(survey)) {
       flag <- suppressWarnings(as.logical(survey$parent_inherited[i]))
