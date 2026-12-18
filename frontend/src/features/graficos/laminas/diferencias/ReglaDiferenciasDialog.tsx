@@ -145,7 +145,7 @@ export function ReglaDiferenciasDialog() {
           <PulsoButton variant="secondary" onClick={panel.cerrar} disabled={estado.guardando}>Cancelar</PulsoButton>
           <PulsoButton variant="primary" onClick={aplicar} disabled={!borrador || estado.guardando || bloqueaPrevia || sinCambios}
             title={sinCambios ? "La regla guardada ya es ésta" : undefined}>
-            {estado.guardando ? "Aplicando…" : "Aplicar al informe"}
+            {estado.guardando ? "Aplicando" : "Aplicar al informe"}
           </PulsoButton>
         </>
       )}
@@ -163,7 +163,7 @@ export function ReglaDiferenciasDialog() {
             <p className="pulso-sig-texto">{estado.regla.message}<CodigoError code={estado.regla.code} errorId={estado.regla.error_id} /></p>
           </CajaDiferencias>
         ) : !respuesta || !borrador ? (
-          <div data-qa-geometry-member=""><CargaDeBloque label="Leyendo la regla del estudio…" /></div>
+          <div data-qa-geometry-member=""><CargaDeBloque label="Leyendo la regla del estudio" /></div>
         ) : (
           <FormularioRegla respuesta={respuesta} borrador={borrador} previa={previa} onCambiar={cambiar}
             onRestablecer={() => setBorrador(respuesta.propuesta)} />
@@ -262,7 +262,7 @@ function FormularioRegla({ respuesta, borrador, previa, onCambiar, onRestablecer
                   <span>{l.texto}</span>
                 </p>
               ))
-              : <p className="pulso-sig-texto">{previa?.estado === "error" ? "Sin vista previa mientras la regla no pueda calcularse." : "Preparando la vista previa…"}</p>}
+              : <p className="pulso-sig-texto">{previa?.estado === "error" ? "Sin vista previa mientras la regla no pueda calcularse." : "Preparando la vista previa"}</p>}
           </div>
           <p className="pulso-sig-texto">La lámina "Cómo leer las diferencias" se actualiza con esta regla.</p>
         </section>

@@ -444,7 +444,9 @@
   margin: var(--pulso-space-1) 0 0;
 }
 
-.pulso-f6-regla-tipos {
+/* Sólo el plegable de Reglas: la lista de tipos de la Regla de preguntas (inspector) usa la misma clase, y este filete
+   con su relleno corría sus botones 8 px bajo el indicador deslizante, que tapaba la opción elegida. */
+details.pulso-f6-regla-tipos {
   margin-top: var(--pulso-space-2);
   border-top: 1px solid var(--pulso-border);
   padding-top: var(--pulso-space-2);

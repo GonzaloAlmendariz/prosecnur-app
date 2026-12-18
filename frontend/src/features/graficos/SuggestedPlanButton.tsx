@@ -343,7 +343,7 @@ export function SuggestedPlanButton() {
             <div className="pulso-gv2-suggest-state">
               <Loader2 size={15} className="pulso-spin" />
               <span>
-                Revisando variables, recodificadas y secciones del instrumento…
+                Revisando variables, recodificadas y secciones del instrumento
                 <small>En estudios grandes puede tardar unos segundos.</small>
               </span>
             </div>

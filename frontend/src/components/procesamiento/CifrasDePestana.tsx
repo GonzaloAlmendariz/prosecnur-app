@@ -53,10 +53,13 @@ function Numero({ cifra }: { cifra: CifraDePestana }) {
 function Cifra({ cifra }: { cifra: CifraDePestana }) {
   const tono = cifra.tono ?? "neutral";
   return (
-    <div className="pulso-cifra-pestana" data-tono={tono} title={cifra.titulo}>
+    <div className={`pulso-cifra-pestana${cifra.enlace ? " is-enlace" : ""}`} data-tono={tono} title={cifra.titulo}>
       <dt>{cifra.rotulo}</dt>
       <dd>
-        {cifra.enlace ? <Link to={cifra.enlace}><Numero cifra={cifra} /></Link> : <Numero cifra={cifra} />}
+        {/* El enlace cubre la cifra entera (número y rótulo) y se nombra completo: "0 avisos", no "0" (zona de 10 px). */}
+        {cifra.enlace
+          ? <Link to={cifra.enlace} aria-label={`${cifra.valor}${cifra.base ? ` de ${cifra.base}` : ""} ${cifra.rotulo}`}><Numero cifra={cifra} /></Link>
+          : <Numero cifra={cifra} />}
       </dd>
     </div>
   );

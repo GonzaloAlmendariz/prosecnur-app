@@ -416,6 +416,9 @@
   color: var(--pulso-text);
   font: inherit;
   text-align: left;
+  /* La regla global de button centra su contenido: sin esto cada elemento quedaba a una sangría distinta. */
+  justify-content: stretch;
+  justify-items: start;
   cursor: pointer;
 }
 

@@ -189,7 +189,7 @@ export function ContenidoBiblioteca({ panelProps, numero, titulo, actual, onCerr
               </PulsoButton>
             </p>
           ) : iconos.nombres === null ? (
-            <CargaDeBloque label="Cargando íconos…" />
+            <CargaDeBloque label="Cargando íconos" />
           ) : filtrados.length === 0 ? (
             <p className="pulso-f6-iconos-estado" role="status">Ningún ícono se llama así. Otra palabra podría coincidir.</p>
           ) : (

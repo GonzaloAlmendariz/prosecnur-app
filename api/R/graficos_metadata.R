@@ -589,7 +589,7 @@
     ),
     args = c(list(
       list(name = "texto", label = "Texto narrativo", tipo_input = "textarea", grupo = "textos",
-           descripcion = "Párrafo de 2-4 líneas que introduce o interpreta el gráfico.")
+           descripcion = "Párrafo de 2 a 4 líneas que introduce o interpreta el gráfico.")
     ), .args_slide_titulos_base())
   ),
 
@@ -1671,14 +1671,14 @@
 
   p_pie = list(
     titulo_humano = "Gráfico de torta",
-    descripcion   = "Pie chart clásico con porcentajes. Útil para variables con pocas categorías.",
+    descripcion   = "Torta con porcentajes, para preguntas con pocas categorías.",
     icono_ui      = "PieChart",
     categoria     = "distribution",
     blueprint     = "pie",
     args = c(list(
       list(name = "var", label = "Variable", tipo_input = "variable", grupo = "datos"),
-      list(name = "top_k", label = "Top K + Otros", tipo_input = "number", grupo = "filtro",
-           descripcion = "Muestra solo las K categorías más frecuentes y agrupa el resto en 'Otros'. Recomendado con más de 6 categorías."),
+      list(name = "top_k", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",
+           descripcion = "Muestra las categorías más frecuentes hasta este número y junta el resto en \"Otros\". Conviene con más de 6 categorías. Vacío: todas."),
       list(name = "etiqueta_otros", label = "Etiqueta de Otros", tipo_input = "string", grupo = "filtro",
            default = "Otros")
     ), .args_graf_comunes())
@@ -1686,7 +1686,7 @@
 
   p_donut = list(
     titulo_humano = "Gráfico de dona",
-    descripcion   = "Variante compacta del pie, con un hueco al centro. Usado en grids densas.",
+    descripcion   = "Torta con un hueco al centro, más compacta; sirve en láminas con varios gráficos.",
     icono_ui      = "CircleDot",
     categoria     = "distribution",
     blueprint     = "donut",
@@ -1697,8 +1697,8 @@
            descripcion = "La respuesta cuya cifra va al centro de la dona y abre la lectura. Vacío: en lámina completa, la primera; en un panel, ninguna (cada cifra va en su porción)."),
       list(name = "frase_centro", label = "Frase del centro", tipo_input = "string", grupo = "textos",
            descripcion = "Lo que se lee bajo la cifra del centro («conoce la misión»). Vacío: el nombre de la respuesta."),
-      list(name = "top_k", label = "Top K + Otros", tipo_input = "number", grupo = "filtro",
-           descripcion = "Muestra solo las K categorías más frecuentes y agrupa el resto en 'Otros'. Recomendado con más de 6 categorías."),
+      list(name = "top_k", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",
+           descripcion = "Muestra las categorías más frecuentes hasta este número y junta el resto en \"Otros\". Conviene con más de 6 categorías. Vacío: todas."),
       list(name = "etiqueta_otros", label = "Etiqueta de Otros", tipo_input = "string", grupo = "filtro",
            default = "Otros")
     ), .args_graf_comunes())
@@ -3848,8 +3848,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   # PIE
   # =========================================================================
   pie = list(
-    titulo_humano = "Pie",
-    descripcion   = "Gráfico de torta con porcentajes. 'Donut' hereda su configuración por defecto — definilo acá y el donut lo respeta.",
+    titulo_humano = "Gráfico de torta",
+    descripcion   = "Gráfico de torta con porcentajes. La dona hereda de aquí su configuración por defecto.",
     icono_ui      = "PieChart",
     args = list(
 
@@ -3947,8 +3947,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   # DONUT (hereda pie)
   # =========================================================================
   donut = list(
-    titulo_humano = "Donut",
-    descripcion   = "Variante compacta del pie con hueco central. Por defecto hereda TODO del preset 'Pie'; los args acá solo lo sobrescriben.",
+    titulo_humano = "Gráfico de dona",
+    descripcion   = "Torta con hueco central. Hereda la configuración de la torta; lo que se ajuste aquí sólo la reemplaza.",
     icono_ui      = "CircleDot",
     args = list(
 
@@ -3957,8 +3957,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 
       list(name = "tipo_pie",             label = "Tipo",                   tipo_input = "choice", grupo = "estilo", default = "donut",
            choices = list(
-             list(value = "pie",   label = "Pie"),
-             list(value = "donut", label = "Donut")
+             list(value = "pie",   label = "Torta"),
+             list(value = "donut", label = "Dona")
            )),
       list(name = "donut_hole",           label = "Tamaño del hueco",      tipo_input = "number", grupo = "estilo", default = 0.60,
            descripcion = "Fracción del radio ocupada por el hueco central. 0 = pie, 0.4 = donut grueso, 0.7 = donut fino."),

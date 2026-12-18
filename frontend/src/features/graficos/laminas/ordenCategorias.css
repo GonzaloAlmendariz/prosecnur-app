@@ -18,6 +18,11 @@
   gap: var(--pulso-space-1);
 }
 
+/* "Invertir" es otra decisión, no parte del segmentado: con 6 px quedaba pegado a sus botones. */
+.pulso-f6-orden-invertir {
+  margin-top: var(--pulso-space-2);
+}
+
 .pulso-f6-orden-modos {
   min-width: 0;
   min-inline-size: 0;
