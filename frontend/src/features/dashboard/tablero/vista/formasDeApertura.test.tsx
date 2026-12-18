@@ -85,6 +85,12 @@ describe("formas del recorrido: modelo", () => {
     expect(() => normalizarTablero(crudo)).toThrow();
   });
 
+  it("la lámina de texto tiene sus formas en la hoja y la de índice no la cambia", () => {
+    expect(FORMAS_DE_CLASE.texto).not.toContain("indice");
+    for (const f of FORMAS_DE_CLASE.texto.filter((x) => x !== FORMA_DE_PARTIDA)) expect(hoja).toContain(`[data-forma="${f}"]`);
+    expect(hoja).not.toContain('[data-forma="indice"][data-maqueta="texto"]');
+  });
+
   it("las secciones son los separadores, en orden", () => {
     expect(seccionesDelRecorrido(pasos)).toEqual([
       { id: "sep1", titular: "Perfil" },
