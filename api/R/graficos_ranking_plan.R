@@ -20,6 +20,7 @@
 #' @param realce Cómo se distinguen las primeras opciones: `ninguno`, `insignias`, `coral`, `llave`, `contorno`,
 #'   `banda` o `filete` (ver `graficar_ranking`).
 #' @param realce_n Cuántas opciones se realzan (de partida, 3).
+#' @param mostrar_sin_ubicar En un ordenamiento parcial, la barra termina con la parte que no ubicó la opción.
 #' @export
 p_ranking <- function(var,
                       estilo = NULL,
@@ -30,6 +31,7 @@ p_ranking <- function(var,
                       resaltar = NULL,
                       realce = NULL,
                       realce_n = NULL,
+                      mostrar_sin_ubicar = NULL,
                       titulo = NULL,
                       overrides = list(),
                       base = list(),
@@ -53,6 +55,7 @@ p_ranking <- function(var,
     if (!is.finite(pr) || pr < 1L) .plan_spec_abort("p_ranking(): `primeros` debe ser un entero de 1 en adelante.")
     ov$primeros <- pr
   }
+  if (!is.null(mostrar_sin_ubicar)) ov$mostrar_sin_ubicar <- isTRUE(as.logical(mostrar_sin_ubicar)[1])
   if (!is.null(top_n)) ov$top_n <- suppressWarnings(as.integer(top_n)[1])
   if (!is.null(resaltar)) ov$resaltar <- as.character(resaltar)
   if (!is.null(excluir_opciones)) ov$excluir_opciones <- .reporte_plan_excluir_opciones(excluir_opciones)

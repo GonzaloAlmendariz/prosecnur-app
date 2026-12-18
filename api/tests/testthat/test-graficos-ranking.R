@@ -235,3 +235,10 @@ test_that("el realce distingue las primeras opciones sin tocar las demás", {
   expect_identical(cuantas(forma("filete", n = 3L), "ranking:realce_filete"), 0L)
   expect_identical(p_ranking("prio", realce = "banda", realce_n = 2)$overrides[c("realce", "realce_n")], list(realce = "banda", realce_n = 2L))
 })
+
+test_that("el control Mostrar quienes no la ubicaron llega a overrides desde el editor", {
+  args <- .clean_rebuild_args(list(var = "p1", mostrar_sin_ubicar = FALSE), p_ranking)
+  el <- do.call(p_ranking, args)
+  expect_false(el$overrides$mostrar_sin_ubicar)
+  expect_null(p_ranking("p1")$overrides$mostrar_sin_ubicar)
+})
