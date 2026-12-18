@@ -350,12 +350,21 @@ export type EstiloRecorrido = (typeof ESTILOS_RECORRIDO)[number];
 
 /**
  * Paletas del recorrido: el color principal y el secundario de sus láminas (ceja, titular, marcas, banda, portada y las
- * barras de un solo tono). No cambian los colores por lista: una escala sigue con los suyos. "tablero" es la de partida
+ * barras de un solo tono). Tonos sobrios, de la línea de Pulso: "informe" es el marino y el coral de sus informes. No
+ * cambian los colores por lista: una escala sigue con los suyos. "tablero" es la de partida
  * (el acento del tablero) y el documento no la escribe. `TABLERO_PALETAS_RECORRIDO` en R lleva la misma lista.
  */
-export const PALETAS_RECORRIDO = ["tablero", "marino", "coral", "bosque", "petroleo", "ciruela", "ocre", "grafito"] as const;
+export const PALETAS_RECORRIDO = ["tablero", "informe", "azul", "vino", "verde", "pizarra", "sepia", "grafito"] as const;
 export type PaletaRecorrido = (typeof PALETAS_RECORRIDO)[number];
 export const PALETA_DE_PARTIDA: PaletaRecorrido = "tablero";
+
+/**
+ * Forma del recorrido: la composición de su portada, sus separadores y su cierre (`vista/maquetas/aperturas.tsx`).
+ * "clasica" es la de partida y el documento no la escribe. `TABLERO_FORMAS_RECORRIDO` en R lleva la misma lista.
+ */
+export const FORMAS_RECORRIDO = ["clasica", "centrada", "bloque", "indice", "cifras", "revista"] as const;
+export type FormaRecorrido = (typeof FORMAS_RECORRIDO)[number];
+export const FORMA_DE_PARTIDA: FormaRecorrido = "clasica";
 
 export const TRANSICIONES = ["transformar", "fundido", "desplazar"] as const;
 export type Transicion = (typeof TRANSICIONES)[number];
@@ -552,6 +561,8 @@ export type Recorrido = {
   estilo: EstiloRecorrido;
   /** Paleta de las láminas; ausente vale `PALETA_DE_PARTIDA` y el modelo no la escribe. */
   paleta?: PaletaRecorrido;
+  /** Forma de la portada, los separadores y el cierre; ausente vale `FORMA_DE_PARTIDA` y el modelo no la escribe. */
+  forma?: FormaRecorrido;
   patron: PatronDeLamina;
   /**
    * Si viaja con el tablero publicado (verdadero por defecto). Uno que no viaja sigue en la app para presentarlo;

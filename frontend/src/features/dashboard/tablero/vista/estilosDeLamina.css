@@ -17,36 +17,36 @@
 
 /* --- Paletas --------------------------------------------------------------------------- */
 
-.tb-lam[data-paleta="marino"],
+.tb-lam[data-paleta="informe"],
 .tb-lam[data-estilo="informe"]:not([data-paleta]) {
-  --lam-p1: var(--pulso-lamina-marino-principal);
-  --lam-p2: var(--pulso-lamina-marino-secundario);
-  --lam-pc: var(--pulso-lamina-marino-claro);
+  --lam-p1: var(--pulso-lamina-informe-principal);
+  --lam-p2: var(--pulso-lamina-informe-secundario);
+  --lam-pc: var(--pulso-lamina-informe-claro);
 }
-.tb-lam[data-paleta="coral"] {
-  --lam-p1: var(--pulso-lamina-coral-principal);
-  --lam-p2: var(--pulso-lamina-coral-secundario);
-  --lam-pc: var(--pulso-lamina-coral-claro);
+.tb-lam[data-paleta="azul"] {
+  --lam-p1: var(--pulso-lamina-azul-principal);
+  --lam-p2: var(--pulso-lamina-azul-secundario);
+  --lam-pc: var(--pulso-lamina-azul-claro);
 }
-.tb-lam[data-paleta="bosque"] {
-  --lam-p1: var(--pulso-lamina-bosque-principal);
-  --lam-p2: var(--pulso-lamina-bosque-secundario);
-  --lam-pc: var(--pulso-lamina-bosque-claro);
+.tb-lam[data-paleta="vino"] {
+  --lam-p1: var(--pulso-lamina-vino-principal);
+  --lam-p2: var(--pulso-lamina-vino-secundario);
+  --lam-pc: var(--pulso-lamina-vino-claro);
 }
-.tb-lam[data-paleta="petroleo"] {
-  --lam-p1: var(--pulso-lamina-petroleo-principal);
-  --lam-p2: var(--pulso-lamina-petroleo-secundario);
-  --lam-pc: var(--pulso-lamina-petroleo-claro);
+.tb-lam[data-paleta="verde"] {
+  --lam-p1: var(--pulso-lamina-verde-principal);
+  --lam-p2: var(--pulso-lamina-verde-secundario);
+  --lam-pc: var(--pulso-lamina-verde-claro);
 }
-.tb-lam[data-paleta="ciruela"] {
-  --lam-p1: var(--pulso-lamina-ciruela-principal);
-  --lam-p2: var(--pulso-lamina-ciruela-secundario);
-  --lam-pc: var(--pulso-lamina-ciruela-claro);
+.tb-lam[data-paleta="pizarra"] {
+  --lam-p1: var(--pulso-lamina-pizarra-principal);
+  --lam-p2: var(--pulso-lamina-pizarra-secundario);
+  --lam-pc: var(--pulso-lamina-pizarra-claro);
 }
-.tb-lam[data-paleta="ocre"] {
-  --lam-p1: var(--pulso-lamina-ocre-principal);
-  --lam-p2: var(--pulso-lamina-ocre-secundario);
-  --lam-pc: var(--pulso-lamina-ocre-claro);
+.tb-lam[data-paleta="sepia"] {
+  --lam-p1: var(--pulso-lamina-sepia-principal);
+  --lam-p2: var(--pulso-lamina-sepia-secundario);
+  --lam-pc: var(--pulso-lamina-sepia-claro);
 }
 .tb-lam[data-paleta="grafito"] {
   --lam-p1: var(--pulso-lamina-grafito-principal);
@@ -236,7 +236,7 @@
   --tb-pista: color-mix(in srgb, var(--pulso-lamina-contraste-tinta) 12%, var(--pulso-lamina-contraste-fondo));
 }
 .tb-lam[data-estilo="contraste"]:not([data-paleta]) {
-  --lam-pc: var(--pulso-lamina-ocre-claro);
+  --lam-pc: var(--pulso-lamina-sepia-claro);
 }
 .tb-lam[data-estilo="contraste"] :is(.tb-esc-pie, .tb-lam-pie) {
   border-top: calc(2 * var(--lam-u)) solid var(--lam-linea);
@@ -261,6 +261,19 @@
   font-size: calc(52 * var(--lam-u));
 }
 /* La cifra de la portada en el coral del informe; con otra paleta, en blanco (un secundario oscuro no se lee a sangre). */
-.tb-lam[data-estilo="informe"]:is(:not([data-paleta]), [data-paleta="marino"]) :is(.tb-lam-portada-cifra b, .tb-lam-sep-num) {
+.tb-lam[data-estilo="informe"]:is(:not([data-paleta]), [data-paleta="informe"]) :is(.tb-lam-portada-cifra b, .tb-lam-sep-num) {
   color: color-mix(in oklab, var(--lam-p2) 55%, var(--pulso-tablero-superficie));
+}
+
+/* La ficha del cierre a sangre vuelve al papel: sobre el principal, su letra y sus filetes no se leían. */
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"])[data-maqueta="cierre"] .tb-lam-slot.is-ficha {
+  --lam-fondo: var(--pulso-tablero-superficie);
+  --lam-tinta: var(--pulso-tablero-texto);
+  --lam-suave: var(--pulso-tablero-texto-suave);
+  --lam-tenue: var(--pulso-tablero-texto-tenue);
+  --lam-linea: var(--pulso-tablero-borde);
+  color: var(--lam-tinta);
+}
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"])[data-maqueta="cierre"] .tb-lam-slot.is-ficha > .tb-lam-bloque > .tb-bloque {
+  background: var(--pulso-tablero-superficie);
 }

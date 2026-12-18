@@ -1,0 +1,433 @@
+/* Formas de la portada, el separador y el cierre (`maquetas/aperturas.tsx`, `modelo/formasDeRecorrido.ts`). Medidas
+ * en múltiplos de --lam-u sobre la lámina de 1280 x 720, como `laminas.css`. Solo variables de la lámina: el estilo
+ * y la paleta pintan cada forma. El panel de color invierte la lámina (fondo en el acento, letra en el fondo), así
+ * que sobre una portada a sangre queda claro y sobre una clara, del color de la paleta. */
+
+.tb-lam-ap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tb-lam-ap-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--lam-u));
+}
+
+.tb-lam-ap-panel {
+  --lam-tinta: var(--lam-fondo);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(64 * var(--lam-u)) calc(48 * var(--lam-u)) calc(56 * var(--lam-u)) calc(64 * var(--lam-u));
+  background: var(--lam-acento);
+  color: var(--lam-fondo);
+}
+
+.tb-lam-ap-panel .tb-lam-marca {
+  background: var(--lam-fondo);
+}
+
+.tb-lam-ap-panel .tb-lam-ceja {
+  color: var(--lam-fondo);
+}
+
+.tb-lam-ap-cifra {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--lam-u));
+}
+
+.tb-lam-ap-cifra b {
+  font-size: calc(112 * var(--lam-u));
+  line-height: 1;
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tb-lam-ap-cifra span {
+  font-size: calc(22 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tb-lam-ap-num {
+  font-size: calc(200 * var(--lam-u));
+  line-height: 0.9;
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--lam-acento);
+}
+
+.tb-lam-datos.is-fila {
+  flex-wrap: nowrap;
+}
+
+/* Índice de secciones: la portada lo lista, el separador marca la suya y el cierre lo repasa. */
+.tb-lam-indice {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tb-lam-indice li {
+  display: grid;
+  grid-template-columns: calc(52 * var(--lam-u)) minmax(0, 1fr);
+  align-items: baseline;
+  padding: calc(14 * var(--lam-u)) 0;
+  border-top: 1px solid var(--lam-linea);
+  font-size: calc(21 * var(--lam-u));
+  line-height: 1.3;
+  color: var(--lam-suave);
+}
+
+.tb-lam-indice li:last-child {
+  border-bottom: 1px solid var(--lam-linea);
+}
+
+.tb-lam-indice b {
+  font-weight: var(--pulso-weight-heavy);
+  color: var(--lam-acento);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-lam-indice.is-sep li {
+  color: var(--lam-tenue);
+}
+
+.tb-lam-indice.is-sep li[aria-current] {
+  color: var(--lam-tinta);
+  font-weight: var(--pulso-weight-semibold);
+  font-size: calc(24 * var(--lam-u));
+}
+
+.tb-lam-indice.is-sep li:not([aria-current]) b {
+  color: var(--lam-tenue);
+}
+
+.tb-lam-indice.is-cierre li {
+  padding: calc(8 * var(--lam-u)) 0;
+  font-size: calc(17 * var(--lam-u));
+}
+
+/* --- Portada ----------------------------------------------------------------------------- */
+
+.tb-lam-ap.is-portada[data-forma-de="centrada"] {
+  align-items: center;
+  justify-content: center;
+  gap: calc(22 * var(--lam-u));
+  padding: calc(64 * var(--lam-u)) calc(120 * var(--lam-u));
+  text-align: center;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-titular.is-portada {
+  max-width: 20ch;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-datos {
+  justify-content: center;
+  margin-top: calc(12 * var(--lam-u));
+  padding: calc(22 * var(--lam-u)) calc(40 * var(--lam-u)) 0;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-datos div {
+  align-items: center;
+}
+
+.tb-lam-ap.is-portada[data-forma-de="bloque"],
+.tb-lam-ap.is-sep[data-forma-de="bloque"] {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+}
+
+.tb-lam-ap[data-forma-de="bloque"] > .tb-lam-ap-txt {
+  justify-content: center;
+  padding: calc(64 * var(--lam-u)) calc(80 * var(--lam-u)) calc(56 * var(--lam-u)) calc(64 * var(--lam-u));
+}
+
+.tb-lam-ap.is-portada[data-forma-de="indice"] {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: calc(56 * var(--lam-u));
+  padding: calc(72 * var(--lam-u)) calc(80 * var(--lam-u)) calc(64 * var(--lam-u));
+}
+
+.tb-lam-ap[data-forma-de="indice"] > .tb-lam-ap-txt {
+  justify-content: center;
+}
+
+.tb-lam-ap-lado {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(18 * var(--lam-u));
+}
+
+.tb-lam-ap.is-portada[data-forma-de="cifras"] {
+  justify-content: space-between;
+  padding: calc(72 * var(--lam-u)) calc(80 * var(--lam-u)) calc(64 * var(--lam-u));
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="cifras"] .tb-lam-titular.is-portada {
+  max-width: 22ch;
+  font-size: calc(54 * var(--lam-u));
+}
+
+.tb-lam-casillas {
+  margin: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(28 * var(--lam-u));
+}
+
+.tb-lam-casillas div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--lam-u));
+  padding-top: calc(18 * var(--lam-u));
+  border-top: calc(5 * var(--lam-u)) solid var(--lam-acento);
+}
+
+.tb-lam-casillas dd {
+  margin: 0;
+  font-size: calc(30 * var(--lam-u));
+  line-height: 1.15;
+  font-weight: var(--pulso-weight-heavy);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-lam-casillas div:first-child dd {
+  font-size: calc(64 * var(--lam-u));
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--lam-acento);
+}
+
+.tb-lam-casillas dt {
+  font-size: calc(15 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--lam-tenue);
+}
+
+.tb-lam-ap.is-portada[data-forma-de="revista"] {
+  justify-content: space-between;
+  /* La franja queda bajo el logo de arriba, no a su lado. */
+  padding: calc(96 * var(--lam-u)) calc(80 * var(--lam-u)) calc(64 * var(--lam-u));
+}
+
+.tb-lam-ap-franja {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(32 * var(--lam-u));
+  padding-bottom: calc(18 * var(--lam-u));
+  border-bottom: calc(2 * var(--lam-u)) solid var(--lam-tinta);
+}
+
+.tb-lam-ap-casos {
+  font-size: calc(18 * var(--lam-u));
+  font-weight: var(--pulso-weight-heavy);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="revista"] .tb-lam-titular.is-portada {
+  max-width: 17ch;
+  font-size: calc(86 * var(--lam-u));
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-datos {
+  margin-top: calc(8 * var(--lam-u));
+}
+
+/* --- Separador --------------------------------------------------------------------------- */
+
+.tb-lam-ap.is-sep {
+  padding-bottom: calc(18 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="centrada"] {
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--lam-u));
+  padding-inline: calc(120 * var(--lam-u));
+  text-align: center;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-ap-num {
+  font-size: calc(120 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="centrada"] > .tb-lam-ap-txt {
+  align-items: center;
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-sep-lista {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-inline: calc(48 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="bloque"] {
+  padding-bottom: 0;
+}
+
+.tb-lam-ap[data-forma-de="bloque"] .tb-lam-ap-num {
+  color: var(--lam-fondo);
+  font-size: calc(230 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="bloque"] .tb-lam-sep-lista {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tb-lam-ap.is-sep[data-forma-de="indice"] {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  align-items: center;
+  gap: calc(64 * var(--lam-u));
+  padding: calc(56 * var(--lam-u)) calc(80 * var(--lam-u)) calc(18 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="cifras"] {
+  justify-content: space-between;
+  padding: calc(56 * var(--lam-u)) calc(80 * var(--lam-u)) calc(18 * var(--lam-u));
+}
+
+.tb-lam-avance {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(10 * var(--lam-u));
+}
+
+.tb-lam-avance li {
+  padding-top: calc(12 * var(--lam-u));
+  border-top: calc(6 * var(--lam-u)) solid var(--lam-linea);
+  font-size: calc(16 * var(--lam-u));
+  color: var(--lam-tenue);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-lam-avance li[data-estado] {
+  border-top-color: var(--lam-acento);
+}
+
+.tb-lam-avance li[data-estado="actual"] {
+  color: var(--lam-tinta);
+}
+
+.tb-lam-ap[data-forma-de="cifras"] .tb-lam-ap-num {
+  font-size: calc(96 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="revista"] {
+  justify-content: flex-end;
+  padding: calc(40 * var(--lam-u)) calc(80 * var(--lam-u)) calc(18 * var(--lam-u));
+}
+
+/* El número de fondo, solo el contorno: no compite con el titular que tiene encima. */
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-ap-num {
+  position: absolute;
+  right: calc(72 * var(--lam-u));
+  top: calc(84 * var(--lam-u));
+  font-size: calc(360 * var(--lam-u));
+  color: transparent;
+  -webkit-text-stroke: calc(3 * var(--lam-u)) var(--lam-acento);
+  opacity: 0.8;
+}
+
+.tb-lam-ap.is-sep[data-forma-de="revista"] > .tb-lam-ap-txt {
+  position: relative;
+}
+
+.tb-lam-ap[data-forma-de="revista"] .tb-lam-ceja {
+  padding-bottom: calc(12 * var(--lam-u));
+  border-bottom: calc(2 * var(--lam-u)) solid var(--lam-tinta);
+  align-self: flex-start;
+}
+
+.tb-lam .tb-lam-ap[data-forma-de="revista"] .tb-lam-titular.is-sep {
+  font-size: calc(84 * var(--lam-u));
+  line-height: 1;
+}
+
+/* --- Cierre ------------------------------------------------------------------------------ */
+
+.tb-lam-cierre[data-forma-de="centrada"],
+.tb-lam-cierre[data-forma-de="revista"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(28 * var(--lam-u));
+  padding-top: calc(48 * var(--lam-u));
+}
+
+.tb-lam-cierre[data-forma-de="centrada"] > .tb-lam-cierre-txt {
+  align-items: center;
+  text-align: center;
+}
+
+.tb-lam-cierre[data-forma-de="centrada"] > .tb-lam-slot.is-ficha {
+  justify-self: center;
+  width: min(100%, calc(860 * var(--lam-u)));
+}
+
+.tb-lam-cierre[data-forma-de="revista"] > .tb-lam-cierre-txt {
+  padding-bottom: calc(18 * var(--lam-u));
+  border-bottom: calc(2 * var(--lam-u)) solid var(--lam-tinta);
+}
+
+.tb-lam .tb-lam-cierre[data-forma-de="revista"] .tb-lam-titular.is-cierre {
+  font-size: calc(72 * var(--lam-u));
+}
+
+.tb-lam-cierre[data-forma-de="revista"] > .tb-lam-slot.is-ficha {
+  align-self: start;
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  align-items: stretch;
+  padding: 0 calc(80 * var(--lam-u)) 0 0;
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] > .tb-lam-cierre-txt {
+  --lam-tinta: var(--lam-fondo);
+  justify-content: center;
+  padding: calc(64 * var(--lam-u)) calc(48 * var(--lam-u)) calc(56 * var(--lam-u)) calc(64 * var(--lam-u));
+  background: var(--lam-acento);
+  color: var(--lam-fondo);
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] > .tb-lam-cierre-txt .tb-lam-marca {
+  background: var(--lam-fondo);
+}
+
+.tb-lam-cierre[data-forma-de="bloque"] > .tb-lam-cierre-txt .tb-lam-apoyo {
+  color: var(--lam-fondo);
+}
+
+.tb-lam-cierre[data-forma-de="cifras"] .tb-lam-ap-cifra {
+  margin-top: calc(12 * var(--lam-u));
+  color: var(--lam-acento);
+}
+
+.tb-lam-cierre[data-forma-de="cifras"] .tb-lam-ap-cifra span {
+  color: var(--lam-suave);
+}

@@ -5,10 +5,14 @@
  * Metodología. Sin pie: la portada no se numera.
  */
 
+import { formaDe } from "../../modelo/formasDeRecorrido";
 import { formatoEntero } from "../../modelo/formato";
+import { PortadaConForma } from "./aperturas";
 import { Apoyo, Marca, titularDibujado, type MaquetaProps } from "./comun";
 
 export function Portada(p: MaquetaProps) {
+  const forma = formaDe(p.recorrido);
+  if (forma !== "clasica") return <PortadaConForma p={p} forma={forma} />;
   const titular = titularDibujado(p.paso, p.tablero, p.recorrido);
   const nombre = p.recorrido.nombre.trim();
   // Si el titular es el nombre del recorrido (no hay otro), el nombre no se repite encima como ceja.

@@ -303,9 +303,9 @@ test_that("un paso de recorrido apunta a una página, un bloque y un ítem que e
 
 test_that("el estilo y la paleta del recorrido salen de su catálogo y la paleta de partida no se escribe", {
   rec <- function(...) list(c(list(id = "r1", nombre = "Gerencia", pasos = list(.tm_paso("s1"))), list(...)))
-  t <- .tablero_normalizar(.tm_documento(recorridos = rec(estilo = "informe", paleta = "bosque")))
+  t <- .tablero_normalizar(.tm_documento(recorridos = rec(estilo = "informe", paleta = "vino")))
   expect_identical(t$recorridos[[1]]$estilo, "informe")
-  expect_identical(t$recorridos[[1]]$paleta, "bosque")
+  expect_identical(t$recorridos[[1]]$paleta, "vino")
   expect_identical(names(t$recorridos[[1]])[1:5], c("id", "nombre", "estilo", "paleta", "patron"))
   expect_identical(.tablero_normalizar(t), t)
 
@@ -316,6 +316,19 @@ test_that("el estilo y la paleta del recorrido salen de su catálogo y la paleta
   }
   expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(paleta = "fucsia")))), "E_TABLERO_INVALIDO")
   expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(estilo = "revista")))), "E_TABLERO_INVALIDO")
+})
+
+test_that("la forma del recorrido sale de su catálogo y la clásica no se escribe", {
+  rec <- function(...) list(c(list(id = "r1", nombre = "Gerencia", pasos = list(.tm_paso("s1"))), list(...)))
+  t <- .tablero_normalizar(.tm_documento(recorridos = rec(paleta = "vino", forma = "revista")))
+  expect_identical(t$recorridos[[1]]$forma, "revista")
+  expect_identical(names(t$recorridos[[1]])[1:6], c("id", "nombre", "estilo", "paleta", "forma", "patron"))
+  expect_identical(.tablero_normalizar(t), t)
+  expect_false("forma" %in% names(.tablero_normalizar(.tm_documento(recorridos = rec(forma = "clasica")))$recorridos[[1]]))
+  for (f in TABLERO_FORMAS_RECORRIDO) {
+    expect_identical(.tablero_normalizar(.tm_documento(recorridos = rec(forma = f)))$recorridos[[1]]$forma %||% "clasica", f)
+  }
+  expect_identical(.tm_codigo(.tablero_normalizar(.tm_documento(recorridos = rec(forma = "espiral")))), "E_TABLERO_INVALIDO")
 })
 
 test_that("las agrupaciones son por código, con ids únicos y sin un código en dos grupos", {
