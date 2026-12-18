@@ -521,6 +521,14 @@ span.tablero-insp-enlace-nombre {
   color: var(--pulso-text-muted);
 }
 
+/* El hueco bajo un bloque más bajo que su vecino: la causa y el botón que lo alarga. */
+.tablero-insp-hueco {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+}
+
 /* Un número corto con su rótulo a la izquierda: el campo no ocupa más de lo que mide su cifra. */
 .pulso-field.tablero-insp-campo-en-linea {
   justify-content: space-between;

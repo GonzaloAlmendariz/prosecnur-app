@@ -172,3 +172,12 @@ test_that("Panorama lleva el nombre del estudio y titula cada bloque con el enun
     expect_identical(b$aspecto$titulo, as.character(sv$label[match(v, sv$name)]), info = v)   # tal cual, sin recortar
   }
 })
+
+test_that("empacar iguala el alto de cada fila: ningún bloque deja un espacio en blanco debajo", {
+  b <- function(id, ancho, alto) list(id = id, posicion = list(ancho = ancho, alto = alto))
+  out <- .tablero_plantilla_empacar(list(b("a", 4L, 5L), b("b", 4L, 8L), b("c", 4L, 4L), b("d", 6L, 4L), b("e", 6L, 6L)))
+  pos <- lapply(out, `[[`, "posicion")
+  expect_equal(vapply(pos, `[[`, 1L, "alto"), c(8L, 8L, 8L, 6L, 6L))
+  expect_equal(vapply(pos, `[[`, 1L, "fila"), c(0L, 0L, 0L, 8L, 8L))
+  expect_equal(vapply(pos, `[[`, 1L, "col"), c(0L, 4L, 8L, 0L, 6L))
+})

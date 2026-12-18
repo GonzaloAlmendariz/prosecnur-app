@@ -87,6 +87,19 @@ describe("buenas prácticas del tablero", () => {
     expect(r[0].bloqueId).toBe(segundo.id);
   });
 
+  it("un bloque más bajo que el de al lado deja un hueco: lo señala con el alto que lo cierra", () => {
+    const en = (b: Bloque, col: number, fila: number, ancho: number, alto: number): Bloque => ({ ...b, posicion: { col, fila, ancho, alto } });
+    const mapa = en(bloque("mapa_cobertura", { titulo: "Región" }), 7, 0, 5, 9);
+    const t = tablero([pagina("Satisfacción", [en(bloque("escala"), 0, 0, 7, 6), mapa, en(bloque("lineas"), 0, 6, 7, 6), en(ficha(), 0, 12, 12, 4)])]);
+    const h = revisarBuenasPracticas(t, ctx).filter((p) => p.regla === "hueco");
+    expect(h).toHaveLength(1);
+    expect(h[0]).toMatchObject({ nivel: "consejo", paginaId: "p-Satisfacción", bloqueId: mapa.id });
+    expect(h[0].texto).toBe('"Región" es más bajo que el bloque de al lado y deja un espacio en blanco debajo. En Posición y tamaño se alarga a 12 filas.');
+    // Con el alto que lo cierra, ya no hay sugerencia.
+    const cerrado = tablero([pagina("Satisfacción", t.paginas[0].bloques.map((b) => (b.id === mapa.id ? en(b, 7, 0, 5, 12) : b)))]);
+    expect(reglas(cerrado)).not.toContain("hueco");
+  });
+
   it("sin ficha técnica y con más de 6 filtros del lector: sugerencias del tablero entero, primero", () => {
     const t = tablero([pagina("Resumen", [bloque("cifra")])], { cortes: { ...tableroVacio().cortes, variables: ["a", "b", "c", "d", "e", "f", "g"] } });
     const s = revisarBuenasPracticas(t, ctx);

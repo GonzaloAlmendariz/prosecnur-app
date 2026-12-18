@@ -3,7 +3,8 @@
  * (`modelo/buenasPracticasTablero.ts`), las mismas que Publicación lista. La ayuda dice la siguiente entera; cada clic abre su
  * página, elige el bloque, lo centra y late una vez. Las del tablero entero (ficha técnica, filtros) y las de una
  * página sin bloque señalado no tienen bloque al que llevar: se cuentan, y si no queda ninguna con bloque el clic abre
- * Publicación, Paquete, donde se leen todas. Sin sugerencias no se dibuja.
+ * Publicación, Paquete, donde se leen todas. Sin sugerencias no se dibuja. La de un hueco abre además el inspector en
+ * Formato, donde está el botón que alarga el bloque.
  */
 
 import { useMemo } from "react";
@@ -15,6 +16,7 @@ import { revisarBuenasPracticas, textoDeSugerencias } from "../../modelo/buenasP
 import type { Bloque, Pagina, Tablero } from "../../modelo/tipos";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { pedirLlegada } from "../guion/llegadaAlBloque";
+import { abrirPestanaDelInspector } from "../inspector/usePestanaDelInspector";
 import { siguientePractica } from "./siguientePractica";
 import "./practicas.css";
 
@@ -38,6 +40,8 @@ export function BotonPracticas({ tablero, pagina, titulo, onPagina }: { tablero:
     if (siguiente.paginaId !== pagina.id) useSeleccionStore.getState().recordarPagina(siguiente.paginaId);
     useSeleccionStore.getState().seleccionar(siguiente.bloqueId);
     pedirLlegada(siguiente.bloqueId);
+    // El hueco se arregla en Formato, Posición y tamaño: el inspector se abre ahí.
+    if (siguiente.regla === "hueco") abrirPestanaDelInspector("formato");
     if (siguiente.paginaId !== pagina.id) onPagina?.(siguiente.paginaId);
   };
   return (
