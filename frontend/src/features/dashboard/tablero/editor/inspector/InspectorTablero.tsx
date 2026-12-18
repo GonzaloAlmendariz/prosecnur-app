@@ -7,7 +7,7 @@
 
 import { Database, LayoutDashboard } from "../../../../../vendor/lucide-react";
 import { useBasesDelEstudio } from "../../estado/useBases";
-import { ELABORADO_POR_DE_PARTIDA } from "../../modelo/creditosDelTablero";
+import { ELABORADO_POR_DE_PARTIDA } from "../../modelo/creditosDeRecorrido";
 import { formatoCasos } from "../../modelo/formato";
 import type { FuenteDelTablero, Pagina, Tablero } from "../../modelo/tipos";
 import { elaborarTablero, encargarTablero, subtitularTablero, titularTablero } from "./accionesInspector";

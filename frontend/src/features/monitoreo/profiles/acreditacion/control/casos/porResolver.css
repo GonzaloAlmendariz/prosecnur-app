@@ -372,6 +372,10 @@
   background: color-mix(in srgb, var(--pulso-button-accent) 88%, var(--pulso-text));
 }
 
+.acr-av-boton.is-primario:active:not(:disabled) {
+  background: color-mix(in srgb, var(--pulso-button-accent) 78%, var(--pulso-text));
+}
+
 .acr-av-boton:disabled {
   cursor: not-allowed;
   opacity: 0.55;

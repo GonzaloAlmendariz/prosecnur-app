@@ -214,6 +214,8 @@ arquitectura canónica.
   margen único de la app, Home, un nombre por módulo y lo derivado a cada módulo, con cómo se midió.
 - [Checklist de tipografía, tablas, bordes y diálogos](qa/checklist-tipografia-tablas-bordes-2026-12-09.md):
   roles de texto, radios de token, contraste, zonas de clic y diálogos del kit, con la medición antes y después.
+- [Checklist de elegancia de botones y controles](qa/checklist-elegancia-controles-2026-12-18.md):
+  controles planos, deshabilitado que se distingue, foco en el tono del módulo y presión, con la medición antes y después.
 - [Checklist de los distritos rurales, fase 1](qa/checklist-distritos-rurales-fase1-2026-12-03.md):
   la cartografía de distritos fuera de las ciudades del atlas y lo que falta.
 - [Checklist de la muestra rural, fase 2](qa/checklist-muestra-rural-fase2-2026-12-09.md):

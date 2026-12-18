@@ -56,7 +56,7 @@ import { fijarLaBase } from "./lector/publicado/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
 import { useEstudioDeclarado } from "../../estudio/useEstudioDeclarado";
-import { ELABORADO_POR_DE_PARTIDA } from "./modelo/creditosDelTablero";
+import { ELABORADO_POR_DE_PARTIDA } from "./modelo/creditosDeRecorrido";
 import { ConExtremoDePestanas } from "./envoltura/ExtremoDePestanas";
 import type { Filtro, Tablero } from "./modelo/tipos";
 import { rotuloCorto } from "./modelo/rotulos";

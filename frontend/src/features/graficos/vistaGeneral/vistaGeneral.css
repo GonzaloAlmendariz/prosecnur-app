@@ -761,7 +761,7 @@
 .pulso-f6-vg-resumen {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2); /* chips con borde propio: a 4 px se leían pegados */
 }
 
 .pulso-f6-vg-rs,

@@ -84,8 +84,15 @@
   min-height: 0;
 }
 
+/* Entra subiendo 8 px desde su origen con el resorte suave (sólo el transform); la opacidad, en su curva. */
 .pulso-dialog[data-state="open"] {
-  animation: pulso-dialog-in var(--motion-dur-base) var(--motion-ease-out);
+  animation:
+    pulso-dialog-aparece var(--motion-dur-base) var(--motion-ease-out),
+    pulso-dialog-in var(--motion-dur-panel) var(--motion-ease-resorte-suave, var(--motion-ease-out));
+}
+
+@keyframes pulso-dialog-aparece {
+  from { opacity: 0; }
 }
 
 .pulso-dialog[data-state="closed"] {
@@ -93,13 +100,13 @@
 }
 
 @keyframes pulso-dialog-in {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: none; }
+  from { transform: translateY(8px) scale(0.97); }
+  to { transform: none; }
 }
 
 @keyframes pulso-dialog-out {
   from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: scale(0.96); }
+  to { opacity: 0; transform: translateY(4px) scale(0.98); }
 }
 
 /* ---------- Sideover: 360 / 480 / 720 px a la derecha ----------
@@ -159,8 +166,9 @@
   animation: pulso-overlay-out var(--motion-dur-fast) var(--motion-ease-out);
 }
 
+/* El velo llega oscureciendo y desenfocando a la vez: el fondo se aleja en vez de apagarse de golpe. */
 @keyframes pulso-overlay-in {
-  from { opacity: 0; }
+  from { opacity: 0; backdrop-filter: blur(0) saturate(1); }
   to { opacity: 1; }
 }
 

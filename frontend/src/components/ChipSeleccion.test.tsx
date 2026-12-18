@@ -85,9 +85,9 @@ describe("ChipSeleccion", () => {
     expect(activo).toContain("var(--module-accent-border");
     expect(activo).toContain("var(--module-accent-soft");
     const off = bloque(".pulso-chip-seleccion.is-deshabilitado");
-    expect(off).toContain("background: var(--pulso-surface-3);");
-    expect(off).toContain("color: var(--pulso-text-faint);");
-    expect(off).toContain("border-color: var(--pulso-border);");
+    expect(off).toContain("background: var(--pulso-control-disabled-bg);");
+    expect(off).toContain("color: var(--pulso-control-disabled-fg);");
+    expect(off).toContain("border-color: var(--pulso-control-disabled-border);");
     expect(bloque(".pulso-chip-seleccion .pulso-chip-seleccion__alternar:disabled")).toContain("opacity: 1;");
     expect(bloque(".pulso-chip-seleccion .pulso-chip-seleccion__alternar:focus-visible")).toContain("outline: var(--mov-foco);");
     expect(bloque(".pulso-button.pulso-button--icon.pulso-button--quiet.pulso-chip-seleccion__quitar")).toContain(

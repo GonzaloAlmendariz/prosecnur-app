@@ -89,7 +89,9 @@ const SIN_CLASE = LISTA.filter((c) => c.includes(" "));
 describe("base de los botones propios del tablero", () => {
   it("la regla global trae lo que la base anula", () => {
     const tema = readFileSync(path.resolve(TABLERO, "../../../app/theme.css"), "utf8");
-    expect(tema).toMatch(/\nbutton\s*\{[^}]*linear-gradient[^}]*white-space:\s*nowrap[^}]*box-shadow/);
+    // Desde el 18 dic 2026 la regla global es plana (sin degradado), pero sigue poniendo fondo, borde, una sola línea y
+    // sombra: la base del tablero los sigue anulando.
+    expect(tema).toMatch(/\nbutton\s*\{[^}]*background:[^}]*white-space:\s*nowrap[^}]*box-shadow/);
     // El hover global ya no eleva el botón (subirlo 1 px lo sacaba de debajo del puntero y parpadeaba).
     expect(tema.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/button:where\(:hover[^{]*\{\s*transform:\s*translateY/);
   });
