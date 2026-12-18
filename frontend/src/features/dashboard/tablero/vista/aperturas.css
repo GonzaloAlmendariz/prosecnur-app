@@ -46,7 +46,7 @@
 .tb-lam-ap-cifra b {
   font-size: calc(112 * var(--lam-u));
   line-height: 1;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-medium);
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -60,7 +60,7 @@
 .tb-lam-ap-num {
   font-size: calc(200 * var(--lam-u));
   line-height: 0.9;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-medium);
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
   color: var(--lam-acento);
@@ -197,19 +197,20 @@
   flex-direction: column;
   gap: calc(8 * var(--lam-u));
   padding-top: calc(18 * var(--lam-u));
-  border-top: calc(5 * var(--lam-u)) solid var(--lam-acento);
+  border-top: calc(2 * var(--lam-u)) solid var(--lam-acento);
 }
 
 .tb-lam-casillas dd {
   margin: 0;
-  font-size: calc(30 * var(--lam-u));
-  line-height: 1.15;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: calc(28 * var(--lam-u));
+  line-height: 1.2;
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
 .tb-lam-casillas div:first-child dd {
-  font-size: calc(64 * var(--lam-u));
+  font-size: calc(72 * var(--lam-u));
+  font-weight: var(--pulso-weight-medium);
   line-height: 1;
   letter-spacing: -0.04em;
   color: var(--lam-acento);
@@ -233,7 +234,7 @@
   justify-content: space-between;
   gap: calc(32 * var(--lam-u));
   padding-bottom: calc(18 * var(--lam-u));
-  border-bottom: calc(2 * var(--lam-u)) solid var(--lam-tinta);
+  border-bottom: 1px solid var(--lam-tinta);
 }
 
 .tb-lam .tb-lam-ap[data-forma-de="revista"] .tb-lam-titular.is-portada {
@@ -313,7 +314,7 @@
 
 .tb-lam-avance li {
   padding-top: calc(12 * var(--lam-u));
-  border-top: calc(6 * var(--lam-u)) solid var(--lam-linea);
+  border-top: calc(3 * var(--lam-u)) solid var(--lam-linea);
   font-size: calc(16 * var(--lam-u));
   color: var(--lam-tenue);
   font-variant-numeric: tabular-nums;
@@ -343,7 +344,7 @@
   top: calc(84 * var(--lam-u));
   font-size: calc(360 * var(--lam-u));
   color: transparent;
-  -webkit-text-stroke: calc(3 * var(--lam-u)) var(--lam-acento);
+  -webkit-text-stroke: calc(2 * var(--lam-u)) var(--lam-acento);
   opacity: 0.8;
 }
 
@@ -353,7 +354,7 @@
 
 .tb-lam-ap[data-forma-de="revista"] .tb-lam-ceja {
   padding-bottom: calc(12 * var(--lam-u));
-  border-bottom: calc(2 * var(--lam-u)) solid var(--lam-tinta);
+  border-bottom: 1px solid var(--lam-tinta);
   align-self: flex-start;
 }
 
@@ -384,7 +385,7 @@
 
 .tb-lam-cierre[data-forma-de="revista"] > .tb-lam-cierre-txt {
   padding-bottom: calc(18 * var(--lam-u));
-  border-bottom: calc(2 * var(--lam-u)) solid var(--lam-tinta);
+  border-bottom: 1px solid var(--lam-tinta);
 }
 
 .tb-lam .tb-lam-cierre[data-forma-de="revista"] .tb-lam-titular.is-cierre {
@@ -515,16 +516,22 @@
 /* --- Logos del estudio en la portada y el cierre ----------------------------------------- */
 
 .tb-lam-logos {
+  align-self: flex-start;
   display: flex;
   align-items: center;
-  gap: calc(32 * var(--lam-u));
-  min-height: calc(48 * var(--lam-u));
+  gap: calc(36 * var(--lam-u));
+  min-height: calc(40 * var(--lam-u));
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-logos,
+.tb-lam-cierre[data-forma-de="centrada"] .tb-lam-logos {
+  align-self: center;
 }
 
 .tb-lam-logos img {
   display: block;
-  max-height: calc(56 * var(--lam-u));
-  max-width: calc(220 * var(--lam-u));
+  max-height: calc(44 * var(--lam-u));
+  max-width: calc(190 * var(--lam-u));
   object-fit: contain;
 }
 
@@ -664,11 +671,10 @@
   font-size: calc(24 * var(--lam-u));
 }
 
-/* Sobre un fondo de color o oscuro, los logos van en una placa clara: un logo oscuro no se lee sobre el principal. */
-.tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos:not(.is-lugar), .tb-lam-logo:not(.is-lugar)),
-.tb-lam[data-tb-tema="oscuro"] .tb-lam-logos:not(.is-lugar),
-.tb-lam .tb-lam-ap-panel .tb-lam-logos:not(.is-lugar) {
-  padding: calc(10 * var(--lam-u)) calc(16 * var(--lam-u));
-  border-radius: calc(6 * var(--lam-u));
-  background: var(--pulso-tablero-superficie);
+/* Sobre un fondo de color u oscuro, los logos van en negativo (en blanco), como la versión de un logo para fondos
+   oscuros: una placa blanca cortaba la lámina en franjas. */
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos, .tb-lam-logo) img,
+.tb-lam[data-tb-tema="oscuro"] .tb-lam-logos img,
+.tb-lam .tb-lam-ap-panel .tb-lam-logos img {
+  filter: brightness(0) invert(1);
 }
