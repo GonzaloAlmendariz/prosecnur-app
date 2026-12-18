@@ -79,6 +79,15 @@
   color: var(--pulso-fmt-banda-tinta);
 }
 
+/* Logos: se suben para fondo claro. Sobre la banda del claro van en una placa con la tinta de la banda, como en el
+   tema oscuro (`tema.css`), que ya pone la suya también en Noche. */
+[data-tb-tema="claro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"]) .tb-env-logos img {
+  box-sizing: border-box;
+  padding: var(--pulso-space-1) var(--pulso-space-2);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-fmt-banda-tinta);
+}
+
 /* La barra de filtros del lector (`vista/BarraFiltros.tsx`) ya toma fondo y filete del formato por `--tb-*`; el
    editorial le pone la línea fuerte de sus bloques. */
 [data-tb-formato="editorial"] .tb-filtros { border-bottom: 2px solid var(--tb-texto); }
