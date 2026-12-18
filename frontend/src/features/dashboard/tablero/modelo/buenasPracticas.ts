@@ -85,8 +85,8 @@ const DE_APERTURA: ReadonlySet<string> = new Set(["portada", "separador", "cierr
 const conDatos = (e: Escena): boolean => e.clase === null && e.encuadre.bloques.length > 0;
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-/** Lo que la escena tiene a la vista, para saber si repite la anterior. */
-const huella = (e: Escena): string => JSON.stringify([e.composicion, e.encuadre.bloques.map((b) => [b.bloque, b.lado, b.filtro, b.forma, b.item, b.tramo]), e.estado]);
+/** Lo que la escena tiene a la vista, para saber si repite la anterior: también la forma y los grupos de "Ver como". */
+const huella = (e: Escena): string => JSON.stringify([e.composicion, e.encuadre.bloques.map((b) => [b.bloque, b.lado, b.filtro, b.forma, b.item, b.tramo, b.comparar_forma ?? null, b.comparar_grupos ?? null]), e.estado]);
 
 function conEscena(t: Tablero, recorrido: string, paso: string, cambiar: (e: Escena) => Escena): Tablero {
   return editarEscena(t, recorrido, paso, cambiar).documento;

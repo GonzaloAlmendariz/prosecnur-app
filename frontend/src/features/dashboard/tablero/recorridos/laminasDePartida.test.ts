@@ -95,7 +95,10 @@ describe("recorridos listos", () => {
     const tres = { ...datos, seccion: (v: string) => (v.length % 3 === 0 ? "Uno" : v.length % 3 === 1 ? "Dos" : "Tres") };
     const s = recorridosListos(t, tres).find((l) => l.clave === "secciones")!;
     expect(s.pasos[1]).toMatchObject({ maqueta: "texto", titular: "Contenido" });
-    expect(s.pasos[1].puntos.length).toBeGreaterThanOrEqual(3);
+    // La lámina de texto muestra tres puntos: con más secciones, el contenido sigue en otra lámina y ninguna se pierde.
+    const contenido = s.pasos.filter((p) => p.maqueta === "texto" && p.titular === "Contenido");
+    expect(contenido.every((p) => p.puntos.length <= 3)).toBe(true);
+    expect(contenido.flatMap((p) => p.puntos)).toEqual(s.pasos.filter((p) => p.maqueta === "separador").map((p) => p.titular));
     const dos = { ...datos, seccion: () => "Única" };
     expect(recorridosListos(t, dos).find((l) => l.clave === "secciones")!.pasos[1].maqueta).toBe("separador");
   });
