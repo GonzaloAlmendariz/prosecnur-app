@@ -175,7 +175,9 @@ describe("formas del recorrido: láminas", () => {
     const con = cambiarCreditos(tt, "r1", { por_encargo_de: "  la Facultad  " });
     expect(con.recorridos[0].por_encargo_de).toBe("la Facultad");
     expect(tableroParaR(con).recorridos[0].por_encargo_de).toBe("la Facultad");
-    expect(cambiarCreditos(con, "r1", { por_encargo_de: "" }).recorridos[0].por_encargo_de).toBe("");
+    const oculto = cambiarCreditos(con, "r1", { por_encargo_de: "" });
+    expect(oculto.recorridos[0].por_encargo_de).toBe("");
+    expect(tableroParaR(oculto).recorridos[0].por_encargo_de).toBe("");
     expect("por_encargo_de" in cambiarCreditos(con, "r1", { por_encargo_de: null }).recorridos[0]).toBe(false);
     const crudo = JSON.parse(JSON.stringify(t)) as { recorridos: Record<string, unknown>[] };
     crudo.recorridos[0].elaborado_por = "Pulso";
