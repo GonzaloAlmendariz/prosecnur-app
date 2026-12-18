@@ -1,14 +1,14 @@
 /**
  * Créditos de la portada en el formato del recorrido (`PanelDelFormato`): quién elaboró el recorrido y por encargo de
  * quién (`Recorrido.elaborado_por`, `Recorrido.por_encargo_de`). Vacío, la portada dice "PULSO PUCP" y no lleva la
- * línea del encargo; si la Ficha del estudio declara el cliente, se ofrece para "Por encargo de".
+ * línea del encargo. Un recorrido nuevo nace con el cliente de la Ficha del estudio en "Por encargo de" (mismo criterio
+ * que el Dashboard); el campo lo muestra de ejemplo cuando está vacío.
  *
  * Se guarda al salir del campo o con Intro, no en cada tecla: así deshacer vuelve al texto anterior entero.
  */
 
 import { useEffect, useState } from "react";
 
-import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { useEstudioDeclarado } from "../../../estudio/useEstudioDeclarado";
@@ -44,16 +44,10 @@ function CampoDeCredito({ recorrido, clave, rotulo, partida }: { recorrido: Reco
 
 export function CreditosDelRecorrido({ recorrido }: { recorrido: Recorrido }) {
   const cliente = useEstudioDeclarado().estado?.planner.estudio.cliente.trim() ?? "";
-  const sinEncargo = !(recorrido.por_encargo_de ?? "").trim();
   return (
     <div className="tablero-rec-creditos">
       <CampoDeCredito recorrido={recorrido} clave="elaborado_por" rotulo="Elaborado por" partida={ELABORADO_POR_DE_PARTIDA} />
       <CampoDeCredito recorrido={recorrido} clave="por_encargo_de" rotulo="Por encargo de" partida={cliente || "Sin encargo"} />
-      {sinEncargo && cliente ? (
-        <PulsoButton variant="secondary" size="sm" onClick={() => creditosRecorrido(recorrido.id, { por_encargo_de: cliente })}>
-          {`Usar el cliente de la Ficha: ${cliente}`}
-        </PulsoButton>
-      ) : null}
     </div>
   );
 }
