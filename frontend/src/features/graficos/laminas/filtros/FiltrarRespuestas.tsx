@@ -22,7 +22,7 @@ import { usePlanStore } from "../../store";
 import VariablePicker from "../../VariablePicker";
 import { formatVarRef, parseVarRef, useVariables, type VarWithSource } from "../../useVariables";
 import { useNBaseFiltrada } from "../maqueta/useNBaseFiltrada";
-import { preguntaDeLamina } from "../modeloMaqueta";
+import { preguntaDelHueco } from "../modeloMaqueta";
 import { SelectorCategorias } from "../SelectorCategorias";
 import { useCategoriasGrafico } from "../useCategoriasGrafico";
 import {
@@ -43,8 +43,9 @@ export function FiltrarRespuestas({ slide, slot }: Props) {
   const [reglas, setReglas] = useState<ReglaFiltro[]>(() => (Array.isArray(guardadas) ? guardadas : []));
   const nFiltrada = useNBaseFiltrada(slide);
 
-  // La base del gráfico: los filtros se leen en las filas de esa base, así que sólo se ofrecen sus preguntas.
-  const pregunta = preguntaDeLamina(slide);
+  // La base del gráfico de este hueco: los filtros se leen en las filas de esa base, así que sólo se ofrecen sus
+  // preguntas. Se lee del hueco y no de la lámina, que con dos gráficos no tiene una sola pregunta.
+  const pregunta = preguntaDelHueco(slide, slot);
   const base = parseVarRef(pregunta).source ?? (scope === "consolidated" ? null : baseActiva);
 
   const varDe = (nombre: string): VarWithSource | undefined =>
