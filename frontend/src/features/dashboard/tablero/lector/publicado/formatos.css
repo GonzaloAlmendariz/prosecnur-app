@@ -60,6 +60,15 @@
 }
 [data-tb-tema="claro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"]) .tb-env-titulo { color: var(--pulso-fmt-banda); }
 
+/* En el tema oscuro el logo va en negativo (en blanco), sin la placa clara de `tema.css`, igual que en las láminas de
+   los recorridos (`vista/aperturas.css`): la placa se leía como un recuadro pegado. */
+[data-tb-tema="oscuro"] .tb-env-logos img {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  filter: brightness(0) invert(1);
+}
+
 /* La barra de filtros del lector (`vista/BarraFiltros.tsx`) ya toma fondo y filete del formato por `--tb-*`; el
    editorial le pone la línea fuerte de sus bloques. */
 [data-tb-formato="editorial"] .tb-filtros { border-bottom: 2px solid var(--tb-texto); }
