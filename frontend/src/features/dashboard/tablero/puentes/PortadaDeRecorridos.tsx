@@ -1,7 +1,7 @@
 /**
  * Portada de Recorridos (integración sin fusión, 2026-12-17; decisión de Gonzalo: "Sección propia dentro del
  * Dashboard"). Entrar a la sección abre esta lista de los recorridos del tablero en vez de dejar caer en el armado del
- * primero: cada tarjeta lleva su portada real, su duración, si se publica con el tablero y de qué páginas del tablero
+ * primero: cada tarjeta lleva su portada real, su duración y de qué páginas del tablero
  * toma sus bloques. La tarjeta entera abre el armado; "Presentar" abre la presentación desde la primera escena.
  *
  * La monta `SeccionRecorridos` dentro de su proveedor: las láminas se dibujan con las cifras del motor.
@@ -12,7 +12,7 @@ import { useMemo } from "react";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
-import { ArrowRight, FilePlus2, LayoutTemplate, Lock, Package, Play, Plus, Presentation } from "../../../../vendor/lucide-react";
+import { ArrowRight, FilePlus2, LayoutTemplate, Play, Plus, Presentation } from "../../../../vendor/lucide-react";
 import { escenasDelRecorrido } from "../escenas/entradas";
 import { Escenario } from "../escenas/Escenario";
 import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
@@ -79,10 +79,6 @@ function TarjetaDeRecorrido({ tablero, recorrido, alArmar, alPresentar }: { tabl
           {paginas.length ? `Del tablero: ${paginas.join(", ")}` : "Todavía no muestra páginas del tablero"}
         </span>
         <span className="tablero-portada-rec-acciones">
-          <span className="tablero-portada-rec-estado" data-publica={recorrido.publicar ? "si" : "no"}>
-            {recorrido.publicar ? <Package size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}
-            {recorrido.publicar ? "Se publica con el tablero" : "Solo para presentar"}
-          </span>
           <PulsoButton variant="secondary" size="sm" className={TARJETA_SECUNDARIA} disabled={!primera} onClick={alPresentar} aria-label={`Presentar ${nombre}`}>
             <Play size={15} aria-hidden="true" />
             Presentar

@@ -23,13 +23,13 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Check, FileCode2, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck } from "../../../../vendor/lucide-react";
 import type { FuenteDelTablero, ResumenDelPaquete, Tablero } from "../modelo/tipos";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
-import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDeLosRecorridos, textoDelArmado, textoDelPeso, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
+import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDelArmado, textoDelPeso, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
 import { PanelEfecto } from "./PanelEfecto";
 import { RecorridosAPublicar } from "./RecorridosAPublicar";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { KeyRound } from "../../../../vendor/lucide-react";
 import { TEXTO_SIN_CONEXION } from "./modeloEnlace";
-import { causaDelHtmlApagado, textoDelUmbral } from "./modeloHtml";
+import { causaDelHtmlApagado, htmlElegible, textoDelUmbral } from "./modeloHtml";
 import { usePublicacionStore } from "./usePublicacionStore";
 
 export type PestanaPaqueteProps = {
@@ -50,7 +50,6 @@ export type PestanaPaqueteProps = {
 /** Lo que viaja además de páginas y bloques. */
 function queMasViaja(r: ResumenDelPaquete): { id: string; texto: string; si: boolean }[] {
   return [
-    { id: "recorridos", texto: textoDeLosRecorridos(r), si: r.viaja.recorridos > 0 },
     { id: "imagenes", texto: r.viaja.imagenes ? `${plural(r.viaja.imagenes, "imagen", "imágenes")} del tablero` : "Sin imágenes", si: r.viaja.imagenes > 0 },
     { id: "geo", texto: r.viaja.geo ? "Contornos de los mapas" : "Sin mapas", si: r.viaja.geo },
   ];
@@ -169,7 +168,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
             ))}
           </ul>
         </SeccionDeHoja>
-        <RecorridosAPublicar tablero={tablero} />
+        <RecorridosAPublicar tablero={tablero} causaDelHtml={htmlElegible(resumen) ? null : causaDelHtmlApagado(resumen)} />
         {resumen.efecto ? <PanelEfecto efecto={resumen.efecto} /> : null}
       </div>
 
@@ -233,13 +232,13 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
           <ul className="tablero-publicacion-lista tablero-publicacion-marcas">
             <li data-si="si"><Check size={14} aria-hidden="true" /><span>{combinaciones ? `Porcentajes del estudio completo y de ${plural(combinaciones, "combinación de filtros", "combinaciones de filtros")}, con la base de cada cifra` : "Porcentajes del estudio completo, con la base de cada cifra"}</span></li>
             {tablero.mostrar_casos ? <li data-si="si"><Check size={14} aria-hidden="true" /><span>El número de casos de cada opción</span></li> : null}
-            <li data-si="si"><Check size={14} aria-hidden="true" /><span>Páginas, bloques, colores y recorridos, sin datos de personas</span></li>
+            <li data-si="si"><Check size={14} aria-hidden="true" /><span>Páginas, bloques y colores, sin datos de personas</span></li>
           </ul>
           <h4 className="tablero-publicacion-subtitulo">No se publica</h4>
           <ul className="tablero-publicacion-lista tablero-publicacion-marcas">
             <li data-si="no"><Minus size={14} aria-hidden="true" /><span>La base de datos, ni respuestas por persona ni identificadores</span></li>
             {tablero.mostrar_casos ? null : <li data-si="no"><Minus size={14} aria-hidden="true" /><span>El número de casos de cada opción</span></li>}
-            <li data-si="no"><Minus size={14} aria-hidden="true" /><span>Las notas del expositor de los recorridos</span></li>
+            <li data-si="no"><Minus size={14} aria-hidden="true" /><span>Los recorridos, que se publican aparte</span></li>
           </ul>
         </SeccionDeHoja>
       </div>

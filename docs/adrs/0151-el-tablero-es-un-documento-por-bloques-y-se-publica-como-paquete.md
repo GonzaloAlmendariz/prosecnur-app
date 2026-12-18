@@ -632,3 +632,21 @@ Datos, Dashboard, Recorridos y Publicación.
 - La puerta de Recorridos hacia el tablero se rotula "Dashboard" ("Ver la escena en el Dashboard", "Abrir en el
   Dashboard").
 - Las notas de versión ya publicadas conservan el área "Dashboard".
+
+## Enmienda del 2026-12-18: el dashboard y cada recorrido son dos entregables
+
+Decisión de Gonzalo (2026-12-18, "Separarlos en dos entregables"): el dashboard y el recorrido comparten módulo porque
+los dos trabajan con datos dinámicos, pero son entregables distintos y ninguno lleva al otro. Reemplaza la enmienda del
+2026-12-17 en lo que toca a las puertas y lo que el ADR fijaba sobre publicar los recorridos con el tablero.
+
+- El paquete del dashboard sale sin recorridos (`recorridos` vacío en `tablero.json`), así que el tablero publicado no
+  muestra la entrada de recorridos ni "Presentar desde aquí" en los bloques.
+- Cada recorrido se publica aparte desde Publicación, en carpeta o zip o en archivo HTML único, con sus entregables
+  propios en el catálogo (`dashboard_recorrido_paquete`, `dashboard_recorrido_html`). Su paquete lleva solo ese
+  recorrido, e `indice.json` dice `entrega: {tipo: "recorrido", recorrido: <id>}`; el visor abre directo en él y sin
+  "Volver al tablero". El motor del paquete está en `api/R/dashboard_tablero_paquete_entrega.R`.
+- La marca `publicar` de cada recorrido se conserva en el documento pero ya no decide nada.
+- En la app no hay puertas entre las dos secciones: se quitan los menús "Recorridos" y "Dashboard", "Explorar el
+  tablero", "Ver en la página" y las marcas de escenas sobre los bloques. Cada sección se alcanza por la barra del
+  módulo.
+- Los paquetes publicados antes de esta enmienda siguen abriéndose con sus recorridos: el visor conserva esa entrada.

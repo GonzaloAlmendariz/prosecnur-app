@@ -256,7 +256,8 @@ test_that("revisión y armado con la base: la tarjeta que se calcula no avisa; l
   expect_identical(c(rev$recorridos[[1]]$pasos[[1]]$paso, a$codigo, a$motivo, a$campo),
                    c("e1", "diferencias_no_aplica", "codigo_no_esta", "estado.diferencias.codigo"))
   destino <- file.path(withr::local_tempdir(), "p")
-  e <- .ted_error(.tablero_paquete_armar(sid, destino))
+  # La escena viaja en la entrega del recorrido r1, no en el dashboard.
+  e <- .ted_error(.tablero_paquete_armar(sid, destino, recorrido = "r1"))
   expect_identical(e$code, "E_TABLERO_RECORRIDO")
   expect_false(dir.exists(destino))
   # Sin la llamada desde `.tablero_escena_avisos`, la revisión no ve nada: el test discrimina.

@@ -25,7 +25,6 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States";
 import { esSeccionTablero, PANEL_EXPOSITOR_RECORRIDO, PANEL_PRESENTAR_RECORRIDO, PESTANA_RECORRIDO_NUEVO, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
 import { panelAbiertoEn } from "../../../lib/navegacion/paneles";
-import { conFiltroTablero, conNivel, conVistaPreviaTablero } from "../../../lib/navegacion/direccion";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { useOptionalProjectShell } from "../../project/ProjectShell";
@@ -50,13 +49,11 @@ import { AccionesEnLaApp } from "./lector/AccionesEnLaApp";
 import { casosDelEstudioEnLaFuente, casosDelFiltro, textoDeCasosEnLaCabecera } from "./lector/publicado/casosDelLector";
 import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
 import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
-import { useSalaDeLaVistaPrevia } from "./lector/SalaDeLaVistaPrevia";
 import { filtrosDeLaBarra, VistaPrevia } from "./lector/VistaPrevia";
 import { fichasDeFiltros, FichasDeFiltros } from "./envoltura/FichasDeFiltros";
 import { fijarLaBase } from "./lector/publicado/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
-import { EntradaDeRecorridos } from "./envoltura/EntradaDeRecorridos";
 import { ConExtremoDePestanas } from "./envoltura/ExtremoDePestanas";
 import type { Filtro, Tablero } from "./modelo/tipos";
 import { rotuloCorto } from "./modelo/rotulos";
@@ -70,7 +67,6 @@ import { BarraExplorando } from "./recorridos/BarraExplorando";
 import { HerramientasDeRecorridos } from "./recorridos/HerramientasDeRecorridos";
 import { SeccionRecorridos } from "./recorridos/SeccionRecorridos";
 import { DIRECCION_PORTADA_DE_RECORRIDOS, esPortadaDeRecorridos } from "./puentes/direcciones";
-import { PuenteAlTablero } from "./puentes/PuenteAlTablero";
 import { recorridoElegido, useRecorridosStore } from "./estado/useRecorridosStore";
 import { PaginaRender } from "./vista/PaginaRender";
 import { CompararPor } from "./vista/CompararPor";
@@ -135,7 +131,7 @@ export default function TableroModulo() {
   const puedeRehacer = useTableroStore((s) => s.historial.adelante.length > 0);
   const seleccion = useSeleccionStore((s) => s.ids);
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { search } = useLocation();
 
   // Primera lectura, y otra vez si cambia el proyecto o la sesión: el estado anterior no vale.
   useEffect(() => {
@@ -240,8 +236,6 @@ export default function TableroModulo() {
   // Vista previa a otro ancho (E16): la rejilla se reacomoda como en una tableta o un teléfono.
   const anchoDeLaVistaPrevia = useAnchoDeLaVistaPrevia((s) => s.ancho);
   const columnas = vistaPrevia ? columnasDelAncho(anchoDeLaVistaPrevia, columnasDeLaVentana) : columnasDeLaVentana;
-  // Del tablero al foco y de vuelta: "Foco" y "Presentar desde aquí" en cada bloque de la Vista previa.
-  const salaDeLaPagina = useSalaDeLaVistaPrevia({ activo: vistaPrevia, tablero: documento, pagina, contenedor: interacciones.contenedor, movimientoReducido });
   // Contornos de los mapas, con el territorio guardado (el que lee el motor), solo si la página tiene un mapa.
   const { geo, errorDeGeo } = useGeoDelTablero(capasGuardadas?.territorio ?? null, seccion === "diseno" ? pagina : null, basePagina || null);
   // Lista de opciones de cada pregunta: con ella cada opción toma el color de su lista en todos los bloques.
@@ -304,19 +298,6 @@ export default function TableroModulo() {
         filtro.map((f) => [rotulo(f.variable), categoria(f.variable, f.codigo)].filter(Boolean).join(", ")),
       )
     : null;
-  // La entrada a un recorrido desde la Vista previa abre su lectura en Recorridos (la del tablero publicado).
-  const abrirRecorrido = useCallback(
-    (id: string) => {
-      let q = conVistaPreviaTablero(search, true);
-      q = conNivel(q, "seccion", "recorridos");
-      q = conNivel(q, "pestana", id);
-      q = conNivel(q, "panel", null);
-      q = conNivel(q, "foco", null);
-      navigate(`${pathname}${conFiltroTablero(q, [])}`);
-    },
-    [navigate, pathname, search],
-  );
-
   // Un tablero sin páginas recibe la primera al entrar a Diseño: no hay pantalla previa al lienzo.
   const sinPaginas = seccion === "diseno" && carga === "listo" && documento !== null && documento.paginas.length === 0;
   useEffect(() => {
@@ -467,9 +448,10 @@ export default function TableroModulo() {
     // El instante entre abrir un tablero sin páginas y su primera página.
     cuerpo = <LoadingBlock label="Abriendo el tablero" />;
   } else {
-    // La entrada a los recorridos va al final de la fila de las pestañas, como en el tablero publicado.
+    // Sin entrada a los recorridos en la Vista previa: el dashboard publicado no los lleva (dos entregables,
+    // 2026-12-18). El extremo de la fila de las pestañas queda vacío, como en el tablero publicado.
     const editor = (
-      <ConExtremoDePestanas extremo={vistaPrevia ? <EntradaDeRecorridos recorridos={documento.recorridos} alAbrir={abrirRecorrido} /> : null}>
+      <ConExtremoDePestanas extremo={null}>
       <EditorDiseno
         tablero={documento}
         pagina={pagina}
@@ -551,12 +533,10 @@ export default function TableroModulo() {
               errorDeGeo={errorDeGeo}
               listas={listas}
               bases={basesConGeo}
-              aLaSala={salaDeLaPagina.aLaSala}
               comparacion={comparacion.pagina}
             />
           </div>
         ) : null}
-        {salaDeLaPagina.nodo}
       </EditorDiseno>
       </ConExtremoDePestanas>
     );
@@ -564,7 +544,6 @@ export default function TableroModulo() {
     cuerpo = vistaPrevia ? <div className="tablero-ancho-lector" data-ancho={anchoDeLaVistaPrevia}>{editor}</div> : editor;
   }
 
-  const vistaDeLaMiniatura = { rotulo, activa: basesDeLaVista.activa ?? null, categorias, imagenes, geo, errorDeGeo, listas };
   return (
     <PageFrame
       title="Presentaciones"
@@ -590,27 +569,16 @@ export default function TableroModulo() {
         // Biblioteca al editar; el ancho de pantalla en la Vista previa.
         herramientas: seccion === "diseno" && pagina ? (
           <HerramientasDeDiseno vistaPrevia={vistaPrevia} />
-        ) : seccion === "recorridos" && documento?.paginas.length ? (
-          // La puerta de vuelta al tablero: el espejo de "Recorridos" en Diseño.
-          <PuenteAlTablero enPortada={enPortadaDeRecorridos} />
         ) : undefined,
         // Recorridos es una sección propia dentro del Dashboard (decisión de Gonzalo, 2026-12-17): su barra dice
         // "Recorridos" y el nombre lleva a su portada.
         identidad: seccion === "recorridos" && documento
           ? { titulo: "Recorridos", alAbrir: enPortadaDeRecorridos ? undefined : () => navigate(DIRECCION_PORTADA_DE_RECORRIDOS), ayuda: "Todos los recorridos del tablero" }
           : undefined,
-        // El modo de la sección, en el extremo derecho. En Diseño, Vista previa y la puerta a Recorridos (grabar escena,
-        // presentar, abrir un recorrido): lo que es de Recorridos sale por esa sola puerta.
+        // El modo de la sección, en el extremo derecho. En el Dashboard, solo la Vista previa: ninguna sección lleva
+        // a la otra (dos entregables, decisión de Gonzalo del 2026-12-18).
         modo: seccion === "diseno" && pagina ? (
-          <ModoDeDiseno
-            pagina={pagina}
-            vistaPrevia={vistaPrevia}
-            onVistaPrevia={alcance.ponerVistaPrevia}
-            filtro={filtro}
-            foco={!vistaPrevia && seleccion.length === 1 ? seleccion[0] : vistaPrevia ? foco : null}
-            bloques={vistaPrevia ? (foco ? [foco] : []) : seleccion}
-            vista={vistaDeLaMiniatura}
-          />
+          <ModoDeDiseno vistaPrevia={vistaPrevia} onVistaPrevia={alcance.ponerVistaPrevia} />
         ) : seccion === "recorridos" && documento?.paginas.length && !enPortadaDeRecorridos ? (
           <HerramientasDeRecorridos />
         ) : seccion === "publicacion" && documento ? (

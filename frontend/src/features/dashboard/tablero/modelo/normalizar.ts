@@ -2657,7 +2657,16 @@ export function normalizarIndiceDelPaquete(x: unknown): IndiceDelPaquete {
       return { ruta: textoODefecto(ao.ruta), clase: textoODefecto(ao.clase), bytes: numero(ao.bytes) };
     }),
     peso_total_bytes: numero(o.peso_total_bytes),
+    ...entregaDelIndice(o.entrega),
   };
+}
+
+/** `entrega` del índice: solo un recorrido publicado aparte la trae; cualquier otra cosa es el dashboard. */
+function entregaDelIndice(x: unknown): Pick<IndiceDelPaquete, "entrega"> {
+  if (!x || typeof x !== "object") return {};
+  const e = x as Record<string, unknown>;
+  const recorrido = textoONulo(desenvolver(e.recorrido));
+  return desenvolver(e.tipo) === "recorrido" && recorrido ? { entrega: { tipo: "recorrido", recorrido } } : {};
 }
 
 /** Un archivo `datos/<pagina>/<estado>.json`: `{pagina, corte, resultados: [{bloque, resultado}]}`. */

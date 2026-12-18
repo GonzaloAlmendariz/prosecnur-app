@@ -36,7 +36,6 @@ import { rotuloCorto } from "../modelo/rotulos";
 import type { Pagina } from "../modelo/tipos";
 import { useAnchoDelTablero } from "../navegacion/useAnchoDelTablero";
 import { useAlcanceTablero } from "../navegacion/useAlcanceTablero";
-import { explorarDesdeLaEscena } from "../puentes/desdeLaEscena";
 import { esPortadaDeRecorridos } from "../puentes/direcciones";
 import { PortadaDeRecorridos } from "../puentes/PortadaDeRecorridos";
 import { LecturaPorLaminas } from "../vista/LecturaPorLaminas";
@@ -221,16 +220,6 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     if (desdeLaDireccion > 0) item.scrollIntoView?.({ block: "start" });
   }, [lecturaAbierta, desdeLaDireccion, conEscenas]);
 
-  /**
-   * "Explorar el tablero" desde una lámina: abre la Vista previa de su página con su filtro y deja dicho a dónde
-   * se vuelve (la lámina y, si se presentaba, la presentación). La barra "Volver a la lámina" lo dice en Diseño.
-   */
-  const explorar = (i: number, origen: "editor" | "presentacion" | "lectura") => {
-    if (!documento || !recorrido) return;
-    const destino = explorarDesdeLaEscena(documento, recorrido, i, { pathname, search }, origen, conExpositor);
-    if (destino) navigate(destino);
-  };
-
   if (!documento || !contexto) return <LoadingBlock label="Abriendo los recorridos" />;
   if (!documento.paginas.length) {
     return (
@@ -340,7 +329,6 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               if (id) ir({ pestana: recorrido.id, foco: id });
             }}
             alPresentar={(como) => ir({ pestana: recorrido.id, foco: como === "inicio" ? (recorrido.pasos[0]?.id ?? paso.id) : paso.id, presentar: true, expositor: como === "expositor" })}
-            alExplorar={() => explorar(indice, "editor")}
           />
         ) : null}
       </>
@@ -373,7 +361,6 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               notaDe={(i) => recorrido.pasos[i]?.nota ?? ""}
               expositor={conExpositor}
               alExpositor={(abierta) => ir({ presentar: true, expositor: abierta })}
-              alExplorar={(i) => explorar(i, "presentacion")}
             />,
             document.body,
           )

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { paginaDeLaEscena, paginasDelRecorrido } from "./paginasDelRecorrido";
-import { escenaEnElTablero } from "./desdeLaEscena";
 
 const t = {
   paginas: [
@@ -17,7 +16,6 @@ const escena = (clase: string | null, pagina: string | null, bloques: string[], 
 describe("páginas del tablero que muestra un recorrido", () => {
   it("una escena de clase no encuadra páginas aunque guarde una", () => {
     expect(paginaDeLaEscena(t, escena("portada", "resumen", []))).toBeNull();
-    expect(escenaEnElTablero(t, escena("portada", "resumen", []))).toBeNull();
   });
 
   it("toma la página del encuadre o la de su principal", () => {
@@ -30,8 +28,4 @@ describe("páginas del tablero que muestra un recorrido", () => {
     expect(paginasDelRecorrido(t, r as never)).toEqual(["Gestión", "Resumen"]);
   });
 
-  it("al ver en Diseño elige el principal y si no el primero del encuadre", () => {
-    expect(escenaEnElTablero(t, escena(null, "resumen", ["b1", "b2"], "b2"))).toEqual({ pagina: "resumen", bloque: "b2" });
-    expect(escenaEnElTablero(t, escena(null, "resumen", ["b1", "b2"]))).toEqual({ pagina: "resumen", bloque: "b1" });
-  });
 });

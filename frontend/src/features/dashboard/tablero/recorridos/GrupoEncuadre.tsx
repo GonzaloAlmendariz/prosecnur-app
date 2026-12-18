@@ -4,11 +4,10 @@
  * de la página para encender hasta cuatro bloques o la página entera, el principal, el bloque elegido en el
  * escenario y los gráficos propios del recorrido.
  *
- * Junto a la cuenta, "Ver en la página" (auditoría del editor, K2): abre Diseño con el bloque elegido, o el principal,
- * seleccionado y a la vista (`verEnLaPagina.ts`).
+ * Sin "Ver en la página": el Dashboard y los recorridos son dos entregables y ninguno lleva al otro (decisión de
+ * Gonzalo, 2026-12-18).
  */
 
-import { useNavigate } from "react-router-dom";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField } from "../../../../components/PulsoField";
@@ -28,7 +27,6 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { GraficoPropioDeLaEscena, preguntasDeGraficoPropio } from "./GraficoPropioDeLaEscena";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { PlanoDePagina } from "./PlanoDePagina";
-import { bloqueParaVer, verEnLaPagina } from "./verEnLaPagina";
 
 const SIN_ENCUADRE = "__sin";
 const SEGUN_LA_PAGINA = "__orden";
@@ -37,8 +35,6 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
   const a = useArmado();
   const c = useContextoDeRecorridos();
   const pedido = useRecorridosStore((s) => s.pedidoDeVistaGeneral);
-  const eleccion = useRecorridosStore((s) => s.eleccion);
-  const navigate = useNavigate();
   const { tablero: t, escena: e, recorrido: r, paso } = a;
   const pagina = e.clase === null && e.encuadre.pagina ? t.paginas.find((p) => p.id === e.encuadre.pagina) ?? null : null;
   const valor = pagina ? pagina.id : SIN_ENCUADRE;
@@ -83,8 +79,6 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
   const variables = [...(c.variables?.values() ?? [])];
   const puedePropio = !general && distintos.length < MAX_ENTRADAS && variables.length > 0;
   const principal = general ? null : e.encuadre.principal ?? dePagina[0] ?? null;
-  const elegido = eleccion && eleccion.paso === paso.id && eleccion.tipo === "bloque" ? a.resuelta.entradas.find((y) => y.clave === eleccion.clave)?.entrada.bloque : null;
-  const aVer = pagina ? bloqueParaVer(pagina, [elegido, principal, dePagina[0]]) : null;
   const nuevoPropio = (nombre: string) => {
     const v = c.variables?.get(nombre);
     if (v) graficoPropioNuevo(r.id, paso.id, v as VariableDeFuente, null);
@@ -95,11 +89,6 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
       {pagina ? <PlanoDePagina tablero={t} pagina={pagina} encendidos={new Set(dePagina)} principal={principal} alElegir={alElegir} /> : null}
       <div className="tablero-arm-cuenta-fila">
         <p className="tablero-arm-cuenta">{cuenta}</p>
-        {pagina && aVer ? (
-          <PulsoButton variant="ghost" size="sm" nav ayuda={`Seleccionar ${nombreDe(aVer)} en el Dashboard`} onClick={() => verEnLaPagina(navigate, pagina.id, aVer)}>
-            Ver en la página
-          </PulsoButton>
-        ) : null}
       </div>
       {pedidoAqui ? (
         <div className="tablero-arm-aviso" role="status">

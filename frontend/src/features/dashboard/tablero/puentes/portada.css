@@ -119,18 +119,10 @@
 .tablero-portada-rec-acciones {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--pulso-space-3);
   margin-top: auto;
   padding-top: var(--pulso-space-3);
-}
-
-.tablero-portada-rec-estado {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-1);
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
 }
 
 @media (prefers-reduced-motion: reduce) {
