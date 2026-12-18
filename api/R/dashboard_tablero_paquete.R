@@ -159,7 +159,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   # cortes del histograma en la consulta (dashboard_tablero_histograma.R)
   "tramos", "criterio",
   # pregunta de ordenamiento (dashboard_tablero_orden.R): lugares de cada opción y su puesto, promedio y mediana
-  "lugares", "completo", "puesto", "promedio"
+  "lugares", "completo", "puesto", "promedio", "q1", "q3", "gana", "pares", "fila", "columna"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,

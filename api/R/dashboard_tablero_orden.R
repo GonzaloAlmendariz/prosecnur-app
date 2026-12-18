@@ -52,11 +52,47 @@ TABLERO_ORDEN_SIN_UBICAR <- "sin"
   estado <- .tablero_aplicar_minimo(n, rep(base, length(n)), minimo, grupos)
   celdas <- .tablero_celdas(cod, eti, valor, n, base, estado, segmento_codigo = seg, segmento_etiqueta = seg_eti)
   fila_publica <- vapply(seq_len(k), function(i) all(estado[(i - 1L) * m + seq_len(m)] == "publicable"), logical(1))
+  pares <- .tablero_orden_pares(pb, res, base, minimo)
   opciones <- lapply(seq_len(k), function(i) list(
     codigo = res$opciones$codigo[i], etiqueta = res$opciones$etiqueta[i], puesto = res$opciones$puesto[i],
     promedio = if (fila_publica[i]) round(res$opciones$promedio[i], 4) else NA_real_,
-    mediana = if (fila_publica[i]) res$opciones$mediana[i] else NA_real_
+    mediana = if (fila_publica[i]) res$opciones$mediana[i] else NA_real_,
+    q1 = if (fila_publica[i]) res$opciones$q1[i] else NA_real_,
+    q3 = if (fila_publica[i]) res$opciones$q3[i] else NA_real_,
+    gana = pares$gana[[i]]
   ))
   list(base = base, avisos = list(), celdas = celdas,
-       orden = list(lugares = as.integer(L), completo = isTRUE(res$completo), opciones = opciones))
+       orden = list(lugares = as.integer(L), completo = isTRUE(res$completo), opciones = opciones, pares = pares$celdas))
+}
+
+#' Preferencia por pares en el tablero: la parte de la base que puso la opción `fila` antes que la `columna`
+#'
+#' Los valores son los de la lámina (`res$pares`). Mínimo de casos: cada par (a antes que b, b antes que a) es un grupo
+#' que suma a lo más la base, así que un lado chico arrastra al otro. `gana` (a cuántas opciones gana cada una) sólo se
+#' publica si todos los pares de su fila se publican.
+#' @keywords internal
+.tablero_orden_pares <- function(pb, res, base, minimo) {
+  k <- ncol(pb); if (k < 2L) return(list(celdas = list(), gana = rep(list(NA_integer_), k)))
+  rp <- ifelse(is.na(pb), Inf, pb)
+  idx <- which(row(diag(k)) != col(diag(k)), arr.ind = TRUE)
+  idx <- idx[order(idx[, 1], idx[, 2]), , drop = FALSE]
+  n <- vapply(seq_len(nrow(idx)), function(r) as.integer(sum(rp[, idx[r, 1]] < rp[, idx[r, 2]])), integer(1))
+  clave <- paste(idx[, 1], idx[, 2])
+  grupos <- lapply(which(idx[, 1] < idx[, 2]), function(r) {
+    list(idx = c(r, match(paste(idx[r, 2], idx[r, 1]), clave)), total = base)
+  })
+  estado <- .tablero_aplicar_minimo(n, rep(base, length(n)), minimo, grupos)
+  P <- res$pares
+  cod <- res$opciones$codigo
+  celdas <- lapply(seq_len(nrow(idx)), function(r) {
+    pub <- identical(estado[[r]], "publicable")
+    list(fila = cod[idx[r, 1]], columna = cod[idx[r, 2]], valor = if (pub) round(P[idx[r, 1], idx[r, 2]], 6) else NA_real_,
+         estado = estado[[r]])
+  })
+  gana <- lapply(seq_len(k), function(a) {
+    filas <- which(idx[, 1] == a | idx[, 2] == a)
+    if (!all(estado[filas] == "publicable")) return(NA_integer_)
+    as.integer(sum(vapply(setdiff(seq_len(k), a), function(b) P[a, b] > P[b, a] + 1e-9, logical(1))))
+  })
+  list(celdas = celdas, gana = gana)
 }

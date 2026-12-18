@@ -69,3 +69,27 @@ test_that("una pregunta rank del formulario es de ordenamiento para el editor", 
   expect_identical(.tablero_tipo_variable(NULL, "p1", "select_one sx"), "unica")
   expect_identical(.tablero_tipo_variable(NULL, "rango", "range"), "numerica")
 })
+
+test_that("la preferencia por pares y los cuartiles son los de la lámina, y un par chico arrastra su par", {
+  set.seed(9)
+  v <- vapply(1:150, function(i) paste(sample(c("a", "b", "c"), 3, prob = c(0.5, 0.3, 0.2)), collapse = " "), "")
+  f <- .to_fuente(v)
+  r <- .tablero_medida_orden(f, f$data, "prio", .to_min())
+  lam <- .ranking_resumen(.ranking_posiciones(f$data, "prio", c("a", "b", "c"), c("Salud", "Empleo", "Seguridad")),
+                          c("Salud", "Empleo", "Seguridad"))
+  expect_length(r$orden$pares, 6L)
+  p1 <- r$orden$pares[[1]]
+  expect_equal(p1$valor, round(unname(lam$pares[p1$fila, p1$columna]), 6))
+  o1 <- r$orden$opciones[[1]]
+  expect_identical(o1$q1, lam$opciones$q1[1]); expect_identical(o1$q3, lam$opciones$q3[1])
+  expect_identical(o1$gana, 2L)
+  # c casi siempre va antes que b en 3 casos: el par c-b es chico y arrastra a b-c; ni b ni c publican a cuántas ganan.
+  v2 <- c(rep("a b c", 60), rep("a c b", 3), rep("b a c", 40))
+  f2 <- .to_fuente(v2)
+  r2 <- .tablero_medida_orden(f2, f2$data, "prio", .to_min())
+  par <- function(x, y) Filter(function(p) identical(p$fila, x) && identical(p$columna, y), r2$orden$pares)[[1]]
+  expect_identical(par("c", "b")$estado, "suprimida"); expect_identical(par("b", "c")$estado, "suprimida")
+  expect_true(is.na(par("b", "c")$valor))
+  gana <- setNames(vapply(r2$orden$opciones, function(o) as.numeric(o$gana), 0), vapply(r2$orden$opciones, `[[`, "", "codigo"))
+  expect_true(is.na(gana[["b"]])); expect_identical(gana[["a"]], 2)
+})
