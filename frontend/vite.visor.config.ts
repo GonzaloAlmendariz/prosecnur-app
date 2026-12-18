@@ -8,7 +8,9 @@
  * - Formato IIFE y `<script defer>` clásico: un `type="module"` no corre cuando
  *   el paquete se abre desde el disco (el navegador lo bloquea por origen nulo).
  *
- * El peso comprimido se mide con `scripts/visor-peso.mjs` (tope de 360 kB, enmienda del 2026-11-25 del ADR 0151).
+ * El peso comprimido se mide con `scripts/visor-peso.mjs` (tope de 410 kB, enmienda del ADR 0151 del PR 158).
+ * - Se minifica con terser en dos pasadas, que deja el JavaScript unos 18 kB comprimidos más liviano que esbuild sin
+ *   cambiar lo que hace; conserva los avisos de licencia (`@license`) de las dependencias.
  */
 
 import path from "node:path";
@@ -59,6 +61,8 @@ export default defineConfig({
     cssCodeSplit: false,
     modulePreload: false,
     reportCompressedSize: false,
+    minify: "terser",
+    terserOptions: { compress: { passes: 2 } },
     target: "es2020",
     rollupOptions: {
       output: {
