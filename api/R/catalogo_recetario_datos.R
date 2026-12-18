@@ -35,6 +35,8 @@ CATALOGO_RECETARIO_SEMILLA <- 20261014L
                             "Práctica en campo, talleres y laboratorios", "Rubros de alta demanda", "Vinculación docente con la industria",
                             "Orientación sobre perfiles profesionales", "Comunicación, liderazgo y habilidades blandas",
                             "Gestión de proyectos y finanzas", "Apoyo a la inserción laboral", "No sabe / Ninguna sugerencia"), sin_inf = FALSE),
+    # Ordenamiento (p_ranking): cinco prioridades que el egresado ordena de más a menos importante.
+    .cr_escala("prioridades", .CR_PRIORIDADES, sin_inf = FALSE),
     # Dona con tajadas chicas y «<1%» (checklist-recetario-desfase T1, T4): una modalidad con un solo caso de 178.
     .cr_escala("modalidad", c("Presencial", "Semipresencial", "A distancia", "Otra modalidad"), sin_inf = FALSE),
     # Temas del comentario abierto, codificado por módulo (10, 20, …) como lo deja Codificación (p104, `temas_de_texto`).
@@ -57,6 +59,8 @@ CATALOGO_RECETARIO_SEMILLA <- 20261014L
 .CR_OE <- c("OE1: Diseña soluciones sostenibles y seguras", "OE2: Gestiona proyectos en equipos multidisciplinarios",
             "OE3: Se actualiza de forma permanente en su campo profesional", "OE4: Actúa con ética y responsabilidad social")
 .CR_SERVICIOS <- c("Biblioteca", "Bienestar estudiantil", "Salud")
+.CR_PRIORIDADES <- c("Prácticas preprofesionales", "Actualización del plan de estudios", "Vínculo con empleadores",
+                     "Investigación aplicada", "Movilidad internacional")
 .CR_ASPECTOS <- c("Trato del personal", "Tiempo de atención", "Claridad de la información", "Infraestructura")
 
 .cr_fila <- function(type, name, label, relevant = NA_character_) {
@@ -118,7 +122,8 @@ CATALOGO_RECETARIO_SEMILLA <- 20261014L
       .cr_fila("select_one distrito", "distrito", "Distrito de residencia"),              # mapa por distrito (p107)
       do.call(rbind, lapply(seq_along(.CR_OE), function(i) .cr_fila("select_one utilidad", paste0("oe_", i), .CR_OE[i]))),  # p78
       .cr_fila("select_one modalidad", "modalidad", "¿En qué modalidad cursó la carrera?"),                    # dona con tajadas chicas (T1, T4)
-      .cr_fila("select_multiple temas_coment", "comentario_temas", "¿Qué cambiaría de la carrera? (temas)")   # temas del texto (p104)
+      .cr_fila("select_multiple temas_coment", "comentario_temas", "¿Qué cambiaría de la carrera? (temas)"),  # temas del texto (p104)
+      .cr_fila("rank prioridades", "prioridades", "Ordene las tres prioridades más importantes para la carrera")  # ranking (p_ranking)
     ),
     stop("Público desconocido: ", publico, call. = FALSE)
   )
@@ -133,6 +138,14 @@ CATALOGO_RECETARIO_SEMILLA <- 20261014L
   p <- base * exp(nivel * (seq_len(k) - (k + 1) / 2) / k)
   p <- p / sum(p) * (1 - sin_inf)
   sample(c(seq_len(k), if (sin_inf > 0) 99L), n, replace = TRUE, prob = c(p, if (sin_inf > 0) sin_inf))
+}
+
+# Ordenamiento parcial: cada persona elige `k` opciones en orden, con más probabilidad para las de más peso (modelo de
+# Plackett-Luce). El sorteo restaura la semilla al terminar: la pregunta se sumó después y no mueve el resto del catálogo.
+.cr_ordenamiento <- function(n, pesos, k = length(pesos)) {
+  semilla <- get(".Random.seed", envir = globalenv())
+  on.exit(assign(".Random.seed", semilla, envir = globalenv()))
+  vapply(seq_len(n), function(i) paste(sample(seq_along(pesos), k, prob = pesos), collapse = " "), character(1))
 }
 
 .cr_multiple <- function(n, probs) {
@@ -222,6 +235,7 @@ CATALOGO_RECETARIO_SEMILLA <- 20261014L
     # Sin sorteo: se derivan de lo ya generado y no mueven la secuencia aleatoria del resto del catálogo.
     d$modalidad <- rep(1:4, c(n - 28L, 20L, 7L, 1L))
     d$comentario_temas <- unname(.CR_FRASE_TEMAS[d$comentario])
+    d$prioridades <- .cr_ordenamiento(n, c(5, 3.2, 2.4, 1.6, 1), k = 3L)
   }
   d
 }
