@@ -44,3 +44,26 @@ it("la tabla pone sus filas de mayor a menor", () => {
   const filas = textos("tabla", "tbody th");
   expect(filas.slice(0, 5)).toEqual(ORDEN);
 });
+
+// "No sabe" (no sustantiva de la lista) y "Otro" (rótulo residual) cierran la dona y la tabla aunque tengan más casos.
+const conResiduales = resultadoDePrueba("frecuencia", 1000, [
+  ["1", "Televisión", 0.2, 200, "publicable"],
+  ["2", "Radio", 0.1, 100, "publicable"],
+  ["3", "Otro", 0.3, 300, "publicable"],
+  ["9", "No sabe", 0.4, 400, "publicable"],
+]);
+
+it("la dona y la tabla dejan al final las residuales, como las barras", () => {
+  const noSust = new Set(["9"]);
+  expect(arcosDeLaDona(conResiduales, "mayor", noSust).map((a) => a.celda.etiqueta)).toEqual(["Televisión", "Radio", "Otro", "No sabe"]);
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const raiz = createRoot(host);
+  const b = bloqueDePrueba("tabla", { variables: ["P1"] }, { titulo: "Medio", orden: "mayor" });
+  const ctx = { ...contextoDePrueba(), listas: { P1: { lista: "medio", escala: false, opciones: ["1", "2", "3", "9"], noSustantivas: ["9"] } } };
+  act(() => raiz.render(<Tabla bloque={b} carga={{ estado: "listo", resultado: conResiduales }} contexto={ctx} resaltado={null} />));
+  expect([...host.querySelectorAll("tbody th")].map((x) => x.textContent).slice(0, 4)).toEqual(["Televisión", "Radio", "Otro", "No sabe"]);
+  act(() => raiz.unmount());
+  host.remove();
+});

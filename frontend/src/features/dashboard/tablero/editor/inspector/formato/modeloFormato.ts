@@ -64,7 +64,7 @@ export function conTextosPropios(aspecto: ObjetoLibre): boolean {
 
 /**
  * Cifras de vuelta a las de partida. El color por valor tiene su propia sección y se conserva. `orden` es el de
- * partida de la pregunta (`ordenDePartida`): una nominal de más de 8 opciones vuelve a ir de mayor a menor.
+ * partida de la pregunta (`ordenDePartida`): una nominal vuelve a ir de mayor a menor.
  */
 export function sinFormatoDeCifras(aspecto: ObjetoLibre, orden: OrdenDeFilas = "cuestionario"): ObjetoLibre {
   const { condicional: _c, ...partida } = FORMATO_DE_PARTIDA;

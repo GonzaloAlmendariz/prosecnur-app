@@ -119,8 +119,8 @@ export function tituloDelBloque(bloque: Bloque, rotulos: RotulosDeBase, listas?:
 }
 
 /**
- * Formato del bloque con el orden de partida de su pregunta (D12): una pregunta nominal de más de 8 opciones va de
- * mayor a menor si el bloque no guarda otro orden. La lista sale del contexto (la fuente en la app, el índice en el
+ * Formato del bloque con el orden de partida de su pregunta (`ordenDePartida`, la regla de Gráficos): una pregunta
+ * nominal va de mayor a menor si el bloque no guarda otro orden. La lista sale del contexto (la fuente en la app, el índice en el
  * paquete publicado), así que la app y el tablero publicado ordenan igual.
  */
 export function formatoDelBloque(bloque: Pick<Bloque, "aspecto" | "consulta">, contexto: Pick<ContextoDeBloque, "listas">): FormatoDeBloque {

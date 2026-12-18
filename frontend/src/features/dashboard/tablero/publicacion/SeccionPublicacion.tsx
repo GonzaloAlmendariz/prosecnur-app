@@ -28,6 +28,7 @@ import { MarcoDePestanas } from "../datos/MarcoDePestanas";
 import "./publicacion.css";
 import { capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
 import { bloquesSinTerminar, conBloquesSinCalcular } from "../modelo/bloquesSinTerminar";
+import { revisarBuenasPracticas } from "../modelo/buenasPracticas";
 import { useBloquesSinCalcular } from "./useBloquesSinCalcular";
 import { tituloDelBloque } from "../bloques/BloqueMarco";
 
@@ -114,6 +115,11 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
     const titulo = (b: Parameters<typeof tituloDelBloque>[0]) => tituloDelBloque(b, rotulos);
     return conBloquesSinCalcular(bloquesSinTerminar(tablero, titulo), tablero, sinCalcular, titulo);
   }, [tablero, sinCalcular]);
+  // Las sugerencias de buenas prácticas (jerarquía, densidad, valores, decimales, títulos, ficha y filtros).
+  const practicas = useMemo(() => {
+    const rotulos = capasPredeterminadas(tablero).rotulos;
+    return revisarBuenasPracticas(tablero, { titulo: (b) => tituloDelBloque(b, rotulos) });
+  }, [tablero]);
 
   let cuerpo;
   if (pestana === "publicados") cuerpo = <PestanaPublicados publicados={publicados} onIrAPaquete={() => onPestana("paquete")} onAbrirConexiones={abrirConexiones} />;
@@ -136,6 +142,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
         laminas={laminas}
         onIrA={onIrA}
         sinTerminar={sinTerminar}
+        practicas={practicas}
         onAbrirConexiones={abrirConexiones}
         onVerBloque={onVerBloque}
       />
@@ -161,6 +168,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
           laminas={laminas}
           onIrARecorridos={() => onIrA("recorridos")}
           sinTerminar={sinTerminar}
+          practicas={practicas}
         />
       )}
     >

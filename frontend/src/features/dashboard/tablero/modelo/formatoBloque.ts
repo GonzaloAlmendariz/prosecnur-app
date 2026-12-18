@@ -55,17 +55,28 @@ const numero = (x: ValorJson | undefined): number | null => (typeof x === "numbe
 const deLista = <T extends string>(lista: readonly T[], x: ValorJson | undefined, partida: T): T =>
   typeof x === "string" && (lista as readonly string[]).includes(x) ? (x as T) : partida;
 
-/** Más opciones que esto en una pregunta sin orden propio: de partida se lee de mayor a menor (D12). */
-export const OPCIONES_PARA_ORDENAR = 8;
+/** Opciones sustantivas hasta las que una pregunta nominal se lee como Sí o No y conserva el orden del formulario. */
+export const OPCIONES_DE_SI_O_NO = 2;
 
 /**
- * El orden de partida de las filas de una pregunta (prueba con un estudio real, D12): una pregunta nominal (su lista no
- * es una escala) con más de 8 opciones se lee de mayor a menor; "Lugar de nacimiento" con 27 departamentos salía en el
- * orden del cuestionario, que era el alfabético. Las demás, en el orden del cuestionario. Sin saber si la lista es una
- * escala (un paquete anterior sin listas), en el del cuestionario: una escala de 0 a 10 nunca se reordena por error.
+ * El orden de partida de las filas de una pregunta: la misma regla de Gráficos y Analítica
+ * (`api/R/analitica_orden_tablas.R`, `.orden_por_frecuencia_idx`). Una pregunta nominal se lee de mayor a menor; una
+ * escala, una lista ordinal y una de Sí o No (dos opciones sustantivas) conservan el orden del formulario. Las
+ * residuales ("Otros", "No sabe") van al final en cualquier orden (`bloques/opcionesResiduales.ts`).
+ *
+ * Antes solo se ordenaban las nominales de más de 8 opciones (D12, "Lugar de nacimiento" con 27 departamentos); con la
+ * regla común una pregunta de 4 medios de información tampoco sale en el orden en que se escribió el cuestionario.
+ *
+ * Sin saber cómo es la lista (un paquete anterior sin listas), en el del cuestionario: una escala de 0 a 10 nunca se
+ * reordena por error.
  */
-export function ordenDePartida(lista: { escala: boolean; opciones: readonly unknown[] } | null | undefined): OrdenDeFilas {
-  return lista && lista.escala === false && lista.opciones.length > OPCIONES_PARA_ORDENAR ? "mayor" : "cuestionario";
+export function ordenDePartida(
+  lista: { escala: boolean; ordinal?: boolean; opciones: readonly unknown[]; noSustantivas?: readonly unknown[] } | null | undefined,
+): OrdenDeFilas {
+  if (!lista || lista.escala !== false || lista.ordinal === true) return "cuestionario";
+  const fuera = new Set(lista.noSustantivas ?? []);
+  const sustantivas = lista.opciones.filter((o) => !fuera.has(o)).length;
+  return sustantivas > OPCIONES_DE_SI_O_NO ? "mayor" : "cuestionario";
 }
 
 /**

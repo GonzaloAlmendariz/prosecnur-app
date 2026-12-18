@@ -41,7 +41,7 @@ const AJUSTES_DE_COLOR = ["Color por valor", "Por tramos", "Bajo", "Alto", "Umbr
 export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tablero }) {
   const capas = useCapasVigentes(tablero);
   const listas = useBasesDeLaVista(tablero).listas;
-  // El orden de partida de la pregunta (una nominal de más de 8 opciones va de mayor a menor): el mismo del lienzo.
+  // El orden de partida de la pregunta (una nominal va de mayor a menor): el mismo del lienzo.
   const variables = bloque.consulta?.variables ?? [];
   const orden = ordenDePartida(variables.length === 1 ? listas?.[capas.base_datos]?.[variables[0]] : undefined);
   const [consulta, setConsulta] = useState("");

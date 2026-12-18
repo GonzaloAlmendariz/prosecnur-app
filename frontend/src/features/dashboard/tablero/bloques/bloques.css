@@ -597,7 +597,8 @@
 .tb-calor-fila { display: contents; }
 .tb-calor-esquina { min-height: 1px; }
 .tb-calor-col { align-self: end; padding: 0 2px 4px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); overflow-wrap: normal; hyphens: manual; }
-.tb-calor-col > .tb-calor-base { display: block; margin-top: 1px; font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* La base es un <small>: sin tamaño propio bajaba a 9.6 px. Las cifras de datos no bajan de 11 px. */
+.tb-calor-col > .tb-calor-base { display: block; margin-top: 1px; font-size: max(11px, 0.92em); font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-calor-col > .tb-calor-base[data-rango] { white-space: normal; }
 .tb-calor-rot { min-width: 72px; padding-right: 8px; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; align-self: center; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); }
 .tb-calor-celda { display: grid; place-items: center; min-height: 34px; border-radius: 6px; --tb-calor-fondo: color-mix(in srgb, var(--tb-calor-tono, var(--pulso-data-seq-4)) var(--tb-calor, 0%), var(--tb-superficie)); background: var(--tb-calor-fondo); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
@@ -1075,7 +1076,8 @@ polyline.tb-radar-serie { fill: none; }
 /* El nombre se parte entre palabras, sin recortarse: "Lima Metropolitana" en dos líneas, nunca "Metropolita…" (un recorte
    con `overflow: hidden` dejaba al nombre achicarse por debajo de su palabra más larga). */
 .tb-mapa-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
-.tb-mapa-rot > small { font-size: var(--pulso-type-micro-size); font-variant-numeric: tabular-nums; }
+/* La cifra del área es un dato: no baja de 11 px (el rol micro es de 10). */
+.tb-mapa-rot > small { font-size: max(11px, var(--pulso-type-micro-size)); font-variant-numeric: tabular-nums; }
 /* Sobre su área el rótulo lleva fondo de superficie: el texto se lee igual sobre el tono más claro y el más saturado,
    en los dos temas (`rotuloSobreAreaContraste.test.ts`). */
 .tb-mapa-rot.is-sobre-area { padding: 1px 5px 2px; border-radius: 4px; background: color-mix(in srgb, var(--tb-superficie) 90%, transparent); color: var(--tb-texto); text-shadow: none; }

@@ -17,13 +17,14 @@
 import type { ReactNode } from "react";
 
 import { avisoDeSinTerminar, type BloqueSinTerminar } from "../modelo/bloquesSinTerminar";
+import { filaDeSugerencias, type Practica } from "../modelo/buenasPracticas";
 import { Dialog } from "../../../../components/Dialog";
 import { ContenedorEntregable } from "../../../../components/entregables/ContenedorEntregable";
 import type { Generacion } from "../../../../components/entregables/useGeneracion";
 import { BarraDeAvance } from "../../../../components/BarraDeAvance";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { Ban, CheckCircle2, Circle, Clock, FileWarning, FolderOpen, Globe2, KeyRound, Loader2, RotateCcw, ShieldCheck, UploadCloud, Users, XCircle } from "../../../../vendor/lucide-react";
+import { Ban, CheckCircle2, Circle, Clock, FileWarning, FolderOpen, Globe2, KeyRound, Lightbulb, Loader2, RotateCcw, ShieldCheck, UploadCloud, Users, XCircle } from "../../../../vendor/lucide-react";
 import { AccionesDeEnlace } from "./AccionesDeEnlace";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { DestinoDeEnlace, publicacionLista } from "./DestinoDeEnlace";
@@ -96,8 +97,9 @@ function Etapas({ final }: { final: "hecho" | "fallo" | "cancelado" | null }) {
  * La revisión antes de publicar: a dónde va, cuánto lleva y qué se comprobó. `destino` es la elección de destino
  * (`DestinoDeEnlace`); sin ella la fila dice el destino de siempre.
  */
-export function Revision({ resumen, sinTerminar = [], destino }: { resumen: ResumenDelPaquete; sinTerminar?: readonly BloqueSinTerminar[]; destino?: ReactNode }) {
+export function Revision({ resumen, sinTerminar = [], practicas = [], destino }: { resumen: ResumenDelPaquete; sinTerminar?: readonly BloqueSinTerminar[]; practicas?: readonly Practica[]; destino?: ReactNode }) {
   const pendientes = avisoDeSinTerminar(sinTerminar);
+  const sugerencias = filaDeSugerencias(practicas);
   const combinaciones = combinacionesDeFiltros(resumen);
   const filas: { id: string; icono: ReactNode; titulo: string; texto: ReactNode; aviso?: boolean }[] = [
     { id: "destino", icono: destino ? <Globe2 size={16} aria-hidden="true" /> : <FolderOpen size={16} aria-hidden="true" />, titulo: "Destino", texto: destino ?? "Carpeta o zip, junto al proyecto" },
@@ -108,6 +110,8 @@ export function Revision({ resumen, sinTerminar = [], destino }: { resumen: Resu
     { id: "tiempo", icono: <Clock size={16} aria-hidden="true" />, titulo: "Tiempo estimado", texto: textoDelTiempo(resumen.segundos_estimados) },
     // Un bloque por completar llega al lector con su estado ("Sin cifra elegida"): se avisa, sin impedir publicar.
     ...(pendientes ? [{ id: "sin-terminar", icono: <FileWarning size={16} aria-hidden="true" />, titulo: pendientes.titulo, texto: pendientes.detalle, aviso: true }] : []),
+    // Las buenas prácticas tampoco impiden publicar: la fila es aviso solo si alguna lo es (no la cuenta de consejos).
+    ...(sugerencias ? [{ id: "practicas", icono: <Lightbulb size={16} aria-hidden="true" />, titulo: sugerencias.titulo, texto: sugerencias.detalle, aviso: sugerencias.aviso }] : []),
   ];
   const cifras = [
     { id: "paginas", valor: resumen.paginas, rotulo: resumen.paginas === 1 ? "Página" : "Páginas" },
@@ -146,7 +150,7 @@ function IconoDeAccion({ accion }: { accion: AccionDelFallo }) {
   return <RotateCcw size={14} aria-hidden="true" />;
 }
 
-export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAbrirConexiones, laminas, onIrARecorridos, sinTerminar = [] }: {
+export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAbrirConexiones, laminas, onIrARecorridos, sinTerminar = [], practicas = [] }: {
   generacion: Generacion;
   /** Arma el paquete en el formato elegido: la carpeta comprimida o el archivo HTML único. */
   onPublicar: (formato: FormatoDelPaquete) => void;
@@ -158,6 +162,8 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
   onIrARecorridos: () => void;
   /** Bloques por completar del tablero: la revisión los lista como aviso. */
   sinTerminar?: readonly BloqueSinTerminar[];
+  /** Sugerencias de buenas prácticas: la revisión las cuenta y nombra las primeras, sin impedir publicar. */
+  practicas?: readonly Practica[];
 }) {
   const dialogo = usePublicacionStore((s) => s.dialogo);
   const resumen = usePublicacionStore((s) => s.resumen);
@@ -192,7 +198,7 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
     const causaDelHtml = destino === "html" ? causaDelHtmlApagado(resumen) : null;
     const apagado = (destino === "enlace" && !lista) || causaDelHtml !== null;
     const causaDelApagado = causaDelHtml ?? (!conexionCompleta(conexion) ? TEXTO_SIN_CONEXION : nombre.consultando ? "Comprobando el nombre del enlace" : "Falta un nombre válido para el enlace");
-    cuerpo = <Revision resumen={resumen} sinTerminar={sinTerminar} destino={<DestinoDeEnlace onAbrirConexiones={abrirConexiones} />} />;
+    cuerpo = <Revision resumen={resumen} sinTerminar={sinTerminar} practicas={practicas} destino={<DestinoDeEnlace onAbrirConexiones={abrirConexiones} />} />;
     pie = (
       <>
         <PulsoButton variant="secondary" size="sm" onClick={cerrar}>Cancelar</PulsoButton>
