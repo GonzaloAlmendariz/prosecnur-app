@@ -554,6 +554,9 @@ test_that("GET fuente?filtro=: los n de cada categoría cuentan los casos del fi
   dos <- .tt_get_http(sid, "/api/dashboard/tablero/fuente", "filtro=E2_sex:2,M3_edu:3")
   expect_identical(dos$status, 200L)
   expect_identical(length(dos$json$filtro), 2L)
+  # Dos opciones de la misma pregunta son un filtro con varias opciones (O), no un error.
+  varias <- .tt_get_http(sid, "/api/dashboard/tablero/fuente", "filtro=E2_sex:1,E2_sex:2")
+  expect_identical(varias$status, 200L)
   # Sin el parámetro es lo mismo que la función sin filtro.
   expect_identical(.tt_n_de(sin$json$variables, "M3_edu"), .tt_n_de(.tablero_fuente_respuesta(sid)$variables, "M3_edu"))
 })
@@ -561,7 +564,7 @@ test_that("GET fuente?filtro=: los n de cada categoría cuentan los casos del fi
 test_that("GET fuente?filtro= mal escrito responde 400 E_TABLERO_CORTE con su causa", {
   sid <- .tt_abrir()
   for (q in c("filtro=E2_sex", "filtro=E2_sex%3A", "filtro=%3A2", "filtro=E2_sex:1,M3_edu:2,M4_employment:1",
-              "filtro=E2_sex:1,E2_sex:2", "filtro=NO_EXISTE:1", "filtro=D1_information:1", "filtro=E2_sex:99")) {
+              "filtro=NO_EXISTE:1", "filtro=D1_information:1", "filtro=E2_sex:99")) {
     r <- .tt_get_http(sid, "/api/dashboard/tablero/fuente", q)
     expect_identical(r$status, 400L, info = q)
     expect_identical(r$json$error$code %||% r$json$code, "E_TABLERO_CORTE", info = q)

@@ -19,10 +19,12 @@
 import type { CargaDeBloque, FiltroActivo } from "../../modelo/contratoVista";
 import { formatoCasos } from "../../modelo/formato";
 import type { Bloque, Filtro, Pagina, Resultado } from "../../modelo/tipos";
+import { paresDelCorte } from "../../modelo/filtroConVarias";
 import { enLaBase } from "./nombreDeLaBase";
 
+// Un corte del motor con varias opciones trae `codigos`: se compara opción por opción.
 const clave = (fs: readonly Filtro[]) =>
-  fs
+  paresDelCorte(fs)
     .map((f) => `${f.variable}=${f.codigo}`)
     .sort()
     .join("+");

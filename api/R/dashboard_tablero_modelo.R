@@ -184,7 +184,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_norm_cortes <- function(x) {
   x <- .tablero_objeto_libre(x, "cortes")
-  ajenas <- setdiff(names(x), c("variables", "cruzar_dos", "formas", "origen", "comparar"))
+  ajenas <- setdiff(names(x), c("variables", "cruzar_dos", "varias_opciones", "formas", "origen", "comparar"))
   if (length(ajenas)) {
     .tablero_invalido("E_TABLERO_INVALIDO",
       sprintf("Los cortes del tablero traen un campo que no se conoce: '%s'.", ajenas[[1]]), campo = ajenas[[1]])
@@ -192,10 +192,15 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   if (!is.null(x$cruzar_dos) && !(is.logical(x$cruzar_dos) && length(x$cruzar_dos) == 1L && !is.na(x$cruzar_dos))) {
     .tablero_invalido("E_TABLERO_INVALIDO", "'cruzar_dos' debe ser verdadero o falso.", campo = "cruzar_dos")
   }
+  if (!is.null(x$varias_opciones) && !(is.logical(x$varias_opciones) && length(x$varias_opciones) == 1L && !is.na(x$varias_opciones))) {
+    .tablero_invalido("E_TABLERO_INVALIDO", "'varias_opciones' debe ser verdadero o falso.", campo = "varias_opciones")
+  }
   variables <- .tablero_nombres_variable(x$variables, "cortes.variables")
   out <- list(variables = variables,
               cruzar_dos = isTRUE(x$cruzar_dos),
               formas = .tablero_norm_formas(x$formas, variables))
+  # Varias opciones de un filtro a la vez (dashboard_tablero_paquete.R, opciones a la vez). Apagado no se escribe.
+  if (isTRUE(x$varias_opciones)) out$varias_opciones <- TRUE
   # De qué base es cada filtro (dashboard_tablero_bases.R). Sin entradas no se escribe.
   origen <- .tablero_norm_origen(x$origen, variables)
   if (length(origen)) out$origen <- origen

@@ -18,6 +18,7 @@ import type { FiltroActivo, OrigenDeResultados } from "../features/dashboard/tab
 import type { IndiceDelPaquete, Pagina, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import { casosDelFiltro, esConteoDeCasos, textoDeCasosEnLaCabecera, type CasosConFiltro } from "../features/dashboard/tablero/lector/publicado/casosDelLector";
 import { rutaDeEstado } from "./origenPaquete";
+import { claveDeCorte } from "../features/dashboard/tablero/modelo/corteDeBloque";
 
 /** Una página reducida a su bloque de conteo, para leer solo ese resultado. */
 type FuenteDelConteo = Pagina;
@@ -70,7 +71,7 @@ export async function leerCasosConFiltro(origen: Pick<OrigenDeResultados, "resul
 }
 
 export function useCasosConFiltro(origen: Pick<OrigenDeResultados, "resultadosDePagina">, fuentes: readonly FuenteDelConteo[], filtro: FiltroActivo): CasosConFiltro {
-  const clave = useMemo(() => `${fuentes.map((f) => `${f.id}/${f.bloques[0].id}`).join("|")}#${filtro.map((f) => `${f.variable}=${f.codigo}`).join("+")}`, [fuentes, filtro]);
+  const clave = useMemo(() => `${fuentes.map((f) => `${f.id}/${f.bloques[0].id}`).join("|")}#${claveDeCorte(filtro)}`, [fuentes, filtro]);
   const [leido, setLeido] = useState<{ clave: string; casos: number | null } | null>(null);
   // `clave` resume las fuentes y el filtro: con los mismos no se vuelve a leer aunque lleguen como objetos nuevos.
   const vigentes = useRef({ fuentes, filtro });

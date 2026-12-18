@@ -49,11 +49,15 @@ test_that("un registro por estado, con el nombre de sus archivos y los casos del
   # Sin filtro, los mismos casos que `resumen.casos`.
   expect_identical(cpe[[1]]$casos, ix$resumen$casos)
   expect_length(cpe[[1]]$corte, 0L)
-  # Con un filtro y con dos, contados por otro camino: filas con peso y ese corte.
+  # Con un filtro y con dos, contados por otro camino: filas con peso y ese corte. Varias opciones de un mismo
+  # filtro se suman (O); filtros distintos se cruzan (Y).
   d <- .tablero_fuente(sid)$data
   directo <- function(corte) {
     ok <- .peso_vec(d) > 0
-    for (f in corte) ok <- ok & !is.na(d[[f$variable]]) & as.character(d[[f$variable]]) == f$codigo
+    for (v in unique(vapply(corte, `[[`, "", "variable"))) {
+      cods <- vapply(Filter(function(f) identical(f$variable, v), corte), `[[`, "", "codigo")
+      ok <- ok & !is.na(d[[v]]) & as.character(d[[v]]) %in% cods
+    }
     as.integer(sum(ok))
   }
   for (e in cpe[-1]) expect_identical(e$casos, directo(e$corte), info = e$estado)

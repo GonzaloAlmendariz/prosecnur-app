@@ -18,6 +18,7 @@
  * `Resaltado.test.ts`.
  */
 
+import { conVariasOpciones } from "../../modelo/filtroConVarias";
 import type { FiltroActivo, Resaltado } from "../../modelo/contratoVista";
 import type { Bloque, Filtro, ObjetoLibre, Pagina } from "../../modelo/tipos";
 import { opcionDelFiltroPropio } from "../../modelo/corteDeBloque";
@@ -170,7 +171,15 @@ export function filtrosDeLaPagina(
       salida.notas[b.id] = `${titulo(b)} no se filtra: ${rotulo(cat.variable)} no es un filtro del tablero.`;
       continue;
     }
-    salida.porBloque[b.id] = [...filtroLector.filter((f) => f.variable !== cat.variable), cat];
+    const resto = filtroLector.filter((f) => f.variable !== cat.variable);
+    // Un filtro con varias opciones se usa solo (modelo/opcionesALaVez.ts): el tablero publicado no trae esa
+    // combinación con otro filtro, así que el clic filtra solo por su categoría y lo dice.
+    if (conVariasOpciones(resto)) {
+      salida.porBloque[b.id] = [cat];
+      salida.notas[b.id] = `${titulo(b)} se filtra solo por ${rotulo(cat.variable)}: un filtro con varias opciones no se combina con otro.`;
+      continue;
+    }
+    salida.porBloque[b.id] = [...resto, cat];
   }
   return salida;
 }

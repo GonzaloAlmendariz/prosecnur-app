@@ -23,13 +23,25 @@ describe("params de alcance del tablero", () => {
     expect(conFiltroTablero(search, [])).toBe("?seccion=diseno");
   });
 
-  it("lo que no se entiende no se adivina: par sin código, variable repetida o tercer par", () => {
+  it("lo que no se entiende no se adivina: par sin código, par repetido o tercera pregunta", () => {
     expect(leerFiltroTablero("?filtro=sexo:,edad")).toEqual([]);
-    expect(leerFiltroTablero("?filtro=sexo:1,sexo:2,zona:3")).toEqual([
+    expect(leerFiltroTablero("?filtro=sexo:1,sexo:1,zona:3")).toEqual([
       { variable: "sexo", codigo: "1" },
       { variable: "zona", codigo: "3" },
     ]);
     expect(leerFiltroTablero("?filtro=a:1,b:2,c:3")).toHaveLength(2);
     expect(leerFiltroTablero("?filtro=%E0%A4%A:1")).toEqual([]);
+  });
+
+  it("varias opciones de una pregunta viajan como pares repetidos; el tope de dos cuenta preguntas", () => {
+    const filtro = [
+      { variable: "region", codigo: "aqp" },
+      { variable: "region", codigo: "pun" },
+      { variable: "sexo", codigo: "1" },
+    ];
+    const search = conFiltroTablero("", filtro);
+    expect(leerFiltroTablero(search)).toEqual(filtro);
+    expect(leerFiltroTablero("?filtro=region:aqp,region:pun,sexo:1,zona:3,region:cus")).toEqual([...filtro, { variable: "region", codigo: "cus" }]);
+    expect(conFiltroTablero("", [...filtro, { variable: "zona", codigo: "3" }])).toBe(search);
   });
 });
