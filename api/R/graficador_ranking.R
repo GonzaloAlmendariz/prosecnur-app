@@ -73,7 +73,11 @@
 #' @param estilo `distribucion`, `promedio`, `primeros`, `mapa` o `pares`.
 #' @param centro Centro de los lugares: `mediana` (posición mediana, con el rango intercuartílico en el estilo
 #'   `promedio`) o `promedio` (posición promedio).
-#' @param primeros En el estilo `primeros`, cuántos lugares suman (1 = el primer lugar).
+#' @param primeros En el estilo `primeros`, cuántos lugares suman (1 = el primer lugar); también en la columna
+#'   derecha cuando `cifra_derecha = "primeros"`. Se acota al número de lugares.
+#' @param cifra_derecha Qué dice la columna derecha de la barra y del mapa: `auto` (la posición promedio o mediana;
+#'   con ordenamientos parciales, qué parte la ubicó), `centro` (siempre la posición) o `primeros` (% entre los
+#'   `primeros` lugares).
 #' @param top_n Conserva sólo las primeras N opciones del ranking. `NULL` = todas.
 #' @param resaltar Opciones (por rótulo o nombre) que se dibujan con el color de énfasis.
 #' @param mostrar_sin_ubicar En un ordenamiento parcial, dibuja la parte que no ubicó la opción.
@@ -84,6 +88,7 @@ graficar_ranking <- function(
     estilo = c("distribucion", "promedio", "primeros", "mapa", "pares"),
     centro = c("promedio", "mediana"),
     primeros = 1L,
+    cifra_derecha = c("auto", "centro", "primeros"),
     top_n = NULL,
     resaltar = NULL,
     mostrar_sin_ubicar = TRUE,
@@ -102,6 +107,7 @@ graficar_ranking <- function(
 ) {
   estilo <- match.arg(estilo)
   centro <- match.arg(centro)
+  cifra_derecha <- match.arg(cifra_derecha)
   face <- .graficos_face_de(textos_negrita)
   if (!is.list(resumen) || !is.data.frame(resumen$opciones) || !nrow(resumen$opciones)) {
     stop("`resumen` debe ser el resumen de una pregunta de ordenamiento con al menos una opción.", call. = FALSE)
@@ -173,9 +179,15 @@ graficar_ranking <- function(
   # ("las tres más importantes") el centro sólo cuenta a quienes la ubicaron y premia a la que pocos eligieron, así que
   # la columna dice qué parte la ubicó entre sus lugares. En el estilo `promedio`, el punto ya es el centro: la columna
   # dice el primer lugar.
+  # Con `cifra_derecha = "primeros"` el analista elige cuántos lugares suma la columna (los dos o tres primeros).
+  p_col <- suppressWarnings(as.integer(primeros)[1]); if (!is.finite(p_col)) p_col <- 1L
+  p_col <- max(1L, min(L, p_col))
   espec$columna <- if (identical(estilo, "promedio")) {
     list(encabezado = "En primer lugar", cifras = .pulso_fmt_pct_half_up(ops$pct_primero, 0L))
-  } else if (isTRUE(resumen$completo)) {
+  } else if (identical(cifra_derecha, "primeros")) {
+    list(encabezado = if (p_col <= 1L) "En primer lugar" else sprintf("Entre los %s primeros", .ranking_numero_en_letras(p_col)),
+         cifras = .pulso_fmt_pct_half_up(rowSums(dist[, seq_len(p_col), drop = FALSE]), 0L))
+  } else if (isTRUE(resumen$completo) || identical(cifra_derecha, "centro")) {
     list(encabezado = if (identical(centro, "mediana")) "Posición mediana" else "Posición promedio", cifras = espec$cifras_promedio)
   } else {
     list(encabezado = sprintf("Entre los %s primeros", .ranking_numero_en_letras(L)), cifras = .pulso_fmt_pct_half_up(ops$pct_ubico, 0L))

@@ -2448,8 +2448,15 @@
              list(value = "mediana", label = "Posición mediana", hint = "El lugar en que la mitad de las personas la puso igual o más arriba, con la banda del primer al tercer cuartil.")
            ),
            descripcion = "Qué resume el lugar de cada opción en la columna y en el eje."),
+      list(name = "cifra_derecha", label = "Columna de la derecha", tipo_input = "choice", grupo = "estilo", default = "auto",
+           choices = list(
+             list(value = "auto", label = "Según el ordenamiento", hint = "La posición de cada opción; si cada persona ordenó sólo algunas, qué parte la ubicó."),
+             list(value = "centro", label = "Posición", hint = "La posición promedio o mediana, según el centro elegido."),
+             list(value = "primeros", label = "Entre los primeros", hint = "La parte que la puso entre los primeros lugares; cuántos se elige en Lugares que suman.")
+           ),
+           descripcion = "Qué cifra va a la derecha de la barra o del mapa."),
       list(name = "primeros", label = "Lugares que suman", tipo_input = "number", grupo = "estilo", min = 1, max = 20, step = 1, default = 1,
-           descripcion = "En Primeros lugares: 1 es el primer lugar; 3 suma los tres primeros."),
+           descripcion = "En Primeros lugares y en la columna Entre los primeros: 1 es el primer lugar; 3 suma los tres primeros. No pasa del número de lugares."),
       list(name = "excluir_opciones", label = "Dejar fuera", tipo_input = "codigos_list", grupo = "filtro",
            descripcion = "Opciones que no entran al ranking. La base no cambia: sigue siendo quienes ordenaron."),
       list(name = "top_n", label = "Conservar sólo las primeras", tipo_input = "number", grupo = "filtro", min = 1, max = 40, step = 1,

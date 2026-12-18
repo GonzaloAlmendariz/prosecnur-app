@@ -13,7 +13,8 @@
 #'   `primeros` (% que la ubicó en el primer lugar o entre los primeros), `mapa` (opción por lugar, celdas teñidas) o
 #'   `pares` (preferencia por pares). `NULL` = `distribucion`.
 #' @param centro `mediana` (posición mediana y rango intercuartílico) o `promedio` (posición promedio). `NULL` = `promedio`.
-#' @param primeros En el estilo `primeros`, cuántos lugares suman.
+#' @param primeros En el estilo `primeros` (y en la columna con `cifra_derecha = "primeros"`), cuántos lugares suman.
+#' @param cifra_derecha Columna derecha de la barra y el mapa: `auto`, `centro` o `primeros` (ver `graficar_ranking`).
 #' @param top_n Conserva sólo las primeras N opciones del ranking (recorte visual; el pie lo dice).
 #' @param resaltar Opciones que van con el color de énfasis.
 #' @export
@@ -21,6 +22,7 @@ p_ranking <- function(var,
                       estilo = NULL,
                       centro = NULL,
                       primeros = NULL,
+                      cifra_derecha = NULL,
                       top_n = NULL,
                       resaltar = NULL,
                       titulo = NULL,
@@ -34,6 +36,7 @@ p_ranking <- function(var,
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   ov <- .ppt_slot_override(overrides, "estilo", estilo, "opcion", opciones = .RANKING_ESTILOS)
   ov <- .ppt_slot_override(ov, "centro", centro, "opcion", opciones = .RANKING_CENTROS)
+  ov <- .ppt_slot_override(ov, "cifra_derecha", cifra_derecha, "opcion", opciones = c("auto", "centro", "primeros"))
   if (!is.null(primeros)) {
     pr <- suppressWarnings(as.integer(primeros)[1])
     if (!is.finite(pr) || pr < 1L) .plan_spec_abort("p_ranking(): `primeros` debe ser un entero de 1 en adelante.")

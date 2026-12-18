@@ -200,9 +200,11 @@
       ws <- geo$w_barra * seg$ancho[s]
       if (ws <= 0.004) next
       .lam_caja(lz, x, yb, ws + (if (s < nrow(seg)) 0.004 else 0), geo$h_barra, seg$color[s], nombre = "ranking:segmento")
-      if (ws >= .lam_ancho_tinta(seg$cifra[s], .std_pt("cifra"), TRUE) + 0.14) {
+      # La cifra va al tamaño de las cifras; en un tramo angosto baja hasta 10 pt antes de quedar fuera.
+      pt_s <- Filter(function(pc) ws >= .lam_ancho_tinta(seg$cifra[s], pc, TRUE) + 0.1, c(.std_pt("cifra"), 12, 11, 10))
+      if (length(pt_s)) {
         wl <- max(ws, 0.7)
-        .lam_txt(lz, seg$cifra[s], x + ws / 2 - wl / 2, yc - 0.15, wl, 0.3, .std_pt("cifra"), .lam_texto_sobre(seg$color[s]),
+        .lam_txt(lz, seg$cifra[s], x + ws / 2 - wl / 2, yc - 0.15, wl, 0.3, pt_s[[1]], .lam_texto_sobre(seg$color[s]),
                  bold = TRUE, align = "center", nombre = "ranking:cifra")
       }
       x <- x + ws

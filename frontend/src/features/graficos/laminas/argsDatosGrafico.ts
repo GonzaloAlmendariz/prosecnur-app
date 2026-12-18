@@ -141,6 +141,9 @@ const MEDIA_RANGO = ["p_media_rango"];
 const conTopK = (v: Valores) => typeof v.top_k === "number" && Number.isFinite(v.top_k) && v.top_k >= 1;
 const OTROS_POR_TOP_K = { siActivo: undefined, cuando: conTopK };
 
+/** Lecturas del ranking cuya columna derecha se elige: la barra por lugares (de fábrica) y el mapa. */
+const esLecturaConColumna = (v: Valores) => v.estilo === undefined || v.estilo === null || v.estilo === "" || v.estilo === "distribucion" || v.estilo === "mapa";
+
 /** Brecha y divergentes con el estilo del resumen ejecutivo (ADR 0134): los ajustes que sólo ese estilo dibuja. */
 export const esEstiloResumen = (v: Valores) => v.estilo === "resumen";
 const ESTILO_RESUMEN = ["p_dumbbell", "p_barras_divergentes"];
@@ -324,7 +327,11 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     rotulo: "Estilo", ayuda: AYUDA_ESTILO, soloEn: [...ESTILO_RESUMEN, "p_ranking"],
     textosEn: { p_ranking: () => ({ rotulo: "Lectura", ayuda: undefined }) },
   },
-  primeros: { rotulo: "Lugares que suman", placeholder: "1", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "primeros" },
+  primeros: {
+    rotulo: "Lugares que suman", placeholder: "1", soloEn: ["p_ranking"],
+    cuando: (v) => v.estilo === "primeros" || (esLecturaConColumna(v) && v.cifra_derecha === "primeros"),
+  },
+  cifra_derecha: { rotulo: "Columna de la derecha", soloEn: ["p_ranking"], cuando: (v) => esLecturaConColumna(v) },
   mostrar_sin_ubicar: {
     rotulo: "Quienes no la ubicaron", ayuda: "Cuando cada persona ordena sólo algunas opciones, la barra termina en gris con esa parte.",
     soloEn: ["p_ranking"], cuando: (v) => v.estilo !== "promedio" && v.estilo !== "primeros" && v.estilo !== "pares",

@@ -70,6 +70,10 @@ test_that("las tres lecturas arman su especificación; dejar fuera y recortar lo
   expect_identical(pp$columna$encabezado, "Entre los dos primeros"); expect_equal(max(pp$anchos_rel), 0.75)
   expect_identical(pp$encabezado, "% que la ubicó entre los dos primeros lugares")
   expect_identical(pp$columna$cifras, c("75%", "75%", "50%"))
+  c2 <- attr(graficar_ranking(r, cifra_derecha = "primeros", primeros = 2), "pulso_espec")
+  expect_identical(c2$columna$encabezado, "Entre los dos primeros"); expect_identical(c2$columna$cifras, c("75%", "75%", "50%"))
+  c9 <- attr(graficar_ranking(r, estilo = "mapa", cifra_derecha = "primeros", primeros = 9), "pulso_espec")   # se acota a 3 lugares
+  expect_identical(c9$columna$encabezado, "Entre los tres primeros"); expect_identical(c9$columna$cifras, c("100%", "100%", "100%"))
   t2 <- attr(graficar_ranking(r, top_n = 2), "pulso_espec")
   expect_identical(t2$rotulos, c("Salud", "Empleo")); expect_match(t2$nota_recorte, "2 primeras de 3")
   sin <- .ranking_sin_opciones(r, "Empleo")
