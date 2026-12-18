@@ -448,7 +448,9 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
     if (!el || !pista) return;
     const caja = (r: DOMRect): Caja => ({ x: r.left, y: r.top, w: r.width, h: r.height });
     const suya = nodos.current.get(`${gen}:${pista.id}`);
-    const circulo = suya?.querySelector(".tb-esf-circ")?.getBoundingClientRect();
+    // Sin iconos el círculo no se dibuja (mide 0): el ancla es la fila entera.
+    const delCirculo = suya?.querySelector(".tb-esf-circ")?.getBoundingClientRect();
+    const circulo = delCirculo && delCirculo.width > 0 && delCirculo.height > 0 ? delCirculo : suya?.getBoundingClientRect();
     if (!suya || !circulo) return;
     const ocupados: Caja[] = [];
     nodos.current.forEach((n, k) => {
