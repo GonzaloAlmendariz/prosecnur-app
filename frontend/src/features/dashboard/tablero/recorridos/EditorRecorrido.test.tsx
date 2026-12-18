@@ -299,6 +299,31 @@ describe("vista de armado", () => {
     expect(host.querySelector(".tablero-arm-panel .tablero-insp-sec-tit")?.textContent).toBe("Encuadre");
   });
 
+  it("formato: si el puntero sale antes de que corra la transición, la vista previa pendiente no queda puesta", () => {
+    const pendientes: (() => void)[] = [];
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: (f: () => void) => {
+        pendientes.push(f);
+        return {};
+      },
+    });
+    try {
+      montar();
+      act(() => boton("Formato").click());
+      const marco = () => host.querySelector(".tablero-arm-escenario [data-estilo]")?.getAttribute("data-estilo");
+      const sala = host.querySelector<HTMLInputElement>('.tablero-rec-formato-radio[value="sala"]');
+      if (!sala) throw new Error("falta el estilo de sala");
+      act(() => sala.closest("label")?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
+      act(() => sala.closest("fieldset")?.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, relatedTarget: document.body })));
+      expect(pendientes.length).toBeGreaterThan(0);
+      act(() => pendientes.splice(0).forEach((f) => f()));
+      expect(marco()).toBe("editorial");
+    } finally {
+      Reflect.deleteProperty(document, "startViewTransition");
+    }
+  });
+
   it("sin documento, sin recorrido o con la escena ya borrada no revienta: espera sin dibujar", () => {
     const t = documento();
     const recorrido = t.recorridos[0];

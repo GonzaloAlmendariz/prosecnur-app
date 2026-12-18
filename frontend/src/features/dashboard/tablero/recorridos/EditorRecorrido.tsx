@@ -59,20 +59,25 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
   const c = useContextoDeRecorridos();
   // Vista previa del formato: el armado (escenario y guion) se dibuja con el estilo que se mira en la galería.
   const [previa, setPrevia] = useState<PreviaDeFormato>(null);
-  const actual = useRef<PreviaDeFormato>(null);
-  actual.current = previa;
+  // La última vista previa pedida, anotada en el acto: la transición de vista aplica el cambio más tarde, y si el puntero
+  // sale antes, ese cambio pendiente no debe dejar puesta una vista previa que ya nadie mira.
+  const pedida = useRef<PreviaDeFormato>(null);
   const movimientoReducido = c.movimientoReducido;
   // Sin cambio, nada (ni el fundido): el puntero entra y sale de la misma tarjeta muchas veces.
   const poner = useCallback(
     (x: PreviaDeFormato) => {
-      if (mismaPrevia(actual.current, x)) return;
-      conTransicion(() => setPrevia(x), movimientoReducido);
+      if (mismaPrevia(pedida.current, x)) return;
+      pedida.current = x;
+      conTransicion(() => setPrevia(pedida.current), movimientoReducido);
     },
     [movimientoReducido],
   );
   const control = useMemo((): ControlDePrevia => ({ previa, poner }), [previa, poner]);
   // Otro recorrido: la vista previa no lo sigue.
-  useEffect(() => setPrevia(null), [p.recorrido.id]);
+  useEffect(() => {
+    pedida.current = null;
+    setPrevia(null);
+  }, [p.recorrido.id]);
   const { recorrido } = p;
   // El editor llega hasta el pie de la ventana: se mide dónde empieza (como el cajón de Diseño).
   const marco = useRef<HTMLDivElement | null>(null);
