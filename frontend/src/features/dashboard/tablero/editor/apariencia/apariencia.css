@@ -52,7 +52,6 @@
   align-items: stretch;
   gap: var(--pulso-space-2);
   min-width: 0;
-  padding: var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
@@ -97,7 +96,9 @@
 }
 .tablero-apa-marca { flex: none; margin-left: auto; color: var(--pulso-primary); }
 
-.tablero-apa-paletas .tablero-apa-opcion { padding: var(--pulso-space-2) var(--pulso-space-3); }
+/* Cada galería pone su relleno: la de formatos deja la miniatura casi al borde, la de paletas respira a los lados. */
+.tablero-apa-formatos > .tablero-apa-opcion { padding: var(--pulso-space-2); }
+.tablero-apa-paletas > .tablero-apa-opcion { padding: var(--pulso-space-2) var(--pulso-space-3); }
 .tablero-apa-paletas .tablero-apa-nombre { font-size: var(--pulso-type-caption-size); }
 .tablero-apa-franja { display: flex; height: 12px; border-radius: var(--pulso-radius-chip); overflow: hidden; }
 .tablero-apa-franja > i { flex: 1 1 0; }
