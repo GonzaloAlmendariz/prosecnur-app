@@ -385,3 +385,68 @@
     transition: none;
   }
 }
+
+/* --- Revisión del guion (modelo/buenasPracticas.ts) ------------------------------------- */
+
+/* Debajo de los avisos del motor, en el panel de la escena: los avisos en su tono, las sugerencias en neutro. */
+.tablero-rec-sugerencias {
+  margin-top: var(--pulso-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-rec-sugerencias h4 {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-rec-sugerencias ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-rec-sugerencias li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-2);
+  border-radius: var(--pulso-radius);
+  border: 0;
+  /* Anillo y no borde, como las opciones del armado (`.tablero-arm-opcion`): es una opción, no un bloque con marco. */
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.4;
+}
+
+.tablero-rec-sugerencias li[data-gravedad="aviso"] {
+  box-shadow: none;
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+}
+
+.tablero-rec-sugerencias li > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--pulso-text-soft);
+}
+
+.tablero-rec-sugerencias li[data-gravedad="aviso"] > svg {
+  color: inherit;
+}
+
+.tablero-rec-sugerencias li > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
