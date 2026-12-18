@@ -231,10 +231,11 @@ describe("la sala del publicado", () => {
     expect(document.querySelector(".tb-esc-conds, .tb-esc-cond")).toBeNull();
     await abrirHerramientas();
     expect(nombres()).toEqual(["Comparar", "Filtro", "Forma", "Dos gráficos", "Más"]);
-    // Más no ofrece guardar, y lo que el paquete no trae está apagado con su causa.
+    // Más no ofrece guardar, y lo que no se puede (las diferencias, que el paquete no trae) no se ve: la lista dice solo lo
+    // que se puede hacer (la navaja más simple, 2026-12-18).
     await deLaEsfera("Más");
-    expect(nombres()).toEqual(["Resaltar el mayor", "Frente al total", "Diferencias", "Volver al total", "Escena completa"]);
-    expect(herramienta("Diferencias")?.getAttribute("aria-label")).toBe("Diferencias. Las diferencias de una opción no vienen en el tablero publicado.");
+    expect(nombres()).toEqual(["Resaltar el mayor", "Escena completa"]);
+    expect(herramienta("Diferencias")).toBeUndefined();
     await cerrarHerramientas();
     // Las cifras del foco son las del paquete.
     expect(document.querySelector(".tb-pres .tb-esc-capa:not(.is-saliendo)")?.textContent).toContain("Secundaria");
