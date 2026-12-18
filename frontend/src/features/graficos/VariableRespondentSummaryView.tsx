@@ -75,7 +75,7 @@ const containerStyle: CSSProperties = {
 const headingStyle: CSSProperties = {
   color: "var(--pulso-text)",
   fontSize: "var(--pulso-type-micro-size)",
-  fontWeight: 800,
+  fontWeight: "var(--pulso-weight-heavy)",
   lineHeight: 1.2,
 };
 
@@ -108,7 +108,7 @@ const sourceStyle: CSSProperties = {
   maxWidth: 180,
   overflow: "hidden",
   color: "var(--pulso-text)",
-  fontWeight: 800,
+  fontWeight: "var(--pulso-weight-heavy)",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 };

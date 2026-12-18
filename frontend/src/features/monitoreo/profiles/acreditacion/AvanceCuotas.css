@@ -242,7 +242,7 @@
   gap: 6px;
   color: var(--publico-texto);
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-cuotas-indicador-titulo > span {

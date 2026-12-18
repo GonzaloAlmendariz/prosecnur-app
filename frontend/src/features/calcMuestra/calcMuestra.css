@@ -1567,7 +1567,7 @@
   min-height: 28px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 
@@ -2043,7 +2043,7 @@
   min-width: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.16;
   white-space: nowrap;
   overflow: hidden;
@@ -2508,7 +2508,7 @@
 .cmv2-card-answers span {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.16;
 }
 
@@ -2627,7 +2627,7 @@
   max-width: 100%;
   color: var(--route-accent-fg);
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: normal;
   overflow-wrap: break-word;
 }
@@ -3103,7 +3103,7 @@
 .cmv2-mini-table strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .cmv2-mini-table em {

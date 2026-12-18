@@ -191,7 +191,7 @@
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }

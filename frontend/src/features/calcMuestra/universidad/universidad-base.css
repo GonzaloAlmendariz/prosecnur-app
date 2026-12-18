@@ -418,7 +418,7 @@
   margin-top: 6px;
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.25;
 }
 
@@ -450,7 +450,7 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
 }
 
@@ -561,7 +561,7 @@
 .cmv2-profile-bars strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .cmv2-profile-bars span,
@@ -996,7 +996,7 @@
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
 }
 

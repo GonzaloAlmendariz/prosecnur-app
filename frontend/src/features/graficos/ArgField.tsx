@@ -689,7 +689,7 @@ const iconPickerOptionNameStyle: React.CSSProperties = {
   textAlign: "center",
   fontSize: "var(--pulso-type-caption-size)",
   lineHeight: 1.2,
-  fontWeight: 800,
+  fontWeight: "var(--pulso-weight-heavy)",
   color: "var(--pulso-text)",
   letterSpacing: 0,
 };

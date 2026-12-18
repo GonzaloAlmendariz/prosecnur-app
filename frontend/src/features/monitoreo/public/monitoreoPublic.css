@@ -14,7 +14,7 @@
 .mon-public-kicker {
   color: var(--pulso-module-monitoring);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -51,7 +51,7 @@
   color: var(--pulso-text-soft);
   font-size: 11px;
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }

@@ -906,7 +906,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
 }
 
@@ -1028,7 +1028,7 @@
 
 .pulso-option-picker-row strong {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
 }
 

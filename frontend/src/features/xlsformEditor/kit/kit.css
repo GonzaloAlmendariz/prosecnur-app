@@ -39,8 +39,9 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: 600;
+  /* Rol tarjeta (14/650), el mismo del título de panel del kit (18 dic 2026). */
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-card-weight);
   color: var(--pulso-text);
 }
 .xfk-card__meta {

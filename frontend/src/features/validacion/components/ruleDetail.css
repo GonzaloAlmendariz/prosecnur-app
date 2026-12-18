@@ -15,7 +15,7 @@
 /* ---- Encabezado de sección -------------------------------------------- */
 .pulso-ruledetail__section-title {
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--pulso-text-soft);

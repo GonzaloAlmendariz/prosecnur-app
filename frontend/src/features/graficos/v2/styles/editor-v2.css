@@ -349,7 +349,7 @@
   color: var(--pulso-success-fg);
   cursor: pointer;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   transition:
     border-color var(--motion-dur-fast) var(--motion-ease-out),
@@ -482,7 +482,7 @@
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   white-space: nowrap;
 }
@@ -578,7 +578,7 @@
 .pulso-gv2-health-group-head strong {
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
 }
 
@@ -1089,7 +1089,7 @@
   gap: 8px;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-gv2-coverage-group-title span {
@@ -1322,7 +1322,7 @@
   background: transparent;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 
@@ -1362,7 +1362,7 @@
   background: white;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 
@@ -1433,7 +1433,7 @@
   background: transparent;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
   cursor: pointer;
 }
@@ -1455,7 +1455,7 @@
   background: white;
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 
@@ -1600,7 +1600,7 @@
   margin-top: 3px;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-gv2-suggest-inputs-summary small {
@@ -1790,7 +1790,7 @@
   background: white;
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 
@@ -6169,7 +6169,7 @@
   min-height: 30px;
   padding: 6px 12px;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-soft);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(246, 249, 253, 0.68));
@@ -6458,7 +6458,7 @@
   color: inherit;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.15;
 }
 
@@ -6971,7 +6971,7 @@
 .pulso-gv2-sugerido-copy strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -7587,7 +7587,7 @@
 .pulso-gv2-icon-card-name strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 
@@ -7791,7 +7791,7 @@
 .pulso-gv2-ppt-style-session strong {
   color: currentColor;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 
@@ -8880,7 +8880,7 @@
   align-items: center;
   gap: 5px;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 
@@ -9288,7 +9288,7 @@
 
 .pulso-slide-preview-status strong {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 
@@ -10673,7 +10673,7 @@
   box-shadow: none;
   color: color-mix(in srgb, var(--layout-accent) 70%, var(--gv2-gray-900) 30%);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.005em;
 }
 
@@ -10974,7 +10974,7 @@
   margin-left: 10px;
   color: color-mix(in srgb, var(--layout-accent) 62%, var(--layout-ink) 38%);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.012em;
   text-transform: none;
 }
@@ -11435,7 +11435,7 @@
 .pulso-gv2-layout-frame .pulso-gv2-layout-metric b {
   color: var(--gv2-preview-ink-1);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: -0.015em;
 }
 
@@ -11714,7 +11714,7 @@
   color: var(--gv2-preview-ink-1);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
@@ -11790,7 +11790,7 @@
 .pulso-gv2-layout-frame .pulso-gv2-layout-metric b {
   color: var(--gv2-preview-ink-2);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
 }
 
@@ -12007,7 +12007,7 @@
   color: var(--gv2-preview-ink-2);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-align: center;
@@ -12837,7 +12837,7 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.1;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
 }
 
@@ -13927,7 +13927,7 @@
 .pulso-gv2-picker-tab-copy span {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.08;
 }
 
@@ -14129,7 +14129,7 @@
 .pulso-gv2-style-origin-strip strong {
   color: var(--gv2-accent, var(--pulso-primary));
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-gv2-style-flow {
@@ -14332,7 +14332,7 @@
 .pulso-graficos-shared-gate-actions a {
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   text-underline-offset: 2px;
 }
 
@@ -15524,7 +15524,7 @@
 .pulso-gv2-slide-card-title {
   align-items: center;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.22;
 }
 
@@ -16415,7 +16415,7 @@
 .pulso-gv2-mode-trigger-copy span {
   color: inherit;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-gv2-mode-trigger-copy small {
@@ -21589,7 +21589,7 @@
   min-width: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.15;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -22771,7 +22771,7 @@
 
 .pulso-gv2-layout-measure-board summary strong {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-gv2-layout-measure-board summary small {
@@ -22864,7 +22864,7 @@
 .pulso-gv2-layout-measure-copy strong {
   color: color-mix(in srgb, var(--measure-color) 64%, var(--pulso-text));
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.15;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -22979,7 +22979,7 @@
 .pulso-gv2-word-source-rail strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.08;
 }
 
@@ -23719,7 +23719,7 @@
   gap: 5px;
   padding: 4px 9px;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-graficos-frame .pulso-gv2-inspector-tab svg {
@@ -27327,7 +27327,7 @@
 .pulso-graficos-frame .pulso-gv2-command-view-control .pulso-gv2-suite-copy strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
 }
 
@@ -28470,7 +28470,7 @@
   background: var(--pulso-surface);
   color: color-mix(in srgb, var(--gv2-accent, var(--pulso-primary)) 86%, var(--gv2-navy-ink));
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -28556,7 +28556,7 @@
 .pulso-graficos-frame .pulso-gv2-share-cell-title {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.18;
 }
 
@@ -28609,7 +28609,7 @@
 
 .pulso-graficos-frame .pulso-gv2-share-advanced-toggle strong {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 
@@ -28720,7 +28720,7 @@
 .pulso-graficos-frame .pulso-gv2-share-option-copy strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.12;
   white-space: nowrap;
 }
@@ -29867,7 +29867,7 @@
 .pulso-gv2-layout-measure-board summary strong {
   color: var(--layout-ink);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-gv2-layout-measure-board summary small {

@@ -805,7 +805,7 @@
   color: var(--pulso-state-unset-fg);
   font: inherit;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   padding: 0 9px;
   white-space: nowrap;
 }
@@ -1047,7 +1047,7 @@ button.mon-correo-ritmo {
   gap: 7px;
   color: var(--publico-texto, var(--pulso-text-soft));
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-correo-detalle > header strong {

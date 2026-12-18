@@ -96,7 +96,7 @@
 
 .lobby-marca b {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--pulso-primary);
 }
 
@@ -151,7 +151,7 @@
   margin: 0;
   font-size: 32px;
   line-height: 40px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--pulso-text);
 }
@@ -443,7 +443,7 @@
   margin: 0;
   font-size: 22px;
   line-height: 28px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--pulso-text);
 }
@@ -487,7 +487,7 @@
 
 .lobby-cifra {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .lobby-fases {

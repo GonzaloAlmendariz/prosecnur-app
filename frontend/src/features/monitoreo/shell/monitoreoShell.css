@@ -243,7 +243,7 @@
   color: color-mix(in srgb, var(--mon-shell-accent) 90%, var(--pulso-text));
   cursor: pointer;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   padding: 5px 9px;
   overflow: hidden;
@@ -1133,7 +1133,7 @@
     0 10px 24px rgba(15, 23, 42, 0.12);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.18;
   opacity: 0;
   padding: 7px 9px;

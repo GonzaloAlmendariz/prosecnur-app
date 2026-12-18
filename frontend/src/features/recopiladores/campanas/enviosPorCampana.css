@@ -378,7 +378,7 @@
   box-shadow: var(--pulso-shadow-soft), inset 0 0 0 3px var(--pulso-primary-ring);
   color: var(--pulso-surface);
   font-size: var(--pulso-type-caption-size);
-  font-weight: 800;
+  font-weight: var(--pulso-weight-semibold);
   opacity: 0;
   transform: scale(0.86);
   transition: opacity 160ms var(--motion-ease-out), transform 220ms var(--motion-ease-out);

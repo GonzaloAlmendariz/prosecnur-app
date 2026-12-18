@@ -10,6 +10,12 @@
  * `font-size` nuevo se escribe con `var(--pulso-type-<rol>-size)`.
  */
 
+/* Pesos (18 dic 2026). Los escalones altos de tokens.css bajaron: bold 650, heavy 700, black 740. El 800 y el 900
+   pintaban unas 2.600 reglas, casi todas texto de 10 a 13 px, y la pantalla se leía en negrita. La jerarquía la hacen
+   el tamaño y el color. Con una letra de pesos fijos (Segoe UI en Windows 10) 650 y 700 caen en Bold y 740 en Black,
+   como antes. Las notas y los antetítulos (11 y 11.5 px) que pedían heavy o black pasaron a semibold: en ese tamaño
+   la negrita se empasta y compite con el título. */
+
 :root {
   /* solo el hero del Home */
   --pulso-type-display-size: 28px;
@@ -77,4 +83,15 @@
 
 :where(small) {
   font-weight: var(--pulso-type-caption-weight);
+}
+
+/* Corte de líneas (18 dic 2026). Un título que parte en dos queda con las dos líneas de largo parecido, no con una
+   palabra suelta abajo; un párrafo evita la viuda y los cortes en escalera. Solo la parte "style" del corte:
+   `white-space: nowrap` y las elipsis de cada clase siguen mandando. */
+:where(h1, h2, h3, h4, h5, h6, legend, figcaption) {
+  text-wrap-style: balance;
+}
+
+:where(p, li, dd, blockquote) {
+  text-wrap-style: pretty;
 }
