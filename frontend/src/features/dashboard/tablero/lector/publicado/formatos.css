@@ -114,6 +114,8 @@
 [data-tb-formato="informe"] .tb-env-pestana { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; }
 [data-tb-formato="informe"] .tb-env-subrayado { height: 3px; background: var(--pulso-fmt-seccion, var(--pulso-text)); }
 [data-tb-tema="claro"][data-tb-formato="informe"] .tb-cifra-num:not([data-tono]) { color: var(--pulso-fmt-titular); }
+/* La base al pie en negrita, como en las láminas del estándar (`ppt.composicion.pie.base_negrita`). */
+[data-tb-formato="informe"] .tb-bloque-base { font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
 
 /* Editorial: sin tarjetas. Cada bloque abre con una línea gruesa, el título va más fuerte y las cifras más grandes y
    ligeras; la cabecera, con un titular de revista y una doble línea debajo de las pestañas. */
