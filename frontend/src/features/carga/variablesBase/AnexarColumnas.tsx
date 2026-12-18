@@ -8,7 +8,7 @@
 import { useId, useReducer, useRef, useState } from "react";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { apiUpload, uploadKindForDataFile } from "../../../api/client";
-import { apiAnexarColumnas, apiAnexarVista } from "../../../api/estudio";
+import { apiAnexarColumnas, apiAnexarDesdePadron, apiAnexarVista } from "../../../api/estudio";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField } from "../../../components/PulsoField";
 import { PulsoSelect } from "../../../components/PulsoSelect";
@@ -50,6 +50,18 @@ export function AnexarColumnas({ base, onAnexadas, onCerrar }: {
       const up = await apiUpload(f, uploadKindForDataFile(f));
       const vista = await apiAnexarVista(base, up.file_id);
       despachar({ tipo: "leido", archivoId: up.file_id, vista });
+    } catch (err) {
+      despachar({ tipo: "fallo", texto: err instanceof Error ? err.message : String(err) });
+    }
+  };
+  // El público y los segmentos que solo viven en el padrón de Monitoreo (unidad, departamento, dedicación) llegan
+  // como un archivo más: el backend lo arma unido por el identificador de cada respuesta.
+  const traerDelPadron = async () => {
+    despachar({ tipo: "leyendo" });
+    try {
+      const padron = await apiAnexarDesdePadron(base);
+      const vista = await apiAnexarVista(base, padron.file_id);
+      despachar({ tipo: "leido", archivoId: padron.file_id, vista });
     } catch (err) {
       despachar({ tipo: "fallo", texto: err instanceof Error ? err.message : String(err) });
     }
@@ -140,9 +152,14 @@ export function AnexarColumnas({ base, onAnexadas, onCerrar }: {
             <Upload size={22} aria-hidden="true" />
             <strong>Archivo con las columnas</strong>
             <span>Arrástralo aquí. Excel, CSV o SAV.</span>
-            <PulsoButton variant="secondary" size="sm" onClick={elegir}>
-              Elegir archivo
-            </PulsoButton>
+            <div className="pulso-vb-zona-acciones">
+              <PulsoButton variant="secondary" size="sm" onClick={elegir}>
+                Elegir archivo
+              </PulsoButton>
+              <PulsoButton variant="ghost" size="sm" onClick={() => void traerDelPadron()}>
+                Traer del padrón de Monitoreo
+              </PulsoButton>
+            </div>
           </div>
         )}
       </section>

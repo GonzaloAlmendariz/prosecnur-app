@@ -763,6 +763,26 @@ export async function apiAnexarVista(nombre: string, file_id: string): Promise<A
   };
 }
 
+/**
+ * Arma, con el padrón de Monitoreo, un archivo con el público y las columnas del padrón de cada respuesta de la base,
+ * unido por el identificador de la respuesta. Devuelve su `file_id` para seguir el flujo de anexar.
+ */
+export async function apiAnexarDesdePadron(nombre: string): Promise<{ file_id: string; clave: string; n_base: number; n_con_padron: number }> {
+  const r = await handle<Record<string, unknown>>(
+    await apiFetch("/api/estudio/base/anexar/padron", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ nombre }),
+    }),
+  );
+  return {
+    file_id: String(primeroDe(r.file_id) ?? ""),
+    clave: String(primeroDe(r.clave) ?? ""),
+    n_base: num(r.n_base),
+    n_con_padron: num(r.n_con_padron),
+  };
+}
+
 export async function apiAnexarColumnas(nombre: string, file_id: string, clave: string, columnas: string[]) {
   const r = await handle<Record<string, unknown>>(
     await apiFetch("/api/estudio/base/anexar", {

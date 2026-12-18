@@ -536,6 +536,9 @@ errores_registrados <- function() {
     "E_ANEXAR_CLAVE",                                       "carga_columnas_anexadas.R",       "422",
     "E_ANEXAR_SIN_COLUMNAS",                                "carga_columnas_anexadas.R",       "422",
     "E_ANEXAR_COLUMNA_OCUPADA",                             "carga_columnas_anexadas.R",       "409",
+    "E_PADRON_SIN_MONITOREO",                               "carga_columnas_padron.R",         "409",
+    "E_PADRON_SIN_CRUCE",                                   "carga_columnas_padron.R",         "409",
+    "E_PADRON_SIN_CLAVE",                                   "carga_columnas_padron.R",         "422",
     "E_BASE_SIN_FORMULARIO",                                 "carga_reemplazar_respuestas.R",     "422",
     # Carga › Actualizar una fuente: identificador de la versión nueva y copia para volver.
     "E_CARGA_ACTUALIZAR_IDENTIFICADOR",                      "carga_actualizar_comparar.R",       "422",
