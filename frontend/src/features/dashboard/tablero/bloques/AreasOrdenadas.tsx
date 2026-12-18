@@ -15,7 +15,7 @@
 import { notasDeCasosDelMapa } from "./casosDelMapa";
 import { useRef, type CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
-import { codigoElegido } from "../modelo/corteDeBloque";
+import { codigosDelFiltro } from "../modelo/corteDeBloque";
 import { NOMBRE_DEL_NIVEL } from "../modelo/geo";
 import type { Resultado, TerritorioDelResultado } from "../modelo/tipos";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
@@ -94,7 +94,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
           if (!t) return <EstadoPorCompletar titulo="Sin territorio" instruccion="El estudio no declara su pregunta territorial en Datos." modo={contexto.modo} />;
           // Con el filtro del lector sobre la pregunta territorial, su área queda marcada y las demás atenuadas.
-          const elegido = codigoElegido(contexto.filtro, t.variable);
+          const elegido = codigosDelFiltro(contexto.filtro, t.variable);
           return (
             <ol ref={lista} className="tb-barras is-ranking tb-areas" aria-label={`Áreas de mayor a menor, ${textoDeAreas(cuentasDelTerritorio(t).areas_dibujadas)}`} data-filas={filas.length} style={{ "--tb-filas": filas.length } as CSSProperties} data-qa-geometry-group={`areas-${bloque.id}`} data-qa-geometry-contract="intrinsic">
               {filas.map((a, i) => {
@@ -105,7 +105,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
                 if (esBasePequena(a, "cifra", t, contexto.minimo.insuficiente)) clases.push("is-base-pequena");
                 // Un área que reúne varias opciones responde a cualquiera de ellas.
                 const codigos = codigosDelArea(a);
-                if (elegido !== null) clases.push(areaTieneCodigo(a, elegido) ? "is-fijado" : "is-atenuado");
+                if (elegido !== null) clases.push(elegido.some((c) => areaTieneCodigo(a, c)) ? "is-fijado" : "is-atenuado");
                 else if (codigos.some((c) => resaltada(resaltado, t.variable, c))) clases.push("is-resaltado");
                 else if (codigos.every((c) => atenuada(resaltado, t.variable, c))) clases.push("is-atenuado");
                 return (

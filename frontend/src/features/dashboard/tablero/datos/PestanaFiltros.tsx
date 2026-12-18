@@ -13,14 +13,15 @@ import { useState } from "react";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
-import { formatoConteoDe } from "../../../../lib/formatoNumero";
+import { formatoConteo, formatoConteoDe } from "../../../../lib/formatoNumero";
 import { ArrowDown, ArrowUp, Filter, ListChecks, Monitor } from "../../../../vendor/lucide-react";
 import { ColumnasDeHoja, Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { Segmentado } from "../editor/controles/Segmentado";
-import { filtrosDeLaBarra } from "../lector/VistaPrevia";
+import { filtrosDeLaBarra, opcionesDeLaBarra } from "../lector/VistaPrevia";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import { filtrosParaComparar } from "../modelo/filtrosParaComparar";
-import { combinarDosFiltros, declararFiltro, formaDeFiltro, moverFiltro, ofrecerParaComparar } from "../modelo/operaciones";
+import { combinarDosFiltros, declararFiltro, formaDeFiltro, moverFiltro, ofrecerParaComparar, variasOpcionesALaVez } from "../modelo/operaciones";
+import { estadosDeSiempre, estadosPorVarias, opcionesALaVez, textoDeTopes } from "../modelo/opcionesALaVez";
 import { FORMAS_DE_CORTE, type FormaDeCorte, type FuenteDelTablero, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { BarraFiltros, formaDe } from "../vista/BarraFiltros";
 import { editarDocumento } from "./editarDocumento";
@@ -109,12 +110,39 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
   const chicas = declarados.flatMap((v) => categoriasChicas(v).map((c) => `${c.etiqueta ?? c.codigo} (${nombreDe(v, capas)})`));
   const aviso = avisoDeCategoriasChicas(chicas.length, tablero.proteccion, tablero.minimo_casos);
 
+  const barra = filtrosDeLaBarra(tablero, fuente, bases.predeterminada);
+  const variasEncendida = tablero.cortes.varias_opciones === true;
+  const estricta = tablero.proteccion === "estricta";
+  // Lo que cuesta en el publicado: cada combinación de opciones es un estado más del paquete (modelo/opcionesALaVez.ts).
+  const conCategorias = barra.map((f) => ({ variable: f.variable, categorias: f.categorias.length }));
+  const topes = opcionesALaVez(conCategorias, tablero.cortes.cruzar_dos, tablero.proteccion, true);
+  const textoTopes = textoDeTopes(Object.values(topes));
+  const masEstados = estadosPorVarias(conCategorias, topes);
+  const siempre = estadosDeSiempre(conCategorias, tablero.cortes.cruzar_dos);
+  const detalleVarias = estricta
+    ? "Con protección estricta, una opción por filtro."
+    : variasEncendida && textoTopes
+      ? `${textoTopes}; el tablero publicado pasa de ${formatoConteo(siempre)} a ${formatoConteo(siempre + masEstados)} combinaciones de filtros.`
+      : undefined;
   return (
     <Hoja className="tablero-datos-filtros">
-      <SeccionDeHoja titulo="Barra de filtros del lector" icono={Monitor}>
+      <SeccionDeHoja
+        titulo="Barra de filtros del lector"
+        icono={Monitor}
+        acciones={declarados.length ? (
+          <PulsoSwitch
+            size="sm"
+            label="Varias opciones a la vez"
+            description={detalleVarias}
+            checked={variasEncendida && !estricta}
+            disabled={estricta}
+            onCheckedChange={(si) => editarDocumento((d) => variasOpcionesALaVez(d, si))}
+          />
+        ) : undefined}
+      >
         <div className="tablero-datos-barra">
           {declarados.length ? (
-            <BarraFiltros filtros={filtrosDeLaBarra(tablero, fuente, bases.predeterminada)} activo={activo} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setActivo} minimo={tablero.minimo_casos.suprimir} proteccion={tablero.proteccion} />
+            <BarraFiltros filtros={barra} opcionesALaVez={opcionesDeLaBarra(tablero, barra)} activo={activo} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setActivo} minimo={tablero.minimo_casos.suprimir} proteccion={tablero.proteccion} />
           ) : (
             <div className="tablero-datos-barra-vacia">
               <Filter size={15} aria-hidden="true" />

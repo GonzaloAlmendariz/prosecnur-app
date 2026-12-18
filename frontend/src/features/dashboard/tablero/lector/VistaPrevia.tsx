@@ -5,6 +5,7 @@ import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { BarraFiltros, type FiltroDeLaBarra } from "../vista/BarraFiltros";
 import { baseDeLaFuente, baseDelFiltro, fuenteDeBase, rotuloPropioDelFiltro } from "../modelo/bases";
 import { enLaBase } from "./publicado/nombreDeLaBase";
+import { opcionesALaVez } from "../modelo/opcionesALaVez";
 
 export type VistaPreviaProps = {
   tablero: Tablero;
@@ -61,15 +62,30 @@ export function textoCasosDelFiltro(n: number): string {
   return `${formatoConteoDe(n, "caso")} con el filtro`;
 }
 
+/**
+ * Opciones a la vez de cada filtro de la barra: las mismas que tendrá el tablero publicado (`modelo/opcionesALaVez.ts`,
+ * la regla con que el motor arma el paquete).
+ */
+export function opcionesDeLaBarra(tablero: Tablero, barra: readonly FiltroDeLaBarra[]): Record<string, number> {
+  return opcionesALaVez(
+    barra.map((f) => ({ variable: f.variable, categorias: f.categorias.length })),
+    tablero.cortes.cruzar_dos,
+    tablero.proteccion,
+    tablero.cortes.varias_opciones === true,
+  );
+}
+
 export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado, comparar }: VistaPreviaProps) {
   // Sin la fuente todavía, la barra no tiene los rótulos ni las categorías: mostraría el nombre interno de cada
   // filtro con solo "Todos". Espera a la fuente (la vista no se declara lista mientras tanto).
   if (!fuente && tablero.cortes.variables.length) return <div className="tb-env-filtros" aria-busy="true">{resaltado}</div>;
   // Sin filtros declarados no hay barra: el lector no lee una nota de autor.
   if (!tablero.cortes.variables.length) return resaltado ? <div className="tb-env-filtros">{resaltado}</div> : null;
+  const barra = filtrosDeLaBarra(tablero, fuente);
   return (
     <BarraFiltros
-      filtros={filtrosDeLaBarra(tablero, fuente)}
+      filtros={barra}
+      opcionesALaVez={opcionesDeLaBarra(tablero, barra)}
       activo={filtro}
       cruzarDos={tablero.cortes.cruzar_dos}
       alCambiar={onFiltro}

@@ -23,6 +23,7 @@ import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Bloque, Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import type { FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { BarraFiltros } from "../features/dashboard/tablero/vista/BarraFiltros";
+import { filtroPermitido } from "../features/dashboard/tablero/modelo/filtroConVarias";
 import { fichasDeFiltros, FichasDeFiltros } from "../features/dashboard/tablero/envoltura/FichasDeFiltros";
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
@@ -91,8 +92,8 @@ export function leerDireccion(busqueda: string): { pagina: string | null; filtro
     .split(",")
     .map((par) => par.split(":"))
     .filter((p): p is [string, string] => p.length === 2 && p[0] !== "" && p[1] !== "")
-    .slice(0, 2)
     .map(([variable, codigo]) => ({ variable, codigo }));
+  // Varias opciones de un filtro llegan como pares repetidos; el tope de dos cuenta preguntas (`primerosFiltros`).
   return { pagina: q.get("pagina"), filtro, recorrido: leerRecorridoDeDireccion(busqueda) };
 }
 
@@ -206,8 +207,14 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const pagina: Pagina | undefined = tablero.paginas.find((p) => p.id === paginaId) ?? tablero.paginas[0];
   const imagenes = useMemo(() => imagenesDelPaquete(paquete.indice, paquete.incrustadas ?? null), [paquete.indice, paquete.incrustadas]);
   const declarados = tablero.cortes.variables;
+  // La dirección puede traer varias opciones de un filtro (`filtro=dep:07,dep:15`): se respeta el tope de filtros y el de
+  // opciones a la vez que trae el paquete; lo que pasa de ahí no tiene estado calculado y se descarta.
   const [filtro, setFiltro] = useState<FiltroActivo>(() =>
-    inicial.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1),
+    filtroPermitido(inicial.filtro, declarados, {
+      cruzarDos: tablero.cortes.cruzar_dos,
+      estricta: tablero.proteccion === "estricta",
+      topes: paquete.indice?.resumen.opciones_a_la_vez ?? {},
+    }),
   );
   const [puntero, setPuntero] = useState<Resaltado>(null);
   const [fijado, setFijado] = useState<Fijado>(null);
@@ -472,6 +479,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             alCambiar={setFiltro}
             proteccion={tablero.proteccion}
             minimo={tablero.minimo_casos.suprimir}
+            opcionesALaVez={paquete.indice?.resumen.opciones_a_la_vez ?? {}}
             resaltado={ficha}
             comparar={<CompararPor preguntas={cmp.preguntas} elegida={cmp.elegida} filtro={filtro} alElegir={setComparar} apagado={cmp.apagado} />}
           />

@@ -3,7 +3,9 @@
  * `barraFiltros`; ADR 0151 §7).
  *
  * Un control por filtro declarado. Hasta dos filtros a la vez si el tablero lo permite; si no, uno
- * (elegir otro reemplaza al anterior). La barra no muestra el número de casos
+ * (elegir otro reemplaza al anterior). Un filtro admite varias opciones a la vez, que se suman ("Arequipa o Puno"),
+ * hasta su tope (`opcionesALaVez`, `modelo/opcionesALaVez.ts`); con tope 1 es un grupo de radios como antes. Reducida,
+ * cada filtro puesto lleva su botón para quitarlo. La barra no muestra el número de casos
  * de cada categoría: el ADR lo prohíbe en el visor publicado mientras el
  * armado del paquete no audite las categorías chicas.
  *
@@ -20,6 +22,8 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Filter, X } from "../../../../vendor/lucide-react";
+import { alternarOpcion, agruparFiltro, codigosElegidos, textoDeOpciones } from "../modelo/filtroConVarias";
+import { CAUSA_SE_USA_SOLO, causaDelTopeDeOpciones } from "../modelo/opcionesALaVez";
 import { esEnunciado, rotuloCorto, rotulosSinRepetir } from "../modelo/rotulos";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import type { Filtro, FormaDeCorte } from "../modelo/tipos";
@@ -67,6 +71,11 @@ export type BarraFiltrosProps = {
   resaltado?: ReactNode;
   /** "Comparar por" del lector (`CompararPor.tsx`), después de los filtros y antes de "Quitar filtros". */
   comparar?: ReactNode;
+  /**
+   * Cuántas opciones a la vez admite cada filtro (`modelo/opcionesALaVez.ts`; en el publicado, el índice del paquete).
+   * Sin él, o sin la variable, una sola.
+   */
+  opcionesALaVez?: Readonly<Record<string, number>>;
 };
 
 /** Filtros tal como se pueden elegir: fuera del modo estricto ninguna categoría queda apagada. */
@@ -82,11 +91,14 @@ export function formaDe(filtro: FiltroDeLaBarra): FormaDeCorte {
   return n <= 3 ? "segmentado" : n <= 4 ? "fichas" : "desplegable";
 }
 
-/** Filtro activo después de elegir `codigo` en `variable` (`null` quita ese filtro). */
+/**
+ * Filtro activo después de elegir `codigo` en `variable` (`null` quita ese filtro), con una opción por filtro: elegir
+ * otra la reemplaza. Para varias, `alternarOpcion` (`modelo/filtroConVarias.ts`).
+ */
 export function siguienteFiltro(activo: FiltroActivo, variable: string, codigo: string | null, cruzarDos: boolean): Filtro[] {
   const otros = activo.filter((f) => f.variable !== variable).map((f) => ({ variable: f.variable, codigo: f.codigo }));
   const nuevos = codigo === null ? otros : [...otros, { variable, codigo }];
-  return nuevos.slice(-(cruzarDos ? 2 : 1));
+  return agruparFiltro(nuevos).slice(-(cruzarDos ? 2 : 1)).flatMap((g) => g.codigos.map((c) => ({ variable: g.variable, codigo: c })));
 }
 
 /** Rótulo a la vista y enunciado completo de un filtro. */
@@ -122,9 +134,17 @@ export type ControlProps = {
   filtro: FiltroDeLaBarra;
   minimo: number;
   rotulo: { corto: string; completo: string | null };
-  elegido: string | null;
+  /** Opciones elegidas (vacío es "Todos"). Una cadena o `null`, la forma de una sola opción. */
+  elegido: string | null | readonly string[];
   bloqueado: boolean;
+  /** Por qué está bloqueado (en el puntero de cada opción); por omisión, el tope de dos filtros. */
+  causaDelBloqueo?: string;
+  /** `codigo` pulsado (`null` es "Todos"). Con `tope` mayor que 1, quien monta suma o suelta la opción. */
   elegir: (codigo: string | null) => void;
+  /** Opciones a la vez que admite el filtro; 1 sin el campo. */
+  tope?: number;
+  /** Quita el filtro (el botón de la barra reducida). Sin él, no hay botón. */
+  quitar?: () => void;
 };
 
 export const CAUSA_TOPE = "Hasta dos filtros a la vez";
@@ -151,21 +171,49 @@ function RotuloDelFiltro({ rotulo, id }: { rotulo: { corto: string; completo: st
  * (`segmentado`, `fichas` o `desplegable`) queda en `data-forma`: reducida, todas se ven igual, con la opción elegida;
  * ampliada, todas muestran sus opciones a la vista.
  */
-export function ControlDelFiltro({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
+export function ControlDelFiltro({ filtro, rotulo, minimo, elegido, bloqueado, causaDelBloqueo = CAUSA_TOPE, elegir, tope = 1, quitar }: ControlProps) {
   const idRotulo = useId();
+  const elegidas: readonly string[] = elegido === null ? [] : typeof elegido === "string" ? [elegido] : elegido;
+  const una = elegidas[0] ?? null;
+  // Varias: con tope mayor que 1, o si ya llegaron varias (un estado guardado): así se pueden soltar.
+  const varias = tope > 1 || elegidas.length > 1;
+  const lleno = elegidas.length >= tope;
   const opciones: OpcionPlegable[] = [
     { valor: "", etiqueta: "Todos" },
     ...filtro.categorias.map((c) => {
-      const marcada = elegido === c.codigo;
+      const marcada = elegidas.includes(c.codigo);
       const noElegible = !elegible(c) && !marcada;
-      const apagada = (bloqueado && !marcada) || noElegible;
-      return { valor: c.codigo, etiqueta: c.etiqueta, apagada, tachada: noElegible, causa: noElegible ? causaNoElegible(minimo) : apagada ? CAUSA_TOPE : null };
+      // Con varias, una opción más no se suma sobre el tope del filtro; reemplazar no aplica (se suelta la marcada y se
+      // marca otra).
+      const sobreElTope = varias && !marcada && elegidas.length > 0 && lleno;
+      const apagada = (bloqueado && !marcada) || noElegible || sobreElTope;
+      const causa = noElegible
+        ? causaNoElegible(minimo)
+        : bloqueado && !marcada
+          ? causaDelBloqueo
+          : sobreElTope
+            ? causaDelTopeDeOpciones(tope)
+            : null;
+      return { valor: c.codigo, etiqueta: c.etiqueta, apagada, tachada: noElegible, causa };
     }),
   ];
+  const etiquetaDe = (codigo: string) => filtro.categorias.find((c) => c.codigo === codigo)?.etiqueta ?? codigo;
+  const resumen = textoDeOpciones(elegidas.map(etiquetaDe));
   return (
-    <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma={formaDe(filtro)} data-pieza="">
+    <div className={`tb-filtro${elegidas.length ? " is-activo" : ""}`} data-forma={formaDe(filtro)} data-varias={varias || undefined} data-pieza="">
       <RotuloDelFiltro rotulo={rotulo} id={idRotulo} />
-      <OpcionesPlegables idRotulo={idRotulo} opciones={opciones} elegida={elegido ?? ""} alElegir={(v) => elegir(v || null)} />
+      <OpcionesPlegables
+        idRotulo={idRotulo}
+        opciones={opciones}
+        elegida={una ?? ""}
+        alElegir={(v) => elegir(v || null)}
+        varias={varias ? { marcadas: elegidas, resumen } : undefined}
+      />
+      {quitar && elegidas.length ? (
+        <button type="button" className="tb-filtro-quitar" aria-label={`Quitar el filtro ${rotulo.corto}: ${resumen}`} title="Quitar este filtro" onClick={quitar}>
+          <X size={13} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -198,9 +246,12 @@ export function textoFiltrosMas(n: number): string {
   return n === 1 ? "1 filtro más" : `${n} filtros más`;
 }
 
-export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso", resaltado, comparar }: BarraFiltrosProps) {
+export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso", resaltado, comparar, opcionesALaVez }: BarraFiltrosProps) {
   const filtros = useMemo(() => filtrosElegibles(declarados, proteccion), [declarados, proteccion]);
-  const lleno = cruzarDos && activo.length >= 2;
+  const grupos = agruparFiltro(activo);
+  const lleno = cruzarDos && grupos.length >= 2;
+  // Con protección estricta, una opción por filtro (la suma dejaría despejar una cifra oculta por resta).
+  const topeDe = (v: string) => (proteccion === "estricta" ? 1 : Math.max(1, opcionesALaVez?.[v] ?? 1));
   const barra = useRef<HTMLDivElement>(null);
   const fila = useRef<HTMLDivElement>(null);
   const anchos = useRef(new Map<string, number>());
@@ -222,7 +273,7 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
   );
   const contexto = useMemo(() => ({ ampliada, ampliar: () => cambiar(true) }), [ampliada, cambiar]);
   // `clave` resume los filtros y lo elegido (reducida, cada filtro mide lo que mide su opción elegida).
-  const clave = `${filtros.map((f) => `${f.variable}:${f.categorias.length}:${f.forma ?? ""}`).join("|")}#${activo.map((a) => `${a.variable}=${a.codigo}`).join("|")}`;
+  const clave = `${filtros.map((f) => `${f.variable}:${f.categorias.length}:${f.forma ?? ""}`).join("|")}#${activo.map((a) => `${a.variable}=${a.codigo}`).join("|")}#${ampliada}`;
 
   useLayoutEffect(() => {
     const el = fila.current;
@@ -278,7 +329,7 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
   }, [ampliada, cambiar]);
 
   const rotulos = rotulosDeLaBarra(filtros);
-  const activosFuera = activo.filter((a) => fuera.includes(a.variable)).length;
+  const activosFuera = grupos.filter((a) => fuera.includes(a.variable)).length;
 
   return (
     <BarraAmpliada.Provider value={contexto}>
@@ -291,16 +342,24 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
         {filtros.length ? (
           <div className="tb-filtros-fila" id={idFila} ref={fila} data-qa-geometry-group="filtros-lector" data-qa-geometry-contract="intrinsic">
             {filtros.map((f) => {
-              const elegido = activo.find((a) => a.variable === f.variable)?.codigo ?? null;
+              const elegidas = codigosElegidos(activo, f.variable);
+              const tope = topeDe(f.variable);
+              // Un filtro con varias opciones se usa solo (los estados del publicado): con varias en otro, este espera; con
+              // otro filtro elegido, este va de a una opción y elegir otra la reemplaza, como antes.
+              const otraConVarias = grupos.some((g) => g.variable !== f.variable && g.codigos.length > 1);
+              const conOtro = grupos.some((g) => g.variable !== f.variable);
               return (
                 <div key={f.variable} className="tb-filtros-slot" data-slot={f.variable} data-fuera={fuera.includes(f.variable) || undefined}>
                   <ControlDelFiltro
                     filtro={f}
                     minimo={minimo}
                     rotulo={rotulos.get(f.variable) ?? rotuloDelFiltro(f)}
-                    elegido={elegido}
-                    bloqueado={lleno && elegido === null}
-                    elegir={(codigo) => alCambiar(siguienteFiltro(activo, f.variable, codigo, cruzarDos))}
+                    elegido={elegidas}
+                    bloqueado={(lleno && elegidas.length === 0) || (otraConVarias && elegidas.length === 0)}
+                    causaDelBloqueo={otraConVarias ? CAUSA_SE_USA_SOLO : CAUSA_TOPE}
+                    tope={conOtro ? 1 : tope}
+                    elegir={(codigo) => alCambiar(alternarOpcion(activo, f.variable, codigo, { cruzarDos, tope: conOtro ? 1 : tope }))}
+                    quitar={ampliada ? undefined : () => alCambiar(alternarOpcion(activo, f.variable, null, { cruzarDos, tope }))}
                   />
                 </div>
               );

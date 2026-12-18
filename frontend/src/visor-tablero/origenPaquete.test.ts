@@ -48,6 +48,17 @@ describe("nombres de archivo del paquete, iguales a los de R", () => {
     expect(filtroDeRuta("datos/p1/M5_district=ate.json")).toEqual({ pagina: "p1", filtro: { variable: "M5_district", codigo: "ate" } });
     expect(filtroDeRuta("datos/p1/E2_sex=1+M3_edu=2.json")).toBeNull();
   });
+
+  it("ruta de un estado con varias opciones: comas en orden ASCII, como el motor", () => {
+    const smp = { variable: "M5_district", codigo: "smp" };
+    const ate = { variable: "M5_district", codigo: "ate" };
+    const sexo = { variable: "E2_sex", codigo: "1" };
+    expect(rutaDeEstado("p1", [smp, ate], ["M5_district", "E2_sex"])).toBe("datos/p1/M5_district=ate,smp.json");
+    expect(rutaDeEstado("p1", [sexo, smp, ate], ["M5_district", "E2_sex"])).toBe("datos/p1/M5_district=ate,smp+E2_sex=1.json");
+    // Códigos con caracteres fuera de [A-Za-z0-9_-] se escriben con "~XX" antes de ordenar.
+    expect(rutaDeEstado("p1", [{ variable: "dep", codigo: "b" }, { variable: "dep", codigo: "A b" }], ["dep"])).toBe("datos/p1/dep=A~20b,b.json");
+    expect(filtroDeRuta("datos/p1/M5_district=ate,smp.json")).toBeNull();
+  });
 });
 
 describe("origen del paquete", () => {

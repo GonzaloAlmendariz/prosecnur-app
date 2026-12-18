@@ -509,18 +509,26 @@ export function leerFiltroTablero(search: string): FiltroDeDireccion[] {
     } catch {
       continue;
     }
-    if (!variable || !codigo || salida.some((f) => f.variable === variable)) continue;
+    if (!variable || !codigo || salida.some((f) => f.variable === variable && f.codigo === codigo)) continue;
+    // Varias opciones de un filtro llegan como pares repetidos de la misma pregunta (`region:aqp,region:pun`); el
+    // tope de dos cuenta preguntas, no opciones.
+    if (!salida.some((f) => f.variable === variable) && hastaDosPreguntas(salida).length === 2) continue;
     salida.push({ variable, codigo });
-    if (salida.length === 2) break;
   }
   return salida;
+}
+
+/** Las preguntas distintas de un filtro, en orden. */
+function hastaDosPreguntas(filtro: readonly FiltroDeDireccion[]): string[] {
+  return [...new Set(filtro.map((f) => f.variable))];
 }
 
 /** El `search` con el filtro del lector reescrito (vacío lo quita). Es el único escritor de `filtro`. */
 export function conFiltroTablero(search: string, filtro: readonly FiltroDeDireccion[]): string {
   const params = paramsDe(search);
+  const preguntas = hastaDosPreguntas(filtro).slice(0, 2);
   const valor = filtro
-    .slice(0, 2)
+    .filter((f) => preguntas.includes(f.variable))
     .map((f) => `${encodeURIComponent(f.variable)}:${encodeURIComponent(f.codigo)}`)
     .join(",");
   if (valor) params.set(PARAM_FILTRO_TABLERO, valor);

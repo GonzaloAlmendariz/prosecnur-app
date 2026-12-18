@@ -23,7 +23,7 @@
 import { tituloDeGrupo } from "./baseDeGrupo";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
-import { codigoElegido } from "../modelo/corteDeBloque";
+import { codigosDelFiltro } from "../modelo/corteDeBloque";
 import { anchoDeDibujo, formatoCasos, formatoConteoYPorcentaje, formatoDiferencia, formatoPorcentaje } from "../modelo/formato";
 import { leerFormato, ordenarCeldas, tonoCondicional, type FormatoDeBloque } from "../modelo/formatoBloque";
 import type { Bloque, Celda, Resultado } from "../modelo/tipos";
@@ -108,7 +108,8 @@ type FilaProps = {
   contexto: ContextoDeBloque;
   formato: FormatoDeBloque;
   comparar: boolean;
-  elegido: string | null;
+  /** Opciones del filtro del lector sobre la propia pregunta (marcadas), o `null`. */
+  elegido: readonly string[] | null;
   variable: string | null;
   resaltado: Resaltado;
   alResaltar?: (r: Resaltado) => void;
@@ -151,7 +152,7 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
   if (vacia) clases.push("is-sin-cifra");
   if (esGrupo(celda)) clases.push("is-grupo");
   if (esResidual(celda, noSustantivas ?? new Set())) clases.push("is-residual");
-  if (elegido !== null) clases.push(celda.codigo === elegido ? "is-fijado" : "is-atenuado");
+  if (elegido !== null) clases.push(celda.codigo !== null && elegido.includes(celda.codigo) ? "is-fijado" : "is-atenuado");
   if (resaltada(resaltado, variable, celda.codigo)) clases.push("is-resaltado");
   // La categoría resaltada en esta pregunta (por puntero o fijada con un clic) atenúa las demás barras.
   else if (elegido === null && atenuada(resaltado, variable, celda.codigo)) clases.push("is-atenuado");
@@ -365,7 +366,7 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
                 ...(comparar ? publicadas.map((c) => c.valor_total ?? 0) : []),
                 formato.referencia?.valor ?? 0,
               );
-          const elegido = variable ? codigoElegido(contexto.filtro, variable) : null;
+          const elegido = variable ? codigosDelFiltro(contexto.filtro, variable) : null;
           const ranking = bloque.tipo === "ranking";
           return (
             <>

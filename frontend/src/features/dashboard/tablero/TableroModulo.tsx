@@ -15,6 +15,7 @@
 // marco de tres columnas; en ellos desplazan las columnas, no la página.
 // =============================================================================
 
+import { agruparFiltro, filtroPermitido, textoDeOpciones } from "./modelo/filtroConVarias";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { verEnLaPagina } from "./recorridos/verEnLaPagina";
@@ -92,8 +93,9 @@ const SIN_FILTRO: readonly Filtro[] = [];
 /** El filtro de la dirección que el tablero admite: variables declaradas y, sin `cruzar_dos`, una sola. */
 function filtroAdmitido(tablero: Tablero | null, pedido: readonly Filtro[]): readonly Filtro[] {
   if (!tablero || !pedido.length) return SIN_FILTRO;
-  const declarados = pedido.filter((f) => tablero.cortes.variables.includes(f.variable));
-  return tablero.cortes.cruzar_dos ? declarados.slice(0, 2) : declarados.slice(0, 1);
+  // La Vista previa calcula en vivo: no recorta al tope de opciones del publicado (la barra lo muestra al elegir).
+  const sinTope = Object.fromEntries(tablero.cortes.variables.map((v) => [v, tablero.cortes.varias_opciones ? Number.MAX_SAFE_INTEGER : 1]));
+  return filtroPermitido(pedido, tablero.cortes.variables, { cruzarDos: tablero.cortes.cruzar_dos, estricta: tablero.proteccion === "estricta", topes: sinTope });
 }
 
 const ROTULO_EN_CONSTRUCCION: Record<Exclude<SeccionTableroId, "diseno" | "datos">, string> = {
@@ -300,7 +302,9 @@ export default function TableroModulo() {
         casosDelEstudioEnLaFuente(fuenteDeLaCabecera.casos),
         conFiltroEnCabecera,
         basesDelEstudio.varias ? basesDelEstudio.rotulo(basePagina) : null,
-        filtro.map((f) => [rotulo(f.variable), categoria(f.variable, f.codigo)].filter(Boolean).join(", ")),
+        agruparFiltro(filtro).map((g) =>
+          [rotulo(g.variable), textoDeOpciones(g.codigos.map((c) => categoria(g.variable, c) ?? c))].filter(Boolean).join(", "),
+        ),
       )
     : null;
   // La entrada a un recorrido desde la Vista previa abre su lectura en Recorridos (la del tablero publicado).

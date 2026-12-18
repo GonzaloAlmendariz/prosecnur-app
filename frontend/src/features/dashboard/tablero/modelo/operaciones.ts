@@ -659,6 +659,15 @@ export function combinarDosFiltros(t: Tablero, combinar: boolean): Tablero {
   return { ...t, cortes: { ...t.cortes, cruzar_dos: combinar } };
 }
 
+/** Enciende o apaga las varias opciones a la vez de cada filtro (`cortes.varias_opciones`; apagado no se escribe). */
+export function variasOpcionesALaVez(t: Tablero, si: boolean): Tablero {
+  if ((t.cortes.varias_opciones === true) === si) return t;
+  const cortes = { ...t.cortes };
+  if (si) cortes.varias_opciones = true;
+  else delete cortes.varias_opciones;
+  return { ...t, cortes };
+}
+
 /**
  * Problemas de las agrupaciones de una pregunta, en llano, contra sus opciones reales
  * (por código). Vacío si se pueden guardar. Son las reglas de R más la que impide
