@@ -11,8 +11,9 @@ import type { CargaDeBloque } from "../modelo/contratoVista";
 import { tableroParaR } from "../modelo/escenas";
 import { FORMAS_DE_CLASE, NOMBRES_DE_FORMA, USO_DE_FORMA, atributoDeForma, formaDe, seccionesDelRecorrido } from "../modelo/formasDeRecorrido";
 import { normalizarTablero } from "../modelo/normalizar";
+import { creditosDeLaPortada, creditosHeredados, ELABORADO_POR_DE_PARTIDA } from "../modelo/creditosDeRecorrido";
 import { cambiarCreditos, cambiarForma, pasoNuevo } from "../modelo/operacionesDeRecorridos";
-import { ESTILOS_RECORRIDO, FORMA_DE_PARTIDA, FORMAS_RECORRIDO, type FormaRecorrido, type Paso, type Recorrido } from "../modelo/tipos";
+import { ESTILOS_RECORRIDO, FORMA_DE_PARTIDA, FORMAS_RECORRIDO, type FormaRecorrido, type Paso, type Recorrido, type Tablero } from "../modelo/tipos";
 import { tableroDePrueba } from "../recorridos/recorridosDePrueba";
 import { Lamina } from "./Lamina";
 
@@ -169,18 +170,41 @@ describe("formas del recorrido: láminas", () => {
     expect(host.textContent).not.toContain("Por encargo de");
   });
 
-  it("los créditos se guardan, se normalizan y vacíos no se escriben", () => {
+  it("los créditos se guardan y se normalizan: null hereda, \"\" oculta", () => {
     const tt = { ...t, recorridos: [base] };
     const con = cambiarCreditos(tt, "r1", { por_encargo_de: "  la Facultad  " });
     expect(con.recorridos[0].por_encargo_de).toBe("la Facultad");
     expect(tableroParaR(con).recorridos[0].por_encargo_de).toBe("la Facultad");
-    expect("por_encargo_de" in cambiarCreditos(con, "r1", { por_encargo_de: "" }).recorridos[0]).toBe(false);
+    expect(cambiarCreditos(con, "r1", { por_encargo_de: "" }).recorridos[0].por_encargo_de).toBe("");
+    expect("por_encargo_de" in cambiarCreditos(con, "r1", { por_encargo_de: null }).recorridos[0]).toBe(false);
     const crudo = JSON.parse(JSON.stringify(t)) as { recorridos: Record<string, unknown>[] };
     crudo.recorridos[0].elaborado_por = "Pulso";
     crudo.recorridos[0].por_encargo_de = "";
     const n = normalizarTablero(crudo).recorridos[0];
     expect(n.elaborado_por).toBe("Pulso");
-    expect("por_encargo_de" in n).toBe(false);
+    expect(n.por_encargo_de).toBe("");
+    delete crudo.recorridos[0].por_encargo_de;
+    expect("por_encargo_de" in normalizarTablero(crudo).recorridos[0]).toBe(false);
+  });
+
+  it("los créditos heredan del recorrido, luego del tablero y luego de la casa y la Ficha", () => {
+    const conIdentidad = { identidad: { ...t.identidad, elaborado_por: "Equipo del tablero", por_encargo_de: "" } } as Pick<Tablero, "identidad">;
+    expect(creditosHeredados(undefined, "la Facultad")).toEqual({ elaborado_por: ELABORADO_POR_DE_PARTIDA, por_encargo_de: "la Facultad" });
+    expect(creditosHeredados(conIdentidad, "la Facultad")).toEqual({ elaborado_por: "Equipo del tablero", por_encargo_de: "" });
+    expect(creditosDeLaPortada({ por_encargo_de: "el Ministerio" }, conIdentidad, "la Facultad")).toEqual({
+      elaborado_por: "Equipo del tablero",
+      por_encargo_de: "el Ministerio",
+    });
+    expect(creditosDeLaPortada({ elaborado_por: "" }, conIdentidad).elaborado_por).toBe("");
+  });
+
+  it("un crédito oculto no se dibuja", () => {
+    const oculto: Recorrido = { ...base, elaborado_por: "", por_encargo_de: "" };
+    for (const forma of FORMAS_RECORRIDO) {
+      act(() => root.render(<Lamina tablero={t} recorrido={{ ...oculto, forma }} paso={pasos[0]} indice={0} cargas={CARGAS} estudio={ESTUDIO} modo="presentar" movimientoReducido />));
+      expect(host.textContent).not.toContain("Elaborado por");
+      expect(host.textContent).not.toContain("Por encargo de");
+    }
   });
 
   it("la portada de índice lista las secciones y el separador marca la suya", () => {

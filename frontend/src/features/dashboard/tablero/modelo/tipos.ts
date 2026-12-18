@@ -563,9 +563,10 @@ export type Recorrido = {
   paleta?: PaletaRecorrido;
   /** Forma de la portada, los separadores y el cierre; ausente vale `FORMA_DE_PARTIDA` y el modelo no la escribe. */
   forma?: FormaRecorrido;
-  /** "Elaborado por" de la portada; ausente o vacío vale "PULSO PUCP" (como la portada del Word). */
+  /** "Elaborado por" de la portada. Ausente hereda el del tablero y luego "PULSO PUCP"; "" lo oculta
+   *  (`creditosDeRecorrido.ts`). */
   elaborado_por?: string;
-  /** "Por encargo de" de la portada (el cliente); ausente, la portada no lo dice. */
+  /** "Por encargo de" de la portada. Ausente hereda el del tablero y luego el cliente de la Ficha; "" lo oculta. */
   por_encargo_de?: string;
   patron: PatronDeLamina;
   /**

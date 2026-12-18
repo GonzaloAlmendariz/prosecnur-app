@@ -217,14 +217,22 @@ export function cambiarForma(t: Tablero, id: string, forma: FormaRecorrido): Tab
 }
 
 /** "Elaborado por" y "Por encargo de" de la portada. Un texto vacío quita el campo. */
-export function cambiarCreditos(t: Tablero, id: string, cambios: { elaborado_por?: string; por_encargo_de?: string }): Tablero {
+/**
+ * Cambia los créditos de la portada. `null` borra la clave y el recorrido vuelve a heredar (del tablero, luego
+ * "PULSO PUCP" y el cliente de la Ficha); "" oculta el crédito; un texto lo fija. Una clave ausente no se toca.
+ */
+export function cambiarCreditos(
+  t: Tablero,
+  id: string,
+  cambios: { elaborado_por?: string | null; por_encargo_de?: string | null },
+): Tablero {
   return conRecorrido(t, id, (r) => {
     const siguiente: Recorrido = { ...r };
     for (const clave of ["elaborado_por", "por_encargo_de"] as const) {
       if (!(clave in cambios)) continue;
-      const v = (cambios[clave] ?? "").trim();
-      if (v) siguiente[clave] = v;
-      else delete siguiente[clave];
+      const v = cambios[clave];
+      if (v === null || v === undefined) delete siguiente[clave];
+      else siguiente[clave] = v.trim();
     }
     return siguiente.elaborado_por === r.elaborado_por && siguiente.por_encargo_de === r.por_encargo_de ? r : siguiente;
   });
