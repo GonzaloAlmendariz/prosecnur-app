@@ -761,10 +761,24 @@ export type Resultado = {
  * Una opción de una pregunta de ordenamiento, con las cifras de la lámina de Gráficos (`.ranking_resumen`). `promedio` y
  * `mediana` son `null` cuando una celda de su fila no se publica: con ellas se despejaría la cifra oculta.
  */
-export type OpcionDeOrden = { codigo: string; etiqueta: string; puesto: number; promedio: number | null; mediana: number | null };
+export type OpcionDeOrden = {
+  codigo: string;
+  etiqueta: string;
+  puesto: number;
+  promedio: number | null;
+  mediana: number | null;
+  /** Primer y tercer cuartil de sus lugares (la banda de la posición mediana). */
+  q1: number | null;
+  q3: number | null;
+  /** A cuántas otras opciones les gana en la preferencia por pares; `null` si un par de su fila no se publica. */
+  gana: number | null;
+};
+
+/** Un par de la preferencia por pares: la parte de la base que puso `fila` antes que `columna`. */
+export type ParDeOrden = { fila: string; columna: string; valor: number | null; estado: EstadoCelda };
 
 /** Lugares de la pregunta (el ancho del ordenamiento) y si cada persona ordenó todas las opciones. */
-export type OrdenDelResultado = { lugares: number; completo: boolean; opciones: OpcionDeOrden[] };
+export type OrdenDelResultado = { lugares: number; completo: boolean; opciones: OpcionDeOrden[]; pares: ParDeOrden[] };
 
 /** El indicador que leyó el motor en cada pregunta: una agrupación por código o una opción. */
 export type IndicadorDelResultado = { codigo: string; etiqueta: string; tipo: "opcion" | "agrupacion" };

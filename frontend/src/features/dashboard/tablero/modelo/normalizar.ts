@@ -173,6 +173,7 @@ import {
   type CoberturaDelResultado,
   type OpcionDeOrden,
   type OrdenDelResultado,
+  type ParDeOrden,
   type PublicoDeCobertura,
   type EstadoDePublico,
   type PublicoDelPanorama,
@@ -1864,10 +1865,24 @@ function normOrdenDelResultado(x: unknown): OrdenDelResultado {
     const codigo = textoONulo(po.codigo);
     if (codigo === null) return [];
     const puesto = numeroONulo(po.puesto);
-    return [{ codigo, etiqueta: textoODefecto(po.etiqueta, codigo), puesto: puesto !== null && puesto >= 1 ? Math.round(puesto) : i + 1, promedio: numeroONulo(po.promedio), mediana: numeroONulo(po.mediana) }];
+    const gana = numeroONulo(po.gana);
+    return [{
+      codigo, etiqueta: textoODefecto(po.etiqueta, codigo), puesto: puesto !== null && puesto >= 1 ? Math.round(puesto) : i + 1,
+      promedio: numeroONulo(po.promedio), mediana: numeroONulo(po.mediana), q1: numeroONulo(po.q1), q3: numeroONulo(po.q3),
+      gana: gana === null ? null : Math.round(gana),
+    }];
+  });
+  // Un par sin sus dos opciones no se lee; un estado desconocido queda en `error`, sin cifra.
+  const pares = lista(o.pares, "orden.pares", forma).flatMap((px): ParDeOrden[] => {
+    const po = objeto(px, "orden.pares", forma);
+    const fila = textoONulo(po.fila);
+    const columna = textoONulo(po.columna);
+    if (fila === null || columna === null) return [];
+    const estado: EstadoCelda = deCatalogo(ESTADOS_CELDA, po.estado) ?? "error";
+    return [{ fila, columna, estado, valor: estado === "publicable" ? numeroONulo(po.valor) : null }];
   });
   const lugares = numeroONulo(o.lugares);
-  return { lugares: lugares !== null && lugares >= 1 ? Math.round(lugares) : opciones.length, completo: logico(o.completo), opciones };
+  return { lugares: lugares !== null && lugares >= 1 ? Math.round(lugares) : opciones.length, completo: logico(o.completo), opciones, pares };
 }
 
 /** Estados de un punto de la línea por nivel (`.tablero_lineas_nivel_serie`); solo los dos primeros llevan valor. */

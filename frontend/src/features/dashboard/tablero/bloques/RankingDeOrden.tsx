@@ -8,6 +8,9 @@
  *   `aspecto.primeros_orden`): la suma de los N primeros lugares, de las cifras de R.
  *
  * Una cifra que no cabe en su tramo sale fuera con una guía (`TramosApilados`, `fueraConGuia`), como en la lámina.
+ *
+ * Las otras lecturas de la lámina (`estilo`), con `aspecto.lectura_orden` (`LecturasDeOrden.tsx`): "Lugar en el eje"
+ * (`eje`), "Mapa de lugares" (`mapa`) y "Preferencia por pares" (`pares`). El realce es el mismo en todas.
  * No calcula cifras nuevas: suma lo que R publicó y lee el promedio o la mediana que R escribió (vacíos cuando una celda
  * de la fila no se publica).
  */
@@ -22,6 +25,7 @@ import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { TONOS_SECUENCIA, tonoOrdinal } from "./partes";
 import { cifraConPorcentaje, TramosApilados } from "./TramosApilados";
 import { useDetalleDelBloque } from "./detalleDelBloque";
+import { CabeceraDeLectura, columnaDeLectura, FilaDeEje, FilaDeMapa, FilaDePares, lecturaDeOrden, notaDeLectura } from "./LecturasDeOrden";
 import "./rankingDeOrden.css";
 
 /** Segmento de "No la ubicó" (`TABLERO_ORDEN_SIN_UBICAR`). */
@@ -107,7 +111,7 @@ function textoAccesible(opcion: OpcionDeOrden, celdas: readonly Celda[]): string
   return `${opcion.puesto}. ${opcion.etiqueta}: ${partes.join(", ")}`;
 }
 
-type FilaProps = {
+export type FilaProps = {
   opcion: OpcionDeOrden;
   /** Posición de la fila entre las realzadas: `null` si no lo está; `ultima` cierra el grupo (filete, llave, banda). */
   realzada: "primera" | "media" | "ultima" | "sola" | null;
@@ -180,7 +184,7 @@ function Leyenda({ r, lugares }: { r: Resultado; lugares: number }) {
 
 const NUMEROS: Record<number, string> = { 1: "uno", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho", 9: "nueve", 10: "diez" };
 
-function posicionRealzada(i: number, n: number): FilaProps["realzada"] {
+export function posicionRealzada(i: number, n: number): FilaProps["realzada"] {
   if (i >= n) return null;
   if (n === 1) return "sola";
   return i === 0 ? "primera" : i === n - 1 ? "ultima" : "media";
@@ -201,7 +205,13 @@ export function RankingDeOrden({ bloque, carga, contexto, alResaltar }: BloquePr
   const lugares = orden?.lugares ?? 0;
   const columna = columnaDeOrden(bloque.aspecto, lugares, orden?.completo ?? true);
   const realce = realceDeOrden(bloque.aspecto, orden?.opciones.length ?? 0);
-  const nota = columna.tipo === "posicion" && orden && !orden.completo ? "Posición entre quienes la ubicaron" : null;
+  const lectura = lecturaDeOrden(bloque.aspecto);
+  const nota =
+    lectura === "lugares" || lectura === "mapa"
+      ? columna.tipo === "posicion" && orden && !orden.completo
+        ? "Posición entre quienes la ubicaron"
+        : null
+      : notaDeLectura(lectura, columna, orden?.completo ?? true);
   const pie = r ? [textoDeBase(r), nota].filter(Boolean).join(". ") : null;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} avisos={r?.avisos} flotante={detalle}>
@@ -213,6 +223,26 @@ export function RankingDeOrden({ bloque, carga, contexto, alResaltar }: BloquePr
           const opciones = res.orden?.opciones ?? [];
           if (!opciones.length) return <EstadoVacio titulo="Sin opciones ordenadas" />;
           const conteos = situacion === "conteos";
+          if (lectura !== "lugares" && !conteos) {
+            const comun = { r: res, lugares, columna, decimales, contexto, conteos, marca };
+            const Fila = lectura === "eje" ? FilaDeEje : lectura === "mapa" ? FilaDeMapa : FilaDePares;
+            return (
+              <>
+                {realce.tipo === "llave" ? (
+                  <div className="tb-orden-cab" aria-hidden="true">
+                    <span className="tb-orden-cab-llave">{`Los ${NUMEROS[realce.n] ?? realce.n} primeros`}</span>
+                  </div>
+                ) : null}
+                <ol className="tb-orden" data-realce={realce.tipo} data-lectura={lectura} aria-label={`Ranking, ${formatoCasos(res.base)}`}>
+                  <CabeceraDeLectura lectura={lectura} r={res} lugares={lugares} rotulo={columnaDeLectura(lectura, columna)} realzadas={realce.n} />
+                  {opciones.map((o, i) => (
+                    <Fila key={o.codigo} opcion={o} realzada={posicionRealzada(i, realce.n)} {...comun} />
+                  ))}
+                </ol>
+                <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
+              </>
+            );
+          }
           return (
             <>
               <Leyenda r={res} lugares={lugares} />

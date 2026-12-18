@@ -16,7 +16,7 @@ import { ladosFuera } from "./TramosApilados";
 
 type Fila = [codigo: string, etiqueta: string, lugares: (number | null)[]];
 
-function resultadoDeOrden(filas: Fila[], completo: boolean, promedios: (number | null)[]): Resultado {
+function resultadoDeOrden(filas: Fila[], completo: boolean, promedios: (number | null)[], extra: Record<string, unknown> = {}): Resultado {
   const lugares = completo ? filas.length : filas[0][2].length - 1;
   const seg = (k: number) => (k < lugares ? String(k + 1) : "sin");
   const etq = (k: number) => (k < lugares ? `${lugarOrdinal(k + 1)} lugar` : "No la ubicó");
@@ -26,7 +26,7 @@ function resultadoDeOrden(filas: Fila[], completo: boolean, promedios: (number |
     celdas: filas.flatMap(([codigo, etiqueta, vs]) =>
       vs.map((v, k) => ({ codigo, etiqueta, segmento_codigo: seg(k), segmento_etiqueta: etq(k), valor: v, n: v === null ? null : Math.round(v * 200), denominador: 200, estado: v === null ? "suprimida" : "publicable" })),
     ),
-    orden: { lugares, completo, opciones: filas.map(([codigo, etiqueta], i) => ({ codigo, etiqueta, puesto: i + 1, promedio: promedios[i], mediana: promedios[i] === null ? null : Math.round(promedios[i] ?? 0) })) },
+    orden: { lugares, completo, opciones: filas.map(([codigo, etiqueta], i) => ({ codigo, etiqueta, puesto: i + 1, promedio: promedios[i], mediana: promedios[i] === null ? null : Math.round(promedios[i] ?? 0), ...((extra.opciones as Record<string, unknown>[] | undefined)?.[i] ?? {}) })), pares: extra.pares ?? [] },
   });
   if (!r) throw new Error("sin resultado");
   return r;
@@ -115,5 +115,53 @@ describe("ranking de una pregunta de ordenamiento", () => {
     const Ranking = componenteDe("ranking");
     act(() => raiz.render(<Ranking bloque={bloqueDePrueba("ranking", { medida: "frecuencia", variables: ["P1"] })} carga={{ estado: "listo", resultado: null }} contexto={contextoDePrueba()} resaltado={null} />));
     expect(host.querySelector(".tb-orden")).toBeNull();
+  });
+});
+
+describe("otras lecturas del ranking (eje, mapa y pares)", () => {
+  const P: [string, string, number | null][] = [
+    ["a", "b", 0.6], ["b", "a", 0.4], ["a", "c", 0.7], ["c", "a", 0.3], ["b", "c", null], ["c", "b", null],
+  ];
+  const CON_PARES = resultadoDeOrden(
+    [
+      ["a", "Salud", [0.5, 0.3, 0.2]],
+      ["b", "Empleo", [0.3, 0.45, 0.25]],
+      ["c", "Seguridad", [0.2, 0.25, 0.55]],
+    ],
+    true,
+    [1.7, 1.95, 2.35],
+    {
+      opciones: [{ q1: 1, q3: 2, gana: 2 }, { q1: 1, q3: 3, gana: null }, { q1: 2, q3: 3, gana: null }],
+      pares: P.map(([fila, col, v]) => ({ fila, columna: col, valor: v, estado: v === null ? "suprimida" : "publicable" })),
+    },
+  );
+
+  it("el eje pone el punto en su lugar y dice el primer lugar al lado", () => {
+    dibujar(CON_PARES, { lectura_orden: "eje" });
+    expect(host.querySelector(".tb-orden-cabcol")?.textContent).toBe("En primer lugar");
+    expect(columna().slice(1)).toEqual(["50 %", "30 %", "20 %"]);
+    expect([...host.querySelectorAll(".tb-orden-cifra")].map((e) => e.textContent)).toEqual(["1.7", "2.0", "2.4"]);
+    expect(host.querySelector(".tb-orden-banda")).toBeNull();
+    dibujar(CON_PARES, { lectura_orden: "eje", centro: "mediana" });
+    expect(host.querySelectorAll(".tb-orden-banda")).toHaveLength(3);
+    expect(host.querySelector(".tb-orden-cifra")?.textContent).toBe("2.º");
+  });
+
+  it("el mapa tiñe una celda por lugar y conserva la columna de la derecha", () => {
+    dibujar(CON_PARES, { lectura_orden: "mapa" });
+    const primera = host.querySelector(".tb-orden-fila .tb-orden-celdas");
+    expect([...(primera?.querySelectorAll(".tb-orden-celda") ?? [])].map((e) => e.textContent)).toEqual(["50", "30", "20"]);
+    expect(host.querySelector(".tb-orden-cabcol")?.textContent).toBe("Posición promedio");
+  });
+
+  it("los pares dejan vacía la diagonal y la celda que no se publica, y dicen a cuántas les gana", () => {
+    dibujar(CON_PARES, { lectura_orden: "pares" });
+    const filas = [...host.querySelectorAll(".tb-orden-fila")];
+    const celdas = (i: number) => [...filas[i].querySelectorAll(".tb-orden-celda")].map((e) => e.textContent);
+    expect(celdas(0)).toEqual(["", "60", "70"]);
+    expect(celdas(1)).toEqual(["40", "", ""]);
+    expect(filas[1].querySelectorAll(".tb-orden-celda.is-vacia")).toHaveLength(1);
+    expect(columna().slice(1)).toEqual(["2 de 2", "", ""]);
+    expect(host.textContent).toContain("Cada celda: % que puso la opción de la fila antes que la de la columna");
   });
 });
