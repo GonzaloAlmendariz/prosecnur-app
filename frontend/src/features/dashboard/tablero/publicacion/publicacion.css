@@ -638,3 +638,47 @@
 .tablero-publicacion-recorrido-cuenta {
   font-weight: var(--pulso-type-caption-weight);
 }
+
+/* Buenas prácticas (`SugerenciasDePracticas.tsx`): una sugerencia por renglón, con su ícono y el enlace al bloque. */
+.tablero-publicacion-practicas > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  line-height: 1.45;
+}
+
+.tablero-publicacion-practicas > li > svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-publicacion-practicas > li[data-nivel="aviso"] > svg {
+  color: var(--pulso-warn-fg);
+}
+
+.tablero-publicacion-practicas .tablero-publicacion-practica-ver {
+  display: block;
+  margin-top: var(--pulso-space-1);
+}
+
+.tablero-publicacion-practicas-vacio {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+}
+
+.tablero-publicacion-practicas-vacio > svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--pulso-success-fg);
+}
+
+.tablero-publicacion-practicas-vacio strong {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}

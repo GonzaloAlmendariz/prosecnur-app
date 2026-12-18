@@ -27,6 +27,7 @@ import { porcentajeDeCelda as porcentajePublicado } from "./valorDeCelda";
 import { colorDeOpcion, conColoresElegidos } from "./colorDeOpcion";
 import { useRef, type CSSProperties } from "react";
 import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
+import { noSustantivasDe, residualesAlFinal } from "./opcionesResiduales";
 
 /** Muestra del color de la opción, cuando el analista eligió colores para su lista: la tabla sirve de leyenda. */
 function Muestra({ contexto, variable, codigo }: { contexto: ContextoDeBloque; variable: string | null; codigo: string | null }) {
@@ -47,7 +48,8 @@ function TablaDeUnaPregunta({ r, decimales, contexto, variable, orden }: { r: Re
   // La columna de casos solo existe si R los manda (`mostrar_casos` o conteos de modo estricto; sección 11). Las
   // opciones van en el orden del formato, como en las barras; los resúmenes, al final.
   const { opciones, resumen } = filasConGrupos(r);
-  const filas = [...ordenarCeldas(opciones, orden, situacionDelResultado(r) === "conteos"), ...resumen];
+  // Las residuales ("Otros", "No sabe") van al final en cualquier orden, como en las barras y la dona.
+  const filas = [...residualesAlFinal(ordenarCeldas(opciones, orden, situacionDelResultado(r) === "conteos"), noSustantivasDe(contexto, variable), opciones), ...resumen];
   const conCasos = filas.some((c) => c.n !== null);
   // En una celda de filas fijas, las filas que no caben salen enteras y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
   const lista = useRef<HTMLTableSectionElement | null>(null);
