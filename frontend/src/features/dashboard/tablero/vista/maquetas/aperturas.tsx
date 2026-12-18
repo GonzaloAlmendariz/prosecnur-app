@@ -91,21 +91,17 @@ export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<
   const conCasos: Dato[] = casos !== null ? [["Casos", formatoEntero(casos)], ...datos] : datos;
 
   if (forma === "institucional") {
-    const lugar: Dato[] = [];
-    if (p.estudio.ambito) lugar.push(["Ámbito", p.estudio.ambito]);
-    if (casos !== null) lugar.push(["Casos", formatoEntero(casos)]);
+    // La portada del PPT estándar de Pulso: logos grandes en las esquinas de arriba, rótulo en mayúsculas, titular al
+    // centro, un filete largo debajo y la fecha del campo.
     return (
       <div className="tb-lam-ap is-portada" data-forma-de="institucional">
         <div className="tb-lam-ap-franja">{logos}</div>
         <div className="tb-lam-ap-txt">
           {ceja ? <span className="tb-lam-ceja" data-parte="1">{ceja}</span> : null}
-          <Marca />
           {titular ? <h2 className="tb-lam-titular is-portada" data-parte="1">{titular}</h2> : null}
           <Apoyo texto={p.paso.apoyo} clase="is-portada" parte={1} />
-        </div>
-        <div className="tb-lam-ap-pie" data-parte="1">
-          <Datos datos={lugar} clase="is-fila" />
-          {p.estudio.periodo ? <span className="tb-lam-ap-fecha">{p.estudio.periodo}</span> : null}
+          <span className="tb-lam-ap-filete" aria-hidden="true" />
+          {p.estudio.periodo ? <span className="tb-lam-ap-fecha" data-parte="1">{p.estudio.periodo}</span> : null}
         </div>
       </div>
     );
