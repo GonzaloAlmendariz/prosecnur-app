@@ -14,6 +14,9 @@ vi.mock("../../../../../api/dashboardTablero", async (original) => ({
   apiTableroGuardar: vi.fn(() => new Promise(() => undefined)),
 }));
 
+// Los logos tienen sus pruebas (`LogosDelTablero.test.tsx`); aquí solo importa que la galería les dé su lugar.
+vi.mock("../inspector/LogosDelTablero", () => ({ LogosDelTablero: () => <section data-prueba="logos">Logos</section> }));
+
 vi.mock("./fuentes", () => ({
   avisosDeApariencia: (t: Tablero) => (t.tema.modo === "oscuro" ? [{ nivel: "consejo", texto: "Consejo de prueba." }] : []),
 }));
@@ -59,6 +62,14 @@ describe("galería de formatos", () => {
     expect([...grupo.querySelectorAll(".tablero-apa-grupo-tit")].map((h) => h.textContent)).toEqual(["De la casa", "Informe", "Presentación"]);
     expect(radio("Pulso").getAttribute("aria-checked")).toBe("true");
     expect(document.activeElement).toBe(grupo.querySelector('[role="radio"]'));
+  });
+
+  it("el lugar del logo está en la galería, después de las paletas", () => {
+    pintar();
+    const logos = host.querySelector('[data-prueba="logos"]');
+    expect(logos).not.toBeNull();
+    const paletas = host.querySelector("#tablero-apa-paletas")!;
+    expect(paletas.compareDocumentPosition(logos!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("apuntar muestra la vista previa sin tocar el documento y salir la quita", () => {

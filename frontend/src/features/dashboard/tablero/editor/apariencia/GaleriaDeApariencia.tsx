@@ -19,6 +19,7 @@ import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { atributosDeTema, conModoDeTema, modoDelTema, MODOS_DE_TEMA, type ModoDeTema } from "../../lector/publicado/temaDelTablero";
 import type { FuenteDelTablero, Tablero } from "../../modelo/tipos";
 import { Segmentado } from "../controles/Segmentado";
+import { LogosDelTablero } from "../inspector/LogosDelTablero";
 import { AvisosDeApariencia } from "./AvisosDeApariencia";
 import {
   conFormato,
@@ -283,6 +284,9 @@ export function GaleriaDeApariencia({ tablero, fuente, alCerrar, panelProps }: G
             }}
           />
         </section>
+        {/* El logo es parte del formato: cada uno lo pone en su cabecera (en una placa clara sobre las bandas). Sin logo,
+            el tablero publicado no deja hueco; aquí se ve el lugar para añadirlo. */}
+        <LogosDelTablero tablero={tablero} />
         <AvisosDeApariencia tablero={tablero} fuente={fuente} />
         <p className="tb-solo-lector" role="status">
           {aviso}
