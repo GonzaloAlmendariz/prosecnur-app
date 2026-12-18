@@ -295,7 +295,7 @@
   }
   slides <- Filter(is.list, slides)
   if (!length(slides)) stop_api(400, "E_MINIATURAS_SIN_LAMINAS", "No hay láminas que miniaturizar: manda 'slides' o 'slide_ids', o guarda el plan.")
-  if (length(slides) > 200L) stop_api(400, "E_MINIATURAS_DEMASIADAS", sprintf("Un lote admite hasta 200 láminas (llegaron %d).", length(slides)))
+  if (length(slides) > .MINIATURAS_MAX_LOTE) stop_api(400, "E_MINIATURAS_DEMASIADAS", sprintf("Un lote admite hasta %d láminas (llegaron %d).", .MINIATURAS_MAX_LOTE, length(slides)))
   quality <- tolower(as.character(parsed$preview_quality %||% "quick")[1])
   if (!quality %in% c("quick", "normal")) stop_api(400, "E_BAD_MINIATURAS_QUALITY", "preview_quality debe ser 'quick' o 'normal'.")
   reemplazar <- parsed$reemplazar %||% TRUE
@@ -329,3 +329,7 @@
     .graficos_preview_respuesta(sid, r, opts, item$tipo, item$folio)
   }
 }
+
+# Tope de láminas por lote de miniaturas. Un informe multiactor (un capítulo por actor) pasa de 200 láminas:
+# Acreditación con 9 actores arma unas 290, y el front pide el informe entero en un solo lote.
+.MINIATURAS_MAX_LOTE <- 600L
