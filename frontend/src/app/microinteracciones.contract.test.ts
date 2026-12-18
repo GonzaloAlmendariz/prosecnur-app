@@ -46,7 +46,6 @@ const SNAPSHOT_HOVER_SIN_GUARDA: Record<string, number> = {
   "features/monitoreo/profiles/profilePage.css": 1,
   "features/monitoreo/profiles/territorial/territorialProfile.css": 1,
   "features/monitoreo/salidas/outputsWorkbench.css": 1,
-  "features/monitoreo/shell/monitoreoShell.css": 1,
 };
 
 const GESTO_DE_HOVER = /^(translateY\(-\d+(\.\d+)?px\)|scale\(1\.\d+\)|translateY\(-\d+px\)\s+scale\(1\.\d+\))$/;
