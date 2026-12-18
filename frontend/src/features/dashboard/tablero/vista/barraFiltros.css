@@ -186,9 +186,11 @@
   border-radius: 4px;
   color: var(--tb-acento);
   opacity: 0;
-  transition: width var(--motion-dur-base) var(--motion-ease-out), margin var(--motion-dur-base) var(--motion-ease-out), opacity var(--motion-dur-fast) var(--motion-ease-out);
+  transform: scale(0.6);
+  /* Solo opacidad y escala (contrato de movimiento): el hueco de la tilde aparece de una vez. */
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-base) var(--motion-ease-out);
 }
-.tb-opcion.is-activo .tb-op-tilde { width: 14px; margin-right: 6px; opacity: 1; }
+.tb-opcion.is-activo .tb-op-tilde { width: 14px; margin-right: 6px; opacity: 1; transform: none; }
 /* Ampliada, las marcadas se leen como elegidas a la vez: ficha clara con el acento, como la elegida de un segmentado. */
 .tb-filtros[data-ampliada] .tb-filtro[data-varias] .tb-opcion.is-activo { color: var(--tb-acento); background: var(--tb-superficie); }
 .tb-filtros[data-ampliada] .tb-filtro[data-varias] .tb-opcion.is-activo:not(.con-tilde) { color: var(--tb-texto); }
