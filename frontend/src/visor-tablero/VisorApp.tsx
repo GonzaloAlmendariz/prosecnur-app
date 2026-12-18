@@ -22,7 +22,7 @@ import { baseDePagina, basePredeterminada, basesDeLosMapas, capasDe, rotulosDelB
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Bloque, Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import type { FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
-import { PanelFiltros } from "../features/dashboard/tablero/vista/PanelFiltros";
+import { BarraFiltros } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { fichasDeFiltros, FichasDeFiltros } from "../features/dashboard/tablero/envoltura/FichasDeFiltros";
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
@@ -465,7 +465,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             nombreSolo={titulo !== ""}
             extremo={<EntradaDeRecorridos recorridos={tablero.recorridos} alAbrir={abrirRecorrido} />}
           />
-          <PanelFiltros
+          <BarraFiltros
             filtros={barra}
             activo={filtro}
             cruzarDos={tablero.cortes.cruzar_dos}

@@ -467,6 +467,16 @@
   padding-bottom: var(--pulso-space-2);
 }
 
+/* Con filtros, su barra va pegada bajo la línea de las pestañas (sin otra franja de aire entre las dos) y el hueco de
+   24 px pasa a separarla de la primera fila de tarjetas. La barra queda fija arriba al desplazar (`bloques.css`). */
+.tb-env-nav:has(+ .tb-filtros) {
+  margin-bottom: 0;
+}
+
+.tb-env-nav + .tb-filtros {
+  margin-bottom: var(--pulso-space-5);
+}
+
 /* --- Entrada a los recorridos --------------------------------------------------- */
 
 .tb-env-recorridos {

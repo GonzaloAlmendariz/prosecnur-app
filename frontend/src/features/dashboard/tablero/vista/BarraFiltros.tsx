@@ -173,6 +173,8 @@ export function ControlDelFiltro({ filtro, rotulo, minimo, elegido, bloqueado, e
 /** Separación entre controles de la fila y lugar que se guarda para "N filtros más", en píxeles. */
 const SEPARACION = 20;
 const RESERVA_MAS = 132;
+/** Algo más que lo que dura el cierre de la barra (`useAmpliarBarra`, 460 ms). */
+const ESPERA_AL_REDUCIR_MS = 500;
 
 /**
  * Qué filtros quedan fuera de la barra reducida: se recorre la fila en orden y, desde el primero que no cabe, el
@@ -225,9 +227,18 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
   useLayoutEffect(() => {
     const el = fila.current;
     if (!el) return undefined;
+    let espera: number | undefined;
     const medir = () => {
       // Ampliada, cada filtro ocupa su fila: no se mide. Se vuelve a medir al reducirla.
       if (ampliadaVigente.current) return;
+      // Recién reducida, las opciones todavía se están cerrando (`useAmpliarBarra` deja el alto fijo mientras dura):
+      // medida a medio camino, cada filtro parecía tan ancho como la fila y todos pasaban a "N filtros más". Se mide
+      // cuando termina.
+      if (barra.current?.style.height) {
+        window.clearTimeout(espera);
+        espera = window.setTimeout(medir, ESPERA_AL_REDUCIR_MS);
+        return;
+      }
       for (const slot of el.querySelectorAll<HTMLElement>("[data-slot]")) {
         if (slot.dataset.fuera === undefined && slot.dataset.slot) anchos.current.set(slot.dataset.slot, slot.offsetWidth);
       }
@@ -245,10 +256,13 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
       setFuera((previo) => (previo.join("|") === nuevos.join("|") ? previo : nuevos));
     };
     medir();
-    if (typeof ResizeObserver === "undefined") return undefined;
+    if (typeof ResizeObserver === "undefined") return () => window.clearTimeout(espera);
     const obs = new ResizeObserver(medir);
     obs.observe(el);
-    return () => obs.disconnect();
+    return () => {
+      window.clearTimeout(espera);
+      obs.disconnect();
+    };
   }, [clave, ampliada]);
 
   // Escape reduce la barra y deja el foco en su botón.
