@@ -30,6 +30,8 @@ const MAP: Record<string, string | null> = {
   p_panorama:                   null,
   p_matriz_cuadrantes:          null,
   p_lollipop:                   "lollipop",
+  // El registro declara preset_key "": dibuja con los tamaños del recetario (graficador_ranking.R).
+  p_ranking:                    null,
   p_serie_temporal:             "serie_temporal",
   // p_radar y p_tabla son wrappers de p_radar_tabla; comparten el mismo
   // preset tipo porque todos los args de estilo viven en el mismo lugar.

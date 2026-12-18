@@ -193,6 +193,8 @@
   if (identical(espec$tipo, "categorica") && identical(espec$forma, "lollipop")) {
     return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_lollipop_cabe(espec)))
   }
+  # Pregunta de ordenamiento (lamina_ranking.R), si cabe.
+  if (identical(espec$tipo, "ranking")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_ranking_cabe(espec)))
   if (identical(espec$tipo, "categorica")) {
     # N3: la categórica de una serie (columnas, lámina 68) es nativa cuando tiene categorías que dibujar.
     # Va nativa si cabe en columnas o en barras; si no cabe en ninguna, sigue la ruta anterior (verificador de N3).
@@ -383,6 +385,11 @@
     return(.lam_laminas_divergentes(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
                                     base = paste(c(texto(base), texto(pie)), collapse = ". "), folio = length(doc) + 1L, sub = texto(subtitulo),
                                     layout = layout, master = master, por_lamina = por_lamina)$doc)
+  }
+  if (identical(espec$tipo, "ranking")) {   # pregunta de ordenamiento (lamina_ranking.R); el recorte va en el pie
+    return(.lam_laminas_ranking(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
+                                base = paste(c(texto(base), texto(pie), texto(espec$nota)), collapse = ". "), folio = length(doc) + 1L,
+                                sub = texto(subtitulo), layout = layout, master = master, por_lamina = por_lamina)$doc)
   }
   if (identical(espec$tipo, "categorica") && identical(espec$forma, "lollipop")) {
     # Ranking con puntos (lámina 72). El encabezado sobre los puntos lo escribe el analista; el motor no pone uno de

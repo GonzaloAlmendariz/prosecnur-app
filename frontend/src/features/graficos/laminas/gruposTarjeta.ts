@@ -41,7 +41,7 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   incluir_neutro: "calculo", referencia: "calculo", decimales_promedio: "calculo", tipo_rango: "calculo", valores_decimales: "calculo",
   decimales: "calculo", min_n: "calculo", mostrar_significancia: "calculo", cortes: "calculo", cortes_chip: "calculo", sm_omit_na: "calculo",
   // Aspecto
-  estilo: "aspecto", base_en: "aspecto", forma: "aspecto", fallback_pocos: "aspecto", eje_pocos: "aspecto",
+  estilo: "aspecto", primeros: "aspecto", cifra_derecha: "aspecto", realce: "aspecto", realce_n: "aspecto", mostrar_sin_ubicar: "aspecto", centro: "aspecto", base_en: "aspecto", forma: "aspecto", fallback_pocos: "aspecto", eje_pocos: "aspecto",
   eje_pocos_min: "aspecto", eje_pocos_max: "aspecto", tabla: "aspecto", tabla_titulo: "aspecto", encabezado: "aspecto", eje_min: "aspecto",
   orden_barras: "aspecto", orden: "aspecto", separar_tras: "aspecto", orden_periodos: "aspecto",
   max_categorias: "aspecto", top_k: "aspecto", top_n: "aspecto", agrupar_resto_en_otros: "aspecto", etiqueta_otros: "aspecto",

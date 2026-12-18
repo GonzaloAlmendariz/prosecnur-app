@@ -26,7 +26,7 @@ vi.mock("../miniaturas/pollLote", () => ({ iniciarPollLote: () => () => undefine
 
 const publico = (base: string): InventarioPublico => ({
   base, publico: base, n: 100,
-  preguntas: { escala: 30, opcion_unica: 0, multiple: 0, numerica: 0, abierta: 0 },
+  preguntas: { escala: 30, opcion_unica: 0, multiple: 0, orden: 0, numerica: 0, abierta: 0 },
   padron: { declarado: false, valor: null, origen: "", motivo: "" },
 });
 const DOS: EstadoInventario = { estado: "listo", publicos: [publico("docentes"), publico("estudiantes")] };

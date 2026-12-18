@@ -62,6 +62,9 @@ paletas <- list(
                        uso = "La escala de cinco pasos lleva el punto neutro en gris, al centro."),
   dicotomica = list(colores = c("#081F5C", "#9DC3E6"), rotulos = c("Sí", "No"),
                     uso = "Sí en azul oscuro y No en celeste, en todas las láminas; también cualquier lista de dos opciones."),
+  # Lugares de una pregunta de ordenamiento (graficador_ranking.R, lamina_ranking.R): la rampa entre los dos extremos.
+  ranking = list(colores = c("#081F5C", "#9DC3E6"), sin_ubicar = "#E3E7EF",
+                 uso = "Lugares de una pregunta de ordenamiento: el primer lugar en azul oscuro y cada lugar siguiente más claro, hasta el celeste del último; quienes no ubicaron la opción, en gris claro."),
   # Lo que el motor pone a las porciones de más de dos categorías sin paleta propia (lamina_circulares.R, `.lam_colores_pie`)
   # y lo que la app sugiere a una lista nominal (paletasSugeridas.ts): la rampa de azules de la marca (Gonzalo, 2026-10-27:
   # «manda el JSON»).

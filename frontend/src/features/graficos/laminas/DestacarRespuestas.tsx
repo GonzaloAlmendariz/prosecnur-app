@@ -25,6 +25,7 @@ import { ChipSeleccion } from "../../../components/ChipSeleccion";
 /** Dónde guarda cada gráfico lo que se destaca. */
 const DONDE: Readonly<Record<string, "arg" | "override">> = {
   p_lollipop: "arg",
+  p_ranking: "arg",   // pregunta de ordenamiento: el puesto en coral y el rótulo en negrita (lamina_ranking.R)
   p_barras_agrupadas: "override",
   p_barras_categoricas: "override",
 };

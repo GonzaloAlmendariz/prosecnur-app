@@ -8,7 +8,7 @@ import { tarjetaContar } from "./intencionesContar";
 
 const publico = (base: string, n: number, p: Partial<InventarioPublico["preguntas"]>, padron?: number): InventarioPublico => ({
   base, publico: base, n,
-  preguntas: { escala: 0, opcion_unica: 0, multiple: 0, numerica: 0, abierta: 0, ...p },
+  preguntas: { escala: 0, opcion_unica: 0, multiple: 0, orden: 0, numerica: 0, abierta: 0, ...p },
   padron: padron ? { declarado: true, valor: padron, origen: "Cálculo de muestra", motivo: "" } : { declarado: false, valor: null, origen: "", motivo: "" },
 });
 

@@ -331,10 +331,13 @@ export function alinearBloques(t: Tablero, paginaId: string, ids: readonly strin
  */
 export function bloqueNuevo(t: Pick<Tablero, "paginas">, tipo: TipoBloque, consulta: Consulta | null = null, azar: Azar = Math.random): Bloque {
   const c = CATALOGO[tipo];
+  // El ranking de una pregunta de ordenamiento lleva una barra de lugares por opción, con sus cifras chicas fuera:
+  // nace más grande que el de frecuencias para que sus filas no se recorten.
+  const orden = consulta?.medida === "orden";
   return {
     id: idNuevo("b", idsDelTablero(t), azar),
     tipo,
-    posicion: { col: 0, fila: 0, ancho: c.ancho, alto: c.alto },
+    posicion: { col: 0, fila: 0, ancho: orden ? Math.max(c.ancho, 8) : c.ancho, alto: orden ? Math.max(c.alto, 8) : c.alto },
     consulta: c.conConsulta ? conCompararDePartida(tipo, consulta) : null,
     aspecto: aspectoDePartida(tipo),
     interaccion: {},

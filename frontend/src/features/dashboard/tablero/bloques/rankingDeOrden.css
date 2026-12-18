@@ -1,0 +1,240 @@
+/* Ranking de una pregunta de ordenamiento (`RankingDeOrden.tsx`): la forma de la lámina de Gráficos, con su puesto, su
+   rótulo, la barra de lugares y la columna de la derecha. */
+.tb-orden,
+.tb-orden-ley {
+  --tb-orden-sin: color-mix(in srgb, var(--tb-texto-tenue) 38%, var(--tb-superficie));
+}
+.tb-orden {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 22px fit-content(34%) minmax(80px, 1fr) minmax(56px, auto);
+  grid-auto-rows: min-content;
+  align-content: space-evenly;
+  column-gap: 12px;
+  row-gap: 6px;
+  flex: 100 1 auto;
+  min-height: min-content;
+}
+.tb-orden-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 26px; }
+.tb-orden-rot {
+  min-width: 0;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.25;
+  color: var(--tb-texto);
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.tb-orden-col {
+  text-align: right;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--tb-texto);
+  white-space: nowrap;
+}
+.tb-orden-ley { margin-bottom: 6px; }
+.tb-orden-cab {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 2px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  color: var(--tb-texto-suave);
+}
+.tb-orden-cab > span { max-width: 11em; text-align: right; }
+.tb-orden .tb-escala-pista { min-height: 22px; }
+
+/* Cifras fuera de su tramo, con su guía (`TramosApilados`, `fueraConGuia`): la pista deja ver lo que sale de ella y
+   cada capa conserva las esquinas redondeadas por su cuenta. */
+.tb-escala-pista.tb-tramos.con-guias { overflow: visible; }
+.tb-escala-pista.tb-tramos.con-guias > .tb-tramo-capa { clip-path: inset(0 round 5px); }
+.tb-escala-pista.tb-tramos.con-guias[data-guia-abajo="si"] { margin-bottom: 1.15em; }
+.tb-escala-pista.tb-tramos.con-guias[data-guia-arriba="si"] { margin-top: 1.15em; }
+.tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] {
+  bottom: auto;
+  height: 1.15em;
+  font-size: var(--pulso-type-micro-size);
+  color: var(--tb-texto);
+  font-weight: var(--pulso-weight-semibold);
+}
+.tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia="abajo"] { top: 100%; place-items: end center; }
+.tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia="arriba"] { top: auto; bottom: 100%; place-items: start center; }
+.tb-escala-pista.tb-tramos.con-guias > .tb-tramo-cifra[data-guia]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 0.32em;
+  background: var(--tb-texto-suave);
+}
+.tb-escala-pista.tb-tramos.con-guias > .tb-tramo-cifra[data-guia="abajo"]::before { top: -2px; }
+.tb-escala-pista.tb-tramos.con-guias > .tb-tramo-cifra[data-guia="arriba"]::before { bottom: -2px; }
+
+@container tblector (max-width: 560px) {
+  .tb-orden { grid-template-columns: 22px minmax(0, 1fr) auto; row-gap: 6px; }
+  .tb-orden-fila > .tb-escala-pista { grid-column: 2 / 3; }
+  .tb-orden-fila > .tb-orden-rot { grid-column: 2 / -1; }
+}
+
+/* Realce de las primeras opciones (`realce`, como en la lámina): suma algo a las realzadas y deja las demás como están. */
+.tb-orden { --tb-orden-coral: var(--pulso-lamina-informe-secundario); --tb-orden-marca: var(--tb-seq-5, var(--pulso-data-seq-5)); }
+.tb-orden-fila { position: relative; padding: 2px 6px; border-radius: 0; }
+.tb-orden-fila.is-top > .tb-orden-rot { font-weight: var(--pulso-weight-bold); }
+.tb-orden[data-realce="insignias"] .is-top > .tb-rank { background: var(--tb-orden-marca); color: var(--tb-superficie); }
+.tb-orden[data-realce="coral"] .is-top > .tb-rank { background: var(--tb-orden-coral); color: var(--tb-superficie); }
+.tb-orden[data-realce="contorno"] .is-top > .tb-escala-pista { outline: 1.5px solid var(--tb-orden-marca); outline-offset: 2px; }
+/* La banda: un fondo de tarjeta detrás del grupo, que cubre también el aire entre sus filas. */
+.tb-orden[data-realce="banda"] .is-top { background: color-mix(in srgb, var(--tb-orden-marca) 7%, var(--tb-superficie)); }
+.tb-orden[data-realce="banda"] .is-top:is([data-top="primera"], [data-top="media"]) { box-shadow: 0 6px 0 color-mix(in srgb, var(--tb-orden-marca) 7%, var(--tb-superficie)); }
+.tb-orden[data-realce="banda"] .is-top:is([data-top="primera"], [data-top="sola"]) { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.tb-orden[data-realce="banda"] .is-top:is([data-top="ultima"], [data-top="sola"]) { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+.tb-orden[data-realce="filete"] .is-top:is([data-top="ultima"], [data-top="sola"])::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  border-top: 1px dashed var(--tb-orden-marca);
+}
+/* La llave: una línea fina a la izquierda de los puestos, del primero al último realzado, y su rótulo arriba. */
+.tb-orden[data-realce="llave"] { padding-left: 12px; }
+.tb-orden[data-realce="llave"] .is-top::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 0;
+  bottom: -6px;
+  width: 5px;
+  border-left: 1.5px solid var(--tb-orden-marca);
+}
+.tb-orden[data-realce="llave"] .is-top:is([data-top="primera"], [data-top="sola"])::before { top: 6px; border-top: 1.5px solid var(--tb-orden-marca); }
+.tb-orden[data-realce="llave"] .is-top:is([data-top="ultima"], [data-top="sola"])::before { bottom: 6px; border-bottom: 1.5px solid var(--tb-orden-marca); }
+.tb-orden-cab { gap: 12px; }
+.tb-orden-cab-llave { margin-right: auto; color: var(--tb-orden-marca); }
+.tb-orden-cab-col { margin-left: auto; }
+.tb-orden-cab > .tb-orden-cab-llave { max-width: none; text-align: left; }
+
+/* Lecturas del eje, el mapa y los pares (`LecturasDeOrden.tsx`): la fila de encabezados comparte las columnas. */
+.tb-orden-cabfila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: end; padding: 0 6px; }
+.tb-orden-cabcol { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); white-space: normal; max-width: 11em; justify-self: end; }
+.tb-orden-ejes {
+  position: relative;
+  min-height: 1.4em;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--tb-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+.tb-orden-ejes.is-eje > span { position: absolute; bottom: 0; left: calc(10px + (100% - 20px) * var(--x)); transform: translateX(-50%); white-space: nowrap; }
+.tb-orden-ejes.is-celdas,
+.tb-orden-celdas { display: grid; grid-template-columns: repeat(var(--m), minmax(0, 1fr)); column-gap: 4px; }
+.tb-orden-ejes.is-celdas > span { text-align: center; line-height: 1.2; overflow-wrap: anywhere; align-self: end; }
+.tb-orden-ejes.is-puestos > span { display: grid; place-items: center; }
+.tb-orden-ejes.is-puestos i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: var(--pulso-weight-bold);
+  background: color-mix(in srgb, var(--tb-orden-marca) 12%, var(--tb-superficie));
+  color: var(--tb-orden-marca);
+}
+.tb-orden[data-realce="insignias"] .tb-orden-ejes.is-puestos i.is-top { background: var(--tb-orden-marca); color: var(--tb-superficie); }
+.tb-orden[data-realce="coral"] .tb-orden-ejes.is-puestos i.is-top { background: var(--tb-orden-coral); color: var(--tb-superficie); }
+
+/* El eje: guías de cada lugar, la pista, la banda del primer al tercer cuartil y el punto con su cifra. */
+.tb-orden-eje { position: relative; height: 24px; }
+.tb-orden-eje > .tb-orden-guia { position: absolute; top: -4px; bottom: -4px; width: 1px; left: calc(10px + (100% - 20px) * var(--x)); background: color-mix(in srgb, var(--tb-texto-tenue) 30%, var(--tb-superficie)); }
+.tb-orden-eje > .tb-orden-linea { position: absolute; left: 10px; right: 10px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: color-mix(in srgb, var(--tb-orden-marca) 10%, var(--tb-superficie)); }
+.tb-orden-eje > .tb-orden-banda {
+  position: absolute;
+  top: 50%;
+  height: 16px;
+  margin-top: -8px;
+  left: calc(10px + (100% - 20px) * var(--x0) - 8px);
+  width: calc((100% - 20px) * (var(--x1) - var(--x0)) + 16px);
+  border-radius: 8px;
+  background: var(--tb-seq-1, var(--pulso-data-seq-1));
+}
+.tb-orden-punto {
+  position: absolute;
+  top: 50%;
+  left: calc(10px + (100% - 20px) * var(--x));
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--tb-orden-marca);
+  box-shadow: 0 0 0 2px var(--tb-superficie);
+}
+.tb-orden-cifra {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--tb-orden-marca);
+  white-space: nowrap;
+}
+/* El borde de la banda queda 8 px más allá de su cuartil y el del punto, 7 px: la cifra se aparta 6 px más. */
+.tb-orden-cifra[data-lado="derecha"] { left: calc(10px + (100% - 20px) * var(--x) + 14px); }
+.tb-orden-cifra[data-lado="izquierda"] { right: calc(10px + (100% - 20px) * (1 - var(--x)) + 14px); }
+.tb-orden[data-realce="coral"] .is-top .tb-orden-punto { background: var(--tb-orden-coral); }
+.tb-orden[data-realce="coral"] .is-top .tb-orden-cifra { color: var(--tb-orden-coral); }
+
+/* Las celdas del mapa y de los pares: el tono de su %, la cifra dentro si la celda la admite. */
+.tb-orden-celda {
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  border-radius: 4px;
+  background: var(--tb-tono, transparent);
+  color: var(--pulso-data-seq-0);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.tb-orden-celda.is-claro { color: var(--pulso-data-seq-5); }
+.tb-orden-celda.is-vacia { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tb-texto-tenue) 30%, var(--tb-superficie)); }
+.tb-orden-celda.is-diagonal { background: none; }
+.tb-orden-celda > b { font-weight: var(--pulso-weight-bold); }
+@container (max-width: 22px) { .tb-orden-celda > b { display: none; } }
+.tb-orden[data-realce="contorno"] .is-top > .tb-orden-pista { outline: 1.5px solid var(--tb-orden-marca); outline-offset: 2px; border-radius: 6px; }
+
+@container tblector (max-width: 560px) {
+  .tb-orden-cabfila > .tb-orden-cabrot { display: none; }
+  .tb-orden-cabfila > .tb-orden-ejes, .tb-orden-fila > .tb-orden-pista { grid-column: 2 / 3; }
+}
+
+/* En una columna (teléfono) el ranking crece con sus opciones (`PaginaRender.tsx`): su cuerpo no recorta ni se
+   desvanece, como un bloque comparado. */
+.tb-pagina[data-columnas="1"] .tb-bloque-cuerpo:has(.tb-orden) {
+  overflow: visible;
+  max-height: none;
+  min-height: auto;
+  flex-shrink: 0;
+  mask-image: none;
+}
+
+/* Ranking compactado para caber en su caja (`ajusteDeOrden.ts`): primero barras más bajas, menos aire y rótulos en
+   una línea; después, sin las cifras chicas que salían fuera de su tramo (quedan en el detalle al pasar). */
+.tb-orden[data-compacto="justo"],
+.tb-orden[data-compacto="apretado"] { row-gap: 2px; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-fila { min-height: 20px; padding-block: 0; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-rot { -webkit-line-clamp: 1; line-clamp: 1; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-escala-pista { min-height: 18px; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-celda { height: 20px; }
+.tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-eje { height: 18px; }
+.tb-orden[data-compacto="justo"] .tb-escala-pista.tb-tramos.con-guias[data-guia-abajo="si"] { margin-bottom: 1em; }
+.tb-orden[data-compacto="justo"] .tb-escala-pista.tb-tramos.con-guias[data-guia-arriba="si"] { margin-top: 1em; }
+.tb-orden[data-compacto="justo"] .tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] { height: 1em; }
+.tb-orden[data-compacto="apretado"] .tb-escala-pista.tb-tramos.con-guias { margin-block: 0; }
+.tb-orden[data-compacto="apretado"] .tb-escala-pista.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] { visibility: hidden; }

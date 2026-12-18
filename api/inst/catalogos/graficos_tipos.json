@@ -1064,6 +1064,19 @@
       }
     },
     {
+      "name": "p_ranking",
+      "titulo_humano": "Ranking de una pregunta de ordenamiento",
+      "familia_editor": "categorias",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["orden"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
       "name": "p_serie_temporal",
       "titulo_humano": "Serie temporal",
       "familia_editor": "comparar",

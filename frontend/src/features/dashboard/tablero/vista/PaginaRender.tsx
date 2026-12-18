@@ -155,7 +155,10 @@ export function PaginaRender(props: PropsDeLaPagina) {
       }),
     [],
   );
-  const filas = cmp ? filasConComparados(bloques.map((b) => ({ id: b.id, fila: b.posicion.fila, alto: b.posicion.alto })), comparados) : null;
+  // En una columna (teléfono) un ranking de ordenamiento crece con sus opciones: cada una suma la línea de su rótulo y
+  // en el alto declarado las últimas quedaban fuera. No tiene vecinos a los que estirar.
+  const crecen = new Set([...(cmp ? comparados : []), ...(columnas === 1 ? bloques.filter((b) => b.consulta?.medida === "orden").map((b) => b.id) : [])]);
+  const filas = crecen.size ? filasConComparados(bloques.map((b) => ({ id: b.id, fila: b.posicion.fila, alto: b.posicion.alto })), crecen) : null;
   return (
     <div
       className="tb-pagina"

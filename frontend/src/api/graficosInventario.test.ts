@@ -9,7 +9,7 @@ const fila = (extra: Record<string, unknown> = {}) => ({
   base: "docentes",
   publico: "docentes",
   n: 30,
-  preguntas: { escala: 4, opcion_unica: 1, multiple: 1, numerica: 1, abierta: 1 },
+  preguntas: { escala: 4, opcion_unica: 1, multiple: 1, orden: 0, numerica: 1, abierta: 1 },
   padron: { declarado: true, valor: 120, origen: "Cálculo de muestra: marco validado (Docentes)", motivo: "" },
   ...extra,
 });
@@ -20,7 +20,7 @@ describe("normalizarInventario", () => {
       base: "docentes",
       publico: "docentes",
       n: 30,
-      preguntas: { escala: 4, opcion_unica: 1, multiple: 1, numerica: 1, abierta: 1 },
+      preguntas: { escala: 4, opcion_unica: 1, multiple: 1, orden: 0, numerica: 1, abierta: 1 },
       padron: { declarado: true, valor: 120, origen: "Cálculo de muestra: marco validado (Docentes)", motivo: "" },
     }]);
   });
@@ -28,9 +28,9 @@ describe("normalizarInventario", () => {
   it("los conteos que faltan, negativos o no numéricos caen a 0", () => {
     const [b] = normalizarInventario({ bases: [fila({ n: undefined, preguntas: { escala: 3, multiple: -2, numerica: "x", abierta: null } })] });
     expect(b.n).toBe(0);
-    expect(b.preguntas).toEqual({ escala: 3, opcion_unica: 0, multiple: 0, numerica: 0, abierta: 0 });
+    expect(b.preguntas).toEqual({ escala: 3, opcion_unica: 0, multiple: 0, orden: 0, numerica: 0, abierta: 0 });
     const [sinPreguntas] = normalizarInventario({ bases: [fila({ preguntas: "nada" })] });
-    expect(sinPreguntas.preguntas).toEqual({ escala: 0, opcion_unica: 0, multiple: 0, numerica: 0, abierta: 0 });
+    expect(sinPreguntas.preguntas).toEqual({ escala: 0, opcion_unica: 0, multiple: 0, orden: 0, numerica: 0, abierta: 0 });
   });
 
   it("acepta escalares en arreglo de uno (`auto_unbox` ausente) y conteos como texto", () => {

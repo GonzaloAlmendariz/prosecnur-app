@@ -13,7 +13,7 @@ export type TipoLaminaCatalogo = {
 /** Qué datos usa un tipo de gráfico (api/R/graficos_tipos_usa.R): los tipos de pregunta que acepta (el principal
  *  primero), cuántos públicos, si pide padrón y si abre por los grupos de otra variable. «cualquiera» = no pide un tipo
  *  de pregunta, y va solo en el arreglo. */
-export type PreguntaQueUsa = "escala" | "opcion_unica" | "multiple" | "numerica" | "abierta" | "cualquiera";
+export type PreguntaQueUsa = "escala" | "opcion_unica" | "multiple" | "orden" | "numerica" | "abierta" | "cualquiera";
 export type PublicosQueUsa = "uno" | "varios" | "uno_o_varios";
 export type UsaGrafico = { pregunta: PreguntaQueUsa[]; publicos: PublicosQueUsa; padron: boolean; cruce: boolean };
 
@@ -272,6 +272,8 @@ export const CATALOGO_GRAFICOS: readonly TipoGraficoCatalogo[] = [
     usa: { pregunta: ["escala"], publicos: "uno_o_varios", padron: false, cruce: false } },
   { name: "p_lollipop", titulo_humano: "Ranking (lollipop)", familia_editor: "categorias", salida: "nativa", en_selector: true,
     usa: { pregunta: ["opcion_unica","multiple"], publicos: "uno", padron: false, cruce: false } },
+  { name: "p_ranking", titulo_humano: "Ranking de una pregunta de ordenamiento", familia_editor: "categorias", salida: "nativa", en_selector: true,
+    usa: { pregunta: ["orden"], publicos: "uno", padron: false, cruce: false } },
   { name: "p_serie_temporal", titulo_humano: "Serie temporal", familia_editor: "comparar", salida: "nativa", en_selector: true,
     usa: { pregunta: ["opcion_unica"], publicos: "uno_o_varios", padron: false, cruce: true } },
   { name: "p_radar", titulo_humano: "Radar", familia_editor: "comparar", salida: "nativa", en_selector: true,

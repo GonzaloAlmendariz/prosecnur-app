@@ -5,7 +5,7 @@
 # El selector dice, por cada tipo, qué datos usa y si el estudio los tiene (el inventario sale de
 # GET /api/graficos/resumenes/inventario). La forma es:
 #
-#   usa = {pregunta: ["escala" | "opcion_unica" | "multiple" | "numerica" | "abierta"] | ["cualquiera"],
+#   usa = {pregunta: ["escala" | "opcion_unica" | "multiple" | "orden" | "numerica" | "abierta"] | ["cualquiera"],
 #          publicos: "uno" | "varios" | "uno_o_varios", padron: boolean, cruce: boolean}
 #
 # `pregunta` es un arreglo ordenado: el tipo principal primero y después los demás que el gráfico acepta, para que el
@@ -53,6 +53,7 @@
   p_filtro_subpregunta        = list(pregunta = "opcion_unica", publicos = "uno"),
   p_matriz_cuadrantes         = list(pregunta = "escala",       publicos = "uno_o_varios"),
   p_lollipop                  = list(pregunta = c("opcion_unica", "multiple"), publicos = "uno"),   # ranking de menciones
+  p_ranking                   = list(pregunta = "orden",        publicos = "uno"),   # pregunta de ordenamiento (`rank`)
   p_serie_temporal            = list(pregunta = "opcion_unica", publicos = "uno_o_varios"),   # una base por medición
   p_radar                     = list(pregunta = c("escala", "multiple"), publicos = "uno_o_varios"),   # modos `publicos` y `sm`
   p_tabla                     = list(pregunta = c("escala", "multiple"), publicos = "uno"),   # modo `sm`
@@ -60,7 +61,7 @@
   p_lineas_nivel              = list(pregunta = "opcion_unica", publicos = "uno")
 )
 
-.GRAFICOS_USA_PREGUNTAS <- c("escala", "opcion_unica", "multiple", "numerica", "abierta", "cualquiera")
+.GRAFICOS_USA_PREGUNTAS <- c("escala", "opcion_unica", "multiple", "orden", "numerica", "abierta", "cualquiera")
 .GRAFICOS_USA_PUBLICOS <- c("uno", "varios", "uno_o_varios")
 
 #' ¿El graficador declara un arg que abre la pregunta por los grupos de otra variable?

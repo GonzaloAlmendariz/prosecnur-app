@@ -74,6 +74,7 @@ export function tipoDePregunta(v: FuenteSelector["variables"][number]): Exclude<
   const t = v.tipo.trim().toLowerCase();
   if (t.startsWith("select_one")) return esPreguntaDeEscala(v) ? "escala" : "opcion_unica";
   if (t.startsWith("select_multiple")) return "multiple";
+  if (/^rank\b/.test(t)) return "orden";
   if (/^(integer|decimal|range)\b/.test(t)) return "numerica";
   if (t.startsWith("text")) return "abierta";
   return null;
