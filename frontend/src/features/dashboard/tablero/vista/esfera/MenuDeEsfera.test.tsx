@@ -98,8 +98,9 @@ describe("menú de esfera", () => {
     expect(items().map((b) => b.getAttribute("aria-label"))).toEqual(["Sexo", "Zona"]);
     expect(host.querySelector('[role="menu"]')?.getAttribute("aria-label")).toBe("Comparar por");
     expect(host.querySelector(".tb-esf-centro")?.getAttribute("aria-label")).toBe(VOLVER_AL_MENU);
-    // Sin icono, el círculo dice su número.
-    expect(items().map((b) => b.querySelector(".tb-esf-circ")?.textContent)).toEqual(["1", "2"]);
+    // En la lista, una lista de preguntas va sin iconos: sin círculo, con el nivel por título.
+    expect(host.querySelector(".tb-esf")?.classList.contains("is-sin-iconos")).toBe(true);
+    expect(host.querySelector(".tb-esf-titulo")?.textContent).toBe("Comparar por");
     tecla("Escape");
     expect(items().map((b) => b.getAttribute("aria-label"))).toEqual(["Comparar por", "Frente al total"]);
     expect(document.activeElement).toBe(items()[0]);
@@ -177,12 +178,34 @@ describe("menú de esfera", () => {
     expect(host.querySelector(".tb-esf-causa")).toBeNull();
   });
 
-  it("el nombre de cada herramienta va en una línea y el botón lo dice entero", () => {
+  it("en la lista, un nombre largo va en dos líneas y el botón lo dice entero", () => {
     const larga = "¿Cuál describe mejor su situación laboral actual y la de su hogar en este momento?";
     pintar([{ id: "a", rotulo: larga, icono: "grafico", hacer: () => undefined }, { id: "b", rotulo: "Distrito", icono: "grafico", hacer: () => undefined }]);
     const b = items()[0];
     expect(b.getAttribute("aria-label")).toBe(larga);
-    expect(b.querySelectorAll(".tb-esf-nom > span")).toHaveLength(1);
+    expect(b.querySelectorAll(".tb-esf-nom > span")).toHaveLength(2);
+    expect(items()[1].querySelectorAll(".tb-esf-nom > span")).toHaveLength(1);
+  });
+
+  it("lo que una herramienta tiene puesto se lee debajo de su nombre", () => {
+    pintar([
+      { id: "filtro", rotulo: "Filtro", icono: "filtro", nombre: "Filtro, ahora Sexo: Mujer", detalle: "Sexo: Mujer", sub: () => [] },
+      { id: "forma", rotulo: "Forma", icono: "forma", causa: "Sin comparación no hay otra forma." },
+    ]);
+    expect(items()[0].querySelector(".tb-esf-detalle")?.textContent).toBe("Sexo: Mujer");
+    expect(items()[1].querySelector(".tb-esf-detalle")).toBeNull();
+  });
+
+  it("en un segundo nivel no se ven las prescindibles que no se pueden; si ninguna queda, todas con su causa", () => {
+    pintar([
+      { id: "mas", rotulo: "Más", icono: "mas", sub: () => [{ id: "guardar", rotulo: "Guardar como escena", icono: "guardar", hacer: () => undefined }, { id: "dif", rotulo: "Diferencias", icono: "diferencias", causa: "No hay.", prescindible: true }, { id: "filtro", rotulo: "Sexo: Mujer", icono: "filtro", causa: "Viene del guion." }] },
+      { id: "nada", rotulo: "Nada", icono: "mas", sub: () => [{ id: "x", rotulo: "Volver al total", icono: "volver", causa: "No hay nada que quitar.", prescindible: true }] },
+    ]);
+    act(() => items()[0].click());
+    expect(items().map((b) => b.getAttribute("data-esf"))).toEqual(["guardar", "filtro"]);
+    tecla("Escape");
+    act(() => items()[1].click());
+    expect(items().map((b) => b.getAttribute("data-esf"))).toEqual(["x"]);
   });
 
   it("una casilla se marca sin cerrar la esfera; al cambiar la versión, el nivel abierto se vuelve a leer en su sitio", () => {

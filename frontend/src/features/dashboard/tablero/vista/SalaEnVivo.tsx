@@ -60,6 +60,8 @@ const escaparAtributo = (v: string) => v.replace(/["\\]/g, "\\$&");
 const AVISO_MS = { guardada: 3600, aviso: 3600, error: 6500 } as const;
 
 export const SIN_GRAFICO_EN_FOCO = "Esta escena no tiene un gráfico que se pueda poner en foco.";
+/** La primera vez que un gráfico queda en foco en la sala: cómo se abren sus herramientas (la navaja). */
+export const PISTA_DE_LAS_HERRAMIENTAS = "Toca un espacio libre del gráfico, o pulsa Intro, para ver sus herramientas.";
 
 /** El menú de una opción del gráfico: su modelo, la opción pulsada y lo que hace. */
 export type PropsDelMenuDeLaOpcion = {
@@ -355,6 +357,14 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     const clave = x.enfocables.find((k) => k.slice(k.indexOf("~") + 1) === b) ?? null;
     if (clave) x.enfocar(clave);
   }, [hayEnfocables]);
+  // La primera vez que un gráfico queda en foco, la sala dice cómo se abren sus herramientas: un toque en un espacio libre
+  // no se adivina. Una sola vez por sala.
+  const pistaDicha = useRef(false);
+  useEffect(() => {
+    if (exploracion.nivel !== "foco" || pistaDicha.current) return;
+    pistaDicha.current = true;
+    control.current.avisar(PISTA_DE_LAS_HERRAMIENTAS);
+  }, [exploracion.nivel]);
   // C alterna comparar por la última pregunta con que se comparó en esta sala (prototipo de comparar, `Acciones.tecla`). Sin
   // una pregunta anterior abre las herramientas del gráfico en "Comparar", donde del 1 al 9 eligen la pregunta.
   const ultimaPregunta = useRef<string | null>(null);

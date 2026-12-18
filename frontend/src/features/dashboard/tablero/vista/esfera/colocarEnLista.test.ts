@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { colocarEnLista, TOPE_DEL_NOMBRE_EN_LISTA } from "./colocarEnLista";
+import { colocarEnLista, partirNombre, TOPE_DEL_NOMBRE_EN_LISTA } from "./colocarEnLista";
 import { colocarSinTapar, esLista, TOPE_DEL_NOMBRE } from "./colocarSinTapar";
 import { colocarOAgrupar, type Caja, type EntradaDeLaEsfera, type MedirTexto, type Obstaculo } from "./posicionDeLaEsfera";
 
@@ -43,7 +43,7 @@ const TRAER = [
   "Las personas refugiadas suelen huir de su país debido a violencia, conflictos o persecución.",
   "La mayoría de las personas que llegan como refugiadas vienen principalmente por razones económicas.",
 ].map((rotulo) => ({ rotulo }));
-const entrada = (items: readonly { rotulo: string }[]): EntradaDeLaEsfera => ({ centro: { x: 609, y: 350 }, items, caja, obstaculos, ancho, unAnillo: true, ...M });
+const entrada = (items: readonly { rotulo: string; detalle?: string }[]): EntradaDeLaEsfera => ({ centro: { x: 609, y: 350 }, items, caja, obstaculos, ancho, unAnillo: true, ...M });
 const dentro = (a: Caja, b: Caja) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.w <= b.x + b.w + 0.5 && a.y + a.h <= b.y + b.h + 0.5;
 const seTocan = (a: Caja, b: Caja) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -54,11 +54,12 @@ describe("la esfera no tapa el gráfico", () => {
     expect(q.puestos.some((p) => dona.some((d) => seTocan(p.c, d)))).toBe(true);
   });
 
-  it("Traer un gráfico: todas se ven, en una línea, dentro de un panel que no tapa la leyenda ni la esfera", () => {
+  it("Traer un gráfico: todas se ven, en una o dos líneas, dentro de un panel que no tapa la leyenda ni la esfera", () => {
     const q = colocarSinTapar(entrada(TRAER));
     if (!q || !esLista(q)) throw new Error("sin lista");
     expect(q.visibles).toBe(TRAER.length);
-    expect(q.its.every((it) => it.lineas.length === 1)).toBe(true);
+    expect(q.its.every((it) => it.lineas.length <= 2)).toBe(true);
+    expect(q.its.some((it) => it.lineas.length === 2)).toBe(true);
     for (const p of q.puestos) expect(dentro(p.u, q.panel)).toBe(true);
     // Del lado que menos tapa: no se abre sobre la dona, y del título, la pregunta y la base no tapa nada.
     for (const o of marco) expect(seTocan(q.panel, o)).toBe(false);
@@ -74,11 +75,10 @@ describe("la esfera no tapa el gráfico", () => {
     else for (const p of q.puestos) for (const o of obstaculos) expect(seTocan(p.c, o) || seTocan(p.n, o)).toBe(false);
   });
 
-  it("con pocas herramientas que entran alrededor sin tocar nada, la esfera de siempre", () => {
+  it("con pocas herramientas y sitio alrededor, también la lista: la misma forma siempre", () => {
     const q = colocarSinTapar({ ...entrada([{ rotulo: "Comparar" }, { rotulo: "Filtro" }]), centro: { x: 900, y: 230 } });
-    if (!q) throw new Error("sin colocación");
-    expect(esLista(q)).toBe(false);
-    for (const p of q.puestos) for (const o of obstaculos) expect(seTocan(p.c, o) || seTocan(p.n, o)).toBe(false);
+    if (!q || !esLista(q)) throw new Error("sin lista");
+    for (const o of marco) expect(seTocan(q.panel, o)).toBe(false);
   });
 
   it("los nombres alrededor de la esfera tienen tope en una línea; en lista, uno mayor", () => {
@@ -90,6 +90,23 @@ describe("la esfera no tapa el gráfico", () => {
 });
 
 describe("la lista junto a la esfera", () => {
+  it("con título, cada fila tan alta como su nombre y su detalle, y el título arriba de la primera", () => {
+    const l = colocarEnLista({ ...entrada([{ rotulo: "Comparar" }, { rotulo: "Filtro", detalle: "Sexo: Mujer" }, { rotulo: TRAER[6].rotulo }]), titulo: "Herramientas del gráfico" });
+    if (!l) throw new Error("sin lista");
+    expect(l.titulo).toBeGreaterThan(0);
+    expect(l.altos[1]).toBeGreaterThan(l.altos[0]);
+    expect(l.its[2].lineas).toHaveLength(2);
+    expect(l.puestos[0].u.y).toBeGreaterThanOrEqual(l.panel.y + l.titulo);
+    for (const p of l.puestos) expect(dentro(p.u, l.panel)).toBe(true);
+  });
+
+  it("partir un nombre: en líneas que entran, hasta dos", () => {
+    const medir = (s: string) => s.length * 7;
+    expect(partirNombre("Sexo", medir, 240)).toEqual(["Sexo"]);
+    expect(partirNombre("La formación desarrolla la competencia: Tributación.", medir, 240)).toEqual(["La formación desarrolla la", "competencia: Tributación."]);
+    expect(partirNombre("una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce", medir, 70)).toHaveLength(2);
+  });
+
   it("de arriba abajo en el orden de las herramientas, pegada a la esfera y sin taparla", () => {
     const l = colocarEnLista(entrada(TRAER));
     if (!l) throw new Error("sin lista");

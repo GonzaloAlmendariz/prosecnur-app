@@ -4,7 +4,11 @@
  * `posicionDeLaEsfera.ts`: nada se sale, nada tapa un control y lo menos posible de textos y datos. Recibe acciones y no
  * sabe de gráficos.
  *
- * - Segundo nivel en el mismo sitio: la esfera pasa a ser "Volver al menú". Esc vuelve un paso; en el primero, cierra.
+ * - Sobre un gráfico, las herramientas van en una lista junto a la esfera, con el nivel que se ve por título y, debajo de
+ *   cada una, lo que tiene puesto (`colocarSinTapar.ts`); el arco queda para cuando la lista no cabe y para la esquina.
+ * - Segundo nivel en el mismo sitio: la esfera pasa a ser "Volver al menú". Esc vuelve un paso; en el primero, cierra. En
+ *   un segundo nivel no se ven las prescindibles que no se pueden (las de Más, Grupos, Ordenar, Reparto): la lista dice
+ *   lo que se puede hacer. El primer nivel conserva sus cinco, siempre en el mismo orden.
  * - Si no caben sin tapar un control, las últimas pasan a "Más", que abre el resto en el mismo sitio. Si entre ellas está el
  *   grupo del resto de quien monta (`resto`), su contenido se une al de "Más": nunca hay un "Más" dentro de otro.
  * - Una casilla (`casilla`) se marca y se desmarca sin cerrar la esfera; lo marcado se vuelve a leer cuando quien monta
@@ -178,6 +182,15 @@ export function restoParaMas(resto: readonly AccionDeEsfera[]): AccionDeEsfera[]
   return resto.flatMap((a) => (a.resto && a.sub && !a.causa ? a.sub() : [a]));
 }
 
+/**
+ * Lo que se ve en un segundo nivel: sin las prescindibles que no se pueden (`prescindible`). Si ninguna queda, todas, para
+ * que su causa se lea.
+ */
+export function queSePueden(l: readonly AccionDeEsfera[]): readonly AccionDeEsfera[] {
+  const si = l.filter((a) => !(a.causa && a.prescindible));
+  return si.length ? si : l;
+}
+
 /** Los niveles abiertos, vueltos a leer desde el primero: cada segundo nivel se pide otra vez a su herramienta. */
 function releer(pila: readonly Nivel[]): Nivel[] {
   const out: Nivel[] = [pila[0]];
@@ -187,7 +200,7 @@ function releer(pila: readonly Nivel[]): Nivel[] {
     if (n.corte !== undefined) out.push({ ...n, acciones: restoParaMas(antes.slice(n.corte)) });
     else {
       const de = antes.find((a) => a.id === n.de?.id) ?? n.de;
-      out.push({ acciones: de?.sub?.() ?? n.acciones, de });
+      out.push({ acciones: de?.sub ? queSePueden(de.sub()) : n.acciones, de });
     }
   }
   return out;
@@ -203,7 +216,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   // Se puede abrir de entrada en el segundo nivel de una herramienta (`apertura.nivel`), si se puede.
   const [pila, setPila] = useState<Nivel[]>(() => {
     const de = apertura.nivel ? acciones.find((a) => a.id === apertura.nivel && !a.causa && a.sub) : undefined;
-    return de?.sub ? [{ acciones, de: null }, { acciones: de.sub(), de }] : [{ acciones, de: null }];
+    return de?.sub ? [{ acciones, de: null }, { acciones: queSePueden(de.sub()), de }] : [{ acciones, de: null }];
   });
   const [gen, setGen] = useState(0);
   const [salientes, setSalientes] = useState<Saliente[]>([]);
@@ -220,6 +233,11 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
 
   const nivel = pila[pila.length - 1];
   const lista0 = pila.length === 1 ? acciones : nivel.acciones;
+  const sub = pila.length > 1;
+  const titulo = sub ? (nivel.de?.rotulo ?? apertura.titulo) : apertura.titulo;
+  // Una lista de preguntas no lleva iconos: sin círculo, el nombre empieza en el borde de la fila y la elegida lleva su
+  // marca al final.
+  const sinIconos = lista0.every((a) => !a.icono && !a.mini && !a.texto && !a.casilla);
 
   // El origen de las coordenadas: el contenedor donde va la esfera.
   useLayoutEffect(() => {
@@ -246,12 +264,12 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   // El lugar de cada herramienta; con "Más" si no caben.
   const { colocacion, lista } = useMemo((): { colocacion: ColocacionDeLaEsfera | null; lista: readonly AccionDeEsfera[] } => {
     if (!lista0.length) return { colocacion: null, lista: lista0 };
-    const q = colocarSinTapar({ centro: { x: apertura.x, y: apertura.y }, items: lista0.map((a) => ({ rotulo: a.rotulo })), caja: apertura.caja, obstaculos: apertura.obstaculos, ancho: medirCon(familia), esquina: apertura.esquina, unAnillo: true, ...M });
+    const q = colocarSinTapar({ centro: { x: apertura.x, y: apertura.y }, items: lista0.map((a) => ({ rotulo: a.rotulo, ...(a.detalle ? { detalle: a.detalle } : {}) })), titulo, sinIconos, caja: apertura.caja, obstaculos: apertura.obstaculos, ancho: medirCon(familia), esquina: apertura.esquina, unAnillo: true, ...M });
     if (!q) return { colocacion: null, lista: lista0 };
     if (q.visibles >= lista0.length) return { colocacion: q, lista: lista0 };
     const resto = restoParaMas(lista0.slice(q.visibles));
     return { colocacion: q, lista: [...lista0.slice(0, q.visibles), { id: "mas", rotulo: ROTULO_MAS, icono: "mas" as const, sub: () => resto }] };
-  }, [lista0, apertura.x, apertura.y, apertura.caja, apertura.obstaculos, apertura.esquina, familia, M]);
+  }, [lista0, titulo, sinIconos, apertura.x, apertura.y, apertura.caja, apertura.obstaculos, apertura.esquina, familia, M]);
 
   const dibujadas: Dibujada[] = useMemo(
     () => (colocacion ? colocacion.puestos.slice().sort((x, y) => x.i - y.i).map((p) => ({ a: lista[p.i], p, lineas: colocacion.its[p.i]?.lineas ?? [lista[p.i].rotulo] })) : []),
@@ -378,7 +396,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
 
   const abrirNivel = (de: AccionDeEsfera) => {
     if (!de.sub) return;
-    const l = de.sub();
+    const l = queSePueden(de.sub());
     recoger();
     // "Más" abre lo que no cabía: se recuerda desde dónde, para volver a leerlo si algo cambia.
     const corte = de.id === "mas" && colocacion && colocacion.visibles < lista0.length ? colocacion.visibles : undefined;
@@ -529,15 +547,13 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
     });
   }, [dibujadas, centro.x, centro.y, ox, oy, enLista]);
 
-  const sub = pila.length > 1;
-  const titulo = sub ? (nivel.de?.rotulo ?? apertura.titulo) : apertura.titulo;
   const lado = colocacion?.lado ?? 36;
   const letra = colocacion?.letra ?? 11.5;
   const estilo = {
     "--tb-esf-lado": `${lado}px`,
     "--tb-esf-esfera": `${colocacion?.esfera ?? 32}px`,
     "--tb-esf-letra": `${letra}px`,
-    "--tb-esf-linea": `${Math.round(letra * 1.22)}px`,
+    "--tb-esf-linea": `${Math.round(letra * (enLista ? 1.3 : 1.22))}px`,
     // El nombre va en una línea hasta este ancho; más largo, se corta con puntos al final (el botón lo dice entero).
     "--tb-esf-tope": `${enLista ? TOPE_DEL_NOMBRE_EN_LISTA : TOPE_DEL_NOMBRE}px`,
     // En lista, cada fila ocupa el ancho del panel: la fila entera es el botón.
@@ -550,6 +566,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
     if (a.mini && miniatura) return miniatura(a.mini);
     if (I) return <I size={16} aria-hidden="true" />;
     if (a.texto) return <b>{a.texto}</b>;
+    if (enLista) return null;
     return numero !== null ? <b>{numero}</b> : <Circle size={10} aria-hidden="true" />;
   };
   const boton = (d: Dibujada, i: number, saliente: Saliente | null) => {
@@ -577,7 +594,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
         aria-hidden={saliente ? true : undefined}
         tabIndex={-1}
         data-esf={a.id}
-        style={{ left: `${p.x - ox}px`, top: `${p.y - oy}px` }}
+        style={{ left: `${p.x - ox}px`, top: `${p.y - oy}px`, ...(enLista && colocacion.altos[p.i] ? { height: `${colocacion.altos[p.i]}px` } : {}) }}
         onClick={saliente ? undefined : (e) => activar(d, e.currentTarget)}
         onPointerEnter={saliente ? undefined : () => ver(d)}
         onPointerLeave={saliente ? undefined : () => setPista(null)}
@@ -596,13 +613,15 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
           {d.lineas.map((t) => (
             <span key={t}>{t}</span>
           ))}
+          {enLista && a.detalle && !a.causa ? <span className="tb-esf-detalle">{a.detalle}</span> : null}
         </span>
+        {enLista && colocacion.sinIconos && a.marcada ? <Check size={15} aria-hidden="true" className="tb-esf-elegida" /> : null}
       </button>
     );
   };
 
   return (
-    <div ref={raizRef} className={`tb-esf${cerrando ? " is-cerrando" : " is-abierta"}${apertura.esquina ? " is-esquina" : ""}${enLista ? " is-lista" : ""}`} data-teclado={conTeclado ? "" : undefined} style={estilo} onKeyDown={tecla} data-qa-geometry-group="esfera" data-qa-geometry-contract="intrinsic">
+    <div ref={raizRef} className={`tb-esf${cerrando ? " is-cerrando" : " is-abierta"}${apertura.esquina ? " is-esquina" : ""}${enLista ? " is-lista" : ""}${enLista && colocacion.sinIconos ? " is-sin-iconos" : ""}`} data-teclado={conTeclado ? "" : undefined} style={estilo} onKeyDown={tecla} data-qa-geometry-group="esfera" data-qa-geometry-contract="intrinsic">
       {origen ? (
         <>
           <svg ref={guiaRef} className="tb-esf-guia" aria-hidden="true" focusable="false">
@@ -625,7 +644,9 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
               className="tb-esf-panel"
               aria-hidden="true"
               style={{ left: `${colocacion.panel.x - ox}px`, top: `${colocacion.panel.y - oy}px`, width: `${colocacion.panel.w}px`, height: `${colocacion.panel.h}px` }}
-            />
+            >
+              {colocacion.titulo ? <p className="tb-esf-titulo">{titulo}</p> : null}
+            </div>
           ) : null}
           <div className="tb-esf-menu" role="menu" aria-label={titulo} aria-orientation={enLista ? "vertical" : "horizontal"}>
             {cerrando ? null : dibujadas.map((d, i) => boton(d, i, null))}

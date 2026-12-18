@@ -247,7 +247,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
         return {
           id: `grupos:${g.codigo}`,
           rotulo: g.etiqueta,
-          ...(g.detalle ? { nombre: `${g.etiqueta}, ${g.detalle}` } : {}),
+          ...(g.detalle ? { nombre: `${g.etiqueta}, ${g.detalle}`, detalle: g.detalle } : {}),
           casilla: true,
           marcada: g.marcado,
           causa: g.causa ?? x.causaDe?.(nueva) ?? null,
@@ -260,8 +260,9 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
       id: "grupos",
       rotulo: ROTULO_GRUPOS,
       icono: "grupos",
+      prescindible: true,
       causa: !f ? CAUSA_SIN_GRUPOS_QUE_ELEGIR : variosGrupos ? null : CAUSA_UN_GRUPO,
-      ...(f && variosGrupos ? { nombre: `${ROTULO_GRUPOS}, ${textoDeLosGrupos(f.oferta)}`, puesta: gruposLlenos(f.oferta), sub: () => deGrupos(f) } : {}),
+      ...(f && variosGrupos ? { nombre: `${ROTULO_GRUPOS}, ${textoDeLosGrupos(f.oferta)}`, detalle: textoDeLosGrupos(f.oferta), puesta: gruposLlenos(f.oferta), sub: () => deGrupos(f) } : {}),
     };
     const preguntas = (): AccionDeEsfera[] =>
       abre ? desdeElMenu(abre(), "comparar", e.hacer, hacia("comparar")).map((a) => (a.id === "comparar:quitar:quitar" ? { ...a, rotulo: ROTULO_QUITAR_LA_COMPARACION, icono: "quitar" as const } : a)) : [];
@@ -269,7 +270,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
       id: "comparar",
       rotulo: ROTULO_COMPARAR,
       icono: "comparar",
-      ...(comparar.valor ? { nombre: `${ROTULO_COMPARAR}, ahora ${comparar.valor.charAt(0).toLocaleLowerCase("es")}${comparar.valor.slice(1)}`, puesta: true } : {}),
+      ...(comparar.valor ? { nombre: `${ROTULO_COMPARAR}, ahora ${comparar.valor.charAt(0).toLocaleLowerCase("es")}${comparar.valor.slice(1)}`, detalle: comparar.valor, puesta: true } : {}),
       causa: sePuede ? null : comparar.causa,
       ...(sePuede ? { sub: () => [...preguntas(), grupos] } : {}),
     });
@@ -299,7 +300,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
       id: "filtro",
       rotulo: "Filtro",
       icono: "filtro",
-      ...(valores.length ? { nombre: `Filtro, ahora ${valores.join(" y ")}`, puesta: true } : {}),
+      ...(valores.length ? { nombre: `Filtro, ahora ${valores.join(" y ")}`, detalle: valores.join(" y "), puesta: true } : {}),
       causa: puestos.length ? null : (libre?.causa ?? null),
       sub,
     });
@@ -314,6 +315,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
     id: "reparto",
     rotulo: ROTULO_REPARTO,
     icono: "reparto",
+    prescindible: true,
     causa: r ? r.motivo : CAUSA_SIN_REPARTO,
     ...(r && !r.motivo
       ? {
@@ -338,6 +340,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
         id: "ordenar",
         rotulo: ROTULO_ORDENAR,
         icono: "ordenar",
+        prescindible: true,
         causa: causaSinOrdenar,
         ...(c && causaSinOrdenar === null ? { hacer: () => e.hacer({ tipo: "estado", estado: { ...conOrden(c, true), conTotal: c.conTotal } }), ...conDestino("grafico") } : {}),
       };
@@ -361,7 +364,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
     icono: "forma",
     ...(f ? { mini: f.oferta.dibujada } : {}),
     causa: nadaDeForma ? sinForma : null,
-    ...(nadaDeForma ? {} : { sub: () => [...(f && sinForma === null ? deFormas(f) : [{ id: "forma:otra", rotulo: ROTULO_OTRA_FORMA, icono: "forma" as const, causa: sinForma }]), reparto, ordenar] }),
+    ...(nadaDeForma ? {} : { sub: () => [...(f && sinForma === null ? deFormas(f) : [{ id: "forma:otra", rotulo: ROTULO_OTRA_FORMA, icono: "forma" as const, causa: sinForma, prescindible: true }]), reparto, ordenar] }),
   });
 
   // --- Dos gráficos o uno solo ----------------------------------------------------------------------------------------
@@ -417,7 +420,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
       icono: "resaltar",
       ...("causa" in m || !c
         ? { causa: "causa" in m ? m.causa : CAUSA_SIN_MAYOR }
-        : { nombre: `${rotulo}, ${m.etiqueta}`, causa: null, hacer: () => e.hacer({ tipo: "estado", estado: { ...conResaltada(c, m.resaltada), conTotal: c.conTotal } }), ...conDestino("grafico") }),
+        : { nombre: `${rotulo}, ${m.etiqueta}`, detalle: m.etiqueta, causa: null, hacer: () => e.hacer({ tipo: "estado", estado: { ...conResaltada(c, m.resaltada), conTotal: c.conTotal } }), ...conDestino("grafico") }),
     });
   }
 
@@ -466,6 +469,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
   // Escena completa
   otras.push({ id: "escena", rotulo: "Escena completa", icono: "escena", hacer: e.escenaCompleta });
 
-  lista.push({ id: "otras", rotulo: ROTULO_MAS_DEL_GRAFICO, icono: "mas", resto: true, sub: () => otras });
+  // En Más, lo que no se puede no se ve: la lista dice solo lo que se puede hacer.
+  lista.push({ id: "otras", rotulo: ROTULO_MAS_DEL_GRAFICO, icono: "mas", resto: true, sub: () => otras.map((a) => ({ ...a, prescindible: true })) });
   return lista;
 }

@@ -177,13 +177,19 @@ describe("comparar y filtrar desde la esfera", () => {
     await montar("s-vivienda");
     await pulsar(foco("u~b_viv"));
     await deLaEsfera("Filtro", "Sexo", "Mujer");
-    // Frente al total, en una dona: apagada dentro de Más, con su causa en el nombre y a la vista al pulsarla.
+    // Frente al total, en una dona: no se puede. Dentro de Más solo se ve lo que se puede hacer (indicación del
+    // 2026-12-18, la navaja más simple); en el primer nivel, una apagada se ve apagada y dice su causa al pulsarla.
     await deLaEsfera("Más");
-    const total = herramienta("Frente al total");
-    expect(total?.getAttribute("aria-disabled")).toBe("true");
-    expect(total?.getAttribute("aria-label")).toBe("Frente al total. En una dona no se marca el total.");
-    await pulsar(total);
-    expect(document.querySelector(".tb-esf-causa")?.textContent).toBe("En una dona no se marca el total.");
+    expect(herramienta("Frente al total")).toBeUndefined();
+    expect(nombres().length).toBeGreaterThan(0);
+    await cerrarHerramientas();
+    await abrirHerramientas();
+    const forma = herramienta("Forma");
+    expect(forma?.getAttribute("aria-disabled")).toBe("true");
+    const causa = forma?.getAttribute("aria-label")?.replace(/^Forma\. /, "") ?? "";
+    expect(causa.length).toBeGreaterThan(0);
+    await pulsar(forma);
+    expect(document.querySelector(".tb-esf-causa")?.textContent).toBe(causa);
     expect(hilo()).toEqual(["Vivienda", "Sexo: Mujer"]);
     await cerrarHerramientas();
     // La tecla T dice la misma causa.
