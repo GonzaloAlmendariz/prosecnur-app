@@ -296,7 +296,7 @@
 
 .pulso-context-tab-tooltip strong {
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.22;
 }
 

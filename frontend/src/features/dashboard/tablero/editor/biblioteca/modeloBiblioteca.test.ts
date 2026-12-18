@@ -91,8 +91,8 @@ describe("la sección entera a la página", () => {
   it("el rótulo concuerda con el número y, con todas en la página, lo dice", () => {
     const con = (n: number) => ({ entran: Array.from({ length: n }, (_, i) => v(`q${i}`, "x", null)), yaEstan: 0, excluidas: 0, sinGrafico: 0 });
     expect(rotuloDeAnadirSeccion(con(8), 8)).toBe("Añadir las 8 preguntas");
-    expect(rotuloDeAnadirSeccion(con(3), 8)).toBe("Añadir las 3 que faltan");
-    expect(rotuloDeAnadirSeccion(con(1), 8)).toBe("Añadir la que falta");
+    expect(rotuloDeAnadirSeccion(con(3), 8)).toBe("Añadir 3 preguntas");
+    expect(rotuloDeAnadirSeccion(con(1), 8)).toBe("Añadir 1 pregunta");
     expect(rotuloDeAnadirSeccion(con(0), 8)).toBe("Todas en la página");
     expect(textoDeLasQueNoEntran(con(8))).toBeNull();
   });

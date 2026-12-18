@@ -1,5 +1,10 @@
 # Checklist: filtros del Dashboard con varias opciones (2026-12-18)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-12-18
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Pedido: que los filtros del tablero admitan varias opciones a la vez (por ejemplo, más de una región) en Diseño,
 Vista previa y el tablero publicado, con el cálculo, las bases, las cifras, los mapas, la comparación y los avisos de
 base pequeña revisados, y una barra clara con el resumen de lo elegido y un botón para quitar.

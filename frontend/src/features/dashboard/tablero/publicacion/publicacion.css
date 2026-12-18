@@ -35,6 +35,8 @@
 .tablero-publicacion-paginas strong {
   min-width: 0;
   overflow-wrap: anywhere;
+  /* Nombre de página como fila de lista (500), no como título (18 dic 2026). */
+  font-weight: var(--pulso-weight-medium);
 }
 
 .tablero-publicacion-paginas span {

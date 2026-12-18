@@ -188,7 +188,7 @@
 
 .mon-acr-crossing-group th strong {
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--grupo-accent) 72%, var(--pulso-text));

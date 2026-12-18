@@ -30,7 +30,7 @@
 .cmv2-crc-recovery-eyebrow {
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .cmv2-crc-recovery h3,

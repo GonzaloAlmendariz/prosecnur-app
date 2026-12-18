@@ -260,7 +260,7 @@
   color: var(--pulso-primary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-codificacion-import-table input[type="checkbox"] {
@@ -1293,7 +1293,7 @@ button.pulso-ghost-nav:disabled {
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-micro-size);
-  font-weight: 800;
+  font-weight: var(--pulso-weight-heavy);
   letter-spacing: 0.2px;
   white-space: nowrap;
 }

@@ -274,7 +274,7 @@
   padding: 2px 9px;
   border-radius: 999px;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
   animation: pulso-mov-sube-corto var(--motion-dur-fast) var(--motion-ease-out) both;
 }

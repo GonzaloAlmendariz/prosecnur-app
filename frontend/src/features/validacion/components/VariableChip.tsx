@@ -183,7 +183,7 @@ export default function VariableChip({
 
   const typeLabelStyle: CSSProperties = {
     fontSize: "var(--pulso-type-micro-size)",
-    fontWeight: 800,
+    fontWeight: "var(--pulso-weight-heavy)",
     letterSpacing: 0.3,
     opacity: 0.75,
     fontFamily: "inherit",
@@ -318,7 +318,7 @@ function VariableHoverCard({
             background: tokens.bg,
             color: tokens.fg,
             fontSize: "var(--pulso-type-micro-size)",
-            fontWeight: 800,
+            fontWeight: "var(--pulso-weight-heavy)",
             letterSpacing: 0.3,
             border: `1px solid ${tokens.border}`,
           }}
