@@ -7,14 +7,13 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
+import { creditosDeLaPortada } from "../../modelo/creditosDeRecorrido";
 import { seccionesDelRecorrido, type FormaRecorrido } from "../../modelo/formasDeRecorrido";
 import { dosCifras, numeroDeSeparador, titularesDeLaSeccion } from "../../modelo/maquetas";
 import { Apoyo, Marca, Pie, RanuraDeFicha, titularDibujado, type MaquetaProps } from "./comun";
 
 type Dato = [string, string];
 
-/** "Elaborado por" cuando el recorrido no dice otro: el de la portada del Word del motor. */
-export const ELABORADO_POR_DE_PARTIDA = "PULSO PUCP";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"];
 
@@ -31,9 +30,9 @@ export function piezasDePortada(p: MaquetaProps) {
   const titular = titularDibujado(p.paso, p.tablero, p.recorrido);
   const nombre = p.recorrido.nombre.trim();
   const ceja = nombre && nombre !== titular.trim() ? nombre : "";
-  const por = p.recorrido.elaborado_por?.trim() || ELABORADO_POR_DE_PARTIDA;
-  const para = p.recorrido.por_encargo_de?.trim() || "";
-  const creditos: Dato[] = [["Elaborado por", por]];
+  const { elaborado_por: por, por_encargo_de: para } = creditosDeLaPortada(p.recorrido, p.tablero);
+  const creditos: Dato[] = [];
+  if (por) creditos.push(["Elaborado por", por]);
   if (para) creditos.push(["Por encargo de", para]);
   return { titular, ceja, creditos, por, para, fecha: fechaDePortada() };
 }
@@ -121,7 +120,7 @@ export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<
           <Apoyo texto={p.paso.apoyo} clase="is-portada" parte={1} />
           <span className="tb-lam-ap-encargo" data-parte="1">
             {para ? <span>Por encargo de {para}</span> : null}
-            <span>Elaborado por {por}</span>
+            {por ? <span>Elaborado por {por}</span> : null}
           </span>
         </div>
         {fechaDibujada}

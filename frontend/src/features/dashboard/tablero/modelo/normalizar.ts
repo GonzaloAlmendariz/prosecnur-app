@@ -263,9 +263,12 @@ function esControl(caracter: string): boolean {
 
 /** Texto libre como `.tablero_texto`: sin caracteres de control, sin espacios en los bordes y con tope. */
 function creditosDelRecorrido(r: Record<string, unknown>): { elaborado_por?: string; por_encargo_de?: string } {
-  const por = textoLibre(r.elaborado_por, 160).trim();
-  const para = textoLibre(r.por_encargo_de, 160).trim();
-  return { ...(por ? { elaborado_por: por } : {}), ...(para ? { por_encargo_de: para } : {}) };
+  // Ausente hereda (`creditosDeRecorrido.ts`); un "" guardado oculta el crédito y se conserva.
+  const presente = (x: unknown) => typeof desenvolver(x) === "string";
+  const out: { elaborado_por?: string; por_encargo_de?: string } = {};
+  if (presente(r.elaborado_por)) out.elaborado_por = textoLibre(r.elaborado_por, 160).trim();
+  if (presente(r.por_encargo_de)) out.por_encargo_de = textoLibre(r.por_encargo_de, 160).trim();
+  return out;
 }
 
 function textoLibre(x: unknown, max: number): string {
