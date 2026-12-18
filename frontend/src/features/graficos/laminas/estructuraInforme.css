@@ -302,8 +302,14 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  /* Fila en 500 y la lámina activa en 600, como las listas del kit (18 dic 2026). */
+  font-weight: var(--pulso-weight-medium);
   line-height: 1.25;
+}
+
+.pulso-f6-lamina.is-activa .pulso-f6-lamina-titulo,
+.pulso-f6-lamina-replica.is-activa .pulso-f6-lamina-titulo {
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* X2 H3 (QA de la oleada 2): la pregunta usa todo el ancho y baja a un segundo renglón; "y 2 más" sigue al texto en
