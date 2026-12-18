@@ -89,6 +89,26 @@ describe("Colores de las respuestas", () => {
     }
   });
 
+  it("una escala de siete pasos con SIN INF pinta el extremo alto en verde, no en el gris de la falta de respuesta", () => {
+    const opciones = ["Totalmente en desacuerdo", "2", "3", "4", "5", "6", "Totalmente de acuerdo", "SIN INF"];
+    const [primera] = combinacionesPara(opciones);
+    expect(primera.colores["Totalmente de acuerdo"]).toBe("#70AD47");
+    expect(primera.colores["Totalmente en desacuerdo"]).toBe("#F4B183");
+    expect(primera.colores["SIN INF"]).toBe(PULSO_PUCP_COLORS.gris);
+    // La misma rampa que el motor (colorRampPalette de los cuatro pasos del recetario).
+    expect(opciones.slice(0, 7).map((o) => primera.colores[o])).toEqual(["#F4B183", "#F9C473", "#FFD965", "#D6D67C", "#ADD493", "#8EC06D", "#70AD47"]);
+    const grises = Object.entries(primera.colores).filter(([, c]) => c === PULSO_PUCP_COLORS.gris).map(([o]) => o);
+    expect(grises).toEqual(["SIN INF"]);
+  });
+
+  it("la rampa de seis pasos con No sabe no deja un paso sustantivo en gris", () => {
+    const opciones = ["Muy insatisfecho", "2", "3", "4", "5", "Muy satisfecho", "No sabe"];
+    for (const c of combinacionesPara(opciones)) {
+      const grises = Object.entries(c.colores).filter(([, v]) => v === PULSO_PUCP_COLORS.gris).map(([o]) => o);
+      expect(grises).toEqual(["No sabe"]);
+    }
+  });
+
   it("el rótulo sobre un color oscuro va claro y sobre uno claro, oscuro", () => {
     expect(textoSobre("#081F5C")).toBe("claro");
     expect(textoSobre("#9DC3E6")).toBe("oscuro");
