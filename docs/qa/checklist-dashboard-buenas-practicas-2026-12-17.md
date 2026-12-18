@@ -1,5 +1,10 @@
 # Checklist: buenas prácticas de tableros en el Dashboard (2026-12-17)
 
+Tipo: Checklist QA fechado
+Estado: En curso
+Fecha: 2026-12-17
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Pedido de Gonzalo (17-12): un frente que aplique buenas prácticas profesionales de tableros de datos al Dashboard
 (jerarquía, densidad, elección de gráficos, legibilidad, accesibilidad y contraste, filtros y bases), sin tocar
 Recorridos. Se comparan las prácticas con el Dashboard actual y se aplican las mejoras claras en reglas, valores
