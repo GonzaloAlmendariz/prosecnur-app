@@ -236,32 +236,6 @@
   color: var(--pulso-text);
 }
 
-/* Buscar, con forma de campo: más ancho, el texto en tono de sugerencia y el atajo al final. */
-.tb-env-acciones .tb-lector-boton.tb-lector-buscar {
-  justify-content: flex-start;
-  min-width: 220px;
-  padding-right: var(--pulso-space-2);
-  color: var(--pulso-text-soft);
-  font-weight: var(--pulso-weight-regular);
-}
-
-.tb-lector-buscar > .tb-lector-boton-txt {
-  flex: 1 1 auto;
-  text-align: left;
-}
-
-.tb-lector-atajo {
-  flex: none;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--pulso-text) 6%, transparent);
-  color: var(--pulso-text-soft);
-  font: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
-  line-height: 1.5;
-}
-
 /* --- Pestañas de página --------------------------------------------------------- */
 
 .tb-env-pestanas {
@@ -662,13 +636,9 @@
   }
 }
 
-/* Entre 900 y 1180 px la búsqueda conserva su campo y las demás acciones quedan en su ícono, para que el título no se
+/* Entre 900 y 1180 px Buscar conserva su nombre y las demás acciones quedan en su ícono, para que el título no se
    parta en tres líneas. */
 @container tbenvcab (min-width: 901px) and (max-width: 1180px) {
-  .tb-env-acciones .tb-lector-boton.tb-lector-buscar {
-    min-width: 180px;
-  }
-
   .tb-env-acciones .tb-lector-boton:not(.tb-vistas *, .tb-lector-buscar) {
     min-width: var(--pulso-control-height-accion);
     padding: 0 var(--pulso-space-2);
@@ -687,14 +657,9 @@
    de la app) la ventana es de escritorio y las reglas por @media no se enteran. Hasta 900 px las acciones quedan en su
    ícono, con el nombre para el lector de pantalla, y el título conserva el ancho. */
 @container tbenvcab (max-width: 900px) {
-  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *),
-  .tb-env-acciones .tb-lector-boton.tb-lector-buscar {
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) {
     min-width: var(--pulso-control-height-accion);
     padding: 0 var(--pulso-space-2);
-  }
-
-  .tb-env-acciones .tb-lector-atajo {
-    display: none;
   }
 
   .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) > .tb-lector-boton-txt {
@@ -792,14 +757,9 @@
   }
 
   /* Como en una ventana de teléfono (`lector.css`): el ícono a la vista y el nombre para el lector de pantalla. */
-  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *),
-  .tb-env-acciones .tb-lector-boton.tb-lector-buscar {
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) {
     min-width: var(--pulso-control-height-accion);
     padding: 0 var(--pulso-space-2);
-  }
-
-  .tb-env-acciones .tb-lector-atajo {
-    display: none;
   }
 
   .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) > .tb-lector-boton-txt {

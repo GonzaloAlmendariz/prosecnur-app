@@ -164,6 +164,13 @@
 /* Reducida, la opción elegida amplía la barra al pulsarla. */
 .tb-filtros:not([data-ampliada]) .tb-opcion.is-activo { cursor: pointer; }
 
+/* Reducida, cada filtro es un solo campo con la opción elegida: la pista lleva el filete y la ficha interior se aplana,
+   para que no se vean dos bordes uno dentro del otro. Ampliada vuelve a ser segmentado. */
+.tb-filtros:not([data-ampliada]) .tb-opciones {
+  background: var(--tb-superficie);
+}
+.tb-filtros:not([data-ampliada]) .tb-opcion.is-activo { background: transparent; box-shadow: none; }
+
 /* "Comparar por" apagado en el tablero publicado con un filtro puesto: se ve y dice por qué en el puntero. */
 .tb-comparar-por.is-apagado .tb-opcion:disabled { opacity: 1; color: var(--tb-texto-tenue); background: transparent; box-shadow: none; }
 
