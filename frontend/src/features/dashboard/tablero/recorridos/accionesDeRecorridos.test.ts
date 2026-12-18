@@ -6,7 +6,7 @@ vi.mock("../../../../api/dashboardTablero", async (original) => ({
 }));
 
 import { useTableroStore } from "../estado/useTableroStore";
-import { nuevoRecorrido } from "./accionesDeRecorridos";
+import { creditosRecorrido, nuevoRecorrido } from "./accionesDeRecorridos";
 import type { DatosParaProponer } from "./laminasDePartida";
 import { tableroDePrueba } from "./recorridosDePrueba";
 
@@ -30,5 +30,14 @@ describe("Nuevo recorrido", () => {
     const r = useTableroStore.getState().documento!.recorridos.find((x) => x.id === id);
     expect(r).toBeDefined();
     expect(r && "por_encargo_de" in r).toBe(false);
+  });
+
+  it("los créditos se ocultan con \"\" y vuelven a heredar con null", () => {
+    const id = nuevoRecorrido(datos, undefined, { estilo: "editorial" }, "Universidad Ejemplo")!;
+    const r = () => useTableroStore.getState().documento!.recorridos.find((x) => x.id === id)!;
+    creditosRecorrido(id, { por_encargo_de: "" });
+    expect(r().por_encargo_de).toBe("");
+    creditosRecorrido(id, { por_encargo_de: null });
+    expect("por_encargo_de" in r()).toBe(false);
   });
 });

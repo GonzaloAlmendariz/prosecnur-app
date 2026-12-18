@@ -70,7 +70,7 @@ export const quitarRecorrido = (id: string) =>
 
 export const estiloRecorrido = (id: string, estilo: EstiloRecorrido) => editarDocumento((d) => cambiarEstilo(d, id, estilo));
 
-export const creditosRecorrido = (id: string, cambios: { elaborado_por?: string; por_encargo_de?: string }) => editarDocumento((d) => cambiarCreditos(d, id, cambios));
+export const creditosRecorrido = (id: string, cambios: { elaborado_por?: string | null; por_encargo_de?: string | null }) => editarDocumento((d) => cambiarCreditos(d, id, cambios));
 
 export const formaRecorrido = (id: string, forma: FormaRecorrido) => editarDocumento((d) => cambiarForma(d, id, forma));
 

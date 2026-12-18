@@ -885,6 +885,16 @@
   gap: var(--pulso-space-2);
 }
 
-.tablero-rec-creditos > .pulso-button {
+.tablero-rec-creditos {
+  gap: var(--pulso-space-3);
+}
+
+.tablero-rec-credito {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-rec-credito > .pulso-button {
   align-self: flex-start;
 }
