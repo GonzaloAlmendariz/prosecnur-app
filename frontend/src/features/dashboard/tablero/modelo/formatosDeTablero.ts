@@ -63,14 +63,13 @@ export const PALETAS_DE_TABLERO: readonly PaletaDeTablero[] = [
   },
   ...(
     [
-      ["acredita", "Acreditación", "Azul marino y coral de los informes de acreditación, con azul, verde, ámbar y violeta."],
-      ["oceano", "Océano", "Azules profundos y verde azulado con un coral que destaca."],
-      ["tierra", "Tierra", "Terracota, oliva y musgo: tonos cálidos y sobrios."],
-      ["bosque", "Bosque", "Verde profundo como tono principal, con ocre y azul petróleo."],
-      ["ciruela", "Ciruela", "Ciruela y frambuesa con azul petróleo y ámbar."],
-      ["grafito", "Grafito", "Grises con un acento naranja: el dato importante es el único en color."],
-      ["vibrante", "Vibrante", "Colores saturados para proyectar en sala."],
-      ["andino", "Andino", "Granate, azul petróleo, ocre y violeta."],
+      ["informe", "Informe Pulso", "Azul marino y coral de los informes de Pulso, con azul acero, verde, ámbar y violeta."],
+      ["azul", "Azul institucional", "Azul institucional con ámbar, granate, verde y gris azulado."],
+      ["vino", "Vino", "Vino con bronce, azul acero, verde oliva y gris lavanda."],
+      ["verde", "Verde académico", "Verde profundo con ámbar, azul acero, terracota y oliva."],
+      ["pizarra", "Pizarra", "Gris pizarra con azul acero, ámbar, granate y verde."],
+      ["sepia", "Sepia", "Sepia con ladrillo, azul petróleo, oliva y malva."],
+      ["grafito", "Grafito", "Grises con un acento coral: el dato importante es el único en color."],
     ] as const
   ).map(([id, nombre, descripcion]) => ({ id, nombre, descripcion, tokens: SEIS })),
 ];
@@ -89,7 +88,7 @@ export const FORMATOS_DE_TABLERO: readonly FormatoDeTablero[] = [
     nombre: "Informe institucional",
     descripcion: "El de los informes de acreditación: cabecera azul marino, secciones en mayúsculas y tarjetas con filete.",
     grupo: "informe",
-    paleta: "acredita",
+    paleta: "informe",
     muestra: muestra("--pulso-fmt-banda"),
   },
   {
@@ -105,7 +104,7 @@ export const FORMATOS_DE_TABLERO: readonly FormatoDeTablero[] = [
     nombre: "Ejecutivo",
     descripcion: "Cabecera oscura, rótulos de bloque en versalitas y cifras protagonistas.",
     grupo: "presentacion",
-    paleta: "oceano",
+    paleta: "azul",
     muestra: muestra("--pulso-fmt-banda"),
   },
   {
@@ -113,7 +112,7 @@ export const FORMATOS_DE_TABLERO: readonly FormatoDeTablero[] = [
     nombre: "Paneles",
     descripcion: "Cada bloque con su franja de título, como un panel de control.",
     grupo: "presentacion",
-    paleta: "bosque",
+    paleta: "verde",
     muestra: muestra("--pulso-fmt-cabeza"),
   },
   {
@@ -129,7 +128,7 @@ export const FORMATOS_DE_TABLERO: readonly FormatoDeTablero[] = [
     descripcion: "Azul noche para proyectar en sala, con colores luminosos.",
     grupo: "presentacion",
     modo: "oscuro",
-    paleta: "vibrante",
+    paleta: "azul",
     muestra: muestra("--pulso-fmt-banda"),
   },
 ];

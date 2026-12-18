@@ -1,4 +1,4 @@
-/* tokens-tablero-formatos.css: formatos y paletas del tablero publicado (pedido de Gonzalo del 2026-12-17).
+/* tokens-tablero-formatos.css: formatos y paletas del tablero publicado (pedido de Gonzalo del 2026-12-17; paletas académicas, 2026-12-18).
  *
  * Cada bloque vale solo dentro de un contenedor con `data-tb-tema` y `data-tb-paleta` o `data-tb-formato`
  * (`features/dashboard/tablero/modelo/formatosDeTablero.ts`, `atributosDeFormato`); fuera de él los `--pulso-*` de la
@@ -9,24 +9,22 @@
  *   (`formatosDeTablero.test.ts` mide los dos).
  * - Formato: neutros del tablero (página, tarjeta, filete y tintas) y los propios del formato (`--pulso-fmt-*`: banda
  *   de la cabecera y su tinta, titular, sección y franja de título del bloque).
- * - La paleta `acredita` y el formato `informe` salen del estándar de los informes (`api/inst/estandar/estandar_pulso.json`,
+ * - La paleta `informe` y el formato `informe` salen del estándar de los informes (`api/inst/estandar/estandar_pulso.json`,
  *   `word.colores`: titulares #002060, acento #CA5651, filete #D5D9DF). */
-[data-tb-tema="claro"][data-tb-paleta="acredita"] { --pulso-tablero-cat-1: #002060; --pulso-tablero-cat-2: #ca5651; --pulso-tablero-cat-3: #4f7faf; --pulso-tablero-cat-4: #5b9a3a; --pulso-tablero-cat-5: #a5770a; --pulso-tablero-cat-6: #7b5ba6; }
-[data-tb-tema="oscuro"][data-tb-paleta="acredita"] { --pulso-tablero-cat-1: #3276ff; --pulso-tablero-cat-2: #cc5e59; --pulso-tablero-cat-3: #5282b1; --pulso-tablero-cat-4: #5b9a3a; --pulso-tablero-cat-5: #b8860b; --pulso-tablero-cat-6: #8e72b3; }
-[data-tb-tema="claro"][data-tb-paleta="oceano"] { --pulso-tablero-cat-1: #0b3c5d; --pulso-tablero-cat-2: #1f7a8c; --pulso-tablero-cat-3: #d1603d; --pulso-tablero-cat-4: #5a4e8c; --pulso-tablero-cat-5: #3f8f5a; --pulso-tablero-cat-6: #a8641c; }
-[data-tb-tema="oscuro"][data-tb-paleta="oceano"] { --pulso-tablero-cat-1: #1883ca; --pulso-tablero-cat-2: #23899d; --pulso-tablero-cat-3: #d1603d; --pulso-tablero-cat-4: #8378b4; --pulso-tablero-cat-5: #3f8f5a; --pulso-tablero-cat-6: #b96e1f; }
-[data-tb-tema="claro"][data-tb-paleta="tierra"] { --pulso-tablero-cat-1: #7a3e1d; --pulso-tablero-cat-2: #b85c26; --pulso-tablero-cat-3: #7d7128; --pulso-tablero-cat-4: #4e6e58; --pulso-tablero-cat-5: #9c4a5e; --pulso-tablero-cat-6: #5d5a7a; }
-[data-tb-tema="oscuro"][data-tb-paleta="tierra"] { --pulso-tablero-cat-1: #c4642f; --pulso-tablero-cat-2: #c56229; --pulso-tablero-cat-3: #8c7f2d; --pulso-tablero-cat-4: #61896d; --pulso-tablero-cat-5: #b7677b; --pulso-tablero-cat-6: #7d7a9d; }
-[data-tb-tema="claro"][data-tb-paleta="bosque"] { --pulso-tablero-cat-1: #1b4332; --pulso-tablero-cat-2: #b8742a; --pulso-tablero-cat-3: #3c7a8c; --pulso-tablero-cat-4: #7c5c9e; --pulso-tablero-cat-5: #77852a; --pulso-tablero-cat-6: #b5523b; }
-[data-tb-tema="oscuro"][data-tb-paleta="bosque"] { --pulso-tablero-cat-1: #3a8f6b; --pulso-tablero-cat-2: #b8742a; --pulso-tablero-cat-3: #448a9e; --pulso-tablero-cat-4: #9174ae; --pulso-tablero-cat-5: #77852a; --pulso-tablero-cat-6: #c4614a; }
-[data-tb-tema="claro"][data-tb-paleta="ciruela"] { --pulso-tablero-cat-1: #4a1d5c; --pulso-tablero-cat-2: #b8456f; --pulso-tablero-cat-3: #2b7a8a; --pulso-tablero-cat-4: #b87a22; --pulso-tablero-cat-5: #5562a8; --pulso-tablero-cat-6: #6f7f32; }
-[data-tb-tema="oscuro"][data-tb-paleta="ciruela"] { --pulso-tablero-cat-1: #ad5fcd; --pulso-tablero-cat-2: #c35e83; --pulso-tablero-cat-3: #318b9d; --pulso-tablero-cat-4: #b87a22; --pulso-tablero-cat-5: #6f7bb6; --pulso-tablero-cat-6: #758635; }
-[data-tb-tema="claro"][data-tb-paleta="grafito"] { --pulso-tablero-cat-1: #1f2933; --pulso-tablero-cat-2: #c2410c; --pulso-tablero-cat-3: #52606d; --pulso-tablero-cat-4: #7b8794; --pulso-tablero-cat-5: #3e4c59; --pulso-tablero-cat-6: #8a6d3b; }
-[data-tb-tema="oscuro"][data-tb-paleta="grafito"] { --pulso-tablero-cat-1: #6482a1; --pulso-tablero-cat-2: #df4b0e; --pulso-tablero-cat-3: #6f8193; --pulso-tablero-cat-4: #7b8794; --pulso-tablero-cat-5: #6b8298; --pulso-tablero-cat-6: #9c7b43; }
-[data-tb-tema="claro"][data-tb-paleta="vibrante"] { --pulso-tablero-cat-1: #2b59c3; --pulso-tablero-cat-2: #e04f4c; --pulso-tablero-cat-3: #0e8a77; --pulso-tablero-cat-4: #8a3fd1; --pulso-tablero-cat-5: #b37a00; --pulso-tablero-cat-6: #d9480f; }
-[data-tb-tema="oscuro"][data-tb-paleta="vibrante"] { --pulso-tablero-cat-1: #527bd9; --pulso-tablero-cat-2: #e04f4c; --pulso-tablero-cat-3: #0e8f7b; --pulso-tablero-cat-4: #a164da; --pulso-tablero-cat-5: #b37a00; --pulso-tablero-cat-6: #e34b10; }
-[data-tb-tema="claro"][data-tb-paleta="andino"] { --pulso-tablero-cat-1: #8c1c13; --pulso-tablero-cat-2: #2f5d62; --pulso-tablero-cat-3: #a3771f; --pulso-tablero-cat-4: #5e3a87; --pulso-tablero-cat-5: #3c6e47; --pulso-tablero-cat-6: #1c3f60; }
-[data-tb-tema="oscuro"][data-tb-paleta="andino"] { --pulso-tablero-cat-1: #e44336; --pulso-tablero-cat-2: #44888f; --pulso-tablero-cat-3: #b5862a; --pulso-tablero-cat-4: #936cc0; --pulso-tablero-cat-5: #4c8c5a; --pulso-tablero-cat-6: #3b82c6; }
+[data-tb-tema="claro"][data-tb-paleta="informe"] { --pulso-tablero-cat-1: #002060; --pulso-tablero-cat-2: #ca5651; --pulso-tablero-cat-3: #4f7faf; --pulso-tablero-cat-4: #5b8a4a; --pulso-tablero-cat-5: #a5770a; --pulso-tablero-cat-6: #6e5a96; }
+[data-tb-tema="oscuro"][data-tb-paleta="informe"] { --pulso-tablero-cat-1: #3276ff; --pulso-tablero-cat-2: #cc5e59; --pulso-tablero-cat-3: #5282b1; --pulso-tablero-cat-4: #5b8a4a; --pulso-tablero-cat-5: #a5770a; --pulso-tablero-cat-6: #8876ad; }
+[data-tb-tema="claro"][data-tb-paleta="azul"] { --pulso-tablero-cat-1: #1f4e79; --pulso-tablero-cat-2: #a5770a; --pulso-tablero-cat-3: #7a3b3b; --pulso-tablero-cat-4: #4f7a62; --pulso-tablero-cat-5: #6a6385; --pulso-tablero-cat-6: #5a7d9a; }
+[data-tb-tema="oscuro"][data-tb-paleta="azul"] { --pulso-tablero-cat-1: #3482ca; --pulso-tablero-cat-2: #a5770a; --pulso-tablero-cat-3: #b76969; --pulso-tablero-cat-4: #59896e; --pulso-tablero-cat-5: #817a9c; --pulso-tablero-cat-6: #5e82a0; }
+[data-tb-tema="claro"][data-tb-paleta="vino"] { --pulso-tablero-cat-1: #6b1e2e; --pulso-tablero-cat-2: #8a6d3b; --pulso-tablero-cat-3: #3f5f7a; --pulso-tablero-cat-4: #5f7550; --pulso-tablero-cat-5: #6e6a80; --pulso-tablero-cat-6: #a0524a; }
+[data-tb-tema="oscuro"][data-tb-paleta="vino"] { --pulso-tablero-cat-1: #d05770; --pulso-tablero-cat-2: #9c7b43; --pulso-tablero-cat-3: #5884a9; --pulso-tablero-cat-4: #6e875c; --pulso-tablero-cat-5: #807c92; --pulso-tablero-cat-6: #b66a62; }
+[data-tb-tema="claro"][data-tb-paleta="verde"] { --pulso-tablero-cat-1: #1b4332; --pulso-tablero-cat-2: #a5770a; --pulso-tablero-cat-3: #4f6f8a; --pulso-tablero-cat-4: #8a4a3a; --pulso-tablero-cat-5: #6a5f7a; --pulso-tablero-cat-6: #6f7f45; }
+[data-tb-tema="oscuro"][data-tb-paleta="verde"] { --pulso-tablero-cat-1: #3a8f6b; --pulso-tablero-cat-2: #a5770a; --pulso-tablero-cat-3: #5f84a3; --pulso-tablero-cat-4: #b96b58; --pulso-tablero-cat-5: #867a97; --pulso-tablero-cat-6: #758649; }
+[data-tb-tema="claro"][data-tb-paleta="pizarra"] { --pulso-tablero-cat-1: #3a4a5c; --pulso-tablero-cat-2: #4f7faf; --pulso-tablero-cat-3: #a5770a; --pulso-tablero-cat-4: #8a4a4a; --pulso-tablero-cat-5: #5f7a5a; --pulso-tablero-cat-6: #7a6a8a; }
+[data-tb-tema="oscuro"][data-tb-paleta="pizarra"] { --pulso-tablero-cat-1: #67819f; --pulso-tablero-cat-2: #5282b1; --pulso-tablero-cat-3: #a5770a; --pulso-tablero-cat-4: #b06b6b; --pulso-tablero-cat-5: #688663; --pulso-tablero-cat-6: #897a99; }
+[data-tb-tema="claro"][data-tb-paleta="sepia"] { --pulso-tablero-cat-1: #5b4636; --pulso-tablero-cat-2: #b4541f; --pulso-tablero-cat-3: #4f6f7a; --pulso-tablero-cat-4: #76763f; --pulso-tablero-cat-5: #6a5070; --pulso-tablero-cat-6: #2f4a6a; }
+[data-tb-tema="oscuro"][data-tb-paleta="sepia"] { --pulso-tablero-cat-1: #9b775c; --pulso-tablero-cat-2: #ca5e23; --pulso-tablero-cat-3: #5f8693; --pulso-tablero-cat-4: #838346; --pulso-tablero-cat-5: #95759c; --pulso-tablero-cat-6: #5581b4; }
+[data-tb-tema="claro"][data-tb-paleta="grafito"] { --pulso-tablero-cat-1: #26303f; --pulso-tablero-cat-2: #ca5651; --pulso-tablero-cat-3: #6b7683; --pulso-tablero-cat-4: #4a6a5a; --pulso-tablero-cat-5: #9a7b4f; --pulso-tablero-cat-6: #7a5a5a; }
+[data-tb-tema="oscuro"][data-tb-paleta="grafito"] { --pulso-tablero-cat-1: #6981a4; --pulso-tablero-cat-2: #cc5e59; --pulso-tablero-cat-3: #75808e; --pulso-tablero-cat-4: #5f8874; --pulso-tablero-cat-5: #9a7b4f; --pulso-tablero-cat-6: #9a7777; }
 [data-tb-tema="claro"][data-tb-formato="informe"] {
   --pulso-tablero-fondo: #ffffff;
   --pulso-tablero-superficie: #ffffff;
