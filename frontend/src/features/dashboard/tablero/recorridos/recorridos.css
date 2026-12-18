@@ -388,7 +388,8 @@
 
 /* --- Revisión del guion (modelo/buenasPracticas.ts) ------------------------------------- */
 
-/* Debajo de los avisos del motor, en el panel de la escena: los avisos en su tono, las sugerencias en neutro. */
+/* Debajo de los avisos del motor, en el panel de la escena: los avisos en su tono, las sugerencias en neutro. Sin borde,
+   como los avisos: un bloque con marco es components/Panel (cajasPropias.contract.test.ts). */
 .tablero-rec-sugerencias {
   margin-top: var(--pulso-space-3);
   display: flex;
@@ -418,7 +419,6 @@
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-2);
   border-radius: var(--pulso-radius);
-  border: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
@@ -426,7 +426,6 @@
 }
 
 .tablero-rec-sugerencias li[data-gravedad="aviso"] {
-  border-color: transparent;
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
 }

@@ -110,7 +110,7 @@ importers:
         version: 18.3.7(@types/react@18.3.28)
       '@vitejs/plugin-react':
         specifier: ^5.2.0
-        version: 5.2.0(vite@6.4.5(@types/node@26.0.1)(lightningcss@1.32.0))
+        version: 5.2.0(vite@6.4.6(@types/node@26.0.1)(lightningcss@1.32.0))
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -121,11 +121,11 @@ importers:
         specifier: ^5.6.3
         version: 5.9.3
       vite:
-        specifier: ^6.4.4
-        version: 6.4.5(@types/node@26.0.1)(lightningcss@1.32.0)
+        specifier: ^6.4.6
+        version: 6.4.6(@types/node@26.0.1)(lightningcss@1.32.0)
       vitest:
         specifier: ^4.1.8
-        version: 4.1.8(@types/node@26.0.1)(happy-dom@21.0.4)(vite@6.4.5(@types/node@26.0.1)(lightningcss@1.32.0))
+        version: 4.1.8(@types/node@26.0.1)(happy-dom@21.0.4)(vite@6.4.6(@types/node@26.0.1)(lightningcss@1.32.0))
 
 packages:
 
@@ -1798,8 +1798,8 @@ packages:
       '@types/react':
         optional: true
 
-  vite@6.4.5:
-    resolution: {integrity: sha512-4enwjFfi4IwtEh0w+jPzpLVOFQiPHmmzPxcHXQOyEur47o6u0jE573DmGpjA+7irXoMLYRZD5ZaFUEneS3abPg==}
+  vite@6.4.6:
+    resolution: {integrity: sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
     peerDependencies:
@@ -2899,7 +2899,7 @@ snapshots:
     dependencies:
       '@types/node': 26.0.1
 
-  '@vitejs/plugin-react@5.2.0(vite@6.4.5(@types/node@26.0.1)(lightningcss@1.32.0))':
+  '@vitejs/plugin-react@5.2.0(vite@6.4.6(@types/node@26.0.1)(lightningcss@1.32.0))':
     dependencies:
       '@babel/core': 7.29.0
       '@babel/plugin-transform-react-jsx-self': 7.27.1(@babel/core@7.29.0)
@@ -2907,7 +2907,7 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-rc.3
       '@types/babel__core': 7.20.5
       react-refresh: 0.18.0
-      vite: 6.4.5(@types/node@26.0.1)(lightningcss@1.32.0)
+      vite: 6.4.6(@types/node@26.0.1)(lightningcss@1.32.0)
     transitivePeerDependencies:
       - supports-color
 
@@ -2920,13 +2920,13 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.0
 
-  '@vitest/mocker@4.1.8(vite@6.4.5(@types/node@26.0.1)(lightningcss@1.32.0))':
+  '@vitest/mocker@4.1.8(vite@6.4.6(@types/node@26.0.1)(lightningcss@1.32.0))':
     dependencies:
       '@vitest/spy': 4.1.8
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 6.4.5(@types/node@26.0.1)(lightningcss@1.32.0)
+      vite: 6.4.6(@types/node@26.0.1)(lightningcss@1.32.0)
 
   '@vitest/pretty-format@4.1.8':
     dependencies:
@@ -3403,7 +3403,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 18.3.28
 
-  vite@6.4.5(@types/node@26.0.1)(lightningcss@1.32.0):
+  vite@6.4.6(@types/node@26.0.1)(lightningcss@1.32.0):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.4)
@@ -3416,10 +3416,10 @@ snapshots:
       fsevents: 2.3.3
       lightningcss: 1.32.0
 
-  vitest@4.1.8(@types/node@26.0.1)(happy-dom@21.0.4)(vite@6.4.5(@types/node@26.0.1)(lightningcss@1.32.0)):
+  vitest@4.1.8(@types/node@26.0.1)(happy-dom@21.0.4)(vite@6.4.6(@types/node@26.0.1)(lightningcss@1.32.0)):
     dependencies:
       '@vitest/expect': 4.1.8
-      '@vitest/mocker': 4.1.8(vite@6.4.5(@types/node@26.0.1)(lightningcss@1.32.0))
+      '@vitest/mocker': 4.1.8(vite@6.4.6(@types/node@26.0.1)(lightningcss@1.32.0))
       '@vitest/pretty-format': 4.1.8
       '@vitest/runner': 4.1.8
       '@vitest/snapshot': 4.1.8
@@ -3436,7 +3436,7 @@ snapshots:
       tinyexec: 1.2.4
       tinyglobby: 0.2.16
       tinyrainbow: 3.1.0
-      vite: 6.4.5(@types/node@26.0.1)(lightningcss@1.32.0)
+      vite: 6.4.6(@types/node@26.0.1)(lightningcss@1.32.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 26.0.1
