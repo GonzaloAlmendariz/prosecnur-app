@@ -161,23 +161,25 @@
 
 /* --- Tarjeta de una pregunta ------------------------------------------------------ */
 
-/* Cada pregunta en su tarjeta: borde fino, fondo de superficie y radio de tarjeta, para distinguirlas una de otra
-   en listas largas. Al pasar el puntero el borde toma el acento del módulo, sin sombra ni salto. */
+/* Cada pregunta en su tarjeta del kit (`TarjetaAccionable`, variante tarjeta: borde fino, superficie y radio de
+   tarjeta), para distinguirlas una de otra en listas largas. Al pasar el puntero el borde toma el acento del módulo,
+   sin sombra ni salto: en una lista densa el salto marea. */
 .tablero-bib-pregunta.pulso-tarjeta-accionable {
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
   padding: 10px 10px 8px 12px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface);
 }
 
 @media (hover: hover) {
-  .tablero-bib-pregunta.pulso-tarjeta-accionable:not(.is-deshabilitada):has(.pulso-tarjeta-accionable__principal:hover) {
-    border-color: var(--module-accent-border, var(--pulso-primary-border));
-    background-color: var(--pulso-surface);
+  .tablero-bib-pregunta.pulso-tarjeta-accionable--tarjeta:not(.is-deshabilitada):has(.pulso-tarjeta-accionable__principal:hover) {
+    box-shadow: none;
+    transform: none;
   }
+}
+
+.tablero-bib-pregunta.pulso-tarjeta-accionable--tarjeta:not(.is-deshabilitada):has(.pulso-tarjeta-accionable__principal:active) {
+  transform: none;
 }
 
 .tablero-bib-pregunta-cuerpo {

@@ -95,7 +95,7 @@ function TarjetaDePreguntaSinMemo({
   return (
     <TarjetaAccionable
       as="li"
-      variante="fila"
+      variante="tarjeta"
       className={`tablero-bib-pregunta${arrastre.arrastrando ? " is-arrastrando" : ""}`}
       data-tipo={v.tipo}
       data-variable={v.variable}
