@@ -103,7 +103,7 @@
   opacity: 1;
   border-color: transparent;
   background: transparent;
-  color: var(--pulso-text-faint);
+  color: var(--pulso-control-disabled-fg);
   box-shadow: none;
   cursor: not-allowed;
 }

@@ -177,14 +177,14 @@ describe("W2-A: acabado común de controles", () => {
   const kit = sinComentarios(leer("../../../components/kit-buttons.css"));
   const tema = sinComentarios(leer("../../../app/theme.css"));
 
-  it("W3: deshabilitado honesto en el kit (surface-3, text-faint y borde, sin opacidad), no en Láminas", () => {
+  it("W3: deshabilitado honesto en el kit (tokens de control deshabilitado, sin opacidad), no en Láminas", () => {
     const i = kit.indexOf(".pulso-button:is(.pulso-button--primary, .pulso-button--secondary):is(:disabled, [aria-disabled=\"true\"])");
     expect(i).toBeGreaterThan(-1);
     const cuerpo = kit.slice(kit.indexOf("{", i) + 1, kit.indexOf("}", i));
     expect(cuerpo).toContain("opacity: 1");
-    expect(cuerpo).toContain("var(--pulso-surface-3)");
-    expect(cuerpo).toContain("var(--pulso-text-faint)");
-    expect(cuerpo).toContain("var(--pulso-border)");
+    expect(cuerpo).toContain("var(--pulso-control-disabled-bg)");
+    expect(cuerpo).toContain("var(--pulso-control-disabled-fg)");
+    expect(cuerpo).toContain("var(--pulso-control-disabled-border)");
     expect(css).not.toContain(':is(:disabled, [aria-disabled="true"])');
   });
 

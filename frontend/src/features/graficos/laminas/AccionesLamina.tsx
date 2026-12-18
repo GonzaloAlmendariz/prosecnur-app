@@ -28,6 +28,7 @@ export function AccionesLamina({ posicion, total, onInsertar, onDuplicar, onMove
         aria-label="Duplicar" title={rotuloDeAtajo("Duplicar", "D")}>
         <Copy aria-hidden="true" />
       </PulsoButton>
+      <span className="pulso-f6-acciones-separador" aria-hidden="true" />
       <PulsoButton variant="icon" tone="quiet" size="md" onClick={() => onMover("up")} disabled={posicion <= 1}
         aria-label="Subir" title="Subir (Alt+↑)">
         <ArrowUp aria-hidden="true" />
@@ -36,6 +37,7 @@ export function AccionesLamina({ posicion, total, onInsertar, onDuplicar, onMove
         aria-label="Bajar" title="Bajar (Alt+↓)">
         <ArrowDown aria-hidden="true" />
       </PulsoButton>
+      <span className="pulso-f6-acciones-separador" aria-hidden="true" />
       <PulsoButton variant="icon" tone="quiet" size="md" intent="remove" onClick={onEliminar}
         aria-label="Eliminar" title={`Eliminar (se deshace con ${nombreDeAtajo("Z")})`}>
         <Trash2 aria-hidden="true" />

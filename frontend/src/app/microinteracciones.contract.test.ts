@@ -19,7 +19,7 @@ const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** Foto del 5 nov 2026, tras migrar 162 escalas en 41 hojas. Sólo baja. */
 const SNAPSHOT: Record<string, number> = {
   "app/boot.css": 6,
-  "app/theme.css": 2,
+  "app/theme.css": 1,
   "components/recent-project-card.css": 1,
   "features/calcMuestra/didactica/didactica.css": 1,
   "features/graficos/v2/styles/editor-v2.css": 6,
@@ -43,11 +43,9 @@ const SNAPSHOT_HOVER_SIN_GUARDA: Record<string, number> = {
   "features/monitoreo/MonitoreoShell.css": 1,
   "features/monitoreo/monitoreo.css": 8,
   "features/monitoreo/profiles/acreditacion/AvanceCorreo.css": 1,
-  "features/monitoreo/profiles/acreditacion/avance/avance.css": 1,
   "features/monitoreo/profiles/profilePage.css": 1,
   "features/monitoreo/profiles/territorial/territorialProfile.css": 1,
   "features/monitoreo/salidas/outputsWorkbench.css": 1,
-  "features/monitoreo/shell/monitoreoShell.css": 1,
 };
 
 const GESTO_DE_HOVER = /^(translateY\(-\d+(\.\d+)?px\)|scale\(1\.\d+\)|translateY\(-\d+px\)\s+scale\(1\.\d+\))$/;

@@ -155,7 +155,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .pulso-xlsform-frame .pulso-canvas-addbetween-trigger:hover {
-    box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+    box-shadow: none;
   }
 }
 
@@ -224,7 +224,7 @@
 .pulso-xlsform-frame .pulso-focus-mode-toggle button.is-on {
   background: var(--pulso-primary);
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+  box-shadow: none;
 }
 
 .pulso-xlsform-frame .pulso-focus-mode-toggle button:active:not(:disabled) {

@@ -56,9 +56,9 @@ a:where(.pulso-button) > svg {
 .pulso-button:is(.pulso-button--primary, .pulso-button--secondary):is(:disabled, [aria-disabled="true"]),
 .pulso-button:is(.pulso-button--primary, .pulso-button--secondary)[aria-disabled="true"]:is(:hover, :active) {
   opacity: 1;
-  border-color: var(--pulso-border);
-  background: var(--pulso-surface-3);
-  color: var(--pulso-text-faint);
+  border-color: var(--pulso-control-disabled-border);
+  background: var(--pulso-control-disabled-bg);
+  color: var(--pulso-control-disabled-fg);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -136,9 +136,9 @@ a:where(.pulso-button) > svg {
 /* El enmarcado deshabilitado es honesto como el primario y el secundario (D7): surface-3, text-faint y borde. */
 .pulso-button.pulso-button--icon:is(:disabled, [aria-disabled="true"]) {
   opacity: 1;
-  border-color: var(--pulso-border);
-  background: var(--pulso-surface-3);
-  color: var(--pulso-text-faint);
+  border-color: var(--pulso-control-disabled-border);
+  background: var(--pulso-control-disabled-bg);
+  color: var(--pulso-control-disabled-fg);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -242,4 +242,47 @@ p .pulso-button.pulso-button--link:hover:not(:disabled, [aria-disabled="true"]) 
   .pulso-button.pulso-button--nav:hover:not(:disabled, [aria-disabled="true"]) .pulso-button-nav-arrow {
     transform: none;
   }
+}
+
+/* ---------- Presión (18 dic 2026) ----------
+   Al apretar, además de ceder en escala (theme.css), el botón baja un tono: el primario se oscurece, el secundario y
+   el fantasma llevan el tinte un paso más hondo y el quieto pasa a un gris más firme. La respuesta se ve aunque el
+   movimiento reducido apague la escala. */
+.pulso-button.pulso-button--primary:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--pulso-button-accent-strong) 88%, #000);
+  background: color-mix(in srgb, var(--pulso-button-accent-strong) 88%, #000);
+}
+
+.pulso-button:is(.pulso-button--secondary, .pulso-button--ghost):active:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--pulso-button-accent-border);
+  background: color-mix(in srgb, var(--pulso-button-accent-soft) 92%, var(--pulso-button-accent) 8%);
+}
+
+.pulso-button.pulso-button--icon.pulso-button--quiet:active:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--pulso-surface-3) 80%, var(--pulso-border-strong));
+}
+
+/* El peligro deshabilitado es honesto como el resto: sin rojo en un botón que no hace nada. */
+.pulso-button.pulso-button--danger:is(:disabled, [aria-disabled="true"]) {
+  opacity: 1;
+  border-color: var(--pulso-control-disabled-border);
+  background: var(--pulso-control-disabled-bg);
+  color: var(--pulso-control-disabled-fg);
+  cursor: not-allowed;
+}
+
+/* El de texto deshabilitado se apaga al mismo gris. */
+.pulso-button.pulso-button--link:is(:disabled, [aria-disabled="true"]) {
+  opacity: 1;
+  color: var(--pulso-control-disabled-fg);
+  cursor: not-allowed;
+}
+
+/* El fantasma deshabilitado tampoco conserva el acento a media opacidad. */
+.pulso-button.pulso-button--ghost:is(:disabled, [aria-disabled="true"]) {
+  opacity: 1;
+  border-color: transparent;
+  background: transparent;
+  color: var(--pulso-control-disabled-fg);
+  cursor: not-allowed;
 }

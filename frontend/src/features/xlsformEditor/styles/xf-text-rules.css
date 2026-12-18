@@ -103,7 +103,7 @@
   background: var(--pulso-primary);
   color: #ffffff;
   font-size: var(--pulso-type-body-size);
-  box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+  box-shadow: none;
 }
 
 .pulso-xftr-apply:disabled {

@@ -17,7 +17,7 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
-  box-shadow: var(--pulso-shadow-soft);
+  box-shadow: none; /* vive dentro de un panel: el borde basta, una sombra aquí sería la segunda capa */
 }
 .pulso-cifra-tarjeta dt {
   font-size: var(--pulso-type-eyebrow-size);
