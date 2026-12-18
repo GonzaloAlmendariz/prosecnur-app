@@ -321,8 +321,17 @@
   line-height: 1.5;
 }
 
+/* En una superficie entera el vacío se titula como una tarjeta y se explica con el cuerpo, igual que EstadoVacio
+   normal (18 dic 2026). */
+.pulso-empty-state--en-superficie .pulso-empty-state-title {
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-card-weight);
+}
+
 .pulso-empty-state--en-superficie .pulso-empty-state-hint {
-  max-width: 320px;
+  max-width: 48ch;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .pulso-empty-state--inline .pulso-empty-state-hint {
