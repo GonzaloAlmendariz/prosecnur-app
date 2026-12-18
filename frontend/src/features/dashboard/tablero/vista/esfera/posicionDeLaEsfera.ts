@@ -23,7 +23,8 @@ export type MedidasDeLaEsfera = { lado: number; hueco: number; letra: number; ma
 
 export type EntradaDeLaEsfera = Partial<MedidasDeLaEsfera> & {
   centro: { x: number; y: number };
-  items: readonly { rotulo: string }[];
+  /** `detalle`: lo que la herramienta tiene puesto; la lista lo dice debajo del nombre. */
+  items: readonly { rotulo: string; detalle?: string }[];
   caja: Caja;
   obstaculos?: readonly Obstaculo[];
   ancho: MedirTexto;
@@ -34,6 +35,10 @@ export type EntradaDeLaEsfera = Partial<MedidasDeLaEsfera> & {
    * Sin ella, la regla del prototipo.
    */
   unAnillo?: boolean;
+  /** En la lista: el título del panel (el nivel que se ve). */
+  titulo?: string;
+  /** En la lista: ninguna herramienta lleva icono (una lista de preguntas), así que no hay círculo. */
+  sinIconos?: boolean;
   /** Tope de anillos que se prueban (uso interno de `unAnillo`). */
   maxAnillos?: number;
 };

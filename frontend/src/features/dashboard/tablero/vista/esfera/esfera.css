@@ -268,6 +268,45 @@
 
 .tb-esf.is-lista .tb-esf-nom > span {
   max-width: 100%;
+  white-space: nowrap;
+}
+
+/* La navaja de un gráfico: el título del nivel que se ve, arriba del panel, chico y tenue. */
+.tb-esf-titulo {
+  margin: 0;
+  padding: 9px 12px 0;
+  overflow: hidden;
+  color: var(--tb-esf-tenue);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Lo que la herramienta tiene puesto ("Sexo: Mujer"), debajo de su nombre. */
+.tb-esf.is-lista .tb-esf-nom > .tb-esf-detalle {
+  margin-top: 1px;
+  color: var(--tb-esf-tenue);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+  line-height: 15px;
+}
+
+/* Una lista de preguntas, sin iconos: sin círculo, el nombre con su propio aire a la izquierda. */
+.tb-esf.is-sin-iconos .tb-esf-circ {
+  display: none;
+}
+
+.tb-esf.is-sin-iconos .tb-esf-item {
+  padding: 0 8px;
+}
+
+.tb-esf-elegida {
+  flex: none;
+  margin-left: auto;
+  color: var(--tb-esf-sel);
 }
 
 .tb-esf.is-lista .tb-esf-item:is(:hover, :focus-visible) {
@@ -287,9 +326,20 @@
   color: var(--tb-esf-apagado);
 }
 
+/* En la lista, el número de cada herramienta va al final de su fila, tenue, como el atajo de un menú. */
+.tb-esf.is-lista .tb-esf-circ {
+  position: static;
+}
+
 .tb-esf.is-lista .tb-esf-atajo {
-  right: auto;
-  left: -2px;
+  top: 50%;
+  right: 10px;
+  bottom: auto;
+  transform: translateY(-50%);
+  background: none;
+  box-shadow: none;
+  color: var(--tb-esf-tenue);
+  font-weight: var(--pulso-weight-medium);
 }
 
 .tb-esf.is-lista .tb-esf-item:focus-visible .tb-esf-circ {

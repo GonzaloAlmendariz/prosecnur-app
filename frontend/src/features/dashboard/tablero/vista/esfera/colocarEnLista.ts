@@ -1,15 +1,15 @@
 /**
- * Cuando las herramientas no entran alrededor de la esfera sin tapar el gráfico (sus marcas, sus textos o un mando), van en
- * una lista junto a ella: un panel del color de la esfera con una fila por herramienta, su círculo y su nombre en una línea
- * (QA de la sala del 2026-11-25: en "Traer un gráfico" y en "Comparar" el arco caía sobre el anillo de la dona y los nombres
- * largos sobre la escena). La lista se lee de arriba abajo en el orden de las herramientas.
+ * La navaja de un gráfico en Presentar: una lista junto a la esfera, como un menú contextual (indicación del dueño del
+ * 2026-12-18, "más intuitiva y minimalista"). Es la forma de siempre de las herramientas de un gráfico: el arco alrededor
+ * de la esfera queda solo para cuando el panel no cabe en la sala (`colocarSinTapar.ts`). Un panel del color de la esfera
+ * con su título arriba (el nivel que se ve) y una fila por herramienta: su icono, su nombre en una o dos líneas y, debajo,
+ * lo que tiene puesto (`detalle`, "Sexo: Mujer"). La lista se lee de arriba abajo en el orden de las herramientas.
  *
- * El panel es opaco y se abre pegado a la esfera, como un menú contextual: mientras está abierto tapa lo que tiene debajo,
- * pero nada se lee encima de otra cosa. Va del lado que menos tapa (un texto pesa más que una marca), dentro de la sala y
- * sin tapar la esfera.
+ * El panel es opaco y se abre pegado a la esfera: mientras está abierto tapa lo que tiene debajo, pero nada se lee encima
+ * de otra cosa. Va del lado que menos tapa (un texto pesa más que una marca), dentro de la sala y sin tapar la esfera.
  *
- * Devuelve una `Colocacion` como la del arco (los puestos con su círculo y su nombre), para que el menú la dibuje igual,
- * con el panel. Si no caben todas a lo alto, las primeras y "Más". Si el panel no cabe en la sala, `null`.
+ * Devuelve una `Colocacion` como la del arco (los puestos con su fila y su nombre), con el panel y el alto de cada fila,
+ * para que el menú la dibuje igual. Si no caben todas a lo alto, las primeras y "Más". Si el panel no cabe, `null`.
  *
  * Archivo puro: lo prueba `colocarEnLista.test.ts`.
  */
@@ -17,7 +17,7 @@
 import { area, ROTULO_MAS, type Caja, type Colocacion, type EntradaDeLaEsfera, type Obstaculo, type Puesto } from "./posicionDeLaEsfera";
 
 /** Lo más que mide el nombre de una herramienta en la lista; más largo, se corta con puntos al final (el botón lo dice entero). */
-export const TOPE_DEL_NOMBRE_EN_LISTA = 220;
+export const TOPE_DEL_NOMBRE_EN_LISTA = 240;
 /** Entre una fila y la siguiente. */
 const ENTRE_FILAS = 4;
 /** Entre el círculo y su nombre. */
@@ -27,7 +27,45 @@ export const RELLENO_DEL_PANEL = 6;
 /** Aire con el borde de la sala (que incluye 12 px alrededor de la lámina: el panel queda dentro del papel) y con la esfera. */
 const AIRE = 16;
 
-export type ColocacionEnLista = Colocacion & { lista: true; panel: Caja };
+/** Letra del nombre en la lista (más grande que alrededor de la esfera: va sobre el panel, sin halo). */
+export const LETRA_EN_LISTA = 12.5;
+/** Letra de lo que la herramienta tiene puesto, debajo de su nombre. */
+export const LETRA_DEL_DETALLE = 11.5;
+/** Alto del título del panel (el nivel que se ve). */
+export const ALTO_DEL_TITULO = 26;
+/** Sin iconos: el aire antes del nombre y el lugar de la marca de la elegida, al final. */
+const AIRE_SIN_ICONO = 8;
+const MARCA_AL_FINAL = 22;
+/** Con iconos, el lugar del número de cada herramienta al final de su fila (se ve al usar el teclado). */
+const NUMERO_AL_FINAL = 20;
+/** Relleno vertical de una fila de dos líneas o con detalle. */
+const RELLENO_DE_FILA = 10;
+/** Un nombre largo se parte en hasta estas líneas; si aún no entra, la última se corta con puntos (el botón lo dice entero). */
+export const LINEAS_DEL_NOMBRE = 2;
+
+export type ColocacionEnLista = Colocacion & { lista: true; panel: Caja; altos: number[]; titulo: number; sinIconos: boolean };
+
+/** El nombre en líneas que entran en `tope`, palabra por palabra, hasta `LINEAS_DEL_NOMBRE`. */
+export function partirNombre(s: string, medir: (t: string) => number, tope: number): string[] {
+  const palabras = s.split(/\s+/).filter(Boolean);
+  const lineas: string[] = [];
+  let actual = "";
+  for (let i = 0; i < palabras.length; i += 1) {
+    const prueba = actual ? `${actual} ${palabras[i]}` : palabras[i];
+    if (!actual || medir(prueba) <= tope) {
+      actual = prueba;
+      continue;
+    }
+    if (lineas.length === LINEAS_DEL_NOMBRE - 1) {
+      actual = [actual, ...palabras.slice(i)].join(" ");
+      break;
+    }
+    lineas.push(actual);
+    actual = palabras[i];
+  }
+  if (actual) lineas.push(actual);
+  return lineas.length ? lineas : [s];
+}
 
 /** Lo que pesa tapar cada cosa con el panel: un texto o un mando más que una marca. */
 const PESO_BAJO_EL_PANEL: Readonly<Record<Obstaculo["tipo"], number>> = { control: 3, texto: 3, dato: 1 };
@@ -63,31 +101,54 @@ function lugar(e: EntradaDeLaEsfera, W: number, H: number, esfera: number): Caja
 export function colocarEnLista(e: EntradaDeLaEsfera): ColocacionEnLista | null {
   const lado = e.lado ?? 44;
   const hueco = e.hueco ?? 10;
-  const letra = e.letra ?? 11.5;
+  const letra = LETRA_EN_LISTA;
   const esfera = e.esfera || 44;
-  const altoNombre = Math.round(letra * 1.22) + 4;
-  const ancho = (s: string) => Math.min(e.ancho(s, letra), TOPE_DEL_NOMBRE_EN_LISTA) + 12;
-  const todos = e.items.map((it) => it.rotulo);
-  const caben = Math.floor((e.caja.h - 2 * AIRE - 2 * RELLENO_DEL_PANEL + ENTRE_FILAS) / (lado + ENTRE_FILAS));
+  const linea = Math.round(letra * 1.3);
+  const lineaDetalle = Math.round(LETRA_DEL_DETALLE * 1.3);
+  const sinIconos = e.sinIconos === true;
+  const titulo = e.titulo ? ALTO_DEL_TITULO : 0;
+  // Sin iconos (una lista de preguntas) no hay círculo: el nombre empieza en el borde de la fila, con su aire, y la
+  // elegida lleva su marca al final.
+  const icono = sinIconos ? AIRE_SIN_ICONO + MARCA_AL_FINAL : lado + ENTRE_CIRCULO_Y_NOMBRE + NUMERO_AL_FINAL;
+  const medir = (s: string) => e.ancho(s, letra);
+  const fila = (it: { rotulo: string; detalle?: string }) => {
+    const lineas = partirNombre(it.rotulo, medir, TOPE_DEL_NOMBRE_EN_LISTA);
+    const anchoNombre = Math.min(Math.max(...lineas.map(medir)), TOPE_DEL_NOMBRE_EN_LISTA);
+    const anchoDetalle = it.detalle ? Math.min(e.ancho(it.detalle, LETRA_DEL_DETALLE), TOPE_DEL_NOMBRE_EN_LISTA) : 0;
+    const texto = lineas.length * linea + (it.detalle ? lineaDetalle : 0);
+    return { lineas, w: Math.max(anchoNombre, anchoDetalle) + 12, h: texto, alto: Math.max(lado, texto + RELLENO_DE_FILA) };
+  };
+  const todas = e.items.map(fila);
+  const disponible = e.caja.h - 2 * AIRE - 2 * RELLENO_DEL_PANEL - titulo;
+  const alto = (l: readonly { alto: number }[]) => l.reduce((s, f) => s + f.alto, 0) + Math.max(0, l.length - 1) * ENTRE_FILAS;
   // Todas o, si no caben a lo alto, las primeras y "Más".
-  const v = todos.length <= caben ? todos.length : caben - 1;
+  let v = todas.length;
+  const mas = fila({ rotulo: ROTULO_MAS });
+  if (alto(todas) > disponible) {
+    v = 0;
+    while (v < todas.length && alto([...todas.slice(0, v + 1), mas]) <= disponible) v += 1;
+  }
   if (v < 1) return null;
-  const rotulos = v === todos.length ? todos : [...todos.slice(0, v), ROTULO_MAS];
-  const anchos = rotulos.map(ancho);
-  const W = 2 * RELLENO_DEL_PANEL + lado + ENTRE_CIRCULO_Y_NOMBRE + Math.max(...anchos);
-  const H = 2 * RELLENO_DEL_PANEL + rotulos.length * lado + (rotulos.length - 1) * ENTRE_FILAS;
+  const filas = v === todas.length ? todas : [...todas.slice(0, v), mas];
+  const W = 2 * RELLENO_DEL_PANEL + icono + Math.max(...filas.map((f) => f.w), e.titulo ? Math.min(e.ancho(e.titulo, LETRA_DEL_DETALLE), TOPE_DEL_NOMBRE_EN_LISTA) + 12 : 0);
+  const H = 2 * RELLENO_DEL_PANEL + titulo + alto(filas);
   const panel = lugar(e, W, H, esfera);
   if (!panel) return null;
-  const puestos: Puesto[] = anchos.map((w, i) => {
-    const top = panel.y + RELLENO_DEL_PANEL + i * (lado + ENTRE_FILAS);
+  let top = panel.y + RELLENO_DEL_PANEL + titulo;
+  const puestos: Puesto[] = filas.map((f, i) => {
     const left = panel.x + RELLENO_DEL_PANEL;
-    const c = { x: left, y: top, w: lado, h: lado };
-    const n = { x: left + lado + ENTRE_CIRCULO_Y_NOMBRE, y: top + (lado - altoNombre) / 2, w, h: altoNombre };
-    return { c, n, u: { x: left, y: top, w: lado + ENTRE_CIRCULO_Y_NOMBRE + w, h: lado }, i, x: left + lado / 2, y: top + lado / 2, r: 0, ang: 0, arriba: false, anillo: 0, t: { fuera: 0, control: 0, texto: 0, dato: 0, p: 0 } };
+    const c = { x: left, y: top + (f.alto - lado) / 2, w: sinIconos ? 0 : lado, h: lado };
+    const n = { x: left + (sinIconos ? AIRE_SIN_ICONO : icono), y: top + (f.alto - f.h) / 2, w: f.w, h: f.h };
+    const p: Puesto = { c, n, u: { x: left, y: top, w: W - 2 * RELLENO_DEL_PANEL, h: f.alto }, i, x: left + lado / 2, y: top + lado / 2, r: 0, ang: 0, arriba: false, anillo: 0, t: { fuera: 0, control: 0, texto: 0, dato: 0, p: 0 } };
+    top += f.alto + ENTRE_FILAS;
+    return p;
   });
   return {
     lista: true,
     panel,
+    altos: filas.map((f) => f.alto),
+    titulo,
+    sinIconos,
     v: 0,
     rr: 0,
     puestos,
@@ -96,7 +157,7 @@ export function colocarEnLista(e: EntradaDeLaEsfera): ColocacionEnLista | null {
     anillos: 1,
     entre: 0,
     centro: e.centro,
-    its: rotulos.map((s, i) => ({ lineas: [s], w: anchos[i], h: altoNombre })),
+    its: filas.map((f) => ({ lineas: f.lineas, w: f.w, h: f.h })),
     esfera,
     lado,
     hueco,

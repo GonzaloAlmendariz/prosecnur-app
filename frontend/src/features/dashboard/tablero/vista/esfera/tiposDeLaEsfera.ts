@@ -74,6 +74,13 @@ export type AccionDeEsfera = {
    * contenido se une al de ese "Más" en vez de quedar un "Más" dentro de otro.
    */
   resto?: boolean;
+  /**
+   * Si no se puede, no se ve en su segundo nivel (lo que se usa menos: Resaltar el mayor, Diferencias, Ordenar, Grupos).
+   * Las demás apagadas siguen a la vista con su causa (un filtro del guion, una pregunta que no cabe).
+   */
+  prescindible?: boolean;
+  /** Lo que tiene puesto ("Sexo: Mujer"): la lista lo dice debajo del nombre. */
+  detalle?: string;
   /** Nombre accesible, si dice más que el rótulo. */
   nombre?: string;
   /** Abre un segundo nivel en el mismo sitio. */
