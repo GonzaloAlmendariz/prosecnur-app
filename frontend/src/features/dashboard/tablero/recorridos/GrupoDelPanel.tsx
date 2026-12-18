@@ -1,5 +1,5 @@
 /**
- * Grupo plegable del panel de la escena: la misma sección que el inspector de Diseño (`SeccionDelInspector`, con
+ * Grupo plegable del panel de la escena (o del formato del recorrido): la misma sección que el inspector de Diseño (`SeccionDelInspector`, con
  * su hoja `inspector.css`), con el ícono, el título, el resumen a la vista cuando está cerrado y la flecha que
  * gira. Lo abierto vive en el store de Recorridos: al pasar a otra escena los grupos siguen como se dejaron
  * (prototipo, `armar.js`, `abiertos`). Cerrado no dibuja su contenido.
@@ -8,7 +8,7 @@
 import { useId, type ReactNode } from "react";
 
 import { ChevronRight, type LucideIcon } from "../../../../vendor/lucide-react";
-import { useRecorridosStore, type GrupoDelPanel as Grupo } from "../estado/useRecorridosStore";
+import { useRecorridosStore, type GrupoPlegable as Grupo } from "../estado/useRecorridosStore";
 import "../editor/inspector/inspector.css";
 
 export type GrupoDelPanelProps = {

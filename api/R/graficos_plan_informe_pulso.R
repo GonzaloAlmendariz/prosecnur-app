@@ -395,39 +395,69 @@
   filas
 }
 
-#' Portada y ficha técnica del informe Pulso
+#' Mes y año de la portada, como en los entregables finales de Pulso PUCP ("Diciembre, 2026")
+#' @keywords internal
+.graficos_plan_fecha_portada <- function(fecha = Sys.Date()) {
+  meses <- c("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
+             "Noviembre", "Diciembre")
+  fecha <- as.Date(fecha)
+  sprintf("%s, %s", meses[as.integer(format(fecha, "%m"))], format(fecha, "%Y"))
+}
+
+#' Portada, objetivo y ficha técnica del informe Pulso
 #'
+#' La apertura sigue la de los informes finales de Pulso PUCP (Arte y Contabilidad, 2026): portada con el tipo de
+#' informe, "Por encargo de" el cliente de la Ficha y el mes del informe; el objetivo del estudio cuando la Ficha lo
+#' declara; la ficha técnica. El periodo de campo va en la ficha técnica, no en la portada.
 #' @param fuentes Nombres de las bases que entran al informe, en su orden.
 #' @keywords internal
-.graficos_plan_pulso_apertura <- function(sid, fuentes) {
+.graficos_plan_pulso_apertura <- function(sid, fuentes, hoy = Sys.Date()) {
   s <- session_get(sid, required = FALSE)
   nombre <- .graficos_acnur_project_name(sid)
-  cliente <- tryCatch(.planner_leer(s)$secciones$estudio$valor$cliente, error = function(e) NULL)   # sin Ficha: sin cliente
+  estudio <- tryCatch(.planner_leer(s)$secciones$estudio$valor, error = function(e) NULL)   # sin Ficha: sin cliente
+  cliente <- .graficos_scalar_chr((estudio %||% list())$cliente, "")
+  objetivo <- trimws(.graficos_scalar_chr((estudio %||% list())$objetivo, ""))
   fuentes <- unique(as.character(fuentes))
   fichas <- stats::setNames(lapply(fuentes, function(b) .graficos_plan_ficha_de_base(sid, b)), fuentes)
   rotulos <- if (length(fuentes) > 1L) {
     stats::setNames(vapply(fuentes, function(b) .graficos_plan_capitulo_sin_grupo(sid, b, TRUE), character(1)), fuentes)
   } else NULL
-  primera <- Filter(Negate(is.null), fichas)
-  fecha <- .graficos_plan_campo_declarado(if (length(primera)) primera[[1]] else NULL)
-  list(
-    list(id = .graficos_plan_slide_id("pulso"), tipo = "p_slide_portada",
-         payload = list(titulo = nombre, subtitulo = "Resultados", fecha = fecha, subtexto = "")),
-    list(id = .graficos_plan_slide_id("pulso"), tipo = "p_slide_tabla_tecnica",
-         payload = list(titulo = "Ficha técnica",
-                        filas = .graficos_plan_filas_ficha(nombre, .graficos_scalar_chr(cliente, ""), fichas, rotulos),
-                        pie = ""))
+  portada <- list(id = .graficos_plan_slide_id("pulso"), tipo = "p_slide_portada",
+                  payload = list(titulo = nombre, subtitulo = "Informe de resultados", fecha = .graficos_plan_fecha_portada(hoy),
+                                 subtexto = if (nzchar(trimws(cliente))) paste("Por encargo de", trimws(cliente)) else ""))
+  objetivo_lamina <- if (nzchar(objetivo)) {
+    list(list(id = .graficos_plan_slide_id("pulso"), tipo = "p_slide_objetivo_icono",
+              payload = list(titulo = "Objetivo del estudio", texto = objetivo, icono = NULL,
+                             # Panel azul con la diana a la izquierda (27 del recetario): la composición de la lámina de
+                             # objetivo de los informes finales. Con varias bases, cada público es un actor.
+                             meta = c(list(variante = "panel"), if (length(rotulos)) list(actores = unname(as.list(rotulos))) else list()))))
+  } else list()
+  c(
+    list(portada),
+    objetivo_lamina,
+    list(list(id = .graficos_plan_slide_id("pulso"), tipo = "p_slide_tabla_tecnica",
+              payload = list(titulo = "Ficha técnica",
+                             filas = .graficos_plan_filas_ficha(nombre, cliente, fichas, rotulos),
+                             pie = "")))
   )
 }
 
-#' Pone el índice detrás de la apertura cuando el informe tiene dos capítulos o más
+#' Pone el índice detrás de la portada cuando el informe tiene dos capítulos o más
 #'
-#' El índice se arma con los separadores del plan (`p_slide_indice` sin capítulos escritos toma los del informe).
-#' @param n_apertura Láminas de la apertura (portada y ficha técnica) al inicio de `slides`.
+#' Va segundo, antes del objetivo y la ficha técnica, como en los informes finales. El índice se arma con los
+#' separadores del plan (`p_slide_indice` sin capítulos escritos toma los del informe).
+#' @param n_apertura Láminas de la apertura al inicio de `slides` (sin apertura no hay índice).
 #' @keywords internal
 .graficos_plan_pulso_indice <- function(slides, n_apertura) {
   capitulos <- sum(vapply(slides, function(s) identical(s$tipo, "p_slide_seccion"), logical(1)))
-  if (capitulos < 2L) return(slides)
+  if (capitulos < 2L || n_apertura < 1L) return(slides)
   indice <- list(id = .graficos_plan_slide_id("pulso"), tipo = "p_slide_indice", payload = list(titulo = "Índice"))
-  append(slides, list(indice), after = n_apertura)
+  append(slides, list(indice), after = 1L)
+}
+
+#' Contraportada al final del informe Pulso: el logo y el contacto de PULSO PUCP, como cierran los informes finales
+#' @keywords internal
+.graficos_plan_pulso_cierre <- function(slides) {
+  if (any(vapply(slides, function(s) identical(s$tipo, "p_slide_cierre"), logical(1)))) return(slides)
+  c(slides, list(list(id = .graficos_plan_slide_id("pulso"), tipo = "p_slide_cierre", payload = list(variante = "contraportada"))))
 }

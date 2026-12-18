@@ -65,13 +65,21 @@ describe("resultado de E3 en el normalizador (campos aditivos)", () => {
   });
 });
 
-describe("orden de partida de una pregunta nominal larga (prueba con un estudio real, D12)", () => {
-  const lista = (escala: boolean, n: number) => ({ escala, opciones: Array.from({ length: n }, (_, i) => String(i + 1)) });
+describe("orden de partida: la regla de Gráficos y Analítica", () => {
+  const lista = (escala: boolean, n: number, extra: { ordinal?: boolean; noSustantivas?: string[] } = {}) => ({ escala, opciones: Array.from({ length: n }, (_, i) => String(i + 1)), ...extra });
 
-  it("más de 8 opciones sin escala: de mayor a menor; una escala o una lista corta, en el orden del cuestionario", () => {
+  it("una nominal va de mayor a menor, sea larga o corta", () => {
     expect(ordenDePartida(lista(false, 27))).toBe("mayor");
-    expect(ordenDePartida(lista(false, 8))).toBe("cuestionario");
+    expect(ordenDePartida(lista(false, 8))).toBe("mayor");
+    expect(ordenDePartida(lista(false, 3))).toBe("mayor");
+  });
+
+  it("una escala, una lista ordinal, una de Sí o No o una sin datos de su lista conservan el orden del formulario", () => {
     expect(ordenDePartida(lista(true, 11))).toBe("cuestionario");
+    expect(ordenDePartida(lista(false, 5, { ordinal: true }))).toBe("cuestionario");
+    expect(ordenDePartida(lista(false, 2))).toBe("cuestionario");
+    // Sí, No y "No sabe": dos sustantivas.
+    expect(ordenDePartida(lista(false, 3, { noSustantivas: ["3"] }))).toBe("cuestionario");
     expect(ordenDePartida(undefined)).toBe("cuestionario");
   });
 

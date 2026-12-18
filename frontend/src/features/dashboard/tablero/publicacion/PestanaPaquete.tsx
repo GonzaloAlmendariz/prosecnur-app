@@ -14,6 +14,8 @@
 
 import { textoDeTopes } from "../modelo/opcionesALaVez";
 import { avisoDeSinTerminar, type BloqueSinTerminar } from "../modelo/bloquesSinTerminar";
+import type { Practica } from "../modelo/buenasPracticasTablero";
+import { SugerenciasDePracticas } from "./SugerenciasDePracticas";
 import { Alert } from "../../../../components/Alert";
 import { CifrasEnTarjeta } from "../../../../components/CifrasEnTarjeta";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -42,6 +44,8 @@ export type PestanaPaqueteProps = {
   onIrA: (seccion: "recorridos" | "datos" | "diseno") => void;
   /** Bloques por completar del tablero: se listan como aviso, sin impedir publicar. */
   sinTerminar?: readonly BloqueSinTerminar[];
+  /** Sugerencias de buenas prácticas (`modelo/buenasPracticasTablero.ts`). Sin la lista no se dibuja la sección. */
+  practicas?: readonly Practica[];
   /** Abre Configuración, Conexiones. */
   onAbrirConexiones?: () => void;
   /** Abre Diseño en la página del bloque, con el bloque elegido y a la vista. */
@@ -110,7 +114,7 @@ function FilaDelHtml({ resumen }: { resumen: ResumenDelPaquete }) {
   );
 }
 
-export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [], onAbrirConexiones, onVerBloque }: PestanaPaqueteProps) {
+export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [], practicas, onAbrirConexiones, onVerBloque }: PestanaPaqueteProps) {
   const previsto = falloPrevisto(resumen);
   const pendientes = avisoDeSinTerminar(sinTerminar);
   // Sin páginas o sin bloques no hay contenido que describir: la pestaña dice qué falta y dónde se arma.
@@ -215,6 +219,8 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
             </p>
           ) : null}
         </SeccionDeHoja>
+
+        {practicas ? <SugerenciasDePracticas practicas={practicas} onVer={onVerBloque} /> : null}
 
         <SeccionDeHoja titulo="Filtros del lector" icono={Filter} cuenta={filtros.length || null}>
           {filtros.length ? (

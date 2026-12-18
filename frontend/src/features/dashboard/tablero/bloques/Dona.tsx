@@ -43,7 +43,7 @@ import { useValoresQueViajan } from "./animacion/useValoresQueViajan";
 import { conCifraPrincipalActiva } from "../modelo/estiloDeBloque";
 import { cifraPrincipalDe } from "./cifraPrincipal";
 import { CifraPrincipal } from "./CifraPrincipalDelBloque";
-import { noSustantivasDe } from "./opcionesResiduales";
+import { noSustantivasDe, residualesAlFinal } from "./opcionesResiduales";
 import { varianteDelBloque } from "../modelo/varianteDeBloque";
 
 const RADIO = 40;
@@ -57,15 +57,16 @@ const tono = (contexto: BloqueProps["contexto"], variable: string | null, c: Cel
  * Las opciones en el orden del formato del bloque (`leerFormato(...).orden`, como las barras), cada una con su posición
  * en el cuestionario (`i`): de ella salen su color y su clave, así que ordenar no le cambia el color a ninguna.
  */
-export function opcionesEnOrden(r: Resultado, orden: OrdenDeFilas = "cuestionario"): { c: Celda; i: number }[] {
+export function opcionesEnOrden(r: Resultado, orden: OrdenDeFilas = "cuestionario", noSustantivas: ReadonlySet<string> = new Set()): { c: Celda; i: number }[] {
   const opciones = filasConGrupos(r).opciones;
-  return ordenarCeldas(opciones, orden).map((c) => ({ c, i: opciones.indexOf(c) }));
+  // Las residuales ("Otros", "No sabe") cierran el anillo y la leyenda en cualquier orden, como en las barras.
+  return residualesAlFinal(ordenarCeldas(opciones, orden), noSustantivas, opciones).map((c) => ({ c, i: opciones.indexOf(c) }));
 }
 
 /** Arcos del anillo, en el orden del formato: inicio y largo en porcentaje del contorno, de las opciones con cifra mayor que cero. */
-export function arcosDeLaDona(r: Resultado, orden: OrdenDeFilas = "cuestionario"): { celda: Celda; i: number; desde: number; largo: number }[] {
+export function arcosDeLaDona(r: Resultado, orden: OrdenDeFilas = "cuestionario", noSustantivas: ReadonlySet<string> = new Set()): { celda: Celda; i: number; desde: number; largo: number }[] {
   let acumulado = 0;
-  return opcionesEnOrden(r, orden).flatMap(({ c: celda, i }) => {
+  return opcionesEnOrden(r, orden, noSustantivas).flatMap(({ c: celda, i }) => {
     if (celda.estado !== "publicable" || celda.valor === null || celda.valor <= 0) return [];
     const largo = Math.min(100 - acumulado, celda.valor * 100);
     const arco = { celda, i, desde: acumulado, largo };
@@ -184,7 +185,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   // El reparto que se dibuja y, con otro filtro, el viaje de cada porción desde su largo anterior (por su código).
   const publicado = r && situacion === "publicable" ? r : null;
   const grupo = publicado
-    ? agruparDona(arcosDeLaDona(publicado, orden), tonoCategorico, filasConGrupos(publicado).opciones.some((c) => !!colorDeOpcion(contexto, variable, c.codigo)))
+    ? agruparDona(arcosDeLaDona(publicado, orden, noSustantivasDe(contexto, variable)), tonoCategorico, filasConGrupos(publicado).opciones.some((c) => !!colorDeOpcion(contexto, variable, c.codigo)))
     : null;
   const conocidos = useRef(new Map<string, ArcoDibujado>());
   const objetivo = (grupo?.arcos ?? []).map((a) => [claveDeViaje(a), a.largo] as const);
@@ -192,7 +193,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const viaje = useValoresQueViajan(objetivo, contexto.movimientoReducido, marco);
   const finales = new Map(objetivo);
   const centroDe = (res: Resultado) => {
-    const arcos = arcosDeLaDona(res, orden);
+    const arcos = arcosDeLaDona(res, orden, noSustantivasDe(contexto, variable));
     const mayor = [...arcos].sort((a, b) => b.largo - a.largo)[0];
     const enFoco = resaltado && variable && resaltado.variable === variable ? arcos.find((a) => a.celda.codigo === resaltado.codigo) : undefined;
     return { enFoco, centro: enFoco ?? mayor };
@@ -207,7 +208,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         if (situacion === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
         const { enFoco, centro } = centroDe(res);
         const { resumen } = filasConGrupos(res);
-        const enOrden = opcionesEnOrden(res, orden);
+        const enOrden = opcionesEnOrden(res, orden, noSustantivasDe(contexto, variable));
         // Más opciones que tonos distintos: las menores se reúnen en un arco (solo el dibujo y su leyenda).
         const g = grupo ?? agruparDona([], tonoCategorico, false);
         // Reunidas: las del arco "Otras opciones" y, si lo hay, las que no tienen arco (sin cifra o en cero).

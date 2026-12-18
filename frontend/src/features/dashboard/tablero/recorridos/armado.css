@@ -524,6 +524,69 @@
   container: arm-cab / inline-size;
 }
 
+/* Formato y Revisión, a la izquierda de la cabecera, separados como dos botones. */
+.tablero-arm-cab-formato {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-arm-revision-cuenta {
+  min-width: 18px;
+  height: 18px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-arm-revision-cuenta.is-aviso {
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+}
+
+/* El formato del recorrido: el botón que abre el panel y, junto a él, el estilo guardado o el que se mira. */
+.tablero-arm-formato {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-formato-estado {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-arm-formato-estado.is-previa {
+  color: var(--pulso-text);
+}
+
+.tablero-arm-formato-previa {
+  margin-right: var(--pulso-space-1);
+  padding: 1px 6px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-primary-soft);
+  color: var(--pulso-primary);
+}
+
+/* La vista previa del formato funde el escenario (`previaDelFormato.tsx`, transición de vista). */
+::view-transition-old(tablero-arm-escena),
+::view-transition-new(tablero-arm-escena) {
+  animation-duration: 180ms;
+}
+
 .tablero-arm-cab-acciones {
   flex: none;
   display: inline-flex;
@@ -585,6 +648,7 @@
   aspect-ratio: 16 / 9;
   border-radius: var(--pulso-radius);
   box-shadow: 0 0 0 1px var(--pulso-border-strong), var(--pulso-shadow-soft);
+  view-transition-name: tablero-arm-escena;
 }
 
 .tablero-arm-escenario-marco > .tb-esc-marco {
@@ -761,6 +825,42 @@
 
 .tablero-arm-guia.is-y {
   height: 1px;
+}
+
+/* --- Panel de la derecha: la escena o el formato del recorrido ------------------------------------ */
+
+/* El segmentado que elige la vista es la cabecera de la tarjeta: mide lo mismo que la del guion y la del escenario
+   (`--arm-cab`), así las tres comparten su borde inferior. */
+.tablero-arm-panel-vistas {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: var(--arm-cab);
+  padding: 0 var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-arm-panel-vistas > .tablero-seg.tablero-arm-panel-seg {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.tablero-arm-panel-vistas > .tablero-seg.tablero-arm-panel-seg > button {
+  flex: 1 1 0;
+}
+
+.tablero-arm-panel-vista {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: tablero-arm-vista-entra var(--motion-dur-fast, 160ms) var(--motion-ease-out, ease-out);
+}
+
+@keyframes tablero-arm-vista-entra {
+  from {
+    opacity: 0;
+  }
 }
 
 /* --- Panel de la escena ------------------------------------------------------------------------ */
@@ -1198,40 +1298,17 @@
 /* --- Escritorio compacto ------------------------------------------------------------------------ */
 
 /* La cabecera del escenario cabe en una línea según su propio ancho (no el de la ventana: las columnas laterales
-   cambian con ella). Primero la impresión queda en su ícono; después se van el rótulo "Estilo" y el ancho de las
-   miniaturas; los nombres de los estilos son lo último. Todo conserva su nombre accesible. */
+   cambian con ella). Primero la impresión queda en su ícono; después se va el estilo escrito junto a "Formato". Todo
+   conserva su nombre accesible. */
 @container arm-cab (max-width: 1039px) {
   .tablero-rec-imprimir-rotulo {
     display: none;
   }
 }
 
-@container arm-cab (max-width: 823px) {
-  .tablero-rec-estilos-rot {
+@container arm-cab (max-width: 679px) {
+  .tablero-arm-formato-estado {
     display: none;
-  }
-}
-
-@container arm-cab (max-width: 787px) {
-  .tablero-rec-estilo-mini {
-    width: 28px;
-  }
-}
-
-@container arm-cab (max-width: 747px) {
-  .tablero-rec-estilo-mini {
-    display: none;
-  }
-}
-
-@container arm-cab (max-width: 639px) {
-  .tablero-rec-estilo b {
-    display: none;
-  }
-
-  .tablero-rec-estilo-mini {
-    display: block;
-    width: 40px;
   }
 }
 
@@ -1281,6 +1358,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tablero-arm-panel-vista {
+    animation: none;
+  }
+
   .tablero-arm-guion-boton,
   .tablero-arm-guion-nueva,
   .tablero-arm-guion-mini,

@@ -10,7 +10,10 @@ import { useTableroStore } from "../estado/useTableroStore";
 import {
   borrarLamina,
   borrarRecorrido,
+  cambiarCreditos,
   cambiarEstilo,
+  cambiarForma,
+  cambiarPaleta,
   cambiarMaqueta,
   cambiarPatron,
   crearRecorrido,
@@ -23,7 +26,8 @@ import {
   type CambiosDeLamina,
 } from "../modelo/operacionesDeRecorridos";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
-import type { Anotacion, EstiloRecorrido, Filtro, Maqueta, Pagina, Paso, PatronDeLamina, Recorrido, Tablero, TipoAnotacion } from "../modelo/tipos";
+import type { FormaRecorrido } from "../modelo/formasDeRecorrido";
+import type { Anotacion, EstiloRecorrido, Filtro, Maqueta, Pagina, PaletaRecorrido, Paso, PatronDeLamina, Recorrido, Tablero, TipoAnotacion } from "../modelo/tipos";
 import { idDeRecorrido, idsDeRecorridos } from "../modelo/operacionesDeRecorridos";
 import { insertarAntesDelCierre, pasosGrabados } from "./grabarPaso";
 import { completarPaso, laminaDePartida, textoDePartida, titularDePartida, type DatosParaProponer } from "./laminasDePartida";
@@ -37,11 +41,16 @@ function conId<T>(op: (doc: Tablero) => { documento: Tablero; valor: T }): T | n
   return r.valor;
 }
 
-export function nuevoRecorrido(datos: DatosParaProponer, listo?: { nombre: string; pasos: readonly Paso[] }): string | null {
+export function nuevoRecorrido(datos: DatosParaProponer, listo?: { nombre: string; pasos: readonly Paso[] }, formato?: { forma?: FormaRecorrido; estilo: EstiloRecorrido; paleta?: PaletaRecorrido }, porEncargoDe?: string): string | null {
   return conId((doc) => {
     const pasos = listo?.pasos ?? [laminaDePartida(doc, "portada", datos)];
-    const { documento, id } = crearRecorrido(doc, { nombre: listo?.nombre, pasos });
-    return { documento, valor: id };
+    const creado = crearRecorrido(doc, { nombre: listo?.nombre, pasos, estilo: formato?.estilo });
+    const conPaleta = formato?.paleta ? cambiarPaleta(creado.documento, creado.id, formato.paleta) : creado.documento;
+    const conForma = formato?.forma ? cambiarForma(conPaleta, creado.id, formato.forma) : conPaleta;
+    // "Por encargo de" nace con el cliente de la Ficha del estudio, como en el Dashboard; se puede cambiar o borrar.
+    const encargo = porEncargoDe?.trim();
+    const documento = encargo ? cambiarCreditos(conForma, creado.id, { por_encargo_de: encargo }) : conForma;
+    return { documento, valor: creado.id };
   });
 }
 
@@ -60,6 +69,12 @@ export const quitarRecorrido = (id: string) =>
   });
 
 export const estiloRecorrido = (id: string, estilo: EstiloRecorrido) => editarDocumento((d) => cambiarEstilo(d, id, estilo));
+
+export const creditosRecorrido = (id: string, cambios: { elaborado_por?: string | null; por_encargo_de?: string | null }) => editarDocumento((d) => cambiarCreditos(d, id, cambios));
+
+export const formaRecorrido = (id: string, forma: FormaRecorrido) => editarDocumento((d) => cambiarForma(d, id, forma));
+
+export const paletaRecorrido = (id: string, paleta: PaletaRecorrido) => editarDocumento((d) => cambiarPaleta(d, id, paleta));
 
 export const patronRecorrido = (id: string, cambios: Partial<PatronDeLamina>) => editarDocumento((d) => cambiarPatron(d, id, cambios));
 

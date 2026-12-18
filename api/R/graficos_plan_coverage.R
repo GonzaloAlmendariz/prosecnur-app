@@ -1473,6 +1473,13 @@
   if (n_choices > 8L) {
     return(list(graficador = "p_barras_agrupadas", args = add_comparison(list(var = ref, titulo = label, mostrar_ceros = FALSE))))
   }
+  # La barra al 100 % es para una escala de opinión (acuerdo, satisfacción: la que lleva Top Two Box). Una pregunta de
+  # perfil o de temas (Sexo, Grupo de edad, Ciclo, "Qué cambiaría") va en barras por categoría, como en los informes
+  # finales de Pulso PUCP: una barra al 100 % con cinco segmentos y una leyenda aparte no se lee. El orden lo pone la
+  # regla de Gráficos (de mayor a menor salvo las ordinales, que siguen el formulario).
+  if (!length(.graficos_plan_positivos_escala(v))) {
+    return(list(graficador = "p_barras_agrupadas", args = add_comparison(list(var = ref, titulo = label, mostrar_ceros = FALSE))))
+  }
   list(graficador = "p_barras_apiladas", args = add_comparison(list(var = ref, titulo = label)))
 }
 
@@ -2016,7 +2023,8 @@
       cover_title = acnur_cover_title
     )
   } else if (!consolidado) {
-    # Portada y ficha técnica del informe Pulso; el índice va al final, cuando se sabe cuántos capítulos hay.
+    # Portada, objetivo y ficha técnica del informe Pulso; el índice y la contraportada van al final, cuando se sabe
+    # cuántos capítulos hay.
     .graficos_plan_pulso_apertura(sid, vapply(coverage_for_plan$sources %||% list(), function(x) .graficos_scalar_chr(x$name, "default"), ""))
   } else {
     list()
@@ -2220,7 +2228,7 @@
     )
   }
 
-  if (n_apertura_pulso > 0L) slides <- .graficos_plan_pulso_indice(slides, n_apertura_pulso)
+  if (n_apertura_pulso > 0L) slides <- .graficos_plan_pulso_cierre(.graficos_plan_pulso_indice(slides, n_apertura_pulso))
   slides <- .graficos_aplicar_grafico_por_pregunta(slides, .graficos_grafico_por_pregunta(cfg))   # pestaña Plantillas
 
   delivery <- .graficos_delivery_options(

@@ -83,9 +83,10 @@ export function filasDeBarras(
         conteos,
       ),
       noSustantivas,
+      opciones,
     ).slice(0, primeras);
   }
-  const ordenadas = residualesAlFinal(ordenarCeldas(opciones, formato.orden, conteos), noSustantivas);
+  const ordenadas = residualesAlFinal(ordenarCeldas(opciones, formato.orden, conteos), noSustantivas, opciones);
   return formato.primeras === null ? ordenadas : ordenadas.slice(0, formato.primeras);
 }
 
