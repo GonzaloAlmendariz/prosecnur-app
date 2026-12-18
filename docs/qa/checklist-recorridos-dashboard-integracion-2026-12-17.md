@@ -1,7 +1,7 @@
 # Checklist: Recorridos y Dashboard, integrados sin fusionarse (2026-12-17)
 
 Tipo: Checklist vivo
-Estado: En revisión de Gonzalo
+Estado: En curso
 Fecha: 2026-12-17
 Autoridad: pedido de Gonzalo del 2026-12-17 ("integrar sin fusionar como está ahora recorrido y Dashboard") y su decisión del mismo día: "Sección propia dentro del Dashboard".
 
