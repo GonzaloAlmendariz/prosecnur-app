@@ -77,6 +77,7 @@ export function RecorridosListos({ listos, alElegir, alBlanco, alVolver }: Recor
     <Panel
       className="tablero-rec-listos"
       title="Nuevo recorrido"
+      titleLevel={2}
       actions={alVolver ? (
         <PulsoButton variant="ghost" size="sm" onClick={alVolver}>
           <ChevronLeft size={15} aria-hidden="true" />
