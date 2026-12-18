@@ -377,30 +377,90 @@
   stop_api(400, "E_TABLERO_CORTE", mensaje, details = list(...))
 }
 
-# Forma del corte, sin mirar la base: hasta dos pares variable y código, con
-# variables distintas. Devuelve la lista de pares como texto.
+# Forma del corte, sin mirar la base: pares variable y código, de hasta dos
+# variables distintas. Varios pares de la misma variable son varias opciones de
+# un mismo filtro y se suman (O); variables distintas se cruzan (Y). Devuelve un
+# par por variable, en el orden en que aparece cada una, con `codigo` (la
+# primera opción) y, solo si hay más de una, `codigos` (todas, sin repetir). Un
+# filtro de una opción queda igual que antes de las varias opciones.
 .tablero_corte_forma <- function(corte) {
   if (is.null(corte) || !length(corte)) return(list())
   if (.tablero_es_objeto(corte) && !is.null(corte$variable)) corte <- list(corte)
   if (!is.list(corte) || !is.null(names(corte))) {
     .tablero_corte_error("El corte debe ser una lista de pares variable y categoría.")
   }
-  if (length(corte) > 2L) {
-    .tablero_corte_error("El tablero admite como máximo dos cortes cruzados.", recibidos = length(corte))
-  }
-  out <- lapply(corte, function(p) {
+  pares <- unlist(lapply(corte, function(p) {
     var <- if (is.list(p) && is.character(p$variable) && length(p$variable) == 1L) trimws(p$variable) else ""
-    cod <- if (is.list(p) && length(p$codigo) == 1L && !is.na(p$codigo)) trimws(as.character(p$codigo)) else ""
-    if (!nzchar(var) || !nzchar(cod)) {
+    # `codigos` (varias opciones de un filtro, la forma interna) o `codigo` (una).
+    cods <- if (is.list(p) && !is.null(p$codigos)) unlist(p$codigos, use.names = FALSE) else if (is.list(p)) p$codigo else NULL
+    ok <- length(cods) >= 1L && !anyNA(cods) && (is.character(cods) || is.numeric(cods))
+    cods <- if (ok) trimws(as.character(cods)) else ""
+    if (!nzchar(var) || !all(nzchar(cods))) {
       .tablero_corte_error("Cada corte necesita la variable y el código de la categoría.")
     }
-    list(variable = var, codigo = cod)
-  })
-  vars <- vapply(out, `[[`, "", "variable")
-  if (anyDuplicated(vars)) {
-    .tablero_corte_error("Los dos cortes usan la misma variable.", variable = vars[duplicated(vars)][[1]])
+    lapply(cods, function(k) list(variable = var, codigo = k))
+  }), recursive = FALSE)
+  vars <- vapply(pares, `[[`, "", "variable")
+  distintas <- unique(vars)
+  if (length(distintas) > 2L) {
+    .tablero_corte_error("El tablero admite como máximo dos cortes cruzados.", recibidos = length(distintas))
   }
-  out
+  lapply(distintas, function(v) {
+    .tablero_corte_par(v, unique(vapply(pares[vars == v], `[[`, "", "codigo")))
+  })
+}
+
+# Un par del corte con sus opciones: `codigos` solo con más de una.
+.tablero_corte_par <- function(variable, codigos) {
+  if (length(codigos) > 1L) list(variable = variable, codigo = codigos[[1]], codigos = codigos)
+  else list(variable = variable, codigo = codigos[[1]])
+}
+
+# Códigos de un par del corte: `codigos` si lo trae (forma interna) o su `codigo`.
+.tablero_corte_codigos <- function(p) {
+  as.character(p$codigos %||% p$codigo)
+}
+
+# ¿Algún filtro del corte lleva más de una opción?
+.tablero_corte_con_varias <- function(corte) {
+  any(vapply(corte %||% list(), function(p) length(.tablero_corte_codigos(p)) > 1L, logical(1)))
+}
+
+# Agrupa por variable un corte que puede traer pares sueltos de la misma variable,
+# sin validar (eso es `.tablero_corte_forma`).
+.tablero_corte_agrupar <- function(corte) {
+  vars <- vapply(corte, `[[`, "", "variable")
+  if (!anyDuplicated(vars)) return(corte)
+  lapply(unique(vars), function(v) {
+    .tablero_corte_par(v, unique(unlist(lapply(corte[vars == v], .tablero_corte_codigos), use.names = FALSE)))
+  })
+}
+
+# El corte como lista de pares `{variable, codigo}`, uno por opción: la forma en que
+# viaja al cliente (`Resultado.corte`), al paquete y a los nombres de estado.
+.tablero_corte_pares <- function(corte) {
+  unlist(lapply(corte %||% list(), function(p) {
+    lapply(.tablero_corte_codigos(p), function(k) list(variable = p$variable, codigo = k))
+  }), recursive = FALSE) %||% list()
+}
+
+# Mismo filtro: misma variable y las mismas opciones, en cualquier orden.
+.tablero_corte_mismo_par <- function(a, b) {
+  identical(a$variable, b$variable) && setequal(.tablero_corte_codigos(a), .tablero_corte_codigos(b))
+}
+
+#' Exige una opción por filtro con protección estricta
+#'
+#' En modo estricto el tablero oculta cifras de pocos casos. Con dos opciones de un filtro sumadas, la resta
+#' contra el estado de una sola despejaría la cifra oculta de la otra; por eso varias opciones a la vez son del
+#' modo aviso (decisión del hilo de filtros con varias opciones, 2026-12-18).
+#' @keywords internal
+.tablero_corte_exigir_una_en_estricta <- function(fuente, corte, minimo) {
+  if (!.tablero_corte_con_varias(corte) || !.tablero_modo(fuente, minimo)$estricta) return(invisible(TRUE))
+  varias <- Filter(function(p) length(.tablero_corte_codigos(p)) > 1L, corte)
+  .tablero_corte_error(
+    "Con protección estricta cada filtro se elige de a una opción: sumar opciones dejaría despejar por resta las cifras que se ocultan.",
+    variable = varias[[1]]$variable, codigos = as.list(.tablero_corte_codigos(varias[[1]])))
 }
 
 #' Exige que el corte use los cortes que el documento declara (ADR 0151 §7)
@@ -429,13 +489,12 @@
 
 # Valida el corte contra la base: cada variable una columna de respuesta única y
 # cada código una categoría que la variable conoce (instrumento o dato). Nada se
-# ignora.
+# ignora. Las opciones de un filtro quedan en el orden del instrumento.
 .tablero_corte_normalizar <- function(fuente, corte) {
   corte <- .tablero_corte_forma(corte)
   data <- fuente$data
   lapply(corte, function(p) {
     var <- p$variable
-    cod <- p$codigo
     if (!var %in% names(data)) {
       .tablero_corte_error(sprintf("La variable de corte '%s' no está en la base analítica.", var), variable = var)
     }
@@ -446,12 +505,17 @@
     }
     observados <- unique(as.character(data[[var]]))
     entrada <- .freq_orders_entry(fuente$orders_list, var)
-    conocidos <- c(observados, if (!is.null(entrada)) as.character(entrada$names))
-    if (!cod %in% conocidos) {
-      .tablero_corte_error(sprintf("La categoría '%s' no existe en la variable de corte '%s'.", cod, var),
-                           variable = var, codigo = cod)
+    del_instrumento <- if (!is.null(entrada)) as.character(entrada$names) else character(0)
+    conocidos <- c(observados, del_instrumento)
+    cods <- .tablero_corte_codigos(p)
+    for (cod in cods) {
+      if (!cod %in% conocidos) {
+        .tablero_corte_error(sprintf("La categoría '%s' no existe en la variable de corte '%s'.", cod, var),
+                             variable = var, codigo = cod)
+      }
     }
-    p
+    orden <- match(cods, unique(c(del_instrumento, sort(observados))))
+    .tablero_corte_par(var, cods[order(orden)])
   })
 }
 
@@ -461,13 +525,15 @@
 .tablero_filtrar <- function(data, corte) {
   if (!length(corte)) return(data)
   keep <- rep(TRUE, nrow(data))
+  # Pares sueltos de una misma variable son opciones de un filtro: se suman (O).
+  corte <- .tablero_corte_agrupar(corte)
   for (p in corte) {
     if (!p$variable %in% names(data)) {
       .tablero_corte_error(sprintf("La variable de corte '%s' no está en la base de esta tabla.", p$variable),
                            variable = p$variable)
     }
     v <- as.character(data[[p$variable]])
-    keep <- keep & !is.na(v) & v == p$codigo
+    keep <- keep & !is.na(v) & v %in% .tablero_corte_codigos(p)
   }
   out <- data[keep, , drop = FALSE]
   for (nm in names(data)) {
@@ -658,7 +724,7 @@ TABLERO_TOPE_VARIABLES <- 2L
   pisa <- vapply(lector %||% list(), function(p) p$variable %in% vars_f, logical(1))
   for (p in (lector %||% list())[pisa]) {
     fijo <- fijos[[match(p$variable, vars_f)]]
-    if (!identical(fijo$codigo, p$codigo)) {
+    if (!.tablero_corte_mismo_par(fijo, p)) {
       avisos[[length(avisos) + 1L]] <- list(
         codigo = "filtro_fijo_prevalece",
         mensaje = sprintf("Esta cifra tiene un filtro fijo en '%s' y no responde al filtro del lector en esa pregunta.",
@@ -1090,6 +1156,7 @@ TABLERO_TOPE_VARIABLES <- 2L
   consulta <- .tablero_consulta_segmentada(consulta)
   minimo <- .tablero_minimo_normalizar(minimo)
   lector <- .tablero_corte_normalizar(fuente, corte)
+  .tablero_corte_exigir_una_en_estricta(fuente, lector, minimo)
   fijos <- lapply(Filter(Negate(is.null), list(filtro_pagina, consulta$filtro)),
                   function(p) .tablero_corte_normalizar(fuente, list(p))[[1]])
   # Pregunta filtro con su subpregunta (dashboard_tablero_salto.R).

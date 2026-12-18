@@ -200,7 +200,7 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   .tablero_dif_exigir_publicable(x)   # dashboard_tablero_diferencias_grupos.R
   x$lineas <- x$nota %||% list()
   x <- .tablero_dif_elegir(x, .TABLERO_DIF_PUBLICABLE_ARRIBA)
-  if (!is.null(x$corte)) x$corte <- lapply(x$corte, function(p) list(variable = p$variable, codigo = p$codigo))
+  if (!is.null(x$corte)) x$corte <- lapply(x$corte, function(p) .tablero_corte_par(p$variable, .tablero_corte_codigos(p)))
   if (!is.null(x$total)) x$total <- .tablero_dif_elegir(x$total, .TABLERO_DIF_PUBLICABLE_TOTAL)
   if (!is.null(x$grupos)) x$grupos <- lapply(x$grupos, .tablero_dif_elegir, claves = .TABLERO_DIF_PUBLICABLE_GRUPO)
   if (!is.null(x$partes)) x$partes <- lapply(x$partes, .tablero_dif_publicable)

@@ -63,7 +63,8 @@
                                                                                     documento$cortes))
     })
     out <- list(estado = .tablero_paquete_nombre_estado(corte),
-                corte = lapply(corte, function(p) list(variable = p$variable, codigo = p$codigo)),
+                # Un par por opción: un filtro con varias opciones son varios pares de su variable.
+                corte = .tablero_corte_pares(corte),
                 casos = por_base[[1]]$casos)
     if (length(por_base) > 1L) out$casos_por_base <- por_base
     out
