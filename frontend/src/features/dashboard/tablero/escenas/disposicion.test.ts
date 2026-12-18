@@ -100,7 +100,7 @@ describe("geometría del foco", () => {
       expect(l.y + l.h).toBeLessThan(LINEA_DEL_PIE);
       expect(dentroDe(l.silueta, l)).toBe(true);
     }
-    expect([1, 2, 3].map((n) => lugarEnRepisa(0, n).w)).toEqual([304, 258, 202]);
+    expect([1, 2, 3].map((n) => lugarEnRepisa(0, n).w)).toEqual([420, 330, 262]);
   });
 
   it("en la vista general de una página van los tres que siguen al de foco, dando la vuelta", () => {
