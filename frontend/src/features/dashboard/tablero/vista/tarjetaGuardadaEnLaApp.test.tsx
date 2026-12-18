@@ -110,7 +110,7 @@ const pulsar = async (el: HTMLElement | null | undefined) => {
   await act(async () => el.click());
   await asentar();
 };
-const fuera = () => [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].some((b) => b.textContent === "Volver al guion");
+const fuera = () => [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].some((b) => b.textContent === "Volver a la escena");
 const cuenta = () => document.querySelector(".tb-pres-cuenta")?.textContent;
 const guardarEscena = async () => pulsar(boton("Guardar como escena"));
 const ultimoPaso = (i: number): Escena => {
@@ -226,7 +226,7 @@ describe("la tarjeta guardada en Presentar", () => {
     expect(tarjeta()?.textContent).toContain("Grupo de E_sex");
     expect(ficha("Sexo")?.getAttribute("aria-pressed")).toBe("true");
     const antes = pedidos.length;
-    await pulsar(boton("Volver al guion"));
+    await pulsar(boton("Volver a la escena"));
     expect(fuera()).toBe(false);
     expect(tarjeta()?.textContent).toContain("Grupo de E_niv");
     expect(pedidos.length).toBe(antes);
