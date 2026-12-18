@@ -477,6 +477,66 @@
   margin-bottom: var(--pulso-space-5);
 }
 
+/* Con la barra de filtros a la vista (siempre bajo las pestañas, con cada opción elegida y "Quitar filtros"), las fichas
+   de los filtros activos en la cabecera repetían lo mismo y empujaban las pestañas hacia abajo. */
+.tb-env-cab:has(~ .tb-filtros) .tb-env-fichas {
+  display: none;
+}
+
+/* --- Panel de la cabecera (formato de la casa) ------------------------------------ */
+
+/* Con el formato de la casa (tarjetas blancas sobre gris), cabecera, pestañas y barra de filtros forman un solo panel
+   blanco arriba de la página, con la sangría del título de una tarjeta (16 px): el lector ve primero de qué trata el
+   tablero y con qué lo está mirando, y las tarjetas debajo. Antes esas tres franjas iban sueltas sobre el gris y la
+   página se leía como piezas sin centro. Cada pieza pone su tramo del fondo (no hay envoltorio común: las monta quien
+   arma la página); la última cierra el panel con el radio de abajo y la sombra, que solo cae hacia abajo para que no
+   oscurezca la unión con la pieza de arriba. Los demás formatos dibujan su propia cabecera (`formatos.css`). */
+.tb-env-cab:not([data-tb-formato] *) {
+  padding: var(--pulso-space-5) var(--pulso-space-4) 0;
+  border-radius: var(--tb-radio, 18px) var(--tb-radio, 18px) 0 0;
+  background: var(--pulso-surface);
+}
+
+.tb-env-cab:not([data-tb-formato] *) + .tb-env-nav {
+  margin-top: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-4) 0;
+  border-bottom: 0;
+  background: var(--pulso-surface);
+  /* La línea de las pestañas, dentro de la sangría del panel. */
+  background-image: linear-gradient(var(--pulso-border), var(--pulso-border));
+  background-position: var(--pulso-space-4) 100%;
+  background-size: calc(100% - 2 * var(--pulso-space-4)) 1px;
+  background-repeat: no-repeat;
+}
+
+.tb-env-cab:not([data-tb-formato] *) ~ .tb-filtros {
+  padding-inline: var(--pulso-space-4);
+  border-bottom: 0;
+  background: var(--pulso-surface);
+}
+
+/* La pieza que cierra el panel. */
+.tb-env-cab:not([data-tb-formato] *):not(:has(+ :is(.tb-env-nav, .tb-filtros))),
+.tb-env-cab:not([data-tb-formato] *) + .tb-env-nav:not(:has(+ .tb-filtros)),
+.tb-env-cab:not([data-tb-formato] *) ~ .tb-filtros {
+  padding-bottom: var(--pulso-space-3);
+  border-radius: 0 0 var(--tb-radio, 18px) var(--tb-radio, 18px);
+  box-shadow: 0 12px 20px -14px color-mix(in srgb, var(--pulso-text) 28%, transparent);
+}
+
+.tb-env-cab:not([data-tb-formato] *):not(:has(+ :is(.tb-env-nav, .tb-filtros))) {
+  border-radius: var(--tb-radio, 18px);
+  margin-bottom: var(--pulso-space-5);
+}
+
+.tb-env-cab:not([data-tb-formato] *) + .tb-env-nav:not(:has(+ .tb-filtros)) {
+  margin-bottom: var(--pulso-space-5);
+}
+
+.tb-env-cab:not([data-tb-formato] *) ~ .tb-filtros {
+  padding-top: var(--pulso-space-3);
+}
+
 /* --- Entrada a los recorridos --------------------------------------------------- */
 
 .tb-env-recorridos {
