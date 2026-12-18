@@ -156,20 +156,28 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
 }
 
 /* --- Tarjeta de una pregunta ------------------------------------------------------ */
 
-/* Sin recuadro propio: la biblioteca ya es su marco. El cuerpo (tipo y marcas, enunciado y distribución) a la
-   izquierda y el asa a la derecha, centrada en el alto. Al pasar el puntero cambia el fondo, sin sombra ni salto;
-   el fondo sobresale del texto para que el texto quede alineado con la cabecera de la sección. */
+/* Cada pregunta en su tarjeta: borde fino, fondo de superficie y radio de tarjeta, para distinguirlas una de otra
+   en listas largas. Al pasar el puntero el borde toma el acento del módulo, sin sombra ni salto. */
 .tablero-bib-pregunta.pulso-tarjeta-accionable {
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
-  margin-inline: calc(-1 * var(--pulso-space-2));
-  padding: 6px var(--pulso-space-2) var(--pulso-space-2);
+  padding: 8px 10px 10px 12px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+@media (hover: hover) {
+  .tablero-bib-pregunta.pulso-tarjeta-accionable:not(.is-deshabilitada):has(.pulso-tarjeta-accionable__principal:hover) {
+    border-color: var(--module-accent-border, var(--pulso-primary-border));
+    background-color: var(--pulso-surface);
+  }
 }
 
 .tablero-bib-pregunta-cuerpo {
