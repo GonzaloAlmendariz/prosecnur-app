@@ -91,9 +91,9 @@ describe("galería de formatos", () => {
     pintar({ modo: "oscuro" });
     expect(host.textContent).toContain("Consejo de prueba.");
     act(() => { radio("Informe institucional").click(); });
-    expect(radio("Acreditación").getAttribute("aria-checked")).toBe("true");
-    act(() => { radio("Tierra").click(); });
-    expect(useTableroStore.getState().documento?.tema).toMatchObject({ formato: "informe", paleta: "tierra" });
+    expect(radio("Informe Pulso").getAttribute("aria-checked")).toBe("true");
+    act(() => { radio("Sepia").click(); });
+    expect(useTableroStore.getState().documento?.tema).toMatchObject({ formato: "informe", paleta: "sepia" });
   });
 
   it("Esc vuelve al inspector y deja dicho que el foco regresa al botón", () => {

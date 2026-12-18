@@ -12,18 +12,18 @@ describe("catálogo de apariencia en el editor", () => {
   it("sin paleta elegida, la vigente es la del formato", () => {
     const t = conFormato({}, "informe");
     expect(formatoVigente(t).id).toBe("informe");
-    expect(paletaVigente(t).id).toBe("acredita");
+    expect(paletaVigente(t).id).toBe("informe");
     expect(paletaSigueAlFormato(t)).toBe(true);
   });
 
   it("elegir la paleta que trae el formato no la fija; otra sí", () => {
     const t = conFormato({}, "informe");
-    expect(conPaleta(t, "acredita")).toEqual({ formato: "informe" });
-    const otra = conPaleta(t, "tierra");
-    expect(otra).toEqual({ formato: "informe", paleta: "tierra" });
+    expect(conPaleta(t, "informe")).toEqual({ formato: "informe" });
+    const otra = conPaleta(t, "sepia");
+    expect(otra).toEqual({ formato: "informe", paleta: "sepia" });
     expect(paletaSigueAlFormato(otra)).toBe(false);
     // Volver a la del formato borra la elección y un formato nuevo trae la suya.
-    expect(paletaVigente(conFormato(conPaleta(otra, "acredita"), "ejecutivo")).id).toBe("oceano");
+    expect(paletaVigente(conFormato(conPaleta(otra, "informe"), "ejecutivo")).id).toBe("azul");
   });
 
   it("un id desconocido se lee como la casa", () => {
