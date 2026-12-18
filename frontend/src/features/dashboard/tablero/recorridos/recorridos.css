@@ -70,15 +70,17 @@
   gap: 4px;
   min-width: 0;
   padding: 6px 6px var(--pulso-space-2);
-  border: 1px solid var(--pulso-border);
+  border: 0;
+  /* Anillo y no borde, como las opciones del armado (`.tablero-arm-opcion`): es una opción, no un bloque con marco. */
+  box-shadow: 0 0 0 1px var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   cursor: pointer;
-  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .tablero-rec-formato.is-elegido {
-  border-color: var(--pulso-primary);
+  box-shadow: 0 0 0 1px var(--pulso-primary);
   background: var(--pulso-primary-soft);
 }
 
@@ -89,7 +91,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .tablero-rec-formato:not(.is-elegido):hover {
-    border-color: var(--pulso-border-strong);
+    box-shadow: 0 0 0 1px var(--pulso-border-strong);
     background: var(--pulso-surface-2);
   }
 }
@@ -206,11 +208,13 @@
   gap: 6px;
   min-width: 0;
   padding: 6px;
-  border: 1px solid var(--pulso-border);
+  border: 0;
+  /* Anillo y no borde, como las opciones del armado (`.tablero-arm-opcion`): es una opción, no un bloque con marco. */
+  box-shadow: 0 0 0 1px var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   cursor: pointer;
-  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .tablero-rec-paletas.is-compacta .tablero-rec-paleta {
@@ -219,7 +223,7 @@
 }
 
 .tablero-rec-paleta.is-elegido {
-  border-color: var(--pulso-primary);
+  box-shadow: 0 0 0 1px var(--pulso-primary);
   background: var(--pulso-primary-soft);
 }
 
@@ -230,7 +234,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .tablero-rec-paleta:not(.is-elegido):hover {
-    border-color: var(--pulso-border-strong);
+    box-shadow: 0 0 0 1px var(--pulso-border-strong);
     background: var(--pulso-surface-2);
   }
 }
@@ -314,7 +318,9 @@
   gap: var(--pulso-space-2);
   min-height: 40px;
   padding: 4px var(--pulso-space-3) 4px 4px;
-  border: 1px solid var(--pulso-border);
+  border: 0;
+  /* Anillo y no borde, como las opciones del armado (`.tablero-arm-opcion`): es una opción, no un bloque con marco. */
+  box-shadow: 0 0 0 1px var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   color: var(--pulso-text);
@@ -322,11 +328,11 @@
   font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .tablero-rec-partida-ficha.is-elegido {
-  border-color: var(--pulso-primary);
+  box-shadow: 0 0 0 1px var(--pulso-primary);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
 }
@@ -338,7 +344,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .tablero-rec-partida-ficha:not(.is-elegido):hover {
-    border-color: var(--pulso-border-strong);
+    box-shadow: 0 0 0 1px var(--pulso-border-strong);
     background: var(--pulso-surface-2);
   }
 }
@@ -652,7 +658,9 @@
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-2);
   border-radius: var(--pulso-radius);
-  border: 1px solid var(--pulso-border);
+  border: 0;
+  /* Anillo y no borde, como las opciones del armado (`.tablero-arm-opcion`): es una opción, no un bloque con marco. */
+  box-shadow: 0 0 0 1px var(--pulso-border);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
@@ -660,7 +668,7 @@
 }
 
 .tablero-rec-sugerencias li[data-gravedad="aviso"] {
-  border-color: transparent;
+  box-shadow: none;
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
 }
