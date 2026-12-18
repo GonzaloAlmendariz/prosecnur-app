@@ -4471,7 +4471,7 @@ reporte_ppt_plan <- function(
         if (hide_single_word_label) {
           label_v <- ""
         } else {
-          label_v <- .word_publico_barra_rotulo(el, ctx_v$source) %||% labels_by_v[[v]] %||% .title_of_var(v)
+          label_v <- .rotulo_fila_sin_nombre_interno(.word_publico_barra_rotulo(el, ctx_v$source) %||% labels_by_v[[v]] %||% .title_of_var(v), ctx_v$source)
           if (isTRUE(duplicated_labels[match(v, names(labels_by_v))])) {
             label_v <- .pretty_source_label(ctx_v$source)
           }
