@@ -85,11 +85,14 @@ describe("maquetas de lámina", () => {
     expect(lam().dataset.tbTema).toBeUndefined();
   });
 
-  it("la portada lleva el nombre del recorrido, los casos del estudio y el ámbito, sin pie", () => {
+  it("la portada lleva el nombre del recorrido, quién la elaboró y la fecha, sin casos ni pie", () => {
     pintar(pasos[MAQUETAS.indexOf("portada")]);
     expect(host.textContent).toContain("Resumen ejecutivo");
-    expect(host.querySelector(".tb-lam-portada-cifra")?.textContent).toBe("1,283casos");
-    expect(host.textContent).toContain("6 distritos");
+    expect(host.textContent).toContain("Elaborado por");
+    expect(host.textContent).toContain("PULSO PUCP");
+    // Los casos y el ámbito van en la ficha técnica y al pie de los gráficos (Gonzalo, 2026-12-18).
+    expect(host.textContent).not.toContain("1,283");
+    expect(host.textContent).not.toContain("6 distritos");
     expect(host.querySelector(".tb-lam-pie")).toBeNull();
   });
 

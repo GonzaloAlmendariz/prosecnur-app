@@ -61,7 +61,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   "aspecto", "interaccion", "animacion",
   # documento ampliado (dashboard_tablero_modelo_capas.R)
   "logos", "alt", "paletas", "rotulos", "formas", "agrupaciones", "territorio", "nivel",
-  "ambitos", "ubigeo", "filtro", "items", "comparar_total", "vistas", "recorridos", "estilo", "paleta", "patron",
+  "ambitos", "ubigeo", "filtro", "items", "comparar_total", "vistas", "recorridos", "estilo", "paleta", "elaborado_por", "por_encargo_de", "patron",
   "logo", "estudio", "fecha", "numero", "margen", "pasos", "item", "comparar", "titular", "apoyo", "puntos",
   "alinear", "ancla", "ancla_fin", "lado", "dx", "dy", "tramo", "imagen", "division", "saltar_sin_cifra",
   # escenas de los recorridos (dashboard_tablero_escenas.R). La nota del expositor no viaja y

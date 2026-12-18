@@ -211,7 +211,7 @@ const FICHA_CARGA: CargaDeBloque = { estado: "listo", resultado: FICHA };
 export function fuenteDelArnes(estilo: Recorrido["estilo"] = "editorial", paleta?: Recorrido["paleta"], forma?: Recorrido["forma"]): FuenteDeEscenas {
   return {
     tablero: TABLERO_DEL_ARNES,
-    recorrido: { ...RECORRIDO_DEL_ARNES, estilo, ...(paleta ? { paleta } : {}), ...(forma ? { forma } : {}) },
+    recorrido: { ...RECORRIDO_DEL_ARNES, por_encargo_de: "la Municipalidad de prueba", estilo, ...(paleta ? { paleta } : {}), ...(forma ? { forma } : {}) },
     estudio: { casos: 1283, ambito: "6 distritos", periodo: "Del 3 de marzo al 20 de abril de 2026" },
     ficha: FICHA_CARGA,
     useCargas: useCargasDelArnes,

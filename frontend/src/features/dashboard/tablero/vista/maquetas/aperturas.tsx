@@ -7,22 +7,35 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { formatoEntero } from "../../modelo/formato";
 import { seccionesDelRecorrido, type FormaRecorrido } from "../../modelo/formasDeRecorrido";
 import { dosCifras, numeroDeSeparador, titularesDeLaSeccion } from "../../modelo/maquetas";
 import { Apoyo, Marca, Pie, RanuraDeFicha, titularDibujado, type MaquetaProps } from "./comun";
 
 type Dato = [string, string];
 
-/** Ceja y datos de la portada, los mismos en todas las formas. */
-function piezasDePortada(p: MaquetaProps) {
+/** "Elaborado por" cuando el recorrido no dice otro: el de la portada del Word del motor. */
+export const ELABORADO_POR_DE_PARTIDA = "PULSO PUCP";
+
+const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"];
+
+/** La fecha de la portada como la escriben los informes de Pulso: "Diciembre, 2026". */
+export function fechaDePortada(d: Date = new Date()): string {
+  return `${MESES[d.getMonth()]}, ${d.getFullYear()}`;
+}
+
+/**
+ * Lo que dice toda portada (pedido de Gonzalo del 2026-12-18): el titular, quién la elaboró, por encargo de quién, la
+ * fecha y los logos. Los casos, el ámbito y el campo van en la ficha técnica y al pie de los gráficos, no aquí.
+ */
+export function piezasDePortada(p: MaquetaProps) {
   const titular = titularDibujado(p.paso, p.tablero, p.recorrido);
   const nombre = p.recorrido.nombre.trim();
   const ceja = nombre && nombre !== titular.trim() ? nombre : "";
-  const datos: Dato[] = [];
-  if (p.estudio.periodo) datos.push(["Trabajo de campo", p.estudio.periodo]);
-  if (p.estudio.ambito) datos.push(["Ámbito", p.estudio.ambito]);
-  return { titular, ceja, datos, casos: p.estudio.casos };
+  const por = p.recorrido.elaborado_por?.trim() || ELABORADO_POR_DE_PARTIDA;
+  const para = p.recorrido.por_encargo_de?.trim() || "";
+  const creditos: Dato[] = [["Elaborado por", por]];
+  if (para) creditos.push(["Por encargo de", para]);
+  return { titular, ceja, creditos, por, para, fecha: fechaDePortada() };
 }
 
 function Datos({ datos, clase = "" }: { datos: readonly Dato[]; clase?: string }) {
@@ -43,6 +56,12 @@ function Datos({ datos, clase = "" }: { datos: readonly Dato[]; clase?: string }
  * Los logos del estudio en la portada y el cierre de una forma: todos los de la identidad, en su lugar reservado. Sin
  * imagen, el escenario del editor muestra el lugar; al presentar no queda hueco. Con el patrón "ninguno", nada.
  */
+/** Si la portada o el cierre dibujan algo en el lugar de los logos: imágenes o, en el editor, el lugar vacío. */
+export function hayLogosDeApertura(p: MaquetaProps): boolean {
+  if (p.recorrido.patron.logo === "ninguno") return false;
+  return p.modo === "escenario" || p.tablero.identidad.logos.some((l) => p.imagenes?.[l.id]);
+}
+
 export function LogosDeApertura({ p, clase = "" }: { p: MaquetaProps; clase?: string }) {
   if (p.recorrido.patron.logo === "ninguno") return null;
   const logos = p.tablero.identidad.logos.map((l) => ({ ...l, src: p.imagenes?.[l.id] })).filter((l) => l.src);
@@ -79,7 +98,7 @@ function Indice({ p, actual, clase }: { p: MaquetaProps; actual?: string; clase:
 // --- Portada ------------------------------------------------------------------------------
 
 export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<FormaRecorrido, "clasica"> }) {
-  const { titular, ceja, datos, casos } = piezasDePortada(p);
+  const { titular, ceja, creditos, por, para, fecha } = piezasDePortada(p);
   const logos = <LogosDeApertura p={p} />;
   const cabeza = (
     <>
@@ -88,25 +107,24 @@ export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<
       <Apoyo texto={p.paso.apoyo} clase="is-portada" parte={1} />
     </>
   );
-  const conCasos: Dato[] = casos !== null ? [["Casos", formatoEntero(casos)], ...datos] : datos;
+  const fechaDibujada = <span className="tb-lam-ap-fecha" data-parte="1">{fecha}</span>;
 
   if (forma === "institucional") {
-    const lugar: Dato[] = [];
-    if (p.estudio.ambito) lugar.push(["Ámbito", p.estudio.ambito]);
-    if (casos !== null) lugar.push(["Casos", formatoEntero(casos)]);
+    // La portada de los informes finales de Pulso PUCP: logos grandes en las esquinas de arriba, titular en
+    // mayúsculas al centro, un filete debajo, la bajada en negrita, "Por encargo de" y la fecha a la derecha.
     return (
       <div className="tb-lam-ap is-portada" data-forma-de="institucional">
         <div className="tb-lam-ap-franja">{logos}</div>
         <div className="tb-lam-ap-txt">
-          {ceja ? <span className="tb-lam-ceja" data-parte="1">{ceja}</span> : null}
-          <Marca />
           {titular ? <h2 className="tb-lam-titular is-portada" data-parte="1">{titular}</h2> : null}
+          <span className="tb-lam-ap-filete" aria-hidden="true" />
           <Apoyo texto={p.paso.apoyo} clase="is-portada" parte={1} />
+          <span className="tb-lam-ap-encargo" data-parte="1">
+            {para ? <span>Por encargo de {para}</span> : null}
+            <span>Elaborado por {por}</span>
+          </span>
         </div>
-        <div className="tb-lam-ap-pie" data-parte="1">
-          <Datos datos={lugar} clase="is-fila" />
-          {p.estudio.periodo ? <span className="tb-lam-ap-fecha">{p.estudio.periodo}</span> : null}
-        </div>
+        {fechaDibujada}
       </div>
     );
   }
@@ -116,26 +134,23 @@ export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<
         {logos}
         <Marca />
         {cabeza}
-        <Datos datos={conCasos} clase="is-fila" />
+        <Datos datos={creditos} clase="is-fila" />
+        {fechaDibujada}
       </div>
     );
   }
   if (forma === "bloque") {
+    // El panel de color lleva los logos en blanco; el texto, el titular y los créditos.
     return (
       <div className="tb-lam-ap is-portada" data-forma-de="bloque">
         <div className="tb-lam-ap-panel" data-parte="1">
           <Marca />
-          {casos !== null ? (
-            <span className="tb-lam-ap-cifra">
-              <b>{formatoEntero(casos)}</b>
-              <span>{casos === 1 ? "caso" : "casos"}</span>
-            </span>
-          ) : null}
+          <LogosDeApertura p={p} clase="is-panel" />
         </div>
         <div className="tb-lam-ap-txt">
-          {logos}
           {cabeza}
-          <Datos datos={datos} />
+          <Datos datos={creditos} />
+          {fechaDibujada}
         </div>
       </div>
     );
@@ -148,7 +163,8 @@ export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<
           {logos}
           <Marca />
           {cabeza}
-          <Datos datos={conCasos} />
+          <Datos datos={creditos} />
+          {fechaDibujada}
         </div>
         {hay ? (
           <div className="tb-lam-ap-lado">
@@ -160,7 +176,8 @@ export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<
     );
   }
   if (forma === "cifras") {
-    const casillas: Dato[] = casos !== null ? [[casos === 1 ? "Caso" : "Casos", formatoEntero(casos)], ...datos] : datos;
+    // Casillas: quién la elaboró, para quién y cuándo, cada uno con su filete.
+    const casillas: Dato[] = [...creditos, ["Fecha", fecha]];
     return (
       <div className="tb-lam-ap is-portada" data-forma-de="cifras">
         <div className="tb-lam-ap-txt">
@@ -168,16 +185,14 @@ export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<
           <Marca />
           {cabeza}
         </div>
-        {casillas.length ? (
-          <dl className="tb-lam-casillas" data-parte="2">
-            {casillas.map(([k, v]) => (
-              <div key={k}>
-                <dd>{v}</dd>
-                <dt>{k}</dt>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+        <dl className="tb-lam-casillas" data-parte="2">
+          {casillas.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     );
   }
@@ -191,7 +206,7 @@ export function PortadaConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<
       <div className="tb-lam-ap-txt">
         {titular ? <h2 className="tb-lam-titular is-portada" data-parte="1">{titular}</h2> : null}
         <Apoyo texto={p.paso.apoyo} clase="is-portada" parte={1} />
-        <Datos datos={conCasos} clase="is-fila" />
+        <Datos datos={[...creditos, ["Fecha", fecha]]} clase="is-fila" />
       </div>
     </div>
   );
@@ -215,12 +230,15 @@ export function SeparadorConForma({ p, forma }: { p: MaquetaProps; forma: Exclud
 
   let cuerpo;
   if (forma === "institucional") {
-    // El separador del PPT estándar: rótulo en mayúsculas, filete corto, titular y bajada; sin lista.
+    // El separador de los informes finales: el número grande en el secundario, una raya vertical y el titular en
+    // mayúsculas, entre dos líneas de puntos.
     cuerpo = (
       <div className="tb-lam-ap-txt">
-        <span className="tb-lam-ceja" data-parte="1">{n ? `Sección ${n}` : "Sección"}</span>
-        <Marca />
-        {tit}
+        <span className="tb-lam-ceja tb-lam-solo-lector" data-parte="1">{n ? `Sección ${n} de ${de}` : "Sección"}</span>
+        <div className="tb-lam-ap-sep-fila" data-parte="1">
+          {n ? <span className="tb-lam-ap-num" aria-hidden="true">{n}</span> : null}
+          {tit}
+        </div>
         {apoyo}
       </div>
     );
@@ -298,7 +316,6 @@ export function SeparadorConForma({ p, forma }: { p: MaquetaProps; forma: Exclud
 // --- Cierre -------------------------------------------------------------------------------
 
 export function CierreConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<FormaRecorrido, "clasica"> }) {
-  const casos = p.estudio.casos;
   // En la institucional los logos cierran al pie, como la contraportada del PPT; en la de bloque, fuera del panel de color.
   const logosAlPie = forma === "institucional" || forma === "bloque";
   return (
@@ -310,12 +327,6 @@ export function CierreConForma({ p, forma }: { p: MaquetaProps; forma: Exclude<F
           <Apoyo texto={p.paso.apoyo} parte={1} />
           {forma === "indice" ? <Indice p={p} clase="is-cierre" /> : null}
           {logosAlPie ? null : <LogosDeApertura p={p} clase="is-cierre" />}
-          {forma === "cifras" && casos !== null ? (
-            <span className="tb-lam-ap-cifra">
-              <b>{formatoEntero(casos)}</b>
-              <span>{casos === 1 ? "caso" : "casos"}</span>
-            </span>
-          ) : null}
         </div>
         <RanuraDeFicha p={p} clase="is-ficha" />
         {logosAlPie ? <LogosDeApertura p={p} clase="is-contraportada" /> : null}

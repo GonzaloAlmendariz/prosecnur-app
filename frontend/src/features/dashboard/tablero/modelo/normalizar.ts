@@ -262,6 +262,12 @@ function esControl(caracter: string): boolean {
 }
 
 /** Texto libre como `.tablero_texto`: sin caracteres de control, sin espacios en los bordes y con tope. */
+function creditosDelRecorrido(r: Record<string, unknown>): { elaborado_por?: string; por_encargo_de?: string } {
+  const por = textoLibre(r.elaborado_por, 160).trim();
+  const para = textoLibre(r.por_encargo_de, 160).trim();
+  return { ...(por ? { elaborado_por: por } : {}), ...(para ? { por_encargo_de: para } : {}) };
+}
+
 function textoLibre(x: unknown, max: number): string {
   const v = desenvolver(x);
   if (v === undefined || v === null || esNulo(v)) return "";
@@ -471,7 +477,7 @@ const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
 const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos", "zonas"] as const;
 const CLAVES_AMBITO = ["codigo", "ubigeo"] as const;
 const CLAVES_VISTA = ["id", "nombre", "pagina", "filtro"] as const;
-const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "paleta", "forma", "patron", "publicar", "graficos", "pasos"] as const;
+const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "paleta", "forma", "elaborado_por", "por_encargo_de", "patron", "publicar", "graficos", "pasos"] as const;
 const CLAVES_PATRON = ["logo", "estudio", "fecha", "numero", "margen"] as const;
 const CLAVES_ANOTACION = ["id", "tipo", "ancla", "ancla_fin", "lado", "nota", "dx", "dy"] as const;
 const CLAVES_PASO = [
@@ -1528,6 +1534,8 @@ function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes, 
       // La de partida no se escribe (como `animacion_comparar`): un documento viejo y uno nuevo sin paleta son iguales.
       ...(paleta === PALETA_DE_PARTIDA ? {} : { paleta }),
       ...(forma === FORMA_DE_PARTIDA ? {} : { forma }),
+      // Los créditos de la portada: vacíos no se escriben.
+      ...creditosDelRecorrido(r),
       patron: normPatron(r.patron),
       publicar: logico(r.publicar, true),
       graficos,

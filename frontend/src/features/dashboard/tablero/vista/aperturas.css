@@ -580,18 +580,41 @@
   grid-row: 1 / -1;
 }
 
-/* --- Institucional (el PPT estándar de Pulso) -------------------------------------------- */
+/* --- Institucional (los informes finales de Pulso PUCP) --------------------------------- */
 
-.tb-lam-ap.is-portada[data-forma-de="institucional"] {
-  justify-content: space-between;
-  padding: calc(40 * var(--lam-u)) calc(80 * var(--lam-u)) calc(48 * var(--lam-u));
+/* Papel gris claro en todas sus láminas claras, y la portada, el separador y el cierre nunca a sangre: el principal
+   queda para la tinta, la raya del titular y los números. */
+.tb-lam.tb-lam[data-forma="institucional"]:not([data-tb-tema="oscuro"]) {
+  --lam-fondo: var(--pulso-tablero-fondo);
+}
+.tb-lam.tb-lam[data-forma="institucional"]:not([data-tb-tema="oscuro"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) {
+  --lam-tinta: color-mix(in oklab, var(--lam-p1) 70%, var(--pulso-tablero-texto));
+  --lam-suave: color-mix(in oklab, var(--lam-p1) 40%, var(--pulso-tablero-texto-suave));
+  --lam-tenue: var(--pulso-tablero-texto-tenue);
+  --lam-acento: var(--lam-p1);
+  --lam-linea: var(--pulso-tablero-borde);
+}
+.tb-lam.tb-lam[data-forma="institucional"]:not([data-tb-tema="oscuro"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos, .tb-lam-logo) img {
+  filter: none;
 }
 
-/* Los logos en la franja de arriba: el primero a la izquierda y los demás a la derecha, sobre un filete. */
+.tb-lam-solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tb-lam-ap.is-portada[data-forma-de="institucional"] {
+  padding: calc(48 * var(--lam-u)) calc(64 * var(--lam-u)) calc(56 * var(--lam-u));
+}
+
+/* Los logos en las esquinas de arriba, grandes: el primero a la izquierda y los demás a la derecha. */
 .tb-lam-ap[data-forma-de="institucional"] > .tb-lam-ap-franja {
-  min-height: calc(64 * var(--lam-u));
-  border-bottom-width: 1px;
-  border-bottom-color: var(--lam-linea);
+  padding: 0;
+  border: 0;
 }
 
 .tb-lam-ap[data-forma-de="institucional"] .tb-lam-logos {
@@ -599,56 +622,133 @@
   justify-content: space-between;
 }
 
-.tb-lam-ap[data-forma-de="institucional"] .tb-lam-ceja {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--lam-acento);
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-logos img {
+  max-height: calc(80 * var(--lam-u));
+  max-width: calc(280 * var(--lam-u));
 }
 
-.tb-lam-ap[data-forma-de="institucional"] .tb-lam-marca {
-  width: calc(64 * var(--lam-u));
-  height: calc(4 * var(--lam-u));
-  border-radius: 0;
+.tb-lam-ap.is-portada[data-forma-de="institucional"] > .tb-lam-ap-txt {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: calc(14 * var(--lam-u));
+  padding-inline: calc(48 * var(--lam-u));
+  text-align: center;
 }
 
 .tb-lam .tb-lam-ap[data-forma-de="institucional"] .tb-lam-titular.is-portada {
-  max-width: 22ch;
-  font-size: calc(56 * var(--lam-u));
+  max-width: 44ch;
+  font-size: calc(34 * var(--lam-u));
+  line-height: 1.25;
+  font-weight: var(--pulso-weight-heavy);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  color: var(--lam-tinta);
 }
 
-.tb-lam-ap-pie {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: calc(32 * var(--lam-u));
+.tb-lam-ap-filete {
+  align-self: stretch;
+  border-top: 1px solid var(--lam-p2);
 }
 
-.tb-lam-ap-pie .tb-lam-datos {
-  margin: 0;
-  padding: 0;
-  border: 0;
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-apoyo.is-portada {
+  font-size: calc(22 * var(--lam-u));
+  font-weight: var(--pulso-weight-heavy);
+  color: var(--lam-tinta);
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-ceja {
+  margin-top: calc(40 * var(--lam-u));
+  font-size: calc(19 * var(--lam-u));
+  font-weight: var(--pulso-weight-regular);
+  color: var(--lam-tinta);
 }
 
 .tb-lam-ap-fecha {
-  margin-left: auto;
-  font-size: calc(20 * var(--lam-u));
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--lam-acento);
+  align-self: flex-end;
+  margin-right: calc(120 * var(--lam-u));
+  font-size: calc(19 * var(--lam-u));
+  color: var(--lam-tinta);
 }
 
+/* El separador: número grande en el secundario, raya vertical y titular en mayúsculas, entre dos líneas de puntos. */
 .tb-lam-ap.is-sep[data-forma-de="institucional"] {
   justify-content: center;
-  padding: calc(56 * var(--lam-u)) calc(80 * var(--lam-u)) calc(18 * var(--lam-u));
+  padding: 0 calc(80 * var(--lam-u)) calc(18 * var(--lam-u)) calc(360 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="institucional"]::before,
+.tb-lam-ap.is-sep[data-forma-de="institucional"]::after {
+  content: "";
+  position: absolute;
+  border-top: calc(2 * var(--lam-u)) dotted var(--lam-p2);
+}
+
+.tb-lam-ap.is-sep[data-forma-de="institucional"]::before {
+  top: calc(236 * var(--lam-u));
+  left: calc(360 * var(--lam-u));
+  right: calc(80 * var(--lam-u));
+}
+
+.tb-lam-ap.is-sep[data-forma-de="institucional"]::after {
+  bottom: calc(170 * var(--lam-u));
+  left: calc(560 * var(--lam-u));
+  right: calc(80 * var(--lam-u));
+  border-top-color: var(--lam-tenue);
+}
+
+.tb-lam-ap-sep-fila {
+  display: flex;
+  align-items: center;
+  gap: calc(22 * var(--lam-u));
+}
+
+.tb-lam-ap[data-forma-de="institucional"] .tb-lam-ap-sep-fila .tb-lam-ap-num {
+  padding-right: calc(22 * var(--lam-u));
+  border-right: calc(2 * var(--lam-u)) solid var(--lam-p2);
+  font-size: calc(76 * var(--lam-u));
+  line-height: 1;
+  font-weight: var(--pulso-weight-bold);
+  color: var(--lam-p2);
 }
 
 .tb-lam .tb-lam-ap[data-forma-de="institucional"] .tb-lam-titular.is-sep {
-  max-width: 22ch;
-  font-size: calc(60 * var(--lam-u));
+  max-width: 24ch;
+  padding: 0;
+  font-size: calc(36 * var(--lam-u));
+  line-height: 1.2;
+  font-weight: var(--pulso-weight-heavy);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  color: var(--lam-tinta);
 }
 
 .tb-lam-cierre[data-forma-de="institucional"] {
   grid-template-rows: minmax(0, 1fr) auto;
   padding-bottom: calc(24 * var(--lam-u));
+}
+
+/* Escenas de contenido: la raya vertical del principal junto al titular en mayúsculas en el secundario, como las
+   láminas de gráficos de los informes finales; la base al pie en negrita. */
+.tb-lam.tb-esc[data-forma="institucional"] .tb-esc-titular {
+  padding-left: calc(18 * var(--lam-u));
+  border-left: calc(6 * var(--lam-u)) solid var(--lam-acento);
+  font-weight: var(--pulso-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  color: var(--lam-p2);
+}
+
+.tb-lam.tb-esc[data-forma="institucional"] {
+  --lam-tit-escala: 0.72;
+}
+
+.tb-lam.tb-esc[data-forma="institucional"] .tb-esc-ceja {
+  padding-left: calc(24 * var(--lam-u));
+  font-size: calc(12 * var(--lam-u));
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--lam-suave);
 }
 
 /* Texto institucional: tarjetas con filete, como el cierre con hallazgos del PPT. */
@@ -674,7 +774,79 @@
 /* Sobre un fondo de color u oscuro, los logos van en negativo (en blanco), como la versión de un logo para fondos
    oscuros: una placa blanca cortaba la lámina en franjas. */
 .tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos, .tb-lam-logo) img,
-.tb-lam[data-tb-tema="oscuro"] .tb-lam-logos img,
+.tb-lam[data-tb-tema="oscuro"] :is(.tb-lam-logos, .tb-lam-logo) img,
 .tb-lam .tb-lam-ap-panel .tb-lam-logos img {
+  padding: 0;
+  background: none;
   filter: brightness(0) invert(1);
+}
+
+/* El cierre institucional titula la ficha como una lámina de contenido: raya vertical y mayúsculas en el secundario. */
+.tb-lam .tb-lam-cierre[data-forma-de="institucional"] .tb-lam-titular.is-cierre {
+  padding-left: calc(18 * var(--lam-u));
+  border-left: calc(6 * var(--lam-u)) solid var(--lam-acento);
+  font-size: calc(34 * var(--lam-u));
+  font-weight: var(--pulso-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  color: var(--lam-p2);
+}
+
+.tb-lam-cierre[data-forma-de="institucional"] .tb-lam-marca {
+  display: none;
+}
+
+/* --- Créditos de la portada --------------------------------------------------------------- */
+
+.tb-lam-portada-cifra.is-logos {
+  align-items: center;
+  padding: calc(48 * var(--lam-u));
+}
+
+.tb-lam-logos.is-columna {
+  align-self: center;
+  flex-direction: column;
+  gap: calc(40 * var(--lam-u));
+}
+
+.tb-lam-logos.is-columna img {
+  max-height: calc(96 * var(--lam-u));
+  max-width: calc(300 * var(--lam-u));
+}
+
+.tb-lam-logos.is-panel {
+  align-self: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(28 * var(--lam-u));
+}
+
+.tb-lam-logos.is-panel img {
+  max-height: calc(72 * var(--lam-u));
+  max-width: calc(260 * var(--lam-u));
+}
+
+.tb-lam-ap-encargo {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--lam-u));
+  margin-top: calc(36 * var(--lam-u));
+  font-size: calc(19 * var(--lam-u));
+  color: var(--lam-tinta);
+}
+
+.tb-lam-ap[data-forma-de="centrada"] .tb-lam-ap-fecha,
+.tb-lam-ap[data-forma-de="bloque"] .tb-lam-ap-fecha,
+.tb-lam-ap[data-forma-de="indice"] .tb-lam-ap-fecha {
+  align-self: auto;
+  margin: 0;
+  font-size: calc(17 * var(--lam-u));
+  color: var(--lam-suave);
+}
+
+.tb-lam-casillas div:first-child dd {
+  font-size: calc(28 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: 0;
+  color: var(--lam-tinta);
 }
