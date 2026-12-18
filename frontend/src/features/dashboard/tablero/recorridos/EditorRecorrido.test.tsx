@@ -275,7 +275,7 @@ describe("vista de armado", () => {
     montar();
     act(() => boton("Formato").click());
     expect(host.querySelector('[aria-label="Formato del recorrido"]')).not.toBeNull();
-    expect([...host.querySelectorAll(".tablero-arm-panel .tablero-insp-sec-tit")].map((x) => x.textContent)).toEqual(["Estilo", "Paleta", "Patrón de escena"]);
+    expect([...host.querySelectorAll(".tablero-arm-panel .tablero-insp-sec-tit")].map((x) => x.textContent)).toEqual(["Estilo", "Paleta", "Patrón de escena", "Revisión del guion"]);
     const marco = () => host.querySelector(".tablero-arm-escenario .tb-esc-marco")?.getAttribute("data-estilo") ?? host.querySelector(".tablero-arm-escenario [data-estilo]")?.getAttribute("data-estilo");
     expect(marco()).toBe("editorial");
     const sala = host.querySelector<HTMLInputElement>('.tablero-rec-formato-radio[value="sala"]');

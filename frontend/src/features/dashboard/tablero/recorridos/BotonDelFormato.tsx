@@ -1,12 +1,16 @@
 /**
  * El formato del recorrido en la cabecera del escenario: el estilo guardado (o el que se mira en la galería, con
- * "Vista previa") y el botón que abre el formato en el panel de la derecha (`?panel=formato`).
+ * "Vista previa") y el botón que abre el formato en el panel de la derecha (`?panel=formato`). Junto a él, "Revisión"
+ * con cuántos avisos tiene el guion: abre el mismo panel en la revisión del guion.
  */
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PANEL_FORMATO_RECORRIDO } from "../../../../lib/navegacion/catalogos/dashboard";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
-import { Palette } from "../../../../vendor/lucide-react";
+import { ClipboardCheck, Palette } from "../../../../vendor/lucide-react";
+import { useRecorridosStore } from "../estado/useRecorridosStore";
+import { cuentaDelGuion } from "../modelo/buenasPracticas";
+import { useRevisionDelGuion } from "./revisionDelGuion";
 import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
 import { NOMBRES_DE_PALETA, paletaDe } from "../modelo/paletasDeRecorrido";
 import type { Recorrido } from "../modelo/tipos";
@@ -35,5 +39,29 @@ export function BotonDelFormato({ guardado, previa }: { guardado: Recorrido; pre
         {texto}
       </span>
     </span>
+  );
+}
+
+/** Abre el formato del recorrido con la revisión del guion abierta y a la vista. */
+export function BotonDeRevision() {
+  const formato = usePanelDireccionable(PANEL_FORMATO_RECORRIDO);
+  const avisos = useRevisionDelGuion();
+  const graves = avisos.filter((a) => a.gravedad === "aviso").length;
+  const cuenta = cuentaDelGuion(avisos);
+  const abrir = () => {
+    useRecorridosStore.getState().alternarGrupo("revision", true);
+    if (!formato.abierto) formato.abrir();
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>('.tablero-arm-panel [data-grupo="revision"]')?.scrollIntoView({ block: "start", behavior: "smooth" })));
+  };
+  return (
+    <PulsoButton variant="ghost" size="sm" onClick={abrir} ayuda={cuenta ? `Revisión del guion: ${cuenta}` : "El guion no tiene avisos ni sugerencias"}>
+      <ClipboardCheck size={15} aria-hidden="true" />
+      Revisión
+      {avisos.length ? (
+        <span className={`tablero-arm-revision-cuenta${graves ? " is-aviso" : ""}`} aria-label={cuenta}>
+          {avisos.length}
+        </span>
+      ) : null}
+    </PulsoButton>
   );
 }

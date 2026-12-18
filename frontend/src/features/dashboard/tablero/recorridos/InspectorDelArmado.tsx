@@ -14,13 +14,13 @@ import "../editor/controles/controles.css";
 
 type Vista = "escena" | "recorrido";
 
-export function InspectorDelArmado() {
+export function InspectorDelArmado({ alElegir }: { alElegir: (id: string) => void }) {
   const a = useArmado();
   const formato = usePanelDireccionable(PANEL_FORMATO_RECORRIDO);
   const vista: Vista = formato.abierto ? "recorrido" : "escena";
   const opciones: readonly (readonly [Vista, string])[] = [
     ["escena", `Escena ${a.indice + 1}`],
-    ["recorrido", "Formato"],
+    ["recorrido", "Recorrido"],
   ];
   return (
     <aside className="tablero-arm-panel" aria-label="Panel del armado" {...(formato.abierto ? formato.props : {})}>
@@ -36,7 +36,7 @@ export function InspectorDelArmado() {
           {(o) => <span>{o[1]}</span>}
         </GlidingRadioGroup>
       </div>
-      {vista === "recorrido" ? <PanelDelFormato /> : <PanelDeEscena />}
+      {vista === "recorrido" ? <PanelDelFormato alElegir={alElegir} /> : <PanelDeEscena />}
     </aside>
   );
 }

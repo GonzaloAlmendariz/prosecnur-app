@@ -682,3 +682,34 @@
   gap: var(--pulso-space-2);
   min-width: 0;
 }
+
+/* Revisión del guion en el formato del recorrido (`RevisionDelRecorrido.tsx`): un bloque por escena con avisos. */
+.tablero-rec-revision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-3);
+}
+
+.tablero-rec-revision .tablero-rec-revision-bloque {
+  margin-top: 0;
+}
+
+.tablero-rec-revision-bloque h4.is-actual {
+  color: var(--pulso-primary);
+}
+
+.tablero-rec-revision-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-revision-vacia {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0 0 var(--pulso-space-3);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}

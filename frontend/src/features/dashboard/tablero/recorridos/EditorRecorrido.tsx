@@ -19,7 +19,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { FuenteDeEscenas } from "../escenas/fuente";
 import type { Paso, Recorrido } from "../modelo/tipos";
 import { ProveedorDeArmado } from "./armado";
-import { BotonDelFormato } from "./BotonDelFormato";
+import { BotonDelFormato, BotonDeRevision } from "./BotonDelFormato";
 import { BotonImprimir } from "./BotonImprimir";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EscenarioDeArmado } from "./EscenarioDeArmado";
@@ -102,7 +102,10 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
             aria-labelledby={p.conPestanas ? idDePestanaDeRecorrido(recorrido.id) : undefined}
           >
             <header className="tablero-arm-cab">
-              <BotonDelFormato guardado={p.recorrido} previa={previa} />
+              <span className="tablero-arm-cab-formato">
+                <BotonDelFormato guardado={p.recorrido} previa={previa} />
+                <BotonDeRevision />
+              </span>
               <span className="tablero-arm-cab-acciones">
                 {p.sinHerramientas ? null : <BotonImprimir recorrido={p.recorrido} />}
                 <PresentarElRecorrido numero={recorrido.pasos.indexOf(paso) + 1} alPresentar={p.alPresentar} />
@@ -110,7 +113,7 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
             </header>
             <EscenarioDeArmado alExplorar={p.alExplorar} alElegir={p.alElegir} />
           </div>
-          <InspectorDelArmado />
+          <InspectorDelArmado alElegir={p.alElegir} />
         </div>
       </ProveedorDeArmado>
       </ContextoDePrevia.Provider>

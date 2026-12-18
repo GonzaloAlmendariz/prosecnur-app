@@ -1,23 +1,28 @@
 /**
  * Formato del recorrido, en el panel de la derecha del armado en lugar del de la escena (`InspectorDelArmado`): lo que
  * vale para todas las escenas. Grupos plegables como los de la escena: Estilo (la galería con vista previa en el
- * escenario), Paleta (sus muestras, también con vista previa) y Patrón de escena (logo, pie, numeración y márgenes). Se enlaza con `?panel=formato`.
+ * escenario), Paleta (sus muestras, también con vista previa) y Patrón de escena (logo, pie, numeración y márgenes),
+ * y la Revisión del guion (las buenas prácticas de todo el recorrido, con su escena y su arreglo). Se enlaza con `?panel=formato`.
  */
 
 import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
 import { NOMBRES_DE_PALETA, paletaDe } from "../modelo/paletasDeRecorrido";
-import { LayoutTemplate, Paintbrush, Palette } from "../../../../vendor/lucide-react";
+import { ClipboardCheck, LayoutTemplate, Paintbrush, Palette } from "../../../../vendor/lucide-react";
+import { cuentaDelGuion } from "../modelo/buenasPracticas";
 import { estiloRecorrido, paletaRecorrido } from "./accionesDeRecorridos";
 import { useArmado } from "./armado";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { PatronDeLamina } from "./PatronDeLamina";
+import { useRevisionDelGuion } from "./revisionDelGuion";
+import { RevisionDelRecorrido } from "./RevisionDelRecorrido";
 import { SelectorDeEstilo } from "./SelectorDeEstilo";
 import { SelectorDePaleta } from "./SelectorDePaleta";
 
 const LOGO: Readonly<Record<string, string>> = { arriba: "logo arriba", abajo: "logo abajo", ninguno: "sin logo" };
 
-export function PanelDelFormato() {
+export function PanelDelFormato({ alElegir }: { alElegir: (id: string) => void }) {
   const a = useArmado();
+  const avisos = useRevisionDelGuion();
   // El armado dibuja con la vista previa; el formato muestra y guarda lo que el documento tiene.
   const r = a.tablero.recorridos.find((x) => x.id === a.recorrido.id) ?? a.recorrido;
   const pt = r.patron;
@@ -39,6 +44,9 @@ export function PanelDelFormato() {
         </GrupoDelPanel>
         <GrupoDelPanel grupo="patron" titulo="Patrón de escena" icono={LayoutTemplate} resumen={resumenPatron}>
           <PatronDeLamina recorrido={r} />
+        </GrupoDelPanel>
+        <GrupoDelPanel grupo="revision" titulo="Revisión del guion" icono={ClipboardCheck} resumen={cuentaDelGuion(avisos) || "Sin avisos"}>
+          <RevisionDelRecorrido avisos={avisos} alElegir={alElegir} />
         </GrupoDelPanel>
       </div>
     </div>
