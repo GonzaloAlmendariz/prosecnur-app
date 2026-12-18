@@ -358,6 +358,14 @@ export const PALETAS_RECORRIDO = ["tablero", "informe", "azul", "vino", "verde",
 export type PaletaRecorrido = (typeof PALETAS_RECORRIDO)[number];
 export const PALETA_DE_PARTIDA: PaletaRecorrido = "tablero";
 
+/**
+ * Forma del recorrido: la composición de su portada, sus separadores y su cierre (`vista/maquetas/aperturas.tsx`).
+ * "clasica" es la de partida y el documento no la escribe. `TABLERO_FORMAS_RECORRIDO` en R lleva la misma lista.
+ */
+export const FORMAS_RECORRIDO = ["clasica", "centrada", "bloque", "indice", "cifras", "revista"] as const;
+export type FormaRecorrido = (typeof FORMAS_RECORRIDO)[number];
+export const FORMA_DE_PARTIDA: FormaRecorrido = "clasica";
+
 export const TRANSICIONES = ["transformar", "fundido", "desplazar"] as const;
 export type Transicion = (typeof TRANSICIONES)[number];
 
@@ -553,6 +561,8 @@ export type Recorrido = {
   estilo: EstiloRecorrido;
   /** Paleta de las láminas; ausente vale `PALETA_DE_PARTIDA` y el modelo no la escribe. */
   paleta?: PaletaRecorrido;
+  /** Forma de la portada, los separadores y el cierre; ausente vale `FORMA_DE_PARTIDA` y el modelo no la escribe. */
+  forma?: FormaRecorrido;
   patron: PatronDeLamina;
   /**
    * Si viaja con el tablero publicado (verdadero por defecto). Uno que no viaja sigue en la app para presentarlo;

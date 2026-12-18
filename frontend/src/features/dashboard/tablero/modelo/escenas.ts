@@ -395,6 +395,7 @@ export function tableroParaR(t: Tablero): Omit<Tablero, "recorridos"> & { recorr
       nombre: r.nombre,
       estilo: r.estilo,
       ...(r.paleta ? { paleta: r.paleta } : {}),
+      ...(r.forma ? { forma: r.forma } : {}),
       patron: r.patron,
       publicar: r.publicar,
       graficos: r.graficos,

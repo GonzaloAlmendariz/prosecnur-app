@@ -264,3 +264,16 @@
 .tb-lam[data-estilo="informe"]:is(:not([data-paleta]), [data-paleta="informe"]) :is(.tb-lam-portada-cifra b, .tb-lam-sep-num) {
   color: color-mix(in oklab, var(--lam-p2) 55%, var(--pulso-tablero-superficie));
 }
+
+/* La ficha del cierre a sangre vuelve al papel: sobre el principal, su letra y sus filetes no se leían. */
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"])[data-maqueta="cierre"] .tb-lam-slot.is-ficha {
+  --lam-fondo: var(--pulso-tablero-superficie);
+  --lam-tinta: var(--pulso-tablero-texto);
+  --lam-suave: var(--pulso-tablero-texto-suave);
+  --lam-tenue: var(--pulso-tablero-texto-tenue);
+  --lam-linea: var(--pulso-tablero-borde);
+  color: var(--lam-tinta);
+}
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"])[data-maqueta="cierre"] .tb-lam-slot.is-ficha > .tb-lam-bloque > .tb-bloque {
+  background: var(--pulso-tablero-superficie);
+}

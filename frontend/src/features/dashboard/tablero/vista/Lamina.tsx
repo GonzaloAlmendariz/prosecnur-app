@@ -17,6 +17,7 @@
  */
 
 import { atributoDePaleta, esEstiloOscuro, paletaDe } from "../modelo/paletasDeRecorrido";
+import { atributoDeForma, formaDe } from "../modelo/formasDeRecorrido";
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react";
 import "../bloques/animacion/animacion.css";
 import "../bloques/bloques.css";
@@ -30,6 +31,7 @@ import type { AvisoSinBloque, DatosDelEstudio, MaquetaProps, ModoDeLamina } from
 import { MAQUETAS } from "./maquetas/registro";
 import "./laminas.css";
 import "./estilosDeLamina.css";
+import "./aperturas.css";
 import { useEstiloConTema } from "./temaDeSala";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 import { CapaLibre, libresDeLaEscena } from "../escenas/CapaDePresentacion";
@@ -331,6 +333,7 @@ export function Lamina(props: LaminaProps) {
         data-maqueta={paso.maqueta}
         data-estilo={estilo}
         data-paleta={atributoDePaleta(paletaDe(recorrido))}
+        data-forma={atributoDeForma(formaDe(recorrido))}
         data-margen={recorrido.patron.margen}
         data-alinear={paso.alinear ?? "izquierda"}
         data-tb-tema={oscuro ? "oscuro" : undefined}
