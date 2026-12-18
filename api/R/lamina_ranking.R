@@ -53,17 +53,79 @@
   k >= 1L && k <= 12L && is.finite(.lam_ranking_pt(espec$rotulos))
 }
 
+#' Realce de las primeras opciones del ranking (`realce`, `realce_n` de `graficar_ranking`)
+#'
+#' `ninguno` o `NULL` = sin realce. Las filas van en el orden del ranking, así que las realzadas son las primeras. Todo
+#' realce suma algo a las primeras y deja las demás como están (Gonzalo, 2026-12-18: nada en gris).
+#' @keywords internal
+.lam_ranking_realce <- function(espec) {
+  r <- espec$realce %||% "ninguno"
+  n <- suppressWarnings(as.integer(espec$realce_n %||% 3L)[1])
+  k <- length(espec$rotulos)
+  if (!r %in% setdiff(.RANKING_REALCES, "ninguno") || !is.finite(n) || n < 1L || n >= k) return(list(tipo = "ninguno", n = 0L))
+  list(tipo = r, n = n)
+}
+
+#' Alto de la barra de cada forma del ranking: el contorno del realce la rodea
+#' @keywords internal
+.lam_ranking_alto_barra <- function(espec, geo) {
+  if (identical(espec$forma, "primeros")) return(min(geo$h_barra, 0.34))
+  if (espec$forma %in% c("mapa", "pares")) return(min(geo$fl - 0.08, 0.56))
+  if (identical(espec$forma, "promedio")) return(0.3)
+  max(0.2, min(geo$h_barra, geo$fl - 0.3))
+}
+
+#' Lo que el realce dibuja detrás de las filas (la banda) o encima (filete, llave y contorno)
+#' @keywords internal
+.lam_ranking_realce_dibujo <- function(lz, espec, geo, ys, capa = c("fondo", "encima")) {
+  capa <- match.arg(capa)
+  re <- .lam_ranking_realce(espec)
+  if (identical(re$tipo, "ninguno")) return(invisible(lz))
+  azul <- .std_color("azul")
+  x0 <- geo$x_badge - 0.12; x1 <- geo$x_col + geo$w_col
+  corte <- ys[re$n] + geo$fl / 2
+  if (capa == "fondo" && identical(re$tipo, "banda")) {
+    .lam_forma_borde(lz, x0, ys[1] - geo$fl / 2, x1 - x0, corte - (ys[1] - geo$fl / 2), fill = .std_color("tarjeta_fondo"),
+                     geom = "roundRect", radio = 0.1, nombre = "ranking:realce_banda")
+  }
+  if (capa != "encima") return(invisible(lz))
+  if (identical(re$tipo, "filete")) {
+    .lam_linea(lz, x0, corte, x1, corte, azul, pt = 1, nombre = "ranking:realce_filete", dash = "dash")
+  }
+  if (identical(re$tipo, "llave")) {
+    # Una llave fina a la izquierda de los puestos, del primero al último realzado, con su rótulo arriba.
+    xl <- geo$x_badge - 0.16; ya <- ys[1] - geo$w_badge / 2; yb <- ys[re$n] + geo$w_badge / 2
+    .lam_linea(lz, xl, ya, xl, yb, azul, pt = 1.5, nombre = "ranking:realce_llave")
+    .lam_linea(lz, xl, ya, xl + 0.07, ya, azul, pt = 1.5, nombre = "ranking:realce_llave")
+    .lam_linea(lz, xl, yb, xl + 0.07, yb, azul, pt = 1.5, nombre = "ranking:realce_llave")
+    .lam_txt(lz, sprintf("Los %s primeros", .ranking_numero_en_letras(re$n)), xl, geo$y_cab, 2.4, 0.3, 10, azul, bold = TRUE,
+             nombre = "ranking:realce_rotulo")
+  }
+  if (identical(re$tipo, "contorno")) {
+    hb <- .lam_ranking_alto_barra(espec, geo) + 0.08
+    for (i in seq_len(re$n)) {
+      .lam_forma_borde(lz, geo$x_barra - 0.04, ys[i] - hb / 2, geo$w_barra + 0.08, hb, borde = azul, borde_pt = 1.5,
+                       geom = "roundRect", radio = 0.06, nombre = "ranking:realce_contorno")
+    }
+  }
+  invisible(lz)
+}
+
 #' Puesto, rótulo y cifra de la columna derecha de una fila
 #' @keywords internal
 .lam_ranking_fila <- function(lz, espec, geo, i, yc, pt) {
   azul <- .std_color("azul")
   dest <- isTRUE(espec$destacadas[i])
-  .lam_caja(lz, geo$x_badge, yc - geo$w_badge / 2, geo$w_badge, geo$w_badge,
-            if (dest) .std_color("coral") else .std_color("numero_fondo"), nombre = "ranking:puesto", geom = "ellipse")
+  re <- .lam_ranking_realce(espec)
+  top <- !identical(re$tipo, "ninguno") && i <= re$n
+  lleno <- top && re$tipo %in% c("insignias", "coral")
+  fondo <- if (dest || (top && identical(re$tipo, "coral"))) .std_color("coral") else if (lleno) azul else .std_color("numero_fondo")
+  .lam_caja(lz, geo$x_badge, yc - geo$w_badge / 2, geo$w_badge, geo$w_badge, fondo, nombre = "ranking:puesto", geom = "ellipse")
   .lam_txt(lz, as.character(espec$puestos[i]), geo$x_badge - 0.1, yc - 0.15, geo$w_badge + 0.2, 0.3, 11,
-           if (dest) "#FFFFFF" else azul, bold = TRUE, align = "center", nombre = "ranking:puesto_numero")
-  hl <- .lam_alto_txt(espec$rotulos[i], geo$w_rot, pt, dest)
-  .lam_txt(lz, espec$rotulos[i], geo$x_rot, yc - hl / 2, geo$w_rot, hl, pt, azul, bold = dest, nombre = "ranking:rotulo")
+           if (dest || lleno) "#FFFFFF" else azul, bold = TRUE, align = "center", nombre = "ranking:puesto_numero")
+  negrita <- dest || top
+  hl <- .lam_alto_txt(espec$rotulos[i], geo$w_rot, pt, negrita)
+  .lam_txt(lz, espec$rotulos[i], geo$x_rot, yc - hl / 2, geo$w_rot, hl, pt, azul, bold = negrita, nombre = "ranking:rotulo")
   cif <- espec$columna$cifras[i]
   if (!is.na(cif) && nzchar(cif)) {
     .lam_txt(lz, cif, geo$x_col, yc - 0.18, geo$w_col, 0.36, 16, azul, bold = TRUE, align = "center", nombre = "ranking:columna_cifra")
@@ -84,6 +146,7 @@
   .lam_txt(lz, espec$columna$encabezado, geo$x_col - 0.1, geo$y_cab, geo$w_col + 0.2, 0.3, 10, suave, bold = TRUE,
            align = "center", nombre = "ranking:columna_encabezado")
   ys <- geo$y0 + (seq_len(k) - 0.5) * geo$fl
+  .lam_ranking_realce_dibujo(lz, espec, geo, ys, "fondo")
 
   if (identical(espec$forma, "promedio")) {
     L <- espec$lugares
@@ -120,6 +183,7 @@
         .lam_txt(lz, espec$cifras_promedio[i], xp(v) + 0.1, yc - 0.15, 0.7, 0.3, 12, col, bold = TRUE, nombre = "ranking:cifra")
       }
     }
+    .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
     doc <- .lam_pie(doc, base, folio)
     return(list(doc = por_lamina(doc), partes = 1L))
@@ -138,6 +202,7 @@
                   nombre = "ranking:barra")
       }
     }
+    .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
     doc <- .lam_pie(doc, base, folio)
     return(list(doc = por_lamina(doc), partes = 1L))
@@ -184,6 +249,7 @@
         }
       }
     }
+    .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
     doc <- .lam_pie(doc, base, folio)
     return(list(doc = por_lamina(doc), partes = 1L))
@@ -201,6 +267,7 @@
                       dibujar = as.numeric(espec$anchos[i, ]) >= 0.005, blanca = FALSE, stringsAsFactors = FALSE)
     .lam_barra_apilada(lz, geo$x_barra, yc - hb / 2, geo$w_barra, seg, hb)
   }
+  .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
   .lam_leyenda(lz, .std_geom("leyenda_y"), espec$categorias$rotulo, cols, geo$x_barra + geo$w_barra / 2)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
   doc <- .lam_pie(doc, base, folio)

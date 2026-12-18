@@ -2463,6 +2463,19 @@
            descripcion = "Recorte sólo visual. Vacío = todas; si se recorta, el pie lo dice."),
       list(name = "resaltar", label = "Opciones a destacar", tipo_input = "codigos_list", grupo = "estilo",
            descripcion = "Llevan su puesto en coral y el rótulo en negrita."),
+      list(name = "realce", label = "Realce", tipo_input = "choice", grupo = "estilo", default = "insignias",
+           choices = list(
+             list(value = "insignias", label = "Puesto en azul", hint = "El puesto de las primeras en azul lleno y su rótulo en negrita."),
+             list(value = "coral", label = "Puesto en coral", hint = "El puesto de las primeras en coral y su rótulo en negrita."),
+             list(value = "llave", label = "Llave con su rótulo", hint = "Una llave a la izquierda de las primeras, con su rótulo arriba."),
+             list(value = "contorno", label = "Contorno de la barra", hint = "Un filo azul alrededor de la barra de las primeras."),
+             list(value = "banda", label = "Tarjeta detrás", hint = "Un fondo blanco detrás de las primeras filas."),
+             list(value = "filete", label = "Filete bajo las primeras", hint = "Una línea punteada después de la última realzada."),
+             list(value = "ninguno", label = "Sin realce", hint = "Todas las filas iguales.")
+           ),
+           descripcion = "Marca de las primeras opciones del ranking. Las demás quedan como están."),
+      list(name = "realce_n", label = "Cuántas se realzan", tipo_input = "number", grupo = "estilo", min = 1, max = 10, step = 1, default = 3,
+           descripcion = "De partida, las tres primeras."),
       list(name = "mostrar_sin_ubicar", label = "Mostrar quienes no la ubicaron", tipo_input = "bool", grupo = "estilo", default = TRUE,
            descripcion = "Cuando cada persona ordena sólo algunas opciones, la barra termina con la parte que no ubicó la opción, en gris.")
     ), .args_graf_comunes())

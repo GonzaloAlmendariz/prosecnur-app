@@ -199,3 +199,39 @@ test_that("con una columna por opción la base del pie es la del gráfico y el p
   prio <- Filter(function(v) identical(v$name, "prio"), vars)[[1]]
   expect_true(isTRUE(prio$data_available))
 })
+
+test_that("el realce distingue las primeras opciones sin tocar las demás", {
+  pos <- .ranking_posiciones_de_texto(c("a b c", "a c b", "b a c", "c b a"), .rk_cod, .rk_lab)
+  r <- .ranking_resumen(pos, .rk_lab)
+  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
+  forma <- function(realce, n = 2L, estilo = "distribucion") {
+    e <- attr(graficar_ranking(r, estilo = estilo, realce = realce, realce_n = n), "pulso_espec")
+    o <- .lam_laminas_ranking(doc, e, "Realce", folio = 1)
+    out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
+    xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", length(o$doc))))
+  }
+  cuantas <- function(xml, n) length(xml2::xml_find_all(xml, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)))
+  negritas <- function(xml) xml2::xml_attr(xml2::xml_find_first(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='ranking:rotulo']]"), ".//a:rPr"), "b")
+  # Sin realce, ningún rótulo en negrita y ninguna pieza de realce.
+  x0 <- forma("ninguno")
+  expect_false(any(negritas(x0) %in% "1"))
+  expect_identical(sum(vapply(c("banda", "filete", "llave", "contorno"), function(z) cuantas(x0, paste0("ranking:realce_", z)), 0L)), 0L)
+  # Insignias: las dos primeras en azul lleno con el número blanco; la tercera, como siempre.
+  xi <- forma("insignias")
+  expect_identical(negritas(xi), c("1", "1", "0"))
+  relleno <- xml2::xml_attr(xml2::xml_find_first(xml2::xml_find_all(xi, "//p:sp[p:nvSpPr/p:cNvPr[@name='ranking:puesto']]"), ".//a:srgbClr"), "val")
+  expect_identical(relleno[1:2], rep(sub("#", "", .std_color("azul")), 2)); expect_false(identical(relleno[3], relleno[1]))
+  expect_identical(cuantas(forma("banda"), "ranking:realce_banda"), 1L)
+  expect_identical(cuantas(forma("filete"), "ranking:realce_filete"), 1L)
+  expect_identical(cuantas(forma("contorno"), "ranking:realce_contorno"), 2L)
+  xl <- forma("llave", estilo = "promedio")
+  expect_identical(cuantas(xl, "ranking:realce_llave"), 3L)
+  expect_identical(xml2::xml_text(xml2::xml_find_all(xl, "//p:sp[p:nvSpPr/p:cNvPr[@name='ranking:realce_rotulo']]")), "Los dos primeros")
+  xc <- forma("coral")
+  relleno_c <- xml2::xml_attr(xml2::xml_find_first(xml2::xml_find_all(xc, "//p:sp[p:nvSpPr/p:cNvPr[@name='ranking:puesto']]"), ".//a:srgbClr"), "val")
+  expect_identical(relleno_c[1], sub("#", "", .std_color("coral")))
+  expect_error(graficar_ranking(r, realce = "atenuar"))
+  # Realzar todas no realza nada: no hay "demás".
+  expect_identical(cuantas(forma("filete", n = 3L), "ranking:realce_filete"), 0L)
+  expect_identical(p_ranking("prio", realce = "banda", realce_n = 2)$overrides[c("realce", "realce_n")], list(realce = "banda", realce_n = 2L))
+})

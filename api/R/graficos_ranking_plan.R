@@ -17,6 +17,9 @@
 #' @param cifra_derecha Columna derecha de la barra y el mapa: `auto`, `centro` o `primeros` (ver `graficar_ranking`).
 #' @param top_n Conserva sólo las primeras N opciones del ranking (recorte visual; el pie lo dice).
 #' @param resaltar Opciones que van con el color de énfasis.
+#' @param realce Cómo se distinguen las primeras opciones: `ninguno`, `insignias`, `coral`, `llave`, `contorno`,
+#'   `banda` o `filete` (ver `graficar_ranking`).
+#' @param realce_n Cuántas opciones se realzan (de partida, 3).
 #' @export
 p_ranking <- function(var,
                       estilo = NULL,
@@ -25,6 +28,8 @@ p_ranking <- function(var,
                       cifra_derecha = NULL,
                       top_n = NULL,
                       resaltar = NULL,
+                      realce = NULL,
+                      realce_n = NULL,
                       titulo = NULL,
                       overrides = list(),
                       base = list(),
@@ -37,6 +42,12 @@ p_ranking <- function(var,
   ov <- .ppt_slot_override(overrides, "estilo", estilo, "opcion", opciones = .RANKING_ESTILOS)
   ov <- .ppt_slot_override(ov, "centro", centro, "opcion", opciones = .RANKING_CENTROS)
   ov <- .ppt_slot_override(ov, "cifra_derecha", cifra_derecha, "opcion", opciones = c("auto", "centro", "primeros"))
+  ov <- .ppt_slot_override(ov, "realce", realce, "opcion", opciones = .RANKING_REALCES)
+  if (!is.null(realce_n)) {
+    rn <- suppressWarnings(as.integer(realce_n)[1])
+    if (!is.finite(rn) || rn < 1L) .plan_spec_abort("p_ranking(): `realce_n` debe ser un entero de 1 en adelante.")
+    ov$realce_n <- rn
+  }
   if (!is.null(primeros)) {
     pr <- suppressWarnings(as.integer(primeros)[1])
     if (!is.finite(pr) || pr < 1L) .plan_spec_abort("p_ranking(): `primeros` debe ser un entero de 1 en adelante.")

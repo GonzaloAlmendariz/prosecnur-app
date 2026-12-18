@@ -332,6 +332,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     cuando: (v) => v.estilo === "primeros" || (esLecturaConColumna(v) && v.cifra_derecha === "primeros"),
   },
   cifra_derecha: { rotulo: "Columna de la derecha", soloEn: ["p_ranking"], cuando: (v) => esLecturaConColumna(v) },
+  realce: { rotulo: "Realce", soloEn: ["p_ranking"] },
+  realce_n: { rotulo: "Cuántas se realzan", placeholder: "3", soloEn: ["p_ranking"], cuando: (v) => !!v.realce && v.realce !== "ninguno" },
   mostrar_sin_ubicar: {
     rotulo: "Quienes no la ubicaron", ayuda: "Cuando cada persona ordena sólo algunas opciones, la barra termina en gris con esa parte.",
     soloEn: ["p_ranking"], cuando: (v) => v.estilo !== "promedio" && v.estilo !== "primeros" && v.estilo !== "pares",

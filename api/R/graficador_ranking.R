@@ -24,6 +24,7 @@
 # de respaldo (ranuras de dos gráficos y Word).
 
 .RANKING_ESTILOS <- c("distribucion", "promedio", "primeros", "mapa", "pares")
+.RANKING_REALCES <- c("ninguno", "insignias", "coral", "llave", "contorno", "banda", "filete")
 .RANKING_CENTROS <- c("promedio", "mediana")
 
 #' Colores de los lugares: del azul oscuro del primero al celeste del último (paleta `ranking` del estándar)
@@ -81,6 +82,11 @@
 #' @param top_n Conserva sólo las primeras N opciones del ranking. `NULL` = todas.
 #' @param resaltar Opciones (por rótulo o nombre) que se dibujan con el color de énfasis.
 #' @param mostrar_sin_ubicar En un ordenamiento parcial, dibuja la parte que no ubicó la opción.
+#' @param realce Cómo se distinguen las primeras `realce_n` opciones del ranking en la lámina, sin tocar las demás:
+#'   `ninguno`, `insignias` (puesto en azul lleno), `coral` (puesto en coral), `llave` (una llave a la izquierda con
+#'   "Los tres primeros"), `contorno` (un filo azul alrededor de la barra), `banda` (fondo blanco detrás de esas filas)
+#'   o `filete` (una línea tras la última). En todas, el rótulo de las primeras va en negrita.
+#' @param realce_n Cuántas opciones se realzan (de partida, las tres primeras).
 #' @family graficador
 #' @export
 graficar_ranking <- function(
@@ -92,6 +98,8 @@ graficar_ranking <- function(
     top_n = NULL,
     resaltar = NULL,
     mostrar_sin_ubicar = TRUE,
+    realce = c("insignias", "coral", "llave", "contorno", "banda", "filete", "ninguno"),
+    realce_n = 3L,
     mostrar_valores = TRUE,
     titulo = NULL,
     subtitulo = NULL,
@@ -108,6 +116,8 @@ graficar_ranking <- function(
   estilo <- match.arg(estilo)
   centro <- match.arg(centro)
   cifra_derecha <- match.arg(cifra_derecha)
+  realce <- match.arg(realce)
+  realce_n <- suppressWarnings(as.integer(realce_n)[1]); if (!is.finite(realce_n) || realce_n < 1L) realce_n <- 3L
   face <- .graficos_face_de(textos_negrita)
   if (!is.list(resumen) || !is.data.frame(resumen$opciones) || !nrow(resumen$opciones)) {
     stop("`resumen` debe ser el resumen de una pregunta de ordenamiento con al menos una opción.", call. = FALSE)
@@ -148,14 +158,19 @@ graficar_ranking <- function(
       encabezado = .ranking_encabezado_primeros(p_lug),
       columna = list(encabezado = if (p_lug <= 1L) "En primer lugar" else sprintf("Entre los %s primeros", .ranking_numero_en_letras(p_lug)),
                      cifras = .pulso_fmt_pct_half_up(unname(pct[o]), 0L)),
-      completo = isTRUE(resumen$completo), nota = nota, nota_recorte = nota_recorte
+      completo = isTRUE(resumen$completo), nota = nota, nota_recorte = nota_recorte,
+      realce = realce, realce_n = min(realce_n, nrow(ops))
     )
     return(p)
   }
 
-  if (identical(estilo, "pares")) return(.ranking_grafico_pares(resumen, ops, destacada, rot, nota, nota_recorte, titulo, subtitulo,
-                                                                 pos_nota_pie, mostrar_valores, size_ejes, size_valores, color_titulo,
-                                                                 size_titulo, face, font_family))
+  if (identical(estilo, "pares")) {
+    p <- .ranking_grafico_pares(resumen, ops, destacada, rot, nota, nota_recorte, titulo, subtitulo, pos_nota_pie,
+                                mostrar_valores, size_ejes, size_valores, color_titulo, size_titulo, face, font_family)
+    e <- attr(p, "pulso_espec"); e$realce <- realce; e$realce_n <- min(realce_n, nrow(ops))
+    attr(p, "pulso_espec") <- e
+    return(p)
+  }
   cols_lug <- .ranking_colores_lugares(L)
   con_sin <- isTRUE(mostrar_sin_ubicar) && any(sin > 0.0005)
   lug_rot <- .ranking_rotulo_posicion(seq_len(L))
@@ -173,7 +188,8 @@ graficar_ranking <- function(
     cifras_promedio = if (identical(centro, "mediana")) .ranking_rotulo_posicion(ops$mediana, corto = TRUE) else .ranking_fmt_promedio(ops$promedio),
     rango = if (identical(centro, "mediana")) list(desde = ops$q1, hasta = ops$q3) else NULL,
     pct_primero = ops$pct_primero, completo = isTRUE(resumen$completo),
-    nota = nota, nota_recorte = nota_recorte
+    nota = nota, nota_recorte = nota_recorte,
+    realce = realce, realce_n = min(realce_n, nrow(ops))
   )
   # La columna de la derecha: con ordenamientos completos, la posición mediana (o la posición promedio); con parciales
   # ("las tres más importantes") el centro sólo cuenta a quienes la ubicaron y premia a la que pocos eligieron, así que
