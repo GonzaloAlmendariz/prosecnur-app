@@ -135,6 +135,8 @@ function PestanasDelEditor({ tablero, pagina, fuente, editable, onPagina }: Pest
     ) : (
       <>
         <span className={`tablero-pestana-nombre${recortarPorPalabra(nombre(p)).recortado ? " es-recortado" : ""}`}>{recortarPorPalabra(nombre(p)).texto}</span>
+        {/* Espacio entre nombre y cuenta: en la fila flexible no se ve, pero el nombre accesible lee "Resumen 6" y no "Resumen6". */}
+        {" "}
         <span className="tablero-pestana-cuenta" aria-label={`${p.bloques.length} ${p.bloques.length === 1 ? "bloque" : "bloques"}`}>
           {p.bloques.length}
         </span>

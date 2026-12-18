@@ -89,7 +89,7 @@
   background: color-mix(in srgb, var(--pulso-text) 8%, transparent);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-tel-cadena-titulo > div {
@@ -204,7 +204,7 @@
   background: var(--pulso-warn-bg);
   padding: 5px 11px;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-warn-fg);
   cursor: pointer;
 }

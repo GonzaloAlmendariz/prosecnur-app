@@ -1,19 +1,19 @@
 /**
- * La esfera de la app no tapa el gráfico si hay cómo evitarlo: ni un mando, ni un texto, ni una marca de dato (una barra, el
- * anillo de una dona). La colocación del prototipo (`posicionDeLaEsfera.ts`, `colocarOAgrupar`) solo evita los mandos y
- * pasa por encima de los datos con una penalización mínima: en "Traer un gráfico" y en "Comparar" sus herramientas caían
- * sobre el anillo de la dona (QA de la sala del 2026-11-25). Aquí, en este orden:
+ * Dónde van las herramientas de un gráfico (la navaja). Desde el 2026-12-18 (indicación del dueño, "más intuitiva y
+ * minimalista") tienen una sola forma: una lista en un panel pegado a la esfera, como un menú contextual
+ * (`colocarEnLista.ts`), con su título, una fila por herramienta y lo que cada una tiene puesto. El arco alrededor de la
+ * esfera cambiaba de forma según el sitio libre (a veces un arco partido a los dos lados de la esfera, a veces una
+ * lista), y los nombres sobre el gráfico pedían un halo para leerse. Ahora el arco queda para cuando el panel no cabe:
  *
- * 1. Todas alrededor de la esfera, en arco o en anillos, sin tocar nada (las marcas cuentan como mandos).
- * 2. Si no, en una lista: un panel opaco pegado a la esfera, como un menú contextual, del lado que menos tapa
- *    (`colocarEnLista.ts`). Mientras está abierto tapa lo que tiene debajo, pero ningún nombre se lee encima de un texto
- *    ni de una marca: es lo que pedía la indicación del dueño del 2026-11-25 (nada sobre los rótulos de las filas), con
- *    todas las herramientas a la vista en lugar de pocas y "Más".
- * 3. Si el panel no cabe en la sala, pocas alrededor (cuatro, tres o dos, más "Más") en un arco limpio.
- * 4. Si nada entra limpio, la del prototipo con las marcas como datos y, si tapa un mando, la que menos tapa.
+ * 1. La lista, del lado que menos tapa.
+ * 2. Si el panel no cabe en la sala: todas alrededor de la esfera sin tocar nada (las marcas de dato cuentan como mandos),
+ *    o pocas (cuatro, tres o dos, más "Más") en un arco limpio.
+ * 3. Si nada entra limpio, la del prototipo con las marcas como datos y, si tapa un mando, la que menos tapa.
  *
- * El nombre de cada herramienta va en una línea: más largo que `TOPE_DEL_NOMBRE`, se corta con puntos al final y su nombre
- * entero queda en el del botón (`aria-label`). No cambia la colocación del prototipo: la llama.
+ * La esfera de esquina (los controles de la presentación) sigue en arco: se abre sobre un velo y no esquiva el gráfico.
+ *
+ * Alrededor de la esfera, el nombre de cada herramienta va en una línea: más largo que `TOPE_DEL_NOMBRE`, se corta con
+ * puntos al final y su nombre entero queda en el del botón (`aria-label`).
  *
  * Archivo puro: lo prueba `colocarSinTapar.test.ts`.
  */
@@ -68,18 +68,16 @@ export function colocarSinTapar(entrada: EntradaDeLaEsfera): ColocacionDeLaEsfer
   if (entrada.esquina) return colocarOAgrupar(entrada);
   const e = enUnaLinea(entrada);
   const n = e.items.length;
-  const estricta = { ...e, obstaculos: conLasMarcas(e.obstaculos) };
-  // 1. Todas alrededor de la esfera, sin tocar nada.
-  const todas = colocarOAgrupar(estricta);
-  if (todas && limpia(todas) && todas.visibles >= n) return todas;
-  // 2. En una lista: un panel opaco pegado a la esfera, del lado que menos tapa.
+  // 1. La lista junto a la esfera.
   const lista = colocarEnLista({ ...e, ancho: entrada.ancho });
   if (lista) return lista;
-  // 3. Sin sitio para el panel: las que entran limpias con "Más".
+  // 2. Sin sitio para el panel: todas alrededor de la esfera sin tocar nada, o las que entran limpias con "Más".
+  const estricta = { ...e, obstaculos: conLasMarcas(e.obstaculos) };
+  const todas = colocarOAgrupar(estricta);
   if (todas && limpia(todas)) return todas;
   const pocas = pocasConMas(estricta, todas?.visibles ?? n);
   if (pocas.limpia) return pocas.limpia;
-  // 4. Como el prototipo: las marcas son datos (se pueden tapar); si tapa un mando, la que menos.
+  // 3. Como el prototipo: las marcas son datos (se pueden tapar); si tapa un mando, la que menos.
   const q = colocarOAgrupar(e);
   if (!q || limpia(q)) return q;
   const sobreDatos = pocasConMas(e, q.visibles);

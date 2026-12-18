@@ -179,6 +179,8 @@ arquitectura canónica.
 - [Checklist de Material de campo en profundidad](qa/checklist-material-campo-profundidad-2026-12-09.md): mejoras de funciones, estética e identidad del módulo y la validación de los flujos de la guía, con su estado.
 - [Checklist de campañas territoriales y de aulas](qa/checklist-campanas-territorial-aulas-2026-12-09.md): rediseño de las campañas territorial, por manzanas y de aulas (impreso real, credenciales, vista previa de plantillas), con su estado.
 - [Checklist de evaluación funcional del Dashboard](qa/checklist-dashboard-evaluacion-funcional-2026-12-09.md): estado de cada función del módulo, mejoras aplicadas y decisiones pendientes.
+- [Checklist de pulido de la interfaz del Dashboard](qa/checklist-dashboard-pulido-ui-2026-12-17.md): hallazgos medidos pantalla por pantalla y su estado.
+- [Checklist de buenas prácticas del Dashboard](qa/checklist-dashboard-buenas-practicas-2026-12-17.md): prácticas de tableros comparadas con el módulo, revisión de buenas prácticas y orden de partida.
 - [Checklist de Recorridos y Dashboard sin fusión](qa/checklist-recorridos-dashboard-integracion-2026-12-17.md): sección propia de Recorridos, puertas entre los dos y lo que no cambia.
 - [Checklist del envío por Mailchimp con Kobo](qa/checklist-correo-mailchimp-kobo-2026-12-09.md): tropiezos del recorrido de un analista nuevo, dónde vive cada arreglo y lo que falta probar con cuentas reales.
 - [Checklist de la revisión visual de Procesamiento](qa/checklist-revision-visual-procesamiento-2026-12-08.md): hallazgos del recorrido de Carga a Gráficos del 2026-12-08, con su estado.
@@ -212,12 +214,16 @@ arquitectura canónica.
   margen único de la app, Home, un nombre por módulo y lo derivado a cada módulo, con cómo se midió.
 - [Checklist de tipografía, tablas, bordes y diálogos](qa/checklist-tipografia-tablas-bordes-2026-12-09.md):
   roles de texto, radios de token, contraste, zonas de clic y diálogos del kit, con la medición antes y después.
+- [Checklist de elegancia de botones y controles](qa/checklist-elegancia-controles-2026-12-18.md):
+  controles planos, deshabilitado que se distingue, foco en el tono del módulo y presión, con la medición antes y después.
 - [Checklist de los distritos rurales, fase 1](qa/checklist-distritos-rurales-fase1-2026-12-03.md):
   la cartografía de distritos fuera de las ciudades del atlas y lo que falta.
 - [Checklist de la muestra rural, fase 2](qa/checklist-muestra-rural-fase2-2026-12-09.md):
   la muestra rural por centros poblados del ADR 0158, la población del Censo 2017 y lo que falta.
 - [Checklist de la duración activa con el registro de auditoría](qa/checklist-duracion-activa-auditoria-2026-12-04.md):
   la duración sin pausas y el tiempo por sección para las encuestas de Kobo que llevan la fila `audit`.
+- [Checklist de la interfaz de Recorridos](qa/checklist-recorridos-interfaz-2026-12-17.md):
+  formato del recorrido con estilos, paletas y patrón en el panel del armado, estilo de partida y revisión del guion.
 - [El XLSForm final ignora los overrides en `label::es`](qa/bug-xlsform-final-label-es-sin-overrides.md):
   defecto abierto; el instrumento exportado se contradice con la base de datos.
 - [Prompt del loop de la superficie](qa/prompt-goal-loop-calc-muestra-frontend.md).

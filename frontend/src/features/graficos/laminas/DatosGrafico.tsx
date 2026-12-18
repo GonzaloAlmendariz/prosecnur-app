@@ -178,7 +178,8 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
   const filtros = Array.isArray(args.filtros) ? args.filtros.length : 0;
   // ADR 0157: una lámina de un grupo que se repite está acotada a un servicio; se nombra el servicio, no el filtro técnico.
   const servicio = servicioDeLaLamina(args, variables ?? []);
-  const admiteFiltros = (meta?.args ?? []).some((a) => a.name === "filtros");
+  // `filtros` no viaja en `args` (graficos_metadata.R lo reserva a su panel): manda la marca del registro.
+  const admiteFiltros = meta?.admite_filtros === true || (meta?.args ?? []).some((a) => a.name === "filtros");
 
   // O7b: en Categorías y orden y en Cifras, cada ajuste sabe si es propio de este gráfico o viene de su tipo.
   const tipo = graficadorToPresetType(valor.graficador);
@@ -371,7 +372,7 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
             <span className="pulso-f6-dato-rotulo">Filtrar respuestas</span>
             <PulsoButton variant="secondary" size="sm" className="pulso-f6-dato-accion" onClick={() => abrirEditorAmplio({ tipo: "filtros", slideId, slot })}>
               <Filter size={14} aria-hidden="true" />
-              {filtros ? `${filtros} ${filtros === 1 ? "regla" : "reglas"}, editar` : "Sin filtro, agregar"}
+              {filtros ? `${filtros} ${filtros === 1 ? "condición" : "condiciones"}, editar` : "Sin filtro, agregar"}
             </PulsoButton>
           </div>
         )}

@@ -17,7 +17,7 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
-  box-shadow: var(--pulso-shadow-soft);
+  box-shadow: none; /* vive dentro de un panel: el borde basta, una sombra aquí sería la segunda capa */
 }
 .pulso-cifra-tarjeta dt {
   font-size: var(--pulso-type-eyebrow-size);
@@ -37,11 +37,14 @@
   font-weight: var(--pulso-type-body-weight);
   color: var(--pulso-text-soft);
 }
-.pulso-cifra-tarjeta > span {
+/* La nota y la barra son `dd` de la misma cifra: el selector pesa más que el del valor (y que sus ajustes por módulo). */
+.pulso-cifras-tarjeta .pulso-cifra-tarjeta > dd.pulso-cifra-tarjeta-nota {
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
+.pulso-cifras-tarjeta .pulso-cifra-tarjeta > dd.pulso-cifra-tarjeta-nota { font-variant-numeric: normal; line-height: 1.45; }
+.pulso-cifras-tarjeta .pulso-cifra-tarjeta > dd.pulso-cifra-tarjeta-avance { line-height: normal; }
 .pulso-cifra-tarjeta .pulso-barra-avance { margin-top: var(--pulso-space-1); }
 .pulso-cifra-tarjeta[data-tono="aviso"] {
   border-color: var(--pulso-warn-border);

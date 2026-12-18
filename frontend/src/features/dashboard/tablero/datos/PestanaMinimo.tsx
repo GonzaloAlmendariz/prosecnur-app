@@ -98,7 +98,7 @@ function EfectoDelResumen() {
   useEffect(() => {
     if (revision !== null) void usePublicacionStore.getState().cargarResumen();
   }, [revision]);
-  return <PanelEfecto efecto={resumen?.efecto ?? null} cargando={carga === "cargando" || carga === "inicial"} error={carga === "error" ? error : null} />;
+  return <PanelEfecto efecto={resumen?.efecto ?? null} cargando={carga === "cargando" || carga === "inicial"} error={carga === "error" ? error : null} onReintentar={() => void usePublicacionStore.getState().cargarResumen()} />;
 }
 
 /** Modo estricto (no se ofrece en la interfaz): la tabla de reglas de la supresión. */

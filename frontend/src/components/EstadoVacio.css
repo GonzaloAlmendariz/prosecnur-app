@@ -73,7 +73,10 @@
 }
 
 .pulso-estado-vacio--normal .pulso-estado-vacio-titulo {
-  font-size: 13px;
+  /* El vacío de una vista entera se titula como una tarjeta (14/650) y se explica con el cuerpo (13, interlineado
+     1.5): a 13 y 12 px quedaba como una nota perdida en el centro de la pantalla (18 dic 2026). */
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-card-weight);
 }
 
 .pulso-estado-vacio-descripcion {
@@ -85,7 +88,9 @@
 }
 
 .pulso-estado-vacio--normal .pulso-estado-vacio-descripcion {
-  max-width: 44ch;
+  max-width: 48ch;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
 }
 
 .pulso-estado-vacio-accion {

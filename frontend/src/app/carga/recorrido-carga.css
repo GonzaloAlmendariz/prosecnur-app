@@ -65,7 +65,7 @@
 .rc-identidad h2 {
   margin: 0;
   font-size: 48px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 48px;
   color: var(--pulso-text);
@@ -223,13 +223,13 @@
 .escena-carga .s-micro { font-size: 6.8px; }
 .escena-carga .s-b { font-weight: 700; }
 .escena-carga .s-eyebrow { font-size: 7px; font-weight: 700; letter-spacing: 0.09em; fill: color-mix(in srgb, currentColor 72%, var(--pulso-text)); }
-.escena-carga .s-num { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-.escena-carga .s-num-s { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
+.escena-carga .s-num { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.escena-carga .s-num-s { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
 .escena-carga .s-mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .escena-carga .s-mono:not(.s-micro):not(.s-t) { font-size: 7.6px; }
-.escena-carga .s-glyph { font-size: 12px; font-weight: 800; }
-.escena-carga .s-glyph-s { font-size: 10px; font-weight: 800; }
-.escena-carga .s-lam-tit { font-size: 11.5px; font-weight: 800; letter-spacing: 0.01em; fill: var(--pulso-text); }
+.escena-carga .s-glyph { font-size: 12px; font-weight: 700; }
+.escena-carga .s-glyph-s { font-size: 10px; font-weight: 700; }
+.escena-carga .s-lam-tit { font-size: 11.5px; font-weight: 700; letter-spacing: 0.01em; fill: var(--pulso-text); }
 
 .escena-carga .s-ink { fill: var(--pulso-text); }
 .escena-carga .s-mute { fill: var(--pulso-text-faint); }

@@ -39,10 +39,15 @@ export function esResidual(celda: Pick<Celda, "codigo" | "etiqueta">, noSustanti
   return ROTULO_RESIDUAL.test(comparable(celda.etiqueta ?? ""));
 }
 
-/** Las filas con las residuales al final, en el orden en que venían. Las demás no se mueven. */
-export function residualesAlFinal<T extends Pick<Celda, "codigo" | "etiqueta">>(filas: readonly T[], noSustantivas: ReadonlySet<string>): T[] {
+/**
+ * Las filas con las residuales al final. Las demás no se mueven. Las residuales van en el orden del formulario cuando
+ * se pasa (`formulario`, las mismas filas antes de ordenar), como en Gráficos y Analítica (`.orden_por_frecuencia_idx`):
+ * "Otro" antes que "No sabe" aunque tenga menos casos. Sin él, en el orden en que venían.
+ */
+export function residualesAlFinal<T extends Pick<Celda, "codigo" | "etiqueta">>(filas: readonly T[], noSustantivas: ReadonlySet<string>, formulario?: readonly T[]): T[] {
   const sustantivas: T[] = [];
   const residuales: T[] = [];
   for (const f of filas) (esResidual(f, noSustantivas) ? residuales : sustantivas).push(f);
+  if (formulario) residuales.sort((a, b) => formulario.indexOf(a) - formulario.indexOf(b));
   return [...sustantivas, ...residuales];
 }

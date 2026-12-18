@@ -407,7 +407,7 @@
 .cmv2-aulas-modalidad.pulso-gliding-tab-list {
   /* Con dos clases, para no empatar con el kit (contrato `indicadorDelKit`). */
   --pulso-gliding-indicator-bg: linear-gradient(180deg, color-mix(in srgb, var(--cmv2-accent) 88%, var(--pulso-surface) 12%), var(--cmv2-accent));
-  --pulso-gliding-indicator-shadow: 0 2px 8px color-mix(in srgb, var(--cmv2-accent) 26%, transparent);
+  --pulso-gliding-indicator-shadow: none;
 }
 
 .cmv2-aulas-modalidad {
@@ -850,7 +850,7 @@
   min-width: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -965,7 +965,7 @@
   overflow: hidden;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.3;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1054,7 +1054,7 @@
   border-bottom: 1px solid var(--cmv2-border-strong);
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.05em;
 }
 

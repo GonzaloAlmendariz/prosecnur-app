@@ -15,6 +15,7 @@
 // marco de tres columnas; en ellos desplazan las columnas, no la página.
 // =============================================================================
 
+import { agruparFiltro, filtroPermitido, textoDeOpciones } from "./modelo/filtroConVarias";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { verEnLaPagina } from "./recorridos/verEnLaPagina";
@@ -54,6 +55,8 @@ import { fichasDeFiltros, FichasDeFiltros } from "./envoltura/FichasDeFiltros";
 import { fijarLaBase } from "./lector/publicado/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
+import { useEstudioDeclarado } from "../../estudio/useEstudioDeclarado";
+import { ELABORADO_POR_DE_PARTIDA } from "./modelo/creditosDeRecorrido";
 import { ConExtremoDePestanas } from "./envoltura/ExtremoDePestanas";
 import type { Filtro, Tablero } from "./modelo/tipos";
 import { rotuloCorto } from "./modelo/rotulos";
@@ -80,6 +83,8 @@ import "./bloques/estilos.css";
 import "./bloques/manual.css";
 import "./lector/publicado/lector.css";
 import "./lector/publicado/tema.css";
+import "../../../app/tokens-tablero-formatos.css";
+import "./lector/publicado/formatos.css";
 import "./estilos/botonBase.css";
 import "./tablero.css";
 import "./navegacion/marco.css";
@@ -89,8 +94,9 @@ const SIN_FILTRO: readonly Filtro[] = [];
 /** El filtro de la dirección que el tablero admite: variables declaradas y, sin `cruzar_dos`, una sola. */
 function filtroAdmitido(tablero: Tablero | null, pedido: readonly Filtro[]): readonly Filtro[] {
   if (!tablero || !pedido.length) return SIN_FILTRO;
-  const declarados = pedido.filter((f) => tablero.cortes.variables.includes(f.variable));
-  return tablero.cortes.cruzar_dos ? declarados.slice(0, 2) : declarados.slice(0, 1);
+  // La Vista previa calcula en vivo: no recorta al tope de opciones del publicado (la barra lo muestra al elegir).
+  const sinTope = Object.fromEntries(tablero.cortes.variables.map((v) => [v, tablero.cortes.varias_opciones ? Number.MAX_SAFE_INTEGER : 1]));
+  return filtroPermitido(pedido, tablero.cortes.variables, { cruzarDos: tablero.cortes.cruzar_dos, estricta: tablero.proteccion === "estricta", topes: sinTope });
 }
 
 const ROTULO_EN_CONSTRUCCION: Record<Exclude<SeccionTableroId, "diseno" | "datos">, string> = {
@@ -287,6 +293,8 @@ export default function TableroModulo() {
     casosDeLaPagina,
     guardado?.revision ?? null,
   );
+  // "Por encargo de": sin la clave en el documento vale el cliente de la Ficha del estudio (`modelo/tipos.ts`).
+  const clienteDeLaFicha = useEstudioDeclarado().estado?.planner.estudio.cliente ?? "";
   const fuenteDeLaCabecera = fuenteDePagina ?? fuente;
   // Los casos del estudio con la definición del paquete (sin ponderar, peso mayor que 0) y, con un filtro, el mismo
   // texto que el tablero publicado en sus cuatro casos (revisión metodológica del 2026-11-24, M5 y M7).
@@ -295,7 +303,9 @@ export default function TableroModulo() {
         casosDelEstudioEnLaFuente(fuenteDeLaCabecera.casos),
         conFiltroEnCabecera,
         basesDelEstudio.varias ? basesDelEstudio.rotulo(basePagina) : null,
-        filtro.map((f) => [rotulo(f.variable), categoria(f.variable, f.codigo)].filter(Boolean).join(", ")),
+        agruparFiltro(filtro).map((g) =>
+          [rotulo(g.variable), textoDeOpciones(g.codigos.map((c) => categoria(g.variable, c) ?? c))].filter(Boolean).join(", "),
+        ),
       )
     : null;
   // Un tablero sin páginas recibe la primera al entrar a Diseño: no hay pantalla previa al lienzo.
@@ -473,7 +483,9 @@ export default function TableroModulo() {
             nivel={2}
             titulo={documento.identidad.titulo.trim() || pagina.nombre}
             subtitulo={documento.identidad.subtitulo || null}
-            casos={casosDeLaCabecera}
+            casos={conFiltroEnCabecera.estado !== "sin_filtro" ? casosDeLaCabecera : null}
+            elaboradoPor={(documento.identidad.elaborado_por ?? ELABORADO_POR_DE_PARTIDA) || null}
+            encargo={(documento.identidad.por_encargo_de ?? clienteDeLaFicha) || null}
             filtros={(
               <FichasDeFiltros
                 fichas={fichasDeFiltros(filtrosDeLaBarra(documento, fuente), filtro)}

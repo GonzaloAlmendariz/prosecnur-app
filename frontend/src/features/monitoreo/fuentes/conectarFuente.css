@@ -135,7 +135,7 @@
   background: color-mix(in srgb, var(--pulso-text) 8%, transparent);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .fuentes-conectar-guion li button > span {
@@ -456,7 +456,7 @@
   background: color-mix(in srgb, var(--pulso-module-monitoring-soft) 42%, #fff);
   color: var(--pulso-module-monitoring);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
 }
 /* La marca de «ya tiene esta pieza» sustituye a la frase que los enumeraba a
@@ -938,7 +938,7 @@
   color: var(--pulso-module-monitoring);
   font-style: normal;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 .fuentes-conectar-bases-canales {
   color: var(--pulso-text-soft);

@@ -520,7 +520,7 @@ export function RuleWizard({
                 <SurveyMonkeyAdvancedLogicIcon size={27} title="Lógica de ramificación avanzada" />
               </span>
               <div>
-                <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#0b2e63" }}>
+                <h3 style={{ margin: 0, fontSize: 14, fontWeight: "var(--pulso-weight-heavy)", color: "#0b2e63" }}>
                   Lógica de ramificación avanzada
                 </h3>
                 <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 12, lineHeight: 1.4 }}>
@@ -537,7 +537,7 @@ export function RuleWizard({
                 background: "#eff6ff",
                 color: "#0b2e63",
                 fontSize: 11,
-                fontWeight: 800,
+                fontWeight: "var(--pulso-weight-heavy)",
               }}
             >
               {confirmed.length} confirmada{confirmed.length === 1 ? "" : "s"}
@@ -664,7 +664,7 @@ function AdvancedConfirmedRulesList({
             <SurveyMonkeyAdvancedLogicIcon size={18} title="Reglas avanzadas confirmadas" />
           </span>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 900, color: "#475569", letterSpacing: 0 }}>
+            <div style={{ fontSize: 12, fontWeight: "var(--pulso-weight-black)", color: "#475569", letterSpacing: 0 }}>
               Reglas avanzadas confirmadas
             </div>
             <div style={{ marginTop: 2, fontSize: 12, color: "#64748b" }}>
@@ -684,7 +684,7 @@ function AdvancedConfirmedRulesList({
               color: "#475569",
               padding: "6px 10px",
               fontSize: 12,
-              fontWeight: 800,
+              fontWeight: "var(--pulso-weight-heavy)",
               cursor: busy ? "not-allowed" : "pointer",
             }}
           >
@@ -725,8 +725,8 @@ function AdvancedConfirmedRulesList({
               >
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 11, fontWeight: 900, color: "#0b2e63" }}>Regla {index + 1}</span>
-                    <span style={{ padding: "2px 7px", borderRadius: 999, background: "#ecfdf5", border: "1px solid #bbf7d0", color: "#166534", fontSize: 11, fontWeight: 800 }}>
+                    <span style={{ fontSize: 11, fontWeight: "var(--pulso-weight-black)", color: "#0b2e63" }}>Regla {index + 1}</span>
+                    <span style={{ padding: "2px 7px", borderRadius: 999, background: "#ecfdf5", border: "1px solid #bbf7d0", color: "#166534", fontSize: 11, fontWeight: "var(--pulso-weight-heavy)" }}>
                       Confirmada
                     </span>
                   </div>
@@ -743,11 +743,11 @@ function AdvancedConfirmedRulesList({
                     }}
                   >
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 800, marginBottom: 3 }}>Si la respuesta es...</div>
+                      <div style={{ fontWeight: "var(--pulso-weight-heavy)", marginBottom: 3 }}>Si la respuesta es...</div>
                       <div style={{ fontFamily: "ui-monospace, monospace", overflowWrap: "anywhere" }}>{parsed.condition}</div>
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 800, marginBottom: 3 }}>Entonces...</div>
+                      <div style={{ fontWeight: "var(--pulso-weight-heavy)", marginBottom: 3 }}>Entonces...</div>
                       <div style={{ fontFamily: "ui-monospace, monospace", overflowWrap: "anywhere" }}>{parsed.actions}</div>
                     </div>
                   </div>
@@ -764,7 +764,7 @@ function AdvancedConfirmedRulesList({
                       color: "#0b2e63",
                       padding: "6px 10px",
                       fontSize: 12,
-                      fontWeight: 800,
+                      fontWeight: "var(--pulso-weight-heavy)",
                       cursor: busy ? "not-allowed" : "pointer",
                     }}
                   >
@@ -781,7 +781,7 @@ function AdvancedConfirmedRulesList({
                       color: "#991b1b",
                       padding: "6px 10px",
                       fontSize: 12,
-                      fontWeight: 800,
+                      fontWeight: "var(--pulso-weight-heavy)",
                       cursor: busy ? "not-allowed" : "pointer",
                     }}
                   >
@@ -943,7 +943,7 @@ function SurveyMonkeyLogicWindow({
               background: "#ecfdf5",
               color: "#166534",
               fontSize: 10,
-              fontWeight: 800,
+              fontWeight: "var(--pulso-weight-heavy)",
               maxWidth: "100%",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -955,7 +955,7 @@ function SurveyMonkeyLogicWindow({
           </span>
         ))}
         {qs.length > 6 ? (
-          <span style={{ color: "#64748b", fontSize: 10, fontWeight: 800 }}>+{qs.length - 6}</span>
+          <span style={{ color: "#64748b", fontSize: 10, fontWeight: "var(--pulso-weight-heavy)" }}>+{qs.length - 6}</span>
         ) : null}
       </div>
     );
@@ -1012,7 +1012,7 @@ function SurveyMonkeyLogicWindow({
               <SurveyMonkeyVisualLogicIcon size={24} title="Lógica visual" />
             </span>
             <div>
-              <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#0b2e63" }}>Lógica visual</h3>
+              <h3 style={{ margin: 0, fontSize: 14, fontWeight: "var(--pulso-weight-heavy)", color: "#0b2e63" }}>Lógica visual</h3>
               <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 12, lineHeight: 1.4 }}>
                 Elige una pregunta y decide qué ocurre con cada respuesta. Prosecnur lo convierte al formulario al aplicar.
               </p>
@@ -1023,7 +1023,7 @@ function SurveyMonkeyLogicWindow({
       </div>
       <div ref={visualEditorRef} style={{ padding: 16, display: "grid", gap: 14 }}>
         <div>
-          <label style={{ display: "block", marginBottom: 6, fontSize: 12, fontWeight: 800, color: "#475569" }}>
+          <label style={{ display: "block", marginBottom: 6, fontSize: 12, fontWeight: "var(--pulso-weight-heavy)", color: "#475569" }}>
             Variable
           </label>
           <select
@@ -1051,7 +1051,7 @@ function SurveyMonkeyLogicWindow({
                 borderBottom: "1px solid var(--pulso-border, #dbe3ea)",
                 color: "#475569",
                 fontSize: 12,
-                fontWeight: 800,
+                fontWeight: "var(--pulso-weight-heavy)",
               }}
             >
               <div>Opción</div>
@@ -1123,7 +1123,7 @@ function SurveyMonkeyLogicWindow({
                       </select>
                     ) : null}
                   </div>
-                  <div style={{ color: currentAction.kind === "none" ? "#64748b" : "#0b7a4b", fontSize: 12, fontWeight: 800, paddingTop: 9 }}>
+                  <div style={{ color: currentAction.kind === "none" ? "#64748b" : "#0b7a4b", fontSize: 12, fontWeight: "var(--pulso-weight-heavy)", paddingTop: 9 }}>
                     <div>{actionLabel(currentAction)}</div>
                     {renderPageQuestionPreview(currentAction)}
                   </div>
@@ -1187,7 +1187,7 @@ function SurveyMonkeyLogicWindow({
                 background: "white",
                 color: "#475569",
                 padding: "7px 10px",
-                fontWeight: 800,
+                fontWeight: "var(--pulso-weight-heavy)",
                 cursor: busy ? "not-allowed" : "pointer",
               }}
             >
@@ -1204,7 +1204,7 @@ function SurveyMonkeyLogicWindow({
               background: hasPendingVisualChanges ? "#16a34a" : "#cbd5e1",
               color: "white",
               padding: "7px 12px",
-              fontWeight: 900,
+              fontWeight: "var(--pulso-weight-black)",
               cursor: hasPendingVisualChanges && !busy ? "pointer" : "not-allowed",
             }}
           >
@@ -1220,7 +1220,7 @@ function SurveyMonkeyLogicWindow({
               <SurveyMonkeyVisualLogicIcon size={16} title="Lógica visual confirmada" />
             </span>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 900, color: "#475569", letterSpacing: 0 }}>
+              <div style={{ fontSize: 12, fontWeight: "var(--pulso-weight-black)", color: "#475569", letterSpacing: 0 }}>
                 Lógica visual confirmada
               </div>
               <div style={{ marginTop: 2, fontSize: 12, color: "#64748b" }}>
@@ -1237,7 +1237,7 @@ function SurveyMonkeyLogicWindow({
               background: "#ecfdf5",
               color: "#166534",
               fontSize: 11,
-              fontWeight: 900,
+              fontWeight: "var(--pulso-weight-black)",
             }}
           >
             {visualActionCount(rules)} salto{visualActionCount(rules) === 1 ? "" : "s"}
@@ -1276,12 +1276,12 @@ function SurveyMonkeyLogicWindow({
                 >
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                      <span style={{ fontSize: 11, fontWeight: 900, color: "#0b2e63" }}>Regla visual {index + 1}</span>
-                      <span style={{ padding: "2px 7px", borderRadius: 999, background: "#ecfdf5", border: "1px solid #bbf7d0", color: "#166534", fontSize: 11, fontWeight: 800 }}>
+                      <span style={{ fontSize: 11, fontWeight: "var(--pulso-weight-black)", color: "#0b2e63" }}>Regla visual {index + 1}</span>
+                      <span style={{ padding: "2px 7px", borderRadius: 999, background: "#ecfdf5", border: "1px solid #bbf7d0", color: "#166534", fontSize: 11, fontWeight: "var(--pulso-weight-heavy)" }}>
                         Confirmada
                       </span>
                     </div>
-                    <div style={{ fontSize: 13, color: "#0f172a", lineHeight: 1.45, marginBottom: 8, fontWeight: 800 }}>
+                    <div style={{ fontSize: 13, color: "#0f172a", lineHeight: 1.45, marginBottom: 8, fontWeight: "var(--pulso-weight-heavy)" }}>
                       {rule.variableLabel}
                     </div>
                     <div style={{ display: "grid", gap: 6 }}>
@@ -1299,7 +1299,7 @@ function SurveyMonkeyLogicWindow({
                           <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                             <strong style={{ color: "#334155" }}>{choice.choiceLabel}</strong>
                           </div>
-                          <div style={{ minWidth: 0, overflowWrap: "anywhere", color: "#0b7a4b", fontWeight: 800 }}>
+                          <div style={{ minWidth: 0, overflowWrap: "anywhere", color: "#0b7a4b", fontWeight: "var(--pulso-weight-heavy)" }}>
                             <div>{actionLabel(choice.action)}</div>
                             {renderPageQuestionPreview(choice.action)}
                           </div>
@@ -1319,7 +1319,7 @@ function SurveyMonkeyLogicWindow({
                         color: "#0b2e63",
                         padding: "6px 10px",
                         fontSize: 12,
-                        fontWeight: 800,
+                        fontWeight: "var(--pulso-weight-heavy)",
                         cursor: busy ? "not-allowed" : "pointer",
                       }}
                     >
@@ -1336,7 +1336,7 @@ function SurveyMonkeyLogicWindow({
                         color: "#991b1b",
                         padding: "6px 10px",
                         fontSize: 12,
-                        fontWeight: 800,
+                        fontWeight: "var(--pulso-weight-heavy)",
                         cursor: busy ? "not-allowed" : "pointer",
                       }}
                     >
@@ -1352,7 +1352,7 @@ function SurveyMonkeyLogicWindow({
 
       {existingKoboLogic.length > 0 ? (
         <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--pulso-border, #dbe3ea)", background: "#f8fafc" }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "#475569", marginBottom: 8 }}>
+          <div style={{ fontSize: 12, fontWeight: "var(--pulso-weight-heavy)", color: "#475569", marginBottom: 8 }}>
             Lógica ya aplicada ({existingKoboLogic.length})
           </div>
           <div style={{ display: "grid", gap: 6, maxHeight: 180, overflowY: "auto" }}>
@@ -1370,7 +1370,7 @@ function SurveyMonkeyLogicWindow({
                   fontSize: 12,
                 }}
               >
-                <div style={{ fontWeight: 800, color: "#0b2e63" }}>{displayRef(item.name)}</div>
+                <div style={{ fontWeight: "var(--pulso-weight-heavy)", color: "#0b2e63" }}>{displayRef(item.name)}</div>
                 <div style={{ overflowWrap: "anywhere", color: "#334155" }}>
                   {nonTechnicalAppliedLabel(item)} ya tiene una condición aplicada.
                 </div>
@@ -1584,7 +1584,7 @@ function InterpretationCard({
               const refs = target.preguntas ?? [];
               return (
                 <div key={`${target.page_id}-${target.page_label}`} style={{ display: "grid", gap: 5 }}>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: "#0f172a" }}>
+                  <div style={{ fontSize: 12, fontWeight: "var(--pulso-weight-heavy)", color: "#0f172a" }}>
                     {target.page_label || `Pág. ${target.page_id}`}
                   </div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>

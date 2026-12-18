@@ -8,7 +8,7 @@
 .xfk-glifo .g-k { fill: none; stroke: var(--xfk-occ); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .xfk-glifo .g-w { fill: var(--xfk-occ); stroke: none; }
 .xfk-glifo .g-s { fill: currentColor; fill-opacity: 0.22; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.xfk-glifo text { fill: currentColor; stroke: none; font-family: inherit; font-weight: 800; }
+.xfk-glifo text { fill: currentColor; stroke: none; font-family: inherit; font-weight: var(--pulso-weight-heavy); }
 
 /* Sello: silueta en tinta de sello sobre el color pleno; lo que tapa se pinta con el mismo color. */
 /* Selector reforzado: hay reglas de menú del tipo «.item svg { color: currentColor }» que no deben teñir el sello. */

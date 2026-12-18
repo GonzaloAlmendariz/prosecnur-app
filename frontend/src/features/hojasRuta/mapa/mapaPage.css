@@ -252,7 +252,7 @@
 /* Muestra (U7b): motor en el inspector y reparto en la estructura */
 .hr-muestra-resultado { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--pulso-surface-2); }
 .hr-muestra-resultado > small { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); color: var(--pulso-text-soft); }
-.hr-muestra-resultado > strong { font-size: 30px; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.hr-muestra-resultado > strong { font-size: 30px; font-weight: var(--pulso-weight-black); line-height: 1.05; font-variant-numeric: tabular-nums; }
 .hr-muestra-resultado > span { font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); margin-bottom: 6px; }
 .hr-muestra-resultado .hr-mapa-cifras { background: transparent; }
 .hr-mapa-cifras strong[data-aviso] { color: var(--pulso-warn-fg); }

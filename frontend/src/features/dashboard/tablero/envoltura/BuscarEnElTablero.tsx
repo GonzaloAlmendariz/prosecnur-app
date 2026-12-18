@@ -137,7 +137,7 @@ export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnEl
       <button
         ref={boton}
         type="button"
-        className="tb-lector-boton"
+        className="tb-lector-boton tb-lector-buscar"
         aria-expanded={abierto}
         aria-controls={`${id}-panel`}
         aria-label="Buscar en el tablero"

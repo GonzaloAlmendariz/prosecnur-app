@@ -30,7 +30,7 @@ const asentar = async (veces = 8) => {
 export const herramientas = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>(".tb-esf-menu .tb-esf-item")];
 
 /** El nombre a la vista de una herramienta (sus líneas, unidas). */
-export const nombreDe = (b: Element): string => [...b.querySelectorAll(".tb-esf-nom > span")].map((t) => t.textContent ?? "").join(" ");
+export const nombreDe = (b: Element): string => [...b.querySelectorAll(".tb-esf-nom > span:not(.tb-esf-detalle)")].map((t) => t.textContent ?? "").join(" ");
 
 /** Los nombres a la vista del nivel que se ve, en su orden. */
 export const nombres = (): string[] => herramientas().map(nombreDe);

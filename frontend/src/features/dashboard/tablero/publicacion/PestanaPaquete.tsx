@@ -12,7 +12,10 @@
  * La vista previa en marcos de dispositivo del prototipo no está: necesita dibujar cada página en miniatura.
  */
 
+import { textoDeTopes } from "../modelo/opcionesALaVez";
 import { avisoDeSinTerminar, type BloqueSinTerminar } from "../modelo/bloquesSinTerminar";
+import type { Practica } from "../modelo/buenasPracticasTablero";
+import { SugerenciasDePracticas } from "./SugerenciasDePracticas";
 import { Alert } from "../../../../components/Alert";
 import { CifrasEnTarjeta } from "../../../../components/CifrasEnTarjeta";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -41,6 +44,8 @@ export type PestanaPaqueteProps = {
   onIrA: (seccion: "recorridos" | "datos" | "diseno") => void;
   /** Bloques por completar del tablero: se listan como aviso, sin impedir publicar. */
   sinTerminar?: readonly BloqueSinTerminar[];
+  /** Sugerencias de buenas prácticas (`modelo/buenasPracticasTablero.ts`). Sin la lista no se dibuja la sección. */
+  practicas?: readonly Practica[];
   /** Abre Configuración, Conexiones. */
   onAbrirConexiones?: () => void;
   /** Abre Diseño en la página del bloque, con el bloque elegido y a la vista. */
@@ -52,7 +57,14 @@ function queMasViaja(r: ResumenDelPaquete): { id: string; texto: string; si: boo
   return [
     { id: "imagenes", texto: r.viaja.imagenes ? `${plural(r.viaja.imagenes, "imagen", "imágenes")} del tablero` : "Sin imágenes", si: r.viaja.imagenes > 0 },
     { id: "geo", texto: r.viaja.geo ? "Contornos de los mapas" : "Sin mapas", si: r.viaja.geo },
+    ...(r.filtros.variables.length ? [opcionesQueViajan(r)] : []),
   ];
+}
+
+/** Cuántas opciones de un filtro puede elegir el lector a la vez en el publicado (`modelo/opcionesALaVez.ts`). */
+function opcionesQueViajan(r: ResumenDelPaquete): { id: string; texto: string; si: boolean } {
+  const texto = textoDeTopes(r.filtros.variables.map((v) => r.opciones_a_la_vez?.[v] ?? 1));
+  return texto ? { id: "varias", texto, si: true } : { id: "varias", texto: "Una opción por filtro", si: false };
 }
 
 /** La fila "Enlace público" de Destino según la conexión con Cloudflare. */
@@ -102,7 +114,7 @@ function FilaDelHtml({ resumen }: { resumen: ResumenDelPaquete }) {
   );
 }
 
-export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [], onAbrirConexiones, onVerBloque }: PestanaPaqueteProps) {
+export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [], practicas, onAbrirConexiones, onVerBloque }: PestanaPaqueteProps) {
   const previsto = falloPrevisto(resumen);
   const pendientes = avisoDeSinTerminar(sinTerminar);
   // Sin páginas o sin bloques no hay contenido que describir: la pestaña dice qué falta y dónde se arma.
@@ -111,7 +123,8 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
       <Hoja className="tablero-publicacion-paquete tablero-publicacion-sin-contenido">
         <EmptyState
           icon={<Package size={22} aria-hidden="true" />}
-          title={resumen.paginas > 0 ? "Tablero sin bloques" : "Tablero sin páginas"}
+          // El resumen del motor cuenta las páginas que publican (con bloques): una página vacía no es "sin páginas".
+          title={resumen.paginas > 0 || tablero.paginas.length > 0 ? "Tablero sin bloques" : "Tablero sin páginas"}
           hint="Publicar requiere al menos un bloque en una página."
           cta={<PulsoButton variant="secondary" size="sm" nav onClick={() => onIrA("diseno")}>Ir al Dashboard</PulsoButton>}
         />
@@ -206,6 +219,8 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
             </p>
           ) : null}
         </SeccionDeHoja>
+
+        {practicas ? <SugerenciasDePracticas practicas={practicas} onVer={onVerBloque} /> : null}
 
         <SeccionDeHoja titulo="Filtros del lector" icono={Filter} cuenta={filtros.length || null}>
           {filtros.length ? (

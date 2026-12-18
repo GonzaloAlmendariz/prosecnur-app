@@ -61,7 +61,7 @@ export const tableHeadCell: CSSProperties = {
   textAlign: "left",
   padding: "8px 10px",
   fontSize: "var(--pulso-type-caption-size)",
-  fontWeight: 800,
+  fontWeight: "var(--pulso-weight-heavy)",
   color: "var(--pulso-text-soft)",
   whiteSpace: "nowrap",
 };

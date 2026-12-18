@@ -169,7 +169,7 @@
 
 .mon-dist-reparto b {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text);
   font-variant-numeric: tabular-nums;
 }

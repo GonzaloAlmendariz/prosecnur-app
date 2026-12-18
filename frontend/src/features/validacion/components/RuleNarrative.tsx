@@ -283,7 +283,7 @@ export default function RuleNarrative({
             <span
               style={{
                 fontSize: "var(--pulso-type-micro-size)",
-                fontWeight: 800,
+                fontWeight: "var(--pulso-weight-heavy)",
                 textTransform: "uppercase",
                 letterSpacing: 0.5,
                 color: "var(--pulso-text-soft)",
@@ -556,7 +556,7 @@ function RoleTag({ role }: { role: RoleKey }) {
         color: meta.tokenFg,
         border: `1px solid ${meta.tokenBorder}`,
         fontSize: "var(--pulso-type-micro-size)",
-        fontWeight: 800,
+        fontWeight: "var(--pulso-weight-heavy)",
         letterSpacing: 0.4,
         textTransform: "uppercase",
         verticalAlign: "baseline",
@@ -605,7 +605,7 @@ function RoleChipsRow({
                 alignItems: "center",
                 gap: 4,
                 fontSize: "var(--pulso-type-micro-size)",
-                fontWeight: 800,
+                fontWeight: "var(--pulso-weight-heavy)",
                 color: meta.tokenFg,
                 textTransform: "uppercase",
                 letterSpacing: 0.4,

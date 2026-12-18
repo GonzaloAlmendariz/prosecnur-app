@@ -136,6 +136,20 @@ export function EscenaGrabada({ ancla, vista }: { ancla: RefObject<HTMLElement |
   useEffect(() => {
     if (g && !sigueVigente(g, cima)) cerrarGrabacion();
   }, [g, cima]);
+  // Escape también la cierra con el foco en "Grabar escena", donde queda tras grabar: antes solo respondía con el foco
+  // dentro de la tarjeta, y quien graba con el teclado no tenía cómo quitarla sin esperar.
+  const abierta = g !== null;
+  useEffect(() => {
+    const boton = ancla.current;
+    if (!abierta || !boton) return undefined;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      cerrarGrabacion();
+    };
+    boton.addEventListener("keydown", alTeclear);
+    return () => boton.removeEventListener("keydown", alTeclear);
+  }, [ancla, abierta]);
   // Se cierra sola, salvo mientras el puntero o el foco están dentro.
   useEffect(() => {
     if (!g || retenida) return undefined;

@@ -174,6 +174,8 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
 - [Checklist: duración de las entrevistas en Control › Calidad (2026-11-19)](checklist-calidad-duracion-2026-11-19.md): checklist de pedido con varias indicaciones, 2026-11-19.
 - [Checklist: subida de archivos en Carga](checklist-carga-subida-2026-11-23.md): checklist de pedido con varias indicaciones, 2026-11-23.
 - [Checklist: reforma del módulo Dashboard](checklist-dashboard-reforma-2026-11-20.md): checklist de pedido con varias indicaciones, 2026-11-20.
+- [Checklist: formatos y paletas del tablero](checklist-dashboard-formatos-2026-12-17.md): checklist de pedido con varias indicaciones, 2026-12-17.
+- [Checklist: filtros del Dashboard con varias opciones](checklist-dashboard-filtros-varias-2026-12-18.md): checklist de pedido con varias indicaciones, 2026-12-18.
 - [Datos de aulas: Explorador, Variables, Fuentes y solicitud de la base](checklist-datos-aulas-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
 - [Checklist: preguntas de orden con filtro y claridad de Filtros de opciones (2026-11-19)](checklist-filtros-de-opciones-2026-11-19.md): checklist de pedido con varias indicaciones, 2026-11-19.
 - [Checklist: mejoras de Kobo en campañas de correo (2026-11-18)](checklist-kobo-correo-mejoras-2026-11-18.md): checklist de pedido con varias indicaciones, 2026-11-18.
@@ -467,3 +469,4 @@ una reparación esté implementada.
 - [Checklist: extensión del campo en el reporte de avance de acreditación](checklist-extension-campo-acreditacion-2026-12-11.md): cierre previsto y extendido en gráficos, portada y Ritmo del campo, con su estado.
 - [Checklist: el envío de correo como unidad](checklist-correo-envio-como-unidad-2026-12-10.md): cada envío con su estado, a cuántos llega, lo que le falta y su embudo, con su estado.
 - [Checklist: pulido de la interfaz de Gráficos](checklist-graficos-pulido-ui-2026-12-17.md): hallazgos por tanda en las seis pestañas, paneles y diálogos de Gráficos, con su estado.
+- [Checklist: Gráficos y su PPT a la altura de los informes finales](checklist-graficos-profesional-2026-12-18.md): filtros con varias respuestas, apertura y cierre del informe, perfil en barras por categoría.

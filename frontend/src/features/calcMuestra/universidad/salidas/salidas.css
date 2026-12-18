@@ -34,7 +34,7 @@
     var(--pulso-primary)
   );
   color: white;
-  box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+  box-shadow: none;
 }
 
 /* =============================================================================
@@ -350,7 +350,7 @@
    columnas iguales y personalizan únicamente la paleta del thumb. */
 .pulso-segmented.cmv2-sal-pii-segment {
   --pulso-gliding-indicator-bg: linear-gradient(180deg, color-mix(in srgb, var(--cmv2-accent) 88%, #fff 12%), var(--cmv2-accent));
-  --pulso-gliding-indicator-shadow: 0 2px 8px color-mix(in srgb, var(--cmv2-accent) 26%, transparent);
+  --pulso-gliding-indicator-shadow: none;
   position: relative;
   isolation: isolate;
   justify-self: start;
@@ -661,7 +661,7 @@
 .cmv2-sal-profundidad b {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .cmv2-sal-profundidad i {

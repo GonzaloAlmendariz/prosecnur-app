@@ -87,7 +87,7 @@ TABLERO_AUDITORIA_MAX_SEGUNDOS <- 20
     pos <- match(x, valor)
     mascara <- function(corte) {
       m <- w
-      for (p in corte) m <- m & !is.na(fuente$data[[p$variable]]) & as.character(fuente$data[[p$variable]]) == p$codigo
+      for (p in corte) m <- m & !is.na(fuente$data[[p$variable]]) & as.character(fuente$data[[p$variable]]) %in% .tablero_corte_codigos(p)
       m
     }
     rapido <- lapply(estados, function(s) {

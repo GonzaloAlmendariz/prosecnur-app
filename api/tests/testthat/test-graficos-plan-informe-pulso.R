@@ -37,6 +37,8 @@ test_that("punto 1: portada, ficha técnica y un capítulo con nombre; el conteo
   slides <- r$plan$slides
   tipos <- vapply(slides, `[[`, "", "tipo")
   expect_identical(tipos[1:3], c("p_slide_portada", "p_slide_tabla_tecnica", "p_slide_seccion"))
+  expect_identical(tipos[[length(tipos)]], "p_slide_cierre")   # contraportada, como cierran los informes finales
+  expect_identical(sum(tipos == "p_slide_cierre"), 1L)
   expect_false("p_slide_indice" %in% tipos)                   # con un solo capítulo el índice repetiría el separador
   expect_identical(slides[[3]]$payload$titulo, "Resultados")  # nunca "Sin capítulo"
   expect_identical(sum(tipos == "p_slide_seccion"), 1L)
@@ -47,7 +49,7 @@ test_that("punto 1: portada, ficha técnica y un capítulo con nombre; el conteo
   expect_identical(filas[[which(criterios == "Casos")]]$detalle, "172")   # pieza `casos` de la función única
 
   e <- .graficos_estructura_informe(sid, .pip_cfg)
-  expect_identical(e$laminas_fijas, 2L)
+  expect_identical(e$laminas_fijas, 3L)   # portada, ficha técnica y contraportada
   expect_identical(vapply(e$secciones, `[[`, "", "titulo"), "Resultados")
   # La pestaña cuenta las fijas más, por sección, sus láminas y su separador (modeloPlantillas.ts, `laminasDeSeccion`).
   prometidas <- e$laminas_fijas + sum(vapply(e$secciones, function(x) length(x$laminas_refs) + 1L, integer(1)))
@@ -66,7 +68,8 @@ test_that("punto 3: cada lámina tiene título; la batería, el suyo", {
   sid <- .pip_sid()
   .pip_solo_estudiantes()
   slides <- .graficos_suggested_plan(sid, .pip_cfg)$plan$slides
-  titulos <- vapply(slides, function(s) .graficos_scalar_chr(s$payload$titulo, ""), "")
+  con_titulo <- Filter(function(s) !identical(s$tipo, "p_slide_cierre"), slides)   # la contraportada no lleva título
+  titulos <- vapply(con_titulo, function(s) .graficos_scalar_chr(s$payload$titulo, ""), "")
   expect_true(all(nzchar(titulos)))
   bat <- vapply(.pip_baterias(slides), function(s) s$payload$titulo, "")
   expect_identical(bat, c("Grado de acuerdo", "La formación desarrolla la competencia", "Grado de satisfacción",
@@ -87,11 +90,11 @@ test_that("punto 4: el Top Two Box elige las dos opciones positivas de la escala
   }
 })
 
-test_that("con varias bases cada base es un capítulo y hay índice detrás de la ficha técnica", {
+test_that("con varias bases cada base es un capítulo y hay índice detrás de la portada", {
   sid <- .pip_sid()
   slides <- .graficos_suggested_plan(sid, .pip_cfg)$plan$slides
   tipos <- vapply(slides, `[[`, "", "tipo")
-  expect_identical(tipos[1:3], c("p_slide_portada", "p_slide_tabla_tecnica", "p_slide_indice"))
+  expect_identical(tipos[1:3], c("p_slide_portada", "p_slide_indice", "p_slide_tabla_tecnica"))   # índice tras la portada
   caps <- vapply(slides[tipos == "p_slide_seccion"], function(s) s$payload$titulo, "")
   expect_identical(caps, c("Docentes", "Estudiantes", "Egresados", "Estudiantes 2018", "Estudiantes 2021"))
   expect_identical(which(tipos == "p_slide_seccion")[1], 4L)   # ninguna lámina de resultados fuera de un capítulo
@@ -151,16 +154,20 @@ test_that("las sueltas no forman par a través de una batería y conservan el or
   unlist(lapply(slides, function(s) Filter(function(g) var %in% .pip_vars(g), .pip_graficos(s))), recursive = FALSE)
 }
 
-test_that("hallazgo 1: en una apilada de una lista sin polo (Sexo, Nivel curricular) la barra extra sale apagada", {
+test_that("hallazgo 1: una lista sin polo (Sexo, Nivel curricular) va en barras por categoría, sin Top Two Box", {
   sid <- .pip_sid()
   .pip_solo_estudiantes()
   slides <- .graficos_suggested_plan(sid, .pip_cfg)$plan$slides
+  # Como en los informes finales de Pulso PUCP (18-12): el perfil en barras por categoría; la barra al 100 % queda para
+  # la escala de opinión. Sin apilada no hay barra extra que encender.
   for (var in c("sexo", "ciclo")) {
     g <- .pip_graficos_de(slides, var)
     expect_length(g, 1L)
-    expect_identical(g[[1]]$graficador, "p_barras_apiladas")
-    expect_false(g[[1]]$args$overrides$barra_extra, label = var)
+    expect_identical(g[[1]]$graficador, "p_barras_agrupadas", label = var)
+    expect_null(g[[1]]$args$overrides$barra_extra, label = var)
   }
+  tutoria <- .pip_graficos_de(slides, "tutoria")
+  expect_identical(tutoria[[1]]$graficador, "p_barras_apiladas")   # escala de acuerdo: sigue al 100 %
   # Ninguna apilada ni multiapilada queda sin declarar: sin declaración, el estilo Pulso enciende un Top Two Box vacío.
   graficos <- unlist(lapply(slides, .pip_graficos), recursive = FALSE)
   apiladas <- Filter(function(g) g$graficador %in% c("p_barras_apiladas", "p_barras_multiapiladas"), graficos)
@@ -243,4 +250,30 @@ test_that("hallazgo 4: una lámina de dos preguntas sueltas se titula con la pre
   g <- function(t) list(title = t, graf = list(graficador = "p_pie", args = list(var = t)))
   out <- .graficos_plan_pulso_sueltas(list(g("¿Conoce la misión?"), g("¿Sabe dónde consultarla?")))
   expect_identical(vapply(out, function(s) s$payload$titulo, ""), c("¿Conoce la misión?", "¿Sabe dónde consultarla?"))
+})
+
+test_that("la portada lleva el tipo de informe, el encargo del cliente y el mes; el objetivo de la Ficha va en su lámina", {
+  expect_identical(.graficos_plan_fecha_portada(as.Date("2026-12-18")), "Diciembre, 2026")
+  expect_identical(.graficos_plan_fecha_portada(as.Date("2026-03-01")), "Marzo, 2026")
+  sid <- .pip_sid()
+  .pip_solo_estudiantes()
+  local_mocked_bindings(.planner_leer = function(s) list(secciones = list(estudio = list(valor = list(
+    nombre = "Percepción", cliente = "Facultad de Arte y Diseño", objetivo = "Conocer la percepción del servicio educativo.")))))
+  ap <- .graficos_plan_pulso_apertura(sid, "estudiantes", hoy = as.Date("2026-10-05"))
+  expect_identical(vapply(ap, `[[`, "", "tipo"), c("p_slide_portada", "p_slide_objetivo_icono", "p_slide_tabla_tecnica"))
+  expect_identical(ap[[1]]$payload$subtitulo, "Informe de resultados")
+  expect_identical(ap[[1]]$payload$subtexto, "Por encargo de Facultad de Arte y Diseño")
+  expect_identical(ap[[1]]$payload$fecha, "Octubre, 2026")
+  expect_identical(ap[[2]]$payload$texto, "Conocer la percepción del servicio educativo.")
+  criterios <- vapply(ap[[3]]$payload$filas, `[[`, "", "criterio")
+  expect_true("Cliente" %in% criterios)
+})
+
+test_that("sin cliente ni objetivo en la Ficha la portada no inventa el encargo y no hay lámina de objetivo", {
+  sid <- .pip_sid()
+  .pip_solo_estudiantes()
+  local_mocked_bindings(.planner_leer = function(s) list(secciones = list(estudio = list(valor = list(nombre = "X", cliente = "", objetivo = "  ")))))
+  ap <- .graficos_plan_pulso_apertura(sid, "estudiantes")
+  expect_identical(vapply(ap, `[[`, "", "tipo"), c("p_slide_portada", "p_slide_tabla_tecnica"))
+  expect_identical(ap[[1]]$payload$subtexto, "")
 })

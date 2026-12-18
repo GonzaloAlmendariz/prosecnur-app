@@ -260,7 +260,7 @@
   color: var(--pulso-primary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-codificacion-import-table input[type="checkbox"] {
@@ -482,7 +482,7 @@ button.pulso-ghost-nav:disabled {
 .pulso-codificacion-frame button.pulso-primary,
 .pulso-codificacion-frame .pulso-codificacion-config-button.is-primary,
 .pulso-cv2-pill--primary {
-  box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+  box-shadow: none;
 }
 
 .pulso-codificacion-frame .pulso-codificacion-config-button {
@@ -1293,7 +1293,7 @@ button.pulso-ghost-nav:disabled {
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-micro-size);
-  font-weight: 800;
+  font-weight: var(--pulso-weight-heavy);
   letter-spacing: 0.2px;
   white-space: nowrap;
 }

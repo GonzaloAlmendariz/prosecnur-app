@@ -296,6 +296,12 @@
   font-size: max(calc(15 * var(--lam-u)), calc(0.84 * var(--esc-letra, 18) * var(--lam-u)));
 }
 
+/* Sobre una cifra destacada, que va al centro de su lugar (laminas.css), la pregunta también va al centro. */
+.tb-esc-bloque.is-grafico:has(.tb-bloque[data-tipo="hallazgo"]) > .tb-esc-bloque-cab {
+  justify-content: center;
+  text-align: center;
+}
+
 .tb-esc-nota {
   font-size: calc(12.5 * var(--lam-u));
   font-weight: var(--pulso-weight-semibold);

@@ -6,12 +6,15 @@
  * (`esfera.css`).
  *
  * - `desvioDeLaLeyenda` (puro): el desplazamiento más corto, a un lado, arriba o abajo, que saca la leyenda del panel sin
- *   salir del gráfico. Si ninguno la saca del todo, el que deja menos tapado. `null` si no la toca.
+ *   salir del gráfico ni caer sobre otro texto del gráfico (`ocupados`: los rótulos de las filas, las cifras). Si ninguno
+ *   la saca limpia, se queda en su sitio bajo el panel: una leyenda tapada se recupera al cerrar, una encima de los rótulos
+ *   no se lee (QA del 2026-12-18: bajaba sobre la primera fila de una escala apilada).
  * - `apartarLeyendas` (DOM): lo aplica a las leyendas de la escena a la vista y devuelve cómo deshacerlo.
  *
  * Es de la app (los nombres de clase de la sala), como `lugarEnLaSala.ts`.
  */
 
+import { tintaDeLosTextos } from "./lugarEnLaSala";
 import { area, type Caja } from "./posicionDeLaEsfera";
 
 /** Las leyendas de los bloques: la caja que agrupa las muestras de color con su nombre. */
@@ -29,7 +32,7 @@ export type Desvio = { dx: number; dy: number };
 /**
  * Cuánto se corre una leyenda (`ley`) para no quedar bajo el panel, sin salir de `limite` (su gráfico). En pantalla.
  */
-export function desvioDeLaLeyenda(ley: Caja, panel: Caja, limite: Caja, aire = AIRE_CON_EL_PANEL): Desvio | null {
+export function desvioDeLaLeyenda(ley: Caja, panel: Caja, limite: Caja, aire = AIRE_CON_EL_PANEL, ocupados: readonly Caja[] = []): Desvio | null {
   if (area(ley, panel) <= 0.5) return null;
   const candidatos: Desvio[] = [
     { dx: panel.x - aire - (ley.x + ley.w), dy: 0 },
@@ -39,15 +42,23 @@ export function desvioDeLaLeyenda(ley: Caja, panel: Caja, limite: Caja, aire = A
   ];
   const dentro = (d: Desvio) => ley.x + d.dx >= limite.x - 0.5 && ley.x + ley.w + d.dx <= limite.x + limite.w + 0.5 && ley.y + d.dy >= limite.y - 0.5 && ley.y + ley.h + d.dy <= limite.y + limite.h + 0.5;
   const largo = (d: Desvio) => Math.abs(d.dx) + Math.abs(d.dy);
-  const limpios = candidatos.filter(dentro).sort((a, b) => largo(a) - largo(b));
+  const libre = (d: Desvio) => {
+    const nueva = { ...ley, x: ley.x + d.dx, y: ley.y + d.dy };
+    return ocupados.every((o) => area(o, nueva) <= 0.5);
+  };
+  const limpios = candidatos.filter((d) => dentro(d) && libre(d)).sort((a, b) => largo(a) - largo(b));
   if (limpios.length) return limpios[0];
-  // Ninguno entra limpio en el gráfico: el desplazamiento acotado a su gráfico que deja menos tapado.
+  // Ninguno entra limpio en el gráfico: el desplazamiento acotado a su gráfico que deja menos tapado, sin caer sobre otro
+  // texto.
   const acotar = (d: Desvio): Desvio => ({
     dx: Math.max(limite.x - ley.x, Math.min(limite.x + limite.w - ley.x - ley.w, d.dx)),
     dy: Math.max(limite.y - ley.y, Math.min(limite.y + limite.h - ley.y - ley.h, d.dy)),
   });
   const tapado = (d: Desvio) => area({ ...ley, x: ley.x + d.dx, y: ley.y + d.dy }, panel);
-  const mejor = candidatos.map(acotar).sort((a, b) => tapado(a) - tapado(b) || largo(a) - largo(b))[0];
+  const mejor = candidatos
+    .map(acotar)
+    .filter(libre)
+    .sort((a, b) => tapado(a) - tapado(b) || largo(a) - largo(b))[0];
   return mejor && tapado(mejor) < area(ley, panel) - 0.5 ? mejor : null;
 }
 
@@ -66,8 +77,13 @@ export function apartarLeyendas(sala: HTMLElement, panel: Caja): () => void {
     if (el.parentElement?.closest(LEYENDAS)) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
-    const limite = cajaDe((el.closest(".tb-esc-bloque") ?? sala).getBoundingClientRect());
-    const d = desvioDeLaLeyenda(cajaDe(r), panel, limite);
+    const bloque = el.closest(".tb-esc-bloque") ?? sala;
+    const limite = cajaDe(bloque.getBoundingClientRect());
+    // Los demás textos del gráfico (sin los de la propia leyenda): la leyenda corrida no cae sobre ellos.
+    const propios = tintaDeLosTextos(el);
+    const mismo = (a: Caja, b: Caja) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5;
+    const ocupados = tintaDeLosTextos(bloque).filter((t) => !propios.some((p) => mismo(p, t)));
+    const d = desvioDeLaLeyenda(cajaDe(r), panel, limite, AIRE_CON_EL_PANEL, ocupados);
     if (!d) continue;
     // El desplazamiento va en las unidades de la leyenda: la lámina puede estar a escala.
     const escala = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1;

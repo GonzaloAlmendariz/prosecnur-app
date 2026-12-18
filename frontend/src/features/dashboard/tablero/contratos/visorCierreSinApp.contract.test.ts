@@ -30,7 +30,7 @@ const PREFIJOS_PERMITIDOS = [
   "features/dashboard/tablero/envoltura/",
   "vendor/",
 ];
-const HOJAS_PERMITIDAS = ["app/tokens.css", "app/tokens-datos.css", "app/movimiento.css", "app/tipografia.css"];
+const HOJAS_PERMITIDAS = ["app/tokens.css", "app/tokens-datos.css", "app/tokens-tablero-formatos.css", "app/movimiento.css", "app/tipografia.css"];
 /** Lista cerrada de paquetes externos. Una estadística, un cliente HTTP o un store no entran sin decidirlo aquí. */
 const EXTERNOS_PERMITIDOS = ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "html-to-image", "lucide-react"];
 const PROHIBIDAS = ["api/", "lib/", "components/", "features/dashboard/tablero/estado/"] as const;

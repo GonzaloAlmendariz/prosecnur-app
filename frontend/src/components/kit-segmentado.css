@@ -61,7 +61,7 @@
 }
 
 .pulso-segmentado.pulso-gliding-tab-list > button:disabled {
-  color: var(--pulso-text-faint);
+  color: var(--pulso-control-disabled-fg);
   cursor: not-allowed;
 }
 
@@ -72,6 +72,21 @@
 
 @media (hover: hover) {
   .pulso-segmentado.pulso-gliding-tab-list > button:hover:not(:disabled, [aria-checked="true"], [aria-selected="true"]) {
+    color: var(--pulso-text);
+  }
+}
+
+/* Hover con superficie (18 dic 2026): la opción bajo el puntero se insinúa con una ficha tenue antes del clic, en la
+   misma forma que tomará la elegida; antes sólo cambiaba el color del texto y el segmentado se sentía estático. */
+@media (hover: hover) and (pointer: fine) {
+  .pulso-segmentado.pulso-gliding-tab-list > button {
+    transition:
+      background-color var(--motion-dur-fast) var(--motion-ease-out),
+      color var(--motion-dur-fast) var(--motion-ease-out);
+  }
+
+  .pulso-segmentado.pulso-gliding-tab-list > button:hover:not(:disabled, [aria-checked="true"], [aria-selected="true"]) {
+    background: color-mix(in srgb, var(--pulso-surface) 55%, transparent);
     color: var(--pulso-text);
   }
 }

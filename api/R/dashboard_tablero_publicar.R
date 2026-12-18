@@ -117,8 +117,12 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   if (isTRUE(out$bases$sin_fijar) || length(out$bases$faltantes)) return(out)
   fuente <- .tablero_ctx_fuente(ctx)
   categorias <- .tablero_paquete_categorias_bases(ctx)
-  estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos)
+  # Con las combinaciones de varias opciones que admite cada filtro (dashboard_tablero_paquete.R).
+  topes <- .tablero_paquete_opciones_a_la_vez(categorias, documento$cortes$cruzar_dos, documento$proteccion %||% "aviso",
+                                              isTRUE(documento$cortes$varias_opciones))
+  estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos, topes)
   out$estados <- estados
+  out$opciones_a_la_vez <- topes
   out$pasa_tope <- estados > TABLERO_PAQUETE_MAX_ESTADOS
   activa <- .tablero_ctx_activa(ctx)
   out$viaja$geo <- any(unlist(lapply(documento$paginas, function(p) vapply(p$bloques, function(b) {

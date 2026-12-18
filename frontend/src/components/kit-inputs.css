@@ -30,6 +30,9 @@
    --pulso-bg y ≈3,8:1 sobre blanco (lo comprueba PulsoSwitch.test.tsx). */
 .pulso-switch:not([aria-checked="true"]) {
   border-color: color-mix(in srgb, var(--pulso-text-faint) 80%, var(--pulso-border-strong));
+  /* Pista lisa (18 dic 2026): sin el degradado ni la sombra interior de --pulso-switch-track. */
+  background: var(--pulso-surface-3);
+  box-shadow: none;
 }
 
 .pulso-switch:disabled {
@@ -228,10 +231,12 @@
   font: inherit;
   font-size: 13px;
   line-height: 1.2;
+  /* outline-offset: al enfocar, el anillo se asienta desde el borde hasta su separación de 2 px. */
   transition:
     border-color var(--motion-dur-fast) var(--motion-ease-out),
     background-color var(--motion-dur-press) var(--motion-ease-out),
-    box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out),
+    outline-offset var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 /* W3: el tamaño chico entra en la familia de controles 28/32/36 (antes 30): mide lo mismo que un botón sm/md y
@@ -436,6 +441,9 @@
   cursor: pointer;
   user-select: none;
   outline: none;
+  transition:
+    background-color var(--motion-dur-press) var(--motion-ease-out),
+    color var(--motion-dur-press) var(--motion-ease-out);
 }
 
 /* El texto de la opción cabe en el tope de la lista: recorta con elipsis en vez de ensancharla. */
@@ -452,11 +460,11 @@
 }
 
 .pulso-select-item[data-state="checked"] {
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-select-item[data-disabled] {
-  opacity: 0.5;
+  color: var(--pulso-control-disabled-fg);
   cursor: not-allowed;
 }
 
@@ -507,4 +515,36 @@
    su base coincida con la de los inputs vecinos. */
 .pulso-field-row > .pulso-field > .pulso-switch-field {
   min-height: 30px;
+}
+
+/* ---------- Dinamismo de interruptor y lista (18 dic 2026) ---------- */
+
+/* La perilla se estira hacia su recorrido al apretar, y vuelve con el resorte al soltar. */
+.pulso-switch .pulso-switch-thumb {
+  transition-property: transform, scale;
+  transform-origin: left center;
+}
+
+.pulso-switch[aria-checked="true"] .pulso-switch-thumb {
+  transform-origin: right center;
+}
+
+.pulso-switch:active:not(:disabled) .pulso-switch-thumb {
+  scale: 1.18 1;
+}
+
+/* La marca de la opción elegida aparece con un pequeño pop al abrir la lista. */
+.pulso-select-item-indicator > svg {
+  animation: pulso-select-marca-pop var(--motion-dur-fast) var(--motion-ease-resorte-suave, var(--motion-ease-out)) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-switch:active:not(:disabled) .pulso-switch-thumb {
+    scale: none;
+  }
+}
+
+/* El resorte solo gobierna transform (contrato resortes): la marca crece sin tocar la opacidad. */
+@keyframes pulso-select-marca-pop {
+  from { transform: scale(0.6); }
 }

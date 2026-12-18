@@ -28,12 +28,20 @@ const dentro = (a: Caja, b: Caja) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x
 const seTocan = (a: Caja, b: Caja) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe("colocar sin tapar", () => {
-  it("si la colocación del prototipo ya es limpia, es esa", () => {
+  it("aunque el arco entre limpio, van en la lista: una sola forma (indicación del 2026-12-18)", () => {
     // Las cinco del primer nivel, con cada nombre en una línea.
     const e = { ...entrada(tabla(6, 46), { x: 200, y: 200 }), items: items.slice(0, 5) };
     const q = colocarOAgrupar(enUnaLinea(e));
     expect(q && limpia(q) && q.visibles === 5).toBe(true);
-    expect(colocarSinTapar(e)).toEqual(q);
+    const l = colocarSinTapar(e);
+    expect(esLista(l)).toBe(true);
+    expect(l?.visibles).toBe(5);
+  });
+
+  it("si el panel no cabe en la sala y el arco entra limpio, el arco", () => {
+    const e = { ...entrada([], { x: 150, y: 65 }), caja: { x: 0, y: 0, w: 300, h: 130 }, items: items.slice(0, 2) };
+    const l = colocarSinTapar(e);
+    expect(l && !esLista(l)).toBe(true);
   });
 
   it("sobre una tabla densa, en lugar de abrirse encima de los rótulos, van en un panel opaco pegado a la esfera", () => {

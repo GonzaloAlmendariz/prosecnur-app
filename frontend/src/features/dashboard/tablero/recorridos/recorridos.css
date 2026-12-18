@@ -31,41 +31,137 @@
 }
 
 /* Estilo: cada opción con la portada del recorrido en ese estilo. */
-.tablero-rec-estilos {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
+/* Galería de estilos del formato del recorrido (`SelectorDeEstilo.tsx`): tarjetas de dos en fondo, cada una con la
+   escena elegida dibujada en su estilo, el nombre y para qué sirve. El radio nativo va dentro, oculto: la tarjeta
+   entera se pulsa y el foco se ve en ella. */
+.tablero-rec-galeria {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
   min-width: 0;
+  margin: 0;
+  padding: 0 0 var(--pulso-space-2);
+  border: 0;
 }
 
-.tablero-rec-estilos-rot {
-  flex: none;
+.tablero-rec-galeria-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-galeria-tono {
+  margin: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
 }
 
-.tablero-rec-estilo {
-  display: inline-flex;
-  align-items: center;
+.tablero-rec-galeria-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--pulso-space-2);
-  white-space: nowrap;
 }
 
-.tablero-rec-estilo-mini {
+/* Formas del recorrido: una ficha por fila, con la portada, el separador y el cierre dibujados en la forma. */
+.tablero-rec-formas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-forma-minis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.tablero-rec-forma-minis[data-escenas="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tablero-rec-forma-minis[data-escenas="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tablero-rec-formato {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 6px var(--pulso-space-2);
+  border: 0;
+  /* Anillo y no borde, como las opciones del armado (`.tablero-arm-opcion`): es una opción, no un bloque con marco. */
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  cursor: pointer;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-rec-formato.is-elegido {
+  box-shadow: 0 0 0 1px var(--pulso-primary);
+  background: var(--pulso-primary-soft);
+}
+
+.tablero-rec-formato:has(.tablero-rec-formato-radio:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tablero-rec-formato:not(.is-elegido):hover {
+    box-shadow: 0 0 0 1px var(--pulso-border-strong);
+    background: var(--pulso-surface-2);
+  }
+}
+
+.tablero-rec-formato-radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tablero-rec-formato-mini {
   display: block;
-  flex: none;
-  width: 40px;
+  overflow: hidden;
   border-radius: 4px;
   box-shadow: 0 0 0 1px var(--pulso-border);
+  pointer-events: none;
 }
 
-.tablero-rec-estilo-mini .tb-lam-marco {
+.tablero-rec-formato-mini .tb-lam-marco {
   border-radius: 4px;
 }
 
-.tablero-rec-estilo b {
-  font-weight: inherit;
+.tablero-rec-formato-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  padding-inline: 2px;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+}
+
+.tablero-rec-formato-nombre > svg {
+  flex: none;
+  color: var(--pulso-primary);
+}
+
+.tablero-rec-formato-uso {
+  padding-inline: 2px;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
 }
 
 .tablero-rec-panel-nota {
@@ -102,121 +198,465 @@
 
 /* --- Recorridos listos ------------------------------------------------------------------ */
 
-/* Galería: cuatro tarjetas caben en una fila desde 1280 px; todas miden lo mismo (C2). */
-.tablero-rec-listos-lista {
-  list-style: none;
+/* Paletas (`SelectorDePaleta.tsx`): fichas con sus cuatro muestras y el nombre, de dos en fondo en el formato; en fila
+   y solo las muestras al crear un recorrido. */
+.tablero-rec-paletas {
+  min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--pulso-space-2);
+  border: 0;
+}
+
+.tablero-rec-paletas-rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
-  /* Cuando las tarjetas parten en dos renglones, todas conservan el mismo alto. */
-  grid-auto-rows: 1fr;
-  gap: var(--pulso-space-4);
-}
-
-.tablero-rec-listo {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-}
-
-/* La portada, sobre una mesa más honda que el papel de la tarjeta. */
-.tablero-rec-listo-vista {
-  display: grid;
-  place-items: center;
-  padding: var(--pulso-space-5) var(--pulso-space-4);
-  border-bottom: 1px solid var(--pulso-border);
-  background: var(--pulso-surface-3);
-}
-
-.tablero-rec-listo-portada {
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-soft);
-  transition: transform var(--motion-dur-base) var(--motion-ease-out), box-shadow var(--motion-dur-base) var(--motion-ease-out);
-}
-
-.tablero-rec-listo-portada .tb-lam-marco {
-  border-radius: 6px;
-}
-
-.tablero-rec-listo-pie {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
-}
-
-.tablero-rec-listo-nombre {
-  display: flex;
-  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--pulso-space-2);
+}
+
+.tablero-rec-paletas.is-compacta {
+  padding: 0;
+}
+
+.tablero-rec-paletas.is-compacta .tablero-rec-paletas-rejilla {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tablero-rec-paleta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  padding: 6px;
+  border: 0;
+  /* Anillo y no borde, como las opciones del armado (`.tablero-arm-opcion`): es una opción, no un bloque con marco. */
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  cursor: pointer;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.tablero-rec-listo-nombre > svg {
-  flex: none;
-  color: var(--module-accent, var(--pulso-primary));
+.tablero-rec-paletas.is-compacta .tablero-rec-paleta {
+  justify-content: center;
+  min-height: 40px;
 }
 
-/* La flecha del nombre aparece con el puntero o el foco: la tarjeta entera abre el recorrido. */
-.tablero-rec-listo-nombre > .tablero-rec-listo-flecha {
-  margin-left: auto;
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out);
+.tablero-rec-paleta.is-elegido {
+  box-shadow: 0 0 0 1px var(--pulso-primary);
+  background: var(--pulso-primary-soft);
 }
 
-.tablero-rec-listo:has(.pulso-tarjeta-accionable__principal:focus-visible) .tablero-rec-listo-flecha {
-  opacity: 1;
-  transform: none;
+.tablero-rec-paleta:has(.tablero-rec-formato-radio:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tablero-rec-listo:has(.pulso-tarjeta-accionable__principal:hover) .tablero-rec-listo-flecha {
-    opacity: 1;
-    transform: none;
-  }
-
-  .tablero-rec-listo:has(.pulso-tarjeta-accionable__principal:hover) .tablero-rec-listo-portada {
-    transform: scale(1.02);
+  .tablero-rec-paleta:not(.is-elegido):hover {
+    box-shadow: 0 0 0 1px var(--pulso-border-strong);
+    background: var(--pulso-surface-2);
   }
 }
 
-.tablero-rec-listo-cuenta {
-  color: var(--pulso-text-soft);
+/* Las cuatro muestras en una tira de esquinas redondeadas: tinta, principal, secundario y el principal sobre oscuro. */
+.tablero-rec-paleta-muestras {
+  display: flex;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  pointer-events: none;
+}
+
+.tablero-rec-paletas.is-compacta .tablero-rec-paleta-muestras {
+  width: 64px;
+}
+
+.tablero-rec-paleta-muestras > span {
+  flex: 1 1 0;
+}
+
+.tablero-rec-paleta-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  padding-inline: 2px;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+}
+
+.tablero-rec-paleta-nombre > svg {
+  flex: none;
+  color: var(--pulso-primary);
+}
+
+/* Estilo de partida, sobre la galería (`FormatoDePartida.tsx`): fichas con la portada en cada estilo y su nombre. */
+.tablero-rec-partidas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0 0 var(--pulso-space-4);
+}
+
+.tablero-rec-partida {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tablero-rec-partida-rot {
+  float: left;
+  min-width: 128px;
+  margin: 0;
+  padding: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-rec-partida-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.tablero-rec-partida-ficha {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 40px;
+  padding: 4px var(--pulso-space-3) 4px 4px;
+  border: 0;
+  /* Anillo y no borde, como las opciones del armado (`.tablero-arm-opcion`): es una opción, no un bloque con marco. */
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-rec-partida-ficha.is-elegido {
+  box-shadow: 0 0 0 1px var(--pulso-primary);
+  background: var(--pulso-primary-soft);
+  color: var(--pulso-primary);
+}
+
+.tablero-rec-partida-ficha:has(.tablero-rec-formato-radio:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tablero-rec-partida-ficha:not(.is-elegido):hover {
+    box-shadow: 0 0 0 1px var(--pulso-border-strong);
+    background: var(--pulso-surface-2);
+  }
+}
+
+.tablero-rec-partida-mini {
+  display: block;
+  flex: none;
+  width: 56px;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  pointer-events: none;
+}
+
+/* Creador de recorridos (`RecorridosListos.tsx`): opciones a la izquierda, vista previa a la derecha. En un contenedor
+   angosto la vista previa baja debajo de las opciones. */
+.tablero-rec-listos {
+  container-type: inline-size;
+}
+
+.tablero-rec-creador {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: var(--pulso-space-6);
+  align-items: start;
+}
+
+@container (max-width: 820px) {
+  .tablero-rec-creador {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tablero-rec-creador-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-5);
+  min-width: 0;
+}
+
+.tablero-rec-creador-paso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tablero-rec-creador-tit {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0 0 var(--pulso-space-1);
+  padding: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-rec-creador-num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pulso-primary-soft);
+  color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
   font-variant-numeric: tabular-nums;
 }
 
-.tablero-rec-listo-tira {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.tablero-rec-creador-sub {
+  margin: var(--pulso-space-2) 0 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-rec-contenidos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Una opción de contenido: fila con ícono, nombre y cuántas escenas; anillo como las demás opciones (no es un bloque). */
+.tablero-rec-contenido {
+  position: relative;
+  display: flex;
+  align-items: center;
   gap: var(--pulso-space-2);
-  margin-top: var(--pulso-space-3);
-}
-
-.tablero-rec-listo-mini {
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-low);
-}
-
-/* La última casilla de la tira, cuando el recorrido tiene más escenas de las que caben: cuántas faltan. */
-.tablero-rec-listo-mas {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 9;
-  border-radius: 4px;
-  background: var(--pulso-surface-3);
+  min-height: 44px;
+  padding: 6px var(--pulso-space-3);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border);
-  color: var(--pulso-text-soft);
+  cursor: pointer;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-rec-contenido.is-elegido {
+  box-shadow: 0 0 0 1px var(--pulso-primary);
+  background: var(--pulso-primary-soft);
+}
+
+.tablero-rec-contenido:has(.tablero-rec-formato-radio:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tablero-rec-contenido:not(.is-elegido):hover {
+    box-shadow: 0 0 0 1px var(--pulso-border-strong);
+    background: var(--pulso-surface-2);
+  }
+}
+
+.tablero-rec-contenido-icono {
+  flex: none;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-rec-contenido.is-elegido .tablero-rec-contenido-icono {
+  color: var(--pulso-primary);
+}
+
+.tablero-rec-contenido-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tablero-rec-contenido-nombre {
+  overflow: hidden;
+  color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-rec-contenido-detalle {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Las formas (y en "Más opciones", los estilos) en dos columnas parejas dentro de la columna de opciones. */
+.tablero-rec-partida-formas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+  width: 100%;
+}
+
+.tablero-rec-partida-ficha.is-forma {
+  display: flex;
+  min-width: 0;
+  white-space: normal;
+}
+
+/* "Más opciones": un renglón plegable con lo elegido a la vista mientras está cerrado. */
+.tablero-rec-creador-mas {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-2);
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tablero-rec-creador-mas:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+  border-radius: var(--pulso-radius);
+}
+
+.tablero-rec-creador-mas-flecha {
+  flex: none;
+  color: var(--pulso-text-muted);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-rec-creador-mas[aria-expanded="true"] .tablero-rec-creador-mas-flecha {
+  transform: rotate(90deg);
+}
+
+.tablero-rec-creador-mas-res {
+  overflow: hidden;
+  color: var(--pulso-text-muted);
+  font-weight: var(--pulso-weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El botón principal, solo, al pie de las opciones y pegado al borde inferior mientras se recorren. */
+.tablero-rec-creador-accion {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--pulso-space-3) 0;
+  background: var(--pulso-surface);
+}
+
+/* La vista previa: nombre y resumen, la portada en grande y todas las escenas numeradas. */
+.tablero-rec-creador-vista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  view-transition-name: tablero-rec-creador;
+}
+
+.tablero-rec-creador-cab {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+}
+
+.tablero-rec-creador-nombre {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-rec-creador-detalle {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* La portada no pasa de un ancho de lectura: debajo tienen que verse las escenas. */
+.tablero-rec-creador-portada {
+  width: min(100%, 680px);
+  overflow: hidden;
+  border-radius: var(--pulso-radius);
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  pointer-events: none;
+}
+
+.tablero-rec-creador-escenas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: var(--pulso-space-3) var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-rec-creador-escena {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tablero-rec-creador-mini {
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  pointer-events: none;
+}
+
+.tablero-rec-creador-escena-txt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tablero-rec-creador-escena-txt > b {
+  color: var(--pulso-text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+::view-transition-old(tablero-rec-creador),
+::view-transition-new(tablero-rec-creador) {
+  animation-duration: 180ms;
 }
 
 /* Texto solo para el lector de pantalla. */
@@ -227,34 +667,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.tablero-rec-blanco {
-  border-style: dashed;
-}
-
-/* La vista del recorrido en blanco es una lámina vacía del tamaño de una portada, con el signo más al centro. */
-.tablero-rec-blanco-vista {
-  place-items: stretch;
-}
-
-.tablero-rec-blanco-lamina {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 9;
-  border: 1px dashed var(--pulso-border-strong, var(--pulso-border));
-  border-radius: 6px;
-  background: var(--pulso-surface);
-}
-
-.tablero-rec-blanco-icono {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-  color: var(--module-accent, var(--pulso-primary));
 }
 
 /* --- Segunda oleada: patrón, impresión, anotaciones, Grabar paso y exploración ----------- */
@@ -269,41 +681,19 @@
 }
 
 /* Patrón de lámina: panel desplegable bajo su botón (prototipo, `.tb-rec-patron`). */
-.tablero-rec-patron {
-  position: relative;
-  display: inline-flex;
-}
-
-.tablero-rec-patron-panel {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + var(--pulso-space-2));
-  right: 0;
-  width: 360px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--pulso-radius-card, 14px);
-  background: var(--pulso-surface);
-  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-popover);
-  transform-origin: top right;
-  animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out);
-}
-
-/* La cabecera es la del kit (CabeceraPanel): título y X a 16 px del borde, con su filete. */
 .tablero-rec-patron-cuerpo {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+  padding-bottom: var(--pulso-space-3);
 }
 
-.tablero-rec-patron-panel .is-ancho {
+.tablero-rec-patron-cuerpo .is-ancho {
   display: flex;
   width: 100%;
 }
 
-.tablero-rec-patron-panel .is-ancho > * {
+.tablero-rec-patron-cuerpo .is-ancho > * {
   flex: 1 1 0;
 }
 
@@ -375,15 +765,28 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tablero-rec-patron-panel,
+  .tablero-rec-formato,
+  .tablero-rec-paleta,
+  .tablero-rec-partida-ficha {
+    transition: none;
+  }
+
   .tablero-rec-explorando {
     animation: none;
   }
 
-  .tablero-rec-listo-portada,
-  .tablero-rec-listo-nombre > .tablero-rec-listo-flecha {
+  .tablero-rec-contenido,
+  .tablero-rec-creador-mas-flecha {
     transition: none;
   }
+}
+
+/* Leer en la app: el cuerpo del módulo desplaza con `overflow: auto` y recorta en su borde. La lámina fija iba pegada al
+ * borde derecho, con la sombra cortada en línea recta; el aire es el mismo que el de la vista previa del tablero
+ * (`navegacion/marco.css`, `.tablero-ancho-lector`). El tablero publicado trae su propio margen. */
+.tablero-recorridos > .tb-env-recorrido-abierto {
+  box-sizing: border-box;
+  padding-inline: var(--pulso-space-6);
 }
 
 /* --- Revisión del guion (modelo/buenasPracticas.ts) ------------------------------------- */
@@ -449,4 +852,57 @@
   align-items: flex-start;
   gap: var(--pulso-space-2);
   min-width: 0;
+}
+
+/* Revisión del guion en el formato del recorrido (`RevisionDelRecorrido.tsx`): un bloque por escena con avisos. */
+.tablero-rec-revision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-3);
+}
+
+.tablero-rec-revision .tablero-rec-revision-bloque {
+  margin-top: 0;
+}
+
+.tablero-rec-revision-bloque h4.is-actual {
+  color: var(--pulso-primary);
+}
+
+.tablero-rec-revision-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-revision-vacia {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0 0 var(--pulso-space-3);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Créditos de la portada (`CreditosDelRecorrido.tsx`): los dos campos uno bajo otro y la sugerencia del cliente. */
+.tablero-rec-creditos {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-creditos {
+  gap: var(--pulso-space-3);
+}
+
+.tablero-rec-credito {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-rec-credito > .pulso-button {
+  align-self: flex-start;
 }

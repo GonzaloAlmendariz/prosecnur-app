@@ -371,7 +371,7 @@
   border: 1px solid var(--cmv2-border);
   border-radius: var(--pulso-radius-chip);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 
@@ -558,7 +558,7 @@
 .cmg-actor-tecnica {
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .cmg-actor-tecnica--cuotas,
@@ -589,7 +589,7 @@
      se oscurece hacia el texto hasta pasar 4.5:1 (V17). */
   color: color-mix(in srgb, var(--pulso-state-unset-fg) 60%, var(--pulso-text));
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -624,7 +624,7 @@
 .cmg-actor-cifra {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

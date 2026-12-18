@@ -35,6 +35,8 @@
 .tablero-publicacion-paginas strong {
   min-width: 0;
   overflow-wrap: anywhere;
+  /* Nombre de página como fila de lista (500), no como título (18 dic 2026). */
+  font-weight: var(--pulso-weight-medium);
 }
 
 .tablero-publicacion-paginas span {
@@ -383,6 +385,12 @@
   font-size: var(--pulso-type-caption-size);
 }
 
+/* El rótulo de la opción apagada va en el color del texto; su causa queda en el tono de nota. */
+.tablero-publicacion-sin-conexion .tablero-publicacion-destino-texto strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+}
+
 .tablero-publicacion-sin-conexion {
   display: flex;
   flex-wrap: wrap;
@@ -637,4 +645,59 @@
 .tablero-publicacion-categorias > span,
 .tablero-publicacion-recorrido-cuenta {
   font-weight: var(--pulso-type-caption-weight);
+}
+
+/* Efecto en el estudio sin respuesta del motor: la causa y el reintento en una fila, separados. */
+.tablero-efecto-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.tablero-efecto-error > .tablero-datos-parrafo {
+  margin: 0;
+}
+
+/* Buenas prácticas (`SugerenciasDePracticas.tsx`): una sugerencia por renglón, con su ícono y el enlace al bloque. */
+.tablero-publicacion-practicas > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  line-height: 1.45;
+}
+
+.tablero-publicacion-practicas > li > svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-publicacion-practicas > li[data-nivel="aviso"] > svg {
+  color: var(--pulso-warn-fg);
+}
+
+.tablero-publicacion-practicas .tablero-publicacion-practica-ver {
+  display: block;
+  margin-top: var(--pulso-space-1);
+}
+
+.tablero-publicacion-practicas-vacio {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+}
+
+.tablero-publicacion-practicas-vacio > svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--pulso-success-fg);
+}
+
+.tablero-publicacion-practicas-vacio strong {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
 }

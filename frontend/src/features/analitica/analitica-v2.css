@@ -408,7 +408,7 @@ label.analitica-control-card:active {
 .analitica-exclusion-value code {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .analitica-exclusion-row.is-active .analitica-exclusion-value code {
@@ -527,7 +527,7 @@ label.analitica-control-card:active {
 .pulso-analitica-template-popover button strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-analitica-template-popover button small {

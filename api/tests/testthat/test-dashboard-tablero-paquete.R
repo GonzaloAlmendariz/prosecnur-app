@@ -174,6 +174,8 @@ test_that("con un filtro: tablero, índice, un archivo por página y estado, rec
   codigos <- .tablero_paquete_codigos_base(ctx)
   rotulos <- vapply(names(codigos), function(b) .tablero_rotulo_base(ctx$s, vigente, b)$rotulo, character(1))
   esperado <- .tablero_paquete_documento_codificado(vigente, codigos, rotulos)
+  # Más los créditos de la portada que el paquete resuelve al publicar (dashboard_tablero_identidad.R).
+  esperado$identidad <- .tablero_identidad_con_encargo(esperado$identidad, session_get(sid))
   expect_identical(.tablero_normalizar(doc), .tablero_normalizar(esperado))
   expect_identical(doc$bases$predeterminada, "b1")
   # La página con un bloque que no responde a filtros: los archivos filtrados no lo traen.

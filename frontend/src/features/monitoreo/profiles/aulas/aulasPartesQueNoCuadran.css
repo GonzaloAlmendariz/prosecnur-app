@@ -52,7 +52,7 @@
   padding: 3px 10px;
   border-radius: 999px;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

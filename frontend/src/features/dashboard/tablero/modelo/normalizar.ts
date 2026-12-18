@@ -460,9 +460,9 @@ const CLAVES_TABLERO = [
 const CLAVES_BASES = ["predeterminada", "rotulos"] as const;
 const CLAVES_BASE_COMPARADA = ["base_datos", "variable", "variables"] as const;
 const CLAVES_ESCALAS = ["confirmadas", "descartadas"] as const;
-const CLAVES_IDENTIDAD = ["titulo", "subtitulo", "logos"] as const;
+const CLAVES_IDENTIDAD = ["titulo", "subtitulo", "elaborado_por", "por_encargo_de", "logos"] as const;
 const CLAVES_LOGO = ["id", "alt"] as const;
-const CLAVES_CORTES = ["variables", "cruzar_dos", "formas", "origen", "comparar"] as const;
+const CLAVES_CORTES = ["variables", "cruzar_dos", "varias_opciones", "formas", "origen", "comparar"] as const;
 const CLAVES_MINIMO = ["suprimir", "insuficiente"] as const;
 const CLAVES_PAGINA = ["id", "nombre", "icono", "filtro", "bloques", "base_datos"] as const;
 const CLAVES_BLOQUE = ["id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion"] as const;
@@ -637,7 +637,15 @@ function normIdentidad(x: unknown): Identidad {
     logos.map((l) => l.id),
     "logos",
   );
-  return { titulo: textoLibre(o.titulo, 200), subtitulo: textoLibre(o.subtitulo, 300), logos };
+  // Una clave ausente y una vacía no dicen lo mismo: sin `por_encargo_de` vale el cliente de la Ficha del estudio; con "" la
+  // persona lo quitó a propósito (`tipos.ts`).
+  return {
+    titulo: textoLibre(o.titulo, 200),
+    subtitulo: textoLibre(o.subtitulo, 300),
+    ...(o.elaborado_por !== undefined ? { elaborado_por: textoLibre(o.elaborado_por, 200) } : {}),
+    ...(o.por_encargo_de !== undefined ? { por_encargo_de: textoLibre(o.por_encargo_de, 200) } : {}),
+    logos,
+  };
 }
 
 function normTema(x: unknown): Record<string, ValorDeTema> {
@@ -696,6 +704,10 @@ function normCortes(x: unknown): Cortes {
   if (cruzar !== undefined && cruzar !== null && typeof cruzar !== "boolean") {
     return invalido("'cruzar_dos' debe ser verdadero o falso.", "cruzar_dos");
   }
+  const varias = desenvolver(o.varias_opciones);
+  if (varias !== undefined && varias !== null && typeof varias !== "boolean") {
+    return invalido("'varias_opciones' debe ser verdadero o falso.", "varias_opciones");
+  }
   const variables = nombresDeVariable(o.variables, "cortes.variables");
   const formas: Record<string, FormaDeCorte> = {};
   for (const [variable, f] of Object.entries(objeto(o.formas, "cortes.formas"))) {
@@ -719,7 +731,7 @@ function normCortes(x: unknown): Cortes {
     const ajena = comparar.find((v) => !variables.includes(v));
     if (ajena !== undefined) return invalido(`'cortes.comparar' ofrece '${ajena}', que no es un filtro declarado.`, "cortes.comparar");
   }
-  return { variables, cruzar_dos: cruzar === true, formas, ...(Object.keys(origen).length ? { origen } : {}), ...(comparar ? { comparar } : {}) };
+  return { variables, cruzar_dos: cruzar === true, ...(varias === true ? { varias_opciones: true } : {}), formas, ...(Object.keys(origen).length ? { origen } : {}), ...(comparar ? { comparar } : {}) };
 }
 
 // --- Documento: bases y capas por base (`api/R/dashboard_tablero_bases.R`) ------------
@@ -1760,7 +1772,10 @@ function corteLeido(x: unknown): Filtro[] {
     const o = objeto(f, "corte", forma);
     const variable = textoONulo(o.variable);
     const codigo = textoONulo(o.codigo);
-    return variable === null || codigo === null ? [] : [{ variable, codigo }];
+    if (variable === null || codigo === null) return [];
+    // Un filtro con varias opciones llega como un par con `codigos`; aquí queda un par por opción (`modelo/filtroConVarias.ts`).
+    const varias = Array.isArray(o.codigos) ? o.codigos.flatMap((c) => (typeof c === "string" && c !== "" ? [c] : [])) : [];
+    return varias.length > 1 ? varias.map((c) => ({ variable, codigo: c })) : [{ variable, codigo }];
   });
 }
 
@@ -2575,6 +2590,7 @@ export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
     },
     efecto: efectoDelResumen(o.efecto),
     recorridos: { total: numero(rec.total), cuerpo: o.recorridos ?? null },
+    opciones_a_la_vez: opcionesALaVezLeidas(o.opciones_a_la_vez),
     omitidos: lista(o.omitidos, "omitidos", forma).flatMap((x2): OmitidoDelPaquete[] => {
       const oo = objeto(x2, "omitido", forma);
       const pagina = textoONulo(oo.pagina);
@@ -2584,6 +2600,18 @@ export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
     bases: basesDelResumen(o.bases),
     html: htmlDelResumen(o.html),
   };
+}
+
+/** Opciones a la vez por filtro (`{variable: n}`); lo que no es un entero de 1 o más se descarta (queda en 1). */
+function opcionesALaVezLeidas(x: unknown): Record<string, number> {
+  const o = desenvolver(x);
+  if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+  const out: Record<string, number> = {};
+  for (const [v, n] of Object.entries(o as Record<string, unknown>)) {
+    const k = desenvolver(n);
+    if (typeof k === "number" && Number.isInteger(k) && k >= 1) out[v] = k;
+  }
+  return out;
 }
 
 /** Un recurso del índice: objeto `{id, archivo, ...}`; un texto suelto (paquete anterior a E4) es su ruta. */
@@ -2648,6 +2676,7 @@ export function normalizarIndiceDelPaquete(x: unknown): IndiceDelPaquete {
         });
         return [{ variable, etiqueta: textoONulo(co.etiqueta), categorias: cats, ...(co.base_datos !== undefined ? { base_datos: textoONulo(co.base_datos) } : {}) }];
       }),
+      opciones_a_la_vez: opcionesALaVezLeidas(r.opciones_a_la_vez),
     },
     carpetas: listaDeTextos(o.carpetas),
     recursos: lista(o.recursos, "recursos", forma).flatMap(recursoDelIndice),

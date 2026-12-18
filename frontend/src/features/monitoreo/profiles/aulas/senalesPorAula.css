@@ -307,7 +307,7 @@
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-profile-page.is-aulas-flow .aulas-dt-buscador-campo input::placeholder {

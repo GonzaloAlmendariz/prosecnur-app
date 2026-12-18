@@ -10,14 +10,16 @@
  * entrada a los colores, una fila que abre su diálogo, como las de los filtros.
  */
 
+import { useEffect, useRef } from "react";
 import { useInRouterContext } from "react-router-dom";
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { ChevronRight, Palette } from "../../../../vendor/lucide-react";
-import { PANEL_PALETAS } from "../../panelesDashboard";
+import { PANEL_APARIENCIA, PANEL_PALETAS } from "../../panelesDashboard";
 import { editarDocumento } from "../datos/editarDocumento";
-import { conModoDeTema, modoDelTema, MODOS_DE_TEMA, type ModoDeTema } from "../lector/publicado/temaDelTablero";
+import { modoDelTema } from "../lector/publicado/temaDelTablero";
 import { animacionAlComparar } from "../modelo/normalizar";
 import { coloresDeLista, listasDeLaFuente } from "../modelo/paletas";
 import { ANIMACION_COMPARAR_DE_PARTIDA, type AnimacionComparar, type FuenteDelTablero, type Tablero } from "../modelo/tipos";
@@ -25,6 +27,11 @@ import { Segmentado } from "./controles/Segmentado";
 import { SeccionDelInspector } from "./inspector/SeccionDelInspector";
 import type { CSSProperties } from "react";
 import { useCapasVigentes } from "../estado/baseVigente";
+import { formatoVigente, paletaVigente } from "./apariencia/catalogo";
+import { DemoDeAnimacion } from "./apariencia/DemoDeAnimacion";
+import { MiniaturaDeFormato } from "./apariencia/MiniaturaDeFormato";
+import { usePreviaDeApariencia } from "./apariencia/usePreviaDeApariencia";
+import "./apariencia/apariencia.css";
 import { escalasDeAnalitica } from "../modelo/operaciones";
 
 const muestra = (token: string): CSSProperties => ({ "--tb-color": `var(${token})` }) as CSSProperties;
@@ -75,21 +82,51 @@ function FilaDeColores({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDe
   );
 }
 
+/**
+ * El formato vigente en pequeño, con su nombre, el modo y la paleta, y la entrada a la galería (`?panel=apariencia`),
+ * donde se elige con la página a la vista. Al volver de la galería el foco regresa a este botón.
+ */
+function FormatoVigente({ tablero }: { tablero: Tablero }) {
+  const panel = usePanelDireccionable(PANEL_APARIENCIA);
+  const boton = useRef<HTMLButtonElement | null>(null);
+  const formato = formatoVigente(tablero.tema);
+  const paleta = paletaVigente(tablero.tema);
+  const modo = modoDelTema(tablero.tema) === "oscuro" ? "Oscuro" : "Claro";
+  useEffect(() => {
+    if (!usePreviaDeApariencia.getState().volverAlFoco) return;
+    usePreviaDeApariencia.getState().marcarRegreso(false);
+    boton.current?.focus({ preventScroll: false });
+  }, []);
+  return (
+    <div className="tablero-apa-actual">
+      <div className="tablero-apa-actual-fila">
+        <MiniaturaDeFormato tema={tablero.tema} titulo={tablero.identidad.titulo || "Tablero sin título"} />
+        <span className="tablero-apa-actual-textos">
+          <span className="tablero-apa-actual-nombre">{formato.nombre}</span>
+          <span className="tablero-apa-actual-detalle">{`${modo}, paleta ${paleta.nombre}`}</span>
+        </span>
+      </div>
+      <PulsoButton ref={boton} variant="secondary" size="accion" onClick={panel.abrir}>
+        <Palette size={14} aria-hidden="true" />
+        Cambiar formato
+      </PulsoButton>
+    </div>
+  );
+}
+
 export function Temas({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero | null }) {
-  // El panel vive en la dirección: fuera de un router (una prueba suelta del inspector) no hay a dónde abrirlo.
+  // Los paneles viven en la dirección: fuera de un router (una prueba suelta del inspector) no hay a dónde abrirlos.
   const conDireccion = useInRouterContext();
   const modo = modoDelTema(tablero.tema);
-  const poner = (m: ModoDeTema) => editarDocumento((d) => ({ ...d, tema: conModoDeTema(d.tema, m) }));
   const animacion = animacionAlComparar(tablero.tema);
   const ponerAnimacion = (a: AnimacionComparar) => editarDocumento((d) => ({ ...d, tema: conAnimacionAlComparar(d.tema, a) }));
   return (
     <SeccionDelInspector icono={Palette} titulo="Apariencia" resumen={modo === "oscuro" ? "Tema oscuro" : "Tema claro"}>
+      {conDireccion ? <FormatoVigente tablero={tablero} /> : null}
       <PulsoFieldRow geometryGroup="dashboard/tablero/editor/apariencia" ariaLabel="Apariencia del tablero" role="group">
-        <PulsoField label="Tema" group>
-          <Segmentado valor={modo} opciones={MODOS_DE_TEMA} alCambiar={poner} etiqueta="Tema del tablero" />
-        </PulsoField>
         <PulsoField label="Animación al comparar" hint={DESCRIPCION_DE_ANIMACION[animacion]} group>
           <Segmentado valor={animacion} opciones={ANIMACIONES_AL_COMPARAR} alCambiar={ponerAnimacion} etiqueta="Animación al comparar" />
+          <DemoDeAnimacion animacion={animacion} />
         </PulsoField>
       </PulsoFieldRow>
       {conDireccion ? <FilaDeColores tablero={tablero} fuente={fuente} /> : null}

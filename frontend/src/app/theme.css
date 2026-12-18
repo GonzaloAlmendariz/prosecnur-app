@@ -182,32 +182,27 @@ button {
   justify-content: center;
   gap: 6px;
   padding: 5px 12px;
-  border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, var(--pulso-border-strong));
-  background:
-    linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--pulso-surface-2) 74%, #fff 26%) 100%);
+  /* Plano (pasada de controles, 18 dic 2026): superficie lisa y filete; sin degradado ni relieve. */
+  border: 1px solid color-mix(in srgb, var(--pulso-border) 70%, var(--pulso-border-strong));
+  background: var(--pulso-surface);
   color: var(--pulso-text);
   border-radius: var(--pulso-control-radius);
   cursor: pointer;
   font-weight: var(--pulso-control-weight);
   line-height: 1.2;
   white-space: nowrap;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    0 1px 1px rgba(15, 23, 42, 0.03);
+  box-shadow: none;
   transition:
     transform var(--motion-dur-press) var(--motion-ease-out),
     background var(--motion-dur-fast) var(--motion-ease-out),
     border-color var(--motion-dur-fast) var(--motion-ease-out),
     box-shadow var(--motion-dur-fast) var(--motion-ease-out),
-    color var(--motion-dur-fast) var(--motion-ease-out);
+    color var(--motion-dur-fast) var(--motion-ease-out),
+    outline-offset var(--motion-dur-fast) var(--motion-ease-out);
 }
 button:where(:hover:not(:disabled):not(.is-active):not(.is-on):not([aria-selected="true"]):not([aria-pressed="true"])) {
-  background:
-    linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--pulso-primary-soft) 58%, #fff 42%) 100%);
-  border-color: var(--pulso-primary-border);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 4px 12px rgba(0, 36, 87, 0.07);
+  background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 55%, var(--pulso-surface));
+  border-color: color-mix(in srgb, var(--module-accent-border, var(--pulso-primary-border)) 80%, var(--pulso-border));
 }
 button:where(:active:not(:disabled)) {
   transform: scale(var(--mov-press, 0.97));
@@ -375,17 +370,15 @@ input, textarea, select {
   border: 1px solid color-mix(in srgb, var(--pulso-border) 84%, var(--pulso-border-strong));
   border-radius: var(--pulso-control-radius);
   padding: 6px 8px;
-  background:
-    linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--pulso-surface-2) 72%, #fff 28%) 100%);
+  background: var(--pulso-surface);
   font-size: 13px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    0 1px 1px rgba(15, 23, 42, 0.025);
+  box-shadow: none;
   transition:
     background var(--motion-dur-fast) ease,
     border-color var(--motion-dur-fast) ease,
     box-shadow var(--motion-dur-fast) var(--motion-ease-out),
-    color var(--motion-dur-fast) ease;
+    color var(--motion-dur-fast) ease,
+    outline-offset var(--motion-dur-fast) var(--motion-ease-out);
 }
 input:focus, textarea:focus, select:focus {
   outline: var(--mov-foco);
@@ -646,15 +639,11 @@ a { color: var(--pulso-primary); }
   gap: 7px;
   min-width: 0;
   padding: 5px;
-  border: 1px solid color-mix(in srgb, var(--pulso-border) 72%, #fff 28%);
+  /* Una sola capa: superficie lisa, filete y una sombra corta de contacto (antes degradado, dos relieves y 26 px). */
+  border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-lens);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 253, 0.78)),
-    color-mix(in srgb, var(--pulso-surface) 92%, var(--pulso-primary-soft) 8%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.035),
-    0 11px 26px rgba(15, 23, 42, 0.075);
+  background: var(--pulso-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .pulso-nav-cluster .pulso-brand-link {
@@ -706,19 +695,12 @@ a { color: var(--pulso-primary); }
   list-style: none;
   /* Geometría concéntrica: el radio del tile sale del dock (radio − relleno − borde) y el del ícono, del tile (radio − margen). */
   --dock-radius: var(--pulso-radius-card); --dock-pad: 3px; border-radius: var(--dock-radius); padding: var(--dock-pad);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(245, 248, 252, 0.56)),
-    rgba(255, 255, 255, 0.42);
-  border: 1px solid color-mix(in srgb, var(--pulso-border) 62%, #fff 38%);
-  box-shadow:
-    inset 0 1px 1px rgba(15, 23, 42, 0.035),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.76),
-    0 5px 14px rgba(15, 23, 42, 0.05);
+  /* Sin caja propia: el dock vive dentro del grupo de navegación, que ya es la superficie (no hay doble capa). */
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
   overflow: visible;
   scrollbar-width: none;
-  transition:
-    border-color var(--motion-dur-fast) var(--motion-ease-out),
-    box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-module-dock-item {
@@ -764,9 +746,7 @@ a { color: var(--pulso-primary); }
   inset: 0;
   z-index: -1;
   border-radius: calc(var(--tile-radius) - 1px);
-  background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.86), transparent 56%),
-    linear-gradient(315deg, color-mix(in srgb, var(--module-accent-soft) 82%, #fff 18%), transparent 70%);
+  background: color-mix(in srgb, var(--module-accent-soft) 70%, var(--pulso-surface));
   opacity: 0;
   transform: scale(0.96);
   pointer-events: none;
@@ -822,7 +802,7 @@ a { color: var(--pulso-primary); }
   color: white;
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   white-space: nowrap;
   opacity: 0;
@@ -845,21 +825,16 @@ a { color: var(--pulso-primary); }
   border-radius: 2px 0 0;
 }
 
+/* El módulo actual: relleno liso del acento, sin brillo, sin sombra de color y sin segunda ficha para el ícono. */
 .pulso-module-tile.is-current {
   color: white;
-  border-color: color-mix(in srgb, var(--module-accent) 88%, #fff 12%);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--module-accent) 88%, #fff 12%), var(--module-accent));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -8px 13px rgba(0, 0, 0, 0.08),
-    0 7px 15px color-mix(in srgb, var(--module-accent) 22%, transparent);
+  border-color: var(--module-accent);
+  background: var(--module-accent);
+  box-shadow: none;
 }
 
 .pulso-module-tile.is-current::before {
-  opacity: 1;
-  background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.36), transparent 58%);
+  opacity: 0;
 }
 
 .pulso-module-tile.is-current::after {
@@ -868,7 +843,7 @@ a { color: var(--pulso-primary); }
 }
 
 .pulso-module-tile.is-current .pulso-module-tile-icon {
-  background: rgba(255, 255, 255, 0.14);
+  background: transparent;
 }
 
 /* Tile "+" para agregar módulo al proyecto: discreto y punteado. */
@@ -895,16 +870,10 @@ a { color: var(--pulso-primary); }
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* Hover sin elevar: el tinte del módulo crece desde el centro (::before); la caja no sube ni proyecta sombra. */
   .pulso-module-tile:hover {
     color: var(--module-accent);
-    border-color: color-mix(in srgb, var(--module-accent) 34%, transparent);
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.98), color-mix(in srgb, var(--module-accent-soft) 72%, #fff 28%));
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.92),
-      0 8px 16px color-mix(in srgb, var(--module-accent) 12%, transparent),
-      0 1px 4px rgba(15, 23, 42, 0.055);
-    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--module-accent) 22%, transparent);
   }
 
   .pulso-module-tile:hover::before {
@@ -912,13 +881,6 @@ a { color: var(--pulso-primary); }
     transform: scale(1);
   }
 
-  .pulso-module-tile:hover .pulso-module-tile-icon {
-    background: color-mix(in srgb, var(--module-accent-soft) 64%, #fff 36%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.82),
-      0 3px 8px color-mix(in srgb, var(--module-accent) 10%, transparent);
-    transform: none; /* el tile ya sube; el ícono crecido rompía el margen parejo */
-  }
 
   .pulso-module-tile:hover .pulso-module-tile-label {
     opacity: 1;
@@ -932,22 +894,20 @@ a { color: var(--pulso-primary); }
 
   .pulso-module-tile.is-current:hover {
     color: white;
-    border-color: color-mix(in srgb, var(--module-accent) 88%, #fff 12%);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--module-accent) 90%, #fff 10%), var(--module-accent));
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.36),
-      inset 0 -8px 13px rgba(0, 0, 0, 0.08),
-      0 10px 22px color-mix(in srgb, var(--module-accent) 26%, transparent);
+    border-color: color-mix(in srgb, var(--module-accent) 86%, #000);
+    background: color-mix(in srgb, var(--module-accent) 86%, #000);
+  }
+  .pulso-module-tile.is-current:hover::before {
+    opacity: 0;
   }
 }
 
 .pulso-module-tile:active {
-  transform: translateY(0) scale(0.97);
+  transform: scale(var(--mov-press, 0.97));
 }
 
 .pulso-module-tile:focus-visible {
-  box-shadow: 0 9px 18px color-mix(in srgb, var(--module-accent) 18%, transparent);
+  box-shadow: none;
   outline: var(--mov-foco); outline-offset: 2px;
 }
 
@@ -956,24 +916,6 @@ a { color: var(--pulso-primary); }
   box-shadow: none;
 }
 
-.pulso-module-switcher:focus-within .pulso-module-dock {
-  border-color: var(--pulso-primary-border);
-  box-shadow:
-    inset 0 1px 1px rgba(15, 23, 42, 0.045),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.76),
-    0 0 0 3px var(--pulso-primary-focus),
-    0 7px 16px rgba(15, 23, 42, 0.05);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pulso-module-switcher:hover .pulso-module-dock {
-    border-color: color-mix(in srgb, var(--pulso-primary-border) 54%, var(--pulso-border));
-    box-shadow:
-      inset 0 1px 1px rgba(15, 23, 42, 0.035),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.8),
-      0 8px 18px rgba(15, 23, 42, 0.06);
-  }
-}
 
 .pulso-brand-link {
   display: inline-flex;
@@ -990,8 +932,7 @@ a { color: var(--pulso-primary); }
     transform var(--motion-dur-press) var(--motion-ease-out);
 }
 .pulso-brand-link:hover {
-  background: color-mix(in srgb, var(--pulso-primary-soft) 54%, #fff 46%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-primary-border) 72%, #fff 28%);
+  background: color-mix(in srgb, var(--pulso-primary-soft) 54%, var(--pulso-surface));
 }
 .pulso-brand-link:active {
   transform: scale(var(--mov-press-tarjeta, 0.985));
@@ -1059,17 +1000,13 @@ a { color: var(--pulso-primary); }
   height: 34px;
   border-radius: var(--pulso-radius);
   border: 1px solid var(--pulso-border);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 253, 0.74)),
-    var(--pulso-material-bg);
+  background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    0 5px 14px rgba(15, 23, 42, 0.045);
-  backdrop-filter: blur(14px) saturate(1.08);
+  box-shadow: none;
   transition:
     color var(--motion-dur-fast) ease,
+    background var(--motion-dur-fast) ease,
     border-color var(--motion-dur-fast) ease,
     transform var(--motion-dur-press) var(--motion-ease-out);
 }
@@ -1077,6 +1014,8 @@ a { color: var(--pulso-primary); }
 .pulso-project-switch:hover:not(:disabled) {
   color: var(--pulso-primary);
   border-color: var(--pulso-primary-border);
+  background: color-mix(in srgb, var(--pulso-primary-soft) 50%, var(--pulso-surface));
+  box-shadow: none;
 }
 
 .pulso-project-switch:active:not(:disabled) {
@@ -1128,15 +1067,8 @@ a { color: var(--pulso-primary); }
   cursor: pointer;
   color: var(--pulso-text-soft);
   border: 1px solid var(--pulso-border);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 253, 0.74)),
-    var(--pulso-material-bg);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.035),
-    0 5px 14px rgba(15, 23, 42, 0.045);
-  backdrop-filter: blur(14px) saturate(1.08);
-  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+  background: var(--pulso-surface);
+  box-shadow: none;
   transition:
     background var(--motion-dur-fast) var(--motion-ease-out),
     border-color var(--motion-dur-fast) var(--motion-ease-out),
@@ -1168,15 +1100,14 @@ a { color: var(--pulso-primary); }
   white-space: nowrap;
   color: var(--pulso-text);
   font-size: 11.5px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pulso-project-chip:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--pulso-primary-border) 52%, var(--pulso-border));
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.86),
-      0 8px 20px rgba(15, 23, 42, 0.07);
+    border-color: color-mix(in srgb, var(--pulso-primary-border) 70%, var(--pulso-border));
+    background: color-mix(in srgb, var(--pulso-primary-soft) 40%, var(--pulso-surface));
+    box-shadow: none;
   }
 }
 
@@ -1193,15 +1124,13 @@ a { color: var(--pulso-primary); }
 .pulso-project-chip.is-dirty {
   color: var(--pulso-text);
   border-color: color-mix(in srgb, var(--pulso-warn-accent) 26%, var(--pulso-border));
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.9), color-mix(in srgb, var(--pulso-warn-bg) 20%, #fff 80%));
+  background: color-mix(in srgb, var(--pulso-warn-bg) 18%, var(--pulso-surface));
 }
 
 .pulso-project-chip.is-saved {
   color: var(--pulso-text);
   border-color: color-mix(in srgb, var(--pulso-success-border) 28%, var(--pulso-border));
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.9), color-mix(in srgb, var(--pulso-success-bg) 16%, #fff 84%));
+  background: var(--pulso-surface);
 }
 
 .pulso-project-chip-status {
@@ -1385,7 +1314,7 @@ a { color: var(--pulso-primary); }
   background: color-mix(in srgb, var(--pulso-surface-2) 84%, #fff 16%);
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-project-confirm-state.is-dirty {
@@ -1448,7 +1377,7 @@ a { color: var(--pulso-primary); }
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -2012,9 +1941,8 @@ a { color: var(--pulso-primary); }
     var(--module-accent, var(--pulso-primary)) 28%,
     transparent
   );
-  --pulso-gliding-indicator-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 4px 12px color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, transparent);
+  /* El indicador relleno del acento va liso: sin brillo ni halo de color (18 dic 2026). */
+  --pulso-gliding-indicator-shadow: none;
   position: relative;
   isolation: isolate;
 }
@@ -2107,12 +2035,12 @@ a { color: var(--pulso-primary); }
   opacity: 1;
 }
 
-.pulso-gliding-tab-indicator.is-motion-ready {
+.pulso-gliding-tab-indicator.is-motion-ready { /* El viaje llega con el resorte (solo transform); la caja se ajusta en la curva de salida. */
   transition:
-    transform 180ms cubic-bezier(.2, .8, .2, 1),
-    width 180ms cubic-bezier(.2, .8, .2, 1),
-    height 180ms cubic-bezier(.2, .8, .2, 1),
-    border-radius 180ms cubic-bezier(.2, .8, .2, 1);
+    transform var(--motion-dur-base) var(--motion-ease-resorte, var(--motion-ease-out)),
+    width var(--motion-dur-base) var(--motion-ease-out),
+    height var(--motion-dur-base) var(--motion-ease-out),
+    border-radius var(--motion-dur-base) var(--motion-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2134,18 +2062,12 @@ a { color: var(--pulso-primary); }
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(246, 248, 252, 0.76)),
-    var(--pulso-material-bg);
+  /* Una sola capa, como la cabecera: superficie, borde y sombra de contacto. */
+  background: var(--pulso-surface);
   border: 1px solid var(--pulso-material-border);
   border-radius: 9999px;
   padding: 3px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.035),
-    0 8px 18px rgba(15, 23, 42, 0.055);
-  backdrop-filter: blur(16px) saturate(1.12);
-  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   scrollbar-width: none;
 }
 
@@ -2250,13 +2172,9 @@ a { color: var(--pulso-primary); }
 
 /* Active: pill se queda con bg primary y color blanco (sin hover-circle). */
 .pulso-phase-pill.is-active {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--pulso-primary) 90%, #fff 10%), var(--pulso-primary));
+  background: var(--pulso-primary);
   color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -8px 14px rgba(0, 0, 0, 0.08),
-    0 5px 12px rgba(0, 36, 87, 0.19);
+  box-shadow: none;
 }
 
 .pulso-phase-pill:active:not(.is-disabled) {
@@ -2500,7 +2418,7 @@ a { color: var(--pulso-primary); }
   background: color-mix(in srgb, var(--pulso-module-processing-soft) 48%, #fff);
   color: color-mix(in srgb, var(--pulso-module-processing) 86%, var(--pulso-text));
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--pulso-shadow-low);
   cursor: pointer;
 }
@@ -2708,10 +2626,6 @@ a { color: var(--pulso-primary); }
   --pill-pad-x: 11px;
   --pill-gap: 2px;
   border-color: color-mix(in srgb, var(--pulso-module-processing-border) 44%, var(--pulso-material-border));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.035),
-    0 8px 18px color-mix(in srgb, var(--pulso-module-processing) 8%, transparent);
 }
 
 /* L15: el rail del kit; :where() conserva la especificidad de antes. */
@@ -2724,7 +2638,7 @@ a { color: var(--pulso-primary); }
 :where(.pulso-processing-phase-dock) .pulso-phase-pill {
   min-width: 0;
   border: 0;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight); /* el mismo peso que las fases de los demás módulos */
   color: color-mix(in srgb, var(--pulso-module-processing) 76%, var(--pulso-text));
 }
 
@@ -3487,15 +3401,9 @@ a { color: var(--pulso-primary); }
   border: 1px solid
     color-mix(in srgb, var(--command-bar-accent) var(--command-bar-accent-mix), var(--pulso-material-border));
   border-radius: var(--command-bar-radius);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 253, 0.84)),
-    var(--pulso-material-bg);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.025),
-    0 10px 28px rgba(15, 23, 42, 0.055);
-  backdrop-filter: blur(18px) saturate(1.08);
-  -webkit-backdrop-filter: blur(18px) saturate(1.08);
+  /* Una sola capa, como la cabecera y la barra de fases: superficie, borde y sombra de contacto. */
+  background: var(--pulso-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .pulso-context-bar > *,
@@ -4214,7 +4122,7 @@ a { color: var(--pulso-primary); }
 }
 .pulso-regla-execution-copy strong {
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 .pulso-regla-detection-note strong {
@@ -5037,7 +4945,7 @@ a { color: var(--pulso-primary); }
   background: rgba(255, 255, 255, 0.82);
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
   transition:
     background var(--motion-dur-fast) ease,
@@ -5266,7 +5174,7 @@ a { color: var(--pulso-primary); }
   color: var(--pulso-primary);
   padding: 3px 7px;
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 .pulso-codificacion-matrix-variable-copy {
@@ -5852,7 +5760,7 @@ a { color: var(--pulso-primary); }
 .pulso-codificacion-wizard-count {
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.5px;
   margin-bottom: 4px;
   padding: 0 4px;
@@ -5905,7 +5813,7 @@ a { color: var(--pulso-primary); }
   max-width: 58%;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.15;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-control-radius);
@@ -6118,7 +6026,7 @@ a { color: var(--pulso-primary); }
   background: rgba(255, 255, 255, 0.86);
   color: var(--pulso-primary);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 .pulso-codificacion-adaptar-actions {
@@ -7198,7 +7106,7 @@ h1.pulso-page-title {
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 .pulso-sm-logic-reference-status small {
@@ -7297,7 +7205,7 @@ h1.pulso-page-title {
   gap: 10px;
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-sm-family-config-head strong {
   color: var(--pulso-text);
@@ -7483,7 +7391,7 @@ h1.pulso-page-title {
   gap: 8px;
   color: var(--pulso-text);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-sm-sav-issue-card strong span {
   flex: 0 0 auto;
@@ -7900,7 +7808,7 @@ h1.pulso-page-title {
   gap: 8px;
   color: var(--pulso-primary);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-sm-decision-metric {
   display: grid;
@@ -8024,7 +7932,7 @@ h1.pulso-page-title {
 .pulso-sm-case-completion-top b {
   color: var(--pulso-text);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
 }
 .pulso-sm-case-completion-top span {
@@ -8263,7 +8171,7 @@ h1.pulso-page-title {
 .pulso-sm-rule-advanced summary > span {
   color: var(--pulso-text);
   font-size: 11.5px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-sm-rule-section-head span,
 .pulso-sm-rule-advanced summary em {
@@ -8698,7 +8606,7 @@ h1.pulso-page-title {
 .pulso-sm-consent-summary strong {
   color: #6d28d9;
   font-size: 11px;
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-sm-consent-summary > span {
   white-space: normal;
@@ -8753,7 +8661,7 @@ h1.pulso-page-title {
   background: #fff;
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-sm-token-strip {
   display: flex;
@@ -8808,7 +8716,7 @@ h1.pulso-page-title {
   min-width: 0;
   color: var(--pulso-success-fg);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-sm-logic-sync-head strong {
   color: var(--pulso-text);
@@ -9022,7 +8930,7 @@ h1.pulso-page-title {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 .pulso-multibase-study-action,
@@ -9478,25 +9386,15 @@ h1.pulso-page-title {
     border-color var(--motion-dur-fast) ease,
     box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
+/* Encendido: el acento liso (sin degradado ni relieve). El hover dibuja un halo del acento alrededor de la pista. */
 .pulso-switch[aria-checked="true"] {
-  border-color: color-mix(in srgb, var(--pulso-switch-accent) 84%, #fff 16%);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--pulso-switch-accent) 88%, #fff 12%), var(--pulso-switch-accent));
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.2),
-    0 1px 2px rgba(0, 36, 87, 0.12);
+  border-color: var(--pulso-switch-accent);
+  background: var(--pulso-switch-accent);
+  box-shadow: none;
 }
 .pulso-switch:hover:not(:disabled) {
   transform: none;
-  box-shadow:
-    var(--pulso-switch-track-shadow),
-    0 0 0 4px var(--pulso-switch-accent-ring);
-}
-.pulso-switch[aria-checked="true"]:hover:not(:disabled) {
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.2),
-    0 1px 2px rgba(0, 36, 87, 0.12),
-    0 0 0 4px var(--pulso-switch-accent-ring);
+  box-shadow: 0 0 0 4px var(--pulso-switch-accent-ring);
 }
 .pulso-switch:active:not(:disabled) {
   transform: scale(var(--mov-press, 0.97));
@@ -9736,7 +9634,7 @@ h1.pulso-page-title {
   color: var(--pulso-text-soft);
   background: #fff;
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-platform-controls {
   display: grid;
@@ -9809,7 +9707,7 @@ h1.pulso-page-title {
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-data-review-card {
@@ -9910,7 +9808,7 @@ h1.pulso-page-title {
   background: linear-gradient(180deg, #fff, #fbfdff);
   color: var(--pulso-text);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
   transition:
     background var(--motion-dur-fast) ease,
@@ -10544,7 +10442,7 @@ h1.pulso-page-title {
 }
 .pulso-analitica-source-option-copy strong {
   font-size: 11.5px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .pulso-analitica-source-option-copy span {
   color: var(--pulso-text-soft);
@@ -11281,7 +11179,7 @@ h1.pulso-page-title {
   background: rgba(255, 255, 255, 0.82);
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 
@@ -11352,7 +11250,7 @@ h1.pulso-page-title {
   padding: 9px 12px;
   text-align: left;
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
   text-transform: uppercase;
   transition:
@@ -11771,7 +11669,7 @@ h1.pulso-page-title {
 .analitica-panel-export-check strong {
   color: var(--pulso-text);
   font-size: 11.5px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .analitica-panel-export-check small {
   color: var(--pulso-text-soft);
@@ -12019,7 +11917,7 @@ h1.pulso-page-title {
 .analitica-bases-guide-options strong {
   color: var(--pulso-text);
   font-size: 11.5px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.12;
 }
 .analitica-bases-guide-options small {
@@ -12244,7 +12142,7 @@ h1.pulso-page-title {
 .analitica-bases-unified-proof strong {
   color: var(--pulso-text);
   font-size: 11.5px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .analitica-bases-unified-proof small {
   color: var(--pulso-text-soft);
@@ -12709,7 +12607,7 @@ h1.pulso-page-title {
   margin: 0 0 8px;
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.04em;
   line-height: 1.2;
   text-transform: uppercase;
@@ -12730,7 +12628,7 @@ h1.pulso-page-title {
   background: var(--pulso-surface-2, #f4f5f9);
   color: var(--pulso-text-soft);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.03em;
   text-align: left;
   text-transform: uppercase;
@@ -13449,7 +13347,7 @@ h1.pulso-page-title {
   gap: 6px;
   color: var(--pulso-success-fg);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 .analitica-codebook-base-links {
   display: flex;
@@ -16674,7 +16572,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-soft);
   letter-spacing: -0.003em;
 }
@@ -20362,7 +20260,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: transparent;
   padding: 5px 7px;
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-soft);
   cursor: pointer;
   min-width: 54px;
@@ -21252,7 +21150,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-focus-choice-filter-suggestion strong {
   color: #1f2a3d;
   font-size: 11.5px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
 }
 
@@ -21298,7 +21196,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   color: var(--pulso-primary);
   font-size: 11px;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-focus-repeat-builder button:disabled {
@@ -22644,13 +22542,9 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 }
 
 .pulso-app-header:has(.pulso-phase-rail) .pulso-phase-pill.is-active {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--processing-phase-accent) 90%, #ffffff 10%), var(--processing-phase-accent));
-  border-color: color-mix(in srgb, var(--processing-phase-accent) 88%, #ffffff 12%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -7px 12px rgba(0, 0, 0, 0.075),
-    0 5px 13px color-mix(in srgb, var(--processing-phase-accent) 25%, transparent);
+  background: var(--processing-phase-accent);
+  border-color: var(--processing-phase-accent);
+  box-shadow: none;
 }
 
 .pulso-app-header:has(.pulso-phase-rail) .pulso-app-header-actions {

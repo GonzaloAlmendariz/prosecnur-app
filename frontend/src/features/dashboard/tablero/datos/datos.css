@@ -240,11 +240,20 @@ input.tablero-datos-buscador {
   border-top: 1px solid var(--pulso-border);
 }
 
+/* El interruptor va delante, con el hueco de un interruptor chico del kit (7 px), y las opciones y la causa quedan bajo
+   el texto: igual que "Opciones con pocos casos" en la misma pestaña. */
+.tablero-datos-extremos {
+  --extremos-sangria: calc(36px + 7px);
+}
+
 .tablero-datos-extremos-cab {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--pulso-space-3);
+  gap: 7px;
+}
+
+.tablero-datos-extremos > :is(.tablero-datos-opciones, .tablero-datos-causa) {
+  margin-left: var(--extremos-sangria);
 }
 
 .tablero-datos-extremos-textos {
@@ -821,8 +830,10 @@ input.tablero-datos-rotulo.is-sugerido {
   overflow-wrap: anywhere;
 }
 
-.tablero-datos-escala-opciones > li:first-child { border-radius: var(--pulso-radius-chip) 0 0 var(--pulso-radius-chip); }
-.tablero-datos-escala-opciones > li:last-child { border-radius: 0 var(--pulso-radius-chip) var(--pulso-radius-chip) 0; }
+/* Solo se redondean las esquinas de abajo: arriba va el filete de 3 px con el tono, y una esquina redonda lo doblaba
+   hacia abajo en los extremos de la escala y en "Sin información". */
+.tablero-datos-escala-opciones > li:first-child { border-radius: 0 0 0 var(--pulso-radius-chip); }
+.tablero-datos-escala-opciones > li:last-child { border-radius: 0 0 var(--pulso-radius-chip) 0; }
 .tablero-datos-escala-opciones > li[data-paso="0"] { border-top-color: var(--pulso-data-seq-0); }
 .tablero-datos-escala-opciones > li[data-paso="1"] { border-top-color: var(--pulso-data-seq-1); }
 .tablero-datos-escala-opciones > li[data-paso="2"] { border-top-color: var(--pulso-data-seq-2); }
@@ -834,12 +845,12 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-datos-escala-opciones > li[data-fuera] {
   margin-left: var(--pulso-space-2);
   border-top-color: var(--pulso-border-strong);
-  border-radius: var(--pulso-radius-chip);
+  border-radius: 0 0 var(--pulso-radius-chip) var(--pulso-radius-chip);
   color: var(--pulso-text-muted);
 }
 
 .tablero-datos-escala-opciones > li:not([data-fuera]):has(+ li[data-fuera]) {
-  border-radius: 0 var(--pulso-radius-chip) var(--pulso-radius-chip) 0;
+  border-radius: 0 0 var(--pulso-radius-chip) 0;
 }
 
 .tablero-datos-escala-fila[data-confirmada="false"] .tablero-datos-escala-opciones > li {
@@ -1039,6 +1050,13 @@ input.tablero-datos-rotulo.is-sugerido {
 
 .tablero-datos-chica-categorias > li > .tablero-datos-categoria-nombre {
   font-size: var(--pulso-type-body-size);
+  /* En una tarjeta de base pequeña la categoría se lee entera, como en las tarjetas por categoría: a 1024 px "Prefiero no
+     responder" quedaba en "Prefiero no resp..." en una columna de unos 100 px. */
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 /* El interruptor de "En el tablero" no lleva etiqueta al lado: su zona de clic cubre la celda (96 por 38 px) sin cambiar

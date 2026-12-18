@@ -25,6 +25,7 @@
 
 import { CATALOGO } from "./catalogo";
 import type { FiltroActivo, Resaltado } from "./contratoVista";
+import { agruparFiltro, codigosElegidos, desagruparFiltro, primerosFiltros } from "./filtroConVarias";
 import type { Bloque, Filtro, Pagina, Territorio, TipoBloque } from "./tipos";
 
 /** Tope de variables de filtro por cifra (ADR 0151 §7). */
@@ -99,38 +100,42 @@ export function fijosDe(bloque: Bloque, pagina: Pick<Pagina, "filtro"> | null, t
   return out;
 }
 
-/** Qué filtros aplica el bloque, cuáles ignora y cuáles caen sobre él mismo. */
+/**
+ * Qué filtros aplica el bloque, cuáles ignora y cuáles caen sobre él mismo. Un filtro con varias opciones llega como
+ * varios pares de su variable (`modelo/filtroConVarias.ts`): va entero a la lista que le toca y el tope cuenta variables.
+ */
 export function corteDelBloque(
   bloque: Bloque,
   pagina: Pick<Pagina, "filtro"> | null,
   filtroLector: FiltroActivo,
   territorio: Territorio | null = null,
 ): CorteDelBloque {
-  const lector = filtroLector.slice(0, TOPE_DE_FILTROS).map((f) => ({ variable: f.variable, codigo: f.codigo }));
+  const lector = agruparFiltro(primerosFiltros(filtroLector, TOPE_DE_FILTROS));
+  const pares = (g: { variable: string; codigos: string[] }) => desagruparFiltro([g]);
   if (!bloque.consulta || SIN_DATOS.has(bloque.tipo)) {
-    return { aplica: [], fijos: [], ignorados: lector.map((f) => ({ ...f, causa: "sin_datos" })), propios: [], conSegmento: false };
+    return { aplica: [], fijos: [], ignorados: lector.flatMap((g) => pares(g).map((f) => ({ ...f, causa: "sin_datos" as const }))), propios: [], conSegmento: false };
   }
   const fijos = fijosDe(bloque, pagina, territorio);
   const propias = variablesPropias(bloque, territorio);
-  const propios = lector.filter((f) => propias.has(f.variable));
+  const propios = lector.filter((g) => propias.has(g.variable)).flatMap(pares);
   const ignorados: FiltroIgnorado[] = [];
-  const aplica: Filtro[] = fijos.map((f) => ({ variable: f.variable, codigo: f.codigo }));
-  for (const f of lector) {
-    if (propias.has(f.variable) || aplica.some((a) => a.variable === f.variable)) continue;
-    if (!respondeAlLector(bloque)) ignorados.push({ ...f, causa: "no_responde" });
-    else if (aplica.length >= TOPE_DE_FILTROS) ignorados.push({ ...f, causa: "tope" });
-    else aplica.push(f);
+  const aplica: { variable: string; codigos: string[] }[] = fijos.map((f) => ({ variable: f.variable, codigos: [f.codigo] }));
+  for (const g of lector) {
+    if (propias.has(g.variable) || aplica.some((a) => a.variable === g.variable)) continue;
+    if (!respondeAlLector(bloque)) ignorados.push(...pares(g).map((f) => ({ ...f, causa: "no_responde" as const })));
+    else if (aplica.length >= TOPE_DE_FILTROS) ignorados.push(...pares(g).map((f) => ({ ...f, causa: "tope" as const })));
+    else aplica.push(g);
   }
   // Un bloque partido por un segmento con dos filtros serían tres variables: no se calcula con el segundo.
   if (segmentoDe(bloque) && aplica.length >= 2) {
     const fuera = aplica.splice(1);
-    for (const f of fuera) {
-      if (fijos.some((x) => x.variable === f.variable)) continue;
-      ignorados.push({ ...f, causa: "tope" });
+    for (const g of fuera) {
+      if (fijos.some((x) => x.variable === g.variable)) continue;
+      ignorados.push(...pares(g).map((f) => ({ ...f, causa: "tope" as const })));
     }
   }
   return {
-    aplica,
+    aplica: desagruparFiltro(aplica),
     fijos: fijos.filter((f) => aplica.some((a) => a.variable === f.variable)),
     ignorados,
     propios,
@@ -138,14 +143,20 @@ export function corteDelBloque(
   };
 }
 
-/** Clave estable de un corte, para pedir o guardar un resultado: "E2_sex=1+M3_edu=2"; sin filtro, "". */
+/**
+ * Clave estable de un corte, para pedir o guardar un resultado: "E2_sex=1+M3_edu=2"; sin filtro, "". Las opciones de un
+ * filtro van ordenadas ("dep=07,15"): el mismo filtro elegido en otro orden es la misma clave.
+ */
 export function claveDeCorte(filtros: readonly Filtro[]): string {
-  return filtros.map((f) => `${f.variable}=${f.codigo}`).join("+");
+  return agruparFiltro(filtros)
+    .map((g) => `${g.variable}=${[...g.codigos].sort().join(",")}`)
+    .join("+");
 }
 
-/** Código elegido en el filtro del lector para una variable, o `null`. */
-export function codigoElegido(filtroLector: FiltroActivo, variable: string): string | null {
-  return filtroLector.find((f) => f.variable === variable)?.codigo ?? null;
+/** Opciones elegidas en el filtro del lector para una variable, o `null` si no se filtra por ella. */
+export function codigosDelFiltro(filtroLector: FiltroActivo, variable: string): readonly string[] | null {
+  const c = codigosElegidos(filtroLector, variable);
+  return c.length ? c : null;
 }
 
 /**
@@ -170,8 +181,10 @@ export function notaDeFiltros(
     else if (cat) partes.push(cat);
     else if (nombre) partes.push(`Filtrado por ${nombre}`);
   }
-  const noResponde = corte.ignorados.filter((f) => f.causa === "no_responde");
-  const tope = corte.ignorados.filter((f) => f.causa === "tope");
+  // Un filtro con varias opciones son varios pares de su variable: se nombra una vez.
+  const unaVez = (lista: FiltroIgnorado[]) => lista.filter((f, i) => lista.findIndex((x) => x.variable === f.variable) === i);
+  const noResponde = unaVez(corte.ignorados.filter((f) => f.causa === "no_responde"));
+  const tope = unaVez(corte.ignorados.filter((f) => f.causa === "tope"));
   if (noResponde.length) {
     // "Total del estudio" ya lo dice la ficha del bloque junto a su título.
     partes.push(`No responde ${listaDeFiltros(noResponde.map((f) => rotulo(f.variable)))}`);
@@ -201,7 +214,25 @@ export function opcionDelFiltroPropio(bloque: Bloque, filtro: FiltroActivo): Res
   return propios.length === 1 ? { variable: propios[0].variable, codigo: propios[0].codigo } : null;
 }
 
-/** Nota al pie del bloque que marca la opción de un filtro sobre su propia pregunta: muestra todas, no solo la filtrada. */
-export function notaDelFiltroPropio(categoria: string | null): string {
+/** Opciones del filtro del lector sobre la única pregunta del bloque (una o varias), o `null`. */
+export function opcionesDelFiltroPropio(bloque: Bloque, filtro: FiltroActivo): { variable: string; codigos: string[] } | null {
+  const preguntas = bloque.consulta?.variables ?? [];
+  if (preguntas.length !== 1) return null;
+  const codigos = codigosElegidos(filtro, preguntas[0]);
+  return codigos.length ? { variable: preguntas[0], codigos } : null;
+}
+
+/**
+ * Nota al pie del bloque que marca las opciones de un filtro sobre su propia pregunta: muestra todas, no solo las
+ * filtradas. `categorias` son los rótulos de las marcadas; uno `null` (sin rótulo) se nombra en general.
+ */
+export function notaDelFiltroPropio(categorias: string | null | readonly (string | null)[]): string {
+  const lista = Array.isArray(categorias) ? categorias : [categorias as string | null];
+  if (lista.length > 1) {
+    const nombres = lista.filter((c): c is string => !!c);
+    if (nombres.length !== lista.length || nombres.length > 3) return `Todas las opciones, con las ${lista.length} del filtro marcadas`;
+    return `Todas las opciones, con ${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]} marcadas`;
+  }
+  const categoria = lista[0] ?? null;
   return categoria ? `Todas las opciones, con ${categoria} marcada` : "Todas las opciones, con la del filtro marcada";
 }

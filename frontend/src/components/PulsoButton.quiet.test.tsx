@@ -94,7 +94,7 @@ describe("PulsoButton tone=quiet", () => {
     const off = regla(':is(:disabled, [aria-disabled="true"])');
     expect(off).toContain("opacity: 1;");
     expect(off).toContain("background: transparent;");
-    expect(off).toContain("color: var(--pulso-text-faint);");
+    expect(off).toContain("color: var(--pulso-control-disabled-fg);");
     expect(off).toContain("border-color: transparent;");
   });
 

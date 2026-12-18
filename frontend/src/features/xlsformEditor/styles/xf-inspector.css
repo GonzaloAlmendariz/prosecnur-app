@@ -274,7 +274,7 @@ input.pulso-xfi-mono.is-invalid {
   color: #ffffff;
   background: var(--pulso-primary);
   border-bottom-color: transparent;
-  box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+  box-shadow: none;
 }
 
 /* ── Bloques del inspector ─────────────────────────────────────────────── */
@@ -382,7 +382,7 @@ input.pulso-xfi-mono.is-invalid {
 .pulso-inspector.pulso-xfi .pulso-catalogchip-edit {
   border-radius: 999px;
   font-weight: var(--pulso-weight-semibold);
-  box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+  box-shadow: none;
 }
 
 .pulso-inspector.pulso-xfi .pulso-logic-builder-advanced,

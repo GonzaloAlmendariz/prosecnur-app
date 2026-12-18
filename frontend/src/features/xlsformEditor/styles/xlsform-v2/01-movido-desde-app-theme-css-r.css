@@ -106,7 +106,7 @@
 .pulso-xlsform-frame .pulso-mode-toggle button.is-on {
   background: var(--pulso-primary);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+  box-shadow: none;
 }
 
 /* ── Botones del commandbar → pills con feedback de presión ────────────── */
@@ -150,7 +150,7 @@
 }
 
 .pulso-xlsform-frame .pulso-xlsform-toolbar-button.pulso-primary {
-  box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
+  box-shadow: none;
 }
 
 @media (hover: hover) and (pointer: fine) {

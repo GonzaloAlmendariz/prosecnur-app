@@ -410,6 +410,7 @@ function normalizeGraficadorMetadata(value: unknown): GraficadorMetadata {
     ...(hasOwn(graf, "en_selector") ? { en_selector: graf.en_selector !== false } : {}),
     args: Array.isArray(graf.args) ? graf.args.map(normalizeArgMetadata) : [],
     args_extra: normalizedStrings(graf.args_extra),
+    ...(hasOwn(graf, "admite_filtros") ? { admite_filtros: graf.admite_filtros === true } : {}),
   };
   const contract = resolveGraficadorContract(normalized);
   return {

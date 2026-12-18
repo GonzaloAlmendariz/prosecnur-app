@@ -284,7 +284,7 @@
   background: var(--cmv2-accent-soft);
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 

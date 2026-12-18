@@ -104,10 +104,18 @@ export type TipoPregunta = (typeof TIPOS_PREGUNTA)[number];
 
 // --- Piezas comunes ----------------------------------------------------------------
 
-/** Un par variable y código de categoría. Es la unidad de los filtros (corte en R). */
+/**
+ * Un par variable y código de categoría. Es la unidad de los filtros (corte en R). Varios pares de una misma variable
+ * son varias opciones de un filtro y se suman (`modelo/filtroConVarias.ts`).
+ */
 export type Filtro = {
   variable: string;
   codigo: string;
+  /**
+   * Solo en el corte de un resultado del motor (`Resultado.corte`) con varias opciones de un filtro: todas, en el orden
+   * del instrumento; `codigo` es la primera. Se lee con `paresDelCorte`.
+   */
+  codigos?: string[];
 };
 
 /** Posición en la rejilla de 12 columnas. `col` y `fila` desde 0. */
@@ -129,6 +137,12 @@ export type Logo = {
 export type Identidad = {
   titulo: string;
   subtitulo: string;
+  /** Quién hizo el estudio ("Elaborado por"), como en la portada de los informes. Ausente vale "PULSO PUCP"
+   *  (`ELABORADO_POR_DE_PARTIDA`, `creditosDeRecorrido.ts`); vacío no se muestra. */
+  elaborado_por?: string;
+  /** Para quién ("Por encargo de"), como en la portada de los informes. Ausente vale el cliente de la Ficha del
+   *  estudio (al publicar lo escribe el paquete); vacío no se muestra. */
+  por_encargo_de?: string;
   logos: Logo[];
 };
 
@@ -137,6 +151,11 @@ export type Cortes = {
   variables: string[];
   /** Si el lector puede cruzar dos filtros. */
   cruzar_dos: boolean;
+  /**
+   * Si el lector puede elegir varias opciones de un filtro a la vez (`modelo/opcionesALaVez.ts`). Sin la clave, una:
+   * el tablero publicado lleva un estado más por cada combinación de opciones.
+   */
+  varias_opciones?: boolean;
   /** Forma de cada filtro (ampliación). Una variable sin forma usa la de partida del visor. */
   formas: Record<string, FormaDeCorte>;
   /**
@@ -1352,6 +1371,8 @@ export type ResumenDelPaquete = {
    * respuesta tal cual, que lee `normalizarRevisionDeRecorridos` (modelo/revisionDeRecorridos.ts).
    */
   recorridos: { total: number; cuerpo: unknown };
+  /** Opciones a la vez de cada filtro en el tablero publicado (`modelo/opcionesALaVez.ts`); vacío si no hay filtros. */
+  opciones_a_la_vez?: Record<string, number>;
   omitidos: OmitidoDelPaquete[];
   /** `null` en un motor anterior a las varias bases. */
   bases: BasesDelPaquete | null;
@@ -1414,6 +1435,11 @@ export type IndiceDelPaquete = {
     sin_publicar: number;
     /** Categorías de cada filtro declarado, para la barra de filtros del visor (sin su número de casos). */
     categorias: CategoriasDeFiltro[];
+    /**
+     * Opciones a la vez de cada filtro (`modelo/opcionesALaVez.ts`): el paquete trae los estados de hasta ese número
+     * de opciones elegidas juntas. Un paquete anterior no lo trae: una opción por filtro.
+     */
+    opciones_a_la_vez?: Record<string, number>;
   };
   carpetas: string[];
   recursos: RecursoDelPaquete[];

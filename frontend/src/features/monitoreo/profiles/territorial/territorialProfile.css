@@ -42,7 +42,7 @@
 .ter-stat span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .ter-stat strong {
@@ -114,7 +114,7 @@
 .ter-dl dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .ter-dl dd {
@@ -304,7 +304,7 @@
   min-width: 38px;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   text-align: center;
 }
 
@@ -321,7 +321,7 @@
   gap: 5px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .ter-lite-map__legend i {
@@ -381,7 +381,7 @@
   background: var(--pulso-header-row);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .ter-table td {
@@ -550,7 +550,7 @@
   border-right: 1px solid color-mix(in srgb, var(--pulso-border) 80%, transparent);
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   padding-right: 8px;
 }
 
@@ -651,7 +651,7 @@
   border-radius: 999px;
   padding: 4px 11px;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-soft);
   background: transparent;
   cursor: pointer;
@@ -793,7 +793,7 @@
   border: 1px solid color-mix(in srgb, currentColor 20%, var(--pulso-border));
   border-radius: 999px;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
   line-height: 1;
   padding: 3px 6px;
@@ -1392,7 +1392,7 @@
   border-radius: var(--pulso-radius-chip);
   color: var(--pulso-success-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   padding: 4px 8px;
 }
@@ -1507,7 +1507,7 @@
   gap: 6px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-reconciliation-panel > header strong {
@@ -1594,7 +1594,7 @@
   cursor: pointer;
   font: inherit;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.015em;
   line-height: 1;
   padding: 3px 5px;
@@ -1658,7 +1658,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.15;
 }
 
@@ -1767,7 +1767,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1828,7 +1828,7 @@
   border-radius: var(--pulso-radius-chip);
   color: var(--pulso-success-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-reconciliation-list article.is-warning > span,
@@ -1937,7 +1937,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
 }
 
@@ -1957,7 +1957,7 @@
   cursor: pointer;
   font: inherit;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0.015em;
   line-height: 1;
   padding: 3px 5px;
@@ -2002,7 +2002,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2095,7 +2095,7 @@
 .mon-territorial-reconciliation-queue-list strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-reconciliation-queue-list em {
@@ -2133,7 +2133,7 @@
   gap: 6px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
 }
 
@@ -2189,7 +2189,7 @@
   grid-area: label;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.08;
 }
 
@@ -2236,7 +2236,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-field-occurrences-setup > header strong {
@@ -2312,7 +2312,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.08;
   white-space: normal;
 }
@@ -2354,7 +2354,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2522,7 +2522,7 @@
 .mon-field-occurrences-alert-row > div > span {
   color: color-mix(in srgb, var(--occurrence-alert-color) 70%, var(--pulso-text-soft));
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -2622,14 +2622,14 @@
 .mon-field-occurrences-history-list strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 
 .mon-field-occurrences-history-list span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 
@@ -2659,7 +2659,7 @@
   gap: 5px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.12;
 }
 
@@ -2682,7 +2682,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-field-occurrences-register-kpis span {
@@ -2715,7 +2715,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.05;
   white-space: normal;
 }
@@ -2779,7 +2779,7 @@
 .mon-field-occurrences-register-row b {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -2865,7 +2865,7 @@
   color: var(--pulso-muted, #657186);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* =============================================================
@@ -3033,7 +3033,7 @@
   gap: 6px;
   color: var(--exec-land);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-exec-commandbar > div:first-child > strong {
@@ -3089,7 +3089,7 @@
 .mon-territorial-exec-progress-main > div > span {
   color: var(--exec-land);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-exec-progress-main > div > strong {
@@ -3111,7 +3111,7 @@
   border-radius: 999px;
   justify-self: start;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-state-ready-fg);
   background: var(--pulso-state-ready-bg);
   border: 1px solid var(--pulso-state-ready-border);
@@ -3163,7 +3163,7 @@
   margin-bottom: 25px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-exec-progress-track {
@@ -3213,7 +3213,7 @@
 .mon-territorial-exec-progress-facts dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-exec-progress-facts dd {
@@ -3254,7 +3254,7 @@
   gap: 6px;
   color: var(--exec-land);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 
@@ -3304,13 +3304,13 @@
 
 .mon-territorial-exec-ump-stack span strong {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-exec-ump-stack span em {
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-exec-ump-stack span.is-compact em {
@@ -3453,13 +3453,13 @@
 .mon-territorial-exec-ump-state-list header span {
   color: var(--exec-state-color);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-exec-ump-state-list header strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-exec-ump-state-list i {
@@ -3511,7 +3511,7 @@
 .mon-territorial-exec-priority-groups article > header strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-exec-priority-groups article > header em {
@@ -3608,7 +3608,7 @@
 .mon-territorial-exec-priority b small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
 }
 
@@ -3656,7 +3656,7 @@
   gap: 6px;
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-advance-map-head strong {
@@ -3678,7 +3678,7 @@
 
 .mon-territorial-advance-map-selection strong {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-advance-map-viewport:active {
@@ -3775,7 +3775,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-advance-map-footer .is-ready strong {
@@ -3795,7 +3795,7 @@
 .mon-territorial-ump-select span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-ump-select select {
@@ -3844,7 +3844,7 @@
   background: color-mix(in srgb, var(--pulso-surface-2) 92%, #fff);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-ump-table tbody tr {
@@ -4051,7 +4051,7 @@
   gap: 6px;
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-ump-map-nav > header strong {
@@ -4171,7 +4171,7 @@
 .mon-territorial-ump-map-nav-row strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-ump-map-nav-row em,
@@ -4321,7 +4321,7 @@
   gap: 6px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-ump-map-head strong,
@@ -4403,7 +4403,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-ump-detail-grid dd,
@@ -4413,7 +4413,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.16;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4498,7 +4498,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -4596,7 +4596,7 @@
   gap: 6px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
 }
 
@@ -4627,7 +4627,7 @@
   color: color-mix(in srgb, var(--pulso-accent) 72%, var(--pulso-text));
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   min-height: 34px;
   padding: 8px 11px;
@@ -4724,7 +4724,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.15;
   text-overflow: clip;
   white-space: nowrap;
@@ -4793,7 +4793,7 @@
   gap: 6px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-geo-case-list > header p {
@@ -4808,7 +4808,7 @@
   flex: 0 0 auto;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 
@@ -4857,7 +4857,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
 }
 
@@ -4904,7 +4904,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -4985,7 +4985,7 @@
   background: rgba(255, 255, 255, 0.9);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   min-height: 32px;
   padding: 0 10px;
@@ -5207,7 +5207,7 @@
   gap: 8px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-geo-district-section.is-outside_frame .mon-territorial-geo-district-heading strong {
@@ -5327,7 +5327,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
   line-height: 1.1;
   white-space: nowrap;
@@ -5640,7 +5640,7 @@
   border-top: 1px dashed color-mix(in srgb, var(--pulso-border) 84%, #fff);
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
 }
 
@@ -5683,7 +5683,7 @@
   gap: 6px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
 }
 
@@ -5721,7 +5721,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 
@@ -5813,7 +5813,7 @@
 .mon-territorial-source-stats em {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-source-card dd,
@@ -5863,7 +5863,7 @@
   cursor: pointer;
   font: inherit;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   padding: 5px 10px;
 }
 
@@ -6031,7 +6031,7 @@
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   padding: 4px 9px;
   white-space: nowrap;
@@ -6079,7 +6079,7 @@
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6223,7 +6223,7 @@
   background: rgba(255, 255, 255, 0.72);
   color: currentColor;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   padding: 4px 8px;
   white-space: nowrap;
 }
@@ -6273,7 +6273,7 @@
   grid-area: label;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 
@@ -6298,7 +6298,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   padding: 3px 7px;
 }
 
@@ -6358,7 +6358,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6446,7 +6446,7 @@
   gap: 6px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-route-title strong {
@@ -6489,7 +6489,7 @@
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -6624,7 +6624,7 @@
 .mon-territorial-route-replacement-row strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 
@@ -6661,7 +6661,7 @@
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   margin-top: 4px;
   padding: 3px 6px;
@@ -6813,7 +6813,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -7409,7 +7409,7 @@
   padding: 7px 9px;
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-map-legend span::before {
@@ -7428,7 +7428,7 @@
   padding-inline: 2px;
   color: color-mix(in srgb, var(--pulso-text-soft) 82%, #475467);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-map-legend span.is-map-legend-section::before {
@@ -7493,7 +7493,7 @@
   overflow: hidden;
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
   line-height: 1.1;
   text-overflow: ellipsis;
@@ -7536,7 +7536,7 @@
   min-width: 22px;
   color: currentColor;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   text-align: right;
 }
 
@@ -7579,7 +7579,7 @@
   min-width: 18px;
   color: currentColor;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   text-align: right;
 }
 
@@ -7629,7 +7629,7 @@
 .mon-territorial-quota-block-meta strong {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-quota-block-meta em {
@@ -7794,7 +7794,7 @@
   gap: 6px;
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-quota-observed > header strong {
@@ -7865,7 +7865,7 @@
   background: color-mix(in srgb, var(--pulso-surface-2) 74%, #fff);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
 
@@ -7879,7 +7879,7 @@
 
 .mon-territorial-quota-observed tbody td {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-quota-observed td.has-adjustment {
@@ -7964,7 +7964,7 @@
   gap: 5px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-duration-overview strong,
@@ -8021,7 +8021,7 @@
 .mon-duration-overview dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-duration-overview dd {
@@ -8086,7 +8086,7 @@
   gap: 6px;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-duration-category-grid article > span i {
@@ -8154,13 +8154,13 @@
 .mon-duration-rule-row strong {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-duration-rule-row b {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-duration-daily-chart {
@@ -8378,7 +8378,7 @@
 
 .mon-duration-daily-tooltip strong {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-duration-daily-tooltip span {
@@ -8486,7 +8486,7 @@
     linear-gradient(180deg, color-mix(in srgb, var(--pulso-surface-2) 92%, #fff), #fff);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-duration-review-table th:nth-child(1) { width: 12%; }
@@ -8583,7 +8583,7 @@
   display: block;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -8664,7 +8664,7 @@
 .mon-territorial-review-select span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
   line-height: 1.15;
 }
@@ -8830,7 +8830,7 @@
   gap: 6px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
   line-height: 1.2;
 }
@@ -8964,7 +8964,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-review-table-scroll {
@@ -9072,7 +9072,7 @@
 .mon-territorial-review-table strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-review-table small {
@@ -9733,7 +9733,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -9953,7 +9953,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-enumerator-mode {
@@ -9965,7 +9965,7 @@
 .mon-territorial-enumerator-mode > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-enumerator-mode > div {
@@ -9988,7 +9988,7 @@
   color: var(--pulso-text-soft);
   font: inherit;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 
@@ -10125,7 +10125,7 @@
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-enumerator-table th:first-child,
@@ -10160,7 +10160,7 @@
   background: color-mix(in srgb, var(--pulso-primary-soft) 24%, #fff);
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
   padding: 3px 8px;
 }
@@ -10299,7 +10299,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -10384,7 +10384,7 @@
   gap: 6px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-route-atlas-map-panel > header strong,
@@ -10394,7 +10394,7 @@
   overflow: hidden;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -10481,7 +10481,7 @@
 .mon-territorial-route-coverage-labels text {
   fill: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   paint-order: stroke;
   pointer-events: none;
   stroke: rgba(255, 255, 255, 0.94);
@@ -10492,7 +10492,7 @@
 .mon-territorial-route-coverage-labels text.is-active {
   fill: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   stroke-width: 4.4px;
 }
 
@@ -10748,7 +10748,7 @@
   overflow: hidden;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -11065,7 +11065,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-phase-source-strip i {
@@ -11090,7 +11090,7 @@
   grid-area: name;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-source-workgrid.is-single .mon-territorial-form-picker {
@@ -11215,7 +11215,7 @@
 .mon-territorial-route-sheet-source-form label span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-route-sheet-source-form input {
@@ -11247,7 +11247,7 @@
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   padding: 0 10px;
   text-decoration: none;
 }
@@ -11274,7 +11274,7 @@
   background: color-mix(in srgb, var(--note-color, var(--pulso-success-fg)) 8%, #fff);
   color: color-mix(in srgb, var(--note-color, var(--pulso-success-fg)) 84%, var(--pulso-text));
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   padding: 7px 9px;
 }
 
@@ -11320,7 +11320,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -11352,7 +11352,7 @@
 .mon-field-occurrences-connect-controls label > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
 }
 
@@ -11377,7 +11377,7 @@
   margin: 0;
   border-radius: var(--pulso-radius);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.3;
   padding: 8px 10px;
 }
@@ -11424,7 +11424,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -11564,7 +11564,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -11613,7 +11613,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.08;
 }
 
@@ -11736,7 +11736,7 @@
 .mon-field-occurrences-daily-label strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 
@@ -11814,7 +11814,7 @@
   grid-area: value;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-field-occurrences-daily-values em {
@@ -11935,7 +11935,7 @@
   gap: 5px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.12;
 }
 
@@ -11958,7 +11958,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-field-occurrences-workspace-stats span {
@@ -12018,7 +12018,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.05;
   text-overflow: clip;
   white-space: normal;
@@ -12090,7 +12090,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-field-occurrences-ump-index > header strong {
@@ -12488,7 +12488,7 @@
 .mon-field-occurrences-detail-notice span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   white-space: normal;
 }
 
@@ -12545,7 +12545,7 @@
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -12694,7 +12694,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-field-occurrences-district-outcomes span {
@@ -12842,7 +12842,7 @@
 .mon-field-occurrences-intents-card span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.05;
 }
 
@@ -12963,7 +12963,7 @@
   gap: 6px;
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-reconciliation-batchbar > div:first-child > strong {
@@ -13008,7 +13008,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-reconciliation-batchactions button.is-primary {
@@ -13091,7 +13091,7 @@
   background: color-mix(in srgb, var(--pulso-warn-bg) 44%, #fff);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   padding: 8px 10px;
 }
 
@@ -13132,7 +13132,7 @@
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-reconciliation-confirm-list strong {
@@ -13151,7 +13151,7 @@
 .mon-territorial-reconciliation-confirm-list small {
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-enumerator-roster {
@@ -13267,7 +13267,7 @@
   gap: 6px;
   color: var(--pulso-primary);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-territorial-reconciliation-batchcopy > strong {
@@ -13901,7 +13901,7 @@
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -14025,7 +14025,7 @@
   gap: 6px;
   color: var(--pulso-danger, #be123c);
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-production-annulments__hero strong,
@@ -14077,7 +14077,7 @@
   color: var(--pulso-muted, #657186);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -14227,7 +14227,7 @@
   background: #fff7f9;
   color: var(--pulso-muted, #657186);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-production-annulments__tablewrap td strong,
@@ -14275,7 +14275,7 @@
 .mon-production-annulments__history-list article > div:first-child span {
   color: var(--pulso-danger, #be123c);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-production-annulments__history-list article > div:first-child strong {
@@ -14308,7 +14308,7 @@
 .mon-production-annulments__history-list article > div:nth-child(2) span {
   color: var(--pulso-muted, #657186);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-page .mon-territorial-route-workbench .mon-territorial-route-command {
@@ -14492,7 +14492,7 @@
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 
@@ -14544,7 +14544,7 @@
 
 .mon-occurrences-sourcepanel__head span {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-soft);
 }
 
@@ -14990,7 +14990,7 @@
   cursor: pointer;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   padding: 7px 10px;
 }
 

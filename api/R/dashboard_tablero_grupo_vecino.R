@@ -186,7 +186,7 @@ TABLERO_AVISO_ESTADO_PROTEGE_OTRO <- "estado_protege_otro"
 }
 
 .tablero_red_en_contexto <- function(p, contexto) {
-  any(vapply(contexto, function(q) identical(q$variable, p$variable) && identical(q$codigo, p$codigo), logical(1)))
+  any(vapply(contexto, function(q) .tablero_corte_mismo_par(q, p), logical(1)))
 }
 
 # --- Resultado ---------------------------------------------------------------------------------------------------

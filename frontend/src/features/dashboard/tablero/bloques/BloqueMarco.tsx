@@ -9,10 +9,11 @@
  * Sin store: recibe todo por props (`modelo/contratoVista.ts`).
  */
 
+import { agruparFiltro, textoDeOpciones } from "../modelo/filtroConVarias";
 import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { CATALOGO, nombreDelTipoDeBloque } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ListasDePreguntas, ModoDeVista } from "../modelo/contratoVista";
-import { corteDelBloque, notaDeFiltros, notaDelFiltroPropio, opcionDelFiltroPropio, type CorteDelBloque } from "../modelo/corteDeBloque";
+import { corteDelBloque, notaDeFiltros, notaDelFiltroPropio, opcionesDelFiltroPropio, type CorteDelBloque } from "../modelo/corteDeBloque";
 import { colorDelBloque, estiloDelBloque } from "../modelo/estiloDeBloque";
 import { leerFormato, ordenDePartida, type FormatoDeBloque } from "../modelo/formatoBloque";
 import { esEnunciado, rotuloCorto, tituloDeBateria, tituloDePregunta } from "../modelo/rotulos";
@@ -119,8 +120,8 @@ export function tituloDelBloque(bloque: Bloque, rotulos: RotulosDeBase, listas?:
 }
 
 /**
- * Formato del bloque con el orden de partida de su pregunta (D12): una pregunta nominal de más de 8 opciones va de
- * mayor a menor si el bloque no guarda otro orden. La lista sale del contexto (la fuente en la app, el índice en el
+ * Formato del bloque con el orden de partida de su pregunta (`ordenDePartida`, la regla de Gráficos): una pregunta
+ * nominal va de mayor a menor si el bloque no guarda otro orden. La lista sale del contexto (la fuente en la app, el índice en el
  * paquete publicado), así que la app y el tablero publicado ordenan igual.
  */
 export function formatoDelBloque(bloque: Pick<Bloque, "aspecto" | "consulta">, contexto: Pick<ContextoDeBloque, "listas">): FormatoDeBloque {
@@ -244,7 +245,12 @@ function filtrosEnPalabras(bloque: Bloque, contexto: ContextoDeBloque, corte: Co
   };
   const fijoDePagina = corte.fijos.find((f) => f.nivel === "pagina");
   return {
-    filtros: corte.aplica.filter((f) => !corte.fijos.some((x) => x.variable === f.variable && x.nivel === "pagina")).map((f) => palabras(f.variable, f.codigo)),
+    // Varias opciones de un filtro van juntas: "Región, Arequipa, Puno y Cusco".
+    filtros: agruparFiltro(corte.aplica.filter((f) => !corte.fijos.some((x) => x.variable === f.variable && x.nivel === "pagina"))).map((g) =>
+      g.codigos.length === 1
+        ? palabras(g.variable, g.codigos[0])
+        : [rotuloCortoDe(bloque, contexto, g.variable), textoDeOpciones(g.codigos.map((c) => etiquetaDeCategoria(contexto, g.variable, c) ?? c))].filter(Boolean).join(", "),
+    ),
     fijo: fijoDePagina ? palabras(fijoDePagina.variable, fijoDePagina.codigo) : null,
   };
 }
@@ -294,8 +300,8 @@ export function BloqueMarco({ bloque, contexto, datos, aviso, pie, avisos, titul
   );
   // Un filtro sobre la propia pregunta no parte el bloque: muestra todas sus opciones y marca la filtrada, y el pie lo
   // dice para que su base no parezca un error al lado de la del filtro. Una escala o una fila ya lo dicen por su aviso.
-  const marcada = contexto.modo === "lector" ? opcionDelFiltroPropio(bloque, contexto.filtro) : null;
-  const notaPropia = marcada && !(avisos ?? []).some((a) => a.codigo === AVISO_SIN_SU_FILTRO) ? notaDelFiltroPropio(etiquetaDeCategoria(contexto, marcada.variable, marcada.codigo)) : null;
+  const marcada = contexto.modo === "lector" ? opcionesDelFiltroPropio(bloque, contexto.filtro) : null;
+  const notaPropia = marcada && !(avisos ?? []).some((a) => a.codigo === AVISO_SIN_SU_FILTRO) ? notaDelFiltroPropio(marcada.codigos.map((c) => etiquetaDeCategoria(contexto, marcada.variable, c))) : null;
   const [base, ...deAvisos] = baseYAvisos(pie, avisosParaElModo(avisos ?? [], contexto.modo), { variable: (v) => contexto.rotulosDeFiltros?.[v] ?? rotuloCortoDe(bloque, contexto, v), base: contexto.base?.rotulo });
   // Una lámina no se desplaza. En el lienzo el contenido es inerte: se ve que sigue, pero solo el lector lo recorre.
   const marco = useRef<HTMLElement | null>(null);

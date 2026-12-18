@@ -117,6 +117,34 @@ describe("BarraFiltros", () => {
     expect(ate?.title).toBe("Hasta dos filtros a la vez");
   });
 
+  it("con varias opciones a la vez se suman hasta el tope y el filtro se usa solo", () => {
+    const pintarVarias = (activo: FiltroActivo) =>
+      act(() => root.render(<BarraFiltros filtros={[sexo, edu, distrito]} activo={activo} cruzarDos alCambiar={(f) => (ultimo = f)} opcionesALaVez={{ M5_district: 3 }} />));
+    const opcion = (n: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === n || b.textContent?.startsWith(`${n},`));
+    pintarVarias([{ variable: "M5_district", codigo: "smp" }]);
+    act(() => opcion("SJL")?.click());
+    expect(ultimo).toEqual([
+      { variable: "M5_district", codigo: "smp" },
+      { variable: "M5_district", codigo: "sjl" },
+    ]);
+    pintarVarias(ultimo);
+    expect(opcion("SJL")?.getAttribute("aria-pressed")).toBe("true");
+    // Con varias opciones en Distrito, los otros filtros esperan, con su causa.
+    expect(opcion("Hombre")?.disabled).toBe(true);
+    expect(opcion("Hombre")?.title).toBe("Un filtro con varias opciones se usa solo");
+    // Sobre el tope del filtro, una opción más queda apagada.
+    pintarVarias([...ultimo, { variable: "M5_district", codigo: "ate" }]);
+    expect(opcion("SJM")?.disabled).toBe(true);
+    expect(opcion("SJM")?.title).toBe("Hasta 3 opciones a la vez en este filtro");
+    // Con otro filtro elegido, el distrito va de a una opción: elegir otra la reemplaza.
+    pintarVarias([{ variable: "E2_sex", codigo: "1" }, { variable: "M5_district", codigo: "smp" }]);
+    act(() => opcion("SJL")?.click());
+    expect(ultimo).toEqual([
+      { variable: "E2_sex", codigo: "1" },
+      { variable: "M5_district", codigo: "sjl" },
+    ]);
+  });
+
   it("una categoría elegida se quita al pulsarla otra vez con la barra ampliada, y Quitar filtros vacía todo", () => {
     pintar([{ variable: "M3_edu", codigo: "2" }]);
     expect(boton("Secundaria")?.getAttribute("aria-checked")).toBe("true");

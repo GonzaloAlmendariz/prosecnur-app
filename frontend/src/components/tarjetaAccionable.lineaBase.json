@@ -18,7 +18,7 @@
     "features/xlsformEditor/canvas-graph/LogicCanvas.tsx": 1
   },
   "R3": {
-    "app/Layout.tsx": 6,
+    "app/Layout.tsx": 5,
     "components/BasesInspectorMenu.tsx": 1,
     "components/ChipSeleccion.tsx": 1,
     "components/ChromeIndicator.tsx": 1,

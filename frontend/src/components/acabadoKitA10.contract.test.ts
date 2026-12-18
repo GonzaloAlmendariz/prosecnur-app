@@ -46,8 +46,8 @@ describe("kit-buttons: aria-disabled no se ve activo al pasar el puntero (A10)",
     // deshabilitado del kit y carga después: sin una regla más específica para el hover, el primario se encendía.
     const deshabilitado = reglas(css, /\[aria-disabled="true"\]/).filter((r) => /--primary/.test(r.selector) && /:hover/.test(r.selector));
     expect(deshabilitado.length, "regla de hover con aria-disabled").toBeGreaterThan(0);
-    expect(deshabilitado[0].cuerpo).toMatch(/background:\s*var\(--pulso-surface-3\)/);
-    expect(deshabilitado[0].cuerpo).toMatch(/color:\s*var\(--pulso-text-faint\)/);
+    expect(deshabilitado[0].cuerpo).toMatch(/background:\s*var\(--pulso-control-disabled-bg\)/);
+    expect(deshabilitado[0].cuerpo).toMatch(/color:\s*var\(--pulso-control-disabled-fg\)/);
   });
 
   test("ningún hover del kit se aplica a un botón con aria-disabled", () => {

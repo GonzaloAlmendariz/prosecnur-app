@@ -266,6 +266,27 @@ export function empacar<T extends ConPosicion>(bloques: readonly T[], minAncho: 
   });
 }
 
+/**
+ * Cada bloque sube, en orden de lectura, hasta la primera fila en que no choca con los ya puestos, sin cambiar de columna
+ * ni de tamaño. Conserva lo apilado al lado de un bloque alto (una dona y unas barras junto a un mapa), que `empacar`
+ * parte en filas; por eso nunca alarga la página.
+ */
+export function subir<T extends ConPosicion>(bloques: readonly T[]): T[] {
+  const puestos: Posicion[] = [];
+  const porId = new Map<string, Posicion>();
+  for (const b of ordenDeLectura(bloques)) {
+    let fila = 0;
+    while (puestos.some((q) => choca({ ...b.posicion, fila }, q))) fila += 1;
+    const p = { ...b.posicion, fila };
+    puestos.push(p);
+    porId.set(b.id, p);
+  }
+  return bloques.map((b) => {
+    const p = porId.get(b.id);
+    return p && p.fila !== b.posicion.fila ? conPosicion(b, p) : b;
+  });
+}
+
 /** Bloques en orden de lectura: fila y después columna. Es el orden del foco por teclado. */
 export function ordenDeLectura<T extends ConPosicion>(bloques: readonly T[]): T[] {
   return bloques

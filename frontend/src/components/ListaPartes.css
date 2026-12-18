@@ -78,8 +78,10 @@
 }
 
 .pulso-lista-partes-rotulo {
-  font-size: 13px;
-  font-weight: var(--pulso-weight-semibold);
+  /* Fila de lista en 500 y la elegida en 600 (18 dic 2026): con todas las filas en semibold la lista se leía como
+     una columna de títulos y la elegida solo se distinguía por el fondo. */
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
   line-height: 1.3;
 }
 
@@ -116,6 +118,7 @@
 
 .pulso-lista-partes-fila.is-elegida .pulso-lista-partes-rotulo {
   color: var(--lista-partes-acento);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-lista-partes-fila:focus-visible,

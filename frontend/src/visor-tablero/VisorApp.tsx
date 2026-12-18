@@ -22,7 +22,8 @@ import { baseDePagina, basePredeterminada, basesDeLosMapas, capasDe, rotulosDelB
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Bloque, Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import type { FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
-import { PanelFiltros } from "../features/dashboard/tablero/vista/PanelFiltros";
+import { BarraFiltros } from "../features/dashboard/tablero/vista/BarraFiltros";
+import { filtroPermitido } from "../features/dashboard/tablero/modelo/filtroConVarias";
 import { fichasDeFiltros, FichasDeFiltros } from "../features/dashboard/tablero/envoltura/FichasDeFiltros";
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
@@ -91,8 +92,8 @@ export function leerDireccion(busqueda: string): { pagina: string | null; filtro
     .split(",")
     .map((par) => par.split(":"))
     .filter((p): p is [string, string] => p.length === 2 && p[0] !== "" && p[1] !== "")
-    .slice(0, 2)
     .map(([variable, codigo]) => ({ variable, codigo }));
+  // Varias opciones de un filtro llegan como pares repetidos; el tope de dos cuenta preguntas (`primerosFiltros`).
   return { pagina: q.get("pagina"), filtro, recorrido: leerRecorridoDeDireccion(busqueda) };
 }
 
@@ -139,8 +140,8 @@ function useMovimientoReducido(): boolean {
   return reducido;
 }
 
-function useColumnas(): [RefObject<HTMLDivElement>, ColumnasDeRejilla] {
-  const ref = useRef<HTMLDivElement>(null);
+function useColumnas(): [RefObject<HTMLElement>, ColumnasDeRejilla] {
+  const ref = useRef<HTMLElement>(null);
   const [columnas, setColumnas] = useState<ColumnasDeRejilla>(12);
   useEffect(() => {
     const el = ref.current;
@@ -206,8 +207,14 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const pagina: Pagina | undefined = tablero.paginas.find((p) => p.id === paginaId) ?? tablero.paginas[0];
   const imagenes = useMemo(() => imagenesDelPaquete(paquete.indice, paquete.incrustadas ?? null), [paquete.indice, paquete.incrustadas]);
   const declarados = tablero.cortes.variables;
+  // La dirección puede traer varias opciones de un filtro (`filtro=dep:07,dep:15`): se respeta el tope de filtros y el de
+  // opciones a la vez que trae el paquete; lo que pasa de ahí no tiene estado calculado y se descarta.
   const [filtro, setFiltro] = useState<FiltroActivo>(() =>
-    inicial.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1),
+    filtroPermitido(inicial.filtro, declarados, {
+      cruzarDos: tablero.cortes.cruzar_dos,
+      estricta: tablero.proteccion === "estricta",
+      topes: paquete.indice?.resumen.opciones_a_la_vez ?? {},
+    }),
   );
   const [puntero, setPuntero] = useState<Resaltado>(null);
   const [fijado, setFijado] = useState<Fijado>(null);
@@ -225,7 +232,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const abierto = dirRecorrido ? resolverRecorrido(tablero, dirRecorrido) : null;
   const [recorridoListo, setRecorridoListo] = useState(false);
   const [contenedor, columnas] = useColumnas();
-  const paginaRef = useRef<HTMLElement>(null);
+  const paginaRef = useRef<HTMLDivElement>(null);
   const reducido = useMovimientoReducido();
   // Contornos del mapa: `undefined` mientras se leen, `null` si el paquete no los trae.
   const [geo, setGeo] = useState<GeoDelTablero | null | undefined>(undefined);
@@ -294,12 +301,16 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
 
   // El tema también va en la raíz del documento: con el tablero más corto que la ventana, o al final del
   // desplazamiento, el fondo del documento seguía claro bajo el cuerpo.
-  const modoDelTema = atributosDeTema(tablero.tema)["data-tb-tema"];
+  // Con el formato y la paleta, que cambian el fondo (`lector/publicado/formatos.css`).
+  const atributosDeLaRaiz = JSON.stringify(atributosDeTema(tablero.tema));
   useEffect(() => {
     const raiz = document.documentElement;
-    raiz.setAttribute("data-tb-tema", modoDelTema);
-    return () => raiz.removeAttribute("data-tb-tema");
-  }, [modoDelTema]);
+    const atributos = Object.entries(JSON.parse(atributosDeLaRaiz) as Record<string, string>);
+    for (const [nombre, valor] of atributos) raiz.setAttribute(nombre, valor);
+    return () => {
+      for (const [nombre] of atributos) raiz.removeAttribute(nombre);
+    };
+  }, [atributosDeLaRaiz]);
 
   // Otra página: lo resaltado y lo señalado eran de los bloques de la anterior.
   const tituloDeBusqueda = useCallback((p: Pagina, b: Bloque) => tituloDelBloque(b, rotulosDelBloque(tablero, p, b, bases.activa)), [tablero, bases.activa]);
@@ -412,7 +423,9 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const textoDeCasos =
     casosDelEstudio !== null ? textoDeCasosDelVisor(casosDelEstudio, conFiltro, bases.varias ? (tablero.bases.rotulos[basePagina] ?? null) : null, filtro.map(enPalabras)) : null;
   return (
-    <div
+    // El tablero entero es la zona principal del documento (axe, landmark-one-main y region): la cabecera, las pestañas,
+    // los filtros y la página quedan dentro. La página es el panel de su pestaña, que no puede ser a la vez `main`.
+    <main
       className="tb-tablero visor"
       ref={contenedor}
       {...atributosDeTema(tablero.tema)}
@@ -423,7 +436,9 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         nivel={1}
         titulo={titulo || pagina.nombre}
         subtitulo={tablero.identidad.subtitulo || null}
-        casos={textoDeCasos}
+        casos={conFiltro.estado !== "sin_filtro" ? textoDeCasos : null}
+        elaboradoPor={tablero.identidad.elaborado_por || null}
+        encargo={tablero.identidad.por_encargo_de || null}
         filtros={abierto ? null : <FichasDeFiltros fichas={fichasDeFiltros(barra, filtro)} alQuitar={(v) => setFiltro(filtro.filter((f) => f.variable !== v))} alQuitarTodos={() => setFiltro([])} />}
         campo={textoDelCampo(paquete.estudio)}
         logos={tablero.identidad.logos.filter((l) => imagenes[l.id]).map((l) => ({ id: l.id, src: imagenes[l.id], alt: l.alt }))}
@@ -463,22 +478,26 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             nombreSolo={titulo !== ""}
             extremo={<EntradaDeRecorridos recorridos={tablero.recorridos} alAbrir={abrirRecorrido} />}
           />
-          <PanelFiltros
+          <BarraFiltros
             filtros={barra}
             activo={filtro}
             cruzarDos={tablero.cortes.cruzar_dos}
             alCambiar={setFiltro}
             proteccion={tablero.proteccion}
             minimo={tablero.minimo_casos.suprimir}
+            opcionesALaVez={paquete.indice?.resumen.opciones_a_la_vez ?? {}}
             resaltado={ficha}
             comparar={<CompararPor preguntas={cmp.preguntas} elegida={cmp.elegida} filtro={filtro} alElegir={setComparar} apagado={cmp.apagado} />}
           />
-          <main
+          <div
             id={ID_PANEL_DEL_VISOR}
             className="visor-pagina"
             ref={paginaRef}
-            {...(tablero.paginas.length > 1 ? { role: "tabpanel", "aria-labelledby": idDePestana(pagina.id) } : { "aria-label": pagina.nombre })}
+            {...(tablero.paginas.length > 1 ? { role: "tabpanel", "aria-labelledby": idDePestana(pagina.id) } : { role: "region", "aria-label": pagina.nombre })}
           >
+            {/* El nombre de la página como h2, solo para lectores: los títulos de los bloques son h3 y bajo el h1 del tablero
+                saltaban un nivel (axe, heading-order). Sin título del tablero, el h1 ya es el nombre de la página. */}
+            {titulo ? <h2 className="tb-solo-lector">{pagina.nombre}</h2> : null}
             <PaginaRender
               tablero={tablero}
               pagina={pagina}
@@ -499,7 +518,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
               aLaSala={aLaSala}
               comparacion={cmp.pagina}
             />
-          </main>
+          </div>
           {sala && recorridoDeLaSala && paginaBajoLaSala ? (
             <SalaDesdeLaPagina
               paquete={paquete}
@@ -523,6 +542,6 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           {explorando && !sala ? <VueltaALaEscena escena={explorando.indice + 1} alVolver={() => abrirSala(explorando.bloque, false)} /> : null}
         </>
       )}
-    </div>
+    </main>
   );
 }

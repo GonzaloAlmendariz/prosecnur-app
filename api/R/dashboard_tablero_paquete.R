@@ -55,8 +55,8 @@ TABLERO_PAQUETE_MAX_ESTADOS <- 1000L
 # Claves que pueden aparecer en un JSON del paquete.
 TABLERO_PAQUETE_CLAVES <- c(
   # documento (tablero.json)
-  "schema", "revision", "identidad", "titulo", "subtitulo", "tema", "cortes", "variables",
-  "cruzar_dos", "minimo_casos", "suprimir", "insuficiente", "paginas", "id", "nombre", "icono",
+  "schema", "revision", "identidad", "titulo", "subtitulo", "elaborado_por", "por_encargo_de", "tema", "cortes", "variables",
+  "cruzar_dos", "varias_opciones", "minimo_casos", "suprimir", "insuficiente", "paginas", "id", "nombre", "icono",
   "bloques", "tipo", "posicion", "col", "fila", "ancho", "alto", "consulta", "medida", "cruce",
   "aspecto", "interaccion", "animacion",
   # documento ampliado (dashboard_tablero_modelo_capas.R)
@@ -133,6 +133,8 @@ TABLERO_PAQUETE_CLAVES <- c(
   "casos_por_base",
   # casos de cada estado del lector en indice.resumen (dashboard_tablero_paquete_casos.R)
   "casos_por_estado",
+  # opciones a la vez de cada filtro (varias opciones, 2026-12-18)
+  "opciones_a_la_vez",
   # avisos de dos bases: un cruce cuyos grupos no suman la base del total (dashboard_tablero_cruce_otra_base.R) y
   # una cifra con filtro cuya base no es la de Cruces (dashboard_tablero_base_de_cruces.R)
   "base_total", "base_grupos", "sin_respuesta", "base_analitica", "base_cruces",
@@ -165,11 +167,12 @@ TABLERO_PAQUETE_CLAVES <- c(
 
 # Contenedores con claves del estudio: solo sus primeros niveles son libres
 # (base y variable en rótulos y agrupaciones; base, lista y código en paletas;
-# base en escalas y territorio; variable en formas y en el origen de los
-# filtros). Debajo vuelve a regir la lista cerrada. Las bases van como código
+# base en escalas y territorio; variable en formas, en el origen de los
+# filtros y en las opciones a la vez de cada filtro). Debajo vuelve a regir la lista cerrada. Las bases van como código
 # (`b1`...; dashboard_tablero_paquete_bases.R).
 .TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES <- c(paletas = 3L, rotulos = 2L, formas = 1L, agrupaciones = 2L,
-                                             escalas = 1L, territorio = 1L, origen = 1L)
+                                             escalas = 1L, territorio = 1L, origen = 1L,
+                                             opciones_a_la_vez = 1L)
 
 # Qué recorridos viajan (ninguno en el dashboard, uno en la entrega de un recorrido) lo decide
 # `.tablero_documento_a_publicar` (dashboard_tablero_paquete_entrega.R), antes de calcular nada.
@@ -243,10 +246,15 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   paste(partes, collapse = "")
 }
 
+# Nombre del archivo de un estado: "E2_sex=1+M5_district=ate.json". Un filtro con varias opciones las junta con comas,
+# ordenadas por su forma escrita (orden de bytes, el mismo `sort()` del visor): "dep=07,15". Pares sueltos de una
+# misma variable cuentan como un filtro con varias opciones.
 .tablero_paquete_nombre_estado <- function(corte) {
   if (!length(corte)) return("todos.json")
+  corte <- .tablero_corte_agrupar(corte)   # dashboard_tablero_resolver.R
   paste0(paste(vapply(corte, function(p) {
-    paste0(.tablero_paquete_segmento(p$variable), "=", .tablero_paquete_segmento(p$codigo))
+    cods <- vapply(.tablero_corte_codigos(p), .tablero_paquete_segmento, character(1))
+    paste0(.tablero_paquete_segmento(p$variable), "=", paste(sort(unique(cods), method = "radix"), collapse = ","))
   }, character(1)), collapse = "+"), ".json")
 }
 
@@ -360,8 +368,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
 #' Estados de filtro del paquete: sin filtro, cada categoría de cada filtro y,
 #' si el documento lo permite, cada par de categorías de dos filtros distintos.
+#' Con `topes` (`.tablero_paquete_opciones_a_la_vez`), además cada combinación de
+#' 2 a `topes[[v]]` opciones de un filtro, sola y, si se cruzan dos, con cada
+#' opción de otro filtro (`.tablero_paquete_estados_varias`).
 #' @keywords internal
-.tablero_paquete_estados <- function(categorias, cruzar_dos) {
+.tablero_paquete_estados <- function(categorias, cruzar_dos, topes = NULL) {
   estados <- list(list())
   vars <- names(categorias)
   for (v in vars) for (cod in categorias[[v]]) estados[[length(estados) + 1L]] <- list(list(variable = v, codigo = cod))
@@ -374,16 +385,89 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       }
     }
   }
-  estados
+  c(estados, .tablero_paquete_estados_varias(categorias, cruzar_dos, topes))
 }
 
 #' Número de estados sin construirlos (para el tope).
 #' @keywords internal
-.tablero_paquete_contar_estados <- function(categorias, cruzar_dos) {
+.tablero_paquete_contar_estados <- function(categorias, cruzar_dos, topes = NULL) {
   k <- vapply(categorias, length, integer(1))
   total <- 1 + sum(k)
   if (isTRUE(cruzar_dos) && length(k) >= 2L) total <- total + sum(utils::combn(k, 2L, prod))
+  vars <- names(categorias)
+  for (i in seq_along(vars)) total <- total + .tablero_paquete_estados_de_varias(k, i, topes[[vars[[i]]]] %||% 1L)
   as.integer(total)
+}
+
+# --- Varias opciones a la vez (hilo "Filtrar el Dashboard con varias opciones", 2026-12-18) ---------------------
+#
+# El visor no calcula: cada combinación de opciones que el lector puede elegir viaja en el paquete como un estado.
+# Cada filtro admite hasta un número de opciones a la vez, repartido con la regla de `modelo/opcionesALaVez.ts` (el
+# mismo número en la Vista previa y en el publicado):
+#   - sin `cortes.varias_opciones` (lo enciende quien arma el tablero), una;
+#   - con protección estricta, una (sumar opciones dejaría despejar por resta una cifra oculta);
+#   - cada combinación de 2 o más opciones de un filtro es un estado, y un filtro con varias opciones se usa solo:
+#     no se combina con otro filtro (once regiones de a dos con cada opción de otro filtro serían 55 por cada una);
+#   - se sube el tope de todos los filtros a la par, de a uno y en el orden declarado, mientras los estados nuevos
+#     quepan en TABLERO_PAQUETE_PRESUPUESTO_VARIAS y el total en el tope del paquete.
+
+TABLERO_PAQUETE_PRESUPUESTO_VARIAS <- 300L
+
+# Combinaciones de 2 a `m` opciones de `n`.
+.tablero_paquete_combinaciones_hasta <- function(n, m) {
+  j <- seq_len(min(m, n))
+  j <- j[j >= 2L]
+  if (!length(j)) return(0)
+  sum(choose(n, j))
+}
+
+# Estados nuevos del filtro `i` con tope `m` (`k`: categorías de cada filtro, en orden): sus combinaciones, solas.
+.tablero_paquete_estados_de_varias <- function(k, i, m) {
+  .tablero_paquete_combinaciones_hasta(k[[i]], m)
+}
+
+#' Opciones a la vez de cada filtro del paquete
+#'
+#' @param categorias Categorías de cada filtro declarado, por variable, en el orden del documento.
+#' @return Lista con nombre: variable -> entero (1 es una sola opción).
+#' @keywords internal
+.tablero_paquete_opciones_a_la_vez <- function(categorias, cruzar_dos, proteccion = "aviso", varias = TRUE) {
+  vars <- names(categorias)
+  k <- vapply(categorias, length, integer(1))
+  topes <- rep(1L, length(vars))
+  salida <- function() stats::setNames(as.list(topes), vars)
+  if (!length(vars) || identical(proteccion, "estricta") || !isTRUE(varias)) return(salida())
+  siempre <- .tablero_paquete_contar_estados(categorias, cruzar_dos)
+  presupuesto <- max(0, min(TABLERO_PAQUETE_PRESUPUESTO_VARIAS, TABLERO_PAQUETE_MAX_ESTADOS - siempre))
+  usado <- 0
+  subio <- TRUE
+  while (subio) {
+    subio <- FALSE
+    for (i in seq_along(vars)) {
+      if (topes[[i]] >= k[[i]]) next
+      extra <- .tablero_paquete_estados_de_varias(k, i, topes[[i]] + 1L) -
+        .tablero_paquete_estados_de_varias(k, i, topes[[i]])
+      if (usado + extra > presupuesto) next
+      usado <- usado + extra
+      topes[[i]] <- topes[[i]] + 1L
+      subio <- TRUE
+    }
+  }
+  salida()
+}
+
+# Estados con varias opciones de un filtro: sus combinaciones, solas (un filtro con varias opciones se usa solo).
+.tablero_paquete_estados_varias <- function(categorias, cruzar_dos, topes) {
+  if (is.null(topes)) return(list())
+  vars <- names(categorias)
+  out <- list()
+  for (v in vars) {
+    m <- min(topes[[v]] %||% 1L, length(categorias[[v]]))
+    if (m < 2L) next
+    combos <- unlist(lapply(2:m, function(j) utils::combn(categorias[[v]], j, simplify = FALSE)), recursive = FALSE)
+    for (cc in combos) out[[length(out) + 1L]] <- list(.tablero_corte_par(v, as.character(cc)))   # dashboard_tablero_resolver.R
+  }
+  out
 }
 
 # Ningún bloque ni página puede tabular o filtrar por una variable de texto
@@ -518,8 +602,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #'   (`no_responde`, `tope` o `sin_datos`).
 #' @keywords internal
 .tablero_visor_corte_del_bloque <- function(b, pagina, lector, territorio = NULL) {
-  lector <- lapply(utils::head(lector %||% list(), TABLERO_TOPE_VARIABLES),
-                   function(f) list(variable = f$variable, codigo = f$codigo))
+  # Un filtro con varias opciones (pares sueltos de una variable o `codigos`) cuenta como uno para el tope.
+  lector <- lapply(utils::head(.tablero_corte_agrupar(lector %||% list()), TABLERO_TOPE_VARIABLES),
+                   function(f) .tablero_corte_par(f$variable, .tablero_corte_codigos(f)))
   if (is.null(b$consulta) || b$tipo %in% .TABLERO_VISOR_SIN_DATOS) {
     return(list(aplica = list(), fijos = list(), propios = list(),
                 ignorados = lapply(lector, function(f) c(f, causa = "sin_datos"))))
@@ -590,7 +675,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #'   resolver admite (`{pagina, bloque, corte}`): no viajan en ese archivo y se avisan.
 #' @keywords internal
 .tablero_paquete_plan <- function(documento, categorias, activa = NULL) {
-  estados <- .tablero_paquete_estados(categorias, documento$cortes$cruzar_dos)
+  topes <- .tablero_paquete_opciones_a_la_vez(categorias, documento$cortes$cruzar_dos, documento$proteccion %||% "aviso",
+                                              isTRUE(documento$cortes$varias_opciones))
+  estados <- .tablero_paquete_estados(categorias, documento$cortes$cruzar_dos, topes)
   declaradas <- as.character(unlist(documento$cortes$variables))
   omitidos <- list()
   por_estado <- vector("list", length(estados))
@@ -974,6 +1061,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 .tablero_paquete_armar <- function(sid, destino, progreso = NULL, recorrido = NULL) {
   avanzar <- if (is.function(progreso)) progreso else function(...) invisible(NULL)
   documento <- .tablero_documento_a_publicar(.tablero_leer(session_get(sid)), recorrido)
+  documento$identidad <- .tablero_identidad_con_encargo(documento$identidad, session_get(sid))   # dashboard_tablero_identidad.R
   if (!length(documento$paginas)) {
     .tablero_paquete_error(409, "E_TABLERO_PAQUETE_VACIO", "El tablero no tiene páginas: no hay nada que publicar.")
   }
@@ -1104,6 +1192,10 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       filtros = .tablero_paquete_documento_codificado(list(cortes = .tablero_paquete_documento_publico(documento)$cortes), codigos, rotulos_base)$cortes,
       categorias = .tablero_paquete_rotulos_filtros_bases(ctx, categorias, codigos),
       estados = length(estados),
+      # Opciones a la vez de cada filtro: las combinaciones que viajan calculadas (varias opciones).
+      opciones_a_la_vez = .tablero_paquete_opciones_a_la_vez(categorias, documento$cortes$cruzar_dos,
+                                                             documento$proteccion %||% "aviso",
+                                                             isTRUE(documento$cortes$varias_opciones)),
       casos = casos$casos,
       casos_por_base = casos$casos_por_base,
       # Casos de cada estado del lector (dashboard_tablero_paquete_casos.R).

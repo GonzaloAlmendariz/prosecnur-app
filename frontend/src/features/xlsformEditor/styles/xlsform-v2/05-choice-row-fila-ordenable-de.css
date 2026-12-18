@@ -200,7 +200,7 @@
 .pulso-constraint-shortcut-copy strong {
   color: #1f2a3d;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;
 }
 

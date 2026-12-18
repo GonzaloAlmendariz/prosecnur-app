@@ -1,0 +1,27 @@
+/* "N sugerencias" en la barra del lienzo: el mismo trato que "N sin terminar" (`pendientes.css`), en el tono del
+   texto: es una sugerencia, no un aviso. */
+.pulso-button.tablero-practicas svg {
+  color: var(--pulso-text-muted);
+}
+
+.tablero-practicas-cifra {
+  display: none;
+}
+
+.tablero-barra-lienzo.is-fundida .tablero-practicas-texto {
+  display: none;
+}
+
+.tablero-barra-lienzo.is-fundida .tablero-practicas-cifra {
+  display: inline;
+}
+
+@media (max-width: 1180px) {
+  .tablero-practicas-texto {
+    display: none;
+  }
+
+  .tablero-practicas-cifra {
+    display: inline;
+  }
+}

@@ -319,6 +319,24 @@ describe("normalizarTablero: el documento completo entra y sale igual", () => {
   });
 });
 
+describe("tableroParaR: el formato del recorrido llega al motor", () => {
+  it("guarda la paleta elegida y omite la de partida", () => {
+    const t = normalizarTablero(copia(COMPLETO));
+    const r = t.recorridos[0];
+    expect(r).toBeDefined();
+    const conPaleta = { ...t, recorridos: t.recorridos.map((x, i) => (i === 0 ? { ...x, paleta: "verde" as const } : x)) };
+    expect(tableroParaR(conPaleta).recorridos[0]).toHaveProperty("paleta", "verde");
+    expect(tableroParaR(t).recorridos[0]).not.toHaveProperty("paleta");
+  });
+
+  it("un crédito oculto (\"\") llega al motor; uno ausente no se escribe", () => {
+    const t = normalizarTablero(copia(COMPLETO));
+    const oculto = { ...t, recorridos: t.recorridos.map((x, i) => (i === 0 ? { ...x, por_encargo_de: "" } : x)) };
+    expect(tableroParaR(oculto).recorridos[0]).toHaveProperty("por_encargo_de", "");
+    expect(tableroParaR(t).recorridos[0]).not.toHaveProperty("elaborado_por");
+  });
+});
+
 describe("normalizarTablero: lee la forma en que Plumber serializa", () => {
   it("NULL de R como {}, list() como [] y escalares en arreglos de uno", () => {
     const d = normalizarTablero({

@@ -69,7 +69,11 @@ export function MarcoDePestanas<K extends string>({ seccion, titulo, pestanas, a
           data-pestana={actual.id}
         >
           <TabHeading variante="seccion" eyebrow={titulo} titulo={actual.label} icono={actual.icon} control={control} chips={chips} />
+          {/* Una pestaña nueva monta su cuerpo de nuevo: entra con un fundido corto y empieza desde arriba, no en el
+              desplazamiento que tenía la anterior. */}
           <div
+            key={actual.id}
+            data-entra="aparece"
             className="tablero-marco-cuerpo tablero-datos-cuerpo"
             data-qa-geometry-group={`tablero/${seccion}/${actual.id}`}
             data-qa-geometry-contract="intrinsic"

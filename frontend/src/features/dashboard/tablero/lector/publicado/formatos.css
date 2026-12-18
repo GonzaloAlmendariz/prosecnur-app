@@ -1,0 +1,169 @@
+/* Formatos y paletas del tablero (`modelo/formatosDeTablero.ts`). Quien monta la superficie pone `data-tb-formato` y
+ * `data-tb-paleta` junto a `data-tb-tema`, en el mismo contenedor: la Vista previa, el lienzo y el visor. Sin atributo
+ * vale lo de la casa y esta hoja no hace nada.
+ *
+ * Tres capas, cada una solo con tokens (`app/tokens-tablero-formatos.css`), nunca con colores propios:
+ * 1. Paleta: los seis tonos de la categórica del tablero, la secuencial armada con el primero y el acento.
+ * 2. Neutros del formato: página, tarjeta, filetes y tintas, en el tema claro (y en Noche, en el oscuro).
+ * 3. Presentación del formato: marco del bloque, cabecera, pestañas, títulos y cifras. Vale en los dos temas.
+ *
+ * La letra es la de la marca en todos (contrato `letraDeMarca`): los formatos cambian peso, tamaño, caja y espaciado. */
+
+/* --- 1. Paletas ------------------------------------------------------------------
+   Los seis tonos de cada paleta, por tema, están en `app/tokens-tablero-formatos.css`. Aquí, lo que se arma con ellos. */
+
+[data-tb-paleta] {
+  /* Secuencial de un solo matiz armada con el tono 1. En el claro se mezcla con la tarjeta: más es más oscuro. */
+  --pulso-tablero-seq-1: color-mix(in srgb, var(--pulso-tablero-cat-1) 28%, var(--pulso-tablero-superficie));
+  --pulso-tablero-seq-2: color-mix(in srgb, var(--pulso-tablero-cat-1) 46%, var(--pulso-tablero-superficie));
+  --pulso-tablero-seq-3: color-mix(in srgb, var(--pulso-tablero-cat-1) 64%, var(--pulso-tablero-superficie));
+  --pulso-tablero-seq-4: color-mix(in srgb, var(--pulso-tablero-cat-1) 82%, var(--pulso-tablero-superficie));
+  --pulso-tablero-seq-5: var(--pulso-tablero-cat-1);
+  /* La escala sin colores propios y los mapas leen `--tb-seq-*` (`bloques/partes.ts`, `mapaClases.ts`): la misma
+     secuencia en los dos temas, para que ningún escalón quede con el azul de la casa. */
+  --tb-seq-0: var(--pulso-tablero-seq-1);
+  --tb-seq-1: var(--pulso-tablero-seq-1);
+  --tb-seq-2: var(--pulso-tablero-seq-2);
+  --tb-seq-3: var(--pulso-tablero-seq-3);
+  --tb-seq-4: var(--pulso-tablero-seq-4);
+  --tb-seq-5: var(--pulso-tablero-seq-5);
+  /* El acento del tablero (cifra destacada, foco, calor y burbujas) es el tono 1 de la paleta. */
+  --pulso-data-seq-4: var(--pulso-tablero-cat-1);
+}
+/* En el oscuro el tono 1 ya llega a 4 a 1 sobre la tarjeta y se aclara hacia el blanco: más es más luminoso, y la
+   tinta oscura de las cifras sobre un tramo (`tema.css`) se lee en todos los escalones. */
+[data-tb-tema="oscuro"][data-tb-paleta] {
+  --pulso-tablero-seq-1: var(--pulso-tablero-cat-1);
+  --pulso-tablero-seq-2: color-mix(in srgb, var(--pulso-tablero-cat-1) 82%, white);
+  --pulso-tablero-seq-3: color-mix(in srgb, var(--pulso-tablero-cat-1) 64%, white);
+  --pulso-tablero-seq-4: color-mix(in srgb, var(--pulso-tablero-cat-1) 46%, white);
+  --pulso-tablero-seq-5: color-mix(in srgb, var(--pulso-tablero-cat-1) 28%, white);
+}
+/* Grafito: el único color es el naranja, y es el acento. */
+[data-tb-paleta="grafito"] { --pulso-data-seq-4: var(--pulso-tablero-cat-2); }
+
+/* --- 2. Neutros de cada formato ---------------------------------------------------
+   Viven en `app/tokens-tablero-formatos.css`, por tema. En el oscuro, el filete de la cabecera va en la tinta suave, y Paneles toma su franja de la superficie elevada. */
+[data-tb-tema="oscuro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) {
+  --pulso-fmt-banda: var(--pulso-tablero-texto-suave);
+}
+[data-tb-tema="oscuro"][data-tb-formato="paneles"] { --pulso-fmt-cabeza: var(--pulso-surface-2); }
+
+/* --- 3. Presentación de cada formato ------------------------------------------------ */
+
+/* Cabecera de Informe, Ejecutivo y Noche: sin color lleno (Gonzalo, 2026-12-18). El título va en el color del formato
+   y la cabecera cierra con un filete grueso, como la portada de un informe; el logo queda sobre el fondo de la página,
+   con sus colores. */
+:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup {
+  padding-bottom: var(--pulso-space-4);
+  border-bottom: 3px solid var(--pulso-fmt-banda);
+}
+[data-tb-tema="claro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"]) .tb-env-titulo { color: var(--pulso-fmt-banda); }
+
+/* En el tema oscuro el logo va en negativo (en blanco), sin la placa clara de `tema.css`, igual que en las láminas de
+   los recorridos (`vista/aperturas.css`): la placa se leía como un recuadro pegado. */
+[data-tb-tema="oscuro"] .tb-env-logos img {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  filter: brightness(0) invert(1);
+}
+
+/* La barra de filtros del lector (`vista/BarraFiltros.tsx`) ya toma fondo y filete del formato por `--tb-*`; el
+   editorial le pone la línea fuerte de sus bloques. */
+[data-tb-formato="editorial"] .tb-filtros { border-bottom: 2px solid var(--tb-texto); }
+
+/* Informe institucional: el de los informes finales de Pulso (Contabilidad y Estudios Generales de Arte, 2026). Papel
+   gris claro sin tarjetas, cada bloque con un filete fino; títulos de bloque en mayúsculas en coral con una raya
+   vertical azul marino a la izquierda, la base al pie en negrita azul marino y las pestañas subrayadas en coral. */
+[data-tb-formato="informe"] .tb-bloque:not(.tb-seccion) {
+  border-color: var(--tb-borde);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-bloque:not(.tb-seccion) > .tb-bloque-cab .tb-bloque-titulo {
+  padding-left: 10px;
+  box-shadow: inset 3px 0 0 var(--pulso-fmt-raya);
+  color: var(--pulso-fmt-titular);
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+[data-tb-formato="informe"] .tb-env-titulo { font-weight: var(--pulso-weight-heavy); letter-spacing: -0.01em; }
+[data-tb-formato="informe"] .tb-seccion-titulo {
+  color: var(--pulso-fmt-seccion, var(--tb-texto));
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-tb-formato="informe"] :where(.tb-celda, .tablero-celda-contenido) > .tb-bloque.tb-seccion {
+  border-bottom-width: 2px;
+  border-color: var(--pulso-fmt-seccion, var(--tb-borde-fuerte));
+}
+[data-tb-formato="informe"] .tb-env-pestana { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; }
+[data-tb-formato="informe"] .tb-env-subrayado { height: 3px; background: var(--pulso-fmt-seccion, var(--pulso-text)); }
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-cifra-num:not([data-tono]) { color: var(--pulso-fmt-raya); }
+/* La base al pie en negrita, como en las láminas del estándar (`ppt.composicion.pie.base_negrita`). */
+[data-tb-formato="informe"] .tb-bloque-base { font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-bloque-base { color: var(--pulso-fmt-raya); }
+/* La portada del informe: título en azul marino y filete coral debajo. */
+[data-tb-tema="claro"][data-tb-formato="informe"] .tb-env-cab-sup { border-bottom-width: 2px; border-bottom-color: var(--pulso-fmt-seccion); }
+
+/* Editorial: sin tarjetas. Cada bloque abre con una línea gruesa, el título va más fuerte y las cifras más grandes y
+   ligeras; la cabecera, con un titular de revista y una doble línea debajo de las pestañas. */
+[data-tb-formato="editorial"] .tb-bloque:not(.tb-seccion) {
+  border-width: 3px 0 0;
+  border-color: var(--tb-texto);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-tb-formato="editorial"] .tb-bloque-titulo { font-size: calc(var(--pulso-tablero-letra-bloque) + 1px); font-weight: var(--pulso-weight-bold); letter-spacing: -0.01em; }
+[data-tb-formato="editorial"] .tb-env-titulo { font-size: calc(var(--pulso-tablero-letra-titulo) * 1.35); font-weight: var(--pulso-weight-heavy); letter-spacing: -0.035em; }
+[data-tb-formato="editorial"] .tb-env-pestanas { border-bottom: 3px double var(--pulso-text); }
+[data-tb-formato="editorial"] .tb-env-pestana { font-weight: var(--pulso-weight-semibold); }
+[data-tb-formato="editorial"] .tb-seccion-titulo { font-size: calc(var(--pulso-tablero-letra-seccion) * 1.3); font-weight: var(--pulso-weight-heavy); letter-spacing: -0.02em; }
+[data-tb-formato="editorial"] :where(.tb-celda, .tablero-celda-contenido) > .tb-bloque.tb-seccion { border-color: var(--tb-texto); }
+[data-tb-formato="editorial"] .tb-cifra-num { font-weight: var(--pulso-weight-regular); letter-spacing: -0.04em; }
+
+/* Ejecutivo: cabecera oscura, título de bloque en versalitas (rótulo corto que no compite con la cifra) y cifras en el
+   acento de la paleta. */
+[data-tb-formato="ejecutivo"] .tb-bloque:not(.tb-seccion) { border-radius: 12px; }
+[data-tb-formato="ejecutivo"] .tb-env-titulo { font-size: calc(var(--pulso-tablero-letra-titulo) * 1.15); font-weight: var(--pulso-weight-heavy); }
+[data-tb-formato="ejecutivo"] .tb-bloque-titulo {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--tb-texto-suave);
+}
+[data-tb-formato="ejecutivo"] .tb-cifra-num:not([data-tono]) { color: var(--tb-acento); font-weight: var(--pulso-weight-bold); }
+[data-tb-formato="ejecutivo"] .tb-seccion-titulo { font-weight: var(--pulso-weight-bold); }
+[data-tb-formato="ejecutivo"] .tb-env-subrayado { height: 3px; background: var(--tb-acento, var(--pulso-text)); }
+
+/* Paneles: cada bloque con su franja de título y filete, como un panel de control. */
+[data-tb-formato="paneles"] .tb-bloque:not(.tb-seccion) { border-color: var(--tb-borde); border-radius: 8px; }
+[data-tb-formato="paneles"] .tb-bloque:not(.tb-seccion) > .tb-bloque-cab {
+  padding-block: 9px 4px;
+  border-bottom: 1px solid var(--tb-borde);
+  background: var(--pulso-fmt-cabeza, var(--tb-hover));
+}
+[data-tb-formato="paneles"] .tb-bloque-titulo { font-size: var(--pulso-type-body-size); }
+[data-tb-formato="paneles"] .tb-env-pestanas { border-bottom-width: 2px; }
+
+/* Mínimo: sin borde, sin sombra y sin radio; un filete fino arriba separa cada bloque. */
+[data-tb-formato="minimo"] .tb-bloque:not(.tb-seccion) {
+  border-width: 1px 0 0;
+  border-color: var(--tb-borde);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-tb-formato="minimo"] .tb-bloque-titulo { font-weight: var(--pulso-weight-medium); }
+[data-tb-formato="minimo"] .tb-env-titulo { font-weight: var(--pulso-weight-semibold); }
+[data-tb-formato="minimo"] .tb-env-pestanas { border-bottom-color: var(--tb-borde, var(--pulso-border)); }
+
+/* Noche: tarjetas con filete luminoso y radio amplio sobre el azul noche. */
+[data-tb-formato="noche"] .tb-bloque:not(.tb-seccion) { border-color: var(--tb-borde); border-radius: 14px; box-shadow: none; }
+[data-tb-formato="noche"] .tb-env-titulo { font-weight: var(--pulso-weight-heavy); }
+[data-tb-formato="noche"] .tb-cifra-num:not([data-tono]) { color: var(--tb-acento); }
+[data-tb-formato="noche"] .tb-env-subrayado { height: 3px; background: var(--tb-acento, var(--pulso-text)); }

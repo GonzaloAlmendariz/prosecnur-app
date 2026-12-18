@@ -125,10 +125,12 @@
   min-width: 0;
 }
 
+/* Antetítulo y título con los roles de la cabecera del kit (11/600 y 18/650): el rótulo en línea se lee como la
+   misma cabecera de pestaña que el resto de la app (18 dic 2026). */
 .mon-tel-rotulo-copia small {
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -136,8 +138,8 @@
 .mon-tel-rotulo-copia h2 {
   margin: 0;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-type-title-weight);
+  font-size: var(--pulso-type-tab-size);
+  font-weight: var(--pulso-type-tab-weight);
   letter-spacing: -0.01em;
   line-height: 1.2;
   white-space: nowrap;

@@ -1357,7 +1357,7 @@
 .is-telefonico-profile .mon-phone-daily-axis-labels strong {
   color: #168a55;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1;
 }
 
@@ -2280,7 +2280,7 @@
 .is-telefonico-profile .mon-phone-time-guide strong {
   color: var(--phone-time-guide);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .is-telefonico-profile .mon-phone-time-guide em {
@@ -2439,7 +2439,7 @@
 .is-telefonico-profile .mon-phone-time-case-row b {
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.1;
 }
 
@@ -3259,7 +3259,7 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .is-telefonico-profile .mon-phone-quota-rhythm-progress-copy small {

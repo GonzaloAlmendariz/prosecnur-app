@@ -4,7 +4,7 @@
 #
 #   schema        "tablero/v1"
 #   revision      entero; cada escritura manda `expected_revision` (409 si no coincide)
-#   identidad     titulo, subtitulo, logos[{id, alt}]
+#   identidad     titulo, subtitulo, elaborado_por y por_encargo_de (opcionales), logos[{id, alt}]
 #   tema          objeto libre; solo se validan los tipos (valores escalares), salvo
 #                 animacion_comparar: vuelo, division o fundido (dashboard_tablero_animacion.R)
 #   bases         {predeterminada, rotulos}: la base que heredan las páginas y el
@@ -152,13 +152,19 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_norm_identidad <- function(x) {
   x <- .tablero_objeto_libre(x, "identidad")
-  ajenas <- setdiff(names(x), c("titulo", "subtitulo", "logos"))
+  ajenas <- setdiff(names(x), c("titulo", "subtitulo", "elaborado_por", "por_encargo_de", "logos"))
   if (length(ajenas)) {
     .tablero_invalido("E_TABLERO_INVALIDO",
       sprintf("La identidad del tablero trae un campo que no se conoce: '%s'.", ajenas[[1]]), campo = ajenas[[1]])
   }
-  list(titulo = .tablero_texto(x$titulo, 200L), subtitulo = .tablero_texto(x$subtitulo, 300L),
-       logos = .tablero_norm_logos(x$logos))   # dashboard_tablero_modelo_capas.R
+  out <- list(titulo = .tablero_texto(x$titulo, 200L), subtitulo = .tablero_texto(x$subtitulo, 300L))
+  # "Elaborado por" y "Por encargo de", como en la portada de los informes. Ausente no es lo mismo que vacío: sin
+  # `por_encargo_de` vale el cliente de la Ficha del estudio (dashboard_tablero_identidad.R); "" lo quita a propósito.
+  for (k in c("elaborado_por", "por_encargo_de")) {
+    if (!is.null(x[[k]])) out[[k]] <- .tablero_texto(x[[k]], 200L)
+  }
+  out$logos <- .tablero_norm_logos(x$logos)   # dashboard_tablero_modelo_capas.R
+  out
 }
 
 # Tema: objeto libre cuyos valores son escalares (texto, número, lógico) o nulos.
@@ -178,7 +184,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_norm_cortes <- function(x) {
   x <- .tablero_objeto_libre(x, "cortes")
-  ajenas <- setdiff(names(x), c("variables", "cruzar_dos", "formas", "origen", "comparar"))
+  ajenas <- setdiff(names(x), c("variables", "cruzar_dos", "varias_opciones", "formas", "origen", "comparar"))
   if (length(ajenas)) {
     .tablero_invalido("E_TABLERO_INVALIDO",
       sprintf("Los cortes del tablero traen un campo que no se conoce: '%s'.", ajenas[[1]]), campo = ajenas[[1]])
@@ -186,10 +192,15 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   if (!is.null(x$cruzar_dos) && !(is.logical(x$cruzar_dos) && length(x$cruzar_dos) == 1L && !is.na(x$cruzar_dos))) {
     .tablero_invalido("E_TABLERO_INVALIDO", "'cruzar_dos' debe ser verdadero o falso.", campo = "cruzar_dos")
   }
+  if (!is.null(x$varias_opciones) && !(is.logical(x$varias_opciones) && length(x$varias_opciones) == 1L && !is.na(x$varias_opciones))) {
+    .tablero_invalido("E_TABLERO_INVALIDO", "'varias_opciones' debe ser verdadero o falso.", campo = "varias_opciones")
+  }
   variables <- .tablero_nombres_variable(x$variables, "cortes.variables")
   out <- list(variables = variables,
               cruzar_dos = isTRUE(x$cruzar_dos),
               formas = .tablero_norm_formas(x$formas, variables))
+  # Varias opciones de un filtro a la vez (dashboard_tablero_paquete.R, opciones a la vez). Apagado no se escribe.
+  if (isTRUE(x$varias_opciones)) out$varias_opciones <- TRUE
   # De qué base es cada filtro (dashboard_tablero_bases.R). Sin entradas no se escribe.
   origen <- .tablero_norm_origen(x$origen, variables)
   if (length(origen)) out$origen <- origen
