@@ -43,50 +43,22 @@
 [data-tb-paleta="grafito"] { --pulso-data-seq-4: var(--pulso-tablero-cat-2); }
 
 /* --- 2. Neutros de cada formato ---------------------------------------------------
-   Viven en `app/tokens-tablero-formatos.css`, por tema. En el oscuro, los formatos con banda la ponen sobre la
-   tarjeta, y Paneles toma su franja de la superficie elevada. */
-[data-tb-tema="oscuro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"]) {
-  --pulso-fmt-banda: var(--pulso-tablero-superficie);
-  --pulso-fmt-banda-tinta: var(--pulso-tablero-texto);
+   Viven en `app/tokens-tablero-formatos.css`, por tema. En el oscuro, el filete de la cabecera va en la tinta suave, y Paneles toma su franja de la superficie elevada. */
+[data-tb-tema="oscuro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) {
+  --pulso-fmt-banda: var(--pulso-tablero-texto-suave);
 }
 [data-tb-tema="oscuro"][data-tb-formato="paneles"] { --pulso-fmt-cabeza: var(--pulso-surface-2); }
 
 /* --- 3. Presentación de cada formato ------------------------------------------------ */
 
-/* Cabecera en banda (Informe, Ejecutivo y Noche): el título del estudio sobre un color lleno, como la portada de un
-   informe. Las acciones van en blanco translúcido sobre la banda. */
+/* Cabecera de Informe, Ejecutivo y Noche: sin color lleno (Gonzalo, 2026-12-18). El título va en el color del formato
+   y la cabecera cierra con un filete grueso, como la portada de un informe; el logo queda sobre el fondo de la página,
+   con sus colores. */
 :is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup {
-  padding: var(--pulso-space-5) var(--pulso-space-6);
-  border-radius: 6px;
-  background: var(--pulso-fmt-banda);
+  padding-bottom: var(--pulso-space-4);
+  border-bottom: 3px solid var(--pulso-fmt-banda);
 }
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) :is(.tb-env-titulo, .tb-env-subtitulo, .tb-env-meta, .tb-env-casos svg, .tb-env-campo svg) {
-  color: var(--pulso-fmt-banda-tinta);
-}
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) :is(.tb-env-subtitulo, .tb-env-meta) {
-  color: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 78%, var(--pulso-fmt-banda));
-}
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-acciones {
-  border-color: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 28%, var(--pulso-fmt-banda));
-  background: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 8%, var(--pulso-fmt-banda));
-}
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *),
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *) > svg {
-  color: var(--pulso-fmt-banda-tinta);
-}
-:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) .tb-env-cab-sup .tb-lector-boton:not(.tb-vistas *):is(:hover:not(:disabled), [aria-expanded="true"], [aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--pulso-fmt-banda-tinta) 16%, var(--pulso-fmt-banda));
-  color: var(--pulso-fmt-banda-tinta);
-}
-
-/* Logos: se suben para fondo claro. Sobre la banda del claro van en una placa con la tinta de la banda, como en el
-   tema oscuro (`tema.css`), que ya pone la suya también en Noche. */
-[data-tb-tema="claro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"]) .tb-env-logos img {
-  box-sizing: border-box;
-  padding: var(--pulso-space-1) var(--pulso-space-2);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-fmt-banda-tinta);
-}
+[data-tb-tema="claro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"]) .tb-env-titulo { color: var(--pulso-fmt-banda); }
 
 /* La barra de filtros del lector (`vista/BarraFiltros.tsx`) ya toma fondo y filete del formato por `--tb-*`; el
    editorial le pone la línea fuerte de sus bloques. */
