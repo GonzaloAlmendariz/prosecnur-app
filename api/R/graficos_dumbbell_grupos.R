@@ -91,6 +91,8 @@
       sv <- ctx$survey
       if (isTRUE(ctx$exists) && is.data.frame(sv) && "label" %in% names(sv)) as.character(sv$label[[ctx$row_idx]]) else ""
     } else ""
+    # Rótulos con marcado del formulario (negritas de Kobo): en la lámina va el texto, no la etiqueta HTML.
+    lab <- gsub("\\s+", " ", gsub("<[^>]+>", "", lab, perl = TRUE))
     nm[i] <- if (!is.na(lab) && nzchar(trimws(lab))) trimws(lab) else sub("^.*\\$", "", refs[[i]])
   }
   stats::setNames(refs, make.unique(nm, sep = " "))

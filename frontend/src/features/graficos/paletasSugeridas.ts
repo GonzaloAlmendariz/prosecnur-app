@@ -59,6 +59,32 @@ export const LIKERT_RECETARIO = {
 } as const;
 const L = LIKERT_RECETARIO;
 
+const NEUTRO_ESCALA = /neutral|regular|indiferente|^ni .* ni /;
+
+// Las rampas del motor para tres a siete pasos sin residuales (`.paleta_rampa_escala` en graficador_paleta.R), copiadas
+// de colorRampPalette de R para que el color sea el mismo byte a byte. Con el paso del medio neutro, ese paso va gris.
+const RAMPAS_ESCALA: Record<number, { sinNeutro: readonly string[]; conNeutro?: readonly string[] }> = {
+  3: { sinNeutro: L.rampa3, conNeutro: [L.desacuerdoFuerte, L.neutro, L.acuerdoFuerte] },
+  4: { sinNeutro: [L.desacuerdoFuerte, L.desacuerdo, L.acuerdo, L.acuerdoFuerte] },
+  5: { sinNeutro: [L.desacuerdoFuerte, L.desacuerdo, L.neutro, L.acuerdo, L.acuerdoFuerte] },
+  6: { sinNeutro: L.rampa6 },
+  7: {
+    sinNeutro: ["#F4B183", "#F9C473", "#FFD965", "#D6D67C", "#ADD493", "#8EC06D", "#70AD47"],
+    conNeutro: ["#F4B183", "#F9C473", "#FFD965", L.neutro, "#ADD493", "#8EC06D", "#70AD47"],
+  },
+};
+
+/**
+ * La rampa de una escala de `k` pasos SIN respuestas residuales, la misma que el motor pone por defecto. Fuera de tres a
+ * siete pasos devuelve vacío: el motor tampoco la trata como escala.
+ */
+export function rampaEscala(k: number, etiquetas: readonly string[] = []): string[] {
+  const r = RAMPAS_ESCALA[k];
+  if (!r) return [];
+  const medio = (etiquetas[(k - 1) / 2] ?? "").trim().toLowerCase();
+  return [...(r.conNeutro && k % 2 === 1 && NEUTRO_ESCALA.test(medio) ? r.conNeutro : r.sinNeutro)];
+}
+
 /** El coral de la casa: va en los títulos, nunca en un dato (estandar_pulso.json, `reglas.coral`). */
 export const ROJO_FUERA_DE_RAMPA = PULSO_PUCP_COLORS.rojo;
 

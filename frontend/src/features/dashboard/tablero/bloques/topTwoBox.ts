@@ -4,6 +4,8 @@
  *
  * - Quedan fuera las no sustantivas de la pregunta, "Otros" y las opciones de "No sabe" o "No responde".
  * - Con códigos numéricos se toman los dos mayores; si alguno no es número, las dos últimas opciones de la lista.
+ * - Si la escala empieza por el polo positivo ("1 = Muy satisfecho" ... "5 = Muy insatisfecho"), se toman las dos
+ *   primeras: el polo se lee en los rótulos de los extremos, no en el número del código.
  * - Si alguna de las dos no tiene cifra publicable, la fila no tiene Top Two Box.
  * - El PPT suma los porcentajes ya redondeados; aquí se suma el valor exacto y se redondea al escribirlo, así que en
  *   algún caso la cifra difiere en un punto de la del PPT.
@@ -23,18 +25,29 @@ const SIN_OPINION = /^(no sabe|no responde|no precisa|no opina|no aplica|ns\b|nr
 
 const comparable = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
+/** Rótulos de un extremo favorable o desfavorable; sirven para saber si la escala está codificada al revés. */
+const POLO_POSITIVO = /^(muy (satisfech|de acuerdo|buen|important|relevante|probable|alt|frecuente)|totalmente (de acuerdo|satisfech)|completamente (de acuerdo|satisfech)|excelente|siempre)/;
+const POLO_NEGATIVO = /^(muy (insatisfech|en desacuerdo|mal|poco|baj)|totalmente (en desacuerdo|insatisfech)|completamente (en desacuerdo|insatisfech)|pesim|nada|nunca)/;
+
+/** ¿La escala, ya ordenada por código, empieza por el polo positivo y termina en el negativo? */
+function empiezaPorElPoloPositivo(ordenados: readonly Celda[]): boolean {
+  const primero = comparable(ordenados[0]?.etiqueta ?? "");
+  const ultimo = comparable(ordenados[ordenados.length - 1]?.etiqueta ?? "");
+  return POLO_POSITIVO.test(primero) && POLO_NEGATIVO.test(ultimo);
+}
+
 /** Opciones que ocupan un punto de la escala, en el orden de la lista. */
 function puntosDeLaEscala(celdas: readonly Celda[], noSustantivas: ReadonlySet<string>): Celda[] {
   return celdas.filter((c) => c.segmento_codigo === null && !esResidual(c, noSustantivas) && !SIN_OPINION.test(comparable(c.etiqueta ?? "")));
 }
 
-/** Las dos opciones más altas: por código numérico o, si no lo es, las dos últimas de la lista. */
+/** Las dos opciones del polo favorable: las de código más alto (o las dos últimas), salvo en una escala invertida. */
 export function dosMasAltas(celdas: readonly Celda[], noSustantivas: ReadonlySet<string> = new Set()): Celda[] {
   const puntos = puntosDeLaEscala(celdas, noSustantivas);
   if (puntos.length < 3) return [];
   const numericos = puntos.every((c) => c.codigo !== null && c.codigo.trim() !== "" && Number.isFinite(Number(c.codigo)));
   const ordenados = numericos ? [...puntos].sort((a, b) => Number(a.codigo) - Number(b.codigo)) : puntos;
-  return ordenados.slice(-2);
+  return empiezaPorElPoloPositivo(ordenados) ? ordenados.slice(0, 2) : ordenados.slice(-2);
 }
 
 /** Proporción exacta del Top Two Box (0 a 1) o `null` si alguna de las dos opciones no tiene cifra publicable. */

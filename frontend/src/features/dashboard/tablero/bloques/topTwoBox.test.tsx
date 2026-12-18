@@ -32,6 +32,17 @@ describe("Top Two Box", () => {
     expect(conTopTwoBoxComparado(bloqueDePrueba("escala", { variables: ["P1"] }, { top_two_box: false }), total, new Set(), false)).toBe(false);
   });
 
+  it("en una escala codificada al revés (1 = Muy satisfecho) suma las dos primeras", () => {
+    const r = resultadoDePrueba("frecuencia", 2599, [
+      ["1", "Muy satisfecho", 0.18, 468, "publicable"],
+      ["2", "Satisfecho", 0.6, 1559, "publicable"],
+      ["3", "Ni satisfecho ni insatisfecho", 0.19, 494, "publicable"],
+      ["4", "Insatisfecho", 0.02, 52, "publicable"],
+      ["5", "Muy insatisfecho", 0.01, 26, "publicable"],
+    ]);
+    expect(topTwoBox(r.celdas)).toBeCloseTo(0.78, 6);
+  });
+
   it("suma las dos opciones de código más alto, sin contar No sabe", () => {
     expect(topTwoBox(acuerdo().celdas)).toBeCloseTo(0.655, 6);
   });

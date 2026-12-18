@@ -28,3 +28,12 @@
   x <- gsub("(?<!\\*)\\*(?=[^\\s*])([^*]*?)(?<=[^\\s*])\\*(?!\\*)", "\\1", x, perl = TRUE)
   trimws(gsub("\\s+", " ", x, perl = TRUE))
 }
+
+#' Rótulo sin etiquetas HTML (Kobo guarda las negritas como `<span style="font-weight:bold">`); NA queda NA.
+#' @keywords internal
+.inst_sin_html <- function(x) {
+  if (!is.character(x)) return(x)
+  tiene <- !is.na(x) & grepl("<[^>]+>", x, perl = TRUE)
+  if (any(tiene)) x[tiene] <- trimws(gsub("\\s+", " ", gsub("<[^>]+>", "", x[tiene], perl = TRUE), perl = TRUE))
+  x
+}

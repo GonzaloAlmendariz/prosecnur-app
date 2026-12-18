@@ -731,3 +731,11 @@
 .pulso-variables .pulso-panel-de-mesa--codificada > .pulso-panel-de-mesa-cuerpo {
   padding-bottom: var(--pulso-space-4);
 }
+
+.pulso-vb-zona-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-1);
+}
