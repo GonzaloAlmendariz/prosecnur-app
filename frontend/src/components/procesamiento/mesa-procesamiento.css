@@ -218,10 +218,38 @@
   text-decoration: none;
 }
 
+/* La zona de clic es la cifra entera: el enlace del número se estira sobre el rótulo con un ::after (antes medía
+   10 x 19 px en "0 avisos"). El foco dibuja el anillo sobre la cifra completa. */
+.pulso-cifra-pestana.is-enlace {
+  position: relative;
+  border-radius: var(--pulso-radius);
+}
+
+.pulso-cifra-pestana.is-enlace dd a::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+  border-radius: inherit;
+}
+
+.pulso-cifra-pestana dd a:focus-visible {
+  outline: none;
+}
+
+.pulso-cifra-pestana.is-enlace:has(a:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.pulso-cifra-pestana.is-enlace:hover dd a,
 .pulso-cifra-pestana dd a:hover {
   color: var(--module-accent, var(--pulso-primary));
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.pulso-cifra-pestana.is-enlace:hover dt {
+  color: var(--pulso-text);
 }
 
 .pulso-cifra-pestana-base {

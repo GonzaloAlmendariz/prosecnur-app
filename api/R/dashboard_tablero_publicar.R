@@ -85,9 +85,10 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
 #' (`omitidos`). Usa la base analítica que Analítica ya tiene preparada (la
 #' primera vez la prepara).
 #' @keywords internal
-.tablero_publicar_resumen <- function(sid) {
+.tablero_publicar_resumen <- function(sid, recorrido = NULL) {
   s <- session_get(sid)
-  documento <- .tablero_documento_a_publicar(.tablero_leer(s))   # sin los recorridos que no se publican
+  # El dashboard sin recorridos o un recorrido solo (dashboard_tablero_paquete_entrega.R).
+  documento <- .tablero_documento_a_publicar(.tablero_leer(s), recorrido)
   paginas <- length(documento$paginas)
   bloques <- sum(vapply(documento$paginas, function(p) length(p$bloques), integer(1)))
   imagenes <- length(.tablero_imagenes_del_documento(documento))
@@ -209,7 +210,8 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
 #' verificada (dashboard_tablero_html_unico.R), y la carpeta se borra al terminar:
 #' se arma solo el formato elegido.
 #' @keywords internal
-tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, progress_path = NULL, formato = "zip") {
+tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, progress_path = NULL, formato = "zip",
+                                       recorrido = NULL) {
   progreso <- job_progress_writer(progress_path)
   tryCatch({
     formato <- .tablero_publicar_formato(formato)
@@ -217,7 +219,7 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
     # Sin visor incrustable no se calcula nada.
     if (identical(formato, "html")) .tablero_html_unico_visor_partes(.tablero_paquete_visor_origen())
     progreso("base", percent = 2, message = "Preparando la base")
-    indice <- .tablero_paquete_armar(sid, carpeta, progreso = progreso)
+    indice <- .tablero_paquete_armar(sid, carpeta, progreso = progreso, recorrido = recorrido)
     html <- NULL
     if (identical(formato, "html")) {
       html <- .tablero_html_unico_publicar(carpeta, result_path, progreso)
@@ -226,7 +228,7 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
       progreso("comprimir", percent = 97, message = "Comprimiendo")
       .tablero_publicar_comprimir(carpeta, result_path)
     }
-    list(ok = TRUE, formato = formato, html = html, resumen = indice$resumen,
+    list(ok = TRUE, formato = formato, html = html, resumen = indice$resumen, recorrido = recorrido,
          peso_total_bytes = indice$peso_total_bytes, archivos = length(indice$archivos), visor = isTRUE(indice$visor))
   }, error = function(e) {
     .tablero_publicar_limpiar(carpeta, result_path)
@@ -238,8 +240,8 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
 
 # `on_complete`: registra el zip o el HTML único como entregable y publica el
 # resultado. Un fallo del worker se publica como error de dominio y no deja archivos.
-.tablero_publicar_on_complete <- function(sid, filename, carpeta, formato = "zip") {
-  force(sid); force(filename); force(carpeta); force(formato)
+.tablero_publicar_on_complete <- function(sid, filename, carpeta, formato = "zip", recorrido = NULL) {
+  force(sid); force(filename); force(carpeta); force(formato); force(recorrido)
   html <- identical(formato, "html")
   function(j) {
     data <- j$result_data %||% list()
@@ -258,10 +260,10 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
         file.copy(j$result_path, out_path, overwrite = TRUE)
         unlink(j$result_path)
       }
-      meta <- .register_output_file(sid, if (html) "dashboard_tablero_html" else "dashboard_tablero_paquete", out_path,
+      meta <- .register_output_file(sid, .tablero_entrega_kind(formato, recorrido), out_path,
                                     original_name = filename)
       entregable_respuesta(list(
-        ok = TRUE, formato = formato, html = data$html,
+        ok = TRUE, formato = formato, html = data$html, recorrido = recorrido,
         file_id = meta$file_id, filename = meta$original_name, size = meta$size,
         # Solo el nombre de la carpeta: la ruta de la sesión no se publica. El HTML único no deja carpeta.
         carpeta = if (html) NULL else basename(carpeta),
@@ -281,25 +283,25 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
 #' HTML único, que el visor instalado se pueda incrustar.
 #' @return `list(ok, job_id, kind)`, el formato de los demás jobs.
 #' @keywords internal
-.tablero_publicar_lanzar <- function(sid, formato = "zip") {
+.tablero_publicar_lanzar <- function(sid, formato = "zip", recorrido = NULL) {
   formato <- .tablero_publicar_formato(formato)
   s <- session_get(sid)
   documento <- .tablero_leer(s)
+  # Un recorrido que no está o no tiene escenas falla aquí, antes de lanzar (dashboard_tablero_paquete_entrega.R).
+  recorrido <- .tablero_entrega_recorrido(recorrido)
+  if (!is.null(recorrido)) .tablero_documento_a_publicar(documento, recorrido)
   if (!length(documento$paginas)) {
     stop_api(409, "E_TABLERO_PAQUETE_VACIO", "El tablero no tiene páginas: no hay nada que publicar.")
   }
   # Un estudio de varias bases no publica un tablero que no dice de qué base es (D8).
   .tablero_exigir_base_fijada(documento, .tablero_bases_info(sid, s))   # dashboard_tablero_bases.R
   if (identical(formato, "html")) .tablero_html_unico_visor_partes(.tablero_paquete_visor_origen())
-  filename <- if (identical(formato, "html")) {
-    .export_filename(sid, TABLERO_HTML_ENTREGABLE, "html", detalle = documento$identidad$titulo)
-  } else {
-    .export_filename(sid, TABLERO_PUBLICAR_ENTREGABLE, "zip", detalle = documento$identidad$titulo)
-  }
+  kind <- .tablero_entrega_kind(formato, recorrido)
+  filename <- .export_filename(sid, kind, if (identical(formato, "html")) "html" else "zip",
+                               detalle = .tablero_entrega_detalle(documento, recorrido))
   # La copia junto al proyecto se mide antes de armar: una ruta larga falla aquí y no al final
   # (dashboard_tablero_publicar_ruta.R).
-  .tablero_publicar_exigir_ruta_corta(s, if (identical(formato, "html")) TABLERO_HTML_ENTREGABLE else TABLERO_PUBLICAR_ENTREGABLE,
-                                      filename)
+  .tablero_publicar_exigir_ruta_corta(s, kind, filename)
   carpeta <- file.path(s$dir, "downloads", paste0("tablero_", uuid::UUIDgenerate()))
   state_path <- job_save_rds(sid, "tablero_paquete_estado", s)
   runner <- tablero_paquete_job_runner
@@ -309,9 +311,9 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
       sid = sid,
       kind = TABLERO_PUBLICAR_KIND,
       func = runner,
-      args = list(sid = sid, state_path = state_path, carpeta = carpeta, formato = formato),
+      args = list(sid = sid, state_path = state_path, carpeta = carpeta, formato = formato, recorrido = recorrido),
       result_filename = filename,
-      on_complete = .tablero_publicar_on_complete(sid, filename, carpeta, formato),
+      on_complete = .tablero_publicar_on_complete(sid, filename, carpeta, formato, recorrido),
       # El snapshot de la sesión no sobrevive al job, termine como termine.
       on_cleanup = function(j) job_unlink_inputs(state_path)
     ),
@@ -342,11 +344,11 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
 #' Paquetes del tablero publicados en la sesión
 #'
 #' Lee el registro de entregables de la sesión (`s$files`, kinds
-#' `dashboard_tablero_paquete` y `dashboard_tablero_html`): es lo único que el contrato de artefactos
+#' `dashboard_tablero_paquete`, `dashboard_tablero_html` y los dos de un recorrido): es lo único que el contrato de artefactos
 #' registra, y no viaja en el `.pulso` (los entregables se guardan al lado del
 #' proyecto, ADR 0005 y 0133), así que el alcance es la sesión (`alcance:
 #' "sesion"`). Por paquete: `file_id` (descarga por /api/files/<id>/download),
-#' `archivo` (nombre público), `formato` ("zip" o "html"), `fecha` (registro, UTC),
+#' `archivo` (nombre público), `formato` ("zip" o "html"), `entrega` ("tablero" o "recorrido"), `fecha` (registro, UTC),
 #' `peso_bytes` (del archivo), `disponible` y, leídos del `indice.json` del zip o del
 #' bloque `indice.json` del HTML (`.tablero_html_unico_indice`), `paginas`, `bloques` y
 #' `combinaciones` (estados de filtro del lector: sin filtro, cada categoría y
@@ -361,7 +363,8 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
 #' @return `list(alcance, publicados, avisos)`.
 #' @keywords internal
 .tablero_publicados <- function(s) {
-  kinds <- c(zip = TABLERO_PUBLICAR_ENTREGABLE, html = TABLERO_HTML_ENTREGABLE)
+  kinds <- .tablero_publicados_kinds()   # dashboard y recorridos (dashboard_tablero_publicados_carpeta.R)
+  de_recorrido <- c(TABLERO_RECORRIDO_ENTREGABLE, TABLERO_RECORRIDO_HTML_ENTREGABLE)
   metas <- Filter(function(m) is.list(m) && isTRUE(m$kind %in% kinds), s$files %||% list())
   metas <- unname(metas)
   # Del más reciente al más antiguo; a igual segundo, el último registrado primero.
@@ -383,7 +386,8 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
     resumen <- ix$resumen
     doc <- .tablero_publicado_documento(m$path, formato)
     revision <- doc$revision
-    list(file_id = m$file_id, archivo = m$original_name, formato = formato, fecha = m$uploaded_at %||% NA_character_,
+    list(file_id = m$file_id, archivo = m$original_name, formato = formato,
+         entrega = if (m$kind %in% de_recorrido) "recorrido" else "tablero", fecha = m$uploaded_at %||% NA_character_,
          peso_bytes = as.integer(m$size %||% NA_integer_), disponible = !is.null(ix),
          paginas = as.integer(resumen$paginas %||% NA_integer_),
          bloques = as.integer(resumen$bloques %||% NA_integer_),

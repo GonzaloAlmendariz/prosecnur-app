@@ -461,7 +461,7 @@
       category = "entregables"
     ),
     .diseno_status(
-      "dashboard", "Dashboard", "/tablero", if (has_dashboard) "ready" else if (has_data) "active" else "pending",
+      "dashboard", "Presentaciones", "/tablero", if (has_dashboard) "ready" else if (has_data) "active" else "pending",
       if (has_dashboard) "Configuracion o curacion de dashboard disponible." else "Dashboard aun sin curar.",
       c(if (.diseno_has_content(s$dashboard_curacion)) "Curacion registrada" else ""),
       category = "entregables"

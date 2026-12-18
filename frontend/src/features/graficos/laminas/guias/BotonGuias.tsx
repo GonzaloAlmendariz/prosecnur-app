@@ -16,6 +16,7 @@ import { CAPAS_GUIA, rotuloDeRol, type CapaGuia, type ModeloGuias } from "./mode
 import { PANEL_GUIAS_LAMINA } from "./panelGuias";
 import { posicionPanelGuias, type PosicionPanel } from "./posicionPanelGuias";
 import "./guias.css";
+import "../../plegables.css";
 
 const CAPA: Record<CapaGuia, { rotulo: string; detalle: string; Icono: LucideIcon }> = {
   cajas: { rotulo: "Cajas", detalle: "El contorno de cada elemento; su nombre al pasar el mouse.", Icono: BoxSelect },

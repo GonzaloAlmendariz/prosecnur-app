@@ -250,8 +250,20 @@ test_that("ponderado, con numérica, orden descendente, secciones y notas: sigue
   expect_identical(unlist(sexo$notas),
                    c("Fuente: Encuesta de prueba.", "Base: Personas que declararon su sexo."))
   expect_identical(sexo$orden, "desc")
+  # Sexo tiene dos opciones sustantivas (Hombre, Mujer): como en Gráficos, conserva el orden del formulario
+  # aunque Mujer tenga más peso; "Otros" va al final.
+  expect_identical(vapply(sexo$filas, function(f) f$etiqueta, character(1)), c("Hombre", "Mujer", "Otros"))
   ns <- vapply(sexo$filas, function(f) f$n, numeric(1))
-  expect_false(is.unsorted(rev(ns)))
+  expect_gt(ns[2], ns[1])
+  # Una nominal de más de dos opciones sí va de mayor a menor, con las residuales al final.
+  nominales <- Filter(function(t) identical(t$tipo, "unica") && !isTRUE(t$lista_ordinal) && length(t$filas) > 3L, res$tablas)
+  expect_gt(length(nominales), 0L)
+  for (t in nominales) {
+    residual <- .graficos_no_sustantivos_rotulo(vapply(t$filas, function(f) f$etiqueta, character(1)))
+    n_t <- vapply(t$filas, function(f) f$n, numeric(1))
+    if (sum(!residual) > 2L) expect_false(is.unsorted(rev(n_t[!residual])), info = t$variable)
+    expect_false(is.unsorted(residual), info = t$variable)
+  }
 
   # Una lista ordinal conserva el orden del formulario aunque el global sea descendente.
   ordinal <- Filter(function(t) isTRUE(t$lista_ordinal), res$tablas)
@@ -508,6 +520,8 @@ test_that("códigos especiales, opciones sin casos, orden y Total de la múltipl
 test_that("el archivo de la base armada a mano no cambió al separar el cálculo de la escritura", {
   # Celdas que escribía `reporte_frecuencias()` antes de extraer las piezas que
   # comparte con la vista previa (misma base, orden descendente, todas las opciones).
+  # Desde 2026-12-17 el orden descendente manda "No responde" y "No sé / Prefiero
+  # no decir" al final, en el orden del formulario (analitica_orden_tablas.R).
   args <- .fp_args_sinteticos()
   path <- withr::local_tempfile(fileext = ".xlsx")
   suppressMessages(do.call(reporte_frecuencias, c(args, list(path_xlsx = path))))
@@ -519,22 +533,22 @@ test_that("el archivo de la base armada a mano no cambió al separar el cálculo
     v
   }
   expect_identical(col(1), c(
-    "OPINIÓN", "", "Voto", "", "No responde", "Partido A", "Partido B", "7",
-    "No sé / Prefiero no decir", "Partido D", "Total", "Fuente: Pulso PUCP.", "Base: Todos.", "",
+    "OPINIÓN", "", "Voto", "", "Partido A", "Partido B", "7", "Partido D",
+    "No responde", "No sé / Prefiero no decir", "Total", "Fuente: Pulso PUCP.", "Base: Todos.", "",
     "Acuerdo", "", "En desacuerdo", "Neutral", "De acuerdo", "Total", "Fuente: Pulso PUCP.", "Base: Todos.", "",
     "Medios", "", "Radio", "Televisión", "Redes", "Total", "Fuente: Pulso PUCP.", "Base: Todos.", "", "",
     "HOGAR", "", "Hijos", "Estadístico", "Casos válidos", "Promedio", "Desviación estándar", "Mínimo",
     "Percentil 25", "Mediana (Percentil 50)", "Percentil 75", "Máximo", "Fuente: Pulso PUCP.", "Base: Todos."
   ))
   expect_identical(col(2), c(
-    "", "", "", "N", "4", "3", "2.5", "1", "1", "0", "11.5", "", "", "",
+    "", "", "", "N", "3", "2.5", "1", "0", "4", "1", "11.5", "", "", "",
     "", "N", "2", "5.5", "8", "15.5", "", "", "",
     "", "N", "9", "5", "3", "12", "", "", "", "",
     "", "", "", "Valor", "9", "2.1", "1.9", "0", "1", "1", "5", "5", "", ""
   ))
   pct <- suppressWarnings(as.numeric(col(3)))
   expect_equal(pct[!is.na(pct)],
-               c(c(4, 3, 2.5, 1, 1, 0, 11.5) / 11.5, c(2, 5.5, 8, 15.5) / 15.5, c(9, 5, 3, 12) / 12))
+               c(c(3, 2.5, 1, 0, 4, 1, 11.5) / 11.5, c(2, 5.5, 8, 15.5) / 15.5, c(9, 5, 3, 12) / 12))
 })
 
 test_that("orden original: \"No sé / Prefiero no decir\" va al final, como en el archivo", {

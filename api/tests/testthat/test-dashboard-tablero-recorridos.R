@@ -99,8 +99,10 @@ test_that("sin referencias rotas: revisión en cero y el paquete trae el recorri
   expect_identical(rev$total, 0L)
   expect_identical(rev$recorridos, list())
   destino <- file.path(withr::local_tempdir(), "paquete")
-  ix <- .tablero_paquete_armar(sid, destino)
+  # El recorrido viaja en su propia entrega; el dashboard no lo lleva.
+  ix <- .tablero_paquete_armar(sid, destino, recorrido = "r1")
   expect_identical(ix$resumen$recorridos, 1L)
+  expect_identical(ix$entrega, list(tipo = "recorrido", recorrido = "r1"))
   t <- .tablero_paquete_leer(file.path(destino, "tablero.json"))
   expect_identical(vapply(t$recorridos[[1]]$pasos, `[[`, "", "id"), vapply(doc$recorridos[[1]]$pasos, `[[`, "", "id"))
   expect_false(any(vapply(t$recorridos[[1]]$pasos, function(p) "nota" %in% names(p), logical(1))))
@@ -172,19 +174,23 @@ test_that("referencias huérfanas: cada una se lista en su paso con su causa, si
   # El paquete no se arma con avisos, y lo dice con la misma lista.
   .trc_guardar(sid, doc)
   destino <- file.path(withr::local_tempdir(), "paquete")
-  e <- .trc_error(.tablero_paquete_armar(sid, destino))
+  e <- .trc_error(.tablero_paquete_armar(sid, destino, recorrido = "r1"))
   expect_identical(e$code, "E_TABLERO_RECORRIDO")
   expect_equal(e$status, 409)
   expect_identical(e$details$total, rev$total)
   expect_false(dir.exists(destino))
   # El resumen previo lista lo mismo antes de lanzar.
-  expect_identical(.tablero_publicar_resumen(sid)$recorridos$total, rev$total)
+  expect_identical(.tablero_publicar_resumen(sid, recorrido = "r1")$recorridos$total, rev$total)
   # S13 de la segunda prueba: la revisión cuenta avisos, no recorridos, y lo dice su nombre;
   # cuántos recorridos viajan lo dice solo `viaja.recorridos`.
   expect_identical(rev$avisos, length(avisos))
-  resumen <- .tablero_publicar_resumen(sid)
+  resumen <- .tablero_publicar_resumen(sid, recorrido = "r1")
   expect_identical(resumen$recorridos$avisos, rev$avisos)
-  expect_identical(resumen$viaja$recorridos, length(doc$recorridos))
+  expect_identical(resumen$viaja$recorridos, 1L)
+  # El resumen del dashboard no lleva el recorrido: ni lo cuenta ni lo revisa.
+  tablero <- .tablero_publicar_resumen(sid)
+  expect_identical(tablero$viaja$recorridos, 0L)
+  expect_identical(tablero$recorridos$total, 0L)
 })
 
 test_that("una imagen de un paso que ya no está en el proyecto es un aviso, no un paquete con un logo roto (acnur_acg)", {

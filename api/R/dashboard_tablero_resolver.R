@@ -324,7 +324,7 @@
     repeat_design = p$repeat_design_by_base[[fuente$base]],
     cruzar_configurado = p$cruces_val[p$cruces_val %in% names(data)],
     excluidas = as.character((p$cruces_map %||% list())[[segmento]] %||% character(0)),
-    orden = as.character(p$orden_cruces %||% "original"),
+    orden = as.character(p$orden_cruces %||% "desc"),
     ordinal_lists = p$ordinal_lists_by_base[[fuente$base]] %||% character(0),
     notas = .notas_pie_normalizar(p$notas)
   )

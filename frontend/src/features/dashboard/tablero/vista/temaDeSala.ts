@@ -4,8 +4,8 @@
  * documento: el recorrido guarda su estilo y esto solo cambia cómo se dibuja en esta pantalla mientras se presenta.
  *
  * - "Del recorrido": el estilo que el recorrido trae.
- * - "Oscuro": el estilo de sala.
- * - "Claro": el estilo del recorrido si ya es claro (editorial o acento); si es de sala, el editorial.
+ * - "Oscuro": el estilo del recorrido si ya es oscuro (sala o alto contraste); si es claro, el de sala.
+ * - "Claro": el estilo del recorrido si ya es claro; si es oscuro, el editorial.
  *
  * La elección se recuerda en este navegador; si no deja guardarla (modo privado, archivo abierto desde el disco), vale
  * hasta cerrar. La comparten la barra (donde se elige) y la presentación (donde se dibuja) sin pasar por un store: un
@@ -16,6 +16,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { esEstiloOscuro } from "../modelo/paletasDeRecorrido";
 import type { EstiloRecorrido } from "../modelo/tipos";
 
 export const TEMAS_DE_SALA = ["recorrido", "claro", "oscuro"] as const;
@@ -27,8 +28,9 @@ export const CLAVE_DEL_TEMA = "prosecnur.presentar.tema";
 
 /** El estilo con que se dibuja un recorrido de estilo `estilo` con el tema `tema`. */
 export function estiloConTema(estilo: EstiloRecorrido, tema: TemaDeSala): EstiloRecorrido {
-  if (tema === "oscuro") return "sala";
-  if (tema === "claro") return estilo === "sala" ? "editorial" : estilo;
+  // Un estilo oscuro (sala, alto contraste) se queda con "Oscuro"; uno claro pasa a sala. Con "Claro", al revés.
+  if (tema === "oscuro") return esEstiloOscuro(estilo) ? estilo : "sala";
+  if (tema === "claro") return esEstiloOscuro(estilo) ? "editorial" : estilo;
   return estilo;
 }
 

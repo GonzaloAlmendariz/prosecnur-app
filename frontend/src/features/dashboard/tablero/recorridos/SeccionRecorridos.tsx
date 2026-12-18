@@ -36,7 +36,8 @@ import { rotuloCorto } from "../modelo/rotulos";
 import type { Pagina } from "../modelo/tipos";
 import { useAnchoDelTablero } from "../navegacion/useAnchoDelTablero";
 import { useAlcanceTablero } from "../navegacion/useAlcanceTablero";
-import { filtroParaExplorar } from "./explorar";
+import { esPortadaDeRecorridos } from "../puentes/direcciones";
+import { PortadaDeRecorridos } from "../puentes/PortadaDeRecorridos";
 import { LecturaPorLaminas } from "../vista/LecturaPorLaminas";
 import { Presentacion } from "../vista/Presentacion";
 import { BarraDelRecorrido } from "../envoltura/BarraDelRecorrido";
@@ -113,6 +114,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const { geo, errorDeGeo } = useGeoDelTablero(guardado ? capasPredeterminadas(guardado, bases.activa).territorio : null, paginaDeMapas, bases.activa);
 
   const enNuevo = pestana === PESTANA_RECORRIDO_NUEVO;
+  // Sin recorrido en la dirección, la sección abre su portada (integración sin fusión, `puentes/`).
+  const enPortada = esPortadaDeRecorridos(documento, pestana, presentando) && !enLectura;
   const { recorrido, retirado } = documento ? recorridoElegido(documento, enNuevo ? null : pestana) : { recorrido: null, retirado: false };
   const paso = laminaElegida(recorrido, foco, recorrido ? ultimaLamina[recorrido.id] : null);
   const indice = recorrido && paso ? recorrido.pasos.indexOf(paso) : -1;
@@ -123,8 +126,9 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const pasoDelArmado = (presentando && recorrido?.pasos.find((p) => p.id === deLaQueSePartio.current)) || paso;
 
   useEffect(() => {
-    if (recorrido && paso) useRecorridosStore.getState().recordarLamina(recorrido.id, paso.id);
-  }, [recorrido, paso]);
+    // La portada no abre ningún recorrido: no cambia el último abierto (destino de "Grabar escena" en Diseño).
+    if (recorrido && paso && !enPortada) useRecorridosStore.getState().recordarLamina(recorrido.id, paso.id);
+  }, [recorrido, paso, enPortada]);
   // La escena que la lectura tiene a la vista: Presentar parte de ella.
   const enLaLectura = useRef<number | null>(null);
   // Las escenas que esta sesión ya mostró: un foco que era una de ellas lo borró un deshacer, no es un enlace viejo.
@@ -153,8 +157,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   // Cmd o Ctrl Z en la vista de armado; no mientras se presenta ni en la lectura.
   useDeshacerConTeclado(!!recorrido && !!paso && !enListos && !presentando && !enLectura);
   useEffect(() => {
-    if (enListos || !documento?.paginas.length) useRecorridosStore.getState().ponerCalculando(false);
-  }, [enListos, documento?.paginas.length]);
+    if (enListos || enPortada || !documento?.paginas.length) useRecorridosStore.getState().ponerCalculando(false);
+  }, [enListos, enPortada, documento?.paginas.length]);
 
   /** Una sola escritura de la dirección: recorrido, lámina y panel. */
   const ir = useCallback(
@@ -216,23 +220,6 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     if (desdeLaDireccion > 0) item.scrollIntoView?.({ block: "start" });
   }, [lecturaAbierta, desdeLaDireccion, conEscenas]);
 
-  /**
-   * "Explorar el tablero" desde una lámina: abre la Vista previa de su página con su filtro y deja dicho a dónde
-   * se vuelve (la lámina y, si se presentaba, la presentación). La barra "Volver a la lámina" lo dice en Diseño.
-   */
-  const explorar = (i: number, origen: "editor" | "presentacion" | "lectura") => {
-    const p = recorrido?.pasos[i];
-    if (!documento || !recorrido || !p) return;
-    let volver = conNivel(conNivel(search, "pestana", recorrido.id), "foco", p.id);
-    volver = searchSinPanel(searchSinPanel(volver, PANEL_PRESENTAR_RECORRIDO), PANEL_EXPOSITOR_RECORRIDO);
-    if (origen === "presentacion") volver = searchConPanel(volver, conExpositor ? PANEL_EXPOSITOR_RECORRIDO : PANEL_PRESENTAR_RECORRIDO);
-    useRecorridosStore.getState().explorar({ volverA: `${pathname}${volver}`, indice: i });
-    const destino = filtroParaExplorar(documento, p);
-    let q = conNivel(conNivel("", "seccion", "diseno"), "pestana", destino.pagina);
-    q = conFiltroTablero(conVistaPreviaTablero(q, true), destino.filtro);
-    navigate(`${pathname}${q}`);
-  };
-
   if (!documento || !contexto) return <LoadingBlock label="Abriendo los recorridos" />;
   if (!documento.paginas.length) {
     return (
@@ -240,8 +227,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
         <EmptyState
           icon={<Presentation size={22} aria-hidden="true" />}
           title="El tablero todavía no tiene páginas"
-          hint="Las escenas muestran los bloques del tablero: ármalo primero en Diseño."
-          cta={<PulsoButton variant="secondary" size="sm" onClick={onIrADiseno}>Ir a Diseño</PulsoButton>}
+          hint="Las escenas muestran los bloques del tablero: ármalo primero en el Dashboard."
+          cta={<PulsoButton variant="secondary" size="sm" onClick={onIrADiseno}>Ir al Dashboard</PulsoButton>}
         />
       </div>
     );
@@ -253,7 +240,19 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   };
 
   let cuerpo;
-  if (enLectura && recorrido && recorrido.pasos.length && !enListos) {
+  if (enPortada) {
+    cuerpo = (
+      <PortadaDeRecorridos
+        tablero={documento}
+        alArmar={(id) => ir({ pestana: id, foco: null }, false)}
+        alPresentar={(id) => {
+          const primera = documento.recorridos.find((r) => r.id === id)?.pasos[0];
+          if (primera) ir({ pestana: id, foco: primera.id, presentar: true }, false);
+        }}
+        alNuevo={() => ir({ pestana: PESTANA_RECORRIDO_NUEVO, foco: null }, false)}
+      />
+    );
+  } else if (enLectura && recorrido && recorrido.pasos.length && !enListos) {
     // La lectura es la del tablero publicado: su barra (volver al tablero) y el texto sin "Explorar el tablero", que queda
     // en Presentar y en el armado (inventario a tres bandas, A2). "Presentar" no se repite en la barra de la lectura: es
     // una posición del control de modo y parte de la escena a la vista, que se escribe en `foco` al leer.
@@ -330,7 +329,6 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               if (id) ir({ pestana: recorrido.id, foco: id });
             }}
             alPresentar={(como) => ir({ pestana: recorrido.id, foco: como === "inicio" ? (recorrido.pasos[0]?.id ?? paso.id) : paso.id, presentar: true, expositor: como === "expositor" })}
-            alExplorar={() => explorar(indice, "editor")}
           />
         ) : null}
       </>
@@ -363,7 +361,6 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               notaDe={(i) => recorrido.pasos[i]?.nota ?? ""}
               expositor={conExpositor}
               alExpositor={(abierta) => ir({ presentar: true, expositor: abierta })}
-              alExplorar={(i) => explorar(i, "presentacion")}
             />,
             document.body,
           )

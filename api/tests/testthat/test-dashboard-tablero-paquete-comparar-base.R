@@ -76,7 +76,8 @@ test_that("en el paquete cada lista de grupos lleva el código de su base y sigu
   .tpb_guardar(sid, .tpb_doc(list(.tpb_b("conf", 0L, list(medida = "frecuencia", variables = list("A7_trust")))),
                              .tpb_escena("conf", "E2_sex")))
   destino <- file.path(withr::local_tempdir(), "paquete")
-  .tablero_paquete_armar(sid, destino)   # también exige que toda base viaje como código
+  # La escena viaja en la entrega del recorrido r1; el armado también exige que toda base viaje como código.
+  .tablero_paquete_armar(sid, destino, recorrido = "r1")
   esc <- .tablero_paquete_leer(file.path(destino, "datos", "_recorridos", "r1", "escena~e1.json"))
   expect_length(esc$categorias_de_comparar, 1L)
   x <- esc$categorias_de_comparar[[1]]

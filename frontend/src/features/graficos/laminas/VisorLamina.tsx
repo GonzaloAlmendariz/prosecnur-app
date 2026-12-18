@@ -370,12 +370,8 @@ export function VisorLamina({
           <CapaPiezaFormato f={formato} formas={src ? formasDeLaParte : null} />
         </figure>
         {!conGraficosNoAplica && <MarcasDelLienzo />}
-        {presentacion.dibujandoPrimera && (
-          <p className="pulso-f6-lienzo-aviso is-info" role="status">
-            <Loader2 size={14} className="pulso-spin" aria-hidden="true" />
-            Dibujando la lámina…
-          </p>
-        )}
+        {/* Mientras se dibuja la primera vez ya lo dicen "Generando" en la barra (con su porcentaje) y la nota de la
+            maqueta; una tercera píldora sobre el borde de la hoja repetía lo mismo. */}
         {presentacion.error && (
           <p className="pulso-f6-lienzo-aviso is-error" role="alert">
             <AlertTriangle size={14} aria-hidden="true" />

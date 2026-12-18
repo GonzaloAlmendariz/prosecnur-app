@@ -61,7 +61,6 @@ function montar(propias: Partial<EditorRecorridoProps> = {}) {
             alBorrar={() => undefined}
             alNueva={() => undefined}
             alPresentar={() => undefined}
-            alExplorar={() => undefined}
             sinHerramientas
             {...propias}
           />

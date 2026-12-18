@@ -52,10 +52,14 @@ export const TITULO_DE_FOCO: Caja = { x: 72, y: 52, w: 936, h: 56 };
 export const ESTADO_DE_FOCO: Caja = { x: 72, y: 110, w: 1136, h: 20 };
 export const LOGO_EN_FOCO = 23;
 
-/** La repisa encima de la línea del pie, en su franja (de 584 a 652): termina en `x2`, con un ancho de pieza según cuántas sean. */
-export const REPISA = { x2: 1208, y: 594, h: 52, hueco: 12, anchos: [304, 258, 202] as const, silueta: { x: 8, y: 6, w: 64, h: 40 } };
+/**
+ * La repisa encima de la línea del pie, en su franja (de 584 a 652): termina en `x2`, con un ancho de pieza según cuántas
+ * sean (cada una lleva el nombre y "Ver los dos" con su texto). A su izquierda, su rótulo ("También en esta escena"), de
+ * ancho `rotulo`. `silueta` es el ícono de ampliar, el lugar al que vuela el gráfico que baja.
+ */
+export const REPISA = { x2: 1208, y: 594, h: 52, hueco: 12, anchos: [420, 330, 262] as const, rotulo: 176, silueta: { x: 14, y: 16, w: 20, h: 20 } };
 export const TOPE_DE_REPISA = 3;
-/** Escala desde la que la repisa deja de mostrar la silueta: el nombre no cabría. */
+/** Escala desde la que la repisa se aprieta (rótulo oculto con dos o tres piezas): el nombre no cabría. */
 export const ESCALA_CHICA = 0.8;
 
 /** Letra del cuerpo de un bloque del tablero, en píxeles: la escala de un lugar es su letra entre esta. */
@@ -126,6 +130,12 @@ export function lugarEnRepisa(i: number, n: number): LugarEnRepisa {
   const x = REPISA.x2 - (n * w + (n - 1) * REPISA.hueco) + i * (w + REPISA.hueco);
   const s = REPISA.silueta;
   return { x, y: REPISA.y, w, h: REPISA.h, silueta: { x: x + s.x, y: REPISA.y + s.y, w: s.w, h: s.h } };
+}
+
+/** El rótulo de la repisa: a la izquierda de la primera pieza, alineado a su derecha. */
+export function lugarDelRotuloDeRepisa(n: number): Caja {
+  const x0 = lugarEnRepisa(0, n).x;
+  return { x: x0 - REPISA.hueco - REPISA.rotulo, y: REPISA.y, w: REPISA.rotulo, h: REPISA.h };
 }
 
 /** Ancho que la base del pie puede usar con `n` piezas en la repisa: la repisa ya no va en el pie, así que sin límite. */

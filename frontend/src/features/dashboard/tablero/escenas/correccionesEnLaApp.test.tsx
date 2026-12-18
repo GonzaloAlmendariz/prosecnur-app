@@ -177,7 +177,7 @@ describe("hojas", () => {
   it("la portada centrada centra también la raya, la ceja y los datos; la llamada de sala usa los colores de la lámina", () => {
     const s = css("../vista/laminas.css");
     expect(s).toMatch(/\.tb-lam\[data-alinear="centro"\] \.tb-lam-portada-txt \{\s*align-items: center;/);
-    expect(s).toMatch(/\.tb-lam\[data-estilo="sala"\] \.tb-lam-anot\[data-tipo="llamada"\] \{\s*background: var\(--lam-tinta\);/);
+    expect(s).toMatch(/\.tb-lam\[data-tb-tema="oscuro"\] \.tb-lam-anot\[data-tipo="llamada"\] \{\s*background: var\(--lam-tinta\);/);
   });
 });
 

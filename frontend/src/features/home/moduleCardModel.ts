@@ -855,7 +855,7 @@ export function buildModuleCardView(
           total: 3,
           display: `${current}/3`,
           label: "etapas",
-          steps: progressSteps(["Datos", "Diseño", "Publicación"], current),
+          steps: progressSteps(["Datos", "Dashboard", "Publicación"], current),
         },
         sub: conCambios
           ? `Cambios sin publicar desde el ${formatCutDate(t.publicado_en)}`
@@ -873,14 +873,14 @@ export function buildModuleCardView(
         ],
         action:
           state === "warning"
-            ? moduleAction(module, "Revisar dashboard")
+            ? moduleAction(module, "Revisar el Dashboard")
             : publicado && !conCambios
-              ? moduleAction(module, "Abrir dashboard")
+              ? moduleAction(module, "Abrir el Dashboard")
               : t.bloques > 0
-                ? moduleAction(module, "Publicar dashboard", "/tablero?seccion=publicacion")
+                ? moduleAction(module, "Publicar el Dashboard", "/tablero?seccion=publicacion")
                 : t.revision > 0
-                  ? moduleAction(module, "Diseñar dashboard", "/tablero?seccion=diseno")
-                  : moduleAction(module, "Preparar dashboard"),
+                  ? moduleAction(module, "Armar el Dashboard", "/tablero?seccion=diseno")
+                  : moduleAction(module, "Preparar el Dashboard"),
         alert: nodeAlert,
         summary,
       };

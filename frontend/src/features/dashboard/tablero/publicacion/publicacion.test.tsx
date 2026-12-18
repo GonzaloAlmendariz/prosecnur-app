@@ -95,8 +95,9 @@ describe("Publicación > Paquete", () => {
     expect(texto).toContain("Leyendo la conexión con Cloudflare");
     // El enlace público no tiene botón: la única acción es Publicar, que abre la revisión.
     expect(boton("Enlace público")).toBeUndefined();
-    // Los interruptores de Recorridos son controles del documento, no acciones (`role="switch"`).
-    expect(nodo.querySelectorAll('button:not([role="switch"])').length).toBe(1);
+    // Fuera de Recorridos, cuyos renglones publican cada recorrido aparte, la única acción es Publicar.
+    const enRecorridos = nodo.querySelectorAll(".tablero-publicacion-recorrido-acciones button").length;
+    expect(nodo.querySelectorAll("button").length - enRecorridos).toBe(1);
     act(() => boton("Publicar")?.click());
     expect(usePublicacionStore.getState().dialogo).toBe("revision");
   });
@@ -113,12 +114,10 @@ describe("Publicación > Paquete", () => {
     expect(texto).not.toMatch(/\b4 combinaciones/);
   });
 
-  it("lo que viaja cuenta las escenas de los recorridos, con concordancia (QA desde el disco, defecto 6)", () => {
+  it("lo que viaja no anuncia recorridos: el dashboard publicado no los lleva (dos entregables, 2026-12-18)", () => {
     montar(resumen({ viaja: { paginas: 2, bloques: 11, recorridos: 1, pasos: 26, imagenes: 1, geo: true, visor: true } }));
-    expect(nodo.textContent).toContain("1 recorrido con 26 escenas");
-    expect(nodo.textContent).not.toMatch(/láminas?\b/);
-    montar(resumen({ viaja: { paginas: 2, bloques: 11, recorridos: 1, pasos: 1, imagenes: 1, geo: true, visor: true } }));
-    expect(nodo.textContent).toContain("1 recorrido con 1 escena");
+    expect(nodo.textContent).not.toContain("1 recorrido con 26 escenas");
+    expect(nodo.textContent).toContain("Los recorridos, que se publican aparte");
   });
 
   it("no anuncia el visor entre lo que viaja: es un asunto de la instalación, no del tablero", () => {
@@ -141,7 +140,7 @@ describe("Publicación > Paquete", () => {
     expect(texto).toContain("Tablero sin bloques");
     expect(texto).not.toMatch(/Se publica|0 combinaciones|0 KB|El tablero no tiene páginas|Contenido/);
     expect(boton("Publicar")?.disabled).toBe(true);
-    act(() => boton("Ir a Diseño")?.click());
+    act(() => boton("Ir al Dashboard")?.click());
     expect(onIrA).toHaveBeenCalledWith("diseno");
   });
 

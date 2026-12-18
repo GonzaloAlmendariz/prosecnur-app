@@ -37,8 +37,8 @@ function mergeWithDefaults(remote: unknown): AnaliticaConfig {
     ...r,
     // Siempre forzamos la versión actual tras el merge (es lo que persiste
     // al backend). Migración v4/v5: `orden_categorias` y `listas_ordinales`
-    // con coerción defensiva.
-    version: 5,
+    // con coerción defensiva; v6: orden de tablas por la regla de Gráficos.
+    version: 6,
     orden_categorias: coerceOrdenCategorias(r.orden_categorias),
     listas_ordinales: coerceListasOrdinales(r.listas_ordinales),
     fuente_preferida:
@@ -60,13 +60,17 @@ function mergeWithDefaults(remote: unknown): AnaliticaConfig {
           : {},
     },
     codebook: { ...DEFAULT_CONFIG.codebook, ...(r.codebook ?? {}) },
-    frecuencias: { ...DEFAULT_CONFIG.frecuencias, ...(r.frecuencias ?? {}) },
+    frecuencias: {
+      ...DEFAULT_CONFIG.frecuencias,
+      ...(r.frecuencias ?? {}),
+      orden: coerceOrdenTablas(r.frecuencias?.orden, (r as { version?: unknown }).version),
+    },
     cruces: {
       ...DEFAULT_CONFIG.cruces,
       ...(r.cruces ?? {}),
       // Migración v1 (string[]) → v2 ({name,excluidas}[]). Acepta ambos.
       cruces_vars: normalizeCrucesVars((r.cruces as { cruces_vars?: unknown })?.cruces_vars),
-      orden: coerceOrdenTablas(r.cruces?.orden),
+      orden: coerceOrdenTablas(r.cruces?.orden, (r as { version?: unknown }).version),
       brecha: { ...DEFAULT_CONFIG.cruces.brecha, ...(r.cruces?.brecha ?? {}) },
       semaforo: { ...DEFAULT_CONFIG.cruces.semaforo, ...(r.cruces?.semaforo ?? {}) },
     },

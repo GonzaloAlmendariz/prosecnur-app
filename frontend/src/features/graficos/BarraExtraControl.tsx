@@ -154,7 +154,7 @@ function CategoriasDeBox({ caja, escala, etiquetas, delInforme, onChange }: {
   ) : null;
 
   if (escala.fase === "cargando") {
-    return <CargaDeBloque label="Leyendo la escala de la pregunta…" />;
+    return <CargaDeBloque label="Leyendo la escala de la pregunta" />;
   }
   if (escala.fase === "error") {
     return (

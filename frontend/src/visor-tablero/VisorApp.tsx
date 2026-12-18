@@ -221,10 +221,14 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const [barra, setBarra] = useState<FiltroDeLaBarra[]>([]);
   // "Comparar por" (compararDelPaquete.ts): la pregunta de la dirección; se aplica solo sin filtro.
   const [comparar, setComparar] = useState<string | null>(() => leerCompararDeDireccion(window.location.search));
+  // Un recorrido publicado aparte (dos entregables, 2026-12-18; `entrega` en indice.json) se abre siempre en ese
+  // recorrido y no tiene tablero al que volver.
+  const soloRecorrido = paquete.indice?.entrega?.recorrido ?? null;
   // Recorrido abierto: el de la dirección, resuelto contra el documento (uno que no está abre el primero).
-  const [dirRecorrido, setDirRecorrido] = useState<DireccionDelRecorrido | null>(() =>
-    inicial.recorrido ? (resolverRecorrido(tablero, inicial.recorrido)?.direccion ?? null) : null,
-  );
+  const [dirRecorrido, setDirRecorrido] = useState<DireccionDelRecorrido | null>(() => {
+    const pedido = soloRecorrido ? { recorrido: soloRecorrido, escena: inicial.recorrido?.escena ?? null, presentar: inicial.recorrido?.presentar ?? false } : inicial.recorrido;
+    return pedido ? (resolverRecorrido(tablero, pedido)?.direccion ?? null) : null;
+  });
   const abierto = dirRecorrido ? resolverRecorrido(tablero, dirRecorrido) : null;
   const [recorridoListo, setRecorridoListo] = useState(false);
   const [contenedor, columnas] = useColumnas();
@@ -460,7 +464,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           movimientoReducido={reducido}
           casos={delIndicePredeterminada ?? casosPorBase[bases.activa ?? basePagina] ?? (basePagina === (bases.activa ?? basePagina) ? leidos : null)}
           alCambiar={setDirRecorrido}
-          alVolver={volverAlTablero}
+          alVolver={soloRecorrido ? undefined : volverAlTablero}
           alListo={setRecorridoListo}
         />
       ) : (

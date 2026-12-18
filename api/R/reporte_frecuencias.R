@@ -1334,6 +1334,15 @@ mk_styles_spss <- function() {
   .freq_clean_other_title_es(label_q)
 }
 
+#' Filas de una tabla de Frecuencias (sin el Total) en el orden por frecuencia.
+#' @noRd
+.freq_ordenar_cuerpo <- function(body0, orden = "desc", multiple = FALSE,
+                                 etiquetas_instrumento = NULL) {
+  if (!nrow(body0) || !"n" %in% names(body0)) return(body0)
+  body0[.orden_por_frecuencia_idx(body0$Opciones, body0$n, orden, multiple = multiple,
+    etiquetas_instrumento = etiquetas_instrumento), , drop = FALSE]
+}
+
 #' Tabla categórica que se escribe: opciones, `n`, `pct` (proporción 0 a 1) y la fila Total.
 #'
 #' Es `freq_table_spss()` con los rótulos de exportación y el orden pedido
@@ -1361,7 +1370,17 @@ mk_styles_spss <- function() {
     total0 <- tab[is_total0, , drop = FALSE]
     orden <- as.character(orden %||% "original")
     if (orden %in% c("asc", "desc") && nrow(body0) && "n" %in% names(body0)) {
-      body0 <- dplyr::arrange(body0, if (orden == "asc") n else dplyr::desc(n))
+      multiple <- identical(
+        tryCatch(.freq_deteccion_variable(data, var, survey, sm_vars_force, orders_list)$tipo, error = function(e) ""),
+        "sm"
+      )
+      body0 <- .freq_ordenar_cuerpo(
+        body0, orden, multiple = multiple,
+        etiquetas_instrumento = tryCatch(
+          as.character(orders_list[[var]][["labels"]]),
+          error = function(e) NULL
+        )
+      )
     }
     tab <- dplyr::bind_rows(body0, total0)
   }

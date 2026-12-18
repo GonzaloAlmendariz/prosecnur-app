@@ -71,6 +71,6 @@ describe("por qué no se puede generar", () => {
 describe("orden de las respuestas", () => {
   it("ofrece los tres valores que entiende el motor, cada uno una vez", () => {
     expect(OPCIONES_DE_ORDEN.map((o) => o.valor).sort()).toEqual(["asc", "desc", "original"]);
-    expect(OPCIONES_DE_ORDEN.map((o) => o.rotulo)).toEqual(["Formulario", "Mayor a menor", "Menor a mayor"]);
+    expect(OPCIONES_DE_ORDEN.map((o) => o.rotulo)).toEqual(["Mayor a menor", "Formulario", "Menor a mayor"]);
   });
 });
