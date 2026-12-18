@@ -120,6 +120,35 @@ describe("formas del recorrido: láminas", () => {
     }
   });
 
+  it("la portada y el cierre de una forma ponen todos los logos en su lugar, sin el de la esquina", () => {
+    const conLogos = { ...t, identidad: { ...t.identidad, logos: [{ id: "l1", alt: "Pulso" }, { id: "l2", alt: "Cliente" }] } };
+    const imagenes = { l1: "data:image/png;base64,AA==", l2: "data:image/png;base64,AA==" };
+    const dibujar = (forma: FormaRecorrido, id: string, logo: Recorrido["patron"]["logo"] = "arriba") => {
+      const recorrido: Recorrido = { ...base, forma, patron: { ...base.patron, logo } };
+      const paso = pasos.find((x) => x.id === id)!;
+      act(() => root.render(<Lamina tablero={conLogos} recorrido={recorrido} paso={paso} indice={pasos.indexOf(paso)} cargas={CARGAS} estudio={ESTUDIO} modo="presentar" imagenes={imagenes} movimientoReducido />));
+    };
+    for (const forma of FORMAS_RECORRIDO.filter((f) => f !== FORMA_DE_PARTIDA)) {
+      for (const id of ["portada", "cierre"]) {
+        dibujar(forma, id);
+        expect([...host.querySelectorAll(".tb-lam-logos img")].map((i) => i.getAttribute("alt"))).toEqual(["Pulso", "Cliente"]);
+        expect(host.querySelector(".tb-lam-logo")).toBeNull();
+      }
+      dibujar(forma, "sep1");
+      expect(host.querySelector(".tb-lam-logo img")?.getAttribute("alt")).toBe("Pulso");
+      dibujar(forma, "portada", "ninguno");
+      expect(host.querySelector(".tb-lam-logos")).toBeNull();
+    }
+  });
+
+  it("la portada institucional lleva la fecha al pie y el separador el rótulo sin lista", () => {
+    pintar("institucional", "portada");
+    expect(host.querySelector(".tb-lam-ap-fecha")?.textContent).toBe("Marzo de 2026");
+    pintar("institucional", "sep2");
+    expect(host.querySelector(".tb-lam-ceja")?.textContent).toBe("Sección 2");
+    expect(host.querySelector(".tb-lam-sep-lista")).toBeNull();
+  });
+
   it("sin forma, la lámina es la clásica y no lleva el atributo", () => {
     expect(pintar(undefined, "portada").dataset.forma).toBeUndefined();
     expect(host.querySelector(".tb-lam-portada-cifra")).not.toBeNull();

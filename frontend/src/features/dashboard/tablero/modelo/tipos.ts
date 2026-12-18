@@ -362,7 +362,7 @@ export const PALETA_DE_PARTIDA: PaletaRecorrido = "tablero";
  * Forma del recorrido: la composición de su portada, sus separadores y su cierre (`vista/maquetas/aperturas.tsx`).
  * "clasica" es la de partida y el documento no la escribe. `TABLERO_FORMAS_RECORRIDO` en R lleva la misma lista.
  */
-export const FORMAS_RECORRIDO = ["clasica", "centrada", "bloque", "indice", "cifras", "revista"] as const;
+export const FORMAS_RECORRIDO = ["clasica", "institucional", "centrada", "bloque", "indice", "cifras", "revista"] as const;
 export type FormaRecorrido = (typeof FORMAS_RECORRIDO)[number];
 export const FORMA_DE_PARTIDA: FormaRecorrido = "clasica";
 
