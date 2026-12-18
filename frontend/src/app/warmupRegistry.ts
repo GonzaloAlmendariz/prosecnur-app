@@ -567,12 +567,12 @@ export const WARMUP_MODULES: WarmupModuleEntry[] = [
   },
   {
     id: "dashboard",
-    label: "Dashboard",
+    label: "Presentaciones",
     load: () => import("../features/dashboard/tablero/TableroModulo"),
   },
   {
     id: "dashboard_datos",
-    label: "Dashboard local",
+    label: "Datos de Presentaciones",
     load: warmupDashboardLocalData,
   },
   {

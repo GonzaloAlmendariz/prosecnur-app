@@ -147,7 +147,7 @@ export default function VariablePicker({
   const baseIndicadores = baseDeRefIndicador(value) ?? (open ? pickerSource : null) ?? pickerSource ?? baseActiva ?? null;
   const indicadores = useIndicadoresDeBase(admiteIndicadores ? baseIndicadores : null, admiteIndicadores && (open || !!idIndicador));
 
-  if (loading) return <CargaDeBloque label="Cargando variables…" />;
+  if (loading) return <CargaDeBloque label="Cargando variables" />;
   if (error) {
     const isSessionLost = error.includes("E_NO_SESSION");
     return (

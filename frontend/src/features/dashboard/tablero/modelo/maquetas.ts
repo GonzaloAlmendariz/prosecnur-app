@@ -67,7 +67,15 @@ export const NOMBRES_DE_ESTILO: Readonly<Record<EstiloRecorrido, string>> = {
   editorial: "Claro editorial",
   sala: "Oscuro de sala",
   acento: "Acento del tablero",
+  informe: "Informe institucional",
+  banda: "Banda de color",
+  titular: "Titulares grandes",
+  minimo: "Blanco mínimo",
+  contraste: "Alto contraste",
 };
+
+export { ESTILO_OSCURO, MUESTRA_DE_PALETA, NOMBRES_DE_PALETA, esEstiloOscuro } from "./paletasDeRecorrido";
+export { PALETAS_RECORRIDO, type PaletaRecorrido } from "./tipos";
 
 export const NOMBRES_DE_TRANSICION: Readonly<Record<Transicion, string>> = {
   transformar: "Transformar",

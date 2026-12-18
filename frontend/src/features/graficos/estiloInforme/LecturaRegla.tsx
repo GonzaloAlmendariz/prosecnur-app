@@ -6,8 +6,8 @@ import { cifra, type EjemploRedondeo, type Lectura } from "./modeloLecturaRegla"
 
 export function LecturaRegla({ lectura, regla }: { lectura: Lectura; regla: string }) {
   return (
-    <aside className="pulso-f6-lectura" aria-label={`Cómo se lee: ${regla}`}>
-      <span className="pulso-f6-lectura-lab" aria-hidden="true">Cómo se lee</span>
+    <aside className="pulso-f6-lectura" aria-label={`Ejemplo: ${regla}`}>
+      <span className="pulso-f6-lectura-lab" aria-hidden="true">Ejemplo</span>
       <output className="pulso-f6-lectura-grande">{lectura.grande}</output>
       <small>{lectura.detalle}</small>
     </aside>
@@ -16,8 +16,8 @@ export function LecturaRegla({ lectura, regla }: { lectura: Lectura; regla: stri
 
 export function LecturaRedondeo({ ejemplo, decimales }: { ejemplo: EjemploRedondeo; decimales: number }) {
   return (
-    <aside className="pulso-f6-lectura is-ejemplo" aria-label="Cómo se lee: redondeo y decimales">
-      <span className="pulso-f6-lectura-lab" aria-hidden="true">Cómo se lee</span>
+    <aside className="pulso-f6-lectura is-ejemplo" aria-label="Ejemplo: redondeo y decimales">
+      <span className="pulso-f6-lectura-lab" aria-hidden="true">Ejemplo</span>
       <figure className="pulso-f6-lectura-lamina" data-qa-geometry-group="graficos/f6-lectura-lamina" data-qa-geometry-contract="intrinsic">
         <figcaption>Servicios de tutoría</figcaption>
         {ejemplo.filas.map((f) => (

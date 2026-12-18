@@ -46,7 +46,7 @@ describe("lo que ofrece el buscador", () => {
     expect(accionesDelBuscador(ctxDe(), laboral, SIN_VIVO).some((a) => a.grupo === "Guion")).toBe(false);
     const vivo = conComparar(conFiltro(SIN_VIVO, { variable: "E_sex", codigo: "2" }), "E_niv");
     const guion = accionesDelBuscador(ctxDe(), laboral, vivo).filter((a) => a.grupo === "Guion");
-    expect(textos(guion)).toEqual(["Volver al guion", "Guardar como escena", "Quitar el filtro Sexo: Mujer", "Quitar la comparación por nivel educativo"]);
+    expect(textos(guion)).toEqual(["Volver a la escena", "Guardar como escena", "Quitar el filtro Sexo: Mujer", "Quitar la comparación por nivel educativo"]);
   });
 
   it("una escena con clase no ofrece nada", () => {

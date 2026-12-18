@@ -44,7 +44,7 @@ const AREAS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^codif/, "Codificación"],
   [/^analitica/, "Analítica"],
   [/^(graficos|plan|rp)/, "Gráficos"],
-  [/^dashboard|^public/, "Dashboard"],
+  [/^dashboard|^public/, "Presentaciones"],
   [/^monitoreo/, "Monitoreo"],
   [/^(collection|material)/, "Recopiladores"],
   [/^hojas/, "Hojas de ruta"],

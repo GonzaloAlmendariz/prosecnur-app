@@ -354,7 +354,7 @@ export type AnaliticaConfig = {
   // v1 → v2: `bases`; v2 → v3: revisión de metadata de data;
   // v3 → v4: `orden_categorias` (orden de categorías por list_name);
   // v4 → v5: `listas_ordinales` (override ordinal por list_name) + `cruces.orden`.
-  version: 5;
+  version: 6;
   fuente_preferida: FuentePreferida;
   ficha_tecnica: FichaTecnicaConfig;
   secciones: SeccionConfig[];
@@ -398,7 +398,7 @@ export type AnaliticaConfig = {
 // ----- Defaults --------------------------------------------------------------
 
 export const DEFAULT_CONFIG: AnaliticaConfig = {
-  version: 5,
+  version: 6,
   fuente_preferida: "adaptados",
   orden_categorias: {},
   listas_ordinales: {},
@@ -417,9 +417,9 @@ export const DEFAULT_CONFIG: AnaliticaConfig = {
   },
   frecuencias: {
     secciones_activas: [],
-    // Default "original": respeta el orden del instrumento. Más cómodo
-    // para revisar la base con alguien que conoce el XLSForm.
-    orden: "original",
+    // Default "desc": la regla de Gráficos. Nominales de mayor a menor, escalas
+    // y Sí/No en el orden del instrumento, Otros y NS/NR al final.
+    orden: "desc",
     // Default true (metodológico): muestra TODAS las categorías del catálogo,
     // con 0 donde nadie marcó (escala completa). El usuario puede apagarlo.
     mostrar_todo: true,
@@ -460,7 +460,7 @@ export const DEFAULT_CONFIG: AnaliticaConfig = {
   cruces: {
     cruces_vars: [],
     modo: "estandar",
-    orden: "original",
+    orden: "desc",
     show_sig: true,
     alpha: 0.05,
     incluir_total: true,
@@ -1036,8 +1036,12 @@ export function coerceListasOrdinales(raw: unknown): Record<string, boolean> {
 
 // Coerción del orden de tablas ("desc" | "asc" | "original"). Cualquier valor
 // desconocido cae a "original" (orden del instrumento).
-export function coerceOrdenTablas(raw: unknown): "desc" | "asc" | "original" {
-  return raw === "desc" || raw === "asc" || raw === "original" ? raw : "original";
+export function coerceOrdenTablas(raw: unknown, versionPrevia?: unknown): "desc" | "asc" | "original" {
+  const orden = raw === "desc" || raw === "asc" || raw === "original" ? raw : "desc";
+  // Hasta la v5 el default de fábrica era "original" y se guardaba con el
+  // proyecto: no fue una elección. Desde la v6 rige la regla de Gráficos.
+  const previa = typeof versionPrevia === "number" ? versionPrevia : 0;
+  return previa < 6 && orden === "original" ? "desc" : orden;
 }
 
 // ----- Migración schema v2 cruces_vars --------------------------------------
@@ -1069,7 +1073,7 @@ export function normalizeAnaliticaConfig(raw: AnaliticaConfig): AnaliticaConfig 
     // Migración idempotente hasta v5: normaliza siempre a la versión actual,
     // rellena `orden_categorias` (v4) y `listas_ordinales` (v5) con {} para
     // proyectos previos.
-    version: 5,
+    version: 6,
     orden_categorias: coerceOrdenCategorias((c as Partial<AnaliticaConfig>).orden_categorias),
     listas_ordinales: coerceListasOrdinales((c as Partial<AnaliticaConfig>).listas_ordinales),
     ficha_tecnica: { ...DEFAULT_CONFIG.ficha_tecnica, ...((c as Partial<AnaliticaConfig>).ficha_tecnica ?? {}) },
@@ -1079,7 +1083,11 @@ export function normalizeAnaliticaConfig(raw: AnaliticaConfig): AnaliticaConfig 
       // El default de fábrica anterior (96–99) no fue una elección: se trata como vacío.
       return { ...cb, codigos_solo_si_presentes: sinDefaultHeredado(cb.codigos_solo_si_presentes ?? []) };
     })(),
-    frecuencias: { ...DEFAULT_CONFIG.frecuencias, ...(c as Partial<AnaliticaConfig>).frecuencias },
+    frecuencias: {
+      ...DEFAULT_CONFIG.frecuencias,
+      ...(c as Partial<AnaliticaConfig>).frecuencias,
+      orden: coerceOrdenTablas(((c as Partial<AnaliticaConfig>).frecuencias ?? {}).orden, (c as { version?: unknown }).version),
+    },
     ponderacion: normalizarPonderacion((c as Partial<AnaliticaConfig>).ponderacion ?? DEFAULT_CONFIG.ponderacion),
     multibase: {
       ...DEFAULT_CONFIG.multibase,
@@ -1129,7 +1137,7 @@ export function normalizeAnaliticaConfig(raw: AnaliticaConfig): AnaliticaConfig 
       ...DEFAULT_CONFIG.cruces,
       ...((c as Partial<AnaliticaConfig>).cruces ?? {}),
       cruces_vars: normalizeCrucesVars(((c as Partial<AnaliticaConfig>).cruces ?? {}).cruces_vars),
-      orden: coerceOrdenTablas(((c as Partial<AnaliticaConfig>).cruces ?? {}).orden),
+      orden: coerceOrdenTablas(((c as Partial<AnaliticaConfig>).cruces ?? {}).orden, (c as { version?: unknown }).version),
     },
     bases: {
       ...DEFAULT_CONFIG.bases,

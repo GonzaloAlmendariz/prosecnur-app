@@ -1,0 +1,38 @@
+/* Plegables de Gráficos con el chevron de la casa: el triángulo nativo del navegador no sigue la tipografía ni el color
+   del panel. Chevron dibujado con borde que gira al abrir (mismo trazo que los plegables del editor de formularios).
+   Cada plegable nuevo de la sección se suma a esta lista; el cursor lo pone la hoja de cada plegable (el contrato de
+   tarjetas accionables lee el :is() como si el cursor fuera del details). */
+
+:is(.pulso-f6-medidas, .pulso-f6-guias-elementos) > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 24px;
+  list-style: none;
+}
+
+:is(.pulso-f6-medidas, .pulso-f6-guias-elementos) > summary::-webkit-details-marker {
+  display: none;
+}
+
+:is(.pulso-f6-medidas, .pulso-f6-guias-elementos) > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.75;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+:is(.pulso-f6-medidas, .pulso-f6-guias-elementos)[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.pulso-f6-medidas, .pulso-f6-guias-elementos) > summary::before {
+    transition: none;
+  }
+}

@@ -236,10 +236,11 @@ test_that("paridad con Cruces de Analítica: la base de cada segmento es la de s
   acc
 }
 
-.tbg_paquete <- function(sid, doc, destino) {
+# `recorrido = NULL` arma el dashboard, que no lleva recorridos; con el id de un recorrido arma ese recorrido solo.
+.tbg_paquete <- function(sid, doc, destino, recorrido = NULL) {
   rev <- .tablero_leer(session_get(sid))$revision
   .tablero_guardar(sid, doc, rev)
-  .tablero_paquete_armar(sid, destino)
+  .tablero_paquete_armar(sid, destino, recorrido = recorrido)
   acc <- list(con_n = character(0), den_sin_segmento = character(0), bases = list())
   for (f in list.files(file.path(destino, "datos"), pattern = "\\.json$", recursive = TRUE)) {
     acc <- .tbg_recorrer(.tablero_paquete_leer(file.path(destino, "datos", f)), f, acc)
@@ -251,7 +252,14 @@ test_that("paridad con Cruces de Analítica: la base de cada segmento es la de s
 test_that("paquete en modo aviso: la base de cada segmento viaja en las páginas, los recorridos y las escenas; ningún n (acnur_acg)", {
   local_mocked_bindings(.tablero_paquete_visor_origen = function() NULL)
   sid <- .tbg_abrir()
-  sin <- .tbg_paquete(sid, .tbg_doc_paquete(), file.path(withr::local_tempdir(), "sin"))
+  # El dashboard trae las páginas y ningún recorrido.
+  tablero <- .tbg_paquete(sid, .tbg_doc_paquete(), file.path(withr::local_tempdir(), "tablero"))
+  expect_identical(tablero$con_n, character(0))
+  expect_identical(tablero$den_sin_segmento, character(0))
+  expect_true(any(startsWith(names(tablero$bases), "p1/")))
+  expect_false(any(startsWith(names(tablero$bases), "_recorridos/")))
+  # El recorrido r1, publicado aparte, trae las páginas, el recorrido y sus escenas.
+  sin <- .tbg_paquete(sid, .tbg_doc_paquete(), file.path(withr::local_tempdir(), "sin"), recorrido = "r1")
   expect_identical(sin$con_n, character(0))
   expect_identical(sin$den_sin_segmento, character(0))
   claves <- names(sin$bases)
@@ -263,7 +271,8 @@ test_that("paquete en modo aviso: la base de cada segmento viaja en las páginas
     expect_false(is.na(sin$bases[[k]]), info = k)
   }
   # Discriminante: con mostrar_casos el mismo paquete publica las mismas bases, y sí trae n.
-  con <- .tbg_paquete(sid, .tbg_doc_paquete(mostrar_casos = TRUE), file.path(withr::local_tempdir(), "con"))
+  con <- .tbg_paquete(sid, .tbg_doc_paquete(mostrar_casos = TRUE), file.path(withr::local_tempdir(), "con"),
+                      recorrido = "r1")
   expect_gt(length(con$con_n), 0L)
   expect_identical(sin$bases[sort(claves)], con$bases[sort(names(con$bases))])
 })
@@ -284,8 +293,12 @@ test_that("una escena que compara por una pregunta excluida se avisa y detiene e
   paso <- Filter(function(p) identical(p$paso, "e_comparar"), rev$recorridos[[1]]$pasos)[[1]]
   aviso <- Filter(function(a) identical(a$motivo, "excluida"), paso$avisos)[[1]]
   expect_match(aviso$mensaje, "E2_sex", fixed = TRUE)
-  e <- tryCatch(.tablero_paquete_armar(sid, file.path(withr::local_tempdir(), "p")), api_error = function(e) e)
+  e <- tryCatch(.tablero_paquete_armar(sid, file.path(withr::local_tempdir(), "p"), recorrido = "r1"),
+                api_error = function(e) e)
   expect_identical(e$code, "E_TABLERO_RECORRIDO")
+  # El dashboard no lleva el recorrido, así que su escena no detiene el armado del dashboard.
+  indice <- .tablero_paquete_armar(sid, file.path(withr::local_tempdir(), "tablero"))
+  expect_null(indice$entrega)
   # Sin la exclusión, la misma escena no tiene avisos.
   doc$excluidas <- list()
   .tablero_guardar(sid, doc, .tablero_leer(session_get(sid))$revision)

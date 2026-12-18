@@ -26,7 +26,7 @@ export function NombresPorBase({ argName, rotulo, ayuda, valor, onCambio }: Prop
     <div role="group" aria-labelledby={id} className="pulso-f6-dato is-apilado pulso-f6-nombres-base" data-qa-geometry-group="graficos/f6-nombres-base" data-qa-geometry-contract="intrinsic">
       <span id={id} className="pulso-f6-dato-rotulo">{rotulo}{ayuda && <AyudaGlobo rotulo={rotulo} detalle={ayuda} />}</span>
       {loading ? (
-        <CargaDeBloque label="Leyendo las bases del estudio…" />
+        <CargaDeBloque label="Leyendo las bases del estudio" />
       ) : bases.length < 2 ? (
         <span className="pulso-f6-dato-ayuda">Este estudio no tiene bases separadas: la tabla no tiene una columna por público.</span>
       ) : (

@@ -24,7 +24,7 @@ export const ROTULO_TIPO: Readonly<Record<TipoReglaPreguntas, string>> = {
   comunes: "Todas las comunes",
   mayor_diferencia: "Las de mayor diferencia",
   diferencia_minima: "Con diferencia de al menos",
-  mayor_sin_info: "Las de más Sin información",
+  mayor_sin_info: "Las de más \"Sin información\"",
   bajo_umbral: "Bajo un umbral",
   extremos: "Las más altas y las más bajas",
   a_mano: "Elegidas a mano",

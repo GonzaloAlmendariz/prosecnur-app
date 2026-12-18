@@ -44,6 +44,15 @@ export function gruposDeTira(estructura: EstructuraInforme): Grupo[] {
       });
 }
 
+/** Orden en que el lote dibuja: la lámina activa, luego las demás de la más cercana a la más lejana (la siguiente antes
+ *  que la anterior). Sólo ordena lo que se pide; las ya dibujadas no vuelven a viajar (`planPedido`). */
+export function ordenDeDibujo<T extends { posicion: number }>(laminas: readonly T[], activa: number): T[] {
+  return laminas
+    .map((l, i) => ({ l, i, d: Math.abs(l.posicion - activa) * 2 - (l.posicion > activa ? 1 : 0) }))
+    .sort((a, b) => a.d - b.d || a.i - b.i)
+    .map((x) => x.l);
+}
+
 type Props = { estructura: EstructuraInforme; posicionActiva: number; onIr: (posicion: number) => void };
 
 export function TiraMiniaturas({ estructura, posicionActiva, onIr }: Props) {
@@ -54,8 +63,10 @@ export function TiraMiniaturas({ estructura, posicionActiva, onIr }: Props) {
   // En el marco compacto la tira se pliega por CSS: no se dibuja el lote de todas, pero sí la lámina activa, para que
   // el lienzo no se quede en la maqueta (G3 de la segunda pasada: a 1024 px el lienzo nunca pasaba de la maqueta).
   const [visible, setVisible] = useState(true);
+  // La lámina en el lienzo va primero en el lote y después sus vecinas: el lote dibuja en orden y, con la activa al
+  // final (abrir en la 16 de 17), el lienzo se quedaba en "Dibujando la lámina" hasta que pasaban las otras quince.
   const delLote = useMemo(
-    () => (visible ? estructura.laminas : estructura.laminas.filter((l) => l.posicion === posicionActiva)),
+    () => (visible ? ordenDeDibujo(estructura.laminas, posicionActiva) : estructura.laminas.filter((l) => l.posicion === posicionActiva)),
     [visible, estructura.laminas, posicionActiva],
   );
   const { entradas, avance, reintentar } = useMiniaturasLote(delLote, true);

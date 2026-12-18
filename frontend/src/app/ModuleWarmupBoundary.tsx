@@ -182,11 +182,11 @@ const MODULE_PROFILES: ModuleWarmupProfile[] = [
   },
   {
     key: "dashboard",
-    title: "Dashboard",
+    title: "Presentaciones",
     moduleTo: "/tablero",
     frontend: ["dashboard", "dashboard_datos", "plotly", "html_to_image"],
     backend: ["project", "dashboard"],
-    messages: ["Leyendo tablero", "Preparando visuales", "Abriendo dashboard"],
+    messages: ["Leyendo tablero", "Preparando visuales", "Abriendo Presentaciones"],
     taskTimeoutMs: 24000,
   },
   {

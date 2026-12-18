@@ -58,6 +58,10 @@ import {
   ESCALAS,
   ESTADOS_CELDA,
   ESTILOS_RECORRIDO,
+  FORMA_DE_PARTIDA,
+  FORMAS_RECORRIDO,
+  PALETA_DE_PARTIDA,
+  PALETAS_RECORRIDO,
   MOTIVOS_FUERA_DEL_MAPA,
   PROTECCIONES,
   FORMAS_DE_CORTE,
@@ -258,6 +262,15 @@ function esControl(caracter: string): boolean {
 }
 
 /** Texto libre como `.tablero_texto`: sin caracteres de control, sin espacios en los bordes y con tope. */
+function creditosDelRecorrido(r: Record<string, unknown>): { elaborado_por?: string; por_encargo_de?: string } {
+  // Ausente hereda (`creditosDeRecorrido.ts`); un "" guardado oculta el crédito y se conserva.
+  const presente = (x: unknown) => typeof desenvolver(x) === "string";
+  const out: { elaborado_por?: string; por_encargo_de?: string } = {};
+  if (presente(r.elaborado_por)) out.elaborado_por = textoLibre(r.elaborado_por, 160).trim();
+  if (presente(r.por_encargo_de)) out.por_encargo_de = textoLibre(r.por_encargo_de, 160).trim();
+  return out;
+}
+
 function textoLibre(x: unknown, max: number): string {
   const v = desenvolver(x);
   if (v === undefined || v === null || esNulo(v)) return "";
@@ -467,7 +480,7 @@ const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
 const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos", "zonas"] as const;
 const CLAVES_AMBITO = ["codigo", "ubigeo"] as const;
 const CLAVES_VISTA = ["id", "nombre", "pagina", "filtro"] as const;
-const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "patron", "publicar", "graficos", "pasos"] as const;
+const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "paleta", "forma", "elaborado_por", "por_encargo_de", "patron", "publicar", "graficos", "pasos"] as const;
 const CLAVES_PATRON = ["logo", "estudio", "fecha", "numero", "margen"] as const;
 const CLAVES_ANOTACION = ["id", "tipo", "ancla", "ancla_fin", "lado", "nota", "dx", "dy"] as const;
 const CLAVES_PASO = [
@@ -1515,10 +1528,17 @@ function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes, 
       pasos.map((p) => p.id),
       "escenas del recorrido",
     );
+    const paleta = opcionRequerida(PALETAS_RECORRIDO, r.paleta ?? PALETA_DE_PARTIDA, "paleta");
+    const forma = opcionRequerida(FORMAS_RECORRIDO, r.forma ?? FORMA_DE_PARTIDA, "forma");
     return {
       id: rid,
       nombre: textoLibre(r.nombre, 120),
       estilo: opcionRequerida(ESTILOS_RECORRIDO, r.estilo ?? "editorial", "estilo"),
+      // La de partida no se escribe (como `animacion_comparar`): un documento viejo y uno nuevo sin paleta son iguales.
+      ...(paleta === PALETA_DE_PARTIDA ? {} : { paleta }),
+      ...(forma === FORMA_DE_PARTIDA ? {} : { forma }),
+      // Los créditos de la portada: vacíos no se escriben.
+      ...creditosDelRecorrido(r),
       patron: normPatron(r.patron),
       publicar: logico(r.publicar, true),
       graficos,
@@ -2657,7 +2677,16 @@ export function normalizarIndiceDelPaquete(x: unknown): IndiceDelPaquete {
       return { ruta: textoODefecto(ao.ruta), clase: textoODefecto(ao.clase), bytes: numero(ao.bytes) };
     }),
     peso_total_bytes: numero(o.peso_total_bytes),
+    ...entregaDelIndice(o.entrega),
   };
+}
+
+/** `entrega` del índice: solo un recorrido publicado aparte la trae; cualquier otra cosa es el dashboard. */
+function entregaDelIndice(x: unknown): Pick<IndiceDelPaquete, "entrega"> {
+  if (!x || typeof x !== "object") return {};
+  const e = x as Record<string, unknown>;
+  const recorrido = textoONulo(desenvolver(e.recorrido));
+  return desenvolver(e.tipo) === "recorrido" && recorrido ? { entrega: { tipo: "recorrido", recorrido } } : {};
 }
 
 /** Un archivo `datos/<pagina>/<estado>.json`: `{pagina, corte, resultados: [{bloque, resultado}]}`. */

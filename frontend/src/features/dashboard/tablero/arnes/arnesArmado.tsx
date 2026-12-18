@@ -91,7 +91,6 @@ function ArmadoDelArnes() {
         alBorrar={() => setFoco(quitarEscena(recorrido.id, paso.id, indice + 1))}
         alNueva={() => setFoco(escenaNueva(recorrido.id, paso.id, () => "Titular de la escena") ?? paso.id)}
         alPresentar={() => undefined}
-        alExplorar={() => undefined}
       />
     </ProveedorDeRecorridos>
   );

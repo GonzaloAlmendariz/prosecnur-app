@@ -39,6 +39,8 @@ import { CapaLibre, citaConTexto, PiezasDeTexto, type CifraConCarga, type PiezaD
 import { quedaSinComparar, type EntradaResuelta, type EscenaResuelta, type LugarDeCarga } from "./entradas";
 import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FocoDibujado, type FuenteDeEscenas, type OpcionDeEscena } from "./fuente";
 import { alinearLateral, vigilarLateral, type LateralDeEscena } from "./lateral";
+import { atributoDePaleta, esEstiloOscuro, paletaDe } from "../modelo/paletasDeRecorrido";
+import { atributoDeForma, formaDe } from "../modelo/formasDeRecorrido";
 import { caberEnDosLineas, fichasDelEstado, sinCompararEnLlano, tamanoDelTitular, textoDeBaseDeEscena, textoDelTotal, type BaseDeBloque } from "./marco";
 import { EstadoVacio } from "../bloques/estados";
 import { MapaDelTablero } from "./MapaDelTablero";
@@ -49,6 +51,8 @@ import { relacionDeLaEscena, relacionEntre } from "./lineaDeRelacion";
 import { Repisa } from "./Repisa";
 import "./escenario.css";
 import "./foco.css";
+import "../vista/estilosDeLamina.css";
+import "../vista/aperturas.css";
 
 export type EscenaDibujadaProps = {
   fuente: FuenteDeEscenas;
@@ -236,7 +240,7 @@ export function ajustarEscena(raiz: HTMLElement): void {
   if (titular) {
     raiz.classList.remove("is-titular-largo");
     const t = tamanoDelTitular((escalon) => {
-      titular.style.fontSize = `calc(${escalon} * var(--lam-u))`;
+      titular.style.fontSize = `calc(${escalon} * var(--lam-u) * var(--lam-tit-escala, 1))`;
       const letra = parseFloat(getComputedStyle(titular).fontSize) || escalon;
       return caberEnDosLineas(titular.scrollHeight, letra);
     });
@@ -532,8 +536,10 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       data-escena={e.id}
       data-composicion={composicion ?? undefined}
       data-estilo={estilo}
+      data-paleta={atributoDePaleta(paletaDe(recorrido))}
+      data-forma={atributoDeForma(formaDe(recorrido))}
       data-margen={patron.margen}
-      data-tb-tema={estilo === "sala" ? "oscuro" : undefined}
+      data-tb-tema={esEstiloOscuro(estilo) ? "oscuro" : undefined}
       data-enfasis-activo={e.estado.resaltada ? "" : undefined}
       data-varios={varios ? "" : undefined}
       data-base-comun={baseComun ? "" : undefined}

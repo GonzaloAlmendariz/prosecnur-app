@@ -2438,7 +2438,7 @@ function CategoriasEscalaField({
   }
 
   if (estado === "cargando") {
-    return <CargaDeBloque label="Leyendo las escalas del estudio…" />;
+    return <CargaDeBloque label="Leyendo las escalas del estudio" />;
   }
   if (estado === "error" || !listas.length) {
     // Sin catálogo no se inventa una lista: se cae al texto libre, que al menos

@@ -628,11 +628,14 @@
   list-style: none;
 }
 
+/* Nombre y detalle en dos columnas: el detalle arranca siempre en la misma línea vertical y, si baja a un segundo
+   renglón, lo hace a la izquierda (antes iba alineado a la derecha y "una por grupo del cuestionario; sin grupos, una
+   por base" se partía en escalera). */
 .pulso-plantillas-estructura-fila {
-  display: flex;
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--pulso-space-2);
+  gap: var(--pulso-space-3);
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border-top: 1px solid var(--pulso-border);
   font-size: var(--pulso-type-body-size);
@@ -642,8 +645,12 @@
   border-top: 0;
 }
 
+/* La pregunta cuelga de Secciones: sangra el nombre, no la fila, así el detalle sigue en su columna. */
+.pulso-plantillas-estructura-fila.is-pregunta .pulso-plantillas-estructura-nombre {
+  padding-left: var(--pulso-space-3);
+}
+
 .pulso-plantillas-estructura-fila.is-pregunta {
-  padding-left: var(--pulso-space-6);
   background: var(--pulso-surface-2);
 }
 
@@ -659,7 +666,6 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-type-caption-weight);
-  text-align: right;
 }
 
 /* Menú de plantillas con la portada de cada formato (escena 1): filas que son el botón entero (TarjetaAccionable). */

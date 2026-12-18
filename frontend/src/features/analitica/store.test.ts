@@ -95,7 +95,7 @@ describe("orden_categorias — coerción y migración v3→v4", () => {
     delete (legacy as Partial<AnaliticaConfig>).listas_ordinales;
 
     const migrado = normalizeAnaliticaConfig(legacy);
-    expect(migrado.version).toBe(5);
+    expect(migrado.version).toBe(6);
     expect(migrado.orden_categorias).toEqual({});
     expect(migrado.listas_ordinales).toEqual({});
   });
@@ -123,7 +123,7 @@ describe("orden_categorias — coerción y migración v3→v4", () => {
     const s = useAnaliticaStore.getState();
     expect(s.dirty).toBe(false);
     expect(s.hydrated).toBe(true);
-    expect(s.config.version).toBe(5);
+    expect(s.config.version).toBe(6);
     expect(s.config.orden_categorias.acuerdo).toEqual(["3", "2", "1"]);
   });
 });
@@ -182,12 +182,41 @@ describe("coerción de listas_ordinales y orden de tablas", () => {
     expect(coerceListasOrdinales(["x"])).toEqual({});
   });
 
-  test("coerceOrdenTablas acepta desc/asc/original y cae a original", () => {
-    expect(coerceOrdenTablas("desc")).toBe("desc");
-    expect(coerceOrdenTablas("asc")).toBe("asc");
-    expect(coerceOrdenTablas("original")).toBe("original");
-    expect(coerceOrdenTablas("basura")).toBe("original");
-    expect(coerceOrdenTablas(undefined)).toBe("original");
+  test("coerceOrdenTablas acepta desc/asc/original y cae a desc", () => {
+    expect(coerceOrdenTablas("desc", 6)).toBe("desc");
+    expect(coerceOrdenTablas("asc", 6)).toBe("asc");
+    expect(coerceOrdenTablas("original", 6)).toBe("original");
+    expect(coerceOrdenTablas("basura", 6)).toBe("desc");
+    expect(coerceOrdenTablas(undefined, 6)).toBe("desc");
+  });
+
+  test("coerceOrdenTablas lee el \"original\" de una config anterior a la v6 como desc", () => {
+    // Hasta la v5 "original" era el default de fábrica guardado con el proyecto, no una elección.
+    expect(coerceOrdenTablas("original", 5)).toBe("desc");
+    expect(coerceOrdenTablas("original", undefined)).toBe("desc");
+    expect(coerceOrdenTablas("asc", 5)).toBe("asc");
+  });
+
+  test("normalizeAnaliticaConfig migra el orden de tablas de una config v5 y respeta el de una v6", () => {
+    const v5 = {
+      ...DEFAULT_CONFIG,
+      version: 5,
+      frecuencias: { ...DEFAULT_CONFIG.frecuencias, orden: "original" },
+      cruces: { ...DEFAULT_CONFIG.cruces, orden: "original" },
+    } as unknown as AnaliticaConfig;
+    const migrado = normalizeAnaliticaConfig(v5);
+    expect(migrado.frecuencias.orden).toBe("desc");
+    expect(migrado.cruces.orden).toBe("desc");
+
+    const v6 = { ...v5, version: 6 } as unknown as AnaliticaConfig;
+    const elegido = normalizeAnaliticaConfig(v6);
+    expect(elegido.frecuencias.orden).toBe("original");
+    expect(elegido.cruces.orden).toBe("original");
+  });
+
+  test("el default de fábrica ordena las tablas de mayor a menor", () => {
+    expect(DEFAULT_CONFIG.frecuencias.orden).toBe("desc");
+    expect(DEFAULT_CONFIG.cruces.orden).toBe("desc");
   });
 
   test("normalizeAnaliticaConfig rellena cruces.orden default y sanea listas_ordinales", () => {
@@ -200,7 +229,7 @@ describe("coerción de listas_ordinales y orden de tablas", () => {
 
     const out = normalizeAnaliticaConfig(config);
     expect(out.listas_ordinales).toEqual({ satisfaccion: true });
-    expect(out.cruces.orden).toBe("original");
+    expect(out.cruces.orden).toBe("desc");
   });
 });
 

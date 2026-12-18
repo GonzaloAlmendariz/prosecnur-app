@@ -91,6 +91,18 @@ describe("CabeceraDePestana", () => {
     pintar(<CabeceraDePestana seccion="Validación" titulo="Cierre" icono={Inbox} cifras={[{ clave: "x", valor: "5", base: "19", rotulo: "por decidir", enlace: "/validacion?pestana=hallazgos" }]} />);
     expect(contenedor.querySelector(".pulso-cifra-pestana a")?.getAttribute("href")).toBe("/validacion?pestana=hallazgos");
   });
+
+  test("el enlace de una cifra se nombra completo y cubre la cifra entera", () => {
+    pintar(<CabeceraDePestana seccion="Gráficos" titulo="Láminas" icono={Inbox} cifras={[
+      { clave: "avisos", valor: "0", rotulo: "avisos", enlace: "/graficos?panel=avisos" },
+      { clave: "cob", valor: "29", base: "29", rotulo: "variables con gráfico", enlace: "/graficos?pestana=plantillas" },
+      { clave: "laminas", valor: "17", rotulo: "láminas" },
+    ]} />);
+    const enlaces = Array.from(contenedor.querySelectorAll(".pulso-cifra-pestana a")).map((a) => a.getAttribute("aria-label"));
+    expect(enlaces).toEqual(["0 avisos", "29 de 29 variables con gráfico"]);
+    const conEnlace = Array.from(contenedor.querySelectorAll(".pulso-cifra-pestana")).map((c) => c.classList.contains("is-enlace"));
+    expect(conEnlace).toEqual([true, true, false]);
+  });
 });
 
 describe("cuántas cifras quedan sueltas", () => {

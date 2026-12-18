@@ -264,9 +264,12 @@ test_that("GET /publicados lista los paquetes registrados en la sesión, del má
   expect_identical(r$status, 200L)
   pub <- r$json$publicados
   expect_identical(vapply(pub, `[[`, "", "file_id"), c(segundo$publico$file_id, primero$publico$file_id))
-  expect_identical(names(pub[[1]]), c("file_id", "archivo", "formato", "fecha", "peso_bytes", "disponible", "paginas",
-                                      "bloques", "combinaciones", "guardado_en", "origen", "titulo", "revision", "desactualizado"))
+  expect_identical(names(pub[[1]]), c("file_id", "archivo", "formato", "entrega", "fecha", "peso_bytes", "disponible",
+                                      "paginas", "bloques", "combinaciones", "guardado_en", "origen", "titulo", "revision",
+                                      "desactualizado"))
   expect_identical(vapply(pub, `[[`, "", "origen"), c("sesion", "sesion"))
+  # Los dos son paquetes del dashboard, no de un recorrido publicado aparte.
+  expect_identical(vapply(pub, `[[`, "", "entrega"), c("tablero", "tablero"))
   expect_identical(vapply(pub, `[[`, "", "formato"), c("zip", "zip"))
   meta <- session_get(sid)$files[[primero$publico$file_id]]
   expect_identical(pub[[2]]$archivo, meta$original_name)

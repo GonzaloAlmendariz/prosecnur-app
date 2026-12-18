@@ -1957,7 +1957,7 @@
     instrumento = ctx$inst,
     secciones = sections,
     path_xlsx = path,
-    orden = .panel_scalar(fc$orden, "desc"),
+    orden = .analitica_orden_tablas(fc$orden, cfg$version),
     mostrar_todo = isTRUE(fc$mostrar_todo),
     codigos_solo_si_presentes = .panel_report_frequency_codes(cfg),
     numericas = numericas,
@@ -2048,8 +2048,7 @@
   # Orden de cruces elegido por el analista (mismo default/validacion que la
   # ruta estandar) + listas ordinales efectivas para que las variables likert
   # queden en su orden fijo aunque el orden global sea desc/asc.
-  orden_cruces <- as.character(cr$orden %||% "original")
-  if (!orden_cruces %in% c("desc", "asc", "original")) orden_cruces <- "original"
+  orden_cruces <- .analitica_orden_tablas(cr$orden, cfg$version)
   ordinal_lists <- .orden_categorias_ordinal_set(ctx$inst, cfg)
   reporte_cruces(
     data = data,
@@ -2165,7 +2164,7 @@
       instrumento = inst,
       secciones = sections,
       path_xlsx = freq_path,
-      orden = .panel_scalar(fc$orden, "desc"),
+      orden = .analitica_orden_tablas(fc$orden, cfg$version),
       mostrar_todo = isTRUE(fc$mostrar_todo),
       codigos_solo_si_presentes = .panel_report_frequency_codes(cfg),
       numericas = numericas,

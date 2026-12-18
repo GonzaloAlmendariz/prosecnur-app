@@ -59,7 +59,7 @@ Los siete módulos del proyecto son:
 | Material de campo (`recopiladores`) | `/material-campo` | modos aulas, territorial, telefónica, correo, supervisión; en aulas: unidades, catálogo, paquetes, accesos y entrega |
 | Monitoreo | `/monitoreo` | modos acreditación, telefónico, territorial, cursos-horario (ADR 0022) |
 | Procesamiento | `/procesamiento` | carga, validación, codificación, analítica, gráficos |
-| Dashboard | `/tablero` | dashboard (code-split: plotly no entra al bundle principal) |
+| Presentaciones (`dashboard`) | `/tablero` | datos, Dashboard (`seccion=diseno`), recorridos, publicación (code-split: plotly no entra al bundle principal) |
 
 La identidad del estudio no es un módulo: el nombre, el código, el cliente, el objetivo y el tipo único (que fija el
 modo de Cálculo, Monitoreo, Material y Hojas de ruta) se declaran una vez en el panel "Ficha del estudio" del Home

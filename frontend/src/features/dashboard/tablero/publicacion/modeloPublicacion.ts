@@ -269,14 +269,14 @@ export function causaDelFallo(codigo: string | null, causaDelMotor: string, resu
     case "E_TABLERO_BASE_SIN_FIJAR":
       return { causa: "El estudio tiene varias bases y el tablero no fija la suya: publicado, sus cifras dependerían de la base activa en Analítica. Fija la base con el aviso de arriba y vuelve a publicar.", conRecorridos: false };
     case "E_TABLERO_BASE":
-      return { causa: "El tablero usa una base que ya no está en el estudio. Cambia la base de esas páginas o gráficos en Diseño y vuelve a publicar.", conRecorridos: false };
+      return { causa: "El tablero usa una base que ya no está en el estudio. Cambia la base de esas páginas o gráficos en el Dashboard y vuelve a publicar.", conRecorridos: false };
     case "E_TABLERO_PAQUETE_PII":
       return { causa: "Un texto del tablero parece un dato personal (un correo, un teléfono o un documento de identidad). Revisa los títulos, rótulos y notas antes de publicar.", conRecorridos: false };
     case "E_TABLERO_PAQUETE_VACIO":
       return {
         causa: resumen && resumen.paginas > 0
-          ? "El tablero no tiene bloques: no hay nada que publicar. Añade al menos un bloque en Diseño."
-          : "El tablero no tiene páginas: no hay nada que publicar. Arma al menos una página en Diseño.",
+          ? "El tablero no tiene bloques: no hay nada que publicar. Añade al menos un bloque en el Dashboard."
+          : "El tablero no tiene páginas: no hay nada que publicar. Arma al menos una página en el Dashboard.",
         conRecorridos: false,
       };
     case "E_TABLERO_IMAGEN_NO_EXISTE":
