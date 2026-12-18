@@ -950,7 +950,7 @@
   # Una pregunta cerrada (o una recodificada con catalogo) responde con su lista
   # de opciones: no puede ser un campo de contacto, asi que el filtro de
   # identificadores no la alcanza. Ver `.graficos_is_identifier_like()`.
-  cerrada <- tipo %in% c("select_one", "select_multiple") ||
+  cerrada <- tipo %in% c("select_one", "select_multiple", "rank") ||
     (.graficos_is_recoded_var(item$name) && length(item$choices %||% list()) > 0L)
   if (!cerrada && .graficos_is_identifier_like(item$name, item$label)) {
     return(list(graphable = FALSE, reason = "identificador/contacto/texto sensible"))
@@ -958,7 +958,7 @@
   if (.graficos_is_operational_metadata(item$name, item$label)) {
     return(list(graphable = FALSE, reason = "metadato/control operativo del formulario"))
   }
-  if (tipo %in% c("select_one", "select_multiple")) {
+  if (tipo %in% c("select_one", "select_multiple", "rank")) {
     return(list(graphable = TRUE, reason = ""))
   }
   if (.graficos_is_recoded_var(item$name) && length(item$choices %||% list()) > 0L) {
@@ -1429,6 +1429,12 @@
     if (nzchar(comparison_ref)) args$cruces <- comparison_ref
     if (length(filtros)) args$filtros <- filtros
     args
+  }
+  # Una pregunta de ordenamiento va en su ranking (graficador_ranking.R): como opción múltiple perdía el orden elegido.
+  if (identical(tipo, "rank")) {
+    args_rank <- list(var = ref, titulo = label)
+    if (length(filtros)) args_rank$filtros <- filtros
+    return(list(graficador = "p_ranking", args = args_rank))
   }
   if (isTRUE(acnur_profile)) {
     comparison_enabled <- nzchar(comparison_ref)

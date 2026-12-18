@@ -1,0 +1,141 @@
+# =============================================================================
+# lamina_ranking.R — lámina nativa de una pregunta de ordenamiento (p_ranking, estilos distribución y promedio)
+# =============================================================================
+#
+# La geometría es la de la escala (estándar `geometria.likert`): rótulo a la izquierda, barra de 5.2 a 11.4 in y una
+# columna de cifra a la derecha, como el Top Two Box de los informes finales. Cada fila empieza con su puesto en un
+# círculo; las opciones que el analista resalta llevan el círculo en coral y el rótulo en negrita.
+#   - Distribución: barra al 100 % con la parte de cada lugar (azul oscuro el primero, celeste el último, gris claro
+#     quien no la ubicó), la cifra dentro del tramo si cabe, y la leyenda de lugares al pie.
+#   - Promedio: un eje de lugares (1.er lugar a la izquierda) con una pista por opción y un punto en su posición
+#     promedio, con la cifra encima.
+# El estilo `primeros` es un ranking con puntos y sale con la pieza de la lámina 72 (lamina_lollipop.R).
+
+#' Geometría común de las dos láminas de ranking
+#'
+#' La columna de rótulos mide lo que el rótulo más largo (a 12 pt) y la barra empieza después; con rótulos cortos la
+#' barra gana ancho y nunca empieza antes de 3.4 in ni después de la de la escala (5.2 in). Termina donde la escala.
+#' @keywords internal
+.lam_ranking_geo <- function(rotulos) {
+  g_ <- .std_geom; lk <- .std_valor("ppt", "geometria", "likert")
+  ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der"); k <- length(rotulos)
+  x_rot <- ml + 0.46; fin_barra <- lk$x_barra + lk$ancho_barra
+  w_rot_max <- lk$x_barra - 0.25 - x_rot
+  w_rot <- min(w_rot_max, max(.lam_ancho_tinta(rotulos, 12), 0) + 0.3)
+  x_barra <- max(3.4, x_rot + w_rot + 0.25)
+  w_rot <- x_barra - 0.25 - x_rot
+  y0 <- g_("zona_datos_y0") + 0.38; y1 <- g_("leyenda_y") - 0.18
+  fl <- min(0.74, (y1 - y0) / max(1L, k))
+  list(ml = ml, x_badge = ml, w_badge = 0.34, x_rot = x_rot, w_rot = w_rot,
+       x_barra = x_barra, w_barra = fin_barra - x_barra, x_col = fin_barra + 0.12,
+       w_col = W - mr - (fin_barra + 0.12), y_cab = g_("zona_datos_y0"), y0 = y0, fl = fl,
+       h_barra = min(0.46, fl * 0.62))
+}
+
+#' Tamaño de los rótulos: 12 pt o, si alguno no cabe en dos líneas en su fila, el mayor hasta 10 pt en que caben; `NA` si no
+#' @keywords internal
+.lam_ranking_pt <- function(rotulos) {
+  geo <- .lam_ranking_geo(rotulos)
+  for (pt in c(12, 11.5, 11, 10.5, 10)) {
+    if (all(vapply(rotulos, function(r) .lam_lineas(r, geo$w_rot, pt) <= 2L && .lam_alto_txt(r, geo$w_rot, pt) <= max(geo$fl, 0.42) + 0.04, TRUE))) return(pt)
+  }
+  NA_real_
+}
+
+#' ¿La lámina de ranking cabe? Hasta 12 opciones con rótulos de dos líneas como máximo
+#' @keywords internal
+.lam_ranking_cabe <- function(espec) {
+  k <- length(espec$rotulos)
+  k >= 1L && k <= 12L && is.finite(.lam_ranking_pt(espec$rotulos))
+}
+
+#' Puesto, rótulo y cifra de la columna derecha de una fila
+#' @keywords internal
+.lam_ranking_fila <- function(lz, espec, geo, i, yc, pt) {
+  azul <- .std_color("azul")
+  dest <- isTRUE(espec$destacadas[i])
+  .lam_caja(lz, geo$x_badge, yc - geo$w_badge / 2, geo$w_badge, geo$w_badge,
+            if (dest) .std_color("coral") else .std_color("numero_fondo"), nombre = "ranking:puesto", geom = "ellipse")
+  .lam_txt(lz, as.character(espec$puestos[i]), geo$x_badge - 0.1, yc - 0.15, geo$w_badge + 0.2, 0.3, 11,
+           if (dest) "#FFFFFF" else azul, bold = TRUE, align = "center", nombre = "ranking:puesto_numero")
+  hl <- .lam_alto_txt(espec$rotulos[i], geo$w_rot, pt, dest)
+  .lam_txt(lz, espec$rotulos[i], geo$x_rot, yc - hl / 2, geo$w_rot, hl, pt, azul, bold = dest, nombre = "ranking:rotulo")
+  cif <- espec$columna$cifras[i]
+  if (!is.na(cif) && nzchar(cif)) {
+    .lam_txt(lz, cif, geo$x_col, yc - 0.18, geo$w_col, 0.36, 16, azul, bold = TRUE, align = "center", nombre = "ranking:columna_cifra")
+  }
+}
+
+#' Lámina de ranking (estilos `distribucion` y `promedio`)
+#' @keywords internal
+.lam_laminas_ranking <- function(doc, espec, titulo, ante = NULL, base = NULL, folio = NULL, sub = NULL,
+                                 layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
+  force(folio)
+  k <- length(espec$rotulos); geo <- .lam_ranking_geo(espec$rotulos)
+  pt <- .lam_ranking_pt(espec$rotulos); if (!is.finite(pt)) pt <- 10
+  azul <- .std_color("azul"); suave <- .std_color("texto_suave"); tenue <- .std_color("texto_tenue")
+  doc <- officer::add_slide(doc, layout = layout, master = master)
+  doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
+  lz <- .lam_lienzo()
+  .lam_txt(lz, espec$columna$encabezado, geo$x_col - 0.1, geo$y_cab, geo$w_col + 0.2, 0.3, 10, suave, bold = TRUE,
+           align = "center", nombre = "ranking:columna_encabezado")
+  ys <- geo$y0 + (seq_len(k) - 0.5) * geo$fl
+
+  if (identical(espec$forma, "promedio")) {
+    L <- espec$lugares
+    xs <- geo$x_barra + 0.2; xe <- geo$x_barra + geo$w_barra - 0.35
+    xp <- function(v) if (L <= 1L) xs else xs + (xe - xs) * (v - 1) / (L - 1)
+    # Los rótulos del eje van completos ("3.er lugar") si caben entre dos guías; si no, cortos ("3.er").
+    paso <- if (L > 1L) (xe - xs) / (L - 1) else xe - xs
+    eje <- .ranking_rotulo_posicion(seq_len(L))
+    if (max(.lam_ancho_tinta(eje, 10)) + 0.12 > paso) eje <- .ranking_rotulo_posicion(seq_len(L), corto = TRUE)
+    for (p in seq_len(L)) {
+      .lam_caja(lz, xp(p) - 0.003, geo$y0 - 0.04, 0.006, k * geo$fl + 0.04, .std_color("filete"), nombre = "ranking:guia")
+      .lam_txt(lz, eje[p], xp(p) - 0.55, geo$y_cab, 1.1, 0.28, 10, tenue, align = "center", nombre = "ranking:eje")
+    }
+    # La cifra va sobre el punto si la fila tiene aire; en filas apretadas, a su derecha (encima pisaría la fila de arriba).
+    cifra_arriba <- geo$fl >= 0.62
+    for (i in seq_len(k)) {
+      yc <- ys[i]
+      .lam_ranking_fila(lz, espec, geo, i, yc, pt)
+      .lam_linea(lz, xs, yc, xe, yc, .std_color("banda_clara"), pt = 7, nombre = "ranking:pista")
+      v <- espec$promedios[i]
+      if (!is.finite(v)) next
+      col <- if (isTRUE(espec$destacadas[i])) .std_color("coral") else azul
+      .lam_caja(lz, xp(v) - 0.12, yc - 0.12, 0.24, 0.24, col, nombre = "ranking:punto", geom = "ellipse")
+      if (cifra_arriba) {
+        .lam_txt(lz, espec$cifras_promedio[i], xp(v) - 0.4, yc - 0.46, 0.8, 0.3, 12, col, bold = TRUE, align = "center",
+                 nombre = "ranking:cifra")
+      } else {
+        .lam_txt(lz, espec$cifras_promedio[i], xp(v) + 0.1, yc - 0.15, 0.7, 0.3, 12, col, bold = TRUE, nombre = "ranking:cifra")
+      }
+    }
+    doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
+    doc <- .lam_pie(doc, base, folio)
+    return(list(doc = por_lamina(doc), partes = 1L))
+  }
+
+  cols <- espec$categorias$color
+  for (i in seq_len(k)) {
+    yc <- ys[i]
+    .lam_ranking_fila(lz, espec, geo, i, yc, pt)
+    seg <- data.frame(ancho = as.numeric(espec$anchos[i, ]), cifra = as.character(espec$cifras[i, ]), color = cols,
+                      stringsAsFactors = FALSE)
+    x <- geo$x_barra; yb <- yc - geo$h_barra / 2
+    for (s in seq_len(nrow(seg))) {
+      ws <- geo$w_barra * seg$ancho[s]
+      if (ws <= 0.004) next
+      .lam_caja(lz, x, yb, ws + (if (s < nrow(seg)) 0.004 else 0), geo$h_barra, seg$color[s], nombre = "ranking:segmento")
+      if (ws >= .lam_ancho_tinta(seg$cifra[s], .std_pt("cifra"), TRUE) + 0.14) {
+        wl <- max(ws, 0.7)
+        .lam_txt(lz, seg$cifra[s], x + ws / 2 - wl / 2, yc - 0.15, wl, 0.3, .std_pt("cifra"), .lam_texto_sobre(seg$color[s]),
+                 bold = TRUE, align = "center", nombre = "ranking:cifra")
+      }
+      x <- x + ws
+    }
+  }
+  .lam_leyenda(lz, .std_geom("leyenda_y"), espec$categorias$rotulo, cols, geo$x_barra + geo$w_barra / 2)
+  doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
+  doc <- .lam_pie(doc, base, folio)
+  list(doc = por_lamina(doc), partes = 1L)
+}

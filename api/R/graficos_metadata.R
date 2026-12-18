@@ -2421,6 +2421,38 @@
     ), .args_graf_comunes())
   ),
 
+  # =========================================================================
+  # RANKING de una pregunta de ordenamiento (tipo `rank` del formulario)
+  # =========================================================================
+  p_ranking = list(
+    titulo_humano = "Ranking de una pregunta de ordenamiento",
+    descripcion   = "Para preguntas donde cada persona ordena las opciones. Las opciones van de la primera a la última del ranking, con la parte que puso cada una en cada lugar, su posición promedio o la parte que la puso en primer lugar.",
+    icono_ui      = "ListOrdered",
+    categoria     = "distribution",
+    blueprint     = "bars-stacked",
+    args = c(list(
+      list(name = "var", label = "Variable", tipo_input = "variable", grupo = "datos",
+           descripcion = "Pregunta de ordenamiento. Cada persona cuenta una vez, aunque haya ordenado sólo algunas opciones."),
+      list(name = "estilo", label = "Lectura", tipo_input = "choice", grupo = "estilo", default = "distribucion",
+           choices = list(
+             list(value = "distribucion", label = "Lugares de cada opción", hint = "Barra al 100 % con la parte que la puso en cada lugar y la posición promedio al lado."),
+             list(value = "promedio", label = "Posición promedio", hint = "Un punto por opción en el eje de lugares; al lado, la parte que la puso en primer lugar."),
+             list(value = "primeros", label = "Primeros lugares", hint = "La parte que la puso en primer lugar, o entre los primeros.")
+           ),
+           descripcion = "Qué lectura del orden muestra la lámina. El orden de las opciones es el mismo en las tres."),
+      list(name = "primeros", label = "Lugares que suman", tipo_input = "number", grupo = "estilo", min = 1, max = 20, step = 1, default = 1,
+           descripcion = "En Primeros lugares: 1 es el primer lugar; 3 suma los tres primeros."),
+      list(name = "excluir_opciones", label = "Dejar fuera", tipo_input = "codigos_list", grupo = "filtro",
+           descripcion = "Opciones que no entran al ranking. La base no cambia: sigue siendo quienes ordenaron."),
+      list(name = "top_n", label = "Conservar sólo las primeras", tipo_input = "number", grupo = "filtro", min = 1, max = 40, step = 1,
+           descripcion = "Recorte sólo visual. Vacío = todas; si se recorta, el pie lo dice."),
+      list(name = "resaltar", label = "Opciones a destacar", tipo_input = "codigos_list", grupo = "estilo",
+           descripcion = "Llevan su puesto en coral y el rótulo en negrita."),
+      list(name = "mostrar_sin_ubicar", label = "Mostrar quienes no la ubicaron", tipo_input = "bool", grupo = "estilo", default = TRUE,
+           descripcion = "Cuando cada persona ordena sólo algunas opciones, la barra termina con la parte que no ubicó la opción, en gris.")
+    ), .args_graf_comunes())
+  ),
+
   p_serie_temporal = list(
     titulo_humano = "Serie temporal",
     descripcion   = "Un indicador a lo largo de varias mediciones, una base por periodo. Un periodo sin datos queda como hueco: la línea no lo salta.",
@@ -2742,6 +2774,7 @@
   p_filtro_subpregunta = list("categorias", "nativa", condicion = "Hasta siete respuestas en el filtro; «Abajo» pide un filtro de dos respuestas.", en_selector = FALSE),
   p_matriz_cuadrantes = list("comparar", "nativa", condicion = "Con más de 20 temas va como dibujo de respaldo."),   # G16: lámina 91
   p_lollipop = list("categorias", "nativa"),
+  p_ranking = list("categorias", "nativa", condicion = "Hasta 12 opciones con rótulos de dos líneas; con más, va dibujado dentro de una lámina estándar."),
   p_serie_temporal = list("comparar", "nativa", condicion = "Con dos mediciones o niveles; con tres o más va dibujada dentro de una lámina estándar."),
   p_radar = list("comparar", "nativa", condicion = "Si los ejes o la tabla no caben, sale por la ruta anterior."),
   p_tabla = list("comparar", "nativa", condicion = "Con más de seis públicos, o filas que no caben en la lámina, va por la ruta anterior."),   # G11: láminas 197/225 del diseño
@@ -2794,6 +2827,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_cobertura = "",
   p_filtro_subpregunta = "",
   p_lollipop = "lollipop",
+  p_ranking = "",   # no lee presets: dibuja con los tamaños del recetario
   p_serie_temporal = "serie_temporal",
   p_radar = "radar_tabla",
   p_tabla = "radar_tabla",
