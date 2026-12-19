@@ -11,8 +11,11 @@ export type VistaEstructura = "lista" | "mosaico";
 
 export const PARAM_VISTA_ESTRUCTURA = "vista";
 
-/** Mientras la pestaña Informe siga en el riel (la retira el frente C), su contenido es el mosaico. */
-const PESTANAS_MOSAICO = new Set(["informe", "vista-general"]);
+/**
+ * Un enlace viejo a Vista general abre el mosaico. `informe` ya no: desde GI1 (frente C) es la pestaña Informe, con lo
+ * que se declara una vez para todo el informe.
+ */
+const PESTANAS_MOSAICO = new Set(["vista-general"]);
 
 export function leerVistaEstructura(search: string): VistaEstructura {
   // La gramática la resuelve lib/navegacion: la pestaña con sus alias y `vista` como parámetro de alcance (extra).

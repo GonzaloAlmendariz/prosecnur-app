@@ -55,6 +55,7 @@ import { lazyWithReload } from "../../lib/lazyWithReload";
 import "./v2/styles/editor-v2.css";
 import "./graficosPestanas.css";
 import "./filasPlanas.css";
+import { searchConVistaEstructura } from "./laminas/vistaEstructura";
 import { focoDeAliasGraficos, resolverPestanaGraficos, PESTANAS_GRAFICOS, type GraficosTabId } from "./pestanaGraficos";
 import { useSeccion } from "../../lib/navegacion/useDireccion";
 import { CargaDeModulo } from "../../components/CargaDeModulo";
@@ -86,7 +87,9 @@ export default function GraficosPage() {
     } else if (llevarPedido) {
       siguiente = conNivel(conNivel(conNivel(siguiente, "panel", null), "pestana", "informe"), "foco", "llevar");
     } else if (pedida && normalizarToken(pedida) !== normalizarToken(pestana)) {
-      siguiente = conNivel(siguiente, "pestana", pestana);
+      siguiente = normalizarToken(pedida) === normalizarToken("vista-general")
+        ? searchConVistaEstructura(siguiente, "mosaico")
+        : conNivel(siguiente, "pestana", pestana);
       const foco = focoDeAliasGraficos(pedida);
       if (foco && !focoPedido) siguiente = conNivel(siguiente, "foco", foco);
     }
