@@ -42,6 +42,9 @@ test_that("la propuesta sigue al diseño y la columna de aula solo nombra el con
   prob <- .sig_regla_propuesta(con_aula, "probabilistico")
   expect_equal(prob$prueba, "rao_scott"); expect_equal(prob$correccion, "bh_informe"); expect_null(prob$conglomerado)
   expect_silent(.sig_regla_validar_base(prob, data.frame(x = 1)))
+  # Un aleatorio estratificado sin conglomerado conserva sus estratos en la varianza.
+  prob_estr <- .sig_regla_propuesta(data.frame(estrato = c("a", "b"), x = 1:2), "probabilistico")
+  expect_equal(prob_estr$estrato, "estrato"); expect_null(prob_estr$conglomerado)
   # Sin diseño declarado queda la propuesta de antes, por la base.
   expect_equal(.sig_regla_propuesta(data.frame(x = 1), "sin_declarar")$prueba, "z")
   expect_equal(.sig_regla_propuesta(con_aula, "sin_declarar")$prueba, "rao_scott")

@@ -72,10 +72,9 @@
     r$prueba <- "rao_scott"
     r$correccion <- "bh_informe"
     if (identical(clase, "conglomerados") && is.null(cl)) cl <- .sig_columna_conocida(data, .SIG_CONGLOMERADOS_TERRITORIALES)
-    if (identical(clase, "conglomerados") && !is.null(cl)) {
-      r$conglomerado <- cl
-      r$estrato <- .sig_columna_conocida(data, .SIG_ESTRATOS_CONOCIDOS)
-    }
+    if (identical(clase, "conglomerados") && !is.null(cl)) r$conglomerado <- cl
+    # Los estratos entran en la varianza aunque no haya conglomerado (estratificado sin aulas).
+    r$estrato <- .sig_columna_conocida(data, .SIG_ESTRATOS_CONOCIDOS)
     return(r)
   }
   if (!is.null(cl)) {

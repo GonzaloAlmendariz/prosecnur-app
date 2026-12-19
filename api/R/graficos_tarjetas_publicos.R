@@ -368,7 +368,7 @@
 #' significativo cuyas cifras redondeadas coinciden (78.4% y 77.6% se leen 78% y 78%) queda «bajo_umbral»: la tarjeta
 #' no puede decir «+0 pp ▲».
 #' @keywords internal
-.tpub_pares <- function(te, alfa = 0.05) {
+.tpub_pares <- function(te, alfa = 0.05, sin_prueba = FALSE) {
   bs <- te$bases
   if (length(bs) < 2L) return(NULL)
   gr <- .tpub_grupos(te)
@@ -385,7 +385,9 @@
     a <- if (probado) pr$a[hit[1]] else i; b <- if (probado) pr$b[hit[1]] else j
     if (!probado && is.finite(pct[[a]]) && is.finite(pct[[b]]) && pct[[b]] > pct[[a]]) { tmp <- a; a <- b; b <- tmp }
     da <- te$datos[[a]] %||% list(); db <- te$datos[[b]] %||% list()
-    ic <- .tpub_newcombe(da$x %||% 0, da$n %||% 0, db$x %||% 0, db$n %||% 0, conf = 1 - alfa)
+    # Sin prueba (regla "umbral") no hay intervalo que publicar: la diferencia se lee contra los puntos del umbral.
+    ic <- if (isTRUE(sin_prueba)) c(NA_real_, NA_real_) else
+      .tpub_newcombe(da$x %||% 0, da$n %||% 0, db$x %||% 0, db$n %||% 0, conf = 1 - alfa)
     data.frame(tema = te$tema, a = a, b = b, etiqueta_a = unname(te$etiquetas[[a]]), etiqueta_b = unname(te$etiquetas[[b]]),
                p_a = pct[[a]], p_b = pct[[b]], dif_pp = redondo(pct[[a]]) - redondo(pct[[b]]),
                p = if (probado) pr$p[hit[1]] else NA_real_,
@@ -445,7 +447,7 @@
 #' @keywords internal
 .tpub_tarjeta <- function(te, regla, opt = list(), titulo = "") {
   if (!identical(te$estado, "evaluable")) return(NULL)
-  pares <- .tpub_pares(te, regla$alfa %||% 0.05)
+  pares <- .tpub_pares(te, regla$alfa %||% 0.05, sin_prueba = identical(regla$prueba, "umbral"))
   vis <- .tpub_pares_visibles(pares, regla)
   if (is.null(vis) || !nrow(vis)) return(NULL)
   gr <- .tpub_grupos(te)
@@ -582,7 +584,7 @@
 .tpub_tema_json <- function(te, regla, nota = NULL, indicador = NULL) {
   indicador <- te$indicador %||% indicador
   gr <- if (length(te$bases)) .tpub_grupos(te) else NULL
-  pr <- if (length(te$bases) >= 2L) .tpub_pares(te, regla$alfa %||% 0.05) else NULL
+  pr <- if (length(te$bases) >= 2L) .tpub_pares(te, regla$alfa %||% 0.05, sin_prueba = identical(regla$prueba, "umbral")) else NULL
   na <- function(x) if (length(x) && !is.na(x)) x else NA
   redondo <- function(x) if (is.finite(x)) .pulso_round_half_up(round(x, 6), 0L) else NA
   list(
