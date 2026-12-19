@@ -441,7 +441,9 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   // Antes de dejar una fila fuera, la letra baja un escalón más, a la del prototipo aprobado (12 px, la de la tarjeta de
   // diferencias): un público o un medio escondido tras "y 1 más" se pierde en una presentación, y una letra un poco
   // menor no (revisión de los recorridos de Acredita y DCI, 2026-12-19: nueve públicos dejaban fuera al noveno).
-  if (min >= ZOOM_MINIMO && ZOOM_MINIMO_CON_LATERAL < min) {
+  // Una pregunta de ordenamiento (`.tb-orden`) queda fuera: sus filas se estiran al alto de su rejilla y la medida no
+  // se repite igual de una pasada a otra.
+  if (min >= ZOOM_MINIMO && ZOOM_MINIMO_CON_LATERAL < min && !articulo.querySelector(".tb-orden")) {
     for (const c of COMPACTOS) {
       slot.dataset.compacto = c;
       const z = mayorEscalaQueEntra(min, ZOOM_MINIMO_CON_LATERAL, (x) => {
