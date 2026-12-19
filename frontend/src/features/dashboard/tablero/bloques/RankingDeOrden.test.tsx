@@ -90,7 +90,7 @@ describe("ranking de una pregunta de ordenamiento", () => {
   it("un ordenamiento parcial suma \"No la ubicó\" y la columna es la de los primeros; la cifra oculta no se despeja", () => {
     dibujar(PARCIAL);
     expect(host.querySelector(".tb-orden-cabcol")?.textContent).toBe("Entre los dos primeros");
-    expect(columna()).toEqual(["70 %", "65 %", ""]);
+    expect(columna()).toEqual(["70 %", "65 %", "Sin cifra"]);
     expect([...host.querySelectorAll(".tb-orden-ley li")].map((e) => e.textContent)).toEqual(["1.er lugar", "2.º lugar", "No la ubicó"]);
     dibujar(PARCIAL, { columna_orden: "primeros", primeros_orden: 1 });
     expect(host.querySelector(".tb-orden-cabcol")?.textContent).toBe("En primer lugar");
@@ -163,7 +163,7 @@ describe("otras lecturas del ranking (eje, mapa y pares)", () => {
     expect(celdas(0)).toEqual(["", "60", "70"]);
     expect(celdas(1)).toEqual(["40", "", ""]);
     expect(filas[1].querySelectorAll(".tb-orden-celda.is-vacia")).toHaveLength(1);
-    expect(columna().slice(1)).toEqual(["2 de 2", "", ""]);
+    expect(columna().slice(1)).toEqual(["2 de 2", "Sin cifra", "Sin cifra"]);
     expect(host.textContent).toContain("Cada celda: % que puso la opción de la fila antes que la de la columna");
   });
 });

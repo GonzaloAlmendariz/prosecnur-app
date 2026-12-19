@@ -99,6 +99,12 @@ export function valorDeColumna(c: ColumnaDeOrden, opcion: OpcionDeOrden, celdas:
   return opcion.promedio === null ? "" : formatoDecimal(opcion.promedio, 1);
 }
 
+/** Celda de la columna derecha: sin cifra publicada (una celda suprimida la despejaría) lo dice, en vez de quedar en blanco. */
+export function CeldaDeColumna({ texto }: { texto: string | null }) {
+  if (texto === null || texto === "") return <b className="tb-orden-col is-sin">Sin cifra</b>;
+  return <b className="tb-orden-col">{texto}</b>;
+}
+
 /** Tono de un lugar: el primero, el más oscuro; "No la ubicó", el gris de lo que no tiene cifra. */
 function tonoDeLugar(c: Celda, lugares: number): { estilo: CSSProperties; claro: boolean } {
   if (c.segmento_codigo === SIN_UBICAR) return { estilo: { "--tb-tono": "var(--tb-orden-sin)" } as CSSProperties, claro: true };
@@ -162,7 +168,7 @@ function FilaDeOrden({ opcion, realzada, r, lugares, columna, decimales, context
           })}
         />
       )}
-      <b className="tb-orden-col">{conteos ? "" : valorDeColumna(columna, opcion, celdas, decimales)}</b>
+      {conteos ? <b className="tb-orden-col" /> : <CeldaDeColumna texto={valorDeColumna(columna, opcion, celdas, decimales)} />}
     </li>
   );
 }

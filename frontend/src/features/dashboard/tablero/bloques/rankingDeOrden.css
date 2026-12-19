@@ -40,6 +40,12 @@
   color: var(--tb-texto);
   white-space: nowrap;
 }
+/* Sin cifra publicada (una celda suprimida la despejaría): se dice, en el tono de lo que no tiene cifra. */
+.tb-orden-col.is-sin { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
+.tb-orden-eje > .tb-orden-sin {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 6px;
+  background: var(--tb-superficie); font-size: var(--pulso-type-caption-size); line-height: 1.2; color: var(--tb-texto-tenue); white-space: nowrap;
+}
 .tb-orden-ley { margin-bottom: 6px; }
 .tb-orden-cab {
   display: flex;
@@ -291,6 +297,9 @@
 
 /* En una escena (`escenas/ajuste.ts`), lo que se aprieta antes de dejar una opción fuera: el aire entre filas, después
    los rótulos a una línea y, al final, el aire de las cifras con guía y el alto de las barras. */
+/* La lista no estira sus filas para llenar la caja de la escena: al dejar opciones fuera, las que quedan no bajaban
+   hasta el borde (la nota de las que salen no tenía lugar y salían todas menos una). El aire lo da `--esc-paso`. */
+:is(.tb-esc-bloque, .tb-partida-copia) .tb-orden { align-content: start; }
 :is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] .tb-orden { row-gap: 2px; }
 :is(.tb-esc-bloque, .tb-partida-copia):is([data-compacto="linea"], [data-compacto="minimo"]) .tb-orden-rot { -webkit-line-clamp: 1; line-clamp: 1; }
 :is(.tb-esc-bloque, .tb-partida-copia)[data-compacto="minimo"] .tb-orden { --tb-orden-aire: var(--tb-orden-aire-justo); }

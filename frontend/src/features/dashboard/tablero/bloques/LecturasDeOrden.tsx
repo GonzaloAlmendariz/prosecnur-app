@@ -16,7 +16,7 @@ import type { CSSProperties } from "react";
 import { formatoDecimal, formatoPorcentaje } from "../modelo/formato";
 import type { ObjetoLibre, OpcionDeOrden, ParDeOrden, Resultado } from "../modelo/tipos";
 import { TONOS_SECUENCIA } from "./partes";
-import { celdasDeOpcion, lugarOrdinal, rotuloDeColumna, SIN_UBICAR, valorDeColumna } from "./RankingDeOrden";
+import { CeldaDeColumna, celdasDeOpcion, lugarOrdinal, rotuloDeColumna, SIN_UBICAR, valorDeColumna } from "./RankingDeOrden";
 import type { ColumnaDeOrden, FilaProps } from "./RankingDeOrden";
 
 export const LECTURAS_DE_ORDEN = ["lugares", "eje", "mapa", "pares"] as const;
@@ -157,9 +157,9 @@ export function FilaDeEje({ opcion, realzada, r, lugares, columna }: FilaProps) 
         <i className="tb-orden-linea" />
         {banda ? <i className="tb-orden-banda" style={{ "--x0": banda[0], "--x1": banda[1] } as CSSProperties} /> : null}
         {x !== null ? <span className="tb-orden-punto" style={{ "--x": x } as CSSProperties} title={leida} /> : null}
-        {x !== null ? <b className="tb-orden-cifra" data-lado={lado} style={{ "--x": ancla, "--xp": x } as CSSProperties}>{cifra}</b> : null}
+        {x !== null ? <b className="tb-orden-cifra" data-lado={lado} style={{ "--x": ancla, "--xp": x } as CSSProperties}>{cifra}</b> : <span className="tb-orden-sin">Sin cifra</span>}
       </span>
-      <b className="tb-orden-col">{enPrimero}</b>
+      <CeldaDeColumna texto={enPrimero} />
     </li>
   );
 }
@@ -198,7 +198,7 @@ export function FilaDeMapa({ opcion, realzada, r, lugares, columna, decimales, m
           );
         })}
       </span>
-      <b className="tb-orden-col">{valorDeColumna(columna, opcion, celdas, decimales)}</b>
+      <CeldaDeColumna texto={valorDeColumna(columna, opcion, celdas, decimales)} />
     </li>
   );
 }
@@ -231,7 +231,7 @@ export function FilaDePares({ opcion, realzada, r }: FilaProps) {
           );
         })}
       </span>
-      <b className="tb-orden-col">{opcion.gana === null ? "" : `${opcion.gana} de ${k - 1}`}</b>
+      <CeldaDeColumna texto={opcion.gana === null ? null : `${opcion.gana} de ${k - 1}`} />
     </li>
   );
 }
