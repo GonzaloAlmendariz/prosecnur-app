@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ordenDeDibujo } from "./TiraMiniaturas";
+import { ordenDeDibujo } from "./useDibujoDeFondo";
 
 const laminas = (n: number) => Array.from({ length: n }, (_, i) => ({ posicion: i + 1 }));
 

@@ -32,6 +32,17 @@ export function atajosDePestana(pestana: GraficosTabId, mod: string): Atajo[] {
         { keys: ["/"], label: "Buscar una lámina en la Estructura", group: "Navegación" },
         { keys: [mod, "1"], label: "Mostrar u ocultar la Estructura", group: "Paneles" },
         { keys: [mod, "."], label: "Mostrar u ocultar los Ajustes", group: "Paneles" },
+        { keys: ["←", "→"], label: "Lámina anterior / siguiente", group: "En el mosaico" },
+        { keys: ["↑", "↓"], label: "Capítulo anterior / siguiente", group: "En el mosaico" },
+        { keys: ["Inicio", "Fin"], label: "Primera / última lámina", group: "En el mosaico" },
+        { keys: ["Enter"], label: "Abrir la lámina en la lista", group: "En el mosaico" },
+        { keys: ["Mayús", "flecha"], label: "Extender la selección", group: "En el mosaico" },
+        { keys: ["Espacio"], label: "Agregar o quitar de la selección", group: "En el mosaico" },
+        { keys: [mod, "A"], label: "Elegir todas", group: "En el mosaico" },
+        { keys: ["Esc"], label: "Vaciar la selección", group: "En el mosaico" },
+        { keys: ["Alt", "←", "↑"], label: "Mover la selección un lugar antes", group: "En el mosaico" },
+        { keys: ["Alt", "→", "↓"], label: "Mover la selección un lugar después", group: "En el mosaico" },
+        { keys: ["Supr"], label: "Eliminar la selección (pide confirmar)", group: "En el mosaico" },
         AYUDA,
       ];
     // GI1: Informe, Formato y Salida editan con campos; el mosaico de las tarjetas vive ahora en el índice de Láminas.

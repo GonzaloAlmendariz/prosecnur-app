@@ -10,8 +10,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ImagenConFundido } from "./ImagenConFundido";
-import { ContenidoMiniatura } from "./miniaturas/ContenidoMiniatura";
-import { construirEstructura } from "./modeloEstructura";
 
 describe("modelo del fundido cruzado", () => {
   it("misma lámina: la nueva espera su carga sobre la anterior, entra y la anterior se libera al terminar", () => {
@@ -104,25 +102,6 @@ describe("ImagenConFundido", () => {
 });
 
 describe("dónde se usa", () => {
-  let host: HTMLDivElement;
-  let root: Root;
-  beforeEach(() => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    host = document.createElement("div");
-    document.body.appendChild(host);
-    root = createRoot(host);
-  });
-  afterEach(() => { act(() => root.unmount()); host.remove(); });
-
-  it("la miniatura que termina de generarse de nuevo conserva la anterior debajo mientras carga la nueva", () => {
-    const lamina = construirEstructura([{ id: "l1", tipo: "p_slide_1_grafico", payload: { titulo: "Edad" } }]).laminas[0]!;
-    const pintar = (src: string) => act(() => root.render(createElement(ContenidoMiniatura, { vista: "imagen", src, slide: undefined, lamina })));
-    pintar("a.png");
-    expect(host.querySelectorAll("img")).toHaveLength(1);
-    pintar("b.png");
-    expect([...host.querySelectorAll("img")].map((i) => i.getAttribute("data-capa"))).toEqual(["espera", "anterior"]);
-  });
-
   it("el visor dibuja la lámina con ImagenConFundido, con la lámina y su parte como clave", () => {
     const visor = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "VisorLamina.tsx"), "utf8");
     expect(visor).toMatch(/<ImagenConFundido\s+src=\{src\}\s+clave=\{`\$\{lamina\.id\}:\$\{parteActiva\}`\}/);

@@ -1,0 +1,10 @@
+/* «Lista | Mosaico» (SelectorVistaEstructura.tsx): el segmentado del módulo con un ícono antes del rótulo. */
+.pulso-f6-vista-op {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+}
+
+.pulso-f6-vista-op > svg {
+  flex: none;
+}
