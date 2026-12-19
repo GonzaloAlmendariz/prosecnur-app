@@ -23,6 +23,7 @@ catálogo normal se vuelve a renderizar para confirmar que no cambia donde no de
 | C | Afirmaciones de cuatro líneas en la divergente se montan sobre la siguiente | divergentes | `lamina_divergentes_area.R` | Hecho: la columna se ensancha y, si no basta, el cuerpo baja hasta 9.5 pt |
 | C2 | En el resumen divergente, la leyenda de rótulos largos pisa la de "Sin información" | divergente estilo resumen | `lamina_divergentes_resumen_filas.R` | Hecho: el cuerpo de la leyenda baja hasta 9 pt |
 | D | Boxplot y media con rango caen al gráfico de imagen con rótulos largos; ahí los rótulos del eje se pisan y salen por el borde izquierdo | boxplot, media y rango | `lamina_rotulos_numericos.R`, `graficador_rotulos_eje_cat.R` | Hecho: la columna nativa se ensancha hasta 3.4 in y el respaldo parte los rótulos |
+| B2 | Con seis públicos y la barra apretada al tope, la cifra chica que va fuera de su segmento ("5 %") roza la barra de arriba | multiapiladas por público, 6 públicos | `lamina_escala_tope.R` | Pendiente: conservar su aire devuelve la última barra bajo la leyenda (B); hace falta otra ubicación para la cifra chica, decisión de diseño |
 | E | Serie temporal: la leyenda de nombres largos sale por los dos bordes de la lámina | serie del recetario | `graficador_serie_leyenda.R` | Hecho: la leyenda se reparte en filas |
 | E2 | Serie temporal: las cifras de series que empiezan o terminan cerca se enciman ("79 %" sobre "72 %"); con la leyenda en dos filas el gráfico es más bajo y se nota más | serie del recetario | `graficador_serie_recetario.R` (`.serie_recetario_ubicar`) | Pendiente |
 | I0 | Título de tres líneas sin subtítulo: el título del eje del boxplot, de la media con rango y de los cuadrantes, y la pregunta del filtro por subpregunta, se montan sobre la tercera línea | boxplot, media, cuadrantes, filtro por subpregunta | `lamina_titulo_alto.R` (`.lam_cabecera_desplazo`) | Hecho |
@@ -36,6 +37,41 @@ catálogo normal se vuelve a renderizar para confirmar que no cambia donde no de
 | K | Nube de palabras: palabras encimadas, también con los datos normales | nube | `graficador_nube_palabras.R` | Pendiente |
 | L1 | Línea por nivel: rótulos del eje x encimados y texto duplicado | líneas por nivel | `lamina_lineas_nivel.R` | Pendiente |
 | L2 | Partición de una escala en "(cont.)": cada parte reparte tres barras en toda la altura y queda con mucho aire | escalas partidas | `lamina_escala.R` (estirar hasta el doble) | Pendiente |
+
+## Gate permanente
+
+`api/tests/testthat/test-graficos-geometria-extrema.R` renderiza este mismo catálogo con datos al extremo
+(`helper-catalogo-extremo.R`) en cada corrida del CI y lee cada lámina del .pptx con `.lam_verificar_geometria()`
+(`api/R/lamina_geometria_verificar.R`). El verificador mide la tinta de cada texto (las líneas que de verdad compone,
+no el cuadro) y marca cuatro reglas: `fuera` (forma o texto fuera de la lámina), `texto_sobre_texto`,
+`texto_sobre_forma` (un texto a medias sobre una barra o un filete) y `texto_duplicado`. Los pendientes de esta tabla
+que el verificador detecta están declarados en el test con su código (G, H, B2, F1, E2, F3, K, I, L1). Un choque
+nuevo pone el test en rojo, y un pendiente que deja de chocar también, para que se quite de la lista y se marque hecho
+aquí. Lo que pasa dentro de una imagen (gráficos de respaldo sin rvg) no se ve en el XML: F2, L2, P1 a P10 y parte de G
+siguen requiriendo mirar el render.
+
+## Lecciones
+
+Los defectos de esta auditoría tienen cinco causas comunes. Cada una quedó como regla del motor (también en la skill
+`entregables-oficina`) y el gate de arriba es el que la hace cumplir.
+
+1. **Posiciones fijas en lugar de medidas.** Las piezas se ubicaban desde constantes de la plantilla (inicio de la
+   zona de datos, ancho fijo de la columna de rótulos, una fila de leyenda, grilla de cuatro por ocho) que suponen que
+   el título, la leyenda o la paleta miden lo de siempre (A, A3, I0, I, D, E, J). Regla: cada pieza se ubica desde el
+   borde medido de su vecina (`prosecnur.lam_titulo_fondo`, tope de la leyenda), nunca desde una constante.
+2. **Cuenta gruesa de líneas.** Dividir el ancho total del texto por el ancho útil da una línea menos que el corte por
+   palabras (rótulos de la media con rango en tres líneas). Regla: se cuenta con `.lam_lineas_tinta` y
+   `.lam_partir_tinta`, la misma cuenta que usa el verificador.
+3. **Sin escalera cuando no cabe.** Cuerpos y anchos fijos hacían que un texto largo se montara sobre el siguiente (C,
+   C2, D). Regla: cada texto declara su escalera (ancho, cuerpo hasta su piso, partir la lámina) y avisa al tocar el piso.
+4. **Ajustes que se pisan entre sí.** La recomposición por familia de grosor corría sin las opciones de su lámina (A2) y
+   repetía el dibujo de la última parte; el grosor se anotaba antes de apretar el bloque (revisión del PR); conservar el
+   aire de la cifra chica devolvía la barra bajo la leyenda (B2). Regla: lo que se anota o se recompone al cierre del
+   mazo usa los valores finales y captura su contexto (`.lam_gf_con_contexto`), y un ajuste nuevo se prueba contra los
+   mínimos de los anteriores en el mismo mazo extremo.
+5. **Verificación con datos amables.** El catálogo tiene rótulos cortos y tres públicos, y las pruebas miraban la
+   estructura del PPT: todo salía en verde. Regla: gate de geometría sobre el PPT escrito con datos al extremo en el CI,
+   y todo tipo de lámina nuevo entra al catálogo del recetario para quedar bajo ese gate.
 
 ## Hallazgos de concepto (para la propuesta de revamp)
 
