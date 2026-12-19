@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CargaDeBloque } from "../modelo/contratoVista";
 import { Escala } from "./Escala";
 import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
-import { conTopTwoBox, conTopTwoBoxComparado, topTwoBox, topTwoBoxDelGrupo, topTwoBoxDePartida } from "./topTwoBox";
+import { formatoPorcentaje } from "../modelo/formato";
+import { conTopTwoBox, conTopTwoBoxComparado, nombreDeLaColumna, porcentajeEntero, topTwoBox, topTwoBoxDelGrupo, topTwoBoxDePartida } from "./topTwoBox";
 
 const ACUERDO: [string, string, number][] = [
   ["1", "Totalmente en desacuerdo", 0.05],
@@ -25,15 +26,30 @@ describe("Top Two Box", () => {
     const mujer = total.map((c, i) => ({ ...c, segmento_codigo: "1", valor: [0.1, 0.1, 0.2, 0.3, 0.3, 0][i] ?? 0 }));
     const celdas = [...total, ...mujer];
     expect(topTwoBoxDelGrupo(celdas, "1")).toBeCloseTo(0.6, 6);
-    expect(topTwoBoxDelGrupo(celdas, null)).toBeCloseTo(0.655, 6);
+    expect(topTwoBoxDelGrupo(celdas, null)).toBeCloseTo(0.66, 6);
     const original = bloqueDePrueba("escala", { variables: ["P1"] });
     expect(conTopTwoBoxComparado(original, total, new Set(), false)).toBe(true);
     expect(conTopTwoBoxComparado(original, total, new Set(), true)).toBe(false);
     expect(conTopTwoBoxComparado(bloqueDePrueba("escala", { variables: ["P1"] }, { top_two_box: false }), total, new Set(), false)).toBe(false);
   });
 
-  it("suma las dos opciones de código más alto, sin contar No sabe", () => {
-    expect(topTwoBox(acuerdo().celdas)).toBeCloseTo(0.655, 6);
+  it("suma las dos opciones de código más alto, sin contar No sabe, con los porcentajes que se rotulan (R3)", () => {
+    // 40 % + 25.5 %: la barra rotula 40 % y 26 %, y la columna dice 66 %, como el PPT; la suma exacta diría 65.5.
+    expect(topTwoBox(acuerdo().celdas)).toBeCloseTo(0.66, 6);
+  });
+
+  it("34.5 % y 34.5 % suman 70 %, aunque la suma exacta redondee a 69 %", () => {
+    const r = resultadoDePrueba("frecuencia", 1000, [["1", "Totalmente en desacuerdo", 0.155, 155, "publicable"], ["2", "En desacuerdo", 0.155, 155, "publicable"], ["3", "De acuerdo", 0.345, 345, "publicable"], ["4", "Totalmente de acuerdo", 0.345, 345, "publicable"]]);
+    expect(topTwoBox(r.celdas)).toBeCloseTo(0.7, 6);
+    expect(porcentajeEntero(0.345)).toBe(35);
+    expect(formatoPorcentaje(0.345, 0)).toBe(formatoPorcentaje(0.35, 0));
+  });
+
+  it("en una escala de tres opciones la columna es el Top Box: la más alta sola (D6)", () => {
+    const r = resultadoDePrueba("frecuencia", 100, [["1", "En desacuerdo", 0.2, 20, "publicable"], ["2", "Ni de acuerdo ni en desacuerdo", 0.3, 30, "publicable"], ["3", "De acuerdo", 0.45, 45, "publicable"], ["99", "No sabe", 0.05, 5, "publicable"]]);
+    expect(topTwoBox(r.celdas)).toBeCloseTo(0.45, 6);
+    expect(nombreDeLaColumna(r.celdas)).toBe("Top Box");
+    expect(nombreDeLaColumna(acuerdo().celdas)).toBe("Top Two Box");
   });
 
   it("sin cifra en una de las dos, la fila no tiene Top Two Box", () => {
