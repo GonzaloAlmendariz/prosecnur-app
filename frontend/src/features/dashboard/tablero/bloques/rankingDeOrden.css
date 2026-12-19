@@ -164,6 +164,17 @@
   color: var(--tb-texto-suave);
   font-variant-numeric: tabular-nums;
 }
+/* El encabezado mide su propio ancho: con muchos lugares, primero se va la terminación ("1.er" queda "1") y, si aún no
+   caben, los lugares pares (los rótulos se pisaban en el eje y se partían letra por letra en el mapa). */
+.tb-orden-ejes:is(.is-eje, .is-celdas):not(.is-puestos) { container-type: inline-size; }
+@container (width < 30em) {
+  .tb-orden-ejes[data-lugares="largo"] .tb-orden-sufijo { display: none; }
+}
+@container (width < 17em) {
+  .tb-orden-ejes[data-lugares="largo"] > [data-menor] { visibility: hidden; }
+  /* El número de dos cifras desborda centrado sobre la celda vecina, que quedó sin rótulo. */
+  .tb-orden-ejes.is-celdas[data-lugares="largo"] > span { display: flex; justify-content: center; white-space: nowrap; overflow-wrap: normal; }
+}
 .tb-orden-ejes.is-eje > span { position: absolute; bottom: 0; left: calc(10px + (100% - 20px) * var(--x)); transform: translateX(-50%); white-space: nowrap; }
 .tb-orden-ejes.is-celdas,
 .tb-orden-celdas { display: grid; grid-template-columns: repeat(var(--m), minmax(0, 1fr)); column-gap: 4px; }

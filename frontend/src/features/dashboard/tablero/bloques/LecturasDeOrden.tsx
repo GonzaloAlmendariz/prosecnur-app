@@ -65,16 +65,34 @@ type CabeceraProps = {
   realzadas: number;
 };
 
+/**
+ * Un lugar del encabezado: el número y su terminación ("1" y ".er") por separado, para que un encabezado angosto con
+ * muchos lugares deje solo el número (`rankingDeOrden.css`, consulta del contenedor) en vez de partirlo letra por letra.
+ */
+function MarcaDeLugar({ n }: { n: number }) {
+  return (
+    <>
+      {n}
+      <span className="tb-orden-sufijo">{lugarOrdinal(n).slice(String(n).length)}</span>
+    </>
+  );
+}
+
+/** Con muchos lugares y poco ancho quedan los impares, el primero y el último: los pares son los que se callan. */
+function esMenor(n: number, lugares: number): boolean {
+  return lugares >= 8 && n % 2 === 0 && n !== lugares;
+}
+
 /** Fila de encabezados alineada con las filas: los lugares del eje, las columnas del mapa o los puestos de los pares. */
 export function CabeceraDeLectura({ lectura, r, lugares, rotulo, realzadas }: CabeceraProps) {
   const opciones = r.orden?.opciones ?? [];
   let marcas: JSX.Element;
   if (lectura === "eje") {
     marcas = (
-      <span className="tb-orden-ejes is-eje">
+      <span className="tb-orden-ejes is-eje" data-lugares={lugares >= 8 ? "largo" : undefined}>
         {Array.from({ length: lugares }, (_, i) => (
-          <span key={i} style={{ "--x": enEje(i + 1, lugares) } as CSSProperties}>
-            {lugarOrdinal(i + 1)}
+          <span key={i} style={{ "--x": enEje(i + 1, lugares) } as CSSProperties} data-menor={esMenor(i + 1, lugares) ? "si" : undefined}>
+            <MarcaDeLugar n={i + 1} />
           </span>
         ))}
       </span>
@@ -82,10 +100,14 @@ export function CabeceraDeLectura({ lectura, r, lugares, rotulo, realzadas }: Ca
   } else if (lectura === "mapa") {
     const celdas = opciones[0] ? celdasDeOpcion(r, opciones[0].codigo) : [];
     marcas = (
-      <span className="tb-orden-ejes is-celdas" style={{ "--m": celdas.length } as CSSProperties}>
+      <span className="tb-orden-ejes is-celdas" data-lugares={lugares >= 8 ? "largo" : undefined} style={{ "--m": celdas.length } as CSSProperties}>
         {celdas.map((c) => (
-          <span key={c.segmento_codigo ?? "x"} title={c.segmento_etiqueta ?? undefined}>
-            {c.segmento_codigo === SIN_UBICAR ? (c.segmento_etiqueta ?? "") : lugarOrdinal(Number(c.segmento_codigo))}
+          <span
+            key={c.segmento_codigo ?? "x"}
+            title={c.segmento_etiqueta ?? undefined}
+            data-menor={c.segmento_codigo !== SIN_UBICAR && esMenor(Number(c.segmento_codigo), lugares) ? "si" : undefined}
+          >
+            {c.segmento_codigo === SIN_UBICAR ? (c.segmento_etiqueta ?? "") : <MarcaDeLugar n={Number(c.segmento_codigo)} />}
           </span>
         ))}
       </span>
