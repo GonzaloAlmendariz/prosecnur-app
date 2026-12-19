@@ -86,7 +86,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   const { baseActiva } = useVariables();
   const inventario = ui.inventario.estado === "listo" ? ui.inventario.publicos : [];
   const preguntaActual = useMemo(() => {
-    const arg = argDePregunta(metaActual);
+    const arg = argDePregunta(metaActual, actual?.args);
     const v = arg && actual ? (actual.args ?? {})[arg.nombre] : undefined;
     const ref = Array.isArray(v) ? v[0] : v;
     return typeof ref === "string" && ref ? ref : null;

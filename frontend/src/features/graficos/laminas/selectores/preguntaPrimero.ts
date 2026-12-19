@@ -80,11 +80,22 @@ export function faltaParaPregunta(graficador: string, tipo: TipoDePregunta | nul
 
 const VAR_UNA = new Set(["variable", "variable_opt"]);
 
-/** El argumento donde el graficador lee la pregunta: `var` si la pide sola, `vars` si pide una lista. */
-export function argDePregunta(meta: Pick<GraficadorMetadata, "args"> | null | undefined): { nombre: string; lista: boolean } | null {
+// Modos de las multiapiladas que leen la pregunta suelta en `var` (una pregunta por público) e ignoran `vars`.
+const MODOS_DE_UNA = new Set(["cruce"]);
+
+/**
+ * El argumento donde el graficador lee la pregunta: `var` si la pide sola, `vars` si pide una lista. Con los args del
+ * gráfico, manda su modo: las multiapiladas en modo "cruce" leen `var`.
+ */
+export function argDePregunta(
+  meta: Pick<GraficadorMetadata, "args"> | null | undefined,
+  valores?: Record<string, unknown> | null,
+): { nombre: string; lista: boolean } | null {
   const args: readonly ArgMetadata[] = meta?.args ?? [];
   const una = args.find((a) => a.name === "var" && VAR_UNA.has(String(a.tipo_input)));
   const lista = args.find((a) => a.name === "vars" && String(a.tipo_input) === "variables_list");
+  const modo = valores?.modo;
+  if (lista && una && typeof modo === "string" && MODOS_DE_UNA.has(modo)) return { nombre: "var", lista: false };
   // Las multiapiladas declaran las dos: la lista manda (su `var` es el modo de una pregunta por público).
   if (lista && (!una || una.tipo_input === "variable_opt")) return { nombre: "vars", lista: true };
   if (una) return { nombre: "var", lista: false };
@@ -93,7 +104,7 @@ export function argDePregunta(meta: Pick<GraficadorMetadata, "args"> | null | un
 
 /** El gráfico con la pregunta puesta donde la lee su graficador; si no la lee de un arg conocido, sin cambios. */
 export function conPregunta(grafico: GraficadorRef, meta: Pick<GraficadorMetadata, "args"> | null | undefined, ref: string): GraficadorRef {
-  const arg = argDePregunta(meta);
+  const arg = argDePregunta(meta, grafico.args);
   if (!arg || !ref) return grafico;
   const previo = (grafico.args ?? {})[arg.nombre];
   // Una lista que ya trae la pregunta se conserva entera: cambiar de forma no deja caer las demás preguntas.
