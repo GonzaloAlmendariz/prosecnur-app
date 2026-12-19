@@ -5,12 +5,12 @@
  * de cada paso.
  *
  * Dirección (ADR 0151 §9 y contrato de escenas, sección 5): `pestana` es el id del
- * recorrido (`nuevo` abre los recorridos listos), `foco` el de la escena elegida y
+ * recorrido (`nuevo` abre el creador de recorridos), `foco` el de la escena elegida y
  * `?panel=presentar` la presentación desde la escena de `foco`. `panel=maquetas` se retiró:
  * un enlace guardado con él abre la sección y la dirección se reescribe sin el panel. Cada
  * combinación se escribe en una sola navegación para que dos escrituras no se pisen.
  *
- * Sin recorridos, la sección abre los recorridos listos. Las escenas se arman con la vista
+ * Sin recorridos, la sección abre el creador. Las escenas se arman con la vista
  * de armado (`EditorRecorrido`) y las operaciones de `modelo/operacionesDeEscenas.ts`, con el
  * historial del tablero.
  */
@@ -49,9 +49,9 @@ import { useDeshacerConTeclado } from "./deshacerConTeclado";
 import { focoRetirado, sinPanelRetirado } from "./direccionDeRecorridos";
 import { ProveedorDeRecorridos, type ContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EditorRecorrido } from "./EditorRecorrido";
-import { datosDeLaFuente, recorridosListos, tituloCortoDelBloque, type RecorridoListo } from "./laminasDePartida";
+import { datosDeLaFuente, laminaDePartida, tituloCortoDelBloque } from "./laminasDePartida";
 import { PestanasDeRecorridos } from "./PestanasDeRecorridos";
-import { RecorridosListos, type FormatoNuevo } from "./RecorridosListos";
+import { CreadorDeRecorrido, type FormatoNuevo } from "./CreadorDeRecorrido";
 import { olvidarFicha, useFichaDelEstudio } from "./useFichaDelEstudio";
 import { useRevisionDeRecorridos } from "./useRevisionDeRecorridos";
 import { olvidarVuelta, tomarVuelta } from "./vueltaDeLaPresentacion";
@@ -200,7 +200,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     return { tablero: documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision, variables, rotulos, activa: bases.activa };
   }, [documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision, variables, rotulos, bases.activa]);
 
-  const listos = useMemo(() => (documento && enListos ? recorridosListos(documento, datos) : []), [documento, enListos, datos]);
+  const portadaNueva = useMemo(() => (documento && enListos ? laminaDePartida(documento, "portada", datos) : null), [documento, enListos, datos]);
 
   // Al abrir la lectura (y al volver de presentar), el texto baja a la escena de la dirección (`foco`), como en el
   // tablero publicado (`visor-tablero/RecorridoDelVisor.tsx`). Una vez por apertura, con las escenas ya dibujadas; en un
@@ -236,8 +236,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     );
   }
 
-  const crear = (listo: RecorridoListo | undefined, formato: FormatoNuevo) => {
-    const id = nuevoRecorrido(datos, listo, formato, cliente);
+  const crear = (formato: FormatoNuevo) => {
+    const id = nuevoRecorrido(datos, formato, cliente);
     if (id) ir({ pestana: id, foco: null }, false);
   };
 
@@ -279,10 +279,9 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     );
   } else if (enListos || !recorrido || !paso) {
     cuerpo = (
-      <RecorridosListos
-        listos={listos}
-        alElegir={(l, formato) => crear(l, formato)}
-        alBlanco={(formato) => crear(undefined, formato)}
+      <CreadorDeRecorrido
+        portada={portadaNueva ?? laminaDePartida(documento, "portada", datos)}
+        alCrear={crear}
         creados={documento.recorridos}
         alEditar={(id) => ir({ pestana: id, foco: null })}
         alVolver={documento.recorridos.length ? () => ir({ pestana: documento.recorridos[0].id, foco: null }) : undefined}

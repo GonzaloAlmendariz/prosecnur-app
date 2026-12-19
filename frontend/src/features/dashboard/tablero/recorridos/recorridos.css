@@ -380,7 +380,7 @@
   pointer-events: none;
 }
 
-/* Creador de recorridos (`RecorridosListos.tsx`): opciones a la izquierda, vista previa a la derecha. En un contenedor
+/* Creador de recorridos (`CreadorDeRecorrido.tsx`): opciones a la izquierda, vista previa a la derecha. En un contenedor
    angosto la vista previa baja debajo de las opciones. */
 .tablero-rec-listos {
   container-type: inline-size;

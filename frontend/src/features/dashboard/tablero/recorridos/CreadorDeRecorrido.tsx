@@ -1,9 +1,9 @@
 /**
- * Nuevo recorrido: un creador en dos columnas. A la izquierda se elige el contenido (un recorrido listo de los que el
- * tablero permite armar, uno en blanco o uno ya creado para editarlo), la forma y, en "Más opciones", el estilo y la
- * paleta. A la derecha, la vista previa de lo que se va a crear: la portada en grande en la forma, el estilo y la paleta
- * elegidos, y todas sus escenas numeradas con su titular. Nada se crea hasta "Crear recorrido"; un recorrido ya creado
- * se abre con "Editar el recorrido".
+ * Nuevo recorrido: un creador en dos columnas. A la izquierda, el nombre del recorrido nuevo (o uno ya creado para
+ * editarlo), la forma de la portada y, en "Más opciones", el estilo y la paleta. A la derecha, la vista previa de la
+ * portada con lo elegido. El recorrido nace en blanco, solo con su portada: las escenas las arma el analista
+ * (decisión R1 del 19-12, sin recorridos listos con nombre). Nada se crea hasta "Crear recorrido"; uno ya creado se
+ * abre con "Editar el recorrido".
  *
  * Grupos de radios nativos (Tab entra al elegido y las flechas cambian). La vista previa cambia con un fundido corto
  * (`conTransicion`), sin él con movimiento reducido.
@@ -13,63 +13,60 @@ import { useId, useState } from "react";
 
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { ChevronLeft, ChevronRight, FilePlus2, Layers, Lightbulb, ListChecks, MapPin, Pencil, Plus, Presentation, type LucideIcon } from "../../../../vendor/lucide-react";
+import { PulsoInput } from "../../../../components/PulsoInput";
+import { ChevronLeft, ChevronRight, FilePlus2, Pencil, Plus, type LucideIcon } from "../../../../vendor/lucide-react";
 import { FORMA_DE_PARTIDA, NOMBRES_DE_FORMA, formaDe, type FormaRecorrido } from "../modelo/formasDeRecorrido";
 import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
-import { PATRON_DE_PARTIDA } from "../modelo/operacionesDeRecorridos";
+import { nombreDeRecorridoNuevo, PATRON_DE_PARTIDA } from "../modelo/operacionesDeRecorridos";
 import { NOMBRES_DE_PALETA, paletaDe } from "../modelo/paletasDeRecorrido";
-import { PALETA_DE_PARTIDA, type EstiloRecorrido, type PaletaRecorrido, type Recorrido } from "../modelo/tipos";
+import { PALETA_DE_PARTIDA, type EstiloRecorrido, type PaletaRecorrido, type Paso, type Recorrido } from "../modelo/tipos";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { AparienciaDePartida, FormaDePartida } from "./FormatoDePartida";
-import type { ClaveDeListo, RecorridoListo } from "./laminasDePartida";
 import { LaminaConCifras } from "./LaminaConCifras";
 import { conTransicion } from "./previaDelFormato";
 import { conTextoDelPaso, resumenDelRecorrido } from "./resumenDelRecorrido";
 
-const ICONOS: Record<ClaveDeListo, LucideIcon> = { resumen: Presentation, secciones: Layers, territorio: MapPin, hallazgos: Lightbulb, contexto: ListChecks };
+/** Lo que el recorrido nuevo toma del creador además de su portada: el nombre y la apariencia. */
+export type FormatoNuevo = { nombre: string; forma: FormaRecorrido; estilo: EstiloRecorrido; paleta: PaletaRecorrido };
 
-/** Lo que el recorrido nuevo toma del creador además de sus escenas. */
-export type FormatoNuevo = { forma: FormaRecorrido; estilo: EstiloRecorrido; paleta: PaletaRecorrido };
+/** Lo elegido: el recorrido nuevo, en blanco, o uno ya creado. */
+export type Contenido = { tipo: "blanco" } | { tipo: "creado"; id: string };
 
-/** Lo elegido como contenido: un listo, el recorrido en blanco o uno ya creado. */
-export type Contenido = { tipo: "listo"; clave: ClaveDeListo } | { tipo: "blanco" } | { tipo: "creado"; id: string };
-
-function comoRecorrido(listo: RecorridoListo, formato: FormatoNuevo): Recorrido {
-  return { id: `listo-${listo.clave}`, nombre: listo.nombre, forma: formato.forma, estilo: formato.estilo, paleta: formato.paleta, patron: PATRON_DE_PARTIDA, publicar: true, graficos: [], pasos: listo.pasos };
+function comoRecorrido(nombre: string, portada: Paso, formato: Omit<FormatoNuevo, "nombre">): Recorrido {
+  return { id: "nuevo", nombre, forma: formato.forma, estilo: formato.estilo, paleta: formato.paleta, patron: PATRON_DE_PARTIDA, publicar: true, graficos: [], pasos: [portada] };
 }
 
-const claveDe = (c: Contenido): string => (c.tipo === "listo" ? `listo:${c.clave}` : c.tipo === "creado" ? `creado:${c.id}` : "blanco");
+const claveDe = (c: Contenido): string => (c.tipo === "creado" ? `creado:${c.id}` : "blanco");
 
 const resumenDe = (r: Recorrido): string => resumenDelRecorrido(r.pasos.map(conTextoDelPaso));
 
-export type RecorridosListosProps = {
-  listos: readonly RecorridoListo[];
+export type CreadorDeRecorridoProps = {
+  /** La portada con la que nace el recorrido nuevo; la vista previa la dibuja con lo elegido. */
+  portada: Paso;
   /** Los recorridos que el tablero ya tiene: se pueden elegir para editarlos. */
   creados?: readonly Recorrido[];
-  alElegir: (listo: RecorridoListo, formato: FormatoNuevo) => void;
-  alBlanco: (formato: FormatoNuevo) => void;
+  alCrear: (formato: FormatoNuevo) => void;
   alEditar?: (id: string) => void;
   /** Con recorridos ya creados: vuelve al último abierto. */
   alVolver?: () => void;
 };
 
-export function RecorridosListos({ listos, creados = [], alElegir, alBlanco, alEditar, alVolver }: RecorridosListosProps) {
+export function CreadorDeRecorrido({ portada, creados = [], alCrear, alEditar, alVolver }: CreadorDeRecorridoProps) {
   const c = useContextoDeRecorridos();
   const nombre = useId();
-  const [formato, setFormato] = useState<FormatoNuevo>({ forma: FORMA_DE_PARTIDA, estilo: "editorial", paleta: PALETA_DE_PARTIDA });
-  const [contenido, setContenido] = useState<Contenido>(listos[0] ? { tipo: "listo", clave: listos[0].clave } : { tipo: "blanco" });
+  const sugerido = nombreDeRecorridoNuevo({ recorridos: [...creados] });
+  const [formato, setFormato] = useState<Omit<FormatoNuevo, "nombre">>({ forma: FORMA_DE_PARTIDA, estilo: "editorial", paleta: PALETA_DE_PARTIDA });
+  const [escrito, setEscrito] = useState("");
+  const [contenido, setContenido] = useState<Contenido>({ tipo: "blanco" });
   const [masOpciones, setMasOpciones] = useState(false);
   const cambiar = <T,>(poner: (x: T) => void) => (x: T) => conTransicion(() => poner(x), c.movimientoReducido);
 
-  const listo = contenido.tipo === "listo" ? listos.find((l) => l.clave === contenido.clave) : undefined;
   const creado = contenido.tipo === "creado" ? creados.find((r) => r.id === contenido.id) : undefined;
-  // En blanco nace con una portada: la vista previa dibuja la del primer listo.
-  const base = listo ?? listos[0];
-  const muestra: Recorrido | null = creado ?? (base ? comoRecorrido(contenido.tipo === "blanco" ? { ...base, pasos: base.pasos.slice(0, 1) } : base, formato) : null);
+  const nombreNuevo = escrito.trim() || sugerido;
+  const muestra: Recorrido = creado ?? comoRecorrido(nombreNuevo, portada, formato);
   const crear = () => {
     if (contenido.tipo === "creado") return alEditar?.(contenido.id);
-    if (listo) return alElegir(listo, formato);
-    return alBlanco(formato);
+    return alCrear({ ...formato, nombre: nombreNuevo });
   };
   const resumenDeApariencia = `${NOMBRES_DE_ESTILO[formato.estilo]}, paleta ${NOMBRES_DE_PALETA[formato.paleta]}`;
 
@@ -94,25 +91,10 @@ export function RecorridosListos({ listos, creados = [], alElegir, alBlanco, alE
               <span className="tablero-rec-creador-num" aria-hidden="true">
                 1
               </span>
-              Contenido
+              Recorrido
             </legend>
             <div className="tablero-rec-contenidos">
-              {listos.map((l) => {
-                const Icono = ICONOS[l.clave];
-                return (
-                  <OpcionDeContenido
-                    key={l.clave}
-                    nombre={nombre}
-                    contenido={{ tipo: "listo", clave: l.clave }}
-                    elegido={contenido}
-                    icono={Icono}
-                    titulo={l.nombre}
-                    detalle={resumenDelRecorrido(l.pasos.map(conTextoDelPaso))}
-                    alElegir={cambiar(setContenido)}
-                  />
-                );
-              })}
-              <OpcionDeContenido nombre={nombre} contenido={{ tipo: "blanco" }} elegido={contenido} icono={FilePlus2} titulo="Recorrido en blanco" detalle="Empieza con una portada" alElegir={cambiar(setContenido)} />
+              <OpcionDeContenido nombre={nombre} contenido={{ tipo: "blanco" }} elegido={contenido} icono={FilePlus2} titulo="Recorrido nuevo" detalle="Empieza en blanco, con su portada" alElegir={cambiar(setContenido)} />
             </div>
             {creados.length && alEditar ? (
               <>
@@ -137,11 +119,30 @@ export function RecorridosListos({ listos, creados = [], alElegir, alBlanco, alE
             ) : null}
           </fieldset>
 
-          {creado || !muestra ? null : (
+          {creado ? null : (
             <div className="tablero-rec-creador-paso">
               <p className="tablero-rec-creador-tit" aria-hidden="true">
                 <span className="tablero-rec-creador-num">2</span>
-                Forma
+                Nombre
+              </p>
+              <PulsoInput
+                aria-label="Nombre del recorrido"
+                value={escrito}
+                maxLength={120}
+                placeholder={sugerido}
+                onChange={(e) => setEscrito(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") crear();
+                }}
+              />
+            </div>
+          )}
+
+          {creado ? null : (
+            <div className="tablero-rec-creador-paso">
+              <p className="tablero-rec-creador-tit" aria-hidden="true">
+                <span className="tablero-rec-creador-num">3</span>
+                Forma de la portada
               </p>
               <FormaDePartida muestra={muestra} formato={formato} alCambiar={cambiar(setFormato)} />
               <button type="button" className="tablero-rec-creador-mas" aria-expanded={masOpciones} onClick={() => setMasOpciones((x) => !x)}>
@@ -161,7 +162,7 @@ export function RecorridosListos({ listos, creados = [], alElegir, alBlanco, alE
           </div>
         </div>
 
-        {muestra ? <VistaDelCreador recorrido={muestra} creado={!!creado} /> : null}
+        <VistaDelCreador recorrido={muestra} creado={!!creado} />
       </div>
     </Panel>
   );
@@ -190,7 +191,7 @@ function OpcionDeContenido(p: {
   );
 }
 
-/** La vista previa del creador: la portada en grande y todas las escenas que se van a crear (o que ya tiene). */
+/** La vista previa del creador: la portada en grande y, en uno ya creado, todas sus escenas. */
 function VistaDelCreador({ recorrido, creado }: { recorrido: Recorrido; creado: boolean }) {
   const portada = recorrido.pasos[0];
   return (
@@ -208,6 +209,7 @@ function VistaDelCreador({ recorrido, creado }: { recorrido: Recorrido; creado: 
           <LaminaConCifras recorrido={recorrido} paso={portada} indice={0} modo="mini" />
         </div>
       ) : null}
+      {creado ? (
       <ol className="tablero-rec-creador-escenas" data-qa-geometry-group="tablero/recorridos-listos/escenas" data-qa-geometry-contract="equal">
         {recorrido.pasos.map((p, i) => (
           <li key={p.id} className="tablero-rec-creador-escena" data-qa-geometry-member>
@@ -220,6 +222,7 @@ function VistaDelCreador({ recorrido, creado }: { recorrido: Recorrido; creado: 
           </li>
         ))}
       </ol>
+      ) : null}
     </section>
   );
 }
