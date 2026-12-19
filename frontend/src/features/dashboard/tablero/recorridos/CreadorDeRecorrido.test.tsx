@@ -49,7 +49,7 @@ function montar(props: { creados?: boolean } = {}) {
 const crearBoton = () => [...host.querySelectorAll<HTMLButtonElement>(".tablero-rec-creador-accion button")][0];
 const vista = (atributo: string) => new Set([...host.querySelectorAll(`.tablero-rec-creador-vista [${atributo}]`)].map((x) => x.getAttribute(atributo)));
 const radio = (valor: string) => host.querySelector<HTMLInputElement>(`.tablero-rec-creador input[value="${valor}"]`);
-const campoNombre = () => host.querySelector<HTMLInputElement>('input[aria-label="Nombre del recorrido"]');
+const campoNombre = () => host.querySelector<HTMLInputElement>("#tablero-rec-creador-nombre");
 
 function escribir(input: HTMLInputElement, texto: string) {
   const poner = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -62,10 +62,9 @@ function escribir(input: HTMLInputElement, texto: string) {
 describe("creador de recorridos", () => {
   it("no ofrece recorridos listos: el nuevo nace en blanco, con el nombre y la forma elegidos", () => {
     const { alCrear } = montar();
-    // Solo el recorrido nuevo: ni Resumen ejecutivo ni Hallazgos clave.
-    expect([...host.querySelectorAll(".tablero-rec-contenido-nombre")].map((x) => x.textContent)).toEqual(["Recorrido nuevo"]);
+    // Ni Resumen ejecutivo ni Hallazgos clave: nada que elegir como contenido.
+    expect(host.querySelectorAll(".tablero-rec-contenido")).toHaveLength(0);
     expect(host.textContent).not.toMatch(/Resumen ejecutivo|Hallazgos clave|Informe al cliente/);
-    expect(radio("blanco")?.checked).toBe(true);
     expect(radio("clasica")?.checked).toBe(true);
     expect(campoNombre()?.placeholder).toBe("Recorrido 1");
     act(() => radio("revista")?.click());
@@ -84,15 +83,12 @@ describe("creador de recorridos", () => {
     expect(alCrear).toHaveBeenCalledWith(expect.objectContaining({ nombre: "Recorrido 2" }));
   });
 
-  it("un recorrido ya creado se elige para editarlo: muestra sus escenas y el botón lo abre", () => {
-    const { alEditar } = montar({ creados: true });
-    act(() => radio(`creado:${RECORRIDO_DEL_ARMADO.id}`)?.click());
-    expect(host.querySelectorAll(".tablero-rec-creador-escena")).toHaveLength(RECORRIDO_DEL_ARMADO.pasos.length);
-    // El nombre y la forma no se eligen para uno ya creado: se cambian en su panel.
-    expect(radio("clasica")).toBeNull();
-    expect(campoNombre()).toBeNull();
-    expect(crearBoton()?.textContent).toBe("Editar el recorrido");
-    act(() => crearBoton()?.click());
+  it("los recorridos ya creados se abren con un clic, debajo de Crear recorrido", () => {
+    const { alEditar, alCrear } = montar({ creados: true });
+    const creado = host.querySelector<HTMLButtonElement>(".tablero-rec-creador-creados button.tablero-rec-contenido");
+    expect(creado?.textContent).toContain(RECORRIDO_DEL_ARMADO.nombre);
+    act(() => creado?.click());
     expect(alEditar).toHaveBeenCalledWith(RECORRIDO_DEL_ARMADO.id);
+    expect(alCrear).not.toHaveBeenCalled();
   });
 });
