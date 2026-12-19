@@ -43,15 +43,12 @@ import { useAtajosVisor } from "./atajosVisor";
 import { cuantasSinTitulo, siguienteSinTitulo, useTituloLienzo } from "./modeloTituloLienzo";
 import { camposTextoDe } from "./ZonasTextoLamina";
 import { composicionDe } from "../iconos/composicion";
-import { BotonArmarDesdeVacio } from "../armarDesde/BotonArmarDesdeVacio";
+import { AccionesInformeVacio } from "./AccionesInformeVacio";
 import { toast } from "../../../components/toasterStore";
 import { SelectorTipoLamina } from "./selectores/SelectorTipoLamina";
 import { SelectorTipoGrafico } from "./selectores/SelectorTipoGrafico";
 import { esPanelSelector, PANEL_TIPO_GRAFICO, PANEL_TIPO_LAMINA } from "./selectores/panelesSelectores";
 import { useSelectoresUi, type ModoSelectorLamina } from "./selectores/selectoresStore";
-import { MazoResumen } from "./mazoResumen/MazoResumen";
-import { useMazoResumenUi } from "./mazoResumen/mazoResumenStore";
-import { PANEL_RESUMEN_EJECUTIVO } from "./mazoResumen/panelResumen";
 import { usePreviewLamina } from "./usePreviewLamina";
 import { faltaEnLamina } from "./faltaLamina";
 import { useRanurasLamina } from "./useRanurasLamina";
@@ -62,7 +59,6 @@ import type { GraficadorRef } from "../../../api/graficos";
 import "./movimiento.css";
 import "./laminasWorkbench.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
-import { PulsoButton } from "../../../components/PulsoButton";
 
 const panelDe = (l: Lateral) => (l === "estructura" ? PANEL_ESTRUCTURA_LAMINAS : PANEL_INSPECTOR_LAMINA);
 
@@ -227,7 +223,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
   // Selectores de tipo (F6.2): abren sobre el lateral (que sigue en la sesión) y cierran en UNA navegación que quita el
   // panel, deja el foco en la lámina o ranura resultante y repone el lateral: dos `navigate` seguidos se pisan.
   // «Revisar emparejado» (ADR 0135 §7) se abre desde el inspector y es el modal mientras está abierto.
-  const panelSelector = esPanelSelector(direccion.panel) || direccion.panel === PANEL_RESUMEN_EJECUTIVO.id || direccion.panel === PANEL_EMPAREJADO.id;
+  const panelSelector = esPanelSelector(direccion.panel) || direccion.panel === PANEL_EMPAREJADO.id;
   const abrirSelectorLamina = useCallback((modo: ModoSelectorLamina) => {
     useSelectoresUi.getState().prepararLamina(modo);
     navigate({ pathname: location.pathname, search: searchConPanel(location.search, PANEL_TIPO_LAMINA) }, { replace: true });
@@ -248,13 +244,6 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
   }, [focoDePosicion, lateralPreferido, location.pathname, location.search, navigate]);
   const cerrarSelectorLamina = useCallback((posicion?: number) => cerrarSelector(PANEL_TIPO_LAMINA, posicion), [cerrarSelector]);
   const cerrarSelectorGrafico = useCallback((posicion?: number, k?: number | null) => cerrarSelector(PANEL_TIPO_GRAFICO, posicion, k), [cerrarSelector]);
-  // «Armar el resumen ejecutivo» (ADR 0135): reemplaza al selector en el slot `panel` y cierra como él.
-  const abrirResumen = useCallback(() => {
-    useMazoResumenUi.getState().preparar();
-    navigate({ pathname: location.pathname, search: searchConPanel(location.search, PANEL_RESUMEN_EJECUTIVO) }, { replace: true });
-  }, [location.pathname, location.search, navigate]);
-  const cerrarResumen = useCallback((posicion?: number) => cerrarSelector(PANEL_RESUMEN_EJECUTIVO, posicion), [cerrarSelector]);
-
   // Una sola navegación: foco de la ranura y, si hace falta, el inspector abierto (dos `navigate` seguidos se pisan).
   const elegirRanura = useCallback((k: number | null) => {
     if (!lamina) return;
@@ -357,24 +346,14 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
             tamano="normal"
             icono={<Presentation size={18} aria-hidden="true" />}
             titulo="El informe todavía no tiene láminas"
-            descripcion="Se empieza con una plantilla o con la primera lámina; aquí se ve cada lámina tal como sale."
-            accion={
-              // R9-14: un solo primario en el vacío, «Armar desde un plan sugerido» (arma el informe entero); insertar a
-              // mano y el resumen ejecutivo son secundarios.
-              <div className="pulso-f6-vacio-acciones">
-                <BotonArmarDesdeVacio />
-                <PulsoButton variant="secondary" onClick={() => abrirSelectorLamina("insertar")}>Insertar la primera lámina</PulsoButton>
-                <PulsoButton variant="secondary" onClick={abrirResumen} data-armar-resumen="">Armar el resumen ejecutivo</PulsoButton>
-              </div>
-            }
+            accion={<AccionesInformeVacio onAgregar={() => abrirSelectorLamina("insertar")} />}
           />
           </div>
         </div>
         {/* R10-3 (C1): dentro del grid, Avisos toma la columna del lateral en vez de superponerse al vacío. */}
         {avisos.abierto && <PanelAvisos panel={avisos} grupos={grupos} estructura={estructura} onIr={irA} coloresPendientes={coloresPendientes} baseImplicita={baseImplicita} />}
       </div>
-      <SelectorTipoLamina slide={null} posicion={null} cerrar={cerrarSelectorLamina} onArmarResumen={abrirResumen} />
-      <MazoResumen posicion={null} cerrar={cerrarResumen} />
+      <SelectorTipoLamina slide={null} posicion={null} cerrar={cerrarSelectorLamina} />
       </div>
     );
   }
@@ -481,8 +460,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
         <button type="button" className="pulso-f6-velo pulso-f6-solo-compacto" aria-label="Cerrar ajustes" tabIndex={-1} onClick={cerrarInspectorConFoco} />
       )}
     </div>
-    <SelectorTipoLamina slide={slide} posicion={lamina.posicion} cerrar={cerrarSelectorLamina} onArmarResumen={abrirResumen} />
-    <MazoResumen posicion={lamina.posicion} cerrar={cerrarResumen} />
+    <SelectorTipoLamina slide={slide} posicion={lamina.posicion} cerrar={cerrarSelectorLamina} />
     <SelectorTipoGrafico slide={slide} posicion={lamina.posicion} ranura={ranura} cerrar={cerrarSelectorGrafico} />
     </div>
   );

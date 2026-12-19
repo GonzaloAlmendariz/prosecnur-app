@@ -3,11 +3,14 @@ import { payloadPorDefecto } from "../../store";
 import { conOpcion, opcionDeLamina, opcionesDe, presetDe, PRESETS_LAMINA, tipoDeOpcion } from "./opcionesLamina";
 import { INTENCIONES } from "./tiposLamina";
 
-const resumir = INTENCIONES.find((i) => i.id === "hallazgos")!;
+const resumir = INTENCIONES.find((i) => i.id === "texto")!;
 
 describe("«Hallazgos por capítulo» como tarjeta propia (H7; ADR 0135)", () => {
-  it("la familia «Hallazgos» ofrece Hallazgos por capítulo, Hallazgos clave, Resumen de diferencias y Cierre con hallazgos", () => {
-    expect(opcionesDe(resumir)).toEqual(["p_slide_hallazgos:resumen", "p_slide_hallazgos", "p_slide_resumen_diferencias", "p_slide_cierre_hallazgos"]);
+  it("Texto ofrece Hallazgos por capítulo delante de Hallazgos clave (G1, 19-12)", () => {
+    const op = opcionesDe(resumir);
+    expect(op[0]).toBe("p_slide_hallazgos:resumen");
+    expect(op).toContain("p_slide_hallazgos");
+    expect(op).not.toContain("p_slide_cierre_hallazgos");
     expect(presetDe("p_slide_hallazgos:resumen")?.nombre).toBe("Hallazgos por capítulo");
     expect(tipoDeOpcion("p_slide_hallazgos:resumen")).toBe("p_slide_hallazgos");
     expect(tipoDeOpcion("p_slide_resumen_diferencias")).toBe("p_slide_resumen_diferencias");
@@ -33,7 +36,7 @@ describe("«Hallazgos por capítulo» como tarjeta propia (H7; ADR 0135)", () =>
 
   it("un tipo sin preset ni parche no cambia su payload", () => {
     expect(conOpcion("p_slide_texto", { titulo: "x" })).toEqual({ titulo: "x" });
-    expect(opcionesDe(INTENCIONES.find((i) => i.id === "una")!)).toEqual(INTENCIONES.find((i) => i.id === "una")!.tipos);
+    expect(opcionesDe(INTENCIONES.find((i) => i.id === "graficos")!)).toEqual(INTENCIONES.find((i) => i.id === "graficos")!.tipos);
   });
 
   it("cada preset pertenece a una intención que ofrece su tipo y su línea cabe en la tarjeta", () => {

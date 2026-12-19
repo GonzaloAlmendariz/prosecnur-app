@@ -289,8 +289,7 @@ describe("R9-10: el mazo del resumen, en lo que se resuelve dentro de Láminas",
     const i = css.indexOf(':is(:disabled, [aria-disabled="true"])');
     expect(css.slice(css.lastIndexOf("\n", i), i)).toContain(".pulso-f6-mazo");
   });
-  it("sin «Cancelar» junto a la X; el asa mide 28 con el radio de control", () => {
-    expect(sinComentarios(leer("mazoResumen/MazoResumen.tsx"))).not.toMatch(/>Cancelar</);
+  it("el asa mide 28 con el radio de control", () => {
     const css = sinComentarios(leer("mazoResumen/mazoResumen.css"));
     const asa = css.slice(css.indexOf(".pulso-f6-mazo-asa {"), css.indexOf("}", css.indexOf(".pulso-f6-mazo-asa {")));
     expect(asa).toContain("height: var(--pulso-control-height-sm)");
@@ -306,12 +305,14 @@ describe("R9-13: el antetítulo «Lámina de resumen» no va en el acento", () =
   });
 });
 
-describe("R9-14: el vacío del informe tiene un solo primario", () => {
-  it("«Armar desde un plan sugerido» es el primario; insertar y el resumen son secundarios", () => {
-    const src = sinComentarios(leer("LaminasWorkbench.tsx"));
-    const acciones = src.slice(src.indexOf('<div className="pulso-f6-vacio-acciones">'), src.indexOf("</div>", src.indexOf('<div className="pulso-f6-vacio-acciones">')));
-    expect(acciones).toContain("<BotonArmarDesdeVacio />");
-    expect(acciones).not.toMatch(/variant="primary"/);
+describe("R9-14 y G2 (19-12): el vacío del informe tiene un solo primario, «Agregar lámina»", () => {
+  it("sin plantilla ni plan sugerido ni resumen ejecutivo; el estilo de cliente es secundario", () => {
+    const src = sinComentarios(leer("AccionesInformeVacio.tsx"));
+    expect(src.match(/variant="primary"/g)).toHaveLength(1);
+    expect(src).toMatch(/variant="primary" onClick=\{onAgregar\}/);
+    expect(src).toMatch(/variant="secondary" onClick=\{irAlEstilo\}/);
+    expect(src).not.toMatch(/BotonArmarDesdeVacio|resumen/i);
+    expect(sinComentarios(leer("LaminasWorkbench.tsx"))).not.toMatch(/Armar el resumen ejecutivo/);
   });
 });
 
@@ -384,7 +385,7 @@ describe("R10-1: sin botones F1/F2 en vistaGeneral/", () => {
 });
 
 describe("W3-9: el mazo y el emparejado heredan la cabecera del Dialog del kit", () => {
-  it.each(["mazoResumen/MazoResumen.tsx", "emparejado/RevisarEmparejado.tsx"])("%s no pinta X, cabecera ni closeLabel propios", (archivo) => {
+  it.each(["emparejado/RevisarEmparejado.tsx"])("%s no pinta X, cabecera ni closeLabel propios", (archivo) => {
     const src = sinComentarios(leer(archivo));
     expect(src).not.toMatch(/<X\b|<BotonCerrar\b|<CabeceraPanel\b|closeLabel=|>Listo</);
   });

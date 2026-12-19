@@ -86,7 +86,7 @@ export const PRESETS_LAMINA: readonly PresetLamina[] = [
   {
     clave: "p_slide_hallazgos:resumen",
     tipo: "p_slide_hallazgos",
-    intencion: "hallazgos",
+    intencion: "texto",
     // ADR 0135: el mazo «Resumen ejecutivo» viene después; esta tarjeta se nombra por lo que arma.
     nombre: "Hallazgos por capítulo",
     uso: "Por capítulo, lo que más difiere y la cifra más rotunda",
