@@ -1,12 +1,14 @@
-// Panel «Tipo de gráfico» (`panel=tipo-grafico`; dirección F6 §4.4). La ranura que se llena la nombra el foco
-// (`foco=<slide.id>:g2`). Izquierda, las familias; centro, los tipos de gráfico de la familia con su glifo y, si el tipo
-// tiene variantes del catálogo, sus versiones en la misma tarjeta (ADR 0139, enmienda 2026-11-09); derecha, el detalle.
-// Usar un gráfico conserva los argumentos compatibles del anterior (`compatibleGraficadorRef`) y, si la versión es una
-// variante, escribe sus args fijos; volver a la base quita el estilo y la regla del resumen. Un tipo que no se puede usar aquí no se esconde: su tarjeta dice por qué en una línea.
+// Panel "Tipo de gráfico" (`panel=tipo-grafico`; dirección F6 §4.4). La ranura que se llena la nombra el foco
+// (`foco=<slide.id>:g2`). Revamp de Gráficos (G7 y G15, 19-12): arriba a la izquierda, la pregunta; al elegirla, el
+// gráfico toma la forma de fábrica de su tipo. Debajo, las familias por forma; al centro, una tarjeta por forma con sus
+// versiones (graficadores y variantes, ADR 0139); a la derecha, el detalle. Una forma que la pregunta no admite, o que no
+// se puede usar aquí, no se esconde: su tarjeta dice lo que le falta. Usar un gráfico conserva los argumentos compatibles
+// del anterior (`compatibleGraficadorRef`) y escribe la pregunta donde la lee el graficador.
 
 import { BarChart3, MousePointer2 } from "../../../../vendor/lucide-react";
-import { useId, useMemo, useRef } from "react";
-import type { GraficadorRef, Slide } from "../../../../api/graficos";
+import { useCallback, useId, useMemo, useRef } from "react";
+import { useLocation } from "react-router-dom";
+import type { GraficadorMetadata, GraficadorRef, Slide } from "../../../../api/graficos";
 import { toast } from "../../../../components/toasterStore";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { useSession } from "../../../../lib/SessionContext";
@@ -25,10 +27,16 @@ import { PANEL_TIPO_GRAFICO } from "./panelesSelectores";
 import { useSelectoresUi } from "./selectoresStore";
 import { TarjetaTipoGrafico } from "./TarjetaTipoGrafico";
 import {
-  encajeEnRanura, entradasDeFamilia, FAMILIAS_GRAFICO, familiaInicial, familiasVisibles, familiaVisible, salidaDe,
-  type EntradaGrafico,
+  encajeEnRanura, entradasDeFamilia, entradaTieneVersion, FAMILIAS_GRAFICO, familiaDe, familiaInicial, familiasVisibles,
+  familiaVisible, graficadorDeVersion, salidaDe, versionDeEntrada, type EntradaGrafico,
 } from "./tiposGrafico";
-import { esVersionDe, graficoDeVersion, versionMostrada } from "./versionesGrafico";
+import { graficoDeVersion } from "./versionesGrafico";
+import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, NOMBRE_TIPO_PREGUNTA, tipoDePregunta } from "./preguntaPrimero";
+import { useInventarioSelector } from "./useInventarioSelector";
+import VariablePicker from "../../VariablePicker";
+import "./preguntaPrimero.css";
+import { useVariables } from "../../useVariables";
+import { useGraficosReportScope } from "../../reportScope";
 import { entradaDeGrafico, nombreConVersion, varianteGrafico } from "../../catalogoGraficos";
 import { esTipoRetirado } from "../../retirados";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
@@ -71,6 +79,21 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
 
   // La versión que la ranura ya es: su variante (contraste, aperturas, escala) o su graficador.
   const entradaActual = actual ? entradaDeGrafico(actual.graficador, actual.args ?? {}) : null;
+
+  // G7: la pregunta primero. La de la ranura si ya tiene una; si se eligió otra en el panel, esa.
+  const scope = useGraficosReportScope(useLocation().search);
+  useInventarioSelector(panel.abierto, scope);
+  const { baseActiva } = useVariables();
+  const inventario = ui.inventario.estado === "listo" ? ui.inventario.publicos : [];
+  const preguntaActual = useMemo(() => {
+    const arg = argDePregunta(metaActual);
+    const v = arg && actual ? (actual.args ?? {})[arg.nombre] : undefined;
+    const ref = Array.isArray(v) ? v[0] : v;
+    return typeof ref === "string" && ref ? ref : null;
+  }, [actual, metaActual]);
+  const pregunta = ui.preguntaGrafico ?? preguntaActual;
+  const tipoPregunta = tipoDePregunta(pregunta, inventario, baseActiva);
+
   const porFamilia = useMemo(() => {
     const todos = registry?.graficadores ?? [];
     return new Map(FAMILIAS_GRAFICO.map((f) => [f.id, entradasDeFamilia(todos, f.id)]));
@@ -78,28 +101,35 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   const familias = familiasVisibles(porFamilia, !!registry);
   const familia = familiaVisible(ui.familia ?? familiaInicial(actualRetirado ? null : metaActual, slot), familias);
   const lista = porFamilia.get(familia) ?? [];
-  // `candidatoGrafico` guarda la versión elegida (el graficador o el id de la variante): su tarjeta es la candidata.
-  const tarjetaDe = (version: string | null) => (version ? lista.find((e) => esVersionDe(version, e.id)) : undefined);
-  const candidato: EntradaGrafico | null = tarjetaDe(ui.candidatoGrafico) ?? tarjetaDe(entradaActual) ?? lista[0] ?? null;
-  const versionCandidata = candidato
-    ? versionMostrada(candidato.id, tarjetaDe(ui.candidatoGrafico) ? ui.candidatoGrafico : null, entradaActual)
-    : null;
-  const versionDe = (e: EntradaGrafico): string =>
-    versionMostrada(e.id, e.id === candidato?.id ? versionCandidata : null, entradaActual);
 
   // H6: en una lámina de varios gráficos la ranura se nombra por su lugar («espacio «Derecha»»), como en los avisos.
   const rotuloRanura = k && slot
     ? slots.length > 1 ? `espacio "${nombreSlot(slot, slide ? slidesById[slide.tipo] : undefined, slide ?? undefined)}"` : "gráfico"
     : "";
-  // ADR 0139, ítem 6: el motivo en una línea; la tarjeta no se esconde ni se apaga en silencio.
-  const bloqueoDe = ({ meta: g }: EntradaGrafico): string | null => {
-    if (canInsertGraficador(g, dimOk)) {
-      const encaje = encajeEnRanura(g.name, slot);
-      return encaje.cabe ? null : encaje.corto ?? encaje.nota ?? "No va en este espacio";
-    }
-    return g.disabled_reason?.trim() || graficadorAvailabilityLabel(g, dimOk);
+  const metaDeGraficador = (g: string, e: EntradaGrafico) => graficadoresById[g] ?? (g === e.meta.name ? e.meta : { ...e.meta, name: g });
+  // ADR 0139, ítem 6: el motivo en una línea; la tarjeta no se esconde ni se apaga en silencio. G7: lo que le falta para
+  // dibujar la pregunta elegida ("Pide una pregunta de escala").
+  const bloqueoDeMeta = (g: GraficadorMetadata): string | null => {
+    if (!canInsertGraficador(g, dimOk)) return g.disabled_reason?.trim() || graficadorAvailabilityLabel(g, dimOk);
+    const encaje = encajeEnRanura(g.name, slot);
+    if (!encaje.cabe) return encaje.corto ?? encaje.nota ?? "No va en este espacio";
+    return faltaParaPregunta(g.name, tipoPregunta);
   };
-  const nombreDe = (e: EntradaGrafico): string => graficadorDisplayName(e.meta.name, e.meta);
+  // La versión que cada tarjeta muestra: la elegida, la actual de la ranura o, con una pregunta, la primera que la admite.
+  const versionDe = (e: EntradaGrafico): string => {
+    const v = versionDeEntrada(e, ui.candidatoGrafico, entradaActual);
+    if (entradaTieneVersion(e, ui.candidatoGrafico) || entradaTieneVersion(e, entradaActual) || !e.versiones.length) return v;
+    const admitida = e.versiones.find((x) => !bloqueoDeMeta(metaDeGraficador(x.graficador, e)));
+    return admitida?.id ?? v;
+  };
+  const metaDe = (e: EntradaGrafico, version: string): GraficadorMetadata => metaDeGraficador(graficadorDeVersion(e, version), e);
+  const candidato: EntradaGrafico | null = lista.find((e) => entradaTieneVersion(e, ui.candidatoGrafico))
+    ?? lista.find((e) => entradaTieneVersion(e, entradaActual)) ?? lista[0] ?? null;
+  const versionCandidata = candidato ? versionDe(candidato) : null;
+  const metaCandidata = candidato && versionCandidata ? metaDe(candidato, versionCandidata) : null;
+  const esDeLaRanura = (e: EntradaGrafico) => !!actual && (entradaTieneVersion(e, entradaActual) || e.graficadores.includes(actual.graficador));
+
+  const nombreDe = (g: GraficadorMetadata): string => graficadorDisplayName(g.name, g);
   // Ronda 19 (O3): «<tipo>, versión <versión>» para una variante, con el helper de la maqueta y el aviso; la base, su tipo.
   const nombreConSuVersion = (graficador: string, version: string | null): string => {
     const variante = varianteGrafico(version);
@@ -108,18 +138,33 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   };
   const nombreActual = actual ? nombreConSuVersion(actual.graficador, entradaActual) : "";
 
+  // Elegir la pregunta lleva a la forma de fábrica de su tipo (y a su familia), si el registro la ofrece.
+  const elegirPregunta = (ref: string | null) => {
+    const tipo = tipoDePregunta(ref, inventario, baseActiva);
+    const disponibles = new Set((registry?.graficadores ?? []).map((g) => g.name));
+    const fabrica = tipo ? formaDeFabrica(tipo, undefined, disponibles) : null;
+    const meta = fabrica ? graficadoresById[fabrica] : undefined;
+    ui.elegirPreguntaGrafico(ref, meta ? familiaDe(meta) : null, meta ? fabrica : null);
+  };
+  const cuerpoDelDialogo = useRef<HTMLDivElement>(null);
+  const portalEn = useCallback(() => cuerpoDelDialogo.current?.closest<HTMLElement>(".pulso-f6-selector") ?? null, []);
+
   const cerrarYOlvidar = () => {
     useSelectoresUi.getState().prepararGrafico();
     cerrar(posicion ?? undefined, k);
   };
 
   const aplicar = (e: EntradaGrafico | null, version: string | null) => {
-    if (!e || !version || !slide || !slot || bloqueoDe(e) || version === entradaActual) return;
+    if (!e || !version || !slide || !slot) return;
+    const meta = metaDe(e, version);
+    const cambiaPregunta = !!pregunta && pregunta !== preguntaActual;
+    if (bloqueoDeMeta(meta) || (version === entradaActual && !cambiaPregunta)) return;
     const id = slide.id;
     const previo = actualRetirado ? null : actual;
-    setSlot(id, slot, graficoDeVersion(version, compatibleGraficadorRef(e.meta, previo), previo));
+    const grafico = graficoDeVersion(version, compatibleGraficadorRef(meta, previo), previo);
+    setSlot(id, slot, pregunta ? conPregunta(grafico, meta, pregunta) : grafico);
     // Ronda 18: «Gráfico insertado: <tipo>, <versión>», sin el doble dos puntos de «Gráfico: <tipo>: <versión>».
-    toast.exito(mensajeGraficoInsertado(nombreDe(e), varianteGrafico(version), slots.length > 1 ? rotuloRanura : ""), {
+    toast.exito(mensajeGraficoInsertado(nombreDe(meta), varianteGrafico(version), slots.length > 1 ? rotuloRanura : ""), {
       detalle: actual
         ? `Reemplaza a ${nombreActual}; ${actualRetirado ? "sus datos no pasan al nuevo tipo" : "se conservan sus datos compatibles"}.`
         : undefined,
@@ -133,7 +178,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
     ? "Esta lámina no lleva gráficos: otra composición se elige en Tipo de lámina."
     : loading && !registry ? "cargando"
     : error && !registry ? "No se pudo leer el catálogo de gráficos. Se puede cerrar y volver a intentar."
-    : lista.length === 0 ? "Esta familia no tiene gráficos en este estudio."
+    : lista.length === 0 ? "Esta forma no tiene gráficos en este estudio."
     : null;
 
   return (
@@ -152,6 +197,20 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
       focoInicialRef={focoInicialRef}
       destinoAlCerrar={() => destinoAlCerrarEnDocumento(k)}
       pregunta={(
+        <div ref={cuerpoDelDialogo} className="pulso-f6-pregunta-primero">
+        {!sinRanura && (
+          <div className="pulso-f6-pregunta-elegir">
+            <span className="pulso-f6-selector-leyenda" id={`${grupo}-pregunta`}>Pregunta</span>
+            <VariablePicker
+              value={pregunta}
+              onChange={elegirPregunta}
+              allowEmpty
+              placeholder="Elegir la pregunta"
+              portalEn={portalEn}
+            />
+            {tipoPregunta && <small className="pulso-f6-pregunta-tipo">{NOMBRE_TIPO_PREGUNTA[tipoPregunta]}</small>}
+          </div>
+        )}
         <fieldset className="pulso-f6-opciones">
           <legend className="pulso-f6-selector-leyenda">Familia</legend>
           {familias.map((f) => {
@@ -174,6 +233,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
             );
           })}
         </fieldset>
+        </div>
       )}
       galeria={(
         <section aria-labelledby={`${grupo}-galeria`}>
@@ -194,43 +254,48 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
               data-qa-geometry-contract="equal"
               data-qa-geometry-capacity="owned"
             >
-              {lista.map((e) => (
-                <li key={e.id} data-qa-geometry-member>
-                  <TarjetaTipoGrafico
-                    nombreGrupo={`${grupo}-grafico`}
-                    tipo={e.meta.name}
-                    nombre={nombreDe(e)}
-                    descripcion={e.descripcion}
-                    salida={salidaDe(e.meta.name)}
-                    bloqueo={bloqueoDe(e)}
-                    elegida={e.id === candidato?.id}
-                    actual={e.id === actual?.graficador}
-                    versiones={e.versiones}
-                    version={versionDe(e)}
-                    versionActual={e.id === actual?.graficador ? entradaActual : null}
-                    onElegirVersion={(v) => ui.elegirGrafico(v)}
-                    onElegir={() => ui.elegirGrafico(versionDe(e))}
-                    onAplicar={() => { if (e.id !== candidato?.id) ui.elegirGrafico(versionDe(e)); else aplicar(e, versionCandidata); }}
-                    formato={formato}
-                    pulso={pulso}
-                    ejemplo={ejemplo}
-                  />
-                </li>
-              ))}
+              {lista.map((e) => {
+                const version = versionDe(e);
+                const meta = metaDe(e, version);
+                const deLaRanura = esDeLaRanura(e);
+                return (
+                  <li key={e.id} data-qa-geometry-member>
+                    <TarjetaTipoGrafico
+                      nombreGrupo={`${grupo}-grafico`}
+                      tipo={meta.name}
+                      nombre={e.nombre}
+                      descripcion={e.descripcion}
+                      salida={salidaDe(meta.name)}
+                      bloqueo={bloqueoDeMeta(meta)}
+                      elegida={e.id === candidato?.id}
+                      actual={deLaRanura}
+                      versiones={e.versiones}
+                      version={version}
+                      versionActual={deLaRanura ? entradaActual : null}
+                      onElegirVersion={(v) => ui.elegirGrafico(v)}
+                      onElegir={() => ui.elegirGrafico(version)}
+                      onAplicar={() => { if (e.id !== candidato?.id) ui.elegirGrafico(version); else aplicar(e, versionCandidata); }}
+                      formato={formato}
+                      pulso={pulso}
+                      ejemplo={ejemplo}
+                    />
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
       )}
-      detalle={candidato && !sinRanura ? (
+      detalle={candidato && metaCandidata && !sinRanura ? (
         <DetalleTipoGrafico
-          meta={candidato.meta}
-          nombre={nombreDe(candidato)}
+          meta={metaCandidata}
+          nombre={candidato.nombre}
           descripcion={varianteGrafico(versionCandidata)?.descripcion ?? candidato.descripcion}
           version={candidato.versiones.find((v) => v.id === versionCandidata)?.nombre ?? null}
           ranura={rotuloRanura && slots.length > 1 ? `el ${rotuloRanura}` : "este espacio"}
-          encaje={encajeEnRanura(candidato.meta.name, slot)}
-          bloqueo={canInsertGraficador(candidato.meta, dimOk) ? null : bloqueoDe(candidato)}
-          esActual={versionCandidata === entradaActual}
+          encaje={encajeEnRanura(metaCandidata.name, slot)}
+          bloqueo={encajeEnRanura(metaCandidata.name, slot).cabe ? bloqueoDeMeta(metaCandidata) : null}
+          esActual={versionCandidata === entradaActual && (!pregunta || pregunta === preguntaActual)}
           onAplicar={() => aplicar(candidato, versionCandidata)}
           formato={formato}
           pulso={pulso}

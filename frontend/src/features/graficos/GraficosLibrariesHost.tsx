@@ -1,54 +1,16 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
-import type {
-  GraficadorMetadata,
-  GraficadorRef,
-  SlideMetadata,
-} from "../../api/client";
+// Anfitrión de Gráficos: reescribe los enlaces a paneles retirados y anuncia los avisos del plan al abrirlo. G15
+// (19-12): la Biblioteca de graficadores (`panel=biblioteca-graficadores`) salió; el catálogo único es "Tipo de gráfico"
+// y su enlace viejo abre ese selector en Láminas (panelesGraficos.ts). Quedan aquí las dos utilidades que lo usaban.
+import { useEffect, type ReactNode } from "react";
+import type { GraficadorMetadata, GraficadorRef, SlideMetadata } from "../../api/client";
 import { useLocation, useNavigate } from "react-router-dom";
-import { searchConPanel, usePanelDireccionable } from "../../lib/navegacion/paneles";
+import { panelAbiertoEn, searchConPanel } from "../../lib/navegacion/paneles";
 import { conNivel } from "../../lib/navegacion/direccion";
-import GraficadorPicker from "./GraficadorPicker";
-import {
-  PANEL_AVISOS_INFORME,
-  PANEL_BIBLIOTECA_GRAFICADORES,
-  searchDePanelRetirado,
-} from "./panelesGraficos";
-import { usePlanStore } from "./store";
-import { useGraficosRegistry } from "./useGraficosRegistry";
+import { PANEL_AVISOS_INFORME, searchDePanelRetirado } from "./panelesGraficos";
+import { PANEL_TIPO_GRAFICO } from "./laminas/selectores/panelesSelectores";
 import { MODO_LAMINA_POR_DEFECTO, useSelectoresUi } from "./laminas/selectores/selectoresStore";
 // Destino de los avisos del plan al abrirlo (migración de la población antigua) y su toast mientras Gráficos está abierto.
 import { useAnuncioAvisosPlan } from "./avisosPlan";
-
-export type GraficadorLibraryTarget = {
-  slideId: string;
-  slotName: string;
-  slotLabel: string;
-  returnFocusRef: RefObject<HTMLButtonElement>;
-};
-
-type GraficosLibrariesContextValue = {
-  openGraficadoresLibrary: (target: GraficadorLibraryTarget) => void;
-};
-
-const GraficosLibrariesContext = createContext<GraficosLibrariesContextValue | null>(null);
-
-export function useGraficosLibraries(): GraficosLibrariesContextValue {
-  const context = useContext(GraficosLibrariesContext);
-  if (!context) {
-    throw new Error("useGraficosLibraries debe usarse dentro de GraficosLibrariesHost");
-  }
-  return context;
-}
 
 export function compatibleGraficadorRef(
   meta: GraficadorMetadata,
@@ -78,8 +40,9 @@ export function slideAcceptsGraphSlot(
 }
 
 export function GraficosLibrariesHost({ children }: { children: ReactNode }) {
-  // G10 (2026-11-14): la Biblioteca de modelos se retiró. Su enlace viejo abre el selector de Tipo de lámina para
-  // insertar; mientras se reescribe la dirección no se montan las pestañas, que leerían el panel viejo.
+  // G10 (2026-11-14) y G15 (19-12): las bibliotecas de modelos y de graficadores se retiraron. Su enlace viejo abre el
+  // selector de Tipo de lámina o de Tipo de gráfico; mientras se reescribe la dirección no se montan las pestañas, que
+  // leerían el panel viejo.
   const location = useLocation();
   const navigate = useNavigate();
   // R22: el recordatorio de los avisos del plan lleva a Láminas con el panel de Avisos abierto.
@@ -89,74 +52,10 @@ export function GraficosLibrariesHost({ children }: { children: ReactNode }) {
   const searchReemplazo = searchDePanelRetirado(location.search);
   useEffect(() => {
     if (searchReemplazo === null) return;
-    useSelectoresUi.getState().prepararLamina(MODO_LAMINA_POR_DEFECTO);
+    if (panelAbiertoEn(searchReemplazo, PANEL_TIPO_GRAFICO)) useSelectoresUi.getState().prepararGrafico();
+    else useSelectoresUi.getState().prepararLamina(MODO_LAMINA_POR_DEFECTO);
     navigate({ pathname: location.pathname, search: searchReemplazo, hash: location.hash }, { replace: true });
   }, [searchReemplazo, location.pathname, location.hash, navigate]);
-  const graficadoresPanel = usePanelDireccionable(PANEL_BIBLIOTECA_GRAFICADORES);
-  const [graficadorTarget, setGraficadorTarget] = useState<GraficadorLibraryTarget | null>(null);
-  const { slidesById } = useGraficosRegistry();
-  const hostFocusAnchorRef = useRef<HTMLSpanElement>(null);
 
-  const openGraficadoresLibrary = useCallback((target: GraficadorLibraryTarget) => {
-    setGraficadorTarget(target);
-    graficadoresPanel.abrir();
-  }, [graficadoresPanel.abrir]);
-
-  const closeGraficadoresLibrary = useCallback(() => {
-    setGraficadorTarget(null);
-    graficadoresPanel.cerrar();
-  }, [graficadoresPanel.cerrar]);
-
-  useEffect(() => {
-    if (!graficadoresPanel.abierto) setGraficadorTarget(null);
-  }, [graficadoresPanel.abierto]);
-
-  const commitGraficador = useCallback((meta: GraficadorMetadata) => {
-    const target = graficadorTarget;
-    if (!target) return;
-
-    const state = usePlanStore.getState();
-    const slide = state.plan.slides.find((item) => item.id === target.slideId);
-    const validSlot = slideAcceptsGraphSlot(
-      slide ? slidesById[slide.tipo] : undefined,
-      target.slotName,
-    );
-    if (!slide || !validSlot) {
-      closeGraficadoresLibrary();
-      return;
-    }
-
-    const previous = slide.payload[target.slotName] as GraficadorRef | undefined;
-    state.setSlot(
-      target.slideId,
-      target.slotName,
-      compatibleGraficadorRef(meta, previous ?? null),
-    );
-    closeGraficadoresLibrary();
-  }, [closeGraficadoresLibrary, graficadorTarget, slidesById]);
-
-  const context = useMemo<GraficosLibrariesContextValue>(() => ({
-    openGraficadoresLibrary,
-  }), [openGraficadoresLibrary]);
-
-  return (
-    <GraficosLibrariesContext.Provider value={context}>
-      {searchReemplazo === null ? children : null}
-      <span
-        ref={hostFocusAnchorRef}
-        className="pulso-sr-only"
-        tabIndex={-1}
-      >
-        Editor de gráficos
-      </span>
-      <GraficadorPicker
-        open={graficadoresPanel.abierto}
-        onPick={graficadorTarget ? commitGraficador : undefined}
-        onCancel={closeGraficadoresLibrary}
-        panel={graficadoresPanel}
-        returnFocusRef={graficadorTarget?.returnFocusRef}
-        fallbackFocusRef={hostFocusAnchorRef}
-      />
-    </GraficosLibrariesContext.Provider>
-  );
+  return <>{searchReemplazo === null ? children : null}</>;
 }

@@ -15,6 +15,8 @@ export type VersionGrafico = {
   id: string;
   nombre: string;
   variante: VarianteGraficoCatalogo | null;
+  /** El graficador que dibuja la versión (el suyo o el de la variante). Una forma junta versiones de varios (G15). */
+  graficador: string;
 };
 
 /** Las versiones del tipo: la base y cada variante, en el orden del catálogo. Sin variantes, ninguna (no hay control). */
@@ -22,8 +24,8 @@ export function versionesDeTipo(graficador: string): VersionGrafico[] {
   const variantes = variantesDeGraficador(graficador);
   if (!variantes.length) return [];
   return [
-    { id: graficador, nombre: nombreVersionBase(graficador), variante: null },
-    ...variantes.map((v) => ({ id: v.id, nombre: nombreVersion(v), variante: v })),
+    { id: graficador, nombre: nombreVersionBase(graficador), variante: null, graficador },
+    ...variantes.map((v) => ({ id: v.id, nombre: nombreVersion(v), variante: v, graficador })),
   ];
 }
 

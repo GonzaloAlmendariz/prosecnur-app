@@ -17,6 +17,9 @@ import { baseDeRefIndicador, idDeRefIndicador, refDeIndicador } from "./refIndic
 import { useIndicadoresDeBase } from "./useIndicadoresDeBase";
 import { GrupoIndicadores } from "./GrupoIndicadores";
 import { NOMBRE_DE_TIPO } from "../analitica/indicadores/modeloDeIndicadores";
+import { usePlanStore } from "./store";
+import { laminasDePregunta, laminasPorPregunta, rotuloUso } from "./usoDePreguntas";
+import "./usoDePreguntas.css";
 
 type Props = {
   value: string | null | undefined;
@@ -47,6 +50,9 @@ type Props = {
   excluirTiposIndicador?: readonly TipoIndicador[];
   /** La ranura sólo cita indicadores (las barras de indicadores, F3.4): sin preguntas de la base ni "Sin variable". */
   soloIndicadores?: boolean;
+  /** Dónde se monta la lista (un diálogo modal con `translate`, que no deja tocar lo que queda fuera): sin él, el
+   *  documento. La posición se mide contra ese contenedor. */
+  portalEn?: () => HTMLElement | null;
 };
 
 // VariablePicker multi-base (v0.2+).
@@ -65,10 +71,13 @@ type Props = {
 
 export default function VariablePicker({
   value, onChange, placeholder = "Sin variable seleccionada", filter, allowEmpty = false, ocultarBase = false, fuenteInicial, sinAvisoDeBase = false, soloBase = null, soloBases = null, baseDeRefSuelta = null,
-  admiteIndicadores: admiteIndicadoresProp = false, excluirTiposIndicador, soloIndicadores = false,
+  admiteIndicadores: admiteIndicadoresProp = false, excluirTiposIndicador, soloIndicadores = false, portalEn,
 }: Props) {
   const admiteIndicadores = admiteIndicadoresProp || soloIndicadores;
   const { sources: todas, multi, variables, relacionBases, baseActiva, scope, loading, error } = useVariables();
+  // GI5 (19-12): cada pregunta dice en qué láminas ya se grafica; reemplaza al contador de la cabecera.
+  const slidesDelPlan = usePlanStore((s) => s.plan.slides);
+  const usoPorPregunta = useMemo(() => laminasPorPregunta(slidesDelPlan), [slidesDelPlan]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [draftSource, setDraftSource] = useState<string | null>(null);
@@ -263,14 +272,19 @@ export default function VariablePicker({
       setOpen(false);
       return;
     }
-    const rect = rootRef.current?.getBoundingClientRect();
+    const medida = rootRef.current?.getBoundingClientRect();
+    // Dentro de un contenedor con `translate`, `position: fixed` se mide contra él: la posición pasa a sus coordenadas.
+    const marco = portalEn?.()?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    const rect = medida
+      ? { left: medida.left - marco.left, top: medida.top - marco.top, bottom: medida.bottom - marco.top }
+      : null;
     if (rect) {
-      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceBelow = marco.height - rect.bottom;
       const spaceAbove = rect.top;
       const nextSide = spaceBelow < 420 && spaceAbove > spaceBelow ? "top" : "bottom";
       const available = nextSide === "top" ? spaceAbove : spaceBelow;
-      const width = Math.min(620, window.innerWidth - 28);
-      const left = Math.max(14, Math.min(rect.left, window.innerWidth - width - 14));
+      const width = Math.min(620, marco.width - 28);
+      const left = Math.max(14, Math.min(rect.left, marco.width - width - 14));
       setPopoverSide(nextSide);
       const maxHeight = Math.max(280, Math.min(580, available - 16));
       setPopoverStyle({
@@ -278,7 +292,7 @@ export default function VariablePicker({
         width,
         maxHeight,
         ...(nextSide === "top"
-          ? { bottom: window.innerHeight - rect.top + 8 }
+          ? { bottom: marco.height - rect.top + 8 }
           : { top: rect.bottom + 8 }),
       });
     }
@@ -431,6 +445,10 @@ export default function VariablePicker({
                       {typeof v.n_non_empty === "number" && <em>{v.n_non_empty} {v.deTabla ? "registros" : "respuestas"}</em>}
                       {v.is_recoded && <em>recodificada</em>}
                       {v.data_available === false && <em className="is-muted">sin datos</em>}
+                      {(() => {
+                        const uso = rotuloUso(laminasDePregunta(usoPorPregunta, formatVarRef(v.fuente ?? null, name, true), baseActiva));
+                        return uso ? <em className="is-usada">{uso}</em> : null;
+                      })()}
                     </span>
                   </span>
                 </button>
@@ -456,7 +474,7 @@ export default function VariablePicker({
             )}
           </div>
         </div>
-      ), document.body)}
+      ), portalEn?.() ?? document.body)}
 
       {allVars.length === 0 && !soloIndicadores && (
         <span className="pulso-gv2-variable-status">

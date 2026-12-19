@@ -1,0 +1,34 @@
+/* G7 del revamp de Gráficos: la pregunta arriba de la columna izquierda de "Tipo de gráfico", separada de las familias
+   por el mismo aire que separa los grupos del selector. */
+.pulso-f6-pregunta-primero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.pulso-f6-pregunta-elegir {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding-bottom: var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.pulso-f6-pregunta-elegir .pulso-gv2-variable-picker {
+  min-width: 0;
+}
+
+.pulso-f6-pregunta-tipo {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* En la columna angosta el disparador no corta "Elegir la pregunta" ni el conteo: van en dos líneas enteras. */
+.pulso-f6-pregunta-elegir .pulso-gv2-variable-trigger-copy strong,
+.pulso-f6-pregunta-elegir .pulso-gv2-variable-trigger-copy small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
