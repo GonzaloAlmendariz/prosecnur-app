@@ -374,6 +374,7 @@ graficar_media_rango <- function(
   if (isTRUE(invertir_barras)) lvls <- rev(lvls)
   df$categoria <- factor(df$categoria, levels = lvls)
 
+  ancho_max_eje_cat <- .graficador_ancho_eje_cat_auto(ancho_max_eje_cat, nlevels(df$categoria))   # graficador_rotulos_eje_cat.R
   if (!is.null(ancho_max_eje_cat) &&
       is.finite(ancho_max_eje_cat) &&
       ancho_max_eje_cat > 1 &&
