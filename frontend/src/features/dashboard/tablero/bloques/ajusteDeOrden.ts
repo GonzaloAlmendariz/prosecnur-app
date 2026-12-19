@@ -15,8 +15,13 @@ export function desborda(cuerpo: { scrollHeight: number; clientHeight: number })
   return cuerpo.scrollHeight > cuerpo.clientHeight + 2;
 }
 
-/** ¿El cuerpo crece con su contenido (una columna, comparado)? Entonces nunca hace falta compactar. */
-function creceConSuContenido(cuerpo: HTMLElement): boolean {
+/**
+ * ¿El ranking no se compacta por su cuenta? Cuando su cuerpo crece con el contenido (una columna, comparado) no hace
+ * falta, y en una escena la escala y los escalones de la escena (`escenas/ajuste.ts`) ya lo ajustan: compactar a la
+ * vez dejaba el ranking apretado y chico, con media lámina vacía debajo.
+ */
+function noSeCompacta(cuerpo: HTMLElement): boolean {
+  if (cuerpo.closest(".tb-esc-bloque, .tb-partida-copia")) return true;
   return typeof getComputedStyle === "function" && getComputedStyle(cuerpo).overflowY === "visible";
 }
 
@@ -31,7 +36,7 @@ export function useAjusteDeOrden(lista: RefObject<HTMLElement | null>, firma: st
   useLayoutEffect(() => {
     const cuerpo = lista.current?.closest<HTMLElement>(".tb-bloque-cuerpo");
     if (!cuerpo) return;
-    if (creceConSuContenido(cuerpo)) {
+    if (noSeCompacta(cuerpo)) {
       if (nivel !== 0) setNivel(0);
       return;
     }

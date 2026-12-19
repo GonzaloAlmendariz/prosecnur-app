@@ -243,7 +243,7 @@ const ESCALON_DE_PASO = 0.1;
  */
 export function crecerElCuerpo(slot: HTMLElement, cabe: () => boolean, libre: () => number): number {
   slot.style.removeProperty("--esc-paso");
-  if (!slot.querySelector(".tb-barras") || libre() < 0.08) return PASO_DE_PARTIDA;
+  if (!slot.querySelector(".tb-barras, .tb-orden") || libre() < 0.08) return PASO_DE_PARTIDA;
   let paso = PASO_DE_PARTIDA;
   for (let p = PASO_DE_PARTIDA + ESCALON_DE_PASO; p <= PASO_MAXIMO + 1e-6 && libre() > 0.04; p = Math.round((p + ESCALON_DE_PASO) * 100) / 100) {
     slot.style.setProperty("--esc-paso", `${p}em`);

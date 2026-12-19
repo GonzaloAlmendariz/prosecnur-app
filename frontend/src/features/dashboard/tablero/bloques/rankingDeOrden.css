@@ -33,7 +33,7 @@
   overflow: hidden;
 }
 .tb-orden-col {
-  text-align: right;
+  text-align: center;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-bold);
   font-variant-numeric: tabular-nums;
@@ -59,8 +59,15 @@
    una escena, el ranking no entraba y quedaba con la letra menor). */
 .tb-escala-pista.tb-tramos.con-guias { overflow: clip; overflow-clip-margin: 1.6em; }
 .tb-escala-pista.tb-tramos.con-guias > .tb-tramo-capa { clip-path: inset(0 round 5px); }
-.tb-escala-pista.tb-tramos.con-guias[data-guia-abajo="si"] { margin-bottom: 1.15em; }
-.tb-escala-pista.tb-tramos.con-guias[data-guia-arriba="si"] { margin-top: 1.15em; }
+/* El aire de esas cifras lo guardan TODAS las filas, aunque sólo algunas las tengan: la separación entre barras es una
+   sola. Lo guardan el puesto, el rótulo, la barra y la cifra por igual, para que sigan centrados entre sí. */
+/* El alto de una cifra con guía (`height: 1.15em` a la letra micro) y un respiro: el mismo en todas las piezas de la fila. */
+.tb-orden {
+  --tb-orden-aire: calc(1.15 * var(--pulso-type-micro-size) + 2px);
+  --tb-orden-aire-justo: var(--pulso-type-micro-size);
+}
+.tb-orden:has(.con-guias[data-guia-abajo="si"]) > .tb-orden-fila > * { margin-bottom: var(--tb-orden-aire); }
+.tb-orden:has(.con-guias[data-guia-arriba="si"]) > .tb-orden-fila > * { margin-top: var(--tb-orden-aire); }
 .tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] {
   bottom: auto;
   height: 1.15em;
@@ -127,7 +134,23 @@
 
 /* Lecturas del eje, el mapa y los pares (`LecturasDeOrden.tsx`): la fila de encabezados comparte las columnas. */
 .tb-orden-cabfila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: end; padding: 0 6px; }
-.tb-orden-cabcol { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); white-space: normal; max-width: 11em; justify-self: end; }
+/* El encabezado de la columna derecha va centrado sobre sus cifras, como en la lámina, y parte en dos líneas si es largo. */
+.tb-orden-cabcol {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.2;
+  color: var(--tb-texto-suave);
+  white-space: normal;
+  max-width: 7.5em;
+  justify-self: center;
+  text-align: center;
+  margin-bottom: 4px;
+}
+.tb-orden-cabfila > .tb-orden-cabcol { grid-column: -2 / -1; }
+/* En los lugares, el rótulo de la llave va sobre los rótulos. No abarca la columna del puesto: una celda que cruza la
+   columna ajustada al contenido descuadraba la medida de la escena y dejaba fuera casi todas las filas. */
+.tb-orden-cabfila > .tb-orden-cabrot.is-llave { grid-column: 2 / 3; align-self: end; }
+.tb-orden-cabrot > .tb-orden-cab-llave { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); }
 .tb-orden-ejes {
   position: relative;
   min-height: 1.4em;
@@ -221,7 +244,7 @@
 .tb-orden[data-realce="contorno"] .is-top > .tb-orden-pista { outline: 1.5px solid var(--tb-orden-marca); outline-offset: 2px; border-radius: 6px; }
 
 @container tblector (max-width: 560px) {
-  .tb-orden-cabfila > .tb-orden-cabrot { display: none; }
+  .tb-orden-cabfila > .tb-orden-cabrot:not(.is-llave) { display: none; }
   .tb-orden-cabfila > .tb-orden-ejes, .tb-orden-fila > .tb-orden-pista { grid-column: 2 / 3; }
 }
 
@@ -244,15 +267,34 @@
 .tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-escala-pista { min-height: 18px; }
 .tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-celda { height: 20px; }
 .tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-eje { height: 18px; }
-.tb-orden[data-compacto="justo"] .tb-escala-pista.tb-tramos.con-guias[data-guia-abajo="si"] { margin-bottom: 1em; }
-.tb-orden[data-compacto="justo"] .tb-escala-pista.tb-tramos.con-guias[data-guia-arriba="si"] { margin-top: 1em; }
+.tb-orden[data-compacto="justo"]:has(.con-guias[data-guia-abajo="si"]) > .tb-orden-fila > * { margin-bottom: var(--tb-orden-aire-justo); }
+.tb-orden[data-compacto="justo"]:has(.con-guias[data-guia-arriba="si"]) > .tb-orden-fila > * { margin-top: var(--tb-orden-aire-justo); }
 .tb-orden[data-compacto="justo"] .tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] { height: 1em; }
-.tb-orden[data-compacto="apretado"] .tb-escala-pista.tb-tramos.con-guias { margin-block: 0; }
+.tb-orden[data-compacto="apretado"]:has(.con-guias) > .tb-orden-fila > * { margin-block: 0; }
 .tb-orden[data-compacto="apretado"] .tb-escala-pista.tb-tramos.con-guias > .tb-tramo-cifra[data-guia] { visibility: hidden; }
 
 /* Con el contorno, las cifras de fuera se apartan lo que ocupa el filo (2 px de separación y 1.5 px de línea): la guía
    empieza fuera del contorno y no lo cruza. */
-.tb-orden[data-realce="contorno"]:not([data-compacto="apretado"]) .is-top .tb-escala-pista.tb-tramos.con-guias[data-guia-abajo="si"] { margin-bottom: calc(1.15em + 4px); }
-.tb-orden[data-realce="contorno"]:not([data-compacto="apretado"]) .is-top .tb-escala-pista.tb-tramos.con-guias[data-guia-arriba="si"] { margin-top: calc(1.15em + 4px); }
+.tb-orden[data-realce="contorno"][data-compacto="holgado"]:has(.con-guias[data-guia-abajo="si"]) > .tb-orden-fila > * { margin-bottom: calc(4px + var(--tb-orden-aire)); }
+.tb-orden[data-realce="contorno"][data-compacto="holgado"]:has(.con-guias[data-guia-arriba="si"]) > .tb-orden-fila > * { margin-top: calc(4px + var(--tb-orden-aire)); }
 .tb-orden[data-realce="contorno"]:not([data-compacto="apretado"]) .is-top .tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia="abajo"] { top: calc(100% + 4px); }
 .tb-orden[data-realce="contorno"]:not([data-compacto="apretado"]) .is-top .tb-escala-pista.is-apilada.tb-tramos.con-guias > .tb-tramo-cifra[data-guia="arriba"] { bottom: calc(100% + 4px); }
+
+/* En el teléfono el rótulo va en su propia línea, sobre la barra: el aire de las cifras de arriba se guarda entre el
+   rótulo y la barra (en todas las filas), no sobre el rótulo. */
+@container tblector (max-width: 560px) {
+  .tb-orden[data-realce][data-compacto]:has(.con-guias[data-guia-arriba="si"]) > .tb-orden-fila > :not(.tb-escala-pista) { margin-top: 0; }
+  /* La cifra de la derecha se centra en la barra, no en el rótulo y la barra juntos. */
+  .tb-orden-fila > .tb-orden-col { align-self: end; display: grid; align-items: center; min-height: 22px; }
+  .tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-fila > .tb-orden-col { min-height: 18px; }
+}
+
+/* En una escena (`escenas/ajuste.ts`), lo que se aprieta antes de dejar una opción fuera: el aire entre filas, después
+   los rótulos a una línea y, al final, el aire de las cifras con guía y el alto de las barras. */
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] .tb-orden { row-gap: 2px; }
+:is(.tb-esc-bloque, .tb-partida-copia):is([data-compacto="linea"], [data-compacto="minimo"]) .tb-orden-rot { -webkit-line-clamp: 1; line-clamp: 1; }
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto="minimo"] .tb-orden { --tb-orden-aire: var(--tb-orden-aire-justo); }
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto="minimo"] .tb-orden .tb-escala-pista { min-height: 18px; }
+/* Con alto de sobra, el ranking de la escena lo reparte entre sus filas (`crecerElCuerpo`, `--esc-paso`): crece el aire
+   entre ellas desde el paso de partida, como las barras, y el gráfico ocupa su lugar en vez de dejar media lámina vacía. */
+.tb-esc .tb-orden { row-gap: max(6px, calc(var(--esc-paso, 1.9em) - 1.9em + 6px)); }

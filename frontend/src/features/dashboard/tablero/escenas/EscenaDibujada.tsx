@@ -169,7 +169,10 @@ export function prioridadDeFilas(r: EscenaResuelta, x: EntradaResuelta, carga: C
     if (el.tipo === "anotacion" && el.bloque === x.entrada.bloque) senaladas.push(...[el.ancla, el.ancla_fin].filter((c): c is string => !!c));
   }
   const res = carga.estado === "listo" ? carga.resultado : null;
-  const porValor = (res?.celdas ?? [])
+  // Un ranking de ordenamiento publica una celda por lugar: su prioridad es el puesto de cada opción, no la celda mayor
+  // (con ella quedaba "Medio ambiente", la última, porque su 6.º lugar es la celda más alta).
+  const puestos = [...(res?.orden?.opciones ?? [])].sort((a, b) => a.puesto - b.puesto).map((o) => o.codigo);
+  const porValor = puestos.length ? puestos : (res?.celdas ?? [])
     .filter((c) => c.codigo !== null && c.estado === "publicable" && c.valor !== null)
     .sort((a, b) => (b.valor ?? 0) - (a.valor ?? 0))
     .map((c) => c.codigo as string);

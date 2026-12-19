@@ -60,10 +60,10 @@ export function columnaDeOrden(aspecto: ObjetoLibre, lugares: number, completo: 
   return { tipo: "primeros", n: tope };
 }
 
-/** "Entre los 3 primeros", "En primer lugar", "Posición promedio". */
+/** "Entre los tres primeros", "En primer lugar", "Posición promedio". */
 export function rotuloDeColumna(c: ColumnaDeOrden): string {
   if (c.tipo === "posicion") return c.centro === "mediana" ? "Posición mediana" : "Posición promedio";
-  return c.n === 1 ? "En primer lugar" : `Entre los ${c.n} primeros`;
+  return c.n === 1 ? "En primer lugar" : `Entre los ${NUMEROS[c.n] ?? c.n} primeros`;  // en letras, como en la lámina
 }
 
 /** Lugar en ordinal abreviado: "1.er", "2.º", "3.er". */
@@ -249,11 +249,15 @@ export function RankingDeOrden({ bloque, carga, contexto, alResaltar }: BloquePr
           return (
             <>
               <Leyenda r={res} lugares={lugares} />
-              <div className="tb-orden-cab" aria-hidden="true">
-                {realce.tipo === "llave" ? <span className="tb-orden-cab-llave">{`Los ${NUMEROS[realce.n] ?? realce.n} primeros`}</span> : null}
-                {conteos ? null : <span className="tb-orden-cab-col">{rotuloDeColumna(columna)}</span>}
-              </div>
               <ol ref={lista} className="tb-orden" data-realce={realce.tipo} data-compacto={ajuste} aria-label={`Ranking, ${formatoCasos(res.base)}`}>
+                {/* El encabezado de la columna derecha vive en la grilla: queda centrado sobre sus cifras, como en la lámina. */}
+                <li className="tb-orden-cabfila" aria-hidden="true">
+                  <span />
+                  <span className="tb-orden-cabrot is-llave">
+                    {realce.tipo === "llave" ? <span className="tb-orden-cab-llave">{`Los ${NUMEROS[realce.n] ?? realce.n} primeros`}</span> : null}
+                  </span>
+                  <b className="tb-orden-cabcol">{conteos ? "" : rotuloDeColumna(columna)}</b>
+                </li>
                 {opciones.map((o, i) => (
                   <FilaDeOrden key={o.codigo} opcion={o} realzada={posicionRealzada(i, realce.n)} r={res} lugares={lugares} columna={columna} decimales={decimales} contexto={contexto} conteos={conteos} marca={marca} />
                 ))}

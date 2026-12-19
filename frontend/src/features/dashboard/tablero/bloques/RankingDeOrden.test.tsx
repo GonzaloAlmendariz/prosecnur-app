@@ -80,20 +80,20 @@ describe("ranking de una pregunta de ordenamiento", () => {
     dibujar(COMPLETO);
     expect(host.querySelector(".tb-orden")).not.toBeNull();
     expect([...host.querySelectorAll(".tb-orden-rot")].map((e) => e.textContent)).toEqual(["Salud", "Empleo", "Seguridad"]);
-    expect(host.querySelector(".tb-orden-cab")?.textContent).toBe("Posición promedio");
+    expect(host.querySelector(".tb-orden-cabcol")?.textContent).toBe("Posición promedio");
     expect(columna()).toEqual(["1.7", "2.0", "2.4"]);
     dibujar(COMPLETO, { centro: "mediana" });
-    expect(host.querySelector(".tb-orden-cab")?.textContent).toBe("Posición mediana");
+    expect(host.querySelector(".tb-orden-cabcol")?.textContent).toBe("Posición mediana");
     expect(columna()).toEqual(["2.º", "2.º", "2.º"]);
   });
 
   it("un ordenamiento parcial suma \"No la ubicó\" y la columna es la de los primeros; la cifra oculta no se despeja", () => {
     dibujar(PARCIAL);
-    expect(host.querySelector(".tb-orden-cab")?.textContent).toBe("Entre los 2 primeros");
+    expect(host.querySelector(".tb-orden-cabcol")?.textContent).toBe("Entre los dos primeros");
     expect(columna()).toEqual(["70 %", "65 %", ""]);
     expect([...host.querySelectorAll(".tb-orden-ley li")].map((e) => e.textContent)).toEqual(["1.er lugar", "2.º lugar", "No la ubicó"]);
     dibujar(PARCIAL, { columna_orden: "primeros", primeros_orden: 1 });
-    expect(host.querySelector(".tb-orden-cab")?.textContent).toBe("En primer lugar");
+    expect(host.querySelector(".tb-orden-cabcol")?.textContent).toBe("En primer lugar");
     expect(columna()).toEqual(["40 %", "35 %", "3 %"]);
   });
 
@@ -108,7 +108,7 @@ describe("ranking de una pregunta de ordenamiento", () => {
 
   it("la columna se acota a los lugares y la suma respeta lo publicado", () => {
     expect(columnaDeOrden({ columna_orden: "primeros", primeros_orden: 9 }, 3, true)).toEqual({ tipo: "primeros", n: 3 });
-    expect(rotuloDeColumna({ tipo: "primeros", n: 3 })).toBe("Entre los 3 primeros");
+    expect(rotuloDeColumna({ tipo: "primeros", n: 3 })).toBe("Entre los tres primeros");
     expect(sumaDePrimeros(celdasDeOpcion(PARCIAL, "c"), 2)).toBeNull();
     expect(sumaDePrimeros(celdasDeOpcion(PARCIAL, "a"), 2)).toBeCloseTo(0.7);
   });
