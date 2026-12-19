@@ -9,6 +9,7 @@ import { useId, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { GraficadorRef } from "../../../../api/graficos";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { Palette } from "../../../../vendor/lucide-react";
 import { useSession } from "../../../../lib/SessionContext";
 import { coloresParaCompletar, conColoresDeFila, conGrupoEnPaleta, paletaDeLaPregunta, type FilaPaleta } from "../../estilo/modeloPaletasConNombre";
 import type { GrupoRespuestas } from "../../estilo/modeloColoresRespuestas";
@@ -120,7 +121,7 @@ export function PaletaDelGrafico({ valor }: Props) {
             ) : null}
             {/* Estado (a qué más alcanza la paleta) con su acción, no ayuda: sigue visible (ADR 0135 §8). */}
             <p className="pulso-f6-dato-ayuda" role="note">{fraseOtrasPreguntas(otras)}</p>
-            <PulsoButton variant="secondary" size="sm" className="pulso-pg-editar" onClick={irAIdentidad}>Editar colores</PulsoButton>
+            <PulsoButton variant="secondary" size="sm" className="pulso-pg-editar" onClick={irAIdentidad}><Palette size={14} aria-hidden="true" /> Editar colores</PulsoButton>
           </div>
         );
       })}

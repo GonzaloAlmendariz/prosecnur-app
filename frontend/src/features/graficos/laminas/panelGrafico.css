@@ -109,3 +109,47 @@
 .pulso-f6-lados-dos { display: grid; gap: var(--pulso-space-1); min-width: 0; }
 .pulso-f6-lados-dos > .pulso-f6-dato-ayuda { margin: 0; }
 .pulso-f6-lados-dos-acciones { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
+
+/* Botones del panel (19-12, Gonzalo: "los botones se pueden ver mucho mejor"). Los del kit en su variante secundaria,
+   con un alto y una letra que se leen al lado de los selectores de 52 px del panel: 32 px y 13 px, ícono
+   a 14 px con su aire. Ninguno se estira al ancho del panel: la acción de una fila se alinea al final de su fila, como
+   "Cambiar forma", y las que siguen a un control (volver a la del informe, editar colores) también. */
+.pulso-f6-inspector .pulso-button.pulso-button--secondary.pulso-button--sm {
+  --pulso-button-height: 32px;
+  gap: 6px;
+  padding-inline: 12px;
+  font-size: var(--pulso-type-body-size);
+}
+.pulso-f6-inspector .pulso-button.pulso-button--secondary.pulso-button--sm > svg {
+  flex: none;
+  opacity: 0.9;
+}
+.pulso-f6-inspector .pulso-pg-editar,
+.pulso-f6-inspector .pulso-barra-extra-restablecer {
+  justify-self: end;
+  align-self: flex-end;
+  width: auto;
+}
+.pulso-f6-inspector .pulso-sig-regla-linea {
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+.pulso-f6-inspector .pulso-sig-regla-linea > span { flex: 1 1 14rem; min-width: 0; }
+.pulso-f6-heredado-acciones { justify-content: flex-end; }
+/* Dentro de una caja de aviso, la acción va al final, bajo su frase, igual que en las filas. */
+.pulso-f6-inspector .pulso-sig-acciones { justify-content: flex-end; }
+.pulso-f6-inspector .pulso-pg-aviso > .pulso-button { margin-left: auto; }
+
+/* Filtrar respuestas: rótulo (con cuántas condiciones lleva) a la izquierda y la acción a la derecha, en una fila. */
+.pulso-f6-dato-con-accion > .pulso-f6-dato-rotulo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+.pulso-f6-dato-con-accion > .pulso-button { justify-self: end; }
+.pulso-f6-dato-estado {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+}

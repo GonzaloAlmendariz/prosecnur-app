@@ -7,7 +7,7 @@
 
 import { Fragment, useCallback, useEffect, useId, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { Filter, Rows3 } from "../../../vendor/lucide-react";
+import { ArrowUpRight, Filter, Rows3 } from "../../../vendor/lucide-react";
 import { AyudaGlobo } from "./AyudaGlobo";
 import type { GraficadorRef } from "../../../api/graficos";
 import { Switch } from "../../../components/Switch";
@@ -366,11 +366,14 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
           </div>
         )}
         {admiteFiltros && (
-          <div className="pulso-f6-dato">
-            <span className="pulso-f6-dato-rotulo">Filtrar respuestas</span>
-            <PulsoButton variant="secondary" size="sm" className="pulso-f6-dato-accion" onClick={() => abrirEditorAmplio({ tipo: "filtros", slideId, slot })}>
+          <div className="pulso-f6-dato pulso-f6-dato-con-accion">
+            <span className="pulso-f6-dato-rotulo">
+              Filtrar respuestas
+              {filtros ? <span className="pulso-f6-dato-estado">{filtros} {filtros === 1 ? "condición" : "condiciones"}</span> : null}
+            </span>
+            <PulsoButton variant="secondary" size="sm" onClick={() => abrirEditorAmplio({ tipo: "filtros", slideId, slot })}>
               <Filter size={14} aria-hidden="true" />
-              {filtros ? `${filtros} ${filtros === 1 ? "condición" : "condiciones"}, editar` : "Sin filtro, agregar"}
+              {filtros ? "Editar filtro" : "Agregar filtro"}
             </PulsoButton>
           </div>
         )}
@@ -438,8 +441,8 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
           <PaletaDelGrafico valor={valor} />
           {(onIrInforme || onIrFormato) && (
             <div className="pulso-f6-heredado-acciones" data-qa="heredado-acciones">
-              {onIrInforme && <PulsoButton variant="secondary" size="sm" onClick={onIrInforme}>Cambiar en Informe</PulsoButton>}
-              {onIrFormato && <PulsoButton variant="secondary" size="sm" onClick={onIrFormato}>Cambiar en Formato</PulsoButton>}
+              {onIrInforme && <PulsoButton variant="secondary" size="sm" onClick={onIrInforme}>Cambiar en Informe <ArrowUpRight size={14} aria-hidden="true" /></PulsoButton>}
+              {onIrFormato && <PulsoButton variant="secondary" size="sm" onClick={onIrFormato}>Cambiar en Formato <ArrowUpRight size={14} aria-hidden="true" /></PulsoButton>}
             </div>
           )}
         </div>

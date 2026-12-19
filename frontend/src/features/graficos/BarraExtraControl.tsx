@@ -8,7 +8,7 @@
 
 import { AyudaGlobo } from "./laminas/AyudaGlobo";
 import { useId, useState } from "react";
-import { Loader2, RefreshCw } from "../../vendor/lucide-react";
+import { Loader2, RefreshCw, RotateCcw } from "../../vendor/lucide-react";
 import { Switch } from "../../components/Switch";
 import { PulsoButton } from "../../components/PulsoButton";
 import {
@@ -135,7 +135,7 @@ export function BarraExtraControl({
 
       {heredada && <p className="pulso-barra-extra-nota" data-qa={`${qa}-heredada`}>{heredada}</p>}
       {restablecer && (
-        <PulsoButton variant="secondary" size="sm" className="pulso-barra-extra-restablecer" onClick={restablecer.onClick}>{restablecer.rotulo}</PulsoButton>
+        <PulsoButton variant="secondary" size="sm" className="pulso-barra-extra-restablecer" onClick={restablecer.onClick}><RotateCcw size={14} aria-hidden="true" /> {restablecer.rotulo}</PulsoButton>
       )}
     </div>
   );
