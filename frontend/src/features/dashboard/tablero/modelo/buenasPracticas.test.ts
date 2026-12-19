@@ -31,62 +31,30 @@ describe("revisión del guion: estructura", () => {
     expect(revisar(conEscenas([portada, grafico("a"), grafico("b", { titular: "Otro titular" }, ["b_sexo"]), cierre]))).toEqual([]);
   });
 
-  it("sin portada, lo dice y el arreglo la pone primera con el título del estudio", () => {
-    const t = conEscenas([grafico("a"), grafico("b", {}, ["b_sexo"]), cierre]);
-    const a = revisar(t).find((x) => x.codigo === "sin_portada");
-    expect(a?.escena).toBeNull();
-    const arreglado = aplicar(t, a);
-    const primera = escenasDelRecorrido(arreglado, arreglado.recorridos[0])[0];
-    expect(primera.clase).toBe("portada");
-    expect(primera.titular).toBe(t.identidad.titulo);
-    expect(codigos(revisar(arreglado))).not.toContain("sin_portada");
-  });
-
-  it("sin cierre, el arreglo agrega la ficha técnica al final", () => {
-    const t = conEscenas([portada, grafico("a"), grafico("b", {}, ["b_sexo"])]);
-    const arreglado = aplicar(t, revisar(t).find((x) => x.codigo === "sin_cierre"));
-    const escenas = escenasDelRecorrido(arreglado, arreglado.recorridos[0]);
-    expect(escenas[escenas.length - 1].clase).toBe("cierre");
-    expect(codigos(revisar(arreglado))).not.toContain("sin_cierre");
-  });
-
-  it("una racha de más de 7 escenas con datos pide un separador a la mitad", () => {
-    const racha = Array.from({ length: 9 }, (_, i) => grafico(`g${i}`, { titular: `Titular ${i}` }, [i % 2 ? "b_sexo" : "b_confianza"]));
-    const t = conEscenas([portada, ...racha, cierre]);
-    const a = revisar(t).find((x) => x.codigo === "sin_separadores");
-    expect(a?.texto).toBe("Las escenas 2 a 10 van seguidas sin separador. Uno cada 5 a 7 escenas marca dónde empieza cada tema.");
-    const arreglado = aplicar(t, a);
-    expect(escenasDelRecorrido(arreglado, arreglado.recorridos[0])[5].clase).toBe("separador");
-    expect(codigos(revisar(arreglado))).not.toContain("sin_separadores");
-    // Con siete seguidas no hace falta.
-    expect(codigos(revisar(conEscenas([portada, ...racha.slice(0, 7), cierre])))).not.toContain("sin_separadores");
-  });
-
-  it("más de 20 escenas con datos sugiere partir el recorrido", () => {
-    const muchas = Array.from({ length: 21 }, (_, i) => grafico(`g${i}`, { titular: `Titular ${i}` }, [i % 2 ? "b_sexo" : "b_confianza"]));
-    expect(revisar(conEscenas([portada, ...muchas, cierre])).find((x) => x.codigo === "recorrido_largo")?.texto).toMatch(/^El recorrido tiene 21 escenas con datos\./);
+  it("no dicta la estructura: sin portada, sin cierre, sin separadores, sin título ni topes de escenas (R8)", () => {
+    const racha = Array.from({ length: 22 }, (_, i) => grafico(`g${i}`, { titular: i === 3 ? "" : `Título ${i}` }, [i % 2 ? "b_sexo" : "b_confianza"]));
+    expect(revisar(conEscenas(racha))).toEqual([]);
   });
 });
 
 describe("revisión del guion: una idea por escena y ritmo", () => {
-  it("titular sin escribir, largo o repetido", () => {
+  it("título repetido es un defecto; uno largo o sin escribir no se dice", () => {
     const largo = "La confianza en la municipalidad distrital cae en los tres distritos del sur de la ciudad este año";
     const t = conEscenas([portada, grafico("a", { titular: "" }), grafico("b", { titular: largo }, ["b_sexo"]), grafico("c", { titular: largo.toUpperCase() }, ["b_informacion"]), cierre]);
     const avisos = revisar(t);
-    expect(avisosDeLaEscena(avisos, "a").map((x) => [x.codigo, x.gravedad])).toEqual([["sin_titular", "aviso"]]);
-    expect(codigos(avisosDeLaEscena(avisos, "b"))).toEqual(["titular_largo"]);
-    expect(avisosDeLaEscena(avisos, "c").find((x) => x.codigo === "titular_repetido")?.texto).toBe("El titular repite el de la escena 3: dos escenas con el mismo titular parecen la misma.");
+    expect(avisosDeLaEscena(avisos, "a")).toEqual([]);
+    expect(avisosDeLaEscena(avisos, "b")).toEqual([]);
+    expect(avisosDeLaEscena(avisos, "c").find((x) => x.codigo === "titular_repetido")?.texto).toBe("El título repite el de la escena 3: dos escenas con el mismo título parecen la misma.");
   });
 
-  it("puntos que no se ven, un punto largo y mucho texto en pantalla", () => {
+  it("puntos que no se ven es un defecto; el largo del texto no se dice", () => {
     const punto = "Cada punto con seis palabras justas";
     const largo = Array.from({ length: 60 }, () => "palabra").join(" ");
     const texto = escenaEnBlanco("x", { clase: "texto", titular: "Hallazgos", puntos: [punto, largo, punto, punto, punto] });
     const t = conEscenas([portada, texto, grafico("a"), cierre]);
     const x = avisosDeLaEscena(revisar(t), "x");
-    expect(codigos(x)).toEqual(["puntos_ocultos", "punto_largo", "mucho_texto"]);
+    expect(codigos(x)).toEqual(["puntos_ocultos"]);
     expect(x[0].texto).toBe("La escena tiene 5 puntos y muestra solo 3: 2 puntos no se ven.");
-    expect(x[1].texto).toBe("El punto 2 tiene 60 palabras: un punto se lee mejor en una o dos líneas.");
     // Una escena con gráfico no dibuja sus puntos: no cuentan.
     expect(avisosDeLaEscena(revisar(conEscenas([portada, grafico("a", { puntos: [largo, largo, largo, largo] }), cierre])), "a")).toEqual([]);
   });
@@ -112,13 +80,13 @@ describe("revisión del guion: una idea por escena y ritmo", () => {
     expect(codigos(revisar(conEscenas([portada, grafico("a"), otraForma, cierre])))).not.toContain("escena_repetida");
   });
 
-  it("cuatro gráficos en rejilla, sin uno principal, sugiere partirla; más de tres anotaciones también se dicen", () => {
+  it("cuatro gráficos en rejilla o más de tres anotaciones no son defectos: no se dicen", () => {
     const t = conEscenas([portada, grafico("a", {}, ["b_cifras", "b_sexo", "b_confianza", "b_informacion"]), cierre]);
-    expect(codigos(avisosDeLaEscena(revisar(t), "a"))).toContain("muchos_graficos");
+    expect(avisosDeLaEscena(revisar(t), "a")).toEqual([]);
     const anotada = escenasDelRecorrido(t0, t0.recorridos[0]).find((e) => e.id === "e_uno_texto")!;
     const ancla = anotada.elementos.find((el) => el.tipo === "anotacion")!;
     const cuatro = { ...anotada, elementos: [1, 2, 3, 4].map((k) => ({ ...ancla, id: `n${k}` })) };
-    expect(codigos(avisosDeLaEscena(revisar(conEscenas([portada, cuatro, cierre])), cuatro.id))).toContain("muchas_anotaciones");
+    expect(codigos(avisosDeLaEscena(revisar(conEscenas([portada, cuatro, cierre])), cuatro.id))).not.toContain("muchas_anotaciones");
   });
 });
 
