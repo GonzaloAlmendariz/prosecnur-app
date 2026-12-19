@@ -110,3 +110,20 @@ test_that("E: la serie del recetario con nombres largos arma su leyenda en varia
   expect_gt(p$guides$guides$colour$params$nrow %||% p$guides$colour$nrow %||% 1L, 1L)
   expect_s3_class(ggplot2::ggplot_build(p), "ggplot_built")
 })
+
+test_that("B: la familia de grosores registra la barra ya apretada al tope, no la de antes de apretar", {
+  niv <- c(t1 = "Totalmente en desacuerdo", t2 = "En desacuerdo", t3 = "De acuerdo", t4 = "Totalmente de acuerdo", t5 = "SIN INF")
+  d <- data.frame(item = sprintf("p%02d", 1:4), N = 51, t1 = 0, t2 = 0.2, t3 = 0.3, t4 = 0.5, t5 = 0, rotulo = sprintf("Competencia %d", 1:4))
+  e <- preparar_escala(d, "item", "N", paste0("t", 1:5), niv, var_etiqueta_categoria = "rotulo",
+                       colores_grupos = as.list(setNames(.std_paleta("likert"), niv)), barra_extra_preset = "top2box", top2box_labels = niv[3:4])
+  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
+  vistos <- numeric(0)
+  o <- with_mocked_bindings(suppressMessages(.lam_laminas_escala(doc, e, "Comunicación", folio = 1)),
+    .lam_gf_anotar = function(lz, grosor, filas, ncat = NA_integer_) { vistos <<- c(vistos, grosor); invisible(lz) },
+    .lam_escala_apretar_al_tope = function(estado, medir, tope) { estado$g <- 0.3; medir(estado); estado })
+  x <- o$doc$slide$get_slide(o$doc$cursor)$get()
+  sp <- xml2::xml_find_all(x, "//p:sp[p:nvSpPr/p:cNvPr[@name='segmento']]")
+  dibujado <- as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, "p:spPr/a:xfrm/a:ext"), "cy")) / 914400
+  expect_equal(unique(round(vistos, 3)), 0.3)
+  expect_equal(unique(round(dibujado, 3)), 0.3)
+})

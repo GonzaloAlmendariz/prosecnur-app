@@ -449,7 +449,6 @@
     peq <- any(vapply(premisas, function(p) any(vapply(p$filas, function(fl) .lam_tiene_peq(.lam_escala_seg(espec, fl$i), WB), TRUE)), TRUE))
     if (peq && fila - g < .std_aire_chica()) g <- max(0.24, fila - .std_aire_chica(), .std_piso_escala_in())   # N1: la cifra chica no adelgaza por debajo del piso
   }
-  .lam_gf_anotar(lz, g, nb, NROW(espec$categorias))   # B4: el grosor que dibuja y las barras de este bloque (lamina_grosor_familias.R)
   y <- y0 + desplazar
   if (un_tema) y <- max(y, .lam_escala_y_bajo_titulo(rotulo_sobre %||% .std_comp("escala", "rotulo_box_sobre")))   # lamina_escala_tope.R   # G19: arranca bajo el título; si sobra alto tras engrosar y separar temas, se centra (lamina_escala_llenar.R)
   # Con dos columnas el rótulo se ensancha 0.1 in a cada lado, como en `.lam_filas_box`: «Bottom Two Box» no se parte.
@@ -471,6 +470,7 @@
       g <<- e$g; fila <<- e$fila; gap <<- e$gap; extra_gap <<- e$extra_gap; ta <<- ta_de(); ta$pad + ta$alto }, .lam_escala_tope_barras(k_ley, leyenda) - y)
     g <- st$g; fila <- st$fila; gap <- st$gap; extra_gap <- st$extra_gap; ta <- ta_de()
   }
+  .lam_gf_anotar(lz, g, nb, NROW(espec$categorias))   # B4: el grosor que dibuja (ya apretado al tope) y las barras de este bloque (lamina_grosor_familias.R)
   y <- y + ta$pad; tot <- ta$alto; altos <- vapply(seq_along(premisas), function(i) max(.lam_premisa_alto(premisas[[i]], wp), length(premisas[[i]]$filas) * ta$filas[i]), 0)
   for (i in seq_along(premisas)) {
     p <- premisas[[i]]; a <- altos[i]; wpp <- .lam_premisa_ancho_de(p, wp); hp <- .lam_alto_premisa_txt(p$texto, wpp); hn <- .lam_premisa_alto(p, wp); fila <- ta$filas[i]
