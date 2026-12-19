@@ -130,6 +130,8 @@ export type ListaDePregunta = {
   noSustantivas?: readonly string[];
   /** Lista ordenada sin polos (una frecuencia): su paleta de partida es la secuencial (`modelo/paletas.ts`). */
   ordinal?: boolean;
+  /** La escala empieza por el polo favorable ("1 = Muy satisfecho"): su rampa de partida va al revés. */
+  invertida?: boolean;
   /** La nota que abre la batería de la pregunta: nombra un bloque de varias preguntas sin título propio. */
   contexto?: string;
   /** El grupo del cuestionario que contiene la pregunta, con el mismo uso. */
