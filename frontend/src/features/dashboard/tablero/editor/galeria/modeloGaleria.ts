@@ -159,7 +159,9 @@ function opcion(t: TipoCompatible, e: EntradaDeGaleria): OpcionDeTipo {
 
 export function galeriaDeTipos(e: EntradaDeGaleria): Galeria {
   const compatibles = tiposParaPregunta(e.perfil).filter((t) => e.conVista(t.tipo));
-  const todas = conVariantes(compatibles.map((t) => opcion(t, e)), e);
+  // Partir por grupos no es un tipo (decisión R5 del 19-12): se elige en "Comparar por" del panel. El Cruce solo se
+  // lista si el bloque ya lo es; sus variantes (las brechas) siguen a la vista.
+  const todas = conVariantes(compatibles.map((t) => opcion(t, e)), e).filter((o) => o.tipo !== "cruce" || o.variante || o.estado === "elegida");
   // Un bloque cuyo tipo no está entre los de su pregunta (lo eligió antes de cambiarla) lo conserva a la vista.
   if (!todas.some((o) => o.estado === "elegida") && e.conVista(e.bloque.tipo)) {
     todas.unshift({ tipo: e.bloque.tipo, nombre: CATALOGO[e.bloque.tipo].nombre, estado: "elegida", causa: null, nota: null, faltan: null, crece: null, recomendado: false });

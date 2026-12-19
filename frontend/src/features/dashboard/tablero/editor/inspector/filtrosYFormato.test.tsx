@@ -142,6 +142,8 @@ describe("barra del lector en el panel del tablero (I4)", () => {
   it("la relación entre bloques vive en el panel de la página", () => {
     montar(null);
     expect(titulos()).toContain("Relación entre bloques");
+    const cab = [...host.querySelectorAll<HTMLButtonElement>(".tablero-insp-sec-cab")].find((b) => b.textContent?.includes("Relación entre bloques"));
+    act(() => cab?.click());
     const segmentos = [...host.querySelectorAll<HTMLElement>(".tablero-insp-int-fila")];
     expect(segmentos.map((f) => f.querySelector(".tablero-insp-int-nombre")?.textContent)).toEqual(["Sexo"]);
   });
