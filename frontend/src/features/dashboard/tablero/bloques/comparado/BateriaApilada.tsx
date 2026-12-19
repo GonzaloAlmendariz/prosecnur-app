@@ -26,7 +26,7 @@ import { TablaEquivalente } from "../Tabla";
 import { TramosApilados } from "../TramosApilados";
 import { ID_OTROS } from "../grupos";
 import { noSustantivasDe } from "../opcionesResiduales";
-import { conTopTwoBoxComparado, topTwoBoxDelGrupo } from "../topTwoBox";
+import { conTopTwoBoxComparado, nombreDeLaColumna, topTwoBoxDelGrupo } from "../topTwoBox";
 import type { BateriaComparada } from "./bateria";
 import { opcionesDeLaBateria } from "./bateria";
 import type { GrupoComparado } from "./comparado";
@@ -147,7 +147,7 @@ export function BateriaApilada({ bloque, carga, contexto, resaltado, alResaltar,
                     </li>
                   ))}
                 </ul>
-                {ttb ? <p className="tb-bat-cab-ttb">Top Two Box</p> : null}
+                {ttb ? <p className="tb-bat-cab-ttb">{nombreDeLaColumna(celdasDelTotal, noSustantivasDe(contexto, primera))}</p> : null}
               </div>
               <ol className={`tb-bat${ttb ? " con-ttb" : ""}`} style={{ "--tb-filas": partes.length, "--tb-g": datos.grupos.length } as CSSProperties} data-qa-geometry-group="comparado-bateria" data-qa-geometry-contract="intrinsic">
                 {partes.map((p, i) => {

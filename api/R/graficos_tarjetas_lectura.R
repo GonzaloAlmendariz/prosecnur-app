@@ -113,7 +113,9 @@
   regla <- lectura$regla; opt <- lectura$opcion; pub <- opt$publico %||% "personas encuestadas"
   umbral <- regla$umbral_puntos %||% 10
   aula <- .sig_nombre_conglomerado(regla$conglomerado)
-  rao <- identical(regla$prueba, "rao_scott")
+  rao <- .sig_por_conglomerado(regla)
+  diseno <- identical(regla$prueba, "rao_scott") && !rao
+  sin_prueba <- .sig_sin_prueba(regla)
   bh <- identical(regla$correccion, "bh_informe")
   t <- lectura$tarjeta; g <- t$grupos
   cruces_txt <- paste(tolower(lectura$cruces), collapse = ", ")
@@ -123,9 +125,14 @@
   list(
     frase_ppt = "Además del gráfico general, se muestra un recuadro con los grupos que se diferencian del resto.",
     # El umbral, que antes iba en la frase, va con el método: la frase ya no lo dice y el lector lo necesita.
-    metodo_ppt = sprintf("Diferencias de al menos %s puntos. %s con corrección de %s. Se muestran hasta %s diferencias por gráfico y las demás están en las tablas de cruces.",
-                         format(umbral), if (rao) sprintf("Prueba de Rao-Scott por %s", aula) else "Prueba z de diferencia de proporciones",
-                         if (bh) "Benjamini-Hochberg" else "Bonferroni", .tarjetas_en_letras(opt$max %||% .TARJETAS_MAX)),
+    metodo_ppt = if (sin_prueba) {
+      sprintf("Diferencias de al menos %s puntos, sin prueba de significancia (la muestra no es aleatoria). Se muestran hasta %s diferencias por gráfico y las demás están en las tablas de cruces.",
+              format(umbral), .tarjetas_en_letras(opt$max %||% .TARJETAS_MAX))
+    } else {
+      sprintf("Diferencias de al menos %s puntos. %s con corrección de %s. Se muestran hasta %s diferencias por gráfico y las demás están en las tablas de cruces.",
+              format(umbral), if (rao) sprintf("Prueba de Rao-Scott por %s", aula) else if (diseno) "Prueba con la varianza del diseño" else "Prueba z de diferencia de proporciones",
+              if (bh) "Benjamini-Hochberg" else "Bonferroni", .tarjetas_en_letras(opt$max %||% .TARJETAS_MAX))
+    },
     mayor = "Mayor que el resto", menor = "Menor que el resto",
     nivel_1 = "99% de confianza", nivel_2 = paste(.tarjetas_confianza(regla), "de confianza"),
     rotulo_total = paste("Total de", pub), rotulo_grupos = "Grupos que se diferencian del resto",
@@ -140,12 +147,16 @@
                      "y el grupo \"%s\", %s."),
               pub, t$fila, g$etiqueta[1], .tarjetas_pct(g$p[1]), t$cifra_total %||% .tarjetas_pct(t$total),
               g$etiqueta[nrow(g)], .tarjetas_pct(g$p[nrow(g)])),
+      if (sin_prueba) sprintf(paste0("Una diferencia se presenta cuando alcanza al menos %s puntos porcentuales. Como la ",
+                     "muestra no es aleatoria, no se aplica una prueba de significancia: la diferencia describe a las ",
+                     "personas encuestadas y no se generaliza a la población."), .tarjetas_en_letras(umbral)) else
       sprintf(paste0("Una diferencia se presenta solo si cumple dos condiciones: alcanza al menos %s puntos porcentuales y ",
                      "es estadísticamente significativa. Para evaluarla se empleó %s, con %s. La imagen muestra ",
                      "cómo se presenta una diferencia que se confirma con un 99%% de confianza y una que se confirma con un %s. ",
                      "Estas últimas se comentan con una formulación prudente."),
               .tarjetas_en_letras(umbral),
               if (rao) sprintf("la prueba de Rao-Scott, que considera que las personas fueron encuestadas por %s", aula) else
+                if (diseno) "una prueba con la varianza del diseño de la muestra" else
                 "una prueba z de diferencia de proporciones",
               if (bh) "la corrección de Benjamini-Hochberg sobre el conjunto de comparaciones del informe" else
                 "la corrección de Bonferroni dentro de cada fila",

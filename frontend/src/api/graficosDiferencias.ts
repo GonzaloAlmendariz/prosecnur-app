@@ -11,7 +11,8 @@ export * from "./graficosDiferenciasPublicos";
 
 // ---------- Regla del estudio (§1) ----------
 
-export type PruebaDiferencias = "rao_scott" | "z";
+/** `umbral`: sin prueba, la diferencia en puntos y la base mínima por grupo (censos, cuotas y conveniencia). */
+export type PruebaDiferencias = "rao_scott" | "z" | "umbral";
 export type CorreccionDiferencias = "bh_informe" | "bonferroni_fila";
 export type FragilesDiferencias = "contorno" | "ocultar";
 
@@ -192,7 +193,7 @@ function deEntre<T extends string>(v: unknown, validos: readonly T[], defecto: T
   return typeof v === "string" && (validos as readonly string[]).includes(v) ? (v as T) : defecto;
 }
 
-const PRUEBAS = ["rao_scott", "z"] as const;
+const PRUEBAS = ["rao_scott", "z", "umbral"] as const;
 const CORRECCIONES = ["bh_informe", "bonferroni_fila"] as const;
 const FRAGILES = ["contorno", "ocultar"] as const;
 const ESTADOS = ["con_marcas", "ninguna", "abstencion", "sin_cruce", "error"] as const;

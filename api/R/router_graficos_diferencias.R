@@ -23,7 +23,7 @@
   f <- .sig_fuente_sesion(sid, base)
   cfg <- .graficos_config_get(sid)
   if (is.list(regla)) {
-    propuesta <- .sig_regla_propuesta(.sig_columnas_de_bases(f$sources))   # una propuesta para todas las bases
+    propuesta <- .sig_regla_propuesta(.sig_columnas_de_bases(f$sources), .sig_diseno_de_config(cfg))   # una para todas las bases
     cfg$significancia <- .sig_regla_normalizar(regla, base = propuesta)
   }
   # Sin config de Analítica (estudio sin esa fase) la familia se arma solo con las láminas: no es un error del pedido.
@@ -92,7 +92,8 @@ mount_graficos_diferencias <- function(pr) {
       sid <- session_header(req)
       sc <- .sig_contexto_sesion(sid)
       list(ok = TRUE, regla = .sig_regla_json(sc$ctx$regla), origen = sc$ctx$origen,
-           propuesta = .sig_regla_json(.sig_regla_propuesta(.sig_columnas_de_bases(sc$sources))),
+           propuesta = .sig_regla_json(.sig_regla_propuesta(.sig_columnas_de_bases(sc$sources), .sig_diseno_de_config(sc$cfg))),
+           diseno = .sig_diseno_de_config(sc$cfg),
            columnas = .sig_columnas_candidatas(sc$data), familia = as.integer(sc$ctx$m %||% 0L))
     })) |>
     plumber::pr_post("/api/graficos/diferencias/regla/vista-previa", wrap_endpoint(function(req, res, ...) {

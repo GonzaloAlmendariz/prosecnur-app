@@ -1,9 +1,9 @@
 source("setup-load-all.R")
 
-# Resumen de diferencias por capítulo (especificación CCSS del 2026-11-04, §1): la celda es p_grupo − p_resto con la
-# prueba de las tarjetas (nunca contra el total), quedan fuera la otra opción de una dicotómica, NS/NR y el cruce
-# tautológico («n. a.»), la selección automática ordena y topa, y la lámina nativa sale en el PPT con su leyenda, su nota
-# y la base sola. Fixture sintético: 40 aulas de 10 casos.
+# Resumen de diferencias por capítulo: cada fila se prueba frente al resto con la prueba de las tarjetas, quedan fuera la
+# otra opción de una dicotómica, NS/NR y el cruce tautológico («n. a.»), y la selección automática ordena y topa. Desde la
+# decisión G3 (2026-12-19) la lámina es la síntesis final: una fila por diferencia marcada, grupo frente al total, con dos
+# barras y la regla al pie. Fixture sintético: 40 aulas de 10 casos.
 
 # ---- Fixture ---------------------------------------------------------------------------------------------------------
 
@@ -131,14 +131,6 @@ test_that("«auto» toma del plan las filas con diferencias: primero las del 99%
   expect_identical(espec$capitulos[[1]]$filas[[1]]$fila, "Mucho")
 })
 
-test_that("la nota fija dice qué es la celda, que hay más en las láminas y el método con la familia", {
-  n <- .resumen_dif_nota(.rd_regla(), 8593L, "estudiantes")
-  expect_match(n, "Puntos de diferencia entre el grupo y el resto de estudiantes", fixed = TRUE)
-  expect_match(n, "en las tablas de cruces", fixed = TRUE)
-  expect_match(n, "Rao-Scott por aula con corrección de Benjamini-Hochberg sobre las 8,593 comparaciones del informe", fixed = TRUE)
-  expect_false(grepl("[;—·]", n))   # registro formal: sin punto y coma, rayas ni puntos medios
-})
-
 # ---- Constructor y metadata --------------------------------------------------------------------------------------------
 
 test_that("el constructor arma un slide_1 con el elemento y el antetítulo; el registro lo declara con su render_key", {
@@ -153,41 +145,6 @@ test_that("el constructor arma un slide_1 con el elemento y el antetítulo; el r
   expect_true(isTRUE(.SLIDES_META$p_slide_resumen_diferencias$en_selector))   # se ofrece desde la revisión v7.23 (ítem 15)
 })
 
-# ---- Artefactos: PPT y Word ------------------------------------------------------------------------------------------
-
-test_that("la lámina nativa del PPT lleva encabezado, capítulos, celdas, «n. a.», leyenda y la base sola, sin la nota del método", {
-  skip_if_not_installed("officer")
-  old <- options(prosecnur.sig_informe = .rd_sig()); on.exit(options(old), add = TRUE)
-  out <- tempfile(fileext = ".pptx")
-  plan <- list(a = p_slide_resumen_diferencias(capitulos = .rd_capitulos(), titulo = "¿En qué se diferencian los grupos?",
-                                               etiqueta = "Resumen de diferencias", base = "Base: 400 casos.",
-                                               rotulos = list(area = "Área", niv = "Nivel", sexo = "Sexo", gen = "Generación"),
-                                               cortos = list(`Economía y Finanzas` = "Econ. y Fin.")))
-  suppressMessages(suppressWarnings(reporte_ppt_plan(data = .rd_base(), instrumento = .rd_inst(), plan = plan, path_ppt = out,
-                                                     mensajes_progreso = FALSE)))
-  xml <- xml2::read_xml(unz(out, "ppt/slides/slide1.xml"))
-  nombres <- xml2::xml_attr(xml2::xml_find_all(xml, "//p:cNvPr"), "name")
-  textos <- xml2::xml_text(xml2::xml_find_all(xml, "//a:t"))
-  expect_true(all(c("prosecnur:grafico:resumen_diferencias", "prosecnur:leyenda_diferencias", "resumen:cruce", "resumen:grupo",
-                    "resumen:capitulo", "resumen:fila", "resumen:celda:99", "resumen:celda:igual", "resumen:celda:na",
-                    "Base lamina") %in% nombres))
-  # v7.11, lámina 59: el método ya lo explica «Cómo leer las diferencias»; la lámina no repite el párrafo.
-  expect_false("Nota significancia" %in% nombres)
-  expect_false(any(grepl("Benjamini|Rao-Scott|prueba z|Puntos de diferencia entre", textos)))
-  # v7.25, ítem 9 (CAMBIO DELIBERADO): con ancho, el nombre completo del grupo («Economía y Finanzas», en una o dos
-  # líneas) en vez del corto declarado; el corto queda de respaldo cuando el completo no cabe.
-  expect_true(any(grepl("^Economía", textos))); expect_false(any(grepl("^Econ\\.", textos)))
-  expect_true(all(c("ÁREA", "CAPÍTULO UNO", "Dice mucho", "n. a.", "Mayor que el resto", "99% de confianza",
-                    "Base: 400 casos.") %in% textos))
-  expect_false(any(grepl("Fuente", textos, fixed = TRUE)))
-  expect_true(any(grepl("^\\+[0-9]+$", textos)) && any(grepl("^−[0-9]+$", textos)))
-  # Todo dentro de la lámina de 13.333 × 7.5 in.
-  off <- xml2::xml_find_all(xml, "//p:grpSp/p:sp/p:spPr/a:xfrm")
-  r <- vapply(off, function(x) (as.numeric(xml2::xml_attr(xml2::xml_child(x, "a:off"), "x")) + as.numeric(xml2::xml_attr(xml2::xml_child(x, "a:ext"), "cx"))) / 914400, 0)
-  b <- vapply(off, function(x) (as.numeric(xml2::xml_attr(xml2::xml_child(x, "a:off"), "y")) + as.numeric(xml2::xml_attr(xml2::xml_child(x, "a:ext"), "cy"))) / 914400, 0)
-  expect_true(all(r <= 13.333 + 1e-6) && all(b <= 7.5 + 1e-6))
-})
-
 test_that("sin motor nativo y en el Word va el respaldo en ggplot con la espec (no se rompe)", {
   espec <- .rd_modelo(.rd_el())
   p <- .resumen_dif_ggplot(espec)
@@ -199,27 +156,6 @@ test_that("sin motor nativo y en el Word va el respaldo en ggplot con la espec (
   expect_false(.lam_compositor_aplica(p, list(meta = list(motor_nativo = FALSE))))
   f <- tempfile(fileext = ".png"); ggplot2::ggsave(f, g, width = 6, height = attr(g, "alto"), dpi = 60)
   expect_gt(file.size(f), 0)
-})
-
-test_that("el Word dibuja el resumen como la tabla de la lámina: total, capítulos, cruce sobre sus grupos y pastillas", {
-  celdas <- data.frame(cruce = c("area", "area", "sexo"), codigo = c("1", "2", "1"), estado = c("dif", "dif", "igual"),
-                       valor = c(23, -23, NA), dir = c("up", "down", NA), fragil = c(FALSE, TRUE, NA), stringsAsFactors = FALSE)
-  espec <- list(tipo = "resumen_diferencias",
-                columnas = data.frame(cruce = c("area", "area", "sexo", "sexo"), codigo = c("1", "2", "1", "2"),
-                                      etiqueta = c("Economía y Finanzas", "Ciencias políticas y sociales", "Mujer", "Hombre"),
-                                      corto = c("Econ. y Fin.", "CC. Pol. y Soc.", "Mujer", "Hombre"), stringsAsFactors = FALSE),
-                rotulos_cruce = list(area = "Área", sexo = "Estudios de padres y sexo"),
-                capitulos = list(list(titulo = "Vida universitaria", filas = list(list(rotulo = "Pasa más tiempo en la biblioteca", total = 61, celdas = celdas)))))
-  g <- .resumen_dif_ggplot(espec)
-  expect_true(is.finite(attr(g, "alto_word")) && attr(g, "alto_word") > 0.5)
-  et <- unlist(lapply(ggplot2::ggplot_build(g)$data, function(d) if ("label" %in% names(d)) as.character(d$label)))
-  expect_true(all(c("Total", "61%", "VIDA UNIVERSITARIA", "ÁREA", "+23 ▲", "−23 ▽") %in% et))
-  # Un cruce más ancho que sus dos grupos se parte en líneas que caben sobre ellos, no se sale del lienzo.
-  b <- ggplot2::ggplot_build(g)$layout$panel_params[[1]]$x.range
-  expect_equal(b, c(0, .std_word("pagina", "ancho_util")))
-  # Sin columnas queda el respaldo de mosaicos.
-  sin_cols <- espec; sin_cols$columnas <- espec$columnas[0, ]
-  expect_null(.resumen_dif_word_ggplot(sin_cols))
 })
 
 test_that("sin `cruces`, la lámina usa los que rotula (no los de Analítica) y avisa del que no está en la base", {
@@ -237,92 +173,186 @@ test_that("sin `cruces`, la lámina usa los que rotula (no los de Analítica) y 
   expect_identical(.dif_cruces(list(cruces = list("sexo"), rotulos = el$rotulos), list(), list(), fuente)$cruces, "sexo")
 })
 
-# ---- Revisión del PPT v7.23 de CCSS, lámina 55 (ítem 13) -----------------------------------------------------------------
-# Gonzalo: «puede ir en dos slides si se puede ver algo mejor; los ejes de corte lo ideal es que no se corten en sus
-# etiquetas». Paginación por capítulos enteros y rótulos de grupo en una línea.
+# ---- G3 (2026-12-19): la síntesis final, una fila por diferencia marcada, grupo frente al total -------------------------
+# Decisión aprobada: «Entran las diferencias que las tarjetas marcaron en el informe, grupo frente al total. Una fila por
+# diferencia, agrupadas por capítulo, con la barra del grupo en azul marino y la del total en gris, ambas con su cifra. Sin
+# triángulos ni naranja. El pie dice la regla con la que se formó.»
 
-test_that("v7.23 ítem 13: la paginación usa el menor número de láminas con aire, parejas y sin partir capítulos", {
-  expect_identical(.lam_resumen_paginar(c(3, 4), disponible = 4, h_aire = 0.24), list(1:2))   # 7 renglones caben en 16.7
-  p <- .lam_resumen_paginar(c(2.85, 4.45, 6.45, 3.85, 1.85, 1.85, 4.85), disponible = 4.4, h_aire = 0.24)
-  expect_length(p, 2L)
-  expect_identical(unlist(p), 1:7)                         # todos, en orden y sin repetir
-  expect_true(all(vapply(p, function(i) sum(c(2.85, 4.45, 6.45, 3.85, 1.85, 1.85, 4.85)[i]), 0) <= 4.4 / 0.24))
-  # Un capítulo que no cabe solo con aire queda en su propia lámina.
-  expect_identical(.lam_resumen_paginar(c(30, 2), disponible = 4.4), list(1L, 2L))
-  expect_length(.lam_resumen_paginar(numeric(0), 4.4), 0L)
+.rd_difs <- function(espec) unlist(lapply(espec$diferencias, `[[`, "filas"), recursive = FALSE)
+
+test_that("G3: entran solo las diferencias que la tarjeta marca, con la cifra del grupo y el total de la tarjeta", {
+  espec <- .rd_modelo(.rd_el())
+  d <- .rd_difs(espec)
+  expect_gt(length(d), 0L)
+  # Cada fila es una diferencia marcada por `.tarjetas_evaluar_cruce` con la regla del informe, y ninguna otra.
+  for (x in d) {
+    ev <- .tarjetas_evaluar_cruce(.rd_fuente(), x$var, x$cruce, .rd_regla(), NULL, filas = x$fila)
+    expect_true(x$codigo %in% ev$pruebas$grupo, info = paste(x$pregunta, x$cruce, x$grupo))
+    expect_equal(x$p_grupo, ev$celdas$p[ev$celdas$fila == x$fila & ev$celdas$grupo == x$codigo])
+    expect_equal(x$p_total, unname(ev$totales[x$fila]))
+  }
+  # Con dos grupos la tarjeta marca uno solo (el mayor): el espejo no entra como otra fila.
+  area <- Filter(function(x) identical(x$pregunta, "Dice mucho") && identical(x$cruce, "area"), d)
+  expect_length(area, 1L)
+  expect_identical(area[[1]]$codigo, "1")
+  expect_gt(area[[1]]$p_grupo, area[[1]]$p_total)
+  # El cruce tautológico, NS/NR y la otra opción de la dicotómica no aportan filas.
+  expect_false(any(vapply(d, function(x) identical(x$pregunta, "Educación universitaria") && identical(x$cruce, "gen"), TRUE)))
+  expect_false(any(vapply(d, `[[`, "", "pregunta") %in% c("No sabe", "No trabaja")))
+  # Cada (pregunta, cruce, grupo) una sola vez, agrupadas en los capítulos del modelo.
+  claves <- vapply(d, function(x) paste(x$pregunta, x$cruce, x$codigo), "")
+  expect_false(anyDuplicated(claves) > 0L)
+  expect_identical(vapply(espec$diferencias, `[[`, "", "titulo"), c("Capítulo uno", "Capítulo dos"))
+  # Nombra la pregunta, el cruce (con su rótulo) y el grupo.
+  expect_identical(area[[1]]$cruce_rotulo, "Área"); expect_identical(area[[1]]$grupo, "Economía y Finanzas")
 })
 
-test_that("v7.23 ítem 13: cada rótulo de grupo va entero en una línea; el de la fila larga va en dos, sin «…»", {
-  cortos <- c("Econ. y Fin.", "CC. Pol. y Soc.", "Nivel 6", "Nivel 7", "Nivel 8", "Nivel 9", "Mujer", "Hombre",
-              "Ningún padre univ.", "Algún padre univ.")
-  ps <- .lam_resumen_pisos(cortos, disponible = 12.42 - 0.7)
-  expect_true(ps$una_linea)
-  expect_true(all(ps$piso >= .lam_ancho_tinta(cortos, ps$pt, TRUE)))
-  espec <- list(columnas = data.frame(cruce = rep(c("a", "n", "s", "p"), c(2, 4, 2, 2)), codigo = as.character(1:10), corto = cortos,
-                                      stringsAsFactors = FALSE),
-                rotulos_cruce = list(a = "Área", n = "Nivel", s = "Sexo", p = "Estudios de padres"),
-                capitulos = list(list(titulo = "Uno", filas = list(list(rotulo = "Alguien que lo crió tiene estudios universitarios (base: 399)",
-                                                                          total = 42, celdas = NULL)))))
-  C <- .lam_resumen_columnas(espec, 0.5, 12.92)
-  lz <- .lam_lienzo()
-  .lam_resumen_encabezado(lz, espec, C, 1)
-  nm <- vapply(lz$formas, function(x) regmatches(x, regexpr('(?<=name=")[^"]+', x, perl = TRUE)), "")
-  tx <- vapply(lz$formas, function(x) { m <- regmatches(x, regexpr("(?<=<a:t>)[^<]*", x, perl = TRUE)); if (length(m)) m else "" }, "")
-  expect_identical(tx[nm == "resumen:grupo"], cortos)       # un texto por grupo, entero
-  lin <- .lam_resumen_fila_lineas(espec$capitulos[[1]]$filas[[1]]$rotulo, C$w_rot - 0.2)
-  expect_length(lin, 2L); expect_false(any(endsWith(lin, "…")))
+test_that("G3: con la regla que oculta las frágiles, las frágiles no entran", {
+  todas <- .rd_difs(.rd_modelo(.rd_el()))
+  expect_true(any(vapply(todas, function(x) isTRUE(x$fragil), TRUE)))   # el fixture tiene frágiles: el caso no es vacío
+  sig <- .rd_sig(); sig$regla$fragiles <- "ocultar"
+  sin <- .rd_difs(suppressMessages(.resumen_dif_modelo(.rd_el(), .rd_fuente(), sig)))
+  expect_gt(length(sin), 0L)
+  expect_false(any(vapply(sin, function(x) isTRUE(x$fragil), TRUE)))
+  expect_identical(length(sin), sum(!vapply(todas, function(x) isTRUE(x$fragil), TRUE)))
 })
 
-test_that("v7.23 ítem 13: con muchas filas la lámina nativa sale en dos partes, el capítulo entero en cada una y «(cont.)»", {
+test_that("G3: el pie dice qué entra y el método de la regla del informe", {
+  r0 <- .rd_regla(); r0$umbral_puntos <- 0
+  n0 <- .resumen_dif_nota(r0)
+  expect_match(n0, "^Entran las diferencias marcadas en el informe, con la cifra del grupo y la del total de la pregunta\\.")
+  expect_true(endsWith(n0, .sig_texto_metodo(r0)))
+  expect_match(.resumen_dif_nota(r0, recortada = TRUE), "Se muestran las preguntas con más diferencia de cada capítulo.", fixed = TRUE)
+  expect_match(n0, "Cada grupo se compara con el resto de los casos.", fixed = TRUE)
+  r <- .rd_regla(); r$umbral_puntos <- 10
+  n <- .resumen_dif_nota(r)
+  # El umbral se mide frente al resto, no entre las dos barras (grupo y total): el pie lo dice.
+  expect_match(n, "Cada grupo se compara con el resto de los casos y la diferencia es de al menos 10 puntos.", fixed = TRUE)
+  expect_true(endsWith(n, "Rao-Scott por aula, p < 0.05 con corrección de Benjamini-Hochberg."))
+  expect_false(grepl("[;—·«»]", n))
+  expect_identical(.rd_modelo(.rd_el())$nota, .resumen_dif_nota(.rd_regla()))
+})
+
+.rd_ppt <- function(plan) {
+  out <- tempfile(fileext = ".pptx")
+  old <- options(prosecnur.sig_informe = .rd_sig()); on.exit(options(old), add = TRUE)
+  avisos <- character(0)
+  withCallingHandlers(suppressWarnings(reporte_ppt_plan(data = .rd_base(), instrumento = .rd_inst(), plan = plan, path_ppt = out,
+                                                        mensajes_progreso = FALSE)),
+                      message = function(m) { avisos <<- c(avisos, conditionMessage(m)); invokeRestart("muffleMessage") })
+  list(out = out, avisos = avisos)
+}
+.rd_slide_xml <- function(out, k) xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k)))
+
+test_that("G3: la lámina nativa dibuja una fila por diferencia con dos barras y sus cifras, sin triángulos ni naranja", {
   skip_if_not_installed("officer")
-  # 7 capítulos y 19 filas, como el resumen de CCSS: en una lámina el renglón quedaba en 0.17 in.
-  celdas <- data.frame(cruce = "a", codigo = "1", estado = "dif", valor = 23, dir = "up", fragil = FALSE, stringsAsFactors = FALSE)
-  n_filas <- c(1, 2, 5, 3, 1, 1, 4)
-  caps <- lapply(seq_along(n_filas), function(i) list(titulo = paste("Capítulo", i), filas = lapply(seq_len(n_filas[i]), function(j)
-    list(rotulo = sprintf("Fila %d.%d", i, j), total = 40, celdas = celdas))))
-  espec <- list(tipo = "resumen_diferencias", capitulos = caps, rotulos_cruce = list(a = "Área"),
-                columnas = data.frame(cruce = c("a", "a"), codigo = c("1", "2"), corto = c("Econ. y Fin.", "CC. Pol. y Soc."), stringsAsFactors = FALSE))
-  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
-  n0 <- length(doc)
+  plan <- list(a = p_slide_resumen_diferencias(capitulos = .rd_capitulos(), titulo = "¿En qué se diferencian los grupos?",
+                                               etiqueta = "Resumen de diferencias", base = "Base: 400 casos.",
+                                               rotulos = list(area = "Área", niv = "Nivel", sexo = "Sexo", gen = "Generación")))
+  r <- .rd_ppt(plan)
+  espec <- .rd_modelo(plan$a$slots$plot)
+  n_dif <- length(.rd_difs(espec))
+  xml <- .rd_slide_xml(r$out, 1L)
+  sp <- xml2::xml_find_all(xml, "//p:sp")
+  nombres <- xml2::xml_attr(xml2::xml_find_first(sp, "./p:nvSpPr/p:cNvPr"), "name")
+  textos <- xml2::xml_text(xml2::xml_find_all(xml, "//a:t"))
+  expect_true(all(c("prosecnur:grafico:resumen_diferencias", "resumen:capitulo", "resumen:pregunta", "resumen:grupo",
+                    "resumen:barra:grupo", "resumen:barra:total", "resumen:cifra:grupo", "resumen:cifra:total",
+                    "resumen:leyenda:grupo", "resumen:leyenda:total", "Nota significancia", "Base lamina") %in%
+                    unique(xml2::xml_attr(xml2::xml_find_all(xml, "//p:cNvPr"), "name"))))
+  expect_identical(sum(nombres == "resumen:barra:grupo"), n_dif)
+  expect_identical(sum(nombres == "resumen:cifra:total"), n_dif)
+  # Sin triángulos, pastillas ni la leyenda de los triángulos.
+  expect_length(xml2::xml_find_all(xml, "//a:prstGeom[@prst='triangle']"), 0L)
+  expect_false(any(grepl("^diferencia:|^leyenda:(mayor|menor|99|95)$|^resumen:celda", nombres)))
+  expect_false(any(grepl("[▲▼△▽]", textos)))
+  expect_false(any(c("Mayor que el resto", "Menor que el resto") %in% textos))
+  # Ningún naranja en la lámina; la barra del grupo en azul marino y la del total en gris.
+  colores <- toupper(xml2::xml_attr(xml2::xml_find_all(xml, "//a:srgbClr"), "val"))
+  naranjas <- toupper(sub("^#", "", c(.std_color("naranja_bottom_two_box"), .std_color("naranja_bottom_two_box_texto"))))
+  expect_false(any(colores %in% naranjas))
+  relleno <- function(nm) unique(toupper(xml2::xml_attr(xml2::xml_find_all(sp[nombres == nm], "./p:spPr/a:solidFill/a:srgbClr"), "val")))
+  expect_identical(relleno("resumen:barra:grupo"), toupper(sub("^#", "", .std_color("azul"))))
+  expect_identical(relleno("resumen:barra:total"), toupper(sub("^#", "", .std_color("tarjeta_total"))))
+  # Cada fila con las cifras del informe; el pie dice la regla y la base.
+  d1 <- .rd_difs(espec)[[1]]
+  expect_true(all(c(.tarjetas_pct(d1$p_grupo), .tarjetas_pct(d1$p_total), "Dice mucho", "Área: Economía y Finanzas",
+                    "CAPÍTULO UNO", "Base: 400 casos.") %in% textos))
+  expect_true(any(startsWith(textos, "Entran las diferencias")))
+  # Todo dentro de la lámina de 13.333 × 7.5 in.
+  off <- xml2::xml_find_all(xml, "//p:grpSp/p:sp/p:spPr/a:xfrm")
+  der <- vapply(off, function(x) (as.numeric(xml2::xml_attr(xml2::xml_child(x, "a:off"), "x")) + as.numeric(xml2::xml_attr(xml2::xml_child(x, "a:ext"), "cx"))) / 914400, 0)
+  abajo <- vapply(off, function(x) (as.numeric(xml2::xml_attr(xml2::xml_child(x, "a:off"), "y")) + as.numeric(xml2::xml_attr(xml2::xml_child(x, "a:ext"), "cy"))) / 914400, 0)
+  expect_true(all(der <= 13.333 + 1e-6) && all(abajo <= 7.5 + 1e-6))
+})
+
+.rd_espec_sintetica <- function(n_por_cap) {
+  caps <- lapply(seq_along(n_por_cap), function(i) list(titulo = paste("Capítulo", i), filas = lapply(seq_len(n_por_cap[i]), function(j)
+    list(pregunta = sprintf("Pregunta %d.%d", i, j), cruce = "a", cruce_rotulo = "Área", grupo = "Economía y Finanzas", codigo = "1",
+         p_grupo = 60 + j, p_total = 40, dir = "up", fragil = FALSE, var = "q", fila = "Sí"))))
+  list(tipo = "resumen_diferencias", diferencias = caps, nota = .resumen_dif_nota(.rd_regla()), n = 400, publico = "casos")
+}
+.rd_doc <- function() officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
+
+test_that("G3: si no caben, las filas siguen en otra lámina con el mismo título y el capítulo repite su rótulo", {
+  skip_if_not_installed("officer")
+  espec <- .rd_espec_sintetica(c(3, 9, 4))
+  doc <- .rd_doc(); n0 <- length(doc)
   o <- suppressMessages(.lam_laminas_resumen_diferencias(doc, espec, "¿En qué se diferencian?", ante = "Resumen de diferencias",
                                                           base = "Base: 400 casos.", folio = 3L))
-  expect_identical(o$partes, 2L)
-  expect_identical(length(o$doc) - n0, 2L)
+  expect_gt(o$partes, 1L)
   out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
-  tx <- lapply(n0 + 1:2, function(k) xml2::xml_text(xml2::xml_find_all(xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k))), "//a:t")))
-  expect_true(any(grepl("(cont.)", tx[[2]], fixed = TRUE))); expect_false(any(grepl("(cont.)", tx[[1]], fixed = TRUE)))
-  caps1 <- grep("^CAPÍTULO", tx[[1]], value = TRUE); caps2 <- grep("^CAPÍTULO", tx[[2]], value = TRUE)
-  expect_length(intersect(caps1, caps2), 0L)                 # ningún capítulo partido
-  expect_identical(length(caps1) + length(caps2), 7L)
-  filas <- c(grep("^Fila", tx[[1]], value = TRUE), grep("^Fila", tx[[2]], value = TRUE))
-  expect_identical(sort(filas), sort(unlist(lapply(caps, function(c) vapply(c$filas, `[[`, "", "rotulo")))))   # todas, una vez
-  # Cada lámina repite el encabezado, la leyenda y la base.
-  expect_true(all(vapply(tx, function(t) all(c("ÁREA", "Econ. y Fin.", "Mayor que el resto", "Base: 400 casos.") %in% t), logical(1))))
-  # Pocas filas: una sola lámina.
-  e1 <- espec; e1$capitulos <- caps[1:2]
-  o1 <- suppressMessages(.lam_laminas_resumen_diferencias(officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp")),
-                                                          e1, "¿En qué se diferencian?", base = "Base: 400 casos."))
-  expect_identical(o1$partes, 1L)
+  tx <- lapply(n0 + seq_len(o$partes), function(k) xml2::xml_text(xml2::xml_find_all(.rd_slide_xml(out, k), "//a:t")))
+  expect_true(all(vapply(tx, function(t) "¿En qué se diferencian?" %in% t && !any(grepl("(cont.)", t, fixed = TRUE)), TRUE)))
+  preg <- unlist(lapply(tx, function(t) grep("^Pregunta", t, value = TRUE)))
+  expect_identical(sort(preg), sort(unlist(lapply(espec$diferencias, function(c) vapply(c$filas, `[[`, "", "pregunta")))))
+  # Un capítulo partido repite su rótulo en la lámina siguiente.
+  caps <- lapply(tx, function(t) grep("^CAPÍTULO", t, value = TRUE))
+  for (q in seq_along(tx)[-1]) {
+    primera <- grep("^Pregunta", tx[[q]], value = TRUE)[1]
+    expect_true(sprintf("CAPÍTULO %s", sub("^Pregunta ([0-9]+)\\..*$", "\\1", primera)) %in% caps[[q]])
+  }
+  expect_true(all(vapply(tx, function(t) all(c("Base: 400 casos.", "Grupo", "Total de la pregunta") %in% t), TRUE)))
 })
 
-test_that("v7.23 ítem 13: en el Word los rótulos de grupo van enteros (verticales si no caben horizontales)", {
-  celdas <- data.frame(cruce = "a", codigo = "1", estado = "igual", valor = NA, dir = NA, fragil = NA, stringsAsFactors = FALSE)
-  cortos <- c("Econ. y Fin.", "CC. Pol. y Soc.", "Nivel 6", "Nivel 7", "Nivel 8", "Nivel 9", "Mujer", "Hombre",
-              "Ningún padre univ.", "Algún padre univ.")
-  espec <- list(tipo = "resumen_diferencias",
-                columnas = data.frame(cruce = rep(c("a", "n", "s", "p"), c(2, 4, 2, 2)), codigo = as.character(1:10), etiqueta = cortos,
-                                      corto = cortos, stringsAsFactors = FALSE),
-                rotulos_cruce = list(a = "Área", n = "Nivel", s = "Sexo", p = "Estudios de padres"),
-                capitulos = list(list(titulo = "Uno", filas = list(list(rotulo = "Fila", total = 50, celdas = celdas)))))
-  b <- ggplot2::ggplot_build(.resumen_dif_word_ggplot(espec))
-  d <- do.call(rbind, lapply(b$data, function(x) if ("label" %in% names(x)) data.frame(label = as.character(x$label), angle = x$angle)))
-  expect_true(all(cortos %in% d$label))                       # enteros, ni partidos ni recortados
-  expect_true(all(d$angle[d$label %in% cortos] == 90))        # diez grupos no caben horizontales en la página
-  # Con pocos grupos caben horizontales.
-  e2 <- espec; e2$columnas <- espec$columnas[7:8, ]; e2$rotulos_cruce <- list(s = "Sexo")
-  b2 <- ggplot2::ggplot_build(.resumen_dif_word_ggplot(e2))
-  d2 <- do.call(rbind, lapply(b2$data, function(x) if ("label" %in% names(x)) data.frame(label = as.character(x$label), angle = x$angle)))
-  expect_true(all(d2$angle[d2$label %in% c("Mujer", "Hombre")] == 0))
+test_that("G3: sin ninguna diferencia marcada la lámina no se dibuja y avisa", {
+  skip_if_not_installed("officer")
+  espec <- .rd_espec_sintetica(integer(0))
+  doc <- .rd_doc(); n0 <- length(doc)
+  avisos <- character(0)
+  local_mocked_bindings(.pulso_aviso = function(m, ...) { avisos <<- c(avisos, m); invisible(TRUE) })
+  o <- .lam_laminas_resumen_diferencias(doc, espec, "¿En qué se diferencian?", base = "Base: 400 casos.", folio = 3L)
+  expect_identical(o$partes, 0L)
+  expect_identical(length(o$doc), n0)
+  expect_true(any(grepl("la lámina no se dibuja", avisos, fixed = TRUE)))
+})
+
+test_that("G3: en el motor, un resumen sin diferencias marcadas no agrega lámina y las demás siguen", {
+  skip_if_not_installed("officer")
+  plan <- list(a = p_slide_resumen_diferencias(capitulos = list(list(titulo = "Uno", filas = list(list(var = "q", fila = "Mucho", rotulo = "Dice mucho")))),
+                                               titulo = "¿En qué se diferencian?", cruces = list("sexo"), rotulos = list(sexo = "Sexo")),
+               b = p_slide_texto(titulo = "Otra lámina", texto = "Texto"))
+  expect_length(.rd_difs(.rd_modelo(plan$a$slots$plot)), 0L)
+  r <- .rd_ppt(plan)
+  expect_identical(length(officer::read_pptx(r$out)), 1L)
+  expect_true(any(grepl("Resumen de diferencias: ninguna pregunta del informe muestra diferencias entre grupos con la regla del informe; la lámina no se dibuja.",
+                        r$avisos, fixed = TRUE)))
+})
+
+test_that("G3: el Word dice lo mismo, en la tabla «Diferencias entre grupos» con la regla al pie", {
+  espec <- .rd_modelo(.rd_el())
+  g <- .resumen_dif_word_ggplot(espec)
+  expect_true(is.finite(attr(g, "alto_word")) && attr(g, "alto_word") > 0.5)
+  et <- unlist(lapply(ggplot2::ggplot_build(g)$data, function(d) if ("label" %in% names(d)) as.character(d$label)))
+  d1 <- .rd_difs(espec)[[1]]
+  expect_true(all(c("Diferencias entre grupos", "Grupo", "Total", "CAPÍTULO UNO", "Dice mucho", "Área: Economía y Finanzas",
+                    .tarjetas_pct(d1$p_grupo), .tarjetas_pct(d1$p_total)) %in% et))
+  expect_true(any(startsWith(et, "Entran las diferencias")))
+  expect_false(any(grepl("[▲▼△▽]", et)))
+  expect_equal(ggplot2::ggplot_build(g)$layout$panel_params[[1]]$x.range, c(0, .std_word("pagina", "ancho_util")))
+  # Sin diferencias, el respaldo dice por qué está vacío.
+  vacio <- .resumen_dif_ggplot(.rd_espec_sintetica(integer(0)))
+  expect_true(.LAM_RESUMEN_VACIO %in% unlist(lapply(ggplot2::ggplot_build(vacio)$data, function(d) as.character(d$label))))
 })
 
 # ---- H3 del checklist de usabilidad del editor (2026-11-05) -----------------------------------------------------------
