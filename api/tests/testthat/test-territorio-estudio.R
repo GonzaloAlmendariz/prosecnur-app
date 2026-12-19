@@ -105,3 +105,17 @@ test_that("GET y PUT /api/territorio/estudio: responden ok, marcan y rechazan cu
   expect_identical(ajeno$status, 400L)
   expect_identical(ajeno$out$error$code %||% ajeno$out$code, "E_BAD_REQUEST")
 })
+
+test_that("renombrar o quitar la base lleva o borra lo marcado en Procesamiento", {
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$estudio <- list(bases = list(vieja = list(), otra_base = list()), active = "vieja")
+  s$territorio_estudio <- list(vieja = list(otra = list(nivel = "departamento")), otra_base = list(x = list(nivel = "distrito")))
+  .session_env[[sid]] <- s
+  estudio_rename_base(sid, "vieja", "nueva")
+  te <- session_get(sid)$territorio_estudio
+  expect_false("vieja" %in% names(te))
+  expect_identical(te$nueva$otra$nivel, "departamento")
+  estudio_remove_base(sid, "otra_base")
+  expect_false("otra_base" %in% names(session_get(sid)$territorio_estudio))
+})
