@@ -113,3 +113,22 @@ test_that("B: el pie de la parte de una multilista partida por bloques lista sol
   expect_identical(pies[!con_adm], rep("Base: 115 docentes", sum(!con_adm)))
   expect_identical(pies[con_adm], rep(base, sum(con_adm)))
 })
+
+test_that("el pie de la parte no confunde un público con otro que lo contiene en su nombre", {
+  todos <- c("Docentes", "Docentes CENTRUM", "Estudiantes de posgrado", "Estudiantes de posgrado CENTRUM", "Administrativos")
+  base <- "Base: 836 Docentes, 24 Docentes CENTRUM, 561 Estudiantes de posgrado, 358 Estudiantes de posgrado CENTRUM y 1,016 Administrativos"
+  parte <- c("Estudiantes de posgrado CENTRUM", "Docentes CENTRUM", "Administrativos")
+  expect_identical(.lam_base_de_parte(base, parte, todos),
+                   "Base: 24 Docentes CENTRUM, 358 Estudiantes de posgrado CENTRUM y 1,016 Administrativos")
+  expect_identical(.lam_base_de_parte(base, c("Docentes", "Estudiantes de posgrado"), todos),
+                   "Base: 836 Docentes y 561 Estudiantes de posgrado")
+})
+
+test_that("una batería por variable que compara bases, partida, dice en cada parte solo sus bases", {
+  premisa <- function(texto, n) list(texto = texto, filas = list(list(i = 1L, actor = "", valid = n)))
+  partes <- list(list(premisa("Docentes CENTRUM", 24), premisa("Administrativos", 1016)),
+                 list(premisa("Docentes", 836), premisa("Estudiantes de posgrado CENTRUM", 358)))
+  base <- "Base: 836 Docentes, 24 Docentes CENTRUM, 358 Estudiantes de posgrado CENTRUM y 1,016 Administrativos"
+  expect_identical(.lam_base_de_parte_escala(base, NULL, partes, 1L), "Base: 24 Docentes CENTRUM y 1,016 Administrativos")
+  expect_identical(.lam_base_de_parte_escala(base, NULL, partes, 2L), "Base: 836 Docentes y 358 Estudiantes de posgrado CENTRUM")
+})
