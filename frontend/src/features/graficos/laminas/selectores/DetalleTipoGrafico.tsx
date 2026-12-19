@@ -48,8 +48,8 @@ export function DetalleTipoGrafico({ meta, nombre, descripcion, version, ranura,
   const motivo = !encaje.cabe ? encaje.nota : bloqueo;
   return (
     <div className="pulso-f6-detalle">
-      <div className={`pulso-f6-detalle-lienzo is-grafico${formato && dibujo ? " is-formato" : ""}`}>
-        <DibujoDelTipo tipo={meta.name} formato={formato} nombre={nombre} titulo={`Esquema de "${nombre}"`} ejemplo={ejemplo} />
+      <div className="pulso-f6-detalle-lienzo is-grafico">
+        <DibujoDelTipo tipo={meta.name} formato={formato} titulo={`Esquema de "${nombre}"`} />
       </div>
       <div className="pulso-f6-detalle-texto">
         <h3>{nombre}</h3>

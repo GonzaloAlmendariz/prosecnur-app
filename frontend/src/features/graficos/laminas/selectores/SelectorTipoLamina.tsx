@@ -54,13 +54,13 @@ import { FichaDatosCierre } from "./FichaDatosCierre";
 import { FichaDatosTarjeta } from "./FichaDatosTarjeta";
 import { modoEfectivo, puedeEntrarEnComparacion } from "./modoYComparacion";
 import { useInventarioSelector } from "./useInventarioSelector";
-import { opcionesQuePiden } from "./modeloMiniaturasSelector";
-import { useMiniaturasSelector } from "./useMiniaturasSelector";
+import type { MiniaturaSelector } from "./modeloMiniaturasSelector";
 import { VistaComparar, type ColumnaComparar } from "./VistaComparar";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { escalaDominante, indicadoresDelEstudio } from "../mazoResumen/modeloMazo";
 
 const FUERA_DEL_CATALOGO = new Set(CATALOGO_LAMINAS.filter((s) => !s.en_selector).map((s) => s.name));
+const SIN_MINIATURAS: Partial<Record<OpcionLamina, MiniaturaSelector>> = {};
 
 type Props = {
   /** Lámina del foco (null con el informe vacío: sólo se puede insertar). */
@@ -159,11 +159,9 @@ export function SelectorTipoLamina({ slide, posicion, cerrar }: Props) {
     slide && op === opcionActual ? varianteDe(slide) : variantesDeTipo(op)?.defecto ?? null;
   const variante = candidato ? ui.variante ?? varianteInicial(candidato) : null;
   const cambio = candidato ? cambios.get(candidato) ?? null : null;
-  // La lámina real sólo para la enfocada o las dos comparadas; la galería se queda con sus glifos.
-  const miniaturas = useMiniaturasSelector({
-    opciones: opcionesQuePiden(candidato, comparar, ui.viendoComparacion && comparar.length === 2),
-    inventario: ui.inventario, estudio, scope, activo: panel.abierto, fuentes: sources,
-  });
+  // Todo el selector se dibuja con maquetas (Gonzalo, 19-12): ni la tarjeta enfocada ni las comparadas piden la lámina
+  // real al motor. Mezclar la vista previa de una con la maqueta de las demás confundía qué era cada cosa.
+  const miniaturas: Partial<Record<OpcionLamina, MiniaturaSelector>> = SIN_MINIATURAS;
 
   // Cerrar por fuera (Escape, velo, otro enlace, «atrás») deja el selector listo para la próxima vez: sin confirmación
   // pendiente y en el modo por defecto, para que un enlace posterior sin intención no herede un «cambiar».

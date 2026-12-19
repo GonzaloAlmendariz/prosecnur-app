@@ -8,7 +8,7 @@
 
 import type { KeyboardEvent } from "react";
 import { GlifoGrafico } from "../../iconos/GlifoGrafico";
-import { LaminaDeFormato, type TextosLamina } from "../../formato/LaminaDeFormato";
+import type { TextosLamina } from "../../formato/LaminaDeFormato";
 import { difiereDePulso, graficoDeTipo, type AparienciaFormato } from "../../formato/modeloFormato";
 import type { SalidaGrafico } from "../../iconos/catalogoTipos.generated";
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
@@ -42,12 +42,11 @@ type Props = {
 };
 
 /**
- * El dibujo del tipo con el formato: la lámina del formato si la maqueta sabe dibujar ese gráfico; si no, su glifo con
- * los colores del formato. Lo usan la tarjeta y el detalle del selector.
+ * El dibujo del tipo: siempre su maqueta (glifo) con los colores del formato vigente, en la tarjeta y en el detalle.
+ * Ninguna tarjeta muestra una lámina de vista previa: mezclar las dos hacía que unas formas se vieran como lámina y
+ * otras como esquema (Gonzalo, 19-12).
  */
-export function DibujoDelTipo({ tipo, formato, nombre, titulo, ejemplo }: { tipo: string; formato?: AparienciaFormato; nombre: string; titulo?: string; ejemplo?: TextosLamina }) {
-  const dibujo = formato ? graficoDeTipo(tipo) : null;
-  if (formato && dibujo) return <LaminaDeFormato f={formato} grafico={dibujo.grafico} dona={dibujo.dona} titulo={nombre} textos={ejemplo} />;
+export function DibujoDelTipo({ tipo, formato, titulo }: { tipo: string; formato?: AparienciaFormato; titulo?: string }) {
   return <GlifoGrafico tipo={tipo} titulo={titulo} colores={formato ? [formato.graf.principal, ...formato.graf.categorias.slice(1)] : undefined} />;
 }
 
@@ -83,7 +82,7 @@ export function TarjetaTipoGrafico({
           onKeyDown={onKeyDown}
         />
         <span className={`pulso-f6-tarjeta-lienzo is-grafico${formato && dibujo ? " is-formato" : ""}`}>
-          <DibujoDelTipo tipo={tipo} formato={formato} nombre={nombre} ejemplo={ejemplo} />
+          <DibujoDelTipo tipo={tipo} formato={formato} />
         </span>
         <span className="pulso-f6-tarjeta-nombre">{nombre}</span>
         <span className={`pulso-f6-tarjeta-meta${bloqueo ? " is-bloqueo" : ""}`}>{bloqueo ?? descripcion}</span>
