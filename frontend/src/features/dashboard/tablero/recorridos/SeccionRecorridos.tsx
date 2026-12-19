@@ -57,6 +57,7 @@ import { useRevisionDeRecorridos } from "./useRevisionDeRecorridos";
 import { olvidarVuelta, tomarVuelta } from "./vueltaDeLaPresentacion";
 import "./recorridos.css";
 import { useBasesDeLaVista } from "../estado/useBases";
+import { listasDeLaVista } from "../modelo/contratoVista";
 import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
 import { tableroVacio } from "../modelo/normalizar";
 import { capasPredeterminadas, rotulosDelBloque } from "../modelo/bases";
@@ -102,7 +103,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     },
     [rotulos, fuente],
   );
-  const listas = bases.listas?.[bases.activa ?? ""];
+  const listas = listasDeLaVista(bases);
   const logos = documento?.identidad.logos;
   const imagenes = useMemo(() => imagenesDelTablero(logos ?? []), [logos]);
   const { ficha, estudio } = useFichaDelEstudio(fuente);
