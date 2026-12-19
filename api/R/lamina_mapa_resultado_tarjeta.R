@@ -26,7 +26,9 @@
   ub <- as.character(rk$ubigeo %||% rep(NA_character_, nrow(rk)))
   filas <- data.frame(codigo = ub, etiqueta = rk$distrito, n = as.integer(rk$n), clave = ub, stringsAsFactors = FALSE)
   filas <- filas[!is.na(filas$clave), , drop = FALSE]
-  d <- .espec_mapa_distribucion(filas, carto, area, medida = "conteo", encuadre = "completo")
+  # Con la pregunta de lugar marcada, la ventana sigue a las áreas con resultado (sus polígonos enteros), no al recorte
+  # entero: en una provincia, los distritos con datos se ven del tamaño que la lámina permite.
+  d <- .espec_mapa_distribucion(filas, carto, area, medida = "conteo", encuadre = if (is.null(espec$carto)) "completo" else "datos")
   if (is.null(d)) return(NULL)
   M <- .MAPA_DIST()
   col_de <- stats::setNames(rk$color, ub)
@@ -96,6 +98,12 @@
   }
   co <- .lam_mapa_res_columnas(li, w, h); hb <- 11 * P
   dy_barra <- min(0.21, co$fila - hb - 0.02)
+  # Pocas áreas en una columna: filas más altas y el bloque centrado, como la lista de la distribución.
+  if (co$ncol == 1L) {
+    hol <- .lam_mapa_lista_holgura(nrow(li), h, co$pt, co$wcol)
+    if (!is.null(hol)) { co$fila <- hol$fila; hb <- hol$hb; dy_barra <- hol$dy_barra; y <- y + hol$y_off
+                         co$pt <- hol$pt; co$pt_n <- max(co$pt_n, hol$pt - 1) }
+  }
   wn <- .lam_mapa_res_n_ancho(li, co$pt_n) + 0.2   # la columna del n: su tinta más los márgenes internos de la caja
   for (k in seq_len(nrow(li))) {
     col <- (k - 1L) %/% co$por_col; fi <- (k - 1L) %% co$por_col
@@ -107,8 +115,11 @@
     x_cifra <- xk + co$wcol - wc + 0.1
     x_n <- x_cifra - .LAM_MAPA_RES_CALLE - wn
     wb <- x_n - .LAM_MAPA_RES_CALLE - xk
-    .lam_txt(lz, li$nombre[k], xk - 0.1, yk, co$wcol - wc + 0.15, 0.24, co$pt, M$texto, nombre = "mapa:distrito")
-    .lam_txt(lz, li$cifra[k], x_cifra, yk, wc, 0.24, co$pt, M$texto, bold = TRUE, align = "right", nombre = "mapa:valor")
+    .lam_txt(lz, li$nombre[k], xk - 0.1, yk, co$wcol + 0.2, 0.24, co$pt, M$texto, nombre = "mapa:distrito")
+    # La cifra va en la línea de la barra, a la derecha del n: barra, n y cifra se leen juntos (antes la cifra quedaba arriba,
+    # en la línea del nombre, separada de su barra).
+    .lam_txt(lz, li$cifra[k], x_cifra, yk + dy_barra + hb / 2 - 0.12, wc, 0.24, co$pt, M$texto, bold = TRUE, align = "right", nombre = "mapa:valor",
+             una_linea = TRUE)
     .lam_caja(lz, xk, yk + dy_barra, wb, hb, M$pista, nombre = "mapa:barra_fondo")
     .lam_caja(lz, xk, yk + dy_barra, max(1.5 * P, wb * li$frac[k]), hb, li$color[k], nombre = "mapa:barra")
     .lam_txt(lz, .lam_mapa_res_n_texto(li$n[k]), x_n, yk + dy_barra + hb / 2 - 0.12, wn, 0.24, co$pt_n, M$otros_texto, align = "right", nombre = "mapa:n",

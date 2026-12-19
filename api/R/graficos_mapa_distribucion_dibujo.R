@@ -72,6 +72,17 @@
   en_zona <- if ("zona" %in% names(a)) !is.na(a$zona) else rep(FALSE, nrow(a))
   sel <- a[a$n > 0 | en_zona, , drop = FALSE]
   if (!nrow(sel)) sel <- a
+  # Con la pregunta de lugar marcada (cartografía por nivel), la ventana abarca los polígonos enteros de las áreas con
+  # encuestados, no solo sus centros: un distrito grande de la periferia ya no sale cortado por el borde de la tarjeta.
+  if (!is.null(espec$carto$nivel) && !is.null(espec$carto$areas) && "clave" %in% names(espec$carto$areas)) {
+    g <- espec$carto$areas[espec$carto$areas$clave %in% sel$clave, ]
+    if (nrow(g)) {
+      bb <- sf::st_bbox(g)
+      lon <- range(c(bb[["xmin"]], bb[["xmax"]], espec$puntos$lon)); lat <- range(c(bb[["ymin"]], bb[["ymax"]], espec$puntos$lat))
+      pad <- max(0.01, 0.05 * max(diff(lon), diff(lat)))
+      return(list(lon = lon + c(-pad, pad), lat = lat + c(-pad, pad)))
+    }
+  }
   lon <- range(c(sel$cx, espec$puntos$lon)); lat <- range(c(sel$cy, espec$puntos$lat))
   pad <- max(0.025, 0.18 * max(diff(lon), diff(lat)))
   list(lon = lon + c(-pad, pad), lat = lat + c(-pad, pad))
