@@ -104,7 +104,7 @@ export function PortadaDeRecorridos({ tablero, alArmar, alPresentar, alNuevo }: 
         {tablero.recorridos.map((r) => (
           <TarjetaDeRecorrido key={r.id} tablero={tablero} recorrido={r} alArmar={() => alArmar(r.id)} alPresentar={() => alPresentar(r.id)} />
         ))}
-        {/* Junto a los recorridos y del mismo tamaño, como en la galería de recorridos listos. */}
+        {/* Junto a los recorridos y del mismo tamaño, como en el creador de recorridos. */}
         <TarjetaAccionable as="li" className="tablero-portada-rec tablero-portada-rec--nuevo" data-qa-geometry-member>
           <span className="tablero-portada-rec-vista" aria-hidden="true">
             <span className="tablero-portada-rec-vacia">
@@ -117,7 +117,7 @@ export function PortadaDeRecorridos({ tablero, alArmar, alPresentar, alNuevo }: 
               <AccionPrincipal onClick={alNuevo}>Recorrido nuevo</AccionPrincipal>
               <ArrowRight className="tablero-portada-rec-flecha" size={16} aria-hidden="true" />
             </span>
-            <span className="tablero-portada-rec-dato">Desde un recorrido listo o en blanco</span>
+            <span className="tablero-portada-rec-dato">En blanco, con su portada</span>
           </span>
         </TarjetaAccionable>
       </ul>
