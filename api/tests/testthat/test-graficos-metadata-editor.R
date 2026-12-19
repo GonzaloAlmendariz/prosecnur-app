@@ -1,11 +1,11 @@
 source("setup-load-all.R")
 
-# K4 (plan F6 §5.2): cada graficador dice en qué familia del selector va («Tipo de gráfico», dirección F6 §4.4:
-# Categorías · Escalas · Números · Comparar · Territorio · Texto; la familia Dimensiones salió con el ADR 0137) y si su lámina sale con piezas nativas
+# K4 (plan F6 §5.2): cada graficador dice en qué familia del selector va («Tipo de gráfico»; desde el revamp de
+# Gráficos, 19-12, las familias por forma de graficos_formas.R) y si su lámina sale con piezas nativas
 # del recetario o no, con el motivo. La salida declarada se contrasta con el motor real: se arma el mazo y se lee
 # cómo salió cada lámina con el mismo clasificador de la vista previa (`.pptx_lamina_estado`).
 
-.FAMILIAS_F6 <- c("categorias", "escalas", "numeros", "comparar", "territorio", "texto")
+.FAMILIAS_F6 <- names(.GRAFICOS_FAMILIAS_FORMA)
 
 test_that("los 35 graficadores declaran familia del editor y salida, con motivo cuando no es nativa", {
   m <- .GRAFICADORES_META
@@ -33,9 +33,9 @@ test_that("lo que hoy no tiene pieza del recetario no se anuncia nativo", {
 test_that("el registry publica familia, salida y motivo de cada graficador y las familias en el orden del selector", {
   reg <- .graficos_registry_payload()
   expect_identical(vapply(reg$familias_editor, `[[`, "", "id"), .FAMILIAS_F6)
-  expect_identical(reg$familias_editor[[3]]$label, "Números")
+  expect_identical(reg$familias_editor[[2]]$label, "Barras al 100 %")
   g <- setNames(reg$graficadores, vapply(reg$graficadores, `[[`, "", "name"))
-  expect_identical(g$p_barras_apiladas$familia_editor, "escalas")
+  expect_identical(g$p_barras_apiladas$familia_editor, "barras_100")
   expect_true(g$p_barras_apiladas$salida_nativa)
   expect_identical(g$p_barras_apiladas$salida_motivo, "")
   expect_true(nzchar(g$p_barras_agrupadas$salida_condicion))          # nativa, pero con cruce va por la ruta anterior
@@ -118,7 +118,7 @@ test_that("con «Dividir por» la agrupada sale por la ruta anterior, como dice 
 test_that("la pieza de la dependencia sale del selector pero sigue registrada y renderizable; los demás quedan", {
   m <- .GRAFICADORES_META
   en <- vapply(m, function(x) x$en_selector, logical(1))
-  expect_setequal(names(en)[!en], "p_filtro_subpregunta")   # p_citas entró con sus candidatas (TXT-4, O3b)
+  expect_setequal(names(en)[!en], c("p_filtro_subpregunta", "p_mapa_cobertura_territorial"))   # p_citas entró con sus candidatas (TXT-4, O3b); la cobertura del operativo pasa a Monitoreo (19-12)
   expect_true("p_filtro_subpregunta" %in% .graf_names())    # el validador del plan lo sigue aceptando
   expect_true(exists("p_filtro_subpregunta", mode = "function"))
   reg <- .graficos_registry_payload()

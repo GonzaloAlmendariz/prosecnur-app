@@ -41,6 +41,15 @@ function variante(v) {
     + `    args_fijos: { ${fijos} }, args_quitar: ${j(v.args_quitar)} },`;
 }
 
+// G15 (19-12): una forma del catálogo de gráficos con sus versiones (api/R/graficos_formas.R). Sin `formas` en el JSON
+// (un catálogo anterior), la lista queda vacía y el selector cae a una tarjeta por graficador.
+function forma(f) {
+  const versiones = f.versiones.map((v) => `{ graficador: ${j(v.graficador)}, nombre: ${j(v.nombre)} }`).join(", ");
+  return `  { id: ${j(f.id)}, familia: ${j(f.familia)}, nombre: ${j(f.nombre)},\n`
+    + `    descripcion: ${j(f.descripcion)},\n`
+    + `    versiones: [${versiones}] },`;
+}
+
 function disposicion([tipo, d]) {
   const valores = d.valores.map((v) => `{ value: ${j(v.value)}, label: ${j(v.label)} }`).join(", ");
   return `  ${j(tipo)}: { arg: ${j(d.arg)}, default: ${j(d.default)}, valores: [${valores}] },`;
@@ -88,6 +97,13 @@ export function generarCatalogo(c) {
     "  args_fijos: Readonly<Record<string, unknown>>; args_quitar: readonly string[];",
     "};",
     "",
+    "/** Forma del catálogo de gráficos (G15): una tarjeta del selector. Sus versiones son graficadores del registro, la",
+    " *  primera la que la tarjeta muestra elegida; las variantes de cada graficador se suman detrás de su base. */",
+    "export type FormaGraficoCatalogo = {",
+    "  id: string; familia: string; nombre: string; descripcion: string;",
+    "  versiones: readonly { graficador: string; nombre: string }[];",
+    "};",
+    "",
     "/** Disposición que el analista elige en una lámina (`arg`, guardada en su meta): los valores en orden y el de",
     " *  por defecto. Sólo los tipos que la tienen. */",
     "export type DisposicionCatalogo = {",
@@ -108,6 +124,10 @@ export function generarCatalogo(c) {
     "",
     "export const VARIANTES_GRAFICO: readonly VarianteGraficoCatalogo[] = [",
     ...c.variantes.map(variante),
+    "];",
+    "",
+    "export const FORMAS_GRAFICO: readonly FormaGraficoCatalogo[] = [",
+    ...(Array.isArray(c.formas) ? c.formas : []).map(forma),
     "];",
     "",
     "export const DISPOSICIONES_LAMINA: Readonly<Record<string, DisposicionCatalogo>> = {",

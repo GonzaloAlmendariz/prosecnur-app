@@ -44,7 +44,7 @@ test_that("p_citas arma el elemento con sus aprobadas como texto y el tope de ci
 test_that("p_citas está registrado: catálogo, salida nativa en la familia Texto, sin preset y en el catálogo del recetario", {
   expect_true("p_citas" %in% .graf_names())
   m <- .GRAFICADORES_META$p_citas
-  expect_identical(m$familia_editor, "texto")
+  expect_identical(m$familia_editor, "abiertas")
   expect_true(m$salida_nativa)
   expect_true(m$en_selector)                     # O3b: en el selector, con GET /api/graficos/citas-candidatas
   nm <- vapply(m$args, `[[`, "", "name")

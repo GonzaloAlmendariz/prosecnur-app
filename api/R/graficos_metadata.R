@@ -372,7 +372,7 @@
   ),
 
   p_slide_top_two_box = list(
-    titulo_humano = "Explicación Top Two Box",
+    titulo_humano = "Cómo se lee el Top Two Box",
     descripcion   = "La lámina estándar que explica cómo se lee el Top Two Box: barra, llave, flecha y leyenda.",
     icono_ui      = "BarChart3",
     categoria     = "estructural",
@@ -429,8 +429,8 @@
   ),
 
   p_slide_redondeo = list(
-    titulo_humano = "Explicación del redondeo",
-    descripcion   = "La lámina estándar del método: muestra la misma distribución rotulada por los dos métodos de redondeo, con su suma al lado. Responde de una vez la pregunta de por qué una barra suma 99 % o 101 %.",
+    titulo_humano = "Nota de redondeo",
+    descripcion   = "La misma distribución rotulada con los dos métodos de redondeo, con su suma al lado.",
     icono_ui      = "Calculator",
     categoria     = "estructural",
     render_key    = "redondeo",
@@ -464,8 +464,8 @@
   ),
 
   p_slide_seccion = list(
-    titulo_humano = "Separador de sección",
-    descripcion   = "Abre un capítulo o un subcapítulo del informe, en siete versiones.",
+    titulo_humano = "Separador",
+    descripcion   = "El título de un capítulo o un subcapítulo, en siete versiones.",
     icono_ui      = "Bookmark",
     categoria     = "estructural",
     render_key    = "section",
@@ -486,7 +486,7 @@
   ),
 
   p_slide_objetivo_icono = list(
-    titulo_humano = "Objetivo con ícono",
+    titulo_humano = "Objetivo",
     descripcion   = "El objetivo del estudio con su diana y, si se declaran, los actores consultados.",
     icono_ui      = "Target",
     categoria     = "estructural",
@@ -508,8 +508,8 @@
   ),
 
   p_slide_texto = list(
-    titulo_humano = "Bloque de texto",
-    descripcion   = "Sólo texto: título, párrafo y viñetas opcionales. Útil para conclusiones o metodología.",
+    titulo_humano = "Texto",
+    descripcion   = "Título, párrafo y viñetas opcionales.",
     icono_ui      = "Type",
     categoria     = "estructural",
     render_key    = "text_slide",
@@ -531,8 +531,8 @@
   ),
 
   p_slide_tabla_tecnica = list(
-    titulo_humano = "Tabla técnica",
-    descripcion   = "Una tabla de dos columnas, como la ficha técnica del estudio o sus parámetros.",
+    titulo_humano = "Ficha técnica",
+    descripcion   = "Una tabla de dos columnas: cada criterio con su detalle.",
     icono_ui      = "Table",
     categoria     = "estructural",
     render_key    = "technical_table",
@@ -554,7 +554,7 @@
 
   p_slide_1_grafico = list(
     titulo_humano = "Un gráfico",
-    descripcion   = "Lámina estándar con un solo gráfico grande al centro y encabezados arriba/abajo.",
+    descripcion   = "Un gráfico a todo el ancho, con antetítulo, título y subtítulo arriba.",
     icono_ui      = "BarChart2",
     categoria     = "1grafico",
     render_key    = "slide_1",
@@ -574,8 +574,8 @@
   ),
 
   p_slide_1_grafico_narrativo = list(
-    titulo_humano = "Un gráfico + narrativa",
-    descripcion   = "Gráfico central con un bloque de texto narrativo arriba. Útil para guiar la lectura.",
+    titulo_humano = "Un gráfico con texto arriba",
+    descripcion   = "Un gráfico con un bloque de texto encima.",
     icono_ui      = "AlignLeft",
     categoria     = "1grafico",
     render_key    = "slide_1_narrativo",
@@ -594,8 +594,8 @@
   ),
 
   p_slide_grafico_texto_derecha = list(
-    titulo_humano = "Gráfico + texto a la derecha",
-    descripcion   = "Gráfico a la izquierda, bloque de texto a la derecha. Ideal para hallazgos o recomendaciones junto a la evidencia.",
+    titulo_humano = "Un gráfico con texto a la derecha",
+    descripcion   = "El gráfico a la izquierda y un bloque de texto a la derecha.",
     icono_ui      = "LayoutPanelLeft",
     categoria     = "1grafico",
     render_key    = "text_r",
@@ -613,8 +613,8 @@
   ),
 
   p_slide_grafico_texto_izquierda = list(
-    titulo_humano = "Gráfico + texto a la izquierda",
-    descripcion   = "Texto a la izquierda, gráfico a la derecha. Útil cuando quieres que el mensaje se lea antes del gráfico.",
+    titulo_humano = "Un gráfico con texto a la izquierda",
+    descripcion   = "Un bloque de texto a la izquierda y el gráfico a la derecha.",
     icono_ui      = "LayoutPanelLeft",
     categoria     = "1grafico",
     render_key    = "text_l",
@@ -634,8 +634,8 @@
   # ---- 2 gráficos ---------------------------------------------------------
 
   p_slide_2_graficos = list(
-    titulo_humano = "Dos gráficos",
-    descripcion   = "Dos gráficos lado a lado, mismo tamaño. Útil para comparaciones directas.",
+    titulo_humano = "Dos gráficos lado a lado",
+    descripcion   = "Dos gráficos del mismo tamaño en dos columnas.",
     icono_ui      = "Columns2",
     categoria     = "2graficos",
     render_key    = "slide_2",
@@ -653,8 +653,8 @@
   ),
 
   p_slide_2_graficos_narrativo = list(
-    titulo_humano = "Dos gráficos + narrativa",
-    descripcion   = "Dos gráficos con un bloque de texto narrativo arriba.",
+    titulo_humano = "Dos gráficos con texto arriba",
+    descripcion   = "Dos gráficos lado a lado con un bloque de texto encima.",
     icono_ui      = "AlignLeft",
     categoria     = "2graficos",
     render_key    = "slide_2_narrativo",
@@ -673,7 +673,7 @@
   ),
 
   p_slide_2_graficos_texto_izquierda = list(
-    titulo_humano = "Dos gráficos + texto izquierda",
+    titulo_humano = "Dos gráficos con texto a la izquierda",
     descripcion   = "Los dos gráficos a la derecha y un bloque de texto a la izquierda.",
     icono_ui      = "LayoutPanelLeft",
     categoria     = "2graficos",
@@ -693,7 +693,7 @@
   ),
 
   p_slide_2_graficos_texto_derecha = list(
-    titulo_humano = "Dos gráficos + texto derecha",
+    titulo_humano = "Dos gráficos con texto a la derecha",
     descripcion   = "Los dos gráficos a la izquierda y un bloque de texto a la derecha.",
     icono_ui      = "LayoutPanelLeft",
     categoria     = "2graficos",
@@ -716,7 +716,7 @@
 
   p_slide_4_graficos = list(
     titulo_humano = "Cuatro gráficos",
-    descripcion   = "Cuatro gráficos compactos en dos filas. Ideal para ver varias dimensiones en paralelo.",
+    descripcion   = "Cuatro gráficos en dos filas de dos.",
     icono_ui      = "LayoutGrid",
     categoria     = "4graficos",
     render_key    = "paneles_4",
@@ -764,8 +764,8 @@
   ),
 
   p_slide_3_graficos_poblacion_tira = list(
-    titulo_humano = "Tres franjas (población)",
-    descripcion   = "Tres franjas anchas del mismo público: cuando las categorías son largas, el ancho vale más que el alto.",
+    titulo_humano = "Tres franjas",
+    descripcion   = "Tres gráficos anchos, uno sobre otro.",
     icono_ui      = "LayoutGrid",
     categoria     = "poblacion",
     render_key    = "poblacion_3_tira",
@@ -779,8 +779,8 @@
   ),
 
   p_slide_3_graficos_poblacion_corona = list(
-    titulo_humano = "Dos gráficos arriba + uno ancho (población)",
-    descripcion   = "Dos paneles arriba y uno ancho debajo, del mismo público: el ancho es para la variable con categorías largas.",
+    titulo_humano = "Tres gráficos: dos arriba y uno ancho",
+    descripcion   = "Dos gráficos arriba y uno a lo ancho debajo.",
     icono_ui      = "LayoutGrid",
     categoria     = "poblacion",
     render_key    = "poblacion_3_corona",
@@ -794,8 +794,8 @@
   ),
 
   p_slide_3_graficos_poblacion_cifras = list(
-    titulo_humano = "Tres gráficos + cifras (población)",
-    descripcion   = "Tres gráficos del mismo público y dos cifras sueltas en una columna lateral: el N del público, la edad mediana.",
+    titulo_humano = "Tres gráficos con cifras",
+    descripcion   = "Una columna de dos cifras a la izquierda y tres gráficos al lado.",
     icono_ui      = "LayoutGrid",
     categoria     = "poblacion",
     render_key    = "poblacion_3_cifras",
@@ -811,8 +811,8 @@
   ),
 
   p_slide_cifras_y_graficos = list(
-    titulo_humano = "Banda de cifras + dos gráficos",
-    descripcion   = "Tres cifras destacadas arriba y dos gráficos debajo, para láminas de cierre donde el titular es un número.",
+    titulo_humano = "Cifras y dos gráficos",
+    descripcion   = "Una banda de tres cifras arriba y dos gráficos debajo.",
     icono_ui      = "LayoutGrid",
     categoria     = "2graficos",
     render_key    = "cifras_y_graficos",
@@ -828,8 +828,8 @@
   ),
 
   p_slide_3_graficos_2mas1 = list(
-    titulo_humano = "Tres gráficos: dos apilados + uno alto",
-    descripcion   = "Dos paneles apilados a la izquierda y uno alto a la derecha, sin ícono.",
+    titulo_humano = "Tres gráficos: dos apilados y uno alto",
+    descripcion   = "Dos gráficos apilados a la izquierda y uno alto a la derecha.",
     icono_ui      = "LayoutGrid",
     categoria     = "3graficos",
     render_key    = "graficos_3_2mas1",
@@ -843,8 +843,8 @@
   ),
 
   p_slide_3_graficos_1mas2 = list(
-    titulo_humano = "Tres gráficos: uno alto + dos apilados",
-    descripcion   = "El espejo del anterior: el panel alto abre la lectura a la izquierda.",
+    titulo_humano = "Tres gráficos: uno alto y dos apilados",
+    descripcion   = "Un gráfico alto a la izquierda y dos apilados a la derecha.",
     icono_ui      = "LayoutGrid",
     categoria     = "3graficos",
     render_key    = "graficos_3_1mas2",
@@ -859,7 +859,7 @@
 
   p_slide_3_graficos_fila = list(
     titulo_humano = "Tres gráficos en fila",
-    descripcion   = "Tres paneles del mismo ancho: la geometría afirma que se leen en paralelo.",
+    descripcion   = "Tres gráficos del mismo ancho en una fila.",
     icono_ui      = "LayoutGrid",
     categoria     = "3graficos",
     render_key    = "graficos_3_fila",
@@ -874,7 +874,7 @@
 
   p_slide_3_graficos_1arriba = list(
     titulo_humano = "Tres gráficos: uno ancho arriba",
-    descripcion   = "Un panel ancho arriba con el resultado principal y dos abajo que lo desglosan.",
+    descripcion   = "Un gráfico a lo ancho arriba y dos debajo.",
     icono_ui      = "LayoutGrid",
     categoria     = "3graficos",
     render_key    = "graficos_3_1arriba",
@@ -902,8 +902,8 @@
   ),
 
   p_slide_2_graficos_asimetrico = list(
-    titulo_humano = "Dos gráficos: principal y apoyo",
-    descripcion   = "Reparto 60/26 en vez de mitades: un gráfico manda y el otro lo acompaña.",
+    titulo_humano = "Dos gráficos, uno ancho",
+    descripcion   = "Un gráfico ancho y otro angosto al lado.",
     icono_ui      = "LayoutGrid",
     categoria     = "2graficos",
     render_key    = "graficos_2_asimetrico",
@@ -966,8 +966,8 @@
   ),
 
   p_slide_5_graficos_poblacion = list(
-    titulo_humano = "Cinco gráficos (población)",
-    descripcion   = "Tres gráficos arriba y dos abajo del mismo público. Diseñado para caracterizar poblaciones con muchas dimensiones.",
+    titulo_humano = "Cinco gráficos",
+    descripcion   = "Tres gráficos arriba y dos debajo.",
     icono_ui      = "UsersRound",
     categoria     = "poblacion",
     render_key    = "poblacion_5",
@@ -997,8 +997,8 @@
   ),
 
   p_slide_6_graficos_poblacion = list(
-    titulo_humano = "Seis gráficos (población)",
-    descripcion   = "Grid 3×2 del mismo público, la lámina más densa de población.",
+    titulo_humano = "Seis gráficos",
+    descripcion   = "Seis gráficos en dos filas de tres.",
     icono_ui      = "UsersRound",
     categoria     = "poblacion",
     render_key    = "poblacion_6",
@@ -1023,8 +1023,8 @@
 
   # ADR 0093 (N7): el cierre del recetario, láminas 61 a 65. Sin slots: el logo es de la plantilla y el contacto, texto.
   p_slide_cierre = list(
-    titulo_humano = "Cierre",
-    descripcion   = "Contraportada del informe: el logo institucional centrado y el contacto, en una de sus cinco composiciones.",
+    titulo_humano = "Contraportada",
+    descripcion   = "El logo centrado y el contacto, en una de sus cinco composiciones.",
     icono_ui      = "BookMarked",
     categoria     = "estructural",
     render_key    = "cierre",
@@ -1166,7 +1166,7 @@
     icono_ui      = "Flag",
     categoria     = "1grafico",
     render_key    = "cierre_hallazgos",
-    en_selector   = TRUE,
+    en_selector   = FALSE,   # G1 del revamp de Gráficos (19-12): sale del selector; los planes que la usan la siguen dibujando
     blueprint     = list(kind = "single", ppt_layout = "Graficos2", structure_label = "Cierre con hallazgos"),
     slot_specs    = list(),
     args = c(.args_slide_titulos_base(c("titulo", "etiqueta", "base")), list(
@@ -2765,51 +2765,51 @@
   )
 )
 
-# Familia del selector «Tipo de gráfico» y salida de la lámina (K4, plan F6 §5.2; dirección F6 §4.4). La salida se
+# Familia del selector "Tipo de gráfico" (la de su forma, graficos_formas.R) y salida de la lámina (K4, plan F6 §5.2). La salida se
 # verificó contra el motor el 2026-10-10 (`.lam_compositor_aplica` y el clasificador de la vista previa) y la contrasta
 # test-graficos-metadata-editor.R: «nativa» = piezas del recetario (puede caer a la ruta anterior si no cabe, lo dice
 # la condición); «marco» = lámina del recetario con el dibujo ggplot adentro; «ruta_anterior» = sin pieza del recetario.
-.GRAFICOS_FAMILIAS_EDITOR <- c(categorias = "Categorías", escalas = "Escalas", numeros = "Números", comparar = "Comparar",
-                               territorio = "Territorio", texto = "Texto")
+.GRAFICOS_FAMILIAS_EDITOR <- .GRAFICOS_FAMILIAS_FORMA   # G15 (19-12): familias por forma, graficos_formas.R
 .GRAFICOS_SALIDA_EDITOR <- list(
-  p_barras_agrupadas = list("categorias", "nativa", condicion = "Con «Dividir por» (dos o más series) sale por la ruta anterior."),
-  p_barras_categoricas = list("categorias", "nativa", condicion = "Si los rótulos no caben ni en columnas ni en barras, sale por la ruta anterior."),
-  p_dicotomica = list("categorias", "nativa", condicion = "Sólo con dos opciones; con más, sale como barras categóricas."),
-  p_barras_apiladas = list("escalas", "nativa"),
-  p_barras_multiapiladas = list("escalas", "nativa", condicion = "Los bloques que no caben se reparten en láminas «(cont.)»."),
-  p_nube_palabras = list("texto", "nativa", condicion = "Sin el ranking de palabras, la nube va sola, dibujada dentro de una lámina estándar."),   # G11: lámina 101 del diseño
-  p_citas = list("texto", "nativa", condicion = "Sin citas aprobadas sale como borrador y lo dice en la lámina."),   # TXT-4; O3b: en el selector con sus candidatas (GET /api/graficos/citas-candidatas)
-  p_mapa_cobertura_territorial = list("territorio", "nativa", condicion = "Si el mapa no cabe en la lámina, sale por la ruta anterior."),
-  p_pie = list("categorias", "nativa", condicion = "Sólo con dos o tres porciones; con más, sale por la ruta anterior."),
-  p_donut = list("categorias", "nativa", condicion = "Sólo con dos porciones y sus frecuencias; si no, sale por la ruta anterior."),
-  p_numerico = list("numeros", "nativa"),
-  p_histograma = list("numeros", "nativa", condicion = "Hasta 30 valores distintos; con más, sale por la ruta anterior."),
-  p_boxplot = list("numeros", "nativa"),
-  p_media_rango = list("numeros", "nativa"),
-  p_barras_divergentes = list("escalas", "nativa"),
-  p_puntos_comparativos = list("comparar", "nativa", condicion = "Sale como ranking con puntos; si los rótulos no caben, sale como imagen."),
-  p_mapa_resultado_distrital = list("territorio", "nativa", condicion = "Si el mapa no cabe en la lámina, sale por la ruta anterior."),
-  p_mapa_distribucion = list("territorio", "nativa"),
-  p_cifra = list("numeros", "nativa", condicion = "Va en las ranuras de cifra; en una ranura de gráfico sale por la ruta anterior."),
-  p_barras_indicadores = list("comparar", "nativa", condicion = "Si los rótulos no caben, sale por la ruta anterior."),
-  p_tabla_indicadores = list("comparar", "nativa", condicion = "Con más de cinco grupos, o filas que no caben en la lámina, va por la ruta anterior."),
-  p_cuadrantes_indicadores = list("comparar", "nativa", condicion = "Con un solo grupo publicado, o más de 20, va como dibujo de respaldo."),
-  p_dumbbell = list("comparar", "nativa", condicion = "En «Contraste de públicos», hasta 14 preguntas con dos grupos o 24 sub-filas con tres o cuatro; si no caben, va dibujado."),
-  p_panorama = list("comparar", "nativa", condicion = "Hasta cinco públicos; con más, va dibujado."),   # ADR 0134
-  p_fortalezas = list("comparar", "nativa", condicion = "Hasta ocho preguntas por columna; con más, va dibujado."),   # ADR 0135
-  p_cobertura = list("comparar", "nativa", condicion = "Hasta siete filas; con más, va dibujado."),   # ADR 0135
+  p_barras_agrupadas = list("comparadas", "nativa", condicion = "Con \"Dividir por\" (dos o más series) sale por la ruta anterior."),
+  p_barras_categoricas = list("barras", "nativa", condicion = "Si los rótulos no caben ni en columnas ni en barras, sale por la ruta anterior."),
+  p_dicotomica = list("barras", "nativa", condicion = "Sólo con dos opciones; con más, sale como barras categóricas."),
+  p_barras_apiladas = list("barras_100", "nativa"),
+  p_barras_multiapiladas = list("barras_100", "nativa", condicion = "Los bloques que no caben se reparten en láminas \"(cont.)\"."),
+  p_nube_palabras = list("abiertas", "nativa", condicion = "Sin el ranking de palabras, la nube va sola, dibujada dentro de una lámina estándar."),   # G11: lámina 101 del diseño
+  p_citas = list("abiertas", "nativa", condicion = "Sin citas aprobadas sale como borrador y lo dice en la lámina."),   # TXT-4; O3b: en el selector con sus candidatas (GET /api/graficos/citas-candidatas)
+  p_mapa_cobertura_territorial = list("mapa", "nativa", condicion = "Si el mapa no cabe en la lámina, sale por la ruta anterior.",
+                                      en_selector = FALSE),  # 19-12: la cobertura del operativo pasa a Monitoreo (frente de mapas)
+  p_pie = list("barras", "nativa", condicion = "Sólo con dos o tres porciones; con más, sale por la ruta anterior."),
+  p_donut = list("barras", "nativa", condicion = "Sólo con dos porciones y sus frecuencias; si no, sale por la ruta anterior."),
+  p_numerico = list("distribuciones", "nativa"),
+  p_histograma = list("distribuciones", "nativa", condicion = "Hasta 30 valores distintos; con más, sale por la ruta anterior."),
+  p_boxplot = list("distribuciones", "nativa"),
+  p_media_rango = list("distribuciones", "nativa"),
+  p_barras_divergentes = list("barras_100", "nativa"),
+  p_puntos_comparativos = list("comparadas", "nativa", condicion = "Sale como ranking con puntos; si los rótulos no caben, sale como imagen."),
+  p_mapa_resultado_distrital = list("mapa", "nativa", condicion = "Si el mapa no cabe en la lámina, sale por la ruta anterior."),
+  p_mapa_distribucion = list("mapa", "nativa"),
+  p_cifra = list("distribuciones", "nativa", condicion = "Va en las ranuras de cifra; en una ranura de gráfico sale por la ruta anterior."),
+  p_barras_indicadores = list("comparadas", "nativa", condicion = "Si los rótulos no caben, sale por la ruta anterior."),
+  p_tabla_indicadores = list("comparadas", "nativa", condicion = "Con más de cinco grupos, o filas que no caben en la lámina, va por la ruta anterior."),
+  p_cuadrantes_indicadores = list("especiales", "nativa", condicion = "Con un solo grupo publicado, o más de 20, va como dibujo de respaldo."),
+  p_dumbbell = list("comparadas", "nativa", condicion = "En \"Contraste de públicos\", hasta 14 preguntas con dos grupos o 24 sub-filas con tres o cuatro; si no caben, va dibujado."),
+  p_panorama = list("sintesis", "nativa", condicion = "Hasta cinco públicos; con más, va dibujado."),   # ADR 0134
+  p_fortalezas = list("sintesis", "nativa", condicion = "Hasta ocho preguntas por columna; con más, va dibujado."),   # ADR 0135
+  p_cobertura = list("especiales", "nativa", condicion = "Hasta siete filas; con más, va dibujado."),   # ADR 0135
   # Pieza interna de la dependencia entre los dos gráficos de una lámina (graficos_dependencia.R): no se elige como tipo.
-  p_filtro_subpregunta = list("categorias", "nativa", condicion = "Hasta siete respuestas en el filtro; «Abajo» pide un filtro de dos respuestas.", en_selector = FALSE),
-  p_matriz_cuadrantes = list("comparar", "nativa", condicion = "Con más de 20 temas va como dibujo de respaldo."),   # G16: lámina 91
-  p_lollipop = list("categorias", "nativa"),
-  p_ranking = list("categorias", "nativa", condicion = "Hasta 12 opciones con rótulos de dos líneas; con más, va dibujado dentro de una lámina estándar."),
-  p_serie_temporal = list("comparar", "nativa", condicion = "Con dos mediciones o niveles; con tres o más va dibujada dentro de una lámina estándar."),
-  p_radar = list("comparar", "nativa", condicion = "Si los ejes o la tabla no caben, sale por la ruta anterior."),
-  p_tabla = list("comparar", "nativa", condicion = "Con más de seis públicos, o filas que no caben en la lámina, va por la ruta anterior."),   # G11: láminas 197/225 del diseño
-  p_heatmap_cruce = list("comparar", "nativa", condicion = "Si la tabla no cabe en la lámina, sale por la ruta anterior."),   # ADR 0137
+  p_filtro_subpregunta = list("barras", "nativa", condicion = "Hasta siete respuestas en el filtro; \"Abajo\" pide un filtro de dos respuestas.", en_selector = FALSE),
+  p_matriz_cuadrantes = list("especiales", "nativa", condicion = "Con más de 20 temas va como dibujo de respaldo."),   # G16: lámina 91
+  p_lollipop = list("barras", "nativa"),
+  p_ranking = list("lugar", "nativa", condicion = "Hasta 12 opciones con rótulos de dos líneas; con más, va dibujado dentro de una lámina estándar."),
+  p_serie_temporal = list("comparadas", "nativa", condicion = "Con dos mediciones o niveles; con tres o más va dibujada dentro de una lámina estándar."),
+  p_radar = list("especiales", "nativa", condicion = "Si los ejes o la tabla no caben, sale por la ruta anterior."),
+  p_tabla = list("comparadas", "nativa", condicion = "Con más de seis públicos, o filas que no caben en la lámina, va por la ruta anterior."),   # G11: láminas 197/225 del diseño
+  p_heatmap_cruce = list("comparadas", "nativa", condicion = "Si la tabla no cabe en la lámina, sale por la ruta anterior."),   # ADR 0137
   # Fuera del selector (Gonzalo, 2026-10-10: «sí, sácalo»): no está en el recetario. Sigue registrado y renderizable
   # para los planes que ya lo usan.
-  p_lineas_nivel = list("comparar", "nativa", condicion = "Con dos niveles o más; en el Word sale como figura.")
+  p_lineas_nivel = list("comparadas", "nativa", condicion = "Con dos niveles o más; en el Word sale como figura.")
 )
 stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 .GRAFICADORES_META <- Map(function(meta, s) {

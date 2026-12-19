@@ -73,9 +73,9 @@ test_that("GET /registry publica familia del editor y salida de cada graficador,
   r <- http_get(srv, "/api/graficos/registry")
   expect_identical(r$status, 200L)
   expect_identical(vapply(r$json$familias_editor, `[[`, "", "id"),
-                   c("categorias", "escalas", "numeros", "comparar", "territorio", "texto"))   # ADR 0137: sin Dimensiones
+                   names(.GRAFICOS_FAMILIAS_FORMA))   # revamp de Gráficos (19-12): familias por forma
   g <- setNames(r$json$graficadores, vapply(r$json$graficadores, `[[`, "", "name"))
-  expect_identical(g$p_nube_palabras$familia_editor, "texto")
+  expect_identical(g$p_nube_palabras$familia_editor, "abiertas")
   # c7ca26281 (G11): la nube sale nativa con su ranking; sin él cae a marco, y eso lo dice la condición.
   expect_true(isTRUE(g$p_nube_palabras$salida_nativa))
   expect_identical(g$p_nube_palabras$salida, "nativa")
