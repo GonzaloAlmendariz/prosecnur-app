@@ -146,7 +146,7 @@
     if (!isTRUE(g$sirve_como_corte)) return(list(motivo = "grupo_no_es_unica", campo = "por", valor = d$por))
   }
   if (total && !length(declaradas)) return(list(motivo = "sin_filtros", campo = "por", valor = d$por))
-  if (varias && !identical(l$base, activa)) return(list(motivo = "cruce_fuera_de_la_activa", campo = "bloque", valor = d$bloque))
+  if (varias && !l$base %in% activa) return(list(motivo = "cruce_fuera_de_la_activa", campo = "bloque", valor = d$bloque))
   NULL
 }
 
@@ -161,7 +161,7 @@
     grupo_no_esta = sprintf("'%s' no es una pregunta de la base del bloque '%s'", d$por, b),
     grupo_no_es_unica = sprintf("'%s' no es una pregunta de respuesta única", d$por),
     sin_filtros = "el tablero no declara filtros con los que comparar el total",
-    cruce_fuera_de_la_activa = sprintf("el bloque '%s' es de otra base y los cruces se calculan en la base activa", b))
+    cruce_fuera_de_la_activa = sprintf("el bloque '%s' es de una base de repeats que no es la activa, y ahí los cruces no se calculan", b))
 }
 
 #' Avisos de la tarjeta de diferencias de una escena

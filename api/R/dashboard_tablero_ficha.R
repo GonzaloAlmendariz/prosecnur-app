@@ -100,13 +100,20 @@ TABLERO_FICHA_PIEZAS <- c("tipo", "campo", "universo", "n_programado", "margen_d
 #' @keywords internal
 .tablero_es_ficha <- function(bloque) identical(bloque$tipo, "ficha_tecnica")
 
-#' Una ficha por cada base que usa el tablero (decisión D5)
+#' Una ficha por cada base que usa el tablero (decisión D5), la predeterminada primero y las demás en el orden del estudio
 #'
 #' Cada una con su base, sus casos y su ponderación, de la fuente de esa base.
 #' Una base que no se puede preparar falla con su causa (E_TABLERO_BASE).
 #' @keywords internal
 .tablero_ficha_bases <- function(ctx, minimo = TABLERO_MINIMO_DEFECTO) {
   bases <- .tablero_bases_usadas(ctx$documento, .tablero_ctx_activa(ctx))
+  # La predeterminada primero y las demás en el orden del estudio (el de sus rótulos), no en el de la primera página
+  # que las usa: en un multiactor los públicos se leían salteados ("Administrativos" antes que "Estudiantes de pregrado").
+  orden <- names(ctx$documento$bases$rotulos %||% list())
+  if (length(bases) > 2L && length(orden)) {
+    resto <- bases[-1L]
+    bases <- c(bases[1L], resto[order(match(resto, orden, nomatch = length(orden) + 1L), seq_along(resto))])
+  }
   lapply(bases, function(b) {
     .tablero_exigir_base(ctx, b)
     .tablero_ficha_datos(.tablero_ctx_fuente(ctx, b), minimo)

@@ -27,6 +27,8 @@
 #'
 #' @param bloques Índice id -> list(bloque, pagina, propio, por_var, documento, base) de los
 #'   bloques de página y de los gráficos propios (`.tablero_recorridos_revisar`).
+#' @param activa Con varias bases, las bases donde se calcula un cruce (`.tablero_bases_con_cruce`): la activa y,
+#'   con la configuración por base, las demás que no son hijas de repeats.
 #' @keywords internal
 .tablero_escena_avisos <- function(escena, bloques, por_var, documento, categorias, s, por_var_de = NULL,
                                    varias = FALSE, activa = NULL) {

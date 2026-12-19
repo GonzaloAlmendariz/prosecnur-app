@@ -1293,7 +1293,7 @@ graficar_barras_agrupadas <- function(
     )
   ) +
     ggplot2::geom_col(
-      position = ggplot2::position_dodge(width = width_dodge, reverse = isTRUE(cruce_agr$dodge_invertido)),
+      position = .pos_dodge(width_dodge, cruce_agr$dodge_invertido),
       width    = grosor_barras_eff,
       na.rm    = TRUE,   # largo cero va como NA: sin forma en el PPT
       # Glifo de tamano ABSOLUTO: el key box hereda la altura del texto de la
@@ -1517,7 +1517,7 @@ graficar_barras_agrupadas <- function(
           hjust  = .data$hjust_label
         ),
         inherit.aes = FALSE,
-        position    = ggplot2::position_dodge(width = width_dodge, reverse = isTRUE(cruce_agr$dodge_invertido)),
+        position    = .pos_dodge(width_dodge, cruce_agr$dodge_invertido),
         vjust       = 0.5,
         size        = size_texto_barras_eff,
         family      = font_family,

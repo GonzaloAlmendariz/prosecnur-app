@@ -283,6 +283,8 @@
    páginas". Todas las pestañas toman el alto de la más alta. */
 .tb-env-pestana {
   flex: 0 1 auto;
+  /* El tope de 30ch de arriba partía en dos líneas "Comunicación y Sistemas de Información" con media fila libre. */
+  max-width: 48ch;
   height: auto;
   min-height: 40px;
   min-width: min(14ch, max-content);
