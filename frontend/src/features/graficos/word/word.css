@@ -67,6 +67,8 @@
 }
 .pulso-f6-w-campo { display: flex; flex-direction: column; gap: var(--pulso-space-1); min-width: 0; font-size: var(--pulso-type-body-size); }
 .pulso-f6-w-campo > span { color: var(--pulso-text-soft); font-weight: var(--pulso-weight-semibold); }
+/* Rótulo de un grupo de opciones dentro de una sección (Word, Figuras). */
+.pulso-f6-w-subtitulo { color: var(--pulso-text-soft); font-weight: var(--pulso-weight-semibold); font-size: var(--pulso-type-caption-size); }
 .pulso-f6-w-campo small { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
 .pulso-f6-w-campo-ancho { grid-column: 1 / -1; min-width: 0; }
 @container (max-width: 520px) { .pulso-f6-w-campos { grid-template-columns: minmax(0, 1fr); } }

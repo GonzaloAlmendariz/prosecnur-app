@@ -209,6 +209,10 @@ export type DocumentoWordOpciones = {
   fuente?: string;
   contacto?: DocumentoWordContacto;
   meta_portada?: DocumentoWordMetaPortada;
+  /** W1: el subtítulo de la lámina, en gris bajo el rótulo de la figura. De fábrica, no (no se guarda). */
+  subtitulos?: boolean;
+  /** W5: tabla de casos y % junto a la figura o en su lugar. De fábrica, "no" (no se guarda). */
+  tablas_frecuencias?: "junto" | "en_lugar";
 };
 
 const DOCUMENTO_WORD_ENUMS = {
@@ -216,6 +220,7 @@ const DOCUMENTO_WORD_ENUMS = {
   portada: ["A", "B", "C"],
   apertura: ["B", "A"],
   redondeo: ["estandar", "resto_mayor", "ambos"],
+  tablas_frecuencias: ["junto", "en_lugar"],
 } as const;
 const DOCUMENTO_WORD_CONTACTO = ["correo", "direccion", "web"] as const;
 const DOCUMENTO_WORD_META_PORTADA = ["ante", "sub", "para", "por", "fecha", "version"] as const;
@@ -261,6 +266,9 @@ export function normalizeDocumentoWord(input: unknown): DocumentoWordOpciones {
   if (contacto) out.contacto = contacto;
   const metaPortada = subTextos(input.meta_portada, DOCUMENTO_WORD_META_PORTADA);
   if (metaPortada) out.meta_portada = metaPortada;
+  if (input.subtitulos === true) out.subtitulos = true;
+  const tablas = enumValido(input.tablas_frecuencias, DOCUMENTO_WORD_ENUMS.tablas_frecuencias);
+  if (tablas) out.tablas_frecuencias = tablas;
   return out;
 }
 
