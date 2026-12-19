@@ -131,7 +131,7 @@ describe("manifiesto de navegación", () => {
     expect(nodoPorClave("monitoreo/telefonico/consultas/subsanacion")).toBeNull();
   });
 
-  it("expone las 32 pestañas de Muestra, 27 de Procesamiento y 11 de Dashboard", () => {
+  it("expone las 32 pestañas de Muestra, 25 de Procesamiento y 11 de Dashboard", () => {
     const muestra = nodosDe("calc-muestra").filter(
       (nodo) =>
         nodo.nivel === "pestana"
@@ -164,7 +164,8 @@ describe("manifiesto de navegación", () => {
     // ADR 0144 (2026-11-12): Analítica pasa de 13 a 10; Base final, Bases e instrumentos, Libro de códigos y Ficha
     // técnica se leen como alias de Entrega, y Matrices de Codificación como alias de Codificar. 33 → 29.
     // D6 (ADR 0142, 2026-12-09): Tablas multibase y Base panel pasan a vistas de Comparativos. 29 → 27.
-    expect(procesamiento).toHaveLength(27);
+    // GI1 (2026-12-19): Gráficos en cuatro pestañas (Láminas, Informe, Formato, Salida). 27 → 25.
+    expect(procesamiento).toHaveLength(25);
     expect(nodoPorClave("procesamiento/analitica/multibase")).toBeNull();
     expect(nodoPorClave("procesamiento/analitica/panel")).toBeNull();
     expect(nodoPorClave("procesamiento/codificacion/matrices")).toBeNull();
@@ -180,12 +181,14 @@ describe("manifiesto de navegación", () => {
     for (const vieja of ["plan", "fuentes", "estructura", "datos"]) {
       expect(nodoPorClave(`procesamiento/carga/${vieja}`)).toBeNull();
     }
-    expect(nodoPorClave("procesamiento/graficos/word")).not.toBeNull();
-    expect(nodoPorClave("procesamiento/graficos/clasico")).toBeNull();
+    // GI1 (2026-12-19): Word, Reglas y Plantillas dejan de ser pestañas; sus claves se leen como alias.
+    for (const vieja of ["word", "reglas", "plantillas", "clasico"]) {
+      expect(nodoPorClave(`procesamiento/graficos/${vieja}`)).toBeNull();
+    }
+    expect(nodoPorClave("procesamiento/graficos/salida")).not.toBeNull();
     // Rediseño N1 (2026-10-14): las claves pasan a `informe`, `identidad` y `reglas`; las viejas sólo se leen como alias. 32.
     expect(nodoPorClave("procesamiento/graficos/informe")).not.toBeNull();
     expect(nodoPorClave("procesamiento/graficos/identidad")).not.toBeNull();
-    expect(nodoPorClave("procesamiento/graficos/reglas")).not.toBeNull();
     expect(nodoPorClave("procesamiento/graficos/vista-general")).toBeNull();
     // Etapa E3 del tablero nuevo (2026-11-21): Datos declara sus cuatro pestañas. 4 → 8.
     // Etapa E6 (2026-11-22): suma Territorio. 8 → 9.
