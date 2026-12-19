@@ -19,7 +19,9 @@ import { nuevoIdLamina, usePlanStore } from "../store";
 import { focoDeId, resolverFocoLamina } from "../focoLamina";
 import { useGraficosRegistry } from "../useGraficosRegistry";
 import { enfocarSinDesplazar } from "../laminas/enfocarSinDesplazar";
-import { construirEstructura } from "../laminas/modeloEstructura";
+import { construirEstructura, preguntasDeLamina } from "../laminas/modeloEstructura";
+import { nombreEnEstructura } from "../laminas/tituloQueSale";
+import { useVariablesConIndicadores } from "../laminas/useVariablesConIndicadores";
 import { BotonArmarDesdeVacio } from "../armarDesde/BotonArmarDesdeVacio";
 import { AvisosVistaGeneral } from "./AvisosVistaGeneral";
 import { BarraVistaGeneral } from "./BarraVistaGeneral";
@@ -92,7 +94,13 @@ export default function VistaGeneral() {
   const insertSlideAt = usePlanStore((s) => s.insertSlideAt);
   const [, setVista] = useVistaEstructura();
 
-  const estructura = useMemo(() => construirEstructura(slides), [slides]);
+  // Los mismos nombres que la lista (la pregunta cuando la lámina no tiene título): las dos vistas de la Estructura
+  // nombran igual cada lámina. Sin esto el mosaico decía "Un gráfico" donde la lista decía la pregunta.
+  const variables = useVariablesConIndicadores(slides);
+  const estructura = useMemo(
+    () => construirEstructura(slides, (sl, tipoLabel) => nombreEnEstructura(sl, variables, tipoLabel), (sl) => preguntasDeLamina(sl, variables)),
+    [slides, variables],
+  );
   const filas = useMemo(() => construirFilas(estructura, slides), [estructura, slides]);
   const cobertura = useMemo(() => coberturaInforme(filas), [filas]);
   const { estados, conteos } = useEstadosInforme(estructura);

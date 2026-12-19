@@ -116,17 +116,10 @@
   flex: 1 1 100%;
 }
 
-/* Un bloque no tiene asa que sangrar: sus tarjetas arrancan al borde. Son de ancho fijo (el tamaño elegido): con una,
-   dos o cinco tarjetas cada una mide lo mismo y el bloque no las estira. */
-.pulso-f6-vg-fila.is-bloque .pulso-f6-vg-tarjetas {
-  display: flex;
-  flex-wrap: wrap;
-  padding-left: 0;
-}
-
-.pulso-f6-vg-fila.is-bloque .pulso-f6-vg-tarjeta {
-  width: var(--pulso-f6-vg-caja);
-}
+/* Una sola grilla para todo el mosaico (19-12): bloques y capítulos usan la misma grilla y arrancan al mismo borde,
+   así las columnas de tarjetas se alinean de una fila a la otra. Antes el bloque iba en flex de ancho fijo y el capítulo
+   sangraba bajo el asa: dos bordes izquierdos y dos anchos de tarjeta en la misma vista. Con auto-fill las pistas vacías
+   se conservan y una sola tarjeta no se estira. */
 
 .pulso-f6-vg-fila.is-bloque .pulso-f6-vg-fila-conteo {
   flex: 0 100 auto;
@@ -253,7 +246,7 @@
 /* --- Tarjetas ---------------------------------------------------------------------------------------------------- */
 
 /* I10: en un capítulo las tarjetas llenan la fila (grilla auto-fill con mínimo del tamaño elegido): todas las de una
-   fila miden igual (C2) y no queda un hueco a la derecha. Un bloque (I6) conserva tarjetas de ancho fijo, ver abajo. */
+   fila miden igual (C2) y no queda un hueco a la derecha. Los bloques usan la misma grilla (ver arriba). */
 .pulso-f6-vg-tarjetas {
   position: relative;
   display: grid;
@@ -261,7 +254,7 @@
   gap: var(--pulso-space-3);
   min-height: var(--pulso-f6-vg-caja-alto);
   margin: var(--pulso-space-1) 0 0;
-  padding: 0 0 0 calc(var(--pulso-control-height-md) + var(--pulso-space-2));
+  padding: 0;
   list-style: none;
 }
 
