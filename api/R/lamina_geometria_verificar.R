@@ -117,8 +117,10 @@
     for (j in tx[seq_along(tx) > k]) {
       s <- .lam_geom_solape(rect[[i]], rect[[j]])
       # Halo: el mismo rótulo repetido en blanco alrededor del de color (rótulos de lugar del mapa) es un recurso, no un choque.
-      if (identical(formas$texto[i], formas$texto[j]) && "FFFFFF" %in% formas$color[c(i, j)]) next
-      if (identical(formas$texto[i], formas$texto[j]) && s[["x"]] >= 0.9 * rect[[i]][["w"]] && s[["y"]] >= 0.9 * rect[[i]][["h"]]) {
+      mismo <- identical(formas$texto[i], formas$texto[j])
+      if (mismo && "FFFFFF" %in% formas$color[c(i, j)] && abs(rect[[i]][["x"]] - rect[[j]][["x"]]) < 0.05 &&
+          abs(rect[[i]][["y"]] - rect[[j]][["y"]]) < 0.05) next   # copia del halo, corrida unas centésimas
+      if (mismo && s[["x"]] >= 0.9 * rect[[i]][["w"]] && s[["y"]] >= 0.9 * rect[[i]][["h"]]) {
         anotar("texto_duplicado", etiqueta(i), etiqueta(j), "mismo texto en el mismo lugar"); next
       }
       if (s[["x"]] > tol && s[["y"]] > tol) anotar("texto_sobre_texto", etiqueta(i), etiqueta(j), sprintf("se pisan %.2f x %.2f in", s[["x"]], s[["y"]]))
