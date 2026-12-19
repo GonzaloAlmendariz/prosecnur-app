@@ -223,15 +223,23 @@ export default function GraficosPage() {
     setSeededSlideCount(0);
   }, [state?.session_id, reportScope]);
 
+  // La última exportación es del informe que se exportó: otro proyecto, alcance o base no la hereda.
+  const claveInforme = `${state?.session_id ?? ""}|${reportScope}|${state?.active_base ?? ""}`;
+  const ultimaDe = useAvisosExportacion((st) => st.ultima?.informe ?? null);
+  useEffect(() => {
+    if (ultimaDe !== null && ultimaDe !== claveInforme) ponerUltima(null);
+  }, [ultimaDe, claveInforme, ponerUltima]);
+
   useEffect(() => {
     function onActiveBaseChanged() {
       cerrarExportacion();
       setLaminaConError(null);
       setWarns([]);
+      ponerUltima(null);
     }
     window.addEventListener("pulso:active-base-changed", onActiveBaseChanged);
     return () => window.removeEventListener("pulso:active-base-changed", onActiveBaseChanged);
-  }, [reportScope, cerrarExportacion]);
+  }, [reportScope, cerrarExportacion, ponerUltima]);
 
   // G14 (revamp aprobado el 2026-12-19): exportar no se detiene. Las láminas que el validador sabe que no se dibujan se
   // omiten antes de mandar el plan; si el motor igual falla en una lámina que nombra, se omite y se vuelve a intentar
@@ -284,7 +292,7 @@ export default function GraficosPage() {
         // en una escala de dos categorías— y las cuenta en `avisos`. Quien declaró 14 pt y vio 9,5 creía haberse
         // equivocado. Con omitidas, el número de lámina del archivo pasa a ser el del índice.
         setAvisosDelMotor(renumerarAvisos(avisosDelResultado(r.datos), salida.slides, completo.slides));
-        ponerUltima({ formato: kind, laminas: salida.slides.length, omitidas: [...omitidas] });
+        ponerUltima({ formato: kind, laminas: salida.slides.length, omitidas: [...omitidas], informe: claveInforme });
         setLaminaConError(null);
         void refresh();
         return;
@@ -292,12 +300,16 @@ export default function GraficosPage() {
       const fallo = falloDeLamina.current as { id: string; causa: string } | null;
       if (isSharedReport || !fallo || omitidas.some((o) => o.id === fallo.id)) return;
       const nueva = omitidaPorFallo(completo.slides, fallo.id, fallo.causa);
-      if (!nueva) return;
+      // Sin más intentos el fallo queda a la vista, con su "Reintentar".
+      if (!nueva || intento === 2) return;
       omitidas.push(nueva);
-      // Se vuelve a intentar sin esa lámina: el fallo de este intento no queda en la bandeja con un "Reintentar" que
-      // repetiría el plan que ya falló.
+      // Se vuelve a intentar sin esa lámina: el fallo de este intento (y sólo ese: otra generación puede estar en curso)
+      // no queda en la bandeja con un "Reintentar" que repetiría el plan que ya falló.
       const bandeja = useBandejaEntregables.getState();
-      for (const e of bandeja.entradas) if (!antes.has(e.id)) bandeja.quitar(e.id);
+      const formato = formatoDeExportacion(kind);
+      for (const e of bandeja.entradas) {
+        if (!antes.has(e.id) && e.estado.fase === "fallo" && e.estado.formato === formato) bandeja.quitar(e.id);
+      }
     }
   }
 

@@ -5,7 +5,8 @@
 import { create } from "zustand";
 import type { LaminaOmitida } from "../salida/omisionExportacion";
 
-export type UltimaExportacion = { formato: "ppt" | "word"; laminas: number; omitidas: LaminaOmitida[] };
+/** `informe` dice de qué informe es (sesión, alcance y base): otro informe no la muestra como suya. */
+export type UltimaExportacion = { formato: "ppt" | "word"; laminas: number; omitidas: LaminaOmitida[]; informe: string };
 
 type Estado = {
   motor: string[];
