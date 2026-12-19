@@ -28,6 +28,9 @@
   # ACNUR la ficha y el índice a mano toman además su estilo (graficos_acnur_lamina_a_mano.R).
   formato_base <- .graficos_formato_base(presets, delivery$profile_id, .lam_plantilla_de_cliente(template_pptx, delivery$template_id))
   plan <- .graficos_acnur_base_plan(sid, plan, delivery$profile_id, .graficos_active_base_name(sid), formato_base)
+  # En opción múltiple, una base escrita con el total de la fuente pasa a quienes marcaron alguna opción, como en el
+  # Dashboard (graficos_base_escrita_multiple.R).
+  plan <- .graficos_base_escrita_multiple_plan(sid, plan, .graficos_active_base_name(sid))
   presets <- .graficos_formato_informe_presets(.graficos_formato_base_presets(presets, formato_base), cfg$estilo_cliente)   # fase 3
   # Las listas nombradas (multibase) viajan por RDS: no sobreviven la serialización de args.
   list(
