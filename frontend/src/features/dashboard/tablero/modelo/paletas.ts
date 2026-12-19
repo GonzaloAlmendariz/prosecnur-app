@@ -31,6 +31,7 @@
  * Puro: sin React ni la app; el visor lo usa igual.
  */
 
+import { empiezaPorElPoloPositivo } from "./polaridadDeEscala";
 import type { Escalas, FuenteDelTablero, OpcionDeVariable, PaletasDeBase } from "./tipos";
 
 export type ColorDeDatos = { token: string; hex: string; nombre: string };
@@ -292,7 +293,7 @@ export function esListaOrdinalSinPolos(opciones: readonly Pick<OpcionDeVariable,
 }
 
 /** Una opción de la lista para pintarla: su código y, si el motor lo dice, si queda fuera de la escala. */
-export type OpcionParaColor = Pick<OpcionDeVariable, "codigo" | "no_sustantiva">;
+export type OpcionParaColor = Pick<OpcionDeVariable, "codigo" | "no_sustantiva"> & { etiqueta?: string | null };
 
 /**
  * Color de cada opción de una lista, por código: el guardado si es del catálogo, y si
@@ -306,9 +307,13 @@ export function coloresDeLista(
   opciones: readonly OpcionParaColor[],
   esEscala: boolean,
   ordinal = false,
+  invertida?: boolean,
 ): Record<string, ColorDeDatos> {
   const enRampa = opciones.filter((o) => !((esEscala || ordinal) && o.no_sustantiva === true));
-  const partida = muestrasDePaleta(tipoDePartida(esEscala, enRampa.length, ordinal), enRampa.length);
+  const tipo = tipoDePartida(esEscala, enRampa.length, ordinal);
+  // Una escala que empieza por el polo favorable ("1 = Muy satisfecho") toma la rampa al revés.
+  const alReves = tipo === "escala" && (invertida ?? empiezaPorElPoloPositivo(enRampa.map((o) => o.etiqueta)));
+  const partida = muestrasDePaleta(tipo, enRampa.length, alReves);
   const deRampa = new Map(enRampa.map((o, i) => [o.codigo, partida[i]]));
   const guardados = paletas[lista] ?? {};
   return Object.fromEntries(opciones.map((o) => [o.codigo, colorGuardado(guardados[o.codigo]) ?? deRampa.get(o.codigo) ?? RESIDUAL]));
@@ -406,6 +411,8 @@ export type ListaDePreguntaDeLaFuente = {
   ordinal?: boolean;
   opciones: string[];
   noSustantivas?: string[];
+  /** La escala empieza por el polo favorable ("1 = Muy satisfecho"): su rampa de partida va al revés. */
+  invertida?: boolean;
   /** La nota que abre la batería de la pregunta. */
   contexto?: string;
   /** El grupo del cuestionario que contiene la pregunta. */
@@ -430,6 +437,7 @@ export function listasDePreguntas(
       ...(l.ordinal ? { ordinal: true } : {}),
       opciones: l.opciones.map((o) => o.codigo),
       ...(fuera.length ? { noSustantivas: fuera } : {}),
+      ...(empiezaPorElPoloPositivo(l.opciones.filter((o) => o.no_sustantiva !== true).map((o) => o.etiqueta)) ? { invertida: true } : {}),
       ...(contexto ? { contexto } : {}),
       ...(v.seccion ? { seccion: v.seccion } : {}),
     };
