@@ -43,6 +43,8 @@ type Props = {
   onCerrar?: () => void;
   /** Barra de acciones de la lámina activa (se monta bajo la búsqueda). */
   acciones?: ReactNode;
+  /** "Lista | Mosaico" (GI3, 19-12): bajo la cabecera, a todo el ancho; la cabecera queda sólo con su título (R9-5). */
+  vista?: ReactNode;
   estructura: Estructura;
   posicionActiva: number | null;
   onSeleccionar: (posicion: number) => void;
@@ -50,7 +52,7 @@ type Props = {
   validacion: Record<string, MarcaValidacion>;
 };
 
-export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActiva, onSeleccionar, validacion }: Props) {
+export function EstructuraInforme({ onCerrar, acciones, vista, estructura, posicionActiva, onSeleccionar, validacion }: Props) {
   const consulta = useLaminasUi((s) => s.consulta);
   const setConsulta = useLaminasUi((s) => s.setConsulta);
   const cerrados = useLaminasUi((s) => s.cerrados);
@@ -124,6 +126,7 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
         onCerrar={onCerrar}
         etiquetaCerrar="Cerrar la estructura"
       />
+      {vista && estructura.laminas.length > 0 ? <div className="pulso-f6-estructura-vista">{vista}</div> : null}
       <div className="pulso-f6-estructura-busca">
         <label className="pulso-f6-busca">
           <Search size={14} aria-hidden="true" />

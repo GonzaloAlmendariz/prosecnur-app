@@ -1,6 +1,6 @@
-// Estructura lateral del Informe (I4 del rediseño, 2026-10-14): una columna fija con cada bloque y capítulo, su número,
-// cuántas láminas tiene y un punto si alguna pide atención; un clic lleva al capítulo dentro del cuerpo (el único dueño
-// del desplazamiento, C4). Bajo 1280 px de ancho se oculta (el CSS lo decide): los capítulos ya ocupan todo el ancho.
+// Capítulos del mosaico (I4 del rediseño, 2026-10-14; GI3, 19-12): bajo la cabecera de la estructura, cada bloque y
+// capítulo con su número, cuántas láminas tiene y un punto si alguna pide atención; un clic lleva al capítulo dentro del
+// cuerpo. Bajo 1280 px de ancho la columna se oculta (el CSS lo decide): los capítulos ya ocupan todo el ancho.
 
 import type { EstadoTarjeta } from "./estadoTarjetas";
 import type { FilaVistaGeneral } from "./modeloVistaGeneral";
@@ -14,8 +14,7 @@ type Props = {
 
 export function EstructuraLateral({ filas, estados, onIr }: Props) {
   return (
-    <nav className="pulso-f6-vg-estructura" aria-label="Estructura del informe">
-      <span className="pulso-f6-vg-estructura-lab">Estructura</span>
+    <nav className="pulso-f6-vg-estructura" aria-label="Capítulos del informe">
       {filas.map((f) => {
         const atencion = f.ids.filter((id) => (estados.get(id)?.clave ?? "lista") !== "lista").length;
         return (

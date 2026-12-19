@@ -4,7 +4,7 @@
 // seleccionada; se refleja en `usePlanStore.select` para que el Editor anterior abra en la misma lámina.
 
 import { Presentation } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSession } from "../../../lib/SessionContext";
 import { useAvisosPlanSesion } from "../avisosPlan";
@@ -21,7 +21,11 @@ import { usePlanValidator } from "../usePlanValidator";
 import { EstructuraInforme, type MarcaValidacion } from "./EstructuraInforme";
 import { InspectorLamina } from "./InspectorLamina";
 import { VisorLamina } from "./VisorLamina";
-import { TiraMiniaturas } from "./TiraMiniaturas";
+import { useVistaEstructura } from "./vistaEstructura";
+import { SelectorVistaEstructura } from "./SelectorVistaEstructura";
+import { useDibujoDeFondo } from "./useDibujoDeFondo";
+import { lazyWithReload } from "../../../lib/lazyWithReload";
+import { CargaDeModulo } from "../../../components/CargaDeModulo";
 import { PanelAvisos } from "./PanelAvisos";
 import { useColoresPendientes } from "../estilo/ColoresPendientesAviso";
 import { useFijarBase } from "../useFijarBase";
@@ -80,7 +84,7 @@ type Props = {
   onIrEditorAnterior?: () => void;
 };
 
-export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
+function MesaLista({ onIrEditorAnterior }: Props) {
   const { state } = useSession();
   // Lo que el backend cambió en el plan al abrirlo (población antigua migrada) va al canal de Avisos (ver avisosPlan.ts).
   const avisosPlan = useAvisosPlanSesion();
@@ -144,6 +148,8 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
   const lamina = posicionSeleccionada ? estructura.laminas[posicionSeleccionada - 1] : null;
   const slide = lamina ? slides[lamina.posicion - 1] ?? null : null;
   const ranura = foco && foco.id === lamina?.id ? foco.ranura : null;
+  // El lote que dibuja las láminas en segundo plano (antes lo montaba la tira de miniaturas).
+  useDibujoDeFondo(estructura, lamina ? lamina.posicion : null);
 
   const escribirFoco = useCallback((valor: string | null) => {
     navigate({ pathname: location.pathname, search: conNivel(location.search, "foco", valor) }, { replace: true });
@@ -410,6 +416,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
             }}
           />
         )}
+        vista={<SelectorVistaEstructura ancho />}
         estructura={estructura}
         posicionActiva={posicionSeleccionada}
         onSeleccionar={irA}
@@ -452,7 +459,6 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
         onCambiarGrafico={abrirSelectorGrafico}
         onInsertarLamina={() => abrirSelectorLamina("insertar")}
         formas={vista.formas}
-        tira={<TiraMiniaturas estructura={estructura} posicionActiva={lamina.posicion} onIr={irA} />}
       />
       <div
         ref={marcoInspectorRef}
@@ -486,4 +492,23 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
     <SelectorTipoGrafico slide={slide} posicion={lamina.posicion} ranura={ranura} cerrar={cerrarSelectorGrafico} />
     </div>
   );
+}
+
+// GI3 (19-12): la estructura se mira en lista (la mesa de siempre: estructura, lámina y ajustes) o en mosaico (todas las
+// láminas como tarjetas por capítulo, lo que antes era la pestaña Informe). Abrir una tarjeta vuelve a la lista con esa
+// lámina. El mosaico se carga aparte: no entra al bundle de la lista. Sin láminas no hay mosaico que mirar: el informe
+// vacío es uno solo, el de la lista.
+const MosaicoLaminas = lazyWithReload(() => import("../vistaGeneral/VistaGeneral"), "graficos-vista-general");
+
+export function LaminasWorkbench(props: Props) {
+  const [vista] = useVistaEstructura();
+  const hayLaminas = usePlanStore((s) => s.plan.slides.length > 0);
+  if (vista === "mosaico" && hayLaminas) {
+    return (
+      <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el mosaico" /></div>}>
+        <MosaicoLaminas />
+      </Suspense>
+    );
+  }
+  return <MesaLista {...props} />;
 }

@@ -1,8 +1,9 @@
-// Pestaña Informe (antes «Vista general») de Procesamiento › Gráficos (F6.3; dirección F6 §4.2): el informe como clasificador por
-// capítulos. Cada capítulo es una fila con su separador y sus láminas como tarjetas 16:9 pares; se reordena arrastrando
+// Mosaico de la pestaña Láminas (antes la pestaña Informe y, antes, "Vista general") de Procesamiento › Gráficos (F6.3;
+// dirección F6 §4.2; GI3, 19-12): el informe como clasificador por capítulos. Cada capítulo es una fila con su separador y sus láminas como tarjetas 16:9 pares; se reordena arrastrando
 // láminas y capítulos (o con Alt+flechas), se eligen varias (clic, Mayús+clic, Ctrl/⌘+clic) para moverlas, duplicarlas
-// o eliminarlas, y con doble clic o Enter se abre la lámina en Láminas.
-// Dirección: `/graficos?pestana=informe&foco=<id de lámina>` (`vista-general` se lee como alias). El `foco` es el id (no la posición): reordenar no
+// o eliminarlas, y con doble clic o Enter se abre la lámina en la lista.
+// Dirección: `/graficos?pestana=laminas&vista=mosaico&foco=<id de lámina>` (`pestana=informe` y `vista-general` también
+// abren aquí mientras la pestaña siga en el riel; ver `../laminas/vistaEstructura.ts`). El `foco` es el id (no la posición): reordenar no
 // lo cambia de lámina. Cada cambio del plan es UN paso deshacible (`loadPlan`), así que Ctrl/⌘+Z lo revierte entero.
 
 import { LayoutGrid } from "lucide-react";
@@ -47,18 +48,19 @@ import { destinoDeFoco, intencionDeTecla, objetivoDeReenfoque } from "./tecladoV
 import { useEstadosInforme } from "./useEstadosInforme";
 import { EstructuraLateral } from "./EstructuraLateral";
 import { BarraSeleccion } from "./BarraSeleccion";
-import { VistaWordInforme, useArmadoWord } from "./VistaWordInforme";
-import { contarFiguras } from "./paginasWord";
 import { pasaFiltro } from "./estadoTarjetas";
 import { fijarFantasmaNativo, retirarFantasmaNativo } from "./fantasmaNativo";
 import { useFlipTarjetas } from "./useFlipTarjetas";
 import { conservaMarcaEnHueco } from "./hacerSitio";
 import { useLaminasRecienAgregadas } from "../laminas/useLaminasRecienAgregadas";
 import { useVistaGeneralUi } from "./vistaGeneralStore";
+import { searchConVistaEstructura, useVistaEstructura } from "../laminas/vistaEstructura";
+import { SelectorVistaEstructura } from "../laminas/SelectorVistaEstructura";
+import { CabeceraPanel } from "../../../components/CabeceraPanel";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import "../laminas/movimiento.css";
 import "../laminas/laminasWorkbench.css";
 import "../laminas/estructuraInforme.css";
-import "../laminas/tiraMiniaturas.css";
 import "./vistaGeneral.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
@@ -87,15 +89,13 @@ export default function VistaGeneral() {
   const filtro = useVistaGeneralUi((s) => s.filtro);
   const plegados = useVistaGeneralUi((s) => s.plegados);
   const tamano = useVistaGeneralUi((s) => s.tamano);
-  const modo = useVistaGeneralUi((s) => s.modo);
   const insertSlideAt = usePlanStore((s) => s.insertSlideAt);
+  const [, setVista] = useVistaEstructura();
 
   const estructura = useMemo(() => construirEstructura(slides), [slides]);
   const filas = useMemo(() => construirFilas(estructura, slides), [estructura, slides]);
   const cobertura = useMemo(() => coberturaInforme(filas), [filas]);
   const { estados, conteos } = useEstadosInforme(estructura);
-  const paginas = useArmadoWord(slides);
-  const resumenWord = useMemo(() => ({ paginas: paginas.length, graficos: contarFiguras(paginas) }), [paginas]);
   const ids = useMemo(() => slides.map((s) => s.id), [slides]);
   const porId = useMemo(() => new Map(slides.map((s) => [s.id, s])), [slides]);
   const firma = ids.join("|");
@@ -189,7 +189,8 @@ export default function VistaGeneral() {
     const { slides: actuales, location: loc } = vivo.current;
     if (!actuales.some((s) => s.id === id)) return;
     select(id);
-    navigate({ pathname: loc.pathname, search: conNivel(searchConNivel(loc.search, "pestana", "laminas"), "foco", focoDeId(id)) });
+    // Abrir es volver a la lista con esa lámina (GI3): el mosaico se mira y se ordena; la lámina se edita en la lista.
+    navigate({ pathname: loc.pathname, search: conNivel(searchConVistaEstructura(searchConNivel(loc.search, "pestana", "laminas"), "lista"), "foco", focoDeId(id)) });
   }, [navigate, select]);
 
   const duplicar = useCallback((objetivo: string[]) => {
@@ -420,12 +421,12 @@ export default function VistaGeneral() {
               tamano="normal"
               icono={<LayoutGrid size={18} aria-hidden="true" />}
               titulo="El informe todavía no tiene láminas"
-              descripcion="Aquí se ve el informe por capítulos, con cada lámina como tarjeta. Se empieza con una plantilla o con la primera lámina."
+              descripcion="El mosaico muestra el informe por capítulos, con cada lámina como tarjeta. Se empieza con una plantilla o con la primera lámina."
               accion={
                 <div className="pulso-f6-vacio-acciones">
-                  {/* R10-1: un solo primario en el vacío, «Armar desde un plan sugerido»; ir a Láminas es secundario (K4). */}
+                  {/* R10-1: un solo primario en el vacío, "Armar desde un plan sugerido"; volver a la lista es secundario (K4). */}
                   <BotonArmarDesdeVacio />
-                  <PulsoButton variant="secondary" nav onClick={() => direccion.irA("pestana", "laminas")}>Abrir Láminas</PulsoButton>
+                  <PulsoButton variant="secondary" nav onClick={() => setVista("lista")}>Ver en lista</PulsoButton>
                 </div>
               }
             />
@@ -437,7 +438,20 @@ export default function VistaGeneral() {
 
   let indiceCapitulo = -1;
   return (
-    <div className="pulso-f6-vg" data-tamano={tamano} data-audit-ready="graficos-vista-general" data-qa-surface="graficos/f6-vista-general">
+    <div className="pulso-f6-vg is-con-lado" data-tamano={tamano} data-audit-ready="graficos-vista-general" data-qa-surface="graficos/f6-vista-general">
+      {/* GI3 (19-12): la columna izquierda es la misma que en la lista (cabecera, "Lista | Mosaico" y debajo los
+          capítulos), así cambiar de vista no mueve nada de lugar. Bajo 1280 px se oculta y el segmentado pasa a la barra. */}
+      <aside className="pulso-f6-estructura pulso-f6-vg-lado" aria-label="Estructura del informe">
+        <CabeceraPanel
+          className="pulso-f6-estructura-cabecera"
+          titulo="Estructura"
+          subtitulo={`${formatoConteo(estructura.laminas.length)} ${estructura.laminas.length === 1 ? "lámina" : "láminas"}`}
+        />
+        <div className="pulso-f6-estructura-vista"><SelectorVistaEstructura ancho /></div>
+        <EstructuraLateral filas={filas} estados={estados}
+          onIr={(id) => cuerpoRef.current?.querySelector(`[data-vg-fila="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} />
+      </aside>
+      <div className="pulso-f6-vg-principal">
       <BarraVistaGeneral
         cobertura={cobertura}
         conteos={conteos}
@@ -446,21 +460,15 @@ export default function VistaGeneral() {
         seleccionadas={seleccion.ids.length}
         tamano={tamano}
         onTamano={useVistaGeneralUi.getState().setTamano}
-        modo={modo}
-        onModo={useVistaGeneralUi.getState().setModo}
-        paginasWord={resumenWord}
       />
       <span className="pulso-sr-only" role="status" aria-live="polite">{anuncio}</span>
       <div
         ref={cuerpoRef}
-        className={`pulso-f6-vg-cuerpo${arrastre ? " is-arrastrando" : ""}${modo === "word" ? " is-word" : ""}`}
+        className={`pulso-f6-vg-cuerpo${arrastre ? " is-arrastrando" : ""}`}
         data-qa-scroll-owner="vista-general"
-        aria-label={modo === "word" ? "Páginas del Word del informe" : "Láminas del informe por capítulo"}
+        aria-label="Láminas del informe por capítulo"
         role="region"
       >
-        {modo === "word" ? <VistaWordInforme paginas={paginas} /> : (<>
-        <EstructuraLateral filas={filas} estados={estados}
-          onIr={(id) => cuerpoRef.current?.querySelector(`[data-vg-fila="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} />
         <div className="pulso-f6-vg-filas" data-qa-geometry-group="graficos/f6-vg-filas" data-qa-geometry-contract="intrinsic"
           onDragOver={onSobreHueco} onDrop={manejadores.onSoltar}>
           {filas.map((fila) => {
@@ -517,9 +525,8 @@ export default function VistaGeneral() {
             );
           })}
         </div>
-        </>)}
       </div>
-      {modo === "maquetas" && <BarraSeleccion
+      <BarraSeleccion
         filas={filas}
         seleccionadas={seleccion.ids.length}
         destinosHabilitados={destinosMover}
@@ -527,7 +534,7 @@ export default function VistaGeneral() {
         onDuplicar={() => duplicar(seleccion.ids)}
         onEliminar={() => { retornoTrasConfirmar.current = itinerante; pedirEliminar(seleccion.ids); }}
         onVaciar={() => useVistaGeneralUi.getState().setSeleccion(SELECCION_VACIA)}
-      />}
+      />
       <AvisosVistaGeneral estructura={estructura} onIr={abrir} />
       <ConfirmarEliminar
         titulos={titulosAEliminar}
@@ -535,6 +542,7 @@ export default function VistaGeneral() {
         onCancelar={() => useVistaGeneralUi.getState().setConfirmarEliminar(null)}
         retorno={() => tarjetaEl(retornoTrasConfirmar.current) ?? tarjetaEl(vivo.current.itinerante)}
       />
+      </div>
     </div>
   );
 }

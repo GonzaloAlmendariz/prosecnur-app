@@ -9,9 +9,6 @@ import { describe, expect, it } from "vitest";
 import { ContextTabRail } from "../../../components/ContextTabRail";
 import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
 import { EstadoAplicado, TituloBarra, tituloDeBarra, tonoDelChipAvisos } from "./BarraLaminas";
-import { ContenidoMiniatura } from "./miniaturas/ContenidoMiniatura";
-import type { LaminaEnEstructura } from "./modeloEstructura";
-import type { Slide } from "../../../api/graficos";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const css = (archivo: string) => readFileSync(resolve(aqui, archivo), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -63,41 +60,12 @@ describe("estado Aplicado", () => {
 });
 
 describe("versalitas fuera de la vista", () => {
-  it("ni el antetítulo de la maqueta ni el nombre de la sección en la tira van en mayúsculas forzadas", () => {
+  it("el antetítulo de la maqueta no va en mayúsculas forzadas", () => {
     expect(regla(css("maquetaLamina.css"), ".pulso-f6-maqueta-ante")).not.toMatch(/uppercase/);
-    expect(regla(css("tiraMiniaturas.css"), ".pulso-f6-tira-rotulo")).not.toMatch(/uppercase/);
   });
 });
 
-describe("numeral de la miniatura", () => {
-  it("sin placa oscura: no usa el color del texto como fondo", () => {
-    const num = regla(css("tiraMiniaturas.css"), ".pulso-f6-miniatura-num");
-    expect(num).not.toBe("");
-    expect(num).not.toMatch(/background:[^;]*--pulso-text\b/);
-    expect(num).not.toMatch(/--pulso-nav-selected-fg/);
-  });
-});
 
-describe("respaldo de la miniatura", () => {
-  const slide = { id: "s1", tipo: "p_slide_1_grafico", payload: {} } as unknown as Slide;
-  const lamina = (texto: string): LaminaEnEstructura => ({
-    id: "s1", posicion: 1, tipo: "p_slide_1_grafico", titulo: "Características", tipoLabel: "Un gráfico", ranuras: 1,
-    ranurasLlenas: 1, antetituloHeredado: null, subtitulo: { texto, mas: 0 },
-  });
-
-  it("mientras no llega la imagen dice su pregunta, así dos láminas del mismo tipo no se ven iguales", () => {
-    const a = renderToStaticMarkup(<ContenidoMiniatura vista="esqueleto" src={null} slide={slide} lamina={lamina("Los docentes se mantienen actualizados")} />);
-    const b = renderToStaticMarkup(<ContenidoMiniatura vista="esqueleto" src={null} slide={slide} lamina={lamina("La carga de trabajo permite investigar")} />);
-    expect(a).toContain("pulso-f6-miniatura-respaldo");
-    expect(a).toContain("Los docentes se mantienen actualizados");
-    expect(a).not.toBe(b);
-  });
-
-  it("con la imagen real no hay respaldo", () => {
-    const html = renderToStaticMarkup(<ContenidoMiniatura vista="imagen" src="/x.png" slide={slide} lamina={lamina("P")} />);
-    expect(html).not.toContain("pulso-f6-miniatura-respaldo");
-  });
-});
 
 describe("riel de vistas de Gráficos", () => {
   it("cada pestaña lleva su nombre como nombre accesible y como texto del tooltip", () => {

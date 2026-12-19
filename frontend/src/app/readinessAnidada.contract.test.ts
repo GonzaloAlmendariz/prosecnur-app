@@ -169,6 +169,8 @@ const FALSE_TRANSITORIO: Record<string, string> = {
     "sin datos ni error: `load` siempre termina en payload o en un error con texto (nunca vacío); deshabilitado no publica",
   "features/graficos/GraficosPage.tsx":
     "fallbacks de Suspense de las pestañas perezosas: los reemplaza el chunk al cargar",
+  "features/graficos/laminas/LaminasWorkbench.tsx":
+    "fallback de Suspense del mosaico (GI3): lo reemplaza el chunk de las tarjetas al cargar",
   "features/graficos/estilo/PestanaEstilo.tsx": "listo al llegar las opciones o su error",
   "features/graficos/laminas/VisorLamina.tsx":
     "vista previa pedida («Previsualizar») mientras el motor dibuja; lista o en error (también desactualizada) publica true",
