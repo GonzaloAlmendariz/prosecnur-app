@@ -31,7 +31,7 @@ import {
   familiaVisible, graficadorDeVersion, salidaDe, versionDeEntrada, type EntradaGrafico,
 } from "./tiposGrafico";
 import { graficoDeVersion } from "./versionesGrafico";
-import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, NOMBRE_TIPO_PREGUNTA, tipoDePregunta } from "./preguntaPrimero";
+import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, NOMBRE_TIPO_PREGUNTA, preguntaQueCambia, tipoDePregunta } from "./preguntaPrimero";
 import { useInventarioSelector } from "./useInventarioSelector";
 import VariablePicker from "../../VariablePicker";
 import "./preguntaPrimero.css";
@@ -157,12 +157,16 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   const aplicar = (e: EntradaGrafico | null, version: string | null) => {
     if (!e || !version || !slide || !slot) return;
     const meta = metaDe(e, version);
-    const cambiaPregunta = !!pregunta && pregunta !== preguntaActual;
-    if (bloqueoDeMeta(meta) || (version === entradaActual && !cambiaPregunta)) return;
+    // Misma versión y misma pregunta: no hay nada que aplicar.
+    const nuevaPregunta = preguntaQueCambia(ui.preguntaGrafico, preguntaActual);
+    if (bloqueoDeMeta(meta) || (version === entradaActual && !nuevaPregunta)) return;
     const id = slide.id;
     const previo = actualRetirado ? null : actual;
     const grafico = graficoDeVersion(version, compatibleGraficadorRef(meta, previo), previo);
-    setSlot(id, slot, pregunta ? conPregunta(grafico, meta, pregunta) : grafico);
+    // La pregunta (la elegida o la de la ranura) se escribe donde la lee la forma nueva: `var` y `vars` no se copian
+    // por nombre entre sí. Una lista que ya la trae queda entera.
+    const aEscribir = ui.preguntaGrafico ?? preguntaActual;
+    setSlot(id, slot, aEscribir ? conPregunta(grafico, meta, aEscribir) : grafico);
     // Ronda 18: «Gráfico insertado: <tipo>, <versión>», sin el doble dos puntos de «Gráfico: <tipo>: <versión>».
     toast.exito(mensajeGraficoInsertado(nombreDe(meta), varianteGrafico(version), slots.length > 1 ? rotuloRanura : ""), {
       detalle: actual

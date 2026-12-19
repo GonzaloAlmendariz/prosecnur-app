@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { GraficadorMetadata } from "../../../../api/graficos";
 import type { InventarioPublico } from "../../../../api/graficosInventario";
-import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, tipoDePregunta } from "./preguntaPrimero";
+import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, preguntaQueCambia, tipoDePregunta } from "./preguntaPrimero";
 
 const base = (nombre: string, tipoDe: InventarioPublico["tipoDe"]): InventarioPublico => ({
   base: nombre, publico: nombre, n: 10, tipoDe,
@@ -48,5 +48,17 @@ describe("preguntaPrimero", () => {
     const g = { graficador: "p_barras_multiapiladas", args: { cruce: "sexo" } };
     expect(conPregunta(g, meta([arg("vars", "variables_list")]), "p1")).toEqual({ graficador: "p_barras_multiapiladas", args: { cruce: "sexo", vars: ["p1"] } });
     expect(conPregunta(g, meta([]), "p1")).toBe(g);
+  });
+
+  it("cambiar de forma sin elegir otra pregunta conserva la lista entera de la ranura", () => {
+    const lista = { graficador: "p_barras_multiapiladas", args: { vars: ["a", "b", "c"] } };
+    const vars = meta([arg("vars", "variables_list")]);
+    // El selector no escribe la pregunta si el analista no eligió otra.
+    expect(preguntaQueCambia(null, "a")).toBeNull();
+    expect(preguntaQueCambia("a", "a")).toBeNull();
+    expect(preguntaQueCambia("d", "a")).toBe("d");
+    // Y si se escribe una que la lista ya trae, la lista no se recorta.
+    expect(conPregunta(lista, vars, "b")).toBe(lista);
+    expect(conPregunta(lista, vars, "d").args).toEqual({ vars: ["d"] });
   });
 });

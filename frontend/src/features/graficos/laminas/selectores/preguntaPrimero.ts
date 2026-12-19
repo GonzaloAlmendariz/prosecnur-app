@@ -95,5 +95,13 @@ export function argDePregunta(meta: Pick<GraficadorMetadata, "args"> | null | un
 export function conPregunta(grafico: GraficadorRef, meta: Pick<GraficadorMetadata, "args"> | null | undefined, ref: string): GraficadorRef {
   const arg = argDePregunta(meta);
   if (!arg || !ref) return grafico;
+  const previo = (grafico.args ?? {})[arg.nombre];
+  // Una lista que ya trae la pregunta se conserva entera: cambiar de forma no deja caer las demás preguntas.
+  if (arg.lista && Array.isArray(previo) && previo.includes(ref)) return grafico;
   return { ...grafico, args: { ...(grafico.args ?? {}), [arg.nombre]: arg.lista ? [ref] : ref } };
+}
+
+/** La pregunta que hay que escribir al aplicar: solo la que el analista eligió y no es la que la ranura ya tiene. */
+export function preguntaQueCambia(elegida: string | null | undefined, actual: string | null | undefined): string | null {
+  return elegida && elegida !== actual ? elegida : null;
 }
