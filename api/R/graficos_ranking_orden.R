@@ -95,7 +95,7 @@
 #' @keywords internal
 .ranking_posiciones_de_columnas <- function(data, var, codigos) {
   cols <- vapply(codigos, function(cod) {
-    hit <- intersect(c(paste0(var, "/", cod), paste0(var, ".", cod), paste0(var, "_", cod)), names(data))
+    hit <- intersect(c(paste0(var, "/", cod), paste0(var, ".", cod), paste0(var, "_", cod), paste0(var, "_l", cod)), names(data))
     if (length(hit)) hit[1] else NA_character_
   }, character(1))
   if (all(is.na(cols))) return(NULL)
@@ -118,6 +118,17 @@
 #' @return Matriz n x k o `NULL` si la base no trae la pregunta en ninguna de sus dos formas.
 #' @keywords internal
 .ranking_posiciones <- function(data, var, codigos, etiquetas = codigos) {
+  # Ordenamiento en dos pasos (Kobo): una selección múltiple `var` y, para lo elegido, una pregunta de lugar por opción
+  # (`var_l<codigo>`). Los lugares mandan; quien eligió una sola opción no tuvo nada que ordenar y la tiene en el primero.
+  if (any(paste0(var, "_l", codigos) %in% names(data))) {
+    pos <- .ranking_posiciones_de_columnas(data, var, codigos)
+    if (var %in% names(data)) {
+      sel <- .ranking_posiciones_de_texto(data[[var]], codigos, etiquetas)
+      una <- rowSums(!is.na(pos)) == 0L & rowSums(!is.na(sel)) == 1L
+      pos[una, ] <- sel[una, ]
+    }
+    return(pos)
+  }
   if (var %in% names(data)) {
     col <- data[[var]]
     lab <- attr(col, "labels", exact = TRUE)
