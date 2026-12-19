@@ -7,6 +7,7 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
 
 ## Vigentes
 
+- [Checklist: catálogo y piezas de Gráficos (2026-12-19)](checklist-catalogo-piezas-graficos-2026-12-19.md): checklist de pedido con varias indicaciones, frente A del revamp de Gráficos.
 - [Checklist: Formularios, errores y mejoras del contraste con el manual (2026-12-01)](checklist-formularios-manual-2026-12-01.md): checklist de pedido con varias indicaciones, cerrado por Gonzalo el 2026-12-02.
 - [Checklist: campos ocultos y campos de auditoría (2026-12-02)](checklist-ocultos-y-auditoria-2026-12-02.md): checklist de pedido con varias indicaciones, 2026-12-02.
 - [Diseño del módulo de correo por campañas](diseno-modulo-correo-campanas-2026-12-01.md): diseño de funcionalidad, 2026-12-01.
