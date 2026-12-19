@@ -82,6 +82,15 @@ describe("filas que se quedan cuando no caben todas", () => {
     // Con una opción elegida en vivo, ella y la de mayor valor van primero: nunca quedan fuera antes que otra.
     expect(prioridadDeFilas({ escena } as unknown as EscenaResuelta, x, { estado: "listo", resultado } as never, "4")).toEqual(["4", "2", "3", "5", "1"]);
   });
+
+  it("en un ranking de ordenamiento la prioridad sigue el puesto, no la celda de lugar más alta", () => {
+    const escena = { estado: { filtro: [], resaltada: null, comparar: null, diferencias: null }, elementos: [] } as unknown as Escena;
+    const x = { entrada: { bloque: "b" } } as unknown as EntradaResuelta;
+    const celda = (codigo: string, valor: number) => ({ codigo, etiqueta: codigo, segmento_codigo: "6", segmento_etiqueta: "6.º lugar", valor, n: null, denominador: null, estado: "publicable" as const, estado_crudo: null, valor_total: null, diferencia: null });
+    // La última opción tiene la celda más alta (47 % la puso en el 6.º lugar): no por eso se queda primero.
+    const resultado = { celdas: [celda("salud", 0.02), celda("ambiente", 0.47)], orden: { opciones: [{ codigo: "ambiente", puesto: 2 }, { codigo: "salud", puesto: 1 }] } };
+    expect(prioridadDeFilas({ escena } as unknown as EscenaResuelta, x, { estado: "listo", resultado } as never)).toEqual(["salud", "ambiente"]);
+  });
 });
 
 describe("bloques que se cruzan al volar", () => {

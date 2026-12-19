@@ -15,7 +15,7 @@ import { altoDeLaPareja, altoEnFoco, pasoDeFila } from "./disposicion";
 const LETRA_DEL_BLOQUE = 13;
 
 /** Filas que se reparten el alto, según lo que dibuja el bloque. */
-export const FILAS_DE_FOCO = ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li";
+export const FILAS_DE_FOCO = ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-orden > .tb-orden-fila";
 
 /** Dibujos que crecen con su caja: se ajustan con la caja entera y no por su alto natural. */
 const DIBUJOS = new Set(["dona", "mapa_cobertura", "mapa_resultado", "radar", "lineas", "dispersion"]);

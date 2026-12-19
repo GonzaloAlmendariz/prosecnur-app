@@ -77,8 +77,8 @@
 .tb-celda .tb-quedan-medida { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 /* La escala apilada y la tabla dejan fuera sus filas igual, en la página y en el lienzo de Diseño (enmienda del
    2026-11-26): nunca una fila a medias ni un borde desvanecido. La fila de la base de la tabla (`tfoot`) queda. */
-:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-escala, .tb-tabla > tbody, .tb-calor) > [data-fuera="si"] { display: none; }
-:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-escala, .tb-tabla-marco, .tb-calor)) { overflow: visible; min-height: auto; flex-shrink: 0; }
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-escala, .tb-tabla > tbody, .tb-calor, .tb-orden) > [data-fuera="si"] { display: none; }
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-escala, .tb-tabla-marco, .tb-calor, .tb-orden)) { overflow: visible; min-height: auto; flex-shrink: 0; }
 /* El cruce (apilado y agrupado, también comparado) y la ficha técnica, igual (revisión de la guía, 2026-12-08): en su
    celda mínima el cuerpo se desplazaba y la última fila quedaba desvanecida a media altura. */
 :is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-cruce, .tb-agrupadas, .tb-brecha-op, dl.tb-ficha-tecnica, table.tb-ficha-tecnica > tbody, .tb-radar-valores) > [data-fuera="si"] { display: none; }

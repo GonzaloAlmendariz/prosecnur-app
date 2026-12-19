@@ -35,7 +35,7 @@
   }
   tp <- as.character(survey$type[i] %||% "")
   parts <- strsplit(tp, "\\s+")[[1]]
-  if (length(parts) >= 2L && parts[1] %in% c("select_one", "select_multiple")) {
+  if (length(parts) >= 2L && parts[1] %in% c("select_one", "select_multiple", "rank")) {
     return(parts[2])
   }
   ""

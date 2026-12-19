@@ -26,7 +26,7 @@
 #                          `.tablero_partes_de_items` (dashboard_tablero_resolver_partes.R).
 
 .TABLERO_MEDIDAS_QUE_SE_CRUZAN <- c("frecuencia", "multiple")
-.TABLERO_MEDIDAS_SIN_SEGMENTO <- c("media", "mediana", "conteo")
+.TABLERO_MEDIDAS_SIN_SEGMENTO <- c("media", "mediana", "conteo", "orden")
 
 #' Variable que parte la consulta en segmentos, o NULL
 #'

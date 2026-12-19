@@ -55,9 +55,9 @@ test_that("por base: el público, su n y las preguntas por tipo, sin solaparse y
   doc <- inv$bases[[1]]; est <- inv$bases[[2]]
   expect_identical(doc$publico, "docentes"); expect_identical(doc$n, 30L); expect_identical(est$n, 12L)
   # q9 no está en la base; q1_recod es q1; el consentimiento es metadato; el nombre es contacto.
-  expect_identical(doc$preguntas, list(escala = 4L, opcion_unica = 1L, multiple = 1L, numerica = 1L, abierta = 1L))
+  expect_identical(doc$preguntas, list(escala = 4L, opcion_unica = 1L, multiple = 1L, orden = 0L, numerica = 1L, abierta = 1L))
   # Dos lk no son batería: son de opción única, igual que sexo.
-  expect_identical(est$preguntas, list(escala = 0L, opcion_unica = 3L, multiple = 1L, numerica = 1L, abierta = 1L))
+  expect_identical(est$preguntas, list(escala = 0L, opcion_unica = 3L, multiple = 1L, orden = 0L, numerica = 1L, abierta = 1L))
 })
 
 test_that("«escala» es el mismo criterio que la regla de preguntas (ADR 0135): batería o declarada ordinal", {
@@ -103,7 +103,7 @@ test_that("el padrón declarado viene de Cálculo de muestra por base; sin él, 
 test_that("una base sin instrumento cuenta cero preguntas sin romper el resto", {
   src <- .inv_fuentes(); src$inst_sources$estudiantes <- NULL
   inv <- .graficos_inventario(NULL, src)
-  expect_identical(inv$bases[[2]]$preguntas, list(escala = 0L, opcion_unica = 0L, multiple = 0L, numerica = 0L, abierta = 0L))
+  expect_identical(inv$bases[[2]]$preguntas, list(escala = 0L, opcion_unica = 0L, multiple = 0L, orden = 0L, numerica = 0L, abierta = 0L))
   expect_identical(inv$bases[[1]]$preguntas$escala, 4L)
 })
 
@@ -149,11 +149,11 @@ test_that("HTTP: el inventario lee todas las bases de la sesión, con conteos y 
   doc <- r$body$bases[[1]]; est <- r$body$bases[[2]]
   expect_identical(names(doc), c("base", "publico", "n", "preguntas", "padron"))
   expect_identical(doc$base, "docentes"); expect_identical(est$base, "estudiantes")
-  expect_identical(names(doc$preguntas), c("escala", "opcion_unica", "multiple", "numerica", "abierta"))
+  expect_identical(names(doc$preguntas), c("escala", "opcion_unica", "multiple", "orden", "numerica", "abierta"))
   expect_identical(doc$preguntas$escala, 4L)
   # Las variables virtuales que Gráficos agrega a la fuente (`__district`, `__age_group`…) no son preguntas.
-  expect_identical(est$preguntas, list(escala = 0L, opcion_unica = 3L, multiple = 1L, numerica = 1L, abierta = 1L))
-  expect_identical(doc$preguntas, list(escala = 4L, opcion_unica = 1L, multiple = 1L, numerica = 1L, abierta = 1L))
+  expect_identical(est$preguntas, list(escala = 0L, opcion_unica = 3L, multiple = 1L, orden = 0L, numerica = 1L, abierta = 1L))
+  expect_identical(doc$preguntas, list(escala = 4L, opcion_unica = 1L, multiple = 1L, orden = 0L, numerica = 1L, abierta = 1L))
   expect_identical(names(doc$padron), c("declarado", "valor", "origen", "motivo"))
   expect_true(isTRUE(doc$padron$declarado)); expect_identical(doc$padron$valor, 120L)
   expect_false(isTRUE(est$padron$declarado)); expect_null(est$padron$valor)   # NA sale como null

@@ -63,6 +63,22 @@ const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
       <Circulo cx={9.75} cy={18} r={2.25} tono="apoyo" />
     </>
   ),
+  // Ranking de una pregunta de ordenamiento: el puesto en un punto y la barra por lugares, del primero (pleno) al último.
+  p_ranking: () => (
+    <>
+      <Acento><Circulo cx={4.5} cy={6.375} r={1.5} /><Bloque x={7.5} y={4.5} w={7} h={3.75} tono="pleno" /></Acento>
+      <Circulo cx={4.5} cy={12} r={1.5} tono="apoyo" />
+      <Circulo cx={4.5} cy={17.625} r={1.5} tono="apoyo" />
+      <Bloque x={14.75} y={4.5} w={3.5} h={3.75} tono="apoyo" />
+      <Bloque x={18.5} y={4.5} w={2.5} h={3.75} />
+      <Bloque x={7.5} y={10.125} w={4.5} h={3.75} tono="apoyo" />
+      <Bloque x={12.25} y={10.125} w={5} h={3.75} tono="apoyo" />
+      <Bloque x={17.5} y={10.125} w={3.5} h={3.75} />
+      <Bloque x={7.5} y={15.75} w={2.5} h={3.75} tono="apoyo" />
+      <Bloque x={10.25} y={15.75} w={4} h={3.75} />
+      <Bloque x={14.5} y={15.75} w={6.5} h={3.75} />
+    </>
+  ),
   // Matriz de cuadrantes (p91): dos ejes que se cruzan y puntos en sus cuadrantes, uno destacado.
   p_matriz_cuadrantes: () => (
     <>

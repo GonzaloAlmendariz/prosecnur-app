@@ -188,6 +188,11 @@ export type BloqueMarcoProps = {
   aviso?: string | null;
   /** Base y notas del pie, ya escritas. */
   pie?: string | null;
+  /**
+   * Notas del bloque que siguen a la base (cómo se lee el gráfico). Aparte de `pie` para que la escena de un recorrido,
+   * que dice la base una sola vez en su propio pie, las conserve en el pie del bloque.
+   */
+  notas?: readonly (string | null)[];
   /** Avisos del resultado: los que se dicen al pie se redactan desde su código (`causas.notasDeAvisos`). */
   avisos?: readonly Aviso[];
   /**
@@ -284,7 +289,7 @@ function AccionesDelBloque({ bloque, contexto, corte, titulo, pie, datos }: { bl
   );
 }
 
-export function BloqueMarco({ bloque, contexto, datos, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, principal, children }: BloqueMarcoProps) {
+export function BloqueMarco({ bloque, contexto, datos, aviso, pie, notas, avisos, tituloOpcional = false, tituloDePartida = null, flotante, principal, children }: BloqueMarcoProps) {
   const idTitulo = useId();
   const delDocumento = tituloCompletoDelBloque(bloque, contexto.rotulos, contexto.listas);
   const sinNombrePropio = !tituloPropioDelBloque(bloque) && (bloque.consulta?.variables ?? []).length !== 1;
@@ -310,7 +315,8 @@ export function BloqueMarco({ bloque, contexto, datos, aviso, pie, avisos, titul
   const { desplaza, filas } = useDesplazamiento(caja, contexto.modo !== "lamina", contexto.modo === "lector", titulo);
   // Cuando la lista se desplaza, el pie dice cuántas filas tiene: lo que no se ve no queda sin anunciar.
   const cuenta = desplaza && contexto.modo === "lector" ? cuentaDeFilas(bloque.tipo, filas) : null;
-  const textoPie = unirNotas(pie ? [base, cuenta, notaPropia, nota, ...deAvisos] : [nota, notaPropia, base, cuenta, ...deAvisos]);
+  const propias = notas ?? [];
+  const textoPie = unirNotas(pie ? [base, ...propias, cuenta, notaPropia, nota, ...deAvisos] : [nota, notaPropia, base, ...propias, cuenta, ...deAvisos]);
   const sinCabecera = tituloOpcional && !textoDelAspecto(bloque.aspecto, "titulo") && !ficha && !aviso;
   const conAcciones = contexto.modo === "lector" && CATALOGO[bloque.tipo].conConsulta && !sinCabecera;
   return (
@@ -354,7 +360,7 @@ export function BloqueMarco({ bloque, contexto, datos, aviso, pie, avisos, titul
           // Aditivo para la escena de un recorrido: si todos sus bloques comparten la base, el pie del bloque no la
           // repite y muestra solo las demás notas (`escenas/escenario.css`). En el tablero no cambia nada.
           data-base={pie && base ? unirNotas([base]) : undefined}
-          data-resto={pie && base ? unirNotas([cuenta, notaPropia, nota, ...deAvisos]) : undefined}
+          data-resto={pie && base ? unirNotas([...propias, cuenta, notaPropia, nota, ...deAvisos]) : undefined}
         >
           <span className="tb-bloque-base" title={textoPie}>{textoPie}</span>
         </footer>

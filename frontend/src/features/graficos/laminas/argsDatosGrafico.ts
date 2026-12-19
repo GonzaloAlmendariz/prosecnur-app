@@ -141,6 +141,9 @@ const MEDIA_RANGO = ["p_media_rango"];
 const conTopK = (v: Valores) => typeof v.top_k === "number" && Number.isFinite(v.top_k) && v.top_k >= 1;
 const OTROS_POR_TOP_K = { siActivo: undefined, cuando: conTopK };
 
+/** Lecturas del ranking cuya columna derecha se elige: la barra por lugares (de fábrica) y el mapa. */
+const esLecturaConColumna = (v: Valores) => v.estilo === undefined || v.estilo === null || v.estilo === "" || v.estilo === "distribucion" || v.estilo === "mapa";
+
 /** Brecha y divergentes con el estilo del resumen ejecutivo (ADR 0134): los ajustes que sólo ese estilo dibuja. */
 export const esEstiloResumen = (v: Valores) => v.estilo === "resumen";
 const ESTILO_RESUMEN = ["p_dumbbell", "p_barras_divergentes"];
@@ -319,7 +322,26 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   corte: { rotulo: "Corte", excepto: ["p_dumbbell"] },
   corte_etiqueta: { rotulo: "Rótulo del corte" },
   // ADR 0134: la composición del resumen ejecutivo; el padrón sólo lo escribe el contraste con tabla de base.
-  estilo: { rotulo: "Estilo", ayuda: AYUDA_ESTILO, soloEn: ESTILO_RESUMEN },
+  // En el ranking de una pregunta de ordenamiento `estilo` es la lectura (graficador_ranking.R), no el del resumen.
+  estilo: {
+    rotulo: "Estilo", ayuda: AYUDA_ESTILO, soloEn: [...ESTILO_RESUMEN, "p_ranking"],
+    textosEn: { p_ranking: () => ({ rotulo: "Lectura", ayuda: undefined }) },
+  },
+  primeros: {
+    rotulo: "Lugares que suman", placeholder: "1", soloEn: ["p_ranking"],
+    cuando: (v) => v.estilo === "primeros" || (esLecturaConColumna(v) && v.cifra_derecha === "primeros"),
+  },
+  cifra_derecha: { rotulo: "Columna de la derecha", soloEn: ["p_ranking"], cuando: (v) => esLecturaConColumna(v) },
+  realce: { rotulo: "Realce", soloEn: ["p_ranking"] },
+  realce_n: { rotulo: "Cuántas se realzan", placeholder: "3", soloEn: ["p_ranking"], cuando: (v) => !!v.realce && v.realce !== "ninguno" },
+  mostrar_sin_ubicar: {
+    rotulo: "Quienes no la ubicaron", ayuda: "Cuando cada persona ordena sólo algunas opciones, la barra termina en gris con esa parte.",
+    soloEn: ["p_ranking"], cuando: (v) => v.estilo !== "promedio" && v.estilo !== "primeros" && v.estilo !== "pares",
+  },
+  centro: {
+    rotulo: "Centro de los lugares", soloEn: ["p_ranking"],
+    cuando: (v) => v.estilo !== "primeros" && v.estilo !== "pares",
+  },
   universos: {
     rotulo: "Padrón de cada grupo", ayuda: AYUDA_UNIVERSOS, placeholder: "Docentes: 123; Estudiantes: 327",
     // Gonzalo, 2026-11-10: la nota de la base lleva sólo los casos; el padrón sólo se lee en las columnas de la tabla.
@@ -380,7 +402,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     rotulo: "Máximo de categorías",
     ayuda: "Recorte sólo visual: no cambia el denominador.",
     placeholder: "Todas",
-    soloEn: ["p_lollipop"],
+    soloEn: ["p_lollipop", "p_ranking"],
   },
   agrupar_resto_en_otros: { rotulo: "Agrupar el resto en Otros", siActivo: undefined },
   // Formal de p_barras_agrupadas (e93c51d), p_pie y p_donut (reporte_plan_slides.R). En agrupadas sale con la agrupación

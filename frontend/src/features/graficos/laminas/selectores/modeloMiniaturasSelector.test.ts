@@ -12,7 +12,7 @@ import type { EstudioDelSelector } from "./opcionesLamina";
 
 const publico = (base: string, escala: number): InventarioPublico => ({
   base, publico: base, n: 100,
-  preguntas: { escala, opcion_unica: 0, multiple: 0, numerica: 0, abierta: 0 },
+  preguntas: { escala, opcion_unica: 0, multiple: 0, orden: 0, numerica: 0, abierta: 0 },
   padron: { declarado: false, valor: null, origen: "", motivo: "" },
 });
 const DOS: EstadoInventario = { estado: "listo", publicos: [publico("docentes", 40), publico("estudiantes", 30)] };
@@ -137,6 +137,7 @@ describe("R5-1: la miniatura lleva lo que el gráfico necesita para dibujarse", 
     expect(tipoDePregunta({ name: "s", tipo: "select_one sexo", choices: [{ name: "1", label: "H" }, { name: "2", label: "M" }] })).toBe("opcion_unica");
     expect(tipoDePregunta({ name: "m", tipo: "select_multiple x" })).toBe("multiple");
     expect(tipoDePregunta({ name: "n", tipo: "integer" })).toBe("numerica");
+    expect(tipoDePregunta({ name: "r", tipo: "rank prioridades" })).toBe("orden");
     expect(tipoDePregunta({ name: "t", tipo: "text" })).toBe("abierta");
     expect(tipoDePregunta({ name: "x", tipo: "integer", graphable: false })).toBeNull();
   });

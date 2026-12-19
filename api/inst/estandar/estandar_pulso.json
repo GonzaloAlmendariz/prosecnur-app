@@ -146,6 +146,11 @@
         "rotulos": ["Sí", "No"],
         "uso": "Sí en azul oscuro y No en celeste, en todas las láminas; también cualquier lista de dos opciones."
       },
+      "ranking": {
+        "colores": ["#081F5C", "#9DC3E6"],
+        "sin_ubicar": "#E3E7EF",
+        "uso": "Lugares de una pregunta de ordenamiento: el primer lugar en azul oscuro y cada lugar siguiente más claro, hasta el celeste del último; quienes no ubicaron la opción, en gris claro."
+      },
       "categorica": {
         "colores": ["#081F5C", "#4F7FAF", "#8E9DBD", "#B9C5DC", "#8A93A8"],
         "uso": "Categorías sin orden con más de dos opciones: la rampa de azules de la marca, de la más a la menos elegida."

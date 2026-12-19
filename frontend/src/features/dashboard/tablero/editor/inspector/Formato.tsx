@@ -27,6 +27,7 @@ import { conFormatoDeCifras, sinFormatoDeCifras } from "./formato/modeloFormato"
 import { OrdenConDibujos } from "./formato/OrdenConDibujos";
 import { Restablecer } from "./formato/Restablecer";
 import { ChartColumn, Hash } from "../../../../../vendor/lucide-react";
+import { FormatoDeOrden } from "./FormatoDeOrden";
 
 const DECIMALES = [
   [0, "0"],
@@ -81,6 +82,8 @@ const MODOS_DE_CRUCE = [
 export function Formato({ bloque, orden = "cuestionario" }: { bloque: Bloque; orden?: OrdenDeFilas }) {
   const mostrarCasos = useTableroStore((s) => s.documento?.mostrar_casos === true);
   const f = leerFormato(bloque.aspecto, orden);
+  // Una pregunta de ordenamiento lee sus lugares, no barras de mayor a menor: su sección es la del ranking.
+  if (bloque.consulta?.medida === "orden") return <FormatoDeOrden bloque={bloque} />;
   const etiquetas = etiquetasOfrecidas(mostrarCasos, f.etiquetas);
   if (bloque.tipo === "cruce") {
     const modo = bloque.aspecto.modo_cruce === "agrupadas" ? "agrupadas" : "apiladas";

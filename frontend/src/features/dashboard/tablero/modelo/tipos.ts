@@ -71,8 +71,8 @@ export const TIPOS_BLOQUE = [
 ] as const;
 export type TipoBloque = (typeof TIPOS_BLOQUE)[number];
 
-/** `TABLERO_MEDIDAS` de R más `promedio` (fila 16 del plan). */
-export const MEDIDAS = ["frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos", "mediana"] as const;
+/** `TABLERO_MEDIDAS` de R más `promedio` (fila 16 del plan). `orden`: pregunta de ordenamiento (`dashboard_tablero_orden.R`). */
+export const MEDIDAS = ["frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos", "mediana", "orden"] as const;
 export type Medida = (typeof MEDIDAS)[number];
 
 /** Forma con que el lector ve un filtro (fila 5 del plan). */
@@ -99,7 +99,7 @@ export type MedidaDeResultado = Medida | "ficha";
 export type EscalaDeResultado = Escala | "ficha";
 
 /** Tipos de pregunta que da la fuente (`.tablero_tipo_variable` más `escala`, fila 31). */
-export const TIPOS_PREGUNTA = ["unica", "multiple", "escala", "numerica"] as const;
+export const TIPOS_PREGUNTA = ["unica", "multiple", "escala", "numerica", "orden"] as const;
 export type TipoPregunta = (typeof TIPOS_PREGUNTA)[number];
 
 // --- Piezas comunes ----------------------------------------------------------------
@@ -753,7 +753,32 @@ export type Resultado = {
   lineas_nivel?: LineasNivelDelResultado;
   /** Con `cobertura` en la consulta (`dashboard_tablero_cobertura.R`). */
   cobertura?: CoberturaDelResultado;
+  /** Solo con la medida `orden` (`dashboard_tablero_orden.R`): las opciones en el orden del ranking. */
+  orden?: OrdenDelResultado;
 };
+
+/**
+ * Una opción de una pregunta de ordenamiento, con las cifras de la lámina de Gráficos (`.ranking_resumen`). `promedio` y
+ * `mediana` son `null` cuando una celda de su fila no se publica: con ellas se despejaría la cifra oculta.
+ */
+export type OpcionDeOrden = {
+  codigo: string;
+  etiqueta: string;
+  puesto: number;
+  promedio: number | null;
+  mediana: number | null;
+  /** Primer y tercer cuartil de sus lugares (la banda de la posición mediana). */
+  q1: number | null;
+  q3: number | null;
+  /** A cuántas otras opciones les gana en la preferencia por pares; `null` si un par de su fila no se publica. */
+  gana: number | null;
+};
+
+/** Un par de la preferencia por pares: la parte de la base que puso `fila` antes que `columna`. */
+export type ParDeOrden = { fila: string; columna: string; valor: number | null; estado: EstadoCelda };
+
+/** Lugares de la pregunta (el ancho del ordenamiento) y si cada persona ordenó todas las opciones. */
+export type OrdenDelResultado = { lugares: number; completo: boolean; opciones: OpcionDeOrden[]; pares: ParDeOrden[] };
 
 /** El indicador que leyó el motor en cada pregunta: una agrupación por código o una opción. */
 export type IndicadorDelResultado = { codigo: string; etiqueta: string; tipo: "opcion" | "agrupacion" };

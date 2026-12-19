@@ -6,7 +6,7 @@
 # cálculo vive en graficos_inventario.R.
 #
 #   GET /api/graficos/resumenes/inventario?scope=
-#     -> {ok, bases: [{base, publico, n, preguntas: {escala, opcion_unica, multiple, numerica, abierta},
+#     -> {ok, bases: [{base, publico, n, preguntas: {escala, opcion_unica, multiple, orden, numerica, abierta},
 #                      padron: {declarado, valor, origen, motivo}}]}
 #
 # `n` son filas SIN PONDERAR de la fuente con que Gráficos dibuja en ese scope (en una base hija de un repeat, filas del

@@ -19,7 +19,7 @@ afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 const pub = (base: string, n: number, escala: number): InventarioPublico => ({
   base, publico: base, n,
-  preguntas: { escala, opcion_unica: 0, multiple: 0, numerica: 0, abierta: 0 },
+  preguntas: { escala, opcion_unica: 0, multiple: 0, orden: 0, numerica: 0, abierta: 0 },
   padron: { declarado: false, valor: null, origen: "", motivo: "" },
 });
 const LISTO: EstadoInventario = { estado: "listo", publicos: [pub("Docentes", 115, 73), pub("Estudiantes", 279, 60)] };

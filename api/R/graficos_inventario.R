@@ -16,6 +16,7 @@
 #                     independiente, cuatro o más opciones sustantivas y lista de batería o declarada ordinal);
 #       opcion_unica  las demás `select_one`;
 #       multiple      `select_multiple` (la columna o sus dummies `var/código`, `var_código`);
+#       orden         `rank` (preguntas de ordenamiento: la columna o una por opción, como la múltiple);
 #       numerica      `integer`, `decimal`, `range`;
 #       abierta       `text`, salvo identificadores y datos de contacto (código, DNI, correo, teléfono, nombre…);
 #                     un comentario y un «Otro (especifique)» sí cuentan;
@@ -60,10 +61,10 @@
 }
 
 #' Conteo de preguntas por tipo en una base
-#' @return `list(escala, opcion_unica, multiple, numerica, abierta)` (enteros).
+#' @return `list(escala, opcion_unica, multiple, orden, numerica, abierta)` (enteros).
 #' @keywords internal
 .graficos_inventario_preguntas <- function(base, sources) {
-  vacio <- list(escala = 0L, opcion_unica = 0L, multiple = 0L, numerica = 0L, abierta = 0L)
+  vacio <- list(escala = 0L, opcion_unica = 0L, multiple = 0L, orden = 0L, numerica = 0L, abierta = 0L)
   inst <- (sources$inst_sources %||% list())[[base]]
   datos <- (sources$data_sources %||% list())[[base]]
   sv <- (inst %||% list())$survey
@@ -82,6 +83,9 @@
   en_datos <- nombres %in% columnas
   multiple_en_datos <- vapply(seq_along(nombres), function(i) tipo[i] == "select_multiple" &&
                                 .graficos_inventario_multiple_en_datos(nombres[i], codigos_de(listas[i]), columnas), logical(1))
+  orden_en_datos <- vapply(seq_along(nombres), function(i) tipo[i] == "rank" &&
+                             .graficos_inventario_multiple_en_datos(nombres[i], codigos_de(.ranking_lista_texto(sv$type[i])), columnas),
+                           logical(1))
   # Una `_recod` cuenta sólo si su original no está en la base (columna o dummies): el criterio de la regla.
   keep <- nzchar(nombres) & !.regla_es_recod_repetida(nombres, nombres[en_datos | multiple_en_datos]) &
     !startsWith(nombres, "__") & !duplicated(nombres) &
@@ -91,7 +95,7 @@
   unica <- setdiff(nombres[keep & en_datos & tipo == "select_one"], escala)
   abiertas <- keep & en_datos & tipo == "text" &
     !vapply(seq_along(nombres), function(i) tipo[i] == "text" && .graficos_inventario_es_contacto(nombres[i], etiquetas[i]), logical(1))
-  list(escala = length(escala), opcion_unica = length(unica), multiple = sum(es_multiple),
+  list(escala = length(escala), opcion_unica = length(unica), multiple = sum(es_multiple), orden = sum(keep & orden_en_datos),
        numerica = sum(keep & en_datos & tipo %in% .INVENTARIO_TIPOS_NUMERICOS), abierta = sum(abiertas))
 }
 
@@ -99,7 +103,7 @@
 #'
 #' @param s Estado de la sesión (para el padrón); `NULL` deja el padrón sin declarar.
 #' @param sources `list(data_sources, inst_sources)` (`.graficos_preview_fuentes`), una entrada por base.
-#' @return `list(ok, bases: [{base, publico, n, preguntas: {escala, opcion_unica, multiple, numerica, abierta},
+#' @return `list(ok, bases: [{base, publico, n, preguntas: {escala, opcion_unica, multiple, orden, numerica, abierta},
 #'   padron: {declarado, valor, origen, motivo}}])`, en el orden de las fuentes. `n` son filas sin ponderar de la fuente
 #'   del scope (ver la cabecera: con el universo de Analítica sólo en el scope de las bases del procesamiento).
 #' @keywords internal

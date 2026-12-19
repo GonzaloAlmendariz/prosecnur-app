@@ -15,7 +15,7 @@ import { mayorQueCabe, primerasPalabras, rotulosEnteros } from "../bloques/corte
 
 /** Filas de un bloque que la escena puede dejar fuera, enteras. */
 const FILAS =
-  ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila, .tb-paneles.is-de-bloques > .tb-paneles-panel";
+  ".tb-barras > .tb-barra, .tb-escala > li, .tb-orden > .tb-orden-fila, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila, .tb-paneles.is-de-bloques > .tb-paneles-panel";
 /** Un panel comparado no se vacía: las filas de su cuerpo no se dejan fuera, el panel sale entero o se queda. */
 const filasDe = (cuerpo: HTMLElement): HTMLElement[] => [...cuerpo.querySelectorAll<HTMLElement>(FILAS)].filter((f) => f.closest(".tb-paneles-cuerpo") === null);
 
@@ -243,7 +243,7 @@ const ESCALON_DE_PASO = 0.1;
  */
 export function crecerElCuerpo(slot: HTMLElement, cabe: () => boolean, libre: () => number): number {
   slot.style.removeProperty("--esc-paso");
-  if (!slot.querySelector(".tb-barras") || libre() < 0.08) return PASO_DE_PARTIDA;
+  if (!slot.querySelector(".tb-barras, .tb-orden") || libre() < 0.08) return PASO_DE_PARTIDA;
   let paso = PASO_DE_PARTIDA;
   for (let p = PASO_DE_PARTIDA + ESCALON_DE_PASO; p <= PASO_MAXIMO + 1e-6 && libre() > 0.04; p = Math.round((p + ESCALON_DE_PASO) * 100) / 100) {
     slot.style.setProperty("--esc-paso", `${p}em`);

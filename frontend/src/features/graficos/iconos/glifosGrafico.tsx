@@ -264,6 +264,32 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
       </>
     );
   },
+  // Ranking de una pregunta de ordenamiento: puesto, rótulo, barra al 100 % por lugares (del primero, en el tono
+  // principal, al último) y la posición promedio en la columna de la derecha. "Destacar" pinta el puesto en énfasis.
+  p_ranking: (o) => {
+    const filas = [[40, 26, 18, 10], [30, 30, 22, 12], [20, 24, 30, 20], [10, 14, 24, 46]];
+    const tonos: readonly Tono[] = ["p", "e2", "a", "n"];
+    return (
+      <>
+        {filas.map((seg, i) => {
+          const y = 14 + i * 19;
+          let x = 46;
+          return (
+            <g key={y}>
+              <Punto cx={14} cy={y + 5} r={4} t={o?.resaltar && i === 2 ? "r" : i === 0 ? "p" : "a"} />
+              <Rotulo x={21} y={y + 3.5} w={20} />
+              {seg.map((w, j) => {
+                const b = <Barra key={j} x={x} y={y} w={w - 0.8} h={10} t={tonos[j]} rx={0.5} />;
+                x += w;
+                return b;
+              })}
+              {!o?.sinCifras && <Valor x={140} y={y + 3.25} w={12} />}
+            </g>
+          );
+        })}
+      </>
+    );
+  },
   // Matriz de cuadrantes (p91): el cuadrante destacado con fondo, las dos líneas de corte y los puntos.
   p_matriz_cuadrantes: (o) => {
     const puntos: ReadonlyArray<readonly [number, number, boolean]> = [[40, 30, true], [55, 40, true], [110, 26, false], [128, 52, false],
