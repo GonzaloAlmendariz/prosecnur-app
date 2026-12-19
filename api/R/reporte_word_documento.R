@@ -235,6 +235,10 @@
     }
     if (identical(kind, "otros_tabla")) { doc <- .word_otros_tabla(doc, tabla, e); tabla <- tabla + 1L; next }   # decisión 21: reporte_word_otros.R
     if (!identical(kind, "chart")) next
+    # W4: las frases de cierre y el resumen sin diferencias no entran al Word; se avisa antes de abrir
+    # un capítulo de resultados, así una pieza omitida no deja estructura vacía (reporte_word_piezas_documento.R).
+    motivo <- .word_pieza_omitida(e)
+    if (!is.null(motivo)) { avisar(motivo); next }
     # Un gráfico es un resultado: si todavía no hay capítulo de resultados (plan sin secciones, o gráficos antes de la
     # primera), primero va «Cómo leer» y después un capítulo «Resultados» (verificador de N8.15).
     if (is.null(cap_titulo) || cap_previo) {
@@ -243,9 +247,6 @@
       doc <- abrir_capitulo(doc, cap, "Resultados")
     }
     p <- e$plot_word
-    # W4: las frases de cierre y el resumen sin diferencias no entran al Word; se avisa (reporte_word_piezas_documento.R).
-    motivo <- .word_pieza_omitida(e)
-    if (!is.null(motivo)) { avisar(motivo); next }
     titulo_fig <- .word_oracion(e$title)
     sub_fig <- if (isTRUE(op$subtitulos)) .word_oracion(.word_subtitulo_de(e$title)) else NULL   # W1: opcional
     nota_fig <- e$note %||% attr(p, "note_outside", exact = TRUE)

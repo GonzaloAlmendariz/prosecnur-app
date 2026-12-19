@@ -124,7 +124,8 @@
   if (!is.list(espec) || !identical(espec$tipo, "categorica")) return(NULL)
   rot <- as.character(espec$rotulos); n <- espec$n_casos %||% espec$n; ci <- as.character(espec$cifras)
   if (!length(rot) || length(n) != length(rot) || length(ci) != length(rot) || !is.null(dim(ci))) return(NULL)
-  total <- espec$n_base_casos %||% sum(n, na.rm = TRUE)
+  total <- suppressWarnings(as.numeric(espec$n_base_casos)[1])
+  if (!length(total) || !is.finite(total)) total <- sum(n, na.rm = TRUE)   # la espec guarda NA cuando no declara base
   fmt <- function(x) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
   pct <- function(x) .texto_espacio_duro(sub("\\s+%$", "%", x))   # como la barra y la tabla de cifras: "13%"
   # La fila Total dice 100% sólo si las opciones se excluyen entre sí (sus casos suman la base); en una de selección

@@ -55,6 +55,9 @@ test_that("W5: frecuencias de una categórica con casos, porcentaje y total; otr
   # selección múltiple: los casos suman más que la base y el Total no inventa un 100%
   mul <- .word_frecuencias_df(list(tipo = "categorica", rotulos = c("A", "B"), n_casos = c(60, 50), cifras = c("60%", "50%"), n_base_casos = 100))
   expect_identical(mul$Casos[3], "100"); expect_identical(mul[["%"]][3], "")
+  # sin base declarada (la espec guarda NA) el Total se rehace con los casos
+  na <- .word_frecuencias_df(list(tipo = "categorica", rotulos = c("Sí", "No"), n_casos = c(30, 20), cifras = c("60%", "40%"), n_base_casos = NA_real_))
+  expect_identical(na$Casos[3], "50"); expect_identical(gsub("\u00a0", " ", na[["%"]][3]), "100%")
 })
 
 test_that("W4: cierres del PPT y resumen de diferencias sin diferencias se omiten con motivo; con diferencias entra", {
@@ -142,4 +145,15 @@ test_that("W1 en el documento: subtítulo gris aparte sólo si el informe lo pid
   expect_false(any(grepl("\u2014", sin$text)))
   con <- estilos(list(subtitulos = TRUE))
   expect_identical(con$style_name[grepl("Seis de cada diez", con$text)], "Subtítulo de gráfico")
+})
+
+test_that("W4: una pieza omitida no abre el capítulo Resultados por su cuenta", {
+  skip_if_not_installed("officer")
+  rm <- list(list(kind = "title_doc", title = "Estudio"),
+             list(kind = "chart", etype = "cierre_hallazgos", title = "Tres hallazgos para cerrar", plot_word = NULL))
+  f <- tempfile(fileext = ".docx")
+  res <- suppressMessages(.word_documento(rm, f, opciones = list(como_leer = FALSE)))
+  x <- officer::docx_summary(officer::read_docx(f))$text
+  expect_false(any(grepl("Resultados", x)))
+  expect_equal(res$figuras, 0L)
 })
