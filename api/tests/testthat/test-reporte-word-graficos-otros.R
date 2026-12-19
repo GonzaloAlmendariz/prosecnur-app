@@ -12,7 +12,8 @@ test_that("la dona del Word pone la cifra mayor al centro y las demás en sus po
   e2 <- attr(suppressWarnings(graficar_pie(d2, "cat", "pct", "n", tipo_pie = "donut")), "pulso_espec")
   g2 <- .word_g_pie(e2)
   expect_true(all(c("31%", "69%") %in% .wo_textos(g2)))                  # dos porciones: torta con las dos cifras dentro
-  expect_equal(attr(g2, "alto"), 2.6 - 0.22)
+  expect_equal(attr(g2, "alto"), 2.5 - 0.22)   # leyenda abajo en una fila (Gonzalo, 2026-12-19)
+  expect_identical(g2$theme$legend.position, "bottom")
 })
 
 test_that("el mapa de calor del Word colorea por el valor crudo dentro del rango, la cifra oscura en blanco y crece con sus filas", {
