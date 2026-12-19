@@ -28,6 +28,10 @@ test_that("una base escrita con otra cifra, una pregunta de respuesta única o u
     cruce <- lamina_sm("Base: 2,614 encuestas", list(var = "estudiantes$p2", cruces = list("estudiantes$sexo")))
     expect_identical(.graficos_base_escrita_multiple_lamina("sid", cruce)$payload$base, "Base: 2,614 encuestas")
   })
+  con_semantica(3L, 4L, 4L, {
+    nota <- "Base: 3; 4 menciones. Los porcentajes no suman 100%."
+    expect_identical(.graficos_base_escrita_multiple_lamina("sid", lamina_sm(nota))$payload$base, nota)
+  })
   con_semantica(2599L, NA_integer_, 2614L, {
     expect_identical(.graficos_base_escrita_multiple_lamina("sid", lamina_sm("Base: 2,614 encuestas"))$payload$base, "Base: 2,614 encuestas")
   })

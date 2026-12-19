@@ -39,14 +39,11 @@
   fuente <- if (nzchar(partes$source)) partes$source else .graficos_scalar_chr(base_activa, "default")
   total <- NROW((cache[[paste0("ctx:", fuente)]] %||% list())$ctx$data)
   if (is.na(marcaron) || marcaron <= 0L || !total || marcaron >= total) return(slide)
-  for (forma in .graficos_base_escrita_formas(total)) {
-    patron <- paste0("(?<![0-9.,])", gsub("([.,])", "\\\\\\1", forma), "(?![0-9]|[.,][0-9])")
-    if (grepl(patron, escrita, perl = TRUE)) {
-      nueva <- formatC(marcaron, format = "d", big.mark = if (grepl(",", forma, fixed = TRUE)) "," else "")
-      slide$payload$base <- sub(patron, nueva, escrita, perl = TRUE)
-      return(slide)
-    }
-  }
+  # La cifra de la base es el primer número del texto ("Base: 2,614 encuestas"); otro número ("4 menciones") no se toca.
+  primero <- regmatches(escrita, regexpr("[0-9][0-9,.]*[0-9]|[0-9]", escrita))
+  if (!length(primero) || !(primero %in% .graficos_base_escrita_formas(total))) return(slide)
+  nueva <- formatC(marcaron, format = "d", big.mark = if (grepl(",", primero, fixed = TRUE)) "," else "")
+  slide$payload$base <- sub(primero, nueva, escrita, fixed = TRUE)
   slide
 }
 
