@@ -15,6 +15,7 @@ import { conNivel, normalizarToken } from "../../lib/navegacion/direccion";
 import { PANEL_ATAJOS_GRAFICOS, PANEL_AVISOS_INFORME, PANEL_PLAN_PORTATIL, PANEL_SECCIONES_JSON } from "./panelesGraficos";
 import { useAvisosExportacion } from "./avisosExportacion/avisosExportacionStore";
 import { usePlanValidator } from "./usePlanValidator";
+import { useBandejaEntregables } from "../../components/entregables/bandejaStore";
 import { omitidaPorFallo, omitidasPorValidador, planSinOmitidas, renumerarAvisos, type LaminaOmitida } from "./salida/omisionExportacion";
 import { motivoSinExportar } from "./exportarInformeRegla";
 import { rotuloIrALamina } from "./avisosExportacion/avisosExportacionModel";
@@ -247,6 +248,7 @@ export default function GraficosPage() {
       const salida = planSinOmitidas(completo, omitidas);
       planExportado.current = salida;
       falloDeLamina.current = null;
+      const antes = new Set(useBandejaEntregables.getState().entradas.map((e) => e.id));
       const r = await exportacion.ejecutar(async () => {
         if (isSharedReport) {
           const readiness = await loadSharedPreflight();
@@ -264,7 +266,8 @@ export default function GraficosPage() {
           });
         }
         const v = await apiGraficosValidar(salida);
-        setWarns(v.warnings);
+        // El validador numera "Lámina N" en el plan que se manda; la revisión previa lee el número del índice.
+        setWarns(renumerarAvisos(v.warnings, salida.slides, completo.slides));
         if (!v.ok) throw new Error(v.errors.join("; "));
         const config = buildGraficosConfigFromStore();
         const sharedRevision = isSharedReport
@@ -282,6 +285,7 @@ export default function GraficosPage() {
         // equivocado. Con omitidas, el número de lámina del archivo pasa a ser el del índice.
         setAvisosDelMotor(renumerarAvisos(avisosDelResultado(r.datos), salida.slides, completo.slides));
         ponerUltima({ formato: kind, laminas: salida.slides.length, omitidas: [...omitidas] });
+        setLaminaConError(null);
         void refresh();
         return;
       }
@@ -290,6 +294,10 @@ export default function GraficosPage() {
       const nueva = omitidaPorFallo(completo.slides, fallo.id, fallo.causa);
       if (!nueva) return;
       omitidas.push(nueva);
+      // Se vuelve a intentar sin esa lámina: el fallo de este intento no queda en la bandeja con un "Reintentar" que
+      // repetiría el plan que ya falló.
+      const bandeja = useBandejaEntregables.getState();
+      for (const e of bandeja.entradas) if (!antes.has(e.id)) bandeja.quitar(e.id);
     }
   }
 

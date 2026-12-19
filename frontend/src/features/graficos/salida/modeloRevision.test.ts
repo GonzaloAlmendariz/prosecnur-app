@@ -91,3 +91,15 @@ describe("avisos del motor con láminas omitidas", () => {
     expect(renumerarAvisos(["Lámina 2, x"], completo, completo)).toEqual(["Lámina 2, x"]);
   });
 });
+
+// Verificación del frente C: el validador numera en el plan que se manda, sin las omitidas. Sin renumerar, el aviso de la
+// lámina 3 caía en la 2, que es justo la omitida.
+describe("avisos de la validación con láminas omitidas", () => {
+  it("se renumeran al índice y quedan en su lámina", async () => {
+    const { renumerarAvisos } = await import("./omisionExportacion");
+    const exportado = [slides[0], slides[2]];
+    const previos = renumerarAvisos(["Lámina 2, \"Satisfacción\": el eje se recortó"], exportado, slides);
+    const r = revisionPrevia({ ...vacia, previos });
+    expect(r.laminas.map((l) => l.id)).toEqual(["c"]);
+  });
+});
