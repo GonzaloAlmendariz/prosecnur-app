@@ -75,10 +75,10 @@ export function MenuNuevaEscena({ tablero, paginaDePartida, numeroElegida, alAgr
       className="tablero-menu tablero-arm-nueva-menu"
       ariaLabel="Agregar escena"
       trigger={
-        <button type="button" className="tablero-arm-guion-nueva" aria-expanded={abierto} aria-haspopup="dialog">
+        <PulsoButton variant="secondary" className="tablero-arm-guion-agregar" aria-expanded={abierto} aria-haspopup="dialog">
           <Plus size={15} aria-hidden="true" />
           Agregar escena
-        </button>
+        </PulsoButton>
       }
     >
       {elegida ? (
@@ -103,9 +103,10 @@ export function MenuNuevaEscena({ tablero, paginaDePartida, numeroElegida, alAgr
             <PlanoDePagina tablero={tablero} pagina={elegida} encendidos={new Set(marcados)} principal={null} alElegir={alternar} />
             <div className="tablero-arm-nueva-accion">
               <span className="tablero-arm-nueva-causa" aria-live="polite">
-                {marcados.length ? cuantosGraficos(marcados.length) : "Marca los bloques que muestra la escena"}
+                {marcados.length ? cuantosGraficos(marcados.length) : "Marca los bloques de la escena"}
               </span>
               <PulsoButton variant="primary" size="sm" disabled={!marcados.length} onClick={agregarGraficos}>
+                <Plus size={14} aria-hidden="true" />
                 Agregar
               </PulsoButton>
             </div>

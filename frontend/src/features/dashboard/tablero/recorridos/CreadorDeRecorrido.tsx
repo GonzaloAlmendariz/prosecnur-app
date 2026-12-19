@@ -65,7 +65,7 @@ export function CreadorDeRecorrido({ portada, creados = [], alCrear, alEditar, a
       titleLevel={2}
       actions={
         alVolver ? (
-          <PulsoButton variant="ghost" size="sm" onClick={alVolver}>
+          <PulsoButton variant="secondary" size="sm" onClick={alVolver}>
             <ChevronLeft size={15} aria-hidden="true" />
             Volver al recorrido
           </PulsoButton>
@@ -123,11 +123,14 @@ export function CreadorDeRecorrido({ portada, creados = [], alCrear, alEditar, a
                 {creados.map((r) => (
                   <li key={r.id}>
                     <button type="button" className="tablero-rec-contenido" onClick={() => alEditar(r.id)}>
-                      <Pencil className="tablero-rec-contenido-icono" size={16} aria-hidden="true" />
+                      <span className="tablero-rec-contenido-ficha" aria-hidden="true">
+                        <Pencil size={15} />
+                      </span>
                       <span className="tablero-rec-contenido-txt">
                         <span className="tablero-rec-contenido-nombre">{r.nombre}</span>
                         <span className="tablero-rec-contenido-detalle">{resumenDe(r)}</span>
                       </span>
+                      <ChevronRight className="tablero-rec-contenido-ir" size={16} aria-hidden="true" />
                     </button>
                   </li>
                 ))}

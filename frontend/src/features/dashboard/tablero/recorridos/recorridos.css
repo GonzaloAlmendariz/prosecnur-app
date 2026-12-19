@@ -514,12 +514,39 @@ button.tablero-rec-contenido:focus-visible {
   color: var(--pulso-text-muted);
 }
 
+/* "Ya creados": el lápiz en su ficha teñida y la flecha al extremo dicen que la fila abre ese recorrido. */
+.tablero-rec-contenido-ficha {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--pulso-control-radius);
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-rec-contenido-ir {
+  flex: none;
+  margin-left: auto;
+  color: var(--pulso-text-faint);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tablero-rec-contenido:hover .tablero-rec-contenido-ir {
+    color: var(--module-accent, var(--pulso-primary));
+    transform: translateX(2px);
+  }
+}
+
 .tablero-rec-contenido.is-elegido .tablero-rec-contenido-icono {
   color: var(--pulso-primary);
 }
 
 .tablero-rec-contenido-txt {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
 }
@@ -594,13 +621,17 @@ button.tablero-rec-contenido:focus-visible {
 }
 
 /* El botón principal, solo, al pie de las opciones y pegado al borde inferior mientras se recorren. */
+/* "Crear recorrido" cierra la columna de opciones a todo su ancho: es la única acción de la vista. */
 .tablero-rec-creador-accion {
   position: sticky;
   bottom: 0;
   display: flex;
-  justify-content: flex-end;
   padding: var(--pulso-space-3) 0;
   background: var(--pulso-surface);
+}
+
+.tablero-rec-creador-accion > .pulso-button {
+  flex: 1 1 auto;
 }
 
 /* La vista previa: nombre y resumen, la portada en grande y todas las escenas numeradas. */
