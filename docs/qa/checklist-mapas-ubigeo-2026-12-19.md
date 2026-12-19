@@ -1,4 +1,9 @@
-# Checklist: mapas por ubigeo (2026-12-19)
+# Checklist: mapas por ubigeo
+
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-12-19
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
 
 Frente E del revamp de Gráficos (decisión G9). Fuente: decisiones de mapas de Gonzalo del 19-12.
 
