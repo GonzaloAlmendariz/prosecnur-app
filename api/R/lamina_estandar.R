@@ -75,8 +75,8 @@ p_slide_estandar <- function(titulo = NULL, parte = "respuestas", meta = list())
 }
 
 # Colores con nombre de la lámina (`ppt.colores`) en una grilla de cuatro columnas: muestra, nombre y código.
-.estandar_colores <- function(lz, x0, y0, ancho) {
-  cols <- .std_valor("ppt", "colores"); nm <- names(cols)
+.estandar_colores <- function(lz, x0, y0, ancho, nm = names(.std_valor("ppt", "colores"))) {
+  cols <- .std_valor("ppt", "colores")
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue"); filete <- .std_color("filete")
   nc <- 4L; sep <- 0.25; w <- (ancho - (nc - 1) * sep) / nc; alto <- 0.78
   for (i in seq_along(nm)) {
@@ -86,6 +86,14 @@ p_slide_estandar <- function(titulo = NULL, parte = "respuestas", meta = list())
     .lam_txt(lz, gsub("_", " ", nm[i]), x + 0.58, y, w - 0.6, 0.28, 11, azul, bold = TRUE, nombre = "estandar:nombre")
     .lam_txt(lz, toupper(cols[[nm[i]]]), x + 0.58, y + 0.24, w - 0.6, 0.24, 9, tenue, nombre = "estandar:codigo")
   }
+}
+
+# Tandas de colores por lámina: cuatro columnas y las filas de 0.78 in que caben dentro de la zona de datos.
+.estandar_colores_tandas <- function(nm, y0) {
+  filas <- max(1L, floor((.std_geom("zona_datos_y1") - y0 - 0.48) / 0.78) + 1L)   # la última fila termina 0.48 in bajo su `y`
+  por <- 4L * filas
+  if (!length(nm)) return(list(character(0)))   # sin colores sale igual la lámina, vacía, como antes
+  unname(split(nm, ceiling(seq_along(nm) / por)))
 }
 
 # La escala tipográfica (`ppt.tipografia`): cada tamaño escrito a su propio tamaño, en dos columnas. Sin la portada,
@@ -116,18 +124,30 @@ p_slide_estandar <- function(titulo = NULL, parte = "respuestas", meta = list())
   parte <- .estandar_parte(slots$parte)
   titulo <- as.character(slots$title %||% .ESTANDAR_TITULOS[[parte]])[1]
   ml <- .std_geom("margen_izq"); W <- .std_geom("ancho"); ac <- W - ml - .std_geom("margen_der"); yt <- .std_geom("zona_datos_y0")
+  pie <- sprintf("Fuente: estandar_pulso.json, versión %s. Tipografía %s", .std_valor("version"), .std_pt("fuente"))
+  if (identical(parte, "colores")) {
+    # La paleta creció con el estándar (56 colores en 2026-12) y la grilla de cuatro columnas salía de la lámina: se
+    # reparte en láminas de ocho filas (auditoría de desbordes, 2026-12-19).
+    tandas <- .estandar_colores_tandas(names(.std_valor("ppt", "colores")), yt - 0.05)
+    for (k in seq_along(tandas)) {
+      doc <- officer::add_slide(doc, layout = layout, master = master)
+      doc <- .lam_titulo(doc, if (k > 1L) .particion_titulo_cont(titulo) else titulo, ante = ante)
+      lz <- .lam_lienzo()
+      .estandar_colores(lz, ml, yt - 0.05, ac, tandas[[k]])
+      doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:estandar")
+      doc <- por_lamina(.lam_pie(doc, pie, if (is.null(folio)) NULL else folio + k - 1L))
+    }
+    return(list(doc = doc, partes = length(tandas)))
+  }
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante)
   lz <- .lam_lienzo()
   if (parte %in% c("respuestas", "apoyo")) {
     grupos <- .estandar_grupos(parte); x_uso <- ml + 7.9; paso <- (.std_geom("zona_datos_y1") - yt) / length(grupos)
     for (i in seq_along(grupos)) .estandar_fila(lz, grupos[[i]], yt + (i - 1) * paso - 0.1, ml, 7.6, x_uso, W - .std_geom("margen_der") - x_uso)
-  } else if (identical(parte, "colores")) {
-    .estandar_colores(lz, ml, yt - 0.05, ac)
   } else {
     .estandar_tipografia(lz, ml, yt - 0.1, ac)
   }
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:estandar")
-  pie <- sprintf("Fuente: estandar_pulso.json, versión %s. Tipografía %s", .std_valor("version"), .std_pt("fuente"))
   list(doc = por_lamina(.lam_pie(doc, pie, folio)))
 }

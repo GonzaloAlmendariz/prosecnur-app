@@ -450,7 +450,8 @@
     if (peq && fila - g < .std_aire_chica()) g <- max(0.24, fila - .std_aire_chica(), .std_piso_escala_in())   # N1: la cifra chica no adelgaza por debajo del piso
   }
   .lam_gf_anotar(lz, g, nb, NROW(espec$categorias))   # B4: el grosor que dibuja y las barras de este bloque (lamina_grosor_familias.R)
-  y <- y0 + desplazar   # G19: arranca bajo el título; si sobra alto tras engrosar y separar temas, se centra (lamina_escala_llenar.R)
+  y <- y0 + desplazar
+  if (un_tema) y <- max(y, .lam_escala_y_bajo_titulo(rotulo_sobre %||% .std_comp("escala", "rotulo_box_sobre")))   # lamina_escala_tope.R   # G19: arranca bajo el título; si sobra alto tras engrosar y separar temas, se centra (lamina_escala_llenar.R)
   # Con dos columnas el rótulo se ensancha 0.1 in a cada lado, como en `.lam_filas_box`: «Bottom Two Box» no se parte.
   hr <- if (length(cb$cols) > 1L) 0.1 else 0
   if (isTRUE(con_rotulo_box)) for (cc in cb$cols) .lam_txt(lz, cc$rotulo, cc$x - hr, y - (rotulo_sobre %||% .std_comp("escala", "rotulo_box_sobre")), wcol + 2 * hr, 0.26, .std_pt("rotulo_top_two_box"), cc$color,
@@ -459,11 +460,17 @@
   # G11/G19 (lamina_escala_temas.R): filas del tema juntas, el aire que sueltan va entre temas; el bloque no crece.
   lab_alto <- function(fl) if (!nzchar(fl$actor)) 0 else (if (con_n) 0.51 else 0.3) + 0.04 +
     (max(1L, .lam_lineas_tinta(fl$actor, w_act, .std_pt("actor"), TRUE)) - 1L) * .std_pt("actor") * 1.2 / 72
-  ta <- .lam_escala_temas_aire(vapply(premisas, function(p) .lam_premisa_alto(p, wp), 0), vapply(premisas, function(p) length(p$filas), 0),
+  ta_de <- function() .lam_escala_temas_aire(vapply(premisas, function(p) .lam_premisa_alto(p, wp), 0), vapply(premisas, function(p) length(p$filas), 0),
                                fila, g, gap + extra_gap, lapply(premisas, function(p) vapply(p$filas, function(fl) .lam_tiene_peq(.lam_escala_seg(espec, fl$i), WB), TRUE)),
                                piso_lab = vapply(premisas, function(p) max(vapply(p$filas, lab_alto, 0)), 0),
                                extra = extra_alto + (if (llenar) .lam_escala_extra_parejo(max(0, .lam_escala_alto_llenar(y0) - tot), length(premisas), TRUE) else 0),   # el `extra_alto` de la multilista ya viene asignado a sus fronteras
                                tope_entre = if (llenar && length(premisas) > 1L) Inf else if (llenando) .std_comp("llenar", "aire_entre_temas_max") else .std_comp("escala", "aire_entre_temas_max"), repartir = llenando)
+  ta <- ta_de()
+  if (is.null(estirar) && is.null(aire) && is.null(grosor)) {   # lamina_escala_tope.R: la última barra no queda bajo la leyenda
+    st <- .lam_escala_apretar_al_tope(list(g = g, fila = fila, gap = gap, extra_gap = extra_gap), function(e) {
+      g <<- e$g; fila <<- e$fila; gap <<- e$gap; extra_gap <<- e$extra_gap; ta <<- ta_de(); ta$pad + ta$alto }, .lam_escala_tope_barras(k_ley, leyenda) - y)
+    g <- st$g; fila <- st$fila; gap <- st$gap; extra_gap <- st$extra_gap; ta <- ta_de()
+  }
   y <- y + ta$pad; tot <- ta$alto; altos <- vapply(seq_along(premisas), function(i) max(.lam_premisa_alto(premisas[[i]], wp), length(premisas[[i]]$filas) * ta$filas[i]), 0)
   for (i in seq_along(premisas)) {
     p <- premisas[[i]]; a <- altos[i]; wpp <- .lam_premisa_ancho_de(p, wp); hp <- .lam_alto_premisa_txt(p$texto, wpp); hn <- .lam_premisa_alto(p, wp); fila <- ta$filas[i]

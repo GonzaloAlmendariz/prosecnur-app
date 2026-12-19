@@ -21,12 +21,28 @@
 
 #' Evalúa `expr` con la zona de datos bajada lo que pida el título (se suma al desplazo de la narrativa)
 #' @keywords internal
-.lam_con_titulo <- function(titulos, expr) {
-  dy <- max(0, vapply(titulos, .lam_titulo_desplazo, 0))
+.lam_con_titulo <- function(titulos, expr, sub = NULL) {
+  dy <- max(0, vapply(titulos, .lam_titulo_desplazo, 0), .lam_subtitulo_desplazo(titulos[1], sub))
   # La escala y la multilista planean sus partes con el alto que queda: no toman el desplazo de cabecera, que les
   # partía en dos láminas que cabían en una (recetario, 6 láminas). Su cabecera son las cifras chicas sobre la barra.
-  viejo <- options(prosecnur.lam_desplazo_titulo = dy, prosecnur.lam_desplazo_cabecera = 0); on.exit(options(viejo), add = TRUE)
+  viejo <- options(prosecnur.lam_desplazo_titulo = dy, prosecnur.lam_desplazo_cabecera = 0,
+                   prosecnur.lam_titulo_fondo = .lam_titulo_fondo(.lam_texto_plano(titulos[1]) %||% "", .lam_texto_plano(sub)))
+  on.exit(options(viejo), add = TRUE)
   force(expr)
+}
+
+#' Cuánto bajar la zona de datos para que el subtítulo no la pise (pulgadas, 0 si cabe)
+#'
+#' El subtítulo baja con las líneas de más del título (`.lam_titulo`). Con un título de tres líneas termina hacia 2.05 in,
+#' 0.4 in dentro de la zona de datos, y la escala y la multilista ponían ahí su primera fila: la pregunta quedaba encima
+#' de la primera premisa y de sus cifras chicas (auditoría de desbordes, 2026-12-19, catálogo con títulos largos). Con un
+#' título de dos líneas termina en el borde de la zona (1.66 contra 1.65 in) y no se mueve: así salía en los mazos aprobados.
+#' @keywords internal
+.lam_subtitulo_desplazo <- function(titulo, sub) {
+  s <- .lam_texto_plano(sub); t <- .lam_texto_plano(titulo)
+  if (is.null(s) || is.na(s) || !nzchar(trimws(s)) || is.null(t) || is.na(t)) return(0)
+  invade <- .lam_titulo_fondo(t, s) - .std_valor("ppt", "geometria", "zona_datos_y0")
+  if (invade <= 0.05) 0 else round(invade + 0.2, 3)
 }
 
 #' Dónde termina el bloque del título (antetítulo, título y subtítulo), en pulgadas desde arriba
@@ -54,9 +70,11 @@
 #' (recetario, láminas 48, 49, 56 y 81). Se baja solo lo que falta para dejar ese alto libre.
 #' @keywords internal
 .lam_cabecera_desplazo <- function(titulo, sub) {
-  s <- trimws(as.character(sub %||% "")[1])
-  if (is.na(s) || !nzchar(s)) return(0)
-  libre <- .std_valor("ppt", "geometria", "zona_datos_y0") - .lam_titulo_fondo(titulo, s)
+  s <- trimws(as.character(sub %||% "")[1]); if (is.na(s)) s <- ""
+  # Sin subtítulo cuenta el fondo del título: uno de tres líneas termina en el borde de la zona y el título del eje del
+  # boxplot, el de los cuadrantes o el distintivo de las citas se montaban sobre su tercera línea (auditoría de
+  # desbordes, 2026-12-19). Con una o dos líneas queda sitio y no cambia nada.
+  libre <- .std_valor("ppt", "geometria", "zona_datos_y0") - .lam_titulo_fondo(titulo, if (nzchar(s)) s else NULL)
   falta <- 0.35 - libre
   if (falta <= 0.02) 0 else round(falta, 3)
 }
