@@ -61,7 +61,9 @@ export function escenaEnBlanco(id: string, cambios: Partial<Escena> = {}): Escen
     encuadre: { pagina: null, bloques: [], principal: null },
     composicion: null,
     division: null,
+    antetitulo: "",
     titular: "",
+    subtitulo: "",
     apoyo: "",
     puntos: [],
     alinear: null,
@@ -353,7 +355,7 @@ export function ponerBloqueDeLado(e: Escena, lado: "a" | "b", bloque: string): E
 
 // --- Texto, estado, movimiento y nota ---------------------------------------------------------
 
-export type CambiosDeTexto = Partial<Pick<Escena, "titular" | "apoyo" | "puntos" | "alinear" | "lectura" | "nota" | "saltar_sin_cifra">>;
+export type CambiosDeTexto = Partial<Pick<Escena, "antetitulo" | "titular" | "subtitulo" | "apoyo" | "puntos" | "alinear" | "lectura" | "nota" | "saltar_sin_cifra">>;
 
 export function ponerTexto(e: Escena, cambios: CambiosDeTexto): Escena {
   return { ...e, ...cambios };

@@ -140,7 +140,7 @@ export function CapaDeEdicion({ marco }: { marco: RefObject<HTMLDivElement | nul
           largoMaximo={edicion.campo === "titular" ? 300 : 1000}
           rect={edicion.rect}
           letra={edicion.letra}
-          rotulo={edicion.campo === "titular" ? "Titular" : "Texto de apoyo"}
+          rotulo={edicion.campo === "titular" ? "Título" : "Texto"}
           alGuardar={(texto) => a.editar((x) => ponerTexto(x, { [edicion.campo]: texto }))}
           alTerminar={() => setEdicion(null)}
         />
