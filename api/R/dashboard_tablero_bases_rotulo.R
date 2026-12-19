@@ -35,7 +35,16 @@
     varias <- length((s$estudio %||% list())$bases %||% list()) > 1L
     return(list(rotulo = if (varias) "Base principal" else "Base", origen = "nombre"))
   }
-  list(rotulo = tools::toTitleCase(gsub("_+", " ", trimws(base))), origen = "nombre")
+  list(rotulo = .tablero_rotulo_desde_nombre(base), origen = "nombre")
+}
+
+#' Rótulo de una base a partir de su nombre. Un nombre que ya empieza en mayúscula ("Estudiantes_de_posgrado_CENTRUM")
+#' trae su propia escritura y se respeta; uno en minúsculas ("mi_base") se pasa a tipo título.
+#' @keywords internal
+.tablero_rotulo_desde_nombre <- function(base) {
+  x <- gsub("_+", " ", trimws(as.character(base %||% "")[1]))
+  if (!nzchar(x)) return(x)
+  if (grepl("^[[:upper:]]", x)) x else tools::toTitleCase(x)
 }
 
 #' Rótulo del grupo repetido `grupo` en el instrumento de alguna de `bases`, o NA

@@ -12,7 +12,7 @@ import {
   type MapaPaletas,
   type VinculosPaletas,
 } from "../paletasResolver";
-import { ESTANDAR_NOMINAL, LIKERT_RECETARIO, PULSO_PUCP_COLORS, SUGERIDAS_PALETAS } from "../paletasSugeridas";
+import { ESTANDAR_NOMINAL, LIKERT_RECETARIO, PULSO_PUCP_COLORS, SUGERIDAS_PALETAS, rampaEscala } from "../paletasSugeridas";
 import { formatoConteo } from "../../../lib/formatoNumero";
 
 export type ListaRespuestas = {
@@ -127,7 +127,12 @@ export function combinacionesPara(opciones: readonly string[]): Combinacion[] {
   if (n === 0) return [{ nombre: "Gris", colores: conGris([PULSO_PUCP_COLORS.gris]) }];
   if (n === 1) return [{ nombre: "Azul institucional", colores: conGris([PULSO_PUCP_COLORS.azul]) }];
   const sugeridas = SUGERIDAS_PALETAS[n] ?? SUGERIDAS_PALETAS[7] ?? [];
-  return sugeridas.map((s) => ({ nombre: s.label.replace(/^Pulso\s+/, "").replace(/^./, (c) => c.toUpperCase()), colores: conGris(s.colors) }));
+  // Las rampas ordinales del catálogo reservan su último color para "Sin información". Aquí las residuales ya se
+  // quitaron y van grises aparte, así que ese hueco caía sobre el extremo alto: en una escala de 1 a 7 con "SIN INF",
+  // "Totalmente de acuerdo" salía gris, igual que la falta de respuesta. Una rampa así se cambia por la del motor.
+  const rampa = (s: { colors: readonly string[]; ordinal?: boolean }) =>
+    s.ordinal && s.colors.includes(LIKERT_RECETARIO.sinInformacion) && rampaEscala(n).length ? rampaEscala(n, sustantivas) : s.colors;
+  return sugeridas.map((s) => ({ nombre: s.label.replace(/^Pulso\s+/, "").replace(/^./, (c) => c.toUpperCase()), colores: conGris(rampa(s)) }));
 }
 
 /** Muestras para elegir un color a mano: las del estándar, en el orden en que se suelen usar (sin coral: va en los títulos). */

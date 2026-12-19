@@ -111,6 +111,15 @@
     .acb_error(409, "E_ACREDITACION_BATCH_EMPTY",
                "El case_rollup persistido no contiene casos efectivos materializables.")
   }
+  # El case_rollup se armó con el público que hereda cada respuesta de su fila
+  # en el padrón (monitoreo_actor_por_padron.R). Un corte guardado antes de esa
+  # pasada, o antes de que cambiara el reparto del padrón, todavía trae en
+  # `dim_actor` el público por defecto de la encuesta (el de la sede principal
+  # para una persona que el padrón asigna a otro público). La traza y el reparto
+  # en bases se leen sobre el mismo público que usó el rollup; la huella del
+  # cache sigue sobre el corte tal como se guardó. Sin esto, el lote caía en
+  # E_ACREDITACION_BATCH_TRACE_MISMATCH con las respuestas reasignadas.
+  data <- monitoreo_heredar_actor_del_padron(data, cfg$monitoreo_profile %||% list())
   list(
     snapshot = snapshot,
     data = data,

@@ -332,7 +332,7 @@
   s <- session_get(sid, required = FALSE)
   rotulo <- tryCatch(.tablero_rotulo_base(s, list(), source)$rotulo, error = function(e) NULL)   # sin sesión: el nombre
   rotulo <- .graficos_scalar_chr(rotulo, "")
-  if (nzchar(rotulo)) rotulo else tools::toTitleCase(gsub("_+", " ", .graficos_scalar_chr(source, "Resultados")))
+  if (nzchar(rotulo)) rotulo else .tablero_rotulo_desde_nombre(.graficos_scalar_chr(source, "Resultados"))
 }
 
 #' Ventana de campo declarada en la Ficha del estudio, en prosa ("Del 23 al 31 de oct. 2026"), o ""

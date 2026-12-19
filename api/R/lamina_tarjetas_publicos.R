@@ -7,10 +7,14 @@
 # 64%: +14 pp ▲» (△ y azul medio si es frágil). Las primitivas son las del backend de la tarjeta (`rect`, `txt`), así que
 # el PPT y el Word la dibujan con el mismo código.
 
-#' Alto de una línea de par (in), con la tinta real de Arial y la holgura de la tarjeta
+#' Renglones de una línea de par, con la tinta real de Arial y la holgura de la tarjeta
+#'
+#' Se mide con el mismo peso con que se dibuja: la línea marcada va en negrita y la frágil no. Medida en redonda, una
+#' línea en negrita que partía en tres se contaba en dos y la siguiente caía encima ("+21 pp ▲" sobre "Est_pregrado
+#' 44%", contraste de tres públicos en Acreditación Institucional).
 #' @keywords internal
-.lam_tarjeta_publicos_lineas_n <- function(s, wi, m) {
-  max(1L, as.integer(.lam_lineas_tinta(s, wi * .TARJETA_TINTA_TITULO + 0.22, m$pt_nombre, FALSE)))
+.lam_tarjeta_publicos_lineas_n <- function(s, wi, m, bold = TRUE) {
+  max(1L, as.integer(.lam_lineas_tinta(s, wi * .TARJETA_TINTA_TITULO + 0.22, m$pt_nombre, isTRUE(bold))))
 }
 
 #' Alto (in) de la tarjeta con líneas de pares
@@ -18,7 +22,8 @@
 #' @keywords internal
 .lam_tarjeta_publicos_alto <- function(t, w, m, h_fila) {
   wi <- w - 2 * m$pad_x
-  lineas <- vapply(t$lineas, .lam_tarjeta_publicos_lineas_n, integer(1), wi = wi, m = m)
+  fragil <- vapply(seq_along(t$lineas), function(k) isTRUE(t$lineas_fragil[k]), logical(1))
+  lineas <- mapply(.lam_tarjeta_publicos_lineas_n, t$lineas, bold = !fragil, MoreArgs = list(wi = wi, m = m))
   m$pad_t + m$alto_cruce + h_fila + sum(lineas) * m$pt_nombre * 1.25 / 72 + (length(lineas) - 1L) * 0.05 + m$pad_b + 0.06
 }
 
@@ -27,7 +32,7 @@
 .lam_tarjeta_publicos_lineas <- function(b, t, x0, y, wi, m) {
   for (k in seq_along(t$lineas)) {
     fr <- isTRUE(t$lineas_fragil[k])
-    n <- .lam_tarjeta_publicos_lineas_n(t$lineas[k], wi, m)
+    n <- .lam_tarjeta_publicos_lineas_n(t$lineas[k], wi, m, bold = !fr)
     h <- n * m$pt_nombre * 1.25 / 72
     b$txt(t$lineas[k], x0, y, wi, h, m$pt_nombre, .std_color(if (fr) "tarjeta_borde_95" else "azul"), bold = !fr,
           nombre = if (fr) "tarjeta:par:95" else "tarjeta:par:99")

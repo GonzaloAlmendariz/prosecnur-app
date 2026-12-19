@@ -823,3 +823,18 @@ test_that("P9. una marca cuyas cifras redondeadas coinciden no escribe «+0 pp �
   expect_length(r$tarjetas, 0L)
   expect_identical(.tpub_tema_json(te, rg)$pares[[1]]$veredicto, "bajo_umbral")
 })
+
+# ---- Alto de las líneas de pares --------------------------------------------------------------------------------------
+
+test_that("la línea de par se mide con el peso con que se dibuja: en negrita parte antes y la tarjeta crece", {
+  m <- list(pt_nombre = 9)
+  linea <- "Est_posgrado 48% frente a Docentes 27%: +21 pp \u25b2"
+  # En redonda cabe en dos renglones; en negrita, que es como se dibuja la marcada, necesita tres.
+  expect_identical(.lam_tarjeta_publicos_lineas_n(linea, 1.5, m, bold = FALSE), 2L)
+  expect_identical(.lam_tarjeta_publicos_lineas_n(linea, 1.5, m), 3L)
+  # El alto de la tarjeta suma esos tres renglones; la frágil (sin negrita) sigue midiéndose en redonda.
+  mm <- list(pt_nombre = 9, pad_x = 0.1, pad_t = 0.1, pad_b = 0.1, alto_cruce = 0.2)
+  t_marcada <- list(lineas = linea, lineas_fragil = FALSE)
+  t_fragil <- list(lineas = linea, lineas_fragil = TRUE)
+  expect_gt(.lam_tarjeta_publicos_alto(t_marcada, 1.7, mm, 0.3), .lam_tarjeta_publicos_alto(t_fragil, 1.7, mm, 0.3))
+})
