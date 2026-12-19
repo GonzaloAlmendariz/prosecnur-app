@@ -1,0 +1,142 @@
+source("setup-load-all.R")
+
+# Motor del Word según las decisiones W1-W6 (Gonzalo, 2026-12-19): rótulo = pregunta o tema con subtítulo opcional
+# aparte (W1); figura juntada que no cabe se parte por la página (W2); cifras y piezas tabla como tablas nativas (W4,
+# W5); tabla de frecuencias opcional (W5); base y aclaraciones en una línea (W6); piezas del PPT sin equivalente escrito
+# omitidas con aviso (W4); separadores sin contenido fuera; techo de letra común a todas las figuras.
+
+test_that("W1: el subtítulo de la lámina no se pega al título; queda colgado aparte", {
+  t <- .word_titulo_con_subtitulo("Conoce la misión", "El 59 % conoce la misión")
+  expect_identical(as.character(t), "Conoce la misión")
+  expect_identical(.word_subtitulo_de(t), "El 59 % conoce la misión")
+  expect_false(grepl("\u2014", as.character(t)))
+  # un subtítulo contenido en el título no se repite
+  expect_identical(.word_subtitulo_de(.word_titulo_con_subtitulo("Sexo de los estudiantes", "sexo")), "")
+  expect_identical(.word_titulo_con_subtitulo("Sexo", NULL), "Sexo")
+})
+
+test_that("W1: el rótulo de un corte es el tema; el de una barra suelta, «Tema, público», sin raya", {
+  expect_identical(.word_titulo_tema("Los docentes valoran la biblioteca", "Biblioteca"), "Biblioteca")
+  expect_identical(.word_titulo_tema("Gestión", ""), "Gestión")
+  expect_identical(.word_titulo_tema_actor("Biblioteca", "Docentes"), "Biblioteca, Docentes")
+  expect_identical(.word_titulo_tema_actor("Biblioteca", ""), "Biblioteca")
+  expect_identical(.word_titulo_tema_actor("Docentes", "docentes"), "Docentes")
+})
+
+test_that("W6: base, aclaraciones y fuente en una línea, cada una cerrada con punto y sin repetidos", {
+  expect_identical(.word_pie_una_linea("Base: 172 estudiantes", "Los grupos chicos van como referencia.", NULL, "Fuente: PULSO PUCP 2026"),
+                   "Base: 172 estudiantes. Los grupos chicos van como referencia. Fuente: PULSO PUCP 2026.")
+  expect_identical(.word_pie_una_linea("Base: 172 estudiantes.", "Base: 172 estudiantes"), "Base: 172 estudiantes.")
+  expect_identical(.word_pie_una_linea("Base: 40\nNota dos;"), "Base: 40. Nota dos.")
+  expect_null(.word_pie_una_linea(NULL, "", "  "))
+})
+
+test_that("W4: las cifras destacadas van a una tabla con cifra, resultado y casos (sin el prefijo de base)", {
+  items <- list(list(rotulo = "conoce la misión", valor = "59%", detalle = "102 de 172"),
+                list(rotulo = "Horas de estudio", valor = "17.8", valor_word = "17.8 horas", detalle = "Base: 172 respuestas"))
+  df <- .word_cifras_df(items)
+  expect_identical(names(df), c("Cifra", "Resultado", "Casos"))
+  expect_identical(df$Cifra, c("Conoce la misión", "Horas de estudio"))
+  expect_identical(gsub("\u00a0", " ", df$Resultado), c("59%", "17.8 horas"))
+  expect_identical(df$Casos, c("102 de 172", "172 respuestas"))
+  expect_false("Casos" %in% names(.word_cifras_df(list(list(rotulo = "a", valor = "1")))))
+})
+
+test_that("W5: frecuencias de una categórica con casos, porcentaje y total; otra espec no da tabla", {
+  esp <- list(tipo = "categorica", rotulos = c("Sí", "No"), n_casos = c(102, 70), cifras = c("59%", "41%"), n_base_casos = 172)
+  df <- .word_frecuencias_df(esp)
+  expect_identical(names(df), c("Respuesta", "Casos", "%"))
+  expect_identical(df$Respuesta, c("Sí", "No", "Total"))
+  expect_identical(df$Casos, c("102", "70", "172"))
+  expect_identical(gsub("\u00a0", " ", df[["%"]]), c("59%", "41%", "100%"))
+  expect_null(.word_frecuencias_df(list(tipo = "escala")))
+  expect_null(.word_frecuencias_df(list(tipo = "categorica", rotulos = c("a", "b"), n_casos = 1, cifras = c("1%", "2%"))))
+  expect_identical(.WORD_TABLAS_FRECUENCIAS, c("no", "junto", "en_lugar"))
+})
+
+test_that("W4: cierres del PPT y resumen de diferencias sin diferencias se omiten con motivo; con diferencias entra", {
+  cierre <- list(kind = "chart", etype = "cierre_hallazgos", title = "Tres hallazgos para cerrar")
+  expect_match(.word_pieza_omitida(cierre), "conclusiones")
+  sin <- list(capitulos = list(list(filas = list(list(celdas = list(estado = c("igual", "chico")))))))
+  con <- list(capitulos = list(list(filas = list(list(celdas = list(estado = c("igual", "dif")))))))
+  p_sin <- structure(list(), pulso_espec = sin); p_con <- structure(list(), pulso_espec = con)
+  expect_match(.word_pieza_omitida(list(etype = "resumen_diferencias", title = "R", plot_word = p_sin)), "no tiene diferencias")
+  expect_null(.word_pieza_omitida(list(etype = "resumen_diferencias", title = "R", plot_word = p_con)))
+  expect_null(.word_pieza_omitida(list(etype = "barras", title = "x")))
+})
+
+test_that("W4: un separador que sólo agrupa piezas que el Word no imprime no tiene contenido", {
+  sec <- function(nivel) list(kind = "section", meta = list(word_heading_level = nivel))
+  cierre <- list(kind = "chart", etype = "cierre_hallazgos", title = "Cierre")
+  texto <- list(kind = "text")
+  rm <- list(sec(1), sec(2), cierre, sec(2), texto, sec(1))
+  expect_false(.word_seccion_con_contenido(rm, 2L))   # «Portadas»: sólo un cierre
+  expect_true(.word_seccion_con_contenido(rm, 4L))
+  expect_true(.word_seccion_con_contenido(rm, 1L))    # su segundo apartado tiene texto
+  expect_false(.word_seccion_con_contenido(rm, 6L))   # último, sin nada debajo
+})
+
+test_that("techo de letra: ningún texto de una figura pasa de 10.5 pt y nada se agranda", {
+  g <- ggplot2::ggplot(data.frame(x = "a", y = 1), ggplot2::aes(x, y)) + ggplot2::geom_col() +
+    ggplot2::geom_text(ggplot2::aes(label = y), size = 14 / ggplot2::.pt) +
+    ggplot2::theme(axis.text = ggplot2::element_text(size = 14), plot.title = ggplot2::element_text(size = 8))
+  t <- .word_techo_texto(g)
+  expect_equal(t$layers[[2]]$aes_params$size, 10.5 / ggplot2::.pt)
+  expect_equal(g$layers[[2]]$aes_params$size, 14 / ggplot2::.pt)       # el plot original (el del PPT) no cambia
+  th <- ggplot2::theme_get() + t$theme
+  expect_lte(th$axis.text$size, 10.5)
+  expect_identical(th$plot.title$size, 8)
+})
+
+test_that("W2: una figura juntada más alta que la página se parte en figuras parejas, sin perder ni reordenar filas", {
+  skip_if_not_installed("officer")
+  ac <- data.frame(list_name = "acuerdo", name = as.character(1:5),
+                   label = c("Totalmente en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Totalmente de acuerdo"))
+  nm <- paste0("p", 1:7)
+  inst <- list(survey = data.frame(name = nm, type = "select_one acuerdo", list_name = "acuerdo",
+                                   label = paste("Afirmación número", 1:7), stringsAsFactors = FALSE), choices = ac, orders_list = NULL)
+  set.seed(5)
+  datos <- as.data.frame(stats::setNames(lapply(nm, function(v) as.character(sample(1:5, 60, TRUE))), nm), stringsAsFactors = FALSE)
+  meta <- suppressWarnings(suppressMessages(reporte_ppt_plan(
+    data = list(docentes = datos), instrumento = list(docentes = inst),
+    plan = list(diapo_001 = p_slide_1_grafico(titulo = "G", grafico = p_barras_multiapiladas(
+      modo = "var", vars = paste0("docentes$", nm), titulo = "G", word_multiapiladas = "juntar"))),
+    presets = .apply_word_chart_presets(do.call(p_presets, .PRESETS_DEFAULT_PULSO), w_presets()),
+    solo_lista = TRUE, build_render_meta = TRUE, mensajes_progreso = FALSE)$render_meta))
+  ch <- Filter(function(m) identical(m$kind %||% "chart", "chart"), meta)
+  expect_length(ch, 1L)
+  p <- ch[[1]]$plot_word
+  g <- .word_grafico(p)
+  alto <- attr(g, "alto")
+  expect_length(.word_figura_partir(p, g, alto + 1), 1L)            # cabe: no se parte
+  partes <- .word_figura_partir(p, g, alto * 0.6)
+  expect_gte(length(partes), 2L)
+  expect_true(all(vapply(partes, function(x) attr(x, "alto") <= alto * 0.6, TRUE)))
+  filas <- unlist(lapply(partes, function(x) as.character(attr(x, "pulso_espec_parte")$filas$rotulo)))
+  espec <- attr(p, "pulso_espec")
+  expect_identical(filas, as.character(espec$filas$rotulo[espec$orden$aplicado %||% seq_len(NROW(espec$filas))]))
+  n_partes <- vapply(partes, function(x) NROW(attr(x, "pulso_espec_parte")$filas), 1L)
+  expect_lte(diff(range(n_partes)), 1L)                                # partes parejas
+  # lo que no es una escala de varias filas no se parte
+  expect_length(.word_figura_partir(structure(list(), pulso_espec = list(tipo = "categorica")), g, 1), 1L)
+})
+
+test_that("W1 y W5 en el documento: subtítulo gris aparte sólo si el informe lo pide; frecuencias junto a la figura", {
+  skip_if_not_installed("officer")
+  d <- data.frame(categoria = c("A", "B"), N = c(45, 30), pct = c(.6, .4), stringsAsFactors = FALSE)
+  p <- suppressWarnings(graficar_barras_agrupadas(data = d, var_categoria = "categoria", var_n = "N", cols_porcentaje = "pct", etiquetas_series = c(pct = "Total")))
+  rm <- list(list(kind = "title_doc", title = "Estudio"),
+             list(kind = "section", title = "Perfil", meta = list(word_heading_level = 1L)),
+             list(kind = "chart", title = .word_titulo_con_subtitulo("Sexo", "Seis de cada diez son mujeres"), plot_word = p, base = "Base: 75 estudiantes"))
+  estilos <- function(op) {
+    f <- tempfile(fileext = ".docx")
+    .word_documento(rm, f, opciones = c(list(como_leer = FALSE), op))
+    s <- officer::docx_summary(officer::read_docx(f))
+    s[nzchar(s$text %||% ""), c("text", "style_name")]
+  }
+  sin <- estilos(list())
+  expect_false(any(grepl("Seis de cada diez", sin$text)))
+  expect_false(any(grepl("\u2014", sin$text)))
+  con <- estilos(list(subtitulos = TRUE))
+  expect_identical(con$style_name[grepl("Seis de cada diez", con$text)], "Subtítulo de gráfico")
+})

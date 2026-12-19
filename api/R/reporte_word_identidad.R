@@ -35,6 +35,9 @@
   doc <- officer::docx_set_character_style(doc, style_id = .word_estilo_id(doc, "Número de rótulo"), style_name = "Número de rótulo",
                                            base_on = "Default Paragraph Font",   # R1: cursiva por identidad (reporte_word_rotulo.R)
                                            fp_t = officer::fp_text(font.family = f, font.size = pt("rotulo"), color = navy, bold = TRUE, italic = isTRUE(.word_rotulo_conf()$cursiva)))
+  # W1: el subtítulo opcional de la figura, gris y centrado entre el rótulo y el gráfico (reporte_word_rotulo_subtitulo.R).
+  doc <- par("Subtítulo de gráfico", officer::fp_par(text.align = "center", padding.top = 0, padding.bottom = 4, keep_with_next = TRUE, line_spacing = 1.1),
+             ft(pt("base"), suave))
   doc <- par("Base y fuente", officer::fp_par(text.align = "center", padding.top = 2, padding.bottom = 10, line_spacing = 1.1), ft(pt("base"), suave))
   doc <- par("Base y fuente con lectura", officer::fp_par(text.align = "center", padding.top = 2, padding.bottom = 10, line_spacing = 1.1, keep_with_next = TRUE),
              ft(pt("base"), suave))

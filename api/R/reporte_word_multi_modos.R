@@ -6,10 +6,10 @@
 # del informe debajo. El slot declara `word_multiapiladas` (argumento de `p_barras_multiapiladas()`) y el informe
 # `w_presets$chart_options$multiapiladas_word`; el slot manda.
 #
-# N8b + criterio B (usuario, 2026-10-22): si NINGUNO dice nada rige el criterio B (`.WORD_MULTI_MODO_DEFAULT`,
-# reporte_word_publico_barra.R): una figura por premisa; la misma premisa con varios actores, una fila por actor; un solo
-# actor repetido en varias premisas con la misma escala, una batería con los enunciados en el eje Y (tramos de hasta 6
-# barras). La partición del PPT (`partes`, reporte_word_particion_ppt.R) es el tope de agrupación (R0). «automatico»
+# W2 (Gonzalo, 2026-12-19; reemplaza al criterio B del 2026-10-22 y al tope R0): si NINGUNO dice nada, una figura por
+# pregunta (`.WORD_MULTI_MODO_DEFAULT`, reporte_word_publico_barra.R); la misma pregunta con varios públicos, una fila por
+# público. Juntar varias preguntas de un público en una batería es la opción `juntar`; una figura que no cabe en la página
+# se parte por su alto, no por las láminas del PPT (la partición del PPT ya no es tope). "automatico"
 # EXPLÍCITO en el informe es el corte de antes: `var_cruce` una figura por tema y `var` una por barra.
 # `un_grafico_mismo_actor` (N8) es alias del default. La lámina del PPT no cambia.
 #
@@ -24,18 +24,32 @@
 # `reporte_plan_ppt.R` está congelado a crecimiento: el closure `.split_multi_block` sólo recorre estas piezas.
 
 #' Modos válidos de la multiapilada en el Word
+#'
+#' W2 (Gonzalo, 2026-12-19): de fábrica, un gráfico por pregunta; juntar varias preguntas en una figura es una opción del
+#' analista (`juntar`: misma escala, mismo tema y mismo público), que vale por lámina y por informe. Una figura juntada
+#' que no cabe en la página del Word se parte por el alto de la página (`.word_figura_partir`, reporte_word_partir_pagina.R),
+#' no por las láminas del PPT.
 #' @keywords internal
-.WORD_MULTI_MODOS <- c("un_grafico", "por_tema", "por_barra")
+.WORD_MULTI_MODOS <- c("un_grafico", "por_tema", "por_barra", "juntar")
+
+#' Valor que junta en una figura las preguntas consecutivas de un mismo público con la misma escala (W2)
+#' @keywords internal
+.WORD_MULTI_MODO_JUNTAR <- "juntar"
 
 #' Nombre interno del criterio por defecto: mismo conjunto de actores y misma escala (N8b)
 #' @keywords internal
 .WORD_MULTI_MODO_DEFAULT <- "mismo_actor_escala"
 
-#' ¿Este modo resuelto es el criterio «mismo actor y misma escala»? (el default y su alias `un_grafico_mismo_actor`)
+#' ¿Este modo resuelto es el criterio por pregunta (el default) o su variante que junta (`juntar` y el alias anterior
+#' `un_grafico_mismo_actor`)?
 #' @keywords internal
 .word_multi_es_actor_escala <- function(modo) {
-  length(modo) == 1L && !is.na(modo) && modo %in% c(.WORD_MULTI_MODO_DEFAULT, "un_grafico_mismo_actor")
+  length(modo) == 1L && !is.na(modo) && modo %in% c(.WORD_MULTI_MODO_DEFAULT, "un_grafico_mismo_actor", .WORD_MULTI_MODO_JUNTAR)
 }
+
+#' ¿El modo pide juntar preguntas de un mismo público en una figura? (W2: `juntar`; `un_grafico_mismo_actor` es su nombre anterior)
+#' @keywords internal
+.word_multi_junta <- function(modo) length(modo) == 1L && !is.na(modo) && modo %in% c(.WORD_MULTI_MODO_JUNTAR, "un_grafico_mismo_actor")
 
 #' Normaliza un modo Word de multiapilada: vacío es «sin decidir» (NULL), uno inválido es 400
 #'
@@ -125,6 +139,7 @@
 #'   (`.word_title_for_element`).
 #' @keywords internal
 .word_multi_piezas <- function(block_data, modo_word = "automatico", titulo_var = identity, escala_de = NULL, partes = NULL) {
+  # `partes` (la partición del PPT) se recibe por compatibilidad con reporte_plan_ppt.R (congelado); desde W2 no se usa.
   # Una sola figura sin título toma el de su lámina (reporte_word_titulo_lamina.R).
   .word_piezas_titulo_lamina(.word_multi_piezas_cortes(block_data, modo_word, titulo_var, escala_de, partes), block_data)
 }
@@ -147,10 +162,10 @@
     vars_list <- block_data$vars %||% list()
     titulos_grupo <- block_data$titulos_grupo %||% list()
     if (identical(modo_word, "un_grafico")) return(entero(con_grupos = length(vars_list) > 1L))
-    if (.word_multi_es_actor_escala(modo_word) && is.list(vars_list)) return(.word_criterio_piezas(block_data, titulo_var, escala_de, partes))   # criterio B (default)
+    if (.word_multi_es_actor_escala(modo_word) && is.list(vars_list)) return(.word_criterio_piezas(block_data, titulo_var, escala_de, juntar = .word_multi_junta(modo_word)))   # por pregunta (W2)
     if (identical(modo_word, "automatico")) {   # el corte de siempre, tal cual (W-7/B54)
       return(lapply(names(vars_list), function(nm) {
-        pieza(sin_grupo(vars_list[nm]), .word_titulo_bloque_multi(lam, titulos_grupo[[nm]] %||% nm))
+        pieza(sin_grupo(vars_list[nm]), .word_titulo_tema(lam, titulos_grupo[[nm]] %||% nm))
       }))
     }
     if (is.character(vars_list)) {   # incluye el default sobre un cruce: sus variables abiertas no se agrupan
@@ -159,30 +174,30 @@
         tg <- if (!is.null(names(titulos_grupo)) && v %in% names(titulos_grupo)) titulos_grupo[[v]] else NULL
         tg %||% .word_multi_rotulo_var(v, titulo_var)
       }
-      return(lapply(vars_list, function(v) pieza(sin_grupo(v), .word_titulo_bloque_multi(lam, tit(v)))))
+      return(lapply(vars_list, function(v) pieza(sin_grupo(v), .word_titulo_tema(lam, tit(v)))))
     }
     titulo_tema <- function(nm) if (!is.null(names(titulos_grupo)) && nm %in% names(titulos_grupo)) titulos_grupo[[nm]] else nm
     if (identical(modo_word, "por_tema")) {
-      return(lapply(names(vars_list), function(nm) pieza(sin_grupo(vars_list[nm]), .word_titulo_bloque_multi(lam, titulo_tema(nm)))))
+      return(lapply(names(vars_list), function(nm) pieza(sin_grupo(vars_list[nm]), .word_titulo_tema(lam, titulo_tema(nm)))))
     }
     out <- list()
     for (nm in names(vars_list)) {
       for (ref in as.character(unlist(vars_list[[nm]], use.names = FALSE))) {
-        tema_barra <- .word_titulo_bloque_multi(titulo_tema(nm), .word_multi_rotulo_barra(ref, titulo_var))
-        out[[length(out) + 1L]] <- pieza(sin_grupo(stats::setNames(list(ref), nm)), .word_titulo_bloque_multi(lam, tema_barra))
+        tema_barra <- .word_titulo_tema_actor(titulo_tema(nm), .word_multi_rotulo_barra(ref, titulo_var))   # "Tema, público" (W1)
+        out[[length(out) + 1L]] <- pieza(sin_grupo(stats::setNames(list(ref), nm)), .word_titulo_tema(lam, tema_barra))
       }
     }
     return(out)
   }
 
   if (identical(modo_b, "var")) {
-    if (.word_multi_es_actor_escala(modo_word)) return(.word_criterio_piezas(block_data, titulo_var, escala_de, partes))   # criterio B (default)
+    if (.word_multi_es_actor_escala(modo_word)) return(.word_criterio_piezas(block_data, titulo_var, escala_de, juntar = .word_multi_junta(modo_word)))   # por pregunta (W2)
     if (identical(modo_word, .WORD_MULTI_MODO_MISMO_PUBLICO)) return(.word_publico_piezas_var(block_data, titulo_var))
     if (identical(modo_word, "un_grafico")) return(list(.word_multi_pieza_unica(block_data)))   # D-b: título declarado o ninguno
     if (identical(modo_word, "por_tema")) return(entero())
     vars_vec <- block_data$vars %||% character(0)
     if (is.list(vars_vec)) vars_vec <- unlist(vars_vec, use.names = FALSE)
-    return(lapply(vars_vec, function(v) pieza(sin_grupo(v), .word_titulo_bloque_multi(lam, .word_multi_rotulo_var(v, titulo_var)))))
+    return(lapply(vars_vec, function(v) pieza(sin_grupo(v), .word_titulo_tema(lam, .word_multi_rotulo_var(v, titulo_var)))))
   }
 
   entero()   # `cruce` y modos sin corte: un solo tema con sus barras, como siempre

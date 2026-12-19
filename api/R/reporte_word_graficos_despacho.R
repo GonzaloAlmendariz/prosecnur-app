@@ -64,8 +64,39 @@
   g <- p + ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL) +
     ggplot2::theme(plot.background = ggplot2::element_blank(), panel.background = ggplot2::element_blank(),
                    legend.position = "bottom", legend.title = ggplot2::element_blank())
+  g <- .word_techo_texto(g)   # una sola letra en el documento: lo que viene con la escala de la lámina no pasa del cuerpo
   a <- suppressWarnings(as.numeric(alto %||% attr(p, "alto_word") %||% 2.6))
   attr(g, "alto") <- if (length(a) && is.finite(a[1]) && a[1] > 0) a[1] else 2.6
   attr(g, "renderer") <- "marco"
   g
+}
+
+#' Techo de la letra de un gráfico que entra al Word "en su marco", en puntos: el cuerpo del texto del documento
+#' @keywords internal
+.WORD_GRAFICO_TECHO_PT <- 10.5
+
+#' Ningún texto de un gráfico en su marco sobre `.WORD_GRAFICO_TECHO_PT` (doc del Word, defecto 9)
+#'
+#' Un gráfico sin renderer del Word trae los tamaños de su lugar en la lámina: en el recetario, dos figuras vecinas
+#' salían con cifras de 14 y de 7 pt. El piso de 8 pt ya lo pone `.word_png()`; aquí se pone el techo, así ninguna figura
+#' habla más fuerte que el texto que la acompaña. No agranda nada.
+#' @keywords internal
+.word_techo_texto <- function(p, maximo = .WORD_GRAFICO_TECHO_PT) {
+  if (!inherits(p, "ggplot")) return(p)
+  techo <- maximo / ggplot2::.pt
+  for (i in seq_along(p$layers)) {
+    ly <- p$layers[[i]]
+    if (inherits(ly$geom, c("GeomText", "GeomLabel")) && is.numeric(ly$aes_params$size) && any(ly$aes_params$size > techo)) {
+      ap <- ly$aes_params; ap$size <- pmin(ap$size, techo)
+      p$layers[[i]] <- ggplot2::ggproto(NULL, ly, aes_params = ap)   # copia: la capa es un entorno compartido con el PPT
+    }
+  }
+  th <- tryCatch(ggplot2::theme_get() + p$theme, error = function(e) NULL)
+  for (nm in names(th)) {
+    el <- th[[nm]]
+    if (inherits(el, "element_text") && is.numeric(el$size) && !inherits(el$size, "rel") && el$size > maximo) {
+      p <- p + do.call(ggplot2::theme, stats::setNames(list(ggplot2::element_text(size = maximo)), nm))
+    }
+  }
+  p
 }

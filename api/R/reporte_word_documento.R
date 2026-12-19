@@ -68,7 +68,8 @@
 #' fijo: un «estandar» elegido es una decisión.
 #' @keywords internal
 .DOCUMENTO_WORD_DEFAULTS <- list(formato = "original", portada = "A", apertura = "B", como_leer = NULL, redondeo = "estandar",
-                                 contacto = list(), meta_portada = list(), resumen_ejecutivo = FALSE)
+                                 contacto = list(), meta_portada = list(), resumen_ejecutivo = FALSE,
+                                 subtitulos = FALSE, tablas_frecuencias = "no")   # W1 y W5 (reporte_word_piezas_documento.R)
 
 #' ¿La entrada es el resumen ejecutivo de `p_slide_hallazgos` (modos «resumen» y «titulares»)?
 #' @keywords internal
@@ -90,17 +91,14 @@
 #'   `logos` (rutas de los logos propios del cliente por lugar: `portada_izquierda`, `portada_derecha`, `contraportada`;
 #'   sólo las pone el worker desde `estilo_cliente`, nunca el body), `resumen_ejecutivo` (`FALSE` por defecto: el resumen
 #'   ejecutivo de `p_slide_hallazgos` va sólo en el PPT; Gonzalo, 2026-11-09: «de cara a Word no ponemos un resumen
-#'   ejecutivo, solo en PPT, es una opción»).
+#'   ejecutivo, solo en PPT, es una opción"), `subtitulos` (`FALSE` por defecto; W1: el subtítulo de la lámina va gris y
+#'   centrado entre el rótulo y el gráfico) y `tablas_frecuencias` ("no", "junto" o "en_lugar"; W5: la tabla nativa de
+#'   casos y porcentaje de cada pregunta de opciones, junto al gráfico o en su lugar).
 #' @return Invisible: `list(path, figuras, tablas, avisos)`.
 #' @keywords internal
 .word_documento <- function(render_meta, path_docx, fuente = NULL, opciones = list(), mensajes = FALSE) {
   op <- utils::modifyList(.DOCUMENTO_WORD_DEFAULTS, opciones)
   avisos <- character(0); avisar <- function(...) { m <- paste0(...); avisos <<- c(avisos, m); message("[PULSO-AVISO] ", m) }
-  base_de <- function(e) {
-    partes <- c(if (nzchar(trimws(as.character(e$base %||% "")[1]))) trimws(as.character(e$base)[1]),
-                if (!isTRUE(e$base_multi_source) && nzchar(trimws(as.character(fuente %||% "")[1]))) trimws(as.character(fuente)[1]))
-    if (length(partes)) paste(partes, collapse = " ") else NULL
-  }
   tit <- Filter(function(e) identical(e$kind, "title_doc"), render_meta)
   titulo_informe <- if (length(tit) && nzchar(.word_txt1(tit[[1]]$title))) .word_oracion(tit[[1]]$title) else "Informe"
   titulo_corto <- .word_titulo_corto(titulo_informe, op$titulo_corto)
@@ -109,7 +107,10 @@
   hay_bottom <- any(vapply(render_meta, function(e) {
     esp <- attr(e$plot_word, "pulso_espec"); is.list(esp) && !is.null(esp$box2)
   }, TRUE))
-  con_tablas <- any(vapply(render_meta, function(e) isTRUE(e$kind %in% c("technical_table", "otros_tabla")), TRUE))
+  # W4 y W5: las cifras destacadas y las piezas tabla también son tablas numeradas, y cuentan para el índice de tablas.
+  con_tablas <- any(vapply(render_meta, function(e) isTRUE(e$kind %in% c("technical_table", "otros_tabla")) ||
+                             (identical(e$kind %||% "chart", "chart") && (!is.null(attr(e$plot_word, "pulso_cifra")) || .word_pieza_es_tabla(e) ||
+                               (!identical(op$tablas_frecuencias %||% "no", "no") && !is.null(.word_frecuencias_df(attr(e$plot_word, "pulso_espec")))))), TRUE))
 
   # B55: los PNG de cada figura (y la copia que officer hace al insertarlos) viven en tempdir() hasta que print(doc)
   # empaqueta el docx; se borran al salir, también si algo falla antes.
@@ -199,6 +200,12 @@
       next
     }
     if (identical(kind, "section")) {
+      # W4: un separador que sólo agrupa portadas, índices o cierres del PPT no tiene contenido en el Word y no se imprime.
+      if (!.word_seccion_con_contenido(render_meta, i)) {
+        avisar(sprintf("El separador \"%s\" no se imprime en el Word: debajo no queda nada que el Word lleve (las portadas, los índices y los cierres del PPT los arma el documento).",
+                       .word_txt1(e$title)))
+        next
+      }
       nivel <- .word_nivel_seccion(e$meta)
       titulo <- .word_oracion(sub("^\\s*\\d+(?:\\.\\d+)*\\.?\\s+", "", .word_txt1(e$title), perl = TRUE))
       if (nivel <= 1L) {
@@ -236,28 +243,63 @@
       doc <- abrir_capitulo(doc, cap, "Resultados")
     }
     p <- e$plot_word
-    # Cifras destacadas (F6.0b.6): las seguidas van juntas en una franja (`.word_franja`, RW:321), no como figuras.
+    # W4: las frases de cierre y el resumen sin diferencias no entran al Word; se avisa (reporte_word_piezas_documento.R).
+    motivo <- .word_pieza_omitida(e)
+    if (!is.null(motivo)) { avisar(motivo); next }
+    titulo_fig <- .word_oracion(e$title)
+    sub_fig <- if (isTRUE(op$subtitulos)) .word_oracion(.word_subtitulo_de(e$title)) else NULL   # W1: opcional
+    nota_fig <- e$note %||% attr(p, "note_outside", exact = TRUE)
+    if (identical(.word_txt1(nota_fig), .word_txt1(e$base))) nota_fig <- NULL
+    # W4: las cifras destacadas seguidas de una lámina van juntas en una tabla chica con su resultado y sus casos.
     if (!is.null(attr(p, "pulso_cifra"))) {
       j <- i
       while (j < length(render_meta) && identical(render_meta[[j + 1L]]$kind %||% "chart", "chart") &&
              !is.null(attr(render_meta[[j + 1L]]$plot_word, "pulso_cifra")) &&
-             !is.null(e$slide_i) && identical(render_meta[[j + 1L]]$slide_i, e$slide_i)) j <- j + 1L   # una franja por lámina
+             !is.null(e$slide_i) && identical(render_meta[[j + 1L]]$slide_i, e$slide_i)) j <- j + 1L   # una tabla por lámina
       items <- lapply(render_meta[i:j], function(x) attr(x$plot_word, "pulso_cifra"))
-      doc <- .word_franja(doc, vapply(items, function(it) it$valor_word %||% it$valor, ""), vapply(items, `[[`, "", "rotulo"))
+      bases <- unique(vapply(render_meta[i:j], function(x) .word_txt1(x$base %||% x$note), ""))
+      doc <- .word_cifras_tabla(doc, tabla, items, base = .word_pie_una_linea(if (length(bases) == 1L) bases, fuente))
+      tabla <- tabla + 1L
       saltar <- c(saltar, seq.int(i, j)); next
+    }
+    # W5: una pieza que es una tabla sale como tabla nativa de Word, numerada como tabla.
+    if (.word_pieza_es_tabla(e)) {
+      doc <- .word_tabla_pieza(doc, tabla, titulo_fig, e, base = .word_pie_una_linea(e$base, nota_fig, if (!isTRUE(e$base_multi_source)) fuente))
+      tabla <- tabla + 1L; next
     }
     # Un dibujo sin título ni espec (la lámina de objetivo con íconos del PPT) no es una figura del informe Word.
     if (identical(e$etype, "ggplot_raw") && !nzchar(.word_txt1(e$title)) && is.null(attr(p, "pulso_espec"))) {
       avisar("Un dibujo sin título de la lámina ", i, " (íconos de identidad del PPT) no entra al Word como figura."); next }
     if (!inherits(p, "ggplot")) { avisar("El gráfico «", e$title %||% i, "» no tiene dibujo para el Word y se omite."); next }
+    pie_fuente <- if (!isTRUE(e$base_multi_source)) fuente
+    # W5: la tabla de frecuencias de una pregunta de opciones, junto al gráfico o en su lugar.
+    frec <- if (!identical(op$tablas_frecuencias %||% "no", "no")) .word_frecuencias_df(attr(p, "pulso_espec")) else NULL
+    if (!is.null(frec) && identical(op$tablas_frecuencias, "en_lugar")) {
+      doc <- .word_frecuencias_tabla(doc, tabla, titulo_fig, frec, base = .word_pie_una_linea(e$base, nota_fig, pie_fuente))
+      tabla <- tabla + 1L; next
+    }
     options(prosecnur.word_rotulo_comun = comun_de[[i]], prosecnur.word_figura_en_curso = sprintf("Gráfico %d «%s»", figura, .word_txt1(e$title)))   # avisos del dibujo (R3)
     g <- tryCatch(.word_grafico(p), error = function(err) { avisar("El gráfico «", e$title %||% i, "» no se pudo dibujar: ", conditionMessage(err)); NULL })
     if (is.null(g)) next
-    ancho <- attr(g, "ancho") %||% .std_word("pagina", "ancho_util")
-    png <- .word_png(g, attr(g, "alto"), ancho = ancho)
-    doc <- .word_figura(doc, figura, .word_oracion(e$title), png, alto = attr(g, "alto"), ancho = ancho, base = base_de(e),
-                        tabla = attr(p, "pulso_word_tabla"), nota_sig = .lam_nota_sig_de(p), tarjetas = .tarjetas_de_figura(p))   # ADR 0128: la nota de diferencias   # radar entre públicos con `word_tabla`: tabla nativa encima de la figura
-    figura <- figura + 1L
+    # W2: una escala de varias filas que no cabe en la página se parte por su alto (reporte_word_partir_pagina.R).
+    lineas_tit <- max(1L, ceiling(nchar(titulo_fig) / 80)) + (if (.word_tiene(sub_fig)) 1L else 0L)
+    partes <- .word_figura_partir(p, g, .word_figura_alto_max(lineas_tit))
+    if (length(partes) > 1L) avisar(sprintf("\"%s\" no cabe en una página del Word: va en %d figuras con el mismo título.", substr(titulo_fig, 1L, 70L), length(partes)))
+    for (k in seq_along(partes)) {
+      gk <- partes[[k]]
+      ancho <- attr(gk, "ancho") %||% .std_word("pagina", "ancho_util")
+      png <- .word_png(gk, attr(gk, "alto"), ancho = ancho)
+      ultima <- k == length(partes)
+      doc <- .word_figura(doc, figura, titulo_fig, png, alto = attr(gk, "alto"), ancho = ancho, base = e$base, subtitulo = sub_fig,
+                          nota = nota_fig, fuente = pie_fuente,
+                          tabla = if (k == 1L) attr(p, "pulso_word_tabla"),   # radar entre públicos con `word_tabla`: tabla nativa encima de la figura
+                          nota_sig = if (ultima) .lam_nota_sig_de(p), tarjetas = if (ultima) .tarjetas_de_figura(p))   # ADR 0128 y 0129: bajo la última parte
+      figura <- figura + 1L
+    }
+    if (!is.null(frec)) {   # W5 "junto": la tabla nativa justo después de su figura
+      doc <- .word_frecuencias_tabla(doc, tabla, titulo_fig, frec, base = .word_pie_una_linea(e$base, pie_fuente))
+      tabla <- tabla + 1L
+    }
   }
   doc <- poner_como_leer(doc)      # un plan sin secciones igual lleva «Cómo leer» si tiene escalas
   for (m in .word_avisos_ponderacion(op$ponderacion, render_meta, como_leer = usa_como_leer)) avisar(m)   # D-b/D-c

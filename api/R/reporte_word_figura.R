@@ -95,16 +95,21 @@ to_wml.pulso_run_seq <- function(x, add_ns = FALSE, ...) {
   officer::body_add_fpar(doc, do.call(officer::fpar, partes), style = "Lectura")
 }
 
-#' Figura completa del recetario: rótulo, imagen centrada pegada a la base, base y, si la hay, la lectura
+#' Figura completa del recetario: rótulo, subtítulo opcional, imagen centrada pegada a su pie, pie y, si la hay, la lectura
 #'
+#' W6 (Gonzalo, 2026-12-19): la base y las aclaraciones (nota de la lámina, nota de diferencias) van juntas en UNA línea
+#' centrada bajo la figura, "Base: …. Aclaración.", con el estilo de la base; no van como notas al pie de página.
+#' W1: el rótulo dice la pregunta o el tema; `subtitulo` (opción del informe) va gris y centrado entre el rótulo y la imagen.
 #' @param png Imagen ya dibujada (fondo transparente).
 #' @param ancho,alto Medidas de la imagen en pulgadas (el ancho útil del texto por defecto).
 #' @param tabla `NULL` o la tabla de datos (`.radar_mb_tabla_cifras`) que va encima de la imagen, centrada.
+#' @param nota Aclaraciones de la figura (texto o vector) que van en el pie tras la base.
 #' @keywords internal
 .word_figura <- function(doc, n, titulo, png, alto, ancho = .std_word("pagina", "ancho_util"), base = NULL, lectura = NULL,
-                          tabla = NULL, nota_sig = NULL, tarjetas = NULL) {
-  # Una figura más alta que la página se inserta reducida entera, no cortada (reporte_word_figura_alta.R).
-  lineas_tit <- max(1L, ceiling(nchar(as.character(titulo %||% "")[1]) / 80))
+                          tabla = NULL, nota_sig = NULL, tarjetas = NULL, subtitulo = NULL, nota = NULL, fuente = NULL) {
+  # Una figura más alta que la página se inserta reducida entera, no cortada (reporte_word_figura_alta.R); una escala de
+  # varias filas ya llega partida por el alto de la página (reporte_word_partir_pagina.R).
+  lineas_tit <- max(1L, ceiling(nchar(as.character(titulo %||% "")[1]) / 80)) + (if (.word_tiene(subtitulo)) 1L else 0L)
   cabe <- .word_figura_encajar(ancho, alto, .word_figura_alto_max(lineas_tit) - (if (is.null(tabla)) 0 else 1))
   if (cabe$factor < 1) {
     if (cabe$factor < 0.7) {
@@ -114,23 +119,20 @@ to_wml.pulso_run_seq <- function(x, add_ns = FALSE, ...) {
     ancho <- cabe$w; alto <- cabe$h
   }
   doc <- .word_rotulo(doc, n, titulo)
+  doc <- .word_subtitulo_figura(doc, subtitulo)   # W1: opcional, gris y centrado (reporte_word_rotulo_subtitulo.R)
   # Tabla de datos encima de la figura (reporte_word_tabla_grafico.R): rótulo, tabla e imagen quedan pegados.
   if (!is.null(tabla)) doc <- .word_tabla_encima(doc, tabla)
+  # Tarjetas activas sin ninguna diferencia: la misma línea que la lámina (v7.25, ítem 5); entre públicos, el pie de la prueba (ADR 0138).
+  if (!.word_tiene(nota_sig)) nota_sig <- .tarjetas_sin_diferencias_texto(tarjetas)
+  if (!.word_tiene(nota_sig) && identical(tarjetas$tipo, "entre_publicos")) nota_sig <- tarjetas$nota
+  pie <- .word_pie_una_linea(base, nota, nota_sig, fuente)   # W6: reporte_word_piezas_documento.R
   doc <- officer::body_add_fpar(doc, officer::fpar(officer::external_img(png, width = ancho, height = alto),
-                                                   fp_p = officer::fp_par(text.align = "center", keep_with_next = (!is.null(base) && nzchar(trimws(base))) || length(tarjetas$tarjetas) > 0L,
+                                                   fp_p = officer::fp_par(text.align = "center", keep_with_next = !is.null(pie) || length(tarjetas$tarjetas) > 0L,
                                                                           padding.top = if (is.null(tabla)) 0 else 6)))
   if (length(tarjetas$tarjetas)) doc <- .word_tarjetas_en_figura(doc, tarjetas, ancho = .std_word("pagina", "ancho_util"))   # ADR 0129: reporte_word_tarjetas.R
-  # Tarjetas activas sin ninguna diferencia: la misma línea que la lámina, con el estilo de la base (v7.25, ítem 5).
-  if (!.word_tiene(nota_sig)) nota_sig <- .tarjetas_sin_diferencias_texto(tarjetas)
-  if (!.word_tiene(nota_sig) && identical(tarjetas$tipo, "entre_publicos")) nota_sig <- tarjetas$nota   # ADR 0138: el pie de la prueba
-  # Sin base la imagen no se pega a lo que sigue: encadenaba figura tras figura y empujaba el capítulo a otra página (N8.13).
+  # Sin pie la imagen no se pega a lo que sigue: encadenaba figura tras figura y empujaba el capítulo a otra página (N8.13).
   con_lectura <- !is.null(lectura) && nzchar(trimws(lectura))
-  doc <- .word_base(doc, base, con_lectura = con_lectura || .word_tiene(nota_sig))
-  # Nota de diferencias (ADR 0128): el mismo texto de la lámina, una línea lógica por párrafo, con el estilo de la base.
-  if (.word_tiene(nota_sig)) {
-    lineas <- strsplit(nota_sig, "\n", fixed = TRUE)[[1]]
-    for (k in seq_along(lineas)) doc <- .word_base(doc, lineas[[k]], con_lectura = con_lectura || k < length(lineas))
-  }
+  doc <- .word_base(doc, pie, con_lectura = con_lectura)
   if (con_lectura) doc <- .word_lectura(doc, lectura)
   doc
 }

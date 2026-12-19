@@ -141,13 +141,16 @@ test_that("la lámina de población de 3 también llega al Word y cada entrada s
   expect_true(all(vapply(charts, function(e) identical(e$slide_i, 2L), TRUE)))
 })
 
-test_that("la franja del Word junta las cifras seguidas de una misma lámina, nunca las de dos láminas", {
+# W4 (2026-12-19): la franja del Word pasó a ser una tabla chica de cifras (`.word_cifras_tabla`); el agrupamiento por
+# lámina es el mismo.
+test_that("la tabla de cifras del Word junta las cifras seguidas de una misma lámina, nunca las de dos láminas", {
   cif <- function(v, r, sl) list(kind = "chart", etype = "cifra", title = r, slide_i = sl,
                                  plot_word = graficar_cifra(list(valor = v, valor_word = v, rotulo = r)))
   rm <- list(list(kind = "section", title = "Resultados"), cif("24", "edad mediana", 1L), cif("49%", "mujeres", 1L),
              cif("24", "edad mediana", 2L), cif("80", "encuestados", 2L))
   llamadas <- list()
-  local_mocked_bindings(.word_franja = function(doc, valores, rotulos) { llamadas[[length(llamadas) + 1L]] <<- valores; doc })
+  local_mocked_bindings(.word_cifras_tabla = function(doc, n, items, base = NULL) {
+    llamadas[[length(llamadas) + 1L]] <<- vapply(items, function(it) it$valor_word %||% it$valor, ""); doc })
   suppressMessages(.word_documento(rm, tempfile(fileext = ".docx")))
   expect_identical(llamadas, list(c("24", "49%"), c("24", "80")))
 })
@@ -175,7 +178,8 @@ test_that("una lámina de 5 con cifras fuera del índice 5 no se junta en el Wor
   cifras <- Filter(function(e) !is.null(attr(e$plot_word, "pulso_cifra")), rm)
   expect_equal(vapply(cifras, function(e) e$slide_i, integer(1)), c(rep(4L, 5), 5L))
   llamadas <- list()
-  local_mocked_bindings(.word_franja = function(doc, valores, rotulos) { llamadas[[length(llamadas) + 1L]] <<- rotulos; doc })
+  local_mocked_bindings(.word_cifras_tabla = function(doc, n, items, base = NULL) {
+    llamadas[[length(llamadas) + 1L]] <<- vapply(items, `[[`, "", "rotulo"); doc })
   suppressMessages(.word_documento(rm, tempfile(fileext = ".docx")))
   expect_length(llamadas, 2L)                                                     # el orden dentro de la lámina es el de su layout
   expect_setequal(llamadas[[1]], c("uno", "dos", "tres", "cuatro", "cinco")); expect_identical(llamadas[[2]], "seis")
@@ -186,7 +190,8 @@ test_that("una cifra sin número de lámina no se junta con la siguiente", {
                               plot_word = graficar_cifra(list(valor = "1", valor_word = "1", rotulo = r)))
   rm <- list(list(kind = "section", title = "Resultados"), cif("a", NULL), cif("b", NULL))
   llamadas <- list()
-  local_mocked_bindings(.word_franja = function(doc, valores, rotulos) { llamadas[[length(llamadas) + 1L]] <<- rotulos; doc })
+  local_mocked_bindings(.word_cifras_tabla = function(doc, n, items, base = NULL) {
+    llamadas[[length(llamadas) + 1L]] <<- vapply(items, `[[`, "", "rotulo"); doc })
   suppressMessages(.word_documento(rm, tempfile(fileext = ".docx")))
   expect_identical(llamadas, list("a", "b"))
 })
