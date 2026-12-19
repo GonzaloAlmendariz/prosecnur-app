@@ -15,7 +15,7 @@
  * de la fila no se publica).
  */
 
-import { useRef, type CSSProperties } from "react";
+import { useRef, type CSSProperties, type RefObject } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ObjetoLibre, OpcionDeOrden, Resultado } from "../modelo/tipos";
@@ -26,6 +26,7 @@ import { TONOS_SECUENCIA, tonoOrdinal } from "./partes";
 import { cifraConPorcentaje, TramosApilados } from "./TramosApilados";
 import { useDetalleDelBloque } from "./detalleDelBloque";
 import { useAjusteDeOrden } from "./ajusteDeOrden";
+import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import { CabeceraDeLectura, columnaDeLectura, FilaDeEje, FilaDeMapa, FilaDePares, lecturaDeOrden, notaDeLectura } from "./LecturasDeOrden";
 import "./rankingDeOrden.css";
 
@@ -173,6 +174,15 @@ function FilaDeOrden({ opcion, realzada, r, lugares, columna, decimales, context
   );
 }
 
+/**
+ * En su celda las opciones que no caben salen enteras, desde abajo, con "y N más: ..." (como las barras). Va en un
+ * componente propio que se monta con la lista: en el bloque la lista llega con las cifras y el efecto montado antes no la veía.
+ */
+function OpcionesEnLaCelda({ lista, activo }: { lista: RefObject<HTMLOListElement | null>; activo: boolean }) {
+  useBarrasEnLaCelda(lista, activo);
+  return null;
+}
+
 /** Lugares de la leyenda, en orden, con su tono. */
 function Leyenda({ r, lugares }: { r: Resultado; lugares: number }) {
   const primera = r.orden?.opciones[0];
@@ -249,6 +259,8 @@ export function RankingDeOrden({ bloque, carga, contexto, alResaltar }: BloquePr
                   ))}
                 </ol>
                 <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
+                {/* Con cada nivel del ajuste las filas cambian de alto sin que cambie el tamaño de la lista: se vuelve a medir. */}
+                <OpcionesEnLaCelda key={ajuste} lista={lista} activo={contexto.modo !== "lamina"} />
               </>
             );
           }
@@ -269,6 +281,8 @@ export function RankingDeOrden({ bloque, carga, contexto, alResaltar }: BloquePr
                 ))}
               </ol>
               <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
+                {/* Con cada nivel del ajuste las filas cambian de alto sin que cambie el tamaño de la lista: se vuelve a medir. */}
+                <OpcionesEnLaCelda key={ajuste} lista={lista} activo={contexto.modo !== "lamina"} />
             </>
           );
         },

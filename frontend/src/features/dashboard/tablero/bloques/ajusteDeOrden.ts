@@ -25,6 +25,17 @@ function noSeCompacta(cuerpo: HTMLElement): boolean {
   return typeof getComputedStyle === "function" && getComputedStyle(cuerpo).overflowY === "visible";
 }
 
+/**
+ * ¿El ranking vive en una celda de filas fijas (lienzo, Vista previa, visor) y no en pantalla completa? Ahí las opciones
+ * que no caben salen enteras con "y N más" (`BarrasEnLaCelda.ts`) y el ajuste salta "justo": sus rótulos a una línea
+ * quedaban con puntos suspensivos y las cifras de los tramos chicos, sin aire, se montaban en la fila de abajo
+ * (revisión del tablero de DCI, 2026-12-19). En la celda los rótulos siguen en dos líneas (`rankingDeOrden.css`).
+ */
+function enSuCelda(cuerpo: HTMLElement): boolean {
+  const celda = cuerpo.closest(".tablero-celda-contenido, .tb-celda");
+  return celda !== null && (typeof document === "undefined" || document.fullscreenElement !== celda);
+}
+
 export function useAjusteDeOrden(lista: RefObject<HTMLElement | null>, firma: string): AjusteDeOrden {
   const [nivel, setNivel] = useState(0);
   const caja = useRef("");
@@ -36,11 +47,15 @@ export function useAjusteDeOrden(lista: RefObject<HTMLElement | null>, firma: st
   useLayoutEffect(() => {
     const cuerpo = lista.current?.closest<HTMLElement>(".tb-bloque-cuerpo");
     if (!cuerpo) return;
-    if (noSeCompacta(cuerpo)) {
+    // En la celda el cuerpo no se desplaza (el marco recorta y salen filas enteras), así que no cuenta como uno que crece.
+    const celda = enSuCelda(cuerpo);
+    if (!celda && noSeCompacta(cuerpo)) {
       if (nivel !== 0) setNivel(0);
       return;
     }
-    if (nivel < NIVELES.length - 1 && desborda(cuerpo)) setNivel(nivel + 1);
+    // En la celda, unas filas fuera (`data-quedan`) también cuentan como que no cabe: se aprieta antes de dejarlas fuera.
+    const noCabe = desborda(cuerpo) || (celda && Number(cuerpo.dataset.quedan ?? 0) > 0);
+    if (nivel < NIVELES.length - 1 && noCabe) setNivel(celda ? NIVELES.length - 1 : nivel + 1);
   });
   useLayoutEffect(() => {
     const cuerpo = lista.current?.closest<HTMLElement>(".tb-bloque-cuerpo");

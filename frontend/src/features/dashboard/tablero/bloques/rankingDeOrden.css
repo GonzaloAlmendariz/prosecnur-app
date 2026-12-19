@@ -170,10 +170,11 @@
 @container (width < 30em) {
   .tb-orden-ejes[data-lugares="largo"] .tb-orden-sufijo { display: none; }
 }
+/* El número de dos cifras nunca se parte en dos líneas ("1" sobre "0" en una celda de 18 px): si no cabe, desborda
+   centrado sobre la vecina, que con pocos píxeles queda sin rótulo. */
+.tb-orden-ejes.is-celdas[data-lugares="largo"] > span { display: flex; justify-content: center; white-space: nowrap; overflow-wrap: normal; }
 @container (width < 17em) {
   .tb-orden-ejes[data-lugares="largo"] > [data-menor] { visibility: hidden; }
-  /* El número de dos cifras desborda centrado sobre la celda vecina, que quedó sin rótulo. */
-  .tb-orden-ejes.is-celdas[data-lugares="largo"] > span { display: flex; justify-content: center; white-space: nowrap; overflow-wrap: normal; }
 }
 .tb-orden-ejes.is-eje > span { position: absolute; bottom: 0; left: calc(10px + (100% - 20px) * var(--x)); transform: translateX(-50%); white-space: nowrap; }
 .tb-orden-ejes.is-celdas,
@@ -281,6 +282,8 @@
 .tb-orden[data-compacto="apretado"] { row-gap: 2px; }
 .tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-fila { min-height: 20px; padding-block: 0; }
 .tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-rot { -webkit-line-clamp: 1; line-clamp: 1; }
+/* En una celda del tablero el rótulo sigue en dos líneas: lo que no cabe sale entero con "y N más" (`ajusteDeOrden.ts`). */
+:is(.tb-celda, .tablero-celda-contenido) .tb-orden[data-compacto] .tb-orden-rot { -webkit-line-clamp: 2; line-clamp: 2; }
 .tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-escala-pista { min-height: 18px; }
 .tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-celda { height: 20px; }
 .tb-orden:is([data-compacto="justo"], [data-compacto="apretado"]) .tb-orden-eje { height: 18px; }
