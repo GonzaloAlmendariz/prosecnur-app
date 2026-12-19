@@ -484,7 +484,11 @@
 #' @param local TRUE si la familia de BH es la de la propia lámina. @param hay_fragiles TRUE si una tarjeta lleva △.
 #' @keywords internal
 .tpub_texto_pie <- function(regla, local = FALSE, hay_fragiles = FALSE) {
-  prueba <- if (identical(regla$prueba, "rao_scott")) paste0("Rao-Scott por ", .sig_nombre_conglomerado(regla$conglomerado)) else "prueba z"
+  if (.sig_sin_prueba(regla)) {
+    return(sprintf("Diferencias entre públicos (muestras independientes): sin prueba de significancia, al menos %s puntos y %s casos por público.",
+                   .sig_num(regla$umbral_puntos %||% 10), .sig_num(regla$base_minima %||% 50)))
+  }
+  prueba <- .sig_nombre_prueba(regla)
   alfa <- .sig_num(regla$alfa %||% 0.05)
   corr <- if (identical(regla$correccion, "bh_informe")) {
     paste0("corrección de Benjamini-Hochberg sobre las comparaciones entre públicos ",

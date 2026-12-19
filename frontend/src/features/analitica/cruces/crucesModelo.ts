@@ -331,6 +331,9 @@ export function filasDeLaRegla(regla: CrucesPreviewRegla, ponderado: boolean): F
     filas.push({ rotulo: "Prueba", valor: `Rao-Scott por ${regla.conglomerado ?? "conglomerado"}` });
   } else if (regla.prueba === "z") {
     filas.push({ rotulo: "Prueba", valor: "z de diferencia de proporciones" });
+  } else if (regla.prueba === "umbral") {
+    // El informe marca sin prueba; las letras de estas tablas siguen con la z de diferencia de proporciones.
+    filas.push({ rotulo: "Prueba", valor: "z de diferencia de proporciones (el informe marca sin prueba)" });
   }
   if (regla.correccion === "bonferroni_fila") filas.push({ rotulo: "Corrección", valor: "Bonferroni dentro de cada fila" });
   else if (regla.correccion === "bh_informe") filas.push({ rotulo: "Corrección", valor: "Benjamini-Hochberg en todo el informe" });
