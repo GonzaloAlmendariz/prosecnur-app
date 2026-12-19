@@ -37,14 +37,14 @@
   if (is.na(ind) || !nzchar(ind)) ind <- "Top Two Box"
   que <- if (grepl("^top two box$", ind, ignore.case = TRUE)) {
     "el porcentaje que eligió las dos respuestas más favorables de la escala (Top Two Box)"
-  } else paste0("el porcentaje de «", ind, "»")
+  } else paste0("el porcentaje de \"", ind, "\"")
   # Panorama, con las palabras de Gonzalo (2026-11-10), sin un segundo «:» tras el de la base: «Cada punto es una pregunta
   # y marca el porcentaje del público que eligió las dos respuestas más favorables (Top Two Box)». Así se entiende que la
   # fila tiene un punto por pregunta, no por persona.
   if (identical(tipo, "panorama")) {
     return(if (grepl("^top two box$", ind, ignore.case = TRUE)) {
       "Cada punto es una pregunta y marca el porcentaje del público que eligió las dos respuestas más favorables (Top Two Box)"
-    } else paste0("Cada punto es una pregunta y marca el porcentaje del público en «", ind, "»"))
+    } else paste0("Cada punto es una pregunta y marca el porcentaje del público en \"", ind, "\""))
   }
   paste0("Las cifras son ", que)
 }
