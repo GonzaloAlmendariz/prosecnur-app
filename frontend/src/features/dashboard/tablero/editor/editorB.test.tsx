@@ -115,7 +115,7 @@ describe("Biblioteca", () => {
     // El clic elige la pregunta (I6); el botón de la elegida la agrega.
     act(() => boton("¿Dónde vio los mensajes?")?.click());
     expect(useTableroStore.getState().documento?.paginas[0].bloques, "elegir no agrega").toHaveLength(1);
-    act(() => boton("Agregar ¿Dónde vio los mensajes? a la página")?.click());
+    act(() => boton("Agregar a la página: ¿Dónde vio los mensajes?")?.click());
     const bloques = useTableroStore.getState().documento?.paginas[0].bloques ?? [];
     expect(bloques).toHaveLength(2);
     const nuevo = bloques[1];

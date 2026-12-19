@@ -184,7 +184,7 @@ function TarjetaDePreguntaSinMemo({
             variant="primary"
             size="sm"
             className={TARJETA_SECUNDARIA}
-            aria-label={`Agregar ${rotulo} a la página`}
+            aria-label={`Agregar a la página: ${rotulo}`}
             onClick={() => {
               alAnadir(v);
               useBibliotecaStore.getState().elegir(null);

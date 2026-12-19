@@ -14,6 +14,7 @@ import { EmptyState } from "../../../../components/States";
 import { useState } from "react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
 import { useSeccion } from "../../../../lib/navegacion/useDireccion";
+import { useSeleccionStore } from "../estado/useSeleccionStore";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
@@ -80,7 +81,11 @@ function IrADiseno() {
   const { hrefDe } = useSeccion("dashboard");
   const navigate = useNavigate();
   return (
-    <PulsoButton variant="secondary" size="sm" nav onClick={() => navigate(hrefDe("seccion", "diseno"))}>
+    <PulsoButton variant="secondary" size="sm" nav onClick={() => {
+        // La Barra del lector está en el panel del tablero, que se ve sin bloque elegido.
+        useSeleccionStore.getState().seleccionar(null);
+        navigate(hrefDe("seccion", "diseno"));
+      }}>
       Cambiar en Dashboard
     </PulsoButton>
   );
