@@ -5,6 +5,8 @@ import { tableroParaR } from "./escenas";
 import { escenaSinBloques } from "./escenasSinBloques";
 import { validarEscena } from "./validarEscena";
 import {
+  NOMBRES_DE_COMPOSICION,
+  ponerFiltroDeGrafico,
   agregarElemento,
   agregarGraficoPropio,
   alternarBloque,
@@ -82,12 +84,17 @@ describe("ida y vuelta: editar una escena no pierde nada de las demás ni de ell
 });
 
 describe("guion: añadir, duplicar, borrar y reordenar", () => {
-  it("una escena nueva va después de la elegida, en su página, con su primer bloque en Gráfico y texto", () => {
-    const r = insertarEscenaNueva(t0, R, "e_uno_texto", () => "Titular de partida", fija);
+  it("una escena nueva va después de la elegida con lo elegido en el menú, y nada que no se eligió (I5)", () => {
+    const r = insertarEscenaNueva(t0, R, "e_uno_texto", () => "Titular de partida", { tipo: "graficos", pagina: "p_panorama", bloques: ["b_cifras"] }, fija);
     const lista = escenas(r.documento);
     const i = lista.findIndex((e) => e.id === r.id);
     expect(lista[i - 1].id).toBe("e_uno_texto");
     expect(lista[i]).toMatchObject({ clase: null, composicion: "uno-texto", titular: "Titular de partida", encuadre: { pagina: "p_panorama", bloques: [{ bloque: "b_cifras" }] } });
+    // Dos bloques marcados: lado a lado; una escena sin gráfico de su clase, sin título.
+    const dos = insertarEscenaNueva(t0, R, null, () => "T", { tipo: "graficos", pagina: "p_panorama", bloques: ["b_cifras", "b_sexo"] }, fija);
+    expect(escenas(dos.documento).find((e) => e.id === dos.id)).toMatchObject({ composicion: "dos-lado" });
+    const sep = insertarEscenaNueva(t0, R, null, () => "T", { tipo: "clase", clase: "separador" }, fija);
+    expect(escenas(sep.documento).find((e) => e.id === sep.id)).toMatchObject({ clase: "separador", titular: "", encuadre: { bloques: [] } });
   });
 
   it("duplicar copia la escena entera después de ella con otro id", () => {
@@ -160,15 +167,18 @@ describe("Composición: las que corresponden al número de bloques", () => {
   const ofrecidas = (id: string) => composicionesPara(escena(t0, id), esPropio);
 
   it("uno, dos, tres y cuatro bloques, y la vista general con página", () => {
-    expect(ofrecidas("e_uno_texto")).toEqual(["uno-texto", "uno-ancho", "comparacion", "pagina"]);
-    expect(ofrecidas("e_dos_lado")).toEqual(["dos-lado", "dos-sobre", "dos-principal", "comparacion", "pagina"]);
+    expect(ofrecidas("e_uno_texto")).toEqual(["uno-texto", "uno-ancho", "pagina"]);
+    expect(ofrecidas("e_dos_lado")).toEqual(["dos-lado", "dos-sobre", "dos-principal", "pagina"]);
     expect(ofrecidas("e_tres_fila")).toEqual(["tres-principal", "tres-fila", "pagina"]);
     expect(ofrecidas("e_cuatro_rejilla")).toEqual(["cuatro-rejilla", "cuatro-principal", "pagina"]);
   });
 
-  it("una comparación del mismo bloque cuenta como uno; un gráfico propio deja fuera la vista general", () => {
-    expect(ofrecidas("e_comparacion_filtros")).toEqual(["uno-texto", "uno-ancho", "comparacion", "pagina"]);
-    expect(ofrecidas("e_dos_sobre")).toEqual(["dos-lado", "dos-sobre", "dos-principal", "comparacion"]);
+  it("Comparación no se ofrece (R7); una ya guardada se muestra como Dos lado a lado, en su lugar", () => {
+    expect(ofrecidas("e_comparacion_filtros")).toEqual(["comparacion", "uno-texto", "uno-ancho", "pagina"]);
+    expect(ofrecidas("e_comparacion_bloques")).toEqual(["comparacion", "dos-sobre", "dos-principal", "pagina"]);
+    expect(NOMBRES_DE_COMPOSICION.comparacion).toBe(NOMBRES_DE_COMPOSICION["dos-lado"]);
+    expect(Object.values(NOMBRES_DE_COMPOSICION)).not.toContain("Comparación");
+    expect(ofrecidas("e_dos_sobre")).toEqual(["dos-lado", "dos-sobre", "dos-principal"]);
     expect(ofrecidas("e_portada")).toEqual([]);
   });
 
@@ -188,6 +198,24 @@ describe("Composición: las que corresponden al número de bloques", () => {
     const de = ponerComposicion(c, "uno-ancho");
     expect(de.encuadre.bloques).toEqual([expect.objectContaining({ bloque: "b_confianza", lado: null, filtro: [] })]);
     expect(de.elementos.every((el) => (el.tipo === "cifra" || el.tipo === "anotacion" ? el.lado === null : true))).toBe(true);
+  });
+
+  it("un filtro en un gráfico de Dos lado a lado lo guarda como lado propio; sin filtros vuelve a Dos lado a lado", () => {
+    const dos = escena(t0, "e_dos_lado");
+    const [a, b] = dos.encuadre.bloques.map((x) => x.bloque);
+    const sexo = { variable: "E2_sex", codigo: "1" };
+    const con = ponerFiltroDeGrafico(dos, b, null, [sexo]);
+    expect(con.composicion).toBe("comparacion");
+    expect(con.encuadre.bloques).toEqual([
+      expect.objectContaining({ bloque: a, lado: "a", filtro: [] }),
+      expect.objectContaining({ bloque: b, lado: "b", filtro: [sexo] }),
+    ]);
+    expect(validarEscena(con, t0, r0)).toBeNull();
+    const sin = ponerFiltroDeGrafico(con, b, "b", []);
+    expect(sin.composicion).toBe("dos-lado");
+    expect(sin.encuadre.bloques.map((x) => [x.bloque, x.lado, x.filtro])).toEqual([[a, null, []], [b, null, []]]);
+    // Fuera de dos lado a lado no hay filtro por gráfico.
+    expect(ponerFiltroDeGrafico(escena(t0, "e_uno_texto"), "b_confianza", null, [sexo])).toEqual(escena(t0, "e_uno_texto"));
   });
 
   it("a una clase: deja sus bloques y sus elementos anclados", () => {

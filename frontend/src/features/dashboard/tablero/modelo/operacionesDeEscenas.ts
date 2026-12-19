@@ -99,8 +99,8 @@ export function composicionDePartida(n: number, conPagina: boolean): Composicion
 }
 
 const POR_NUMERO: Readonly<Record<number, readonly Composicion[]>> = {
-  1: ["uno-texto", "uno-ancho", "comparacion"],
-  2: ["dos-lado", "dos-sobre", "dos-principal", "comparacion"],
+  1: ["uno-texto", "uno-ancho"],
+  2: ["dos-lado", "dos-sobre", "dos-principal"],
   3: ["tres-principal", "tres-fila"],
   4: ["cuatro-rejilla", "cuatro-principal"],
 };
@@ -109,30 +109,40 @@ const POR_NUMERO: Readonly<Record<number, readonly Composicion[]>> = {
 export const bloquesDistintos = (e: Pick<Escena, "encuadre">): string[] => [...new Set(e.encuadre.bloques.map((x) => x.bloque))];
 
 /**
- * Composiciones que se ofrecen a la escena: las del número de bloques distintos (la comparación cuenta como una
- * más de uno y de dos) y la vista general si la escena tiene página y ningún gráfico propio (la vista general solo
- * dibuja bloques de la página).
+ * Composiciones que se ofrecen a la escena: las del número de bloques distintos y la vista general si la escena tiene
+ * página y ningún gráfico propio (la vista general solo dibuja bloques de la página).
+ *
+ * La composición "Comparación" ya no se ofrece (decisión R7 del 19-12): dos gráficos lado a lado son un reparto y
+ * cada uno puede llevar su filtro (`ponerFiltroDeGrafico`). El documento la sigue guardando como `comparacion`
+ * cuando los dos gráficos lado a lado llevan filtro propio o son el mismo bloque, y el panel la muestra en el lugar de
+ * "Dos lado a lado", con ese nombre.
  */
-export function composicionesPara(e: Pick<Escena, "encuadre" | "clase">, esPropio: (id: string) => boolean): Composicion[] {
+export function composicionesPara(e: Pick<Escena, "encuadre" | "clase" | "composicion">, esPropio: (id: string) => boolean): Composicion[] {
   if (e.clase) return [];
   const distintos = bloquesDistintos(e);
   const conPagina = e.encuadre.pagina !== null && !distintos.some(esPropio);
-  return [...(POR_NUMERO[distintos.length] ?? []), ...(conPagina ? (["pagina"] as const) : [])];
+  const propias = POR_NUMERO[distintos.length] ?? [];
+  const delNumero = e.composicion !== "comparacion" ? propias : distintos.length === 2 ? propias.map((k) => (k === "dos-lado" ? "comparacion" : k)) : ["comparacion" as const, ...propias];
+  return [...delNumero, ...(conPagina ? (["pagina"] as const) : [])];
 }
 
-/** Nombre de cada composición, como en el prototipo (`escenario.js`, `R.COMPOSICIONES`). */
+/**
+ * Nombre de cada composición, por la forma de su reparto (propuesta de Recorridos del 19-12): dice cuántos gráficos y
+ * cómo se reparten, nunca un propósito ("Comparación") ni una jerarquía ("Principal y secundario").
+ */
 export const NOMBRES_DE_COMPOSICION: Readonly<Record<Composicion, string>> = {
-  "uno-texto": "Gráfico y texto",
-  "uno-ancho": "Gráfico a todo el ancho",
-  "dos-lado": "Lado a lado",
-  "dos-sobre": "Uno sobre otro",
-  "dos-principal": "Principal y secundario",
-  "tres-principal": "Uno principal y dos secundarios",
+  "uno-texto": "Uno con texto al lado",
+  "uno-ancho": "Uno a todo el ancho",
+  "dos-lado": "Dos lado a lado",
+  "dos-sobre": "Dos en columna",
+  "dos-principal": "Uno grande y uno chico",
+  "tres-principal": "Uno grande y dos",
   "tres-fila": "Tres en fila",
   "cuatro-rejilla": "Dos por dos",
-  "cuatro-principal": "Uno principal y tres en columna",
-  pagina: "Vista general de la página",
-  comparacion: "Comparación",
+  "cuatro-principal": "Uno grande y tres",
+  pagina: "Página completa",
+  // Dos gráficos lado a lado con un filtro cada uno (o el mismo gráfico dos veces): se ve y se nombra como el reparto.
+  comparacion: "Dos lado a lado",
 };
 
 /** Nombre de cada clase de escena sin bloques. */
@@ -141,7 +151,7 @@ export const NOMBRES_DE_CLASE: Readonly<Record<ClaseDeEscena, string>> = {
   separador: "Separador",
   texto: "Texto",
   imagen: "Imagen",
-  metodologia: "Metodología",
+  metodologia: "Ficha técnica",
   cierre: "Cierre con ficha técnica",
 };
 
@@ -306,6 +316,24 @@ export function ponerDivision(e: Escena, division: number | null): Escena {
   if (!esComposicionConDivision(e.composicion)) return e;
   const d = division === null ? null : Math.min(0.75, Math.max(0.3, Math.round(division * 100) / 100));
   return { ...e, division: d };
+}
+
+/**
+ * Filtro propio de un gráfico de la escena (R7). Solo dos gráficos lado a lado llevan filtro propio: el documento
+ * guarda esa escena como `comparacion`, con un lado por gráfico. Sin filtro en ningún lado y con dos gráficos
+ * distintos, vuelve a ser "Dos lado a lado" sin lados.
+ */
+export function ponerFiltroDeGrafico(e: Escena, bloque: string, lado: "a" | "b" | null, filtro: Filtro[]): Escena {
+  if (e.composicion === "comparacion" && lado !== null) {
+    const con = ponerFiltroDeLado(e, lado, filtro);
+    const distintos = bloquesDistintos(con);
+    const sinFiltros = con.encuadre.bloques.every((x) => !x.filtro.length);
+    return sinFiltros && distintos.length === 2 ? ponerComposicion(con, "dos-lado") : con;
+  }
+  if (e.composicion !== "dos-lado" || !filtro.length) return e;
+  const comoComparacion = ponerComposicion(e, "comparacion");
+  const suLado = comoComparacion.encuadre.bloques.find((x) => x.bloque === bloque)?.lado ?? null;
+  return suLado ? ponerFiltroDeLado(comoComparacion, suLado, filtro) : e;
 }
 
 /** Filtro propio del lado de una comparación (se suma al de la escena y lo reemplaza en la misma pregunta). */
@@ -493,26 +521,39 @@ export function primerBloqueConDatos(t: Pick<Tablero, "paginas">, pagina: string
 }
 
 /**
- * Escena nueva después de `despuesDe`, en la página de esa escena (o en la primera): su primer bloque con datos en
- * "Gráfico y texto", con el titular de partida que se da (el nombre del bloque). Sin bloques con datos, una escena
- * de texto. Devuelve el documento y el id del paso nuevo.
+ * Lo que el analista elige en el menú "Agregar escena" (decisión I5 del 19-12): una escena con gráficos del tablero
+ * (la página y los bloques marcados) o una escena sin gráfico de una clase. Duplicar no pasa por aquí.
+ */
+export type EleccionDeEscena = { tipo: "graficos"; pagina: string; bloques: readonly string[] } | { tipo: "clase"; clase: ClaseDeEscena };
+
+/**
+ * Escena nueva después de `despuesDe` (o al final), con lo elegido: nada se crea con un contenido que el analista no
+ * eligió. Con gráficos, el reparto de partida de su número (más de cuatro, la página completa) y el título del
+ * primero; sin gráfico, la escena de su clase, sin título.
  */
 export function insertarEscenaNueva(
   t: Tablero,
   recorrido: string,
   despuesDe: string | null,
   titularDe: (bloque: string) => string,
+  eleccion: EleccionDeEscena,
   azar: Azar = Math.random,
 ): { documento: Tablero; id: string } {
-  const r = t.recorridos.find((x) => x.id === recorrido);
-  const previa = r && despuesDe ? r.pasos.find((p) => p.id === despuesDe) : undefined;
-  const escenaPrevia = r && previa ? escenaDelPaso(t, r, previa) : null;
-  const pagina = escenaPrevia?.encuadre.pagina ?? t.paginas[0]?.id ?? null;
-  const bloque = primerBloqueConDatos(t, pagina);
   const id = idDeRecorrido("s", idsDeRecorridos(t), azar);
-  const e = bloque
-    ? recomponer(escenaEnBlanco(id, { encuadre: { pagina, bloques: [entradaDe(bloque)], principal: null }, titular: titularDe(bloque) }))
-    : escenaEnBlanco(id, { clase: "texto" });
+  let e: Escena;
+  if (eleccion.tipo === "clase" || !eleccion.bloques.length) {
+    e = recomponer(escenaEnBlanco(id, { clase: eleccion.tipo === "clase" ? eleccion.clase : "texto" }));
+  } else {
+    const bloques = [...new Set(eleccion.bloques)];
+    const general = bloques.length > MAX_ENTRADAS;
+    e = recomponer(
+      escenaEnBlanco(id, {
+        encuadre: { pagina: eleccion.pagina, bloques: bloques.map((b) => entradaDe(b)), principal: null },
+        composicion: general ? "pagina" : null,
+        titular: titularDe(bloques[0]),
+      }),
+    );
+  }
   return insertarLamina(t, recorrido, pasoConEscena(t, e), despuesDe, azar);
 }
 

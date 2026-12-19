@@ -1,8 +1,9 @@
 /**
- * Grupo Composición del panel de la escena (prototipo aprobado, `armar.js`, `grupoComposicion`; capturas
- * `armar-comp-*`): las composiciones que corresponden al número de bloques, cada una con la miniatura de su
- * reparto; la proporción del principal donde aplica; en una comparación, el gráfico y el filtro de cada lado. Una
- * escena sin encuadre elige su clase (portada, separador, texto, imagen, metodología o cierre con ficha técnica).
+ * Grupo Reparto del panel de la escena (prototipo aprobado, `armar.js`, `grupoComposicion`; capturas
+ * `armar-comp-*`): los repartos que corresponden al número de gráficos, cada uno con su miniatura y nombrado por su
+ * forma; la proporción del grande donde aplica; con dos gráficos lado a lado, el filtro propio de cada uno (R7: la
+ * composición "Comparación" ya no se ofrece aparte). Una escena sin gráficos elige su tipo (portada, separador,
+ * texto, imagen, metodología o cierre con ficha técnica) en el grupo "Tipo de escena".
  */
 
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
@@ -12,22 +13,19 @@ import { CLASES_ESCENA, esComposicionConDivision, type Composicion } from "../mo
 import {
   NOMBRES_DE_CLASE,
   NOMBRES_DE_COMPOSICION,
-  bloquesDistintos,
   composicionesPara,
   ponerBloqueDeLado,
   ponerClase,
   ponerComposicion,
   ponerDivision,
-  ponerFiltroDeLado,
+  ponerFiltroDeGrafico,
 } from "../modelo/operacionesDeEscenas";
-import { buscarBloque } from "../modelo/maquetas";
 import { useArmado } from "./armado";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EsquemaDeClase } from "./EsquemaDeClase";
 import { EsquemaDeComposicion } from "./EsquemaDeComposicion";
 import { GrupoDelPanel } from "./GrupoDelPanel";
-import { dosCategorias } from "./laminasDePartida";
-import { filtroDeValor, ladosDePartida, opcionesDeFiltro, valorDeFiltro } from "./modeloDelArmado";
+import { filtroDeValor, opcionesDeFiltro, valorDeFiltro } from "./modeloDelArmado";
 
 const TOTAL = "__total";
 const DE_PARTIDA = "__partida";
@@ -39,7 +37,7 @@ export function GrupoComposicion({ nombreDe }: { nombreDe: (id: string) => strin
   const e = a.escena;
   if (e.clase !== null) {
     return (
-      <GrupoDelPanel grupo="composicion" titulo="Composición" icono={LayoutGrid} resumen={NOMBRES_DE_CLASE[e.clase]}>
+      <GrupoDelPanel grupo="composicion" titulo="Tipo de escena" icono={LayoutGrid} resumen={NOMBRES_DE_CLASE[e.clase]}>
         <div className="tablero-arm-clases" role="group" aria-label="Tipo de escena" data-qa-geometry-group="tablero/armado-clases" data-qa-geometry-contract="equal">
           {CLASES_ESCENA.map((k) => (
             <button key={k} type="button" className="tablero-arm-opcion is-esquema" aria-pressed={e.clase === k} onClick={() => a.editar((x) => ponerClase(x, k))} data-qa-geometry-member>
@@ -52,23 +50,18 @@ export function GrupoComposicion({ nombreDe }: { nombreDe: (id: string) => strin
     );
   }
   const claves = composicionesPara(e, a.esPropio);
-  const elegir = (k: Composicion) => {
-    if (k !== "comparacion") return a.editar((x) => ponerComposicion(x, k));
-    const distintos = bloquesDistintos(e);
-    const primero = distintos[0];
-    const par = distintos.length === 1 ? dosCategorias(a.tablero, c.datos, primero ? buscarBloque(a.tablero, primero)?.bloque : undefined) : null;
-    return a.editar((x) => ponerComposicion(x, k, ladosDePartida(distintos.length, par)));
-  };
+  const elegir = (k: Composicion) => a.editar((x) => ponerComposicion(x, k));
   const filtros = opcionesDeFiltro(a.tablero, c.datos.categorias, c.rotulo);
-  const comparacion = e.composicion === "comparacion";
-  const lados = comparacion ? (["a", "b"] as const).map((lado) => ({ lado, entrada: e.encuadre.bloques.find((x) => x.lado === lado) })) : [];
+  // Dos gráficos lado a lado: cada uno con su filtro (en el documento, una comparación con un lado por gráfico).
+  const ladoALado = e.composicion === "comparacion" || e.composicion === "dos-lado";
+  const graficos = ladoALado ? e.encuadre.bloques : [];
   const candidatos = [
     ...(a.tablero.paginas.find((p) => p.id === e.encuadre.pagina)?.bloques.filter((b) => b.consulta !== null).map((b) => b.id) ?? []),
     ...a.recorrido.graficos.map((g) => g.id),
   ];
   return (
-    <GrupoDelPanel grupo="composicion" titulo="Composición" icono={LayoutGrid} resumen={e.composicion ? NOMBRES_DE_COMPOSICION[e.composicion] : undefined}>
-      <div className="tablero-arm-esquemas" role="group" aria-label="Composición de la escena" data-qa-geometry-group="tablero/armado-composiciones" data-qa-geometry-contract="equal">
+    <GrupoDelPanel grupo="composicion" titulo="Reparto" icono={LayoutGrid} resumen={e.composicion ? NOMBRES_DE_COMPOSICION[e.composicion] : undefined}>
+      <div className="tablero-arm-esquemas" role="group" aria-label="Reparto de los gráficos" data-qa-geometry-group="tablero/armado-composiciones" data-qa-geometry-contract="equal">
         {claves.map((k) => (
           <button key={k} type="button" className="tablero-arm-opcion is-esquema" aria-pressed={e.composicion === k} title={NOMBRES_DE_COMPOSICION[k]} onClick={() => elegir(k)} data-qa-geometry-member>
             <EsquemaDeComposicion composicion={k} />
@@ -77,7 +70,7 @@ export function GrupoComposicion({ nombreDe }: { nombreDe: (id: string) => strin
         ))}
       </div>
       {esComposicionConDivision(e.composicion) ? (
-        <PulsoField label="Ancho del principal">
+        <PulsoField label="Ancho del grande">
           <PulsoSelect
             size="sm"
             value={e.division === null ? DE_PARTIDA : String(e.division)}
@@ -86,32 +79,37 @@ export function GrupoComposicion({ nombreDe }: { nombreDe: (id: string) => strin
           />
         </PulsoField>
       ) : null}
-      {lados.map(({ lado, entrada }) =>
-        entrada ? (
-          <PulsoFieldRow key={lado} geometryGroup={`tablero/armado-lado-${lado}`} className="tablero-arm-par">
-            <PulsoField label={lado === "a" ? "Izquierda" : "Derecha"}>
-              <PulsoSelect
-                size="sm"
-                value={entrada.bloque}
-                options={[...new Set([entrada.bloque, ...candidatos])].map((id) => ({ value: id, label: nombreDe(id) }))}
-                onValueChange={(id) => a.editar((x) => ponerBloqueDeLado(x, lado, id))}
-              />
+      {graficos.map((entrada, i) => {
+        const lado = entrada.lado;
+        return (
+          <PulsoFieldRow key={`${entrada.bloque}-${lado ?? i}`} geometryGroup={`tablero/armado-lado-${i === 0 ? "a" : "b"}`} className="tablero-arm-par">
+            <PulsoField label={i === 0 ? "Izquierda" : "Derecha"}>
+              {lado ? (
+                <PulsoSelect
+                  size="sm"
+                  value={entrada.bloque}
+                  options={[...new Set([entrada.bloque, ...candidatos])].map((id) => ({ value: id, label: nombreDe(id) }))}
+                  onValueChange={(id) => a.editar((x) => ponerBloqueDeLado(x, lado, id))}
+                />
+              ) : (
+                <span className="tablero-arm-par-nombre">{nombreDe(entrada.bloque)}</span>
+              )}
             </PulsoField>
-            <PulsoField label="Filtro">
+            <PulsoField label="Filtro de este gráfico">
               <PulsoSelect
                 size="sm"
                 value={entrada.filtro[0] ? valorDeFiltro(entrada.filtro[0]) : TOTAL}
-                options={[{ value: TOTAL, label: "Total del estudio" }, ...filtros.map((o) => ({ value: o.valor, label: o.rotulo }))]}
+                options={[{ value: TOTAL, label: "El de la escena" }, ...filtros.map((o) => ({ value: o.valor, label: o.rotulo }))]}
                 disabled={!filtros.length}
                 onValueChange={(v) => {
                   const f = filtroDeValor(v, filtros);
-                  a.editar((x) => ponerFiltroDeLado(x, lado, f ? [f] : []));
+                  a.editar((x) => ponerFiltroDeGrafico(x, entrada.bloque, lado, f ? [f] : []));
                 }}
               />
             </PulsoField>
           </PulsoFieldRow>
-        ) : null,
-      )}
+        );
+      })}
     </GrupoDelPanel>
   );
 }

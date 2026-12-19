@@ -90,17 +90,6 @@ export function opcionesDelResultado(r: Pick<Resultado, "celdas">): { codigo: st
   return out;
 }
 
-// --- Comparación ------------------------------------------------------------------------------------
-
-/**
- * Filtros con que parte cada lado al pasar a Comparación. Con el mismo gráfico en los dos lados, una categoría por
- * lado (si no, los dos lados serían iguales). Con dos gráficos distintos la comparación ya está entre ellos: parte
- * sin filtro por lado, y el analista pone uno si lo quiere.
- */
-export function ladosDePartida(distintos: number, par: readonly [Filtro, Filtro] | null): [Filtro[], Filtro[]] | null {
-  return distintos === 1 && par ? [[par[0]], [par[1]]] : null;
-}
-
 // --- Plano de una página (encuadre) ---------------------------------------------------------------
 
 /** Una ficha del plano: el bloque y su ancho en la rejilla de 12 columnas de la página. */
