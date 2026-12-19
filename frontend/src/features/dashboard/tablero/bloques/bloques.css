@@ -1308,8 +1308,11 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 }
 /* El cruce se lee desde arriba, como una tabla: estirado por un vecino de fila más alto, su cuerpo quedaba centrado con
    150 px en blanco arriba y abajo (prueba con un estudio real, D11). El aire que sobra queda debajo. */
-:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo::before,
-:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo:not([data-quedan])::after { content: none; }
+/* La escala, con cruce o sin él, se lee igual desde arriba: quedaba con la leyenda a media caja y aire arriba cuando su
+   vecina de fila era más alta (Acredita, "Los perfiles de egreso" junto a una de 6 grupos; DCI, la satisfacción de una
+   sola barra junto a una lista de 9 medios). */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque:is([data-tipo="cruce"], [data-tipo="escala"]) > .tb-bloque-cuerpo::before,
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque:is([data-tipo="cruce"], [data-tipo="escala"]) > .tb-bloque-cuerpo:not([data-quedan])::after { content: none; }
 /* Con filas fuera, el ::after es la nota "y N más" (`BarrasEnLaCelda.ts`): sin el :not, el cruce, la tabla y la ficha
    técnica escondían filas en el lienzo sin decirlo (recorrido de la Sesión 5, ejercicio 12: Noche no salía). */
 :where(.tb-celda, .tablero-celda-contenido) .tb-cruce .tb-tramo-cifra { font-size: clamp(var(--pulso-type-caption-size), calc(var(--tb-paso) * 0.2), var(--pulso-type-body-size)); }
