@@ -81,7 +81,7 @@ test_that("las tres lecturas arman su especificación; dejar fuera y recortar lo
   expect_error(.ranking_sin_opciones(r, .rk_lab), "todas")
 })
 
-test_that("la lámina nativa dibuja puesto, rótulo, tramos, columna y leyenda; con más de 12 opciones no cabe", {
+test_that("la lámina nativa dibuja puesto, rótulo, tramos, columna y leyenda; cabe mientras la fila tenga 0.3 in (14 opciones), con 15 no", {
   pos <- .ranking_posiciones_de_texto(c("a b c", "a c b", "b a c", "c b a"), .rk_cod, .rk_lab)
   e <- attr(graficar_ranking(.ranking_resumen(pos, .rk_lab)), "pulso_espec")
   doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
@@ -95,8 +95,10 @@ test_that("la lámina nativa dibuja puesto, rótulo, tramos, columna y leyenda; 
   expect_identical(txt("ranking:columna_encabezado"), "Posición promedio")
   expect_true(all(c("1.er lugar", "3.er lugar") %in% txt("leyenda:texto")))
   expect_true(.lam_ranking_cabe(e))
-  e13 <- e; e13$rotulos <- rep(e$rotulos, 5)[1:13]
-  expect_false(.lam_ranking_cabe(e13))
+  e14 <- e; e14$rotulos <- rep(e$rotulos, 5)[1:14]
+  expect_true(.lam_ranking_cabe(e14))
+  e15 <- e; e15$rotulos <- rep(e$rotulos, 5)[1:15]
+  expect_false(.lam_ranking_cabe(e15))
   ep <- attr(graficar_ranking(.ranking_resumen(pos, .rk_lab), estilo = "promedio", centro = "mediana"), "pulso_espec")
   op <- .lam_laminas_ranking(doc, ep, "Promedio", folio = 2)
   out2 <- tempfile(fileext = ".pptx"); print(op$doc, target = out2)
@@ -285,4 +287,26 @@ test_that("en la lámina de dos gráficos cada ranking se dibuja con las piezas 
   ys <- as.numeric(xml2::xml_attr(xml2::xml_find_first(rot, ".//a:off"), "y"))
   alturas <- tapply(ys, xml2::xml_text(rot), function(v) diff(range(v)))
   expect_true(all(alturas == 0))
+})
+
+test_that("con 13 opciones el ranking sigue en las piezas de la lámina, sola y en la de dos gráficos", {
+  skip_if_not_installed("officer")
+  set.seed(9); N <- 200
+  cod <- sprintf("m%02d", 1:13); lab <- paste("Medio de prueba", 1:13)
+  dat <- data.frame(med = vapply(seq_len(N), function(i) paste(sample(cod, 13, prob = 13:1), collapse = " "), ""), stringsAsFactors = FALSE)
+  inst <- list(survey = data.frame(name = "med", type = "rank md", list_name = "", label = "Ordene los medios", stringsAsFactors = FALSE),
+               choices = data.frame(list_name = "md", name = cod, label = lab, stringsAsFactors = FALSE), orders_list = NULL)
+  plan <- list(a = p_slide_1_grafico(grafico = p_ranking("med"), titulo = "Medios"),
+               b = p_slide_2_graficos(izquierda = p_ranking("med"), derecha = p_ranking("med", estilo = "promedio"), titulo = "Dos"))
+  out <- tempfile(fileext = ".pptx")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(suppressWarnings(reporte_ppt_plan(data = dat, instrumento = inst, plan = plan, path_ppt = out, mensajes_progreso = FALSE)))
+  sl <- function(k) xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k)))
+  for (k in 1:2) {
+    expect_length(xml2::xml_find_all(sl(k), "//p:pic"), 0L)
+    expect_identical(sum(xml2::xml_attr(xml2::xml_find_all(sl(k), "//p:cNvPr"), "name") == "ranking:puesto"), 13L * k)
+  }
+  # en el panel angosto el eje no escribe 13 ordinales que se pisan: van los números impares y el último
+  eje <- xml2::xml_text(xml2::xml_find_all(sl(2), "//p:sp[p:nvSpPr/p:cNvPr[@name='ranking:eje']]"))
+  expect_identical(eje[nzchar(eje)], as.character(c(1, 3, 5, 7, 9, 11, 13)))
 })

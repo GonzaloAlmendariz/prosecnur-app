@@ -17,14 +17,18 @@
   w_col <- 0.95
   x_rot <- x0 + 0.46
   fin_barra <- x1 - w_col - 0.12
-  w_rot <- min(0.27 * (x1 - x0), max(.lam_ancho_tinta(rotulos, 12), 0) + 0.3)
+  # Con filas de menos de 0.42 in un rótulo de dos líneas pisa la fila vecina: la columna de rótulos crece hasta el 38 %
+  # del panel para que vayan en una.
+  ancho_max <- if ((caja$y1 - caja$y_cab - 0.38) / max(1L, k) < 0.42) 0.38 else 0.27
+  w_rot <- min(ancho_max * (x1 - x0), max(.lam_ancho_tinta(rotulos, 12), 0) + 0.3)
   x_barra <- x_rot + w_rot + 0.2
   ley_y <- caja$y1 - 0.3 * filas_leyenda
   y0 <- max(caja$y_cab + 0.38, caja$y0_piso %||% -Inf)
   y1 <- if (filas_leyenda > 0L) ley_y - 0.12 else caja$y1
   fl <- min(0.62, (y1 - y0) / max(1L, k), caja$fl_tope %||% Inf)
-  list(ml = x0, x_badge = x0, w_badge = 0.34, x_rot = x_rot, w_rot = w_rot, x_barra = x_barra, w_barra = fin_barra - x_barra,
-       x_col = fin_barra + 0.12, w_col = w_col, y_cab = caja$y_cab, y0 = y0, fl = fl, h_barra = min(0.4, fl * 0.62),
+  list(ml = x0, x_badge = x0, w_badge = min(0.34, round(fl - 0.04, 2)), x_rot = x_rot, w_rot = w_rot, x_barra = x_barra, w_barra = fin_barra - x_barra,
+       # El encabezado va sobre la primera fila: si la pareja la bajó (`.lam_ranking_parejas`), baja con ella.
+       x_col = fin_barra + 0.12, w_col = w_col, y_cab = y0 - 0.38, y0 = y0, fl = fl, h_barra = min(0.4, fl * 0.62),
        ley_y = ley_y, h_cab = 0.46, panel = list(x0 = x0, x1 = x1))
 }
 
@@ -66,13 +70,13 @@
   especs
 }
 
-#' Geometría de panel (`.lam_panel_geo`, lamina_mixtas.R): cabe con rótulos de dos líneas como máximo y filas de 0.3 in
+#' Geometría de panel (`.lam_panel_geo`, lamina_mixtas.R): cabe con rótulos de dos líneas como máximo y filas de 0.26 in (13 opciones con leyenda)
 #' @keywords internal
 .lam_panel_ranking_geo <- function(espec, x, y, w, h, dy) {
   caja <- .lam_ranking_caja_panel(espec, x, y, w, h, dy)
   g <- .lam_ranking_geo_caja(espec$rotulos, caja, caja$filas_leyenda)
   pt <- .lam_ranking_pt_caja(espec$rotulos, g)
-  cabe <- length(espec$rotulos) >= 1L && length(espec$rotulos) <= 12L && g$fl >= 0.3 && g$w_barra >= 1.6 && is.finite(pt)
+  cabe <- length(espec$rotulos) >= 1L && g$fl >= 0.26 && g$w_barra >= 1.6 && is.finite(pt)
   list(tipo = "ranking", geo = g, pt = pt, cabe = cabe)
 }
 
@@ -80,7 +84,11 @@
 #' @keywords internal
 .lam_ranking_pt_caja <- function(rotulos, geo) {
   for (pt in c(12, 11.5, 11, 10.5, 10)) {
-    if (all(vapply(rotulos, function(r) .lam_lineas(r, geo$w_rot, pt) <= 2L && .lam_alto_txt(r, geo$w_rot, pt) <= max(geo$fl, 0.42) + 0.04, TRUE))) return(pt)
+    # En filas de menos de 0.42 in el rótulo no pasa del alto de su fila (con la tolerancia de 0.42 pisaba la vecina).
+    tope <- if (geo$fl >= 0.42) max(geo$fl, 0.42) + 0.04 else geo$fl + 0.04
+    # La medida del ancho es estimada: con 0.1 in de holgura un rótulo al límite ("Conversaciones con familiares" a 11 pt
+    # en 2.28 in) no pasa por una línea y se parte en la lámina.
+    if (all(vapply(rotulos, function(r) .lam_lineas(r, geo$w_rot - 0.1, pt) <= 2L && .lam_alto_txt(r, geo$w_rot - 0.1, pt) <= tope, TRUE))) return(pt)
   }
   NA_real_
 }

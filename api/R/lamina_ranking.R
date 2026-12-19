@@ -31,7 +31,7 @@
   w_rot <- x_barra - 0.25 - x_rot
   y0 <- g_("zona_datos_y0") + 0.38; y1 <- g_("leyenda_y") - 0.18
   fl <- min(0.74, (y1 - y0) / max(1L, k))
-  list(ml = ml, x_badge = ml, w_badge = 0.34, x_rot = x_rot, w_rot = w_rot,
+  list(ml = ml, x_badge = ml, w_badge = min(0.34, round(fl - 0.04, 2)), x_rot = x_rot, w_rot = w_rot,
        x_barra = x_barra, w_barra = fin_barra - x_barra, x_col = fin_barra + 0.12,
        w_col = W - mr - (fin_barra + 0.12), y_cab = g_("zona_datos_y0"), y0 = y0, fl = fl,
        h_barra = min(0.46, fl * 0.62), ley_y = g_("leyenda_y"), panel = NULL)
@@ -47,11 +47,14 @@
   NA_real_
 }
 
-#' ¿La lámina de ranking cabe? Hasta 12 opciones con rótulos de dos líneas como máximo
+#' ¿La lámina de ranking cabe? Filas de al menos 0.3 in (en la lámina entera, unas 15 opciones) con rótulos de dos líneas como máximo
+#'
+#' El tope era 12 opciones fijas y una pregunta de 13 medios caía al gráfico de respaldo en imagen; el alto de fila es la
+#' misma regla que la del panel (`.lam_panel_ranking_geo`).
 #' @keywords internal
 .lam_ranking_cabe <- function(espec, caja = NULL) {
   k <- length(espec$rotulos)
-  k >= 1L && k <= 12L && is.finite(.lam_ranking_pt(espec$rotulos, caja))
+  k >= 1L && .lam_ranking_geo(espec$rotulos, caja)$fl >= 0.3 && is.finite(.lam_ranking_pt(espec$rotulos, caja))
 }
 
 #' Realce de las primeras opciones del ranking (`realce`, `realce_n` de `graficar_ranking`)
@@ -122,7 +125,7 @@
   lleno <- top && re$tipo %in% c("insignias", "coral")
   fondo <- if (dest || (top && identical(re$tipo, "coral"))) .std_color("coral") else if (lleno) azul else .std_color("numero_fondo")
   .lam_caja(lz, geo$x_badge, yc - geo$w_badge / 2, geo$w_badge, geo$w_badge, fondo, nombre = "ranking:puesto", geom = "ellipse")
-  .lam_txt(lz, as.character(espec$puestos[i]), geo$x_badge - 0.1, yc - 0.15, geo$w_badge + 0.2, 0.3, 11,
+  .lam_txt(lz, as.character(espec$puestos[i]), geo$x_badge - 0.1, yc - 0.15, geo$w_badge + 0.2, 0.3, if (geo$w_badge < 0.32) 10 else 11,
            if (dest || lleno) "#FFFFFF" else azul, bold = TRUE, align = "center", nombre = "ranking:puesto_numero")
   negrita <- dest || top
   hl <- .lam_alto_txt(espec$rotulos[i], geo$w_rot, pt, negrita)
@@ -172,12 +175,18 @@
     paso <- if (L > 1L) (xe - xs) / (L - 1) else xe - xs
     eje <- .ranking_rotulo_posicion(seq_len(L))
     if (max(.lam_ancho_tinta(eje, 10)) + 0.12 > paso) eje <- .ranking_rotulo_posicion(seq_len(L), corto = TRUE)
+    # Con muchos lugares en poco ancho ("1.er2.º3.er" se pisaban en el panel de 13): solo el número y, si ni así, los
+    # impares con el último (como el encabezado del tablero).
+    if (max(.lam_ancho_tinta(eje, 10)) + 0.08 > paso) eje <- as.character(seq_len(L))
+    if (max(.lam_ancho_tinta(eje, 10)) + 0.08 > paso) eje[seq_len(L) %% 2L == 0L & seq_len(L) != L] <- ""
     for (p in seq_len(L)) {
       .lam_caja(lz, xp(p) - 0.003, geo$y0 - 0.04, 0.006, k * geo$fl + 0.04, .std_color("filete"), nombre = "ranking:guia")
       .lam_txt(lz, eje[p], xp(p) - 0.55, geo$y_cab, 1.1, 0.28, 10, tenue, align = "center", nombre = "ranking:eje")
     }
     # La cifra va sobre el punto si la fila tiene aire; en filas apretadas, a su derecha (encima pisaría la fila de arriba).
     cifra_arriba <- geo$fl >= 0.62
+    # El punto mide 0.24 in; en filas de menos de 0.36 in baja a dos tercios de la fila para no tocar la vecina.
+    rp <- min(0.12, round(geo$fl / 3, 3))
     for (i in seq_len(k)) {
       yc <- ys[i]
       .lam_ranking_fila(lz, espec, geo, i, yc, pt)
@@ -187,11 +196,11 @@
       col <- if (isTRUE(espec$destacadas[i])) .std_color("coral") else azul
       d <- espec$rango$desde[i] %||% NA_real_; h <- espec$rango$hasta[i] %||% NA_real_
       if (is.finite(d) && is.finite(h)) {
-        x0 <- xp(d) - 0.13; x1 <- xp(h) + 0.13
-        .lam_forma_borde(lz, x0, yc - 0.13, x1 - x0, 0.26, fill = unname(.std_paleta("ranking"))[2], geom = "roundRect",
-                         radio = 0.13, nombre = "ranking:banda")
+        x0 <- xp(d) - rp - 0.01; x1 <- xp(h) + rp + 0.01
+        .lam_forma_borde(lz, x0, yc - rp - 0.01, x1 - x0, 2 * rp + 0.02, fill = unname(.std_paleta("ranking"))[2], geom = "roundRect",
+                         radio = rp + 0.01, nombre = "ranking:banda")
       }
-      .lam_caja(lz, xp(v) - 0.12, yc - 0.12, 0.24, 0.24, col, nombre = "ranking:punto", geom = "ellipse")
+      .lam_caja(lz, xp(v) - rp, yc - rp, 2 * rp, 2 * rp, col, nombre = "ranking:punto", geom = "ellipse")
       if (cifra_arriba) {
         .lam_txt(lz, espec$cifras_promedio[i], xp(v) - 0.4, yc - 0.46, 0.8, 0.3, 12, col, bold = TRUE, align = "center",
                  nombre = "ranking:cifra")
@@ -240,10 +249,13 @@
       }
     }
     # Las cifras de las celdas van a un solo tamaño: el mayor (desde el de las cifras hasta 9 pt) en que todas caben en
-    # una línea con su margen; si ni a 9 pt caben, las celdas van sin cifra.
+    # una línea con su margen y que no es más alto que la celda (con 13 opciones la celda baja a 0.24 in y la cifra a 14 pt
+    # la llenaba entera); si ni a 9 pt caben, las celdas van sin cifra.
     cifs <- espec$cifras[nzchar(espec$cifras)]
     pt_c <- NA_real_
-    for (pc in c(.std_pt("cifra"), 11, 10, 9)) {
+    tope_alto <- max(9, floor(hc * 48 * 2) / 2)
+    tamanos <- c(.std_pt("cifra"), 11, 10, 9)
+    for (pc in tamanos[tamanos <= tope_alto | tamanos == 9]) {
       if (!length(cifs) || max(.lam_ancho_tinta(cifs, pc, TRUE)) + 0.12 <= wc) { pt_c <- pc; break }
     }
     for (i in seq_len(k)) {
@@ -267,9 +279,12 @@
 
   cols <- espec$categorias$color
   # Las cifras que no caben suben 0.28 in sobre su barra: la barra deja ese aire bajo la fila de arriba.
-  hb <- max(0.2, min(geo$h_barra, geo$fl - 0.3))
+  hb <- max(min(0.2, geo$h_barra), min(geo$h_barra, geo$fl - 0.3))   # en filas de menos de 0.32 in la barra no llega a 0.2: deja aire entre filas
   # En un panel de media lámina las barras son cortas y casi todo saldría fuera: sólo van las cifras que caben dentro.
   con_aire <- is.null(geo$panel) && geo$fl - hb >= 0.3 - 1e-9
+  # La cifra del tramo no es más alta que su barra: con muchas opciones la barra adelgaza y la cifra baja con ella (de 14
+  # hasta 9 pt); en la lámina de seis opciones sigue a 14.
+  pt_seg <- max(9, min(.std_pt("cifra"), floor(hb * 60 * 2) / 2))
   for (i in seq_len(k)) {
     yc <- ys[i]
     .lam_ranking_fila(lz, espec, geo, i, yc, pt)
@@ -279,8 +294,8 @@
                       dibujar = as.numeric(espec$anchos[i, ]) >= 0.005, blanca = FALSE, stringsAsFactors = FALSE)
     # Con muchas opciones la fila no deja 0.3 in sobre la barra: una cifra que no cabe en su tramo no sale con guía
     # (pisaría la barra de arriba y a sus vecinas); el tramo queda sin cifra, como en el tablero apretado.
-    if (!con_aire) seg$cifra[geo$w_barra * seg$ancho < .lam_ancho_txt(seg$cifra, .std_pt("cifra"), TRUE) + 0.12] <- ""
-    .lam_barra_apilada(lz, geo$x_barra, yc - hb / 2, geo$w_barra, seg, hb)
+    if (!con_aire) seg$cifra[geo$w_barra * seg$ancho < .lam_ancho_txt(seg$cifra, pt_seg, TRUE) + 0.12] <- ""
+    .lam_barra_apilada(lz, geo$x_barra, yc - hb / 2, geo$w_barra, seg, hb, size = pt_seg)
   }
   .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
   if (is.null(geo$panel)) {

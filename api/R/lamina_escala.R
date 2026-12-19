@@ -48,17 +48,17 @@
 
 .lam_tiene_peq <- function(seg, w) any(seg$dibujar & w * seg$ancho < .lam_ancho_txt(seg$cifra, .std_pt("cifra"), TRUE) + 0.12)
 
-#' Barra apilada al 100 %: cifra dentro si cabe a 14 pt; si no, encima con guía
+#' Barra apilada al 100 %: cifra dentro si cabe a 14 pt (o a `size`); si no, encima con guía
 #' @keywords internal
-.lam_barra_apilada <- function(lz, x, y, w, seg, h) {
+.lam_barra_apilada <- function(lz, x, y, w, seg, h, size = .std_pt("cifra")) {
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue")
   xx <- x; peq <- list(); n <- nrow(seg)
   for (k in seq_len(n)) {
     ws <- if (isTRUE(seg$dibujar[k])) w * seg$ancho[k] else 0
     if (ws > 0.004) .lam_caja(lz, xx, y, ws + (if (k < n) 0.004 else 0), h, seg$color[k], nombre = "segmento")
-    if (ws > 0 && ws >= .lam_ancho_txt(seg$cifra[k], .std_pt("cifra"), TRUE) + 0.12) {
+    if (ws > 0 && ws >= .lam_ancho_txt(seg$cifra[k], size, TRUE) + 0.12) {
       wl <- max(ws, 0.7)
-      .lam_txt(lz, seg$cifra[k], xx + ws / 2 - wl / 2, y + (h - 0.3) / 2, wl, 0.3, .std_pt("cifra"),
+      .lam_txt(lz, seg$cifra[k], xx + ws / 2 - wl / 2, y + (h - 0.3) / 2, wl, 0.3, size,
                .lam_cifra_color_seg(seg, k), bold = TRUE, align = "center", nombre = "cifra")
     } else if (ws > 0 && nzchar(seg$cifra[k])) {   # sin cifra (la fila no tiene aire para sacarla) no hay guía
       peq[[length(peq) + 1L]] <- list(c = xx + ws / 2, v = seg$cifra[k])
