@@ -1,9 +1,9 @@
 # G10 (Gonzalo, 2026-10-13): la dicotómica del recetario (lámina 76, cifras grandes en los polos) como tipo de gráfico
 # elegible. Por dentro es la categórica; la lámina sale con la pieza `.lam_laminas_dicotomia`.
 
-test_that("«Dicotómica» está en el registro, en Categorías y sale nativa", {
+test_that("«Dicotómica» está en el registro, en Barras y sale nativa", {
   expect_identical(.GRAFICADORES_META$p_dicotomica$titulo_humano, "Dicotómica")
-  expect_identical(.GRAFICOS_SALIDA_EDITOR$p_dicotomica[[1]], "categorias")
+  expect_identical(.GRAFICOS_SALIDA_EDITOR$p_dicotomica[[1]], "barras")
   expect_identical(.GRAFICOS_SALIDA_EDITOR$p_dicotomica[[2]], "nativa")
   expect_true(inherits(p_dicotomica("p1"), "ppt_element"))
 })

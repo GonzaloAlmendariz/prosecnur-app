@@ -20,6 +20,7 @@ describe("normalizarInventario", () => {
       base: "docentes",
       publico: "docentes",
       n: 30,
+      tipoDe: {},
       preguntas: { escala: 4, opcion_unica: 1, multiple: 1, orden: 0, numerica: 1, abierta: 1 },
       padron: { declarado: true, valor: 120, origen: "Cálculo de muestra: marco validado (Docentes)", motivo: "" },
     }]);

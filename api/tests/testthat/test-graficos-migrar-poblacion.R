@@ -31,7 +31,8 @@ test_that("los tres tipos de población antigua salen del selector y siguen regi
   sel <- setNames(vapply(reg$slides, function(s) isTRUE(s$en_selector), TRUE), vapply(reg$slides, `[[`, "", "name"))
   expect_false(any(sel[viejos]))
   # Hallazgos y resumen de diferencias se ofrecen desde la revisión del PPT v7.23 (ítem 15): ya tienen su inspector.
-  fuera <- c("p_slide_estandar")   # del catálogo del recetario, no una lámina de informe
+  # Estándar: del catálogo del recetario, no una lámina de informe. Cierre con hallazgos: sale del selector en el catálogo por forma (19-12).
+  fuera <- c("p_slide_estandar", "p_slide_cierre_hallazgos")
   expect_true(all(sel[setdiff(names(sel), c(viejos, fuera))]))
   expect_false(any(sel[fuera]))
   cat <- .graficos_tipos_catalogo()
