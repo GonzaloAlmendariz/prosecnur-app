@@ -261,3 +261,28 @@ test_that("con muchas opciones la fila no saca cifras con guía que pisarían la
   pos <- .ranking_posiciones_de_texto(c(rep("a b c", 30), "c b a"), .rk_cod, .rk_lab)
   expect_gt(fuera(.ranking_resumen(pos, .rk_lab)), 0L)
 })
+
+test_that("en la lámina de dos gráficos cada ranking se dibuja con las piezas de la lámina, no como imagen", {
+  skip_if_not_installed("officer")
+  set.seed(5); N <- 40
+  dat <- data.frame(prio = vapply(seq_len(N), function(i) paste(sample(.rk_cod), collapse = " "), ""),
+                    sexo = rep(c("1", "2"), N / 2), stringsAsFactors = FALSE)
+  plan <- list(a = p_slide_2_graficos(izquierda = p_ranking("prio"), derecha = p_ranking("prio", estilo = "mapa"),
+                                      titulo = "Prioridades"))
+  out <- tempfile(fileext = ".pptx")
+  on.exit(unlink(out), add = TRUE)
+  suppressMessages(suppressWarnings(reporte_ppt_plan(data = dat, instrumento = .rk_inst(), plan = plan, path_ppt = out, mensajes_progreso = FALSE)))
+  x <- xml2::read_xml(unz(out, "ppt/slides/slide1.xml"))
+  nombres <- xml2::xml_attr(xml2::xml_find_all(x, "//p:cNvPr"), "name")
+  expect_length(xml2::xml_find_all(x, "//p:pic"), 0L)
+  expect_identical(sum(nombres == "ranking:puesto"), 6L)
+  rot <- xml2::xml_find_all(x, "//p:sp[p:nvSpPr/p:cNvPr[@name='ranking:rotulo']]")
+  expect_setequal(unique(xml2::xml_text(rot)), .rk_lab)
+  # las dos piezas quedan una a cada lado, sin pisarse
+  xs <- as.numeric(xml2::xml_attr(xml2::xml_find_first(rot, ".//a:off"), "x")) / 914400
+  expect_identical(length(unique(round(xs, 2))), 2L)
+  # la misma opción a la misma altura en los dos paneles, aunque la distribución reserve su leyenda
+  ys <- as.numeric(xml2::xml_attr(xml2::xml_find_first(rot, ".//a:off"), "y"))
+  alturas <- tapply(ys, xml2::xml_text(rot), function(v) diff(range(v)))
+  expect_true(all(alturas == 0))
+})

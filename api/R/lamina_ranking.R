@@ -20,7 +20,8 @@
 #' La columna de rótulos mide lo que el rótulo más largo (a 12 pt) y la barra empieza después; con rótulos cortos la
 #' barra gana ancho y nunca empieza antes de 3.4 in ni después de la de la escala (5.2 in). Termina donde la escala.
 #' @keywords internal
-.lam_ranking_geo <- function(rotulos) {
+.lam_ranking_geo <- function(rotulos, caja = NULL) {
+  if (!is.null(caja)) return(.lam_ranking_geo_caja(rotulos, caja))   # un panel de la lámina de dos gráficos (lamina_ranking_panel.R)
   g_ <- .std_geom; lk <- .std_valor("ppt", "geometria", "likert")
   ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der"); k <- length(rotulos)
   x_rot <- ml + 0.46; fin_barra <- lk$x_barra + lk$ancho_barra
@@ -33,13 +34,13 @@
   list(ml = ml, x_badge = ml, w_badge = 0.34, x_rot = x_rot, w_rot = w_rot,
        x_barra = x_barra, w_barra = fin_barra - x_barra, x_col = fin_barra + 0.12,
        w_col = W - mr - (fin_barra + 0.12), y_cab = g_("zona_datos_y0"), y0 = y0, fl = fl,
-       h_barra = min(0.46, fl * 0.62))
+       h_barra = min(0.46, fl * 0.62), ley_y = g_("leyenda_y"), panel = NULL)
 }
 
 #' Tamaño de los rótulos: 12 pt o, si alguno no cabe en dos líneas en su fila, el mayor hasta 10 pt en que caben; `NA` si no
 #' @keywords internal
-.lam_ranking_pt <- function(rotulos) {
-  geo <- .lam_ranking_geo(rotulos)
+.lam_ranking_pt <- function(rotulos, caja = NULL) {
+  geo <- .lam_ranking_geo(rotulos, caja)
   for (pt in c(12, 11.5, 11, 10.5, 10)) {
     if (all(vapply(rotulos, function(r) .lam_lineas(r, geo$w_rot, pt) <= 2L && .lam_alto_txt(r, geo$w_rot, pt) <= max(geo$fl, 0.42) + 0.04, TRUE))) return(pt)
   }
@@ -48,9 +49,9 @@
 
 #' ¿La lámina de ranking cabe? Hasta 12 opciones con rótulos de dos líneas como máximo
 #' @keywords internal
-.lam_ranking_cabe <- function(espec) {
+.lam_ranking_cabe <- function(espec, caja = NULL) {
   k <- length(espec$rotulos)
-  k >= 1L && k <= 12L && is.finite(.lam_ranking_pt(espec$rotulos))
+  k >= 1L && k <= 12L && is.finite(.lam_ranking_pt(espec$rotulos, caja))
 }
 
 #' Realce de las primeras opciones del ranking (`realce`, `realce_n` de `graficar_ranking`)
@@ -137,13 +138,28 @@
 .lam_laminas_ranking <- function(doc, espec, titulo, ante = NULL, base = NULL, folio = NULL, sub = NULL,
                                  layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
   force(folio)
-  k <- length(espec$rotulos); geo <- .lam_ranking_geo(espec$rotulos)
+  geo <- .lam_ranking_geo(espec$rotulos)
   pt <- .lam_ranking_pt(espec$rotulos); if (!is.finite(pt)) pt <- 10
-  azul <- .std_color("azul"); suave <- .std_color("texto_suave"); tenue <- .std_color("texto_tenue")
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
-  .lam_txt(lz, espec$columna$encabezado, geo$x_col - 0.1, geo$y_cab, geo$w_col + 0.2, 0.3, 10, suave, bold = TRUE,
+  .lam_ranking_dibujo(lz, espec, geo, pt)
+  doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
+  doc <- .lam_pie(doc, base, folio)
+  list(doc = por_lamina(doc), partes = 1L)
+}
+
+#' El ranking dibujado en su geometría (la lámina entera o un panel): encabezado de la columna, filas y leyenda
+#' @return El `y` donde terminó lo dibujado.
+#' @keywords internal
+.lam_ranking_dibujo <- function(lz, espec, geo, pt) {
+  k <- length(espec$rotulos)
+  azul <- .std_color("azul"); suave <- .std_color("texto_suave"); tenue <- .std_color("texto_tenue")
+  # En un panel el encabezado puede ir en dos líneas ("Posición / promedio"): su caja crece hacia arriba.
+  # Su última línea queda a la altura de los rótulos del eje y de las cabeceras.
+  enc <- espec$columna$encabezado
+  h_cab <- if (is.null(geo$panel)) 0.3 else 0.3 + 0.16 * (max(1L, .lam_lineas(enc, geo$w_col + 0.2, 10, TRUE)) - 1L)
+  .lam_txt(lz, enc, geo$x_col - 0.1, geo$y_cab + 0.3 - h_cab, geo$w_col + 0.2, h_cab, 10, suave, bold = TRUE,
            align = "center", nombre = "ranking:columna_encabezado")
   ys <- geo$y0 + (seq_len(k) - 0.5) * geo$fl
   .lam_ranking_realce_dibujo(lz, espec, geo, ys, "fondo")
@@ -184,9 +200,7 @@
       }
     }
     .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
-    doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
-    doc <- .lam_pie(doc, base, folio)
-    return(list(doc = por_lamina(doc), partes = 1L))
+    return(invisible(geo$y0 + k * geo$fl))
   }
 
   if (identical(espec$forma, "primeros")) {
@@ -203,9 +217,7 @@
       }
     }
     .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
-    doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
-    doc <- .lam_pie(doc, base, folio)
-    return(list(doc = por_lamina(doc), partes = 1L))
+    return(invisible(geo$y0 + k * geo$fl))
   }
 
   if (espec$forma %in% c("mapa", "pares")) {
@@ -224,7 +236,7 @@
         .lam_txt(lz, cab[j], xc, geo$y_cab + dw / 2 - 0.14, wc, 0.28, 10, if (dj) "#FFFFFF" else azul, bold = TRUE,
                  align = "center", nombre = "ranking:cabecera")
       } else {
-        .lam_txt(lz, cab[j], xc - 0.05, geo$y_cab, wc + 0.1, 0.28, 10, tenue, align = "center", nombre = "ranking:cabecera")
+        .lam_txt(lz, cab[j], xc - 0.1, geo$y_cab, wc + 0.2, 0.28, 10, tenue, align = "center", nombre = "ranking:cabecera")
       }
     }
     # Las cifras de las celdas van a un solo tamaño: el mayor (desde el de las cifras hasta 9 pt) en que todas caben en
@@ -232,7 +244,7 @@
     cifs <- espec$cifras[nzchar(espec$cifras)]
     pt_c <- NA_real_
     for (pc in c(.std_pt("cifra"), 11, 10, 9)) {
-      if (!length(cifs) || max(.lam_ancho_tinta(cifs, pc, TRUE)) + 0.2 <= wc) { pt_c <- pc; break }
+      if (!length(cifs) || max(.lam_ancho_tinta(cifs, pc, TRUE)) + 0.12 <= wc) { pt_c <- pc; break }
     }
     for (i in seq_len(k)) {
       yc <- ys[i]
@@ -250,15 +262,14 @@
       }
     }
     .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
-    doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
-    doc <- .lam_pie(doc, base, folio)
-    return(list(doc = por_lamina(doc), partes = 1L))
+    return(invisible(geo$y0 + k * geo$fl))
   }
 
   cols <- espec$categorias$color
   # Las cifras que no caben suben 0.28 in sobre su barra: la barra deja ese aire bajo la fila de arriba.
   hb <- max(0.2, min(geo$h_barra, geo$fl - 0.3))
-  con_aire <- geo$fl - hb >= 0.3 - 1e-9
+  # En un panel de media lámina las barras son cortas y casi todo saldría fuera: sólo van las cifras que caben dentro.
+  con_aire <- is.null(geo$panel) && geo$fl - hb >= 0.3 - 1e-9
   for (i in seq_len(k)) {
     yc <- ys[i]
     .lam_ranking_fila(lz, espec, geo, i, yc, pt)
@@ -272,8 +283,11 @@
     .lam_barra_apilada(lz, geo$x_barra, yc - hb / 2, geo$w_barra, seg, hb)
   }
   .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
-  .lam_leyenda(lz, .std_geom("leyenda_y"), espec$categorias$rotulo, cols, geo$x_barra + geo$w_barra / 2)
-  doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
-  doc <- .lam_pie(doc, base, folio)
-  list(doc = por_lamina(doc), partes = 1L)
+  if (is.null(geo$panel)) {
+    .lam_leyenda(lz, geo$ley_y, espec$categorias$rotulo, cols, geo$x_barra + geo$w_barra / 2)
+    return(invisible(geo$ley_y + 0.3))
+  }
+  # En un panel la leyenda va bajo sus barras, partida en filas si no cabe en una (`.lam_leyenda_panel`).
+  invisible(.lam_leyenda_panel(lz, geo$ley_y, espec$categorias$rotulo, cols, centro = geo$x_barra + geo$w_barra / 2,
+                               x0 = geo$panel$x0, x1 = geo$panel$x1))
 }

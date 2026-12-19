@@ -163,6 +163,7 @@
     y_rr <- if (!is.null(pregunta) && nzchar(pregunta)) y + 0.3 + dy + (if (con_pub) 0.26 else 0) + 0.08 else y
     return(.lam_rr_geo(espec, x, y_rr, w, fin - y_rr))
   }
+  if (identical(espec$tipo, "ranking")) return(.lam_panel_ranking_geo(espec, x, y, w, h, dy))   # lamina_ranking_panel.R
   rd <- receta$dicotomia
   wd <- if (isTRUE(rd$ancho_pleno)) w else w - 0.8
   if (identical(espec$tipo, "categorica") && .lam_dicotomia_cabe(espec, wd, con_n = FALSE)) {
@@ -262,6 +263,7 @@
   }
   geo <- .lam_panel_geo(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)
   if (identical(geo$tipo, "resumen")) return(.lam_rr_dibujar(lz, espec, geo))
+  if (identical(geo$tipo, "ranking")) return(.lam_panel_ranking(lz, espec, geo))
   if (identical(geo$tipo, "dicotomia")) {
     d <- .lam_dicotomia_datos(espec)
     if (identical(.lam_estilo_dicotomia(espec), "barra_estandar")) {
@@ -332,6 +334,13 @@
     iconos <- c(iconos, b$iconos); fines[fila] <- p1$y + b$alto
   }
   graficos <- list()
+  nativos <- setdiff(seq_along(P), c(cifras, which(lengths((respaldo %||% list())[seq_along(P)]) > 0L)))
+  especs <- .lam_ranking_parejas(especs, P, nativos, function(k) {
+    p <- P[[k]]
+    if (!is.null(p$receta$lateral)) return(NULL)
+    .lam_panel_geo(especs[[k]], p$x, p$y, p$w, p$h, preguntas[[k]] %||% NULL, (publicos %||% list())[k][[1]] %||% NULL, !compartida[k],
+                   receta = p$receta, estilo = if (is.null(p$receta) || isTRUE(p$receta$conserva_estilo)) estilo)
+  })
   for (k in setdiff(seq_along(P), cifras)) {
     p <- P[[k]]
     if (!is.null((respaldo %||% list())[k][[1]])) {
