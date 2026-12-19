@@ -48,9 +48,22 @@
     motivo <- .preview_motivo_publico(r$motivo_sin_imagen)
     if (is.na(motivo)) motivo <- "raster_fallido"   # hubo raster, pero la miniatura no se pudo escribir
   }
-  out <- c(base, list(estado = estado, cache = r$cache, png = png, imagen = imagen, pptx = r$pptx, motivo_sin_imagen = motivo))
+  out <- c(base, list(estado = estado, cache = r$cache, png = png, imagen = imagen, pptx = r$pptx, motivo_sin_imagen = motivo,
+                      formas = .mini_formas_primera(r$pptx, imagen)))
   if (isTRUE(con_previews)) out$slide_previews <- r$slide_previews
   out
+}
+
+#' Formas de la primera parte de la lámina, para que el visor ponga los marcos de Título y Gráfico donde el PPT los
+#' dibujó también sobre la imagen del lote (sin "Previsualizar"); sin esto el visor caía en una geometría genérica y,
+#' con narrativa, el marco del gráfico dejaba fuera la última fila. Vacío si no hay imagen grande o el PPTX no se lee.
+#' @keywords internal
+.mini_formas_primera <- function(pptx, imagen) {
+  if (is.null(pptx) || is.na(imagen %||% NA_character_) || !file.exists(pptx)) return(list())
+  tryCatch({
+    slides <- .pptx_slide_paths(pptx)
+    if (length(slides)) .preview_formas_lamina(pptx, slides[[1]]) else list()
+  }, error = function(e) list())
 }
 
 #' ¿La lámina ya está entera en la caché (PPTX y, si se pide raster, raster)? No renderiza nada.
@@ -151,6 +164,7 @@
     graficos = .mini_graficos_publico(meta),
     miniatura = miniatura,
     imagen = .mini_imagen_publica(sid, item),
+    formas = item$formas %||% list(),
     motivo_sin_imagen = .preview_motivo_publico(item$motivo_sin_imagen),
     error = item$error %||% NA
   )

@@ -278,6 +278,22 @@ test_that("el resultado por lámina del lote: ok/sin_imagen, sin_datos y error c
   expect_identical(mala$error$code, "E_MINIATURA_TIPO_INVALIDO")
 })
 
+test_that("la lámina del lote trae las formas de su PPTX cuando trae imagen grande, para los marcos del visor", {
+  raiz <- withr::local_tempdir()
+  sin_raster <- .mini_lote_item(.mt_ctx(), raiz, .mt_opts(render = FALSE))
+  expect_identical(sin_raster$formas, list())
+  # con PPTX e imagen, las formas son las de su primera lámina, con el título y el gráfico en su caja
+  formas <- .mini_formas_primera(sin_raster$pptx, imagen = "imagen.png")
+  roles <- vapply(formas, `[[`, "", "rol")
+  expect_true(all(c("titulo", "grafico") %in% roles))
+  expect_identical(.mini_formas_primera(sin_raster$pptx, imagen = NA_character_), list())
+  expect_identical(.mini_formas_primera(file.path(raiz, "no_existe.pptx"), imagen = "imagen.png"), list())
+  if (.mt_raster_disponible()) {
+    ok <- .mini_lote_item(.mt_ctx(), raiz, .mt_opts())
+    expect_true(length(ok$formas) > 0L)
+  }
+})
+
 test_that("I1/M2: un filtro sin casos deja la lámina sin_datos con motivo n0", {
   raiz <- withr::local_tempdir()
   s <- .mt_slide(); s$payload$grafico$args$filtros <- list(region = "oeste")

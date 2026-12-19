@@ -48,6 +48,12 @@ export function zonaDePieza(f: AparienciaFormato, pieza: PiezaDelLienzo): CSSPro
 }
 
 /**
+ * Aire del marco alrededor de la caja real: los textos que el PPT apoya en el borde de su caja (el rótulo "TOP TWO
+ * BOX" arriba del gráfico) quedaban cruzados por la línea del marco.
+ */
+const AIRE_CQW = 0.6;
+
+/**
  * `formas`: las que la vista previa leyó del PPT. Con ellas la pieza se resalta donde el PPT la dibujó (QA del formato,
  * H2: en ACNUR el título y el gráfico no están donde los pone Pulso); sin ellas, donde la pone el formato.
  */
@@ -60,7 +66,8 @@ export function CapaPiezaFormato({ f, formas = null }: { f: AparienciaFormato; f
       <span className="pulso-formato-capa" aria-hidden="true" data-pieza-resaltada={pieza} data-origen="formas">
         {reales.map((c, i) => (
           <span key={`${pieza}-${i}`} className="pulso-formato-capa-zona"
-            style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%` }} />
+            style={{ left: `calc(${c.x * 100}% - ${AIRE_CQW}cqw)`, top: `calc(${c.y * 100}% - ${AIRE_CQW}cqw)`,
+              width: `calc(${c.w * 100}% + ${2 * AIRE_CQW}cqw)`, height: `calc(${c.h * 100}% + ${2 * AIRE_CQW}cqw)` }} />
         ))}
       </span>
     );

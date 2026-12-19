@@ -3,7 +3,7 @@
 // compara con la clave vigente de la lámina (la misma que arma `useMiniaturasLote`). Tests en imagenCacheada.test.ts.
 
 import { useMemo } from "react";
-import type { Slide } from "../../../../api/graficos";
+import type { PreviewForma, Slide } from "../../../../api/graficos";
 import type { EntradaMiniatura } from "./loteMiniaturas";
 import { useMiniaturasLoteStore } from "./miniaturasStore";
 import { claveLocal, useClaveGlobalMiniaturas } from "./useMiniaturasLote";
@@ -54,4 +54,37 @@ export function useDibujoEnCurso(slide: Slide | null, antetituloHeredado: string
   const entrada = useMiniaturasLoteStore((s) => (slide ? s.entradas[slide.id] : undefined));
   const clave = useMemo(() => (slide ? `${global}|${claveLocal(slide, antetituloHeredado)}` : null), [slide, antetituloHeredado, global]);
   return dibujoEnCurso(entrada, clave);
+}
+
+/** Las formas de la imagen cacheada vigente (las que el lote leyó del PPTX), o null si no hay imagen vigente o no vinieron. */
+export function formasVigentes(entrada: EntradaMiniatura | undefined, clave: string | null): readonly PreviewForma[] | null {
+  if (!imagenVigente(entrada, clave)) return null;
+  return entrada?.formas && entrada.formas.length ? entrada.formas : null;
+}
+
+/** Las formas de la imagen cacheada y al día de una lámina, o null. */
+export function useFormasCacheadas(slide: Slide | null, antetituloHeredado: string | null): readonly PreviewForma[] | null {
+  const global = useClaveGlobalMiniaturas();
+  const entrada = useMiniaturasLoteStore((s) => (slide ? s.entradas[slide.id] : undefined));
+  const clave = useMemo(() => (slide ? `${global}|${claveLocal(slide, antetituloHeredado)}` : null), [slide, antetituloHeredado, global]);
+  return formasVigentes(entrada, clave);
+}
+
+/**
+ * Las formas de la imagen que muestra el visor: sobre la imagen de la vista previa, las suyas; sobre la del lote (sólo
+ * su primera parte), las que el lote leyó del PPTX. null si la imagen que se ve no trae formas: el visor usa entonces la
+ * geometría del formato.
+ */
+export function formasDeLaImagen(e: {
+  src: string | null;
+  imagenPreview: string | null;
+  formasPreview: readonly PreviewForma[] | null;
+  imagenLote: string | null;
+  formasLote: readonly PreviewForma[] | null;
+  parte: number;
+}): readonly PreviewForma[] | null {
+  if (!e.src) return null;
+  if (e.imagenPreview && e.src === e.imagenPreview) return e.formasPreview;
+  if (e.imagenLote && e.src === e.imagenLote && e.parte === 1) return e.formasLote;
+  return null;
 }

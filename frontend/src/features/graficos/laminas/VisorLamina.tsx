@@ -46,7 +46,7 @@ import { estadoDeLamina, ETIQUETA_ESTADO, mensajeSinImagen, motivoDeEstado, type
 import type { VistaPreviaLamina } from "./usePreviewLamina";
 import { useLaminasUi, type ZoomVisor } from "./laminasStore";
 import { useMiniaturasLoteStore } from "./miniaturas/miniaturasStore";
-import { srcDelVisor, useDibujoEnCurso, useImagenCacheada } from "./miniaturas/imagenCacheada";
+import { formasDeLaImagen, srcDelVisor, useDibujoEnCurso, useFormasCacheadas, useImagenCacheada } from "./miniaturas/imagenCacheada";
 import { ImagenConFundido } from "./ImagenConFundido";
 import { RanurasSobreLamina } from "./RanurasSobreLamina";
 import { nombreSlot } from "./selectores/etiquetas";
@@ -133,9 +133,6 @@ export function VisorLamina({
   const imagenLote = useMiniaturasLoteStore((s) => s.entradas[lamina.id]?.imagen ?? null);
   const real = actual?.imagen ?? null;
   const formato = useFormatoVigente();
-  // H2: sobre la imagen, los textos, las ranuras y la pieza resaltada caen donde el PPT dibujó cada forma.
-  const formasDeLaParte = formas?.disponible ? formas.porParte[parteActiva] ?? null : null;
-  const ranurasReales = useMemo(() => ranurasSobreFormas(formasDeLaParte, ranuras), [formasDeLaParte, ranuras]);
   // Portada, índice y separadores son láminas de estructura: no llevan título, gráfico y base de la lámina de gráfico.
   const conGraficosNoAplica = composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente === "estructura";
   // En maqueta no se muestra ninguna imagen; en «cómo queda», la del motor o, mientras llega, la del lote. Con un dato
@@ -148,6 +145,15 @@ export function VisorLamina({
   const cacheada = useImagenCacheada(slide, lamina.antetituloHeredado);
   const dibujando = useDibujoEnCurso(slide, lamina.antetituloHeredado);
   const src = srcDelVisor({ srcPreview: presentacion.src, verComoQueda, falta, cacheada });
+  // H2: sobre la imagen, los textos, las ranuras y la pieza resaltada caen donde el PPT dibujó cada forma. Las formas
+  // son las de la imagen que se ve: las de la vista previa sobre su imagen, las del lote sobre la imagen del lote. Sin
+  // las del lote, los marcos caían en la geometría genérica y no calzaban con lo dibujado (sobre todo con narrativa).
+  const formasLote = useFormasCacheadas(slide, lamina.antetituloHeredado);
+  const formasDeLaParte = formasDeLaImagen({
+    src, imagenPreview: real, formasPreview: formas?.disponible ? formas.porParte[parteActiva] ?? null : null,
+    imagenLote: cacheada ?? imagenLote, formasLote, parte: parteActiva,
+  });
+  const ranurasReales = useMemo(() => ranurasSobreFormas(formasDeLaParte, ranuras), [formasDeLaParte, ranuras]);
   const { slidesById } = useGraficosRegistry();
   const camposTexto = useMemo(
     () => camposTextoDe(slide.tipo, slidesById[slide.tipo]?.args, composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente !== "estructura"),
