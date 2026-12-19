@@ -272,7 +272,8 @@
        avisos = avisos)
 }
 
-# Preparación de Cruces para la base activa, la de `analitica_cruces_preview()`.
+# Preparación de Cruces para la base activa, la de `analitica_cruces_preview()`. Otra base, con la
+# configuración por base, se prepara con la suya (dashboard_tablero_cruces_otra_base.R).
 # Con variables de cruce configuradas se usa esa preparación (sus exclusiones
 # quitan filas de toda la base). Si Cruces no tiene variables configuradas, o la
 # base activa no trae ninguna, se prepara con el segmento pedido como única
@@ -280,9 +281,11 @@
 .tablero_fuente_cruces <- function(fuente, segmento) {
   clave <- paste0("cruces::", segmento)
   if (!is.null(fuente$cache[[clave]])) return(fuente$cache[[clave]])
-  .tablero_exigir_cruce_en_la_activa(fuente, segmento)
+  # Otra base que la activa, con configuración por base: Cruces con la configuración de esa base
+  # (dashboard_tablero_cruces_otra_base.R).
+  preparar <- if (.tablero_cruce_en_otra_base(fuente)) .tablero_fuente_cruces_de_otra_base else .tablero_fuente_cruces_preparar
   # Entre pedidos se reusa mientras la base preparada sea la misma (dashboard_tablero_memo_base.R).
-  out <- .tablero_memo_cruces(fuente, segmento, function() .tablero_fuente_cruces_preparar(fuente, segmento))
+  out <- .tablero_memo_cruces(fuente, segmento, function() preparar(fuente, segmento))
   assign(clave, out, envir = fuente$cache)
   out
 }
@@ -334,8 +337,10 @@
 #'
 #' La preparación de Cruces (`.analitica_cruces_preparar`) revisa todas las
 #' bases con la configuración de la activa. Si el estudio tiene la configuración
-#' por base (ADR 0061), un cruce de otra base saldría con etiquetas, exclusiones
-#' y códigos especiales ajenos: no se calcula y se dice por qué.
+#' por base (ADR 0061), otra base se cruza con su propia configuración
+#' (dashboard_tablero_cruces_otra_base.R), salvo una hija de repeats: su grano
+#' necesita el diseño de repeats que solo prepara Cruces de la activa. Esa no se
+#' calcula y se dice por qué.
 #' @keywords internal
 .tablero_exigir_cruce_en_la_activa <- function(fuente, segmento) {
   activa <- fuente$activa %||% NA_character_
@@ -345,7 +350,7 @@
   s <- session_get(fuente$sid)
   rot_activa <- .tablero_rotulo_base(s, .tablero_leer(s), activa)$rotulo
   .tablero_base_error(409,
-    sprintf("Los cruces todavía se calculan solo en la base activa de Analítica (%s), con su configuración. Esta cifra es de la base %s: para cruzarla, activa esa base en Analítica.",
+    sprintf("Los cruces de una base de repeats se calculan solo cuando es la base activa de Analítica (ahora es %s). Esta cifra es de la base %s: para cruzarla, activa esa base en Analítica.",
             rot_activa, fuente$rotulo_base %||% fuente$base),
     base_datos = fuente$base, activa = activa, segmento = segmento, motivo = "cruce_fuera_de_la_activa")
 }
