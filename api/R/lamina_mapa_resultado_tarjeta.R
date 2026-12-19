@@ -18,13 +18,15 @@
 #'   el paquete no trae la cartografía.
 #' @keywords internal
 .lam_mapa_res_como_dist <- function(espec) {
-  carto <- .mapa_distribucion_cartografia("lima_callao")
+  # Con la pregunta de lugar marcada, la espec trae su cartografía (graficos_mapa_resultado_lugar.R).
+  carto <- espec$carto %||% .mapa_distribucion_cartografia("lima_callao")
   if (is.null(carto)) return(NULL)
+  area <- espec$area %||% "lima_callao"
   rk <- espec$ranking
   ub <- as.character(rk$ubigeo %||% rep(NA_character_, nrow(rk)))
   filas <- data.frame(codigo = ub, etiqueta = rk$distrito, n = as.integer(rk$n), clave = ub, stringsAsFactors = FALSE)
   filas <- filas[!is.na(filas$clave), , drop = FALSE]
-  d <- .espec_mapa_distribucion(filas, carto, "lima_callao", medida = "conteo", encuadre = "completo")
+  d <- .espec_mapa_distribucion(filas, carto, area, medida = "conteo", encuadre = "completo")
   if (is.null(d)) return(NULL)
   M <- .MAPA_DIST()
   col_de <- stats::setNames(rk$color, ub)
@@ -34,12 +36,14 @@
   d$otra <- pocos; d$otra_grupos <- if (length(pocos)) list(pocos) else list()
   n_cl <- length(espec$clases$colores %||% (espec$leyenda$colores[-length(espec$leyenda$colores)]))
   d$clases <- list(colores = espec$leyenda$colores[seq_len(n_cl)], rotulos = espec$leyenda$rotulos[seq_len(n_cl)], cortes = NULL)
-  d$leyenda_titulo <- "Porcentaje por distrito"
+  d$leyenda_titulo <- paste0("Porcentaje por ", espec$unidad %||% "distrito")
   # «Menos de 55 %» no se parte en dos líneas: si los bloques no le dan su ancho, «Sin encuestas» baja a una segunda fila.
   d$leyenda_paso_min <- max(c(0, .lam_ancho_tinta(d$clases$rotulos, 7.5))) + 0.2
-  d$leyenda_extras <- data.frame(texto = c("Sin encuestas", if (length(pocos)) sprintf("Con menos de %d casos", espec$min_n %||% 30L)),
-                                 tipo = c("vacio", if (length(pocos)) "otra"), grupo = c(NA_integer_, if (length(pocos)) 1L),
-                                 stringsAsFactors = FALSE)
+  # "Sin encuestas" solo si hay áreas del recorte sin casos: lo que no casa no va aquí, va al pie (nota_fuera).
+  vacias <- is.null(espec$carto) || any(!d$areas$clave %in% c(names(col_de), pocos))
+  d$leyenda_extras <- data.frame(texto = as.character(c(if (vacias) "Sin encuestas", if (length(pocos)) sprintf("Con menos de %d casos", espec$min_n %||% 30L))),
+                                 tipo = as.character(c(if (vacias) "vacio", if (length(pocos)) "otra")),
+                                 grupo = as.integer(c(if (vacias) NA_integer_, if (length(pocos)) 1L)), stringsAsFactors = FALSE)
   d$lista <- data.frame(nombre = rk$distrito, n = as.integer(rk$n), valor = as.character(rk$valor), pct = rep("", nrow(rk)), color = rk$color,
                         cifra = rk$cifra %||% (if (nrow(rk)) paste0(rk$valor, "%") else character(0)), frac = pmin(1, pmax(0, rk$valor / (espec$escala_max %||% 100))),
                         stringsAsFactors = FALSE)
@@ -87,7 +91,7 @@
 .lam_mapa_res_lista <- function(lz, espec, x, y, w, h) {
   M <- .MAPA_DIST(); P <- .LAM_MAPA_PX; li <- espec$lista
   if (!nrow(li)) {
-    .lam_txt(lz, "Ningún distrito llega a los casos mínimos para mostrar su resultado.", x, y, w, 0.5, 9, M$texto, nombre = "mapa:vacio")
+    .lam_txt(lz, "Ninguna área llega a los casos mínimos para mostrar su resultado.", x, y, w, 0.5, 9, M$texto, nombre = "mapa:vacio")
     return(invisible(lz))
   }
   co <- .lam_mapa_res_columnas(li, w, h); hb <- 11 * P
@@ -107,7 +111,8 @@
     .lam_txt(lz, li$cifra[k], x_cifra, yk, wc, 0.24, co$pt, M$texto, bold = TRUE, align = "right", nombre = "mapa:valor")
     .lam_caja(lz, xk, yk + dy_barra, wb, hb, M$pista, nombre = "mapa:barra_fondo")
     .lam_caja(lz, xk, yk + dy_barra, max(1.5 * P, wb * li$frac[k]), hb, li$color[k], nombre = "mapa:barra")
-    .lam_txt(lz, .lam_mapa_res_n_texto(li$n[k]), x_n, yk + dy_barra + hb / 2 - 0.12, wn, 0.24, co$pt_n, M$otros_texto, align = "right", nombre = "mapa:n")
+    .lam_txt(lz, .lam_mapa_res_n_texto(li$n[k]), x_n, yk + dy_barra + hb / 2 - 0.12, wn, 0.24, co$pt_n, M$otros_texto, align = "right", nombre = "mapa:n",
+             una_linea = TRUE)   # "n = 60" en una línea: partido en dos se leía "n =" arriba y la cifra abajo
   }
   invisible(lz)
 }
@@ -154,10 +159,12 @@
   b <- as.character(base %||% "")[1]; if (is.na(b)) b <- ""
   pc <- espec$pocos
   # Hasta diez se nombran con su n; con más, el pie (dos líneas) sólo los cuenta: van rayados en el mapa y en el aviso.
-  pocos <- if (NROW(pc) > 10L) sprintf("Con menos de %d casos, sin porcentaje: %d distritos, rayados en el mapa", espec$min_n %||% 30L, NROW(pc)) else
+  pocos <- if (NROW(pc) > 10L) sprintf("Con menos de %d casos, sin porcentaje: %d %s, rayados en el mapa", espec$min_n %||% 30L, NROW(pc),
+                                       espec$unidad_plural %||% "distritos") else
     if (NROW(pc)) sprintf("Con menos de %d casos, sin porcentaje: %s", espec$min_n %||% 30L, paste(sprintf("%s (n = %d)", pc$distrito, pc$n), collapse = ", "))
   pond <- if (isTRUE(espec$ponderado)) "Porcentajes ponderados; n sin ponderar"
-  partes <- c(if (nzchar(b)) b, pocos, pond)
+  fuera <- sub("\\.$", "", as.character(espec$nota_fuera %||% "")[1])
+  partes <- c(if (nzchar(b)) b, pocos, if (nzchar(fuera)) fuera, pond)
   if (!length(partes)) return(NULL)
   .lam_con_punto(do.call(.lam_unir_base, as.list(partes)))
 }

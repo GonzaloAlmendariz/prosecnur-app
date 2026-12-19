@@ -2237,6 +2237,7 @@
 
   if (n_apertura_pulso > 0L) slides <- .graficos_plan_pulso_cierre(.graficos_plan_pulso_indice(slides, n_apertura_pulso))
   slides <- .graficos_aplicar_grafico_por_pregunta(slides, .graficos_grafico_por_pregunta(cfg))   # pestaña Plantillas
+  slides <- .graficos_plan_mapa_lugares(slides, tryCatch(estudio_inst_sources(sid), error = function(e) list()))   # lugares: mapa
 
   delivery <- .graficos_delivery_options(
     cfg,

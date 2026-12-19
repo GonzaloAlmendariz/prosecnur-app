@@ -53,12 +53,16 @@
 #' @param espec La espec del mapa (`.espec_mapa_distribucion`). @param filas Las respuestas casadas con la cartografía.
 #' @param zonas Salida de `.mapa_dist_zonas_normalizar`.
 #' @keywords internal
-.mapa_dist_zonas_aplicar <- function(espec, filas, carto, area, zonas) {
+.mapa_dist_zonas_aplicar <- function(espec, filas, carto, area, zonas, dec = NULL) {
+  # `dec`: las zonas que declara la lista del formulario, ya casadas por ubigeo (`.mapa_zonas_del_lugar`).
+  if (!is.null(dec)) zonas <- attr(dec, "zonas", exact = TRUE)
   if (is.null(espec) || !length(zonas)) return(espec)
   M <- .MAPA_DIST()
-  dec <- data.frame(codigo = NA_character_, etiqueta = unlist(zonas, use.names = FALSE),
-                    zona = rep(seq_along(zonas), lengths(zonas)), stringsAsFactors = FALSE)
-  dec <- .mapa_distribucion_casar(dec, carto, area)
+  if (is.null(dec)) {
+    dec <- data.frame(codigo = NA_character_, etiqueta = unlist(zonas, use.names = FALSE),
+                      zona = rep(seq_along(zonas), lengths(zonas)), stringsAsFactors = FALSE)
+    dec <- .mapa_distribucion_casar(dec, carto, area)
+  }
   if (anyNA(dec$clave)) {
     stop("mapa_distribucion: los distritos de `zonas` ", paste0("\"", dec$etiqueta[is.na(dec$clave)], "\"", collapse = ", "),
          " no están en la cartografía.", call. = FALSE)
