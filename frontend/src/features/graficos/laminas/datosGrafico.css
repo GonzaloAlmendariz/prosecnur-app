@@ -331,9 +331,7 @@
   box-shadow: inset 0 -1px 0 var(--pulso-border);
 }
 /* W2-B: el índice es el segmentado del kit (RadioSegmentado `is-ancho`, radioSegmentado.css) dentro de este marco pegado. */
-.pulso-f6-datos:not(:has(> [data-seccion-tarjeta="datos"] > .pulso-f6-grupo-cuerpo > *)) [data-ir="datos"],
-.pulso-f6-datos:not(:has(> [data-seccion-tarjeta="calculo"] > .pulso-f6-grupo-cuerpo > *)) [data-ir="calculo"],
-.pulso-f6-datos:not(:has(> [data-seccion-tarjeta="aspecto"] > .pulso-f6-grupo-cuerpo > *)) [data-ir="aspecto"] {
+.pulso-f6-datos:not(:has(> [data-seccion-tarjeta="datos"] > .pulso-f6-grupo-cuerpo > *)) [data-ir="datos"] {
   display: none;
 }
 

@@ -259,11 +259,21 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
   const elegirRanura = useCallback((k: number | null) => {
     if (!lamina) return;
     let search = conNivel(location.search, "foco", focoDeId(lamina.id, k));
+    // GI4: seleccionar un gráfico abre su panel; soltarlo (clic en el fondo o Escape) vuelve al de la lámina.
+    setSeccion(k !== null ? "graficos" : "contenido");
     if (k !== null) {
-      setSeccion("graficos");
       setLateralPreferido("inspector");
       search = searchConLateral(search, "inspector");
     }
+    navigate({ pathname: location.pathname, search }, { replace: true });
+  }, [lamina, location.pathname, location.search, navigate, setSeccion, setLateralPreferido, searchConLateral]);
+
+  // GI4: un clic en el fondo de la lámina abre su panel (en una sola navegación: foco sin ranura e inspector abierto).
+  const elegirFondo = useCallback(() => {
+    if (!lamina) return;
+    setSeccion("contenido");
+    setLateralPreferido("inspector");
+    const search = searchConLateral(conNivel(location.search, "foco", focoDeId(lamina.id, null)), "inspector");
     navigate({ pathname: location.pathname, search }, { replace: true });
   }, [lamina, location.pathname, location.search, navigate, setSeccion, setLateralPreferido, searchConLateral]);
 
@@ -449,6 +459,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
         ranuraActiva={ranura}
         nombreRanura={nombreRanura}
         onRanura={elegirRanura}
+        onFondo={elegirFondo}
         onCambiarGrafico={abrirSelectorGrafico}
         onInsertarLamina={() => abrirSelectorLamina("insertar")}
         formas={vista.formas}

@@ -82,7 +82,7 @@ describe("PreguntaClave", () => {
   it("un gráfico que no entra al resumen: no ofrece el interruptor y dice por qué", () => {
     act(() => root.render(<PreguntaClave slideId="s1" graficador="p_barras_agrupadas" args={{ var: "P1", cruces: ["sexo"] }} />));
     expect(interruptores()).toHaveLength(0);
-    expect(host.textContent).toContain('Esta pregunta no entra al resumen ejecutivo: solo cuentan los gráficos sin "Dividir por".');
+    expect(host.textContent).toContain('Esta pregunta no entra al resumen ejecutivo: solo cuentan los gráficos sin "Partir por una variable".');
     act(() => root.render(<PreguntaClave slideId="s2" graficador="p_barras_agrupadas" args={{ var: "P1" }} />));
     expect(host.textContent).toContain("solo cuentan las láminas de un gráfico.");
   });

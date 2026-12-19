@@ -43,7 +43,7 @@ export function CriterioPropuesta() {
       ) : (
         <span className="pulso-f6-propuesta-criterio">Las preguntas clave marcadas son la base de la propuesta.</span>
       )}
-      <span className="pulso-f6-dato-ayuda">Se marcan en la tarjeta de cada gráfico, en Datos.</span>
+      <span className="pulso-f6-dato-ayuda">Se marcan en el panel de cada gráfico: en Datos, o en la columna "Clave" de la batería.</span>
     </div>
   );
 }

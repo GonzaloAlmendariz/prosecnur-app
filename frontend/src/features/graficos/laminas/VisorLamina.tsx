@@ -1,4 +1,4 @@
-// Centro de la pestaña Láminas: la lámina real que va a salir (F6.1; dirección F6 §4.1 «Visor», §4.8 estados).
+// Centro de la pestaña Láminas: la lámina real que va a salir (F6.1; dirección F6 §4.1 "Visor", §4.8 estados).
 // La imagen la rasteriza el motor del export (`preview-slide`, vía el coordinador). Ranuras seleccionables sobre la
 // imagen, zoom y tira de miniaturas (parte 2); guías por capas encima de la hoja (plan F6 §8, `guias/`).
 //
@@ -67,7 +67,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 type Props = {
   slide: Slide;
   lamina: LaminaEnEstructura;
-  /** «Previsualizar» activo: el dibujo del motor en vez de la maqueta. */
+  /** "Previsualizar" activo: el dibujo del motor en vez de la maqueta. */
   verComoQueda: boolean;
   onAlternarComoQueda: () => void;
   /** Clic en el antetítulo, el título o la base: abre ese campo en los ajustes. */
@@ -93,9 +93,11 @@ type Props = {
   ranuraActiva: number | null;
   nombreRanura: (k: number) => string;
   onRanura: (k: number | null) => void;
-  /** Doble clic en una ranura: abre «¿Qué gráfico?» para ella. */
+  /** GI4: un clic en el fondo de la lámina (fuera de un gráfico o un texto) abre el panel de la lámina. */
+  onFondo?: () => void;
+  /** Doble clic en una ranura: abre "¿Qué gráfico?" para ella. */
   onCambiarGrafico: (k: number) => void;
-  /** «+ Lámina»: abre «¿Qué lámina?» para insertar una nueva después de esta. */
+  /** "+ Lámina": abre "¿Qué lámina?" para insertar una nueva después de esta. */
   onInsertarLamina: () => void;
   /** Formas y ranuras del estándar de la vista previa (K11, `normalizePreviewFormas`); sin ellas las guías lo dicen. */
   formas?: PreviewFormas | null;
@@ -111,7 +113,7 @@ const ZOOMS: { valor: ZoomVisor; label: string; factor: number }[] = [
 export function VisorLamina({
   slide, verComoQueda, onAlternarComoQueda, onTexto, onInsertarLamina,
   lamina, total, vista, prepOk, parte, onParte, onIr, motorNativoApagado, onAbrirAjustes, ajustesAbiertos, onVerAvisos, ajustesRef, estructuraAbierta, onAlternarEstructura, tira,
-  ranuras, ranuraActiva, nombreRanura, onRanura, onCambiarGrafico, formas = null,
+  ranuras, ranuraActiva, nombreRanura, onRanura, onFondo, onCambiarGrafico, formas = null,
 }: Props) {
   const descarga = useGeneracion({ titulo: "Lámina en PowerPoint", modulo: "Procesamiento", formato: "pptx", articulo: "la" });
   const descargando = descarga.estado.fase === "en_curso";
@@ -138,10 +140,10 @@ export function VisorLamina({
   const ranurasReales = useMemo(() => ranurasSobreFormas(formasDeLaParte, ranuras), [formasDeLaParte, ranuras]);
   // Portada, índice y separadores son láminas de estructura: no llevan título, gráfico y base de la lámina de gráfico.
   const conGraficosNoAplica = composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente === "estructura";
-  // En maqueta no se muestra ninguna imagen; en «cómo queda», la del motor o, mientras llega, la del lote. Con un dato
+  // En maqueta no se muestra ninguna imagen; en "cómo queda", la del motor o, mientras llega, la del lote. Con un dato
   // obligatorio pendiente (Q4-4) no hay dibujo que mostrar: la maqueta dice qué falta.
   const falta = faltaEnLamina(slide);
-  // Hallazgo 7: mientras llega la imagen nueva, la anterior se queda nítida y la barra dice «Actualizando» (presentacionPreview.ts).
+  // Hallazgo 7: mientras llega la imagen nueva, la anterior se queda nítida y la barra dice "Actualizando" (presentacionPreview.ts).
   const presentacion = presentacionPreview({ verComoQueda, falta, fase: vista.fase, imagenMotor: real, imagenLote, error: vista.error });
   // Segunda pasada, hallazgo 4: sin "Previsualizar", la lámina abre en el dibujo que el lote ya tiene al día; la maqueta
   // queda de respaldo mientras no lo hay (o tras una edición, hasta que el lote lo rehace).
@@ -177,7 +179,7 @@ export function VisorLamina({
     // Mientras el motor dibuja la vista previa pedida (U6), la vista no está lista: el QA espera la imagen, no la maqueta.
     <section className="pulso-f6-visor" aria-label="Visor de la lámina" data-audit-ready={cargando && prepOk && verComoQueda ? "false" : "true"}>
       <header ref={barraRef} className="pulso-f6-visor-barra" data-compacta={compacta}>
-        {/* Acabado W2-A: secundarios con un solo lenguaje de pulsado (aria-pressed); «+ Lámina» es EL primario; ‹ ›,
+        {/* Acabado W2-A: secundarios con un solo lenguaje de pulsado (aria-pressed); "+ Lámina" es EL primario; ‹ ›,
             descarga y miniaturas son íconos quietos. */}
         <BotonConTecla accion="estructura" ayuda={`${estructuraAbierta ? "Ocultar" : "Mostrar"} la estructura`}>
           <PulsoButton
@@ -224,7 +226,7 @@ export function VisorLamina({
             {vista.progreso?.mensaje ? <span className="pulso-sr-only">: {vista.progreso.mensaje}</span> : null}
           </span>
         )}
-        {/* R7-2: «Actualizando» va en la barra, junto a «Lámina N de M», como «Generando»; sobre la hoja tapaba la base. */}
+        {/* R7-2: "Actualizando" va en la barra, junto a "Lámina N de M", como "Generando"; sobre la hoja tapaba la base. */}
         {presentacion.actualizando && (
           <span className="pulso-f6-chip-estado is-neutro pulso-f6-barra-actualizando" role="status">
             <Loader2 size={13} className="pulso-spin" aria-hidden="true" />
@@ -282,7 +284,7 @@ export function VisorLamina({
           onClick={onAlternarComoQueda}
         >
           {verComoQueda && cargando ? <Loader2 className="pulso-spin" aria-hidden="true" /> : <Eye aria-hidden="true" />}
-          {/* «Previsualizar» (Gonzalo, 2026-10-14): el dibujo real del PowerPoint vive aquí; el Informe muestra maquetas. */}
+          {/* "Previsualizar" (Gonzalo, 2026-10-14): el dibujo real del PowerPoint vive aquí; el Informe muestra maquetas. */}
           <span className="pulso-f6-rotulo-ajustable">Previsualizar</span>
         </PulsoButton>
         {/* Las guías miden el dibujo del motor: sólo existen al previsualizar, no sobre la maqueta. */}
@@ -342,7 +344,10 @@ export function VisorLamina({
         {...{ [ATRIBUTO_LIENZO]: lamina.posicion }}
         aria-label={`Lámina ${lamina.posicion}: ${lamina.titulo}. Flechas izquierda y derecha cambian de lámina${nPartes > 1 ? "; arriba y abajo, de parte" : ""}.`}
       >
-        <figure ref={hojaRef} className="pulso-f6-hoja" aria-busy={presentacion.actualizando || undefined} data-hoja={src ? "imagen" : "maqueta"}>
+        {/* GI4: el clic que cae en el fondo de la hoja (no en un gráfico, un texto ni un control) selecciona la lámina. El
+            teclado llega a lo mismo con Escape o con "Lámina" en la cabecera del panel del gráfico. */}
+        <figure ref={hojaRef} className="pulso-f6-hoja" data-clic-delegado="el fondo de la hoja selecciona la lámina; con teclado, Escape o el botón Lámina del panel" aria-busy={presentacion.actualizando || undefined} data-hoja={src ? "imagen" : "maqueta"}
+          onClick={onFondo ? (e) => { if (!(e.target as HTMLElement).closest("button, a, input, textarea, select, [role=button], [contenteditable=true]")) onFondo(); } : undefined}>
           {src ? (
             // Al repintar la misma lámina, la imagen nueva entra con fundido sobre la anterior (ImagenConFundido).
             <ImagenConFundido

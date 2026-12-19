@@ -12,11 +12,11 @@ export type SeccionInspector = "contenido" | "composicion" | "graficos" | "estad
 
 export type ResumenLamina = { estado: EstadoSalida | null; partes: number; avisos: number; avisosTexto?: string[] };
 
-/** «ajustar» encaja la lámina entera en el lienzo; los demás la agrandan sobre ese ajuste y el lienzo se desplaza. */
+/** "ajustar" encaja la lámina entera en el lienzo; los demás la agrandan sobre ese ajuste y el lienzo se desplaza. */
 export type ZoomVisor = "ajustar" | "125" | "150";
 
 type LaminasUiStore = {
-  /** Parte «(cont.)» activa, 1-based; vuelve a 1 al cambiar de lámina. */
+  /** Parte "(cont.)" activa, 1-based; vuelve a 1 al cambiar de lámina. */
   parte: number;
   seccionInspector: SeccionInspector;
   consulta: string;
@@ -39,14 +39,14 @@ type LaminasUiStore = {
   registrarMiniatura: (slideId: string, png: string) => void;
   setParte: (parte: number) => void;
   setSeccionInspector: (s: SeccionInspector) => void;
-  /** El visor muestra la maqueta (editar es inmediato) o «cómo queda» (el dibujo del motor). */
+  /** El visor muestra la maqueta (editar es inmediato) o "cómo queda" (el dibujo del motor). */
   verComoQueda: boolean;
   alternarComoQueda: () => void;
   setConsulta: (q: string) => void;
   alternarNodo: (id: string) => void;
   fijarCerrados: (ids: string[]) => void;
   registrarResumen: (slideId: string, r: ResumenLamina) => void;
-  /** R9-2: el motivo de la última vista previa que falló, por lámina. Con él, el inspector no promete «N de M en la lámina». */
+  /** R9-2: el motivo de la última vista previa que falló, por lámina. Con él, el inspector no promete "N de M en la lámina". */
   erroresPreview: Record<string, string>;
   registrarErrorPreview: (slideId: string, motivo: string | null) => void;
   /** H4: qué secciones de la tarjeta del gráfico están abiertas; se recuerda mientras la app está abierta. */
@@ -55,11 +55,15 @@ type LaminasUiStore = {
   abrirSeccionTarjeta: (s: SeccionTarjeta) => void;
   /** H4: la última sección que se abrió o a la que se saltó; al volver a la tarjeta (de Identidad, de otra lámina), se va a ella. */
   seccionReciente: SeccionTarjeta | null;
-  /** H4: lo mismo en la pestaña «Lámina» (Composición, Textos y, en las de resumen, sus ajustes y capítulos). */
+  /** H4: lo mismo en la pestaña "Lámina" (Composición, Textos y, en las de resumen, sus ajustes y capítulos). */
   seccionesLamina: SeccionesLaminaAbiertas;
   alternarSeccionLamina: (s: SeccionLamina) => void;
   abrirSeccionLamina: (s: SeccionLamina) => void;
   seccionRecienteLamina: SeccionLamina | null;
+  /** GI4: "Más ajustes" del Detalle de la forma (lo poco usado), plegado por defecto; se recuerda mientras la app está abierta. */
+  masAjustesAbierto: boolean;
+  alternarMasAjustes: () => void;
+  abrirMasAjustes: () => void;
   /** H4: los avisos de la lámina, plegados en un chip bajo la cabecera del inspector. */
   avisosAbiertos: boolean;
   alternarAvisos: () => void;
@@ -110,6 +114,9 @@ export const useLaminasUi = create<LaminasUiStore>((set) => ({
   }),
   abrirSeccionLamina: (k) => set((s) => ({ seccionesLamina: conSeccionLamina(s.seccionesLamina, k, true), seccionRecienteLamina: k })),
   seccionRecienteLamina: null,
+  masAjustesAbierto: false,
+  alternarMasAjustes: () => set((s) => ({ masAjustesAbierto: !s.masAjustesAbierto })),
+  abrirMasAjustes: () => set({ masAjustesAbierto: true }),
   avisosAbiertos: false,
   alternarAvisos: () => set((s) => ({ avisosAbiertos: !s.avisosAbiertos })),
   erroresPreview: {},

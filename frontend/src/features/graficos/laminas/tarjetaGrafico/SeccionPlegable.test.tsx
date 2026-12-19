@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// H4 y ADR 0135 §8 (Datos, Cálculo y Aspecto): la cabecera de cada sección es un botón con aria-expanded; cerrada, el cuerpo sigue montado con
+// H4 y GI4 (Datos, Forma y Detalle de la forma; plegables sólo si el store lo dice): la cabecera de cada sección es un botón con aria-expanded; cerrada, el cuerpo sigue montado con
 // hidden="until-found" (los mandos no pierden su estado y buscar en la página la abre). El índice abre y salta.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -12,7 +12,7 @@ let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  useLaminasUi.setState({ seccionesTarjeta: {}, seccionReciente: null, avisosAbiertos: false });
+  useLaminasUi.setState({ seccionesTarjeta: { forma: false, detalle: false }, seccionReciente: null, avisosAbiertos: false });
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -25,7 +25,7 @@ afterEach(() => {
 describe("SeccionPlegable", () => {
   test("ítem 12: plegada, la cabecera dice lo propio de adentro; abierta, lo calla", () => {
     const resumen = { texto: "2 propios", detalle: "Sólo de este gráfico: Orden, Máximo de categorías." };
-    act(() => root.render(<SeccionPlegable seccion="aspecto" resumen={resumen}><input aria-label="Orden" /></SeccionPlegable>));
+    act(() => root.render(<SeccionPlegable seccion="detalle" resumen={resumen}><input aria-label="Orden" /></SeccionPlegable>));
     const boton = host.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
     const chip = () => boton.querySelector<HTMLElement>(".pulso-f6-grupo-resumen");
     expect(boton.getAttribute("aria-expanded")).toBe("false");
@@ -34,11 +34,11 @@ describe("SeccionPlegable", () => {
     act(() => boton.click());
     expect(chip()).toBeNull();
   });
-  test("Cálculo arranca cerrada, se abre con su botón y se recuerda en el store", () => {
-    act(() => root.render(<SeccionPlegable seccion="calculo"><input aria-label="Decimales" /></SeccionPlegable>));
+  test("Forma cerrada se abre con su botón y se recuerda en el store", () => {
+    act(() => root.render(<SeccionPlegable seccion="forma"><input aria-label="Decimales" /></SeccionPlegable>));
     const boton = host.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
     const cuerpo = host.querySelector<HTMLElement>(".pulso-f6-grupo-cuerpo")!;
-    expect(boton.textContent).toContain("Cálculo");
+    expect(boton.textContent).toContain("Forma");
     expect(boton.getAttribute("aria-expanded")).toBe("false");
     expect(boton.getAttribute("aria-controls")).toBe(cuerpo.id);
     expect(cuerpo.getAttribute("hidden")).toBe("until-found");
@@ -46,15 +46,15 @@ describe("SeccionPlegable", () => {
     act(() => boton.click());
     expect(boton.getAttribute("aria-expanded")).toBe("true");
     expect(cuerpo.hasAttribute("hidden")).toBe(false);
-    expect(useLaminasUi.getState().seccionesTarjeta.calculo).toBe(true);
-    expect(useLaminasUi.getState().seccionReciente).toBe("calculo");
+    expect(useLaminasUi.getState().seccionesTarjeta.forma).toBe(true);
+    expect(useLaminasUi.getState().seccionReciente).toBe("forma");
   });
 
   test("buscar en la página un mando escondido abre su sección (beforematch)", () => {
-    act(() => root.render(<SeccionPlegable seccion="aspecto"><span>Tabla de datos en el Word</span></SeccionPlegable>));
+    act(() => root.render(<SeccionPlegable seccion="detalle"><span>Tabla de datos en el Word</span></SeccionPlegable>));
     const cuerpo = host.querySelector<HTMLElement>(".pulso-f6-grupo-cuerpo")!;
     act(() => { cuerpo.dispatchEvent(new Event("beforematch")); });
-    expect(useLaminasUi.getState().seccionesTarjeta.aspecto).toBe(true);
+    expect(useLaminasUi.getState().seccionesTarjeta.detalle).toBe(true);
     expect(cuerpo.hasAttribute("hidden")).toBe(false);
   });
 

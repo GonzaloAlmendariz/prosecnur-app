@@ -225,7 +225,7 @@ describe("PropuestaResumen", () => {
     expect(enlace?.textContent).toBe("Marcar las preguntas clave para que la propuesta se base en ellas");
     expect(enlace?.getAttribute("href")).toContain("foco=g1%3Ag1");
     expect(enlace?.getAttribute("href")).toContain("panel=inspector");
-    expect(aviso?.textContent).toContain("Se marcan en la tarjeta de cada gráfico, en Datos.");
+    expect(aviso?.textContent).toContain('Se marcan en el panel de cada gráfico: en Datos, o en la columna "Clave" de la batería.');
   });
 
   it("H14: marcar o quitar una pregunta clave deja la propuesta como desactualizada, con su motivo", async () => {

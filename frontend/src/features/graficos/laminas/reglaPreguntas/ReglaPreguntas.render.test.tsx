@@ -190,7 +190,7 @@ describe("ReglaPreguntas", () => {
     expect(html).toContain("pulso-f6-regla-zona is-esperando");
   });
 
-  it("R8-7: «Dos grupos de una base» sin la variable que divide dice eso, con el camino a «Dividir por»", () => {
+  it("R8-7: «Dos grupos de una base» sin la variable que divide dice eso, con el camino a «Partir por una variable»", () => {
     estado.actual = { conteo: null, cargando: false, codigo: "E_REGLA_PREGUNTAS_INVALIDA", error: "El contraste compara dos públicos: elige cuáles." };
     const regla = { tipo: "mayor_diferencia", n: 2 };
     const html = renderToStaticMarkup(
@@ -198,7 +198,7 @@ describe("ReglaPreguntas", () => {
         args={{ estilo: "resumen", regla, cruce: "", grupos: [], vars: [] }} valor={regla} scope="active" onCambio={() => undefined} />,
     );
     expect(html).toContain("Falta la pregunta que divide a los grupos.");
-    expect(html).toContain("Ir a &quot;Dividir por&quot;");
+    expect(html).toContain("Ir a &quot;Partir por una variable&quot;");
     expect(html).not.toContain("compara dos públicos");
   });
 

@@ -119,10 +119,8 @@ export function PaletaDelGrafico({ valor }: Props) {
                 onElegir={(clave) => { setVista(null); elegir(h, clave); }} />
             ) : null}
             {/* Estado (a qué más alcanza la paleta) con su acción, no ayuda: sigue visible (ADR 0135 §8). */}
-            <p className="pulso-f6-dato-ayuda" role="note">
-              {fraseOtrasPreguntas(otras)}{" "}
-              <button type="button" className="pulso-pg-enlace" onClick={irAIdentidad}>Editar colores</button>
-            </p>
+            <p className="pulso-f6-dato-ayuda" role="note">{fraseOtrasPreguntas(otras)}</p>
+            <PulsoButton variant="secondary" size="sm" className="pulso-pg-editar" onClick={irAIdentidad}>Editar colores</PulsoButton>
           </div>
         );
       })}

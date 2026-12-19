@@ -123,7 +123,7 @@ export function DiferenciasInspectorVista(props: VistaProps) {
       data-qa-geometry-contract="intrinsic"
     >
       <div className="pulso-f6-dato" data-qa-geometry-member="">
-        <span className="pulso-f6-dato-rotulo" id={`${id}-rotulo`}>Marcar en este gráfico</span>
+        <span className="pulso-f6-dato-rotulo" id={`${id}-rotulo`}>Marcas de diferencias</span>
         <Switch checked={encendido} ariaLabel="Marcar diferencias entre grupos en este gráfico" onToggle={() => onAlternar(!encendido)} />
       </div>
       <div className="pulso-sig-cuerpo" data-qa-geometry-member="" aria-live="polite" aria-busy={estado === "calculando"}>
@@ -131,7 +131,7 @@ export function DiferenciasInspectorVista(props: VistaProps) {
       </div>
       <div className="pulso-sig-regla-linea" data-qa-geometry-member="">
         <span>{regla ? `Regla del informe: ${resumenRegla(regla)}.` : "Una sola regla para láminas, Word y tablas de cruces."}</span>
-        <PulsoButton variant="link" size="sm" data-pulso-abre-panel={PANEL_DIFERENCIAS_REGLA.id} onClick={onAbrirRegla}>
+        <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DIFERENCIAS_REGLA.id} onClick={onAbrirRegla}>
           Regla del estudio
         </PulsoButton>
       </div>

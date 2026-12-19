@@ -116,8 +116,8 @@ export function EnElWord({ slideId, slot, valor, argsDelRegistro }: Props) {
       {barraWord && estadoPpt && (
         <BarraExtraControl
           qa="barra-extra-word"
-          rotulo="Barra extra en el Word"
-          ariaLabel="Barra extra en el Word"
+          rotulo="Columna de Top Two Box en el Word"
+          ariaLabel="Columna de Top Two Box o de media en el Word"
           ayuda={NOTA_WORD_IGUAL}
           valor={barraWord.valor}
           onChange={(v) => set(patchBarraExtraWord(valor.graficador, args, presets, v))}

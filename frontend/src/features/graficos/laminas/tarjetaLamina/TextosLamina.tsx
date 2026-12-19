@@ -1,4 +1,4 @@
-// Pestaña «Lámina» del inspector, sección Textos (G14): los textos de la lámina en el orden en que salen, el antetítulo
+// Pestaña "Lámina" del inspector, sección Textos (G14): los textos de la lámina en el orden en que salen, el antetítulo
 // y el contenido especial que no son ajustes (filas de la ficha técnica, actores, íconos subidos, capítulos del índice).
 // Los ajustes de las láminas de resumen van en sus propias secciones (PestanaLamina).
 
@@ -22,16 +22,23 @@ import type { LaminaEnEstructura } from "../modeloEstructura";
 const ORDEN_TEXTOS = ["titulo", "subtitulo", "texto", "fecha", "subtexto", "base", "nota", "pie"];
 const ordenTexto = (n: string) => { const i = ORDEN_TEXTOS.indexOf(n); return i < 0 ? ORDEN_TEXTOS.length : i; };
 
-/** Rótulos y ayudas de los textos de la lámina, en el idioma del usuario (el registro trae «slide» y «disclaimer»). */
+/** Rótulos y ayudas de los textos de la lámina, en el idioma del usuario (el registro trae "slide" y "disclaimer"). */
 const TEXTOS_CAMPO: Record<string, { label: string; descripcion: string }> = {
   titulo: { label: "Título", descripcion: "Va arriba de la lámina." },
   subtitulo: { label: "Subtítulo", descripcion: "Línea bajo el título." },
   base: { label: "Base", descripcion: "Vacía, sale la base automática." },
   pie: { label: "Nota al pie", descripcion: "Fuente u otra aclaración al pie de la lámina." },
-  // H6 (2026-11-05): el registro lo llama «Etiqueta corta», como el nombre corto de una pregunta. Es el texto pequeño
-  // sobre el bloque de la lámina (hallazgos, resumen): un antetítulo del bloque, no del título.
-  etiqueta: { label: "Antetítulo del bloque", descripcion: "Texto pequeño sobre el bloque de la lámina." },
+  // H6 (2026-11-05): el registro lo llama "Etiqueta corta", como el nombre corto de una pregunta. Es el texto pequeño
+  // sobre el bloque de la lámina (hallazgos, resumen). G6 (19-12): un solo antetítulo por lámina; éste es el rótulo del
+  // bloque.
+  etiqueta: { label: "Rótulo del bloque", descripcion: "Texto pequeño sobre el bloque de la lámina." },
 };
+
+/** G6 (19-12): el texto de la lámina se llama "Texto", sin rol ("Texto narrativo", "Texto explicativo"). */
+const rotuloTexto = (c: { name: string; label: string }) => (c.name === "texto" && /^Texto\b/i.test(c.label) ? { label: "Texto" } : null);
+
+/** GI4: la base va en su propio grupo del panel; los demás textos, en Textos. */
+const CAMPOS_BASE = new Set(["base"]);
 
 // El objetivo dice su rótulo junto a la diana, no arriba de la lámina (`.lam_laminas_objetivo`, lamina_identidad.R).
 const TEXTOS_OBJETIVO: Record<string, { label: string; descripcion: string }> = {
@@ -57,10 +64,14 @@ export function useContenidoLamina(tipo: SlideType): { contenido: ContenidoLamin
   }, [argsDelTipo, tipo, esIndice]);
 }
 
-type Props = { slide: Slide; lamina: LaminaEnEstructura; contenido: ContenidoLamina; especial: ContenidoEspecial };
+type Props = {
+  slide: Slide; lamina: LaminaEnEstructura; contenido: ContenidoLamina; especial: ContenidoEspecial;
+  /** "base" pinta sólo el campo de la base (grupo Base del panel); "textos", todo lo demás. */
+  parte?: "textos" | "base";
+};
 
 /** Los textos de la lámina, en el orden en que salen, y su contenido especial que no son ajustes. */
-export function TextosLamina({ slide, lamina, contenido, especial }: Props) {
+export function TextosLamina({ slide, lamina, contenido, especial, parte = "textos" }: Props) {
   const seccionActiva = useAntetituloSeccionActivo();
   // Campos de texto de alto propio (una línea, varias líneas, con o sin ayuda): grupo intrínseco.
   const updatePayload = usePlanStore((s) => s.updateSlidePayload);
@@ -72,6 +83,25 @@ export function TextosLamina({ slide, lamina, contenido, especial }: Props) {
   const titulo = tituloPorDefecto(slide, variables, lamina.tipoLabel);
   const idAnte = useId();
   const ante = antetituloDelTipo(slide.tipo);
+
+  const campoDe = (c: ContenidoLamina["campos"][number]) => (
+    <CampoTexto
+      key={c.name}
+      campo={{ ...c, ...((slide.tipo === "p_slide_objetivo_icono" ? TEXTOS_OBJETIVO[c.name] : null) ?? TEXTOS_CAMPO[c.name] ?? rotuloTexto(c) ?? {}) }}
+      valor={typeof payload[c.name] === "string" ? (payload[c.name] as string) : ""}
+      placeholder={c.name === "titulo" ? titulo.placeholder : ""}
+      ayuda={c.name === "titulo" ? titulo.ayuda : null}
+      onCambio={(v) => updatePayload(slide.id, { [c.name]: v })}
+    />
+  );
+
+  if (parte === "base") {
+    return (
+      <div className="pulso-f6-pila" data-qa-geometry-group="graficos/f6-contenido-base" data-qa-geometry-contract="intrinsic">
+        {contenido.campos.filter((c) => CAMPOS_BASE.has(c.name)).map(campoDe)}
+      </div>
+    );
+  }
 
   return (
     <div className="pulso-f6-pila" data-qa-geometry-group="graficos/f6-contenido-campos" data-qa-geometry-contract="intrinsic">
@@ -113,16 +143,8 @@ export function TextosLamina({ slide, lamina, contenido, especial }: Props) {
         </p>
       )}
 
-      {!esLaminaFija(slide.tipo) && [...contenido.campos].sort((a, b) => ordenTexto(a.name) - ordenTexto(b.name)).map((c) => (
-        <CampoTexto
-          key={c.name}
-          campo={{ ...c, ...((slide.tipo === "p_slide_objetivo_icono" ? TEXTOS_OBJETIVO[c.name] : null) ?? TEXTOS_CAMPO[c.name] ?? {}) }}
-          valor={typeof payload[c.name] === "string" ? (payload[c.name] as string) : ""}
-          placeholder={c.name === "titulo" ? titulo.placeholder : ""}
-          ayuda={c.name === "titulo" ? titulo.ayuda : null}
-          onCambio={(v) => updatePayload(slide.id, { [c.name]: v })}
-        />
-      ))}
+      {!esLaminaFija(slide.tipo) && [...contenido.campos].filter((c) => !CAMPOS_BASE.has(c.name))
+        .sort((a, b) => ordenTexto(a.name) - ordenTexto(b.name)).map(campoDe)}
 
       <ContenidoEspecialLamina slide={slide} especial={especial} />
 

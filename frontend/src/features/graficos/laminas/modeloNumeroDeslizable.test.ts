@@ -16,7 +16,7 @@ describe("números de la tarjeta que se arrastran", () => {
   it("el umbral rojo sin rango del registro se arrastra de 0 a 100", () => {
     expect(rangoDeslizable({ name: "umbral_rojo_pct" })).toMatchObject({ min: 0, max: 100 });
   });
-  it("sólo Aspecto y la referencia del panorama", () => {
+  it("sólo el Detalle de la forma y la referencia del panorama", () => {
     expect(campoDeslizable({ name: "eje_min", min: 0, max: 99, step: 1 })).not.toBeNull();
     expect(campoDeslizable({ name: "referencia", min: 0, max: 100, step: 5 })).toMatchObject({ grande: 10 });
     expect(campoDeslizable({ name: "min_n", min: 1, max: 100, step: 1 })).toBeNull();
