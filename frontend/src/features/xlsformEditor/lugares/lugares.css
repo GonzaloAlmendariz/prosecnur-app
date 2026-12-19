@@ -1,0 +1,33 @@
+/* Bloque "Lugar" de la ficha (LugarFicha.tsx): el segmentado, la propuesta de marcar y la tabla de códigos. */
+.xfl-lugar { display: grid; gap: 12px; min-width: 0; justify-items: start; }
+.xfl-lugar > * { max-width: 100%; }
+.xfl-propuesta, .xfl-aviso {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px;
+  border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted);
+}
+.xfl-tabla { display: grid; gap: 10px; width: 100%; min-width: 0; }
+.xfl-resumen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 30px; }
+.xfl-resumen__cifra { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); font-variant-numeric: tabular-nums; }
+.xfl-nota { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
+.xfl-filas { display: grid; border: 1px solid var(--pulso-border); border-radius: 8px; overflow: hidden; }
+.xfl-fila {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(150px, 1fr) minmax(110px, 0.8fr); gap: 12px; align-items: start;
+  padding: 8px 12px; min-width: 0;
+}
+.xfl-fila + .xfl-fila { border-top: 1px solid var(--pulso-border); }
+.xfl-fila.is-cabecera {
+  padding-block: 6px; background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-muted);
+}
+.xfl-opcion { display: grid; gap: 2px; min-width: 0; padding-top: 4px; }
+.xfl-opcion__etiqueta { overflow-wrap: anywhere; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.xfl-ubigeo { display: grid; gap: 3px; min-width: 0; }
+.xfl-estado { min-height: 1.2em; overflow-wrap: anywhere; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); }
+.xfl-estado.is-falta { color: var(--pulso-text-muted); }
+.xfl-estado.is-error { color: var(--pulso-danger-fg); }
+@container ficha (max-width: 560px) {
+  .xfl-fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .xfl-fila > :first-child { grid-column: 1 / -1; }
+  .xfl-fila.is-cabecera > :first-child { display: none; }
+}

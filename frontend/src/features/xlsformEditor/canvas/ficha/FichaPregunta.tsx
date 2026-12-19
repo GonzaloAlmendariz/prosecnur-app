@@ -32,9 +32,12 @@ import { COLUMNAS_ORDEN } from "../../ordenTabla/modeloOrdenTabla";
 import { VariablesRanking } from "../../ordenTabla/VariablesRanking";
 import { contraerRanking, motivoParaNoEditar } from "../../ordenTabla/contraerRanking";
 import { leerRankingsExpandidos } from "../../ordenTabla/rankingExpandido";
+import { LugarFicha } from "../../lugares/LugarFicha";
+import { COLUMNA_LUGAR } from "../../lugares/modeloLugar";
+import { rowToRecord } from "../../parsing/sheetUtils";
 
 export function FichaPregunta({ datos }: { datos: DatosFicha }) {
-  const { node, structure, survey, scope, requiredRaw, choices, catalogs, usosPorLista, avisos, acciones } = datos;
+  const { node, structure, survey, choicesHoja, scope, requiredRaw, choices, catalogs, usosPorLista, avisos, acciones } = datos;
   // C13: si el enunciado es la versión sorteada de un experimento, se ven las versiones y se editan en Experimentos.
   const versiones = useMemo(() => (survey ? leerVersiones({ survey }).find((l) => l.pregunta === node.rowIndex) ?? null : null), [survey, node.rowIndex]);
   // Lo que se puede citar en el texto y la ayuda: lo anterior del formulario y, en una repetición, la opción de la vuelta.
@@ -86,6 +89,17 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             <EscalaFicha key={node.rowIndex} parameters={node.parameters} onCambio={(v) => acciones.campo("parameters", v)} />
           ) : null}
         </BloqueFicha>
+        {node.typeInfo.base === "select_one" && node.typeInfo.listName ? (
+          <BloqueFicha titulo="Lugar">
+            <LugarFicha
+              valor={survey ? rowToRecord(survey, node.rowIndex)[COLUMNA_LUGAR] ?? "" : ""}
+              lista={node.typeInfo.listName}
+              choices={choicesHoja ?? null}
+              onNivel={(v) => acciones.campo(COLUMNA_LUGAR, v)}
+              onEditar={acciones.editarFormulario}
+            />
+          </BloqueFicha>
+        ) : null}
         {node.ordenTabla ? (
           <>
             <BloqueOrdenTabla config={node.ordenTabla} choices={choices} onCampo={(c, v) => acciones.campo(COLUMNAS_ORDEN[c], v)} />
