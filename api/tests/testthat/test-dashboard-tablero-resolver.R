@@ -192,6 +192,9 @@ test_that("la media es el promedio que publica Analítica para la numérica", {
     minimo = list(suprimir = 1L, insuficiente = 1L))
   celdas <- .tr_celdas(res)
   expect_identical(res$orden_filas, paste0("cruces_", prev$opciones$orden))
+  # El `orden` del cruce ("desc") es el de sus filas; no viaja como el resumen de una pregunta de ordenamiento (el
+  # visor exige un objeto y el bloque se quedaba sin cifras).
+  expect_null(res[["orden"]])
   expect_identical(res$base, if (tabla$base$n >= 1L) as.integer(tabla$base$n) else NA_integer_)
   comparadas <- 0L
   for (col in bloque$columnas) {

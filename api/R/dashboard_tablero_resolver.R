@@ -1276,7 +1276,7 @@ TABLERO_TOPE_VARIABLES <- 2L
   )
   if (!is.null(grupos)) out$grupos <- grupos
   if (!is.null(res$codigos)) out$codigos <- res$codigos
-  if (!is.null(res$orden) && length(celdas)) out$orden <- res$orden   # dashboard_tablero_orden.R
+  if (is.list(res$orden) && length(celdas)) out$orden <- res$orden   # dashboard_tablero_orden.R; el "desc" de un cruce es el orden de sus filas
   # Promedio (dashboard_tablero_promedio.R): la base de la tabla va aparte y la del
   # promedio se oculta si el promedio se oculta para no despejar una opción.
   if (!is.null(res$base_tabla)) {
