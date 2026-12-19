@@ -1336,6 +1336,15 @@ estudio_data_sources <- function(sid) {
 estudio_inst_sources <- function(sid) {
   s <- session_get(sid, required = FALSE)
   if (is.null(s)) return(list())
+  # Las preguntas de lugar marcadas en Procesamiento se escriben sobre el instrumento (territorio_estudio.R).
+  territorio_estudio_superponer_fuentes(estudio_inst_sources_crudas(sid, s), s)
+}
+
+#' Los instrumentos de las bases tal como vienen del formulario, sin lo marcado en Procesamiento
+#' @keywords internal
+estudio_inst_sources_crudas <- function(sid, s = NULL) {
+  s <- s %||% session_get(sid, required = FALSE)
+  if (is.null(s)) return(list())
   if (!is.null(s$rp_inst_sources) && length(s$rp_inst_sources) > 0L) {
     return(s$rp_inst_sources)
   }
