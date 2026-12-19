@@ -32,8 +32,8 @@ describe("familias", () => {
     const porFamilia = new Map(FAMILIAS_GRAFICO.map((f) => [f.id, graficosDeFamilia(todos, f.id)]));
     for (const g of TIPOS_RETIRADOS_0137) expect([...porFamilia.values()].flat().map((m) => m.name)).not.toContain(g);
     expect(FAMILIAS_GRAFICO.map((f) => f.label)).toEqual([
-      "Barras y tortas", "Barras al 100 %", "Agrupadas, puntos, tablas y líneas", "Barras con lugar", "Distribuciones y cifras",
-      "Mapa", "Texto de las abiertas", "Síntesis", "Especiales",
+      "Barras y pie", "Barras apiladas al 100 %", "Barras agrupadas, puntos, tablas y líneas", "Ranking", "Distribuciones y cifras",
+      "Mapas", "Respuestas abiertas", "Síntesis", "Otros gráficos",
     ]);
     for (const f of FAMILIAS_GRAFICO) expect(f.label, f.id).not.toMatch(/comparar|escalas|números/i);
     const visibles = familiasVisibles(porFamilia, true);
@@ -102,7 +102,7 @@ describe("tarjetas del catálogo: una por forma, con sus versiones (G15; las var
     }
   });
 
-  it("la forma «Barras» junta Barras, Palito y punto y Sí o no; «Puntos» trae la brecha con sus variantes detrás", () => {
+  it("la forma «Barras» junta Barras, Lollipop y Dicotómica; «Puntos» trae la brecha con sus variantes detrás", () => {
     const barras = ofrecidos.find((e) => e.id === "barras");
     expect(barras?.versiones.map((v) => v.graficador)).toEqual(["p_barras_categoricas", "p_lollipop", "p_dicotomica"]);
     expect(barras?.nombre).toBe("Barras");

@@ -33,7 +33,7 @@ test_that("lo que hoy no tiene pieza del recetario no se anuncia nativo", {
 test_that("el registry publica familia, salida y motivo de cada graficador y las familias en el orden del selector", {
   reg <- .graficos_registry_payload()
   expect_identical(vapply(reg$familias_editor, `[[`, "", "id"), .FAMILIAS_F6)
-  expect_identical(reg$familias_editor[[2]]$label, "Barras al 100 %")
+  expect_identical(reg$familias_editor[[2]]$label, "Barras apiladas al 100 %")
   g <- setNames(reg$graficadores, vapply(reg$graficadores, `[[`, "", "name"))
   expect_identical(g$p_barras_apiladas$familia_editor, "barras_100")
   expect_true(g$p_barras_apiladas$salida_nativa)

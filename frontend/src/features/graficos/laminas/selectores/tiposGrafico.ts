@@ -1,8 +1,8 @@
 // Catálogo de gráficos por forma (G15 del revamp de Gráficos, 19-12; antes F6.2 por familia). Las familias, las formas y
 // la salida de cada graficador las declara el backend (graficos_formas.R y `.GRAFICOS_SALIDA_EDITOR` en
 // graficos_metadata.R) y llegan versionadas en el catálogo (iconos/catalogoTipos.generated.ts). Una forma es una
-// tarjeta y sus versiones son graficadores del registro con sus variantes: "Barras" ofrece Barras, Palito y punto y Sí o
-// no. El registro en vivo dice qué está disponible en esta sesión.
+// tarjeta y sus versiones son graficadores del registro con sus variantes: "Barras" ofrece Barras, Lollipop y Dicotómica.
+// El registro en vivo dice qué está disponible en esta sesión.
 
 import type { GraficadorCategoria, GraficadorMetadata } from "../../../../api/graficos";
 import {
@@ -18,14 +18,14 @@ export type FamiliaGrafico = string;
 
 /** Lo que cada familia agrupa, en una línea que describe el dibujo (H10: la familia no aconseja para qué sirve). */
 const DESCRIPCION_FAMILIA: Readonly<Record<string, string>> = {
-  barras: "Una barra por opción, o una torta de dos o tres porciones.",
-  barras_100: "Barras que suman 100 %, partidas en las opciones de la escala.",
-  comparadas: "Grupos lado a lado: barras agrupadas, puntos, tablas y líneas.",
-  lugar: "Las opciones en el orden en que las pusieron.",
+  barras: "Barras por opción y pie.",
+  barras_100: "Barras que suman 100 %, divididas en las opciones de la escala.",
+  comparadas: "Grupos lado a lado.",
+  lugar: "Preguntas de ordenamiento.",
   distribuciones: "Intervalos, cajas, promedios y cifras.",
-  mapa: "Áreas pintadas según su cifra.",
-  abiertas: "Citas y palabras de las respuestas abiertas.",
-  sintesis: "Gráficos que juntan varias preguntas.",
+  mapa: "Áreas sombreadas según su cifra.",
+  abiertas: "Citas textuales y nube de palabras.",
+  sintesis: "Gráficos que reúnen varias preguntas.",
   especiales: "Radar, cuadrantes y cobertura de la muestra.",
 };
 

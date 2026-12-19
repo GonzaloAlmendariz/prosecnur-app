@@ -19,7 +19,7 @@ describe("rasgos del gráfico de la lámina", () => {
 
   it("torta o dona según el formato; el tipo Dona siempre es dona", () => {
     expect(textos("p_pie")[0]).toBe("Dona");
-    expect(textos("p_pie", formatoPulso())[0]).toBe("Torta");
+    expect(textos("p_pie", formatoPulso())[0]).toBe("Pie");
     expect(textos("p_donut", formatoPulso())[0]).toBe("Dona");
     expect(textos("p_pie")).toHaveLength(3);
   });

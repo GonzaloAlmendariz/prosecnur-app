@@ -1670,8 +1670,8 @@
   ),
 
   p_pie = list(
-    titulo_humano = "Gráfico de torta",
-    descripcion   = "Torta con porcentajes, para preguntas con pocas categorías.",
+    titulo_humano = "Pie",
+    descripcion   = "Pie con porcentajes, para preguntas con pocas categorías.",
     icono_ui      = "PieChart",
     categoria     = "distribution",
     blueprint     = "pie",
@@ -1686,7 +1686,7 @@
 
   p_donut = list(
     titulo_humano = "Gráfico de dona",
-    descripcion   = "Torta con un hueco al centro, más compacta; sirve en láminas con varios gráficos.",
+    descripcion   = "Pie con un hueco al centro, más compacto; sirve en láminas con varios gráficos.",
     icono_ui      = "CircleDot",
     categoria     = "distribution",
     blueprint     = "donut",
@@ -2355,8 +2355,8 @@
            choices = list(list(value = "costado", label = "Al costado"), list(value = "abajo", label = "Abajo (filtro de dos respuestas)"))),
       # F1 (checklist-poblacion-y-filtro): el filtro como torta o dona, con un conector desde lo que habilita.
       list(name = "grafico_filtro", label = "Gráfico del filtro", tipo_input = "choice", grupo = "datos", default = "auto",
-           choices = list(list(value = "auto", label = "Barras"), list(value = "torta", label = "Torta"), list(value = "dona", label = "Dona")),
-           descripcion = "Sólo con un filtro de dos respuestas. Con torta o dona, lo que habilita queda hacia la subpregunta y un conector lo une a su título; va al costado.")
+           choices = list(list(value = "auto", label = "Barras"), list(value = "torta", label = "Pie"), list(value = "dona", label = "Dona")),
+           descripcion = "Sólo con un filtro de dos respuestas. Con pie o dona, lo que habilita queda hacia la subpregunta y un conector lo une a su título; va al costado.")
     ), .args_graf_comunes())
   ),
 
@@ -3910,8 +3910,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   # PIE
   # =========================================================================
   pie = list(
-    titulo_humano = "Gráfico de torta",
-    descripcion   = "Gráfico de torta con porcentajes. La dona hereda de aquí su configuración por defecto.",
+    titulo_humano = "Pie",
+    descripcion   = "Pie con porcentajes. La dona hereda de aquí su configuración por defecto.",
     icono_ui      = "PieChart",
     args = list(
 
@@ -3921,7 +3921,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       list(name = "tipo_pie",             label = "Tipo",                   tipo_input = "choice", grupo = "estilo",
            default = "pie",
            choices = list(
-             list(value = "pie",   label = "Pie (torta llena)"),
+             list(value = "pie",   label = "Pie lleno"),
              list(value = "donut", label = "Donut (con hueco)")
            )),
 
@@ -4010,7 +4010,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   # =========================================================================
   donut = list(
     titulo_humano = "Gráfico de dona",
-    descripcion   = "Torta con hueco central. Hereda la configuración de la torta; lo que se ajuste aquí sólo la reemplaza.",
+    descripcion   = "Pie con hueco central. Hereda la configuración del pie; lo que se ajuste aquí sólo la reemplaza.",
     icono_ui      = "CircleDot",
     args = list(
 

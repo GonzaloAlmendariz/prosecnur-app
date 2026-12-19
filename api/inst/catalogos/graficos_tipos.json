@@ -790,7 +790,7 @@
     },
     {
       "name": "p_pie",
-      "titulo_humano": "Gráfico de torta",
+      "titulo_humano": "Pie",
       "familia_editor": "barras",
       "salida": "nativa",
       "en_selector": true,
@@ -1145,19 +1145,19 @@
   "familias_editor": [
     {
       "id": "barras",
-      "label": "Barras y tortas"
+      "label": "Barras y pie"
     },
     {
       "id": "barras_100",
-      "label": "Barras al 100 %"
+      "label": "Barras apiladas al 100 %"
     },
     {
       "id": "comparadas",
-      "label": "Agrupadas, puntos, tablas y líneas"
+      "label": "Barras agrupadas, puntos, tablas y líneas"
     },
     {
       "id": "lugar",
-      "label": "Barras con lugar"
+      "label": "Ranking"
     },
     {
       "id": "distribuciones",
@@ -1165,11 +1165,11 @@
     },
     {
       "id": "mapa",
-      "label": "Mapa"
+      "label": "Mapas"
     },
     {
       "id": "abiertas",
-      "label": "Texto de las abiertas"
+      "label": "Respuestas abiertas"
     },
     {
       "id": "sintesis",
@@ -1177,7 +1177,7 @@
     },
     {
       "id": "especiales",
-      "label": "Especiales"
+      "label": "Otros gráficos"
     }
   ],
   "variantes": [
@@ -1240,7 +1240,7 @@
       "id": "barras",
       "familia": "barras",
       "nombre": "Barras",
-      "descripcion": "Una barra por opción, horizontal o en columnas, de la más elegida a la menos elegida.",
+      "descripcion": "Una barra por opción, horizontal o vertical, ordenada de mayor a menor.",
       "versiones": [
         {
           "graficador": "p_barras_categoricas",
@@ -1248,47 +1248,47 @@
         },
         {
           "graficador": "p_lollipop",
-          "nombre": "Palito y punto"
+          "nombre": "Lollipop"
         },
         {
           "graficador": "p_dicotomica",
-          "nombre": "Sí o no"
+          "nombre": "Dicotómica"
         }
       ]
     },
     {
       "id": "torta",
       "familia": "barras",
-      "nombre": "Torta",
-      "descripcion": "Un círculo partido en dos o tres porciones, con o sin hueco al centro.",
+      "nombre": "Pie",
+      "descripcion": "Un círculo dividido en sectores proporcionales, con o sin hueco central.",
       "versiones": [
         {
           "graficador": "p_pie",
-          "nombre": "Torta"
+          "nombre": "Pie"
         },
         {
           "graficador": "p_donut",
-          "nombre": "Con hueco"
+          "nombre": "Dona"
         }
       ]
     },
     {
       "id": "apiladas",
       "familia": "barras_100",
-      "nombre": "Barras al 100 %",
-      "descripcion": "Cada barra suma 100 % y se parte en las opciones de la escala; una barra por pregunta o por público.",
+      "nombre": "Barras apiladas al 100 %",
+      "descripcion": "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente separa las respuestas favorables de las desfavorables a cada lado del punto medio.",
       "versiones": [
         {
           "graficador": "p_barras_apiladas",
-          "nombre": "Una pregunta"
+          "nombre": "Simple"
         },
         {
           "graficador": "p_barras_multiapiladas",
-          "nombre": "Varias preguntas"
+          "nombre": "Múltiple"
         },
         {
           "graficador": "p_barras_divergentes",
-          "nombre": "Centradas en el neutro"
+          "nombre": "Divergente"
         }
       ]
     },
@@ -1311,16 +1311,16 @@
     {
       "id": "puntos",
       "familia": "comparadas",
-      "nombre": "Puntos",
-      "descripcion": "Un punto por grupo en cada fila; unidos por una línea, la línea mide la distancia entre ellos.",
+      "nombre": "Gráfico de puntos",
+      "descripcion": "Un punto por grupo en cada fila; en el dumbbell, una línea une los puntos y muestra la brecha entre ellos.",
       "versiones": [
         {
           "graficador": "p_puntos_comparativos",
-          "nombre": "Puntos por grupo"
+          "nombre": "Puntos comparativos"
         },
         {
           "graficador": "p_dumbbell",
-          "nombre": "Puntos unidos"
+          "nombre": "Dumbbell"
         }
       ]
     },
@@ -1328,11 +1328,11 @@
       "id": "tabla",
       "familia": "comparadas",
       "nombre": "Tabla",
-      "descripcion": "Filas y columnas con la cifra en cada celda, con marcas o con el fondo en la intensidad de la cifra.",
+      "descripcion": "Filas y columnas con la cifra en cada celda; en el mapa de calor, el tono de la celda varía con la cifra.",
       "versiones": [
         {
           "graficador": "p_tabla",
-          "nombre": "Con marcas"
+          "nombre": "Top Two Box"
         },
         {
           "graficador": "p_heatmap_cruce",
@@ -1340,7 +1340,7 @@
         },
         {
           "graficador": "p_tabla_indicadores",
-          "nombre": "De indicadores"
+          "nombre": "Indicadores"
         }
       ]
     },
@@ -1352,7 +1352,7 @@
       "versiones": [
         {
           "graficador": "p_serie_temporal",
-          "nombre": "Por medición"
+          "nombre": "Serie temporal"
         },
         {
           "graficador": "p_lineas_nivel",
@@ -1363,12 +1363,12 @@
     {
       "id": "lugar",
       "familia": "lugar",
-      "nombre": "Barras con lugar",
-      "descripcion": "Las opciones de la primera a la última, con el lugar en que las puso cada persona o su posición promedio.",
+      "nombre": "Ranking",
+      "descripcion": "Las opciones de una pregunta de ordenamiento, de la primera a la última, con su posición promedio o la distribución de lugares.",
       "versiones": [
         {
           "graficador": "p_ranking",
-          "nombre": "Barras con lugar"
+          "nombre": "Ranking"
         }
       ]
     },
@@ -1376,7 +1376,7 @@
       "id": "histograma",
       "familia": "distribuciones",
       "nombre": "Histograma",
-      "descripcion": "Las respuestas numéricas repartidas en intervalos, con una barra por intervalo.",
+      "descripcion": "Una variable numérica agrupada en intervalos, con una barra por intervalo.",
       "versiones": [
         {
           "graficador": "p_histograma",
@@ -1387,24 +1387,24 @@
     {
       "id": "caja",
       "familia": "distribuciones",
-      "nombre": "Caja y media",
-      "descripcion": "La caja con los cuartiles y los bigotes, o el promedio con su rango, uno por grupo.",
+      "nombre": "Diagrama de caja",
+      "descripcion": "Los cuartiles con sus bigotes, o la media con su rango, por grupo.",
       "versiones": [
         {
           "graficador": "p_boxplot",
-          "nombre": "Caja"
+          "nombre": "Caja y bigotes"
         },
         {
           "graficador": "p_media_rango",
-          "nombre": "Media con rango"
+          "nombre": "Media y rango"
         }
       ]
     },
     {
       "id": "cifra",
       "familia": "distribuciones",
-      "nombre": "Cifra",
-      "descripcion": "Una cifra grande con su rótulo, sola o al lado de la misma cifra en cada grupo.",
+      "nombre": "Cifra destacada",
+      "descripcion": "Una cifra grande con su rótulo, sola o desagregada por grupo.",
       "versiones": [
         {
           "graficador": "p_cifra",
@@ -1412,15 +1412,15 @@
         },
         {
           "graficador": "p_numerico",
-          "nombre": "Cifra por grupo"
+          "nombre": "Por grupo"
         }
       ]
     },
     {
       "id": "mapa",
       "familia": "mapa",
-      "nombre": "Mapa",
-      "descripcion": "Las áreas pintadas según su cifra, con la lista de áreas al costado.",
+      "nombre": "Mapa coroplético",
+      "descripcion": "Las áreas sombreadas según su cifra, con la lista de áreas al costado.",
       "versiones": [
         {
           "graficador": "p_mapa_distribucion",
@@ -1435,12 +1435,12 @@
     {
       "id": "citas",
       "familia": "abiertas",
-      "nombre": "Citas",
+      "nombre": "Citas textuales",
       "descripcion": "De tres a cinco respuestas textuales, sin atribución.",
       "versiones": [
         {
           "graficador": "p_citas",
-          "nombre": "Citas"
+          "nombre": "Citas textuales"
         }
       ]
     },
@@ -1448,7 +1448,7 @@
       "id": "nube",
       "familia": "abiertas",
       "nombre": "Nube de palabras",
-      "descripcion": "Las palabras de las respuestas abiertas, más grandes cuanto más se repiten.",
+      "descripcion": "Las palabras más frecuentes de las respuestas abiertas, de mayor tamaño cuanto más se repiten.",
       "versiones": [
         {
           "graficador": "p_nube_palabras",
@@ -1471,12 +1471,12 @@
     {
       "id": "altas_bajas",
       "familia": "sintesis",
-      "nombre": "Más altas y más bajas",
-      "descripcion": "Las preguntas más altas y las más bajas de un público, en dos columnas, con su barra y su cifra.",
+      "nombre": "Puntajes extremos",
+      "descripcion": "Las preguntas con mayor y menor puntaje de un público, en dos columnas, con su barra y su cifra.",
       "versiones": [
         {
           "graficador": "p_fortalezas",
-          "nombre": "Más altas y más bajas"
+          "nombre": "Puntajes extremos"
         }
       ]
     },
@@ -1495,8 +1495,8 @@
     {
       "id": "cuadrantes",
       "familia": "especiales",
-      "nombre": "Cuadrantes",
-      "descripcion": "Un punto por tema o por grupo con dos cifras, una por eje; dos líneas lo reparten en cuatro cuadrantes.",
+      "nombre": "Matriz de cuadrantes",
+      "descripcion": "Un punto por tema o por grupo con dos cifras, una por eje; dos líneas dividen el plano en cuatro cuadrantes.",
       "versiones": [
         {
           "graficador": "p_matriz_cuadrantes",

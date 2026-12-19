@@ -25,7 +25,7 @@ describe("preguntaPrimero", () => {
     expect(tipoDePregunta("x", [])).toBeNull();
   });
 
-  it("cada tipo tiene su forma de fábrica; dos opciones van en Sí o no si el registro la ofrece", () => {
+  it("cada tipo tiene su forma de fábrica; dos opciones van en Dicotómica si el registro la ofrece", () => {
     expect(formaDeFabrica("escala")).toBe("p_barras_apiladas");
     expect(formaDeFabrica("opcion_unica")).toBe("p_barras_categoricas");
     expect(formaDeFabrica("orden")).toBe("p_ranking");
