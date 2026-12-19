@@ -96,27 +96,26 @@ describe("vista de armado", () => {
     expect(host.querySelector('[aria-current="true"]')?.getAttribute("aria-label")).toMatch(/^Escena \d+: /);
     expect(host.querySelector(".tablero-arm-escenario .tb-esc-marco")).not.toBeNull();
     const grupos = [...host.querySelectorAll(".tablero-arm-panel .tablero-insp-sec-tit")].map((x) => x.textContent);
-    expect(grupos).toEqual(["Encuadre", "Composición", "Texto", "Elementos", "Estado", "Movimiento", "Nota del expositor"]);
-    expect(host.querySelector(".tablero-arm-panel-cab strong")?.textContent).toBe("Lado a lado");
+    expect(grupos).toEqual(["Encuadre", "Reparto", "Texto", "Elementos", "Estado", "Movimiento", "Nota del expositor"]);
+    expect(host.querySelector(".tablero-arm-panel-cab strong")?.textContent).toBe("Dos lado a lado");
   });
 
-  it("Composición ofrece las de dos bloques y escribe la elegida; deshacer vuelve a la de antes", () => {
+  it("Reparto ofrece los de dos gráficos, nombrados por su forma y sin Comparación (R7); deshacer vuelve al de antes", () => {
     montar();
     const nombres = [...host.querySelectorAll(".tablero-arm-esquemas .tablero-arm-opcion")].map((x) => x.textContent);
-    expect(nombres).toEqual(["Lado a lado", "Uno sobre otro", "Principal y secundario", "Comparación", "Vista general de la página"]);
-    act(() => boton("Uno sobre otro").click());
+    expect(nombres).toEqual(["Dos lado a lado", "Dos en columna", "Uno grande y uno chico", "Página completa"]);
+    act(() => boton("Dos en columna").click());
     expect(escenaActual().composicion).toBe("dos-sobre");
     act(() => useTableroStore.getState().deshacer());
     expect(escenaActual().composicion).toBe("dos-lado");
   });
 
-  it("Comparación con dos gráficos distintos parte sin filtro por lado", () => {
+  it("Dos lado a lado: cada gráfico ofrece su filtro, que parte en el de la escena", () => {
     montar();
-    expect(new Set(escenaActual().encuadre.bloques.map((x) => x.bloque)).size).toBe(2);
-    act(() => boton("Comparación").click());
-    const e = escenaActual();
-    expect(e.composicion).toBe("comparacion");
-    expect(e.encuadre.bloques.map((x) => x.filtro)).toEqual([[], []]);
+    const filas = [...host.querySelectorAll(".tablero-arm-par")];
+    expect(filas).toHaveLength(2);
+    expect(filas.map((f) => f.querySelector("label")?.textContent)).toEqual(["Izquierda", "Derecha"]);
+    expect(escenaActual().encuadre.bloques.map((x) => x.filtro)).toEqual([[], []]);
   });
 
   it("Encuadre: pulsar un bloque de la miniatura lo suma a la escena y recompone a tres", () => {
@@ -167,7 +166,7 @@ describe("vista de armado", () => {
 
   it("guion: escena nueva después de la elegida y borrar con deshacer", () => {
     const n = documento().recorridos[0].pasos.length;
-    const id = escenaNueva(DOC.recorridos[0].id, "dos_lado", () => "Escena nueva");
+    const id = escenaNueva(DOC.recorridos[0].id, "dos_lado", () => "Escena nueva", { tipo: "clase", clase: "texto" });
     const pasos = documento().recorridos[0].pasos;
     expect(pasos.length).toBe(n + 1);
     expect(pasos[pasos.findIndex((p) => p.id === "dos_lado") + 1].id).toBe(id);
@@ -269,7 +268,7 @@ describe("vista de armado", () => {
     const deLaEscena = () => GRUPOS_DEL_PANEL.map((g) => useRecorridosStore.getState().gruposAbiertos[g]);
     expect(deLaEscena().some(Boolean)).toBe(false);
     const resumenes = Object.fromEntries([...host.querySelectorAll(".tablero-arm-grupo")].map((g) => [g.getAttribute("data-grupo"), g.querySelector(".tablero-insp-sec-res")?.textContent ?? null]));
-    expect(resumenes.composicion).toBe("Lado a lado");
+    expect(resumenes.composicion).toBe("Dos lado a lado");
     expect(resumenes.texto).toBe(escenaActual().titular.trim() || "Sin titular");
     expect(resumenes.nota).toBe(escenaActual().nota.trim() ? "Con nota" : "Sin nota");
     expect(Object.values(resumenes).every((x) => typeof x === "string" && x.length > 0)).toBe(true);

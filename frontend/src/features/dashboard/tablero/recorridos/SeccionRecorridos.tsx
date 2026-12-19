@@ -327,8 +327,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               // Borrada otra escena desde su tarjeta, la elegida sigue siendo la misma.
               if (id === paso.id) ir({ pestana: recorrido.id, foco: queda });
             }}
-            alNueva={() => {
-              const id = escenaNueva(recorrido.id, paso.id, titularDe);
+            alNueva={(eleccion) => {
+              const id = escenaNueva(recorrido.id, paso.id, titularDe, eleccion);
               if (id) ir({ pestana: recorrido.id, foco: id });
             }}
             alPresentar={(como) => ir({ pestana: recorrido.id, foco: como === "inicio" ? (recorrido.pasos[0]?.id ?? paso.id) : paso.id, presentar: true, expositor: como === "expositor" })}

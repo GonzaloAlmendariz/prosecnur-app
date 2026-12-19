@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AvisoDeGuion } from "../modelo/buenasPracticas";
 import { bloquesDeLaRevision } from "./RevisionDelRecorrido";
 
-const aviso = (id: string, escena: string | null): AvisoDeGuion => ({ id, codigo: "sin_titular", gravedad: "aviso", escena, texto: id, arreglo: null });
+const aviso = (id: string, escena: string | null): AvisoDeGuion => ({ id, codigo: "titular_repetido", gravedad: "aviso", escena, texto: id, arreglo: null });
 
 describe("bloquesDeLaRevision", () => {
   it("pone primero lo del recorrido y luego cada escena en el orden del guion, sin escenas vacías", () => {

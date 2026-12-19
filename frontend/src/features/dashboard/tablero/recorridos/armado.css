@@ -1372,3 +1372,35 @@
     transition: none;
   }
 }
+
+/* --- "Agregar escena": menú corto (I5) ------------------------------------------------- */
+
+/* El menú lleva el plano de la página y las miniaturas de las escenas sin gráfico: más ancho que el menú de filas. */
+.tablero-arm-nueva-menu {
+  width: 340px;
+  max-width: min(360px, calc(100vw - 16px));
+}
+
+.tablero-arm-nueva-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-1) var(--pulso-space-3) var(--pulso-space-3);
+}
+
+.tablero-arm-nueva-accion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-arm-nueva-causa {
+  min-width: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-arm-nueva-clases {
+  padding: var(--pulso-space-1) var(--pulso-space-3) var(--pulso-space-3);
+}

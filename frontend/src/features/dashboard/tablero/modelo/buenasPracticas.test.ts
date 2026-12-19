@@ -117,7 +117,7 @@ describe("revisión del guion: accesibilidad", () => {
 
 describe("cuenta del guion", () => {
   it("concuerda en número", () => {
-    const a = (gravedad: AvisoDeGuion["gravedad"]): AvisoDeGuion => ({ id: gravedad, codigo: "sin_titular", gravedad, escena: null, texto: "", arreglo: null });
+    const a = (gravedad: AvisoDeGuion["gravedad"]): AvisoDeGuion => ({ id: gravedad, codigo: "titular_repetido", gravedad, escena: null, texto: "", arreglo: null });
     expect(cuentaDelGuion([])).toBe("");
     expect(cuentaDelGuion([a("aviso")])).toBe("1 aviso");
     expect(cuentaDelGuion([a("aviso"), a("sugerencia"), a("sugerencia")])).toBe("1 aviso y 2 sugerencias");
