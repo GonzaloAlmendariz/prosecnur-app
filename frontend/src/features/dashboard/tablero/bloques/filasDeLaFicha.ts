@@ -226,7 +226,7 @@ function campoDeLasBases(bases: readonly FichaDelEstudio[]): FichaDelEstudio["ca
  * Ficha de muchas bases (más de `BASES_EN_COLUMNAS`) en dos columnas, dato y valor: una tabla de nueve columnas no
  * entra en la caja de la ficha (el cierre de un recorrido multiactor de nueve públicos). Lo del estudio va una vez;
  * cada dato de base va en una línea por base con su nombre ("836 (Docentes)"), o en una sola si todas dicen lo mismo
- * ("Sin ponderar"). Los casos abren con el total del estudio y el trabajo de campo es un solo periodo, del primer
+ * ("Sin ponderar"), salvo los casos, que nunca se juntan. Los casos abren con el total del estudio y el trabajo de campo es un solo periodo, del primer
  * inicio al último fin. `null` si la ficha no trae más de `BASES_EN_COLUMNAS` bases.
  */
 export function filasConBasesEnLineas(f: FichaDelEstudio): FilaDeFicha[] | null {
@@ -249,7 +249,7 @@ export function filasConBasesEnLineas(f: FichaDelEstudio): FilaDeFicha[] | null 
     const porBase = bases.map((b, i) => ({ rotulo: rotuloDeBase(b, i), lineas: valorDePieza(b, pieza) })).filter((x) => x.lineas.length);
     if (!porBase.length) continue;
     const textos = porBase.map((x) => x.lineas.map(textoDeLinea).join(", "));
-    if (porBase.length === bases.length && textos.every((t) => t === textos[0])) {
+    if (pieza !== "casos" && porBase.length === bases.length && textos.every((t) => t === textos[0])) {
       filas.push({ pieza, rotulo, lineas: porBase[0].lineas, deducido });
       continue;
     }

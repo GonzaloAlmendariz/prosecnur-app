@@ -59,6 +59,12 @@ describe("ficha con muchas bases", () => {
     expect(filas?.find((x) => x.pieza === "tipo")?.lineas.map(textoDeLinea)).toEqual(["Multiactor"]);
   });
 
+  it("con bases del mismo tamaño los casos no se juntan en uno: total y una línea por base", () => {
+    const f = ficha([base("A", "A", 100), base("B", "B", 100), base("C", "C", 100), base("D", "D", 100)]);
+    const casos = filasConBasesEnLineas(f)?.find((x) => x.pieza === "casos");
+    expect(casos?.lineas.map((l) => sp(textoDeLinea(l)))).toEqual(["400 casos", "100 (A)", "100 (B)", "100 (C)", "100 (D)"]);
+  });
+
   it("con dos o tres bases sigue la tabla de una columna por base", () => {
     const dos = ficha(NUEVE.slice(0, 2));
     expect(filasConBasesEnLineas(dos)).toBeNull();
