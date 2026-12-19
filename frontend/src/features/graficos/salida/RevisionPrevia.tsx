@@ -4,6 +4,7 @@
 
 import { useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2 } from "../../../vendor/lucide-react";
+import { ArrowRight } from "../../../vendor/lucide-react";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -69,7 +70,9 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
                 <div className="pulso-salida-lamina-cabeza">
                   <span className="pulso-salida-lamina-numero">{l.posicion}</span>
                   <strong className="pulso-salida-lamina-titulo" title={l.titulo}>{l.titulo}</strong>
-                  <PulsoButton variant="secondary" size="sm" onClick={() => ir(l.id)}>Ir a la lámina</PulsoButton>
+                  <PulsoButton variant="icon" aria-label={`Ir a la lámina ${l.posicion}`} title="Ir a la lámina" onClick={() => ir(l.id)}>
+                    <ArrowRight aria-hidden="true" />
+                  </PulsoButton>
                 </div>
                 <ul className="pulso-salida-puntos">
                   {l.puntos.map((p, k) => (

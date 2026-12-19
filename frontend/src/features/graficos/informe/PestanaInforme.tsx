@@ -171,8 +171,9 @@ function FichaTecnica() {
     ["Cliente", e.cliente],
     ["Objetivo", e.objetivo],
     ["Trabajo de campo", textoVentana(ficha.ventana.inicio, ficha.ventana.fin)],
-    [multi ? "Bases" : "Base", sources.map((s) => s.name).join(", ")],
   ];
+  // Con una sola base su nombre es el interno ("default"): no dice nada y no se muestra.
+  if (multi) filas.push(["Bases", sources.map((s) => s.name).join(", ")]);
   return (
     <Seccion titulo="Ficha técnica" acciones={<EnlaceFichaDelEstudio className="pulso-button pulso-button--secondary pulso-button--sm">Editar en la Ficha del estudio</EnlaceFichaDelEstudio>}>
       <p className="pulso-salida-nota">Lo lee la lámina de ficha técnica y la portada. Se escribe una vez en la Ficha del estudio.</p>

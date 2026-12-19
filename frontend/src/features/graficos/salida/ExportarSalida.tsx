@@ -2,7 +2,7 @@
 // salen y cuántas se omiten; al terminar, qué salió, qué se omitió y por qué, y lo que el motor ajustó al dibujar.
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FileText, Presentation } from "../../../vendor/lucide-react";
+import { ArrowRight, FileText, Presentation } from "../../../vendor/lucide-react";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -96,7 +96,9 @@ function UltimaExportacion() {
                   <div className="pulso-salida-lamina-cabeza">
                     <span className="pulso-salida-lamina-numero">{o.posicion}</span>
                     <strong className="pulso-salida-lamina-titulo" title={o.titulo}>{o.titulo}</strong>
-                    <PulsoButton variant="secondary" size="sm" onClick={() => ir(o.id)}>Ir a la lámina</PulsoButton>
+                    <PulsoButton variant="icon" aria-label={`Ir a la lámina ${o.posicion}`} title="Ir a la lámina" onClick={() => ir(o.id)}>
+                      <ArrowRight aria-hidden="true" />
+                    </PulsoButton>
                   </div>
                   <ul className="pulso-salida-puntos">
                     <li className="pulso-salida-punto is-omite">
