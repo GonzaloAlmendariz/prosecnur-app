@@ -380,7 +380,8 @@ test_that("N8: el slot de la lámina manda sobre el informe", {
 
 test_that("N8: bloques var (y cruce) se comportan como con un_grafico_mismo_publico", {
   skip_if_not_installed("officer")
-  expect_length(.wmm_actor_charts(.wmm_mono()), 1L)
+  expect_length(.wmm_actor_charts(.wmm_mono()), 3L)             # W2: el alias es el de fábrica, una por pregunta
+  expect_length(.wmm_actor_charts(.wmm_mono(), "juntar"), 1L)
   multi <- p_barras_multiapiladas(modo = "var", vars = c("docentes$p1", "estudiantes$p1"), titulo = "Gestión")
   expect_length(.wmm_actor_charts(multi), 1L)   # criterio B (C2): la misma premisa con dos públicos = una figura, fila por actor
   expect_identical(.wmm_rotulos(.wmm_actor_charts(multi)[[1]]), c("Docentes", "Estudiantes"))

@@ -52,6 +52,9 @@ test_that("W5: frecuencias de una categórica con casos, porcentaje y total; otr
   expect_null(.word_frecuencias_df(list(tipo = "escala")))
   expect_null(.word_frecuencias_df(list(tipo = "categorica", rotulos = c("a", "b"), n_casos = 1, cifras = c("1%", "2%"))))
   expect_identical(.WORD_TABLAS_FRECUENCIAS, c("no", "junto", "en_lugar"))
+  # selección múltiple: los casos suman más que la base y el Total no inventa un 100%
+  mul <- .word_frecuencias_df(list(tipo = "categorica", rotulos = c("A", "B"), n_casos = c(60, 50), cifras = c("60%", "50%"), n_base_casos = 100))
+  expect_identical(mul$Casos[3], "100"); expect_identical(mul[["%"]][3], "")
 })
 
 test_that("W4: cierres del PPT y resumen de diferencias sin diferencias se omiten con motivo; con diferencias entra", {
@@ -121,7 +124,7 @@ test_that("W2: una figura juntada más alta que la página se parte en figuras p
   expect_length(.word_figura_partir(structure(list(), pulso_espec = list(tipo = "categorica")), g, 1), 1L)
 })
 
-test_that("W1 y W5 en el documento: subtítulo gris aparte sólo si el informe lo pide; frecuencias junto a la figura", {
+test_that("W1 en el documento: subtítulo gris aparte sólo si el informe lo pide", {
   skip_if_not_installed("officer")
   d <- data.frame(categoria = c("A", "B"), N = c(45, 30), pct = c(.6, .4), stringsAsFactors = FALSE)
   p <- suppressWarnings(graficar_barras_agrupadas(data = d, var_categoria = "categoria", var_n = "N", cols_porcentaje = "pct", etiquetas_series = c(pct = "Total")))

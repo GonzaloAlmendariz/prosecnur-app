@@ -85,9 +85,9 @@
 
 #' Bloques de una multilista listos para el Word, cada uno con su trozo de la partición del PPT
 #'
-#' Dos bloques CONSECUTIVOS `var_cruce` con tema nombrado que el PPT pone en una misma lámina y que comparten el enunciado
-#' en el empalme (caso 7 del banco: el mismo enunciado, un bloque por actor) se unen en un bloque: el Word los dibuja como
-#' una figura con una fila por actor. Sin partición no se une nada (la regla de siempre: un bloque, sus figuras).
+#' Dos bloques CONSECUTIVOS `var_cruce` con tema nombrado que comparten el enunciado en el empalme (caso 7 del banco: el
+#' mismo enunciado, un bloque por actor) se unen en un bloque: el Word los dibuja como una figura con una fila por actor
+#' (W2: una pregunta, una figura). Desde W2 la partición del PPT ya no decide la unión; sólo viaja para "Cómo leer".
 #' @param bloques Bloques saneados de la multilista.
 #' @param el Elemento padre (le hereda el título de figura a cada bloque).
 #' @param partes Salida de `.word_particion_ppt()` o NULL.

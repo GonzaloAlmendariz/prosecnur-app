@@ -49,7 +49,7 @@
 
 #' ¿El modo pide juntar preguntas de un mismo público en una figura? (W2: `juntar`; `un_grafico_mismo_actor` es su nombre anterior)
 #' @keywords internal
-.word_multi_junta <- function(modo) length(modo) == 1L && !is.na(modo) && modo %in% c(.WORD_MULTI_MODO_JUNTAR, "un_grafico_mismo_actor")
+.word_multi_junta <- function(modo) length(modo) == 1L && !is.na(modo) && identical(modo, .WORD_MULTI_MODO_JUNTAR)   # un_grafico_mismo_actor es alias del de fábrica, como lo lee la interfaz
 
 #' Normaliza un modo Word de multiapilada: vacío es «sin decidir» (NULL), uno inválido es 400
 #'

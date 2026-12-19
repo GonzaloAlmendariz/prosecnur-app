@@ -127,7 +127,10 @@
   total <- espec$n_base_casos %||% sum(n, na.rm = TRUE)
   fmt <- function(x) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
   pct <- function(x) .texto_espacio_duro(sub("\\s+%$", "%", x))   # como la barra y la tabla de cifras: "13%"
-  data.frame(Respuesta = c(rot, "Total"), Casos = c(fmt(n), fmt(total)), `%` = c(pct(ci), pct("100%")),
+  # La fila Total dice 100% sólo si las opciones se excluyen entre sí (sus casos suman la base); en una de selección
+  # múltiple cada opción es un porcentaje de la base y la suma pasa de 100: ahí el Total lleva la base sin porcentaje.
+  pct_total <- if (isTRUE(abs(sum(n, na.rm = TRUE) - total) < 0.5)) pct("100%") else ""
+  data.frame(Respuesta = c(rot, "Total"), Casos = c(fmt(n), fmt(total)), `%` = c(pct(ci), pct_total),
              check.names = FALSE, stringsAsFactors = FALSE)
 }
 
