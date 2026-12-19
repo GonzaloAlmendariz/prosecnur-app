@@ -6,20 +6,16 @@ import {
   Compass,
   Database,
   FileCheck2,
-  FileText,
   Gauge,
   GitCompare,
   Grid3X3,
   Inbox,
   Layers,
-  LayoutGrid,
   LayoutTemplate,
-  Library,
   ListChecks,
   ListOrdered,
   ListTree,
   Package,
-  Paintbrush,
   Palette,
   Scale,
   Table2,
@@ -163,20 +159,16 @@ export const PROCESAMIENTO_PESTANAS = {
     }),
     pestana("analitica", "entrega", "Entrega", "Base final, documentación y tablas", Package, { grupo: "entrega" }),
   ],
-  // Rediseño 2026-10-14 (D1): Láminas y Word van primero, uno detrás del otro, y luego lo demás. Las claves viejas
-  // (`vista-general`, `estilo`, `estilo-informe`) se leen como alias en `resolverPestanaGraficos` y no se escriben.
+  // GI1 (Gonzalo, 2026-12-19): cuatro pestañas, una por capa del informe. Láminas arma; Informe declara una vez lo que
+  // vale para todo el informe (lo que se compara, la ficha técnica, las reglas, el estilo de cliente); Formato dice cómo
+  // se ve; Salida revisa, exporta y guarda las opciones del Word (GI7). Las claves viejas (`word`, `reglas`,
+  // `plantillas`, `vista-general`, `estilo`, `estilo-informe`) se leen como alias en `resolverPestanaGraficos` y no se
+  // escriben. Formato conserva la clave `identidad` para que sus enlaces guardados sigan sirviendo.
   graficos: [
-    pestana("graficos", "laminas", "Láminas", "La lámina tal como sale, con su estructura y ajustes", LayoutTemplate),
-    pestana("graficos", "word", "Word", "Cómo sale el informe en el documento Word", FileText),
-    pestana("graficos", "informe", "Informe", "El informe por capítulos, para ordenarlo de un vistazo", LayoutGrid),
-    // El formato del informe (revamp, fase 1): portada, láminas, logos, letra, íconos y colores. El rótulo pasó de
-    // "Identidad" a "Formato"; la clave `identidad` sigue igual para que los enlaces guardados sirvan.
-    pestana("graficos", "identidad", "Formato", "Portada, láminas, colores, logos y letra del informe", Palette),
-    // Texto de la base, cálculos, casos y nota al pie; también en el informe compartido (cambia su PPT consolidado).
-    pestana("graficos", "reglas", "Reglas", "Redondeo, nota al pie, casos y texto de la base del informe", Paintbrush),
-    // Pestaña Plantillas (2026-11-11): el menú de plantillas y qué secciones y preguntas entran al informe. Reemplaza al
-    // popover "Armar desde" en la base activa. Va al final (Gonzalo, 2026-11-11); Láminas sigue siendo la de defecto.
-    pestana("graficos", "plantillas", "Plantillas", "Plantilla del informe y qué secciones y preguntas entran", Library),
+    pestana("graficos", "laminas", "Láminas", "Índice del informe y lámina con sus ajustes", LayoutTemplate),
+    pestana("graficos", "informe", "Informe", "Lo que se compara, ficha técnica, reglas y estilo de cliente", ClipboardList),
+    pestana("graficos", "identidad", "Formato", "Paleta, colores por lista, letra, logos y portada", Palette),
+    pestana("graficos", "salida", "Salida", "Revisión previa, exportación y opciones del Word", Package),
   ],
 } as const satisfies Record<ProcesamientoSeccionId, readonly PestanaProcesamiento[]>;
 

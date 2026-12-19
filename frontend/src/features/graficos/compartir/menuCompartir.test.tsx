@@ -1,4 +1,4 @@
-// C11/C12 en el menú ⋯ de Láminas (decisión 10) y deshabilitados con motivo en el informe compartido (decisión 20).
+// C11/C12, desde GI1 (2026-12-19) en Informe > Llevar el informe, y deshabilitados con motivo en el informe compartido (decisión 20).
 // Sin DOM: el modelo de ítems, el markup estático de los cuerpos y la fuente de la barra.
 
 import fs from "node:fs";
@@ -54,15 +54,14 @@ describe("menú ⋯ de Láminas: plan portátil y secciones JSON", () => {
     }
   });
 
-  it('la barra pinta los ítems del modelo y abre cada panel; el ítem viejo "Compartir… en el Editor anterior" ya no está', () => {
-    const fuente = fs.readFileSync(path.join(dir, "..", "laminas", "BarraLaminas.tsx"), "utf8");
-    expect(fuente).toContain("itemsCompartirMenu(compartir.disponibilidad)");
-    expect(fuente).toContain("usePanelDireccionable(PANEL_PLAN_PORTATIL)");
-    expect(fuente).toContain("usePanelDireccionable(PANEL_SECCIONES_JSON)");
-    expect(fuente).toMatch(/compartir\.map\(\(accion\) => \(\s*<button[^>]*role="menuitem"/);
-    expect(fuente).toContain('"aria-disabled": true');
-    expect(fuente).toContain("useCompartirPlan(reportScope)");
-    expect(fuente).not.toContain("Compartir, importar o vaciar el plan");
+  it("GI1: plan portátil y secciones JSON son la parte \"Llevar el informe\" de Informe; la cabecera ya no los ofrece", () => {
+    const informe = fs.readFileSync(path.join(dir, "..", "informe", "PestanaInforme.tsx"), "utf8");
+    expect(informe).toContain("itemsCompartirMenu(compartir.disponibilidad)");
+    expect(informe).toContain("useCompartirPlan(scope)");
+    const barra = fs.readFileSync(path.join(dir, "..", "laminas", "BarraLaminas.tsx"), "utf8");
+    expect(barra).not.toContain("PANEL_PLAN_PORTATIL");
+    expect(barra).not.toContain("PANEL_SECCIONES_JSON");
+    expect(barra).not.toContain("Compartir, importar o vaciar el plan");
   });
 });
 

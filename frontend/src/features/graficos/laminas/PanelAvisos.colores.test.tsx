@@ -43,8 +43,8 @@ describe("U9 · P8: los colores pendientes bloquean la exportación, y todos lo 
     expect(bloquean).not.toContain("is-bloquea");
   });
 
-  it("el menú no deja generar con colores pendientes y muestra el mismo motivo y el mismo botón", () => {
-    expect(puedeGenerarInforme({ planSinErrores: true, coloresPendientes: 26 })).toBe(false);
+  it("G14: el menú deja generar con colores pendientes y muestra el mismo motivo y el mismo botón", () => {
+    expect(puedeGenerarInforme({ planSinErrores: true, coloresPendientes: 26 })).toBe(true);
     expect(puedeGenerarInforme({ planSinErrores: true, coloresPendientes: 0 })).toBe(true);
     expect(puedeGenerarInforme({ planSinErrores: false, coloresPendientes: 0 })).toBe(false);
     const fila = { id: "grupo:1", nombre: "Sí / No", clave: null, grupos: [], opciones: ["Sí", "No"], colores: {}, preguntas: [], bases: [], faltan: 2 };

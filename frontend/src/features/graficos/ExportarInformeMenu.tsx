@@ -7,7 +7,7 @@
 // `Entregables\<Módulo>` o se descargó; «Guardar como…» vive en «Más» del contenedor.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, ChevronDown, Database, Download, FileText, Presentation } from "../../vendor/lucide-react";
 import { PulsoButton } from "../../components/PulsoButton";
 import { ContenedorEntregable } from "../../components/entregables/ContenedorEntregable";
@@ -15,6 +15,7 @@ import type { Generacion } from "../../components/entregables/useGeneracion";
 import { ColoresPendientesAviso, ID_COLORES_PENDIENTES, useColoresPendientes } from "./estilo/ColoresPendientesAviso";
 import { puedeGenerarInforme } from "./exportarInformeRegla";
 import "./kitEnLaBarra.css";
+import "./salida/salida.css";
 
 export type ExportarInformeMenuProps = {
   onExportPpt: () => void;
@@ -23,21 +24,29 @@ export type ExportarInformeMenuProps = {
   generacion: Pick<Generacion, "estado" | "cerrar">;
   /** Acción extra al pie del contenedor cuando la exportación falla (p. ej. ir a la lámina que la detuvo). */
   pieDelFallo?: ReactNode;
-  /** El padre lo permite Y el validador del plan no tiene errores. */
+  /** Hay algo que exportar (G14: los errores del plan ya no apagan el botón; sus láminas se omiten). */
   canExportFinal: boolean;
   /** Por qué no se puede exportar (`motivoSinExportar`); sin él, un texto general. */
   motivoSinExportar?: string | null;
   isSharedReport: boolean;
   prepBlocked: boolean;
+  /** Láminas que no se dibujan y se omitirán al exportar (revisión previa de Salida). */
+  omitiran?: number;
+  /** Dirección de la revisión previa en Salida, para "Ver la revisión". */
+  hrefRevision?: string;
+  /** En Salida la espera y el resultado se ven en su propio bloque: el contenedor anclado no se repite. */
+  sinAnclado?: boolean;
 };
 
 export function ExportarInformeMenu({
   onExportPpt, onExportWord, generacion, pieDelFallo, canExportFinal, motivoSinExportar, isSharedReport, prepBlocked,
+  omitiran = 0, hrefRevision, sinAnclado = false,
 }: ExportarInformeMenuProps) {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
   const exportBusy = generacion.estado.fase === "en_curso";
-  // P8: un gráfico que pinta cada respuesta con su color no se exporta con respuestas sin color (exportarInformeRegla.ts).
+  const navigate = useNavigate();
+  // G14: los colores que faltan salen con los de la paleta; el aviso queda con su arreglo en un clic (exportarInformeRegla.ts).
   const { pendientes: coloresPendientes, completar: completarColores } = useColoresPendientes();
   const puedeGenerar = puedeGenerarInforme({ planSinErrores: canExportFinal, coloresPendientes: coloresPendientes.length });
 
@@ -88,7 +97,6 @@ export function ExportarInformeMenu({
                 aria-haspopup="dialog"
                 aria-expanded={exportMenuOpen}
                 title={!canExportFinal ? (motivoSinExportar ?? "El informe todavía no se puede exportar.")
-                  : coloresPendientes.length ? "Faltan colores: complétalos para exportar"
                   : isSharedReport ? "Exportar el informe compartido en PowerPoint" : "Exportar el reporte en PowerPoint o Word"}
               >
                 <Download size={14} aria-hidden="true" />
@@ -109,8 +117,18 @@ export function ExportarInformeMenu({
                     </div>
                   </div>
 
-                  {/* El motivo y el arreglo en un clic antes de las acciones que deshabilita (P8, U9). */}
-                  <ColoresPendientesAviso pendientes={coloresPendientes} onCompletar={completarColores} onVer={() => setExportMenuOpen(false)} />
+                  {/* G14: nada de esto apaga las acciones; dice qué sale distinto y deja el arreglo a mano. */}
+                  {omitiran > 0 && (
+                    <p className="pulso-gv2-export-menu-omite" role="status">
+                      <span>{omitiran === 1 ? "1 lámina no se dibuja y se omite." : `${omitiran} láminas no se dibujan y se omiten.`}</span>
+                      {hrefRevision && (
+                        <PulsoButton variant="secondary" size="sm" onClick={() => { setExportMenuOpen(false); navigate(hrefRevision); }}>
+                          Ver la revisión previa
+                        </PulsoButton>
+                      )}
+                    </p>
+                  )}
+                  <ColoresPendientesAviso compacto pendientes={coloresPendientes} onCompletar={completarColores} onVer={() => setExportMenuOpen(false)} />
 
                   <div className="pulso-gv2-export-menu-actions">
                     <button
@@ -146,12 +164,12 @@ export function ExportarInformeMenu({
                 </div>
               )}
 
-              <ContenedorEntregable
+              {!sinAnclado && <ContenedorEntregable
                 estado={generacion.estado}
                 forma="anclada"
                 onCerrar={generacion.cerrar}
                 pie={generacion.estado.fase === "fallo" ? pieDelFallo : undefined}
-              />
+              />}
             </div>
           )}
 
