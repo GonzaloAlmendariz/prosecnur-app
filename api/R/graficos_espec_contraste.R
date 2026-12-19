@@ -136,8 +136,8 @@
   ns <- vapply(seq_along(grupos), function(j) .base_n(N[, j]), "")
   ok <- !is.na(ns)
   if (!any(ok)) return(NULL)
-  rot <- vapply(grupos, .base_rotulo, "", USE.NAMES = FALSE)
   pub <- if (is.null(publico) || is.na(publico[1]) || !nzchar(trimws(publico[1]))) NULL else .base_rotulo(publico)
+  rot <- .base_grupo_sin_publico(vapply(grupos, .base_rotulo, "", USE.NAMES = FALSE), pub)
   # Sin público, un grupo que empieza con cifra va con «de» para no juntar dos números («129 a 139 de 2do ciclo»).
   items <- if (is.null(pub)) ifelse(grepl("^[[:digit:]]", rot), paste(ns, "de", rot), paste(ns, rot)) else
     c(paste(ns[1], pub, "de", rot[1]), paste(ns[-1], "de", rot[-1]))
