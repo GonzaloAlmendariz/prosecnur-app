@@ -76,7 +76,7 @@ function documento(): Tablero {
     paginas: [{ id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [barras, otra] }],
   };
 }
-function montar(id: string) {
+function montar(id: string | null) {
   const doc = documento();
   useTableroStore.setState({ documento: doc, guardado: doc, fuente, carga: "listo", cargaDeFuente: "listo" });
   useSeleccionStore.getState().seleccionar(id);
@@ -94,18 +94,27 @@ const titulos = () => [...host.querySelectorAll(".tablero-insp-sec-tit")].map((t
 const boton = (nombre: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === nombre || b.getAttribute("aria-label") === nombre);
 
 describe("pestaña Filtros", () => {
-  it("dice los tres niveles: este bloque, esta página y todo el tablero, cada uno con a qué se refiere", () => {
+  it("el panel del bloque solo cambia ese bloque (I1): ni la página ni la barra del lector", () => {
     montar("b1");
     act(() => abrirPestanaDelInspector("filtros"));
-    expect(titulos()).toEqual(["Este bloque", "Esta página", "Todo el tablero"]);
-    expect([...host.querySelectorAll(".tablero-insp-sec-detalle")].map((d) => d.textContent)).toEqual(["Mensajes", "Panorama", "Filtros del lector"]);
-    expect([...host.querySelectorAll(".tablero-rol-nombre")].map((n) => n.textContent)).toEqual(["Filtro fijo", "Filtro de la página"]);
+    expect(titulos()).toEqual(["Este bloque"]);
+    expect([...host.querySelectorAll(".tablero-rol-nombre")].map((n) => n.textContent)).toEqual(["Filtro fijo"]);
     expect(texto()).toContain("Responde a los filtros del lector");
+    expect(host.querySelector(".tablero-formas"), "la forma de los filtros está en el panel del tablero").toBeNull();
+    expect(texto()).not.toContain("Combinar dos filtros");
   });
 
-  it("cada filtro del lector lleva sus tres formas dibujadas; la de partida sale de cuántas categorías tiene", () => {
+  it("la pestaña Interacción ya no decide cómo responden los demás bloques", () => {
     montar("b1");
-    act(() => abrirPestanaDelInspector("filtros"));
+    act(() => abrirPestanaDelInspector("interaccion"));
+    expect(titulos()).not.toContain("Clic sobre los demás bloques");
+    expect(texto()).not.toContain("No afecta");
+  });
+});
+
+describe("barra del lector en el panel del tablero (I4)", () => {
+  it("cada filtro lleva sus tres formas dibujadas; la de partida sale de cuántas categorías tiene", () => {
+    montar(null);
     const grupos = [...host.querySelectorAll<HTMLElement>(".tablero-formas")];
     expect(grupos.map((g) => g.getAttribute("aria-label"))).toEqual(["Forma de Sexo", "Forma de Zona"]);
     const elegida = (g: HTMLElement) => g.querySelector("[role='radio'][aria-checked='true'] .tablero-forma > span")?.textContent;
@@ -116,12 +125,25 @@ describe("pestaña Filtros", () => {
     expect(doc().cortes.formas).toEqual({ sexo: "fichas" });
   });
 
-  it("Combinar dos filtros se decide en el nivel del tablero", () => {
-    montar("b1");
-    act(() => abrirPestanaDelInspector("filtros"));
-    const sw = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((s) => s.closest(".pulso-switch-field, label, div")?.textContent?.includes("Combinar dos filtros"));
-    act(() => sw?.click());
+  it("orden, combinar dos, varias opciones y número de casos se deciden aquí", () => {
+    montar(null);
+    const sw = (rotulo: string) => [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((s) => s.closest(".pulso-switch-field, label, div")?.textContent?.includes(rotulo));
+    act(() => sw("Combinar dos filtros")?.click());
     expect(doc().cortes.cruzar_dos).toBe(true);
+    act(() => sw("Mostrar el número de casos")?.click());
+    expect(doc().mostrar_casos).toBe(true);
+    act(() => sw("Varias opciones a la vez")?.click());
+    expect(doc().cortes.varias_opciones).toBe(true);
+    expect(boton("Subir Sexo")?.disabled).toBe(true);
+    act(() => boton("Bajar Sexo")?.click());
+    expect(doc().cortes.variables).toEqual(["zona", "sexo"]);
+  });
+
+  it("la relación entre bloques vive en el panel de la página", () => {
+    montar(null);
+    expect(titulos()).toContain("Relación entre bloques");
+    const segmentos = [...host.querySelectorAll<HTMLElement>(".tablero-insp-int-fila")];
+    expect(segmentos.map((f) => f.querySelector(".tablero-insp-int-nombre")?.textContent)).toEqual(["Sexo"]);
   });
 });
 

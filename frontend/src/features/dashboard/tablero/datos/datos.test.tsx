@@ -154,16 +154,14 @@ describe("sección Datos", () => {
     expect(host.textContent).toContain("en 2 preguntas");
   });
 
-  it("Cifras y bases: el número de casos es un interruptor y la base pequeña se explica con una categoría real", () => {
+  it("Cifras y bases explica la base pequeña con una categoría real; el número de casos se decide en la Barra del lector (I4)", () => {
     act(() => root.render(<Seccion pestana="minimo" />));
-    expect(host.textContent).toContain("También en el tablero publicado.");
+    expect(host.textContent).not.toContain("Mostrar el número de casos");
     expect(host.textContent).toContain("menos de 30 casos");
     expect(host.textContent).toContain("por ejemplo, Otros (¿Cuál es su sexo?) tiene 2 casos.");
     // Cada categoría de base pequeña, con su pregunta y sus casos de R.
     expect(host.querySelector(".tablero-datos-chica")?.textContent).toContain("2 casos");
     expect(host.textContent).not.toContain("Sin cifra");
-    act(() => interruptor("Mostrar el número de casos de cada opción")?.click());
-    expect(useTableroStore.getState().documento?.mostrar_casos).toBe(true);
   });
 
   it("un documento en modo estricto lo dice y conserva la tabla de reglas", () => {

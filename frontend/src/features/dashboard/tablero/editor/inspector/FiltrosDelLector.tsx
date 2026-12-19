@@ -1,26 +1,33 @@
 /**
- * Filtros del lector en el inspector sin selección: los que el tablero declara,
- * cada uno en una fila que lleva a Datos, Filtros, donde se declaran, se ordenan
- * y se les da forma. La fila entera es el enlace y lo dice con su flecha: no hay
- * nada que parezca botón sin serlo. Sin filtros, una sola acción los declara.
+ * Barra del lector en el panel del tablero (decisiones I1 e I4 del 19-12): cómo ve el lector los filtros que el
+ * tablero declara. Es el único sitio donde se deciden su orden, la forma de cada control (Fichas, Segmentado,
+ * Desplegable), si se combinan dos, si se eligen varias opciones a la vez y si cada opción muestra su número de
+ * casos. Qué preguntas son filtro se declara en Datos, Filtros, y a eso lleva el botón de abajo.
  *
- * "Combinar dos filtros" se decide aquí porque cambia lo que el lector puede
- * hacer en todas las páginas.
+ * Antes la forma vivía en Datos y en la pestaña Filtros de cada bloque, y el número de casos en Datos, Cifras y
+ * bases: el panel de un bloque cambiaba la barra de todo el tablero.
  */
 
 import { useInRouterContext, useNavigate } from "react-router-dom";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
-import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
+import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { conNivel } from "../../../../../lib/navegacion/direccion";
 import { useSeccion } from "../../../../../lib/navegacion/useDireccion";
-import { ChevronRight, Filter } from "../../../../../vendor/lucide-react";
-import { hrefDeSeccion } from "../../navegacion/hrefDeSeccion";
+import { ArrowDown, ArrowUp, Filter, Monitor } from "../../../../../vendor/lucide-react";
+import { editarDocumento } from "../../datos/editarDocumento";
+import { useBasesDelEstudio } from "../../estado/useBases";
 import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
+import { filtrosDeLaBarra } from "../../lector/VistaPrevia";
 import { rotuloPropioDelFiltro } from "../../modelo/bases";
+import { estadosDeSiempre, estadosPorVarias, opcionesALaVez, textoDeTopes } from "../../modelo/opcionesALaVez";
+import { mostrarCasos, moverFiltro, variasOpcionesALaVez } from "../../modelo/operaciones";
 import { rotulosSinRepetir } from "../../modelo/rotulos";
 import type { FuenteDelTablero, Tablero } from "../../modelo/tipos";
-import { cruzarDosFiltros } from "./accionesInspector";
+import { hrefDeSeccion } from "../../navegacion/hrefDeSeccion";
+import { cruzarDosFiltros, darFormaAlFiltro } from "./accionesInspector";
+import { formaDelFiltro, FormaDelFiltro } from "./filtros/FormaDelFiltro";
+import "./filtros/filtros.css";
 import { SeccionDelInspector } from "./SeccionDelInspector";
 
 /** Dirección de Datos, Filtros: sin lo que solo vale en Diseño (vista previa, filtro y foco). */
@@ -31,44 +38,57 @@ export function hrefDeFiltros(hrefDeDatos: string): string {
   return `${ruta}${conNivel(corte < 0 ? "" : base.slice(corte), "pestana", "filtros")}`;
 }
 
-
 export type FiltrosDelLectorProps = { tablero: Tablero; fuente: FuenteDelTablero | null };
 
-function Contenido({ tablero, fuente, href, alIr }: FiltrosDelLectorProps & { href: string | null; alIr?: () => void }) {
+/** Lo que cuesta elegir varias opciones a la vez en el publicado: cada combinación es un estado más del paquete. */
+function detalleDeVarias(tablero: Tablero, fuente: FuenteDelTablero | null, predeterminada: string | null): string | undefined {
+  if (tablero.proteccion === "estricta") return "Con protección estricta, una opción por filtro.";
+  if (tablero.cortes.varias_opciones !== true || !fuente) return undefined;
+  const barra = filtrosDeLaBarra(tablero, fuente, predeterminada).map((f) => ({ variable: f.variable, categorias: f.categorias.length }));
+  const topes = opcionesALaVez(barra, tablero.cortes.cruzar_dos, tablero.proteccion, true);
+  const texto = textoDeTopes(Object.values(topes));
+  if (!texto) return undefined;
+  const siempre = estadosDeSiempre(barra, tablero.cortes.cruzar_dos);
+  return `${texto}; el tablero publicado pasa de ${formatoConteo(siempre)} a ${formatoConteo(siempre + estadosPorVarias(barra, topes))} combinaciones de filtros.`;
+}
+
+function Contenido({ tablero, fuente, alIr }: FiltrosDelLectorProps & { alIr?: () => void }) {
   const filtros = tablero.cortes.variables;
   const activa = useTableroStore(baseActivaDe);
-  const enunciado = (v: string) => fuente?.variables.find((x) => x.variable === v)?.etiqueta ?? v;
+  const bases = useBasesDelEstudio();
+  const variable = (v: string) => fuente?.variables.find((x) => x.variable === v);
+  const enunciado = (v: string) => variable(v)?.etiqueta ?? v;
   const rotulos = rotulosSinRepetir(filtros.map((v) => ({ clave: v, propio: rotuloPropioDelFiltro(tablero, v, activa), enunciado: enunciado(v) })));
+  const estricta = tablero.proteccion === "estricta";
   return (
-    <SeccionDelInspector icono={Filter} titulo="Filtros del lector" resumen={`${filtros.length} ${filtros.length === 1 ? "filtro" : "filtros"}`}>
+    <SeccionDelInspector icono={Monitor} titulo="Barra del lector" resumen={`${filtros.length} ${filtros.length === 1 ? "filtro" : "filtros"}`}>
       {filtros.length ? (
-        <ul className="tablero-insp-enlaces" aria-label="Filtros del lector" data-qa-geometry-group="tablero/inspector/filtros-del-lector" data-qa-geometry-contract="equal">
-          {filtros.map((v) => {
-            const cats = fuente?.variables.find((x) => x.variable === v)?.categorias.length ?? 0;
+        <ol className="tablero-insp-filtros" aria-label="Filtros del lector" data-qa-geometry-group="tablero/inspector/barra-del-lector" data-qa-geometry-contract="equal">
+          {filtros.map((v, i) => {
             const nombre = rotulos.get(v) ?? v;
+            const n = variable(v)?.categorias.length ?? 0;
             return (
-              <TarjetaAccionable key={v} as="li" variante="fila" deshabilitada={href === null} className="tablero-insp-enlace" data-qa-geometry-member>
-                <Filter size={14} aria-hidden="true" />
-                {href === null ? (
-                  <span className="tablero-insp-enlace-nombre" title={enunciado(v)}>{nombre}</span>
-                ) : (
-                  <AccionPrincipal to={href} className="tablero-accion tablero-insp-enlace-nombre" title={enunciado(v)} aria-label={`${nombre}: abrir en Datos, Filtros`}>
-                    {nombre}
-                  </AccionPrincipal>
-                )}
-                {cats ? <small>{`${cats} ${cats === 1 ? "categoría" : "categorías"}`}</small> : null}
-                {href === null ? null : <ChevronRight className="tablero-insp-enlace-flecha" size={14} aria-hidden="true" />}
-              </TarjetaAccionable>
+              <li key={v} className="tablero-insp-filtro" data-qa-geometry-member>
+                <span className="tablero-insp-filtro-cab tablero-insp-filtro-cab--orden">
+                  <Filter size={14} aria-hidden="true" />
+                  <span className="tablero-insp-filtro-nombre" title={enunciado(v)}>{nombre}</span>
+                  {n ? <small>{`${n} ${n === 1 ? "categoría" : "categorías"}`}</small> : <span />}
+                  <span className="tablero-insp-filtro-orden">
+                    <PulsoButton variant="icon" size="sm" aria-label={`Subir ${nombre}`} ayuda="Subir" disabled={i === 0} onClick={() => editarDocumento((d) => moverFiltro(d, v, -1))}>
+                      <ArrowUp size={14} aria-hidden="true" />
+                    </PulsoButton>
+                    <PulsoButton variant="icon" size="sm" aria-label={`Bajar ${nombre}`} ayuda="Bajar" disabled={i === filtros.length - 1} onClick={() => editarDocumento((d) => moverFiltro(d, v, 1))}>
+                      <ArrowDown size={14} aria-hidden="true" />
+                    </PulsoButton>
+                  </span>
+                </span>
+                <FormaDelFiltro valor={formaDelFiltro(tablero.cortes.formas, v, variable(v))} nombre={nombre} alCambiar={(f) => darFormaAlFiltro(v, f)} />
+              </li>
             );
           })}
-        </ul>
+        </ol>
       ) : (
         <p className="tablero-insp-nota">El tablero no declara filtros.</p>
-      )}
-      {href === null ? null : (
-        <PulsoButton variant="secondary" size="sm" nav className="tablero-insp-accion-ancha" onClick={alIr}>
-          {filtros.length ? "Gestionar filtros" : "Declarar filtros"}
-        </PulsoButton>
       )}
       <PulsoSwitch
         size="sm"
@@ -78,6 +98,28 @@ function Contenido({ tablero, fuente, href, alIr }: FiltrosDelLectorProps & { hr
         disabled={filtros.length < 2}
         onCheckedChange={cruzarDosFiltros}
       />
+      {filtros.length ? (
+        <PulsoSwitch
+          size="sm"
+          label="Varias opciones a la vez"
+          description={detalleDeVarias(tablero, fuente, bases.predeterminada)}
+          checked={tablero.cortes.varias_opciones === true && !estricta}
+          disabled={estricta}
+          onCheckedChange={(si) => editarDocumento((d) => variasOpcionesALaVez(d, si))}
+        />
+      ) : null}
+      <PulsoSwitch
+        size="sm"
+        label="Mostrar el número de casos de cada opción"
+        description="También en el tablero publicado."
+        checked={tablero.mostrar_casos}
+        onCheckedChange={(si) => editarDocumento((d) => mostrarCasos(d, si))}
+      />
+      {alIr ? (
+        <PulsoButton variant="secondary" size="sm" nav className="tablero-insp-accion-ancha" onClick={alIr}>
+          {filtros.length ? "Cambiar filtros en Datos" : "Declarar filtros en Datos"}
+        </PulsoButton>
+      ) : null}
     </SeccionDelInspector>
   );
 }
@@ -86,10 +128,10 @@ function ConDireccion(props: FiltrosDelLectorProps) {
   const { hrefDe } = useSeccion("dashboard");
   const navigate = useNavigate();
   const href = hrefDeFiltros(hrefDe("seccion", "datos"));
-  return <Contenido {...props} href={href} alIr={() => navigate(href)} />;
+  return <Contenido {...props} alIr={() => navigate(href)} />;
 }
 
 export function FiltrosDelLector(props: FiltrosDelLectorProps) {
-  // Fuera de un router (una prueba suelta del inspector) no hay a dónde ir: las filas no son enlaces.
-  return useInRouterContext() ? <ConDireccion {...props} /> : <Contenido {...props} href={null} />;
+  // Fuera de un router (una prueba suelta del inspector) no hay a dónde ir: no se ofrece el paso a Datos.
+  return useInRouterContext() ? <ConDireccion {...props} /> : <Contenido {...props} />;
 }

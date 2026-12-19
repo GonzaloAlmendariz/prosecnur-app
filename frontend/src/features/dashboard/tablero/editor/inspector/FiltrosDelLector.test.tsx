@@ -46,29 +46,25 @@ describe("filtros del lector en el inspector", () => {
     expect(q.get("vista")).toBeNull();
   });
 
-  it("cada filtro es una fila que lleva a Datos, Filtros: nada parece botón sin serlo", () => {
+  it("cada filtro lleva su orden y su forma; las preguntas que son filtro se cambian en Datos", () => {
     pintar(tablero(["dist", "sexo"]));
-    const filas = [...host.querySelectorAll<HTMLElement>(".tablero-insp-enlace")];
+    const filas = [...host.querySelectorAll<HTMLElement>(".tablero-insp-filtro")];
     expect(filas).toHaveLength(2);
-    for (const f of filas) {
-      const enlace = f.querySelector<HTMLAnchorElement>("a");
-      expect(enlace, "la fila entera es un enlace").not.toBeNull();
-      const q = new URLSearchParams(enlace!.getAttribute("href")!.split("?")[1]);
-      expect([q.get("seccion"), q.get("pestana")]).toEqual(["datos", "filtros"]);
-      expect(f.querySelector(".tablero-insp-enlace-flecha"), "la flecha dice que lleva a otro sitio").not.toBeNull();
-    }
     expect(filas[0].textContent).toContain("6 categorías");
     expect(filas[1].textContent, "concordancia de número").toContain("1 categoría");
     expect(filas[1].textContent).not.toContain("1 categorías");
-    expect([...host.querySelectorAll("button")].map((b) => b.textContent?.trim())).toContain("Gestionar filtros");
+    for (const f of filas) expect(f.querySelector(".tablero-formas")).not.toBeNull();
+    expect([...host.querySelectorAll("button")].map((b) => b.textContent?.trim())).toContain("Cambiar filtros en Datos");
+    expect(host.textContent).toContain("Mostrar el número de casos de cada opción");
   });
 
   it("sin filtros dice que no hay y ofrece declararlos; combinar dos queda apagado con su causa", () => {
     pintar(tablero([]));
     expect(host.textContent).toContain("El tablero no declara filtros.");
-    expect([...host.querySelectorAll("button")].map((b) => b.textContent?.trim())).toContain("Declarar filtros");
-    const combinar = host.querySelector<HTMLButtonElement>("[role='switch']");
+    expect([...host.querySelectorAll("button")].map((b) => b.textContent?.trim())).toContain("Declarar filtros en Datos");
+    const combinar = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")][0];
     expect(combinar?.disabled || combinar?.getAttribute("aria-disabled") === "true").toBe(true);
     expect(host.textContent).toContain("Hace falta declarar dos filtros.");
+    expect(host.textContent, "sin filtros no hay opciones que elegir a la vez").not.toContain("Varias opciones a la vez");
   });
 });
