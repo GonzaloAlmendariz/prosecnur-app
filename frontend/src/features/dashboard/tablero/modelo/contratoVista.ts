@@ -216,6 +216,28 @@ type PropsDeContexto = Pick<
 > & { pagina?: Pagina; bloque?: Bloque };
 
 /**
+ * Las listas de la base de lectura más la de cada pregunta comparada que no está en ella. Un bloque que compara
+ * bases se pinta con la pregunta de la primera base (`bloqueComoCruce`), que puede no existir en la base de la
+ * página (la de Estudiantes en un tablero que lee Docentes): sin su lista, la escala caía en la secuencia de un
+ * solo tono y la no respuesta no iba en gris. La pregunta de la base de lectura, si existe, no se reemplaza.
+ */
+export function listasConLasComparadas(
+  listas: ListasDePreguntas | undefined,
+  bloque: Pick<Bloque, "consulta"> | undefined,
+  porBase: Readonly<Record<string, ListasDePreguntas>> | undefined,
+): ListasDePreguntas | undefined {
+  const comparadas = bloque ? basesComparadas(bloque) : [];
+  if (!comparadas.length || !porBase) return listas;
+  let out = listas;
+  for (const c of comparadas) {
+    if (out?.[c.variable]) continue;
+    const propia = porBase[c.base_datos]?.[c.variable];
+    if (propia) out = { ...(out ?? {}), [c.variable]: propia };
+  }
+  return out;
+}
+
+/**
  * El contexto de un bloque a partir de las props de su página. Con `bloque`, el de su base (la de su consulta o
  * la de su página); sin él, el de la base de la página.
  */
@@ -224,7 +246,7 @@ export function contextoDeBloque(p: PropsDeContexto): ContextoDeBloque {
   const base = baseDeLectura(p.tablero, p.pagina, p.bloque ?? { consulta: null }, activa);
   const capas = capasDe(p.tablero, base);
   const rotulos = p.bases?.rotulos;
-  const listas = p.bases?.listas?.[base] ?? p.listas;
+  const listas = listasConLasComparadas(p.bases?.listas?.[base] ?? p.listas, p.bloque, p.bases?.listas);
   const geoDeBase = p.bases?.geo && base in p.bases.geo ? p.bases.geo[base] : p.geo;
   const deFiltros: Record<string, string> = {};
   for (const v of p.tablero.cortes.variables) {
@@ -275,7 +297,7 @@ export function contextosDePagina(p: Omit<PropsDeContexto, "bloque">): (bloque: 
   const activa = p.bases?.activa ?? null;
   return (bloque) => {
     const comparadas = basesComparadas(bloque);
-    const clave = comparadas.length ? `c|${comparadas.map((c) => c.base_datos).join("|")}` : `b|${baseDeLectura(p.tablero, p.pagina, bloque, activa)}`;
+    const clave = comparadas.length ? `c|${comparadas.map((c) => `${c.base_datos}:${c.variable}`).join("|")}` : `b|${baseDeLectura(p.tablero, p.pagina, bloque, activa)}`;
     let c = memo.get(clave);
     if (!c) {
       c = contextoDeBloque({ ...p, bloque });
