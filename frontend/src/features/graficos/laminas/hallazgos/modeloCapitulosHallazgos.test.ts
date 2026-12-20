@@ -5,6 +5,7 @@ import {
   capituloNuevo,
   escribirCapitulos,
   hallazgoCompleto,
+  hallazgoGuardable,
   leerCapitulos,
   leerComparacion,
   mismosCapitulos,
@@ -58,12 +59,22 @@ describe("capítulos del resumen ejecutivo: lectura y escritura", () => {
 describe("lo incompleto no sale al plan", () => {
   it("un hallazgo sin pregunta, respuesta o texto lleva su aviso y no se escribe", () => {
     const c = capituloNuevo("c1", "h1");
-    expect(avisoHallazgo(c.hallazgos[0])).toBe("Falta la pregunta, la respuesta y el texto: no sale.");
-    expect(avisoHallazgo({ ...c.hallazgos[0], var: "q", fila: "Sí" })).toBe("Falta el texto: no sale.");
+    expect(avisoHallazgo(c.hallazgos[0])).toBe("Falta la pregunta, la respuesta y el enunciado: no sale.");
+    expect(avisoHallazgo({ ...c.hallazgos[0], var: "q", fila: "Sí" })).toBe("Falta el enunciado: no sale.");
     expect(avisoHallazgo({ ...c.hallazgos[0], var: "q", fila: "Sí", texto: "t", comparacion: "escrita" })).toBe("Falta la comparación escrita: no sale.");
     expect(escribirCapitulos([c])).toEqual([]);
     expect(avisoCapitulo(c, "resumen")).toBe("Ningún hallazgo completo: el capítulo no sale.");
     expect(avisoCapitulo({ ...c, hallazgos: [] }, "resumen")).toBe("Sin hallazgos: el capítulo no sale.");
+  });
+
+  it("sin enunciado se guarda con su sugerencia aparte (el motor no lo dibuja); con enunciado la sugerencia ya no va", () => {
+    const [c] = leerCapitulos([{ titulo: "A", cifras: [{ var: "q", fila: "Sí", texto: "", sugerencia: "dice que sí", comparacion: "auto" }] }]);
+    expect(c.hallazgos[0].sugerencia).toBe("dice que sí");
+    expect(hallazgoGuardable(c.hallazgos[0])).toBe(true);
+    expect(escribirCapitulos([c])[0].cifras).toEqual([{ var: "q", fila: "Sí", texto: "", sugerencia: "dice que sí", comparacion: "auto" }]);
+    const escrito = { ...c, hallazgos: [{ ...c.hallazgos[0], texto: "dice que sí, sobre todo en Lima" }] };
+    expect(escribirCapitulos([escrito])[0].cifras).toEqual([{ var: "q", fila: "Sí", texto: "dice que sí, sobre todo en Lima", comparacion: "auto" }]);
+    expect(hallazgoGuardable({ ...c.hallazgos[0], fila: "" })).toBe(false);
   });
 
   it("de un capítulo sólo salen sus hallazgos completos; en «titulares» se pide el titular sin bloquear", () => {

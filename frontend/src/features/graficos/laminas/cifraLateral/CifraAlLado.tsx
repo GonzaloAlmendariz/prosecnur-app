@@ -87,9 +87,12 @@ function CifraAlLadoEditor({ slide }: { slide: Slide }) {
               onChange={(e) => cambiar({ rotulo: e.target.value })} />
           </div>
           <div className="pulso-f6-dato is-apilado" data-qa-geometry-member="">
-            <label className="pulso-f6-dato-rotulo" htmlFor={`${id}-texto`}>Texto tras la cifra</label>
+            <label className="pulso-f6-dato-rotulo" htmlFor={`${id}-texto`}>Enunciado</label>
             <textarea id={`${id}-texto`} className="pulso-f6-input" rows={2} value={cifra.texto}
               placeholder="p. ej. estudió la secundaria en un colegio privado" onChange={(e) => cambiar({ texto: e.target.value })} />
+            {cifraCompleta(cifra) && !cifra.texto.trim() && (
+              <span className="pulso-f6-dato-ayuda is-aviso" role="note">Sin enunciado, la lámina sale con los dos gráficos.</span>
+            )}
           </div>
           <div className="pulso-f6-dato" data-qa-geometry-member="">
             <span className="pulso-f6-dato-rotulo">Franja con la otra respuesta</span>

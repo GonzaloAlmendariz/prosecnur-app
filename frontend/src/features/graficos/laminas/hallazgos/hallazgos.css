@@ -67,3 +67,21 @@
 .pulso-f6-hallazgos > .pulso-f6-especial-cabeza {
   align-items: center;
 }
+
+/* Sugerencia de enunciado del motor: texto a la izquierda y "Usar y editar" a la derecha, debajo del campo. */
+.pulso-f6-sugerencia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.pulso-f6-sugerencia > .pulso-f6-dato-ayuda {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pulso-f6-sugerencia > .pulso-button {
+  flex: none;
+}

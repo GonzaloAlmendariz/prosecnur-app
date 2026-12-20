@@ -235,7 +235,7 @@ function ElementoPropuesta({ e, queda, onAlternar }: { e: ElementoVista; queda: 
           <span className="pulso-f6-propuesta-cifra">{e.cifra || "Sin cifra"}</span>
           <span className="pulso-f6-propuesta-frase">
             {e.frase}
-            {e.sinTexto && <span className="pulso-f6-propuesta-marca">Sin texto</span>}
+            {e.sinTexto && <span className="pulso-f6-propuesta-marca">Sin enunciado</span>}
           </span>
         </div>
         {e.diferencia && <span className={`pulso-f6-propuesta-dif is-${e.estado}`}>{e.diferencia}</span>}

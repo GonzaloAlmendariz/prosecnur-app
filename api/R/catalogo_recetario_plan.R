@@ -538,10 +538,14 @@
     uno("Competencias técnicas e índice de competencias por ciclo", NULL,
         .cr_g("p_cuadrantes_indicadores", vars = c("estudiantes$ind:tec", "estudiantes$ind:comp"), cruce = "estudiantes$ciclo"),
         estilo = "Cuadrantes de indicadores", uso = "cada grupo se ubica por dos indicadores de 0 a 100 frente al total del estudio"),
-    lam("p_slide_hallazgos", titulo = "Principales hallazgos", etiqueta = "Resumen ejecutivo", modo = "resumen", seleccion = "auto",
+    # La cifra la elige el analista y el enunciado lo escribe él; lo automático es sólo una propuesta (2026-12-20).
+    lam("p_slide_hallazgos", titulo = "Principales hallazgos", etiqueta = "Resumen ejecutivo", modo = "resumen", seleccion = "manual",
+        capitulos = list(list(titulo = "Misión y propósitos", cifras = list(
+          list(var = "estudiantes$conoce_mision", fila = "Sí", texto = "conoce la misión y los propósitos de la Facultad.", comparacion = "auto"),
+          list(var = "estudiantes$consulta_mision", fila = "Sí", texto = "sabe dónde consultar la misión.", comparacion = "auto")))),
         cruces = list("estudiantes$ciclo", "estudiantes$sexo"), publico = "estudiantes",
         estilo = "Resumen ejecutivo por capítulo", uso = "cierra el informe con las cifras de cada capítulo y su diferencia principal",
-        opciones = "modo = \"resumen\", seleccion = \"auto\", cruces"),
+        opciones = "modo = \"resumen\", seleccion = \"manual\", capitulos con cifra y enunciado, cruces"),
     lam("p_slide_resumen_diferencias", titulo = "¿En qué se diferencian los grupos?", etiqueta = "Resumen de diferencias",
         seleccion = "auto", cruces = list("estudiantes$ciclo", "estudiantes$sexo"), publico = "estudiantes",
         estilo = "Resumen de diferencias", uso = "una tabla dice qué grupos difieren del resto en cada pregunta del informe",
