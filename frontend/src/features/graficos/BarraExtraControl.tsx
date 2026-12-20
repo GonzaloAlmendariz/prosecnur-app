@@ -135,7 +135,10 @@ export function BarraExtraControl({
 
       {heredada && <p className="pulso-barra-extra-nota" data-qa={`${qa}-heredada`}>{heredada}</p>}
       {restablecer && (
-        <PulsoButton variant="secondary" size="sm" className="pulso-barra-extra-restablecer" onClick={restablecer.onClick}><RotateCcw size={14} aria-hidden="true" /> {restablecer.rotulo}</PulsoButton>
+        <div className="pulso-barra-extra-propia">
+          <span>Este gráfico usa una distinta de la del informe.</span>
+          <PulsoButton variant="secondary" size="sm" className="pulso-barra-extra-restablecer" onClick={restablecer.onClick}><RotateCcw size={14} aria-hidden="true" /> {restablecer.rotulo}</PulsoButton>
+        </div>
       )}
     </div>
   );

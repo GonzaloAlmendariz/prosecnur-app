@@ -123,7 +123,8 @@ function BarraExtraDeEscala({ slideId, slot, valor, composicion }: PropsCuerpo) 
         categoriasDelInforme={{ top2box: estado.top.delInforme, bottom2box: estado.bottom.delInforme }}
         heredada={heredada}
         bottomBloqueado={bottom.editable ? undefined : bottom.nota}
-        restablecer={estado.origen === "lamina" && heredaDe !== null
+        // UX 20-12: "Volver a la del informe" solo cuando la de este gráfico de verdad es distinta.
+        restablecer={estado.origen === "lamina" && heredaDe !== null && JSON.stringify(heredaDe) !== JSON.stringify(mostrado)
           ? { rotulo: "Volver a la del informe", onClick: () => cambiar({ valor: heredaDe }) }
           : undefined}
       />

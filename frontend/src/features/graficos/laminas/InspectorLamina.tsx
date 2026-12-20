@@ -81,8 +81,28 @@ export function InspectorLamina({
     if (cuerpoRef.current) cuerpoRef.current.scrollTop = 0;
   }, [slide.id, activo]);
 
-  const verLamina = () => { setSeccion("contenido"); onRanura(null); };
-  const verGrafico = (k: number) => { setSeccion("graficos"); onRanura(k); };
+  // UX 20-12: el cambio de lo seleccionado se lee también por la dirección del gesto: el gráfico entra desde la derecha
+  // (se baja un nivel) y la lámina desde la izquierda (se vuelve). Y el foco sigue al panel cuando el paso se dio con
+  // sus propios botones ("Ajustar" o "Lámina"): va al título del gráfico, o de vuelta al "Ajustar" del mismo gráfico.
+  const anteriorRef = useRef<number | null>(activo);
+  const pasoDesdePanel = useRef(false);
+  const direccion = anteriorRef.current === activo ? "igual" : activo === null ? "atras" : anteriorRef.current === null ? "adelante" : "igual";
+  useLayoutEffect(() => {
+    const anterior = anteriorRef.current;
+    anteriorRef.current = activo;
+    if (!pasoDesdePanel.current || anterior === activo) return;
+    pasoDesdePanel.current = false;
+    const raiz = document.getElementById("pulso-f6-inspector");
+    const destino = activo !== null
+      ? raiz?.querySelector<HTMLElement>("#pulso-f6-inspector-titulo")
+      : raiz?.querySelector<HTMLElement>(`[data-ajustar-ranura="${anterior}"]`);
+    if (!destino) return;
+    if (activo !== null) destino.setAttribute("tabindex", "-1");
+    destino.focus({ preventScroll: true });
+  }, [activo]);
+
+  const verLamina = () => { pasoDesdePanel.current = true; setSeccion("contenido"); onRanura(null); };
+  const verGrafico = (k: number) => { pasoDesdePanel.current = true; setSeccion("graficos"); onRanura(k); };
   const lugar = activo !== null && slots.length > 1 ? nombreSlot(slots[activo - 1], slidesById[slide.tipo], slide) : null;
   const tituloLamina = `Lámina ${lamina.posicion}: ${lamina.titulo}`;
 
@@ -143,6 +163,7 @@ export function InspectorLamina({
         tabIndex={0}
         // La animación de entrada se repite al pasar de la lámina a un gráfico y de un gráfico a otro (inspectorLamina.css).
         key={activo === null ? "lamina" : `grafico-${activo}`}
+        data-direccion={direccion}
       >
         {activo === null && (
           <PestanaLamina slide={slide} lamina={lamina} ranura={ranura}
@@ -214,7 +235,7 @@ function GraficosDeLaLamina({ slide, slots, onElegir, onCambiarGrafico }: {
                 <strong>{lugarSlot}</strong>
                 <span className="pulso-f6-ranura-clase">{nombre}</span>
               </span>
-              <PulsoButton variant="secondary" size="sm" onClick={() => (tecnico ? onElegir(k) : onCambiarGrafico(k))}
+              <PulsoButton variant="secondary" size="sm" data-ajustar-ranura={k} onClick={() => (tecnico ? onElegir(k) : onCambiarGrafico(k))}
                 aria-label={tecnico ? `Ajustar el gráfico ${lugarSlot.toLowerCase()}` : `Elegir el gráfico ${lugarSlot.toLowerCase()}`}>
                 {tecnico ? "Ajustar" : "Elegir"}
               </PulsoButton>
@@ -261,7 +282,8 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
         {tecnico && <span className="pulso-f6-ranura-miniatura"><GlifoGrafico tipo={tecnico} /></span>}
         <span className="pulso-f6-ranura-texto">
           <strong>{nombre}</strong>
-          {presentacion && (
+          {/* En el panel de un gráfico, "Gráfico" no dice nada nuevo: la clase solo se nombra cuando es otra (una lámina). */}
+          {presentacion && presentacion.clase !== "grafico" && (
             <span className="pulso-f6-ranura-clase" data-clase-tarjeta={presentacion.clase}>{ROTULO_CLASE[presentacion.clase]}</span>
           )}
         </span>
@@ -282,8 +304,14 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
   if (!tecnico) {
     return (
       <div className="pulso-f6-pila" data-qa-geometry-group="graficos/f6-graficos" data-qa-geometry-contract="intrinsic">
-        {cabezaForma}
-        <EstadoVacio icono={<BarChart3 size={16} aria-hidden="true" />} titulo="Falta el gráfico" />
+        {/* UX 20-12: la ranura vacía es un solo estado con su única acción (antes, "Sin gráfico" con "Elegir forma" y
+            debajo "Falta el gráfico": dos piezas para decir lo mismo). */}
+        <EstadoVacio icono={<BarChart3 size={16} aria-hidden="true" />} titulo="Este lugar de la lámina no tiene gráfico"
+          accion={(
+            <PulsoButton ref={cambiarRef} variant="primary" size="sm" aria-label={`Elegir el ${rotulo}`} onClick={() => onCambiarGrafico(k)}>
+              Elegir gráfico
+            </PulsoButton>
+          )} />
       </div>
     );
   }

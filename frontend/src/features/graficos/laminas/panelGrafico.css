@@ -11,6 +11,17 @@
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
+/* El gráfico entra desde la derecha (se baja un nivel) y la lámina desde la izquierda (se vuelve a ella). */
+.pulso-f6-inspector-cuerpo[data-direccion="adelante"] > * { animation-name: pulso-f6-panel-adelante; }
+.pulso-f6-inspector-cuerpo[data-direccion="atras"] > * { animation-name: pulso-f6-panel-atras; }
+@keyframes pulso-f6-panel-adelante {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pulso-f6-panel-atras {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .pulso-f6-inspector-cuerpo > * { animation: none; }
 }
@@ -155,3 +166,23 @@
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-regular);
 }
+
+/* Jerarquía (UX 20-12): los cuatro grupos se leen como bloques. Su título sube un escalón (letra de tarjeta) sobre los
+   rótulos de fila, que comparten tamaño, y cada grupo toma aire antes de su filete; antes título y fila pesaban igual y
+   "Detalle de la forma" quedaba pegado a la línea de la regla. */
+.pulso-f6-panel-grafico > .pulso-f6-grupo > .pulso-f6-grupo-titulo-fijo {
+  font-size: var(--pulso-type-card-size);
+  letter-spacing: -0.005em;
+}
+.pulso-f6-panel-grafico > .pulso-f6-grupo + .pulso-f6-grupo {
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-1);
+}
+/* En Agregados todas las filas llevan el mismo rótulo que el resto del panel (la columna de Top Two Box venía más
+   oscura y pesada que "Marcas de diferencias"), y la primera no repite el filete bajo el subtítulo. */
+.pulso-f6-inspector .pulso-barra-extra-rotulo {
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+}
+.pulso-f6-agregados-cuerpo > :first-child { border-top: 0; }
+.pulso-f6-agregados-titulo { margin-bottom: var(--pulso-space-1); }
