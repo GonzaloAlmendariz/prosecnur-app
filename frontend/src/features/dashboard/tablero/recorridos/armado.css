@@ -1394,3 +1394,11 @@
 .tablero-arm-nueva-clases {
   padding: var(--pulso-space-1) var(--pulso-space-3) var(--pulso-space-3);
 }
+
+/* "Escena sin gráficos", al pie del reparto: separada del último control por un filete, como las demás acciones del panel. */
+.tablero-arm-sin-graficos {
+  display: flex;
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}

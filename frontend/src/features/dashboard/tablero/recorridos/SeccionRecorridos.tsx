@@ -49,7 +49,8 @@ import { useDeshacerConTeclado } from "./deshacerConTeclado";
 import { focoRetirado, sinPanelRetirado } from "./direccionDeRecorridos";
 import { ProveedorDeRecorridos, type ContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EditorRecorrido } from "./EditorRecorrido";
-import { datosDeLaFuente, laminaDePartida, tituloCortoDelBloque } from "./laminasDePartida";
+import { datosDeLaFuente, laminaDePartida } from "./laminasDePartida";
+import { titularDelBloque } from "./titularDelBloque";
 import { PestanasDeRecorridos } from "./PestanasDeRecorridos";
 import { CreadorDeRecorrido, type FormatoNuevo } from "./CreadorDeRecorrido";
 import { olvidarFicha, useFichaDelEstudio } from "./useFichaDelEstudio";
@@ -60,7 +61,7 @@ import { useBasesDeLaVista } from "../estado/useBases";
 import { listasDeLaVista } from "../modelo/contratoVista";
 import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
 import { tableroVacio } from "../modelo/normalizar";
-import { capasPredeterminadas, rotulosDelBloque } from "../modelo/bases";
+import { capasPredeterminadas } from "../modelo/bases";
 
 const ES_MAPA = new Set(["mapa_cobertura", "mapa_resultado", "areas"]);
 /** Documento de relleno mientras se abre el tablero: la fuente de escenas no se usa sin recorrido. */
@@ -289,13 +290,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
       />
     );
   } else {
-    const titularDe = (bloque: string): string => {
-      for (const pagina of documento.paginas) {
-        const b = pagina.bloques.find((x) => x.id === bloque);
-        if (b) return tituloCortoDelBloque({ pagina, bloque: b }, rotulosDelBloque(documento, pagina, b));
-      }
-      return "";
-    };
+    const titularDe = (bloque: string): string => titularDelBloque(documento, bloque);
     // La fila de pestañas va dentro de la rejilla del armado, como la de las páginas en Diseño (mismo marco).
     const pestanas = (
       <PestanasDeRecorridos

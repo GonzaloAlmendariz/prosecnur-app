@@ -228,14 +228,15 @@ describe("vista de armado", () => {
     expect(alDuplicar).toHaveBeenLastCalledWith(foco);
   });
 
-  it("Presentar parte de la escena elegida y su menú ofrece el inicio, esta escena y la vista del expositor", () => {
+  it("Presentar parte de la primera escena y su menú ofrece el inicio, esta escena y la vista del expositor", () => {
     const alPresentar = vi.fn();
     montar({ alPresentar });
     act(() => boton("Presentar").click());
-    expect(alPresentar).toHaveBeenLastCalledWith("escena");
+    expect(alPresentar).toHaveBeenLastCalledWith("inicio");
     act(() => boton("Opciones para presentar").click());
     const opciones = [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')];
-    expect(opciones.map((x) => x.textContent)).toEqual(["Desde el inicio", "Desde esta escena", "Con vista del expositor"]);
+    expect(opciones.map((x) => x.textContent?.replace(/ \(\d+\)$/, ""))).toEqual(["Desde el inicio", "Desde esta escena", "Con vista del expositor"]);
+    expect(opciones[1].textContent).toMatch(/^Desde esta escena \(\d+\)$/);
     act(() => opciones[2].click());
     expect(alPresentar).toHaveBeenLastCalledWith("expositor");
     expect(document.querySelector('[role="menu"]')).toBeNull();

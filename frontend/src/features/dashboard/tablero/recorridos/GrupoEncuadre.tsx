@@ -27,6 +27,7 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { GraficoPropioDeLaEscena, preguntasDeGraficoPropio } from "./GraficoPropioDeLaEscena";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { PlanoDePagina } from "./PlanoDePagina";
+import { conTitularDePartida, titularDelBloque } from "./titularDelBloque";
 
 const SIN_ENCUADRE = "__sin";
 const SEGUN_LA_PAGINA = "__orden";
@@ -38,12 +39,12 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
   const { tablero: t, escena: e, recorrido: r, paso } = a;
   const pagina = e.clase === null && e.encuadre.pagina ? t.paginas.find((p) => p.id === e.encuadre.pagina) ?? null : null;
   const valor = pagina ? pagina.id : SIN_ENCUADRE;
-  const opciones = [...t.paginas.map((p) => [p.id, p.nombre.trim() || "Página"] as const), [SIN_ENCUADRE, "Sin encuadre"] as const];
+  const opciones = [...t.paginas.map((p) => [p.id, p.nombre.trim() || "Página"] as const), [SIN_ENCUADRE, "Sin gráficos"] as const];
   const conSegmentado = opciones.length <= 3 && opciones.every(([, n]) => n.length <= 14);
   const elegirPagina = (v: string) => {
     useRecorridosStore.getState().pedirVistaGeneral(null);
     const p = v === SIN_ENCUADRE ? null : v;
-    a.editar((x) => ponerPagina(x, p, primerBloqueConDatos(t, p), a.esPropio));
+    a.editar((x) => conTitularDePartida(x, ponerPagina(x, p, primerBloqueConDatos(t, p), a.esPropio), (b) => titularDelBloque(t, b)));
   };
   const selectorDePagina = conSegmentado ? (
     <Segmentado valor={valor} opciones={opciones} alCambiar={elegirPagina} etiqueta="Página del encuadre" />
@@ -54,7 +55,7 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
   );
   if (!pagina && e.clase !== null) {
     return (
-      <GrupoDelPanel grupo="encuadre" titulo="Encuadre" icono={Maximize2} resumen="Sin encuadre">
+      <GrupoDelPanel grupo="encuadre" titulo="Encuadre" icono={Maximize2} resumen="Sin gráficos">
         {selectorDePagina}
       </GrupoDelPanel>
     );
