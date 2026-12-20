@@ -172,6 +172,9 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
     stats::setNames(resumen$variables, vapply(resumen$variables, `[[`, "", "variable"))
   }
   activa <- if (varias) .tablero_ctx_activa(ctx) else NULL
+  # Bases donde se calcula un cruce: la activa y, con la configuración por base, las demás que no son hijas de
+  # repeats (dashboard_tablero_cruces_otra_base.R).
+  con_cruce <- if (varias) .tablero_bases_con_cruce(fuente$sid, activa) else NULL
   bloques <- list()
   for (p in documento$paginas) for (b in p$bloques) {
     entrada <- list(bloque = b, pagina = p, propio = startsWith(p$id, paste0(TABLERO_PAGINA_RESERVADA, "/")))
@@ -191,7 +194,7 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
     pasos <- list()
     for (paso in r$pasos) {
       avisos <- .tablero_escena_avisos(paso, bloques, por_var, documento, categorias, s,   # dashboard_tablero_escenas_revision.R
-                                       if (varias) por_var_de else NULL, varias = varias, activa = activa)
+                                       if (varias) por_var_de else NULL, varias = varias, activa = con_cruce)
       if (length(avisos)) {
         pasos[[length(pasos) + 1L]] <- list(paso = paso$id, avisos = avisos)
         total <- total + length(avisos)

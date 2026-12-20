@@ -354,7 +354,7 @@
   items <- .lam_multilista_items(ml)
   .op_piso <- c(.grosor_piso_slot(items[[1]]$espec$grosor_piso_cm), .lam_escala_ensanche_previa()); on.exit(options(.op_piso), add = TRUE)   # N1: piso del slot (los bloques lo heredan); ensanche justo
   # Un título de más de tres líneas baja la zona de datos antes de planear las partes (lamina_titulo_alto.R).
-  .lam_con_titulo(c(titulo, .particion_titulo_cont(titulo)), {
+  .lam_con_titulo(c(titulo, .particion_titulo_cont(titulo)), sub = sub, {
   compartida <- .lam_multilista_leyenda_compartida(lapply(items, `[[`, "espec")); .lam_multilista_ensanche_fijar(items, compartida)
   partes <- .lam_multilista_planear(items, compartida)
   .lam_aviso_partes(titulo, lapply(items, `[[`, "premisas"), length(partes))  # K12b

@@ -20,7 +20,9 @@
 .sig_spec_de_regla <- function(regla) {
   if (!is.list(regla)) return(NULL)
   list(
-    metodo = if (identical(regla$prueba, "rao_scott")) "diseno" else "simple",
+    # Sin conglomerado (D4: cada caso es su conglomerado) la tabla de Cruces usa la prueba simple, que coincide con la
+    # varianza del diseño sin conglomerados salvo por los pesos.
+    metodo = if (identical(regla$prueba, "rao_scott") && length(regla$conglomerado)) "diseno" else "simple",
     conglomerado = regla$conglomerado %||% NULL, estrato = regla$estrato %||% NULL,
     correccion = if (identical(regla$correccion, "bh_informe")) "BH" else "bonferroni",
     base_minima = as.integer(regla$base_minima %||% 30L),
@@ -42,6 +44,7 @@
   if (!is.list(regla) || !identical(regla$prueba, "rao_scott")) return(NULL)
   # Multibase sin la columna en esta base: muestreo aleatorio simple (ADR 0138 «Conglomerado», `.sig_regla_de_base`).
   if (!is.null(attr(regla, "mas_sin_conglomerado"))) return(NULL)
+  if (!length(regla$conglomerado)) return(NULL)   # D4: cada caso es su propio conglomerado
   dis <- .cruces_sig_diseno_base(data, .sig_spec_de_regla(regla), weight_col = weight_col)
   if (isTRUE(dis$ok)) NULL else dis$reason
 }

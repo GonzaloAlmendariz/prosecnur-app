@@ -14,6 +14,13 @@
 .LAM_RADAR <- list(ancho = 6.6, alto = 4.5, dy = 0.2, x_tabla = 7.25, dy_tabla = 0.6, fila = 0.5, fila_min = 0.4,
                    col1 = 2.2, col = 1.15, rot_max = 1.8)
 
+#' Alto de la caja del radar: el del recetario, o el que deja la tabla debajo (G11, `alto_radar`)
+#' @keywords internal
+.lam_radar_alto <- function(espec) {
+  a <- suppressWarnings(as.numeric(espec$alto_radar %||% NA))[1]
+  if (is.finite(a) && a > 0) a else .LAM_RADAR$alto
+}
+
 #' Rótulos de los ejes envueltos por palabras en `w` pulgadas (12 pt, negrita), separados por «\n»
 #' @keywords internal
 .lam_radar_envolver <- function(txt, w) {
@@ -37,7 +44,7 @@
 .lam_radar_geom <- function(espec) {
   R <- .LAM_RADAR; K <- length(espec$ejes)
   ang <- pi / 2 - 2 * pi * (seq_len(K) - 1) / K; de_lado <- abs(cos(ang)) >= 0.1
-  u0 <- min(R$ancho / 4.3, R$alto / 2.5)
+  u0 <- min(R$ancho / 4.3, .lam_radar_alto(espec) / 2.5)
   if (!isTRUE(espec$con_tabla)) {
     return(list(rot = espec$ejes, unidad = u0, xlim = c(-2.15, 2.15), ylim = c(-1.25, 1.25), ang = ang, de_lado = de_lado,
                 lineas = rep(1L, K), ancho_rot = .lam_ancho_tinta(espec$ejes, 12, TRUE)))
@@ -222,6 +229,12 @@
 .lam_laminas_radar <- function(doc, espec, titulo, ante = NULL, base = NULL, folio = NULL, sub = NULL,
                                layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
   force(folio)
+  # G11: con más de 4 públicos la tabla va debajo del radar o en la lámina siguiente (lamina_radar_tabla_aparte.R).
+  disp <- .lam_radar_disposicion(espec)
+  if (disp %in% c("debajo", "siguiente")) {
+    return(.lam_laminas_radar_tabla_aparte(doc, espec, disp, titulo = titulo, ante = ante, base = base, folio = folio, sub = sub,
+                                           layout = layout, master = master, por_lamina = por_lamina))
+  }
   R <- .LAM_RADAR; g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   doc <- officer::add_slide(doc, layout = layout, master = master)
   arriba <- .lam_leyenda_va_arriba(espec$grupos)   # G4: la leyenda sube al antetítulo
@@ -230,7 +243,7 @@
   # Sin tabla, el radar y su leyenda se centran en la lámina (o en lo que deja el panel de tarjetas).
   x_radar <- .lam_radar_x0(espec)
   doc <- officer::ph_with(doc, rvg::dml(ggobj = .lam_radar_gg(espec), bg = "transparent", fonts = list(sans = .std_pt("fuente"))),
-                          location = officer::ph_location(left = x_radar, top = yt + R$dy, width = R$ancho, height = R$alto,
+                          location = officer::ph_location(left = x_radar, top = yt + R$dy, width = R$ancho, height = .lam_radar_alto(espec),
                                                           newlabel = "prosecnur:grafico:radar"))
   lz <- .lam_lienzo()
   # Una serie única sintética («Total») no lleva leyenda, como en `graficar_radar()`.
@@ -258,6 +271,10 @@
 .lam_radar_cabe <- function(espec) {
   R <- .LAM_RADAR; K <- length(espec$ejes); k <- length(espec$grupos)
   if (K < 3L || K > 8L || k < 1L || k > 6L) return(FALSE)
+  # G11: con más de 4 públicos el radar va solo (o sobre la tabla) y la tabla, debajo o en la lámina siguiente.
+  disp <- .lam_radar_disposicion(espec)
+  if (identical(disp, "debajo")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp)))
+  if (identical(disp, "siguiente")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp)) && isTRUE(.lam_tabla_cabe(.lam_radar_espec_tabla(espec))))
   ang <- pi / 2 - 2 * pi * (seq_len(K) - 1) / K; de_lado <- abs(cos(ang)) >= 0.1
   g_ <- .std_geom; W <- g_("ancho"); geo <- .lam_radar_geom(espec); tinta <- geo$ancho_rot
   if (any(geo$lineas > 3L)) return(FALSE)

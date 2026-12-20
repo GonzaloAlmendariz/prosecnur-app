@@ -17,7 +17,8 @@
   ac <- tryCatch(.analitica_get_config(sid), error = function(e) list())
   list(significancia = list(
     equivalencias_publicos = .tpub_equivalencias_sesion(sid),   # ADR 0138: qué temas están declarados entre públicos
-    graficos_config = list(significancia = cfg$significancia %||% NULL, plan = plan %||% cfg$plan),
+    graficos_config = list(significancia = cfg$significancia %||% NULL, plan = plan %||% cfg$plan,
+                           diseno_muestral = cfg$diseno_muestral %||% NULL),
     analitica_config = list(cruces_vars = ac$cruces_vars %||% list(), secciones = ac$secciones %||% list(),
                             cruces = list(cruces_vars = ac$cruces$cruces_vars %||% list(),
                                           significancia = ac$cruces$significancia %||% NULL))

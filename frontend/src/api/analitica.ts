@@ -725,7 +725,7 @@ export type CrucesPreviewAviso = { codigo: string; mensaje: string };
 
 export type CrucesPreviewRegla = {
   origen: "estudio" | "propuesta" | null;
-  prueba: "z" | "rao_scott" | null;
+  prueba: "z" | "rao_scott" | "umbral" | null;
   correccion: string | null;
   alfa: number | null;
   umbral_puntos: number | null;
@@ -939,7 +939,7 @@ export function normalizarCrucesPreview(raw: unknown): CrucesPreview {
     },
     significancia_regla: regla === null ? null : {
       origen: deLista(["estudio", "propuesta"] as const, texto(regla.origen)),
-      prueba: deLista(["z", "rao_scott"] as const, texto(regla.prueba)),
+      prueba: deLista(["z", "rao_scott", "umbral"] as const, texto(regla.prueba)),
       correccion: texto(regla.correccion),
       alfa: numero(regla.alfa),
       umbral_puntos: numero(regla.umbral_puntos),

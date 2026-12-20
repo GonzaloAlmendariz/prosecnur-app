@@ -125,7 +125,8 @@
     )
   }
   p +
-    ggplot2::scale_colour_manual(values = colores) +
+    ggplot2::scale_colour_manual(values = colores, labels = function(x) stringr::str_wrap(x, .graficador_serie_ancho_leyenda(x))) +
+    ggplot2::guides(colour = ggplot2::guide_legend(nrow = .graficador_serie_filas_leyenda(unique(as.character(d$g)), leyenda), byrow = TRUE)) +
     ggplot2::scale_x_continuous(breaks = seq_len(np_), labels = periodos,
                                 limits = c(0.45, x_max), expand = c(0, 0)) +
     ggplot2::scale_y_continuous(limits = lim, breaks = guias, labels = paste0(guias, "%"), expand = c(0, 0)) +

@@ -24,6 +24,7 @@ import { useSeccion } from "../../../../lib/navegacion/useDireccion";
 import { categoriasDeLaFuente } from "../estado/categoriasDeLaFuente";
 import { useGeoDelTablero } from "../estado/geoDelTablero";
 import { useBasesDeLaVista } from "../estado/useBases";
+import { listasDeLaVista } from "../modelo/contratoVista";
 import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { useTableroStore } from "../estado/useTableroStore";
@@ -85,7 +86,7 @@ function SalaSobreLaVistaPrevia({ tablero, recorrido, indice, pagina, movimiento
     imagenes,
     geo,
     errorDeGeo,
-    listas: bases.listas?.[bases.activa ?? ""],
+    listas: listasDeLaVista(bases),
     enunciados,
   });
   if (!escenas) return null;

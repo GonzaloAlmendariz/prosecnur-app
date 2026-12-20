@@ -15,8 +15,17 @@ export const DIRECCION_REGLA_ESTUDIO = serializarDireccion({
 });
 
 export function filasRegla(regla: ReglaDiferencias): FilaRegla[] {
+  if (regla.prueba === "umbral") {
+    return [
+      { rotulo: "Prueba", valor: "Sin prueba de significancia (la muestra no es aleatoria)" },
+      { rotulo: "Diferencia mínima", valor: regla.umbral_puntos > 0 ? `${regla.umbral_puntos} puntos` : "Sin mínimo" },
+      { rotulo: "Base mínima", valor: `${regla.base_minima} casos por columna` },
+    ];
+  }
   const prueba = regla.prueba === "rao_scott"
-    ? `Rao-Scott por ${regla.conglomerado ?? "conglomerado sin elegir"}${regla.estrato ? `, estrato ${regla.estrato}` : ""}`
+    ? regla.conglomerado
+      ? `Rao-Scott por ${regla.conglomerado}${regla.estrato ? `, estrato ${regla.estrato}` : ""}`
+      : "Varianza del diseño (cada caso es su conglomerado)"
     : "Prueba z de diferencia de proporciones";
   return [
     { rotulo: "Prueba", valor: prueba },

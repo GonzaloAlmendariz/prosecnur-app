@@ -193,8 +193,11 @@ test_that("margen logrado con su fórmula, con y sin población finita; sin z qu
   session_set(sid, "hojas_ruta_workspace_outputs", NULL)
   f <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
   n <- f$piezas$casos$valor
-  expect_equal(f$piezas$margen_logrado$valor$valor, z * sqrt(0.25 / n), tolerance = 1e-9)
-  expect_identical(f$piezas$margen_logrado$valor$n_efectivo, as.numeric(n))
+  # D5 (2026-12-19): acnur_acg es por conglomerados; el margen lleva el efecto de diseño que supuso Cálculo de muestra.
+  dz <- f$piezas$margen_logrado$valor$deff_diseno
+  expect_true(is.numeric(dz) && dz >= 1)
+  expect_equal(f$piezas$margen_logrado$valor$valor, z * sqrt(0.25 * dz / n), tolerance = 1e-9)
+  expect_equal(f$piezas$margen_logrado$valor$n_efectivo, as.numeric(n) / dz)
   expect_null(f$piezas$margen_logrado$valor$poblacion)
   expect_equal(f$piezas$confianza$valor$z, z)
 
@@ -204,14 +207,15 @@ test_that("margen logrado con su fórmula, con y sin población finita; sin z qu
                    universo = list(nivel = "distrito", etiqueta = "Distrito A", poblacion = 15000, inferido = FALSE)))
   g <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
   N <- 15000
-  expect_equal(g$piezas$margen_logrado$valor$valor, z * sqrt(0.25 / n) * sqrt((N - n) / (N - 1)), tolerance = 1e-9)
+  expect_equal(g$piezas$margen_logrado$valor$valor,
+               calc_e_desde_n_muestra(n = n, N = N, p = 0.5, z = z, deff = dz), tolerance = 1e-9)
 
   # Con pesos: n efectivo de Kish de la ponderación.
   data <- fuente$data
   attr(data, "ponderacion_estado") <- list(status = "aplicada", modo = "raking", n_eff = 911.2, deff = n / 911.2)
   h <- estudio_ficha_tecnica(sid, fuente$base, data)
   expect_equal(h$piezas$margen_logrado$valor$valor,
-               z * sqrt(0.25 / 911.2) * sqrt((N - n) / (N - 1)), tolerance = 1e-9)
+               calc_e_desde_n_muestra(n = n, N = N, p = 0.5, z = z, deff = dz * n / 911.2), tolerance = 1e-9)
 
   # acrconta: sin Cálculo ni Hojas de ruta no hay z; no se inventa un 1.96.
   sid2 <- .ftp_abrir("acrconta")
@@ -291,7 +295,9 @@ test_that("universo desde la población del marco de Hojas de ruta, como última
   # El margen logrado usa la corrección por población finita con esa población.
   n <- f$piezas$casos$valor
   z <- f$piezas$confianza$valor$z
-  expect_equal(f$piezas$margen_logrado$valor$valor, z * sqrt(0.25 / n) * sqrt((pob - n) / (pob - 1)), tolerance = 1e-12)
+  dz <- f$piezas$margen_logrado$valor$deff_diseno   # D5: con el efecto de diseño de Cálculo de muestra
+  expect_equal(f$piezas$margen_logrado$valor$valor,
+               calc_e_desde_n_muestra(n = n, N = pob, p = 0.5, z = z, deff = dz), tolerance = 1e-12)
   expect_identical(f$piezas$margen_logrado$valor$poblacion, as.numeric(pob))
   t <- .tablero_ficha_datos(fuente)
   expect_identical(t$universo, list(nivel = NULL, etiqueta = "Población del marco", poblacion = pob))

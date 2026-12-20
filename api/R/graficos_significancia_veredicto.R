@@ -10,6 +10,9 @@
 # - no_significativa;
 # - no_comparable: algún grupo sin base o sin conglomerados suficientes, o sin varianza.
 #
+# Con la regla sin prueba (`prueba = "umbral"`, censos, cuotas y conveniencia, D2 del revamp) no hay p: se marca la
+# diferencia de al menos `umbral_puntos` entre grupos con `base_minima` casos o más, y nunca es frágil.
+#
 # La salida es una ESTRUCTURA por celda (`letras`, `fragil`, `flecha`), no un sufijo de texto: el graficador dibuja la
 # cápsula y la tabla escribe sus letras desde la misma estructura.
 
@@ -61,6 +64,9 @@
   letras <- stats::setNames(vapply(seq_len(K), .graficos_sig_letra_columna, character(1)), grupos)
   frente_al_resto <- K > (regla$max_letras %||% 6L)
   prueba <- regla$prueba %||% "z"
+  sin_prueba <- identical(prueba, "umbral")
+  # Sin prueba se calculan igual las proporciones y la diferencia; el p de la z que acompaña no se usa.
+  prueba_calculo <- if (sin_prueba) "z" else prueba
   cmin <- if (identical(prueba, "rao_scott")) (regla$conglomerados_minimos %||% 8L) else 0L
   nmin <- regla$base_minima %||% 30
 
@@ -71,14 +77,14 @@
 
   Y <- ind$Y[, filas, drop = FALSE]
   if (!frente_al_resto) {
-    res <- .sig_contrastes(Y, g, grupos, cluster, estrato, ind$w, prueba = prueba, unidad_pesos = unidad_pesos)
+    res <- .sig_contrastes(Y, g, grupos, cluster, estrato, ind$w, prueba = prueba_calculo, unidad_pesos = unidad_pesos)
     pares <- res$pares
   } else {
     # Con más de `max_letras` grupos (D7), cada grupo frente al resto de los casos.
-    res <- .sig_contrastes(Y, g, grupos, cluster, estrato, ind$w, prueba = prueba, unidad_pesos = unidad_pesos)
+    res <- .sig_contrastes(Y, g, grupos, cluster, estrato, ind$w, prueba = prueba_calculo, unidad_pesos = unidad_pesos)
     trozos <- lapply(grupos, function(gr) {
       g2 <- ifelse(!is.na(g) & g == gr, gr, ifelse(is.na(g), NA_character_, ".resto"))
-      r <- .sig_contrastes(Y, g2, c(gr, ".resto"), cluster, estrato, ind$w, prueba = prueba,
+      r <- .sig_contrastes(Y, g2, c(gr, ".resto"), cluster, estrato, ind$w, prueba = prueba_calculo,
                            unidad_pesos = unidad_pesos)
       r$pares
     })
@@ -109,13 +115,13 @@
       x <- celdas$comparable[match(paste(f, gr, sep = "\r"), clave)]
       ifelse(gr == ".resto", TRUE, !is.na(x) & x)
     }
-    pares$elegible <- comp(pares$fila, pares$a) & comp(pares$fila, pares$b) & is.finite(pares$p)
+    pares$elegible <- comp(pares$fila, pares$a) & comp(pares$fila, pares$b) & (sin_prueba | is.finite(pares$p))
     pares$duplicada <- isTRUE(binaria) & pares$fila != filas[[1]]
   } else {
     pares$elegible <- logical(0)
     pares$duplicada <- logical(0)
   }
-  tendencia <- if (isTRUE(regla$tendencia)) .sig_tendencia(res, grupos, grupos_df, gl = res$gl, prueba = prueba) else NULL
+  tendencia <- if (isTRUE(regla$tendencia) && !sin_prueba) .sig_tendencia(res, grupos, grupos_df, gl = res$gl, prueba = prueba) else NULL
   list(modo = if (frente_al_resto) "frente_al_resto" else "letras", grupos = grupos_df, pares = pares,
        celdas = celdas, letras = letras, etiquetas_grupos = etiquetas_grupos, prueba = prueba, gl = res$gl,
        tendencia = tendencia)
@@ -168,6 +174,7 @@
 #' @keywords internal
 .sig_p_para_familia <- function(ev) {
   if (is.null(ev$pares) || !nrow(ev$pares)) return(numeric(0))
+  if (identical(ev$prueba, "umbral")) return(numeric(0))   # sin prueba no hay p que corregir
   ev$pares$p[ev$pares$elegible & !ev$pares$duplicada]
 }
 
@@ -191,7 +198,11 @@
   ok <- pares$elegible
   fuera <- rep(FALSE, nrow(pares))
   ev$familia_local <- FALSE
-  if (identical(regla$correccion, "bh_informe")) {
+  sin_prueba <- identical(regla$prueba, "umbral")
+  if (sin_prueba) {
+    # Sin prueba no hay p que ajustar ni familia: el veredicto lo dan la base mínima (ya en `elegible`) y los puntos.
+    pares$p_ajustado[ok] <- 0
+  } else if (identical(regla$correccion, "bh_informe")) {
     tabla <- familia
     if (is.null(tabla) || !tabla$m) {
       tabla <- .sig_bh_tabla(.sig_p_para_familia(ev))
@@ -209,12 +220,19 @@
     }
   }
   sig <- ok & is.finite(pares$p_ajustado) & pares$p_ajustado < alfa
-  grande <- abs(pares$dif) >= umbral - 1e-9
+  # Sin prueba, el umbral es todo el criterio: nunca menos de 1 punto, para que una diferencia de 0 no se marque.
+  grande <- abs(pares$dif) >= (if (sin_prueba) max(umbral, 0.01) else umbral) - 1e-9
   pares$veredicto <- ifelse(!ok, "no_comparable",
-                     ifelse(sig & grande & pares$p_ajustado >= 0.01, "fragil",
+                     ifelse(sig & grande & pares$p_ajustado >= 0.01 & !sin_prueba, "fragil",
                      ifelse(sig & grande, "marcada",
-                     ifelse(sig, "bajo_umbral", "no_significativa"))))
+                     ifelse(sig & !sin_prueba, "bajo_umbral", "no_significativa"))))
   pares$veredicto[fuera] <- "fuera_de_familia"
+  if (sin_prueba) {
+    # La z interna solo sirvió para el contraste; sin prueba no se publica ni p ni intervalo.
+    pares$p <- NA_real_; pares$p_ajustado <- NA_real_
+    if (!is.null(pares$ic_lo)) pares$ic_lo <- NA_real_
+    if (!is.null(pares$ic_hi)) pares$ic_hi <- NA_real_
+  }
   ev$fuera_de_familia <- sum(fuera)
   et <- ev$etiquetas_grupos
   nombre <- function(x) ifelse(x == ".resto", "el resto", unname(et[x]))

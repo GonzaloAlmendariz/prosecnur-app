@@ -14,7 +14,7 @@
 
 import {
   causaDeNoGuardar,
-  compararFueraDeLaActiva,
+  compararSinCruce,
   conComparar,
   conFiltro,
   conTraido,
@@ -133,7 +133,7 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
 
   // Comparar por: solo si algún gráfico de la escena se puede partir y no por su propia pregunta.
   if (hayComparables(ctx, actual.escena, actual.recorrido)) {
-    const fueraDeLaActiva = compararFueraDeLaActiva(ctx, actual.escena, actual.recorrido);
+    const fueraDeLaActiva = compararSinCruce(ctx, actual.escena, actual.recorrido);
     const propias = new Set(
       actual.escena.encuadre.bloques.flatMap((x) => {
         const b = [...ctx.tablero.paginas.flatMap((pg) => pg.bloques), ...actual.recorrido.graficos].find((y) => y.id === x.bloque);
