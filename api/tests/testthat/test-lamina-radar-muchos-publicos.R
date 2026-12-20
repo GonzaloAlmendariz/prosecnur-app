@@ -131,11 +131,15 @@ test_that("G11: con 9 criterios el radar entre públicos sale como barras compar
   expect_true(any(grepl("pueden no leerse bien", r9$avisos, fixed = TRUE)))
 })
 
-test_that("G11: las barras densas bajan la cifra para no montarse con la vecina, sin bajar de 7 pt", {
+test_that("G11: con más de 24 barras, un panel por público con la cifra a 10 pt y sin leyenda", {
   d <- .mp_render(9L)$datos
   g <- .radar_mb_barras(d)
-  tam <- ggplot2::ggplot_build(g)$data[[2]]$size * ggplot2::.pt
-  expect_true(all(tam >= 7 - 1e-6 & tam < 11))
+  expect_s3_class(g$facet, "FacetGrid")
+  b <- ggplot2::ggplot_build(g)
+  expect_equal(unique(b$data[[2]]$size * ggplot2::.pt), 10)
+  expect_identical(length(unique(b$layout$layout$PANEL)), nlevels(d$grupo))
+  expect_identical(g$theme$legend.position %||% "none", "none")
+  expect_false(isTRUE(g$layers[[1]]$show.legend))
   pocos <- d[d$eje %in% levels(d$eje)[1:3] & d$grupo %in% levels(d$grupo)[1:2], ]
   pocos$eje <- droplevels(pocos$eje); pocos$grupo <- droplevels(pocos$grupo)
   expect_equal(unique(ggplot2::ggplot_build(.radar_mb_barras(pocos))$data[[2]]$size * ggplot2::.pt), 11)
