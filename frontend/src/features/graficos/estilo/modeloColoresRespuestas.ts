@@ -127,7 +127,23 @@ export function combinacionesPara(opciones: readonly string[]): Combinacion[] {
   if (n === 0) return [{ nombre: "Gris", colores: conGris([PULSO_PUCP_COLORS.gris]) }];
   if (n === 1) return [{ nombre: "Azul institucional", colores: conGris([PULSO_PUCP_COLORS.azul]) }];
   const sugeridas = SUGERIDAS_PALETAS[n] ?? SUGERIDAS_PALETAS[7] ?? [];
-  return sugeridas.map((s) => ({ nombre: s.label.replace(/^Pulso\s+/, "").replace(/^./, (c) => c.toUpperCase()), colores: conGris(s.colors) }));
+  // Las rampas de escala de la tabla terminan en el gris de "Sin información" porque suponen que la última opción es la
+  // residual. Aquí las residuales ya se apartaron (van en gris), así que ese gris caería sobre la última respuesta
+  // sustantiva ("Muy relevante" en gris, igual que SIN INF). Se usa la rampa de escala de n pasos, como el motor.
+  const sinGrisFinal = (colors: readonly string[]): readonly string[] =>
+    colors.length === n && colors[n - 1] === LIKERT_RECETARIO.sinInformacion ? rampaEscala(n) ?? colors : colors;
+  return sugeridas.map((s) => ({ nombre: s.label.replace(/^Pulso\s+/, "").replace(/^./, (c) => c.toUpperCase()), colores: conGris(sinGrisFinal(s.colors)) }));
+}
+
+/** La rampa de una escala de `n` pasos sin neutro marcado (`.paleta_rampa_escala` de graficador_paleta.R). */
+function rampaEscala(n: number): readonly string[] | null {
+  const L = LIKERT_RECETARIO;
+  if (n === 3) return L.rampa3;
+  if (n === 4) return [L.desacuerdoFuerte, L.desacuerdo, L.acuerdo, L.acuerdoFuerte];
+  if (n === 5) return [L.desacuerdoFuerte, L.desacuerdo, L.neutro, L.acuerdo, L.acuerdoFuerte];
+  if (n === 6) return L.rampa6;
+  if (n === 7) return L.rampa7;
+  return null;
 }
 
 /** Muestras para elegir un color a mano: las del estándar, en el orden en que se suelen usar (sin coral: va en los títulos). */

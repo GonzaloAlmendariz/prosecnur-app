@@ -39,7 +39,7 @@ import { useSugerenciasDeMatriz } from "./multiapiladas/useSugerenciasDeMatriz";
 import type { FuentesMatriz } from "./multiapiladas/sugerenciasMatriz";
 import { EstadoMultiapiladas } from "./multiapiladas/EstadoMultiapiladas";
 import { guardarLectura, recuperarLectura } from "./multiapiladas/memoriaLecturas";
-import { conteoBarrasMultiapiladas, cupoBarras, MOTIVO_TOPE, type ConteoBarras } from "./multiapiladas/topeBarras";
+import { conteoBarrasMultiapiladas, cupoBarras, cupoConOtraPremisa, MAX_BARRAS_MULTIAPILADAS, MOTIVO_TOPE, type ConteoBarras } from "./multiapiladas/topeBarras";
 import { ConteoBarrasMultiapiladas } from "./multiapiladas/ConteoBarras";
 import "./multiapiladas/multiapiladas.css";
 import { formatoConteo } from "../../lib/formatoNumero";
@@ -370,6 +370,8 @@ function PublicsByTopic({ args, onArgs, variables, multi, sourceCount, multiSour
       matriz={matriz}
       nuevoTema={newTopic}
       cupo={cupoBarras(conteo)}
+      cupoOtroTema={cupoConOtraPremisa(conteo)}
+      tope={conteo.tope ?? MAX_BARRAS_MULTIAPILADAS}
       pie={<ConteoBarrasMultiapiladas conteo={conteo} />}
       onChange={(next) => {
         const conClave = temasConClaveUnica(next);   // una clave repetida fundía dos temas en uno (temasPublicos.ts)

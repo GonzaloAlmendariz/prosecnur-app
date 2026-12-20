@@ -67,14 +67,14 @@ function BarraExtraPorBloque({ slideId, slot, valor, composicion, onAbrirBloques
         etiquetas={{}}
         heredada={heredada}
         bottomBloqueado={bottom.editable ? undefined : bottom.nota}
-        ariaLabel="Barra extra de todos los bloques"
+        ariaLabel="Columna de Top Two Box o de media de todos los bloques"
         ayuda="Muestra una columna a la derecha de cada barra. Cada bloque puede tener la suya."
       />
       {/* Estado de los bloques, no ayuda (ADR 0135 §8): sigue visible. */}
       <p className="pulso-f6-dato-ayuda" role="status">
         {resumen.total === 0 ? "Aún no hay bloques." : `${resumen.conBarra} de ${resumen.total} ${resumen.total === 1 ? "bloque lleva" : "bloques llevan"} barra extra${resumen.propios > 0 ? `; ${resumen.propios} ${resumen.propios === 1 ? "tiene" : "tienen"} la suya propia` : ""}. `}
         {sinCategorias > 0 ? `Falta elegir categorías en ${sinCategorias} ${sinCategorias === 1 ? "bloque" : "bloques"}. ` : ""}
-        <PulsoButton variant="link" size="sm" onClick={onAbrirBloques}>
+        <PulsoButton variant="secondary" size="sm" onClick={onAbrirBloques}>
           <Rows3 size={13} aria-hidden="true" /> Ajustar por bloque
         </PulsoButton>
       </p>
@@ -123,7 +123,8 @@ function BarraExtraDeEscala({ slideId, slot, valor, composicion }: PropsCuerpo) 
         categoriasDelInforme={{ top2box: estado.top.delInforme, bottom2box: estado.bottom.delInforme }}
         heredada={heredada}
         bottomBloqueado={bottom.editable ? undefined : bottom.nota}
-        restablecer={estado.origen === "lamina" && heredaDe !== null
+        // UX 20-12: "Volver a la del informe" solo cuando la de este gráfico de verdad es distinta.
+        restablecer={estado.origen === "lamina" && heredaDe !== null && JSON.stringify(heredaDe) !== JSON.stringify(mostrado)
           ? { rotulo: "Volver a la del informe", onClick: () => cambiar({ valor: heredaDe }) }
           : undefined}
       />

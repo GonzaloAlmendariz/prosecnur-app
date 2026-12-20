@@ -82,6 +82,12 @@
   eligible <- cols_porcentaje[keep]
   if (!length(eligible)) eligible <- cols_porcentaje
 
+  # Una escala escrita de lo positivo a lo negativo (1 = Muy satisfecho ... 5 = Muy insatisfecho) tiene sus dos mejores
+  # al principio: tomar las dos últimas sumaba la insatisfacción (prueba DCI, 2026-12-20). El sentido se lee de los
+  # extremos con el mismo criterio que la armonización de escalas.
+  sentido <- tryCatch(.escala_arm_sentido(labels_map[keep]), error = function(e) NA_character_)
+  if (identical(sentido, "positivo_negativo")) side <- if (side == "top") "bottom" else "top"
+
   if (side == "top") {
     tail(eligible, min(n, length(eligible)))
   } else {

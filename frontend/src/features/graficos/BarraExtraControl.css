@@ -93,3 +93,15 @@
 .pulso-barra-extra-restablecer {
   justify-self: start;
 }
+
+/* Lo propio del gráfico frente al informe: la frase y su acción en una fila, la acción al final. */
+.pulso-barra-extra-propia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+.pulso-barra-extra-propia > span { flex: 1 1 12rem; min-width: 0; }

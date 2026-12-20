@@ -84,7 +84,7 @@ describe("Lados de la escala", () => {
     await esperar();
     const nota = host.querySelector('[data-qa="lados-dos-niveles"]');
     expect(nota?.textContent).toContain('"Sí" va al lado negativo y "No" al positivo.');
-    const dejar = [...(nota?.querySelectorAll("button") ?? [])].find((b) => b.textContent === "dejarlo así") as HTMLButtonElement;
+    const dejar = [...(nota?.querySelectorAll("button") ?? [])].find((b) => b.textContent === "Dejarlo así") as HTMLButtonElement;
     act(() => dejar.click());
     expect(cambios.at(-1)).toEqual({ n_negativas: 1, incluir_neutro: true, direccion_escala: "negativo_positivo" });
   });
@@ -133,8 +133,9 @@ describe("Lados de la escala", () => {
     expect(host.querySelector('[role="slider"]')).toBeNull();
   });
 
-  it('R9-12: "Invertir o dejarlo así" es una frase: los dos enlaces no son hermanos contiguos', () => {
+  it("R9-12 y 19-12: las dos salidas son botones del kit (no enlaces), separados en su propia fila", () => {
     const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "LadosEscala.tsx"), "utf8");
-    expect(src).toMatch(/>Invertir<\/PulsoButton>\s*(\{\/\*[\s\S]*?\*\/\}\s*)?<span> o <\/span>/);
+    expect(src).not.toMatch(/variant="link"/);
+    expect(src).toMatch(/<span className="pulso-f6-lados-dos-acciones">\s*<PulsoButton variant="secondary" size="sm" onClick=\{invertir\}>Invertir<\/PulsoButton>\s*<PulsoButton variant="secondary"/);
   });
 });

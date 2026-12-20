@@ -1,16 +1,19 @@
-// H4 (continuación): las secciones plegables de la pestaña «Lámina» del inspector. Composición y Textos están en toda
+// H4 (continuación): las secciones plegables de la pestaña "Lámina" del inspector. Composición y Textos están en toda
 // lámina; las de resumen (Hallazgos clave, Resumen de diferencias) suman sus ajustes y sus capítulos, donde vive la
 // propuesta del motor. Sólo la primera arranca abierta; el índice pegado aparece con tres secciones o más.
 
 import type { ArgMetadata } from "../../../../api/graficos";
 import { ajustesQueAplican } from "../contenidoEspecial/ajustesRegistro";
 
-export type SeccionLamina = "composicion" | "textos" | "ajustes" | "capitulos";
+// GI4 (19-12): el panel de la lámina en grupos fijos, siempre en el mismo orden, como el del gráfico: Reparto (la
+// composición y sus gráficos), Textos (antetítulo, título, subtítulo, texto, nota al pie) y Base. La clave
+// "composicion" se conserva (direcciones y estado guardados); su título es "Reparto".
+export type SeccionLamina = "composicion" | "textos" | "base" | "ajustes" | "capitulos";
 
-export const SECCIONES_LAMINA: readonly SeccionLamina[] = ["composicion", "textos", "ajustes", "capitulos"];
+export const SECCIONES_LAMINA: readonly SeccionLamina[] = ["composicion", "textos", "base", "ajustes", "capitulos"];
 
-/** Con menos secciones que éstas el índice no ahorra nada: se ven todas las cabeceras de un vistazo. */
-export const MIN_SECCIONES_INDICE = 3;
+/** El índice pegado sólo cuando la lámina suma sus grupos propios (resumen): con Reparto, Textos y Base se ve todo. */
+export const MIN_SECCIONES_INDICE = 4;
 
 export type SeccionesLaminaAbiertas = Partial<Record<SeccionLamina, boolean>>;
 
@@ -35,8 +38,9 @@ function titulosResumen(tipo: string): { ajustes: string; capitulos: string; rot
 }
 
 export function tituloSeccionLamina(tipo: string, s: SeccionLamina): string {
-  if (s === "composicion") return "Composición";
+  if (s === "composicion") return "Reparto";
   if (s === "textos") return "Textos";
+  if (s === "base") return "Base";
   const t = titulosResumen(tipo);
   return s === "ajustes" ? t.ajustes : t.capitulos;
 }
@@ -50,11 +54,12 @@ export function esArgCapitulos(a: Pick<ArgMetadata, "tipo_input">): boolean {
  * Las secciones que esta lámina pinta, en orden. `ajustes` son los argumentos de su bloque propio (modeloContenidoEspecial);
  * los capítulos sólo cuentan cuando aplican a lo guardado (en modo de cifras no hay).
  */
-export function seccionesDeLamina(tipo: string, ajustes: readonly ArgMetadata[], payload: Record<string, unknown>): SeccionLaminaPresente[] {
+export function seccionesDeLamina(tipo: string, ajustes: readonly ArgMetadata[], payload: Record<string, unknown>, conBase = false): SeccionLaminaPresente[] {
   const t = titulosResumen(tipo);
   const fuera: SeccionLaminaPresente[] = [
-    { clave: "composicion", titulo: "Composición", rotulo: "Composición" },
+    { clave: "composicion", titulo: "Reparto", rotulo: "Reparto" },
     { clave: "textos", titulo: "Textos", rotulo: "Textos" },
+    ...(conBase ? [{ clave: "base" as const, titulo: "Base", rotulo: "Base" }] : []),
   ];
   if (ajustes.length === 0) return fuera;
   const aplican = ajustesQueAplican(ajustes, payload);

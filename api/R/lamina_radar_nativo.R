@@ -161,7 +161,7 @@
   G <- .lam_radar_nat_geom(espec, caja)
   if (is.null(G$r)) return(invisible(G))
   N <- .LAM_RADAR_NAT; K <- length(espec$ejes); lo <- espec$lo %||% 0
-  rr <- function(v) pmax(0, (v - lo) / (100 - lo))
+  hi <- espec$hi %||% 100; rr <- function(v) pmin(1, pmax(0, (v - lo) / (hi - lo)))   # el techo sigue a los datos (graficos_radar_rango.R)
   px <- function(f, k) G$cx + f * G$r * cos(G$ang[k]); py <- function(f, k) G$cy - f * G$r * sin(G$ang[k])
   anillo <- .std_color("anillo_radar")
   # Radios, finos y del color de los anillos: con muchos ejes ayudan a seguir cada criterio hasta su rótulo.
@@ -208,7 +208,7 @@
 .lam_radar_nat_caja <- function(espec, y0, alto) {
   g_ <- .std_geom; R <- .LAM_RADAR
   x0 <- g_("margen_izq_borde")
-  x1 <- if (isTRUE(espec$con_tabla)) R$x_tabla - 0.15 else g_("ancho") - g_("margen_der") - .std_reserva_derecha()
+  x1 <- if (isTRUE(espec$con_tabla)) .lam_radar_tabla_lugar(espec)$x - 0.25 else g_("ancho") - g_("margen_der") - .std_reserva_derecha()
   c(x0, y0, x1 - x0, alto)
 }
 

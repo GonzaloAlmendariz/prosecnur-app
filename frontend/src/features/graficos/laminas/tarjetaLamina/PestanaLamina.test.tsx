@@ -83,9 +83,9 @@ const titulos = () => [...host.querySelectorAll<HTMLElement>("[data-seccion-tarj
 // G4 (segunda pasada de Procesamiento, hallazgo 17): las secciones de la pestaña "Lámina" van a la vista, con su título
 // en un h4 y sin botón, chevron ni aria-expanded que las pliegue.
 describe("pestaña «Lámina» con sus secciones a la vista", () => {
-  test("Hallazgos clave en resumen: cuatro secciones abiertas, con índice y sin plegado", () => {
+  test("Hallazgos clave en resumen: cinco grupos abiertos (Reparto, Textos y Base, más los suyos), con índice y sin plegado", () => {
     pintar({ modo: "resumen", seleccion: "manual", capitulos: real });
-    expect(titulos().map((t) => t.textContent)).toEqual(["Composición", "Textos", "Hallazgos", "Capítulos y hallazgos"]);
+    expect(titulos().map((t) => t.textContent)).toEqual(["Reparto", "Textos", "Base", "Hallazgos", "Capítulos y hallazgos"]);
     expect(host.querySelector(".pulso-f6-grupo-boton")).toBeNull();
     expect(host.querySelector(".pulso-f6-grupo-chevron")).toBeNull();
     for (const clave of ["composicion", "textos"]) {
@@ -96,7 +96,7 @@ describe("pestaña «Lámina» con sus secciones a la vista", () => {
       expect(seccion.getAttribute("aria-labelledby")).toBe(seccion.querySelector(":scope > h4")!.id);
     }
     const indice = host.querySelector("nav[aria-label='Secciones de la lámina']");
-    expect([...indice!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Composición", "Textos", "Hallazgos", "Capítulos"]);
+    expect([...indice!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Reparto", "Textos", "Base", "Hallazgos", "Capítulos"]);
     const cuerpo = host.querySelector<HTMLElement>("[data-seccion-tarjeta='capitulos'] > .pulso-f6-grupo-cuerpo")!;
     expect(cuerpo.hasAttribute("hidden")).toBe(false);
     expect(cuerpo.querySelector("input[value='Información general']")).not.toBeNull();
@@ -119,9 +119,9 @@ describe("pestaña «Lámina» con sus secciones a la vista", () => {
     expect(useLaminasUi.getState().seccionRecienteLamina).toBe("capitulos");
   });
 
-  test("en modo de cifras no hay capítulos y el índice sigue con tres secciones", () => {
+  test("en modo de cifras no hay capítulos y el índice sigue con cuatro grupos", () => {
     pintar({ cifras: [{ var: "q1" }] });
-    expect(titulos().map((t) => t.textContent)).toEqual(["Composición", "Textos", "Hallazgos"]);
+    expect(titulos().map((t) => t.textContent)).toEqual(["Reparto", "Textos", "Base", "Hallazgos"]);
     expect(host.querySelector("nav[aria-label='Secciones de la lámina']")).not.toBeNull();
   });
 });

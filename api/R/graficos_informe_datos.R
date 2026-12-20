@@ -267,8 +267,10 @@
 .informe_rotular_publicos <- function(datos, rotulos) {
   ids <- names(rotulos)
   actual <- as.character(datos$publico)
-  # `.panorama_datos` pasa el identificador por `.panorama_rotulo_publico` (primera letra en mayúscula).
-  pos <- match(tolower(actual), tolower(ids))
+  # `.panorama_datos` pasa el identificador por `.panorama_rotulo_publico` (primera letra en mayúscula y los guiones
+  # bajos como espacios, graficos_rotulo_publico.R): se compara con la misma forma.
+  forma <- function(x) tolower(trimws(gsub("_+", " ", x)))
+  pos <- match(forma(actual), forma(ids))
   datos$publico <- factor(unname(rotulos[pos]), levels = unname(rotulos[ids[ids %in% ids[pos]]]))
   datos
 }

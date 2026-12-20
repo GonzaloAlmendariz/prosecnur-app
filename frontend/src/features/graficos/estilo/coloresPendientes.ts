@@ -14,6 +14,25 @@ import { coloresParaCompletar, conColoresDeFila, paletaDeLaPregunta, type FilaPa
 
 export type ColorPendiente = { slideId: string; numero: number; slot: string; pregunta: string; fila: FilaPaleta };
 
+const verdadero = (v: unknown) => v === true || v === "true";
+const refs = (v: unknown): string[] =>
+  typeof v === "string" ? (v.trim() ? [v.trim()] : []) : Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()) : [];
+
+/**
+ * Las preguntas cuyas opciones pinta el gráfico, cada una con su color. Barras agrupadas también pinta: con "Dividir
+ * por", una serie por opción del cruce; sin él, cada opción de la pregunta con "Un color por opción". Prueba con DCI
+ * (2026-12-20): unas barras agrupadas por el público del padrón exportaban "Administrativos", "Docentes" y "Egresados"
+ * en gris sin que el aviso las pidiera, porque aquí sólo contaban apiladas, multiapiladas y tortas.
+ */
+function preguntasPintadas(graficador: string, args: Record<string, unknown>): string[] {
+  if (GRAFICOS_POR_CATEGORIA.has(graficador)) return preguntasDelGrafico(args);
+  if (graficador !== "p_barras_agrupadas") return [];
+  const cruces = refs(args.cruces);
+  if (cruces.length) return cruces;
+  const ov = args.overrides && typeof args.overrides === "object" ? (args.overrides as Record<string, unknown>) : {};
+  return verdadero(args.colorear_por_opcion) || verdadero(ov.colorear_por_opcion) ? preguntasDelGrafico(args) : [];
+}
+
 export function coloresPendientes(
   slides: readonly Pick<Slide, "id" | "tipo" | "payload">[],
   filas: readonly FilaPaleta[],
@@ -25,10 +44,10 @@ export function coloresPendientes(
     const payload = (slide.payload ?? {}) as Record<string, unknown>;
     for (const slot of SLIDE_GRAF_SLOTS[slide.tipo] ?? []) {
       const ref = payload[slot] as { graficador?: unknown; args?: unknown } | undefined;
-      if (!ref || typeof ref.graficador !== "string" || !GRAFICOS_POR_CATEGORIA.has(ref.graficador)) continue;
+      if (!ref || typeof ref.graficador !== "string") continue;
       const args = (ref.args && typeof ref.args === "object" ? ref.args : {}) as Record<string, unknown>;
       const vistas = new Set<string>();
-      for (const pregunta of preguntasDelGrafico(args)) {
+      for (const pregunta of preguntasPintadas(ref.graficador, args)) {
         const hallada = paletaDeLaPregunta(filas, varCalificada(pregunta, baseActiva, scope)) ?? paletaDeLaPregunta(filas, pregunta);
         if (!hallada || hallada.fila.faltan === 0 || vistas.has(hallada.fila.id)) continue;
         vistas.add(hallada.fila.id);

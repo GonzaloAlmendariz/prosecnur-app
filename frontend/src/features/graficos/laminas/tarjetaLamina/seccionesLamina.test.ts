@@ -11,16 +11,19 @@ const AJUSTES = [
 ];
 
 describe("secciones de la pestaña «Lámina»", () => {
-  test("una lámina de gráfico tiene Composición y Textos, sin índice", () => {
+  test("una lámina de gráfico tiene Reparto y Textos (y Base si la lleva), sin índice", () => {
     const s = seccionesDeLamina("p_slide_1_grafico", [], {});
     expect(s.map((x) => x.clave)).toEqual(["composicion", "textos"]);
     expect(s.length).toBeLessThan(MIN_SECCIONES_INDICE);
+    const conBase = seccionesDeLamina("p_slide_1_grafico", [], {}, true);
+    expect(conBase.map((x) => x.titulo)).toEqual(["Reparto", "Textos", "Base"]);
+    expect(conBase.length).toBeLessThan(MIN_SECCIONES_INDICE);
   });
 
   test("Hallazgos clave en resumen suma sus ajustes y sus capítulos: cuatro secciones y el índice", () => {
     const s = seccionesDeLamina("p_slide_hallazgos", AJUSTES, { modo: "resumen" });
     expect(s.map((x) => x.clave)).toEqual(["composicion", "textos", "ajustes", "capitulos"]);
-    expect(s.map((x) => x.rotulo)).toEqual(["Composición", "Textos", "Hallazgos", "Capítulos"]);
+    expect(s.map((x) => x.rotulo)).toEqual(["Reparto", "Textos", "Hallazgos", "Capítulos"]);
     expect(s.find((x) => x.clave === "capitulos")?.titulo).toBe("Capítulos y hallazgos");
     expect(s.length).toBeGreaterThanOrEqual(MIN_SECCIONES_INDICE);
   });

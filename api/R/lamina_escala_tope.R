@@ -16,7 +16,8 @@
   piso <- .lam_piso_leyenda()
   k <- max(1L, as.integer(k_ley))
   if (k > 1L) piso <- min(piso, .std_geom("base_y") - getOption("prosecnur.lam_reserva_pie", 0) - 0.02 - 0.3 * k)
-  piso - 0.06
+  # Prueba con Acreditación (2026-12-20): con 0.06 in la leyenda quedaba pegada a la última barra; 0.14 in la separa.
+  piso - 0.14
 }
 
 #' Aprieta un bloque de escala que no cabe sobre su leyenda

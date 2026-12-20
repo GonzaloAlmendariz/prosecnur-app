@@ -412,18 +412,9 @@ reporte_ppt_plan <- function(
     if (!is.finite(font_size) || is.na(font_size) || font_size <= 0) font_size <- 14
     font_size <- max(12, min(14, font_size))
 
-    officer::fpar(
-      officer::ftext(
-        as.character(text)[1],
-        prop = officer::fp_text(
-          color = base_args$color_nota_pie %||% .std_color("azul"),
-          font.size = font_size,
-          font.family = font_family,
-          bold = FALSE
-        )
-      ),
-      fp_p = officer::fp_par(text.align = "justify", line_spacing = 1)
-    )
+    .ppt_parrafos_cuerpo(text, officer::fp_text(color = base_args$color_nota_pie %||% .std_color("azul"), font.size = font_size,
+                                                font.family = font_family, bold = FALSE),
+                         officer::fp_par(text.align = "justify", line_spacing = 1))   # un párrafo por línea (ppt_texto_parrafos.R)
   }
 
   .styled_note_text <- function(text, spec = NULL) {
@@ -2010,9 +2001,7 @@ reporte_ppt_plan <- function(
   # ---------------------------------------------------------------------------
   .pretty_source_label <- function(source) {
     source <- as.character(source %||% "")[1]
-    source <- gsub("_+", " ", trimws(source))
-    if (!nzchar(source)) return(source)
-    tools::toTitleCase(source)
+    .radar_mb_capitalizar(source)   # "Estudiantes de pregrado", no "Estudiantes De Pregrado" (graficos_radar_multibase.R)
   }
 
   .parse_ref_parts <- function(ref) {
@@ -4819,7 +4808,7 @@ reporte_ppt_plan <- function(
         etiquetas_grupos <- stats::setNames(labels_opts, cols_pct)
 
         group_titles_visible <- vapply(names(valid_refs), function(group_id) {
-          ttl <- .named_lookup(titulos_grupo, group_id, default = group_id)
+          ttl <- .named_lookup(titulos_grupo, group_id, default = .multiapiladas_tema_por_defecto(group_id, names(valid_refs[[group_id]]), .title_of_var))
           ttl <- as.character(ttl)[1]
           if (!nzchar(trimws(ttl))) group_id else ttl
         }, character(1))

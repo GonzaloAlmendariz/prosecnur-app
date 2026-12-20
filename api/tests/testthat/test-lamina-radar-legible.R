@@ -51,15 +51,18 @@ test_that("con tabla, el radar llena su zona y la tabla queda cerca del radar", 
   # (con 8 criterios y un rótulo de dos líneas la tabla no cabe a lo alto: eso lo decide `.lam_radar_cabe` desde antes)
   for (ejes in list(.rl_largo, .rl_largo[c(1, 2, 4, 5, 6)], c(.rl_largo[-3], "Criterio 7", "Criterio 8"))) {
     e <- .rl_espec(ejes); g <- .lam_radar_geom(e); cj <- .lam_radar_cajas(e)
-    # El diámetro vertical (2 unidades) ocupa ≥ 75 % del alto de la zona (antes 68 %) y el conjunto entra en su ancho.
+    # El diámetro vertical (2 unidades) ocupa ≥ 75 % del alto de la zona (antes 68 %) y el conjunto entra en el ancho que
+    # deja la tabla a 11 pt (lamina_radar_costado.R).
     expect_gte(2 * g$unidad / R$alto, 0.75)
-    expect_gte(min(cj$ejes$x0), -0.01); expect_lte(max(cj$ejes$x1), R$ancho + 0.01)
+    expect_gte(min(cj$ejes$x0), -0.01); expect_lte(max(cj$ejes$x1), .lam_radar_tabla_lugar(e)$zona_w + 0.01)
     expect_true(.lam_radar_cabe(e))
   }
   e <- .rl_espec(.rl_largo); cj <- .lam_radar_cajas(e)
   borde <- .std_geom("margen_izq") + max(cj$ejes$x1)                             # donde termina el rótulo más a la derecha
-  expect_lte(R$x_tabla - borde, 0.6)                                             # antes ≈ 1.5 in de aire entre radar y tabla
-  expect_gte(R$x_tabla - borde, 0.1)                                             # y sin pisar la tabla
+  x_tabla <- .lam_radar_tabla_lugar(e)$x
+  # Con 3 públicos la tabla a 11 pt deja una zona ancha y el radar, limitado por el alto, va centrado en ella.
+  expect_lte(x_tabla - borde, 1.6)
+  expect_gte(x_tabla - borde, 0.1)                                               # y sin pisar la tabla
 })
 
 test_that("las cifras de los anillos no caen sobre ningún rótulo de eje", {
@@ -84,13 +87,13 @@ test_that("sin tabla el radar conserva la geometría del recetario", {
   }
 })
 
-test_that("la lámina con rótulo largo y tabla se compone nativa: radar a la izquierda, tabla en x = 7.25", {
+test_that("la lámina con rótulo largo y tabla se compone nativa: radar a la izquierda, tabla al margen derecho", {
   doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
   o <- .lam_laminas_radar(doc, .rl_espec(.rl_largo), "Competencias de salida", sub = "% De acuerdo", base = "Base: 10", folio = 1)
   out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
   xml <- xml2::read_xml(unz(out, "ppt/slides/slide1.xml"))
   off <- xml2::xml_find_first(xml, "//p:graphicFrame[.//a:tbl]/p:xfrm/a:off")
-  expect_equal(as.numeric(xml2::xml_attr(off, "x")) / 914400, 7.25, tolerance = 0.01)
+  expect_equal(as.numeric(xml2::xml_attr(off, "x")) / 914400, .lam_radar_tabla_lugar(.rl_espec(.rl_largo))$x, tolerance = 0.01)
 })
 
 test_that("el indicador del radar (su subtítulo) llega a la lámina nativa bajo el título", {

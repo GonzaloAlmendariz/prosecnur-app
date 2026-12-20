@@ -34,7 +34,8 @@
   sin_dato <- !is.finite(V); V[sin_dato] <- 0
   digits <- suppressWarnings(as.integer(digits)); if (!is.finite(digits) || digits < 0L) digits <- 0L
   cifras <- V; cifras[] <- .pulso_fmt_pct_half_up(as.numeric(V), digits); cifras[sin_dato] <- "—"
-  lo <- round(100 * (r_lim[1] %||% 0)); rango <- 100 - lo
+  lo <- round(100 * (r_lim[1] %||% 0)); hi <- round(100 * (r_lim[2] %||% 1)); if (!is.finite(hi) || hi <= lo) hi <- 100
+  rango <- hi - lo   # graficos_radar_rango.R: el techo también sigue a los datos
   paso <- if (rango <= 30) 5 else if (rango <= 60) 10 else 20
   base_pal <- .std_paleta("actores")
   colores <- vapply(seq_along(grupos), function(j) {
@@ -42,6 +43,6 @@
     if (length(c0) && !is.na(c0) && nzchar(c0)) c0 else base_pal[(j - 1L) %% length(base_pal) + 1L]
   }, "")
   list(version = "radar/1", tipo = "radar", ejes = ejes, grupos = grupos, valores = V, cifras = cifras,
-       colores = stats::setNames(colores, grupos), lo = lo, anillos = seq(lo + paso, 100, by = paso),
+       colores = stats::setNames(colores, grupos), lo = lo, hi = hi, anillos = seq(lo + paso, hi, by = paso),
        encabezado = encabezado %||% "Indicador", con_tabla = isTRUE(con_tabla), nota = nota)
 }

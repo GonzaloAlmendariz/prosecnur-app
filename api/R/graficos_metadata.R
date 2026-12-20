@@ -2386,7 +2386,9 @@
       list(name = "destacado", label = "Cuadrante destacado", tipo_input = "choice", grupo = "valores", default = "arriba_izq",
            choices = list(list(value = "arriba_izq", label = "Arriba a la izquierda"), list(value = "arriba_der", label = "Arriba a la derecha"),
                           list(value = "abajo_izq", label = "Abajo a la izquierda"), list(value = "abajo_der", label = "Abajo a la derecha"),
-                          list(value = "ninguno", label = "Ninguno")))
+                          list(value = "ninguno", label = "Ninguno"))),
+      # Acreditación (2026-12-20): Gonzalo prefiere la matriz sola y grande, con el insight escrito; la lista es opcional.
+      list(name = "lista", label = "Lista del cuadrante destacado", tipo_input = "bool", grupo = "valores", default = FALSE)
     ), .args_graf_comunes())
   ),
 

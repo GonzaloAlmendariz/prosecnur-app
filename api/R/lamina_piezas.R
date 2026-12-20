@@ -92,7 +92,10 @@
   rpr <- paste0('<a:rPr lang="es-PE" sz="', round(size * 100), '" b="', if (isTRUE(bold)) 1 else 0, '" i="0" dirty="0">',
                 '<a:solidFill><a:srgbClr val="', .lam_hex(color), '"/></a:solidFill>',
                 '<a:latin typeface="', fuente, '"/><a:ea typeface="', fuente, '"/><a:cs typeface="', fuente, '"/></a:rPr>')
-  corridas <- if (isTRUE(una_linea)) strsplit(as.character(s), "\n", fixed = TRUE)[[1]] else as.character(s)
+  # Un "\n" es un salto de verdad también en un cuadro que parte el texto: dentro de <a:t> PowerPoint y LibreOffice lo
+  # leen como un espacio y el texto de la lámina perdía sus saltos (prueba con Acreditación, 2026-12-20).
+  corridas <- unlist(lapply(strsplit(gsub("\r\n?", "\n", as.character(s)), "\n", fixed = TRUE), function(x) if (length(x)) x else ""),
+                     use.names = FALSE)
   if (!length(corridas)) corridas <- ""
   cuerpo <- paste0('<a:r>', rpr, '<a:t>', .lam_xml_esc(corridas), '</a:t></a:r>', collapse = paste0('<a:br>', rpr, '</a:br>'))
   xml <- paste0(

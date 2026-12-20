@@ -283,15 +283,12 @@ test_that("cada cifra y cada fila de la propuesta dice si su pregunta es clave, 
   expect_true(grepl('"clave":true', js, fixed = TRUE))
 })
 
-test_that("HTTP: POST con la config sin guardar usa sus preguntas clave", {
+test_that("HTTP: las preguntas clave guardadas ya no deciden la propuesta (salieron del panel, 2026-12-20)", {
   sid <- .pp_sesion(); on.exit(session_delete(sid), add = TRUE)
   plan <- list(slides = .pp_plan(), preguntas_clave = list("e"))
   body <- jsonlite::toJSON(list(slide = .pp_hallazgos(), config = list(plan = plan)), auto_unbox = TRUE)
   r <- .pp_http(sid, "POST", "", as.character(body))
   expect_identical(r$status, 200L)
   cifras <- unlist(lapply(r$body$capitulos, `[[`, "cifras"), recursive = FALSE)
-  expect_identical(vapply(Filter(function(x) isTRUE(x$clave), cifras), `[[`, "", "var"), "e")
-  # La guardada no tiene preguntas clave: GET no marca ninguna.
-  g <- .pp_http(sid, "GET", "?slide_id=h1")
-  expect_false(any(vapply(unlist(lapply(g$body$capitulos, `[[`, "cifras"), recursive = FALSE), function(x) isTRUE(x$clave), TRUE)))
+  expect_false(any(vapply(cifras, function(x) isTRUE(x$clave), TRUE)))
 })

@@ -1,4 +1,4 @@
-/* «Colores» en la tarjeta del gráfico (P6): la misma barra que Identidad › Colores de las respuestas, en un contenedor
+/* "Colores" en la tarjeta del gráfico (P6): la misma barra que Identidad › Colores de las respuestas, en un contenedor
    propio dentro de la tarjeta. Sólo tokens existentes. */
 
 .pulso-pg-cuerpo {
@@ -50,17 +50,8 @@
   font-size: var(--pulso-type-body-size);
 }
 
-.pulso-pg-enlace {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--pulso-primary);
-  font: inherit;
-  font-weight: var(--pulso-weight-medium);
-  cursor: pointer;
-}
-
-.pulso-pg-enlace:hover { text-decoration: underline; }
+/* "Editar colores" es un botón del kit, no un enlace dentro de la frase (Gonzalo, 19-12). */
+.pulso-pg-editar { justify-self: start; }
 
 .pulso-pg-barra {
   display: flex;

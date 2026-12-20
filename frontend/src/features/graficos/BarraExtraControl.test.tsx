@@ -19,7 +19,7 @@ describe("BarraExtraControl", () => {
     expect(html).toContain('role="switch"');
     expect(html).toContain('aria-checked="false"');
     // ADR 0135 §8: la ayuda va en el «?» del rótulo (globo con id), no en un párrafo visible.
-    expect(html).toContain('role="tooltip" class="pulso-f6-ayuda-globo">Muestra una columna a la derecha de cada barra.</span>');
+    expect(html).toContain('role="tooltip" class="pulso-f6-ayuda-globo">Una columna a la derecha de cada barra con su Top Two Box, su media u otra cifra.</span>');
     expect(html).not.toContain("pulso-barra-extra-ayuda");
     expect(html).not.toContain("aria-pressed");
   });

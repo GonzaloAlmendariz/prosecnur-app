@@ -109,7 +109,7 @@
 #' («Estudiantes» → «estudiantes»), como en los informes de la casa.
 #' @keywords internal
 .base_rotulo <- function(x) {
-  x <- trimws(gsub("_+", " ", as.character(x)[1]))
+  x <- trimws(gsub("_+", " ", .graficos_rotulo_base_declarado(as.character(x)[1])))   # graficos_rotulo_publico.R
   sigla <- regmatches(x, regexec("\\(([[:upper:][:digit:]]{2,})\\)\\s*$", x))[[1]]
   if (length(sigla) == 2L) return(sigla[2])
   if (grepl("^[[:upper:][:digit:]]{2,}$", x)) return(x)

@@ -470,6 +470,7 @@ una reparación esté implementada.
 - [Checklist: extensión del campo en el reporte de avance de acreditación](checklist-extension-campo-acreditacion-2026-12-11.md): cierre previsto y extendido en gráficos, portada y Ritmo del campo, con su estado.
 - [Checklist: el envío de correo como unidad](checklist-correo-envio-como-unidad-2026-12-10.md): cada envío con su estado, a cuántos llega, lo que le falta y su embudo, con su estado.
 - [Checklist: pulido de la interfaz de Gráficos](checklist-graficos-pulido-ui-2026-12-17.md): hallazgos por tanda en las seis pestañas, paneles y diálogos de Gráficos, con su estado.
+- [Checklist: panel del gráfico](checklist-panel-grafico-2026-12-19.md): panel al seleccionar con grupos fijos, agregados y lo heredado (frente B del revamp de Gráficos), con su estado.
 - [Checklist: Gráficos y su PPT a la altura de los informes finales](checklist-graficos-profesional-2026-12-18.md): filtros con varias respuestas, apertura y cierre del informe, perfil en barras por categoría.
 - [Checklist: mapas por ubigeo](checklist-mapas-ubigeo-2026-12-19.md): pregunta de lugar en Formularios y Procesamiento, dos mapas por área con nivel y recorte, con su estado.
 - [Catálogo de desbordes de las láminas de Gráficos](catalogo-desbordes-graficos-2026-12-19.md): defectos por tipo vistos en el catálogo renderizado con datos extremos, con su estado, y hallazgos de concepto para el revamp.

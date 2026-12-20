@@ -2530,6 +2530,19 @@ p_barras_multiapiladas <- function(
     vars <- trimws(vars)
     vars <- vars[nzchar(vars)]
     if (!length(vars)) .plan_spec_abort("modo='var': `vars` quedo vacio luego de limpiar.")
+    # Una sola pregunta repetida en cada público es una premisa entre públicos: va como `var_cruce` de un tema, que
+    # admite hasta nueve barras y conserva el orden de los públicos (graficos_multiapiladas_tope.R). Los rótulos por
+    # fila de `var` nombraban públicos; en `var_cruce` cada fila lleva el nombre de su base.
+    # Solo cuando pasa de seis: con menos, "una barra por pregunta" ya cabe y el Word la reparte por público.
+    premisa <- if ((is.null(cruces) || !length(cruces)) && length(vars) > .MULTIAPILADAS_MAX_BARRAS) .multiapiladas_premisa_entre_publicos(vars) else NULL
+    if (!is.null(premisa)) {
+      llamada <- match.call()
+      llamada$modo <- "var_cruce"; llamada$vars <- stats::setNames(list(vars), premisa)
+      ov <- overrides; ov$etiquetas_vars <- NULL; llamada$overrides <- ov
+      if (!is.null(titulos_grupo)) llamada$titulos_grupo <- titulos_grupo[intersect(names(titulos_grupo), premisa)]
+      if (!length(llamada$titulos_grupo)) llamada$titulos_grupo <- NULL
+      return(eval(llamada, parent.frame()))
+    }
 
     # `titulos_grupo` es el nombre con el que el plan rotula filas en
     # `var_cruce`; en `var` el renderer lee `overrides$etiquetas_vars`. La firma

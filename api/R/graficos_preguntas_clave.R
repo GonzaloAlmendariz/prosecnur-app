@@ -88,7 +88,9 @@
 #' @keywords internal
 .graficos_preview_opciones_motor <- function(sid, claves, base = "", plan = NULL) {
   o <- .sig_opciones_preview(sid, .mini_opciones_motor())
-  o[["prosecnur.sig_informe"]] <- .preguntas_clave_en_contexto(o[["prosecnur.sig_informe"]], claves, base)
+  # Gonzalo, 2026-12-20: las preguntas clave salen del panel y el resumen elige sin ellas. Las guardadas se conservan en
+  # el plan (nada se pierde) pero ya no llegan al motor; `claves` queda en la firma por compatibilidad de los llamadores.
+  o[["prosecnur.sig_informe"]] <- .preguntas_clave_en_contexto(o[["prosecnur.sig_informe"]], NULL, base)
   # E4: los nombres cortos del plan, como en el export (graficos_nombres_cortos_plan.R).
   if (!is.null(plan)) o[["prosecnur.sig_informe"]] <- .nombres_cortos_en_contexto(o[["prosecnur.sig_informe"]], plan)
   o

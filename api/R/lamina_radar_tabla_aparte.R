@@ -19,7 +19,7 @@
 #' @keywords internal
 .lam_radar_disposicion <- function(espec) {
   if (!isTRUE(espec$con_tabla)) return("sin_tabla")
-  if (length(espec$grupos) <= .LAM_RADAR_MAX_COSTADO) return("costado")
+  if (.lam_radar_angosta_cabe(espec)) return("costado")   # hasta 5 públicos, la tabla a 11 pt al costado (lamina_radar_costado.R)
   if (!is.null(.lam_radar_debajo_geom(espec))) "debajo" else "siguiente"
 }
 
@@ -37,7 +37,12 @@
 .lam_radar_espec_solo <- function(espec, disp) {
   e <- espec
   e$con_tabla <- FALSE
+  e$grande <- TRUE   # el radar solo toma el ancho del contenido (lamina_radar_costado.R)
   if (identical(disp, "debajo")) e$alto_radar <- .lam_radar_debajo_geom(espec)$alto
+  # Solo en su lámina, con la leyenda en el antetítulo, el radar baja hasta el fin del contenido.
+  if (identical(disp, "siguiente") && .lam_leyenda_va_arriba(espec$grupos, espec$ante_leyenda)) {
+    e$alto_radar <- .std_geom("contenido_y1") - (.std_geom("zona_datos_y0") + .LAM_RADAR$dy) - 0.05
+  }
   e
 }
 
@@ -56,7 +61,7 @@
   cabecera <- max(m$fila_min, round(enc * m$enc_pt * 1.2 / 72 + m$relleno_in, 2))
   alto_tabla <- cabecera + K * cuerpo
   yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
-  leyenda <- if (.lam_leyenda_va_arriba(espec$grupos)) 0 else 0.35
+  leyenda <- if (.lam_leyenda_va_arriba(espec$grupos, espec$ante_leyenda)) 0 else 0.35
   alto <- yf - (yt + 0.1) - leyenda - 0.15 - alto_tabla
   if (alto < .LAM_RADAR_ALTO_MIN) return(NULL)
   alto <- min(alto, R$alto)
@@ -84,7 +89,7 @@
   G <- .lam_radar_debajo_geom(espec)
   R <- .LAM_RADAR; g_ <- .std_geom
   doc <- officer::add_slide(doc, layout = layout, master = master)
-  arriba <- .lam_leyenda_va_arriba(espec$grupos)
+  arriba <- .lam_leyenda_va_arriba(espec$grupos, ante)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub, leyenda = if (arriba) espec$colores)
   lz <- .lam_lienzo()   # el radar con piezas nativas (lamina_radar_nativo.R) en el alto que deja la tabla
   .lam_radar_nat_dibujar(lz, solo, .lam_radar_nat_caja(solo, g_("zona_datos_y0") + 0.1, G$alto))

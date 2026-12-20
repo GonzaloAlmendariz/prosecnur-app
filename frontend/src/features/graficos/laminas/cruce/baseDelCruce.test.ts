@@ -3,7 +3,7 @@ import type { Slide } from "../../../../api/graficos";
 import { validarPlan, type EntradaValidarPlan } from "../../usePlanValidator";
 import { baseDeLaPregunta, baseDeRef, cruceEnOtraBase, patchFijarBaseCruce, textoCruceEnOtraBase } from "./baseDelCruce";
 
-// R7-1: en Arte (informe conjunto de tres bases) la pregunta era estudiantes$p5 y «Dividir por» ofrecía las 94 de
+// R7-1: en Arte (informe conjunto de tres bases) la pregunta era estudiantes$p5 y «Partir por una variable» ofrecía las 94 de
 // docentes; elegida una, el motor dibujaba un muro de códigos con 0 avisos.
 
 const VARS = [
@@ -24,7 +24,7 @@ describe("la base del cruce", () => {
   test("un cruce de otra base se detecta; uno de la misma o sin prefijo, no", () => {
     const otra = cruceEnOtraBase({ var: "estudiantes$p5", cruces: "docentes$p4" }, VARS);
     expect(otra).toEqual({ arg: "cruces", cruce: "docentes$p4", baseCruce: "docentes", basePregunta: "estudiantes", existeEnBasePregunta: false });
-    expect(textoCruceEnOtraBase(otra!)).toBe('"Dividir por" es de la base docentes y no existe en estudiantes, la base de la pregunta. Para dividir hace falta una pregunta de estudiantes.');
+    expect(textoCruceEnOtraBase(otra!)).toBe('"Partir por una variable" es de la base docentes y no existe en estudiantes, la base de la pregunta. Para partir el gráfico hace falta una pregunta de estudiantes.');
     expect(cruceEnOtraBase({ var: "estudiantes$p5", cruces: ["estudiantes$p2"] })).toBeNull();
     expect(cruceEnOtraBase({ var: "estudiantes$p5", cruces: "p2" })).toBeNull();
     expect(cruceEnOtraBase({ var: "estudiantes$p5" })).toBeNull();
@@ -40,7 +40,7 @@ describe("la base del cruce", () => {
     const args = { var: "estudiantes$p5", cruces: ["docentes$sexo"] };
     const otra = cruceEnOtraBase(args, VARS)!;
     expect(otra.existeEnBasePregunta).toBe(true);
-    expect(textoCruceEnOtraBase(otra)).toBe('"Dividir por" está escrito con la base docentes; la lámina lo lee en estudiantes, la base de la pregunta.');
+    expect(textoCruceEnOtraBase(otra)).toBe('"Partir por una variable" está escrito con la base docentes; la lámina lo lee en estudiantes, la base de la pregunta.');
     expect(patchFijarBaseCruce(args, otra)).toEqual({ cruces: ["estudiantes$sexo"] });
   });
 

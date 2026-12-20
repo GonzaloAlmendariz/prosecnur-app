@@ -166,6 +166,5 @@ export function firmaLamina(slide: { id: string; tipo: string; payload: Record<s
 /** La firma de las preguntas clave, sin orden: marcar las mismas en otro orden no cambia la propuesta. */
 export const firmaClaves = (claves: readonly string[]): string => JSON.stringify([...claves].sort());
 
-/** El criterio con que el motor elige los hallazgos, en palabras de analista (H14). */
-export const CRITERIO_CON_CLAVES = "Por capítulo: la diferencia más fuerte entre grupos y una cifra de las preguntas clave.";
-export const CRITERIO_SIN_CLAVES = "Sin preguntas clave, el motor elige por capítulo la diferencia más fuerte y la cifra más lejos del 50 %.";
+/** El criterio con que el motor elige los hallazgos, en palabras de analista. Sin preguntas clave desde 2026-12-20. */
+export const CRITERIO_PROPUESTA = "Por capítulo, el motor elige la diferencia más fuerte entre grupos y la cifra más lejos del 50 %.";

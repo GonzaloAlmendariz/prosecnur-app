@@ -45,20 +45,42 @@
   R <- .LAM_RADAR; K <- length(espec$ejes)
   ang <- pi / 2 - 2 * pi * (seq_len(K) - 1) / K; de_lado <- abs(cos(ang)) >= 0.1
   u0 <- min(R$ancho / 4.3, .lam_radar_alto(espec) / 2.5)
-  if (!isTRUE(espec$con_tabla)) {
+  if (!isTRUE(espec$con_tabla) && !isTRUE(espec$grande)) {
     return(list(rot = espec$ejes, unidad = u0, xlim = c(-2.15, 2.15), ylim = c(-1.25, 1.25), ang = ang, de_lado = de_lado,
                 lineas = rep(1L, K), ancho_rot = .lam_ancho_tinta(espec$ejes, 12, TRUE)))
   }
-  rot <- espec$ejes; rot[de_lado] <- .lam_radar_envolver(espec$ejes[de_lado], R$rot_max)
+  # Con la tabla angosta (5 o 6 públicos, lamina_radar_costado.R) la zona es más angosta y los ejes llevan el nombre
+  # entero partido por palabras, no el recortado: "Responsabilidad social / universitaria" (Gonzalo, 2026-12-20).
+  # Lo mismo con el radar solo grande, cuando la tabla va debajo o en la lámina siguiente.
+  zona <- .lam_radar_zona(espec); zw <- zona$w
+  rot <- espec$ejes; rot_max <- zona$rot_max
+  if (isTRUE(zona$enteros)) {
+    rot <- .lam_radar_ejes_tabla(espec)
+    rot[!de_lado] <- .lam_radar_envolver(rot[!de_lado], zw - 1)
+  }
+  rot[de_lado] <- .lam_radar_envolver(rot[de_lado], rot_max)
   lineas <- lengths(strsplit(rot, "\n", fixed = TRUE))
   ancho_rot <- vapply(strsplit(rot, "\n", fixed = TRUE), function(l) max(.lam_ancho_tinta(l, 12, TRUE)), 0)
   lado <- function(signo) { i <- which(de_lado & sign(cos(ang)) == signo); list(c = if (length(i)) max(1.2 * abs(cos(ang[i]))) else 0,
                                                                               w = if (length(i)) max(ancho_rot[i]) else 0) }
   L <- lado(-1); Rr <- lado(1)
-  u_w <- (R$ancho - L$w - Rr$w - 0.1) / max(L$c + Rr$c, 1e-6)
-  u <- max(u0, min(R$alto / 2.5, u_w))
+  u_w <- (zw - L$w - Rr$w - 0.1) / max(L$c + Rr$c, 1e-6)
+  ylim <- NULL
+  if (isTRUE(zona$ajustada)) {
+    # El alto se mide con los rótulos de arriba y de abajo, no con un ±1.3 fijo: en un pentágono la base queda en -0.81 y
+    # el radar puede bajar su centro y crecer (Gonzalo, "el radar sigue diminuto", 2026-12-20).
+    alto <- .lam_radar_alto(espec); y <- 1.12 * sin(ang); h <- lineas * 12 * 1.2 / 72 / 2 + 0.05
+    arriba <- max(c(y + h / 1e9, 1)); abajo <- min(c(y, -1 * max(0, -min(sin(ang)))))
+    h_arr <- max(h[abs(y - max(y)) < 1e-6]); h_aba <- max(h[abs(y - min(y)) < 1e-6])
+    u_h <- (alto - h_arr - h_aba) / max(arriba - abajo, 1e-6)
+    u <- min(u_h, u_w)
+    centro <- ((arriba + h_arr / u) + (abajo - h_aba / u)) / 2
+    ylim <- centro + c(-1, 1) * alto / 2 / u
+  } else {
+    u <- max(u0, min(R$alto / 2.5, u_w))
+  }
   cx <- ((Rr$c * u + Rr$w) - (L$c * u + L$w)) / 2 / u
-  list(rot = rot, unidad = u, xlim = cx + c(-1, 1) * R$ancho / 2 / u, ylim = c(-1, 1) * R$alto / 2 / u, ang = ang,
+  list(rot = rot, unidad = u, xlim = cx + c(-1, 1) * zw / 2 / u, ylim = ylim %||% (c(-1, 1) * R$alto / 2 / u), ang = ang,
        de_lado = de_lado, lineas = lineas, ancho_rot = ancho_rot)
 }
 
@@ -90,11 +112,11 @@
 .lam_radar_gg <- function(espec) {
   K <- length(espec$ejes); lo <- espec$lo
   ang <- pi / 2 - 2 * pi * (seq_len(K) - 1) / K                  # desde arriba, en el sentido del reloj
-  rr <- function(v) (v - lo) / (100 - lo)
+  hi <- espec$hi %||% 100; rr <- function(v) (v - lo) / (hi - lo)   # el techo sigue a los datos (graficos_radar_rango.R)
   fuente <- .std_pt("fuente"); geo <- .lam_radar_geom(espec)
   ring <- do.call(rbind, lapply(espec$anillos, function(v) data.frame(r = v, x = rr(v) * cos(c(ang, ang[1])), y = rr(v) * sin(c(ang, ang[1])))))
   serie <- do.call(rbind, lapply(espec$grupos, function(a) {
-    v <- pmax(lo, 100 * espec$valores[, a])
+    v <- pmin(hi, pmax(lo, 100 * espec$valores[, a]))
     data.frame(a = a, x = rr(v) * cos(ang), y = rr(v) * sin(ang))
   }))
   serie$a <- factor(serie$a, levels = espec$grupos)
@@ -206,8 +228,10 @@
 
 #' La tabla del recetario (`tabla_ttb`) en su sitio; el estilo vive en `.lam_tabla_ttb_ft` (lamina_tabla_familia.R)
 #' @keywords internal
-.lam_tabla_ttb <- function(doc, d, x, y, ws, rowh, rowh_cuerpo = rowh, nombre = NULL) {
-  ft <- .lam_tabla_ttb_ft(d, ws, rowh, rowh_cuerpo)
+.lam_tabla_ttb <- function(doc, d, x, y, ws, rowh, rowh_cuerpo = rowh, nombre = NULL, pt = NULL) {
+  # `pt`: list(enc, cuerpo, lr) de la tabla al costado del radar (lamina_radar_costado.R); sin él, la letra de la casa.
+  ft <- if (is.null(pt)) .lam_tabla_ttb_ft(d, ws, rowh, rowh_cuerpo) else
+    .lam_tabla_ttb_ft(d, ws, rowh, rowh_cuerpo, cuerpo_pt = pt$cuerpo, enc_pt = pt$enc, relleno_lr = pt$lr %||% 6)
   loc <- officer::ph_location(left = x, top = y, width = sum(ws),
                               height = if (identical(rowh_cuerpo, rowh)) rowh * (nrow(d) + 1) else rowh + rowh_cuerpo * nrow(d))
   if (!is.null(nombre)) loc$ph_label <- nombre   # la tabla sola (lámina 197/225) se nombra como pieza del motor
@@ -220,6 +244,10 @@
 .lam_radar_x0 <- function(espec) {
   R <- .LAM_RADAR; g_ <- .std_geom
   if (isTRUE(espec$con_tabla)) return(g_("margen_izq"))
+  if (isTRUE(espec$grande)) {   # el radar solo grande, centrado en su zona (lamina_radar_costado.R)
+    w <- .lam_radar_zona(espec)$w
+    return(g_("margen_izq") + (g_("ancho") - g_("margen_izq") - g_("margen_der") - .std_reserva_derecha() - w) / 2)
+  }
   if (.std_reserva_derecha() > 0) return(max(g_("margen_izq"), (g_("margen_izq") + g_("ancho") - g_("margen_der") - R$ancho) / 2))
   g_("ancho") / 2 - R$ancho / 2
 }
@@ -229,7 +257,8 @@
 .lam_laminas_radar <- function(doc, espec, titulo, ante = NULL, base = NULL, folio = NULL, sub = NULL,
                                layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
   force(folio)
-  # G11: con más de 4 públicos la tabla va debajo del radar o en la lámina siguiente (lamina_radar_tabla_aparte.R).
+  espec$ante_leyenda <- ante   # para saber si la leyenda cabe en el antetítulo (lamina_antetitulo_leyenda.R)
+  # G11: con 6 públicos o más (o si no cabe al costado) la tabla va debajo del radar o en la lámina siguiente.
   disp <- .lam_radar_disposicion(espec)
   if (disp %in% c("debajo", "siguiente")) {
     return(.lam_laminas_radar_tabla_aparte(doc, espec, disp, titulo = titulo, ante = ante, base = base, folio = folio, sub = sub,
@@ -237,7 +266,7 @@
   }
   R <- .LAM_RADAR; g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   doc <- officer::add_slide(doc, layout = layout, master = master)
-  arriba <- .lam_leyenda_va_arriba(espec$grupos)   # G4: la leyenda sube al antetítulo
+  arriba <- .lam_leyenda_va_arriba(espec$grupos, ante)   # G4: la leyenda sube al antetítulo
   if (is.null(sub) || !nzchar(trimws(sub))) sub <- espec$subtitulo %||% sub   # el indicador del radar, si la lámina no trae subtítulo
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub, leyenda = if (arriba) espec$colores)
   # El radar con piezas nativas (lamina_radar_nativo.R), en la caja que deja la tabla o, sin ella, a todo el ancho; la
@@ -245,6 +274,7 @@
   sintetica <- length(espec$grupos) == 1L && trimws(tolower(espec$grupos[1])) %in% c("total", "")   # «Total» sin leyenda
   abajo <- !sintetica && !arriba
   y0 <- .lam_radar_nat_y0(titulo, sub)
+  lugar <- if (isTRUE(espec$con_tabla)) .lam_radar_tabla_lugar(espec)   # la tabla al costado (lamina_radar_costado.R)
   caja <- .lam_radar_nat_caja(espec, y0, (yf - (if (abajo) 0.45 else 0.05)) - y0)
   lz <- .lam_lienzo(); G <- .lam_radar_nat_dibujar(lz, espec, caja)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:radar")
@@ -254,8 +284,7 @@
   if (isTRUE(espec$con_tabla)) {
     d <- data.frame(.lam_radar_ejes_tabla(espec), espec$cifras, check.names = FALSE, stringsAsFactors = FALSE)
     names(d) <- c(espec$encabezado, espec$grupos)
-    f <- .lam_radar_filas(espec)
-    doc <- .lam_tabla_ttb(doc, d, R$x_tabla, yt + R$dy_tabla, .lam_radar_anchos(espec), f$cabecera, f$cuerpo)
+    doc <- .lam_tabla_ttb(doc, d, lugar$x, yt + R$dy_tabla, lugar$ws, lugar$cabecera, lugar$cuerpo, pt = lugar$pt)
   }
   doc <- .lam_pie(doc, base, folio)
   list(doc = por_lamina(doc), partes = 1L)
@@ -285,10 +314,5 @@
   if (!is.finite(alto)) alto <- (yf - (if (abajo) 0.45 else 0.05)) - y0 else y0 <- yt + 0.1
   if (!isTRUE(.lam_radar_nat_geom(espec, .lam_radar_nat_caja(espec, y0, alto))$cabe)) return(FALSE)
   if (!isTRUE(espec$con_tabla)) return(TRUE)
-  fin <- .std_geom("ancho") - .std_geom("margen_der")
-  if (R$x_tabla + sum(.lam_radar_anchos(espec)) > fin + 0.01) return(FALSE)
-  f <- .lam_radar_filas(espec)
-  if (f$lineas <= 1L) return(f$cuerpo >= R$fila_min)
-  # Ejes de dos líneas: la tabla con sus filas más altas termina sobre el pie del contenido (tres líneas, no).
-  f$lineas <= 2L && .std_geom("zona_datos_y0") + R$dy_tabla + f$cabecera + f$cuerpo * K <= .std_geom("contenido_y1") + 0.01
+  .lam_radar_angosta_cabe(espec)   # hasta 5 públicos, la tabla a 11 pt al costado (lamina_radar_costado.R)
 }

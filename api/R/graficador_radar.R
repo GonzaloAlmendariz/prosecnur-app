@@ -814,6 +814,7 @@ graficar_radar <- function(
     v_min <- suppressWarnings(min(df0$.valor, na.rm = TRUE))
     piso <- if (is.finite(v_min) && v_min >= 0.5) max(0, floor(round((v_min - 0.03) * 10, 6)) / 10) else 0
     r_lim <- c(piso, 1)
+    r_lim <- .radar_limites_a_los_datos(df0$.valor, r_lim)   # graficos_radar_rango.R
   } else {
     r_lim <- suppressWarnings(as.numeric(limites))
     if (length(r_lim) != 2 || any(!is.finite(r_lim))) r_lim <- c(0, 1)

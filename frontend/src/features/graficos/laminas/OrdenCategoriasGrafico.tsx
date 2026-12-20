@@ -197,7 +197,7 @@ function EstadoDatos({ estado }: { estado: ReturnType<typeof useCategoriasGrafic
       <span className="pulso-f6-orden-estado is-error" role="alert">
         <AlertTriangle size={13} aria-hidden="true" />
         <span>No se pudieron leer las categorías: {estado.mensaje}</span>
-        <PulsoButton variant="link" size="sm" onClick={estado.reintentar}>
+        <PulsoButton variant="secondary" size="sm" onClick={estado.reintentar}>
           <RefreshCw size={12} aria-hidden="true" /> Reintentar
         </PulsoButton>
       </span>

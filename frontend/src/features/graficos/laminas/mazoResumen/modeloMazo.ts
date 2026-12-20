@@ -193,12 +193,25 @@ export function escalaDominante(fuentes: readonly Fuente[], publicos: readonly s
 
 const rotuloDe = (ops: readonly Opcion[]) => ops.map((o) => o.label || o.name).join(" + ");
 
+/** Polo negativo de una escala, como `.PALETA_ESCALA_NEGATIVO` del motor (graficador_paleta.R). */
+const POLO_NEGATIVO = /desacuerdo|insatisf|nada|malo|mala|nunca|improbable|ningun/;
+const normal = (o: Opcion) => (o.label || o.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** ¿La escala va de lo positivo a lo negativo? Solo si el último extremo nombra el polo negativo y el primero no. */
+export function positivoPrimero(escala: readonly Opcion[]): boolean {
+  if (escala.length < 2) return false;
+  return !POLO_NEGATIVO.test(normal(escala[0])) && POLO_NEGATIVO.test(normal(escala[escala.length - 1]));
+}
+
 /**
  * Los indicadores que el estudio permite elegir, desde su escala dominante. El primero, Top Two Box (las dos últimas
  * opciones sustantivas), es el de partida; el rótulo nombra las respuestas para que se vea qué suma cada uno.
  */
-export function indicadoresDelEstudio(escala: readonly Opcion[]): IndicadorMazo[] {
-  if (escala.length < 4) return [];
+export function indicadoresDelEstudio(escalaDeclarada: readonly Opcion[]): IndicadorMazo[] {
+  if (escalaDeclarada.length < 4) return [];
+  // Una escala escrita de lo positivo a lo negativo (1 = Muy satisfecho ... 5 = Muy insatisfecho) tiene sus mejores
+  // opciones al principio; se lee al derecho para que el Top Two Box no sume la insatisfacción (prueba DCI, 2026-12-20).
+  const escala = positivoPrimero(escalaDeclarada) ? [...escalaDeclarada].reverse() : escalaDeclarada;
   const ultimas = escala.slice(-2);
   const ultima = escala.slice(-1);
   const primeras = escala.slice(0, 2);

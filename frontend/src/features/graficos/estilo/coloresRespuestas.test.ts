@@ -89,6 +89,23 @@ describe("Colores de las respuestas", () => {
     }
   });
 
+  it("ninguna respuesta sustantiva queda en gris aunque la escala tenga 5, 6 o 7 pasos y su SIN INF", () => {
+    const grises = new Set([PULSO_PUCP_COLORS.gris.toUpperCase(), "#BFBFBF"]);
+    const escalas = [
+      ["1", "2", "3", "4", "5", "6", "Muy relevante", "SIN INF"],
+      ["Nada relevante", "Poco relevante", "Algo relevante", "Relevante", "Muy relevante", "SIN INF."],
+      ["Muy en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Muy de acuerdo", "Algo más", "No sabe"],
+    ];
+    for (const opciones of escalas) {
+      for (const combo of combinacionesPara(opciones)) {
+        for (const o of opciones) {
+          const gris = grises.has(combo.colores[o].toUpperCase());
+          expect([o, combo.nombre, gris]).toEqual([o, combo.nombre, esRespuestaResidual(o)]);
+        }
+      }
+    }
+  });
+
   it("el rótulo sobre un color oscuro va claro y sobre uno claro, oscuro", () => {
     expect(textoSobre("#081F5C")).toBe("claro");
     expect(textoSobre("#9DC3E6")).toBe("oscuro");

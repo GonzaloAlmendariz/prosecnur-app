@@ -100,7 +100,7 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
       {grupos && (
         <>
           <div className="pulso-f6-dato is-apilado" data-campo="cruce">
-            <span className="pulso-f6-dato-rotulo">{resumen ? "Dividir por" : "Grupos de"}</span>
+            <span className="pulso-f6-dato-rotulo">{resumen ? "Partir por una variable" : "Grupos de"}</span>
             <div className="pulso-f6-dato-control">
               <VariablePicker value={cruce || null} allowEmpty filter={esSelectOne} placeholder="Falta la pregunta (ej. sexo)"
                               onChange={elegirCruce} />
@@ -171,7 +171,7 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
               {sinPreguntas && (
                 <p className="pulso-f6-dato-ayuda is-aviso" role="status">
                   {"La lámina sale vacía: no tiene preguntas. "}
-                  <PulsoButton variant="link" size="sm" onClick={() => onCambio({ vars: [comodinDelCruce(variables, cruce)] })}>
+                  <PulsoButton variant="secondary" size="sm" onClick={() => onCambio({ vars: [comodinDelCruce(variables, cruce)] })}>
                     {`Usar las de escala de ${publicoEnFrase(baseCruce)}`}
                   </PulsoButton>
                 </p>

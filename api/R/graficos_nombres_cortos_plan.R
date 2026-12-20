@@ -25,6 +25,7 @@
     m <- (x[["overrides"]] %||% list())[["etiquetas_vars"]] %||%
       ((if (is.list(x[["args"]])) x[["args"]][["overrides"]]) %||% list())[["etiquetas_vars"]]
     if (is.list(m) || (is.character(m) && !is.null(names(m)))) {
+      m <- .nombres_cortos_sin_filas_de_publico(m)
       for (k in names(m)) {
         v <- as.character(unlist(m[[k]]))[1]
         k <- trimws(k)
@@ -37,6 +38,25 @@
   slides <- if (is.list(plan)) plan[["slides"]] %||% plan else list()
   for (s in slides) visitar(s)
   out
+}
+
+#' Quita de las etiquetas de un gráfico las que rotulan públicos, no preguntas
+#'
+#' Prueba con Acreditación (2026-12-20): una multiapilada que compara la misma premisa entre públicos rotula cada fila
+#' con su público ({estudiantes$p1: "Estudiantes", docentes$p1: "Docentes"}). Ese rótulo es del público, no de la
+#' pregunta: llevado a otro gráfico (E4) las fortalezas de docentes salían "Docentes", "Docentes 1", "Docentes 5". Una
+#' misma variable con rótulo propio en dos bases o más dentro de un gráfico es esa comparación y no da nombre corto.
+#' @keywords internal
+.nombres_cortos_sin_filas_de_publico <- function(m) {
+  claves <- trimws(names(m))
+  if (length(claves) < 2L) return(m)
+  partes <- lapply(claves, .graficos_ref_parts)
+  base <- vapply(partes, function(p) as.character(p$source %||% "")[1], "")
+  var <- vapply(partes, function(p) as.character(p$name %||% "")[1], "")
+  calificada <- !is.na(base) & nzchar(base)
+  bases_por_var <- tapply(base[calificada], var[calificada], function(b) length(unique(b)))
+  entre_publicos <- names(bases_por_var)[bases_por_var >= 2L]
+  m[!(calificada & var %in% entre_publicos)]
 }
 
 #' Pone el mapa de nombres cortos del plan en el contexto del informe (sólo si hay alguno)
