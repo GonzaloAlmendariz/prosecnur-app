@@ -129,7 +129,7 @@ export const PANEL_DIFERENCIAS_INFORME: PanelDeclarado = {
 
 /**
  * Datos del informe que no son de una lámina (G8, G12 y G13): los públicos, la medición anterior escrita y las
- * ediciones por actor. `?panel=datos-informe` (diálogo, desde el menú Exportar).
+ * ediciones por actor. `?panel=datos-informe` (diálogo, desde la pestaña Informe, en Comparaciones).
  */
 export const PANEL_DATOS_INFORME: PanelDeclarado = {
   id: "datos-informe",

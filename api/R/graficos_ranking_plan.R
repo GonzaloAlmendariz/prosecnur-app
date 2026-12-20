@@ -71,6 +71,12 @@ p_ranking <- function(var,
   surv <- ctx$survey; ch <- ctx$choices
   tipo <- if (is.data.frame(surv) && all(c("name", "type") %in% names(surv))) surv$type[!is.na(surv$name) & surv$name == ctx$var][1] else NA
   lista <- .ranking_lista_de_tipo(tipo)
+  # Una opción múltiple con tabla de lugares (`xlsform_orden_tabla.R`) también es una pregunta de orden.
+  if (is.na(lista)) {
+    t <- trimws(as.character(tipo %||% "")[1])
+    m <- regmatches(t, regexec("^select_multiple\\s+(\\S+)", t))[[1]]
+    if (length(m) == 2L) lista <- m[2]
+  }
   if (is.na(lista) && is.data.frame(surv) && "list_name" %in% names(surv)) {
     ln <- surv$list_name[!is.na(surv$name) & surv$name == ctx$var]; ln <- ln[!is.na(ln) & nzchar(ln)]
     if (length(ln)) lista <- ln[1]
@@ -94,7 +100,7 @@ p_ranking <- function(var,
   ctx <- resolver(el$var, source = el$source %||% NULL, arg_name = "var")
   d <- filtrar(el$filtros %||% list(), source = ctx$source)
   op <- .ranking_opciones_de_ctx(ctx)
-  pos <- .ranking_posiciones(d, ctx$var, op$codigos, op$etiquetas)
+  pos <- .ranking_posiciones(d, ctx$var, op$codigos, op$etiquetas, .ranking_tipo_en_survey(ctx$survey, ctx$var))
   if (is.null(pos)) stop(sprintf("La base no trae la pregunta %s.", ctx$var), call. = FALSE)
   desconocidas <- attr(pos, "desconocidas")
   if (length(desconocidas)) {

@@ -193,6 +193,10 @@
         "tramos": ["#EEF2F8", "#C9D3E6", "#9FB1D1", "#4F6A9A", "#2F4B7C"],
         "uso": "Tablas de calor: cinco tramos del claro al oscuro, todos legibles con su texto."
       },
+      "calor_likert": {
+        "tramos": ["#E98A5B", "#F5BD4F", "#F1E3A0", "#9DCC73", "#4C9A3B"],
+        "uso": "Tablas de calor con la paleta Likert: de naranja (lo más bajo) a verde (lo más alto), legibles con su texto."
+      },
       "mapa": {
         "clases": ["#C9D5EA", "#8EA3C6", "#4F6B9E", "#081F5C"],
         "fuera": "#E2E6EC",

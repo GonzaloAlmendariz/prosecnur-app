@@ -88,6 +88,10 @@ paletas <- list(
                # Cinco tramos en vez de degradado (recetario_m3d.R:21-23, C30): todos pasan 4.5:1 con su texto.
                tramos = c("#EEF2F8", "#C9D3E6", "#9FB1D1", "#4F6A9A", "#2F4B7C"),
                uso = "Tablas de calor: cinco tramos del claro al oscuro, todos legibles con su texto."),
+  # La alternativa Likert del mapa de calor (Gonzalo, 2026-12-20): de naranja a verde con un crema claro al centro; el
+  # gris de likert_neutro hacía ver apagado el color continuo.
+  calor_likert = list(tramos = c("#E98A5B", "#F5BD4F", "#F1E3A0", "#9DCC73", "#4C9A3B"),
+                      uso = "Tablas de calor con la paleta Likert: de naranja (lo más bajo) a verde (lo más alto), legibles con su texto."),
   mapa = list(clases = c("#C9D5EA", "#8EA3C6", "#4F6B9E", "#081F5C"), fuera = "#E2E6EC",
               uso = "Mapas de cobertura: cuatro clases del claro al oscuro; lo que queda fuera del marco, en gris."))
 grosor <- list(unidad = "in", nota = "por número de filas de la lámina; la barra no adelgaza por cifras chicas, la fila gana aire",

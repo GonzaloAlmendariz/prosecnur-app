@@ -2596,6 +2596,17 @@
            choices = list(list(value = "auto", label = "Automática: radar con 5 a 8 criterios"),
                           list(value = "puntos", label = "Líneas y puntos"), list(value = "radar", label = "Radar"),
                           list(value = "barras", label = "Barras comparativas"))),
+      # Paleta y color del mapa de calor (Gonzalo, 2026-12-20; lamina_calor_paleta.R).
+      list(name = "paleta_calor", label = "Paleta del mapa de calor", tipo_input = "choice", grupo = "estilo", via_overrides = TRUE,
+           default = "azul",
+           depende = list(arg = "modo", valores = list("publicos")),
+           descripcion = "Azul ordena de menos a más sin calificar las cifras. Likert va de naranja (lo más bajo) a verde (lo más alto), como una escala de acuerdo. Rige cuando el radar se dibuja como mapa de calor (más de 5 públicos).",
+           choices = list(list(value = "azul", label = "Azul"), list(value = "likert", label = "Likert, de naranja a verde"))),
+      list(name = "color_calor", label = "Color de las celdas", tipo_input = "choice", grupo = "estilo", via_overrides = TRUE,
+           default = "continuo",
+           depende = list(arg = "modo", valores = list("publicos")),
+           descripcion = "Continuo: cada celda con el tono exacto de su cifra, y la escala como franja degradada. Por tramos: cinco tonos, uno por cada quinto del rango. Rige cuando el radar se dibuja como mapa de calor (más de 5 públicos).",
+           choices = list(list(value = "continuo", label = "Continuo"), list(value = "tramos", label = "Por tramos"))),
       list(name = "fallback_pocos", label = "Con menos de 5 criterios", tipo_input = "choice", grupo = "datos",
            default = "puntos",
            descripcion = "Un radar con menos de 5 criterios no se lee bien. Por defecto se dibuja como líneas y puntos comparativos; también se pueden pedir barras comparativas. Solo rige con la forma Automática y menos de 5 criterios: no cambia los radares de 5 criterios o más ni una forma elegida en \"Forma del gráfico\".",
@@ -2720,7 +2731,16 @@
            descripcion = "Vacío: encendida si la escala es ordinal de cuatro o más puntos. Suma las categorías de \"Categorías del Top 2 Box\"; sin ellas se omite y se avisa."),
       list(name = "top2box_labels", label = "Categorías del Top 2 Box", tipo_input = "categorias_escala", grupo = "valores",
            via_overrides = TRUE, ejemplo = "ej. De acuerdo, Totalmente de acuerdo",
-           descripcion = "Qué categorías suman al Top 2 Box, por su nombre exacto tal como aparece en la escala.")
+           descripcion = "Qué categorías suman al Top 2 Box, por su nombre exacto tal como aparece en la escala."),
+      # Paleta y color del mapa de calor (Gonzalo, 2026-12-20; lamina_calor_paleta.R).
+      list(name = "paleta_calor", label = "Paleta del mapa de calor", tipo_input = "choice", grupo = "estilo", via_overrides = TRUE,
+           default = "azul",
+           descripcion = "Azul ordena de menos a más sin calificar las cifras. Likert va de naranja (lo más bajo) a verde (lo más alto), como una escala de acuerdo.",
+           choices = list(list(value = "azul", label = "Azul"), list(value = "likert", label = "Likert, de naranja a verde"))),
+      list(name = "color_calor", label = "Color de las celdas", tipo_input = "choice", grupo = "estilo", via_overrides = TRUE,
+           default = "continuo",
+           descripcion = "Continuo: cada celda con el tono exacto de su cifra, y la escala como franja degradada. Por tramos: cinco tonos, uno por cada quinto del rango.",
+           choices = list(list(value = "continuo", label = "Continuo"), list(value = "tramos", label = "Por tramos")))
     ), .args_graf_comunes())
   ),
 

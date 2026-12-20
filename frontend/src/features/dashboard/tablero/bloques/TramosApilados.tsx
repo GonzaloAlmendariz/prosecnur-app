@@ -90,8 +90,9 @@ export function cifraCabeEnTramo(anchoTramo: number, anchoTexto: number, margen 
  * que cambia cuando entran o salen grupos sin volver a montar el gráfico). La cifra oculta sigue en el título del
  * tramo y en la tabla equivalente.
  */
-function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifras: string, lim: readonly { desde: number; hasta: number }[], siCabe: readonly boolean[]): ReadonlyMap<number, FormaDeCifra> {
+function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifras: string, lim: readonly { desde: number; hasta: number }[], siCabe: readonly boolean[]): { formas: ReadonlyMap<number, FormaDeCifra>; cajas: readonly CajaDeCifra[] | null } {
   const [formas, setFormas] = useState<ReadonlyMap<number, FormaDeCifra>>(() => new Map(siCabe.flatMap((s, k) => (s ? [[k, "fuera" as const]] : []))));
+  const [cajas, setCajas] = useState<readonly CajaDeCifra[] | null>(null);
   const soloSiCabe = useRef(siCabe);
   soloSiCabe.current = siCabe;
   const firmaSiCabe = siCabe.join(",");
@@ -122,6 +123,17 @@ function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifr
         if (forma !== "larga") nuevo.set(k, forma);
       });
       setFormas((antes) => (antes.size === nuevo.size && [...nuevo].every(([k, f]) => antes.get(k) === f) ? antes : nuevo));
+      // Dónde caería cada cifra fuera de su tramo, centrada sobre él (en píxeles de la pista): para repartirlas sin pisarse.
+      const nuevas = w > 0
+        ? ultimos.current.map((l, k) => {
+            const centro = (w * (l.desde + l.hasta)) / 2;
+            const media = (cifras[k] ? ancho(cifras[k], ".tb-tramo-cifra-txt.is-larga") : 0) / 2;
+            return { izq: Math.round(centro - media), der: Math.round(centro + media) };
+          })
+        : null;
+      setCajas((antes) =>
+        antes === nuevas || (antes && nuevas && antes.length === nuevas.length && antes.every((c, k) => c.izq === nuevas[k].izq && c.der === nuevas[k].der)) ? antes : nuevas,
+      );
       // Una cifra que aún no tiene ancho (la lámina de un recorrido se monta antes de mostrarse) no se da por buena: se
       // vuelve a medir en el cuadro siguiente, unas pocas veces.
       const sinAncho = w > 0 && cifras.some((c) => (c.querySelector<HTMLElement>(".tb-tramo-cifra-txt.is-larga")?.offsetWidth ?? 1) === 0);
@@ -142,8 +154,17 @@ function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifr
       if (cuadro && typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(cuadro);
     };
   }, [pista, firma, textoDeCifras, firmaSiCabe]);
-  return formas;
+  return { formas, cajas };
 }
+
+/** Lo que ocupa una cifra a lo ancho si sale de su tramo, en píxeles desde el borde izquierdo de la pista. */
+export type CajaDeCifra = { izq: number; der: number };
+
+/**
+ * Aire mínimo, en píxeles, entre dos cifras fuera de la pista en el mismo lado. Con 4 px quedaban en fila "15 % 16 % 17 %"
+ * sin separación que se leyera (Gonzalo, 2026-12-20: "demasiado comprimido"); con 12 px la siguiente pasa al otro lado.
+ */
+const AIRE_ENTRE_CIFRAS_FUERA = 12;
 
 const desplazar = (x: number) => ({ transform: `translateX(${((x - 0.5) * 100).toFixed(3)}%)` });
 
@@ -152,9 +173,33 @@ const desplazar = (x: number) => ({ transform: `translateX(${((x - 0.5) * 100).t
  * saca, encima, para que dos tramos angostos seguidos no se pisen (como las cifras con guía de la lámina,
  * `lamina_escala.R`). Una cifra suelta va siempre debajo: la fila no reserva aire arriba sin necesidad. `null`: dentro.
  */
-export function ladosFuera(fuera: readonly boolean[]): ("abajo" | "arriba" | null)[] {
+export function ladosFuera(fuera: readonly boolean[], cajas: readonly CajaDeCifra[] | null = null): ("abajo" | "arriba" | null)[] {
   const out: ("abajo" | "arriba" | null)[] = [];
-  fuera.forEach((f, k) => out.push(!f ? null : out[k - 1] === "abajo" ? "arriba" : "abajo"));
+  if (!cajas || cajas.length !== fuera.length) {
+    fuera.forEach((f, k) => out.push(!f ? null : out[k - 1] === "abajo" ? "arriba" : "abajo"));
+    return out;
+  }
+  // Con la pista medida, cada cifra va al primer lado (abajo, luego arriba) donde no toca a la anterior de ese lado.
+  // Varios tramos angostos seguidos (1 %, 1 %, 2 %, 3 %) ya no alternan a ciegas: la tercera se montaba sobre la
+  // primera (prueba con DCI, 2026-12-20). La que no entra en ninguno de los dos queda en el título de su tramo.
+  let finAbajo = Number.NEGATIVE_INFINITY;
+  let finArriba = Number.NEGATIVE_INFINITY;
+  fuera.forEach((f, k) => {
+    if (!f) {
+      out.push(null);
+      return;
+    }
+    const c = cajas[k];
+    if (c.izq >= finAbajo + AIRE_ENTRE_CIFRAS_FUERA) {
+      out.push("abajo");
+      finAbajo = c.der;
+    } else if (c.izq >= finArriba + AIRE_ENTRE_CIFRAS_FUERA) {
+      out.push("arriba");
+      finArriba = c.der;
+    } else {
+      out.push(null);
+    }
+  });
   return out;
 }
 
@@ -167,7 +212,7 @@ export function TramosApilados({ tramos, etiqueta, grupoQa, fueraConGuia = false
   const lim = acumulados(tramos);
   const n = tramos.length;
   const pista = useRef<HTMLSpanElement | null>(null);
-  const formas = useFormasDeCifras(pista, tramos.map((t) => t.cifra ?? "").join("|"), lim, tramos.map((t) => t.siCabe === true));
+  const { formas, cajas } = useFormasDeCifras(pista, tramos.map((t) => t.cifra ?? "").join("|"), lim, tramos.map((t) => t.siCabe === true));
   // Claves únicas aunque dos tramos repitan su opción (un resultado de cruce leído como reparto, en la galería):
   // la segunda aparición lleva su posición.
   const vistas = new Set<string>();
@@ -176,7 +221,7 @@ export function TramosApilados({ tramos, etiqueta, grupoQa, fueraConGuia = false
     vistas.add(c);
     return c;
   });
-  const lados = fueraConGuia ? ladosFuera(tramos.map((t, k) => !!t.cifra && lim[k].hasta > lim[k].desde && formas.get(k) === "fuera")) : tramos.map(() => null);
+  const lados = fueraConGuia ? ladosFuera(tramos.map((t, k) => !!t.cifra && lim[k].hasta > lim[k].desde && formas.get(k) === "fuera"), cajas) : tramos.map(() => null);
   return (
     <span
       ref={pista}

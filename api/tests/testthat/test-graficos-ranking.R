@@ -24,6 +24,32 @@ test_that("una columna por opción con su número de lugar rehace los lugares si
   expect_true(all(is.na(pos[3, ])))
 })
 
+test_that("la pregunta de orden con tabla de lugares se lee de pX_l<código>, no de lo marcado", {
+  # Kobo guarda lo marcado de la opción múltiple de menor a mayor código ("a b c" aunque el orden fuera c, a, b).
+  d <- data.frame(p = c("a b c", "a c", "b", ""), p_la = c("2", "1", NA, NA), p_lb = c("3", NA, NA, NA),
+                  p_lc = c("1", "2", NA, NA), stringsAsFactors = FALSE)
+  pos <- .ranking_posiciones(d, "p", .rk_cod, .rk_lab, tipo = "select_multiple lista")
+  expect_identical(unname(pos[1, ]), c(2L, 3L, 1L))
+  expect_identical(unname(pos[2, ]), c(1L, NA, 2L))
+  expect_identical(unname(pos[3, ]), c(NA, 1L, NA))          # una sola marcada: la tabla no se pregunta y va primera
+  expect_true(all(is.na(pos[4, ])))
+  r <- .ranking_resumen(pos, .rk_lab)
+  expect_equal(unname(r$dist["c", 1]), 1 / 3)                # leída como orden, lo marcado daba "a" primera siempre
+})
+
+test_that("sin la tabla de lugares se leen los puestos pX_1ra, pX_2da; una opción múltiple sin orden falla", {
+  d <- data.frame(p = c("a b c", "a c"), p_1ra = c("c", "a"), p_2da = c("a", "c"), p_3ra = c("b", NA), stringsAsFactors = FALSE)
+  pos <- .ranking_posiciones(d, "p", .rk_cod, .rk_lab, tipo = "select_multiple lista")
+  expect_identical(unname(pos[1, ]), c(2L, 3L, 1L))
+  expect_identical(unname(pos[2, ]), c(1L, NA, 2L))
+  # Los puestos con el rótulo (con espacios) también se leen.
+  dl <- data.frame(p = "a b", p_1ra = "Empleo", p_2da = "Salud", stringsAsFactors = FALSE)
+  expect_identical(unname(.ranking_posiciones(dl, "p", .rk_cod, .rk_lab)[1, ]), c(2L, 1L, NA))
+  expect_error(.ranking_posiciones(d["p"], "p", .rk_cod, .rk_lab, tipo = "select_multiple lista"), "opción múltiple")
+  # Un `rank` sigue leyendo el orden de su columna madre.
+  expect_identical(unname(.ranking_posiciones(d["p"], "p", .rk_cod, .rk_lab, tipo = "rank lista")[1, ]), c(1L, 2L, 3L))
+})
+
 test_that("el resumen reparte cada opción en sus lugares, ordena por puntaje y pondera", {
   pos <- .ranking_posiciones_de_texto(c("a b c", "a c b", "b a c", "c b a"), .rk_cod, .rk_lab)
   r <- .ranking_resumen(pos, .rk_lab)

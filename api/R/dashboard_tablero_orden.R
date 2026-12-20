@@ -24,7 +24,8 @@ TABLERO_ORDEN_SIN_UBICAR <- "sin"
 .tablero_medida_orden <- function(fuente, data, var, minimo) {
   op <- tryCatch(.ranking_opciones_de_ctx(list(var = var, survey = fuente$survey, choices = fuente$instrumento$choices)),
                  error = function(e) .tablero_consulta_error(conditionMessage(e), variable = var))
-  pos <- .ranking_posiciones(data, var, op$codigos, op$etiquetas)
+  pos <- tryCatch(.ranking_posiciones(data, var, op$codigos, op$etiquetas, .ranking_tipo_en_survey(fuente$survey, var)),
+                  error = function(e) .tablero_consulta_error(conditionMessage(e), variable = var))
   if (is.null(pos)) .tablero_consulta_error(sprintf("La base no trae la pregunta de ordenamiento '%s'.", var), variable = var)
   peso <- if (!is.null(fuente$peso) && fuente$peso %in% names(data)) suppressWarnings(as.numeric(data[[fuente$peso]])) else NULL
   res <- tryCatch(.ranking_resumen(pos, op$etiquetas, peso), error = function(e) NULL)

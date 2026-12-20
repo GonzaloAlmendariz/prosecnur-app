@@ -51,7 +51,10 @@ source("setup-load-all.R")
   "mostrar_significancia", "significancia_alpha", "iter_var", "iter_level",
   # p_heatmap_cruce: la columna Top Two Box se lee de `overrides` (`via_overrides`, `.hm_cruce_box`)
   # (graficos_heatmap_top2box.R, 8c3176b01); comprobado en el mazo CCSS (lámina 63).
-  "top2box", "top2box_labels"
+  "top2box", "top2box_labels",
+  # p_heatmap_cruce y p_radar: paleta y color del mapa de calor, leídos de `overrides` por `.calor_aplicar_mandos`
+  # (lamina_calor_paleta.R; test-calor-paleta.R).
+  "paleta_calor", "color_calor"
 )
 
 # Nunca van a la UI por diseno: los rellena el plan o son mecanica del export.

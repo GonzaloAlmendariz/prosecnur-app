@@ -134,11 +134,16 @@
         rotulo <- sub("^la ", "", item_label)
         rotulo <- paste0(toupper(substr(rotulo, 1, 1)), substring(rotulo, 2))
         titulo_txt <- if (!is.na(titulo_i) && nzchar(titulo_i)) paste0(" «", titulo_i, "»") else ""
+        # Exportar sin bloquear (lamina_omitir.R): en el export la lámina que no se arma se omite con aviso.
+        if (.lam_omitir_activo()) {
+          .pulso_aviso(sprintf("%s %s%s: no se pudo armar y se omitió (%s). Revísala en Láminas.", rotulo, i, titulo_txt, conditionMessage(e)))
+          return(NULL)
+        }
         stop(base_error(sprintf("%s %s%s: %s", rotulo, i, titulo_txt, conditionMessage(e))), call. = FALSE)
       }
     )
   }
-  slides_r
+  Filter(Negate(is.null), slides_r)
 }
 
 # Las guías de layout (`config.debug_ph` de la UI, que `.enriquecer_presets()`
@@ -163,6 +168,7 @@ graficos_job_worker_ppt <- function(rp_data_path, rp_inst_path, plan, presets, p
   inicio <- Sys.time()
   ms_desde <- function(t) as.integer(round(as.numeric(difftime(Sys.time(), t, units = "secs")) * 1000))
   .graficos_job_sin_jit()   # el worker es su propio proceso: no hay que restaurarlo
+  op_omitir <- options(prosecnur.exportar_sin_bloquear = TRUE); on.exit(options(op_omitir), add = TRUE)   # lamina_omitir.R
   base_error <- .graficos_job_base_error(active_base)
   report("loading", percent = 2, message = "Cargando datos y plantilla...")
   ec <- .graficos_estilo_cliente_iniciar(estilo_cliente, "ppt", template_pptx)   # graficos_estilo_cliente_worker.R
@@ -228,6 +234,7 @@ graficos_job_worker_ppt_all <- function(rp_data_path, rp_inst_path, per_base_pat
   report("loading", percent = 2, message = "Cargando datos y plantillas...")
   previas_job <- .graficos_estilo_cliente_previas()   # cada base trae su estilo del cliente (`info$estilo_cliente`)
   on.exit(options(previas_job), add = TRUE)
+  op_omitir <- options(prosecnur.exportar_sin_bloquear = TRUE); on.exit(options(op_omitir), add = TRUE)   # lamina_omitir.R
 
   all_data <- readRDS(rp_data_path)
   all_inst <- readRDS(rp_inst_path)
