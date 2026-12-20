@@ -44,6 +44,7 @@ import { SeccionLetra } from "./SeccionLetra";
 import { SeccionLegibilidad } from "./SeccionLegibilidad";
 import { SeccionAntetitulo } from "./SeccionAntetitulo";
 import { SeccionFormatoInforme } from "./SeccionFormatoInforme";
+import { SeccionBarraFondo } from "./SeccionBarraFondo";
 import { formatoInformeModificado } from "./modeloFormatoInforme";
 import { IconosEditor } from "../IconosEditor";
 import { ColoresRespuestas } from "./ColoresRespuestas";
@@ -280,6 +281,7 @@ export default function PestanaEstilo() {
                 <IconosEditor />
               </section>
             )}
+            {sub === "colores" && <SeccionBarraFondo estilo={estilo} onCambiar={cambiar} />}
             {sub === "colores" && <ColoresRespuestas />}
             {/* U3 (2026-11-05): `plan.rotulos_cortos`, que el job aplica a datos, instrumento, plan y paletas. */}
             {sub === "rotulos" && <RotulosCortos />}

@@ -7,7 +7,8 @@ import type { EstiloCliente } from "../../../api/graficosEstilo";
 export type ClaveFormatoInforme =
   | "pie_linea" | "pie_linea_color"
   | "seccion_estilo" | "seccion_color"
-  | "portada_fondo" | "portada_titulo_color" | "portada_mayusculas" | "portada_acento" | "portada_logos";
+  | "portada_fondo" | "portada_titulo_color" | "portada_mayusculas" | "portada_acento" | "portada_logos"
+  | "barra_fondo";
 
 export type FormatoInforme = Partial<Record<ClaveFormatoInforme, string>>;
 
@@ -22,6 +23,11 @@ export const OPCIONES_FORMATO = {
     { clave: "arriba", rotulo: "Arriba" },
     { clave: "pie", rotulo: "Al pie" },
   ],
+  // Las barras sueltas (agrupadas, categóricas y cobertura) de todo el informe, en PPT y Word (graficos_formato_informe.R).
+  barra_fondo: [
+    { clave: "con", rotulo: "Con barra de fondo" },
+    { clave: "sin", rotulo: "Sin barra de fondo" },
+  ],
 } as const;
 
 export const COLORES_FORMATO: readonly { clave: ClaveFormatoInforme; rotulo: string; defecto: string }[] = [
@@ -34,7 +40,7 @@ export const COLORES_FORMATO: readonly { clave: ClaveFormatoInforme; rotulo: str
 
 const CLAVES = new Set<string>([
   "pie_linea", "pie_linea_color", "seccion_estilo", "seccion_color",
-  "portada_fondo", "portada_titulo_color", "portada_mayusculas", "portada_acento", "portada_logos",
+  "portada_fondo", "portada_titulo_color", "portada_mayusculas", "portada_acento", "portada_logos", "barra_fondo",
 ]);
 
 export function leerFormatoInforme(e: EstiloCliente): FormatoInforme {
@@ -57,14 +63,22 @@ export function conFormatoInforme(e: EstiloCliente, clave: ClaveFormatoInforme, 
   return out;
 }
 
+/** La barra de fondo vive en el mismo bloque pero tiene su propia sección: "Restablecer" de la portada no la toca. */
+const SOLO_BARRAS: ReadonlySet<ClaveFormatoInforme> = new Set(["barra_fondo"]);
+
+/** Quita la portada, el separador y el pie elegidos; conserva la barra de fondo. */
 export function sinFormatoInforme(e: EstiloCliente): EstiloCliente {
+  const f = leerFormatoInforme(e);
+  const queda: FormatoInforme = {};
+  for (const k of SOLO_BARRAS) if (f[k]) queda[k] = f[k];
   const out: EstiloCliente = { ...e };
-  delete out.formato_informe;
+  if (Object.keys(queda).length) out.formato_informe = queda; else delete out.formato_informe;
   return out;
 }
 
+/** Portada, separador o pie con algo elegido (la barra de fondo se cuenta aparte). */
 export function formatoInformeModificado(e: EstiloCliente): boolean {
-  return Object.keys(leerFormatoInforme(e)).length > 0;
+  return Object.keys(leerFormatoInforme(e)).some((k) => !SOLO_BARRAS.has(k as ClaveFormatoInforme));
 }
 
 /**

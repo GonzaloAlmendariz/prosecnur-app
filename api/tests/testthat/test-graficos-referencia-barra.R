@@ -77,3 +77,36 @@ test_that("en la lámina nativa, \"eje\" dibuja el eje sobrio y ninguna pista; \
   expect_true(grepl("eje:marca", ne, fixed = TRUE)); expect_false(grepl("barra:pista", ne, fixed = TRUE))
   expect_true(grepl("barra:pista", np, fixed = TRUE)); expect_false(grepl("eje:marca", np, fixed = TRUE))
 })
+
+test_that("la barra de fondo del informe rige las barras sin referencia propia y un gráfico puede apartarse", {
+  withr::local_options(prosecnur.barra_fondo = NULL)
+  expect_null(.lam_referencia_barra(list()))
+  op <- .barra_fondo_fijar(list(base = list(barra_fondo = "sin")))
+  on.exit(options(op), add = TRUE)
+  expect_identical(getOption("prosecnur.barra_fondo"), "eje")
+  expect_identical(.lam_referencia_barra(list()), "eje")
+  expect_false(.lam_barras_pista_activa(list()))
+  expect_identical(.lam_referencia_barra(list(referencia = "pista")), "pista")   # el gráfico manda
+  .barra_fondo_fijar(list(base = list(args = list(barra_fondo = "con"))))
+  expect_true(.lam_barras_pista_activa(list(pista = "nunca")))
+  expect_length(.barra_fondo_fijar(list(base = list(barra_fondo = "otra"))), 0L)
+})
+
+test_that("formato_informe acepta la barra de fondo y la lleva a presets$base", {
+  ec <- list(formato_informe = list(barra_fondo = "sin"))
+  expect_silent(.ec_formato_informe_validar(ec$formato_informe))
+  p <- .graficos_formato_informe_presets(list(), ec)
+  expect_identical(p$base$barra_fondo, "sin")
+  expect_error(.ec_formato_informe_validar(list(barra_fondo = "a veces")))
+})
+
+test_that("una categórica de seis opciones en la cuadrícula de 2 x 2 va en barras nativas, no en su respaldo", {
+  e <- list(tipo = "categorica", largos = c(.13, .14, .19, .2, .2, .13),
+            rotulos = c("Quinto ciclo", "Sexto ciclo", "Séptimo ciclo", "Octavo ciclo", "Noveno ciclo", "Décimo ciclo"),
+            cifras = c("13%", "14%", "19%", "20%", "20%", "13%"))
+  p <- .lam_mixta_geo("paneles_4")$paneles[[2]]
+  g <- .lam_panel_geo(e, p$x, p$y, p$w, p$h, "Nivel curricular del estudiante")
+  expect_identical(g$tipo, "barras")
+  expect_true(isTRUE(g$cabe))
+  expect_lt(g$wlab, 1.6)   # la columna de rótulos mide lo que piden sus rótulos
+})

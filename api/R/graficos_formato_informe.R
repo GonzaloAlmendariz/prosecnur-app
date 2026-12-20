@@ -13,7 +13,8 @@
   pie_linea = c("si", "no"),
   seccion_estilo = c("ilustracion", "barra", "banda"),
   portada_mayusculas = c("si", "no"),
-  portada_logos = c("arriba", "pie")
+  portada_logos = c("arriba", "pie"),
+  barra_fondo = c("con", "sin")   # 2026-12-20: las barras sueltas de todo el informe, con o sin barra de fondo
 )
 .FORMATO_INFORME_CLAVES <- c(names(.FORMATO_INFORME_OPCIONES), .FORMATO_INFORME_COLORES)
 
@@ -68,4 +69,17 @@
   }
   presets$base <- b
   presets
+}
+
+#' "Barra de fondo" del informe para el render: fija `prosecnur.barra_fondo` ("pista" o "eje") y devuelve lo anterior
+#'
+#' Gonzalo, 2026-12-20: las dos formas de las barras sueltas son válidas y el informe elige una para todas (agrupadas,
+#' categóricas y cobertura, en PPT y Word). "con" es la barra sobre su fondo gris hasta el 100 % (`pista`); "sin", la barra
+#' sola con un eje sobrio abajo (`eje`). Un gráfico que declara su propia referencia sigue mandando
+#' (`.lam_referencia_barra`, lamina_referencia_barra.R).
+#' @keywords internal
+.barra_fondo_fijar <- function(presets) {
+  v <- tolower(as.character(.graficos_formato_base_clave(presets, "barra_fondo") %||% "")[1])
+  if (is.na(v) || !v %in% c("con", "sin")) return(list())
+  options(prosecnur.barra_fondo = if (identical(v, "con")) "pista" else "eje")
 }

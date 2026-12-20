@@ -71,6 +71,7 @@
   est <- c(est, .grosor_piso_fijar(presets))   # N1: piso de grosor de las barras de escala del informe (estandar_tokens.R)
   est <- c(est, .evitar_cont_fijar(presets))   # M1: con piso, comprimir el aire en vez de partir en «(cont.)» (estandar_tokens.R)
   est <- c(est, .ancho_enunciado_fijar(presets))   # N10: ancho extra de la columna del enunciado de escala (estandar_tokens.R)
+  est <- c(est, .barra_fondo_fijar(presets))   # barras sueltas con o sin barra de fondo en todo el informe (graficos_formato_informe.R)
   declarado <- presets$base$args$casos_junto %||% presets$base$casos_junto
   if (is.null(declarado)) return(est)
   c(est, options(prosecnur.casos_junto = .casos_junto_normalizar(declarado)))

@@ -390,12 +390,14 @@
 #' @return La geometría compacta si cabe; si no, `NULL` (y el panel sigue a su ruta anterior).
 #' @keywords internal
 .lam_panel_barras_compactas <- function(espec, barras, fin, w, h) {
-  if (!is.list(barras) || isTRUE(barras$cabe) || !is.null(barras$receta) || !is.finite(h) || h >= 2.5 || w >= 6) return(NULL)
+  if (!is.list(barras) || isTRUE(barras$cabe) || !is.null(barras$receta) || !is.finite(h) || h >= 2.5) return(NULL)
   # Acotado a las celdas ANGOSTAS (hasta 4.5 in, un tercio de lámina), donde el respaldo de columnas se aplasta. No a una
   # geometría fija: con un título de tres líneas (CCSS-25) la grilla de seis baja sus paneles y la celda deja de coincidir
   # con `poblacion_6` (CCSS-24 reabierto). La celda ancha de la grilla de cinco del informe Arte (lámina 2, «¿Cuál es su
   # categoría académica?», ~6 in) sale por su respaldo de barras horizontales y no cambia.
-  if (w > 4.5) return(NULL)
+  # 2026-12-20 (Gonzalo): la celda de media lámina de la cuadrícula de 2 x 2 (6 in) también; su respaldo dibujaba sin barra
+  # de fondo y con una columna de rótulos de ancho fijo, junto a un panel vecino nativo que sí la llevaba.
+  if (w > 6.5) return(NULL)
   n <- length(espec$largos); if (n < 1L || n > 6L) return(NULL)
   nb <- .std_negrita_forzada("categorias")
   fila <- min(0.5, (fin - barras$y0) * 0.95 / n)

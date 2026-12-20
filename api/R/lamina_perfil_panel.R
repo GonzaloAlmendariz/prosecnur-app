@@ -54,7 +54,10 @@
   g <- estilo$grosor_in %||% max(.std_piso_panel_in(), min(.std_comp("perfil", "grosor_max_cm") / 2.54, fila * .std_comp("perfil", "grosor_frac")))
   wcif <- max(0.8, max(c(0, .lam_ancho_txt(espec$cifras, size, TRUE))) + 0.12)
   list(tipo = "barras", x = x, w = w, y0 = y0, fila = fila, g = g, wlab = wlab, size = size, receta = receta, perfil = TRUE,
-       cabe = length(espec$largos) >= 1L && fila >= g + .std_comp("perfil", "aire_fila") && all(altos - 0.1 <= fila - 0.02) &&
+       # El aire entre barras admite hasta un cuarto menos (0.045 in con el de fábrica): seis opciones en la cuadrícula de 2 x 2
+       # quedaban a 0.01 in de caber e iban a su gráfico de respaldo, sin barra de fondo y con otra columna de rótulos
+       # (Gonzalo, 2026-12-20).
+       cabe = length(espec$largos) >= 1L && fila >= g + 0.75 * .std_comp("perfil", "aire_fila") && all(altos - 0.1 <= fila - 0.02) &&
          w - wlab - wcif >= 0.8)
 }
 

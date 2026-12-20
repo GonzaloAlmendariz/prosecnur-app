@@ -211,8 +211,15 @@
       ybase <- y + h - 0.42; techo <- y + 0.55 + dy + 0.72
       paso <- (w_c - 1.2) / n
       rot_ok <- all(vapply(espec$rotulos, function(r) .lam_alto_tinta(r, paso * 0.56 + 0.8, .std_pt("rotulo_categoria"), TRUE) <= 0.42, TRUE))
-      return(list(tipo = "columnas", x0 = x_c + 0.6, ybase = ybase, wv = w_c - 1.2, hmax = ybase - techo,
-                  cabe = ybase - techo >= 0.6 && rot_ok))
+      col <- list(tipo = "columnas", x0 = x_c + 0.6, ybase = ybase, wv = w_c - 1.2, hmax = ybase - techo,
+                  cabe = ybase - techo >= 0.6 && rot_ok)
+      # Las columnas que no caben no mandan el panel a su gráfico de respaldo si las barras compactas sí caben: el
+      # respaldo dibujaba sin barra de fondo y con una columna de rótulos de ancho fijo (Gonzalo, 2026-12-20).
+      if (!isTRUE(col$cabe) && is.null(barras_p)) {
+        comp <- .lam_panel_barras_compactas(espec, barras, fin, w, h)
+        if (!is.null(comp)) return(comp)
+      }
+      return(col)
     }
     if (!is.null(barras_p)) return(barras_p)   # ni ruta compacta
     return(.lam_panel_barras_compactas(espec, barras, fin, w, h) %||% barras)   # CCSS-24: grilla de seis (lamina_categorica.R)
