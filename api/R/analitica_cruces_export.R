@@ -94,12 +94,17 @@
   for (nombre in names(data_sources)) {
     inst_sources[[nombre]] <- .uniones_opciones_aplicar_inst(inst_sources[[nombre]], planes_uniones[[nombre]])
   }
+  # La madre que se adjunta a una hija repeat también lleva sus uniones, para que calce con su instrumento.
+  data_sources_unidas <- lapply(names(data_sources), function(nombre) {
+    .uniones_opciones_aplicar_data(data_sources[[nombre]], planes_uniones[[nombre]])
+  })
+  names(data_sources_unidas) <- names(data_sources)
   data_sources_filt <- lapply(names(data_sources), function(nombre) {
     df <- .excluir_cruce_rows(data_sources[[nombre]], cruces_map)
     df <- .uniones_opciones_aplicar_data(df, planes_uniones[[nombre]])
     design <- repeat_design_by_base[[nombre]]
     if (!is.null(design)) attr(df, "repeat_design") <- design
-    .cruces_adjuntar_madre(df, design, data_sources, cruces_map)   # ADR 0128 §4 ter
+    .cruces_adjuntar_madre(df, design, data_sources_unidas, cruces_map)   # ADR 0128 §4 ter
   })
   names(data_sources_filt) <- names(data_sources)
   # Una base que no trae ninguna de las variables de cruce no se cruza (reporte_cruces_bases.R).

@@ -117,7 +117,11 @@ ETIQUETA_OTRAS_RESPUESTAS <- "Otras respuestas"
     e <- raw[[ln]]
     if (!is.list(e)) mal(sprintf("La entrada de la lista '%s' debe ser un objeto.", ln), lista = ln)
     vistos <- character(0)
+    if (!is.null(e$uniones) && !is.list(e$uniones)) {
+      mal(sprintf("Las uniones de la lista '%s' deben ser una lista de objetos.", ln), lista = ln)
+    }
     for (u in e$uniones %||% list()) {
+      if (!is.list(u)) mal(sprintf("Una unión de la lista '%s' debe ser un objeto con nombre y opciones.", ln), lista = ln)
       etiqueta <- trimws(as.character(u$etiqueta %||% "")[1])
       cods <- unique(.uniones_chr(u$codigos))
       if (is.na(etiqueta) || !nzchar(etiqueta)) {
@@ -135,6 +139,7 @@ ETIQUETA_OTRAS_RESPUESTAS <- "Otras respuestas"
       vistos <- c(vistos, cods)
     }
     o <- e$otras %||% list()
+    if (!is.list(o)) mal(sprintf("\"%s\" de la lista '%s' debe ser un objeto.", ETIQUETA_OTRAS_RESPUESTAS, ln), lista = ln)
     if (!is.null(o$unidad) && !as.character(o$unidad)[1] %in% .UNIONES_UNIDADES) {
       mal(sprintf("La unidad del umbral de la lista '%s' debe ser 'porcentaje' o 'casos'.", ln), lista = ln)
     }

@@ -122,6 +122,9 @@ test_that("la configuración rechaza uniones mal formadas con E_ANALITICA_UNIONE
     list(etiqueta = "X", codigos = list("1", "2")), list(etiqueta = "Y", codigos = list("2", "3")))))), "E_ANALITICA_UNIONES")
   expect_identical(err(list(a = list(otras = list(activo = TRUE, umbral = 120, unidad = "porcentaje")))), "E_ANALITICA_UNIONES")
   expect_identical(err(list(a = list(otras = list(activo = TRUE, umbral = 5, unidad = "filas")))), "E_ANALITICA_UNIONES")
+  expect_identical(err(list(a = list(uniones = list("x")))), "E_ANALITICA_UNIONES")
+  expect_identical(err(list(a = list(uniones = "x"))), "E_ANALITICA_UNIONES")
+  expect_identical(err(list(a = list(otras = "x"))), "E_ANALITICA_UNIONES")
 })
 
 # --- Una declaración, las mismas filas en todas las salidas -------------------

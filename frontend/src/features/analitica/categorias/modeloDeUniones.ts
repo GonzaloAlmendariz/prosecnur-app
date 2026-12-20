@@ -74,7 +74,10 @@ export function sinUnion(d: UnionesDeLista, indice: number): UnionesDeLista {
 export function umbralValido(valor: string, unidad: OtrasRespuestas["unidad"]): number | null {
   const n = Number(valor.replace(",", "."));
   if (!Number.isFinite(n) || n <= 0) return null;
-  if (unidad === "porcentaje") return n > 100 ? null : Math.round(n * 10) / 10;
+  if (unidad === "porcentaje") {
+    const redondeado = Math.round(n * 10) / 10;
+    return redondeado < 0.1 || redondeado > 100 ? null : redondeado;
+  }
   return Math.max(1, Math.round(n));
 }
 

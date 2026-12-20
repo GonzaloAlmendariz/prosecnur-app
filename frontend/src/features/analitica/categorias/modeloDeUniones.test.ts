@@ -36,6 +36,8 @@ describe("uniones de opciones de una lista", () => {
   it("el umbral se acota según la unidad", () => {
     expect(umbralValido("5,5", "porcentaje")).toBe(5.5);
     expect(umbralValido("120", "porcentaje")).toBeNull();
+    expect(umbralValido("0.04", "porcentaje")).toBeNull();
+    expect(umbralValido("0.1", "porcentaje")).toBe(0.1);
     expect(umbralValido("0", "casos")).toBeNull();
     expect(umbralValido("3.6", "casos")).toBe(4);
     expect(umbralValido("abc", "casos")).toBeNull();
