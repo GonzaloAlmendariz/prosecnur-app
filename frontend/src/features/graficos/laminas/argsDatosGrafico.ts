@@ -590,6 +590,10 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     rotulo: "Referencia de las barras", opcionVacia: "Como el gráfico",
     soloEn: ["p_barras_agrupadas", "p_barras_categoricas", "p_cobertura"],
   },
+  // Paleta y color del mapa de calor (Gonzalo, 2026-12-20; api/R/lamina_calor_paleta.R), en espejo como los de U6. En el
+  // radar rigen sólo cuando pasa a mapa de calor (más de 5 públicos): la ayuda del registro lo dice.
+  paleta_calor: { rotulo: "Paleta del mapa de calor", soloEn: ["p_heatmap_cruce", "p_radar"], estricto: true },
+  color_calor: { rotulo: "Color de las celdas", soloEn: ["p_heatmap_cruce", "p_radar"], estricto: true },
 };
 
 /**

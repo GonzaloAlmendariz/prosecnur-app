@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { ArgMetadata, GraficadorRef } from "../../../api/graficos";
 import { usePlanStore, type GraficosConfig } from "../store";
 import { camposDeDatos } from "./argsDatosGrafico";
+import { grupoDeCampo } from "./gruposTarjeta";
 import { conEspejoEnOverrides, FORMAL_EN, MANDOS_ESPEJO_OVERRIDES, valorDeMando } from "./mandosPorOverrides";
 
 // U6 del checklist de mandos del mazo (2026-11-05): pista gris, un color por opción y marca de la mediana viajan por
@@ -37,7 +38,7 @@ describe("conEspejoEnOverrides", () => {
       .replace(/#[^\n]*/g, "");
     const cuerpo = (nombre: string) => r.match(new RegExp(`\\${nombre}\\s*<-\\s*(?:c|list)\\(([^)]*)\\)`))?.[1] ?? "";
     const espejo = [...cuerpo(".GRAFICOS_ARGS_ESPEJO_OVERRIDES").matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
-    expect(espejo).toEqual(["colorear_por_opcion", "marca_mediana", "mostrar_frecuencia", "pista_barras", "referencia_barra"]);
+    expect(espejo).toEqual(["color_calor", "colorear_por_opcion", "marca_mediana", "mostrar_frecuencia", "paleta_calor", "pista_barras", "referencia_barra"]);
     expect([...MANDOS_ESPEJO_OVERRIDES].sort()).toEqual(espejo);
     const formal = Object.fromEntries([...cuerpo(".GRAFICOS_ARGS_ESPEJO_FORMAL_EN").matchAll(/(\w+)\s*=\s*"([^"]+)"/g)].map((m) => [m[1], [m[2]]]));
     expect(formal).toEqual({ referencia_barra: ["p_cobertura"] });
@@ -92,5 +93,18 @@ describe("camposDeDatos · mandos por overrides", () => {
     const num = (name: string, tipo: ArgMetadata["tipo_input"]) => ({ name, label: name, tipo_input: tipo, grupo: "datos" }) as ArgMetadata;
     const campos = camposDeDatos([MEDIANA, num("mostrar_frecuencia", "bool"), num("ancho_bin", "number"), num("mostrar_bins_vacios", "bool")], {}, "p_histograma");
     expect(campos.map((c) => c.arg.name)).toEqual(["marca_mediana", "mostrar_frecuencia"]);
+  });
+  it("paleta y color del mapa de calor: en el mapa por cruce siempre; en el radar sólo entre públicos, y van a Forma", () => {
+    const dep = { arg: "modo", valores: ["publicos"] };
+    const PALETA = { ...choice("paleta_calor", ["azul", "likert"], "azul") } as ArgMetadata;
+    const COLOR_CALOR = { ...choice("color_calor", ["continuo", "tramos"], "continuo") } as ArgMetadata;
+    const conDep = (a: ArgMetadata) => ({ ...a, depende: dep }) as ArgMetadata;
+    const MODO = choice("modo", ["sm", "box", "publicos"], "sm");
+    const de = (campos: ReturnType<typeof camposDeDatos>) => campos.map((c) => c.arg.name).filter((n) => n.endsWith("_calor"));
+    expect(de(camposDeDatos([PALETA, COLOR_CALOR], {}, "p_heatmap_cruce"))).toEqual(["paleta_calor", "color_calor"]);
+    expect(de(camposDeDatos([MODO, conDep(PALETA), conDep(COLOR_CALOR)], { modo: "publicos" }, "p_radar"))).toEqual(["paleta_calor", "color_calor"]);
+    expect(de(camposDeDatos([MODO, conDep(PALETA), conDep(COLOR_CALOR)], { modo: "sm" }, "p_radar"))).toEqual([]);
+    expect(de(camposDeDatos([PALETA, COLOR_CALOR], {}, "p_barras_agrupadas"))).toEqual([]);
+    expect([grupoDeCampo("paleta_calor"), grupoDeCampo("color_calor")]).toEqual(["forma", "forma"]);
   });
 });

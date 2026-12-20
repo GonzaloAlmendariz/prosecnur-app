@@ -81,6 +81,12 @@
   d <- expand.grid(i = seq_len(nf), j = seq_len(nc)); d$v <- M[cbind(d$i, d$j)]; d$vc <- Mc[cbind(d$i, d$j)]
   d <- d[is.finite(d$v), , drop = FALSE]
   d$col <- rampa[pmin(41, pmax(1, round((d$vc - lo) / max(hi - lo, 1e-9) * 40) + 1))]   # el tramo lo decide el valor crudo
+  # La paleta Likert elegida en la tarjeta (lamina_calor_paleta.R) también rige en el Word, sobre el rango del PPT: en
+  # 80-100 % fijo todo lo de menos de 80 saldría naranja.
+  modo <- .lam_calor_modo(espec)
+  if (identical(modo$paleta, "likert") && length(espec$rango) == 2L && all(is.finite(espec$rango))) {
+    d$col <- .lam_calor_color(d$vc, espec$rango[1], espec$rango[2], modo)
+  }
   d$txt <- ifelse(vapply(d$col, function(h) sum(c(.2126, .7152, .0722) * grDevices::col2rgb(h)[, 1] / 255), 0) < 0.45, "#FFFFFF", navy)
   d$x <- d$j; d$y <- nf + 1 - d$i
   g <- ggplot2::ggplot(d) + ggplot2::geom_tile(ggplot2::aes(x = .data$x, y = .data$y, fill = .data$col), colour = "#FFFFFF", linewidth = 1.2) +

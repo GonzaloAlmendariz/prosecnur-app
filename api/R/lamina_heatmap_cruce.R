@@ -11,20 +11,19 @@
 
 #' Tramo de color de un valor en la escala de cinco tramos (recetario_m3d.R:24)
 #' @keywords internal
-.lam_calor <- function(v, lo, hi) {
-  tramos <- unlist(.std_paleta("calor")$tramos)
-  tramos[pmin(5L, pmax(1L, floor((v - lo) / (hi - lo) * 5) + 1L))]
+.lam_calor <- function(v, lo, hi, modo = list(paleta = "azul", color = "tramos")) {
+  .lam_calor_color(v, lo, hi, modo)   # paleta y color: lamina_calor_paleta.R
 }
 
 #' Celda del mapa de calor: tramo, cifra y, si hay referencia y alto, la diferencia debajo (recetario_m3d.R:25-30)
 #' @keywords internal
-.lam_celda_calor <- function(lz, x, y, w, h, v, lo, hi, ref = NULL, v_color = v, sufijo = "%") {
+.lam_celda_calor <- function(lz, x, y, w, h, v, lo, hi, ref = NULL, v_color = v, sufijo = "%", modo = .lam_calor_modo()) {
   if (!is.finite(v)) {
     .lam_caja(lz, x + 0.02, y + 0.02, w - 0.04, h - 0.04, .std_color("cebra"), nombre = "calor:celda")
     .lam_txt(lz, "—", x, y + (h - 0.3) / 2, w, 0.3, 12, .std_color("texto_tenue"), align = "center", nombre = "calor:cifra")
     return(invisible(lz))
   }
-  col <- .lam_calor(v_color, lo, hi); tc <- .lam_texto_sobre(col)
+  col <- .lam_calor(v_color, lo, hi, modo); tc <- .lam_texto_sobre(col)
   .lam_caja(lz, x + 0.02, y + 0.02, w - 0.04, h - 0.04, col, nombre = "calor:celda")
   if (is.null(ref) || !is.finite(ref) || h < 0.6) {
     .lam_txt(lz, paste0(v, sufijo), x, y + (h - 0.3) / 2, w, 0.3, 12, tc, bold = TRUE, align = "center", nombre = "calor:cifra")
@@ -38,12 +37,18 @@
 
 #' Escala de cinco tramos con sus cortes debajo, centrada (recetario_m3d.R:31-37)
 #' @keywords internal
-.lam_escala_calor <- function(lz, centro, y, lo, hi, w = 3.6, rotulo = "Top Two Box", sufijo = "%") {
-  tramos <- unlist(.std_paleta("calor")$tramos); suave <- .std_color("texto_suave")
+.lam_escala_calor <- function(lz, centro, y, lo, hi, w = 3.6, rotulo = "Top Two Box", sufijo = "%", modo = .lam_calor_modo()) {
+  tramos <- .lam_calor_tramos(modo$paleta); suave <- .std_color("texto_suave")
   wr <- .lam_ancho_tinta(rotulo, 11, TRUE) + 0.3; tot <- wr + w; x <- centro - tot / 2
   .lam_txt(lz, rotulo, x - 0.1, y - 0.04, wr + 0.2, 0.3, 11, suave, bold = TRUE, nombre = "calor:escala_rotulo"); x <- x + wr
   cortes <- round(seq(lo, hi, length.out = 6))
-  for (i in 1:5) .lam_caja(lz, x + (i - 1) * w / 5, y, w / 5 - 0.03, 0.2, tramos[i], nombre = "calor:escala_tramo")
+  if (identical(modo$color, "continuo")) {
+    # Franja degradada: 60 cajas apenas solapadas para que no quede una raya entre ellas.
+    n <- 60L; cols <- .lam_calor_color(lo + (seq_len(n) - 0.5) / n * (hi - lo), lo, hi, modo)
+    for (i in seq_len(n)) .lam_caja(lz, x + (i - 1) * w / n, y, w / n + 0.005, 0.2, cols[i], nombre = "calor:escala_tramo")
+  } else {
+    for (i in 1:5) .lam_caja(lz, x + (i - 1) * w / 5, y, w / 5 - 0.03, 0.2, tramos[i], nombre = "calor:escala_tramo")
+  }
   for (i in 1:6) .lam_txt(lz, paste0(cortes[i], sufijo), x + (i - 1) * w / 5 - 0.35, y + 0.22, 0.7, 0.26, 10, suave, align = "center", nombre = "calor:escala_corte")
   invisible(lz)
 }
@@ -65,7 +70,7 @@
   # L10-10: la columna Top Two Box tiene su ancho propio y las de calor se reparten el resto.
   wb <- .lam_calor_box_ancho(espec); wc <- (W - mr - xl - wb) / (nc - length(espec$col_box))
   hc <- min(0.95, (yf - y0 - 1.0) / nf)
-  lo <- espec$rango[1]; hi <- espec$rango[2]
+  lo <- espec$rango[1]; hi <- espec$rango[2]; modo <- .lam_calor_modo(espec)
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
@@ -86,14 +91,14 @@
     .lam_txt(lz, espec$filas[i], ml, yi + (hc - hf) / 2, wf, hf, 13, azul, bold = TRUE, align = "right", nombre = "calor:fila")
     for (j in calor) {
       ref <- if (!is.na(espec$col_total) && j != espec$col_total) V[i, espec$col_total] else NULL
-      .lam_celda_calor(lz, xl + (j - 1) * wc, yi, wc, hc, V[i, j], lo, hi, ref, v_color = (espec$valores_crudos %||% V)[i, j])
+      .lam_celda_calor(lz, xl + (j - 1) * wc, yi, wc, hc, V[i, j], lo, hi, ref, v_color = (espec$valores_crudos %||% V)[i, j], modo = modo)
     }
   }
   # Filetes azules tras la columna Total y entre bloques de grupos.
   cortes <- c(if (!is.na(espec$col_total)) espec$col_total, vapply(espec$bloques, function(b) max(b$cols), 0))
   for (k in setdiff(unique(cortes), nc)) .lam_caja(lz, xl + k * wc - 0.01, y0 - 0.1, 0.02, nf * hc + 0.1, azul, nombre = "calor:filete")
   .lam_calor_box(lz, espec, xl + length(calor) * wc, wb, y0, hc, dos)
-  .lam_escala_calor(lz, xl + length(calor) * wc / 2, y0 + nf * hc + 0.45, lo, hi, rotulo = espec$rotulo_escala %||% rotulo_escala)
+  .lam_escala_calor(lz, xl + length(calor) * wc / 2, y0 + nf * hc + 0.45, lo, hi, rotulo = espec$rotulo_escala %||% rotulo_escala, modo = modo)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:heatmap_dim")
   # El pie del recetario explica el asterisco y la cifra de abajo (recetario_m3d.R, pie de la lámina 92).
   notas <- c(if (any(chica)) "* Menos de 15 casos.",
