@@ -56,6 +56,7 @@ export const LIKERT_RECETARIO = {
   // Tres y seis pasos sin neutro: la interpolación de los cuatro de arriba, como el motor (colorRampPalette).
   rampa3: ["#F4B183", "#D6D67C", "#70AD47"],
   rampa6: ["#F4B183", "#FAC971", "#EED86E", "#BDD589", "#94C474", "#70AD47"],
+  rampa7: ["#F4B183", "#F9C473", "#FFD965", "#D6D67C", "#ADD493", "#8EC06D", "#70AD47"],
 } as const;
 const L = LIKERT_RECETARIO;
 
