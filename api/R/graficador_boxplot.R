@@ -294,6 +294,7 @@ graficar_boxplot <- function(
   # sigue por la ruta anterior en vez de descartarlos en silencio.
   if (!is.null(espec_boxplot)) espec_boxplot$cortes_chip <- cortes_chip
 
+  ancho_max_eje_cat <- .graficador_ancho_eje_cat_auto(ancho_max_eje_cat, nlevels(df$categoria))   # graficador_rotulos_eje_cat.R
   if (!is.null(ancho_max_eje_cat) &&
       is.finite(ancho_max_eje_cat) &&
       ancho_max_eje_cat > 1 &&

@@ -147,6 +147,11 @@ preparar_escala <- function(data, var_categoria, var_n, cols_porcentaje, etiquet
                                               unidades = NULL, cifras = NULL, casos = NULL, motivo = dec_box$motivo))
     # Nunca SIN INF ni los códigos 90-99, aunque se declaren: no son «valores superiores» de la escala.
     cols <- setdiff(intersect(dec_box$cols, cols_seg), categorias$col[categorias$especial])
+    puntos <- .box_regla_puntos(preset, cols, length(setdiff(cols_seg, categorias$col[categorias$especial])), rotulo)   # D6
+    if (!is.null(puntos$aviso)) .pulso_aviso(.aviso_en_lamina(puntos$aviso))
+    if (!isTRUE(puntos$dibujar)) return(list(preset = preset, rotulo = rotulo, cols = character(0),
+                                             unidades = NULL, cifras = NULL, casos = NULL, motivo = "escala_de_tres"))
+    rotulo <- puntos$rotulo
     u <- rowSums(unidades[, cols, drop = FALSE])
     # Casos del box sobre la base de la fila: el recetario escribe «x de y» bajo la cifra cuando la base es
     # chica (recetario.R:238-244). Son personas que contestaron esas categorías, sin ponderar: la suma de los casos

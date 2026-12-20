@@ -153,7 +153,7 @@
           "tendencia": false,
           "incluir_ns": false,
           "max_letras": 6,
-          "origen": "propuesta"
+          "origen": "estudio"
         },
         "nota": [
           "▲▼  Mayor o menor que el resto de los grupos: diferencia significativa y de al menos 10 puntos. △A  Frágil: igual, con p ajustado entre 0.01 y 0.05. Prueba z, p < 0.05 con corrección de Bonferroni."
@@ -372,7 +372,7 @@
           "tendencia": false,
           "incluir_ns": false,
           "max_letras": 6,
-          "origen": "propuesta"
+          "origen": "estudio"
         },
         "nota": [
           "Los grupos con menos de 30 casos se muestran como referencia y no se comparan.",
@@ -770,7 +770,7 @@
           "tendencia": false,
           "incluir_ns": false,
           "max_letras": 6,
-          "origen": "propuesta"
+          "origen": "estudio"
         },
         "nota": [
           "▲▼  Mayor o menor que el resto de los grupos: diferencia significativa y de al menos 10 puntos. △A  Frágil: igual, con p ajustado entre 0.01 y 0.05. Prueba z, p < 0.05 con corrección de Bonferroni."
@@ -1151,7 +1151,7 @@
           "tendencia": false,
           "incluir_ns": false,
           "max_letras": 6,
-          "origen": "propuesta"
+          "origen": "estudio"
         },
         "nota": [
           "Entre las dos respuestas no se marcan diferencias: salen de las mismas personas y la prueba exige grupos independientes."
@@ -1327,7 +1327,7 @@
           "tendencia": false,
           "incluir_ns": false,
           "max_letras": 6,
-          "origen": "propuesta"
+          "origen": "estudio"
         },
         "nota": [
           "El único grupo comparado no se distingue del resto con esta muestra: 51 % (Mujer).",

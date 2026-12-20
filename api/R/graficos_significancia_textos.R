@@ -40,8 +40,22 @@
 #' ¿La prueba usa conglomerados? Rao-Scott, salvo en la base multibase sin la columna (`mas_sin_conglomerado`)
 #' @keywords internal
 .sig_por_conglomerado <- function(regla) {
-  identical(regla$prueba, "rao_scott") && is.null(attr(regla, "mas_sin_conglomerado"))
+  identical(regla$prueba, "rao_scott") && is.null(attr(regla, "mas_sin_conglomerado")) &&
+    length(regla$conglomerado) > 0L && nzchar(as.character(regla$conglomerado)[1])
 }
+
+#' Nombre de la prueba de la regla en minúscula, para insertar en una frase ("la prueba de Rao-Scott por aula")
+#' @keywords internal
+.sig_nombre_prueba <- function(regla) {
+  if (.sig_sin_prueba(regla)) return("sin prueba de significancia")
+  if (.sig_por_conglomerado(regla)) return(paste0("Rao-Scott por ", .sig_nombre_conglomerado(regla$conglomerado)))
+  if (identical(regla$prueba, "rao_scott")) return("prueba con la varianza del diseño")
+  "prueba z"
+}
+
+#' ¿La regla marca sin prueba, solo por puntos y base mínima? (censos, cuotas y conveniencia, D2 del revamp)
+#' @keywords internal
+.sig_sin_prueba <- function(regla) identical((regla %||% list())$prueba, "umbral")
 
 #' Frase del método: qué prueba y qué corrección
 #'
@@ -50,6 +64,10 @@
 #' lleva en su contexto).
 #' @keywords internal
 .sig_texto_metodo <- function(regla, con_base = TRUE) {
+  if (.sig_sin_prueba(regla)) {
+    return(sprintf("Sin prueba de significancia (la muestra no es aleatoria): se marca una diferencia de al menos %s puntos entre grupos de %s casos o más.",
+                   .sig_num(regla$umbral_puntos %||% 10), .sig_num(regla$base_minima %||% 50)))
+  }
   alfa <- .sig_num(regla$alfa %||% 0.05)
   corr <- if (identical(regla$correccion, "bh_informe")) "Benjamini-Hochberg" else "Bonferroni"
   mas <- .sig_texto_sin_conglomerado(regla)
@@ -57,8 +75,10 @@
     resto <- sprintf("p < %s con corrección de %s.", alfa, corr)
     return(if (isTRUE(con_base)) paste(mas, resto) else resto)
   }
-  prueba <- if (identical(regla$prueba, "rao_scott")) {
+  prueba <- if (.sig_por_conglomerado(regla)) {
     paste0("Rao-Scott por ", .sig_nombre_conglomerado(regla$conglomerado))
+  } else if (identical(regla$prueba, "rao_scott")) {
+    "Prueba con la varianza del diseño"
   } else {
     "Prueba z"
   }
@@ -69,6 +89,14 @@
 #' @keywords internal
 .sig_texto_linea_marcas <- function(regla, hay_fragiles = FALSE, frente_al_resto = FALSE) {
   umbral <- .sig_num(regla$umbral_puntos %||% 10)
+  if (.sig_sin_prueba(regla)) {
+    marca <- if (isTRUE(frente_al_resto)) {
+      sprintf("▲▼  Mayor o menor que el resto de los grupos: diferencia de al menos %s puntos.", umbral)
+    } else {
+      sprintf("▲A  Mayor que el grupo de esa letra: diferencia de al menos %s puntos.", umbral)
+    }
+    return(paste(marca, .sig_texto_metodo(regla, con_base = FALSE)))
+  }
   magnitud <- if ((regla$umbral_puntos %||% 0) > 0) sprintf(" y de al menos %s puntos", umbral) else ""
   marca <- if (isTRUE(frente_al_resto)) {
     sprintf("▲▼  Mayor o menor que el resto de los grupos: diferencia significativa%s.", magnitud)
@@ -87,6 +115,10 @@
 #' @keywords internal
 .sig_texto_ninguna <- function(regla, p_max, grupo_max, p_min, grupo_min, niveles = FALSE) {
   quien <- if (isTRUE(niveles)) "niveles" else "grupos"
+  if (.sig_sin_prueba(regla)) {
+    return(sprintf("Ninguna diferencia entre %s llega a %s puntos. %s", quien, .sig_num(regla$umbral_puntos %||% 10),
+                   .sig_texto_metodo(regla)))
+  }
   if (!is.finite(p_max) || !is.finite(p_min) || !nzchar(grupo_max %||% "")) {
     return(sprintf("Ninguna diferencia entre %s es significativa. %s", quien, .sig_texto_metodo(regla)))
   }
@@ -155,7 +187,7 @@
 #' @keywords internal
 .sig_texto_bajo_umbral <- function(regla) {
   umbral <- regla$umbral_puntos %||% 0
-  if (umbral <= 0) return(NULL)
+  if (umbral <= 0 || .sig_sin_prueba(regla)) return(NULL)
   sprintf("Hay diferencias significativas de menos de %s puntos: no se marcan.", .sig_num(umbral))
 }
 
@@ -186,13 +218,25 @@
 .sig_texto_como_leer <- function(regla) {
   umbral <- regla$umbral_puntos %||% 0
   magnitud <- if (umbral > 0) sprintf(" y de al menos %s puntos", .sig_num(umbral)) else ""
-  base_min <- if (identical(regla$prueba, "rao_scott")) {
+  base_min <- if (.sig_por_conglomerado(regla)) {
     sprintf("menos de %s casos o de %s %ss", .sig_num(regla$base_minima), regla$conglomerados_minimos,
             .sig_nombre_conglomerado(regla$conglomerado))
   } else {
     sprintf("menos de %s casos", .sig_num(regla$base_minima))
   }
-  prueba <- if (identical(regla$prueba, "rao_scott")) {
+  if (.sig_sin_prueba(regla)) {
+    lineas <- c(
+      "Cada grupo lleva una letra (A, B, C…) junto a su nombre, en la leyenda o en el rótulo de su fila.",
+      sprintf("▲A junto a un porcentaje indica que ese valor supera al del grupo A en al menos %s puntos.", .sig_num(umbral)),
+      "Un porcentaje sin marca no se aleja tanto de los de los demás grupos.",
+      sprintf("Los grupos con %s no se comparan y la nota del gráfico los nombra.", base_min),
+      "Cómo se decide: la muestra no es aleatoria, así que no se aplica una prueba de significancia; se marca la diferencia en puntos."
+    )
+    return(paste(lineas, collapse = "\n\n"))
+  }
+  prueba <- if (!.sig_por_conglomerado(regla) && identical(regla$prueba, "rao_scott")) {
+    "una prueba con la varianza del diseño de la muestra"
+  } else if (identical(regla$prueba, "rao_scott")) {
     sprintf(paste0("la prueba de Rao-Scott, que considera que las personas fueron encuestadas por %s y que quienes ",
                    "comparten %s tienden a responder de forma parecida"),
             .sig_nombre_conglomerado(regla$conglomerado), .sig_nombre_conglomerado(regla$conglomerado))

@@ -39,9 +39,9 @@ TABLERO_AVISO_BASE_DE_CRUCES <- "base_de_cruces_distinta"
 
 #' Base que prepara Cruces para la base de la fuente, o NULL si sus filas son las de la base analítica
 #'
-#' Solo con alguna exclusión de categorías configurada en Cruces (`cruces_vars[].excluidas`), y solo en la base
-#' activa cuando la configuración es por base (un cruce de otra base no se calcula,
-#' `.tablero_exigir_cruce_en_la_activa`). Se prepara una vez por fuente.
+#' Solo con alguna exclusión de categorías configurada en Cruces (`cruces_vars[].excluidas`). En otra base que la
+#' activa, con la configuración por base, es su Cruces con su configuración (dashboard_tablero_cruces_otra_base.R);
+#' una hija de repeats de otra base no se cruza. Se prepara una vez por fuente.
 #' @keywords internal
 .tablero_base_de_cruces_filas <- function(fuente) {
   clave <- "cruces::configurada"
@@ -54,6 +54,14 @@ TABLERO_AVISO_BASE_DE_CRUCES <- "base_de_cruces_distinta"
     if (any(lengths(mapa) > 0L)) {
       p <- .analitica_cruces_preparar(fuente$sid, modo = "estandar")
       if (is.null(p$vacio) && fuente$base %in% names(p$data_sources)) data <- p$data_sources[[fuente$base]]
+    }
+  } else if (fuente$base %in% .tablero_bases_con_cruce(fuente$sid, activa)) {
+    # Otra base: su Cruces con su configuración (dashboard_tablero_cruces_otra_base.R).
+    cfg <- .tablero_cfg_de_base(fuente$sid, fuente$base, activa)$cfg
+    mapa <- .cruces_vars_parse(((cfg %||% list())$cruces %||% list())$cruces_vars)
+    mapa <- mapa[names(mapa) %in% names(fuente$data)]
+    if (any(lengths(mapa) > 0L)) {
+      data <- tryCatch(.tablero_fuente_cruces_de_otra_base(fuente, names(mapa)[[1]])$data, api_error = function(e) NULL)
     }
   }
   if (is.environment(fuente$cache)) assign(clave, list(data = data), envir = fuente$cache)

@@ -64,7 +64,7 @@ export type MotivoDeGrupo = (typeof MOTIVOS_DE_GRUPO)[number];
 export const MOTIVOS_DE_OMISION = ["propia_pregunta", "tope", "no_sirve", "excluida"] as const;
 export type MotivoDeOmision = (typeof MOTIVOS_DE_OMISION)[number];
 
-export const PRUEBAS = ["z", "rao_scott"] as const;
+export const PRUEBAS = ["z", "rao_scott", "umbral"] as const;
 export const CORRECCIONES = ["bonferroni_fila", "bh_informe"] as const;
 export const FRAGILES = ["contorno", "ocultar"] as const;
 export const ORIGENES_DE_REGLA = ["estudio", "propuesta"] as const;

@@ -29,6 +29,11 @@ source("setup-load-all.R")
   file.copy(ruta, file.path(copia, "ref.pulso"))
   ld <- suppressMessages(load_pulso(file.path(copia, "ref.pulso")))
   withr::defer(session_delete(ld$session_id), envir = envir)
+  # La regla que fija este archivo (prueba z con Bonferroni en la fila) queda guardada como decisión del estudio: desde
+  # el revamp de Gráficos (G4) la propuesta sale del diseño y en acnur_acg, territorial aleatorio, sería Rao-Scott por UMP.
+  cfg <- .graficos_config_get(ld$session_id)
+  cfg$significancia <- list(prueba = "z", correccion = "bonferroni_fila", conglomerado = "")
+  .graficos_config_set(ld$session_id, cfg)
   ld$session_id
 }
 

@@ -210,6 +210,24 @@ export type BasesDeLaVista = {
   geo?: Readonly<Record<string, GeoDelTablero | null | undefined>>;
 };
 
+/**
+ * Listas de opciones para una vista que no pide el contexto por bloque (las escenas de un recorrido y la sala de la
+ * Vista previa): las de la base activa y, para las preguntas que esa base no tiene, las de las otras bases. Sin eso, un
+ * gráfico de otra base (la satisfacción de los estudiantes en un tablero que parte de Docentes) no encontraba su lista,
+ * se pintaba con los tonos por posición y "Sin información" tomaba el más oscuro de la escala. Ante una misma pregunta
+ * en dos bases gana la activa, y entre las demás, la primera.
+ */
+export function listasDeLaVista(bases: Pick<BasesDeLaVista, "activa" | "listas">): ListasDePreguntas | undefined {
+  const porBase = bases.listas ?? {};
+  const activa = bases.activa ?? "";
+  const otras = Object.keys(porBase).filter((b) => b !== activa);
+  if (!otras.length) return porBase[activa];
+  const out: Record<string, ListaDePregunta> = {};
+  for (const b of [...otras].reverse()) Object.assign(out, porBase[b]);
+  Object.assign(out, porBase[activa] ?? {});
+  return out;
+}
+
 type PropsDeContexto = Pick<
   PaginaRenderProps,
   "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes" | "entregarImagen" | "geo" | "errorDeGeo" | "listas" | "bases"

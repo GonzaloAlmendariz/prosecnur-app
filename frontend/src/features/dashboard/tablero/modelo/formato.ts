@@ -51,7 +51,9 @@ export function formatoDecimal(x: number | null | undefined, decimales = 1): str
  */
 export function formatoPorcentaje(proporcion: number | null | undefined, decimales = 1): string {
   if (!finito(proporcion)) return "";
-  const texto = formatoDecimal(proporcion * 100, decimales);
+  // Mitades hacia arriba como R (`.pulso_round_half_up`): 0.345 * 100 da 34.4999… en coma flotante y sin este paso se
+  // escribía 34 % donde el PPT dice 35 %.
+  const texto = formatoDecimal(Math.round(proporcion * 100 * 1e6) / 1e6, decimales);
   if (proporcion > 0 && texto === formatoDecimal(0, decimales)) return `<${ESPACIO_PORCENTAJE}${formatoDecimal(10 ** -conDecimales(decimales), decimales)}${ESPACIO_PORCENTAJE}%`;
   return `${texto}${ESPACIO_PORCENTAJE}%`;
 }
