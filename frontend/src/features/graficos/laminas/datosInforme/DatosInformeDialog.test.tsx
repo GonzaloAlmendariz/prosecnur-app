@@ -128,7 +128,7 @@ describe("DatosInformeDialog", () => {
 });
 
 describe("ExportarInformeMenu con ediciones", () => {
-  it("ofrece PowerPoint y Word por edición y abre Datos del informe", async () => {
+  it("ofrece PowerPoint y Word por edición; Datos del informe ya no está en el menú (vive en la pestaña Informe)", async () => {
     const onExportPpt = vi.fn();
     const onExportWord = vi.fn();
     await act(async () => {
@@ -150,7 +150,7 @@ describe("ExportarInformeMenu con ediciones", () => {
     await act(async () => { host.querySelector<HTMLButtonElement>(".pulso-gv2-export-menu-actions button")?.click(); });
     expect(onExportPpt).toHaveBeenCalledWith();
     await act(async () => { host.querySelector<HTMLButtonElement>(".pulso-gv2-export-menu-trigger")?.click(); });
-    expect(botonCon("Datos del informe")).not.toBeNull();
+    expect(botonCon("Datos del informe")).toBeNull();
   });
 
   it("el informe compartido no ofrece ediciones ni Datos del informe", async () => {

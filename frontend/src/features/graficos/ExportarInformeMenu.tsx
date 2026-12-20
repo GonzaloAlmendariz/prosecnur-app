@@ -8,7 +8,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ChevronDown, ClipboardList, Database, Download, FileText, Presentation } from "../../vendor/lucide-react";
+import { ArrowRight, ChevronDown, Database, Download, FileText, Presentation } from "../../vendor/lucide-react";
 import type { EdicionInforme } from "../../api/graficosDatosInforme";
 import { PulsoButton } from "../../components/PulsoButton";
 import { ContenedorEntregable } from "../../components/entregables/ContenedorEntregable";
@@ -16,8 +16,6 @@ import type { Generacion } from "../../components/entregables/useGeneracion";
 import { ColoresPendientesAviso, ID_COLORES_PENDIENTES, useColoresPendientes } from "./estilo/ColoresPendientesAviso";
 import { puedeGenerarInforme } from "./exportarInformeRegla";
 import { useDatosInformeUi } from "./laminas/datosInforme/store";
-import { usePanelDireccionable } from "../../lib/navegacion/paneles";
-import { PANEL_DATOS_INFORME } from "./panelesGraficos";
 import "./laminas/datosInforme/datosInforme.css";
 import "./kitEnLaBarra.css";
 import "./salida/salida.css";
@@ -57,7 +55,6 @@ export function ExportarInformeMenu({
   const puedeGenerar = puedeGenerarInforme({ planSinErrores: canExportFinal, coloresPendientes: coloresPendientes.length });
   // G13: las ediciones guardadas se ofrecen aparte; el informe compartido no las tiene.
   const ediciones = useDatosInformeUi((s) => s.ediciones);
-  const datosPanel = usePanelDireccionable(PANEL_DATOS_INFORME);
   const conDatosInforme = !isSharedReport;
   const idPorEdicion = useId();
 
@@ -196,16 +193,6 @@ export function ExportarInformeMenu({
                         ))}
                       </ul>
                     </section>
-                  )}
-
-                  {conDatosInforme && (
-                    <div className="pulso-datos-informe-menu">
-                      <div className="pulso-gv2-export-menu-divider" aria-hidden="true" />
-                      <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id}
-                        onClick={() => { setExportMenuOpen(false); datosPanel.abrir(); }}>
-                        <ClipboardList size={13} aria-hidden="true" /> Datos del informe
-                      </PulsoButton>
-                    </div>
                   )}
                 </div>
               )}

@@ -112,3 +112,31 @@ describe("radar con 4 públicos de nombre largo", {
     expect_true(.lam_radar_disposicion(e) %in% c("costado", "debajo", "siguiente"))
   })
 })
+
+describe("exportar sin bloquear", {
+  it("en el export, la lámina que no se dibuja se omite con aviso y el PPT sale con las demás", {
+    skip_if_not_installed("officer")
+    inst <- list(survey = data.frame(type = "select_one s", name = "p1", label = "Pregunta uno", stringsAsFactors = FALSE),
+                 choices = data.frame(list_name = "s", name = c("1", "2"), label = c("Sí", "No"), stringsAsFactors = FALSE))
+    d <- data.frame(p1 = c("1", "2", "1"), stringsAsFactors = FALSE)
+    plan <- list(slides = list(
+      list(id = "a", tipo = "p_slide_1_grafico", payload = list(titulo = "Buena", grafico = list(graficador = "p_barras_agrupadas", args = list(var = "p1")))),
+      list(id = "b", tipo = "p_slide_1_grafico", payload = list(titulo = "Rota", grafico = list(graficador = "p_barras_agrupadas", args = list(var = "p1"))))
+    ))
+    slides <- lapply(.normalize_plan(plan, avisar = FALSE)$slides, .rebuild_slide)
+    out <- tempfile(fileext = ".pptx")
+    withr::local_options(prosecnur.exportar_sin_bloquear = TRUE)
+    # La segunda lámina falla al dibujarse (un tipo que el motor no conoce).
+    slides[[2]]$slots <- NULL
+    slides[[2]]$.slide_type <- "tipo_que_no_existe"
+    avisos <- testthat::capture_messages(reporte_ppt_plan(data = list(default = d), instrumento = list(default = inst),
+                                                         plan = p_plan(slides = slides), path_ppt = out, mensajes_progreso = FALSE))
+    expect_true(file.exists(out))
+    expect_true(any(grepl("Lámina 2.*se omitió", avisos)))
+    expect_identical(length(officer::read_pptx(out)), 1L)
+    # Sin la opción, el error llega tal cual.
+    withr::local_options(prosecnur.exportar_sin_bloquear = FALSE)
+    expect_error(reporte_ppt_plan(data = list(default = d), instrumento = list(default = inst), plan = p_plan(slides = slides),
+                                  path_ppt = tempfile(fileext = ".pptx"), mensajes_progreso = FALSE), "no implementado")
+  })
+})

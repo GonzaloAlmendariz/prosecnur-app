@@ -100,8 +100,9 @@ p_heatmap_cruce <- function(var, cruce, filtros = list(), titulo = NULL, overrid
   if (is.function(tab_motor)) {
     .tab_freq <- function(var, filtros = list()) tab_motor(var, filtros = filtros, source = ctx$p$source)
   }
-  graficar_heatmap_pregunta_cruce(ctx$p$data, ctx$p$instrumento, pregunta, ctx$c$var, filtros = args$filtros,
-                                  box = .hm_cruce_box(el$overrides))
+  # Paleta y color de la tarjeta (Forma): lamina_calor_paleta.R.
+  .calor_aplicar_mandos(graficar_heatmap_pregunta_cruce(ctx$p$data, ctx$p$instrumento, pregunta, ctx$c$var, filtros = args$filtros,
+                                                        box = .hm_cruce_box(el$overrides)), el$overrides)
 }
 
 #' Args de `p_heatmap_cruce` equivalentes a los del heatmap de dimensiones retirado del plan, o `NULL` si no hay objetivo y cruce

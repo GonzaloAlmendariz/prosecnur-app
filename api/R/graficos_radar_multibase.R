@@ -1101,7 +1101,8 @@ p_radar_publicos <- function(
     .pulso_aviso(.aviso_en_lamina(.radar_mb_aviso_calor(nlevels(datos$grupo))))
   }
   g <- if (identical(dibuja, "calor")) {
-    .radar_mb_calor(datos, titulo = el$title_slide, indicador = el$corte_etiqueta, decimales = res$decimales)
+    .calor_aplicar_mandos(.radar_mb_calor(datos, titulo = el$title_slide, indicador = el$corte_etiqueta, decimales = res$decimales),
+                          el$overrides)
   } else if (identical(dibuja, "barras")) {
     .radar_mb_barras(datos, titulo = el$title_slide, indicador = el$corte_etiqueta, decimales = res$decimales)
   } else if (identical(dibuja, "puntos")) {

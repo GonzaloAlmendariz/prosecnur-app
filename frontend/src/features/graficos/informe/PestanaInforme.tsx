@@ -6,7 +6,7 @@
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Scale } from "../../../vendor/lucide-react";
+import { ClipboardList, Scale } from "../../../vendor/lucide-react";
 import { ListaPartes, type GrupoDePartes } from "../../../components/ListaPartes";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -18,8 +18,11 @@ import { searchConNivel, useSeccion } from "../../../lib/navegacion/useDireccion
 import { lazyWithReload } from "../../../lib/lazyWithReload";
 import { nBasesPrincipalesDeEstado } from "../../../lib/tablasDependientes";
 import { apiPlannerEstado, type PlannerEstado } from "../../../api/planner";
+import type { DatosInformeRespuesta } from "../../../api/graficosDatosInforme";
 import { EnlaceFichaDelEstudio } from "../../estudio/EnlaceFichaDelEstudio";
-import { PANEL_DIFERENCIAS_INFORME, PANEL_DIFERENCIAS_REGLA } from "../panelesGraficos";
+import { PANEL_DATOS_INFORME, PANEL_DIFERENCIAS_INFORME, PANEL_DIFERENCIAS_REGLA } from "../panelesGraficos";
+import { DatosInformeDialog } from "../laminas/datosInforme/DatosInformeDialog";
+import { useDatosInformeUi } from "../laminas/datosInforme/store";
 import { ReglaDiferenciasDialog } from "../laminas/diferencias/ReglaDiferenciasDialog";
 import { PlanPortatilContenido } from "../compartir/PlanPortatilContenido";
 import { SeccionesJsonContenido } from "../compartir/SeccionesJsonContenido";
@@ -41,7 +44,7 @@ const PREFIJO = "graficos-informe-parte";
 const ID_DETALLE = "graficos-informe-detalle";
 
 const DETALLE: Readonly<Record<ParteInforme, string>> = {
-  compara: "Públicos, diferencias y medición anterior",
+  compara: "Públicos, diferencias, medición anterior y ediciones",
   ficha: "Estudio, cliente y fechas de campo",
   reglas: "Redondeo, casos, base y Otros",
   "estilo-cliente": "Informe completo de un estudio que se repite",
@@ -84,6 +87,7 @@ export default function PestanaInforme() {
         </div>
       </div>
       <ReglaDiferenciasDialog />
+      <DatosInformeDialog />
     </div>
   );
 }
@@ -105,13 +109,28 @@ function LoQueSeCompara() {
   const { sources, multi } = useVariables();
   const bases = multi ? sources.map((s) => s.name) : sources.slice(0, 1).map((s) => s.name);
   const modo = modoMultibaseDelPlan(sesion?.state?.estudio_processing_mode, nBasesPrincipalesDeEstado(sesion?.state), sesion?.state?.active_base, scope);
-  const publicos = publicosDelInforme(bases, modo.clave === "por-base");
   const regla = usePanelDireccionable(PANEL_DIFERENCIAS_REGLA);
+  // G8, G12 y G13: lo declarado en "Datos del informe" (públicos por variable, cifras anteriores y ediciones).
+  const datosPanel = usePanelDireccionable(PANEL_DATOS_INFORME);
+  const cargaDatos = useDatosInformeUi((s) => s.carga);
+  const versionDatos = useDatosInformeUi((s) => s.version);
+  useEffect(() => { void useDatosInformeUi.getState().cargar(); }, [versionDatos]);
+  const respuesta = cargaDatos?.estado === "listo" ? cargaDatos.datos : null;
+  const declarado = publicosDeclarados(respuesta);
+  const publicos = declarado ?? publicosDelInforme(bases, modo.clave === "por-base");
+  const anterior = respuesta?.informe?.medicion_anterior;
+  const nCifras = anterior ? Object.keys(anterior.cifras).length : 0;
+  const ediciones = respuesta?.informe?.ediciones ?? [];
+  const abrirDatos = (
+    <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>
+      <ClipboardList size={14} aria-hidden="true" /> Datos del informe
+    </PulsoButton>
+  );
   const revisarMarcas = () => navigate({ pathname, search: searchConPanel(searchConNivel(search, "pestana", "laminas"), PANEL_DIFERENCIAS_INFORME) });
   const variasBases = nBasesPrincipalesDeEstado(sesion?.state) >= 2;
   return (
     <>
-      <Seccion titulo="Públicos">
+      <Seccion titulo="Públicos" acciones={abrirDatos}>
         <p className="pulso-salida-nota">{publicos.texto}</p>
         {publicos.nombres.length > 0 && (
           <ul className="pulso-informe-fichas" aria-label="Públicos del informe">
@@ -144,15 +163,47 @@ function LoQueSeCompara() {
             ) : (
               <Link className="pulso-button pulso-button--secondary pulso-button--sm" to="/carga?pestana=bases">Agregar la base en Carga</Link>
             )}
+            <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>Escribir las cifras</PulsoButton>
           </>
         )}
       >
         <p className="pulso-salida-nota">
-          La medición anterior entra como otra base del estudio y se empareja pregunta por pregunta con la actual. Su serie se lee en Analítica, en Comparativos.
+          La medición anterior entra como otra base del estudio, emparejada pregunta por pregunta con la actual, o con sus cifras escritas en Datos del informe.
         </p>
+        {nCifras > 0 && anterior && (
+          <p className="pulso-salida-nota">{`${anterior.rotulo || "Medición anterior"}: ${nCifras} ${nCifras === 1 ? "cifra escrita" : "cifras escritas"}.`}</p>
+        )}
+      </Seccion>
+      <Seccion titulo="Ediciones" acciones={(
+        <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>
+          {ediciones.length ? "Cambiar las ediciones" : "Declarar ediciones"}
+        </PulsoButton>
+      )}>
+        <p className="pulso-salida-nota">
+          {ediciones.length
+            ? "El mismo informe sobre los casos de cada edición. Se exportan desde el menú Exportar, en Por edición."
+            : "Sin ediciones: el informe se exporta con todos los casos. Una edición repite el informe sobre los casos de un actor o una carrera."}
+        </p>
+        {ediciones.length > 0 && (
+          <ul className="pulso-informe-fichas" aria-label="Ediciones del informe">
+            {ediciones.map((e) => <li key={e.id}>{e.rotulo}</li>)}
+          </ul>
+        )}
       </Seccion>
     </>
   );
+}
+
+/** Públicos declarados por variable en Datos del informe (G12), o `null` si el informe compara cada base. */
+function publicosDeclarados(r: DatosInformeRespuesta | null): { texto: string; nombres: string[] } | null {
+  const p = r?.informe?.publicos;
+  if (!r || !p) return null;
+  const v = r.variables.find((x) => x.variable === p.variable && (!p.base || x.base === p.base));
+  const rotulo = v?.rotulo || p.variable;
+  return {
+    texto: `Cada categoría de "${rotulo}" es un público del informe en los gráficos de Síntesis.`,
+    nombres: (v?.categorias ?? []).map((c) => c.rotulo),
+  };
 }
 
 function FichaTecnica() {

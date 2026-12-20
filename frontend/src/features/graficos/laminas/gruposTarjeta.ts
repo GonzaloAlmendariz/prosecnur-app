@@ -54,7 +54,7 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   estilo: FORMA, forma: FORMA, fallback_pocos: FORMA, disposicion: FORMA,
   corte: FORMA, corte_etiqueta: FORMA, metrica: FORMA, direccion_escala: FORMA, n_negativas: FORMA,
   incluir_neutro: FORMA, referencia: FORMA, tipo_rango: FORMA, mostrar_significancia: FORMA, cortes: FORMA, cortes_chip: FORMA,
-  min_n: FORMA, sm_omit_na: FORMA,
+  min_n: FORMA, sm_omit_na: FORMA, paleta_calor: FORMA, color_calor: FORMA,
   // Detalle de la forma
   decimales_promedio: DETALLE, valores_decimales: DETALLE, decimales: DETALLE,
   primeros: DETALLE, cifra_derecha: DETALLE, realce: DETALLE, realce_n: DETALLE, mostrar_sin_ubicar: DETALLE, centro: DETALLE,
