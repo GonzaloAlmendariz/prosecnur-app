@@ -44,7 +44,10 @@ const quitarTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/
 export const nombreComparable = (s: string) =>
   quitarTildes(s).toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
 
-const titulo = (s: string) => s.toLowerCase().replace(/(^|[\s-])([a-zñáéíóú])/g, (_, a: string, b: string) => a + b.toUpperCase());
+const MENORES = new Set(["de", "del", "la", "las", "los", "y"]);
+// Los nombres del catálogo vienen en mayúsculas: iniciales en cada palabra salvo los conectores ("San Martin de Porres").
+const titulo = (s: string) =>
+  s.toLowerCase().split(/(\s+|-)/).map((p, i) => (i > 0 && MENORES.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1))).join("");
 
 export function indiceLugares(territorio: readonly FilaTerritorio[]): IndiceLugares {
   const nombre = new Map<string, string>();

@@ -85,6 +85,7 @@ export function LugarFicha({
           cargando={banco.cargando}
           error={banco.error}
           sugerencias={sug}
+          nombreDe={(u) => indice?.nombre.get(u) ?? null}
           onUbigeo={(fila, v) => escribir(COLUMNA_UBIGEO, new Map([[fila, v]]))}
           onZona={(fila, v) => escribir(COLUMNA_ZONA, new Map([[fila, v]]))}
           onCompletar={() => escribir(COLUMNA_UBIGEO, sug)}

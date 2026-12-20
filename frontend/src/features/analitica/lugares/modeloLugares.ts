@@ -49,3 +49,16 @@ export function formaValida(u: string, nivel: NivelTerritorio): boolean {
 }
 
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+const MENORES = new Set(["de", "del", "la", "las", "los", "y"]);
+/** El nombre del catálogo del INEI (en mayúsculas y sin tildes) en minúsculas con iniciales: "San Martin de Porres". */
+export function nombreLegible(s: string | null | undefined): string {
+  if (!s) return "";
+  if (s !== s.toUpperCase()) return s;
+  return s.toLowerCase().split(/(\s+|-)/).map((p, i) => (i > 0 && MENORES.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1))).join("");
+}
+
+/** Cuántas opciones del borrador llevan un código con la forma del nivel (lo que contará al guardar, si existe). */
+export function conCodigoEnBorrador(b: BorradorLugar, lugar: LugarDelEstudio, nivel: NivelTerritorio): number {
+  return lugar.opciones.filter((o) => { const u = (b.ubigeos[o.codigo] ?? "").trim(); return u !== "" && formaValida(u, nivel); }).length;
+}

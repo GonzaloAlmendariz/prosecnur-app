@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LugarDelEstudio, TerritorioDelEstudio } from "../../../api/territorio";
 import { normalizarTerritorioDelEstudio } from "../../../api/territorio";
-import { ambitosDe, borradorDe, cambiado, conSugeridos, formaValida, sugeridosPendientes } from "./modeloLugares";
+import { ambitosDe, borradorDe, cambiado, conCodigoEnBorrador, conSugeridos, formaValida, nombreLegible, sugeridosPendientes } from "./modeloLugares";
 import { textoLineaLugares } from "./textoLineaLugares";
 
 const lugar: LugarDelEstudio = {
@@ -44,5 +44,13 @@ describe("panel Lugares del estudio", () => {
     expect(textoLineaLugares(t([lugar])).texto).toBe("1 pregunta de lugar, 1 opción sin código del INEI");
     expect(textoLineaLugares(t([], 1))).toMatchObject({ texto: "Ninguna pregunta marcada como lugar", aviso: true });
     expect(textoLineaLugares(t([])).aviso).toBe(false);
+  });
+  it("los nombres del catálogo se leen con iniciales y el contador sigue al borrador", () => {
+    expect(nombreLegible("SAN MARTIN DE PORRES")).toBe("San Martin de Porres");
+    expect(nombreLegible("VILLA EL SALVADOR")).toBe("Villa El Salvador");
+    expect(nombreLegible("Cayma")).toBe("Cayma");
+    expect(nombreLegible(null)).toBe("");
+    const b = conSugeridos(borradorDe(lugar), lugar);
+    expect(conCodigoEnBorrador(b, lugar, "distrito")).toBeGreaterThanOrEqual(conCodigoEnBorrador(borradorDe(lugar), lugar, "distrito"));
   });
 });

@@ -11,6 +11,7 @@
 .pulso-lugar-variable { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); overflow-wrap: anywhere; }
 .pulso-lugar-mandos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2) var(--pulso-space-4); }
 .pulso-lugar-cuenta { font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
+.pulso-lugar-sin-guardar { color: var(--pulso-warn-fg); }
 .pulso-lugar-nota { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 .pulso-lugar-nota.is-error { color: var(--pulso-danger-fg); }
 

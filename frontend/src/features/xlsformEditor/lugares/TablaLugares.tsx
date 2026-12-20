@@ -13,6 +13,7 @@ export function TablaLugares({
   cargando,
   error,
   sugerencias,
+  nombreDe,
   onUbigeo,
   onZona,
   onCompletar,
@@ -23,6 +24,8 @@ export function TablaLugares({
   cargando: boolean;
   error: string | null;
   sugerencias: ReadonlyMap<number, string>;
+  /** Nombre del lugar en el catálogo, para confirmar la sugerencia por su nombre y no por su código. */
+  nombreDe: (ubigeo: string) => string | null;
   onUbigeo: (fila: number, valor: string) => void;
   onZona: (fila: number, valor: string) => void;
   onCompletar: () => void;
@@ -82,7 +85,7 @@ export function TablaLugares({
                   {o.estado === "no_existe"
                     ? `No es un ${nivel} del catálogo`
                     : o.estado === "sin_ubigeo"
-                      ? sugerido ? `Por nombre: ${sugerido}` : "Sin código"
+                      ? sugerido ? `Sugerido: ${nombreDe(sugerido) ?? sugerido}` : "Sin código"
                       : o.delCodigo ? `${o.lugar ?? ""} (el código de la opción)` : o.lugar ?? ""}
                 </small>
               </span>

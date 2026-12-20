@@ -7,7 +7,7 @@ import { EstadoChip } from "../../../components/EstadoChip";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { ambitosDe, borradorDe, cambiado, conSugeridos, formaValida, plural, sugeridosPendientes, DIGITOS_NIVEL } from "./modeloLugares";
+import { ambitosDe, borradorDe, cambiado, conCodigoEnBorrador, conSugeridos, formaValida, nombreLegible, plural, sugeridosPendientes, DIGITOS_NIVEL } from "./modeloLugares";
 
 const NIVELES: { value: NivelTerritorio | "ninguno"; label: string }[] = [
   { value: "departamento", label: "Departamento" },
@@ -52,7 +52,8 @@ export function FichaLugar({
       <div className="pulso-lugar-mandos">
         <PulsoSelect size="sm" ariaLabel="Nivel del lugar" value={b.nivel} options={NIVELES} onValueChange={(v) => setB({ ...b, nivel: v as BorradorNivel })} />
         <span className="pulso-lugar-cuenta">
-          {lugar.conArea} de {plural(lugar.total, "opción", "opciones")} con código del INEI
+          {sucio ? conCodigoEnBorrador(b, lugar, nivel) : lugar.conArea} de {plural(lugar.total, "opción", "opciones")} con código del INEI
+          {sucio ? <span className="pulso-lugar-sin-guardar">, sin guardar</span> : null}
         </span>
       </div>
       {b.nivel === "ninguno" ? (
@@ -70,8 +71,10 @@ export function FichaLugar({
             const detalle = mala
               ? `Un ${NOMBRE[nivel]} lleva ${DIGITOS_NIVEL[nivel]} dígitos`
               : escrito.trim() && escrito.trim() === (o.ubigeo ?? "")
-                ? o.estado === "ubigeo_fuera" ? "No está en el catálogo del INEI" : o.area ?? ""
-                : !escrito.trim() && o.sugerido ? `Por nombre: ${o.sugerido.nombre} (${o.sugerido.ubigeo})` : escrito.trim() ? "Se revisa al guardar" : "Sin código";
+                ? o.estado === "ubigeo_fuera" ? "No está en el catálogo del INEI" : nombreLegible(o.area)
+                : o.sugerido && (!escrito.trim() || escrito.trim() === o.sugerido.ubigeo)
+                  ? `Sugerido: ${nombreLegible(o.sugerido.nombre)}`
+                  : escrito.trim() ? "Se revisa al guardar" : "Sin código";
             return (
               <div key={o.codigo} className="pulso-lugar-fila" role="listitem">
                 <span className="pulso-lugar-opcion">
@@ -108,7 +111,7 @@ export function FichaLugar({
       {error ? <p className="pulso-lugar-nota is-error" role="alert">{error}</p> : null}
       <footer className="pulso-lugar-pie">
         {lugar.origen === "procesamiento" ? (
-          <PulsoButton variant="ghost" size="accion" disabled={guardando} onClick={() => correr(onRestablecer())}>
+          <PulsoButton variant="secondary" size="accion" disabled={guardando} onClick={() => correr(onRestablecer())}>
             Volver a lo del formulario
           </PulsoButton>
         ) : <span />}
