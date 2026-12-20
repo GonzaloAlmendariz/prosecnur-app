@@ -139,12 +139,23 @@
 }
 
 #' Ficha técnica sin guardar (POST /resolver `{ficha: true}`) de una base
+#'
+#' Sin `base`, es la ficha del estudio (cierre y metodología de un recorrido): si el tablero usa más de una base,
+#' lleva además una ficha por base (`bases`), como la del paquete publicado (`.tablero_paquete_ficha_estudio`). Sin
+#' eso, un estudio multiactor cerraba su recorrido con los casos de la base predeterminada sola (836 de Docentes en
+#' un estudio de nueve públicos).
 #' @keywords internal
 .tablero_ficha_de_base <- function(sid, base = NULL) {
   ctx <- .tablero_ctx(sid)
+  del_estudio <- is.null(base)
   base <- base %||% .tablero_ctx_predeterminada(ctx)
   .tablero_exigir_base(ctx, base)
-  .tablero_ficha_datos(.tablero_ctx_fuente(ctx, base), ctx$documento$minimo_casos)
+  minimo <- ctx$documento$minimo_casos
+  ficha <- .tablero_ficha_datos(.tablero_ctx_fuente(ctx, base), minimo)
+  if (del_estudio && length(.tablero_bases_usadas(ctx$documento, .tablero_ctx_activa(ctx))) > 1L) {
+    ficha$bases <- .tablero_ficha_bases(ctx, minimo)   # dashboard_tablero_ficha.R
+  }
+  ficha
 }
 
 #' GET /geo de una base: su territorio y su fuente (decisión D5)

@@ -42,7 +42,7 @@ export function textosDistintos(enteros: readonly string[]): string[] {
   // al final de la segunda línea con sus puntos suspensivos (nunca a media palabra sin aviso).
   return recortesDistintos(enteros, cortes, (_i, t) => t.length <= LARGO_EN_DOS_LINEAS).map((t, i) => (t === cortes[i] ? enteros[i] : t));
 }
-export const CAUSA_BASE = "Esta base no permite comparar: los cruces se calculan en la base activa";
+export const CAUSA_BASE = "Esta base no permite comparar: es una base de repeats y sus cruces se calculan solo cuando es la base activa";
 export const CAUSAS_TRAER = {
   pagina: "La vista general de la página no recibe gráficos traídos",
   comparacion: "Una comparación muestra dos gráficos",

@@ -16,7 +16,7 @@ import { esResidual, noSustantivasDe } from "../opcionesResiduales";
 import { baseDePartes, nombreDePregunta, partesDe } from "../partes";
 import { useBarrasEnLaCelda } from "../BarrasEnLaCelda";
 import { cifraConPorcentaje, cifraPegada } from "../TramosApilados";
-import { conTopTwoBox, opcionesDeCeldas, topTwoBox } from "../topTwoBox";
+import { conTopTwoBox, nombreDeLaColumna, opcionesDeCeldas, topTwoBox } from "../topTwoBox";
 import { enLaPista, extremos, filaDivergente } from "./divergente";
 import "../variantes.css";
 
@@ -86,7 +86,7 @@ export function EscalaDivergente(props: BloqueProps) {
               </ul>
               {ttb ? (
                 <p className="tb-escala-cab-total is-ttb">
-                  <span>Top Two Box</span>
+                  <span>{nombreDeLaColumna(primeraParte?.resultado.celdas ?? [], noSustantivasDe(contexto, primeraParte?.clave ?? null))}</span>
                 </p>
               ) : null}
               <ListaEnLaCelda activo={contexto.modo !== "lamina"} className={`tb-div${conResto ? " con-resto" : ""}${ttb ? " con-ttb" : ""}`} style={{ "--tb-div-centro": `${((e.izquierda / e.total) * 100).toFixed(3)}%` } as CSSProperties} grupo={`divergente-${bloque.id}`}>

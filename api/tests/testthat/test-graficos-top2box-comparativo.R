@@ -452,11 +452,10 @@ test_that("un box que abarca la escala entera se omite en vez de dar 100 %", {
   expect_true(file.exists(path))
 })
 
-test_that("con tres categorias el top2box se dibuja SI se declararon sus categorias", {
+test_that("con tres categorias el top2box se omite y avisa; declarando solo la mas alta sale el Top Box (D6)", {
   skip_if_not_installed("cowplot")
-  # Decision de Gonzalo (2026-08-11): el Top 2 Box se declara por nombre de
-  # categoria y es obligatorio si se usa. Antes bastaba con que la escala
-  # tuviera tres categorias: el motor tomaba las dos ultimas por posicion.
+  # Decision de Gonzalo (2026-08-11): el Top 2 Box se declara por nombre de categoria. D6 de la revision metodologica
+  # (2026-12-19): en una escala de tres, dos de tres opciones son casi toda la escala; ahi se usa el Top Box.
   path <- tempfile(fileext = ".png")
   tres <- data.frame(
     publico = c("Docentes", "Estudiantes"),
@@ -464,19 +463,17 @@ test_that("con tres categorias el top2box se dibuja SI se declararon sus categor
     a = c(0.20, 0.30), b = c(0.50, 0.40), c = c(0.30, 0.30),
     stringsAsFactors = FALSE
   )
-
-  expect_no_message(
-    graficar_barras_apiladas(
-      data = tres, var_categoria = "publico", var_n = "n",
-      cols_porcentaje = c("a", "b", "c"),
-      etiquetas_grupos = c(a = "Bajo", b = "Medio", c = "Alto"),
-      mostrar_barra_extra = TRUE, barra_extra_preset = "top2box",
-      top2box_labels = c("Medio", "Alto"),
-      usar_canvas = TRUE, exportar = "png", path_salida = path,
-      ancho = 13.33, alto = 5.2, dpi = 72
-    ),
-    message = "se omite"
+  dibujar <- function(labels) graficar_barras_apiladas(
+    data = tres, var_categoria = "publico", var_n = "n",
+    cols_porcentaje = c("a", "b", "c"),
+    etiquetas_grupos = c(a = "Bajo", b = "Medio", c = "Alto"),
+    mostrar_barra_extra = TRUE, barra_extra_preset = "top2box",
+    top2box_labels = labels,
+    usar_canvas = TRUE, exportar = "png", path_salida = path,
+    ancho = 13.33, alto = 5.2, dpi = 72
   )
+  expect_message(dibujar(c("Medio", "Alto")), "tres opciones")
+  expect_no_message(dibujar("Alto"), message = "se omite")
 })
 
 test_that("sin declarar sus categorias el box se omite, aunque la escala alcance", {

@@ -9256,7 +9256,7 @@
       }
     },
     {
-      "_nota": "Contrato 8: fuera de la base activa no se compara en ninguna vía, y lo dice la revisión con comparar_no_aplica, motivo cruce_fuera_de_la_activa, que detiene el armado (contrato 4.4). El pedido no conoce la base activa: se arma igual y conserva base_datos. tablero.base_activa solo existe en estos casos.",
+      "_nota": "Contrato 8: en una base donde no se cruza (una hija de repeats que no es la activa; en estos casos, la base que no es tablero.base_activa) no se compara en ninguna vía, y lo dice la revisión con comparar_no_aplica, motivo cruce_fuera_de_la_activa, que detiene el armado (contrato 4.4). El pedido no conoce la base activa: se arma igual y conserva base_datos. tablero.base_activa solo existe en estos casos.",
       "nombre": "barras de una base que no es la activa: la revisión lo avisa",
       "tablero": {
         "proteccion": "aviso",

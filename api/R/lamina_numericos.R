@@ -97,7 +97,8 @@
   lo <- floor(espec$rango[1]); hi <- ceiling(espec$rango[2]); if (hi <= lo) hi <- lo + 1
   paso <- .lam_paso_guias(lo, hi)
   if (paso >= 5) { lo <- floor(lo / paso) * paso; hi <- ceiling(hi / paso) * paso; paso <- .lam_paso_guias(lo, hi) }
-  xl <- ml + 1.9; wl <- W - mr - xl - 1.7; px <- function(v) xl + wl * (v - lo) / (hi - lo); fila <- (yf - yt - 0.9) / k
+  wr <- .lam_num_ancho_rotulo(G$rotulo, 1.75, 12)   # rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
+  xl <- ml + wr + 0.15; wl <- W - mr - xl - 1.7; px <- function(v) xl + wl * (v - lo) / (hi - lo); fila <- (yf - yt - 0.9) / k
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
@@ -109,8 +110,8 @@
   sufijo_mediana <- if (nzchar(unidad)) paste0(" ", unidad) else ""
   for (i in seq_len(k)) {
     yc <- yt + 0.35 + (i - 0.5) * fila; hb <- min(0.42, fila * 0.55)
-    hr <- .lam_alto_txt(G$rotulo[i], 1.75, 12, TRUE)
-    .lam_txt(lz, G$rotulo[i], ml, yc - 0.15 - max(0, hr - 0.3) / 2, 1.75, hr, 12, azul, bold = TRUE, align = "right", nombre = "boxplot:rotulo")
+    hr <- .lam_alto_txt(G$rotulo[i], wr, 12, TRUE)
+    .lam_txt(lz, G$rotulo[i], ml, yc - 0.15 - max(0, hr - 0.3) / 2, wr, hr, 12, azul, bold = TRUE, align = "right", nombre = "boxplot:rotulo")
     bi <- G$bigote_inf[i]; bs <- G$bigote_sup[i]
     .lam_caja(lz, px(bi), yc - 0.008, max(px(bs) - px(bi), 0.002), 0.016, suave, nombre = "boxplot:bigote")
     .lam_caja(lz, px(bi) - 0.006, yc - hb / 4, 0.012, hb / 2, suave, nombre = "boxplot:tope")
@@ -133,10 +134,10 @@
 #' independiente») mandaba la lámina entera al gráfico anterior por 0.016 in (pedido de Gonzalo, 2026-10-15: «se ve
 #' muy mal, muy simplón y aburrido»). `NA` si ni a 11 pt cabe.
 #' @keywords internal
-.lam_media_rango_rotulo_pt <- function(rotulos, fila) {
+.lam_media_rango_rotulo_pt <- function(rotulos, fila, w = 2.05) {
   for (pt in c(13, 12, 11)) {
-    lineas <- vapply(rotulos, function(x) .lam_lineas(x, 2.05, pt, TRUE), 0)
-    altos <- vapply(rotulos, function(x) .lam_alto_txt(x, 2.05, pt, TRUE), 0)
+    lineas <- vapply(rotulos, function(x) .lam_lineas(x, w, pt, TRUE), 0)
+    altos <- vapply(rotulos, function(x) .lam_alto_txt(x, w, pt, TRUE), 0)
     if (all(lineas <= 2) && all(altos + 0.3 <= fila)) return(pt)
   }
   NA_real_
@@ -163,7 +164,8 @@
   # un paso de ese lado (abajo, sólo si no cruza el cero).
   if (max(espec$sup) >= hi) hi <- hi + paso
   if (min(espec$inf) <= lo && (lo - paso >= 0 || min(espec$inf) < 0)) lo <- lo - paso
-  xl <- ml + 2.2; wl <- W - mr - xl - 1.8
+  wr <- .lam_num_ancho_rotulo(espec$rotulos, 2.05, 13)   # al cuerpo mayor que puede tocarle; rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
+  xl <- ml + wr + 0.15; wl <- W - mr - xl - 1.8
   # Si el mínimo sigue en el borde (el eje no baja de cero), el eje se corre a la derecha lo que mide ese número, que
   # así se escribe a su costado como los demás en vez de subirse encima de la barra.
   if (min(espec$inf) <= lo) { corre <- .lam_ancho_tinta(.lam_num(lo), 10.5) + 0.3; xl <- xl + corre; wl <- wl - corre }
@@ -177,14 +179,14 @@
     .lam_txt(lz, .lam_num(v), px(v) - 0.45, yt + 0.05, 0.9, 0.24, 10, tenue, align = "center", nombre = "media_rango:eje")
   }
   if (!is.null(encabezado) && nzchar(encabezado)) .lam_txt(lz, encabezado, xl, yt - 0.25, wl, 0.26, 10, suave, bold = TRUE, nombre = "media_rango:encabezado")
-  pt_rot <- .lam_media_rango_rotulo_pt(espec$rotulos, fila)
+  pt_rot <- .lam_media_rango_rotulo_pt(espec$rotulos, fila, wr)
   if (!is.finite(pt_rot)) pt_rot <- 13
-  h1 <- .lam_alto_txt("X", 2.05, pt_rot, TRUE)
+  h1 <- .lam_alto_txt("X", wr, pt_rot, TRUE)
   for (i in seq_len(k)) {
     yc <- yt + 0.35 + (i - 0.5) * fila
-    hr <- .lam_alto_txt(espec$rotulos[i], 2.05, pt_rot, TRUE)
-    .lam_txt(lz, espec$rotulos[i], ml, yc - 0.27 - max(0, hr - h1), 2.05, hr, pt_rot, azul, bold = TRUE, align = "right", nombre = "media_rango:rotulo")
-    if (is.finite(espec$n[i])) .lam_txt(lz, sprintf("%s %s", format(round(espec$n[i]), big.mark = ",", trim = TRUE), unidad_n), ml, yc + 0.02, 2.05,
+    hr <- .lam_alto_txt(espec$rotulos[i], wr, pt_rot, TRUE)
+    .lam_txt(lz, espec$rotulos[i], ml, yc - 0.27 - max(0, hr - h1), wr, hr, pt_rot, azul, bold = TRUE, align = "right", nombre = "media_rango:rotulo")
+    if (is.finite(espec$n[i])) .lam_txt(lz, sprintf("%s %s", format(round(espec$n[i]), big.mark = ",", trim = TRUE), unidad_n), ml, yc + 0.02, wr,
                                         0.26, 10, tenue, align = "right", nombre = "media_rango:casos")
     .lam_caja(lz, px(espec$inf[i]), yc - 0.03, max(px(espec$sup[i]) - px(espec$inf[i]), 0.002), 0.06, claro, nombre = "media_rango:rango")
     # Cada extremo en una caja de su propio ancho; si mínimo y máximo coinciden, no hay rango que rotular.
@@ -375,14 +377,14 @@
       k >= 1L && k <= 12L && dos_lineas(espec$rotulos, wr, 12) && all(.lam_ancho_txt(espec$cifras, 16, TRUE) <= paso - 0.05)
     },
     boxplot = {
-      k <- NROW(espec$grupos); fila <- (yf - yt - 0.9) / max(1L, k)
-      k >= 1L && k <= 12L && dos_lineas(espec$grupos$rotulo, 1.75, 12) &&
-        all(vapply(espec$grupos$rotulo, function(x) .lam_alto_txt(x, 1.75, 12, TRUE), 0) <= fila * 0.95) &&
+      k <- NROW(espec$grupos); fila <- (yf - yt - 0.9) / max(1L, k); wr <- .lam_num_ancho_rotulo(espec$grupos$rotulo, 1.75, 12)   # lamina_rotulos_numericos.R
+      k >= 1L && k <= 12L && dos_lineas(espec$grupos$rotulo, wr, 12) &&
+        all(vapply(espec$grupos$rotulo, function(x) .lam_alto_txt(x, wr, 12, TRUE), 0) <= fila * 0.95) &&
         is.null(espec$cortes_chip)
     },
     media_rango = {
       k <- length(espec$media); fila <- (yf - yt - 1.0) / max(1L, k)
-      k >= 1L && k <= 12L && is.finite(.lam_media_rango_rotulo_pt(espec$rotulos, fila)) &&
+      k >= 1L && k <= 12L && is.finite(.lam_media_rango_rotulo_pt(espec$rotulos, fila, .lam_num_ancho_rotulo(espec$rotulos, 2.05, 13))) &&
         all(.lam_ancho_txt(paste("Media", espec$cifras), 12, TRUE) <= 1.55)
     },
     pesas = {

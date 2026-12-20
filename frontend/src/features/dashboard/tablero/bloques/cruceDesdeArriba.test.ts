@@ -13,7 +13,9 @@ const hoja = readFileSync(path.join(aqui, "bloques.css"), "utf8").replace(/\/\*[
 
 describe("el cruce en la página", () => {
   it("su cuerpo no lleva los separadores que centran ni margen automático arriba", () => {
-    expect(hoja).toMatch(/\.tb-bloque\[data-tipo="cruce"\] > \.tb-bloque-cuerpo::before,\s*:where\(\.tb-celda, \.tablero-celda-contenido\) \.tb-bloque\[data-tipo="cruce"\] > \.tb-bloque-cuerpo:not\(\[data-quedan\]\)::after \{ content: none; \}/);
+    // Vale para el bloque Cruce y para la escala, con cruce o sin él.
+    const sel = String.raw`\.tb-bloque:is\(\[data-tipo="cruce"\], \[data-tipo="escala"\]\)`;
+    expect(hoja).toMatch(new RegExp(`${sel} > \\.tb-bloque-cuerpo::before,\\s*:where\\(\\.tb-celda, \\.tablero-celda-contenido\\) ${sel} > \\.tb-bloque-cuerpo:not\\(\\[data-quedan\\]\\)::after \\{ content: none; \\}`));
     const regla = /:where\(\.tb-celda, \.tablero-celda-contenido\) \.tb-cruce \{([^}]*)\}/.exec(hoja)?.[1] ?? "";
     expect(regla).toMatch(/margin-block:\s*0 auto;/);
     expect(regla).not.toMatch(/margin-block:\s*auto;/);

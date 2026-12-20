@@ -3,7 +3,7 @@
  * `ajustar`): se prueba su escala desde la mayor de su lugar hacia la menor legible en sala y se queda con la
  * primera con la que el bloque entra entero en su caja. Si ni con la menor entra, el bloque toma la caja entera y
  * deja fuera las filas que no caben, enteras, diciendo cuántas ("y 4 más"); lo que no es una fila se desvanece al
- * pie. La letra nunca baja de la menor legible y nunca se corta una fila a la mitad.
+ * pie. Antes de dejar una fila fuera, la letra baja a la del prototipo aprobado (12 px). Nunca se corta una fila a la mitad.
  *
  * Mide en el escenario quieto (con las animaciones en curso canceladas por quien lo llama), por proporciones entre
  * cajas dentro del mismo marco escalado: la escala del marco no cuenta.
@@ -12,6 +12,7 @@
  */
 
 import { mayorQueCabe, primerasPalabras, rotulosEnteros } from "../bloques/cortePorPalabra";
+import { ZOOM_MINIMO, ZOOM_MINIMO_CON_LATERAL } from "./reparto";
 
 /** Filas de un bloque que la escena puede dejar fuera, enteras. */
 const FILAS =
@@ -436,6 +437,26 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
       repartirElAire(slot, () => entra(lugar, articulo, cuerpo));
       return { zoom: min, lleno: false };
     }
+  }
+  // Antes de dejar una fila fuera, la letra baja un escalón más, a la del prototipo aprobado (12 px, la de la tarjeta de
+  // diferencias): un público o un medio escondido tras "y 1 más" se pierde en una presentación, y una letra un poco
+  // menor no (revisión de los recorridos de Acredita y DCI, 2026-12-19: nueve públicos dejaban fuera al noveno).
+  // Una pregunta de ordenamiento (`.tb-orden`) queda fuera: sus filas se estiran al alto de su rejilla y la medida no
+  // se repite igual de una pasada a otra.
+  if (min >= ZOOM_MINIMO && ZOOM_MINIMO_CON_LATERAL < min && !articulo.querySelector(".tb-orden")) {
+    for (const c of COMPACTOS) {
+      slot.dataset.compacto = c;
+      const z = mayorEscalaQueEntra(min, ZOOM_MINIMO_CON_LATERAL, (x) => {
+        ponerZoom(slot, lugar, x);
+        return entra(lugar, articulo, cuerpo) && !escalonCortaRotulos(c, articulo);
+      });
+      if (z !== null) {
+        ponerZoom(slot, lugar, z);
+        repartirElAire(slot, () => entra(lugar, articulo, cuerpo));
+        return { zoom: z, lleno: false };
+      }
+    }
+    ponerZoom(slot, lugar, min);
   }
   // Ni así: el bloque toma su caja entera y deja fuera las filas que no caben.
   slot.dataset.ajuste = "lleno";

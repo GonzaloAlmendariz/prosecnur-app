@@ -99,3 +99,20 @@
   if (!is.null(viejo) && nzchar(viejo) && !is.null(actual) && grepl(viejo, actual, fixed = TRUE)) return(sub(viejo, frase, actual, fixed = TRUE))
   .tope_espacio_unir(actual, frase)
 }
+
+#' Cuerpo de la leyenda de la escala en el resumen: 11 pt, o menos (hasta 9 pt) si en una fila no llega antes de la
+#' columna de "Sin información" ni corrida hasta el margen
+#'
+#' Auditoría de desbordes (2026-12-19): con rótulos largos ("Totalmente de acuerdo con la afirmación") la leyenda se
+#' corría al margen y aun así su último rótulo pisaba el de "Sin información".
+#' @param rotulos Rótulos de la escala en el orden de la leyenda.
+#' @param ge Geometría del resumen (`ml`, `fin`, `wsi`, `hay_si`).
+#' @keywords internal
+.lam_divergentes_resumen_pt_leyenda <- function(rotulos, ge) {
+  fin <- if (isTRUE(ge$hay_si)) ge$fin - ge$wsi - 0.2 else ge$fin
+  for (pt in c(11, 10.5, 10, 9.5, 9)) {
+    ancho <- sum(.lam_ancho_tinta(rotulos, pt, FALSE) + 0.3) + 0.15 * max(0L, length(rotulos) - 1L)
+    if (ancho <= fin - ge$ml) return(pt)
+  }
+  9
+}

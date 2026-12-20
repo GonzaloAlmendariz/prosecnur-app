@@ -203,7 +203,7 @@ function FormularioRegla({ respuesta, borrador, previa, onCambiar, onRestablecer
         <fieldset className="pulso-sig-grupo">
           <legend className="pulso-sig-eyebrow">Prueba</legend>
           <OpcionRadio<PruebaDiferencias> nombre={`${id}-prueba`} valor="rao_scott" actual={borrador.prueba} recomendada={propuesta.prueba === "rao_scott"}
-            titulo={`Rao-Scott por ${borrador.conglomerado ?? "conglomerado"}`}
+            titulo={borrador.conglomerado ? `Rao-Scott por ${borrador.conglomerado}` : "Varianza del diseño"}
             detalle="Según el diseño: la varianza se calcula por conglomerado, dentro de cada estrato si lo hay."
             onElegir={(prueba) => onCambiar({ prueba, conglomerado: borrador.conglomerado ?? propuesta.conglomerado ?? columnas.conglomerado[0]?.valor ?? null })}>
             {borrador.prueba === "rao_scott" && (
@@ -223,6 +223,10 @@ function FormularioRegla({ respuesta, borrador, previa, onCambiar, onRestablecer
           </OpcionRadio>
           <OpcionRadio<PruebaDiferencias> nombre={`${id}-prueba`} valor="z" actual={borrador.prueba} recomendada={propuesta.prueba === "z"}
             titulo="z de diferencia de proporciones" detalle="Supone muestreo aleatorio simple." onElegir={(prueba) => onCambiar({ prueba })} />
+          <OpcionRadio<PruebaDiferencias> nombre={`${id}-prueba`} valor="umbral" actual={borrador.prueba} recomendada={propuesta.prueba === "umbral"}
+            titulo="Sin prueba: diferencia en puntos"
+            detalle="Para censos, cuotas y conveniencia. Marca la magnitud mínima entre grupos con la base mínima; la significancia y la corrección no se usan."
+            onElegir={(prueba) => onCambiar({ prueba })} />
         </fieldset>
 
         <fieldset className="pulso-sig-grupo">
