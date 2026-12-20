@@ -232,7 +232,7 @@ test_that("una pregunta sin respuestas en un público se dice en la celda y en e
   e <- attr(p, "pulso_espec")
   expect_identical(nrow(e$vacios), 1L)
   expect_identical(e$vacios$publico, "Docentes"); expect_identical(e$vacios$item, "p3")
-  expect_match(p$labels$caption, "Sin cifra: la pregunta no tiene respuestas")
+  expect_match(gsub("\n", " ", p$labels$caption), "Sin cifra: la pregunta no tiene respuestas")
   textos <- unlist(lapply(ggplot2::ggplot_build(p)$data, function(l) if ("label" %in% names(l)) as.character(l$label)))
   expect_true("Sin cifra" %in% textos)
 })
@@ -275,4 +275,29 @@ test_that("una síntesis sale en el PPT del plan como imagen dentro de la lámin
   partes <- .preview_partes(out)$partes
   expect_length(partes, 2L)
   expect_identical(vapply(partes, `[[`, "", "estado"), c("marco", "marco"))
+})
+
+test_that("las síntesis ajustan los rótulos a la ranura y avisan cuando no caben", {
+  hacer <- function(n, pubs = c("A", "B", "C")) {
+    d <- expand.grid(item = paste0("i", seq_len(n)), publico = pubs, stringsAsFactors = FALSE)
+    d$rotulo <- paste("Los procesos administrativos de la Unidad son ágiles y se resuelven en los plazos establecidos, pregunta", d$item)
+    d$valor <- 40 + (seq_len(nrow(d)) * 7) %% 50
+    d
+  }
+  avisos <- function(expr) { av <- character(0); withCallingHandlers(expr, message = function(m) { av <<- c(av, conditionMessage(m)); invokeRestart("muffleMessage") }); av }
+  p <- NULL
+  expect_length(avisos(p <- graficar_sintesis_calor(hacer(6), ancho = 9.5, alto = 4.9)), 0)
+  expect_equal(p$theme$axis.text.y$size, 10)
+  av <- avisos(p <- graficar_sintesis_premisas(hacer(28), ancho = 9.5, alto = 4.9, titulo = "Muchas"))
+  expect_true(any(grepl("28 preguntas de \"Muchas\" no caben", av)))
+  expect_equal(p$theme$axis.text.y$size, .SINTESIS_PT_MIN)
+  # Doce filas caben bajando el cuerpo, sin aviso.
+  expect_length(avisos(p <- graficar_sintesis_puntos(hacer(12), ancho = 9.5, alto = 4.9)), 0)
+  expect_lt(p$theme$axis.text.y$size, 10)
+  # La pendiente reparte sus rótulos en el alto de la ranura.
+  dd <- hacer(28, c("2024", "2026"))
+  expect_true(any(grepl("no caben", avisos(graficar_sintesis_pendiente(dd, ancho = 9.5, alto = 4.9)))))
+  expect_length(avisos(graficar_sintesis_pendiente(hacer(5, c("2024", "2026")), ancho = 9.5, alto = 4.9)), 0)
+  # La nota al pie se parte al ancho del gráfico.
+  expect_match(.sintesis_nota_partida(strrep("palabra ", 60), 6), "\n")
 })

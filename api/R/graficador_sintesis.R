@@ -146,13 +146,15 @@
 #' @param orden "mayor", "menor" o "declarado".
 #' @param orden_por Con varios públicos, qué cifra ordena: "primero" (el primer público) o "promedio".
 #' @param ancho_rotulo Caracteres por línea del rótulo de la pregunta.
+#' @param ancho,alto Medidas de la ranura en pulgadas (las pone el render): los rótulos se parten y achican hasta 8 pt
+#'   para que ninguna fila pise a la vecina; si ni así caben, se avisa.
 #' @family graficador
 #' @export
 graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item = "item", var_rotulo = "rotulo",
                                        var_valor = "valor", orden = "mayor", orden_por = "primero",
                                        indicador = "Top Two Box", valores_decimales = 0L, color_barra = NULL,
                                        ancho_rotulo = 42L, titulo = NULL, subtitulo = NULL, nota_pie = NULL,
-                                       font_family = "Arial") {
+                                       font_family = "Arial", ancho = NULL, alto = NULL) {
   d <- .sintesis_normalizar(data, var_publico, var_item, var_rotulo, var_valor, "graficar_sintesis_premisas")
   dec <- .sintesis_dec(valores_decimales)
   publicos <- levels(d$publico)
@@ -181,7 +183,8 @@ graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item =
     ggplot2::scale_x_continuous(limits = c(0, 118), expand = c(0, 0)) +
     ggplot2::scale_y_discrete(limits = rev(items), labels = stringr::str_wrap(unname(rot[rev(items)]), ancho_rotulo),
                               drop = FALSE) +
-    ggplot2::labs(title = titulo, subtitle = subtitulo, caption = .sintesis_nota(indicador, vac, nota_pie)) +
+    ggplot2::labs(title = titulo, subtitle = subtitulo,
+                  caption = .sintesis_nota_partida(.sintesis_nota(indicador, vac, nota_pie), .sintesis_medida(ancho, .SINTESIS_ANCHO_IN))) +
     .sintesis_tema(font_family) +
     ggplot2::theme(axis.text.x = ggplot2::element_blank())
   if (length(publicos) > 1L) {
@@ -189,6 +192,8 @@ graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item =
       ggplot2::theme(strip.text = ggplot2::element_text(colour = .std_color("azul"), face = "bold", size = 11, hjust = 0),
                      panel.spacing.x = grid::unit(14, "pt"))
   }
+  p <- .sintesis_ajustar_filas(p, rev(items), rot, ancho_rotulo, ancho, alto, titulo,
+                               fraccion_rotulo = if (length(publicos) > 2L) 0.3 else 0.38, extra_escala = list(drop = FALSE))
   attr(p, "pulso_espec") <- espec
   p
 }
@@ -220,7 +225,8 @@ graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item =
 graficar_sintesis_calor <- function(data, var_publico = "publico", var_item = "item", var_rotulo = "rotulo",
                                     var_valor = "valor", orden = "mayor", indicador = "Top Two Box",
                                     valores_decimales = 0L, colores_escala = NULL, ancho_rotulo = 50L,
-                                    titulo = NULL, subtitulo = NULL, nota_pie = NULL, font_family = "Arial") {
+                                    titulo = NULL, subtitulo = NULL, nota_pie = NULL, font_family = "Arial",
+                                    ancho = NULL, alto = NULL) {
   d <- .sintesis_normalizar(data, var_publico, var_item, var_rotulo, var_valor, "graficar_sintesis_calor")
   dec <- .sintesis_dec(valores_decimales)
   ref <- tapply(d$valor, d$item, function(v) if (any(is.finite(v))) mean(v[is.finite(v)]) else NA_real_)
@@ -250,10 +256,13 @@ graficar_sintesis_calor <- function(data, var_publico = "publico", var_item = "i
     ggplot2::scale_x_discrete(limits = levels(d$publico), position = "top", expand = c(0, 0)) +
     ggplot2::scale_y_discrete(limits = rev(items), labels = stringr::str_wrap(unname(rot[rev(items)]), ancho_rotulo),
                               expand = c(0, 0)) +
-    ggplot2::labs(title = titulo, subtitle = subtitulo, caption = .sintesis_nota(indicador, vac, nota_pie)) +
+    ggplot2::labs(title = titulo, subtitle = subtitulo,
+                  caption = .sintesis_nota_partida(.sintesis_nota(indicador, vac, nota_pie), .sintesis_medida(ancho, .SINTESIS_ANCHO_IN))) +
     .sintesis_tema(font_family) +
     ggplot2::theme(axis.text.x.top = ggplot2::element_text(colour = .std_color("azul"), face = "bold", size = 11),
                    legend.position = "none")
+  p <- .sintesis_ajustar_filas(p, rev(items), rot, ancho_rotulo, ancho, alto, titulo, expandir = 0,
+                               extra_escala = list(expand = c(0, 0)))
   attr(p, "pulso_espec") <- espec
   p
 }
@@ -272,7 +281,8 @@ graficar_sintesis_calor <- function(data, var_publico = "publico", var_item = "i
 graficar_sintesis_puntos <- function(data, var_publico = "publico", var_item = "item", var_rotulo = "rotulo",
                                      var_valor = "valor", orden = "mayor", indicador = "Top Two Box",
                                      valores_decimales = 0L, colores_grupos = NULL, size_punto = 3.4, ancho_rotulo = 50L,
-                                     titulo = NULL, subtitulo = NULL, nota_pie = NULL, font_family = "Arial") {
+                                     titulo = NULL, subtitulo = NULL, nota_pie = NULL, font_family = "Arial",
+                                     ancho = NULL, alto = NULL) {
   d <- .sintesis_normalizar(data, var_publico, var_item, var_rotulo, var_valor, "graficar_sintesis_puntos")
   dec <- .sintesis_dec(valores_decimales)
   publicos <- levels(d$publico)
@@ -295,13 +305,15 @@ graficar_sintesis_puntos <- function(data, var_publico = "publico", var_item = "
                                 expand = c(0.015, 0)) +
     ggplot2::scale_y_discrete(limits = rev(items), labels = stringr::str_wrap(unname(rot[rev(items)]), ancho_rotulo)) +
     ggplot2::labs(title = titulo, subtitle = subtitulo,
-                  caption = .sintesis_nota(indicador, espec$vacios, nota_pie, tipo = "puntos_grupo")) +
+                  caption = .sintesis_nota_partida(.sintesis_nota(indicador, espec$vacios, nota_pie, tipo = "puntos_grupo"),
+                                                   .sintesis_medida(ancho, .SINTESIS_ANCHO_IN))) +
     .sintesis_tema(font_family) +
     ggplot2::theme(panel.grid.major.x = ggplot2::element_line(colour = .PULSO_COLOR_GRID, linewidth = 0.3),
                    legend.position = "bottom", legend.justification = "left",
                    legend.text = ggplot2::element_text(colour = .std_color("azul"), size = 10),
                    legend.margin = ggplot2::margin(0, 0, 0, 0)) +
-    ggplot2::guides(colour = ggplot2::guide_legend(nrow = 1L, override.aes = list(size = 3.4)))
+    ggplot2::guides(colour = ggplot2::guide_legend(nrow = if (length(publicos) > 4L) 2L else 1L, override.aes = list(size = 3.4)))
+  p <- .sintesis_ajustar_filas(p, rev(items), rot, ancho_rotulo, ancho, alto, titulo)
   attr(p, "pulso_espec") <- espec
   p
 }
@@ -361,8 +373,11 @@ graficar_sintesis_puntos <- function(data, var_publico = "publico", var_item = "
 graficar_sintesis_pendiente <- function(data, var_publico = "publico", var_item = "item", var_rotulo = "rotulo",
                                         var_valor = "valor", orden = "mayor", indicador = "Top Two Box",
                                         valores_decimales = 0L, color_linea = NULL, ancho_rotulo = 60L, alto_in = 4.9,
-                                        titulo = NULL, subtitulo = NULL, nota_pie = NULL, font_family = "Arial") {
+                                        titulo = NULL, subtitulo = NULL, nota_pie = NULL, font_family = "Arial",
+                                        ancho = NULL, alto = NULL) {
   d <- .sintesis_normalizar(data, var_publico, var_item, var_rotulo, var_valor, "graficar_sintesis_pendiente")
+  alto_in <- .sintesis_medida(alto, .sintesis_medida(alto_in, .SINTESIS_ALTO_IN))
+  ancho_in <- .sintesis_medida(ancho, .SINTESIS_ANCHO_IN)
   mediciones <- levels(d$publico)
   if (length(mediciones) != 2L) {
     stop_api(400, "E_SINTESIS_MEDICIONES",
@@ -392,9 +407,28 @@ graficar_sintesis_pendiente <- function(data, var_publico = "publico", var_item 
   # ningún rótulo pise al vecino. El eje vertical cubre el rango de las cifras (sin eje dibujado: las cifras van
   # escritas), así que la altura de una línea de texto en unidades de dato depende de ese rango: se ajusta hasta que
   # el rango con los rótulos ya separados deja de crecer.
+  nota <- .sintesis_nota_partida(.sintesis_nota(indicador, espec$vacios, nota_pie), ancho_in)
+  alto_util <- max(alto_in - 1.25 - 0.17 * .sintesis_lineas(nota %||% ""), 1.2)
+  # Una línea de 10 pt ocupa 0.2 in con su aire. Si los rótulos de la derecha, apilados, no caben en el alto útil, se
+  # parten más ancho (hasta la mitad de la lámina) y se achica su cuerpo hasta 8 pt; si ni así caben, se avisa.
+  en <- function(pt) 0.2 * pt / .SINTESIS_PT_CIFRA
+  pt_rot <- .SINTESIS_PT_CIFRA
+  rotulos <- stringr::str_wrap(unname(rot[items]), ancho_rotulo)
+  cabe <- FALSE
+  for (pt_k in seq(.SINTESIS_PT_CIFRA, .SINTESIS_PT_MIN, by = -0.5)) {
+    tope <- max(ancho_rotulo, floor(ancho_in * 0.5 * 72 / (pt_k * 0.5)))
+    for (a in unique(pmin(as.integer(round(ancho_rotulo * c(1, 1.25, 1.5))), tope))) {
+      w <- stringr::str_wrap(unname(rot[items]), a)
+      pt_rot <- pt_k; rotulos <- w
+      if (sum(pmax(.sintesis_lineas(w) * en(pt_k), en(.SINTESIS_PT_CIFRA))) <= alto_util * 0.92) { cabe <- TRUE; break }
+    }
+    if (cabe) break
+  }
+  if (!cabe) .pulso_aviso("Las ", length(items), " preguntas de \"", titulo %||% "una pendiente entre mediciones",
+                          "\" no caben con sus rótulos completos: conviene declarar nombres cortos o repartirlas en dos láminas.")
   der <- data.frame(item = items, stringsAsFactors = FALSE)
-  der$rotulo <- stringr::str_wrap(unname(rot[items]), ancho_rotulo)
-  der$lineas <- lengths(regmatches(der$rotulo, gregexpr("\n", der$rotulo))) + 1L
+  der$rotulo <- rotulos
+  der$lineas <- .sintesis_lineas(der$rotulo)
   der$y0 <- ifelse(is.finite(v2), v2, v1)
   der$cifra <- ifelse(is.finite(v2), .pulso_fmt_pct_half_up(v2, dec, escala = 1), "Sin cifra")
   izq <- data.frame(item = items, y0 = v1, stringsAsFactors = FALSE)
@@ -402,15 +436,15 @@ graficar_sintesis_pendiente <- function(data, var_publico = "publico", var_item 
   izq$cifra <- .pulso_fmt_pct_half_up(izq$y0, dec, escala = 1)
   # Dos preguntas con la misma cifra anterior comparten el punto: una sola cifra escrita junto a él.
   izq <- izq[!duplicated(paste(izq$y0, izq$cifra)), , drop = FALSE]
-  alto_util <- max(alto_in - 1.4, 1.5)
   vals <- dd$valor
   span <- max(diff(range(vals)), 20)
   for (k in seq_len(8L)) {
     u_linea <- span * 0.2 / alto_util
-    der$y <- .sintesis_separar(der$y0, der$lineas * u_linea)
+    der$alto <- pmax(der$lineas * span * en(pt_rot) / alto_util, u_linea)
+    der$y <- .sintesis_separar(der$y0, der$alto)
     izq$y <- .sintesis_separar(izq$y0, rep(u_linea, nrow(izq)))
-    lo <- min(vals, der$y - der$lineas * u_linea / 2, izq$y - u_linea / 2)
-    hi <- max(vals, der$y + der$lineas * u_linea / 2, izq$y + u_linea / 2)
+    lo <- min(vals, der$y - der$alto / 2, izq$y - u_linea / 2)
+    hi <- max(vals, der$y + der$alto / 2, izq$y + u_linea / 2)
     nuevo <- max(hi - lo, 20)
     if (nuevo <= span * 1.001) break
     span <- nuevo
@@ -429,13 +463,13 @@ graficar_sintesis_pendiente <- function(data, var_publico = "publico", var_item 
                        colour = .std_color("azul"), family = font_family) +
     ggplot2::geom_text(data = der, ggplot2::aes(x = 2.05, y = .data$y, label = .data$cifra), hjust = 0, size = pt,
                        colour = .std_color("azul"), family = font_family, fontface = "bold") +
-    ggplot2::geom_text(data = der, ggplot2::aes(x = 2.25, y = .data$y, label = .data$rotulo), hjust = 0, size = pt,
+    ggplot2::geom_text(data = der, ggplot2::aes(x = 2.25, y = .data$y, label = .data$rotulo), hjust = 0, size = .sintesis_pt(pt_rot),
                        colour = .std_color("azul"), family = font_family, lineheight = 0.95) +
     ggplot2::geom_text(data = cab, ggplot2::aes(x = .data$x, y = .data$y, label = .data$txt), size = .sintesis_pt(11),
                        colour = .std_color("azul"), family = font_family, fontface = "bold", vjust = 0) +
     ggplot2::scale_x_continuous(limits = c(0.6, 4.4), expand = c(0, 0)) +
     ggplot2::scale_y_continuous(limits = c(piso, techo + 1.4 * u_linea), expand = c(0, 0)) +
-    ggplot2::labs(title = titulo, subtitle = subtitulo, caption = .sintesis_nota(indicador, espec$vacios, nota_pie)) +
+    ggplot2::labs(title = titulo, subtitle = subtitulo, caption = nota) +
     .sintesis_tema(font_family) +
     ggplot2::theme(axis.text.x = ggplot2::element_blank(), axis.text.y = ggplot2::element_blank())
   attr(p, "pulso_espec") <- espec

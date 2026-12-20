@@ -72,6 +72,8 @@
   # Las apiladas declaran sus respuestas de la caja: sin ellas el motor quita la columna Top Two Box y avisa.
   sat <- c("Satisfecho", "Muy satisfecho")
   gestion <- paste0("estudiantes$gestion_", seq_along(.CR_GESTION))
+  # Las síntesis del catálogo leen la batería de competencias de cada público (como dicen sus títulos).
+  comp_de <- function(bases) as.vector(t(outer(bases, paste0("$comp_", seq_along(.CR_COMPETENCIAS)), paste0)))
   comp_pub <- stats::setNames(lapply(seq_along(.CR_COMPETENCIAS), function(i) pub(paste0("comp_", i))), .CR_COMPETENCIAS)
   g_ciclo <- .cr_g("p_barras_agrupadas", var = "estudiantes$ciclo")
   g_sexo <- .cr_g("p_pie", var = "estudiantes$sexo")
@@ -343,17 +345,17 @@
         "Panorama de públicos", "quieres ver todas las preguntas de cada público de un vistazo, con su mediana (ADR 0134)")),
     # Síntesis (decisión D3 del revamp de Gráficos): cuatro formas de patrones entre preguntas y públicos.
     uno("Competencias ordenadas por acuerdo en cada público", Q_COMP,
-        .cr_g("p_sintesis_premisas", vars = c("estudiantes$*", "docentes$*"), corte = "3,4"),
+        .cr_g("p_sintesis_premisas", vars = comp_de(c("estudiantes", "docentes")), corte = "3,4"),
         "Síntesis: premisas ordenadas", "quieres ver todas las preguntas de escala ordenadas por su indicador"),
     uno("Acuerdo por competencia y público", Q_COMP,
-        .cr_g("p_sintesis_calor", vars = c("estudiantes$*", "docentes$*", "egresados$*"), corte = "3,4"),
+        .cr_g("p_sintesis_calor", vars = comp_de(c("estudiantes", "docentes", "egresados")), corte = "3,4"),
         "Síntesis: mapa de calor", "comparas muchas preguntas entre varios públicos en una sola tabla de color"),
     uno("Distancia entre públicos en cada competencia", Q_COMP,
-        .cr_g("p_sintesis_puntos", vars = c("estudiantes$*", "docentes$*", "egresados$*"), corte = "3,4"),
+        .cr_g("p_sintesis_puntos", vars = comp_de(c("estudiantes", "docentes", "egresados")), corte = "3,4"),
         "Síntesis: puntos por grupo", "quieres ver en qué preguntas los públicos se separan"),
     uno("Cambio frente a la medición anterior", Q_COMP,
-        .cr_g("p_sintesis_pendiente", vars = "estudiantes$*", corte = "3,4",
-              anterior = list(comp_1 = 70, comp_2 = 65, comp_3 = 60), etiqueta_anterior = "2024", etiqueta_actual = "2026"),
+        .cr_g("p_sintesis_pendiente", vars = comp_de("estudiantes"), corte = "3,4",
+              anterior = list(comp_1 = 70, comp_2 = 65, comp_3 = 60, comp_4 = 58, comp_5 = 52, comp_6 = 61), etiqueta_anterior = "2024", etiqueta_actual = "2026"),
         "Síntesis: pendiente entre mediciones", "tienes las cifras de la medición anterior y quieres mostrar el cambio"),
     # ADR 0135: las láminas de resumen de fortalezas y de cobertura (el padrón y la meta los confirma el analista).
     uno("Lo más alto y lo más bajo para los estudiantes", NULL,
