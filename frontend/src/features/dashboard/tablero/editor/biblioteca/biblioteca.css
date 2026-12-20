@@ -541,3 +541,20 @@
   gap: var(--pulso-space-3);
   padding-top: var(--pulso-space-2);
 }
+
+/* La pregunta elegida (decisión I6): el clic solo la elige; agregarla es su botón, al pie y alineado a la izquierda. */
+.tablero-bib-pregunta-agregar {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 8px;
+  animation: tablero-bib-agregar-entra var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@keyframes tablero-bib-agregar-entra {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-bib-pregunta-agregar { animation: none; }
+}

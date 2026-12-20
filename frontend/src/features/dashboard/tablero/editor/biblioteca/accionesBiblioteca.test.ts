@@ -7,6 +7,7 @@ import { normalizarTablero } from "../../modelo/normalizar";
 import { choca } from "../../modelo/rejilla";
 import type { VariableDeFuente } from "../../modelo/tipos";
 import { tableroDePrueba } from "../../recorridos/recorridosDePrueba";
+import { useLlegadaAlBloque } from "../guion/llegadaAlBloque";
 import { anadirPregunta, anadirSeccion, bloqueDeTipo, conPreguntas } from "./accionesBiblioteca";
 
 const conTerritorio = normalizarTablero({
@@ -82,5 +83,23 @@ describe("sección entera a la página", () => {
     expect(anadirSeccion(P, seccion)).toEqual([]);
     expect(useTableroStore.getState().documento).toBe(t0);
     expect(useToasterStore.getState().toasts).toEqual([]);
+  });
+});
+
+describe("una pregunta añadida con un clic", () => {
+  const t0 = tableroDePrueba();
+  const P = "p_comparaciones";
+  const q: VariableDeFuente = { variable: "q9", etiqueta: "Pregunta q9", tipo: "unica", opciones: [], sirve_como_corte: false, categorias: [], seccion: null, seccion_raiz: null, lista: null, ordinal: null, contexto: null, bateria: 1 };
+  beforeEach(() => {
+    useLlegadaAlBloque.setState({ llegada: null });
+    useTableroStore.setState({ documento: t0, guardado: t0, carga: "listo", estadoDeGuardado: "guardado", historial: { atras: [], adelante: [] }, fuente: null, baseActiva: null });
+  });
+
+  it("pide que el lienzo la traiga a la vista; soltada con el puntero, no", () => {
+    const id = anadirPregunta(P, q);
+    expect(useLlegadaAlBloque.getState().llegada?.bloque).toBe(id);
+    useLlegadaAlBloque.setState({ llegada: null });
+    anadirPregunta(P, q, { col: 0, fila: 40 });
+    expect(useLlegadaAlBloque.getState().llegada).toBeNull();
   });
 });

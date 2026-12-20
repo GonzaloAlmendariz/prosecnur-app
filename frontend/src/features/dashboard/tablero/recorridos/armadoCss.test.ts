@@ -37,10 +37,10 @@ describe("hoja de la vista de armado", () => {
     expect(boton).toMatch(/min-width:\s*max-content/);
   });
 
-  it("las fichas del plano van en el flujo de su fila, con 32 px de alto mínimo", () => {
+  it("las fichas del plano van en el flujo de su fila, con 36 px de alto mínimo", () => {
     const ficha = regla(".tablero-arm-plano-bloque");
     expect(ficha).not.toMatch(/position:\s*absolute/);
-    expect(ficha).toMatch(/min-height:\s*32px/);
+    expect(ficha).toMatch(/min-height:\s*36px/);
     expect(ficha).toMatch(/min-width:\s*min-content/);
     // Se parte entre palabras dentro de la ficha (no a media palabra ni sacando la ficha de su fila).
     expect(ficha).toMatch(/white-space:\s*normal/);

@@ -543,7 +543,13 @@ export type Escena = {
   encuadre: Encuadre;
   composicion: Composicion | null;
   division: number | null;
+  /** Antetítulo libre sobre el título (decisión R6); vacío: la ceja de la escena dice la página. */
+  antetitulo: string;
+  /** Título de la escena. */
   titular: string;
+  /** Subtítulo libre bajo el título (R6). */
+  subtitulo: string;
+  /** Texto de la escena: al lado o debajo del gráfico, o la bajada de una portada. */
   apoyo: string;
   puntos: string[];
   alinear: "izquierda" | "centro" | null;

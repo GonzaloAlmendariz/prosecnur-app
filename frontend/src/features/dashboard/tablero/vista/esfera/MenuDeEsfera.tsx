@@ -477,8 +477,11 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
         c.preventDefault();
         c.stopPropagation();
       };
-      window.addEventListener("click", tragar, true);
-      window.setTimeout(() => window.removeEventListener("click", tragar, true), 600);
+      // La ventana se guarda al bajar: si el entorno se desmonta antes de los 600 ms,
+      // el temporizador no busca un `window` global que ya no existe.
+      const w = window;
+      w.addEventListener("click", tragar, true);
+      w.setTimeout(() => w.removeEventListener("click", tragar, true), 600);
       cerrar("fuera");
     };
     document.addEventListener("pointerdown", alBajar, true);

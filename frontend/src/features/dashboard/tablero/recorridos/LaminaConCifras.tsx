@@ -1,6 +1,6 @@
 /**
  * Una lámina con sus cifras de R: pide las de su paso (`useCargasDeLamina`) y la dibuja
- * con `vista/Lamina`. La usan la tira, el escenario, la galería, los recorridos listos y
+ * con `vista/Lamina`. La usan la tira, el escenario, la galería, el creador de recorridos y
  * la presentación.
  */
 

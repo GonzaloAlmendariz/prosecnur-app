@@ -18,7 +18,7 @@ function dibujar(practicas: Practica[], onVer?: (p: string, b: string) => void) 
 it("cada sugerencia dice su nivel al lector de pantalla y la de un bloque lleva a Diseño", () => {
   const onVer = vi.fn();
   const { host, cerrar } = dibujar([
-    { regla: "sin_ficha", nivel: "consejo", texto: "El tablero no tiene ficha técnica.", paginaId: null, bloqueId: null },
+    { regla: "hueco", nivel: "consejo", texto: "Un bloque deja un espacio en blanco debajo.", paginaId: null, bloqueId: null },
     { regla: "sin_valores", nivel: "aviso", texto: '"Medio" no escribe sus valores.', paginaId: "p1", bloqueId: "b7" },
   ]);
   const filas = [...host.querySelectorAll(".tablero-publicacion-practicas > li")];

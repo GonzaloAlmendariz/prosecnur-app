@@ -57,6 +57,17 @@ describe("Top Two Box", () => {
     expect(topTwoBox(r.celdas)).toBeNull();
   });
 
+  it('una escala que va de lo positivo a lo negativo suma las dos primeras ("Muy satisfecho" = 1)', () => {
+    const r = resultadoDePrueba("frecuencia", 100, [["1", "Muy satisfecho", 0.3, 30, "publicable"], ["2", "Satisfecho", 0.4, 40, "publicable"], ["3", "Ni satisfecho ni insatisfecho", 0.2, 20, "publicable"], ["4", "Insatisfecho", 0.07, 7, "publicable"], ["5", "Muy insatisfecho", 0.03, 3, "publicable"]]);
+    expect(topTwoBox(r.celdas)).toBeCloseTo(0.7, 6);
+  });
+
+  it("Sin información con código 8 no ocupa un punto de la escala", () => {
+    const filas: [string, string, number | null, number | null, "publicable"][] = [1, 2, 3, 4, 5, 6, 7].map((k) => [String(k), k === 1 ? "Totalmente en desacuerdo" : k === 7 ? "Totalmente de acuerdo" : `Nivel ${k}`, 0.1, 10, "publicable"]);
+    const r = resultadoDePrueba("frecuencia", 100, [...filas, ["8", "SIN INF", 0.3, 30, "publicable"]]);
+    expect(topTwoBox(r.celdas)).toBeCloseTo(0.2, 6);
+  });
+
   it("va encendido en una escala de acuerdo y apagado en una de frecuencia", () => {
     expect(topTwoBoxDePartida(ACUERDO.map(([, etiqueta]) => ({ etiqueta })))).toBe(true);
     expect(topTwoBoxDePartida(FRECUENCIA)).toBe(false);

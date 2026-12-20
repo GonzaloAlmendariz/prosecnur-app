@@ -2,9 +2,10 @@
  * Buenas prácticas de un tablero (checklist `docs/qa/checklist-dashboard-buenas-practicas-2026-12-17.md`): lo que un
  * tablero bien armado cumple y la app puede comprobar con el documento, sin pedir cifras al motor.
  *
- * Cada regla sale de una práctica de tableros de datos con fuente: la guía de ArcGIS Dashboards ("Author effective
- * dashboards": lo más importante arriba a la izquierda, pocos elementos por pantalla), WCAG 2.2 (1.4.11, contraste de
- * 3 a 1 de un objeto gráfico con su fondo) y la transparencia de una encuesta (fuente, fechas y muestra a la vista).
+ * Solo avisan defectos (decisión R8 del 19-12): una página que el lector verá vacía, un valor que solo se lee al pasar
+ * el puntero, decimales distintos en la misma página, dos títulos iguales y un hueco en la rejilla, más el contraste de
+ * los colores libres (WCAG 2.2, 1.4.11). Cómo se arma el tablero (con qué abre la primera página, cuántos gráficos por
+ * página, si lleva ficha técnica, cuántos filtros ofrece) lo decide el analista: la herramienta no lo dicta.
  *
  * Nada de esto impide publicar: son sugerencias que la revisión antes de publicar y el lienzo muestran con la página o
  * el bloque al que se refieren. Lo que ya decide otra regla no se repite aquí: los bloques sin terminar
@@ -23,7 +24,7 @@ import type { Bloque, Pagina, Tablero, TipoBloque } from "./tipos";
 
 export type NivelDePractica = "aviso" | "consejo";
 
-export const REGLAS_DE_PRACTICA = ["pagina_vacia", "densidad", "apertura", "sin_valores", "decimales", "titulo_repetido", "hueco", "sin_ficha", "filtros"] as const;
+export const REGLAS_DE_PRACTICA = ["pagina_vacia", "sin_valores", "decimales", "titulo_repetido", "hueco"] as const;
 export type ReglaDePractica = (typeof REGLAS_DE_PRACTICA)[number];
 
 export type Practica = {
@@ -42,19 +43,11 @@ export type ContextoDePracticas = {
   titulo: (bloque: Bloque, pagina: Pagina) => string;
 };
 
-/** Desde cuántos gráficos una página pasa a ser densa: más de 9 ya no se abarcan en una pantalla. */
-export const GRAFICOS_POR_PAGINA = 9;
-/** Desde cuántos gráficos una página se juzga por cómo abre. */
-export const GRAFICOS_PARA_APERTURA = 3;
-/** Filtros del lector a partir de los cuales el panel de filtros se vuelve una lista larga. */
-export const FILTROS_DEL_LECTOR = 6;
 /** Contraste mínimo de un objeto gráfico con su fondo (WCAG 2.2, 1.4.11). */
 export const CONTRASTE_GRAFICO = 3;
 
 /** Bloques que no son gráficos ni cifras: textos, imagen y controles. */
 const SIN_DATOS: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["texto", "imagen", "corte", "comparar", "ficha_tecnica"]);
-/** Los que abren bien una página: una cifra arriba resume antes de los gráficos. */
-const DE_APERTURA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["cifra", "fila_cifras", "hallazgo"]);
 /** Tipos con barras cuyo valor solo se lee en su etiqueta (los mismos de `editor/inspector/Formato.tsx`, `CON_BARRAS`). */
 const CON_ETIQUETAS: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["barras", "multiple", "ranking"]);
 /** Tipos con decimales que se ven (`CON_DECIMALES` del inspector). */
@@ -66,33 +59,6 @@ const normal = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 
 function paginaVacia(p: Pagina): Practica[] {
   return p.bloques.length ? [] : [{ regla: "pagina_vacia", nivel: "aviso", texto: `La página "${p.nombre}" no tiene bloques: el lector la verá vacía.`, paginaId: p.id, bloqueId: null }];
-}
-
-function densidad(p: Pagina): Practica[] {
-  const n = p.bloques.filter(esGrafico).length;
-  if (n <= GRAFICOS_POR_PAGINA) return [];
-  return [{
-    regla: "densidad",
-    nivel: "consejo",
-    texto: `La página "${p.nombre}" tiene ${n} gráficos: con más de ${GRAFICOS_POR_PAGINA} no se abarcan en una pantalla. Conviene repartirlos en dos páginas.`,
-    paginaId: p.id,
-    bloqueId: null,
-  }];
-}
-
-/** La primera página con gráficos abre con una cifra: lo que el lector ve primero es lo que más pesa. */
-function apertura(t: Tablero): Practica[] {
-  const p = t.paginas[0];
-  if (!p || p.bloques.filter(esGrafico).length < GRAFICOS_PARA_APERTURA) return [];
-  const primero = ordenDeLectura(p.bloques).find((b) => !SIN_DATOS.has(b.tipo));
-  if (!primero || DE_APERTURA.has(primero.tipo)) return [];
-  return [{
-    regla: "apertura",
-    nivel: "consejo",
-    texto: `La primera página no abre con cifras: una cifra destacada o una fila de cifras arriba resume el estudio antes de los gráficos.`,
-    paginaId: p.id,
-    bloqueId: primero.id,
-  }];
 }
 
 function sinValores(p: Pagina, ctx: ContextoDePracticas): Practica[] {
@@ -163,41 +129,14 @@ function huecos(p: Pagina, ctx: ContextoDePracticas): Practica[] {
   });
 }
 
-function sinFicha(t: Tablero): Practica[] {
-  const bloques = t.paginas.flatMap((p) => p.bloques);
-  if (!bloques.some(esGrafico) || bloques.some((b) => b.tipo === "ficha_tecnica")) return [];
-  return [{
-    regla: "sin_ficha",
-    nivel: "consejo",
-    texto: "El tablero no tiene ficha técnica: el lector no ve la fuente, las fechas de campo ni la muestra de las cifras.",
-    paginaId: null,
-    bloqueId: null,
-  }];
-}
-
-function filtros(t: Tablero): Practica[] {
-  const n = t.cortes.variables.length;
-  if (n <= FILTROS_DEL_LECTOR) return [];
-  return [{
-    regla: "filtros",
-    nivel: "consejo",
-    texto: `El lector tiene ${n} filtros: con más de ${FILTROS_DEL_LECTOR} la lista se vuelve larga y cuesta ver cuáles están puestos. Conviene dejar los que cambian la lectura del estudio.`,
-    paginaId: null,
-    bloqueId: null,
-  }];
-}
-
 /**
- * Las sugerencias de un tablero, en el orden en que se leen: primero las del tablero entero y después las de cada
- * página, en el orden de las páginas. Dentro de una página, los avisos antes que los consejos.
+ * Las sugerencias de un tablero, página por página, en el orden de las páginas. Dentro de una página, los avisos antes que los consejos.
  */
 export function revisarBuenasPracticas(tablero: Tablero, ctx: ContextoDePracticas): Practica[] {
-  const delTablero = [...sinFicha(tablero), ...filtros(tablero), ...apertura(tablero)];
-  const porPagina = tablero.paginas.flatMap((p) => {
-    const todas = [...paginaVacia(p), ...sinValores(p, ctx), ...densidad(p), ...decimales(p), ...titulosRepetidos(p, ctx), ...huecos(p, ctx)];
+  return tablero.paginas.flatMap((p) => {
+    const todas = [...paginaVacia(p), ...sinValores(p, ctx), ...decimales(p), ...titulosRepetidos(p, ctx), ...huecos(p, ctx)];
     return [...todas.filter((x) => x.nivel === "aviso"), ...todas.filter((x) => x.nivel === "consejo")];
   });
-  return [...delTablero, ...porPagina];
 }
 
 /** "3 sugerencias", "1 sugerencia". */

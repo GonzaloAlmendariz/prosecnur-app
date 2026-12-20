@@ -46,7 +46,7 @@ export function BotonPracticas({ tablero, pagina, titulo, onPagina }: { tablero:
   };
   return (
     <PulsoButton
-      variant="ghost"
+      variant="secondary"
       size="sm"
       className="tablero-practicas"
       aria-label={`${textoDeSugerencias(practicas.length)} de buenas prácticas: ${siguiente ? "ir a la siguiente" : "verlas en Publicación"}`}

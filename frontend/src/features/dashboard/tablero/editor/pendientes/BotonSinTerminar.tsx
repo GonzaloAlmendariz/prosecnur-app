@@ -35,7 +35,7 @@ export function BotonSinTerminar({ tablero, pagina, onPagina }: { tablero: Table
   };
   return (
     <PulsoButton
-      variant="ghost"
+      variant="secondary"
       size="sm"
       className="tablero-sin-terminar"
       aria-label={`${formatoConteoDe(pendientes.length, "bloque")} sin terminar: ir al siguiente`}

@@ -31,9 +31,10 @@ const PAGINAS = [
 const props = { paginas: PAGINAS, activa: "p1", alElegir: () => undefined, idDePestana: (id: string) => `t-${id}`, idDelPanel: "panel" };
 
 describe("fila de las pestañas", () => {
-  it("sin extremo, solo la lista de pestañas", () => {
+  it("sin extremo, la franja de navegación lleva solo la lista de pestañas", () => {
     act(() => root.render(<PestanasDelTablero {...props} />));
-    expect(host.querySelector(".tb-env-nav")).toBeNull();
+    expect(host.querySelector(".tb-env-nav")?.children).toHaveLength(1);
+    expect(host.querySelector(".tb-env-nav-extremo")).toBeNull();
     expect(host.querySelectorAll("[role=tab]")).toHaveLength(2);
   });
 

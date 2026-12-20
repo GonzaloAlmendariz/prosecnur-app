@@ -213,7 +213,6 @@
 
 .pulso-button.tablero-completar-volver {
   align-self: flex-start;
-  margin-inline-start: calc(-1 * var(--pulso-space-2));
 }
 
 .tablero-completar-tit {

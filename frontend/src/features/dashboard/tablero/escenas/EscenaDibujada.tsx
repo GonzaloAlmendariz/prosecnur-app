@@ -476,8 +476,11 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const fichas = foco ? [] : fichasDelEstado(e, rotuloDeFiltro, rotuloDeVariable);
   const pagina = e.encuadre.pagina ? tablero.paginas.find((p) => p.id === e.encuadre.pagina) : undefined;
   const titular = titularDeLaEscena;
+  // El antetítulo escrito manda (R6); sin él, la ceja dice la página o el tablero, salvo que el título ya empiece así.
+  const antetitulo = e.antetitulo.trim();
+  const subtitulo = e.subtitulo.trim();
   const cejaCruda = pagina?.nombre.trim() || tablero.identidad.titulo.trim();
-  const ceja = cejaCruda && !titular.toLocaleLowerCase("es").startsWith(cejaCruda.toLocaleLowerCase("es")) ? cejaCruda : "";
+  const ceja = antetitulo || (cejaCruda && !titular.toLocaleLowerCase("es").startsWith(cejaCruda.toLocaleLowerCase("es")) ? cejaCruda : "");
   const logo = tablero.identidad.logos[0];
   const srcLogo = logo ? imagenes?.[logo.id] : undefined;
   const patron = recorrido.patron;
@@ -568,6 +571,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
           </span>
         ) : null}
         {titular ? <h2 className="tb-esc-titular">{titular}</h2> : null}
+        {subtitulo ? <p className="tb-esc-subtitulo">{subtitulo}</p> : null}
       </header>
       )}
       {ausente ? (

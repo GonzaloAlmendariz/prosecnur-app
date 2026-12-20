@@ -1,6 +1,6 @@
 /**
  * Los recorridos del tablero como pestañas (`pestana=<id>`, ADR 0151 §9), con cuántas
- * escenas tiene cada uno, el resumen del abierto al final de la fila (escenas y duración en automática), el botón de recorrido nuevo (abre los recorridos listos) y el
+ * escenas tiene cada uno, el resumen del abierto al final de la fila (escenas y duración en automática), el botón de recorrido nuevo (abre el creador) y el
  * menú del recorrido: renombrar, duplicar y borrar (prototipo aprobado, captura
  * `22-v16-rec-editor`). Mismo patrón y mismas clases que las páginas de Diseño
  * (`editor/PestanasDePagina.tsx`): doble clic renombra en sitio; clic derecho, la tecla

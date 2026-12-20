@@ -9,7 +9,6 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { ChevronsDownUp, ChevronsUpDown, TriangleAlert } from "../../../../vendor/lucide-react";
 import { GRUPOS_DEL_PANEL, useRecorridosStore } from "../estado/useRecorridosStore";
 import { rotulosDelBloque } from "../modelo/bases";
-import { nombreDeEscena } from "../modelo/operacionesDeEscenas";
 import { avisosDelPaso, textoDelAviso } from "../modelo/revisionDeRecorridos";
 import { useArmado } from "./armado";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
@@ -20,6 +19,7 @@ import { GrupoEstado } from "./GrupoEstado";
 import { GrupoMovimiento, GrupoNota } from "./GrupoMovimiento";
 import { GrupoTexto } from "./GrupoTexto";
 import { useRevisionDelGuion } from "./revisionDelGuion";
+import { loQueMuestra } from "./resumenDelRecorrido";
 import { SugerenciasDelGuion } from "./SugerenciasDelGuion";
 import { tituloCortoDelBloque } from "./laminasDePartida";
 
@@ -50,7 +50,7 @@ export function PanelDeEscena() {
       <header className="tablero-arm-panel-cab">
         <span className="tablero-arm-panel-nombre">
           <small>{`Escena ${a.indice + 1}`}</small>
-          <strong>{nombreDeEscena(a.escena)}</strong>
+          <strong>{loQueMuestra(a.escena)}</strong>
         </span>
         <PulsoButton variant="icon" size="sm" aria-label={algunoAbierto ? "Plegar los grupos" : "Desplegar los grupos"} ayuda={algunoAbierto ? "Plegar los grupos" : "Desplegar los grupos"} onClick={plegar}>
           <Plegar size={15} aria-hidden="true" />

@@ -10,7 +10,7 @@ export function BotonAcomodar({ pagina }: { pagina: Pagina }) {
   const abierta = useAcomodo((s) => s.previa !== null);
   return (
     <PulsoButton
-      variant="ghost"
+      variant="secondary"
       size="sm"
       className="tablero-acomodar"
       aria-label="Acomodar"

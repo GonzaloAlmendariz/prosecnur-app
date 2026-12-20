@@ -36,11 +36,14 @@ describe("resumen del recorrido", () => {
     expect(resumenDelRecorrido([])).toBe("0 escenas");
   });
 
-  it("el detalle de una escena dice su composición, sus segundos solo si los declara y si lleva nota", () => {
+  it("el detalle de una escena dice lo que muestra, sus segundos solo si los declara y si lleva nota", () => {
     const base = { clase: "portada", composicion: null, movimiento: { llegada: null, por_partes: null, segundos: null }, nota: "" } as const;
     expect(detalleDeEscena(base)).toBe("Portada");
     expect(detalleDeEscena({ ...base, movimiento: { ...base.movimiento, segundos: 12 } })).toBe("Portada, 12 s");
-    expect(detalleDeEscena({ ...base, clase: null, composicion: "dos-lado", nota: " Decir la base. " })).toBe("Lado a lado, con nota");
+    expect(detalleDeEscena({ ...base, clase: null, composicion: "dos-lado", nota: " Decir la base. " })).toBe("Dos lado a lado, con nota");
+    // Un gráfico se llama igual con texto al lado o sin él: el guion no dice un reparto que no se aplicó (H7).
+    expect(detalleDeEscena({ ...base, clase: null, composicion: "uno-texto" })).toBe("1 gráfico");
+    expect(detalleDeEscena({ ...base, clase: null, composicion: "uno-ancho" })).toBe("1 gráfico");
   });
 
   it("las flechas del guion no pasan de la primera ni de la última escena", () => {

@@ -203,7 +203,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
             <Alert
               kind="warn"
               acciones={onVerBloque && sinTerminar[0] ? (
-                <PulsoButton variant="link" size="sm" nav onClick={() => onVerBloque(sinTerminar[0].paginaId, sinTerminar[0].id)}>
+                <PulsoButton variant="secondary" size="sm" nav onClick={() => onVerBloque(sinTerminar[0].paginaId, sinTerminar[0].id)}>
                   {sinTerminar.length === 1 ? "Verlo en el Dashboard" : "Ver el primero en el Dashboard"}
                 </PulsoButton>
               ) : undefined}

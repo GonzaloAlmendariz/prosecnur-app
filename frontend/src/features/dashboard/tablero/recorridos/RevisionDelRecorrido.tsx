@@ -53,7 +53,7 @@ export function RevisionDelRecorrido({ avisos, alElegir }: { avisos: readonly Av
                   {(b.escena && b.escena !== a.paso.id) || x.arreglo ? (
                     <span className="tablero-rec-revision-acciones">
                       {b.escena && b.escena !== a.paso.id ? (
-                        <PulsoButton variant="ghost" size="sm" onClick={() => b.escena && alElegir(b.escena)}>
+                        <PulsoButton variant="secondary" size="sm" onClick={() => b.escena && alElegir(b.escena)}>
                           Ver la escena
                         </PulsoButton>
                       ) : null}

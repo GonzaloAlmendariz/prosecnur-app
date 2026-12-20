@@ -20,5 +20,5 @@ export function VerEnFrecuencias({ variable }: { variable: string }) {
 
 /** El salto común entre módulos del kit: ícono de Procesamiento en su color y "Abrir <vista> en <módulo>". */
 function EnlaceAFrecuencias({ variable }: { variable: string }) {
-  return <AbrirEnModulo modulo="procesamiento" vista="Frecuencias" ruta={direccionDeFrecuencias(variable)} variant="link" className="tablero-insp-frecuencias" />;
+  return <AbrirEnModulo modulo="procesamiento" vista="Frecuencias" ruta={direccionDeFrecuencias(variable)} variant="secondary" className="tablero-insp-frecuencias" />;
 }
