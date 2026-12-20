@@ -616,10 +616,13 @@ input.tablero-datos-rotulo.is-sugerido {
   background: var(--pulso-surface-2);
 }
 
+/* Las áreas de contexto siguen más allá del recuadro: el borde se desvanece en vez de cortarlas en seco. */
 .tablero-territorio-vista > svg {
   display: block;
   width: 100%;
   max-height: 420px;
+  -webkit-mask-image: radial-gradient(closest-side, black 78%, transparent);
+  mask-image: radial-gradient(closest-side, black 78%, transparent);
 }
 
 .tablero-territorio-vista > figcaption {
