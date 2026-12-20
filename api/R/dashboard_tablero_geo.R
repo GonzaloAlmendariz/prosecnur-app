@@ -163,6 +163,8 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
 #'   [{codigo, etiqueta, ubigeo, motivo}], avisos, sugeridas)`.
 #' @keywords internal
 .tablero_geo_emparejar <- function(fuente, territorio, sugerir = FALSE) {
+  # Sin territorio propio, la pregunta de lugar del estudio (dashboard_tablero_geo_estudio.R).
+  territorio <- .tablero_territorio_efectivo(fuente, territorio)
   if (is.null(territorio)) {
     .tablero_geo_error(409, "El tablero no declara su variable territorial: el mapa necesita la variable, su nivel y el ubigeo de cada categoría (Datos, Territorio).",
                        motivo = "sin_territorio")
@@ -467,7 +469,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
 #' declara territorio o ningún bloque es un mapa.
 #' @keywords internal
 .tablero_geo_recurso <- function(fuente, documento) {
-  if (is.null(documento$territorio)) return(NULL)
+  if (is.null(.tablero_territorio_efectivo(fuente, documento$territorio))) return(NULL)
   hay_mapa <- any(vapply(unlist(lapply(documento$paginas, `[[`, "bloques"), recursive = FALSE), .tablero_geo_es_mapa, logical(1)))
   if (!hay_mapa) return(NULL)
   .tablero_geo_mapa(fuente, documento$territorio, sugerir = FALSE)

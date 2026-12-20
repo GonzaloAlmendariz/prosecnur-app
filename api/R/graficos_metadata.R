@@ -1985,19 +1985,18 @@
     ), .args_graf_comunes())
   ),
 
-  # CCSS Perfil 2026: dónde están los encuestados, por distrito de Lima y Callao o por departamento del Perú.
+  # Dónde están los encuestados (decisión de Gonzalo, 2026-12-19): la pregunta de lugar del estudio, por el nivel y el
+  # recorte que se elijan, casada por ubigeo con la cartografía del Dashboard (graficos_mapa_lugar.R).
   p_mapa_distribucion = list(
-    titulo_humano = "Mapa de distribución de encuestados",
-    descripcion   = "Pinta cuántos encuestados hay en cada distrito de Lima y Callao o en cada departamento del Perú y los lista con su número y porcentaje.",
+    titulo_humano = "Mapa de encuestados por área",
+    descripcion   = "Pinta cuántos encuestados hay en cada departamento, provincia o distrito y los lista con su número y porcentaje. Usa una pregunta marcada como lugar, con el código del INEI de cada opción.",
     icono_ui      = "Map",
     categoria     = "territory",
     blueprint     = "territory-map",
     args = c(list(
-      list(name = "var", label = "Área del encuestado", tipo_input = "variable", grupo = "datos",
-           descripcion = "Pregunta con el distrito o el departamento: códigos UBIGEO o nombres."),
-      list(name = "area", label = "Mapa", tipo_input = "choice", grupo = "datos", default = "lima_callao",
-           choices = list(list(value = "lima_callao", label = "Distritos de Lima y Callao"),
-                           list(value = "peru", label = "Departamentos del Perú"))),
+      list(name = "var", label = "Lugar", tipo_input = "variable", grupo = "datos",
+           descripcion = "Pregunta de lugar del estudio (se marca en Formularios o en Procesamiento, Analítica, Lugares del estudio)."),
+      .arg_mapa_nivel(), .arg_mapa_recorte(),
       list(name = "medida", label = "Qué se pinta", tipo_input = "choice", grupo = "datos", default = "conteo",
            choices = list(list(value = "conteo", label = "Número de encuestados"),
                           list(value = "tasa", label = "Encuestados por 10 000 habitantes (sólo Lima y Callao)"))),
@@ -2008,7 +2007,7 @@
       list(name = "juntar", label = "Juntar con", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Otras preguntas de área de la misma base cuyos conteos se suman (ej. el distrito del Callao con el de Lima)."),
       list(name = "unidad", label = "Se cuentan", tipo_input = "choice", grupo = "datos", default = "estudiantes",
-           choices = list(list(value = "estudiantes", label = "Estudiantes"), list(value = "personas", label = "Personas (ej. madres y padres)")),
+           choices = list(list(value = "estudiantes", label = "Encuestados"), list(value = "personas", label = "Personas (ej. madres y padres)")),
            descripcion = "Personas: leyenda «Personas por…» y clases 1–5, 6–10, 11–20, 21–50 y 51 o más."),
       list(name = "excluir_opciones", label = "Excluir del total", tipo_input = "codigos_list", grupo = "filtro"),
       list(name = "otra_respuesta", label = "Áreas de otra respuesta", tipo_input = "codigos_list", grupo = "filtro",
@@ -2016,37 +2015,41 @@
       list(name = "otra_respuesta_rotulo", label = "Rótulo en la leyenda", tipo_input = "string", grupo = "textos",
            descripcion = "Vacío: «Lima y Callao»."),
       list(name = "cortes", label = "Dónde empieza cada clase", tipo_input = "codigos_list", grupo = "estilo",
-           descripcion = "Desde la segunda clase, en la unidad de la medida. Vacío usa 3, 6, 11 y 21 encuestados (Perú: 3, 6 y 11), 6, 11, 21 y 51 personas o 0.5, 1, 2 y 3 por 10 000."),
+           descripcion = "Desde la segunda clase, en la unidad de la medida. Vacío: las clases salen de los datos del mapa."),
       list(name = "puntos", label = "Puntos de referencia", tipo_input = "textarea", grupo = "textos",
            descripcion = "Uno por línea: Etiqueta | latitud, longitud o enlace de Google Maps | color opcional. Ej.: PUCP | -12.0693, -77.0794"),
       list(name = "ancho_mapa", label = "Ancho del mapa", tipo_input = "number", grupo = "estilo", min = 0.25, max = 0.8, step = 0.05,
            descripcion = "Fracción de la tarjeta que toma el mapa (0.25 a 0.8); el resto es de la lista. Vacío: automático, el mapa toma el ancho que su alto pide."),
       list(name = "agrupar_lista", label = "Agrupar en la lista", tipo_input = "textarea", grupo = "datos",
            descripcion = "Una fila de la lista que suma todos los distritos de una pregunta del mapa, con su rótulo. Una línea por fila: Rótulo | preguntas. Ej.: Callao | A6_2. El mapa no cambia."),
-      list(name = "zonas", label = "Zonas", tipo_input = "textarea", grupo = "datos",
-           descripcion = "Pinta cada distrito con el color de su zona y la lista muestra una fila por zona. Una línea por zona: Rótulo | distritos. Ej.: Lima Sur | Chorrillos, Lurín.")
+      list(name = "por_zonas", label = "Por zonas", tipo_input = "bool", grupo = "datos", default = FALSE,
+           descripcion = "Pinta cada área con el color de su zona y la lista muestra una fila por zona. Las zonas son las de la lista del formulario."),
+      list(name = "zonas", label = "Zonas escritas a mano", tipo_input = "textarea", grupo = "datos",
+           descripcion = "Solo si la lista del formulario no trae zonas. Una línea por zona: Rótulo | áreas. Ej.: Lima Sur | Chorrillos, Lurín.")
     ), .args_graf_comunes())
   ),
 
-  # ADR 0093: lámina 104 del recetario, un indicador por distrito en el mapa de Lima.
+  # ADR 0093 (lámina 104 del recetario), con la pregunta de lugar del estudio por nivel y recorte (decisión de Gonzalo,
+  # 2026-12-19; graficos_mapa_resultado_lugar.R).
   p_mapa_resultado_distrital = list(
-    titulo_humano = "Mapa de resultado por distrito",
-    descripcion   = "Pinta cada distrito de Lima y Callao según un porcentaje en clases y lista los distritos de mayor a menor. Necesita una pregunta con el distrito del encuestado.",
+    titulo_humano = "Mapa de un resultado por área",
+    descripcion   = "Pinta cada departamento, provincia o distrito según un porcentaje en clases y lista las áreas de mayor a menor. Usa la pregunta de lugar del estudio.",
     icono_ui      = "Map",
     categoria     = "territory",
     blueprint     = "territory-map",
     args = c(list(
-      list(name = "var", label = "Indicador", tipo_input = "variable", grupo = "datos",
-           descripcion = "Pregunta de una sola respuesta sobre la que se calcula el porcentaje de cada distrito."),
-      list(name = "cruces", label = "Distrito", tipo_input = "variable", grupo = "datos",
-           descripcion = "Pregunta con el distrito del encuestado: códigos UBIGEO o nombres de distrito."),
+      list(name = "var", label = "Pregunta del resultado", tipo_input = "variable", grupo = "datos",
+           descripcion = "Pregunta de una sola respuesta sobre la que se calcula el porcentaje de cada área."),
+      list(name = "cruces", label = "Lugar", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Vacío: la pregunta de lugar del estudio. Elegir solo si el estudio marca más de una."),
+      .arg_mapa_nivel(), .arg_mapa_recorte(),
       list(name = "corte", label = "Respuestas que suman", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Las respuestas que forman el porcentaje (ej. Satisfecho y Muy satisfecho)."),
       list(name = "excluir_opciones", label = "Excluir del denominador", tipo_input = "codigos_list", grupo = "filtro"),
-      list(name = "min_n", label = "Casos mínimos por distrito", tipo_input = "number", grupo = "filtro", default = 30, min = 1, step = 1,
-           descripcion = "Con menos casos válidos el distrito no lleva porcentaje: va aparte en el mapa y en la leyenda («Con menos de 30 casos») y se nombra al pie."),
-      list(name = "cortes", label = "Cortes de las clases (%)", tipo_input = "codigos_list", grupo = "estilo",
-           descripcion = "Tres cortes dan cuatro clases. Por defecto 55, 65 y 75."),
+      list(name = "min_n", label = "Casos mínimos por área", tipo_input = "number", grupo = "filtro", default = 30, min = 1, step = 1,
+           descripcion = "Con menos casos válidos el área no lleva porcentaje: va aparte en el mapa y en la leyenda (\"Con menos de 30 casos\") y se nombra al pie."),
+      list(name = "cortes", label = "Límites de las clases (%)", tipo_input = "codigos_list", grupo = "estilo",
+           descripcion = "Tres límites dan cuatro clases. Vacío: las clases salen de los datos del mapa."),
       list(name = "rotulo", label = "Rótulo del indicador", tipo_input = "string", grupo = "textos",
            descripcion = "Vacío lo arma con las etiquetas de los códigos objetivo.")
     ), .args_graf_comunes())

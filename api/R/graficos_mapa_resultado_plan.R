@@ -19,26 +19,33 @@
 #' @param corte Códigos de `var` que cuentan para el indicador.
 #' @param cortes Límites de las clases en puntos porcentuales (tres cortes, cuatro clases).
 #' @param min_n Casos válidos mínimos para que un distrito lleve su porcentaje (30 por defecto); con menos va aparte, como
-#'   «Con menos de 30 casos», distinto de «Sin encuestas», y se nombra al pie con su n.
+#'   «Con menos de 30 casos», distinto de «Sin encuestados», y se nombra al pie con su n.
 #' @param excluir_opciones Códigos o etiquetas que salen del denominador.
 #' @param rotulo Rótulo del indicador sobre el ranking; vacío lo arma con las etiquetas del corte.
 #' @export
-p_mapa_resultado_distrital <- function(var, cruces, corte, titulo = NULL, filtros = list(), excluir_opciones = NULL,
-                                       cortes = c(55, 65, 75), min_n = 30, rotulo = NULL, overrides = list(), base = list()) {
+p_mapa_resultado_distrital <- function(var, cruces = NULL, corte, titulo = NULL, filtros = list(), excluir_opciones = NULL,
+                                       cortes = NULL, min_n = 30, rotulo = NULL, overrides = list(), base = list(),
+                                       nivel = NULL, recorte = NULL) {
   var <- .puntos_comparativos_ref(var, "var")
-  cruces <- .puntos_comparativos_ref(cruces, "cruces")
-  .puntos_comparativos_validar_refs(var, cruces)
+  # Sin `cruces`, el lugar es la pregunta de lugar del estudio (territorio_estudio.R), si hay una sola.
+  sin_lugar <- !length(cruces) || all(is.na(unlist(cruces))) || !any(nzchar(trimws(as.character(unlist(cruces)))))
+  cruces <- if (sin_lugar) NULL else .puntos_comparativos_ref(cruces, "cruces")
+  if (!is.null(cruces)) .puntos_comparativos_validar_refs(var, cruces)
   corte <- .puntos_comparativos_codigos(corte, "corte")
-  cortes <- sort(suppressWarnings(as.numeric(cortes)))
-  if (length(cortes) < 1L || any(!is.finite(cortes)) || any(cortes <= 0 | cortes >= 100)) {
+  # Sin cortes escritos, las clases salen de los datos (graficos_mapa_lugar.R); un plan sin lugar marcado conserva 55, 65 y 75.
+  cortes <- if (length(cortes)) sort(suppressWarnings(as.numeric(unlist(cortes)))) else NULL
+  if (length(cortes) && (any(!is.finite(cortes)) || any(cortes <= 0 | cortes >= 100))) {
     .plan_spec_abort("p_mapa_resultado_distrital(): `cortes` deben ser porcentajes entre 0 y 100.")
   }
+  nivel <- .mapa_nivel_arg(nivel, "p_mapa_resultado_distrital")
+  recorte <- .mapa_recorte_arg(recorte, "p_mapa_resultado_distrital")
   min_n <- suppressWarnings(as.integer(min_n %||% 30L)); if (is.na(min_n) || min_n < 1L) min_n <- 1L
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   el <- list(.element_type = "mapa_resultado_distrital", var = var, cruces = cruces, corte = corte,
              title_slide = .ppt_norm_text1(titulo, blank = NULL), filtros = .ppt_norm_filters(filtros),
              excluir_opciones = if (is.null(excluir_opciones)) NULL else .puntos_comparativos_codigos(excluir_opciones, "excluir_opciones"),
-             cortes = cortes, min_n = min_n, rotulo = .ppt_norm_text1(rotulo, blank = NULL), overrides = overrides, base = base)
+             cortes = cortes, min_n = min_n, rotulo = .ppt_norm_text1(rotulo, blank = NULL), overrides = overrides, base = base,
+             nivel = nivel, recorte = recorte)
   class(el) <- c("ppt_element", "list")
   el
 }
@@ -70,9 +77,11 @@ p_mapa_resultado_distrital <- function(var, cruces, corte, titulo = NULL, filtro
   filas <- lapply(obs, function(cod) {
     en <- valida & g == cod
     data.frame(codigo = cod, etiqueta = grupos$etiquetas[match(cod, grupos$codigos)],
-               porcentaje = 100 * sum(pesos[en & v %in% corte]) / sum(pesos[en]), n = sum(en), stringsAsFactors = FALSE)
+               porcentaje = 100 * sum(pesos[en & v %in% corte]) / sum(pesos[en]), n = sum(en),
+               num = sum(pesos[en & v %in% corte]), den = sum(pesos[en]), stringsAsFactors = FALSE)
   })
-  out <- if (length(filas)) do.call(rbind, filas) else data.frame(codigo = character(0), etiqueta = character(0), porcentaje = numeric(0), n = integer(0))
+  out <- if (length(filas)) do.call(rbind, filas) else data.frame(codigo = character(0), etiqueta = character(0), porcentaje = numeric(0), n = integer(0),
+                                                                  num = numeric(0), den = numeric(0))
   attr(out, "indicador") <- indicador$etiquetas[match(corte, indicador$codigos)]
   # Ronda 2, ítem 4: el pie dice que el porcentaje está ponderado y el n no, cuando hay pesos que no son todos 1.
   attr(out, "ponderado") <- isTRUE(pw$ponderado) && any(is.finite(pesos) & abs(pesos - 1) > 1e-9)
@@ -135,7 +144,7 @@ p_mapa_resultado_distrital <- function(var, cruces, corte, titulo = NULL, filtro
   bb <- c(xmin = min(lima$x), xmax = max(lima$x), ymin = min(lima$y), ymax = max(lima$y))
   list(version = "mapa/1", tipo = "mapa", forma = "resultado",
        capas = list(list(datos = lima, borde = "#FFFFFF", grosor = 0.3)), caja = bb,
-       leyenda = list(titulo = "Por distrito", rotulos = c(rot, if (nrow(pocos)) rot_pocos, "Sin encuestas"),
+       leyenda = list(titulo = "Por distrito", rotulos = c(rot, if (nrow(pocos)) rot_pocos, "Sin encuestados"),
                       colores = c(pal, if (nrow(pocos)) col_pocos, .std_color("mapa_fuera"))),
        clases = list(colores = pal, rotulos = rot), min_n = min_n, ponderado = isTRUE(ponderado),
        pocos = data.frame(distrito = if (nrow(pocos)) ifelse(is.na(match(pocos$ubigeo, lim$ubigeo)), pocos$etiqueta,
@@ -174,16 +183,28 @@ graficar_mapa_resultado_distrital <- function(espec) {
   data_sources <- dynGet("data_sources", ifnotfound = NULL)
   instrument_sources <- dynGet("instrument_sources", ifnotfound = NULL)
   if (!length(data_sources) || !length(instrument_sources)) stop("mapa_resultado_distrital: el render no expone las fuentes del estudio.", call. = FALSE)
+  # El lugar: el elegido o, sin elegir, la pregunta de lugar del estudio (graficos_mapa_resultado_lugar.R).
+  el <- .mapa_resultado_elegir_lugar(el, data_sources, instrument_sources)
+  if (!is.null(el$nulo)) return(.plan_canvas_render_nulo(el$nulo))
   ctx <- .puntos_comparativos_contextos(list(var = el$var, cruces = el$cruces), data_sources, instrument_sources)
   filas <- .mapa_resultado_calcular(ctx$data, ctx$instrumento, ctx$var, ctx$cruces, el$corte, el$filtros %||% list(), el$excluir_opciones)
-  filas <- .mapa_resultado_casar(filas, .mapa_resultado_lima())
-  espec <- .espec_mapa_resultado(filas, el$cortes %||% c(55, 65, 75), el$min_n %||% 30L, attr(filas, "indicador"), isTRUE(attr(filas, "ponderado")))
+  lugar <- territorio_estudio_lugar(ctx$instrumento, ctx$cruces)
+  sitio <- .mapa_sitio(list(nivel = el$nivel, recorte = el$recorte), lugar, ctx$cruces, prefijo = "mapa_resultado")
+  if (!is.null(sitio$nulo)) return(.plan_canvas_render_nulo(sitio$nulo))
+  if (isTRUE(sitio$legado)) {
+    filas <- .mapa_resultado_casar(filas, .mapa_resultado_lima())
+    espec <- .espec_mapa_resultado(filas, el$cortes %||% c(55, 65, 75), el$min_n %||% 30L, attr(filas, "indicador"), isTRUE(attr(filas, "ponderado")))
+  } else {
+    espec <- .espec_mapa_resultado_lugar(filas, sitio$carto, territorio_estudio_ubigeos(lugar), el$cortes, el$min_n %||% 30L,
+                                         attr(filas, "indicador"), isTRUE(attr(filas, "ponderado")))
+  }
   if (!is.null(espec) && !is.null(el$rotulo)) espec$panel$titulo <- el$rotulo
   # Lo que no casa con la cartografía se dice con su nombre: nunca se descarta en silencio.
-  if (length(espec$sin_casar)) message("[PULSO-AVISO] Mapa por distrito: no se ubicaron en la cartografía de Lima: ", paste(espec$sin_casar, collapse = ", "), ".")
-  if (length(espec$pocos_casos)) message("[PULSO-AVISO] Mapa por distrito: con menos de ", espec$min_n, " casos válidos van sin porcentaje, aparte: ",
+  if (length(espec$sin_casar)) message("[PULSO-AVISO] Mapa de un resultado por área: no se ubicaron en ",
+                                        if (isTRUE(sitio$legado)) "la cartografía de Lima" else "el mapa", ": ", paste(espec$sin_casar, collapse = ", "), ".")
+  if (length(espec$pocos_casos)) message("[PULSO-AVISO] Mapa de un resultado por área: con menos de ", espec$min_n, " casos válidos van sin porcentaje, aparte: ",
                                           paste(espec$pocos_casos, collapse = ", "), ".")
-  if (!is.null(espec) && !.lam_mapa_resultado_cabe(espec)) message("[PULSO-AVISO] Mapa por distrito: el ranking no cabe en la lámina ",
-                                                                   "(nombres de distrito demasiado largos); sale el mapa con su leyenda, sin las cifras.")
+  if (!is.null(espec) && !.lam_mapa_resultado_cabe(espec)) message("[PULSO-AVISO] Mapa de un resultado por área: la lista no cabe en la lámina ",
+                                                                   "(nombres demasiado largos); sale el mapa con su leyenda, sin las cifras.")
   graficar_mapa_resultado_distrital(espec)
 }
