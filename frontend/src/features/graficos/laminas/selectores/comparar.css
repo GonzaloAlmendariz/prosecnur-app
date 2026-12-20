@@ -84,6 +84,13 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+.pulso-f6-comparar-descripcion {
+  margin: var(--pulso-space-1) 0 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+}
+
 .pulso-f6-tarjeta-chips.is-en-linea {
   position: static;
 }

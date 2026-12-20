@@ -269,7 +269,7 @@ export function SelectorTipoLamina({ slide, posicion, cerrar }: Props) {
     const t = tipoDeOpcion(op);
     const c = cambios.get(op);
     return {
-      opcion: op, tipo: t, nombre: nombreDe(op), clase: preset?.clase ?? "lamina", glifo: preset?.grafico?.graficador,
+      opcion: op, tipo: t, nombre: nombreDe(op), descripcion: presetDe(op)?.descripcion ?? slidesById[t]?.descripcion ?? "", clase: preset?.clase ?? "lamina", glifo: preset?.grafico?.graficador,
       usa: usaDe(op), usaSinGrafico: sinGraficoDe(op), admite: rotuloRanuras(t), actual: esActual(op), sobrantes: c && !c.mismoTipo ? c.sobrantes.length : 0,
       miniatura: miniaturas[op],
     };
