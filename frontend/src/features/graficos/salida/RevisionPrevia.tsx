@@ -3,8 +3,7 @@
 // informe y no de una lámina. Nada de lo que lista detiene la exportación: lo dice el pie de cada tipo.
 
 import { useLocation, useNavigate } from "react-router-dom";
-import { CheckCircle2 } from "../../../vendor/lucide-react";
-import { ArrowRight } from "../../../vendor/lucide-react";
+import { ArrowRight, CheckCircle2 } from "../../../vendor/lucide-react";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -86,7 +85,8 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
             ))}
           </ol>
         ) : (
-          <p className="pulso-salida-nota">Ninguna lámina tiene pendientes: las {laminas(revision.laminasTotales)} se dibujan.</p>
+          <EstadoVacio tamano="compacto" icono={<CheckCircle2 size={18} />} titulo="Ninguna lámina tiene pendientes"
+            descripcion={revision.laminasTotales === 1 ? "La lámina se dibuja." : `Las ${laminas(revision.laminasTotales)} se dibujan.`} />
         )}
         {tipos.size > 0 && (
           <dl className="pulso-salida-leyenda">

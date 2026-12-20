@@ -2,7 +2,8 @@
 // salen y cuántas se omiten; al terminar, qué salió, qué se omitió y por qué, y lo que el motor ajustó al dibujar.
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, FileText, Presentation } from "../../../vendor/lucide-react";
+import { ArrowRight, FileText, History, Presentation } from "../../../vendor/lucide-react";
+import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -28,6 +29,8 @@ export type ExportarSalidaProps = {
   laminas: number;
   /** Láminas que no se dibujan y se omitirán (revisión previa). */
   omitiran: number;
+  /** Puntos de la revisión previa: con alguno, Exportar ofrece ir a verlos sin pasar por el menú. */
+  porRevisar?: number;
 };
 
 const laminasTxt = (n: number) => `${formatoConteo(n)} ${n === 1 ? "lámina" : "láminas"}`;
@@ -39,13 +42,18 @@ export function ExportarSalida(p: ExportarSalidaProps) {
   return (
     <div className="pulso-salida-exportar" data-qa-geometry-group="graficos/salida-exportar" data-qa-geometry-contract="intrinsic">
       <Panel title="Exportar el informe" className="pulso-salida-bloque" aria-label="Exportar el informe" data-qa-geometry-member>
-        <p className="pulso-salida-nota">
-          {p.motivo
-            ? p.motivo
-            : p.omitiran > 0
-              ? `Salen ${laminasTxt(salen)}. ${textoOmitidas(p.omitiran, "se-omite")}: está en la revisión previa.`
-              : `Salen las ${laminasTxt(p.laminas)} del informe.`}
-        </p>
+        <div className="pulso-salida-resumen">
+          <p className="pulso-salida-nota">
+            {p.motivo
+              ? p.motivo
+              : p.omitiran > 0
+                ? `Salen ${laminasTxt(salen)}. ${textoOmitidas(p.omitiran, "se-omite")}.`
+                : (p.porRevisar ?? 0) > 0
+                  ? `Salen las ${laminasTxt(p.laminas)} del informe; ${formatoConteo(p.porRevisar ?? 0)} por revisar, que salen como están.`
+                  : `Salen las ${laminasTxt(p.laminas)} del informe.`}
+          </p>
+          {!p.motivo && (p.omitiran > 0 || (p.porRevisar ?? 0) > 0) && <VerRevision />}
+        </div>
         {p.prepBlocked ? (
           <div className="pulso-salida-acciones">
             <Link className="pulso-button pulso-button--primary pulso-button--md" to="/analitica">Preparar la base en Analítica</Link>
@@ -72,6 +80,17 @@ export function ExportarSalida(p: ExportarSalidaProps) {
   );
 }
 
+/** Lleva a la revisión previa, donde está el motivo de cada lámina que se omite. */
+function VerRevision() {
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  return (
+    <PulsoButton variant="secondary" size="sm" onClick={() => navigate({ pathname, search: conNivel(search, "foco", "revision") }, { replace: true })}>
+      Ver en la revisión previa
+    </PulsoButton>
+  );
+}
+
 function UltimaExportacion() {
   const ultima = useAvisosExportacion((s) => s.ultima);
   const motor = useAvisosExportacion((s) => s.motor);
@@ -82,7 +101,8 @@ function UltimaExportacion() {
   return (
     <Panel title="Última exportación" className="pulso-salida-bloque" aria-label="Última exportación" data-qa-geometry-member>
       {!ultima ? (
-        <p className="pulso-salida-nota">Todavía no se exportó en esta sesión.</p>
+        <EstadoVacio tamano="compacto" icono={<History size={18} />} titulo="Todavía no se exportó en esta sesión"
+          descripcion="Al exportar, aquí queda qué salió y qué se omitió." />
       ) : (
         <>
           <p className="pulso-salida-nota">

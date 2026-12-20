@@ -83,12 +83,12 @@ export default function PestanaSalida(props: Props) {
         <div className={`pulso-f6-w pulso-salida-rejilla${esWord ? "" : " is-sin-previa"}`}>
           <ListaPartes etiqueta="Partes de Salida" grupos={grupos} actual={parte} onElegir={elegir} idPanel={ID_DETALLE}
             prefijoId={PREFIJO} className="pulso-f6-w-partes" />
-          <div className="pulso-f6-informe-secciones pulso-f6-w-detalle" id={ID_DETALLE} role="region" aria-labelledby={`${PREFIJO}-${parte}`}
+          <div key={parte} className="pulso-f6-informe-secciones pulso-f6-w-detalle pulso-parte-entra" id={ID_DETALLE} role="region" aria-labelledby={`${PREFIJO}-${parte}`}
             data-qa-geometry-group="graficos/salida-detalle" data-qa-geometry-contract="intrinsic">
             {parte === "revision" ? (
               <RevisionPreviaSalida revision={revision} />
             ) : parte === "exportar" ? (
-              <ExportarSalida {...props} laminas={laminas} omitiran={props.isSharedReport ? 0 : revision.omitidas} />
+              <ExportarSalida {...props} laminas={laminas} omitiran={props.isSharedReport ? 0 : revision.omitidas} porRevisar={revision.total} />
             ) : word.motivo ? (
               <p className="pulso-f6-informe-motivo" role="note">{word.motivo}</p>
             ) : (

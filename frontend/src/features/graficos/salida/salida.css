@@ -247,3 +247,17 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
 }
+
+/* Resumen de Exportar: la cifra y, si hay omitidas, el botón que lleva a su motivo, en una fila. */
+.pulso-salida-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2) var(--pulso-space-3); }
+.pulso-salida-resumen > .pulso-salida-nota { margin: 0; }
+
+/* Al cambiar de parte en Informe y Salida el detalle entra con un fundido corto (la lista de partes no se mueve). */
+.pulso-parte-entra { animation: pulso-parte-entra 160ms ease-out both; }
+@keyframes pulso-parte-entra {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso-parte-entra { animation: none; }
+}

@@ -67,7 +67,7 @@ export default function PestanaInforme() {
         <div className="pulso-informe-partes">
           <ListaPartes etiqueta="Partes del informe" grupos={grupos} actual={parte} onElegir={elegir} idPanel={ID_DETALLE} prefijoId={PREFIJO} />
         </div>
-        <div className="pulso-informe-detalle" id={ID_DETALLE} role="region" aria-labelledby={`${PREFIJO}-${parte}`}>
+        <div key={parte} className="pulso-informe-detalle pulso-parte-entra" id={ID_DETALLE} role="region" aria-labelledby={`${PREFIJO}-${parte}`}>
           {propia ? (
             <div className="pulso-f6-informe-cuerpo" data-qa-scroll-owner="informe" data-audit-ready="graficos-informe">
               <div className="pulso-f6-informe-secciones pulso-informe-secciones" data-qa-geometry-group="graficos/informe-secciones" data-qa-geometry-contract="intrinsic">
