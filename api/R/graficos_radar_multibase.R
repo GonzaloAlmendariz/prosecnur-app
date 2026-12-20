@@ -514,8 +514,10 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
 
 # Regla de criterios del radar (decision del usuario, 2026-10-22): un radar se lee bien con 5 a 8 ejes. Con menos es un
 # rombo o un triangulo y las etiquetas chocan con la figura; con mas de 8 los ejes se amontonan. Por debajo del minimo el
-# motor dibuja barras comparativas y lo dice; por encima del maximo sigue siendo radar y lo dice (limite suave). El plan
-# guardado no cambia: es una decision de dibujo.
+# motor dibuja lineas y puntos (o barras) comparativos y lo dice. Por encima del maximo, en la forma automatica, dibuja
+# barras comparativas con las mismas cifras y colores por publico y lo dice (decision G11, 2026-12-19: "con mas de 8 ejes,
+# barras"); si el analista eligio la forma "radar", sigue siendo radar con el aviso. El plan guardado no cambia: es una
+# decision de dibujo.
 .RADAR_MIN_CRITERIOS <- 5L
 .RADAR_MAX_CRITERIOS <- 8L
 
@@ -538,6 +540,10 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
     return(sprintf(paste0("el radar necesita al menos %d criterios para leerse bien; esta lámina tiene %d, ",
                           "así que se dibuja como %s."), .RADAR_MIN_CRITERIOS, n,
                   if (identical(fallback, "barras")) "barras comparativas" else "líneas y puntos comparativos"))
+  }
+  if (n > .RADAR_MAX_CRITERIOS && identical(forma, "auto")) {
+    return(sprintf(paste0("un radar con más de %d criterios no se lee bien; esta lámina tiene %d, así que se dibuja como ",
+                          "barras comparativas."), .RADAR_MAX_CRITERIOS, n))
   }
   if (n > .RADAR_MAX_CRITERIOS && forma %in% c("puntos", "barras")) {
     return(sprintf(paste0("el gráfico se lee bien con hasta %d criterios; esta lámina tiene %d y más de %d pueden ",
@@ -578,10 +584,16 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
   fuente <- "Arial"
   dec <- suppressWarnings(as.integer(decimales)[1]); if (!is.finite(dec)) dec <- 0L
   d$etiqueta <- .pulso_fmt_pct_half_up(d$valor, max(0L, min(3L, dec)), escala = 1)   # mitad hacia arriba, como la tabla
+  # G11: con más de 8 criterios (o muchos públicos) las barras son delgadas y la cifra de 11 pt se montaba con la vecina.
+  # La cifra toma el alto de su barra (zona de ~4.3 in en la lámina) entre 7 y 11 pt, y las barras ganan grosor.
+  n_barras <- nlevels(d$eje) * nlevels(d$grupo)
+  denso <- n_barras > 24L
+  ancho <- if (denso) 0.9 else 0.8
+  pt_cifra <- if (denso) max(7, min(11, 1.15 * 4.3 * 72 * ancho / n_barras)) else 11
   ggplot2::ggplot(d, ggplot2::aes(x = .data$valor, y = .data$eje, fill = .data$grupo)) +
-    ggplot2::geom_col(position = ggplot2::position_dodge2(reverse = TRUE, padding = 0.15), width = 0.8) +
-    ggplot2::geom_text(ggplot2::aes(label = .data$etiqueta), position = ggplot2::position_dodge2(width = 0.8, reverse = TRUE),
-                       hjust = -0.15, size = 11 / ggplot2::.pt, colour = navy, family = fuente) +
+    ggplot2::geom_col(position = ggplot2::position_dodge2(reverse = TRUE, padding = if (denso) 0.08 else 0.15), width = ancho) +
+    ggplot2::geom_text(ggplot2::aes(label = .data$etiqueta), position = ggplot2::position_dodge2(width = ancho, reverse = TRUE),
+                       hjust = -0.15, size = pt_cifra / ggplot2::.pt, colour = navy, family = fuente) +
     ggplot2::scale_fill_manual(values = colores, breaks = levels(d$grupo)) +
     ggplot2::scale_x_continuous(limits = c(0, 112), breaks = seq(0, 100, 20), labels = function(x) paste0(x, "%"),
                                 expand = ggplot2::expansion(mult = c(0, 0))) +
@@ -1043,7 +1055,8 @@ p_radar_publicos <- function(
   # con `el$overrides` y esa mezcla se aplicaba al final, asi que el preset
   # pisaba los decimales, las cifras y el piso del propio grafico.
   res <- .radar_mb_resolver(el, preset_args)
-  # Regla de 5 a 8 criterios: se avisa siempre que este fuera de rango; por debajo del minimo el dibujo son barras.
+  # Regla de 5 a 8 criterios: se avisa siempre que este fuera de rango; por debajo del minimo el dibujo son lineas y puntos
+  # (o barras) y, por encima del maximo en la forma automatica, barras comparativas (G11).
   n_ejes <- nlevels(datos$eje)
   fallback <- .radar_mb_fallback(el$fallback_pocos) %||% "puntos"
   forma <- .radar_mb_forma(el$forma) %||% "auto"
@@ -1053,7 +1066,7 @@ p_radar_publicos <- function(
     .plan_spec_abort("radar_publicos: la forma «radar» necesita al menos 3 criterios; esta lámina tiene ", n_ejes, ".")
   }
   dibuja <- if (forma %in% c("puntos", "barras")) forma else if (identical(forma, "radar")) "radar" else
-    if (n_ejes < .RADAR_MIN_CRITERIOS) fallback else "radar"
+    if (n_ejes < .RADAR_MIN_CRITERIOS) fallback else if (n_ejes > .RADAR_MAX_CRITERIOS) "barras" else "radar"
   g <- if (identical(dibuja, "barras")) {
     .radar_mb_barras(datos, titulo = el$title_slide, indicador = el$corte_etiqueta, decimales = res$decimales)
   } else if (identical(dibuja, "puntos")) {

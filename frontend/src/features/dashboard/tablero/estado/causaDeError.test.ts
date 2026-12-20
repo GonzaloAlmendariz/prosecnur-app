@@ -71,7 +71,7 @@ describe("causa en llano de un error del motor", () => {
     const base = (b: string) => ({ docentes_2026: "Docentes", estudiantes: "Estudiantes" })[b] ?? b;
     expect(causaEnLlano(deBase("E_TABLERO_BASE", "no_existe", { bases: ["docentes_2026"] }), rotulo, base).mensaje).toBe("La base Docentes ya no está en el estudio.");
     const cruce = causaEnLlano(deBase("E_TABLERO_BASE", "cruce_fuera_de_la_activa", { base_datos: "docentes_2026", activa: "estudiantes" }), rotulo, base);
-    expect(cruce.mensaje).toBe("Los cruces se calculan solo en la base activa de Analítica (Estudiantes). Para cruzar una cifra de Docentes, activa esa base en Analítica.");
+    expect(cruce.mensaje).toBe("Los cruces de una base de repeats se calculan solo cuando es la base activa de Analítica (ahora es Estudiantes). Para cruzar una cifra de Docentes, activa esa base en Analítica.");
     expect(cruce.enlace).toEqual({ texto: "Ir a Analítica", href: "/analitica" });
     expect(causaEnLlano(deBase("E_TABLERO_BASE_SIN_FIJAR", null, { bases: ["docentes_2026", "estudiantes"] }), rotulo, base).mensaje).toBe("El estudio tiene varias bases y el tablero todavía no fija la suya.");
     expect(causaEnLlano(deBase("E_TABLERO_COMPARAR_BASES", "listas_distintas", {}), rotulo, base).mensaje).toBe("Las preguntas comparadas no tienen las mismas opciones en todas las bases.");

@@ -58,8 +58,28 @@
   unidad <- tolower(.radar_mb_capitalizar(.graficos_ref_parts(el$cruce)$source))
   if (!nzchar(unidad)) unidad <- "casos"
   espec$nota_grupo_chico <- .dumbbell_nota_grupo_chico(espec, unidad)
+  espec <- .dumbbell_marcar_filas_chicas(espec)
   attr(p, "pulso_espec") <- espec
   # El respaldo (imagen) escribe su pie desde `note_outside`: sin esto el grupo chico sólo salía en la lámina nativa.
   if (!is.null(espec$nota_grupo_chico)) attr(p, "note_outside") <- .lam_unir_base(attr(p, "note_outside", exact = TRUE), espec$nota_grupo_chico)
   p
+}
+
+#' Marca las preguntas con menos de `umbral` casos en algún grupo, como el Dashboard marca la base insuficiente
+#'
+#' Un grupo grande puede tener pocas respuestas en una pregunta (DCI, "Chatbot K-T0": 2 estudiantes de posgrado frente a
+#' 1,393 de pregrado). La diferencia de esa fila lleva un asterisco, va en gris, y el pie dice por qué. Cuando todo el grupo
+#' es chico ya lo dice la nota del grupo chico y no se marca fila por fila.
+#' @return La especificación con `filas_chicas` (lógico por fila) y, si hay alguna, `nota_filas_chicas`, que va al pie
+#'   (explica el asterisco; la nota del grupo chico, en cambio, va al analista).
+#' @keywords internal
+.dumbbell_marcar_filas_chicas <- function(espec, umbral = .GRUPO_CHICO_UMBRAL) {
+  N <- espec$casos
+  if (!is.matrix(N) || !nrow(N) || !is.null(espec$nota_grupo_chico)) return(espec)
+  chica <- apply(N, 1, function(v) any(is.finite(v) & v < umbral))
+  if (!any(chica)) return(espec)
+  espec$filas_chicas <- chica
+  espec$textos_diferencia[chica] <- paste0(espec$textos_diferencia[chica], "*")
+  espec$nota_filas_chicas <- sprintf("* Menos de %d casos en uno de los grupos.", as.integer(umbral))
+  espec
 }

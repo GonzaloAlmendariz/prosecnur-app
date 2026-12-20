@@ -148,7 +148,7 @@ export function textoDelAviso(aviso: AvisoDePaso, rotulo: (variable: string) => 
       return "La imagen de la escena ya no está en el proyecto.";
     case "comparar_no_aplica":
       if (aviso.motivo === "no_es_unica") return `La escena compara por ${comparada}, pero esa pregunta no es de respuesta única.`;
-      if (aviso.motivo === "cruce_fuera_de_la_activa") return `La escena compara por ${comparada}, pero el bloque es de otra base y las comparaciones se calculan en la base activa.`;
+      if (aviso.motivo === "cruce_fuera_de_la_activa") return `La escena compara por ${comparada}, pero el bloque es de una base de repeats que no es la activa, y ahí no se compara.`;
       if (aviso.motivo === "estricta") return `La escena compara por ${comparada}, pero la protección estricta de las cifras no pide este gráfico grupo por grupo.`;
       if (aviso.motivo === "misma") return `La escena compara por ${comparada}, pero el gráfico ya está partido por esa pregunta.`;
       if (aviso.motivo === "mapa_sin_declarar") return `La escena compara un mapa por ${comparada}, pero esa pregunta no está declarada como filtro en Datos.`;
@@ -198,7 +198,7 @@ function textoDeDiferenciasNoAplica(aviso: AvisoDePaso, rotulo: (variable: strin
     case "excluida":
       return `${valor} está entre las preguntas excluidas de la base del gráfico de la tarjeta de diferencias.`;
     case "cruce_fuera_de_la_activa":
-      return "El gráfico de la tarjeta de diferencias es de otra base, y las diferencias se calculan en la base activa.";
+      return "El gráfico de la tarjeta de diferencias es de una base de repeats que no es la activa, y ahí no se calculan diferencias.";
     case "sin_filtros":
       return "La tarjeta de diferencias compara con el total, pero el tablero no declara filtros.";
     default:

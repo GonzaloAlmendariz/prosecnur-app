@@ -5,8 +5,10 @@
  * - Quedan fuera las no sustantivas de la pregunta, "Otros" y las opciones de "No sabe" o "No responde".
  * - Con códigos numéricos se toman los dos mayores; si alguno no es número, las dos últimas opciones de la lista.
  * - Si alguna de las dos no tiene cifra publicable, la fila no tiene Top Two Box.
- * - El PPT suma los porcentajes ya redondeados; aquí se suma el valor exacto y se redondea al escribirlo, así que en
- *   algún caso la cifra difiere en un punto de la del PPT.
+ * - Se suman los porcentajes ya redondeados a entero, como el PPT y el recorrido (decisión R3 del revamp de Gráficos,
+ *   2026-12-19): 34.5 % + 34.5 % se escriben 35 % y 35 %, y la columna dice 70 %, no 69 %.
+ * - Solo en escalas de cuatro opciones o más (D6 de la revisión metodológica). En una de tres la columna es el Top Box:
+ *   la opción más alta sola. Con menos de tres no hay columna.
  *
  * Por defecto va encendido en las escalas de polos (acuerdo, satisfacción) y apagado en las de frecuencia y de nivel
  * educativo (`modelo/paletas.ts`). `aspecto.top_two_box` lo fija por bloque.
@@ -28,21 +30,38 @@ function puntosDeLaEscala(celdas: readonly Celda[], noSustantivas: ReadonlySet<s
   return celdas.filter((c) => c.segmento_codigo === null && !esResidual(c, noSustantivas) && !SIN_OPINION.test(comparable(c.etiqueta ?? "")));
 }
 
-/** Las dos opciones más altas: por código numérico o, si no lo es, las dos últimas de la lista. */
+/**
+ * Las opciones que suma la columna: las dos más altas en una escala de cuatro o más, la más alta sola en una de tres
+ * (Top Box) y ninguna con menos. Más alta por código numérico o, si no lo es, al final de la lista.
+ */
 export function dosMasAltas(celdas: readonly Celda[], noSustantivas: ReadonlySet<string> = new Set()): Celda[] {
   const puntos = puntosDeLaEscala(celdas, noSustantivas);
   if (puntos.length < 3) return [];
   const numericos = puntos.every((c) => c.codigo !== null && c.codigo.trim() !== "" && Number.isFinite(Number(c.codigo)));
   const ordenados = numericos ? [...puntos].sort((a, b) => Number(a.codigo) - Number(b.codigo)) : puntos;
-  return ordenados.slice(-2);
+  return ordenados.slice(puntos.length >= 4 ? -2 : -1);
 }
 
-/** Proporción exacta del Top Two Box (0 a 1) o `null` si alguna de las dos opciones no tiene cifra publicable. */
+/** "Top Two Box" en una escala de cuatro opciones o más; "Top Box" en una de tres. */
+export function nombreDeLaColumna(celdas: readonly Celda[], noSustantivas: ReadonlySet<string> = new Set()): string {
+  return puntosDeLaEscala(celdas, noSustantivas).length === 3 ? "Top Box" : "Top Two Box";
+}
+
+/** Porcentaje entero de una proporción, redondeado como lo escribe R (`.pulso_round_half_up`, mitades hacia arriba). */
+export function porcentajeEntero(proporcion: number): number {
+  const u = Math.round(proporcion * 100 * 1e6) / 1e6;
+  return u >= 0 ? Math.floor(u + 0.5) : Math.ceil(u - 0.5);
+}
+
+/**
+ * Proporción del Top Two Box (0 a 1): la suma de los porcentajes enteros que se rotulan, dividida por 100. `null` si
+ * alguna de las opciones no tiene cifra publicable.
+ */
 export function topTwoBox(celdas: readonly Celda[], noSustantivas: ReadonlySet<string> = new Set()): number | null {
   const dos = dosMasAltas(celdas, noSustantivas);
-  if (dos.length < 2) return null;
+  if (!dos.length) return null;
   if (dos.some((c) => c.estado !== "publicable" || c.valor === null)) return null;
-  return dos.reduce((s, c) => s + (c.valor ?? 0), 0);
+  return dos.reduce((s, c) => s + porcentajeEntero(c.valor ?? 0), 0) / 100;
 }
 
 /** ¿La escala lleva Top Two Box por defecto? Sí, salvo una frecuencia o un nivel educativo. */

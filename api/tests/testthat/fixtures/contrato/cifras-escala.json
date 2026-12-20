@@ -1,0 +1,46 @@
+{
+  "nota": "Contrato de cifras de escala entre el PPT (R) y el tablero y los recorridos (TS): Top Two Box como suma de los porcentajes enteros que se rotulan (R3), Top Box en escalas de tres (D6) y promedio de los códigos sin la no respuesta (D7). Lo leen test-contrato-cifras-escala.R y contratoCifrasEscala.test.ts.",
+  "casos": [
+    {
+      "id": "acuerdo_cinco_con_no_sabe",
+      "opciones": [
+        {"codigo": "1", "etiqueta": "Totalmente en desacuerdo", "proporcion": 0.05},
+        {"codigo": "2", "etiqueta": "En desacuerdo", "proporcion": 0.10},
+        {"codigo": "3", "etiqueta": "Ni de acuerdo ni en desacuerdo", "proporcion": 0.183},
+        {"codigo": "4", "etiqueta": "De acuerdo", "proporcion": 0.40},
+        {"codigo": "5", "etiqueta": "Totalmente de acuerdo", "proporcion": 0.255},
+        {"codigo": "99", "etiqueta": "No sabe", "proporcion": 0.012}
+      ],
+      "suman": ["De acuerdo", "Totalmente de acuerdo"],
+      "columna": "Top Two Box",
+      "top_box": 66,
+      "promedio": 3.7186234817813766
+    },
+    {
+      "id": "mitades_que_suben",
+      "opciones": [
+        {"codigo": "1", "etiqueta": "Totalmente en desacuerdo", "proporcion": 0.155},
+        {"codigo": "2", "etiqueta": "En desacuerdo", "proporcion": 0.155},
+        {"codigo": "3", "etiqueta": "De acuerdo", "proporcion": 0.345},
+        {"codigo": "4", "etiqueta": "Totalmente de acuerdo", "proporcion": 0.345}
+      ],
+      "suman": ["De acuerdo", "Totalmente de acuerdo"],
+      "columna": "Top Two Box",
+      "top_box": 70,
+      "promedio": 2.88
+    },
+    {
+      "id": "tres_opciones",
+      "opciones": [
+        {"codigo": "1", "etiqueta": "En desacuerdo", "proporcion": 0.20},
+        {"codigo": "2", "etiqueta": "Ni de acuerdo ni en desacuerdo", "proporcion": 0.30},
+        {"codigo": "3", "etiqueta": "De acuerdo", "proporcion": 0.45},
+        {"codigo": "99", "etiqueta": "No sabe", "proporcion": 0.05}
+      ],
+      "suman": ["De acuerdo"],
+      "columna": "Top Box",
+      "top_box": 45,
+      "promedio": 2.263157894736842
+    }
+  ]
+}

@@ -9,7 +9,8 @@
 # hasta que salga algo), propone el valor por defecto según el diseño de la base y migra el `significancia_alpha` viejo.
 
 .SIG_OPCIONES <- list(
-  prueba = c("rao_scott", "z"),
+  # `umbral`: sin prueba, la diferencia en puntos y la base mínima por grupo (censos, cuotas y conveniencia, D2).
+  prueba = c("rao_scott", "z", "umbral"),
   correccion = c("bh_informe", "bonferroni_fila"),
   alfa = c(0.10, 0.05, 0.01),
   umbral_puntos = c(0, 5, 10, 15),
@@ -21,6 +22,9 @@
 # (CCSS 2026-II: 62 aulas); `curso_horario` la del marco de Cálculo de muestra.
 .SIG_CONGLOMERADOS_CONOCIDOS <- c("aula", "aula_id", "curso_horario", "conglomerado", "cluster", "psu")
 .SIG_ESTRATOS_CONOCIDOS <- c("estrato_aula", "estrato", "strata")
+# En un estudio territorial aleatorio el conglomerado es la manzana o la unidad primaria de muestreo (UMP). Solo se
+# buscan cuando el diseño del estudio declara conglomerados: el nombre de la columna no decide la prueba (D1).
+.SIG_CONGLOMERADOS_TERRITORIALES <- c("ump", "id_ump", "codigo_ump", "manzana", "id_manzana", "codigo_manzana", "cod_manzana")
 
 #' Regla de fábrica, sin mirar los datos
 #' @keywords internal
@@ -42,14 +46,37 @@
   hit[order(match(tolower(hit), candidatas))][[1]]
 }
 
-#' Regla que propone el diseño: con conglomerado reconocible, Rao-Scott por esa columna y BH del informe
+#' Regla que propone el diseño del estudio (revamp de Gráficos, G4: D1 a D4)
 #'
-#' Sin conglomerado se queda la prueba de siempre (z con Bonferroni por fila): proponer Rao-Scott sin aula sería
-#' declarar un diseño que la base no muestra.
+#' La prueba sale de la clase de diseño (`.sig_diseno_del_estudio`, Ficha del estudio y técnica de Cálculo):
+#' - `conglomerados`: Rao-Scott y Benjamini-Hochberg del informe; la columna de conglomerado es la que la base trae con
+#'   un nombre reconocible. Sin ella, cada caso es su conglomerado (la varianza del diseño de D4).
+#' - `probabilistico`: la varianza del diseño con cada caso como conglomerado y Benjamini-Hochberg del informe (D3, D4).
+#' - `no_probabilistico`: sin prueba, al menos 10 puntos y 50 casos por grupo (D2).
+#' - `sin_declarar`: la propuesta de antes, por la base: con un conglomerado reconocible, Rao-Scott y BH; sin él, la z
+#'   con Bonferroni por fila.
+#' @param diseno Clase de diseño (texto) o `list(clase, origen)`.
 #' @keywords internal
-.sig_regla_propuesta <- function(data = NULL) {
+.sig_regla_propuesta <- function(data = NULL, diseno = "sin_declarar") {
+  clase <- as.character((if (is.list(diseno)) diseno$clase else diseno) %||% "sin_declarar")[1]
   r <- .sig_regla_fabrica()
   cl <- .sig_columna_conocida(data, .SIG_CONGLOMERADOS_CONOCIDOS)
+  if (identical(clase, "no_probabilistico")) {
+    r$prueba <- "umbral"
+    r$correccion <- "bh_informe"
+    r$umbral_puntos <- 10
+    r$base_minima <- 50
+    return(r)
+  }
+  if (clase %in% c("conglomerados", "probabilistico")) {
+    r$prueba <- "rao_scott"
+    r$correccion <- "bh_informe"
+    if (identical(clase, "conglomerados") && is.null(cl)) cl <- .sig_columna_conocida(data, .SIG_CONGLOMERADOS_TERRITORIALES)
+    if (identical(clase, "conglomerados") && !is.null(cl)) r$conglomerado <- cl
+    # Los estratos entran en la varianza aunque no haya conglomerado (estratificado sin aulas).
+    r$estrato <- .sig_columna_conocida(data, .SIG_ESTRATOS_CONOCIDOS)
+    return(r)
+  }
   if (!is.null(cl)) {
     r$prueba <- "rao_scott"
     r$correccion <- "bh_informe"
@@ -112,7 +139,7 @@
 #' @keywords internal
 .sig_regla_del_estudio <- function(graficos_config = NULL, data = NULL, analitica_config = NULL) {
   guardada <- if (is.list(graficos_config)) graficos_config$significancia else NULL
-  propuesta <- .sig_regla_propuesta(data)
+  propuesta <- .sig_regla_propuesta(data, .sig_diseno_de_config(graficos_config))
   # Migración del ADR 0127: lo declarado en Analítica › Cruces siembra la regla del estudio si aún no hay una.
   previa <- .sig_regla_desde_spec_cruces((analitica_config$cruces %||% list())$significancia, propuesta)
   if (!is.null(previa)) propuesta <- previa
@@ -121,6 +148,8 @@
   }
   alfa_viejo <- .sig_alfa_heredado(graficos_config$plan %||% NULL)
   if (!is.null(alfa_viejo)) propuesta$alfa <- .sig_opcion(alfa_viejo, .SIG_OPCIONES$alfa, propuesta$alfa)
+  # La clase de diseño viaja con la regla propuesta: la regla entre públicos la vuelve a proponer sobre todas las bases.
+  attr(propuesta, "diseno") <- .sig_diseno_de_config(graficos_config)
   list(regla = propuesta, origen = "propuesta")
 }
 
@@ -159,7 +188,9 @@
 .sig_regla_validar_base <- function(regla, data) {
   if (!identical(regla$prueba, "rao_scott")) return(invisible(TRUE))
   cl <- regla$conglomerado %||% ""
-  if (!nzchar(cl) || !is.data.frame(data) || !cl %in% names(data)) {
+  # Sin conglomerado declarado, cada caso es su propio conglomerado: la varianza del diseño de una muestra aleatoria (D4).
+  if (!nzchar(cl)) return(invisible(TRUE))
+  if (!is.data.frame(data) || !cl %in% names(data)) {
     stop_api(422, "E_SIG_SIN_CONGLOMERADO",
              sprintf("La prueba de diseño necesita la columna de conglomerado «%s» y la base no la trae.",
                      if (nzchar(cl)) cl else "(sin declarar)"))

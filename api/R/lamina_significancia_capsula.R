@@ -45,7 +45,7 @@
   # descarta al dibujar y no deja una caja vacía.
   d$.sig_txt <- ifelse(con, .sig_capsula_texto(txt), NA_character_)
   fragil <- con & as.logical(d$.sig_fragil %||% FALSE) %in% TRUE
-  pos <- ggplot2::position_dodge(width = width_dodge, reverse = isTRUE(dodge_invertido))
+  pos <- .pos_dodge(width_dodge, dodge_invertido)
   capa <- function(datos, texto, borde, tipo) {
     ggplot2::geom_label(
       data = datos,

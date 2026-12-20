@@ -128,8 +128,9 @@
   # centrada en la lámina (`.std_geom("ancho") / 2`, la regla de la casa para láminas completas), del extremo en
   # desacuerdo al extremo de acuerdo; la de «Sin información» queda sobre su columna (ADR 0135 §3).
   yl <- ge$yl
-  item <- function(k) .lam_ancho_tinta(C$rotulo[k], 11, FALSE) + 0.3
   orden_ley <- c(rev(neg), if (length(neu)) neu, pos)
+  pt_ley <- .lam_divergentes_resumen_pt_leyenda(C$rotulo[orden_ley], ge)   # lamina_divergentes_resumen_filas.R
+  item <- function(k) .lam_ancho_tinta(C$rotulo[k], pt_ley, FALSE) + 0.3
   ancho_ley <- sum(vapply(orden_ley, item, 0)) + 0.15 * max(0, length(orden_ley) - 1L)
   x <- .std_geom("ancho") / 2 - ancho_ley / 2
   # Primero las posiciones; la leyenda se dibuja después para poder correrla entera si pisa la de «Sin información».
@@ -142,7 +143,7 @@
   for (it in ley) {
     k <- it[["k"]]; xi <- it[["x"]] - corre
     .lam_caja(lz, xi, yl + 0.075, 0.15, 0.15, C$color[k], nombre = "leyenda:cuadro")
-    .lam_txt(lz, C$rotulo[k], xi + 0.12, yl, item(k) + 0.2, 0.3, 11, azul, nombre = "leyenda:texto")
+    .lam_txt(lz, C$rotulo[k], xi + 0.12, yl, item(k) + 0.2, 0.3, pt_ley, azul, nombre = "leyenda:texto")
   }
   xsi <- ge$fin - ge$wsi
   if (ge$hay_si) {

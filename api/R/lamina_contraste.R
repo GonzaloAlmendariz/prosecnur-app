@@ -240,7 +240,9 @@
         .lam_txt(lz, espec$cifras[i, j], px(v[j]) - 0.02, .lam_y_centrada(ys, 9.5), 0.6, 0.24, 9.5, azul, nombre = "puntos:cifra")
       }
     }
-    .lam_txt(lz, espec$textos_diferencia[i], m$xs[1] - 0.6, .lam_y_centrada(yc, 11.5), 1.2, 0.3, 11.5, azul, bold = TRUE, align = "center", nombre = "puntos:diferencia")
+    # Pregunta con menos de 30 casos en un grupo: su diferencia en gris (graficos_dumbbell_grupo_chico.R).
+    .lam_txt(lz, espec$textos_diferencia[i], m$xs[1] - 0.6, .lam_y_centrada(yc, 11.5), 1.2, 0.3, 11.5,
+             if (isTRUE(espec$filas_chicas[i])) .std_color("texto_tenue") else azul, bold = TRUE, align = "center", nombre = "puntos:diferencia")
     if (con_base) for (j in seq_len(k)) .lam_txt(lz, espec$bases[i, j], m$xs[j + 1] - anchos[j + 1] / 2, .lam_y_centrada(yc, 10), anchos[j + 1], 0.26, 10, suave,
                                    align = "center", nombre = "puntos:base")
   }
@@ -266,7 +268,8 @@
   # Tras la base, qué es el porcentaje (Gonzalo, 2026-11-10: «no hace falta especificar la diferencia, solo qué significa
   # el porcentaje en sí»); quién menos quién, el grupo chico y la regla, al analista.
   doc <- .lam_pie(doc, .lam_pie_resumen(base, sentido, espec$nota_grupo_chico, espec$texto_regla, en_pie = espec$nota_base,
-                                        valores = .lam_pie_valores(espec$indicador)), folio)
+                                        valores = .lam_pie_valores(espec$indicador)) |>
+                     .lam_unir_base(espec$nota_filas_chicas), folio)   # el asterisco de las filas chicas se explica en la lámina
   list(doc = por_lamina(doc), partes = 1L)
 }
 

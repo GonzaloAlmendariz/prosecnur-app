@@ -521,14 +521,15 @@ test_that("letras con la regla del estudio y con la de siempre: las del archivo,
   bloques <- .cp_leer_archivo(.cp_generar_archivo(sid, siempre$base$nombre))
   expect_identical(.cp_diferencias(siempre$tablas, bloques), character(0))
   info <- .cp_tabla(siempre, "D1_information")
-  expect_identical(info$cruces[[1]]$significancia$metodo, "regla_z")
+  # D1 (2026-12-19): la propuesta sale del diseño; acnur_acg es territorial por conglomerados: Rao-Scott por UMP.
+  expect_identical(info$cruces[[1]]$significancia$metodo, "regla_rao_scott")
   expect_identical(info$cruces[[1]]$significancia$modo, "letras")   # 6 distritos: no pasa de max_letras
   # Lo que la prueba usó de verdad: la regla propuesta (sin regla del estudio), no el alfa guardado en Cruces.
   expect_identical(siempre$significancia_regla$origen, "propuesta")
-  expect_identical(siempre$significancia_regla$prueba, "z")
+  expect_identical(siempre$significancia_regla$prueba, "rao_scott")
   expect_equal(siempre$significancia_regla$base_minima, 30)
   expect_equal(siempre$significancia_regla$umbral_puntos, 10)
-  expect_identical(siempre$significancia_regla$n_prueba, "pesos_llevados_a_media_1")
+  expect_identical(siempre$significancia_regla$n_prueba, "linealizacion_con_pesos_y_conglomerado")
   expect_null(siempre$opciones[["alfa"]])
   expect_equal(siempre$opciones$alfa_configurado, 0.05)
   # "Primaria o menos" tiene entre 20 y 30 casos en esta pregunta: con la base mínima de siempre (30) no se compara.
