@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Slide } from "../../../../api/graficos";
 import type { VarWithSource } from "../../useVariables";
-import { candidatas, insertarCopias, payloadConPregunta, premisaDeLamina } from "./repetirLamina";
+import { candidatas, escalaDePremisa, insertarCopias, laminasPorPregunta, payloadConPregunta, premisaDeLamina, rotuloLaminas } from "./repetirLamina";
 
 const v = (source: string, name: string, label: string, extra: Partial<VarWithSource> = {}): VarWithSource =>
   ({ source, name, label, tipo: "select_one", seccion: "Gestión", list_name: "acuerdo", ...extra } as VarWithSource);
@@ -58,5 +58,20 @@ describe("repetir una lámina para otras preguntas", () => {
     const c1 = { id: "c1", tipo: "p_slide_1_grafico", payload: {} } as Slide;
     const c2 = { id: "c2", tipo: "p_slide_1_grafico", payload: {} } as Slide;
     expect(insertarCopias([lamina, otra], "s1", [c1, c2]).map((s) => s.id)).toEqual(["s1", "c1", "c2", "s2"]);
+  });
+
+  test("dice en qué láminas ya está cada pregunta, sin contar la que se repite", () => {
+    const otra = { id: "s2", tipo: "p_slide_1_grafico", payload: { grafico: { graficador: "p_barras", args: { var: "doc$p2" } } } } as Slide;
+    const m = laminasPorPregunta([lamina, otra], "s1");
+    expect(m.get("p2")).toEqual([2]);
+    expect(m.has("p1")).toBe(false);
+    expect(rotuloLaminas([20])).toBe("En la lámina 20");
+    expect(rotuloLaminas([20, 24, 31])).toBe("En las láminas 20, 24 y 31");
+  });
+
+  test("la escala se lee de las opciones de la pregunta", () => {
+    const conOpciones = [v("doc", "p1", "x", { choices: [{ name: "1", label: "Nada" }, { name: "2", label: "Algo" }, { name: "3", label: "Mucho" }, { name: "9", label: "No sabe o no responde" }] })];
+    expect(escalaDePremisa({ nombre: "p1", bases: ["doc"] }, conOpciones)).toBe('3 opciones, de "Nada" a "Mucho"');
+    expect(escalaDePremisa({ nombre: "p1", bases: ["doc"] }, variables)).toBeNull();
   });
 });

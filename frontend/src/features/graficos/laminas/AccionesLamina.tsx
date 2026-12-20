@@ -14,12 +14,14 @@ type Props = {
   /** Repetir para otras preguntas; con `motivoSinRepetir` el botón queda apagado y lo dice. */
   onRepetir?: () => void;
   motivoSinRepetir?: string | null;
+  /** "Repetir para otras preguntas" o, en una lámina de varias premisas, "Repetir para otros bloques". */
+  rotuloRepetir?: string;
   onMover: (dir: "up" | "down") => void;
   onEliminar: () => void;
 };
 
 
-export function AccionesLamina({ posicion, total, onInsertar, onDuplicar, onRepetir, motivoSinRepetir = null, onMover, onEliminar }: Props) {
+export function AccionesLamina({ posicion, total, onInsertar, onDuplicar, onRepetir, motivoSinRepetir = null, rotuloRepetir = "Repetir para otras preguntas", onMover, onEliminar }: Props) {
   return (
     <div className="pulso-f6-acciones-lamina" role="toolbar" aria-label={`Acciones de la lámina ${posicion}`}>
       <span className="pulso-f6-acciones-rotulo">Lámina {posicion}</span>
@@ -33,7 +35,7 @@ export function AccionesLamina({ posicion, total, onInsertar, onDuplicar, onRepe
       </PulsoButton>
       {onRepetir && (
         <PulsoButton variant="icon" tone="quiet" size="md" onClick={onRepetir} disabled={!!motivoSinRepetir}
-          aria-label="Repetir para otras preguntas" title={motivoSinRepetir ?? "Repetir para otras preguntas"}>
+          aria-label={rotuloRepetir} title={motivoSinRepetir ?? rotuloRepetir}>
           <CopyPlus aria-hidden="true" />
         </PulsoButton>
       )}

@@ -7,6 +7,36 @@
   min-height: 0;
 }
 
+/* Lo que cada copia conserva: una tabla de dos columnas (rótulo y valor), separada de la lista por una línea. */
+.pulso-f6-repetir-conserva {
+  flex: none;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  align-items: baseline;
+  margin: 0;
+  padding-bottom: var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+/* Cada fila del resumen se reparte en las dos columnas de la grilla: rótulo a la izquierda, valor a la derecha. */
+.pulso-f6-repetir-conserva > div {
+  display: contents;
+}
+
+.pulso-f6-repetir-conserva dt {
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-bold);
+  color: var(--pulso-text-faint);
+}
+
+.pulso-f6-repetir-conserva dd {
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text);
+  overflow-wrap: anywhere;
+}
+
 .pulso-f6-repetir-herramientas {
   flex: none;
   display: flex;
@@ -38,9 +68,18 @@
   margin: 0;
   padding: var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-1);
   background: var(--pulso-surface);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-bold);
   color: var(--pulso-text-faint);
+}
+
+.pulso-f6-repetir-cuenta {
+  font-weight: var(--pulso-weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .pulso-f6-repetir-seccion ul {
@@ -50,9 +89,25 @@
 }
 
 .pulso-f6-repetir-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
   padding: var(--pulso-space-1) var(--pulso-space-2);
   border-radius: var(--pulso-control-radius);
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-f6-repetir-fila > :first-child {
+  min-width: 0;
+}
+
+/* Las láminas donde la pregunta ya está: dato al margen, no compite con el nombre. */
+.pulso-f6-repetir-usada {
+  flex: none;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-faint);
+  font-variant-numeric: tabular-nums;
 }
 
 .pulso-f6-repetir-fila.is-elegida {
