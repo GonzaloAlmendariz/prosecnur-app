@@ -10,12 +10,12 @@ const OPCIONES: readonly OpcionSegmentada<VistaEstructura>[] = [
   {
     clave: "lista",
     titulo: "La estructura en lista, junto a la lámina abierta",
-    rotulo: <span className="pulso-f6-vista-op"><List size={14} aria-hidden="true" />Lista</span>,
+    rotulo: <span className="pulso-f6-vista-op"><List size={14} aria-hidden="true" /><span className="pulso-f6-vista-op-texto">Lista</span></span>,
   },
   {
     clave: "mosaico",
     titulo: "Todas las láminas como tarjetas, por capítulo",
-    rotulo: <span className="pulso-f6-vista-op"><LayoutGrid size={14} aria-hidden="true" />Mosaico</span>,
+    rotulo: <span className="pulso-f6-vista-op"><LayoutGrid size={14} aria-hidden="true" /><span className="pulso-f6-vista-op-texto">Mosaico</span></span>,
   },
 ];
 

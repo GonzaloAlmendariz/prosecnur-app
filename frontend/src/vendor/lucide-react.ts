@@ -103,6 +103,7 @@ export { default as ContactRound } from "lucide-react/dist/esm/icons/contact-rou
 export { default as Crosshair } from "lucide-react/dist/esm/icons/crosshair.mjs";
 export { default as CornerDownLeft } from "lucide-react/dist/esm/icons/corner-down-left.mjs";
 export { default as Copy } from "lucide-react/dist/esm/icons/copy.mjs";
+export { default as CopyPlus } from "lucide-react/dist/esm/icons/copy-plus.mjs";
 export { default as Database } from "lucide-react/dist/esm/icons/database.mjs";
 export { default as DatabaseZap } from "lucide-react/dist/esm/icons/database-zap.mjs";
 export { default as Download } from "lucide-react/dist/esm/icons/download.mjs";

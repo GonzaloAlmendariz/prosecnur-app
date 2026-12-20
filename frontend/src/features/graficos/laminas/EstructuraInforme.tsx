@@ -9,7 +9,7 @@ import { DndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { ladoInsercion, sinDesplazar } from "./indicadorInsercion";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronRight, Presentation, Search, SearchX } from "../../../vendor/lucide-react";
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Presentation, Search, SearchX } from "../../../vendor/lucide-react";
 import { FantasmaArrastre } from "../arrastre/FantasmaArrastre";
 import { TRANSICION_ORDENABLE } from "../arrastre/movimientoArrastre";
 import { useFantasma } from "../arrastre/useFantasma";
@@ -62,11 +62,16 @@ export function EstructuraInforme({ onCerrar, acciones, vista, estructura, posic
   const busquedaRef = useRef<HTMLInputElement>(null);
   const cuerpoRef = useRef<HTMLElement>(null);
 
-  // La lámina activa siempre a la vista en el árbol (al abrir por enlace o al avanzar con las flechas del visor).
+  // La lámina activa siempre a la vista en el árbol (al abrir por enlace o al avanzar con las flechas del visor). La
+  // primera vez va al centro, con aire arriba y abajo (al volver del mosaico quedaba pegada al borde y cortada); al
+  // avanzar, lo justo para que se vea, sin saltos.
+  const primeraVez = useRef(true);
   useEffect(() => {
     if (!posicionActiva) return;
     const fila = cuerpoRef.current?.querySelector<HTMLElement>(`[data-foco-lamina="${posicionActiva}"]`);
-    fila?.scrollIntoView({ block: "nearest" });
+    if (!fila) return;
+    fila.scrollIntoView({ block: primeraVez.current ? "center" : "nearest" });
+    primeraVez.current = false;
   }, [posicionActiva]);
 
   const nodos = useMemo(() => filtrarEstructura(estructura, consulta), [estructura, consulta]);
@@ -145,8 +150,15 @@ export function EstructuraInforme({ onCerrar, acciones, vista, estructura, posic
         </label>
         {/* Sin láminas no hay nada que plegar: el botón no se muestra (antes quedaba gris junto al vacío). */}
         {estructura.laminas.length > 0 && (
-          <PulsoButton variant="ghost" size="sm" onClick={() => fijarCerrados(todoCerrado ? [] : plegables)} disabled={!plegables.length}>
-            {todoCerrado ? "Abrir todo" : "Cerrar todo"}
+          // Un ícono quieto del kit junto a la búsqueda: el texto suelto en verde se leía como enlace (19-12).
+          <PulsoButton
+            variant="icon"
+            aria-label={todoCerrado ? "Abrir todo" : "Cerrar todo"}
+            title={todoCerrado ? "Abrir todos los capítulos" : "Cerrar todos los capítulos"}
+            onClick={() => fijarCerrados(todoCerrado ? [] : plegables)}
+            disabled={!plegables.length}
+          >
+            {todoCerrado ? <ChevronsUpDown size={16} aria-hidden="true" /> : <ChevronsDownUp size={16} aria-hidden="true" />}
           </PulsoButton>
         )}
       </div>

@@ -116,17 +116,10 @@
   flex: 1 1 100%;
 }
 
-/* Un bloque no tiene asa que sangrar: sus tarjetas arrancan al borde. Son de ancho fijo (el tamaño elegido): con una,
-   dos o cinco tarjetas cada una mide lo mismo y el bloque no las estira. */
-.pulso-f6-vg-fila.is-bloque .pulso-f6-vg-tarjetas {
-  display: flex;
-  flex-wrap: wrap;
-  padding-left: 0;
-}
-
-.pulso-f6-vg-fila.is-bloque .pulso-f6-vg-tarjeta {
-  width: var(--pulso-f6-vg-caja);
-}
+/* Una sola grilla para todo el mosaico (19-12): bloques y capítulos usan la misma grilla y arrancan al mismo borde,
+   así las columnas de tarjetas se alinean de una fila a la otra. Antes el bloque iba en flex de ancho fijo y el capítulo
+   sangraba bajo el asa: dos bordes izquierdos y dos anchos de tarjeta en la misma vista. Con auto-fill las pistas vacías
+   se conservan y una sola tarjeta no se estira. */
 
 .pulso-f6-vg-fila.is-bloque .pulso-f6-vg-fila-conteo {
   flex: 0 100 auto;
@@ -253,7 +246,7 @@
 /* --- Tarjetas ---------------------------------------------------------------------------------------------------- */
 
 /* I10: en un capítulo las tarjetas llenan la fila (grilla auto-fill con mínimo del tamaño elegido): todas las de una
-   fila miden igual (C2) y no queda un hueco a la derecha. Un bloque (I6) conserva tarjetas de ancho fijo, ver abajo. */
+   fila miden igual (C2) y no queda un hueco a la derecha. Los bloques usan la misma grilla (ver arriba). */
 .pulso-f6-vg-tarjetas {
   position: relative;
   display: grid;
@@ -261,7 +254,7 @@
   gap: var(--pulso-space-3);
   min-height: var(--pulso-f6-vg-caja-alto);
   margin: var(--pulso-space-1) 0 0;
-  padding: 0 0 0 calc(var(--pulso-control-height-md) + var(--pulso-space-2));
+  padding: 0;
   list-style: none;
 }
 
@@ -342,6 +335,14 @@
 .pulso-f6-vg-tarjeta.is-seleccionada {
   border-color: var(--module-accent);
   box-shadow: 0 0 0 1px var(--module-accent);
+}
+
+/* La lámina abierta en la lista: el mismo fondo suave del acento que su fila en la Estructura. La elección (borde
+   del acento) sigue mandando cuando coinciden. */
+.pulso-f6-vg-tarjeta.is-abierta {
+  border-color: var(--module-accent-border);
+  background: var(--module-accent-soft);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-f6-vg-tarjeta:focus-visible {
@@ -922,6 +923,25 @@
   .pulso-f6-vg-barra .pulso-f6-vista-estructura {
     display: none;
   }
+
+  /* La columna ya lista los capítulos: la cuenta suelta entre los filtros de la barra sobraba y se leía como un filtro
+     más. Bajo 1280 px, sin columna, vuelve. */
+  .pulso-f6-vg-barra .pulso-f6-vg-dato {
+    display: none;
+  }
+}
+
+/* Bajo 1280 px el selector vive en la barra del mosaico: queda en sus dos íconos (el nombre sigue para el lector de
+   pantalla y en el title) para que filtros y tamaño entren en una fila. A 1024 px la barra bajaba a dos. */
+@media (max-width: 1279.98px) {
+  .pulso-f6-vg-barra .pulso-f6-vista-op-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .pulso-f6-vg-estructura {
@@ -967,6 +987,24 @@
 
 .pulso-f6-vg-ol.is-bloque {
   color: var(--pulso-text-soft);
+}
+
+/* Con un filtro puesto, el capítulo sin ninguna lámina que lo pase se atenúa como sus tarjetas (sigue llevando a él). */
+.pulso-f6-vg-ol.is-apagada {
+  color: var(--pulso-text-faint);
+}
+
+.pulso-f6-vg-ol.is-apagada .pulso-f6-vg-ol-n,
+.pulso-f6-vg-ol.is-apagada .pulso-f6-vg-ol-punto {
+  opacity: 0.45;
+}
+
+/* El capítulo que se lee: el mismo fondo suave del acento que la lámina activa en la lista, sin franja lateral. */
+.pulso-f6-vg-ol.is-actual {
+  background: var(--module-accent-soft);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-f6-vg-ol-n {
@@ -1028,6 +1066,11 @@
 .pulso-f6-vg-fila.is-plegado .pulso-f6-vg-fila-cuerpo > .pulso-f6-vg-tarjetas {
   min-height: 0;
   overflow: hidden;
+}
+
+/* Recogida por el filtro: la cabecera se queda y baja de tono; el cuerpo se pliega con el mismo gesto. */
+.pulso-f6-vg-fila.is-sin-coincidencias .pulso-f6-vg-fila-titulo {
+  color: var(--pulso-text-faint);
 }
 
 .pulso-f6-vg-fila.is-plegado .pulso-f6-vg-fila-cuerpo {

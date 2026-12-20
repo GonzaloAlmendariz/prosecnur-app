@@ -34,12 +34,21 @@ export function searchConVistaEstructura(search: string, vista: VistaEstructura)
   return q ? `?${q}` : "";
 }
 
+/** Cuándo se cambió de vista por última vez: la vista que monta justo después entra con el gesto de las rutas. */
+let cambioDeVistaEn = Number.NEGATIVE_INFINITY;
+
+/** La vista que monta ahora llega desde la otra (y no al abrir la pestaña): entonces entra con el gesto común. */
+export function vieneDeCambioDeVista(ahora: number = performance.now()): boolean {
+  return ahora - cambioDeVistaEn < 600;
+}
+
 export function useVistaEstructura(): [VistaEstructura, (v: VistaEstructura) => void] {
   const location = useLocation();
   const navigate = useNavigate();
   const vista = leerVistaEstructura(location.search);
   const cambiar = useCallback((v: VistaEstructura) => {
     if (v === leerVistaEstructura(location.search)) return;
+    cambioDeVistaEn = performance.now();
     // Una entrada nueva del historial: "Atrás" vuelve a la vista anterior, como al cambiar de pestaña.
     navigate({ pathname: location.pathname, search: searchConVistaEstructura(location.search, v) });
   }, [location.pathname, location.search, navigate]);
