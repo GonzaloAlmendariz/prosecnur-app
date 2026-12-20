@@ -1,8 +1,8 @@
 /**
  * Contornos del mapa en la app (contrato E6, 12.2): `GET /api/dashboard/tablero/geo`
- * con el territorio guardado. La piden Datos > Territorio y quien monta la vista
- * (lienzo de Diseño y Vista previa) solo cuando la página tiene un mapa y el
- * tablero declara su territorio.
+ * con el territorio guardado o, sin él, el de la pregunta de lugar del estudio. La
+ * piden Datos > Territorio y quien monta la vista (lienzo de Diseño, Vista previa y
+ * Recorridos) solo cuando la página tiene un mapa.
  *
  * Una sola lectura por territorio guardado (su pregunta, su nivel y sus áreas): las
  * dos pantallas comparten la promesa, y un territorio nuevo se vuelve a pedir. Un
@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { apiTableroGeo, ErrorDeTerritorio } from "../../../../api/dashboardTablero";
 import { normalizarSugeridas, type CodigoSugerido, type GeoDelTablero } from "../modelo/geo";
 import { causaDeTerritorio } from "./causaDeError";
+import { olvidarTerritorioDelEstudio, useTerritorioEfectivo } from "./territorioDelEstudio";
 import { basesDeLosMapas, capasDe } from "../modelo/bases";
 import type { Pagina, Tablero, Territorio } from "../modelo/tipos";
 
@@ -46,6 +47,7 @@ export function pedirGeo(territorio: Territorio, base: string | null = null): Pr
 /** Olvida los contornos leídos (otro proyecto u otra sesión). */
 export function olvidarGeo(): void {
   leidos.clear();
+  olvidarTerritorioDelEstudio();
 }
 
 /** Lo que dice la pantalla cuando el motor no puede armar el mapa, por su motivo. */
@@ -82,8 +84,10 @@ type Estado = { clave: string; geo: GeoDelTablero } | { clave: string; error: st
  * Contornos para la página que se dibuja: se piden con el territorio guardado (el que lee el motor) y solo si
  * la página tiene un mapa.
  */
-export function useGeoDelTablero(territorio: Territorio | null | undefined, pagina: Pagina | null | undefined, base: string | null = null): GeoDeLaVista {
+export function useGeoDelTablero(guardado: Territorio | null | undefined, pagina: Pagina | null | undefined, base: string | null = null): GeoDeLaVista {
   const conMapa = paginaConMapa(pagina);
+  // Sin territorio guardado, la pregunta de lugar del estudio (`territorioDelEstudio.ts`), como hace el motor.
+  const territorio = useTerritorioEfectivo(guardado, base, conMapa);
   const clave = conMapa && territorio ? `${base ?? ""}|${claveDelTerritorio(territorio)}` : null;
   const [estado, setEstado] = useState<Estado>(null);
   // `clave` resume el territorio: otro objeto con el mismo contenido no vuelve a pedir.
@@ -105,6 +109,7 @@ export function useGeoDelTablero(territorio: Territorio | null | undefined, pagi
       vigente = false;
     };
   }, [clave, base]);
+  if (conMapa && territorio === undefined) return { geo: undefined };
   if (clave === null) return { geo: null };
   if (!estado || estado.clave !== clave) return { geo: undefined };
   return "geo" in estado ? { geo: estado.geo } : { geo: null, errorDeGeo: estado.error };
