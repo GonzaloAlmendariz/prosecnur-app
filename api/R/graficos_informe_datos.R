@@ -241,18 +241,36 @@
                      pub$variable, base, nrow(cats)),
              details = list(variable = pub$variable, base = base))
   }
+  # Cada público es una fuente con un identificador propio (`publico_<i>`): el rótulo puede repetirse entre códigos o
+  # traer "$", que parte las referencias. El rótulo se pone después, al nombrar los públicos (`rotulos`).
+  ids <- paste0("publico_", seq_len(nrow(cats)))
+  rot <- cats$rotulo
+  repetidos <- rot %in% rot[duplicated(rot)]
+  rot[repetidos] <- sprintf("%s (%s)", rot[repetidos], cats$codigo[repetidos])
   ds <- list(); is <- list()
   for (i in seq_len(nrow(cats))) {
     sub <- dat[!is.na(dat[[pub$variable]]) & as.character(dat[[pub$variable]]) == cats$codigo[i], , drop = FALSE]
     for (a in setdiff(names(attributes(dat)), c("names", "row.names", "class"))) {
       if (is.null(attr(sub, a, exact = TRUE))) attr(sub, a) <- attr(dat, a, exact = TRUE)
     }
-    ds[[cats$rotulo[i]]] <- sub
-    is[[cats$rotulo[i]]] <- inst
+    ds[[ids[i]]] <- sub
+    is[[ids[i]]] <- inst
   }
   nombres <- vapply(refs, function(r) .graficos_ref_parts(r)$name, "")
-  refs_nuevas <- unlist(lapply(names(ds), function(cat) paste0(cat, "$", nombres)), use.names = FALSE)
-  list(refs = refs_nuevas, sources = c(list(data_sources = ds, inst_sources = is), sources[setdiff(names(sources), c("data_sources", "inst_sources"))]))
+  refs_nuevas <- unlist(lapply(ids, function(id) paste0(id, "$", nombres)), use.names = FALSE)
+  list(refs = refs_nuevas, rotulos = stats::setNames(rot, ids),
+       sources = c(list(data_sources = ds, inst_sources = is), sources[setdiff(names(sources), c("data_sources", "inst_sources"))]))
+}
+
+#' Pone el rótulo de cada categoría a los públicos que `.panorama_datos` nombró por su identificador
+#' @keywords internal
+.informe_rotular_publicos <- function(datos, rotulos) {
+  ids <- names(rotulos)
+  actual <- as.character(datos$publico)
+  # `.panorama_datos` pasa el identificador por `.panorama_rotulo_publico` (primera letra en mayúscula).
+  pos <- match(tolower(actual), tolower(ids))
+  datos$publico <- factor(unname(rotulos[pos]), levels = unname(rotulos[ids[ids %in% ids[pos]]]))
+  datos
 }
 
 # --- G8: medición anterior escrita ----------------------------------------------------------------------------------

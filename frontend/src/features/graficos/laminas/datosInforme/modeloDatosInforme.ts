@@ -16,6 +16,11 @@ export type FilaEdicion = {
   codigo: string;
   /** Códigos que la edición guardada tenía además del primero (el diálogo edita uno; los demás se conservan). */
   extras: string[];
+  /**
+   * Lo que el filtro guardado trae por otras variables. El diálogo edita una variable por edición y conserva las demás,
+   * para que guardar sin tocarla no amplíe la edición a casos que antes quedaban fuera.
+   */
+  resto: Record<string, string[]>;
 };
 
 export type BorradorInforme = {
@@ -111,13 +116,13 @@ export function idsDeEdiciones(rotulos: readonly string[]): string[] {
 let siguienteClave = 0;
 export function nuevaFilaEdicion(): FilaEdicion {
   siguienteClave += 1;
-  return { clave: `edicion-${siguienteClave}`, rotulo: "", variable: "", codigo: "", extras: [] };
+  return { clave: `edicion-${siguienteClave}`, rotulo: "", variable: "", codigo: "", extras: [], resto: {} };
 }
 
 function filaDesdeEdicion(e: EdicionInforme): FilaEdicion {
-  const [variable = "", codigos = []] = Object.entries(e.filtro)[0] ?? [];
+  const [[variable = "", codigos = []] = [], ...otras] = Object.entries(e.filtro);
   const [codigo = "", ...extras] = codigos;
-  return { ...nuevaFilaEdicion(), rotulo: e.rotulo, variable, codigo, extras };
+  return { ...nuevaFilaEdicion(), rotulo: e.rotulo, variable, codigo, extras, resto: Object.fromEntries(otras) };
 }
 
 /**
@@ -201,7 +206,8 @@ export function validarBorrador(b: BorradorInforme, variables: readonly Variable
       return;
     }
     const codigos = [...new Set([fila.codigo, ...fila.extras])];
-    ediciones.push({ id: ids[i] ?? slugEdicion(rotulo), rotulo, filtro: { [fila.variable]: codigos } });
+    // La variable que se edita manda sobre la misma variable del resto guardado.
+    ediciones.push({ id: ids[i] ?? slugEdicion(rotulo), rotulo, filtro: { ...fila.resto, [fila.variable]: codigos } });
   });
   if (ediciones.length) informe.ediciones = ediciones;
 

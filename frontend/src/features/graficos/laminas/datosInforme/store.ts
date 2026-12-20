@@ -26,6 +26,8 @@ type Estado = {
   intentado: boolean;
   /** Las ediciones guardadas en el proyecto (del último GET o POST). */
   ediciones: EdicionInforme[];
+  /** Sube con cada guardado: entra a la clave de la vista previa, porque los datos del informe cambian lo que se dibuja. */
+  version: number;
 
   /** Lee lo declarado; con `sembrar`, arma el borrador del diálogo con eso. */
   cargar: (opciones?: { sembrar?: boolean }) => Promise<void>;
@@ -43,6 +45,7 @@ export const useDatosInformeUi = create<Estado>((set, get) => ({
   guardando: false,
   errorGuardar: null,
   intentado: false,
+  version: 0,
   ediciones: [],
 
   cargar: async ({ sembrar = false } = {}) => {
@@ -77,6 +80,7 @@ export const useDatosInformeUi = create<Estado>((set, get) => ({
       const r = await guardarDatosInforme(informe);
       set((s) => ({
         guardando: false,
+        version: s.version + 1,
         ediciones: r.informe?.ediciones ?? [],
         carga: s.carga?.estado === "listo" ? { estado: "listo", datos: { ...s.carga.datos, informe: r.informe } } : s.carga,
       }));

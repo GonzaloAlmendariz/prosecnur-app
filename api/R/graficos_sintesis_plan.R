@@ -252,7 +252,7 @@ p_sintesis_pendiente <- function(vars,
   datos <- if (is.null(pv)) {
     .panorama_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list())
   } else {
-    .panorama_datos(pv$refs, el$corte, pv$sources, filtros = el$filtros %||% list())
+    .informe_rotular_publicos(.panorama_datos(pv$refs, el$corte, pv$sources, filtros = el$filtros %||% list()), pv$rotulos)
   }
   rot <- .sintesis_rotulos(el$vars, el$corte, sources)
   datos$rotulo <- unname(rot[as.character(datos$item)])

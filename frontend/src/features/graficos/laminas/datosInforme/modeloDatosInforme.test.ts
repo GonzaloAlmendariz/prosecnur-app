@@ -133,3 +133,12 @@ describe("validarBorrador", () => {
     expect(borradorDesdeInforme(null, VARIABLES)).toEqual(BORRADOR_VACIO);
   });
 });
+
+describe("ediciones con filtro de varias variables", () => {
+  it("guardar sin tocar la edición conserva el filtro de las otras variables", () => {
+    const informe = { ediciones: [{ id: "civil-mujeres", rotulo: "Civil, mujeres", filtro: { carrera: ["3"], sexo: ["2"] } }] };
+    const { informe: vuelta, valido } = validarBorrador(borradorDesdeInforme(informe, VARIABLES), VARIABLES);
+    expect(valido).toBe(true);
+    expect(vuelta?.ediciones?.[0]?.filtro).toEqual({ carrera: ["3"], sexo: ["2"] });
+  });
+});

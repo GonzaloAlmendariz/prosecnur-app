@@ -188,3 +188,14 @@ test_that("el worker activa los datos del informe y los repone al salir", {
   options(previa)
   expect_identical(getOption("prosecnur.informe"), antes)
 })
+
+test_that("G12: dos códigos con el mismo rótulo o un rótulo con $ siguen siendo dos públicos", {
+  src <- .id_src()
+  inst <- .id_inst()
+  inst$choices$label[inst$choices$list_name == "car"] <- c("Sede $ norte", "Sede $ norte", "Derecho")
+  src$inst_sources$estudiantes <- inst
+  inf <- .graficos_informe_normalizar(list(publicos = list(origen = "variable", variable = "carrera")))
+  datos <- .id_con_informe(inf, .sintesis_datos(p_sintesis_calor(vars = "estudiantes$*", corte = "4,5"), src))
+  expect_identical(levels(datos$publico), c("Sede $ norte (1)", "Sede $ norte (2)"))
+  expect_identical(nrow(datos), 6L)
+})
