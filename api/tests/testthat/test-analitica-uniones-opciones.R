@@ -98,6 +98,31 @@ test_that("en una múltiple se une por persona: quien marcó las dos cuenta una 
   expect_identical(attr(out$data$medios.1, "label"), "Radio o TV")
 })
 
+test_that("en una múltiple sin la dummy del código que se queda, la unión la crea con ese código", {
+  d <- .uo_data()
+  d$medios.1 <- NULL          # nadie marcó Radio: la base no trae su dummy
+  cfg <- .uo_cfg(medios = list(uniones = list(list(etiqueta = "Radio o TV", codigos = list("1", "2")))))
+  plan <- .uniones_opciones_plan(d, .uo_inst(), cfg, character(0))
+  out <- .uniones_opciones_aplicar(d, .uo_inst(), plan)
+  expect_true("medios.1" %in% names(out$data))
+  expect_false("medios.2" %in% names(out$data))
+  expect_identical(out$data$medios.1[1:4], c(1, 0, 1, 0))
+  expect_identical(attr(out$data$medios.1, "label"), "Radio o TV")
+})
+
+test_that("una base hermana se une con su propia declaración, no con la de la activa", {
+  cfg_activa <- .uo_cfg(transporte = list(uniones = list(list(etiqueta = "Bus", codigos = list("1", "2")))))
+  propia <- .uo_cfg(transporte = list(otras = list(activo = TRUE, umbral = 10, unidad = "porcentaje")))
+  local_mocked_bindings(
+    .analitica_scoped_base = function(sid) "principal",
+    .analitica_cfg_para_base = function(sid, base, s = NULL) if (identical(base, "hermana")) propia else NULL
+  )
+  expect_identical(.uniones_cfg_base("x", "principal", cfg_activa), cfg_activa)
+  expect_identical(.uniones_cfg_base("x", NULL, cfg_activa), cfg_activa)
+  expect_identical(.uniones_cfg_base("x", "hermana", cfg_activa)$uniones_opciones, propia$uniones_opciones)
+  expect_null(.uniones_cfg_base("x", "otra", cfg_activa)$uniones_opciones)
+})
+
 test_that("en una escala no se aplica y se avisa la causa", {
   cfg <- .uo_cfg(likert = list(otras = list(activo = TRUE, umbral = 50)))
   plan <- .uniones_opciones_plan(.uo_data(), .uo_inst(), cfg, ordinal_lists = "likert")

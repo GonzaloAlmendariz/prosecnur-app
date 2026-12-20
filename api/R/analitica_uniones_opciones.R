@@ -367,8 +367,14 @@ ETIQUETA_OTRAS_RESPUESTAS <- "Otras respuestas"
     marcada <- Reduce(`|`, lapply(vals, function(v) !is.na(v) & v == 1))
     respondida <- Reduce(`|`, lapply(vals, function(v) !is.na(v)))
     nuevo <- ifelse(marcada, 1, ifelse(respondida, 0, NA_real_))
-    if (is.na(destino)) destino <- presentes[[1]]
-    plantilla <- data[[destino]]
+    plantilla <- data[[presentes[[1]]]]
+    if (is.na(destino)) {
+      # La base solo trae dummies de los códigos observados: si falta la del código que se queda, se crea con
+      # el nombre de la primera presente cambiando su código por el que se conserva (`medios.2` -> `medios.1`).
+      cod_p <- names(presentes)[[1]]
+      nombre_p <- unname(presentes[[1]])
+      destino <- paste0(substr(nombre_p, 1L, nchar(nombre_p) - nchar(cod_p)), g$codigo)
+    }
     attrs <- attributes(plantilla)
     col <- if (is.numeric(plantilla)) nuevo else as.character(nuevo)
     for (a in setdiff(names(attrs), c("names", "class", "levels"))) attr(col, a) <- attrs[[a]]
@@ -471,6 +477,19 @@ ETIQUETA_OTRAS_RESPUESTAS <- "Otras respuestas"
   }
   src$inst_sources <- inst_sources
   src
+}
+
+#' Declaración de uniones con la que se arma una base de una corrida multibase
+#'
+#' La base activa usa la config de la corrida; una hermana usa la suya (como Gráficos), y en un estudio que no
+#' guarda por base cae en la global (`.analitica_cfg_para_base`).
+#' @keywords internal
+.uniones_cfg_base <- function(sid, base, cfg) {
+  if (is.null(base) || !nzchar(as.character(base))) return(cfg)
+  activa <- as.character(tryCatch(.analitica_scoped_base(sid), error = function(e) NULL) %||% "")
+  if (nzchar(activa) && identical(activa, as.character(base))) return(cfg)
+  propia <- tryCatch(.analitica_cfg_para_base(sid, as.character(base)), error = function(e) NULL)
+  list(uniones_opciones = (propia %||% list())[["uniones_opciones", exact = TRUE]])
 }
 
 #' Vista de una lista: qué queda en cada pregunta con una declaración dada

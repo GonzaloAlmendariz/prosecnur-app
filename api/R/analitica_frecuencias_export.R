@@ -54,7 +54,7 @@
     rp_data <- .analitica_ponderacion_apply(rp_data, cfg_pond)
     # Opciones unidas y "Otras respuestas" de Analítica › Categorías, después del
     # peso, que calibra con los códigos originales (analitica_uniones_opciones.R).
-    unidas <- .uniones_opciones_en_base(rp_data, rp_inst, cfg, ordinal_lists)
+    unidas <- .uniones_opciones_en_base(rp_data, rp_inst, .uniones_cfg_base(sid, base, cfg), ordinal_lists)
     rp_data <- unidas$data
     rp_inst <- unidas$inst
     data_out <- .excluir_cols(rp_data, excluidas)
