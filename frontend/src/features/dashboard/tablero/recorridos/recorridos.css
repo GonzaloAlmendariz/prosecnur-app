@@ -635,15 +635,22 @@ button.tablero-rec-contenido:focus-visible {
 }
 
 /* La vista previa: nombre y resumen, la portada en grande y todas las escenas numeradas. */
+/* La vista previa es una mesa propia (C3): la portada se centra en ella y el espacio que no ocupa no queda suelto a
+   la derecha. */
 .tablero-rec-creador-vista {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--pulso-space-3);
   min-width: 0;
+  padding: var(--pulso-space-5);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
   view-transition-name: tablero-rec-creador;
 }
 
 .tablero-rec-creador-cab {
+  width: min(100%, 680px);
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;

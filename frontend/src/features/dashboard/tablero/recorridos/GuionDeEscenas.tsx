@@ -197,6 +197,18 @@ export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNuev
     const item = [...(lista.current?.children ?? [])].find((el) => el instanceof HTMLElement && el.dataset.escena === elegida);
     if (item instanceof HTMLElement) item.scrollIntoView?.({ block: "nearest" });
   }, [elegida, ids]);
+  // Una escena que aparece en el guion (agregada o duplicada) entra con un desliz corto: se ve dónde cayó.
+  const previas = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const antes = previas.current;
+    previas.current = new Set(ids);
+    if (!antes || (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)) return;
+    for (const el of lista.current?.children ?? []) {
+      if (el instanceof HTMLElement && el.dataset.escena && !antes.has(el.dataset.escena)) {
+        el.animate?.([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+      }
+    }
+  }, [ids]);
   const unaSola = escenas.length < 2;
   const enfocar = (id: string) => {
     const item = [...(lista.current?.children ?? [])].find((el) => el instanceof HTMLElement && el.dataset.escena === id);

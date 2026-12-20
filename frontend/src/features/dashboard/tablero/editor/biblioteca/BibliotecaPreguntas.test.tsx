@@ -197,6 +197,17 @@ describe("tarjeta de pregunta", () => {
     expect(host.querySelector(".tablero-bib-pregunta-agregar"), "agregada, deja de estar elegida").toBeNull();
   });
 
+  it("Escape suelta la pregunta elegida sin agregarla", () => {
+    const alAnadir = vi.fn();
+    montarTarjetas({ alAnadir });
+    act(() => accion("edad").click());
+    expect(accion("edad").getAttribute("aria-pressed")).toBe("true");
+    teclear("Escape");
+    expect(accion("edad").getAttribute("aria-pressed")).toBe("false");
+    expect(host.querySelector(".tablero-bib-pregunta-agregar")).toBeNull();
+    expect(alAnadir).not.toHaveBeenCalled();
+  });
+
   it("la distribución se dibuja con las cifras leídas; mientras llegan queda la pista vacía y la numérica no lleva", () => {
     montarTarjetas();
     const dist = (variable: string) => tarjetaDe(variable).querySelector<HTMLElement>(".tablero-bib-dist");

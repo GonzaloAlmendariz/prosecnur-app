@@ -12,7 +12,7 @@
  * acción de mapa, `AccionDeMapa`) y la marca de recodificada.
  */
 
-import { memo, useCallback, useId } from "react";
+import { memo, useCallback, useEffect, useId } from "react";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
 import { ArrowRight, Check, Filter, GripVertical, MapPin, Plus, Shuffle } from "../../../../../vendor/lucide-react";
@@ -81,6 +81,15 @@ function TarjetaDePreguntaSinMemo({
   const idDetalle = useId();
   // Solo la tarjeta que entra o sale de la elección se vuelve a pintar.
   const elegida = useBibliotecaStore((s) => s.elegida === variable);
+  // Escape suelta la elegida, como otro clic sobre ella: el botón "Agregar a la página" se va.
+  useEffect(() => {
+    if (!elegida) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) useBibliotecaStore.getState().elegir(null);
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [elegida]);
   const enunciado = v.etiqueta.trim();
   // La marca de recodificada va aparte: el rótulo a la vista no la repite. El nombre accesible sí lleva el rótulo entero.
   const visible = recodificada ? rotuloSinMarcaDeRecodificada(rotulo) : rotulo;

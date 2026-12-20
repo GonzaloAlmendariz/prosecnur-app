@@ -944,6 +944,15 @@
 .tablero-arm-plano-marca {
   position: relative;
   flex: none;
+  animation: tablero-arm-marca-entra var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+/* La marca de elegido aparece creciendo desde el centro, sin mover el nombre. */
+@keyframes tablero-arm-marca-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
 }
 
 .tablero-arm-plano-bloque > span {
@@ -1345,6 +1354,10 @@
   .tablero-arm-opcion,
   .tablero-arm-plano-bloque::before {
     transition: none;
+  }
+
+  .tablero-arm-plano-marca {
+    animation: none;
   }
 }
 
