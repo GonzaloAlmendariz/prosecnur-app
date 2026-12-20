@@ -167,11 +167,25 @@
   min-width: 0;
 }
 
+/* Fijas al pie del inspector mientras la propuesta sigue más abajo: con muchas bases, "Comparar N bases" quedaba fuera
+   de la vista y los switches parecían ya aplicados al gráfico (prueba con Acredita, 2026-12-20). */
 .tablero-bases-acciones {
+  position: sticky;
+  bottom: calc(-1 * var(--pulso-space-3));
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--pulso-space-2);
-  padding-top: var(--pulso-space-1);
+  padding-block: var(--pulso-space-2);
+  background: var(--pulso-surface);
+}
+
+.tablero-bases-pendiente {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
 }
 
 .tablero-bases-nota {

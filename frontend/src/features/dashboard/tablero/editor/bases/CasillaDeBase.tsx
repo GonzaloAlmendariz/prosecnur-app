@@ -115,6 +115,7 @@ function Propuesta({ bloque, tablero, propia, alTerminar }: { bloque: Bloque; ta
         })}
       </ul>
       <div className="tablero-bases-acciones">
+        {confirmadas.length ? <p className="tablero-bases-pendiente" role="status">El gráfico cambia al confirmar.</p> : null}
         <PulsoButton
           variant="primary"
           size="sm"
