@@ -11,8 +11,9 @@ import { CSS } from "@dnd-kit/utilities";
 
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { AsaDeArrastre } from "../../../components/AsaDeArrastre";
+import { Combine } from "../../../vendor/lucide-react";
 
-export function FilaDeCategoria({ code, etiqueta, casos, maximo, posicion, total, especial, valorSinEtiqueta = false, onTeclado }: {
+export function FilaDeCategoria({ code, etiqueta, casos, maximo, posicion, total, especial, valorSinEtiqueta = false, grupo = null, onTeclado }: {
   code: string;
   etiqueta: string;
   casos: number | undefined;
@@ -22,6 +23,8 @@ export function FilaDeCategoria({ code, etiqueta, casos, maximo, posicion, total
   especial: boolean;
   /** La lista no trae opciones en el formulario: el valor hace de rótulo. */
   valorSinEtiqueta?: boolean;
+  /** La opción sale unida en tablas y gráficos: el nombre con que sale ("Agrupar opciones"). */
+  grupo?: { etiqueta: string; clase: "union" | "otras" } | null;
   onTeclado: (e: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: code });
@@ -33,6 +36,7 @@ export function FilaDeCategoria({ code, etiqueta, casos, maximo, posicion, total
       data-especial={especial ? "" : undefined}
       data-arrastrando={isDragging ? "" : undefined}
       data-codigo={code}
+      data-agrupada={grupo ? "" : undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <AsaDeArrastre
@@ -49,7 +53,15 @@ export function FilaDeCategoria({ code, etiqueta, casos, maximo, posicion, total
       ) : (
         <>
           <code className="categorias-codigo">{code}</code>
-          <b className="categorias-etiqueta">{etiqueta || <span className="categorias-sin-etiqueta">Sin etiqueta</span>}</b>
+          <b className="categorias-etiqueta">
+            {etiqueta || <span className="categorias-sin-etiqueta">Sin etiqueta</span>}
+            {grupo ? (
+              <span className="categorias-grupo" data-clase={grupo.clase} title={`En tablas y gráficos sale como "${grupo.etiqueta}"`}>
+                <Combine size={12} aria-hidden="true" />
+                {grupo.etiqueta}
+              </span>
+            ) : null}
+          </b>
         </>
       )}
       <span className="categorias-barra" aria-hidden="true"><i style={{ width: `${ancho}%` }} /></span>
