@@ -246,13 +246,13 @@ test_that("los rótulos que no se pisan: la separación respeta el alto de cada 
   expect_identical(.sintesis_separar(c(10, 90), c(4, 4)), c(10, 90))
 })
 
-test_that("las cuatro formas están en el registro con nombres del dibujo y salida por imagen dentro de la lámina", {
+test_that("las cuatro formas están en el registro con nombres del dibujo y salida en piezas nativas", {
   m <- .GRAFICADORES_META
   titulos <- vapply(m[c("p_sintesis_premisas", "p_sintesis_calor", "p_sintesis_puntos", "p_sintesis_pendiente")], `[[`, "", "titulo_humano")
   expect_identical(unname(titulos), c("Premisas ordenadas", "Mapa de calor", "Puntos por grupo", "Pendiente entre mediciones"))
   for (nm in names(titulos)) {
     expect_identical(m[[nm]]$familia_editor, "sintesis", info = nm)
-    expect_identical(m[[nm]]$salida, "marco", info = nm)
+    expect_identical(m[[nm]]$salida, "nativa", info = nm)
     expect_true(m[[nm]]$en_selector, info = nm)
     expect_true(is.function(getExportedValue("prosecnurapp", nm)), info = nm)
     expect_true(is.function(getExportedValue("prosecnurapp", sub("^p_", "graficar_", nm))), info = nm)
@@ -261,7 +261,7 @@ test_that("las cuatro formas están en el registro con nombres del dibujo y sali
   expect_false(any(grepl("compar|fortalez|alerta", tolower(titulos))))
 })
 
-test_that("una síntesis sale en el PPT del plan como imagen dentro de la lámina", {
+test_that("una síntesis sale en el PPT del plan en piezas nativas", {
   skip_if_not_installed("officer")
   src <- .sx_src(c("estudiantes", "docentes"))
   out <- tempfile(fileext = ".pptx")
@@ -274,7 +274,8 @@ test_that("una síntesis sale en el PPT del plan como imagen dentro de la lámin
   expect_true(file.exists(out))
   partes <- .preview_partes(out)$partes
   expect_length(partes, 2L)
-  expect_identical(vapply(partes, `[[`, "", "estado"), c("marco", "marco"))
+  expect_identical(vapply(partes, `[[`, "", "estado"), c("nativa", "nativa"))
+  expect_equal(nrow(.lam_contar_no_nativas(out)), 0L)
 })
 
 test_that("las síntesis ajustan los rótulos a la ranura y avisan cuando no caben", {

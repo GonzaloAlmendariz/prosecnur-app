@@ -25,8 +25,8 @@ test_that("lo que hoy no tiene pieza del recetario no se anuncia nativo", {
   no_nativos <- names(m)[!vapply(m, `[[`, logical(1), "salida_nativa")]
   # G11 (2026-10-13): los puntos comparativos salen como el ranking con puntos (lámina 72). La única sin pieza propia
   # era la matriz FODA de dimensiones, que salió con el ADR 0137: hoy todos tienen pieza del recetario.
-  # Síntesis (D3): las cuatro formas se dibujan como imagen dentro del marco de la lámina; no tienen pieza propia.
-  expect_identical(no_nativos, c("p_sintesis_premisas", "p_sintesis_calor", "p_sintesis_puntos", "p_sintesis_pendiente"))   # G11: la nube sale con su ranking (lámina 101) y la tabla como la del diseño
+  # Síntesis (D3): las cuatro formas tienen pieza nativa (lamina_sintesis.R). G11: la nube sale con su ranking (lámina 101).
+  expect_identical(no_nativos, character(0))
   expect_identical(m$p_nube_palabras$salida, "nativa")
   expect_match(m$p_nube_palabras$salida_condicion, "Sin el ranking", fixed = TRUE)
 })
