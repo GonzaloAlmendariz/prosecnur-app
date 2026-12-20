@@ -3068,6 +3068,13 @@ p_reset <- function(
     # Word que la apaga (el default solo rige cuando nadie la pidio).
     ov <- .word_conservar_barra_extra_pedida(.word_barra_extra_solo_word(ov))
   }
+  # Barras agrupadas en el Word: contorno fino que separa barras vecinas de tono parecido (Gonzalo, 20-12). El gráfico
+  # se compone en cowplot y el marco del Word ya no alcanza sus capas: se pide al graficador, que sólo lo dibuja con
+  # dos series o más.
+  if (identical(etype, "barras_agrupadas") && is.null(ov$borde_barras)) {
+    ov$borde_barras <- .WORD_CONTORNO_BARRAS$color
+    ov$grosor_borde_barras <- .WORD_CONTORNO_BARRAS$grosor
+  }
   # Histograma por grupos en el Word: las cifras sobre cada barra ("H 24 (42%)", una línea por grupo) y el resumen de
   # grupos venían al tamaño de la lámina (10.5 y 14 pt) y en 6.1 in se montaban entre barras vecinas y con el resumen.
   if (identical(etype, "histograma") && identical(ov$posicion_etiquetas, "cima")) {

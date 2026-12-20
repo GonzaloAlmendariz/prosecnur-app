@@ -63,6 +63,7 @@
 #' @keywords internal
 .word_g_marco <- function(p, alto = NULL) {
   if (!inherits(p, "ggplot")) stop("El gráfico no es un ggplot y no tiene renderer Word.", call. = FALSE)
+  p <- .word_barras_comparadas_contorno(p)   # barras de varios grupos lado a lado: contorno fino (Gonzalo, 20-12)
   p <- .word_serie_separar_cifras(p)   # la serie temporal: cifras de un mismo periodo sin pisarse (reporte_word_serie_rotulos.R)
   g <- p + ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL) +
     ggplot2::theme(plot.background = ggplot2::element_blank(), panel.background = ggplot2::element_blank(),
@@ -134,4 +135,27 @@
   ggplot2::layer(geom = ly$geom, stat = ly$stat, data = datos, mapping = ly$mapping, position = ly$position,
                  params = c(params, aes_params), inherit.aes = ly$inherit.aes, show.legend = ly$show.legend,
                  key_glyph = NULL)
+}
+
+#' Color y grosor del contorno de las barras comparadas en el Word
+#' @keywords internal
+.WORD_CONTORNO_BARRAS <- list(color = "#1A1A1A", grosor = 0.2)
+
+#' Contorno fino en las barras de un gráfico comparativo en su marco
+#'
+#' Con varias series lado a lado (`position_dodge`), dos tonos vecinos de la paleta (celeste y gris, verde y azul)
+#' se confundían impresos. Un trazo fino negro separa cada barra (Gonzalo, 20-12). Una barra con contorno propio se
+#' respeta; una barra sola o apilada no cambia.
+#' @keywords internal
+.word_barras_comparadas_contorno <- function(p) {
+  if (!inherits(p, "ggplot")) return(p)
+  for (i in seq_along(p$layers)) {
+    ly <- p$layers[[i]]
+    lado_a_lado <- inherits(ly$position, c("PositionDodge", "PositionDodge2"))
+    if (!inherits(ly$geom, c("GeomCol", "GeomBar", "GeomRect")) || !lado_a_lado) next
+    if (!is.null(ly$aes_params$colour) && !is.na(ly$aes_params$colour[1])) next
+    ap <- ly$aes_params; ap$colour <- .WORD_CONTORNO_BARRAS$color; ap$linewidth <- .WORD_CONTORNO_BARRAS$grosor
+    p$layers[[i]] <- .word_capa_con_params(ly, ap)
+  }
+  p
 }

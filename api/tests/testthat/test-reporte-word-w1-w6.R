@@ -243,3 +243,13 @@ test_that("Word: un gráfico en su marco deja margen a la derecha para la últim
 test_that("Word: el pie sin partes no falla", {
   expect_null(.word_pie_una_linea(NULL, character(0), ""))
 })
+
+test_that("Word: las barras de varios grupos lado a lado llevan contorno fino; una serie, no", {
+  d <- data.frame(c = rep(c("A", "B"), 2), g = rep(c("X", "Y"), each = 2), v = 1:4)
+  lado <- ggplot2::ggplot(d, ggplot2::aes(.data$c, .data$v, fill = .data$g)) + ggplot2::geom_col(position = "dodge")
+  g <- .word_g_marco(lado)
+  expect_identical(ggplot2::layer_data(g, 1)$colour[1], .WORD_CONTORNO_BARRAS$color)
+  expect_true(is.na(ggplot2::layer_data(lado, 1)$colour[1]))                     # el plot del PPT no cambia
+  sola <- ggplot2::ggplot(d[1:2, ], ggplot2::aes(.data$c, .data$v)) + ggplot2::geom_col()
+  expect_true(is.na(ggplot2::layer_data(.word_g_marco(sola), 1)$colour[1]))
+})
