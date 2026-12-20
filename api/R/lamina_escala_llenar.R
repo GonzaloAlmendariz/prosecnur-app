@@ -36,11 +36,7 @@
   # Una leyenda de varias filas sube 0.3 in por fila sobre «Base:» (`.lam_leyenda`); su piso sube lo mismo, o la última
   # barra quedaba bajo la leyenda (CCSS, batería de gobierno: seis categorías en dos filas).
   k <- suppressWarnings(as.integer(getOption("prosecnur.lam_filas_leyenda", 1L))[1])
-  piso <- .std_geom("base_y") - .std_comp("llenar", "piso_leyenda") - getOption("prosecnur.lam_reserva_pie", 0) - 0.3 * max(0L, (if (is.na(k)) 1L else k) - 1L)
-  # Una premisa con ocho o nueve públicos (lamina_escala_muchos_publicos.R) puede bajar el piso hasta 0.35 in sobre "Base:".
-  extra <- suppressWarnings(as.numeric(getOption("prosecnur.lam_piso_leyenda_extra", 0))[1])
-  if (length(extra) == 1L && is.finite(extra) && extra > 0) piso <- max(piso, min(piso + extra, .std_comp("pie", "base_y") - 0.35 - getOption("prosecnur.lam_reserva_pie", 0)))
-  piso
+  .std_geom("base_y") - .std_comp("llenar", "piso_leyenda") - getOption("prosecnur.lam_reserva_pie", 0) - 0.3 * max(0L, (if (is.na(k)) 1L else k) - 1L)
 }
 
 #' Filas que ocupa la leyenda de una escala en su lámina (la cuenta de `.lam_leyenda`)

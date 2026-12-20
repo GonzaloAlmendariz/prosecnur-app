@@ -74,10 +74,11 @@
     # desborda sin recorte); la guía (0,03 in) y su codo (a 0,04 in) quedan a 0,02 in por debajo de ella: ya no tocan el número.
     nuevo <- identical(attr(pos, "reparto"), "nuevo")
     # Ítem 20 (v7 RV): el reparto nuevo ya no traza diagonales; sus guías van rectas por un carril común.
+    ac <- .lam_cifra_chica_acercar()   # una premisa con 8 o 9 públicos: la cifra baja y la guía se acorta (lamina_escala_muchos_publicos.R)
     for (k in seq_along(peq)) {
-      if (nuevo) .lam_callout_carril(lz, cs[k], pos[k], y, tenue, y_cifra = y - 0.06) else
-        .lam_callout_guia(lz, cs[k], pos[k], y, 0.03, y - 0.04, FALSE, tenue)   # CCSS-14: la de siempre (Arte idéntico)
-      .lam_txt(lz, peq[[k]]$v, pos[k] - 0.32, y - 0.28, 0.64, 0.22, .std_pt("cifra_fuera"), azul, bold = TRUE,
+      if (nuevo) .lam_callout_carril(lz, cs[k], pos[k], y, tenue, y_cifra = y - 0.06 + ac) else
+        .lam_callout_guia(lz, cs[k], pos[k], y, 0.03 - ac / 2, y - 0.04 + ac / 2, FALSE, tenue)   # CCSS-14: la de siempre (Arte idéntico)
+      .lam_txt(lz, peq[[k]]$v, pos[k] - 0.32, y - 0.28 + ac, 0.64, 0.22, .std_pt("cifra_fuera"), azul, bold = TRUE,
                align = "center", nombre = "cifra_fuera")
     }
   }
