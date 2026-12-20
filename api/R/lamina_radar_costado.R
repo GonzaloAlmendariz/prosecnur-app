@@ -21,8 +21,7 @@
 #' @keywords internal
 .lam_radar_tabla_lugar <- function(espec) {
   R <- .LAM_RADAR
-  k <- length(espec$grupos)
-  if (k <= .LAM_RADAR_MAX_COSTADO) {
+  if (.lam_radar_recetario_cabe(espec)) {
     f <- .lam_radar_filas(espec)
     return(list(x = R$x_tabla, ws = .lam_radar_anchos(espec), cabecera = f$cabecera, cuerpo = f$cuerpo, lineas_enc = 1L,
                 lineas = f$lineas, zona_w = R$ancho, angosta = FALSE))
@@ -42,11 +41,21 @@
        zona_w = x - 0.25 - g_("margen_izq"), angosta = TRUE)
 }
 
-#' ¿Caben el radar y la tabla angosta lado a lado? (5 o 6 públicos)
+#' ¿Cabe la tabla del recetario al costado? Hasta 4 públicos y con sus columnas dentro de la lámina
+#'
+#' Con 4 públicos de nombre largo ("Estudiantes de posgrado") las columnas del recetario pasaban el margen derecho, el
+#' radar caía a la ruta anterior y la vista previa salía en blanco (Acreditación, 2026-12-20). Ahí va la tabla angosta.
+#' @keywords internal
+.lam_radar_recetario_cabe <- function(espec) {
+  length(espec$grupos) <= .LAM_RADAR_MAX_COSTADO &&
+    .LAM_RADAR$x_tabla + sum(.lam_radar_anchos(espec)) <= .std_geom("ancho") - .std_geom("margen_der") + 0.01
+}
+
+#' ¿Caben el radar y la tabla angosta lado a lado? (hasta 6 públicos, cuando la del recetario no cabe)
 #' @keywords internal
 .lam_radar_angosta_cabe <- function(espec) {
   k <- length(espec$grupos)
-  if (k <= .LAM_RADAR_MAX_COSTADO || k > .LAM_RADAR_COSTADO_ANGOSTA) return(FALSE)
+  if (k > .LAM_RADAR_COSTADO_ANGOSTA || .lam_radar_recetario_cabe(espec)) return(FALSE)
   t <- .lam_radar_tabla_lugar(espec)
   if (t$lineas_enc > 2L || t$lineas > 2L || t$zona_w < 4) return(FALSE)
   K <- length(.lam_radar_ejes_tabla(espec))

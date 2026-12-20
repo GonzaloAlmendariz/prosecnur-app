@@ -19,8 +19,8 @@
 #' @keywords internal
 .lam_radar_disposicion <- function(espec) {
   if (!isTRUE(espec$con_tabla)) return("sin_tabla")
-  if (length(espec$grupos) <= .LAM_RADAR_MAX_COSTADO) return("costado")
-  if (.lam_radar_angosta_cabe(espec)) return("costado")   # 5 o 6 públicos con la tabla angosta (lamina_radar_costado.R)
+  if (.lam_radar_recetario_cabe(espec)) return("costado")
+  if (.lam_radar_angosta_cabe(espec)) return("costado")   # tabla angosta (lamina_radar_costado.R)   # 5 o 6 públicos con la tabla angosta (lamina_radar_costado.R)
   if (!is.null(.lam_radar_debajo_geom(espec))) "debajo" else "siguiente"
 }
 

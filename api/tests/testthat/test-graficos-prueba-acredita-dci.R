@@ -90,3 +90,25 @@ describe("el router toma el rótulo de cada base de la sesión", {
     expect_null(r$egresados_2024)
   })
 })
+
+describe("el eje del radar sigue a los datos", {
+  it("de diez en diez con datos repartidos y de cinco en cinco con datos apretados", {
+    expect_equal(.radar_limites_a_los_datos(c(0.34, 0.75)), c(0.3, 0.8))
+    expect_equal(.radar_limites_a_los_datos(c(0.73, 0.79)), c(0.7, 0.85))
+    expect_equal(.radar_limites_a_los_datos(c(0.1, 0.95), c(0, 1)), c(0, 1))   # casi todo el eje: el de siempre
+  })
+})
+
+describe("radar con 4 públicos de nombre largo", {
+  it("no cae a la ruta anterior: si la tabla del recetario no cabe, va angosta o aparte y el radar es nativo", {
+    ejes <- c("Concordancia de los elementos en el plan de es", "Articulación de los cursos", "Excelencia académica",
+              "Centralidad del estudiante", "Formación integral")
+    g <- c("Docentes", "Estudiantes de pregrado", "Estudiantes de posgrado", "Administrativos")
+    df <- data.frame(.eje = factor(rep(ejes, 4), levels = ejes), .grupo = factor(rep(g, each = 5), levels = g),
+                     .valor = rep(c(0.74, 0.75, 0.76, 0.77, 0.79), 4))
+    e <- .espec_radar(df, c(0.7, 0.85), con_tabla = TRUE)
+    expect_false(.lam_radar_recetario_cabe(e))
+    expect_true(.lam_radar_cabe(e))
+    expect_true(.lam_radar_disposicion(e) %in% c("costado", "debajo", "siguiente"))
+  })
+})

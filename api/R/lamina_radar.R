@@ -65,9 +65,22 @@
                                                                               w = if (length(i)) max(ancho_rot[i]) else 0) }
   L <- lado(-1); Rr <- lado(1)
   u_w <- (zw - L$w - Rr$w - 0.1) / max(L$c + Rr$c, 1e-6)
-  u <- if (isTRUE(zona$ajustada)) min(.lam_radar_alto(espec) / 2.6, u_w) else max(u0, min(R$alto / 2.5, u_w))
+  ylim <- NULL
+  if (isTRUE(zona$ajustada)) {
+    # El alto se mide con los rótulos de arriba y de abajo, no con un ±1.3 fijo: en un pentágono la base queda en -0.81 y
+    # el radar puede bajar su centro y crecer (Gonzalo, "el radar sigue diminuto", 2026-12-20).
+    alto <- .lam_radar_alto(espec); y <- 1.12 * sin(ang); h <- lineas * 12 * 1.2 / 72 / 2 + 0.05
+    arriba <- max(c(y + h / 1e9, 1)); abajo <- min(c(y, -1 * max(0, -min(sin(ang)))))
+    h_arr <- max(h[abs(y - max(y)) < 1e-6]); h_aba <- max(h[abs(y - min(y)) < 1e-6])
+    u_h <- (alto - h_arr - h_aba) / max(arriba - abajo, 1e-6)
+    u <- min(u_h, u_w)
+    centro <- ((arriba + h_arr / u) + (abajo - h_aba / u)) / 2
+    ylim <- centro + c(-1, 1) * alto / 2 / u
+  } else {
+    u <- max(u0, min(R$alto / 2.5, u_w))
+  }
   cx <- ((Rr$c * u + Rr$w) - (L$c * u + L$w)) / 2 / u
-  list(rot = rot, unidad = u, xlim = cx + c(-1, 1) * zw / 2 / u, ylim = c(-1, 1) * (if (isTRUE(zona$ajustada)) .lam_radar_alto(espec) else R$alto) / 2 / u, ang = ang,
+  list(rot = rot, unidad = u, xlim = cx + c(-1, 1) * zw / 2 / u, ylim = ylim %||% (c(-1, 1) * R$alto / 2 / u), ang = ang,
        de_lado = de_lado, lineas = lineas, ancho_rot = ancho_rot)
 }
 
@@ -299,7 +312,7 @@
   disp <- ifelse(cos(ang) > 0, tope_der - punta, punta - g_("margen_izq_borde"))
   if (any(tinta[de_lado] > disp[de_lado]) || any(tinta[!de_lado] > .lam_radar_zona(espec)$w - 1)) return(FALSE)
   if (!isTRUE(espec$con_tabla)) return(TRUE)
-  if (length(espec$grupos) > .LAM_RADAR_MAX_COSTADO) return(.lam_radar_angosta_cabe(espec))   # lamina_radar_costado.R
+  if (!.lam_radar_recetario_cabe(espec)) return(.lam_radar_angosta_cabe(espec))   # lamina_radar_costado.R
   fin <- .std_geom("ancho") - .std_geom("margen_der")
   if (R$x_tabla + sum(.lam_radar_anchos(espec)) > fin + 0.01) return(FALSE)
   f <- .lam_radar_filas(espec)

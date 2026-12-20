@@ -16,7 +16,8 @@ test_that("la espec del radar trae ejes, series, piso, anillos y las cifras de l
   d <- .rd_datos(); d$valor[d$eje == "Finanzas" & d$grupo == "Egresados"] <- 92.5
   e <- .rd_espec(d, titulo_tabla = "Competencia")
   expect_identical(e$tipo, "radar"); expect_identical(e$ejes, .rd_comp); expect_identical(e$grupos, c("Docentes", "Estudiantes", "Egresados"))
-  expect_equal(e$lo, 80); expect_equal(e$anillos, c(85, 90, 95, 100))          # como la 90: decena bajo el mínimo menos 3
+  # El eje sigue a los datos (graficos_radar_rango.R): de 91 a 98 % va de cinco en cinco, de 85 a 100.
+  expect_equal(e$lo, 85); expect_equal(e$anillos, c(90, 95, 100))
   expect_identical(e$cifras["Finanzas", "Egresados"], "93%")                     # el 0.5 sube
   expect_identical(e$encabezado, "Competencia"); expect_true(e$con_tabla)
   expect_identical(.rd_espec()$encabezado, "Indicador")                          # el «Top 2 Box» de fábrica no nombra la columna
@@ -57,7 +58,8 @@ test_that("la lámina 90 lleva el radar a la izquierda, la leyenda en el antetí
 test_that("lo que no cabe en la lámina del recetario sigue por la ruta anterior", {
   e <- .rd_espec()
   e9 <- e; e9$ejes <- paste("Eje", 1:9); expect_false(.lam_radar_cabe(e9))
-  e4 <- e; e4$grupos <- c(e$grupos, "Autoridades"); expect_false(.lam_radar_cabe(e4))     # cuatro columnas no caben a la derecha
+  # Cuatro columnas no caben a la derecha con los anchos del recetario: la tabla va angosta (lamina_radar_costado.R).
+  e4 <- e; e4$grupos <- c(e$grupos, "Autoridades"); expect_false(.lam_radar_recetario_cabe(e4)); expect_true(.lam_radar_cabe(e4))
   e4$con_tabla <- FALSE; expect_true(.lam_radar_cabe(e4))                                 # sin tabla, sí
   el <- e; el$ejes[3] <- "Costos, presupuestos y control de gestión financiera"; expect_false(.lam_radar_cabe(el))
   expect_false(.lam_compositor_aplica(structure(list(), pulso_espec = e), list(meta = list(motor_nativo = FALSE))))
