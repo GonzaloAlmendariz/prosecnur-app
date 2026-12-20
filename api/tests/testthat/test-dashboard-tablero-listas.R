@@ -248,3 +248,14 @@ test_that("las claves de las listas entran a la lista cerrada y una de más la p
   expect_identical(e$code, "E_TABLERO_PAQUETE_LISTA")
   expect_identical(e$details$clave, "frecuencia")
 })
+
+test_that("sin territorio propio, la pregunta de lugar del estudio cuenta como usada; con territorio propio, manda el suyo", {
+  local_mocked_bindings(.tablero_territorio_del_estudio = function(fuente) list(variable = "D2_activity", nivel = "departamento", ambitos = list()))
+  doc <- list(paginas = list(), territorio = NULL)
+  expect_false("D2_activity" %in% .tablero_paquete_variables_usadas(doc))
+  expect_true("D2_activity" %in% .tablero_paquete_variables_usadas(doc, fuente = list(sid = "x", base = "b")))
+  doc$territorio <- list(variable = "M5_district", nivel = "distrito", ambitos = list())
+  usadas <- .tablero_paquete_variables_usadas(doc, fuente = list(sid = "x", base = "b"))
+  expect_true("M5_district" %in% usadas)
+  expect_false("D2_activity" %in% usadas)
+})

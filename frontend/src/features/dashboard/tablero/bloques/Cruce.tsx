@@ -22,7 +22,8 @@ import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
-import type { Bloque, Resultado } from "../modelo/tipos";
+import type { Bloque, Celda, Resultado } from "../modelo/tipos";
+import { nombreDeLaColumna, topTwoBoxDelGrupo } from "./topTwoBox";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, pieDelCruce, situacionDelResultado, tituloSinCifra } from "./causas";
 import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
@@ -88,14 +89,18 @@ export type Interaccion = {
 export const categoriaDe = (i: Interaccion, codigo: string | null): Resaltado =>
   i.puedeResaltar && i.variable && codigo !== null ? { variable: i.variable, codigo } : null;
 
-function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion }) {
+/**
+ * `ttb`: las no sustantivas de la pregunta cuando la escala lleva Top Two Box por grupo (un bloque que compara bases
+ * pone cada base en el lugar de un grupo, `CompararBases.tsx`); sin él, no hay columna.
+ */
+function Apiladas({ r, contexto, i: ia, ttb = null }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion; ttb?: ReadonlySet<string> | null }) {
   const opciones = opcionesDe(r);
   const k = opciones.length;
   // En una celda de filas fijas, los grupos que no caben salen enteros y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
   const lista = useRef<HTMLOListElement | null>(null);
   useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   return (
-    <ol ref={lista} className="tb-cruce" style={{ "--tb-filas": segmentosDe(r).length } as CSSProperties} data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
+    <ol ref={lista} className={`tb-cruce${ttb ? " con-ttb" : ""}`} style={{ "--tb-filas": segmentosDe(r).length } as CSSProperties} data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
       {segmentosDe(r).map((s) => {
         const celdas = celdasDelSegmento(r, s.codigo);
         const sit = situacionDelSegmento(celdas);
@@ -134,11 +139,17 @@ function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBl
                 })}
               />
             )}
+            {ttb ? <ValorTopTwoBoxDelGrupo celdas={r.celdas} segmento={s.codigo} noSustantivas={ttb} /> : null}
           </li>
         );
       })}
     </ol>
   );
+}
+
+function ValorTopTwoBoxDelGrupo({ celdas, segmento, noSustantivas }: { celdas: readonly Celda[]; segmento: string; noSustantivas: ReadonlySet<string> }) {
+  const v = topTwoBoxDelGrupo(celdas, segmento, noSustantivas);
+  return <b className="tb-escala-total is-ttb">{v === null ? "" : formatoPorcentaje(v, 0)}</b>;
 }
 
 function Agrupadas({ r, contexto, i: ia, segmentos = segmentosDe(r) }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion; segmentos?: Segmento[] }) {
@@ -250,12 +261,17 @@ function equivalente(r: Resultado, contexto: ContextoDeBloque) {
   return { columnas: ["Opción", ...segmentos.map(encabezadoDeGrupo)], filas };
 }
 
-/** `pie`: la base al pie cuando no es una sola (un bloque que compara bases dice los casos de cada una). */
-export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: piePropio }: BloqueProps & { pie?: string | null }) {
+/**
+ * `pie`: la base al pie cuando no es una sola (un bloque que compara bases dice los casos de cada una).
+ * `topTwoBox`: las no sustantivas de la escala si cada grupo lleva su Top Two Box (bloque que compara bases).
+ */
+export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: piePropio, topTwoBox = null }: BloqueProps & { pie?: string | null; topTwoBox?: ReadonlySet<string> | null }) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   // La brecha por opción (`modelo/varianteDeBloque.ts`) lleva la leyenda y los grupos de las barras agrupadas.
   const brecha = varianteDelBloque(bloque) === "brecha";
-  const modo = brecha ? "agrupadas" : modoDeCruce(bloque);
+  // Una pregunta de opción múltiple no suma 100 % por grupo: sus barras van agrupadas aunque el bloque pida apiladas.
+  const pedido = modoDeCruce(bloque);
+  const modo = brecha || (pedido === "apiladas" && r?.proporciones_suman_uno === false) ? "agrupadas" : pedido;
   const variableDelCruce = bloque.consulta?.cruce ?? "";
   const preguntaDelCruce = contexto.rotulos[variableDelCruce] ?? contexto.rotulosDeFiltros?.[variableDelCruce] ?? "la pregunta de los grupos";
   const pie = piePropio !== undefined ? piePropio : r ? pieDelCruce(r, preguntaDelCruce) : null;
@@ -279,6 +295,11 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
           const sinCasos = textoDeGruposSinCasos(grupos);
           return (
             <>
+              {modo === "apiladas" && topTwoBox ? (
+                <p className="tb-escala-cab-total is-ttb">
+                  <span>{nombreDeLaColumna(res.celdas.filter((c) => c.segmento_codigo === segmentosDe(res)[0]?.codigo).map((c) => ({ ...c, segmento_codigo: null })), topTwoBox)}</span>
+                </p>
+              ) : null}
               {modo === "apiladas" ? (
                 <ul className="tb-escala-ley" aria-hidden="true">
                   {opciones.map((o, i) => (
@@ -304,7 +325,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
               )}
               {brecha ? (
                 <BrechaPorOpcion r={res} contexto={contexto} i={ia} segmentos={grupos.con} tono={(codigo, j) => tonoSegmento(contexto, ia.segmento, codigo, j)} categoria={(codigo) => categoriaDe(ia, codigo)} />
-              ) : modo === "apiladas" ? <Apiladas r={res} contexto={contexto} i={ia} /> : modo === "calor" ? <CalorDeOpciones r={res} contexto={contexto} i={ia} segmentos={grupos.con} /> : <Agrupadas r={res} contexto={contexto} i={ia} segmentos={grupos.con} />}
+              ) : modo === "apiladas" ? <Apiladas r={res} contexto={contexto} i={ia} ttb={topTwoBox} /> : modo === "calor" ? <CalorDeOpciones r={res} contexto={contexto} i={ia} segmentos={grupos.con} /> : <Agrupadas r={res} contexto={contexto} i={ia} segmentos={grupos.con} />}
               <TablaEquivalente titulo="Cifras del cruce" columnas={eq.columnas} filas={eq.filas} />
               <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
             </>

@@ -1040,6 +1040,16 @@
   color: var(--lam-tinta);
 }
 
+/* De cuatro a seis puntos: un escalón menos de letra y de aire, para que quepan en la escena. */
+.tb-lam-puntos:is([data-n="4"], [data-n="5"], [data-n="6"]) {
+  gap: calc(14 * var(--lam-u));
+}
+
+.tb-lam-puntos:is([data-n="4"], [data-n="5"], [data-n="6"]) li {
+  padding-top: calc(14 * var(--lam-u));
+  font-size: calc(24 * var(--lam-u));
+}
+
 .tb-lam-puntos li::before {
   content: counter(punto, decimal-leading-zero);
   font-size: calc(20 * var(--lam-u));

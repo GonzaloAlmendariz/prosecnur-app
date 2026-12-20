@@ -8,10 +8,10 @@ const con = (segundos: number | null) => ({ ...vacia, movimiento: { segundos } }
 
 describe("resumen del recorrido", () => {
   it("una escena con mucho texto y sin segundos propios dura lo que pide leerla", () => {
-    const puntos = Array.from({ length: 4 }, () => "Cada punto tiene nueve palabras para leer con mucha calma");
+    const puntos = Array.from({ length: 7 }, () => "Cada punto tiene nueve palabras para leer con mucha calma");
     const larga = { ...con(null), clase: "texto" as const, titular: "La confianza en la municipalidad cae en los tres distritos del sur", puntos };
-    // 12 palabras del titular y 30 de los tres puntos a la vista (el cuarto no se dibuja), a 3.5 por segundo: 12 s.
-    expect(segundosEnAutomatica([larga])).toBe(12);
+    // 12 palabras del titular y 60 de los seis puntos a la vista (el séptimo no se dibuja), a 3.5 por segundo: 21 s.
+    expect(segundosEnAutomatica([larga])).toBe(21);
     // Una escena con gráfico no muestra puntos: su titular y 3 s para el gráfico.
     expect(segundosEnAutomatica([{ ...larga, clase: null }])).toBe(8);
     expect(segundosEnAutomatica([{ ...larga, movimiento: { segundos: 9 } }])).toBe(9);

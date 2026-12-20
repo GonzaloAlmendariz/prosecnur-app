@@ -17,6 +17,8 @@ import { formatoEntero } from "../modelo/formato";
 import { AVISO_FILTRO_SOLO_APLICA } from "./causas";
 import type { Aviso, Bloque, Celda, Resultado } from "../modelo/tipos";
 import { Cruce } from "./Cruce";
+import { noSustantivasDe } from "./opcionesResiduales";
+import { conTopTwoBoxComparado } from "./topTwoBox";
 import { EJE_DE_BASES } from "./partes";
 
 /** Nombre del eje de un bloque que compara bases, en el lugar del segmento de un cruce. Nunca se muestra. */
@@ -105,5 +107,16 @@ export function CompararBases(props: BloqueProps) {
     return { estado: "listo", resultado: comoCruceDeBases(carga.resultado, contexto) };
   }, [carga, contexto]);
   const pie = carga.estado === "listo" && carga.resultado ? pieDeBases(carga.resultado, contexto) : null;
-  return <Cruce {...props} bloque={vista} carga={convertida} pie={pie} />;
+  // Una escala que compara bases lleva el Top Two Box de cada base con la misma decisión que sin comparar: la clave
+  // guardada o la regla de partida, leída en la primera base con cifras (prueba con Acredita y DCI, 2026-12-20).
+  const ttb = useMemo(() => {
+    if (bloque.tipo !== "escala" || carga.estado !== "listo" || !carga.resultado) return null;
+    const primera = carga.resultado.partes.find((p) => p.resultado.celdas.length);
+    if (!primera) return null;
+    const variable = primera.resultado.variables[0] ?? null;
+    const noSustantivas = noSustantivasDe(contexto, variable);
+    const sinComparar = { ...bloque, consulta: bloque.consulta ? { ...bloque.consulta, cruce: null } : null };
+    return conTopTwoBoxComparado(sinComparar, primera.resultado.celdas, noSustantivas, false) ? noSustantivas : null;
+  }, [bloque, carga, contexto]);
+  return <Cruce {...props} bloque={vista} carga={convertida} pie={pie} topTwoBox={ttb} />;
 }

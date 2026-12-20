@@ -85,6 +85,12 @@ describe("Cruce", () => {
     expect(visibles(".tb-cruce-rot small")).toEqual(["640 casos", "641 casos", "2 casos"]);
   });
 
+  it("una pregunta de opción múltiple (no suma 100 % por grupo) va en barras agrupadas aunque el bloque pida apiladas", () => {
+    pintar(Cruce, bCruce("apiladas"), cruceDe(GRUPOS, { proporciones_suman_uno: false }));
+    expect(host.querySelector(".tb-cruce-rot")).toBeNull();
+    expect(visibles(".tb-escala-ley-base")).toEqual(["640 casos", "641 casos", "2 casos"]);
+  });
+
   it("la tabla accesible dice la base de cada grupo", () => {
     pintar(Cruce, bCruce("agrupadas"), cruceDe(GRUPOS));
     const t = host.querySelector(".tb-solo-lector table")?.textContent ?? "";

@@ -50,11 +50,11 @@ describe("revisión del guion: una idea por escena y ritmo", () => {
   it("puntos que no se ven es un defecto; el largo del texto no se dice", () => {
     const punto = "Cada punto con seis palabras justas";
     const largo = Array.from({ length: 60 }, () => "palabra").join(" ");
-    const texto = escenaEnBlanco("x", { clase: "texto", titular: "Hallazgos", puntos: [punto, largo, punto, punto, punto] });
+    const texto = escenaEnBlanco("x", { clase: "texto", titular: "Hallazgos", puntos: [punto, largo, punto, punto, punto, punto, punto, punto] });
     const t = conEscenas([portada, texto, grafico("a"), cierre]);
     const x = avisosDeLaEscena(revisar(t), "x");
     expect(codigos(x)).toEqual(["puntos_ocultos"]);
-    expect(x[0].texto).toBe("La escena tiene 5 puntos y muestra solo 3: 2 puntos no se ven.");
+    expect(x[0].texto).toBe("La escena tiene 8 puntos y muestra solo 6: 2 puntos no se ven.");
     // Una escena con gráfico no dibuja sus puntos: no cuentan.
     expect(avisosDeLaEscena(revisar(conEscenas([portada, grafico("a", { puntos: [largo, largo, largo, largo] }), cierre])), "a")).toEqual([]);
   });

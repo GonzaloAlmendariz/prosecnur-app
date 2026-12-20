@@ -133,7 +133,7 @@ export function itemNuevo(items: readonly ItemDeCifra[], v: VariableDeFuente | n
 // --- Comparar por: convierte el gráfico en Cruce y lo devuelve a su tipo ------------
 
 /** Tipos de una sola pregunta que pasan a Cruce al elegir "Comparar por". */
-export const TIPOS_QUE_PASAN_A_CRUCE: readonly Bloque["tipo"][] = ["barras", "ranking", "dona", "tabla", "escala"];
+export const TIPOS_QUE_PASAN_A_CRUCE: readonly Bloque["tipo"][] = ["barras", "multiple", "ranking", "dona", "tabla", "escala"];
 /** Clave del aspecto donde el Cruce recuerda de qué tipo venía, para volver al quitar la comparación. */
 export const TIPO_ANTES_DEL_CRUCE = "tipo_previo";
 /**
@@ -144,7 +144,7 @@ export const TIPOS_QUE_COMPARAN_POR_NATURALEZA: readonly Bloque["tipo"][] = ["ma
 
 /**
  * Causa por la que el bloque no compara por otra pregunta, o `null` si puede: un Cruce, o un gráfico de una
- * sola pregunta de una opción o de escala, que al elegir la pregunta pasa a Cruce.
+ * sola pregunta de una opción, de escala o de opción múltiple, que al elegir la pregunta pasa a Cruce.
  */
 export function causaSinCompararPor(b: Bloque, tipoDeLaPregunta: VariableDeFuente["tipo"] | null): string | null {
   if (b.consulta?.comparar_bases?.length) return "El gráfico ya compara entre bases.";
@@ -153,6 +153,7 @@ export function causaSinCompararPor(b: Bloque, tipoDeLaPregunta: VariableDeFuent
   // El mapa de calor, las líneas y la dispersión se dibujan por las categorías de otra pregunta: la necesitan.
   if (TIPOS_QUE_COMPARAN_POR_NATURALEZA.includes(b.tipo)) return b.consulta?.variables.length ? null : "Primero elige las preguntas del gráfico.";
   if (!TIPOS_QUE_PASAN_A_CRUCE.includes(b.tipo) || (b.consulta?.variables.length ?? 0) !== 1) return "Este tipo de gráfico no compara por otra pregunta.";
+  if (tipoDeLaPregunta === "multiple" && b.tipo !== "dona") return null;
   if (tipoDeLaPregunta !== "unica" && tipoDeLaPregunta !== "escala") return "Solo se compara una pregunta de una opción o de escala.";
   return null;
 }
@@ -168,7 +169,10 @@ export function bloqueQueComparaPor(b: Bloque, segmento: string): Pick<Bloque, "
   if (TIPOS_QUE_COMPARAN_POR_NATURALEZA.includes(b.tipo)) {
     return { tipo: b.tipo, consulta: { ...b.consulta, medida: b.consulta.medida === "promedio" ? "promedio" : "cruce", cruce: segmento }, aspecto: b.aspecto };
   }
-  return { tipo: "cruce", consulta: { ...b.consulta, medida: "cruce", cruce: segmento }, aspecto: { ...b.aspecto, [TIPO_ANTES_DEL_CRUCE]: b.tipo } };
+  // Las opciones de una pregunta múltiple no suman 100 % en cada grupo: van en barras agrupadas, nunca apiladas.
+  const aspecto: Bloque["aspecto"] = { ...b.aspecto, [TIPO_ANTES_DEL_CRUCE]: b.tipo };
+  if (b.tipo === "multiple" || b.consulta.medida === "multiple") aspecto.modo_cruce = "agrupadas";
+  return { tipo: "cruce", consulta: { ...b.consulta, medida: "cruce", cruce: segmento }, aspecto };
 }
 
 /** El Cruce sin comparación: vuelve al tipo del que venía (o queda en Cruce, sin segmento, si nació así). */
@@ -179,6 +183,10 @@ export function bloqueSinCompararPor(b: Bloque): Pick<Bloque, "tipo" | "consulta
   const tipo = typeof previo === "string" && (TIPOS_QUE_PASAN_A_CRUCE as readonly string[]).includes(previo) ? (previo as Bloque["tipo"]) : null;
   if (!tipo) return { tipo: b.tipo, consulta: { ...b.consulta, cruce: null }, aspecto: b.aspecto };
   const { [TIPO_ANTES_DEL_CRUCE]: _previo, ...aspecto } = b.aspecto;
+  if (tipo === "multiple") {
+    const { modo_cruce: _modo, ...sinModo } = aspecto;
+    return { tipo, consulta: { ...b.consulta, medida: "multiple", cruce: null }, aspecto: sinModo };
+  }
   return { tipo, consulta: { ...b.consulta, medida: "frecuencia", cruce: null }, aspecto };
 }
 
