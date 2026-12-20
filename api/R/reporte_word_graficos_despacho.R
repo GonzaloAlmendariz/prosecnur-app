@@ -22,7 +22,9 @@
   heatmap_dim = function(e) .word_g_heat(e),
   radar = function(e) .word_g_radar(e),
   mapa = function(e) .word_g_mapa(e),
-  fortalezas = function(e) .word_g_fortalezas(e)
+  fortalezas = function(e) .word_g_fortalezas(e),
+  cuadrantes = function(e) .word_g_cuadrantes(e),
+  total_y_cruce = function(e) .word_g_lineas_nivel(e)
 )
 
 #' Categórica del Word: el ranking de `graficar_lollipop()` como lollipop; si no, dicotomía o barras, la misma regla que la lámina

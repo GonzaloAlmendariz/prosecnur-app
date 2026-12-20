@@ -157,3 +157,25 @@ test_that("W4: una pieza omitida no abre el capítulo Resultados por su cuenta",
   expect_false(any(grepl("Resultados", x)))
   expect_equal(res$figuras, 0L)
 })
+
+test_that("Word: la matriz de cuadrantes tiene renderer propio, nombres de cuadrante y rótulos que no se pisan", {
+  d <- data.frame(tema = c("Gestión 1", "Gestión 2", "Gestión 3", "Gestión 4", "Gestión 5", "Gestión 6"),
+                  x = c(75, 66.3, 70.3, 64.5, 72.1, 59.9), y = c(78.8, 67.3, 82.7, 61.5, 77.0, 67.3), stringsAsFactors = FALSE)
+  p <- suppressWarnings(graficar_matriz_cuadrantes(d, eje_x = "Estudiantes", eje_y = "Docentes"))
+  g <- .word_grafico(p)
+  expect_identical(attr(g, "renderer"), "cuadrantes")
+  expect_equal(attr(g, "ancho"), .std_word("pagina", "ancho_util"))
+  b <- suppressWarnings(ggplot2::ggplot_build(g))
+  et <- unlist(lapply(b$data, function(x) if ("label" %in% names(x)) as.character(x$label)))
+  e <- attr(p, "pulso_espec")
+  expect_true(all(c(unlist(e$nombres), d$tema, "Estudiantes", "Docentes") %in% et))
+  # Con la misma geometría que dibuja el Word, ningún rótulo de tema choca con otro, con un punto ni con un corte.
+  W <- .std_word("pagina", "ancho_util"); xl <- 0.55; wl <- W - xl - 0.1; yt <- 0.62; hy <- 2.35
+  px <- function(v) xl + wl * (v - e$lim_x[1]) / diff(e$lim_x); py <- function(v) yt + hy * (e$lim_y[2] - v) / diff(e$lim_y)
+  u <- .lam_cuadrantes_rotulos(e, px, py, xl, wl, yt, hy, size = .WORD_CUADRANTES_PT$tema)
+  expect_true(all(vapply(u, function(r) r$choques, numeric(1)) == 0))
+})
+
+test_that("Word: la línea por nivel lleva la leyenda abajo aunque la lámina la ponga a la derecha", {
+  expect_null(.word_g_lineas_nivel(list(tipo = "total_y_cruce", protagonista = "otro")))
+})
