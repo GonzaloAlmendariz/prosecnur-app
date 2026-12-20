@@ -1,8 +1,9 @@
-// Pestaña Informe (antes «Vista general») de Procesamiento › Gráficos (F6.3; dirección F6 §4.2): el informe como clasificador por
-// capítulos. Cada capítulo es una fila con su separador y sus láminas como tarjetas 16:9 pares; se reordena arrastrando
+// Mosaico de la pestaña Láminas (antes la pestaña Informe y, antes, "Vista general") de Procesamiento › Gráficos (F6.3;
+// dirección F6 §4.2; GI3, 19-12): el informe como clasificador por capítulos. Cada capítulo es una fila con su separador y sus láminas como tarjetas 16:9 pares; se reordena arrastrando
 // láminas y capítulos (o con Alt+flechas), se eligen varias (clic, Mayús+clic, Ctrl/⌘+clic) para moverlas, duplicarlas
-// o eliminarlas, y con doble clic o Enter se abre la lámina en Láminas.
-// Dirección: `/graficos?pestana=informe&foco=<id de lámina>` (`vista-general` se lee como alias). El `foco` es el id (no la posición): reordenar no
+// o eliminarlas, y con doble clic o Enter se abre la lámina en la lista.
+// Dirección: `/graficos?pestana=laminas&vista=mosaico&foco=<id de lámina>` (`pestana=informe` y `vista-general` también
+// abren aquí mientras la pestaña siga en el riel; ver `../laminas/vistaEstructura.ts`). El `foco` es el id (no la posición): reordenar no
 // lo cambia de lámina. Cada cambio del plan es UN paso deshacible (`loadPlan`), así que Ctrl/⌘+Z lo revierte entero.
 
 import { LayoutGrid } from "lucide-react";
@@ -18,7 +19,9 @@ import { nuevoIdLamina, usePlanStore } from "../store";
 import { focoDeId, resolverFocoLamina } from "../focoLamina";
 import { useGraficosRegistry } from "../useGraficosRegistry";
 import { enfocarSinDesplazar } from "../laminas/enfocarSinDesplazar";
-import { construirEstructura } from "../laminas/modeloEstructura";
+import { construirEstructura, preguntasDeLamina } from "../laminas/modeloEstructura";
+import { nombreEnEstructura } from "../laminas/tituloQueSale";
+import { useVariablesConIndicadores } from "../laminas/useVariablesConIndicadores";
 import { BotonArmarDesdeVacio } from "../armarDesde/BotonArmarDesdeVacio";
 import { AvisosVistaGeneral } from "./AvisosVistaGeneral";
 import { BarraVistaGeneral } from "./BarraVistaGeneral";
@@ -43,22 +46,24 @@ import {
   type FilaVistaGeneral,
 } from "./modeloVistaGeneral";
 import { objetivoDeAccion, reconciliarSeleccionVG, seleccionar, seleccionarTodo, SELECCION_VACIA } from "./seleccionVistaGeneral";
-import { destinoDeFoco, intencionDeTecla, objetivoDeReenfoque } from "./tecladoVistaGeneral";
+import { destinoDeFoco, filasNavegables, intencionDeTecla, objetivoDeReenfoque } from "./tecladoVistaGeneral";
 import { useEstadosInforme } from "./useEstadosInforme";
 import { EstructuraLateral } from "./EstructuraLateral";
+import { useCapituloVisible } from "./useCapituloVisible";
 import { BarraSeleccion } from "./BarraSeleccion";
-import { VistaWordInforme, useArmadoWord } from "./VistaWordInforme";
-import { contarFiguras } from "./paginasWord";
 import { pasaFiltro } from "./estadoTarjetas";
 import { fijarFantasmaNativo, retirarFantasmaNativo } from "./fantasmaNativo";
 import { useFlipTarjetas } from "./useFlipTarjetas";
 import { conservaMarcaEnHueco } from "./hacerSitio";
 import { useLaminasRecienAgregadas } from "../laminas/useLaminasRecienAgregadas";
 import { useVistaGeneralUi } from "./vistaGeneralStore";
+import { searchConVistaEstructura, useVistaEstructura } from "../laminas/vistaEstructura";
+import { SelectorVistaEstructura } from "../laminas/SelectorVistaEstructura";
+import { CabeceraPanel } from "../../../components/CabeceraPanel";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import "../laminas/movimiento.css";
 import "../laminas/laminasWorkbench.css";
 import "../laminas/estructuraInforme.css";
-import "../laminas/tiraMiniaturas.css";
 import "./vistaGeneral.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
@@ -87,15 +92,19 @@ export default function VistaGeneral() {
   const filtro = useVistaGeneralUi((s) => s.filtro);
   const plegados = useVistaGeneralUi((s) => s.plegados);
   const tamano = useVistaGeneralUi((s) => s.tamano);
-  const modo = useVistaGeneralUi((s) => s.modo);
   const insertSlideAt = usePlanStore((s) => s.insertSlideAt);
+  const [, setVista] = useVistaEstructura();
 
-  const estructura = useMemo(() => construirEstructura(slides), [slides]);
+  // Los mismos nombres que la lista (la pregunta cuando la lámina no tiene título): las dos vistas de la Estructura
+  // nombran igual cada lámina. Sin esto el mosaico decía "Un gráfico" donde la lista decía la pregunta.
+  const variables = useVariablesConIndicadores(slides);
+  const estructura = useMemo(
+    () => construirEstructura(slides, (sl, tipoLabel) => nombreEnEstructura(sl, variables, tipoLabel), (sl) => preguntasDeLamina(sl, variables)),
+    [slides, variables],
+  );
   const filas = useMemo(() => construirFilas(estructura, slides), [estructura, slides]);
   const cobertura = useMemo(() => coberturaInforme(filas), [filas]);
   const { estados, conteos } = useEstadosInforme(estructura);
-  const paginas = useArmadoWord(slides);
-  const resumenWord = useMemo(() => ({ paginas: paginas.length, graficos: contarFiguras(paginas) }), [paginas]);
   const ids = useMemo(() => slides.map((s) => s.id), [slides]);
   const porId = useMemo(() => new Map(slides.map((s) => [s.id, s])), [slides]);
   const firma = ids.join("|");
@@ -107,11 +116,18 @@ export default function VistaGeneral() {
 
   const cuerpoRef = useRef<HTMLDivElement>(null);
   const { recordar: recordarPosiciones } = useFlipTarjetas(cuerpoRef, firma);
+  const idsFilas = useMemo(() => filas.map((f) => f.id), [filas]);
+  // Con un filtro puesto, las filas sin ninguna tarjeta que lo pase: se recogen a su cabecera y se atenúan en la columna.
+  const filasSinCoincidencias = useMemo(
+    () => new Set(filtro === "todas" ? [] : filas.filter((f) => !f.ids.some((id) => pasaFiltro(filtro, estados.get(id)))).map((f) => f.id)),
+    [filas, filtro, estados],
+  );
+  const capituloActual = useCapituloVisible(cuerpoRef, idsFilas);
   const recientes = useLaminasRecienAgregadas(ids);
 
   // Lo último de cada valor para los manejadores estables (las tarjetas son `memo`: no se re-crean por render).
-  const vivo = useRef({ ids, filas, slides, seleccion, location, itinerante });
-  vivo.current = { ids, filas, slides, seleccion, location, itinerante };
+  const vivo = useRef({ ids, filas, slides, seleccion, location, itinerante, plegados, filtro, estados });
+  vivo.current = { ids, filas, slides, seleccion, location, itinerante, plegados, filtro, estados };
 
   // La selección sigue al plan: se olvidan las láminas que ya no están (eliminar, deshacer).
   useEffect(() => {
@@ -189,7 +205,8 @@ export default function VistaGeneral() {
     const { slides: actuales, location: loc } = vivo.current;
     if (!actuales.some((s) => s.id === id)) return;
     select(id);
-    navigate({ pathname: loc.pathname, search: conNivel(searchConNivel(loc.search, "pestana", "laminas"), "foco", focoDeId(id)) });
+    // Abrir es volver a la lista con esa lámina (GI3): el mosaico se mira y se ordena; la lámina se edita en la lista.
+    navigate({ pathname: loc.pathname, search: conNivel(searchConVistaEstructura(searchConNivel(loc.search, "pestana", "laminas"), "lista"), "foco", focoDeId(id)) });
   }, [navigate, select]);
 
   const duplicar = useCallback((objetivo: string[]) => {
@@ -275,7 +292,8 @@ export default function VistaGeneral() {
       e.stopPropagation();
       switch (intencion.tipo) {
         case "ir": {
-          const destino = destinoDeFoco(actuales.map((f) => f.ids), id, intencion.destino);
+          const { plegados: cerrados, filtro: f, estados: est } = vivo.current;
+          const destino = destinoDeFoco(filasNavegables(actuales, cerrados, (x) => pasaFiltro(f, est.get(x)), id), id, intencion.destino);
           if (!destino) return;
           if (intencion.extender) ui.setSeleccion(seleccionar(sel.ancla ? sel : { ids: [id], ancla: id }, destino, "rango", orden));
           reenfocar.current = destino;
@@ -420,12 +438,12 @@ export default function VistaGeneral() {
               tamano="normal"
               icono={<LayoutGrid size={18} aria-hidden="true" />}
               titulo="El informe todavía no tiene láminas"
-              descripcion="Aquí se ve el informe por capítulos, con cada lámina como tarjeta. Se empieza con una plantilla o con la primera lámina."
+              descripcion="El mosaico muestra el informe por capítulos, con cada lámina como tarjeta. Se empieza con una plantilla o con la primera lámina."
               accion={
                 <div className="pulso-f6-vacio-acciones">
-                  {/* R10-1: un solo primario en el vacío, «Armar desde un plan sugerido»; ir a Láminas es secundario (K4). */}
+                  {/* R10-1: un solo primario en el vacío, "Armar desde un plan sugerido"; volver a la lista es secundario (K4). */}
                   <BotonArmarDesdeVacio />
-                  <PulsoButton variant="secondary" nav onClick={() => direccion.irA("pestana", "laminas")}>Abrir Láminas</PulsoButton>
+                  <PulsoButton variant="secondary" nav onClick={() => setVista("lista")}>Ver en lista</PulsoButton>
                 </div>
               }
             />
@@ -437,7 +455,20 @@ export default function VistaGeneral() {
 
   let indiceCapitulo = -1;
   return (
-    <div className="pulso-f6-vg" data-tamano={tamano} data-audit-ready="graficos-vista-general" data-qa-surface="graficos/f6-vista-general">
+    <div className="pulso-f6-vg is-con-lado" data-tamano={tamano} data-audit-ready="graficos-vista-general" data-qa-surface="graficos/f6-vista-general">
+      {/* GI3 (19-12): la columna izquierda es la misma que en la lista (cabecera, "Lista | Mosaico" y debajo los
+          capítulos), así cambiar de vista no mueve nada de lugar. Bajo 1280 px se oculta y el segmentado pasa a la barra. */}
+      <aside className="pulso-f6-estructura pulso-f6-vg-lado" aria-label="Estructura del informe">
+        <CabeceraPanel
+          className="pulso-f6-estructura-cabecera"
+          titulo="Estructura"
+          subtitulo={`${formatoConteo(estructura.laminas.length)} ${estructura.laminas.length === 1 ? "lámina" : "láminas"}`}
+        />
+        <div className="pulso-f6-estructura-vista"><SelectorVistaEstructura ancho /></div>
+        <EstructuraLateral filas={filas} estados={estados} actual={capituloActual} sinCoincidencias={filasSinCoincidencias}
+          onIr={(id) => cuerpoRef.current?.querySelector(`[data-vg-fila="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} />
+      </aside>
+      <div className="pulso-f6-vg-principal">
       <BarraVistaGeneral
         cobertura={cobertura}
         conteos={conteos}
@@ -446,21 +477,15 @@ export default function VistaGeneral() {
         seleccionadas={seleccion.ids.length}
         tamano={tamano}
         onTamano={useVistaGeneralUi.getState().setTamano}
-        modo={modo}
-        onModo={useVistaGeneralUi.getState().setModo}
-        paginasWord={resumenWord}
       />
       <span className="pulso-sr-only" role="status" aria-live="polite">{anuncio}</span>
       <div
         ref={cuerpoRef}
-        className={`pulso-f6-vg-cuerpo${arrastre ? " is-arrastrando" : ""}${modo === "word" ? " is-word" : ""}`}
+        className={`pulso-f6-vg-cuerpo${arrastre ? " is-arrastrando" : ""}`}
         data-qa-scroll-owner="vista-general"
-        aria-label={modo === "word" ? "Páginas del Word del informe" : "Láminas del informe por capítulo"}
+        aria-label="Láminas del informe por capítulo"
         role="region"
       >
-        {modo === "word" ? <VistaWordInforme paginas={paginas} /> : (<>
-        <EstructuraLateral filas={filas} estados={estados}
-          onIr={(id) => cuerpoRef.current?.querySelector(`[data-vg-fila="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} />
         <div className="pulso-f6-vg-filas" data-qa-geometry-group="graficos/f6-vg-filas" data-qa-geometry-contract="intrinsic"
           onDragOver={onSobreHueco} onDrop={manejadores.onSoltar}>
           {filas.map((fila) => {
@@ -482,6 +507,7 @@ export default function VistaGeneral() {
                 onSoltar={manejadores.onSoltar}
                 onFinArrastre={manejadores.onFinArrastre}
                 plegado={plegados.has(fila.id)}
+                sinCoincidencias={filasSinCoincidencias.has(fila.id)}
                 onPlegar={useVistaGeneralUi.getState().alternarPlegado}
                 atencion={fila.ids.filter((id) => (estados.get(id)?.clave ?? "lista") !== "lista").length}
                 onAgregar={(filaId) => {
@@ -507,6 +533,7 @@ export default function VistaGeneral() {
                     nombresGraficos={nombresGraficos.get(t.lamina.id) ?? SIN_NOMBRES}
                     seleccionada={elegidas.has(t.lamina.id)}
                     itinerante={t.lamina.id === itinerante}
+                    abierta={t.lamina.id === focoId}
                     arrastrada={arrastradas.has(t.lamina.id)}
                     soltar={marca?.clase === "tarjeta" && marca.id === t.lamina.id ? marca.lado : null}
                     reciente={recientes.has(t.lamina.id)}
@@ -517,9 +544,8 @@ export default function VistaGeneral() {
             );
           })}
         </div>
-        </>)}
       </div>
-      {modo === "maquetas" && <BarraSeleccion
+      <BarraSeleccion
         filas={filas}
         seleccionadas={seleccion.ids.length}
         destinosHabilitados={destinosMover}
@@ -527,7 +553,7 @@ export default function VistaGeneral() {
         onDuplicar={() => duplicar(seleccion.ids)}
         onEliminar={() => { retornoTrasConfirmar.current = itinerante; pedirEliminar(seleccion.ids); }}
         onVaciar={() => useVistaGeneralUi.getState().setSeleccion(SELECCION_VACIA)}
-      />}
+      />
       <AvisosVistaGeneral estructura={estructura} onIr={abrir} />
       <ConfirmarEliminar
         titulos={titulosAEliminar}
@@ -535,6 +561,7 @@ export default function VistaGeneral() {
         onCancelar={() => useVistaGeneralUi.getState().setConfirmarEliminar(null)}
         retorno={() => tarjetaEl(retornoTrasConfirmar.current) ?? tarjetaEl(vivo.current.itinerante)}
       />
+      </div>
     </div>
   );
 }

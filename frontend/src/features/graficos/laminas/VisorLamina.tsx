@@ -1,12 +1,13 @@
 // Centro de la pestaña Láminas: la lámina real que va a salir (F6.1; dirección F6 §4.1 «Visor», §4.8 estados).
 // La imagen la rasteriza el motor del export (`preview-slide`, vía el coordinador). Ranuras seleccionables sobre la
-// imagen, zoom y tira de miniaturas (parte 2); guías por capas encima de la hoja (plan F6 §8, `guias/`).
+// imagen y zoom; guías por capas encima de la hoja (plan F6 §8, `guias/`). La tira de miniaturas bajo el lienzo salió
+// en GI3 (19-12): la estructura se mira en lista o en mosaico.
 //
 // "Descargar esta lámina en PowerPoint" entrega por el kit (ADR 0133, fase 5): el archivo es el PPTX que el motor ya
 // armó para la vista previa; su contenedor flota bajo la barra, alineado al borde derecho del botón (forma anclada).
 // No vive dentro de la barra porque esta recorta lo que se sale (`overflow: hidden`).
 
-import { useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useMemo, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -16,7 +17,6 @@ import {
   ChevronRight,
   History,
   ImageOff,
-  Images,
   ListTree,
   Loader2,
   Plus,
@@ -87,8 +87,6 @@ type Props = {
   ajustesRef: RefObject<HTMLButtonElement>;
   estructuraAbierta: boolean;
   onAlternarEstructura: () => void;
-  /** Tira de miniaturas, bajo el lienzo. */
-  tira: ReactNode;
   ranuras: readonly RanuraSobreLamina[];
   ranuraActiva: number | null;
   nombreRanura: (k: number) => string;
@@ -110,7 +108,7 @@ const ZOOMS: { valor: ZoomVisor; label: string; factor: number }[] = [
 
 export function VisorLamina({
   slide, verComoQueda, onAlternarComoQueda, onTexto, onInsertarLamina,
-  lamina, total, vista, prepOk, parte, onParte, onIr, motorNativoApagado, onAbrirAjustes, ajustesAbiertos, onVerAvisos, ajustesRef, estructuraAbierta, onAlternarEstructura, tira,
+  lamina, total, vista, prepOk, parte, onParte, onIr, motorNativoApagado, onAbrirAjustes, ajustesAbiertos, onVerAvisos, ajustesRef, estructuraAbierta, onAlternarEstructura,
   ranuras, ranuraActiva, nombreRanura, onRanura, onCambiarGrafico, formas = null,
 }: Props) {
   const descarga = useGeneracion({ titulo: "Lámina en PowerPoint", modulo: "Procesamiento", formato: "pptx", articulo: "la" });
@@ -119,8 +117,6 @@ export function VisorLamina({
   const disparadorDescarga = useRef<HTMLButtonElement>(null);
   const zoom = useLaminasUi((s) => s.zoom);
   const setZoom = useLaminasUi((s) => s.setZoom);
-  const tiraVisible = useLaminasUi((s) => s.tiraVisible);
-  const alternarTira = useLaminasUi((s) => s.alternarTira);
 
   const factor = ZOOMS.find((z) => z.valor === zoom)?.factor ?? 1;
   const l = vista.lamina;
@@ -177,8 +173,8 @@ export function VisorLamina({
     // Mientras el motor dibuja la vista previa pedida (U6), la vista no está lista: el QA espera la imagen, no la maqueta.
     <section className="pulso-f6-visor" aria-label="Visor de la lámina" data-audit-ready={cargando && prepOk && verComoQueda ? "false" : "true"}>
       <header ref={barraRef} className="pulso-f6-visor-barra" data-compacta={compacta}>
-        {/* Acabado W2-A: secundarios con un solo lenguaje de pulsado (aria-pressed); «+ Lámina» es EL primario; ‹ ›,
-            descarga y miniaturas son íconos quietos. */}
+        {/* Acabado W2-A: secundarios con un solo lenguaje de pulsado (aria-pressed); "+ Lámina" es EL primario; ‹ ›
+            y la descarga son íconos quietos. */}
         <BotonConTecla accion="estructura" ayuda={`${estructuraAbierta ? "Ocultar" : "Mostrar"} la estructura`}>
           <PulsoButton
             variant="secondary"
@@ -300,17 +296,6 @@ export function VisorLamina({
             options={ZOOMS.map((z) => ({ value: z.valor, label: z.label }))}
           />
         </span>
-        <PulsoButton
-          variant="icon"
-          tone="quiet"
-          className="pulso-f6-solo-ancho"
-          aria-pressed={tiraVisible}
-          aria-label="Miniaturas"
-          title={tiraVisible ? "Ocultar miniaturas" : "Mostrar miniaturas"}
-          onClick={alternarTira}
-        >
-          <Images aria-hidden="true" />
-        </PulsoButton>
         <BotonConTecla accion="ajustes" ayuda={`${ajustesAbiertos ? "Ocultar" : "Mostrar"} los ajustes`}>
           <PulsoButton
             variant="secondary"
@@ -390,8 +375,6 @@ export function VisorLamina({
           );
         })()}
       </div>
-
-      {tiraVisible && tira}
     </section>
   );
 }

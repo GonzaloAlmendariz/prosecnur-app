@@ -1,4 +1,4 @@
-// El arrastre de láminas de la Estructura y de la tira, con el patrón del mazo (useArrastreMazo, anunciosArrastre):
+// El arrastre de láminas de la Estructura, con el patrón del mazo (useArrastreMazo, anunciosArrastre):
 // puntero con 4 px de umbral, teclado con espacio y flechas, anuncios en español con el lugar en el plan, y Escape que
 // cancela el arrastre sin cerrar paneles. Soltar escribe el orden con `moveSlideTo`, en un solo paso deshacible.
 

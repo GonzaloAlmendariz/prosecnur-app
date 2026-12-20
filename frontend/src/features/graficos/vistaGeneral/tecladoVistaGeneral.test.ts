@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { desplazamientosFlip } from "./flip";
-import { destinoDeFoco, intencionDeTecla, type TeclaVistaGeneral } from "./tecladoVistaGeneral";
+import { destinoDeFoco, filasNavegables, intencionDeTecla, type TeclaVistaGeneral } from "./tecladoVistaGeneral";
 
 const t = (key: string, mods: Partial<Omit<TeclaVistaGeneral, "key">> = {}): TeclaVistaGeneral => ({
   key, altKey: false, shiftKey: false, ctrlKey: false, metaKey: false, ...mods,
@@ -60,5 +60,19 @@ describe("FLIP al reordenar", () => {
       { id: "b", dx: 200, dy: 0 },
     ]);
     expect(desplazamientosFlip(antes, new Map([["a", { x: 5000, y: 0 }]]))).toEqual([]);
+  });
+});
+
+describe("filas que se recorren con las flechas", () => {
+  const filas = [{ id: "a", ids: ["1", "2"] }, { id: "b", ids: ["3", "4"] }, { id: "c", ids: ["5"] }];
+  it("un capítulo plegado no ofrece tarjetas y la flecha lo salta", () => {
+    const nav = filasNavegables(filas, new Set(["b"]), () => true, "2");
+    expect(nav).toEqual([["1", "2"], [], ["5"]]);
+    expect(destinoDeFoco(nav, "2", "siguiente")).toBe("5");
+  });
+  it("con un filtro, sólo las que lo pasan; la que tiene el foco se queda", () => {
+    const nav = filasNavegables(filas, new Set(), (id) => id === "4", "1");
+    expect(nav).toEqual([["1"], ["4"], []]);
+    expect(destinoDeFoco(nav, "1", "fila-siguiente")).toBe("4");
   });
 });
