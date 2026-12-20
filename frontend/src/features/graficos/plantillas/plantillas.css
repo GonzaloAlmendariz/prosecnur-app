@@ -738,6 +738,9 @@
 
 .pulso-plantillas-item.is-deshabilitada .pulso-plantillas-item-texto small {
   color: var(--pulso-warn-fg, var(--pulso-text-muted));
+  /* Lo que le falta a una plantilla apagada se lee entero: cortado en dos líneas no decía qué hacer. */
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
 }
 
 .pulso-plantillas-menu-lista {
