@@ -6608,7 +6608,7 @@ reporte_ppt_plan <- function(
   render_meta <- list()
 
   ANTETITULOS <- .lam_antetitulos(plan); SECCIONES <- .lam_seccion_formato(.lam_secciones_numeradas(plan), plan, presets); NOTAS_ORADOR <- NULL   # ADR 0093: capítulo vigente y número de cada separador; notas: lamina_notas_orador.R
-  for (i in seq_along(plan)) {
+  for (i in seq_along(plan)) { n_doc_antes <- length(doc); n_log_antes <- length(log_rows); tryCatch({   # exportar sin bloquear (lamina_omitir.R)
     doc <- .lam_notas_orador_aplicar(doc, NOTAS_ORADOR); slide <- .lam_motor_de_plantilla(.lam_avisos_paso(plan, i, doc), opened_template_path, explicit_template_id); NOTAS_ORADOR <- .lam_notas_orador_marca(slide, doc)  # K12b: avisos de líneas por lámina lógica (lamina_avisos_lineas.R); C1: notas del orador; plantilla de cliente: lamina_plantilla_cliente.R
     if (!inherits(slide, "ppt_slide")) {
       .plan_input_abort("Cada slide debe tener clase `ppt_slide`.")
@@ -8567,7 +8567,10 @@ reporte_ppt_plan <- function(
     }
 
     .plan_input_abort("Tipo de slide no implementado: ", stype)
-  }
+  }, error = function(e) {
+    if (!.lam_omitir_activo()) stop(e)
+    doc <<- .lam_omitir_lamina(doc, n_doc_antes, i, plan[[i]], e); log_rows <<- utils::head(log_rows, n_log_antes); NOTAS_ORADOR <<- NULL
+  }) }
 
   doc <- .lam_pie_linea_cierre(.lam_notas_orador_aplicar(doc, NOTAS_ORADOR), presets, opened_template_path, explicit_template_id); log <- dplyr::bind_rows(log_rows); .lam_avisos_cierre(plan, doc)   # 2b: lamina_pie_linea.R
 
