@@ -17,7 +17,7 @@ Frente E del revamp de Gráficos (decisión G9). Fuente: decisiones de mapas de 
 | 6 | Una sola cartografía (la del Dashboard) y emparejamiento por ubigeo también en Gráficos | `graficos_mapa_cartografia.R` reusa `.tablero_geo_catalogo_territorio` | Hecho |
 | 7 | El recorte se ajusta al estudio (un solo departamento o provincia se acerca a ella) | `.mapa_recorte_resolver` | Hecho (comprobado con Arequipa: acerca a la provincia 0401) |
 | 8 | Clases desde los datos del mapa, no 55/65/75 fijos | `.mapa_cortes_de_datos` | Hecho |
-| 9 | Lo que no se ubica se dice al pie con sus casos; nunca "Sin encuestas" falso | fila "Fuera del mapa" y nota al pie; "Sin encuestas" solo para áreas del recorte sin casos | Hecho |
+| 9 | Lo que no se ubica se dice al pie con sus casos; nunca "Sin encuestas" falso | fila "Fuera del mapa" y nota al pie; "Sin encuestados" solo (rótulo único en los dos mapas) para áreas del recorte sin casos | Hecho |
 | 10 | El plan sugerido propone mapa para la pregunta de lugar, no barra apilada | `graficos_plan_mapa_lugar.R` (enganchado en `graficos_plan_coverage.R`) | Hecho |
 | 11 | El Dashboard lee la marca del estudio cuando el tablero no declaró territorio | `dashboard_tablero_geo_estudio.R` | Hecho en el tablero. Recorridos (`documento$territorio`) y la lista de variables usadas del paquete aún leen solo lo declarado en el tablero: se comprobó leyendo esas dos rutas; queda para el frente G |
 | 12 | La cobertura del operativo pasa solo a Monitoreo | `p_mapa_cobertura_territorial` `en_selector = FALSE` | Lo hace el frente A, dueño del catálogo (acuerdo con el coordinador). Los planes guardados con ese mapa siguen dibujando |

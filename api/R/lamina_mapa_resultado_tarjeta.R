@@ -6,7 +6,7 @@
 # El de resultado conserva su función —un resultado por distrito: el porcentaje en el corte entre las respuestas válidas
 # de cada distrito, pintado por clases— y adopta la especificación aprobada del de distribución (lamina_mapa_distribucion.R):
 # el mapa en su tarjeta blanca con el mar, la tierra de contexto y el contorno de Lima y Callao; la leyenda de clases debajo,
-# en bloques con su rango y «Sin encuestas»; y al lado, en su propia tarjeta, la lista con el nombre a la izquierda, la cifra
+# en bloques con su rango y «Sin encuestados»; y al lado, en su propia tarjeta, la lista con el nombre a la izquierda, la cifra
 # en negrita a la derecha y, debajo, una barra del color de su clase sobre una pista del 100 %.
 #
 # Diferencia con la distribución: la lista de resultados no agrupa «Otros distritos» (un porcentaje no se suma entre
@@ -39,11 +39,11 @@
   n_cl <- length(espec$clases$colores %||% (espec$leyenda$colores[-length(espec$leyenda$colores)]))
   d$clases <- list(colores = espec$leyenda$colores[seq_len(n_cl)], rotulos = espec$leyenda$rotulos[seq_len(n_cl)], cortes = NULL)
   d$leyenda_titulo <- paste0("Porcentaje por ", espec$unidad %||% "distrito")
-  # «Menos de 55 %» no se parte en dos líneas: si los bloques no le dan su ancho, «Sin encuestas» baja a una segunda fila.
+  # «Menos de 55 %» no se parte en dos líneas: si los bloques no le dan su ancho, «Sin encuestados» baja a una segunda fila.
   d$leyenda_paso_min <- max(c(0, .lam_ancho_tinta(d$clases$rotulos, 7.5))) + 0.2
-  # "Sin encuestas" solo si hay áreas del recorte sin casos: lo que no casa no va aquí, va al pie (nota_fuera).
+  # "Sin encuestados" solo si hay áreas del recorte sin casos: lo que no casa no va aquí, va al pie (nota_fuera).
   vacias <- is.null(espec$carto) || any(!d$areas$clave %in% c(names(col_de), pocos))
-  d$leyenda_extras <- data.frame(texto = as.character(c(if (vacias) "Sin encuestas", if (length(pocos)) sprintf("Con menos de %d casos", espec$min_n %||% 30L))),
+  d$leyenda_extras <- data.frame(texto = as.character(c(if (vacias) "Sin encuestados", if (length(pocos)) sprintf("Con menos de %d casos", espec$min_n %||% 30L))),
                                  tipo = as.character(c(if (vacias) "vacio", if (length(pocos)) "otra")),
                                  grupo = as.integer(c(if (vacias) NA_integer_, if (length(pocos)) 1L)), stringsAsFactors = FALSE)
   d$lista <- data.frame(nombre = rk$distrito, n = as.integer(rk$n), valor = as.character(rk$valor), pct = rep("", nrow(rk)), color = rk$color,

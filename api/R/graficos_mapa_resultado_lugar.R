@@ -109,7 +109,7 @@
   list(version = "mapa/1", tipo = "mapa", forma = "resultado",
        capas = list(list(datos = capa, borde = "#FFFFFF", grosor = 0.3)),
        caja = c(xmin = bb[["xmin"]], xmax = bb[["xmax"]], ymin = bb[["ymin"]], ymax = bb[["ymax"]]),
-       leyenda = list(titulo = por, rotulos = c(rot, if (nrow(pocos)) rot_pocos, if (sin_casos) "Sin encuestas"),
+       leyenda = list(titulo = por, rotulos = c(rot, if (nrow(pocos)) rot_pocos, if (sin_casos) "Sin encuestados"),
                       colores = c(pal, if (nrow(pocos)) col_pocos, if (sin_casos) .std_color("mapa_fuera"))),
        clases = list(colores = pal, rotulos = rot, cortes = cortes), min_n = min_n, ponderado = isTRUE(ponderado),
        pocos = data.frame(distrito = pocos$nombre, n = as.integer(pocos$n), ubigeo = pocos$clave, stringsAsFactors = FALSE),

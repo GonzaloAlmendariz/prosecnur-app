@@ -19,7 +19,7 @@
 #' @param corte Códigos de `var` que cuentan para el indicador.
 #' @param cortes Límites de las clases en puntos porcentuales (tres cortes, cuatro clases).
 #' @param min_n Casos válidos mínimos para que un distrito lleve su porcentaje (30 por defecto); con menos va aparte, como
-#'   «Con menos de 30 casos», distinto de «Sin encuestas», y se nombra al pie con su n.
+#'   «Con menos de 30 casos», distinto de «Sin encuestados», y se nombra al pie con su n.
 #' @param excluir_opciones Códigos o etiquetas que salen del denominador.
 #' @param rotulo Rótulo del indicador sobre el ranking; vacío lo arma con las etiquetas del corte.
 #' @export
@@ -144,7 +144,7 @@ p_mapa_resultado_distrital <- function(var, cruces = NULL, corte, titulo = NULL,
   bb <- c(xmin = min(lima$x), xmax = max(lima$x), ymin = min(lima$y), ymax = max(lima$y))
   list(version = "mapa/1", tipo = "mapa", forma = "resultado",
        capas = list(list(datos = lima, borde = "#FFFFFF", grosor = 0.3)), caja = bb,
-       leyenda = list(titulo = "Por distrito", rotulos = c(rot, if (nrow(pocos)) rot_pocos, "Sin encuestas"),
+       leyenda = list(titulo = "Por distrito", rotulos = c(rot, if (nrow(pocos)) rot_pocos, "Sin encuestados"),
                       colores = c(pal, if (nrow(pocos)) col_pocos, .std_color("mapa_fuera"))),
        clases = list(colores = pal, rotulos = rot), min_n = min_n, ponderado = isTRUE(ponderado),
        pocos = data.frame(distrito = if (nrow(pocos)) ifelse(is.na(match(pocos$ubigeo, lim$ubigeo)), pocos$etiqueta,

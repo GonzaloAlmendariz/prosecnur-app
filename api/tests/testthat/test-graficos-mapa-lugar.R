@@ -50,7 +50,7 @@ test_that("las clases salen de los datos y nunca son más que los valores distin
   expect_null(.mapa_cortes_de_datos(c(40, 40)))
 })
 
-test_that("el mapa de un resultado suma por área, dice al pie lo que queda fuera y no inventa 'Sin encuestas'", {
+test_that("el mapa de un resultado suma por área, dice al pie lo que queda fuera y no inventa 'Sin encuestados'", {
   inst <- .ml_lugar()
   l <- territorio_estudio_lugar(inst, "dist")
   data <- data.frame(dist = rep(c("1", "2", "3", "4"), each = 40), sat = rep(c(rep("5", 30), rep("2", 10)), 4), stringsAsFactors = FALSE)
@@ -60,7 +60,7 @@ test_that("el mapa de un resultado suma por área, dice al pie lo que queda fuer
   expect_identical(e$ranking$ubigeo, c("0701", "1501"))
   expect_identical(e$ranking$n, c(40L, 80L))   # Cercado y Miraflores suman en la provincia de Lima
   expect_identical(e$nota_fuera, "Fuera del mapa: Extranjero (40).")
-  expect_false("Sin encuestas" %in% e$leyenda$rotulos)   # las dos áreas del recorte tienen casos
+  expect_false("Sin encuestados" %in% e$leyenda$rotulos)   # las dos áreas del recorte tienen casos
   expect_identical(e$leyenda$titulo, "Por provincia")
 })
 
