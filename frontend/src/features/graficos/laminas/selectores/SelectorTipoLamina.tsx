@@ -1,11 +1,10 @@
-// Panel «Tipo de lámina» (`panel=tipo-lamina`; ADR 0135 §1, revisado por el ADR 0139). Izquierda, las familias de
-// composiciones (tiposLamina.ts) y, al pie, las recomendaciones por pregunta del estudio, que señalan tipos del catálogo
-// de gráficos (intencionesContar.ts); centro, las tarjetas; derecha, el detalle y el botón. Cada tarjeta dice su clase
-// (Gráfico o Lámina). El buscador de la cabecera filtra todas las tarjetas por nombre y por lo que responden. Dos modos:
-// cambiar la lámina del foco (conserva sus gráficos y avisa los que no caben o se reemplazan) o insertar una nueva
-// detrás de ella, elegidos en el segmentado de la cabecera. Una tarjeta es un tipo o un tipo con su payload de partida
-// (opcionesLamina.ts). El detalle trae la ficha «Datos» (qué usa el gráfico y qué tiene el estudio) y «Comparar» pone
-// dos tarjetas lado a lado dentro del mismo diálogo.
+// Panel "Tipo de lámina" (`panel=tipo-lamina`; ADR 0135 §1, revisado por el ADR 0139 y por G1 del revamp de Gráficos,
+// 19-12). Izquierda, los siete tipos de lámina (tiposLamina.ts); centro, las tarjetas (en Gráficos, una por reparto);
+// derecha, el detalle y el botón. El buscador de la cabecera filtra todas las tarjetas por nombre. Dos modos: cambiar la
+// lámina del foco (conserva sus gráficos y avisa los que no caben o se reemplazan) o insertar una nueva detrás de ella,
+// elegidos en el segmentado de la cabecera. Una tarjeta es un tipo o un tipo con su payload de partida
+// (opcionesLamina.ts). El detalle trae la ficha "Datos" y "Comparar" pone dos tarjetas lado a lado. Las recomendaciones
+// por propósito y "Armar el resumen ejecutivo" salieron con el revamp: la app ofrece piezas y el analista decide.
 
 // Hojas del selector en el orden de la cascada que tenían en una sola hoja: estas importaciones van antes que los
 // componentes para que el bundle las emita en este orden aunque un hijo (HuecoMiniatura) se evalúe antes que el diálogo.
@@ -15,7 +14,7 @@ import "./fichaDatos.css";
 import "./comparar.css";
 import "./huecoMiniatura.css";
 
-import { LayoutTemplate, MousePointer2, Presentation, Search } from "../../../../vendor/lucide-react";
+import { LayoutTemplate, MousePointer2, Search } from "../../../../vendor/lucide-react";
 import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import type { GraficadorRef, Slide } from "../../../../api/graficos";
 import { toast } from "../../../../components/toasterStore";
@@ -46,7 +45,7 @@ import {
   cambioConOpcion, conOpcion, opcionDeLamina, opcionesDe, presetDe, tipoDeOpcion, type EstudioDelSelector, type OpcionLamina,
 } from "./opcionesLamina";
 import {
-  casaBusqueda, INTENCIONES_CONTAR, intencionDeTarjeta, tarjetaContar, tarjetaContarDeLamina, tarjetasDe, type IntencionContarId,
+  casaBusqueda, tarjetaContar, tarjetaContarDeLamina,
 } from "./intencionesContar";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { BarraComparar } from "./BarraComparar";
@@ -56,13 +55,13 @@ import { FichaDatosCierre } from "./FichaDatosCierre";
 import { FichaDatosTarjeta } from "./FichaDatosTarjeta";
 import { modoEfectivo, puedeEntrarEnComparacion } from "./modoYComparacion";
 import { useInventarioSelector } from "./useInventarioSelector";
-import { opcionesQuePiden } from "./modeloMiniaturasSelector";
-import { useMiniaturasSelector } from "./useMiniaturasSelector";
+import type { MiniaturaSelector } from "./modeloMiniaturasSelector";
 import { VistaComparar, type ColumnaComparar } from "./VistaComparar";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { escalaDominante, indicadoresDelEstudio } from "../mazoResumen/modeloMazo";
 
 const FUERA_DEL_CATALOGO = new Set(CATALOGO_LAMINAS.filter((s) => !s.en_selector).map((s) => s.name));
+const SIN_MINIATURAS: Partial<Record<OpcionLamina, MiniaturaSelector>> = {};
 
 type Props = {
   /** Lámina del foco (null con el informe vacío: sólo se puede insertar). */
@@ -70,11 +69,9 @@ type Props = {
   posicion: number | null;
   /** Cierra el panel en una sola navegación y deja el foco en `posicion` (si se da). */
   cerrar: (posicion?: number) => void;
-  /** Abre «Armar el resumen ejecutivo» en lugar de este panel (sólo al insertar). */
-  onArmarResumen?: () => void;
 };
 
-export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: Props) {
+export function SelectorTipoLamina({ slide, posicion, cerrar }: Props) {
   const panel = usePanelDireccionable(PANEL_TIPO_LAMINA);
   const { slidesById, graficadoresById, registry } = useGraficosRegistry();
   const ui = useSelectoresUi();
@@ -108,9 +105,7 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
   const tipoActual = modo === "cambiar" && slide ? slide.tipo : null;
   const opcionActual: OpcionLamina | null = modo === "cambiar" && slide ? opcionDeLamina(slide) : null;
   const tarjetaActual: OpcionLamina | null = modo === "cambiar" && slide ? tarjetaContarDeLamina(slide)?.clave ?? null : null;
-  const intencion: IntencionLamina = ui.intencion ?? (tipoActual ? intencionDe(tipoActual) : null) ?? "una";
-  // ADR 0139: abre en los tipos de lámina; sólo al cambiar una lámina que ya es una recomendación abre en ésta.
-  const porTipo = ui.porTipo ?? !(modo === "cambiar" && !!tarjetaActual);
+  const intencion: IntencionLamina = ui.intencion ?? (tipoActual ? intencionDe(tipoActual) : null) ?? "graficos";
   const busqueda = ui.busqueda.trim();
 
   // Lo que el registro de esta sesión ofrece: sin los retirados del selector y, con el registro cargado, sin los que
@@ -124,30 +119,17 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
       return !!meta && meta.en_selector !== false;
     }),
   })), [registry, slidesById]);
-  // Las tarjetas por intención sólo si el registro trae su lámina y su gráfico; sin registro, el catálogo generado.
-  const contarOfrecidas = useMemo(() => {
-    const graficadores = new Set(registry ? Object.keys(graficadoresById) : CATALOGO_GRAFICOS.map((g) => g.name));
-    const laminas = new Set(registry ? Object.keys(slidesById) : CATALOGO_LAMINAS.map((l) => l.name));
-    return INTENCIONES_CONTAR.map((i) => ({ ...i, lista: tarjetasDe(i, graficadores, laminas).map((t) => t.clave as OpcionLamina) }));
-  }, [registry, graficadoresById, slidesById]);
-  const contar: IntencionContarId = ui.contar
-    ?? (tarjetaActual ? intencionDeTarjeta(tarjetaActual) : null)
-    ?? contarOfrecidas.find((i) => i.lista.length > 0)?.id
-    ?? "resumir";
   const nombreDe = (op: OpcionLamina): string => nombreDeOpcion(op, slidesById);
   const usoDe = (op: OpcionLamina): string => usoDeOpcion(op, slidesById);
   const opciones = useMemo(() => {
     if (busqueda) {
-      const todas = [...contarOfrecidas.flatMap((i) => i.lista), ...intenciones.flatMap((i) => opcionesDe(i))];
+      const todas = intenciones.flatMap((i) => opcionesDe(i));
       return [...new Set(todas)].filter((op) =>
         casaBusqueda(busqueda, [nombreDeOpcion(op, slidesById), usoDeOpcion(op, slidesById), presetDe(op)?.pide]));
     }
-    if (porTipo) {
-      const i = intenciones.find((x) => x.id === intencion);
-      return i ? opcionesDe(i) : [];
-    }
-    return contarOfrecidas.find((i) => i.id === contar)?.lista ?? [];
-  }, [busqueda, porTipo, intenciones, intencion, contarOfrecidas, contar, slidesById]);
+    const i = intenciones.find((x) => x.id === intencion);
+    return i ? opcionesDe(i) : [];
+  }, [busqueda, intenciones, intencion, slidesById]);
   const esActual = (op: OpcionLamina): boolean => op === opcionActual || op === tarjetaActual;
   const candidato: OpcionLamina | null = ui.candidato ?? opciones.find(esActual) ?? opciones[0] ?? null;
   const comparar = ui.comparar;
@@ -178,11 +160,9 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
     slide && op === opcionActual ? varianteDe(slide) : variantesDeTipo(op)?.defecto ?? null;
   const variante = candidato ? ui.variante ?? varianteInicial(candidato) : null;
   const cambio = candidato ? cambios.get(candidato) ?? null : null;
-  // La lámina real sólo para la enfocada o las dos comparadas; la galería se queda con sus glifos.
-  const miniaturas = useMiniaturasSelector({
-    opciones: opcionesQuePiden(candidato, comparar, ui.viendoComparacion && comparar.length === 2),
-    inventario: ui.inventario, estudio, scope, activo: panel.abierto, fuentes: sources,
-  });
+  // Todo el selector se dibuja con maquetas (Gonzalo, 19-12): ni la tarjeta enfocada ni las comparadas piden la lámina
+  // real al motor. Mezclar la vista previa de una con la maqueta de las demás confundía qué era cada cosa.
+  const miniaturas: Partial<Record<OpcionLamina, MiniaturaSelector>> = SIN_MINIATURAS;
 
   // Cerrar por fuera (Escape, velo, otro enlace, «atrás») deja el selector listo para la próxima vez: sin confirmación
   // pendiente y en el modo por defecto, para que un enlace posterior sin intención no herede un «cambiar».
@@ -270,10 +250,9 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
 
   const tituloGaleria = busqueda
     ? `Resultados de “${busqueda}”`
-    : porTipo ? intenciones.find((i) => i.id === intencion)?.label ?? "" : contarOfrecidas.find((i) => i.id === contar)?.nombre ?? "";
+    : intenciones.find((i) => i.id === intencion)?.label ?? "";
   const cuentaGaleria = busqueda
     ? `${formatoConteo(opciones.length)} ${opciones.length === 1 ? "resultado" : "resultados"}`
-    : !porTipo ? `${formatoConteo(opciones.length)} ${opciones.length === 1 ? "recomendación" : "recomendaciones"}`
     : conGraficos ? `${rotuloCuenta(opciones.length)}, con los gráficos de esta lámina` : rotuloCuenta(opciones.length);
   const tarjetaCandidata = tarjetaContar(candidato);
   // S1: el `usa` de la tarjeta manda sobre el del graficador cuando la composición lo exige.
@@ -291,7 +270,7 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
     const t = tipoDeOpcion(op);
     const c = cambios.get(op);
     return {
-      opcion: op, tipo: t, nombre: nombreDe(op), clase: preset?.clase ?? "lamina", glifo: preset?.grafico?.graficador,
+      opcion: op, tipo: t, nombre: nombreDe(op), descripcion: presetDe(op)?.descripcion ?? slidesById[t]?.descripcion ?? "", clase: preset?.clase ?? "lamina", glifo: preset?.grafico?.graficador,
       usa: usaDe(op), usaSinGrafico: sinGraficoDe(op), admite: rotuloRanuras(t), actual: esActual(op), sobrantes: c && !c.mismoTipo ? c.sobrantes.length : 0,
       miniatura: miniaturas[op],
     };
@@ -308,7 +287,7 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
         : `Lámina ${posicion}`}
       titulo="Tipo de lámina"
       descripcion={modo === "insertar"
-        ? "Composiciones y recomendaciones de gráficos."
+        ? "Las piezas del informe: estructura, gráficos y texto."
         : "Los gráficos que ya configuraste pasan a la lámina nueva."}
       focoInicialRef={focoInicialRef}
       destinoAlCerrar={() => destinoAlCerrarEnDocumento(null)}
@@ -326,60 +305,33 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
           onVolver={() => ui.verComparacion(false)}
         />
       ) : undefined}
-      accion={modo === "insertar" && onArmarResumen ? (
-        <PulsoButton variant="secondary" size="sm" onClick={onArmarResumen} data-armar-resumen="">
-          <Presentation size={14} aria-hidden="true" />
-          Armar el resumen ejecutivo
-        </PulsoButton>
-      ) : undefined}
       buscador={(
         <label className="pulso-f6-selector-buscar">
           <Search size={14} aria-hidden="true" />
-          <span className="pulso-sr-only">Buscar por pregunta o tipo</span>
-          <PulsoInput type="search" size="sm" value={ui.busqueda} placeholder="Buscar por pregunta o tipo"
+          <span className="pulso-sr-only">Buscar lámina</span>
+          <PulsoInput type="search" size="sm" value={ui.busqueda} placeholder="Buscar lámina"
             onChange={(e) => ui.buscar(e.target.value)} />
         </label>
       )}
       pregunta={(
         <div className="pulso-f6-navegacion">
-          {/* Un solo grupo de radios en dos fieldsets: las flechas recorren familias y recomendaciones seguidas. */}
           <fieldset className="pulso-f6-opciones">
             <legend className="pulso-f6-selector-leyenda">Tipo de lámina</legend>
             {intenciones.map((i) => (
               <label key={i.id} className="pulso-f6-opcion" data-familia-lamina={i.id}>
                 <input
-                  ref={porTipo && i.id === intencion ? focoInicialRef : undefined}
+                  ref={i.id === intencion ? focoInicialRef : undefined}
                   type="radio"
                   className="pulso-f6-radio-oculto"
                   name={`${grupo}-vista`}
                   value={`tipo:${i.id}`}
-                  checked={porTipo && i.id === intencion}
+                  checked={i.id === intencion}
                   disabled={i.tipos.length === 0}
                   onChange={() => ui.elegirIntencion(i.id)}
                 />
                 <strong>{i.label}</strong>
                 <span className="pulso-f6-opcion-cuenta">{formatoConteo(opcionesDe(i).length)}</span>
                 <span>{i.descripcion}</span>
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="pulso-f6-opciones is-recomendaciones">
-            <legend className="pulso-f6-selector-leyenda">Recomendaciones</legend>
-            {contarOfrecidas.map((i) => (
-              <label key={i.id} className="pulso-f6-opcion" data-intencion-contar={i.id}>
-                <input
-                  ref={!porTipo && i.id === contar ? focoInicialRef : undefined}
-                  type="radio"
-                  className="pulso-f6-radio-oculto"
-                  name={`${grupo}-vista`}
-                  value={`rec:${i.id}`}
-                  checked={!porTipo && i.id === contar}
-                  disabled={i.lista.length === 0}
-                  onChange={() => ui.elegirContar(i.id)}
-                />
-                <strong>{i.nombre}</strong>
-                <span className="pulso-f6-opcion-cuenta">{formatoConteo(i.lista.length)}</span>
-                <span>{i.ayuda}</span>
               </label>
             ))}
           </fieldset>
@@ -396,6 +348,7 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
             <EstadoVacio
               icono={<LayoutTemplate size={16} aria-hidden="true" />}
               titulo={busqueda ? "Ninguna lámina responde a esa búsqueda" : "Todavía no hay láminas de este grupo"}
+              accion={busqueda ? <PulsoButton variant="secondary" size="sm" onClick={() => ui.buscar("")}>Borrar la búsqueda</PulsoButton> : undefined}
             />
           ) : (
             <ul

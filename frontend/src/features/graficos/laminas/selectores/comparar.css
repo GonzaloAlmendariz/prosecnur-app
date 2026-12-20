@@ -8,7 +8,7 @@
   padding-top: var(--pulso-space-2);
 }
 
-/* «Comparar» es el botón fantasma del kit; marcado, toma el acento del módulo. */
+/* "Comparar" es el botón secundario del kit (con borde: no se lee como enlace); marcado, toma el acento del módulo. */
 .pulso-f6-comparar-boton {
   gap: var(--pulso-space-1);
 }
@@ -82,6 +82,13 @@
   margin: 0;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-f6-comparar-descripcion {
+  margin: var(--pulso-space-1) 0 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
 }
 
 .pulso-f6-tarjeta-chips.is-en-linea {

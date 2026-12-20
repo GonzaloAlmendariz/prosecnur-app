@@ -344,7 +344,7 @@
     p <- premisas[[1]]; fl <- p$filas[[1]]; g <- 0.72
     # Si la pregunta ya es el título de la lámina, no se repite como encabezado (CCSS 2026: calidad de la educación en
     # escala de 7, multiapilada `var` de una sola pregunta). lamina_escala_mismo_texto.R
-    repite <- .lam_mismo_texto(p$texto, titulo_lamina)
+    repite <- .lam_mismo_texto_alguno(p$texto, titulo_lamina)
     wt <- W - ML - MR - 0.4; ht <- if (repite) 0 else .lam_alto_txt(p$texto, wt, 20, TRUE)
     alto_grupo <- ht + 1.15 + g + 1.0
     yt <- Y_DATOS + max(0.3, (Y_BASE - 0.2 - Y_DATOS - alto_grupo) / 2)
@@ -477,7 +477,7 @@
     p <- premisas[[i]]; a <- altos[i]; wpp <- .lam_premisa_ancho_de(p, wp); hp <- .lam_alto_premisa_txt(p$texto, wpp); hn <- .lam_premisa_alto(p, wp); fila <- ta$filas[i]
     if (i > 1 && con_filete && filete_temas) .lam_caja(lz, ML, y - ta$gaps[i - 1L] / 2, W - ML - MR, 0.008, .std_color("filete"), nombre = "filete")
     if (un_tema) {
-      if (nzchar(p$texto %||% "") && !.lam_mismo_texto(p$texto, titulo_lamina))
+      if (nzchar(p$texto %||% "") && !.lam_mismo_texto_alguno(p$texto, titulo_lamina))
         .lam_txt(lz, p$texto, L$x_premisa, y - (rotulo_sobre %||% .std_comp("escala", "rotulo_box_sobre")), L$x_top_two_box - L$x_premisa - 0.2, 0.3, .std_pt("pregunta"), azul,
                  bold = negrita, nombre = "premisa")
     } else {
@@ -488,6 +488,8 @@
     yf <- y + (a - length(p$filas) * fila) / 2
     for (fl in p$filas) {
       yb <- yf + (fila - g) / 2 + 0.06
+      # Una sola fila cuyo nombre es la misma premisa (un Sí/No sin públicos) no repite el texto al lado de la barra.
+      if (length(p$filas) == 1L && .lam_mismo_texto(fl$actor, p$texto)) fl$actor <- ""
       if (nzchar(fl$actor)) {
         # Un rótulo que no cabe en una línea sube lo que mide su segunda línea: si no, se montaba sobre «N respuestas».
         cabe <- .lam_ancho_tinta(fl$actor, .std_pt("actor"), TRUE) <= w_act - 0.2

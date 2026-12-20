@@ -1,0 +1,7 @@
+/* GI5 (19-12): la marca «Usada en la lámina N» del selector de preguntas, en el tono del módulo. */
+.pulso-gv2-variable-option-meta em.is-usada {
+  max-width: none;
+  border-color: var(--pulso-module-processing-border);
+  background: var(--pulso-module-processing-soft);
+  color: var(--pulso-module-processing);
+}

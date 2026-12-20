@@ -41,18 +41,22 @@
   list(pptx = pth, avisos = avisos)
 }
 
-.ola4_lamina_i <- function(fx = .ola4_clima()) {
+# `meta`: estas láminas no caben con los tamaños mínimos; por defecto se parten en láminas nativas
+# (lamina_partir_composicion.R). Las pruebas de la imagen de respaldo piden "Una sola lámina" (`una_lamina`).
+.OLA4_UNA_LAMINA <- list(una_lamina = TRUE)
+
+.ola4_lamina_i <- function(fx = .ola4_clima(), meta = .OLA4_UNA_LAMINA) {
   .ola4_render_con_avisos(fx, list(p_slide_4_graficos(
-    titulo = "Cuatro gráficos con exclusión",
+    titulo = "Cuatro gráficos con exclusión", meta = meta,
     superior_izquierda = p_barras_apiladas(var = "doc$clima", cruces = "doc$cat", overrides = .ola4_t2, mostrar_significancia = TRUE,
                                            excluir_grupos = list("Principal")),
     superior_derecha = p_barras_apiladas(var = "doc$regl", cruces = "doc$ded", overrides = .ola4_t2),
     inferior_izquierda = p_barras_agrupadas(var = "doc$sx"), inferior_derecha = p_barras_agrupadas(var = "doc$gr"))))
 }
 
-.ola4_lamina_g <- function(fx = .ola4_clima()) {
+.ola4_lamina_g <- function(fx = .ola4_clima(), meta = .OLA4_UNA_LAMINA) {
   .ola4_render_con_avisos(fx, list(p_slide_2_graficos_vertical(
-    titulo = "Dos gráficos en vertical, divergente con saldo",
+    titulo = "Dos gráficos en vertical, divergente con saldo", meta = meta,
     superior = p_barras_divergentes(vars = c("doc$regl", "doc$clima"), n_negativas = 2, incluir_neutro = FALSE),
     inferior = p_barras_apiladas(var = "doc$clima", cruces = "doc$cat", overrides = .ola4_t2, mostrar_significancia = TRUE,
                                  excluir_grupos = list("Principal")))))

@@ -54,7 +54,10 @@
   g <- estilo$grosor_in %||% max(.std_piso_panel_in(), min(.std_comp("perfil", "grosor_max_cm") / 2.54, fila * .std_comp("perfil", "grosor_frac")))
   wcif <- max(0.8, max(c(0, .lam_ancho_txt(espec$cifras, size, TRUE))) + 0.12)
   list(tipo = "barras", x = x, w = w, y0 = y0, fila = fila, g = g, wlab = wlab, size = size, receta = receta, perfil = TRUE,
-       cabe = length(espec$largos) >= 1L && fila >= g + .std_comp("perfil", "aire_fila") && all(altos - 0.1 <= fila - 0.02) &&
+       # El aire entre barras admite hasta un cuarto menos (0.045 in con el de fábrica): seis opciones en la cuadrícula de 2 x 2
+       # quedaban a 0.01 in de caber e iban a su gráfico de respaldo, sin barra de fondo y con otra columna de rótulos
+       # (Gonzalo, 2026-12-20).
+       cabe = length(espec$largos) >= 1L && fila >= g + 0.75 * .std_comp("perfil", "aire_fila") && all(altos - 0.1 <= fila - 0.02) &&
          w - wlab - wcif >= 0.8)
 }
 
@@ -67,6 +70,20 @@
 #' @return Lista con `geo` (la geometría a dibujar), `estilo` y `caben` (lógico por panel).
 #' @keywords internal
 .lam_perfil_plan <- function(especs, geo, preguntas, publicos, compartida, titulo = NULL, sub = NULL) {
+  r <- .lam_perfil_plan_regla(especs, geo, preguntas, publicos, compartida, titulo, sub)
+  if (all(r$caben) || isTRUE(getOption("prosecnur.lam_panel_ajustar"))) return(r)
+  # Segunda pasada: el reparto de alto entre filas cuenta también las barras ajustadas (lamina_panel_ajustado.R), que
+  # achican los paneles de abajo. Sólo donde la lámina no se parte (lamina_partir_composicion.R): cinco o seis gráficos,
+  # o el analista pidió "Una sola lámina". Gana sólo si deja más paneles en piezas nativas.
+  if (length(especs) <= 4L && !isTRUE(getOption("prosecnur.lam_una_lamina"))) return(r)
+  op <- options(prosecnur.lam_panel_ajustar = TRUE); on.exit(options(op), add = TRUE)
+  r2 <- .lam_perfil_plan_regla(especs, geo, preguntas, publicos, compartida, titulo, sub)
+  if (sum(r2$caben) > sum(r$caben)) r2 else r
+}
+
+#' El plan de `.lam_perfil_plan` con la geometría que lee `.lam_panel_geo` en ese momento
+#' @keywords internal
+.lam_perfil_plan_regla <- function(especs, geo, preguntas, publicos, compartida, titulo = NULL, sub = NULL) {
   geos <- function(est, g) lapply(seq_along(especs), function(k) .lam_perfil_panel_geo(especs[[k]], g$paneles[[k]], preguntas[[k]],
                                                                                       publicos[[k]], !compartida[k], est))
   tipo <- function(x) if (isTRUE(x$cabe)) x$tipo %||% "nativo" else "respaldo"
@@ -85,14 +102,18 @@
       g2 <- .lam_perfil_reparto(base, especs, preguntas, publicos, compartida, est)
       if (identical(g2, geo)) next
       gs2 <- geos(est, g2); t2 <- vapply(gs2, tipo, "")
-      nuevos <- t0 == "respaldo" & t2 == "barras"
+      # La escala que no cabía también gana alto (Gonzalo, 2026-12-20: todo gráfico del PPT en piezas nativas).
+      nuevos <- t0 == "respaldo" & t2 %in% c("barras", "escala")
       # Lo que no pasa a barras se queda como estaba: el panel nativo conserva su forma y el de respaldo, su respaldo.
-      if (sum(nuevos) > sum(vapply(gs, tipo, "") == "barras" & t0 == "respaldo") && all(t2[t0 != "respaldo"] == t0[t0 != "respaldo"])) {
+      if (sum(nuevos) > sum(vapply(gs, tipo, "") %in% c("barras", "escala") & t0 == "respaldo") && all(t2[t0 != "respaldo"] == t0[t0 != "respaldo"])) {
         gs2[t0 == "respaldo" & !nuevos] <- list(list(cabe = FALSE)); gs <- gs2; g <- g2
       }
     }
     ok <- vapply(gs, function(x) isTRUE(x$cabe), TRUE)
-    if (is.null(mejor) || sum(ok) > sum(mejor$caben)) mejor <- list(geo = g, estilo = est, caben = ok, geos = gs)
+    # Con qué tamaño quedan más paneles en piezas nativas contando el último recurso (lamina_panel_ajustado.R); a igual
+    # cuenta, el que deja más paneles con la regla de siempre.
+    puntos <- 100 * sum(.lam_perfil_ultimo_recurso(list(geo = g, estilo = est, caben = ok), especs, preguntas, publicos, compartida)) + sum(ok)
+    if (is.null(mejor) || puntos > mejor$puntos) mejor <- list(geo = g, estilo = est, caben = ok, geos = gs, puntos = puntos)
     if (all(ok)) break
   }
   # O1 (ola 3): si aun así un panel queda de respaldo, las dos filas se reparten el alto libre de la lámina según lo que pide
@@ -111,7 +132,8 @@
   }
   barras <- Filter(function(x) isTRUE(x$cabe) && identical(x$tipo, "barras") && isTRUE(x$perfil), mejor$geos)
   if (length(barras)) mejor$estilo$grosor_in <- min(vapply(barras, `[[`, 0, "g"))
-  mejor$geos <- NULL
+  mejor$caben <- .lam_perfil_ultimo_recurso(mejor, especs, preguntas, publicos, compartida)   # lamina_panel_ajustado.R
+  mejor$geos <- NULL; mejor$puntos <- NULL
   mejor
 }
 
@@ -151,7 +173,7 @@
   t0 <- vapply(seq_along(P), function(k) forma(k, P[[k]]$h), "")
   pide <- function(k) {
     # El panel nativo pide el alto con el que conserva su forma; el de respaldo, el que lo lleva a barras.
-    meta <- if (identical(t0[k], "respaldo")) "barras" else t0[k]
+    meta <- if (!identical(t0[k], "respaldo")) t0[k] else if (identical(especs[[k]]$tipo, "escala")) "escala" else "barras"
     cabe <- function(h) identical(forma(k, h), meta)
     if (!cabe(total)) return(P[[k]]$h)
     lo <- 0.5; hi <- total

@@ -60,6 +60,22 @@ test_that("por base: el público, su n y las preguntas por tipo, sin solaparse y
   expect_identical(est$preguntas, list(escala = 0L, opcion_unica = 3L, multiple = 1L, orden = 0L, numerica = 1L, abierta = 1L))
 })
 
+test_that("tipo_de dice el tipo de cada pregunta con el criterio del conteo (G7: la pregunta primero)", {
+  inv <- .graficos_inventario(.inv_estado(), .inv_fuentes())
+  doc <- inv$bases[[1]]; est <- inv$bases[[2]]
+  tipos <- unlist(doc$tipo_de)
+  expect_identical(unname(tipos[c("q1", "sexo", "servicios", "edad", "comentario")]),
+                   c("escala", "opcion_unica", "multiple", "numerica", "abierta"))
+  expect_false(any(c("q9", "consent", "nombre") %in% names(tipos)))   # lo que el conteo no cuenta no tiene tipo
+  # La misma pregunta lk es de escala en una base y de opción única en la otra: el tipo es por base.
+  expect_identical(unlist(est$tipo_de)[["p1"]], "opcion_unica")
+  # Cuadra con el conteo: tantas preguntas por tipo como dice `preguntas`.
+  for (b in inv$bases) {
+    t <- unlist(b$tipo_de)
+    for (k in names(b$preguntas)) expect_identical(sum(t == k), as.integer(b$preguntas[[k]]), info = paste(b$base, k))
+  }
+})
+
 test_that("«escala» es el mismo criterio que la regla de preguntas (ADR 0135): batería o declarada ordinal", {
   src <- .inv_fuentes()
   # Mismo conjunto que `.regla_preguntas_de_base`, que tampoco cuenta dos veces q1 y q1_recod.
@@ -147,7 +163,7 @@ test_that("HTTP: el inventario lee todas las bases de la sesión, con conteos y 
   expect_true(isTRUE(r$body$ok))
   expect_length(r$body$bases, 2L)
   doc <- r$body$bases[[1]]; est <- r$body$bases[[2]]
-  expect_identical(names(doc), c("base", "publico", "n", "preguntas", "padron"))
+  expect_identical(names(doc), c("base", "publico", "n", "preguntas", "tipo_de", "padron"))
   expect_identical(doc$base, "docentes"); expect_identical(est$base, "estudiantes")
   expect_identical(names(doc$preguntas), c("escala", "opcion_unica", "multiple", "orden", "numerica", "abierta"))
   expect_identical(doc$preguntas$escala, 4L)

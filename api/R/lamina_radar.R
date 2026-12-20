@@ -2,8 +2,8 @@
 # lamina_radar.R — el radar con tabla de la lámina 90 (ADR 0093, N6)
 # =============================================================================
 #
-# El recetario dibuja el radar con ggplot (recetario_m3c.R:75-93) y todo lo demás
-# nativo: antetítulo y título, la leyenda centrada bajo el radar y la tabla de
+# El recetario dibuja el radar con ggplot (recetario_m3c.R:75-93); aquí el radar
+# también es nativo (lamina_radar_nativo.R), como todo lo demás: antetítulo y título, la leyenda centrada bajo el radar y la tabla de
 # PowerPoint al lado, con la cebra y los filetes de `tabla_ttb()`
 # (recetario.R:719-730). El radar sólo va en la lámina de un gráfico.
 #
@@ -269,16 +269,17 @@
   arriba <- .lam_leyenda_va_arriba(espec$grupos, ante)   # G4: la leyenda sube al antetítulo
   if (is.null(sub) || !nzchar(trimws(sub))) sub <- espec$subtitulo %||% sub   # el indicador del radar, si la lámina no trae subtítulo
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub, leyenda = if (arriba) espec$colores)
-  # Sin tabla, el radar y su leyenda se centran en la lámina (o en lo que deja el panel de tarjetas).
-  x_radar <- .lam_radar_x0(espec)
-  lugar <- if (isTRUE(espec$con_tabla)) .lam_radar_tabla_lugar(espec) else list(zona_w = .lam_radar_zona(espec)$w)   # lamina_radar_costado.R
-  doc <- officer::ph_with(doc, rvg::dml(ggobj = .lam_radar_gg(espec), bg = "transparent", fonts = list(sans = .std_pt("fuente"))),
-                          location = officer::ph_location(left = x_radar, top = yt + R$dy, width = lugar$zona_w, height = .lam_radar_alto(espec),
-                                                          newlabel = "prosecnur:grafico:radar"))
+  # El radar con piezas nativas (lamina_radar_nativo.R), en la caja que deja la tabla o, sin ella, a todo el ancho; la
+  # leyenda de abajo, si la hay, reserva su franja.
+  sintetica <- length(espec$grupos) == 1L && trimws(tolower(espec$grupos[1])) %in% c("total", "")   # «Total» sin leyenda
+  abajo <- !sintetica && !arriba
+  y0 <- .lam_radar_nat_y0(titulo, sub)
+  lugar <- if (isTRUE(espec$con_tabla)) .lam_radar_tabla_lugar(espec)   # la tabla al costado (lamina_radar_costado.R)
+  caja <- .lam_radar_nat_caja(espec, y0, (yf - (if (abajo) 0.45 else 0.05)) - y0)
+  lz <- .lam_lienzo(); G <- .lam_radar_nat_dibujar(lz, espec, caja)
+  doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:radar")
   lz <- .lam_lienzo()
-  # Una serie única sintética («Total») no lleva leyenda, como en `graficar_radar()`.
-  sintetica <- length(espec$grupos) == 1L && trimws(tolower(espec$grupos[1])) %in% c("total", "")
-  if (!sintetica && !arriba) .lam_leyenda(lz, yf - 0.3, espec$grupos, unname(espec$colores), centrar_en = x_radar + lugar$zona_w / 2)
+  if (abajo) .lam_leyenda(lz, yf - 0.3, espec$grupos, unname(espec$colores), centrar_en = G$cx %||% (caja[1] + caja[3] / 2))
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:radar:leyenda")
   if (isTRUE(espec$con_tabla)) {
     d <- data.frame(.lam_radar_ejes_tabla(espec), espec$cifras, check.names = FALSE, stringsAsFactors = FALSE)
@@ -291,28 +292,27 @@
 
 #' ¿El radar cabe en la lámina del recetario?
 #'
-#' De 3 a 8 ejes, cada rótulo de lado (12 pt) entre su punta y la tabla o el margen —el recetario deja «Costos y
-#' presupuestos» llegar justo al borde de la tabla— y el de arriba y el de abajo en el ancho del radar; con
-#' tabla, sus columnas caben a la derecha, los ejes caben en una línea de la primera columna y las filas no bajan de
-#' 0.4 in —o, si un eje pide dos líneas, la tabla con filas de dos líneas termina sobre el pie del contenido—; sin
-#' tabla, hasta seis series. Lo que no cabe sigue por la ruta anterior.
+#' De 3 a 24 ejes y hasta ocho series. El radar nativo (lamina_radar_nativo.R) busca el cuerpo de letra y el radio con
+#' los que él y sus rótulos enteros caben sin pisarse; cabe si ese radio no baja de `r_min`. Con tabla al costado, sus
+#' columnas caben a la derecha y las filas no bajan de 0.4 in (o, si un eje pide dos líneas en la tabla, la tabla con
+#' filas de dos líneas termina sobre el pie del contenido). Lo que no cabe sigue por la ruta anterior.
 #' @keywords internal
-.lam_radar_cabe <- function(espec) {
+.lam_radar_cabe <- function(espec, titulo = NULL, sub = NULL) {
   R <- .LAM_RADAR; K <- length(espec$ejes); k <- length(espec$grupos)
-  if (K < 3L || K > 8L || k < 1L || k > 6L) return(FALSE)
-  # G11: con 6 públicos o más el radar va solo (o sobre la tabla) y la tabla, debajo o en la lámina siguiente.
+  if (K < 3L || K > 24L || k < 1L || k > 8L) return(FALSE)
+  # G11: con más de 4 públicos el radar va solo (o sobre la tabla) y la tabla, debajo o en la lámina siguiente.
   disp <- .lam_radar_disposicion(espec)
-  if (identical(disp, "debajo")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp)))
-  if (identical(disp, "siguiente")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp)) && isTRUE(.lam_tabla_cabe(.lam_radar_espec_tabla(espec))))
-  ang <- pi / 2 - 2 * pi * (seq_len(K) - 1) / K; de_lado <- abs(cos(ang)) >= 0.1
-  g_ <- .std_geom; W <- g_("ancho"); geo <- .lam_radar_geom(espec); tinta <- geo$ancho_rot
-  if (any(geo$lineas > 3L)) return(FALSE)
-  x0 <- .lam_radar_x0(espec)
-  xc <- x0 + (0 - geo$xlim[1]) * geo$unidad                                  # donde cae el centro del radar
-  punta <- xc + 1.2 * cos(ang) * geo$unidad
-  tope_der <- if (isTRUE(espec$con_tabla)) .lam_radar_tabla_lugar(espec)$x else W - g_("margen_der")
-  disp <- ifelse(cos(ang) > 0, tope_der - punta, punta - g_("margen_izq_borde"))
-  if (any(tinta[de_lado] > disp[de_lado]) || any(tinta[!de_lado] > .lam_radar_zona(espec)$w - 1)) return(FALSE)
+  if (identical(disp, "debajo")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp), titulo, sub))
+  if (identical(disp, "siguiente")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp), titulo, sub) && isTRUE(.lam_tabla_cabe(.lam_radar_espec_tabla(espec))))
+  g_ <- .std_geom; yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
+  alto <- suppressWarnings(as.numeric(espec$alto_radar %||% NA))[1]
+  sintetica <- k == 1L && trimws(tolower(espec$grupos[1])) %in% c("total", "")
+  abajo <- !sintetica && !.lam_leyenda_va_arriba(espec$grupos)   # la leyenda de abajo reserva su franja, como la lámina
+  # Sin el título de la lámina se mide con uno de tres líneas y subtítulo de una (el peor caso del catálogo).
+  y0 <- if (is.null(titulo)) .lam_radar_nat_y0(strrep("Titulo de prueba largo ", 6), "Subtitulo") else
+    .lam_radar_nat_y0(titulo, if (is.null(sub) || !nzchar(trimws(as.character(sub)[1]))) espec$subtitulo else sub)
+  if (!is.finite(alto)) alto <- (yf - (if (abajo) 0.45 else 0.05)) - y0 else y0 <- yt + 0.1
+  if (!isTRUE(.lam_radar_nat_geom(espec, .lam_radar_nat_caja(espec, y0, alto))$cabe)) return(FALSE)
   if (!isTRUE(espec$con_tabla)) return(TRUE)
   .lam_radar_angosta_cabe(espec)   # hasta 5 públicos, la tabla a 11 pt al costado (lamina_radar_costado.R)
 }

@@ -29,6 +29,8 @@ type SelectoresUi = {
   confirmando: boolean;
   familia: FamiliaGrafico | null;
   candidatoGrafico: string | null;
+  /** G7 (19-12): la pregunta elegida en "Tipo de gráfico" antes que la forma; `null` = la del gráfico de la ranura. */
+  preguntaGrafico: string | null;
   /** «Comparar»: hasta dos tarjetas, en el orden en que se marcaron. */
   comparar: OpcionLamina[];
   /** La vista partida reemplaza la galería y el detalle dentro del mismo diálogo (no es otro panel). */
@@ -51,6 +53,8 @@ type SelectoresUi = {
   prepararGrafico: () => void;
   elegirFamilia: (f: FamiliaGrafico) => void;
   elegirGrafico: (nombre: string) => void;
+  /** Elige la pregunta y, con ella, la familia y la forma de fábrica que la dibuja. */
+  elegirPreguntaGrafico: (pregunta: string | null, familia: FamiliaGrafico | null, fabrica: string | null) => void;
 };
 
 /**
@@ -70,6 +74,7 @@ export const useSelectoresUi = create<SelectoresUi>((set) => ({
   confirmando: false,
   familia: null,
   candidatoGrafico: null,
+  preguntaGrafico: null,
   comparar: [],
   viendoComparacion: false,
   inventario: { estado: "inactivo" },
@@ -94,7 +99,10 @@ export const useSelectoresUi = create<SelectoresUi>((set) => ({
   elegirCandidato: (candidato, variante) => set({ candidato, variante, confirmando: false }),
   elegirVariante: (variante) => set({ variante, confirmando: false }),
   setConfirmando: (confirmando) => set({ confirmando }),
-  prepararGrafico: () => set({ familia: null, candidatoGrafico: null }),
+  prepararGrafico: () => set({ familia: null, candidatoGrafico: null, preguntaGrafico: null }),
   elegirFamilia: (familia) => set({ familia, candidatoGrafico: null }),
   elegirGrafico: (candidatoGrafico) => set({ candidatoGrafico }),
+  elegirPreguntaGrafico: (preguntaGrafico, familia, fabrica) => set((s) => ({
+    preguntaGrafico, familia: familia ?? s.familia, candidatoGrafico: fabrica ?? s.candidatoGrafico,
+  })),
 }));

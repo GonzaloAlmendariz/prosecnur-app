@@ -57,13 +57,43 @@ test_that("la lámina 90 lleva el radar a la izquierda, la leyenda en el antetí
 
 test_that("lo que no cabe en la lámina del recetario sigue por la ruta anterior", {
   e <- .rd_espec()
-  e9 <- e; e9$ejes <- paste("Eje", 1:9); expect_false(.lam_radar_cabe(e9))
+  # El radar nativo se adapta (rótulos partidos, letra hasta 9 pt): un rótulo largo ya no saca de la lámina al radar
+  # (sí a su tabla al costado); más de 24 ejes, sí.
+  e25 <- e; e25$ejes <- paste("Eje", 1:25); expect_false(.lam_radar_cabe(e25))
   # Cuatro columnas no caben a la derecha con los anchos del recetario: la tabla va angosta (lamina_radar_costado.R).
   e4 <- e; e4$grupos <- c(e$grupos, "Autoridades"); expect_false(.lam_radar_recetario_cabe(e4)); expect_true(.lam_radar_cabe(e4))
   e4$con_tabla <- FALSE; expect_true(.lam_radar_cabe(e4))                                 # sin tabla, sí
   # Un eje largo ya no saca al radar: va entero, partido por palabras, y en la tabla en hasta tres líneas.
   el <- e; el$ejes[3] <- "Costos, presupuestos y control de gestión financiera"; expect_true(.lam_radar_cabe(el))
+  el$con_tabla <- FALSE; expect_true(.lam_radar_cabe(el))
   expect_false(.lam_compositor_aplica(structure(list(), pulso_espec = e), list(meta = list(motor_nativo = FALSE))))
+})
+
+test_that("el radar es de piezas nativas: anillos y series como trazos, rótulos enteros y ninguno pisa a otro", {
+  ejes <- c("Herramientas digitales e inteligencia artificial", "Actualización del plan de estudios",
+            "Práctica en campo, talleres y laboratorios", "Rubros de alta demanda", "Vinculación docente con la industria",
+            "Orientación sobre perfiles profesionales", "Comunicación, liderazgo y habilidades blandas",
+            "Gestión de proyectos y finanzas", "Apoyo a la inserción laboral",
+            "Becas, créditos educativos y apoyo económico para estudiantes",
+            "Movilidad e intercambio con universidades del extranjero", "Idiomas extranjeros con certificación internacional",
+            "Investigación formativa y semilleros de investigación", "Infraestructura de aulas, laboratorios y conectividad",
+            "Horarios más flexibles para estudiantes que trabajan", "No sabe / Ninguna sugerencia")
+  v <- matrix(seq(0.41, 0.02, length.out = 16), 16, 1, dimnames = list(ejes, "Total"))
+  e <- list(version = "radar/1", tipo = "radar", ejes = ejes, grupos = "Total", valores = v,
+            cifras = matrix(paste0(round(100 * v), "%"), 16, 1, dimnames = dimnames(v)), colores = c(Total = "#0B4F8C"),
+            lo = 0, anillos = c(20, 40, 60, 80, 100), encabezado = "Indicador", con_tabla = FALSE)
+  titulo <- "Las herramientas digitales dominan las propuestas de mejora de los egresados, según la medición de este año"
+  expect_true(.lam_radar_cabe(e, titulo, "¿Qué podría mejorar la carrera?"))
+  o <- .lam_laminas_radar(.rd_doc(), e, titulo, sub = "¿Qué podría mejorar la carrera?", folio = 1, base = "Base: 178 egresados")
+  out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
+  expect_equal(nrow(.lam_contar_no_nativas(out)), 0L)                            # sin rvg ni imágenes
+  expect_equal(nrow(.lam_verificar_geometria(out)), 0L)                          # ningún rótulo pisa a otro
+  xml <- xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", length(o$doc))))
+  nm <- xml2::xml_attr(xml2::xml_find_all(xml, "//p:cNvPr"), "name")
+  expect_equal(sum(nm == "radar:eje"), 16L); expect_equal(sum(nm == "radar:anillo"), 5L); expect_equal(sum(nm == "radar:serie"), 1L)
+  rot <- vapply(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='radar:eje']]"),
+                function(n) paste(xml2::xml_text(xml2::xml_find_all(n, ".//a:t")), collapse = " "), "")
+  expect_setequal(gsub("\\s+", " ", rot), ejes)                                  # enteros, sin puntos suspensivos
 })
 
 test_that("por la ruta real p_radar_tabla sale en la lámina 90 y p_radar, sin tabla, centrado", {

@@ -71,6 +71,8 @@
   motor <- parent.frame()
   render <- tryCatch(get(".render_element", envir = motor, inherits = TRUE), error = function(e) NULL)
   inyectar <- tryCatch(get(".inject_title_override", envir = motor, inherits = TRUE), error = function(e) identity)
+  # Si la lámina se parte (lamina_partir_composicion.R), cada parte arma su base con la misma regla.
+  op <- options(prosecnur.lam_partir_base = if (is.null(declarada) && !isTRUE(migrada)) base_auto); on.exit(options(op), add = TRUE)
   .lam_composicion_mixta(doc, tipo, b$rendered %||% rendered, els, slide, titulo_de_var, base = b$base, solo_base_declarada = b$solo,
                          redibujar = .lam_mixta_redibujador(els, if (is.function(render)) render, inyectar))
 }

@@ -133,7 +133,7 @@
   fx <- .ola2_familias()
   t2 <- list(top2box_labels = c("De acuerdo", "Totalmente de acuerdo"))
   sl <- list(p_slide_4_graficos(
-    titulo = "Cuatro gráficos con exclusión",
+    titulo = "Cuatro gráficos con exclusión", meta = list(una_lamina = TRUE),   # la imagen de respaldo (lamina_partir_composicion.R)
     superior_izquierda = p_barras_apiladas(var = "doc$q19", cruces = "doc$cat6", overrides = t2, mostrar_significancia = TRUE,
                                            excluir_grupos = list("Derecho")),
     superior_derecha = p_barras_apiladas(var = "doc$q20", cruces = "doc$ded", overrides = t2),

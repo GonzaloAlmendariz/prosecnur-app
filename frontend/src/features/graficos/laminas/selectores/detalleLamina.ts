@@ -45,8 +45,8 @@ const USO_ESTRUCTURA: Readonly<Partial<Record<SlideType, string>>> = {
   p_slide_indice: "Los capítulos del informe",
   p_slide_objetivo_icono: "El objetivo del estudio y quiénes opinan",
   p_slide_tabla_tecnica: "Ficha técnica o parámetros en dos columnas",
-  p_slide_top_two_box: "Cómo se lee el Top Two Box",
-  p_slide_redondeo: "Por qué una barra suma 99 % o 101 %",
+  p_slide_top_two_box: "La escala y las opciones que suma el Top Two Box",
+  p_slide_redondeo: "Por qué una barra suma 99\u00a0% o 101\u00a0%",
   p_slide_seccion: "Apertura de un capítulo o un subcapítulo",
   p_slide_cierre: "Logo y contacto al cierre",
   // H7: el resumen ejecutivo tiene su tarjeta (opcionesLamina.ts); ésta son las cifras.

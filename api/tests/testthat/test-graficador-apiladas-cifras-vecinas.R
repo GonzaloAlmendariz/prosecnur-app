@@ -29,8 +29,14 @@
     t <- gsub("</?a:t>", "", regmatches(p, gregexpr("<a:t>[^<]*</a:t>", p))[[1]])
     o <- regmatches(p, regexec('<a:off x="(-?[0-9]+)" y="(-?[0-9]+)"/>\\s*<a:ext cx="([0-9]+)" cy="([0-9]+)"', p))[[1]]
     if (length(o) == 5 && length(t)) {
-      v <- as.numeric(o[2:5]) / 914400
-      out[[length(out) + 1]] <- data.frame(txt = paste(t, collapse = ""), x = v[1], y = v[2], w = v[3], h = v[4], stringsAsFactors = FALSE)
+      v <- as.numeric(o[2:5]) / 914400; txt <- paste(t, collapse = "")
+      # Las cifras de las piezas nativas van centradas en una caja del ancho de su segmento: se mide su tinta, no la caja.
+      sz <- as.numeric(regmatches(p, regexec(' sz="([0-9]+)"', p))[[1]][2]) / 100
+      if (grepl('algn="ctr"', p, fixed = TRUE) && is.finite(sz)) {
+        tinta <- .lam_ancho_tinta(txt, sz, bold = grepl(' b="1"', p, fixed = TRUE))
+        v[1] <- v[1] + (v[3] - tinta) / 2; v[3] <- tinta
+      }
+      out[[length(out) + 1]] <- data.frame(txt = txt, x = v[1], y = v[2], w = v[3], h = v[4], stringsAsFactors = FALSE)
     }
   }
   do.call(rbind, out)

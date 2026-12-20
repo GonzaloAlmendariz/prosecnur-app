@@ -332,7 +332,7 @@ test_that("metadata de graficadores expone controles claros y sin duplicados", {
 
   top_two_args <- .SLIDES_META$p_slide_top_two_box$args
   by_name_top_two <- stats::setNames(top_two_args, vapply(top_two_args, `[[`, character(1), "name"))
-  expect_equal(.SLIDES_META$p_slide_top_two_box$titulo_humano, "Explicación Top Two Box")
+  expect_equal(.SLIDES_META$p_slide_top_two_box$titulo_humano, "Cómo se lee el Top Two Box")
   expect_equal(by_name_top_two$valores$label, "Porcentajes de ejemplo")
   expect_equal(by_name_top_two$valores$default, "5, 5, 35, 55")
   expect_equal(by_name_top_two$top_two_indices$grupo, "valores")

@@ -109,7 +109,7 @@ test_that("con más de ocho filas por columna va el dibujo de respaldo, con la m
 test_that("el registro ofrece fortalezas y alertas con sus args", {
   meta <- .GRAFICADORES_META$p_fortalezas
   expect_identical(meta$titulo_humano, "Fortalezas y alertas")
-  expect_identical(meta$familia_editor, "comparar"); expect_true(meta$salida_nativa)
+  expect_identical(meta$familia_editor, "sintesis"); expect_true(meta$salida_nativa)
   args <- vapply(meta$args, `[[`, "", "name")
   expect_true(all(c("vars", "corte", "corte_etiqueta", "n", "regla", "universos") %in% args))
   expect_true(all(args[args != "overrides"] %in% c(names(formals(p_fortalezas)))))

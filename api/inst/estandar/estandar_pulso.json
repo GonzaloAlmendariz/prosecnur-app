@@ -412,7 +412,7 @@
           "rotulo_pt": 12,
           "barra_in": 0.42
         },
-        "uso": "La lámina estándar: una pregunta, un gráfico"
+        "uso": "Un gráfico a todo el ancho"
       },
       {
         "id": "p_slide_1_grafico_narrativo",
@@ -440,7 +440,7 @@
           "rotulo_pt": 12,
           "barra_in": 0.42
         },
-        "uso": "Una frase arriba dice lo que hay que retener"
+        "uso": "Un gráfico con un bloque de texto encima"
       },
       {
         "id": "p_slide_grafico_texto_derecha",
@@ -468,7 +468,7 @@
           "rotulo_pt": 12,
           "barra_in": 0.36
         },
-        "uso": "El gráfico y su lectura al costado"
+        "uso": "El gráfico a la izquierda y el texto a la derecha"
       },
       {
         "id": "p_slide_grafico_texto_izquierda",
@@ -496,7 +496,7 @@
           "rotulo_pt": 12,
           "barra_in": 0.36
         },
-        "uso": "Para alternar con la lámina vecina"
+        "uso": "El texto a la izquierda y el gráfico a la derecha"
       },
       {
         "id": "p_slide_texto",
@@ -512,7 +512,7 @@
           }
         ],
         "familia": null,
-        "uso": "Conclusiones o notas metodológicas breves"
+        "uso": "Título, párrafo y viñetas"
       },
       {
         "id": "p_slide_2_graficos",
@@ -540,7 +540,7 @@
           "rotulo_pt": 11.5,
           "barra_in": 0.34
         },
-        "uso": "Dos preguntas que se leen juntas"
+        "uso": "Dos gráficos del mismo tamaño en dos columnas"
       },
       {
         "id": "p_slide_2_graficos_narrativo",
@@ -575,7 +575,7 @@
           "rotulo_pt": 11.5,
           "barra_in": 0.34
         },
-        "uso": "Dos gráficos con una idea común arriba"
+        "uso": "Dos columnas con un bloque de texto encima"
       },
       {
         "id": "p_slide_2_graficos_texto_izquierda",
@@ -610,7 +610,7 @@
           "rotulo_pt": 11,
           "barra_in": 0.26
         },
-        "uso": "Perfiles breves con su lectura"
+        "uso": "El texto a la izquierda y dos gráficos al lado"
       },
       {
         "id": "p_slide_2_graficos_texto_derecha",
@@ -645,7 +645,7 @@
           "rotulo_pt": 11,
           "barra_in": 0.26
         },
-        "uso": "Igual que la anterior, para alternar"
+        "uso": "Dos gráficos y el texto a la derecha"
       },
       {
         "id": "p_slide_2_graficos_vertical",
@@ -673,7 +673,7 @@
           "rotulo_pt": 12,
           "barra_in": 0.3
         },
-        "uso": "Dos preguntas de escala que comparten leyenda"
+        "uso": "Dos gráficos apilados con una sola leyenda"
       },
       {
         "id": "p_slide_2_graficos_asimetrico",
@@ -701,7 +701,7 @@
           "rotulo_pt": 12,
           "barra_in": 0.36
         },
-        "uso": "Un gráfico manda y el otro lo resume"
+        "uso": "Un gráfico ancho y otro angosto al lado"
       },
       {
         "id": "p_slide_3_graficos_2mas1",
@@ -736,7 +736,7 @@
           "rotulo_pt": 11,
           "barra_in": 0.26
         },
-        "uso": "Dos preguntas breves y una más larga"
+        "uso": "Dos apilados a la izquierda y uno alto"
       },
       {
         "id": "p_slide_3_graficos_1mas2",
@@ -771,7 +771,7 @@
           "rotulo_pt": 11,
           "barra_in": 0.26
         },
-        "uso": "La pregunta larga primero"
+        "uso": "Uno alto a la izquierda y dos apilados"
       },
       {
         "id": "p_slide_3_graficos_1arriba",
@@ -806,7 +806,7 @@
           "rotulo_pt": 11,
           "barra_in": 0.26
         },
-        "uso": "Una pregunta general y dos de detalle"
+        "uso": "Uno a lo ancho arriba y dos debajo"
       },
       {
         "id": "p_slide_3_graficos_fila",
@@ -841,7 +841,7 @@
           "rotulo_pt": 11,
           "barra_in": 0.26
         },
-        "uso": "Tres variables de perfil"
+        "uso": "Tres gráficos del mismo ancho en fila"
       },
       {
         "id": "p_slide_3_graficos_poblacion_tira",
@@ -876,7 +876,7 @@
           "rotulo_pt": 12,
           "barra_in": 0.3
         },
-        "uso": "Tres preguntas de sí o no del mismo público"
+        "uso": "Tres gráficos anchos, uno sobre otro"
       },
       {
         "id": "p_slide_3_graficos_poblacion_corona",
@@ -911,7 +911,7 @@
           "rotulo_pt": 11,
           "barra_in": 0.26
         },
-        "uso": "Perfil con una variable más larga"
+        "uso": "Dos arriba y uno a lo ancho debajo"
       },
       {
         "id": "p_slide_4_graficos",
@@ -953,7 +953,7 @@
           "rotulo_pt": 11,
           "barra_in": 0.26
         },
-        "uso": "Cuatro variables de perfil del mismo público"
+        "uso": "Cuatro gráficos en dos filas de dos"
       },
       {
         "id": "p_slide_5_graficos_poblacion",
@@ -1002,7 +1002,7 @@
           "rotulo_pt": 10.5,
           "barra_in": 0.22
         },
-        "uso": "Perfil del egresado o del docente"
+        "uso": "Tres gráficos arriba y dos debajo"
       },
       {
         "id": "p_slide_6_graficos_poblacion",
@@ -1058,7 +1058,7 @@
           "rotulo_pt": 10.5,
           "barra_in": 0.22
         },
-        "uso": "El máximo de gráficos en una lámina"
+        "uso": "Seis gráficos en dos filas de tres"
       },
       {
         "id": "p_slide_3_graficos_poblacion_cifras",
@@ -1100,7 +1100,7 @@
           "rotulo_pt": 10.5,
           "barra_in": 0.22
         },
-        "uso": "Tamaño de la muestra y edad en cifras",
+        "uso": "Una columna de cifras y tres gráficos",
         "cifras": {
           "valor_pt": 34
         }
@@ -1138,7 +1138,7 @@
           "rotulo_pt": 11.5,
           "barra_in": 0.34
         },
-        "uso": "Abrir un capítulo o resumir el estudio",
+        "uso": "Una banda de cifras y dos gráficos debajo",
         "cifras": {
           "valor_pt": 32,
           "calle": 0.4

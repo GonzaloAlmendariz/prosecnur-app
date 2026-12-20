@@ -73,7 +73,8 @@ export function TarjetaTipoLamina({
           <span className="pulso-f6-tarjeta-nombre">{nombre}</span>
           {uso && <span className="pulso-f6-tarjeta-uso">{uso}</span>}
           <span className="pulso-f6-tarjeta-admite">
-            <span className="pulso-f6-tarjeta-clase">{ROTULO_CLASE[clase]}</span>
+            {/* La clase solo se nombra cuando no es la de siempre: "Lámina" en cada tarjeta repetía lo que es el selector. */}
+            {clase !== "lamina" && <span className="pulso-f6-tarjeta-clase">{ROTULO_CLASE[clase]}</span>}
             {meta && <span>{meta}</span>}
           </span>
         </span>
@@ -91,7 +92,7 @@ export function TarjetaTipoLamina({
       {comparar && (
         <div className="pulso-f6-tarjeta-pie">
           <PulsoButton
-            variant="ghost"
+            variant="secondary"
             size="sm"
             className="pulso-f6-comparar-boton"
             aria-pressed={comparar.marcada}

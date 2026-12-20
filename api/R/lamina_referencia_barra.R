@@ -23,11 +23,14 @@
 #' @keywords internal
 .LAM_REFERENCIA_BARRA <- c("pista", "eje")
 
-#' Referencia declarada en la espec (`espec$referencia`), o `defecto` si no se declara o no es válida
+#' Referencia declarada en la espec (`espec$referencia`); sin ella, la "Barra de fondo" del informe
+#' (`prosecnur.barra_fondo`, graficos_formato_informe.R) y, sin esa, `defecto`
 #' @keywords internal
 .lam_referencia_barra <- function(espec, defecto = NULL) {
   r <- as.character((espec %||% list())[["referencia"]] %||% "")[1]
-  if (is.na(r) || !r %in% .LAM_REFERENCIA_BARRA) defecto else r
+  if (!is.na(r) && r %in% .LAM_REFERENCIA_BARRA) return(r)
+  inf <- as.character(getOption("prosecnur.barra_fondo", "") %||% "")[1]
+  if (!is.na(inf) && inf %in% .LAM_REFERENCIA_BARRA) inf else defecto
 }
 
 #' Contraste WCAG entre dos colores (1 a 21)

@@ -82,7 +82,9 @@ test_that("G11: con 6 públicos y 3 criterios la tabla va debajo del radar, en l
   tabla <- pos("//p:graphicFrame[.//a:tbl]")
   expect_gte(tabla[["y"]], radar[["y"]] + radar[["h"]] - 1e-6)                 # la tabla empieza bajo el radar
   expect_lte(tabla[["y"]] + tabla[["h"]], .std_geom("contenido_y1") + 0.01)     # y termina sobre el pie del contenido
-  expect_gte(radar[["h"]], .LAM_RADAR_ALTO_MIN - 1e-6)
+  # El radar nativo (lamina_radar_nativo.R) mide lo que dibuja, no la caja de 3 in que se le reserva: un triángulo con sus
+  # rótulos ocupa menos alto que la caja, pero no queda diminuto.
+  expect_gte(radar[["h"]], 2)
   celdas <- xml2::xml_text(xml2::xml_find_all(x, "//a:tbl//a:tc"))
   expect_identical(celdas[1:7], c("Competencia", .mp_seis))
   sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x, "//a:tbl//a:tr[position() > 1]//a:rPr"), "sz"))

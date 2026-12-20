@@ -14,6 +14,7 @@ import { avisoDentroDeLamina } from "./avisoEnLamina";
 import { faltaEnLamina } from "./faltaLamina";
 import { DatosGrafico } from "./DatosGrafico";
 import { AvisosLamina } from "./AvisosLamina";
+import { UnaLaminaSalida } from "./UnaLaminaSalida";
 import { PestanaLamina } from "./tarjetaLamina/PestanaLamina";
 import { nombreSlot } from "./selectores/etiquetas";
 import { graficadorDisplayName } from "../graficadorDisplay";
@@ -360,7 +361,11 @@ function SalidaDelGrafico({ slide, visor }: { slide: Slide; visor: LaminaVisor |
   const apagado = leerSlideMeta(slide).motor_nativo === false;
   // Q4-2: mientras falte un dato obligatorio (la pregunta que divide, los grupos) no se sabe cómo sale.
   const estado = visor && !faltaEnLamina(slide) ? estadoDeLamina(visor) : null;
-  if (!apagado && estado !== "ruta_anterior" && !(estado && visor && visor.partes.length > 1)) return null;
+  const partida = !!(estado && visor && visor.partes.length > 1);
+  // Varios gráficos que no caben juntos: sale partida y el analista puede dejarla en una (UnaLaminaSalida).
+  const varios = (SLIDE_GRAF_SLOTS[slide.tipo]?.length ?? 0) >= 2;
+  const unaLamina = leerSlideMeta(slide).una_lamina === true;
+  if (!apagado && estado !== "ruta_anterior" && !partida && !(varios && unaLamina)) return null;
   return (
     <div className="pulso-f6-pila" data-qa-geometry-group="graficos/f6-salida" data-qa-geometry-contract="intrinsic">
       {(estado === "ruta_anterior" || apagado) && (
@@ -382,6 +387,7 @@ function SalidaDelGrafico({ slide, visor }: { slide: Slide; visor: LaminaVisor |
           Sale en {formatoConteo(visor.partes.length)} láminas: {visor.partes.map((p) => `${p.indice}${p.continuacion ? " (cont.)" : ""}`).join(", ")}.
         </p>
       )}
+      {varios && (partida || unaLamina) && <UnaLaminaSalida slide={slide} />}
     </div>
   );
 }

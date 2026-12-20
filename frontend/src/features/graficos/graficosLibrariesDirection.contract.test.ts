@@ -12,10 +12,11 @@ import {
 import { graficadorAvailabilityLabel } from "./GraficadorPicker";
 import { compatibleGraficadorRef } from "./GraficosLibrariesHost";
 import {
-  PANEL_BIBLIOTECA_GRAFICADORES,
   PANEL_ESTRUCTURA_LAMINAS,
   PANELES_GRAFICOS,
+  PANELES_RETIRADOS_GRAFICOS,
 } from "./panelesGraficos";
+import { PANEL_TIPO_GRAFICO } from "./laminas/selectores/panelesSelectores";
 import { resolveLibraryReturnFocus } from "./useLibraryDialogA11y";
 
 const featureDir = path.dirname(fileURLToPath(import.meta.url));
@@ -46,12 +47,12 @@ function hasCssDeclaration(body: string, property: string, value: string): boole
 
 describe("bibliotecas de Gráficos como paneles direccionables", () => {
   it("declara ids estables y los registra en Procesamiento", () => {
-    // G10 (2026-11-14): la Biblioteca de modelos se retiró; su id no se declara (ver panelRetiradoBiblioteca.test.tsx).
-    expect(PANELES_GRAFICOS.map((p) => p.id)).not.toContain("biblioteca-slides");
-    expect(PANEL_BIBLIOTECA_GRAFICADORES).toMatchObject({
-      id: "biblioteca-graficadores",
-      clase: "dialogo",
-    });
+    // G10 (2026-11-14): la Biblioteca de modelos se retiró; G15 (19-12): la de graficadores también. Sus ids no se
+    // declaran: abren los selectores de tipo (ver panelRetiradoBiblioteca.test.tsx).
+    const ids = PANELES_GRAFICOS.map((p) => p.id);
+    expect(ids).not.toContain("biblioteca-slides");
+    expect(ids).not.toContain("biblioteca-graficadores");
+    expect(PANELES_RETIRADOS_GRAFICOS["biblioteca-graficadores"]).toBe(PANEL_TIPO_GRAFICO);
     // Procesamiento suma también los paneles de Carga; los de Gráficos siguen todos.
     expect(PANELES_POR_MODULO.procesamiento).toEqual(expect.arrayContaining([...PANELES_GRAFICOS]));
   });
@@ -64,63 +65,30 @@ describe("bibliotecas de Gráficos como paneles direccionables", () => {
       `${initial}&panel=${PANEL_ESTRUCTURA_LAMINAS.id}`,
     );
     expect(panelAbiertoEn(withSlides, PANEL_ESTRUCTURA_LAMINAS)).toBe(true);
-    expect(panelAbiertoEn(withSlides, PANEL_BIBLIOTECA_GRAFICADORES)).toBe(false);
+    expect(panelAbiertoEn(withSlides, PANEL_TIPO_GRAFICO)).toBe(false);
 
-    const withGraficadores = searchConPanel(
-      withSlides,
-      PANEL_BIBLIOTECA_GRAFICADORES,
-    );
-    expect(withGraficadores).toBe(
-      `${initial}&panel=${PANEL_BIBLIOTECA_GRAFICADORES.id}`,
-    );
-    expect(searchSinPanel(withGraficadores, PANEL_BIBLIOTECA_GRAFICADORES)).toBe(
-      initial,
-    );
+    const withGrafico = searchConPanel(withSlides, PANEL_TIPO_GRAFICO);
+    expect(withGrafico).toBe(`${initial}&panel=${PANEL_TIPO_GRAFICO.id}`);
+    expect(searchSinPanel(withGrafico, PANEL_TIPO_GRAFICO)).toBe(initial);
   });
 
-  it("mantiene un solo host y la biblioteca de graficadores se abre por su panel", () => {
+  it("mantiene un solo host y ya no monta un catálogo de graficadores aparte", () => {
     const host = read("GraficosLibrariesHost.tsx");
     const page = read("GraficosPage.tsx");
-    const graficadorPicker = read("GraficadorPicker.tsx");
 
-    expect(host.match(/usePanelDireccionable\(/g)).toHaveLength(1);
-    expect(host).not.toMatch(/PANEL_BIBLIOTECA_SLIDES|<SlidePicker\b/);
-    expect(host.match(/usePanelDireccionable\(PANEL_BIBLIOTECA_GRAFICADORES\)/g)).toHaveLength(1);
+    expect(host).not.toMatch(/usePanelDireccionable\(/);
+    expect(host).not.toMatch(/PANEL_BIBLIOTECA_SLIDES|<SlidePicker\b|<GraficadorPicker\b|openGraficadoresLibrary/);
+    // El enlace viejo cambia al panel que lo reemplaza antes de pintar las pestañas.
+    expect(host).toContain("searchDePanelRetirado(location.search)");
     // Un solo host envuelve las pestañas del editor (el Editor anterior se retiró: sólo Láminas).
     expect(page.match(/<GraficosLibrariesHost>/g)).toHaveLength(1);
     const hostBody = page.slice(page.indexOf("<GraficosLibrariesHost>"), page.indexOf("</GraficosLibrariesHost>"));
     expect(hostBody).not.toMatch(/<EditorShell\b/);
     expect(hostBody).toMatch(/<LaminasWorkbench\b/);
-    expect(graficadorPicker).toContain("{...panel.props}");
   });
 
-  it("deja el deep link de graficadores en consulta y solo habilita commit con target", () => {
-    const host = read("GraficosLibrariesHost.tsx");
-    const picker = read("GraficadorPicker.tsx");
-
-    expect(host).toContain(
-      "onPick={graficadorTarget ? commitGraficador : undefined}",
-    );
-    expect(host).toContain("const state = usePlanStore.getState()");
-    expect(host).not.toMatch(/selectedSlideId|setViewMode|setInspectorTab/);
-    expect(picker).toContain("Catálogo en modo consulta");
-    expect(picker).toContain("if (onPick && canInsertGraficador(graf, dimOk))");
-  });
-
-  it("cierra el request síncronamente y conserva el ref capturado hasta el retorno", () => {
-    const host = read("GraficosLibrariesHost.tsx");
-    const picker = read("GraficadorPicker.tsx");
+  it("conserva el ref capturado del retorno de foco hasta cerrar", () => {
     const helper = read("useLibraryDialogA11y.ts");
-
-    expect(host).toMatch(
-      /const closeGraficadoresLibrary = useCallback\(\(\) => \{\s*setGraficadorTarget\(null\);\s*graficadoresPanel\.cerrar\(\);/,
-    );
-    expect(host).toMatch(
-      /if \(!graficadoresPanel\.abierto\) setGraficadorTarget\(null\);/,
-    );
-    expect(host).toContain("const target = graficadorTarget;");
-    expect(host).not.toContain("onAfterClose");
-    expect(picker).not.toContain("onAfterClose");
     expect(helper).not.toContain("onAfterClose");
     expect(helper).toContain(
       "capturedReturnFocusRef.current = returnFocusRef ?? null;",

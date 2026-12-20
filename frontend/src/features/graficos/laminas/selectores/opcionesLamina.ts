@@ -86,11 +86,11 @@ export const PRESETS_LAMINA: readonly PresetLamina[] = [
   {
     clave: "p_slide_hallazgos:resumen",
     tipo: "p_slide_hallazgos",
-    intencion: "hallazgos",
+    intencion: "texto",
     // ADR 0135: el mazo «Resumen ejecutivo» viene después; esta tarjeta se nombra por lo que arma.
     nombre: "Hallazgos por capítulo",
-    uso: "Por capítulo, lo que más difiere y la cifra más rotunda",
-    descripcion: "Una tabla por capítulo con la diferencia más fuerte y la cifra más rotunda sin diferencia, propuestas por el motor. Se ajustan en la lámina.",
+    uso: "Por capítulo, la diferencia mayor y la cifra más alta",
+    descripcion: "Una tabla por capítulo con la diferencia mayor y la cifra más alta sin diferencia, propuestas por el motor. Se ajustan en la lámina.",
     parche: { modo: "resumen", seleccion: "auto" },
     // El titular por capítulo también es un resumen ejecutivo (comparten selección, topes y capítulos).
     coincide: (p) => modoDe(p) === "resumen" || modoDe(p) === "titulares",

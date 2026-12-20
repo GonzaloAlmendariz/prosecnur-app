@@ -251,7 +251,7 @@ test_that("las cuatro formas están en el registro con nombres del dibujo y sali
   titulos <- vapply(m[c("p_sintesis_premisas", "p_sintesis_calor", "p_sintesis_puntos", "p_sintesis_pendiente")], `[[`, "", "titulo_humano")
   expect_identical(unname(titulos), c("Premisas ordenadas", "Mapa de calor", "Puntos por grupo", "Pendiente entre mediciones"))
   for (nm in names(titulos)) {
-    expect_identical(m[[nm]]$familia_editor, "comparar", info = nm)
+    expect_identical(m[[nm]]$familia_editor, "sintesis", info = nm)
     expect_identical(m[[nm]]$salida, "marco", info = nm)
     expect_true(m[[nm]]$en_selector, info = nm)
     expect_true(is.function(getExportedValue("prosecnurapp", nm)), info = nm)

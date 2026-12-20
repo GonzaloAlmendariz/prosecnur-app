@@ -19,7 +19,7 @@
     },
     {
       "name": "p_slide_top_two_box",
-      "titulo_humano": "Explicación Top Two Box",
+      "titulo_humano": "Cómo se lee el Top Two Box",
       "categoria": "estructural",
       "estandar": null,
       "en_selector": true,
@@ -27,7 +27,7 @@
     },
     {
       "name": "p_slide_redondeo",
-      "titulo_humano": "Explicación del redondeo",
+      "titulo_humano": "Nota de redondeo",
       "categoria": "estructural",
       "estandar": null,
       "en_selector": true,
@@ -35,7 +35,7 @@
     },
     {
       "name": "p_slide_seccion",
-      "titulo_humano": "Separador de sección",
+      "titulo_humano": "Separador",
       "categoria": "estructural",
       "estandar": null,
       "en_selector": true,
@@ -43,7 +43,7 @@
     },
     {
       "name": "p_slide_objetivo_icono",
-      "titulo_humano": "Objetivo con ícono",
+      "titulo_humano": "Objetivo",
       "categoria": "estructural",
       "estandar": null,
       "en_selector": true,
@@ -57,7 +57,7 @@
     },
     {
       "name": "p_slide_texto",
-      "titulo_humano": "Bloque de texto",
+      "titulo_humano": "Texto",
       "categoria": "estructural",
       "estandar": "p_slide_texto",
       "en_selector": true,
@@ -65,7 +65,7 @@
     },
     {
       "name": "p_slide_tabla_tecnica",
-      "titulo_humano": "Tabla técnica",
+      "titulo_humano": "Ficha técnica",
       "categoria": "estructural",
       "estandar": null,
       "en_selector": true,
@@ -87,7 +87,7 @@
     },
     {
       "name": "p_slide_1_grafico_narrativo",
-      "titulo_humano": "Un gráfico + narrativa",
+      "titulo_humano": "Un gráfico con texto arriba",
       "categoria": "1grafico",
       "estandar": "p_slide_1_grafico_narrativo",
       "en_selector": true,
@@ -101,7 +101,7 @@
     },
     {
       "name": "p_slide_grafico_texto_derecha",
-      "titulo_humano": "Gráfico + texto a la derecha",
+      "titulo_humano": "Un gráfico con texto a la derecha",
       "categoria": "1grafico",
       "estandar": "p_slide_grafico_texto_derecha",
       "en_selector": true,
@@ -115,7 +115,7 @@
     },
     {
       "name": "p_slide_grafico_texto_izquierda",
-      "titulo_humano": "Gráfico + texto a la izquierda",
+      "titulo_humano": "Un gráfico con texto a la izquierda",
       "categoria": "1grafico",
       "estandar": "p_slide_grafico_texto_izquierda",
       "en_selector": true,
@@ -129,7 +129,7 @@
     },
     {
       "name": "p_slide_2_graficos",
-      "titulo_humano": "Dos gráficos",
+      "titulo_humano": "Dos gráficos lado a lado",
       "categoria": "2graficos",
       "estandar": "p_slide_2_graficos",
       "en_selector": true,
@@ -148,7 +148,7 @@
     },
     {
       "name": "p_slide_2_graficos_narrativo",
-      "titulo_humano": "Dos gráficos + narrativa",
+      "titulo_humano": "Dos gráficos con texto arriba",
       "categoria": "2graficos",
       "estandar": "p_slide_2_graficos_narrativo",
       "en_selector": true,
@@ -167,7 +167,7 @@
     },
     {
       "name": "p_slide_2_graficos_texto_izquierda",
-      "titulo_humano": "Dos gráficos + texto izquierda",
+      "titulo_humano": "Dos gráficos con texto a la izquierda",
       "categoria": "2graficos",
       "estandar": "p_slide_2_graficos_texto_izquierda",
       "en_selector": true,
@@ -186,7 +186,7 @@
     },
     {
       "name": "p_slide_2_graficos_texto_derecha",
-      "titulo_humano": "Dos gráficos + texto derecha",
+      "titulo_humano": "Dos gráficos con texto a la derecha",
       "categoria": "2graficos",
       "estandar": "p_slide_2_graficos_texto_derecha",
       "en_selector": true,
@@ -258,7 +258,7 @@
     },
     {
       "name": "p_slide_3_graficos_poblacion_tira",
-      "titulo_humano": "Tres franjas (población)",
+      "titulo_humano": "Tres franjas",
       "categoria": "poblacion",
       "estandar": "p_slide_3_graficos_poblacion_tira",
       "en_selector": true,
@@ -282,7 +282,7 @@
     },
     {
       "name": "p_slide_3_graficos_poblacion_corona",
-      "titulo_humano": "Dos gráficos arriba + uno ancho (población)",
+      "titulo_humano": "Tres gráficos: dos arriba y uno ancho",
       "categoria": "poblacion",
       "estandar": "p_slide_3_graficos_poblacion_corona",
       "en_selector": true,
@@ -306,7 +306,7 @@
     },
     {
       "name": "p_slide_3_graficos_poblacion_cifras",
-      "titulo_humano": "Tres gráficos + cifras (población)",
+      "titulo_humano": "Tres gráficos con cifras",
       "categoria": "poblacion",
       "estandar": "p_slide_3_graficos_poblacion_cifras",
       "en_selector": true,
@@ -340,7 +340,7 @@
     },
     {
       "name": "p_slide_cifras_y_graficos",
-      "titulo_humano": "Banda de cifras + dos gráficos",
+      "titulo_humano": "Cifras y dos gráficos",
       "categoria": "2graficos",
       "estandar": "p_slide_cifras_y_graficos",
       "en_selector": true,
@@ -374,7 +374,7 @@
     },
     {
       "name": "p_slide_3_graficos_2mas1",
-      "titulo_humano": "Tres gráficos: dos apilados + uno alto",
+      "titulo_humano": "Tres gráficos: dos apilados y uno alto",
       "categoria": "3graficos",
       "estandar": "p_slide_3_graficos_2mas1",
       "en_selector": true,
@@ -398,7 +398,7 @@
     },
     {
       "name": "p_slide_3_graficos_1mas2",
-      "titulo_humano": "Tres gráficos: uno alto + dos apilados",
+      "titulo_humano": "Tres gráficos: uno alto y dos apilados",
       "categoria": "3graficos",
       "estandar": "p_slide_3_graficos_1mas2",
       "en_selector": true,
@@ -489,7 +489,7 @@
     },
     {
       "name": "p_slide_2_graficos_asimetrico",
-      "titulo_humano": "Dos gráficos: principal y apoyo",
+      "titulo_humano": "Dos gráficos, uno ancho",
       "categoria": "2graficos",
       "estandar": "p_slide_2_graficos_asimetrico",
       "en_selector": true,
@@ -571,7 +571,7 @@
     },
     {
       "name": "p_slide_5_graficos_poblacion",
-      "titulo_humano": "Cinco gráficos (población)",
+      "titulo_humano": "Cinco gráficos",
       "categoria": "poblacion",
       "estandar": "p_slide_5_graficos_poblacion",
       "en_selector": true,
@@ -605,7 +605,7 @@
     },
     {
       "name": "p_slide_6_graficos_poblacion",
-      "titulo_humano": "Seis gráficos (población)",
+      "titulo_humano": "Seis gráficos",
       "categoria": "poblacion",
       "estandar": "p_slide_6_graficos_poblacion",
       "en_selector": true,
@@ -644,7 +644,7 @@
     },
     {
       "name": "p_slide_cierre",
-      "titulo_humano": "Cierre",
+      "titulo_humano": "Contraportada",
       "categoria": "estructural",
       "estandar": null,
       "en_selector": true,
@@ -679,7 +679,7 @@
       "titulo_humano": "Cierre con hallazgos",
       "categoria": "1grafico",
       "estandar": null,
-      "en_selector": true,
+      "en_selector": false,
       "ranuras": []
     }
   ],
@@ -687,7 +687,7 @@
     {
       "name": "p_barras_agrupadas",
       "titulo_humano": "Barras agrupadas",
-      "familia_editor": "categorias",
+      "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -700,7 +700,7 @@
     {
       "name": "p_dicotomica",
       "titulo_humano": "Dicotómica",
-      "familia_editor": "categorias",
+      "familia_editor": "barras",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -713,7 +713,7 @@
     {
       "name": "p_barras_categoricas",
       "titulo_humano": "Barras categóricas",
-      "familia_editor": "categorias",
+      "familia_editor": "barras",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -726,7 +726,7 @@
     {
       "name": "p_barras_apiladas",
       "titulo_humano": "Barras apiladas",
-      "familia_editor": "escalas",
+      "familia_editor": "barras_100",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -739,7 +739,7 @@
     {
       "name": "p_barras_multiapiladas",
       "titulo_humano": "Multiapiladas",
-      "familia_editor": "escalas",
+      "familia_editor": "barras_100",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -752,7 +752,7 @@
     {
       "name": "p_nube_palabras",
       "titulo_humano": "Nube de palabras",
-      "familia_editor": "texto",
+      "familia_editor": "abiertas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -765,7 +765,7 @@
     {
       "name": "p_citas",
       "titulo_humano": "Citas representativas",
-      "familia_editor": "texto",
+      "familia_editor": "abiertas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -778,9 +778,9 @@
     {
       "name": "p_mapa_cobertura_territorial",
       "titulo_humano": "Mapa de cobertura territorial",
-      "familia_editor": "territorio",
+      "familia_editor": "mapa",
       "salida": "nativa",
-      "en_selector": true,
+      "en_selector": false,
       "usa": {
         "pregunta": ["cualquiera"],
         "publicos": "uno",
@@ -790,8 +790,8 @@
     },
     {
       "name": "p_pie",
-      "titulo_humano": "Gráfico de torta",
-      "familia_editor": "categorias",
+      "titulo_humano": "Pie",
+      "familia_editor": "barras",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -804,7 +804,7 @@
     {
       "name": "p_donut",
       "titulo_humano": "Gráfico de dona",
-      "familia_editor": "categorias",
+      "familia_editor": "barras",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -817,7 +817,7 @@
     {
       "name": "p_numerico",
       "titulo_humano": "Indicador numérico",
-      "familia_editor": "numeros",
+      "familia_editor": "distribuciones",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -830,7 +830,7 @@
     {
       "name": "p_histograma",
       "titulo_humano": "Histograma",
-      "familia_editor": "numeros",
+      "familia_editor": "distribuciones",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -843,7 +843,7 @@
     {
       "name": "p_boxplot",
       "titulo_humano": "Box plot",
-      "familia_editor": "numeros",
+      "familia_editor": "distribuciones",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -856,7 +856,7 @@
     {
       "name": "p_media_rango",
       "titulo_humano": "Media y rango",
-      "familia_editor": "numeros",
+      "familia_editor": "distribuciones",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -869,7 +869,7 @@
     {
       "name": "p_barras_divergentes",
       "titulo_humano": "Multiapilada divergente",
-      "familia_editor": "escalas",
+      "familia_editor": "barras_100",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -883,7 +883,7 @@
     {
       "name": "p_puntos_comparativos",
       "titulo_humano": "Puntos comparativos",
-      "familia_editor": "comparar",
+      "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -896,7 +896,7 @@
     {
       "name": "p_mapa_distribucion",
       "titulo_humano": "Mapa de encuestados por área",
-      "familia_editor": "territorio",
+      "familia_editor": "mapa",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -909,7 +909,7 @@
     {
       "name": "p_mapa_resultado_distrital",
       "titulo_humano": "Mapa de un resultado por área",
-      "familia_editor": "territorio",
+      "familia_editor": "mapa",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -922,7 +922,7 @@
     {
       "name": "p_cifra",
       "titulo_humano": "Cifra destacada",
-      "familia_editor": "numeros",
+      "familia_editor": "distribuciones",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -935,7 +935,7 @@
     {
       "name": "p_barras_indicadores",
       "titulo_humano": "Barras de indicadores",
-      "familia_editor": "comparar",
+      "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -948,7 +948,7 @@
     {
       "name": "p_tabla_indicadores",
       "titulo_humano": "Tabla de indicadores",
-      "familia_editor": "comparar",
+      "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -961,7 +961,7 @@
     {
       "name": "p_cuadrantes_indicadores",
       "titulo_humano": "Cuadrantes de indicadores",
-      "familia_editor": "comparar",
+      "familia_editor": "especiales",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -974,7 +974,7 @@
     {
       "name": "p_dumbbell",
       "titulo_humano": "Brecha entre grupos",
-      "familia_editor": "comparar",
+      "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -987,7 +987,7 @@
     {
       "name": "p_panorama",
       "titulo_humano": "Panorama de públicos",
-      "familia_editor": "comparar",
+      "familia_editor": "sintesis",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1000,7 +1000,7 @@
     {
       "name": "p_fortalezas",
       "titulo_humano": "Fortalezas y alertas",
-      "familia_editor": "comparar",
+      "familia_editor": "sintesis",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1013,7 +1013,7 @@
     {
       "name": "p_cobertura",
       "titulo_humano": "Cobertura y participación",
-      "familia_editor": "comparar",
+      "familia_editor": "especiales",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1027,7 +1027,7 @@
     {
       "name": "p_filtro_subpregunta",
       "titulo_humano": "Pregunta filtro y subpregunta",
-      "familia_editor": "categorias",
+      "familia_editor": "barras",
       "salida": "nativa",
       "en_selector": false,
       "usa": {
@@ -1040,7 +1040,7 @@
     {
       "name": "p_matriz_cuadrantes",
       "titulo_humano": "Matriz de cuadrantes",
-      "familia_editor": "comparar",
+      "familia_editor": "especiales",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1053,7 +1053,7 @@
     {
       "name": "p_lollipop",
       "titulo_humano": "Ranking (lollipop)",
-      "familia_editor": "categorias",
+      "familia_editor": "barras",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1066,7 +1066,7 @@
     {
       "name": "p_ranking",
       "titulo_humano": "Ranking de una pregunta de ordenamiento",
-      "familia_editor": "categorias",
+      "familia_editor": "lugar",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1079,7 +1079,7 @@
     {
       "name": "p_serie_temporal",
       "titulo_humano": "Serie temporal",
-      "familia_editor": "comparar",
+      "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1092,7 +1092,7 @@
     {
       "name": "p_radar",
       "titulo_humano": "Radar",
-      "familia_editor": "comparar",
+      "familia_editor": "especiales",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1105,7 +1105,7 @@
     {
       "name": "p_tabla",
       "titulo_humano": "Tabla",
-      "familia_editor": "comparar",
+      "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1118,7 +1118,7 @@
     {
       "name": "p_heatmap_cruce",
       "titulo_humano": "Mapa de calor por cruce",
-      "familia_editor": "comparar",
+      "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1131,7 +1131,7 @@
     {
       "name": "p_lineas_nivel",
       "titulo_humano": "Total y línea por nivel",
-      "familia_editor": "comparar",
+      "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
       "usa": {
@@ -1144,7 +1144,7 @@
     {
       "name": "p_sintesis_premisas",
       "titulo_humano": "Premisas ordenadas",
-      "familia_editor": "comparar",
+      "familia_editor": "sintesis",
       "salida": "marco",
       "en_selector": true,
       "usa": {
@@ -1157,7 +1157,7 @@
     {
       "name": "p_sintesis_calor",
       "titulo_humano": "Mapa de calor",
-      "familia_editor": "comparar",
+      "familia_editor": "sintesis",
       "salida": "marco",
       "en_selector": true,
       "usa": {
@@ -1170,7 +1170,7 @@
     {
       "name": "p_sintesis_puntos",
       "titulo_humano": "Puntos por grupo",
-      "familia_editor": "comparar",
+      "familia_editor": "sintesis",
       "salida": "marco",
       "en_selector": true,
       "usa": {
@@ -1183,7 +1183,7 @@
     {
       "name": "p_sintesis_pendiente",
       "titulo_humano": "Pendiente entre mediciones",
-      "familia_editor": "comparar",
+      "familia_editor": "sintesis",
       "salida": "marco",
       "en_selector": true,
       "usa": {
@@ -1196,28 +1196,40 @@
   ],
   "familias_editor": [
     {
-      "id": "categorias",
-      "label": "Categorías"
+      "id": "barras",
+      "label": "Barras y pie"
     },
     {
-      "id": "escalas",
-      "label": "Escalas"
+      "id": "barras_100",
+      "label": "Barras apiladas al 100 %"
     },
     {
-      "id": "numeros",
-      "label": "Números"
+      "id": "comparadas",
+      "label": "Barras agrupadas, puntos, tablas y líneas"
     },
     {
-      "id": "comparar",
-      "label": "Comparar"
+      "id": "lugar",
+      "label": "Ranking"
     },
     {
-      "id": "territorio",
-      "label": "Territorio"
+      "id": "distribuciones",
+      "label": "Distribuciones y cifras"
     },
     {
-      "id": "texto",
-      "label": "Texto"
+      "id": "mapa",
+      "label": "Mapas"
+    },
+    {
+      "id": "abiertas",
+      "label": "Respuestas abiertas"
+    },
+    {
+      "id": "sintesis",
+      "label": "Síntesis"
+    },
+    {
+      "id": "especiales",
+      "label": "Otros gráficos"
     }
   ],
   "variantes": [
@@ -1226,7 +1238,7 @@
       "graficador": "p_dumbbell",
       "nombre": "Contraste de públicos",
       "nombre_version": "Contraste de públicos",
-      "familia": "comparar",
+      "familia": "comparadas",
       "icono": "MoveHorizontal",
       "descripcion": "La misma pregunta en 2 a 4 públicos y su diferencia, ordenadas por diferencia.",
       "args_fijos": {
@@ -1240,7 +1252,7 @@
       "graficador": "p_dumbbell",
       "nombre": "Aperturas por grupo",
       "nombre_version": "Aperturas por grupo",
-      "familia": "comparar",
+      "familia": "comparadas",
       "icono": "MoveHorizontal",
       "descripcion": "Un público abierto por los grupos de una pregunta, con la distancia entre grupos.",
       "args_fijos": {
@@ -1253,7 +1265,7 @@
       "graficador": "p_barras_divergentes",
       "nombre": "Escala con columna de Sin información",
       "nombre_version": "Con columna de Sin información",
-      "familia": "escalas",
+      "familia": "barras_100",
       "icono": "AlignHorizontalJustifyCenter",
       "descripcion": "Barras divergentes de desacuerdo y acuerdo, con Sin información en una columna gris aparte.",
       "args_fijos": {
@@ -1266,13 +1278,347 @@
       "graficador": "p_cobertura",
       "nombre": "Cobertura por categorías de una variable",
       "nombre_version": "Por categorías de una variable",
-      "familia": "comparar",
+      "familia": "especiales",
       "icono": "Users",
       "descripcion": "Por categoría de una variable, el % de la muestra frente al % del universo y la diferencia en puntos.",
       "args_fijos": {
         "modo": "categorias"
       },
       "args_quitar": ["universos", "metas", "extras", "universos_no_confiables"]
+    }
+  ],
+  "formas": [
+    {
+      "id": "barras",
+      "familia": "barras",
+      "nombre": "Barras",
+      "descripcion": "Una barra por opción, horizontal o vertical, ordenada de mayor a menor.",
+      "versiones": [
+        {
+          "graficador": "p_barras_categoricas",
+          "nombre": "Barras"
+        },
+        {
+          "graficador": "p_lollipop",
+          "nombre": "Lollipop"
+        },
+        {
+          "graficador": "p_dicotomica",
+          "nombre": "Dicotómica"
+        }
+      ]
+    },
+    {
+      "id": "torta",
+      "familia": "barras",
+      "nombre": "Pie",
+      "descripcion": "Un círculo dividido en sectores proporcionales, con o sin hueco central.",
+      "versiones": [
+        {
+          "graficador": "p_pie",
+          "nombre": "Pie"
+        },
+        {
+          "graficador": "p_donut",
+          "nombre": "Dona"
+        }
+      ]
+    },
+    {
+      "id": "apiladas",
+      "familia": "barras_100",
+      "nombre": "Barras apiladas al 100 %",
+      "descripcion": "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente las separa a cada lado del punto medio.",
+      "versiones": [
+        {
+          "graficador": "p_barras_apiladas",
+          "nombre": "Simple"
+        },
+        {
+          "graficador": "p_barras_multiapiladas",
+          "nombre": "Múltiple"
+        },
+        {
+          "graficador": "p_barras_divergentes",
+          "nombre": "Divergente"
+        }
+      ]
+    },
+    {
+      "id": "agrupadas",
+      "familia": "comparadas",
+      "nombre": "Barras agrupadas",
+      "descripcion": "Las barras de cada opción o indicador, una junto a otra por grupo.",
+      "versiones": [
+        {
+          "graficador": "p_barras_agrupadas",
+          "nombre": "Por opción"
+        },
+        {
+          "graficador": "p_barras_indicadores",
+          "nombre": "Por indicador"
+        }
+      ]
+    },
+    {
+      "id": "puntos",
+      "familia": "comparadas",
+      "nombre": "Gráfico de puntos",
+      "descripcion": "Un punto por grupo en cada fila; en el dumbbell, una línea une los puntos y muestra la brecha entre ellos.",
+      "versiones": [
+        {
+          "graficador": "p_puntos_comparativos",
+          "nombre": "Puntos comparativos"
+        },
+        {
+          "graficador": "p_dumbbell",
+          "nombre": "Dumbbell"
+        }
+      ]
+    },
+    {
+      "id": "tabla",
+      "familia": "comparadas",
+      "nombre": "Tabla",
+      "descripcion": "Filas y columnas con la cifra en cada celda; en el mapa de calor, el tono de la celda varía con la cifra.",
+      "versiones": [
+        {
+          "graficador": "p_tabla",
+          "nombre": "Top Two Box"
+        },
+        {
+          "graficador": "p_heatmap_cruce",
+          "nombre": "Mapa de calor"
+        },
+        {
+          "graficador": "p_tabla_indicadores",
+          "nombre": "Indicadores"
+        }
+      ]
+    },
+    {
+      "id": "lineas",
+      "familia": "comparadas",
+      "nombre": "Líneas",
+      "descripcion": "Una línea por serie, con un punto en cada medición o nivel.",
+      "versiones": [
+        {
+          "graficador": "p_serie_temporal",
+          "nombre": "Serie temporal"
+        },
+        {
+          "graficador": "p_lineas_nivel",
+          "nombre": "Por nivel"
+        }
+      ]
+    },
+    {
+      "id": "lugar",
+      "familia": "lugar",
+      "nombre": "Ranking",
+      "descripcion": "Las opciones de una pregunta de ordenamiento, de la primera a la última, con su posición promedio o la distribución de lugares.",
+      "versiones": [
+        {
+          "graficador": "p_ranking",
+          "nombre": "Ranking"
+        }
+      ]
+    },
+    {
+      "id": "histograma",
+      "familia": "distribuciones",
+      "nombre": "Histograma",
+      "descripcion": "Una variable numérica agrupada en intervalos, con una barra por intervalo.",
+      "versiones": [
+        {
+          "graficador": "p_histograma",
+          "nombre": "Histograma"
+        }
+      ]
+    },
+    {
+      "id": "caja",
+      "familia": "distribuciones",
+      "nombre": "Diagrama de caja",
+      "descripcion": "Los cuartiles con sus bigotes, o la media con su rango, por grupo.",
+      "versiones": [
+        {
+          "graficador": "p_boxplot",
+          "nombre": "Caja y bigotes"
+        },
+        {
+          "graficador": "p_media_rango",
+          "nombre": "Media y rango"
+        }
+      ]
+    },
+    {
+      "id": "cifra",
+      "familia": "distribuciones",
+      "nombre": "Cifra destacada",
+      "descripcion": "Una cifra grande con su rótulo, sola o desagregada por grupo.",
+      "versiones": [
+        {
+          "graficador": "p_cifra",
+          "nombre": "Cifra"
+        },
+        {
+          "graficador": "p_numerico",
+          "nombre": "Por grupo"
+        }
+      ]
+    },
+    {
+      "id": "mapa",
+      "familia": "mapa",
+      "nombre": "Mapa coroplético",
+      "descripcion": "Las áreas sombreadas según su cifra, con la lista de áreas al costado.",
+      "versiones": [
+        {
+          "graficador": "p_mapa_distribucion",
+          "nombre": "Encuestados por área"
+        },
+        {
+          "graficador": "p_mapa_resultado_distrital",
+          "nombre": "Resultado por área"
+        }
+      ]
+    },
+    {
+      "id": "citas",
+      "familia": "abiertas",
+      "nombre": "Citas textuales",
+      "descripcion": "De tres a cinco respuestas textuales, sin atribución.",
+      "versiones": [
+        {
+          "graficador": "p_citas",
+          "nombre": "Citas textuales"
+        }
+      ]
+    },
+    {
+      "id": "nube",
+      "familia": "abiertas",
+      "nombre": "Nube de palabras",
+      "descripcion": "Las palabras más frecuentes de las respuestas abiertas, de mayor tamaño cuanto más se repiten.",
+      "versiones": [
+        {
+          "graficador": "p_nube_palabras",
+          "nombre": "Nube de palabras"
+        }
+      ]
+    },
+    {
+      "id": "puntos_publico",
+      "familia": "sintesis",
+      "nombre": "Puntos por público",
+      "descripcion": "Una fila por público y un punto por pregunta en su Top Two Box, con la mediana del público.",
+      "versiones": [
+        {
+          "graficador": "p_panorama",
+          "nombre": "Puntos por público"
+        }
+      ]
+    },
+    {
+      "id": "altas_bajas",
+      "familia": "sintesis",
+      "nombre": "Puntajes extremos",
+      "descripcion": "Las preguntas con mayor y menor puntaje de un público, en dos columnas, con su barra y su cifra.",
+      "versiones": [
+        {
+          "graficador": "p_fortalezas",
+          "nombre": "Puntajes extremos"
+        }
+      ]
+    },
+    {
+      "id": "premisas_ordenadas",
+      "familia": "sintesis",
+      "nombre": "Premisas ordenadas",
+      "descripcion": "Una barra horizontal por pregunta con su indicador (Top Two Box), ordenadas. Con varios públicos, un panel por público con las preguntas en las mismas filas.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_premisas",
+          "nombre": "Premisas ordenadas"
+        }
+      ]
+    },
+    {
+      "id": "mapa_calor",
+      "familia": "sintesis",
+      "nombre": "Mapa de calor",
+      "descripcion": "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_calor",
+          "nombre": "Mapa de calor"
+        }
+      ]
+    },
+    {
+      "id": "puntos_grupo",
+      "familia": "sintesis",
+      "nombre": "Puntos por grupo",
+      "descripcion": "Preguntas en filas y un punto por público en el eje de 0 a 100 %, con la leyenda de los públicos abajo.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_puntos",
+          "nombre": "Puntos por grupo"
+        }
+      ]
+    },
+    {
+      "id": "pendiente",
+      "familia": "sintesis",
+      "nombre": "Pendiente entre mediciones",
+      "descripcion": "Una línea por pregunta entre dos mediciones, con la cifra de cada una a los lados y el rótulo de la pregunta a la derecha.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_pendiente",
+          "nombre": "Pendiente entre mediciones"
+        }
+      ]
+    },
+    {
+      "id": "radar",
+      "familia": "especiales",
+      "nombre": "Radar",
+      "descripcion": "Un eje por pregunta y un polígono por público, con su tabla al costado.",
+      "versiones": [
+        {
+          "graficador": "p_radar",
+          "nombre": "Radar"
+        }
+      ]
+    },
+    {
+      "id": "cuadrantes",
+      "familia": "especiales",
+      "nombre": "Matriz de cuadrantes",
+      "descripcion": "Un punto por tema o por grupo con dos cifras, una por eje; dos líneas dividen el plano en cuatro cuadrantes.",
+      "versiones": [
+        {
+          "graficador": "p_matriz_cuadrantes",
+          "nombre": "Por temas"
+        },
+        {
+          "graficador": "p_cuadrantes_indicadores",
+          "nombre": "Por indicadores"
+        }
+      ]
+    },
+    {
+      "id": "cobertura",
+      "familia": "especiales",
+      "nombre": "Cobertura de la muestra",
+      "descripcion": "Por público o por categoría, los casos logrados frente al padrón o al universo.",
+      "versiones": [
+        {
+          "graficador": "p_cobertura",
+          "nombre": "Por públicos"
+        }
+      ]
     }
   ],
   "disposiciones": {

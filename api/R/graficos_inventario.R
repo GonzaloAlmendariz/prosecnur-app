@@ -64,7 +64,28 @@
 #' @return `list(escala, opcion_unica, multiple, orden, numerica, abierta)` (enteros).
 #' @keywords internal
 .graficos_inventario_preguntas <- function(base, sources) {
-  vacio <- list(escala = 0L, opcion_unica = 0L, multiple = 0L, orden = 0L, numerica = 0L, abierta = 0L)
+  lapply(.graficos_inventario_clasificar(base, sources), length)
+}
+
+#' El tipo de cada pregunta de una base, con el mismo criterio del conteo
+#'
+#' Lo usa "Tipo de gráfico" para elegir primero la pregunta (revamp de Gráficos, G7): la forma de fábrica sale del tipo
+#' y las formas que no lo admiten se ven apagadas con lo que les falta.
+#' @return Lista con nombre: pregunta → tipo ("escala", "opcion_unica", …). Vacía si la base no tiene instrumento.
+#' @keywords internal
+.graficos_inventario_tipo_de <- function(base, sources) {
+  cl <- .graficos_inventario_clasificar(base, sources)
+  out <- list()
+  for (tipo in names(cl)) for (v in cl[[tipo]]) if (is.null(out[[v]])) out[[v]] <- tipo
+  out
+}
+
+#' Las preguntas de una base repartidas por tipo (los tipos no se solapan)
+#' @return `list(escala, opcion_unica, multiple, orden, numerica, abierta)`, cada una con los nombres de sus preguntas.
+#' @keywords internal
+.graficos_inventario_clasificar <- function(base, sources) {
+  vacio <- list(escala = character(0), opcion_unica = character(0), multiple = character(0), orden = character(0),
+                numerica = character(0), abierta = character(0))
   inst <- (sources$inst_sources %||% list())[[base]]
   datos <- (sources$data_sources %||% list())[[base]]
   sv <- (inst %||% list())$survey
@@ -95,8 +116,8 @@
   unica <- setdiff(nombres[keep & en_datos & tipo == "select_one"], escala)
   abiertas <- keep & en_datos & tipo == "text" &
     !vapply(seq_along(nombres), function(i) tipo[i] == "text" && .graficos_inventario_es_contacto(nombres[i], etiquetas[i]), logical(1))
-  list(escala = length(escala), opcion_unica = length(unica), multiple = sum(es_multiple), orden = sum(keep & orden_en_datos),
-       numerica = sum(keep & en_datos & tipo %in% .INVENTARIO_TIPOS_NUMERICOS), abierta = sum(abiertas))
+  list(escala = escala, opcion_unica = unica, multiple = nombres[es_multiple], orden = nombres[keep & orden_en_datos],
+       numerica = nombres[keep & en_datos & tipo %in% .INVENTARIO_TIPOS_NUMERICOS], abierta = nombres[abiertas])
 }
 
 #' Inventario del estudio para el selector: por base, público, n, preguntas por tipo y padrón declarado
@@ -104,7 +125,7 @@
 #' @param s Estado de la sesión (para el padrón); `NULL` deja el padrón sin declarar.
 #' @param sources `list(data_sources, inst_sources)` (`.graficos_preview_fuentes`), una entrada por base.
 #' @return `list(ok, bases: [{base, publico, n, preguntas: {escala, opcion_unica, multiple, orden, numerica, abierta},
-#'   padron: {declarado, valor, origen, motivo}}])`, en el orden de las fuentes. `n` son filas sin ponderar de la fuente
+#'   tipo_de: {pregunta: tipo}, padron: {declarado, valor, origen, motivo}}])`, en el orden de las fuentes. `n` son filas sin ponderar de la fuente
 #'   del scope (ver la cabecera: con el universo de Analítica sólo en el scope de las bases del procesamiento).
 #' @keywords internal
 .graficos_inventario <- function(s, sources) {
@@ -117,6 +138,8 @@
     declarado <- is.finite(p$padron %||% NA_real_)
     list(base = b, publico = b, n = if (is.data.frame(datos)) nrow(datos) else 0L,
          preguntas = .graficos_inventario_preguntas(b, sources),
+         # G7 (19-12): el tipo de cada pregunta, para "Tipo de gráfico" con la pregunta elegida primero.
+         tipo_de = .graficos_inventario_tipo_de(b, sources),
          padron = list(declarado = declarado, valor = if (declarado) p$padron else NA_real_,
                        origen = as.character(p$padron_origen %||% ""), motivo = as.character(p$motivo %||% "")))
   }))

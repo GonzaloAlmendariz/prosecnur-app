@@ -34,14 +34,24 @@ test_that("la cuadrícula de población sale nativa, con la pregunta de cada pan
   expect_equal(sum(nm == "barra:segmento"), 4L)                                             # dos apiladas, dos segmentos cada una
 })
 
-# P4 (checklist-poblacion-y-filtro, 2026-10-14): antes volvía entera a la ruta anterior; ahora el panel sin pieza nativa
-# lleva su gráfico dentro de su panel y los demás siguen nativos.
-test_that("una cuadrícula con un panel que no tiene pieza nativa sale nativa y ese panel lleva su gráfico", {
+# P4 (checklist-poblacion-y-filtro, 2026-10-14): antes volvía entera a la ruta anterior; luego el panel sin pieza nativa
+# llevaba su gráfico (ggplot por rvg) dentro de su panel. Desde 2026-12-20 todo va en piezas nativas: por defecto la lámina
+# sale partida (lamina_partir_composicion.R) y con "Una sola lámina" ese panel va achicado en piezas nativas
+# (lamina_miniatura_nativa.R).
+test_that("una cuadrícula con un panel que no tiene pieza nativa sale nativa: partida o con ese panel achicado", {
+  partida <- .pb_lams(list(a = p_slide_4_graficos_poblacion(p_barras_categoricas("cargo"), p_barras_categoricas("anios"),
+                                                           p_barras_categoricas("sexo"), p_histograma("edad"), titulo = "Con histograma")))
+  expect_gte(length(partida), 2L)
+  for (x in partida) expect_false(any(grepl("^(mixta:respaldo|tx|pg|rc|pt|ln|pl|cl)[0-9]*$",
+                                           xml2::xml_attr(xml2::xml_find_all(x, "//p:cNvPr"), "name"))))
   lam <- .pb_lams(list(a = p_slide_4_graficos_poblacion(p_barras_categoricas("cargo"), p_barras_categoricas("anios"),
-                                                       p_barras_categoricas("sexo"), p_histograma("edad"), titulo = "Con histograma")))
+                                                       p_barras_categoricas("sexo"), p_histograma("edad"), titulo = "Con histograma",
+                                                       meta = list(una_lamina = TRUE))))
+  expect_length(lam, 1L)
   nm <- xml2::xml_attr(xml2::xml_find_all(lam[[1]], "//p:cNvPr"), "name")
   expect_true(any(grepl("^prosecnur:grafico", nm)))
-  expect_true("mixta:respaldo" %in% nm)
+  expect_true("prosecnur:grafico:miniatura" %in% nm)
+  expect_false("mixta:respaldo" %in% nm)
 })
 
 test_that("un rótulo que cabe en una línea con la tinta medida no manda el panel a la ruta anterior", {

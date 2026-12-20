@@ -18,7 +18,7 @@ export const PIEZAS_DEL_FORMATO: readonly Pieza[] = [
   { id: "seccion", nombre: "Sección", tipo: "seccion", pieza: "seccion" },
   { id: "barras", nombre: "Barras", pieza: "grafico", grafico: "barras" },
   { id: "categoricas", nombre: "Categorías", pieza: "grafico", grafico: "categoricas" },
-  { id: "torta", nombre: "Torta", pieza: "grafico", grafico: "torta" },
+  { id: "torta", nombre: "Pie", pieza: "grafico", grafico: "torta" },
   { id: "escala", nombre: "Escalas", pieza: "grafico", grafico: "escala" },
   { id: "sino", nombre: "Sí y No", pieza: "grafico", grafico: "sino" },
 ];

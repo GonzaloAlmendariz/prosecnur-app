@@ -42,11 +42,15 @@ test_that("la compuerta mide la tinta del rótulo contra su fila, no el cuadro c
                            c(.88, .04, .04, .04), c("88%", "4%", "4%", "4%"))
   P <- .lam_mixta_geo("paneles_4")$paneles[[2]]
   expect_true(.lam_mixta_cabe(e, P, "Departamento académico al que pertenece", "52 respuestas"))
-  # Un rótulo que pide dos líneas en una fila de un tercio de pulgada no cabe (lámina 9 de acrconta_mazo).
+  # 2026-12-20 (Gonzalo): en la celda de media lámina de la cuadrícula de 2 x 2 las columnas que no caben pasan a barras
+  # compactas, con el aire entre barras hasta un cuarto menor (lamina_categorica.R, lamina_perfil_panel.R). El rótulo de dos
+  # líneas (lámina 9 de acrconta_mazo) y las seis categorías van ahora en piezas nativas, no a la ruta anterior.
   e5 <- preparar_categorica(c("0 meses", "Menos de 2 meses", "Entre 2 y 6 meses", "Entre 6 meses y 1 año",
                               "No he encontrado trabajo desde que egresé"), c(.69, .15, .11, .04, .01), c("69%", "15%", "11%", "4%", "1%"))
-  expect_false(.lam_mixta_cabe(e5, P, "Tiempo que le tomó conseguir su primer trabajo", "178 respuestas"))
-  # Seis categorías en un cuadrante dan filas por debajo de las del recetario: siguen por la ruta anterior.
+  expect_true(.lam_mixta_cabe(e5, P, "Tiempo que le tomó conseguir su primer trabajo", "178 respuestas"))
   e6 <- preparar_categorica(paste(c("Quinto", "Sexto", "Séptimo", "Octavo", "Noveno", "Décimo"), "ciclo"), rep(1 / 6, 6), rep("17%", 6))
-  expect_false(.lam_mixta_cabe(e6, P, "Nivel curricular", "172 respuestas"))
+  expect_true(.lam_mixta_cabe(e6, P, "Nivel curricular", "172 respuestas"))
+  # Siete categorías siguen sin caber en ese cuadrante con la regla del recetario.
+  e7 <- preparar_categorica(paste(c("Cuarto", "Quinto", "Sexto", "Séptimo", "Octavo", "Noveno", "Décimo"), "ciclo"), rep(1 / 7, 7), rep("14%", 7))
+  expect_false(.lam_mixta_cabe(e7, P, "Nivel curricular", "172 respuestas"))
 })

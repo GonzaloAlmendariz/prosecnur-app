@@ -1632,6 +1632,7 @@ graficar_histograma <- function(
   }
   attr(p_final, "pulso_histograma_subtitulo") <- subtitulo_efectivo %||% ""
   attr(p_final, "pulso_histograma_resumen_grupos") <- resumen_grupos_subtitulo %||% ""
+  if (!is.null(grupo)) attr(p_final, "pulso_espec") <- .espec_histograma_grupos_si_cabe(tab, top_data, colores_grupos, niveles_grupo, resumen_grupos_subtitulo, identical(posicion_etiquetas, "segmento"), mostrar_valores, isTRUE(mostrar_leyenda) && !identical(leyenda_posicion, "ninguna"))   # lámina nativa (lamina_histograma_grupos.R)
 
   if (exportar == "rplot") return(p_final)
   if (is.null(path_salida) || !nzchar(path_salida)) {

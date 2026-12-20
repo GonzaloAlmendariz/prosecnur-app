@@ -19,7 +19,8 @@
 #'
 #' Para una escala: la cabecera TOP TWO BOX si la lleva, una fila por grupo con la barra en el piso de escala
 #' (`.std_piso_escala_in()`, el 58 % de la fila, como el likert compacto) y la leyenda en las filas que ocupa en el ancho
-#' del panel. Para otra cosa, una fila de 0.42 in por categoría. Sólo es una medida para repartir el alto: el graficador
+#' del panel. Para una divergente, 0.75 in por fila más su encabezado y su leyenda. Para otra cosa, una fila de 0.42 in por
+#' categoría. Sólo es una medida para repartir el alto: el graficador
 #' dibuja después con el cajón que le toque.
 #' @keywords internal
 .lam_respaldo_pide <- function(espec, w, pregunta = NULL, publico = NULL, estilo = NULL) {
@@ -34,6 +35,12 @@
     ttb <- if (!is.null(espec$box$unidades)) .std_geom("columna_top_two_box") * 0.35 else 0
     return(enc + ttb + n * fila + 0.15 + 0.3 * n_ley)
   }
+  # La divergente (va achicada en piezas nativas, lamina_miniatura_nativa.R) lleva encabezado de columnas, cifras de fuera
+  # sobre cada barra y leyenda: pide más por fila que unas barras.
+  if (identical(espec$tipo, "divergentes")) {
+    n <- max(1L, NROW(espec$filas %||% espec$items %||% espec$rotulos %||% list(1)))
+    return(enc + 0.5 + 0.75 * n + 0.4)
+  }
   enc + 0.42 * max(1L, length(espec$largos %||% espec$rotulos))
 }
 
@@ -47,7 +54,10 @@
 .lam_perfil_reparto_respaldo <- function(geo, especs, preguntas, publicos, compartida, estilo, caben) {
   P <- geo$paneles
   if (length(P) < 2L || !is.null(geo$cifras) || any(!vapply(P, function(p) is.null(p$receta), TRUE))) return(geo)
-  if (any(vapply(especs, function(e) is.null(e) || .lam_es_cifra(e), TRUE))) return(geo)
+  # Un gráfico sin especificación (la divergente) sólo puede ir de respaldo: pide todo el alto, así que su fila se queda
+  # con lo que la otra no necesita para su forma.
+  if (any(vapply(especs, function(e) !is.null(e) && .lam_es_cifra(e), TRUE))) return(geo)
+  if (any(vapply(seq_along(especs), function(k) is.null(especs[[k]]) && isTRUE(caben[k]), TRUE))) return(geo)
   ys <- round(vapply(P, `[[`, 0, "y"), 2); filas <- sort(unique(ys))
   if (length(filas) != 2L) return(geo)
   arriba <- which(ys == filas[1]); abajo <- which(ys == filas[2])
@@ -61,6 +71,7 @@
   }
   t0 <- vapply(seq_along(P), function(k) if (isTRUE(caben[k])) forma(k, P[[k]]$h) else "respaldo", "")
   pide <- vapply(seq_along(P), function(k) {
+    if (is.null(especs[[k]])) return(total)
     if (identical(t0[k], "respaldo")) return(.lam_respaldo_pide(especs[[k]], P[[k]]$w, preguntas[[k]], publicos[[k]], estilo))
     lo <- 0.5; hi <- total
     if (!identical(forma(k, hi), t0[k])) return(P[[k]]$h)

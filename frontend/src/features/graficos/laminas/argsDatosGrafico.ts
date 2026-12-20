@@ -587,7 +587,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   // B8 (ronda 20): fondo gris hasta el 100% o eje sobrio abajo. En las barras viaja por `overrides` (espejo); en la
   // cobertura es formal (mandosPorOverrides.ts). Nunca en apiladas, multiapiladas ni divergentes («ojo no en las apiladas»).
   referencia_barra: {
-    rotulo: "Referencia de las barras", opcionVacia: "Como el gráfico",
+    rotulo: "Barra de fondo", opcionVacia: "Como el informe",
     soloEn: ["p_barras_agrupadas", "p_barras_categoricas", "p_cobertura"],
   },
   // Paleta y color del mapa de calor (Gonzalo, 2026-12-20; api/R/lamina_calor_paleta.R), en espejo como los de U6. En el

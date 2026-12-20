@@ -9,13 +9,7 @@ source("setup-load-all.R")
 # hecho en el catálogo). Tarda unos cinco minutos.
 
 PENDIENTES_GEOMETRIA <- data.frame(stringsAsFactors = FALSE, rbind(
-  c("G",  "fuera",             "^Ningún ciclo supera el 20"),                             # diseños antiguos (ruta ggplot)
-  c("H",  "texto_sobre_texto", "^Uno de cada cuatro estudiantes"),                        # panel de cuatro gráficos
   c("B2", "texto_sobre_forma", "^Los egresados son los que menos desacuerdo"),            # cifra chica sobre la barra vecina
-  c("E2", "texto_sobre_texto", "^El acuerdo con estados financieros subió"),              # cifras de la serie
-  c("F3", "texto_sobre_texto", "^Las herramientas digitales dominan"),                    # radar de 16 ejes
-  c("K",  "texto_sobre_texto", "^.Laboral. es la palabra más repetida"),                  # nube de palabras
-  c("K",  "texto_sobre_texto", "^Laboral, mercado y cursos son las palabras"),
   c("I",  "texto_sobre_texto", "^Los egresados piden conectar la malla"),                 # citas: distintivo bajo el título
   c("I",  "texto_sobre_forma", "^Los egresados piden conectar la malla"),
   c("L1", "texto_sobre_texto", "^El acuerdo con que la Unidad informa a tiempo, ciclo por ciclo")))   # línea por nivel
@@ -37,9 +31,25 @@ test_that("el catálogo con datos al extremo no tiene choques de geometría fuer
   expect_equal(nrow(nuevos), 0, info = paste(sprintf("lámina %d (%s): %s, %s / %s, %s", nuevos$lamina, substr(nuevos$titulo, 1, 60),
                                                      nuevos$regla, nuevos$a, nuevos$b, nuevos$detalle), collapse = "\n"))
 
-  # Cada entrada se controla sola: si una de las dos láminas de K deja de chocar, también se avisa.
+  # Cada entrada se controla sola: si una de las dos de I deja de chocar, también se avisa.
   quedan <- seq_len(nrow(PENDIENTES_GEOMETRIA))[!seq_len(nrow(PENDIENTES_GEOMETRIA)) %in% declarado]
   resueltos <- with(PENDIENTES_GEOMETRIA[quedan, , drop = FALSE], paste(codigo, regla, titulo))
   expect_length(resueltos, 0)
   if (length(resueltos)) message("Ya no chocan (quitarlos de PENDIENTES_GEOMETRIA y marcarlos hechos en el catálogo): ", paste(resueltos, collapse = ", "))
+
+  # Todos los gráficos en piezas nativas (Gonzalo, 2026-12-20): ninguna lámina del catálogo extremo lleva un gráfico de
+  # respaldo (formas sueltas de rvg) ni una imagen que no sea logo, ícono o ilustración (lamina_nativas_contar.R). Va en
+  # el mismo test para no renderizar el mazo dos veces.
+  nn <- .lam_contar_no_nativas(path)
+  # Las cuatro síntesis (D3) llegaron de main dibujadas como imagen dentro de la lámina; su pieza nativa está pendiente.
+  # Cada una se controla sola: cuando sale nativa, el test avisa para quitarla de esta lista.
+  NO_NATIVAS_PENDIENTES <- c(sintesis_premisas = "^Competencias ordenadas por acuerdo en cada público",
+                             sintesis_calor = "^Acuerdo por competencia y público", sintesis_puntos = "^Distancia entre públicos en cada competencia",
+                             sintesis_pendiente = "^Cambio frente a la medición anterior")
+  pendiente <- vapply(nn$titulo, function(t) any(vapply(NO_NATIVAS_PENDIENTES, grepl, TRUE, x = t)), TRUE)
+  ya_nativas <- names(NO_NATIVAS_PENDIENTES)[!vapply(NO_NATIVAS_PENDIENTES, function(r) any(grepl(r, nn$titulo)), TRUE)]
+  expect_length(ya_nativas, 0)
+  nn <- nn[!pendiente, , drop = FALSE]
+  expect_equal(nrow(nn), 0, info = paste(sprintf("lámina %d (%s): %d formas de rvg, %d imágenes", nn$lamina, substr(nn$titulo, 1, 60),
+                                                 nn$rvg, nn$imagenes), collapse = "\n"))
 })

@@ -1,7 +1,8 @@
-// Tipos de lámina por familia (F6.2; dirección F6 §4.3, panel «Tipo de lámina»). El analista no elige un layout por su nombre:
-// elige qué quiere mostrar (una pregunta, dos juntas, un público…) y ve las composiciones que lo resuelven. Las
-// intenciones agrupan los tipos que el registro ofrece (`en_selector`); las láminas de población antiguas quedan fuera
-// del selector pero se siguen dibujando y editando en los planes que las usan.
+// Los siete tipos de lámina (G1 del revamp de Gráficos, 19-12; antes F6.2 por intención). El selector ofrece piezas y no
+// nombra propósitos: Portada, Índice, Ficha técnica, Separador, Gráficos (donde se elige el reparto: cuántos gráficos y
+// dónde va el texto o la cifra), Texto y Contraportada. Cada tipo agrupa los tipos del registro que se ofrecen
+// (`en_selector`); las láminas de población antiguas quedan fuera del selector pero se siguen dibujando y editando en
+// los planes que las usan.
 //
 // Las variantes son de las láminas de estructura que el motor dibuja en varias composiciones (portada 23–25, índice,
 // separador, cierre 61–65): viven en `payload.meta` salvo la del cierre, que el registro declara como arg `variante`.
@@ -12,68 +13,39 @@ import { SLIDE_GRAF_SLOTS } from "../../store";
 import { esSlotCifra } from "../../iconos/composicion";
 import { composicionIndiceEfectiva, composicionIndicePorDefecto } from "../../indice/modeloIndice";
 
-export type IntencionLamina = "una" | "dos" | "varias" | "cifras" | "hallazgos" | "mensaje" | "estructura";
+export type IntencionLamina = "portada" | "indice" | "ficha" | "separador" | "graficos" | "texto" | "contraportada";
 
 export type Intencion = { id: IntencionLamina; label: string; descripcion: string; tipos: readonly SlideType[] };
 
 export const INTENCIONES: readonly Intencion[] = [
+  { id: "portada", label: "Portada", descripcion: "Título del estudio, cliente y fecha.", tipos: ["p_slide_portada"] },
+  { id: "indice", label: "Índice", descripcion: "Los capítulos del informe con su número.", tipos: ["p_slide_indice"] },
+  { id: "ficha", label: "Ficha técnica", descripcion: "Público, muestra, fechas y método en una tabla.", tipos: ["p_slide_tabla_tecnica"] },
+  { id: "separador", label: "Separador", descripcion: "El título de un capítulo o un subcapítulo.", tipos: ["p_slide_seccion"] },
   {
-    id: "una",
-    label: "Una sola pregunta",
-    descripcion: "Un gráfico, solo o con su lectura al lado.",
-    tipos: ["p_slide_1_grafico", "p_slide_1_grafico_narrativo", "p_slide_grafico_texto_derecha", "p_slide_grafico_texto_izquierda"],
-  },
-  {
-    id: "dos",
-    label: "Dos preguntas juntas",
-    descripcion: "Dos gráficos que se leen en paralelo, apilados o uno que manda.",
+    id: "graficos",
+    label: "Gráficos",
+    descripcion: "De uno a seis gráficos, con texto o cifras al lado. Se elige el reparto.",
+    // Ordenadas por cuántos gráficos llevan; las de población (tira, corona, cinco y seis) son repartos como los demás
+    // (Gonzalo, 2026-10-14). El resumen de diferencias sigue aquí hasta que la fase 1 del revamp lo rehaga como Síntesis.
     tipos: [
+      "p_slide_1_grafico", "p_slide_1_grafico_narrativo", "p_slide_grafico_texto_derecha", "p_slide_grafico_texto_izquierda",
       "p_slide_2_graficos", "p_slide_2_graficos_narrativo", "p_slide_2_graficos_vertical", "p_slide_2_graficos_asimetrico",
       "p_slide_2_graficos_texto_izquierda", "p_slide_2_graficos_texto_derecha",
-    ],
-  },
-  {
-    id: "varias",
-    label: "Varias preguntas de un tema",
-    descripcion: "De tres a seis gráficos de un mismo tema en un reparto fijo.",
-    // Las de población (tira, corona, cinco y seis) son láminas de varios gráficos como las demás (Gonzalo, 2026-10-14):
-    // ya no forman una familia propia ni llevan el ícono del público en la cabecera. Ninguna repite un reparto de esta
-    // lista (la tira son tres franjas anchas, no tres columnas), así que entran todas, ordenadas por cuántos gráficos.
-    tipos: [
       "p_slide_3_graficos_fila", "p_slide_3_graficos_2mas1", "p_slide_3_graficos_1mas2", "p_slide_3_graficos_1arriba",
       "p_slide_3_graficos_poblacion_tira", "p_slide_3_graficos_poblacion_corona", "p_slide_4_graficos",
       "p_slide_5_graficos_poblacion", "p_slide_6_graficos_poblacion",
+      "p_slide_cifras_y_graficos", "p_slide_3_graficos_poblacion_cifras",
+      "p_slide_resumen_diferencias",
     ],
   },
   {
-    id: "cifras",
-    label: "Destacar cifras",
-    descripcion: "Las cifras mandan y los gráficos las acompañan.",
-    tipos: ["p_slide_cifras_y_graficos", "p_slide_3_graficos_poblacion_cifras"],
+    id: "texto",
+    label: "Texto",
+    descripcion: "Párrafos, el objetivo, cómo se lee el Top Two Box, el redondeo y las cifras clave.",
+    tipos: ["p_slide_texto", "p_slide_objetivo_icono", "p_slide_top_two_box", "p_slide_redondeo", "p_slide_hallazgos"],
   },
-  {
-    // ADR 0139: «Resumir el informe» ya no es un tipo de lámina sino una recomendación de gráficos (intencionesContar.ts).
-    // Aquí quedan las composiciones sin ranura de gráfico que lo cierran (su paso a gráficos es la etapa 2 del ADR).
-    id: "hallazgos",
-    label: "Hallazgos",
-    descripcion: "Hallazgos por capítulo, hallazgos clave, resumen de diferencias y cierre.",
-    tipos: ["p_slide_hallazgos", "p_slide_resumen_diferencias", "p_slide_cierre_hallazgos"],
-  },
-  {
-    id: "mensaje",
-    label: "Dejar un mensaje",
-    descripcion: "Texto: conclusiones o notas metodológicas breves.",
-    tipos: ["p_slide_texto"],
-  },
-  {
-    id: "estructura",
-    label: "Estructura del informe",
-    descripcion: "Portada, índice, objetivo, ficha técnica, cómo leer, separador y cierre.",
-    tipos: [
-      "p_slide_portada", "p_slide_indice", "p_slide_objetivo_icono", "p_slide_tabla_tecnica", "p_slide_top_two_box",
-      "p_slide_redondeo", "p_slide_seccion", "p_slide_cierre",
-    ],
-  },
+  { id: "contraportada", label: "Contraportada", descripcion: "El logo y el contacto al cierre.", tipos: ["p_slide_cierre"] },
 ];
 
 /** Población antigua (Gonzalo, 2026-10-10: «bórralos, en el recetario tampoco están»): fuera del selector. */
@@ -83,8 +55,9 @@ export const TIPOS_FUERA_DEL_SELECTOR: ReadonlySet<SlideType> = new Set<SlideTyp
   "p_slide_4_graficos_poblacion",
   // Reglas de la identidad: la constitución del motor en el catálogo del recetario, no una lámina de informe.
   "p_slide_estandar",
-  // Resumen de diferencias y hallazgos clave ya se ofrecen (familia «Hallazgos»): se arman en Inspector › Lámina. El
-  // resumen ejecutivo es una tarjeta más de esa intención, con su payload de partida (opcionesLamina.ts, H7).
+  // G1 (19-12): el cierre con hallazgos toma cifras de otras láminas de resumen y sale del selector; los planes que lo
+  // usan lo siguen dibujando.
+  "p_slide_cierre_hallazgos",
 ]);
 
 export function intencionDe(tipo: SlideType): IntencionLamina | null {

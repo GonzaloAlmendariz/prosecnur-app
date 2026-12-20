@@ -258,9 +258,7 @@
   if (identical(modo, "solo")) .lam_caja(lz, xl, y, wl, h, "#FFFFFF", nombre = "mapa:lista_tarjeta", borde = .MAPA_DIST()$tarjeta_borde, borde_pt = 0.75)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:mapa:fondo")
   panel <- .mapa_dist_panel_gg(espec, wm - 2 * P, h_map - P, .mapa_dist_pt("lamina"))
-  doc <- officer::ph_with(doc, rvg::dml(ggobj = panel, bg = "transparent", fonts = list(sans = .std_pt("fuente"))),
-                          location = officer::ph_location(left = x + P, top = y + P, width = wm - 2 * P, height = h_map - P,
-                                                          newlabel = "prosecnur:grafico:mapa"))
+  doc <- .lam_mapa_colocar(doc, panel, x + P, y + P, wm - 2 * P, h_map - P, "prosecnur:grafico:mapa")   # piezas nativas (lamina_mapa_nativo.R)
   lz <- .lam_lienzo()
   .lam_mapa_dist_leyenda(lz, espec, x + 15 * P, y + h_map + 10 * P, ley_w)
   y_l <- y + 18 * P

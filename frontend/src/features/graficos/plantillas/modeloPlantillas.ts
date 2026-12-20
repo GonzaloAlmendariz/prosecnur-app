@@ -25,7 +25,7 @@ export const ROTULO_GRAFICO: Record<GraficoPorPregunta, string> = {
   barras: "Barras",
   barras_ordenadas: "Barras de mayor a menor",
   barras_verticales: "Columnas",
-  torta: "Torta",
+  torta: "Pie",
   barra_100: "Barra al 100 %",
 };
 

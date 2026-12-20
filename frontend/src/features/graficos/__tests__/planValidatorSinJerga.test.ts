@@ -125,7 +125,7 @@ describe("textos reescritos del validador", () => {
   });
 
   test("espacio sin gráfico: número, título, tipo visible y nombre del espacio", () => {
-    expect(porCodigo("slot-empty")).toEqual(['Lámina 2, "Satisfacción con el curso" (Dos gráficos): el espacio "Gráfico izquierdo" no tiene gráfico.']);
+    expect(porCodigo("slot-empty")).toEqual(['Lámina 2, "Satisfacción con el curso" (Dos gráficos lado a lado): el espacio "Gráfico izquierdo" no tiene gráfico.']);
   });
 
   test("ícono que ya no está: lámina sin título, tipo con tilde y tuteo", () => {
@@ -134,7 +134,7 @@ describe("textos reescritos del validador", () => {
 
   test("variable perdida y variable sin base", () => {
     expect(porCodigo("var-unknown")).toEqual([
-      'Lámina 2, "Satisfacción con el curso" (Dos gráficos), espacio "Gráfico derecho": la pregunta "p999" no está en el instrumento. ¿La renombraste o la borraste?',
+      'Lámina 2, "Satisfacción con el curso" (Dos gráficos lado a lado), espacio "Gráfico derecho": la pregunta "p999" no está en el instrumento. ¿La renombraste o la borraste?',
     ]);
     expect(porCodigo("var-sin-base")).toEqual([
       'Lámina 5, "Turno" (Un gráfico), espacio "Gráfico": la pregunta "p7" no dice de qué base es. Está en la base "docentes"; vuelve a elegirla para dejarlo escrito.',
@@ -149,7 +149,7 @@ describe("textos reescritos del validador", () => {
 
   test("valores numéricos: lámina, ajustes por defecto, Word y modos", () => {
     expect(porCodigo("numeric-invalid")).toEqual([
-      'Lámina 2, "Satisfacción con el curso" (Dos gráficos), espacio "Gráfico derecho": el ajuste "Ancho de barra" tiene un valor inválido ("9"); debe ser menor o igual a 1. Rango permitido: 0 a 1.',
+      'Lámina 2, "Satisfacción con el curso" (Dos gráficos lado a lado), espacio "Gráfico derecho": el ajuste "Ancho de barra" tiene un valor inválido ("9"); debe ser menor o igual a 1. Rango permitido: 0 a 1.',
       'Ajustes por defecto de "Barras simples": el ajuste "Ancho de barra" tiene un valor inválido ("-3"); debe ser mayor o igual a 0. Rango permitido: 0 a 1.',
       'Estilo guardado "Compacto": el ajuste "Ancho de barra" tiene un valor inválido ("x"); debe ser un número válido. Rango permitido: 0 a 1.',
       'Ajustes de Word de "Barras simples": el ajuste "Ancho de barra" tiene un valor inválido ("50"); debe ser menor o igual a 1. Rango permitido: 0 a 1.',
@@ -173,7 +173,7 @@ describe("rótulo de la lámina", () => {
   });
 
   test("el tipo se nombra como el selector, nunca `p_slide_*`", () => {
-    expect(nombreTipoLamina("p_slide_objetivo_icono", "Objetivo con icono")).toBe("Objetivo con ícono");
+    expect(nombreTipoLamina("p_slide_objetivo_icono", "Objetivo con icono")).toBe("Objetivo");
     expect(nombreTipoLamina("p_slide_inventado", "")).toBe("un tipo de lámina que esta versión no reconoce");
   });
 });
@@ -248,10 +248,10 @@ describe("errores de exportación: casos reescritos", () => {
   });
 
   test("ícono requerido: reconoce el texto actual del backend y el viejo", () => {
-    const nuevo = humanizeGraficosExportError("La lámina «Objetivo con ícono» requiere un ícono. Elige un PNG en Configuración global > Íconos.", conGrupos);
-    expect(nuevo.message).toBe('Una lámina "Objetivo con ícono" necesita un ícono.');
+    const nuevo = humanizeGraficosExportError("La lámina «Objetivo» requiere un ícono. Elige un PNG en Configuración global > Íconos.", conGrupos);
+    expect(nuevo.message).toBe('Una lámina "Objetivo" necesita un ícono.');
     const viejo = humanizeGraficosExportError("La slide 'p_slide_objetivo_icono' requiere un icono", conGrupos);
-    expect(viejo.message).toBe('Una lámina "Objetivo con ícono" necesita un ícono.');
+    expect(viejo.message).toBe('Una lámina "Objetivo" necesita un ícono.');
   });
 });
 

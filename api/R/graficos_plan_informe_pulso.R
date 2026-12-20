@@ -79,7 +79,9 @@
   if (!is.na(tema)) return(paste0(toupper(substr(tema, 1L, 1L)), substring(tema, 2L)))
   s <- forma$sustantivas
   if (length(s) < 2L) return("")
-  sprintf("De \"%s\" a \"%s\"", s[[1]], s[[length(s)]])
+  # Sin comillas: el título se cita entre comillas en otros textos y quedaban anidadas ("De "Diariamente" a ...").
+  minuscula <- function(t) if (grepl("^.[[:lower:]]", t)) paste0(tolower(substr(t, 1L, 1L)), substring(t, 2L)) else t
+  sprintf("De %s a %s", minuscula(s[[1]]), minuscula(s[[length(s)]]))
 }
 
 #' Clave de lista de una variable: la `list_name` del formulario o, sin ella, la firma de su escala

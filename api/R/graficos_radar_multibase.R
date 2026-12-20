@@ -592,7 +592,7 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
   denso <- n_barras > 24L
   ancho <- if (denso) 0.9 else 0.8
   pt_cifra <- if (denso) max(7, min(11, 1.15 * 4.3 * 72 * ancho / n_barras)) else 11
-  ggplot2::ggplot(d, ggplot2::aes(x = .data$valor, y = .data$eje, fill = .data$grupo)) +
+  g <- ggplot2::ggplot(d, ggplot2::aes(x = .data$valor, y = .data$eje, fill = .data$grupo)) +
     ggplot2::geom_col(position = ggplot2::position_dodge2(reverse = TRUE, padding = if (denso) 0.08 else 0.15), width = ancho) +
     ggplot2::geom_text(ggplot2::aes(label = .data$etiqueta), position = ggplot2::position_dodge2(width = ancho, reverse = TRUE),
                        hjust = -0.15, size = pt_cifra / ggplot2::.pt, colour = navy, family = fuente) +
@@ -610,6 +610,9 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
       legend.position = "bottom", legend.text = ggplot2::element_text(colour = navy, size = 11),
       plot.background = ggplot2::element_rect(fill = "transparent", colour = NA),
       panel.background = ggplot2::element_rect(fill = "transparent", colour = NA))
+  # La lámina las dibuja con piezas nativas, con el nombre entero de cada criterio (lamina_barras_series.R).
+  attr(g, "pulso_series_espec") <- .espec_barras_series_radar(transform(d, eje_entero = as.character(datos$eje)), levels(datos$eje), colores)
+  g
 }
 
 # Barras del radar con muchos temas y públicos: un panel por público (en la paleta de actores, en el orden del radar),
@@ -1120,6 +1123,7 @@ p_radar_publicos <- function(
                          eje_min = res$eje_min,
                          indicador = el$corte_etiqueta,
                          preset = as.list(preset_args %||% list()))
+  if (identical(dibuja, "radar")) g <- .lam_radar_nat_ejes_enteros(g, levels(datos$eje))   # la lámina nativa rotula el criterio entero
   # La tabla de datos (graficos_radar_tabla.R): el Word no la pinta dentro de la imagen —si la pide, `word_tabla`, va como
   # tabla nativa de Word encima de la figura—; el PPT la lleva segun `tabla`.
   info_tabla <- function() { .radar_mb_avisar_sin_encabezado(el)

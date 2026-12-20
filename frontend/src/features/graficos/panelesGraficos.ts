@@ -2,7 +2,6 @@ import { conNivel } from "../../lib/navegacion/direccion";
 import { panelAbiertoEn, searchConPanel, type PanelDeclarado } from "../../lib/navegacion/paneles";
 import { PANEL_EMPAREJADO } from "./laminas/emparejado/panelEmparejado";
 import { PANEL_GUIAS_LAMINA } from "./laminas/guias/panelGuias";
-import { PANEL_RESUMEN_EJECUTIVO } from "./laminas/mazoResumen/panelResumen";
 import { PANEL_TIPO_GRAFICO, PANEL_TIPO_LAMINA } from "./laminas/selectores/panelesSelectores";
 import { PANEL_REPETIR_LAMINA } from "./laminas/repetir/panelRepetir";
 
@@ -13,6 +12,12 @@ import { PANEL_REPETIR_LAMINA } from "./laminas/repetir/panelRepetir";
  */
 export const PANELES_RETIRADOS_GRAFICOS: Readonly<Record<string, PanelDeclarado>> = {
   "biblioteca-slides": PANEL_TIPO_LAMINA,
+  // G15 (19-12): la Biblioteca de graficadores (solo consulta, con otras familias) sale; el catálogo único es "Tipo de
+  // gráfico", ordenado por forma.
+  "biblioteca-graficadores": PANEL_TIPO_GRAFICO,
+  // G3 (19-12): "Armar el resumen ejecutivo" sale; las láminas se agregan con "Tipo de lámina" y los gráficos de
+  // conjunto viven en la familia Síntesis del catálogo de gráficos.
+  "resumen-ejecutivo": PANEL_TIPO_LAMINA,
 };
 
 /** El `search` que reemplaza a un panel retirado, o `null` si la dirección no pide ninguno. */
@@ -21,15 +26,9 @@ export function searchDePanelRetirado(search: string): string | null {
     .find(([id, panel]) => panelAbiertoEn(search, { ...panel, id, alias: undefined }));
   if (!retirado) return null;
   const reemplazo = retirado[1];
-  // El selector de Tipo de lámina vive en la pestaña Láminas: el enlace viejo podía venir de cualquier pestaña.
+  // Los selectores de tipo viven en la pestaña Láminas: el enlace viejo podía venir de cualquier pestaña.
   return searchConPanel(conNivel(search, "pestana", "laminas"), reemplazo);
 }
-
-export const PANEL_BIBLIOTECA_GRAFICADORES: PanelDeclarado = {
-  id: "biblioteca-graficadores",
-  label: "Biblioteca de graficadores",
-  clase: "dialogo",
-};
 
 /** Estructura del informe en la pestaña Láminas: lateral izquierdo, excluyente con el inspector (F6.1). */
 export const PANEL_ESTRUCTURA_LAMINAS: PanelDeclarado = {
@@ -139,13 +138,11 @@ export const PANEL_DATOS_INFORME: PanelDeclarado = {
 };
 
 export const PANELES_GRAFICOS = [
-  PANEL_BIBLIOTECA_GRAFICADORES,
   PANEL_ESTRUCTURA_LAMINAS,
   PANEL_INSPECTOR_LAMINA,
   PANEL_AVISOS_INFORME,
   PANEL_TIPO_LAMINA,
   PANEL_TIPO_GRAFICO,
-  PANEL_RESUMEN_EJECUTIVO,
   PANEL_EMPAREJADO,
   PANEL_GUIAS_LAMINA,
   PANEL_ARMAR_DESDE,

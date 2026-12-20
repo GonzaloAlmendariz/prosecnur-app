@@ -64,7 +64,7 @@ test_that("el rótulo de una lámina es número + título, como la numera la UI"
 })
 
 test_that("tipos y espacios se nombran como el selector, no por su nombre interno", {
-  expect_identical(.aviso_tipo_lamina("p_slide_objetivo_icono"), "Objetivo con ícono")
+  expect_identical(.aviso_tipo_lamina("p_slide_objetivo_icono"), "Objetivo")
   expect_false(grepl("p_slide", .aviso_tipo_lamina("p_slide_que_no_existe"), fixed = TRUE))
   expect_identical(.aviso_espacio("p_slide_4_graficos", "inferior_derecha"), "Inferior derecha")
   expect_identical(.aviso_espacio(NULL, "superior_izquierda"), "Superior izquierda")

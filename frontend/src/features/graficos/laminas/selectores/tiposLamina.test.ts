@@ -17,7 +17,6 @@ import { tieneDibujoEstructura } from "../../iconos/dibujosEstructura";
 import { payloadPorDefecto, SLIDE_GRAF_SLOTS, SLIDE_LABELS } from "../../store";
 import { isInsertableSlideType } from "../../v2/timeline/SlidePicker";
 import { conVariante, defectoEfectivoDe, INTENCIONES, intencionDe, rotuloRanuras, TIPOS_FUERA_DEL_SELECTOR, USA_SIN_GRAFICO, varianteDe, VARIANTES_LAMINA, variantesDe } from "./tiposLamina";
-import { tarjetaContar } from "./intencionesContar";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const nombres = CATALOGO_LAMINAS.map((s) => s.name);
@@ -73,17 +72,20 @@ describe("los 37 tipos del registro", () => {
     for (const t of retirados) expect(intencionDe(t), t).toBeNull();
   });
 
-  it("«Describir a un público» ya no se ofrece; sus láminas caen en «Varias preguntas de un tema»", () => {
-    // Gonzalo, 2026-10-14: las de población son láminas normales de varios gráficos, sin ícono en la cabecera. Un plan
-    // guardado con una de ellas sigue resolviendo su familia (el selector la marca «Actual» en la nueva).
-    expect(INTENCIONES.map((i) => i.id)).not.toContain("publico");
-    expect(INTENCIONES.map((i) => i.label)).not.toContain("Describir a un público");
-    for (const i of INTENCIONES) expect(i.descripcion, i.id).not.toMatch(/[íi]cono/i);
-    for (const t of ["p_slide_3_graficos_poblacion_tira", "p_slide_3_graficos_poblacion_corona", "p_slide_5_graficos_poblacion", "p_slide_6_graficos_poblacion"] as const) {
-      expect(intencionDe(t), t).toBe("varias");
-      expect(payloadPorDefecto(t), t).toBeTypeOf("object");
+  it("G1 (19-12): siete tipos de lámina, nombrados por la pieza y no por el propósito", () => {
+    expect(INTENCIONES.map((i) => i.label)).toEqual(["Portada", "Índice", "Ficha técnica", "Separador", "Gráficos", "Texto", "Contraportada"]);
+    for (const i of INTENCIONES) expect(i.descripcion, i.id).not.toMatch(/[íi]cono|para |útil|ideal|perfil/i);
+    // Las de población son repartos de varios gráficos como los demás (Gonzalo, 2026-10-14).
+    for (const t of ["p_slide_3_graficos_poblacion_tira", "p_slide_3_graficos_poblacion_corona", "p_slide_5_graficos_poblacion",
+      "p_slide_6_graficos_poblacion", "p_slide_3_graficos_poblacion_cifras", "p_slide_1_grafico", "p_slide_2_graficos"] as const) {
+      expect(intencionDe(t), t).toBe("graficos");
     }
-    expect(intencionDe("p_slide_3_graficos_poblacion_cifras")).toBe("cifras");
+    // El texto absorbe objetivo, Top Two Box, redondeo y hallazgos clave.
+    for (const t of ["p_slide_texto", "p_slide_objetivo_icono", "p_slide_top_two_box", "p_slide_redondeo", "p_slide_hallazgos"] as const) {
+      expect(intencionDe(t), t).toBe("texto");
+    }
+    expect(intencionDe("p_slide_tabla_tecnica")).toBe("ficha");
+    expect(intencionDe("p_slide_cierre")).toBe("contraportada");
   });
 
   it("cada tipo aparece en una sola intención", () => {
@@ -105,11 +107,11 @@ describe("los 37 tipos del registro", () => {
     expect(rotuloRanuras("p_slide_portada")).toBe("Sin gráficos");
   });
 
-  it("R14-4: el cierre de la familia «Hallazgos» y el de la recomendación leen la misma línea de lo que usa", () => {
+  it("R14-4: el cierre con hallazgos sale del selector y conserva la línea de lo que usa para los planes que lo tienen", () => {
     const tipo = "p_slide_cierre_hallazgos" as const;
-    expect(intencionDe(tipo)).toBe("hallazgos");
+    expect(intencionDe(tipo)).toBeNull();
+    expect(TIPOS_FUERA_DEL_SELECTOR.has(tipo)).toBe(true);
     expect(USA_SIN_GRAFICO[tipo]).toBeTruthy();
-    expect(tarjetaContar("p_slide_cierre_hallazgos:cierre")?.usaSinGrafico).toBe(USA_SIN_GRAFICO[tipo]);
   });
 });
 
@@ -191,14 +193,15 @@ describe("vocabularios separados (ADR 0139, decisión 1)", () => {
     const laminas = new Set(CATALOGO_LAMINAS.map((l) => l.name));
     for (const i of INTENCIONES) for (const t of i.tipos) expect(laminas.has(t), `${i.id} → ${t}`).toBe(true);
     expect(INTENCIONES.map((i) => i.label)).not.toContain("Resumir el informe");
-    // Las láminas sin ranura siguen como tipos de lámina (etapa 2 del ADR).
-    expect(INTENCIONES.find((i) => i.id === "hallazgos")?.tipos).toEqual(["p_slide_hallazgos", "p_slide_resumen_diferencias", "p_slide_cierre_hallazgos"]);
+    // El resumen de diferencias sigue en Gráficos hasta que la fase 1 lo rehaga; los hallazgos clave, en Texto.
+    expect(INTENCIONES.find((i) => i.id === "graficos")?.tipos).toContain("p_slide_resumen_diferencias");
+    expect(INTENCIONES.find((i) => i.id === "texto")?.tipos).toContain("p_slide_hallazgos");
   });
 
   it("el panel se titula «Tipo de lámina» y no mezcla «tipo de gráfico»", () => {
     const fuente = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "SelectorTipoLamina.tsx"), "utf8");
     const sinComentarios = fuente.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     expect(sinComentarios).toContain('titulo="Tipo de lámina"');
-    expect(sinComentarios).not.toMatch(/¿Qué quieres contar\?|Ver por tipo de gráfico/);
+    expect(sinComentarios).not.toMatch(/¿Qué quieres contar\?|Ver por tipo de gráfico|Recomendaciones|Armar el resumen ejecutivo/);
   });
 });

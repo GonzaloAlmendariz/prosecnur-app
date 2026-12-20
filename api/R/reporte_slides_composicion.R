@@ -34,7 +34,10 @@
   poblacion_6 = c("pic2", "pic1", "pic3", "pic5", "pic6", "pic4"),
   # Dos gráficos con texto (reporte_slides_texto_2graficos.R): los gráficos lado a lado y el texto en su columna.
   text_l2 = c("plot1", "plot2"),
-  text_r2 = c("plot1", "plot2")
+  text_r2 = c("plot1", "plot2"),
+  # Un gráfico con texto al lado (lamina_mixtas_ranuras.R): el gráfico en su panel y el texto en su columna.
+  text_r = "plot",
+  text_l = "plot"
 )
 
 #' Renderiza una lámina de composición
@@ -113,7 +116,10 @@
   }
 
   # ADR 0093: las disposiciones que el recetario ya compone con piezas nativas no pasan por la plantilla.
-  if (!is.null(.lam_mixta_geo(stype)) && (.lam_compositor_aplica_mixta(unname(rendered), slide, stype, unname(els), helpers$title_of_var) ||
+  # Dos escalas uno sobre otro siguen en su lámina apilada (`.lam_composicion_nativa`); con otros gráficos, en paneles
+  # sólo si los dos caben en piezas nativas (una divergente no tiene panel nativo y quedaba apretada en su respaldo).
+  vertical_fuera <- identical(stype, "graficos_2_vertical") && .lam_vertical_fuera_de_paneles(unname(rendered), slide, unname(els), helpers$title_of_var)
+  if (!vertical_fuera && !is.null(.lam_mixta_geo(stype)) && (.lam_compositor_aplica_mixta(unname(rendered), slide, stype, unname(els), helpers$title_of_var) ||
                                           .lam_disposicion_forzada(slide, stype))) {
     # P4: el panel que no cabe en piezas nativas va con su gráfico; sin su nota al pie, que la lámina ya escribe en la base.
     especs_c <- lapply(unname(rendered), .lam_espec_de)
@@ -166,6 +172,10 @@
   }
 
   # Sin ícono también en la plantilla de respaldo: el `icon` de un plan guardado se ignora (Gonzalo, 2026-10-14).
+  if (.lam_texto1_tipo(stype)) {
+    return(list(doc = .texto1_respaldo_textos(doc, slide, contract, helpers, unname(rendered), unname(els), presets),
+                rendered = unname(rendered), elementos = els))
+  }
   if (stype %in% .TEXTO2_TIPOS) {
     return(list(doc = .texto2_respaldo_textos(doc, slide, contract, helpers, unname(rendered), unname(els), presets),
                 rendered = unname(rendered), elementos = els))

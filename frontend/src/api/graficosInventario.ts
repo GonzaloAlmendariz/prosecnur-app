@@ -3,7 +3,7 @@
 // Contrato: `api/R/router_graficos_inventario.R` y `.graficos_inventario()` (graficos_inventario.R).
 //   GET /api/graficos/resumenes/inventario?scope=
 //     -> {ok, bases: [{base, publico, n, preguntas: {escala, opcion_unica, multiple, orden, numerica, abierta},
-//                      padron: {declarado, valor, origen, motivo}}]}
+//                      tipo_de: {pregunta: tipo}, padron: {declarado, valor, origen, motivo}}]}
 // El selector lo cruza con el `usa` de cada tipo (CATALOGO_GRAFICOS). Los tipos de pregunta no se solapan: «escala» es
 // el criterio del ADR 0135 (batería o declarada ordinal, cuatro o más opciones sustantivas) y «opcion_unica», el resto de
 // las `select_one`. El padrón es el DECLARADO en Cálculo de muestra o Monitoreo; la confirmación la escribe la tarjeta de
@@ -32,11 +32,19 @@ export type PadronDelPublico = {
   motivo: string;
 };
 
+/** Un tipo de pregunta del inventario (los mismos de `PreguntasDelPublico`). */
+export type TipoDePregunta = keyof PreguntasDelPublico;
+
+const TIPOS_DE_PREGUNTA: readonly TipoDePregunta[] = ["escala", "opcion_unica", "multiple", "orden", "numerica", "abierta"];
+
 export type InventarioPublico = {
   base: string;
   publico: string;
   n: number;
   preguntas: PreguntasDelPublico;
+  /** El tipo de cada pregunta de la base, con el criterio del conteo (G7: "Tipo de gráfico" con la pregunta primero).
+   *  Vacío si el backend es anterior o la base no tiene instrumento: el selector no apaga nada por tipo. */
+  tipoDe?: Readonly<Record<string, TipoDePregunta>>;
   padron: PadronDelPublico;
 };
 
@@ -67,6 +75,15 @@ const comoPositivo = (v: unknown): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+function tiposDe(v: unknown): Record<string, TipoDePregunta> {
+  const out: Record<string, TipoDePregunta> = {};
+  for (const [nombre, tipo] of Object.entries(comoObjeto(v))) {
+    const t = comoTexto(tipo);
+    if (nombre && (TIPOS_DE_PREGUNTA as readonly string[]).includes(t)) out[nombre] = t as TipoDePregunta;
+  }
+  return out;
+}
+
 export function normalizarInventario(raw: unknown): InventarioPublico[] {
   const r = comoObjeto(raw);
   const filas = Array.isArray(r.bases) ? r.bases : [];
@@ -93,6 +110,7 @@ export function normalizarInventario(raw: unknown): InventarioPublico[] {
         numerica: comoConteo(p.numerica),
         abierta: comoConteo(p.abierta),
       },
+      tipoDe: tiposDe(o.tipo_de),
       padron: {
         declarado,
         valor: declarado ? valor : null,

@@ -273,11 +273,14 @@
   list(doc = por_lamina(doc), partes = 1L)
 }
 
-#' ¿El panorama cabe? Hasta cinco públicos con sus rótulos en una línea
+#' ¿El panorama cabe? Hasta ocho públicos con sus rótulos en una línea
+#'
+#' Con seis o más públicos cada fila baja de alto (`.lam_laminas_panorama` reparte la zona) y sigue siendo legible: el
+#' tope de ocho deja filas de más de 0.45 in.
 #' @keywords internal
 .lam_panorama_cabe <- function(espec) {
   k <- length(espec$publicos)
-  k >= 1L && k <= 5L && all(vapply(espec$publicos, function(t) .lam_ancho_tinta(t, 13, TRUE) <= 3.2, TRUE))
+  k >= 1L && k <= 8L && all(vapply(espec$publicos, function(t) .lam_ancho_tinta(t, 13, TRUE) <= 3.2, TRUE))
 }
 
 #' Lámina del panorama (`panorama/1`)

@@ -48,11 +48,13 @@
 #' Título inferido de "dos gráficos con texto": el del primer gráfico si la lámina no trae el suyo (K12a)
 #' @keywords internal
 .texto2_con_titulo <- function(slide, title_of_var) {
-  if (!as.character(slide$.slide_type %||% "")[1] %in% .TEXTO2_TIPOS) return(slide)
+  st <- as.character(slide$.slide_type %||% "")[1]
+  if (!st %in% .TEXTO2_TIPOS && !.lam_texto1_tipo(st)) return(slide)
   slots <- slide$slots %||% list()
   if (!is.null(slots$title %||% slide$title)) return(slide)
-  el1 <- slots$plot1
+  el1 <- slots$plot1 %||% slots$plot   # un gráfico con texto (lamina_mixtas_ranuras.R): su único gráfico
   if (!inherits(el1, "ppt_element")) return(slide)
+  if (is.null(el1$title_slide) && !.plan_titulo_inferible(el1)) return(slide)   # R8-6: un resumen no lleva título inferido
   tt <- el1$title_slide %||% (if (!is.null(el1$var) && is.function(title_of_var)) .plan_con_etiquetas_cortas(el1, title_of_var(el1$var)))
   if (!is.null(tt) && length(tt) && !is.na(tt[1]) && nzchar(trimws(tt[1]))) slide$slots$title <- tt[1]
   slide
@@ -73,7 +75,7 @@
 #' @keywords internal
 .texto2_dibujar_texto <- function(doc, slide) {
   stype <- as.character(slide$.slide_type %||% "")[1]
-  geo <- .lam_texto2_geo(stype)
+  geo <- .lam_texto2_geo(stype) %||% (if (.lam_texto1_tipo(stype)) .lam_mixta_geo_ranuras(stype))   # un gráfico con texto, igual
   texto <- .texto2_texto(slide$slots)
   if (is.null(geo) || is.null(texto)) return(doc)
   # Bajo un título de tres líneas los paneles bajan (lamina_mixtas_titulo.R): el texto baja con ellos.

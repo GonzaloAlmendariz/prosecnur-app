@@ -15,9 +15,9 @@ import "./formatoInforme.css";
 
 type Cambiar = (f: (e: EstiloCliente) => EstiloCliente) => void;
 
-const DEL_FORMATO = "formato";
+export const DEL_FORMATO = "formato";
 
-function Opciones({ id, rotulo, clave, opciones, estilo, onCambiar }: {
+export function Opciones({ id, rotulo, clave, opciones, estilo, onCambiar }: {
   id: string; rotulo: string; clave: ClaveFormatoInforme; opciones: readonly { clave: string; rotulo: string }[];
   estilo: EstiloCliente; onCambiar: Cambiar;
 }) {

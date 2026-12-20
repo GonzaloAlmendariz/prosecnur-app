@@ -16,7 +16,6 @@ import { useSelectoresUi } from "./laminas/selectores/selectoresStore";
 
 vi.mock("./useGraficosRegistry", () => ({ useGraficosRegistry: () => ({ slidesById: {} }) }));
 vi.mock("./avisosPlan", () => ({ useAnuncioAvisosPlan: () => undefined }));
-vi.mock("./GraficadorPicker", () => ({ default: () => null }));
 
 const { GraficosLibrariesHost } = await import("./GraficosLibrariesHost");
 
@@ -39,16 +38,26 @@ describe("searchDePanelRetirado", () => {
       .toBe("?seccion=graficos&panel=tipo-lamina&pestana=laminas");
   });
 
+  it("lleva la Biblioteca de graficadores a Tipo de gráfico y el resumen ejecutivo a Tipo de lámina (19-12)", () => {
+    expect(searchDePanelRetirado("?seccion=graficos&panel=biblioteca-graficadores"))
+      .toBe("?seccion=graficos&panel=tipo-grafico&pestana=laminas");
+    expect(searchDePanelRetirado("?seccion=graficos&pestana=laminas&panel=resumen-ejecutivo&foco=s-2"))
+      .toBe("?seccion=graficos&pestana=laminas&panel=tipo-lamina&foco=s-2");
+  });
+
   it("no toca una dirección sin panel retirado", () => {
     expect(searchDePanelRetirado("?seccion=graficos&pestana=laminas&panel=tipo-lamina")).toBeNull();
-    expect(searchDePanelRetirado("?seccion=graficos&panel=biblioteca-graficadores")).toBeNull();
+    expect(searchDePanelRetirado("?seccion=graficos&pestana=laminas&panel=tipo-grafico")).toBeNull();
     expect(searchDePanelRetirado("")).toBeNull();
   });
 
-  it("el id retirado no se declara en Gráficos ni en el manifiesto de Procesamiento", () => {
-    expect(Object.keys(PANELES_RETIRADOS_GRAFICOS)).toEqual(["biblioteca-slides"]);
-    expect(PANELES_GRAFICOS.map((p) => p.id)).not.toContain("biblioteca-slides");
-    expect((PANELES_POR_MODULO.procesamiento ?? []).map((p) => p.id)).not.toContain("biblioteca-slides");
+  it("los ids retirados no se declaran en Gráficos ni en el manifiesto de Procesamiento", () => {
+    const retirados = ["biblioteca-slides", "biblioteca-graficadores", "resumen-ejecutivo"];
+    expect(Object.keys(PANELES_RETIRADOS_GRAFICOS)).toEqual(retirados);
+    for (const id of retirados) {
+      expect(PANELES_GRAFICOS.map((p) => p.id)).not.toContain(id);
+      expect((PANELES_POR_MODULO.procesamiento ?? []).map((p) => p.id)).not.toContain(id);
+    }
   });
 
   it("ningún archivo de producción escribe ni monta la Biblioteca de modelos", () => {

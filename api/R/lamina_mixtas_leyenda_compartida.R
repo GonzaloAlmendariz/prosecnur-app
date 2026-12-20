@@ -26,7 +26,9 @@
     hay_abajo <- any(ys > yr + 1e-6)
     fila_parcial <- length(Uy) < sum(abs(ys - yr) < 1e-6)
     if (!hay_abajo && !fila_parcial) {
-      .lam_leyenda(lz, .std_geom("contenido_y1") - 0.05, labels, cols, centrar_en = .std_geom("ancho") / 2)
+      # Bajo los gráficos y no al pie: al pie dejaba la mitad de la lámina vacía entre las barras y su leyenda
+      # (Gonzalo, 2026-12-20, lamina_mixtas_centrado.R).
+      .lam_leyenda(lz, min(.std_geom("contenido_y1") - 0.05, max(fines[Uy]) + 0.3), labels, cols, centrar_en = .std_geom("ancho") / 2)
       next
     }
     x0 <- min(vapply(P[Uy], `[[`, 0, "x")); x1 <- max(vapply(P[Uy], function(p) p$x + p$w, 0))

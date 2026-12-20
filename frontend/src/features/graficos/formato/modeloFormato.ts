@@ -370,7 +370,7 @@ export function rasgosDeFormato(f: AparienciaFormato, n?: string | null, grafica
     : dibujo.grafico === "categoricas" ? (g.categoricas === "columnas" ? "columnas" : "barras")
     : dibujo.grafico === "barras" || dibujo.grafico === "sino" ? "barras"
     : null;
-  const NOMBRE: Record<FormaRasgo, string> = { barras: "Barras horizontales", columnas: "Columnas", torta: "Torta", dona: "Dona" };
+  const NOMBRE: Record<FormaRasgo, string> = { barras: "Barras horizontales", columnas: "Columnas", torta: "Pie", dona: "Dona" };
   return [
     ...(forma ? [{ clave: "forma" as const, texto: NOMBRE[forma], forma }] : []),
     { clave: "decimales", texto: g.decimales ? "Un decimal" : "Sin decimales" },

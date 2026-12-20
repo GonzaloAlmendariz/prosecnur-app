@@ -1,4 +1,4 @@
-// Ronda 21: «Pista gris hasta el 100%» y «Referencia de las barras» no salen juntos; lo guardado en la vieja se lee en la
+// Ronda 21: «Pista gris hasta el 100%» y «Barra de fondo» no salen juntos; lo guardado en la vieja se lee en la
 // nueva, la tarjeta escribe sólo `referencia_barra` y no se pierde lo que el analista guardó.
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ArgMetadata, GraficadorRef } from "../../../api/graficos";
@@ -11,12 +11,12 @@ const PISTA = {
   choices: [{ value: "auto", label: "Automática" }, { value: "siempre", label: "Siempre" }, { value: "nunca", label: "Nunca" }],
 } as ArgMetadata;
 const REFERENCIA = {
-  name: "referencia_barra", label: "Referencia de las barras", tipo_input: "choice", grupo: "estilo", via_overrides: true,
-  choices: [{ value: "pista", label: "Fondo gris hasta el 100%" }, { value: "eje", label: "Eje abajo" }],
+  name: "referencia_barra", label: "Barra de fondo", tipo_input: "choice", grupo: "estilo", via_overrides: true,
+  choices: [{ value: "pista", label: "Con barra de fondo" }, { value: "eje", label: "Sin barra de fondo" }],
 } as ArgMetadata;
 
 describe("referencia de las barras · un solo mando", () => {
-  it("en agrupadas y categóricas sale sólo «Referencia de las barras»", () => {
+  it("en agrupadas y categóricas sale sólo «Barra de fondo»", () => {
     for (const g of ["p_barras_agrupadas", "p_barras_categoricas"]) {
       const nombres = sinPistaDuplicada(camposDeDatos([PISTA, REFERENCIA], {}, g)).map((c) => c.arg.name);
       expect(nombres).toContain("referencia_barra");
@@ -65,13 +65,13 @@ describe("referencia de las barras · qué se escribe", () => {
     expect(argsDelPlan().overrides).toEqual({ pista_barras: "nunca", referencia_barra: "pista" });
     expect(referenciaQueRige(argsDelPlan(), g)).toBe("pista");
   });
-  it("«Como el gráfico» sobre una pista que se lee como eje borra las dos: el segmentado queda donde se hizo clic", () => {
+  it("«Como el informe» sobre una pista que se lee como eje borra las dos: el segmentado queda donde se hizo clic", () => {
     usePlanStore.getState().updateSlotArgs("a", "grafico", parcheDeReferencia(argsDelPlan(), null, g));
     expect(argsDelPlan()).not.toHaveProperty("pista_barras");
     expect(argsDelPlan()).not.toHaveProperty("referencia_barra");
     expect(referenciaQueRige(argsDelPlan(), g)).toBeUndefined();
   });
-  it("«Como el gráfico» sin pista vieja que lo contradiga sólo borra `referencia_barra`", () => {
+  it("«Como el informe» sin pista vieja que lo contradiga sólo borra `referencia_barra`", () => {
     expect(parcheDeReferencia({ pista_barras: "auto" }, null, g)).toEqual({ referencia_barra: null });
     expect(parcheDeReferencia({}, "eje", g)).toEqual({ referencia_barra: "eje" });
   });

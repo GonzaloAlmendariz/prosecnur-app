@@ -20,7 +20,7 @@ test_that("el espec de la nube trae las diez palabras más dichas, en orden, y c
   expect_null(attr(graficar_nube_palabras(fx$df, var_texto = "txt", mostrar_ranking = FALSE), "pulso_espec")$ranking)
 })
 
-test_that("la lámina dibuja el ranking en piezas editables; sin él, la nube sola", {
+test_that("la lámina dibuja el ranking en piezas editables; sin él, la nube sola, también nativa", {
   skip_if_not_installed("officer")
   fx <- .nube_fx()
   out <- tempfile(fileext = ".pptx")
@@ -32,5 +32,5 @@ test_that("la lámina dibuja el ranking en piezas editables; sin él, la nube so
   expect_length(txt(1, "ranking:palabra"), 10L)
   expect_identical(txt(1, "ranking:respuestas"), "131 respuestas abiertas")
   expect_length(txt(2, "ranking:palabra"), 0L)
-  expect_identical(vapply(.preview_partes(out)$partes, `[[`, "", "estado"), c("nativa", "marco"))
+  expect_identical(vapply(.preview_partes(out)$partes, `[[`, "", "estado"), c("nativa", "nativa"))   # la nube sola también es nativa (lamina_nube.R)
 })

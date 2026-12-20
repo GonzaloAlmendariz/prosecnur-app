@@ -39,7 +39,7 @@ test_that("la tabla de las barras comparativas sale en el PPT, a 12 pt y con el 
                                                          tabla_titulo = "Criterio"), titulo = "Cuatro criterios")))
   f <- tempfile(fileext = ".pptx"); on.exit(unlink(f), add = TRUE)
   suppressMessages(suppressWarnings(reporte_ppt_plan(data = s$data, instrumento = s$inst, plan = plan, path_ppt = f, mensajes_progreso = FALSE)))
-  xml <- paste(readLines(unz(f, "ppt/slides/slide1.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "")
+  xml <- .pptx_leer_parte(f, "ppt/slides/slide1.xml")   # la lámina nativa se escribe en una sola línea: readLines(unz()) la lee vacía
   tbl <- regmatches(xml, regexpr("<a:tbl>.*</a:tbl>", xml))
   expect_length(tbl, 1L)                                                           # la tabla ya no se pierde
   expect_identical(unique(regmatches(tbl, gregexpr('sz="[0-9]+"', tbl))[[1]]), 'sz="1200"')

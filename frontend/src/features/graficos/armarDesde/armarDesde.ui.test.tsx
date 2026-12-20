@@ -82,10 +82,11 @@ const fuente = (rel: string) => fs.readFileSync(path.join(AQUI, rel), "utf8");
 
 describe("vacíos y avisos (lectura de la fuente: el vacío y la Vista general necesitan la pila para montarse)", () => {
   // Mata: dejar «Ir al Editor anterior» como salida del vacío de Láminas.
-  it("el vacío de Láminas ofrece «Armar desde» y ya no «Ir al Editor anterior»", () => {
+  it("el vacío de Láminas empieza en blanco con «Agregar lámina» (G2, 19-12) y ya no «Ir al Editor anterior»", () => {
     const src = fuente("../laminas/LaminasWorkbench.tsx");
     const vacio = src.slice(src.indexOf("if (!lamina || !slide)"), src.indexOf("return (", src.indexOf("if (!lamina || !slide)") + 40));
-    expect(vacio).toContain("<BotonArmarDesdeVacio />");
+    expect(vacio).toContain("<AccionesInformeVacio");
+    expect(vacio).not.toContain("<BotonArmarDesdeVacio");
     expect(src).not.toContain("Ir al Editor anterior");
   });
 

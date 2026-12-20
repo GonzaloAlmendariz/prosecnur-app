@@ -1112,6 +1112,7 @@
 
 .graficos_extract_vars_from_inst <- function(rp_inst, data = NULL, source_name = "", source_kind = "") {
   if (is.null(rp_inst)) return(list())
+  rp_inst <- .inst_rotulos_sin_html(rp_inst)
   survey <- rp_inst$survey
   if (is.null(survey) || !is.data.frame(survey) || !nrow(survey)) return(list())
   choices <- rp_inst$choices %||% rp_inst$choices_raw %||% NULL

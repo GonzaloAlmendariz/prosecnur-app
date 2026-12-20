@@ -13,9 +13,9 @@ import { SLIDE_LABELS } from "../../store";
  * registro y `SLIDE_LABELS` todavía las titulan «+ ícono»: el selector las nombra por su reparto.
  */
 export const NOMBRES_SIN_ICONO: Readonly<Partial<Record<SlideType, string>>> = {
-  p_slide_3_graficos_poblacion_tira: "Tres gráficos en franjas",
-  p_slide_3_graficos_poblacion_corona: "Tres gráficos: dos arriba + uno ancho",
-  p_slide_3_graficos_poblacion_cifras: "Tres gráficos + cifras",
+  p_slide_3_graficos_poblacion_tira: "Tres franjas",
+  p_slide_3_graficos_poblacion_corona: "Tres gráficos: dos arriba y uno ancho",
+  p_slide_3_graficos_poblacion_cifras: "Tres gráficos con cifras",
   p_slide_5_graficos_poblacion: "Cinco gráficos",
   p_slide_6_graficos_poblacion: "Seis gráficos",
 };

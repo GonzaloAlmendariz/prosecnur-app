@@ -23,7 +23,7 @@ test_that("el catálogo en memoria lista los 37 tipos de lámina y los 39 grafic
   expect_identical(por$p_slide_portada$estandar, NA)
   expect_identical(sum(!is.na(vapply(cat$slides, function(s) as.character(s$estandar), ""))), 22L)
   g <- setNames(cat$graficadores, vapply(cat$graficadores, `[[`, "", "name"))
-  expect_identical(g$p_radar$familia_editor, "comparar")
+  expect_identical(g$p_radar$familia_editor, "especiales")
 })
 
 test_that("el JSON versionado es exactamente el que genera el metadata de hoy (regenerar con api/scripts/generar_graficos_tipos.R)", {

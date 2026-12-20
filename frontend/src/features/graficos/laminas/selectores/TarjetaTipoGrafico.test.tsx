@@ -16,8 +16,8 @@ beforeEach(() => { host = document.createElement("div"); document.body.appendChi
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 const VERSIONES: VersionGrafico[] = [
-  { id: "p_barras_divergentes", nombre: "Clásica", variante: null },
-  { id: "p_barras_divergentes:escala_sin_informacion", nombre: "Con columna de Sin información", variante: null },
+  { id: "p_barras_divergentes", nombre: "Clásica", variante: null, graficador: "p_barras_divergentes" },
+  { id: "p_barras_divergentes:escala_sin_informacion", nombre: "Con columna de Sin información", variante: null, graficador: "p_barras_divergentes" },
 ];
 
 const pintar = (extra: Partial<Parameters<typeof TarjetaTipoGrafico>[0]> = {}) => act(() => root.render(
@@ -56,7 +56,7 @@ describe("TarjetaTipoGrafico", () => {
   it("con dos versiones van lado a lado; con más, en columna (no se cortan dentro de una palabra)", () => {
     pintar({ versiones: VERSIONES, version: VERSIONES[0].id, onElegirVersion: vi.fn() });
     expect(host.querySelector(".pulso-f6-segmento")?.classList.contains("is-vertical")).toBe(false);
-    const tres = [...VERSIONES, { id: "x:otra", nombre: "Otra", variante: null }];
+    const tres = [...VERSIONES, { id: "x:otra", nombre: "Otra", variante: null, graficador: "x" }];
     pintar({ versiones: tres, version: tres[0].id, onElegirVersion: vi.fn() });
     const seg = host.querySelector(".pulso-f6-segmento");
     expect(seg?.classList.contains("is-vertical")).toBe(true);

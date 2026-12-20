@@ -28,6 +28,8 @@ export type ColumnaComparar = {
   opcion: OpcionLamina;
   tipo: SlideType;
   nombre: string;
+  /** La frase de la tarjeta en la galería, para no perderla al comparar. */
+  descripcion?: string;
   clase: ClaseTarjeta;
   /** Gráfico de partida de la tarjeta; sin él, el hueco dibuja la composición. */
   glifo?: string;
@@ -90,9 +92,12 @@ export function VistaComparar({ columnas, inventario, laminasResumen = 0, modo, 
             </div>
             <div className="pulso-f6-detalle-texto">
               <h4 id={`${id}-${i}`} className="pulso-f6-comparar-nombre">{c.nombre}</h4>
-              <span className="pulso-f6-detalle-clase" data-clase-tarjeta={c.clase} data-difiere={claseDifiere ? "" : undefined}>
-                {ROTULO_CLASE[c.clase]}
-              </span>
+              {c.descripcion && <p className="pulso-f6-comparar-descripcion">{c.descripcion}</p>}
+              {(claseDifiere || c.clase !== "lamina") && (
+                <span className="pulso-f6-detalle-clase" data-clase-tarjeta={c.clase} data-difiere={claseDifiere ? "" : undefined}>
+                  {ROTULO_CLASE[c.clase]}
+                </span>
+              )}
             </div>
             {(c.actual || c.sobrantes > 0) && (
               <span className="pulso-f6-tarjeta-chips is-en-linea">
@@ -113,11 +118,11 @@ export function VistaComparar({ columnas, inventario, laminasResumen = 0, modo, 
               </dl>
             )}
             <div className="pulso-f6-comparar-acciones">
-              <PulsoButton variant="secondary" size="sm" onClick={() => onQuitar(c.opcion)} aria-label={`Quitar “${c.nombre}” de la comparación`}>
+              <PulsoButton variant="ghost" size="sm" onClick={() => onQuitar(c.opcion)} aria-label={`Quitar “${c.nombre}” de la comparación`}>
                 <X size={14} aria-hidden="true" />
                 Quitar
               </PulsoButton>
-              {/* W2-B: un solo primario por superficie, el CTA del pie del selector; aquí, dos columnas, secundario. */}
+              {/* W2-B: un solo primario por superficie; aquí, usar la columna es secundario y quitarla, discreto. */}
               <PulsoButton
                 variant="secondary"
                 size="sm"

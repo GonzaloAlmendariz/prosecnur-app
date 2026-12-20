@@ -72,11 +72,11 @@
 
 #' Dibuja la columna Top Two Box de la tabla de calor (rótulo y cifras en el verde del box, con su filete)
 #' @keywords internal
-.lam_calor_box <- function(lz, espec, x, wc, y0, hc, dos = FALSE) {
+.lam_calor_box <- function(lz, espec, x, wc, y0, hc, dos = FALSE, extra = 0) {
   j <- espec$col_box; if (is.null(j)) return(invisible(lz))
   verde <- .std_color("verde_top_two_box"); nf <- nrow(espec$valores)
   .lam_caja(lz, x - 0.01, y0 - 0.1, 0.02, nf * hc + 0.1, .std_color("azul"), nombre = "calor:filete")
-  .lam_txt(lz, espec$columnas$rotulo[j], x, y0 - (if (dos) 0.62 else 0.58), wc, if (dos) 0.46 else 0.26, 11, verde, bold = TRUE,
+  .lam_txt(lz, espec$columnas$rotulo[j], x, y0 - (if (dos) 0.62 else 0.58) - extra, wc, (if (dos) 0.46 else 0.26) + extra, 11, verde, bold = TRUE,   # `extra`: encabezados de tres líneas
            align = "center", nombre = "calor:box_columna")
   for (i in seq_len(nf)) {
     .lam_txt(lz, paste0(espec$valores[i, j], "%"), x, y0 + (i - 1) * hc + (hc - 0.32) / 2, wc, 0.32, .std_pt("cifra"), verde, bold = TRUE,

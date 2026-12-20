@@ -27,7 +27,7 @@ test_that("las disposiciones tienen los rectángulos del recetario y sus filetes
   g4 <- .lam_mixta_geo("paneles_4")
   expect_length(g4$paneles, 4L)
   expect_equal(g4$paneles[[3]]$y - g4$paneles[[1]]$y, g4$paneles[[1]]$h + 0.35)
-  expect_null(.lam_mixta_geo("graficos_3_fila"))
+  expect_length(.lam_mixta_geo("graficos_3_fila")$paneles, 3L)   # sale de las ranuras del estándar
 })
 
 # Revisión del PPT v7.23 de CCSS, ítem 11: la Sí/No de un panel va como barra apilada clásica (`barra:segmento`), no partida.
@@ -79,7 +79,7 @@ test_that("la compuerta compone con respaldo el panel que no cabe y sólo se rin
   largo <- p(.mx_cat(paste("c", 1:12), rep(1 / 12, 12)))
   expect_true(.lam_compositor_aplica_mixta(list(e3[[1]], largo, e3[[3]]), list(), "graficos_3_2mas1"))     # 12 filas: respaldo abajo
   expect_false(.lam_compositor_aplica_mixta(list(ggplot2::ggplot(), ggplot2::ggplot(), ggplot2::ggplot()), list(), "graficos_3_2mas1"))
-  expect_false(.lam_compositor_aplica_mixta(e3, list(), "graficos_3_fila"))
+  expect_true(.lam_compositor_aplica_mixta(e3, list(), "graficos_3_fila"))   # también nativa desde las ranuras
 })
 
 test_that("en la ruta real p_slide_3_graficos_2mas1 y p_slide_4_graficos salen nativas", {
