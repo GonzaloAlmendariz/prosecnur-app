@@ -179,9 +179,9 @@ describe("DatosGrafico · grupos fijos (GI4, 19-12)", () => {
     expect(html).toContain('data-qa="agregados"');
     expect(html).toMatch(/<h5 class="pulso-f6-agregados-titulo"[^>]*>Agregados</);
   });
-  it("\"Pregunta clave del estudio\" sigue en Datos: la propuesta de resumen manda a marcarla ahí", () => {
+  it("\"Pregunta clave del estudio\" salió del panel (Gonzalo, 2026-12-20)", () => {
     const html = pintar("p_barras_apiladas", { var: "p1" });
-    const datos = html.slice(html.indexOf('data-seccion-tarjeta="datos"'), html.indexOf('data-seccion-tarjeta="forma"'));
-    expect(datos).toContain("Pregunta clave del estudio");
+    expect(html).not.toContain("Pregunta clave");
+    expect(html).not.toContain(">Clave<");
   });
 });

@@ -169,13 +169,13 @@ test_that("las referencias con base sólo cuentan en su base y quedan sin ella",
   expect_null(.preguntas_clave_en_contexto(NULL, "k"))
 })
 
-test_that("el worker del PPT toma las preguntas clave del plan del pedido, resueltas para su base", {
+test_that("el worker del PPT ya no toma las preguntas clave del plan (salieron del panel, 2026-12-20)", {
   ds <- list(default = .pk_base()); is <- list(default = .pk_inst())
   previa <- suppressMessages(.sig_informe_preparar(
     list(graficos_config = list(plan = list(slides = list(), preguntas_clave = list("default$q", "otra$z", "t"))), analitica_config = list()),
     ds, is, "default"))
   on.exit(options(previa), add = TRUE)
-  expect_identical(.preguntas_clave_de(.sig_contexto_render(ds$default)), c("q", "t"))
+  expect_identical(.preguntas_clave_de(.sig_contexto_render(ds$default)), character(0))
 })
 
 # ---- Ida y vuelta por el guardado ---------------------------------------------------------------------------------------

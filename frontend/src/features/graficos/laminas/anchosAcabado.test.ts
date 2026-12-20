@@ -16,7 +16,6 @@ const regla = (css: string, selector: string) => {
 const datos = leer("datosGrafico.css");
 const inspector = leer("inspectorLamina.css");
 const selectores = leer("selectores/selectores.css");
-const clave = leer("preguntasClave/preguntasClave.css");
 const avisos = leer("panelAvisos.css");
 
 describe("C2: columna de control común", () => {
@@ -33,10 +32,9 @@ describe("C2: columna de control común", () => {
 });
 
 describe("C3: nombre corto de cada pregunta", () => {
-  it("el enunciado y el campo van a todo el ancho; «Clave» en el renglón del enunciado", () => {
+  it("el enunciado y el campo van a todo el ancho", () => {
     expect(regla(datos, ".pulso-f6-etiqueta-pregunta {")).toContain('grid-template-areas: "texto" "campo"');
     expect(regla(datos, ".pulso-f6-etiqueta-pregunta-texto {")).toContain("-webkit-line-clamp: 2");
-    expect(regla(clave, ".pulso-f6-etiqueta-pregunta.is-con-clave {")).toContain('"texto clave" "campo campo"');
   });
 });
 

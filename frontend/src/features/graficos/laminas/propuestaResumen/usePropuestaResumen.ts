@@ -12,13 +12,12 @@ import { iniciarJobPoll } from "../../../../hooks/useJob";
 import { crearCargaPropuestaPorJob } from "./propuestaPorJob";
 import { buildGraficosConfigFromStore } from "../../configSnapshot";
 import { usePlanStore } from "../../store";
-import { leerPreguntasClave } from "../preguntasClave/modeloPreguntasClave";
-import { firmaClaves, firmaLamina } from "./modeloPropuesta";
+import { firmaLamina } from "./modeloPropuesta";
 
 export type EstadoPropuesta =
   | { fase: "inactiva" }
   | { fase: "cargando" }
-  | { fase: "lista"; datos: PropuestaResumen; firma: string; claves: string }
+  | { fase: "lista"; datos: PropuestaResumen; firma: string }
   | { fase: "error"; mensaje: string };
 
 const guardadas = new Map<string, PropuestaResumen>();
@@ -39,10 +38,10 @@ if (typeof window !== "undefined") {
 
 /** La sesión, o vacío donde no hay almacenamiento (render en servidor, pruebas). */
 const sesion = (): string => { try { return getSession() ?? ""; } catch { return ""; } };
-const claveDe = (scope: string, firma: string, claves: string) => `${sesion()}|${scope}|${firma}|${claves}`;
+const claveDe = (scope: string, firma: string) => `${sesion()}|${scope}|${firma}`;
 
-/** Por qué la propuesta mostrada puede no ser la de ahora: cambió la lámina o cambiaron las preguntas clave (H14). */
-export type DesfasePropuesta = "lamina" | "claves" | null;
+/** Por qué la propuesta mostrada puede no ser la de ahora: cambió la lámina. */
+export type DesfasePropuesta = "lamina" | null;
 
 /** El error del motor dicho para el analista. */
 export function mensajeError(e: unknown): string {
@@ -56,12 +55,9 @@ export function mensajeError(e: unknown): string {
 
 export function usePropuestaResumen(slide: Slide, scope: "active" | "consolidated", autoCargar: boolean) {
   const firma = firmaLamina(slide);
-  // Las preguntas clave del estudio deciden la propuesta tanto como la lámina (H14): van en la firma.
-  const clavesGuardadas = usePlanStore((s) => s.plan.preguntas_clave);
-  const claves = firmaClaves(leerPreguntasClave({ preguntas_clave: clavesGuardadas }));
   const [estado, setEstado] = useState<EstadoPropuesta>(() => {
-    const ya = guardadas.get(claveDe(scope, firma, claves));
-    if (ya) return { fase: "lista", datos: ya, firma, claves };
+    const ya = guardadas.get(claveDe(scope, firma));
+    if (ya) return { fase: "lista", datos: ya, firma };
     return autoCargar ? { fase: "cargando" } : { fase: "inactiva" };
   });
   const pedido = useRef<AbortController | null>(null);
@@ -76,10 +72,9 @@ export function usePropuestaResumen(slide: Slide, scope: "active" | "consolidate
     const vigente = plan.slides.find((s) => s.id === slideId);
     if (!vigente) { setEstado({ fase: "error", mensaje: "Esta lámina ya no está en el informe." }); return; }
     const f = firmaLamina(vigente);
-    const c = firmaClaves(leerPreguntasClave(plan));
-    const k = claveDe(scope, f, c);
+    const k = claveDe(scope, f);
     const ya = guardadas.get(k);
-    if (ya) { setEstado({ fase: "lista", datos: ya, firma: f, claves: c }); return; }
+    if (ya) { setEstado({ fase: "lista", datos: ya, firma: f }); return; }
     const ctl = new AbortController();
     pedido.current = ctl;
     setEstado({ fase: "cargando" });
@@ -89,7 +84,7 @@ export function usePropuestaResumen(slide: Slide, scope: "active" | "consolidate
         if (pedido.current === ctl) pedido.current = null;
         guardadas.set(k, datos);
         if (guardadas.size > TOPE) { const primera = guardadas.keys().next().value; if (primera !== undefined) guardadas.delete(primera); }
-        setEstado({ fase: "lista", datos, firma: f, claves: c });
+        setEstado({ fase: "lista", datos, firma: f });
       })
       .catch((e: unknown) => {
         if (ctl.signal.aborted) return;
@@ -107,7 +102,6 @@ export function usePropuestaResumen(slide: Slide, scope: "active" | "consolidate
 
   useEffect(() => () => pedido.current?.abort(), []);
 
-  const desfase: DesfasePropuesta = estado.fase !== "lista" ? null
-    : estado.firma !== firma ? "lamina" : estado.claves !== claves ? "claves" : null;
+  const desfase: DesfasePropuesta = estado.fase === "lista" && estado.firma !== firma ? "lamina" : null;
   return { estado, cargar, desfase };
 }

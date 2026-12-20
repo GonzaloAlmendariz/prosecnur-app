@@ -471,8 +471,7 @@
 }
 
 /* U9: una etiqueta corta por pregunta en las multiapiladas. W1B-C3: el enunciado a todo el ancho, cortado en dos líneas
-   (entero en su title), y el campo debajo a todo el ancho; el interruptor «Clave» va en el renglón del enunciado
-   (preguntasClave.css). Antes, en dos o tres columnas, el enunciado caía en una franja de tres palabras por renglón. */
+   (entero en su title), y el campo debajo a todo el ancho. Antes, en dos o tres columnas, el enunciado caía en una franja de tres palabras por renglón. */
 .pulso-f6-etiquetas-preguntas { display: grid; gap: var(--pulso-space-3); margin: 0; padding: 0; list-style: none; }
 .pulso-f6-etiqueta-pregunta {
   display: grid;

@@ -116,7 +116,6 @@ import { conDetalle } from "./cifrasInspector/modeloCifras";
 import "./datosGrafico.css";
 import "./panelGrafico.css";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { PreguntaClave } from "./preguntasClave/PreguntaClave";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { servicioDeLaLamina } from "../encuestaConTablas";
 import { filtrosDeLaLamina } from "./filtrosDeLaLamina";
@@ -362,8 +361,6 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
         {cifra && <CifraGrafico args={args} variable={conPregunta} scope={scope} onCambio={set} />}
         {citas && <CitasAprobadas args={args} variable={conPregunta} onCambio={set} />}
         {sinBaseCompartido && <NotaBaseCompartido />}
-        {/* H14: marca la pregunta (o cada pregunta de la batería) como clave del estudio, de donde propone el resumen. */}
-        <PreguntaClave slideId={slideId} graficador={valor.graficador} args={args} />
         {servicio && (
           <div className="pulso-f6-dato" data-campo="servicio">
             <span className="pulso-f6-dato-rotulo">Servicio</span>
