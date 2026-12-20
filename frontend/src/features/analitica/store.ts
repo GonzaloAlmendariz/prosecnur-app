@@ -2,6 +2,8 @@ import { sinDefaultHeredado } from "./panes/codigosEspecialesModel";
 import { create } from "zustand";
 import { DEFAULT_NOTAS_PIE, normalizeNotasPie, type NotasPieConfig } from "./panes/notasPieModel";
 import { conDiseno, conMargen, conOpcionesRake, conRecorte, normalizarPonderacion, sinMargen } from "./ponderacionConfigModel";
+import type { UnionesDeLista } from "../../api/analiticaUniones";
+import { coerceUnionesOpciones, estaVacia } from "./categorias/modeloDeUniones";
 
 export type { NotasPieConfig } from "./panes/notasPieModel";
 
@@ -383,6 +385,10 @@ export type AnaliticaConfig = {
   // las tablas: una lista ordinal conserva el orden del instrumento aunque se
   // elija desc/asc. Ver `esListaOrdinalEfectiva` (ordenCategoriasModel.ts).
   listas_ordinales: Record<string, boolean>;
+  // Opciones unidas y "Otras respuestas" por `list_name` (Categorías). Las leen
+  // Frecuencias, Cruces, Gráficos y el Dashboard; la base final y el libro de
+  // códigos no (api/R/analitica_uniones_opciones.R). Ausente = sin agrupar.
+  uniones_opciones: Record<string, UnionesDeLista>;
   // Color signature de recodificaciones: cuando está activo, el backend pinta
   // las variables recodificadas con un color de fondo en el instrumento
   // (XLSForm final), la base de datos (BBDD Excel) y el libro de códigos.
@@ -402,6 +408,7 @@ export const DEFAULT_CONFIG: AnaliticaConfig = {
   fuente_preferida: "adaptados",
   orden_categorias: {},
   listas_ordinales: {},
+  uniones_opciones: {},
   color_recodificaciones: true,
   ficha_tecnica: { layout: "pulso_oficial" },
   secciones: [],
@@ -611,6 +618,8 @@ type AnaliticaStore = {
   // auto-detección del backend. Ver contrato en `esListaOrdinalEfectiva`.
   setListaOrdinal: (listName: string, ordinal: boolean) => void;
   clearListaOrdinal: (listName: string) => void;
+  // Uniones de una lista; una declaración sin nada que hacer borra la entrada.
+  setUnionesOpciones: (listName: string, declaracion: UnionesDeLista) => void;
 };
 
 function dirty(partial: Partial<AnaliticaStore>): Partial<AnaliticaStore> {
@@ -1004,6 +1013,16 @@ export const useAnaliticaStore = create<AnaliticaStore>((set) => ({
       delete listas_ordinales[clean];
       return dirty({ config: { ...s.config, listas_ordinales } });
     }),
+
+  setUnionesOpciones: (listName, declaracion) =>
+    set((s) => {
+      const clean = listName.trim();
+      if (!clean) return s;
+      const uniones_opciones = { ...s.config.uniones_opciones };
+      if (estaVacia(declaracion)) delete uniones_opciones[clean];
+      else uniones_opciones[clean] = declaracion;
+      return dirty({ config: { ...s.config, uniones_opciones } });
+    }),
 }));
 
 // ----- Coerción defensiva de orden_categorias -------------------------------
@@ -1076,6 +1095,7 @@ export function normalizeAnaliticaConfig(raw: AnaliticaConfig): AnaliticaConfig 
     version: 6,
     orden_categorias: coerceOrdenCategorias((c as Partial<AnaliticaConfig>).orden_categorias),
     listas_ordinales: coerceListasOrdinales((c as Partial<AnaliticaConfig>).listas_ordinales),
+    uniones_opciones: coerceUnionesOpciones((c as Partial<AnaliticaConfig>).uniones_opciones),
     ficha_tecnica: { ...DEFAULT_CONFIG.ficha_tecnica, ...((c as Partial<AnaliticaConfig>).ficha_tecnica ?? {}) },
     datos: { ...DEFAULT_CONFIG.datos, ...(c as Partial<AnaliticaConfig>).datos },
     codebook: (() => {
