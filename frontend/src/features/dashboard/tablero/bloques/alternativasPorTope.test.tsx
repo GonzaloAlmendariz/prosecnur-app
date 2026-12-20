@@ -80,6 +80,12 @@ describe("cada alternativa de la tabla se dibuja con el mismo resultado", () => 
     expect(dibujoPorCapacidad({ bloque, carga: { estado: "listo", resultado: frecuencia(7) } })).toBeNull();
     expect(dibujar(bloque, frecuencia(7)).querySelector(".tb-bloque")?.getAttribute("data-tipo")).toBe("escala");
   });
+  it("7 respuestas y un \"SIN INF\" siguen siendo una escala: lo que no es un punto no cuenta para el tope", () => {
+    const bloque = bloqueDePrueba("escala", { variables: ["P1"] }, { titulo: "Frecuencia de uso" });
+    const r = frecuencia(8);
+    const celdas = r.celdas.map((c, i) => (i === 7 ? { ...c, etiqueta: "SIN INF" } : c));
+    expect(dibujoPorCapacidad({ bloque, carga: { estado: "listo", resultado: { ...r, celdas } } })).toBeNull();
+  });
   it("un cruce apilado de 8 respuestas se dibuja en tabla; agrupado o en mapa de calor no tiene ese tope", () => {
     const bloque = bloqueDePrueba("cruce", { medida: "cruce", variables: ["P1"], cruce: "SEG" }, { titulo: "Uso por zona" });
     const r = cruce(8, 2);
