@@ -12,15 +12,17 @@ type Props = {
   onIr: (filaId: string) => void;
   /** El capítulo que se está leyendo en el cuerpo (se marca como la ubicación actual). */
   actual?: string | null;
+  /** Con un filtro puesto, los capítulos sin ninguna lámina que lo pase (se atenúan, como sus tarjetas). */
+  sinCoincidencias?: ReadonlySet<string>;
 };
 
-export function EstructuraLateral({ filas, estados, onIr, actual = null }: Props) {
+export function EstructuraLateral({ filas, estados, onIr, actual = null, sinCoincidencias }: Props) {
   return (
     <nav className="pulso-f6-vg-estructura" aria-label="Capítulos del informe">
       {filas.map((f) => {
         const atencion = f.ids.filter((id) => (estados.get(id)?.clave ?? "lista") !== "lista").length;
         return (
-          <button key={f.id} type="button" className={`pulso-f6-vg-ol is-${f.clase}${f.id === actual ? " is-actual" : ""}`} onClick={() => onIr(f.id)}
+          <button key={f.id} type="button" className={`pulso-f6-vg-ol is-${f.clase}${f.id === actual ? " is-actual" : ""}${sinCoincidencias?.has(f.id) ? " is-apagada" : ""}`} onClick={() => onIr(f.id)}
             aria-current={f.id === actual ? "location" : undefined}
             aria-label={`${f.rotulo}: ${formatoConteo(f.ids.length)} láminas${atencion ? `, ${atencion} ${atencion === 1 ? "pide" : "piden"} atención` : ""}`}>
             {f.clase === "capitulo" && f.numero ? <span className="pulso-f6-vg-ol-n">{f.numero}</span> : null}

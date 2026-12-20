@@ -983,6 +983,16 @@
   color: var(--pulso-text-soft);
 }
 
+/* Con un filtro puesto, el capítulo sin ninguna lámina que lo pase se atenúa como sus tarjetas (sigue llevando a él). */
+.pulso-f6-vg-ol.is-apagada {
+  color: var(--pulso-text-faint);
+}
+
+.pulso-f6-vg-ol.is-apagada .pulso-f6-vg-ol-n,
+.pulso-f6-vg-ol.is-apagada .pulso-f6-vg-ol-punto {
+  opacity: 0.45;
+}
+
 /* El capítulo que se lee: el mismo fondo suave del acento que la lámina activa en la lista, sin franja lateral. */
 .pulso-f6-vg-ol.is-actual {
   background: var(--module-accent-soft);
@@ -1050,6 +1060,11 @@
 .pulso-f6-vg-fila.is-plegado .pulso-f6-vg-fila-cuerpo > .pulso-f6-vg-tarjetas {
   min-height: 0;
   overflow: hidden;
+}
+
+/* Recogida por el filtro: la cabecera se queda y baja de tono; el cuerpo se pliega con el mismo gesto. */
+.pulso-f6-vg-fila.is-sin-coincidencias .pulso-f6-vg-fila-titulo {
+  color: var(--pulso-text-faint);
 }
 
 .pulso-f6-vg-fila.is-plegado .pulso-f6-vg-fila-cuerpo {

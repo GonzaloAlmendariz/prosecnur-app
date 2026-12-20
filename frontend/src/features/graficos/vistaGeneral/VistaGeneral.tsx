@@ -46,7 +46,7 @@ import {
   type FilaVistaGeneral,
 } from "./modeloVistaGeneral";
 import { objetivoDeAccion, reconciliarSeleccionVG, seleccionar, seleccionarTodo, SELECCION_VACIA } from "./seleccionVistaGeneral";
-import { destinoDeFoco, intencionDeTecla, objetivoDeReenfoque } from "./tecladoVistaGeneral";
+import { destinoDeFoco, filasNavegables, intencionDeTecla, objetivoDeReenfoque } from "./tecladoVistaGeneral";
 import { useEstadosInforme } from "./useEstadosInforme";
 import { EstructuraLateral } from "./EstructuraLateral";
 import { useCapituloVisible } from "./useCapituloVisible";
@@ -117,12 +117,17 @@ export default function VistaGeneral() {
   const cuerpoRef = useRef<HTMLDivElement>(null);
   const { recordar: recordarPosiciones } = useFlipTarjetas(cuerpoRef, firma);
   const idsFilas = useMemo(() => filas.map((f) => f.id), [filas]);
+  // Con un filtro puesto, las filas sin ninguna tarjeta que lo pase: se recogen a su cabecera y se atenúan en la columna.
+  const filasSinCoincidencias = useMemo(
+    () => new Set(filtro === "todas" ? [] : filas.filter((f) => !f.ids.some((id) => pasaFiltro(filtro, estados.get(id)))).map((f) => f.id)),
+    [filas, filtro, estados],
+  );
   const capituloActual = useCapituloVisible(cuerpoRef, idsFilas);
   const recientes = useLaminasRecienAgregadas(ids);
 
   // Lo último de cada valor para los manejadores estables (las tarjetas son `memo`: no se re-crean por render).
-  const vivo = useRef({ ids, filas, slides, seleccion, location, itinerante });
-  vivo.current = { ids, filas, slides, seleccion, location, itinerante };
+  const vivo = useRef({ ids, filas, slides, seleccion, location, itinerante, plegados, filtro, estados });
+  vivo.current = { ids, filas, slides, seleccion, location, itinerante, plegados, filtro, estados };
 
   // La selección sigue al plan: se olvidan las láminas que ya no están (eliminar, deshacer).
   useEffect(() => {
@@ -287,7 +292,8 @@ export default function VistaGeneral() {
       e.stopPropagation();
       switch (intencion.tipo) {
         case "ir": {
-          const destino = destinoDeFoco(actuales.map((f) => f.ids), id, intencion.destino);
+          const { plegados: cerrados, filtro: f, estados: est } = vivo.current;
+          const destino = destinoDeFoco(filasNavegables(actuales, cerrados, (x) => pasaFiltro(f, est.get(x)), id), id, intencion.destino);
           if (!destino) return;
           if (intencion.extender) ui.setSeleccion(seleccionar(sel.ancla ? sel : { ids: [id], ancla: id }, destino, "rango", orden));
           reenfocar.current = destino;
@@ -459,7 +465,7 @@ export default function VistaGeneral() {
           subtitulo={`${formatoConteo(estructura.laminas.length)} ${estructura.laminas.length === 1 ? "lámina" : "láminas"}`}
         />
         <div className="pulso-f6-estructura-vista"><SelectorVistaEstructura ancho /></div>
-        <EstructuraLateral filas={filas} estados={estados} actual={capituloActual}
+        <EstructuraLateral filas={filas} estados={estados} actual={capituloActual} sinCoincidencias={filasSinCoincidencias}
           onIr={(id) => cuerpoRef.current?.querySelector(`[data-vg-fila="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} />
       </aside>
       <div className="pulso-f6-vg-principal">
@@ -501,6 +507,7 @@ export default function VistaGeneral() {
                 onSoltar={manejadores.onSoltar}
                 onFinArrastre={manejadores.onFinArrastre}
                 plegado={plegados.has(fila.id)}
+                sinCoincidencias={filasSinCoincidencias.has(fila.id)}
                 onPlegar={useVistaGeneralUi.getState().alternarPlegado}
                 atencion={fila.ids.filter((id) => (estados.get(id)?.clave ?? "lista") !== "lista").length}
                 onAgregar={(filaId) => {
