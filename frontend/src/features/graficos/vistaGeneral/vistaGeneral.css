@@ -923,6 +923,12 @@
   .pulso-f6-vg-barra .pulso-f6-vista-estructura {
     display: none;
   }
+
+  /* La columna ya lista los capítulos: la cuenta suelta entre los filtros de la barra sobraba y se leía como un filtro
+     más. Bajo 1280 px, sin columna, vuelve. */
+  .pulso-f6-vg-barra .pulso-f6-vg-dato {
+    display: none;
+  }
 }
 
 /* Bajo 1280 px el selector vive en la barra del mosaico: queda en sus dos íconos (el nombre sigue para el lector de
