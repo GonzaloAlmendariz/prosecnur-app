@@ -69,11 +69,10 @@
 .pulso-f6-mas-ajustes:not(:has(.pulso-f6-grupo-cuerpo > *)) { display: none; }
 
 /* Lo heredado: al pie, en una caja de lectura (superficie hundida, sin sombra) con las dos idas a donde se declara. */
+/* Tanda nocturna 20-12: sin caja propia. El formato vigente ya es una tarjeta y los colores otra; con el fondo del
+   grupo quedaban tres cajas una dentro de otra. El grupo se distingue por su título, como los otros tres. */
 .pulso-f6-heredado > .pulso-f6-grupo-cuerpo {
   gap: var(--pulso-space-2);
-  padding: var(--pulso-space-3);
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface-2);
 }
 .pulso-f6-heredado > .pulso-f6-grupo-cuerpo > .pulso-f6-dato { padding-block: var(--pulso-space-1); }
 .pulso-f6-heredado-acciones {
@@ -186,3 +185,26 @@
 }
 .pulso-f6-agregados-cuerpo > :first-child { border-top: 0; }
 .pulso-f6-agregados-titulo { margin-bottom: var(--pulso-space-1); }
+
+/* "En el Word", dentro de Más ajustes, no es una fila con control sino el comienzo de lo que solo cambia el Word:
+   se lee como subtítulo, igual que "Agregados" en Forma. */
+.pulso-f6-inspector .pulso-f6-word > [data-qa="como-sale-word"] {
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.pulso-f6-inspector .pulso-f6-word > [data-qa="como-sale-word"] + .pulso-f6-dato { border-top: 0; }
+
+/* Reparto: el esquema de la lámina es una referencia, no la lámina (esa ya está al centro). En miniatura y con su
+   nombre al lado no se come el panel a 1024x600, donde llenaba toda la altura visible. */
+.pulso-f6-inspector [data-qa-geometry-group="graficos/f6-composicion"] {
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--pulso-space-3);
+}
+.pulso-f6-inspector [data-qa-geometry-group="graficos/f6-composicion"] > :not(.pulso-f6-composicion-actual, .pulso-f6-composicion-texto) {
+  grid-column: 1 / -1;
+}
