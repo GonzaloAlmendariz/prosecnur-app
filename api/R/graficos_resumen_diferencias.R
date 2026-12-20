@@ -1,15 +1,16 @@
 # Resumen de diferencias por capítulo: el modelo (especificación CCSS del 2026-11-04, §1)
 # ======================================================================================
 #
-# Una tabla de resumen ejecutivo: filas agrupadas por capítulo, la columna «Total» y una columna por grupo de los cruces
-# del estudio. Cada celda dice los puntos de diferencia del grupo FRENTE AL RESTO (p_grupo − p_resto), que es lo que se
-# probó; nunca la diferencia contra el total (en la ronda 1 eso marcaba un +7 y dejaba sin marcar un −12).
+# Cada fila del plan (una opción de una pregunta, o su Top Two Box) se evalúa por cada cruce con la prueba de las
+# tarjetas: cada grupo FRENTE AL RESTO (p_grupo − p_resto), que es lo que se probó.
 #
 # Este archivo NO prueba nada por su cuenta: cada celda sale de `.tarjetas_evaluar_cruce` (graficos_tarjetas_
-# diferencias.R), con la regla y la familia de BH que fijó el worker (ADR 0128 y 0129). Las firmes (p ajustado < 0.01)
-# llevan ▲▼; las frágiles (entre 0.01 y alfa), △▽. Lo que queda fuera siempre:
-#   - el cruce tautológico (una variable contra el cruce que se deriva de ella): la celda dice «n. a.»;
+# diferencias.R), con la regla y la familia de BH que fijó el worker (ADR 0128 y 0129). Lo que queda fuera siempre:
+#   - el cruce tautológico (una variable contra el cruce que se deriva de ella): la celda queda "n. a.";
 #   - la segunda opción de una dicotómica (es el complemento de la primera) y las filas de NS/NR, «Otro» y similares.
+#
+# Decisión G3 (2026-12-19): la lámina dibuja una fila por diferencia que la tarjeta marca, con la cifra del grupo y la del
+# total de la pregunta (graficos_resumen_diferencias_filas.R). `.dif_evaluar` devuelve esas marcas aparte (`marcas`).
 #
 # Aquí también viven las piezas que comparte la lámina de hallazgos (graficos_hallazgos.R): la fuente del render, el
 # indicador de una fila del plan (`.dif_indicador`) y su evaluación por cruce (`.dif_evaluar`).
@@ -229,7 +230,7 @@
   d <- fuente$data
   w <- .peso_vec(d)
   cl <- if (!is.null(regla$conglomerado) && regla$conglomerado %in% names(d)) .sig_conglomerado_ultimo(d[[regla$conglomerado]], nrow(d)) else NULL
-  filas <- list(); probados <- character(0)
+  filas <- list(); probados <- character(0); marcas <- list()
   for (cr in cruces) {
     gr <- .sig_grupos_cruce(fuente, cr)
     if (is.null(gr) || length(gr$grupos) < 2L) next
@@ -244,6 +245,8 @@
       })
     if (!is.null(r)) probados <- c(probados, cr)
     pr <- if (is.null(r)) NULL else r$pruebas[r$pruebas$fila == fi$key, , drop = FALSE]
+    # G3: el total de la pregunta y la cifra de cada grupo, los de la tarjeta (las cifras que el informe ya muestra).
+    tot_r <- if (is.null(r)) NA_real_ else unname(r$totales[fi$key])[1]
     for (k in seq_len(K)) {
       g <- gr$grupos[k]
       en_g <- !is.na(gr$g) & gr$g == g
@@ -253,7 +256,11 @@
       if (!is.null(pr) && nrow(pr)) {
         t <- pr[pr$grupo == g, , drop = FALSE]
         if (nrow(t)) {
+          # `marcada`: el grupo es el que la tarjeta marca (con dos grupos, sólo el mayor; el otro es el espejo).
           dir <- if (isTRUE(t$sube[1])) "up" else "down"; fragil <- isTRUE(t$fragil[1]); valor <- t$dif[1]
+          p_t <- r$celdas$p[r$celdas$fila == fi$key & r$celdas$grupo == g][1]
+          marcas[[length(marcas) + 1L]] <- data.frame(cruce = cr, codigo = g, p_grupo = if (length(p_t) && is.finite(p_t)) p_t else .dif_prop(fi$y, w, en_g),
+                                                      p_total = tot_r, stringsAsFactors = FALSE)
         } else if (K == 2L) {
           # Con dos grupos el resto ES el otro grupo: la misma prueba, con el signo al revés.
           dir <- if (isTRUE(pr$sube[1])) "down" else "up"; fragil <- isTRUE(pr$fragil[1]); valor <- pr$dif[1]
@@ -273,7 +280,11 @@
     data.frame(cruce = character(), codigo = character(), etiqueta = character(), estado = character(), valor = numeric(),
                dir = character(), fragil = logical(), p = numeric(), p_resto = numeric(), n = numeric(),
                conglomerados = integer(), stringsAsFactors = FALSE)
-  list(celdas = celdas, probados = probados)
+  # G3: `marcas`, los grupos que la tarjeta marca (con dos grupos, sólo el mayor; el otro es el espejo), con la cifra del
+  # grupo y el total de la pregunta de la tarjeta. Aparte de `celdas`, que conserva sus columnas y tipos.
+  marcas <- if (length(marcas)) do.call(rbind, marcas) else
+    data.frame(cruce = character(), codigo = character(), p_grupo = numeric(), p_total = numeric(), stringsAsFactors = FALSE)
+  list(celdas = celdas, probados = probados, marcas = marcas)
 }
 
 #' Une las filas de `.dif_evaluar` (listas de escalares) en un data.frame, con los tipos que daba `rbind`
@@ -394,6 +405,7 @@
   if (is.na(max_total) || max_total < 1L) max_total <- .RESUMEN_MAX_FILAS
   if (is.na(max_cap) || max_cap < 1L) max_cap <- .RESUMEN_MAX_POR_CAPITULO
 
+  recortada <- FALSE   # en auto, ¿el tope dejó fuera filas con diferencias? (la nota lo dice)
   dicotomicas <- character(0)   # una sola fila por dicotómica: la otra opción es su complemento y repite la diferencia
   evaluar <- function(it) {
     fi <- .dif_indicador(fuente, it, regla)
@@ -405,7 +417,7 @@
     if (!is.null(fi$excluir)) { if (seleccion == "manual") aviso("la fila «", it$rotulo %||% it$var, "» queda fuera: ", fi$excluir, "."); return(NULL) }
     ev <- if (is.null(motivo)) .dif_evaluar(fuente, fi, cx$cruces, sig, tauto) else list(celdas = NULL, probados = character(0))
     list(rotulo = .resumen_dif_rotulo(it, fi, n_lamina, fuente), var = fi$var, fila = fi$key, total = fi$total, n = fi$n,
-         celdas = ev$celdas, fuerza = .dif_fuerza(ev$celdas %||% data.frame(estado = character())))
+         celdas = ev$celdas, marcas = ev$marcas, fuerza = .dif_fuerza(ev$celdas %||% data.frame(estado = character())))
   }
 
   if (seleccion == "auto") {
@@ -436,6 +448,7 @@
     caps <- unique(vapply(filas, `[[`, "", "capitulo"))   # en el orden del plan
     capitulos <- lapply(caps, function(cp) list(titulo = cp, filas = Filter(function(f) identical(f$capitulo, cp), elegidas)))
     capitulos <- Filter(function(c) length(c$filas) > 0L, capitulos)
+    recortada <- length(elegidas) < length(filas)
     if (length(filas)) {
       aviso(sprintf("el motor propone %d de %d filas con diferencias (hasta %d por capítulo y %d en total), %ssin repetir pregunta. Para cambiarlas, elige «Las escribo yo» en Selección de filas.",
                     length(elegidas), length(filas), max_cap, max_total,
@@ -459,25 +472,25 @@
                corto = .dif_corto(unname(gr$etiquetas), cx$cortos), stringsAsFactors = FALSE)
   }))
   if (is.null(columnas)) columnas <- data.frame(cruce = character(), codigo = character(), etiqueta = character(), corto = character())
-  list(tipo = "resumen_diferencias", capitulos = capitulos, columnas = columnas,
+  # G3 (2026-12-19): la lámina dibuja una fila por diferencia marcada, grupo frente al total (graficos_resumen_diferencias_filas.R).
+  diferencias <- .resumen_dif_diferencias(capitulos, cx$rotulos, columnas)
+  list(tipo = "resumen_diferencias", capitulos = capitulos, columnas = columnas, diferencias = diferencias,
        rotulos_cruce = cx$rotulos[unique(columnas$cruce)], publico = cx$publico, n = n_lamina, regla = regla,
-       m = sig$m %||% NA_integer_, seleccion = seleccion, nota = .resumen_dif_nota(regla, sig$m, cx$publico))
-}
-
-#' Nota al pie fija: qué es la celda, que se muestran las principales y el método
-#' @keywords internal
-.resumen_dif_nota <- function(regla, m = NULL, publico = "personas encuestadas") {
-  paste0("Puntos de diferencia entre el grupo y el resto de ", publico, ". Se muestran las diferencias principales de cada ",
-         "capítulo. Las demás están en las láminas y en las tablas de cruces. ", .dif_texto_metodo(regla, m))
+       m = sig$m %||% NA_integer_, seleccion = seleccion,
+       nota = .resumen_dif_nota(regla, recortada = recortada))
 }
 
 #' Frase del método de las diferencias frente al resto (compartida con la lámina de hallazgos)
 #' @keywords internal
 .dif_texto_metodo <- function(regla, m = NULL) {
-  rao <- identical(regla$prueba, "rao_scott")
+  if (.sig_sin_prueba(regla)) {
+    return(sprintf("Diferencias: cada grupo frente al resto, sin prueba de significancia (la muestra no es aleatoria). Solo se marcan las de al menos %s puntos en grupos con %s casos o más.",
+                   .sig_num(regla$umbral_puntos %||% 10), format(regla$base_minima %||% 50)))
+  }
+  rao <- .sig_por_conglomerado(regla)
   bh <- identical(regla$correccion, "bh_informe")
   m <- suppressWarnings(as.integer(m %||% NA_integer_))[1]
-  prueba <- if (rao) sprintf("Rao-Scott por %s", .sig_nombre_conglomerado(regla$conglomerado)) else "prueba z"
+  prueba <- .sig_nombre_prueba(regla)
   corr <- if (bh) {
     if (!is.na(m) && m > 0L) sprintf("corrección de Benjamini-Hochberg sobre las %s comparaciones del informe", format(m, big.mark = ","))
     else "corrección de Benjamini-Hochberg sobre las comparaciones del informe"
@@ -513,48 +526,14 @@
   .resumen_dif_ggplot(espec)
 }
 
-#' Respaldo en ggplot (Word y `motor_nativo = FALSE`): la misma tabla con sus celdas, en un gráfico de mosaicos
+#' Respaldo en ggplot (Word y `motor_nativo = FALSE`): la tabla "Diferencias entre grupos" con la regla al pie (G3)
 #' @keywords internal
 .resumen_dif_ggplot <- function(espec) {
-  w <- .resumen_dif_word_ggplot(espec)   # la tabla de la lámina a escala de página (reporte_word_resumen_diferencias.R)
+  w <- .resumen_dif_word_ggplot(espec)   # reporte_word_resumen_diferencias.R
   if (!is.null(w)) return(w)
-  filas <- unlist(lapply(espec$capitulos, function(c) lapply(c$filas, function(f) f$rotulo)))
-  cols <- espec$columnas
-  df <- do.call(rbind, lapply(seq_along(espec$capitulos), function(i) {
-    c <- espec$capitulos[[i]]
-    do.call(rbind, lapply(c$filas, function(f) {
-      ce <- f$celdas
-      if (is.null(ce) || !nrow(ce)) return(NULL)
-      data.frame(fila = f$rotulo, col = paste(ce$cruce, ce$codigo, sep = "\r"), estado = ce$estado,
-                 texto = ifelse(ce$estado == "dif", paste0(ifelse(ce$valor > 0, "+", "−"), round(abs(ce$valor)),
-                                                           ifelse(ce$dir == "up", ifelse(ce$fragil, " △", " ▲"), ifelse(ce$fragil, " ▽", " ▼"))),
-                                ifelse(ce$estado == "na", "n. a.", "·")),
-                 tono = ifelse(ce$estado != "dif", "igual", paste0(ce$dir, ifelse(ce$fragil, "_95", "_99"))), stringsAsFactors = FALSE)
-    }))
-  }))
-  if (is.null(df) || !nrow(df)) {
-    p <- ggplot2::ggplot() + ggplot2::annotate("text", x = 0, y = 0, label = "Sin diferencias que resumir", colour = .std_color("texto_suave")) +
-      ggplot2::theme_void()
-    attr(p, "pulso_espec") <- espec
-    return(p)
-  }
-  niveles_col <- paste(cols$cruce, cols$codigo, sep = "\r")
-  df$col <- factor(df$col, levels = niveles_col, labels = cols$corto)
-  df$fila <- factor(df$fila, levels = rev(unique(filas)))
-  tonos <- c(igual = .std_color("tarjeta_fondo"), up_99 = .std_color("azul"), down_99 = .std_color("naranja_bottom_two_box"),
-             up_95 = .std_color("tarjeta_fondo_95"), down_95 = .std_color("fondo_destacado"))
-  texto <- c(igual = .std_color("texto_tenue"), up_99 = "#FFFFFF", down_99 = "#FFFFFF", up_95 = .std_color("tarjeta_borde_95"),
-             down_95 = .std_color("naranja_bottom_two_box_texto"))
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$col, y = .data$fila)) +
-    ggplot2::geom_tile(ggplot2::aes(fill = .data$tono), colour = .std_color("filete"), width = 0.94, height = 0.86) +
-    ggplot2::geom_text(ggplot2::aes(label = .data$texto, colour = .data$tono), size = 8 / ggplot2::.pt, fontface = "bold") +
-    ggplot2::scale_fill_manual(values = tonos, guide = "none") + ggplot2::scale_colour_manual(values = texto, guide = "none") +
-    ggplot2::scale_x_discrete(position = "top", labels = function(x) vapply(x, function(z) paste(strwrap(z, 9), collapse = "\n"), "")) +
-    ggplot2::labs(x = NULL, y = NULL, caption = espec$nota) +
-    ggplot2::theme_minimal(base_size = 9) +
-    ggplot2::theme(panel.grid = ggplot2::element_blank(), axis.text = ggplot2::element_text(colour = .std_color("azul")),
-                   plot.caption = ggplot2::element_text(colour = .std_color("texto_suave"), hjust = 0))
+  # Sin diferencias marcadas: el Word no puede omitir la figura de su lugar, así que dice por qué está vacía.
+  p <- ggplot2::ggplot() + ggplot2::annotate("text", x = 0, y = 0, label = .LAM_RESUMEN_VACIO, colour = .std_color("texto_suave")) +
+    ggplot2::theme_void()
   attr(p, "pulso_espec") <- espec
-  attr(p, "alto_word") <- min(8, 1 + 0.24 * length(filas))
   p
 }

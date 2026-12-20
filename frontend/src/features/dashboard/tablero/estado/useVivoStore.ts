@@ -289,6 +289,12 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
 
   const { tablero, recorrido } = fuente;
   const variables = useTableroStore((x) => x.fuente?.variables) ?? SIN_VARIABLES;
+  const basesDelEstudio = useTableroStore((x) => x.fuente?.bases_estudio);
+  // Las hijas de repeats que no son la activa no se cruzan; las demás bases sí, con su configuración (ADR 0151).
+  const sinCruce = useMemo(
+    () => new Set((basesDelEstudio ?? []).filter((b) => b.madre && b.base_datos !== activa).map((b) => b.base_datos)),
+    [basesDelEstudio, activa],
+  );
   const preguntas = useMemo(
     () => new Map<string, PreguntaEnVivo>(preguntasEnVivo(variables, (v) => rotuloPropioDelFiltro(tablero, v, activa) ?? "").map((p) => [p.variable, p])),
     [variables, tablero, activa],
@@ -300,8 +306,8 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
       const propio = typeof b.aspecto.titulo === "string" ? b.aspecto.titulo : "";
       return (v ? rotuloPropioDelFiltro(tablero, v, activa) ?? preguntas.get(v)?.nombre : null) ?? propio;
     };
-    return { tablero, recorrido, activa, preguntas, nombreDe, traer: graficoTraidoDeDiseno };
-  }, [tablero, recorrido, activa, preguntas]);
+    return { tablero, recorrido, activa, sinCruce, preguntas, nombreDe, traer: graficoTraidoDeDiseno };
+  }, [tablero, recorrido, activa, sinCruce, preguntas]);
 
   // Todo paso entra al hilo coherente con su escena, y los que ya estaban lo siguen siendo si el tablero cambió mientras se
   // exploraba. Sin las preguntas (la fuente se está cargando) no se puede saber: se espera.

@@ -340,6 +340,9 @@ jobs:
         with:
           r-version: ${{ env.R_VERSION }}
 
+      # fonts-liberation: Liberation Sans tiene las métricas de Arial. El motor de láminas mide la tinta de los textos
+      # con systemfonts y el gate de geometría (test-graficos-geometria-extrema.R) la compara: sin Arial ni su
+      # equivalente, fontconfig cae en DejaVu, más ancha, y las cuentas no son las de PowerPoint.
       - name: Install R system dependencies
         run: |
           sudo apt-get update
@@ -365,7 +368,8 @@ jobs:
             libxml2-dev \
             libxt6 \
             poppler-utils \
-            qpdf
+            qpdf \
+            fonts-liberation
 
       - name: Restore exact R library
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4

@@ -267,7 +267,7 @@
   if (is.na(clase)) return(character(0))
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else sub("\\.$", "", trimws(as.character(x)[1]))
   p <- switch(clase,
-    contraste = list(texto(espec$nota_base), texto(.contraste_sentido_nota(espec)), texto(espec$nota_grupo_chico), texto(espec$texto_regla)),
+    contraste = list(texto(espec$nota_base), texto(.contraste_sentido_nota(espec)), texto(espec$nota_grupo_chico), texto(espec$texto_regla), texto(espec$nota_filas_chicas)),
     panorama = list(sprintf("Cada marca es una pregunta (%s)", espec$indicador %||% "Top Two Box"), texto(espec$texto_regla)),
     fortalezas = list(texto(espec$nota_base), texto(espec$texto_regla), sprintf("Barras: %s de cada pregunta", espec$indicador %||% "Top Two Box")),
     cobertura = as.list(sub("\\.$", "", espec$notas_pie %||% character(0))),   # ADR 0140: las notas de la versión por categorías

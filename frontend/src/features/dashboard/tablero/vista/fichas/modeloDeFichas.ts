@@ -21,7 +21,7 @@ import { escenaDelPaso, type EscenaDelPaso } from "../../escenas/escenaDelPaso";
 import { filtroEfectivo } from "../../escenas/marco";
 import { motivoSinComparar } from "../../modelo/consultaComparada";
 import {
-  compararFueraDeLaActiva,
+  compararSinCruce,
   conFiltro,
   daGrupos,
   excedeElTope,
@@ -161,7 +161,7 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
     ? null
     : !alguno
       ? CAUSA_NO_SE_COMPARA
-      : compararFueraDeLaActiva(ctx, vista.escena, vista.recorrido)
+      : compararSinCruce(ctx, vista.escena, vista.recorrido)
         ? `${CAUSA_BASE}.`
         : !comparables.length
           ? CAUSA_SIN_GRUPOS
