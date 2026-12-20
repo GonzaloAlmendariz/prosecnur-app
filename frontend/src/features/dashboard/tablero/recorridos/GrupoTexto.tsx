@@ -12,12 +12,12 @@ import { Segmentado } from "../editor/controles/Segmentado";
 import { CampoDeTexto } from "../editor/inspector/CampoDeTexto";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { ponerTexto } from "../modelo/operacionesDeEscenas";
+import { PUNTOS_A_LA_VISTA } from "../modelo/tiempoDeLectura";
 import { useArmado } from "./armado";
 import { CampoDeEscena } from "./CampoDeEscena";
 import { CampoLargo } from "./CampoLargo";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 
-const PUNTOS = [0, 1, 2] as const;
 
 export function GrupoTexto() {
   const a = useArmado();
@@ -25,6 +25,8 @@ export function GrupoTexto() {
   const largo = useRecorridosStore((s) => s.titularLargo === a.paso.id);
   const conPuntos = e.clase === "texto" || e.clase === "metodologia";
   const conGraficos = e.clase === null;
+  // Los puntos escritos y uno vacío para el siguiente, hasta seis; nunca menos de tres campos.
+  const campos = Array.from({ length: Math.min(PUNTOS_A_LA_VISTA, Math.max(3, e.puntos.length + 1)) }, (_, k) => k);
   return (
     <GrupoDelPanel grupo="texto" titulo="Texto" icono={Type} resumen={e.titular.trim() || "Sin título"}>
       {conGraficos ? (
@@ -53,13 +55,13 @@ export function GrupoTexto() {
         />
       ) : null}
       {conPuntos
-        ? PUNTOS.map((k) => (
+        ? campos.map((k) => (
             <CampoDeTexto
               key={`p-${e.id}-${k}`}
               rotulo={`Punto ${k + 1}`}
               valor={e.puntos[k] ?? ""}
               alCambiar={(v) => {
-                const puntos = PUNTOS.map((j) => (j === k ? v : (e.puntos[j] ?? "")));
+                const puntos = campos.map((j) => (j === k ? v : (e.puntos[j] ?? "")));
                 while (puntos.length && !puntos[puntos.length - 1].trim()) puntos.pop();
                 a.editar((x) => ponerTexto(x, { puntos }));
               }}

@@ -459,6 +459,17 @@
   gap: calc(24 * var(--lam-u));
 }
 
+/* Con cuatro o más, tres columnas en dos filas: en una sola fila cada columna quedaba de pocas palabras. */
+.tb-lam:is([data-forma="bloque"], [data-forma="cifras"])[data-maqueta="texto"] .tb-lam-puntos:is([data-n="4"], [data-n="5"], [data-n="6"]) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tb-lam[data-forma="bloque"][data-maqueta="texto"] .tb-lam-puntos:is([data-n="4"], [data-n="5"], [data-n="6"]) li {
+  min-height: 0;
+  padding: calc(20 * var(--lam-u));
+}
+
 .tb-lam:is([data-forma="bloque"], [data-forma="cifras"])[data-maqueta="texto"] .tb-lam-puntos li {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
