@@ -28,8 +28,8 @@ test_that("la espec pinta por clases, ordena el ranking y nombra lo que no casa 
   expect_identical(e$forma, "resultado")
   expect_identical(e$ranking$distrito, c("Chorrillos", "Comas"))
   expect_identical(e$ranking$color, c(.std_color("azul"), "#8EA3C6"))
-  # Ronda 2, ítem 4: «Con menos de 5 casos» va aparte de «Sin encuestas».
-  expect_identical(e$leyenda$rotulos, c("Menos de 55 %", "55 a 64 %", "65 a 74 %", "75 % a más", "Con menos de 5 casos", "Sin encuestas"))
+  # Ronda 2, ítem 4: «Con menos de 5 casos» va aparte de «Sin encuestados».
+  expect_identical(e$leyenda$rotulos, c("Menos de 55 %", "55 a 64 %", "65 a 74 %", "75 % a más", "Con menos de 5 casos", "Sin encuestados"))
   expect_identical(e$pocos$distrito, "El Agustino"); expect_identical(e$pocos$n, 3L)
   expect_identical(e$panel$titulo, "Satisfecho o muy satisfecho")
   expect_identical(e$sin_casar, "Distrito Inventado"); expect_identical(e$pocos_casos, "El Agustino")
@@ -95,11 +95,11 @@ test_that("ítem 4 del catálogo: la 104 se dibuja con el lenguaje del mapa de d
     p_mapa_resultado_distrital("sat", cruces = "dist", corte = c("4", "5")), titulo = "Satisfacción")), path_ppt = out, mensajes_progreso = FALSE)))
   x <- xml2::read_xml(unz(out, "ppt/slides/slide1.xml"))
   nm <- xml2::xml_attr(xml2::xml_find_all(x, "//p:cNvPr"), "name")
-  # Tarjeta del mapa y de la lista, leyenda en bloques con «Sin encuestas» y barra sobre su pista.
+  # Tarjeta del mapa y de la lista, leyenda en bloques con «Sin encuestados» y barra sobre su pista.
   for (n in c("mapa:tarjeta", "mapa:lista_tarjeta", "leyenda:clase", "leyenda:extra", "mapa:barra_fondo", "mapa:barra")) expect_true(n %in% nm, label = n)
   txt <- function(n) xml2::xml_text(xml2::xml_find_all(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)))
   expect_identical(txt("mapa:valor"), c("77%", "55%", "51%"))
-  expect_true("Sin encuestas" %in% txt("leyenda:texto"))
+  expect_true("Sin encuestados" %in% txt("leyenda:texto"))
   expect_identical(txt("leyenda:rango"), c("Menos de 55 %", "55 a 64 %", "65 a 74 %", "75 % a más"))
   # La barra mide el porcentaje sobre el 100 % de su pista.
   ext <- function(n) as.numeric(xml2::xml_attr(xml2::xml_find_first(xml2::xml_find_all(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)), ".//a:ext"), "cx"))
@@ -123,7 +123,7 @@ test_that("ronda 2, ítem 4: n visible, mínimo de 30 por defecto, pocos casos y
   txt <- function(n) xml2::xml_text(xml2::xml_find_all(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)))
   expect_identical(txt("mapa:distrito"), "Chorrillos")
   expect_identical(txt("mapa:n"), "n = 100")
-  expect_true(all(c("Sin encuestas", "Con menos de 30 casos") %in% txt("leyenda:texto")))
+  expect_true(all(c("Sin encuestados", "Con menos de 30 casos") %in% txt("leyenda:texto")))
   pie <- txt("Base lamina")
   expect_match(pie, "Con menos de 30 casos, sin porcentaje: Comas (n = 1)", fixed = TRUE)
   expect_false(grepl("El Agustino", pie, fixed = TRUE))   # sin encuestas no es «pocos casos»

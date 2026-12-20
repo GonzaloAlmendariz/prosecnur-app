@@ -1397,6 +1397,7 @@ errores_registrados <- function() {
     "E_TERRITORIAL_UMP_RECONCILE_RAW",                       "router_monitoreo.R",                "400",
     "E_TERRITORIAL_UMP_RECONCILE_RESPONSE_ID",               "router_monitoreo.R",                "400",
     "E_TERRITORIAL_UMP_RECONCILE_UNKNOWN_BLOCK",             "router_monitoreo.R",                "400",
+    "E_TERRITORIO_ESTUDIO",                                  "territorio_estudio.R",              "400,409",
     "E_TOKEN_EMPTY",                                         "router_connections.R",              "400",
     "E_TXT_BASE_NO_EXISTE",                                  "texto_abierto_diccionario.R",       "404",
     "E_TXT_DICCIONARIO_INVALIDO",                            "texto_abierto_diccionario.R",       "422",
