@@ -70,7 +70,15 @@
 .lam_sint_geom <- function(espec) {
   k <- length(espec$publicos)
   switch(sub("^sintesis_", "", espec$tipo %||% ""),
-    premisas = .lam_sint_filas(espec, if (k > 2L) 0.3 else 0.38, enc = if (k > 1L) 0.45 else 0),
+    premisas = {
+      g <- .lam_sint_filas(espec, if (k > 2L) 0.3 else 0.38, enc = if (k > 1L) 0.45 else 0)
+      # Cada público lleva su panel con pista y cifra: con muchos públicos la barra no tendría ancho para comparar.
+      if (!is.null(g)) {
+        g$wp <- (g$z$x1 - (g$z$x0 + g$wr + 0.2) - 0.3 * (k - 1)) / max(1L, k)
+        if (g$wp - 0.7 < 1.0) g <- NULL
+      }
+      g
+    },
     calor = {
       g <- .lam_sint_filas(espec, 0.42, enc = 0.55, h_max = 0.5)
       if (!is.null(g)) {
@@ -121,7 +129,7 @@
 .lam_sint_premisas <- function(lz, espec, ge) {
   azul <- .std_color("azul"); suave <- .std_color("texto_suave"); pista <- .std_color("banda_clara")
   k <- length(espec$publicos); x0 <- ge$z$x0 + ge$wr + 0.2; gap <- 0.3
-  wp <- (ge$z$x1 - x0 - gap * (k - 1)) / k; wb <- wp - 0.7; g <- min(0.3, ge$h * 0.6)
+  wp <- ge$wp; wb <- wp - 0.7; g <- min(0.3, ge$h * 0.6)
   for (j in seq_len(k)) {
     xp <- x0 + (j - 1) * (wp + gap)
     if (k > 1L) .lam_txt(lz, espec$publicos[j], xp - 0.1, ge$y0, wp, 0.4, 12, azul, bold = TRUE, nombre = "sintesis:publico")
@@ -224,9 +232,19 @@
     # Si la pila se sale de la zona, se corre entera hacia adentro.
     yr <- yr + max(0, (yt - 0.2) - min(yr - alto / 2)) - max(0, max(yr + alto / 2) - (yb + 0.15))
     if (min(yr - alto / 2) < yt - 0.25) next
-    yl <- .sintesis_separar(ifelse(is.finite(v1), y_de(v1), ys), rep(0.24, length(ys)))
+    # Cifras de la medición anterior: una por cifra distinta (las preguntas que la comparten la usan juntas), separadas
+    # y dentro de la columna; si no caben, la pendiente no va en piezas nativas.
+    t1 <- vapply(espec$items, function(it) as.character(.lam_sint_celda(espec, med[1], it, "texto")), "")
+    clave <- ifelse(is.finite(v1), t1, NA_character_); unicas <- unique(clave[!is.na(clave)])
+    yl <- rep(NA_real_, length(v1)); primera <- rep(FALSE, length(v1))
+    if (length(unicas)) {
+      yu <- .sintesis_separar(vapply(unicas, function(u) y_de(v1[which(clave == u)[1]]), 0), rep(0.24, length(unicas)))
+      yu <- yu + max(0, (yt - 0.1) - min(yu - 0.12)) - max(0, max(yu + 0.12) - (yb + 0.15))
+      if (min(yu - 0.12) < yt - 0.15) next
+      yl <- yu[match(clave, unicas)]; primera <- !is.na(clave) & !duplicated(clave)
+    }
     return(list(z = z, med = med, xa = xa, xb = xb, xr = xr, wr = wr, v1 = v1, v2 = v2, y_de = y_de, size = s,
-                alto = alto, yr = yr, yl = yl, yt = yt))
+                alto = alto, yr = yr, yl = yl, primera = primera, yt = yt))
   }
   NULL
 }
@@ -246,8 +264,8 @@
     if (is.finite(a) && is.finite(b)) .lam_linea(lz, ge$xa, ge$y_de(a), ge$xb, ge$y_de(b), azul, pt = 2, nombre = "sintesis:linea")
     if (is.finite(a)) {
       .lam_caja(lz, ge$xa - d / 2, ge$y_de(a) - d / 2, d, d, azul, nombre = "sintesis:punto", geom = "ellipse")
-      .lam_txt(lz, .lam_sint_celda(espec, ge$med[1], espec$items[i], "texto"), ge$xa - 0.95, .lam_y_centrada(ge$yl[i], 11), 0.8, 0.26, 11,
-               azul, bold = TRUE, align = "right", nombre = "sintesis:cifra")
+      if (isTRUE(ge$primera[i])) .lam_txt(lz, .lam_sint_celda(espec, ge$med[1], espec$items[i], "texto"), ge$xa - 0.95,
+                                          .lam_y_centrada(ge$yl[i], 11), 0.8, 0.26, 11, azul, bold = TRUE, align = "right", nombre = "sintesis:cifra")
     }
     if (is.finite(b)) {
       .lam_caja(lz, ge$xb - d / 2, ge$y_de(b) - d / 2, d, d, azul, nombre = "sintesis:punto", geom = "ellipse")

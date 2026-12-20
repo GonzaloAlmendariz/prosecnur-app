@@ -53,3 +53,29 @@ test_that("si las filas no caben, la síntesis no se compone en piezas nativas",
   expect_true(.lam_sintesis_cabe(corta))
   expect_false(.lam_sintesis_cabe(list(tipo = "barras")))
 })
+
+test_that("premisas con muchos públicos no va en piezas nativas si la barra de cada panel no tiene ancho", {
+  hacer <- function(k) {
+    pubs <- paste("Público", seq_len(k)); its <- paste0("i", 1:3)
+    list(tipo = "sintesis_premisas", publicos = pubs, items = its, rotulos = paste("Pregunta", 1:3),
+         celdas = data.frame(publico = rep(pubs, each = 3), item = rep(its, k), valor = 60, texto = "60%"))
+  }
+  expect_true(.lam_sintesis_cabe(hacer(2)))
+  expect_false(.lam_sintesis_cabe(hacer(9)))
+})
+
+test_that("la pendiente dibuja una cifra anterior por valor distinto y dentro de la columna", {
+  skip_if_not_installed("officer")
+  its <- paste0("i", 1:15); act <- round(seq(0, 90, length.out = 15))
+  e <- list(tipo = "sintesis_pendiente", publicos = c("2024", "2026"), mediciones = c("2024", "2026"), items = its,
+            rotulos = paste("P", 1:15), indicador = "t2b",
+            celdas = data.frame(publico = rep(c("2024", "2026"), each = 15), item = rep(its, 2),
+                                valor = c(rep(100, 15), act), texto = c(rep("100%", 15), paste0(act, "%"))))
+  ge <- .lam_sint_geom(e)
+  skip_if(is.null(ge))
+  expect_identical(sum(ge$primera), 1L)
+  expect_gte(min(ge$yl[ge$primera]) - 0.12, ge$yt - 0.15)
+  lz <- .lam_lienzo(); .lam_sint_pendiente(lz, e, ge)
+  cif <- vapply(lz$formas, function(f) grepl('name="sintesis:cifra"', f) && grepl(">100%<", f, fixed = TRUE), TRUE)
+  expect_identical(sum(cif), 1L)
+})
