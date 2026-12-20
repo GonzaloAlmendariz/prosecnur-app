@@ -114,9 +114,10 @@ export function InspectorLamina({
         <CabeceraPanel
           className="pulso-f6-inspector-cabecera"
           tituloId="pulso-f6-inspector-titulo"
-          titulo={tituloLamina}
+          antetitulo={`Lámina ${lamina.posicion}`}
+          titulo={lamina.titulo}
           data-titulo-mayusculas={tituloEnMayusculas(lamina.titulo) ? "" : undefined}
-          subtitulo={conGraficos ? (lamina.antetituloHeredado ? `Capítulo: ${lamina.antetituloHeredado}` : "Sin capítulo") : rolDeEstructura(slide.tipo)}
+          subtitulo={subtituloLamina(conGraficos, lamina.titulo, lamina.antetituloHeredado, slide.tipo)}
           icono={<IconoTipo clase="lamina" tipo={slide.tipo} size={16} />}
           acciones={(
             <PulsoButton variant="secondary" size="sm" className="pulso-f6-inspector-cambiar" onClick={onCambiarLamina}
@@ -159,6 +160,14 @@ export function InspectorLamina({
 }
 
 /** "izquierda" → "la izquierda"; "arriba" → "arriba"; los demás lugares con su artículo. */
+/** Bajo el título de la lámina: su capítulo cuando lleva gráficos (sin repetirlo si se llama igual que la lámina) o, en
+ *  las láminas de estructura, qué papel cumplen. */
+export function subtituloLamina(conGraficos: boolean, titulo: string, capitulo: string | null | undefined, tipo: string): string | undefined {
+  if (!conGraficos) return rolDeEstructura(tipo);
+  if (!capitulo) return "Sin capítulo";
+  return capitulo.trim().toLowerCase() === titulo.trim().toLowerCase() ? undefined : `Capítulo: ${capitulo}`;
+}
+
 export function lugarConArticulo(lugar: string): string {
   const l = lugar.toLocaleLowerCase("es");
   if (/^(arriba|abajo)\b/.test(l)) return l;

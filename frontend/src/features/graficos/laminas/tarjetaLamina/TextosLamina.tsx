@@ -26,7 +26,7 @@ const ordenTexto = (n: string) => { const i = ORDEN_TEXTOS.indexOf(n); return i 
 const TEXTOS_CAMPO: Record<string, { label: string; descripcion: string }> = {
   titulo: { label: "Título", descripcion: "Va arriba de la lámina." },
   subtitulo: { label: "Subtítulo", descripcion: "Línea bajo el título." },
-  base: { label: "Base", descripcion: "Vacía, sale la base automática." },
+  base: { label: "Texto de la base", descripcion: "Vacía, sale la base automática." },
   pie: { label: "Nota al pie", descripcion: "Fuente u otra aclaración al pie de la lámina." },
   // H6 (2026-11-05): el registro lo llama "Etiqueta corta", como el nombre corto de una pregunta. Es el texto pequeño
   // sobre el bloque de la lámina (hallazgos, resumen). G6 (19-12): un solo antetítulo por lámina; éste es el rótulo del

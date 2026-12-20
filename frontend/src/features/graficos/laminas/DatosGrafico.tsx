@@ -332,15 +332,20 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
     <div className="pulso-f6-datos pulso-f6-panel-grafico" ref={tarjetaRef} data-qa-geometry-group="graficos/f6-datos" data-qa-geometry-contract="intrinsic">
       <GrupoFijo seccion="datos">
         {esMulti && (
-          <div className="pulso-f6-dato">
-            <span className="pulso-f6-dato-rotulo">Bloques</span>
-            <PulsoButton variant="secondary" size="sm" className="pulso-f6-dato-accion" onClick={() => abrirEditorAmplio({ tipo: "bloques", slideId, slot })}>
+          <div className="pulso-f6-dato pulso-f6-dato-con-accion">
+            <span className="pulso-f6-dato-rotulo">
+              Bloques
+              {nVars ? (
+                <span className="pulso-f6-dato-estado">
+                  {varsPorTema
+                    ? `${nVars} ${nVars === 1 ? "tema" : "temas"} en ${nPublicos} ${nPublicos === 1 ? "público" : "públicos"}`
+                    : `${nVars} ${nVars === 1 ? "pregunta" : "preguntas"}`}
+                </span>
+              ) : null}
+            </span>
+            <PulsoButton variant="secondary" size="sm" onClick={() => abrirEditorAmplio({ tipo: "bloques", slideId, slot })}>
               <Rows3 size={14} aria-hidden="true" />
-              {nVars
-                ? varsPorTema
-                  ? `${nVars} ${nVars === 1 ? "tema" : "temas"} en ${nPublicos} ${nPublicos === 1 ? "público" : "públicos"}, editar`
-                  : `${nVars} ${nVars === 1 ? "pregunta" : "preguntas"}, editar`
-                : "Elegir preguntas"}
+              {nVars ? "Editar preguntas" : "Elegir preguntas"}
             </PulsoButton>
           </div>
         )}

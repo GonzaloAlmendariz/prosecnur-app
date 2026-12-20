@@ -79,9 +79,11 @@
   display: grid;
   gap: var(--pulso-space-1);
   min-width: 0;
-  padding-top: var(--pulso-space-2);
+  margin-top: var(--pulso-space-2);
+  padding-top: var(--pulso-space-3);
   border-top: 1px solid var(--pulso-border);
 }
+.pulso-f6-graficos-lamina > .pulso-f6-dato-rotulo { margin-bottom: var(--pulso-space-1); }
 .pulso-f6-graficos-lista {
   display: grid;
   gap: 0;
