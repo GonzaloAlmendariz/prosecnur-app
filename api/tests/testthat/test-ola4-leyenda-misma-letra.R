@@ -3,22 +3,24 @@
 # sintético donde la banda alcanzaba; este usa el caso de la captura (cuatro grupos con Top Two Box y exclusión,
 # `.ola4_clima()`), donde la banda no alcanzaba y la letra cedía.
 
+# 2026-12-20 (todos los gráficos en piezas nativas): la lámina G ya no va por la plantilla con imágenes. Por defecto sale
+# partida, cada gráfico en su lámina nativa con la letra del estándar; con "Una sola lámina" los dos van achicados en
+# piezas nativas con una sola escala (lamina_miniatura_nativa.R), así que cada rol sigue con el mismo cuerpo en los dos.
 test_that("A2: en la lámina de dos gráficos en vertical, cada rol lleva el mismo cuerpo en los dos paneles", {
-  skip_if_not_installed("officer"); skip_if_not_installed("ggplot2")
-  r <- .ola4_lamina_g()
-  cj <- .ola2_cajas(r$pptx, 1L)
+  skip_if_not_installed("officer")
   claves <- c("Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo", "SIN INF")
-  ley <- cj[cj$texto %in% claves, , drop = FALSE]
-  medio <- 1.33 + (6.88 - 1.33) / 2
-  arriba <- ley[ley$y0 < medio, , drop = FALSE]; abajo <- ley[ley$y0 >= medio, , drop = FALSE]
-  expect_identical(nrow(arriba), 5L); expect_identical(nrow(abajo), 5L)
-  # La leyenda: el mismo cuerpo en los dos paneles y nunca bajo el del estándar.
+  r <- .ola4_lamina_g()
+  expect_identical(length(officer::read_pptx(r$pptx)), 1L)
+  cj <- .ola2_cajas(r$pptx, 1L)
+  ley <- cj[cj$texto == "Totalmente en desacuerdo", , drop = FALSE]          # sólo va en las leyendas
+  expect_identical(nrow(ley), 2L)
   expect_lt(diff(range(ley$pt)), 0.1)
-  expect_true(all(ley$pt >= .std_pt("leyenda") - 0.05))
-  # La «Base:» de cada panel también al mismo cuerpo, y con aire bajo su leyenda (≥ 0.03 in).
-  base <- cj[grepl("^Base:", cj$texto), , drop = FALSE]
-  expect_identical(nrow(base), 2L)
-  expect_lt(diff(range(base$pt)), 0.1)
-  b_abajo <- base[which.max(base$y0), ]
-  expect_gte(b_abajo$y0 - max(abajo$y1), 0.03)
+  # Partida: cada lámina con la leyenda al cuerpo del estándar.
+  p <- .ola4_lamina_g(meta = list())
+  expect_identical(length(officer::read_pptx(p$pptx)), 2L)
+  for (k in 1:2) {
+    l <- .ola2_cajas(p$pptx, k); l <- l[l$texto == "Totalmente en desacuerdo", , drop = FALSE]
+    expect_identical(nrow(l), 1L)
+    expect_gte(l$pt, .std_pt("leyenda") - 0.05)
+  }
 })

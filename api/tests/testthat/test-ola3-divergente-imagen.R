@@ -4,19 +4,30 @@
 #       con geometría inválida (la leyenda centrada en el panel dejaba su última clave fuera del lienzo).
 #   O5: la cifra de fuera deja al menos 0.03 in de aire con la barra de la fila de arriba.
 # Fixture sintético (helper-ola2-laminas.R, `.ola2_e1b`).
+#
+# 2026-12-20 (todos los gráficos en piezas nativas): la divergente ya no va como imagen. Por defecto la lámina sale partida
+# en dos láminas nativas (lamina_partir_composicion.R); con "Una sola lámina" (`meta$una_lamina`) la divergente va achicada
+# en piezas nativas (lamina_miniatura_nativa.R). Las pruebas de lámina miden ahora eso; las de unidad del graficador
+# (grosor con aire, leyenda en filas, canal de rótulos, cifras de fuera) siguen para la ruta anterior.
 
-.o3_lamina <- function() {
+.o3_lamina <- function(meta = list(una_lamina = TRUE)) {
   fx <- .ola2_e1b()
   .ola2_pptx(fx, list(p_slide_2_graficos_vertical(
     titulo = "Divergente y apilada",
     superior = p_barras_divergentes(vars = c("doc$q1", "doc$q2"), n_negativas = 2, incluir_neutro = FALSE),
-    inferior = p_barras_apiladas(var = "doc$q1"))))
+    inferior = p_barras_apiladas(var = "doc$q1"), meta = meta)))
 }
 
-test_that("la divergente imagen: paleta de la escala, sin fondo blanco, leyenda entera y geometría válida", {
+test_that("la divergente con una apilada en vertical sale en piezas nativas: partida o achicada, con la paleta de la escala", {
   skip_if_not_installed("officer")
+  partida <- .o3_lamina(meta = list())
+  expect_identical(length(officer::read_pptx(partida)), 2L)
+  expect_identical(nrow(.lam_contar_no_nativas(partida)), 0L)
   pth <- .o3_lamina()
+  expect_identical(length(officer::read_pptx(pth)), 1L)
+  expect_identical(nrow(.lam_contar_no_nativas(pth)), 0L)
   s <- .leer_parte_zip(pth, "ppt/slides/slide1.xml")
+  expect_true(grepl('name="prosecnur:grafico:miniatura"', s, fixed = TRUE))
   expect_false(grepl("2147483647", s, fixed = TRUE))                     # ninguna forma fuera del lienzo
   expect_false(grepl('cx="-', s, fixed = TRUE))
   lk <- toupper(sub("^#", "", unname(.std_paleta("likert"))))
@@ -24,31 +35,31 @@ test_that("la divergente imagen: paleta de la escala, sin fondo blanco, leyenda 
   expect_false(grepl('val="FFFFFF"', s, fixed = TRUE))                   # sin rectángulo blanco de fondo
   cj <- .ola2_cajas(pth, 1)
   ley <- cj[cj$texto == "SIN INF", , drop = FALSE]
-  expect_equal(nrow(ley), 2L)                                            # la clave de las dos leyendas
+  expect_gte(nrow(ley), 2L)                                              # la clave de las dos leyendas
   expect_true(all(ley$x1 <= .std_geom("ancho") + 1e-6))
-  # Rótulos de fila y leyenda de la divergente al cuerpo del estándar.
-  fila <- cj[cj$texto == "Pregunta dos", , drop = FALSE]
-  expect_equal(fila$pt[1], .std_pt("rotulo_categoria"))
 })
 
-test_that("la cifra de «SIN INF» que no cabe en su columna va encima, legible, y la de fuera deja aire con la barra de arriba", {
+test_that("la divergente achicada no monta sus cifras y conserva una sola escala para todos sus textos", {
   skip_if_not_installed("officer")
   pth <- .o3_lamina()
-  f <- .ola2_formas(pth, 1)
-  cifras <- f[.ola2_es_cifra(f$texto), , drop = FALSE]
-  barras <- f[!nzchar(f$texto) & !f$cust & (f$x1 - f$x0) > 0.01 & (f$y1 - f$y0) > 0.12 & (f$y1 - f$y0) < 0.6, , drop = FALSE]
-  # Sólo la divergente (arriba): sus cifras y sus barras están por encima de la apilada.
-  y_corte <- min(f$y0[f$texto == "Pregunta uno" & f$pt == .std_pt("rotulo_categoria")], Inf) + 1.2
-  cifras <- cifras[cifras$y1 < y_corte, , drop = FALSE]; barras <- barras[barras$y1 < y_corte, , drop = FALSE]
-  expect_gte(nrow(cifras), 8L)
-  expect_true(all(cifras$pt >= 14 - 1e-6))                                # ninguna se achica
-  # O5: toda cifra que queda bajo una barra con la que comparte columna tiene 0.03 in de aire.
-  for (i in seq_len(nrow(cifras))) {
-    a <- cifras[i, ]
-    encima <- barras[barras$x0 < a$x1 & barras$x1 > a$x0 & barras$y1 <= a$y0 + 0.2 & barras$y0 < a$y0, , drop = FALSE]
-    if (!nrow(encima)) next
-    expect_gte(a$y0 - max(encima$y1), 0.03 - 1e-3)
+  cj <- .ola2_cajas(pth, 1)
+  apilada_y <- min(cj$y0[cj$texto == "Pregunta uno" & cj$pt >= .std_pt("pregunta") - 0.05])   # el enunciado del panel de abajo
+  div <- cj[cj$y1 < apilada_y - 0.1, , drop = FALSE]
+  cif <- div[.ola2_es_cifra(div$texto), , drop = FALSE]
+  expect_gte(nrow(cif), 8L)
+  # Tinta de cada cifra (centro de su caja y ancho del texto): ninguna pisa a otra.
+  centro <- (cif$x0 + cif$x1) / 2; media <- .lam_ancho_tinta(cif$texto, cif$pt, bold = TRUE) / 2
+  for (i in seq_len(nrow(cif) - 1L)) for (j in (i + 1L):nrow(cif)) {
+    if (min(cif$y1[i], cif$y1[j]) - max(cif$y0[i], cif$y0[j]) <= 0.01) next
+    expect_gte(abs(centro[i] - centro[j]) - media[i] - media[j], 0, label = paste(cif$texto[i], cif$texto[j]))
   }
+  # Una sola escala: cada texto de la divergente mide lo mismo que en su lámina propia (la partida) por un mismo factor,
+  # que no baja del 80 %.
+  ref <- .ola2_cajas(.o3_lamina(meta = list()), 1)
+  textos <- c("Pregunta uno", "Pregunta dos", "Totalmente en desacuerdo", "De acuerdo", "SIN INF")
+  f <- vapply(textos, function(t) min(div$pt[div$texto == t]) / min(ref$pt[ref$texto == t]), 0)
+  expect_gte(min(f), 0.8)
+  expect_lte(diff(range(f)), 0.03)
 })
 
 test_that("sin alto el grosor no cambia; con un lienzo bajo y cifras de fuera bajo otra fila, baja lo justo", {
@@ -71,46 +82,10 @@ test_that("la leyenda se parte en filas sólo si no cabe en el ancho", {
 })
 
 # G-a..G-d (captura de Gonzalo, lámina «G. 2 vertical divergente con saldo», 2026-11-08: «un gráfico con fondo blanco y otros
-# sin fondo […]; tamaños de texto inconsistentes, y un espacio exagerado para etiquetas cuando sus labels son cortos»).
+# sin fondo […]; tamaños de texto inconsistentes, y un espacio exagerado para etiquetas cuando sus labels son cortos»). G-a y
+# G-b medían la imagen de la divergente; en piezas nativas los dos gráficos usan las piezas del estándar.
 
-.o3_roles <- function(pth) {
-  cj <- .ola2_cajas(pth, 1)
-  corte <- min(cj$y0[cj$texto == "Base: 200"]) + 0.2                     # la divergente arriba, la apilada abajo
-  cj$panel <- ifelse(cj$y0 < corte, "divergente", "apilada")
-  cj$rol <- ifelse(.ola2_es_cifra(cj$texto) & !grepl("^0%$|^50%$", cj$texto) & cj$pt >= 13, "cifra",
-            ifelse(startsWith(cj$texto, "Base:"), "base",
-            ifelse(cj$texto %in% c("Pregunta uno", "Pregunta dos"), "rotulo",
-            ifelse(cj$texto %in% c("Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo", "SIN INF"), "leyenda", NA))))
-  cj[!is.na(cj$rol), , drop = FALSE]
-}
-
-test_that("G-b: cada rol (rótulo, cifra, leyenda, base) tiene el mismo cuerpo en los dos gráficos de la lámina", {
-  skip_if_not_installed("officer")
-  r <- .o3_roles(.o3_lamina())
-  for (rol in c("rotulo", "cifra", "leyenda", "base")) {
-    pts <- tapply(round(r$pt[r$rol == rol]), r$panel[r$rol == rol], function(x) paste(sort(unique(x)), collapse = ","))
-    expect_identical(unname(pts["divergente"]), unname(pts["apilada"]), info = rol)
-  }
-  expect_equal(unique(round(r$pt[r$rol == "cifra"])), .std_pt("cifra"))
-  s <- .leer_parte_zip(.o3_lamina(), "ppt/slides/slide1.xml")
-  cif <- regmatches(s, gregexpr('(?s)<a:rPr sz="14\\d\\d"[^>]*>', s, perl = TRUE))[[1]]
-  expect_true(all(grepl('b="1"', cif)))                                    # las cifras en negrita, en los dos gráficos
-})
-
-test_that("G-c: el canal de rótulos mide el rótulo más largo más su aire, en los dos gráficos", {
-  skip_if_not_installed("officer")
-  pth <- .o3_lamina()
-  f <- .ola2_formas(pth, 1)
-  r <- .o3_roles(pth)
-  barras <- f[!nzchar(f$texto) & !f$cust & (f$x1 - f$x0) > 0.05 & (f$y1 - f$y0) > 0.12 & (f$y1 - f$y0) < 0.6, , drop = FALSE]
-  for (pan in c("divergente", "apilada")) {
-    rot <- r[r$rol == "rotulo" & r$panel == pan, , drop = FALSE]
-    b <- barras[barras$y0 > min(rot$y0) - 0.4 & barras$y1 < max(rot$y1) + 0.4, , drop = FALSE]
-    tinta <- max(.lam_ancho_tinta(rot$texto, .std_pt("rotulo_categoria"), TRUE))
-    hueco <- min(b$x0) - max(rot$x1)
-    # En la divergente el hueco incluye el desacuerdo hasta el cero y sus cifras de fuera: a lo más una pulgada.
-    expect_lte(hueco, if (pan == "apilada") .APILADAS_CANAL_AIRE_IN + .APILADAS_CANAL_CALLE_IN + 0.05 else 1, label = pan)
-  }
+test_that("G-c: el canal de rótulos de la apilada mide el rótulo más largo más su aire", {
   expect_equal(.apiladas_canal_dinamico(0.37, 0.47, c("Asociado", "Jefe de Práctica"), 12, 10)$w_etq,
                max(.APILADAS_CANAL_MIN_IN, .lam_ancho_tinta("Jefe de Práctica", 12, TRUE) + .APILADAS_CANAL_AIRE_IN) / 10, tolerance = 1e-9)
   expect_identical(.apiladas_canal_dinamico(0.1, 0.6, c("Un rótulo bastante largo que no cabe en una pulgada"), 12, 10)$w_etq, 0.1)   # lo declarado es el tope

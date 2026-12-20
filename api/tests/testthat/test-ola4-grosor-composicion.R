@@ -2,15 +2,14 @@
 # divergente de imagen pinta con la escala del estándar y `verificar_mazo()` mide sus barras, que salían más gruesas que las
 # de la apilada vecina (1.06 cm contra 0.61). La divergente se redibuja con el grosor de la apilada de su lámina.
 
-test_that("A4: en la lámina de dos gráficos en vertical, la divergente mide la barra de la apilada", {
-  skip_if_not_installed("officer"); skip_if_not_installed("ggplot2")
-  r <- .ola4_lamina_g()
+# 2026-12-20: la lámina G sale partida en láminas nativas; cada lámina mide sus barras con su estándar y ninguna tiene
+# grosores desiguales. Con "Una sola lámina" los gráficos van achicados a propósito y el verificador puede marcarlo.
+test_that("A4: la lámina de dos gráficos en vertical partida no deja grosores desiguales", {
+  skip_if_not_installed("officer")
+  r <- .ola4_lamina_g(meta = list())
   v <- verificar_mazo(r$pptx)
   expect_false("B3 grosores desiguales" %in% v$hallazgos$regla)
-  formas <- .verif_formas(.verif_laminas_xml(r$pptx)[[1]])
-  g <- vapply(.verif_graficos(.verif_segmentos(formas, .VERIF_RAMPA)), function(x) x$grosor, 0)
-  expect_length(g, 2L)
-  expect_lt(diff(range(g)) * 2.54, 0.05)
+  expect_identical(nrow(.lam_contar_no_nativas(r$pptx)), 0L)
 })
 
 test_that("A4: la opción de grosor objetivo no sale de la composición", {

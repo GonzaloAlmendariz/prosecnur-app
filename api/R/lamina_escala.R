@@ -487,6 +487,8 @@
     yf <- y + (a - length(p$filas) * fila) / 2
     for (fl in p$filas) {
       yb <- yf + (fila - g) / 2 + 0.06
+      # Una sola fila cuyo nombre es la misma premisa (un Sí/No sin públicos) no repite el texto al lado de la barra.
+      if (length(p$filas) == 1L && .lam_mismo_texto(fl$actor, p$texto)) fl$actor <- ""
       if (nzchar(fl$actor)) {
         # Un rótulo que no cabe en una línea sube lo que mide su segunda línea: si no, se montaba sobre «N respuestas».
         cabe <- .lam_ancho_tinta(fl$actor, .std_pt("actor"), TRUE) <= w_act - 0.2

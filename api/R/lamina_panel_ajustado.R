@@ -14,16 +14,26 @@
 .LAM_AJUSTADO_PISO_PT <- 7.5
 .LAM_AJUSTADO_FILA_MIN <- 0.16
 
+#' Geometría de un panel con la regla del recetario (`.lam_panel_geo_regla`, lamina_mixtas.R)
+#'
+#' Es la que leen las compuertas. Dentro de la segunda pasada de `.lam_perfil_plan` (opción `prosecnur.lam_panel_ajustar`)
+#' también cuenta las barras ajustadas, para que el reparto de alto entre filas las considere.
+#' @keywords internal
+.lam_panel_geo <- function(espec, x, y, w, h, pregunta = NULL, publico = NULL, leyenda = TRUE, receta = NULL, estilo = NULL) {
+  f <- if (isTRUE(getOption("prosecnur.lam_panel_ajustar"))) .lam_panel_geo_dibujo else .lam_panel_geo_regla
+  f(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)
+}
+
 #' Geometría con la que se dibuja un panel: la de siempre o, si la categórica no cabe, sus barras ajustadas
 #'
 #' Sólo la usa el dibujo (`.lam_panel_mixto`). Las compuertas (`.lam_mixta_cabe`, el reparto de alto de
 #' `.lam_perfil_plan`) siguen leyendo `.lam_panel_geo`, así que el reparto entre filas, el piso de la barra y el grosor
 #' común se prueban primero; el ajuste entra sólo en el panel que después de todo eso iría al respaldo
 #' (`.lam_perfil_ultimo_recurso`).
-#' @inheritParams .lam_panel_geo
+#' @inheritParams .lam_panel_geo_regla
 #' @keywords internal
 .lam_panel_geo_dibujo <- function(espec, x, y, w, h, pregunta = NULL, publico = NULL, leyenda = TRUE, receta = NULL, estilo = NULL) {
-  geo <- .lam_panel_geo(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)
+  geo <- .lam_panel_geo_regla(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)
   if (isTRUE(geo$cabe) || !is.list(espec) || !identical(espec$tipo, "categorica")) return(geo)
   .lam_panel_barras_ajustadas(espec, x, y, w, h, pregunta, publico, receta = receta, estilo = estilo) %||% geo
 }

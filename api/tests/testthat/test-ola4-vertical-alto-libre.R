@@ -20,13 +20,6 @@ test_that("A7: sin base en el pie, los dos huecos llegan hasta donde empezaría 
   expect_identical(.composicion_vertical_alto_libre(doc, ct, sin_base, "graficos_3_fila"), ct)
 })
 
-test_that("A7: por la ruta real, la lámina G termina cerca del pie sin pisar el folio", {
-  skip_if_not_installed("officer"); skip_if_not_installed("ggplot2")
-  r <- .ola4_lamina_g()
-  cj <- .ola2_cajas(r$pptx, 1L)
-  base <- cj[grepl("^Base:", cj$texto), , drop = FALSE]
-  abajo <- base[which.max(base$y1), ]
-  expect_gt(abajo$y1, 6.85)                                                              # antes 6.67
-  folio <- cj[grepl("^[0-9]+$", cj$texto) & cj$y0 > 6.9, , drop = FALSE]
-  if (nrow(folio)) expect_true(abajo$x1 < min(folio$x0) || abajo$y1 <= min(folio$y0) - 0.02)
-})
+# La prueba "por la ruta real" medía la lámina G en la plantilla con imágenes; desde 2026-12-20 esa lámina va en piezas
+# nativas (partida o achicada, test-lamina-partir-composicion.R y test-ola4-leyenda-misma-letra.R). La regla de los
+# huecos de arriba sigue para las láminas que aún van por la plantilla.

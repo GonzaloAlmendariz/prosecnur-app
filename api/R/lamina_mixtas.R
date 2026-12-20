@@ -150,7 +150,7 @@
 #' @param estilo El de la lámina (`.lam_perfil_plan`, lamina_perfil_panel.R): pregunta a 16 pt y barras con un tamaño de
 #'   rótulo común y el piso de panel. `NULL`, la regla anterior.
 #' @keywords internal
-.lam_panel_geo <- function(espec, x, y, w, h, pregunta = NULL, publico = NULL, leyenda = TRUE, receta = NULL, estilo = NULL) {
+.lam_panel_geo_regla <- function(espec, x, y, w, h, pregunta = NULL, publico = NULL, leyenda = TRUE, receta = NULL, estilo = NULL) {   # `.lam_panel_geo`: lamina_panel_ajustado.R
   if (!is.null(receta) && !isTRUE(receta$conserva_estilo)) estilo <- NULL   # la corona y la tira dibujan su receta del recetario (p160, m2c), no el estilo
   alto <- h >= 3.5; fin <- y + h
   # Las mismas líneas que dibuja `.lam_panel_titulo` (lamina_paneles.R): corte por palabras sobre la tinta.
@@ -340,7 +340,7 @@
                            pieza = if (!is.null(geo$cifras)) .std_valor("ppt", "geometria", "cifra_pieza"), calle = geo$cifras$calle)
     iconos <- c(iconos, b$iconos); fines[fila] <- p1$y + b$alto
   }
-  graficos <- list()
+  graficos <- list(); rangos <- vector("list", length(P))
   nativos <- setdiff(seq_along(P), c(cifras, which(lengths((respaldo %||% list())[seq_along(P)]) > 0L)))
   especs <- .lam_ranking_parejas(especs, P, nativos, function(k) {
     p <- P[[k]]
@@ -352,20 +352,29 @@
     p <- P[[k]]
     if (!is.null((respaldo %||% list())[k][[1]])) {
       # P4: el panel que no cabe en piezas nativas lleva su enunciado y, debajo, su gráfico (editable, como en el marco).
-      graficos[[length(graficos) + 1L]] <- .lam_mixta_respaldo_caja(lz, p, preguntas[[k]] %||% NULL, (publicos %||% list())[k][[1]] %||% NULL, respaldo[[k]],
-                                                                    estilo = estilo)
+      graficos[[length(graficos) + 1L]] <- c(.lam_mixta_respaldo_caja(lz, p, preguntas[[k]] %||% NULL, (publicos %||% list())[k][[1]] %||% NULL, respaldo[[k]],
+                                                                      estilo = estilo), k = k)
       next
     }
+    n0 <- length(lz$formas)
     fines[k] <- .lam_panel_mixto(lz, especs[[k]], p$x, p$y, p$w, p$h, preguntas[[k]] %||% NULL,
                                  (publicos %||% list())[k][[1]] %||% NULL, leyenda = !compartida[k], receta = p$receta, estilo = estilo)
+    rangos[[k]] <- .lam_piezas_desde(lz, n0)
   }
+  fines <- .lam_mixta_centrar(lz, P, rangos, fines)   # el más corto de la fila, centrado (lamina_mixtas_centrado.R)
+  n0 <- length(lz$formas)
   if (any(compartida)) .lam_mixta_leyenda_compartida(lz, especs, P, compartida, respaldo, fines)   # G7 (ola 2)
+  ley <- .lam_piezas_desde(lz, n0)
+  ley <- c(ley, unlist(lapply(rangos, function(r) r[vapply(r, function(i) grepl('name="leyenda', lz$formas[[i]]), TRUE)])))
+  geo$filetes <- .lam_filetes_sin_leyenda(geo$filetes, lz, ley, fin_contenido = max(fines))
   for (f in geo$filetes) {
     if (identical(f$tipo, "v")) .lam_separador_v(lz, f$x, f$y0, f$y1) else .lam_separador_h(lz, f$x0, f$x1, f$y)
   }
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:mixta")
-  for (g in graficos) doc <- officer::ph_with(doc, rvg::dml(ggobj = g$p, bg = "transparent", fonts = list(sans = .std_pt("fuente"))),
-                                              location = officer::ph_location(left = g$x, top = g$y, width = g$w, height = g$h, newlabel = "mixta:respaldo"))
+  mini <- .lam_miniaturas_de_paneles(doc, graficos)   # achicados en piezas nativas, con una escala (lamina_miniatura_nativa.R)
+  doc <- mini$doc
+  for (g in graficos[!mini$hechos]) doc <- officer::ph_with(doc, rvg::dml(ggobj = g$p, bg = "transparent", fonts = list(sans = .std_pt("fuente"))),
+                                                           location = officer::ph_location(left = g$x, top = g$y, width = g$w, height = g$h, newlabel = "mixta:respaldo"))
   doc <- .lam_cifras_iconos(doc, iconos)
   doc <- .lam_pie(doc, .lam_rr_pie_menos_filas(base), folio)   # una ranura de resumen con filas de menos lo dice (lamina_resumen_ranura.R)
   list(doc = por_lamina(doc), partes = 1L)
@@ -420,13 +429,17 @@
 #' @keywords internal
 .lam_compositor_aplica_mixta <- function(ps, slide = NULL, tipo, els = NULL, titulo_de_var = NULL) {
   if (identical((slide$meta %||% list())$motor_nativo, FALSE)) return(FALSE)
+  op <- .lam_partir_opcion(slide); on.exit(options(op), add = TRUE)   # "Una sola lámina" (lamina_partir_composicion.R)
   geo <- .lam_mixta_geo(tipo)
   if (is.null(geo) || length(ps) != length(geo$paneles)) return(FALSE)
   especs <- lapply(ps, .lam_espec_de)
   if (sum(vapply(especs, .lam_es_cifra, TRUE)) > 5L) return(FALSE)
   # P4 (checklist-poblacion-y-filtro): un panel que no cabe en piezas nativas va con su gráfico dentro del panel
   # (`.lam_mixta_respaldo`), así que la lámina se compone igual. Sólo si NINGÚN panel cabe se queda en la ruta anterior.
-  any(.lam_mixta_caben(especs, geo, els, titulo_de_var))
+  # Aunque ninguno quepa, si todos tienen su lámina nativa la composición sale partida o con los paneles achicados en
+  # piezas nativas (lamina_partir_composicion.R, lamina_miniatura_nativa.R), nunca por la ruta anterior.
+  any(.lam_mixta_caben(especs, geo, els, titulo_de_var)) ||
+    all(vapply(ps, function(p) isTRUE(tryCatch(.lam_compositor_aplica(p, slide), error = function(e) FALSE)), TRUE))
 }
 
 #' Qué paneles caben en piezas nativas (el resto va con su gráfico de respaldo)
@@ -449,6 +462,7 @@
 #' @keywords internal
 .lam_composicion_mixta <- function(doc, tipo, rendered, els, slide, titulo_de_var = NULL, base = NULL, solo_base_declarada = FALSE,
                                    redibujar = NULL) {
+  op_una <- .lam_partir_opcion(slide); on.exit(options(op_una), add = TRUE)   # "Una sola lámina" (lamina_partir_composicion.R)
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
   slots <- slide$slots %||% list()
   base <- if (isTRUE(solo_base_declarada)) texto(base) else
@@ -504,9 +518,15 @@
   base <- .lam_rr_pie(base, especs)   # ADR 0139: base por grupo, sentido y regla de los gráficos de resumen (lamina_resumen_ranura.R)
   # O1 (ola 3): el respaldo se dibuja con su cajón real y su nota de diferencias va al pie (lamina_mixtas_respaldo_alto.R).
   r <- .lam_mixta_respaldos(especs, tipo, rendered, els, titulo_de_var, enc, titulo, redibujar, base_lamina = base)
+  if (.lam_partir_hay_respaldo(r$respaldo)) {   # el panel que no cabe no va achicado: la lámina se parte (lamina_partir_composicion.R)
+    partida <- .lam_partir_composicion(doc, tipo, rendered, els, slide, titulo_de_var, base = base0)
+    if (!is.null(partida)) return(partida)
+  }
   # La cobertura por categorías redibujada con su cajón elige con él cuántas bases enteras caben: el pie dice las suyas.
   base <- .lam_cobcat_pie_respaldos(base0, base, especs, r$respaldo)
-  viejo <- options(prosecnur.lam_reserva_pie = r$reserva); on.exit(options(viejo), add = TRUE)
+  viejo <- options(prosecnur.lam_reserva_pie = r$reserva,
+                   prosecnur.lam_miniatura_ctx = list(rendered = rendered, els = els, slide = slide, titulo_de_var = titulo_de_var))
+  on.exit(options(viejo), add = TRUE)
   .lam_laminas_mixta(doc, especs, tipo, enc$preguntas, enc$publicos, respaldo = r$respaldo, titulo = titulo,
                      ante = texto((slide$meta %||% list())$antetitulo), base = base, folio = length(doc) + 1L,
                      por_lamina = if (is.null(r$nota)) function(d) d else function(d) .lam_nota_sig_dibujar(d, r$nota))$doc

@@ -26,9 +26,14 @@ test_that("Q1: la agrupada con cruce de rótulos largos en una composición no d
                        superior_derecha = p_barras_agrupadas(var = "doc$cat6", cruces = "doc$ded"),
                        inferior_izquierda = p_barras_agrupadas(var = "doc$ded"), inferior_derecha = p_barras_agrupadas(var = "doc$p18")))
   pth <- .ola2_pptx(fx, sl)
-  expect_identical(unlist(lapply(1:2, function(k) .ola2_q1_geometria_mala(pth, k))), NULL)
-  cajas <- .ola2_cajas(pth, 1L)
-  expect_true(all(c("Tiempo completo (TC)", "Tiempo parcial por asignaturas (TPA)") %in% cajas$texto))
+  n <- length(officer::read_pptx(pth))
+  expect_identical(unlist(lapply(seq_len(n), function(k) .ola2_q1_geometria_mala(pth, k))), NULL)
+  # La agrupada con cruce no cabe en medio espacio: la lámina sale partida (lamina_partir_composicion.R) y la primera
+  # lámina lleva el cruce con su leyenda en el antetítulo.
+  texto <- toupper(paste(.ola2_cajas(pth, 1L)$texto, collapse = " "))
+  expect_true(all(c("TIEMPO COMPLETO (TC)", "TIEMPO PARCIAL POR ASIGNATURAS (TPA)") %in%
+                    vapply(c("TIEMPO COMPLETO (TC)", "TIEMPO PARCIAL POR ASIGNATURAS (TPA)"),
+                           function(t) if (grepl(t, texto, fixed = TRUE)) t else "", "")))
 })
 
 test_that("Q1: una leyenda más ancha que su lienzo se parte en filas y reserva el alto que agrega", {

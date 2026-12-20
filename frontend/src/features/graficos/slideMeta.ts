@@ -42,6 +42,8 @@ export type SlideMeta = {
   disposicion?: string;
   /** `false` pide la ruta anterior para esta lámina. */
   motor_nativo?: boolean;
+  /** Lámina de varios gráficos que no cabe: `true` la deja en una sola, achicada, en vez de partirla (UnaLaminaSalida). */
+  una_lamina?: boolean;
   /**
    * Láminas de dos gráficos: el de `de` habilita al otro con esas respuestas (DependenciaLamina, graficos_dependencia.R).
    * En la de tres gráficos en fila, `habilita` va por ranura dependiente (dependenciaTres.ts).

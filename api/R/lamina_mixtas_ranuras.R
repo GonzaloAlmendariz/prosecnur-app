@@ -78,8 +78,9 @@
 
 #' ¿La lámina de dos gráficos en vertical se queda fuera de los paneles de las ranuras?
 #'
-#' Sí con dos escalas (su lámina apilada, `.lam_composicion_nativa`) y cuando algún panel no cabe en piezas nativas:
-#' entonces sigue su ruta anterior en vez de llevar un respaldo apretado en media lámina.
+#' Sí con dos escalas (su lámina apilada, `.lam_composicion_nativa`) y cuando algún panel no cabe en piezas nativas y
+#' su gráfico no tiene lámina nativa: no se puede partir (`.lam_partir_composicion`) ni achicar en piezas nativas
+#' (`.lam_miniatura_nativa`), así que sigue su ruta anterior en vez de llevar un respaldo apretado en media lámina.
 #' @keywords internal
 .lam_vertical_fuera_de_paneles <- function(rendered, slide, els, titulo_de_var = NULL) {
   if (.lam_compositor_aplica_paneles(rendered, slide, tipo = "p_slide_2_graficos_vertical")) return(TRUE)
@@ -88,5 +89,6 @@
   tit <- (slide$slots %||% list())$title %||% slide$title; if (inherits(tit, "ppt_element_text")) tit <- tit$text
   tit <- if (is.character(tit) && length(tit) && !is.na(tit[1])) tit[1] else NULL
   caben <- tryCatch(.lam_mixta_caben(especs, .lam_mixta_geo("graficos_2_vertical"), els, titulo_de_var, titulo = tit), error = function(e) FALSE)
-  !all(caben)
+  # El que no cabe va en su lámina (partida) o achicado en piezas nativas ("Una sola lámina"): las dos piden su lámina nativa.
+  !all(caben) && !all(vapply(rendered, function(p) isTRUE(tryCatch(.lam_compositor_aplica(p, slide), error = function(e) FALSE)), TRUE))
 }
