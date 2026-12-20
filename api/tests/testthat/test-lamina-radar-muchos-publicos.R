@@ -7,8 +7,10 @@ source("setup-load-all.R")
 
 .mp_comp <- c("Estados financieros", "Auditoría", "Costos y presupuestos", "Finanzas", "Tributación", "Visión empresarial")
 .mp_publicos <- c("Docentes", "Estudiantes", "Egresados", "Empleadores", "Autoridades")
-# Nombres largos (Acreditación, 2026-12-20): la tabla angosta no cabe al costado y sigue G11.
+# Nombres largos (Acreditación, 2026-12-20). Gonzalo eligió (2026-12-20): hasta 5 públicos la tabla va al costado a
+# 11 pt; con 6 o más, sigue G11 (debajo o en la lámina siguiente).
 .mp_largos <- c("Docentes de pregrado", "Estudiantes de pregrado", "Estudiantes", "Administrativos", "Egresados")
+.mp_seis <- c(.mp_largos, "Grupos de interés")
 .mp_datos <- function(ejes = .mp_comp, grupos = .mp_publicos) {
   v <- c(98, 96, 92, 96, 94, 92, 91, 95, 93)
   do.call(rbind, lapply(seq_along(grupos), function(j) data.frame(eje = ejes, grupo = grupos[j], valor = v[seq_along(ejes)] - j)))
@@ -22,24 +24,26 @@ source("setup-load-all.R")
 }
 .mp_textos <- function(xml, xp = "//a:t") xml2::xml_text(xml2::xml_find_all(xml, xp))
 
-test_that("G11: hasta 4 públicos la tabla sigue al costado; con 5, va debajo o en la lámina siguiente", {
+test_that("hasta 5 públicos la tabla va al costado; con 6, debajo o en la lámina siguiente (G11)", {
   expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_publicos[1:3])), "costado")
   expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_publicos[1:4])), "costado")
-  # Con 5 públicos de nombre corto, la tabla angosta cabe al costado (lamina_radar_costado.R).
+  # Con 5 públicos, cortos o largos, la tabla a 11 pt cabe al costado (lamina_radar_costado.R).
   expect_identical(.lam_radar_disposicion(.mp_espec()), "costado")
-  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_largos)), "siguiente")                     # 6 criterios: no cabe debajo
-  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_largos, ejes = .mp_comp[1:3])), "debajo")  # 3 criterios: cabe debajo
+  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_largos)), "costado")
+  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_seis)), "siguiente")                       # 6 criterios: no cabe debajo
+  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_seis, ejes = .mp_comp[1:3])), "debajo")    # 3 criterios: cabe debajo
   e <- .mp_espec(); e$con_tabla <- FALSE
   expect_identical(.lam_radar_disposicion(e), "sin_tabla")
   # Con 5 públicos el radar ya no cae a la ruta anterior: la lámina nativa lo compone.
   expect_true(.lam_radar_cabe(.mp_espec()))
   expect_true(.lam_radar_cabe(.mp_espec(grupos = .mp_largos)))
-  expect_true(.lam_radar_cabe(.mp_espec(grupos = .mp_largos, ejes = .mp_comp[1:3])))
+  expect_true(.lam_radar_cabe(.mp_espec(grupos = .mp_seis)))
+  expect_true(.lam_radar_cabe(.mp_espec(grupos = .mp_seis, ejes = .mp_comp[1:3])))
 })
 
-test_that("G11: con 5 públicos y 6 criterios la tabla va en la lámina siguiente, con el mismo título y las mismas cifras", {
+test_that("G11: con 6 públicos y 6 criterios la tabla va en la lámina siguiente, con el mismo título y las mismas cifras", {
   skip_if_not_installed("officer")
-  e <- .mp_espec(grupos = .mp_largos)
+  e <- .mp_espec(grupos = .mp_seis)
   doc <- .mp_doc(); n0 <- length(doc)
   o <- suppressMessages(.lam_laminas_radar(doc, e, "Formulación del perfil de egreso", ante = "Radar", folio = 7L, base = "Base: 51 docentes"))
   expect_identical(o$partes, 2L)
@@ -52,8 +56,8 @@ test_that("G11: con 5 públicos y 6 criterios la tabla va en la lámina siguient
   expect_true(all(vapply(x, function(s) "Formulación del perfil de egreso" %in% .mp_textos(s), TRUE)))
   expect_false(any(grepl("(cont.)", .mp_textos(x[[2]]), fixed = TRUE)))
   celdas <- xml2::xml_text(xml2::xml_find_all(x[[2]], "//a:tbl//a:tc"))
-  expect_identical(celdas[1:6], c("Competencia", .mp_largos))
-  cuerpo <- matrix(celdas[-(1:6)], ncol = 6, byrow = TRUE)
+  expect_identical(celdas[1:7], c("Competencia", .mp_seis))
+  cuerpo <- matrix(celdas[-(1:7)], ncol = 7, byrow = TRUE)
   expect_identical(cuerpo[, 1], .mp_comp)
   expect_identical(unname(cuerpo[, -1]), unname(e$cifras))
   # Letra de la casa en la tabla: 13 pt en el cuerpo (no se encoge).
@@ -62,9 +66,9 @@ test_that("G11: con 5 públicos y 6 criterios la tabla va en la lámina siguient
   expect_true(all(c("Base: 51 docentes") %in% .mp_textos(x[[2]])))
 })
 
-test_that("G11: con 5 públicos y 3 criterios la tabla va debajo del radar, en la misma lámina y dentro de ella", {
+test_that("G11: con 6 públicos y 3 criterios la tabla va debajo del radar, en la misma lámina y dentro de ella", {
   skip_if_not_installed("officer")
-  e <- .mp_espec(grupos = .mp_largos, ejes = .mp_comp[1:3])
+  e <- .mp_espec(grupos = .mp_seis, ejes = .mp_comp[1:3])
   doc <- .mp_doc(); n0 <- length(doc)
   o <- suppressMessages(.lam_laminas_radar(doc, e, "Formulación del perfil de egreso", folio = 7L, base = "Base: 51 docentes"))
   expect_identical(o$partes, 1L)
@@ -80,7 +84,7 @@ test_that("G11: con 5 públicos y 3 criterios la tabla va debajo del radar, en l
   expect_lte(tabla[["y"]] + tabla[["h"]], .std_geom("contenido_y1") + 0.01)     # y termina sobre el pie del contenido
   expect_gte(radar[["h"]], .LAM_RADAR_ALTO_MIN - 1e-6)
   celdas <- xml2::xml_text(xml2::xml_find_all(x, "//a:tbl//a:tc"))
-  expect_identical(celdas[1:6], c("Competencia", .mp_largos))
+  expect_identical(celdas[1:7], c("Competencia", .mp_seis))
   sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x, "//a:tbl//a:tr[position() > 1]//a:rPr"), "sz"))
   expect_true(all(sz == 1300))
 })
@@ -150,7 +154,7 @@ test_that("G11: con más de 24 barras, un panel por público con la cifra a 10 p
   expect_equal(unique(ggplot2::ggplot_build(.radar_mb_barras(pocos))$data[[2]]$size * ggplot2::.pt), 11)
 })
 
-test_that("5 públicos de nombre corto: radar y tabla angosta lado a lado, ejes enteros partidos y letra de la casa", {
+test_that("5 públicos: radar y tabla a 11 pt lado a lado, ejes enteros partidos", {
   skip_if_not_installed("officer")
   e <- .mp_espec()
   doc <- .mp_doc(); n0 <- length(doc)
@@ -163,9 +167,10 @@ test_that("5 públicos de nombre corto: radar y tabla angosta lado a lado, ejes 
   expect_lte(t$x + sum(t$ws), .std_geom("ancho") - .std_geom("margen_der") + 0.01)   # pegada al margen derecho, dentro
   expect_gte(.lam_radar_geom(e)$unidad, .LAM_RADAR_U_MIN)
   sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x, "//a:tbl//a:tr[position() > 1]//a:rPr"), "sz"))
-  expect_true(all(sz == 1300))
-  # Con 6 públicos de nombre largo la tabla angosta no cabe: sigue G11.
-  expect_false(.lam_radar_angosta_cabe(.mp_espec(grupos = c(.mp_largos, "Autoridades"))))
+  expect_true(length(sz) > 0 && all(sz == 1100))
+  # Con 5 de nombre largo también; con 6, sigue G11.
+  expect_true(.lam_radar_angosta_cabe(.mp_espec(grupos = .mp_largos)))
+  expect_false(.lam_radar_angosta_cabe(.mp_espec(grupos = .mp_seis)))
 })
 
 test_that("el radar solo (tabla en la lámina siguiente) toma el ancho del contenido y no recorta los ejes", {
@@ -175,4 +180,15 @@ test_that("el radar solo (tabla en la lámina siguiente) toma el ancho del conte
   expect_false(any(grepl("…", g$rot, fixed = TRUE)))
   expect_true(any(grepl("\n", g$rot)))                                          # el eje largo va partido
   expect_identical(gsub("\n", " ", g$rot), c(.mp_comp[1:4], "Responsabilidad social universitaria"))
+})
+
+test_that("con 5 públicos la tabla se angosta y el radar no baja del tamaño que tiene con 4", {
+  for (g in list(.mp_publicos, .mp_largos)) {
+    t4 <- .lam_radar_tabla_lugar(.mp_espec(grupos = g[1:4])); t5 <- .lam_radar_tabla_lugar(.mp_espec(grupos = g))
+    expect_gte(t5$zona_w, .LAM_RADAR_ZONA_MIN - 1e-9)
+    expect_gte(.lam_radar_geom(.mp_espec(grupos = g))$unidad, 0.95 * .lam_radar_geom(.mp_espec(grupos = g[1:4]))$unidad)
+    expect_lte(t5$lineas_enc, 2L)
+  }
+  # Con 4 la tabla conserva el relleno y la letra de 11 pt: solo se angosta cuando hace falta.
+  expect_identical(.lam_radar_tabla_lugar(.mp_espec(grupos = .mp_publicos[1:4]))$pt, list(enc = 11, cuerpo = 11, lr = 6))
 })

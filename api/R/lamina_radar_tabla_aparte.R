@@ -19,8 +19,7 @@
 #' @keywords internal
 .lam_radar_disposicion <- function(espec) {
   if (!isTRUE(espec$con_tabla)) return("sin_tabla")
-  if (.lam_radar_recetario_cabe(espec)) return("costado")
-  if (.lam_radar_angosta_cabe(espec)) return("costado")   # tabla angosta (lamina_radar_costado.R)   # 5 o 6 públicos con la tabla angosta (lamina_radar_costado.R)
+  if (.lam_radar_angosta_cabe(espec)) return("costado")   # hasta 5 públicos, la tabla a 11 pt al costado (lamina_radar_costado.R)
   if (!is.null(.lam_radar_debajo_geom(espec))) "debajo" else "siguiente"
 }
 

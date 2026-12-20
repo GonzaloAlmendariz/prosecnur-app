@@ -35,7 +35,7 @@ test_that("la lámina 90 lleva el radar a la izquierda, la leyenda en el antetí
   expect_identical(celdas[1:4], c("Competencia", "Docentes", "Estudiantes", "Egresados"))
   expect_identical(celdas[5:8], c("Estados financieros", "98%", "96%", "98%"))
   off <- xml2::xml_find_first(xml, "//p:graphicFrame[.//a:tbl]/p:xfrm/a:off")
-  expect_equal(as.numeric(xml2::xml_attr(off, "x")) / 914400, 7.25, tolerance = 0.01)
+  expect_equal(as.numeric(xml2::xml_attr(off, "x")) / 914400, .lam_radar_tabla_lugar(e)$x, tolerance = 0.01)   # al margen derecho, a 11 pt
   # G4 (2026-10-14): la leyenda sube al antetítulo, tras el capítulo, cada público en su color; abajo ya no se repite.
   expect_length(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='leyenda:texto']]"), 0L)
   ante <- xml2::xml_find_first(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='Antetitulo lamina']]")
@@ -50,7 +50,7 @@ test_that("la lámina 90 lleva el radar a la izquierda, la leyenda en el antetí
   expect_identical(ley, c("Docentes", "Estudiantes", "Egresados"))
   # Los ejes van en el sentido del reloj desde arriba: el segundo (Auditoría) queda a la derecha del primero.
   gg <- ggplot2::ggplot_build(.lam_radar_gg(e))
-  txt <- gg$data[[4]]
+  txt <- gg$data[[4]]; txt$label <- gsub("\n", " ", txt$label)   # los ejes van enteros, partidos por palabras
   expect_gt(txt$x[txt$label == "Auditoría"], txt$x[txt$label == "Estados financieros"])
   expect_lt(txt$x[txt$label == "Visión empresarial"], 0)
 })
@@ -61,7 +61,8 @@ test_that("lo que no cabe en la lámina del recetario sigue por la ruta anterior
   # Cuatro columnas no caben a la derecha con los anchos del recetario: la tabla va angosta (lamina_radar_costado.R).
   e4 <- e; e4$grupos <- c(e$grupos, "Autoridades"); expect_false(.lam_radar_recetario_cabe(e4)); expect_true(.lam_radar_cabe(e4))
   e4$con_tabla <- FALSE; expect_true(.lam_radar_cabe(e4))                                 # sin tabla, sí
-  el <- e; el$ejes[3] <- "Costos, presupuestos y control de gestión financiera"; expect_false(.lam_radar_cabe(el))
+  # Un eje largo ya no saca al radar: va entero, partido por palabras, y en la tabla en hasta tres líneas.
+  el <- e; el$ejes[3] <- "Costos, presupuestos y control de gestión financiera"; expect_true(.lam_radar_cabe(el))
   expect_false(.lam_compositor_aplica(structure(list(), pulso_espec = e), list(meta = list(motor_nativo = FALSE))))
 })
 

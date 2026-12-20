@@ -228,8 +228,10 @@
 
 #' La tabla del recetario (`tabla_ttb`) en su sitio; el estilo vive en `.lam_tabla_ttb_ft` (lamina_tabla_familia.R)
 #' @keywords internal
-.lam_tabla_ttb <- function(doc, d, x, y, ws, rowh, rowh_cuerpo = rowh, nombre = NULL) {
-  ft <- .lam_tabla_ttb_ft(d, ws, rowh, rowh_cuerpo)
+.lam_tabla_ttb <- function(doc, d, x, y, ws, rowh, rowh_cuerpo = rowh, nombre = NULL, pt = NULL) {
+  # `pt`: list(enc, cuerpo, lr) de la tabla al costado del radar (lamina_radar_costado.R); sin él, la letra de la casa.
+  ft <- if (is.null(pt)) .lam_tabla_ttb_ft(d, ws, rowh, rowh_cuerpo) else
+    .lam_tabla_ttb_ft(d, ws, rowh, rowh_cuerpo, cuerpo_pt = pt$cuerpo, enc_pt = pt$enc, relleno_lr = pt$lr %||% 6)
   loc <- officer::ph_location(left = x, top = y, width = sum(ws),
                               height = if (identical(rowh_cuerpo, rowh)) rowh * (nrow(d) + 1) else rowh + rowh_cuerpo * nrow(d))
   if (!is.null(nombre)) loc$ph_label <- nombre   # la tabla sola (lámina 197/225) se nombra como pieza del motor
@@ -256,7 +258,7 @@
                                layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
   force(folio)
   espec$ante_leyenda <- ante   # para saber si la leyenda cabe en el antetítulo (lamina_antetitulo_leyenda.R)
-  # G11: con más de 4 públicos la tabla va debajo del radar o en la lámina siguiente (lamina_radar_tabla_aparte.R).
+  # G11: con 6 públicos o más (o si no cabe al costado) la tabla va debajo del radar o en la lámina siguiente.
   disp <- .lam_radar_disposicion(espec)
   if (disp %in% c("debajo", "siguiente")) {
     return(.lam_laminas_radar_tabla_aparte(doc, espec, disp, titulo = titulo, ante = ante, base = base, folio = folio, sub = sub,
@@ -281,7 +283,7 @@
   if (isTRUE(espec$con_tabla)) {
     d <- data.frame(.lam_radar_ejes_tabla(espec), espec$cifras, check.names = FALSE, stringsAsFactors = FALSE)
     names(d) <- c(espec$encabezado, espec$grupos)
-    doc <- .lam_tabla_ttb(doc, d, lugar$x, yt + R$dy_tabla, lugar$ws, lugar$cabecera, lugar$cuerpo)
+    doc <- .lam_tabla_ttb(doc, d, lugar$x, yt + R$dy_tabla, lugar$ws, lugar$cabecera, lugar$cuerpo, pt = lugar$pt)
   }
   doc <- .lam_pie(doc, base, folio)
   list(doc = por_lamina(doc), partes = 1L)
@@ -298,7 +300,7 @@
 .lam_radar_cabe <- function(espec) {
   R <- .LAM_RADAR; K <- length(espec$ejes); k <- length(espec$grupos)
   if (K < 3L || K > 8L || k < 1L || k > 6L) return(FALSE)
-  # G11: con más de 4 públicos el radar va solo (o sobre la tabla) y la tabla, debajo o en la lámina siguiente.
+  # G11: con 6 públicos o más el radar va solo (o sobre la tabla) y la tabla, debajo o en la lámina siguiente.
   disp <- .lam_radar_disposicion(espec)
   if (identical(disp, "debajo")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp)))
   if (identical(disp, "siguiente")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp)) && isTRUE(.lam_tabla_cabe(.lam_radar_espec_tabla(espec))))
@@ -312,11 +314,5 @@
   disp <- ifelse(cos(ang) > 0, tope_der - punta, punta - g_("margen_izq_borde"))
   if (any(tinta[de_lado] > disp[de_lado]) || any(tinta[!de_lado] > .lam_radar_zona(espec)$w - 1)) return(FALSE)
   if (!isTRUE(espec$con_tabla)) return(TRUE)
-  if (!.lam_radar_recetario_cabe(espec)) return(.lam_radar_angosta_cabe(espec))   # lamina_radar_costado.R
-  fin <- .std_geom("ancho") - .std_geom("margen_der")
-  if (R$x_tabla + sum(.lam_radar_anchos(espec)) > fin + 0.01) return(FALSE)
-  f <- .lam_radar_filas(espec)
-  if (f$lineas <= 1L) return(f$cuerpo >= R$fila_min)
-  # Ejes de dos líneas: la tabla con sus filas más altas termina sobre el pie del contenido (tres líneas, no).
-  f$lineas <= 2L && .std_geom("zona_datos_y0") + R$dy_tabla + f$cabecera + f$cuerpo * K <= .std_geom("contenido_y1") + 0.01
+  .lam_radar_angosta_cabe(espec)   # hasta 5 públicos, la tabla a 11 pt al costado (lamina_radar_costado.R)
 }
