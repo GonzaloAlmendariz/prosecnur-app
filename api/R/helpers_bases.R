@@ -673,6 +673,7 @@
 
 .bases_clean_report_instrument <- function(inst) {
   if (is.null(inst) || !is.list(inst)) return(inst)
+  inst <- .inst_rotulos_sin_html(inst)
   original_class <- class(inst)
 
   inst$choices <- .bases_clean_choice_df(inst$choices)

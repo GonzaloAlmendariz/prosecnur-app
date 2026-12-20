@@ -148,7 +148,7 @@ reporte_ppt_plan <- function(
   } else {
     .plan_input_abort("`instrumento` debe ser un objeto con `$survey` o una lista nombrada de instrumentos.")
   }
-
+  instrument_sources <- lapply(instrument_sources, .inst_rotulos_sin_html)  # rótulos sin HTML de Kobo
   missing_inst <- setdiff(names(data_sources), names(instrument_sources))
   if (length(missing_inst)) {
     .plan_input_abort(
