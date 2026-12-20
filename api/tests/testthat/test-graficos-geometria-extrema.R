@@ -12,10 +12,6 @@ PENDIENTES_GEOMETRIA <- data.frame(stringsAsFactors = FALSE, rbind(
   c("G",  "fuera",             "^Ningún ciclo supera el 20"),                             # diseños antiguos (ruta ggplot)
   c("H",  "texto_sobre_texto", "^Uno de cada cuatro estudiantes"),                        # panel de cuatro gráficos
   c("B2", "texto_sobre_forma", "^Los egresados son los que menos desacuerdo"),            # cifra chica sobre la barra vecina
-  c("E2", "texto_sobre_texto", "^El acuerdo con estados financieros subió"),              # cifras de la serie
-  c("F3", "texto_sobre_texto", "^Las herramientas digitales dominan"),                    # radar de 16 ejes
-  c("K",  "texto_sobre_texto", "^.Laboral. es la palabra más repetida"),                  # nube de palabras
-  c("K",  "texto_sobre_texto", "^Laboral, mercado y cursos son las palabras"),
   c("I",  "texto_sobre_texto", "^Los egresados piden conectar la malla"),                 # citas: distintivo bajo el título
   c("I",  "texto_sobre_forma", "^Los egresados piden conectar la malla"),
   c("L1", "texto_sobre_texto", "^El acuerdo con que la Unidad informa a tiempo, ciclo por ciclo")))   # línea por nivel
@@ -37,7 +33,7 @@ test_that("el catálogo con datos al extremo no tiene choques de geometría fuer
   expect_equal(nrow(nuevos), 0, info = paste(sprintf("lámina %d (%s): %s, %s / %s, %s", nuevos$lamina, substr(nuevos$titulo, 1, 60),
                                                      nuevos$regla, nuevos$a, nuevos$b, nuevos$detalle), collapse = "\n"))
 
-  # Cada entrada se controla sola: si una de las dos láminas de K deja de chocar, también se avisa.
+  # Cada entrada se controla sola: si una de las dos de I deja de chocar, también se avisa.
   quedan <- seq_len(nrow(PENDIENTES_GEOMETRIA))[!seq_len(nrow(PENDIENTES_GEOMETRIA)) %in% declarado]
   resueltos <- with(PENDIENTES_GEOMETRIA[quedan, , drop = FALSE], paste(codigo, regla, titulo))
   expect_length(resueltos, 0)

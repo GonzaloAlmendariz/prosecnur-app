@@ -25,16 +25,16 @@ catálogo normal se vuelve a renderizar para confirmar que no cambia donde no de
 | D | Boxplot y media con rango caen al gráfico de imagen con rótulos largos; ahí los rótulos del eje se pisan y salen por el borde izquierdo | boxplot, media y rango | `lamina_rotulos_numericos.R`, `graficador_rotulos_eje_cat.R` | Hecho: la columna nativa se ensancha hasta 3.4 in y el respaldo parte los rótulos |
 | B2 | Con seis públicos y la barra apretada al tope, la cifra chica que va fuera de su segmento ("5 %") roza la barra de arriba | multiapiladas por público, 6 públicos | `lamina_escala_tope.R` | Pendiente: conservar su aire devuelve la última barra bajo la leyenda (B); hace falta otra ubicación para la cifra chica, decisión de diseño |
 | E | Serie temporal: la leyenda de nombres largos sale por los dos bordes de la lámina | serie del recetario | `graficador_serie_leyenda.R` | Hecho: la leyenda se reparte en filas |
-| E2 | Serie temporal: las cifras de series que empiezan o terminan cerca se enciman ("79 %" sobre "72 %"); con la leyenda en dos filas el gráfico es más bajo y se nota más | serie del recetario | `graficador_serie_recetario.R` (`.serie_recetario_ubicar`) | Pendiente |
+| E2 | Serie temporal: las cifras de series que empiezan o terminan cerca se enciman ("79 %" sobre "72 %"); con la leyenda en dos filas el gráfico es más bajo y se nota más | serie del recetario | `lamina_serie_lineas.R` (`.lam_serie_lineas_cifras`) | Hecho (2026-12-20): la serie de varias mediciones es nativa y cada cifra va en el primer lugar libre, sin pisar líneas, puntos ni otra cifra |
 | I0 | Título de tres líneas sin subtítulo: el título del eje del boxplot, de la media con rango y de los cuadrantes, y la pregunta del filtro por subpregunta, se montan sobre la tercera línea | boxplot, media, cuadrantes, filtro por subpregunta | `lamina_titulo_alto.R` (`.lam_cabecera_desplazo`) | Hecho |
 | J | "Los colores de la lámina" sigue bajo el pie y fuera de la lámina: la paleta tiene 56 colores y la grilla de cuatro columnas cabía 32 | reglas de la identidad | `lamina_estandar.R` | Hecho: se reparte en láminas con "(cont.)" |
 | F1 | Radar con tabla y seis públicos: la tabla no cabe al lado del radar y en el respaldo queda cortada en el borde derecho (faltan dos columnas) | radar con tabla | `lamina_radar.R`, `graficador_radar.R` | Hecho: con más de cuatro públicos la tabla va en la lámina siguiente (decisión G11, `lamina_radar_tabla_aparte.R`) |
 | F2 | Radar de seis públicos sin tabla: la leyenda de públicos se escribe arriba de la lámina, por encima del título | radar | `lamina_radar.R` | Pendiente |
-| F3 | Radar con 16 ejes: rótulos encimados y polígono diminuto | radar | `graficos_espec_radar.R` | Pendiente: un radar de más de 8 ejes debería pasar a barras |
+| F3 | Radar con 16 ejes: rótulos encimados y polígono diminuto | radar | `lamina_radar_nativo.R` | Hecho (2026-12-20): el radar es nativo; los rótulos van enteros, se parten y bajan de letra (piso de 9 pt) hasta que ninguno pisa a otro. El polígono sigue chico porque la escala del radar de opción múltiple va de 0 a 100 % |
 | G | Diseños antiguos (gráfico con texto a un lado, dos gráficos asimétricos, tres en fila, dos en vertical): sin filete del título, sin folio, "Base" flotando dentro de cada panel, leyenda de la torta fuera de la lámina | 5 tipos de lámina | `reporte_plan_ppt.R` (ruta ggplot) | Pendiente: piden pasar al compositor nativo, no un parche |
 | H | Panel de cuatro gráficos: rótulos de filas partidos que se pisan; seis gráficos de población: letra ilegible | paneles de 4 y 6 | `lamina_paneles.R`, `lamina_poblacion_geo.R` | Pendiente |
 | I | Título de tres líneas sobre el distintivo "Citas sin aprobar" | citas | `lamina_citas.R` | Pendiente: el distintivo va fuera de la zona de datos y no lo baja el arreglo I0 |
-| K | Nube de palabras: palabras encimadas, también con los datos normales | nube | `graficador_nube_palabras.R` | Pendiente |
+| K | Nube de palabras: palabras encimadas, también con los datos normales | nube | `lamina_nube.R` (`.lam_nube_acomodar`) | Hecho (2026-12-20): la nube es nativa, cada palabra es un cuadro de una línea ubicado donde su tinta no toca a otra |
 | L1 | Línea por nivel: rótulos del eje x encimados y texto duplicado | líneas por nivel | `lamina_lineas_nivel.R` | Pendiente |
 | L2 | Partición de una escala en "(cont.)": cada parte reparte tres barras en toda la altura y queda con mucho aire | escalas partidas | `lamina_escala.R` (estirar hasta el doble) | Pendiente |
 
@@ -45,7 +45,7 @@ catálogo normal se vuelve a renderizar para confirmar que no cambia donde no de
 (`api/R/lamina_geometria_verificar.R`). El verificador mide la tinta de cada texto (las líneas que de verdad compone,
 no el cuadro) y marca cuatro reglas: `fuera` (forma o texto fuera de la lámina), `texto_sobre_texto`,
 `texto_sobre_forma` (un texto a medias sobre una barra o un filete) y `texto_duplicado`. Los pendientes de esta tabla
-que el verificador detecta están declarados en el test con su código (G, H, B2, E2, F3, K, I, L1). Un choque
+que el verificador detecta están declarados en el test con su código (G, H, B2, I, L1). Un choque
 nuevo pone el test en rojo, y un pendiente que deja de chocar también, para que se quite de la lista y se marque hecho
 aquí. Lo que pasa dentro de una imagen (gráficos de respaldo sin rvg) no se ve en el XML: F2, L2, P1 a P10 y parte de G
 siguen requiriendo mirar el render.

@@ -147,6 +147,7 @@
   ml <- attr(p, "pulso_multilista")
   if (!is.null(ml)) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_multilista_cabe(ml)))
   espec <- if (inherits(p, "ggplot")) attr(p, "pulso_espec") else NULL
+  if (is.null(espec) && !is.null(.lam_bs_de(p))) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_barras_series_cabe(.lam_bs_de(p)))   # varias series (lamina_barras_series.R)
   if (is.null(espec)) return(FALSE)
   if (identical(espec$tipo, "total_y_cruce")) return(.lam_total_y_cruce_aplica(espec, slide))   # total arriba y cruce abajo (lamina_total_y_cruce.R)
   if (.lam_dif_es(p)) return(!identical((slide$meta %||% list())$motor_nativo, FALSE))   # resumen de diferencias y hallazgos (lamina_resumen_diferencias.R)
@@ -161,6 +162,7 @@
     return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_heatmap_cabe(espec)))
   }
   # N6: los gráficos que siguen en ggplot van en la lámina del recetario.
+  if (espec$tipo %in% .LAM_TIPOS_DESDE_MARCO) return(!identical((slide$meta %||% list())$motor_nativo, FALSE))   # serie, histograma por grupos y nube (lamina_desde_marco.R)
   if (identical(espec$tipo, "ggplot_marco")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && inherits(p, "ggplot"))
   # N6: mapas de cobertura (láminas 103, 105 y 106), si caben.
   if (identical(espec$tipo, "mapa")) {   # con el título y el subtítulo de la lámina: miden el alto que queda (catálogo, ronda 4)
@@ -170,7 +172,7 @@
     return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && cabe)
   }
   # N6: radar con tabla (lámina 90), si cabe.
-  if (identical(espec$tipo, "radar")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_radar_cabe(espec)))
+  if (identical(espec$tipo, "radar")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_radar_cabe(espec, .lam_texto_plano((slide$slots %||% list())$title %||% slide$title), .lam_texto_plano((slide$slots %||% list())$subtitle))))
   # G16: la matriz de cuadrantes (lámina 91), si cabe.
   if (identical(espec$tipo, "cuadrantes")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_cuadrantes_cabe(espec)))
   # G11: la tabla sin radar (`p_tabla`, láminas 197/225), si cabe.
@@ -259,6 +261,7 @@
     return(.lam_multilista_slide_1(doc, p, titulo, subtitulo, base, pie, antetitulo, layout = layout, master = master,
                                    por_lamina = por_lamina)$doc)
   }
+  if (is.null(attr(p, "pulso_espec")) && !is.null(.lam_bs_de(p))) return(.lam_barras_series_slide_1(doc, p, titulo, antetitulo, base, pie, subtitulo, layout, master, por_lamina))   # lamina_barras_series.R
   espec <- .lam_con_estilo_dicotomia(attr(p, "pulso_espec"), el_plot)   # el slot pide el estilo de la dicotómica
   espec <- .lam_espec_menor_uno(espec)   # U5: «0%» con casos se escribe «<1%» (lamina_cifra_menor_uno.R)
   espec <- .lam_espec_con_tamanos(espec, el_plot)   # los tamaños que declara el gráfico (lamina_tamanos_declarados.R)
@@ -315,6 +318,7 @@
     return(.lam_laminas_total_y_cruce(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo), base = .lam_unir_base(texto(base), texto(pie)),
                                       folio = length(doc) + 1L, layout = layout, master = master, por_lamina = por_lamina)$doc)
   }
+  if (espec$tipo %in% .LAM_TIPOS_DESDE_MARCO) return(.lam_laminas_desde_marco(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo), base = .lam_unir_base(texto(base), texto(pie), espec$lectura), folio = length(doc) + 1L, sub = texto(subtitulo), layout = layout, master = master, por_lamina = por_lamina)$doc)
   if (identical(espec$tipo, "ggplot_marco")) {
     return(.lam_laminas_ggplot(doc, p, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
                                base = .lam_unir_base(texto(base), texto(pie), espec$lectura), folio = length(doc) + 1L, sub = texto(subtitulo),

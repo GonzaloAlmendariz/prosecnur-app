@@ -86,10 +86,9 @@
   doc <- officer::add_slide(doc, layout = layout, master = master)
   arriba <- .lam_leyenda_va_arriba(espec$grupos)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub, leyenda = if (arriba) espec$colores)
-  x_radar <- g_("ancho") / 2 - R$ancho / 2
-  doc <- officer::ph_with(doc, rvg::dml(ggobj = .lam_radar_gg(solo), bg = "transparent", fonts = list(sans = .std_pt("fuente"))),
-                          location = officer::ph_location(left = x_radar, top = g_("zona_datos_y0") + 0.1, width = R$ancho,
-                                                          height = G$alto, newlabel = "prosecnur:grafico:radar"))
+  lz <- .lam_lienzo()   # el radar con piezas nativas (lamina_radar_nativo.R) en el alto que deja la tabla
+  .lam_radar_nat_dibujar(lz, solo, .lam_radar_nat_caja(solo, g_("zona_datos_y0") + 0.1, G$alto))
+  doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:radar")
   if (!arriba) {
     lz <- .lam_lienzo()
     .lam_leyenda(lz, G$y_leyenda + 0.12, espec$grupos, unname(espec$colores), centrar_en = g_("ancho") / 2)

@@ -189,7 +189,8 @@ graficar_nube_palabras <- function(
     )
   # ADR 0093 (N6): la nube va en la lámina del recetario (antetítulo, título y pie nativos), a todo el ancho.
   lectura <- if (identical(contar, "personas")) c("El tamaño crece con las personas que usan cada palabra", "Sin ponderar") else "El tamaño crece con las menciones"
-  espec <- .espec_ggplot_marco("nube", nota = nota_pie, lectura = lectura)
+  # Pedido de Gonzalo (2026-12-20): la nube va en piezas nativas (lamina_nube.R); el ggplot queda para el Word.
+  espec <- .espec_nube(words$palabra, words$n, color_palabra, nota = nota_pie, lectura = lectura)
   # G11 (lámina 101 del diseño): las diez palabras más dichas, con su conteo, junto a la nube y en piezas editables.
   if (!isFALSE(mostrar_ranking) && !identical(words$palabra, "Sin datos")) {
     top <- utils::head(words, 10L)

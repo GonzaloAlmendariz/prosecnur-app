@@ -1,15 +1,17 @@
-# Lámina del recetario alrededor de un ggplot (ADR 0093, N6): la nube de palabras y la serie de tres o más
-# mediciones conservan su dibujo, pero el antetítulo, el título, la base y el folio son los nativos de la lámina.
+# Lámina del recetario alrededor de un ggplot (ADR 0093, N6): lo que sigue en ggplot conserva su dibujo, pero el
+# antetítulo, el título, la base y el folio son los nativos de la lámina. Desde 2026-12-20 la nube y la serie sin letras
+# de significancia tienen su lámina nativa (lamina_nube.R, lamina_serie_lineas.R).
 
 .mc_xml <- function(path, n = 1L) xml2::read_xml(unz(path, sprintf("ppt/slides/slide%d.xml", n)))
 .mc_nombres <- function(xml) xml2::xml_attr(xml2::xml_find_all(xml, "//p:cNvPr"), "name")
 .mc_txt <- function(xml, n) xml2::xml_text(xml2::xml_find_all(xml, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)))
 
-test_that("la serie de tres mediciones lleva su lámina del recetario con el gráfico corrido como en la 88", {
+test_that("el marco del recetario corre el gráfico como en la 88 (la serie con letras de significancia sigue en él)", {
   d <- data.frame(eje = rep(c("Docentes", "Estudiantes"), each = 3), grupo = rep(c("2016", "2021", "2026"), 2), valor = c(93, 98, 83, 79, 84, 53))
   p <- graficar_serie_temporal(d)
-  e <- attr(p, "pulso_espec")
-  expect_identical(e$tipo, "ggplot_marco"); expect_equal(unname(e$zona[["dx"]]), 0.4)
+  # Sin letras, la serie de tres mediciones es nativa (lamina_serie_lineas.R); el marco se prueba con su espec.
+  expect_identical(attr(p, "pulso_espec")$tipo, "serie_lineas")
+  e <- .espec_ggplot_marco("serie", zona = c(dx = 0.4, dy = 0.1, dw = 0.4, dh = 0.27))
   expect_true(.lam_compositor_aplica(p, list(meta = list())))
   expect_false(.lam_compositor_aplica(p, list(meta = list(motor_nativo = FALSE))))     # el analista puede volver a la ruta anterior
   doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))

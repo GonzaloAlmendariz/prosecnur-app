@@ -61,8 +61,10 @@
   yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   azul <- .std_color("azul"); suave <- .std_color("texto_suave"); tenue <- .std_color("texto_tenue")
   V <- espec$valores; nf <- nrow(V); nc <- ncol(V); C <- espec$columnas
-  wf <- espec$ancho_filas %||% 2.75; xl <- ml + wf + 0.15; y0 <- yt + 0.85   # L10-6: columna de filas a medida
-  # L10-10: la columna Top Two Box tiene su ancho propio y las de calor se reparten el resto.
+  # L10-6: columna de filas a medida; L10-10: la columna Top Two Box tiene su ancho propio y las de calor se reparten el
+  # resto. Con rótulos largos el reparto achica y baja la tabla (lamina_heatmap_encabezado.R).
+  pl <- .lam_calor_plan(espec) %||% list(wf = espec$ancho_filas %||% 2.75, pt_fila = 13, pt_col = 11, extra = 0, y0 = yt + 0.85)
+  wf <- pl$wf; xl <- ml + wf + 0.15; y0 <- pl$y0; ex <- pl$extra
   wb <- .lam_calor_box_ancho(espec); wc <- (W - mr - xl - wb) / (nc - length(espec$col_box))
   hc <- min(0.95, (yf - y0 - 1.0) / nf)
   lo <- espec$rango[1]; hi <- espec$rango[2]
@@ -73,7 +75,7 @@
   dos <- isTRUE(espec$encabezado_dos_lineas)   # L10-6: opciones de una escala («Totalmente en desacuerdo») en dos líneas
   calor <- setdiff(seq_len(nc), espec$col_box)   # L10-10: la columna Top Two Box va aparte (graficos_heatmap_top2box.R)
   for (j in calor) {
-    .lam_txt(lz, sub(" ciclo$", "", C$rotulo[j]), xl + (j - 1) * wc, y0 - (if (dos) 0.62 else 0.58), wc, if (dos) 0.46 else 0.26, 11, azul, bold = TRUE, align = "center", nombre = "calor:columna")
+    .lam_txt(lz, sub(" ciclo$", "", C$rotulo[j]), xl + (j - 1) * wc, y0 - (if (dos) 0.62 else 0.58) - ex, wc, (if (dos) 0.46 else 0.26) + ex, pl$pt_col, azul, bold = TRUE, align = "center", nombre = "calor:columna")
     if (is.finite(C$n[j])) .lam_txt(lz, paste0(format(round(C$n[j]), big.mark = ",", trim = TRUE), if (chica[j]) "*" else ""), xl + (j - 1) * wc, y0 - 0.33, wc, 0.24, 10,
                                     tenue, align = "center", nombre = "calor:casos")
   }
@@ -82,8 +84,8 @@
   }
   for (i in seq_len(nf)) {
     yi <- y0 + (i - 1) * hc
-    hf <- .lam_alto_tinta(espec$filas[i], wf, 13, TRUE)
-    .lam_txt(lz, espec$filas[i], ml, yi + (hc - hf) / 2, wf, hf, 13, azul, bold = TRUE, align = "right", nombre = "calor:fila")
+    hf <- .lam_alto_tinta(espec$filas[i], wf, pl$pt_fila, TRUE)
+    .lam_txt(lz, espec$filas[i], ml, yi + (hc - hf) / 2, wf, hf, pl$pt_fila, azul, bold = TRUE, align = "right", nombre = "calor:fila")
     for (j in calor) {
       ref <- if (!is.na(espec$col_total) && j != espec$col_total) V[i, espec$col_total] else NULL
       .lam_celda_calor(lz, xl + (j - 1) * wc, yi, wc, hc, V[i, j], lo, hi, ref, v_color = (espec$valores_crudos %||% V)[i, j])
@@ -92,7 +94,7 @@
   # Filetes azules tras la columna Total y entre bloques de grupos.
   cortes <- c(if (!is.na(espec$col_total)) espec$col_total, vapply(espec$bloques, function(b) max(b$cols), 0))
   for (k in setdiff(unique(cortes), nc)) .lam_caja(lz, xl + k * wc - 0.01, y0 - 0.1, 0.02, nf * hc + 0.1, azul, nombre = "calor:filete")
-  .lam_calor_box(lz, espec, xl + length(calor) * wc, wb, y0, hc, dos)
+  .lam_calor_box(lz, espec, xl + length(calor) * wc, wb, y0, hc, dos, extra = ex)
   .lam_escala_calor(lz, xl + length(calor) * wc / 2, y0 + nf * hc + 0.45, lo, hi, rotulo = espec$rotulo_escala %||% rotulo_escala)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:heatmap_dim")
   # El pie del recetario explica el asterisco y la cifra de abajo (recetario_m3d.R, pie de la lámina 92).
@@ -106,17 +108,11 @@
 
 #' ¿El mapa de calor cabe en su lámina nativa? Si no, ruta anterior
 #'
-#' Hasta 9 columnas y 8 filas, rótulos de fila en dos líneas a 13 pt dentro de su ancho, nombres de columna en su ancho.
+#' Hasta 9 columnas y 8 filas, rótulos de fila en dos líneas (de 13 a 11 pt) dentro de su alto, nombres de columna en tres líneas.
 #' @keywords internal
 .lam_heatmap_cabe <- function(espec) {
   if (!identical(espec$tipo, "heatmap_dim")) return(FALSE)
-  g_ <- .std_geom; W <- g_("ancho"); ml <- g_("margen_izq"); mr <- g_("margen_der")
-  dos <- function(t, w, size) all(vapply(t, function(x) .lam_lineas(x, w, size, TRUE) <= 2L, TRUE))
-  wf <- espec$ancho_filas %||% 2.75; nc <- ncol(espec$valores); nf <- nrow(espec$valores); wb <- .lam_calor_box_ancho(espec)
-  wc <- (W - mr - ml - wf - 0.15 - wb) / max(1L, nc - length(espec$col_box))
-  hc <- min(0.95, (g_("contenido_y1") - g_("zona_datos_y0") - 0.85 - 1.0) / max(1L, nf))
-  nc >= 1L && nc <= 9L && nf %in% 1:8 && all(is.finite(espec$rango)) && espec$rango[2] > espec$rango[1] &&
-    dos(espec$filas, wf, 13) && all(.lam_alto_tinta(espec$filas, wf, 13, TRUE) <= hc) &&
-    (if (isTRUE(espec$encabezado_dos_lineas)) dos(espec$columnas$rotulo, wc - 0.05, 11) else
-      all(.lam_ancho_txt(sub(" ciclo$", "", espec$columnas$rotulo), 11, TRUE) <= wc - 0.05))
+  nc <- ncol(espec$valores); nf <- nrow(espec$valores)
+  # El reparto (lamina_heatmap_encabezado.R) prueba cuerpos y anchos; cabe si alguno deja filas y encabezados en su caja.
+  nc >= 1L && nc <= 9L && nf %in% 1:8 && all(is.finite(espec$rango)) && espec$rango[2] > espec$rango[1] && !is.null(.lam_calor_plan(espec))
 }
