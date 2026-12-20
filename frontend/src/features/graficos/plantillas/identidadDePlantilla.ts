@@ -134,7 +134,7 @@ export function cambiosDeIdentidad(
   }
 
   if (idNuevo === PERFIL_ACNUR && opciones.logosPropios > 0) {
-    out.push({ clave: "logos", texto: `Tus logos no van en la portada: la plantilla de ${nombreDeEstilo(idNuevo)} trae la suya.`, pisa: true });
+    out.push({ clave: "logos", texto: `Los logos del proyecto no van en la portada: la plantilla de ${nombreDeEstilo(idNuevo)} trae la suya.`, pisa: true });
   }
   return out;
 }

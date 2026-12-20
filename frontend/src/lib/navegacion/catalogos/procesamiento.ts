@@ -166,7 +166,7 @@ export const PROCESAMIENTO_PESTANAS = {
   // escriben. Formato conserva la clave `identidad` para que sus enlaces guardados sigan sirviendo.
   graficos: [
     pestana("graficos", "laminas", "Láminas", "Índice del informe y lámina con sus ajustes", LayoutTemplate),
-    pestana("graficos", "informe", "Informe", "Lo que se compara, ficha técnica, reglas y estilo de cliente", ClipboardList),
+    pestana("graficos", "informe", "Informe", "Comparaciones, ficha técnica, reglas y estilo de cliente", ClipboardList),
     pestana("graficos", "identidad", "Formato", "Paleta, colores por lista, letra, logos y portada", Palette),
     pestana("graficos", "salida", "Salida", "Revisión previa, exportación y opciones del Word", Package),
   ],

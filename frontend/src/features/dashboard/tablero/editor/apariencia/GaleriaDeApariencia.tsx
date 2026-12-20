@@ -227,7 +227,7 @@ export function GaleriaDeApariencia({ tablero, fuente, alCerrar, panelProps }: G
         <strong className="tablero-insp-cab-tit">Formato del tablero</strong>
       </header>
       <div className="tablero-insp-cuerpo tablero-apa-cuerpo" data-qa-geometry-group="tablero/inspector/apariencia" data-qa-geometry-contract="intrinsic">
-        <p className="tablero-apa-ayuda">Pasa el puntero por una opción para verla en la página; haz clic para aplicarla. La cabecera y las pestañas del formato se ven en Vista previa.</p>
+        <p className="tablero-apa-ayuda">Al pasar el puntero, la opción se ve en la página; un clic la aplica. La cabecera y las pestañas del formato se ven en Vista previa.</p>
         <section className="tablero-apa-sec" aria-labelledby="tablero-apa-formatos">
           <h3 id="tablero-apa-formatos" className="tablero-apa-tit">Formato</h3>
           <GrupoConPrevia

@@ -201,7 +201,7 @@ describe("Brecha entre grupos", () => {
     const editor = dibujar(bloqueBrecha(), r, { ...contextoDePrueba(), modo: "editor" });
     expect(editor.querySelector(".tb-brecha")).toBeNull();
     expect(editor.textContent).toContain("Sin indicador");
-    expect(editor.textContent).toContain("Elige en el panel el indicador que se compara.");
+    expect(editor.textContent).toContain("El indicador que se compara se elige en el panel.");
     // Quien lee no recibe instrucciones del editor.
     expect(dibujar(bloqueBrecha(), r).textContent).not.toContain("Elige en el panel");
     // Con la opción elegida, la fila de esa opción en cada pregunta.

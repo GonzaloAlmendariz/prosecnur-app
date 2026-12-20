@@ -321,7 +321,7 @@ describe("mapa en modo estricto y estados del bloque", () => {
     pintar(Mapa, bMapa, resultado, ctx({ geo: null }));
     expect(texto()).toContain("Sin contornos");
     pintar(Mapa, bMapa, mapa([["ate", "Ate (Vitarte)", "150103", null, 210, "publicable"]], { avisos: [{ codigo: "mapa_sin_cifra", mensaje: "..." }] }, null), ctx({ modo: "editor" }));
-    expect(texto()).toContain("Elige en el panel la opción que colorea el mapa.");
+    expect(texto()).toContain("La opción que colorea el mapa se elige en el panel.");
   });
 
   it("el mapa y las áreas ordenadas tienen vista propia", () => {

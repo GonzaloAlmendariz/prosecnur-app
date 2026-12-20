@@ -32,7 +32,7 @@ export function FichaDatosCierre({ usa, laminasResumen, grupo }: Props) {
           <dd><p className="pulso-f6-datos-resumen">{usa}</p></dd>
         </div>
         <div className="pulso-f6-datos-fila" data-fila-datos="informe" data-qa-geometry-member>
-          <dt>Tu informe</dt>
+          <dt>Informe</dt>
           <dd>
             {informe.resumen && <p className="pulso-f6-datos-resumen">{informe.resumen}</p>}
             {informe.falta && (

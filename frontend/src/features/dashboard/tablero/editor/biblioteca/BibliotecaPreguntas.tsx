@@ -134,7 +134,7 @@ function BibliotecaPreguntasSinMemo({ tablero, variables, busqueda, alAnadir, al
     return conClase ? (
       <VacioDeBusqueda titulo="Ninguna pregunta de esa clase" descripcion="Las preguntas excluidas en Datos no se listan." otra={quitarFiltro} />
     ) : (
-      <VacioDeBusqueda titulo="El estudio no tiene preguntas para el tablero" descripcion="Revisa las preguntas excluidas en Datos." />
+      <VacioDeBusqueda titulo="El estudio no tiene preguntas para el tablero" descripcion="Las preguntas excluidas se revisan en Datos." />
     );
   }
   return (

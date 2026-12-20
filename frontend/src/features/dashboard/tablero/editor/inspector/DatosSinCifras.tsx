@@ -37,7 +37,7 @@ export function FraseDelHallazgo({ bloque }: { bloque: Bloque }) {
     <CampoLargo
       rotulo="Frase"
       valor={textoDelAspecto(bloque.aspecto, "texto") ?? ""}
-      ayuda={`Escribe ${MARCA_DE_CIFRA} donde va la cifra.`}
+      ayuda={`${MARCA_DE_CIFRA} marca dónde va la cifra.`}
       alCambiar={(t) => ponerAspecto(bloque, "texto", t)}
     />
   );

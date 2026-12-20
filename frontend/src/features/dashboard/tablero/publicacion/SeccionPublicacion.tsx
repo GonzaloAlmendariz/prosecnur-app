@@ -127,7 +127,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
   else if (carga === "error" && !resumen) {
     cuerpo = (
       <ErrorBlock
-        label="No se pudo leer lo que tendría el tablero publicado"
+        label="No se pudo calcular el contenido del tablero publicado"
         causa={error ?? "El motor no respondió."}
         acciones={<PulsoButton variant="secondary" size="sm" onClick={() => void usePublicacionStore.getState().cargarResumen()}>Reintentar</PulsoButton>}
       />

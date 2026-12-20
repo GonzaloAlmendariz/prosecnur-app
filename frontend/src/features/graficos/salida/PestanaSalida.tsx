@@ -71,7 +71,7 @@ export default function PestanaSalida(props: Props) {
     ? word.resumen
     : parte === "revision"
       ? `${formatoConteo(laminas)} ${laminas === 1 ? "lámina" : "láminas"}, ${rotuloRevision(revision.total).toLocaleLowerCase("es")}`
-      : "Lo que no se dibuja se omite; nada detiene la exportación";
+      : "Las láminas que no se pueden dibujar se omiten al exportar";
 
   return (
     <div className="pulso-f6-informe pulso-salida" data-audit-ready="graficos-salida" data-qa-surface="graficos/salida">

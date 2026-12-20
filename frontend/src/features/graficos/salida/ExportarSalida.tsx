@@ -84,8 +84,8 @@ function UltimaExportacion() {
   return (
     <>
       {!ultima ? (
-        <EstadoVacio tamano="compacto" icono={<History size={18} />} titulo="Todavía no se exportó en esta sesión"
-          descripcion="Al exportar, aquí queda qué salió y qué se omitió." />
+        <EstadoVacio tamano="compacto" icono={<History size={18} />} titulo="Sin exportaciones en esta sesión"
+          descripcion="Cada exportación registra las láminas incluidas y las omitidas." />
       ) : (
         <>
           <p className="pulso-salida-nota">
@@ -115,7 +115,7 @@ function UltimaExportacion() {
           )}
           {grupos.length > 0 && (
             <>
-              <h4 className="pulso-salida-subtitulo">Lo que el motor ajustó al dibujar</h4>
+              <h4 className="pulso-salida-subtitulo">Ajustes del motor al dibujar</h4>
               <ul className="pulso-salida-informe">
                 {grupos.flatMap((g) => g.detalles.map((d) => (
                   <li key={`${g.clave}-${d}`}>{g.lamina ? `Lámina ${g.lamina}${g.titulo ? `, ${g.titulo}` : ""}: ` : ""}{d}</li>

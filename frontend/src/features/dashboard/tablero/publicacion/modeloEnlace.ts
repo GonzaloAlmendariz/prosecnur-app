@@ -31,7 +31,7 @@ export function parteLegible(texto: string): string {
 export function motivoLocal(texto: string): string | null {
   if (!texto.trim()) return null;
   const n = parteLegible(texto).length;
-  if (n < LEGIBLE_MIN) return `Escribe al menos ${LEGIBLE_MIN} letras o números, por ejemplo "${EJEMPLO_DE_NOMBRE}".`;
+  if (n < LEGIBLE_MIN) return `Al menos ${LEGIBLE_MIN} letras o números, por ejemplo "${EJEMPLO_DE_NOMBRE}".`;
   if (n > LEGIBLE_MAX) return `El nombre tiene ${n} caracteres y el máximo es ${LEGIBLE_MAX}.`;
   return null;
 }

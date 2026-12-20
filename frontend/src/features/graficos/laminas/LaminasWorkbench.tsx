@@ -371,7 +371,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
             tamano="normal"
             icono={<Presentation size={18} aria-hidden="true" />}
             titulo="El informe todavía no tiene láminas"
-            descripcion="Se empieza con una plantilla o con la primera lámina; aquí se ve cada lámina tal como sale."
+            descripcion="Las láminas se ven tal como salen en el PowerPoint."
             accion={
               // R9-14: un solo primario en el vacío, «Armar desde un plan sugerido» (arma el informe entero); insertar a
               // mano y el resumen ejecutivo son secundarios.

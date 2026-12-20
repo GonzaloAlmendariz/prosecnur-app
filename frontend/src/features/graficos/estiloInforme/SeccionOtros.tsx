@@ -22,7 +22,7 @@ export function SeccionOtros({ encendido, ayuda, onCambiar }: { encendido: boole
       <RadioSegmentado etiqueta={ROTULO_OTROS} opciones={OPCIONES}
         valor={encendido ? "si" : "no"} onCambiar={(k) => onCambiar(k === "si")} />
       <p className="pulso-f6-informe-ayuda">
-        {encendido ? ayuda : "Lo que escribieron en Otro (especifique) no sale en el informe."} Sólo para todo el informe: no hay
+        {encendido ? ayuda : "Las respuestas de Otro (especifique) no salen en el informe."} Sólo para todo el informe: no hay
         regla por tipo ni por gráfico.
       </p>
     </section>

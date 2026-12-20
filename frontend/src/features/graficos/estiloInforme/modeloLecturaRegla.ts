@@ -49,7 +49,7 @@ export function ejemploRedondeo(metodo: string, decimales: number, modo: ModoNot
   const lleva = modo === "siempre" || (modo === "si_no_cierra" && metodo !== METODO_REPARTO && algunaNoCierra);
   const motivo = lleva
     ? "Esta lámina lleva la nota."
-    : modo === "nunca" ? "Sin nota: así lo pide la regla."
+    : modo === "nunca" ? "Sin nota, según la regla."
       : "Sin nota: todas sus barras suman 100 %.";
   return { filas, lleva, nota: textoPropio.trim() || textoAutomatico(metodo, decimales), motivo };
 }
@@ -87,6 +87,6 @@ export function lecturaBase(formato: string, sufijo: string, bases: readonly str
 
 export function lecturaOtros(encendido: boolean): Lectura {
   return encendido
-    ? { grande: "Lámina de Otros después de su gráfico", detalle: "Lo que escribieron en Otro (especifique), en el PPT y en el Word" }
+    ? { grande: "Lámina de Otros después de su gráfico", detalle: "Respuestas de Otro (especifique) en el PPT y en el Word" }
     : { grande: "Sin lámina de Otros", detalle: "Las respuestas abiertas no salen en el informe" };
 }

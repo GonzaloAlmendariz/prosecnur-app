@@ -106,7 +106,7 @@ export function SeccionTextoBase({
           key={`inicio:${texto.formato.valor}`}
           campo={texto.formato}
           etiqueta="Empieza con"
-          ayuda="Lo que va antes del número."
+          ayuda="Texto antes del número."
           valor={partes.inicio}
           porDefecto={partesFormato(texto.formato.porDefecto).inicio}
           onCambiar={(v) => onCambiar(texto.formato.arg, formatoDesdePartes({ ...partes, inicio: v }))}

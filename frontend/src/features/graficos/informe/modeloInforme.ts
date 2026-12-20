@@ -5,7 +5,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 export type ParteInforme = "compara" | "ficha" | "reglas" | "estilo-cliente" | "llevar";
 
 export const PARTES_INFORME: readonly { clave: ParteInforme; rotulo: string }[] = [
-  { clave: "compara", rotulo: "Lo que se compara" },
+  { clave: "compara", rotulo: "Comparaciones" },
   { clave: "ficha", rotulo: "Ficha técnica" },
   { clave: "reglas", rotulo: "Reglas" },
   { clave: "estilo-cliente", rotulo: "Estilo de cliente" },

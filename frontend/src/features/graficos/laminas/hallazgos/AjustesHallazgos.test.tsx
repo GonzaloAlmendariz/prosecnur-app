@@ -118,7 +118,7 @@ describe('"Hallazgos clave" en el inspector', () => {
   it("con selección automática muestra la propuesta del motor (cargando) en lugar del editor (H13)", () => {
     const html = pintar({ modo: "resumen", seleccion: "auto" });
     expect(html).toContain('data-qa="propuesta-motor"');
-    expect(html).toContain("Lo que propone el motor");
+    expect(html).toContain("Propuesta del motor");
     expect(html).toContain("Calculando la propuesta del motor. Tarda unos segundos.");
     expect(html).not.toContain("pulso-f6-hallazgos-campo");
     expect(html).not.toContain("Traer la propuesta del motor");

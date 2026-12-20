@@ -168,7 +168,7 @@ export function Dispersion({ bloque, carga, contexto }: BloqueProps) {
         carga,
         (res) => {
           // Sin segmento la consulta no se pide (`faltaEnLaConsulta`): el bloque dice lo que falta antes que la carga.
-          if (faltaEnLaConsulta(bloque) === "segmento") return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta cuyas categorías son los puntos." modo={contexto.modo} />;
+          if (faltaEnLaConsulta(bloque) === "segmento") return <EstadoPorCompletar titulo="Sin segmento" instruccion="La pregunta cuyas categorías son los puntos se elige en el panel." modo={contexto.modo} />;
           if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
           if (lectura.estado === "sin_partes" && (bloque.consulta?.variables.length ?? 0) > 1) {
             return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
@@ -176,8 +176,8 @@ export function Dispersion({ bloque, carga, contexto }: BloqueProps) {
           if ((bloque.consulta?.variables.length ?? 0) !== 2 || lectura.estado !== "partes" || lectura.partes.length !== 2) {
             return <EstadoVacio titulo="Faltan preguntas" detalle="La dispersión compara dos preguntas: una por eje." />;
           }
-          if (!bloque.consulta?.cruce) return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta cuyas categorías son los puntos." modo={contexto.modo} />;
-          if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
+          if (!bloque.consulta?.cruce) return <EstadoPorCompletar titulo="Sin segmento" instruccion="La pregunta cuyas categorías son los puntos se elige en el panel." modo={contexto.modo} />;
+          if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="La opción, la agrupación o el promedio que se compara se elige en el panel." modo={contexto.modo} />;
           return <Grafico bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} conTotal={conTotal} />;
         },
         bloque,
