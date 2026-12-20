@@ -76,3 +76,7 @@
   .pulso-informe-rejilla { grid-template-columns: 212px minmax(0, 1fr); }
   .pulso-informe-ficha > div { grid-template-columns: 136px minmax(0, 1fr); }
 }
+
+/* Acciones de Llevar en la cabecera del bloque: los botones del cuerpo de compartir suben aquí por la ranura. */
+.pulso-f6-informe-llevar-acciones { display: flex; gap: var(--pulso-space-2); align-items: center; }
+.pulso-f6-informe-llevar-acciones:empty { display: none; }

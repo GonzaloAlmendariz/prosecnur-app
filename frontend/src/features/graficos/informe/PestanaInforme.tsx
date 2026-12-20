@@ -6,7 +6,7 @@
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Archive, FileJson, Scale } from "../../../vendor/lucide-react";
+import { Scale } from "../../../vendor/lucide-react";
 import { ListaPartes, type GrupoDePartes } from "../../../components/ListaPartes";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -24,6 +24,7 @@ import { ReglaDiferenciasDialog } from "../laminas/diferencias/ReglaDiferenciasD
 import { PlanPortatilContenido } from "../compartir/PlanPortatilContenido";
 import { SeccionesJsonContenido } from "../compartir/SeccionesJsonContenido";
 import { useCompartirPlan } from "../compartir/useCompartirPlan";
+import { ProveedorRanuraAcciones } from "../compartir/ranuraAcciones";
 import { itemsCompartirMenu } from "../compartir/menuCompartir";
 import { modoMultibaseDelPlan } from "../modoMultibase";
 import { useGraficosReportScope } from "../reportScope";
@@ -196,19 +197,34 @@ function LlevarInforme() {
   const [plan, json] = itemsCompartirMenu(compartir.disponibilidad);
   return (
     <>
-      <Panel title={<><Archive size={16} aria-hidden="true" /> Llevar el informe a otro proyecto</>} className="pulso-salida-bloque" aria-label={plan.etiqueta} data-qa-geometry-member>
-        <p className="pulso-salida-nota">Composición, estilos y ajustes del informe en un archivo. El formulario y las respuestas no viajan.</p>
+      <PanelLlevar titulo="Llevar el informe a otro proyecto" etiqueta={plan.etiqueta}
+        nota="Composición, estilos y ajustes del informe en un archivo. El formulario y las respuestas no viajan.">
         {plan.habilitado ? <PlanPortatilContenido control={compartir} /> : <p className="pulso-f6-informe-motivo" role="note">{plan.detalle}</p>}
-      </Panel>
-      <Panel title={<><FileJson size={16} aria-hidden="true" /> Exportar o importar secciones</>} className="pulso-salida-bloque" aria-label={json.etiqueta} data-qa-geometry-member>
-        <p className="pulso-salida-nota">Un archivo JSON con las partes del informe elegidas, {compartir.nSecciones} de {compartir.totalSecciones} incluidas.</p>
+      </PanelLlevar>
+      <PanelLlevar titulo="Exportar o importar secciones" etiqueta={json.etiqueta}
+        nota={`Un archivo JSON con las partes del informe elegidas, ${compartir.nSecciones} de ${compartir.totalSecciones} incluidas.`}>
         {json.habilitado ? <SeccionesJsonContenido control={compartir} /> : <p className="pulso-f6-informe-motivo" role="note">{json.detalle}</p>}
-      </Panel>
+      </PanelLlevar>
       {(compartir.estado.mensaje || compartir.estado.error) && (
         <p className={compartir.estado.error ? "pulso-f6-informe-motivo" : "pulso-salida-nota"} role={compartir.estado.error ? "alert" : "status"}>
           {compartir.estado.error || compartir.estado.mensaje}
         </p>
       )}
     </>
+  );
+}
+
+/**
+ * Bloque de Llevar con el cuerpo del diálogo de compartir: el título y la nota los da el Panel y las acciones del cuerpo
+ * (exportar, importar) suben a la cabecera por la ranura del diálogo. Así no queda una tarjeta dentro de otra.
+ */
+function PanelLlevar({ titulo, etiqueta, nota, children }: { titulo: string; etiqueta: string; nota: string; children: ReactNode }) {
+  const [nodo, setNodo] = useState<HTMLElement | null>(null);
+  return (
+    <Panel title={titulo} className="pulso-salida-bloque" aria-label={etiqueta} data-qa-geometry-member
+      actions={<div ref={setNodo} className="pulso-f6-informe-llevar-acciones" />}>
+      <p className="pulso-salida-nota">{nota}</p>
+      <ProveedorRanuraAcciones value={{ enDialogo: true, nodo }}>{children}</ProveedorRanuraAcciones>
+    </Panel>
   );
 }
