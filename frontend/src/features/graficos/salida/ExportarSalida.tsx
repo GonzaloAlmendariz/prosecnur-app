@@ -47,8 +47,8 @@ export function ExportarSalida(p: ExportarSalidaProps) {
             {p.motivo
               ? p.motivo
               : p.omitiran > 0
-                ? `Con Exportar, arriba, salen ${laminasTxt(salen)}. ${textoOmitidas(p.omitiran, "se-omite")}.`
-                : `Con Exportar, arriba, salen las ${laminasTxt(p.laminas)} del informe.`}
+                ? `Saldrán ${formatoConteo(salen)} de ${laminasTxt(p.laminas)}. ${textoOmitidas(p.omitiran, "se-omite")}.`
+                : `Saldrán las ${laminasTxt(p.laminas)} del informe.`}
           </p>
           {!p.motivo && (p.omitiran > 0 || (p.porRevisar ?? 0) > 0) && <VerRevision />}
           {p.prepBlocked && (
