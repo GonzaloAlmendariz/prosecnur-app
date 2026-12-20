@@ -21,6 +21,15 @@ textos libres. Se construye sobre el kit y la interfaz ya pulidos.
 | B8 | Sin botones que parecen enlaces en el panel: pasan a botones secundarios del kit, separados | `BarraExtraControl.tsx`, `TwoBoxGrafico.tsx`, `DiferenciasInspector.tsx`, `LadosEscala.tsx`, `PaletaDelGrafico.tsx` | Hecho |
 | B9 | "Pregunta clave del estudio" | `DatosGrafico.tsx`, `propuestaResumen/CriterioPropuesta.tsx` | Se mantiene en Datos: la propuesta de resumen todavía manda a marcarla ahí. Retirarla va junto con el cambio del resumen a Síntesis, no en este frente |
 | B10 | Antetítulo fijo "Metodología" de la ficha técnica | motor (`lamina_identidad.R`) | Bloqueado: vive en el motor, fuera de los archivos del frente B; se buscó en el front y el texto sale del motor |
+| B11 | Botones del panel: 32 px y letra del cuerpo, ícono de la acción, ninguno estirado, acción al final de su fila | `panelGrafico.css`, `DatosGrafico.tsx`, `PaletaDelGrafico.tsx`, `DiferenciasInspector.tsx`, `BarraExtraControl.tsx` | Hecho |
+| B12 | Cabecera de la lámina: "Lámina N" como antetítulo, título una vez, sin capítulo repetido ni el papel de las láminas de estructura | `InspectorLamina.tsx` | Hecho |
+| B13 | "Bloques" y "Filtrar respuestas": cuántos junto al rótulo y botón "Editar preguntas" o "Agregar filtro" | `DatosGrafico.tsx` | Hecho |
+| B14 | Dirección de la transición (gráfico desde la derecha, lámina desde la izquierda) y foco que sigue a "Ajustar" y "Lámina" | `InspectorLamina.tsx`, `panelGrafico.css` | Hecho |
+| B15 | Ranura vacía: un solo estado con "Elegir gráfico" | `InspectorLamina.tsx` | Hecho |
+| B16 | Jerarquía: títulos de grupo un escalón sobre los rótulos, aire entre grupos, rótulos parejos en Agregados, Lo heredado sin caja propia, "En el Word" como subtítulo | `panelGrafico.css` | Hecho |
+| B17 | "Volver a la del informe" solo cuando la columna del gráfico difiere, con la frase que lo dice | `TwoBoxGrafico.tsx`, `BarraExtraControl.tsx` | Hecho |
+| B18 | Reparto en miniatura con su nombre al lado (a 1024x600 llenaba el panel) | `panelGrafico.css` | Hecho |
+| B19 | Escape en el panel de un gráfico vuelve a la lámina antes de cerrar, también con el panel superpuesto | `InspectorLamina.tsx`, `LaminasWorkbench.tsx`, `useSideoverModal.ts` | Hecho |
 
 Verificación: typecheck limpio, vitest de `features/graficos` en verde, capturas antes y después a 1440x900 y 1440x2400
 con el proyecto sintético multiactor (lámina 8, panel de la lámina y del gráfico de la izquierda) y a 1024x600. Recorrido de selección comprobado: "Ajustar", clic en el gráfico, clic en el fondo, botón "Lámina" y Escape.
