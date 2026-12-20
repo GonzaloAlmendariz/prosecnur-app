@@ -9,8 +9,6 @@ source("setup-load-all.R")
 # hecho en el catálogo). Tarda unos cinco minutos.
 
 PENDIENTES_GEOMETRIA <- data.frame(stringsAsFactors = FALSE, rbind(
-  c("G",  "fuera",             "^Ningún ciclo supera el 20"),                             # diseños antiguos (ruta ggplot)
-  c("H",  "texto_sobre_texto", "^Uno de cada cuatro estudiantes"),                        # panel de cuatro gráficos
   c("B2", "texto_sobre_forma", "^Los egresados son los que menos desacuerdo"),            # cifra chica sobre la barra vecina
   c("I",  "texto_sobre_texto", "^Los egresados piden conectar la malla"),                 # citas: distintivo bajo el título
   c("I",  "texto_sobre_forma", "^Los egresados piden conectar la malla"),
@@ -38,4 +36,11 @@ test_that("el catálogo con datos al extremo no tiene choques de geometría fuer
   resueltos <- with(PENDIENTES_GEOMETRIA[quedan, , drop = FALSE], paste(codigo, regla, titulo))
   expect_length(resueltos, 0)
   if (length(resueltos)) message("Ya no chocan (quitarlos de PENDIENTES_GEOMETRIA y marcarlos hechos en el catálogo): ", paste(resueltos, collapse = ", "))
+
+  # Todos los gráficos en piezas nativas (Gonzalo, 2026-12-20): ninguna lámina del catálogo extremo lleva un gráfico de
+  # respaldo (formas sueltas de rvg) ni una imagen que no sea logo, ícono o ilustración (lamina_nativas_contar.R). Va en
+  # el mismo test para no renderizar el mazo dos veces.
+  nn <- .lam_contar_no_nativas(path)
+  expect_equal(nrow(nn), 0, info = paste(sprintf("lámina %d (%s): %d formas de rvg, %d imágenes", nn$lamina, substr(nn$titulo, 1, 60),
+                                                 nn$rvg, nn$imagenes), collapse = "\n"))
 })

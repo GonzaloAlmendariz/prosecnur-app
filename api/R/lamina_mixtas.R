@@ -78,7 +78,7 @@
            filetes = list(list(tipo = "v", x = xm, y0 = yt, y1 = yf), list(tipo = "h", x0 = ml, x1 = W - g_("margen_der"), y = yt + h2 + 0.15)))
     },
     text_l2 = , text_r2 = .lam_texto2_geo(tipo),   # dos gráficos con texto (reporte_slides_texto_2graficos.R)
-    NULL)
+    .lam_mixta_geo_ranuras(tipo))   # fila de tres, asimétrico, uno sobre otro y gráfico con texto (lamina_mixtas_ranuras.R)
 }
 
 #' Rectángulos de la corona, leídos de `ppt.tipos_lamina` (p_slide_3_graficos_poblacion_corona)
@@ -268,7 +268,7 @@
   if (!is.null(pregunta) && nzchar(pregunta)) {
     .lam_panel_titulo(lz, x, y, w, pregunta, publico, size = estilo$titulo_pt %||% .std_pt("pregunta"), align = estilo$titulo_align %||% "left")
   }
-  geo <- .lam_panel_geo(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)
+  geo <- .lam_panel_geo_dibujo(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)   # lamina_panel_ajustado.R
   if (identical(geo$tipo, "resumen")) return(.lam_rr_dibujar(lz, espec, geo))
   if (identical(geo$tipo, "ranking")) return(.lam_panel_ranking(lz, espec, geo))
   if (identical(geo$tipo, "dicotomia")) {

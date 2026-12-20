@@ -114,6 +114,7 @@
   }
   barras <- Filter(function(x) isTRUE(x$cabe) && identical(x$tipo, "barras") && isTRUE(x$perfil), mejor$geos)
   if (length(barras)) mejor$estilo$grosor_in <- min(vapply(barras, `[[`, 0, "g"))
+  mejor$caben <- .lam_perfil_ultimo_recurso(mejor, especs, preguntas, publicos, compartida)   # lamina_panel_ajustado.R
   mejor$geos <- NULL
   mejor
 }

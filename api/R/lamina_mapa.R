@@ -97,12 +97,8 @@
   fin <- .std_geom("ancho") - .std_geom("margen_der")
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
-  doc <- officer::ph_with(doc, rvg::dml(ggobj = .lam_mapa_gg(espec), bg = "transparent", fonts = list(sans = .std_pt("fuente"))),
-                          location = officer::ph_location(left = G$r$x, top = G$r$y, width = G$r$w, height = G$r$h, newlabel = "prosecnur:grafico:mapa"))
-  if (!is.null(G$rec)) {
-    doc <- officer::ph_with(doc, rvg::dml(ggobj = .lam_mapa_gg(espec$ubicacion), bg = "transparent", fonts = list(sans = .std_pt("fuente"))),
-                            location = officer::ph_location(left = G$rec$x, top = G$rec$y, width = G$rec$w, height = G$rec$h, newlabel = "prosecnur:grafico:mapa:ubicacion"))
-  }
+  doc <- .lam_mapa_colocar(doc, .lam_mapa_gg(espec), G$r$x, G$r$y, G$r$w, G$r$h, "prosecnur:grafico:mapa")   # piezas nativas (lamina_mapa_nativo.R)
+  if (!is.null(G$rec)) doc <- .lam_mapa_colocar(doc, .lam_mapa_gg(espec$ubicacion), G$rec$x, G$rec$y, G$rec$w, G$rec$h, "prosecnur:grafico:mapa:ubicacion")
   lz <- .lam_lienzo()
   if (!is.null(G$rec)) .lam_txt(lz, "Ubicación en Lima", G$ml, G$yt, .LAM_MAPA$recuadro_w, 0.3, 11, suave, bold = TRUE, align = "center", nombre = "mapa:ubicacion_rotulo")
   .lam_separador_v(lz, G$x_filete, G$yt, G$yf - 0.1)
