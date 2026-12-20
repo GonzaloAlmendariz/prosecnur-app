@@ -1,4 +1,4 @@
-# Título de la lámina para la figura Word de una batería.
+# Título de la lámina para la figura Word de una batería (W1, 2026-12-19: el subtítulo de la lámina, si lo hay, es el tema).
 #
 # Hallazgo de la práctica de Procesamiento (2026-12-06): en el Word del informe de gráficos las figuras de batería
 # salían solo con "Gráfico N° 7", mientras la lámina del PPT se titula "Gestión de la Unidad"; las figuras de una pregunta
@@ -19,7 +19,9 @@
     if (!inherits(s, "ppt_slide") || !is.list(s$slots)) next
     es_el <- vapply(s$slots, function(x) inherits(x, "ppt_element"), TRUE)
     if (sum(es_el) != 1L) next   # con dos o más gráficos el título es de la lámina, no de cada figura
-    titulo <- .word_rotulo_titulo(s$slots$title %||% s$title)
+    # W1: el tema. Con subtítulo, el subtítulo (en el PPT el título suele ser el hallazgo y el subtítulo, la pregunta).
+    titulo <- .word_rotulo_titulo(s$slots$subtitle %||% s$subtitle)
+    if (!nzchar(titulo)) titulo <- .word_rotulo_titulo(s$slots$title %||% s$title)
     if (!nzchar(titulo)) next
     j <- which(es_el)
     el <- s$slots[[j]]

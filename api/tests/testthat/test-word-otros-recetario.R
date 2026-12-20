@@ -145,12 +145,13 @@ test_that("el DOCX del recetario lleva la tabla de dos bloques numerada, con su 
   expect_true("Base: 45 respuestas en «Otros». Fuente: PULSO PUCP 2026." %in% texto)
   instr <- xml2::xml_text(xml2::xml_find_all(xml, "//w:instrText", ns))
   expect_true(any(grepl("SEQ Tabla", instr, fixed = TRUE)))
-  # Orden en el cuerpo: el rótulo del gráfico, luego la tabla «Otros», luego el capítulo siguiente.
+  # Orden en el cuerpo: el rótulo del gráfico y luego la tabla «Otros». El capítulo siguiente no tiene contenido y el
+  # Word no lo imprime (W4, 2026-12-19: un separador vacío no queda como apartado vacío).
   cuerpo <- xml2::xml_text(xml2::xml_find_all(xml, "/w:document/w:body/*", ns))
   i_tab <- which(grepl("Respuestas «Otros» a la pregunta", cuerpo, fixed = TRUE))[1]
   i_graf <- which(grepl("puesto actual", cuerpo, fixed = TRUE) & !grepl("Otros", cuerpo, fixed = TRUE))[1]
-  i_cap <- which(grepl("Otro capítulo", cuerpo, fixed = TRUE))
-  expect_true(i_graf < i_tab); expect_true(i_tab < max(i_cap))
+  expect_true(i_graf < i_tab)
+  expect_false(any(grepl("Otro capítulo", cuerpo, fixed = TRUE)))
 })
 
 test_that("apagada, el DOCX sale igual que antes: sin tabla «Otros»", {

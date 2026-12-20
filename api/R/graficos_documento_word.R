@@ -8,12 +8,13 @@
 #' Opciones válidas del documento y sus valores admitidos
 #' @keywords internal
 .DOCUMENTO_WORD_ENUMS <- list(formato = c("original", "moderno"), portada = c("A", "B", "C"), apertura = c("B", "A"),
-                              redondeo = c("estandar", "resto_mayor", "ambos"))
+                              redondeo = c("estandar", "resto_mayor", "ambos"),
+                              tablas_frecuencias = c("no", "junto", "en_lugar"))   # W5 (reporte_word_piezas_documento.R)
 
 #' Normaliza las opciones del documento que manda el editor
 #'
 #' @param x Lista (del JSON del editor) con `formato` ("original" o "moderno", reporte_word_formato.R), `portada`, `apertura`, `como_leer` (`"auto"`, `TRUE`, `FALSE` o un vector de secciones: top_two_box, bottom_two_box, redondeo, misma_escala, cifras_pequenas, bases_chicas), `indices` (`contenido` lógico; `graficos` y `tablas`: `"inicio"`, `"anexo"` o `FALSE`), `redondeo`,
-#'   `resumen_ejecutivo` (lógico; por defecto el Word no lo lleva), `titulo_corto`, `fuente`, `contacto` (`correo`, `direccion`, `web`) y `meta_portada` (`ante`, `sub`, `para`, `por`,
+#'   `resumen_ejecutivo` (lógico; por defecto el Word no lo lleva), `subtitulos` (lógico, W1) y `tablas_frecuencias` (no, junto, en_lugar; W5), `titulo_corto`, `fuente`, `contacto` (`correo`, `direccion`, `web`) y `meta_portada` (`ante`, `sub`, `para`, `por`,
 #'   `fecha`, `version`).
 #' @return Lista para `opciones_documento` de `reporte_word_plan` (más `fuente`), sin las claves que no vinieron: lo que
 #'   falta usa el valor por defecto del recetario. Un valor fuera de lo admitido es un error 400 con `E_BAD_DOCUMENTO_WORD`.
@@ -64,6 +65,11 @@
       oi[[k]] <- if (is.logical(v)) { if (v) "inicio" else FALSE } else tolower(trimws(as.character(v)))
     }
     if (length(oi)) out$indices <- oi
+  }
+  if (!is.null(x$subtitulos)) {   # W1: el subtítulo gris de la figura (reporte_word_rotulo_subtitulo.R)
+    v <- unlist(x$subtitulos)
+    if (!is.logical(v) || length(v) != 1L || is.na(v)) stop_api(400, "E_BAD_DOCUMENTO_WORD", "\"subtitulos\" debe ser true o false.")
+    out$subtitulos <- v
   }
   if (!is.null(x$resumen_ejecutivo)) {
     v <- unlist(x$resumen_ejecutivo)

@@ -20,15 +20,15 @@
   rot <- as.character(espec$rotulos); n <- length(rot)
   v <- if (!is.null(espec$unidades)) as.numeric(espec$unidades) else as.numeric(espec$valores) * 100
   dona <- dona %||% (!identical(espec$forma, "pie") && n > 2L)
-  alto <- if (n > 2L) 2.9 else 2.6                                       # recetario_word.R:352-354, con el pie
+  alto <- if (n > 4L) 2.75 else 2.5                                       # recetario_word.R:352-354, con el pie
   # Más de cinco porciones: el recetario pide barras («Con más de cinco se usan barras»), pero si llega una torta no se
   # repite color; se siguen los colores de actores del estándar que no estén ya y, si aún faltan, una rampa.
   pal <- unique(c(.WORD_PALETA_TORTA, toupper(.std_paleta("actores"))))
   pal <- if (n <= length(pal)) pal[seq_len(n)] else grDevices::colorRampPalette(pal)(n)
   pal <- as.vector(.word_colores_de_espec(espec, rot, pal))                 # paleta por lista (ADR 0097) por rótulo
-  # Dona y leyenda se centran JUNTAS en el ancho de la página («la leyenda no usa todo el espacio y no está centrada»).
-  tl <- 9.5 + .word_desplazo("leyenda"); panel <- alto - 0.5; leg <- max(nchar(rot)) * tl * 0.55 / 72 + 0.4
-  m <- max(0.1, (.std_word("pagina", "ancho_util") - panel - leg - 0.35) / 2)
+  # La leyenda va abajo y centrada, en una fila, como en el resto de figuras del Word (decisión de Gonzalo): a la
+  # derecha dejaba la figura descentrada y con aire vacío.
+  tl <- 9.5 + .word_desplazo("leyenda")
   cif <- .casos_junto_cifras(espec$cifras, .espec_casos(espec), .espec_total_casos(espec))   # «Casos junto al porcentaje»
   cif <- .lam_cifras_menor_uno(cif, .espec_casos(espec))                                     # U5: «<1%» con casos
   centro <- dona && isTRUE(espec$centro_elegido)
@@ -45,21 +45,23 @@
   d <- data.frame(k = factor(rot, levels = rot), v = v, et = et)
   col_txt <- vapply(pal, function(h) .lam_texto_sobre(h), "")
   g <- ggplot2::ggplot(d, ggplot2::aes(x = xb, y = .data$v, fill = .data$k)) +
-    ggplot2::geom_col(width = 1, colour = "#FFFFFF") + ggplot2::coord_polar(theta = "y", direction = -1) +
+    ggplot2::geom_col(width = 1, colour = "#FFFFFF") + ggplot2::coord_polar(theta = "y", direction = -1, clip = "off") +
     ggplot2::geom_text(ggplot2::aes(label = .data$et, colour = .data$k), position = ggplot2::position_stack(vjust = 0.5), size = .word_pt(8.5, "cifra"),
                        fontface = .word_cara("cifras"), family = "Arial", show.legend = FALSE) +
     ggplot2::scale_colour_manual(values = stats::setNames(col_txt, rot), guide = "none") +
     ggplot2::scale_fill_manual(values = stats::setNames(pal, rot)) + .word_tema() +
-    ggplot2::theme(legend.position = "right", legend.text = ggplot2::element_text(size = tl, colour = navy, face = .word_cara("leyenda", FALSE), margin = ggplot2::margin(l = 4)),
-                   legend.key.size = ggplot2::unit(11, "pt"), legend.key.spacing.y = ggplot2::unit(5, "pt"), legend.box.spacing = ggplot2::unit(0.35, "in"),
-                   plot.margin = ggplot2::margin(6, m * 72, 4, m * 72, "pt"))
+    ggplot2::guides(fill = ggplot2::guide_legend(nrow = if (n > 4L) 2L else 1L, byrow = TRUE)) +
+    ggplot2::theme(legend.position = "bottom", legend.direction = "horizontal", legend.justification = "center",
+                   legend.text = ggplot2::element_text(size = tl, colour = navy, face = .word_cara("leyenda", FALSE), margin = ggplot2::margin(l = 4, r = 12)),
+                   legend.key.size = ggplot2::unit(11, "pt"), legend.box.spacing = ggplot2::unit(0, "in"),
+                   plot.margin = ggplot2::margin(if (any(!dentro & hay)) 12 else 2, 4, 2, 4, "pt"))
   if (nrow(fuera)) {
     # La guía es recta y radial: sale del borde de la porción y la cifra va al final, fuera del círculo.
-    g <- g + ggplot2::annotate("segment", x = borde, xend = borde + 0.22, y = fuera$y, yend = fuera$y_et, colour = .WORD_TINTA$tenue, linewidth = 0.3) +
-      ggplot2::annotate("text", x = borde + 0.42, y = fuera$y_et, label = fuera$et, size = .word_pt(8.5, "cifra"), fontface = .word_cara("cifras"),
+    g <- g + ggplot2::annotate("segment", x = borde, xend = borde + 0.12, y = fuera$y, yend = fuera$y_et, colour = .WORD_TINTA$tenue, linewidth = 0.3) +
+      ggplot2::annotate("text", x = borde + 0.3, y = fuera$y_et, label = fuera$et, size = .word_pt(8.5, "cifra"), fontface = .word_cara("cifras"),
                         colour = navy, family = "Arial")
   }
-  g <- g + ggplot2::scale_x_continuous(limits = c(if (dona) 0.6 else 0.5, borde + (if (nrow(fuera)) 0.6 else 0.05)), expand = c(0, 0))
+  g <- g + ggplot2::scale_x_continuous(limits = c(if (dona) 0.6 else 0.5, borde + 0.05), expand = c(0, 0), oob = scales::oob_keep)   # la cifra de fuera se dibuja fuera del panel (clip off): el círculo no se achica por ella
   if (centro) g <- g +
     ggplot2::annotate("text", x = 0.6, y = 0, label = cif[1], size = .word_pt(18, "cifra"), fontface = .word_cara("cifras"), colour = .WORD_TINTA$navy, family = "Arial")
   attr(g, "alto") <- alto - 0.22; g
@@ -128,6 +130,7 @@
 .word_g_radar <- function(espec) {
   navy <- .std_word("colores", "titulos"); T <- .WORD_TINTA
   M <- .word_radar_pct(espec$valores); ejes <- as.character(espec$ejes); gr <- as.character(espec$grupos)
+  if (length(ejes) > 8L) return(.word_g_radar_en_barras(espec))   # G11: con más de 8 ejes, barras
   lo <- espec$lo %||% 80; k <- length(ejes); ang <- pi / 2 - 2 * pi * (0:(k - 1)) / k
   rr <- function(v) (pmax(v, lo) - lo) / (100 - lo)
   # Los anillos los decide la espec (cada 5, 10 o 20 según el rango, .espec_radar): con piso 0 y anillos cada 5 eran 20
@@ -170,14 +173,36 @@
   ley <- data.frame(x = unname(cj[["xmin"]]), y = unname(cj[["ymin"]]), k = factor(ley_rot, levels = ley_rot))
   g <- .lam_mapa_gg(espec) +
     ggplot2::geom_point(data = ley, ggplot2::aes(.data$x, .data$y, colour = .data$k), alpha = 0) +
-    ggplot2::scale_colour_manual(values = stats::setNames(ley_col, ley_rot), name = titulo, drop = FALSE) +
-    ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(alpha = 1, shape = 22, size = 3.6, fill = ley_col, colour = .std_color("mapa_borde")))) +
-    ggplot2::theme(legend.position = "right", legend.title = ggplot2::element_text(size = 8 + .word_desplazo("leyenda"), face = "bold", colour = T$gris, family = "Arial"),
-                   legend.text = ggplot2::element_text(size = 8.5 + .word_desplazo("leyenda"), colour = navy, face = .word_cara("leyenda", FALSE), family = "Arial"), legend.justification = c(0, 0.5),
-                   legend.box.spacing = ggplot2::unit(0.15, "in"), plot.margin = ggplot2::margin(4, 4, 4, 4))
+    ggplot2::scale_colour_manual(values = stats::setNames(ley_col, ley_rot), name = titulo, drop = FALSE)
+  # La leyenda va abajo y centrada, como en el resto de las figuras del Word (Gonzalo, 20-12); a la derecha le quitaba
+  # ancho al mapa. Las claves se reparten en las filas que hagan falta para caber en el ancho útil.
+  pt_ley <- 8.5 + .word_desplazo("leyenda"); W <- .std_word("pagina", "ancho_util")
+  w_item <- 0.3 + nchar(ley_rot) * pt_ley * 0.5 / 72
+  por_fila <- max(1L, sum(cumsum(w_item + 0.15) <= W - 0.3))
+  filas <- ceiling(length(ley_rot) / por_fila)
+  g <- g + ggplot2::guides(colour = ggplot2::guide_legend(nrow = filas, byrow = TRUE, title.position = "top", title.hjust = 0.5,
+                                                          override.aes = list(alpha = 1, shape = 22, size = 3.6, fill = ley_col, colour = .std_color("mapa_borde")))) +
+    ggplot2::theme(legend.position = "bottom", legend.direction = "horizontal", legend.justification = "center",
+                   legend.title = ggplot2::element_text(size = 8 + .word_desplazo("leyenda"), face = "bold", colour = T$gris, family = "Arial"),
+                   legend.text = ggplot2::element_text(size = pt_ley, colour = navy, face = .word_cara("leyenda", FALSE), family = "Arial"),
+                   legend.box.spacing = ggplot2::unit(0.1, "in"), plot.margin = ggplot2::margin(4, 4, 4, 4))
   asp <- unname((cj[["ymax"]] - cj[["ymin"]]) / ((cj[["xmax"]] - cj[["xmin"]]) * cos(mean(cj[c("ymin", "ymax")]) * pi / 180)))
-  ley_w <- 0.35 + max(nchar(c(titulo, ley_rot))) * (8.5 + .word_desplazo("leyenda")) * 0.5 / 72
+  ley_h <- 0.32 + filas * 0.2   # título de la leyenda, sus filas y el aire sobre ella
+  ley_w <- max(vapply(split(w_item, ceiling(seq_along(w_item) / por_fila)), function(w) sum(w + 0.15), 0))
   attr(g, "alto") <- alto - 0.22
-  attr(g, "ancho") <- min(.std_word("pagina", "ancho_util"), (alto - 0.35) / asp + ley_w + 0.25)
+  attr(g, "ancho") <- min(W, max((alto - 0.3 - ley_h) / asp + 0.2, ley_w + 0.2))
   g
+}
+
+#' Radar de más de 8 ejes en el Word (G11): barras de mayor a menor con una serie; puntos por eje con varias
+#'
+#' Con 10 ejes el radar del recetario dejaba los rótulos montados sobre los anillos y la forma no se leía.
+#' @keywords internal
+.word_g_radar_en_barras <- function(espec) {
+  M <- .word_radar_pct(espec$valores)
+  if (ncol(M) > 1L) return(.word_g_competencias(espec))
+  v <- M[, 1]; o <- order(-v)
+  e <- list(tipo = "categorica", rotulos = as.character(espec$ejes)[o], largos = v[o] / 100,
+            cifras = paste0(.pulso_fmt_half_up(v[o], 0), "%"), escala_completa = TRUE, marcas_eje = FALSE)
+  .word_g_barras(e)
 }
