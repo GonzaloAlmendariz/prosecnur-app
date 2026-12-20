@@ -12,10 +12,17 @@ import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { toast } from "../../../../components/toasterStore";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
+import { graficadorDisplayName } from "../../graficadorDisplay";
 import { nuevoIdLamina, usePlanStore } from "../../store";
+import { useGraficosRegistry } from "../../useGraficosRegistry";
+import { nombreBase } from "../modeloMaqueta";
+import { graficosDeLamina } from "../selectores/cambioTipoLamina";
 import type { VarWithSource } from "../../useVariables";
 import { PANEL_REPETIR_LAMINA } from "./panelRepetir";
-import { candidatas, insertarCopias, payloadConPregunta, premisaDeLamina, rotuloDePremisa, type Candidata } from "./repetirLamina";
+import {
+  candidatas, escalaDePremisa, insertarCopias, laminasPorPregunta, payloadConPregunta, premisaDeLamina, rotuloDePremisa,
+  rotuloLaminas, type Candidata,
+} from "./repetirLamina";
 import "../estructuraInforme.css";
 import "./repetirLamina.css";
 
@@ -37,6 +44,19 @@ function Contenido({ slide, posicion, variables, cerrar }: Props & { cerrar: () 
   const premisa = lectura.ok ? lectura.premisa : null;
   const rotulo = premisa ? rotuloDePremisa(premisa, variables) : "";
   const lista = useMemo(() => (premisa ? candidatas(premisa, variables) : []), [premisa, variables]);
+  const slides = usePlanStore((s) => s.plan.slides);
+  const { graficadoresById } = useGraficosRegistry();
+  const usadas = useMemo(() => laminasPorPregunta(slides, slide.id), [slides, slide.id]);
+  // Lo que cada copia conserva, para que se sepa qué sale antes de crearla.
+  const conserva = useMemo(() => {
+    if (!premisa) return [];
+    const formas = [...new Set(graficosDeLamina(slide).map((g) => graficadorDisplayName(g.grafico.graficador, graficadoresById[g.grafico.graficador])))];
+    const filas: { rotulo: string; valor: string }[] = [{ rotulo: formas.length > 1 ? "Formas" : "Forma", valor: formas.join(", ") }];
+    if (premisa.bases.length) filas.push({ rotulo: premisa.bases.length > 1 ? "Públicos" : "Público", valor: premisa.bases.map(nombreBase).join(", ") });
+    const escala = escalaDePremisa(premisa, variables);
+    if (escala) filas.push({ rotulo: "Escala", valor: escala });
+    return filas;
+  }, [premisa, slide, graficadoresById, variables]);
   const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set());
   const [consulta, setConsulta] = useState("");
 
@@ -92,7 +112,9 @@ function Contenido({ slide, posicion, variables, cerrar }: Props & { cerrar: () 
       subtitle={premisa ? `Lámina ${posicion}: ${rotulo}` : `Lámina ${posicion}`}
       closeLabel="Cerrar repetir para otras preguntas"
       bodyClassName="pulso-f6-repetir-cuerpo"
-      footerStatus={hayLista ? (n ? `${formatoConteo(n)} ${n === 1 ? "elegida" : "elegidas"}` : "Ninguna elegida") : undefined}
+      footerStatus={hayLista
+        ? (n ? `${formatoConteo(n)} ${n === 1 ? "elegida, va" : "elegidas, van"} después de la lámina ${posicion}` : "Ninguna elegida")
+        : undefined}
       footer={hayLista ? (
         <>
           <PulsoButton variant="secondary" onClick={cerrar}>Cancelar</PulsoButton>
@@ -112,6 +134,14 @@ function Contenido({ slide, posicion, variables, cerrar }: Props & { cerrar: () 
         </p>
       ) : (
         <>
+          <dl className="pulso-f6-repetir-conserva" aria-label="Cada copia conserva">
+            {conserva.map((f) => (
+              <div key={f.rotulo}>
+                <dt>{f.rotulo}</dt>
+                <dd>{f.valor}</dd>
+              </div>
+            ))}
+          </dl>
           <div className="pulso-f6-repetir-herramientas">
             <label className="pulso-f6-busca pulso-f6-repetir-busca">
               <Search size={14} aria-hidden="true" />
@@ -127,12 +157,16 @@ function Contenido({ slide, posicion, variables, cerrar }: Props & { cerrar: () 
               <p className="pulso-f6-repetir-motivo" role="status">Ninguna pregunta coincide con "{consulta.trim()}".</p>
             ) : secciones.map(([seccion, cs]) => (
               <section key={seccion || "sin-seccion"} className="pulso-f6-repetir-seccion" aria-label={seccion || "Sin sección"}>
-                {seccion && <h3 className="pulso-f6-repetir-seccion-titulo">{seccion}</h3>}
+                <h3 className="pulso-f6-repetir-seccion-titulo">
+                  <span>{seccion || "Sin sección"}</span>
+                  <span className="pulso-f6-repetir-cuenta">{formatoConteo(cs.length)}</span>
+                </h3>
                 <ul>
                   {cs.map((c) => (
                     <li key={c.nombre} className={`pulso-f6-repetir-fila${elegidas.has(c.nombre) ? " is-elegida" : ""}`}>
-                      <PulsoSwitch size="sm" label={c.rotulo} title={c.nombre} checked={elegidas.has(c.nombre)}
+                      <PulsoSwitch size="sm" label={c.rotulo} checked={elegidas.has(c.nombre)}
                         onCheckedChange={(on: boolean) => alternar(c.nombre, on)} />
+                      {usadas.has(c.nombre) && <span className="pulso-f6-repetir-usada">{rotuloLaminas(usadas.get(c.nombre) ?? [])}</span>}
                     </li>
                   ))}
                 </ul>

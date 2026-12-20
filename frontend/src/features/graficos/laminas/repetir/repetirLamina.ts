@@ -121,3 +121,37 @@ export function insertarCopias(slides: readonly Slide[], id: string, copias: rea
   if (i < 0 || !copias.length) return [...slides];
   return [...slides.slice(0, i + 1), ...copias, ...slides.slice(i + 1)];
 }
+
+const NO_RESPUESTA = /^(no sabe|no responde|no aplica|ns\b|nr\b|ns\/nr|ninguna de las anteriores|prefiero no)/;
+const normalizar = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+/** La escala de la premisa como la ve el analista: cuántas opciones y entre cuáles va. `null` si no se conoce. */
+export function escalaDePremisa(premisa: Premisa, variables: readonly VarWithSource[]): string | null {
+  // Las opciones de no respuesta no marcan los extremos de la escala ni se cuentan.
+  const opciones = (variablesDePremisa(premisa, variables)[0]?.choices ?? []).map((c) => c.label?.trim() || c.name)
+    .filter((o) => o && !NO_RESPUESTA.test(normalizar(o)));
+  if (opciones.length < 2) return null;
+  return `${opciones.length} opciones, de "${opciones[0]}" a "${opciones[opciones.length - 1]}"`;
+}
+
+/** Las láminas (posición desde 1) que ya dibujan cada pregunta, sin contar la que se repite. */
+export function laminasPorPregunta(slides: readonly Slide[], excluir: string): Map<string, number[]> {
+  const m = new Map<string, number[]>();
+  slides.forEach((s, i) => {
+    if (s.id === excluir) return;
+    const nombres = new Set(graficosDeLamina(s)
+      .flatMap((g) => CLAVES.flatMap((k) => refsDe(g.grafico.args?.[k])))
+      .filter((r) => !esRefIndicador(r))
+      .map((r) => parseVarRef(r).name)
+      .filter((n) => n && n !== "*"));
+    for (const n of nombres) m.set(n, [...(m.get(n) ?? []), i + 1]);
+  });
+  return m;
+}
+
+/** "En la lámina 20", "En las láminas 20 y 24", "En las láminas 20, 24 y 31". */
+export function rotuloLaminas(posiciones: readonly number[]): string {
+  if (posiciones.length === 0) return "";
+  if (posiciones.length === 1) return `En la lámina ${posiciones[0]}`;
+  return `En las láminas ${posiciones.slice(0, -1).join(", ")} y ${posiciones[posiciones.length - 1]}`;
+}
