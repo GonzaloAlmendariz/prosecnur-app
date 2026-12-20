@@ -22,6 +22,9 @@ import { EstructuraInforme, type MarcaValidacion } from "./EstructuraInforme";
 import { InspectorLamina } from "./InspectorLamina";
 import { VisorLamina } from "./VisorLamina";
 import { useVistaEstructura, vieneDeCambioDeVista } from "./vistaEstructura";
+import { RepetirLaminaDialog } from "./repetir/RepetirLaminaDialog";
+import { PANEL_REPETIR_LAMINA } from "./repetir/panelRepetir";
+import { premisaDeLamina } from "./repetir/repetirLamina";
 import { SelectorVistaEstructura } from "./SelectorVistaEstructura";
 import { useDibujoDeFondo } from "./useDibujoDeFondo";
 import { lazyWithReload } from "../../../lib/lazyWithReload";
@@ -150,6 +153,9 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   const lamina = posicionSeleccionada ? estructura.laminas[posicionSeleccionada - 1] : null;
   const slide = lamina ? slides[lamina.posicion - 1] ?? null : null;
   const ranura = foco && foco.id === lamina?.id ? foco.ranura : null;
+  // Repetir para otras preguntas (20-12): sólo una lámina de una pregunta; si no, el botón dice por qué.
+  const repetir = usePanelDireccionable(PANEL_REPETIR_LAMINA);
+  const lecturaPremisa = useMemo(() => (slide ? premisaDeLamina(slide) : { ok: false as const, motivo: "" }), [slide]);
   // El lote que dibuja las láminas en segundo plano (antes lo montaba la tira de miniaturas).
   useDibujoDeFondo(estructura, lamina ? lamina.posicion : null);
 
@@ -402,6 +408,8 @@ function MesaLista({ onIrEditorAnterior }: Props) {
             total={total}
             onInsertar={() => abrirSelectorLamina("insertar")}
             onDuplicar={() => duplicateSlide(slide.id)}
+            onRepetir={repetir.abrir}
+            motivoSinRepetir={lecturaPremisa.ok ? null : lecturaPremisa.motivo}
             onMover={(dir) => moveSlide(slide.id, dir)}
             onEliminar={() => {
               const vecina = vecinaAlEliminar(ids, slide.id);
@@ -492,6 +500,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
     <SelectorTipoLamina slide={slide} posicion={lamina.posicion} cerrar={cerrarSelectorLamina} onArmarResumen={abrirResumen} />
     <MazoResumen posicion={lamina.posicion} cerrar={cerrarResumen} />
     <SelectorTipoGrafico slide={slide} posicion={lamina.posicion} ranura={ranura} cerrar={cerrarSelectorGrafico} />
+    <RepetirLaminaDialog slide={slide} posicion={lamina.posicion} variables={variables} />
     </div>
   );
 }

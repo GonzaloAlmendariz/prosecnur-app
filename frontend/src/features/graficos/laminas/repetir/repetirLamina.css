@@ -1,0 +1,75 @@
+/* Repetir para otras preguntas (20-12): búsqueda y "Elegir todas" arriba, la lista en un Panel del kit con su propio
+   desplazamiento (C4). */
+.pulso-f6-repetir-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-height: 0;
+}
+
+.pulso-f6-repetir-herramientas {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-f6-repetir-busca {
+  flex: 1;
+  min-width: 0;
+}
+
+.pulso-f6-repetir-lista {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--pulso-space-1) var(--pulso-space-1) var(--pulso-space-2);
+}
+
+.pulso-f6-repetir-seccion + .pulso-f6-repetir-seccion {
+  margin-top: var(--pulso-space-2);
+}
+
+.pulso-f6-repetir-seccion-titulo {
+  position: sticky;
+  top: calc(-1 * var(--pulso-space-1));
+  z-index: 1;
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-1);
+  background: var(--pulso-surface);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-bold);
+  color: var(--pulso-text-faint);
+}
+
+.pulso-f6-repetir-seccion ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-f6-repetir-fila {
+  padding: var(--pulso-space-1) var(--pulso-space-2);
+  border-radius: var(--pulso-control-radius);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-f6-repetir-fila.is-elegida {
+  background: var(--module-accent-soft);
+}
+
+@media (hover: hover) {
+  .pulso-f6-repetir-fila:not(.is-elegida):hover {
+    background: var(--pulso-surface-2);
+  }
+}
+
+.pulso-f6-repetir-motivo {
+  margin: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-3);
+  border: 1px dashed var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  color: var(--pulso-text-soft);
+  text-align: center;
+}

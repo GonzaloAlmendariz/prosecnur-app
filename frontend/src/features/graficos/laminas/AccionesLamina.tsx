@@ -3,7 +3,7 @@
 // Atajos equivalentes del editor: Alt+↑/↓ mueve, Cmd/Ctrl+D duplica, Cmd/Ctrl+Z deshace.
 
 import { nombreDeAtajo, rotuloDeAtajo } from "../../../lib/teclado";
-import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "../../../vendor/lucide-react";
+import { ArrowDown, ArrowUp, Copy, CopyPlus, Plus, Trash2 } from "../../../vendor/lucide-react";
 import { PulsoButton } from "../../../components/PulsoButton";
 
 type Props = {
@@ -11,12 +11,15 @@ type Props = {
   total: number;
   onInsertar: () => void;
   onDuplicar: () => void;
+  /** Repetir para otras preguntas; con `motivoSinRepetir` el botón queda apagado y lo dice. */
+  onRepetir?: () => void;
+  motivoSinRepetir?: string | null;
   onMover: (dir: "up" | "down") => void;
   onEliminar: () => void;
 };
 
 
-export function AccionesLamina({ posicion, total, onInsertar, onDuplicar, onMover, onEliminar }: Props) {
+export function AccionesLamina({ posicion, total, onInsertar, onDuplicar, onRepetir, motivoSinRepetir = null, onMover, onEliminar }: Props) {
   return (
     <div className="pulso-f6-acciones-lamina" role="toolbar" aria-label={`Acciones de la lámina ${posicion}`}>
       <span className="pulso-f6-acciones-rotulo">Lámina {posicion}</span>
@@ -28,6 +31,12 @@ export function AccionesLamina({ posicion, total, onInsertar, onDuplicar, onMove
         aria-label="Duplicar" title={rotuloDeAtajo("Duplicar", "D")}>
         <Copy aria-hidden="true" />
       </PulsoButton>
+      {onRepetir && (
+        <PulsoButton variant="icon" tone="quiet" size="md" onClick={onRepetir} disabled={!!motivoSinRepetir}
+          aria-label="Repetir para otras preguntas" title={motivoSinRepetir ?? "Repetir para otras preguntas"}>
+          <CopyPlus aria-hidden="true" />
+        </PulsoButton>
+      )}
       <span className="pulso-f6-acciones-separador" aria-hidden="true" />
       <PulsoButton variant="icon" tone="quiet" size="md" onClick={() => onMover("up")} disabled={posicion <= 1}
         aria-label="Subir" title="Subir (Alt+↑)">

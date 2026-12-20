@@ -4,6 +4,7 @@ import { PANEL_EMPAREJADO } from "./laminas/emparejado/panelEmparejado";
 import { PANEL_GUIAS_LAMINA } from "./laminas/guias/panelGuias";
 import { PANEL_RESUMEN_EJECUTIVO } from "./laminas/mazoResumen/panelResumen";
 import { PANEL_TIPO_GRAFICO, PANEL_TIPO_LAMINA } from "./laminas/selectores/panelesSelectores";
+import { PANEL_REPETIR_LAMINA } from "./laminas/repetir/panelRepetir";
 
 /**
  * Paneles retirados (G10, decisión de Gonzalo del 2026-11-14): la Biblioteca de modelos (`panel=biblioteca-slides`) se
@@ -147,4 +148,5 @@ export const PANELES_GRAFICOS = [
   PANEL_DIFERENCIAS_REGLA,
   PANEL_DIFERENCIAS_LAMINA,
   PANEL_DIFERENCIAS_INFORME,
+  PANEL_REPETIR_LAMINA,
 ] as const satisfies readonly PanelDeclarado[];
