@@ -173,15 +173,24 @@
   ley <- data.frame(x = unname(cj[["xmin"]]), y = unname(cj[["ymin"]]), k = factor(ley_rot, levels = ley_rot))
   g <- .lam_mapa_gg(espec) +
     ggplot2::geom_point(data = ley, ggplot2::aes(.data$x, .data$y, colour = .data$k), alpha = 0) +
-    ggplot2::scale_colour_manual(values = stats::setNames(ley_col, ley_rot), name = titulo, drop = FALSE) +
-    ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(alpha = 1, shape = 22, size = 3.6, fill = ley_col, colour = .std_color("mapa_borde")))) +
-    ggplot2::theme(legend.position = "right", legend.title = ggplot2::element_text(size = 8 + .word_desplazo("leyenda"), face = "bold", colour = T$gris, family = "Arial"),
-                   legend.text = ggplot2::element_text(size = 8.5 + .word_desplazo("leyenda"), colour = navy, face = .word_cara("leyenda", FALSE), family = "Arial"), legend.justification = c(0, 0.5),
-                   legend.box.spacing = ggplot2::unit(0.15, "in"), plot.margin = ggplot2::margin(4, 4, 4, 4))
+    ggplot2::scale_colour_manual(values = stats::setNames(ley_col, ley_rot), name = titulo, drop = FALSE)
+  # La leyenda va abajo y centrada, como en el resto de las figuras del Word (Gonzalo, 20-12); a la derecha le quitaba
+  # ancho al mapa. Las claves se reparten en las filas que hagan falta para caber en el ancho útil.
+  pt_ley <- 8.5 + .word_desplazo("leyenda"); W <- .std_word("pagina", "ancho_util")
+  w_item <- 0.3 + nchar(ley_rot) * pt_ley * 0.5 / 72
+  por_fila <- max(1L, sum(cumsum(w_item + 0.15) <= W - 0.3))
+  filas <- ceiling(length(ley_rot) / por_fila)
+  g <- g + ggplot2::guides(colour = ggplot2::guide_legend(nrow = filas, byrow = TRUE, title.position = "top", title.hjust = 0.5,
+                                                          override.aes = list(alpha = 1, shape = 22, size = 3.6, fill = ley_col, colour = .std_color("mapa_borde")))) +
+    ggplot2::theme(legend.position = "bottom", legend.direction = "horizontal", legend.justification = "center",
+                   legend.title = ggplot2::element_text(size = 8 + .word_desplazo("leyenda"), face = "bold", colour = T$gris, family = "Arial"),
+                   legend.text = ggplot2::element_text(size = pt_ley, colour = navy, face = .word_cara("leyenda", FALSE), family = "Arial"),
+                   legend.box.spacing = ggplot2::unit(0.1, "in"), plot.margin = ggplot2::margin(4, 4, 4, 4))
   asp <- unname((cj[["ymax"]] - cj[["ymin"]]) / ((cj[["xmax"]] - cj[["xmin"]]) * cos(mean(cj[c("ymin", "ymax")]) * pi / 180)))
-  ley_w <- 0.35 + max(nchar(c(titulo, ley_rot))) * (8.5 + .word_desplazo("leyenda")) * 0.5 / 72
+  ley_h <- 0.32 + filas * 0.2   # título de la leyenda, sus filas y el aire sobre ella
+  ley_w <- max(vapply(split(w_item, ceiling(seq_along(w_item) / por_fila)), function(w) sum(w + 0.15), 0))
   attr(g, "alto") <- alto - 0.22
-  attr(g, "ancho") <- min(.std_word("pagina", "ancho_util"), (alto - 0.35) / asp + ley_w + 0.25)
+  attr(g, "ancho") <- min(W, max((alto - 0.3 - ley_h) / asp + 0.2, ley_w + 0.2))
   g
 }
 
