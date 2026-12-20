@@ -8,6 +8,7 @@ import {
   apiGraficosValidar,
   type GraficosConsolidadoPreflight,
 } from "../../api/client";
+import type { EdicionInforme } from "../../api/graficosDatosInforme";
 import { useSession } from "../../lib/SessionContext";
 import { Alert } from "../../components/Alert";
 import { ResumenAvisosExportacion } from "./avisosExportacion/ResumenAvisosExportacion";
@@ -201,7 +202,7 @@ export default function GraficosPage() {
     return () => window.removeEventListener("pulso:active-base-changed", onActiveBaseChanged);
   }, [reportScope, cerrarExportacion]);
 
-  async function onExport(kind: FormatoInforme) {
+  async function onExport(kind: FormatoInforme, edicion?: EdicionInforme) {
     if (isSharedReport && kind === "word") return;
     setWarns([]);
     setAvisosDelMotor([]);
@@ -226,9 +227,9 @@ export default function GraficosPage() {
       return isSharedReport
         ? apiGraficosPptConsolidado(presets, sharedRevision ?? undefined)
         : kind === "ppt"
-          ? apiGraficosPpt(plan, presets, wPresets, config)
-          : apiGraficosWord(plan, presets, wPresets, config);
-    }, { titulo: tituloDeExportacion(kind, isSharedReport), formato: formatoDeExportacion(kind) });
+          ? apiGraficosPpt(plan, presets, wPresets, config, edicion?.id)
+          : apiGraficosWord(plan, presets, wPresets, config, edicion?.id);
+    }, { titulo: tituloDeExportacion(kind, isSharedReport, edicion?.rotulo), formato: formatoDeExportacion(kind) });
     if (!r.ok) return;
     // El motor toma decisiones automáticas al renderizar —achica la letra del
     // eje cuando no cabe, apaga el Top 2 Box en una escala de dos categorías—
@@ -318,8 +319,8 @@ export default function GraficosPage() {
               exportar ("0 láminas", "Cobertura 0/0"): la barra sale y queda el vacío de la sección (R18). */}
           {bodyState !== "prep-bloqueado" && <BarraLaminas
             pestana={pestana}
-            onExportPpt={() => onExport("ppt")}
-            onExportWord={() => onExport("word")}
+            onExportPpt={(edicion) => onExport("ppt", edicion)}
+            onExportWord={(edicion) => onExport("word", edicion)}
             generacion={exportacion}
             pieDelFallo={pieDelFallo}
             canExport={canExport && bodyState === "editor"}

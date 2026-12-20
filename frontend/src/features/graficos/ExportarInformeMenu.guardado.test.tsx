@@ -24,6 +24,12 @@ vi.mock("./estilo/ColoresPendientesAviso", () => ({
   useColoresPendientes: () => ({ pendientes: [], completar: () => undefined }),
 }));
 
+// El menú pide las ediciones guardadas al abrirse (G13): sin red en el test.
+vi.mock("../../api/graficosDatosInforme", () => ({
+  getDatosInforme: async () => ({ informe: null, variables: [] }),
+  guardarDatosInforme: async () => ({ informe: null, saved_at: null }),
+}));
+
 const { ExportarInformeMenu } = await import("./ExportarInformeMenu");
 const { archivoDesdeRespuesta } = await import("../../components/entregables/archivoDesdeRespuesta");
 

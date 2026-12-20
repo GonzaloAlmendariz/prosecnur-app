@@ -127,6 +127,16 @@ export const PANEL_DIFERENCIAS_INFORME: PanelDeclarado = {
   clase: "sideover",
 };
 
+/**
+ * Datos del informe que no son de una lámina (G8, G12 y G13): los públicos, la medición anterior escrita y las
+ * ediciones por actor. `?panel=datos-informe` (diálogo, desde el menú Exportar).
+ */
+export const PANEL_DATOS_INFORME: PanelDeclarado = {
+  id: "datos-informe",
+  label: "Datos del informe",
+  clase: "dialogo",
+};
+
 export const PANELES_GRAFICOS = [
   PANEL_BIBLIOTECA_GRAFICADORES,
   PANEL_ESTRUCTURA_LAMINAS,
@@ -147,4 +157,5 @@ export const PANELES_GRAFICOS = [
   PANEL_DIFERENCIAS_REGLA,
   PANEL_DIFERENCIAS_LAMINA,
   PANEL_DIFERENCIAS_INFORME,
+  PANEL_DATOS_INFORME,
 ] as const satisfies readonly PanelDeclarado[];

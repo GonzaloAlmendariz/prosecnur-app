@@ -11,6 +11,8 @@ describe("exportación del informe sobre el kit de entregables", () => {
     expect(tituloDeExportacion("ppt", false)).toBe("Informe en PowerPoint");
     expect(tituloDeExportacion("ppt", true)).toBe("Informe compartido en PowerPoint");
     expect(tituloDeExportacion("word", false)).toBe("Informe en Word");
+    expect(tituloDeExportacion("word", false, "Ingeniería civil")).toBe("Informe en Word (Ingeniería civil)");
+    expect(tituloDeExportacion("ppt", false, "  ")).toBe("Informe en PowerPoint");
   });
 
   it("un error ya redactado pasa tal cual, con su cómo seguir", () => {

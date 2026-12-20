@@ -45,6 +45,7 @@ import { useColoresPendientes } from "../estilo/ColoresPendientesAviso";
 import { useDeclaracionAplicada } from "../useDeclaracionAplicada";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { EstiloEnBarra } from "./EstiloEnBarra";
+import { DatosInformeDialog } from "./datosInforme/DatosInformeDialog";
 import "./movimiento.css";
 import "./laminasWorkbench.css";
 import "./barraLaminas.css";
@@ -230,6 +231,8 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
     >
       <SeccionesJsonContenido control={compartir} />
     </DialogoCompartir>
+    {/* G8, G12 y G13: se abre desde el menú Exportar, que está en todas las pestañas; por eso se monta con la barra. */}
+    <DatosInformeDialog />
     </div>
   );
 }
