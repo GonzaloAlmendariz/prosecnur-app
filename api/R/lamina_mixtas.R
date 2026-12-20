@@ -361,7 +361,7 @@
                                  (publicos %||% list())[k][[1]] %||% NULL, leyenda = !compartida[k], receta = p$receta, estilo = estilo)
     rangos[[k]] <- .lam_piezas_desde(lz, n0)
   }
-  fines <- .lam_mixta_centrar(lz, P, rangos, fines)   # el más corto de la fila, centrado (lamina_mixtas_centrado.R)
+  fines <- .lam_mixta_centrar(lz, P, rangos, fines, fijos = vapply(seq_along(P), function(k) !is.null(especs[[k]]$pareja), TRUE))   # lamina_mixtas_centrado.R
   n0 <- length(lz$formas)
   if (any(compartida)) .lam_mixta_leyenda_compartida(lz, especs, P, compartida, respaldo, fines)   # G7 (ola 2)
   ley <- .lam_piezas_desde(lz, n0)

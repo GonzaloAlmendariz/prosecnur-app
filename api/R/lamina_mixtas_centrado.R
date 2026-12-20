@@ -44,10 +44,12 @@
 #'
 #' @param rangos Por panel, los índices de sus piezas en el lienzo (vacío para cifras y respaldos).
 #' @param fines `y` donde terminó cada panel.
+#' @param fijos Por panel, `TRUE` si no se corre.
 #' @return `fines` con los paneles corridos.
 #' @keywords internal
-.lam_mixta_centrar <- function(lz, P, rangos, fines) {
-  dibujados <- which(lengths(rangos) > 0L & fines > 0)
+.lam_mixta_centrar <- function(lz, P, rangos, fines, fijos = logical(length(P))) {
+  # `fijos`: los paneles que ya se alinean con su vecino (dos rankings en pareja, `.lam_ranking_parejas`) no se corren.
+  dibujados <- which(lengths(rangos) > 0L & fines > 0 & !fijos)
   if (length(dibujados) < 2L) return(fines)
   # Una fila son los paneles con la misma celda en alto (mismo y y mismo alto): en una disposición asimétrica el panel de
   # arriba de una columna partida comparte el y con el alto de la otra columna, pero bajo él va otro panel.
