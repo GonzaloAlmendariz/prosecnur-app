@@ -90,9 +90,11 @@ export function VistaComparar({ columnas, inventario, laminasResumen = 0, modo, 
             </div>
             <div className="pulso-f6-detalle-texto">
               <h4 id={`${id}-${i}`} className="pulso-f6-comparar-nombre">{c.nombre}</h4>
-              <span className="pulso-f6-detalle-clase" data-clase-tarjeta={c.clase} data-difiere={claseDifiere ? "" : undefined}>
-                {ROTULO_CLASE[c.clase]}
-              </span>
+              {(claseDifiere || c.clase !== "lamina") && (
+                <span className="pulso-f6-detalle-clase" data-clase-tarjeta={c.clase} data-difiere={claseDifiere ? "" : undefined}>
+                  {ROTULO_CLASE[c.clase]}
+                </span>
+              )}
             </div>
             {(c.actual || c.sobrantes > 0) && (
               <span className="pulso-f6-tarjeta-chips is-en-linea">

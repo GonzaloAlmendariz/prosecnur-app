@@ -207,8 +207,8 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
             <VariablePicker
               value={pregunta}
               onChange={elegirPregunta}
-              allowEmpty
               placeholder="Elegir la pregunta"
+              tituloLista="Elegir la pregunta"
               portalEn={portalEn}
             />
             {tipoPregunta && <small className="pulso-f6-pregunta-tipo">{NOMBRE_TIPO_PREGUNTA[tipoPregunta]}</small>}

@@ -53,6 +53,8 @@ type Props = {
   /** Dónde se monta la lista (un diálogo modal con `translate`, que no deja tocar lo que queda fuera): sin él, el
    *  documento. La posición se mide contra ese contenedor. */
   portalEn?: () => HTMLElement | null;
+  /** Título de la lista abierta, cuando la ranura nombra lo que pide ("Elegir la pregunta" en el catálogo). */
+  tituloLista?: string;
 };
 
 // VariablePicker multi-base (v0.2+).
@@ -71,7 +73,7 @@ type Props = {
 
 export default function VariablePicker({
   value, onChange, placeholder = "Sin variable seleccionada", filter, allowEmpty = false, ocultarBase = false, fuenteInicial, sinAvisoDeBase = false, soloBase = null, soloBases = null, baseDeRefSuelta = null,
-  admiteIndicadores: admiteIndicadoresProp = false, excluirTiposIndicador, soloIndicadores = false, portalEn,
+  admiteIndicadores: admiteIndicadoresProp = false, excluirTiposIndicador, soloIndicadores = false, portalEn, tituloLista,
 }: Props) {
   const admiteIndicadores = admiteIndicadoresProp || soloIndicadores;
   const { sources: todas, multi, variables, relacionBases, baseActiva, scope, loading, error } = useVariables();
@@ -355,8 +357,9 @@ export default function VariablePicker({
           <div className="pulso-gv2-variable-popover-head">
             <span aria-hidden="true"><Database size={15} /></span>
             <div>
-              <strong>{soloIndicadores ? "Elegir indicador" : "Elegir variable"}</strong>
-              <small>{soloIndicadores ? (source?.name ?? "Base activa") : `${source?.name ?? "Base activa"}, ${formatoConteo(eligible.length)} disponibles`}</small>
+              <strong>{tituloLista ?? (soloIndicadores ? "Elegir indicador" : "Elegir variable")}</strong>
+              {/* Con una sola base, su nombre interno ("default") no dice nada: solo la cuenta. */}
+              <small>{soloIndicadores ? (source?.name ?? "Base activa") : tabs.length > 1 ? `${source?.name ?? "Base activa"}, ${formatoConteo(eligible.length)} disponibles` : `${formatoConteo(eligible.length)} disponibles`}</small>
             </div>
           </div>
 
