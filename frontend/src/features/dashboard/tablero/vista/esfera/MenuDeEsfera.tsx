@@ -477,15 +477,25 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
         c.preventDefault();
         c.stopPropagation();
       };
-      // La ventana se guarda al bajar: si el entorno se desmonta antes de los 600 ms,
-      // el temporizador no busca un `window` global que ya no existe.
-      const w = window;
-      w.addEventListener("click", tragar, true);
-      w.setTimeout(() => w.removeEventListener("click", tragar, true), 600);
+      window.addEventListener("click", tragar, true);
+      const id = window.setTimeout(() => {
+        pendientes.delete(id);
+        window.removeEventListener("click", tragar, true);
+      }, 600);
+      pendientes.set(id, tragar);
       cerrar("fuera");
     };
+    // Los temporizadores que quedan al desmontar se cancelan con el efecto: uno que vence después ya no tiene ventana.
+    const pendientes = new Map<number, (c: MouseEvent) => void>();
     document.addEventListener("pointerdown", alBajar, true);
-    return () => document.removeEventListener("pointerdown", alBajar, true);
+    return () => {
+      document.removeEventListener("pointerdown", alBajar, true);
+      for (const [id, tragar] of pendientes) {
+        window.clearTimeout(id);
+        window.removeEventListener("click", tragar, true);
+      }
+      pendientes.clear();
+    };
   }, [cerrar]);
 
   const orden = () => dibujadas.map((d) => nodos.current.get(`${gen}:${d.a.id}`)).filter((n): n is HTMLButtonElement => !!n);
