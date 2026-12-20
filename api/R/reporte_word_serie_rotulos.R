@@ -34,7 +34,7 @@
   if (!is.finite(rango) || rango <= 0) return(p)
   u <- rango / alto_panel_in                       # unidades del eje por pulgada
   sep <- .WORD_SERIE_SEP_IN * u
-  off <- 0.11 * u                                  # del punto al centro de su cifra
+  off <- 0.15 * u                                  # del punto al centro de su cifra: libra el marcador (0.06 in) y media línea
   d$yc <- d$y + ifelse(as.numeric(d$vjust) > 0.5, -off, off)
   per <- round(d$x)                                # el periodo: la serie corre su cifra unas décimas a un lado
   for (x0 in unique(per)) {

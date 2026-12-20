@@ -156,6 +156,8 @@
 .word_pie_una_linea <- function(...) {
   partes <- unlist(lapply(list(...), function(x) if (is.null(x)) character(0) else as.character(unlist(x))), use.names = FALSE)
   partes <- unlist(strsplit(partes[!is.na(partes)], "\n", fixed = TRUE), use.names = FALSE)
+  # Por oración: una nota que ya trae la base ("Base: 52 docentes. Diferencia: ...") la repetía en el pie (Gráfico 119).
+  partes <- unlist(strsplit(as.character(partes), "(?<=[.!?])\\s+(?=[A-Z\u00c1\u00c9\u00cd\u00d3\u00da\u00d1\u00bf\u00a1])", perl = TRUE), use.names = FALSE)
   partes <- trimws(gsub("\\s+", " ", partes)); partes <- partes[nzchar(partes)]
   partes <- partes[!duplicated(tolower(sub("[.;:]+$", "", partes)))]
   if (!length(partes)) return(NULL)

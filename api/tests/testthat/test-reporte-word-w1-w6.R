@@ -217,3 +217,29 @@ test_that("Word: media y rango reserva la columna de su rótulo más largo", {
   espacio_in <- (xlab - lim[1]) / diff(lim) * ancho
   expect_gte(espacio_in, .word_rotulo_in(.word_envolver("Dependiente e independiente", 26), 9) - 1e-6)
 })
+
+test_that("Word: el techo de letra conserva los datos propios de una capa de texto y no toca la original", {
+  p <- ggplot2::ggplot() + ggplot2::annotate("point", x = 1, y = 1) +
+    ggplot2::geom_text(data = data.frame(x = 0.5, y = 1, t = "Sí"), ggplot2::aes(x = .data$x, y = .data$y, label = .data$t), size = 5)
+  g <- .word_techo_texto(p)
+  d <- ggplot2::layer_data(g, 2)
+  expect_identical(as.character(d$label), "Sí")
+  expect_equal(d$x, 0.5)
+  expect_lte(d$size, .WORD_GRAFICO_TECHO_PT / ggplot2::.pt + 1e-9)
+  expect_equal(ggplot2::layer_data(p, 2)$size, 5)
+})
+
+test_that("Word: el pie no repite una oración que ya trae la nota", {
+  expect_identical(.word_pie_una_linea("Base: 52 docentes.", "Base: 52 docentes. Diferencia: Docentes menos Estudiantes, en puntos."),
+                   "Base: 52 docentes. Diferencia: Docentes menos Estudiantes, en puntos.")
+  expect_identical(.word_pie_una_linea("Base: 172 estudiantes", "Media de 52.6 %"), "Base: 172 estudiantes. Media de 52.6 %.")
+})
+
+test_that("Word: un gráfico en su marco deja margen a la derecha para la última marca del eje", {
+  g <- .word_g_marco(ggplot2::ggplot(data.frame(x = c(0, 100), y = 1:2), ggplot2::aes(.data$x, .data$y)) + ggplot2::geom_point())
+  expect_gte(as.numeric(g$theme$plot.margin)[2], 14)
+})
+
+test_that("Word: el pie sin partes no falla", {
+  expect_null(.word_pie_una_linea(NULL, character(0), ""))
+})
