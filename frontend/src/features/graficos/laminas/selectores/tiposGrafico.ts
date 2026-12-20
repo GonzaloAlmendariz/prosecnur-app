@@ -145,6 +145,18 @@ export function formaDe(graficador: string): FormaGraficoCatalogo | null {
   return FORMA_DE_GRAFICADOR.get(graficador) ?? null;
 }
 
+/**
+ * El nombre de un graficador como lo muestra el catálogo: la forma y, si la forma tiene varias versiones, la versión
+ * entre paréntesis ("Barras apiladas al 100 % (Divergente)"). Sin forma, null: quien llama usa el nombre del registro.
+ */
+export function nombreEnCatalogo(graficador: string): string | null {
+  const forma = formaDe(graficador);
+  if (!forma) return null;
+  const version = forma.versiones.find((v) => v.graficador === graficador);
+  if (!version || forma.versiones.length < 2 || version.nombre === forma.nombre) return forma.nombre;
+  return `${forma.nombre} (${version.nombre})`;
+}
+
 /** Las versiones de una forma con lo que el registro ofrece: cada graficador con su nombre en la forma y, detrás, sus
  *  variantes. Una sola versión no lleva control. */
 function versionesDeForma(forma: FormaGraficoCatalogo, ofrecidos: ReadonlySet<string>): VersionGrafico[] {

@@ -28,10 +28,10 @@ import { useSelectoresUi } from "./selectoresStore";
 import { TarjetaTipoGrafico } from "./TarjetaTipoGrafico";
 import {
   encajeEnRanura, entradasDeFamilia, entradaTieneVersion, FAMILIAS_GRAFICO, familiaDe, familiaInicial, familiasVisibles,
-  familiaVisible, graficadorDeVersion, salidaDe, versionDeEntrada, type EntradaGrafico,
+  familiaVisible, graficadorDeVersion, nombreEnCatalogo, salidaDe, versionDeEntrada, type EntradaGrafico,
 } from "./tiposGrafico";
 import { graficoDeVersion } from "./versionesGrafico";
-import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, NOMBRE_TIPO_PREGUNTA, preguntaQueCambia, tipoDePregunta } from "./preguntaPrimero";
+import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, formasQueAdmiten, NOMBRE_TIPO_PREGUNTA, preguntaQueCambia, tipoDePregunta } from "./preguntaPrimero";
 import { useInventarioSelector } from "./useInventarioSelector";
 import VariablePicker from "../../VariablePicker";
 import "./preguntaPrimero.css";
@@ -127,11 +127,12 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   const metaCandidata = candidato && versionCandidata ? metaDe(candidato, versionCandidata) : null;
   const esDeLaRanura = (e: EntradaGrafico) => !!actual && (entradaTieneVersion(e, entradaActual) || e.graficadores.includes(actual.graficador));
 
-  const nombreDe = (g: GraficadorMetadata): string => graficadorDisplayName(g.name, g);
+  // El nombre que se lee en la cabecera y en el aviso es el del catálogo (forma y versión), el mismo de las tarjetas.
+  const nombreDe = (g: GraficadorMetadata): string => nombreEnCatalogo(g.name) ?? graficadorDisplayName(g.name, g);
   // Ronda 19 (O3): «<tipo>, versión <versión>» para una variante, con el helper de la maqueta y el aviso; la base, su tipo.
   const nombreConSuVersion = (graficador: string, version: string | null): string => {
     const variante = varianteGrafico(version);
-    const tipo = graficadorDisplayName(graficador, graficadoresById[graficador]);
+    const tipo = nombreEnCatalogo(graficador) ?? graficadorDisplayName(graficador, graficadoresById[graficador]);
     return variante ? nombreConVersion(variante, tipo) : tipo;
   };
   const nombreActual = actual ? nombreConSuVersion(actual.graficador, entradaActual) : "";
@@ -216,9 +217,14 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
         <fieldset className="pulso-f6-opciones">
           <legend className="pulso-f6-selector-leyenda">Familia</legend>
           {familias.map((f) => {
-            const n = porFamilia.get(f.id)?.length ?? 0;
+            const entradas = porFamilia.get(f.id) ?? [];
+            const n = entradas.length;
+            // Con una pregunta elegida, la cuenta dice cuántas formas la dibujan; la familia sin ninguna se ve apagada,
+            // no se esconde (G6), y se puede abrir para ver qué pide cada forma.
+            const admiten = formasQueAdmiten(entradas, tipoPregunta);
+            const sinAdmitir = !!tipoPregunta && admiten === 0;
             return (
-              <label key={f.id} className="pulso-f6-opcion">
+              <label key={f.id} className={`pulso-f6-opcion${sinAdmitir ? " is-apagada" : ""}`}>
                 <input
                   ref={f.id === familia ? focoInicialRef : undefined}
                   type="radio"
@@ -229,8 +235,10 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
                   onChange={() => ui.elegirFamilia(f.id)}
                 />
                 <strong>{f.label}</strong>
-                <span className="pulso-f6-opcion-cuenta">{n}</span>
-                <span>{f.descripcion}</span>
+                <span className="pulso-f6-opcion-cuenta" title={tipoPregunta ? `${admiten} de ${n} dibujan esta pregunta` : undefined}>
+                  {tipoPregunta ? `${admiten} de ${n}` : n}
+                </span>
+                <span>{sinAdmitir ? "Ninguna dibuja esta pregunta." : f.descripcion}</span>
               </label>
             );
           })}
@@ -249,6 +257,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
               : <EstadoVacio icono={<BarChart3 size={16} aria-hidden="true" />} titulo={vacio} />
           ) : (
             <ul
+              key={familia}
               className="pulso-f6-tarjetas is-graficos"
               role="radiogroup"
               aria-labelledby={`${grupo}-galeria`}

@@ -8,7 +8,7 @@
   padding-top: var(--pulso-space-2);
 }
 
-/* «Comparar» es el botón fantasma del kit; marcado, toma el acento del módulo. */
+/* "Comparar" es el botón secundario del kit (con borde: no se lee como enlace); marcado, toma el acento del módulo. */
 .pulso-f6-comparar-boton {
   gap: var(--pulso-space-1);
 }

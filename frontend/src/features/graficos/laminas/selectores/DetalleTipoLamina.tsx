@@ -15,7 +15,6 @@ import type { CambioTipoLamina } from "./cambioTipoLamina";
 import type { ModoSelectorLamina } from "./selectoresStore";
 import { etiquetaBoton, fraseDetalle, tamanoTexto } from "./detalleLamina";
 import { AvisoCambio } from "./AvisoCambio";
-import { ROTULO_CLASE } from "./intencionesContar";
 import { MedidasEstandar } from "./MedidasEstandar";
 import { RepartoGraficos } from "./RepartoGraficos";
 import { rotuloRanuras, USA_SIN_GRAFICO, type VariantesTipo } from "./tiposLamina";
@@ -76,7 +75,6 @@ export function DetalleTipoLamina(props: Props) {
       </div>
       <div className="pulso-f6-detalle-texto">
         <h3>{nombre}</h3>
-        <span className="pulso-f6-detalle-clase" data-clase-tarjeta="lamina">{ROTULO_CLASE.lamina}</span>
         {frase && <p>{frase}</p>}
       </div>
 

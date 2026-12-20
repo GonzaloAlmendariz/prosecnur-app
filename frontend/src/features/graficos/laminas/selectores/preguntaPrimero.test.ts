@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { GraficadorMetadata } from "../../../../api/graficos";
 import type { InventarioPublico } from "../../../../api/graficosInventario";
-import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, preguntaQueCambia, tipoDePregunta } from "./preguntaPrimero";
+import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, formasQueAdmiten, preguntaQueCambia, tipoDePregunta } from "./preguntaPrimero";
 
 const base = (nombre: string, tipoDe: InventarioPublico["tipoDe"]): InventarioPublico => ({
   base: nombre, publico: nombre, n: 10, tipoDe,
@@ -60,5 +60,12 @@ describe("preguntaPrimero", () => {
     // Y si se escribe una que la lista ya trae, la lista no se recorta.
     expect(conPregunta(lista, vars, "b")).toBe(lista);
     expect(conPregunta(lista, vars, "d").args).toEqual({ vars: ["d"] });
+  });
+
+  it("cuántas formas de una familia dibujan la pregunta; sin pregunta, todas", () => {
+    const entradas = [{ graficadores: ["p_barras_apiladas"] }, { graficadores: ["p_citas"] }, { graficadores: ["p_nube_palabras", "p_citas"] }];
+    expect(formasQueAdmiten(entradas, null)).toBe(3);
+    expect(formasQueAdmiten(entradas, "abierta")).toBe(2);
+    expect(formasQueAdmiten([{ graficadores: ["p_citas"] }], "escala")).toBe(0);
   });
 });

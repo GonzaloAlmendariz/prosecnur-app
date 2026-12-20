@@ -6,6 +6,7 @@ import { TIPOS_RETIRADOS_0137 } from "../../retirados";
 import {
   encajeEnRanura, entradasDeFamilia, entradaTieneVersion, FAMILIAS_GRAFICO, familiaDe, familiaInicial, familiasVisibles,
   familiaVisible, formaDe, graficadorDeVersion, graficosDeFamilia, salidaDe, versionDeEntrada,
+  nombreEnCatalogo,
 } from "./tiposGrafico";
 import { VARIANTES_GRAFICO } from "../../iconos/catalogoTipos.generated";
 
@@ -133,5 +134,12 @@ describe("tarjetas del catálogo: una por forma, con sus versiones (G15; las var
 
   it("la ranura de cifra dice en una línea por qué un gráfico no va", () => {
     expect(encajeEnRanura("p_pie", "cifra_izquierda").corto).toBe("Esta ranura recibe solo cifras");
+  });
+
+  it("el nombre en el catálogo: la forma, y la versión entre paréntesis cuando hay varias", () => {
+    expect(nombreEnCatalogo("p_barras_divergentes")).toBe("Barras apiladas al 100 % (Divergente)");
+    expect(nombreEnCatalogo("p_cobertura")).toBe("Cobertura de la muestra");
+    expect(nombreEnCatalogo("p_barras_categoricas")).toBe("Barras");
+    expect(nombreEnCatalogo("p_no_existe")).toBeNull();
   });
 });

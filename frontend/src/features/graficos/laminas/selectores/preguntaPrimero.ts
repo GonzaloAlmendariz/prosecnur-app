@@ -116,3 +116,9 @@ export function conPregunta(grafico: GraficadorRef, meta: Pick<GraficadorMetadat
 export function preguntaQueCambia(elegida: string | null | undefined, actual: string | null | undefined): string | null {
   return elegida && elegida !== actual ? elegida : null;
 }
+
+/** Cuántas formas de una familia dibujan la pregunta: una forma cuenta si alguna de sus versiones la admite. */
+export function formasQueAdmiten(entradas: readonly { graficadores: readonly string[] }[], tipo: TipoDePregunta | null): number {
+  if (!tipo) return entradas.length;
+  return entradas.filter((e) => e.graficadores.some((g) => !faltaParaPregunta(g, tipo))).length;
+}

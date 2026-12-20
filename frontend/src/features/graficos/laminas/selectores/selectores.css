@@ -910,3 +910,34 @@ label.pulso-f6-opcion:has(input:focus-visible) {
   white-space: normal;
   overflow-wrap: break-word;
 }
+
+/* Con una pregunta elegida, la familia que no tiene ninguna forma para ella se ve apagada (G6): se puede abrir igual. */
+label.pulso-f6-opcion.is-apagada strong,
+label.pulso-f6-opcion.is-apagada > span:last-child {
+  color: var(--pulso-text-faint);
+}
+
+/* Al cambiar de familia, la galería entra con un fundido corto en vez de saltar. */
+@media (prefers-reduced-motion: no-preference) {
+  .pulso-f6-tarjetas.is-graficos {
+    animation: pulso-f6-galeria-entra var(--motion-dur-press) var(--motion-ease-out);
+  }
+
+  @keyframes pulso-f6-galeria-entra {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* La forma que no puede dibujar la pregunta o no cabe en el espacio se ve apagada (G6): la maqueta pierde color y el
+   motivo queda en su línea de aviso. Sigue elegible para leer su detalle. */
+.pulso-f6-tarjeta-tipo[data-bloqueo] .pulso-f6-tarjeta-lienzo > * {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
