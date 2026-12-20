@@ -18,7 +18,7 @@
  */
 
 import { borrarEscena, editarEscena, escenaDelPaso, ponerMovimiento } from "./operacionesDeEscenas";
-import { baseDeLectura } from "./bases";
+import { baseDeLectura, paletasDeLectura } from "./bases";
 import { NOMBRE_DE_VISION, paresConfundidos } from "./legibilidad";
 import { colorGuardado } from "./paletas";
 import { puntosALaVista, PUNTOS_A_LA_VISTA, segundosDeLectura } from "./tiempoDeLectura";
@@ -71,7 +71,7 @@ function coloresDeLaEscena(t: Tablero, e: Escena, datos: DatosDelGuion): string[
     const bloque = pagina?.bloques.find((b) => b.id === entrada.bloque);
     if (!pagina || !bloque) continue;
     const base = baseDeLectura(t, pagina, bloque);
-    const paletas = t.paletas[base] ?? {};
+    const paletas = paletasDeLectura(t, base);
     for (const variable of bloque.consulta?.variables ?? []) {
       const lista = datos.listas[variable];
       if (!lista || vistos.has(`${base}:${lista.lista}`)) continue;
