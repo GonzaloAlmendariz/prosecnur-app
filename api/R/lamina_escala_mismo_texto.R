@@ -17,3 +17,8 @@
   na <- norm(a); nb <- norm(b)
   nzchar(na) && identical(na, nb)
 }
+
+#' ¿`a` es el mismo texto que alguno de `bs` (el título y el subtítulo de la lámina)? Una lámina partida lleva la pregunta
+#' del gráfico como subtítulo (lamina_partir_composicion.R): el bloque no la repite como encabezado.
+#' @keywords internal
+.lam_mismo_texto_alguno <- function(a, bs) any(vapply(as.list(bs %||% list(NULL)), function(b) isTRUE(.lam_mismo_texto(a, b)), TRUE))

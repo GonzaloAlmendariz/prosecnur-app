@@ -67,6 +67,11 @@
   op <- options(prosecnur.lam_leyenda_antetitulo = FALSE); on.exit(options(op), add = TRUE)
   s <- slide; s$meta <- utils::modifyList(s$meta %||% list(), list(antetitulo = NULL))
   s$slots <- list(title = " ")
+  # Lo que la lámina de paso agregue se borra siempre, también si falla a medio dibujar (el mazo de officer es compartido).
+  on.exit({
+    for (i in seq_len(max(0L, length(doc) - n0))) officer::remove_slide(doc, index = length(doc))
+    officer::on_slide(doc, index = actual)
+  }, add = TRUE)
   doc2 <- tryCatch(withCallingHandlers(
     .lam_slide_1_nativa(doc, p, s, " ", NULL, el, presets = NULL, layout = "Graficos2", master = "Office Theme",
                         antetitulo = NULL, base_auto = function(...) NULL, nota_de = function(...) NULL, sin_base = TRUE,
@@ -74,10 +79,7 @@
     message = function(m) if (startsWith(conditionMessage(m), .PULSO_AVISO_SELLO)) invokeRestart("muffleMessage")),
     error = function(e) NULL)
   if (is.null(doc2)) return(NULL)
-  nuevas <- length(doc2) - n0
-  sl <- if (nuevas == 1L) doc2$slide$get_slide(length(doc2))$get()
-  for (i in seq_len(max(0L, nuevas))) officer::remove_slide(doc2, index = length(doc2))   # la de paso (o las que partió)
-  officer::on_slide(doc2, index = actual)
+  sl <- if (length(doc2) - n0 == 1L) doc2$slide$get_slide(length(doc2))$get()   # si la partió en varias, no sirve
   if (is.null(sl)) NULL else .lam_miniatura_extraer(sl)
 }
 

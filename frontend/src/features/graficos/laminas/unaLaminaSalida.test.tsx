@@ -9,6 +9,7 @@ import { UnaLaminaSalida } from "./UnaLaminaSalida";
 
 let host: HTMLDivElement;
 let root: Root;
+const original = usePlanStore.getState().updateSlidePayload;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement("div");
@@ -19,6 +20,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   vi.restoreAllMocks();
+  usePlanStore.setState({ updateSlidePayload: original });
 });
 
 const lamina = (meta?: Record<string, unknown>) =>

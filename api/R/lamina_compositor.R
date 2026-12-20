@@ -94,7 +94,7 @@
       tp <- if (en_filas) NULL else .lam_escala_tarjetas_parte(partes[[k_]], espec)   # v7.23, ítems 7 y 12 (lamina_escala_premisa_arriba.R)
       op_tp <- if (!is.null(tp)) options(prosecnur.lam_reserva_derecha = tp$reserva, prosecnur.lam_leyenda_ancho_completo = FALSE) else list()
       on.exit(options(op_tp), add = TRUE)
-      bloque <- function(lz, desplazar = 0) .lam_bloque_escala(lz, espec, partes[[k_]], solo = length(partes) == 1L, titulo_lamina = titulo,
+      bloque <- function(lz, desplazar = 0) .lam_bloque_escala(lz, espec, partes[[k_]], solo = length(partes) == 1L, titulo_lamina = c(titulo, sub),   # ni título ni subtítulo se repiten
                                                               encabezar_tema = length(premisas) == 1L, desplazar = desplazar,
                                                               negrita = !nzchar(sub %||% ""))   # lámina por público: preguntas sin negrita, como Conta
       if (en_filas) .lam_bloque_filas(lz, espec, partes[[k_]]) else if (isTRUE(tp$arriba) && arriba_ok) .lam_bloque_escala_arriba(lz, espec, partes[[k_]], negrita = !nzchar(sub %||% "")) else
