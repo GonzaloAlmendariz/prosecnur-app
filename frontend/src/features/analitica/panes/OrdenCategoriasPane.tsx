@@ -27,7 +27,10 @@ import {
   listasQueCasan,
   opcionesDeLaLista,
 } from "../categorias/modeloDeCategorias";
+import { PanelDeAgrupaciones } from "../categorias/PanelDeAgrupaciones";
 import { PanelDeCategorias } from "../categorias/PanelDeCategorias";
+import { declaracionVacia, grupoDeCadaCodigo } from "../categorias/modeloDeUniones";
+import { useVistaDeUniones } from "../categorias/useVistaDeUniones";
 import { PanelDeListas } from "../categorias/PanelDeListas";
 import { PreguntasDeLaLista } from "../categorias/PreguntasDeLaLista";
 import {
@@ -71,6 +74,8 @@ export function OrdenCategoriasPane() {
   const clearOrdenCategorias = useAnaliticaStore((s) => s.clearOrdenCategorias);
   const setListaOrdinal = useAnaliticaStore((s) => s.setListaOrdinal);
   const clearListaOrdinal = useAnaliticaStore((s) => s.clearListaOrdinal);
+  const uniones = useAnaliticaStore((s) => s.config.uniones_opciones);
+  const setUnionesOpciones = useAnaliticaStore((s) => s.setUnionesOpciones);
 
   useEffect(() => {
     let cancelado = false;
@@ -112,6 +117,10 @@ export function OrdenCategoriasPane() {
   const codes = sembrarOrden(formulario, guardado);
   const ordinalAuto = ordinalAutoDeLista(preguntas);
   const ordinal = elegida ? esListaOrdinalEfectiva(elegida, ordinales, { [elegida]: ordinalAuto }) : false;
+  const declaracion = useMemo(() => (elegida ? uniones[elegida] : undefined) ?? declaracionVacia(), [uniones, elegida]);
+  // La vista se pide con la lista elegida aunque sea escala: el motor dice la causa.
+  const unionesVista = useVistaDeUniones(elegida && !sinOpciones ? elegida : null, declaracion);
+  const grupoDe = useMemo(() => grupoDeCadaCodigo(ordinal ? null : unionesVista.vista), [ordinal, unionesVista.vista]);
 
   if (error) {
     return (
@@ -153,6 +162,20 @@ export function OrdenCategoriasPane() {
           sinOpciones={sinOpciones}
           sinCoincidencias={catalogo.length > 0 && visibles.length === 0}
           hayOrdenPropio={!!guardado && guardado.length > 0}
+          grupoDe={grupoDe}
+          agrupar={(
+            <PanelDeAgrupaciones
+              listName={elegida && !sinOpciones && codes.length > 0 ? elegida : null}
+              ordinal={ordinal}
+              codes={codes}
+              opciones={opciones}
+              declaracion={declaracion}
+              vista={unionesVista.vista}
+              leyendo={unionesVista.leyendo}
+              error={unionesVista.error}
+              onCambio={(siguiente) => elegida && setUnionesOpciones(elegida, siguiente)}
+            />
+          )}
           onOrden={(siguiente) => elegida && setOrdenCategorias(elegida, siguiente)}
           onInvertir={() => elegida && setOrdenCategorias(elegida, [...codes].reverse())}
           onComoElFormulario={() => elegida && clearOrdenCategorias(elegida)}
