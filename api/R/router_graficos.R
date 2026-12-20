@@ -3158,7 +3158,7 @@ mount_graficos <- function(pr) {
           # quien declaró 14 pt y vio 9,5 cree que se equivocó.
           entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name,
                size = meta$size, n_slides = j$result_data$n_slides,
-               avisos = I(c(.graficos_avisos_job(j$sid, j$id, plan), attr(scoped_sources, "avisos")))), meta)
+               avisos = I(.graficos_avisos_job(j$sid, j$id, plan, extra = attr(scoped_sources, "avisos")))), meta)
         }
       )
       list(ok = TRUE, job_id = job_id, kind = "graficos.ppt")
@@ -3373,7 +3373,7 @@ mount_graficos <- function(pr) {
           # mismas decisiones automaticas, pero solo el PPT las contaba. El
           # `onExportDone` del front ya es generico: con esto las pinta igual.
           entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
-               n_slides = j$result_data$n_slides, avisos = I(c(.graficos_avisos_job(j$sid, j$id, plan), attr(scoped_sources, "avisos")))), meta)
+               n_slides = j$result_data$n_slides, avisos = I(.graficos_avisos_job(j$sid, j$id, plan, extra = attr(scoped_sources, "avisos")))), meta)
         }
       )
       list(ok = TRUE, job_id = job_id, kind = "graficos.word")
