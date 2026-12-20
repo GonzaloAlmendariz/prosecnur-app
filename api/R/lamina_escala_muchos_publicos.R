@@ -37,3 +37,16 @@
   v <- suppressWarnings(as.numeric(getOption("prosecnur.lam_cifra_chica_acercar", 0))[1])
   if (length(v) != 1L || !is.finite(v) || v <= 0) 0 else min(v, 0.1)
 }
+
+#' Dibuja `expr` con la cifra chica junto a su barra cuando el aire sobre la barra no alcanza para la guía
+#'
+#' Prueba con Acreditación (2026-12-20): con cinco o seis públicos y un texto en la lámina, la fila se aprieta y la cifra
+#' chica con su guía quedaba encima de la barra de arriba. Con menos aire que el de la cifra chica (`.std_aire_chica()`)
+#' va como con ocho o nueve públicos: sin guía y pegada a su barra.
+#' @param aire Alto libre entre la barra de arriba y esta (pulgadas).
+#' @keywords internal
+.lam_con_cifra_chica_ajustada <- function(aire, expr) {
+  if (!is.finite(aire) || aire >= .std_aire_chica() || .lam_cifra_chica_acercar() > 0) return(invisible(expr))
+  viejo <- options(prosecnur.lam_cifra_chica_acercar = 0.04); on.exit(options(viejo), add = TRUE)
+  invisible(expr)
+}

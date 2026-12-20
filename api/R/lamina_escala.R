@@ -500,7 +500,7 @@
                             align = "right", nombre = "respuestas")
       }
       antes_barra <- length(lz$cajas)
-      .lam_barra_apilada(lz, x_bar, yb, WB, .lam_escala_seg(espec, fl$i), g)
+      .lam_con_cifra_chica_ajustada(fila - g, .lam_barra_apilada(lz, x_bar, yb, WB, .lam_escala_seg(espec, fl$i), g))   # lamina_escala_muchos_publicos.R
       if (!is.null(fl$n)) .lam_n_encima_barra(lz, fl$n, x_bar + WB, yb, desde = antes_barra)   # lamina_filtro_sub_n.R
       for (cc in cb$cols) .lam_etiqueta_box(lz, espec, cc$x, yb, g, fl$i, con_n = hay_chica, caja = cc$caja, color = cc$color,
                                             w = wcol, prefijo = cc$prefijo)

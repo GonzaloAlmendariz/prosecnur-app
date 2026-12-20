@@ -16,6 +16,7 @@
 .sig_arg_job <- function(sid, cfg, plan = NULL) {
   ac <- tryCatch(.analitica_get_config(sid), error = function(e) list())
   list(significancia = list(
+    rotulos_base = .graficos_rotulos_bases_sesion(sid),   # el nombre de cada público (graficos_rotulo_publico.R)
     equivalencias_publicos = .tpub_equivalencias_sesion(sid),   # ADR 0138: qué temas están declarados entre públicos
     graficos_config = list(significancia = cfg$significancia %||% NULL, plan = plan %||% cfg$plan,
                            diseno_muestral = cfg$diseno_muestral %||% NULL),
@@ -39,7 +40,9 @@
 #' Fija la regla y la familia en el worker; devuelve las opciones previas para `on.exit(options(...))`
 #' @keywords internal
 .sig_informe_preparar <- function(significancia, data_sources, inst_sources, base = "") {
-  previa <- list(prosecnur.sig_informe = getOption("prosecnur.sig_informe"))
+  previa <- list(prosecnur.sig_informe = getOption("prosecnur.sig_informe"),
+                 prosecnur.rotulos_base = getOption("prosecnur.rotulos_base"))
+  options(prosecnur.rotulos_base = if (is.list(significancia)) significancia$rotulos_base else NULL)   # graficos_rotulo_publico.R
   .tarjetas_fuente_fijar(NULL, NULL)   # ADR 0129: cada export empieza sin tarjetas registradas de otro
   if (!is.list(significancia)) {
     message("[diferencias] el worker no recibió la regla del estudio: cada entregable usa la prueba de siempre.")
@@ -94,5 +97,6 @@
     .tpub_en_contexto(.sig_contexto_liviano(sc$ctx), sc$cfg$plan, function() .graficos_processing_sources(sid), .tpub_equivalencias_sesion(sid))   # ADR 0138
   }, error = function(e) NULL)
   opciones[["prosecnur.sig_informe"]] <- ctx
+  opciones[["prosecnur.rotulos_base"]] <- tryCatch(.graficos_rotulos_bases_sesion(sid), error = function(e) NULL)
   opciones[order(names(opciones), method = "radix")]
 }

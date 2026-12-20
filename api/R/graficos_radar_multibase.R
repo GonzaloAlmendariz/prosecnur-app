@@ -743,7 +743,8 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
       # ademas hace falta aunque la tabla este apagada — sin el, la telarana no
       # dice de que porcentaje habla.
       subtitulo = if (nzchar(trimws(as.character(indicador %||% "")))) {
-        paste0("% ", trimws(as.character(indicador)))
+        ind <- trimws(as.character(indicador))
+        if (startsWith(ind, "%")) ind else paste0("% ", ind)   # "% Top Two Box" escrito por el analista no se duplica
       } else NULL
     ),
     .radar_mb_estilo_args(estilo)
@@ -1140,8 +1141,13 @@ p_radar_publicos <- function(
 # minuscula. Solo la inicial —el resto se deja intacto para no destrozar siglas
 # como «I+D+i» ni un «PUCP» a media frase—, y solo cuando la palabra empieza en
 # minuscula: un nombre ya capitalizado no se toca.
+# Prueba con Acreditación (2026-12-20): la clave de la base lleva guiones bajos
+# ("Estudiantes_de_pregrado") y el panorama, el radar, el dumbbell, la cobertura y
+# el pie la escribían tal cual. El nombre del público va con espacios, como en la
+# app (`nombrePublico`, multiapiladas/temasPublicos.ts).
 .radar_mb_capitalizar <- function(x) {
-  x <- as.character(x)
+  x <- .graficos_rotulo_base_declarado(x)   # el nombre que la base tiene en la app (graficos_rotulo_publico.R)
+  x <- ifelse(is.na(x), x, trimws(gsub("_+", " ", x)))
   primera <- substr(x, 1, 1)
   hay <- !is.na(x) & nzchar(x) & primera != toupper(primera)
   x[hay] <- paste0(toupper(primera[hay]), substring(x[hay], 2))

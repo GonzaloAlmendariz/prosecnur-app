@@ -33,3 +33,32 @@
     n_barras, tope, tope)))
   invisible(TRUE)
 }
+
+#' Título de un tema sin título declarado: el enunciado si el tema es una pregunta en varias bases, si no su clave
+#'
+#' Un tema que se llama como la pregunta que repite en cada público (`p3_4` = `docentes$p3_4`, `estudiantes$p3_4`)
+#' rotula con el enunciado, no con el nombre de la columna.
+#' @keywords internal
+.multiapiladas_tema_por_defecto <- function(tema, refs, titulo_de) {
+  refs <- as.character(unlist(refs))
+  vars <- unique(sub("^.*\\$", "", refs))
+  if (length(refs) && length(vars) == 1L && identical(vars, tema)) {
+    t <- tryCatch(as.character(titulo_de(refs[1]))[1], error = function(e) NA_character_)
+    if (length(t) && !is.na(t) && nzchar(trimws(t))) return(t)
+  }
+  tema
+}
+
+#' ¿"Una barra por pregunta" es una sola premisa entre públicos? (la misma pregunta, cada ref de otra base)
+#'
+#' Prueba con Acreditación (2026-12-20): el plan guardado armaba una lámina por premisa con `modo = "var"` y nueve
+#' referencias (`Docentes$p3_4`, …, `Egresados_de_posgrado_CENTRUM$p3_4`); salía partida en dos y ordenada por el
+#' Top Two Box. Es la misma lámina que `var_cruce` con un tema, que admite hasta nueve barras y conserva el orden.
+#' @return El nombre de la pregunta, o `NULL` si no lo es.
+#' @keywords internal
+.multiapiladas_premisa_entre_publicos <- function(vars) {
+  vars <- as.character(vars)
+  if (length(vars) < 2L || !all(grepl("^[^$]+\\$[^$]+$", vars))) return(NULL)
+  base <- sub("\\$.*$", "", vars); var <- sub("^.*\\$", "", vars)
+  if (length(unique(var)) == 1L && !anyDuplicated(base)) var[1] else NULL
+}

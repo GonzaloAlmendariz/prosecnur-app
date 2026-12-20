@@ -30,6 +30,21 @@ describe("P8: exportar con colores pendientes", () => {
   });
 });
 
+// Prueba con DCI (2026-12-20): barras agrupadas por un cruce pintan una serie por opción del cruce; sin pedir esos
+// colores, el PPT los sacaba en gris. Sin cruce y sin "Un color por opción" siguen de un solo color.
+describe("barras agrupadas que pintan por opción", () => {
+  const paletas = { lst_g: { Hombre: "#081F5C" } };
+  it("pide los colores del cruce y, con un color por opción, los de la pregunta", () => {
+    const slides = [
+      lamina("a", "p_barras_agrupadas", { var: "p9", cruces: "p5" }),
+      lamina("b", "p_barras_agrupadas", { var: "p5" }),
+      lamina("c", "p_barras_agrupadas", { var: "p5", colorear_por_opcion: true }),
+    ];
+    const p = coloresPendientes(slides, filasCon(paletas), null, "active");
+    expect(p.map((x) => [x.numero, x.fila.nombre, x.fila.faltan])).toEqual([[1, "Hombre / Mujer", 1], [3, "Hombre / Mujer", 1]]);
+  });
+});
+
 // G7 (hallazgo 12): Identidad dice cuántas LÁMINAS quedan sin colores, la misma cifra que el filtro del Informe; una
 // lámina con dos gráficos pendientes cuenta una vez.
 describe("láminas con colores pendientes", () => {

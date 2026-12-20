@@ -37,6 +37,19 @@ const esObjeto = (valor: unknown): valor is Record<string, unknown> =>
 
 const tieneCruce = (args: Record<string, unknown>) => refsDe(args.cruces).length > 0 || refsDe(args.cruce).length > 0;
 
+/**
+ * "Una barra por pregunta" con la misma pregunta en dos bases o más (`docentes$p3_4`, `estudiantes$p3_4`): es una
+ * premisa entre públicos, como el informe que arma una lámina por premisa (prueba Acredita, 2026-12-20).
+ */
+function esUnaPremisaEntrePublicos(refs: string[]): boolean {
+  if (refs.length < 2) return false;
+  const partes = refs.map((r) => { const i = r.indexOf("$"); return i > 0 ? { base: r.slice(0, i), variable: r.slice(i + 1) } : null; });
+  if (partes.some((p) => !p)) return false;
+  const variables = new Set(partes.map((p) => p!.variable));
+  const bases = new Set(partes.map((p) => p!.base));
+  return variables.size === 1 && bases.size === refs.length;
+}
+
 function conteoDe(args: Record<string, unknown>, anidado: boolean): ConteoBarras {
   const modo = typeof args.modo === "string" && args.modo ? args.modo : "var";
   if (modo === "multilista") {
@@ -55,7 +68,10 @@ function conteoDe(args: Record<string, unknown>, anidado: boolean): ConteoBarras
     const barras = temas.reduce<number>((acc, refs) => acc + refsDe(refs).length, 0);
     return { barras, exacto: true, ...(!anidado && temas.length === 1 ? { tope: MAX_PUBLICOS_POR_PREMISA } : {}) };
   }
-  if (modo === "var") return { barras: refsDe(args.vars).length, exacto: true };
+  if (modo === "var") {
+    const refs = refsDe(args.vars);
+    return { barras: refs.length, exacto: true, ...(!anidado && esUnaPremisaEntrePublicos(refs) ? { tope: MAX_PUBLICOS_POR_PREMISA } : {}) };
+  }
   return { barras: 0, exacto: false };
 }
 

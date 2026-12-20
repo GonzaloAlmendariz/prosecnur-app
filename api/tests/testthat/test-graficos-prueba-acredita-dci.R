@@ -1,0 +1,92 @@
+# Fallas del PPT de Acreditación y DCI armados en la app (2026-12-20): nombre del público, rótulos de premisa, una premisa
+# entre más de seis públicos en "una barra por pregunta" y saltos de línea del texto junto al gráfico.
+
+test_that("el nombre de un público va con espacios y mayúscula inicial, sin tocar siglas", {
+  expect_identical(.radar_mb_capitalizar(c("Estudiantes_de_pregrado", "docentes", "Egresados_de_posgrado_CENTRUM", NA)),
+                   c("Estudiantes de pregrado", "Docentes", "Egresados de posgrado CENTRUM", NA))
+  expect_identical(.panorama_rotulo_publico("Estudiantes_de_pregrado", c("Estudiantes_de_pregrado", "Docentes")), "Estudiantes de pregrado")
+})
+
+test_that("los rótulos de público de una lámina por premisa no pasan como nombre corto de la premisa", {
+  plan <- list(slides = list(
+    list(overrides = list(etiquetas_vars = list(`Docentes$p3_4` = "Docentes", `Estudiantes$p3_4` = "Estudiantes"))),
+    list(overrides = list(etiquetas_vars = list(`Docentes$p3_5` = "Información a tiempo")))))
+  expect_identical(.plan_nombres_cortos(plan), list(`Docentes$p3_5` = "Información a tiempo"))
+})
+
+test_that("una premisa en más de seis públicos con una barra por pregunta va como un tema entre públicos", {
+  bases <- paste0("b", 1:7)
+  el <- p_barras_multiapiladas(modo = "var", vars = paste0(bases, "$p3_4"), overrides = list(etiquetas_vars = list(`b1$p3_4` = "Uno")))
+  expect_identical(el$modo, "var_cruce")
+  expect_identical(names(el$vars), "p3_4")
+  expect_identical(unname(unlist(el$vars)), paste0(bases, "$p3_4"))
+  expect_null(el$overrides$etiquetas_vars)
+  # Hasta seis no cambia (el Word la reparte por público); dos preguntas distintas tampoco.
+  expect_identical(p_barras_multiapiladas(modo = "var", vars = paste0(bases[1:6], "$p3_4"))$modo, "var")
+  expect_null(.multiapiladas_premisa_entre_publicos(c("b1$p1", "b2$p2", "b3$p1")))
+  expect_null(.multiapiladas_premisa_entre_publicos(c("b1$p1", "b1$p1")))
+  expect_identical(.multiapiladas_tema_por_defecto("p3_4", c("b1$p3_4", "b2$p3_4"), function(r) "La Facultad informa."), "La Facultad informa.")
+  expect_identical(.multiapiladas_tema_por_defecto("mision", c("b1$p6_1", "b2$p6_1"), function(r) "X"), "mision")
+})
+
+test_that("el texto junto al gráfico guarda sus saltos de línea como párrafos", {
+  prop <- officer::fp_text(font.size = 12); par <- officer::fp_par()
+  expect_s3_class(.ppt_parrafos_cuerpo("Una sola línea.", prop, par), "fpar")
+  b <- .ppt_parrafos_cuerpo("Primera.\nSegunda.\r\n\nCuarta.", prop, par)
+  expect_s3_class(b, "block_list")
+  expect_length(b, 4L)
+})
+
+test_that("un cuadro de texto que parte líneas convierte cada salto en un salto de verdad", {
+  lz <- new.env(); lz$xml <- character(0)
+  testthat::local_mocked_bindings(.lam_registrar = function(lz, xml, ...) { lz$xml <- c(lz$xml, xml); invisible(NULL) })
+  .lam_txt(lz, "Uno\nDos", 1, 1, 3, 1)
+  x <- xml2::read_xml(paste0('<r xmlns:p="p" xmlns:a="a">', lz$xml, "</r>"))
+  expect_identical(xml2::xml_text(xml2::xml_find_all(x, "//a:t")), c("Uno", "Dos"))
+  expect_length(xml2::xml_find_all(x, "//a:br"), 1L)
+})
+
+describe("el nombre del público sale del rótulo de la base, como en el Dashboard", {
+  it("las formas multibase escriben el rótulo declarado y nunca la clave de la base", {
+    withr::local_options(prosecnur.rotulos_base = list(docentes_adm_egresados = "Docentes, administrativos y egresados",
+                                                         est_pre = "Estudiantes de pregrado"))
+    claves <- c("docentes_adm_egresados", "est_pre", "egresados_2024")
+    out <- .radar_mb_capitalizar(claves)
+    expect_equal(out, c("Docentes, administrativos y egresados", "Estudiantes de pregrado", "Egresados 2024"))
+    rot <- getOption("prosecnur.rotulos_base")
+    # Contrato: ningún rótulo de serie es la clave de una base que tiene nombre distinto.
+    expect_false(any(out %in% names(rot)[unlist(rot) != names(rot)]))
+    expect_equal(.base_rotulo("docentes_adm_egresados"), "docentes, administrativos y egresados")
+    expect_equal(.base_sufijo_de_fuente("est_pre"), "estudiantes de pregrado")
+    expect_equal(.base_sufijo_de_fuente("egresados_2024"), "egresados 2024")
+  })
+  it("la palabra elegida en Gráficos manda sobre el rótulo", {
+    withr::local_options(prosecnur.rotulos_base = list(est_pre = "Estudiantes de pregrado"),
+                         prosecnur.base_sufijos = list(est_pre = "estudiantes"))
+    expect_equal(.base_sufijo_de_fuente("est_pre"), "estudiantes")
+  })
+  it("el worker fija los rótulos que manda el router y los devuelve al terminar", {
+    withr::local_options(prosecnur.rotulos_base = NULL)
+    previa <- .sig_informe_preparar(list(rotulos_base = list(b1 = "Público uno")), list(b1 = data.frame(x = 1)), list(b1 = list()), "b1")
+    expect_equal(getOption("prosecnur.rotulos_base"), list(b1 = "Público uno"))
+    options(previa)
+    expect_null(getOption("prosecnur.rotulos_base"))
+  })
+})
+
+describe("el router toma el rótulo de cada base de la sesión", {
+  it("alias de Carga y palabra de Gráficos sí; el nombre derivado de la clave no", {
+    sid <- session_create()
+    on.exit(session_delete(sid), add = TRUE)
+    session_set(sid, "estudio", list(bases = list(
+      docentes_adm_egresados = list(source_alias = "Docentes, administrativos y egresados"),
+      est_pre = list(),
+      egresados_2024 = list()
+    )))
+    session_set(sid, "graficos_config", list(presets = list(base = list(args = list(sufijo_por_base = list(est_pre = "estudiantes"))))))
+    r <- .graficos_rotulos_bases_sesion(sid)
+    expect_equal(r$docentes_adm_egresados, "Docentes, administrativos y egresados")
+    expect_equal(r$est_pre, "Estudiantes")
+    expect_null(r$egresados_2024)
+  })
+})

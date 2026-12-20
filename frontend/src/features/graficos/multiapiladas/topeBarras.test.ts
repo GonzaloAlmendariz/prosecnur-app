@@ -93,3 +93,16 @@ describe("una sola premisa por públicos llega a nueve (2026-12-20)", () => {
   });
 });
 
+
+// Prueba Acredita (2026-12-20): la lámina por premisa guardada en "una barra por pregunta" con la misma pregunta en
+// nueve bases no exportaba ("tiene 9 barras y una multiapilada lleva hasta 6").
+describe("una barra por pregunta con la misma pregunta en cada público", () => {
+  const nueve = Array.from({ length: 9 }, (_, i) => `base${i + 1}$p3_4`);
+  it("admite nueve; dos preguntas distintas o una base repetida siguen en seis", () => {
+    expect(conteoBarrasMultiapiladas({ modo: "var", vars: nueve }).tope).toBe(9);
+    expect(excedeTope(conteoBarrasMultiapiladas({ modo: "var", vars: nueve }))).toBe(false);
+    expect(conteoBarrasMultiapiladas({ modo: "var", vars: [...nueve.slice(0, 6), "base7$p3_5"] }).tope).toBeUndefined();
+    expect(conteoBarrasMultiapiladas({ modo: "var", vars: ["b1$p1", "b1$p1", "b2$p1"] }).tope).toBeUndefined();
+    expect(conteoBarrasMultiapiladas({ modo: "var", vars: ["p1", "p2"] }).tope).toBeUndefined();
+  });
+});
