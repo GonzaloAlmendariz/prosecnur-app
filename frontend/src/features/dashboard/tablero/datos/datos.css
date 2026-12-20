@@ -786,8 +786,11 @@ input.tablero-datos-rotulo.is-sugerido {
 /* --- Preguntas: escalas, una fila por lista de opciones --------------------------------------------------------- */
 
 .tablero-datos-escalas {
-  display: flex;
-  flex-direction: column;
+  /* Una sola rejilla para todas las listas: la cuenta de preguntas toma el ancho de la más larga y las escalas
+     arrancan y terminan a la misma altura, fila tras fila. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  column-gap: var(--pulso-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -795,9 +798,9 @@ input.tablero-datos-rotulo.is-sugerido {
 
 .tablero-datos-escala-fila {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--pulso-space-4);
   padding: var(--pulso-space-2) 0;
 }
 
@@ -862,6 +865,7 @@ input.tablero-datos-rotulo.is-sugerido {
 }
 
 .tablero-datos-escala-cuenta {
+  justify-self: end;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-type-caption-weight);
