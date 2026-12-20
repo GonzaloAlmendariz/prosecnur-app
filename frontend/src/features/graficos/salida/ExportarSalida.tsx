@@ -2,7 +2,7 @@
 // salen y cuántas se omiten; al terminar, qué salió, qué se omitió y por qué, y lo que el motor ajustó al dibujar.
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, FileText, History, Presentation } from "../../../vendor/lucide-react";
+import { ArrowRight, History } from "../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -36,46 +36,29 @@ export type ExportarSalidaProps = {
 const laminasTxt = (n: number) => `${formatoConteo(n)} ${n === 1 ? "lámina" : "láminas"}`;
 
 export function ExportarSalida(p: ExportarSalidaProps) {
-  const ocupado = p.generacion.estado.fase === "en_curso";
-  const deshabilitado = !!p.motivo || ocupado;
   const salen = Math.max(0, p.laminas - p.omitiran);
+  // Gonzalo (2026-12-20): un solo botón para exportar, el de la cabecera, que se alcanza desde cualquier pestaña. Esta
+  // parte ya no repite los formatos: dice qué saldrá, sigue la exportación en curso y guarda lo que salió y lo omitido.
   return (
     <div className="pulso-salida-exportar" data-qa-geometry-group="graficos/salida-exportar" data-qa-geometry-contract="intrinsic">
-      <Panel title="Exportar el informe" className="pulso-salida-bloque" aria-label="Exportar el informe" data-qa-geometry-member>
+      <Panel title="Última exportación" className="pulso-salida-bloque" aria-label="Última exportación" data-qa-geometry-member>
         <div className="pulso-salida-resumen">
           <p className="pulso-salida-nota">
             {p.motivo
               ? p.motivo
               : p.omitiran > 0
-                ? `Salen ${laminasTxt(salen)}. ${textoOmitidas(p.omitiran, "se-omite")}.`
-                : (p.porRevisar ?? 0) > 0
-                  ? `Salen las ${laminasTxt(p.laminas)} del informe; ${formatoConteo(p.porRevisar ?? 0)} por revisar, que salen como están.`
-                  : `Salen las ${laminasTxt(p.laminas)} del informe.`}
+                ? `Con Exportar, arriba, salen ${laminasTxt(salen)}. ${textoOmitidas(p.omitiran, "se-omite")}.`
+                : `Con Exportar, arriba, salen las ${laminasTxt(p.laminas)} del informe.`}
           </p>
           {!p.motivo && (p.omitiran > 0 || (p.porRevisar ?? 0) > 0) && <VerRevision />}
+          {p.prepBlocked && (
+            <Link className="pulso-button pulso-button--secondary pulso-button--sm" to="/analitica">Preparar la base en Analítica</Link>
+          )}
         </div>
-        {p.prepBlocked ? (
-          <div className="pulso-salida-acciones">
-            <Link className="pulso-button pulso-button--primary pulso-button--md" to="/analitica">Preparar la base en Analítica</Link>
-          </div>
-        ) : (
-          <div className="pulso-salida-acciones" role="group" aria-label="Formatos del informe">
-            <PulsoButton variant="primary" onClick={p.onExportPpt} disabled={deshabilitado}>
-              <Presentation size={15} aria-hidden="true" />
-              <span>{p.isSharedReport ? "PowerPoint con todas las bases" : "PowerPoint"}</span>
-            </PulsoButton>
-            {!p.isSharedReport && (
-              <PulsoButton variant="secondary" onClick={p.onExportWord} disabled={deshabilitado}>
-                <FileText size={15} aria-hidden="true" />
-                <span>Word</span>
-              </PulsoButton>
-            )}
-          </div>
-        )}
         <ContenedorEntregable estado={p.generacion.estado} forma="bloque" onCerrar={p.generacion.cerrar}
           pie={p.generacion.estado.fase === "fallo" ? p.pieDelFallo : undefined} />
+        <UltimaExportacion />
       </Panel>
-      <UltimaExportacion />
     </div>
   );
 }
@@ -99,7 +82,7 @@ function UltimaExportacion() {
   const ir = (slideId: string) => navigate({ pathname, search: conNivel(searchConNivel(search, "pestana", "laminas"), "foco", slideId) });
   const grupos = agruparPorLamina(motor);
   return (
-    <Panel title="Última exportación" className="pulso-salida-bloque" aria-label="Última exportación" data-qa-geometry-member>
+    <>
       {!ultima ? (
         <EstadoVacio tamano="compacto" icono={<History size={18} />} titulo="Todavía no se exportó en esta sesión"
           descripcion="Al exportar, aquí queda qué salió y qué se omitió." />
@@ -142,6 +125,6 @@ function UltimaExportacion() {
           )}
         </>
       )}
-    </Panel>
+    </>
   );
 }

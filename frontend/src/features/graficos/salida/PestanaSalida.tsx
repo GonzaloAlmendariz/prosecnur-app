@@ -51,13 +51,13 @@ export default function PestanaSalida(props: Props) {
   const grupos: GrupoDePartes<ParteSalida>[] = [
     {
       id: "antes",
-      titulo: "Antes de exportar",
+      titulo: "Exportación",
       partes: [
         {
           clave: "revision", rotulo: "Revisión previa", detalle: rotuloRevision(revision.total),
           estado: revision.total ? { tono: "aviso", texto: formatoConteo(revision.total) } : { tono: "listo", texto: "Sin pendientes" },
         },
-        { clave: "exportar", rotulo: "Exportar", detalle: "PowerPoint y Word" },
+        { clave: "exportar", rotulo: "Resultado", detalle: "Última exportación" },
       ],
     },
     {
