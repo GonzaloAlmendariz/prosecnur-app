@@ -133,7 +133,9 @@
                     frac = top$n / base, color = top$color, otros = rep(FALSE, nrow(top)), stringsAsFactors = FALSE)
   n_otros <- sum(resto$n) + sum(ex$n); k <- nrow(resto) + nrow(ex)
   if (k > 0) {
-    out <- rbind(out, data.frame(nombre = sprintf("%s (%d)", espec$otros_rotulo %||% "Otros", k),
+    # Una sola respuesta fuera del mapa (Extranjero) se nombra ella misma, en gris, en vez de "Fuera del mapa (1)".
+    solo <- if (k == 1L && !length(espec$zonas)) as.character(c(resto$nombre, ex$nombre))[1] else NA_character_
+    out <- rbind(out, data.frame(nombre = if (!is.na(solo) && nzchar(solo)) solo else sprintf("%s (%d)", espec$otros_rotulo %||% "Otros", k),
                                  cifra = paste0(n_otros, " (", .mapa_dist_pct(n_otros, base), ")"), frac = n_otros / base,
                                  color = M$otros_barra, otros = TRUE, stringsAsFactors = FALSE))
   }
@@ -153,6 +155,8 @@
   if (is.finite(pide) && pide > 0) pt <- max(7, min(pt, (w - 0.42) / pide))
   if (!nrow(f)) { .lam_txt(lz, "Ningún área tiene encuestados.", x, y, w, 0.3, pt, M$texto, nombre = "mapa:vacio"); return(invisible(lz)) }
   fila <- min(54 * P, h / nrow(f)); hb <- 11 * P; dy_barra <- 0.21
+  holgura <- if (!length(espec$zonas)) .lam_mapa_lista_holgura(nrow(f), h, pt, w, pide)
+  if (!is.null(holgura)) { fila <- holgura$fila; hb <- holgura$hb; dy_barra <- holgura$dy_barra; pt <- holgura$pt; y <- y + holgura$y_off }
   if (length(espec$zonas)) {
     # Mapa por zonas (graficos_mapa_distribucion_zonas.R): pocas filas; van más altas, a 11 pt y centradas en la tarjeta,
     # en vez de cinco filas apretadas arriba y la tarjeta vacía abajo (CCSS v7.39).
@@ -169,6 +173,24 @@
     .lam_caja(lz, x, yk + dy_barra, max(1.5 * P, w * min(1, f$frac[k])), hb, f$color[k], nombre = "mapa:barra")
   }
   invisible(lz)
+}
+
+#' Filas de la lista cuando sobra alto: más altas, con letra y barra algo mayores, y el bloque centrado en la tarjeta
+#'
+#' Con pocas áreas (seis distritos de un estudio, doce de una provincia) las filas de 54 px dejaban media tarjeta vacía
+#' abajo. Si las filas caben a más de 54 px, crecen hasta 0.62 in, la letra sube hasta 10 pt (si el ancho lo deja) y la
+#' barra hasta 15 px; lo que aún sobre se reparte arriba y abajo. Con muchas filas no cambia nada.
+#' @return `NULL` si no sobra alto; si no, `fila`, `hb`, `dy_barra`, `pt` e `y_off` (in).
+#' @keywords internal
+.lam_mapa_lista_holgura <- function(n, h, pt, w, pide = NA_real_) {
+  P <- .LAM_MAPA_PX
+  if (!n || h / n <= 54 * P + 1e-9) return(NULL)
+  fila <- min(0.62, h / n)
+  t <- (fila - 54 * P) / (0.62 - 54 * P)               # 0 con 54 px, 1 con 0.62 in
+  pt_max <- if (is.finite(pide) && pide > 0) (w - 0.42) / pide else Inf
+  pt2 <- max(pt, min(pt + 1.5 * t, pt_max))
+  hb <- (11 + 4 * t) * P
+  list(fila = fila, hb = hb, dy_barra = 0.21 + 0.06 * t, pt = pt2, y_off = (h - n * fila) / 2)
 }
 
 #' ¿Fija el plan el ancho del mapa (`ancho_mapa`)?

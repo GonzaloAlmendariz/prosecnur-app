@@ -1,6 +1,6 @@
-// P8 en el menú «Exportar»: si algún gráfico que pinta cada respuesta con su color tiene respuestas sin color, se dice
-// cuáles y no se exporta hasta completarlos. «Completar todo» lo arregla en un clic (reutiliza los colores que ya se
-// usan y, si no hay, la marca); «Ver» lleva a la lámina. Deshacer lo revierte en un paso.
+// Colores pendientes (G14, antes P8): si algún gráfico que pinta cada respuesta con su color tiene respuestas sin color,
+// se dice cuáles; la exportación sigue y esas respuestas salen con los colores de la paleta. "Completar todo" lo arregla en un clic (reutiliza los colores que ya se
+// usan y, si no hay, la marca); "Ver" lleva a la lámina. Deshacer lo revierte en un paso.
 
 import { useLocation, useNavigate } from "react-router-dom";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -26,10 +26,11 @@ export function useColoresPendientes(): { pendientes: ColorPendiente[]; completa
 }
 
 const MAX_VISIBLES = 4;
-/** Lo citan los botones deshabilitados del menú «Exportar» (`aria-describedby`). */
+/** Lo citan los botones deshabilitados del menú "Exportar" (`aria-describedby`). */
 export const ID_COLORES_PENDIENTES = "graficos-colores-pendientes";
 
-export function ColoresPendientesAviso({ pendientes, onCompletar, onVer }: { pendientes: readonly ColorPendiente[]; onCompletar: () => void; onVer?: () => void }) {
+/** `compacto` (menú "Exportar"): sólo la cuenta, el efecto y el arreglo; la lista por gráfico está en Salida. */
+export function ColoresPendientesAviso({ pendientes, onCompletar, onVer, compacto = false }: { pendientes: readonly ColorPendiente[]; onCompletar: () => void; onVer?: () => void; compacto?: boolean }) {
   const navigate = useNavigate();
   const loc = useLocation();
   if (!pendientes.length) return null;
@@ -44,7 +45,7 @@ export function ColoresPendientesAviso({ pendientes, onCompletar, onVer }: { pen
         <strong>Faltan colores en {laminas === 1 ? "1 lámina" : `${laminas} láminas`}</strong>
         <span>{MOTIVO_COLORES_PENDIENTES.charAt(0).toUpperCase() + MOTIVO_COLORES_PENDIENTES.slice(1)}.</span>
       </div>
-      <ul className="pulso-cp-lista">
+      {!compacto && <ul className="pulso-cp-lista">
         {pendientes.slice(0, MAX_VISIBLES).map((p) => (
           <li key={`${p.slideId}:${p.slot}:${p.fila.id}`}>
             <span className="pulso-cp-barra" aria-hidden="true">
@@ -57,10 +58,10 @@ export function ColoresPendientesAviso({ pendientes, onCompletar, onVer }: { pen
             <button type="button" className="pulso-cp-ver" onClick={() => ver(p.slideId)}>Ver</button>
           </li>
         ))}
-      </ul>
+      </ul>}
       {/* La lista cuenta gráficos (una lámina puede tener varios); el encabezado, láminas. */}
-      {pendientes.length > MAX_VISIBLES ? <p className="pulso-cp-mas">y {pendientes.length - MAX_VISIBLES === 1 ? "1 gráfico más" : `${pendientes.length - MAX_VISIBLES} gráficos más`}</p> : null}
-      <PulsoButton variant="primary" size="sm" onClick={onCompletar}>Completar todos los colores</PulsoButton>
+      {!compacto && pendientes.length > MAX_VISIBLES ? <p className="pulso-cp-mas">y {pendientes.length - MAX_VISIBLES === 1 ? "1 gráfico más" : `${pendientes.length - MAX_VISIBLES} gráficos más`}</p> : null}
+      <PulsoButton variant={compacto ? "secondary" : "primary"} size="sm" onClick={onCompletar}>Completar todos los colores</PulsoButton>
     </div>
   );
 }

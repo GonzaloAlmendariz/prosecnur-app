@@ -126,7 +126,7 @@ function TiposDelBloque({ bloque, perfil, alElegir, completar, resumenes, tabler
           <span className="tablero-galeria-conviene-accion">{`Cambiar a ${galeria.conviene.nombre.toLowerCase()}`}</span>
         </button>
       ) : null}
-      <PulsoButton variant="ghost" size="sm" className="tablero-galeria-todos" aria-haspopup="dialog" ayuda="Tipo de gráfico" atajo={ATAJO_DE_TIPOS} onClick={alternarGaleriaDeTipos}>
+      <PulsoButton variant="secondary" size="sm" className="tablero-galeria-todos" aria-haspopup="dialog" ayuda="Tipo de gráfico" atajo={ATAJO_DE_TIPOS} onClick={alternarGaleriaDeTipos}>
         <LayoutGrid size={14} aria-hidden="true" />
         Todos los tipos
       </PulsoButton>

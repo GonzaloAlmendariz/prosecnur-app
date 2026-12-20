@@ -39,7 +39,7 @@ export function causaSinCompararBases(bloque: Bloque): string | null {
   if (c.comparar_bases?.length) return null;
   if (!TIPOS_QUE_COMPARAN_BASES.includes(bloque.tipo)) return "Este tipo de gráfico muestra una sola base.";
   if (!(MEDIDAS_QUE_COMPARAN_BASES as readonly string[]).includes(c.medida)) return "Este tipo de gráfico muestra una sola base.";
-  if (c.variables.length !== 1) return c.variables.length ? "Se compara una sola pregunta entre bases." : "Elige primero la pregunta.";
+  if (c.variables.length !== 1) return c.variables.length ? "Se compara una sola pregunta entre bases." : "Primero se elige la pregunta.";
   if (c.cruce) return "Quita Comparar por: la base ya es la comparación.";
   if (c.filtro) return "Quita el filtro del bloque para comparar entre bases.";
   return null;

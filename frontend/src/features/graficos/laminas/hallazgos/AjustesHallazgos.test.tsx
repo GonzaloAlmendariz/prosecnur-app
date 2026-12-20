@@ -112,13 +112,13 @@ describe('"Hallazgos clave" en el inspector', () => {
       { var: "", texto: "" },
     ] }] });
     expect(html).toContain("Suma: Sí + A veces. No se edita aquí y se conserva.");
-    expect(html).toContain("Falta la pregunta, la respuesta y el texto: no sale.");
+    expect(html).toContain("Falta la pregunta, la respuesta y el enunciado: no sale.");
   });
 
   it("con selección automática muestra la propuesta del motor (cargando) en lugar del editor (H13)", () => {
     const html = pintar({ modo: "resumen", seleccion: "auto" });
     expect(html).toContain('data-qa="propuesta-motor"');
-    expect(html).toContain("Lo que propone el motor");
+    expect(html).toContain("Propuesta del motor");
     expect(html).toContain("Calculando la propuesta del motor. Tarda unos segundos.");
     expect(html).not.toContain("pulso-f6-hallazgos-campo");
     expect(html).not.toContain("Traer la propuesta del motor");

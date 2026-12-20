@@ -17,7 +17,6 @@ import { TarjetaLamina, type ManejadoresTarjeta } from "../vistaGeneral/TarjetaL
 import type { TarjetaVistaGeneral } from "../vistaGeneral/modeloVistaGeneral";
 import { EstructuraInforme } from "./EstructuraInforme";
 import { construirEstructura } from "./modeloEstructura";
-import { TiraMiniaturas } from "./TiraMiniaturas";
 import { useLaminasRecienAgregadas } from "./useLaminasRecienAgregadas";
 
 const s = (id: string, tipo: SlideType = "p_slide_1_grafico", titulo = id): Slide => ({ id, tipo, payload: { titulo } });
@@ -96,11 +95,4 @@ describe("las tres superficies llevan la marca", () => {
     expect(marcadas()).toHaveLength(0);
   });
 
-  it("tira: al montar ninguna; la nueva sí", () => {
-    act(() => root.render(createElement(TiraMiniaturas, { estructura: construirEstructura(base), posicionActiva: 1, onIr: nada })));
-    expect(marcadas()).toHaveLength(0);
-    act(() => root.render(createElement(TiraMiniaturas, { estructura: construirEstructura([...base, s("f")]), posicionActiva: 1, onIr: nada })));
-    expect(marcadas().map((n) => n.getAttribute("data-miniatura"))).toEqual(["4"]);
-    expect(marcadas()[0]?.classList.contains("pulso-f6-miniatura")).toBe(true);
-  });
 });

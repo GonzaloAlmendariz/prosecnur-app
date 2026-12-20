@@ -111,13 +111,41 @@ export function baseDelFiltro(t: Tablero, variable: string, activa?: string | nu
   return t.cortes.origen?.[variable] ?? basePredeterminada(t, activa);
 }
 
+const PALETAS_COMPARTIDAS = new WeakMap<Tablero["paletas"], Map<string, PaletasDeBase>>();
+
+/**
+ * Los colores con que se pinta una base: los suyos y, para cada lista que no tiene colores en ella, los que tiene
+ * esa misma lista (mismo nombre) en otra base. Varias bases de un estudio (un público por base) comparten listas: la
+ * misma escala no cambia de color de un bloque a otro porque el analista la pintó desde una sola base. Los colores
+ * van por código de opción, así que una opción que la otra base no tiene se queda con el de partida.
+ */
+export function paletasDeLectura(t: Tablero, base: string): PaletasDeBase {
+  const todas = t.paletas;
+  let porBase = PALETAS_COMPARTIDAS.get(todas);
+  if (!porBase) PALETAS_COMPARTIDAS.set(todas, (porBase = new Map()));
+  const ya = porBase.get(base);
+  if (ya) return ya;
+  const propias = todas[base] ?? SIN_PALETAS;
+  let out: PaletasDeBase = propias;
+  for (const otra of Object.keys(todas).sort()) {
+    if (otra === base) continue;
+    for (const [lista, colores] of Object.entries(todas[otra] ?? {})) {
+      if (lista in out || !Object.keys(colores).length) continue;
+      if (out === propias) out = { ...propias };
+      out[lista] = colores;
+    }
+  }
+  porBase.set(base, out);
+  return out;
+}
+
 /** Las capas de una base. Lo que la base no tiene llega vacío; nunca `undefined`. */
 export function capasDe(t: Tablero, base: string): CapasDeBase {
   return {
     base_datos: base,
     rotulos: t.rotulos[base] ?? SIN_ROTULOS,
     excluidas: t.excluidas[base] ?? SIN_EXCLUIDAS,
-    paletas: t.paletas[base] ?? SIN_PALETAS,
+    paletas: paletasDeLectura(t, base),
     agrupaciones: t.agrupaciones[base] ?? SIN_AGRUPACIONES,
     escalas: t.escalas[base] ?? SIN_ESCALAS,
     territorio: t.territorio[base] ?? null,

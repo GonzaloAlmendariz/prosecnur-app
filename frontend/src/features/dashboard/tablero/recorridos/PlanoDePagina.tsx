@@ -14,7 +14,7 @@ import { tituloCompletoDelBloque } from "../bloques/BloqueMarco";
 import { CATALOGO } from "../modelo/catalogo";
 import type { Pagina, Tablero } from "../modelo/tipos";
 import { rotulosDelBloque } from "../modelo/bases";
-import { CircleDot } from "../../../../vendor/lucide-react";
+import { Check, CircleDot } from "../../../../vendor/lucide-react";
 import { tituloCortoDelBloque } from "./laminasDePartida";
 import { nombresDelPlano, planoEnFilas } from "./modeloDelArmado";
 
@@ -61,7 +61,7 @@ export function PlanoDePagina({ tablero, pagina, encendidos, principal, alElegir
                 title={dicho}
                 onClick={() => alElegir(id)}
               >
-                {esPrincipal ? <CircleDot className="tablero-arm-plano-marca" size={12} aria-hidden="true" /> : null}
+                {esPrincipal ? <CircleDot className="tablero-arm-plano-marca" size={12} aria-hidden="true" /> : encendido ? <Check className="tablero-arm-plano-marca" size={12} aria-hidden="true" /> : null}
                 <span>{nombre.visible}</span>
               </button>
             );

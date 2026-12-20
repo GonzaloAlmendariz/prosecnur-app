@@ -1,4 +1,4 @@
-// Lo que el dibujo de la composición (inspector y tira de miniaturas) refleja de cada gráfico de la lámina. Hoy sólo el
+// Lo que el dibujo de la composición (inspector) refleja de cada gráfico de la lámina. Hoy sólo el
 // radar entre públicos: su forma real (líneas y puntos, barras o telaraña) y su tabla, no siempre la telaraña con tabla.
 import type { Slide } from "../../../api/graficos";
 import type { OpcionesGlifo } from "../iconos/glifosGrafico";

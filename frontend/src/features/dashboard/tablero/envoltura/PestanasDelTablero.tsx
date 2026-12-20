@@ -41,15 +41,20 @@ const nombre = (p: Pick<Pagina, "nombre">) => p.nombre || "Página sin nombre";
 export function PestanasDelTablero(props: PestanasDelTableroProps) {
   const delContexto = useExtremoDePestanas();
   const extremo = props.extremo ?? delContexto;
-  const pestanas = <Pestanas {...props} />;
-  if (!extremo) return pestanas;
+  // Siempre dentro de la franja de navegación, con o sin extremo: es la que se une a la cabecera y a la barra de
+  // filtros en un solo panel (`envoltura.css`). Sin ella, en la Vista previa los filtros quedaban sueltos bajo las
+  // pestañas y pegados a la primera tarjeta.
+  if (!hayPestanas(props) && !extremo) return null;
   return (
     <div className="tb-env-nav">
-      {pestanas}
-      <div className="tb-env-nav-extremo">{extremo}</div>
+      <Pestanas {...props} />
+      {extremo ? <div className="tb-env-nav-extremo">{extremo}</div> : null}
     </div>
   );
 }
+
+/** Lo mismo que decide `Pestanas` para no dibujar nada: una sola página sin su nombre a la vista. */
+const hayPestanas = ({ paginas, nombreSolo = false }: PestanasDelTableroProps) => paginas.length > 1 || (paginas.length === 1 && nombreSolo);
 
 function Pestanas({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSolo = false }: PestanasDelTableroProps) {
   const lista = useRef<HTMLDivElement>(null);

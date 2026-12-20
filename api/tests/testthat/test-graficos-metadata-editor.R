@@ -7,9 +7,9 @@ source("setup-load-all.R")
 
 .FAMILIAS_F6 <- names(.GRAFICOS_FAMILIAS_FORMA)
 
-test_that("los 35 graficadores declaran familia del editor y salida, con motivo cuando no es nativa", {
+test_that("los 39 graficadores declaran familia del editor y salida, con motivo cuando no es nativa", {
   m <- .GRAFICADORES_META
-  expect_length(m, 35L)   # + p_ranking; ADR 0137: 37 con p_heatmap_cruce, menos la tabla de letras y los cinco de dimensiones; + p_barras_indicadores, p_tabla_indicadores y p_cuadrantes_indicadores (F3.4)
+  expect_length(m, 39L)   # + las cuatro de Síntesis (D3); + p_ranking; ADR 0137: 37 con p_heatmap_cruce, menos la tabla de letras y los cinco de dimensiones; + p_barras_indicadores, p_tabla_indicadores y p_cuadrantes_indicadores (F3.4)
   for (nm in names(m)) {
     expect_true(m[[nm]]$familia_editor %in% .FAMILIAS_F6, info = nm)
     expect_true(is.logical(m[[nm]]$salida_nativa) && length(m[[nm]]$salida_nativa) == 1L && !is.na(m[[nm]]$salida_nativa), info = nm)
@@ -25,7 +25,8 @@ test_that("lo que hoy no tiene pieza del recetario no se anuncia nativo", {
   no_nativos <- names(m)[!vapply(m, `[[`, logical(1), "salida_nativa")]
   # G11 (2026-10-13): los puntos comparativos salen como el ranking con puntos (lámina 72). La única sin pieza propia
   # era la matriz FODA de dimensiones, que salió con el ADR 0137: hoy todos tienen pieza del recetario.
-  expect_identical(no_nativos, character(0))   # G11: la nube sale con su ranking (lámina 101) y la tabla como la del diseño
+  # Síntesis (D3): las cuatro formas se dibujan como imagen dentro del marco de la lámina; no tienen pieza propia.
+  expect_identical(no_nativos, c("p_sintesis_premisas", "p_sintesis_calor", "p_sintesis_puntos", "p_sintesis_pendiente"))   # G11: la nube sale con su ranking (lámina 101) y la tabla como la del diseño
   expect_identical(m$p_nube_palabras$salida, "nativa")
   expect_match(m$p_nube_palabras$salida_condicion, "Sin el ranking", fixed = TRUE)
 })

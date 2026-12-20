@@ -1,0 +1,269 @@
+/* Salida de Gráficos (GI1, GI7, G14). Misma rejilla que tenía la pestaña Word (partes, detalle, vista previa); sin
+   página que mostrar (revisión y exportar), el detalle ocupa también la columna de la vista previa. */
+
+.pulso-salida-rejilla.is-sin-previa { grid-template-columns: 236px minmax(0, 1fr); }
+
+@media (max-width: 1280px) {
+  .pulso-salida-rejilla.is-sin-previa { grid-template-columns: 216px minmax(0, 1fr); }
+}
+
+@media (max-width: 960px) {
+  .pulso-salida-rejilla.is-sin-previa { grid-template-areas: "partes detalle"; grid-template-rows: auto; }
+}
+
+.pulso-salida-revision,
+.pulso-salida-exportar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+/* El marco es el del kit (components/Panel); aquí sólo el ritmo interior. */
+.pulso-salida-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  /* El ritmo entre bloques lo da la columna (gap); el margen del kit lo duplicaba. */
+  margin-bottom: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-4) calc(var(--pulso-space-4) + 2px);
+}
+
+/* El título pegado a su contenido: el gap de la columna ya separa. */
+.pulso-salida-bloque > .pulso-panel-header { margin-bottom: 0; align-items: center; }
+
+.pulso-salida-bloque .pulso-panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.pulso-salida-cuenta {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text-soft);
+}
+
+.pulso-salida-subtitulo {
+  margin: var(--pulso-space-2) 0 0;
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.pulso-salida-nota {
+  margin: 0;
+  max-width: 78ch;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+  color: var(--pulso-text-soft);
+}
+
+/* Acciones: botones del kit separados, el primario primero. */
+.pulso-salida-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-salida-acciones .pulso-button { gap: var(--pulso-space-2); }
+
+.pulso-salida-arreglos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pulso-salida-arreglo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-3) 0;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+  color: var(--pulso-text);
+}
+
+.pulso-salida-arreglo + .pulso-salida-arreglo { box-shadow: inset 0 1px 0 var(--pulso-border); }
+.pulso-salida-arreglo:first-child { padding-top: 0; }
+.pulso-salida-arreglo:last-child { padding-bottom: 0; }
+.pulso-salida-arreglo .pulso-button { flex: none; }
+
+/* Una lámina por fila, separadas por un filete: número, título, "Ir a la lámina" y sus puntos debajo. */
+.pulso-salida-laminas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.pulso-salida-lamina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) 0;
+  min-width: 0;
+  animation: pulso-salida-entra 180ms ease-out both;
+}
+
+.pulso-salida-lamina + .pulso-salida-lamina { box-shadow: inset 0 1px 0 var(--pulso-border); }
+.pulso-salida-lamina:first-child { padding-top: 0; }
+
+@keyframes pulso-salida-entra {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-salida-lamina { animation: none; }
+}
+
+.pulso-salida-lamina-cabeza {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-salida-lamina-numero {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 var(--pulso-space-1);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-salida-lamina-titulo {
+  overflow: hidden;
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-salida-puntos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  /* Los puntos se alinean con el título, no con el número. */
+  padding: 0 0 0 calc(26px + var(--pulso-space-3));
+  list-style: none;
+  min-width: 0;
+}
+
+.pulso-salida-punto {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--pulso-space-3);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+  color: var(--pulso-text);
+}
+
+.pulso-salida-punto-texto { min-width: 0; overflow-wrap: anywhere; }
+
+/* El tipo de cada punto: una etiqueta del kit con el tono de su efecto al exportar. */
+.pulso-salida-punto-tipo {
+  justify-self: start;
+  padding: 1px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+  white-space: nowrap;
+}
+
+.is-omite .pulso-salida-punto-tipo { background: var(--pulso-danger-bg); color: var(--pulso-danger-fg); }
+.is-colores .pulso-salida-punto-tipo { background: var(--pulso-warn-bg); color: var(--pulso-warn-fg); }
+.is-motor .pulso-salida-punto-tipo { background: var(--pulso-info-bg); color: var(--pulso-info-fg); }
+
+.pulso-salida-leyenda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  padding-top: var(--pulso-space-3);
+  box-shadow: inset 0 1px 0 var(--pulso-border);
+}
+
+.pulso-salida-leyenda > div {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-salida-leyenda dt,
+.pulso-salida-leyenda dd { margin: 0; }
+.pulso-salida-leyenda dd { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+
+.pulso-salida-informe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0 0 0 var(--pulso-space-4);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+  color: var(--pulso-text);
+}
+
+@media (max-width: 1280px) {
+  .pulso-salida-punto,
+  .pulso-salida-leyenda > div { grid-template-columns: 112px minmax(0, 1fr); }
+}
+
+/* Menú "Exportar": las láminas que se omitirán, con el camino a la revisión previa (G14). */
+.pulso-gv2-export-menu-omite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  margin: 0 0 var(--pulso-space-2);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-radius-chip);
+  background: color-mix(in srgb, var(--pulso-warn-bg) 40%, var(--pulso-surface));
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Resumen de Exportar: la cifra y, si hay omitidas, el botón que lleva a su motivo, en una fila. */
+.pulso-salida-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2) var(--pulso-space-3); }
+.pulso-salida-resumen > .pulso-salida-nota { margin: 0; }
+
+/* Al cambiar de parte en Informe y Salida el detalle entra con un fundido corto (la lista de partes no se mueve). */
+.pulso-parte-entra { animation: pulso-parte-entra 160ms ease-out both; }
+@keyframes pulso-parte-entra {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso-parte-entra { animation: none; }
+}
+
+/* En pantallas angostas el menú de partes de Informe y Salida parte el rótulo en dos líneas en vez de cortarlo con
+   puntos suspensivos (el detalle sí se corta): "Revisión previa" se leía "Revisión...". */
+@media (max-width: 1280px) {
+  :is(.pulso-f6-w-partes, .pulso-informe-partes) .pulso-lista-partes-rotulo { white-space: normal; }
+}

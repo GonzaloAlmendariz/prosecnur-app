@@ -8,10 +8,10 @@ const con = (segundos: number | null) => ({ ...vacia, movimiento: { segundos } }
 
 describe("resumen del recorrido", () => {
   it("una escena con mucho texto y sin segundos propios dura lo que pide leerla", () => {
-    const puntos = Array.from({ length: 4 }, () => "Cada punto tiene nueve palabras para leer con mucha calma");
+    const puntos = Array.from({ length: 7 }, () => "Cada punto tiene nueve palabras para leer con mucha calma");
     const larga = { ...con(null), clase: "texto" as const, titular: "La confianza en la municipalidad cae en los tres distritos del sur", puntos };
-    // 12 palabras del titular y 30 de los tres puntos a la vista (el cuarto no se dibuja), a 3.5 por segundo: 12 s.
-    expect(segundosEnAutomatica([larga])).toBe(12);
+    // 12 palabras del titular y 60 de los seis puntos a la vista (el séptimo no se dibuja), a 3.5 por segundo: 21 s.
+    expect(segundosEnAutomatica([larga])).toBe(21);
     // Una escena con gráfico no muestra puntos: su titular y 3 s para el gráfico.
     expect(segundosEnAutomatica([{ ...larga, clase: null }])).toBe(8);
     expect(segundosEnAutomatica([{ ...larga, movimiento: { segundos: 9 } }])).toBe(9);
@@ -36,11 +36,14 @@ describe("resumen del recorrido", () => {
     expect(resumenDelRecorrido([])).toBe("0 escenas");
   });
 
-  it("el detalle de una escena dice su composición, sus segundos solo si los declara y si lleva nota", () => {
+  it("el detalle de una escena dice lo que muestra, sus segundos solo si los declara y si lleva nota", () => {
     const base = { clase: "portada", composicion: null, movimiento: { llegada: null, por_partes: null, segundos: null }, nota: "" } as const;
     expect(detalleDeEscena(base)).toBe("Portada");
     expect(detalleDeEscena({ ...base, movimiento: { ...base.movimiento, segundos: 12 } })).toBe("Portada, 12 s");
-    expect(detalleDeEscena({ ...base, clase: null, composicion: "dos-lado", nota: " Decir la base. " })).toBe("Lado a lado, con nota");
+    expect(detalleDeEscena({ ...base, clase: null, composicion: "dos-lado", nota: " Decir la base. " })).toBe("Dos lado a lado, con nota");
+    // Un gráfico se llama igual con texto al lado o sin él: el guion no dice un reparto que no se aplicó (H7).
+    expect(detalleDeEscena({ ...base, clase: null, composicion: "uno-texto" })).toBe("1 gráfico");
+    expect(detalleDeEscena({ ...base, clase: null, composicion: "uno-ancho" })).toBe("1 gráfico");
   });
 
   it("las flechas del guion no pasan de la primera ni de la última escena", () => {

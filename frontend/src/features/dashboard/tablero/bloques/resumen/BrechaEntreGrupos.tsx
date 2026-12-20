@@ -128,7 +128,7 @@ export function BrechaEntreGrupos({ bloque, carga, contexto, reparto }: BrechaEn
               <EstadoVacio titulo="Sin diferencia entre grupos" detalle="Estas cifras no traen la diferencia entre grupos: vuelve a publicar el tablero." />
             );
           if (d.tipo === "no_calculada") return <EstadoVacio titulo={d.causa} />;
-          if (d.tipo === "sin_indicador") return <EstadoPorCompletar titulo="Sin indicador" instruccion="Elige en el panel el indicador que se compara." modo={contexto.modo} />;
+          if (d.tipo === "sin_indicador") return <EstadoPorCompletar titulo="Sin indicador" instruccion="El indicador que se compara se elige en el panel." modo={contexto.modo} />;
           if (!d.filas.length) return <EstadoVacio titulo="Sin filas para comparar" />;
           return <DibujoDeLaBrecha d={d} contexto={contexto} segmento={bloque.consulta?.cruce ?? null} reparto={reparto ?? null} />;
         },

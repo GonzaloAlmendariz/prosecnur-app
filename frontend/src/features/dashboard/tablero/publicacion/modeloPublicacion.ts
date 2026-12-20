@@ -18,7 +18,7 @@ import type { EfectoEnElEstudio, ResumenDelPaquete } from "../modelo/tipos";
 export const ETAPAS_DEL_ARMADO = [
   { id: "base", rotulo: "Base del estudio" },
   { id: "cifras", rotulo: "Cifras por combinación de filtros" },
-  { id: "revision", rotulo: "Revisión de lo que viaja y de datos personales" },
+  { id: "revision", rotulo: "Revisión del contenido y de datos personales" },
   { id: "comprimir", rotulo: "Compresión" },
   // Solo con el archivo HTML único, en lugar de la compresión (contrato del HTML único, 5).
   { id: "html", rotulo: "Archivo HTML" },

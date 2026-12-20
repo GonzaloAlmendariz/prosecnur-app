@@ -136,7 +136,7 @@ describe("panel con todos los tipos", () => {
     expect(document.getElementById(p.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Tipo de gráfico");
     expect(document.getElementById(p.getAttribute("aria-describedby") ?? "")?.textContent).toBe("¿Cuál es su sexo?");
     const elegibles = [...(p.querySelector('[role="radiogroup"]')?.querySelectorAll<HTMLElement>(".tablero-gal-tipo") ?? [])];
-    expect(elegibles.map((t) => t.querySelector(".tablero-gal-tipo-nombre")?.textContent)).toEqual(["Barras", "Columnas", "Lollipop", "Dona", "Torta", "Ranking", "Escala", "Cruce", "Brecha por opción", "Cifra destacada", "Hallazgo", "Tabla"]);
+    expect(elegibles.map((t) => t.querySelector(".tablero-gal-tipo-nombre")?.textContent)).toEqual(["Barras", "Columnas", "Lollipop", "Dona", "Torta", "Ranking", "Escala", "Brecha por opción", "Cifra destacada", "Hallazgo", "Tabla"]);
     // "Sexo" tiene 2 opciones: conviene la dona, y su tarjeta dice por qué.
     expect(tarjeta("Dona")?.querySelector(".tablero-gal-recomendado")?.textContent).toBe("Recomendado");
     expect(tarjeta("Dona")?.querySelector(".tablero-gal-tipo-nota")?.textContent).toBe("Con 2 opciones se lee mejor en dona o en cifra.");
@@ -237,8 +237,9 @@ describe("panel con todos los tipos", () => {
     const dona = tarjeta("Dona")?.querySelector(".tablero-gal-mini");
     expect(dona?.getAttribute("data-forma")).toBe("bloque");
     expect(dona?.querySelector('.tb-bloque[data-tipo="dona"]')).not.toBeNull();
-    // Cruce todavía no tiene segmento: lleva su pictograma, no una cifra inventada.
-    expect(tarjeta("Cruce")?.querySelector(".tablero-gal-mini")?.getAttribute("data-forma")).toBe("pictograma");
+    // Partir por grupos no es un tipo (R5): se elige en "Comparar por".
+    expect(tarjeta("Cruce")).toBeFalsy();
+    expect(tarjeta("Barras por grupos")).toBeFalsy();
   });
 });
 

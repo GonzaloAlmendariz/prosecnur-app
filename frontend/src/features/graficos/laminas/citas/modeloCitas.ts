@@ -168,3 +168,25 @@ export function validarEdicion(original: string, editado: string): Validacion {
   const recorte = partes.length > 1 || ini > 0 || fin < ot.length - 1;
   return { ok: true, tipo: [...(recorte ? ["recorte" as const] : []), ...(cambios > 0 ? ["correccion" as const] : [])], texto: e, motivo: "" };
 }
+
+/**
+ * Las palabras de la cita, sin repetir y en su orden, para marcar detrás de cuáles va "[sic]" con un clic (Gonzalo,
+ * 2026-12-20: nada de escribir listas separadas por comas). Sin signos alrededor; las de una letra no cuentan.
+ */
+export function palabrasDeCita(texto: string): string[] {
+  const vistas = new Set<string>();
+  const out: string[] = [];
+  for (const crudo of texto.split(/\s+/u)) {
+    const p = crudo.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    if (p.length < 2 || vistas.has(p)) continue;
+    vistas.add(p);
+    out.push(p);
+  }
+  return out;
+}
+
+/** Marca o desmarca una palabra con "[sic]"; sin ninguna marcada, "[sic]" va al final de la cita (`true`). */
+export function alternarSic(actuales: readonly string[], palabra: string): true | string[] {
+  const nuevas = actuales.includes(palabra) ? actuales.filter((p) => p !== palabra) : [...actuales, palabra];
+  return nuevas.length ? nuevas : true;
+}

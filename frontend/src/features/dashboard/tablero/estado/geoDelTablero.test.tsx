@@ -15,6 +15,13 @@ vi.mock("../../../../api/dashboardTablero", async (original) => ({
   apiTableroGeo: (nivel?: string) => geo(nivel),
 }));
 
+// Las preguntas de lugar del estudio, para el tablero sin territorio guardado (`territorioDelEstudio.ts`).
+const lugares = vi.fn<() => Promise<{ baseDatos: string; lugares: unknown[]; desmarcadas: string[]; candidatas: unknown[] }>>();
+vi.mock("../../../../api/territorio", async (original) => ({
+  ...(await original<typeof import("../../../../api/territorio")>()),
+  apiTerritorioDelEstudio: () => lugares(),
+}));
+
 const { ErrorDeTerritorio } = await import("../../../../api/dashboardTablero");
 const { olvidarGeo, pedirGeo, useGeoDelTablero } = await import("./geoDelTablero");
 
@@ -34,6 +41,8 @@ beforeEach(() => {
   document.body.appendChild(host);
   root = createRoot(host);
   geo.mockReset();
+  lugares.mockReset();
+  lugares.mockResolvedValue({ baseDatos: "", lugares: [], desmarcadas: [], candidatas: [] });
   olvidarGeo();
 });
 afterEach(() => {
@@ -56,7 +65,23 @@ const montar = async (t: Territorio | null, p: Pagina) => {
 };
 
 describe("contornos del mapa en la app", () => {
-  it("no los pide si la página no tiene mapa o el tablero no declara territorio", async () => {
+  it("sin territorio guardado, los pide con la única pregunta de lugar del estudio que tiene ubigeos", async () => {
+    geo.mockResolvedValue(contornos);
+    lugares.mockResolvedValue({
+      baseDatos: "",
+      lugares: [{ variable: "M5_district", etiqueta: "Distrito", nivel: "distrito", origen: "formulario", opciones: [{ codigo: "ate", etiqueta: "Ate", ubigeo: "150103", area: null, zona: null, estado: "con_area", sugerido: null }], conArea: 1, total: 1, zonas: [] }],
+      desmarcadas: [],
+      candidatas: [],
+    });
+    await montar(null, conMapa);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(geo).toHaveBeenCalledWith("distrito");
+    expect(visto).toEqual({ geo: contornos });
+  });
+
+  it("no los pide si la página no tiene mapa, o si no hay territorio guardado ni pregunta de lugar en el estudio", async () => {
     await montar(territorio, sinMapa);
     expect(visto).toEqual({ geo: null });
     await montar(null, conMapa);

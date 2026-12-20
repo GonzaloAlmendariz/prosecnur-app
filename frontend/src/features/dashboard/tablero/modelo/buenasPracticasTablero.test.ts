@@ -42,23 +42,10 @@ describe("buenas prácticas del tablero", () => {
     expect(p.texto).toBe('La página "Anexo" no tiene bloques: el lector la verá vacía.');
   });
 
-  it("más de 9 gráficos en una página; 9 no, y los textos, filtros y la ficha no cuentan", () => {
-    const nueve = Array.from({ length: 9 }, (_, i) => bloque("barras", {}, i + 1));
-    const conTextos = [bloque("cifra"), ...nueve.slice(1), bloque("texto"), bloque("corte"), ficha()];
-    expect(reglas(tablero([pagina("Resumen", conTextos)]))).not.toContain("densidad");
-    const diez = tablero([pagina("Resumen", [bloque("cifra"), ...nueve, ficha()])]);
-    const d = revisarBuenasPracticas(diez, ctx).find((p) => p.regla === "densidad");
-    expect(d?.texto).toBe('La página "Resumen" tiene 10 gráficos: con más de 9 no se abarcan en una pantalla. Conviene repartirlos en dos páginas.');
-  });
-
-  it("la primera página con tres gráficos o más abre con una cifra; un título de sección arriba no cuenta", () => {
-    const sinCifra = tablero([pagina("Resumen", [bloque("texto", { estilo: "seccion" }, 0), bloque("barras", {}, 1), bloque("dona", {}, 1), bloque("cifra", {}, 2), ficha()])]);
-    const a = revisarBuenasPracticas(sinCifra, ctx).find((p) => p.regla === "apertura");
-    expect(a).toMatchObject({ nivel: "consejo", paginaId: "p-Resumen" });
-    expect(a?.bloqueId).toBe(sinCifra.paginas[0].bloques[1].id);
-    expect(reglas(tablero([pagina("Resumen", [bloque("texto", {}, 0), bloque("hallazgo", {}, 1), bloque("barras", {}, 2), bloque("dona", {}, 2), ficha()])]))).not.toContain("apertura");
-    // Dos gráficos: una página corta no se juzga por cómo abre.
-    expect(reglas(tablero([pagina("Resumen", [bloque("barras"), bloque("dona"), ficha()])]))).not.toContain("apertura");
+  it("no dicta cómo se arma: más de 9 gráficos, primera página sin cifras, sin ficha técnica y 7 filtros no se dicen (R8)", () => {
+    const diez = Array.from({ length: 10 }, (_, i) => bloque("barras", { titulo: `Pregunta ${i}` }, i));
+    const t = tablero([pagina("Resumen", diez)], { cortes: { ...tableroVacio().cortes, variables: ["a", "b", "c", "d", "e", "f", "g"] } });
+    expect(revisarBuenasPracticas(t, ctx)).toEqual([]);
   });
 
   it("unas barras sin valores escritos son un aviso con su título; una dona sin etiquetas no", () => {
@@ -100,23 +87,14 @@ describe("buenas prácticas del tablero", () => {
     expect(reglas(cerrado)).not.toContain("hueco");
   });
 
-  it("sin ficha técnica y con más de 6 filtros del lector: sugerencias del tablero entero, primero", () => {
-    const t = tablero([pagina("Resumen", [bloque("cifra")])], { cortes: { ...tableroVacio().cortes, variables: ["a", "b", "c", "d", "e", "f", "g"] } });
-    const s = revisarBuenasPracticas(t, ctx);
-    expect(s.map((p) => p.regla)).toEqual(["sin_ficha", "filtros"]);
-    expect(s.every((p) => p.paginaId === null)).toBe(true);
-    expect(s[1].texto).toContain("El lector tiene 7 filtros");
-    // Un tablero sin gráficos no pide ficha.
-    expect(reglas(tablero([pagina("Portada", [bloque("texto")])]))).toEqual([]);
-  });
-
   it("la fila de la revisión nombra las dos primeras, cuenta el resto y es aviso solo si alguna lo es", () => {
-    const t = tablero([pagina("Resumen", [bloque("barras", { formato: { etiquetas: "ninguna" } })]), pagina("Anexo", [])]);
+    const t = tablero([pagina("Resumen", [bloque("barras", { formato: { etiquetas: "ninguna" } })]), pagina("Anexo", []), pagina("Otra", [])]);
     const f = filaDeSugerencias(revisarBuenasPracticas(t, ctx));
     expect(f?.titulo).toBe("3 sugerencias de buenas prácticas");
     expect(f?.aviso).toBe(true);
-    expect(f?.detalle).toMatch(/^El tablero no tiene ficha técnica.*no escribe sus valores.* Y 1 más en Paquete\.$/);
-    expect(filaDeSugerencias(revisarBuenasPracticas(tablero([pagina("Resumen", [bloque("cifra")])]), ctx))).toMatchObject({ titulo: "1 sugerencia de buenas prácticas", aviso: false });
+    expect(f?.detalle).toMatch(/no escribe sus valores.*"Anexo" no tiene bloques.* Y 1 más en Paquete\.$/);
+    const consejo = tablero([pagina("Resumen", [bloque("barras", { titulo: "A" }, 0), bloque("dona", { titulo: "a" }, 1)])]);
+    expect(filaDeSugerencias(revisarBuenasPracticas(consejo, ctx))).toMatchObject({ titulo: "1 sugerencia de buenas prácticas", aviso: false });
     expect(filaDeSugerencias([])).toBeNull();
   });
 

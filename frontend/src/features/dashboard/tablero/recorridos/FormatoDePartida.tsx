@@ -1,5 +1,5 @@
 /**
- * Forma, estilo y paleta con los que nace un recorrido nuevo, en el creador (`RecorridosListos`). La forma va siempre a la
+ * Forma, estilo y paleta con los que nace un recorrido nuevo, en el creador (`CreadorDeRecorrido`). La forma va siempre a la
  * vista, cada una con la portada dibujada en ella; el estilo y la paleta van en "Más opciones" (`AparienciaDePartida`).
  * Todo se cambia después en el formato del recorrido. Grupos de radios nativos: Tab entra al elegido y las flechas
  * cambian.
@@ -12,14 +12,16 @@ import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
 import { ESTILOS_RECORRIDO, type Recorrido } from "../modelo/tipos";
 import { fichaDeEstilo } from "./fichasDeFormato";
 import { LaminaConCifras } from "./LaminaConCifras";
-import type { FormatoNuevo } from "./RecorridosListos";
+import type { FormatoNuevo } from "./CreadorDeRecorrido";
+
+type Apariencia = Omit<FormatoNuevo, "nombre">;
 import { SelectorDePaleta } from "./SelectorDePaleta";
 
 export type FormatoDePartidaProps = {
   /** El recorrido que se va a crear, en el formato elegido: su primera escena se dibuja en cada ficha. */
   muestra: Recorrido;
-  formato: FormatoNuevo;
-  alCambiar: (f: FormatoNuevo) => void;
+  formato: Apariencia;
+  alCambiar: (f: Apariencia) => void;
 };
 
 /** La forma del recorrido: una ficha por forma con la portada dibujada en ella. */

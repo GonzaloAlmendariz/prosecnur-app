@@ -11,7 +11,6 @@ vi.mock("./miniaturas/useMiniaturasLote", () => ({
 import type { Slide, SlideType } from "../../../api/graficos";
 import { EstructuraInforme } from "./EstructuraInforme";
 import { construirEstructura } from "./modeloEstructura";
-import { TiraMiniaturas } from "./TiraMiniaturas";
 
 const s = (id: string, tipo: SlideType, payload: Record<string, unknown> = {}): Slide => ({ id, tipo, payload });
 const graf = { graficador: "p_barras_apiladas", args: { var: "P1" } };
@@ -35,9 +34,4 @@ describe("asas de orden", () => {
     expect(html).not.toMatch(/<button[^>]*pulso-f6-lamina[^>]*>(?:(?!<\/button>).)*pulso-f6-asa-lamina/);
   });
 
-  it("tira: un asa por miniatura con su nombre", () => {
-    const html = renderToStaticMarkup(<TiraMiniaturas estructura={estructura} posicionActiva={1} onIr={() => undefined} />);
-    expect(html).toContain('aria-label="Mover lámina 3: Edad"');
-    expect(html.match(/pulso-f6-asa-lamina is-tira/g)).toHaveLength(3);
-  });
 });

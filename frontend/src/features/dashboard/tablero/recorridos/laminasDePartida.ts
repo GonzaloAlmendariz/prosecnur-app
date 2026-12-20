@@ -1,5 +1,5 @@
 /**
- * Láminas de partida y recorridos listos (prototipo aprobado, `laminas.js`:
+ * Láminas de partida (prototipo aprobado, `laminas.js`:
  * `L.completar`, `L.titularDe`, `L.LISTOS`; capturas `22-v14-rec-listos`,
  * `22-v16-rec-listos`).
  *
@@ -7,11 +7,10 @@
  *   necesita: el de la misma página si hay uno, si no el primero del tablero (X5: cada
  *   maqueta toma un bloque de su clase, nunca todas el mismo mapa).
  * - `titularDePartida` es el titular que se propone y luego se edita.
- * - `recorridosListos` propone recorridos armados con los bloques del tablero:
- *   Resumen ejecutivo, Resultados por sección (con su lámina de contenido), Territorio (solo si
- *   el tablero tiene un mapa), Hallazgos clave (la conclusión primero: los hallazgos se anuncian
- *   en una lámina y después se muestran uno por uno) e Informe al cliente (contexto, hallazgos y recomendaciones:
- *   el orden de un informe).
+ *
+ * Los recorridos listos con nombre (Resumen ejecutivo, Hallazgos clave, Informe al cliente, Territorio y Resultados
+ * por sección) se retiraron (decisión R1 del 19-12): un recorrido nace en blanco, con su portada, y el analista
+ * lo arma escena por escena.
  *
  * Archivo puro: lo prueba `laminasDePartida.test.ts`.
  */
@@ -21,9 +20,8 @@ import { rotuloDeItem } from "../bloques/FilaCifras";
 import { bloquesParaFuente, buscarBloque, encaja, MAQUETAS_DE_LAMINA, type BloqueDelTablero, type FuenteDeMaqueta } from "../modelo/maquetas";
 import { pasoNuevo } from "../modelo/operacionesDeRecorridos";
 import { esEnunciado, titularDeEnunciado } from "../modelo/rotulos";
-import type { Bloque, Filtro, FuenteDelTablero, Maqueta, Paso, Recorrido, Tablero, TipoBloque, RotulosDeBase } from "../modelo/tipos";
-import { rotulosDelBloque, territorioDePagina } from "../modelo/bases";
-import { PUNTOS_A_LA_VISTA } from "../modelo/tiempoDeLectura";
+import type { Bloque, Filtro, FuenteDelTablero, Maqueta, Paso, Recorrido, Tablero, RotulosDeBase } from "../modelo/tipos";
+import { rotulosDelBloque } from "../modelo/bases";
 
 /** Lo que el editor sabe de la base para proponer: las categorías de cada filtro, por código. */
 export type DatosParaProponer = {
@@ -198,193 +196,4 @@ export function laminaDePartida(
 ): Paso {
   const completo = completarPaso(t, pasoNuevo(id, maqueta, { pagina: t.paginas[0]?.id ?? null, ...base }), datos);
   return completo.titular ? completo : { ...completo, titular: titularDePartida(t, completo, datos) };
-}
-
-// --- Recorridos listos ------------------------------------------------------------------
-
-export type ClaveDeListo = "resumen" | "secciones" | "territorio" | "hallazgos" | "contexto";
-
-export type RecorridoListo = {
-  clave: ClaveDeListo;
-  nombre: string;
-  pasos: Paso[];
-};
-
-const GRAFICOS_SIMPLES: ReadonlySet<TipoBloque> = new Set(["barras", "multiple", "ranking", "dona"]);
-const esMapa = (b: Bloque) => b.tipo === "mapa_cobertura" || b.tipo === "mapa_resultado" || b.tipo === "areas";
-
-/** Ids de partida para los pasos de un recorrido listo; `crearRecorrido` les da ids definitivos. */
-const conIds = (pasos: Paso[], clave: string) => pasos.map((p, i) => ({ ...p, id: `${clave}-${i + 1}` }));
-
-/** Un titular repetido en el recorrido se distingue con el tipo de bloque (prototipo, `sinRepetir`). */
-function sinRepetir(t: Pick<Tablero, "paginas">, pasos: Paso[]): Paso[] {
-  const vistos = new Set<string>();
-  return pasos.map((p) => {
-    if (p.maqueta === "separador" || p.maqueta === "portada" || p.maqueta === "cierre" || p.maqueta === "cita") return p;
-    if (!vistos.has(p.titular)) {
-      vistos.add(p.titular);
-      return p;
-    }
-    const x = buscarBloque(t, p.foco);
-    const nombre = x ? NOMBRE_DE_TIPO[x.bloque.tipo] : null;
-    const titular = nombre ? `${p.titular}, ${nombre}` : p.titular;
-    vistos.add(titular);
-    return { ...p, titular };
-  });
-}
-
-const NOMBRE_DE_TIPO: Partial<Record<TipoBloque, string>> = {
-  barras: "barras",
-  multiple: "opción múltiple",
-  ranking: "ranking",
-  dona: "dona",
-  escala: "escala",
-  cruce: "cruce",
-  mapa_calor: "mapa de calor",
-  radar: "radar",
-  lineas: "líneas",
-  dispersion: "dispersión",
-  tabla: "tabla",
-};
-
-export function recorridosListos(t: Tablero, datos: DatosParaProponer): RecorridoListo[] {
-  if (!t.paginas.length) return [];
-  const todos: BloqueDelTablero[] = t.paginas.flatMap((pagina) => pagina.bloques.map((bloque) => ({ pagina, bloque })));
-  const primero = (fn: (b: Bloque) => boolean) => todos.find((x) => fn(x.bloque)) ?? null;
-  const lamina = (maqueta: Maqueta, x: BloqueDelTablero | null, base: Partial<Omit<Paso, "id" | "maqueta">> = {}) =>
-    laminaDePartida(t, maqueta, datos, { ...(x ? { pagina: x.pagina.id, foco: x.bloque.id } : {}), ...base });
-  const grafico = (b: Bloque) => encaja("grafico", b);
-  const listos: RecorridoListo[] = [];
-
-  // Resumen ejecutivo: portada, cifras clave, la cifra principal de otro bloque, un gráfico, su comparación, el territorio o un
-  // segundo gráfico, el hallazgo y el cierre.
-  {
-    const pasos: Paso[] = [lamina("portada", null)];
-    const cifras = primero((b) => b.tipo === "fila_cifras" && (b.consulta?.items.length ?? 0) >= 2);
-    const hallazgo = primero((b) => b.tipo === "hallazgo");
-    const principal = primero((b) => b.tipo === "escala") ?? primero(grafico);
-    const segundo = primero((b) => grafico(b) && GRAFICOS_SIMPLES.has(b.tipo) && b.id !== principal?.bloque.id);
-    const mapa = primero(esMapa);
-    // La cifra grande sale de otro bloque que la fila de cifras (y que el hallazgo de la cita y el gráfico principal): con el mismo
-    // bloque, la escena 3 repetiría la fila de la escena 2. Sin otro bloque con cifra, no va.
-    const cifraSola = cifras
-      ? primero((b) => ![cifras.bloque.id, hallazgo?.bloque.id, principal?.bloque.id].includes(b.id) && encaja("cifra", b) && !(b.tipo === "cifra" && b.consulta?.medida === "conteo") && b.tipo !== "fila_cifras")
-      : null;
-    if (cifras) pasos.push(lamina("tres-cifras", cifras));
-    if (cifraSola) pasos.push(lamina("cifra", cifraSola));
-    if (principal) {
-      pasos.push(lamina("grafico", principal));
-      if (dosCategorias(t, datos, principal.bloque)) pasos.push(lamina("comparacion", principal, { comparar: "filtros" }));
-    }
-    if (mapa) pasos.push(lamina("mapa", mapa));
-    else if (segundo) pasos.push(lamina("grafico-texto", segundo));
-    if (hallazgo) pasos.push(lamina("cita", hallazgo));
-    pasos.push(lamina("cierre", null));
-    listos.push({ clave: "resumen", nombre: "Resumen ejecutivo", pasos: conIds(sinRepetir(t, pasos), "resumen") });
-  }
-
-  // Resultados por sección: un separador por sección del cuestionario (o página) y sus primeros dos gráficos.
-  {
-    const pasos: Paso[] = [lamina("portada", null)];
-    const grupos = new Map<string, BloqueDelTablero[]>();
-    for (const x of todos) {
-      if (!grafico(x.bloque)) continue;
-      const v = x.bloque.consulta?.variables[0];
-      const seccion = (v ? datos.seccion(v) : null) ?? x.pagina.nombre;
-      const g = grupos.get(seccion) ?? [];
-      if (!g.some((y) => y.bloque.tipo === x.bloque.tipo && JSON.stringify(y.bloque.consulta?.variables) === JSON.stringify(x.bloque.consulta?.variables))) g.push(x);
-      grupos.set(seccion, g);
-    }
-    let n = 0;
-    for (const [seccion, g] of grupos) {
-      if (n > 10) break;
-      pasos.push(lamina("separador", g[0], { titular: seccion }));
-      n += 1;
-      g.slice(0, 2).forEach((x, i) => {
-        const unaPregunta = (x.bloque.consulta?.variables.length ?? 0) === 1;
-        pasos.push(lamina(i % 2 === 1 && unaPregunta ? "grafico-texto" : "grafico", x));
-        n += 1;
-      });
-    }
-    // Con tres secciones o más, el contenido después de la portada dice qué viene. Una lámina de texto muestra tres
-    // puntos (`vista/maquetas/Texto.tsx`): con más secciones, el contenido sigue en otra lámina con el mismo titular.
-    if (grupos.size >= 3) {
-      const secciones = [...grupos.keys()];
-      const contenido: Paso[] = [];
-      for (let i = 0; i < secciones.length; i += PUNTOS_A_LA_VISTA) contenido.push(lamina("texto", null, { titular: "Contenido", puntos: secciones.slice(i, i + PUNTOS_A_LA_VISTA) }));
-      pasos.splice(1, 0, ...contenido);
-    }
-    pasos.push(lamina("cierre", null));
-    if (grupos.size) listos.push({ clave: "secciones", nombre: "Resultados por sección", pasos: conIds(sinRepetir(t, pasos), "secciones") });
-  }
-
-  // Territorio: cada mapa del tablero, el mapa de calor por área y una escala comparada entre dos áreas.
-  {
-    const mapas = todos.filter((x) => esMapa(x.bloque));
-    // El territorio del primer mapa: el de la base de su página.
-    const territorio = mapas.length ? territorioDePagina(t, mapas[0].pagina) : null;
-    if (mapas.length && territorio) {
-      const pasos: Paso[] = [lamina("portada", null)];
-      for (const x of mapas) pasos.push(lamina("mapa", x));
-      const variable = territorio.variable;
-      const calor = primero((b) => b.tipo === "mapa_calor" && b.consulta?.cruce === variable);
-      if (calor) pasos.push(lamina("grafico", calor));
-      const escala = primero((b) => b.tipo === "escala");
-      const areas = datos.categorias(variable);
-      if (escala && areas.length >= 2 && t.cortes.variables.includes(variable)) {
-        pasos.push(lamina("comparacion", escala, { comparar: "filtros", filtro_a: [{ variable, codigo: areas[0].codigo }], filtro_b: [{ variable, codigo: areas[1].codigo }] }));
-      }
-      pasos.push(lamina("cierre", null));
-      listos.push({ clave: "territorio", nombre: "Territorio", pasos: conIds(sinRepetir(t, pasos), "territorio") });
-    }
-  }
-
-  // Hallazgos clave: la conclusión primero. Una lámina anuncia tres hallazgos (sus titulares; la lámina de texto muestra
-  // tres puntos) y después cada uno se muestra en su escena, de lo más contundente (un hallazgo o una cifra) al gráfico; cierra con la metodología.
-  {
-    const usados = new Set<string>();
-    const tomar = (fn: (b: Bloque) => boolean) => {
-      const x = todos.find((y) => !usados.has(y.bloque.id) && fn(y.bloque)) ?? null;
-      if (x) usados.add(x.bloque.id);
-      return x;
-    };
-    const escenas: Paso[] = [];
-    // Primero lo que el analista ya marcó como hallazgo o como cifra destacada, en grande; un gráfico de barras no se
-    // reduce a una cifra (su titular sería el de una pregunta, no el de un resultado).
-    for (const x of [tomar((b) => b.tipo === "hallazgo" && encaja("cifra", b)), tomar((b) => b.tipo === "cifra" && b.consulta?.medida !== "conteo")]) {
-      if (x) escenas.push(lamina("cifra", x));
-    }
-    // Una pregunta que el tablero usa como filtro (sexo, turno, zona) describe la muestra: no es un hallazgo.
-    const deFiltro = (b: Bloque) => {
-      const v = b.consulta?.variables ?? [];
-      return v.length > 0 && v.every((x) => t.cortes.variables.includes(x));
-    };
-    const simple = (b: Bloque) => grafico(b) && GRAFICOS_SIMPLES.has(b.tipo) && !deFiltro(b);
-    for (const x of [tomar((b) => b.tipo === "escala"), tomar(simple), tomar(simple)]) {
-      if (x && escenas.length < 3) escenas.push(lamina("grafico", x));
-    }
-    if (escenas.length >= 2) {
-      const anuncio = lamina("texto", null, { titular: "Hallazgos clave", puntos: escenas.map((p) => p.titular.trim()).filter(Boolean) });
-      const pasos = [lamina("portada", null), anuncio, ...escenas, lamina("metodologia", null), lamina("cierre", null)];
-      listos.push({ clave: "hallazgos", nombre: "Hallazgos clave", pasos: conIds(sinRepetir(t, pasos), "hallazgos") });
-    }
-  }
-
-  // Informe al cliente: contexto, hallazgos y recomendaciones, el orden de un informe. El contexto dice quién respondió (las cifras
-  // clave), los hallazgos muestran los gráficos y una comparación, y las recomendaciones quedan en una lámina de texto que
-  // el analista escribe: la app no las propone.
-  {
-    const cifras = primero((b) => b.tipo === "fila_cifras" && (b.consulta?.items.length ?? 0) >= 2);
-    const graficos = todos.filter((x) => grafico(x.bloque)).slice(0, 3);
-    if (graficos.length) {
-      const pasos: Paso[] = [lamina("portada", null), lamina("separador", null, { titular: "Contexto" })];
-      if (cifras) pasos.push(lamina("tres-cifras", cifras));
-      pasos.push(lamina("metodologia", null), lamina("separador", null, { titular: "Hallazgos" }));
-      graficos.forEach((x, i) => pasos.push(lamina(i === 1 ? "grafico-texto" : "grafico", x)));
-      if (dosCategorias(t, datos, graficos[0].bloque)) pasos.push(lamina("comparacion", graficos[0], { comparar: "filtros" }));
-      pasos.push(lamina("texto", null, { titular: "Recomendaciones" }), lamina("cierre", null));
-      listos.push({ clave: "contexto", nombre: "Informe al cliente", pasos: conIds(sinRepetir(t, pasos), "contexto") });
-    }
-  }
-  return listos;
 }

@@ -196,7 +196,7 @@ export function EscenaGrabada({ ancla, vista }: { ancla: RefObject<HTMLElement |
         <PulsoSelect size="sm" value={g.recorrido} options={opciones} ariaLabel="Recorrido de la escena" onValueChange={(v) => void moverGrabacion(v)} />
       </label>
       <span className="tablero-grabada-acciones">
-        <PulsoButton variant="ghost" size="sm" onClick={() => deshacerGrabacion()}>
+        <PulsoButton variant="secondary" size="sm" onClick={() => deshacerGrabacion()}>
           <Undo2 size={14} aria-hidden="true" />
           Deshacer
         </PulsoButton>

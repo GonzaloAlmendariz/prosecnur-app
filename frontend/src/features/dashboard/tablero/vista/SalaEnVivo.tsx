@@ -61,7 +61,7 @@ const AVISO_MS = { guardada: 3600, aviso: 3600, error: 6500 } as const;
 
 export const SIN_GRAFICO_EN_FOCO = "Esta escena no tiene un gráfico que se pueda poner en foco.";
 /** La primera vez que un gráfico queda en foco en la sala: cómo se abren sus herramientas (la navaja). */
-export const PISTA_DE_LAS_HERRAMIENTAS = "Toca un espacio libre del gráfico, o pulsa Intro, para ver sus herramientas.";
+export const PISTA_DE_LAS_HERRAMIENTAS = "Un toque en un espacio libre del gráfico, o Intro, muestra sus herramientas.";
 
 /** El menú de una opción del gráfico: su modelo, la opción pulsada y lo que hace. */
 export type PropsDelMenuDeLaOpcion = {

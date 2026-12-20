@@ -171,7 +171,7 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
       )}
 
       {problemas.length > 0 ? (
-        <ul className="pulso-teq-problemas" role="status" aria-label="Lo que falta para dibujar el gráfico">
+        <ul className="pulso-teq-problemas" role="status" aria-label="Requisitos del gráfico">
           {problemas.map((p) => <li key={p}>{p}</li>)}
         </ul>
       ) : (

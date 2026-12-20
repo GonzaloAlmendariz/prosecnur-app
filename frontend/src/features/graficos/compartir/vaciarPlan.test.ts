@@ -71,7 +71,7 @@ describe("disponibilidad por alcance y por contenido", () => {
 describe("la confirmación dice qué vacía y que se deshace", () => {
   it("en una base habla del plan de esta base", () => {
     const t = textoConfirmarVaciar("active", 4);
-    expect(t).toMatchObject({ titulo: "¿Vaciar el plan?", accion: "Vaciar" });
+    expect(t).toMatchObject({ titulo: "¿Vaciar el informe?", accion: "Vaciar" });
     expect(t.detalle).toContain("las 4 láminas");
     expect(t.detalle).toContain("del plan de esta base");
     expect(t.detalle).toContain(VACIAR_SE_DESHACE);
@@ -113,9 +113,9 @@ describe("la barra de Láminas y el header usan la misma puerta", () => {
 });
 
 describe("textos de Láminas y compartir sin «Editor anterior» (A10 W-C)", () => {
-  it("Identidad lleva a su pestaña, sin el texto «Mientras llega su pestaña»", () => {
+  it("Formato es una pestaña: la cabecera no lo repite, ni dice «Mientras llega su pestaña»", () => {
     const barra = sinComentarios(leer("laminas", "BarraLaminas.tsx"));
-    expect(barra).toMatch(/irA\("pestana", "identidad"\)/);   // N1 (2026-10-14): la clave nueva
+    expect(barra).not.toMatch(/onIrEstilo|EstiloEnBarra/);   // GI1 (2026-12-19): sale la pastilla y el ítem del menú
     expect(barra).not.toMatch(/Mientras llega su pestaña/);
     expect(barra).not.toMatch(/onClick=\{item\(onIrEditorAnterior\)\}/);
   });

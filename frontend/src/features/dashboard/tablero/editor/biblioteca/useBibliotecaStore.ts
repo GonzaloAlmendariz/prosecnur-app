@@ -1,6 +1,8 @@
 /**
  * Estado de interfaz de la biblioteca que no es del documento: qué secciones del cuestionario están plegadas y qué
  * clases de pregunta se están filtrando. Con cientos de preguntas, plegar deja a la vista la lista de secciones.
+ * Guarda también la pregunta elegida: un clic en una tarjeta solo la elige (decisión I6); se agrega con su botón o
+ * arrastrándola.
  */
 
 import { create } from "zustand";
@@ -13,6 +15,10 @@ type Estado = {
   plegadas: Readonly<Record<string, true>>;
   /** Clases de pregunta que se listan; vacío: todas. Con varias, las preguntas de cualquiera de ellas. */
   clases: readonly ClaseDePregunta[];
+  /** La pregunta elegida en la biblioteca (su variable), o ninguna. */
+  elegida: string | null;
+  /** Elige la pregunta o, si ya estaba elegida, la suelta. */
+  elegir: (variable: string | null) => void;
   alternar: (seccion: string) => void;
   /** Pliega las secciones dadas (todas las de la lista). */
   plegarTodas: (secciones: readonly string[]) => void;
@@ -28,6 +34,8 @@ type Estado = {
 export const useBibliotecaStore = create<Estado>((set) => ({
   plegadas: {},
   clases: SIN_CLASES,
+  elegida: null,
+  elegir: (variable) => set((s) => ({ elegida: variable !== null && s.elegida === variable ? null : variable })),
   alternar: (seccion) =>
     set((s) => {
       const plegadas = { ...s.plegadas };
@@ -51,5 +59,5 @@ export const useBibliotecaStore = create<Estado>((set) => ({
       return s.clases.includes(clase) ? s : { clases: [...sin, clase] };
     }),
   quitarFiltros: () => set({ clases: SIN_CLASES }),
-  reiniciar: () => set({ plegadas: {}, clases: SIN_CLASES }),
+  reiniciar: () => set({ plegadas: {}, clases: SIN_CLASES, elegida: null }),
 }));

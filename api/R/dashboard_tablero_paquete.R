@@ -66,7 +66,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   "alinear", "ancla", "ancla_fin", "lado", "dx", "dy", "tramo", "imagen", "division", "saltar_sin_cifra",
   # escenas de los recorridos (dashboard_tablero_escenas.R). La nota del expositor no viaja y
   # `nota` no está en la lista: si un cambio la dejara pasar, el paquete falla en lugar de publicarla.
-  "graficos", "clase", "encuadre", "principal", "composicion", "lectura", "elementos", "vista", "forma",
+  "graficos", "clase", "encuadre", "principal", "composicion", "antetitulo", "subtitulo", "lectura", "elementos", "vista", "forma",
   "texto", "autor", "lugar", "figura", "color", "caja", "x", "y", "resaltada", "movimiento", "llegada",
   "por_partes", "segundos",
   # forma y grupos guardados de un gráfico comparado, en cada entrada del encuadre
@@ -307,9 +307,12 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
 # Preguntas que usa el documento: las de cada consulta, su segmento, sus ítems y su
 # filtro fijo, el filtro de cada página, los filtros declarados y la variable
-# territorial.
-.tablero_paquete_variables_usadas <- function(documento) {
-  out <- c(as.character(unlist(documento$cortes$variables)), documento$territorio$variable)
+# territorial. Sin territorio propio, la pregunta de lugar del estudio si la fuente la
+# tiene (dashboard_tablero_geo_estudio.R): sus rótulos viajan igual que los del declarado.
+.tablero_paquete_variables_usadas <- function(documento, fuente = NULL) {
+  territorio <- documento$territorio
+  if (is.null(territorio) && !is.null(fuente)) territorio <- .tablero_territorio_del_estudio(fuente)
+  out <- c(as.character(unlist(documento$cortes$variables)), territorio$variable)
   # "Comparar por" y la tarjeta de diferencias de las escenas (dashboard_tablero_escenas.R).
   for (r in documento$recorridos %||% list()) for (e in r$pasos %||% list()) {
     d <- e$estado$diferencias
@@ -343,7 +346,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   resumen <- .tablero_fuente_resumen(fuente, documento$minimo_casos)
   # Una pregunta excluida nunca viaja con su enunciado ni sus opciones, la use quien la use
   # (la escena que compara por ella ya detiene el armado con `comparar_no_aplica`).
-  usadas <- setdiff(.tablero_paquete_variables_usadas(documento), .tablero_excluidas_de(documento))
+  usadas <- setdiff(.tablero_paquete_variables_usadas(documento, fuente), .tablero_excluidas_de(documento))
   primera <- list()
   for (v in resumen$variables) {
     if (is.na(v$lista) || length(v$opciones) < 2L || !is.null(primera[[v$lista]])) next

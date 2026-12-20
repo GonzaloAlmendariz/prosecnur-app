@@ -3,17 +3,19 @@
  * fina de texto con el color de su tipo (tokens `--tipo-*`, sin píldora rellena), la marca de filtro del tablero, el
  * enunciado y la distribución de sus respuestas, cada pregunta en su tarjeta con borde.
  *
- * La tarjeta entera es el control: un clic o Enter añade el bloque de la pregunta al final de la página, y
- * arrastrada va al lienzo o a una casilla del inspector. El asa de la derecha es solo la señal de que se arrastra.
- * Una pregunta que ya está en la página o en otra página del tablero lo dice y se puede añadir otra vez.
+ * La tarjeta entera es el control: un clic o Enter la elige, sin tocar la página (decisión I6). La elegida muestra el
+ * botón "Agregar a la página", que añade su bloque al final de la página; arrastrada va al lienzo o a una casilla del
+ * inspector. El asa de la derecha es solo la señal de que se arrastra. Una pregunta que ya está en la página o en otra
+ * página del tablero lo dice y se puede agregar otra vez.
  *
  * Para ayudar a escogerla, junto al tipo va el gráfico con que nace, el nivel de una pregunta territorial (con su
  * acción de mapa, `AccionDeMapa`) y la marca de recodificada.
  */
 
-import { memo, useCallback, useId } from "react";
-import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
-import { ArrowRight, Check, Filter, GripVertical, MapPin, Shuffle } from "../../../../../vendor/lucide-react";
+import { memo, useCallback, useEffect, useId } from "react";
+import { PulsoButton } from "../../../../../components/PulsoButton";
+import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
+import { ArrowRight, Check, Filter, GripVertical, MapPin, Plus, Shuffle } from "../../../../../vendor/lucide-react";
 import { NOMBRE_DE_PREGUNTA } from "../../modelo/catalogo";
 import { NOMBRE_DEL_NIVEL } from "../../modelo/geo";
 import type { NivelTerritorio, TipoPregunta, VariableDeFuente } from "../../modelo/tipos";
@@ -21,6 +23,7 @@ import { useArrastreDePregunta } from "../arrastre/ArrastreDePreguntas";
 import { IconoDeTipo } from "../controles/IconoDeTipo";
 import { AccionDeMapa } from "./AccionDeMapa";
 import { rotuloSinMarcaDeRecodificada } from "./clasesDePregunta";
+import { useBibliotecaStore } from "./useBibliotecaStore";
 import { distribucionDe, textoDeDistribucion } from "./distribucion";
 import type { DistribucionLeida } from "./distribuciones";
 import { MiniDistribucion } from "./MiniDistribucion";
@@ -76,6 +79,17 @@ function TarjetaDePreguntaSinMemo({
   const colorDe = useCallback((codigo: string | null) => colorDeLaPregunta?.(variable, codigo) ?? null, [colorDeLaPregunta, variable]);
   const arrastre = useArrastreDePregunta({ variable: v.variable, rotulo, tipo: v.tipo });
   const idDetalle = useId();
+  // Solo la tarjeta que entra o sale de la elección se vuelve a pintar.
+  const elegida = useBibliotecaStore((s) => s.elegida === variable);
+  // Escape suelta la elegida, como otro clic sobre ella: el botón "Agregar a la página" se va.
+  useEffect(() => {
+    if (!elegida) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) useBibliotecaStore.getState().elegir(null);
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [elegida]);
   const enunciado = v.etiqueta.trim();
   // La marca de recodificada va aparte: el rótulo a la vista no la repite. El nombre accesible sí lleva el rótulo entero.
   const visible = recodificada ? rotuloSinMarcaDeRecodificada(rotulo) : rotulo;
@@ -96,6 +110,7 @@ function TarjetaDePreguntaSinMemo({
     <TarjetaAccionable
       as="li"
       variante="tarjeta"
+      seleccionada={elegida}
       className={`tablero-bib-pregunta${arrastre.arrastrando ? " is-arrastrando" : ""}`}
       data-tipo={v.tipo}
       data-variable={v.variable}
@@ -110,8 +125,9 @@ function TarjetaDePreguntaSinMemo({
         ref={arrastre.ref}
         {...arrastre.listeners}
         className="tablero-accion tablero-bib-pregunta-accion"
-        onClick={() => alAnadir(v)}
-        aria-label={`Añadir ${rotulo}`}
+        onClick={() => useBibliotecaStore.getState().elegir(variable)}
+        aria-label={rotulo}
+        aria-pressed={elegida}
         aria-describedby={idDetalle}
         title={enunciado || undefined}
       >
@@ -171,6 +187,23 @@ function TarjetaDePreguntaSinMemo({
           </span>
         ) : null}
       </span>
+      {elegida ? (
+        <span className="tablero-bib-pregunta-agregar">
+          <PulsoButton
+            variant="primary"
+            size="sm"
+            className={TARJETA_SECUNDARIA}
+            aria-label={`Agregar a la página: ${rotulo}`}
+            onClick={() => {
+              alAnadir(v);
+              useBibliotecaStore.getState().elegir(null);
+            }}
+          >
+            <Plus size={14} aria-hidden="true" />
+            Agregar a la página
+          </PulsoButton>
+        </span>
+      ) : null}
       </span>
       <span className="tablero-bib-asa" aria-hidden="true">
         <GripVertical size={14} />

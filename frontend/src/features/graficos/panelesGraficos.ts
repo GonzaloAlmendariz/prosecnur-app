@@ -3,6 +3,7 @@ import { panelAbiertoEn, searchConPanel, type PanelDeclarado } from "../../lib/n
 import { PANEL_EMPAREJADO } from "./laminas/emparejado/panelEmparejado";
 import { PANEL_GUIAS_LAMINA } from "./laminas/guias/panelGuias";
 import { PANEL_TIPO_GRAFICO, PANEL_TIPO_LAMINA } from "./laminas/selectores/panelesSelectores";
+import { PANEL_REPETIR_LAMINA } from "./laminas/repetir/panelRepetir";
 
 /**
  * Paneles retirados (G10, decisión de Gonzalo del 2026-11-14): la Biblioteca de modelos (`panel=biblioteca-slides`) se
@@ -126,6 +127,16 @@ export const PANEL_DIFERENCIAS_INFORME: PanelDeclarado = {
   clase: "sideover",
 };
 
+/**
+ * Datos del informe que no son de una lámina (G8, G12 y G13): los públicos, la medición anterior escrita y las
+ * ediciones por actor. `?panel=datos-informe` (diálogo, desde el menú Exportar).
+ */
+export const PANEL_DATOS_INFORME: PanelDeclarado = {
+  id: "datos-informe",
+  label: "Datos del informe",
+  clase: "dialogo",
+};
+
 export const PANELES_GRAFICOS = [
   PANEL_ESTRUCTURA_LAMINAS,
   PANEL_INSPECTOR_LAMINA,
@@ -144,4 +155,6 @@ export const PANELES_GRAFICOS = [
   PANEL_DIFERENCIAS_REGLA,
   PANEL_DIFERENCIAS_LAMINA,
   PANEL_DIFERENCIAS_INFORME,
+  PANEL_DATOS_INFORME,
+  PANEL_REPETIR_LAMINA,
 ] as const satisfies readonly PanelDeclarado[];

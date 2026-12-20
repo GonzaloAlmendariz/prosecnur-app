@@ -20,6 +20,7 @@ import { estadoDeLamina, leerLaminaVisor, type LaminaVisor } from "./estadoLamin
 import { useLaminasUi } from "./laminasStore";
 import { crearCargaPreviewPorJob, type ProgresoPreview } from "./miniaturas/previewPorJob";
 import { crearRegistroPreviewLaminas } from "./previewLaminaRegistro";
+import { useDatosInformeUi } from "./datosInforme/store";
 
 /** Una sola instancia por app: recuerda si el backend tiene la ruta del job. */
 const cargarPreview = crearCargaPreviewPorJob({
@@ -88,7 +89,6 @@ export function usePreviewLamina(slide: Slide | null, antetituloHeredado: string
   const overrides = usePlanStore((s) => s.overridesReusables);
   const scopeRules = usePlanStore((s) => s.scopeRules);
   const registrarResumen = useLaminasUi((s) => s.registrarResumen);
-  const registrarMiniatura = useLaminasUi((s) => s.registrarMiniatura);
   const registrarErrorPreview = useLaminasUi((s) => s.registrarErrorPreview);
   const [estado, setEstado] = useState<EstadoPreviewLamina>({ estado: "inactiva" });
   const [intento, setIntento] = useState(0);
@@ -106,9 +106,11 @@ export function usePreviewLamina(slide: Slide | null, antetituloHeredado: string
   // Lo que define la imagen: la lámina, el antetítulo que hereda y lo del plan que no son láminas (estilo, paletas y
   // sus vínculos, íconos, reglas por alcance). Las demás láminas no entran: editar otra no invalida ésta.
   const planSinLaminas = useMemo(() => { const { slides: _s, ...resto } = plan; return resto; }, [plan]);
+  // Los datos del informe (medición anterior, públicos por variable) también cambian lo que se dibuja.
+  const versionDatosInforme = useDatosInformeUi((s) => s.version);
   const clave = useMemo(
-    () => (slide ? clavePreview({ slide, antetituloHeredado, presets, paletas, paletasVinculos, iconos, estiloCliente, overrides, scopeRules, planSinLaminas, scope }) : ""),
-    [slide, antetituloHeredado, presets, paletas, paletasVinculos, iconos, estiloCliente, overrides, scopeRules, planSinLaminas, scope],
+    () => (slide ? clavePreview({ slide, antetituloHeredado, presets, paletas, paletasVinculos, iconos, estiloCliente, overrides, scopeRules, planSinLaminas, scope, versionDatosInforme }) : ""),
+    [slide, antetituloHeredado, presets, paletas, paletasVinculos, iconos, estiloCliente, overrides, scopeRules, planSinLaminas, scope, versionDatosInforme],
   );
 
   useEffect(() => {
@@ -125,8 +127,6 @@ export function usePreviewLamina(slide: Slide | null, antetituloHeredado: string
         registrarErrorPreview(id, null);
         const l = leerLaminaVisor(e.respuesta);
         registrarResumen(id, { estado: estadoDeLamina(l), partes: l.partes.length, avisos: l.avisos.length, avisosTexto: l.avisos });
-        const primera = l.partes[0]?.imagen;
-        if (primera) registrarMiniatura(id, primera);
       }
     });
     // Al salir se cancela lo pendiente; lo ya dibujado queda en el registro para la vuelta.

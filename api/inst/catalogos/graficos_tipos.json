@@ -895,7 +895,7 @@
     },
     {
       "name": "p_mapa_distribucion",
-      "titulo_humano": "Mapa de distribución de encuestados",
+      "titulo_humano": "Mapa de encuestados por área",
       "familia_editor": "mapa",
       "salida": "nativa",
       "en_selector": true,
@@ -908,7 +908,7 @@
     },
     {
       "name": "p_mapa_resultado_distrital",
-      "titulo_humano": "Mapa de resultado por distrito",
+      "titulo_humano": "Mapa de un resultado por área",
       "familia_editor": "mapa",
       "salida": "nativa",
       "en_selector": true,
@@ -1139,6 +1139,58 @@
         "publicos": "uno",
         "padron": false,
         "cruce": true
+      }
+    },
+    {
+      "name": "p_sintesis_premisas",
+      "titulo_humano": "Premisas ordenadas",
+      "familia_editor": "sintesis",
+      "salida": "marco",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_sintesis_calor",
+      "titulo_humano": "Mapa de calor",
+      "familia_editor": "sintesis",
+      "salida": "marco",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_sintesis_puntos",
+      "titulo_humano": "Puntos por grupo",
+      "familia_editor": "sintesis",
+      "salida": "marco",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_sintesis_pendiente",
+      "titulo_humano": "Pendiente entre mediciones",
+      "familia_editor": "sintesis",
+      "salida": "marco",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
       }
     }
   ],
@@ -1477,6 +1529,54 @@
         {
           "graficador": "p_fortalezas",
           "nombre": "Puntajes extremos"
+        }
+      ]
+    },
+    {
+      "id": "premisas_ordenadas",
+      "familia": "sintesis",
+      "nombre": "Premisas ordenadas",
+      "descripcion": "Una barra horizontal por pregunta con su indicador (Top Two Box), ordenadas. Con varios públicos, un panel por público con las preguntas en las mismas filas.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_premisas",
+          "nombre": "Premisas ordenadas"
+        }
+      ]
+    },
+    {
+      "id": "mapa_calor",
+      "familia": "sintesis",
+      "nombre": "Mapa de calor",
+      "descripcion": "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_calor",
+          "nombre": "Mapa de calor"
+        }
+      ]
+    },
+    {
+      "id": "puntos_grupo",
+      "familia": "sintesis",
+      "nombre": "Puntos por grupo",
+      "descripcion": "Preguntas en filas y un punto por público en el eje de 0 a 100 %, con la leyenda de los públicos abajo.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_puntos",
+          "nombre": "Puntos por grupo"
+        }
+      ]
+    },
+    {
+      "id": "pendiente",
+      "familia": "sintesis",
+      "nombre": "Pendiente entre mediciones",
+      "descripcion": "Una línea por pregunta entre dos mediciones, con la cifra de cada una a los lados y el rótulo de la pregunta a la derecha.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_pendiente",
+          "nombre": "Pendiente entre mediciones"
         }
       ]
     },

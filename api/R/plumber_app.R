@@ -131,6 +131,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_analitica_universo(pr)
     pr <- mount_analitica_frecuencias_preview(pr)   # M12: las tablas de Frecuencias tal como salen en el archivo
     pr <- mount_analitica_cruces_preview(pr)   # M13: las tablas de Cruces tal como salen en el archivo
+    pr <- mount_analitica_uniones(pr)   # I3: unir opciones y "Otras respuestas" en Categorías
     pr <- mount_label_overrides(pr)
     pr <- mount_hojas_ruta(pr)
     pr <- mount_hojas_ruta_geometria(pr)
@@ -207,12 +208,14 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_graficos_estilo(pr)
     pr <- mount_graficos_lineas(pr)
     pr <- mount_graficos_diferencias(pr)   # ADR 0128: diferencias entre grupos
+    pr <- mount_graficos_informe(pr)   # G8, G12 y G13: datos del informe
     pr <- mount_graficos_propuesta(pr)   # H13: propuesta del motor para los resúmenes
     pr <- mount_graficos_regla(pr)   # ADR 0135: conteo en vivo de la regla de preguntas
     pr <- mount_graficos_inventario(pr)   # ADR 0135: qué tiene el estudio para cada tipo de gráfico
     pr <- mount_graficos_cobertura_categorias(pr)   # ADR 0140: categorías de una variable por base, para el universo
     pr <- mount_graficos_rotulos(pr)   # ADR 0141: ranking y guardado de los rótulos cortos del mazo
     pr <- mount_dashboard_tablero(pr)   # ADR 0151: tablero por bloques; fuera del modo público
+    pr <- mount_territorio_estudio(pr)   # preguntas de lugar del estudio, con su ubigeo (mapas)
   }
 
   # Modo público (deploy web): filtro de whitelist para que solo pasen

@@ -74,8 +74,10 @@ source("setup-load-all.R")
   plan <- lapply(.pp_plan(), function(s) .graficos_rebuild_slide_json(prep(s)))
   el <- .graficos_rebuild_slide_json(prep(slide))$slots$plot
   fuente <- .sig_fuente(ds$default, is$default)
-  suppressMessages(if (identical(el$.element_type, "hallazgos")) .halla_modelo(el, fuente, .pp_sig(), plan) else
-    .resumen_dif_modelo(el, fuente, .pp_sig(), plan))
+  # Como la propuesta: las cifras sin enunciado se calculan (en el informe no salen hasta que se escriba).
+  withr::with_options(list(prosecnur.hallazgos.proponiendo = TRUE),
+    suppressMessages(if (identical(el$.element_type, "hallazgos")) .halla_modelo(el, fuente, .pp_sig(), plan) else
+      .resumen_dif_modelo(el, fuente, .pp_sig(), plan)))
 }
 
 # Lo que el editor guarda: el payload sin los campos de sólo lectura, de ida y vuelta por JSON como la UI.
@@ -163,7 +165,8 @@ test_that("con los rótulos cortos del estudio, la respuesta vuelve con el rótu
   filas <- unlist(lapply(cifras, function(x) x$fila))
   expect_true("Mucho" %in% filas)
   expect_false("Muy" %in% filas)
-  expect_true(any(grepl("«Muy»", unlist(lapply(cifras, `[[`, "frase")), fixed = TRUE)))   # la lámina sí dice el corto
+  # Sin enunciado escrito no hay frase propia (2026-12-20): la lámina ya no arma «respondió «Muy»» por su cuenta.
+  expect_false(any(grepl("respondió", unlist(lapply(cifras, `[[`, "frase")), fixed = TRUE)))
   # Sin la traducción, la misma cifra (las proporciones no dependen del rótulo).
   p0 <- .pp_calcular(.pp_hallazgos())
   expect_identical(lapply(p$capitulos, function(c) vapply(c$cifras, `[[`, "", "cifra")),

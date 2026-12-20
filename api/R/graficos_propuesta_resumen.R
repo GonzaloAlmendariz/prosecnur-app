@@ -134,6 +134,7 @@
 #' @return `list(capitulos, modelo)`: `capitulos` en la forma del payload; `modelo`, el de la lámina con ellos en manual.
 #' @keywords internal
 .propuesta_hallazgos <- function(el, fuente, sig, plan, traducir = function(var, x) x) {
+  previa <- options(prosecnur.hallazgos.proponiendo = TRUE); on.exit(options(previa), add = TRUE)
   el$seleccion <- "auto"
   claves <- .preguntas_clave_de(sig)
   cx <- .dif_cruces(el, plan, sig, fuente)
@@ -153,10 +154,10 @@
       top <- traducir(var, .dif_chr(x$top2box))
       .propuesta_compacto(list(
         var = var, fila = if (length(top)) NULL else traducir(var, .dif_chr1(x$fila)), top2box = if (length(top)) I(top) else NULL,
-        texto = x$texto, comparacion = "auto",
+        texto = x$texto, sugerencia = x$sugerencia, comparacion = "auto",
         # Sólo lectura: lo que va a salir en la lámina, y si la pregunta es clave del estudio (H14).
         clave = var %in% claves,
-        pregunta = .tarjetas_rotulo_var(var, fuente$survey), frase = kpi$texto %||% NA_character_,
+        pregunta = .tarjetas_rotulo_var(var, fuente$survey), frase = kpi$texto %||% x$sugerencia %||% NA_character_,
         cifra = kpi$cifra %||% NA_character_, n = kpi$n %||% NA_integer_,
         diferencia = dif$texto, diferencia_estado = dif$estado))
     })

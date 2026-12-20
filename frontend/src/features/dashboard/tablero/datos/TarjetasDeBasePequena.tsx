@@ -59,7 +59,7 @@ function Tarjeta({ tarjeta, umbral }: { tarjeta: TarjetaDeBasePequena; umbral: n
         ))}
       </ul>
       {resto > 0 ? (
-        <PulsoButton variant="link" size="sm" className="tablero-datos-chica-mas" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
+        <PulsoButton variant="secondary" size="sm" className="tablero-datos-chica-mas" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
           {abierta ? "Ver menos" : `Ver las ${formatoConteoDe(tarjeta.filas.length, unidad)}`}
         </PulsoButton>
       ) : null}

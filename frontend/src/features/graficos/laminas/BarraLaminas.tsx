@@ -1,56 +1,43 @@
-// Barra de la pestaña Láminas (F6.1, parte 2): sólo lo que cambia la salida o la sigue — informe y alcance, láminas y
-// partes, guardado, deshacer, avisos, cobertura, plan sugerido y Exportar como primario único. Lo que era de la era
-// ggplot (estilo global, guías como entregable) sale. El menú ⋯ lleva el estilo del cliente (su pestaña), el plan
-// portátil (C11) y las secciones JSON (C12) en diálogos propios (decisión 10), y vaciar el plan (C14) con confirmación
-// en línea; la lógica vive una sola vez en `../compartir/`. En el informe compartido lo que escribe la base activa queda
-// deshabilitado con motivo (decisión 20); vaciar no, porque escribe en el borrador de ese informe.
+// Cabecera de Gráficos (GI1, GI5, G14 del revamp aprobado el 2026-12-19). Es la misma en las cuatro pestañas y lleva
+// sólo tres cosas: el nombre del informe (con su alcance cuando hay varias bases), la revisión previa ("3 por revisar",
+// que lleva a Salida) y "Exportar", que no se apaga por avisos. Salieron el contador de "variables con gráfico", la
+// pastilla de formato, el botón de plantillas y el número de avisos: cada uno vive en su pestaña (Formato, Informe,
+// Salida). El menú ⋯ guarda Deshacer y Rehacer en pantallas chicas, los atajos y "Vaciar el informe" con confirmación.
 
-import { teclaMod } from "../../../lib/teclado";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
-import { Archive, FileJson, Layers3, MoreHorizontal, Palette, Redo2, RotateCcw, Scale, Undo2 } from "../../../vendor/lucide-react";
+import { Keyboard, Layers3, MoreHorizontal, Redo2, RotateCcw, Undo2 } from "../../../vendor/lucide-react";
 import { SaveStatusIndicator, type SaveState } from "../../../components/SaveStatusIndicator";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { useSession } from "../../../lib/SessionContext";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
-import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { ExportarInformeMenu, type ExportarInformeMenuProps } from "../ExportarInformeMenu";
 import { modoMultibaseDelPlan } from "../modoMultibase";
-import { PANEL_AVISOS_INFORME, PANEL_DIFERENCIAS_INFORME, PANEL_PLAN_PORTATIL, PANEL_SECCIONES_JSON } from "../panelesGraficos";
-import { DialogoCompartir } from "../compartir/DialogoCompartir";
-import { itemsCompartirMenu, type ItemCompartirMenu } from "../compartir/menuCompartir";
-import { PlanPortatilContenido } from "../compartir/PlanPortatilContenido";
-import { SeccionesJsonContenido } from "../compartir/SeccionesJsonContenido";
-import { useCompartirPlan } from "../compartir/useCompartirPlan";
+import { PANEL_ATAJOS_GRAFICOS } from "../panelesGraficos";
 import { ConfirmacionVaciar } from "../compartir/ConfirmacionVaciar";
 import { itemVaciarMenu, type ItemVaciarMenu } from "../compartir/vaciarPlan";
 import { useVaciarPlan } from "../compartir/useVaciarPlan";
-import { usePlanCoverage } from "../usePlanCoverage";
 import { CabeceraDePestana, type EstadoDePestana } from "../../../components/procesamiento/CabeceraDePestana";
 import type { CifraDePestana } from "../../../components/procesamiento/CifrasDePestana";
 import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
 import type { GraficosTabId } from "../../../lib/navegacion/catalogos/procesamiento";
 import { conNivel } from "../../../lib/navegacion/direccion";
-import { searchConPanel } from "../../../lib/navegacion/paneles";
 import { useGraficosReportScope } from "../reportScope";
 import { usePlanStore } from "../store";
-import { SuggestedPlanButton } from "../SuggestedPlanButton";
-import { usePlanValidator } from "../usePlanValidator";
 import { motivoSinExportar } from "../exportarInformeRegla";
 import { useLaminasUi } from "./laminasStore";
-import { useAvisosPlanSesion } from "../avisosPlan";
 import { ACCION_RECARGAR_BORRADOR, MENSAJE_CONFLICTO_BORRADOR, recargarBorradorCompartido, useConflictoBorrador } from "../conflictoBorrador";
-import { agruparAvisos, rotuloLaminasYPartes, totalAvisos } from "./resumenInforme";
-import { useColoresPendientes } from "../estilo/ColoresPendientesAviso";
-import { useDeclaracionAplicada } from "../useDeclaracionAplicada";
+import { rotuloLaminasYPartes } from "./resumenInforme";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { EstiloEnBarra } from "./EstiloEnBarra";
+import { DatosInformeDialog } from "./datosInforme/DatosInformeDialog";
+import { rotuloRevision } from "../salida/modeloRevision";
+import { useRevisionPrevia } from "../salida/useRevisionPrevia";
 import "./movimiento.css";
 import "./laminasWorkbench.css";
 import "./barraLaminas.css";
 import { nBasesPrincipalesDeEstado } from "../../../lib/tablasDependientes";
 
-type Props = Omit<ExportarInformeMenuProps, "canExportFinal"> & {
+type Props = Omit<ExportarInformeMenuProps, "canExportFinal" | "omitiran" | "hrefRevision"> & {
   canExport: boolean;
   /** Sin uso en la barra desde C14: ningún ítem del menú ⋯ manda fuera de Láminas. Queda por compatibilidad del llamador. */
   onIrEditorAnterior?: () => void;
@@ -58,16 +45,18 @@ type Props = Omit<ExportarInformeMenuProps, "canExportFinal"> & {
   pestana: GraficosTabId;
 };
 
-const MOD = teclaMod();
-
 /** Qué dice «Aplicado» (H10): el informe está en el proyecto abierto; el archivo se guarda desde el proyecto. */
 const TITULO_APLICADO = "Los cambios del informe ya están en el proyecto abierto. Para llevarlos al archivo, el proyecto se guarda desde su nombre, arriba a la derecha.";
+
+/** Dirección de la revisión previa (Salida, parte "Revisión previa") desde cualquier pestaña. */
+export function searchRevisionPrevia(search: string): string {
+  return conNivel(conNivel(conNivel(search, "panel", null), "pestana", "salida"), "foco", "revision");
+}
 
 export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, ...exportar }: Props) {
   const { state } = useSession();
   const location = useLocation();
   const reportScope = useGraficosReportScope(location.search);
-  const cobertura = usePlanCoverage();
   const slides = usePlanStore((s) => s.plan.slides);
   const dirty = usePlanStore((s) => s.dirty);
   const hydrated = usePlanStore((s) => s.hydrated);
@@ -76,13 +65,9 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
   const undo = usePlanStore((s) => s.undo);
   const redo = usePlanStore((s) => s.redo);
   const resumenes = useLaminasUi((s) => s.resumenes);
-  const validator = usePlanValidator();
-  const planPortatilPanel = usePanelDireccionable(PANEL_PLAN_PORTATIL);
-  const seccionesJsonPanel = usePanelDireccionable(PANEL_SECCIONES_JSON);
-  const diferenciasPanel = usePanelDireccionable(PANEL_DIFERENCIAS_INFORME);
-  const compartir = useCompartirPlan(reportScope);
+  const revision = useRevisionPrevia();
+  const atajos = usePanelDireccionable(PANEL_ATAJOS_GRAFICOS);
   const vaciar = useVaciarPlan(reportScope);
-  const { irA } = useSeccion("procesamiento");
   const masRef = useRef<HTMLButtonElement>(null);
   // Conflicto de revisión del compartido (A7 H3). El aviso que se anuncia es el toast (`role="alert"`, persistente); la
   // barra lo deja a mano aunque se cierre, sin volver a anunciarlo.
@@ -96,20 +81,12 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
     return typeof t === "string" && t.trim() ? t.trim() : "Informe";
   }, [slides]);
   const modo = modoMultibaseDelPlan(state?.estudio_processing_mode, nBasesPrincipalesDeEstado(state), state?.active_base, reportScope);
-  const avisosPlan = useAvisosPlanSesion();
-  const { avisos: avisosEquivalencias } = useDeclaracionAplicada();   // ADR 0096: los avisos de la siembra cuentan en «N avisos»
-  const grupos = useMemo(() => agruparAvisos(validator.issues, resumenes, ids, avisosPlan, avisosEquivalencias), [validator.issues, resumenes, ids, avisosPlan, avisosEquivalencias]);
-  // Los colores que faltan bloquean «Exportar» (P8): cuentan como un aviso que bloquea, igual que en el panel (U9).
-  const sinColor = useColoresPendientes().pendientes.length > 0;
-  const chip = chipAvisos({ nLaminas: slides.length, nAvisos: totalAvisos(grupos) + (sinColor ? 1 : 0), nBloquean: grupos.bloquean.length + (sinColor ? 1 : 0) });
 
-  // R1 y R2 (2026-12-09): la barra del informe es la cabecera de pestaña del módulo (CabeceraDePestana, la de Carga a
-  // Analítica): la pestaña en el título, "Aplicado" como estado, láminas, avisos y cobertura como cifras, y el informe,
-  // su formato y Exportar como acciones. Deshacer y rehacer bajan a la barra de la lámina (y siguen en el menú ⋯).
   const meta = PESTANAS_GRAFICOS.find((p) => p.key === pestana) ?? PESTANAS_GRAFICOS[0];
   const estado: EstadoDePestana | null = enConflicto
     ? { tono: "bloqueado", texto: "En conflicto" }
     : !hydrated ? null : dirty ? { tono: "parcial", texto: "Aplicando" } : { tono: "listo", texto: "Aplicado" };
+  const hrefRevision = searchRevisionPrevia(location.search);
   const cifras: CifraDePestana[] = [
     {
       clave: "laminas",
@@ -119,27 +96,18 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
       rango: 1,
     },
   ];
-  if (chip.visible) {
+  // GI5 y G14: en vez de "N avisos" y de "variables con gráfico", la revisión previa. Con el informe vacío no hay nada
+  // que revisar y la cifra no aparece; "Sin pendientes" sólo con láminas.
+  if (slides.length > 0) {
     cifras.push({
-      clave: "avisos",
-      valor: formatoConteo(chip.n),
-      rotulo: chip.n === 1 ? "aviso" : "avisos",
-      tono: chip.tono === "quieto" ? "ok" : "alerta",
-      titulo: chip.titulo,
-      enlace: { search: searchConPanel(location.search, PANEL_AVISOS_INFORME) },
-    });
-  }
-  const resumenCobertura = cobertura.coverage?.summary;
-  if (resumenCobertura && !cobertura.error) {
-    cifras.push({
-      clave: "cobertura",
-      valor: formatoConteo(resumenCobertura.included_graphable),
-      base: formatoConteo(resumenCobertura.graphable_variables),
-      rotulo: "variables con gráfico",
-      tono: resumenCobertura.unused_graphable === 0 ? "ok" : "alerta",
-      titulo: "Lo que entra al informe se decide en Plantillas",
-      enlace: { search: conNivel(location.search, "pestana", "plantillas") },
-      rango: 3,
+      clave: "revision",
+      valor: revision.total > 0 ? formatoConteo(revision.total) : "",
+      rotulo: revision.total > 0 ? "por revisar" : rotuloRevision(0),
+      tono: revision.total > 0 ? "alerta" : "ok",
+      titulo: revision.omitidas
+        ? `${revision.omitidas === 1 ? "1 lámina no se dibuja" : `${formatoConteo(revision.omitidas)} láminas no se dibujan`} y se omite al exportar. Abre la revisión previa en Salida.`
+        : "Revisión previa del informe, en Salida",
+      enlace: { search: hrefRevision },
     });
   }
 
@@ -153,10 +121,8 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
         estado={estado}
         cifras={cifras}
         ariaCifras="Cifras del informe"
-        // R30 (2026-12-09): el informe (nombre, alcance y formato) va en el hueco libre de la cabecera y no entre las
-        // acciones, donde se cortaba con espacio de sobra a su izquierda.
         centro={(
-          <span className="pulso-f6-barra pulso-f6-barra-id" role="group" aria-label="Nombre y formato del informe">
+          <span className="pulso-f6-barra pulso-f6-barra-id" role="group" aria-label="Nombre del informe">
             <TituloBarra titulo={titulo} />
             {modo.visible && (
               <span className={`pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-alcance is-${modo.clave}`} title={modo.explicacion}>
@@ -165,7 +131,6 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
                 <span className="pulso-sr-only">: {modo.explicacion}</span>
               </span>
             )}
-            <EstiloEnBarra />
           </span>
         )}
         acciones={(
@@ -182,19 +147,17 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
             ) : (
               <span className="pulso-sr-only" role="status">{estado?.texto === "Aplicado" ? TITULO_APLICADO : estado?.texto ?? ""}</span>
             )}
-            <SuggestedPlanButton />
-            <ExportarInformeMenu {...exportar} canExportFinal={canExport && validator.canExport}
-              motivoSinExportar={motivoSinExportar({ padrePermite: canExport, errores: validator.errors.length, laminas: slides.length })} />
+            {/* G14: "Exportar" sólo se apaga si no hay nada que exportar; los avisos no lo detienen. */}
+            <ExportarInformeMenu {...exportar} canExportFinal={motivoSinExportar({ padrePermite: canExport, laminas: slides.length }) === null}
+              motivoSinExportar={motivoSinExportar({ padrePermite: canExport, laminas: slides.length })}
+              omitiran={revision.omitidas}
+              hrefRevision={`${location.pathname}${hrefRevision}`}
+              sinAnclado={pestana === "salida"} />
             <MenuMas
               undo={{ disabled: past === 0, run: undo }}
               redo={{ disabled: future === 0, run: redo }}
-              compartir={itemsCompartirMenu(compartir.disponibilidad).map((it) => ({
-                ...it,
-                abrir: it.clave === "plan-portatil" ? planPortatilPanel.abrir : seccionesJsonPanel.abrir,
-              }))}
               vaciar={{ ...itemVaciarMenu(vaciar.disponibilidad), abrir: vaciar.pedir }}
-              onIrEstilo={() => irA("pestana", "identidad")}
-              onDiferencias={diferenciasPanel.abrir}
+              onAtajos={atajos.abrir}
               disparadorRef={masRef}
             />
           </div>
@@ -202,34 +165,8 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
       />
     {vaciar.pendiente && <ConfirmacionVaciar control={vaciar} retornoRef={masRef} />}
     <span role="status" className="pulso-sr-only">{vaciar.mensaje}</span>
-    <DialogoCompartir
-      panel={PANEL_PLAN_PORTATIL}
-      clave="f6-plan-portatil"
-      titulo="Plan portátil"
-      descripcion="Composición, estilos y ajustes del informe para llevarlos a otro proyecto. El formulario y las respuestas no viajan."
-      icono={<Archive size={18} aria-hidden="true" />}
-      size="lg"
-      alto="contenido"
-      retornoRef={masRef}
-      mensaje={compartir.estado.mensaje}
-      error={compartir.estado.error}
-    >
-      <PlanPortatilContenido control={compartir} />
-    </DialogoCompartir>
-    <DialogoCompartir
-      panel={PANEL_SECCIONES_JSON}
-      clave="f6-secciones-json"
-      titulo="Exportar o importar secciones"
-      descripcion={`Archivo JSON con las partes del plan elegidas, ${compartir.nSecciones} de ${compartir.totalSecciones} incluidas.`}
-      icono={<FileJson size={18} aria-hidden="true" />}
-      size="lg"
-      alto="contenido"
-      retornoRef={masRef}
-      mensaje={compartir.estado.mensaje}
-      error={compartir.estado.error}
-    >
-      <SeccionesJsonContenido control={compartir} />
-    </DialogoCompartir>
+    {/* G8, G12 y G13: se abre desde el menú Exportar, que está en todas las pestañas; por eso se monta con la barra. */}
+    <DatosInformeDialog />
     </div>
   );
 }
@@ -288,8 +225,6 @@ export function chipAvisos({ nLaminas, nAvisos, nBloquean }: { nLaminas: number;
   return { visible: true, n: nAvisos, texto, tono: "avisa", titulo: "Avisos del informe" };
 }
 
-type AccionCompartirMenu = ItemCompartirMenu & { abrir: () => void };
-
 /** Índice del próximo ítem enfocable al moverse con flechas, Inicio o Fin; `null` si la tecla no es de navegación. */
 export function indiceMenuTrasTecla(tecla: string, actual: number, total: number): number | null {
   if (total === 0) return null;
@@ -302,17 +237,13 @@ export function indiceMenuTrasTecla(tecla: string, actual: number, total: number
   }
 }
 
-function MenuMas({ undo, redo, compartir, vaciar, onIrEstilo, onDiferencias, disparadorRef }: {
+function MenuMas({ undo, redo, vaciar, onAtajos, disparadorRef }: {
   undo: { disabled: boolean; run: () => void };
   redo: { disabled: boolean; run: () => void };
-  /** Plan portátil (C11) y secciones JSON (C12), cada uno con su panel. */
-  compartir: AccionCompartirMenu[];
-  /** Vaciar el plan (C14): abre la confirmación en línea, no vacía. */
+  /** Vaciar el informe (C14): abre la confirmación en línea, no vacía. */
   vaciar: ItemVaciarMenu & { abrir: () => void };
-  /** La pestaña «Estilo del cliente» de Procesamiento > Gráficos. */
-  onIrEstilo: () => void;
-  /** «Diferencias del informe» (ADR 0128): la revisión en lote de las láminas con cruce, `?panel=diferencias`. */
-  onDiferencias: () => void;
+  /** Los atajos de teclado de Gráficos (`?panel=atajos`). */
+  onAtajos: () => void;
   disparadorRef: RefObject<HTMLButtonElement>;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -364,20 +295,10 @@ function MenuMas({ undo, redo, compartir, vaciar, onIrEstilo, onDiferencias, dis
           <button type="button" role="menuitem" className="pulso-f6-solo-compacto-barra" disabled={redo.disabled} onClick={item(redo.run)}>
             <Redo2 size={14} aria-hidden="true" /> Rehacer
           </button>
-          <button type="button" role="menuitem" onClick={item(onIrEstilo)}>
-            <Palette size={14} aria-hidden="true" />
-            <span>Formato<small>Su pestaña: portada, colores, logos y letra</small></span>
+          <button type="button" role="menuitem" data-pulso-abre-panel={PANEL_ATAJOS_GRAFICOS.id} onClick={item(onAtajos)}>
+            <Keyboard size={14} aria-hidden="true" />
+            <span>Atajos de teclado</span>
           </button>
-          <button type="button" role="menuitem" data-pulso-abre-panel={PANEL_DIFERENCIAS_INFORME.id} onClick={item(onDiferencias)}>
-            <Scale size={14} aria-hidden="true" />
-            <span>Diferencias del informe<small>Marcas de las láminas con cruce</small></span>
-          </button>
-          {compartir.map((accion) => (
-            <button key={accion.clave} type="button" role="menuitem" data-pulso-abre-panel={accion.panel.id} {...itemCompartir(accion)}>
-              {accion.clave === "plan-portatil" ? <Archive size={14} aria-hidden="true" /> : <FileJson size={14} aria-hidden="true" />}
-              <span>{accion.etiqueta}<small>{accion.detalle}</small></span>
-            </button>
-          ))}
           <button type="button" role="menuitem" className="pulso-f6-mas-peligro" {...itemCompartir(vaciar)}>
             <RotateCcw size={14} aria-hidden="true" />
             <span>{vaciar.etiqueta}<small>{vaciar.detalle}</small></span>

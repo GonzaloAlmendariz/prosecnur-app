@@ -52,11 +52,11 @@ function CampoDeCredito({ recorrido, clave, rotulo, heredado }: { recorrido: Rec
         />
       </PulsoField>
       {oculto ? (
-        <PulsoButton variant="link" size="sm" onClick={() => creditosRecorrido(recorrido.id, { [clave]: null })}>
+        <PulsoButton variant="secondary" size="sm" onClick={() => creditosRecorrido(recorrido.id, { [clave]: null })}>
           Mostrar en la portada
         </PulsoButton>
       ) : (
-        <PulsoButton variant="link" size="sm" onClick={() => creditosRecorrido(recorrido.id, { [clave]: "" })}>
+        <PulsoButton variant="secondary" size="sm" onClick={() => creditosRecorrido(recorrido.id, { [clave]: "" })}>
           Ocultar en la portada
         </PulsoButton>
       )}

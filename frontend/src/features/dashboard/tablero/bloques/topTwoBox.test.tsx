@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CargaDeBloque } from "../modelo/contratoVista";
 import { Escala } from "./Escala";
+import { CompararBases } from "./CompararBases";
 import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
 import { formatoPorcentaje } from "../modelo/formato";
 import { conTopTwoBox, conTopTwoBoxComparado, nombreDeLaColumna, porcentajeEntero, topTwoBox, topTwoBoxDelGrupo, topTwoBoxDePartida } from "./topTwoBox";
@@ -57,6 +58,17 @@ describe("Top Two Box", () => {
     expect(topTwoBox(r.celdas)).toBeNull();
   });
 
+  it('una escala que va de lo positivo a lo negativo suma las dos primeras ("Muy satisfecho" = 1)', () => {
+    const r = resultadoDePrueba("frecuencia", 100, [["1", "Muy satisfecho", 0.3, 30, "publicable"], ["2", "Satisfecho", 0.4, 40, "publicable"], ["3", "Ni satisfecho ni insatisfecho", 0.2, 20, "publicable"], ["4", "Insatisfecho", 0.07, 7, "publicable"], ["5", "Muy insatisfecho", 0.03, 3, "publicable"]]);
+    expect(topTwoBox(r.celdas)).toBeCloseTo(0.7, 6);
+  });
+
+  it("Sin información con código 8 no ocupa un punto de la escala", () => {
+    const filas: [string, string, number | null, number | null, "publicable"][] = [1, 2, 3, 4, 5, 6, 7].map((k) => [String(k), k === 1 ? "Totalmente en desacuerdo" : k === 7 ? "Totalmente de acuerdo" : `Nivel ${k}`, 0.1, 10, "publicable"]);
+    const r = resultadoDePrueba("frecuencia", 100, [...filas, ["8", "SIN INF", 0.3, 30, "publicable"]]);
+    expect(topTwoBox(r.celdas)).toBeCloseTo(0.2, 6);
+  });
+
   it("va encendido en una escala de acuerdo y apagado en una de frecuencia", () => {
     expect(topTwoBoxDePartida(ACUERDO.map(([, etiqueta]) => ({ etiqueta })))).toBe(true);
     expect(topTwoBoxDePartida(FRECUENCIA)).toBe(false);
@@ -91,6 +103,20 @@ describe("Top Two Box en la escala", () => {
 
   it("el Switch apagado la quita", () => {
     pintar({ top_two_box: false });
+    expect(host.querySelector(".is-ttb")).toBeNull();
+  });
+
+  it("una escala que compara bases lleva el Top Two Box de cada base, y el Switch apagado lo quita", () => {
+    const comparar = [{ base_datos: "b1", variable: "P1" }, { base_datos: "b2", variable: "P1" }];
+    const otra = resultadoDePrueba("frecuencia", 200, ACUERDO.map(([c, e], i) => [c, e, [0.1, 0.1, 0.2, 0.3, 0.3, 0][i] ?? 0, 20, "publicable"]));
+    const resultado = { ...acuerdo(), partes: [{ clave: "b1", base_datos: "b1", rotulo_base: "Docentes", resultado: acuerdo() }, { clave: "b2", base_datos: "b2", rotulo_base: "Estudiantes", resultado: otra }] };
+    const dibujar = (aspecto: Record<string, boolean>) =>
+      act(() => root.render(<CompararBases bloque={bloqueDePrueba("escala", { variables: ["P1"], comparar_bases: comparar }, aspecto)} carga={{ estado: "listo", resultado }} contexto={contextoDePrueba()} resaltado={null} />));
+    dibujar({});
+    expect(host.querySelector(".tb-cruce.con-ttb")).not.toBeNull();
+    expect(host.querySelector(".tb-escala-cab-total.is-ttb")?.textContent).toBe("Top Two Box");
+    expect([...host.querySelectorAll(".tb-escala-total.is-ttb")].map((e) => e.textContent?.replace(/\s/g, ""))).toEqual(["66%", "60%"]);
+    dibujar({ top_two_box: false });
     expect(host.querySelector(".is-ttb")).toBeNull();
   });
 });

@@ -89,7 +89,7 @@ function ArmadoDelArnes() {
         alMover={(id, hacia) => moverEscenaA(recorrido.id, id, hacia)}
         alDuplicar={() => setFoco(copiarEscena(recorrido.id, paso.id) ?? paso.id)}
         alBorrar={() => setFoco(quitarEscena(recorrido.id, paso.id, indice + 1))}
-        alNueva={() => setFoco(escenaNueva(recorrido.id, paso.id, () => "Titular de la escena") ?? paso.id)}
+        alNueva={(eleccion) => setFoco(escenaNueva(recorrido.id, paso.id, () => "Titular de la escena", eleccion) ?? paso.id)}
         alPresentar={() => undefined}
       />
     </ProveedorDeRecorridos>

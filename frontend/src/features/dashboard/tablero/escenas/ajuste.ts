@@ -419,14 +419,20 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
       return { zoom: z, lleno: false };
     }
   }
-  const z = mayorEscalaQueEntra(max, min, (x) => {
-    ponerZoom(slot, lugar, x);
-    return entra(lugar, articulo, cuerpo);
-  });
-  if (z !== null) {
-    ponerZoom(slot, lugar, z);
-    crecerEnSuLugar(slot, lugar, articulo, cuerpo);
-    return { zoom: z, lleno: false };
+  // Con los rótulos cortados por palabra: primero en tres líneas y, si así no entra, en dos. Antes se pasaba de tres líneas
+  // directo a una (`data-compacto="linea"`): dos gráficos lado a lado decían "Las autoridades informan a…" con un tercio
+  // de su lugar vacío, donde dos líneas sí cabían.
+  for (const lineas of [...LINEAS_DE_ROTULO].reverse()) {
+    slot.dataset.lineas = String(lineas);
+    const z = mayorEscalaQueEntra(max, min, (x) => {
+      ponerZoom(slot, lugar, x);
+      return entra(lugar, articulo, cuerpo);
+    });
+    if (z !== null) {
+      ponerZoom(slot, lugar, z);
+      crecerEnSuLugar(slot, lugar, articulo, cuerpo);
+      return { zoom: z, lleno: false };
+    }
   }
   ponerZoom(slot, lugar, min);
   // Antes de dejar filas fuera, se aprieta por escalones el aire entre filas y su alto (la letra sigue en la menor legible).

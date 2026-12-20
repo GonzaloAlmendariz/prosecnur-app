@@ -19,21 +19,21 @@ describe("Nuevo recorrido", () => {
   });
 
   it("nace con el cliente de la Ficha en Por encargo de, como el Dashboard", () => {
-    const id = nuevoRecorrido(datos, undefined, { estilo: "editorial" }, "  Universidad Ejemplo ");
+    const id = nuevoRecorrido(datos, { estilo: "editorial" }, "  Universidad Ejemplo ");
     const r = useTableroStore.getState().documento!.recorridos.find((x) => x.id === id);
     expect(r?.por_encargo_de).toBe("Universidad Ejemplo");
     expect(r?.elaborado_por).toBeUndefined();
   });
 
   it("sin cliente en la Ficha no escribe el encargo", () => {
-    const id = nuevoRecorrido(datos, undefined, { estilo: "editorial" }, "  ");
+    const id = nuevoRecorrido(datos, { estilo: "editorial" }, "  ");
     const r = useTableroStore.getState().documento!.recorridos.find((x) => x.id === id);
     expect(r).toBeDefined();
     expect(r && "por_encargo_de" in r).toBe(false);
   });
 
   it("los créditos se ocultan con \"\" y vuelven a heredar con null", () => {
-    const id = nuevoRecorrido(datos, undefined, { estilo: "editorial" }, "Universidad Ejemplo")!;
+    const id = nuevoRecorrido(datos, { estilo: "editorial" }, "Universidad Ejemplo")!;
     const r = () => useTableroStore.getState().documento!.recorridos.find((x) => x.id === id)!;
     creditosRecorrido(id, { por_encargo_de: "" });
     expect(r().por_encargo_de).toBe("");

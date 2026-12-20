@@ -1,0 +1,82 @@
+/* Pestaña Informe (GI1): menú de partes a la izquierda y la parte a la derecha, que ocupa el alto de la mesa. */
+
+.pulso-informe-rejilla {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.pulso-informe-partes {
+  min-height: 0;
+  overflow: auto;
+  padding: var(--pulso-space-4);
+  box-shadow: inset -1px 0 0 var(--pulso-border);
+}
+
+.pulso-informe-detalle {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Reglas y Estilo de cliente traen su propia pantalla: ocupa el alto de la parte. */
+.pulso-informe-detalle > .pulso-f6-informe,
+.pulso-informe-detalle > .pulso-plantillas {
+  flex: 1;
+  min-height: 0;
+}
+
+.pulso-informe-secciones { gap: var(--pulso-space-4); }
+
+.pulso-informe-secciones .pulso-panel-title { align-items: center; }
+.pulso-informe-secciones .pulso-panel-title svg { color: var(--pulso-text-soft); }
+
+.pulso-informe-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-informe-fichas li {
+  padding: 2px var(--pulso-space-3);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+}
+
+.pulso-informe-ficha {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-width: 0;
+}
+
+.pulso-informe-ficha > div {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-2) 0;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+}
+
+.pulso-informe-ficha > div + div { box-shadow: inset 0 1px 0 var(--pulso-border); }
+.pulso-informe-ficha dt { margin: 0; color: var(--pulso-text-soft); }
+.pulso-informe-ficha dd { margin: 0; min-width: 0; color: var(--pulso-text); overflow-wrap: anywhere; }
+.pulso-informe-ficha dd.is-vacio { color: var(--pulso-text-faint); }
+
+@media (max-width: 1280px) {
+  .pulso-informe-rejilla { grid-template-columns: 212px minmax(0, 1fr); }
+  .pulso-informe-ficha > div { grid-template-columns: 136px minmax(0, 1fr); }
+}
+
+/* Acciones de Llevar en la cabecera del bloque: los botones del cuerpo de compartir suben aquí por la ranura. */
+.pulso-f6-informe-llevar-acciones { display: flex; gap: var(--pulso-space-2); align-items: center; }
+.pulso-f6-informe-llevar-acciones:empty { display: none; }

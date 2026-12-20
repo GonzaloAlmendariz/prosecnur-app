@@ -127,5 +127,8 @@ describe("Armar, Leer, Presentar (K1)", () => {
     expect(armar.get("vista")).toBeNull();
     const presentar = new URLSearchParams(searchDelModo("?seccion=recorridos&foco=e1", "presentar"));
     expect([presentar.get("panel"), presentar.get("foco")]).toEqual(["presentar", "e1"]);
+    // Desde Armar, Presentar parte de la primera escena aunque la elegida sea otra.
+    const desdeArmar = new URLSearchParams(searchDelModo("?seccion=recorridos&foco=e8", "presentar", "e1"));
+    expect([desdeArmar.get("panel"), desdeArmar.get("foco")]).toEqual(["presentar", "e1"]);
   });
 });

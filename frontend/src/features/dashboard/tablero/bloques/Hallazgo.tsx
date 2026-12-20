@@ -63,7 +63,7 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
       {segunCarga(
         carga,
         () => {
-          if (!r || !vista) return <EstadoPorCompletar titulo="Sin cifra enlazada" instruccion="Elige en el panel la pregunta de la que sale la cifra." modo={contexto.modo} />;
+          if (!r || !vista) return <EstadoPorCompletar titulo="Sin cifra enlazada" instruccion="La pregunta de la que sale la cifra se elige en el panel." modo={contexto.modo} />;
           if (vista.tipo === "sin") return <EstadoSinCifra titulo={vista.titulo} causa={vista.causa} />;
           const numero =
             vista.tipo === "cifra" ? (

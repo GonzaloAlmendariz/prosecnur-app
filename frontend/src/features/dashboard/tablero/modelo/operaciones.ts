@@ -718,7 +718,10 @@ export function ponerAgrupaciones(t: Tablero, base: string, variable: string, gr
 const LARGO_NOMBRE_EXTREMO = 60;
 
 /** Rótulos de no respuesta: no son un punto de la escala aunque su código siga la racha. */
-const NO_SUSTANTIVA = /^(no sabe|no responde|no contesta|prefiere no|prefiero no|no aplica|ns\b|nr\b|ns\/nr)/i;
+const NO_SUSTANTIVA = /^(no sabe|no responde|no contesta|prefiere no|prefiero no|no aplica|ns\b|nr\b|ns\/nr|sin inf|sin respuesta|sin dato)/i;
+
+/** Vocabulario del polo negativo, el de R (`.PALETA_ESCALA_NEGATIVO`), para leer el sentido de la escala. */
+const POLO_NEGATIVO = /desacuerdo|insatisf|nada|malo|mala|nunca|improbable|ningun/i;
 
 const minusculaInicial = (s: string) => (s ? s.charAt(0).toLocaleLowerCase("es") + s.slice(1) : s);
 
@@ -731,7 +734,8 @@ const minusculaInicial = (s: string) => (s ? s.charAt(0).toLocaleLowerCase("es")
 export function extremosDeEscala(opciones: readonly OpcionDeVariable[]): { favorable: Agrupacion; desfavorable: Agrupacion } | null {
   const enteros = opciones
     // Solo puntos sustantivos: "No sabe", "No responde", "Prefiere no responder" o "No aplica" no son parte de la escala.
-    .filter((o) => /^-?\d+$/.test(o.codigo) && !NO_SUSTANTIVA.test(o.etiqueta.trim()))
+    // "SIN INF" con código 8 tras una escala de 1 a 7 alargaba la racha a 8 y la escala dejaba de reconocerse.
+    .filter((o) => /^-?\d+$/.test(o.codigo) && o.no_sustantiva !== true && !NO_SUSTANTIVA.test(o.etiqueta.trim()))
     .map((o) => ({ ...o, n: Number(o.codigo) }))
     .sort((a, b) => a.n - b.n);
   let mejor: typeof enteros = [];
@@ -743,8 +747,11 @@ export function extremosDeEscala(opciones: readonly OpcionDeVariable[]): { favor
   // Una escala tiene de 3 a 7 puntos; una racha más larga es una lista numerada (motivos, lugares), no una escala.
   if (mejor.length < 3 || mejor.length > 7) return null;
   const k = mejor.length >= 4 ? 2 : 1;
-  const bajos = mejor.slice(0, k);
-  const altos = mejor.slice(-k);
+  // Una escala de lo positivo a lo negativo ("Muy satisfecho" = 1) tiene su lado favorable en los códigos bajos.
+  const comparable = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const alReves = !POLO_NEGATIVO.test(comparable(mejor[0].etiqueta)) && POLO_NEGATIVO.test(comparable(mejor[mejor.length - 1].etiqueta));
+  const bajos = alReves ? [...mejor.slice(-k)].reverse() : mejor.slice(0, k);
+  const altos = alReves ? [...mejor.slice(0, k)].reverse() : mejor.slice(-k);
   const nombre = (xs: typeof mejor) => (xs.length === 1 ? xs[0].etiqueta : `${xs[0].etiqueta} o ${minusculaInicial(xs[1].etiqueta)}`);
   // Un nombre armado con etiquetas largas no se recorta a mitad de palabra: pasa a la forma breve y las opciones
   // completas se ven aparte (QA de E3, G4b).

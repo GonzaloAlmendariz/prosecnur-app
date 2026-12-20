@@ -83,7 +83,7 @@ test_that("la lámina y el Word salen con el panel, la leyenda y la lista; nada 
   out <- tempfile(fileext = ".pptx")
   msgs <- testthat::capture_messages(suppressWarnings(reporte_ppt_plan(data = fx$data, instrumento = fx$inst, plan = plan, path_ppt = out,
                                                                       mensajes_progreso = FALSE)))
-  expect_true(any(grepl("fuera del mapa (cuentan en el total, en la fila «otros»): Extranjero", msgs, fixed = TRUE)))
+  expect_true(any(grepl("fuera del mapa (cuentan en el total, en la fila \"Otros distritos\"): Extranjero", msgs, fixed = TRUE)))
   for (k in 1:3) {
     x <- xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k)))
     nm <- xml2::xml_attr(xml2::xml_find_all(x, "//p:cNvPr"), "name")

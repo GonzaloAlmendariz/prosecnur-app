@@ -28,7 +28,7 @@ import type { Condiciones, Paso } from "../modelo/exploracion";
 import type { AccionesDeTarjeta, OpcionDeEscena } from "../escenas/fuente";
 import {
   causaDelGrupo,
-  corteDeLaTarjeta,
+  corteDeclaradoDeLaTarjeta,
   gruposDeComparar,
   modeloDelMenu,
   variablesDelCorte,
@@ -131,11 +131,14 @@ export function usarOpcionEnVivo({ ctx, escena, paso, vista: viva, propia, propo
       codigo: t.codigo,
       por: comparacion.por,
       otra: comparacion.por === POR_EL_TOTAL ? null : comparacion.otra,
-      corte: corteDeLaTarjeta(viva, t.bloque, t.lado),
+      // Lo que declara la escena y lo puesto en vivo, por separado: con un filtro en vivo el motor da las cifras sin
+      // marcar diferencias (decisión D8).
+      corte: corteDeclaradoDeLaTarjeta(escena, viva, t.bloque, t.lado),
+      lector: vigente.filtro,
       bloque: traido ? null : t.bloque,
       base_datos: traido ? ctx.activa : null,
     };
-  }, [t, comparacion, viva, ctx.activa]);
+  }, [t, comparacion, viva, ctx.activa, escena, vigente.filtro]);
   const rotulo = useCallback((v: string) => ctx.preguntas.get(v)?.nombre ?? v, [ctx.preguntas]);
   const pedida = useDiferencias(pedido, rotulo, pedir);
 

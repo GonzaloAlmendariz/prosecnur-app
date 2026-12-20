@@ -94,6 +94,19 @@
   white-space: nowrap;
 }
 
+/* Subtítulo libre bajo el título (R6): una línea, para no entrar en la zona de los gráficos (y 196) con un título de
+   dos líneas. */
+.tb-esc-subtitulo {
+  width: 100%;
+  margin: calc(-3 * var(--lam-u)) 0 0;
+  overflow: hidden;
+  font-size: calc(17 * var(--lam-u));
+  line-height: 1.3;
+  color: var(--lam-suave, var(--lam-tinta));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .tb-esc-titular {
   width: 100%;
   margin: 0;

@@ -8,6 +8,7 @@ import {
   basesUsadas,
   cambiarBaseDePagina,
   capasDe,
+  paletasDeLectura,
   conCapa,
   fijarBase,
   fuenteDeBase,
@@ -140,5 +141,20 @@ describe("fuente por base", () => {
       { ...fuente.bases_estudio[0], base_datos: "rep_servicios", madre: "default", grano: "instancia" as const },
     ];
     expect(tieneVariasBases({ bases_estudio: conTabla })).toBe(false);
+  });
+});
+
+describe("colores de una lista que comparten varias bases", () => {
+  const conPaletas = (paletas: Tablero["paletas"]): Tablero => ({ ...tableroVacio(), paletas });
+
+  it("una base sin colores para la lista lee los que la misma lista tiene en otra base", () => {
+    const d = conPaletas({ estudiantes: { satisfaccion: { "1": "#2e7d32" } }, docentes: {} });
+    expect(capasDe(d, "docentes").paletas).toEqual({ satisfaccion: { "1": "#2e7d32" } });
+    expect(paletasDeLectura(d, "docentes")).toBe(paletasDeLectura(d, "docentes"));
+  });
+
+  it("los colores propios de la base ganan, y una lista vaciada a propósito no hereda", () => {
+    const d = conPaletas({ estudiantes: { satisfaccion: { "1": "#2e7d32" }, sexo: { "1": "#111111" } }, docentes: { satisfaccion: { "1": "#ff0000" }, sexo: {} } });
+    expect(capasDe(d, "docentes").paletas).toEqual({ satisfaccion: { "1": "#ff0000" }, sexo: {} });
   });
 });

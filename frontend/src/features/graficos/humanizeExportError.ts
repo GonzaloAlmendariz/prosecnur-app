@@ -56,7 +56,7 @@ export function humanizeGraficosExportError(raw: string, plan: PlanJson): Humani
         ? `${nombrada.label}: su gráfico no se puede dibujar ${porque ? `porque ${porque}` : "como está configurado"}, y el informe se detuvo ahí.`
         : h.message,
       hint: generico
-        ? `Falta revisar ${porque ? "ese ajuste en " : ""}su gráfico; en la tira de miniaturas aparece como "No se dibuja".`
+        ? `Falta revisar ${porque ? "ese ajuste en " : ""}su gráfico; al previsualizar esa lámina se ve qué falla.`
         : h.hint,
       slideRef: nombrada,
       ...(detalle ? { detalle } : {}),

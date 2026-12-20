@@ -58,21 +58,19 @@
 }
 
 # =============================================================================
-# Criterio B por defecto del Word (usuario, 2026-10-22; reemplaza al «mismo actor y misma escala» de N8/N8b)
+# Una figura por pregunta (W2, Gonzalo 2026-12-19; antes, criterio B del 2026-10-22 con el tope R0 del PPT)
 # =============================================================================
 #
-# «Variante A pero si hay un solo actor, uno solo que se repite varias veces con la misma escala, el eje y puede ser la
-# premisa y formar un solo gráfico». Rige cuando ni el slot ni el informe dicen nada (`.WORD_MULTI_MODO_DEFAULT`);
-# `un_grafico_mismo_actor` es su alias. Sólo el Word; el PPT no cambia. Una FIGURA es:
-#   C1 la misma escala (una figura nunca lleva dos leyendas; si el Word separa por escala, avisa);
-#   C2 una premisa (un mismo enunciado) con sus actores: una fila por actor, aunque venga en temas o bloques distintos;
-#   C3 premisas distintas con varios actores: una figura por premisa;
-#   C4 un solo actor repetido en varias premisas con la misma escala: una batería, con los enunciados en el eje Y, sin
-#      rótulo de actor y con una sola leyenda (estilo Gráfico 37), en tramos de hasta 6 barras (reparto equilibrado);
-#   C5 título: la figura de una premisa lleva su enunciado (sin antepuesto de lámina); la batería, el `word_titulo_figura`
-#      declarado o ninguno (D-b).
-# R0: la partición del PPT (`.word_particion_ppt`, reporte_word_particion_ppt.R) es el tope: una figura nunca cruza el corte
-# de una lámina del PPT; puede ser más fina. No se reordena ni se omite nada: temas, barras, conteos y bases son los de siempre.
+# Rige cuando ni el slot ni el informe dicen nada (`.WORD_MULTI_MODO_DEFAULT`). Sólo el Word; el PPT no cambia.
+#   C1 la misma escala: una figura nunca lleva dos leyendas;
+#   C2 una pregunta (un mismo enunciado) con sus públicos: una fila por público, aunque venga en temas o bloques distintos;
+#   C3 preguntas distintas: una figura por pregunta, también con un solo público;
+#   C4 sólo con `juntar` (opción del analista; `un_grafico_mismo_actor` es su nombre anterior): las preguntas consecutivas
+#      de un solo público con la misma escala van en una batería, con los enunciados en el eje Y y una sola leyenda; si no
+#      cabe en la página del Word, el documento la parte por su alto (reporte_word_partir_pagina.R);
+#   C5 título (W1): la figura de una pregunta lleva su enunciado; la batería, el título declarado, el del bloque o el de la
+#      lámina (el tema).
+# No se reordena ni se omite nada: temas, barras, conteos y bases son los de siempre.
 
 #' Valor del informe que activa el criterio «mismo actor» (N8; alias del default de N8b)
 #' @keywords internal
@@ -161,33 +159,41 @@
 
 .word_criterio_recortar <- function(x, n = 70L) if (nchar(x) > n) paste0(substr(x, 1L, n - 1L), "…") else x
 
-#' Piezas Word de un bloque `var_cruce` o `var` bajo el criterio B (el default)
+#' Piezas Word de un bloque `var_cruce` o `var`: una figura por pregunta (W2, el default) o, con `juntar`, baterías
 #'
+#' W2 (Gonzalo, 2026-12-19): de fábrica un gráfico por pregunta; la misma pregunta con varios públicos va en una figura,
+#' una fila por público (C2). Con `juntar = TRUE` (opción del analista) las preguntas consecutivas de un solo público con la
+#' misma escala van en una batería con los enunciados en el eje Y (C4); si la batería no cabe en la página, la parte el
+#' documento por su alto (`.word_figura_partir`). La partición del PPT ya no es tope: el Word corta por su página.
 #' @inheritParams .word_multi_piezas
-#' @param partes Partición del PPT (`.word_particion_ppt()`, ya filtrada a este bloque) o NULL.
-#' @return Lista de `list(sub, titulo)`. Avisa (`.pulso_aviso`) cuando separa por escala o una batería pasa de 6 barras.
+#' @param juntar `TRUE` junta en una figura las preguntas de un mismo público con la misma escala.
+#' @param partes Ignorado desde W2 (se conserva por compatibilidad de los llamadores).
+#' @return Lista de `list(sub, titulo)`. Con `juntar`, avisa (`.pulso_aviso`) cuando separa por escala.
 #' @keywords internal
-.word_criterio_piezas <- function(block_data, titulo_var = identity, escala_de = NULL, partes = NULL) {
+.word_criterio_piezas <- function(block_data, titulo_var = identity, escala_de = NULL, partes = NULL, juntar = FALSE) {
   items <- .word_criterio_items(block_data, titulo_var, escala_de)
   n <- length(items)
   if (!n) return(list())
   es_cruce <- identical(block_data$modo, "var_cruce")
   lam <- block_data$title_slide
-  parte <- .word_parte_de(vapply(items, `[[`, "", "id"), vapply(items, `[[`, "", "texto"), partes) %||% rep(1L, n)
   esc <- vapply(items, `[[`, "", "escala")
-  corte_escala <- which(esc[-1L] != esc[-n] & parte[-1L] == parte[-n])
-  if (length(corte_escala)) {
+  corte_escala <- which(esc[-1L] != esc[-n])
+  if (isTRUE(juntar) && length(corte_escala)) {
     i <- corte_escala[1L]
     .pulso_aviso(.aviso_en_lamina(sprintf(
       "el Word separó «%s» de «%s» en figuras distintas: no comparten escala de respuesta y una figura lleva una sola leyenda%s.",
       .word_criterio_recortar(items[[i]]$texto), .word_criterio_recortar(items[[i + 1L]]$texto),
       if (length(corte_escala) > 1L) sprintf(" (y %d corte(s) más por escala)", length(corte_escala) - 1L) else "")))
   }
-  corrida <- cumsum(c(TRUE, esc[-1L] != esc[-n] | parte[-1L] != parte[-n]))
+  corrida <- cumsum(c(TRUE, esc[-1L] != esc[-n]))
   fuentes_bloque <- unique(unlist(lapply(items, `[[`, "actores"), use.names = FALSE))
-  titulo_declarado <- .word_titulo_figura_normalizar(block_data$word_titulo_figura) %||% .WORD_TITULO_VACIO   # D-b
+  # La batería juntada lleva el título declarado y, si no, el del bloque (multilista) cuando es un tema propio: un título
+  # que repite el enunciado de una de sus preguntas no titula la batería (var_cruce lo hereda del primer grupo).
+  tit_bloque <- .word_rotulo_titulo(if (is.character(block_data$titulo) && length(block_data$titulo) == 1L) block_data$titulo)
+  if (nzchar(tit_bloque) && tit_bloque %in% vapply(items, function(it) .word_rotulo_titulo(it$texto), "")) tit_bloque <- ""
+  titulo_bateria <- .word_titulo_figura_normalizar(block_data$word_titulo_figura) %||% (if (nzchar(tit_bloque)) tit_bloque) %||% .WORD_TITULO_VACIO
   tema_titulo <- function(it) it$texto
-  una_premisa <- function(its) {   # C2/C3/C5: una premisa con sus actores, titulada con su enunciado
+  una_premisa <- function(its) {   # C2/C3/C5: una pregunta con sus públicos, titulada con su enunciado
     sub <- block_data
     refs <- unlist(lapply(its, `[[`, "refs"), use.names = FALSE)
     if (es_cruce) {
@@ -197,9 +203,9 @@
       sub$.word_rotular_publico <- length(fuentes_bloque) > 1L && any(nzchar(vapply(refs, .word_publico_fuente, "")))
     }
     sub$titulos_grupo <- NULL
-    list(sub = sub, titulo = .word_titulo_figura_normalizar(its[[1]]$texto) %||% .word_titulo_bloque_multi(lam, its[[1]]$id))
+    list(sub = sub, titulo = .word_titulo_figura_normalizar(its[[1]]$texto) %||% .word_titulo_tema(lam, its[[1]]$id))
   }
-  bateria <- function(its) {   # C4: un actor, varias premisas, eje Y = enunciados, una leyenda
+  bateria <- function(its) {   # C4 (sólo con `juntar`): un público, varias preguntas, eje Y = enunciados, una leyenda
     sub <- block_data
     claves <- unlist(lapply(its, `[[`, "refs"), use.names = FALSE)
     sub$modo <- "var"
@@ -209,29 +215,20 @@
       sub$overrides <- sub$overrides %||% list()
       sub$overrides$etiquetas_vars <- stats::setNames(vapply(its, tema_titulo, ""), claves)
     }
-    list(sub = sub, titulo = titulo_declarado)
+    list(sub = sub, titulo = titulo_bateria)
   }
   piezas <- list()
   for (ix in unname(split(seq_len(n), factor(corrida, levels = unique(corrida))))) {
     grupos <- .word_criterio_premisas(items[ix])
     refs_run <- unlist(lapply(items[ix], `[[`, "refs"), use.names = FALSE)
-    es_bateria <- length(grupos) > 1L && all(lengths(grupos) == 1L) &&
+    es_bateria <- isTRUE(juntar) && length(grupos) > 1L && all(lengths(grupos) == 1L) &&
       all(vapply(items[ix], function(it) length(it$refs) == 1L, TRUE)) &&
       length(unique(unlist(lapply(items[ix], `[[`, "actores"), use.names = FALSE))) == 1L && !anyDuplicated(refs_run)
     if (!es_bateria) {
       for (g in grupos) piezas[[length(piezas) + 1L]] <- una_premisa(items[ix][g])
       next
     }
-    tramos <- .word_criterio_tramos(length(grupos))
-    if (length(grupos) > .MULTIAPILADAS_MAX_BARRAS) {
-      .pulso_aviso(.aviso_en_lamina(sprintf(
-        "la batería de %d preguntas pasa del máximo de %d barras por figura: el Word la partió en %d figuras de %s barras.",
-        length(grupos), .MULTIAPILADAS_MAX_BARRAS, length(tramos), paste(lengths(tramos), collapse = " + "))))
-    }
-    for (tr in tramos) {
-      its <- items[ix][unlist(grupos[tr])]
-      piezas[[length(piezas) + 1L]] <- if (length(its) > 1L) bateria(its) else una_premisa(its)
-    }
+    piezas[[length(piezas) + 1L]] <- bateria(items[ix][unlist(grupos)])
   }
   piezas
 }
@@ -262,7 +259,7 @@
   }, error = function(e) base)
 }
 
-#' Título de la figura Word de un elemento de UNA pregunta: su enunciado, no el título de la lámina
+#' Título de la figura Word de un elemento de UNA pregunta: su enunciado, no el título de la lámina (W1)
 #'
 #' Criterio B del Word: la figura de una premisa lleva su enunciado como título. `.word_title_for_element` prefiere el
 #' título de la lámina, que en una Sí/No suelta (`p_dicotomica`, una barra de una variable) es el de la sección y deja
@@ -277,7 +274,9 @@
   if (is.null(el) || !inherits(el, "ppt_element")) return(titulo)
   texto <- function(x) { x <- trimws(as.character(x %||% "")[1]); if (is.na(x) || !nzchar(x)) NULL else x }
   if (is.null(texto(el$title_slide))) return(titulo)
-  if (length(unlist(el$vars, use.names = FALSE))) return(titulo)
+  # W1: un elemento de varias preguntas (tabla, batería en un gráfico) no tiene un enunciado propio; si la lámina trae
+  # subtítulo, ese es el tema (en el PPT el título suele ser el hallazgo y el subtítulo, la pregunta).
+  if (length(unlist(el$vars, use.names = FALSE))) return(texto(el$.word_subtitulo) %||% titulo)
   ref <- as.character(unlist(el$var, use.names = FALSE))
   ref <- ref[!is.na(ref) & nzchar(trimws(ref))]
   if (length(ref) != 1L) return(titulo)

@@ -80,7 +80,7 @@ export function textoConfirmarVaciar(scope: GraficosReportScope, nLaminas: numbe
     ? "del informe compartido; el plan de cada base no cambia"
     : "del plan de esta base";
   return {
-    titulo: scope === "consolidated" ? "¿Vaciar el informe compartido?" : "¿Vaciar el plan?",
+    titulo: scope === "consolidated" ? "¿Vaciar el informe compartido?" : "¿Vaciar el informe?",
     detalle: `Se quitan ${nLaminas === 1 ? "la" : "las"} ${laminas} y vuelven a su valor inicial estilos, paletas e íconos ${donde}. ${VACIAR_SE_DESHACE}`,
     accion: "Vaciar",
   };

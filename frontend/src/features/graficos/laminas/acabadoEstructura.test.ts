@@ -22,7 +22,7 @@ const PROPIOS = [
   "EditorAmplio.tsx",
   "LaminasWorkbench.tsx",
   "EstructuraInforme.tsx",
-  "TiraMiniaturas.tsx",
+  "SelectorVistaEstructura.tsx",
   ...listar("guias", /\.tsx$/),
   ...listar("selectores", /\.tsx$/),
 ];
@@ -116,8 +116,8 @@ describe("W2-A: jerarquía de la barra del visor", () => {
     }
   });
 
-  it("‹ › y miniaturas son íconos quietos; «Ajustar» es PulsoSelect, no un select nativo", () => {
-    for (const nombre of ["Lámina anterior", "Lámina siguiente", "Miniaturas"]) {
+  it("‹ › son íconos quietos; «Ajustar» es PulsoSelect, no un select nativo", () => {
+    for (const nombre of ["Lámina anterior", "Lámina siguiente"]) {
       const i = barra.indexOf(`aria-label="${nombre}"`);
       const boton = barra.slice(barra.lastIndexOf("<PulsoButton", i), i);
       expect(boton).toContain('variant="icon"');
@@ -369,12 +369,12 @@ describe("R10-1: sin botones F1/F2 en vistaGeneral/", () => {
     // W3: el ícono es quieto por defecto; con caja sólo si pide tone="framed".
     expect(src).not.toMatch(/variant="icon"[^>]*tone="framed"/);
   });
-  it("el vacío de la Vista general tiene un solo primario: «Abrir Láminas» es secundario y navega (K4)", () => {
+  it("el vacío de la Vista general tiene un solo primario: «Ver en lista» es secundario y navega (K4)", () => {
     const src = sinComentarios(leer("../vistaGeneral/VistaGeneral.tsx"));
     const vacio = src.slice(src.indexOf("if (!slides.length)"), src.indexOf("let indiceCapitulo"));
     expect(vacio).toContain("<BotonArmarDesdeVacio />");
     expect(vacio).not.toMatch(/variant="primary"/);
-    expect(vacio).toMatch(/<PulsoButton variant="secondary" nav [^\n]*>Abrir Láminas<\/PulsoButton>/);
+    expect(vacio).toMatch(/<PulsoButton variant="secondary" nav [^\n]*>Ver en lista<\/PulsoButton>/);
   });
   it("el «Eliminar» final del diálogo es el rojo relleno y «Cancelar» es secundario", () => {
     const src = sinComentarios(leer("../vistaGeneral/ConfirmarEliminar.tsx"));

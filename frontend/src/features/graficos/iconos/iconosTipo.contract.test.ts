@@ -60,11 +60,11 @@ describe("cobertura frente al registro", () => {
     expect(Object.values(ALIAS_GRAFICO).every((b) => b in ICONOS_GRAFICO)).toBe(true);
   });
 
-  it("64 íconos dibujados: 22 del recetario + 12 de estructura (con las reglas de la identidad, el resumen de diferencias, los hallazgos clave y el cierre con hallazgos) + 30 gráficos (con el ranking de una pregunta de ordenamiento y el mapa de calor por cruce; el ADR 0137 fase 2 borró la tabla de letras y los cuatro de dimensiones; la pregunta filtro es pieza interna de la dependencia y no se elige)", () => {
+  it("68 íconos dibujados: 22 del recetario + 12 de estructura (con las reglas de la identidad, el resumen de diferencias, los hallazgos clave y el cierre con hallazgos) + 34 gráficos (con las cuatro formas de Síntesis, el ranking de una pregunta de ordenamiento y el mapa de calor por cruce; el ADR 0137 fase 2 borró la tabla de letras y los cuatro de dimensiones; la pregunta filtro es pieza interna de la dependencia y no se elige)", () => {
     const delEstandar = Object.keys(ICONOS_LAMINA).filter((t) => t in RANURAS_ESTANDAR);
     expect(delEstandar).toHaveLength(22);
     expect(Object.keys(ICONOS_LAMINA).length - delEstandar.length).toBe(12);
-    expect(Object.keys(ICONOS_GRAFICO)).toHaveLength(30);   // ADR 0137 fase 2: −p_significancia_publicos y −4 p_dim_*; + p_ranking
+    expect(Object.keys(ICONOS_GRAFICO)).toHaveLength(34);   // ADR 0137 fase 2: −p_significancia_publicos y −4 p_dim_*; + p_ranking; + 4 p_sintesis_*
     expect(Object.keys(ALIAS_LAMINA)).toHaveLength(3);
   });
 });

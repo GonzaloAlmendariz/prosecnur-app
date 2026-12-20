@@ -19,8 +19,8 @@ const MAXIMO = 60;
 
 export type TextoDeEscena = Pick<Escena, "clase" | "titular" | "apoyo" | "puntos" | "elementos" | "encuadre">;
 
-/** Solo una escena de texto o de metodología muestra sus puntos, y como mucho tres (`vista/maquetas/Texto.tsx`). */
-export const PUNTOS_A_LA_VISTA = 3;
+/** Solo una escena de texto o de metodología muestra sus puntos, y como mucho seis (`vista/maquetas/Texto.tsx`). */
+export const PUNTOS_A_LA_VISTA = 6;
 export const puntosALaVista = (e: Pick<Escena, "clase" | "puntos">): string[] =>
   e.clase === "texto" || e.clase === "metodologia" ? e.puntos.filter((x) => x.trim()).slice(0, PUNTOS_A_LA_VISTA) : [];
 

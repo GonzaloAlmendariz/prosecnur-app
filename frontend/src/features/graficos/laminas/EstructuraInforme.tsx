@@ -9,7 +9,7 @@ import { DndContext } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { ladoInsercion, sinDesplazar } from "./indicadorInsercion";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronRight, Presentation, Search, SearchX } from "../../../vendor/lucide-react";
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Presentation, Search, SearchX } from "../../../vendor/lucide-react";
 import { FantasmaArrastre } from "../arrastre/FantasmaArrastre";
 import { TRANSICION_ORDENABLE } from "../arrastre/movimientoArrastre";
 import { useFantasma } from "../arrastre/useFantasma";
@@ -43,6 +43,8 @@ type Props = {
   onCerrar?: () => void;
   /** Barra de acciones de la lámina activa (se monta bajo la búsqueda). */
   acciones?: ReactNode;
+  /** "Lista | Mosaico" (GI3, 19-12): bajo la cabecera, a todo el ancho; la cabecera queda sólo con su título (R9-5). */
+  vista?: ReactNode;
   estructura: Estructura;
   posicionActiva: number | null;
   onSeleccionar: (posicion: number) => void;
@@ -50,7 +52,7 @@ type Props = {
   validacion: Record<string, MarcaValidacion>;
 };
 
-export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActiva, onSeleccionar, validacion }: Props) {
+export function EstructuraInforme({ onCerrar, acciones, vista, estructura, posicionActiva, onSeleccionar, validacion }: Props) {
   const consulta = useLaminasUi((s) => s.consulta);
   const setConsulta = useLaminasUi((s) => s.setConsulta);
   const cerrados = useLaminasUi((s) => s.cerrados);
@@ -60,11 +62,16 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
   const busquedaRef = useRef<HTMLInputElement>(null);
   const cuerpoRef = useRef<HTMLElement>(null);
 
-  // La lámina activa siempre a la vista en el árbol (al abrir por enlace o al avanzar con las flechas del visor).
+  // La lámina activa siempre a la vista en el árbol (al abrir por enlace o al avanzar con las flechas del visor). La
+  // primera vez va al centro, con aire arriba y abajo (al volver del mosaico quedaba pegada al borde y cortada); al
+  // avanzar, lo justo para que se vea, sin saltos.
+  const primeraVez = useRef(true);
   useEffect(() => {
     if (!posicionActiva) return;
     const fila = cuerpoRef.current?.querySelector<HTMLElement>(`[data-foco-lamina="${posicionActiva}"]`);
-    fila?.scrollIntoView({ block: "nearest" });
+    if (!fila) return;
+    fila.scrollIntoView({ block: primeraVez.current ? "center" : "nearest" });
+    primeraVez.current = false;
   }, [posicionActiva]);
 
   const nodos = useMemo(() => filtrarEstructura(estructura, consulta), [estructura, consulta]);
@@ -124,6 +131,7 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
         onCerrar={onCerrar}
         etiquetaCerrar="Cerrar la estructura"
       />
+      {vista && estructura.laminas.length > 0 ? <div className="pulso-f6-estructura-vista">{vista}</div> : null}
       <div className="pulso-f6-estructura-busca">
         <label className="pulso-f6-busca">
           <Search size={14} aria-hidden="true" />
@@ -142,8 +150,15 @@ export function EstructuraInforme({ onCerrar, acciones, estructura, posicionActi
         </label>
         {/* Sin láminas no hay nada que plegar: el botón no se muestra (antes quedaba gris junto al vacío). */}
         {estructura.laminas.length > 0 && (
-          <PulsoButton variant="ghost" size="sm" onClick={() => fijarCerrados(todoCerrado ? [] : plegables)} disabled={!plegables.length}>
-            {todoCerrado ? "Abrir todo" : "Cerrar todo"}
+          // Un ícono quieto del kit junto a la búsqueda: el texto suelto en verde se leía como enlace (19-12).
+          <PulsoButton
+            variant="icon"
+            aria-label={todoCerrado ? "Abrir todo" : "Cerrar todo"}
+            title={todoCerrado ? "Abrir todos los capítulos" : "Cerrar todos los capítulos"}
+            onClick={() => fijarCerrados(todoCerrado ? [] : plegables)}
+            disabled={!plegables.length}
+          >
+            {todoCerrado ? <ChevronsUpDown size={16} aria-hidden="true" /> : <ChevronsDownUp size={16} aria-hidden="true" />}
           </PulsoButton>
         )}
       </div>

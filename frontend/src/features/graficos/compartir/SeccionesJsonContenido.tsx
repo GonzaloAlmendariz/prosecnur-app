@@ -80,8 +80,8 @@ export function SeccionesJsonContenido({ control }: { control: ControlCompartir 
       <div className="pulso-f6-compartir-secciones-cabecera">
         <h3 id={componentesId}>Componentes del plan</h3>
         <span className="pulso-f6-compartir-botones">
-          <PulsoButton variant="ghost" size="sm" onClick={() => control.elegirTodas(true)} disabled={nSecciones === GRAFICOS_JSON_SECTIONS.length}>Todo</PulsoButton>
-          <PulsoButton variant="ghost" size="sm" onClick={() => control.elegirTodas(false)} disabled={nSecciones === 0}>Nada</PulsoButton>
+          <PulsoButton variant="secondary" size="sm" onClick={() => control.elegirTodas(true)} disabled={nSecciones === GRAFICOS_JSON_SECTIONS.length}>Todo</PulsoButton>
+          <PulsoButton variant="secondary" size="sm" onClick={() => control.elegirTodas(false)} disabled={nSecciones === 0}>Nada</PulsoButton>
         </span>
       </div>
 

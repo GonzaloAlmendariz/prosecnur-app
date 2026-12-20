@@ -31,7 +31,8 @@ describe("una sola fuente de duración y curva", () => {
 
   it("todo useSortable del módulo recibe la transición compartida", () => {
     const usos = fuentes(GRAFICOS).filter((f) => /useSortable\(\{/.test(fs.readFileSync(f, "utf8")));
-    expect(usos.length).toBeGreaterThanOrEqual(4);
+    // Estructura, mazo y separadores (la tira de miniaturas salió en GI3, 19-12).
+    expect(usos.length).toBeGreaterThanOrEqual(3);
     for (const f of usos) {
       const llamadas = fs.readFileSync(f, "utf8").match(/useSortable\(\{[^}]*\}\)/g) ?? [];
       for (const l of llamadas) expect(l, path.relative(GRAFICOS, f)).toContain("transition: TRANSICION_ORDENABLE");
@@ -42,7 +43,6 @@ describe("una sola fuente de duración y curva", () => {
 describe("cada lista de dnd-kit monta su fantasma y deja un hueco atenuado", () => {
   const listas: Array<[string, string, string]> = [
     ["laminas/EstructuraInforme.tsx", "laminas/ordenLaminas.css", ".pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-lamina"],
-    ["laminas/TiraMiniaturas.tsx", "laminas/ordenLaminas.css", ".pulso-f6-tira-item.is-arrastrando > .pulso-f6-miniatura"],
     ["laminas/mazoResumen/ListaTarjetasMazo.tsx", "laminas/mazoResumen/mazoResumen.css", ".pulso-f6-mazo-tarjetas > li.is-arrastrando .pulso-f6-mazo-tarjeta.pulso-panel"],
   ];
   for (const [tsx, css, selector] of listas) {

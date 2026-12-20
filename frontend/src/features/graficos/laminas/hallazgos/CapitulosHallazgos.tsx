@@ -11,6 +11,7 @@ import {
   avisoCapitulo,
   capituloNuevo,
   escribirCapitulos,
+  hallazgoCompleto,
   hallazgoNuevo,
   leerCapitulos,
   mismosCapitulos,
@@ -57,7 +58,8 @@ export function CapitulosHallazgos({ valor, modo, automatica, calificar, scope, 
   const cambiarHallazgo = (i: number, j: number, parche: Partial<HallazgoEditable>) =>
     cambiarCapitulo(i, { hallazgos: capitulos[i].hallazgos.map((h, k) => (k === j ? { ...h, ...parche } : h)) });
   const nombreCapitulo = (c: CapituloEditable, i: number) => (c.titulo.trim() ? `capítulo "${c.titulo.trim()}"` : `capítulo ${i + 1}`);
-  const completos = escribirCapitulos(capitulos).length;
+  // Salen los capítulos con algún hallazgo completo (con enunciado); los guardados sin enunciado no cuentan.
+  const completos = capitulos.filter((c) => c.hallazgos.some(hallazgoCompleto)).length;
   const titulares = modo === "titulares";
 
   return (
@@ -70,8 +72,9 @@ export function CapitulosHallazgos({ valor, modo, automatica, calificar, scope, 
             : capitulos.length === 0 ? "Ninguno" : `${formatoConteo(completos)} de ${formatoConteo(capitulos.length)} ${capitulos.length === 1 ? "sale" : "salen"}`}
         </span>
       </div>
-      <span id={idAyuda} className="pulso-f6-ayuda-texto">
-        {automatica ? "Los marcados quedan; se edita a partir de ellos." : "Pregunta, respuesta, texto y comparación de cada hallazgo."}
+      {/* Con la propuesta a la vista, su cabecera ya dice qué queda: la ayuda sólo va al escribirlos. */}
+      <span id={idAyuda} className={automatica ? "pulso-sr-only" : "pulso-f6-ayuda-texto"}>
+        {automatica ? "Los marcados quedan; se edita a partir de ellos." : "Pregunta, respuesta, enunciado y comparación de cada hallazgo."}
       </span>
       {propuesta}
       {!automatica && completos === 0 && (

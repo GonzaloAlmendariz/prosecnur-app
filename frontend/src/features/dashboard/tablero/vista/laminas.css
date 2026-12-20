@@ -899,6 +899,17 @@
   align-items: center;
 }
 
+/* Sola en su lugar, la cifra destacada tiene la escala de una cifra de lámina y no la de una tarjeta del tablero: con la letra
+   de tarjeta, "42.0 %" quedaba chica en medio de una lámina vacía. El ajuste de la escena la baja si no entra. */
+.tb-lam .tb-lam-slot.is-grafico .tb-bloque[data-tipo="hallazgo"] .tb-hallazgo:not(.is-en-linea) > .tb-hallazgo-cifra {
+  font-size: calc(var(--pulso-type-display-size) * 2.4);
+  letter-spacing: -0.035em;
+}
+
+.tb-lam .tb-lam-slot.is-grafico .tb-bloque[data-tipo="hallazgo"] .tb-hallazgo:not(.is-en-linea) > .tb-hallazgo-opcion {
+  font-size: var(--pulso-type-subtitle-size);
+}
+
 .tb-lam .tb-lam-slot.is-cita .tb-hallazgo-cifra {
   color: var(--lam-acento);
 }
@@ -1027,6 +1038,16 @@
   line-height: 1.35;
   font-weight: var(--pulso-weight-medium);
   color: var(--lam-tinta);
+}
+
+/* De cuatro a seis puntos: un escalón menos de letra y de aire, para que quepan en la escena. */
+.tb-lam-puntos:is([data-n="4"], [data-n="5"], [data-n="6"]) {
+  gap: calc(14 * var(--lam-u));
+}
+
+.tb-lam-puntos:is([data-n="4"], [data-n="5"], [data-n="6"]) li {
+  padding-top: calc(14 * var(--lam-u));
+  font-size: calc(24 * var(--lam-u));
 }
 
 .tb-lam-puntos li::before {

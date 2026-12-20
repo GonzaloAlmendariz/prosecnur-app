@@ -12,7 +12,8 @@ test_that("la dona del Word pone la cifra mayor al centro y las demás en sus po
   e2 <- attr(suppressWarnings(graficar_pie(d2, "cat", "pct", "n", tipo_pie = "donut")), "pulso_espec")
   g2 <- .word_g_pie(e2)
   expect_true(all(c("31%", "69%") %in% .wo_textos(g2)))                  # dos porciones: torta con las dos cifras dentro
-  expect_equal(attr(g2, "alto"), 2.6 - 0.22)
+  expect_equal(attr(g2, "alto"), 2.5 - 0.22)   # leyenda abajo en una fila (Gonzalo, 2026-12-19)
+  expect_identical(g2$theme$legend.position, "bottom")
 })
 
 test_that("el mapa de calor del Word colorea por el valor crudo dentro del rango, la cifra oscura en blanco y crece con sus filas", {
@@ -52,17 +53,18 @@ test_that("radar y puntos por competencia leen radar/1 en su escala de 0 a 1 y l
   expect_true(all(gc$layers[[2]]$data$v > 1))                               # en por ciento, no 0.99
 })
 
-test_that("el mapa del Word dibuja la espec mapa/1 con su leyenda a la derecha y mide lo que mide el mapa", {
+test_that("el mapa del Word dibuja la espec mapa/1 con su leyenda abajo y mide lo que mide el mapa", {
   sq <- function(x0, y0, g, fill) data.frame(x = x0 + c(0, .1, .1, 0), y = y0 + c(0, 0, .1, .1), group = g, fill = fill)
   e <- list(version = "mapa/1", tipo = "mapa", forma = "resultado",
             capas = list(list(datos = rbind(sq(-77, -12, "a", "#081F5C"), sq(-76.9, -12, "b", "#E1E5EE")), borde = "#FFFFFF", grosor = 0.3)),
             caja = c(xmin = -77, xmax = -76.8, ymin = -12, ymax = -11.6),   # más alto que ancho, como Lima
-            leyenda = list(titulo = "Satisfechos", rotulos = c("75 % a más", "Sin encuestas"), colores = c("#081F5C", "#E1E5EE")))
+            leyenda = list(titulo = "Satisfechos", rotulos = c("75 % a más", "Sin encuestados"), colores = c("#081F5C", "#E1E5EE")))
   g <- .word_g_mapa(e)
   b <- suppressWarnings(ggplot2::ggplot_build(g))
   expect_setequal(unique(b$data[[1]]$fill), c("#081F5C", "#E1E5EE"))
-  expect_identical(levels(b$plot$layers[[2]]$data$k), c("75 % a más", "Sin encuestas"))
+  expect_identical(levels(b$plot$layers[[2]]$data$k), c("75 % a más", "Sin encuestados"))
   expect_lt(attr(g, "ancho"), .std_word("pagina", "ancho_util"))       # un mapa alto y angosto no ocupa toda la página
+  expect_identical(g$theme$legend.position, "bottom")                   # Gonzalo, 20-12: en el Word la leyenda va abajo
   e$grupos <- list(list(titulo = "Intervención", color = "#2F4B7C"))
   expect_identical(levels(suppressWarnings(ggplot2::ggplot_build(.word_g_mapa(e)))$plot$layers[[2]]$data$k)[1], "Intervención")
 })

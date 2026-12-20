@@ -590,8 +590,14 @@
 @container tbcuerpo (max-width: 420px) {
   .tb-agrupadas { grid-template-columns: minmax(0, 1fr); }
 }
+/* Un bloque que compara bases de una escala lleva el Top Two Box de cada base a la derecha, como la escala. */
+.tb-cruce.con-ttb { grid-template-columns: fit-content(36%) minmax(0, 1fr) max-content; }
+@container tbcuerpo (max-width: 380px) {
+  .tb-cruce.con-ttb { grid-template-columns: fit-content(36%) minmax(0, 1fr); }
+  .tb-cruce.con-ttb .tb-escala-total.is-ttb { display: none; }
+}
 @container tbcuerpo (max-width: 340px) {
-  .tb-cruce { grid-template-columns: minmax(0, 1fr); }
+  .tb-cruce, .tb-cruce.con-ttb { grid-template-columns: minmax(0, 1fr); }
   .tb-cruce-fila { row-gap: 4px; }
 }
 .tb-agrupada-barras { display: flex; flex-direction: column; gap: 3px; min-width: 0; }

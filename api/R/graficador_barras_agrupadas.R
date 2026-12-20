@@ -282,6 +282,9 @@
 #' @param color_fondo Color de fondo del grafico. Por defecto es transparente (`NA`).
 #'
 #' @param grosor_barras Grosor de las barras (ancho en `geom_col()`).
+#' @param borde_barras Color del contorno de cada barra (`NULL`, sin contorno). Sólo se dibuja con dos series o más:
+#'   en el Word, un contorno fino separa barras vecinas de tono parecido.
+#' @param grosor_borde_barras Grosor del contorno en mm de ggplot2 (0.2 = un trazo fino).
 #' @param extra_derecha_rel Espacio adicional relativo al maximo para acomodar textos fuera
 #'   de las barras (modo estandar).
 #' @param espacio_izquierda_rel Expansion inferior/izquierda de la escala (modo estandar).
@@ -518,6 +521,8 @@ graficar_barras_agrupadas <- function(
     centro_cowplot            = NA_real_,
 
     debug_ph_bordes           = FALSE,
+    borde_barras              = NULL,
+    grosor_borde_barras       = 0.2,
     debug_ph_col              = .GUIA_COL,
     debug_ph_lwd              = .GUIA_LWD,
 
@@ -1295,6 +1300,8 @@ graficar_barras_agrupadas <- function(
     ggplot2::geom_col(
       position = .pos_dodge(width_dodge, cruce_agr$dodge_invertido),
       width    = grosor_barras_eff,
+      colour   = if (is.null(borde_barras) || length(unique(stats::na.omit(df_long$.fill_key))) < 2L) NA else as.character(borde_barras)[1],
+      linewidth = as.numeric(grosor_borde_barras %||% 0.2)[1],
       na.rm    = TRUE,   # largo cero va como NA: sin forma en el PPT
       # Glifo de tamano ABSOLUTO: el key box hereda la altura del texto de la
       # leyenda (mas alto que ancho), asi que tanto el glifo default como

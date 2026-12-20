@@ -84,7 +84,8 @@
     ggplot2::scale_y_continuous(limits = c(if (marcas) -0.1 else 0.4, ps$tot + 0.6), expand = c(0, 0)) + .word_tema()
   # Marcas 0-25-50-75-100 % bajo las barras, como la variante «fiel» de g_barras (RG:91): opcionales con la escala de 0 a
   # 100 % (Gonzalo, 2026-10-09: «Opcional brindar ambas opciones»).
-  if (marcas) g <- g + ggplot2::annotate("text", x = seq(0, 100, 25), y = 0.15, label = paste0(seq(0, 100, 25), "%"), size = .word_pt(7.5, "rotulo"),
+  # El "100%" termina en el borde de la figura: centrado se cortaba a la mitad ("10").
+  if (marcas) g <- g + ggplot2::annotate("text", x = seq(0, 100, 25), y = 0.15, label = paste0(seq(0, 100, 25), "%"), hjust = c(0.5, 0.5, 0.5, 0.5, if (esc <= 100.5) 1 else 0.5), size = .word_pt(7.5, "rotulo"),
                                          colour = .std_color("texto_tenue"), family = "Arial")
   attr(g, "filas") <- ps$tot
   .word_fijar_alto_por_grosor(g, 0.64)   # N25: grosor común; el eje y incluye las marcas
