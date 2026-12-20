@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { Slide } from "../../../../api/graficos";
 import type { PropuestaResumen as Propuesta } from "../../../../api/graficosPropuesta";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
+import { EstadoChip } from "../../../../components/EstadoChip";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { formatoConteo } from "../../../../lib/formatoNumero";
@@ -235,7 +236,7 @@ function ElementoPropuesta({ e, queda, onAlternar }: { e: ElementoVista; queda: 
           <span className="pulso-f6-propuesta-cifra">{e.cifra || "Sin cifra"}</span>
           <span className="pulso-f6-propuesta-frase">
             {e.frase}
-            {e.sinTexto && <span className="pulso-f6-propuesta-marca">Sin enunciado</span>}
+            {e.sinTexto && <span className="pulso-f6-propuesta-marca"><EstadoChip label="Sin enunciado" tone="warn" detail="No sale hasta que escribas su enunciado." /></span>}
           </span>
         </div>
         {e.diferencia && <span className={`pulso-f6-propuesta-dif is-${e.estado}`}>{e.diferencia}</span>}

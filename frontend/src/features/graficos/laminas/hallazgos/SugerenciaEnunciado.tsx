@@ -7,7 +7,8 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 export function SugerenciaEnunciado({ id, sugerencia, onUsar }: { id: string; sugerencia: string; onUsar: () => void }) {
   return (
     <div className="pulso-f6-sugerencia" id={id}>
-      <span className="pulso-f6-dato-ayuda">Sugerencia: "{sugerencia}"</span>
+      <span className="pulso-f6-sugerencia-rotulo">Sugerencia</span>
+      <p className="pulso-f6-sugerencia-texto">{sugerencia}</p>
       <PulsoButton variant="secondary" size="sm" onClick={onUsar}>Usar y editar</PulsoButton>
     </div>
   );

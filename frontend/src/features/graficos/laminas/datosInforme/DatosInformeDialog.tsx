@@ -166,8 +166,8 @@ function FormularioInforme({ borrador, variables, preguntas, errores, mostrarFal
       <section className="pulso-sig-grupo" aria-labelledby={`${id}-anterior`}>
         <h3 id={`${id}-anterior`} className="pulso-sig-eyebrow">Medición anterior</h3>
         <PulsoFieldRow geometryGroup="graficos/datos-informe/anterior" className="pulso-datos-informe-columna">
-          <PulsoField label="Rótulo" id={`${id}-ant-rotulo`}>
-            <PulsoInput size="sm" value={borrador.anteriorRotulo} placeholder="2024" maxLength={40}
+          <PulsoField label="Nombre de la medición" id={`${id}-ant-rotulo`}>
+            <PulsoInput size="sm" value={borrador.anteriorRotulo} placeholder="p. ej. 2024" maxLength={40}
               onChange={(e) => onCambiar({ anteriorRotulo: e.target.value })} />
           </PulsoField>
         </PulsoFieldRow>
@@ -248,7 +248,7 @@ function FilaCifraInforme({ fila, numero, preguntas, otras, errores, onCambiar, 
     ...(fila.pregunta && !conocida ? [{ value: fila.pregunta, label: fila.pregunta }] : []),
     ...preguntas
       .filter((p) => p.variable === fila.pregunta || !otras.includes(p.variable))
-      .map((p) => ({ value: p.variable, label: p.rotulo === p.variable ? p.variable : `${p.rotulo} (${p.variable})` })),
+      .map((p) => ({ value: p.variable, label: p.rotulo || p.variable })),
   ];
   const nombre = conocida?.rotulo ?? (fila.pregunta || `${numero}`);
   return (
@@ -285,12 +285,12 @@ function FilaEdicionInforme({ fila, numero, variables, errores, onCambiar, onQui
   // Una variable guardada que ya no está en las bases se ve y se puede cambiar.
   const opcionesVariable = [
     ...(fila.variable && !variable ? [{ value: fila.variable, label: fila.variable }] : []),
-    ...variables.map((v) => ({ value: v.variable, label: v.rotulo === v.variable ? v.variable : `${v.rotulo} (${v.variable})` })),
+    ...variables.map((v) => ({ value: v.variable, label: v.rotulo || v.variable })),
   ];
   const categorias = variable?.categorias ?? [];
   const opcionesCategoria = [
     ...(fila.codigo && !categorias.some((c) => c.codigo === fila.codigo) ? [{ value: fila.codigo, label: fila.codigo }] : []),
-    ...categorias.map((c) => ({ value: c.codigo, label: c.rotulo === c.codigo ? c.codigo : `${c.rotulo} (${c.codigo})` })),
+    ...categorias.map((c) => ({ value: c.codigo, label: c.rotulo || c.codigo })),
   ];
   const extras = fila.extras.map((k) => categorias.find((c) => c.codigo === k)?.rotulo ?? k);
   const nombre = fila.rotulo.trim() || `${numero}`;
