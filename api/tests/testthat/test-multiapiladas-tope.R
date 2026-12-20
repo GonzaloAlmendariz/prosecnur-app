@@ -35,7 +35,7 @@ test_that("una sola premisa admite hasta nueve públicos; con dos premisas el to
   expect_match(avisos, "10 barras y el máximo es 9", fixed = TRUE)
 })
 
-test_that("con siete a nueve públicos en una premisa la letra baja lo justo y, desde ocho, la barra al piso de panel", {
+test_that("con siete a nueve públicos en una premisa la letra baja lo justo y, desde ocho, la barra y la leyenda ceden lo justo", {
   prem <- function(n) list(list(texto = "Tema", filas = lapply(seq_len(n), function(i) list(i = i, actor = paste("Público", i)))))
   withr::local_options(prosecnur.letra_desplazo = NULL, prosecnur.grosor_piso_cm = NULL)
   expect_identical(.lam_escala_muchos_publicos(prem(6)), list())
@@ -43,9 +43,13 @@ test_that("con siete a nueve públicos en una premisa la letra baja lo justo y, 
   for (n in 7:9) {
     previo <- .lam_escala_muchos_publicos(prem(n))
     cifra <- .std_pt("cifra"); fuera <- .std_pt("cifra_fuera"); piso <- getOption("prosecnur.grosor_piso_cm")
+    piso_ley <- .lam_piso_leyenda()
     options(previo)
     expect_lt(cifra, 14); expect_gte(cifra, .std_valor("ppt", "tipografia", "cifra_minimo")); expect_lte(fuera, 12)
-    if (n >= 8L) expect_equal(piso, .std_valor("ppt", "grosor", "piso_panel_cm")) else expect_null(piso)
+    if (n >= 8L) {
+      expect_equal(piso, if (n == 8L) 0.95 else 0.85)   # más gruesa que la de panel (0.66): Gonzalo, 2026-12-20
+      expect_gt(piso_ley, .lam_piso_leyenda())           # la leyenda puede bajar para darles alto
+    } else expect_null(piso)
     if (n == 9L) expect_equal(cifra, .std_valor("ppt", "tipografia", "cifra_minimo") + 1)
   }
   expect_null(getOption("prosecnur.letra_desplazo"))
