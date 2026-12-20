@@ -35,6 +35,14 @@ vi.mock("../../../../api/dashboardTablero", async (original) => ({
   })),
 }));
 
+vi.mock("../../../../api/analitica", async (original) => ({
+  ...(await original<typeof import("../../../../api/analitica")>()),
+  apiAnaliticaConfigGet: vi.fn(async () => ({
+    ok: true,
+    config: { uniones_opciones: { laboral: { uniones: [{ etiqueta: "No sabe o no responde", codigos: ["98", "99"] }], otras: { activo: true, umbral: 5, unidad: "porcentaje" } } } },
+  })),
+}));
+
 const escala = ["Totalmente en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Totalmente de acuerdo"].map((etiqueta, i) => ({ codigo: String(i + 1), etiqueta }));
 const v = (variable: string, extra: Partial<VariableDeFuente>): VariableDeFuente => ({
   variable, etiqueta: variable, tipo: "unica", opciones: [], sirve_como_corte: false, categorias: [], seccion: null,
@@ -45,7 +53,7 @@ const fuente: FuenteDelTablero = {
   base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 1283, con_peso: 1283 }, ponderado: false, avisos: [],
   variables: [
     v("E2_sex", { etiqueta: "¿Cuál es su sexo?", sirve_como_corte: true, opciones: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "2", etiqueta: "Mujer" }, { codigo: "3", etiqueta: "Otros" }], categorias: [{ codigo: "1", etiqueta: "Hombre", n: 640, menos_del_minimo: false }, { codigo: "2", etiqueta: "Mujer", n: 641, menos_del_minimo: false }, { codigo: "3", etiqueta: "Otros", n: 2, menos_del_minimo: true }] }),
-    v("M4", { etiqueta: "Situación laboral", opciones: [{ codigo: "1", etiqueta: "Formal" }, { codigo: "2", etiqueta: "Informal" }, { codigo: "98", etiqueta: "No sabe" }, { codigo: "99", etiqueta: "No responde" }] }),
+    v("M4", { etiqueta: "Situación laboral", lista: "laboral", opciones: [{ codigo: "1", etiqueta: "Formal" }, { codigo: "2", etiqueta: "Informal" }, { codigo: "98", etiqueta: "No sabe" }, { codigo: "99", etiqueta: "No responde" }] }),
     v("A7", { etiqueta: "Huyen por violencia", tipo: "unica", ordinal: false, escala_detectada: true, lista: "acuerdo", opciones: escala }),
     v("A8", { etiqueta: "Vienen por economía", tipo: "unica", ordinal: false, escala_detectada: true, lista: "acuerdo", opciones: escala }),
   ],
@@ -133,14 +141,30 @@ describe("sección Datos", () => {
     expect(host.textContent).toContain("1 categoría con menos de 5 casos: el lector no la puede elegir.");
   });
 
-  it("Otros se propone para las opciones con menos de 30 casos y los extremos salen de las escalas de Analítica", async () => {
+  it("las uniones y Otras respuestas se leen de Analítica y los extremos salen de sus escalas (I3)", async () => {
     await act(async () => root.render(<Seccion pestana="agrupaciones" />));
-    expect(host.textContent).toContain('Une "No sabe" y "No responde" en "Otras respuestas"');
-    expect(host.textContent).not.toContain("se podría deducir");
+    const union = host.querySelector(".tablero-datos-union-analitica");
+    expect(union?.textContent).toContain("Situación laboral");
+    expect(union?.textContent).toContain('No sabe o no responde: "No sabe" y "No responde"');
+    expect(union?.textContent).toContain("Otras respuestas: las opciones con menos de 5 %");
+    expect(union?.querySelector("a")?.getAttribute("href")).toBe("/procesamiento?seccion=analitica&pestana=orden&foco=laboral");
+    // Ya no se crean uniones ni "Otros" en el tablero.
+    expect(host.textContent).not.toContain("Crear la unión");
+    expect(host.textContent).not.toContain("Opciones con pocos casos");
     // La lista "acuerdo" es ordinal en Analítica: sus extremos se ofrecen sin confirmar nada en el Dashboard.
     expect(host.textContent).toContain("De acuerdo o totalmente de acuerdo");
-    act(() => interruptor("Situación laboral")?.click());
-    expect(useTableroStore.getState().documento?.agrupaciones.b?.M4).toEqual([{ id: "_otros", etiqueta: "Otras respuestas", codigos: ["98", "99"] }]);
+  });
+
+  it("una agrupación que el tablero guardó antes se ve y se puede quitar", async () => {
+    const d = documento();
+    useTableroStore.setState({ documento: { ...d, agrupaciones: { b: { M4: [{ id: "_otros", etiqueta: "Otras respuestas", codigos: ["98", "99"] }] } } } });
+    await act(async () => root.render(<Seccion pestana="agrupaciones" />));
+    expect(host.textContent).toContain("Agrupaciones guardadas en el tablero");
+    const quitar = host.querySelector<HTMLButtonElement>('[aria-label="Quitar Otras respuestas de Situación laboral"]');
+    expect(quitar).not.toBeNull();
+    act(() => quitar?.click());
+    expect(useTableroStore.getState().documento?.agrupaciones.b?.M4 ?? []).toEqual([]);
+    expect(host.textContent).not.toContain("Agrupaciones guardadas en el tablero");
   });
 
   it("Preguntas muestra las escalas de Analítica, una fila por lista y sin interruptor propio", async () => {
