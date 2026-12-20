@@ -1,7 +1,7 @@
 source("setup-load-all.R")
 
 # Decisión del usuario (2026-10-22): el radar se dibuja con 5 a 8 criterios. Con menos cae a líneas y puntos (dumbbell; opcional:
-# barras comparativas) y lo AVISA; con más de 8 sigue siendo radar pero avisa. El plan guardado (modo/vars) no se toca: el cambio es de dibujo.
+# barras comparativas) y lo AVISA; con más de 8, barras comparativas con aviso (G11, 2026-12-19; antes seguía siendo radar). El plan guardado (modo/vars) no se toca: el cambio es de dibujo.
 
 .rc_fuente <- function(prefijo, n_temas, valores) {
   data <- data.frame(id = seq_along(valores[[1]]), stringsAsFactors = FALSE)
@@ -81,11 +81,13 @@ test_that("con 5 y con 8 criterios sigue siendo radar y no avisa", {
   }
 })
 
-test_that("con 9 criterios sigue siendo radar y avisa que puede no leerse bien", {
+# CAMBIO DELIBERADO (decisión G11, 2026-12-19: «con más de 8 ejes, barras»): con 9 criterios ya no sigue siendo radar.
+test_that("con 9 criterios se dibuja como barras comparativas y avisa por qué", {
   r <- .rc_render(9L)
-  expect_false(.rc_es_barras(r$g))
+  expect_true(.rc_es_barras(r$g))
   expect_length(r$avisos, 1L)
   expect_match(r$avisos, "más de 8", fixed = TRUE)
+  expect_match(r$avisos, "barras comparativas", fixed = TRUE)
 })
 
 test_that("los puntos llevan las mismas cifras que el radar, en el orden declarado y con los públicos como series", {

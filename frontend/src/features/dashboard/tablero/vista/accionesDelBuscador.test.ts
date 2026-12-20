@@ -79,10 +79,16 @@ describe("lo que queda fuera se ve con su causa", () => {
     expect(a.causa).toBe("Para comparar quita un filtro: una cifra admite dos preguntas entre filtros y comparación");
   });
 
-  it("un bloque de otra base que la activa no se compara", () => {
+  it("un bloque de una hija de repeats que no es la activa no se compara", () => {
     const otraBase: Tablero = { ...TABLERO_VIVO, paginas: TABLERO_VIVO.paginas.map((p) => ({ ...p, base_datos: "hija" })) };
-    const [a] = buscarAcciones(accionesDelBuscador(ctxDe(otraBase, "madre"), laboral, SIN_VIVO), "comparar nivel");
+    const [a] = buscarAcciones(accionesDelBuscador({ ...ctxDe(otraBase, "madre"), sinCruce: new Set(["hija"]) }, laboral, SIN_VIVO), "comparar nivel");
     expect(a.causa).toBe(CAUSA_BASE);
+  });
+
+  it("un bloque de otra base que no es hija de repeats se compara con su configuración", () => {
+    const otraBase: Tablero = { ...TABLERO_VIVO, paginas: TABLERO_VIVO.paginas.map((p) => ({ ...p, base_datos: "docentes" })) };
+    const [a] = buscarAcciones(accionesDelBuscador({ ...ctxDe(otraBase, "estudiantes"), sinCruce: new Set(["hija"]) }, laboral, SIN_VIVO), "comparar nivel");
+    expect(a.causa).toBeNull();
   });
 
   it("con cuatro gráficos no se trae un quinto", () => {

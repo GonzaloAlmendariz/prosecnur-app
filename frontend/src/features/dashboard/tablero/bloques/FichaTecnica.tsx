@@ -10,7 +10,8 @@
  * filtrar).
  *
  * Con varias bases (`ficha.bases`, el bloque con `aspecto.todas_las_bases` o la ficha del paquete), una columna
- * por base para lo que es de cada base y una sola vez lo del estudio.
+ * por base para lo que es de cada base y una sola vez lo del estudio; con más de tres, cada dato de base en una
+ * línea por base (`filasConBasesEnLineas`).
  */
 
 import { useRef, type CSSProperties } from "react";
@@ -20,7 +21,7 @@ import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import type { FichaDelEstudio } from "../modelo/tipos";
 import { BloqueMarco, rotuloDeVariable, segunCarga } from "./BloqueMarco";
 import { EstadoVacio } from "./estados";
-import { fichaPorBase, filasDetalladas, origenDeducido, textoDeLinea, type CeldaDeFicha, type PiezaDeFicha } from "./filasDeLaFicha";
+import { fichaPorBase, filasConBasesEnLineas, filasDetalladas, origenDeducido, textoDeLinea, type CeldaDeFicha, type PiezaDeFicha } from "./filasDeLaFicha";
 
 export { fechaLarga, filasDeLaFicha } from "./filasDeLaFicha";
 
@@ -137,7 +138,7 @@ export function CuerpoDeFicha({ ficha, marcarDeducidos, clase = "tb-ficha-tecnic
       }}
       className={clase}
     >
-      {filasDetalladas(ficha).map((fila) => (
+      {(filasConBasesEnLineas(ficha) ?? filasDetalladas(ficha)).map((fila) => (
         <div key={fila.pieza}>
           <dt>{fila.rotulo}</dt>
           <dd>

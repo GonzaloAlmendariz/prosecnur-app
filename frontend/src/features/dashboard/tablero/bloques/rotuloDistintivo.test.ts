@@ -11,6 +11,13 @@ describe("rótulos distintivos de las bases", () => {
   it("si uno quedaría vacío, van todos enteros", () => {
     expect(rotulosDistintivos(["Ola 1", "Ola 1 con refuerzo"])).toEqual(["Ola 1", "Ola 1 con refuerzo"]);
   });
+  it("si lo que queda es un trozo de frase en minúscula, van enteros", () => {
+    const rotulos = ["Estudiantes de pregrado", "Estudiantes de posgrado", "Estudiantes de posgrado CENTRUM"];
+    expect(rotulosDistintivos(rotulos)).toEqual(rotulos);
+  });
+  it("un nombre propio que queda solo se acorta", () => {
+    expect(rotulosDistintivos(["Sede Lima", "Sede Cusco"])).toEqual(["Lima", "Cusco"]);
+  });
   it("una sola base va entera", () => {
     expect(rotulosDistintivos(["Medición 2021"])).toEqual(["Medición 2021"]);
   });

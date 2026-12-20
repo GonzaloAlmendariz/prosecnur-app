@@ -5,8 +5,9 @@
 # Con la regla única de comparar (dashboard_tablero_escenas_comparar.R):
 #   comparar_sin_bloque        ningún bloque del encuadre se puede comparar.
 #   comparar_no_aplica         la pregunta de comparar está excluida en la base del bloque, no
-#                              está, no es de respuesta única o el bloque es de otra base que la
-#                              activa; o la regla da una causa del documento: misma, estricta o
+#                              está, no es de respuesta única o el bloque es de una base donde no se
+#                              cruza (`activa`: las bases con cruce, `.tablero_bases_con_cruce`); o
+#                              la regla da una causa del documento: misma, estricta o
 #                              mapa_sin_declarar. Vale para toda vía.
 #   comparar_fuera_del_tope    alguna de las consultas que la vía pide suma más de dos preguntas
 #                              entre sus filtros fijos, los de la escena y su segmento.
@@ -60,7 +61,7 @@
     excluida = sprintf("'%s' está entre las preguntas excluidas de la base del bloque '%s'", comparar, b$id),
     no_esta = sprintf("'%s' no es una pregunta de la base del bloque '%s'", comparar, b$id),
     no_es_unica = sprintf("'%s' no es una pregunta de respuesta única", comparar),
-    cruce_fuera_de_la_activa = sprintf("el bloque '%s' es de otra base y los cruces se calculan en la base activa", b$id),
+    cruce_fuera_de_la_activa = sprintf("el bloque '%s' es de una base de repeats que no es la activa, y ahí los cruces no se calculan", b$id),
     misma = sprintf("el bloque '%s' ya está partido por esa pregunta", b$id),
     estricta = sprintf("con la protección estricta el bloque '%s' no se pide grupo por grupo", b$id),
     mapa_sin_declarar = sprintf("el mapa '%s' necesita '%s' entre los filtros declarados del tablero", b$id, comparar))
@@ -82,7 +83,7 @@
   motivo <- if (comparar %in% excluidas) "excluida"
             else if (is.null(info)) "no_esta"
             else if (!isTRUE(info$sirve_como_corte)) "no_es_unica"
-            else if (varias && !identical(lado$base, activa)) "cruce_fuera_de_la_activa"
+            else if (varias && !lado$base %in% activa) "cruce_fuera_de_la_activa"
             else NULL
   avisos <- list()
   if (!is.null(motivo)) return(list(.tablero_comparar_aviso_no_aplica(comparar, b, e, motivo)))

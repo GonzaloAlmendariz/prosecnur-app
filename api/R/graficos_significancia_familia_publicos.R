@@ -113,11 +113,12 @@
 #' @keywords internal
 .tpub_regla_publicos <- function(regla, origen, data_sources) {
   if (!identical(origen, "propuesta") || !length(data_sources)) return(regla %||% .sig_regla_normalizar(list()))
+  diseno <- attr(regla, "diseno") %||% "sin_declarar"   # la clase de diseño del estudio (`.sig_regla_del_estudio`)
   regla <- .sig_regla_normalizar(regla %||% list())
   columnas <- sort(unique(unlist(lapply(data_sources, function(d) if (is.data.frame(d)) names(d) else character(0)),
                                  use.names = FALSE)))
   muestra <- as.data.frame(stats::setNames(rep(list(character(0)), length(columnas)), columnas), stringsAsFactors = FALSE)
-  pr <- .sig_regla_propuesta(muestra)
+  pr <- .sig_regla_propuesta(muestra, diseno)
   for (k in c("prueba", "correccion", "conglomerado", "estrato")) regla[k] <- list(pr[[k]])
   regla
 }

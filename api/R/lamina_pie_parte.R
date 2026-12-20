@@ -30,10 +30,14 @@
   if (length(piezas) < 2L) return(base)
   todos <- unique(actores_todos[nzchar(actores_todos)]); parte <- unique(actores_parte[nzchar(actores_parte)])
   if (!length(todos)) return(base)
+  exactos <- .lam_pie_norm(todos)
   asocia <- function(pieza, actores, ns) {
     n <- suppressWarnings(as.numeric(gsub(",", "", sub("^([0-9][0-9.,]*).*$", "\\1", pieza))))
     palabra <- .lam_pie_norm(sub("^[0-9][0-9.,]*\\s*", "", pieza))
     a <- .lam_pie_norm(actores)
+    # Si la palabra es el rótulo exacto de un público de la lámina, solo vale ese: "Docentes" no se asocia a "Docentes
+    # CENTRUM" (Acredita, "Ambientes sostenibles" partida: la parte sin docentes decía «836 Docentes»).
+    if (nzchar(palabra) && palabra %in% exactos) return(palabra %in% a)
     por_palabra <- nzchar(palabra) & vapply(a, function(x) nzchar(x) && (x == palabra || grepl(x, palabra, fixed = TRUE) || grepl(palabra, x, fixed = TRUE)), TRUE)
     any(por_palabra) || (is.finite(n) && any(ns %in% n))
   }
@@ -50,7 +54,12 @@
 #' @keywords internal
 .lam_base_de_parte_escala <- function(base, espec, partes, k) {
   if (length(partes) < 2L) return(base)
-  filas <- function(ps) unlist(lapply(ps, function(p) p$filas), recursive = FALSE)
+  # Sin actor, cada barra es una premisa y su rótulo es el público: una batería por variable que compara bases
+  # ("Docentes$p3_4", "Administrativos$p3_4") partida en dos láminas listaba las nueve bases en cada parte (Acredita).
+  filas <- function(ps) unlist(lapply(ps, function(p) lapply(p$filas, function(f) {
+    if (!nzchar(as.character(f$actor %||% "")[1])) f$actor <- as.character(p$texto %||% "")[1]
+    f
+  })), recursive = FALSE)
   ft <- filas(unlist(partes, recursive = FALSE)); fk <- filas(partes[[k]])
   rot <- function(f) vapply(f, function(x) as.character(x$actor %||% "")[1], "")
   nn <- function(f) suppressWarnings(as.numeric(vapply(f, function(x) as.numeric(x$valid %||% NA_real_)[1], 0)))

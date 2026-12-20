@@ -32,6 +32,18 @@ contrato de entrada, audiencia, artefacto y evidencia no.
 - OOXML crudo solo en `api/R/construir_plantilla_ppt.R`, dueño de
   layouts/masters. Los gráficos embebidos pasan por `graficar_ppt()` y el
   registro de graficadores.
+- Geometría de las láminas nativas (lecciones de la auditoría de desbordes,
+  `docs/qa/catalogo-desbordes-graficos-2026-12-19.md`): cada pieza se ubica
+  desde el borde medido de su vecina (fondo del título, tope de la leyenda),
+  nunca desde una constante de la plantilla; los textos se cuentan con
+  `.lam_lineas_tinta`/`.lam_partir_tinta`, no con `.lam_lineas`; si no cabe,
+  la escalera es ancho, cuerpo hasta su piso y luego partir la lámina; un
+  ajuste posterior respeta los mínimos de los anteriores, y lo que se anota
+  o se recompone al cierre del mazo usa los valores finales y su contexto.
+- Gate: `test-graficos-geometria-extrema.R` renderiza el catálogo con datos al
+  extremo y pasa `.lam_verificar_geometria()` por cada lámina. Un tipo de
+  lámina nuevo entra al catálogo del recetario; un pendiente se declara en la
+  lista del test con su código del catálogo de desbordes.
 
 ## Word
 
@@ -118,7 +130,8 @@ abrir sin red cuando su contrato sea local.
 3. Artefactos registrados con hash y manifest único.
 4. Test estructural del formato y contrato de artefactos en verde.
 5. Render visual real de una muestra representativa sin cortes ni vacíos
-   accidentales.
+   accidentales. En PPT, además, `.lam_verificar_geometria()` sobre el
+   mazo sin choques nuevos.
 6. Contenido de cliente sin detalle interno; contenido interno sin secretos.
 7. Job, progreso, cancelación y error verificados cuando aplica.
 8. Texto del entregable revisado: se extrae el texto plano y se pasa por

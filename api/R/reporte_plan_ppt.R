@@ -5469,8 +5469,11 @@ reporte_ppt_plan <- function(
     # Solo las opciones sustantivas y solo en preguntas de una opción: graficos_promedio_escala.R.
     if (.reporte_plan_is_select_multiple(var)) overrides$mostrar_promedio <- FALSE
     if (isTRUE(overrides$mostrar_promedio %||% preset_args$mostrar_promedio %||% FALSE)) {
-      promedio_auto <- .graficos_promedio_escala_detalle(df_cat$categoria, df_cat$n, if (is.null(ctx)) NA_character_ else .list_name_from_ctx(ctx),
-                                                         ctx$choices, df_cat$n_casos)
+      ln_prom <- if (is.null(ctx)) NA_character_ else .list_name_from_ctx(ctx)
+      escala_prom <- .promedio_escala_confirmada(ctx$instrumento, ln_prom)
+      if (identical(escala_prom, FALSE)) overrides$mostrar_promedio <- .promedio_sin_escala_aviso()   # D7
+      promedio_auto <- .graficos_promedio_escala_detalle(df_cat$categoria, df_cat$n, ln_prom, ctx$choices, df_cat$n_casos,
+                                                         escala = escala_prom)
     }
 
     if (!exists("graficar_barras_categoricas", mode = "function", inherits = TRUE)) {

@@ -1288,9 +1288,11 @@
 }
 
 # El estilo del cliente se pone según su ámbito (proyecto o base) encima de la config guardada (graficos_estilo_cliente.R).
+# Lleva además la clase de diseño del estudio, para la regla de diferencias; no se guarda (`.sig_diseno_en_config`).
 .graficos_config_get <- function(sid, s = NULL) {
   s <- s %||% session_get(sid, required = FALSE)
-  .graficos_estilo_cliente_en_config(sid, s, .graficos_config_get_guardada(sid, s), .graficos_scoped_base(sid))
+  cfg <- .graficos_config_get_guardada(sid, s)
+  .sig_diseno_en_config(s, .graficos_estilo_cliente_en_config(sid, s, cfg, .graficos_scoped_base(sid)))
 }
 
 .graficos_config_get_guardada <- function(sid, s = NULL) {
@@ -1370,6 +1372,7 @@
     cfg$presets <- .graficos_presets_solo_decisiones(cfg$presets)
   }
   cfg <- .graficos_config_word_solo_decisiones(cfg)   # ADR 0094: w_presets y documento_word, igual
+  if (is.list(cfg)) cfg$diseno_muestral <- NULL         # se deduce al leer (graficos_significancia_diseno_estudio.R)
   cfg <- .graficos_estilo_cliente_al_guardar(sid, cfg)  # y estilo_cliente, donde diga su ámbito
   active <- .graficos_scoped_base(sid)
   if (nzchar(active)) {

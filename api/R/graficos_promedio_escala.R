@@ -14,10 +14,11 @@
 #   - Una no respuesta sin configurar como código especial: el tablero rechaza la medida; la lámina la deja fuera del
 #     promedio y la sigue mostrando como barra.
 #   - Un código especial configurado en Analítica que el detector no marca: el tablero lo excluye; la lámina lo promedia.
-#   - Una tabla cuyas opciones ya son números (rótulos 0 a 10 con códigos 1 a 11): la lámina promedia los rótulos; el
-#     tablero, los códigos.
 #   - Un valor fuera de la lista: el tablero rechaza la medida; la lámina lo promedia si es numérico.
-#   - El tablero solo promedia preguntas de una opción con escala confirmada; la lámina no lo comprueba.
+#
+# Desde D7 (2026-12-19) las dos usan la misma función (`promedio_escala_comun.R`): se promedian los códigos, también
+# cuando los rótulos son números distintos (rótulos 0 a 10 con códigos 1 a 11), y la lámina solo publica el promedio de
+# una lista que Analítica tiene por escala, como el tablero.
 #
 # Cálculo: suma de código por n entre suma de n de las opciones que entran. `n` es el de la tabla de frecuencias, así
 # que con peso el resultado es el promedio ponderado de los casos con respuesta sustantiva.
@@ -41,10 +42,13 @@
 #' El promedio de una escala y su base
 #'
 #' @param n_casos Casos sin ponderar de cada opción (opcional).
+#' @param escala `FALSE` si la lista no es una escala confirmada (`.promedio_escala_confirmada`): sin promedio.
 #' @return `list(valor, base)`: `valor` es `NULL` sin promedio; `base` es `NULL` si coincide con la de la tabla o
 #'   si no hay `n_casos`.
 #' @keywords internal
-.graficos_promedio_escala_detalle <- function(categorias, n, list_name = NA_character_, choices = NULL, n_casos = NULL) {
+.graficos_promedio_escala_detalle <- function(categorias, n, list_name = NA_character_, choices = NULL, n_casos = NULL,
+                                              escala = NA) {
+  if (identical(escala, FALSE)) return(list(valor = NULL, base = NULL))
   categorias <- trimws(as.character(categorias))
   n <- suppressWarnings(as.numeric(n))
   if (!length(categorias) || length(n) != length(categorias)) return(list(valor = NULL, base = NULL))
@@ -63,12 +67,9 @@
   }
   entra <- !as.logical(fuera)
   if (sum(entra) < 2L) return(list(valor = NULL, base = NULL))
-  # Una tabla que ya llega con números como opciones (0 a 10) se promedia con esos números; si no, con los códigos.
-  valor <- suppressWarnings(as.numeric(categorias[entra]))
-  if (!all(is.finite(valor))) valor <- suppressWarnings(as.numeric(codigo[entra]))
-  peso <- n[entra]
-  if (!all(is.finite(valor)) || !all(is.finite(peso)) || sum(peso) <= 0) return(list(valor = NULL, base = NULL))
+  valor <- .promedio_escala_comun(codigo[entra], n[entra])   # D7: los códigos, como el tablero
+  if (!is.finite(valor)) return(list(valor = NULL, base = NULL))
   casos <- suppressWarnings(as.numeric(n_casos))
   base <- if (length(casos) == length(entra) && all(is.finite(casos)) && any(casos[!entra] > 0)) sum(casos[entra]) else NULL
-  list(valor = stats::weighted.mean(valor, peso), base = base)
+  list(valor = valor, base = base)
 }
