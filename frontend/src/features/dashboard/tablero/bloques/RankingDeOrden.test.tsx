@@ -101,6 +101,12 @@ describe("ranking de una pregunta de ordenamiento", () => {
     expect(ladosFuera([false, true, true, false, true])).toEqual([null, "abajo", "arriba", null, "abajo"]);
     expect(ladosFuera([true, false, true])).toEqual(["abajo", null, "abajo"]);
     expect(ladosFuera([true, true, true])).toEqual(["abajo", "arriba", "abajo"]);
+    // Con la pista medida: cuatro tramos angostos seguidos al final (centros a 8 px, cifras de 24 px). La tercera ya no
+    // va abajo sobre la primera: la que no entra en ningún lado queda en el título de su tramo.
+    const cajas = [{ izq: 0, der: 0 }, { izq: 488, der: 512 }, { izq: 496, der: 520 }, { izq: 504, der: 528 }, { izq: 512, der: 536 }];
+    expect(ladosFuera([false, true, true, true, true], cajas)).toEqual([null, "abajo", "arriba", null, null]);
+    // Separadas lo suficiente, todas abajo.
+    expect(ladosFuera([true, true], [{ izq: 0, der: 24 }, { izq: 40, der: 64 }])).toEqual(["abajo", "abajo"]);
     dibujar(PARCIAL, { columna_orden: "primeros", primeros_orden: 1 });
     const fila = host.querySelectorAll(".tb-orden-fila")[2];
     expect(fila.querySelector('.tb-tramo-cifra[data-guia="abajo"]')?.getAttribute("data-visible")).toBe("si");
