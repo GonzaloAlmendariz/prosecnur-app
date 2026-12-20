@@ -125,10 +125,17 @@ test_that("una comparación escrita a mano no se verifica y se avisa; si contrad
   expect_null(suppressMessages(.halla_modelo(el3, .hz_fuente(), .hz_sig()))$kpis[[1]]$comparacion)
 })
 
-test_that("una cifra sin texto toma uno de la fila y avisa; un índice sin definir se avisa", {
-  el <- p_slide_hallazgos(cifras = list(list(var = "q", fila = "Sí")))$slots$plot
-  expect_message(espec <- .halla_modelo(el, .hz_fuente(), .hz_sig()), "no tiene texto")
-  expect_identical(espec$kpis[[1]]$texto, "respondió «Sí»")
+test_that("una cifra sin enunciado no sale y se avisa (el motor no redacta); un índice sin definir se avisa", {
+  # Gonzalo, 2026-12-20: el motor elige y calcula; el enunciado lo escribe el analista. Antes salía «respondió «Sí»».
+  el <- p_slide_hallazgos(cifras = list(list(var = "q", fila = "Sí", sugerencia = "dijo que sí")))$slots$plot
+  expect_message(espec <- .halla_modelo(el, .hz_fuente(), .hz_sig()), "no tiene enunciado")
+  expect_length(espec$kpis, 0L)
+  # La propuesta del editor sí la calcula, sin enunciado.
+  withr::with_options(list(prosecnur.hallazgos.proponiendo = TRUE), {
+    espec_p <- suppressMessages(.halla_modelo(el, .hz_fuente(), .hz_sig()))
+  })
+  expect_null(espec_p$kpis[[1]]$texto)
+  expect_true(is.finite(espec_p$kpis[[1]]$valor))
   el2 <- p_slide_hallazgos(cifras = list(list(var = "q", fila = "Sí", texto = "índice de q")))$slots$plot
   expect_message(.halla_modelo(el2, .hz_fuente(), .hz_sig()), "índice")
 })
@@ -331,7 +338,11 @@ test_that("resumen automático: por capítulo, la diferencia más fuerte y la ci
     p_slide_1_grafico(p_barras_agrupadas(var = "z"), titulo = "Pregunta z"),
     p_slide_seccion("Dos"),
     p_slide_1_grafico(p_barras_agrupadas(var = "t"), titulo = "¿Trabajas?"))
-  e <- .hz_resumen(modo = "resumen", seleccion = "auto", plan = plan)
+  # Fuera de la propuesta del editor, lo automático no sale: nadie escribió sus enunciados.
+  el0 <- p_slide_hallazgos(rotulos = .hz_rot, modo = "resumen", seleccion = "auto")$slots$plot
+  expect_message(e0 <- .halla_modelo(el0, .hz_fuente(), .hz_sig(), plan), "no salen hasta tener enunciado")
+  expect_length(unlist(e0$paginas, recursive = FALSE), 0L)
+  e <- withr::with_options(list(prosecnur.hallazgos.proponiendo = TRUE), suppressMessages(.hz_resumen(modo = "resumen", seleccion = "auto", plan = plan)))
   caps <- e$paginas[[1]]
   expect_identical(vapply(caps, `[[`, "", "titulo"), c("Uno", "Dos"))
   uno <- caps[[1]]$kpis

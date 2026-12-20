@@ -22,9 +22,10 @@ const hallazgos = normalizarPropuestaResumen({
   tipo: "p_slide_hallazgos", modo: "resumen",
   capitulos: [
     { titulo: "Crianza", cifras: [
-      { var: "educ_padre", fila: "Posgrado", comparacion: "auto", pregunta: "Nivel educativo del padre", frase: "respondió «Posgrado»",
+      { var: "educ_padre", fila: "Posgrado", comparacion: "auto", pregunta: "Nivel educativo del padre",
+        sugerencia: "tiene un padre con posgrado", frase: "tiene un padre con posgrado",
         cifra: "23%", n: 301, diferencia: "Hombre 32% △ frente al 15% del resto", diferencia_estado: "diferencia" },
-      { var: "educ_padre", fila: "Universitaria", comparacion: "auto", pregunta: "Nivel educativo del padre", frase: "respondió «Universitaria»",
+      { var: "educ_padre", fila: "Universitaria", comparacion: "auto", pregunta: "Nivel educativo del padre",
         cifra: "40%", n: 301, diferencia: "Sin diferencias por área, nivel ni sexo", diferencia_estado: "sin_diferencias" },
     ] },
     { titulo: "Vida universitaria", cifras: [
@@ -32,12 +33,10 @@ const hallazgos = normalizarPropuestaResumen({
         frase: "participa en una agrupación académica", cifra: "29%", n: 400, diferencia: "CC. PP. 44% ▲ frente al 17% del resto",
         diferencia_estado: "diferencia" },
       { var: "B8_1_1", top2box: ["Todos los días", "A lo largo del día"], comparacion: "auto", pregunta: "WhatsApp",
-        frase: "respondió «Todos los días + A lo largo del día»", cifra: "98%", n: 400, diferencia: "Sin diferencias", diferencia_estado: "sin_diferencias" },
+        cifra: "98%", n: 400, diferencia: "Sin diferencias", diferencia_estado: "sin_diferencias" },
     ] },
   ],
   avisos: [
-    "Hallazgos clave: la cifra de «educ_padre» no tiene texto: se usó «respondió «Posgrado»». Escribe lo que mide.",
-    "Hallazgos clave: la cifra de «educ_padre» no tiene texto: se usó «respondió «Universitaria»». Escribe lo que mide.",
     "Hallazgos clave: el cruce «sexo» tiene grupos de menos de 30 casos.",
   ],
 });
@@ -59,7 +58,7 @@ describe("vista de la propuesta", () => {
   it("unifica hallazgos y filas en elementos con pregunta, cifra, frase y diferencia", () => {
     const v = vistaPropuesta(hallazgos);
     expect(v.map((c) => c.titulo)).toEqual(["Crianza", "Vida universitaria"]);
-    expect(v[0].elementos[0]).toMatchObject({ clave: "c0e0", pregunta: "Nivel educativo del padre", cifra: "23%", frase: "respondió «Posgrado»",
+    expect(v[0].elementos[0]).toMatchObject({ clave: "c0e0", pregunta: "Nivel educativo del padre", cifra: "23%", frase: "tiene un padre con posgrado",
       estado: "diferencia", sinTexto: true });
     expect(v[1].elementos[0].sinTexto).toBe(false);
     expect(vistaPropuesta(resumen)[0].elementos[0]).toMatchObject({ frase: "Padre con posgrado (base: 301)", sinTexto: false });
@@ -80,12 +79,12 @@ describe("vista de la propuesta", () => {
 });
 
 describe("de la propuesta al editor", () => {
-  it("lleva lo marcado sin campos de sólo lectura y con la frase como texto si no tenía", () => {
+  it("lleva lo marcado sin campos de sólo lectura; sin enunciado, vacío y con la sugerencia aparte", () => {
     const caps = capitulosDesdePropuesta(hallazgos, new Set(["c0e0", "c1e1"]));
     expect(caps).toEqual([
-      { titulo: "Crianza", cifras: [{ var: "educ_padre", fila: "Posgrado", texto: "respondió «Posgrado»", comparacion: "auto" }] },
+      { titulo: "Crianza", cifras: [{ var: "educ_padre", fila: "Posgrado", texto: "", sugerencia: "tiene un padre con posgrado", comparacion: "auto" }] },
       { titulo: "Vida universitaria", cifras: [{ var: "B8_1_1", top2box: ["Todos los días", "A lo largo del día"],
-        texto: "respondió «Todos los días + A lo largo del día»", comparacion: "auto" }] },
+        texto: "", comparacion: "auto" }] },
     ]);
     for (const c of caps) for (const h of c.cifras as Record<string, unknown>[]) for (const k of SOLO_LECTURA) expect(h).not.toHaveProperty(k);
     // Lo traído es completo para el editor: nada se cae al guardarlo.
@@ -125,9 +124,9 @@ describe("de la propuesta al editor", () => {
 });
 
 describe("avisos y firma", () => {
-  it("los «no tiene texto» se dicen en uno, con cuántos; los demás sin el nombre de la lámina", () => {
+  it("los hallazgos sin enunciado se dicen en uno, con cuántos; los demás avisos sin el nombre de la lámina", () => {
     expect(avisosPropuesta(hallazgos)).toEqual([
-      '3 hallazgos no tienen texto propio. La lámina dice "respondió…" hasta que se escriban.',
+      "3 hallazgos no tienen enunciado: no salen hasta que los escribas.",
       "El cruce «sexo» tiene grupos de menos de 30 casos.",
     ]);
     expect(avisosPropuesta(resumen)).toEqual([]);

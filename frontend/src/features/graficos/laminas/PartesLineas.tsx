@@ -6,15 +6,14 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Plus, X } from "../../../vendor/lucide-react";
 import { SelectorCategorias } from "./SelectorCategorias";
+import { FichasEscritas } from "./FichasEscritas";
 import {
   avisoParte,
-  codigosATexto,
   filasAPartes,
   MAX_LINEAS_NIVEL,
   mismasPartes,
   notaParte,
   partesAFilas,
-  textoACodigos,
   type FilaParte,
 } from "./argsDatosGrafico";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -59,8 +58,8 @@ export function PartesLineas({ id, arg, etiqueta, nota, valor, variable, scope, 
           const aviso = avisoParte(f, i, arg);
           const soloLectura = notaParte(f);
           const respaldo = (
-            <input className="pulso-f6-input" value={codigosATexto(f.codigos)} placeholder="Códigos, p. ej. 1, 2"
-              aria-label={`Respuestas de la ${nombre} ${n}`} onChange={(e) => cambiar(i, { codigos: textoACodigos(e.target.value) })} />
+            <FichasEscritas id={`${id}-${f.clave}-codigos`} rotulo={`Respuestas de la ${nombre} ${n}`} valores={f.codigos}
+              onCambio={(codigos) => cambiar(i, { codigos })} />
           );
           return (
             <div key={f.clave} className="pulso-f6-criterio" role="group" aria-label={`${esLinea ? "Línea" : "Parte"} ${n}`}>

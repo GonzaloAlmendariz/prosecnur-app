@@ -2767,6 +2767,96 @@
       list(name = "leyenda_simbolos", label = "Explicar los símbolos", tipo_input = "bool", grupo = "textos", default = TRUE,
            descripcion = "Línea al pie del gráfico que explica las marcas. Apagada, se explican en la base o en «Cómo leer».")
     ), .args_graf_comunes())
+  ),
+
+  # =========================================================================
+  # SÍNTESIS (decisión D3 del revamp de Gráficos): patrones entre preguntas y públicos, opcionales y sobrios.
+  # Nombres del dibujo, no del propósito (graficos_sintesis_plan.R, graficador_sintesis.R).
+  # =========================================================================
+  p_sintesis_premisas = list(
+    titulo_humano = "Premisas ordenadas",
+    descripcion   = "Una barra horizontal por pregunta con su indicador (Top Two Box), ordenadas. Con varios públicos, un panel por público con las preguntas en las mismas filas.",
+    icono_ui      = "ArrowUpDown",
+    categoria     = "comparison",
+    blueprint     = "bars-categorical",
+    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    args = c(list(
+      list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
+      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
+           choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "declarado", label = "Orden declarado")),
+           descripcion = "Por la cifra del primer público o por el promedio, según la cifra que ordena."),
+      list(name = "orden_por", label = "Cifra que ordena", tipo_input = "choice", grupo = "datos", default = "primero",
+           choices = list(list(value = "primero", label = "La del primer público"), list(value = "promedio", label = "El promedio de los públicos")),
+           descripcion = "Con varios públicos, las filas siguen el mismo orden en todos los paneles.")
+    ), .args_graf_comunes())
+  ),
+  p_sintesis_calor = list(
+    titulo_humano = "Mapa de calor",
+    descripcion   = "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+    icono_ui      = "LayoutGrid",
+    categoria     = "comparison",
+    blueprint     = "dimension-heatmap",
+    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    args = c(list(
+      list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
+      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
+           choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "declarado", label = "Orden declarado")),
+           descripcion = "Por el promedio de los públicos.")
+    ), .args_graf_comunes())
+  ),
+  p_sintesis_puntos = list(
+    titulo_humano = "Puntos por grupo",
+    descripcion   = "Preguntas en filas y un punto por público en el eje de 0 a 100 %, con la leyenda de los públicos abajo.",
+    icono_ui      = "CircleDot",
+    categoria     = "comparison",
+    blueprint     = "comparison-dots",
+    requisito     = "Las preguntas de escala de dos o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    args = c(list(
+      list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
+      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
+           choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "declarado", label = "Orden declarado")),
+           descripcion = "Por el promedio de los públicos.")
+    ), .args_graf_comunes())
+  ),
+  p_sintesis_pendiente = list(
+    titulo_humano = "Pendiente entre mediciones",
+    descripcion   = "Una línea por pregunta entre dos mediciones, con la cifra de cada una a los lados y el rótulo de la pregunta a la derecha.",
+    icono_ui      = "TrendingUp",
+    categoria     = "comparison",
+    blueprint     = "line-series",
+    requisito     = "Dos bases con las mismas preguntas de escala (la primera es la medición anterior), o una base y las cifras escritas de la medición anterior.",
+    args = c(list(
+      list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es una medición: la primera, la anterior."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
+      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
+           choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "declarado", label = "Orden declarado")),
+           descripcion = "Por la cifra de la medición actual."),
+      list(name = "anterior", label = "Cifras de la medición anterior", tipo_input = "textarea", grupo = "datos",
+           descripcion = "Para usar una sola base: una pregunta por línea, con su nombre en el formulario y su cifra (ej. p1: 52). Vacío: la medición anterior es la primera base."),
+      list(name = "etiqueta_anterior", label = "Nombre de la medición anterior", tipo_input = "string", grupo = "textos",
+           descripcion = "Va sobre la columna izquierda (ej. 2024). Vacío: el nombre de la base."),
+      list(name = "etiqueta_actual", label = "Nombre de la medición actual", tipo_input = "string", grupo = "textos",
+           descripcion = "Va sobre la columna derecha (ej. 2025). Vacío: el nombre de la base.")
+    ), .args_graf_comunes())
   )
 )
 
@@ -2814,7 +2904,12 @@
   p_heatmap_cruce = list("comparar", "nativa", condicion = "Si la tabla no cabe en la lámina, sale por la ruta anterior."),   # ADR 0137
   # Fuera del selector (Gonzalo, 2026-10-10: «sí, sácalo»): no está en el recetario. Sigue registrado y renderizable
   # para los planes que ya lo usan.
-  p_lineas_nivel = list("comparar", "nativa", condicion = "Con dos niveles o más; en el Word sale como figura.")
+  p_lineas_nivel = list("comparar", "nativa", condicion = "Con dos niveles o más; en el Word sale como figura."),
+  # Síntesis (D3): sin pieza nativa del recetario; el dibujo ggplot va dentro del marco de la lámina.
+  p_sintesis_premisas = list("comparar", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario."),
+  p_sintesis_calor = list("comparar", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario."),
+  p_sintesis_puntos = list("comparar", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario."),
+  p_sintesis_pendiente = list("comparar", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario.")
 )
 stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 .GRAFICADORES_META <- Map(function(meta, s) {
@@ -2865,7 +2960,11 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_radar = "radar_tabla",
   p_tabla = "radar_tabla",
   p_heatmap_cruce = "",   # no lee presets: dibuja con los tamaños del recetario
-  p_lineas_nivel = ""
+  p_lineas_nivel = "",
+  p_sintesis_premisas = "",   # Síntesis (D3): no leen presets; tamaños propios de graficador_sintesis.R
+  p_sintesis_calor = "",
+  p_sintesis_puntos = "",
+  p_sintesis_pendiente = ""
 )
 
 .graf_operational_contract <- function(name, meta) {

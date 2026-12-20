@@ -8,6 +8,7 @@ import {
   apiGraficosValidar,
   type GraficosConsolidadoPreflight,
 } from "../../api/client";
+import type { EdicionInforme } from "../../api/graficosDatosInforme";
 import { useSession } from "../../lib/SessionContext";
 import { Alert } from "../../components/Alert";
 import { panelAbiertoEn, usePanelDireccionable } from "../../lib/navegacion/paneles";
@@ -244,8 +245,8 @@ export default function GraficosPage() {
   // G14 (revamp aprobado el 2026-12-19): exportar no se detiene. Las láminas que el validador sabe que no se dibujan se
   // omiten antes de mandar el plan; si el motor igual falla en una lámina que nombra, se omite y se vuelve a intentar
   // (hasta dos veces). Al terminar, Salida dice qué salió y qué se omitió. El informe compartido exporta el borrador
-  // guardado entero: ahí no se omite nada.
-  async function onExport(kind: FormatoInforme) {
+  // guardado entero: ahí no se omite nada. Con `edicion` (G13) el motor filtra la base a esa edición.
+  async function onExport(kind: FormatoInforme, edicion?: EdicionInforme) {
     if (isSharedReport && kind === "word") return;
     setWarns([]);
     setAvisosDelMotor([]);
@@ -284,9 +285,9 @@ export default function GraficosPage() {
         return isSharedReport
           ? apiGraficosPptConsolidado(presets, sharedRevision ?? undefined)
           : kind === "ppt"
-            ? apiGraficosPpt(salida, presets, wPresets, config)
-            : apiGraficosWord(salida, presets, wPresets, config);
-      }, { titulo: tituloDeExportacion(kind, isSharedReport), formato: formatoDeExportacion(kind) });
+            ? apiGraficosPpt(salida, presets, wPresets, config, edicion?.id)
+            : apiGraficosWord(salida, presets, wPresets, config, edicion?.id);
+      }, { titulo: tituloDeExportacion(kind, isSharedReport, edicion?.rotulo), formato: formatoDeExportacion(kind) });
       if (r.ok) {
         // El motor toma decisiones automáticas al renderizar —achica la letra del eje cuando no cabe, apaga el Top 2 Box
         // en una escala de dos categorías— y las cuenta en `avisos`. Quien declaró 14 pt y vio 9,5 creía haberse
@@ -393,8 +394,8 @@ export default function GraficosPage() {
               exportar ("0 láminas", "Cobertura 0/0"): la barra sale y queda el vacío de la sección (R18). */}
           {bodyState !== "prep-bloqueado" && <BarraLaminas
             pestana={pestana}
-            onExportPpt={() => onExport("ppt")}
-            onExportWord={() => onExport("word")}
+            onExportPpt={(edicion) => onExport("ppt", edicion)}
+            onExportWord={(edicion) => onExport("word", edicion)}
             generacion={exportacion}
             pieDelFallo={pieDelFallo}
             canExport={canExport && bodyState === "editor"}

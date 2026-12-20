@@ -1,0 +1,143 @@
+/* "Datos del informe" (G8, G12, G13): la geometría del diálogo de la regla de diferencias (diferencias.css), con
+   Públicos y Medición anterior en dos columnas y Ediciones a todo el ancho debajo. */
+
+.pulso-datos-informe {
+  min-width: 0;
+}
+
+.pulso-datos-informe-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-4) var(--pulso-space-5);
+}
+
+.pulso-datos-informe-ediciones {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 860px) {
+  .pulso-datos-informe-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Rótulo arriba y cifras debajo, a todo el ancho de su columna. */
+.pulso-field-row.pulso-datos-informe-columna {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pulso-space-2);
+}
+
+.pulso-datos-informe-cifras {
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-datos-informe-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-datos-informe-cabeza > .pulso-sig-eyebrow {
+  margin: 0;
+}
+
+.pulso-datos-informe-filas {
+  display: grid;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.pulso-datos-informe-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 30px;
+  align-items: start;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.pulso-datos-informe-fila.is-cabecera {
+  align-items: end;
+}
+
+/* Medición anterior: la pregunta, su cifra y quitar. */
+.pulso-datos-informe-fila.is-cifra {
+  grid-template-columns: minmax(0, 1fr) 112px 30px;
+}
+
+.pulso-datos-informe-celda {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pulso-datos-informe-quitar {
+  justify-self: center;
+  margin-top: 1px;
+}
+
+@media (max-width: 720px) {
+  .pulso-datos-informe-fila {
+    grid-template-columns: minmax(0, 1fr) 30px;
+  }
+
+  .pulso-datos-informe-fila > .pulso-datos-informe-celda {
+    grid-column: 1;
+  }
+
+  .pulso-datos-informe-fila > .pulso-datos-informe-quitar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .pulso-datos-informe-fila.is-cabecera {
+    display: none;
+  }
+
+  /* La fila de una cifra es corta: conserva sus tres columnas. */
+  .pulso-datos-informe-fila.is-cifra > * {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+/* Menú Exportar: las ediciones guardadas, una fila por edición con sus dos formatos, y el acceso a los datos. */
+.pulso-datos-informe-menu {
+  display: grid;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.pulso-datos-informe-menu-titulo {
+  margin: 0;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-faint);
+}
+
+.pulso-datos-informe-menu-lista {
+  display: grid;
+  gap: var(--pulso-space-1);
+  max-height: 168px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pulso-datos-informe-menu-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 32px;
+}
+
+.pulso-datos-informe-menu-fila > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}

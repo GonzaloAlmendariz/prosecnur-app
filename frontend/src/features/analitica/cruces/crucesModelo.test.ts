@@ -257,6 +257,16 @@ describe("la regla de las letras, en llano", () => {
     expect(filasDeLaRegla(regla, false).map((f) => f.rotulo)).not.toContain("Error estándar");
     expect(filasDeLaRegla({ ...regla, incluir_ns: true }, false)).toContainEqual({ rotulo: "Filas sin prueba", valor: "Todas las filas entran a la prueba" });
   });
+
+  it("sin prueba (umbral): no dice z, corrección ni nivel; solo los puntos y la base mínima", () => {
+    const regla = respuestaConPesos().significancia_regla;
+    if (!regla) throw new Error("la respuesta con pesos trae la regla");
+    const filas = filasDeLaRegla({ ...regla, prueba: "umbral" }, false);
+    expect(filas[0]).toEqual({ rotulo: "Prueba", valor: "Sin prueba de significancia (la muestra no es aleatoria)" });
+    expect(filas.map((f) => f.rotulo)).not.toContain("Corrección");
+    expect(filas.map((f) => f.rotulo)).not.toContain("Nivel");
+    expect(filas.map((f) => f.valor).join(" ")).not.toMatch(/\bz\b/);
+  });
 });
 
 describe("vacío, banda y botón", () => {

@@ -48,7 +48,7 @@ test_that("p_cifra es un elemento de plan que entra en las ranuras de cifra de l
   expect_error(p_cifra("titulo", "porcentaje", rotulo = "x"), "indica `categoria`")
   sin <- p_cifra("titulo", "n")                                                   # sin rótulo: no es un error ni una lámina en blanco
   data_sources <- .base; instrument_sources <- .inst
-  expect_message(p0 <- .render_cifra(sin), "no tiene rótulo")
+  expect_message(p0 <- .render_cifra(sin), "no tiene enunciado")
   expect_identical(attr(p0, "pulso_cifra")$rotulo, "respuestas")
   data_sources <- .base; instrument_sources <- .inst
   p <- .render_cifra(el)

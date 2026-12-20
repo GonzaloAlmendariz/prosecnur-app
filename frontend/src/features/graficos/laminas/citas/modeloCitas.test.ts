@@ -12,6 +12,8 @@ import {
   quitar,
   segmentosCita,
   validarEdicion,
+  palabrasDeCita,
+  alternarSic,
 } from "./modeloCitas";
 
 const ORIG = "Los docentes deberían tener más pdoer de decisión. Algunos del curso de estadística son muy malos y no explican nada.";
@@ -71,5 +73,14 @@ describe("validarEdicion: espejo de .citas_validar_edicion", () => {
     expect(validarEdicion(ORIG, ORIG.replace("malos", "buenos")).ok).toBe(false);
     expect(validarEdicion("No hay sillas suficientes en el aula", "Sí hay sillas suficientes en el aula").ok).toBe(false);
     expect(validarEdicion(ORIG, "  ").motivo).toBe("viene vacía");
+  });
+});
+
+describe("palabras con [sic]", () => {
+  it("las palabras de la cita salen sin signos ni repetidas, y se marcan de a una", () => {
+    expect(palabrasDeCita("No pude, no pdoer: el adceso (adceso) falla.")).toEqual(["No", "pude", "no", "pdoer", "el", "adceso", "falla"]);
+    expect(alternarSic([], "pdoer")).toEqual(["pdoer"]);
+    expect(alternarSic(["pdoer"], "adceso")).toEqual(["pdoer", "adceso"]);
+    expect(alternarSic(["pdoer"], "pdoer")).toBe(true);
   });
 });

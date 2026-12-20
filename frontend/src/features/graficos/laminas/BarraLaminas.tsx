@@ -29,6 +29,7 @@ import { useLaminasUi } from "./laminasStore";
 import { ACCION_RECARGAR_BORRADOR, MENSAJE_CONFLICTO_BORRADOR, recargarBorradorCompartido, useConflictoBorrador } from "../conflictoBorrador";
 import { rotuloLaminasYPartes } from "./resumenInforme";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { DatosInformeDialog } from "./datosInforme/DatosInformeDialog";
 import { rotuloRevision } from "../salida/modeloRevision";
 import { useRevisionPrevia } from "../salida/useRevisionPrevia";
 import "./movimiento.css";
@@ -164,6 +165,8 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
       />
     {vaciar.pendiente && <ConfirmacionVaciar control={vaciar} retornoRef={masRef} />}
     <span role="status" className="pulso-sr-only">{vaciar.mensaje}</span>
+    {/* G8, G12 y G13: se abre desde el menú Exportar, que está en todas las pestañas; por eso se monta con la barra. */}
+    <DatosInformeDialog />
     </div>
   );
 }

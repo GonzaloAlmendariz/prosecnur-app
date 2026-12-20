@@ -29,6 +29,10 @@
 .HALLAZGOS_MAX <- c(cifras = 6L, cifras_con_graficos = 3L)
 .HALLAZGOS_GRAFICADORES <- c("p_barras_agrupadas", "p_barras_categoricas", "p_dicotomica", "p_lollipop")
 
+#' ¿Se está armando la propuesta del editor? Ahí una cifra se calcula sin enunciado (el analista lo escribe después)
+#' @keywords internal
+.halla_proponiendo <- function() isTRUE(getOption("prosecnur.hallazgos.proponiendo"))
+
 #' Normaliza una cifra del payload
 #' @keywords internal
 .halla_kpi_item <- function(x) {
@@ -37,6 +41,7 @@
   comp <- x$comparacion
   comp <- if (is.null(comp) || isTRUE(comp)) "auto" else if (identical(comp, FALSE)) "ninguna" else (.dif_chr1(comp) %||% "auto")
   it$texto <- .dif_chr1(x$texto)
+  it$sugerencia <- .dif_chr1(x$sugerencia)   # frase que el motor propone; nunca sale sola (ver .halla_kpi_modelo)
   it$comparacion <- comp
   it$grafico <- if (is.list(x$grafico) && length(x$grafico)) x$grafico else NULL
   it$base_texto <- .dif_chr1(x[["base"]])   # `x$base` completaba a `base_rotulo` y la base salía «que trabajan»
@@ -201,21 +206,23 @@
   fuente <- .halla_filtrar(fuente0, it$filtros)
   fi <- .dif_indicador(fuente, it, regla)
   if (!is.null(fi$excluir)) { aviso("la cifra de «", it$var, "» queda fuera: ", fi$excluir, "."); return(NULL) }
+  # El enunciado lo escribe el analista (Gonzalo, 2026-12-20): el motor elige y calcula la cifra, pero no redacta. Una
+  # cifra sin enunciado no sale y se avisa; sólo la propuesta del editor (`.halla_proponiendo()`) la calcula sin él.
   texto <- it$texto
-  if (is.null(texto)) {
-    texto <- sprintf("respondió «%s»", fi$key)
-    aviso("la cifra de «", it$var, "» no tiene texto: se usó «", texto, "». Escribe lo que mide.")
+  if (is.null(texto) && !.halla_proponiendo()) {
+    aviso("la cifra de \"", it$var, "\" no tiene enunciado: no sale hasta que se escriba en el editor.")
+    return(NULL)
   }
-  if (grepl("índice", tolower(texto))) aviso("la cifra «", texto, "» nombra un índice: el texto debe decir qué se midió, no un índice sin definir.")
+  if (!is.null(texto) && grepl("índice", tolower(texto))) aviso("la cifra \"", texto, "\" nombra un índice: el texto debe decir qué se midió, no un índice sin definir.")
   iv <- .intervalo_diseno_fuente(fuente, fi$y, regla)
   base <- it$base_texto %||% if (is.finite(fi$n) && fi$n != n_lamina) paste0("Base de ", format(fi$n, big.mark = ","), if (is.null(it$base_rotulo)) "" else paste0(" ", it$base_rotulo)) else NULL
   ev <- if (is.null(.sig_diseno_invalido(fuente$data, regla))) .dif_evaluar(fuente, fi, cx$cruces, sig, tauto) else list(celdas = data.frame(estado = character()), probados = character(0))
   auto <- .halla_comparacion_auto(ev, cx, principal = principal)
   comp <- if (identical(it$comparacion, "auto")) auto else if (identical(it$comparacion, "ninguna")) NULL else {
     if (.halla_contradice(it$comparacion, auto$estado)) {
-      aviso("la comparación escrita a mano de «", texto, "» («", it$comparacion, "») contradice la prueba del informe; revísala.")
+      aviso("la comparación escrita a mano de \"", texto %||% it$var, "\" (\"", it$comparacion, "\") contradice la prueba del informe; revísala.")
     } else {
-      aviso("la comparación de «", texto, "» está escrita a mano («", it$comparacion, "»); el motor no la verifica.")
+      aviso("la comparación de \"", texto %||% it$var, "\" está escrita a mano (\"", it$comparacion, "\"); el motor no la verifica.")
     }
     list(partes = list(list(texto = it$comparacion, dir = NULL, fragil = NA)), cola = NULL, estado = "manual")
   }

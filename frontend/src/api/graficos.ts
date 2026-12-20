@@ -1484,22 +1484,27 @@ export async function apiGraficosValidar(plan: PlanJson): Promise<GraficosValida
   return normalizeGraficosValidacion(raw);
 }
 
-export async function apiGraficosPpt(plan: PlanJson, presets?: Record<string, unknown>, w_presets?: Record<string, unknown>, config?: unknown) {
+/** Cuerpo del export del informe; `edicion` (G13) viaja solo si viene: el mismo plan sobre los datos de esa edición. */
+function cuerpoExportInforme(plan: PlanJson, presets?: Record<string, unknown>, w_presets?: Record<string, unknown>, config?: unknown, edicion?: string) {
+  return JSON.stringify(edicion ? { plan, presets, w_presets, config, edicion } : { plan, presets, w_presets, config });
+}
+
+export async function apiGraficosPpt(plan: PlanJson, presets?: Record<string, unknown>, w_presets?: Record<string, unknown>, config?: unknown, edicion?: string) {
   return handle<JobStart>(
     await apiFetch("/api/graficos/ppt", {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ plan, presets, w_presets, config }),
+      body: cuerpoExportInforme(plan, presets, w_presets, config, edicion),
     })
   );
 }
 
-export async function apiGraficosWord(plan: PlanJson, presets?: Record<string, unknown>, w_presets?: Record<string, unknown>, config?: unknown) {
+export async function apiGraficosWord(plan: PlanJson, presets?: Record<string, unknown>, w_presets?: Record<string, unknown>, config?: unknown, edicion?: string) {
   return handle<JobStart>(
     await apiFetch("/api/graficos/word", {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ plan, presets, w_presets, config }),
+      body: cuerpoExportInforme(plan, presets, w_presets, config, edicion),
     })
   );
 }

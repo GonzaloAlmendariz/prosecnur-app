@@ -64,7 +64,7 @@ describe("editar capítulos y hallazgos", () => {
     montar([], onCambio);
     act(() => boton("Agregar capítulo").click());
     expect(onCambio).not.toHaveBeenCalled();
-    expect(host.textContent).toContain("Falta la pregunta, la respuesta y el texto: no sale.");
+    expect(host.textContent).toContain("Falta la pregunta, la respuesta y el enunciado: no sale.");
     const titulo = host.querySelector<HTMLInputElement>('input[aria-label="Título del capítulo 1"]')!;
     act(() => escribir(titulo, "Trabajo"));
     expect(onCambio).not.toHaveBeenCalled();

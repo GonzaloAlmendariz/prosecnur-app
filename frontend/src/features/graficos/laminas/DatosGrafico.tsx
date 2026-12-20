@@ -65,6 +65,7 @@ import { resumenPlegado } from "./tarjetaGrafico/resumenPlegado";
 import { esPropio, ranurasDelTipo, SIN_ALCANCE, valorDelTipo } from "./modeloAlcance";
 import { SelloAlcance } from "./SelloAlcance";
 import { SelectorCategorias } from "./SelectorCategorias";
+import { FichasEscritas } from "./FichasEscritas";
 import { GRUPO, NIVEL, type Sustantivo } from "./modeloSelectorCategorias";
 import { CifraGrafico } from "./CifraGrafico";
 import { CitasAprobadas } from "./citas/CitasAprobadas";
@@ -690,8 +691,9 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
     const comoTexto = (
       <div className="pulso-f6-dato is-apilado">
         {etiqueta}
-        <input id={id} className="pulso-f6-input" value={codigosATexto(valor)} placeholder={placeholder ?? "Ninguna"} aria-describedby={describe}
-          onChange={(e) => onCambio(codigosEmitidos(e.target.value, graficador, arg.name))} />
+        <FichasEscritas id={id} rotulo={rotulo} valores={textoACodigos(codigosATexto(valor))} describe={describe}
+          placeholder={placeholder ? `p. ej. ${textoACodigos(placeholder)[0] ?? placeholder}` : undefined}
+          onCambio={(codigos) => onCambio(codigosEmitidos(codigos.join(", "), graficador, arg.name))} />
       </div>
     );
     // Con la pregunta elegida, sus categorías como fichas; el texto queda de respaldo (sin lista).

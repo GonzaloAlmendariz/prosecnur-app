@@ -95,3 +95,11 @@ test_that("lo declarado en Analítica › Cruces (ADR 0127) siembra la regla del
   rr2 <- .sig_regla_del_estudio(list(significancia = list(prueba = "z")), data.frame(x = 1), ac)
   expect_identical(rr2$regla$prueba, "z")
 })
+
+test_that("sin prueba (umbral, decisión D2): la nota de Cruces no habla de significancia ni de frágiles", {
+  regla <- list(prueba = "umbral", umbral_puntos = 10, base_minima = 50, alfa = 0.05, correccion = "bonferroni_fila")
+  nota <- .cruces_nota_regla(regla)
+  expect_match(nota, "diferencia de al menos 10 puntos", fixed = TRUE)
+  expect_match(nota, "Sin prueba de significancia", fixed = TRUE)
+  expect_false(grepl("significativa|frágil|p ajustado", nota))
+})

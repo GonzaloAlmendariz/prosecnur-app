@@ -584,9 +584,11 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
   fuente <- "Arial"
   dec <- suppressWarnings(as.integer(decimales)[1]); if (!is.finite(dec)) dec <- 0L
   d$etiqueta <- .pulso_fmt_pct_half_up(d$valor, max(0L, min(3L, dec)), escala = 1)   # mitad hacia arriba, como la tabla
-  # G11: con más de 8 criterios (o muchos públicos) las barras son delgadas y la cifra de 11 pt se montaba con la vecina.
-  # La cifra toma el alto de su barra (zona de ~4.3 in en la lámina) entre 7 y 11 pt, y las barras ganan grosor.
+  # G11: con más de 8 criterios (o muchos públicos) las barras agrupadas eran delgadas y la cifra bajaba a 7 pt. Con más
+  # de 24 barras el gráfico se parte en un panel por público, lado a lado, con los temas en las mismas filas: cada
+  # barra tiene el alto de una fila y la cifra queda a 10 pt (fase 2 del revamp de Gráficos).
   n_barras <- nlevels(d$eje) * nlevels(d$grupo)
+  if (n_barras > 24L && nlevels(d$grupo) > 1L) return(.radar_mb_barras_paneles(d, colores, titulo, navy, fuente))
   denso <- n_barras > 24L
   ancho <- if (denso) 0.9 else 0.8
   pt_cifra <- if (denso) max(7, min(11, 1.15 * 4.3 * 72 * ancho / n_barras)) else 11
@@ -606,6 +608,31 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
       axis.text.x = ggplot2::element_text(colour = .std_color("texto_suave"), size = 9),
       plot.subtitle = ggplot2::element_text(colour = navy, face = "bold", size = 12),
       legend.position = "bottom", legend.text = ggplot2::element_text(colour = navy, size = 11),
+      plot.background = ggplot2::element_rect(fill = "transparent", colour = NA),
+      panel.background = ggplot2::element_rect(fill = "transparent", colour = NA))
+}
+
+# Barras del radar con muchos temas y públicos: un panel por público (en la paleta de actores, en el orden del radar),
+# los temas en las mismas filas de todos los paneles y la cifra al extremo de la barra a 10 pt. Sin leyenda: el nombre
+# del público encabeza su panel. Las cifras y el redondeo son los de `.radar_mb_barras`.
+.radar_mb_barras_paneles <- function(d, colores, titulo, navy, fuente) {
+  ggplot2::ggplot(d, ggplot2::aes(x = .data$valor, y = .data$eje, fill = .data$grupo)) +
+    ggplot2::geom_col(width = 0.72, show.legend = FALSE) +
+    ggplot2::geom_text(ggplot2::aes(label = .data$etiqueta), hjust = -0.12, size = 10 / ggplot2::.pt, colour = navy,
+                       family = fuente) +
+    ggplot2::facet_grid(cols = ggplot2::vars(.data$grupo)) +
+    ggplot2::scale_fill_manual(values = colores, breaks = levels(d$grupo)) +
+    ggplot2::scale_x_continuous(limits = c(0, 135), breaks = c(0, 50, 100), labels = function(x) paste0(x, "%"),
+                                expand = ggplot2::expansion(mult = c(0, 0))) +
+    ggplot2::labs(title = titulo, x = NULL, y = NULL, fill = NULL) +
+    ggplot2::theme_minimal(base_size = 11, base_family = fuente) +
+    ggplot2::theme(
+      panel.grid.major.y = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank(),
+      panel.grid.major.x = ggplot2::element_line(colour = .std_color("filete"), linewidth = 0.3),
+      panel.spacing.x = grid::unit(0.18, "in"), legend.position = "none",
+      strip.text = ggplot2::element_text(colour = navy, face = "bold", size = 11),
+      axis.text.y = ggplot2::element_text(colour = navy, face = "bold", size = 11),
+      axis.text.x = ggplot2::element_text(colour = .std_color("texto_suave"), size = 9),
       plot.background = ggplot2::element_rect(fill = "transparent", colour = NA),
       panel.background = ggplot2::element_rect(fill = "transparent", colour = NA))
 }

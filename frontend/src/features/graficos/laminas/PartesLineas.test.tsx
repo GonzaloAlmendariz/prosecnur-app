@@ -29,9 +29,9 @@ describe("partes de la línea por nivel en la tarjeta", () => {
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*Ya hay tres líneas/);
     expect(html).toContain("Falta el rótulo: no sale.");
   });
-  it("las partes del total vacías: sólo el botón de agregar; sin lista de respuestas, el texto de códigos", () => {
+  it("las partes del total vacías: sólo el botón de agregar; sin lista de respuestas, los códigos como fichas", () => {
     expect(pintar("segmentos_total", null)).toContain("Agregar parte");
     estado.valor = { fase: "sin_lista" };
-    expect(pintar("segmentos_total", [{ rotulo: "Sí", codigos: ["1", "2"] }])).toContain('value="1, 2"');
+    expect(pintar("segmentos_total", [{ rotulo: "Sí", codigos: ["1", "2"] }])).toContain('aria-label="Quitar 2"');
   });
 });

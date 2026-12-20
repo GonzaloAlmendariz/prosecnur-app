@@ -136,7 +136,7 @@ p_cifra <- function(var, modo = c("porcentaje", "n", "mediana", "media"), catego
     if (length(m) && categoria %in% names(m)) unname(m[[categoria]]) else categoria
   } else categoria
   switch(modo, n = "respuestas", mediana = paste("mediana:", etiqueta), media = paste("media:", etiqueta),
-         porcentaje = sprintf("respondió «%s»", etq_cat %||% ""))
+         porcentaje = etq_cat %||% "")   # sólo la respuesta: el enunciado lo escribe el analista (2026-12-20)
 }
 
 #' Base y variable de una referencia «base$variable» entre las fuentes del render
@@ -162,7 +162,7 @@ p_cifra <- function(var, modo = c("porcentaje", "n", "mediana", "media"), catego
   it <- .cifra_desde_datos(d, f$var, el$modo, categoria = el$categoria, instrumento = f$inst, rotulo = rotulo,
                            detalle = el$detalle, unidad = el$unidad, decimales = el$decimales, icono = el$icono)
   # Después del cálculo: si la variable falta, el único aviso es el de la variable, no también el del rótulo.
-  if (is.null(el$rotulo)) .pulso_aviso(sprintf("La cifra de «%s» no tiene rótulo: se usó «%s». Escríbelo en el editor para que diga qué es.", f$var, rotulo))
+  if (is.null(el$rotulo)) .pulso_aviso(sprintf("La cifra de \"%s\" no tiene enunciado: debajo del número sale \"%s\". Escríbelo en el editor.", f$var, rotulo))
   graficar_cifra(it)
 }
 

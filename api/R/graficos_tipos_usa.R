@@ -58,7 +58,12 @@
   p_radar                     = list(pregunta = c("escala", "multiple"), publicos = "uno_o_varios"),   # modos `publicos` y `sm`
   p_tabla                     = list(pregunta = c("escala", "multiple"), publicos = "uno"),   # modo `sm`
   p_heatmap_cruce             = list(pregunta = c("escala", "opcion_unica"), publicos = "uno"),   # ADR 0137: una pregunta por un cruce
-  p_lineas_nivel              = list(pregunta = "opcion_unica", publicos = "uno")
+  p_lineas_nivel              = list(pregunta = "opcion_unica", publicos = "uno"),
+  # Síntesis (D3): preguntas de escala con su indicador, por público (graficos_sintesis_plan.R)
+  p_sintesis_premisas         = list(pregunta = "escala",       publicos = "uno_o_varios"),
+  p_sintesis_calor            = list(pregunta = "escala",       publicos = "uno_o_varios"),
+  p_sintesis_puntos           = list(pregunta = "escala",       publicos = "varios"),
+  p_sintesis_pendiente        = list(pregunta = "escala",       publicos = "uno_o_varios")   # dos bases, o una con `anterior`
 )
 
 .GRAFICOS_USA_PREGUNTAS <- c("escala", "opcion_unica", "multiple", "orden", "numerica", "abierta", "cualquiera")

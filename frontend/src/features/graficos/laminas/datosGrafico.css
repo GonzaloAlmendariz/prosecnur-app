@@ -401,7 +401,23 @@
 .pulso-f6-cortes .pulso-f6-cortes-campo { flex: 1 1 0; min-width: 7ch; width: auto; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Aviso de criterios del radar (NotaFormaRadar.tsx): se lee como advertencia, sin caja. */
-.pulso-f6-dato-ayuda.is-aviso { color: var(--pulso-warn-fg); }
+.pulso-f6-dato-ayuda.is-aviso {
+  position: relative;
+  padding-left: 14px;
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-medium);
+}
+/* Un punto del tono de aviso delante, alineado con la primera línea: se lee como aviso sin caja ni ícono grande. */
+.pulso-f6-dato-ayuda.is-aviso::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.5em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pulso-warn-accent);
+}
 
 /* La forma efectiva (NotaFormaRadar.tsx): más legible que la ayuda tenue, para no perderse junto al aviso. */
 .pulso-f6-dato-ayuda.is-nota { color: var(--pulso-text-muted); }
@@ -499,11 +515,17 @@
 /* Un enlace dentro de una ayuda o un aviso de la tarjeta («asígnalos en Identidad › Colores»): es navegación, así que
    es un <a> con su subrayado, no un botón disfrazado. */
 .pulso-f6-enlace-ayuda {
+  justify-self: start;
   color: var(--module-accent);
-  font: inherit;
+  font-family: inherit;
+  /* Tamaño de ayuda aunque el enlace vaya suelto en un bloque (Nombre corto de un grupo): antes heredaba el del bloque
+     y salía más grande que el título de la sección. */
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.4;
   font-weight: var(--pulso-weight-semibold);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .pulso-f6-enlace-ayuda:focus-visible {

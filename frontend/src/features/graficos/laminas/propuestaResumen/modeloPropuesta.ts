@@ -19,7 +19,7 @@ export type ElementoVista = {
   frase: string;
   diferencia: string;
   estado: EstadoDiferencia;
-  /** Hallazgo sin texto propio: la lámina usa la frase de respaldo. */
+  /** Hallazgo sin enunciado escrito: no sale hasta que el analista lo escriba. */
   sinTexto: boolean;
   /** Viene de una pregunta clave del estudio (H14). */
   deClave: boolean;
@@ -76,8 +76,8 @@ const respuesta = (x: { fila: string; top2box: string[] }): Record<string, unkno
 
 /**
  * Lo marcado como los capítulos que guarda el editor, sin los campos de sólo lectura. Un capítulo sin nada marcado no
- * va. Un hallazgo sin texto propio lleva la frase con que sale en la lámina («respondió «Posgrado»»): así la lámina no
- * cambia al pasar a «Los escribo yo» y el hallazgo no se cae del plan por incompleto. El analista la reescribe ahí.
+ * va. El enunciado lo escribe el analista (2026-12-20): un hallazgo sin él llega vacío, con la sugerencia del motor
+ * aparte para usarla si quiere, y queda guardado sin salir hasta que se escriba.
  * Con varias bases (`conBase`), la pregunta va calificada con la base de la que leyó el motor (`base$var`): sin ella el
  * selector avisa «falta la base» y el informe conjunto la bloquea.
  */
@@ -92,7 +92,8 @@ export function capitulosDesdePropuesta(p: PropuestaResumen, marcados: ReadonlyS
   }
   return p.capitulos.flatMap((c, i) => {
     const cifras = c.cifras.flatMap((h, j) => (marcados.has(clave(i, j))
-      ? [{ var: ref(h.var), ...respuesta(h), texto: h.texto || h.frase, comparacion: h.comparacion || "auto" }] : []));
+      ? [{ var: ref(h.var), ...respuesta(h), texto: h.texto, ...(h.sugerencia && !h.texto ? { sugerencia: h.sugerencia } : {}),
+        comparacion: h.comparacion || "auto" }] : []));
     return cifras.length ? [{ titulo: c.titulo, cifras }] : [];
   });
 }
@@ -111,7 +112,7 @@ export function combinarCapitulos(escritos: readonly Record<string, unknown>[], 
   return como === "reemplazar" ? [...traidos] : [...escritos, ...traidos];
 }
 
-const SIN_TEXTO = /no tiene texto/i;
+const SIN_TEXTO = /no tiene (texto|enunciado)/i;
 const PREFIJO = /^(Hallazgos clave|Resumen de diferencias|Propuesta)\s*:\s*/;
 
 /**
@@ -122,8 +123,8 @@ export function avisosPropuesta(p: PropuestaResumen): string[] {
   const out: string[] = [];
   if (p.tipo === "p_slide_hallazgos") {
     const sin = p.capitulos.reduce((n, c) => n + c.cifras.filter((h) => !h.texto).length, 0);
-    if (sin === 1) out.push('1 hallazgo no tiene texto propio. La lámina dice "respondió…" hasta que se escriba.');
-    else if (sin > 1) out.push(`${formatoConteo(sin)} hallazgos no tienen texto propio. La lámina dice "respondió…" hasta que se escriban.`);
+    if (sin === 1) out.push("1 hallazgo no tiene enunciado: no sale hasta que lo escribas.");
+    else if (sin > 1) out.push(`${formatoConteo(sin)} hallazgos no tienen enunciado: no salen hasta que los escribas.`);
   }
   for (const a of p.avisos) {
     if (SIN_TEXTO.test(a)) continue;

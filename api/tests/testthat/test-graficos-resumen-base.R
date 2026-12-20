@@ -137,7 +137,8 @@ test_that("una fila o cifra de otra base queda fuera con un aviso, en vez de lee
   expect_true("Dice que sí" %in% rot)
   expect_false("Trabaja" %in% rot)
 
-  caps_h <- list(list(titulo = "A", cifras = list(list(var = "q", fila = "Sí"), list(var = "otra$t", fila = "Sí"))))
+  caps_h <- list(list(titulo = "A", cifras = list(list(var = "q", fila = "Sí", texto = "dice que sí"),
+                                                  list(var = "otra$t", fila = "Sí", texto = "trabaja"))))
   el_h <- p_slide_hallazgos(modo = "resumen", capitulos = caps_h, cruces = list("area", "niv", "sexo"), rotulos = .rb_rot)$slots$plot
   expect_message(m <- .halla_modelo(el_h, fuente, .rb_sig()), "es de la base «otra»")
   expect_identical(vapply(m$kpis, `[[`, "", "var"), "q")
