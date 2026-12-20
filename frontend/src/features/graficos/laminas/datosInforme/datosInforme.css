@@ -61,6 +61,11 @@
   align-items: end;
 }
 
+/* Medición anterior: la pregunta, su cifra y quitar. */
+.pulso-datos-informe-fila.is-cifra {
+  grid-template-columns: minmax(0, 1fr) 112px 30px;
+}
+
 .pulso-datos-informe-celda {
   display: grid;
   gap: 4px;
@@ -88,6 +93,12 @@
 
   .pulso-datos-informe-fila.is-cabecera {
     display: none;
+  }
+
+  /* La fila de una cifra es corta: conserva sus tres columnas. */
+  .pulso-datos-informe-fila.is-cifra > * {
+    grid-column: auto;
+    grid-row: auto;
   }
 }
 

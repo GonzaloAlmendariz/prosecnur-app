@@ -8,7 +8,8 @@ import {
   borradorDesdeInforme,
   claveVariable,
   idsDeEdiciones,
-  leerCifras,
+  leerFilasCifras,
+  nuevaFilaCifra,
   nuevaFilaEdicion,
   slugEdicion,
   validarBorrador,
@@ -22,23 +23,28 @@ const VARIABLES: VariableCandidata[] = [
   { base: "estudiantes", variable: "sexo", rotulo: "Sexo", categorias: [{ codigo: "1", rotulo: "Hombre" }, { codigo: "2", rotulo: "Mujer" }] },
 ];
 
-describe("leerCifras", () => {
-  it("una por línea o separadas por punto y coma, con : o =, punto decimal y % opcional", () => {
-    expect(leerCifras("p1: 52\np2 = 61.5 %; p3:0\n\n  p4: 100  ")).toEqual({ cifras: { p1: 52, p2: 61.5, p3: 0, p4: 100 }, errores: [] });
+const fila = (pregunta: string, cifra: string) => nuevaFilaCifra(pregunta, cifra);
+
+describe("leerFilasCifras", () => {
+  it("una fila por pregunta, con coma o punto decimal y % opcional; las filas vacías no cuentan", () => {
+    expect(leerFilasCifras([fila("p1", "52"), fila("p2", "61,5 %"), fila("p3", "0"), fila("", ""), fila("p4", " 100 ")]))
+      .toEqual({ cifras: { p1: 52, p2: 61.5, p3: 0, p4: 100 }, errores: {} });
   });
-  it("fuera de 0 a 100, coma decimal, sin cifra y repetidas: un error por línea", () => {
-    const r = leerCifras("p1: 120\np2: 52,5\np3\np1: 40\np4: -1");
-    // p1 vuelve a escribirse válida más abajo: la línea fuera de rango no la ocupó.
-    expect(r.cifras).toEqual({ p1: 40 });
-    expect(r.errores).toEqual([
-      "p1: la cifra va de 0 a 100.",
-      "\"p2: 52,5\": la cifra va con punto decimal.",
-      "\"p3\": cada línea va como pregunta y cifra, por ejemplo p1: 52.",
-      "p4: la cifra va de 0 a 100.",
+  it("fuera de 0 a 100, texto, a medias y repetida: el error va en su fila y su campo", () => {
+    const filas = [fila("p1", "120"), fila("p2", "52 puntos"), fila("p3", ""), fila("", "40"), fila("p5", "40"), fila("p5", "41")];
+    const r = leerFilasCifras(filas);
+    expect(r.cifras).toEqual({ p5: 40 });
+    expect(Object.values(r.errores)).toEqual([
+      { cifra: "De 0 a 100." },
+      { cifra: "Solo el número." },
+      { cifra: "Falta la cifra." },
+      { pregunta: "Falta la pregunta." },
+      { pregunta: "Esta pregunta ya tiene cifra." },
     ]);
   });
-  it("repetida tras una válida", () => {
-    expect(leerCifras("p1: 40\np1: 41").errores).toEqual(["p1 está dos veces."]);
+  it("mientras se escribe calla lo que falta y dice lo que está mal", () => {
+    const r = leerFilasCifras([fila("p1", ""), fila("", "130")], false);
+    expect(Object.values(r.errores)).toEqual([{ cifra: "De 0 a 100." }]);
   });
 });
 
@@ -74,7 +80,7 @@ describe("claves de variable", () => {
 
 describe("validarBorrador", () => {
   it("vacío: nada que guardar y válido (borra lo declarado)", () => {
-    expect(validarBorrador(BORRADOR_VACIO, VARIABLES)).toEqual({ informe: null, errores: { ediciones: {} }, valido: true });
+    expect(validarBorrador(BORRADOR_VACIO, VARIABLES)).toEqual({ informe: null, errores: { cifras: {}, ediciones: {} }, valido: true });
   });
 
   it("públicos por variable sin elegir, rótulo de medición sin cifras y fila incompleta: errores en su campo", () => {
@@ -97,7 +103,7 @@ describe("validarBorrador", () => {
       origen: "variable",
       publicos: claveVariable("estudiantes", "carrera"),
       anteriorRotulo: " 2024 ",
-      anteriorCifras: "p1: 52\np2: 61",
+      anteriorCifras: [fila("p1", "52"), fila("p2", "61")],
       ediciones: [
         { ...nuevaFilaEdicion(), rotulo: "Derecho", variable: "carrera", codigo: "5" },
         { ...nuevaFilaEdicion(), rotulo: "Derecho ", variable: "carrera", codigo: "7", extras: ["8"] },
@@ -122,7 +128,7 @@ describe("validarBorrador", () => {
     };
     const b = borradorDesdeInforme(informe, VARIABLES);
     expect(b.origen).toBe("variable");
-    expect(b.anteriorCifras).toBe("p1: 52.5");
+    expect(b.anteriorCifras.map((f) => [f.pregunta, f.cifra])).toEqual([["p1", "52.5"]]);
     expect(b.ediciones[0]).toMatchObject({ rotulo: "Derecho", variable: "carrera", codigo: "5", extras: ["6"] });
     expect(validarBorrador(b, VARIABLES).informe).toEqual(informe);
   });

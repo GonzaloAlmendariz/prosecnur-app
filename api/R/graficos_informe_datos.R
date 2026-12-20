@@ -341,10 +341,33 @@
       v <- as.character(so$name[i])
       cats <- .informe_categorias(dat, inst, v)
       if (nrow(cats) < 2L) next
-      rot <- if ("label" %in% names(so)) as.character(so$label[i]) else v
+      col <- .guess_label_col(so)
+      rot <- if (col %in% names(so)) .graficos_clean_dynamic_label(as.character(so[[col]][i])) else v
       out[[length(out) + 1L]] <- list(base = b, variable = v, rotulo = if (is.na(rot) || !nzchar(rot)) v else rot,
                                       categorias = lapply(seq_len(nrow(cats)), function(k) list(codigo = cats$codigo[k], rotulo = cats$rotulo[k])))
     }
   }
   out
+}
+
+#' Preguntas a las que se les puede escribir la cifra de la medición anterior (G8)
+#'
+#' Las de una sola opción que están en alguna base, una por nombre (la cifra se escribe por pregunta, no por base), con
+#' su rótulo del instrumento y las bases que la tienen. El diálogo las ofrece en una lista: nadie escribe nombres.
+#' @keywords internal
+.informe_preguntas_candidatas <- function(sources) {
+  out <- list()
+  for (b in names(sources$data_sources %||% list())) {
+    dat <- sources$data_sources[[b]]; survey <- (sources$inst_sources[[b]] %||% list())$survey
+    if (!is.data.frame(dat) || !is.data.frame(survey) || !all(c("name", "type") %in% names(survey))) next
+    so <- survey[grepl("^select_one\\s+", as.character(survey$type)) & as.character(survey$name) %in% names(dat), , drop = FALSE]
+    col <- .guess_label_col(so)
+    for (i in seq_len(nrow(so))) {
+      v <- as.character(so$name[i])
+      if (!is.null(out[[v]])) { out[[v]]$bases <- unique(c(out[[v]]$bases, b)); next }
+      rot <- if (col %in% names(so)) .graficos_clean_dynamic_label(as.character(so[[col]][i])) else v
+      out[[v]] <- list(variable = v, rotulo = if (is.na(rot) || !nzchar(rot)) v else rot, bases = b)
+    }
+  }
+  unname(lapply(out, function(x) { x$bases <- I(x$bases); x }))
 }

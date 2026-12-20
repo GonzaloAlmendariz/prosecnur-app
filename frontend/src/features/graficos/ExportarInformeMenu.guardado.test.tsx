@@ -26,7 +26,7 @@ vi.mock("./estilo/ColoresPendientesAviso", () => ({
 
 // El menú pide las ediciones guardadas al abrirse (G13): sin red en el test.
 vi.mock("../../api/graficosDatosInforme", () => ({
-  getDatosInforme: async () => ({ informe: null, variables: [] }),
+  getDatosInforme: async () => ({ informe: null, variables: [], preguntas: [] }),
   guardarDatosInforme: async () => ({ informe: null, saved_at: null }),
 }));
 

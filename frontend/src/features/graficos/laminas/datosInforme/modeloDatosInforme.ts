@@ -23,16 +23,26 @@ export type FilaEdicion = {
   resto: Record<string, string[]>;
 };
 
+/** Una pregunta de la medición anterior: se elige de la lista y su cifra se escribe en su propia casilla. */
+export type FilaCifra = {
+  /** Clave local de la fila (React); no viaja al backend. */
+  clave: string;
+  /** Nombre de la pregunta; "" sin elegir. */
+  pregunta: string;
+  /** La cifra tal como se escribe (de 0 a 100); se lee al validar. */
+  cifra: string;
+};
+
 export type BorradorInforme = {
   origen: OrigenPublicos;
   /** Clave de la variable de los públicos (`claveVariable`); "" sin elegir. */
   publicos: string;
   anteriorRotulo: string;
-  anteriorCifras: string;
+  anteriorCifras: FilaCifra[];
   ediciones: FilaEdicion[];
 };
 
-export const BORRADOR_VACIO: BorradorInforme = { origen: "bases", publicos: "", anteriorRotulo: "", anteriorCifras: "", ediciones: [] };
+export const BORRADOR_VACIO: BorradorInforme = { origen: "bases", publicos: "", anteriorRotulo: "", anteriorCifras: [], ediciones: [] };
 
 /** Una variable candidata se nombra por base y variable: la misma variable puede estar en dos bases. */
 export function claveVariable(base: string, variable: string): string {
@@ -51,41 +61,42 @@ export function variableDeClave(clave: string): { base: string; variable: string
 
 // ---------- Cifras de la medición anterior ----------
 
-export type CifrasLeidas = { cifras: Record<string, number>; errores: string[] };
+export type ErroresCifra = { pregunta?: string; cifra?: string };
 
-// La misma forma que acepta el motor (`.sintesis_anterior_normalizar`): "pregunta: cifra" o "pregunta = cifra", con
-// punto decimal y un % opcional. Las líneas también pueden ir separadas por punto y coma.
-const LINEA_CIFRA = /^(.+?)\s*[:=]\s*(-?[0-9]+(?:\.[0-9]+)?)\s*%?$/;
+export type CifrasLeidas = { cifras: Record<string, number>; errores: Record<string, ErroresCifra> };
 
-export function leerCifras(textoCifras: string): CifrasLeidas {
-  const cifras: Record<string, number> = {};
-  const errores: string[] = [];
-  const lineas = textoCifras.split(/[;\n]/).map((l) => l.trim()).filter(Boolean);
-  for (const linea of lineas) {
-    const m = LINEA_CIFRA.exec(linea);
-    if (!m) {
-      errores.push(/\d,\d/.test(linea)
-        ? `"${linea}": la cifra va con punto decimal.`
-        : `"${linea}": cada línea va como pregunta y cifra, por ejemplo p1: 52.`);
-      continue;
-    }
-    const pregunta = (m[1] ?? "").trim();
-    const valor = Number(m[2]);
-    if (pregunta in cifras) {
-      errores.push(`${pregunta} está dos veces.`);
-      continue;
-    }
-    if (valor < 0 || valor > 100) {
-      errores.push(`${pregunta}: la cifra va de 0 a 100.`);
-      continue;
-    }
-    cifras[pregunta] = valor;
-  }
-  return { cifras, errores };
+let siguienteCifra = 0;
+export function nuevaFilaCifra(pregunta = "", cifra = ""): FilaCifra {
+  siguienteCifra += 1;
+  return { clave: `cifra-${siguienteCifra}`, pregunta, cifra };
 }
 
-export function cifrasATexto(cifras: Record<string, number>): string {
-  return Object.entries(cifras).map(([p, v]) => `${p}: ${v}`).join("\n");
+export function cifrasAFilas(cifras: Record<string, number>): FilaCifra[] {
+  return Object.entries(cifras).map(([p, v]) => nuevaFilaCifra(p, String(v)));
+}
+
+/**
+ * Lee las filas de la medición anterior. Una fila vacía no cuenta; a una a medias le falta lo suyo. La cifra admite
+ * coma o punto decimal y va de 0 a 100. Una pregunta elegida dos veces se marca en la segunda.
+ * `completas = false` calla lo que falta (se dice al intentar guardar) y deja los errores de lo ya escrito.
+ */
+export function leerFilasCifras(filas: readonly FilaCifra[], completas = true): CifrasLeidas {
+  const cifras: Record<string, number> = {};
+  const errores: Record<string, ErroresCifra> = {};
+  for (const fila of filas) {
+    const escrita = fila.cifra.trim().replace(/\s*%$/, "");
+    if (!fila.pregunta && !escrita) continue;
+    const e: ErroresCifra = {};
+    if (!fila.pregunta) { if (completas) e.pregunta = "Falta la pregunta."; }
+    else if (fila.pregunta in cifras) e.pregunta = "Esta pregunta ya tiene cifra.";
+    const valor = Number(escrita.replace(",", "."));
+    if (!escrita) { if (completas) e.cifra = "Falta la cifra."; }
+    else if (!/^-?[0-9]+([.,][0-9]+)?$/.test(escrita) || !Number.isFinite(valor)) e.cifra = "Solo el número.";
+    else if (valor < 0 || valor > 100) e.cifra = "De 0 a 100.";
+    if (Object.keys(e).length) { errores[fila.clave] = e; continue; }
+    if (fila.pregunta && escrita) cifras[fila.pregunta] = valor;
+  }
+  return { cifras, errores };
 }
 
 // ---------- Ediciones ----------
@@ -148,7 +159,7 @@ export function variablesParaEdiciones(variables: readonly VariableCandidata[]):
 // ---------- Borrador <-> informe ----------
 
 export function borradorDesdeInforme(informe: DatosInforme | null, variables: readonly VariableCandidata[]): BorradorInforme {
-  if (!informe) return { ...BORRADOR_VACIO, ediciones: [] };
+  if (!informe) return { ...BORRADOR_VACIO, anteriorCifras: [], ediciones: [] };
   const pub = informe.publicos;
   let publicos = "";
   if (pub) {
@@ -160,7 +171,7 @@ export function borradorDesdeInforme(informe: DatosInforme | null, variables: re
     origen: pub ? "variable" : "bases",
     publicos,
     anteriorRotulo: informe.medicion_anterior?.rotulo ?? "",
-    anteriorCifras: informe.medicion_anterior ? cifrasATexto(informe.medicion_anterior.cifras) : "",
+    anteriorCifras: informe.medicion_anterior ? cifrasAFilas(informe.medicion_anterior.cifras) : [],
     ediciones: (informe.ediciones ?? []).map(filaDesdeEdicion),
   };
 }
@@ -170,6 +181,8 @@ export type ErroresEdicion = { rotulo?: string; variable?: string; codigo?: stri
 export type ErroresBorrador = {
   publicos?: string;
   anterior?: string;
+  /** Por clave de fila de la medición anterior. */
+  cifras: Record<string, ErroresCifra>;
   /** Por clave de fila. */
   ediciones: Record<string, ErroresEdicion>;
 };
@@ -177,7 +190,7 @@ export type ErroresBorrador = {
 export type Validacion = { informe: DatosInforme | null; errores: ErroresBorrador; valido: boolean };
 
 export function validarBorrador(b: BorradorInforme, variables: readonly VariableCandidata[]): Validacion {
-  const errores: ErroresBorrador = { ediciones: {} };
+  const errores: ErroresBorrador = { cifras: {}, ediciones: {} };
   const informe: DatosInforme = {};
 
   if (b.origen === "variable") {
@@ -186,10 +199,13 @@ export function validarBorrador(b: BorradorInforme, variables: readonly Variable
     else informe.publicos = { origen: "variable", variable: v.variable, base: v.base };
   }
 
-  const { cifras, errores: erroresCifras } = leerCifras(b.anteriorCifras);
-  if (erroresCifras.length) errores.anterior = erroresCifras.join(" ");
-  else if (Object.keys(cifras).length) informe.medicion_anterior = { rotulo: b.anteriorRotulo.trim(), cifras };
-  else if (b.anteriorRotulo.trim()) errores.anterior = "Faltan las cifras de la medición anterior.";
+  const { cifras, errores: erroresCifras } = leerFilasCifras(b.anteriorCifras);
+  errores.cifras = erroresCifras;
+  // Con una fila en error, la fila lo dice; la medición no se envía a medias.
+  if (!Object.keys(erroresCifras).length) {
+    if (Object.keys(cifras).length) informe.medicion_anterior = { rotulo: b.anteriorRotulo.trim(), cifras };
+    else if (b.anteriorRotulo.trim()) errores.anterior = "Faltan las cifras de la medición anterior.";
+  }
 
   const ids = idsDeEdiciones(b.ediciones.map((e) => e.rotulo.trim()));
   const porVariable = new Map(variablesParaEdiciones(variables).map((v) => [v.variable, v]));
@@ -211,7 +227,7 @@ export function validarBorrador(b: BorradorInforme, variables: readonly Variable
   });
   if (ediciones.length) informe.ediciones = ediciones;
 
-  const valido = !errores.publicos && !errores.anterior && !Object.keys(errores.ediciones).length;
+  const valido = !errores.publicos && !errores.anterior && !Object.keys(errores.cifras).length && !Object.keys(errores.ediciones).length;
   return { informe: Object.keys(informe).length ? informe : null, errores, valido };
 }
 

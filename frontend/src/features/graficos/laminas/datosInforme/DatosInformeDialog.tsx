@@ -4,14 +4,13 @@
 
 import { useEffect, useId, useMemo, type ReactNode } from "react";
 import { AlertCircle, ClipboardList, Plus, Trash2 } from "../../../../vendor/lucide-react";
-import type { VariableCandidata } from "../../../../api/graficosDatosInforme";
+import type { PreguntaCandidata, VariableCandidata } from "../../../../api/graficosDatosInforme";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { Dialog } from "../../../../components/Dialog";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
-import { PulsoTextarea } from "../../../../components/PulsoTextarea";
 import { toast } from "../../../../components/toasterStore";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { PANEL_DATOS_INFORME } from "../../panelesGraficos";
@@ -20,12 +19,15 @@ import { CajaDiferencias } from "../diferencias/CajaDiferencias";
 import { CodigoError } from "../diferencias/CodigoError";
 import {
   claveVariable,
-  leerCifras,
+  leerFilasCifras,
+  nuevaFilaCifra,
   nuevaFilaEdicion,
   validarBorrador,
   variablesParaEdiciones,
   type BorradorInforme,
   type ErroresBorrador,
+  type ErroresCifra,
+  type FilaCifra,
   type FilaEdicion,
   type OrigenPublicos,
   type VariableEdicion,
@@ -111,6 +113,7 @@ export function DatosInformeDialog() {
           <FormularioInforme
             borrador={borrador}
             variables={variables}
+            preguntas={datos.preguntas}
             errores={validacion.errores}
             mostrarFaltantes={intentado}
             onCambiar={(patch) => setBorrador({ ...borrador, ...patch })}
@@ -121,9 +124,10 @@ export function DatosInformeDialog() {
   );
 }
 
-function FormularioInforme({ borrador, variables, errores, mostrarFaltantes, onCambiar }: {
+function FormularioInforme({ borrador, variables, preguntas, errores, mostrarFaltantes, onCambiar }: {
   borrador: BorradorInforme;
   variables: readonly VariableCandidata[];
+  preguntas: readonly PreguntaCandidata[];
   errores: ErroresBorrador;
   mostrarFaltantes: boolean;
   onCambiar: (patch: Partial<BorradorInforme>) => void;
@@ -132,8 +136,10 @@ function FormularioInforme({ borrador, variables, errores, mostrarFaltantes, onC
   const paraEdiciones = useMemo(() => variablesParaEdiciones(variables), [variables]);
   const sinVariables = variables.length === 0;
   // Las cifras se validan mientras se escriben; lo que falta, recién al intentar guardar.
-  const errorCifras = borrador.anteriorCifras.trim() ? leerCifras(borrador.anteriorCifras).errores.join(" ") : "";
-  const errorAnterior = errorCifras || (mostrarFaltantes ? errores.anterior : undefined);
+  const erroresCifras = mostrarFaltantes ? errores.cifras : leerFilasCifras(borrador.anteriorCifras, false).errores;
+  const errorAnterior = mostrarFaltantes ? errores.anterior : undefined;
+  const cambiarCifra = (clave: string, patch: Partial<FilaCifra>) =>
+    onCambiar({ anteriorCifras: borrador.anteriorCifras.map((f) => (f.clave === clave ? { ...f, ...patch } : f)) });
 
   const cambiarFila = (clave: string, patch: Partial<FilaEdicion>) =>
     onCambiar({ ediciones: borrador.ediciones.map((f) => (f.clave === clave ? { ...f, ...patch } : f)) });
@@ -164,12 +170,32 @@ function FormularioInforme({ borrador, variables, errores, mostrarFaltantes, onC
             <PulsoInput size="sm" value={borrador.anteriorRotulo} placeholder="2024" maxLength={40}
               onChange={(e) => onCambiar({ anteriorRotulo: e.target.value })} />
           </PulsoField>
-          <PulsoField label="Cifras por pregunta" labelDetail="una por línea, de 0 a 100" id={`${id}-ant-cifras`} error={errorAnterior || undefined}>
-            <PulsoTextarea size="sm" lineas={4} lineasMaximas={10} value={borrador.anteriorCifras} placeholder={"p1: 52\np2: 61"}
-              spellCheck={false} className="pulso-datos-informe-cifras"
-              onChange={(e) => onCambiar({ anteriorCifras: e.target.value })} />
-          </PulsoField>
         </PulsoFieldRow>
+        {borrador.anteriorCifras.length > 0 && (
+          <div className="pulso-datos-informe-filas" role="list" aria-label="Cifras de la medición anterior"
+            data-qa-geometry-group="graficos/datos-informe/cifras" data-qa-geometry-contract="intrinsic">
+            <div className="pulso-datos-informe-fila is-cifra is-cabecera" aria-hidden="true">
+              <span className="pulso-sig-fila-rotulo">Pregunta</span>
+              <span className="pulso-sig-fila-rotulo">Cifra (%)</span>
+            </div>
+            {borrador.anteriorCifras.map((fila, i) => (
+              <FilaCifraInforme key={fila.clave} fila={fila} numero={i + 1} preguntas={preguntas}
+                otras={borrador.anteriorCifras.filter((f) => f.clave !== fila.clave).map((f) => f.pregunta)}
+                errores={erroresCifras[fila.clave]}
+                onCambiar={(patch) => cambiarCifra(fila.clave, patch)}
+                onQuitar={() => onCambiar({ anteriorCifras: borrador.anteriorCifras.filter((f) => f.clave !== fila.clave) })} />
+            ))}
+          </div>
+        )}
+        {errorAnterior && (
+          <span className="pulso-field-error" role="alert"><AlertCircle size={12} aria-hidden="true" />{errorAnterior}</span>
+        )}
+        <div>
+          <PulsoButton variant="secondary" size="sm" disabled={preguntas.length === 0}
+            onClick={() => onCambiar({ anteriorCifras: [...borrador.anteriorCifras, nuevaFilaCifra()] })}>
+            <Plus size={14} aria-hidden="true" /> Agregar pregunta
+          </PulsoButton>
+        </div>
       </section>
 
       <section className="pulso-sig-grupo pulso-datos-informe-ediciones" aria-labelledby={`${id}-ediciones`}>
@@ -201,6 +227,47 @@ function FormularioInforme({ borrador, variables, errores, mostrarFaltantes, onC
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+function FilaCifraInforme({ fila, numero, preguntas, otras, errores, onCambiar, onQuitar }: {
+  fila: FilaCifra;
+  numero: number;
+  preguntas: readonly PreguntaCandidata[];
+  /** Preguntas ya elegidas en otras filas: no se ofrecen de nuevo. */
+  otras: readonly string[];
+  errores: ErroresCifra | undefined;
+  onCambiar: (patch: Partial<FilaCifra>) => void;
+  onQuitar: () => void;
+}) {
+  const id = useId();
+  const conocida = preguntas.find((p) => p.variable === fila.pregunta);
+  // Una pregunta guardada que ya no está en las bases se ve y se puede cambiar.
+  const opciones = [
+    ...(fila.pregunta && !conocida ? [{ value: fila.pregunta, label: fila.pregunta }] : []),
+    ...preguntas
+      .filter((p) => p.variable === fila.pregunta || !otras.includes(p.variable))
+      .map((p) => ({ value: p.variable, label: p.rotulo === p.variable ? p.variable : `${p.rotulo} (${p.variable})` })),
+  ];
+  const nombre = conocida?.rotulo ?? (fila.pregunta || `${numero}`);
+  return (
+    <div className="pulso-datos-informe-fila is-cifra" role="listitem" data-qa-geometry-member="">
+      <Celda error={errores?.pregunta} id={`${id}-pregunta`}>
+        <PulsoSelect size="sm" value={fila.pregunta || undefined} placeholder="Elegir pregunta" ariaLabel={`Pregunta ${numero} de la medición anterior`}
+          invalid={!!errores?.pregunta} describedBy={errores?.pregunta ? `${id}-pregunta` : undefined}
+          options={opciones} onValueChange={(pregunta) => onCambiar({ pregunta })} />
+      </Celda>
+      <Celda error={errores?.cifra} id={`${id}-cifra`}>
+        <PulsoInput size="sm" value={fila.cifra} inputMode="decimal" placeholder="52" maxLength={8}
+          className="pulso-datos-informe-cifras" aria-label={`Cifra anterior de ${nombre}`} invalid={!!errores?.cifra}
+          aria-describedby={errores?.cifra ? `${id}-cifra` : undefined}
+          onChange={(e) => onCambiar({ cifra: e.target.value })} />
+      </Celda>
+      <PulsoButton variant="icon" intent="remove" size="sm" className="pulso-datos-informe-quitar"
+        aria-label={`Quitar la cifra de ${nombre}`} onClick={onQuitar}>
+        <Trash2 size={14} aria-hidden="true" />
+      </PulsoButton>
     </div>
   );
 }

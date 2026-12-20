@@ -175,6 +175,17 @@ test_that("POST /api/graficos/datos-informe guarda lo normalizado, valida contra
   g <- .id_get(pr, sid, "/api/graficos/datos-informe")
   expect_identical(g$body$informe$ediciones[[1]]$rotulo, "Ingeniería civil")
   expect_true("carrera" %in% vapply(g$body$variables, `[[`, "", "variable"))
+  expect_true("p1" %in% vapply(g$body$preguntas, `[[`, "", "variable"))
+})
+
+test_that("G8: el diálogo elige las preguntas de la medición anterior de una lista, una por nombre y con su rótulo", {
+  src <- .id_src()
+  pr <- .informe_preguntas_candidatas(src)
+  expect_identical(vapply(pr, `[[`, "", "variable"), c("p1", "p2", "p3", "carrera"))
+  expect_identical(pr[[1]]$rotulo, "Los reglamentos se aplican")
+  expect_identical(as.character(pr[[1]]$bases), c("estudiantes", "docentes"))
+  expect_identical(as.character(pr[[4]]$bases), "estudiantes")
+  expect_length(.informe_preguntas_candidatas(list()), 0L)
 })
 
 test_that("el worker activa los datos del informe y los repone al salir", {

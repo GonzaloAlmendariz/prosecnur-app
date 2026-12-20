@@ -15,7 +15,8 @@ mount_graficos_informe <- function(pr) {
       cfg <- .graficos_config_get(sid)
       # Sin base cargada no hay variables que ofrecer: el diálogo muestra su vacío y lo guardado sigue legible.
       src <- tryCatch(.graficos_processing_sources(sid), error = function(e) list())
-      list(ok = TRUE, informe = cfg$informe %||% NULL, variables = I(.informe_variables_candidatas(src)))
+      list(ok = TRUE, informe = cfg$informe %||% NULL, variables = I(.informe_variables_candidatas(src)),
+           preguntas = I(.informe_preguntas_candidatas(src)))
     })) |>
     plumber::pr_post("/api/graficos/datos-informe", wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)

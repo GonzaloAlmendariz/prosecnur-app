@@ -30,6 +30,7 @@ const RESPUESTA: DatosInformeRespuesta = {
     ediciones: [{ id: "derecho", rotulo: "Derecho", filtro: { carrera: ["5"] } }],
   },
   variables: [{ base: "estudiantes", variable: "carrera", rotulo: "Carrera", categorias: [{ codigo: "3", rotulo: "Ingeniería civil" }, { codigo: "5", rotulo: "Derecho" }] }],
+  preguntas: [{ variable: "p1", rotulo: "Los reglamentos se aplican", bases: ["estudiantes"] }, { variable: "p2", rotulo: "La biblioteca atiende", bases: ["estudiantes"] }],
 };
 
 let host: HTMLDivElement;
@@ -73,15 +74,16 @@ describe("DatosInformeDialog", () => {
     const dialogo = document.querySelector("[data-qa-surface='graficos/datos-informe']");
     expect(dialogo?.getAttribute("data-audit-ready")).toBe("graficos-datos-informe");
     expect(Array.from(document.querySelectorAll("h3")).map((h) => h.textContent)).toEqual(["Públicos", "Medición anterior", "Ediciones"]);
-    expect(document.querySelector<HTMLTextAreaElement>("textarea")?.value).toBe("p1: 52");
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(document.querySelector<HTMLInputElement>("input[aria-label^='Cifra anterior de']")?.value).toBe("52");
     expect(document.querySelector<HTMLInputElement>("input[aria-label='Rótulo de la edición 1']")?.value).toBe("Derecho");
   });
 
   it("una cifra fuera de 0 a 100 se dice en línea y no se envía", async () => {
     await montarDialogo();
-    const area = document.querySelector<HTMLTextAreaElement>("textarea");
-    await act(async () => { if (area) escribir(area, "p1: 120"); });
-    expect(document.body.textContent).toContain("p1: la cifra va de 0 a 100.");
+    const cifra = document.querySelector<HTMLInputElement>("input[aria-label^='Cifra anterior de']");
+    await act(async () => { if (cifra) escribir(cifra, "120"); });
+    expect(document.body.textContent).toContain("De 0 a 100.");
     await act(async () => { botonCon("Guardar")?.click(); });
     expect(api.guardar).not.toHaveBeenCalled();
   });
@@ -102,9 +104,26 @@ describe("DatosInformeDialog", () => {
   it("agregar y quitar ediciones", async () => {
     await montarDialogo();
     await act(async () => { botonCon("Agregar edición")?.click(); });
-    expect(document.querySelectorAll(".pulso-datos-informe-fila[role='listitem']")).toHaveLength(2);
+    expect(document.querySelectorAll(".pulso-datos-informe-fila:not(.is-cifra)[role='listitem']")).toHaveLength(2);
     await act(async () => { botonCon("Quitar la edición Derecho")?.click(); });
-    expect(document.querySelectorAll(".pulso-datos-informe-fila[role='listitem']")).toHaveLength(1);
+    expect(document.querySelectorAll(".pulso-datos-informe-fila:not(.is-cifra)[role='listitem']")).toHaveLength(1);
+  });
+
+  it("la medición anterior se arma por filas: pregunta elegida y cifra en su casilla, sin escribir listas", async () => {
+    await montarDialogo();
+    const filas = () => document.querySelectorAll(".pulso-datos-informe-fila.is-cifra[role='listitem']");
+    expect(filas()).toHaveLength(1);
+    await act(async () => { botonCon("Agregar pregunta")?.click(); });
+    expect(filas()).toHaveLength(2);
+    const nueva = document.querySelectorAll<HTMLInputElement>("input[aria-label^='Cifra anterior de']")[1];
+    await act(async () => { if (nueva) escribir(nueva, "61,5"); });
+    await act(async () => { botonCon("Guardar")?.click(); });
+    // Sin pregunta elegida la fila no se envía: lo dice en su campo.
+    expect(api.guardar).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Falta la pregunta.");
+    const quitar = Array.from(document.querySelectorAll<HTMLButtonElement>("button[aria-label^='Quitar la cifra de']"))[1];
+    await act(async () => { quitar?.click(); });
+    expect(filas()).toHaveLength(1);
   });
 });
 

@@ -25,7 +25,10 @@ export type CategoriaCandidata = { codigo: string; rotulo: string };
 /** Variable de una sola opción con dos categorías o más: separa públicos o filtra ediciones. */
 export type VariableCandidata = { base: string; variable: string; rotulo: string; categorias: CategoriaCandidata[] };
 
-export type DatosInformeRespuesta = { informe: DatosInforme | null; variables: VariableCandidata[] };
+/** Pregunta de una sola opción a la que se le puede escribir la cifra de la medición anterior (una por nombre). */
+export type PreguntaCandidata = { variable: string; rotulo: string; bases: string[] };
+
+export type DatosInformeRespuesta = { informe: DatosInforme | null; variables: VariableCandidata[]; preguntas: PreguntaCandidata[] };
 
 export type DatosInformeGuardado = { informe: DatosInforme | null; saved_at: string | null };
 
@@ -134,6 +137,14 @@ export function normalizeVariableCandidata(raw: unknown): VariableCandidata | nu
   return { base: texto(r.base), variable, rotulo: texto(r.rotulo) || variable, categorias };
 }
 
+export function normalizePreguntaCandidata(raw: unknown): PreguntaCandidata | null {
+  const r = registro(raw);
+  const variable = texto(r.variable);
+  if (!variable) return null;
+  const bases = [...new Set(lista(Array.isArray(r.bases) ? r.bases : [r.bases]).map(texto).filter(Boolean))];
+  return { variable, rotulo: texto(r.rotulo) || variable, bases };
+}
+
 export function normalizeDatosInformeRespuesta(raw: unknown): DatosInformeRespuesta {
   const r = registro(raw);
   const vistas = new Set<string>();
@@ -144,7 +155,13 @@ export function normalizeDatosInformeRespuesta(raw: unknown): DatosInformeRespue
     vistas.add(clave);
     return true;
   });
-  return { informe: normalizeDatosInforme(r.informe), variables };
+  const nombres = new Set<string>();
+  const preguntas = lista(r.preguntas).map(normalizePreguntaCandidata).filter((p): p is PreguntaCandidata => {
+    if (!p || nombres.has(p.variable)) return false;
+    nombres.add(p.variable);
+    return true;
+  });
+  return { informe: normalizeDatosInforme(r.informe), variables, preguntas };
 }
 
 export function normalizeDatosInformeGuardado(raw: unknown): DatosInformeGuardado {

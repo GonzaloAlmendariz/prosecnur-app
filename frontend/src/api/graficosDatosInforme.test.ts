@@ -12,8 +12,8 @@ import {
 
 describe("normalizeDatosInformeRespuesta", () => {
   it("vacío o basura: sin informe y sin variables", () => {
-    expect(normalizeDatosInformeRespuesta(undefined)).toEqual({ informe: null, variables: [] });
-    expect(normalizeDatosInformeRespuesta({ ok: true, informe: null, variables: "x" })).toEqual({ informe: null, variables: [] });
+    expect(normalizeDatosInformeRespuesta(undefined)).toEqual({ informe: null, variables: [], preguntas: [] });
+    expect(normalizeDatosInformeRespuesta({ ok: true, informe: null, variables: "x" })).toEqual({ informe: null, variables: [], preguntas: [] });
     expect(normalizeDatosInformeRespuesta({ informe: [], variables: [] }).informe).toBeNull();
   });
 
@@ -61,6 +61,9 @@ describe("normalizeDatosInformeRespuesta", () => {
     });
     expect(informe).toEqual({ ediciones: [{ id: "d", rotulo: "D", filtro: { carrera: ["1"] } }] });
     expect(normalizeDatosInformeRespuesta({ variables: [{ base: "b", categorias: [] }] }).variables).toEqual([]);
+    // Preguntas de la medición anterior: una por nombre, con sus bases (un escalar de R llega sin arreglo).
+    expect(normalizeDatosInformeRespuesta({ preguntas: [{ variable: "p1", rotulo: "Reglamentos", bases: "est" }, { variable: "p1", bases: ["doc"] }, { rotulo: "sin nombre" }] }).preguntas)
+      .toEqual([{ variable: "p1", rotulo: "Reglamentos", bases: ["est"] }]);
   });
 
   it("la respuesta del POST: informe y fecha, o nulos", () => {
