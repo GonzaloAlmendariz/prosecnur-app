@@ -37,12 +37,14 @@
 .pulso-f6-w-prev-titulo { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); }
 
 /* Las idas a Formato y Reglas desde la contraportada: botones del kit en fila, no texto con aspecto de enlace. */
+/* Las idas a otras pestañas: la frase arriba y los botones juntos debajo, sin que uno quede a media línea. */
 .pulso-f6-w-idas {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--pulso-space-2);
 }
+.pulso-f6-w-idas-botones { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
 
 @media (max-width: 1280px) {
   .pulso-f6-w { grid-template-columns: 216px minmax(0, 1fr) 212px; gap: var(--pulso-space-3); }

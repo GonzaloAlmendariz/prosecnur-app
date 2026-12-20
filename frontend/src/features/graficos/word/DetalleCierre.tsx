@@ -29,15 +29,18 @@ export function DetalleCierre() {
       <div className="pulso-f6-w-campos">
         {CAMPOS.map((c) => (
           <CampoTexto key={c.clave} etiqueta={c.etiqueta} valor={contacto[c.clave] ?? ""} placeholder={CONTACTO_RECETARIO[c.clave]} max={c.max}
-            ayuda={contacto[c.clave] ? "Propio de este informe." : "Vacío, el de PULSO PUCP."}
+            ayuda={contacto[c.clave] ? "Propio de este informe." : undefined}
             onGuardar={(v) => setDw({ ...dw, contacto: { ...contacto, [c.clave]: v } })} />
         ))}
       </div>
       {/* Gonzalo (2026-12-02): ninguna acción con aspecto de enlace; las dos idas son botones del kit. */}
       <div className="pulso-f6-w-idas">
         <span className="pulso-f6-informe-ayuda">El logo de la contraportada se elige en Formato y las respuestas Otros, en Reglas.</span>
-        <PulsoButton variant="secondary" size="sm" onClick={() => ir("identidad", "logos")}>Logos en Formato</PulsoButton>
-        <PulsoButton variant="secondary" size="sm" onClick={() => ir("reglas", "otros")}>Otros en Reglas</PulsoButton>
+        <span className="pulso-f6-w-idas-botones">
+          <PulsoButton variant="secondary" size="sm" onClick={() => ir("identidad", "logos")}>Logos en Formato</PulsoButton>
+          {/* Reglas vive en Informe: la pestaña vieja "reglas" es un alias que se lee pero no se escribe. */}
+          <PulsoButton variant="secondary" size="sm" onClick={() => ir("informe", "reglas")}>Otros en Reglas</PulsoButton>
+        </span>
       </div>
     </section>
   );

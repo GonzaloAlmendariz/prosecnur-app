@@ -18,7 +18,7 @@ const FORMATOS: readonly { clave: DocumentoWordFormato; rotulo: string }[] = [
 
 /** Campo de texto que se guarda al salir (no en cada tecla: cada cambio es un paso deshacible del plan). */
 export function CampoTexto({ etiqueta, valor, placeholder, ayuda, max, onGuardar }: {
-  etiqueta: string; valor: string; placeholder: string; ayuda: string; max: number; onGuardar: (v: string) => void;
+  etiqueta: string; valor: string; placeholder: string; ayuda?: string; max: number; onGuardar: (v: string) => void;
 }) {
   const id = useId();
   const [borrador, setBorrador] = useState(valor);
@@ -28,8 +28,8 @@ export function CampoTexto({ etiqueta, valor, placeholder, ayuda, max, onGuardar
       <span>{etiqueta}</span>
       <input id={id} className="pulso-f6-input" aria-label={etiqueta} value={borrador} placeholder={placeholder} maxLength={max}
         onChange={(e) => setBorrador(e.target.value)} onBlur={() => { if (borrador.trim() !== valor) onGuardar(borrador.trim()); }}
-        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-describedby={`${id}-ayuda`} />
-      <small id={`${id}-ayuda`}>{ayuda}</small>
+        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-describedby={ayuda ? `${id}-ayuda` : undefined} />
+      {ayuda && <small id={`${id}-ayuda`}>{ayuda}</small>}
     </label>
   );
 }
