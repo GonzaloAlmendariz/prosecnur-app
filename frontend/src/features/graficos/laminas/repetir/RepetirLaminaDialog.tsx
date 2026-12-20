@@ -17,6 +17,8 @@ import { nuevoIdLamina, usePlanStore } from "../../store";
 import { useGraficosRegistry } from "../../useGraficosRegistry";
 import { nombreBase } from "../modeloMaqueta";
 import { graficosDeLamina } from "../selectores/cambioTipoLamina";
+import { nombreLamina } from "../selectores/etiquetas";
+import { ajustesDeLamina, textosDeLamina } from "./resumenLamina";
 import type { VarWithSource } from "../../useVariables";
 import { PANEL_REPETIR_LAMINA } from "./panelRepetir";
 import {
@@ -45,18 +47,26 @@ function Contenido({ slide, posicion, variables, cerrar }: Props & { cerrar: () 
   const rotulo = premisa ? rotuloDePremisa(premisa, variables) : "";
   const lista = useMemo(() => (premisa ? candidatas(premisa, variables) : []), [premisa, variables]);
   const slides = usePlanStore((s) => s.plan.slides);
-  const { graficadoresById } = useGraficosRegistry();
+  const { graficadoresById, slidesById } = useGraficosRegistry();
   const usadas = useMemo(() => laminasPorPregunta(slides, slide.id), [slides, slide.id]);
   // Lo que cada copia conserva, para que se sepa qué sale antes de crearla.
   const conserva = useMemo(() => {
     if (!premisa) return [];
     const formas = [...new Set(graficosDeLamina(slide).map((g) => graficadorDisplayName(g.grafico.graficador, graficadoresById[g.grafico.graficador])))];
-    const filas: { rotulo: string; valor: string }[] = [{ rotulo: formas.length > 1 ? "Formas" : "Forma", valor: formas.join(", ") }];
+    const meta = slidesById[slide.tipo];
+    const filas: { rotulo: string; valor: string }[] = [
+      { rotulo: "Lámina", valor: nombreLamina(slide.tipo, meta) },
+      { rotulo: formas.length > 1 ? "Formas" : "Forma", valor: formas.join(", ") },
+    ];
     if (premisa.bases.length) filas.push({ rotulo: premisa.bases.length > 1 ? "Públicos" : "Público", valor: premisa.bases.map(nombreBase).join(", ") });
     const escala = escalaDePremisa(premisa, variables);
     if (escala) filas.push({ rotulo: "Escala", valor: escala });
+    const ajustes = ajustesDeLamina(slide, graficadoresById);
+    filas.push({ rotulo: "Ajustes", valor: ajustes.length ? ajustes.join("; ") : "Los de fábrica" });
+    const textos = textosDeLamina(slide, meta);
+    if (textos.length) filas.push({ rotulo: "Textos", valor: textos.join(", ") });
     return filas;
-  }, [premisa, slide, graficadoresById, variables]);
+  }, [premisa, slide, graficadoresById, slidesById, variables]);
   const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set());
   const [consulta, setConsulta] = useState("");
 

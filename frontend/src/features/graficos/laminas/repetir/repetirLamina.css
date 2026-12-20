@@ -7,22 +7,21 @@
   min-height: 0;
 }
 
-/* Lo que cada copia conserva: rótulos chicos sobre su valor, en columnas, separado de la lista por una línea. */
+/* Lo que cada copia conserva: una tabla de dos columnas (rótulo y valor), separada de la lista por una línea. */
 .pulso-f6-repetir-conserva {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: var(--pulso-space-2) var(--pulso-space-4);
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  align-items: baseline;
   margin: 0;
   padding-bottom: var(--pulso-space-3);
   border-bottom: 1px solid var(--pulso-border);
 }
 
+/* Cada fila del resumen se reparte en las dos columnas de la grilla: rótulo a la izquierda, valor a la derecha. */
 .pulso-f6-repetir-conserva > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  display: contents;
 }
 
 .pulso-f6-repetir-conserva dt {
