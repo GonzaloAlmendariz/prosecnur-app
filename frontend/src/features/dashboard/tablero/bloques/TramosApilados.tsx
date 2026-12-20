@@ -160,8 +160,11 @@ function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifr
 /** Lo que ocupa una cifra a lo ancho si sale de su tramo, en píxeles desde el borde izquierdo de la pista. */
 export type CajaDeCifra = { izq: number; der: number };
 
-/** Aire mínimo, en píxeles, entre dos cifras fuera de la pista en el mismo lado. */
-const AIRE_ENTRE_CIFRAS_FUERA = 4;
+/**
+ * Aire mínimo, en píxeles, entre dos cifras fuera de la pista en el mismo lado. Con 4 px quedaban en fila "15 % 16 % 17 %"
+ * sin separación que se leyera (Gonzalo, 2026-12-20: "demasiado comprimido"); con 12 px la siguiente pasa al otro lado.
+ */
+const AIRE_ENTRE_CIFRAS_FUERA = 12;
 
 const desplazar = (x: number) => ({ transform: `translateX(${((x - 0.5) * 100).toFixed(3)}%)` });
 

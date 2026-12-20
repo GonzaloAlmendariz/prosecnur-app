@@ -321,3 +321,14 @@
 /* Con alto de sobra, el ranking de la escena lo reparte entre sus filas (`crecerElCuerpo`, `--esc-paso`): crece el aire
    entre ellas desde el paso de partida, como las barras, y el gráfico ocupa su lugar en vez de dejar media lámina vacía. */
 .tb-esc .tb-orden { row-gap: max(6px, calc(var(--esc-paso, 1.9em) - 1.9em + 6px)); }
+
+/* En el teléfono la barra de lugares ocupa todo el ancho, bajo el rótulo, y la cifra de la derecha sube a la línea del
+   rótulo: con la columna al lado, la barra quedaba en la mitad del ancho y sus cifras fuera se apretaban (Gonzalo,
+   2026-12-20: "demasiado comprimido, con poco espacio horizontal"). Solo el aire de las cifras con guía va en la barra. */
+@container tblector (max-width: 560px) {
+  .tb-orden-fila:has(> .tb-escala-pista) > .tb-orden-rot { grid-column: 2 / 3; grid-row: 1; }
+  .tb-orden-fila:has(> .tb-escala-pista) > .tb-rank { grid-row: 1; }
+  .tb-orden .tb-orden-fila:has(> .tb-escala-pista) > .tb-orden-col { grid-column: 3 / 4; grid-row: 1; align-self: center; min-height: 0; }
+  .tb-orden-fila > .tb-escala-pista { grid-column: 2 / -1; grid-row: 2; }
+  .tb-orden .tb-orden-fila:has(> .tb-escala-pista) > :not(.tb-escala-pista) { margin-block: 0; }
+}
