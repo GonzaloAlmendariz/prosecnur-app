@@ -147,7 +147,7 @@
   ml <- attr(p, "pulso_multilista")
   if (!is.null(ml)) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_multilista_cabe(ml)))
   espec <- if (inherits(p, "ggplot")) attr(p, "pulso_espec") else NULL
-  if (is.null(espec) && !is.null(.lam_bs_de(p))) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_barras_series_cabe(.lam_bs_de(p)))   # varias series (lamina_barras_series.R)
+  if (is.null(espec) && !is.null(.lam_bs_de(p))) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_barras_series_cabe(.lam_bs_de(p), p))   # varias series (lamina_barras_series.R)
   if (is.null(espec)) return(FALSE)
   if (identical(espec$tipo, "total_y_cruce")) return(.lam_total_y_cruce_aplica(espec, slide))   # total arriba y cruce abajo (lamina_total_y_cruce.R)
   if (.lam_dif_es(p)) return(!identical((slide$meta %||% list())$motor_nativo, FALSE))   # resumen de diferencias y hallazgos (lamina_resumen_diferencias.R)

@@ -69,7 +69,7 @@ test_that("con título de lámina de dos líneas el cajón baja lo que sobresale
 
 test_that("por la ruta real, con un título de dos líneas, el título del gráfico queda bajo el de la lámina", {
   skip_if_not_installed("officer"); skip_if_not_installed("rvg"); skip_if_not_installed("stringr")
-  c <- .bt_cajas(.bt_render(.bt_agrupada(), titulo = .tgl_titulo2))
+  c <- .bt_cajas(.bt_render_anterior(.bt_agrupada(), titulo = .tgl_titulo2))
   graf <- c[grepl("^tx[0-9]+$", c$nombre), ]
   expect_gt(nrow(graf), 0)
   expect_gte(min(graf$y), .tgl_fin_bloque(.tgl_titulo2) + 0.05)

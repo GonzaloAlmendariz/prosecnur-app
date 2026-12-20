@@ -33,11 +33,17 @@ source("setup-load-all.R")
                texto = paste(xml2::xml_text(xml2::xml_find_all(s, ".//a:t", ns)), collapse = ""), stringsAsFactors = FALSE)
   }))
 }
-.bt_agrupada <- function() p_barras_agrupadas("p1", cruces = "grupo", mostrar_significancia = TRUE)   # sin pieza nativa: ruta anterior
+.bt_agrupada <- function() p_barras_agrupadas("p1", cruces = "grupo", mostrar_significancia = TRUE)
+# Las barras de varias series van en piezas nativas cuando caben (lamina_barras_series.R). Para ver la lámina de respaldo
+# (el marco del recetario con el dibujo adentro) se simula que no caben.
+.bt_render_anterior <- function(...) {
+  testthat::local_mocked_bindings(.lam_barras_series_cabe = function(...) FALSE, .package = "prosecnurapp")
+  .bt_render(...)
+}
 
 test_that("la lámina por la ruta anterior lleva barra de acento, antetítulo, folio y «Base:» del estándar", {
   skip_if_not_installed("officer"); skip_if_not_installed("rvg"); skip_if_not_installed("stringr")
-  c <- .bt_cajas(.bt_render(.bt_agrupada()))
+  c <- .bt_cajas(.bt_render_anterior(.bt_agrupada()))
   expect_true(all(c("titulo:barra", "Antetitulo lamina", "Titulo lamina", "Base lamina", "Folio lamina") %in% c$nombre), info = paste(c$nombre, collapse = " | "))
   expect_equal(c$texto[c$nombre == "Antetitulo lamina"], "PERFIL SOCIODEMOGRÁFICO")
   expect_equal(c$x[c$nombre == "Base lamina"], .std_comp("pie", "base_x"), tolerance = 0.01)   # ítem 24 Arte vs Conta: la caja de Conta, no el margen
@@ -48,7 +54,7 @@ test_that("la lámina por la ruta anterior lleva barra de acento, antetítulo, f
 test_that("la ruta nativa y la anterior comparten el mismo bloque de título", {
   skip_if_not_installed("officer"); skip_if_not_installed("rvg"); skip_if_not_installed("stringr")
   nativa <- .bt_cajas(.bt_render(p_barras_apiladas("p1", cruces = "grupo")))
-  vieja <- .bt_cajas(.bt_render(.bt_agrupada()))
+  vieja <- .bt_cajas(.bt_render_anterior(.bt_agrupada()))
   for (n in c("Antetitulo lamina", "Titulo lamina", "Base lamina", "Folio lamina")) {
     a <- nativa[nativa$nombre == n, c("x", "y")][1, ]; b <- vieja[vieja$nombre == n, c("x", "y")][1, ]
     expect_equal(a$x, b$x, tolerance = 0.01, info = n); expect_equal(a$y, b$y, tolerance = 0.01, info = n)

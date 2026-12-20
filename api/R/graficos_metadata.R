@@ -2771,12 +2771,12 @@
 # la condición); «marco» = lámina del recetario con el dibujo ggplot adentro; «ruta_anterior» = sin pieza del recetario.
 .GRAFICOS_FAMILIAS_EDITOR <- .GRAFICOS_FAMILIAS_FORMA   # G15 (19-12): familias por forma, graficos_formas.R
 .GRAFICOS_SALIDA_EDITOR <- list(
-  p_barras_agrupadas = list("comparadas", "nativa", condicion = "Con \"Dividir por\" (dos o más series) sale por la ruta anterior."),
+  p_barras_agrupadas = list("comparadas", "nativa", condicion = "Con \"Dividir por\" (dos o más series) va en piezas nativas si las barras caben en la lámina; si no, sale por la ruta anterior."),
   p_barras_categoricas = list("barras", "nativa", condicion = "Si los rótulos no caben ni en columnas ni en barras, sale por la ruta anterior."),
   p_dicotomica = list("barras", "nativa", condicion = "Sólo con dos opciones; con más, sale como barras categóricas."),
   p_barras_apiladas = list("barras_100", "nativa"),
   p_barras_multiapiladas = list("barras_100", "nativa", condicion = "Los bloques que no caben se reparten en láminas \"(cont.)\"."),
-  p_nube_palabras = list("abiertas", "nativa", condicion = "Sin el ranking de palabras, la nube va sola, dibujada dentro de una lámina estándar."),   # G11: lámina 101 del diseño
+  p_nube_palabras = list("abiertas", "nativa", condicion = "Sin el ranking de palabras, la nube va sola en su lámina."),   # G11: lámina 101 del diseño
   p_citas = list("abiertas", "nativa", condicion = "Sin citas aprobadas sale como borrador y lo dice en la lámina."),   # TXT-4; O3b: en el selector con sus candidatas (GET /api/graficos/citas-candidatas)
   p_mapa_cobertura_territorial = list("mapa", "nativa", condicion = "Si el mapa no cabe en la lámina, sale por la ruta anterior.",
                                       en_selector = FALSE),  # 19-12: la cobertura del operativo pasa a Monitoreo (frente de mapas)
@@ -2803,7 +2803,7 @@
   p_matriz_cuadrantes = list("especiales", "nativa", condicion = "Con más de 20 temas va como dibujo de respaldo."),   # G16: lámina 91
   p_lollipop = list("barras", "nativa"),
   p_ranking = list("lugar", "nativa", condicion = "Hasta 12 opciones con rótulos de dos líneas; con más, va dibujado dentro de una lámina estándar."),
-  p_serie_temporal = list("comparadas", "nativa", condicion = "Con dos mediciones o niveles; con tres o más va dibujada dentro de una lámina estándar."),
+  p_serie_temporal = list("comparadas", "nativa", condicion = "Con dos mediciones o niveles va en barras; con tres o más, en líneas."),
   p_radar = list("especiales", "nativa", condicion = "Si los ejes o la tabla no caben, sale por la ruta anterior."),
   p_tabla = list("comparadas", "nativa", condicion = "Con más de seis públicos, o filas que no caben en la lámina, va por la ruta anterior."),   # G11: láminas 197/225 del diseño
   p_heatmap_cruce = list("comparadas", "nativa", condicion = "Si la tabla no cabe en la lámina, sale por la ruta anterior."),   # ADR 0137

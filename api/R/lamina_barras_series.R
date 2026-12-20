@@ -169,9 +169,9 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
 
 #' ¿Las barras de varias series caben en la lámina?
 #' @keywords internal
-.lam_barras_series_cabe <- function(espec) {
+.lam_barras_series_cabe <- function(espec, p = NULL) {
   is.list(espec) && identical(espec$tipo, "barras_series") &&
-    isTRUE(.lam_barras_series_geom(espec, .lam_barras_series_caja(!.lam_leyenda_va_arriba(espec$series)))$cabe)
+    isTRUE(.lam_barras_series_geom(espec, .lam_barras_series_caja_tabla(p, !.lam_leyenda_va_arriba(espec$series))$caja)$cabe)
 }
 
 #' La espec de barras de varias series de un gráfico, o `NULL`
@@ -198,9 +198,10 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
     doc <- officer::add_slide(doc, layout = layout, master = master)
     arriba <- .lam_leyenda_va_arriba(espec$series)
     doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub, leyenda = if (arriba) espec$colores)
-    caja <- .lam_barras_series_caja(!arriba)
+    ct <- .lam_barras_series_caja_tabla(p, !arriba, avisar = TRUE); caja <- ct$caja   # la tabla de datos, si la lleva
     lz <- .lam_lienzo(); G <- .lam_barras_series_dibujar(lz, espec, caja)
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:barras_series")
+    doc <- .lam_barras_series_tabla_emitir(doc, p, ct$tabla)
     if (!arriba) {
       lz <- .lam_lienzo()
       .lam_leyenda(lz, caja[2] + caja[4] + 0.12, espec$series, unname(espec$colores), centrar_en = ((G$xb0 %||% caja[1]) + (G$xb1 %||% (caja[1] + caja[3]))) / 2)

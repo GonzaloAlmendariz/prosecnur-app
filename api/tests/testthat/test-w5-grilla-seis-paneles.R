@@ -46,7 +46,10 @@ test_that("CCSS-2: el histograma de un panel nombra a su público como los demá
   expect_identical(enc$publicos[[1]], "397 respuestas")
 })
 
-test_that("CCSS-24: acotado a la grilla de seis; la de cinco (Arte, lámina 2) conserva su respaldo", {
+# 2026-12-20 (Gonzalo): las barras compactas llegan también a las celdas de media lámina (hasta 6.5 in): el respaldo dibujaba
+# sin barra de fondo y con una columna de rótulos de ancho fijo junto a paneles nativos. La celda ancha de la grilla de cinco
+# (Arte, lámina 2) entra en ese tope y va en piezas nativas.
+test_that("CCSS-24: la celda ancha de la grilla de cinco (Arte, lámina 2) cabe en piezas nativas", {
   cat5 <- .w5_cat(c("Contratado", "Jefe de Práctica", "Auxiliar", "Asociado", "Principal"), c(.42, .29, .17, .11, .02),
                   c(48, 33, 20, 13, 2))
   P5 <- .lam_poblacion_geo("p_slide_5_graficos_poblacion")$paneles
@@ -54,7 +57,7 @@ test_that("CCSS-24: acotado a la grilla de seis; la de cinco (Arte, lámina 2) c
   expect_gte(length(P5), 1L)
   for (p in P5) {
     g <- .lam_panel_geo(cat5, p$x, p$y, p$w, p$h, pregunta = "¿Cuál es su categoría académica?")
-    expect_null(g$compacta)
+    expect_true(isTRUE(g$cabe))
   }
 })
 
