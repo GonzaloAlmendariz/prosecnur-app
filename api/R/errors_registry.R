@@ -1255,6 +1255,7 @@ errores_registrados <- function() {
     "E_SIG_PRUEBA_FALLO",                                    "graficos_significancia_informe.R",  "indirecto",
     "E_SIG_SIN_CONGLOMERADO",                                "graficos_significancia_regla.R",    "422",
     "E_SIG_SIN_LAMINA",                                      "router_graficos_diferencias.R",     "400,404",
+    "E_SINTESIS_MEDICIONES",                                 "graficos_sintesis_plan.R",          "400",
     "E_SIN_COMPONENTES",                                     "calc_muestra_engine.R",             "409",
     "E_SIN_ESTUDIO",                                         "router_calc_muestra.R",             "409",
     "E_SIN_MARCO_AULAS",                                     "router_calc_muestra.R",             "409",

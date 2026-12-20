@@ -97,7 +97,12 @@ export const AYUDA_REFERENCIA = 'La línea punteada y la columna "Bajo" de la ta
 export const GRAFICADORES_NO_NATIVOS: ReadonlySet<string> = new Set<string>([
   // p_puntos_comparativos salió el 2026-10-13 (G11): ya sale como el ranking con puntos; p_nube_palabras también
   // (G11): sale con el ranking nativo de la lámina 101; y p_tabla, como la tabla del diseño. p_dim_foda, el último,
-  // se borró con el ADR 0137 fase 2: hoy los 31 graficadores salen nativos y la lista queda vacía.
+  // se borró con el ADR 0137 fase 2. Las cuatro formas de Síntesis (fase 2 del revamp, 2026-12-20) se dibujan como
+  // imagen dentro de la lámina mientras no tengan pieza nativa.
+  "p_sintesis_premisas",
+  "p_sintesis_calor",
+  "p_sintesis_puntos",
+  "p_sintesis_pendiente",
 ]);
 const TABLA = ["p_tabla"];
 const CUADRANTES = ["p_matriz_cuadrantes", "p_cuadrantes_indicadores"];
