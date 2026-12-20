@@ -257,7 +257,7 @@ function FormularioRegla({ respuesta, borrador, previa, onCambiar, onRestablecer
         </section>
 
         <section className="pulso-sig-grupo" aria-labelledby={`${id}-cliente`}>
-          <h3 id={`${id}-cliente`} className="pulso-sig-eyebrow">Así lo leerá el cliente</h3>
+          <h3 id={`${id}-cliente`} className="pulso-sig-eyebrow">Vista previa</h3>
           <div className={`pulso-sig-nota${previa?.estado === "cargando" ? " is-actualizando" : ""}`} aria-live="polite">
             {datosPrevia?.nota
               ? partirNota(datosPrevia.nota).map((l, k) => (

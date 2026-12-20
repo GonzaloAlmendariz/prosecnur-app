@@ -133,7 +133,7 @@ export function PropuestaResumen({ slide, scope, automatica, valor, onAplicar }:
         cerrar();
       }}>
       <div data-qa-geometry-member>
-        <CabeceraPanel className="pulso-f6-propuesta-cabeza" nivel={3} tituloId={idTitulo} titulo="Lo que propone el motor"
+        <CabeceraPanel className="pulso-f6-propuesta-cabeza" nivel={3} tituloId={idTitulo} titulo="Propuesta del motor"
           subtitulo={datos && total > 0 ? <span className="pulso-f6-propuesta-n">{conteoQuedan(quedan, total)}</span> : undefined}
           onCerrar={automatica ? undefined : cerrar} etiquetaCerrar="Cerrar la propuesta" />
       </div>

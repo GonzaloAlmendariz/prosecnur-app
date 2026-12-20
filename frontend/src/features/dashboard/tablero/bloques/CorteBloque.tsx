@@ -32,7 +32,7 @@ export function CorteBloque({ bloque, contexto, alCambiarFiltro }: BloqueProps) 
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} tituloOpcional>
       {!variable ? (
-        <EstadoPorCompletar titulo="Sin filtro" instruccion="Elige en el panel uno de los filtros del tablero." modo={contexto.modo} />
+        <EstadoPorCompletar titulo="Sin filtro" instruccion="Se elige en el panel uno de los filtros del tablero." modo={contexto.modo} />
       ) : !categorias || !Object.keys(categorias).length ? (
         <EstadoVacio titulo="Sin categorías" detalle="Las categorías de este filtro todavía no llegan a la vista." />
       ) : (

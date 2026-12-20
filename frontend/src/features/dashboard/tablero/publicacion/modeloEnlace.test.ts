@@ -26,7 +26,7 @@ describe("nombre del enlace", () => {
 
   it("adelanta la causa de un texto corto o largo; vacío no tiene causa", () => {
     expect(motivoLocal("")).toBeNull();
-    expect(motivoLocal("ab")).toBe('Escribe al menos 3 letras o números, por ejemplo "resultados-2026".');
+    expect(motivoLocal("ab")).toBe('Al menos 3 letras o números, por ejemplo "resultados-2026".');
     expect(motivoLocal("a".repeat(41))).toBe("El nombre tiene 41 caracteres y el máximo es 40.");
     expect(motivoLocal("resultados-2026")).toBeNull();
   });
@@ -39,7 +39,7 @@ describe("nombre del enlace", () => {
 
 describe("etapas con enlace público", () => {
   it("el zip recorre cuatro etapas y el enlace suma Subida y Activación del enlace", () => {
-    expect(etapasDelDestino("zip").map((e) => e.rotulo)).toEqual(["Base del estudio", "Cifras por combinación de filtros", "Revisión de lo que viaja y de datos personales", "Compresión"]);
+    expect(etapasDelDestino("zip").map((e) => e.rotulo)).toEqual(["Base del estudio", "Cifras por combinación de filtros", "Revisión del contenido y de datos personales", "Compresión"]);
     expect(etapasDelDestino("enlace").map((e) => e.id)).toEqual(["base", "cifras", "revision", "comprimir", "subir", "activar"]);
     expect(etapasDelDestino("enlace").slice(-2).map((e) => e.rotulo)).toEqual(["Subida", "Activación del enlace"]);
   });

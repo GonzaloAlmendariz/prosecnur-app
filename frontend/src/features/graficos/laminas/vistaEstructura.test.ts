@@ -14,8 +14,8 @@ describe("vista de la estructura en Láminas (GI3)", () => {
     expect(leerVistaEstructura(s)).toBe("mosaico");
   });
 
-  test("un enlace viejo a la pestaña Informe abre el mosaico y escribir lleva a Láminas", () => {
-    expect(leerVistaEstructura("?pestana=informe")).toBe("mosaico");
+  test("un enlace viejo a Vista general abre el mosaico; Informe es su propia pestaña desde GI1", () => {
+    expect(leerVistaEstructura("?pestana=informe")).toBe("lista");
     expect(leerVistaEstructura("?pestana=vista-general")).toBe("mosaico");
     expect(searchConVistaEstructura("?pestana=informe", "lista")).toBe("?pestana=laminas");
   });

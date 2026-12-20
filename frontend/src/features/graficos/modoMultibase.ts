@@ -46,7 +46,7 @@ export function modoMultibaseDelPlan(
       etiqueta: `Informe compartido (${bases} bases)`,
       explicacion:
         `Este informe reúne las ${bases} bases en un solo PPTX con su propio plan. ` +
-        "Lo que se edita aquí no cambia el informe de ninguna base.",
+        "Los cambios en esta vista no alteran el informe de ninguna base.",
     };
   }
   if (processingMode === "independent_siblings") {
@@ -57,7 +57,7 @@ export function modoMultibaseDelPlan(
       etiqueta: activa ? `Un informe por base (${activa})` : "Un informe por base",
       explicacion:
         `Cada una de las ${bases} bases tiene su propio plan y su propio informe. ` +
-        "Lo que se edita aquí pertenece a la base activa; el resto no cambia.",
+        "Los cambios se aplican a la base activa; las demás no cambian.",
     };
   }
   return {

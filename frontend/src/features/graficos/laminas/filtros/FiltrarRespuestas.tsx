@@ -124,7 +124,7 @@ function ResumenFiltro({ reglas, varDe, base, scope, nBase }: {
   nBase: number | null;
 }) {
   if (!reglas.length) {
-    return <p className="pulso-f6-filtrar-resumen is-vacio">Elige la pregunta y sus respuestas: mientras una condición esté incompleta no acota nada.</p>;
+    return <p className="pulso-f6-filtrar-resumen is-vacio">Una condición sin pregunta o sin respuestas no acota nada.</p>;
   }
   return (
     <div className="pulso-f6-filtrar-resumen" role="status">
@@ -239,7 +239,7 @@ function TarjetaCondicion({ regla, indice, base, scope, info, onCambio, onQuitar
                   {op === "notin" ? "Deja fuera a quien marcó cualquiera de las elegidas." : "Cuenta a quien marcó cualquiera de las elegidas."}
                 </span>
               ) : null}
-              textoRespaldo="Escribe los códigos separados por comas."
+              textoRespaldo="Códigos separados por comas."
             />
           )}
         </div>

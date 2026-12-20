@@ -21,7 +21,7 @@ export function Imagen({ bloque, contexto }: BloqueProps) {
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} tituloOpcional>
       {!id ? (
-        <EstadoPorCompletar titulo="Sin imagen" instruccion="Elige en el panel uno de los logos del tablero." modo={contexto.modo} />
+        <EstadoPorCompletar titulo="Sin imagen" instruccion="Se elige en el panel uno de los logos del tablero." modo={contexto.modo} />
       ) : !src ? (
         <EstadoVacio titulo="Imagen sin cargar" detalle="El logo elegido todavía no llega a la vista." />
       ) : (

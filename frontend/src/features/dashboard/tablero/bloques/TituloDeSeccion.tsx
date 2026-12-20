@@ -33,7 +33,7 @@ export function TituloDeSeccion({ bloque, contexto }: Pick<BloqueProps, "bloque"
           {apoyo ? <p className="tb-seccion-apoyo">{apoyo}</p> : null}
         </>
       ) : (
-        <EstadoPorCompletar titulo="Sin título" instruccion="Escribe el título en el panel." modo={contexto.modo} />
+        <EstadoPorCompletar titulo="Sin título" instruccion="El título se escribe en el panel." modo={contexto.modo} />
       )}
     </article>
   );

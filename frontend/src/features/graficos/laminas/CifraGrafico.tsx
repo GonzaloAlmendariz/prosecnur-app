@@ -80,7 +80,7 @@ export function CifraGrafico({ args, variable, scope, onCambio }: Props) {
 
       <div className="pulso-f6-cifra-textos" role="group" aria-label="Texto de la cifra" data-qa-geometry-group="graficos/f6-cifra-textos" data-qa-geometry-contract="intrinsic">
         <Campo rotulo="Rótulo" valor={texto(args.rotulo)} placeholder={indicador ? "Vacío, el nombre del indicador" : "Vacío, se arma desde la pregunta"}
-          ayuda="Lo que dice la cifra, debajo del número." onCambio={(t) => onCambio({ rotulo: t || null })} />
+          ayuda="Texto bajo el número." onCambio={(t) => onCambio({ rotulo: t || null })} />
         {(deMedida || indicador) && (
           <Campo rotulo="Unidad" valor={texto(args.unidad)} placeholder="horas, años, cursos" corto
             onCambio={(t) => onCambio({ unidad: t || null })} />

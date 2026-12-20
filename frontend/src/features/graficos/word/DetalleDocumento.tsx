@@ -18,7 +18,7 @@ const FORMATOS: readonly { clave: DocumentoWordFormato; rotulo: string }[] = [
 
 /** Campo de texto que se guarda al salir (no en cada tecla: cada cambio es un paso deshacible del plan). */
 export function CampoTexto({ etiqueta, valor, placeholder, ayuda, max, onGuardar }: {
-  etiqueta: string; valor: string; placeholder: string; ayuda: string; max: number; onGuardar: (v: string) => void;
+  etiqueta: string; valor: string; placeholder: string; ayuda?: string; max: number; onGuardar: (v: string) => void;
 }) {
   const id = useId();
   const [borrador, setBorrador] = useState(valor);
@@ -28,8 +28,8 @@ export function CampoTexto({ etiqueta, valor, placeholder, ayuda, max, onGuardar
       <span>{etiqueta}</span>
       <input id={id} className="pulso-f6-input" aria-label={etiqueta} value={borrador} placeholder={placeholder} maxLength={max}
         onChange={(e) => setBorrador(e.target.value)} onBlur={() => { if (borrador.trim() !== valor) onGuardar(borrador.trim()); }}
-        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-describedby={`${id}-ayuda`} />
-      <small id={`${id}-ayuda`}>{ayuda}</small>
+        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-describedby={ayuda ? `${id}-ayuda` : undefined} />
+      {ayuda && <small id={`${id}-ayuda`}>{ayuda}</small>}
     </label>
   );
 }
@@ -82,6 +82,23 @@ export function DetalleDocumento({ tituloInforme, resumen }: { tituloInforme: st
           opciones={[{ clave: "auto", rotulo: "Automático" }, { clave: "si", rotulo: "Siempre" }, { clave: "no", rotulo: "Nunca" }]} />
         <p className="pulso-f6-informe-ayuda">
           {comoLeer === "auto" ? "Va solo con las explicaciones que el informe usa en 2 o más láminas." : comoLeer === "si" ? (original ? "Va siempre, al final de la metodología." : "Va siempre, antes de los resultados.") : "El documento no lo lleva."}
+        </p>
+      </section>
+      <section className="pulso-f6-informe-seccion" aria-label="Figuras" data-qa-geometry-member data-seccion="word-figuras">
+        <h3 className="pulso-f6-w-titulo">Figuras</h3>
+        <span className="pulso-f6-w-subtitulo">Subtítulo</span>
+        <RadioSegmentado etiqueta="Subtítulo de la figura" valor={dw.subtitulos ? "si" : "no"}
+          onCambiar={(k) => setDw({ ...dw, subtitulos: k === "si" ? true : undefined })}
+          opciones={[{ clave: "no", rotulo: "Sin subtítulo" }, { clave: "si", rotulo: "Con subtítulo" }]} />
+        <p className="pulso-f6-informe-ayuda">
+          {dw.subtitulos ? "El subtítulo de la lámina va en gris, centrado entre el título y el gráfico." : "El título de la figura es la pregunta o el tema; la lectura la hace el texto del informe."}
+        </p>
+        <span className="pulso-f6-w-subtitulo">Tabla de frecuencias</span>
+        <RadioSegmentado etiqueta="Tabla de frecuencias" valor={dw.tablas_frecuencias ?? "no"}
+          onCambiar={(k) => setDw({ ...dw, tablas_frecuencias: k === "no" ? undefined : k })}
+          opciones={[{ clave: "no", rotulo: "Sin tabla" }, { clave: "junto", rotulo: "Junto al gráfico" }, { clave: "en_lugar", rotulo: "En lugar del gráfico" }]} />
+        <p className="pulso-f6-informe-ayuda">
+          Tabla con casos y porcentaje. Por ahora sale en preguntas de opción con un solo grupo; las demás quedan con su gráfico.
         </p>
       </section>
     </>

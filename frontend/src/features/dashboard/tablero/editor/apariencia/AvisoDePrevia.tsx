@@ -10,7 +10,7 @@ export function AvisoDePrevia() {
   const previa = usePreviaDeApariencia((s) => s.previa);
   return (
     <p className="tablero-apa-previa-estado" role="status">
-      {previa ? <span key={previa.rotulo} className="tablero-apa-previa">{`Vista previa: ${previa.rotulo}. Haz clic en la opción para aplicarla.`}</span> : null}
+      {previa ? <span key={previa.rotulo} className="tablero-apa-previa">{`Vista previa: ${previa.rotulo}. Un clic en la opción la aplica.`}</span> : null}
     </p>
   );
 }

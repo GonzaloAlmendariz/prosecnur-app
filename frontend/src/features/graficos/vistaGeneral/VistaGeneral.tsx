@@ -2,8 +2,8 @@
 // dirección F6 §4.2; GI3, 19-12): el informe como clasificador por capítulos. Cada capítulo es una fila con su separador y sus láminas como tarjetas 16:9 pares; se reordena arrastrando
 // láminas y capítulos (o con Alt+flechas), se eligen varias (clic, Mayús+clic, Ctrl/⌘+clic) para moverlas, duplicarlas
 // o eliminarlas, y con doble clic o Enter se abre la lámina en la lista.
-// Dirección: `/graficos?pestana=laminas&vista=mosaico&foco=<id de lámina>` (`pestana=informe` y `vista-general` también
-// abren aquí mientras la pestaña siga en el riel; ver `../laminas/vistaEstructura.ts`). El `foco` es el id (no la posición): reordenar no
+// Dirección: `/graficos?pestana=laminas&vista=mosaico&foco=<id de lámina>` (un enlace viejo con
+// `pestana=vista-general` también abre aquí; ver `../laminas/vistaEstructura.ts`). El `foco` es el id (no la posición): reordenar no
 // lo cambia de lámina. Cada cambio del plan es UN paso deshacible (`loadPlan`), así que Ctrl/⌘+Z lo revierte entero.
 
 import { LayoutGrid } from "lucide-react";

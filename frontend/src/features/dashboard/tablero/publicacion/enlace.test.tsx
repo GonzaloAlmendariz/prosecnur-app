@@ -110,7 +110,7 @@ describe("Destino en la revisión", () => {
     expect(input.placeholder).toBe("resultados-2026");
 
     act(() => escribir(input, "ab"));
-    expect(todo()).toContain('Escribe al menos 3 letras o números, por ejemplo "resultados-2026".');
+    expect(todo()).toContain('Al menos 3 letras o números, por ejemplo "resultados-2026".');
     expect(input.getAttribute("aria-invalid")).toBe("true");
 
     act(() => escribir(input, "resultados-2026"));
