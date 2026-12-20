@@ -14,7 +14,6 @@ import { faltaEnLamina } from "./faltaLamina";
 import { DatosGrafico } from "./DatosGrafico";
 import { AvisosLamina } from "./AvisosLamina";
 import { PestanaLamina } from "./tarjetaLamina/PestanaLamina";
-import { rolDeEstructura } from "./rolEstructura";
 import { nombreSlot } from "./selectores/etiquetas";
 import { graficadorDisplayName } from "../graficadorDisplay";
 import { conSlideMeta, leerSlideMeta } from "../slideMeta";
@@ -137,7 +136,7 @@ export function InspectorLamina({
           antetitulo={`Lámina ${lamina.posicion}`}
           titulo={lamina.titulo}
           data-titulo-mayusculas={tituloEnMayusculas(lamina.titulo) ? "" : undefined}
-          subtitulo={subtituloLamina(conGraficos, lamina.titulo, lamina.antetituloHeredado, slide.tipo)}
+          subtitulo={subtituloLamina(conGraficos, lamina.titulo, lamina.antetituloHeredado)}
           icono={<IconoTipo clase="lamina" tipo={slide.tipo} size={16} />}
           acciones={(
             <PulsoButton variant="secondary" size="sm" className="pulso-f6-inspector-cambiar" onClick={onCambiarLamina}
@@ -181,10 +180,11 @@ export function InspectorLamina({
 }
 
 /** "izquierda" → "la izquierda"; "arriba" → "arriba"; los demás lugares con su artículo. */
-/** Bajo el título de la lámina: su capítulo cuando lleva gráficos (sin repetirlo si se llama igual que la lámina) o, en
- *  las láminas de estructura, qué papel cumplen. */
-export function subtituloLamina(conGraficos: boolean, titulo: string, capitulo: string | null | undefined, tipo: string): string | undefined {
-  if (!conGraficos) return rolDeEstructura(tipo);
+/** Bajo el título de la lámina: su capítulo cuando lleva gráficos, sin repetirlo si se llama igual que la lámina. */
+export function subtituloLamina(conGraficos: boolean, titulo: string, capitulo: string | null | undefined): string | undefined {
+  // En las láminas de estructura su papel ya lo dice Reparto, justo debajo ("Apertura de un capítulo; no lleva
+  // gráficos."): repetirlo en la cabecera era la misma frase dos veces.
+  if (!conGraficos) return undefined;
   if (!capitulo) return "Sin capítulo";
   return capitulo.trim().toLowerCase() === titulo.trim().toLowerCase() ? undefined : `Capítulo: ${capitulo}`;
 }
