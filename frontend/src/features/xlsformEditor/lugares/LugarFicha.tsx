@@ -6,7 +6,9 @@ import { useMemo } from "react";
 import { Segmented, type SegmentedOption } from "../kit";
 import { useDatosBanco } from "../banco/useDatosBanco";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../types";
+import { setCell } from "../parsing/sheetUtils";
 import {
+  COLUMNA_LUGAR,
   COLUMNA_UBIGEO,
   COLUMNA_ZONA,
   NOMBRE_NIVEL,
@@ -32,6 +34,7 @@ const MARCAS: readonly SegmentedOption<Marca>[] = [
 
 export function LugarFicha({
   valor,
+  fila,
   lista,
   choices,
   onNivel,
@@ -39,6 +42,8 @@ export function LugarFicha({
 }: {
   /** Valor de `pulso_lugar` de la pregunta. */
   valor: string;
+  /** Fila de la pregunta en survey: marcar el nivel y completar los códigos va en una sola edición. */
+  fila: number;
   lista: string;
   choices: XlsformEditorSheet | null;
   onNivel: (nivel: string) => void;
@@ -60,20 +65,34 @@ export function LugarFicha({
       draft.choices = next.choices;
     });
 
+  // Marcar un nivel en una lista sin ningún código trae ya los sugeridos por nombre: un solo paso, y cada código se ve con
+  // el nombre del lugar debajo para confirmarlo (y se deshace como cualquier edición).
+  const marcar = (m: NivelLugar | "") => {
+    if (!m || !indice || !choices) return onNivel(m);
+    const ops = opcionesDeLugar(choices, lista, m, indice);
+    const sinNinguno = ops.every((o) => !o.ubigeoEscrito && !o.delCodigo);
+    const nuevos = sinNinguno ? sugerencias(ops, m, indice) : new Map<number, string>();
+    if (!nuevos.size) return onNivel(m);
+    onEditar((draft) => {
+      setCell(draft.survey, fila, COLUMNA_LUGAR, m);
+      draft.choices = conColumnaDeOpciones(draft, COLUMNA_UBIGEO, nuevos).choices;
+    });
+  };
+
   if (!lista) return null;
   return (
     <div className="xfl-lugar">
       <Segmented<Marca>
         value={nivel ?? "no"}
         options={MARCAS}
-        onChange={(m) => onNivel(m === "no" ? "" : m)}
+        onChange={(m) => marcar(m === "no" ? "" : m)}
         size="sm"
         aria-label="Pregunta de lugar"
       />
       {!nivel && probable ? (
         <div className="xfl-propuesta">
           <span>Los códigos de esta lista son códigos del INEI de {NOMBRE_NIVEL[probable].toLowerCase()}.</span>
-          <button type="button" className="xfh-boton" onClick={() => onNivel(probable)}>
+          <button type="button" className="xfh-boton" onClick={() => marcar(probable)}>
             Marcar como lugar por {NOMBRE_NIVEL[probable].toLowerCase()}
           </button>
         </div>

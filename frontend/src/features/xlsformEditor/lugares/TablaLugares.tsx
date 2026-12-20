@@ -51,6 +51,7 @@ export function TablaLugares({
           <button type="button" className="xfh-boton" onClick={onReintentar}>Reintentar</button>
         </div>
       ) : null}
+      {cargando ? <p className="xfl-nota" role="status">Leyendo el catálogo de ubigeos para sugerir los códigos por nombre.</p> : null}
       {faltan && !sugerencias.size && !cargando && !error ? (
         <p className="xfl-nota">
           Las opciones sin código no se dibujan en los mapas; se nombran al pie con sus casos.

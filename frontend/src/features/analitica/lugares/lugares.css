@@ -48,3 +48,8 @@
   .pulso-lugar-fila > :first-child { grid-column: 1 / -1; }
   .pulso-lugar-fila.is-cabecera > :first-child { display: none; }
 }
+
+/* La ficha de una pregunta recién marcada entra con un fundido corto en vez de aparecer de golpe. */
+.pulso-lugar { animation: pulso-lugar-entra 180ms ease-out both; }
+@keyframes pulso-lugar-entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pulso-lugar { animation: none; } }

@@ -7,13 +7,23 @@
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "../../../vendor/lucide-react";
-import { apiTerritorioDeclarar, apiTerritorioDelEstudio, apiTerritorioRestablecer, type TerritorioDelEstudio } from "../../../api/territorio";
+import { apiTerritorioDeclarar, apiTerritorioDelEstudio, apiTerritorioRestablecer, type NivelTerritorio, type TerritorioDelEstudio } from "../../../api/territorio";
 import { ErrorBlock, LoadingBlock } from "../../../components/States";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { PANEL_LUGARES } from "../panelesAnalitica";
 import { CandidataLugar, FichaLugar } from "./FichaLugar";
+import { ambitosDe, borradorDe, conSugeridos } from "./modeloLugares";
 import "../variablesExcluidas.css";
 import "./lugares.css";
+
+/** Marca la pregunta y, en el mismo clic, pone los códigos sugeridos por nombre: la ficha los muestra con el nombre del
+ *  lugar debajo para confirmarlos, y "Volver a lo del formulario" lo deshace. */
+async function marcarConSugeridos(base: string, variable: string, nivel: NivelTerritorio): Promise<TerritorioDelEstudio> {
+  const t = await apiTerritorioDeclarar({ baseDatos: base, variable, nivel, ambitos: [] });
+  const l = t.lugares.find((x) => x.variable === variable);
+  if (!l || l.conArea > 0 || !l.opciones.some((o) => o.sugerido)) return t;
+  return apiTerritorioDeclarar({ baseDatos: base, variable, nivel, ambitos: ambitosDe(conSugeridos(borradorDe(l), l), l) });
+}
 
 export function PanelLugares() {
   const panel = usePanelDireccionable(PANEL_LUGARES);
@@ -85,6 +95,7 @@ export function PanelLugares() {
                 ) : (
                   <p className="pulso-lugares-vacio">
                     Ninguna pregunta está marcada como lugar. Sin una, los mapas no se pueden dibujar.
+                    {territorio.candidatas.length ? null : " Ninguna pregunta de una sola respuesta tiene opciones con nombres de lugares: la pregunta se marca en Formularios, en su ficha."}
                   </p>
                 )}
                 {territorio.candidatas.length ? (
@@ -94,7 +105,7 @@ export function PanelLugares() {
                       <CandidataLugar
                         key={c.variable}
                         candidata={c}
-                        onMarcar={() => apiTerritorioDeclarar({ baseDatos: base, variable: c.variable, nivel: c.nivelSugerido, ambitos: [] }).then(setTerritorio)}
+                        onMarcar={() => marcarConSugeridos(base, c.variable, c.nivelSugerido).then(setTerritorio)}
                       />
                     ))}
                   </section>

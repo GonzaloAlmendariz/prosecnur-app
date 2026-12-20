@@ -93,6 +93,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
           <BloqueFicha titulo="Lugar">
             <LugarFicha
               valor={survey ? rowToRecord(survey, node.rowIndex)[COLUMNA_LUGAR] ?? "" : ""}
+              fila={node.rowIndex}
               lista={node.typeInfo.listName}
               choices={choicesHoja ?? null}
               onNivel={(v) => acciones.campo(COLUMNA_LUGAR, v)}

@@ -31,3 +31,8 @@
   .xfl-fila > :first-child { grid-column: 1 / -1; }
   .xfl-fila.is-cabecera > :first-child { display: none; }
 }
+
+/* La tabla entra con un fundido corto al marcar el nivel, para que se lea qué apareció. */
+.xfl-tabla, .xfl-propuesta { animation: xfl-entra 180ms ease-out both; }
+@keyframes xfl-entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .xfl-tabla, .xfl-propuesta { animation: none; } }
