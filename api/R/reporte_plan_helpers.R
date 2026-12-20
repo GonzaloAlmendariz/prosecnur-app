@@ -3068,6 +3068,15 @@ p_reset <- function(
     # Word que la apaga (el default solo rige cuando nadie la pidio).
     ov <- .word_conservar_barra_extra_pedida(.word_barra_extra_solo_word(ov))
   }
+  # Histograma por grupos en el Word: las cifras sobre cada barra ("H 24 (42%)", una línea por grupo) y el resumen de
+  # grupos venían al tamaño de la lámina (10.5 y 14 pt) y en 6.1 in se montaban entre barras vecinas y con el resumen.
+  if (identical(etype, "histograma") && identical(ov$posicion_etiquetas, "cima")) {
+    ov$size_etiqueta_cima <- min(as.numeric(ov$size_etiqueta_cima %||% 3.7)[1], 2.6)
+    ov$size_subtitulo <- min(as.numeric(ov$size_subtitulo %||% 10)[1], 9)
+    ov$size_ejes <- min(as.numeric(ov$size_ejes %||% 9)[1], 8)
+    ov$size_leyenda <- min(as.numeric(ov$size_leyenda %||% 10)[1], 8)
+    ov$expand_y <- max(as.numeric(ov$expand_y %||% 0.06)[1], 0.34)   # la pila de cifras (hasta 3 líneas) no sube al resumen
+  }
   if (identical(etype, "media_rango")) {
     size_ejes_orig <- ov$size_ejes %||% 9
     ov$size_ejes <- min(size_ejes_orig, 8)

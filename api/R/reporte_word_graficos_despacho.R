@@ -63,6 +63,7 @@
 #' @keywords internal
 .word_g_marco <- function(p, alto = NULL) {
   if (!inherits(p, "ggplot")) stop("El gráfico no es un ggplot y no tiene renderer Word.", call. = FALSE)
+  p <- .word_serie_separar_cifras(p)   # la serie temporal: cifras de un mismo periodo sin pisarse (reporte_word_serie_rotulos.R)
   g <- p + ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL) +
     ggplot2::theme(plot.background = ggplot2::element_blank(), panel.background = ggplot2::element_blank(),
                    legend.position = "bottom", legend.title = ggplot2::element_blank())

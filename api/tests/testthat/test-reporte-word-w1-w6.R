@@ -179,3 +179,41 @@ test_that("Word: la matriz de cuadrantes tiene renderer propio, nombres de cuadr
 test_that("Word: la línea por nivel lleva la leyenda abajo aunque la lámina la ponga a la derecha", {
   expect_null(.word_g_lineas_nivel(list(tipo = "total_y_cruce", protagonista = "otro")))
 })
+
+test_that("Word: radar con más de 8 ejes sale en barras de mayor a menor (G11)", {
+  ejes <- paste("Eje", 1:10)
+  e <- list(tipo = "radar", ejes = ejes, grupos = "Total", valores = matrix(seq(0.05, 0.5, length.out = 10), ncol = 1), lo = 0)
+  g <- .word_g_radar(e)
+  et <- unlist(lapply(suppressWarnings(ggplot2::ggplot_build(g))$data, function(x) if ("label" %in% names(x)) as.character(x$label)))
+  expect_true(all(ejes %in% et))
+  expect_true("50%" %in% et)
+  expect_false(any(vapply(g$layers, function(l) inherits(l$geom, "GeomPath"), logical(1))))   # sin anillos de radar
+})
+
+test_that("Word: la serie temporal separa las cifras de un mismo periodo y conserva su orden", {
+  d <- data.frame(.serie = rep(c("A", "B", "C"), each = 2), .periodo = rep(c("2018", "2021"), 3),
+                  x = rep(1:2, 3), v = c(74.3, 76, 75.7, 72.8, 67.9, 76), vj = rep(c(-1.15, 2, 2), each = 2), stringsAsFactors = FALSE)
+  d$.lab <- paste0(round(d$v), "%")
+  p <- ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$v, colour = .data$.serie)) + ggplot2::geom_line() +
+    ggplot2::geom_text(ggplot2::aes(label = .data$.lab, vjust = .data$vj)) + ggplot2::scale_y_continuous(limits = c(50, 100))
+  expect_true(.word_es_serie_recetario(p))
+  q <- .word_serie_separar_cifras(p, alto_panel_in = 1.7)
+  t <- suppressWarnings(ggplot2::ggplot_build(q))$data[[2]]
+  u <- 50 / 1.7
+  for (x0 in 1:2) {
+    s <- t[t$x == x0, ]; s <- s[order(s$y), ]
+    expect_true(all(diff(s$y) >= .WORD_SERIE_SEP_IN * u - 1e-6))
+  }
+  s1 <- t[t$x == 1, ]
+  expect_gt(s1$y[s1$label == "76%"], s1$y[s1$label == "74%"])   # 75.7 está sobre 74.3: su cifra también
+})
+
+test_that("Word: media y rango reserva la columna de su rótulo más largo", {
+  e <- list(rotulos = c("Dependiente", "Dependiente e independiente"), inf = c(1, 0), sup = c(13, 9), media = c(4.5, 4), cifras = c("4.5", "4.0"))
+  g <- .word_g_rango(e)
+  lim <- g$scales$get_scales("x")$limits
+  ancho <- .std_word("pagina", "ancho_util")
+  xlab <- 0 - 20 * 0.08
+  espacio_in <- (xlab - lim[1]) / diff(lim) * ancho
+  expect_gte(espacio_in, .word_rotulo_in(.word_envolver("Dependiente e independiente", 26), 9) - 1e-6)
+})

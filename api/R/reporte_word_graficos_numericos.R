@@ -156,14 +156,18 @@
   navy <- .std_word("colores", "titulos"); T <- .WORD_TINTA
   n <- length(espec$media); d <- data.frame(g = espec$rotulos, mn = espec$inf, mx = espec$sup, me = espec$media, cifra = espec$cifras, y = rev(seq_len(n)))
   lo <- floor(min(d$mn, na.rm = TRUE) / 10) * 10; hi <- ceiling(max(d$mx, na.rm = TRUE) / 10) * 10; r <- hi - lo
+  # La columna de rótulos se mide: con un 38 % fijo del rango, "Dependiente e independiente" se cortaba por la izquierda.
+  d$g <- .word_envolver(d$g, 26)
+  xlab <- lo - r * 0.08; xmax <- hi + r * 0.05; L <- .word_rotulo_in(d$g, 9)
+  xmin <- min(lo - r * 0.38, xlab - L * (xmax - xlab) / (.std_word("pagina", "ancho_util") - 0.1 - L))
   g <- ggplot2::ggplot(d, ggplot2::aes(y = .data$y)) +
     ggplot2::geom_segment(ggplot2::aes(x = .data$mn, xend = .data$mx, yend = .data$y), colour = T$tenue, linewidth = 2.2, lineend = "round") +
     ggplot2::geom_point(ggplot2::aes(x = .data$me), size = 3.4, colour = T$navy) +
     ggplot2::geom_text(ggplot2::aes(x = .data$me, label = .data$cifra), nudge_y = 0.32, size = .word_pt(8.5, "cifra"), fontface = .word_cara("cifras"), colour = navy, family = "Arial") +
     ggplot2::geom_text(ggplot2::aes(x = .data$mn - r * 0.015, label = .cifra_mediana(.data$mn, TRUE)), hjust = 1, size = .word_pt(8, "rotulo"), colour = "#7F7F7F", family = "Arial") +
     ggplot2::geom_text(ggplot2::aes(x = .data$mx + r * 0.015, label = .cifra_mediana(.data$mx, TRUE)), hjust = 0, size = .word_pt(8, "rotulo"), colour = "#7F7F7F", family = "Arial") +
-    ggplot2::annotate("text", x = lo - r * 0.08, y = d$y, label = d$g, hjust = 1, size = .word_pt(9, "rotulo"), fontface = .word_cara("categorias"), colour = navy, family = "Arial") +
-    ggplot2::scale_x_continuous(limits = c(lo - r * 0.38, hi + r * 0.05), expand = c(0, 0)) + ggplot2::scale_y_continuous(limits = c(0.5, n + 0.7)) +
+    ggplot2::annotate("text", x = xlab, y = d$y, label = d$g, hjust = 1, size = .word_pt(9, "rotulo"), fontface = .word_cara("categorias"), colour = navy, family = "Arial", lineheight = 0.9) +
+    ggplot2::scale_x_continuous(limits = c(xmin, xmax), expand = c(0, 0)) + ggplot2::scale_y_continuous(limits = c(0.5, n + 0.7)) +
     .word_tema() + ggplot2::coord_cartesian(clip = "off")
   attr(g, "alto") <- 2.2 - 0.22; g          # recetario_word.R:369
 }
@@ -173,6 +177,10 @@
 .word_g_boxplot <- function(espec, unidad = "") {
   navy <- .std_word("colores", "titulos"); T <- .WORD_TINTA; G <- espec$grupos
   G$x <- seq_len(nrow(G))
+  # Rótulos del eje partidos al ancho de su caja: en una línea, "Dependiente e independiente" pisaba a sus vecinos.
+  cpl <- max(8L, floor((.std_word("pagina", "ancho_util") - 0.5) / nrow(G) / ((8.5 + .word_desplazo("rotulo")) * 0.55 / 72)))
+  G$rotulo <- .word_envolver(as.character(G$rotulo), cpl)
+  lineas <- max(lengths(strsplit(G$rotulo, "\n")))
   at <- do.call(rbind, lapply(seq_len(nrow(G)), function(i) if (length(espec$atipicos[[i]])) data.frame(x = i, v = espec$atipicos[[i]])))
   g <- ggplot2::ggplot(G) +
     ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$x, y = .data$bigote_inf, yend = .data$bigote_sup), colour = navy, linewidth = 0.4) +
@@ -185,5 +193,5 @@
                    axis.text.y = ggplot2::element_text(size = 8 + .word_desplazo("rotulo"), colour = T$gris, family = "Arial"),
                    panel.grid.major.y = ggplot2::element_line(colour = "#E3E6EC", linewidth = 0.3))
   if (!is.null(at)) g <- g + ggplot2::geom_point(data = at, ggplot2::aes(x = .data$x, y = .data$v), size = 1, colour = navy)
-  attr(g, "alto") <- 2.2 - 0.22; g
+  attr(g, "alto") <- 2.2 - 0.22 + 0.14 * (lineas - 1L); g
 }

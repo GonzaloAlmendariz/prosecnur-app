@@ -130,6 +130,7 @@
 .word_g_radar <- function(espec) {
   navy <- .std_word("colores", "titulos"); T <- .WORD_TINTA
   M <- .word_radar_pct(espec$valores); ejes <- as.character(espec$ejes); gr <- as.character(espec$grupos)
+  if (length(ejes) > 8L) return(.word_g_radar_en_barras(espec))   # G11: con más de 8 ejes, barras
   lo <- espec$lo %||% 80; k <- length(ejes); ang <- pi / 2 - 2 * pi * (0:(k - 1)) / k
   rr <- function(v) (pmax(v, lo) - lo) / (100 - lo)
   # Los anillos los decide la espec (cada 5, 10 o 20 según el rango, .espec_radar): con piso 0 y anillos cada 5 eran 20
@@ -182,4 +183,17 @@
   attr(g, "alto") <- alto - 0.22
   attr(g, "ancho") <- min(.std_word("pagina", "ancho_util"), (alto - 0.35) / asp + ley_w + 0.25)
   g
+}
+
+#' Radar de más de 8 ejes en el Word (G11): barras de mayor a menor con una serie; puntos por eje con varias
+#'
+#' Con 10 ejes el radar del recetario dejaba los rótulos montados sobre los anillos y la forma no se leía.
+#' @keywords internal
+.word_g_radar_en_barras <- function(espec) {
+  M <- .word_radar_pct(espec$valores)
+  if (ncol(M) > 1L) return(.word_g_competencias(espec))
+  v <- M[, 1]; o <- order(-v)
+  e <- list(tipo = "categorica", rotulos = as.character(espec$ejes)[o], largos = v[o] / 100,
+            cifras = paste0(.pulso_fmt_half_up(v[o], 0), "%"), escala_completa = TRUE, marcas_eje = FALSE)
+  .word_g_barras(e)
 }
