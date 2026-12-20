@@ -373,6 +373,81 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
       </>
     );
   },
+  // Síntesis, premisas ordenadas: una barra por pregunta con su rótulo y su cifra, de mayor a menor.
+  p_sintesis_premisas: () => {
+    const anchos = [96, 84, 72, 60, 46];
+    return (
+      <>
+        {anchos.map((w, i) => {
+          const y = 12 + i * 16;
+          return (
+            <g key={y}>
+              <Rotulo x={8} y={y + 4} w={26} />
+              <Barra x={40} y={y} w={w} h={9} t={i === 0 ? "p" : "a"} />
+              <Valor x={44 + w} y={y + 2.75} w={10} />
+            </g>
+          );
+        })}
+      </>
+    );
+  },
+  // Síntesis, mapa de calor: preguntas en filas, grupos en columnas, tono según la cifra.
+  p_sintesis_calor: () => {
+    const valores = [[4, 2, 3, 1], [1, 3, 4, 2], [2, 4, 1, 3], [3, 1, 2, 4]];
+    return (
+      <>
+        {[0, 1, 2, 3].map((j) => <Rotulo key={j} x={46 + j * 26 + 4} y={10} w={16} />)}
+        {valores.map((fila, i) => {
+          const y = 18 + i * 19;
+          return (
+            <g key={i}>
+              <Rotulo x={10} y={y + 7} w={30} />
+              {fila.map((v, j) => (
+                <Barra key={j} x={46 + j * 26} y={y} w={24} h={17} t={(["e4", "e3", "e2", "e1"] as const)[v - 1]} rx={1} />
+              ))}
+            </g>
+          );
+        })}
+      </>
+    );
+  },
+  // Síntesis, puntos por grupo: una fila por pregunta, un punto por grupo sobre una línea gris.
+  p_sintesis_puntos: () => {
+    const filas: ReadonlyArray<readonly number[]> = [[70, 96, 128], [60, 88, 116], [52, 74, 140], [64, 100, 120]];
+    return (
+      <>
+        {filas.map((xs, i) => {
+          const y = 18 + i * 20;
+          return (
+            <g key={y}>
+              <Rotulo x={8} y={y - 1.5} w={28} />
+              <Trazo d={`M${xs[0]} ${y}H${xs[xs.length - 1]}`} ancho={2} t="n" />
+              {xs.map((x, k) => <Punto key={x} cx={x} cy={y} r={3.5} t={k === xs.length - 1 ? "p" : "a"} />)}
+            </g>
+          );
+        })}
+      </>
+    );
+  },
+  // Síntesis, pendiente entre mediciones: dos columnas (anterior y actual) y una línea por pregunta con sus cifras.
+  p_sintesis_pendiente: () => {
+    const lineas: ReadonlyArray<readonly [number, number]> = [[30, 16], [52, 40], [70, 58], [42, 78]];
+    return (
+      <>
+        <Trazo d="M44 10V90M104 10V90" ancho={1} t="n" />
+        {lineas.map(([a, b], i) => (
+          <g key={i}>
+            <Valor x={26} y={a - 1.75} w={12} />
+            <Trazo d={`M44 ${a}L104 ${b}`} ancho={2} t={i === 0 ? "p" : "a"} />
+            <Punto cx={44} cy={a} r={3} t="a" />
+            <Punto cx={104} cy={b} r={3} t={i === 0 ? "p" : "a"} />
+            <Valor x={110} y={b - 1.75} w={12} />
+            <Rotulo x={126} y={b - 1.5} w={26} />
+          </g>
+        ))}
+      </>
+    );
+  },
   // Fortalezas y alertas (ADR 0135): dos columnas de barras con su rótulo, las más altas y las más bajas.
   p_fortalezas: () => {
     const altas = [62, 54, 48, 42];

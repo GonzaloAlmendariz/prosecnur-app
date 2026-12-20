@@ -19,9 +19,11 @@ export class ErrorDeInforme extends Error {
   }
 }
 
-export function tituloDeExportacion(formato: FormatoInforme, compartido: boolean): string {
-  if (formato === "word") return "Informe en Word";
-  return compartido ? "Informe compartido en PowerPoint" : "Informe en PowerPoint";
+/** Con `edicion` (G13), el rótulo de la edición entre paréntesis: "Informe en Word (Ingeniería civil)". */
+export function tituloDeExportacion(formato: FormatoInforme, compartido: boolean, edicion?: string): string {
+  const titulo = formato === "word" ? "Informe en Word" : compartido ? "Informe compartido en PowerPoint" : "Informe en PowerPoint";
+  const rotulo = edicion?.trim();
+  return rotulo ? `${titulo} (${rotulo})` : titulo;
 }
 
 /** Formato del archivo que sale, para el ícono del contenedor mientras se genera o si falla. */

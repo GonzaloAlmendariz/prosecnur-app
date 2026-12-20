@@ -105,7 +105,11 @@
   } else {
     sprintf("\".b\" indica una columna con menos de %s casos, que no se compara.", .sig_num(regla$base_minima))
   }
-  txt <- paste0("Las letras comparan las columnas de una misma variable de cruce: la letra marca la columna superada, con ",
+  txt <- if (.sig_sin_prueba(regla)) {
+    # Censos, cuotas y conveniencia (decisión D2): no hay prueba ni p, así que tampoco "significativa" ni "frágil".
+    paste0("Las letras comparan las columnas de una misma variable de cruce: la letra marca la columna superada por ",
+           "una diferencia de al menos ", .sig_num(regla$umbral_puntos %||% 10), " puntos. ", base, " ", .sig_texto_metodo(regla))
+  } else paste0("Las letras comparan las columnas de una misma variable de cruce: la letra marca la columna superada, con ",
                 "diferencia significativa", magnitud, ". En minúscula, frágil (p ajustado entre 0.01 y ",
                 .sig_num(regla$alfa), "). ", base, " ", .sig_texto_metodo(regla))
   razones <- unique(Filter(nzchar, as.character(razones)))

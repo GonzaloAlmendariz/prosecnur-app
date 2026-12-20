@@ -439,6 +439,51 @@ test_that("paridad con la familia de Benjamini-Hochberg del estudio: el corte en
   expect_equal(ate$p_ajustado, .sig_bh_q(ate$p, sc$ctx$familia), tolerance = 1e-12)
 })
 
+# --- 12. Cortes declarados y filtros del lector (decisión D8) -------------------------------
+
+test_that("D8: un filtro del lector da las cifras del corte sin marcar; el mismo filtro declarado por la escena sí marca (acnur_acg)", {
+  sid <- .tdf_abrir()
+  .tdf_guardar(sid)
+  sexo <- list(list(variable = "E2_sex", codigo = "1"))
+  declarado <- .tdf_pedir(sid, variable = "A1_leg", codigo = "4", por = "M5_district", corte = sexo)
+  vivo <- .tdf_pedir(sid, variable = "A1_leg", codigo = "4", por = "M5_district", lector = sexo)
+  # Las cifras son las mismas: los dos filtran por el mismo corte.
+  expect_identical(vapply(vivo$grupos, `[[`, 0, "valor"), vapply(declarado$grupos, `[[`, 0, "valor"))
+  expect_identical(vapply(vivo$grupos, `[[`, 0L, "base"), vapply(declarado$grupos, `[[`, 0L, "base"))
+  expect_identical(vivo$total, declarado$total)
+  # Solo el declarado prueba.
+  expect_true(declarado$estado %in% c("con_marcas", "ninguna"))
+  expect_identical(vivo$estado, "sin_prueba")
+  expect_identical(vivo$motivo, "corte_en_vivo")
+  expect_true(all(vapply(vivo$grupos, function(g) is.na(g$marca) && is.na(g$veredicto), logical(1))))
+  expect_identical(vivo$nota[[1]], .sig_texto_abstencion("corte_en_vivo"))
+  # Un filtro del lector igual al de la escena no es nuevo: se marca como el declarado.
+  igual <- .tdf_pedir(sid, variable = "A1_leg", codigo = "4", por = "M5_district", corte = sexo, lector = sexo)
+  expect_identical(igual$estado, declarado$estado)
+  # El del lector sobre la pregunta del grupo no se aplica (y se avisa): la tarjeta sigue marcando.
+  grupo <- .tdf_pedir(sid, variable = "A1_leg", codigo = "4", por = "M5_district",
+                      lector = list(list(variable = "M5_district", codigo = "ate")))
+  expect_identical(grupo$estado, "con_marcas")
+  # Con el total: la parte por la pregunta del filtro se prueba (el filtro no se le aplica); las demás no, y la nota
+  # las nombra.
+  tot <- .tdf_pedir(sid, variable = "A1_leg", codigo = "4", por = "total", lector = list(list(variable = "M3_edu", codigo = "2")))
+  motivos <- stats::setNames(vapply(tot$partes, function(p) p$motivo %||% NA_character_, ""), vapply(tot$partes, `[[`, "", "por"))
+  expect_true(is.na(motivos[["M3_edu"]]))
+  expect_true(all(motivos[names(motivos) != "M3_edu"] == "corte_en_vivo"))
+  expect_true(tot$estado %in% c("con_marcas", "ninguna"))
+  expect_true(any(grepl("se puso al presentar", unlist(tot$nota), fixed = TRUE)))
+})
+
+test_that("D8: el filtro del lector reemplaza al de la escena en la misma pregunta y solo cuenta como nuevo si cambia", {
+  j <- .tablero_dif_juntar_lector(list(list(variable = "a", codigo = "1"), list(variable = "b", codigo = "2")),
+                                  list(list(variable = "b", codigo = "3")))
+  expect_identical(vapply(j$corte, `[[`, "", "codigo"), c("1", "3"))
+  expect_identical(j$en_vivo, "b")
+  expect_identical(.tablero_dif_juntar_lector(list(list(variable = "a", codigo = "1")), list(list(variable = "a", codigo = "1")))$en_vivo,
+                   character(0))
+  expect_identical(.tablero_dif_juntar_lector(NULL, NULL), list(corte = list(), en_vivo = character(0)))
+})
+
 # --- Guardas unitarias ---------------------------------------------------------------------
 
 test_that("un grupo cuya prueba no cuenta lo mismo que el cruce no se marca y se avisa", {

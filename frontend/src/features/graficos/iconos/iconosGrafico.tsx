@@ -120,6 +120,54 @@ const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
       <Acento><Trazo d="M12.75 3V21" tono="pleno" /></Acento>
     </>
   ),
+  // Síntesis: premisas ordenadas, una barra por pregunta de mayor a menor; la mayor en acento.
+  p_sintesis_premisas: () => (
+    <>
+      <Trazo d={EJE_IZQ} />
+      <Acento><Bloque x={4.5} y={4.5} w={15} h={2.625} tono="pleno" /></Acento>
+      <Bloque x={4.5} y={8.625} w={12.75} h={2.625} />
+      <Bloque x={4.5} y={12.75} w={9.75} h={2.625} />
+      <Bloque x={4.5} y={16.875} w={6} h={2.625} />
+    </>
+  ),
+  // Síntesis: mapa de calor, preguntas en filas y grupos en columnas; más intensa la celda mayor.
+  p_sintesis_calor: () => (
+    <>
+      <Bloque x={3} y={3} w={5.25} h={5.25} />
+      <Bloque x={15.75} y={3} w={5.25} h={5.25} />
+      <Bloque x={9.375} y={9.375} w={5.25} h={5.25} />
+      <Bloque x={15.75} y={9.375} w={5.25} h={5.25} />
+      <Bloque x={3} y={15.75} w={5.25} h={5.25} />
+      <Bloque x={9.375} y={15.75} w={5.25} h={5.25} />
+      <Acento>
+        <Bloque x={9.375} y={3} w={5.25} h={5.25} tono="pleno" />
+        <Bloque x={3} y={9.375} w={5.25} h={5.25} tono="pleno" />
+        <Bloque x={15.75} y={15.75} w={5.25} h={5.25} tono="pleno" />
+      </Acento>
+    </>
+  ),
+  // Síntesis: puntos por grupo, una fila por pregunta con un punto por grupo sobre su línea.
+  p_sintesis_puntos: () => (
+    <>
+      <Trazo d="M3.75 5.25H20.25M3.75 12H20.25M3.75 18.75H20.25" />
+      <Circulo cx={7.5} cy={5.25} r={1.5} tono="apoyo" />
+      <Circulo cx={11.25} cy={12} r={1.5} tono="apoyo" />
+      <Circulo cx={5.25} cy={18.75} r={1.5} tono="apoyo" />
+      <Acento>
+        <Circulo cx={16.5} cy={5.25} r={1.875} />
+        <Circulo cx={18.75} cy={12} r={1.875} />
+        <Circulo cx={13.5} cy={18.75} r={1.875} />
+      </Acento>
+    </>
+  ),
+  // Síntesis: pendiente entre dos mediciones, una línea por pregunta de la anterior a la actual.
+  p_sintesis_pendiente: () => (
+    <>
+      <Trazo d="M5.25 3.75V20.25M18.75 3.75V20.25" />
+      <Trazo d="M5.25 15L18.75 6M5.25 9L18.75 16.5" />
+      <Acento><Trazo d="M5.25 18L18.75 10.5" tono="pleno" /></Acento>
+    </>
+  ),
   // Fortalezas y alertas (ADR 0135): las más altas a la izquierda, las más bajas a la derecha; la mayor en acento.
   p_fortalezas: () => (
     <>

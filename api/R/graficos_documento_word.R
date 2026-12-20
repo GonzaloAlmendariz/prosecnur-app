@@ -103,6 +103,10 @@
   if (is.null(cfg[["significancia"]]) && is.list(previa) && !is.null(previa[["significancia"]])) {
     cfg[["significancia"]] <- previa[["significancia"]]
   }
+  # Los datos del informe (G8, G12, G13) también tienen su endpoint (router_graficos_informe.R).
+  if (is.null(cfg[["informe"]]) && is.list(previa) && !is.null(previa[["informe"]])) {
+    cfg[["informe"]] <- previa[["informe"]]
+  }
   cfg
 }
 

@@ -118,7 +118,8 @@
 
   if (lleva("top_two_box")) {
   doc <- sec(doc, "Top Two Box")
-  doc <- .word_cuerpo(doc, "El Top Two Box es la suma de los dos valores superiores de la escala. Permite comparar el acuerdo entre públicos y con mediciones de otros años.", mantener = TRUE)
+  doc <- .word_cuerpo(doc, paste("El Top Two Box es la suma de los dos valores superiores de la escala. Permite comparar el acuerdo entre públicos y con mediciones de otros años.",
+                                  .TTB_TEXTO_BASE), mantener = TRUE)
   doc <- fig(doc, "Cómo se calcula el Top Two Box", .word_g_box_explica(c(5, 5, 35, 55), TRUE))
   }
   if (isTRUE(con_bottom) && lleva("bottom_two_box")) {
@@ -190,7 +191,7 @@
   doc <- .word_recuadro(doc, if (en_apartado) "Resumen de las pautas" else "Cómo leer este informe", c(
     "Los porcentajes se calculan sobre quienes respondieron cada pregunta. La base va debajo de cada gráfico.",
     if (isTRUE(ponderada)) .WORD_COMO_LEER_PONDERADA,
-    if (lleva("top_two_box")) "Top Two Box es la suma de las dos respuestas de acuerdo de la escala.",
+    if (lleva("top_two_box")) "Top Two Box es la suma de las dos respuestas de acuerdo de la escala, sobre todas las respuestas (incluye \"No sabe\").",
     .casos_junto_frase_corta(),
     if (identical(redondeo, "resto_mayor")) "Las cifras se redondean al entero con el método del resto mayor, de modo que cada barra suma 100%."
     else if (identical(redondeo, "ambos")) "Unos gráficos redondean cada cifra por separado (una barra puede sumar 99% o 101%) y otros con el método del resto mayor (cada barra suma 100%)."

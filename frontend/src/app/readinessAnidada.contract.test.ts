@@ -186,6 +186,8 @@ const FALSE_TRANSITORIO: Record<string, string> = {
     "lectura de las variables y del registro al abrir el mazo; con los dos (o el error de uno) publica graficos-resumen-ejecutivo o su vacío",
   "features/graficos/laminas/diferencias/ReglaDiferenciasDialog.tsx":
     "lectura de GET /api/graficos/diferencias/regla al abrir el diálogo; con la regla o su error publica graficos-diferencias-regla",
+  "features/graficos/laminas/datosInforme/DatosInformeDialog.tsx":
+    "lectura de GET /api/graficos/datos-informe al abrir el diálogo; con los datos o su error publica graficos-datos-informe",
   "features/graficos/laminas/diferencias/PorQuePopover.tsx":
     "lectura de las diferencias de la lámina; con la lámina o su error publica graficos-diferencias-lamina",
   "features/graficos/laminas/diferencias/RevisionDiferenciasPanel.tsx":

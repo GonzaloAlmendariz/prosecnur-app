@@ -26,7 +26,7 @@ export const CAUSA_INTERNA_DE_LA_TARJETA = "La tarjeta no se pudo calcular por u
 
 /** La clave de un pedido: dos pedidos con la misma clave piden lo mismo. */
 export const claveDelPedido = (p: PedidoDeDiferencias): string =>
-  JSON.stringify([p.variable, String(p.codigo), p.por, p.otra ?? null, (p.corte ?? []).map((f) => `${f.variable}=${f.codigo}`), p.bloque ?? null, p.base_datos ?? null]);
+  JSON.stringify([p.variable, String(p.codigo), p.por, p.otra ?? null, (p.corte ?? []).map((f) => `${f.variable}=${f.codigo}`), (p.lector ?? []).map((f) => `${f.variable}=${f.codigo}`), p.bloque ?? null, p.base_datos ?? null]);
 
 /** De qué es la tarjeta, sin el grupo con que se compara. */
 const claveDeLaOpcion = (p: PedidoDeDiferencias): string => claveDelPedido({ ...p, por: "", otra: null });
