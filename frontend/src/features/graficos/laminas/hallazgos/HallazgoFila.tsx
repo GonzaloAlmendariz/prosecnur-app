@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, X } from "../../../../vendor/lucide-react";
 import VariablePicker from "../../VariablePicker";
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
 import { SelectorCategorias } from "../SelectorCategorias";
+import { SugerenciaEnunciado } from "./SugerenciaEnunciado";
 import { avisoHallazgo, notaRestoHallazgo, type HallazgoEditable, type TipoComparacion } from "./modeloCapitulosHallazgos";
 import { PulsoButton } from "../../../../components/PulsoButton";
 
@@ -34,6 +35,8 @@ export function HallazgoFila({ hallazgo: h, numero, nombre, primero, ultimo, cal
   const id = useId();
   const aviso = avisoHallazgo(h);
   const nota = notaRestoHallazgo(h.resto);
+  // La sugerencia del motor sólo se ofrece mientras el enunciado está vacío: lo que sale lo escribe el analista.
+  const sugerencia = h.texto.trim() ? "" : h.sugerencia.trim();
   const respaldo = (
     <div className="pulso-f6-campo">
       <label htmlFor={`${id}-fila`}>Respuesta que cuenta</label>
@@ -71,9 +74,14 @@ export function HallazgoFila({ hallazgo: h, numero, nombre, primero, ultimo, cal
         textoRespaldo={respaldo} nota={null} />
 
       <div className="pulso-f6-campo">
-        <label htmlFor={`${id}-texto`}>Texto tras la cifra</label>
+        <label htmlFor={`${id}-texto`}>Enunciado</label>
         <textarea id={`${id}-texto`} className="pulso-f6-input" rows={2} value={h.texto} aria-required="true"
-          placeholder="p. ej. estudió la secundaria en un colegio privado" onChange={(e) => onCambio({ texto: e.target.value })} />
+          aria-describedby={sugerencia ? `${id}-sugerencia` : undefined}
+          placeholder="Lo que se lee tras la cifra, p. ej. estudió la secundaria en un colegio privado"
+          onChange={(e) => onCambio({ texto: e.target.value })} />
+        {sugerencia && (
+          <SugerenciaEnunciado id={`${id}-sugerencia`} sugerencia={sugerencia} onUsar={() => onCambio({ texto: sugerencia })} />
+        )}
       </div>
 
       <div className="pulso-f6-campo">

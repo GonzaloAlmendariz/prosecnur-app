@@ -18,6 +18,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 
 import type { FuenteDeEscenas } from "../escenas/fuente";
 import type { Paso, Recorrido } from "../modelo/tipos";
+import type { EleccionDeEscena } from "../modelo/operacionesDeEscenas";
 import { ProveedorDeArmado } from "./armado";
 import { BotonDelFormato, BotonDeRevision } from "./BotonDelFormato";
 import { BotonImprimir } from "./BotonImprimir";
@@ -43,7 +44,7 @@ export type EditorRecorridoProps = {
   /** Duplica la escena `id` (la elegida desde la cabecera del guion, o la de la tarjeta). */
   alDuplicar: (id: string) => void;
   alBorrar: (id: string) => void;
-  alNueva: () => void;
+  alNueva: (eleccion: EleccionDeEscena) => void;
   /** Presenta desde el inicio, desde la escena elegida o con la vista del expositor. */
   alPresentar: (como: ComoPresentar) => void;
   /** Sin la impresión ni el patrón (el arnés de desarrollo, que no tiene enrutador de la app). */

@@ -11,6 +11,7 @@ import { padresConDummies } from "../coberturaVariable";
 import { seccionesVisibles } from "../estructuraDeSecciones";
 import { PANEL_VARIABLES_EXCLUIDAS } from "../panelesAnalitica";
 import { useAnaliticaStore } from "../store";
+import { LineaLugares } from "../lugares/LineaLugares";
 import { UniversoAnalisis } from "../UniversoAnalisis";
 import { conteoExclusion } from "../variablesExcluidasModel";
 import {
@@ -187,6 +188,7 @@ export function DataReviewPane({ fuente }: {
               // los lleve, quedan al pie de la lista.
               <div className="datos-pie">
                 <UniversoAnalisis />
+                <LineaLugares />
                 {fuente ? <div className="datos-pie-fuente">{fuente}</div> : null}
               </div>
             )}

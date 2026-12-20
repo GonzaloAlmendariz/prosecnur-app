@@ -1,11 +1,12 @@
 /**
  * Preguntas de la biblioteca, agrupadas por sección del cuestionario (prototipo aprobado,
- * `22-v14-maq-despues-biblioteca-variables`). Cada pregunta es una tarjeta (`TarjetaDePregunta`): la tarjeta entera
- * añade su bloque con su tipo de partida al final de la página y se arrastra al lienzo. El encabezado de una sección
+ * `22-v14-maq-despues-biblioteca-variables`). Cada pregunta es una tarjeta (`TarjetaDePregunta`): un clic la elige y la
+ * elegida ofrece "Agregar a la página", que añade su bloque con su tipo de partida al final; también se arrastra al
+ * lienzo. El encabezado de una sección
  * con varias preguntas añade de una vez las que faltan (`SeccionDePreguntas`).
  *
  * Teclado: Tab llega a cada tarjeta; flecha abajo y arriba, Inicio y Fin recorren las tarjetas sin pasar por los
- * botones de sección; Enter o Espacio añaden la pregunta.
+ * botones de sección; Enter o Espacio eligen la pregunta y Tab lleva a su botón de agregar.
  *
  * Lee del documento solo lo que usa (preguntas excluidas, rótulos, filtros, colores y las preguntas de la página
  * abierta) y lo pasa con la identidad de antes cuando no cambió: mover o retitular un bloque no vuelve a pintar las
@@ -134,7 +135,7 @@ function BibliotecaPreguntasSinMemo({ tablero, variables, busqueda, alAnadir, al
     return conClase ? (
       <VacioDeBusqueda titulo="Ninguna pregunta de esa clase" descripcion="Las preguntas excluidas en Datos no se listan." otra={quitarFiltro} />
     ) : (
-      <VacioDeBusqueda titulo="El estudio no tiene preguntas para el tablero" descripcion="Revisa las preguntas excluidas en Datos." />
+      <VacioDeBusqueda titulo="El estudio no tiene preguntas para el tablero" descripcion="Las preguntas excluidas se revisan en Datos." />
     );
   }
   return (

@@ -33,7 +33,7 @@ export function Texto({ bloque, contexto }: BloqueProps) {
           ))}
         </div>
       ) : (
-        <EstadoPorCompletar titulo="Sin texto" instruccion="Escribe el texto en el panel." modo={contexto.modo} />
+        <EstadoPorCompletar titulo="Sin texto" instruccion="El texto se escribe en el panel." modo={contexto.modo} />
       )}
     </BloqueMarco>
   );

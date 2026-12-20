@@ -13,6 +13,12 @@
   padding-inline: 0;
 }
 
+/* Dentro del inspector la propuesta es un apartado, no un panel: su título no pasa al de la sección que la contiene. */
+.pulso-f6-propuesta-cabeza .pulso-cabecera-panel__titulo {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
 .pulso-f6-propuesta-n,
 .pulso-f6-propuesta-base {
   color: var(--pulso-text-soft);
@@ -142,10 +148,9 @@
 }
 
 .pulso-f6-propuesta-marca {
-  margin-left: var(--pulso-space-1);
-  color: var(--pulso-warn-fg);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  display: inline-flex;
+  margin-left: var(--pulso-space-2);
+  vertical-align: 0.15em;
 }
 
 .pulso-f6-propuesta-dif {

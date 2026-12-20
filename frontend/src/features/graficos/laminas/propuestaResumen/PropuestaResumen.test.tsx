@@ -31,9 +31,10 @@ const PROPUESTA = normalizarPropuestaResumen({
   tipo: "p_slide_hallazgos", modo: "resumen",
   capitulos: [
     { titulo: "Crianza", cifras: [
-      { var: "educ_padre", fila: "Posgrado", comparacion: "auto", pregunta: "Nivel educativo del padre", frase: "respondió «Posgrado»",
+      { var: "educ_padre", fila: "Posgrado", comparacion: "auto", pregunta: "Nivel educativo del padre",
+        sugerencia: "tiene un padre con posgrado", frase: "tiene un padre con posgrado",
         cifra: "23%", n: 301, diferencia: "Hombre 32% △ frente al 15% del resto", diferencia_estado: "diferencia" },
-      { var: "educ_padre", fila: "Universitaria", comparacion: "auto", pregunta: "Nivel educativo del padre", frase: "respondió «Universitaria»",
+      { var: "educ_padre", fila: "Universitaria", comparacion: "auto", pregunta: "Nivel educativo del padre",
         cifra: "40%", n: 301, diferencia: "Sin diferencias por área, nivel ni sexo", diferencia_estado: "sin_diferencias" },
     ] },
     { titulo: "Vida universitaria", cifras: [
@@ -44,7 +45,7 @@ const PROPUESTA = normalizarPropuestaResumen({
         frase: "trabaja solo fines de semana", cifra: "12%", n: 120, diferencia: "Sin diferencias", diferencia_estado: "sin_diferencias" },
     ] },
   ],
-  avisos: ["Hallazgos clave: la cifra de «educ_padre» no tiene texto: se usó «respondió «Posgrado»». Escribe lo que mide."],
+  avisos: [],
 });
 
 let host: HTMLDivElement;
@@ -108,10 +109,10 @@ describe("PropuestaResumen", () => {
     expect(casillas()).toHaveLength(4);
     expect(casillas().every(marcada)).toBe(true);
     // Cada casilla se nombra con su hallazgo.
-    expect(casillas()[0].getAttribute("aria-label")).toBe("Queda: Nivel educativo del padre, 23% respondió «Posgrado»");
+    expect(casillas()[0].getAttribute("aria-label")).toBe("Queda: Nivel educativo del padre, 23% tiene un padre con posgrado");
     expect(host.textContent).toContain("4 de 4 quedan");
     expect(host.textContent).toContain("Hombre 32% △ frente al 15% del resto");
-    expect(host.textContent).toContain("2 hallazgos no tienen texto propio.");
+    expect(host.textContent).toContain("2 hallazgos no tienen enunciado: no salen hasta que los escribas.");
     expect(host.querySelector('[aria-live="polite"]')?.textContent).toContain("Propuesta lista");
   });
 
@@ -124,7 +125,7 @@ describe("PropuestaResumen", () => {
     act(() => { boton("Editar a partir de esta propuesta").click(); });
     expect(onParche).toHaveBeenCalledTimes(1);
     expect(onParche.mock.calls[0][0]).toEqual({ seleccion: "manual", capitulos: [
-      { titulo: "Crianza", cifras: [{ var: "educ_padre", fila: "Posgrado", texto: "respondió «Posgrado»", comparacion: "auto" }] },
+      { titulo: "Crianza", cifras: [{ var: "educ_padre", fila: "Posgrado", texto: "", sugerencia: "tiene un padre con posgrado", comparacion: "auto" }] },
       { titulo: "Vida universitaria", cifras: [{ var: "B3_recod", fila: "Académica", texto: "participa en una agrupación académica", comparacion: "auto" }] },
     ] });
     // Ya en «Los escribo yo»: queda el botón para volver a traerla, con el foco, y el anuncio.

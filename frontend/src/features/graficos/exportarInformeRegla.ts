@@ -1,24 +1,23 @@
-// ¿Se pueden generar los archivos del informe? Una sola regla para el menú «Exportar», la barra y el panel de avisos.
+// ¿Se pueden generar los archivos del informe? Una sola regla para el menú "Exportar", la cabecera y Salida.
 //
-// Bloquean los errores del validador del plan y los colores pendientes. Lo segundo es la regla de producto P8 (Gonzalo
-// 2026-10-11): «si hay gráficos que aún no tienen paleta configurada cuando deberían […] no se puede exportar. Tenemos
-// que asegurar que el usuario tenga todo definido antes de exportar pero también que pueda hacerlo fácilmente». El
-// motor sabría exportar con los colores por defecto, pero la regla es de producto, no del motor. U9 (QA de CCSS,
-// 2026-10-24): el panel, la barra y el menú lo dicen igual, con el arreglo en un clic.
-export function puedeGenerarInforme({ planSinErrores, coloresPendientes }: { planSinErrores: boolean; coloresPendientes: number }): boolean {
-  return planSinErrores && coloresPendientes === 0;
+// G14 (revamp de Gráficos aprobado el 2026-12-19) reemplaza a P8 (2026-10-11): exportar no se bloquea. Una lámina que no
+// se puede dibujar se omite con aviso y la exportación sigue; los colores que faltan salen con los de la paleta y quedan
+// como aviso en la revisión previa, con su arreglo en un clic. Sólo detiene la exportación lo que no deja armar ningún
+// archivo: un informe sin láminas, el informe todavía cargando o el informe compartido sin sus bases aprobadas.
+export function puedeGenerarInforme({ planSinErrores }: { planSinErrores: boolean; coloresPendientes?: number }): boolean {
+  return planSinErrores;
 }
 
-/** Por qué no se exporta con colores pendientes (P8), igual en el panel y en el menú. */
-export const MOTIVO_COLORES_PENDIENTES = "esos gráficos pintan cada respuesta con su color; complétalos para exportar";
+/** Qué pasa con los colores que faltan al exportar (G14), igual en la revisión previa y en el menú. */
+export const MOTIVO_COLORES_PENDIENTES = "esas respuestas salen con los colores de la paleta mientras no se fijen";
 
 /**
- * Por qué "Exportar" está deshabilitado, con su causa (G2 de la segunda pasada: antes decía "El estado del plan se
- * revisa antes de exportar" sin decir qué faltaba). Null si se puede exportar.
+ * Por qué "Exportar" no se puede usar ahora, con su causa. Null si se puede exportar. Los errores del plan ya no cuentan:
+ * sus láminas se omiten (G14).
  */
-export function motivoSinExportar({ padrePermite, errores, laminas }: { padrePermite: boolean; errores: number; laminas: number }): string | null {
+export function motivoSinExportar({ padrePermite, laminas, compartidoSinAprobar = false }: { padrePermite: boolean; laminas: number; compartidoSinAprobar?: boolean }): string | null {
   if (laminas === 0) return "El informe no tiene láminas.";
-  if (errores > 0) return errores === 1 ? "El plan tiene 1 error: está en Avisos." : `El plan tiene ${errores} errores: están en Avisos.`;
+  if (compartidoSinAprobar) return "El informe compartido se exporta cuando todas sus bases están aprobadas en Analítica.";
   if (!padrePermite) return "El informe todavía se está cargando.";
   return null;
 }

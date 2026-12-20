@@ -88,8 +88,8 @@ describe("catálogos canónicos de pestañas", () => {
     ]);
   });
 
-  it("fija las 29 pestañas de Procesamiento con su orden y copy", () => {
-    expect(TOTAL_PESTANAS_PROCESAMIENTO).toBe(27); // D6 (2026-12-09): Tablas multibase y Base panel pasan a vistas de Comparativos, 29 → 27. F6.4 «Estilo del cliente» 29 → 30; A10 W-E «Estilo del informe» 30 → 31; E4-E7 R4 «Comparativos» 31 → 32; Plantillas de Gráficos 32 → 33; ADR 0144 Analítica de 13 a 10 y Matrices fuera, 33 → 29.
+  it("fija las 25 pestañas de Procesamiento con su orden y copy", () => {
+    expect(TOTAL_PESTANAS_PROCESAMIENTO).toBe(25); // GI1 (2026-12-19): Gráficos de 6 pestañas a 4, 27 → 25. D6 (2026-12-09): Tablas multibase y Base panel pasan a vistas de Comparativos, 29 → 27. F6.4 «Estilo del cliente» 29 → 30; A10 W-E «Estilo del informe» 30 → 31; E4-E7 R4 «Comparativos» 31 → 32; Plantillas de Gráficos 32 → 33; ADR 0144 Analítica de 13 a 10 y Matrices fuera, 33 → 29.
     // ADR 0142 (2026-11-11): Plan y Fuentes pasan a Bases, Estructura a Formulario y Datos a Respuestas; entra
     // Variables. Las claves viejas se leen como alias en `features/carga/pestanaCarga.ts`. Siguen siendo 6.
     expect(firma(PROCESAMIENTO_PESTANAS.carga)).toEqual([
@@ -137,17 +137,14 @@ describe("catálogos canónicos de pestañas", () => {
     expect(PROCESAMIENTO_PESTANAS.analitica.map((tab) => ("grupo" in tab ? tab.grupo : "-"))).toEqual([
       "-", "-", "-", "-", "tablas", "tablas", "tablas", "entrega",
     ]);
-    // F6: «Láminas» (por defecto), «Vista general», «Estilo del cliente», «Estilo del informe» y «Word» (PowerPoint pasó a la tarjeta del gráfico).
-    // El Editor anterior se retiró (2026-10-11). Rediseño N1 (2026-10-14, D1): Láminas · Word · Informe · Identidad · Reglas.
+    // GI1 (2026-12-19): cuatro pestañas, una por capa del informe. Word pasa a Salida (GI7); Reglas y Plantillas a
+    // Informe; el mosaico de la pestaña Informe de antes vive en el índice de Láminas.
     expect(firma(PROCESAMIENTO_PESTANAS.graficos)).toEqual([
       "laminas:Láminas",
-      "word:Word",
       "informe:Informe",
       // La pestaña Identidad se rotula Formato (1d6bb9ec5); la clave `identidad` se conserva.
       "identidad:Formato",
-      "reglas:Reglas",
-      // Plantillas (2026-11-11, c32077943): al final.
-      "plantillas:Plantillas",
+      "salida:Salida",
     ]);
   });
 

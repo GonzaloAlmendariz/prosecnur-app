@@ -332,12 +332,14 @@ export function filasDeLaRegla(regla: CrucesPreviewRegla, ponderado: boolean): F
   } else if (regla.prueba === "z") {
     filas.push({ rotulo: "Prueba", valor: "z de diferencia de proporciones" });
   } else if (regla.prueba === "umbral") {
-    // El informe marca sin prueba; las letras de estas tablas siguen con la z de diferencia de proporciones.
-    filas.push({ rotulo: "Prueba", valor: "z de diferencia de proporciones (el informe marca sin prueba)" });
+    // Censos, cuotas y conveniencia (decisión D2): las letras marcan solo los puntos de diferencia, sin prueba, sin p y
+    // sin corrección (`.sig_veredictos`), como el informe.
+    filas.push({ rotulo: "Prueba", valor: "Sin prueba de significancia (la muestra no es aleatoria)" });
   }
-  if (regla.correccion === "bonferroni_fila") filas.push({ rotulo: "Corrección", valor: "Bonferroni dentro de cada fila" });
-  else if (regla.correccion === "bh_informe") filas.push({ rotulo: "Corrección", valor: "Benjamini-Hochberg en todo el informe" });
-  if (regla.alfa !== null) filas.push({ rotulo: "Nivel", valor: `p < ${formatoDecimal(regla.alfa, 3, "")}` });
+  const sinPrueba = regla.prueba === "umbral";
+  if (!sinPrueba && regla.correccion === "bonferroni_fila") filas.push({ rotulo: "Corrección", valor: "Bonferroni dentro de cada fila" });
+  else if (!sinPrueba && regla.correccion === "bh_informe") filas.push({ rotulo: "Corrección", valor: "Benjamini-Hochberg en todo el informe" });
+  if (!sinPrueba && regla.alfa !== null) filas.push({ rotulo: "Nivel", valor: `p < ${formatoDecimal(regla.alfa, 3, "")}` });
   if (regla.umbral_puntos !== null) {
     filas.push({ rotulo: "Diferencia mínima", valor: regla.umbral_puntos > 0 ? `${formatoDecimal(regla.umbral_puntos, 1, "")} puntos` : "Sin mínimo" });
   }

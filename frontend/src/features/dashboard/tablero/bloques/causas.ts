@@ -129,6 +129,23 @@ export function textoDeBase(r: Resultado | null): string {
   return `Base: ${formatoCasos(r.base)}${sufijo}`;
 }
 
+/** "12 casos no respondieron Sexo." */
+export function notaDeSinRespuesta(n: number, pregunta: string): string {
+  return `${formatoCasos(n)} no ${n === 1 ? "respondió" : "respondieron"} ${pregunta}.`;
+}
+
+/**
+ * Pie de un cruce: la base y, si el motor contó casos que respondieron la pregunta pero no la que parte el cruce
+ * (`sin_respuesta_en_cruce`, publicable y mayor que cero), cuántos son. Sin esa nota los grupos no suman la base y
+ * parece un error (prueba con DCI, 2026-12-20: base de 2,599 y grupos que suman 1,927).
+ */
+export function pieDelCruce(r: Resultado | null, pregunta: string): string {
+  const base = textoDeBase(r);
+  const s = r?.sin_respuesta_en_cruce;
+  if (!base || !s || s.estado !== "publicable" || s.casos === null || s.casos <= 0) return base;
+  return `${base}. ${notaDeSinRespuesta(s.casos, pregunta)}`;
+}
+
 // --- Avisos del motor de E3, redactados desde su código ----------------------------
 // Los mensajes de R nombran variables por su nombre interno: aquí se escriben
 // desde `codigo`, sin nombres internos y sin vocabulario del motor.
@@ -223,7 +240,7 @@ export function notaDeAviso(a: Aviso, nombres: NombresParaNotas = {}): string | 
     case "filtro_territorial_marcado":
       return "El mapa marca el área del filtro.";
     case "mapa_sin_cifra":
-      return "Elige en el panel la opción que colorea el mapa.";
+      return "La opción que colorea el mapa se elige en el panel.";
     case "categorias_sin_area":
     case "areas_sin_poligono":
       // La lista de categorías fuera del mapa, con su causa, la escribe el propio bloque.

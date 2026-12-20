@@ -110,11 +110,15 @@
 
 # ---- «Cómo leer este informe»: Top Two Box (lámina 19, recetario.R:534-552) ---------------------------------------
 
+# Decisión D6 de la revisión metodológica (2026-12-19): "No sabe" y la no respuesta quedan en la base del box y el
+# método lo dice. En escalas de tres se usa el Top Box (graficos_box_puntos_escala.R). Lo comparten el PPT y el Word.
+.TTB_TEXTO_BASE <- paste("Se calcula sobre todas las respuestas de la pregunta, incluidas \"No sabe\" y \"No responde\", que",
+                         "no suman. En una escala de tres opciones se usa el Top Box, la respuesta más alta sola.")
 .TTB_TEXTO_MOTOR <- paste("Con el fin de hacer la lectura de datos de forma más amigable, se plantea la suma de los dos valores superiores",
                           "de la escala, comúnmente llamada top two box. Esta suma permite comparar de manera más rápida y eficiente los",
                           "datos entre categorías o con mediciones de otros años.")
 .TTB_TEXTO_RECETARIO <- paste("El Top Two Box es la suma de los dos valores superiores de la escala. Permite comparar el acuerdo",
-                              "entre grupos y con mediciones de otros años.")
+                              "entre grupos y con mediciones de otros años.", .TTB_TEXTO_BASE)
 
 #' Lámina «Top Two Box» del recetario
 #'

@@ -31,7 +31,7 @@ export function SugerenciasDePracticas({ practicas, onVer }: SugerenciasDePracti
                 <span className="pulso-sr-only">{p.nivel === "aviso" ? "Aviso: " : "Sugerencia: "}</span>
                 {p.texto}
                 {onVer && paginaId && bloqueId ? (
-                  <PulsoButton variant="link" size="sm" nav className="tablero-publicacion-practica-ver" onClick={() => onVer(paginaId, bloqueId)}>
+                  <PulsoButton variant="secondary" size="sm" nav className="tablero-publicacion-practica-ver" onClick={() => onVer(paginaId, bloqueId)}>
                     Ver el bloque en Diseño
                   </PulsoButton>
                 ) : null}

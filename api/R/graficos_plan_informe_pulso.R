@@ -461,3 +461,17 @@
   if (any(vapply(slides, function(s) identical(s$tipo, "p_slide_cierre"), logical(1)))) return(slides)
   c(slides, list(list(id = .graficos_plan_slide_id("pulso"), tipo = "p_slide_cierre", payload = list(variante = "contraportada"))))
 }
+
+#' Título de una pregunta sin etiqueta: su nombre legible ("publico_padron" es "Publico padron"), nunca el identificador
+#'
+#' En la prueba multiactor de 2026-12-20 las láminas de variables creadas en la app (sin enunciado) se titulaban con el
+#' nombre de la columna. Sin etiqueta no hay enunciado que copiar: se quita el guion bajo y el prefijo de base.
+#' @keywords internal
+.graficos_plan_titulo_sin_etiqueta <- function(nombre, ref = "") {
+  nm <- .graficos_scalar_chr(nombre, "")
+  if (!nzchar(nm)) nm <- sub("^.*\\$", "", .graficos_scalar_chr(ref, ""))
+  if (!nzchar(nm)) return(.graficos_scalar_chr(ref, ""))
+  txt <- trimws(gsub("[_.]+", " ", nm))
+  if (!nzchar(txt)) return(nm)
+  paste0(toupper(substr(txt, 1L, 1L)), substring(txt, 2L))
+}

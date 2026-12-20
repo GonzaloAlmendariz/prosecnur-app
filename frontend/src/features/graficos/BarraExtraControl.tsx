@@ -182,7 +182,7 @@ function CategoriasDeBox({ caja, escala, etiquetas, delInforme, onChange }: {
     <div className="pulso-barra-extra-categorias" data-qa={`barra-extra-categorias-${caja}`}>
       <Top2BoxSelector nombre={nombre as "Top Two Box" | "Bottom Two Box"} categorias={escala.categorias} seleccion={[...(etiquetas ?? [])]} onChange={onChange} />
       {aviso}
-      {delInforme && <span className="pulso-barra-extra-nota">Las categorías vienen del estilo del informe; elegir otras las cambia solo aquí.</span>}
+      {delInforme && <span className="pulso-barra-extra-nota">Las categorías vienen del estilo del informe; otras elegidas aquí valen solo para este gráfico.</span>}
     </div>
   );
 }

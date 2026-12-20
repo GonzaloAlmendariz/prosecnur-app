@@ -117,6 +117,18 @@ export const PANEL_BASE_PANEL: PanelDeclarado = {
   clase: "inspector",
 };
 
+/**
+ * Analítica › Lugares del estudio: las preguntas de lugar con el código del INEI
+ * de cada opción, que leen los mapas de Gráficos y el Dashboard. Se marcan en el
+ * editor de formularios; si el formulario no lo hizo, aquí (decisión de Gonzalo,
+ * 2026-12-19). `?panel=lugares`.
+ */
+export const PANEL_LUGARES: PanelDeclarado = {
+  id: "lugares",
+  label: "Lugares del estudio",
+  clase: "sideover",
+};
+
 export const PANELES_ANALITICA = [
   PANEL_VARIABLES_EXCLUIDAS,
   PANEL_UNIVERSO,
@@ -130,4 +142,5 @@ export const PANELES_ANALITICA = [
   PANEL_COMPARATIVO_RESUMEN,
   PANEL_TABLAS_MULTIBASE,
   PANEL_BASE_PANEL,
+  PANEL_LUGARES,
 ] as const satisfies readonly PanelDeclarado[];

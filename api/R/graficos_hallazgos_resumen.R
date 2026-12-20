@@ -111,8 +111,9 @@
     t <- .preguntas_clave_tomar(sin, if (length(dif)) 1L else 2L, t$elegidas, t$usadas)
     if (length(t$elegidas) < por_cap) t <- .preguntas_clave_tomar(dif, por_cap - length(t$elegidas), t$elegidas, t$usadas)
     elegidas <- utils::head(t$elegidas, por_cap)
+    # El rótulo que el analista escribió para esa fila del resumen de diferencias es sólo una sugerencia de enunciado.
     cifras <- lapply(elegidas, function(x) list(var = x$item$ref %||% x$item$var, fila = x$item$fila, top2box = x$item$top2box,
-                                                 texto = if (is.na(x$texto)) NULL else .halla_res_frase(x$texto), comparacion = "auto"))
+                                                 sugerencia = if (is.na(x$texto)) NULL else .halla_res_frase(x$texto), comparacion = "auto"))
     list(titulo = cp, titular = NULL, cifras = cifras)
   })
   out <- Filter(function(c) length(c$cifras) > 0L, out)
@@ -167,7 +168,10 @@
   por_lamina <- .halla_res_tope(el$max_por_lamina, T$por_lamina)
   por_cap <- if (titulares) 1L else .halla_res_tope(el$max_por_capitulo, if (identical(.dif_chr1(el$seleccion), "auto")) T$auto_por_capitulo else T$por_capitulo, T$por_capitulo)
   n_lamina <- nrow(fuente$data)
-  caps <- if (identical(.dif_chr1(el$seleccion), "auto")) .halla_res_auto(fuente, sig, cx, tauto, plan, por_cap) else el$capitulos %||% list()
+  auto <- identical(.dif_chr1(el$seleccion), "auto")
+  # Lo que propone el motor no sale solo: el analista lo trae al editor y escribe cada enunciado (2026-12-20).
+  if (auto && !.halla_proponiendo()) aviso("los hallazgos que propone el motor no salen hasta tener enunciado: en el editor, \"Editar a partir de esta propuesta\" y escribe cada uno.")
+  caps <- if (auto && .halla_proponiendo()) .halla_res_auto(fuente, sig, cx, tauto, plan, por_cap) else if (auto) list() else el$capitulos %||% list()
   capitulos <- list()
   for (c in caps) {
     c <- as.list(c)

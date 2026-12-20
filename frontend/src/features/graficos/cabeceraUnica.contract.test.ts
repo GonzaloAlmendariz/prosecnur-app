@@ -1,5 +1,5 @@
 // R1 y R2 de la auditoría estética (2026-12-09): Gráficos usa la cabecera de pestaña de Carga a Analítica
-// (CabeceraDePestana) en sus seis pestañas, montada una vez en la barra del informe; ninguna pestaña dibuja su propio
+// (CabeceraDePestana) en sus pestañas (cuatro desde GI1, 2026-12-19), montada una vez en la barra del informe; ninguna pestaña dibuja su propio
 // título, y deshacer y rehacer viven en la barra de la lámina.
 import fs from "node:fs";
 import path from "node:path";
@@ -11,8 +11,10 @@ const leer = (rel: string) => fs.readFileSync(path.join(dir, rel), "utf8");
 
 const PESTANAS = [
   "laminas/LaminasWorkbench.tsx",
-  "word/PestanaWord.tsx",
-  "vistaGeneral/BarraVistaGeneral.tsx",
+  "informe/PestanaInforme.tsx",
+  "salida/PestanaSalida.tsx",
+  "salida/RevisionPrevia.tsx",
+  "salida/ExportarSalida.tsx",
   "estilo/PestanaEstilo.tsx",
   "estiloInforme/PestanaEstiloInforme.tsx",
   "plantillas/PestanaPlantillas.tsx",

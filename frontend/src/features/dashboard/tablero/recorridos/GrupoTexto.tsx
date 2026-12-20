@@ -1,7 +1,9 @@
 /**
- * Grupo Texto del panel de la escena (prototipo aprobado, `armar.js`, `grupoTexto`; captura `armar-edicion`): el
- * titular (con el aviso si no cabe en dos líneas ni con el escalón menor de letra), el texto de apoyo o la bajada
- * de una portada, los puntos de una escena de texto o de metodología, la alineación y el párrafo de la lectura.
+ * Grupo Texto del panel de la escena (prototipo aprobado, `armar.js`, `grupoTexto`; captura `armar-edicion`). Desde la
+ * decisión R6 del 19-12 son espacios libres, sin rol fijo: antetítulo, título (con el aviso si no cabe en dos líneas
+ * ni con el escalón menor de letra), subtítulo y texto (al lado o debajo del gráfico, o la bajada de una portada).
+ * Siguen los puntos de una escena de texto o de metodología, la alineación y el texto de la lectura (modo Leer).
+ * Antetítulo y subtítulo van en las escenas con gráficos; las de clase (portada, separador, cierre) tienen su forma.
  */
 
 import { PulsoField } from "../../../../components/PulsoField";
@@ -22,21 +24,28 @@ export function GrupoTexto() {
   const e = a.escena;
   const largo = useRecorridosStore((s) => s.titularLargo === a.paso.id);
   const conPuntos = e.clase === "texto" || e.clase === "metodologia";
+  const conGraficos = e.clase === null;
   return (
-    <GrupoDelPanel grupo="texto" titulo="Texto" icono={Type} resumen={e.titular.trim() || "Sin titular"}>
-      <CampoDeEscena key={`t-${e.id}`} paso={e.id} campo="titular" rotulo="Titular" valor={e.titular} largoMaximo={300} alGuardar={(titular) => a.editar((x) => ponerTexto(x, { titular }))} />
+    <GrupoDelPanel grupo="texto" titulo="Texto" icono={Type} resumen={e.titular.trim() || "Sin título"}>
+      {conGraficos ? (
+        <CampoDeTexto key={`at-${e.id}`} rotulo="Antetítulo" valor={e.antetitulo} alCambiar={(antetitulo) => a.editar((x) => ponerTexto(x, { antetitulo }))} />
+      ) : null}
+      <CampoDeEscena key={`t-${e.id}`} paso={e.id} campo="titular" rotulo="Título" valor={e.titular} largoMaximo={300} alGuardar={(titular) => a.editar((x) => ponerTexto(x, { titular }))} />
       {largo ? (
         <p className="tablero-arm-aviso is-linea" role="status">
           <TriangleAlert size={15} aria-hidden="true" />
-          <span>El titular no cabe en dos líneas ni con la letra más chica.</span>
+          <span>El título no cabe en dos líneas ni con la letra más chica.</span>
         </p>
+      ) : null}
+      {conGraficos ? (
+        <CampoDeTexto key={`st-${e.id}`} rotulo="Subtítulo" valor={e.subtitulo} alCambiar={(subtitulo) => a.editar((x) => ponerTexto(x, { subtitulo }))} />
       ) : null}
       {e.clase !== "cierre" ? (
         <CampoDeEscena
           key={`a-${e.id}`}
           paso={e.id}
           campo="apoyo"
-          rotulo={e.clase ? "Bajada" : "Texto de apoyo"}
+          rotulo="Texto"
           valor={e.apoyo}
           filas={3}
           largoMaximo={1000}
@@ -62,10 +71,10 @@ export function GrupoTexto() {
           valor={e.alinear ?? "izquierda"}
           opciones={[["izquierda", "Izquierda"], ["centro", "Centro"]] as const}
           alCambiar={(v) => a.editar((x) => ponerTexto(x, { alinear: v === "izquierda" ? null : v }))}
-          etiqueta="Alineación del titular"
+          etiqueta="Alineación del título"
         />
       </PulsoField>
-      <CampoLargo key={`l-${e.id}`} rotulo="Párrafo de la lectura" valor={e.lectura} filas={3} filasMaximas={8} largoMaximo={2000} alCambiar={(lectura) => a.editar((x) => ponerTexto(x, { lectura }))} />
+      <CampoLargo key={`l-${e.id}`} rotulo="Texto de la lectura" valor={e.lectura} filas={3} filasMaximas={8} largoMaximo={2000} alCambiar={(lectura) => a.editar((x) => ponerTexto(x, { lectura }))} />
     </GrupoDelPanel>
   );
 }

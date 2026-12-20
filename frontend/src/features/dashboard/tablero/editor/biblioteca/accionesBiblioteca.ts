@@ -10,6 +10,7 @@ import { toast } from "../../../../../components/toasterStore";
 import { formatoConteoDe } from "../../../../../lib/formatoNumero";
 import { DURACION_CON_ACCION } from "../../estado/avisos";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
+import { pedirLlegada } from "../guion/llegadaAlBloque";
 import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
 import { bloqueDePregunta } from "../../modelo/compatibles";
 import { agregarBloque, bloqueNuevo, declararTerritorio } from "../../modelo/operaciones";
@@ -56,6 +57,9 @@ function agregar(paginaId: string, crear: (doc: Tablero, territorio: Territorio 
   const lugar = destino ?? lugarLibre(pagina?.bloques ?? [], tamano);
   useTableroStore.getState().editar(agregarBloque(doc, paginaId, bloque, lugar));
   useSeleccionStore.getState().seleccionar(bloque.id);
+  // Con un clic el bloque cae al pie de la página, quizá fuera de la vista: el lienzo lo trae y late una vez. Soltado
+  // con el puntero ya está donde se mira.
+  if (!destino) pedirLlegada(bloque.id);
   return bloque.id;
 }
 

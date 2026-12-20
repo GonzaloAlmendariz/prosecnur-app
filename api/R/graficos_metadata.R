@@ -1985,19 +1985,18 @@
     ), .args_graf_comunes())
   ),
 
-  # CCSS Perfil 2026: dónde están los encuestados, por distrito de Lima y Callao o por departamento del Perú.
+  # Dónde están los encuestados (decisión de Gonzalo, 2026-12-19): la pregunta de lugar del estudio, por el nivel y el
+  # recorte que se elijan, casada por ubigeo con la cartografía del Dashboard (graficos_mapa_lugar.R).
   p_mapa_distribucion = list(
-    titulo_humano = "Mapa de distribución de encuestados",
-    descripcion   = "Pinta cuántos encuestados hay en cada distrito de Lima y Callao o en cada departamento del Perú y los lista con su número y porcentaje.",
+    titulo_humano = "Mapa de encuestados por área",
+    descripcion   = "Pinta cuántos encuestados hay en cada departamento, provincia o distrito y los lista con su número y porcentaje. Usa una pregunta marcada como lugar, con el código del INEI de cada opción.",
     icono_ui      = "Map",
     categoria     = "territory",
     blueprint     = "territory-map",
     args = c(list(
-      list(name = "var", label = "Área del encuestado", tipo_input = "variable", grupo = "datos",
-           descripcion = "Pregunta con el distrito o el departamento: códigos UBIGEO o nombres."),
-      list(name = "area", label = "Mapa", tipo_input = "choice", grupo = "datos", default = "lima_callao",
-           choices = list(list(value = "lima_callao", label = "Distritos de Lima y Callao"),
-                           list(value = "peru", label = "Departamentos del Perú"))),
+      list(name = "var", label = "Lugar", tipo_input = "variable", grupo = "datos",
+           descripcion = "Pregunta de lugar del estudio (se marca en Formularios o en Procesamiento, Analítica, Lugares del estudio)."),
+      .arg_mapa_nivel(), .arg_mapa_recorte(),
       list(name = "medida", label = "Qué se pinta", tipo_input = "choice", grupo = "datos", default = "conteo",
            choices = list(list(value = "conteo", label = "Número de encuestados"),
                           list(value = "tasa", label = "Encuestados por 10 000 habitantes (sólo Lima y Callao)"))),
@@ -2008,7 +2007,7 @@
       list(name = "juntar", label = "Juntar con", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Otras preguntas de área de la misma base cuyos conteos se suman (ej. el distrito del Callao con el de Lima)."),
       list(name = "unidad", label = "Se cuentan", tipo_input = "choice", grupo = "datos", default = "estudiantes",
-           choices = list(list(value = "estudiantes", label = "Estudiantes"), list(value = "personas", label = "Personas (ej. madres y padres)")),
+           choices = list(list(value = "estudiantes", label = "Encuestados"), list(value = "personas", label = "Personas (ej. madres y padres)")),
            descripcion = "Personas: leyenda «Personas por…» y clases 1–5, 6–10, 11–20, 21–50 y 51 o más."),
       list(name = "excluir_opciones", label = "Excluir del total", tipo_input = "codigos_list", grupo = "filtro"),
       list(name = "otra_respuesta", label = "Áreas de otra respuesta", tipo_input = "codigos_list", grupo = "filtro",
@@ -2016,37 +2015,41 @@
       list(name = "otra_respuesta_rotulo", label = "Rótulo en la leyenda", tipo_input = "string", grupo = "textos",
            descripcion = "Vacío: «Lima y Callao»."),
       list(name = "cortes", label = "Dónde empieza cada clase", tipo_input = "codigos_list", grupo = "estilo",
-           descripcion = "Desde la segunda clase, en la unidad de la medida. Vacío usa 3, 6, 11 y 21 encuestados (Perú: 3, 6 y 11), 6, 11, 21 y 51 personas o 0.5, 1, 2 y 3 por 10 000."),
+           descripcion = "Desde la segunda clase, en la unidad de la medida. Vacío: las clases salen de los datos del mapa."),
       list(name = "puntos", label = "Puntos de referencia", tipo_input = "textarea", grupo = "textos",
            descripcion = "Uno por línea: Etiqueta | latitud, longitud o enlace de Google Maps | color opcional. Ej.: PUCP | -12.0693, -77.0794"),
       list(name = "ancho_mapa", label = "Ancho del mapa", tipo_input = "number", grupo = "estilo", min = 0.25, max = 0.8, step = 0.05,
            descripcion = "Fracción de la tarjeta que toma el mapa (0.25 a 0.8); el resto es de la lista. Vacío: automático, el mapa toma el ancho que su alto pide."),
       list(name = "agrupar_lista", label = "Agrupar en la lista", tipo_input = "textarea", grupo = "datos",
            descripcion = "Una fila de la lista que suma todos los distritos de una pregunta del mapa, con su rótulo. Una línea por fila: Rótulo | preguntas. Ej.: Callao | A6_2. El mapa no cambia."),
-      list(name = "zonas", label = "Zonas", tipo_input = "textarea", grupo = "datos",
-           descripcion = "Pinta cada distrito con el color de su zona y la lista muestra una fila por zona. Una línea por zona: Rótulo | distritos. Ej.: Lima Sur | Chorrillos, Lurín.")
+      list(name = "por_zonas", label = "Por zonas", tipo_input = "bool", grupo = "datos", default = FALSE,
+           descripcion = "Pinta cada área con el color de su zona y la lista muestra una fila por zona. Las zonas son las de la lista del formulario."),
+      list(name = "zonas", label = "Zonas escritas a mano", tipo_input = "textarea", grupo = "datos",
+           descripcion = "Solo si la lista del formulario no trae zonas. Una línea por zona: Rótulo | áreas. Ej.: Lima Sur | Chorrillos, Lurín.")
     ), .args_graf_comunes())
   ),
 
-  # ADR 0093: lámina 104 del recetario, un indicador por distrito en el mapa de Lima.
+  # ADR 0093 (lámina 104 del recetario), con la pregunta de lugar del estudio por nivel y recorte (decisión de Gonzalo,
+  # 2026-12-19; graficos_mapa_resultado_lugar.R).
   p_mapa_resultado_distrital = list(
-    titulo_humano = "Mapa de resultado por distrito",
-    descripcion   = "Pinta cada distrito de Lima y Callao según un porcentaje en clases y lista los distritos de mayor a menor. Necesita una pregunta con el distrito del encuestado.",
+    titulo_humano = "Mapa de un resultado por área",
+    descripcion   = "Pinta cada departamento, provincia o distrito según un porcentaje en clases y lista las áreas de mayor a menor. Usa la pregunta de lugar del estudio.",
     icono_ui      = "Map",
     categoria     = "territory",
     blueprint     = "territory-map",
     args = c(list(
-      list(name = "var", label = "Indicador", tipo_input = "variable", grupo = "datos",
-           descripcion = "Pregunta de una sola respuesta sobre la que se calcula el porcentaje de cada distrito."),
-      list(name = "cruces", label = "Distrito", tipo_input = "variable", grupo = "datos",
-           descripcion = "Pregunta con el distrito del encuestado: códigos UBIGEO o nombres de distrito."),
+      list(name = "var", label = "Pregunta del resultado", tipo_input = "variable", grupo = "datos",
+           descripcion = "Pregunta de una sola respuesta sobre la que se calcula el porcentaje de cada área."),
+      list(name = "cruces", label = "Lugar", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Vacío: la pregunta de lugar del estudio. Elegir solo si el estudio marca más de una."),
+      .arg_mapa_nivel(), .arg_mapa_recorte(),
       list(name = "corte", label = "Respuestas que suman", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Las respuestas que forman el porcentaje (ej. Satisfecho y Muy satisfecho)."),
       list(name = "excluir_opciones", label = "Excluir del denominador", tipo_input = "codigos_list", grupo = "filtro"),
-      list(name = "min_n", label = "Casos mínimos por distrito", tipo_input = "number", grupo = "filtro", default = 30, min = 1, step = 1,
-           descripcion = "Con menos casos válidos el distrito no lleva porcentaje: va aparte en el mapa y en la leyenda («Con menos de 30 casos») y se nombra al pie."),
-      list(name = "cortes", label = "Cortes de las clases (%)", tipo_input = "codigos_list", grupo = "estilo",
-           descripcion = "Tres cortes dan cuatro clases. Por defecto 55, 65 y 75."),
+      list(name = "min_n", label = "Casos mínimos por área", tipo_input = "number", grupo = "filtro", default = 30, min = 1, step = 1,
+           descripcion = "Con menos casos válidos el área no lleva porcentaje: va aparte en el mapa y en la leyenda (\"Con menos de 30 casos\") y se nombra al pie."),
+      list(name = "cortes", label = "Límites de las clases (%)", tipo_input = "codigos_list", grupo = "estilo",
+           descripcion = "Tres límites dan cuatro clases. Vacío: las clases salen de los datos del mapa."),
       list(name = "rotulo", label = "Rótulo del indicador", tipo_input = "string", grupo = "textos",
            descripcion = "Vacío lo arma con las etiquetas de los códigos objetivo.")
     ), .args_graf_comunes())
@@ -2762,6 +2765,96 @@
       list(name = "leyenda_simbolos", label = "Explicar los símbolos", tipo_input = "bool", grupo = "textos", default = TRUE,
            descripcion = "Línea al pie del gráfico que explica las marcas. Apagada, se explican en la base o en «Cómo leer».")
     ), .args_graf_comunes())
+  ),
+
+  # =========================================================================
+  # SÍNTESIS (decisión D3 del revamp de Gráficos): patrones entre preguntas y públicos, opcionales y sobrios.
+  # Nombres del dibujo, no del propósito (graficos_sintesis_plan.R, graficador_sintesis.R).
+  # =========================================================================
+  p_sintesis_premisas = list(
+    titulo_humano = "Premisas ordenadas",
+    descripcion   = "Una barra horizontal por pregunta con su indicador (Top Two Box), ordenadas. Con varios públicos, un panel por público con las preguntas en las mismas filas.",
+    icono_ui      = "ArrowUpDown",
+    categoria     = "comparison",
+    blueprint     = "bars-categorical",
+    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    args = c(list(
+      list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
+      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
+           choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "declarado", label = "Orden declarado")),
+           descripcion = "Por la cifra del primer público o por el promedio, según la cifra que ordena."),
+      list(name = "orden_por", label = "Cifra que ordena", tipo_input = "choice", grupo = "datos", default = "primero",
+           choices = list(list(value = "primero", label = "La del primer público"), list(value = "promedio", label = "El promedio de los públicos")),
+           descripcion = "Con varios públicos, las filas siguen el mismo orden en todos los paneles.")
+    ), .args_graf_comunes())
+  ),
+  p_sintesis_calor = list(
+    titulo_humano = "Mapa de calor",
+    descripcion   = "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+    icono_ui      = "LayoutGrid",
+    categoria     = "comparison",
+    blueprint     = "dimension-heatmap",
+    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    args = c(list(
+      list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
+      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
+           choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "declarado", label = "Orden declarado")),
+           descripcion = "Por el promedio de los públicos.")
+    ), .args_graf_comunes())
+  ),
+  p_sintesis_puntos = list(
+    titulo_humano = "Puntos por grupo",
+    descripcion   = "Preguntas en filas y un punto por público en el eje de 0 a 100 %, con la leyenda de los públicos abajo.",
+    icono_ui      = "CircleDot",
+    categoria     = "comparison",
+    blueprint     = "comparison-dots",
+    requisito     = "Las preguntas de escala de dos o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    args = c(list(
+      list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
+      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
+           choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "declarado", label = "Orden declarado")),
+           descripcion = "Por el promedio de los públicos.")
+    ), .args_graf_comunes())
+  ),
+  p_sintesis_pendiente = list(
+    titulo_humano = "Pendiente entre mediciones",
+    descripcion   = "Una línea por pregunta entre dos mediciones, con la cifra de cada una a los lados y el rótulo de la pregunta a la derecha.",
+    icono_ui      = "TrendingUp",
+    categoria     = "comparison",
+    blueprint     = "line-series",
+    requisito     = "Dos bases con las mismas preguntas de escala (la primera es la medición anterior), o una base y las cifras escritas de la medición anterior.",
+    args = c(list(
+      list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es una medición: la primera, la anterior."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
+      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
+           choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "declarado", label = "Orden declarado")),
+           descripcion = "Por la cifra de la medición actual."),
+      list(name = "anterior", label = "Cifras de la medición anterior", tipo_input = "textarea", grupo = "datos",
+           descripcion = "Para usar una sola base: una pregunta por línea, con su nombre en el formulario y su cifra (ej. p1: 52). Vacío: la medición anterior es la primera base."),
+      list(name = "etiqueta_anterior", label = "Nombre de la medición anterior", tipo_input = "string", grupo = "textos",
+           descripcion = "Va sobre la columna izquierda (ej. 2024). Vacío: el nombre de la base."),
+      list(name = "etiqueta_actual", label = "Nombre de la medición actual", tipo_input = "string", grupo = "textos",
+           descripcion = "Va sobre la columna derecha (ej. 2025). Vacío: el nombre de la base.")
+    ), .args_graf_comunes())
   )
 )
 
@@ -2809,7 +2902,12 @@
   p_heatmap_cruce = list("comparar", "nativa", condicion = "Si la tabla no cabe en la lámina, sale por la ruta anterior."),   # ADR 0137
   # Fuera del selector (Gonzalo, 2026-10-10: «sí, sácalo»): no está en el recetario. Sigue registrado y renderizable
   # para los planes que ya lo usan.
-  p_lineas_nivel = list("comparar", "nativa", condicion = "Con dos niveles o más; en el Word sale como figura.")
+  p_lineas_nivel = list("comparar", "nativa", condicion = "Con dos niveles o más; en el Word sale como figura."),
+  # Síntesis (D3): sin pieza nativa del recetario; el dibujo ggplot va dentro del marco de la lámina.
+  p_sintesis_premisas = list("comparar", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario."),
+  p_sintesis_calor = list("comparar", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario."),
+  p_sintesis_puntos = list("comparar", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario."),
+  p_sintesis_pendiente = list("comparar", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario.")
 )
 stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 .GRAFICADORES_META <- Map(function(meta, s) {
@@ -2860,7 +2958,11 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_radar = "radar_tabla",
   p_tabla = "radar_tabla",
   p_heatmap_cruce = "",   # no lee presets: dibuja con los tamaños del recetario
-  p_lineas_nivel = ""
+  p_lineas_nivel = "",
+  p_sintesis_premisas = "",   # Síntesis (D3): no leen presets; tamaños propios de graficador_sintesis.R
+  p_sintesis_calor = "",
+  p_sintesis_puntos = "",
+  p_sintesis_pendiente = ""
 )
 
 .graf_operational_contract <- function(name, meta) {

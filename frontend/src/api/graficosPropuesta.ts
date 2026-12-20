@@ -28,10 +28,12 @@ export type CifraPropuesta = LecturaPropuesta & {
   var: string;
   fila: string;
   top2box: string[];
-  /** Lo que escribió el estudio para la cifra; vacío si la lámina usa la frase de respaldo. */
+  /** El enunciado que escribió el analista; vacío si aún no lo tiene (entonces no sale). */
   texto: string;
   comparacion: string;
-  /** La frase que sale en la lámina (el texto o, sin él, «respondió «…»»). */
+  /** Frase que propone el motor (del rótulo que el estudio escribió para esa fila); el analista decide si la usa. */
+  sugerencia: string;
+  /** Lo que se lee tras la cifra en la propuesta: el enunciado o, sin él, la sugerencia. */
   frase: string;
 };
 
@@ -99,7 +101,8 @@ function cifra(o: Record<string, unknown>): CifraPropuesta {
     top2box: textos(o.top2box),
     texto: propio,
     comparacion: texto(o.comparacion).trim() || "auto",
-    frase: texto(o.frase).trim() || propio,
+    sugerencia: texto(o.sugerencia).trim(),
+    frase: propio || texto(o.sugerencia).trim() || texto(o.frase).trim(),
   };
 }
 

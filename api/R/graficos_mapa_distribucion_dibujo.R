@@ -72,6 +72,17 @@
   en_zona <- if ("zona" %in% names(a)) !is.na(a$zona) else rep(FALSE, nrow(a))
   sel <- a[a$n > 0 | en_zona, , drop = FALSE]
   if (!nrow(sel)) sel <- a
+  # Con la pregunta de lugar marcada (cartografía por nivel), la ventana abarca los polígonos enteros de las áreas con
+  # encuestados, no solo sus centros: un distrito grande de la periferia ya no sale cortado por el borde de la tarjeta.
+  if (!is.null(espec$carto$nivel) && !is.null(espec$carto$areas) && "clave" %in% names(espec$carto$areas)) {
+    g <- espec$carto$areas[espec$carto$areas$clave %in% sel$clave, ]
+    if (nrow(g)) {
+      bb <- sf::st_bbox(g)
+      lon <- range(c(bb[["xmin"]], bb[["xmax"]], espec$puntos$lon)); lat <- range(c(bb[["ymin"]], bb[["ymax"]], espec$puntos$lat))
+      pad <- max(0.01, 0.05 * max(diff(lon), diff(lat)))
+      return(list(lon = lon + c(-pad, pad), lat = lat + c(-pad, pad)))
+    }
+  }
   lon <- range(c(sel$cx, espec$puntos$lon)); lat <- range(c(sel$cy, espec$puntos$lat))
   pad <- max(0.025, 0.18 * max(diff(lon), diff(lat)))
   list(lon = lon + c(-pad, pad), lat = lat + c(-pad, pad))
@@ -319,7 +330,10 @@
     # En el Perú con recuadro, a su derecha sobre el mar del sur; si no, en la esquina del mar (a 212 px caía sobre Tacna).
     x_oc <- if (identical(espec$area, "peru") && !is.null(espec$zona)) 212 * P else 16 * P
     y_oc <- if (identical(espec$area, "peru")) 0.45 + (if (con_base) 0.25 else 0) else alto - 26 * P
-    g <- g + ggplot2::annotate("text", x = x_oc, y = y_oc, label = "Océano Pacífico", hjust = 0, vjust = 0.5, size = pt$oceano / ggplot2::.pt,
+    # Un recorte de un departamento puede no tocar el mar (Arequipa ciudad, Cusco): ahí el rótulo caería sobre tierra.
+    en_tierra <- identical(espec$area, "region") && .mapa_dist_punto_en_tierra(rbind(poly[c("x", "y", "grupo")], ctx[c("x", "y", "grupo")]),
+                                                                                x_oc + 0.4, y_oc)
+    if (!en_tierra) g <- g + ggplot2::annotate("text", x = x_oc, y = y_oc, label = "Océano Pacífico", hjust = 0, vjust = 0.5, size = pt$oceano / ggplot2::.pt,
                                fontface = "italic", colour = M$oceano, family = fuente)
   }
   if (identical(espec$area, "peru") && !is.null(espec$zona)) g <- .mapa_dist_zona_lima(g, espec, pr, alto, pt)
@@ -431,4 +445,18 @@
                        colour = .MAPA_DIST()$zona_texto, family = fuente) +
     ggplot2::geom_text(data = filas, ggplot2::aes(x0 + w - 9 * P, .data$y, label = .data$cifra), hjust = 1, size = pt$zona / ggplot2::.pt,
                        fontface = "bold", colour = M$texto, family = fuente)
+}
+
+#' ¿El punto (pulgadas) cae dentro de alguna área dibujada?
+#' @keywords internal
+.mapa_dist_punto_en_tierra <- function(df, x, y) {
+  if (!NROW(df)) return(FALSE)
+  for (gr in unique(df$grupo)) {
+    p <- df[df$grupo == gr, , drop = FALSE]
+    n <- nrow(p); if (n < 3L) next
+    j <- c(n, seq_len(n - 1L))
+    cruza <- ((p$y > y) != (p$y[j] > y)) & (x < (p$x[j] - p$x) * (y - p$y) / (p$y[j] - p$y + 1e-12) + p$x)
+    if (sum(cruza) %% 2L == 1L) return(TRUE)
+  }
+  FALSE
 }

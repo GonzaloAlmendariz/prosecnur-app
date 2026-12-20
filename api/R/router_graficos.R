@@ -885,6 +885,7 @@
     # final, el libro de códigos, las frecuencias y el PPT del cliente. Va
     # después del override de orden de categorías, que es el que manda.
     src <- tryCatch(.graficos_order_sm_dummy_sources(src), error = function(e) src)
+    src <- .graficos_uniones_opciones_sources(sid, src)   # opciones unidas y "Otras respuestas" de Analítica (analitica_uniones_opciones.R)
     # Última etapa: re-anclar current_code/current_label en bases hija repeat que
     # la fuente analítica/adaptada haya stripeado, para que la apertura por
     # servicio (filtros = list(current_code = ...)) no reviente el render.
@@ -1464,7 +1465,7 @@
     "profile_id", "profileId", "template_id", "templateId",
     "auto_otros_slides", "autoOtrosSlides",
     "documento_word", "documentoWord", "estilo_cliente", "estiloCliente",
-    "equivalencias_revision", "equivalenciasRevision", "significancia",
+    "equivalencias_revision", "equivalenciasRevision", "significancia", "informe",
     "_unknown"
   )
   if (!.graficos_is_obj(x)) return(list())
@@ -1615,6 +1616,8 @@
   # Regla de diferencias del estudio (ADR 0128): sólo si viene; la normaliza el motor de significancia.
   significancia <- .graficos_pick_alias(src, "significancia")
   if (.graficos_is_obj(significancia)) cfg$significancia <- .sig_regla_normalizar(significancia)
+  informe <- .graficos_pick_alias(src, "informe")   # G8, G12 y G13 (graficos_informe_datos.R): sólo si viene
+  if (.graficos_is_obj(informe)) cfg$informe <- .graficos_informe_normalizar(informe)
 
   # Opciones del documento Word del recetario (F6.0b.4): se validan al exportar (.graficos_opciones_documento).
   documento_word <- .graficos_pick_alias(src, "documento_word", "documentoWord")
@@ -3120,7 +3123,7 @@ mount_graficos <- function(pr) {
       opts <- .graficos_preview_opciones(parsed)
       .graficos_preview_sincrona(sid, parsed, fuentes, opts)
     })) |>
-    plumber::pr_post("/api/graficos/ppt", wrap_endpoint(function(req, res, plan = NULL, presets = NULL, w_presets = NULL, config = NULL) {
+    plumber::pr_post("/api/graficos/ppt", wrap_endpoint(function(req, res, plan = NULL, presets = NULL, w_presets = NULL, config = NULL, edicion = NULL) {
       sid <- session_header(req)
       s <- .require_rp_data(sid)
       crudo <- .graficos_body_sin_simplificar(req, c("plan", "presets", "w_presets", "config"))
@@ -3138,6 +3141,8 @@ mount_graficos <- function(pr) {
       # Enriquecer presets con canvas-always + debug_ph global antes de
       # pasarlos al worker (invariantes Pulso).
       cfg <- .graficos_effective_config(sid, config)
+      ed <- .informe_edicion(cfg$informe, edicion)   # G13: una edición por actor sale del mismo plan con sus datos filtrados
+      scoped_sources <- .informe_filtrar_fuentes(scoped_sources, ed)
       # Los argumentos del worker se arman donde también los arma el arnés de QA (graficos_ppt_job_args.R).
       # El worker vive en graficos_jobs.R como función top-level del paquete: el bootstrap de job_submit() carga el
       # paquete en el subproceso callr y re-obtiene la función fresca del namespace (prosecnur_job_function_name).
@@ -3146,7 +3151,7 @@ mount_graficos <- function(pr) {
         kind = "graficos.ppt",
         func = graficos_job_worker_ppt,
         args = .graficos_ppt_job_args(sid, cfg, plan, presets, scoped_sources),
-        result_filename = .graficos_export_filename(sid, "reporte_ppt", "pptx"),
+        result_filename = .graficos_export_filename(sid, paste0("reporte_ppt", .informe_sufijo_archivo(ed)), "pptx"),
         on_complete = function(j) {
           meta <- .register_output_file(j$sid, "reporte_ppt", j$result_path)
           .graficos_status_set(j$sid, "graficos_ppt_ok", TRUE)
@@ -3154,7 +3159,7 @@ mount_graficos <- function(pr) {
           # quien declaró 14 pt y vio 9,5 cree que se equivocó.
           entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name,
                size = meta$size, n_slides = j$result_data$n_slides,
-               avisos = I(.graficos_avisos_job(j$sid, j$id, plan))), meta)
+               avisos = I(.graficos_avisos_job(j$sid, j$id, plan, extra = attr(scoped_sources, "avisos")))), meta)
         }
       )
       list(ok = TRUE, job_id = job_id, kind = "graficos.ppt")
@@ -3297,7 +3302,7 @@ mount_graficos <- function(pr) {
       )
       list(ok = TRUE, job_id = job_id)
     })) |>
-    plumber::pr_post("/api/graficos/word", wrap_endpoint(function(req, res, plan = NULL, presets = NULL, w_presets = NULL, config = NULL, opciones_documento = NULL) {
+    plumber::pr_post("/api/graficos/word", wrap_endpoint(function(req, res, plan = NULL, presets = NULL, w_presets = NULL, config = NULL, opciones_documento = NULL, edicion = NULL) {
       crudo <- .graficos_body_sin_simplificar(req, c("plan", "presets", "w_presets", "config", "opciones_documento"))
       if (is.list(crudo)) {
         plan <- crudo$plan %||% plan
@@ -3315,6 +3320,8 @@ mount_graficos <- function(pr) {
       # Mismas invariantes que en /ppt.
       cfg <- .graficos_effective_config(sid, config)
       presets <- .enriquecer_presets(presets, NULL)  # D17: las guías de depuración nunca llegan al entregable
+      ed <- .informe_edicion(cfg$informe, edicion)   # G13, como en /ppt
+      scoped_sources <- .informe_filtrar_fuentes(scoped_sources, ed)
       # Serializamos las LISTAS NOMBRADAS (multi-base) a RDS para el
       # worker. Cuando hay 1 sola base, la lista tiene 1 sola entrada
       # y el motor la maneja como single-base automáticamente.
@@ -3359,7 +3366,7 @@ mount_graficos <- function(pr) {
         # Worker top-level en graficos_jobs.R (ver comentario en /ppt).
         func = graficos_job_worker_word,
         args = args_word,
-        result_filename = .graficos_export_filename(sid, "reporte_word", "docx"),
+        result_filename = .graficos_export_filename(sid, paste0("reporte_word", .informe_sufijo_archivo(ed)), "docx"),
         on_complete = function(j) {
           meta <- .register_output_file(j$sid, "reporte_word", j$result_path)
           .graficos_status_set(j$sid, "graficos_word_ok", TRUE)
@@ -3367,7 +3374,7 @@ mount_graficos <- function(pr) {
           # mismas decisiones automaticas, pero solo el PPT las contaba. El
           # `onExportDone` del front ya es generico: con esto las pinta igual.
           entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
-               n_slides = j$result_data$n_slides, avisos = I(.graficos_avisos_job(j$sid, j$id, plan))), meta)
+               n_slides = j$result_data$n_slides, avisos = I(.graficos_avisos_job(j$sid, j$id, plan, extra = attr(scoped_sources, "avisos")))), meta)
         }
       )
       list(ok = TRUE, job_id = job_id, kind = "graficos.word")

@@ -100,3 +100,4 @@
 "reporte_word_graficos_numericos.R","#D6DEEE","Ruta anterior (ggplot o SVG): por revisar"
 "reporte_word_graficos_numericos.R","#E3E6EC","Ruta anterior (ggplot o SVG): por revisar"
 "reporte_word_graficos_otros.R","#E3E6EC","Ruta anterior (ggplot o SVG): por revisar"
+"reporte_word_graficos_despacho.R","#1A1A1A","Contorno negro fino de las barras comparativas del Word, pedido por Gonzalo el 20-12; el estándar no tiene un negro"

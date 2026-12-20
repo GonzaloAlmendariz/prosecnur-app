@@ -127,6 +127,7 @@
 #' `plan` es el plan del body (`.normalize_plan(avisar = TRUE)`) o la sesión de `/ppt-all` (`.graficos_sesion_con_migracion`). La migración ocurre en el proceso principal, no en el
 #' worker: su aviso no está en el `.err` del job y se suma aquí, con el mismo orden y tope que los demás.
 #' @keywords internal
-.graficos_avisos_job <- function(sid, job_id, plan = NULL) {
-  .pulso_avisos_ordenar(unique(c(.graficos_avisos_migracion(plan), .pulso_avisos_de_job(sid, job_id, maximo = Inf))))
+.graficos_avisos_job <- function(sid, job_id, plan = NULL, extra = character(0)) {
+  # `extra`: avisos que el router conoce antes del job (G13: la base que una edición deja completa).
+  .pulso_avisos_ordenar(unique(c(.graficos_avisos_migracion(plan), as.character(extra), .pulso_avisos_de_job(sid, job_id, maximo = Inf))))
 }

@@ -27,6 +27,8 @@ export type DatosFicha = {
   node: BuilderNode;
   structure: BuilderStructure | null;
   survey: XlsformEditorSheet | null;
+  /** La hoja choices entera: la ficha de una pregunta de lugar lee sus columnas `ubigeo` y `zona` (lugares/). */
+  choicesHoja?: XlsformEditorSheet | null;
   scope: LogicScope;
   requiredRaw?: string;
   choices: ChoiceItem[];

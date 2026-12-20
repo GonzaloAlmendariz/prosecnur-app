@@ -20,6 +20,14 @@
 
 /* R9-5: la búsqueda y «Abrir/Cerrar todo» comparten la fila de herramientas; la cabecera queda para el título. */
 
+/* GI3 (19-12): "Lista | Mosaico" bajo la cabecera, a todo el ancho de la columna y con el mismo margen que la búsqueda;
+   la fila de la búsqueda sigue debajo sin filete entre las dos: son las herramientas de la misma columna. */
+.pulso-f6-estructura-vista {
+  flex: none;
+  display: flex;
+  padding: var(--pulso-space-3) var(--pulso-space-3) 0;
+}
+
 /* Un solo anillo: el de la caja de búsqueda (abajo); el campo no suma el halo global de `input:focus`. */
 .pulso-f6-busca input:focus {
   background: transparent;
@@ -379,6 +387,7 @@
   gap: var(--pulso-space-1);
   padding: var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-1) var(--pulso-space-3);
   border-bottom: 1px solid var(--pulso-border);
+  container-type: inline-size;
 }
 
 /* Tres grupos (crear, mover, eliminar): el separador aleja el borrado de los demás. */
@@ -397,5 +406,14 @@
   font-weight: var(--pulso-type-eyebrow-weight);
   color: var(--pulso-text-faint);
   white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Con la Estructura angosta (1024 px) el rótulo se montaba bajo el botón de
+   agregar: cede su texto y queda como espaciador; la barra ya nombra la lámina. */
+@container (max-width: 250px) {
+  .pulso-f6-acciones-rotulo {
+    visibility: hidden;
+  }
 }
 

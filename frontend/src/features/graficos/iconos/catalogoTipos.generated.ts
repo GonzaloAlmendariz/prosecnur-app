@@ -246,9 +246,9 @@ export const CATALOGO_GRAFICOS: readonly TipoGraficoCatalogo[] = [
     usa: { pregunta: ["escala"], publicos: "uno_o_varios", padron: false, cruce: false } },
   { name: "p_puntos_comparativos", titulo_humano: "Puntos comparativos", familia_editor: "comparar", salida: "nativa", en_selector: true,
     usa: { pregunta: ["opcion_unica"], publicos: "uno", padron: false, cruce: true } },
-  { name: "p_mapa_distribucion", titulo_humano: "Mapa de distribución de encuestados", familia_editor: "territorio", salida: "nativa", en_selector: true,
+  { name: "p_mapa_distribucion", titulo_humano: "Mapa de encuestados por área", familia_editor: "territorio", salida: "nativa", en_selector: true,
     usa: { pregunta: ["opcion_unica"], publicos: "uno", padron: false, cruce: false } },
-  { name: "p_mapa_resultado_distrital", titulo_humano: "Mapa de resultado por distrito", familia_editor: "territorio", salida: "nativa", en_selector: true,
+  { name: "p_mapa_resultado_distrital", titulo_humano: "Mapa de un resultado por área", familia_editor: "territorio", salida: "nativa", en_selector: true,
     usa: { pregunta: ["opcion_unica"], publicos: "uno", padron: false, cruce: true } },
   { name: "p_cifra", titulo_humano: "Cifra destacada", familia_editor: "numeros", salida: "nativa", en_selector: true,
     usa: { pregunta: ["cualquiera"], publicos: "uno", padron: false, cruce: false } },
@@ -284,6 +284,14 @@ export const CATALOGO_GRAFICOS: readonly TipoGraficoCatalogo[] = [
     usa: { pregunta: ["escala","opcion_unica"], publicos: "uno", padron: false, cruce: true } },
   { name: "p_lineas_nivel", titulo_humano: "Total y línea por nivel", familia_editor: "comparar", salida: "nativa", en_selector: true,
     usa: { pregunta: ["opcion_unica"], publicos: "uno", padron: false, cruce: true } },
+  { name: "p_sintesis_premisas", titulo_humano: "Premisas ordenadas", familia_editor: "comparar", salida: "marco", en_selector: true,
+    usa: { pregunta: ["escala"], publicos: "uno_o_varios", padron: false, cruce: false } },
+  { name: "p_sintesis_calor", titulo_humano: "Mapa de calor", familia_editor: "comparar", salida: "marco", en_selector: true,
+    usa: { pregunta: ["escala"], publicos: "uno_o_varios", padron: false, cruce: false } },
+  { name: "p_sintesis_puntos", titulo_humano: "Puntos por grupo", familia_editor: "comparar", salida: "marco", en_selector: true,
+    usa: { pregunta: ["escala"], publicos: "varios", padron: false, cruce: false } },
+  { name: "p_sintesis_pendiente", titulo_humano: "Pendiente entre mediciones", familia_editor: "comparar", salida: "marco", en_selector: true,
+    usa: { pregunta: ["escala"], publicos: "uno_o_varios", padron: false, cruce: false } },
 ];
 
 export const FAMILIAS_EDITOR: readonly FamiliaEditorCatalogo[] = [

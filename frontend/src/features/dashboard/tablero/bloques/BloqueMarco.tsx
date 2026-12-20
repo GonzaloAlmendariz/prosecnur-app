@@ -384,9 +384,9 @@ export function sinPregunta(bloque: Bloque): boolean {
 /** Lo que dice un bloque sin pregunta: qué falta y, solo en el editor, dónde se elige, en su propio marco (C3). */
 export function EstadoSinPregunta({ bloque, modo }: { bloque: Bloque; modo?: ModoDeVista }) {
   return bloque.tipo === "fila_cifras" ? (
-    <EstadoPorCompletar titulo="Sin cifras" instruccion="Añade de dos a seis cifras desde el panel." modo={modo} />
+    <EstadoPorCompletar titulo="Sin cifras" instruccion="Se agregan de dos a seis cifras desde el panel." modo={modo} />
   ) : (
-    <EstadoPorCompletar titulo="Sin pregunta" instruccion="Elige la pregunta en el panel." modo={modo} />
+    <EstadoPorCompletar titulo="Sin pregunta" instruccion="La pregunta se elige en el panel." modo={modo} />
   );
 }
 

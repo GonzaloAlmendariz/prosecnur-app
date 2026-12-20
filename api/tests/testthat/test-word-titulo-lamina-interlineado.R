@@ -32,13 +32,16 @@ source("setup-load-all.R")
   unname(gsub(" ", " ", txt[grepl("^Gráfico N", txt)]))
 }
 
+# W2 (2026-12-19): de fábrica el Word da un gráfico por pregunta; la batería en una figura es el modo "juntar".
 test_that("la figura única de una batería lleva el título de su lámina; con dos gráficos en la lámina, no", {
   skip_if_not_installed("officer")
-  bat <- function() p_barras_multiapiladas(modo = "var", vars = c("p1", "p2", "p3"), titulo = "Atención recibida")
+  bat <- function() p_barras_multiapiladas(modo = "var", vars = c("p1", "p2", "p3"), titulo = "Atención recibida",
+                                           word_multiapiladas = "juntar")
   x <- .wtl_docx(list(
     p_slide_1_grafico_narrativo(titulo = "Gestión de la Unidad", grafico = bat()),
     p_slide_1_grafico(grafico = bat(), titulo = "Servicios"),
-    p_slide_1_grafico(grafico = p_barras_multiapiladas(modo = "var", vars = c("p1", "p2", "p3"), word_titulo_figura = "Declarado"),
+    p_slide_1_grafico(grafico = p_barras_multiapiladas(modo = "var", vars = c("p1", "p2", "p3"), word_titulo_figura = "Declarado",
+                                                               word_multiapiladas = "juntar"),
                       titulo = "Lámina con título declarado")
   ))
   expect_identical(.wtl_rotulos(x), c("Gráfico N° 1: Gestión de la Unidad", "Gráfico N° 2: Servicios", "Gráfico N° 3: Declarado"))

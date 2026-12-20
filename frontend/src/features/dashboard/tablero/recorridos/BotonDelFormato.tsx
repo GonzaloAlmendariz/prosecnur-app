@@ -27,7 +27,7 @@ export function BotonDelFormato({ guardado, previa }: { guardado: Recorrido; pre
   return (
     <span className="tablero-arm-formato">
       <PulsoButton
-        variant="ghost"
+        variant="secondary"
         size="sm"
         aria-pressed={formato.abierto}
         onClick={() => formato.alternar()}
@@ -56,7 +56,7 @@ export function BotonDeRevision() {
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>('.tablero-arm-panel [data-grupo="revision"]')?.scrollIntoView({ block: "start", behavior: "smooth" })));
   };
   return (
-    <PulsoButton variant="ghost" size="sm" onClick={abrir} ayuda={cuenta ? `Revisión del guion: ${cuenta}` : "El guion no tiene avisos ni sugerencias"}>
+    <PulsoButton variant="secondary" size="sm" onClick={abrir} ayuda={cuenta ? `Revisión del guion: ${cuenta}` : "El guion no tiene avisos ni sugerencias"}>
       <ClipboardCheck size={15} aria-hidden="true" />
       Revisión
       {avisos.length ? (

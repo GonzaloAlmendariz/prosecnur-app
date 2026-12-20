@@ -14,6 +14,8 @@ export type HallazgoEditable = {
   var: string;
   fila: string;
   texto: string;
+  /** Frase que propuso el motor; sólo ayuda a escribir el enunciado, nunca sale sola. */
+  sugerencia: string;
   comparacion: TipoComparacion;
   /** El texto de la comparación escrita a mano. */
   comparacionTexto: string;
@@ -56,8 +58,8 @@ export function leerComparacion(v: unknown): Pick<HallazgoEditable, "comparacion
 
 export function leerHallazgo(v: unknown, clave: string): HallazgoEditable | null {
   if (!esObjeto(v)) return null;
-  const { var: ref, fila, texto: frase, comparacion, ...resto } = v;
-  return { clave, var: texto(ref), fila: texto(fila), texto: texto(frase), ...leerComparacion(comparacion), resto };
+  const { var: ref, fila, texto: frase, sugerencia, comparacion, ...resto } = v;
+  return { clave, var: texto(ref), fila: texto(fila), texto: texto(frase), sugerencia: texto(sugerencia), ...leerComparacion(comparacion), resto };
 }
 
 /** Lo guardado (lista, un capítulo suelto o nada) como capítulos editables. Lo que no es objeto no es un capítulo. */
@@ -87,7 +89,7 @@ export function faltasHallazgo(h: HallazgoEditable): string[] {
   const faltas: string[] = [];
   if (!h.var.trim()) faltas.push("la pregunta");
   if (!h.fila.trim() && !cuentaPorOtroCampo(h.resto)) faltas.push("la respuesta");
-  if (!h.texto.trim()) faltas.push("el texto");
+  if (!h.texto.trim()) faltas.push("el enunciado");
   if (h.comparacion === "escrita" && !h.comparacionTexto.trim()) faltas.push("la comparación escrita");
   return faltas;
 }
@@ -127,17 +129,24 @@ export function escribirHallazgo(h: HallazgoEditable): Record<string, unknown> {
     var: h.var.trim(),
     ...(fila ? { fila } : {}),
     texto: h.texto.trim(),
+    ...(h.sugerencia.trim() && !h.texto.trim() ? { sugerencia: h.sugerencia.trim() } : {}),
     comparacion: escribirComparacion(h),
   };
 }
 
+/** Se guarda aunque falte el enunciado: así una propuesta traída al editor no se pierde (el motor no la dibuja). */
+export function hallazgoGuardable(h: HallazgoEditable): boolean {
+  return faltasHallazgo(h).every((f) => f === "el enunciado");
+}
+
 /**
- * Lo que se guarda: sólo los hallazgos completos, y sólo los capítulos que conservan alguno. Lo que el editor no maneja
+ * Lo que se guarda: los hallazgos con pregunta y respuesta (con o sin enunciado; sin él el motor no los dibuja), y sólo
+ * los capítulos que conservan alguno. Lo que el editor no maneja
  * va intacto. El titular se conserva aunque el modo no lo use: cambiar de modo no borra lo escrito.
  */
 export function escribirCapitulos(capitulos: readonly CapituloEditable[]): Record<string, unknown>[] {
   return capitulos.flatMap((c) => {
-    const cifras = c.hallazgos.filter(hallazgoCompleto).map(escribirHallazgo);
+    const cifras = c.hallazgos.filter(hallazgoGuardable).map(escribirHallazgo);
     if (!cifras.length) return [];
     const titular = c.titular.trim();
     return [{ ...c.resto, titulo: c.titulo.trim(), ...(titular ? { titular } : {}), cifras }];
@@ -192,7 +201,7 @@ export function mover<T>(lista: readonly T[], i: number, delta: -1 | 1): T[] {
 }
 
 export function hallazgoNuevo(clave: string): HallazgoEditable {
-  return { clave, var: "", fila: "", texto: "", comparacion: "auto", comparacionTexto: "", resto: {} };
+  return { clave, var: "", fila: "", texto: "", sugerencia: "", comparacion: "auto", comparacionTexto: "", resto: {} };
 }
 
 export function capituloNuevo(clave: string, claveHallazgo: string): CapituloEditable {

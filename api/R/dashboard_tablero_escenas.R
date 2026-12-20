@@ -11,7 +11,7 @@
 #                        del gráfico comparado, o null (la automática y los de partida;
 #                        dashboard_tablero_escenas_comparar.R)
 #   composicion          reparto de las entradas del encuadre (`TABLERO_COMPOSICIONES`)
-#   division, titular, apoyo, puntos, alinear, lectura
+#   division, antetitulo, titular, subtitulo, apoyo, puntos, alinear, lectura (antetitulo y subtitulo: R6)
 #   elementos[]          capa de presentación: cifra, anotación, cita, imagen y forma
 #   estado               {filtro[], resaltada, comparar, diferencias}
 #                        `diferencias`: null o la tarjeta de diferencias guardada,
@@ -56,7 +56,7 @@ TABLERO_PAGINA_RESERVADA <- "_recorridos"
 TABLERO_CLASES_CON_FICHA <- c("cierre", "metodologia")
 
 TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "paleta", "forma", "elaborado_por", "por_encargo_de", "patron", "publicar", "graficos", "pasos")
-.TABLERO_CLAVES_ESCENA <- c("id", "clase", "encuadre", "composicion", "division", "titular", "apoyo", "puntos",
+.TABLERO_CLAVES_ESCENA <- c("id", "clase", "encuadre", "composicion", "division", "antetitulo", "titular", "subtitulo", "apoyo", "puntos",
                             "alinear", "lectura", "elementos", "estado", "movimiento", "saltar_sin_cifra", "nota")
 .TABLERO_CLAVES_ENCUADRE <- c("pagina", "bloques", "principal")
 .TABLERO_CLAVES_ENTRADA <- c("bloque", "lado", "filtro", "forma", "item", "tramo", "comparar_forma", "comparar_grupos")
@@ -497,7 +497,9 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "paleta", "forma", "elab
                       ids_logos = ref$ids_logos, contexto = ctx)
   .tablero_exigir_unicos(vapply(elementos, `[[`, "", "id"), "elementos de la escena", ctx)
   list(id = id, clase = clase, encuadre = encuadre, composicion = composicion, division = division,
-       titular = .tablero_texto(x$titular, 300L), apoyo = .tablero_texto(x$apoyo, 1000L),
+       antetitulo = .tablero_texto(x$antetitulo, 200L),
+       titular = .tablero_texto(x$titular, 300L), subtitulo = .tablero_texto(x$subtitulo, 300L),
+       apoyo = .tablero_texto(x$apoyo, 1000L),
        puntos = lapply(puntos, .tablero_texto, max_chars = 300L),
        alinear = .tablero_opcion(x$alinear, c("izquierda", "centro"), "alinear", ctx),
        lectura = .tablero_texto(x$lectura, 2000L),

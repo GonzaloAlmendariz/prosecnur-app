@@ -214,11 +214,12 @@ describe("C40 · ASIGNAR", () => {
     expect(nombres(mapa, {}, "p_mapa_cobertura_territorial")).toEqual(["scope", "ubigeo", "unit", "coverage_mode"]);
     expect(nombres(mapa, { scope: "overview_koica" }, "p_mapa_cobertura_territorial")).not.toContain("ubigeo");
   });
-  it("mapa distrital: casos mínimos y cortes, con su guarda; cortes sin default en el registro lleva el del motor", () => {
+  it("mapa distrital: casos mínimos y cortes, con su guarda; sin cortes escritos las clases salen de los datos", () => {
     expect(nombres(distrital, {}, "p_mapa_resultado_distrital")).toEqual(["var", "cruces", "corte", "min_n", "cortes"]);
     expect(campo(distrital, {}, "p_mapa_resultado_distrital", "min_n")?.ayuda).toBe(AYUDA_MIN_N);
     const cortes = campo(distrital, {}, "p_mapa_resultado_distrital", "cortes");
-    expect([cortes?.ayuda, cortes?.placeholder]).toEqual([AYUDA_CORTES, "55, 65, 75"]);
+    // Mapas por la pregunta de lugar (2026-12-19): ya no hay 55, 65 y 75 de fábrica; el motor saca las clases de los datos.
+    expect([cortes?.ayuda, cortes?.placeholder]).toEqual([AYUDA_CORTES, ""]);
   });
   it("mostrar_ceros con la guarda de 90–99", () => {
     expect(campo(agrupadas, {}, "p_barras_agrupadas", "mostrar_ceros")?.ayuda).toBe(AYUDA_CEROS);
@@ -324,8 +325,8 @@ describe("5a · graficadores no nativos", () => {
     const noNativos = cat.graficadores.filter((g) => g.salida !== "nativa").map((g) => g.name);
     expect([...GRAFICADORES_NO_NATIVOS].sort()).toEqual(noNativos.sort());
   });
-  it("ADR 0137 fase 2: los 31 salen nativos y la lista queda vacía; lo retirado se oculta en todos", () => {
-    expect(GRAFICADORES_NO_NATIVOS.size).toBe(0);
+  it("ADR 0137 fase 2: salen nativos todos menos las cuatro formas de Síntesis; lo retirado se oculta en los nativos", () => {
+    expect([...GRAFICADORES_NO_NATIVOS].sort()).toEqual(["p_sintesis_calor", "p_sintesis_pendiente", "p_sintesis_premisas", "p_sintesis_puntos"]);
     for (const g of GRAFICADORES_NO_NATIVOS) {
       for (const n of ["sm_omit_na", "umbral_rojo_pct", "cortes_chip", "brecha_filas"]) expect(esRetirado(n, g)).toBe(false);
     }

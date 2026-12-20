@@ -29,7 +29,7 @@ describe("cuándo un gráfico puede comparar entre bases", () => {
     expect(causaSinCompararBases(bloque("escala", consulta()))).toBeNull();
     expect(causaSinCompararBases(bloque("barras", consulta({ cruce: "sexo" })))).toBe("Quita Comparar por: la base ya es la comparación.");
     expect(causaSinCompararBases(bloque("barras", consulta({ filtro: { variable: "sexo", codigo: "1" } })))).toBe("Quita el filtro del bloque para comparar entre bases.");
-    expect(causaSinCompararBases(bloque("barras", consulta({ variables: [] })))).toBe("Elige primero la pregunta.");
+    expect(causaSinCompararBases(bloque("barras", consulta({ variables: [] })))).toBe("Primero se elige la pregunta.");
     expect(causaSinCompararBases(bloque("radar", consulta()))).toBe("Este tipo de gráfico muestra una sola base.");
     expect(causaSinCompararBases(bloque("texto", null))).toBe("El bloque no tiene pregunta.");
   });

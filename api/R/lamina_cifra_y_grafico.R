@@ -92,6 +92,8 @@
   cx <- .dif_cruces(list(cruces = cfg$cruces %||% opt_g$cruces, rotulos = as.list(opt_g$rotulos %||% character(0)),
                          cortos = as.list(opt_g$cortos %||% character(0)), publico = opt_g$publico),
                     tryCatch(.dif_plan_render(), error = function(e) list()), sig, fuente)
+  # El enunciado lo escribe el analista (2026-12-20): sin él no hay frase de respaldo y la lámina va como dos gráficos.
+  if (is.null(texto(cfg$texto))) { aviso("la cifra no tiene enunciado; la lámina va como dos gráficos hasta que se escriba."); return(NULL) }
   it <- .halla_kpi_item(c(list(var = var_c), cfg[intersect(names(cfg), c("fila", "filas", "top2box", "texto", "comparacion", "filtros"))]))
   k <- .halla_kpi_modelo(fuente, it, sig, cx, tauto = list(), n_lamina = nrow(fuente$data), con_grafico = FALSE)
   if (is.null(k)) return(NULL)

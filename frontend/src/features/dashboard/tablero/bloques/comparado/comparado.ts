@@ -184,10 +184,7 @@ export function casosSinRespuestaDeComparar(datos: Pick<DatosComparados, "grupos
   return suma < total ? total - suma : null;
 }
 
-/** "12 casos no respondieron Sexo." */
-export function notaDeSinRespuesta(n: number, pregunta: string): string {
-  return `${formatoCasos(n)} no ${n === 1 ? "respondió" : "respondieron"} ${pregunta}.`;
-}
+export { notaDeSinRespuesta } from "../causas";
 
 const palabras = (s: string): number[] => s.split(/\s+/).map((p) => p.length);
 

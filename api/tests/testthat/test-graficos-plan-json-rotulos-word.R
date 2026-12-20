@@ -3,6 +3,8 @@ source("setup-load-all.R")
 # Tres defectos del motor de gráficos vistos al generar el Perfil del Estudiante CCSS 2026 por la API (2026-11-02):
 #   1. `excluir_opciones` como arreglo JSON pasaba `/validar` y el job caía en el constructor (`character()` exigido).
 #   2. El subtítulo de `p_slide_1_grafico` no entraba al rótulo Word: dos láminas de la misma batería salían iguales.
+#      W1 (Gonzalo, 2026-12-19): el subtítulo ya no se pega al rótulo con raya; viaja aparte y el informe lo imprime en una
+#      línea gris bajo el rótulo si lo pide (`opciones_documento$subtitulos`).
 #   3. (ver abajo) el título de la figura única de una multiapilada `var` sin `word_titulo_figura`.
 
 .pj_plan_json <- function(graficador, excluir) {
@@ -54,10 +56,12 @@ test_that("1: validar y renderizar coinciden: lo que el constructor rechaza, /va
     presets = .apply_word_chart_presets(do.call(p_presets, .PRESETS_DEFAULT_PULSO), w_presets()),
     solo_lista = TRUE, build_render_meta = TRUE, mensajes_progreso = FALSE
   )$render_meta
-  vapply(Filter(function(m) identical(m$kind %||% "chart", "chart"), meta), function(m) as.character(m$title %||% NA), "")
+  ch <- Filter(function(m) identical(m$kind %||% "chart", "chart"), meta)
+  structure(vapply(ch, function(m) as.character(m$title %||% NA), ""),
+            subtitulos = vapply(ch, function(m) .word_subtitulo_de(m$title), ""))
 }
 
-test_that("2: el subtítulo de la lámina entra al rótulo Word y distingue dos láminas de la misma batería", {
+test_that("2 (W1): el subtítulo de la lámina viaja aparte del rótulo y distingue dos láminas de la misma batería", {
   skip_if_not_installed("officer")
   tit <- .pj_titulos(list(
     diapo_001 = p_slide_1_grafico(p_barras_agrupadas(var = "tiktok", cruces = "sexo"), titulo = "Uso de redes según sexo",
@@ -67,10 +71,8 @@ test_that("2: el subtítulo de la lámina entra al rótulo Word y distingue dos 
     diapo_003 = p_slide_1_grafico(p_barras_agrupadas(var = "youtube", cruces = "sexo"), titulo = "Uso de redes según sexo")
   ))
   expect_length(tit, 3L)
-  expect_match(tit[1], " — TikTok$")
-  expect_match(tit[2], " — YouTube$")
-  expect_false(identical(tit[1], tit[2]))
-  expect_false(grepl("—", tit[3]))   # sin subtítulo, el rótulo de siempre
+  expect_false(any(grepl("\u2014", tit)))
+  expect_identical(attr(tit, "subtitulos"), c("TikTok", "YouTube", ""))
 })
 
 test_that("2: el subtítulo no se repite si el título ya lo trae, y solo, hace de título", {

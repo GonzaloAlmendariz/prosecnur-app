@@ -100,3 +100,13 @@
 button[aria-checked="true"] .tablero-forma-dibujo {
   color: var(--module-accent, var(--pulso-primary));
 }
+
+/* Barra del lector en el panel del tablero: la fila del filtro suma subir y bajar a la derecha. */
+.tablero-insp-filtro-cab.tablero-insp-filtro-cab--orden {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.tablero-insp-filtro-orden {
+  display: inline-flex;
+  gap: 2px;
+}

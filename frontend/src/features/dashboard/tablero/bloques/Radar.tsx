@@ -408,7 +408,7 @@ export function Radar({ bloque, carga, contexto, alResaltar }: BloqueProps) {
           if (lectura.partes.length < MINIMO_DE_EJES) {
             return <EstadoVacio titulo="Faltan preguntas" detalle={`El radar compara al menos ${MINIMO_DE_EJES} preguntas de la misma escala.`} />;
           }
-          if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
+          if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="La opción, la agrupación o el promedio que se compara se elige en el panel." modo={contexto.modo} />;
           // Con un cruce, el motor no publica cifra sin grupo: un contorno por grupo.
           if (bloque.consulta?.cruce && columnasDelCalor(partes).length) return <DibujoPorGrupo bloque={bloque} partes={partes} que={que} contexto={contexto} />;
           return <Dibujo bloque={bloque} partes={partes} que={que} contexto={contexto} conTotal={conTotal} marca={marca} />;

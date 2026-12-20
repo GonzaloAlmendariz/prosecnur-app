@@ -895,7 +895,7 @@
     },
     {
       "name": "p_mapa_distribucion",
-      "titulo_humano": "Mapa de distribución de encuestados",
+      "titulo_humano": "Mapa de encuestados por área",
       "familia_editor": "territorio",
       "salida": "nativa",
       "en_selector": true,
@@ -908,7 +908,7 @@
     },
     {
       "name": "p_mapa_resultado_distrital",
-      "titulo_humano": "Mapa de resultado por distrito",
+      "titulo_humano": "Mapa de un resultado por área",
       "familia_editor": "territorio",
       "salida": "nativa",
       "en_selector": true,
@@ -1139,6 +1139,58 @@
         "publicos": "uno",
         "padron": false,
         "cruce": true
+      }
+    },
+    {
+      "name": "p_sintesis_premisas",
+      "titulo_humano": "Premisas ordenadas",
+      "familia_editor": "comparar",
+      "salida": "marco",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_sintesis_calor",
+      "titulo_humano": "Mapa de calor",
+      "familia_editor": "comparar",
+      "salida": "marco",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_sintesis_puntos",
+      "titulo_humano": "Puntos por grupo",
+      "familia_editor": "comparar",
+      "salida": "marco",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_sintesis_pendiente",
+      "titulo_humano": "Pendiente entre mediciones",
+      "familia_editor": "comparar",
+      "salida": "marco",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
       }
     }
   ],

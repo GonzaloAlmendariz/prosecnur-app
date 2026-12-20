@@ -165,7 +165,8 @@
 #' Abstención por diseño
 #' @keywords internal
 .sig_texto_abstencion <- function(motivo = c("repeat", "dependiente", "desconocido", "misma_pregunta",
-                                             "fuera_de_prueba", "menos_de_dos_grupos", "sin_grupos_comparables")) {
+                                             "fuera_de_prueba", "menos_de_dos_grupos", "sin_grupos_comparables",
+                                             "corte_en_vivo")) {
   motivo <- match.arg(motivo)
   switch(motivo,
     "repeat" = paste0("No se marcan diferencias: cada estudiante aporta varias respuestas (grupo repetido) y las ",
@@ -179,7 +180,10 @@
     fuera_de_prueba = paste0("No se marcan diferencias: la regla del estudio no compara esta respuesta (no sabe, ",
                              "no responde u otra)."),
     menos_de_dos_grupos = "No se marcan diferencias: con este filtro el grupo no tiene dos categorías con casos.",
-    sin_grupos_comparables = "No se marcan diferencias: ningún grupo se pudo comparar con el resto."
+    sin_grupos_comparables = "No se marcan diferencias: ningún grupo se pudo comparar con el resto.",
+    # Tarjeta del tablero con un filtro que puso quien presenta (decisión D8).
+    corte_en_vivo = paste0("No se marcan diferencias: el filtro que se puso al presentar no es uno de los cortes ",
+                           "que declara el tablero. Las cifras sí son las de ese filtro.")
   )
 }
 

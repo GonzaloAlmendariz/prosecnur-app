@@ -188,3 +188,10 @@
 button.tablero-barra-identidad {
   cursor: pointer;
 }
+
+/* "Vista previa" es el único extremo de la barra que es texto suelto y no un botón con su marco: sin aire propio, su
+ * rótulo quedaba a 4 px del borde del panel (a 1024 px se leía pegado). Le damos la misma sangría que el ícono del
+ * documento tiene al otro lado. */
+.tablero-barra-modo-de-seccion > .tablero-barra-vista-previa:last-child {
+  padding-inline-end: var(--pulso-space-3);
+}

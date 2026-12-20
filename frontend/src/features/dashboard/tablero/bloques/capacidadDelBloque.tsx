@@ -23,6 +23,13 @@ import { textoDeBase } from "./causas";
 import { EstadoVacio } from "./estados";
 import { opcionesDe } from "./indicador";
 import { columnasDelCalor } from "./MapaCalor";
+import { esPuntoDeLaEscala } from "./topTwoBox";
+
+/**
+ * Puntos de una escala: sus opciones sin "No sabe", "Sin información" ni las residuales. Esas van en gris al final de la
+ * barra y no cuentan para el tope de respuestas; una escala de 7 con "SIN INF" (código 8) sigue siendo apilada.
+ */
+const puntosDe = (r: Resultado): number => new Set(r.celdas.filter((c) => c.segmento_codigo === null && esPuntoDeLaEscala(c)).map((c) => c.codigo ?? c.etiqueta)).size;
 
 const sinSegmento = (r: Resultado): number => new Set(r.celdas.filter((c) => c.segmento_codigo === null).map((c) => c.codigo ?? c.etiqueta)).size;
 
@@ -33,7 +40,7 @@ export function cantidadesDe(bloque: Pick<Bloque, "tipo" | "consulta" | "aspecto
     case "dona":
       return { opciones: sinSegmento(r) };
     case "escala":
-      return { opciones: r.partes.length ? Math.max(0, ...r.partes.map((p) => sinSegmento(p.resultado))) : sinSegmento(r) };
+      return { opciones: r.partes.length ? Math.max(0, ...r.partes.map((p) => puntosDe(p.resultado))) : puntosDe(r) };
     case "cruce":
       // El tope de respuestas es de las barras apiladas: agrupadas o en mapa de calor, cada respuesta es una fila.
       return bloque.aspecto.modo_cruce === "agrupadas" || bloque.aspecto.modo_cruce === "calor" ? {} : { opciones: opcionesDe(r).length };

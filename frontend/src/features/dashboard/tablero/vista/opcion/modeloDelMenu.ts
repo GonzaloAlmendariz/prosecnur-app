@@ -173,6 +173,14 @@ export function corteDeLaTarjeta(viva: EscenaViva, bloque: string, lado: "a" | "
   return filtrosDelLado(viva.escena.estado.filtro, entradaDeLaTarjeta(viva.escena, { bloque, lado })?.filtro ?? []);
 }
 
+/**
+ * Los filtros que declara la escena del guion para la tarjeta (los de la escena y los de su lado), sin lo puesto en vivo:
+ * el motor marca diferencias solo en estos (decisión D8). Lo de en vivo viaja aparte, como `lector`.
+ */
+export function corteDeclaradoDeLaTarjeta(guion: Pick<Escena, "estado">, viva: EscenaViva, bloque: string, lado: "a" | "b" | null): Filtro[] {
+  return filtrosDelLado(guion.estado.filtro, entradaDeLaTarjeta(viva.escena, { bloque, lado })?.filtro ?? []);
+}
+
 /** Por qué no se puede comparar la opción por `grupo`, o `null`. */
 export function causaDelGrupo(corte: ReadonlySet<string>, propia: string, grupo: string): string | null {
   const otras = [...corte].filter((v) => v !== propia && v !== grupo).length;

@@ -67,3 +67,38 @@
 .pulso-f6-hallazgos > .pulso-f6-especial-cabeza {
   align-items: center;
 }
+
+/* Sugerencia de enunciado del motor: texto a la izquierda y "Usar y editar" a la derecha, debajo del campo. */
+.pulso-f6-sugerencia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  min-width: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+
+.pulso-f6-sugerencia-rotulo {
+  grid-column: 1;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-muted);
+}
+
+.pulso-f6-sugerencia-texto {
+  grid-column: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.4;
+  color: var(--pulso-text);
+  overflow-wrap: anywhere;
+}
+
+.pulso-f6-sugerencia > .pulso-button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  flex: none;
+}
