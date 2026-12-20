@@ -12,7 +12,6 @@ PENDIENTES_GEOMETRIA <- data.frame(stringsAsFactors = FALSE, rbind(
   c("G",  "fuera",             "^Ningún ciclo supera el 20"),                             # diseños antiguos (ruta ggplot)
   c("H",  "texto_sobre_texto", "^Uno de cada cuatro estudiantes"),                        # panel de cuatro gráficos
   c("B2", "texto_sobre_forma", "^Los egresados son los que menos desacuerdo"),            # cifra chica sobre la barra vecina
-  c("F1", "fuera",             "^Docentes, estudiantes y egresados coinciden en estados financieros"),   # radar con tabla
   c("E2", "texto_sobre_texto", "^El acuerdo con estados financieros subió"),              # cifras de la serie
   c("F3", "texto_sobre_texto", "^Las herramientas digitales dominan"),                    # radar de 16 ejes
   c("K",  "texto_sobre_texto", "^.Laboral. es la palabra más repetida"),                  # nube de palabras
