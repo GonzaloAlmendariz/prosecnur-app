@@ -447,3 +447,212 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Agrupar opciones (I3) ---------- */
+
+/* La opción que sale unida dice con qué nombre, bajo su etiqueta: una línea en el tono del módulo,
+   sin caja. "Otras respuestas" va en el tono suave. */
+.categorias-grupo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 2px;
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+  animation: categorias-aparece var(--motion-dur-fast, 160ms) var(--motion-ease-out, ease-out);
+}
+
+.categorias-grupo[data-clase="otras"] {
+  color: var(--pulso-text-soft);
+}
+
+.categorias-agrupar-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  margin-block-start: var(--pulso-space-6);
+  padding-block-start: var(--pulso-space-5);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.categorias-agrupar-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.categorias-agrupar-titulo > h3 {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.categorias-agrupar-conteo {
+  min-inline-size: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.categorias-agrupar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+}
+
+.categorias-agrupar-tramo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+
+.categorias-agrupar-tramo + .categorias-agrupar-tramo {
+  padding-block-start: var(--pulso-space-4);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.categorias-agrupar-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.categorias-uniones,
+.categorias-resultado {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categorias-union {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  padding-block: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+  animation: categorias-aparece var(--motion-dur-fast, 160ms) var(--motion-ease-out, ease-out);
+}
+
+.categorias-union:first-child {
+  border-top: 0;
+}
+
+.categorias-union-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.categorias-union-texto > b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.categorias-union-texto > span,
+.categorias-resultado > li {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* El interruptor a la derecha, como en "Lectura de la lista". */
+.categorias-agrupar-tramo > .analitica-interruptor-linea {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--pulso-space-4);
+}
+
+.categorias-agrupar-tramo .analitica-interruptor-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.categorias-agrupar-tramo .analitica-control-copy {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+}
+
+.categorias-umbral {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  animation: categorias-aparece var(--motion-dur-fast, 160ms) var(--motion-ease-out, ease-out);
+}
+
+.categorias-umbral-campo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.categorias-umbral-campo > .pulso-input {
+  inline-size: 64px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.categorias-resultado {
+  gap: var(--pulso-space-1);
+}
+
+.categorias-resultado > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--pulso-space-2);
+}
+
+.categorias-resultado code {
+  color: var(--pulso-text-faint);
+}
+
+.categorias-dialogo-union.pulso-field-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pulso-space-5);
+}
+
+.categorias-dialogo-union.pulso-field-row > .pulso-field {
+  flex: none;
+}
+
+.categorias-dialogo-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+@keyframes categorias-aparece {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .categorias-grupo,
+  .categorias-union,
+  .categorias-umbral {
+    animation: none;
+  }
+}
