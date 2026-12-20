@@ -917,6 +917,19 @@
   }
 }
 
+/* Bajo 1280 px el selector vive en la barra del mosaico: queda en sus dos íconos (el nombre sigue para el lector de
+   pantalla y en el title) para que filtros y tamaño entren en una fila. A 1024 px la barra bajaba a dos. */
+@media (max-width: 1279.98px) {
+  .pulso-f6-vg-barra .pulso-f6-vista-op-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .pulso-f6-vg-estructura {
   display: flex;
   flex: 1;
@@ -960,6 +973,14 @@
 
 .pulso-f6-vg-ol.is-bloque {
   color: var(--pulso-text-soft);
+}
+
+/* El capítulo que se lee: el mismo fondo suave del acento que la lámina activa en la lista, sin franja lateral. */
+.pulso-f6-vg-ol.is-actual {
+  background: var(--module-accent-soft);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-f6-vg-ol-n {

@@ -49,6 +49,7 @@ import { objetivoDeAccion, reconciliarSeleccionVG, seleccionar, seleccionarTodo,
 import { destinoDeFoco, intencionDeTecla, objetivoDeReenfoque } from "./tecladoVistaGeneral";
 import { useEstadosInforme } from "./useEstadosInforme";
 import { EstructuraLateral } from "./EstructuraLateral";
+import { useCapituloVisible } from "./useCapituloVisible";
 import { BarraSeleccion } from "./BarraSeleccion";
 import { pasaFiltro } from "./estadoTarjetas";
 import { fijarFantasmaNativo, retirarFantasmaNativo } from "./fantasmaNativo";
@@ -115,6 +116,8 @@ export default function VistaGeneral() {
 
   const cuerpoRef = useRef<HTMLDivElement>(null);
   const { recordar: recordarPosiciones } = useFlipTarjetas(cuerpoRef, firma);
+  const idsFilas = useMemo(() => filas.map((f) => f.id), [filas]);
+  const capituloActual = useCapituloVisible(cuerpoRef, idsFilas);
   const recientes = useLaminasRecienAgregadas(ids);
 
   // Lo último de cada valor para los manejadores estables (las tarjetas son `memo`: no se re-crean por render).
@@ -456,7 +459,7 @@ export default function VistaGeneral() {
           subtitulo={`${formatoConteo(estructura.laminas.length)} ${estructura.laminas.length === 1 ? "lámina" : "láminas"}`}
         />
         <div className="pulso-f6-estructura-vista"><SelectorVistaEstructura ancho /></div>
-        <EstructuraLateral filas={filas} estados={estados}
+        <EstructuraLateral filas={filas} estados={estados} actual={capituloActual}
           onIr={(id) => cuerpoRef.current?.querySelector(`[data-vg-fila="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} />
       </aside>
       <div className="pulso-f6-vg-principal">
