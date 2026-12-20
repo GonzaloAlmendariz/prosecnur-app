@@ -32,3 +32,13 @@
   text-overflow: clip;
   white-space: normal;
 }
+
+/* La leyenda "Pregunta" ya dice qué es: en la columna angosta el ícono de base sobra y el texto gana su ancho. */
+.pulso-f6-pregunta-elegir .pulso-gv2-variable-trigger-icon {
+  display: none;
+}
+
+.pulso-f6-pregunta-elegir .pulso-gv2-variable-trigger {
+  grid-template-columns: minmax(0, 1fr) auto var(--pulso-icon-size-md);
+  padding-left: var(--pulso-space-3);
+}

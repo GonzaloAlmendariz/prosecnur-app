@@ -8,7 +8,6 @@
 
 import type { KeyboardEvent } from "react";
 import { GlifoGrafico } from "../../iconos/GlifoGrafico";
-import type { TextosLamina } from "../../formato/LaminaDeFormato";
 import { difiereDePulso, graficoDeTipo, type AparienciaFormato } from "../../formato/modeloFormato";
 import type { SalidaGrafico } from "../../iconos/catalogoTipos.generated";
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
@@ -37,8 +36,6 @@ type Props = {
   /** Revamp del formato (escena 5): el tipo se dibuja como sale en una lámina del formato vigente. */
   formato?: AparienciaFormato;
   pulso?: AparienciaFormato;
-  /** Los datos del estudio para la lámina (useEjemploDelEstudio). */
-  ejemplo?: TextosLamina;
 };
 
 /**
@@ -52,7 +49,7 @@ export function DibujoDelTipo({ tipo, formato, titulo }: { tipo: string; formato
 
 export function TarjetaTipoGrafico({
   nombreGrupo, tipo, nombre, descripcion, salida, bloqueo, elegida, actual, versiones = [], version, versionActual, onElegirVersion, onElegir, onAplicar,
-  formato, pulso, ejemplo,
+  formato, pulso,
 }: Props) {
   const dibujo = graficoDeTipo(tipo);
   // La marca dice que el formato vigente dibuja este tipo distinto que Pulso.
@@ -81,7 +78,7 @@ export function TarjetaTipoGrafico({
           onChange={onElegir}
           onKeyDown={onKeyDown}
         />
-        <span className={`pulso-f6-tarjeta-lienzo is-grafico${formato && dibujo ? " is-formato" : ""}`}>
+        <span className="pulso-f6-tarjeta-lienzo is-grafico">
           <DibujoDelTipo tipo={tipo} formato={formato} />
         </span>
         <span className="pulso-f6-tarjeta-nombre">{nombre}</span>

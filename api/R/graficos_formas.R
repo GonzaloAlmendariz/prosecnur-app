@@ -50,7 +50,7 @@
            "Un círculo dividido en sectores proporcionales, con o sin hueco central.",
            c("p_pie", "Pie"), c("p_donut", "Dona")),
     .forma("apiladas", "barras_100", "Barras apiladas al 100 %",
-           "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente separa las respuestas favorables de las desfavorables a cada lado del punto medio.",
+           "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente las separa a cada lado del punto medio.",
            c("p_barras_apiladas", "Simple"), c("p_barras_multiapiladas", "Múltiple"),
            c("p_barras_divergentes", "Divergente")),
     .forma("agrupadas", "comparadas", "Barras agrupadas",

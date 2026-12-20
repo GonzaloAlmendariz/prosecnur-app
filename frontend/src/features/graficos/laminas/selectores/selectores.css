@@ -319,14 +319,8 @@ label.pulso-f6-opcion:has(input:focus-visible) {
   min-width: 0;
 }
 
-/* Hasta tres renglones: en una línea, a 1024 px "Compara un porcentaje descriptivo" se cortaba con la tarjeta medio
-   vacía debajo. El texto entero sigue en el detalle de la derecha. */
+/* La descripción se lee entera, sin "…": la grilla iguala el alto de las tarjetas de una fila. */
 .pulso-f6-tarjeta-meta {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.35;
@@ -908,4 +902,11 @@ label.pulso-f6-opcion:has(input:focus-visible) {
   position: static;
   min-height: 20px;
   margin-top: var(--pulso-space-1);
+}
+
+/* El nombre de la forma en la tarjeta de gráfico parte entre palabras, como el de la lámina: nunca "…". */
+.pulso-f6-tarjeta-elegir > .pulso-f6-tarjeta-nombre {
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: break-word;
 }

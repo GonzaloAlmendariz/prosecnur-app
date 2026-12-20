@@ -328,7 +328,7 @@ export const FORMAS_GRAFICO: readonly FormaGraficoCatalogo[] = [
     descripcion: "Un círculo dividido en sectores proporcionales, con o sin hueco central.",
     versiones: [{ graficador: "p_pie", nombre: "Pie" }, { graficador: "p_donut", nombre: "Dona" }] },
   { id: "apiladas", familia: "barras_100", nombre: "Barras apiladas al 100 %",
-    descripcion: "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente separa las respuestas favorables de las desfavorables a cada lado del punto medio.",
+    descripcion: "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente las separa a cada lado del punto medio.",
     versiones: [{ graficador: "p_barras_apiladas", nombre: "Simple" }, { graficador: "p_barras_multiapiladas", nombre: "Múltiple" }, { graficador: "p_barras_divergentes", nombre: "Divergente" }] },
   { id: "agrupadas", familia: "comparadas", nombre: "Barras agrupadas",
     descripcion: "Las barras de cada opción o indicador, una junto a otra por grupo.",

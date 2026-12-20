@@ -1276,7 +1276,7 @@
       "id": "apiladas",
       "familia": "barras_100",
       "nombre": "Barras apiladas al 100 %",
-      "descripcion": "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente separa las respuestas favorables de las desfavorables a cada lado del punto medio.",
+      "descripcion": "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente las separa a cada lado del punto medio.",
       "versiones": [
         {
           "graficador": "p_barras_apiladas",
