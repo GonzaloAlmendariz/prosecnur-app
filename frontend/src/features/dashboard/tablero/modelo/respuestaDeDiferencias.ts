@@ -30,6 +30,8 @@ export const MOTIVOS_DE_LA_TARJETA = [
   "agrupacion_ambigua",
   "agrupacion_fuera_de_prueba",
   "no_cuadra",
+  // Un filtro puesto al presentar que la escena no declara (decisión D8): cifras sin prueba.
+  "corte_en_vivo",
 ] as const;
 export type MotivoDeLaTarjeta = (typeof MOTIVOS_DE_LA_TARJETA)[number];
 

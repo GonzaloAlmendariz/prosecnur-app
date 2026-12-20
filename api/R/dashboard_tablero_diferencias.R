@@ -42,7 +42,7 @@
 # `p` ni `p_ajustado`, porque el resto agrupa celdas protegidas de otra manera que el
 # cruce y abriría un despeje nuevo.
 
-TABLERO_DIFERENCIAS_CAMPOS <- c("variable", "codigo", "por", "otra", "corte", "bloque", "base_datos")
+TABLERO_DIFERENCIAS_CAMPOS <- c("variable", "codigo", "por", "otra", "corte", "lector", "bloque", "base_datos")
 TABLERO_DIFERENCIAS_TOTAL <- "total"
 
 .tablero_dif_error <- function(status, mensaje, ...) {
@@ -63,7 +63,7 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   }
   out <- list(variable = texto(body$variable, "variable"), codigo = texto(body$codigo, "codigo"),
               por = texto(body$por, "por"), otra = texto(body$otra, "otra", FALSE),
-              corte = body$corte, bloque = texto(body$bloque, "bloque", FALSE),
+              corte = body$corte, lector = body$lector, bloque = texto(body$bloque, "bloque", FALSE),
               base_datos = .tablero_base_nombre(body$base_datos, "base_datos"))
   if (!is.null(out$otra) && identical(out$por, TABLERO_DIFERENCIAS_TOTAL)) {
     .tablero_dif_error(400, "'Con otra respuesta' se compara por un grupo: 'otra' no va con 'por' igual a 'total'.",
@@ -124,7 +124,10 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
 #' La tarjeta en vivo (la ruta) y la guardada (el paquete, con el contexto del armado)
 #' salen de aquí y de `.tablero_dif_calcular`: una cifra, una función.
 #' @param ctx Contexto del pedido (`.tablero_ctx`).
-#' @param entrada `list(variable, codigo, por, otra, corte, bloque, base_datos)`.
+#' @param entrada `list(variable, codigo, por, otra, corte, lector, bloque, base_datos)`. `corte` son los
+#'   filtros que declara la escena (el guion); `lector`, los que pone quien presenta. Las cifras salen con
+#'   los dos; las diferencias se marcan solo cuando no hay filtro del lector (decisión D8 de la revisión
+#'   metodológica: la familia de Benjamini-Hochberg es la de los cortes declarados).
 #' @param regla `list(regla, familia, origen)` ya leída para la base del bloque
 #'   (`.tablero_dif_regla`), o NULL para leerla aquí. El armado la pasa para no preparar
 #'   las fuentes de Gráficos una vez por escena.
@@ -161,14 +164,33 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
     pg <- Find(function(p) identical(p$id, pb$pagina$id), proy$paginas)
     fijos$pagina <- if (is.null(pg)) NULL else pg$filtro
   }
-  reparto <- .tablero_corte_de_base(.tablero_corte_forma(entrada$corte), documento, base, ctx$info, fuente, ctx$s, activa)
+  juntos <- .tablero_dif_juntar_lector(entrada$corte, entrada$lector)
+  reparto <- .tablero_corte_de_base(juntos$corte, documento, base, ctx$info, fuente, ctx$s, activa)
   sig <- regla %||% .tablero_dif_regla(ctx$sid, fuente)
   out <- .tablero_dif_calcular(fuente, entrada, reparto$aplica, fijos, documento$minimo_casos,
                                filtros = proy$cortes, agrupaciones = proy$agrupaciones, sig = sig,
-                               rotulos = proy$rotulos, excluidas = .tablero_excluidas_de(proy))
+                               rotulos = proy$rotulos, excluidas = .tablero_excluidas_de(proy),
+                               en_vivo = juntos$en_vivo)
   out$avisos <- c(out$avisos, reparto$avisos)
   out$base_datos <- base
   out
+}
+
+#' Filtros de la escena con los del lector: uno del lector reemplaza al de la escena en la misma pregunta
+#' (como `filtroEnVivo` del frontend). `en_vivo` nombra las preguntas cuyo filtro puso el lector y no
+#' declara la escena (un filtro del lector igual al de la escena no cuenta como nuevo).
+#' @keywords internal
+.tablero_dif_juntar_lector <- function(corte, lector) {
+  escena <- .tablero_corte_forma(corte)
+  vivo <- .tablero_corte_forma(lector)
+  if (!length(vivo)) return(list(corte = escena, en_vivo = character(0)))
+  firma <- function(pares, v) paste(sort(vapply(Filter(function(p) identical(p$variable, v), pares), `[[`, "", "codigo")),
+                                    collapse = "\r")
+  vars_vivo <- unique(vapply(vivo, `[[`, "", "variable"))
+  vars_escena <- unique(vapply(escena, `[[`, "", "variable"))
+  nuevas <- Filter(function(v) !(v %in% vars_escena) || !identical(firma(escena, v), firma(vivo, v)), vars_vivo)
+  quedan <- Filter(function(p) !p$variable %in% vars_vivo, escena)
+  list(corte = .tablero_corte_forma(c(quedan, vivo)), en_vivo = as.character(nuevas))
 }
 
 # --- Lo que viaja al tablero publicado (contrato E3, 21.3) -------------------------------
@@ -219,12 +241,15 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
 #' @param sig `list(regla, familia, origen)`.
 #' @param rotulos Rótulos del documento (variable -> texto); sin rótulo, el del instrumento.
 #' @param excluidas Preguntas excluidas del documento en esta base.
+#' @param en_vivo Preguntas con un filtro que puso el lector (`.tablero_dif_juntar_lector`): con alguno que
+#'   aplique, la tarjeta da las cifras sin marcar diferencias (motivo "corte_en_vivo").
 #' @keywords internal
 .tablero_dif_calcular <- function(fuente, entrada, lector, fijos, minimo, filtros = NULL, agrupaciones = NULL, sig,
-                                  rotulos = NULL, excluidas = character(0)) {
+                                  rotulos = NULL, excluidas = character(0), en_vivo = character(0)) {
   regla <- sig$regla
   ctx <- list(fuente = fuente, fijos = fijos, minimo = minimo, filtros = filtros, agrupaciones = agrupaciones,
               regla = regla, familia = sig$familia, rotulos = rotulos, excluidas = as.character(excluidas),
+              en_vivo = as.character(en_vivo),
               modo = .tablero_modo(fuente, .tablero_minimo_normalizar(minimo)))
   ctx$estricta <- ctx$modo$estricta
   if (entrada$variable %in% ctx$excluidas) {
@@ -360,7 +385,11 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   ap <- if (es_grupo) .tablero_dif_agrupacion_prueba(o1$grupo, var, data, fs$orders_list, regla) else NULL
   se_prueba <- if (es_grupo) ap$se_prueba else length(.sig_filas_a_probar(f1$fila, ind$codigos, regla)) > 0L
   for (o in objetivos) if (!is.null(o$grupo)) avisos <- c(avisos, .tablero_dif_avisos_agrupacion(o, cruce))
-  sin_prueba <- if (!is.null(otra)) "misma_pregunta" else if (!se_prueba) "fuera_de_prueba" else NULL
+  # D8: las diferencias se marcan solo en los cortes que declara el tablero; un filtro del lector que aplica
+  # (no el de la propia pregunta ni el del grupo) deja la tarjeta con sus cifras y sin prueba.
+  vivo_aplica <- intersect(ctx$en_vivo %||% character(0), vapply(propios$lector, `[[`, "", "variable"))
+  sin_prueba <- if (!is.null(otra)) "misma_pregunta" else if (!se_prueba) "fuera_de_prueba" else
+    if (length(vivo_aplica)) "corte_en_vivo" else NULL
   abstencion <- NULL
   if (is.list(fc$repeat_design)) abstencion <- list(motivo = "repeat", texto = .sig_texto_abstencion("repeat"))
   invalido <- .sig_diseno_invalido(data, regla)
@@ -602,11 +631,18 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
                                            rotulos_cruce = stats::setNames(rot, vapply(probadas, `[[`, "", "por")))),
       .sig_texto_metodo(ctx$regla))
   } else base$nota
+  # D8: las partes que no se prueban por un filtro del lector se nombran cuando otras sí se probaron.
+  vivas <- partes[vapply(partes, function(p) identical(p$motivo, "corte_en_vivo"), logical(1))]
+  if (length(vivas) && !identical(estado, "sin_prueba")) {
+    nota <- c(nota, sprintf("Por %s no se marcan diferencias: el filtro que se puso al presentar no es uno de los cortes que declara el tablero.",
+                            .sig_lista_y(.tablero_dif_minuscula(vapply(vivas, `[[`, "", "etiqueta_por")))))
+  }
   out <- list(modo = "total", estado = estado, variable = var, codigo = codigo, etiqueta = base$etiqueta,
        otra = NA_character_, etiqueta_otra = NA_character_, por = TABLERO_DIFERENCIAS_TOTAL, etiqueta_por = NA_character_,
        corte = total$corte, total = list(valor = total$valores[[1]]$valor, base = total$base, estado = total$valores[[1]]$estado),
        grupos = list(), partes = partes, omitidos = omitidos, nota = as.list(nota),
-       motivo = if (identical(estado, "abstencion")) partes[estados == "abstencion"][[1]]$motivo else NA_character_,
+       motivo = if (identical(estado, "abstencion")) partes[estados == "abstencion"][[1]]$motivo else
+         if (identical(estado, "sin_prueba")) partes[[1]]$motivo else NA_character_,
        avisos = c(propios$avisos, total$avisos, if (!sin_cifras) .tablero_dif_avisos_de_partes(partes), abst$avisos))
   out$agrupacion <- .tablero_dif_campo_agrupacion(o1)
   out

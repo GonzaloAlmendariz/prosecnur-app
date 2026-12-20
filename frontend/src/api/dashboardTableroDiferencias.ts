@@ -1,7 +1,7 @@
 // dashboardTableroDiferencias.ts — cliente de la tarjeta de diferencias del menú de una opción
 // (contrato E3, sección 20; `api/R/dashboard_tablero_diferencias.R`).
 //
-//   POST /api/dashboard/tablero/diferencias  {variable, codigo, por, otra?, corte?, bloque?, base_datos?}
+//   POST /api/dashboard/tablero/diferencias  {variable, codigo, por, otra?, corte?, lector?, bloque?, base_datos?}
 //
 // Lectura pura: no guarda el documento ni marca el proyecto. El navegador solo transporta: ninguna
 // diferencia, porcentaje ni marca se calcula aquí. Los valores llegan en proporción de 0 a 1 y así se
@@ -114,8 +114,13 @@ export type PedidoDeDiferencias = {
   por: string;
   /** Código de otra respuesta de la misma pregunta ("Con otra respuesta"); solo con `por` distinto de `POR_TOTAL`. */
   otra?: string | number | null;
-  /** Hasta dos filtros de la escena o en vivo. */
+  /** Los filtros que declara la escena (el guion y su lado). */
   corte?: readonly Filtro[];
+  /**
+   * Los filtros que puso quien presenta. Las cifras salen con los dos; con uno del lector que la escena no declara, el
+   * motor no marca diferencias (motivo `corte_en_vivo`, decisión D8): la prueba es la de los cortes declarados.
+   */
+  lector?: readonly Filtro[];
   /** Bloque (o gráfico propio de un recorrido) donde se pulsó la opción: da la base y los filtros fijos. */
   bloque?: string | null;
   /** Base, si no se manda `bloque`. */
@@ -132,6 +137,9 @@ export function cuerpoDeDiferencias(pedido: PedidoDeDiferencias): Record<string,
   if (pedido.otra !== undefined && pedido.otra !== null && pedido.otra !== "") cuerpo.otra = pedido.otra;
   if (pedido.corte !== undefined && pedido.corte.length) {
     cuerpo.corte = pedido.corte.map((f) => ({ variable: f.variable, codigo: f.codigo }));
+  }
+  if (pedido.lector !== undefined && pedido.lector.length) {
+    cuerpo.lector = pedido.lector.map((f) => ({ variable: f.variable, codigo: f.codigo }));
   }
   if (pedido.bloque) cuerpo.bloque = pedido.bloque;
   if (pedido.base_datos) cuerpo.base_datos = pedido.base_datos;
