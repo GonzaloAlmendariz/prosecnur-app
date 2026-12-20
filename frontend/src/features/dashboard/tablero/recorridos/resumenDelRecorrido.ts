@@ -54,9 +54,20 @@ export function resumenDelRecorrido(escenas: readonly ConMovimiento[]): string {
   return `${cuentaDeEscenas(escenas.length)}, ${textoDeDuracion(segundosEnAutomatica(escenas))} en automática`;
 }
 
-/** La línea chica de una escena en el guion: "Portada", "Gráfico y texto, 12 s", "Lado a lado, con nota". */
+/**
+ * Lo que la escena muestra de verdad: su tipo ("Portada") o cuántos gráficos y cómo se reparten ("1 gráfico",
+ * "Dos lado a lado", "Página completa"). Nunca el nombre de un reparto que no se aplicó: una escena de un gráfico se
+ * llama igual tenga texto al lado o no (H7 de la revisión de interfaz).
+ */
+export function loQueMuestra(e: Pick<Escena, "clase" | "composicion"> & { encuadre?: Pick<Escena["encuadre"], "bloques"> }): string {
+  if (e.clase || !e.composicion) return nombreDeEscena(e);
+  if (e.composicion === "uno-texto" || e.composicion === "uno-ancho") return "1 gráfico";
+  return nombreDeEscena(e);
+}
+
+/** La línea chica de una escena en el guion: "Portada", "1 gráfico, 12 s", "Dos lado a lado, con nota". */
 export function detalleDeEscena(e: Pick<Escena, "clase" | "composicion" | "movimiento" | "nota">): string {
-  return [nombreDeEscena(e), e.movimiento.segundos === null ? null : textoDeDuracion(e.movimiento.segundos), e.nota.trim() ? "con nota" : null].filter(Boolean).join(", ");
+  return [loQueMuestra(e), e.movimiento.segundos === null ? null : textoDeDuracion(e.movimiento.segundos), e.nota.trim() ? "con nota" : null].filter(Boolean).join(", ");
 }
 
 /** A qué escena lleva una flecha del guion desde `indice`; `null` si no hay a dónde. */

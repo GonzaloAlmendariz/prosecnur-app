@@ -1,7 +1,8 @@
 /**
  * Guion del recorrido, a la izquierda del escenario: una tarjeta por escena con su número, su miniatura, el titular en
  * una línea y, debajo, lo que la escena lleva (`resumenDelRecorrido.ts`, `detalleDeEscena`). Duplicar y borrar la
- * elegida arriba y, al pasar el puntero, sobre cada tarjeta; "Nueva escena" al pie.
+ * elegida arriba y, al pasar el puntero, sobre cada tarjeta; "Agregar escena" al pie abre un menú corto con lo que se
+ * puede crear (`MenuNuevaEscena`).
  *
  * Se reordena arrastrando (puntero, 4 px de umbral) con `@dnd-kit`: ninguna tarjeta se mueve, una ficha con el número
  * y el titular sigue al puntero y una línea marca dónde queda la escena al soltar. Con el teclado: las flechas pasan de una escena a otra, Inicio y Fin
@@ -30,15 +31,16 @@ import { getEventCoordinates } from "@dnd-kit/utilities";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { conModificador, nombreDeAtajo } from "../../../../lib/teclado";
-import { Copy, GripVertical, Plus, Trash2, TriangleAlert } from "../../../../vendor/lucide-react";
+import { Copy, GripVertical, Trash2, TriangleAlert } from "../../../../vendor/lucide-react";
 import { useRevisionDelGuion } from "./revisionDelGuion";
 import { escenasDelRecorrido } from "../escenas/entradas";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
-import { nombreDeEscena } from "../modelo/operacionesDeEscenas";
+import { nombreDeEscena, type EleccionDeEscena } from "../modelo/operacionesDeEscenas";
 import { avisosDelPaso, textoDelAviso } from "../modelo/revisionDeRecorridos";
 import type { Escena } from "../modelo/tipos";
 import { useArmado } from "./armado";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
+import { MenuNuevaEscena } from "./MenuNuevaEscena";
 import { MiniaturaDeEscena } from "./MiniaturaDeEscena";
 import { detalleDeEscena, vecinaEnElGuion } from "./resumenDelRecorrido";
 
@@ -49,7 +51,8 @@ export type GuionDeEscenasProps = {
   alDuplicar: (id: string) => void;
   /** Borra la escena `id`. */
   alBorrar: (id: string) => void;
-  alNueva: () => void;
+  /** Agrega la escena elegida en el menú "Agregar escena", después de la elegida. */
+  alNueva: (eleccion: EleccionDeEscena) => void;
 };
 
 const sinTransform = (el: HTMLElement) => getClientRect(el, { ignoreTransform: true });
@@ -194,6 +197,18 @@ export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNuev
     const item = [...(lista.current?.children ?? [])].find((el) => el instanceof HTMLElement && el.dataset.escena === elegida);
     if (item instanceof HTMLElement) item.scrollIntoView?.({ block: "nearest" });
   }, [elegida, ids]);
+  // Una escena que aparece en el guion (agregada o duplicada) entra con un desliz corto: se ve dónde cayó.
+  const previas = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const antes = previas.current;
+    previas.current = new Set(ids);
+    if (!antes || (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)) return;
+    for (const el of lista.current?.children ?? []) {
+      if (el instanceof HTMLElement && el.dataset.escena && !antes.has(el.dataset.escena)) {
+        el.animate?.([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+      }
+    }
+  }, [ids]);
   const unaSola = escenas.length < 2;
   const enfocar = (id: string) => {
     const item = [...(lista.current?.children ?? [])].find((el) => el instanceof HTMLElement && el.dataset.escena === id);
@@ -274,10 +289,7 @@ export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNuev
         </DndContext>
       </div>
       <div className="tablero-arm-guion-pie">
-        <button type="button" className="tablero-arm-guion-nueva" onClick={alNueva}>
-          <Plus size={15} aria-hidden="true" />
-          Nueva escena
-        </button>
+        <MenuNuevaEscena tablero={a.tablero} paginaDePartida={a.escena.encuadre.pagina} numeroElegida={a.indice + 1} alAgregar={alNueva} alDuplicar={() => alDuplicar(elegida)} />
       </div>
     </nav>
   );

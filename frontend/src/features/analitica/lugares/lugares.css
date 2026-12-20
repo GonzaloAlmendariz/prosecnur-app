@@ -1,0 +1,55 @@
+/* Analítica › Lugares del estudio (PanelLugares). La cáscara es la del panel de variables excluidas; aquí van las
+ * preguntas de lugar, su tabla de códigos y las preguntas que parecen de lugar. */
+.pulso-lugares { width: min(760px, calc(100vw - var(--pulso-space-9))); }
+.pulso-lugares .pulso-excluidas-cuerpo { display: grid; align-content: start; gap: var(--pulso-space-5); padding: var(--pulso-space-5) var(--pulso-space-6); }
+
+.pulso-lugar { display: grid; gap: var(--pulso-space-3); min-width: 0; }
+.pulso-lugar + .pulso-lugar { padding-top: var(--pulso-space-5); border-top: 1px solid var(--pulso-border); }
+.pulso-lugar-cabecera { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--pulso-space-2) var(--pulso-space-4); }
+.pulso-lugar-titulo { display: grid; gap: 2px; min-width: 0; }
+.pulso-lugar-titulo h3 { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); overflow-wrap: anywhere; }
+.pulso-lugar-variable { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); overflow-wrap: anywhere; }
+.pulso-lugar-mandos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2) var(--pulso-space-4); }
+.pulso-lugar-cuenta { font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
+.pulso-lugar-sin-guardar { color: var(--pulso-warn-fg); }
+.pulso-lugar-nota { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
+.pulso-lugar-nota.is-error { color: var(--pulso-danger-fg); }
+
+.pulso-lugar-tabla { display: grid; border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius); overflow: hidden; }
+.pulso-lugar-fila {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(170px, 1fr) minmax(120px, 0.8fr);
+  gap: var(--pulso-space-3); align-items: start; padding: var(--pulso-space-2) var(--pulso-space-3); min-width: 0;
+}
+.pulso-lugar-fila + .pulso-lugar-fila { border-top: 1px solid var(--pulso-border); }
+.pulso-lugar-fila.is-cabecera {
+  background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-soft);
+}
+.pulso-lugar-opcion { display: grid; gap: 2px; padding-top: 4px; min-width: 0; font-size: var(--pulso-type-body-size); overflow-wrap: anywhere; }
+.pulso-lugar-ubigeo { display: grid; gap: 3px; min-width: 0; }
+.pulso-lugar-estado { min-height: 1.2em; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); overflow-wrap: anywhere; }
+.pulso-lugar-estado.is-error { color: var(--pulso-danger-fg); }
+
+.pulso-lugar-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-3); }
+.pulso-lugar-pie-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-3); margin-left: auto; }
+
+.pulso-lugares-vacio { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
+.pulso-lugares-candidatas { display: grid; gap: var(--pulso-space-2); padding-top: var(--pulso-space-4); border-top: 1px solid var(--pulso-border); }
+.pulso-lugares-candidatas h3 { margin: 0 0 var(--pulso-space-1); font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
+.pulso-lugar-candidata {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2) var(--pulso-space-4);
+  padding: var(--pulso-space-3) 0;
+}
+.pulso-lugar-candidata + .pulso-lugar-candidata { border-top: 1px solid var(--pulso-border); }
+.pulso-lugar-candidata-nombre { font-size: var(--pulso-type-body-size); color: var(--pulso-text); overflow-wrap: anywhere; }
+
+@media (max-width: 720px) {
+  .pulso-lugar-fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pulso-lugar-fila > :first-child { grid-column: 1 / -1; }
+  .pulso-lugar-fila.is-cabecera > :first-child { display: none; }
+}
+
+/* La ficha de una pregunta recién marcada entra con un fundido corto en vez de aparecer de golpe. */
+.pulso-lugar { animation: pulso-lugar-entra 180ms ease-out both; }
+@keyframes pulso-lugar-entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pulso-lugar { animation: none; } }

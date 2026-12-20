@@ -19,6 +19,7 @@ import {
   editarEscenaCon,
   insertarEscena,
   insertarEscenaNueva,
+  type EleccionDeEscena,
   moverEscena,
   quitarGraficoPropio,
   type ResultadoDeEdicion,
@@ -74,10 +75,10 @@ export function editarLaEscenaCon(recorrido: string, paso: string, cambiar: (e: 
 
 // --- Guion -------------------------------------------------------------------------------------
 
-/** Escena nueva después de la elegida. Devuelve su id. */
-export function escenaNueva(recorrido: string, despuesDe: string | null, titularDe: (bloque: string) => string): string | null {
+/** Escena nueva después de la elegida, con lo que el analista eligió en "Agregar escena". Devuelve su id. */
+export function escenaNueva(recorrido: string, despuesDe: string | null, titularDe: (bloque: string) => string, eleccion: EleccionDeEscena): string | null {
   return conDocumento((doc) => {
-    const r = insertarEscenaNueva(doc, recorrido, despuesDe, titularDe);
+    const r = insertarEscenaNueva(doc, recorrido, despuesDe, titularDe, eleccion);
     return { documento: r.documento, valor: r.id };
   });
 }

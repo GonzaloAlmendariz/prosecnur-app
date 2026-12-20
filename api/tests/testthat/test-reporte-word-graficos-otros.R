@@ -57,11 +57,11 @@ test_that("el mapa del Word dibuja la espec mapa/1 con su leyenda a la derecha y
   e <- list(version = "mapa/1", tipo = "mapa", forma = "resultado",
             capas = list(list(datos = rbind(sq(-77, -12, "a", "#081F5C"), sq(-76.9, -12, "b", "#E1E5EE")), borde = "#FFFFFF", grosor = 0.3)),
             caja = c(xmin = -77, xmax = -76.8, ymin = -12, ymax = -11.6),   # más alto que ancho, como Lima
-            leyenda = list(titulo = "Satisfechos", rotulos = c("75 % a más", "Sin encuestas"), colores = c("#081F5C", "#E1E5EE")))
+            leyenda = list(titulo = "Satisfechos", rotulos = c("75 % a más", "Sin encuestados"), colores = c("#081F5C", "#E1E5EE")))
   g <- .word_g_mapa(e)
   b <- suppressWarnings(ggplot2::ggplot_build(g))
   expect_setequal(unique(b$data[[1]]$fill), c("#081F5C", "#E1E5EE"))
-  expect_identical(levels(b$plot$layers[[2]]$data$k), c("75 % a más", "Sin encuestas"))
+  expect_identical(levels(b$plot$layers[[2]]$data$k), c("75 % a más", "Sin encuestados"))
   expect_lt(attr(g, "ancho"), .std_word("pagina", "ancho_util"))       # un mapa alto y angosto no ocupa toda la página
   e$grupos <- list(list(titulo = "Intervención", color = "#2F4B7C"))
   expect_identical(levels(suppressWarnings(ggplot2::ggplot_build(.word_g_mapa(e)))$plot$layers[[2]]$data$k)[1], "Intervención")

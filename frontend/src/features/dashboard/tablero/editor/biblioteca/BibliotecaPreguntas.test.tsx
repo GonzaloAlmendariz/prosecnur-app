@@ -109,7 +109,7 @@ const montarTarjetas = (props: Parameters<typeof Tarjetas>[0] = {}) => {
   useSeleccionStore.getState().recordarPagina("p1");
   act(() => root.render(<Tarjetas {...props} />));
 };
-const tarjetaDe = (variable: string) => [...host.querySelectorAll<HTMLElement>(".tablero-bib-pregunta")].find((li) => li.querySelector("button")?.getAttribute("aria-label") === `Añadir ${variadas.find((x) => x.variable === variable)?.etiqueta}`)!;
+const tarjetaDe = (variable: string) => [...host.querySelectorAll<HTMLElement>(".tablero-bib-pregunta")].find((li) => li.querySelector("button")?.getAttribute("aria-label") === `${variadas.find((x) => x.variable === variable)?.etiqueta}`)!;
 const accion = (variable: string) => tarjetaDe(variable).querySelector<HTMLButtonElement>(".tablero-bib-pregunta-accion")!;
 const teclear = (key: string) => act(() => void document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
 
@@ -158,7 +158,7 @@ describe("tarjeta de pregunta", () => {
     const [conRotulo, sinRotulo] = [...host.querySelectorAll<HTMLElement>(".tablero-bib-pregunta")];
     expect(conRotulo.querySelector(".tablero-bib-pregunta-rot")?.textContent).toBe("Vida social");
     expect(conRotulo.querySelector(".tablero-bib-pregunta-enun")?.textContent).toBe(largo);
-    expect(conRotulo.querySelector("button")?.getAttribute("aria-label")).toBe("Añadir Vida social");
+    expect(conRotulo.querySelector("button")?.getAttribute("aria-label")).toBe("Vida social");
     expect(conRotulo.querySelector("button")?.getAttribute("title")).toBe(largo);
     expect(sinRotulo.querySelector(".tablero-bib-pregunta-enun")).toBeNull();
   });
@@ -176,15 +176,36 @@ describe("tarjeta de pregunta", () => {
     expect(document.activeElement).toBe(accion("sexo"));
   });
 
-  it("se añade sin arrastrar: activar la tarjeta con el teclado llama a añadir con su pregunta", () => {
+  it("el clic solo elige la pregunta; se agrega con el botón de la elegida (I6)", () => {
     const alAnadir = vi.fn();
     montarTarjetas({ alAnadir });
     act(() => accion("sexo").focus());
     teclear("ArrowDown");
     // Enter y Espacio sobre un botón nativo son su clic.
     act(() => (document.activeElement as HTMLButtonElement).click());
+    expect(alAnadir, "elegir no toca la página").not.toHaveBeenCalled();
+    expect(accion("medios").getAttribute("aria-pressed")).toBe("true");
+    expect(tarjetaDe("medios").classList.contains("is-seleccionada")).toBe(true);
+    expect(host.querySelectorAll(".tablero-bib-pregunta-agregar"), "solo la elegida ofrece agregar").toHaveLength(1);
+    act(() => accion("sexo").click());
+    expect(accion("medios").getAttribute("aria-pressed"), "elegir otra suelta la anterior").toBe("false");
+    const agregar = tarjetaDe("sexo").querySelector<HTMLButtonElement>(".tablero-bib-pregunta-agregar button")!;
+    expect(agregar.textContent).toBe("Agregar a la página");
+    act(() => agregar.click());
     expect(alAnadir).toHaveBeenCalledTimes(1);
-    expect(alAnadir.mock.calls[0][0].variable).toBe("medios");
+    expect(alAnadir.mock.calls[0][0].variable).toBe("sexo");
+    expect(host.querySelector(".tablero-bib-pregunta-agregar"), "agregada, deja de estar elegida").toBeNull();
+  });
+
+  it("Escape suelta la pregunta elegida sin agregarla", () => {
+    const alAnadir = vi.fn();
+    montarTarjetas({ alAnadir });
+    act(() => accion("edad").click());
+    expect(accion("edad").getAttribute("aria-pressed")).toBe("true");
+    teclear("Escape");
+    expect(accion("edad").getAttribute("aria-pressed")).toBe("false");
+    expect(host.querySelector(".tablero-bib-pregunta-agregar")).toBeNull();
+    expect(alAnadir).not.toHaveBeenCalled();
   });
 
   it("la distribución se dibuja con las cifras leídas; mientras llegan queda la pista vacía y la numérica no lleva", () => {

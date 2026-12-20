@@ -56,7 +56,7 @@ export function ResumenEnLaBiblioteca({ clave, pagina, filtroDePagina, variables
 
   return (
     <div className="tablero-bib-resumen" role="group" aria-label={NOMBRES_DE_RESUMEN[clave]}>
-      <PulsoButton variant="ghost" size="sm" className="tablero-completar-volver" onClick={alVolver}>
+      <PulsoButton variant="secondary" size="sm" className="tablero-completar-volver" onClick={alVolver}>
         <ChevronLeft size={14} aria-hidden="true" />
         Bloques
       </PulsoButton>

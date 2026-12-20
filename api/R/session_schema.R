@@ -364,6 +364,7 @@ session_schema <- function() {
     "graficos_consolidado_draft",  "literal", "persistible",    "graficos_consolidado.R", "directa", "sanitizada en save: file refs convertidas a forma portable",
 
     # --- Dashboard ---
+    "territorio_estudio",          "literal", "persistible",    "territorio_estudio.R", "session_set", "preguntas de lugar marcadas o corregidas en Procesamiento, por base (mapas de Gráficos y Dashboard); sin ella vale lo del formulario",
     "dashboard_source",            "literal", "persistible",    "project_pulso.R", "directa", "tablero anterior (ADR 0159 retiró su motor): un .pulso viejo la trae y viaja sin leerse; sus dos archivos de files/ siguen referenciados",
     "dashboard_config",            "literal", "persistible",    "dashboard_tablero_heredar_anterior.R", "directa", "tablero anterior (ADR 0159 retiró su motor): un .pulso viejo la trae y viaja sin leerse salvo el título y el logo, que hereda el tablero",
     "dashboard_curacion",          "literal", "persistible",    "project_pulso.R", "directa", "tablero anterior (ADR 0159 retiró su motor): un .pulso viejo la trae y viaja sin leerse",

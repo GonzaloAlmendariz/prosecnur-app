@@ -12,6 +12,14 @@ import { cajaDeAnillos, caminoDeAnillos, proyectar, type Vista } from "../modelo
 
 const ANCHO = 400;
 const ALTO = 400;
+/** Aire alrededor de las áreas del estudio: el contexto se ve entrar desde el borde, que se desvanece en CSS. */
+const AIRE = 0.12;
+
+const conAire = ([x0, y0, x1, y1]: Vista): Vista => {
+  const dx = (x1 - x0) * AIRE;
+  const dy = (y1 - y0) * AIRE;
+  return [x0 - dx, y0 - dy, x1 + dx, y1 + dy];
+};
 
 export function VistaDelTerritorio({ geo, rotulos, marcada }: { geo: GeoDelTablero; rotulos: Readonly<Record<string, string>>; marcada?: string | null }) {
   const dibujo = useMemo(() => {
@@ -22,7 +30,7 @@ export function VistaDelTerritorio({ geo, rotulos, marcada }: { geo: GeoDelTable
       vista = cajas.length ? [Math.min(...cajas.map((c) => c[0])), Math.min(...cajas.map((c) => c[1])), Math.max(...cajas.map((c) => c[2])), Math.max(...cajas.map((c) => c[3]))] : null;
     }
     if (!vista) return null;
-    const p = proyectar(vista, ANCHO, ALTO);
+    const p = proyectar(conAire(vista), ANCHO, ALTO);
     return geo.areas.map((a) => ({ a, d: caminoDeAnillos(a.anillos, p) }));
   }, [geo]);
   if (!dibujo) return null;

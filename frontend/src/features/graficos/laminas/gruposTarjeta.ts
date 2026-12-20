@@ -46,7 +46,7 @@ const DETALLE = "detalle" as const;
 export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   // Datos
   var: DATOS, vars: DATOS, regla: DATOS, modo: DATOS, scope: DATOS, ubigeo: DATOS, unit: DATOS, coverage_mode: DATOS,
-  area: DATOS, juntar: DATOS, agrupar_lista: DATOS, medida: DATOS, unidad: DATOS, otra_respuesta: DATOS,
+  area: DATOS, nivel: DATOS, recorte: DATOS, por_zonas: DATOS, juntar: DATOS, agrupar_lista: DATOS, medida: DATOS, unidad: DATOS, otra_respuesta: DATOS,
   cruces: DATOS, cruce: DATOS, grupos: DATOS, grupo: DATOS, excluir_opciones: DATOS, excluir_grupos: DATOS,
   series: DATOS, total_arriba: DATOS, segmentos_total: DATOS, grafico_sub: DATOS, tabla_encabezados: DATOS,
   categoria: DATOS, universos: DATOS, variable: DATOS, universo_categorias: DATOS, tolerancia_pts: DATOS,

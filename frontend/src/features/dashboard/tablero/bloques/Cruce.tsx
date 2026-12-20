@@ -24,7 +24,7 @@ import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca 
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Resultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
-import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
+import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, pieDelCruce, situacionDelResultado, tituloSinCifra } from "./causas";
 import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { celdasDelSegmento, opcionesDe, segmentosDe, situacionDelSegmento, type Segmento } from "./indicador";
 import { EJE_DE_BASES, TONOS_CATEGORICOS, TONOS_DE_BASES, TONOS_SECUENCIA, tonoCategorico, tonoOrdinal } from "./partes";
@@ -256,7 +256,9 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
   // La brecha por opción (`modelo/varianteDeBloque.ts`) lleva la leyenda y los grupos de las barras agrupadas.
   const brecha = varianteDelBloque(bloque) === "brecha";
   const modo = brecha ? "agrupadas" : modoDeCruce(bloque);
-  const pie = piePropio !== undefined ? piePropio : r ? textoDeBase(r) : null;
+  const variableDelCruce = bloque.consulta?.cruce ?? "";
+  const preguntaDelCruce = contexto.rotulos[variableDelCruce] ?? contexto.rotulosDeFiltros?.[variableDelCruce] ?? "la pregunta de los grupos";
+  const pie = piePropio !== undefined ? piePropio : r ? pieDelCruce(r, preguntaDelCruce) : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia: Interaccion = { variable: bloque.consulta?.variables[0] ?? null, segmento: bloque.consulta?.cruce ?? null, resaltado, puedeResaltar: !!alResaltar, marca };
   return (

@@ -460,36 +460,9 @@
   border-top: 1px solid var(--pulso-border);
 }
 
-/* "Nueva escena": botón lleno a lo ancho del pie, con el filete y el color del acento (la base del módulo le quita
-   la piel global de `button`; aquí se viste entero). */
-.tablero-arm-guion-nueva {
+/* "Agregar escena": botón secundario del kit a lo ancho del pie del guion. */
+.tablero-arm-guion-agregar {
   flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--pulso-space-2);
-  height: 32px;
-  border-radius: var(--pulso-control-radius);
-  background: var(--pulso-surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 32%, var(--pulso-border));
-  color: var(--module-accent, var(--pulso-primary));
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-@media (hover: hover) {
-  .tablero-arm-guion-nueva:hover {
-    background: var(--module-accent-soft, var(--pulso-primary-soft));
-    box-shadow: inset 0 0 0 1px var(--module-accent, var(--pulso-primary));
-  }
-}
-
-.tablero-arm-guion-nueva:focus-visible {
-  outline: var(--mov-foco);
-  outline-offset: 2px;
 }
 
 /* --- Centro: la mesa, con su cabecera y el escenario ---------------------------------------- */
@@ -917,7 +890,7 @@
 .tablero-arm-plano {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-1);
+  gap: 6px;
   width: 100%;
 }
 
@@ -925,7 +898,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: var(--pulso-space-1);
+  gap: 6px;
 }
 
 /* Cada ficha reparte la fila según su ancho en la página; nunca baja de su palabra más larga y, si no cabe, pasa
@@ -935,12 +908,12 @@
   flex: var(--plano-ancho, 3) 1 0%;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--pulso-space-1);
+  gap: 6px;
   min-width: min-content;
   position: relative;
-  min-height: 32px;
+  min-height: 36px;
   margin: 0;
-  padding: 2px var(--pulso-space-1);
+  padding: 6px var(--pulso-space-2);
   border: 0;
   background: transparent;
   color: var(--pulso-text-soft);
@@ -962,29 +935,41 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 1px solid var(--pulso-border-strong);
-  border-radius: 4px;
-  background: var(--pulso-surface-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface);
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .tablero-arm-plano-marca {
   position: relative;
   flex: none;
+  animation: tablero-arm-marca-entra var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+/* La marca de elegido aparece creciendo desde el centro, sin mover el nombre. */
+@keyframes tablero-arm-marca-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
 }
 
 .tablero-arm-plano-bloque > span {
   position: relative;
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
   line-height: 1.25;
   overflow-wrap: normal;
   word-break: normal;
   hyphens: none;
 }
 
-.tablero-arm-plano-bloque:hover::before {
-  border-color: var(--pulso-text-faint);
+@media (hover: hover) {
+  .tablero-arm-plano-bloque:not(.is-encendido):hover::before {
+    border-color: var(--pulso-border-strong);
+    background: var(--pulso-surface-2);
+  }
 }
 
 .tablero-arm-plano-bloque:focus-visible {
@@ -1363,7 +1348,6 @@
   }
 
   .tablero-arm-guion-boton,
-  .tablero-arm-guion-nueva,
   .tablero-arm-guion-mini,
   .tablero-arm-guion-agarre,
   .tablero-arm-guion-acciones,
@@ -1371,4 +1355,50 @@
   .tablero-arm-plano-bloque::before {
     transition: none;
   }
+
+  .tablero-arm-plano-marca {
+    animation: none;
+  }
+}
+
+/* --- "Agregar escena": menú corto (I5) ------------------------------------------------- */
+
+/* El menú lleva el plano de la página y las miniaturas de las escenas sin gráfico: más ancho que el menú de filas. */
+.tablero-arm-nueva-menu {
+  width: 340px;
+  max-width: min(360px, calc(100vw - 16px));
+}
+
+.tablero-arm-nueva-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-1) var(--pulso-space-3) var(--pulso-space-3);
+}
+
+.tablero-arm-nueva-accion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  padding-top: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-arm-nueva-causa {
+  min-width: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-arm-nueva-clases {
+  padding: var(--pulso-space-1) var(--pulso-space-3) var(--pulso-space-3);
+}
+
+/* "Escena sin gráficos", al pie del reparto: separada del último control por un filete, como las demás acciones del panel. */
+.tablero-arm-sin-graficos {
+  display: flex;
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
 }

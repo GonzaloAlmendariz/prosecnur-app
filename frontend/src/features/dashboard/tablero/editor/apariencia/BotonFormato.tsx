@@ -14,7 +14,7 @@ export function BotonFormato() {
   const panel = usePanelDireccionable(PANEL_APARIENCIA);
   return (
     <PulsoButton
-      variant="ghost"
+      variant="secondary"
       size="sm"
       className="tablero-acomodar"
       aria-label="Formato del tablero"

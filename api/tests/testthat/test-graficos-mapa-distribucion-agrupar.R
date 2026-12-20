@@ -103,3 +103,16 @@ test_that("agrupar_lista se valida y viaja por el plan JSON; el registro lo desc
   expect_match(arg[[1]]$descripcion, "El mapa no cambia")
   expect_false(grepl(";|·|—", arg[[1]]$descripcion))
 })
+
+test_that("con `juntar`, si solo la principal está marcada como lugar, el mapa dice cuál falta marcar y no mezcla casados", {
+  fx <- .mda_fx()
+  fx$inst$survey$pulso_lugar <- c("distrito", "")
+  fx$inst$choices$ubigeo <- c("150136", "150116", "150110", "150108", "150140", "", rep("", 5))
+  expect_error(suppressMessages(.mda_render(fx, p_mapa_distribucion("dl", juntar = "dc"))),
+               "\"dc\" \\(juntar\\) no está marcada como pregunta de lugar")
+  # Marcadas las dos, se suman por ubigeo.
+  fx$inst$survey$pulso_lugar <- c("distrito", "distrito")
+  fx$inst$choices$ubigeo[7:11] <- c("070101", "070102", "070106", "070104", "070103")
+  e <- suppressMessages(.mda_render(fx, p_mapa_distribucion("dl", juntar = "dc", nivel = "distrito")))
+  expect_identical(as.integer(e$base), 64L)
+})

@@ -159,7 +159,7 @@
   list(id = id, clase = clase,
        encuadre = list(pagina = pagina, bloques = entradas, principal = NULL),
        composicion = composicion, division = division,
-       titular = x$titular, apoyo = x$apoyo, puntos = x$puntos, alinear = x$alinear, lectura = "",
+       antetitulo = "", titular = x$titular, subtitulo = "", apoyo = x$apoyo, puntos = x$puntos, alinear = x$alinear, lectura = "",
        elementos = elementos,
        estado = list(filtro = x$filtro %||% list(), resaltada = x$enfasis, comparar = NULL),
        movimiento = list(llegada = unname(llegada), por_partes = x$construir, segundos = x$duracion),

@@ -204,7 +204,7 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             />
           ) : null}
           {terr ? (
-            <PulsoButton variant="ghost" size="sm" onClick={() => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, null, "distrito")); }}>
+            <PulsoButton variant="secondary" size="sm" onClick={() => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, null, "distrito")); }}>
               <X size={14} aria-hidden="true" />
               Quitar
             </PulsoButton>

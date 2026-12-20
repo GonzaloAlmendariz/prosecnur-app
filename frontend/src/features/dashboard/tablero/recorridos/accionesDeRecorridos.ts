@@ -41,10 +41,11 @@ function conId<T>(op: (doc: Tablero) => { documento: Tablero; valor: T }): T | n
   return r.valor;
 }
 
-export function nuevoRecorrido(datos: DatosParaProponer, listo?: { nombre: string; pasos: readonly Paso[] }, formato?: { forma?: FormaRecorrido; estilo: EstiloRecorrido; paleta?: PaletaRecorrido }, porEncargoDe?: string): string | null {
+/** Un recorrido nuevo, en blanco: solo su portada (R1). */
+export function nuevoRecorrido(datos: DatosParaProponer, formato?: { nombre?: string; forma?: FormaRecorrido; estilo: EstiloRecorrido; paleta?: PaletaRecorrido }, porEncargoDe?: string): string | null {
   return conId((doc) => {
-    const pasos = listo?.pasos ?? [laminaDePartida(doc, "portada", datos)];
-    const creado = crearRecorrido(doc, { nombre: listo?.nombre, pasos, estilo: formato?.estilo });
+    const pasos = [laminaDePartida(doc, "portada", datos)];
+    const creado = crearRecorrido(doc, { nombre: formato?.nombre, pasos, estilo: formato?.estilo });
     const conPaleta = formato?.paleta ? cambiarPaleta(creado.documento, creado.id, formato.paleta) : creado.documento;
     const conForma = formato?.forma ? cambiarForma(conPaleta, creado.id, formato.forma) : conPaleta;
     // "Por encargo de" nace con el cliente de la Ficha del estudio, como en el Dashboard; se puede cambiar o borrar.

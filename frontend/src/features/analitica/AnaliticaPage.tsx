@@ -33,6 +33,7 @@ import { VacioSinInsumos } from "../procesamiento/ProcessingPrereqGate";
 import { ProcessingReleasePanel } from "./ProcessingReleasePanel";
 import { PanelVariablesExcluidas } from "./PanelVariablesExcluidas";
 import { PanelUniverso } from "./PanelUniverso";
+import { PanelLugares } from "./lugares/PanelLugares";
 import { useAnaliticaStore } from "./store";
 import { CabeceraDeAnalitica } from "./cabecera/CabeceraDeAnalitica";
 import { cabeceraPropia } from "./cabecera/cabeceraDeLaPestana";
@@ -317,6 +318,7 @@ export default function AnaliticaPage() {
           abrirse desde cualquier pestaña y desde un enlace de Carga. */}
       {prereqOk && prepOk ? <PanelVariablesExcluidas /> : null}
       {prereqOk && prepOk ? <PanelUniverso /> : null}
+      {prereqOk && prepOk ? <PanelLugares /> : null}
     </PageFrame>
   );
 }

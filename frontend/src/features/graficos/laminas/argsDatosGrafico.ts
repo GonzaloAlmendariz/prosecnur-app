@@ -73,8 +73,8 @@ export const AYUDA_TABLA =
 // Sin encabezado de fábrica (motor, graficos_radar_tabla.R): vacío queda vacío y el informe avisa.
 export const AYUDA_TABLA_TITULO = "Lo escribe el analista. Vacío, la celda queda vacía y el informe avisa.";
 export const AYUDA_BRECHA = "El primer grupo menos el segundo, restando las cifras ya rotuladas.";
-export const AYUDA_MIN_N = "Con menos casos válidos el distrito va como Sin encuestas y la lámina lo avisa.";
-export const AYUDA_CORTES = "Tres cortes dan cuatro clases. Vacío: 55, 65 y 75.";
+export const AYUDA_MIN_N = "Con menos casos válidos el área no lleva porcentaje: va aparte y se nombra al pie.";
+export const AYUDA_CORTES = "Tres límites dan cuatro clases. Vacío: las clases salen de los datos del mapa.";
 export const AYUDA_LIMITE_SUPERIOR = "Vacío: sin tope. Lo que lo supera va en la última barra, rotulada con + (p. ej. 60+).";
 export const AYUDA_TIPO_RANGO = "La leyenda de la lámina dice qué abarca la barra.";
 // 6a (Gonzalo, 2026-10-11): «custom» depende de `probs_rango`, que no tiene control en la tarjeta.
@@ -163,10 +163,13 @@ export const tieneVars = (v: Valores) =>
 export function cortesDistribucion(v: Valores): Pick<Entrada, "rotulo" | "ayuda" | "placeholder"> {
   if (v.medida === "tasa") return { rotulo: "Dónde empieza cada clase (por 10 000)", ayuda: "Desde la segunda clase.", placeholder: "0.5, 1, 2, 3" };
   const personas = v.unidad === "personas";
-  const placeholder = personas ? "6, 11, 21, 51" : v.area === "peru" ? "3, 6, 11" : "3, 6, 11, 21";
+  // Sin cortes escritos, las clases salen de los datos del mapa (graficos_mapa_lugar.R); un plan guardado con `area` y sin
+  // nivel conserva su escala de siempre.
+  const legado = !!v.area && !v.nivel;
+  const placeholder = !legado ? "" : personas ? "6, 11, 21, 51" : v.area === "peru" ? "3, 6, 11" : "3, 6, 11, 21";
   return {
-    rotulo: `Dónde empieza cada clase (${personas ? "personas" : "estudiantes"})`,
-    ayuda: "Desde la segunda clase. Ninguna área queda fuera de la escala.",
+    rotulo: `Dónde empieza cada clase (${personas ? "personas" : "encuestados"})`,
+    ayuda: legado ? "Desde la segunda clase. Ninguna área queda fuera de la escala." : "Desde la segunda clase. Vacío: las clases salen de los datos del mapa.",
     placeholder,
   };
 }
@@ -241,7 +244,12 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   // Mapa de distribución (lámina aprobada por Gonzalo el 2026-11-03; contrato en
   // docs/qa/contrato-ui-mapas-dependientes-2026-11-03.md). `juntar`, `unidad` y `otra_respuesta` sólo salen cuando el
   // registro los declara: la tarjeta no promete lo que el motor todavía no dibuja.
-  area: { rotulo: "Mapa", soloEn: ["p_mapa_distribucion"] },
+  // Mapas por la pregunta de lugar del estudio (decisión de Gonzalo, 2026-12-19; graficos_mapa_lugar.R): nivel y recorte.
+  // `area` queda solo para los planes guardados antes, que la traen y no eligen nivel.
+  area: { rotulo: "Mapa", soloEn: ["p_mapa_distribucion"], cuando: (v) => v.area !== undefined && v.area !== null && v.area !== "" && !v.nivel },
+  nivel: { rotulo: "Nivel", soloEn: ["p_mapa_distribucion", "p_mapa_resultado_distrital"] },
+  recorte: { rotulo: "Recorte", soloEn: ["p_mapa_distribucion", "p_mapa_resultado_distrital"] },
+  por_zonas: { rotulo: "Por zonas", ayuda: "Las zonas de la lista del formulario.", soloEn: ["p_mapa_distribucion"] },
   juntar: {
     rotulo: "Juntar con",
     ayuda: "Suma sus respuestas en el mismo mapa, como el distrito del Callao al de Lima.",
@@ -277,7 +285,11 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   puntos: { rotulo: "Puntos de referencia", control: "texto", placeholder: "PUCP | -12.0693, -77.0794", soloEn: ["p_mapa_distribucion"] },
   // G12 (2026-10-13): en multiapiladas el grupo se elige dentro de su modo («Una pregunta por grupos»…); un «Dividir por»
   // suelto en la tarjeta era un segundo camino a lo mismo.
-  cruces: { rotulo: "Partir por una variable", ayuda: "Sin partir, el gráfico muestra una sola serie.", excepto: ["p_barras_multiapiladas"] },
+  cruces: {
+    rotulo: "Partir por una variable", ayuda: "Sin partir, el gráfico muestra una sola serie.", excepto: ["p_barras_multiapiladas"],
+    // En el mapa de un resultado, `cruces` es el lugar; vacío usa la pregunta de lugar del estudio (graficos_mapa_resultado_lugar.R).
+    textosEn: { p_mapa_resultado_distrital: () => ({ rotulo: "Lugar", ayuda: "Vacío: la pregunta de lugar del estudio. Elegir solo si el estudio marca más de una." }) },
+  },
   // G17: en la brecha el cruce, los grupos y el corte se eligen en su propia tarjeta (BrechaEntreGrupos).
   // En «Total y línea por nivel» el cruce no divide: es el eje, con un punto por nivel (registro: «Niveles del eje»).
   cruce: {
@@ -538,9 +550,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     soloEn: ["p_serie_temporal"],
     cuando: serieEnMarco,
   },
-  min_n: { rotulo: "Casos mínimos por distrito", ayuda: AYUDA_MIN_N, soloEn: ["p_mapa_resultado_distrital"] },
+  min_n: { rotulo: "Casos mínimos por área", ayuda: AYUDA_MIN_N, soloEn: ["p_mapa_resultado_distrital"] },
   cortes: {
-    rotulo: "Cortes de las clases (%)", ayuda: AYUDA_CORTES, placeholder: "55, 65, 75", soloEn: ["p_mapa_resultado_distrital", "p_mapa_distribucion"],
+    rotulo: "Límites de las clases (%)", ayuda: AYUDA_CORTES, placeholder: "", soloEn: ["p_mapa_resultado_distrital", "p_mapa_distribucion"],
     // En el mapa de distribución las clases se cuentan en estudiantes o personas, no en %: la ayuda anterior decía «55, 65 y 75».
     textosEn: { p_mapa_distribucion: cortesDistribucion },
   },

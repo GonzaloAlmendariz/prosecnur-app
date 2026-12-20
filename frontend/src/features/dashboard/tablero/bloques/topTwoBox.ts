@@ -3,7 +3,9 @@
  * PPT de Pulso ("De acuerdo" + "Totalmente de acuerdo"). No es una medida nueva: suma lo que R ya publicó por opción.
  *
  * - Quedan fuera las no sustantivas de la pregunta, "Otros" y las opciones de "No sabe" o "No responde".
- * - Con códigos numéricos se toman los dos mayores; si alguno no es número, las dos últimas opciones de la lista.
+ * - Con códigos numéricos se toman los dos mayores; si alguno no es número, las dos últimas opciones de la lista. Si
+ *   la escala va de lo positivo a lo negativo ("Muy satisfecho" = 1), se toman las dos del principio.
+ * - "Sin información" tampoco ocupa un punto aunque tenga un código numérico (el 8 o el 99 de muchas bases).
  * - Si alguna de las dos no tiene cifra publicable, la fila no tiene Top Two Box.
  * - Se suman los porcentajes ya redondeados a entero, como el PPT y el recorrido (decisión R3 del revamp de Gráficos,
  *   2026-12-19): 34.5 % + 34.5 % se escriben 35 % y 35 %, y la columna dice 70 %, no 69 %.
@@ -21,13 +23,32 @@ import type { Bloque, Celda, OpcionDeVariable } from "../modelo/tipos";
 import { esResidual } from "./opcionesResiduales";
 
 /** Rótulos que no son un punto de la escala aunque la lista no los marque: "No sabe", "No responde", "No precisa". */
-const SIN_OPINION = /^(no sabe|no responde|no precisa|no opina|no aplica|ns\b|nr\b|ns\/nr)/;
+const SIN_OPINION = /^(no sabe|no responde|no precisa|no opina|no aplica|ns\b|nr\b|ns\/nr|sin inf|sin respuesta|sin dato)/;
+
+/** Vocabulario del polo negativo, el mismo de R (`.PALETA_ESCALA_NEGATIVO` en `graficador_paleta.R`). */
+const POLO_NEGATIVO = /desacuerdo|insatisf|nada|malo|mala|nunca|improbable|ningun/;
+
+/**
+ * ¿La escala va de lo positivo a lo negativo ("Muy satisfecho" en el código 1, "Muy insatisfecho" en el 5)? Se lee como
+ * R (`.escala_arm_sentido`): solo el último extremo nombra el polo negativo. Si ninguno o los dos lo nombran, se supone
+ * el sentido habitual, de lo negativo a lo positivo.
+ */
+function vaDePositivoANegativo(ordenados: readonly Celda[]): boolean {
+  if (ordenados.length < 2) return false;
+  const neg = (c: Celda) => POLO_NEGATIVO.test(comparable(c.etiqueta ?? ""));
+  return !neg(ordenados[0]) && neg(ordenados[ordenados.length - 1]);
+}
 
 const comparable = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
+/** ¿La opción ocupa un punto de la escala? No, si es residual ("Otros", una no sustantiva) o "No sabe", "Sin información". */
+export function esPuntoDeLaEscala(c: Pick<Celda, "codigo" | "etiqueta">, noSustantivas: ReadonlySet<string> = new Set()): boolean {
+  return !esResidual(c, noSustantivas) && !SIN_OPINION.test(comparable(c.etiqueta ?? ""));
+}
+
 /** Opciones que ocupan un punto de la escala, en el orden de la lista. */
 function puntosDeLaEscala(celdas: readonly Celda[], noSustantivas: ReadonlySet<string>): Celda[] {
-  return celdas.filter((c) => c.segmento_codigo === null && !esResidual(c, noSustantivas) && !SIN_OPINION.test(comparable(c.etiqueta ?? "")));
+  return celdas.filter((c) => c.segmento_codigo === null && esPuntoDeLaEscala(c, noSustantivas));
 }
 
 /**
@@ -39,7 +60,8 @@ export function dosMasAltas(celdas: readonly Celda[], noSustantivas: ReadonlySet
   if (puntos.length < 3) return [];
   const numericos = puntos.every((c) => c.codigo !== null && c.codigo.trim() !== "" && Number.isFinite(Number(c.codigo)));
   const ordenados = numericos ? [...puntos].sort((a, b) => Number(a.codigo) - Number(b.codigo)) : puntos;
-  return ordenados.slice(puntos.length >= 4 ? -2 : -1);
+  const cuantas = puntos.length >= 4 ? 2 : 1;
+  return vaDePositivoANegativo(ordenados) ? ordenados.slice(0, cuantas) : ordenados.slice(-cuantas);
 }
 
 /** "Top Two Box" en una escala de cuatro opciones o más; "Top Box" en una de tres. */

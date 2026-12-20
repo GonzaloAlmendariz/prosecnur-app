@@ -1,8 +1,9 @@
 /**
  * Datos > Cifras y bases (sección 11 del contrato E3; antes "Mínimo de casos", captura
  * `22-v15-maq-datos-minimo`). Con la regla de partida (`proteccion: "aviso"`) el tablero
- * no oculta ninguna cifra: aquí se decide si cada opción muestra además sus casos
- * (`mostrar_casos`) y se explica el aviso de base pequeña con un ejemplo real.
+ * no oculta ninguna cifra: aquí se explica el aviso de base pequeña con un ejemplo real.
+ * Si cada opción muestra además sus casos (`mostrar_casos`) se decide en la Barra del lector, en el panel del
+ * tablero de Dashboard (decisión I4 del 19-12).
  *
  * El modo estricto no se ofrece; si el documento llega con él, la pestaña lo dice y
  * conserva la tabla de reglas de la supresión. Los umbrales son los del documento
@@ -13,16 +14,13 @@ import { useEffect } from "react";
 
 import { Alert } from "../../../../components/Alert";
 import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
-import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
-import { Filter, Hash, ShieldCheck, Users } from "../../../../vendor/lucide-react";
-import { mostrarCasos } from "../modelo/operaciones";
+import { Filter, ShieldCheck, Users } from "../../../../vendor/lucide-react";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { PanelEfecto } from "../publicacion/PanelEfecto";
 import { usePublicacionStore } from "../publicacion/usePublicacionStore";
 import { useTableroStore } from "../estado/useTableroStore";
-import { editarDocumento } from "./editarDocumento";
 import { ejemploDeBasePequena, ejemplosDelMinimo, filtrosConBasePequena, type EjemploDelMinimo } from "./modeloDatos";
 import { useCapasVigentes } from "../estado/baseVigente";
 import { tarjetasDeBasePequena } from "./basePequena";
@@ -46,15 +44,6 @@ function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteD
   const categorias = conBasePequena.reduce((s, x) => s + x.categorias.length, 0);
   return (
     <>
-      <SeccionDeHoja titulo="Número de casos" icono={Hash}>
-        <PulsoSwitch
-          size="sm"
-          label="Mostrar el número de casos de cada opción"
-          description="También en el tablero publicado."
-          checked={tablero.mostrar_casos}
-          onCheckedChange={(si) => editarDocumento((d) => mostrarCasos(d, si))}
-        />
-      </SeccionDeHoja>
       <SeccionDeHoja
         titulo="Base pequeña"
         icono={Users}

@@ -51,7 +51,7 @@ export function CompletarTipo({ tipo, faltan, yaTiene, tope, candidatas, rotulo,
   const nombre = CATALOGO[tipo].nombre;
   return (
     <div className="tablero-completar" role="group" aria-labelledby={idTitulo}>
-      <PulsoButton variant="ghost" size="sm" className="tablero-completar-volver" onClick={alCancelar}>
+      <PulsoButton variant="secondary" size="sm" className="tablero-completar-volver" onClick={alCancelar}>
         <ChevronLeft size={14} aria-hidden="true" />
         Tipos de gráfico
       </PulsoButton>

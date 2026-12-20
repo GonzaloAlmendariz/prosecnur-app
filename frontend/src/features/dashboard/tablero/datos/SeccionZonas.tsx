@@ -154,7 +154,7 @@ export function SeccionZonas({ base, territorio, fuente, candidatas, rotulos, su
               <Plus size={14} aria-hidden="true" />
               Agregar zona
             </PulsoButton>
-            <PulsoButton variant="ghost" size="sm" disabled={!areas.length} aria-expanded={pegando} onClick={() => setPegando((p) => !p)}>
+            <PulsoButton variant="secondary" size="sm" disabled={!areas.length} aria-expanded={pegando} onClick={() => setPegando((p) => !p)}>
               Pegar zonas como texto
             </PulsoButton>
             {z.grupos.length >= ZONAS_MAXIMAS ? <span className="tablero-territorio-estado">{`Hasta ${ZONAS_MAXIMAS} zonas`}</span> : null}

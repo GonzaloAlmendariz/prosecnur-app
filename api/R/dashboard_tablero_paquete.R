@@ -66,7 +66,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   "alinear", "ancla", "ancla_fin", "lado", "dx", "dy", "tramo", "imagen", "division", "saltar_sin_cifra",
   # escenas de los recorridos (dashboard_tablero_escenas.R). La nota del expositor no viaja y
   # `nota` no está en la lista: si un cambio la dejara pasar, el paquete falla en lugar de publicarla.
-  "graficos", "clase", "encuadre", "principal", "composicion", "lectura", "elementos", "vista", "forma",
+  "graficos", "clase", "encuadre", "principal", "composicion", "antetitulo", "subtitulo", "lectura", "elementos", "vista", "forma",
   "texto", "autor", "lugar", "figura", "color", "caja", "x", "y", "resaltada", "movimiento", "llegada",
   "por_partes", "segundos",
   # forma y grupos guardados de un gráfico comparado, en cada entrada del encuadre

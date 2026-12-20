@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { normalizarResultado } from "../modelo/normalizar";
-import { textoDeBase } from "./causas";
+import { pieDelCruce, textoDeBase } from "./causas";
 
 const resultado = (medida: string, suman: boolean | null) => {
   const r = normalizarResultado({
@@ -23,5 +23,18 @@ describe("textoDeBase", () => {
     expect(textoDeBase(resultado("cruce", null))).toBe("Base: 560 casos");
     expect(textoDeBase(resultado("cruce", true))).toBe("Base: 560 casos");
     expect(textoDeBase(resultado("multiple", false))).toBe("Base: 560 casos que marcaron alguna opción");
+  });
+});
+
+describe("pieDelCruce", () => {
+  it("dice cuántos casos no respondieron la pregunta de los grupos, si el motor los publica", () => {
+    const r = resultado("cruce", null);
+    expect(pieDelCruce({ ...r, sin_respuesta_en_cruce: { variable: "E2_sex", casos: 672, estado: "publicable", motivo: null } }, "Público")).toBe("Base: 560 casos. 672 casos no respondieron Público.");
+  });
+  it("sin el dato, en cero o suprimido, solo la base", () => {
+    const r = resultado("cruce", null);
+    expect(pieDelCruce(r, "Público")).toBe("Base: 560 casos");
+    expect(pieDelCruce({ ...r, sin_respuesta_en_cruce: { variable: "E2_sex", casos: 0, estado: "publicable", motivo: null } }, "Público")).toBe("Base: 560 casos");
+    expect(pieDelCruce({ ...r, sin_respuesta_en_cruce: { variable: "E2_sex", casos: null, estado: "suprimida", motivo: "base_suprimida" } }, "Público")).toBe("Base: 560 casos");
   });
 });

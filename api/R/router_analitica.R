@@ -3674,7 +3674,11 @@ mount_analitica <- function(pr) {
       next_notas_json <- jsonlite::toJSON((cfg %||% list())$notas %||% list(), auto_unbox = TRUE, null = "null")
       prev_cruces_orden <- as.character(((.analitica_config_get(sid, s_prev) %||% list())$cruces %||% list())$orden %||% "original")
       next_cruces_orden <- as.character(((cfg %||% list())$cruces %||% list())$orden %||% "original")
+      .uniones_opciones_validar(cfg$uniones_opciones)   # analitica_uniones_opciones.R
+      uniones_cambian <- .uniones_opciones_cambian(.analitica_config_get(sid, s_prev), cfg)
       .analitica_config_set(sid, cfg)
+      # Unir opciones cambia las filas de Frecuencias y Cruces ya generadas.
+      if (uniones_cambian) for (k in c("analitica_frecuencias_ok", "analitica_cruces_ok")) .analitica_status_set(sid, k, FALSE)
       # ADR 0157: lo que cambió sobre preguntas del repeat también va a la configuración de su tabla.
       analitica_config_repartir_tablas(sid, cfg, .analitica_config_get(sid, s_prev))
       if (!identical(prev_fuente, next_fuente)) {

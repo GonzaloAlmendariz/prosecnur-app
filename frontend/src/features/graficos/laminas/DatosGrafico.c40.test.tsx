@@ -120,12 +120,12 @@ describe("DatosGrafico · C40", () => {
     // El control nombra el globo del «?»: el lector anuncia la guarda aunque esté cerrado.
     expect(html).toContain(`<span id="${id?.[1]}-ayuda" role="tooltip" class="pulso-f6-ayuda-globo">${AYUDA_EJE_MIN}</span>`);
   });
-  it("mapa distrital: casos mínimos y cortes con su guarda y el default del motor como placeholder", () => {
+  it("mapa distrital: casos mínimos y cortes con su guarda; sin cortes de fábrica (las clases salen de los datos)", () => {
     const html = pintar("p_mapa_resultado_distrital");
     expect(ayudaDe(html, AYUDA_MIN_N)).toBe(true);
     expect(ayudaDe(html, AYUDA_CORTES)).toBe(true);
-    // Un campo por corte con el default del motor en cada uno (pasada final 2026-10-15: nada de comas).
-    expect([...html.matchAll(/aria-label="Corte (\d)"[^>]*placeholder="(\d+)"/g)].map((m) => m[2])).toEqual(["55", "65", "75"]);
+    // Mapas por la pregunta de lugar (2026-12-19): ningún corte trae 55, 65 y 75 escritos de fábrica.
+    expect([...html.matchAll(/aria-label="Corte (\d)"[^>]*placeholder="(\d+)"/g)].map((m) => m[2])).toEqual([]);
   });
   it("escala de resumen con base$*: «Públicos» con una ficha por público para ordenar y quitar, no un selector por pregunta", () => {
     const html = pintar("p_barras_divergentes", { estilo: "resumen", vars: ["docentes$*", "estudiantes$*", "administrativos$*"] });

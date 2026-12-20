@@ -220,7 +220,7 @@ export function GaleriaDeApariencia({ tablero, fuente, alCerrar, panelProps }: G
       }}
     >
       <header className="tablero-insp-cab tablero-apa-cab">
-        <PulsoButton variant="ghost" size="sm" className="tablero-apa-volver" onClick={cerrar} aria-label="Volver al inspector del tablero">
+        <PulsoButton variant="secondary" size="sm" className="tablero-apa-volver" onClick={cerrar} aria-label="Volver al inspector del tablero">
           <ArrowLeft size={14} aria-hidden="true" />
           Tablero
         </PulsoButton>
