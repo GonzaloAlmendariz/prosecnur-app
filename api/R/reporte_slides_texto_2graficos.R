@@ -54,6 +54,7 @@
   if (!is.null(slots$title %||% slide$title)) return(slide)
   el1 <- slots$plot1 %||% slots$plot   # un gráfico con texto (lamina_mixtas_ranuras.R): su único gráfico
   if (!inherits(el1, "ppt_element")) return(slide)
+  if (is.null(el1$title_slide) && !.plan_titulo_inferible(el1)) return(slide)   # R8-6: un resumen no lleva título inferido
   tt <- el1$title_slide %||% (if (!is.null(el1$var) && is.function(title_of_var)) .plan_con_etiquetas_cortas(el1, title_of_var(el1$var)))
   if (!is.null(tt) && length(tt) && !is.na(tt[1]) && nzchar(trimws(tt[1]))) slide$slots$title <- tt[1]
   slide

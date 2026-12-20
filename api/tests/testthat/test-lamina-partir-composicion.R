@@ -36,6 +36,26 @@ test_that("dos gráficos en vertical con una divergente salen en dos láminas na
   expect_true("Existe un buen clima laboral en la Unidad." %in% .textos_lamina(r$pptx, 2L))
 })
 
+test_that("la base que declaró el analista sigue en cada lámina partida, antes que la nota de cada gráfico", {
+  skip_if_not_installed("officer"); skip_if_not_installed("xml2")
+  fx <- .ola4_clima()
+  r <- .ola4_render_con_avisos(fx, list(p_slide_2_graficos_vertical(
+    titulo = "Dos gráficos en vertical, base declarada", base = "Base: docentes ordinarios encuestados en 2026", meta = list(),
+    superior = p_barras_divergentes(vars = c("doc$regl", "doc$clima"), n_negativas = 2, incluir_neutro = FALSE),
+    inferior = p_barras_apiladas(var = "doc$clima", cruces = "doc$cat", overrides = .ola4_t2)))
+  )
+  expect_identical(length(officer::read_pptx(r$pptx)), 2L)
+  for (k in 1:2) expect_true(any(grepl("docentes ordinarios encuestados en 2026", .textos_lamina(r$pptx, k), fixed = TRUE)), info = k)
+})
+
+test_that("un gráfico con texto sin título no toma el enunciado de un gráfico de resumen (R8-6)", {
+  el <- p_barras_agrupadas(var = "doc$sx", overrides = list(estilo = "resumen"))
+  s <- list(.slide_type = "text_r", slots = list(plot = el))
+  expect_null(.texto2_con_titulo(s, function(v) "Sexo")$slots$title)
+  s$slots$plot <- p_barras_agrupadas(var = "doc$sx")
+  expect_identical(.texto2_con_titulo(s, function(v) "Sexo")$slots$title, "Sexo")
+})
+
 test_that("el panel corto de una fila baja a centrarse frente al más alto; el enunciado no se mueve", {
   lz <- .lam_lienzo()
   .lam_txt(lz, "Pregunta", 0.5, 1.6, 6, 0.3, nombre = "panel:pregunta")

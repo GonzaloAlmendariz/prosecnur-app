@@ -468,6 +468,11 @@
   base <- if (isTRUE(solo_base_declarada)) texto(base) else
     texto(base) %||% (if (is.character(slots$base)) texto(slots$base) else if (inherits(slots$base, "ppt_element_text")) texto(slots$base$text)) %||%
       (if (is.character(slots$footer)) texto(slots$footer))   # población de cinco y seis: su base se llama `footer`
+  # La base que escribió el analista en la lámina manda si la lámina se parte (lamina_partir_composicion.R); la que llega
+  # calculada por quien llama (exclusiones, bases por gráfico) se rehace para cada parte.
+  base_declarada <- if (!isTRUE((slide$meta %||% list())$suppress_base_placeholder))
+    (if (is.character(slots$base)) texto(slots$base) else if (inherits(slots$base, "ppt_element_text")) texto(slots$base$text)) %||%
+      (if (is.character(slots$footer)) texto(slots$footer))
   especs <- lapply(seq_along(rendered), function(k) {
     e <- .lam_espec_de(rendered[[k]])
     if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_por_box(e)
@@ -519,7 +524,7 @@
   # O1 (ola 3): el respaldo se dibuja con su cajón real y su nota de diferencias va al pie (lamina_mixtas_respaldo_alto.R).
   r <- .lam_mixta_respaldos(especs, tipo, rendered, els, titulo_de_var, enc, titulo, redibujar, base_lamina = base)
   if (.lam_partir_hay_respaldo(r$respaldo)) {   # el panel que no cabe no va achicado: la lámina se parte (lamina_partir_composicion.R)
-    partida <- .lam_partir_composicion(doc, tipo, rendered, els, slide, titulo_de_var, base = base0)
+    partida <- .lam_partir_composicion(doc, tipo, rendered, els, slide, titulo_de_var, base = base0, declarada = base_declarada)
     if (!is.null(partida)) return(partida)
   }
   # La cobertura por categorías redibujada con su cajón elige con él cuántas bases enteras caben: el pie dice las suyas.

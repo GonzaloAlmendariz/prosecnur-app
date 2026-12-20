@@ -15,9 +15,10 @@
 #' Parte en láminas nativas la composición con algún panel que no cabe
 #'
 #' @param base La base que la lámina compuesta iba a escribir al pie.
+#' @param declarada La base declarada por el analista (o recibida por la lámina): manda sobre la nota de cada gráfico.
 #' @return El documento con las láminas nuevas, o `NULL` si no se puede partir en nativo (sigue la ruta anterior).
 #' @keywords internal
-.lam_partir_composicion <- function(doc, tipo, rendered, els, slide, titulo_de_var = NULL, base = NULL) {
+.lam_partir_composicion <- function(doc, tipo, rendered, els, slide, titulo_de_var = NULL, base = NULL, declarada = NULL) {
   if (identical((slide$meta %||% list())$motor_nativo, FALSE) || .lam_partir_una_lamina(slide)) return(NULL)
   n <- length(rendered)
   if (n < 2L || n > 4L || length(els) != n) return(NULL)
@@ -50,14 +51,16 @@
   for (j in seq_along(plan)) {
     g <- plan[[j]]
     if (length(g) == 2L) {
-      base_j <- if (is.function(base_auto)) tryCatch(.lam_grilla_base(NULL, els[g], rendered[g], FALSE, base_auto)$base, error = function(e) NULL)
+      base_j <- texto(declarada) %||%
+        (if (is.function(base_auto)) tryCatch(.lam_grilla_base(NULL, els[g], rendered[g], FALSE, base_auto)$base, error = function(e) NULL))
       doc <- .lam_composicion_mixta(doc, "graficos_2", rendered[g], els[g], con_titulo(j), titulo_de_var = titulo_de_var,
                                     base = base_j %||% base)
       next
     }
     k <- g
     sub_k <- if (length(els[[k]]$var %||% character(0)) == 1L) texto(preg[k][[1]]) else NULL
-    base_k <- texto(els[[k]]$overrides$nota_pie %||% NULL) %||% texto((attr(rendered[[k]], "pulso_espec") %||% list())$nota) %||% base
+    base_k <- texto(declarada) %||% texto(els[[k]]$overrides$nota_pie %||% NULL) %||%
+      texto((attr(rendered[[k]], "pulso_espec") %||% list())$nota) %||% base   # la declarada manda, como en `.lam_grilla_base`
     s <- con_titulo(j, base_k); if (!is.null(sub_k)) s$slots$subtitle <- sub_k
     doc <- .lam_slide_1_nativa(doc, rendered[[k]], s, titulo_k(j), sub_k, els[[k]], presets = NULL, layout = "Graficos2",
                                master = "Office Theme", antetitulo = texto((slide$meta %||% list())$antetitulo),
