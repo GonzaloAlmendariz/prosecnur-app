@@ -82,7 +82,9 @@
       if (cruza) f$y1 <- max(f$y0, min(f$y1, b[2] - aire))
     }
     # Sin leyenda que cruce: igual no baja más allá de la leyenda más alta que tenga al lado.
-    debajo <- vapply(cajas, function(b) b[2], 0)
+    # "Al lado" es a menos de 0.6 in del filete: la leyenda propia de un panel lejano (la Sí/No de la corona) no lo corta.
+    al_lado <- vapply(cajas, function(b) b[1] - 0.6 <= f$x && f$x <= b[3] + 0.6, TRUE)
+    debajo <- vapply(cajas[al_lado], function(b) b[2], 0)
     debajo <- debajo[debajo > f$y0 & debajo < f$y1 + 0.3]
     if (length(debajo)) f$y1 <- max(f$y0, min(f$y1, min(debajo) - aire))
     f
