@@ -93,9 +93,9 @@
 #' Las posiciones se rehacen por persona en el orden de sus números (1, 2, 4 pasa a 1, 2, 3): un hueco en la
 #' numeración no deja un lugar vacío en la distribución.
 #' @keywords internal
-.ranking_posiciones_de_columnas <- function(data, var, codigos) {
+.ranking_posiciones_de_columnas <- function(data, var, codigos, formas = c("/", ".", "_")) {
   cols <- vapply(codigos, function(cod) {
-    hit <- intersect(c(paste0(var, "/", cod), paste0(var, ".", cod), paste0(var, "_", cod)), names(data))
+    hit <- intersect(paste0(var, formas, cod), names(data))
     if (length(hit)) hit[1] else NA_character_
   }, character(1))
   if (all(is.na(cols))) return(NULL)
@@ -114,10 +114,56 @@
   out
 }
 
-#' Matriz de posiciones de una pregunta de ordenamiento en una base
-#' @return Matriz n x k o `NULL` si la base no trae la pregunta en ninguna de sus dos formas.
+#' Matriz de posiciones de una pregunta de orden con tabla de lugares (`xlsform_orden_tabla.R`)
+#'
+#' La pregunta madre es de opción múltiple: su columna guarda lo marcado en el orden de la lista (Kobo escribe los
+#' códigos de menor a mayor), no el orden de la persona. El orden está en `pX_l<código>`, el lugar que la persona le
+#' dio a cada opción marcada. Esa tabla solo aparece si marcó más de una; con una sola marcada, esa es la primera.
+#' @return Matriz n x k o `NULL` si la base no trae las columnas `pX_l<código>`.
 #' @keywords internal
-.ranking_posiciones <- function(data, var, codigos, etiquetas = codigos) {
+.ranking_posiciones_de_lugares <- function(data, var, codigos, etiquetas = codigos) {
+  pos <- .ranking_posiciones_de_columnas(data, var, codigos, formas = "_l")
+  if (is.null(pos) || !var %in% names(data)) return(pos)
+  marcas <- .ranking_posiciones_de_texto(as.character(data[[var]]), codigos, etiquetas)
+  sola <- rowSums(!is.na(pos)) == 0L & rowSums(!is.na(marcas)) == 1L
+  if (any(sola)) pos[sola, ] <- ifelse(is.na(marcas[sola, , drop = FALSE]), NA_integer_, 1L)
+  pos
+}
+
+#' Matriz de posiciones desde los puestos de una pregunta de orden con tabla de lugares (`pX_1ra`, `pX_2da`...)
+#'
+#' Cada puesto guarda el código de la opción que la persona puso en ese lugar. Son las variables del orden que Carga
+#' deja como selección única (`carga_orden_tabla.R`); las `pX_l<código>` pasan a notas y Analítica puede no traerlas.
+#' @return Matriz n x k o `NULL` si la base no trae `pX_1ra`.
+#' @keywords internal
+.ranking_posiciones_de_puestos <- function(data, var, codigos, etiquetas = codigos) {
+  cols <- paste0(var, "_", .OT_PUESTOS)
+  cols <- cols[seq_len(max(0L, match(FALSE, cols %in% names(data), nomatch = length(cols) + 1L) - 1L))]
+  if (!length(cols)) return(NULL)
+  # Con ";" cada puesto es una ficha entera aunque traiga el rótulo con espacios.
+  texto <- do.call(paste, c(lapply(cols, function(cc) { x <- as.character(data[[cc]]); x[is.na(x)] <- ""; x }), sep = ";"))
+  .ranking_posiciones_de_texto(texto, codigos, etiquetas)
+}
+
+#' Matriz de posiciones de una pregunta de ordenamiento en una base
+#'
+#' Formas que se leen, en este orden: la tabla de lugares (`pX_l<código>`, ver `.ranking_posiciones_de_lugares`) o, sin
+#' ella, sus puestos (`pX_1ra`, `.ranking_posiciones_de_puestos`); la
+#' columna madre de un `rank` con el orden en el texto; una columna por opción con su lugar. Una pregunta de opción
+#' múltiple sin tabla de lugares no guarda un orden: su columna madre trae lo marcado en el orden de la lista y leerla
+#' como orden inventaba lugares (prueba con DCI, 2026-12-20: "Boletín" en primer lugar para el 41 % cuando era el 13 %).
+#' @param tipo Tipo de la pregunta en el formulario (`select_multiple medios`, `rank medios`); `NA` si no se sabe.
+#' @return Matriz n x k o `NULL` si la base no trae la pregunta en ninguna de sus formas. Con una opción múltiple sin
+#'   tabla de lugares, error.
+#' @keywords internal
+.ranking_posiciones <- function(data, var, codigos, etiquetas = codigos, tipo = NA_character_) {
+  lugares <- .ranking_posiciones_de_lugares(data, var, codigos, etiquetas) %||%
+    .ranking_posiciones_de_puestos(data, var, codigos, etiquetas)
+  if (!is.null(lugares)) return(lugares)
+  if (grepl("^select_multiple\\b", trimws(as.character(tipo %||% "")[1]))) {
+    stop(sprintf("La pregunta %s es de opción múltiple y la base no trae el lugar de cada opción (%s_l<código>): no hay orden que graficar.",
+                 var, var), call. = FALSE)
+  }
   if (var %in% names(data)) {
     col <- data[[var]]
     lab <- attr(col, "labels", exact = TRUE)
@@ -125,6 +171,14 @@
     return(.ranking_posiciones_de_texto(col, codigos, etiquetas))
   }
   .ranking_posiciones_de_columnas(data, var, codigos)
+}
+
+#' Tipo de una pregunta en la hoja survey (`NA` si no está)
+#' @keywords internal
+.ranking_tipo_en_survey <- function(survey, var) {
+  if (!is.data.frame(survey) || !all(c("name", "type") %in% names(survey))) return(NA_character_)
+  t <- as.character(survey$type[!is.na(survey$name) & survey$name == var])
+  if (length(t)) t[1] else NA_character_
 }
 
 #' Resumen de una pregunta de ordenamiento

@@ -93,3 +93,20 @@ test_that("la preferencia por pares y los cuartiles son los de la lámina, y un 
   gana <- setNames(vapply(r2$orden$opciones, function(o) as.numeric(o$gana), 0), vapply(r2$orden$opciones, `[[`, "", "codigo"))
   expect_true(is.na(gana[["b"]])); expect_identical(gana[["a"]], 2)
 })
+
+test_that("una opción múltiple con tabla de lugares se grafica por sus lugares, y sin ellos no se inventa un orden", {
+  set.seed(9)
+  n <- 60L
+  orden <- lapply(seq_len(n), function(i) sample(c("a", "b", "c"), 2, prob = c(0.2, 0.3, 0.5)))
+  f <- .to_fuente(vapply(orden, function(o) paste(sort(o), collapse = " "), ""))   # lo marcado, de menor a mayor
+  f$survey$type <- "select_multiple tema"
+  for (cod in c("a", "b", "c")) f$data[[paste0("prio_l", cod)]] <- vapply(orden, function(o) {
+    k <- match(cod, o); if (is.na(k)) NA_character_ else as.character(k)
+  }, "")
+  r <- .tablero_medida_orden(f, f$data, "prio", .to_min(s = 1L, i = 1L))
+  primero <- vapply(orden, `[[`, "", 1)
+  expect_equal(.to_val(r$celdas, "c", "1")$valor, mean(primero == "c"))
+  expect_false(isTRUE(all.equal(.to_val(r$celdas, "a", "1")$valor, mean(vapply(orden, function(o) sort(o)[1], "") == "a"))))
+  sin_lugares <- f$data["prio"]
+  expect_error(.tablero_medida_orden(f, sin_lugares, "prio", .to_min()), class = "api_error")
+})
