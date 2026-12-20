@@ -24,7 +24,7 @@ import { VisorLamina } from "./VisorLamina";
 import { useVistaEstructura, vieneDeCambioDeVista } from "./vistaEstructura";
 import { RepetirLaminaDialog } from "./repetir/RepetirLaminaDialog";
 import { PANEL_REPETIR_LAMINA } from "./repetir/panelRepetir";
-import { premisaDeLamina } from "./repetir/repetirLamina";
+import { lecturaRepetir, motivoSinRepetir } from "./repetir/opcionesRepetir";
 import { SelectorVistaEstructura } from "./SelectorVistaEstructura";
 import { useDibujoDeFondo } from "./useDibujoDeFondo";
 import { lazyWithReload } from "../../../lib/lazyWithReload";
@@ -155,7 +155,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   const ranura = foco && foco.id === lamina?.id ? foco.ranura : null;
   // Repetir para otras preguntas (20-12): sólo una lámina de una pregunta; si no, el botón dice por qué.
   const repetir = usePanelDireccionable(PANEL_REPETIR_LAMINA);
-  const lecturaPremisa = useMemo(() => (slide ? premisaDeLamina(slide) : { ok: false as const, motivo: "" }), [slide]);
+  const lecturaPremisa = useMemo(() => (slide ? lecturaRepetir(slide, variables) : { ok: false as const, motivo: "" }), [slide, variables]);
   // El lote que dibuja las láminas en segundo plano (antes lo montaba la tira de miniaturas).
   useDibujoDeFondo(estructura, lamina ? lamina.posicion : null);
 
@@ -409,7 +409,8 @@ function MesaLista({ onIrEditorAnterior }: Props) {
             onInsertar={() => abrirSelectorLamina("insertar")}
             onDuplicar={() => duplicateSlide(slide.id)}
             onRepetir={repetir.abrir}
-            motivoSinRepetir={lecturaPremisa.ok ? null : lecturaPremisa.motivo}
+            motivoSinRepetir={motivoSinRepetir(lecturaPremisa, lecturaPremisa.ok ? lecturaPremisa.muestra.bases.length : 0)}
+            rotuloRepetir={lecturaPremisa.ok && lecturaPremisa.modo === "bloque" ? "Repetir para otros bloques" : "Repetir para otras preguntas"}
             onMover={(dir) => moveSlide(slide.id, dir)}
             onEliminar={() => {
               const vecina = vecinaAlEliminar(ids, slide.id);
