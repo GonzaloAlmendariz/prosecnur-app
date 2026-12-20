@@ -587,7 +587,7 @@ export function GraficosHeader({
             generacion={generacion}
             pieDelFallo={pieDelFallo}
             canExportFinal={canExportFinal}
-            motivoSinExportar={motivoSinExportar({ padrePermite: canExport, errores: validator.errors.length, laminas: nSlides })}
+            motivoSinExportar={motivoSinExportar({ padrePermite: canExport, laminas: nSlides })}
             isSharedReport={isSharedReport}
             prepBlocked={prepBlocked}
           />

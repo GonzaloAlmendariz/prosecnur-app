@@ -29,7 +29,7 @@ const fila = (clave: string) => host.querySelector<HTMLElement>(`[data-fila-dato
 describe("FichaDatosTarjeta", () => {
   it("pinta las tres filas con rótulo directo, el tipo principal destacado y cada público con su n", () => {
     act(() => root.render(<FichaDatosTarjeta usa={usaDeGrafico("p_radar")!} inventario={LISTO} />));
-    expect([...host.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["Preguntas", "Públicos", "Tu estudio"]);
+    expect([...host.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["Preguntas", "Públicos", "Estudio"]);
     const chips = [...fila("preguntas")!.querySelectorAll("li")];
     expect(chips[0].dataset.pregunta).toBe("escala");
     expect(chips[0].hasAttribute("data-principal")).toBe(true);

@@ -206,11 +206,12 @@ test_that("el Word incluye la figura con la base debajo", {
   doc <- xml2::read_xml(unz(docx, "word/document.xml"))
   texto <- paste(xml2::xml_text(xml2::xml_find_all(doc, "//w:t")), collapse = " ")
   expect_match(texto, "Base:", fixed = TRUE)
-  # La figura es la del flujo de siempre (marco del Word) y conserva la espec de la lámina.
+  # La figura es la de la lámina en el marco del Word, con la leyenda de las series en su fila de abajo (19-12, Gonzalo:
+  # en el Word la leyenda no va a la derecha sino abajo).
   g <- .word_grafico(.lineas_nivel_render_fuentes(.ln_el(), list(data_sources = list(default = .ln_base()),
                                                                  inst_sources = list(default = .ln_inst()))))
-  expect_identical(attr(g, "renderer"), "marco")
-  expect_gt(attr(g, "alto"), 3)
+  expect_identical(attr(g, "renderer"), "total_y_cruce")
+  expect_gt(attr(g, "alto"), 4.4)
 })
 
 # ---- Revisión del PPT v7.23 de CCSS, lámina 42 (ítem 10) -----------------------------------------------------------------
@@ -249,7 +250,7 @@ test_that("v7.23 ítem 10: la leyenda de las series va a la derecha de las líne
   expect_false(any(grepl("—|·", textos)))
 })
 
-test_that("v7.23 ítem 10: el Word repite la leyenda a la derecha y la de símbolos bajo el gráfico", {
+test_that("v7.23 ítem 10: la figura ggplot con leyenda a la derecha la lleva entera y la de símbolos va bajo el gráfico", {
   e <- .ln_modelo(.ln_el(lectura = "Lectura."))
   g <- .lineas_nivel_gg_lineas(e, "Arial")
   b <- suppressWarnings(ggplot2::ggplot_build(g))

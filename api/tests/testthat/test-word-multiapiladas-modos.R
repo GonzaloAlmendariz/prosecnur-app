@@ -11,6 +11,8 @@ source("setup-load-all.R")
 # premisa con varios actores en una figura con una fila por actor, y un actor solo repetido en varias premisas con la misma
 # escala en una batería (enunciados en el eje Y). Los tests de N8/N8b que asumían que temas DISTINTOS de los mismos actores
 # comparten figura pasan a esperar una figura por premisa; el banco de 14 casos vive en test-word-criterio-banco.R.
+# W2 (Gonzalo, 2026-12-19): de fábrica un gráfico por pregunta; la batería de un actor sólo sale con el modo "juntar" y
+# ya no se corta en tramos de 6 barras (la parte la página del Word).
 .wmm_antes <- list(multiapiladas_word = "automatico")
 
 .wmm_likert <- function() {
@@ -61,9 +63,9 @@ source("setup-load-all.R")
 .wmm_multi_data <- function() list(docentes = .wmm_data(30, semilla = 2), estudiantes = .wmm_data(50, semilla = 3))
 .wmm_multi_inst <- function() list(docentes = .wmm_inst(), estudiantes = .wmm_inst())
 
-titulos_var_hoy <- c("Satisfacción — Atención recibida", "Satisfacción — Tiempo de espera",
-                     "Satisfacción — Trato del personal")
-titulos_temas_hoy <- c("Gestión institucional — Atención recibida", "Gestión institucional — Tiempo de espera")
+# W1 (Gonzalo, 2026-12-19): el título de la figura es la pregunta o el tema; ya no antepone la lámina con raya.
+titulos_var_hoy <- c("Atención recibida", "Tiempo de espera", "Trato del personal")
+titulos_temas_hoy <- c("Atención recibida", "Tiempo de espera")
 
 test_that("modo var: 'automatico' explícito sale como antes (una figura por barra); cada modo explícito, sus figuras", {
   skip_if_not_installed("officer")
@@ -79,9 +81,9 @@ test_that("modo var: 'automatico' explícito sale como antes (una figura por bar
   expect_identical(.wmm_titulos(tema), "Satisfacción")
   # La figura única lleva las tres barras: su espec tiene tres filas.
   expect_identical(NROW(attr(uno[[1]]$plot_word, "pulso_espec")$filas), 3L)
-  # «Como el informe» desde la tarjeta llega vacío y es «sin decidir»: rige el default (N8b), no el corte de antes.
+  # «Como el informe» desde la tarjeta llega vacío y es «sin decidir»: rige el default (W2: una figura por pregunta).
   expect_identical(.wmm_titulos(.wmm_charts(.wmm_var(word_multiapiladas = ""), chart_options = .wmm_antes)), titulos_var_hoy)
-  expect_length(.wmm_charts(.wmm_var(word_multiapiladas = "")), 1L)
+  expect_identical(.wmm_titulos(.wmm_charts(.wmm_var(word_multiapiladas = ""))), titulos_var_hoy)
 })
 
 test_that("modo var_cruce multiactor: automático = por tema; por barra = tema + público; un gráfico = una figura con temas", {
@@ -93,10 +95,8 @@ test_that("modo var_cruce multiactor: automático = por tema; por barra = tema +
 
   barra <- .wmm_charts(.wmm_multiactor(word_multiapiladas = "por_barra"), .wmm_multi_data(), .wmm_multi_inst())
   expect_identical(.wmm_titulos(barra), c(
-    "Gestión institucional — Atención recibida — Docentes",
-    "Gestión institucional — Atención recibida — Estudiantes",
-    "Gestión institucional — Tiempo de espera — Docentes",
-    "Gestión institucional — Tiempo de espera — Estudiantes"
+    "Atención recibida, Docentes", "Atención recibida, Estudiantes",
+    "Tiempo de espera, Docentes", "Tiempo de espera, Estudiantes"
   ))
   expect_true(all(vapply(barra, function(m) NROW(attr(m$plot_word, "pulso_espec")$filas), 1L) == 1L))
 
@@ -143,7 +143,8 @@ test_that("multilista: el modo de la lámina vale para cada bloque; sin decisió
     list(modo = "var", vars = c("p3"))
   ), ...)
   expect_length(.wmm_charts(ml(), chart_options = .wmm_antes), 3L)       # 'automatico' explícito: una por barra de cada bloque
-  expect_length(.wmm_charts(ml()), 2L)                                   # N8b, default: el bloque de dos barras junto (misma escala) y el de una
+  expect_length(.wmm_charts(ml()), 3L)                                   # W2, default: una figura por pregunta
+  expect_length(.wmm_charts(ml(word_multiapiladas = "juntar")), 2L)      # juntar: el bloque de dos barras junto (misma escala) y el de una
   expect_length(.wmm_charts(ml(word_multiapiladas = "por_barra")), 3L)
   expect_length(.wmm_charts(ml(word_multiapiladas = "un_grafico")), 2L)  # cada bloque entero en su figura
   expect_length(.wmm_charts(ml(), chart_options = list(multiapiladas_word = "por_tema")), 2L)
@@ -155,7 +156,7 @@ test_that("var_cruce con cruce: por tema y por barra dan una figura por variable
          titulos_grupo = c(p1 = "Atención")),
     "por_tema", titulo_var = function(v) paste("Pregunta", v)
   )
-  expect_identical(vapply(piezas, `[[`, "", "titulo"), c("Por sexo — Atención", "Por sexo — Pregunta p2"))
+  expect_identical(vapply(piezas, `[[`, "", "titulo"), c("Atención", "Pregunta p2"))
   expect_identical(lapply(piezas, function(p) p$sub$vars), list("p1", "p2"))
   expect_length(.word_multi_piezas(list(modo = "var_cruce", vars = c("p1", "p2"), cruce = "sexo"), "por_barra"), 2L)
   uno <- .word_multi_piezas(list(modo = "var_cruce", vars = c("p1", "p2"), cruce = "sexo"), "un_grafico")
@@ -245,18 +246,19 @@ test_that("un_grafico_mismo_publico: un var de un solo público sale en una figu
   expect_length(nuevo, 1L)
   expect_identical(NROW(attr(nuevo[[1]]$plot_word, "pulso_espec")$filas), 3L)
   expect_length(.wmm_mono_charts(.wmm_mono(), "automatico"), 3L)   # N8b: el corte de antes, explícito
-  expect_length(.wmm_mono_charts(.wmm_mono(), NULL), 1L)           # N8b: el default ya junta una sola fuente de igual escala
+  expect_length(.wmm_mono_charts(.wmm_mono(), NULL), 3L)           # W2: el default es una figura por pregunta
+  expect_length(.wmm_mono_charts(.wmm_mono(), "juntar"), 1L)       # juntar: una sola fuente de igual escala en una figura
   # varios públicos: se comporta como automático (una figura por barra)
   multi <- p_barras_multiapiladas(modo = "var", vars = c("docentes$p1", "estudiantes$p1"), titulo = "Gestión")
   expect_length(.wmm_mono_charts(multi), 2L)
 })
 
-test_that("un_grafico_mismo_publico: el título por barra no antepone la lámina; con 'automatico' (antes) sí", {
+test_that("un_grafico_mismo_publico: el título por barra es la pregunta, también con 'automatico' (W1)", {
   skip_if_not_installed("officer")
   multi <- p_barras_multiapiladas(modo = "var", vars = c("docentes$p1", "estudiantes$p1"), titulo = "Gestión")
   expect_identical(.wmm_titulos(.wmm_mono_charts(multi)), c("Atención recibida", "Atención recibida"))
   expect_identical(.wmm_titulos(.wmm_mono_charts(multi, "automatico")),
-                   c("Gestión — Atención recibida", "Gestión — Atención recibida"))
+                   c("Atención recibida", "Atención recibida"))
 })
 
 test_that("un_grafico_mismo_publico: la figura de una variable rotula el público al costado de la barra", {
@@ -271,7 +273,7 @@ test_that("un_grafico_mismo_publico: la figura de una variable rotula el públic
 test_that("un_grafico_mismo_publico: el slot de la lámina manda sobre el informe", {
   skip_if_not_installed("officer")
   expect_length(.wmm_mono_charts(.wmm_mono(word_multiapiladas = "por_barra")), 3L)
-  expect_identical(.wmm_titulos(.wmm_mono_charts(.wmm_mono(word_multiapiladas = "por_barra")))[1], "Gestión — Atención recibida")
+  expect_identical(.wmm_titulos(.wmm_mono_charts(.wmm_mono(word_multiapiladas = "por_barra")))[1], "Atención recibida")
   expect_length(.wmm_mono_charts(.wmm_mono(word_multiapiladas = "un_grafico"), "un_grafico_mismo_publico"), 1L)
 })
 
@@ -310,7 +312,7 @@ test_that("D-b: automático, por barra y por tema no cambian aunque haya título
   expect_identical(.wmm_titulos(.wmm_charts(.wmm_var(word_multiapiladas = "por_barra", word_titulo_figura = "X"))), titulos_var_hoy)
   expect_identical(.wmm_titulos(.wmm_charts(.wmm_var(word_multiapiladas = "por_tema", word_titulo_figura = "X"))), "Satisfacción")
   expect_identical(.wmm_titulos(.wmm_mono_charts(.wmm_mono(word_titulo_figura = "X"), "automatico")),
-                   paste("Gestión —", c("Atención recibida", "Tiempo de espera", "Trato del personal")))
+                   c("Atención recibida", "Tiempo de espera", "Trato del personal"))
   # var_cruce no cambia: sigue con el título de la lámina
   expect_identical(.wmm_titulos(.wmm_charts(.wmm_multiactor(word_multiapiladas = "un_grafico"), .wmm_multi_data(),
                                             .wmm_multi_inst())), "Gestión institucional")
@@ -378,7 +380,8 @@ test_that("N8: el slot de la lámina manda sobre el informe", {
 
 test_that("N8: bloques var (y cruce) se comportan como con un_grafico_mismo_publico", {
   skip_if_not_installed("officer")
-  expect_length(.wmm_actor_charts(.wmm_mono()), 1L)
+  expect_length(.wmm_actor_charts(.wmm_mono()), 3L)             # W2: el alias es el de fábrica, una por pregunta
+  expect_length(.wmm_actor_charts(.wmm_mono(), "juntar"), 1L)
   multi <- p_barras_multiapiladas(modo = "var", vars = c("docentes$p1", "estudiantes$p1"), titulo = "Gestión")
   expect_length(.wmm_actor_charts(multi), 1L)   # criterio B (C2): la misma premisa con dos públicos = una figura, fila por actor
   expect_identical(.wmm_rotulos(.wmm_actor_charts(multi)[[1]]), c("Docentes", "Estudiantes"))
@@ -434,9 +437,10 @@ test_that("N8b/B: sin valor de informe ni de slot, una figura por premisa y su e
                    c("Tema uno", "Tema dos", "Tema tres"))
   # el alias del N8 vale lo mismo que el default
   expect_length(.wmm_actor_charts(.wmm_actor_vc(.wmm_mismo), "un_grafico_mismo_actor"), 3L)
-  # y en la batería de un actor sí manda
+  # y en la batería de un actor (modo juntar) sí manda
   solo <- list(t1 = "docentes$p1", t2 = "docentes$p2")
-  expect_identical(.wmm_titulos(.wmm_actor_charts(.wmm_actor_vc(solo, word_titulo_figura = "Mi figura"), NULL)), "Mi figura")
+  expect_identical(.wmm_titulos(.wmm_actor_charts(.wmm_actor_vc(solo, word_titulo_figura = "Mi figura"), NULL)), c("Tema uno", "Tema dos"))
+  expect_identical(.wmm_titulos(.wmm_actor_charts(.wmm_actor_vc(solo, word_titulo_figura = "Mi figura"), "juntar")), "Mi figura")
 })
 
 test_that("N8b/B: una escala distinta es otra figura (con aviso); no se reordena nada", {
@@ -454,10 +458,10 @@ test_that("N8b/B: una escala distinta es otra figura (con aviso); no se reordena
   expect_length(.wmm_mix_charts(.wmm_actor_vc(vars), list(multiapiladas_word = "automatico")), 3L)
 })
 
-test_that("N8b: con un solo actor las filas son los enunciados de cada tema, sin rótulo de actor", {
+test_that("N8b con juntar: con un solo actor las filas son los enunciados de cada tema, sin rótulo de actor", {
   skip_if_not_installed("officer")
   uno_solo <- list(t1 = "docentes$p1", t2 = "docentes$p2", t3 = "docentes$p3")
-  ch <- .wmm_actor_charts(.wmm_actor_vc(uno_solo, top2box = TRUE, top2box_labels = c("De acuerdo", "Totalmente de acuerdo")), NULL)
+  ch <- .wmm_actor_charts(.wmm_actor_vc(uno_solo, top2box = TRUE, top2box_labels = c("De acuerdo", "Totalmente de acuerdo")), "juntar")
   expect_length(ch, 1L)
   espec <- attr(ch[[1]]$plot_word, "pulso_espec")
   expect_identical(NROW(espec$filas), 3L)
@@ -468,7 +472,7 @@ test_that("N8b: con un solo actor las filas son los enunciados de cada tema, sin
   expect_identical(.wmm_titulos(ch), .WORD_TITULO_VACIO)
   expect_identical(attr(.word_grafico(ch[[1]]$plot_word), "renderer"), "escala")
   # misma escala en 2 de 3 temas: dos figuras (2 filas y 1 fila), el actor sigue sin rotularse
-  mix <- .wmm_mix_charts(.wmm_actor_vc(uno_solo))
+  mix <- .wmm_mix_charts(.wmm_actor_vc(uno_solo), list(multiapiladas_word = "juntar"))
   expect_identical(.wmm_nfilas(mix), c(2L, 1L))
   expect_false(any(grepl("Docentes", .wmm_rotulos(mix[[1]]))))          # la batería no rotula al actor
   expect_identical(.wmm_rotulos(mix[[2]]), "Docentes")                  # una barra suelta sí dice de quién es
@@ -479,10 +483,11 @@ test_that("N8b: con un solo actor las filas son los enunciados de cada tema, sin
   expect_identical(unique(unlist(lapply(viejo, .wmm_rotulos))), "Docentes")
 })
 
-test_that("N8b: bloque var de una sola fuente se corta en tramos consecutivos de igual escala", {
+test_that("N8b con juntar: bloque var de una sola fuente se corta en tramos consecutivos de igual escala", {
   skip_if_not_installed("officer")
   g <- p_barras_multiapiladas(modo = "var", vars = c("docentes$p1", "docentes$p2", "docentes$p3"), titulo = "Gestión")
-  ch <- .wmm_mix_charts(g)
+  expect_identical(.wmm_nfilas(.wmm_mix_charts(g)), c(1L, 1L, 1L))   # W2: de fábrica, una por pregunta
+  ch <- .wmm_mix_charts(g, list(multiapiladas_word = "juntar"))
   expect_identical(.wmm_nfilas(ch), c(2L, 1L))
   expect_identical(.wmm_titulos(ch)[1], .WORD_TITULO_VACIO)      # tramo de varias barras: D-b
   expect_identical(.wmm_titulos(ch)[2], "Trato del personal")   # barra suelta: su enunciado (criterio B, C5)

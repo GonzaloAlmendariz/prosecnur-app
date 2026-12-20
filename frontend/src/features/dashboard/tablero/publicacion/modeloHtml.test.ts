@@ -99,7 +99,7 @@ describe("cuándo se puede elegir el archivo HTML", () => {
 
 describe("avance y fallos del archivo HTML", () => {
   it("las fases html y html_revision son el tramo Archivo HTML, en lugar de la compresión", () => {
-    expect(etapasDelDestino("html").map((e) => e.rotulo)).toEqual(["Base del estudio", "Cifras por combinación de filtros", "Revisión de lo que viaja y de datos personales", "Archivo HTML"]);
+    expect(etapasDelDestino("html").map((e) => e.rotulo)).toEqual(["Base del estudio", "Cifras por combinación de filtros", "Revisión del contenido y de datos personales", "Archivo HTML"]);
     expect(etapasDelDestino("zip").map((e) => e.id)).toEqual(["base", "cifras", "revision", "comprimir"]);
     expect(etapasDelDestino("enlace").map((e) => e.id)).not.toContain("html");
     expect(etapaDelMensaje("Armando el archivo HTML")?.etapa).toBe("html");

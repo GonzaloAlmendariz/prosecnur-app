@@ -46,13 +46,14 @@ describe("Informe G8: barra del Informe", () => {
       cobertura: { laminas: 3, conGrafico: 1, incompletas: 0, capitulos: 1 },
       conteos: { todas: 3, aviso: 0, colores: 0, vacia: 0 },
       filtro: "todas", onFiltro: nada, seleccionadas: 0, tamano: "medio", onTamano: nada,
-      modo: "maquetas", onModo: nada, paginasWord: { paginas: 0, graficos: 0 },
     })));
     expect(html).not.toContain("Clic para elegir");
     expect(html).not.toContain("pulso-f6-vg-seleccion");
     // R1 (2026-12-09): el nombre de la pestaña va en la cabecera del módulo, no en la barra del Informe.
     expect(html).not.toContain("<h2");
-    expect(html).toContain("Cómo ver el informe");
+    // GI3 (19-12): arriba a la izquierda, «Lista | Mosaico» en vez de «Maquetas | Word».
+    expect(html).toContain("Cómo ver la estructura");
+    expect(html).not.toContain("Cómo ver el informe");
   });
 });
 

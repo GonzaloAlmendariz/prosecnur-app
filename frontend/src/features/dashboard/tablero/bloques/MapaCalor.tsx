@@ -222,13 +222,13 @@ export function textoDeLoQueFalta(falta: "segmento" | "cifra", modo: ContextoDeB
   if (falta === "segmento") {
     return {
       titulo: "Mapa sin columnas",
-      detalle: editor ? "Elige en el panel, en Comparar por, la pregunta que forma las columnas." : "El bloque no tiene la pregunta que forma las columnas.",
+      detalle: editor ? "La pregunta que forma las columnas se elige en el panel, en Comparar por." : "El bloque no tiene la pregunta que forma las columnas.",
     };
   }
   return {
     titulo: "Mapa sin cifra",
     detalle: editor
-      ? "Elige en el panel la opción, la agrupación o el promedio que se compara."
+      ? "La opción, la agrupación o el promedio que se compara se elige en el panel."
       : "El bloque no tiene elegida la cifra que se compara en cada celda.",
   };
 }

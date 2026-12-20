@@ -308,7 +308,7 @@ describe("bloques sin pregunta (QA E2, m2 y m3)", () => {
   it("una fila de cifras vacía dice qué hacer en su propio bloque y no se queda en la espera", () => {
     const vacia = { ...bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items: [] }), consulta: null };
     pintar(FilaCifras, vacia, { estado: "cargando" }, {}, [], "editor");
-    expect(texto()).toContain("Añade de dos a seis cifras desde el panel.");
+    expect(texto()).toContain("Se agregan de dos a seis cifras desde el panel.");
     expect(host.querySelector("[aria-busy='true']")).toBeNull();
   });
 
@@ -320,7 +320,7 @@ describe("bloques sin pregunta (QA E2, m2 y m3)", () => {
 
   it("una dona sin pregunta dice dónde se elige, en el editor", () => {
     pintar(Dona, { ...donaB, consulta: null }, { estado: "cargando" }, {}, [], "editor");
-    expect(texto()).toContain("Elige la pregunta en el panel.");
+    expect(texto()).toContain("La pregunta se elige en el panel.");
   });
 });
 

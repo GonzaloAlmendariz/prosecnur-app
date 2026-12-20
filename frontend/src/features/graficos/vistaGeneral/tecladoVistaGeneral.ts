@@ -50,6 +50,20 @@ export function intencionDeTecla(e: TeclaVistaGeneral): IntencionTeclado | null 
   }
 }
 
+/**
+ * Las filas por las que se recorre con las flechas: un capítulo plegado o sin tarjetas que pasen el filtro no ofrece
+ * ninguna (están fuera de la vista o atenuadas), así el foco no cae en una tarjeta que no se ve. La tarjeta que tiene
+ * el foco se conserva siempre en su lugar, para que la siguiente flecha parta de ella.
+ */
+export function filasNavegables(
+  filas: readonly { id: string; ids: readonly string[] }[],
+  plegados: ReadonlySet<string>,
+  pasa: (id: string) => boolean,
+  actual: string | null,
+): string[][] {
+  return filas.map((f) => (plegados.has(f.id) ? f.ids.filter((id) => id === actual) : f.ids.filter((id) => id === actual || pasa(id))));
+}
+
 /** Adónde va el foco itinerante. `filas` son los ids de cada fila, en orden; una fila vacía se salta. */
 export function destinoDeFoco(
   filas: readonly (readonly string[])[],

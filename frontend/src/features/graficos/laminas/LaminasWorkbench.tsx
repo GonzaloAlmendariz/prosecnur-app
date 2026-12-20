@@ -4,7 +4,7 @@
 // seleccionada; se refleja en `usePlanStore.select` para que el Editor anterior abra en la misma lámina.
 
 import { Presentation } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSession } from "../../../lib/SessionContext";
 import { useAvisosPlanSesion } from "../avisosPlan";
@@ -21,7 +21,14 @@ import { usePlanValidator } from "../usePlanValidator";
 import { EstructuraInforme, type MarcaValidacion } from "./EstructuraInforme";
 import { InspectorLamina } from "./InspectorLamina";
 import { VisorLamina } from "./VisorLamina";
-import { TiraMiniaturas } from "./TiraMiniaturas";
+import { useVistaEstructura, vieneDeCambioDeVista } from "./vistaEstructura";
+import { RepetirLaminaDialog } from "./repetir/RepetirLaminaDialog";
+import { PANEL_REPETIR_LAMINA } from "./repetir/panelRepetir";
+import { lecturaRepetir, motivoSinRepetir } from "./repetir/opcionesRepetir";
+import { SelectorVistaEstructura } from "./SelectorVistaEstructura";
+import { useDibujoDeFondo } from "./useDibujoDeFondo";
+import { lazyWithReload } from "../../../lib/lazyWithReload";
+import { CargaDeModulo } from "../../../components/CargaDeModulo";
 import { PanelAvisos } from "./PanelAvisos";
 import { useColoresPendientes } from "../estilo/ColoresPendientesAviso";
 import { useFijarBase } from "../useFijarBase";
@@ -80,8 +87,10 @@ type Props = {
   onIrEditorAnterior?: () => void;
 };
 
-export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
+function MesaLista({ onIrEditorAnterior }: Props) {
   const { state } = useSession();
+  // Al volver del mosaico la mesa entra con el gesto de las rutas; al abrir la pestaña ya entra la ruta entera.
+  const [entraDeOtraVista] = useState(vieneDeCambioDeVista);
   // Lo que el backend cambió en el plan al abrirlo (población antigua migrada) va al canal de Avisos (ver avisosPlan.ts).
   const avisosPlan = useAvisosPlanSesion();
   // Desfase de la declaración aplicada y avisos de la siembra del compartido (ADR 0096 decisión 8): grupo propio en Avisos.
@@ -144,6 +153,11 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
   const lamina = posicionSeleccionada ? estructura.laminas[posicionSeleccionada - 1] : null;
   const slide = lamina ? slides[lamina.posicion - 1] ?? null : null;
   const ranura = foco && foco.id === lamina?.id ? foco.ranura : null;
+  // Repetir para otras preguntas (20-12): sólo una lámina de una pregunta; si no, el botón dice por qué.
+  const repetir = usePanelDireccionable(PANEL_REPETIR_LAMINA);
+  const lecturaPremisa = useMemo(() => (slide ? lecturaRepetir(slide, variables) : { ok: false as const, motivo: "" }), [slide, variables]);
+  // El lote que dibuja las láminas en segundo plano (antes lo montaba la tira de miniaturas).
+  useDibujoDeFondo(estructura, lamina ? lamina.posicion : null);
 
   const escribirFoco = useCallback((valor: string | null) => {
     navigate({ pathname: location.pathname, search: conNivel(location.search, "foco", valor) }, { replace: true });
@@ -375,7 +389,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
             tamano="normal"
             icono={<Presentation size={18} aria-hidden="true" />}
             titulo="El informe todavía no tiene láminas"
-            descripcion="Se empieza con una plantilla o con la primera lámina; aquí se ve cada lámina tal como sale."
+            descripcion="Las láminas se ven tal como salen en el PowerPoint."
             accion={
               // R9-14: un solo primario en el vacío, «Armar desde un plan sugerido» (arma el informe entero); insertar a
               // mano y el resumen ejecutivo son secundarios.
@@ -401,7 +415,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
     <div className="pulso-f6-laminas-host" ref={hostRef}>
     <span className="pulso-sr-only" role="status" aria-live="polite">{anuncioMover}</span>
     <div
-      className={`pulso-f6-laminas${visible === "inspector" ? " is-inspector-abierto" : ""}${visible === "estructura" ? "" : " is-sin-estructura"}${visible === "inspector" ? "" : " is-sin-inspector"}`}
+      className={`pulso-f6-laminas${entraDeOtraVista ? " is-cambio-vista" : ""}${visible === "inspector" ? " is-inspector-abierto" : ""}${visible === "estructura" ? "" : " is-sin-estructura"}${visible === "inspector" ? "" : " is-sin-inspector"}`}
       data-qa-surface="graficos/f6-laminas"
     >
       <EstructuraInforme
@@ -412,6 +426,9 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
             total={total}
             onInsertar={() => abrirSelectorLamina("insertar")}
             onDuplicar={() => duplicateSlide(slide.id)}
+            onRepetir={repetir.abrir}
+            motivoSinRepetir={motivoSinRepetir(lecturaPremisa, lecturaPremisa.ok ? lecturaPremisa.muestra.bases.length : 0)}
+            rotuloRepetir={lecturaPremisa.ok && lecturaPremisa.modo === "bloque" ? "Repetir para otros bloques" : "Repetir para otras preguntas"}
             onMover={(dir) => moveSlide(slide.id, dir)}
             onEliminar={() => {
               const vecina = vecinaAlEliminar(ids, slide.id);
@@ -428,6 +445,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
             }}
           />
         )}
+        vista={<SelectorVistaEstructura ancho />}
         estructura={estructura}
         posicionActiva={posicionSeleccionada}
         onSeleccionar={irA}
@@ -471,7 +489,6 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
         onCambiarGrafico={abrirSelectorGrafico}
         onInsertarLamina={() => abrirSelectorLamina("insertar")}
         formas={vista.formas}
-        tira={<TiraMiniaturas estructura={estructura} posicionActiva={lamina.posicion} onIr={irA} />}
       />
       <div
         ref={marcoInspectorRef}
@@ -503,6 +520,26 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
     <SelectorTipoLamina slide={slide} posicion={lamina.posicion} cerrar={cerrarSelectorLamina} onArmarResumen={abrirResumen} />
     <MazoResumen posicion={lamina.posicion} cerrar={cerrarResumen} />
     <SelectorTipoGrafico slide={slide} posicion={lamina.posicion} ranura={ranura} cerrar={cerrarSelectorGrafico} />
+    <RepetirLaminaDialog slide={slide} posicion={lamina.posicion} variables={variables} />
     </div>
   );
+}
+
+// GI3 (19-12): la estructura se mira en lista (la mesa de siempre: estructura, lámina y ajustes) o en mosaico (todas las
+// láminas como tarjetas por capítulo, lo que antes era la pestaña Informe). Abrir una tarjeta vuelve a la lista con esa
+// lámina. El mosaico se carga aparte: no entra al bundle de la lista. Sin láminas no hay mosaico que mirar: el informe
+// vacío es uno solo, el de la lista.
+const MosaicoLaminas = lazyWithReload(() => import("../vistaGeneral/VistaGeneral"), "graficos-vista-general");
+
+export function LaminasWorkbench(props: Props) {
+  const [vista] = useVistaEstructura();
+  const hayLaminas = usePlanStore((s) => s.plan.slides.length > 0);
+  if (vista === "mosaico" && hayLaminas) {
+    return (
+      <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el mosaico" /></div>}>
+        <MosaicoLaminas />
+      </Suspense>
+    );
+  }
+  return <MesaLista {...props} />;
 }

@@ -119,7 +119,7 @@
     y <- y - tope * 0.06
   }
   etq <- sprintf("%s\n%s %s", niv$etiqueta, format(niv$n, big.mark = ","), espec$publico %||% "casos")
-  g + ggplot2::scale_x_continuous(breaks = seq_len(K), labels = etq, limits = c(0.6, if (abajo) K + 0.4 else K + 2.35), expand = c(0, 0)) +
+  g + ggplot2::scale_x_continuous(breaks = seq_len(K), labels = etq, limits = c(0.6, if (abajo) K + 0.5 else K + 2.35), expand = c(0, 0)) +
     ggplot2::scale_y_continuous(limits = c(0, tope), labels = function(v) paste0(v, "%"), expand = c(0, 0)) +
     ggplot2::labs(subtitle = espec$seccion, x = NULL, y = NULL) +
     ggplot2::theme_minimal(base_family = fam) +
@@ -197,4 +197,17 @@
                                         colour = .std_color("texto_suave"), size = 2.8, lineheight = 0.95, family = fam) +
     ggplot2::scale_x_continuous(limits = c(0, 1), expand = c(0.01, 0)) + ggplot2::scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
     ggplot2::theme_void(base_family = fam)
+}
+
+#' "Total y líneas por nivel" en el Word: la leyenda de las series siempre en su fila, debajo
+#'
+#' En la lámina la leyenda puede ir a la derecha (`leyenda_series = "derecha"`), donde sobra ancho. En la página del
+#' Word ese costado se comía un tercio del eje: los niveles quedaban a 0.6 in uno de otro, sus rótulos de dos líneas se
+#' encimaban y la leyenda se cortaba ("De acuerdo o totalm"). En el documento la leyenda va abajo, como en el resto de
+#' gráficos del Word, y los niveles usan todo el ancho. Otro protagonista de `total_y_cruce` devuelve NULL y va en su marco.
+#' @keywords internal
+.word_g_lineas_nivel <- function(e) {
+  if (!identical(e$protagonista, "lineas_nivel")) return(NULL)
+  e$leyenda_series <- "abajo"
+  .word_g_marco(.lineas_nivel_ggplot(e))
 }

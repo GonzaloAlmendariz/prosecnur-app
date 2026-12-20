@@ -1,6 +1,6 @@
-/* Asa para reordenar láminas en la Estructura y en la tira (AsaLamina.tsx). Con puntero fino aparece al pasar o al
-   enfocar la fila; sin hover (táctil, lápiz) se queda visible. El asa nunca cambia el marco de la fila (C2): va encima,
-   en la columna del número (Estructura) o en la esquina libre de la miniatura (tira). */
+/* Asa para reordenar láminas en la Estructura (AsaLamina.tsx). Con puntero fino aparece al pasar o al enfocar la fila;
+   sin hover (táctil, lápiz) se queda visible. El asa nunca cambia el marco de la fila (C2): va encima, en la columna del
+   número. */
 
 .pulso-f6-fila-ordenable {
   position: relative;
@@ -44,19 +44,6 @@
   left: var(--pulso-space-2);
 }
 
-/* Tira: esquina superior izquierda (la derecha es de «Reintentar» y la inferior derecha del número). */
-.pulso-f6-asa-lamina.is-tira {
-  top: 3px;
-  left: 3px;
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
-  min-block-size: 24px;
-  border: 1px solid var(--pulso-border);
-  border-radius: calc(var(--pulso-radius) / 3);
-  background: var(--pulso-surface);
-  color: var(--pulso-text-muted);
-}
 
 @media (hover: hover) and (pointer: fine) {
   .pulso-f6-asa-lamina {
@@ -66,10 +53,7 @@
 
   .pulso-f6-fila-ordenable:hover > .pulso-f6-asa-lamina,
   .pulso-f6-fila-ordenable:focus-within > .pulso-f6-asa-lamina,
-  .pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-asa-lamina,
-  .pulso-f6-tira-item:hover > .pulso-f6-asa-lamina,
-  .pulso-f6-tira-item:focus-within > .pulso-f6-asa-lamina,
-  .pulso-f6-tira-item.is-arrastrando > .pulso-f6-asa-lamina {
+  .pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-asa-lamina {
     opacity: 1;
   }
 
@@ -95,26 +79,21 @@
 /* Lo que se toma lo lleva el fantasma (FantasmaArrastre.tsx); el original queda en su sitio como un hueco atenuado. La
    opacidad entra con transición en el contenido (no en el `li`: al soltar, dnd-kit fija opacity 0 en el `li` mientras el
    fantasma aterriza y la devuelve al terminar; así no hay un destello al volver). Cursor de agarre mientras dura. */
-.pulso-f6-fila-ordenable.is-arrastrando,
-.pulso-f6-tira-item.is-arrastrando {
+.pulso-f6-fila-ordenable.is-arrastrando {
   z-index: 2;
   cursor: grabbing;
 }
 
-.pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-lamina,
-.pulso-f6-tira-item.is-arrastrando > .pulso-f6-miniatura {
+.pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-lamina {
   opacity: 0.35;
   transition: opacity var(--motion-dur-press) var(--motion-ease-out);
 }
 
 /* R5-7: las vecinas no se desplazan (indicadorInsercion.ts); la fila de destino marca con una línea del acento dónde
-   entra la lámina: arriba o abajo en la Estructura, a la izquierda o a la derecha en la tira. La línea va encima, sin
-   cambiar el marco de la fila (C2). Los pseudo-elementos existen siempre y se funden con opacidad (la línea también se
+   entra la lámina, arriba o abajo. La línea va encima, sin cambiar el marco de la fila (C2). Los pseudo-elementos existen siempre y se funden con opacidad (la línea también se
    retira con fundido). */
 .pulso-f6-fila-ordenable::before,
-.pulso-f6-fila-ordenable::after,
-.pulso-f6-tira-item::before,
-.pulso-f6-tira-item::after {
+.pulso-f6-fila-ordenable::after {
   content: "";
   position: absolute;
   z-index: 3;
@@ -126,9 +105,7 @@
 }
 
 .pulso-f6-fila-ordenable.is-destino-antes::before,
-.pulso-f6-fila-ordenable.is-destino-despues::after,
-.pulso-f6-tira-item.is-destino-antes::before,
-.pulso-f6-tira-item.is-destino-despues::after {
+.pulso-f6-fila-ordenable.is-destino-despues::after {
   opacity: 1;
 }
 
@@ -147,42 +124,17 @@
   bottom: -1px;
 }
 
-.pulso-f6-tira-item::before,
-.pulso-f6-tira-item::after {
-  top: 0;
-  bottom: 0;
-  width: 2px;
-}
 
-.pulso-f6-tira-item::before {
-  left: calc(-1 * var(--pulso-space-1) - 1px);
-}
 
-.pulso-f6-tira-item::after {
-  right: calc(-1 * var(--pulso-space-1) - 1px);
-}
 
 /* Movimiento reducido: las vecinas saltan a su lugar sin deslizarse. La transición la escribe dnd-kit en línea; por
    eso hace falta !important para anularla. */
 @media (prefers-reduced-motion: reduce) {
   .pulso-f6-fila-ordenable,
-  .pulso-f6-tira-item,
   .pulso-f6-asa-lamina,
   .pulso-f6-fila-ordenable::before,
   .pulso-f6-fila-ordenable::after,
-  .pulso-f6-tira-item::before,
-  .pulso-f6-tira-item::after,
-  .pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-lamina,
-  .pulso-f6-tira-item.is-arrastrando > .pulso-f6-miniatura {
+  .pulso-f6-fila-ordenable.is-arrastrando > .pulso-f6-lamina {
     transition: none !important;
-  }
-}
-
-/* Sin puntero que pase por encima (pantalla táctil, capturas de la guía) el asa de la tira se ve siempre: el texto del
-   respaldo arranca después de ella en vez de quedar tapado ("cepción del servicio"). */
-@media not ((hover: hover) and (pointer: fine)) {
-  .pulso-f6-tira-item .pulso-f6-miniatura-respaldo,
-  .pulso-f6-tira-item .pulso-f6-miniatura-ficha {
-    padding-left: 27px;
   }
 }

@@ -114,3 +114,12 @@ test('un rótulo "las que faltan" se marca; el número con su objeto no', () => 
   assert.deepEqual(reglas('modelo.ts', 'const r = `Añadir ${n} preguntas`'), [])
   assert.deepEqual(reglas('modelo.ts', '// añade de una vez las que faltan'), [])
 })
+
+// Gonzalo, 2026-12-20: "Con Exportar, arriba, salen…" suena a redacción; la UI no indica dónde está un control.
+test('marca las indicaciones al usuario y deja pasar la forma impersonal', () => {
+  assert.deepEqual(reglas('Salida.tsx', 'const t = "Con Exportar, arriba, salen las 20 láminas."'), ['ui-indicacion'])
+  assert.deepEqual(reglas('Bloque.tsx', 'const t = "Elige en el panel la pregunta."'), ['ui-indicacion'])
+  assert.deepEqual(reglas('Galeria.tsx', 'const t = "Haz clic en la opción para aplicarla."'), ['ui-indicacion'])
+  assert.deepEqual(reglas('Bloque.tsx', 'const t = "La pregunta se elige en el panel."'), [])
+  assert.deepEqual(reglas('Dialogo.tsx', '<h4>Así lo leerá el cliente</h4>'), ['rotulo-asi-queda'])
+})

@@ -92,7 +92,7 @@ describe("título de sección", () => {
   it("sin título dice que falta, y dónde se escribe solo en el editor", () => {
     pintar({}, "editor");
     expect(host.textContent).toContain("Sin título");
-    expect(host.textContent).toContain("Escribe el título en el panel.");
+    expect(host.textContent).toContain("El título se escribe en el panel.");
     pintar({}, "lector");
     expect(host.textContent).toContain("Sin título");
     expect(host.textContent).not.toContain("en el panel");

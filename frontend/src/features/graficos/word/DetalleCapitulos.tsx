@@ -54,14 +54,13 @@ export function DetalleCapitulos() {
       </section>}
       <section className="pulso-f6-informe-seccion" aria-label="Entrada de cada capítulo" data-qa-geometry-member data-seccion="word-entradas">
         <h3 className="pulso-f6-w-titulo">Entrada de cada capítulo</h3>
-        <p className="pulso-f6-informe-ayuda">Va debajo del título del capítulo. Vacía, el Word usa el subtítulo de su separador.</p>
+        <p className="pulso-f6-informe-ayuda">Va debajo del título del capítulo. Vacía, el Word usa el subtítulo de su separador o, si no tiene, el capítulo abre sin entrada.</p>
         {capitulos.length === 0 ? (
           <p className="pulso-f6-informe-ayuda">El informe todavía no tiene separadores de capítulo: los resultados van en un capítulo de Resultados, sin entrada.</p>
         ) : (
           <div className="pulso-f6-w-entradas">
             {capitulos.map((c) => (
               <CampoTexto key={c.id} etiqueta={c.titulo} valor={c.entrada} placeholder={c.subtitulo || "Sin entrada"} max={400}
-                ayuda={c.subtitulo ? "Vacía, el subtítulo del separador." : "Vacía, el capítulo abre sin entrada."}
                 onGuardar={(v) => actualizar(c.id, { introduccion_word: v })} />
             ))}
           </div>

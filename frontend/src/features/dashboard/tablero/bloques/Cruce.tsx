@@ -267,7 +267,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
         carga,
         (res) => {
           // Sin segmento la consulta no se pide (`faltaEnLaConsulta`): el bloque dice lo que falta antes que la carga.
-          if (faltaEnLaConsulta(bloque) === "segmento") return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta que parte las respuestas." modo={contexto.modo} />;
+          if (faltaEnLaConsulta(bloque) === "segmento") return <EstadoPorCompletar titulo="Sin segmento" instruccion="La pregunta que parte las respuestas se elige en el panel." modo={contexto.modo} />;
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
           if (situacionDelResultado(res) === "sin_cifra" && res.base === null) {
             return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;

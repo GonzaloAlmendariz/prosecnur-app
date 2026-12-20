@@ -32,7 +32,8 @@ describe("multiapiladas en el Word", () => {
     expect(rotuloModo("automatico")).toBe("Por tema si la lámina tiene temas");
   });
   it("la lámina no ofrece lo que el motor rechaza en el slot", () => {
-    expect(MODOS_MULTI_LAMINA.map((m) => m.clave)).toEqual(["un_grafico", "por_tema", "por_barra"]);
+    expect(MODOS_MULTI_LAMINA.map((m) => m.clave)).toEqual(["un_grafico", "por_tema", "por_barra", "juntar"]);
+    expect(leerModoLamina({ word_multiapiladas: "juntar" })).toBe("juntar");
     expect(leerModoLamina({ word_multiapiladas: "un_grafico_mismo_publico" })).toBe("");
   });
 });

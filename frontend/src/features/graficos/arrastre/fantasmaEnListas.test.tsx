@@ -1,13 +1,10 @@
 // @vitest-environment happy-dom
 // Tomar con el teclado (espacio sobre el asa) monta el fantasma del DragOverlay con la réplica de lo tomado y deja el
-// original marcado como hueco; soltar (Escape cancela) retira la marca. Estructura, tira y mazo.
+// original marcado como hueco; soltar (Escape cancela) retira la marca. Estructura y mazo.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../laminas/miniaturas/useMiniaturasLote", () => ({
-  useMiniaturasLote: () => ({ entradas: {}, avance: null, reintentar: () => undefined }),
-}));
 vi.mock("../laminas/reglaPreguntas/useConteoRegla", () => ({
   useConteoRegla: () => ({ conteo: null, cargando: false, error: null, codigo: null }),
 }));
@@ -17,7 +14,6 @@ import { EstructuraInforme } from "../laminas/EstructuraInforme";
 import { construirEstructura } from "../laminas/modeloEstructura";
 import { ListaTarjetasMazo } from "../laminas/mazoResumen/ListaTarjetasMazo";
 import type { PropuestaMazo } from "../laminas/mazoResumen/modeloMazo";
-import { TiraMiniaturas } from "../laminas/TiraMiniaturas";
 
 const s = (id: string, tipo: SlideType, payload: Record<string, unknown> = {}): Slide => ({ id, tipo, payload });
 const graf = { graficador: "p_barras_apiladas", args: { var: "P1" } };
@@ -66,16 +62,6 @@ describe("fantasma en las listas ordenables", () => {
     expect(asa.closest("li")!.className).not.toContain("is-arrastrando");
   });
 
-  it("tira: réplica de la miniatura y el original como hueco", async () => {
-    act(() => root.render(<TiraMiniaturas estructura={estructura} posicionActiva={1} onIr={() => undefined} />));
-    const asa = host.querySelector('[aria-label="Mover lámina 3: Edad"]')!;
-    await tomar(asa);
-    const f = fantasma();
-    expect(f).not.toBeNull();
-    expect(f!.className).toContain("is-miniatura");
-    expect(f!.querySelector(".pulso-f6-miniatura-fantasma")).not.toBeNull();
-    expect(asa.closest("li")!.className).toContain("is-arrastrando");
-  });
 
   it("mazo: réplica de la tarjeta y la tarjeta de origen como hueco", async () => {
     const base: PropuestaMazo = {

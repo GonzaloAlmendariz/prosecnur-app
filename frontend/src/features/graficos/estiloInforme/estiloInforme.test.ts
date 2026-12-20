@@ -240,15 +240,14 @@ describe("Word reducido con candado (C49, decisión 29)", () => {
 });
 
 describe("dirección y disponibilidad (decisión 28)", () => {
-  it("`?pestana=reglas` es una pestaña propia del catálogo; `estilo-informe` es su alias (N1, 2026-10-14)", () => {
-    expect(PESTANAS_GRAFICOS.map((p) => p.key)).toContain("reglas");
-    expect(resolverPestanaGraficos("reglas")).toBe("reglas");
-    expect(resolverPestanaGraficos("Estilo_Informe")).toBe("reglas");
+  it("GI1 (2026-12-19): las reglas son una parte de Informe; `reglas` y `estilo-informe` se leen como alias", () => {
+    expect(PESTANAS_GRAFICOS.map((p) => p.key)).not.toContain("reglas");
+    expect(resolverPestanaGraficos("reglas")).toBe("informe");
+    expect(resolverPestanaGraficos("Estilo_Informe")).toBe("informe");
     expect(resolverPestanaGraficos("identidad")).toBe("identidad");
-    const nodo = nodoPorClave("procesamiento/graficos/reglas");
+    const nodo = nodoPorClave("procesamiento/graficos/informe");
     expect(nodo).not.toBeNull();
-    expect(nodo?.href).toContain("pestana=reglas");
-    expect(parsearDireccionDesdeHref(nodo?.href ?? "")?.pestana).toBe("reglas");
+    expect(parsearDireccionDesdeHref(nodo?.href ?? "")?.pestana).toBe("informe");
   });
 
   // L2 (2026-10-14): ninguna pestaña del rail se deshabilita en el compartido; Identidad explica pieza por pieza.

@@ -20,15 +20,8 @@ describe("atajosDePestana", () => {
     expect(lista.map((a) => a.label).join(" ")).not.toMatch(DEL_CLASICO);
   });
 
-  it("Vista general anuncia su recorrido de tarjetas y nada del clásico", () => {
-    const lista = atajosDePestana("informe", "⌘");
-    expect(lista.map((a) => a.keys.join("+"))).toEqual(expect.arrayContaining(["←+→", "Enter", "⌘+A", "Alt+←+↑", "Supr"]));
-    expect(lista.map((a) => a.keys.join("+"))).not.toContain("J");
-    expect(lista.map((a) => a.label).join(" ")).not.toMatch(DEL_CLASICO);
-  });
-
   it("todas las pestañas ofrecen deshacer y la ayuda", () => {
-    for (const p of ["laminas", "informe", "identidad", "reglas", "word"] as const) {
+    for (const p of ["laminas", "informe", "identidad", "salida"] as const) {
       expect(teclas(p)).toEqual(expect.arrayContaining(["Ctrl+Z", "?"]));
     }
   });
@@ -54,10 +47,9 @@ describe("ShortcutsModal", () => {
     expect(html).not.toContain("Modo Timeline");
   });
 
-  it("en Vista general pinta su recorrido", () => {
+  it("un enlace viejo a Vista general abre Láminas (GI1: el mosaico vive en el índice)", () => {
     const html = pintar("?pestana=vista-general");
-    expect(html).toContain("Abrir la lámina en Láminas");
-    expect(html).not.toContain("Modo Timeline");
+    expect(html).toContain("Lámina siguiente");
   });
 });
 
@@ -76,10 +68,5 @@ describe("ShortcutsModal sobre el Dialog del kit", () => {
     expect(html).toContain("Mientras escribes en un campo, los atajos no actúan.");
     expect(html).not.toMatch(/textarea|undo nativo|—/);
     expect(html).not.toContain("text-transform:uppercase");
-  });
-
-  it("en el Informe la nota del foco va como subtítulo", () => {
-    expect(pintar("?pestana=vista-general")).toContain("En el Informe actúan con el foco en una tarjeta.");
-    expect(pintar("?pestana=laminas")).not.toContain("con el foco en una tarjeta");
   });
 });

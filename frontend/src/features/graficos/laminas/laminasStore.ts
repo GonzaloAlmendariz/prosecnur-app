@@ -23,11 +23,7 @@ type LaminasUiStore = {
   cerrados: Record<string, true>;
   /** Por id de lámina, lo que dijo la última vista previa. Se olvida al cambiar de sesión (recarga). */
   resumenes: Record<string, ResumenLamina>;
-  /** Imagen de la parte 1 de cada lámina ya vista: la tira la usa en vez de pedir renders en masa. */
-  miniaturas: Record<string, string>;
   zoom: ZoomVisor;
-  tiraVisible: boolean;
-  /** Plegar la Estructura deja a la lámina el ancho de esa columna (la tira sigue navegando). */
   /** Lateral abierto que se recuerda por sesión (Estructura e Inspector se excluyen); null = la lámina a todo lo ancho. */
   lateral: Lateral | null;
   setLateral: (l: Lateral | null) => void;
@@ -35,8 +31,6 @@ type LaminasUiStore = {
   editorAmplio: { tipo: "bloques" | "filtros"; slideId: string; slot: string } | null;
   setEditorAmplio: (e: { tipo: "bloques" | "filtros"; slideId: string; slot: string } | null) => void;
   setZoom: (z: ZoomVisor) => void;
-  alternarTira: () => void;
-  registrarMiniatura: (slideId: string, png: string) => void;
   setParte: (parte: number) => void;
   setSeccionInspector: (s: SeccionInspector) => void;
   /** El visor muestra la maqueta (editar es inmediato) o "cómo queda" (el dibujo del motor). */
@@ -75,16 +69,12 @@ export const useLaminasUi = create<LaminasUiStore>((set) => ({
   consulta: "",
   cerrados: {},
   resumenes: {},
-  miniaturas: {},
   zoom: "ajustar",
-  tiraVisible: true,
   lateral: "estructura",
   setLateral: (lateral) => set({ lateral }),
   editorAmplio: null,
   setEditorAmplio: (editorAmplio) => set({ editorAmplio }),
   setZoom: (zoom) => set({ zoom }),
-  alternarTira: () => set((s) => ({ tiraVisible: !s.tiraVisible })),
-  registrarMiniatura: (slideId, png) => set((s) => (s.miniaturas[slideId] === png ? s : { miniaturas: { ...s.miniaturas, [slideId]: png } })),
   setParte: (parte) => set({ parte: Math.max(1, Math.floor(parte)) }),
   setSeccionInspector: (seccionInspector) => set({ seccionInspector }),
   verComoQueda: false,

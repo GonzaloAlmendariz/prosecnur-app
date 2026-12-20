@@ -1558,7 +1558,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   pos_titulo: "Posición/espaciado del título principal.",
   tabla_auto_fit: "Ajuste de la tabla al espacio disponible.",
   tabla_body_size: "Tamaño de texto del cuerpo de tabla.",
-  radar_min_ejes: "Fija el límite mínimo de los ejes para gráficos radar.",
+  radar_min_ejes: "Límite mínimo de los ejes del radar.",
   radar_scale: "Escala global aplicada al radar para ampliar o comprimir.",
   rellenar_poligono: "Rellena el polígono central para reforzar el área del radar.",
   tabla_digits: "Cantidad de decimales en números de tabla.",
@@ -1609,7 +1609,7 @@ function resolveTextHintByName(key: string): string {
   if (key.includes("leyenda")) return "Texto de leyenda para distinguir categorías o grupos.";
   if (key.includes("texto") || key.includes("subtexto")) return "Texto libre para explicar o narrar esta sección.";
   if (key.includes("bullets") || key.includes("bullet")) return "Texto en viñetas para listar mensajes clave.";
-  if (key.includes("introduccion")) return "Mensaje introductorio que prepara lo que viene en el slide.";
+  if (key.includes("introduccion")) return "Texto introductorio de la lámina.";
   if (key.includes("objetivo")) return "Texto de objetivo para enfocar la interpretación.";
   return "";
 }
@@ -1635,7 +1635,7 @@ function resolveNumberHintByName(key: string): string {
     return "Controla la distribución horizontal o vertical de elementos.";
   }
   if (key.includes("umbral")) {
-    return "Fija el punto de corte para clasificar o resaltar segmentos.";
+    return "Punto de corte para clasificar o resaltar segmentos.";
   }
   if (key.includes("espacio") || key.includes("espaciado") || key.includes("brecha")) {
     return "Controla separación y compactación entre elementos relacionados.";
@@ -1713,7 +1713,7 @@ function buildTypeHint(meta: ArgMetadata, options: { forText?: boolean; forNumbe
     return "Colores por serie para distinguir mejor cada grupo.";
   }
   if (tipo === "base_labels") {
-    return "Una caja por base del estudio. Lo que dejes vacío conserva el nombre técnico.";
+    return "Una caja por base del estudio. Una caja vacía conserva el nombre técnico.";
   }
   if (tipo === "icono") {
     return "Icono para reforzar el mensaje visual.";
@@ -1846,7 +1846,7 @@ function relatedNumericHint(meta: ArgMetadata): string {
 }
 
 function groupHint(grupo: string): string {
-  if (grupo === "lectura") return "Texto, tipografía y etiquetas para que el mensaje sea más claro.";
+  if (grupo === "lectura") return "Texto, tipografía y etiquetas.";
   if (grupo === "valores") return "Escalas, límites e interpretación numérica del bloque.";
   if (grupo === "leyenda") return "Orden, posición y presentación de la leyenda.";
   if (grupo === "espacio" || grupo === "canvas") return "Controla separación, márgenes y distribución del espacio visual.";

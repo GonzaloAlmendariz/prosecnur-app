@@ -206,7 +206,7 @@ test_that("salto sin actores: la fila con menos respuestas que su público dice 
   expect_length(nota, 1L)
   expect_match(nota, toupper(sub("#", "", .std_color("azul"))), ignore.case = TRUE)
   # El Word da esa misma base para la variable.
-  expect_true("Base: 80" %in% sub("\\s*respuestas$", "", .mlt_word_textos(d)))
+  expect_true("Base: 80" %in% sub("(\\s*respuestas)?\\.?$", "", .mlt_word_textos(d)))   # W6: el pie cierra con punto
 })
 
 test_that("sin salto no se anota ninguna N", {

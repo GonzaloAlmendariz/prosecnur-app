@@ -3,8 +3,10 @@ source("setup-load-all.R")
 # B54/W-7: el titulo de la lamina (payload$titulo -> el$title_slide) no
 # viajaba al split Word de multiapiladas var_cruce: dos grupos con el mismo
 # titulos_grupo salian identicos («Grafico N 3. Servicio de salud» /
-# «N 4. Servicio de salud»). El patron editorial es
+# «N 4. Servicio de salud»). El patron editorial era
 # «<titulo de lamina> — <titulo de grupo>», con dedupe si coinciden.
+# W1 (Gonzalo, 2026-12-19) lo retira: el rotulo Word es la pregunta o el tema; el titulo
+# de la lamina (muchas veces un hallazgo) es del PPT y no se antepone con raya.
 
 .wt_inst_si_no <- function() {
   list(
@@ -31,8 +33,7 @@ source("setup-load-all.R")
     estudiantes = .wt_data_si_no(160, 12)
   )
   instrumento <- list(docentes = .wt_inst_si_no(), estudiantes = .wt_inst_si_no())
-  # El patrón «<lámina> — <tema>» es el corte de antes: el informe lo pide con `automatico` explícito. El default (criterio B,
-  # 2026-10-22) titula cada figura con el enunciado de su premisa, sin antepuesto de lámina.
+  # `automatico` explícito: una figura por tema. Con W1 tampoco antepone la lámina: el rótulo es el tema.
   presets <- .apply_word_chart_presets(
     do.call(p_presets, .PRESETS_DEFAULT_PULSO),
     w_presets(chart_options = list(multiapiladas_word = "automatico"))
@@ -75,16 +76,15 @@ test_that(".word_titulo_bloque_multi compone lamina y grupo con dedupe", {
   )
 })
 
-test_that("el titulo de lamina viaja al titulo Word de cada bloque del split", {
+test_that("W1: con titulo de lamina, cada bloque del split se titula con su tema, sin la lamina ni raya", {
   skip_if_not_installed("cowplot")
   skip_if_not_installed("dplyr")
 
   charts <- .wt_charts("prueba 2")
   expect_length(charts, 2L)
   titles <- vapply(charts, function(ch) as.character(ch$title), character(1))
-  expect_true(all(grepl("prueba 2", titles, fixed = TRUE)))
-  expect_true(all(grepl("Servicio de salud", titles, fixed = TRUE)))
-  expect_identical(titles[[1]], "prueba 2 — Servicio de salud")
+  expect_false(any(grepl("prueba 2", titles, fixed = TRUE)))
+  expect_identical(unique(titles), "Servicio de salud")
 })
 
 test_that("sin titulo de lamina el split conserva solo el titulo de grupo", {

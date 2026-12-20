@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   apiGraficosPpt,
   apiGraficosPptConsolidado,
@@ -10,10 +10,14 @@ import {
 } from "../../api/client";
 import { useSession } from "../../lib/SessionContext";
 import { Alert } from "../../components/Alert";
-import { ResumenAvisosExportacion } from "./avisosExportacion/ResumenAvisosExportacion";
-import { usePanelDireccionable } from "../../lib/navegacion/paneles";
-import { PANEL_ATAJOS_GRAFICOS, PANEL_AVISOS_INFORME } from "./panelesGraficos";
+import { panelAbiertoEn, usePanelDireccionable } from "../../lib/navegacion/paneles";
+import { conNivel, normalizarToken } from "../../lib/navegacion/direccion";
+import { PANEL_ATAJOS_GRAFICOS, PANEL_AVISOS_INFORME, PANEL_PLAN_PORTATIL, PANEL_SECCIONES_JSON } from "./panelesGraficos";
 import { useAvisosExportacion } from "./avisosExportacion/avisosExportacionStore";
+import { usePlanValidator } from "./usePlanValidator";
+import { useBandejaEntregables } from "../../components/entregables/bandejaStore";
+import { omitidaPorFallo, omitidasPorValidador, planSinOmitidas, renumerarAvisos, type LaminaOmitida } from "./salida/omisionExportacion";
+import { motivoSinExportar } from "./exportarInformeRegla";
 import { rotuloIrALamina } from "./avisosExportacion/avisosExportacionModel";
 import { LoadingBlock } from "../../components/States";
 import { ProcessingPrereqGate, VacioSinInsumos } from "../procesamiento/ProcessingPrereqGate";
@@ -52,23 +56,46 @@ import { lazyWithReload } from "../../lib/lazyWithReload";
 import "./v2/styles/editor-v2.css";
 import "./graficosPestanas.css";
 import "./filasPlanas.css";
-import { resolverPestanaGraficos, PESTANAS_GRAFICOS, type GraficosTabId } from "./pestanaGraficos";
+import { searchConVistaEstructura } from "./laminas/vistaEstructura";
+import { focoDeAliasGraficos, resolverPestanaGraficos, PESTANAS_GRAFICOS, type GraficosTabId } from "./pestanaGraficos";
 import { useSeccion } from "../../lib/navegacion/useDireccion";
 import { CargaDeModulo } from "../../components/CargaDeModulo";
-const VistaGeneral = lazyWithReload(() => import("./vistaGeneral/VistaGeneral"), "graficos-vista-general");
+const PestanaInforme = lazyWithReload(() => import("./informe/PestanaInforme"), "graficos-informe");
 const PestanaEstilo = lazyWithReload(() => import("./estilo/PestanaEstilo"), "graficos-estilo");
-const PestanaEstiloInforme = lazyWithReload(() => import("./estiloInforme/PestanaEstiloInforme"), "graficos-estilo-informe");
-const PestanaWord = lazyWithReload(() => import("./word/PestanaWord"), "graficos-word");
-const PestanaPlantillas = lazyWithReload(() => import("./plantillas/PestanaPlantillas"), "graficos-plantillas");
+const PestanaSalida = lazyWithReload(() => import("./salida/PestanaSalida"), "graficos-salida");
 
 export default function GraficosPage() {
   const location = useLocation();
   const direccion = useSeccion("procesamiento");
   const reportScope = parseGraficosReportScope(location.search);
-  // F6: «Láminas» es la pestaña por defecto; el editor de siempre queda en «Editor anterior» mientras F6 se completa.
+  // F6: "Láminas" es la pestaña por defecto; el editor de siempre queda en "Editor anterior" mientras F6 se completa.
   const pestana = resolverPestanaGraficos(direccion.pestana);
   const { irA } = direccion;
   const irPestana = useCallback((key: GraficosTabId) => irA("pestana", key), [irA]);
+  const navigate = useNavigate();
+  // GI1: un enlace guardado con una clave vieja (`word`, `reglas`, `plantillas`, `vista-general`…) se lee como alias y la
+  // dirección se reescribe una vez a la canónica, con la parte que le corresponde si no trae `foco`. El panel "Avisos del
+  // informe" se juntó con la revisión previa de Salida (H20): `panel=avisos` abre esa parte.
+  const pedida = direccion.pestana;
+  const focoPedido = direccion.foco;
+  const avisosPedidos = panelAbiertoEn(location.search, PANEL_AVISOS_INFORME);
+  // El plan portátil y las secciones JSON dejaron sus diálogos: son la parte "Llevar el informe" de Informe.
+  const llevarPedido = panelAbiertoEn(location.search, PANEL_PLAN_PORTATIL) || panelAbiertoEn(location.search, PANEL_SECCIONES_JSON);
+  useEffect(() => {
+    let siguiente = location.search;
+    if (avisosPedidos) {
+      siguiente = conNivel(conNivel(conNivel(siguiente, "panel", null), "pestana", "salida"), "foco", "revision");
+    } else if (llevarPedido) {
+      siguiente = conNivel(conNivel(conNivel(siguiente, "panel", null), "pestana", "informe"), "foco", "llevar");
+    } else if (pedida && normalizarToken(pedida) !== normalizarToken(pestana)) {
+      siguiente = normalizarToken(pedida) === normalizarToken("vista-general")
+        ? searchConVistaEstructura(siguiente, "mosaico")
+        : conNivel(siguiente, "pestana", pestana);
+      const foco = focoDeAliasGraficos(pedida);
+      if (foco && !focoPedido) siguiente = conNivel(siguiente, "foco", foco);
+    }
+    if (siguiente !== location.search) navigate({ pathname: location.pathname, search: siguiente }, { replace: true });
+  }, [avisosPedidos, llevarPedido, pedida, focoPedido, pestana, location.pathname, location.search, navigate]);
   const isSharedReport = reportScope === "consolidated";
   const { state, refresh } = useSession();
   const plan = usePlanStore((s) => s.plan);
@@ -93,23 +120,28 @@ export default function GraficosPage() {
   const select = usePlanStore((s) => s.select);
   // Avisos del motor tras el último export. Se limpian al empezar otro.
   const [avisosDelMotor, setAvisosDelMotor] = useState<string[]>([]);
-  // Los avisos se leen en el panel «Avisos del informe»; la página sólo deja una línea con «Ver avisos».
-  const panelAvisos = usePanelDireccionable(PANEL_AVISOS_INFORME);
+  // Los avisos se leen en Salida › Revisión previa; la cabecera dice cuántos hay por revisar.
   const ponerMotor = useAvisosExportacion((st) => st.ponerMotor);
   const ponerPrevios = useAvisosExportacion((st) => st.ponerPrevios);
+  const ponerUltima = useAvisosExportacion((st) => st.ponerUltima);
+  const validator = usePlanValidator();
   useEffect(() => { ponerMotor(avisosDelMotor); }, [avisosDelMotor, ponerMotor]);
   useEffect(() => { ponerPrevios(warns); }, [warns, ponerPrevios]);
   // La exportación (validar, lanzar el job, seguirlo y entregar el archivo) va en el kit de entregables: su
-  // contenedor cuelga del botón «Exportar» (ADR 0133, fase 4). Si un fallo nombra la lámina que lo provocó, el
+  // contenedor cuelga del botón "Exportar" (ADR 0133, fase 4). Si un fallo nombra la lámina que lo provocó, el
   // contenedor ofrece ir a ella.
   const [laminaConError, setLaminaConError] = useState<{ id: string; label: string } | null>(null);
+  // El plan que se mandó al motor (sin las omitidas): con él se lee qué lámina nombra un fallo.
+  const planExportado = useRef<GraficosConfig["plan"] | null>(null);
+  const falloDeLamina = useRef<{ id: string; causa: string } | null>(null);
   const exportacion = useGeneracion({
     titulo: "Informe",
     modulo: "Procesamiento",
     articulo: "el",
     describirError: (e) => {
-      const fallo = describirFalloDeInforme(e, usePlanStore.getState().plan);
+      const fallo = describirFalloDeInforme(e, planExportado.current ?? usePlanStore.getState().plan);
       setLaminaConError(fallo.lamina);
+      falloDeLamina.current = fallo.lamina ? { id: fallo.lamina.id, causa: fallo.legible.causa } : null;
       return fallo.legible;
     },
   });
@@ -121,8 +153,8 @@ export default function GraficosPage() {
   const [seededSlideCount, setSeededSlideCount] = useState(0);
 
   const prepOk = !!state?.analitica_prep_ok;
-  // La precedencia vive en `graficosBodyState`, no aquí: el estado «todavía no
-  // hidrató» es inalcanzable desde el navegador una vez hidratado, así que la
+  // La precedencia vive en `graficosBodyState`, no aquí: el estado "todavía no
+  // hidrató" es inalcanzable desde el navegador una vez hidratado, así que la
   // decisión se prueba como función pura.
   const bodyState = graficosBodyState({ hydrated, hydrationRetrying, isSharedReport, prepOk });
   const sharedReady = sharedPreflightStatus === "ready" && sharedPreflight?.ready === true;
@@ -178,7 +210,7 @@ export default function GraficosPage() {
     reportScope, seedConsolidatedPlan, sharedPreflight,
   ]);
 
-  // Los avisos de la siembra (sin matriz, bases excluidas…) van a «Avisos del informe» de Láminas; fuera del compartido
+  // Los avisos de la siembra (sin matriz, bases excluidas…) van a "Avisos del informe" de Láminas; fuera del compartido
   // no hay siembra que avisar.
   useEffect(() => {
     fijarAvisosSiembraCompartido(isSharedReport ? sharedPreflight?.equivalencias?.avisos ?? [] : []);
@@ -191,51 +223,94 @@ export default function GraficosPage() {
     setSeededSlideCount(0);
   }, [state?.session_id, reportScope]);
 
+  // La última exportación es del informe que se exportó: otro proyecto, alcance o base no la hereda.
+  const claveInforme = `${state?.session_id ?? ""}|${reportScope}|${state?.active_base ?? ""}`;
+  const ultimaDe = useAvisosExportacion((st) => st.ultima?.informe ?? null);
+  useEffect(() => {
+    if (ultimaDe !== null && ultimaDe !== claveInforme) ponerUltima(null);
+  }, [ultimaDe, claveInforme, ponerUltima]);
+
   useEffect(() => {
     function onActiveBaseChanged() {
       cerrarExportacion();
       setLaminaConError(null);
       setWarns([]);
+      ponerUltima(null);
     }
     window.addEventListener("pulso:active-base-changed", onActiveBaseChanged);
     return () => window.removeEventListener("pulso:active-base-changed", onActiveBaseChanged);
-  }, [reportScope, cerrarExportacion]);
+  }, [reportScope, cerrarExportacion, ponerUltima]);
 
+  // G14 (revamp aprobado el 2026-12-19): exportar no se detiene. Las láminas que el validador sabe que no se dibujan se
+  // omiten antes de mandar el plan; si el motor igual falla en una lámina que nombra, se omite y se vuelve a intentar
+  // (hasta dos veces). Al terminar, Salida dice qué salió y qué se omitió. El informe compartido exporta el borrador
+  // guardado entero: ahí no se omite nada.
   async function onExport(kind: FormatoInforme) {
     if (isSharedReport && kind === "word") return;
     setWarns([]);
     setAvisosDelMotor([]);
     setLaminaConError(null);
-    const r = await exportacion.ejecutar(async () => {
-      if (isSharedReport) {
-        const readiness = await loadSharedPreflight();
-        if (!readiness?.ready) {
+    const completo = plan;
+    const omitidas: LaminaOmitida[] = isSharedReport ? [] : omitidasPorValidador(completo.slides, validator.issues);
+    for (let intento = 0; intento < 3; intento += 1) {
+      const salida = planSinOmitidas(completo, omitidas);
+      planExportado.current = salida;
+      falloDeLamina.current = null;
+      const antes = new Set(useBandejaEntregables.getState().entradas.map((e) => e.id));
+      const r = await exportacion.ejecutar(async () => {
+        if (isSharedReport) {
+          const readiness = await loadSharedPreflight();
+          if (!readiness?.ready) {
+            throw new ErrorDeInforme({
+              message: "El informe compartido todavía no está listo para exportarse.",
+              hint: "Las láminas se pueden seguir configurando. Cada base se completa y aprueba en Analítica; luego se vuelve a comprobar.",
+            });
+          }
+        }
+        if (!salida.slides.length) {
           throw new ErrorDeInforme({
-            message: "El informe compartido todavía no está listo para exportarse.",
-            hint: "Las láminas se pueden seguir configurando. Cada base se completa y aprueba en Analítica; luego se vuelve a comprobar.",
+            message: "Ninguna lámina del informe se puede dibujar.",
+            hint: "Cada una tiene su causa en Salida, en la revisión previa.",
           });
         }
+        const v = await apiGraficosValidar(salida);
+        // El validador numera "Lámina N" en el plan que se manda; la revisión previa lee el número del índice.
+        setWarns(renumerarAvisos(v.warnings, salida.slides, completo.slides));
+        if (!v.ok) throw new Error(v.errors.join("; "));
+        const config = buildGraficosConfigFromStore();
+        const sharedRevision = isSharedReport
+          ? await saveConsolidatedNow(config)
+          : null;
+        return isSharedReport
+          ? apiGraficosPptConsolidado(presets, sharedRevision ?? undefined)
+          : kind === "ppt"
+            ? apiGraficosPpt(salida, presets, wPresets, config)
+            : apiGraficosWord(salida, presets, wPresets, config);
+      }, { titulo: tituloDeExportacion(kind, isSharedReport), formato: formatoDeExportacion(kind) });
+      if (r.ok) {
+        // El motor toma decisiones automáticas al renderizar —achica la letra del eje cuando no cabe, apaga el Top 2 Box
+        // en una escala de dos categorías— y las cuenta en `avisos`. Quien declaró 14 pt y vio 9,5 creía haberse
+        // equivocado. Con omitidas, el número de lámina del archivo pasa a ser el del índice.
+        setAvisosDelMotor(renumerarAvisos(avisosDelResultado(r.datos), salida.slides, completo.slides));
+        ponerUltima({ formato: kind, laminas: salida.slides.length, omitidas: [...omitidas], informe: claveInforme });
+        setLaminaConError(null);
+        void refresh();
+        return;
       }
-      const v = await apiGraficosValidar(plan);
-      setWarns(v.warnings);
-      if (!v.ok) throw new Error(v.errors.join("; "));
-      const config = buildGraficosConfigFromStore();
-      const sharedRevision = isSharedReport
-        ? await saveConsolidatedNow(config)
-        : null;
-      return isSharedReport
-        ? apiGraficosPptConsolidado(presets, sharedRevision ?? undefined)
-        : kind === "ppt"
-          ? apiGraficosPpt(plan, presets, wPresets, config)
-          : apiGraficosWord(plan, presets, wPresets, config);
-    }, { titulo: tituloDeExportacion(kind, isSharedReport), formato: formatoDeExportacion(kind) });
-    if (!r.ok) return;
-    // El motor toma decisiones automáticas al renderizar —achica la letra del
-    // eje cuando no cabe, apaga el Top 2 Box en una escala de dos categorías—
-    // y las cuenta en `avisos`. Quien declaró 14 pt y vio 9,5 creía haberse
-    // equivocado.
-    setAvisosDelMotor(avisosDelResultado(r.datos));
-    void refresh();
+      const fallo = falloDeLamina.current as { id: string; causa: string } | null;
+      if (isSharedReport || !fallo || omitidas.some((o) => o.id === fallo.id)) return;
+      const nueva = omitidaPorFallo(completo.slides, fallo.id, fallo.causa);
+      // Sin más intentos el fallo queda a la vista, con su "Reintentar".
+      if (!nueva || intento === 2) return;
+      omitidas.push(nueva);
+      // Se vuelve a intentar sin esa lámina: el fallo de este intento (y sólo ese: otra generación puede estar en curso)
+      // no queda en la bandeja con un "Reintentar" que repetiría el plan que ya falló.
+      const bandeja = useBandejaEntregables.getState();
+      const formato = formatoDeExportacion(kind);
+      for (const e of bandeja.entradas) {
+        if (!antes.has(e.id) && e.estado.fase === "fallo" && e.estado.formato === formato) bandeja.quitar(e.id);
+      }
+    }
   }
 
   const pieDelFallo = laminaConError ? (
@@ -327,7 +402,6 @@ export default function GraficosPage() {
             prepBlocked={!isSharedReport && !prepOk}
           />}
 
-          <ResumenAvisosExportacion motor={avisosDelMotor.length} previos={warns.length} onVer={() => panelAvisos.abrir()} />
         </>
       }
     >
@@ -367,19 +441,25 @@ export default function GraficosPage() {
               role="tabpanel"
               aria-labelledby={`graficos-tab-${pestana}`}
             >
-              {pestana === "plantillas"
-                ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando las plantillas" /></div>}><PestanaPlantillas /></Suspense>
-                : pestana === "laminas"
-                ? <LaminasWorkbench />
-                : pestana === "informe"
-                  ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el informe" /></div>}><VistaGeneral /></Suspense>
-                  : pestana === "identidad"
-                    ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el formato" /></div>}><PestanaEstilo /></Suspense>
-                  : pestana === "reglas"
-                    ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando las reglas" /></div>}><PestanaEstiloInforme /></Suspense>
-                  : pestana === "word"
-                    ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el Word" /></div>}><PestanaWord /></Suspense>
-                  : <LaminasWorkbench />}
+              {pestana === "informe"
+                ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el informe" /></div>}><PestanaInforme /></Suspense>
+                : pestana === "identidad"
+                  ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el formato" /></div>}><PestanaEstilo /></Suspense>
+                  : pestana === "salida"
+                    ? (
+                      <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando la salida" /></div>}>
+                        <PestanaSalida
+                          onExportPpt={() => onExport("ppt")}
+                          onExportWord={() => onExport("word")}
+                          generacion={exportacion}
+                          pieDelFallo={pieDelFallo}
+                          isSharedReport={isSharedReport}
+                          prepBlocked={!isSharedReport && !prepOk}
+                          motivo={motivoSinExportar({ padrePermite: canExport, laminas: plan.slides.length, compartidoSinAprobar: isSharedReport && !sharedReady })}
+                        />
+                      </Suspense>
+                    )
+                    : <LaminasWorkbench />}
             </div>
           </AdaptiveSplitView>
         </GraficosLibrariesHost>

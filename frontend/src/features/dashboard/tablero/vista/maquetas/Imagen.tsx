@@ -20,7 +20,7 @@ export function Imagen(p: MaquetaProps) {
             ) : (
               <span className="tb-lam-sin-imagen">
                 <b>Sin imagen</b>
-                <small>Elige una en el panel de la escena</small>
+                <small>Se elige en el panel de la escena</small>
               </span>
             )}
           </figure>

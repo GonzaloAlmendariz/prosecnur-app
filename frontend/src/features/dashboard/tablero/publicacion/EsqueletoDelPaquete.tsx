@@ -10,7 +10,7 @@ import { Filter, Gauge, Globe2, Package } from "../../../../vendor/lucide-react"
 import { ColumnasDeHoja, Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import "./publicacion.css";
 
-export const ESPERA_DEL_PAQUETE = "Calculando lo que tendría el tablero publicado";
+export const ESPERA_DEL_PAQUETE = "Calculando el contenido del tablero publicado";
 
 function Filas({ n }: { n: number }) {
   return (

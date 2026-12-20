@@ -135,6 +135,8 @@ const FALSE_TRANSITORIO: Record<string, string> = {
     "panel \"Identificación del caso\": sólo mientras leen las sugerencias de roles y la lista de preguntas de la base (V-07); con la lista o con su error publica validacion-roles",
   "features/validacion/components/InstrumentoOperationalControls.tsx":
     "panel \"Controles del operativo\": sólo mientras lee la lista de preguntas de la base; con la lista o con su error publica validacion-operativo",
+  "features/graficos/informe/PestanaInforme.tsx":
+    "Suspense de las partes Reglas y Estilo del cliente (pestañas cargadas con lazyWithReload): termina cuando llega el módulo y la parte publica su marca",
   "features/graficos/plantillas/PestanaPlantillas.tsx":
     "lectura de GET /api/planner para la plantilla de partida (pestaña Plantillas): con la ficha o su error publica la marca; la estructura del cuestionario carga en su propio CargaDeBloque",
   "features/graficos/estilo/RotulosCortos.tsx":
@@ -171,6 +173,8 @@ const FALSE_TRANSITORIO: Record<string, string> = {
     "sin datos ni error: `load` siempre termina en payload o en un error con texto (nunca vacío); deshabilitado no publica",
   "features/graficos/GraficosPage.tsx":
     "fallbacks de Suspense de las pestañas perezosas: los reemplaza el chunk al cargar",
+  "features/graficos/laminas/LaminasWorkbench.tsx":
+    "fallback de Suspense del mosaico (GI3): lo reemplaza el chunk de las tarjetas al cargar",
   "features/graficos/estilo/PestanaEstilo.tsx": "listo al llegar las opciones o su error",
   "features/graficos/laminas/VisorLamina.tsx":
     "vista previa pedida («Previsualizar») mientras el motor dibuja; lista o en error (también desactualizada) publica true",
