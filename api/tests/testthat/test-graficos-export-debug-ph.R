@@ -125,8 +125,9 @@ test_that("PPT y Word devuelven los avisos del motor, no solo el PPT", {
     bloque <- paste(cuerpo[i:min(i + 12L, length(cuerpo))], collapse = "\n")
     expect_true(
       # `.graficos_avisos_job()` suma la migración del plan a `.pulso_avisos_de_job()` (que siga leyéndolo lo fija
-      # test-graficos-avisos-en-todos-los-exports.R).
-      grepl("avisos = I(.graficos_avisos_job(j$sid, j$id, plan))", bloque, fixed = TRUE),
+      # test-graficos-avisos-en-todos-los-exports.R). Un export de una edición suma sus propios avisos en `extra`.
+      grepl("avisos = I(.graficos_avisos_job(j$sid, j$id, plan", bloque, fixed = TRUE) &&
+        grepl("avisos = I\\(\\.graficos_avisos_job\\(j\\$sid, j\\$id, plan(\\)\\)|, extra = )", bloque),
       info = sprintf("el on_complete de la linea %d no devuelve los avisos", i)
     )
   }
