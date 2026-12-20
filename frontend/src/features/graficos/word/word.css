@@ -45,7 +45,7 @@
 }
 
 @media (max-width: 1280px) {
-  .pulso-f6-w { grid-template-columns: 184px minmax(0, 1fr) 232px; gap: var(--pulso-space-3); }
+  .pulso-f6-w { grid-template-columns: 216px minmax(0, 1fr) 212px; gap: var(--pulso-space-3); }
 }
 
 @media (max-width: 960px) {
