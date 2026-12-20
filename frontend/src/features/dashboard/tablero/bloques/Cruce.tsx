@@ -24,7 +24,7 @@ import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca 
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Resultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
-import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
+import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, pieDelCruce, situacionDelResultado, tituloSinCifra } from "./causas";
 import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { celdasDelSegmento, opcionesDe, segmentosDe, situacionDelSegmento, type Segmento } from "./indicador";
 import { EJE_DE_BASES, TONOS_CATEGORICOS, TONOS_DE_BASES, TONOS_SECUENCIA, tonoCategorico, tonoOrdinal } from "./partes";
@@ -256,7 +256,9 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
   // La brecha por opción (`modelo/varianteDeBloque.ts`) lleva la leyenda y los grupos de las barras agrupadas.
   const brecha = varianteDelBloque(bloque) === "brecha";
   const modo = brecha ? "agrupadas" : modoDeCruce(bloque);
-  const pie = piePropio !== undefined ? piePropio : r ? textoDeBase(r) : null;
+  const variableDelCruce = bloque.consulta?.cruce ?? "";
+  const preguntaDelCruce = contexto.rotulos[variableDelCruce] ?? contexto.rotulosDeFiltros?.[variableDelCruce] ?? "la pregunta de los grupos";
+  const pie = piePropio !== undefined ? piePropio : r ? pieDelCruce(r, preguntaDelCruce) : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia: Interaccion = { variable: bloque.consulta?.variables[0] ?? null, segmento: bloque.consulta?.cruce ?? null, resaltado, puedeResaltar: !!alResaltar, marca };
   return (
@@ -265,7 +267,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
         carga,
         (res) => {
           // Sin segmento la consulta no se pide (`faltaEnLaConsulta`): el bloque dice lo que falta antes que la carga.
-          if (faltaEnLaConsulta(bloque) === "segmento") return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta que parte las respuestas." modo={contexto.modo} />;
+          if (faltaEnLaConsulta(bloque) === "segmento") return <EstadoPorCompletar titulo="Sin segmento" instruccion="La pregunta que parte las respuestas se elige en el panel." modo={contexto.modo} />;
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
           if (situacionDelResultado(res) === "sin_cifra" && res.base === null) {
             return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;

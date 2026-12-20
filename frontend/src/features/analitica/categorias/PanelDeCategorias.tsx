@@ -4,7 +4,7 @@
 // flechas; los especiales que quedan atrás van bajo "Al final, fuera del orden".
 // El orden se guarda por lista, así que vale para todas sus preguntas.
 
-import { Fragment, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 
@@ -34,7 +34,7 @@ function AvisoSinOpciones({ causa }: { causa: "campo" | "falta" }) {
 }
 
 export function PanelDeCategorias({
-  listName, codes, opciones, fuente, sinOpciones = null, sinCoincidencias = false, hayOrdenPropio, onOrden, onInvertir, onComoElFormulario,
+  listName, codes, opciones, fuente, sinOpciones = null, sinCoincidencias = false, hayOrdenPropio, grupoDe, agrupar, onOrden, onInvertir, onComoElFormulario,
 }: {
   listName: string | null;
   /** La secuencia que rige: la guardada o la del formulario con los especiales al final. */
@@ -48,6 +48,10 @@ export function PanelDeCategorias({
   /** La búsqueda dejó fuera todas las listas. */
   sinCoincidencias?: boolean;
   hayOrdenPropio: boolean;
+  /** Con qué nombre sale cada opción agrupada en la primera pregunta de la lista. */
+  grupoDe?: ReadonlyMap<string, { etiqueta: string; clase: "union" | "otras" }>;
+  /** "Agrupar opciones", bajo las categorías que agrupa. */
+  agrupar?: ReactNode;
   onOrden: (codes: string[]) => void;
   onInvertir: () => void;
   onComoElFormulario: () => void;
@@ -152,6 +156,7 @@ export function PanelDeCategorias({
                       total={codes.length}
                       especial={esValorEspecial(code)}
                       valorSinEtiqueta={!!sinOpciones}
+                      grupo={grupoDe?.get(code) ?? null}
                       onTeclado={(e) => conTeclado(i, e)}
                     />
                   </Fragment>
@@ -160,6 +165,7 @@ export function PanelDeCategorias({
             </SortableContext>
           </DndContext>
           <p className="pulso-sr-only" role="status" aria-live="polite">{anuncio}</p>
+          {agrupar}
         </div>
       )}
     </PanelDeMesa>

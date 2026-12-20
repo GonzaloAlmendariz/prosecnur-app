@@ -96,10 +96,10 @@ describe("un bloque incompleto ante el lector", () => {
 
   it("en el editor el mismo bloque dice dónde se completa, una sola vez", () => {
     pintar(Mapa, bMapa, listo(mapaSinCifra()), "editor");
-    expect(texto()).toContain("Elige en el panel la opción que colorea el mapa.");
-    expect(texto().split("la opción que colorea el mapa").length - 1).toBe(1);
+    expect(texto()).toContain("La opción que colorea el mapa se elige en el panel.");
+    expect(texto().split(/la opción que colorea el mapa/i).length - 1).toBe(1);
     pintar(Dona, { ...bloqueDePrueba("dona"), consulta: null }, { estado: "cargando" }, "editor");
-    expect(texto()).toContain("Elige la pregunta en el panel.");
+    expect(texto()).toContain("La pregunta se elige en el panel.");
   });
 
   it("un mapa sin la opción que lo colorea no afirma en su pie una base que no muestra", () => {

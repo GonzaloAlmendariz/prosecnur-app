@@ -137,7 +137,7 @@ export function IconosEditor() {
           variant="inline"
           icon={<ImageOff size={18} />}
           title="Aún no hay íconos"
-          hint="Los que subas aparecerán aquí y podrás usarlos en cualquier lámina de objetivo o de capítulo."
+          hint="Los íconos subidos se usan en cualquier lámina de objetivo o de capítulo."
         />
       ) : (
         <div className="pulso-gv2-iconos-grid" aria-label="Íconos subidos">

@@ -76,11 +76,17 @@ p_mapa_distribucion <- function(var, area = c("lima_callao", "peru"), medida = c
                                 excluir_opciones = NULL, cortes = NULL, rotulo = NULL, encuadre = c("datos", "completo"), puntos = NULL,
                                 zona_lima = NULL, juntar = NULL, unidad = c("estudiantes", "personas"), otra_respuesta = NULL,
                                 otra_respuesta_rotulo = NULL, ancho_mapa = NULL, agrupar_lista = NULL, overrides = list(),
-                                base = list(), zonas = NULL) {
+                                base = list(), zonas = NULL, nivel = NULL, recorte = NULL, por_zonas = NULL) {
   var <- .puntos_comparativos_ref(var, "var")
-  area <- match.arg(as.character(unlist(area %||% "lima_callao"))[1], .MAPA_DISTRIBUCION_AREAS)
+  # Con `nivel` el mapa sale de la cartografía del Dashboard y del ubigeo que el estudio declaró para la pregunta
+  # (graficos_mapa_cartografia.R, territorio_estudio.R). Sin `nivel` ni `area`, también: `nivel` "auto" es el de la
+  # pregunta. `area` queda para los planes guardados antes (Lima y Callao o el Perú).
+  nivel <- .mapa_nivel_arg(nivel, "p_mapa_distribucion")
+  recorte <- .mapa_recorte_arg(recorte, "p_mapa_distribucion")
+  area_dada <- length(area) == 1L && !is.na(area) && nzchar(as.character(area))
+  area <- if (is.null(nivel) && area_dada) match.arg(as.character(unlist(area))[1], .MAPA_DISTRIBUCION_AREAS) else NULL
   medida <- match.arg(as.character(unlist(medida %||% "conteo"))[1], c("conteo", "tasa"))
-  if (identical(medida, "tasa") && !identical(area, "lima_callao")) {
+  if (identical(medida, "tasa") && !is.null(area) && !identical(area, "lima_callao")) {
     .plan_spec_abort("p_mapa_distribucion(): la tasa por habitantes sólo está disponible en Lima y Callao (población del Censo 2017 por distrito).")
   }
   encuadre <- match.arg(as.character(unlist(encuadre %||% "datos"))[1], c("datos", "completo"))
@@ -99,7 +105,9 @@ p_mapa_distribucion <- function(var, area = c("lima_callao", "peru"), medida = c
   agrupar <- .mapa_dist_agrupar_normalizar(agrupar_lista)
   .mapa_dist_agrupar_validar(agrupar, var, juntar)
   zonas <- .mapa_dist_zonas_normalizar(zonas)   # graficos_mapa_distribucion_zonas.R
-  el <- list(.element_type = "mapa_distribucion", var = var, area = area, medida = medida, title_slide = .ppt_norm_text1(titulo, blank = NULL),
+  el <- list(.element_type = "mapa_distribucion", var = var, area = area, nivel = nivel, recorte = recorte,
+             por_zonas = isTRUE(as.logical(unlist(por_zonas %||% FALSE))[1]),
+             medida = medida, title_slide = .ppt_norm_text1(titulo, blank = NULL),
              juntar = if (length(juntar)) vapply(juntar, .puntos_comparativos_ref, "", argumento = "juntar", USE.NAMES = FALSE) else NULL,
              unidad = unidad, otra_respuesta = if (length(otra)) otra else NULL,   # grupos con su rótulo (.mapa_dist_otra_grupos)
              otra_respuesta_rotulo = .ppt_norm_text1(otra_respuesta_rotulo, blank = NULL),
@@ -168,7 +176,7 @@ p_mapa_distribucion <- function(var, area = c("lima_callao", "peru"), medida = c
 .mapa_distribucion_clases <- function(medida, area, cortes = NULL, unidad = "estudiantes") {
   M <- .MAPA_DIST()
   cortes <- cortes %||% (if (identical(medida, "tasa")) M$cortes_tasa else if (identical(unidad, "personas")) M$cortes_personas else
-    M$cortes_conteo[[area]])
+    M$cortes_conteo[[area]] %||% M$cortes_conteo$lima_callao)
   k <- length(cortes) + 1L
   colores <- if (k == 5L) M$blues5 else if (k == 4L) M$blues4 else grDevices::colorRampPalette(M$blues5[c(1, 5)], space = "Lab")(k)
   rotulos <- if (identical(medida, "tasa")) {
@@ -307,14 +315,17 @@ p_mapa_distribucion <- function(var, area = c("lima_callao", "peru"), medida = c
          paste(if (personas) "Personas por" else "Encuestados por", uni),
        leyenda_extras = leyenda_extras,
        rotulos = rotulos, puntos = puntos, zona = zona, lista = lista, extra = extra,
-       otros_rotulo = if (identical(uni, "distrito")) "Otros distritos" else "Otras regiones",
+       # Con la pregunta de lugar marcada, lo que queda en esa fila no se ubicó en el mapa (sin código del INEI o fuera del
+       # recorte): se llama así y se nombra al pie con sus casos, no "Otros distritos" (diagnóstico de mapas, 2026-12-19).
+       otros_rotulo = if (!is.null(carto$nivel) && !length(otra_cl)) "Fuera del mapa" else
+         switch(uni, distrito = "Otros distritos", provincia = "Otras provincias", "Otras regiones"),
        ranking = data.frame(nombre = rk$nombre, barra = if (nrow(rk)) rk$n / max(c(1e-9, rk$n)) else numeric(0), color = rk$color,
                             valor = rk$valor, detalle = if (nrow(rk)) paste0("(", rk$pct, ")") else character(0), stringsAsFactors = FALSE),
        notas = character(0),
        ranking_titulo = rotulo %||% paste(tools::toTitleCase(carto$unidad_plural), "con más encuestados"),
        ranking_sub = "Número de encuestados y porcentaje sobre el total",
        ranking_columnas = c(tools::toTitleCase(uni), if (identical(medida, "tasa")) "Tasa (n)" else "n (%)"),
-       nota_pie = if (identical(medida, "tasa")) "Población: INEI, Censo 2017." else NULL,
+       nota_pie = c(if (!is.null(carto$nivel)) .mapa_fuera_del_mapa_nota(filas), if (identical(medida, "tasa")) "Población: INEI, Censo 2017."),
        sin_casar = sin_casar$etiqueta)
 }
 
@@ -337,9 +348,11 @@ graficar_mapa_distribucion <- function(espec) {
     stop("mapa_distribucion: la pregunta requiere prefijo `fuente$` cuando hay varias bases.", call. = FALSE)
   ctx <- .graficos_consolidado_ref_context(paste0(fuente, "$", part$name), list(data_sources = data_sources, inst_sources = instrument_sources))
   if (!isTRUE(ctx$exists)) stop("mapa_distribucion: `", el$var, "` no existe completa en data e instrumento.", call. = FALSE)
-  area <- el$area %||% "lima_callao"
-  carto <- .mapa_distribucion_cartografia(area)
-  if (is.null(carto)) return(.plan_canvas_render_nulo("mapa_distribucion: el paquete no trae la cartografía de esta área."))
+  lugares <- territorio_estudio_lugares(instrument_sources[[fuente]])
+  lugar <- lugares[[ctx$resolved_variable]]
+  sitio <- .mapa_sitio(el, lugar, el$var)   # graficos_mapa_lugar.R: la cartografía y cómo se casa cada respuesta
+  if (!is.null(sitio$nulo)) return(.plan_canvas_render_nulo(sitio$nulo))
+  carto <- sitio$carto; area <- sitio$area
   # `juntar`: otras preguntas de área de la misma base suman sus conteos (A10_1 + A10_2, Lima y el Callao en un mapa).
   # Cada una se casa con su propia lista: los códigos de dos listas no se comparan entre sí.
   vars <- c(ctx$resolved_variable, vapply(el$juntar %||% character(0), function(v) {
@@ -350,15 +363,23 @@ graficar_mapa_distribucion <- function(espec) {
   }, ""))
   filas <- do.call(rbind, lapply(vars, function(v) {
     f <- .mapa_distribucion_calcular(data_sources[[fuente]], instrument_sources[[fuente]], v, el$filtros %||% list(), el$excluir_opciones)
-    f <- .mapa_distribucion_casar(f, carto, area)
+    f <- .mapa_sitio_casar(f, sitio, lugares[[v]], v)
     if (length(el$agrupar_lista)) f$.var <- rep(v, nrow(f))   # la lista agrupa por pregunta (graficos_mapa_distribucion_agrupar.R)
     f
   }))
-  espec <- .espec_mapa_distribucion(filas, carto, area, el$medida %||% "conteo", el$cortes, el$encuadre %||% "datos", el$puntos, el$rotulo,
+  if (identical(el$medida, "tasa")) .mapa_sitio_exigir_poblacion(carto, filas)
+  cortes <- el$cortes
+  if (!length(cortes) && !isTRUE(sitio$legado)) {
+    por_area <- tapply(filas$n, filas$clave, sum)
+    if (identical(el$medida, "tasa")) por_area <- 1e4 * por_area / carto$areas$pob[match(names(por_area), carto$areas$clave)]
+    cortes <- .mapa_cortes_de_datos(as.numeric(por_area[por_area > 0]), entero = !identical(el$medida, "tasa"))
+  }
+  espec <- .espec_mapa_distribucion(filas, carto, area, el$medida %||% "conteo", cortes, el$encuadre %||% "datos", el$puntos, el$rotulo,
                                     el$zona_lima, unidad = el$unidad %||% "estudiantes", otra_respuesta = el$otra_respuesta,
                                     otra_rotulo = el$otra_respuesta_rotulo)
   espec <- .mapa_dist_agrupar_lista(espec, filas, el$agrupar_lista)
-  espec <- .mapa_dist_zonas_aplicar(espec, filas, carto, area, el$zonas)
+  espec <- .mapa_dist_zonas_aplicar(espec, filas, carto, area, el$zonas,
+                                    dec = if (!length(el$zonas) && isTRUE(el$por_zonas)) .mapa_zonas_del_lugar(lugar, carto) else NULL)
   if (length(espec$sin_zona)) message("[PULSO-AVISO] Mapa por zonas: distritos sin zona (cuentan en el total, en la fila \"Sin zona\"): ",
                                       paste(espec$sin_zona, collapse = ", "), ".")
   # La pregunta encima de la tarjeta (lamina_mapa_distribucion.R); el plan la guarda en `overrides$titulo`.
@@ -369,7 +390,8 @@ graficar_mapa_distribucion <- function(espec) {
   total <- NROW(data_sources[[fuente]])
   if (espec$base > 0 && total > 0 && espec$base != total) espec$base_rotulo <- paste0("Base: ", format(espec$base, big.mark = ","))
   # Lo que no casa con la cartografía sigue en el total y se dice con su nombre: nunca se descarta en silencio.
-  if (length(espec$sin_casar)) message("[PULSO-AVISO] Mapa de distribución: fuera del mapa (cuentan en el total, en la fila «otros»): ",
+  if (length(espec$sin_casar)) message("[PULSO-AVISO] Mapa de encuestados por área: fuera del mapa (cuentan en el total, en la fila \"",
+                                       espec$otros_rotulo %||% "Fuera del mapa", "\"): ",
                                        paste(espec$sin_casar, collapse = ", "), ".")
   graficar_mapa_distribucion(espec)
 }

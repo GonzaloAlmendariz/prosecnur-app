@@ -26,7 +26,7 @@ export function BotonImprimir({ recorrido }: { recorrido: Recorrido }) {
   return (
     <>
       <PulsoButton
-        variant="ghost"
+        variant="secondary"
         size="sm"
         className="tablero-rec-imprimir"
         aria-label={rotulo}

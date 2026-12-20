@@ -109,7 +109,7 @@ function SeccionDePreguntasSinMemo({
           <small>{n}</small>
         </h3>
         {seccion && n > 1 ? (
-          <PulsoButton variant="ghost" size="sm" className="tablero-bib-grupo-anadir" disabled={!seccion.entran.length} aria-label={`${rotuloDeAnadir}, sección ${grupo.seccion}`} onClick={() => alAnadirSeccion(seccion)}>
+          <PulsoButton variant="secondary" size="sm" className="tablero-bib-grupo-anadir" disabled={!seccion.entran.length} aria-label={`${rotuloDeAnadir}, sección ${grupo.seccion}`} onClick={() => alAnadirSeccion(seccion)}>
             <ListPlus size={14} aria-hidden="true" />
             {rotuloDeAnadir}
           </PulsoButton>

@@ -33,6 +33,8 @@ type Props = {
   seleccionada: boolean;
   /** Es la parada de Tab del clasificador (foco itinerante). */
   itinerante: boolean;
+  /** La lámina abierta en la lista (el foco de la dirección): al cambiar de vista se reconoce de un vistazo. */
+  abierta?: boolean;
   arrastrada: boolean;
   soltar: "antes" | "despues" | null;
   /** Recién agregada o duplicada: entra con el gesto común (useLaminasRecienAgregadas). */
@@ -42,7 +44,7 @@ type Props = {
 
 const ROL: Record<TarjetaVistaGeneral["rol"], string> = { separador: "Capítulo", subcapitulo: "Subcapítulo", lamina: "" };
 
-function TarjetaLaminaBase({ tarjeta, estado, fuera, slide, nombresGraficos, seleccionada, itinerante, arrastrada, soltar, reciente, manejadores }: Props) {
+function TarjetaLaminaBase({ tarjeta, estado, fuera, slide, nombresGraficos, seleccionada, itinerante, abierta = false, arrastrada, soltar, reciente, manejadores }: Props) {
   const { lamina, rol, numero } = tarjeta;
   const detalleGraficos = lamina.ranuras === 0
     ? ""
@@ -54,6 +56,7 @@ function TarjetaLaminaBase({ tarjeta, estado, fuera, slide, nombresGraficos, sel
     "pulso-f6-vg-tarjeta",
     `is-${rol}`,
     seleccionada ? "is-seleccionada" : "",
+    abierta ? "is-abierta" : "",
     arrastrada ? "is-arrastrada" : "",
     soltar ? `is-soltar-${soltar}` : "",
     fuera ? "is-fuera" : "",
@@ -62,6 +65,7 @@ function TarjetaLaminaBase({ tarjeta, estado, fuera, slide, nombresGraficos, sel
     <li
       role="option"
       aria-selected={seleccionada}
+      aria-current={abierta ? "true" : undefined}
       aria-label={`Lámina ${lamina.posicion}: ${lamina.titulo}. ${rotuloRol}${lamina.tipoLabel}.${detalleGraficos}${estado && estado.clave !== "lista" ? ` ${estado.texto}.` : ""}`}
       tabIndex={itinerante ? 0 : -1}
       className={clases}

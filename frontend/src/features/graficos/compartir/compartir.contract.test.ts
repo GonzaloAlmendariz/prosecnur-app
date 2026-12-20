@@ -29,8 +29,8 @@ function archivosTs(raiz: string): string[] {
 }
 
 describe("compartir: una sola fuente de lógica", () => {
-  it("ni el header del Editor anterior ni la barra de Láminas reimplementan compartir", () => {
-    for (const archivo of ["GraficosHeader.tsx", path.join("laminas", "BarraLaminas.tsx")]) {
+  it("ni el header del Editor anterior ni la parte Llevar el informe reimplementan compartir", () => {
+    for (const archivo of ["GraficosHeader.tsx", path.join("informe", "PestanaInforme.tsx")]) {
       const fuente = leer(archivo);
       for (const marca of LOGICA) expect(fuente, `${archivo} contiene ${marca}`).not.toMatch(marca);
       expect(fuente, archivo).toMatch(/from "\.{1,2}\/(\.\.\/)?compartir\/useCompartirPlan"/);

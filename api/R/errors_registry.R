@@ -465,6 +465,7 @@ errores_registrados <- function() {
     "E_ANALITICA_NO_PREP",                                   "router_analitica.R",                "409",
     "E_ANALITICA_PANEL_SOURCE_MISSING",                      "analitica_panel.R",                 "409",
     "E_ANALITICA_SOURCE_MISSING",                            "router_analitica.R",                "409",
+    "E_ANALITICA_UNIONES",                                   "analitica_uniones_opciones.R",      "400",
     # Comparativos armonizados de una serie de mediciones (contrato E4-E7, R4).
     "E_ARMONIZADA_MAPA_ROTO",                                "analitica_armonizada.R",            "409",
     "E_ARMONIZADA_NOTAS_INVALIDAS",                          "router_armonizada.R",               "400",
@@ -1401,6 +1402,7 @@ errores_registrados <- function() {
     "E_TERRITORIAL_UMP_RECONCILE_RAW",                       "router_monitoreo.R",                "400",
     "E_TERRITORIAL_UMP_RECONCILE_RESPONSE_ID",               "router_monitoreo.R",                "400",
     "E_TERRITORIAL_UMP_RECONCILE_UNKNOWN_BLOCK",             "router_monitoreo.R",                "400",
+    "E_TERRITORIO_ESTUDIO",                                  "territorio_estudio.R",              "400,409",
     "E_TOKEN_EMPTY",                                         "router_connections.R",              "400",
     "E_TXT_BASE_NO_EXISTE",                                  "texto_abierto_diccionario.R",       "404",
     "E_TXT_DICCIONARIO_INVALIDO",                            "texto_abierto_diccionario.R",       "422",

@@ -421,3 +421,11 @@ button:where(.pulso-f6-nodo-cabeza, .pulso-f6-lamina, .pulso-f6-miniatura, .puls
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* GI3 (19-12): al volver del mosaico, el visor entra con el gesto de las rutas, como entra el mosaico al ir. La
+   columna de la Estructura queda quieta: es la misma en las dos vistas. */
+@media (prefers-reduced-motion: no-preference) {
+  .pulso-f6-laminas.is-cambio-vista > .pulso-f6-visor {
+    animation: pulso-route-enter-kf var(--motion-dur-base) var(--motion-ease-out) backwards;
+  }
+}

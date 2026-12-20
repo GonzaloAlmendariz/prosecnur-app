@@ -20,7 +20,7 @@ describe("lectura de las reglas", () => {
     expect(std.nota).toContain("pueden no sumar exactamente 100 %");
     expect(ejemploRedondeo("reparto", 0, "si_no_cierra", "").lleva).toBe(false);
     expect(ejemploRedondeo("reparto", 0, "si_no_cierra", "").motivo).toContain("suman 100 %");
-    expect(ejemploRedondeo("estandar", 0, "nunca", "").motivo).toContain("así lo pide la regla");
+    expect(ejemploRedondeo("estandar", 0, "nunca", "").motivo).toContain("según la regla");
     expect(ejemploRedondeo("reparto", 0, "siempre", "Nota mía").nota).toBe("Nota mía");
     expect(cifra(32.7, 1)).toBe("32.7");
   });

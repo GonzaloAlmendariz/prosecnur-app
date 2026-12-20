@@ -13,7 +13,7 @@ export function AvisoDeChicas({ kind, titulo, chicas }: { kind: "info" | "warn";
     <Alert
       kind={kind}
       acciones={(
-        <PulsoButton variant="link" size="sm" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        <PulsoButton variant="secondary" size="sm" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
           {abierto ? "Ocultar" : "Ver cuáles"}
         </PulsoButton>
       )}

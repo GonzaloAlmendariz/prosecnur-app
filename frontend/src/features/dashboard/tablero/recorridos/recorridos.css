@@ -380,7 +380,7 @@
   pointer-events: none;
 }
 
-/* Creador de recorridos (`RecorridosListos.tsx`): opciones a la izquierda, vista previa a la derecha. En un contenedor
+/* Creador de recorridos (`CreadorDeRecorrido.tsx`): opciones a la izquierda, vista previa a la derecha. En un contenedor
    angosto la vista previa baja debajo de las opciones. */
 .tablero-rec-listos {
   container-type: inline-size;
@@ -440,7 +440,7 @@
 }
 
 .tablero-rec-creador-sub {
-  margin: var(--pulso-space-2) 0 0;
+  margin: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
@@ -450,6 +450,31 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Los ya creados, debajo de "Crear recorrido" y separados por un filete: abrir uno no es parte del recorrido nuevo. */
+.tablero-rec-creador-creados {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-4);
+  border-top: 1px solid var(--pulso-border);
+}
+
+button.tablero-rec-contenido {
+  justify-content: flex-start;
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: left;
+}
+
+button.tablero-rec-contenido:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
 }
 
 /* Una opción de contenido: fila con ícono, nombre y cuántas escenas; anillo como las demás opciones (no es un bloque). */
@@ -489,12 +514,39 @@
   color: var(--pulso-text-muted);
 }
 
+/* "Ya creados": el lápiz en su ficha teñida y la flecha al extremo dicen que la fila abre ese recorrido. */
+.tablero-rec-contenido-ficha {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--pulso-control-radius);
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-rec-contenido-ir {
+  flex: none;
+  margin-left: auto;
+  color: var(--pulso-text-faint);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tablero-rec-contenido:hover .tablero-rec-contenido-ir {
+    color: var(--module-accent, var(--pulso-primary));
+    transform: translateX(2px);
+  }
+}
+
 .tablero-rec-contenido.is-elegido .tablero-rec-contenido-icono {
   color: var(--pulso-primary);
 }
 
 .tablero-rec-contenido-txt {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
 }
@@ -569,25 +621,36 @@
 }
 
 /* El botón principal, solo, al pie de las opciones y pegado al borde inferior mientras se recorren. */
+/* "Crear recorrido" cierra la columna de opciones a todo su ancho: es la única acción de la vista. */
 .tablero-rec-creador-accion {
   position: sticky;
   bottom: 0;
   display: flex;
-  justify-content: flex-end;
   padding: var(--pulso-space-3) 0;
   background: var(--pulso-surface);
 }
 
+.tablero-rec-creador-accion > .pulso-button {
+  flex: 1 1 auto;
+}
+
 /* La vista previa: nombre y resumen, la portada en grande y todas las escenas numeradas. */
+/* La vista previa es una mesa propia (C3): la portada se centra en ella y el espacio que no ocupa no queda suelto a
+   la derecha. */
 .tablero-rec-creador-vista {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--pulso-space-3);
   min-width: 0;
+  padding: var(--pulso-space-5);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
   view-transition-name: tablero-rec-creador;
 }
 
 .tablero-rec-creador-cab {
+  width: min(100%, 680px);
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;

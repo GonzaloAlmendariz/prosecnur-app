@@ -48,7 +48,7 @@ describe("Vista general · interruptor de «Otros»", () => {
     expect(regla(true)).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?Después de su gráfico/);
     expect(regla(true)).toContain("AYUDA");
     expect(regla(false)).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?No agregar/);
-    expect(regla(false)).toContain("no sale en el informe");
+    expect(regla(false)).toContain("no salen en el informe");
   });
 
   // L1 del rediseño (2026-10-14): el Word SÍ las lleva (reporte_word_otros.R, tabla tras cada gráfico); la ayuda decía lo contrario.

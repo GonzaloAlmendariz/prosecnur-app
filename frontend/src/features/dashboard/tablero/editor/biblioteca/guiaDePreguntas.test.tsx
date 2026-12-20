@@ -112,7 +112,7 @@ describe("marcas de la tarjeta", () => {
     pintar();
     expect(tarjeta("A1_recod").querySelector(".tablero-bib-recodificada")?.textContent).toBe("Recodificada");
     expect(tarjeta("A1_recod").querySelector(".tablero-bib-pregunta-rot")?.textContent).toBe("Ciclo");
-    expect(tarjeta("A1_recod").querySelector(".tablero-bib-pregunta-accion")?.getAttribute("aria-label")).toBe("Añadir Ciclo (recodificada)");
+    expect(tarjeta("A1_recod").querySelector(".tablero-bib-pregunta-accion")?.getAttribute("aria-label")).toBe("Ciclo (recodificada)");
     expect(tarjeta("A1").querySelector(".tablero-bib-recodificada")).toBeNull();
   });
 

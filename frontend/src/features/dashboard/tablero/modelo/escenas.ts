@@ -141,7 +141,9 @@ export function laminaAEscena(x: Lamina, indice: IndiceDeEscenas): Escena {
     encuadre: { pagina, bloques: entradas, principal: null },
     composicion,
     division: esComposicionConDivision(composicion) ? x.division : null,
+    antetitulo: "",
     titular: x.titular,
+    subtitulo: "",
     apoyo: x.apoyo,
     puntos: [...x.puntos],
     alinear: x.alinear,
@@ -327,6 +329,8 @@ export function escenaDePaso(p: Paso, ctx: ContextoDeEscenas): Escena {
   if (!escenaVigente(e, ctx.indice, ctx.paginas, ctx.recorrido)) {
     return {
       ...cand,
+      antetitulo: e.antetitulo,
+      subtitulo: e.subtitulo,
       lectura: e.lectura,
       elementos: conIdsLibres(cand.elementos, e.elementos.filter((el) => el.tipo === "cita" || el.tipo === "forma")).slice(0, 12),
     };

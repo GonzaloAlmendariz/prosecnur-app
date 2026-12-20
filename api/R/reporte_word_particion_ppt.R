@@ -2,6 +2,10 @@
 # reporte_word_particion_ppt.R — R0: la partición del PPT como tope de las figuras del Word
 # =============================================================================
 #
+# W2 (Gonzalo, 2026-12-19) retiró R0 como tope de las figuras: el Word corta por su propia página
+# (reporte_word_partir_pagina.R). La lectura de la partición sigue aquí porque "Cómo leer" cuenta con ella las láminas
+# que usan cada recurso (reporte_word_como_leer_auto.R) y reporte_plan_ppt.R (congelado) la sigue pasando.
+#
 # R0 (usuario, 2026-10-22): el Word «debe estar estrechamente conectado a cómo el ppt se configura ahora, en cuántas láminas».
 # El PPT parte una multiapilada con `.lam_escala_partir` (escala simple) y `.lam_multilista_planear` (multilista); aquí se
 # repite ESA decisión sobre la espec que el PPT ya colgó de su plot (`pulso_espec` / `pulso_multilista`), sin dibujar nada,
@@ -81,9 +85,9 @@
 
 #' Bloques de una multilista listos para el Word, cada uno con su trozo de la partición del PPT
 #'
-#' Dos bloques CONSECUTIVOS `var_cruce` con tema nombrado que el PPT pone en una misma lámina y que comparten el enunciado
-#' en el empalme (caso 7 del banco: el mismo enunciado, un bloque por actor) se unen en un bloque: el Word los dibuja como
-#' una figura con una fila por actor. Sin partición no se une nada (la regla de siempre: un bloque, sus figuras).
+#' Dos bloques CONSECUTIVOS `var_cruce` con tema nombrado que comparten el enunciado en el empalme (caso 7 del banco: el
+#' mismo enunciado, un bloque por actor) se unen en un bloque: el Word los dibuja como una figura con una fila por actor
+#' (W2: una pregunta, una figura). Desde W2 la partición del PPT ya no decide la unión; sólo viaja para "Cómo leer".
 #' @param bloques Bloques saneados de la multilista.
 #' @param el Elemento padre (le hereda el título de figura a cada bloque).
 #' @param partes Salida de `.word_particion_ppt()` o NULL.
@@ -115,12 +119,11 @@
 .word_bloques_unibles <- function(previo, b, pb) {
   a <- previo$block
   nombrado <- function(x) identical(x$modo, "var_cruce") && is.list(x$vars) && length(x$vars) > 0L && !is.null(names(x$vars)) && !is.null(names(x$titulos_grupo))
-  if (is.null(previo$partes) || is.null(pb) || !nombrado(a) || !nombrado(b)) return(FALSE)
+  if (!nombrado(a) || !nombrado(b)) return(FALSE)
+  # W2: la misma pregunta en dos bloques seguidos es una figura con una fila por público, la ponga el PPT en una lámina o
+  # en dos; si sus escalas no coinciden, `.word_criterio_piezas` las separa igual (una figura lleva una sola leyenda).
   ult <- names(a$vars)[length(a$vars)]; pri <- names(b$vars)[1L]
-  if (!identical(.word_enunciado_norm(.word_tema_titulo(a, ult)), .word_enunciado_norm(.word_tema_titulo(b, pri)))) return(FALSE)
-  pa <- .word_parte_de(ult, .word_tema_titulo(a, ult), previo$partes)
-  pbb <- .word_parte_de(pri, .word_tema_titulo(b, pri), pb)
-  !is.null(pa) && !is.null(pbb) && identical(pa, pbb)
+  identical(.word_enunciado_norm(.word_tema_titulo(a, ult)), .word_enunciado_norm(.word_tema_titulo(b, pri)))
 }
 
 .word_bloques_unir <- function(previo, b, pb) {
@@ -128,13 +131,12 @@
   nuevo <- names(b$vars)
   choque <- nuevo %in% names(a$vars)
   renom <- ifelse(choque, paste0(nuevo, "_", seq_along(nuevo) + length(a$vars)), nuevo)
-  m <- match(pb$id, nuevo)
-  pb$id[!is.na(m)] <- renom[m[!is.na(m)]]
+  if (!is.null(pb)) { m <- match(pb$id, nuevo); pb$id[!is.na(m)] <- renom[m[!is.na(m)]] }
   vb <- b$vars; names(vb) <- renom
   tb <- b$titulos_grupo; names(tb) <- renom[match(names(tb), nuevo)]
   a$vars <- c(a$vars, vb)
   a$titulos_grupo <- c(a$titulos_grupo, tb)
-  list(block = a, partes = rbind(previo$partes, pb))
+  list(block = a, partes = if (is.null(previo$partes) || is.null(pb)) NULL else rbind(previo$partes, pb))
 }
 
 .word_enunciado_norm <- function(x) tolower(trimws(gsub("\\s+", " ", as.character(x)[1])))

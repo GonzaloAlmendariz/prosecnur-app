@@ -885,6 +885,7 @@
     # final, el libro de códigos, las frecuencias y el PPT del cliente. Va
     # después del override de orden de categorías, que es el que manda.
     src <- tryCatch(.graficos_order_sm_dummy_sources(src), error = function(e) src)
+    src <- .graficos_uniones_opciones_sources(sid, src)   # opciones unidas y "Otras respuestas" de Analítica (analitica_uniones_opciones.R)
     # Última etapa: re-anclar current_code/current_label en bases hija repeat que
     # la fuente analítica/adaptada haya stripeado, para que la apertura por
     # servicio (filtros = list(current_code = ...)) no reviente el render.

@@ -772,6 +772,7 @@ estudio_remove_base <- function(sid, nombre) {
   if (!is.null(s$analitica_status_por_base)) s$analitica_status_por_base[[nombre]] <- NULL
   if (!is.null(s$graficos_config_por_base)) s$graficos_config_por_base[[nombre]] <- NULL
   if (!is.null(s$graficos_status_por_base)) s$graficos_status_por_base[[nombre]] <- NULL
+  if (!is.null(s$territorio_estudio)) s$territorio_estudio[[nombre]] <- NULL
   if (!is.null(s$texto_abierto_diccionario)) s$texto_abierto_diccionario[[nombre]] <- NULL   # TXT-6/7
 
   # Re-espejar si quedan bases; sino, limpiar los campos legacy.
@@ -860,6 +861,9 @@ estudio_rename_base <- function(sid, nombre_actual, nombre_nuevo) {
   }
   if (!is.null(s$graficos_status_por_base)) {
     s$graficos_status_por_base <- rename_key(s$graficos_status_por_base, nombre_actual, nombre_nuevo)
+  }
+  if (!is.null(s$territorio_estudio)) {
+    s$territorio_estudio <- rename_key(s$territorio_estudio, nombre_actual, nombre_nuevo)
   }
   if (!is.null(s$texto_abierto_diccionario)) s$texto_abierto_diccionario <- rename_key(s$texto_abierto_diccionario, nombre_actual, nombre_nuevo)
   # El tablero nombra la base en su documento: se reescribe y sube su revisión (dashboard_tablero_bases.R).
@@ -1335,6 +1339,15 @@ estudio_data_sources <- function(sid) {
 
 estudio_inst_sources <- function(sid) {
   s <- session_get(sid, required = FALSE)
+  if (is.null(s)) return(list())
+  # Las preguntas de lugar marcadas en Procesamiento se escriben sobre el instrumento (territorio_estudio.R).
+  territorio_estudio_superponer_fuentes(estudio_inst_sources_crudas(sid, s), s)
+}
+
+#' Los instrumentos de las bases tal como vienen del formulario, sin lo marcado en Procesamiento
+#' @keywords internal
+estudio_inst_sources_crudas <- function(sid, s = NULL) {
+  s <- s %||% session_get(sid, required = FALSE)
   if (is.null(s)) return(list())
   if (!is.null(s$rp_inst_sources) && length(s$rp_inst_sources) > 0L) {
     return(s$rp_inst_sources)

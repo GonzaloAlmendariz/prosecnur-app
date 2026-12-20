@@ -1,5 +1,5 @@
 // Ir a la pestaña Plantillas desde la barra de Láminas, desde el vacío o desde un enlace viejo con `panel=armar-desde`.
-// Cambia la pestaña y quita panel y foco: la dirección que queda describe lo que se ve.
+// Cambia la pestaña y el foco y quita el panel: la dirección que queda describe lo que se ve.
 
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -9,7 +9,8 @@ export function useIrAPlantillas(): () => void {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   return useCallback(() => {
-    const limpia = conNivel(conNivel(search, "panel", null), "foco", null);
-    navigate(`${pathname}${conNivel(limpia, "pestana", "plantillas")}`);
+    // Plantillas es ahora Informe › Estilo de cliente; "plantillas" queda como alias que se lee pero no se escribe.
+    const limpia = conNivel(search, "panel", null);
+    navigate(`${pathname}${conNivel(conNivel(limpia, "pestana", "informe"), "foco", "estilo-cliente")}`);
   }, [navigate, pathname, search]);
 }

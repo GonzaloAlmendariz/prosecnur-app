@@ -906,3 +906,24 @@ test_that("el plan automático no titula ninguna lámina con el rótulo interno 
   expect_identical(.graficos_titulo_de_seccion("Variables sugeridas"), "")
   expect_identical(.graficos_titulo_de_seccion("Docencia"), "Docencia")
 })
+
+test_that("prueba multiactor 2026-12-20: aceptación dicha de otra forma, páginas con rango y títulos sin etiqueta", {
+  for (m in list(c("p1", "¿Acepta participar en la encuesta?"),
+                 c("acepta", "Acepto"),
+                 c("p0", "Doy mi consentimiento para responder"),
+                 c("p2", "¿Está de acuerdo en participar en este estudio?"))) {
+    expect_true(.graficos_is_operational_metadata(m[[1]], m[[2]]), info = paste("debía excluirse:", m[[2]]))
+  }
+  # Preguntas reales que mencionan aceptar o participar no caen.
+  for (r in list(c("p9", "¿Participa en actividades de la Facultad?"),
+                 c("aceptacion_cambios", "¿Qué tan aceptables le parecen los cambios del plan de estudios?"),
+                 c("p10", "¿Desea que la Facultad amplíe los horarios?"))) {
+    expect_false(.graficos_is_operational_metadata(r[[1]], r[[2]]), info = paste("no debía excluirse:", r[[2]]))
+  }
+  expect_true(.graficos_section_looks_like_page("Pag2 (p3-p8)"))
+  expect_true(.graficos_section_looks_like_page("Página 3 (p9-p14)"))
+  expect_false(.graficos_section_looks_like_page("Satisfacción con la Facultad"))
+  expect_false(.graficos_section_looks_like_page("Grupo de investigación 2"))
+  expect_identical(.graficos_plan_titulo_sin_etiqueta("publico_padron", "docentes$publico_padron"), "Publico padron")
+  expect_identical(.graficos_plan_titulo_sin_etiqueta("", "docentes$p4_recod"), "P4 recod")
+})

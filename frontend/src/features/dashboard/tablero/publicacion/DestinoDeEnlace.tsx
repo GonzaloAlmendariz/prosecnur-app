@@ -130,7 +130,7 @@ export function DestinoDeEnlace({ onAbrirConexiones }: { onAbrirConexiones: () =
             {linea.texto}
           </p>
           {nombre.actual ? (
-            <PulsoButton variant="link" size="sm" onClick={() => usePublicacionStore.getState().usarNombreActual()}>
+            <PulsoButton variant="secondary" size="sm" onClick={() => usePublicacionStore.getState().usarNombreActual()}>
               Reemplazar el enlace actual
             </PulsoButton>
           ) : null}

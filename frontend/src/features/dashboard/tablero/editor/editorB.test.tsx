@@ -109,10 +109,13 @@ describe("Biblioteca", () => {
     expect(texto()).not.toMatch(/variable|soltar|arrastr/i);
   });
 
-  it("añadir una pregunta crea su bloque con el tipo de partida, en el primer hueco de la última fila, y lo selecciona", () => {
+  it("agregar una pregunta crea su bloque con el tipo de partida, en el primer hueco de la última fila, y lo selecciona", () => {
     preparar();
     act(() => root.render(<Zona Componente="biblioteca" />));
-    act(() => boton("Añadir ¿Dónde vio los mensajes?")?.click());
+    // El clic elige la pregunta (I6); el botón de la elegida la agrega.
+    act(() => boton("¿Dónde vio los mensajes?")?.click());
+    expect(useTableroStore.getState().documento?.paginas[0].bloques, "elegir no agrega").toHaveLength(1);
+    act(() => boton("Agregar a la página: ¿Dónde vio los mensajes?")?.click());
     const bloques = useTableroStore.getState().documento?.paginas[0].bloques ?? [];
     expect(bloques).toHaveLength(2);
     const nuevo = bloques[1];

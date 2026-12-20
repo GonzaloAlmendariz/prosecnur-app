@@ -89,7 +89,6 @@ export function usePreviewLamina(slide: Slide | null, antetituloHeredado: string
   const overrides = usePlanStore((s) => s.overridesReusables);
   const scopeRules = usePlanStore((s) => s.scopeRules);
   const registrarResumen = useLaminasUi((s) => s.registrarResumen);
-  const registrarMiniatura = useLaminasUi((s) => s.registrarMiniatura);
   const registrarErrorPreview = useLaminasUi((s) => s.registrarErrorPreview);
   const [estado, setEstado] = useState<EstadoPreviewLamina>({ estado: "inactiva" });
   const [intento, setIntento] = useState(0);
@@ -128,8 +127,6 @@ export function usePreviewLamina(slide: Slide | null, antetituloHeredado: string
         registrarErrorPreview(id, null);
         const l = leerLaminaVisor(e.respuesta);
         registrarResumen(id, { estado: estadoDeLamina(l), partes: l.partes.length, avisos: l.avisos.length, avisosTexto: l.avisos });
-        const primera = l.partes[0]?.imagen;
-        if (primera) registrarMiniatura(id, primera);
       }
     });
     // Al salir se cancela lo pendiente; lo ya dibujado queda en el registro para la vuelta.

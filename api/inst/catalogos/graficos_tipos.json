@@ -895,7 +895,7 @@
     },
     {
       "name": "p_mapa_distribucion",
-      "titulo_humano": "Mapa de distribución de encuestados",
+      "titulo_humano": "Mapa de encuestados por área",
       "familia_editor": "territorio",
       "salida": "nativa",
       "en_selector": true,
@@ -908,7 +908,7 @@
     },
     {
       "name": "p_mapa_resultado_distrital",
-      "titulo_humano": "Mapa de resultado por distrito",
+      "titulo_humano": "Mapa de un resultado por área",
       "familia_editor": "territorio",
       "salida": "nativa",
       "en_selector": true,

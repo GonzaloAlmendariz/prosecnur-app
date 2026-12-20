@@ -1,10 +1,11 @@
 /**
  * Inspector sin selección: el tablero entero y la página abierta (prototipo
  * aprobado, `22-v14-maq-despues-biblioteca-variables`, columna derecha), en el
- * orden en que se arma: cómo se llama el tablero, la página abierta, qué puede
- * filtrar el lector, sus logos y cómo se ve.
+ * orden en que se arma: cómo se llama el tablero, la página abierta con la
+ * relación entre sus bloques, la barra del lector, sus logos y cómo se ve.
  */
 
+import { useMemo } from "react";
 import { Database, LayoutDashboard } from "../../../../../vendor/lucide-react";
 import { useBasesDelEstudio } from "../../estado/useBases";
 import { ELABORADO_POR_DE_PARTIDA } from "../../modelo/creditosDeRecorrido";
@@ -17,6 +18,7 @@ import { FiltrosDelLector } from "./FiltrosDelLector";
 import { InspectorPagina } from "./InspectorPagina";
 import { LogosDelTablero } from "./LogosDelTablero";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { porNombre } from "./modeloInspector";
 import { useClienteDelEstudio } from "./useClienteDelEstudio";
 
 export type InspectorTableroProps = { tablero: Tablero; pagina: Pagina | null; fuente: FuenteDelTablero | null };
@@ -28,6 +30,7 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
   const bases = useBasesDelEstudio();
   const cliente = useClienteDelEstudio();
   const { elaborado_por: elaboradoPor, por_encargo_de: encargo } = tablero.identidad;
+  const variables = useMemo(() => porNombre(fuente?.variables ?? []), [fuente]);
   const encargoDeLaFicha = encargo === undefined && cliente !== "";
   return (
     <>
@@ -60,7 +63,7 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
             </p>
           ) : null}
         </SeccionDelInspector>
-        {pagina ? <InspectorPagina pagina={pagina} /> : null}
+        {pagina ? <InspectorPagina pagina={pagina} fuente={variables} /> : null}
         <FiltrosDelLector tablero={tablero} fuente={fuente} />
         <LogosDelTablero tablero={tablero} />
         <Temas tablero={tablero} fuente={fuente} />

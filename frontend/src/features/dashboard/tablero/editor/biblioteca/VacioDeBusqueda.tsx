@@ -35,7 +35,7 @@ export function VacioDeBusqueda({ titulo, descripcion, alBorrar, otra }: VacioDe
               </PulsoButton>
             ) : null}
             {otra ? (
-              <PulsoButton size="sm" variant="ghost" onClick={otra.alIr}>
+              <PulsoButton size="sm" variant="secondary" onClick={otra.alIr}>
                 {otra.icono}
                 {otra.rotulo}
               </PulsoButton>

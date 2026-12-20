@@ -202,6 +202,15 @@ export function ajustarLamina(raiz: HTMLElement): void {
       n.style.fontSize = `${tam}px`;
     }
   });
+  // Tres cifras en fila se leen como un conjunto: todas con la letra de la que menos cabe. Cada una ajustada por su
+  // cuenta dejaba "612" a 84 px junto a "57.4 %" a 51 px, y la fila parecía de tres tamaños distintos.
+  raiz.querySelectorAll<HTMLElement>(".tb-lam-slot.is-tres").forEach((slot) => {
+    const nums = [...slot.querySelectorAll<HTMLElement>(".tb-cifra-num:not(.is-conteo):not(.is-sin)")];
+    if (nums.length < 2) return;
+    const menor = Math.min(...nums.map((n) => parseFloat(getComputedStyle(n).fontSize) || Infinity));
+    if (!Number.isFinite(menor)) return;
+    nums.forEach((n) => { n.style.fontSize = `${menor}px`; });
+  });
 }
 
 /** Lo que una lámina vigila para volver a medirse: sus lugares, lo que cada bloque dibuja y las cajas que recortan filas. */

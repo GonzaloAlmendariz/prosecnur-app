@@ -12,7 +12,6 @@ import {
   opcionesDeCifra,
   opcionesDeFiltro,
   LARGO_DISTINTIVO,
-  ladosDePartida,
   nombresDelPlano,
   planoEnFilas,
   redimensionarCaja,
@@ -50,13 +49,6 @@ describe("modelo de la vista de armado", () => {
       { codigo: "favorable", rotulo: "De acuerdo", agrupacion: true },
       { codigo: "desfavorable", rotulo: "En desacuerdo", agrupacion: true },
     ]);
-  });
-
-  it("Comparación parte con una categoría por lado solo con el mismo gráfico en los dos; con dos distintos, sin filtro", () => {
-    const par = [{ variable: "sexo", codigo: "1" }, { variable: "sexo", codigo: "2" }] as const;
-    expect(ladosDePartida(1, par)).toEqual([[par[0]], [par[1]]]);
-    expect(ladosDePartida(2, par)).toBeNull();
-    expect(ladosDePartida(1, null)).toBeNull();
   });
 
   it("el plano de la página pone cada bloque en filas, en el orden de la página y sin que ninguno pise a otro", () => {

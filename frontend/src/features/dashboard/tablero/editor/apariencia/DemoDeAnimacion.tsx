@@ -40,7 +40,7 @@ export function DemoDeAnimacion({ animacion }: { animacion: AnimacionComparar })
           />
         ))}
       </div>
-      <PulsoButton variant="ghost" size="sm" className="tablero-apa-demo-repetir" onClick={() => setVuelta((v) => v + 1)}>
+      <PulsoButton variant="secondary" size="sm" className="tablero-apa-demo-repetir" onClick={() => setVuelta((v) => v + 1)}>
         <RotateCcw size={13} aria-hidden="true" />
         Repetir
       </PulsoButton>

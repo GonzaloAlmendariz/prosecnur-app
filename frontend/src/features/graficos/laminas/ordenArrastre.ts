@@ -1,4 +1,4 @@
-// Reordenar láminas arrastrando, en la Estructura y en la tira de miniaturas (hallazgo 11 de la auditoría de Láminas).
+// Reordenar láminas arrastrando en la Estructura (hallazgo 11 de la auditoría de Láminas).
 //
 // El plan es una lista plana; capítulos, subcapítulos y bloques son tramos contiguos que `construirEstructura` deriva
 // de la posición (modeloEstructura.ts). Por eso arrastrar una lámina a otro capítulo SÍ la cambia de capítulo: la deja

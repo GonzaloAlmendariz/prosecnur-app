@@ -23,6 +23,8 @@ type Props = {
   onFinArrastre: () => void;
   /** I5: el capítulo está plegado (sólo su cabecera a la vista). */
   plegado: boolean;
+  /** Con un filtro puesto, ninguna de sus tarjetas lo pasa: la fila queda en su cabecera (sin un bloque atenuado). */
+  sinCoincidencias?: boolean;
   onPlegar: (filaId: string) => void;
   /** I5: cuántas láminas piden atención (aviso, colores o ranura vacía). */
   atencion: number;
@@ -41,8 +43,11 @@ export function textoConteo(c: FilaVistaGeneral["conteo"], atencion = 0): string
 export function FilaCapitulo({
   fila, indiceCapitulo, totalCapitulos, arrastrada, soltarCapitulo, soltarAlFinal,
   onMoverCapitulo, onArrastrarCapitulo, onSobreFila, onSobreFinFila, onSoltar, onFinArrastre,
-  plegado, onPlegar, atencion, onAgregar, children,
+  plegado: plegadoPropio, sinCoincidencias = false, onPlegar, atencion, onAgregar, children,
 }: Props) {
+  // Sin coincidencias con el filtro la fila se recoge sola, sin tocar lo que el analista plegó: al quitar el filtro
+  // vuelve como estaba.
+  const plegado = plegadoPropio || sinCoincidencias;
   const idTitulo = `pulso-f6-vg-fila-${fila.id}`;
   const esCapitulo = fila.clase === "capitulo" && indiceCapitulo !== null;
   const onTeclaAsa = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -58,6 +63,7 @@ export function FilaCapitulo({
     arrastrada ? "is-arrastrada" : "",
     soltarCapitulo ? `is-soltar-${soltarCapitulo}` : "",
     plegado ? "is-plegado" : "",
+    sinCoincidencias ? "is-sin-coincidencias" : "",
   ].filter(Boolean).join(" ");
   return (
     <section
@@ -76,6 +82,8 @@ export function FilaCapitulo({
           aria-expanded={!plegado}
           aria-controls={`${idTitulo}-cuerpo`}
           aria-label={`${plegado ? "Desplegar" : "Plegar"} ${fila.rotulo}`}
+          title={sinCoincidencias ? "Ninguna lámina de aquí pasa el filtro" : undefined}
+          disabled={sinCoincidencias}
           onClick={() => onPlegar(fila.id)}
         >
           <ChevronDown size={16} aria-hidden="true" />
@@ -104,7 +112,9 @@ export function FilaCapitulo({
           ? <span className="pulso-f6-num pulso-f6-vg-num">{fila.numero}</span>
           : <span className="pulso-f6-num pulso-f6-vg-num is-hueco" aria-hidden="true" />}
         <h3 id={idTitulo} className="pulso-f6-vg-fila-titulo" title={fila.titulo}>{fila.titulo}</h3>
-        <span className={`pulso-f6-vg-fila-conteo${atencion ? " is-atencion" : ""}`}>{textoConteo(fila.conteo, atencion)}</span>
+        <span className={`pulso-f6-vg-fila-conteo${atencion && !sinCoincidencias ? " is-atencion" : ""}`}>
+          {sinCoincidencias ? `${textoConteo(fila.conteo)}, ninguna con este filtro` : textoConteo(fila.conteo, atencion)}
+        </span>
         <span className="pulso-f6-col-sp" />
         {esCapitulo && (
           <span className="pulso-f6-vg-fila-acciones">

@@ -167,7 +167,7 @@ describe("Mapa de calor", () => {
     expect(texto()).toContain("Primera opción de la lista: Sí, en porcentaje, por Nivel educativo.");
     expect(textoDeLoQueFalta("cifra", "lector").titulo).toBe("Mapa sin cifra");
     expect(textoDeLoQueFalta("cifra", "lector").detalle).not.toContain("en el panel");
-    expect(textoDeLoQueFalta("cifra", "editor").detalle).toBe("Elige en el panel la opción, la agrupación o el promedio que se compara.");
+    expect(textoDeLoQueFalta("cifra", "editor").detalle).toBe("La opción, la agrupación o el promedio que se compara se elige en el panel.");
   });
 });
 

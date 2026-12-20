@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { normalizeMiniaturasLote } from "../../../../api/graficosMiniaturas";
 import { miniaturaDeEntrada, ERROR_TIPO_RETIRADO } from "../selectores/modeloMiniaturasSelector";
 import { avisoVacios, fusionarLote, marcarPedidas } from "./loteMiniaturas";
-import { rotuloEstado, vistaDeMiniatura } from "./vistaMiniatura";
 
 const src = (url: string) => `${url}?sid=s`;
 const vigente = { loteId: "l1", jobId: "j1", claves: { a: "a@1", b: "b@1" } };
@@ -27,17 +26,10 @@ describe("miniatura de un tipo retirado", () => {
     expect(e.b.retirado).toBeUndefined();
   });
 
-  it("la tira dice «Tipo retirado», no «Sin datos», y lo anuncia", () => {
-    const e = entradas({ pedidos: 1, vacios: 1, motivo: ["tipo_retirado"] });
-    expect(vistaDeMiniatura(e.a, undefined).vista).toBe("retirado");
-    expect(rotuloEstado("retirado")).toBe(", tipo de gráfico retirado");
-    expect(vistaDeMiniatura(e.b, undefined).vista).toBe("sin_datos");
-  });
 
   it("en una lámina que salió, el retirado no suma un «sin datos» parcial", () => {
     const e = entradas({ pedidos: 2, vacios: 1, motivo: ["tipo_retirado"] }, "ok");
     expect(avisoVacios(e.a)).toBeNull();
-    expect(vistaDeMiniatura(e.a, undefined).vista).toBe("retirado");
   });
 
   it("en el selector, una entrada retirada es una nota propia", () => {

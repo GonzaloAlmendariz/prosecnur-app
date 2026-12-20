@@ -42,7 +42,10 @@ export const REGLAS = [
   { id: 'rotulo-ver-como', patron: /["'`>]\s*Ver como [a-záéíóúñ]+/u, soloCadenas: true, mensaje: 'Rótulo "Ver como …": es la paráfrasis de lo que hace. Usar el nombre del objeto, por ejemplo "Vista previa".' },
   // Gonzalo, 2026-12-03: "decir 'Así queda' no solo es de mal gusto, es signo de AI slop". La previa de un
   // documento se llama "Vista previa"; tampoco "Así se verá", "Así lo verá" ni "Así se ve".
-  { id: 'rotulo-asi-queda', patron: /(?:^|["'`>])\s*As[ií] (?:queda|quedar[aá]|se ve|se ver[aá]|lo ver[aá]|luce|se lee)(?!\p{L})/u, soloCadenas: true, mensaje: 'Rótulo "Así queda": nombrar el objeto, por ejemplo "Vista previa".' },
+  { id: 'rotulo-asi-queda', patron: /(?:^|["'`>])\s*As[ií] (?:queda|quedar[aá]|se ve|se ver[aá]|lo ver[aá]|lo leer[aá]|pasan|luce|se lee)(?!\p{L})/u, soloCadenas: true, mensaje: 'Rótulo "Así queda": nombrar el objeto, por ejemplo "Vista previa".' },
+  // Gonzalo, 2026-12-20: "Con Exportar, arriba, salen…" suena a redacción. La UI no da indicaciones de dónde está un
+  // control ni le habla al usuario de tú: nombra el dato ("Saldrán las 20 láminas") o usa la forma impersonal.
+  { id: 'ui-indicacion', patron: /(?:^|["'`>])\s*(?:Con [A-ZÁÉÍÓÚ]\p{L}+, (?:arriba|abajo)|Haz clic|Pulsa |Toca |Elige en el panel|Escribe (?:el|la|los|las) )/u, soloCadenas: true, mensaje: 'Indicación al usuario: nombrar el dato o usar la forma impersonal ("se elige en el panel").' },
   // Gonzalo, 2026-12-03, sobre columnas rotuladas "Así no" y "Así sí": "¿no sería correcto e incorrecto? Otra
   // vez AI slop". Lo que está bien o mal se rotula "Correcto" e "Incorrecto".
   { id: 'rotulo-asi-si-no', patron: /(?:^|["'`>])\s*As[ií] (?:s[ií]|no)\s*(?:$|["'`<])/u, soloCadenas: true, mensaje: 'Rótulo "Así sí" o "Así no": usar "Correcto" e "Incorrecto".' },

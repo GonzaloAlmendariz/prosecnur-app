@@ -87,6 +87,16 @@ describe("ida y vuelta: abrir y guardar sin editar deja el documento idéntico",
     expect(tableroParaR(normalizarTablero(copia(COMPLETO)))).toEqual(conPartida(COMPLETO));
   });
 
+  it("un documento guardado antes de R6, sin antetítulo ni subtítulo, carga con los dos vacíos", () => {
+    const viejo = copia(COMPLETO) as unknown as { recorridos: { pasos: Record<string, unknown>[] }[] };
+    for (const p of viejo.recorridos[0].pasos) {
+      delete p.antetitulo;
+      delete p.subtitulo;
+    }
+    const pasos = normalizarTablero(viejo).recorridos[0].pasos;
+    expect(pasos.every((p) => p.escena?.antetitulo === "" && p.escena?.subtitulo === "")).toBe(true);
+  });
+
   it("el cuerpo del GET da el mismo documento, y guardarlo dos veces no cambia nada", () => {
     const una = tableroParaR(normalizarTablero(copia(GET)));
     expect(una).toEqual(conPartida(COMPLETO));
