@@ -7,13 +7,18 @@
  * La usan el lienzo de Diseño, la Vista previa y Recorridos, por medio de `useGeoDelTablero`.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { apiTerritorioDelEstudio, type TerritorioDelEstudio } from "../../../../api/territorio";
+import { fuenteDeBase } from "../modelo/bases";
 import type { Territorio } from "../modelo/tipos";
+import { useTableroStore } from "./useTableroStore";
 
-/** El territorio que sale de las preguntas de lugar del estudio, o `null` si no hay una sola con ubigeos. */
-export function territorioDeLugares(estudio: Pick<TerritorioDelEstudio, "lugares"> | null | undefined): Territorio | null {
-  const conUbigeo = (estudio?.lugares ?? []).filter((l) => l.opciones.some((o) => !!o.ubigeo));
+/**
+ * El territorio que sale de las preguntas de lugar del estudio, o `null` si no hay una sola con ubigeos. Con
+ * `disponibles`, solo cuentan las preguntas que la base trae como columna, como en el motor.
+ */
+export function territorioDeLugares(estudio: Pick<TerritorioDelEstudio, "lugares"> | null | undefined, disponibles?: ReadonlySet<string> | null): Territorio | null {
+  const conUbigeo = (estudio?.lugares ?? []).filter((l) => (!disponibles || disponibles.has(l.variable)) && l.opciones.some((o) => !!o.ubigeo));
   if (conUbigeo.length !== 1) return null;
   const l = conUbigeo[0];
   return {
@@ -23,14 +28,17 @@ export function territorioDeLugares(estudio: Pick<TerritorioDelEstudio, "lugares
   };
 }
 
-const leidos = new Map<string, Promise<Territorio | null>>();
+const leidos = new Map<string, Promise<TerritorioDelEstudio | null>>();
 
-/** Lee una vez por base el territorio del estudio. Un error se lee como "sin territorio" y no se guarda. */
-export function pedirTerritorioDelEstudio(base: string | null): Promise<Territorio | null> {
+/**
+ * Lee una vez por base las preguntas de lugar del estudio. Un error se lee como "sin lugares" y no se guarda. Al salir
+ * del Dashboard se olvida (`TableroModulo`): los lugares se marcan en Formularios o en Procesamiento.
+ */
+export function pedirTerritorioDelEstudio(base: string | null): Promise<TerritorioDelEstudio | null> {
   const clave = base ?? "";
   const ya = leidos.get(clave);
   if (ya) return ya;
-  const p = apiTerritorioDelEstudio(clave).then(territorioDeLugares, () => {
+  const p = apiTerritorioDelEstudio(clave).catch(() => {
     leidos.delete(clave);
     return null;
   });
@@ -49,18 +57,22 @@ export function olvidarTerritorioDelEstudio(): void {
 export function useTerritorioEfectivo(territorio: Territorio | null | undefined, base: string | null, haceFalta: boolean): Territorio | null | undefined {
   const pedir = !territorio && haceFalta;
   const clave = pedir ? base ?? "" : null;
-  const [leido, setLeido] = useState<{ clave: string; territorio: Territorio | null } | null>(null);
+  const fuente = useTableroStore((s) => s.fuente);
+  const variables = (base ? fuenteDeBase(fuente, base) : fuente)?.variables;
+  const disponibles = useMemo(() => (variables ? new Set(variables.map((v) => v.variable)) : null), [variables]);
+  const [leido, setLeido] = useState<{ clave: string; estudio: TerritorioDelEstudio | null } | null>(null);
   useEffect(() => {
     if (clave === null) return undefined;
     let vigente = true;
-    void pedirTerritorioDelEstudio(clave || null).then((t) => {
-      if (vigente) setLeido({ clave, territorio: t });
+    void pedirTerritorioDelEstudio(clave || null).then((estudio) => {
+      if (vigente) setLeido({ clave, estudio });
     });
     return () => {
       vigente = false;
     };
   }, [clave]);
+  const delEstudio = useMemo(() => (leido ? territorioDeLugares(leido.estudio, disponibles) : null), [leido, disponibles]);
   if (territorio) return territorio;
   if (clave === null) return null;
-  return leido && leido.clave === clave ? leido.territorio : undefined;
+  return leido && leido.clave === clave ? delEstudio : undefined;
 }

@@ -39,6 +39,7 @@ import { EditorDiseno } from "./editor/EditorDiseno";
 import { titularTablero } from "./editor/accionesDelEditor";
 import { categoriasDeLaFuente } from "./estado/categoriasDeLaFuente";
 import { geoDeLasBasesLista, olvidarGeo, useGeoDeLasBases, useGeoDelTablero } from "./estado/geoDelTablero";
+import { olvidarTerritorioDelEstudio } from "./estado/territorioDelEstudio";
 import { baseDePagina, capasDe, rotuloPropioDelFiltro } from "./modelo/bases";
 import { useBasesDeLaVista, useBasesDelEstudio, useFuenteDeBase } from "./estado/useBases";
 import { useLectorStore } from "./estado/useLectorStore";
@@ -171,6 +172,8 @@ export default function TableroModulo() {
       for (const evento of EVENTOS_QUE_OLVIDAN_RESULTADOS) window.removeEventListener(evento, alCambiarLaBase);
       // La regla de las diferencias se cambia en Gráficos: al volver se piden otra vez.
       olvidarTarjetas();
+      // Las preguntas de lugar se marcan en Formularios o en Procesamiento: al volver se leen otra vez.
+      olvidarTerritorioDelEstudio();
       // Lo pendiente se escribe al salir del módulo, sin esperar la pausa.
       void useTableroStore.getState().guardarAhora();
     };

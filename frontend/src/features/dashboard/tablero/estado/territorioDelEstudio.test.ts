@@ -24,3 +24,11 @@ describe("territorioDeLugares", () => {
     expect(territorioDeLugares({ lugares: [lugar("a", [opcion("1", null)]), lugar("b", [opcion("1", "04")])] })?.variable).toBe("b");
   });
 });
+
+describe("territorioDeLugares con las columnas de la base", () => {
+  it("una pregunta de lugar que la base no trae no cuenta: queda la única que sí está", () => {
+    const estudio = { lugares: [lugar("a", [opcion("1", "15")]), lugar("b", [opcion("1", "04")])] };
+    expect(territorioDeLugares(estudio, new Set(["b", "otra"]))?.variable).toBe("b");
+    expect(territorioDeLugares(estudio, new Set(["otra"]))).toBeNull();
+  });
+});
