@@ -19,6 +19,7 @@ import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import type { GraficadorRef, Slide } from "../../../../api/graficos";
 import { toast } from "../../../../components/toasterStore";
 import { PulsoInput } from "../../../../components/PulsoInput";
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { CATALOGO_GRAFICOS, CATALOGO_LAMINAS } from "../../iconos/catalogoTipos.generated";
 import { ESTANDAR_LAMINAS } from "../../iconos/estandarLaminas.generated";
@@ -347,6 +348,7 @@ export function SelectorTipoLamina({ slide, posicion, cerrar }: Props) {
             <EstadoVacio
               icono={<LayoutTemplate size={16} aria-hidden="true" />}
               titulo={busqueda ? "Ninguna lámina responde a esa búsqueda" : "Todavía no hay láminas de este grupo"}
+              accion={busqueda ? <PulsoButton variant="secondary" size="sm" onClick={() => ui.buscar("")}>Borrar la búsqueda</PulsoButton> : undefined}
             />
           ) : (
             <ul
