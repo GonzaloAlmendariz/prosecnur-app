@@ -498,6 +498,21 @@ describe("datos del tablero (sección Datos)", () => {
     expect(extremosDeEscala([{ codigo: "1", etiqueta: "Sí" }, { codigo: "2", etiqueta: "No" }])).toBeNull();
   });
 
+  it("una escala de 7 con \"SIN INF\" en el 8 sigue siendo escala, y SIN INF no entra a ningún extremo", () => {
+    const siete = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ codigo: String(n), etiqueta: n === 1 ? "Totalmente en desacuerdo" : n === 7 ? "Totalmente de acuerdo" : String(n) }));
+    const e = extremosDeEscala([...siete, { codigo: "8", etiqueta: "SIN INF" }]);
+    expect(e?.favorable.codigos).toEqual(["6", "7"]);
+    expect(e?.desfavorable.codigos).toEqual(["1", "2"]);
+    expect(extremosDeEscala([...siete, { codigo: "8", etiqueta: "No corresponde", no_sustantiva: true }])?.favorable.codigos).toEqual(["6", "7"]);
+  });
+
+  it("una escala de lo positivo a lo negativo pone el lado favorable en los códigos bajos", () => {
+    const sat = ["Muy satisfecho", "Satisfecho", "Ni satisfecho ni insatisfecho", "Insatisfecho", "Muy insatisfecho"].map((etiqueta, i) => ({ codigo: String(i + 1), etiqueta }));
+    const e = extremosDeEscala(sat);
+    expect(e?.favorable).toEqual({ id: "favorable", etiqueta: "Satisfecho o muy satisfecho", codigos: ["2", "1"] });
+    expect(e?.desfavorable).toEqual({ id: "desfavorable", etiqueta: "Insatisfecho o muy insatisfecho", codigos: ["5", "4"] });
+  });
+
   it("con etiquetas largas el extremo lleva un nombre breve y no se corta a mitad de palabra", () => {
     const largas = [1, 2, 3, 4].map((n) => ({ codigo: String(n), etiqueta: `Trabaja en empleo ${n} o en una actividad generadora de ingresos de tipo ${n}` }));
     const e = extremosDeEscala(largas);
