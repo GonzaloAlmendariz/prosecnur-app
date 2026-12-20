@@ -1,0 +1,4 @@
+/* FichasEscritas: un campo con su botón y, debajo, lo agregado como fichas. */
+.pulso-f6-fichas-escritas { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
+.pulso-f6-fichas-escritas-entrada { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--pulso-space-2); align-items: center; }
+.pulso-f6-fichas-escritas-lista { display: flex; flex-wrap: wrap; gap: var(--pulso-space-1); }

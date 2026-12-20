@@ -25,6 +25,7 @@ import { formatVarRef, parseVarRef, useVariables, type VarWithSource } from "../
 import { useNBaseFiltrada } from "../maqueta/useNBaseFiltrada";
 import { preguntaDelHueco } from "../modeloMaqueta";
 import { SelectorCategorias } from "../SelectorCategorias";
+import { FichasEscritas } from "../FichasEscritas";
 import { useCategoriasGrafico } from "../useCategoriasGrafico";
 import {
   admiteFiltro, claseDeFiltro, codigosDe, fraseDeRegla, leerReglas, nuevaRegla, operadorPara, OPERADORES_POR_CLASE,
@@ -239,7 +240,8 @@ function TarjetaCondicion({ regla, indice, base, scope, info, onCambio, onQuitar
                   {op === "notin" ? "Deja fuera a quien marcó cualquiera de las elegidas." : "Cuenta a quien marcó cualquiera de las elegidas."}
                 </span>
               ) : null}
-              textoRespaldo="Escribe los códigos separados por comas."
+              textoRespaldo={<FichasEscritas id={`${idBase}-codigos`} rotulo="Código de la respuesta" valores={codigosDe(regla)}
+                onCambio={(codigos) => onCambio({ value: codigos.join(","), op })} />}
             />
           )}
         </div>

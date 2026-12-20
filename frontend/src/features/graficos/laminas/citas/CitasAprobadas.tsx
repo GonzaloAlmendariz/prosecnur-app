@@ -17,6 +17,8 @@ import {
   quitar,
   segmentosCita,
   validarEdicion,
+  palabrasDeCita,
+  alternarSic,
   type CitaAprobada,
 } from "./modeloCitas";
 import { useCitasCandidatas } from "./useCitasCandidatas";
@@ -24,6 +26,7 @@ import { AyudaGlobo } from "../AyudaGlobo";
 import "./citasAprobadas.css";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { ChipSeleccion } from "../../../../components/ChipSeleccion";
 
 type Props = {
   args: Record<string, unknown>;
@@ -162,16 +165,15 @@ function CitaAprobadaFila({ cita, candidata, pos, total, onCambiar, onMover, onQ
       )}
       {modo === "ver" && cita.sic && (
         <div className="pulso-f6-cita-sic">
-          <label className="pulso-f6-dato-rotulo" htmlFor={idSic}>
+          <span className="pulso-f6-dato-rotulo" id={idSic}>
             Palabras con "[sic]"
-            <AyudaGlobo id={`${idSic}-ayuda`} rotulo='Palabras con "[sic]"' detalle='Detrás de qué palabras va "[sic]". Vacío, va al final de la cita.' />
-          </label>
-          <input id={idSic} className="pulso-f6-input" defaultValue={palabrasSic.join(", ")} placeholder="pdoer, adceso"
-            aria-describedby={`${idSic}-ayuda`}
-            onBlur={(e) => {
-              const ps = e.target.value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
-              onCambiar({ sic: ps.length ? ps : true });
-            }} />
+            <AyudaGlobo id={`${idSic}-ayuda`} rotulo='Palabras con "[sic]"' detalle='Marca detrás de qué palabras va "[sic]". Sin ninguna marcada, va al final de la cita.' />
+          </span>
+          <div className="pulso-f6-cita-sic-palabras" role="group" aria-labelledby={idSic} aria-describedby={`${idSic}-ayuda`}>
+            {palabrasDeCita(actual).map((p) => (
+              <ChipSeleccion key={p} etiqueta={p} activo={palabrasSic.includes(p)} onAlternar={() => onCambiar({ sic: alternarSic(palabrasSic, p) })} />
+            ))}
+          </div>
         </div>
       )}
       {modo === "recortar" && (

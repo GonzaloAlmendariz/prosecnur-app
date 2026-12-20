@@ -213,7 +213,7 @@ export function textoAyuda(...partes: readonly (string | null | undefined)[]): s
 }
 
 /** La ayuda del campo de códigos escrito: sólo vale para el respaldo de texto, no para las fichas (oleada I2, ítem 1). */
-export const AYUDA_CODIGOS = "Códigos separados por comas, por ejemplo 88, 99.";
+export const AYUDA_CODIGOS = "Códigos de las respuestas, uno por vez, por ejemplo 88.";
 
 const LISTA_BLANCA: Record<string, Entrada> = {
   // La pregunta filtro de «Filtro y subpregunta» se elige en su tarjeta, junto con lo que habilita.
