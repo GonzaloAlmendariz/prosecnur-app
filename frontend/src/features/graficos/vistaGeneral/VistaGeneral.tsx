@@ -526,6 +526,7 @@ export default function VistaGeneral() {
                     nombresGraficos={nombresGraficos.get(t.lamina.id) ?? SIN_NOMBRES}
                     seleccionada={elegidas.has(t.lamina.id)}
                     itinerante={t.lamina.id === itinerante}
+                    abierta={t.lamina.id === focoId}
                     arrastrada={arrastradas.has(t.lamina.id)}
                     soltar={marca?.clase === "tarjeta" && marca.id === t.lamina.id ? marca.lado : null}
                     reciente={recientes.has(t.lamina.id)}

@@ -62,11 +62,16 @@ export function EstructuraInforme({ onCerrar, acciones, vista, estructura, posic
   const busquedaRef = useRef<HTMLInputElement>(null);
   const cuerpoRef = useRef<HTMLElement>(null);
 
-  // La lámina activa siempre a la vista en el árbol (al abrir por enlace o al avanzar con las flechas del visor).
+  // La lámina activa siempre a la vista en el árbol (al abrir por enlace o al avanzar con las flechas del visor). La
+  // primera vez va al centro, con aire arriba y abajo (al volver del mosaico quedaba pegada al borde y cortada); al
+  // avanzar, lo justo para que se vea, sin saltos.
+  const primeraVez = useRef(true);
   useEffect(() => {
     if (!posicionActiva) return;
     const fila = cuerpoRef.current?.querySelector<HTMLElement>(`[data-foco-lamina="${posicionActiva}"]`);
-    fila?.scrollIntoView({ block: "nearest" });
+    if (!fila) return;
+    fila.scrollIntoView({ block: primeraVez.current ? "center" : "nearest" });
+    primeraVez.current = false;
   }, [posicionActiva]);
 
   const nodos = useMemo(() => filtrarEstructura(estructura, consulta), [estructura, consulta]);

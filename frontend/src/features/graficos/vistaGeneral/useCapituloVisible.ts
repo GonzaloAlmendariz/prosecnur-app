@@ -1,21 +1,22 @@
 // El capítulo que se está leyendo en el mosaico (19-12): la columna de la Estructura lo marca mientras se recorre el
-// cuerpo, como el índice de un documento largo. Es el último cuya cabecera ya pasó el borde de arriba del cuerpo; al
-// llegar al final manda el último, aunque su cabecera no alcance a subir.
+// cuerpo, como el índice de un documento largo. Es el último cuya cabecera ya entró en el tercio de arriba del cuerpo
+// (ahí está la vista); arriba de todo manda el primero y al llegar al final, el último.
 
 import { useEffect, useState, type RefObject } from "react";
 
-/** Margen bajo el borde de arriba: una cabecera que asoma apenas ya cuenta como la que se lee. */
-const UMBRAL = 32;
+/** Hasta dónde, medido desde arriba del cuerpo, una cabecera cuenta como la del capítulo que se lee. */
+const TERCIO = 0.35;
 
 /**
  * El índice de la fila que se lee. `tops` son las posiciones de las cabeceras relativas al borde de arriba del cuerpo,
- * en orden; `alFinal` dice si el cuerpo ya no puede bajar más.
+ * en orden; `umbral`, hasta dónde cuenta una cabecera; `borde` dice si el cuerpo está arriba de todo o al final.
  */
-export function filaQueSeLee(tops: readonly number[], alFinal: boolean): number {
+export function filaQueSeLee(tops: readonly number[], umbral: number, borde: "inicio" | "final" | null = null): number {
   if (tops.length === 0) return -1;
-  if (alFinal) return tops.length - 1;
+  if (borde === "inicio") return 0;
+  if (borde === "final") return tops.length - 1;
   let actual = 0;
-  tops.forEach((top, i) => { if (top <= UMBRAL) actual = i; });
+  tops.forEach((top, i) => { if (top <= umbral) actual = i; });
   return actual;
 }
 
@@ -33,8 +34,8 @@ export function useCapituloVisible(cuerpoRef: RefObject<HTMLElement | null>, ids
       const base = cuerpo.getBoundingClientRect().top;
       const filas = lista.map((id) => cuerpo.querySelector<HTMLElement>(`[data-vg-fila="${CSS.escape(id)}"]`));
       const tops = filas.map((el) => (el ? el.getBoundingClientRect().top - base : Number.POSITIVE_INFINITY));
-      const alFinal = cuerpo.scrollHeight - cuerpo.scrollTop - cuerpo.clientHeight < 2 && cuerpo.scrollTop > 0;
-      const i = filaQueSeLee(tops, alFinal);
+      const borde = cuerpo.scrollTop <= 0 ? "inicio" : cuerpo.scrollHeight - cuerpo.scrollTop - cuerpo.clientHeight < 2 ? "final" : null;
+      const i = filaQueSeLee(tops, cuerpo.clientHeight * TERCIO, borde);
       setActual(i >= 0 ? lista[i] : null);
     };
     const programar = () => { if (!cuadro) cuadro = requestAnimationFrame(medir); };

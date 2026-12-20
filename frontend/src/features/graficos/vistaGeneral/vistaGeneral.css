@@ -337,6 +337,14 @@
   box-shadow: 0 0 0 1px var(--module-accent);
 }
 
+/* La lámina abierta en la lista: el mismo fondo suave del acento que su fila en la Estructura. La elección (borde
+   del acento) sigue mandando cuando coinciden. */
+.pulso-f6-vg-tarjeta.is-abierta {
+  border-color: var(--module-accent-border);
+  background: var(--module-accent-soft);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
 .pulso-f6-vg-tarjeta:focus-visible {
   outline: var(--pulso-nav-focus-outline-width) solid var(--module-accent);
   outline-offset: var(--pulso-nav-focus-offset);
