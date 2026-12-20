@@ -85,8 +85,18 @@
   # cargado) y viajan como dato plano al worker callr.
   ordinal_lists_by_base <- lapply(inst_sources, function(inst) .orden_categorias_ordinal_set(inst, cfg))
   exclusion_por_base <- lapply(data_sources, .cruces_exclusion_resumen, cruces_map = cruces_map)
+  # Opciones unidas y "Otras respuestas" (analitica_uniones_opciones.R): el juego se resuelve con la base entera,
+  # como en Frecuencias, y se aplica después de excluir las categorías de cruce, que se nombran por su código original.
+  planes_uniones <- lapply(names(data_sources), function(nombre) {
+    .uniones_opciones_plan(data_sources[[nombre]], inst_sources[[nombre]], cfg, ordinal_lists_by_base[[nombre]])
+  })
+  names(planes_uniones) <- names(data_sources)
+  for (nombre in names(data_sources)) {
+    inst_sources[[nombre]] <- .uniones_opciones_aplicar_inst(inst_sources[[nombre]], planes_uniones[[nombre]])
+  }
   data_sources_filt <- lapply(names(data_sources), function(nombre) {
     df <- .excluir_cruce_rows(data_sources[[nombre]], cruces_map)
+    df <- .uniones_opciones_aplicar_data(df, planes_uniones[[nombre]])
     design <- repeat_design_by_base[[nombre]]
     if (!is.null(design)) attr(df, "repeat_design") <- design
     .cruces_adjuntar_madre(df, design, data_sources, cruces_map)   # ADR 0128 §4 ter

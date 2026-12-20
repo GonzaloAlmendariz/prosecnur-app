@@ -52,6 +52,11 @@
     # la activa (contrato E4-E7, R2).
     cfg_pond <- if (is.null(base)) cfg else .analitica_ponderacion_cfg_base(sid, base, cfg)
     rp_data <- .analitica_ponderacion_apply(rp_data, cfg_pond)
+    # Opciones unidas y "Otras respuestas" de Analítica › Categorías, después del
+    # peso, que calibra con los códigos originales (analitica_uniones_opciones.R).
+    unidas <- .uniones_opciones_en_base(rp_data, rp_inst, cfg, ordinal_lists)
+    rp_data <- unidas$data
+    rp_inst <- unidas$inst
     data_out <- .excluir_cols(rp_data, excluidas)
     # Secciones: usa las del config si las hay; sino, detecta automáticamente las
     # del instrumento de ESTA base.
