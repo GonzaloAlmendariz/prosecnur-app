@@ -5,6 +5,7 @@ import type { Slide } from "../../../../api/graficos";
 import type { VarWithSource } from "../../useVariables";
 import { bloqueDeLamina, bloquesCandidatos, payloadConBloque } from "./repetirBloque";
 import { candidatas, laminasPorPregunta, payloadConPregunta, premisaDeLamina, rotuloDePremisa, rotuloLaminas, type Premisa } from "./repetirLamina";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 
 /** Una opción de la lista: una pregunta o un bloque. `grupo` agrupa la lista; `detalle` va bajo el nombre. */
 export type OpcionRepetir = { id: string; rotulo: string; grupo: string; detalle?: string; meta?: string };
@@ -52,7 +53,7 @@ export function lecturaRepetir(slide: Slide, variables: readonly VarWithSource[]
     modo: "bloque",
     actual: `${n} premisas${bloque.seccion ? ` de "${bloque.seccion}"` : ""}`,
     muestra: { nombre: bloque.nombres[0], bases: bloque.bases },
-    opciones: lista.map((b) => ({ id: b.seccion, rotulo: b.seccion, grupo: "Secciones con la misma escala", detalle: b.rotulos.join(", "), meta: `${b.nombres.length} premisas` })),
+    opciones: lista.map((b) => ({ id: b.seccion, rotulo: b.seccion, grupo: "Secciones con la misma escala", detalle: b.rotulos.join(", "), meta: `${formatoConteo(b.nombres.length)} premisas` })),
     copiar: (id) => {
       const b = lista.find((x) => x.seccion === id);
       return b ? payloadConBloque(slide, bloque, b) : { ...slide.payload };

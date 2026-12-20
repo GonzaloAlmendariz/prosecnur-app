@@ -6,6 +6,7 @@ import type { Slide } from "../../../../api/graficos";
 import { esRefIndicador } from "../../refIndicador";
 import { formatVarRef, parseVarRef, type VarWithSource } from "../../useVariables";
 import { graficosDeLamina } from "../selectores/cambioTipoLamina";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 
 /** Las claves de los gráficos que nombran sus preguntas. */
 const CLAVES = ["var", "vars", "variable", "variables"] as const;
@@ -131,7 +132,7 @@ export function escalaDePremisa(premisa: Premisa, variables: readonly VarWithSou
   const opciones = (variablesDePremisa(premisa, variables)[0]?.choices ?? []).map((c) => c.label?.trim() || c.name)
     .filter((o) => o && !NO_RESPUESTA.test(normalizar(o)));
   if (opciones.length < 2) return null;
-  return `${opciones.length} opciones, de "${opciones[0]}" a "${opciones[opciones.length - 1]}"`;
+  return `${formatoConteo(opciones.length)} opciones, de "${opciones[0]}" a "${opciones[opciones.length - 1]}"`;
 }
 
 /** Las láminas (posición desde 1) que ya dibujan cada pregunta, sin contar la que se repite. */

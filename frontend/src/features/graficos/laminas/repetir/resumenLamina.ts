@@ -4,6 +4,7 @@
 import type { ArgMetadata, GraficadorMetadata, Slide, SlideMetadata } from "../../../../api/graficos";
 import { graficosDeLamina } from "../selectores/cambioTipoLamina";
 import { nombreCampo } from "../selectores/etiquetas";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 
 /** Claves que no son ajustes: la pregunta y los públicos ya se dicen aparte, y el título cambia con cada copia. */
 const NO_AJUSTE = new Set(["var", "vars", "variable", "variables", "overrides", "titulo", "title", "bases"]);
@@ -27,7 +28,7 @@ function ajuste(meta: ArgMetadata, valor: unknown): string | null {
   if (typeof valor === "string") return `${rotulo}: ${opcion(valor) ?? valor}`;
   if (Array.isArray(valor) && valor.every((v) => typeof v === "string" || typeof v === "number")) {
     const nombres = valor.map((v) => opcion(v));
-    return nombres.every(Boolean) && nombres.length <= 3 ? `${rotulo}: ${nombres.join(", ")}` : `${rotulo} (${valor.length})`;
+    return nombres.every(Boolean) && nombres.length <= 3 ? `${rotulo}: ${nombres.join(", ")}` : `${rotulo} (${formatoConteo(valor.length)})`;
   }
   return rotulo;
 }
