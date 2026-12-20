@@ -53,10 +53,17 @@
   ov <- if (is.list(overrides)) overrides else list()
   e$paleta <- ov[["paleta_calor", exact = TRUE]]; e$color <- ov[["color_calor", exact = TRUE]]
   modo <- .lam_calor_modo(e); e$paleta <- modo$paleta; e$color <- modo$color
-  # La imagen de respaldo (ruta anterior) también toma la paleta; ggplot reemplaza la escala de relleno anterior.
-  if (identical(modo$paleta, "likert") && inherits(g, "ggplot")) {
-    g <- suppressMessages(g + ggplot2::scale_fill_gradientn(colours = .lam_calor_tramos("likert"), limits = e$rango,
-                                                             guide = "none", na.value = "transparent"))
+  # La imagen de respaldo (ruta anterior, mapas que no caben en la lámina nativa) también toma la paleta y el color;
+  # ggplot reemplaza la escala de relleno anterior.
+  if (inherits(g, "ggplot") && length(e$rango) == 2L && all(is.finite(e$rango))) {
+    tramos <- .lam_calor_tramos(modo$paleta)
+    escala <- if (identical(modo$color, "tramos")) {
+      ggplot2::scale_fill_stepsn(colours = tramos, values = c(0.1, 0.3, 0.5, 0.7, 0.9), breaks = seq(e$rango[1], e$rango[2], length.out = 6)[2:5], limits = e$rango,
+                                 oob = scales::squish, guide = "none", na.value = "transparent")
+    } else {
+      ggplot2::scale_fill_gradientn(colours = tramos, limits = e$rango, oob = scales::squish, guide = "none", na.value = "transparent")
+    }
+    g <- suppressMessages(g + escala)
   }
   attr(g, "pulso_espec") <- e
   g

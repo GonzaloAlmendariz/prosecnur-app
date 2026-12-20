@@ -59,3 +59,16 @@ test_that("la lámina pinta con la paleta y el color de la especificación, y la
   expect_identical(tramos_de(tr), 5L)
   expect_identical(rellenos(tr), toupper(sub("^#", "", .lam_calor_tramos("likert")[c(1, 3, 2, 5)])))
 })
+
+test_that("la imagen de respaldo también respeta paleta y color (mapas que no caben en la lámina nativa)", {
+  df <- data.frame(x = factor(1:4), y = factor(1), v = c(52, 60, 67, 78))
+  g <- ggplot2::ggplot(df, ggplot2::aes(.data$x, .data$y, fill = .data$v)) + ggplot2::geom_tile() +
+    ggplot2::scale_fill_gradientn(colours = c("#FFFFFF", "#000000"), limits = c(50, 80))
+  attr(g, "pulso_espec") <- list(tipo = "heatmap_dim", rango = c(50, 80))
+  relleno <- function(ov) toupper(substr(ggplot2::layer_data(.calor_aplicar_mandos(g, ov))$fill, 1, 7))
+  lk <- toupper(.lam_calor_tramos("likert"))
+  expect_identical(relleno(list(paleta_calor = "likert", color_calor = "tramos")), lk[c(1, 2, 3, 5)])
+  co <- relleno(list(paleta_calor = "likert", color_calor = "continuo"))
+  expect_false(any(co[2:3] %in% lk))
+  expect_false(any(relleno(list()) %in% c("#FFFFFF", "#000000")))   # de fábrica toma la azul, no la escala original
+})
