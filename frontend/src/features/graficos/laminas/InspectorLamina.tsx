@@ -5,6 +5,7 @@
 // "Cambiar lámina" (cabecera) abre "¿Qué lámina?"; "Cambiar forma" del gráfico, el catálogo de gráficos (F6.2).
 
 import { useLayoutEffect, useRef } from "react";
+import { escapeDeComboboxAbierto } from "./useSideoverModal";
 import { ArrowLeft, BarChart3 } from "../../../vendor/lucide-react";
 import type { GraficadorRef, Slide } from "../../../api/graficos";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
@@ -107,7 +108,14 @@ export function InspectorLamina({
 
   return (
     <aside id="pulso-f6-inspector" className="pulso-f6-inspector" aria-label={activo !== null ? "Ajustes del gráfico" : "Ajustes de la lámina"}
-      data-panel-de={activo !== null ? "grafico" : "lamina"}>
+      data-panel-de={activo !== null ? "grafico" : "lamina"}
+      // UX 20-12: Escape dentro del panel de un gráfico vuelve al de su lámina (como "Lámina"). Una lista abierta dentro
+      // del panel atiende su propio Escape; con el panel superpuesto (1024) lo resuelve useSideoverModal antes.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || activo === null || e.defaultPrevented || escapeDeComboboxAbierto(e.target)) return;
+        e.preventDefault();
+        verLamina();
+      }}>
       {/* G4 (hallazgo 17): el título es el de la lámina (o, sin él, el nombre de su tipo), como en la Estructura.
           Acabado W2-A: la cabecera de toda superficie con X es CabeceraPanel; la X cierra el panel y devuelve el foco a
           "Ajustes" (useSideoverModal). GI4: con un gráfico seleccionado la cabecera es la del gráfico, con la lámina
@@ -120,7 +128,7 @@ export function InspectorLamina({
           titulo={lugar ? `Gráfico de ${lugarConArticulo(lugar)}` : "Gráfico"}
           icono={<BarChart3 size={16} aria-hidden="true" />}
           acciones={(
-            <PulsoButton variant="secondary" size="sm" className="pulso-f6-inspector-cambiar" onClick={verLamina}
+            <PulsoButton variant="secondary" size="sm" className="pulso-f6-inspector-cambiar" data-volver-lamina="" onClick={verLamina}
               aria-label={`Ver los ajustes de la lámina ${lamina.posicion}`}>
               <ArrowLeft size={14} aria-hidden="true" />
               Lámina

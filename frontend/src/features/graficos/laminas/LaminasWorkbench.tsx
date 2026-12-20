@@ -286,7 +286,15 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
   const inspectorModal = compacto && visible === "inspector" && !panelSelector;
   const cerrarInspector = useCallback(() => ponerLateral(null), [ponerLateral]);
   // La X y el velo cierran por la misma vía que Escape: el foco vuelve a «Ajustes» (D2).
-  const cerrarInspectorConFoco = useSideoverModal({ activo: inspectorModal, contenedor: marcoInspectorRef, retorno: ajustesRef, onCerrar: cerrarInspector });
+  // UX 20-12: con el panel de un gráfico abierto, Escape vuelve primero al de su lámina (lo mismo que su botón "Lámina",
+  // que además devuelve el foco al "Ajustar" de ese gráfico); un segundo Escape cierra.
+  const volverALaLamina = useCallback(() => {
+    const boton = marcoInspectorRef.current?.querySelector<HTMLButtonElement>('[data-panel-de="grafico"] [data-volver-lamina]');
+    if (!boton) return false;
+    boton.click();
+    return true;
+  }, []);
+  const cerrarInspectorConFoco = useSideoverModal({ activo: inspectorModal, contenedor: marcoInspectorRef, retorno: ajustesRef, onCerrar: cerrarInspector, alEscape: volverALaLamina });
   // Avisos y los laterales comparten el slot `panel`: abrir Avisos esconde el lateral abierto (R7-3, C1). En el
   // compacto, donde el Inspector era modal, el foco pasa a Avisos.
   const avisosDesdeModal = avisos.abierto && compacto && lateral === "inspector";
