@@ -76,6 +76,7 @@ test_that("F3.4: el rótulo de las líneas, la unidad de cada eje y la cifra ya 
     out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
     paste(readLines(unz(out, sprintf("ppt/slides/slide%d.xml", length(o$doc))), warn = FALSE), collapse = "")
   }
+  e$lista <- TRUE   # la lista es opcional y viene apagada (Gonzalo, 2026-12-20)
   x <- leer(e)
   expect_match(x, ">Total 55<", fixed = TRUE)
   expect_match(x, ">90.0<", fixed = TRUE)   # la lista del destacado escribe la cifra recibida
@@ -135,4 +136,28 @@ test_that("sin nombre de medida, cada eje de un público distinto se nombra por 
   expect_identical(.matriz_cuadrantes_publicos(list("estudiantes$g1", "docentes$g1")), list("Estudiantes", "Docentes"))
   expect_null(.matriz_cuadrantes_publicos(list("estudiantes$g1", "estudiantes$g2")))   # misma base: el eje ya se distingue por la pregunta
   expect_null(.matriz_cuadrantes_publicos(list("g1", "g2")))
+})
+
+test_that("la matriz sola usa todo el ancho y conserva el resaltado; los cuadrantes nombran al público de cada eje", {
+  skip_if_not_installed("officer")
+  d <- data.frame(tema = c("A", "B", "C"), x = c(80, 30, 60), y = c(60, 90, 20))
+  e <- attr(graficar_matriz_cuadrantes(d, nombre_x = "Estudiantes de pregrado", nombre_y = "Docentes"), "pulso_espec")
+  expect_false(isTRUE(e$lista))
+  expect_identical(e$nombres$arriba_izq, "Alto en docentes")
+  expect_identical(e$nombres$abajo_der, "Alto en estudiantes de pregrado")
+  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
+  o <- suppressMessages(.lam_laminas_cuadrantes(doc, e, titulo = "Matriz"))
+  out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
+  x <- paste(readLines(unz(out, sprintf("ppt/slides/slide%d.xml", length(o$doc))), warn = FALSE), collapse = "")
+  expect_match(x, "cuadrantes:destacado", fixed = TRUE)          # el fondo del cuadrante sigue
+  expect_false(grepl("cuadrantes:lista_titulo", x, fixed = TRUE))  # sin lista
+  expect_match(x, "F8E3E2|CA5651")                                 # y el coral de sus puntos
+  # Sin nombre de eje, los neutros de siempre.
+  expect_identical(.cuadrantes_nombres_por_eje()[["arriba_izq"]], "Alto en el eje vertical")
+})
+
+test_that("el pie de la matriz nombra a cada público por su rótulo, no por la clave de la base", {
+  withr::local_options(prosecnur.rotulos_base = list(est_pre = "Estudiantes de pregrado"))
+  d <- data.frame(tema = "A", x = 1, y = 2, nx = 10, ny = 20, base_x = "est_pre", base_y = "docentes")
+  expect_identical(.matriz_cuadrantes_base(d), "Base: 10 estudiantes de pregrado y 20 docentes.")
 })

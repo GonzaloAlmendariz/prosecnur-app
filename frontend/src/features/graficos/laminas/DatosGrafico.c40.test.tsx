@@ -143,8 +143,8 @@ describe("DatosGrafico · C40", () => {
   it("ítem 9: tres opciones cortas van en segmentado y el hint de la elegida va al «?»", () => {
     const html = pintar("p_barras_categoricas", { pista_barras: "nunca" });
     expect(html).toContain(`role="radiogroup"`);
-    // Datos / Cálculo / Aspecto son pestañas (G4): se cuentan los radios dentro de los paneles.
-    const sinIndice = html.slice(html.indexOf('role="tabpanel"'));
+    // GI4: los grupos van a la vista; se cuentan los radios desde el primer grupo.
+    const sinIndice = html.slice(html.indexOf('data-seccion-tarjeta="datos"'));
     const radios = [...sinIndice.matchAll(/role="radio"[^>]*aria-checked="(true|false)"[^>]*>(?:<span[^>]*>)?([^<]+)</g)].map((m) => `${m[2]}:${m[1]}`);
     expect(radios).toEqual(["Automática:false", "Siempre:false", "Nunca:true"]);
     expect(html).not.toContain('role="combobox"');
@@ -162,13 +162,26 @@ describe("DatosGrafico · C40", () => {
   });
 });
 
-describe("DatosGrafico · pestañas de sección (G4, pulido del inspector)", () => {
-  it("Datos, Cálculo y Aspecto son pestañas reales, una a la vista, sin cabecera plegable repetida", () => {
+describe("DatosGrafico · grupos fijos (GI4, 19-12)", () => {
+  it("Datos, Forma, Detalle de la forma y Lo heredado van a la vista, en ese orden, sin pestañas", () => {
     const html = pintar("p_media_rango");
-    const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*aria-selected="(true|false)"[^>]*>(?:<span[^>]*>)?([^<]+)</g)].map((m) => `${m[2]}:${m[1]}`);
-    expect(tabs).toEqual(["Datos:true", "Cálculo:false", "Aspecto:false"]);
-    expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
-    expect(html.match(/role="tabpanel"[^>]*hidden=""/g)).toHaveLength(2);
-    expect(html).not.toContain("pulso-f6-grupo-boton");
+    const grupos = [...html.matchAll(/data-seccion-tarjeta="([a-z-]+)"/g)].map((m) => m[1]);
+    expect(grupos).toEqual(["datos", "forma", "detalle", "mas-ajustes", "heredado"]);
+    expect(html).not.toContain('role="tab"');
+    expect(html).not.toContain('role="tabpanel"');
+    const titulos = [...html.matchAll(/<h4 class="pulso-f6-grupo-titulo pulso-f6-grupo-titulo-fijo"[^>]*>([^<]+)</g)].map((m) => m[1]);
+    expect(titulos).toEqual(["Datos", "Forma", "Detalle de la forma", "Lo heredado"]);
+    // Sólo «Más ajustes» se pliega.
+    expect(html.match(/class="pulso-f6-grupo-boton"/g)).toHaveLength(1);
+  });
+  it("Forma junta sus Agregados bajo su propio título", () => {
+    const html = pintar("p_barras_apiladas");
+    expect(html).toContain('data-qa="agregados"');
+    expect(html).toMatch(/<h5 class="pulso-f6-agregados-titulo"[^>]*>Agregados</);
+  });
+  it("\"Pregunta clave del estudio\" salió del panel (Gonzalo, 2026-12-20)", () => {
+    const html = pintar("p_barras_apiladas", { var: "p1" });
+    expect(html).not.toContain("Pregunta clave");
+    expect(html).not.toContain(">Clave<");
   });
 });

@@ -9,10 +9,22 @@
 #' ¿Esta lámina lleva la leyenda en el antetítulo?
 #' @param grupos Nombres de las series que la lámina leyendaría.
 #' @keywords internal
-.lam_leyenda_va_arriba <- function(grupos) {
+.lam_leyenda_va_arriba <- function(grupos, ante = NULL) {
   grupos <- as.character(grupos %||% character(0))
   sintetica <- length(grupos) == 1L && trimws(tolower(grupos[1])) %in% c("total", "")
-  length(grupos) >= 2L && !sintetica && !identical(getOption("prosecnur.lam_leyenda_antetitulo", TRUE), FALSE)
+  length(grupos) >= 2L && !sintetica && !identical(getOption("prosecnur.lam_leyenda_antetitulo", TRUE), FALSE) &&
+    .lam_ante_leyenda_cabe(grupos, ante)
+}
+
+#' ¿El antetítulo con la leyenda cabe en una línea?
+#'
+#' Con cinco públicos de nombre largo y el capítulo delante, la línea se partía y su segunda línea quedaba sobre el
+#' título (radar de Acreditación, 2026-12-20). Si no cabe, la leyenda vuelve bajo el gráfico.
+#' @keywords internal
+.lam_ante_leyenda_cabe <- function(grupos, ante = NULL, w = 10.4) {
+  pt <- .std_pt("antetitulo")
+  texto <- paste(c(if (!is.null(ante) && nzchar(trimws(ante))) toupper(trimws(ante)), paste0("● ", toupper(grupos))), collapse = "    ")
+  .lam_ancho_tinta(texto, pt, TRUE) <= w - 0.25
 }
 
 #' Antetítulo con el capítulo en gris y cada público en su color

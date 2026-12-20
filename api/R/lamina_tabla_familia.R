@@ -14,7 +14,7 @@
 #' @param ws Anchos de columna (in). @param rowh,rowh_cuerpo Alto del encabezado y de cada fila del cuerpo (in).
 #' @param cuerpo_pt,enc_pt Letra del cuerpo y del encabezado.
 #' @keywords internal
-.lam_tabla_ttb_ft <- function(d, ws, rowh, rowh_cuerpo = rowh, cuerpo_pt = 13, enc_pt = .lam_tabla_m()$enc_pt) {
+.lam_tabla_ttb_ft <- function(d, ws, rowh, rowh_cuerpo = rowh, cuerpo_pt = 13, enc_pt = .lam_tabla_m()$enc_pt, relleno_lr = 6) {
   azul <- .std_color("azul"); fuente <- .std_pt("fuente")
   # Los rótulos del encabezado no son las claves de las columnas: uno vacío (la primera columna sin encabezado, que el
   # informe avisa) o dos iguales hacían caer `flextable` con «undefined columns selected», y con él el mazo entero
@@ -35,6 +35,7 @@
   ft <- flextable::hline_bottom(ft, border = officer::fp_border(color = azul, width = 1.25), part = "header")
   ft <- flextable::hline_bottom(ft, border = officer::fp_border(color = .std_color("filete"), width = 0.75), part = "body")
   ft <- flextable::padding(ft, padding = 6, part = "all"); ft <- flextable::width(ft, width = ws)
+  if (relleno_lr != 6) ft <- flextable::padding(ft, padding.left = relleno_lr, padding.right = relleno_lr, part = "all")
   ft <- flextable::height(ft, height = rowh, part = "header"); ft <- flextable::height(ft, height = rowh_cuerpo, part = "body")
   ft <- flextable::hrule(ft, rule = "exact", part = "header"); ft <- flextable::hrule(ft, rule = "exact", part = "body")
   ft

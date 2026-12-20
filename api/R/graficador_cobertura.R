@@ -105,13 +105,17 @@
   pct <- function(v) ifelse(is.finite(v), paste0(.pulso_fmt_half_up(v, dec), "%"), "")
   col_pub <- if (length(publicos)) .contraste_colores(publicos, colores) else character(0)
   tabla <- data.frame(
-    publico = publicos, rotulo = tolower(publicos), casos = casos,
+    publico = publicos, rotulo = vapply(publicos, .base_rotulo, "", USE.NAMES = FALSE), casos = casos,   # "docentes CENTRUM", no "docentes centrum"
     texto_casos = vapply(casos, function(x) if (is.finite(x)) .dumbbell_fmt_casos(x) else "—", ""),
     padron = padron, texto_padron = ifelse(is.finite(padron), paste("de", vapply(padron, .dumbbell_fmt_casos, "")), ""),
     tasa = tasa, texto_tasa = pct(tasa), meta = meta, texto_meta = pct(meta), color = col_pub,
     stringsAsFactors = FALSE
   )
   hay <- c(tasa = any(is.finite(tasa)), meta = any(is.finite(meta)))
+  # Prueba con Acreditación (2026-12-20): sin padrón la lámina salía con los casos y sin una sola barra, sin decir por qué.
+  if (length(publicos) && !any(is.finite(padron)) && !hay[["meta"]]) {
+    avisos <- c(avisos, "La cobertura no tiene el padrón de ningún público: sale sólo con los casos. Escribe el universo de cada público en la lámina para ver la tasa.")
+  }
   list(version = "cobertura/1", tipo = "cobertura",
        publicos = tabla, extras = ex,
        colores = c(tasa = .std_color("azul"), meta = .std_color("tarjeta_total")),

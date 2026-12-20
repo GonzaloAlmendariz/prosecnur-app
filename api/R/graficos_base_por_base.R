@@ -22,7 +22,11 @@
   propio <- getOption("prosecnur.base_sufijos", list())[[src]]
   # Sin palabra elegida, la clave de la base sin sus guiones bajos: «140 estudiantes 2018», no «estudiantes_2018»
   # (Gonzalo, 2026-10-14).
-  if (is.character(propio) && length(propio) == 1L && nzchar(propio)) propio else gsub("_+", " ", trimws(src))
+  if (is.character(propio) && length(propio) == 1L && nzchar(propio)) return(propio)
+  # Sin palabra, el nombre que la base tiene en la app (alias de Carga, como el Dashboard; graficos_rotulo_publico.R) en
+  # minúscula: "140 docentes, administrativos y egresados", no "docentes adm egresados" (prueba DCI, 2026-12-20).
+  if (!identical(.graficos_rotulo_base_declarado(src), src)) return(.base_rotulo(src))
+  gsub("_+", " ", trimws(src))
 }
 
 #' El nombre de una base tal como puede verse en una lámina

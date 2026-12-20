@@ -11,6 +11,10 @@
 .lam_tabla_anchos <- function(espec) {
   g_ <- .std_geom; total <- min(11.4, g_("ancho") - g_("margen_izq") - g_("margen_der"))
   k <- length(espec$grupos); col <- min(1.6, (total * 0.55) / max(1L, k))
+  # Ninguna palabra del encabezado se parte ("Administrativ / os", radar de Acreditación, 2026-12-20): la columna mide al
+  # menos la palabra más larga, a costa de la primera, que conserva 2.5 in.
+  pal <- unlist(strsplit(trimws(as.character(espec$grupos)), "\\s+")); pal <- pal[nzchar(pal)]
+  if (length(pal)) col <- max(col, min(.lam_ancho_tinta(pal, .lam_tabla_m()$enc_pt, TRUE) |> max() + 0.3, (total - 2.5) / max(1L, k)))
   c(total - k * col, rep(col, k))
 }
 

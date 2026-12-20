@@ -770,7 +770,8 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
       # ademas hace falta aunque la tabla este apagada — sin el, la telarana no
       # dice de que porcentaje habla.
       subtitulo = if (nzchar(trimws(as.character(indicador %||% "")))) {
-        paste0("% ", trimws(as.character(indicador)))
+        ind <- trimws(as.character(indicador))
+        if (startsWith(ind, "%")) ind else paste0("% ", ind)   # "% Top Two Box" escrito por el analista no se duplica
       } else NULL
     ),
     .radar_mb_estilo_args(estilo)
@@ -1094,7 +1095,14 @@ p_radar_publicos <- function(
   }
   dibuja <- if (forma %in% c("puntos", "barras")) forma else if (identical(forma, "radar")) "radar" else
     if (n_ejes < .RADAR_MIN_CRITERIOS) fallback else if (n_ejes > .RADAR_MAX_CRITERIOS) "barras" else "radar"
-  g <- if (identical(dibuja, "barras")) {
+  # Con más de 5 públicos el radar automático pasa a mapa de calor (graficos_radar_calor.R).
+  if (identical(dibuja, "radar") && .radar_mb_calor_procede(nlevels(datos$grupo), forma)) {
+    dibuja <- "calor"
+    .pulso_aviso(.aviso_en_lamina(.radar_mb_aviso_calor(nlevels(datos$grupo))))
+  }
+  g <- if (identical(dibuja, "calor")) {
+    .radar_mb_calor(datos, titulo = el$title_slide, indicador = el$corte_etiqueta, decimales = res$decimales)
+  } else if (identical(dibuja, "barras")) {
     .radar_mb_barras(datos, titulo = el$title_slide, indicador = el$corte_etiqueta, decimales = res$decimales)
   } else if (identical(dibuja, "puntos")) {
     .radar_mb_puntos(datos, titulo = el$title_slide, indicador = el$corte_etiqueta, decimales = res$decimales,
@@ -1116,10 +1124,10 @@ p_radar_publicos <- function(
   info_tabla <- function() { .radar_mb_avisar_sin_encabezado(el)
     .radar_mb_tabla_cifras(datos, res$decimales, el$corte_etiqueta, el$tabla_titulo %||% "", el$tabla_encabezados %||% list()) }
   if (isTRUE(el[[".word_render"]])) {
-    return(if (.radar_mb_word_tabla_procede(el, dibuja)) .radar_mb_word_adjuntar(g, info_tabla()) else g)
+    return(if (!identical(dibuja, "calor") && .radar_mb_word_tabla_procede(el, dibuja)) .radar_mb_word_adjuntar(g, info_tabla()) else g)
   }
   modo_tabla <- .radar_mb_tabla_modo_el(el)
-  if (identical(modo_tabla, "no")) return(g)
+  if (identical(modo_tabla, "no") || identical(dibuja, "calor")) return(g)   # el calor ya lleva cada cifra
   if (!identical(dibuja, "radar")) {
     return(if (.radar_mb_tabla_procede(modo_tabla, dibuja)) .radar_mb_tabla_adjuntar(g, info_tabla(), dibuja) else g)
   }
@@ -1167,8 +1175,13 @@ p_radar_publicos <- function(
 # minuscula. Solo la inicial —el resto se deja intacto para no destrozar siglas
 # como «I+D+i» ni un «PUCP» a media frase—, y solo cuando la palabra empieza en
 # minuscula: un nombre ya capitalizado no se toca.
+# Prueba con Acreditación (2026-12-20): la clave de la base lleva guiones bajos
+# ("Estudiantes_de_pregrado") y el panorama, el radar, el dumbbell, la cobertura y
+# el pie la escribían tal cual. El nombre del público va con espacios, como en la
+# app (`nombrePublico`, multiapiladas/temasPublicos.ts).
 .radar_mb_capitalizar <- function(x) {
-  x <- as.character(x)
+  x <- .graficos_rotulo_base_declarado(x)   # el nombre que la base tiene en la app (graficos_rotulo_publico.R)
+  x <- ifelse(is.na(x), x, trimws(gsub("_+", " ", x)))
   primera <- substr(x, 1, 1)
   hay <- !is.na(x) & nzchar(x) & primera != toupper(primera)
   x[hay] <- paste0(toupper(primera[hay]), substring(x[hay], 2))

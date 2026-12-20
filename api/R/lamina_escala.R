@@ -74,10 +74,11 @@
     # desborda sin recorte); la guía (0,03 in) y su codo (a 0,04 in) quedan a 0,02 in por debajo de ella: ya no tocan el número.
     nuevo <- identical(attr(pos, "reparto"), "nuevo")
     # Ítem 20 (v7 RV): el reparto nuevo ya no traza diagonales; sus guías van rectas por un carril común.
+    ac <- .lam_cifra_chica_acercar()   # una premisa con 8 o 9 públicos: la cifra baja junto a su barra, sin guía (lamina_escala_muchos_publicos.R)
     for (k in seq_along(peq)) {
-      if (nuevo) .lam_callout_carril(lz, cs[k], pos[k], y, tenue, y_cifra = y - 0.06) else
+      if (ac > 0) {} else if (nuevo) .lam_callout_carril(lz, cs[k], pos[k], y, tenue, y_cifra = y - 0.06) else   # sin guía al acercarla
         .lam_callout_guia(lz, cs[k], pos[k], y, 0.03, y - 0.04, FALSE, tenue)   # CCSS-14: la de siempre (Arte idéntico)
-      .lam_txt(lz, peq[[k]]$v, pos[k] - 0.32, y - 0.28, 0.64, 0.22, .std_pt("cifra_fuera"), azul, bold = TRUE,
+      .lam_txt(lz, peq[[k]]$v, pos[k] - 0.32, y - 0.28 + ac, 0.64, 0.22, .std_pt("cifra_fuera"), azul, bold = TRUE,
                align = "center", nombre = "cifra_fuera")
     }
   }
@@ -499,7 +500,7 @@
                             align = "right", nombre = "respuestas")
       }
       antes_barra <- length(lz$cajas)
-      .lam_barra_apilada(lz, x_bar, yb, WB, .lam_escala_seg(espec, fl$i), g)
+      .lam_con_cifra_chica_ajustada(fila - g, .lam_barra_apilada(lz, x_bar, yb, WB, .lam_escala_seg(espec, fl$i), g))   # lamina_escala_muchos_publicos.R
       if (!is.null(fl$n)) .lam_n_encima_barra(lz, fl$n, x_bar + WB, yb, desde = antes_barra)   # lamina_filtro_sub_n.R
       for (cc in cb$cols) .lam_etiqueta_box(lz, espec, cc$x, yb, g, fl$i, con_n = hay_chica, caja = cc$caja, color = cc$color,
                                             w = wcol, prefijo = cc$prefijo)

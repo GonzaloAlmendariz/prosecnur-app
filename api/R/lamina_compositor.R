@@ -76,6 +76,7 @@
   # Un título de más de tres líneas baja la zona de datos antes de planear las partes (lamina_titulo_alto.R).
   .lam_con_titulo(c(titulo, .particion_titulo_cont(titulo)), sub = sub, {
   premisas <- .lam_escala_premisas(espec); if (!.lam_escala_modo_filas(espec)) .lam_escala_ensanche_fijar(premisas, espec)   # lamina_escala_ensanche_justo.R
+  .op_muchos <- .lam_escala_muchos_publicos(premisas); on.exit(options(.op_muchos), add = TRUE)   # hasta 9 públicos en una premisa
   # Con fila Total o Bottom Two Box el recetario compone filas bajo cada pregunta (lámina 77); se parte por
   # bloques y, si hace falta, por filas repitiendo la Total (verificador de N2).
   en_filas <- .lam_escala_modo_filas(espec)
@@ -432,7 +433,10 @@
   if (identical(el_plot$.element_type, "barras_multiapiladas") && identical(el_plot$modo %||% "var", "var")) {
     espec <- .espec_ordenar_por_box(espec)
   }
-  if (identical(el_plot$.element_type, "barras_multiapiladas")) .multiapiladas_aviso_tope(sum(!(espec$filas$es_total %in% TRUE)))   # M1
+  if (identical(el_plot$.element_type, "barras_multiapiladas")) {   # M1; una sola premisa por públicos admite nueve
+    gid <- espec$filas$grupo_id[!(espec$filas$es_total %in% TRUE)]
+    .multiapiladas_aviso_tope(length(gid), if (length(gid) && !anyNA(gid)) length(unique(gid)) else NA_integer_)
+  }
   # Con fila Total o Bottom Two Box la pregunta encabeza el bloque (lámina 77) cuando la lámina tiene su
   # propio título; si no lo tiene, su título ya es la pregunta y no se repite.
   if (.lam_escala_modo_filas(espec) && !is.null(slide$title) && is.function(titulo_de_var) && !is.null(el_plot$var)) {

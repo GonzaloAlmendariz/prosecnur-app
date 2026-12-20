@@ -315,6 +315,7 @@
 .mini_render_pptx <- function(ctx, out_path) {
   presets <- if (length(ctx$presets_json)) .build_presets(ctx$presets_json) else NULL
   sig_previa <- .sig_informe_activar(ctx$opciones_motor[["prosecnur.sig_informe"]]); on.exit(options(sig_previa), add = TRUE)   # ADR 0128
+  rot_previa <- options(prosecnur.rotulos_base = ctx$opciones_motor[["prosecnur.rotulos_base"]]); on.exit(options(rot_previa), add = TRUE)   # graficos_rotulo_publico.R
   inf_previa <- .informe_activar(ctx$opciones_motor[["prosecnur.informe"]]); on.exit(options(inf_previa), add = TRUE)   # G8 y G12
   ctx$slide <- .sig_slide_como_leer(ctx$slide)
   palette_env <- .graficos_palette_env(ctx$paletas %||% list(), parent = environment())

@@ -15,11 +15,14 @@ export function escapeDeComboboxAbierto(objetivo: EventTarget | null): boolean {
 
 const ENFOCABLES = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-export function useSideoverModal({ activo, contenedor, retorno, onCerrar }: {
+export function useSideoverModal({ activo, contenedor, retorno, onCerrar, alEscape }: {
   activo: boolean;
   contenedor: RefObject<HTMLElement>;
   retorno: RefObject<HTMLElement>;
   onCerrar: () => void;
+  /** Un paso atrás dentro del lateral antes de cerrarlo (el panel de un gráfico vuelve al de su lámina). Devuelve true
+   *  si lo atendió. */
+  alEscape?: () => boolean;
 }): () => void {
   const cerrar = useCallback(() => {
     onCerrar();
@@ -39,6 +42,7 @@ export function useSideoverModal({ activo, contenedor, retorno, onCerrar }: {
         if (escapeDeComboboxAbierto(e.target)) return;
         e.preventDefault();
         e.stopPropagation();
+        if (alEscape?.()) return;
         cerrar();
         return;
       }
@@ -54,7 +58,7 @@ export function useSideoverModal({ activo, contenedor, retorno, onCerrar }: {
     };
     document.addEventListener("keydown", onKey, true);
     return () => { cancelAnimationFrame(marco); document.removeEventListener("keydown", onKey, true); };
-  }, [activo, contenedor, cerrar]);
+  }, [activo, contenedor, cerrar, alEscape]);
 
   return cerrar;
 }

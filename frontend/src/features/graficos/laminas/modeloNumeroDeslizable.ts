@@ -33,9 +33,9 @@ export function rangoDeslizable(arg: Pick<ArgMetadata, "name" | "min" | "max" | 
   return { min: r.min, max: r.max, paso, grande: paso * Math.max(1, Math.round(pasos / 10)) };
 }
 
-/** ¿Este campo de la lista blanca se arrastra? Los números de Aspecto y los de `TAMBIEN_FUERA_DE_ASPECTO`, con su rango. */
+/** ¿Este campo de la lista blanca se arrastra? Los números del Detalle de la forma y los de `TAMBIEN_FUERA_DE_ASPECTO`, con su rango. */
 export function campoDeslizable(arg: Pick<ArgMetadata, "name" | "min" | "max" | "step">): RangoDeslizable | null {
-  if (grupoDeCampo(arg.name) !== "aspecto" && !TAMBIEN_FUERA_DE_ASPECTO.has(arg.name)) return null;
+  if (grupoDeCampo(arg.name) !== "detalle" && !TAMBIEN_FUERA_DE_ASPECTO.has(arg.name)) return null;
   return rangoDeslizable(arg);
 }
 

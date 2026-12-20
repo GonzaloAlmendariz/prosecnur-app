@@ -119,14 +119,14 @@ export function LadosEscala({ id, graficador, scope, args, onCambio, respaldo }:
         </span>
       </div>
       {dosNiveles && (
-        <p className="pulso-f6-dato-ayuda pulso-f6-lados-dos" role="note" data-qa="lados-dos-niveles">
-          {`${dosNiveles} `}
-          <PulsoButton variant="link" size="sm" onClick={invertir}>Invertir</PulsoButton>
-          {/* R9-12: la «o» va en su propio elemento: dos enlaces hermanos encadenados reciben el separador del kit
-              (kit-buttons.css) y la frase se leía «Invertir o | dejarlo así». */}
-          <span> o </span>
-          <PulsoButton variant="link" size="sm" onClick={() => onCambio(parcheLados(vista))}>dejarlo así</PulsoButton>
-        </p>
+        <div className="pulso-f6-lados-dos" role="note" data-qa="lados-dos-niveles">
+          <p className="pulso-f6-dato-ayuda">{dosNiveles}</p>
+          {/* Gonzalo (19-12): ninguna acción con aspecto de enlace; las dos salidas son botones del kit, separados. */}
+          <span className="pulso-f6-lados-dos-acciones">
+            <PulsoButton variant="secondary" size="sm" onClick={invertir}>Invertir</PulsoButton>
+            <PulsoButton variant="secondary" size="sm" onClick={() => onCambio(parcheLados(vista))}>Dejarlo así</PulsoButton>
+          </span>
+        </div>
       )}
       <CifraEstado texto={textoLados(cifras?.detalle ?? null)} vigente={!!cifras?.vigente} esperando={!!cifras && !cifras.vigente} qa="lados-cifra" />
     </div>

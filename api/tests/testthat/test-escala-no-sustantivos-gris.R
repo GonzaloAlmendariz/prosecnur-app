@@ -114,6 +114,16 @@ test_that("el box por defecto no toma el no sustantivo: 4 + 5 arriba, 1 + 2 abaj
   expect_identical(.default_box_cols(names(uso), uso, n = 2L, side = "bottom"), c("pct_1", "pct_2"))
 })
 
+test_that("una escala de lo positivo a lo negativo toma sus dos primeras como Top Two Box", {
+  # Prueba DCI (2026-12-20): 1 = Muy satisfecho ... 5 = Muy insatisfecho; las dos últimas sumaban la insatisfacción.
+  sat <- stats::setNames(c("Muy satisfecho", "Satisfecho", "Ni satisfecho ni insatisfecho", "Insatisfecho",
+                           "Muy insatisfecho", "SIN INF"), paste0("pct_", c(1:5, 8)))
+  expect_identical(.default_box_cols(names(sat), sat, n = 2L, side = "top"), c("pct_1", "pct_2"))
+  expect_identical(.default_box_cols(names(sat), sat, n = 2L, side = "bottom"), c("pct_4", "pct_5"))
+  rel <- stats::setNames(c("1 Nada relevante", "2", "3", "4", "5", "6", "7 Muy relevante", "SIN INF"), paste0("pct_", 1:8))
+  expect_identical(.default_box_cols(names(rel), rel, n = 2L, side = "top"), c("pct_6", "pct_7"))
+})
+
 test_that("en el graficador, sin declarar categorías el box no se dibuja (no hay cifra por defecto que corregir)", {
   # `.box_decidir` apaga la columna sin `top2box_labels`: `.default_box_cols` sólo se alcanza si la declaración no empareja
   # nada, y entonces tampoco se dibuja. El arreglo de arriba deja la regla posicional correcta por si vuelve a usarse.

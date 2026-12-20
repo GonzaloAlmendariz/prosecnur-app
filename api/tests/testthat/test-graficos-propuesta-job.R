@@ -135,7 +135,7 @@ test_that("las celdas de `.dif_evaluar` conservan columnas y tipos", {
 
 # ---- Caché por firma --------------------------------------------------------------------------------------------------
 
-test_that("la segunda llamada con la misma firma sale de la caché; una pregunta clave o un cruce la invalidan", {
+test_that("la segunda llamada con la misma firma sale de la caché; un cruce la invalida; las preguntas clave ya no", {
   sid <- .pj_sesion(); on.exit(session_delete(sid), add = TRUE)
   .propuesta_cache_vaciar()
   calculos <- 0L
@@ -146,27 +146,22 @@ test_that("la segunda llamada con la misma firma sale de la caché; una pregunta
   expect_identical(calculos, 1L)
   expect_identical(p1, p2)
 
-  # Marcar una pregunta clave (config sin guardar) cambia la firma y la propuesta.
+  # Las preguntas clave guardadas ya no deciden la propuesta (2026-12-20): no cambian la firma ni marcan cifras.
   plan <- list(slides = .pj_plan(), preguntas_clave = list("e"))
   parsed <- list(config = list(plan = plan))
   f1 <- .propuesta_pedido(sid, slide_id = "h1")$firma
   f2 <- .propuesta_pedido(sid, slide_id = "h1", parsed = parsed)$firma
-  expect_false(identical(f1, f2))
+  expect_identical(f1, f2)
   p3 <- suppressMessages(.propuesta_resumen_sesion(sid, slide_id = "h1", parsed = parsed))
-  expect_identical(calculos, 2L)
-  expect_identical(vapply(Filter(function(x) isTRUE(x$clave), .pj_cifras(p3)), `[[`, "", "var"), "e")
-  expect_false(any(vapply(.pj_cifras(p1), function(x) isTRUE(x$clave), TRUE)))
-
-  # Otra pregunta clave, otra firma.
-  parsed_t <- list(config = list(plan = list(slides = .pj_plan(), preguntas_clave = list("t"))))
-  expect_false(identical(.propuesta_pedido(sid, slide_id = "h1", parsed = parsed_t)$firma, f2))
+  expect_identical(calculos, 1L)
+  expect_false(any(vapply(.pj_cifras(p3), function(x) isTRUE(x$clave), TRUE)))
 
   # Quitar un cruce de la lámina sin guardar cambia la firma.
   slide <- .pj_plan()[[7]]; slide$payload$cruces <- list("area")
   f3 <- .propuesta_pedido(sid, parsed = list(slide = slide))$firma
   expect_false(identical(f3, f1))
   p4 <- suppressMessages(.propuesta_resumen_sesion(sid, parsed = list(slide = slide)))
-  expect_identical(calculos, 3L)
+  expect_identical(calculos, 2L)
 
   # Otros datos, otra firma.
   d <- .pj_base(); d$q <- rev(d$q)

@@ -1,0 +1,210 @@
+/* Panel del gráfico y de la lámina (GI4, 19-12): grupos fijos a la vista. Construye sobre datosGrafico.css e
+   inspectorLamina.css (mismos filetes, rótulos y ritmo); aquí sólo lo nuevo: el subgrupo Agregados de Forma, «Más
+   ajustes» del Detalle, el pie Lo heredado, la lista de gráficos de la lámina y la entrada al cambiar de selección. */
+
+/* Al pasar de la lámina a un gráfico (o de un gráfico a otro) el contenido entra con un fundido corto desde abajo: se
+   lee que cambió lo seleccionado sin que el marco del panel se mueva. */
+.pulso-f6-inspector-cuerpo > * {
+  animation: pulso-f6-panel-entra var(--motion-dur-fast) var(--motion-ease-out);
+}
+@keyframes pulso-f6-panel-entra {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+/* El gráfico entra desde la derecha (se baja un nivel) y la lámina desde la izquierda (se vuelve a ella). */
+.pulso-f6-inspector-cuerpo[data-direccion="adelante"] > * { animation-name: pulso-f6-panel-adelante; }
+.pulso-f6-inspector-cuerpo[data-direccion="atras"] > * { animation-name: pulso-f6-panel-atras; }
+@keyframes pulso-f6-panel-adelante {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pulso-f6-panel-atras {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso-f6-inspector-cuerpo > * { animation: none; }
+}
+
+/* Forma: la forma elegida encabeza el grupo, con «Cambiar forma» del kit a la derecha. */
+.pulso-f6-forma-cabeza {
+  padding: var(--pulso-space-1) 0 var(--pulso-space-1);
+}
+.pulso-f6-forma-cabeza .pulso-f6-ranura-cabeza {
+  min-height: 44px;
+  padding: 0;
+  cursor: default;
+}
+
+/* Agregados: lo que se suma a la forma (columna de Top Two Box o de media, marcas y tarjetas de diferencias). Un
+   subtítulo en el tono de los rótulos y su contenido debajo; sin nada para este gráfico, no se muestra. */
+.pulso-f6-agregados {
+  display: grid;
+  min-width: 0;
+  margin-top: var(--pulso-space-2);
+  padding-top: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+}
+.pulso-f6-agregados:not(:has(> .pulso-f6-agregados-cuerpo > *)) { display: none; }
+.pulso-f6-agregados-titulo {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: 0.01em;
+}
+.pulso-f6-agregados-cuerpo { display: grid; gap: 0; min-width: 0; }
+.pulso-f6-agregados-cuerpo > .pulso-f6-dato:first-child,
+.pulso-f6-agregados-cuerpo > :first-child .pulso-f6-dato:first-child { border-top: 0; }
+
+/* «Más ajustes» del Detalle de la forma: plegable dentro del grupo, con su cabecera en el tamaño de una fila. */
+.pulso-f6-mas-ajustes { min-width: 0; }
+.pulso-f6-mas-ajustes > .pulso-f6-grupo { margin-top: var(--pulso-space-1); }
+.pulso-f6-mas-ajustes > .pulso-f6-grupo > .pulso-f6-grupo-titulo {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+}
+.pulso-f6-mas-ajustes > .pulso-f6-grupo.is-abierta > .pulso-f6-grupo-titulo { color: var(--pulso-text); }
+.pulso-f6-mas-ajustes:not(:has(.pulso-f6-grupo-cuerpo > *)) { display: none; }
+
+/* Lo heredado: al pie, en una caja de lectura (superficie hundida, sin sombra) con las dos idas a donde se declara. */
+/* Tanda nocturna 20-12: sin caja propia. El formato vigente ya es una tarjeta y los colores otra; con el fondo del
+   grupo quedaban tres cajas una dentro de otra. El grupo se distingue por su título, como los otros tres. */
+.pulso-f6-heredado > .pulso-f6-grupo-cuerpo {
+  gap: var(--pulso-space-2);
+}
+.pulso-f6-heredado > .pulso-f6-grupo-cuerpo > .pulso-f6-dato { padding-block: var(--pulso-space-1); }
+.pulso-f6-heredado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+}
+
+/* Panel de la lámina, grupo Reparto: la lista de sus gráficos, cada uno con su miniatura, su lugar, su forma y
+   «Ajustar» (abre su panel, como un clic sobre él en la lámina). */
+.pulso-f6-graficos-lamina {
+  display: grid;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  margin-top: var(--pulso-space-2);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+.pulso-f6-graficos-lamina > .pulso-f6-dato-rotulo { margin-bottom: var(--pulso-space-1); }
+.pulso-f6-graficos-lista {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pulso-f6-graficos-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: var(--pulso-space-2) 0;
+}
+.pulso-f6-graficos-item + .pulso-f6-graficos-item { border-top: 1px solid var(--pulso-border); }
+.pulso-f6-graficos-item > .pulso-f6-ranura-miniatura {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  color: var(--pulso-text-faint);
+}
+
+/* Escala de dos niveles (LadosEscala): la frase y, debajo, sus dos salidas como botones del kit, separados. */
+.pulso-f6-lados-dos { display: grid; gap: var(--pulso-space-1); min-width: 0; }
+.pulso-f6-lados-dos > .pulso-f6-dato-ayuda { margin: 0; }
+.pulso-f6-lados-dos-acciones { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
+
+/* Botones del panel (19-12, Gonzalo: "los botones se pueden ver mucho mejor"). Los del kit en su variante secundaria,
+   con un alto y una letra que se leen al lado de los selectores de 52 px del panel: 32 px y 13 px, ícono
+   a 14 px con su aire. Ninguno se estira al ancho del panel: la acción de una fila se alinea al final de su fila, como
+   "Cambiar forma", y las que siguen a un control (volver a la del informe, editar colores) también. */
+.pulso-f6-inspector .pulso-button.pulso-button--secondary.pulso-button--sm {
+  --pulso-button-height: 32px;
+  gap: 6px;
+  padding-inline: 12px;
+  font-size: var(--pulso-type-body-size);
+}
+.pulso-f6-inspector .pulso-button.pulso-button--secondary.pulso-button--sm > svg {
+  flex: none;
+  opacity: 0.9;
+}
+.pulso-f6-inspector .pulso-pg-editar,
+.pulso-f6-inspector .pulso-barra-extra-restablecer {
+  justify-self: end;
+  align-self: flex-end;
+  width: auto;
+}
+.pulso-f6-inspector .pulso-sig-regla-linea {
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+.pulso-f6-inspector .pulso-sig-regla-linea > span { flex: 1 1 14rem; min-width: 0; }
+.pulso-f6-heredado-acciones { justify-content: flex-end; }
+/* Dentro de una caja de aviso, la acción va al final, bajo su frase, igual que en las filas. */
+.pulso-f6-inspector .pulso-sig-acciones { justify-content: flex-end; }
+.pulso-f6-inspector .pulso-pg-aviso > .pulso-button { margin-left: auto; }
+
+/* Filtrar respuestas: rótulo (con cuántas condiciones lleva) a la izquierda y la acción a la derecha, en una fila. */
+.pulso-f6-dato-con-accion > .pulso-f6-dato-rotulo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+.pulso-f6-dato-con-accion > .pulso-button { justify-self: end; }
+.pulso-f6-dato-estado {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+}
+
+/* Jerarquía (UX 20-12): los cuatro grupos se leen como bloques. Su título sube un escalón (letra de tarjeta) sobre los
+   rótulos de fila, que comparten tamaño, y cada grupo toma aire antes de su filete; antes título y fila pesaban igual y
+   "Detalle de la forma" quedaba pegado a la línea de la regla. */
+.pulso-f6-panel-grafico > .pulso-f6-grupo > .pulso-f6-grupo-titulo-fijo {
+  font-size: var(--pulso-type-card-size);
+  letter-spacing: -0.005em;
+}
+.pulso-f6-panel-grafico > .pulso-f6-grupo + .pulso-f6-grupo {
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-1);
+}
+/* En Agregados todas las filas llevan el mismo rótulo que el resto del panel (la columna de Top Two Box venía más
+   oscura y pesada que "Marcas de diferencias"), y la primera no repite el filete bajo el subtítulo. */
+.pulso-f6-inspector .pulso-barra-extra-rotulo {
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+}
+.pulso-f6-agregados-cuerpo > :first-child { border-top: 0; }
+.pulso-f6-agregados-titulo { margin-bottom: var(--pulso-space-1); }
+
+/* "En el Word", dentro de Más ajustes, no es una fila con control sino el comienzo de lo que solo cambia el Word:
+   se lee como subtítulo, igual que "Agregados" en Forma. */
+.pulso-f6-inspector .pulso-f6-word > [data-qa="como-sale-word"] {
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.pulso-f6-inspector .pulso-f6-word > [data-qa="como-sale-word"] + .pulso-f6-dato { border-top: 0; }
+
+/* Reparto: el esquema de la lámina es una referencia, no la lámina (esa ya está al centro). En miniatura y con su
+   nombre al lado no se come el panel a 1024x600, donde llenaba toda la altura visible. */
+.pulso-f6-inspector [data-qa-geometry-group="graficos/f6-composicion"] {
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--pulso-space-3);
+}
+.pulso-f6-inspector [data-qa-geometry-group="graficos/f6-composicion"] > :not(.pulso-f6-composicion-actual, .pulso-f6-composicion-texto) {
+  grid-column: 1 / -1;
+}

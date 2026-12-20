@@ -26,6 +26,9 @@ import "./tarjetaGrafico.css";
 
 /** Valor del select para seguir al informe (Radix reserva la cadena vacía). */
 const COMO_EL_INFORME = "__informe";
+/** W2: con "Por pregunta" (mismo_actor_escala) cada figura sale titulada con su enunciado; el título declarado solo
+ *  cambia algo cuando la figura junta varias preguntas ("juntar", "un_grafico", "un_grafico_mismo_publico"). */
+const MODOS_CON_TITULO_DE_FIGURA: ReadonlySet<string> = new Set(["juntar", "un_grafico", "un_grafico_mismo_publico"]);
 
 type Props = { slideId: string; slot: string; valor: GraficadorRef; argsDelRegistro: readonly ArgMetadata[] };
 
@@ -99,7 +102,7 @@ export function EnElWord({ slideId, slot, valor, argsDelRegistro }: Props) {
               { value: COMO_EL_INFORME, label: `Como el informe (${rotuloHeredado(leerModoInforme(wPresets as Record<string, Record<string, unknown>>))})` },
               ...MODOS_MULTI_LAMINA.map((m) => ({ value: m.clave, label: m.rotulo })),
             ]} />
-          {(modoEfectivo === "un_grafico" || modoEfectivo === "mismo_actor_escala" || modoEfectivo === "un_grafico_mismo_publico") && (
+          {MODOS_CON_TITULO_DE_FIGURA.has(modoEfectivo) && (
             <>
               <label className="pulso-f6-dato-rotulo" htmlFor={`${id}-titfig`}>
                 Título de la figura en el Word
@@ -116,8 +119,8 @@ export function EnElWord({ slideId, slot, valor, argsDelRegistro }: Props) {
       {barraWord && estadoPpt && (
         <BarraExtraControl
           qa="barra-extra-word"
-          rotulo="Barra extra en el Word"
-          ariaLabel="Barra extra en el Word"
+          rotulo="Columna de Top Two Box en el Word"
+          ariaLabel="Columna de Top Two Box o de media en el Word"
           ayuda={NOTA_WORD_IGUAL}
           valor={barraWord.valor}
           onChange={(v) => set(patchBarraExtraWord(valor.graficador, args, presets, v))}

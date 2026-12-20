@@ -232,6 +232,15 @@ describe("la escala del estudio", () => {
     expect(ind.map((i) => i.id)).toEqual(["top2box", "topbox", "bottom2box"]);
     expect(indicadoresDelEstudio([])).toEqual([]);
   });
+
+  it("una escala de lo positivo a lo negativo suma sus dos primeras, no la insatisfacción", () => {
+    const sat = ["Muy satisfecho", "Satisfecho", "Ni satisfecho ni insatisfecho", "Insatisfecho", "Muy insatisfecho"]
+      .map((label, i) => ({ name: String(i + 1), label }));
+    const [top, topbox, bottom] = indicadoresDelEstudio(sat);
+    expect(top.codigos.sort()).toEqual(["1", "2"]);
+    expect(topbox.codigos).toEqual(["1"]);
+    expect(bottom.codigos.sort()).toEqual(["4", "5"]);
+  });
 });
 
 describe("elegir y ordenar (el mazo arranca sin elegir)", () => {

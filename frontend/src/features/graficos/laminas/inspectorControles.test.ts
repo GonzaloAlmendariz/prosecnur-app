@@ -13,7 +13,8 @@ const sinComentarios = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").rep
 describe("hallazgo 17: cabecera y composición del inspector", () => {
   it("la cabecera dice el título de la lámina, no su tipo", () => {
     const src = sinComentarios(leer("InspectorLamina.tsx"));
-    expect(src).toMatch(/titulo=\{`Lámina \$\{lamina\.posicion\}: \$\{lamina\.titulo\}`\}/);
+    expect(src).toMatch(/const tituloLamina = `Lámina \$\{lamina\.posicion\}: \$\{lamina\.titulo\}`;/);
+    expect(src).toMatch(/titulo=\{tituloLamina\}/);
     expect(src).not.toMatch(/titulo=\{`Lámina \$\{lamina\.posicion\}: \$\{lamina\.tipoLabel\}`\}/);
   });
 

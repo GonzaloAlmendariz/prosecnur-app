@@ -8,7 +8,7 @@
 
 import { AyudaGlobo } from "./laminas/AyudaGlobo";
 import { useId, useState } from "react";
-import { Loader2, RefreshCw } from "../../vendor/lucide-react";
+import { Loader2, RefreshCw, RotateCcw } from "../../vendor/lucide-react";
 import { Switch } from "../../components/Switch";
 import { PulsoButton } from "../../components/PulsoButton";
 import {
@@ -61,7 +61,7 @@ type Props = {
 
 export function BarraExtraControl({
   valor, onChange, escala, etiquetas, onEtiquetas, heredada, bottomBloqueado, categoriasDelInforme,
-  rotulo = "Barra extra", ayuda = "Muestra una columna a la derecha de cada barra.", ariaLabel, restablecer, qa = "barra-extra",
+  rotulo = "Columna de Top Two Box o de media", ayuda = "Una columna a la derecha de cada barra con su Top Two Box, su media u otra cifra.", ariaLabel, restablecer, qa = "barra-extra",
 }: Props) {
   const id = useId();
   // Quitar la última opción deja la barra apagada para el motor, pero el control sigue abierto para poder elegir otra
@@ -135,7 +135,10 @@ export function BarraExtraControl({
 
       {heredada && <p className="pulso-barra-extra-nota" data-qa={`${qa}-heredada`}>{heredada}</p>}
       {restablecer && (
-        <PulsoButton variant="ghost" size="sm" className="pulso-barra-extra-restablecer" onClick={restablecer.onClick}>{restablecer.rotulo}</PulsoButton>
+        <div className="pulso-barra-extra-propia">
+          <span>Este gráfico usa una distinta de la del informe.</span>
+          <PulsoButton variant="secondary" size="sm" className="pulso-barra-extra-restablecer" onClick={restablecer.onClick}><RotateCcw size={14} aria-hidden="true" /> {restablecer.rotulo}</PulsoButton>
+        </div>
       )}
     </div>
   );
@@ -160,7 +163,7 @@ function CategoriasDeBox({ caja, escala, etiquetas, delInforme, onChange }: {
     return (
       <p className="pulso-barra-extra-estado is-error" role="alert">
         {escala.mensaje}{" "}
-        <PulsoButton variant="link" size="sm" onClick={escala.reintentar}><RefreshCw aria-hidden="true" /> Reintentar</PulsoButton>
+        <PulsoButton variant="secondary" size="sm" onClick={escala.reintentar}><RefreshCw aria-hidden="true" /> Reintentar</PulsoButton>
       </p>
     );
   }

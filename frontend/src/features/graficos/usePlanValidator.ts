@@ -579,12 +579,12 @@ function checkTopeBarras(
   if (graf.graficador !== "p_barras_multiapiladas") return [];
   const conteo = conteoBarrasMultiapiladas(graf.args ?? {});
   if (!excedeTope(conteo)) return [];
-  const laminas = laminasNecesarias(conteo.barras);
+  const laminas = laminasNecesarias(conteo.barras, conteo.tope);
   const cuantas = conteo.exacto ? `${conteo.barras}` : `al menos ${conteo.barras}`;
   return [{
     severity: "error",
     code: "multiapiladas-tope",
-    message: `${context.scope}: tiene ${cuantas} barras y una multiapilada lleva hasta ${MAX_BARRAS_MULTIAPILADAS}. `
+    message: `${context.scope}: tiene ${cuantas} barras y una multiapilada lleva hasta ${conteo.tope ?? MAX_BARRAS_MULTIAPILADAS}. `
       + `Divídela en ${laminas === 2 ? "dos" : laminas === 3 ? "tres" : laminas} láminas.`,
     slideId: context.slideId,
     slotName: context.slotName,
