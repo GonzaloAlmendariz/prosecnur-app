@@ -900,7 +900,6 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-datos-chica-mas.pulso-button {
   align-self: flex-start;
   margin-top: auto;
-  padding-inline: 0;
 }
 
 /* En la tarjeta de una categoría repetida el nombre de la fila es la pregunta, con su marca de filtro al lado. */

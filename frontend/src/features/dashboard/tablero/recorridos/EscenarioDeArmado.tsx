@@ -108,7 +108,7 @@ export function EscenarioDeArmado({ alElegir }: EscenarioDeArmadoProps) {
           </span>
           <span className="tablero-arm-pie-acciones">
             <PulsoButton
-              variant="ghost"
+              variant="secondary"
               size="sm"
               aria-label="Ver la entrada"
               ayuda={anterior === null ? "La primera escena no llega desde otra" : "Repite la llegada desde la escena anterior"}

@@ -90,7 +90,7 @@ export function CompletarResumen({ opcion, entrada, rotulo, candidatas, tope, di
     <div className="tablero-completar" role="group" aria-labelledby={sinEncabezado ? undefined : idTitulo} aria-label={sinEncabezado ? opcion.nombre : undefined} data-resumen={opcion.clave}>
       {sinEncabezado ? null : (
         <>
-          <PulsoButton variant="ghost" size="sm" className="tablero-completar-volver" onClick={alCancelar}>
+          <PulsoButton variant="secondary" size="sm" className="tablero-completar-volver" onClick={alCancelar}>
             <ChevronLeft size={14} aria-hidden="true" />
             Tipos de gráfico
           </PulsoButton>

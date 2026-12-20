@@ -24,7 +24,7 @@ const CLASE = `${TARJETA_SECUNDARIA} tablero-bib-mapa`;
 function Boton({ accion, rotulo, alElegir }: AccionDeMapaProps) {
   const texto = accion === "anadir" ? "Añadir mapa" : "Armar mapa";
   return (
-    <PulsoButton variant="link" size="sm" nav={accion === "armar"} className={CLASE} aria-label={`${texto} de ${rotulo}`} onClick={alElegir}>
+    <PulsoButton variant="secondary" size="sm" nav={accion === "armar"} className={CLASE} aria-label={`${texto} de ${rotulo}`} onClick={alElegir}>
       <IconoMapa size={12} aria-hidden="true" />
       {texto}
     </PulsoButton>

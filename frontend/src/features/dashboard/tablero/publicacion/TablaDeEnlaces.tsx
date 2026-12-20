@@ -128,7 +128,7 @@ export function TablaDeEnlaces({ onAbrirConexiones }: { onAbrirConexiones: () =>
             </PulsoButton>
           ) : null}
           <PulsoButton
-            variant="ghost"
+            variant="secondary"
             size="sm"
             className="tablero-publicacion-retirar"
             disabled={!conCuenta}

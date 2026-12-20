@@ -126,7 +126,7 @@ function Propuesta({ bloque, tablero, propia, alTerminar }: { bloque: Bloque; ta
         >
           {confirmadas.length ? `Comparar ${confirmadas.length + 1} bases` : "Comparar"}
         </PulsoButton>
-        <PulsoButton variant="ghost" size="sm" onClick={alTerminar}>Cancelar</PulsoButton>
+        <PulsoButton variant="secondary" size="sm" onClick={alTerminar}>Cancelar</PulsoButton>
       </div>
     </>
   );
@@ -222,7 +222,7 @@ function BasesComparadas({ bloque, tablero, basePagina }: { bloque: Bloque; tabl
             setSumando(base);
           }}
         />
-        <PulsoButton variant="ghost" size="sm" onClick={() => parcharBloque(bloque.id, { consulta: consultaSinComparar(c, basePagina, basePagina) })}>
+        <PulsoButton variant="secondary" size="sm" onClick={() => parcharBloque(bloque.id, { consulta: consultaSinComparar(c, basePagina, basePagina) })}>
           Dejar de comparar
         </PulsoButton>
       </div>
