@@ -269,7 +269,9 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
   const r = carga.estado === "listo" ? carga.resultado : null;
   // La brecha por opción (`modelo/varianteDeBloque.ts`) lleva la leyenda y los grupos de las barras agrupadas.
   const brecha = varianteDelBloque(bloque) === "brecha";
-  const modo = brecha ? "agrupadas" : modoDeCruce(bloque);
+  // Una pregunta de opción múltiple no suma 100 % por grupo: sus barras van agrupadas aunque el bloque pida apiladas.
+  const pedido = modoDeCruce(bloque);
+  const modo = brecha || (pedido === "apiladas" && r?.proporciones_suman_uno === false) ? "agrupadas" : pedido;
   const variableDelCruce = bloque.consulta?.cruce ?? "";
   const preguntaDelCruce = contexto.rotulos[variableDelCruce] ?? contexto.rotulosDeFiltros?.[variableDelCruce] ?? "la pregunta de los grupos";
   const pie = piePropio !== undefined ? piePropio : r ? pieDelCruce(r, preguntaDelCruce) : null;

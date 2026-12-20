@@ -173,8 +173,8 @@ export function ofertaDeResumenes(e: EntradaDeResumenes): OpcionDeResumen[] {
 
   const causaCruce = entreBases
     ? CAUSA_ENTRE_BASES
-    : !deUna || !primera || (primera.tipo !== "unica" && primera.tipo !== "escala") || (b.tipo !== "cruce" && !TIPOS_QUE_PASAN_A_CRUCE.includes(b.tipo))
-      ? "Pide una sola pregunta de una opción o de escala."
+    : !deUna || !primera || (primera.tipo !== "unica" && primera.tipo !== "escala" && primera.tipo !== "multiple") || (b.tipo !== "cruce" && !TIPOS_QUE_PASAN_A_CRUCE.includes(b.tipo))
+      ? "Pide una sola pregunta de una opción, de escala o de opción múltiple."
       : !gruposDelCruce(e).length
         ? "El estudio no tiene otra pregunta con grupos."
         : null;

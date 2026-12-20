@@ -96,6 +96,19 @@ describe("Comparar por convierte el gráfico en Cruce y quitarlo lo devuelve a s
     expect(vuelta.aspecto).toEqual({ titulo: "Sexo" });
   });
 
+  it("una pregunta de opción múltiple también compara: pasa a Cruce con barras agrupadas y vuelve a Múltiple", () => {
+    const multiple = bloqueDePrueba("multiple", { medida: "multiple", variables: ["canales"] }, { titulo: "Canales" });
+    expect(causaSinCompararPor(multiple, "multiple")).toBeNull();
+    const cruce = { ...multiple, ...bloqueQueComparaPor(multiple, "sexo") };
+    expect(cruce.tipo).toBe("cruce");
+    expect(cruce.consulta).toMatchObject({ medida: "cruce", variables: ["canales"], cruce: "sexo" });
+    expect(cruce.aspecto).toMatchObject({ modo_cruce: "agrupadas", [TIPO_ANTES_DEL_CRUCE]: "multiple" });
+    const vuelta = bloqueSinCompararPor(cruce);
+    expect(vuelta.tipo).toBe("multiple");
+    expect(vuelta.consulta).toEqual(multiple.consulta);
+    expect(vuelta.aspecto).toEqual({ titulo: "Canales" });
+  });
+
   it("un Cruce que nació Cruce se queda en Cruce, sin segmento; cambiar de segmento no pierde el tipo recordado", () => {
     const nato = bloqueDePrueba("cruce", { medida: "cruce", variables: ["E2"], cruce: "zona" });
     expect(bloqueSinCompararPor(nato)).toMatchObject({ tipo: "cruce", consulta: { cruce: null, medida: "cruce" } });
