@@ -22,11 +22,11 @@
   d$cifra <- bajar("cifra"); d$cifra_fuera <- bajar("cifra_fuera"); d$actor <- (d$actor %||% 0) - (n - 7)
   previo$ppt <- d
   # Con ocho o nueve el piso de la leyenda baja hasta su tope sobre "Base:" (lamina_escala_llenar.R) y le deja ese alto a
-  # las barras, que adelgazan solo hasta 1.05 cm (el estándar pide 1.12). La cifra chica de encima baja junto a su barra y
+  # las barras, que adelgazan solo hasta 0.95 cm (el estándar pide 1.12). La cifra chica de encima baja junto a su barra y
   # va sin guía, para no chocar con la barra de arriba. Gonzalo, 2026-12-20: con el piso de panel (0.66 cm) las barras
   # quedaban "demasiado finas", y en estos casos el porcentaje puede ir más abajo aunque no lleve guía.
   if (n < 8L) return(options(prosecnur.letra_desplazo = previo))
-  piso <- min(getOption("prosecnur.grosor_piso_cm", Inf), 1.05)
+  piso <- min(getOption("prosecnur.grosor_piso_cm", Inf), 0.95)
   options(prosecnur.letra_desplazo = previo, prosecnur.grosor_piso_cm = piso, prosecnur.lam_cifra_chica_acercar = 0.08,
           prosecnur.lam_piso_leyenda_extra = 10)   # se recorta a su tope
 }
