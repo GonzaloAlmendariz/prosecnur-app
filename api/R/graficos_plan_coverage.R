@@ -875,7 +875,10 @@
   key <- .graficos_norm_text_key(section)
   !nzchar(key) ||
     grepl("^(page|pagina|pag|section|seccion|grupo|group)(_?[0-9]+)?$", key) ||
-    grepl("^(page|pagina|pag|section|seccion|grupo|group)_[0-9]+$", key)
+    grepl("^(page|pagina|pag|section|seccion|grupo|group)_[0-9]+$", key) ||
+    # Página de SurveyMonkey con su rango de preguntas ("Pag2 (p3-p8)"): es el número de página, no un tema. En la prueba
+    # multiactor de 2026-12-20 cada base abría con un capítulo "Pag2 (p3-p8)" repetido.
+    grepl("^(page|pagina|pag|section|seccion|grupo|group)_?[0-9]+(_p?[0-9]+)+$", key)
 }
 
 .graficos_section_is_reliable <- function(section, source_kind) {
@@ -926,8 +929,12 @@
 .graficos_is_operational_metadata <- function(name, label = "") {
   name_key <- .graficos_norm_text_key(name)
   label_key <- .graficos_norm_text_key(label)
-  consent <- grepl("(^|_)(consent|consentimiento)($|_)", name_key, perl = TRUE) ||
+  consent <- grepl("(^|_)(consent|consentimiento|acepta|acepto)($|_)", name_key, perl = TRUE) ||
     grepl("acepta_continuar|desea_continuar_con_la_encuesta|consentimiento_informado",
+          label_key, perl = TRUE) ||
+    # La pregunta de aceptación dicha de otra forma ("¿Acepta participar en la encuesta?", "Doy mi consentimiento",
+    # "¿Está de acuerdo en participar?"): entró como lámina en la prueba multiactor de 2026-12-20.
+    grepl("(acepta|aceptas|acepto|desea|deseas|de_acuerdo_en|dispuesto_a|dispuesta_a)_(participar|responder|continuar)|doy_mi_consentimiento|otorgo_mi_consentimiento",
           label_key, perl = TRUE)
   qa_test <- grepl("(^|_)test_?real($|_)|(^|_)es_prueba($|_)", name_key, perl = TRUE) ||
     grepl("entrevista_real|real_o_una_prueba|real_o_prueba|es_una_prueba",
@@ -2128,8 +2135,14 @@
       section_vars <- vars[section_key == section]
       if (!length(section_vars)) next
       # En el plan Pulso las preguntas sin grupo confiable también van a un capítulo con nombre (graficos_plan_informe_pulso.R).
+      varias_bases <- length(coverage_for_plan$sources %||% list()) > 1L
       capitulo <- if (!pulso_plan || !identical(section, "Variables sugeridas")) .graficos_titulo_de_seccion(section) else
-        .graficos_plan_capitulo_sin_grupo(sid, source, length(coverage_for_plan$sources %||% list()) > 1L)
+        .graficos_plan_capitulo_sin_grupo(sid, source, varias_bases)
+      # Con varias bases, un grupo del formulario se repite en cada una ("Satisfacción" en Docentes y en Estudiantes):
+      # el capítulo lleva la base delante para que el índice no tenga dos separadores iguales.
+      if (pulso_plan && varias_bases && !identical(section, "Variables sugeridas") && nzchar(capitulo)) {
+        capitulo <- paste0(.graficos_plan_capitulo_sin_grupo(sid, source, TRUE), ": ", capitulo)
+      }
       if (nzchar(capitulo)) slides <- .graficos_add_section_slide(slides, capitulo)
 
       used <- rep(FALSE, length(section_vars))
@@ -2179,7 +2192,7 @@
             simple[[length(simple) + 1L]] <- list(
               var_idx = idx,
               var = v,
-              title = .graficos_scalar_chr(v$label, ref),
+              title = .graficos_scalar_chr(v$label, .graficos_plan_titulo_sin_etiqueta(v$name, ref)),
               source_note = .graficos_scalar_chr(semantics$source_note, ""),
               pair_id = if (is.null(pair_spec)) "" else pair_spec$id,
               category_page = page_spec$page %||% 1L,
