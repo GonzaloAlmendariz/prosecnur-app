@@ -62,8 +62,9 @@ test_that("la pendiente pide exactamente dos mediciones: con tres bases falla co
   expect_identical(err$code, "E_SINTESIS_MEDICIONES")
   expect_identical(err$status, 400)
   expect_match(conditionMessage(err), "exactamente dos mediciones.*llegaron 3")
-  # Una sola base sin las cifras de la anterior tampoco: no hay segunda medición.
-  expect_identical(tryCatch(p_sintesis_pendiente(vars = "a$*", corte = "4,5"), error = function(e) e$code), "E_SINTESIS_MEDICIONES")
+  # Una sola base sin las cifras de la anterior se arma: la medición anterior puede venir del informe (G8) y se
+  # resuelve al dibujar (test-graficos-informe-datos.R).
+  expect_identical(p_sintesis_pendiente(vars = "a$*", corte = "4,5")$.element_type, "sintesis_pendiente")
   # Con `anterior`, una sola base; con dos, falla.
   expect_identical(tryCatch(p_sintesis_pendiente(vars = c("a$*", "b$*"), corte = "4,5", anterior = list(p1 = 50)),
                             error = function(e) e$code), "E_SINTESIS_MEDICIONES")

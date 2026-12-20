@@ -190,7 +190,10 @@ p_sintesis_pendiente <- function(vars,
     etiqueta_anterior = .sintesis_texto(etiqueta_anterior),
     etiqueta_actual = .sintesis_texto(etiqueta_actual)
   ))
-  .sintesis_validar_mediciones(.sintesis_bases_de_refs(el$vars), con_anterior = !is.null(ant))
+  # Una sola base sin `anterior` se arma: la medición anterior puede venir de los datos del informe (G8,
+  # graficos_informe_datos.R) y eso se resuelve al dibujar.
+  bases <- .sintesis_bases_de_refs(el$vars)
+  if (!(is.null(ant) && length(bases) == 1L)) .sintesis_validar_mediciones(bases, con_anterior = !is.null(ant))
   el
 }
 
@@ -206,7 +209,10 @@ p_sintesis_pendiente <- function(vars,
 .sintesis_validar_mediciones <- function(bases, con_anterior) {
   esperadas <- if (con_anterior) 1L else 2L
   if (length(bases) == esperadas) return(invisible(TRUE))
-  msg <- if (con_anterior) {
+  msg <- if (!con_anterior && length(bases) == 1L) {
+    sprintf("La pendiente con una sola base (%s) necesita la medición anterior: escríbela en el gráfico o en los datos del informe.",
+            bases[1])
+  } else if (con_anterior) {
     sprintf("La pendiente con las cifras escritas de la medición anterior usa una sola base (la actual); llegaron %d: %s.",
             length(bases), paste(bases, collapse = ", "))
   } else {
@@ -240,8 +246,14 @@ p_sintesis_pendiente <- function(vars,
 
 #' Datos de una síntesis: una fila por (público, pregunta) con su indicador 0 a 100, sus casos y el rótulo
 #' @keywords internal
-.sintesis_datos <- function(el, sources) {
-  datos <- .panorama_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list())
+.sintesis_datos <- function(el, sources, por_variable = TRUE) {
+  # G12: si el informe declara los públicos por una variable y el gráfico usa una sola base, cada categoría es un público.
+  pv <- if (isTRUE(por_variable)) .informe_publicos_por_variable(el$vars, sources) else NULL
+  datos <- if (is.null(pv)) {
+    .panorama_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list())
+  } else {
+    .panorama_datos(pv$refs, el$corte, pv$sources, filtros = el$filtros %||% list())
+  }
   rot <- .sintesis_rotulos(el$vars, el$corte, sources)
   datos$rotulo <- unname(rot[as.character(datos$item)])
   sin <- is.na(datos$rotulo)
@@ -331,8 +343,17 @@ p_sintesis_pendiente <- function(vars,
   sources <- .sintesis_fuentes("pendiente")
   con_anterior <- length(el$anterior %||% list()) > 0L
   bases <- .sintesis_bases_de_refs(el$vars)
+  datos <- NULL
+  if (!con_anterior && length(bases) == 1L && !is.null(.informe_vigente()$medicion_anterior)) {
+    # G8: las cifras escritas de la medición anterior del informe, para las preguntas de este gráfico.
+    datos <- .sintesis_datos(el, sources, por_variable = FALSE)
+    ant <- .informe_anterior_para(datos$item)
+    el$anterior <- ant$cifras
+    el$etiqueta_anterior <- el$etiqueta_anterior %||% ant$rotulo
+    con_anterior <- TRUE
+  }
   .sintesis_validar_mediciones(bases, con_anterior)
-  datos <- .sintesis_datos(el, sources)
+  datos <- datos %||% .sintesis_datos(el, sources, por_variable = FALSE)
   if (con_anterior) {
     datos <- .sintesis_con_anterior(datos, el$anterior, bases[1],
                                     el$etiqueta_anterior %||% "Medición anterior", el$etiqueta_actual %||% "Medición actual")

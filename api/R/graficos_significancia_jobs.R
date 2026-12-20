@@ -18,7 +18,8 @@
   list(significancia = list(
     equivalencias_publicos = .tpub_equivalencias_sesion(sid),   # ADR 0138: qué temas están declarados entre públicos
     graficos_config = list(significancia = cfg$significancia %||% NULL, plan = plan %||% cfg$plan,
-                           diseno_muestral = cfg$diseno_muestral %||% NULL),
+                           diseno_muestral = cfg$diseno_muestral %||% NULL,
+                           informe = cfg$informe %||% NULL),   # G8 y G12: datos del informe (graficos_informe_datos.R)
     analitica_config = list(cruces_vars = ac$cruces_vars %||% list(), secciones = ac$secciones %||% list(),
                             cruces = list(cruces_vars = ac$cruces$cruces_vars %||% list(),
                                           significancia = ac$cruces$significancia %||% NULL))
@@ -39,8 +40,9 @@
 #' Fija la regla y la familia en el worker; devuelve las opciones previas para `on.exit(options(...))`
 #' @keywords internal
 .sig_informe_preparar <- function(significancia, data_sources, inst_sources, base = "") {
-  previa <- list(prosecnur.sig_informe = getOption("prosecnur.sig_informe"))
+  previa <- list(prosecnur.sig_informe = getOption("prosecnur.sig_informe"), prosecnur.informe = getOption("prosecnur.informe"))
   .tarjetas_fuente_fijar(NULL, NULL)   # ADR 0129: cada export empieza sin tarjetas registradas de otro
+  .informe_activar(if (is.list(significancia)) significancia$graficos_config$informe)   # G8 y G12 (graficos_informe_datos.R)
   if (!is.list(significancia)) {
     message("[diferencias] el worker no recibió la regla del estudio: cada entregable usa la prueba de siempre.")
     return(previa)
@@ -94,5 +96,7 @@
     .tpub_en_contexto(.sig_contexto_liviano(sc$ctx), sc$cfg$plan, function() .graficos_processing_sources(sid), .tpub_equivalencias_sesion(sid))   # ADR 0138
   }, error = function(e) NULL)
   opciones[["prosecnur.sig_informe"]] <- ctx
+  # G8 y G12: los datos del informe entran a la huella de la miniatura y viajan al worker con las demás opciones.
+  opciones[["prosecnur.informe"]] <- tryCatch(.graficos_config_get(sid)$informe, error = function(e) NULL)
   opciones[order(names(opciones), method = "radix")]
 }
