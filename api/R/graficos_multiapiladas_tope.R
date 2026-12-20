@@ -8,14 +8,28 @@
 
 .MULTIAPILADAS_MAX_BARRAS <- 6L
 
+# Gonzalo, 2026-12-20 (prueba Acredita): una sola premisa comparada entre más de seis públicos entra en una lámina hasta
+# nueve, con la barra y la letra apretadas a su mínimo legible. Con dos premisas o más el tope sigue en seis.
+.MULTIAPILADAS_MAX_PUBLICOS_PREMISA <- 9L
+
+#' Barras que admite una lámina de multiapilada: nueve si es una sola premisa por públicos, seis en lo demás
+#' @param n_premisas Premisas con públicos de la lámina (`NA` o 0 si no las hay).
+#' @keywords internal
+.multiapiladas_tope_de <- function(n_premisas = NA_integer_) {
+  n_premisas <- suppressWarnings(as.integer(n_premisas)[1])
+  if (!is.na(n_premisas) && n_premisas == 1L) .MULTIAPILADAS_MAX_PUBLICOS_PREMISA else .MULTIAPILADAS_MAX_BARRAS
+}
+
 #' Avisa una multiapilada con más barras de las que admite una lámina
 #' @param n_barras Barras que dibuja la lámina (filas de la escala, sin la Total).
+#' @param n_premisas Premisas con públicos (una sola admite hasta nueve barras).
 #' @keywords internal
-.multiapiladas_aviso_tope <- function(n_barras) {
+.multiapiladas_aviso_tope <- function(n_barras, n_premisas = NA_integer_) {
   n_barras <- suppressWarnings(as.integer(n_barras)[1])
-  if (is.na(n_barras) || n_barras <= .MULTIAPILADAS_MAX_BARRAS) return(invisible(FALSE))
+  tope <- .multiapiladas_tope_de(n_premisas)
+  if (is.na(n_barras) || n_barras <= tope) return(invisible(FALSE))
   .pulso_aviso(.aviso_en_lamina(sprintf(
     "la multiapilada tiene %d barras y el máximo es %d: divídela en láminas de hasta %d barras.",
-    n_barras, .MULTIAPILADAS_MAX_BARRAS, .MULTIAPILADAS_MAX_BARRAS)))
+    n_barras, tope, tope)))
   invisible(TRUE)
 }

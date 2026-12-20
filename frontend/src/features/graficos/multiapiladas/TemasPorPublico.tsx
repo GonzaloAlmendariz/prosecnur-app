@@ -30,6 +30,10 @@ type Props = {
   filtroTipo?: (tipo: string) => boolean;
   /** Barras que todavía caben en la multiapilada (topeBarras.ts); sin él no hay tope. */
   cupo?: number;
+  /** Lo que queda si se agrega otra premisa (con dos o más vuelve el tope de seis). Sin él, `cupo`. */
+  cupoOtroTema?: number;
+  /** Barras que admite la lámina, para el aviso del público sin lugar. */
+  tope?: number;
   /** Lo que va al lado de «Agregar tema» (el conteo de barras). */
   pie?: ReactNode;
   /** Lo que va entre el tema `i` y el siguiente (D4: el separador del dumbbell). */
@@ -54,13 +58,13 @@ function ChipSugerencia({ s, publico, variables, onAplicar }: { s: SugerenciaPub
   );
 }
 
-export function TemasPorPublico({ temas, publicos, variables, onChange, nuevoTema, matriz = SIN_MATRIZ, filtroTipo, cupo = Infinity, pie, entreTemas }: Props) {
+export function TemasPorPublico({ temas, publicos, variables, onChange, nuevoTema, matriz = SIN_MATRIZ, filtroTipo, cupo = Infinity, cupoOtroTema = cupo, tope = MAX_BARRAS_MULTIAPILADAS, pie, entreTemas }: Props) {
   const lista = temas.length ? temas : [nuevoTema(1)];
   const mover = (i: number, d: -1 | 1) => {
     const j = i + d; if (j < 0 || j >= lista.length) return;
     const next = [...lista]; [next[i], next[j]] = [next[j], next[i]]; onChange(next);
   };
-  const otroTema = cabeOtroTema(lista, publicos.length, cupo);
+  const otroTema = cabeOtroTema(lista, publicos.length, cupoOtroTema);
   const n = (p: string) => Math.max(0, ...lista.map((t) => buscar(variables, refDePublico(t, p))?.n_non_empty ?? 0));
   return (
     <div className="pulso-mapi-temas" data-qa-geometry-group="graficos/mapi-temas" data-qa-geometry-contract="intrinsic">
@@ -106,7 +110,7 @@ export function TemasPorPublico({ temas, publicos, variables, onChange, nuevoTem
                 <span className="pulso-mapi-pub">{nombrePublico(p)}</span>
                 <div className="pulso-mapi-pregunta">
                   {sugerida && <ChipSugerencia s={sugerida} publico={p} variables={variables} onAplicar={() => aplicar([sugerida])} />}
-                  {sinCupo ? <span className="pulso-mapi-sin-cupo">Ya hay {MAX_BARRAS_MULTIAPILADAS} barras.</span> : (
+                  {sinCupo ? <span className="pulso-mapi-sin-cupo">Ya hay {tope} barras.</span> : (
                   <VariablePicker value={ref || null} allowEmpty ocultarBase fuenteInicial={p} placeholder="Elegir pregunta…" filter={filtroTipo}
                                   onChange={(v) => {
                                     const actualizado = conRef(tema, publicos, p, v);

@@ -1,5 +1,5 @@
-// Una multiapilada lleva a lo más seis barras (Gonzalo, 2026-10-14: «mejor limitamos multiapiladas a 6 barras
-// únicamente»). El motor aplica la misma cifra en `api/R/graficos_multiapiladas_tope.R`; aquí se cuenta lo que el
+// Una multiapilada lleva a lo más seis barras (Gonzalo, 2026-10-14: "mejor limitamos multiapiladas a 6 barras
+// únicamente"), salvo una sola premisa comparada entre públicos, que llega a nueve (2026-12-20). El motor aplica la misma cifra en `api/R/graficos_multiapiladas_tope.R`; aquí se cuenta lo que el
 // editor sabe para avisar antes de exportar y no dejar agregar la séptima.
 //
 // Una barra es una fila dibujada:
@@ -11,12 +11,20 @@
 
 export const MAX_BARRAS_MULTIAPILADAS = 6;
 
+// Gonzalo, 2026-12-20 (prueba Acredita): una sola premisa que compara más de seis públicos entra en una lámina hasta
+// nueve; con dos premisas o más sigue el tope de seis y la premisa grande viaja sola (reporte_plan_particion.R).
+export const MAX_PUBLICOS_POR_PREMISA = 9;
+
 export type ConteoBarras = {
   /** Barras que el editor puede contar (con bloques por grupos, es un mínimo). */
   barras: number;
   /** `false` si alguna parte abre por categorías y no se pudo contar. */
   exacto: boolean;
+  /** Barras que admite esta multiapilada: 9 si es una sola premisa por públicos, 6 en lo demás. */
+  tope?: number;
 };
+
+const topeDe = (c: ConteoBarras): number => c.tope ?? MAX_BARRAS_MULTIAPILADAS;
 
 const refsDe = (valor: unknown): string[] => {
   if (typeof valor === "string") return valor.trim() ? [valor] : [];
@@ -43,8 +51,9 @@ function conteoDe(args: Record<string, unknown>, anidado: boolean): ConteoBarras
   if (modo === "cruce") return { barras: 0, exacto: false };
   if (modo === "var_cruce") {
     if (tieneCruce(args) || !esObjeto(args.vars)) return { barras: 0, exacto: false };
-    const barras = Object.values(args.vars).reduce<number>((acc, refs) => acc + refsDe(refs).length, 0);
-    return { barras, exacto: true };
+    const temas = Object.values(args.vars);
+    const barras = temas.reduce<number>((acc, refs) => acc + refsDe(refs).length, 0);
+    return { barras, exacto: true, ...(!anidado && temas.length === 1 ? { tope: MAX_PUBLICOS_POR_PREMISA } : {}) };
   }
   if (modo === "var") return { barras: refsDe(args.vars).length, exacto: true };
   return { barras: 0, exacto: false };
@@ -63,22 +72,27 @@ export function contarBarrasMultiapiladas(args: Record<string, unknown> | null |
 
 /** ¿Pasa del tope? Con un conteo parcial, sólo si lo contado ya pasa. */
 export function excedeTope(c: ConteoBarras): boolean {
-  return c.barras > MAX_BARRAS_MULTIAPILADAS;
+  return c.barras > topeDe(c);
 }
 
 /** Barras que todavía caben. Nunca negativo. */
 export function cupoBarras(c: ConteoBarras): number {
+  return Math.max(0, topeDe(c) - c.barras);
+}
+
+/** Barras que quedan si se agrega otra premisa: con dos o más vuelve el tope de seis. */
+export function cupoConOtraPremisa(c: ConteoBarras): number {
   return Math.max(0, MAX_BARRAS_MULTIAPILADAS - c.barras);
 }
 
 /** En cuántas láminas hay que partir `barras` para que ninguna pase del tope. */
-export function laminasNecesarias(barras: number): number {
-  return Math.max(1, Math.ceil(barras / MAX_BARRAS_MULTIAPILADAS));
+export function laminasNecesarias(barras: number, tope: number = MAX_BARRAS_MULTIAPILADAS): number {
+  return Math.max(1, Math.ceil(barras / tope));
 }
 
-/** «N de 6 barras», o «Al menos N de 6 barras» si una parte abre por categorías. */
+/** "N de 6 barras" (o de 9 con una sola premisa), o "Al menos N de 6 barras" si una parte abre por categorías. */
 export function rotuloConteoBarras(c: ConteoBarras): string {
-  const base = `${c.barras} de ${MAX_BARRAS_MULTIAPILADAS} barras`;
+  const base = `${c.barras} de ${topeDe(c)} barras`;
   return c.exacto ? base : `Al menos ${base}`;
 }
 
@@ -96,4 +110,4 @@ export function cabeOtroTema(temas: readonly TemaConRefs[], publicos: number, cu
 }
 
 /** Texto breve para un «agregar» deshabilitado por el tope. */
-export const MOTIVO_TOPE = `Una multiapilada lleva hasta ${MAX_BARRAS_MULTIAPILADAS} barras.`;
+export const MOTIVO_TOPE = `Una multiapilada lleva hasta ${MAX_BARRAS_MULTIAPILADAS} barras, o ${MAX_PUBLICOS_POR_PREMISA} si es una sola premisa por públicos.`;

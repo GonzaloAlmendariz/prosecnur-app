@@ -8,7 +8,7 @@ export function ConteoBarrasMultiapiladas({ conteo }: { conteo: ConteoBarras }) 
   return (
     <span className={`pulso-mapi-conteo${excede ? " is-excede" : ""}`} aria-live="polite">
       {rotuloConteoBarras(conteo)}
-      {excede && `: divídela en ${laminasNecesarias(conteo.barras)} láminas.`}
+      {excede && `: divídela en ${laminasNecesarias(conteo.barras, conteo.tope)} láminas.`}
     </span>
   );
 }
