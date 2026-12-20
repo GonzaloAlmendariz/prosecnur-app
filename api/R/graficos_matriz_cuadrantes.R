@@ -27,12 +27,15 @@
 #' @param eje_x,eje_y Nombre de cada medida; vacío, el eje dice sólo las respuestas que suman («Satisfecho + Muy satisfecho»).
 #' @param linea «promedio» (cada línea corta en el promedio de su eje) o «valor» (`linea_x`, `linea_y` en %).
 #' @param nombres Nombres de los cuadrantes (`arriba_izq`, `arriba_der`, `abajo_izq`, `abajo_der`).
-#' @param destacado Cuadrante con fondo y lista a la derecha, o «ninguno».
+#' @param destacado Cuadrante con fondo y puntos en coral, o "ninguno".
+#' @param lista ¿La lámina lleva a la derecha la lista de lo que cae en el cuadrante destacado? Apagada, la matriz usa todo
+#'   el ancho (Gonzalo, 2026-12-20: "quizás mejor un insight y el de coordenadas solo"). El fondo y el coral no dependen de
+#'   ella.
 #' @export
 p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = NULL,
                                 linea = c("promedio", "valor"), linea_x = NULL, linea_y = NULL,
                                 nombres = NULL, destacado = c("arriba_izq", "arriba_der", "abajo_izq", "abajo_der", "ninguno"),
-                                titulo = NULL, overrides = list(), base = list(), filtros = list()) {
+                                lista = FALSE, titulo = NULL, overrides = list(), base = list(), filtros = list()) {
   linea <- match.arg(linea); destacado <- match.arg(destacado)
   if (!is.list(temas) || !length(temas) || is.null(names(temas)) || any(!nzchar(trimws(names(temas))))) {
     .plan_spec_abort("p_matriz_cuadrantes(): `temas` debe ser una lista nombrada: cada tema con sus dos preguntas.")
@@ -56,7 +59,7 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
     corte_x = paste(cx, collapse = ","), corte_y = paste(cy, collapse = ","),
     eje_x = .ppt_norm_text1(eje_x, blank = NULL), eje_y = .ppt_norm_text1(eje_y, blank = NULL),
     linea = linea, linea_x = num(linea_x), linea_y = num(linea_y),
-    nombres = lapply(nom, function(x) trimws(as.character(x)[1])), destacado = destacado,
+    nombres = lapply(nom, function(x) trimws(as.character(x)[1])), destacado = destacado, lista = isTRUE(as.logical(lista)[1]),
     title_slide = titulo, overrides = overrides, base = base, filtros = .ppt_norm_filters(filtros)
   )
   class(el) <- c("ppt_element", "list")
@@ -101,7 +104,7 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
   if (length(refs) < 2L || !all(grepl("\\$", refs[1:2]))) return(NULL)
   b <- sub("\\$.*$", "", refs[1:2])
   if (identical(b[1], b[2]) || any(!nzchar(b))) return(NULL)
-  as.list(paste0(toupper(substr(b, 1, 1)), substr(b, 2, nchar(b))))
+  as.list(.radar_mb_capitalizar(b))   # el nombre del público, no la clave de la base (graficos_rotulo_publico.R)
 }
 
 #' @keywords internal
@@ -124,7 +127,7 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
     linea_x = if (identical(el$linea, "valor")) el$linea_x else NULL,
     linea_y = if (identical(el$linea, "valor")) el$linea_y else NULL,
     nombres = el$nombres, destacado = el$destacado, titulo = el$title_slide %||% NULL,
-    nombre_x = el$eje_x, nombre_y = el$eje_y
+    nombre_x = el$eje_x, nombre_y = el$eje_y, lista = isTRUE(el$lista)
   )
 }
 
@@ -137,7 +140,8 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
   if (!length(n)) return(NULL)
   por_base <- vapply(split(n, names(n)), max, numeric(1))
   por_base <- por_base[unique(c(data$base_x, data$base_y))]
-  partes <- sprintf("%s %s", format(round(por_base), big.mark = ",", trim = TRUE), names(por_base))
+  partes <- sprintf("%s %s", format(round(por_base), big.mark = ",", trim = TRUE),
+                    vapply(names(por_base), .base_sufijo_de_fuente, "", USE.NAMES = FALSE))   # "estudiantes de pregrado", no la clave
   paste0("Base: ", if (length(partes) == 1L) partes else paste(paste(utils::head(partes, -1L), collapse = ", "), "y", utils::tail(partes, 1L)), ".")
 }
 
@@ -153,14 +157,14 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
 #' @export
 graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = NULL, linea_y = NULL, nombres = NULL,
                                        destacado = "arriba_izq", titulo = NULL, nota_pie = NULL, nombre_x = NULL, nombre_y = NULL,
-                                       rotulo_linea = NULL, unidad_x = "%", unidad_y = "%") {
+                                       rotulo_linea = NULL, unidad_x = "%", unidad_y = "%", lista = FALSE) {
   d <- data[is.finite(data$x) & is.finite(data$y), , drop = FALSE]
   if (!nrow(d)) stop("matriz de cuadrantes: ningún tema tiene casos en sus dos medidas.", call. = FALSE)
   cx <- if (is.null(linea_x)) mean(d$x) else as.numeric(linea_x)
   cy <- if (is.null(linea_y)) mean(d$y) else as.numeric(linea_y)
   lim <- function(v, c0) { lo <- max(0, floor((min(c(v, c0)) - 5) / 10) * 10); hi <- min(100, ceiling((max(c(v, c0)) + 5) / 10) * 10); c(lo, hi) }
   lx <- lim(d$x, cx); ly <- lim(d$y, cy)
-  nom <- .CUADRANTES_NOMBRES_NEUTROS
+  nom <- .cuadrantes_nombres_por_eje(nombre_x, nombre_y)
   for (k in intersect(names(nombres %||% list()), .CUADRANTES)) if (nzchar(nombres[[k]] %||% "")) nom[[k]] <- nombres[[k]]
   cuadrante <- ifelse(d$y >= cy, ifelse(d$x < cx, "arriba_izq", "arriba_der"), ifelse(d$x < cx, "abajo_izq", "abajo_der"))
   sin_casos <- data$tema[!(is.finite(data$x) & is.finite(data$y))]
@@ -180,12 +184,28 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
   attr(g, "pulso_espec") <- list(
     version = "cuadrantes/1", tipo = "cuadrantes", temas = d$tema, x = d$x, y = d$y, cuadrante = cuadrante,
     cx = cx, cy = cy, lim_x = lx, lim_y = ly, eje_x = eje_x, eje_y = eje_y, nombres = as.list(nom),
-    destacado = destacado, linea = if (is.null(linea_x)) "promedio" else "valor", nota = if (nzchar(nota)) nota else NULL,
+    destacado = destacado, lista = isTRUE(lista), linea = if (is.null(linea_x)) "promedio" else "valor", nota = if (nzchar(nota)) nota else NULL,
     col_x = nombre_x %||% "Horizontal", col_y = nombre_y %||% "Vertical",
     rotulo_linea = rotulo_linea, unidad_x = unidad_x %||% "%", unidad_y = unidad_y %||% "%",
     cifra_x = if ("cifra_x" %in% names(d)) as.character(d$cifra_x), cifra_y = if ("cifra_y" %in% names(d)) as.character(d$cifra_y)
   )
   g
+}
+
+#' Nombres de fábrica de los cuadrantes: con el nombre de cada eje ("Alto en docentes"), o los neutros si no lo hay
+#'
+#' Acreditación (2026-12-20): con un público en cada eje, "Alto en el eje vertical" obligaba a mirar el eje para saber
+#' de quién se hablaba.
+#' @keywords internal
+.cuadrantes_nombres_por_eje <- function(nombre_x = NULL, nombre_y = NULL) {
+  nom <- .CUADRANTES_NOMBRES_NEUTROS
+  limpio <- function(x) { x <- trimws(as.character(x %||% "")[1]); if (is.na(x)) "" else x }
+  nx <- limpio(nombre_x); ny <- limpio(nombre_y)
+  if (nzchar(nx) && nzchar(ny) && !identical(nx, ny)) {
+    nom[["arriba_izq"]] <- paste("Alto en", .base_rotulo(ny))
+    nom[["abajo_der"]] <- paste("Alto en", .base_rotulo(nx))
+  }
+  nom
 }
 
 #' Una cifra de eje o de corte de la matriz, sin decimales: "64%" en un porcentaje y "64" (con su unidad) en lo demás
@@ -207,7 +227,8 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
   force(folio)
   g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der")
   azul <- .std_color("azul"); coral <- .std_color("coral"); suave <- .std_color("texto_suave"); tenue <- .std_color("texto_tenue")
-  hay_lista <- !identical(espec$destacado, "ninguno")
+  hay_destacado <- !identical(espec$destacado, "ninguno")
+  hay_lista <- hay_destacado && isTRUE(espec$lista)   # la lista es opcional; el resaltado no depende de ella
   xl <- ml + 0.75; wl <- if (hay_lista) 7.2 else W - mr - xl - 0.3
   yt <- g_("zona_datos_y0") + 0.45; hy <- g_("contenido_y1") - yt - 0.95
   lx <- espec$lim_x; ly <- espec$lim_y
@@ -219,7 +240,7 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
                  arriba_der = c(px(espec$cx), yt, xl + wl - px(espec$cx), py(espec$cy) - yt),
                  abajo_izq = c(xl, py(espec$cy), px(espec$cx) - xl, yt + hy - py(espec$cy)),
                  abajo_der = c(px(espec$cx), py(espec$cy), xl + wl - px(espec$cx), yt + hy - py(espec$cy)))
-  if (hay_lista) { b <- caja_q[[espec$destacado]]; .lam_caja(lz, b[1], b[2], b[3], b[4], .std_color("fondo_destacado"), nombre = "cuadrantes:destacado") }
+  if (hay_destacado) { b <- caja_q[[espec$destacado]]; .lam_caja(lz, b[1], b[2], b[3], b[4], .std_color("fondo_destacado"), nombre = "cuadrantes:destacado") }
   paso <- function(l) { r <- diff(l); if (r <= 30) 5 else 10 }
   for (v in seq(lx[1], lx[2], paso(lx))) {
     .lam_caja(lz, px(v), yt, 0.006, hy, .std_color("filete"), nombre = "cuadrantes:guia")
@@ -247,12 +268,14 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
                          espec$nombres[[cab$apretados[1]]]))
   }
   obst <- lapply(cab[c("corte_x", "corte_y")], function(cc) c(cc$l, cc$t, cc$w, cc$h))
-  ubicados <- .lam_cuadrantes_rotulos(espec, px, py, xl, wl, yt, hy, obstaculos = obst)
+  # Sin lista la matriz es ancha y los rótulos pueden ocupar más ancho y menos líneas.
+  ubicados <- .lam_cuadrantes_rotulos(espec, px, py, xl, wl, yt, hy, obstaculos = obst, wmax = if (hay_lista) 2.4 else 3.2)
   # Los nombres no se acortan solos: si no caben sin pisarse, se avisa y el analista los escribe más cortos.
   pisados <- espec$temas[vapply(ubicados, function(u) (u$choques %||% 0) > 0, logical(1))]
   if (length(pisados)) {
-    .pulso_aviso(sprintf("Matriz de cuadrantes: %d %s se pisan con otros (p. ej. \"%s\"). Escribe nombres más cortos para los temas en la pestaña Gráfico.",
-                         length(pisados), if (length(pisados) == 1L) "nombre de tema" else "nombres de temas", substr(pisados[1], 1, 40)))
+    .pulso_aviso(sprintf("Matriz de cuadrantes: %d %s (p. ej. \"%s\"). Escribe nombres más cortos para los temas en la pestaña Gráfico.",
+                         length(pisados), if (length(pisados) == 1L) "nombre de tema se pisa con otro" else "nombres de temas se pisan con otros",
+                         substr(pisados[1], 1, 40)))
   }
   for (i in seq_along(espec$temas)) {
     dest <- identical(espec$cuadrante[i], espec$destacado); col <- if (dest) coral else azul
@@ -267,15 +290,22 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
     if (!length(k)) {   # C3: el cuadrante destacado sin temas dice que está vacío, no muestra cabeceras sin filas
       .lam_txt(lz, "Ningún tema cae en este cuadrante.", xr, yt + 0.4, wr, 0.3, 11, tenue, nombre = "cuadrantes:lista_vacia")
     } else {
-    .lam_txt(lz, espec$col_y %||% "Vertical", xr + wr - 2.0, yt + 0.8, 1.0, 0.24, 9, tenue, align = "right", nombre = "cuadrantes:lista_col")
-    .lam_txt(lz, espec$col_x %||% "Horizontal", xr + wr - 1.0, yt + 0.8, 1.0, 0.24, 9, tenue, align = "right", nombre = "cuadrantes:lista_col")
+    # Primero el eje horizontal, como se lee la matriz; el encabezado en hasta tres líneas sobre su cifra, sin pisarla.
+    .lam_txt(lz, espec$col_x %||% "Horizontal", xr + wr - 2.0, yt + 0.42, 1.0, 0.62, 9, tenue, align = "right", nombre = "cuadrantes:lista_col")
+    .lam_txt(lz, espec$col_y %||% "Vertical", xr + wr - 1.0, yt + 0.42, 1.0, 0.62, 9, tenue, align = "right", nombre = "cuadrantes:lista_col")
     }
+    # Cada fila mide lo que pide su tema (un nombre de tres líneas pisaba la fila siguiente, Acreditación 2026-12-20); las
+    # que ya no caben sobre el pie del contenido no se escriben.
+    y <- yt + 1.1
     for (j in seq_along(utils::head(k, 9L))) {
-      i <- k[j]; y <- yt + 1.1 + (j - 1) * 0.56
-      .lam_caja(lz, xr, y + 0.52, wr, 0.006, .std_color("filete"), nombre = "cuadrantes:lista_filete")
-      .lam_txt(lz, espec$temas[i], xr, y + 0.02, wr - 2.05, 0.48, 11, azul, bold = TRUE, nombre = "cuadrantes:lista_tema")
-      .lam_txt(lz, espec$cifra_y[i] %||% .cuadrantes_fmt(espec$y[i], espec$unidad_y), xr + wr - 2.0, y + 0.06, 1.0, 0.32, 12, azul, align = "right", nombre = "cuadrantes:lista_y")
-      .lam_txt(lz, espec$cifra_x[i] %||% .cuadrantes_fmt(espec$x[i], espec$unidad_x), xr + wr - 1.0, y + 0.06, 1.0, 0.32, 12, coral, bold = TRUE, align = "right", nombre = "cuadrantes:lista_x")
+      i <- k[j]
+      alto <- max(0.56, .lam_lineas_tinta(espec$temas[i], wr - 2.05, 11, TRUE) * 11 * 1.2 / 72 + 0.18)
+      if (y + alto > g_("contenido_y1") + 0.01) break
+      .lam_caja(lz, xr, y + alto - 0.04, wr, 0.006, .std_color("filete"), nombre = "cuadrantes:lista_filete")
+      .lam_txt(lz, espec$temas[i], xr, y + 0.02, wr - 2.05, alto - 0.08, 11, azul, bold = TRUE, nombre = "cuadrantes:lista_tema")
+      .lam_txt(lz, espec$cifra_x[i] %||% .cuadrantes_fmt(espec$x[i], espec$unidad_x), xr + wr - 2.0, y + 0.06, 1.0, 0.32, 12, azul, align = "right", nombre = "cuadrantes:lista_x")
+      .lam_txt(lz, espec$cifra_y[i] %||% .cuadrantes_fmt(espec$y[i], espec$unidad_y), xr + wr - 1.0, y + 0.06, 1.0, 0.32, 12, azul, align = "right", nombre = "cuadrantes:lista_y")
+      y <- y + alto
     }
   }
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:cuadrantes")
@@ -285,22 +315,27 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
 
 #' Dónde va el rótulo de cada punto sin pisar a otro ni a los puntos
 #'
-#' Hasta dos líneas en 2.4 in. Se prueba a la derecha del punto y a la izquierda, subiendo o bajando de a media línea;
+#' Hasta dos líneas en `wmax` in (2.4 con la lista, 3.2 sin ella). Se prueba a la derecha del punto y a la izquierda, subiendo o bajando de a media línea;
 #' gana la primera posición libre dentro del área. Si ninguna lo está, queda a la derecha (el aviso lo dice el QA visual).
 #' @keywords internal
-.lam_cuadrantes_rotulos <- function(espec, px, py, xl, wl, yt, hy, size = 11, obstaculos = NULL) {
-  wmax <- 2.4
+.lam_cuadrantes_rotulos <- function(espec, px, py, xl, wl, yt, hy, size = 11, obstaculos = NULL, wmax = 2.4) {
   cajas <- lapply(seq_along(espec$temas), function(i) c(px(espec$x[i]) - 0.11, py(espec$y[i]) - 0.11, 0.22, 0.22))
   # Los rótulos de las dos líneas ("Promedio 76%") también son obstáculos: donde los puso la cabecera o, sin ella, el de
   # la horizontal al final de su línea.
   cajas <- c(cajas, obstaculos %||% list(c(xl + wl - 1.6, py(espec$cy) + 0.04, 1.6, 0.24)))
-  choques <- function(b, otras) sum(vapply(otras, function(o) b[1] < o[1] + o[3] && o[1] < b[1] + b[3] && b[2] < o[2] + o[4] && o[2] < b[2] + b[4], logical(1)))
+  # Un roce de menos de 0.05 in entre cuadros es el relleno del cuadro, no tinta sobre tinta: no cuenta como choque.
+  t <- 0.05
+  choques <- function(b, otras) sum(vapply(otras, function(o) b[1] < o[1] + o[3] - t && o[1] < b[1] + b[3] - t && b[2] < o[2] + o[4] - t && o[2] < b[2] + b[4] - t, logical(1)))
   orden <- order(espec$y, decreasing = TRUE)
   res <- vector("list", length(espec$temas))
   for (i in orden) {
     s <- espec$temas[i]
-    w <- min(wmax, .lam_ancho_tinta(s, size) + 0.26)   # el cuadro deja 0.1 in de margen por lado
-    h <- .lam_lineas_tinta(s, wmax, size) * size * 1.2 / 72 + 0.08
+    # El cuadro deja 0.1 in de margen por lado y algo de holgura: con 0.26 el render partía la última palabra a una
+    # segunda línea que no estaba medida y pisaba al rótulo vecino (Acreditación, 2026-12-20). El alto se mide en el ancho
+    # real del cuadro.
+    negrita <- identical(espec$cuadrante[i], espec$destacado)   # los del destacado van en negrita y son más anchos
+    w <- min(wmax, .lam_ancho_tinta(s, size, negrita) + 0.4)
+    h <- .lam_lineas_tinta(s, w, size, negrita) * size * 1.2 / 72 + 0.08
     xp <- px(espec$x[i]); yp <- py(espec$y[i])
     candidatos <- list()
     for (dy in c(0, -0.18, 0.18, -0.36, 0.36, -0.54, 0.54)) {

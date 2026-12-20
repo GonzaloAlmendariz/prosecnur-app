@@ -462,7 +462,14 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     rotulo: "Línea del eje vertical (%)", soloEn: CUADRANTES, cuando: (v) => v.linea === "valor",
     textosEn: { p_cuadrantes_indicadores: () => ({ rotulo: "Línea del eje vertical" }) },
   },
-  destacado: { rotulo: "Cuadrante destacado", ayuda: "Lleva fondo y, a la derecha, la lista de lo que cae en él.", soloEn: CUADRANTES },
+  destacado: { rotulo: "Cuadrante destacado", ayuda: "Lleva fondo y sus puntos van en coral.", soloEn: CUADRANTES },
+  // Gonzalo, 2026-12-20: la matriz sola y grande; la lista de lo que cae en el destacado es opcional y viene apagada.
+  lista: {
+    rotulo: "Lista del cuadrante destacado",
+    ayuda: "A la derecha de la matriz, que se angosta para dejarle sitio.",
+    soloEn: ["p_matriz_cuadrantes"],
+    cuando: (v) => v.destacado !== "ninguno",
+  },
   // G15 (Gonzalo, 2026-10-13): el reparto de ancho por lámina, en tres pasos. Lo dibuja la lámina que compara públicos.
   // Sólo donde hace algo: la lámina que compara públicos (Gonzalo, 2026-10-13: «que sus opciones tengan sentido»).
   ancho_tema: { rotulo: "Ancho de los temas", soloEn: ["p_barras_multiapiladas"], cuando: comparaPublicos },

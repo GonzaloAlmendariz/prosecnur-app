@@ -63,7 +63,7 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   max_categorias: DETALLE, top_k: DETALLE, top_n: DETALLE, agrupar_resto_en_otros: DETALLE, etiqueta_otros: DETALLE,
   mostrar_ceros: DETALLE, mostrar_categorias_en_cero: DETALLE, mostrar_respuestas: DETALLE, filete_temas: DETALLE,
   mostrar_ranking: DETALLE, eje_x: DETALLE, eje_y: DETALLE, linea: DETALLE, linea_x: DETALLE, linea_y: DETALLE,
-  destacado: DETALLE, ancho_tema: DETALLE, premisa_posicion: DETALLE, umbral_rojo_pct: DETALLE,
+  destacado: DETALLE, lista: DETALLE, ancho_tema: DETALLE, premisa_posicion: DETALLE, umbral_rojo_pct: DETALLE,
   marcas_eje: DETALLE, mostrar_brecha: DETALLE, etiqueta_brecha: DETALLE, leyenda_con_n: DETALLE,
   limite_superior: DETALLE, invertir_barras: DETALLE, otros_al_final: DETALLE, normalizar_etiquetas: DETALLE,
   residuales_gris: DETALLE, max_palabras: DETALLE, min_chars: DETALLE, mostrar_leyenda: DETALLE, mostrar_bajo_umbral: DETALLE,
