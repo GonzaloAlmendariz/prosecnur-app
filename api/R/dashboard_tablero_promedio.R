@@ -116,7 +116,7 @@
   n_s <- as.integer(sum(n[sust]))
   p_s <- sum(as.numeric(pct[sust]))
   # Una columna sin casos trae proporciones NaN: no hay promedio (y su n es 0).
-  valor <- if (isTRUE(p_s > 0)) sum(as.numeric(cod[sust]) * as.numeric(pct[sust])) / p_s else NA_real_
+  valor <- if (isTRUE(p_s > 0)) .promedio_escala_comun(cod[sust], pct[sust]) else NA_real_   # D7: la función de la lámina
   oculta <- estado == "suprimida" & !is.na(n) & n > 0
   est <- .tablero_estado_celdas(n_s, n_s, minimo)
   protege <- sum(oculta) >= 2L && any(oculta & sust) && !identical(est, "suprimida")

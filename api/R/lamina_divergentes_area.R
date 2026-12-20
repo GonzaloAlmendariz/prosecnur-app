@@ -24,5 +24,14 @@
     ok <- all(vapply(filas, function(t) .lam_lineas(t, w, size, TRUE) <= tope && .lam_alto_txt(t, w, size, TRUE) <= fila - 0.04, TRUE))
     if (ok) return(list(y0 = y0, fila = fila, g = g, size = size, wq = w))
   }
-  list(y0 = y0, fila = fila, g = g, size = 10.5, wq = .lam_divergentes_wq(filas, fila))
+  # Auditoría de desbordes (2026-12-19): con 10.5 pt y la columna de `.lam_divergentes_wq` una afirmación de cuatro
+  # líneas medía más que su fila y se montaba sobre la siguiente. Si es así, se ensancha la columna hasta 5.2 in y, sólo
+  # si aún no cabe, se baja el cuerpo hasta 9.5 pt: ninguna afirmación pasa del alto de su fila.
+  cabe_en <- function(w, size) all(vapply(filas, function(t) .lam_alto_txt(t, w, size, TRUE) <= fila - 0.02, TRUE))
+  wq <- .lam_divergentes_wq(filas, fila)
+  if (cabe_en(wq, 10.5)) return(list(y0 = y0, fila = fila, g = g, size = 10.5, wq = wq))
+  for (size in c(10.5, 10, 9.5)) for (w in seq(A$w_min, A$w_max, by = 0.1)) {
+    if (cabe_en(w, size)) return(list(y0 = y0, fila = fila, g = g, size = size, wq = w))
+  }
+  list(y0 = y0, fila = fila, g = g, size = 9.5, wq = A$w_max)
 }

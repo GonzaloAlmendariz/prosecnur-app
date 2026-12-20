@@ -157,8 +157,13 @@ export type ContextoEnVivo = {
   tablero: Tablero;
   /** El recorrido del guion. */
   recorrido: Recorrido;
-  /** Base activa: los cruces solo se calculan en ella (`cruce_fuera_de_la_activa`). */
+  /** Base activa: la de un bloque sin base propia. */
   activa: string | null;
+  /**
+   * Bases donde los cruces no se calculan (`cruce_fuera_de_la_activa`): las hijas de repeats que no son la activa. Las
+   * demás bases se cruzan con su propia configuración (enmienda del ADR 0151, 2026-12-19). Sin el dato, ninguna.
+   */
+  sinCruce?: ReadonlySet<string>;
   preguntas: ReadonlyMap<string, PreguntaEnVivo>;
   /** Nombre corto de un bloque, para el titular fuera del guion. */
   nombreDe: (bloque: Bloque, pagina: Pagina | null) => string;
@@ -353,14 +358,14 @@ export function consultasEnVivo(ctx: ContextoEnVivo, viva: EscenaEnVivo): Consul
 /** ¿Algún bloque de la escena viva pasa el tope de dos preguntas por cifra? */
 export const excedeElTope = (ctx: ContextoEnVivo, viva: EscenaEnVivo): boolean => consultasEnVivo(ctx, viva).some((c) => c.excede);
 
-/** ¿Algún bloque comparable de la escena es de otra base que la activa? Los cruces solo se calculan en la activa. */
-export function compararFueraDeLaActiva(ctx: ContextoEnVivo, escena: Escena, recorrido: Recorrido): boolean {
-  if (!ctx.activa) return false;
+/** ¿Algún bloque comparable de la escena es de una base donde los cruces no se calculan (`ctx.sinCruce`)? */
+export function compararSinCruce(ctx: ContextoEnVivo, escena: Escena, recorrido: Recorrido): boolean {
+  if (!ctx.activa || !ctx.sinCruce?.size) return false;
   return escena.encuadre.bloques.some((x) => {
     const u = ubicar(ctx.tablero, recorrido.graficos, x.bloque);
     if (!u || motivoSinComparar(u.bloque) !== null) return false;
     const base = baseDeBloque(ctx.tablero, u.pagina, u.bloque, ctx.activa) ?? baseDePagina(ctx.tablero, u.pagina, ctx.activa);
-    return base !== ctx.activa;
+    return base !== ctx.activa && base !== null && ctx.sinCruce?.has(base) === true;
   });
 }
 

@@ -322,9 +322,12 @@ Decisiones de Gonzalo del 2026-11-22.
   `E_TABLERO_BASE` y `E_TABLERO_COMPARAR_BASES`.
 - En el paquete las bases viajan como `b1…bn` con su rótulo; el nombre interno no sale del proyecto.
 - Renombrar o quitar una base en la sesión actualiza el documento.
-- Límite vigente: cruce, promedio por segmento y mapa solo se resuelven en la base activa; fuera de ella el motor
-  responde `E_TABLERO_BASE` con el motivo `cruce_fuera_de_la_activa`. Levantarlo exige cambiar la preparación de
-  cruces de Analítica y queda como decisión abierta.
+- Cruce, promedio por segmento y mapa en otra base que la activa (enmienda del 2026-12-19): con la configuración de
+  Analítica por base, se calculan con la configuración de ESA base, sobre la misma base que publica sus frecuencias,
+  con sus variables de cruce y sus exclusiones de categorías, igual que Cruces con esa base activa
+  (`dashboard_tablero_cruces_otra_base.R`). La única que no se cruza es una hija de repeats que no es la activa: el
+  motor responde `E_TABLERO_BASE` con el motivo `cruce_fuera_de_la_activa`. Antes el límite valía para toda otra base,
+  y un estudio multiactor con varios públicos en una base solo podía mostrarlos juntos.
 
 **Sin plantillas (P21).** No hay plantillas ni pantalla Empezar. Un tablero nuevo abre en el lienzo vacío con la
 biblioteca a la vista. Las plantillas del motor (`dashboard_tablero_plantillas.R`) no se ofrecen en la interfaz.

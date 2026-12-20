@@ -80,8 +80,8 @@ function causaDeBase(codigo: string, error: unknown, base: (nombre: string) => s
     const propia = nombrar(detalles.base_datos);
     return {
       mensaje: activa && propia
-        ? `Los cruces se calculan solo en la base activa de Analítica (${activa}). Para cruzar una cifra de ${propia}, activa esa base en Analítica.`
-        : "Los cruces se calculan solo en la base activa de Analítica.",
+        ? `Los cruces de una base de repeats se calculan solo cuando es la base activa de Analítica (ahora es ${activa}). Para cruzar una cifra de ${propia}, activa esa base en Analítica.`
+        : "Los cruces de una base de repeats se calculan solo cuando es la base activa de Analítica.",
       enlace: A_ANALITICA,
     };
   }

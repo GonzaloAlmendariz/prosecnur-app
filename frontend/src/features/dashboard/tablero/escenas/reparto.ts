@@ -47,7 +47,7 @@ export const ZOOM_MINIMO = Math.round((LETRA_MINIMA / LETRA_DEL_BLOQUE) * 100) /
  * muestra todas sus opciones antes que una letra mayor con filas fuera.
  */
 export const LETRA_MINIMA_CON_LATERAL = 12;
-const ZOOM_MINIMO_CON_LATERAL = Math.round((LETRA_MINIMA_CON_LATERAL / LETRA_DEL_BLOQUE) * 100) / 100;
+export const ZOOM_MINIMO_CON_LATERAL = Math.round((LETRA_MINIMA_CON_LATERAL / LETRA_DEL_BLOQUE) * 100) / 100;
 type Definicion = { columnas: (division: number | null) => Columna[]; celdas: readonly (readonly [number, number])[]; texto?: (division: number | null) => { x: number; w: number }; alineadas?: boolean };
 
 const g = HUECO_H / ZONA.w;

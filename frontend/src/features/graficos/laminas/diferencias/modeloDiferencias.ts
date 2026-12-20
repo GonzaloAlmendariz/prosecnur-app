@@ -53,7 +53,9 @@ export const opcionesBaseMinima = (guardado: number) => opcionesCerradas(BASES_M
 // ---------- La regla en palabras ----------
 
 export function nombrePrueba(regla: Pick<ReglaDiferencias, "prueba" | "conglomerado">): string {
-  return regla.prueba === "rao_scott" ? `Rao-Scott por ${regla.conglomerado ?? "conglomerado"}` : "Prueba z";
+  if (regla.prueba === "umbral") return "Sin prueba";
+  if (regla.prueba === "rao_scott") return regla.conglomerado ? `Rao-Scott por ${regla.conglomerado}` : "Varianza del diseño";
+  return "Prueba z";
 }
 
 export function nombreCorreccion(regla: Pick<ReglaDiferencias, "correccion">): string {
@@ -62,6 +64,9 @@ export function nombreCorreccion(regla: Pick<ReglaDiferencias, "correccion">): s
 
 /** «Rao-Scott por aula, BH, p < 0.05, 10 pts, n ≥ 30». */
 export function resumenRegla(regla: ReglaDiferencias): string {
+  if (regla.prueba === "umbral") {
+    return [nombrePrueba(regla), regla.umbral_puntos > 0 ? `${regla.umbral_puntos} pts` : "sin mínimo de puntos", `n ≥ ${regla.base_minima}`].join(", ");
+  }
   return [
     nombrePrueba(regla),
     nombreCorreccion(regla),

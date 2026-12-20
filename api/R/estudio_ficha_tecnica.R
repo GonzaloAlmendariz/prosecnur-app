@@ -403,7 +403,8 @@ estudio_ficha_tecnica <- function(sid, base = NULL, data = NULL) {
   poner("margen_diseno", diseno$margen_diseno)
   confianza <- diseno$confianza
   poner("confianza", confianza)
-  poner("margen_logrado", .estudio_ficha_margen_logrado(confianza, casos, n_eff, universo))
+  poner("margen_logrado", .estudio_ficha_margen_segun_diseno((.sig_diseno_del_estudio(s) %||% list())$clase, confianza, casos,
+                                                             n_eff, universo, diseno$deff_diseno))   # D5
   poner("ponderacion", .estudio_ficha_pieza(pond, "dato", TRUE,
                                             "Ponderación con que salen las cifras de la base (estado de la corrida de Analítica)."))
   poner("deff_pesos", if (!is.null(pond$deff_pesos)) {

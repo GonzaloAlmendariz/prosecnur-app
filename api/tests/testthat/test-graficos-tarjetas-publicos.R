@@ -65,6 +65,10 @@ test_that("1. con z y Bonferroni por fila reproduce los seis p ajustados de la t
   expect_identical(pr$dif_pp[pr$a == "docentes" & pr$b == "estudiantes"], 14)
   expect_identical(pr$veredicto[pr$a == "administrativos" & pr$b == "docentes"], "no_significativa")
   expect_true(all(r$temas[[1]]$ev$pares$a != ".resto"))   # pares, nunca frente al resto
+  # Con la regla "umbral" (sin prueba) no se publica intervalo de Newcombe.
+  expect_true(all(is.finite(pr$newcombe_lo)))
+  sp <- .tpub_pares(.tp_tema(r, "proposito"), sin_prueba = TRUE)
+  expect_true(all(is.na(sp$newcombe_lo) & is.na(sp$newcombe_hi)))
 })
 
 # ---- 2. Rao-Scott contra survey ---------------------------------------------------------------------------------------

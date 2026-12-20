@@ -211,14 +211,69 @@ function rotuloDeBase(b: FichaDelEstudio, i: number): string {
   return /\s/.test(b.base) && !/_/.test(b.base) ? b.base : `Base ${i + 1}`;
 }
 
+/** Hasta cuántas bases la ficha va en una columna por base; con más, cada dato de base va en líneas (`filasConBasesEnLineas`). */
+export const BASES_EN_COLUMNAS = 3;
+
+/** Campo de varias bases como un solo periodo: de la primera fecha de inicio a la última de fin. */
+function campoDeLasBases(bases: readonly FichaDelEstudio[]): FichaDelEstudio["campo"] {
+  const inicios = bases.map((b) => b.campo?.inicio ?? null).filter((x): x is string => partesDeFecha(x) !== null).sort();
+  const fines = bases.map((b) => b.campo?.fin ?? null).filter((x): x is string => partesDeFecha(x) !== null).sort();
+  if (!inicios.length && !fines.length) return null;
+  return { inicio: inicios[0] ?? null, fin: fines[fines.length - 1] ?? null };
+}
+
 /**
- * Ficha con una columna por base, cuando el motor manda más de una (`ficha.bases`); `null` con una sola. Las
+ * Ficha de muchas bases (más de `BASES_EN_COLUMNAS`) en dos columnas, dato y valor: una tabla de nueve columnas no
+ * entra en la caja de la ficha (el cierre de un recorrido multiactor de nueve públicos). Lo del estudio va una vez;
+ * cada dato de base va en una línea por base con su nombre ("836 (Docentes)"), o en una sola si todas dicen lo mismo
+ * ("Sin ponderar"), salvo los casos, que nunca se juntan. Los casos abren con el total del estudio y el trabajo de campo es un solo periodo, del primer
+ * inicio al último fin. `null` si la ficha no trae más de `BASES_EN_COLUMNAS` bases.
+ */
+export function filasConBasesEnLineas(f: FichaDelEstudio): FilaDeFicha[] | null {
+  const bases = f.bases ?? [];
+  if (bases.length <= BASES_EN_COLUMNAS) return null;
+  const filas: FilaDeFicha[] = [];
+  for (const pieza of PIEZAS_DE_FICHA) {
+    const rotulo = ROTULOS[pieza];
+    if (!PIEZAS_POR_BASE.has(pieza)) {
+      const lineas = valorDePieza(f, pieza);
+      if (lineas.length) filas.push({ pieza, rotulo, lineas, deducido: esDeducido(f, pieza) });
+      continue;
+    }
+    const deducido = bases.some((b) => esDeducido(b, pieza));
+    if (pieza === "campo") {
+      const lineas = valorDePieza({ ...f, campo: campoDeLasBases(bases) }, "campo");
+      if (lineas.length) filas.push({ pieza, rotulo, lineas, deducido });
+      continue;
+    }
+    const porBase = bases.map((b, i) => ({ rotulo: rotuloDeBase(b, i), lineas: valorDePieza(b, pieza) })).filter((x) => x.lineas.length);
+    if (!porBase.length) continue;
+    const textos = porBase.map((x) => x.lineas.map(textoDeLinea).join(", "));
+    if (pieza !== "casos" && porBase.length === bases.length && textos.every((t) => t === textos[0])) {
+      filas.push({ pieza, rotulo, lineas: porBase[0].lineas, deducido });
+      continue;
+    }
+    const lineas: LineaDeFicha[] = [];
+    if (pieza === "casos") {
+      const cuentas = bases.map((b) => b.casos);
+      if (cuentas.every((n): n is number => n !== null)) lineas.push(linea(formatoCasos(cuentas.reduce((a, n) => a + n, 0))));
+      for (const [i, b] of bases.entries()) if (b.casos !== null) lineas.push(linea(formatoEntero(b.casos), rotuloDeBase(b, i)));
+    } else {
+      for (const x of porBase) for (const l of x.lineas) lineas.push(linea(l.valor, l.detalle ? `${x.rotulo}, ${l.detalle}` : x.rotulo));
+    }
+    filas.push({ pieza, rotulo, lineas, deducido });
+  }
+  return filas;
+}
+
+/**
+ * Ficha con una columna por base, cuando el motor manda de dos a `BASES_EN_COLUMNAS` (`ficha.bases`); `null` con una sola o con más. Las
  * piezas del estudio salen de la ficha de arriba, una vez; las de la base, de la ficha de cada base. Una fila
  * sin ningún valor no se dibuja.
  */
 export function fichaPorBase(f: FichaDelEstudio): FichaPorBase | null {
   const bases = f.bases ?? [];
-  if (bases.length < 2) return null;
+  if (bases.length < 2 || bases.length > BASES_EN_COLUMNAS) return null;
   const filas: FilaPorBase[] = [];
   for (const pieza of PIEZAS_DE_FICHA) {
     const rotulo = ROTULOS[pieza];

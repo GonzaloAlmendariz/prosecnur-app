@@ -29,7 +29,7 @@ import { ID_OTROS } from "./grupos";
 import { cifraConPorcentaje, TramosApilados } from "./TramosApilados";
 import { opcionConColor } from "./colorDeOpcion";
 import { noSustantivasDe } from "./opcionesResiduales";
-import { conTopTwoBox, opcionesDeCeldas, topTwoBox } from "./topTwoBox";
+import { conTopTwoBox, nombreDeLaColumna, opcionesDeCeldas, topTwoBox } from "./topTwoBox";
 import { notaSinSuFiltro, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
 
 /**
@@ -238,7 +238,7 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
         </p>
       ) : ttb ? (
         <p className="tb-escala-cab-total is-ttb">
-          <span>Top Two Box</span>
+          <span>{nombreDeLaColumna(celdasDeLaPrimera, noSustantivasDe(contexto, primeraConCeldas))}</span>
         </p>
       ) : null}
       <ol ref={lista} className={`tb-escala${extremo ? " con-total" : ttb ? " con-total con-ttb" : ""}`} style={{ "--tb-filas": partes.length } as CSSProperties} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="intrinsic">

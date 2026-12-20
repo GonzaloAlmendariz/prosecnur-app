@@ -48,7 +48,7 @@
 .lam_gf_registrar <- function(doc, lz, nombre, rehacer) {
   if (!inherits(doc, "rpptx") || !.lam_avisos_activo() || is.null(lz$gf_grosor)) return(invisible(NULL))
   .LAM_GF$laminas[[length(.LAM_GF$laminas) + 1L]] <- list(idx = length(doc), grosor = lz$gf_grosor, nombre = nombre, firma = .lam_gf_firma(lz),
-                                                         rehacer = rehacer)
+                                                         rehacer = .lam_gf_con_contexto(rehacer))
   invisible(NULL)
 }
 
@@ -88,4 +88,21 @@
   }
   if (length(doc)) doc <- officer::on_slide(doc, length(doc))
   invisible(hechas)
+}
+
+#' El `rehacer` de una lámina con las opciones `prosecnur.*` que tenía al componerse
+#'
+#' La lámina se recompone al cierre del mazo, fuera de `.lam_con_titulo` y de los pisos de su slot: sin esto la zona de
+#' datos volvía a 1.65 in y el bloque de una multilista con título de tres líneas subía sobre el subtítulo (auditoría
+#' de desbordes, 2026-12-19). `prosecnur.lam_gf_tope`, que fija quien recompone, se respeta.
+#' @keywords internal
+.lam_gf_con_contexto <- function(rehacer) {
+  force(rehacer)   # el `dibujar` de esta parte: sin forzarlo, al cierre se leía el de la última parte del bucle
+  todas <- options(); guardadas <- todas[startsWith(names(todas), "prosecnur.") & names(todas) != "prosecnur.lam_gf_tope"]
+  function() {
+    ahora <- options(); sobran <- setdiff(names(ahora)[startsWith(names(ahora), "prosecnur.")], c(names(guardadas), "prosecnur.lam_gf_tope"))
+    cambio <- c(guardadas, stats::setNames(vector("list", length(sobran)), sobran))
+    viejo <- if (length(cambio)) options(cambio) else list(); on.exit(if (length(viejo)) options(viejo), add = TRUE)
+    rehacer()
+  }
 }

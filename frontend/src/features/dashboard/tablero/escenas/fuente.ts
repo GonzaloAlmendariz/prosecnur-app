@@ -357,7 +357,7 @@ export type CapacidadEnVivo = {
   Componente: ComponentType<PropsDelVivo>;
   /** Los atajos de teclado de la sala. */
   Atajos: ComponentType<{ conExpositor: boolean }>;
-  /** Base activa: los cruces solo se calculan en ella. */
+  /** Base activa: la de un bloque sin base propia. Las demás se cruzan con su configuración, salvo una hija de repeats. */
   activa: string | null;
 };
 
