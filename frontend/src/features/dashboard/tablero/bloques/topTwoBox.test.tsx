@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CargaDeBloque } from "../modelo/contratoVista";
 import { Escala } from "./Escala";
+import { CompararBases } from "./CompararBases";
 import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
 import { formatoPorcentaje } from "../modelo/formato";
 import { conTopTwoBox, conTopTwoBoxComparado, nombreDeLaColumna, porcentajeEntero, topTwoBox, topTwoBoxDelGrupo, topTwoBoxDePartida } from "./topTwoBox";
@@ -102,6 +103,20 @@ describe("Top Two Box en la escala", () => {
 
   it("el Switch apagado la quita", () => {
     pintar({ top_two_box: false });
+    expect(host.querySelector(".is-ttb")).toBeNull();
+  });
+
+  it("una escala que compara bases lleva el Top Two Box de cada base, y el Switch apagado lo quita", () => {
+    const comparar = [{ base_datos: "b1", variable: "P1" }, { base_datos: "b2", variable: "P1" }];
+    const otra = resultadoDePrueba("frecuencia", 200, ACUERDO.map(([c, e], i) => [c, e, [0.1, 0.1, 0.2, 0.3, 0.3, 0][i] ?? 0, 20, "publicable"]));
+    const resultado = { ...acuerdo(), partes: [{ clave: "b1", base_datos: "b1", rotulo_base: "Docentes", resultado: acuerdo() }, { clave: "b2", base_datos: "b2", rotulo_base: "Estudiantes", resultado: otra }] };
+    const dibujar = (aspecto: Record<string, boolean>) =>
+      act(() => root.render(<CompararBases bloque={bloqueDePrueba("escala", { variables: ["P1"], comparar_bases: comparar }, aspecto)} carga={{ estado: "listo", resultado }} contexto={contextoDePrueba()} resaltado={null} />));
+    dibujar({});
+    expect(host.querySelector(".tb-cruce.con-ttb")).not.toBeNull();
+    expect(host.querySelector(".tb-escala-cab-total.is-ttb")?.textContent).toBe("Top Two Box");
+    expect([...host.querySelectorAll(".tb-escala-total.is-ttb")].map((e) => e.textContent?.replace(/\s/g, ""))).toEqual(["66%", "60%"]);
+    dibujar({ top_two_box: false });
     expect(host.querySelector(".is-ttb")).toBeNull();
   });
 });
