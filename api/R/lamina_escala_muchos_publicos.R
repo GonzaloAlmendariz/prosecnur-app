@@ -27,7 +27,7 @@
   # quedaban "demasiado finas", y en estos casos el porcentaje puede ir más abajo aunque no lleve guía.
   if (n < 8L) return(options(prosecnur.letra_desplazo = previo))
   piso <- min(getOption("prosecnur.grosor_piso_cm", Inf), 1.05)
-  options(prosecnur.letra_desplazo = previo, prosecnur.grosor_piso_cm = piso, prosecnur.lam_cifra_chica_acercar = 0.06,
+  options(prosecnur.letra_desplazo = previo, prosecnur.grosor_piso_cm = piso, prosecnur.lam_cifra_chica_acercar = 0.08,
           prosecnur.lam_piso_leyenda_extra = 10)   # se recorta a su tope
 }
 
@@ -35,5 +35,5 @@
 #' @keywords internal
 .lam_cifra_chica_acercar <- function() {
   v <- suppressWarnings(as.numeric(getOption("prosecnur.lam_cifra_chica_acercar", 0))[1])
-  if (length(v) != 1L || !is.finite(v) || v <= 0) 0 else min(v, 0.08)
+  if (length(v) != 1L || !is.finite(v) || v <= 0) 0 else min(v, 0.1)
 }

@@ -49,7 +49,7 @@ test_that("con siete a nueve públicos en una premisa la letra baja lo justo y, 
     if (n >= 8L) {
       expect_equal(piso, 1.05)                          # Gonzalo: con 0.66 quedaban demasiado finas (2026-12-20)
       expect_gt(piso_ley, .lam_piso_leyenda())         # la leyenda puede bajar para darles alto
-      expect_equal(acercar, 0.06)                       # la cifra chica baja junto a su barra, sin guía
+      expect_equal(acercar, 0.08)                       # la cifra chica baja junto a su barra, sin guía
     } else { expect_null(piso); expect_equal(acercar, 0) }
     if (n == 9L) expect_equal(cifra, .std_valor("ppt", "tipografia", "cifra_minimo") + 1)
   }
