@@ -3,7 +3,7 @@
 
 import type { CSSProperties } from "react";
 import type { PreviewForma } from "../../../api/graficos";
-import { cajasDePieza } from "../laminas/zonasDesdeFormas";
+import { cajasDePieza, rotuloPieReal } from "../laminas/zonasDesdeFormas";
 import { PLANTILLA_ACNUR, type AparienciaFormato } from "./modeloFormato";
 import { piezaVisible, usePiezaResaltada, type PiezaDelLienzo } from "./piezaResaltadaStore";
 import "./formato.css";
@@ -40,11 +40,39 @@ export function zonaDePieza(f: AparienciaFormato, pieza: PiezaDelLienzo): CSSPro
         : { left: "3.2cqw", bottom: "1.6cqw", width: "16cqw", height: "2.4cqw" }];
     case "logos": {
       const zonas: CSSProperties[] = [];
-      if (logoArriba) zonas.push({ right: "2.6cqw", top: "2.8cqw", width: "13cqw", height: "6.6cqw" });
+      if (logoArriba) zonas.push(ZONA_LOGO_ARRIBA);
       if (L.logoCasa === "pie-izq" || L.logoCliente.lugar === "pie-der" || L.pieLinea) zonas.push({ left: "0.6cqw", right: "0.6cqw", bottom: "0.4cqw", height: "6.2cqw" });
       return zonas;
     }
   }
+}
+
+/** Lo que el formato pone arriba a la derecha y la lámina no trae entre sus formas (va en el diseño de la plantilla). */
+function logoDelDiseno(f: AparienciaFormato, formas: readonly PreviewForma[] | null | undefined): boolean {
+  if (f.plantilla === PLANTILLA_ACNUR) return false;
+  const arriba = f.lamina.logoCasa === "arriba-der" || (f.lamina.logoCliente.lugar === "arriba-der" && f.lamina.logoCliente.logo !== null);
+  return arriba && !(formas ?? []).some((x) => /logo/i.test(x.nombre));
+}
+
+const ZONA_LOGO_ARRIBA: CSSProperties = { right: "2.6cqw", top: "2.8cqw", width: "13cqw", height: "6.6cqw" };
+
+/** ¿El formato pone logos en la lámina? El del cliente cuenta sólo si hay uno elegido. */
+const formatoConLogos = (f: AparienciaFormato) =>
+  f.lamina.logoCasa !== "ninguno" || (f.lamina.logoCliente.lugar !== "ninguno" && f.lamina.logoCliente.logo !== null);
+
+/**
+ * El rótulo de la marca del pie según lo que la lámina lleva de verdad (Gonzalo, 2026-12-21: decía "Logos y pie" en una
+ * lámina sin logos). Con formas leídas del PPT manda lo dibujado; sin ellas, el formato. `null`: la lámina no tiene pie
+ * ni logos y la marca no se muestra.
+ */
+export function rotuloMarcaPie(f: AparienciaFormato, formas: readonly PreviewForma[] | null | undefined): string | null {
+  const real = rotuloPieReal(formas);
+  // El logo de arriba lo pone el diseño de la plantilla, no la lámina: no viene entre las formas leídas.
+  if (real !== undefined && logoDelDiseno(f, formas)) return real === null ? "Logos" : real.startsWith("Logos") ? real : "Logos y pie";
+  if (real !== undefined) return real;
+  const logos = formatoConLogos(f);
+  if (logos) return f.lamina.pieLinea ? "Logos y pie" : "Logos";
+  return f.lamina.pieLinea ? "Pie de lámina" : null;
 }
 
 /**
@@ -55,13 +83,19 @@ export function CapaPiezaFormato({ f, formas = null }: { f: AparienciaFormato; f
   const pieza = usePiezaResaltada(piezaVisible);
   if (!pieza) return null;
   const reales = cajasDePieza(formas, pieza);
-  if (reales.length) {
+  // El logo de arriba viene del diseño de la plantilla: se marca donde lo pone el formato, junto al pie leído.
+  const delDiseno = pieza === "logos" && formas?.length && logoDelDiseno(f, formas) ? [ZONA_LOGO_ARRIBA] : [];
+  // Con formas leídas, la base y el pie están donde el PPT los dibujó o no están: la caja fija del formato no sigue
+  // al largo del texto (Gonzalo, 2026-12-21) y marcaría un pie que la lámina no tiene.
+  if (!reales.length && !delDiseno.length && formas?.length && (pieza === "base" || pieza === "logos")) return null;
+  if (reales.length || delDiseno.length) {
     return (
       <span className="pulso-formato-capa" aria-hidden="true" data-pieza-resaltada={pieza} data-origen="formas">
         {reales.map((c, i) => (
           <span key={`${pieza}-${i}`} className="pulso-formato-capa-zona"
             style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%` }} />
         ))}
+        {delDiseno.map((estilo, i) => <span key={`${pieza}-diseno-${i}`} className="pulso-formato-capa-zona" style={estilo} />)}
       </span>
     );
   }
