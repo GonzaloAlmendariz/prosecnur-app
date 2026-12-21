@@ -14,7 +14,7 @@ import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { ExportarInformeMenu, type ExportarInformeMenuProps } from "../ExportarInformeMenu";
 import { modoMultibaseDelPlan, type ModoMultibase } from "../modoMultibase";
 import { Popover } from "../../../components/Popover";
-import { PANEL_ATAJOS_GRAFICOS } from "../panelesGraficos";
+import { PANEL_ALCANCE_INFORME, PANEL_ATAJOS_GRAFICOS } from "../panelesGraficos";
 import { ConfirmacionVaciar } from "../compartir/ConfirmacionVaciar";
 import { itemVaciarMenu, type ItemVaciarMenu } from "../compartir/vaciarPlan";
 import { useVaciarPlan } from "../compartir/useVaciarPlan";
@@ -169,8 +169,12 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
  * (Gonzalo, 2026-12-21): ahora es un botón que abre su explicación y dice dónde se cambia.
  */
 export function AlcanceDelInforme({ modo }: { modo: ModoMultibase }) {
+  // Enlazable como todo overlay (`panel=alcance-informe`): recargar o copiar el enlace la deja abierta.
+  const panel = usePanelDireccionable(PANEL_ALCANCE_INFORME);
   return (
     <Popover
+      open={panel.abierto}
+      onOpenChange={(abrir) => (abrir ? panel.abrir() : panel.cerrar())}
       align="center"
       maxWidth={320}
       ariaLabel={modo.etiqueta}
@@ -182,8 +186,10 @@ export function AlcanceDelInforme({ modo }: { modo: ModoMultibase }) {
         </button>
       )}
     >
-      <p>{modo.explicacion}</p>
-      <p className="pulso-f6-alcance-explicacion-donde">Cómo se trabajan las bases se decide en Carga.</p>
+      <div {...panel.props}>
+        <p>{modo.explicacion}</p>
+        <p className="pulso-f6-alcance-explicacion-donde">Cómo se trabajan las bases se decide en Carga.</p>
+      </div>
     </Popover>
   );
 }

@@ -137,6 +137,13 @@ export const PANEL_DATOS_INFORME: PanelDeclarado = {
   clase: "dialogo",
 };
 
+/** Explicación del alcance del informe ("Un informe conjunto (N bases)") en la cabecera de Gráficos: popover. */
+export const PANEL_ALCANCE_INFORME: PanelDeclarado = {
+  id: "alcance-informe",
+  label: "Alcance del informe",
+  clase: "popover",
+};
+
 export const PANELES_GRAFICOS = [
   PANEL_ESTRUCTURA_LAMINAS,
   PANEL_INSPECTOR_LAMINA,
@@ -157,4 +164,5 @@ export const PANELES_GRAFICOS = [
   PANEL_DIFERENCIAS_INFORME,
   PANEL_DATOS_INFORME,
   PANEL_REPETIR_LAMINA,
+  PANEL_ALCANCE_INFORME,
 ] as const satisfies readonly PanelDeclarado[];
