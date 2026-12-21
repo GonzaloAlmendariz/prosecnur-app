@@ -1145,7 +1145,7 @@
       "name": "p_sintesis_premisas",
       "titulo_humano": "Premisas ordenadas",
       "familia_editor": "sintesis",
-      "salida": "marco",
+      "salida": "nativa",
       "en_selector": true,
       "usa": {
         "pregunta": ["escala"],
@@ -1158,7 +1158,7 @@
       "name": "p_sintesis_calor",
       "titulo_humano": "Mapa de calor",
       "familia_editor": "sintesis",
-      "salida": "marco",
+      "salida": "nativa",
       "en_selector": true,
       "usa": {
         "pregunta": ["escala"],
@@ -1171,7 +1171,7 @@
       "name": "p_sintesis_puntos",
       "titulo_humano": "Puntos por grupo",
       "familia_editor": "sintesis",
-      "salida": "marco",
+      "salida": "nativa",
       "en_selector": true,
       "usa": {
         "pregunta": ["escala"],
@@ -1184,7 +1184,7 @@
       "name": "p_sintesis_pendiente",
       "titulo_humano": "Pendiente entre mediciones",
       "familia_editor": "sintesis",
-      "salida": "marco",
+      "salida": "nativa",
       "en_selector": true,
       "usa": {
         "pregunta": ["escala"],

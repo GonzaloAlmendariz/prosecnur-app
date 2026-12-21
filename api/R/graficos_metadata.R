@@ -2926,10 +2926,10 @@
   # para los planes que ya lo usan.
   p_lineas_nivel = list("comparadas", "nativa", condicion = "Con dos niveles o más; en el Word sale como figura."),
   # Síntesis (D3): sin pieza nativa del recetario; el dibujo ggplot va dentro del marco de la lámina.
-  p_sintesis_premisas = list("sintesis", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario."),
-  p_sintesis_calor = list("sintesis", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario."),
-  p_sintesis_puntos = list("sintesis", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario."),
-  p_sintesis_pendiente = list("sintesis", "marco", motivo = "Se dibuja como imagen dentro de la lámina; no tiene pieza nativa del recetario.")
+  p_sintesis_premisas = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
+  p_sintesis_calor = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
+  p_sintesis_puntos = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
+  p_sintesis_pendiente = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella.")
 )
 stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 .GRAFICADORES_META <- Map(function(meta, s) {

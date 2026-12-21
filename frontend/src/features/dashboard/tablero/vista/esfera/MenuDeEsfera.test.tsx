@@ -129,6 +129,21 @@ describe("menú de esfera", () => {
     expect(alClic).not.toHaveBeenCalled();
   });
 
+  it("un toque fuera no deja temporizadores vivos al desmontar el menú", () => {
+    vi.useFakeTimers();
+    try {
+      pintar([{ id: "a", rotulo: "Frente al total", icono: "total", hacer: () => undefined }]);
+      const antes = vi.getTimerCount();
+      act(() => void document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+      expect(vi.getTimerCount()).toBeGreaterThan(antes);
+      act(() => root.unmount());
+      root = createRoot(host);
+      expect(vi.getTimerCount()).toBe(antes);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("si no caben sin tapar un control, las últimas pasan a Más, que abre el resto en el mismo sitio", () => {
     const muchas = Array.from({ length: 12 }, (_x, i) => ({ id: `h${i}`, rotulo: NOMBRES[i], icono: "punto" as const, hacer: () => undefined }));
     // La sala de 1280x720 del prototipo, con sus controles, textos y datos; el primer punto donde no caben las doce.

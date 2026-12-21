@@ -325,11 +325,9 @@ describe("5a · graficadores no nativos", () => {
     const noNativos = cat.graficadores.filter((g) => g.salida !== "nativa").map((g) => g.name);
     expect([...GRAFICADORES_NO_NATIVOS].sort()).toEqual(noNativos.sort());
   });
-  it("ADR 0137 fase 2: salen nativos todos menos las cuatro formas de Síntesis; lo retirado se oculta en los nativos", () => {
-    expect([...GRAFICADORES_NO_NATIVOS].sort()).toEqual(["p_sintesis_calor", "p_sintesis_pendiente", "p_sintesis_premisas", "p_sintesis_puntos"]);
-    for (const g of GRAFICADORES_NO_NATIVOS) {
-      for (const n of ["sm_omit_na", "umbral_rojo_pct", "cortes_chip", "brecha_filas"]) expect(esRetirado(n, g)).toBe(false);
-    }
+  it("ADR 0137 fase 2: salen nativos todos, también las cuatro formas de Síntesis; lo retirado se oculta en los nativos", () => {
+    expect([...GRAFICADORES_NO_NATIVOS]).toEqual([]);
+    for (const n of ["sm_omit_na", "umbral_rojo_pct", "cortes_chip", "brecha_filas"]) expect(esRetirado(n, "p_sintesis_calor")).toBe(true);
     expect(esRetirado("sm_omit_na", "p_radar")).toBe(true);
     expect(esRetirado("cortes_chip", "p_media_rango")).toBe(true);
     expect(esRetirado("sm_omit_na")).toBe(true);
