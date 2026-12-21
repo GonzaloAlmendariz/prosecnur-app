@@ -68,7 +68,6 @@ import { ESTILO_AMBITOS } from "../../../api/graficosEstilo";
 import { ETIQUETA_AMBITO } from "./modeloEstilo";
 import { MarcaModificado } from "./SelloProcedencia";
 import { TarjetaLogo } from "./TarjetaLogo";
-import { SeccionTituloLamina } from "./SeccionTituloLamina";
 import { colorTituloPropio } from "./modeloTituloLamina";
 import { useFormatoAplicado } from "../estiloInforme/useFormatoAplicado";
 import type { MapaPresets } from "../estiloInforme/modeloEstiloInforme";
@@ -280,7 +279,6 @@ export default function PestanaEstilo() {
             {sub === "letra" && <SeccionAntetitulo estilo={estilo} onCambiar={cambiar} />}
             {/* Fase 3 del formato: portada, separador y línea del pie (graficos_formato_informe.R). */}
             {sub === "partes" && <SeccionFormatoInforme estilo={estilo} onCambiar={cambiar} />}
-            {sub === "partes" && <SeccionTituloLamina />}
 
             {/* Los íconos del cliente (lámina de objetivo y capítulos) se suben aquí; la población no lleva ícono. */}
             {sub === "iconos" && (

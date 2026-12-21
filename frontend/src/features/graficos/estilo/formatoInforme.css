@@ -3,3 +3,13 @@
 .pulso-f6-fi-color { display: inline-flex; align-items: center; gap: var(--pulso-space-2); }
 .pulso-f6-fi-color input[type="color"] { inline-size: 32px; block-size: 24px; padding: 0; border: 0; outline: 1px solid var(--pulso-border); outline-offset: -1px; background: none; cursor: pointer; }
 .pulso-f6-fi-del-formato { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
+
+/* Selector de un color del informe (ColorDelInforme.tsx): cabecera con el vigente y debajo las muestras de la casa. */
+.pulso-f6-fi-colorsel { display: flex; flex-direction: column; gap: var(--pulso-space-2); padding: var(--pulso-space-2) 0; border-top: 1px solid var(--pulso-border); }
+.pulso-f6-fi-colorsel-cabeza { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--pulso-space-3); min-block-size: 32px; }
+.pulso-f6-fi-colorsel-estado { display: inline-flex; align-items: center; gap: var(--pulso-space-2); white-space: nowrap; }
+.pulso-f6-fi-colorsel-rotulo { font-size: var(--pulso-type-body-size); }
+.pulso-f6-fi-colorsel-muestras { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pulso-f6-fi-colorsel-muestras .pulso-cr-muestra { width: 24px; height: 24px; }
+.pulso-f6-fi-colorsel-muestras .pulso-cr-otro { margin-left: 0; padding-left: 0; border-left: 0; }
+.pulso-f6-fi-nota { margin: 0; color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
