@@ -748,3 +748,30 @@
   flex-direction: column;
   gap: var(--pulso-space-3);
 }
+
+/* Dónde se editan los colores (2026-12-21): bajo los colores de la tarjeta del formato, la ayuda y dos botones del kit
+   separados que abren la pestaña Formato. */
+.pulso-plantillas-idas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.pulso-plantillas-idas-texto {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-plantillas-idas-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}

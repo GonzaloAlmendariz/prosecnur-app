@@ -1,8 +1,8 @@
 // La tarjeta de un formato (revamp "formato del informe", escenas 1 y 2 del prototipo): portada, lámina y sección del
 // formato dibujadas con LaminaDeFormato, y debajo sus colores, su letra y su base. La usan el detalle de Plantillas y la
-// cabecera de la pestaña Formato.
+// cabecera de la pestaña Formato. `pie` va debajo de los colores: Plantillas pone ahí las idas a donde se editan.
 
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { Panel } from "../../../components/Panel";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { LaminaDeFormato, type TextosLamina } from "./LaminaDeFormato";
@@ -16,9 +16,9 @@ const TIRA = [
   { tipo: "seccion", rotulo: "Sección" },
 ] as const;
 
-type Props = { f: AparienciaFormato; textos?: TextosLamina; className?: string } & Omit<ComponentPropsWithoutRef<"section">, "title" | "className" | "children">;
+type Props = { f: AparienciaFormato; textos?: TextosLamina; className?: string; pie?: ReactNode } & Omit<ComponentPropsWithoutRef<"section">, "title" | "className" | "children">;
 
-export function TarjetaDeFormato({ f, textos, className, ...rest }: Props) {
+export function TarjetaDeFormato({ f, textos, className, pie, ...rest }: Props) {
   const colores = coloresDeTarjeta(f);
   // Los datos del estudio; lo que el padre ya sabe (Plantillas lee el nombre y las secciones) manda.
   const ejemplo = { ...useEjemploDelEstudio(), ...textos };
@@ -66,6 +66,7 @@ export function TarjetaDeFormato({ f, textos, className, ...rest }: Props) {
           <dd>{textoDeBase}</dd>
         </div>
       </dl>
+      {pie}
     </Panel>
   );
 }

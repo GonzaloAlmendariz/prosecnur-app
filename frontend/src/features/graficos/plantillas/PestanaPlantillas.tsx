@@ -359,7 +359,7 @@ export default function PestanaPlantillas() {
                 </div>
               )}
             >
-              <EstructuraYFormato nombre={plantilla.nombre} estructura={estructura} formato={formatoNuevo}
+              <EstructuraYFormato nombre={plantilla.nombre} estructura={estructura} formato={formatoNuevo} enBlanco={!!plantilla.enBlanco}
                 textos={{ portada: textos.titulo, ...(textos.secciones[0] ? { seccion: textos.secciones[0] } : {}), ...(textos.pregunta ? { tituloPregunta: textos.pregunta } : {}) }} />
               {cambiosIdentidad.length > 0 && (
                 <div className="pulso-plantillas-identidad" role="note" aria-label="Cambios en el formato del informe">

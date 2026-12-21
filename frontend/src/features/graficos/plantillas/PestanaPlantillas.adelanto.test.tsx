@@ -38,7 +38,7 @@ vi.mock("../../../api/planner", () => ({
 vi.mock("../usePptStyleProfiles", () => ({ usePptStyleProfiles: () => ({ profiles: [], loading: false, error: "" }) }));
 vi.mock("../useGraficosRegistry", () => ({ useGraficosRegistry: () => ({ registry: null, slidesById: {}, graficadoresById: {} }) }));
 vi.mock("../useVariables", () => ({ useVariables: () => ({ variables: [], multi: false, relacionBases: null, sources: [] }) }));
-vi.mock("../../../lib/navegacion/useDireccion", () => ({ useSeccion: () => ({ irA: vi.fn() }) }));
+vi.mock("../../../lib/navegacion/useDireccion", async (original) => ({ ...(await original<object>()), useSeccion: () => ({ irA: vi.fn() }) }));
 vi.mock("../../project/ProjectShell", () => ({ useOptionalProjectShell: () => null }));
 
 const { usePlanStore } = await import("../store");
