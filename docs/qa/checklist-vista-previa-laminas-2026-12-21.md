@@ -1,7 +1,7 @@
 # Checklist: maquetas y vista previa en Láminas (2026-12-21)
 
 Tipo: Checklist vivo
-Estado: En revisión
+Estado: En curso
 Fecha: 2026-12-21
 Autoridad: pedido de Gonzalo del 2026-12-21 en el hilo de Láminas.
 
