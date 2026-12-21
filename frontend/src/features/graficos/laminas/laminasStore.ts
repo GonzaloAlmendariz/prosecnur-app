@@ -7,6 +7,9 @@ import type { EstadoSalida } from "./estadoLamina";
 import type { Lateral } from "./lateralLaminas";
 import { conSeccion, seccionAbierta, type SeccionesAbiertas, type SeccionTarjeta } from "./gruposTarjeta";
 import { conSeccionLamina, seccionLaminaAbierta, type SeccionesLaminaAbiertas, type SeccionLamina } from "./tarjetaLamina/seccionesLamina";
+import {
+  alternarPreviaLamina, alternarPreviaTodas, PREVIA_APAGADA, previaAlCambiarDeLamina, type ModoPrevia, type TextosLamina,
+} from "./previaLaminas";
 
 export type SeccionInspector = "contenido" | "composicion" | "graficos" | "estado";
 
@@ -33,9 +36,17 @@ type LaminasUiStore = {
   setZoom: (z: ZoomVisor) => void;
   setParte: (parte: number) => void;
   setSeccionInspector: (s: SeccionInspector) => void;
-  /** El visor muestra la maqueta (editar es inmediato) o "cómo queda" (el dibujo del motor). */
-  verComoQueda: boolean;
-  alternarComoQueda: () => void;
+  /** Maqueta de fábrica; el dibujo del motor sólo para la lámina abierta o, con "Todas", para el informe (previaLaminas.ts). */
+  previa: ModoPrevia;
+  alternarPreviaLamina: (id: string) => void;
+  alternarPreviaTodas: (id: string | null) => void;
+  /** Al abrir otra lámina se apaga la vista previa de una sola y se sueltan los textos sin confirmar de la anterior. */
+  alCambiarDeLamina: (id: string | null) => void;
+  /** Por lámina, los textos con que sigue el dibujo mientras el analista escribe con la vista previa encendida. */
+  textosCongelados: Record<string, TextosLamina>;
+  congelarTextos: (id: string, t: TextosLamina) => void;
+  /** "Actualizar texto": el dibujo toma los textos escritos. */
+  confirmarTextos: (id: string) => void;
   setConsulta: (q: string) => void;
   alternarNodo: (id: string) => void;
   fijarCerrados: (ids: string[]) => void;
@@ -77,8 +88,31 @@ export const useLaminasUi = create<LaminasUiStore>((set) => ({
   setZoom: (zoom) => set({ zoom }),
   setParte: (parte) => set({ parte: Math.max(1, Math.floor(parte)) }),
   setSeccionInspector: (seccionInspector) => set({ seccionInspector }),
-  verComoQueda: false,
-  alternarComoQueda: () => set((s) => ({ verComoQueda: !s.verComoQueda })),
+  previa: PREVIA_APAGADA,
+  alternarPreviaLamina: (id) => set((s) => {
+    const previa = alternarPreviaLamina(s.previa, id);
+    return { previa, textosCongelados: previa === PREVIA_APAGADA ? {} : s.textosCongelados };
+  }),
+  alternarPreviaTodas: (id) => set((s) => {
+    const previa = alternarPreviaTodas(s.previa, id);
+    return { previa, textosCongelados: previa === PREVIA_APAGADA ? {} : s.textosCongelados };
+  }),
+  alCambiarDeLamina: (id) => set((s) => {
+    const previa = previaAlCambiarDeLamina(s.previa, id);
+    const otras = Object.keys(s.textosCongelados).filter((k) => k !== id);
+    if (previa === s.previa && !otras.length) return s;
+    const textosCongelados = { ...s.textosCongelados };
+    for (const k of otras) delete textosCongelados[k];
+    return { previa, textosCongelados };
+  }),
+  textosCongelados: {},
+  congelarTextos: (id, t) => set((s) => (s.textosCongelados[id] ? s : { textosCongelados: { ...s.textosCongelados, [id]: t } })),
+  confirmarTextos: (id) => set((s) => {
+    if (!s.textosCongelados[id]) return s;
+    const textosCongelados = { ...s.textosCongelados };
+    delete textosCongelados[id];
+    return { textosCongelados };
+  }),
   setConsulta: (consulta) => set({ consulta }),
   alternarNodo: (id) => set((s) => {
     const cerrados = { ...s.cerrados };

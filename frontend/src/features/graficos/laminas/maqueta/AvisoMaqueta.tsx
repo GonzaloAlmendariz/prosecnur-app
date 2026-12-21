@@ -19,9 +19,14 @@ type Props = {
    * el lienzo quedaba en la maqueta casi medio minuto sin decir que la lámina se redibujaba).
    */
   dibujando?: boolean;
+  /**
+   * La lámina lleva un párrafo (Gonzalo, 21-12): quien lo redacta necesita el gráfico a la vista para saber qué decir, así
+   * que la maqueta sugiere previsualizar en vez de sólo declararse.
+   */
+  parrafo?: boolean;
 };
 
-export function AvisoMaqueta({ onPrevisualizar, prepOk = true, falta = null, dibujando = false }: Props) {
+export function AvisoMaqueta({ onPrevisualizar, prepOk = true, falta = null, dibujando = false, parrafo = false }: Props) {
   if (falta) {
     return (
       <p className="pulso-f6-maqueta-aviso" role="status" data-qa="aviso-maqueta" data-qa-falta=""
@@ -45,7 +50,9 @@ export function AvisoMaqueta({ onPrevisualizar, prepOk = true, falta = null, dib
     <p className="pulso-f6-maqueta-aviso" role="note" data-qa="aviso-maqueta"
       data-qa-geometry-group="graficos/f6-maqueta-aviso" data-qa-geometry-contract="intrinsic">
       {/* Dos líneas fijas: partida por el ancho, la frase dejaba el botón solo en su renglón (rotulo-partido a 1024). */}
-      <span className="pulso-f6-maqueta-aviso-linea">Esta es la maqueta.</span>{" "}
+      <span className="pulso-f6-maqueta-aviso-linea">
+        {parrafo && prepOk ? "Esta es la maqueta. Para escribir el texto, mira el gráfico con sus datos." : "Esta es la maqueta."}
+      </span>{" "}
       <span className="pulso-f6-maqueta-aviso-linea">
         {/* Gonzalo (2026-12-02): ninguna acción con aspecto de enlace; "Previsualizar" es un botón del kit. */}
         {prepOk ? (

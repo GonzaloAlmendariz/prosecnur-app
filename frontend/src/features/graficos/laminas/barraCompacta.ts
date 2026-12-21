@@ -5,8 +5,11 @@
 
 import { useLayoutEffect, useState, type RefObject } from "react";
 
-/** Niveles de compactación: 1 oculta los rótulos medios, 2 los estrechos, 3 los angostos (y «Previsualizar»). */
-export const NIVEL_MAXIMO_BARRA = 3;
+/**
+ * Niveles de compactación: 1 oculta los rótulos medios, 2 los estrechos, 3 los angostos (y "Previsualizar"), 4 el rótulo
+ * de "+ Lámina" y el chip de estado (21-12: con "Todas" en la barra, a 1024 con la Estructura abierta faltaban 51 px).
+ */
+export const NIVEL_MAXIMO_BARRA = 4;
 
 /**
  * El primer nivel en el que la barra cabe, probando de menos a más. `aplicar(n)` pone el nivel y `desborda()` mide;
