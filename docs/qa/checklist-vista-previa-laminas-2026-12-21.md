@@ -1,5 +1,10 @@
 # Checklist: maquetas y vista previa en Láminas (2026-12-21)
 
+Tipo: Checklist vivo
+Estado: En revisión
+Fecha: 2026-12-21
+Autoridad: pedido de Gonzalo del 2026-12-21 en el hilo de Láminas.
+
 Pedido de Gonzalo en el hilo de Láminas, con una captura de la lámina 37 (texto narrativo sobre un gráfico de barras).
 
 | # | Indicación | Dónde vive | Estado |
