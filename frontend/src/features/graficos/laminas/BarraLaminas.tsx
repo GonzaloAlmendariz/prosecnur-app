@@ -12,7 +12,8 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { useSession } from "../../../lib/SessionContext";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { ExportarInformeMenu, type ExportarInformeMenuProps } from "../ExportarInformeMenu";
-import { modoMultibaseDelPlan } from "../modoMultibase";
+import { modoMultibaseDelPlan, type ModoMultibase } from "../modoMultibase";
+import { Popover } from "../../../components/Popover";
 import { PANEL_ATAJOS_GRAFICOS } from "../panelesGraficos";
 import { ConfirmacionVaciar } from "../compartir/ConfirmacionVaciar";
 import { itemVaciarMenu, type ItemVaciarMenu } from "../compartir/vaciarPlan";
@@ -29,7 +30,6 @@ import { useLaminasUi } from "./laminasStore";
 import { ACCION_RECARGAR_BORRADOR, MENSAJE_CONFLICTO_BORRADOR, recargarBorradorCompartido, useConflictoBorrador } from "../conflictoBorrador";
 import { rotuloLaminasYPartes } from "./resumenInforme";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { rotuloRevision } from "../salida/modeloRevision";
 import { useRevisionPrevia } from "../salida/useRevisionPrevia";
 import "./movimiento.css";
 import "./laminasWorkbench.css";
@@ -100,8 +100,10 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
   if (slides.length > 0) {
     cifras.push({
       clave: "revision",
-      valor: revision.total > 0 ? formatoConteo(revision.total) : "",
-      rotulo: revision.total > 0 ? "por revisar" : rotuloRevision(0),
+      // Con cero va "0 por revisar" en verde, con la misma forma que "67 láminas": "Sin pendientes" sin número quedaba
+      // en la fila del rótulo, desalineado de su vecina (Gonzalo, 2026-12-21).
+      valor: formatoConteo(revision.total),
+      rotulo: "por revisar",
       tono: revision.total > 0 ? "alerta" : "ok",
       titulo: revision.omitidas
         ? `${revision.omitidas === 1 ? "1 lámina no se dibuja" : `${formatoConteo(revision.omitidas)} láminas no se dibujan`} y se omite al exportar. Abre la revisión previa en Salida.`
@@ -123,13 +125,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
         centro={(
           <span className="pulso-f6-barra pulso-f6-barra-id" role="group" aria-label="Nombre del informe">
             <TituloBarra titulo={titulo} />
-            {modo.visible && (
-              <span className={`pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-alcance is-${modo.clave}`} title={modo.explicacion}>
-                <Layers3 size={13} aria-hidden="true" />
-                {modo.etiqueta}
-                <span className="pulso-sr-only">: {modo.explicacion}</span>
-              </span>
-            )}
+            {modo.visible && <AlcanceDelInforme modo={modo} />}
           </span>
         )}
         acciones={(
@@ -165,6 +161,30 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
     {vaciar.pendiente && <ConfirmacionVaciar control={vaciar} retornoRef={masRef} />}
     <span role="status" className="pulso-sr-only">{vaciar.mensaje}</span>
     </div>
+  );
+}
+
+/**
+ * El alcance del informe ("Un informe conjunto (2 bases)"). Era una etiqueta con cursor de ayuda que no respondía al clic
+ * (Gonzalo, 2026-12-21): ahora es un botón que abre su explicación y dice dónde se cambia.
+ */
+export function AlcanceDelInforme({ modo }: { modo: ModoMultibase }) {
+  return (
+    <Popover
+      align="center"
+      maxWidth={320}
+      ariaLabel={modo.etiqueta}
+      className="pulso-f6-alcance-explicacion"
+      trigger={(
+        <button type="button" className={`pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-alcance is-${modo.clave}`} aria-haspopup="dialog">
+          <Layers3 size={13} aria-hidden="true" />
+          {modo.etiqueta}
+        </button>
+      )}
+    >
+      <p>{modo.explicacion}</p>
+      <p className="pulso-f6-alcance-explicacion-donde">Cómo se trabajan las bases se decide en Carga.</p>
+    </Popover>
   );
 }
 

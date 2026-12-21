@@ -220,9 +220,10 @@
 
 /* La zona de clic es la cifra entera: el enlace del número se estira sobre el rótulo con un ::after (antes medía
    10 x 19 px en "0 avisos"). El foco dibuja el anillo sobre la cifra completa. */
+/* Sin radio propio: el divisor de la cifra es su borde izquierdo y con radio se curvaba en las puntas, como una píldora
+   cortada ("Sin pendientes" en Gráficos, Gonzalo 2026-12-21). El radio sólo acompaña al anillo de foco. */
 .pulso-cifra-pestana.is-enlace {
   position: relative;
-  border-radius: var(--pulso-radius);
 }
 
 .pulso-cifra-pestana.is-enlace dd a::after {
@@ -237,6 +238,7 @@
 }
 
 .pulso-cifra-pestana.is-enlace:has(a:focus-visible) {
+  border-radius: var(--pulso-radius);
   outline: var(--mov-foco);
   outline-offset: 2px;
 }
