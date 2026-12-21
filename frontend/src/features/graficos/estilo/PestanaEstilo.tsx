@@ -68,6 +68,10 @@ import { ESTILO_AMBITOS } from "../../../api/graficosEstilo";
 import { ETIQUETA_AMBITO } from "./modeloEstilo";
 import { MarcaModificado } from "./SelloProcedencia";
 import { TarjetaLogo } from "./TarjetaLogo";
+import { SeccionTituloLamina } from "./SeccionTituloLamina";
+import { colorTituloPropio } from "./modeloTituloLamina";
+import { useFormatoAplicado } from "../estiloInforme/useFormatoAplicado";
+import type { MapaPresets } from "../estiloInforme/modeloEstiloInforme";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { RotateCcw } from "../../../vendor/lucide-react";
 import { useColoresPendientes } from "./ColoresPendientesAviso";
@@ -85,7 +89,7 @@ const SUB_IDENTIDAD: readonly Subpestana<ClavePieza>[] = [
   { key: "rotulos", label: "Rótulos cortos" },
   { key: "logos", label: "Logos" },
   { key: "letra", label: "Letra" },
-  { key: "partes", label: "Portada, sección y pie" },
+  { key: "partes", label: "Portada, títulos, sección y pie" },
   { key: "iconos", label: "Íconos propios" },
 ];
 const ID_PANEL = "f6-id-detalle";
@@ -103,6 +107,8 @@ export default function PestanaEstilo() {
   const slidesPlan = usePlanStore((s) => s.plan.slides);
   const nRotulos = usePlanStore((s) => cuantosRotulos(s.plan.rotulos_cortos));
   const formato = useFormatoVigente();
+  const presetsPlan = usePlanStore((s) => s.presets);
+  const formatoAplicado = useFormatoAplicado();
   const pulso = useFormatoPulso();
   const { filas: filasPaletas } = usePaletasRespuestas();
   // G7 (hallazgo 12): las láminas con colores pendientes salen de la misma fuente que el filtro del Informe.
@@ -167,7 +173,8 @@ export default function PestanaEstilo() {
   const paletasSinColores = filasPaletas.filter((f) => f.faltan > 0).length;
   const conLogos = logosModificados(decisiones);
   const conLetra = letraModificada(decisiones);
-  const piezas = piezasIdentidad({ paletasSinColores, laminasSinColores, conLogos, conLetra, conPartes: formatoInformeModificado(estilo), nIconos: iconos.length, nRotulos });
+  const tituloPropio = colorTituloPropio(presetsPlan as MapaPresets, formatoAplicado);
+  const piezas = piezasIdentidad({ paletasSinColores, laminasSinColores, conLogos, conLetra, conPartes: formatoInformeModificado(estilo) || tituloPropio, nIconos: iconos.length, nRotulos });
   // ID8: datos de la muestra viva. La escala de muestra es la primera con todos sus colores (o la primera con alguno).
   const escala = filasPaletas.find((f) => f.faltan === 0 && f.opciones.length >= 3) ?? filasPaletas.find((f) => f.faltan < f.opciones.length) ?? null;
   const logoMuestra = (lugar: EstiloLugarLogo): LogoMuestra => {
@@ -273,6 +280,7 @@ export default function PestanaEstilo() {
             {sub === "letra" && <SeccionAntetitulo estilo={estilo} onCambiar={cambiar} />}
             {/* Fase 3 del formato: portada, separador y línea del pie (graficos_formato_informe.R). */}
             {sub === "partes" && <SeccionFormatoInforme estilo={estilo} onCambiar={cambiar} />}
+            {sub === "partes" && <SeccionTituloLamina />}
 
             {/* Los íconos del cliente (lámina de objetivo y capítulos) se suben aquí; la población no lleva ícono. */}
             {sub === "iconos" && (

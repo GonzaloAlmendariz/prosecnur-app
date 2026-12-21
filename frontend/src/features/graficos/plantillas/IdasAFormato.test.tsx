@@ -56,7 +56,7 @@ describe("IdasAFormato", () => {
 
   it("abre Portada, sección y pie", () => {
     montar(false);
-    act(() => boton("Portada, sección y pie").click());
+    act(() => boton("Portada, títulos, sección y pie").click());
     expect(new URL(ubicacion, "http://x").searchParams.get("foco")).toBe("partes");
   });
 
@@ -65,6 +65,6 @@ describe("IdasAFormato", () => {
     expect(host.textContent).toContain("reemplazan");
     montar(true);
     expect(host.textContent).not.toContain("reemplazan");
-    expect(host.textContent).toContain("Los colores se editan en la pestaña Formato.");
+    expect(host.textContent).toContain("Los colores y la letra se editan en la pestaña Formato.");
   });
 });
