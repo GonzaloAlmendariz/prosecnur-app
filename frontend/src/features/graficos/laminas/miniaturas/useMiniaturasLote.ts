@@ -56,6 +56,9 @@ export function useMiniaturasLote(laminas: readonly LaminaEnEstructura[], visibl
   const scope = useGraficosReportScope(search);
   const { state } = useSession();
   const habilitada = (!!state?.analitica_prep_ok || scope === "consolidated") && visible;
+  // La respuesta de un pedido en vuelo lee si el modo sigue encendido al llegar, no al salir.
+  const habilitadaRef = useRef(habilitada);
+  habilitadaRef.current = habilitada;
   const slides = usePlanStore((s) => s.plan.slides);
   const entradas = useMiniaturasLoteStore((s) => s.entradas);
   const vigente = useMiniaturasLoteStore((s) => s.vigente);
@@ -98,7 +101,12 @@ export function useMiniaturasLote(laminas: readonly LaminaEnEstructura[], visibl
         reemplazar: plan.reemplazar,
         ...(scope === "consolidated" ? { scope: "consolidated" as const } : {}),
       }).then(
-        (r) => useMiniaturasLoteStore.getState().iniciarLote({ loteId: r.lote_id, jobId: r.job_id, claves }, { reemplazo: plan.reemplazar }),
+        (r) => {
+          const st = useMiniaturasLoteStore.getState();
+          st.iniciarLote({ loteId: r.lote_id, jobId: r.job_id, claves }, { reemplazo: plan.reemplazar });
+          // Se apagó "Todas" mientras el pedido viajaba: el lote recién registrado se suelta y su job se cancela.
+          if (!habilitadaRef.current) for (const jobId of st.abandonarLotes()) void apiJobCancel(jobId).catch(() => undefined);
+        },
         (e: unknown) => useMiniaturasLoteStore.getState().fallar(claves, e instanceof Error ? e.message : String(e)),
       );
       // Un lote que no reemplaza (láminas recién vistas) no cancela nada: basta la espera corta para agrupar el scroll.
