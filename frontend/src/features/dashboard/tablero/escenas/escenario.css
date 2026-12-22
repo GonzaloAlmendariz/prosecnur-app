@@ -793,6 +793,7 @@
   height: calc(20 * var(--lam-u));
   display: flex;
   align-items: center;
+  justify-content: center;
   pointer-events: none;
 }
 
@@ -801,7 +802,8 @@
 }
 
 .tb-esc-leyenda > .tb-escala-ley {
-  justify-content: flex-start;
+  flex: none;
+  justify-content: center;
   max-width: none;
   flex-wrap: nowrap;
   gap: calc(22 * var(--lam-u));
