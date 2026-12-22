@@ -1,5 +1,11 @@
 # Dashboard: mejora de interfaz y robustez (2026-12-22)
 
+Autoridad: Pedido de Gonzalo (2026-12-22); solo Gonzalo da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-22
+
 Rutas relativas a `frontend/src/features/dashboard/tablero/`.
 
 | N.º | Ítem | Dónde vive | Estado |
