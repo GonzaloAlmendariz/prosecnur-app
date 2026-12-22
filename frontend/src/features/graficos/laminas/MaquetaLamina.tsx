@@ -25,7 +25,7 @@ import { nombreGraficoEnFicha, nombreTipoEnFicha } from "./maqueta/nombreEnFicha
 import { FichaRanura } from "./maqueta/FichaRanura";
 import { ConceptoRanura } from "./maqueta/concepto/ConceptoRanura";
 import { tieneDibujo } from "./maqueta/concepto/escenaConcepto";
-import { avisoSinCifras, subtituloDeLamina } from "./maqueta/concepto/textosMaqueta";
+import { avisoSinCifras, lineaDelGrafico, subtituloDeLamina } from "./maqueta/concepto/textosMaqueta";
 import { useAnchoHoja } from "./maqueta/concepto/useAnchoHoja";
 import { useCifrasMaqueta } from "./maqueta/concepto/useCifrasMaqueta";
 import { AvisoMaqueta } from "./maqueta/AvisoMaqueta";
@@ -132,7 +132,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const vinculos = usePlanStore((s) => s.paletasVinculos);
   const ranuras = useMemo(() => ranurasDeMaqueta(slide, variables, presets, { paletas, vinculos }), [slide, variables, presets, paletas, vinculos]);
   // Las cifras de la lámina final, sin armarla: con ellas la maqueta dibuja lo que dice cada gráfico (concepto/).
-  const cifras = useCifrasMaqueta(slide, !estructura && prepOk !== false);
+  const { cifras, composicion } = useCifrasMaqueta(slide, !estructura && prepOk !== false);
   const { refHoja, unidades } = useAnchoHoja();
   const { conteos, listos: conteosListos } = useConteosMaqueta(ranuras);
   // M3: cuántas elige la regla de cada gráfico de resumen, por la misma caché que el inspector (un solo pedido).
@@ -180,6 +180,10 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const pieLibre = !falta && !dibujando && !onPrevisualizar && formato.lamina.logoCliente.lugar !== "pie-der";
   // Una ficha ya lleva el nombre de su tipo: el pie no lo repite.
   const conDibujo = (slot: string | null | undefined) => { const c = slot ? cifras.get(slot) : undefined; return !!c && (!c.dibujo || tieneDibujo(c.dibujo)); };
+  // Lo que decide el motor al componer: en cuántas láminas sale y su pie. Con un gráfico viene con sus cifras.
+  const solo = conGrafico === 1 && unico?.slot ? cifras.get(unico.slot)?.dibujo ?? null : null;
+  const laminas = solo?.laminas ?? composicion?.laminas ?? 1, avisoLaminas = laminas > 1 ? `Sale en ${formatoConteo(laminas)} láminas` : null;
+  const baseDelMotor = solo?.base || (composicion && composicion.laminas > 1 ? "Cada lámina lleva su base" : composicion?.base);
   const nombrePie = !pieLibre || !conRanura.some((r) => conDibujo(r.slot)) ? null : unico?.graficador
     ? nombreTipoEnFicha(slide, nombreGraficoEnFicha(unico.graficador, unico.args, graficadorDisplayName(unico.graficador, graficadoresById[unico.graficador])), conGrafico)
     : lamina.tipoLabel;
@@ -259,7 +263,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         const retirada = r.graficador ? fichaRetirado(r.graficador, registry) : null;
         const ficha = retirada
           ? { ...conDependencia, tipo: retirada.titulo_humano, preguntas: [], publicos: [], leyendas: [], ajustes: [], faltaPregunta: false, avisos: ["Tipo retirado: sale en blanco"], retirada: true }
-          : { ...conDependencia, avisos: [...conDependencia.avisos, ...avisoSinCifras(cifra?.dibujo, conDependencia.faltaPregunta)] };
+          : { ...conDependencia, avisos: [...conDependencia.avisos.filter((a) => !cifra || !a.startsWith("Sale en ")), ...(avisoLaminas && !pieLibre && i === 0 ? [avisoLaminas] : []), ...avisoSinCifras(cifra?.dibujo, conDependencia.faltaPregunta)] };
         // El dibujo conceptual con las cifras, o sus pistas mientras llegan. Sin gráfico, sin pregunta, retirado o sin dibujo
         // propio, la ficha del tipo.
         const dibujo = cifra?.dibujo ?? null;
@@ -279,7 +283,9 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
           >
             {conceptual ? (
               <ConceptoRanura key={slide.id} clave={`${slide.id}|${r.slot}`} dibujo={dibujo} recalculando={cifra?.estado === "recalculando"}
-                titulo={(conGrafico === 1 ? subtitulo : null) ?? (ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel)}
+                titulo={conGrafico === 1
+                  ? lineaDelGrafico({ subtitulo, dibujo, pregunta: ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel, conTitulo: !!tituloDeLamina(slide.payload) })
+                  : ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel}
                 nota={notaDeRanura(ficha.avisos, conDependencia === base ? null : ficha.ajustes[0])}
                 filas={r.preguntas.length > 1 ? r.preguntas.length : Math.max(r.preguntas[0]?.filas ?? 1, BARRAS_POR_OPCION.has(r.graficador ?? "") ? r.preguntas[0]?.opciones.length ?? 1 : 1)}
                 circular={r.graficador === "p_pie" || r.graficador === "p_donut"} {...medidas(r.rect)} />
@@ -296,11 +302,15 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
 
       {campos.has("base") && (
         <button type="button" className={`pulso-f6-maqueta-zona pulso-f6-maqueta-pie is-${formato.lamina.base.lugar}`} onClick={() => onTexto("base")} aria-label="Editar base"
-          title={baseEscrita || baseDelFormato || undefined}>
-          {baseEscrita || baseDelFormato || (slots.length > 1 ? "Cada gráfico lleva su base debajo" : "Base del gráfico")}
+          title={baseEscrita || baseDelMotor || baseDelFormato || undefined}>
+          {baseEscrita || baseDelMotor || baseDelFormato || (slots.length > 1 ? "Cada gráfico lleva su base debajo" : "Base del gráfico")}
         </button>
       )}
-      {nombrePie && <span className={`pulso-f6-maqueta-tipo${formato.lamina.pagina ? " is-con-numero" : ""}`} aria-hidden="true">{nombrePie}</span>}
+      {nombrePie && (
+        <span className={`pulso-f6-maqueta-tipo${formato.lamina.pagina ? " is-con-numero" : ""}${avisoLaminas ? " is-aviso" : ""}`} aria-hidden={avisoLaminas ? undefined : true}>
+          {avisoLaminas ?? nombrePie}
+        </span>
+      )}
       <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} />
     </div>
   );

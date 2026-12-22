@@ -73,7 +73,7 @@ function escalaUna(t: Trazador, d: DibujoEscala, c: Caja): void {
   }));
   for (const s of textos) t.texto(s.x, y + s.z * 0.36, s.s, s.z, { ancla: "middle", peso: 700, color: s.color, cifra: true });
   if (conCaja) {
-    const z = c.w >= 480 && alto >= 90 ? 38 : 26;
+    const z = c.w >= 480 && alto >= 90 ? 38 : alto >= 60 ? 26 : 20;
     t.texto(c.x + c.w, y + z * 0.36, f.caja as string, z, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
     // El rótulo va sobre la cifra, en los renglones que haga falta para no pisar la barra.
     t.texto(c.x + c.w, y - Math.max(h / 2, z * 0.4) - 7, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: Math.max(wCaja + 40, 120) });

@@ -179,6 +179,9 @@ export function dibujarRadar(t: Trazador, d: DibujoRadar, c: Caja): void {
     else t.bloque(tx, y + sy * 6, e, max, 34, LETRA_MINIMA, { ancla: sx > 0 ? "start" : "end" });
   });
   for (const g of d.grupos) t.piezas.push({ tipo: "trazo", d: poligono((i) => g.v[i] ?? d.lo), color: g.color, grosor: 2.6, relleno: g.color, opacidad: 0.07, dato: true });
+  // El eje ajustado a los datos se dice: el centro no es 0 ni el borde 100 %. Sólo si cabe junto al criterio de arriba.
+  const eje = d.lo > 0 || d.hi < 1 ? `Eje: ${Math.round(d.lo * 100)} a ${Math.round(d.hi * 100)}%` : "";
+  if (eje && t.ancho(eje, LETRA_MINIMA) + 12 < cx - c.x - Math.min(wr * 0.3, t.ancho(d.ejes[0], LETRA_MINIMA) / 2)) t.texto(c.x, cy - R - 7, eje, LETRA_MINIMA, { color: TINTA.suave });
   d.grupos.forEach((g, j) => {
     if (!alLado) return;
     const y = cy + (j - (d.grupos.length - 1) / 2) * 20;

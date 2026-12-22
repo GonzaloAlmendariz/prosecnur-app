@@ -2,6 +2,7 @@
 //
 // Contrato: `api/R/router_graficos_maqueta.R` y las formas de `api/R/graficos_maqueta_cifras.R`.
 //   POST /api/graficos/maqueta-cifras  {slide, config?, scope?} -> {ok, graficos: {<slot>: {forma, ...}}}
+//   con composicion: true -> {ok, laminas, base}: en cuántas láminas sale una lámina con varios gráficos
 // Cada gráfico es lo que afirma la lámina final, leído de la especificación del motor. El normalizador es defensivo: una
 // forma desconocida o mal armada queda en `sin_dibujo` y la maqueta muestra la ficha del tipo.
 
@@ -41,9 +42,11 @@ export type DibujoCifra = { forma: "cifra"; valor: string; rotulo: string; detal
 export type DibujoPartes = { forma: "partes"; apiladas: boolean; partes: { titulo: string; dibujo: DibujoMaqueta }[] };
 /** `sin_dibujo`: su tipo no tiene dibujo conceptual; `sin_datos`: el motor lo dejaría en blanco; `error`: falló su cálculo. */
 export type DibujoAusente = { forma: "sin_dibujo" | "sin_datos" | "error" };
-export type DibujoMaqueta =
+/** Lo que la lámina hace con un gráfico que va solo: en cuántas láminas sale, su pie, su subtítulo propio y si escribe la pregunta. */
+export type EnLaLamina = { laminas?: number; base?: string; subtitulo?: string; conPregunta?: boolean };
+export type DibujoMaqueta = EnLaLamina & (
   | DibujoEscala | DibujoDivergente | DibujoBarras | DibujoTorta | DibujoCalor | DibujoCuadrantes | DibujoBrecha | DibujoSerie | DibujoRadar
-  | DibujoGrupos | DibujoHistograma | DibujoTabla | DibujoNube | DibujoMapa | DibujoRango | DibujoCifra | DibujoPartes | DibujoAusente;
+  | DibujoGrupos | DibujoHistograma | DibujoTabla | DibujoNube | DibujoMapa | DibujoRango | DibujoCifra | DibujoPartes | DibujoAusente);
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -63,7 +66,14 @@ const AUSENTE: DibujoAusente = { forma: "sin_dibujo" };
 const conFilas = <T extends DibujoMaqueta>(d: T, n: number): DibujoMaqueta => (n > 0 ? d : { forma: "sin_datos" });
 
 export function normalizarDibujo(raw: unknown): DibujoMaqueta {
-  const r = obj(raw);
+  const r = obj(raw), laminas = numero(r.laminas), base = texto(r.base), subtitulo = texto(r.subtitulo);
+  return {
+    ...normalizarForma(r), ...(laminas !== null && laminas > 1 ? { laminas } : {}), ...(base ? { base } : {}), ...(subtitulo ? { subtitulo } : {}),
+    ...(uno(r.con_pregunta) === true ? { conPregunta: true } : {}),
+  };
+}
+
+function normalizarForma(r: Obj): DibujoMaqueta {
   const filas = lista(r.filas).map(obj);
   switch (texto(r.forma)) {
     case "escala":
@@ -169,12 +179,24 @@ export function normalizarCifrasMaqueta(raw: unknown): CifrasMaqueta {
   return Object.fromEntries(Object.entries(obj(obj(raw).graficos)).map(([slot, d]) => [slot, normalizarDibujo(d)]));
 }
 
-export async function apiGraficosMaquetaCifras(p: { slide: Slide; config?: unknown; scope?: "consolidated"; signal?: AbortSignal }): Promise<CifrasMaqueta> {
+type PedidoMaqueta = { slide: Slide; config?: unknown; scope?: "consolidated"; signal?: AbortSignal };
+
+async function pedir(p: PedidoMaqueta, extra: Record<string, unknown> = {}): Promise<unknown> {
   const res = await apiFetch("/api/graficos/maqueta-cifras", {
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ slide: p.slide, ...(p.config !== undefined ? { config: p.config } : {}), ...(p.scope ? { scope: p.scope } : {}) }),
+    body: JSON.stringify({ slide: p.slide, ...(p.config !== undefined ? { config: p.config } : {}), ...(p.scope ? { scope: p.scope } : {}), ...extra }),
     signal: p.signal,
   });
-  return normalizarCifrasMaqueta(await handle<unknown>(res));
+  return handle<unknown>(res);
+}
+
+export const apiGraficosMaquetaCifras = async (p: PedidoMaqueta): Promise<CifrasMaqueta> => normalizarCifrasMaqueta(await pedir(p));
+
+/** Cómo sale una lámina con varios gráficos: el motor la reparte si no caben juntos. */
+export type ComposicionMaqueta = { laminas: number; base: string };
+
+export async function apiGraficosMaquetaComposicion(p: PedidoMaqueta): Promise<ComposicionMaqueta> {
+  const r = obj(await pedir(p, { composicion: true }));
+  return { laminas: Math.max(1, numero(r.laminas) ?? 1), base: texto(r.base) };
 }

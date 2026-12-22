@@ -4,17 +4,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { getSession } from "../../../../../api/core";
-import { apiGraficosMaquetaCifras, type DibujoMaqueta } from "../../../../../api/graficosMaqueta";
+import { apiGraficosMaquetaCifras, apiGraficosMaquetaComposicion, type ComposicionMaqueta, type DibujoMaqueta } from "../../../../../api/graficosMaqueta";
 import type { Slide } from "../../../../../api/graficos";
 import { buildGraficosConfigFromStore } from "../../../configSnapshot";
 import { useGraficosReportScope } from "../../../reportScope";
 import { usePlanStore } from "../../../store";
 import { useDatosInformeUi } from "../../datosInforme/store";
-import { clavesDeCifras, guardarCifras, laminaConSlots, leerCifras, leerUltimo, olvidarCifras } from "./cacheCifras";
+import { clavesDeCifras, guardarCifras, guardarComposicion, laminaConSlots, leerCifras, leerComposicion, leerUltimo, olvidarCifras } from "./cacheCifras";
+import { tieneDibujo } from "./escenaConcepto";
 
 /** Pausa antes de pedir: pasar láminas con las flechas o arrastrar un ajuste no lanza un cálculo por paso. */
 const PAUSA_MS = 220;
 const POR_PEDIDO = 3;
+/** Componer la lámina cuesta más que sus cifras: se pide después, si la persona sigue en ella. */
+const PAUSA_COMPOSICION_MS = 900;
 /** Un cálculo que falló se vuelve a pedir al volver a la lámina. */
 const FALLO: DibujoMaqueta = { forma: "error" };
 
@@ -27,7 +30,13 @@ if (typeof window !== "undefined") {
 
 export type CifraDeRanura = { dibujo: DibujoMaqueta | null; estado: "lista" | "esperando" | "recalculando" };
 
-export function useCifrasMaqueta(slide: Slide, habilitada: boolean): ReadonlyMap<string, CifraDeRanura> {
+export type CifrasDeLamina = {
+  cifras: ReadonlyMap<string, CifraDeRanura>;
+  /** Sólo con dos o más gráficos; `null` mientras no se sabe. */
+  composicion: ComposicionMaqueta | null;
+};
+
+export function useCifrasMaqueta(slide: Slide, habilitada: boolean): CifrasDeLamina {
   const scope = useGraficosReportScope(useLocation().search);
   const plan = usePlanStore((s) => s.plan);
   const presets = usePlanStore((s) => s.presets);
@@ -76,10 +85,27 @@ export function useCifrasMaqueta(slide: Slide, habilitada: boolean): ReadonlyMap
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firma, habilitada, scope]);
 
-  return new Map([...claves].map(([slot, clave]): [string, CifraDeRanura] => {
+  const completas = claves.size > 1 && [...claves.values()].every((c) => (leerCifras(c) ?? FALLO).forma !== "error");
+  useEffect(() => {
+    if (!habilitada || !completas || leerComposicion(firma)) return;
+    const corte = new AbortController();
+    const espera = window.setTimeout(async () => {
+      try {
+        const c = await apiGraficosMaquetaComposicion({ slide, config: buildGraficosConfigFromStore(), signal: corte.signal, ...(scope === "consolidated" ? { scope: "consolidated" as const } : {}) });
+        guardarComposicion(firma, c);
+        if (!corte.signal.aborted) redibujar((n) => n + 1);
+      } catch { /* Sin la composición la maqueta no avisa el reparto; la vista previa lo muestra. */ }
+    }, PAUSA_COMPOSICION_MS);
+    return () => { window.clearTimeout(espera); corte.abort(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firma, habilitada, completas, scope]);
+
+  const cifras = new Map([...claves].map(([slot, clave]): [string, CifraDeRanura] => {
     const dibujo = leerCifras(clave);
     if (dibujo) return [slot, { dibujo, estado: "lista" }];
     const antes = leerUltimo(`${slide.id}|${slot}`);
-    return [slot, antes ? { dibujo: antes, estado: "recalculando" } : { dibujo: null, estado: "esperando" }];
+    // Un "sin respuestas" del ajuste anterior no se arrastra: mientras calcula, la ranura espera.
+    return [slot, antes && tieneDibujo(antes) ? { dibujo: antes, estado: "recalculando" } : { dibujo: null, estado: "esperando" }];
   }));
+  return { cifras, composicion: leerComposicion(firma) ?? null };
 }

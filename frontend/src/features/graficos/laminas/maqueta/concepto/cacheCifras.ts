@@ -1,7 +1,7 @@
 // La memoria de las cifras de la maqueta: por gráfico (su definición, la de su lámina y el estilo del informe), para que
 // volver a una lámina o cambiar uno de cuatro gráficos no recalcule los demás. Puro salvo el mapa del módulo.
 
-import type { DibujoMaqueta } from "../../../../../api/graficosMaqueta";
+import type { ComposicionMaqueta, DibujoMaqueta } from "../../../../../api/graficosMaqueta";
 import type { Slide } from "../../../../../api/graficos";
 import { CAMPOS_TEXTO } from "../../previaLaminas";
 import { SLIDE_GRAF_SLOTS } from "../../../store";
@@ -61,4 +61,12 @@ export function guardarCifras(clave: string, ranura: string, d: DibujoMaqueta): 
   ultimo.set(ranura, d);
 }
 
-export function olvidarCifras(): void { memoria.clear(); ultimo.clear(); }
+/** Cómo sale cada lámina de varios gráficos, por las cifras que la componen. */
+const composiciones = new Map<string, ComposicionMaqueta>();
+export const leerComposicion = (firma: string): ComposicionMaqueta | undefined => composiciones.get(firma);
+export function guardarComposicion(firma: string, c: ComposicionMaqueta): void {
+  if (composiciones.size >= TOPE) { const vieja = composiciones.keys().next().value; if (vieja !== undefined) composiciones.delete(vieja); }
+  composiciones.set(firma, c);
+}
+
+export function olvidarCifras(): void { memoria.clear(); ultimo.clear(); composiciones.clear(); }

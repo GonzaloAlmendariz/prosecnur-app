@@ -30,6 +30,10 @@
 #   rango        filas [{rotulo, lo, hi, q1, q3, centro, cifra}], eje
 #   cifra        valor, rotulo, detalle
 #   partes       partes [{titulo, dibujo}]
+#
+# Cada dibujo suma, si la lámina lleva un solo gráfico: `laminas` (en cuántas sale), `base` (el pie que escribe el motor),
+# `subtitulo` (el que pone el gráfico si la lámina no trae uno) y `con_pregunta` (la lámina escribe su pregunta).
+# Con varios gráficos lo dice `.maqueta_composicion()`, que se pide aparte porque compone la lámina entera.
 
 .MAQUETA_PALABRAS <- 28L
 
@@ -107,6 +111,8 @@
 }
 
 .mq_categorica <- function(e, el = NULL) {
+  # Sí/No que reparte el 100 %: una sola barra partida, como la dibuja la lámina.
+  if (!identical(e$forma, "lollipop") && isTRUE(.lam_es_dicotomia(e))) return(c(.mq_escala(.lam_dicotomia_como_escala(e)), list(con_pregunta = TRUE)))
   forma <- if (identical(e$forma, "lollipop") || !identical(el$.element_type, "barras_categoricas")) "barras" else
     tryCatch(.lam_categorica_forma(e, "columnas"), error = function(err) "barras")
   col <- if (length(e$colores)) unname(e$colores[e$rotulos]) else NULL
@@ -350,7 +356,58 @@
 #' @keywords internal
 .maqueta_grafico <- function(ctx, g, presets) {
   r <- .maqueta_render(ctx, g, presets)
-  r$ausente %||% .maqueta_dibujo(.maqueta_espec(r$p, r$el), r$el)
+  if (!is.null(r$ausente)) return(r$ausente)
+  e <- .maqueta_espec(r$p, r$el)
+  c(.maqueta_dibujo(e, r$el), list(laminas = .maqueta_laminas(r$p, e, ctx$slide), base = .mq_t(attr(r$p, "pulso_pie", exact = TRUE)), subtitulo = .mq_t(e$subtitulo)))
+}
+
+#' En cuántas láminas sale un gráfico solo, con el mismo reparto que lo compone
+#'
+#' La escala, la multilista y el radar son los que se reparten. Un título de más de tres líneas baja la zona de datos.
+#' @keywords internal
+.maqueta_laminas <- function(p, e, slide) {
+  texto <- function(x) if (is.character(x) && length(x) && !is.na(x[1]) && nzchar(trimws(x[1]))) trimws(x[1])
+  titulo <- texto(slide$payload$titulo) %||% ""; sub <- texto(slide$payload$subtitulo)
+  tryCatch(
+    if (identical(e$tipo, "radar")) 1L + identical(.lam_radar_disposicion(e), "siguiente")
+    else if (!isTRUE(.lam_compositor_aplica(p, NULL))) 1L
+    else if (identical(e$tipo, "multilista")) .lam_multilista_cuantas(attr(p, "pulso_multilista"), titulo, sub)
+    else if (identical(e$tipo, "escala")) .lam_escala_cuantas(e, titulo, sub)
+    else 1L, error = function(err) 1L)   # sin cuenta no hay aviso: el dibujo sigue
+}
+
+#' Guarda en el gráfico el pie que escribe su lámina, cuando sólo se lee su especificación (`.lam_slide_1_nativa`)
+#'
+#' `base` y `nota` se evalúan sólo entonces: el export no las paga dos veces.
+#' @keywords internal
+.solo_espec_con_pie <- function(p, el, base, nota) {
+  if (!.solo_espec() || is.null(p)) return(p)
+  attr(p, "pulso_pie") <- tryCatch({
+    b <- .lam_unir_base(base); n <- .lam_unir_base(nota)
+    if (!nzchar(b) && !nzchar(n)) b <- .lam_unir_base(attr(p, "pulso_espec")$nota)   # la base de una categórica viaja en su nota
+    publico <- .lam_base_visible(el)
+    if (nzchar(b) && any(grepl("$", el$var %||% "", fixed = TRUE)) && nzchar(publico)) b <- .lam_base_con_publico(b, publico)
+    .lam_unir_base(b, n)
+  }, error = function(e) NULL)   # sin pie, la maqueta escribe el suyo
+  p
+}
+
+#' Cómo sale la lámina con varios gráficos: en cuántas láminas y con qué base
+#'
+#' Si los gráficos no caben juntos, el motor la reparte (lamina_partir_composicion.R). Esa decisión mide cada panel, así que
+#' se compone la lámina con las especificaciones, sin dibujar los gráficos ni pasar por LibreOffice, y se cuentan sus partes.
+#' @return `list(ok, laminas, base)`.
+#' @keywords internal
+.maqueta_composicion <- function(ctx) {
+  previo <- options(prosecnur.solo_espec = TRUE); on.exit(options(previo), add = TRUE)
+  f <- tempfile(fileext = ".pptx"); on.exit(unlink(f), add = TRUE)
+  suppressWarnings(suppressMessages(.mini_render_pptx(ctx, f)))
+  laminas <- .pptx_slide_paths(f)
+  xml <- if (length(laminas)) .pptx_leer_parte(f, laminas[[1]]) else ""
+  forma <- grep('name="Base lamina"', regmatches(xml, gregexpr("(?s)<p:sp>.*?</p:sp>", xml, perl = TRUE))[[1]], fixed = TRUE, value = TRUE)
+  base <- if (length(forma)) regmatches(forma[1], gregexpr("(?<=<a:t>)[^<]*", forma[1], perl = TRUE))[[1]] else ""
+  base <- gsub("&amp;", "&", gsub("&gt;", ">", gsub("&lt;", "<", paste(base, collapse = ""), fixed = TRUE), fixed = TRUE), fixed = TRUE)
+  list(ok = TRUE, laminas = max(1L, length(laminas)), base = .mq_t(base))
 }
 
 #' Los gráficos unidos por una dependencia, cada uno en su ranura

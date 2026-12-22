@@ -70,17 +70,25 @@ function partes(t: Trazador, d: DibujoPartes, c: Caja): void {
     // El rótulo de la columna de cifras comparte el último renglón del título del bloque.
     const sube = p.dibujo.forma === "escala" && p.dibujo.filas.length > 1 && !!p.dibujo.caja;
     const cab = L.length ? L.length * 17 + (sube ? -15 : 6) : 0;
-    dibujar(t, p.dibujo, { ...caja, y: caja.y + cab, h: caja.h - cab }, !!p.titulo, !leyendas);
+    dibujar(t, p.dibujo, { ...caja, y: caja.y + cab, h: caja.h - cab }, p.titulo, !leyendas);
     if (vertical && altos[i]) t.leyenda(leyendas![i], c.x, c.x + c.w, a + q + altos[i] - 3);
     a += q + sep + (vertical ? altos[i] : 0);
   });
   if (!vertical && leyendas) t.leyenda(leyendas[n - 1], c.x, c.x + c.w, c.y + c.h - 3);
 }
 
-function dibujar(t: Trazador, d: DibujoMaqueta, c: Caja, conTitulo: boolean, leyenda = true): void {
+const mismoTexto = (a: string, b: string): boolean => { const n = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""); return n(a) === n(b); };
+
+function dibujar(t: Trazador, d: DibujoMaqueta, c: Caja, titulo: string | null, leyenda = true): void {
   switch (d.forma) {
-    // Con la pregunta escrita arriba, la única fila no la repite como rótulo.
-    case "escala": dibujarEscala(t, d, c, !(d.filas.length === 1 && conTitulo), leyenda); break;
+    case "escala": {
+      // La única afirmación encabeza su barra, como en la lámina; si ya está escrita arriba, no se repite.
+      const f = d.filas.length === 1 ? d.filas[0] : null, propia = f && titulo ? [f.tema, f.rotulo].filter((x) => x && !mismoTexto(x, titulo)).join(", ") : "";
+      const L = propia ? renglones(propia, c.w, 14, 700, c.h >= 130 ? 2 : 1, t.familia) : [], cab = L.length ? L.length * 17 + 5 : 0;
+      L.forEach((l, k) => t.texto(c.x, c.y + 13 + k * 17, l, 14, { peso: 700 }));
+      dibujarEscala(t, d, { ...c, y: c.y + cab, h: c.h - cab }, !(f && titulo), leyenda);
+      break;
+    }
     case "divergente": dibujarDivergente(t, d, c); break;
     case "barras": dibujarBarras(t, d, c); break;
     case "torta": dibujarTorta(t, d, c); break;
@@ -128,7 +136,7 @@ export function escenaConcepto(e: EntradaConcepto): Pieza[] {
   L.forEach((l, i) => t.texto(0, 14 + i * 18, l, z, { peso }));
   const cab = !L.length ? 0 : sube ? L.length * 18 - 15 : L.length * 18 + (chica ? 5 : 9), pie = e.nota && e.h >= 90 ? 20 : 0;
   const c: Caja = { x: 0, y: cab, w: e.w, h: Math.max(20, e.h - cab - pie) };
-  if (e.dibujo) dibujar(t, e.dibujo, c, L.length > 0); else espera(t, e, c);
+  if (e.dibujo) dibujar(t, e.dibujo, c, L.length ? e.titulo : null); else espera(t, e, c);
   if (pie && e.nota) t.texto(0, e.h - 4, e.nota.texto, LETRA_MINIMA, { color: e.nota.aviso ? TINTA.aviso : TINTA.suave, peso: e.nota.aviso ? 700 : 400, max: e.w });
   return t.piezas;
 }

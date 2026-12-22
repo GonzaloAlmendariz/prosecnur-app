@@ -190,6 +190,7 @@
 }
 
 .pulso-f6-maqueta-tipo.is-con-numero { right: calc(3.5cqw + 2.8em); }
+.pulso-f6-maqueta-tipo.is-aviso { color: var(--pulso-warn-fg); font-weight: 700; }
 
 /* Sobre la imagen: capas que cubren la hoja entera; sólo sus botones reciben el clic, para no taparse entre sí. */
 .pulso-f6-textos-capa,

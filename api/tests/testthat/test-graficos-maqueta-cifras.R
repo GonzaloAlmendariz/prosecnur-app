@@ -18,7 +18,7 @@ source("setup-load-all.R")
 .maq_ctx <- function(payload, tipo = "p_slide_2_graficos", presets = NULL) {
   f <- .maq_fuentes()
   list(slide = list(id = "s1", tipo = tipo, payload = payload), icon_registry = NULL, data_sources = f$data_sources, inst_sources = f$inst_sources,
-       presets_json = presets, paletas = list(), template_pptx = NULL, template_id = NULL, opciones_motor = list())
+       presets_json = presets, paletas = list(), template_pptx = NULL, template_id = NULL, opciones_motor = list(), auto_otros_slides = FALSE, folio = 1L)
 }
 .maq_sexo <- list(graficador = "p_pie", args = list(var = "sexo"))
 .maq_json <- function(x) jsonlite::fromJSON(jsonlite::toJSON(x, auto_unbox = TRUE, na = "null", null = "null"), simplifyVector = FALSE)
@@ -146,7 +146,8 @@ test_that("leer sólo la especificación da el mismo dibujo que armar el gráfic
   casos <- list(list(graficador = "p_barras_multiapiladas", args = list(modo = "var", vars = list("s1", "s2"))),
                 list(graficador = "p_barras_apiladas", args = list(var = "s1", cruces = "sexo")),
                 list(graficador = "p_donut", args = list(var = "s1")))
-  leer <- function() lapply(casos, function(g) suppressMessages(.maqueta_cifras_lamina(.maq_ctx(list(grafico = g), "p_slide_1_grafico")))$graficos$grafico)
+  # El pie de la lámina sólo viaja al leer la especificación: con el gráfico entero lo escribe el compositor.
+  leer <- function() lapply(casos, function(g) within(suppressMessages(.maqueta_cifras_lamina(.maq_ctx(list(grafico = g), "p_slide_1_grafico")))$graficos$grafico, rm(base)))
   rapido <- leer()
   testthat::local_mocked_bindings(.solo_espec = function() FALSE)
   expect_identical(rapido, leer())
@@ -174,4 +175,29 @@ test_that("la vista previa arma la dependencia como al exportar", {
   expect_true("filtro_subpregunta" %in% tipos(.mini_rebuild_slide(s)))
   s$payload$meta <- NULL
   expect_false("filtro_subpregunta" %in% tipos(.mini_rebuild_slide(s)))
+})
+
+test_that("con un solo gráfico la maqueta lleva el pie de la lámina, y con filtro el de quienes pasan", {
+  skip_if_not_installed("ggplot2")
+  uno <- function(args) suppressMessages(.maqueta_cifras_lamina(.maq_ctx(list(titulo = "T", grafico = list(graficador = "p_barras_agrupadas", args = args)), "p_slide_1_grafico")))$graficos$grafico
+  g <- uno(list(var = "s1"))
+  expect_match(g$base, "100", fixed = TRUE); expect_identical(g$laminas, 1L)
+  expect_match(uno(list(var = "s1", filtros = list(sexo = list("1"))))$base, "60", fixed = TRUE)
+})
+
+test_that("Sí y No que reparten el total van en una sola barra partida, con su pregunta", {
+  e <- list(tipo = "categorica", rotulos = c("Sí", "No"), largos = c(0.76, 0.24), valores = c(0.76, 0.24), cifras = c("76%", "24%"), colores = c("Sí" = "#081F5C", "No" = "#9DC3E6"), n = c(76, 24), seleccion = "unica")
+  expect_true(.lam_es_dicotomia(e))
+  d <- .maqueta_dibujo(e)
+  expect_identical(d$forma, "escala"); expect_length(d$filas, 1L); expect_true(d$con_pregunta)
+  expect_identical(unlist(d$filas[[1]]$cifras), c("76%", "24%"))
+})
+
+test_that("dos gráficos: la composición dice en cuántas láminas sale, las mismas que arma el compositor", {
+  skip_if_not_installed("officer"); skip_if_not_installed("rvg")
+  ctx <- .maq_ctx(list(titulo = "Sexo y biblioteca", izquierda = .maq_sexo, derecha = list(graficador = "p_barras_agrupadas", args = list(var = "s1"))))
+  r <- suppressMessages(.maqueta_composicion(ctx))
+  f <- tempfile(fileext = ".pptx"); on.exit(unlink(f), add = TRUE)
+  suppressWarnings(suppressMessages(.mini_render_pptx(ctx, f)))
+  expect_true(r$ok); expect_identical(r$laminas, length(.pptx_slide_paths(f)))
 })

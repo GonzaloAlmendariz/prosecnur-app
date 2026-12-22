@@ -1,5 +1,5 @@
 // La maqueta conceptual: cifras del motor tal cual, letra de 13 px o más, hasta seis filas y nada fuera de su ranura.
-import { avisoSinCifras, subtituloDeLamina } from "./textosMaqueta";
+import { avisoSinCifras, lineaDelGrafico, subtituloDeLamina } from "./textosMaqueta";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { normalizarCifrasMaqueta, normalizarDibujo, type DibujoEscala, type DibujoMaqueta } from "../../../../../api/graficosMaqueta";
@@ -134,7 +134,7 @@ describe("escena conceptual", () => {
     const con = textos(escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.radar as object), tabla: true }))));
     expect(con.filter((t) => t.texto === "86%").map((t) => t.peso)).toEqual([700, 700]);
     expect(con.find((t) => t.texto === "73%")?.peso).toBe(400);
-    expect(dichos(escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.radar as object), tabla: false })))).some((t) => t.includes("%"))).toBe(false);
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.radar as object), tabla: false })))).filter((t) => t.includes("%"))).toEqual(["Eje: 70 a 95%"]);
   });
 
   it("las palabras de la nube no se pisan", () => {
@@ -234,5 +234,34 @@ describe("textos de la maqueta", () => {
     expect(avisoSinCifras({ forma: "sin_datos" }, true)).toEqual([]);
     expect(avisoSinCifras({ forma: "sin_dibujo" }, false)).toEqual([]);
     expect(avisoSinCifras(null, false)).toEqual([]);
+  });
+});
+
+describe("la maqueta dice lo que dirá la lámina", () => {
+  it("la única afirmación encabeza su barra, y no se repite si ya está escrita arriba", () => {
+    const d = normalizarDibujo({ ...(CRUDOS.escalaUna as object), filas: [filaEscala("La biblioteca cuenta con el material que necesito.")] });
+    expect(dichos(escenaConcepto(entrada(d))).join(" ")).toContain("La biblioteca cuenta con el material que necesito.");
+    const repetida = dichos(escenaConcepto({ ...entrada(d), titulo: "La biblioteca cuenta con el material que necesito" })).join(" ");
+    expect(repetida.match(/biblioteca/g)).toHaveLength(1);
+  });
+
+  it("el radar con el eje ajustado a los datos lo dice; de 0 a 100 no hace falta", () => {
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.radar))))).toContain("Eje: 70 a 95%");
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.radar as object), lo: 0, hi: 1 }))))).not.toContain("Eje: 0 a 100%");
+  });
+
+  it("láminas, base y pregunta del motor llegan sólo si dicen algo", () => {
+    expect(normalizarDibujo({ ...(CRUDOS.torta as object), laminas: 3, base: "Base: 172 estudiantes", con_pregunta: true })).toMatchObject({ laminas: 3, base: "Base: 172 estudiantes", conPregunta: true });
+    const callado = normalizarDibujo({ ...(CRUDOS.torta as object), laminas: 1, base: "", subtitulo: {} });
+    for (const k of ["laminas", "base", "subtitulo", "conPregunta"]) expect(callado).not.toHaveProperty(k);
+  });
+
+  it("la pregunta va sobre el gráfico sólo cuando la lámina la escribe", () => {
+    const torta = normalizarDibujo(CRUDOS.torta), p = { subtitulo: null, dibujo: torta, pregunta: "Sexo", conTitulo: true };
+    expect(lineaDelGrafico(p)).toBeNull();
+    expect(lineaDelGrafico({ ...p, subtitulo: "Perfil" })).toBe("Perfil");
+    expect(lineaDelGrafico({ ...p, conTitulo: false })).toBe("Sexo");
+    expect(lineaDelGrafico({ ...p, dibujo: { ...torta, conPregunta: true } })).toBe("Sexo");
+    expect(lineaDelGrafico({ ...p, dibujo: { ...torta, subtitulo: "Acuerdo por competencia" } })).toBe("Acuerdo por competencia");
   });
 });
