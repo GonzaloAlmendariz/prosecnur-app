@@ -1,0 +1,68 @@
+/* Maqueta conceptual de una ranura (ConceptoRanura.tsx). Las medidas son unidades de la hoja (780 de ancho en un MacBook);
+   los colores de los datos vienen del motor y los demás son tokens. */
+
+.pulso-concepto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: var(--maqueta-letra, inherit);
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+/* La ranura recorta por su esquina redondeada y mordía la última barra; el dibujo ya cabe en ella. */
+.pulso-f6-maqueta-ranura.is-conceptual { overflow: visible; }
+
+/* Se recalcula con otro ajuste: lo anterior sigue a la vista, atenuado, hasta que llegan las cifras nuevas. */
+.pulso-concepto.is-recalculando { opacity: 0.45; }
+
+/* El nombre de un punto que pasa sobre la línea del corte. */
+.pulso-concepto-halo { paint-order: stroke; stroke: var(--pulso-surface); stroke-width: 4; stroke-linejoin: round; }
+
+.pulso-concepto-cifra { font-variant-numeric: tabular-nums; }
+
+/* Un ajuste que mueve una cifra: la barra se estira hasta su valor nuevo. */
+.pulso-concepto-datos rect {
+  transition:
+    transform var(--motion-dur-base) var(--motion-ease-out),
+    fill var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-concepto-porciones path {
+  stroke: var(--maqueta-fondo, var(--pulso-surface));
+  stroke-width: 1.6;
+}
+
+.pulso-concepto-mapa path {
+  stroke: var(--pulso-border-strong);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* La primera vez que se ve el gráfico: los datos crecen desde el eje y las cifras aparecen al llegar. */
+.pulso-concepto.is-entrada .pulso-concepto-datos {
+  animation: 420ms var(--motion-ease-out) calc(var(--orden, 0) * 18ms) both;
+}
+.pulso-concepto.is-entrada .pulso-concepto-datos.is-x { animation-name: pulso-concepto-crece-x; }
+.pulso-concepto.is-entrada .pulso-concepto-datos.is-y { animation-name: pulso-concepto-crece-y; }
+.pulso-concepto.is-entrada .pulso-concepto-cifra,
+.pulso-concepto.is-entrada .pulso-concepto-punto,
+.pulso-concepto.is-entrada .pulso-concepto-mapa { animation: pulso-concepto-aparece 480ms var(--motion-ease-out) both; }
+.pulso-concepto.is-entrada .pulso-concepto-barrido,
+.pulso-concepto.is-entrada .pulso-concepto-trazo { stroke-dasharray: 1; animation: pulso-concepto-recorre 420ms var(--motion-ease-out) both; }
+
+@keyframes pulso-concepto-crece-x { from { transform: scaleX(0); } }
+@keyframes pulso-concepto-crece-y { from { transform: scaleY(0); } }
+@keyframes pulso-concepto-aparece { 0%, 50% { opacity: 0; } }
+@keyframes pulso-concepto-recorre { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-concepto,
+  .pulso-concepto-datos rect { transition: none; }
+  .pulso-concepto.is-entrada .pulso-concepto-datos,
+  .pulso-concepto.is-entrada .pulso-concepto-cifra,
+  .pulso-concepto.is-entrada .pulso-concepto-punto,
+  .pulso-concepto.is-entrada .pulso-concepto-mapa,
+  .pulso-concepto.is-entrada .pulso-concepto-barrido,
+  .pulso-concepto.is-entrada .pulso-concepto-trazo { animation: none; }
+}

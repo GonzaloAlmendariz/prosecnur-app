@@ -1,0 +1,106 @@
+// La escena de un gráfico en la maqueta conceptual (Gonzalo, 2026-12-22): su pregunta, su dibujo con las cifras de la
+// lámina final y, si hace falta, una nota. Una figura principal por fila, hasta seis filas y letra de 13 px o más. Puro:
+// `ConceptoRanura` la pinta y las pruebas la leen.
+
+import type { DibujoMaqueta, DibujoPartes } from "../../../../../api/graficosMaqueta";
+import { dibujarBarras, dibujarBrecha, dibujarDivergente, dibujarEscala, dibujarGrupos, dibujarHistograma, dibujarRango } from "./dibujosBarras";
+import { dibujarCalor, dibujarCifra, dibujarCuadrantes, dibujarMapa, dibujarNube, dibujarRadar, dibujarSerie, dibujarTabla, dibujarTorta } from "./dibujosOtros";
+import { renglones } from "./medirTexto";
+import { LETRA_MINIMA, TINTA, Trazador, type Caja, type Pieza } from "./piezas";
+
+export type EntradaConcepto = {
+  /** `null` mientras llegan las cifras: pistas grises, ningún número. */
+  dibujo: DibujoMaqueta | null;
+  titulo: string | null;
+  nota: { texto: string; aviso: boolean } | null;
+  /** Filas que se esperan, para las pistas de la espera. */
+  filas: number;
+  circular: boolean;
+  w: number;
+  h: number;
+  familia: string;
+};
+
+/** ¿Tiene dibujo conceptual? Si no, la maqueta muestra la ficha del tipo. */
+export function tieneDibujo(d: DibujoMaqueta | null | undefined): d is DibujoMaqueta {
+  return !!d && d.forma !== "sin_dibujo" && d.forma !== "sin_datos" && d.forma !== "error";
+}
+
+function partes(t: Trazador, d: DibujoPartes, c: Caja): void {
+  const n = d.partes.length, vertical = d.apiladas || c.w / n < 220, sep = vertical ? 10 : 24;
+  const pesos = d.partes.map((p) => (vertical && "filas" in p.dibujo ? Math.min(6, p.dibujo.filas.length) + 1.6 : 1)), total = pesos.reduce((a, b) => a + b, 0);
+  // Bloques con la misma escala: una sola leyenda al pie.
+  const escalas = d.partes.flatMap((p) => (p.dibujo.forma === "escala" ? [p.dibujo] : []));
+  const comun = n > 1 && escalas.length === n && new Set(escalas.map((e) => JSON.stringify(e.categorias))).size === 1
+    ? escalas[0].categorias.filter((k, i) => k.leyenda && escalas.some((e) => e.filas.some((f) => f.u[i] > 0))) : [];
+  const hl = comun.length ? t.leyenda(comun, c.x, c.x + c.w, c.y + c.h - 3) : 0;
+  const libre = (vertical ? c.h - hl : c.w) - sep * (n - 1);
+  let a = vertical ? c.y : c.x;
+  d.partes.forEach((p, i) => {
+    const q = (libre * pesos[i]) / total, caja = vertical ? { x: c.x, y: a, w: c.w, h: q } : { x: a, y: c.y, w: q, h: c.h - hl };
+    if (i) t.marco(vertical ? c.x : a - sep / 2, vertical ? a - sep / 2 : c.y, vertical ? c.w : 1, vertical ? 1 : c.h, TINTA.linea);
+    const L = p.titulo ? renglones(p.titulo, caja.w - (p.dibujo.forma === "escala" && p.dibujo.caja ? 100 : 0), 14, 700, caja.h >= 130 ? 2 : 1, t.familia) : [];
+    L.forEach((l, k) => t.texto(caja.x, caja.y + 13 + k * 17, l, 14, { peso: 700 }));
+    // El rótulo de la columna de cifras comparte el último renglón del título del bloque.
+    const sube = p.dibujo.forma === "escala" && p.dibujo.filas.length > 1 && !!p.dibujo.caja;
+    const cab = L.length ? L.length * 17 + (sube ? -15 : 6) : 0;
+    dibujar(t, p.dibujo, { ...caja, y: caja.y + cab, h: caja.h - cab }, !!p.titulo, hl === 0);
+    a += q + sep;
+  });
+}
+
+function dibujar(t: Trazador, d: DibujoMaqueta, c: Caja, conTitulo: boolean, leyenda = true): void {
+  switch (d.forma) {
+    // Con la pregunta escrita arriba, la única fila no la repite como rótulo.
+    case "escala": dibujarEscala(t, d, c, !(d.filas.length === 1 && conTitulo), leyenda); break;
+    case "divergente": dibujarDivergente(t, d, c); break;
+    case "barras": dibujarBarras(t, d, c); break;
+    case "torta": dibujarTorta(t, d, c); break;
+    case "calor": dibujarCalor(t, d, c); break;
+    case "cuadrantes": dibujarCuadrantes(t, d, c); break;
+    case "brecha": dibujarBrecha(t, d, c); break;
+    case "serie": dibujarSerie(t, d, c); break;
+    case "radar": dibujarRadar(t, d, c); break;
+    case "grupos": dibujarGrupos(t, d, c); break;
+    case "histograma": dibujarHistograma(t, d, c); break;
+    case "tabla": dibujarTabla(t, d, c); break;
+    case "nube": dibujarNube(t, d, c); break;
+    case "mapa": dibujarMapa(t, d, c); break;
+    case "rango": dibujarRango(t, d, c); break;
+    case "cifra": dibujarCifra(t, d, c); break;
+    case "partes": partes(t, d, c); break;
+    default: break;
+  }
+}
+
+function espera(t: Trazador, e: EntradaConcepto, c: Caja): void {
+  if (e.circular) {
+    // Donde quedará: a la izquierda en un panel chico, arriba y al centro en uno angosto (dibujarTorta).
+    const chico = c.h < 170, r = Math.min(c.h / 2 - 4, c.w * 0.2, 122);
+    t.piezas.push({ tipo: "torta", x: c.x + (chico ? r + 2 : Math.max(r + 4, c.w * (c.w < 400 ? 0.5 : 0.24))), y: c.y + c.h / 2, r, hueco: r * 0.6, partes: [{ v: 1, color: TINTA.pista }] });
+    if (c.w < 400) return;
+    for (let i = 0; i < 3; i++) t.marco(c.x + c.w * 0.5, c.y + c.h / 2 - 48 + i * 40, c.w * [0.36, 0.28, 0.32][i], 14, TINTA.pista, { rx: 3 });
+    return;
+  }
+  const n = Math.max(1, Math.min(e.filas, 6, Math.floor(c.h / 22))), paso = c.h / n, h = Math.min(24, paso * 0.55);
+  for (let i = 0; i < n; i++) {
+    const y = c.y + paso * (i + 0.5);
+    t.marco(c.x, y - 5, c.w * [0.24, 0.19, 0.27, 0.21, 0.25, 0.18][i % 6], 10, TINTA.pista, { rx: 3 });
+    t.marco(c.x + c.w * 0.32, y - h / 2, c.w * 0.68, h, TINTA.pista, { rx: 3 });
+  }
+}
+
+export function escenaConcepto(e: EntradaConcepto): Pieza[] {
+  const t = new Trazador(e.familia), chica = e.h < 150, z = chica || e.w < 420 ? 14 : 15, peso = chica || e.w < 420 ? 700 : 400;
+  // La cifra suelta lleva su rótulo debajo, no una cabecera.
+  const cifra = e.dibujo?.forma === "cifra";
+  // El rótulo de la columna de cifras comparte el último renglón de la pregunta: las filas ganan ese alto.
+  const sube = e.dibujo?.forma === "escala" && e.dibujo.filas.length > 1 && !!e.dibujo.caja;
+  const L = e.titulo && !cifra ? renglones(e.titulo, e.w - (sube ? 104 : 0), z, peso, e.h >= 200 ? 2 : 1, e.familia) : [];
+  L.forEach((l, i) => t.texto(0, 14 + i * 18, l, z, { peso }));
+  const cab = !L.length ? 0 : sube ? L.length * 18 - 15 : L.length * 18 + (chica ? 5 : 9), pie = e.nota && e.h >= 90 ? 20 : 0;
+  const c: Caja = { x: 0, y: cab, w: e.w, h: Math.max(20, e.h - cab - pie) };
+  if (e.dibujo) dibujar(t, e.dibujo, c, L.length > 0); else espera(t, e, c);
+  if (pie && e.nota) t.texto(0, e.h - 4, e.nota.texto, LETRA_MINIMA, { color: e.nota.aviso ? TINTA.aviso : TINTA.suave, peso: e.nota.aviso ? 700 : 400, max: e.w });
+  return t.piezas;
+}
