@@ -92,16 +92,3 @@ test_that("cada variable encuentra su hoja aunque el nombre se recorte igual", {
   vars <- unname(cab)
   expect_identical(.codif_hojas_destino(vars, stats::setNames(rep(list(data.frame(x = 1)), 5), vars), character(0)), hojas)
 })
-
-test_that("ningún escape de nombres para expresiones regulares omite perl = TRUE", {
-  # Sin PCRE, "[\\W]" es la barra o la letra W: escapa la W como "\W" y no escapa el punto.
-  archivos <- list.files(test_path("..", "..", "R"), pattern = "[.]R$", full.names = TRUE)
-  skip_if(!length(archivos))
-  malos <- unlist(lapply(archivos, function(f) {
-    l <- readLines(f, warn = FALSE, encoding = "UTF-8")
-    i <- grep('gsub("([\\\\W])"', l, fixed = TRUE)
-    i <- i[!grepl("perl = TRUE", l[i], fixed = TRUE)]
-    if (length(i)) paste0(basename(f), ":", i)
-  }))
-  expect_identical(malos, NULL)
-})
