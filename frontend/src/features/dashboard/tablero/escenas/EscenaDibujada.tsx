@@ -38,13 +38,14 @@ import { formaDeLaEscena, type FormaComparada } from "./formaComparada";
 import { CapaLibre, citaConTexto, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
 import { quedaSinComparar, type EntradaResuelta, type EscenaResuelta, type LugarDeCarga } from "./entradas";
 import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FocoDibujado, type FuenteDeEscenas, type OpcionDeEscena } from "./fuente";
+import { ALTO_DE_LA_LEYENDA, ponerLeyendaComun } from "./leyendaComun";
 import { alinearLateral, vigilarLateral, type LateralDeEscena } from "./lateral";
 import { atributoDePaleta, esEstiloOscuro, paletaDe } from "../modelo/paletasDeRecorrido";
 import { atributoDeForma, formaDe } from "../modelo/formasDeRecorrido";
-import { caberEnDosLineas, fichasDelEstado, sinCompararEnLlano, tamanoDelTitular, textoDeBaseDeEscena, textoDelTotal, type BaseDeBloque } from "./marco";
+import { baseDelResultado, caberEnLineas, escalaDelTitular, fichasDelEstado, sinCompararEnLlano, tamanoDelTitular, textoDeBaseDeEscena, textoDelTotal, type BaseDeBloque } from "./marco";
 import { EstadoVacio } from "../bloques/estados";
 import { MapaDelTablero } from "./MapaDelTablero";
-import { ALTO_DE_ESCENA, ANCHO_DE_ESCENA, ZONA, repartir, repartirPagina, zonaConLateral, type Caja, type LugarDeBloque, type RepartoDeEscena } from "./reparto";
+import { ALTO_DE_ESCENA, ANCHO_DE_ESCENA, ZONA, LETRAS_POR_LINEA, repartir, repartirPagina, zonaConLateral, zonaDeLaEscena, type Caja, type LugarDeBloque, type RepartoDeEscena } from "./reparto";
 import { escenaDelGuion } from "../modelo/idDeEscenaViva";
 import { Relacion, trazarRelacion } from "./Relacion";
 import { relacionDeLaEscena, relacionEntre } from "./lineaDeRelacion";
@@ -107,11 +108,7 @@ export function totalDeLaEscena(r: EscenaResuelta, porGrupo: CargasDeGrupos["por
  * Reparto de la escena: la vista general de la página o la composición de sus bloques. `composicion` es la que se dibuja
  * (`composicionDibujada`): sin ella, la guardada.
  */
-/**
- * `dibujadaComparada`: algún gráfico ya se dibuja comparado (con sus cifras). Mientras espera las de sus grupos se ve sin
- * comparar y conserva su lugar; al llegar, el lugar pasa a todo el ancho junto con la partida, que sale de donde se veía.
- */
-export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja: boolean, anotadas: ReadonlySet<string>, lateral = 0, composicion = r.escena.composicion, dibujadaComparada = r.entradas.some((x) => x.comparado)): RepartoDeEscena {
+export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja: boolean, anotadas: ReadonlySet<string>, lateral = 0, composicion = r.escena.composicion, zona: Caja = ZONA): RepartoDeEscena {
   const e = r.escena;
   if (composicion === "pagina") {
     const pagina = fuente.tablero.paginas.find((p) => p.id === e.encuadre.pagina);
@@ -121,9 +118,9 @@ export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja:
       const b = pagina?.bloques.find((y) => y.id === x.entrada.bloque);
       return b ? [{ clave: x.clave, posicion: b.posicion, encendido: listadas.has(x.clave) }] : [];
     });
-    return repartirPagina(enPagina, zonaConLateral(lateral).zona);
+    return repartirPagina(enPagina, lateral > 0 ? zonaConLateral(lateral).zona : zona);
   }
-  return repartir({ composicion: composicion ?? "uno-ancho", claves: r.entradas.map((x) => x.clave), division: e.division, conFranja, anotadas, lateral, comparada: dibujadaComparada });
+  return repartir({ composicion: composicion ?? "uno-ancho", claves: r.entradas.map((x) => x.clave), division: e.division, conFranja, anotadas, lateral, zona });
 }
 
 /**
@@ -242,13 +239,17 @@ export function ajustarEscena(raiz: HTMLElement): void {
   const titular = raiz.querySelector<HTMLElement>(".tb-esc-titular");
   if (titular) {
     raiz.classList.remove("is-titular-largo");
-    const t = tamanoDelTitular((escalon) => {
-      titular.style.fontSize = `calc(${escalon} * var(--lam-u) * var(--lam-tit-escala, 1))`;
-      const letra = parseFloat(getComputedStyle(titular).fontSize) || escalon;
-      return caberEnDosLineas(titular.scrollHeight, letra);
-    });
+    const conLineas = (lineas: number) =>
+      tamanoDelTitular((escalon) => {
+        titular.style.fontSize = `calc(${escalon} * var(--lam-u) * var(--lam-tit-escala, 1))`;
+        const letra = parseFloat(getComputedStyle(titular).fontSize) || escalon;
+        return caberEnLineas(titular.scrollHeight, letra, lineas);
+      });
+    // Un título corto tiene reservada una línea (`zonaDeLaEscena`): si su letra es más ancha de lo previsto, baja un escalón.
+    const t = (raiz.hasAttribute("data-titular-corto") ? conLineas(1) : null) ?? conLineas(2);
     if (t === null) raiz.classList.add("is-titular-largo");
   }
+  ponerLeyendaComun(raiz);
   // La pregunta sobre cada gráfico, antes que los gráficos: su alto es el que les deja a ellos.
   cortarRotulosDeEscena(raiz);
   if (raiz.dataset.disposicion) {
@@ -386,6 +387,12 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     else if (el.tipo === "cita" && (fuente.edicion || citaConTexto(el))) destino(el.lugar).push({ tipo: "cita", elemento: el });
   }
   const enPagina = e.composicion === "pagina";
+  // El tema de quien presenta (claro u oscuro) cambia el dibujo, no el recorrido (`vista/temaDeSala.ts`).
+  const estilo = useEstiloConTema(recorrido.estilo);
+  // Entre escalas lado a lado se reserva el renglón de su leyenda común (`leyendaComun.ts`), por el tipo de los gráficos y no por sus cifras (C2).
+  const conLeyendaComun = !foco && !lateral && varios && !enPagina && resuelta.entradas.every((x) => x.original?.tipo === "escala" && !x.comparado);
+  const reservado = conLeyendaComun ? ALTO_DE_LA_LEYENDA : 0;
+  const zona = zonaDeLaEscena({ titular: titularDeLaEscena, subtitulo: e.subtitulo, escala: escalaDelTitular(estilo), arriba: reservado });
   const conFranja = !enPagina && franja.length > 0;
 
   const anotaciones = e.elementos.filter((el) => el.tipo === "anotacion");
@@ -393,7 +400,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const anotadas = new Set([...lugaresAnot.keys()].filter((k) => anotaciones.some((a) => a.tipo === "anotacion" && resuelta.entradas.find((x) => x.clave === k)?.entrada.bloque === a.bloque)));
   const reparto: RepartoDeEscena = foco
     ? { bloques: repartirEnFoco(foco.claves, lateral !== null, foco.relacion, foco.repisa.length > 0), texto: null, franja: null }
-    : repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0, composicion, resuelta.entradas.some((x) => x.comparado && cargaEn(porGrupo, x.carga).estado === "listo" && (!x.total || cargaEn(porGrupo, x.total).estado !== "cargando")));
+    : repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0, composicion, zona);
   const cajaLateral = lateral ? (foco ? cajaDeLaTarjetaEnFoco() : zonaConLateral(lateral.ancho).lateral) : null;
   const anchoBase = foco ? anchoDeLaBase(foco.repisa.length) : null;
   const lugarDe = new Map(reparto.bloques.map((b) => [b.clave, b]));
@@ -456,7 +463,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     // Una entrada en forma de cifra no dibuja el pie de su bloque: su base solo puede ir en el pie de la escena.
     // En foco, dos o una relación, todas las bases van en el pie de la escena.
     const enSuPie = !foco && (x.comparado || (x.entrada.forma !== "cifra" && x.entrada.forma !== "cifras"));
-    if (c.estado === "listo" && c.resultado && c.resultado.base !== null && x.carga) bases.push({ nombre: foco ? nombreDe(x) : (rotuloDe(x) ?? nombreDe(x)), base: c.resultado.base, pequena: c.resultado.avisos.some((a) => a.codigo === "base_pequena"), enSuPie });
+    if (c.estado === "listo" && c.resultado && baseDelResultado(c.resultado) !== null && x.carga) bases.push({ nombre: foco ? nombreDe(x) : (rotuloDe(x) ?? nombreDe(x)), base: baseDelResultado(c.resultado) ?? 0, pequena: c.resultado.avisos.some((a) => a.codigo === "base_pequena"), enSuPie });
   }
   const textoDeBase = textoDeBaseDeEscena(bases);
   // La base no se apaga (inventario del 2026-11-25, 2.3b): mientras la escena espera sus cifras se ve la anterior,
@@ -484,8 +491,6 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const logo = tablero.identidad.logos[0];
   const srcLogo = logo ? imagenes?.[logo.id] : undefined;
   const patron = recorrido.patron;
-  // El tema de quien presenta (claro u oscuro) cambia el dibujo, no el recorrido (`vista/temaDeSala.ts`).
-  const estilo = useEstiloConTema(recorrido.estilo);
   const estudio = patron.estudio ? tablero.identidad.titulo.trim() : "";
 
   const enEscena = new Set(resuelta.entradas.map((x) => x.entrada.bloque));
@@ -551,6 +556,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       data-margen={patron.margen}
       data-tb-tema={esEstiloOscuro(estilo) ? "oscuro" : undefined}
       data-enfasis-activo={e.estado.resaltada ? "" : undefined}
+      data-titular-corto={!foco && zona.y - reservado < ZONA.y && titular.length <= LETRAS_POR_LINEA ? "" : undefined}
       data-varios={varios ? "" : undefined}
       data-base-comun={baseComun ? "" : undefined}
       data-disposicion={foco ? (foco.claves.length > 1 ? (foco.relacion ? "relacion" : "dos") : "foco") : undefined}
@@ -575,7 +581,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       </header>
       )}
       {ausente ? (
-        <div className="tb-esc-bloque tb-lam-slot is-vacio" style={{ left: `${ZONA.x}px`, top: `${ZONA.y}px`, width: `${ZONA.w}px`, height: `${ZONA.h}px` }}>
+        <div className="tb-esc-bloque tb-lam-slot is-vacio" style={{ left: `${zona.x}px`, top: `${zona.y}px`, width: `${zona.w}px`, height: `${zona.h}px` }}>
           <EstadoVacio titulo={(fuente.avisoSinBloque ?? AVISO_SIN_BLOQUE).titulo} detalle={(fuente.avisoSinBloque ?? AVISO_SIN_BLOQUE).detalle} />
         </div>
       ) : null}
@@ -585,6 +591,8 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
           return lugar ? dibujarBloque(x, lugar, cargaEn(porGrupo, x.carga), lugar.tenue ? nombreDe(x) || null : rotuloDe(x)) : null;
         })}
       </div>
+      {/* La llena el ajuste (`leyendaComun.ts`) cuando todos los gráficos usan la misma lista de respuestas. */}
+      {conLeyendaComun ? <div className="tb-esc-leyenda" aria-hidden="true" style={{ top: `${zona.y - ALTO_DE_LA_LEYENDA}px` }} /> : null}
       {relacion ? <Relacion relacion={relacion} /> : null}
       {lateral && cajaLateral ? (
         <div
@@ -616,7 +624,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
           minimo={tablero.minimo_casos}
           modo="presentar"
           lamina={propia}
-          area={ZONA}
+          area={lateral || foco ? ZONA : zona}
         />
       ) : null}
       {foco ? <Repisa piezas={foco.repisa} alFoco={foco.alFoco} alLado={foco.alLado} /> : null}

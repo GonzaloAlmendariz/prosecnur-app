@@ -30,6 +30,10 @@ const CAJAS_DE_ANCHO = ".tb-calor";
 /** Alto que se reserva al pie del cuerpo para decir cuántas filas quedaron fuera. */
 const RESERVA_DE_LA_NOTA = 22;
 const PASO = 0.05;
+/** Hasta cuántas veces la letra menor crece un dibujo que llena su caja: más allá, la letra le quita lugar al dibujo. */
+const CRECE_LLENO = 1.4;
+/** Un mapa crece menos: su lista de áreas muestra las que caben, y con la letra más grande pierde áreas. */
+const CRECE_LLENO_MAPA = 1.15;
 /**
  * Lo que se aprieta, en orden, antes de dejar una fila fuera (`escenario.css`): el aire entre filas, los rótulos a una
  * línea (el entero va en `title`) y, al final, lo mínimo que todavía separa una fila de otra.
@@ -466,8 +470,20 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   }
   // Ni así: el bloque toma su caja entera y deja fuera las filas que no caben.
   slot.dataset.ajuste = "lleno";
-  if (cuerpo) dejarFueraLasMenos(slot, cuerpo);
-  return { zoom: min, lleno: true };
+  if (!cuerpo) return { zoom: min, lleno: true };
+  dejarFueraLasMenos(slot, cuerpo);
+  if (cuerpo.dataset.quedan || cuerpo.dataset.recorta) return { zoom: min, lleno: true };
+  // Un dibujo que se estira a su caja (un mapa, unas líneas) nunca entra con su alto propio y quedaba con la letra menor
+  // aunque dentro de la caja sobrara lugar: con la caja llena y todo a la vista, su letra crece mientras siga entrando.
+  const apretado = slot.dataset.compacto;
+  slot.removeAttribute("data-compacto");
+  const z = mayorEscalaQueEntra(Math.min(max, Math.round(min * (articulo.querySelector(".tb-mapa-numeros") ? CRECE_LLENO_MAPA : CRECE_LLENO) * 100) / 100), min, (x) => {
+    ponerZoom(slot, lugar, x);
+    return entra(lugar, articulo, cuerpo) && !rotulosCortados(articulo);
+  });
+  if (z === null && apretado) slot.dataset.compacto = apretado;
+  ponerZoom(slot, lugar, z ?? min);
+  return { zoom: z ?? min, lleno: true };
 }
 
 /**

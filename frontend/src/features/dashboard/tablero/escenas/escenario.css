@@ -4,7 +4,8 @@
  *
  * Geometría del prototipo aprobado (tmp/revamp-recorridos/css/2-escenario.css): la escena mide
  * 1280 x 720 y se escala entera a su marco (--k). Marco constante: ceja y titular arriba (72 px
- * de margen, a 44 px del borde), zona de evidencia de 196 a 632, pie de 68 px con la base y el
+ * de margen, a 44 px del borde), zona de evidencia hasta 632 (desde 148 con el titular en una
+ * línea, 172 si además lleva subtítulo, 196 con dos), pie de 68 px con la base y el
  * número, logo arriba a la derecha. Medidas en múltiplos de --lam-u, como las láminas. */
 
 .tb-esc-marco {
@@ -67,6 +68,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: calc(9 * var(--lam-u));
+}
+
+/* El título va siempre a la misma altura: sin antetítulo se guarda su línea (26 más 9 de aire). Entre dos escenas
+   seguidas el título subía y bajaba 35 unidades según tuviera o no antetítulo. */
+.tb-esc-cab:not(:has(> .tb-esc-ceja)) {
+  padding-top: calc(35 * var(--lam-u));
 }
 
 .tb-esc-ceja {
@@ -707,6 +714,113 @@
   --tb-barra-grosor: clamp(var(--esc-grosor-min, 0.45em), calc(var(--tb-paso) * var(--tb-barra-grosor-proporcion, 0.42)), var(--esc-grosor-max, 1.2em));
   row-gap: clamp(0.3em, calc(var(--tb-paso) * 0.34), var(--esc-aire-tope, 1em));
   --tb-ritmo-tope: 4.6em;
+}
+
+/* La cifra va al extremo de su barra, como en la página (`bloques/manual.css`): a todo el ancho de la escena, una columna
+   de cifras a la derecha quedaba a media pantalla de las barras cortas. */
+.tb-esc .tb-barras[data-cifra="extremo"] {
+  --tb-cifra-reserva: calc(var(--tb-cifra-ch, 6) * 0.64 * var(--tb-barra-cifra-tamano, var(--pulso-type-body-size)) + 8px);
+}
+
+.tb-esc .tb-barras[data-cifra="extremo"] > .tb-barra > .tb-barra-pista {
+  grid-column: -2 / -1;
+  grid-row: 1;
+  margin-right: var(--tb-cifra-reserva);
+}
+
+.tb-esc .tb-barras[data-cifra="extremo"] > .tb-barra > .tb-barra-pista.con-causa {
+  margin-right: 0;
+}
+
+.tb-esc .tb-barras[data-cifra="extremo"] > .tb-barra > .tb-barra-valor {
+  grid-column: -2 / -1;
+  grid-row: 1;
+  justify-self: start;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  margin-left: calc(var(--tb-extremo, 0) * (100% - var(--tb-cifra-reserva)) + 6px);
+  text-align: left;
+  pointer-events: none;
+}
+
+.tb-esc .tb-barras[data-cifra="extremo"] > .tb-barra > .tb-barra-valor.is-conteo {
+  justify-self: end;
+  margin-left: 0;
+}
+
+@container tbcuerpo (min-width: 381px) {
+  .tb-esc .tb-barras[data-cifra="extremo"]:not(.is-ranking) { grid-template-columns: fit-content(42%) minmax(40px, 1fr); }
+  .tb-esc .tb-barras.is-ranking[data-cifra="extremo"] { grid-template-columns: 1.6em fit-content(42%) minmax(40px, 1fr); }
+}
+
+@container tbcuerpo (max-width: 380px) {
+  .tb-esc .tb-barras[data-cifra="extremo"] { grid-template-columns: minmax(0, 1fr); }
+  .tb-esc .tb-barras.is-ranking[data-cifra="extremo"] { grid-template-columns: 1.6em minmax(0, 1fr); }
+  .tb-esc .tb-barras[data-cifra="extremo"] > .tb-barra > :is(.tb-barra-pista, .tb-barra-valor) { grid-row: 2; }
+}
+
+/* Columnas de pie en escena: la cifra nunca es más ancha que su columna, así dos vecinas no se pisan. */
+.tb-esc .tb-columnas .tb-columna-valor {
+  font-size: min(var(--tb-barra-cifra-tamano, var(--pulso-type-body-size)), calc(100cqw / var(--tb-columnas, 1) / 4));
+}
+
+/* Las cifras al final de cada línea quedan dentro del dibujo: fuera de él, el bloque medía de más y su letra no crecía. */
+.tb-esc .tb-lineas-plot {
+  margin-right: 3em;
+}
+
+/* En un lugar bajo (dos gráficos uno sobre otro, la rejilla de cuatro) el radar cede su alto en vez de salir cortado. */
+.tb-esc:is([data-composicion="dos-sobre"], [data-composicion^="cuatro"], [data-composicion="tres-principal"], [data-composicion="pagina"]) .tb-radar .tb-radar-marco {
+  min-height: min(100cqw, 130px);
+}
+
+/* Un radar así de chico no lleva el número de sus anillos: caían sobre el nombre de los ejes. */
+.tb-esc[data-composicion="dos-sobre"] .tb-radar .tb-radar-anillo-rot {
+  display: none;
+}
+
+.tb-esc[data-composicion="pagina"] .tb-columnas {
+  min-height: 56px;
+}
+
+/* Una sola leyenda para los gráficos con la misma lista de respuestas (`leyendaComun.ts`), en su renglón sobre los
+   gráficos (`top`, en línea). */
+.tb-esc-leyenda {
+  position: absolute;
+  left: calc(72 * var(--lam-u));
+  right: calc(72 * var(--lam-u));
+  height: calc(20 * var(--lam-u));
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.tb-esc-leyenda:empty {
+  display: none;
+}
+
+.tb-esc-leyenda > .tb-escala-ley {
+  justify-content: flex-start;
+  max-width: none;
+  flex-wrap: nowrap;
+  gap: calc(22 * var(--lam-u));
+  margin: 0;
+}
+
+.tb-esc-leyenda > .tb-escala-ley > li {
+  flex: none;
+  max-width: none;
+  font-size: calc(14 * var(--lam-u));
+}
+
+.tb-esc[data-leyenda-comun] .tb-esc-bloque .tb-bloque-cuerpo > .tb-escala-ley {
+  display: none;
+}
+
+/* La base ya va en el pie de la escena: la tabla no la repite en su última fila. */
+.tb-esc[data-base-comun] .tb-tabla > tfoot {
+  display: none;
 }
 
 /* Bloque apretado (antes de dejar filas fuera): menos aire entre filas y pistas más finas, misma letra. */
