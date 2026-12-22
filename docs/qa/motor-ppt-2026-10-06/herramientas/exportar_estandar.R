@@ -16,7 +16,9 @@ geom <- list(unidad = "in", ancho = W, alto = H, margen_izq_borde = ML0, margen_
              # K15: la cifra de las láminas de composición es la pieza `cifra()` (recetario_piezas.R:51-56): valor de 0.62,
              # rótulo debajo (0.3), detalle en +0.9 (0.26); ocupa 1.15 y sus separadores van de y + 0.05 a y + 1.2 (p171).
              cifra_pieza = list(valor_h = 0.62, rotulo_dy = 0.62, rotulo_h = 0.3, detalle_dy = 0.9, detalle_h = 0.26, alto = 1.15, separador_dy = 0.05))
-tipografia_ppt <- list(unidad = "pt", titulo = 24, antetitulo = 10, subtitulo = 18, pregunta = 13, cifra = 14, cifra_fuera = 12, leyenda = 12, actor = 12,
+tipografia_ppt <- list(unidad = "pt", titulo = 24, antetitulo = 10, subtitulo = 18, pregunta = 13, cifra = 14, cifra_fuera = 12, leyenda = 12,
+                       # Láminas de escala (Gonzalo, 2026-12-22, "Letra mayor"): enunciado, público y leyenda.
+                       enunciado = 14, actor = 13, leyenda_escala = 14,
                        # Rótulo de cada categoría en barras, columnas y circulares (el `actor` es el público de la escala).
                        rotulo_categoria = 12,
                        # Ronda 2 de CCSS 2026 (1e2ed05dd): rótulo de cada barra (se reduce si no cabe), rótulos de tema de los
@@ -95,7 +97,7 @@ paletas <- list(
   mapa = list(clases = c("#C9D5EA", "#8EA3C6", "#4F6B9E", "#081F5C"), fuera = "#E2E6EC",
               uso = "Mapas de cobertura: cuatro clases del claro al oscuro; lo que queda fuera del marco, en gris."))
 grosor <- list(unidad = "in", nota = "por número de filas de la lámina; la barra no adelgaza por cifras chicas, la fila gana aire",
-  # Piso de grosor de la barra de escala en cm (ADR 0092, registro: rige sin declararlo; el informe lo cambia y 0 lo apaga).
+  # Piso de grosor de la barra de escala en cm (ADR 0164: el informe puede subirlo, nunca bajarlo).
   piso_escala_cm = 1.12,
   # Piso de la barra de escala dentro de un panel (media lámina), en cm: el mínimo de Contabilidad (lám. 18, 19 y 21:
   # 0,66 cm). El de la escala, 1,12 cm, no cabe en media lámina (Gonzalo, 2026-10-29: «0,66 cm, como Conta»).
@@ -105,18 +107,28 @@ grosor <- list(unidad = "in", nota = "por número de filas de la lámina; la bar
 # Composición de las láminas de escala (Sí/No, multilista, filtro): las medidas que el motor decide y que se midieron sobre
 # el informe de Contabilidad del motor anterior (GOAL docs/qa/goal-estandar-composicion-2026-10-29.md). Todo en pulgadas.
 composicion <- list(unidad = "in",
+  # Reparto del alto de una lámina de escala (ADR 0164, lamina_escala_reparto.R). Cada aire tiene su valor preferido y su
+  # mínimo: cuando falta alto todos ceden a la vez, en la misma proporción; cuando sobra, crecen hasta su tope.
+  reparto = list(
+    grosor_cm = list(list(barras_hasta = 4, cm = 1.30), list(barras_hasta = 999, cm = 1.12)),   # Gonzalo, 2026-12-22: "que se engrosen pero poco"
+    grosor_minimo_cm = 1.12,
+    publicos = list(desde = 8, cm = 0.95),   # única excepción: una afirmación entre ocho o nueve públicos (Gonzalo, 2026-12-20)
+    entre_barras = list(preferido = 0.16, minimo = 0.10),          # entre dos barras del mismo tema
+    entre_barras_sueltas = list(preferido = 0.16, minimo = 0),     # lo que se suma si cada tema tiene una sola barra
+    entre_temas = list(preferido = 0.26, minimo = 0.10),           # lo que se suma entre temas de varias barras
+    entre_textos = list(preferido = 0.22, minimo = 0.06),          # entre dos enunciados largos
+    cifra_chica = list(preferido = 0.36, con_guia = 0.26, margen = 0.04),   # sobre una barra con una cifra fuera de su tramo; por debajo de `con_guia` va sin guía
+    bajo_cabecera = 0.22,                                          # del título y subtítulo de la lámina a la zona de las barras
+    primera = list(preferido = 0.10, minimo = 0),                  # la primera barra bajo el rótulo Top Two Box
+    primera_con_chica = list(preferido = 0.18, minimo = 0.04),     # la misma, si lleva una cifra chica encima
+    bajo_titulo_con_box = list(preferido = 0.35, minimo = 0.25), bajo_titulo = list(preferido = 0.10, minimo = 0.06),
+    entre_bloques = list(preferido = 0.40, minimo = 0.14),         # más que entre dos barras: el título es del bloque de abajo
+    sobre_leyenda = list(preferido = 0.45, minimo = 0.14),
+    entre_barras_tope = 0.65, entre_temas_tope = 0.75),            # hasta dónde crece el aire cuando sobra alto
   escala = list(
-    aire_tema = 0.14,                # entre las barras de un mismo tema, borde a borde (Conta 0,10–0,35)
-    aire_entre_temas_max = 0.9,      # tope del aire entre temas cuando la lámina no llena su alto
-    aire_leyenda = 0.3,              # de la última barra (o premisa) a la leyenda
-    aire_leyenda_multilista = 0.09,  # del final del último bloque a la leyenda compartida (el bloque acaba 0,06 bajo su barra)
-    aire_leyenda_apretada = 0.12,    # lo mismo en la lámina apretada (M1), que no tiene sitio para más
-    aire_leyenda_fila = 0.17,        # de la barra a su leyenda cuando cada fila lleva la suya (Sí/No con escala, como Conta)
     aire_leyenda_solo = 0.55,        # de la barra a la leyenda en la lámina de una sola afirmación (recetario 216)
     rotulo_box_sobre = 0.45,         # el rótulo TOP TWO BOX sobre el inicio de la franja de barras
-    primera_chica = 0.18,            # alto de la primera barra bajo el bloque si su cifra chica sube (medio paso de 0,24 + 0,06):
-                                     # la cifra no se acerca al rótulo de la columna Top Two Box
-    columna_box = 1.5, columna_box_con_btb = 1.25),   # ancho de la columna Top/Bottom Two Box
+    columna_box = 1.5, columna_box_con_btb = 1.55),   # ancho de la columna Top/Bottom Two Box
   filtro = list(                     # pregunta filtro y subpregunta (lamina_filtro_sub.R; PPT 23 de Renzo, p193)
     columna_box = 1.3,               # columna Top Two Box de la barra del filtro y de la subpregunta
     rotulo_box_sobre = 0.4,          # el rótulo TOP TWO BOX sobre la barra de la subpregunta
@@ -134,15 +146,7 @@ composicion <- list(unidad = "in",
                        min_graf_w = 3.6, dy = 0.6, cuerpo_pt = 13, enc_pt = 12, relleno_pt = 12),
   tabla_general = list(col1 = 2.2, col = 1.15, fila = 0.42, cuerpo_pt = 12, enc_pt = 12, relleno_pt = 14),
   multilista = list(                 # varios bloques en una lámina (lamina_multilista.R; recetario p144)
-    gap_bloques = 0.27,              # del fondo de un bloque al título del siguiente (p144: 0,33 desde la barra)
-    aire_titulo = 0.1,               # del título del bloque a su primera fila, sin columna Top Two Box
-    aire_ttb = 0.35,                 # lo mismo con columna Top Two Box: su rótulo cabe en medio
-    rotulo_box_sobre = 0.37,         # el rótulo TOP TWO BOX sobre la franja de un bloque con título (p144)
-    alto_leyenda = 0.5),             # alto de la leyenda propia de un bloque, con su aire al siguiente
-  apretada = list(                   # la lámina que sólo cabe con el aire en su mínimo (M1, lamina_escala_aire.R)
-    holgura_chica = 0.03,            # de la cifra chica a la barra de arriba (0,075 en la lámina normal)
-    aire_ttb = 0.25,                 # del título del bloque a su primera fila con Top Two Box
-    extra_franja = 0.30),            # lo que la franja de datos baja hacia el pie
+    rotulo_box_sobre = 0.37),        # el rótulo TOP TWO BOX sobre la franja de un bloque con título (p144)
   perfil = list(                     # paneles de las láminas de perfil y mixtas, como Conta (lamina_perfil_panel.R; ítems 18–20)
     titulo_pt = 16,                  # pregunta del panel, centrada
     rotulo_pt = c(13, 12.5, 12, 11.5, 11),   # categoría: 13 pt y baja medio punto sólo si así quedan más paneles nativos
@@ -160,10 +164,7 @@ composicion <- list(unidad = "in",
   portada_plantilla = list(         # encargo y fecha de la portada sobre «Title Slide», como Conta (ítem 26; lamina_portada_plantilla.R)
     encargo = list(left = 3.30, top = 5.50, width = 6.75, height = 0.56), fecha = list(left = 9.17, top = 6.21, width = 3.06, height = 0.40),
     encargo_pt = 18, fecha_pt = 18),
-  llenar = list(                     # la lámina con alto de sobra (lamina_escala_llenar.R)
-    aire_leyenda = 0.45,             # Conta 0,3–0,75
-    aire_entre_temas_max = 1.0,      # Conta: mediana 0,74; 1,1–1,4 con pocas barras
-    aire_publicos_max = 0.65,        # públicos de una sola pregunta (Conta 0,65–0,84)
+  llenar = list(                     # la lámina con alto de sobra
     piso_leyenda = 0.32,             # la leyenda de una fila no baja de base_y menos esto
     grosor = list(list(filas_hasta = 2, grosor = 0.70), list(filas_hasta = 3, grosor = 0.66), list(filas_hasta = 4, grosor = 0.58),
                   list(filas_hasta = 6, grosor = 0.51), list(filas_hasta = 9, grosor = 0.38), list(filas_hasta = 999, grosor = 0.32))))

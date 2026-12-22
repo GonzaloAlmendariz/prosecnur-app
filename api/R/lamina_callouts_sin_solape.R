@@ -98,12 +98,13 @@
   # Dos cifras vecinas se separan lo que miden más un aire, no un 0,46 in fijo: dos «2%» (0,26 in) quedaban a 0,46 y la
   # guía de la segunda cruzaba un tramo largo (Gonzalo, 2026-10-29: «un pequeño error en ese 2 % y su rama»).
   sep <- function(k) (anchos[k - 1L] + anchos[k]) / 2 + 0.08
-  pos <- cs
+  izq <- .std_geom("margen_izq")   # una barra que arranca en el margen no saca su primera cifra de él
+  pos <- pmax(cs, izq + anchos / 2)
   for (k in seq_along(pos)[-1]) pos[k] <- max(pos[k], pos[k - 1] + sep(k))
   m <- length(pos); lim <- x + w - 0.12
   if (m && pos[m] > lim) { pos[m] <- lim; if (m > 1) for (k in (m - 1):1) pos[k] <- min(pos[k], pos[k + 1] - sep(k + 1L)) }
   if (!.lam_callouts_chocan(cs, pos, anchos)) return(pos)
-  structure(.lam_callouts_sin_solape(cs, anchos, x - 0.15, x + w + 0.15), reparto = "nuevo")
+  structure(.lam_callouts_sin_solape(cs, anchos, max(izq, x - 0.15), x + w + 0.15), reparto = "nuevo")
 }
 
 #' Centros de las cifras chicas de una fila divergente: la colocación de siempre (secuencial, sin cruzar el centro) si no

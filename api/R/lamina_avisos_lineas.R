@@ -159,7 +159,7 @@
   n <- max(0L, unlist(lapply(grupos, function(premisas) {
     if (!length(premisas)) return(integer())
     textos <- vapply(premisas, function(p) { x <- as.character(p$texto %||% "")[1]; if (is.na(x)) "" else x }, "")
-    .lam_lineas_tinta(textos, .lam_escala_ancho_prem(premisas), .std_pt("pregunta"), TRUE)
+    .lam_lineas_tinta(textos, .lam_escala_ancho_prem(premisas), .std_pt("enunciado"), .lam_negrita("premisa", !isFALSE(premisas[[1]]$negrita)))
   })))
   if (activo) return(.lam_avisos_anotar(lineas = n))
   if (n < 1L) return(invisible(FALSE))

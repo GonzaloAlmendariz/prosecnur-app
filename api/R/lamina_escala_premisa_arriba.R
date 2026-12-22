@@ -68,8 +68,8 @@
 .lam_escala_arriba_geo <- function(espec, premisas, y0, y1) {
   L <- .std_geom("likert"); cb <- .lam_escala_columnas_box(espec)
   x <- L$x_premisa; wb <- L$x_barra + cb$ancho_barra - x
-  pt <- .std_pt("pregunta"); n <- length(premisas)
-  hp <- vapply(premisas, function(p) .lam_alto_tinta(as.character(p$texto %||% "")[1], wb + 0.2, pt, TRUE), 0)
+  pt <- .std_pt("enunciado"); n <- length(premisas)
+  hp <- vapply(premisas, function(p) .lam_alto_tinta(as.character(p$texto %||% "")[1], wb + 0.2, pt, .lam_negrita("premisa", !isFALSE(p$negrita))), 0)
   chica <- vapply(premisas, function(p) any(vapply(p$filas, function(fl) .lam_tiene_peq(.lam_escala_seg(espec, fl$i), wb), TRUE)), TRUE)
   sube <- ifelse(chica, .LAM_ARRIBA$sube_chica, 0)   # la cifra chica sube 0.28 in sobre su barra (`.lam_barra_apilada`): no pisa la premisa
   g <- min(.LAM_ARRIBA$grosor_max, max(.std_piso_escala_in(), .std_grosor(n, "escala_apilada")))
@@ -108,7 +108,7 @@
 #' Dibuja la batería con cada premisa encima de su barra, la columna de Top Two Box (si la hay) y la leyenda bajo las barras
 #' @return Invisible, la `y` donde terminan las barras.
 #' @keywords internal
-.lam_bloque_escala_arriba <- function(lz, espec, premisas, leyenda = TRUE, negrita = TRUE) {
+.lam_bloque_escala_arriba <- function(lz, espec, premisas, leyenda = TRUE) {
   azul <- .std_color("azul")
   fr <- .lam_escala_arriba_franja(espec, leyenda); y0 <- fr$y0; piso <- fr$piso; centro <- fr$centro
   ley <- espec$leyenda; labels <- espec$categorias$rotulo[ley]
@@ -120,7 +120,7 @@
                                    cc$color, bold = TRUE, align = "center", nombre = paste0(cc$prefijo, ":rotulo"))
   for (i in seq_along(premisas)) {
     p <- premisas[[i]]; fl <- p$filas[[1]]
-    .lam_txt(lz, p$texto, geo$x - .LAM_SANGRIA_TXT, y, geo$wb + 2 * .LAM_SANGRIA_TXT, geo$hp[i], geo$pt, azul, bold = negrita,
+    .lam_txt(lz, p$texto, geo$x - .LAM_SANGRIA_TXT, y, geo$wb + 2 * .LAM_SANGRIA_TXT, geo$hp[i], geo$pt, azul, bold = !isFALSE(p$negrita),
              nombre = "premisa")
     yb <- y + geo$hp[i] + .LAM_ARRIBA$aire_rotulo + geo$sube[i]
     antes <- length(lz$cajas)
@@ -163,7 +163,7 @@
 #' Una pregunta partida en dos láminas no cambia de forma a mitad de camino (CCSS, redes sociales: la primera parte, con
 #' cifras chicas en cuatro barras, no cabía y salía con su columna de premisas, y la segunda con la premisa encima).
 #' Sin la opción de tarjetas devuelve `FALSE` y nada cambia.
-#' @param partes Partes de la escala (`.lam_escala_partir`).
+#' @param partes Partes de la escala (`.lam_escala_partes`).
 #' @keywords internal
 .lam_escala_arriba_partes <- function(espec, partes) {
   modos <- lapply(partes, .lam_escala_tarjetas_parte, espec = espec)

@@ -2,7 +2,8 @@
 # da con 6 barras) en las láminas de ESCALA de Arte; si con ese piso no caben, se parten. Se declara con `grosor_piso_cm`
 # (slot de la lámina o `presets$base$args` del informe). Desde 2026-10-26 (Gonzalo: «las barras se ven muy delgadas cuando
 # pensé que ya habíamos solucionado eso en el motor actual») el piso del estándar (`ppt.grosor.piso_escala_cm`, 1,12 cm)
-# rige sin declaración; un 0 explícito lo apaga. Las categóricas quedan fuera.
+# rige sin declaración. Desde el ADR 0164 es una norma: el informe puede pedir barras más gruesas, nunca más delgadas (antes un
+# 0 lo apagaba y esta prueba daba por buena la barra de 0,61 cm que llegó al informe de Acreditación). Las categóricas quedan fuera.
 
 .niv_gp <- c(t1 = "Totalmente en desacuerdo", t2 = "En desacuerdo", t3 = "De acuerdo", t4 = "Totalmente de acuerdo", t5 = "SIN INF")
 .espec_gp <- function(n, largo = FALSE, base = 51) {
@@ -34,13 +35,14 @@ test_that("sin declarar piso rige el del estándar: 6 barras no bajan de 1,12 cm
   expect_gte(min(.alto_seg_cm(o$doc)), PISO_CM - 0.005)
 })
 
-test_that("con piso 0 (apagado a propósito) el grosor es el de la tabla y las barras de 6 con cifras chicas siguen finas", {
-  withr::local_options(prosecnur.grosor_piso_cm = 0)
-  expect_equal(.std_grosor(6, "escala_apilada"), 0.44)   # la tabla del estándar va en pulgadas (≈ 1,12 cm)
-  expect_equal(.std_grosor(9, "escala_apilada"), 0.38)
-  o <- .laminas_gp(.espec_gp(6))
-  expect_identical(o$partes, 1L)
-  expect_lt(min(.alto_seg_cm(o$doc)), 1.0)    # la regla de cifras chicas adelgaza (0,61 cm medido en Arte)
+test_that("un piso de 0 o de 0,35 cm declarado en el informe no adelgaza la barra: el mínimo del estándar es una norma", {
+  for (piso in c(0, 0.35)) {
+    withr::local_options(prosecnur.grosor_piso_cm = piso)
+    expect_equal(.std_piso_escala_in(), PISO_CM / 2.54)
+    o <- .laminas_gp(.espec_gp(6))
+    expect_identical(o$partes, 1L)
+    expect_gte(min(.alto_seg_cm(o$doc)), PISO_CM - 0.005)    # con la regla anterior: 0,61 cm
+  }
 })
 
 test_that("con piso 1,12 cm una escala de 6 barras no baja de 1,12 cm", {
@@ -49,7 +51,7 @@ test_that("con piso 1,12 cm una escala de 6 barras no baja de 1,12 cm", {
   expect_gte(min(.alto_seg_cm(o$doc)), PISO_CM - 0.005)
 })
 
-test_that("con piso y evitar_cont = FALSE, una lámina de enunciados largos se parte en 2 en vez de apretarse; sin piso, cabe en 1", {
+test_that("con evitar_cont = FALSE una lámina de enunciados largos se parte en 2 en vez de apretarse", {
   # M1 (2026-10-22): por defecto, con piso, el aire cede hasta su mínimo y la lámina de 4 enunciados largos cabe en 1
   # (test-lamina-escala-m1-sin-cont.R); apagado, `evitar_cont = FALSE`, vale lo de N1: se parte.
   expect_identical(.laminas_gp(.espec_gp(4, largo = TRUE))$partes, 1L)
@@ -71,20 +73,9 @@ test_that("el piso sube el grosor de escala y deja las categóricas como estaban
   expect_equal(.std_grosor(8, "categorias"), cat_antes)
   options(prosecnur.grosor_piso_cm = 0.5)    # un piso menor que la tabla no adelgaza
   expect_equal(.std_grosor(2, "escala_apilada"), esc_2)
-  options(prosecnur.grosor_piso_cm = 0)      # 0 = sin piso
-  expect_equal(.std_grosor(8, "escala_apilada"), 0.38)
 })
 
-test_that("con piso la partición no usa la tolerancia 1,15: 6 barras que se pasan por poco se parten", {
-  e <- .espec_gp(6, largo = TRUE); pr <- .lam_escala_premisas(e)
-  alto_6 <- function(p) 1.10 * .lam_escala_alto_util()          # pasa por 10 %: antes se compactaba
-  op <- options(prosecnur.grosor_piso_cm = 0); on.exit(options(op))   # 0 = sin piso (el estándar ya trae uno)
-  expect_length(.lam_escala_partir(pr, alto_fn = alto_6), 1L)
-  options(prosecnur.grosor_piso_cm = PISO_CM)
-  expect_gt(length(.lam_escala_partir(pr, alto_fn = alto_6)), 1L)
-})
-
-test_that("el slot y el informe llevan grosor_piso_cm; el slot gana y 0 lo apaga", {
+test_that("el slot y el informe llevan grosor_piso_cm; el slot gana y ninguno baja del mínimo", {
   ov <- function(...) p_barras_multiapiladas(modo = "var", vars = c("p1", "p2"), ...)$overrides$grosor_piso_cm
   expect_equal(ov(grosor_piso_cm = 1.12), 1.12)
   expect_null(ov())
@@ -94,8 +85,10 @@ test_that("el slot y el informe llevan grosor_piso_cm; el slot gana y 0 lo apaga
   pre <- list(base = list(args = list(grosor_piso_cm = 1.12)))
   op <- .casos_junto_fijar(pre); on.exit(options(op), add = TRUE)
   expect_equal(getOption("prosecnur.grosor_piso_cm"), 1.12)
-  e <- .espec_gp(6); e$grosor_piso_cm <- 0     # el slot en 0 apaga el piso del informe
-  expect_lt(min(.alto_seg_cm(.laminas_gp(e)$doc)), 1.0)
+  e <- .espec_gp(4); e$grosor_piso_cm <- 1.5   # el slot pide una barra más gruesa que la del informe
+  expect_equal(min(.alto_seg_cm(.laminas_gp(e)$doc)), 1.5, tolerance = 0.01)
+  e$grosor_piso_cm <- 0
+  expect_gte(min(.alto_seg_cm(.laminas_gp(e)$doc)), PISO_CM - 0.005)
   options(op)
   expect_null(getOption("prosecnur.grosor_piso_cm"))
   expect_warning(.casos_junto_fijar(list(base = list(args = list(grosor_piso_cm = "x")))), "grosor_piso_cm")

@@ -185,22 +185,20 @@
   n <- max(1L, as.integer(n_filas))
   g <- tabla[[length(tabla)]]$grosor
   for (fila in tabla) if (n <= fila$filas_hasta) { g <- fila$grosor; break }
-  if (identical(tipo, "escala_apilada")) min(max(g, .std_piso_escala_in()), max(.lam_escala_grosor_max_in(), .std_piso_escala_in())) else g   # tope de 1.30 cm (lamina_escala_tope.R)
+  if (identical(tipo, "escala_apilada")) max(g, .std_piso_escala_in()) else g
 }
 
-#' Piso de grosor de las barras de escala, en pulgadas (0 = sin piso)
+#' Grosor mínimo de las barras de escala, en pulgadas
 #'
-#' Lo fija `options(prosecnur.grosor_piso_cm = )`: el informe (`presets$base$args$grosor_piso_cm`, vía
-#' `.grosor_piso_fijar()`) o, durante una lámina, el slot (`espec$grosor_piso_cm`); sin ninguno, el token
-#' `ppt.grosor.piso_escala_cm` del estándar. Un 0 o un valor no numérico no es piso. Solo geometría.
+#' El del estándar (`ppt.grosor.piso_escala_cm`) o, si es mayor, el que declare el informe (`presets$base$args$grosor_piso_cm`,
+#' vía `.grosor_piso_fijar()`) o la lámina (`espec$grosor_piso_cm`). Un valor menor, o 0, no adelgaza la barra: el mínimo es
+#' una norma y no un ajuste (ADR 0164; Gonzalo, 2026-12-22, por las barras de 0.61 cm de un informe con el piso en 0.35).
 #' @keywords internal
 .std_piso_escala_in <- function() {
-  # Sin declaración (ni del informe ni del slot) rige el piso del estándar: «las barras se ven muy delgadas» (Gonzalo,
-  # 2026-10-26) en todo proyecto que no lo declarara. Un 0 explícito lo sigue apagando.
-  op <- getOption("prosecnur.grosor_piso_cm")
-  v <- suppressWarnings(as.numeric(op %||% .std_valor("ppt", "grosor", "piso_escala_cm")))
-  if (length(v) != 1L || !is.finite(v) || v <= 0) return(0)
-  v / 2.54
+  minimo <- .std_valor("ppt", "grosor", "piso_escala_cm")
+  v <- suppressWarnings(as.numeric(getOption("prosecnur.grosor_piso_cm") %||% minimo))
+  if (length(v) != 1L || !is.finite(v)) v <- minimo
+  max(v, minimo) / 2.54
 }
 
 #' Piso de la barra de escala dentro de un panel (media lámina), en pulgadas: `ppt.grosor.piso_panel_cm`
@@ -210,7 +208,7 @@
 #' @keywords internal
 .std_piso_panel_in <- function() .std_valor("ppt", "grosor", "piso_panel_cm") / 2.54
 
-#' Fija el piso del slot mientras se compone su lámina (gana al del informe; 0 lo quita); NULL no toca nada
+#' Fija el piso del slot mientras se compone su lámina (gana al del informe); NULL no toca nada
 #' @return Las opciones anteriores, para `on.exit(options(...))`.
 #' @keywords internal
 .grosor_piso_slot <- function(piso_cm) if (is.null(piso_cm)) list() else options(prosecnur.grosor_piso_cm = piso_cm)
@@ -230,16 +228,11 @@
   options(prosecnur.grosor_piso_cm = as.numeric(declarado))
 }
 
-#' M1 (Gonzalo, 2026-10-22): ¿se evita el «(cont.)» comprimiendo el AIRE (no la barra) cuando hay piso de grosor?
+#' ¿Cede el aire antes de partir la lámina en "(cont.)"? (Gonzalo, 2026-10-22: "mientras menos (cont) haya mejor")
 #'
-#' `options(prosecnur.evitar_cont = )`, que fija `presets$base$args$evitar_cont` (`.evitar_cont_fijar()`). Sin declarar,
-#' sigue al piso: con piso se evita el «(cont.)»; sin piso nada cambia. `FALSE` apaga la compresión (N1 puro: se parte).
+#' Sí, salvo que el informe lo apague (`presets$base$args$evitar_cont = FALSE`, `.evitar_cont_fijar()`).
 #' @keywords internal
-.std_evitar_cont <- function() {
-  v <- getOption("prosecnur.evitar_cont")
-  if (is.null(v) || length(v) != 1L || is.na(v)) return(.std_piso_escala_in() > 0)
-  isTRUE(as.logical(v)) && .std_piso_escala_in() > 0
-}
+.std_evitar_cont <- function() !isFALSE(as.logical(getOption("prosecnur.evitar_cont", TRUE))[1])
 
 #' Fija `evitar_cont` del informe (`presets$base$args$evitar_cont`); sin declaración no toca nada
 #' @return Las opciones anteriores, para `on.exit(options(...))`.
@@ -254,7 +247,7 @@
 #' @keywords internal
 .std_aire_chica <- function() .std_geom("aire_cifra_chica")
 
-#' Medida de composición del estándar (`ppt.composicion`): `.std_comp("escala", "aire_tema")`
+#' Medida de composición del estándar (`ppt.composicion`): `.std_comp("escala", "columna_box")`
 #'
 #' Las decisiones de composición de las láminas de escala, medidas sobre Contabilidad (GOAL estándar de composición,
 #' 2026-10-29), viven con nombre en el JSON y no como constantes sueltas en cada archivo.

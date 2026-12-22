@@ -1,23 +1,18 @@
 source("setup-load-all.R")
 
-# B4 (decisión del lead, opción A): las láminas gemelas de un mazo (misma firma: las mismas barras de escala) salen con la
-# misma barra, la mínima de su familia; una lámina sin gemela conserva su engrosamiento.
+# Las láminas categóricas de un mazo salen con la misma barra, la mínima de su familia. Las de escala miden lo mismo por su
+# número de barras, sin familias (ADR 0164).
 
 test_that("las familias se arman por firma y sólo cuentan las de dos o más láminas", {
-  L <- list(list(firma = "escala:4", grosor = 0.57), list(firma = "escala:4", grosor = 0.44), list(firma = "escala:2", grosor = 0.7))
+  L <- list(list(firma = "categorias", grosor = 0.57), list(firma = "categorias", grosor = 0.44), list(firma = "otra", grosor = 0.7))
   f <- .lam_gf_familias(L)
-  expect_identical(f$firma, "escala:4"); expect_equal(f$minimo, 0.44)
-  lz <- .lam_lienzo(); .lam_gf_anotar(lz, 0.5, 2, 5); .lam_gf_anotar(lz, 0.5, 1, 2)
-  expect_identical(.lam_gf_firma(lz), "escala:2-si_no:1")   # dos escalas y una Sí/No no son gemelas de dos escalas
-  lz2 <- .lam_lienzo(); .lam_gf_anotar(lz2, 0.5, 3, 2); expect_identical(.lam_gf_firma(lz2), "escala:0-si_no:3")
-  op <- options(prosecnur.lam_gf_tope = 0.45); on.exit(options(op))
-  expect_lte(.lam_grosor_holgado(4), 0.45)
+  expect_identical(f$firma, "categorias"); expect_equal(f$minimo, 0.44)
 })
 
 test_that("una gemela bajo el piso del estándar no adelgaza a su familia", {
   piso <- 1.12 / 2.54
-  L <- list(list(firma = "escala:6", grosor = 0.55, piso = piso), list(firma = "escala:6", grosor = 0.48, piso = piso),
-            list(firma = "escala:6", grosor = 0.24, piso = piso))
+  L <- list(list(firma = "categorias", grosor = 0.55, piso = piso), list(firma = "categorias", grosor = 0.48, piso = piso),
+            list(firma = "categorias", grosor = 0.24, piso = piso))
   f <- .lam_gf_familias(L)
   expect_equal(f$minimo, 0.48); expect_identical(f$n, 2L)
   # Sola sobre el piso, ya no hay familia: cada lámina conserva su barra.
@@ -28,7 +23,7 @@ test_that("una gemela bajo el piso del estándar no adelgaza a su familia", {
   survey = data.frame(name = paste0("p", seq_along(etiquetas)), type = "select_one lk", list_name = "lk", label = etiquetas, stringsAsFactors = FALSE),
   choices = data.frame(list_name = "lk", name = as.character(1:4), label = c("Nada", "Poco", "Algo", "Mucho"), stringsAsFactors = FALSE), orders_list = NULL)
 
-test_that("dos láminas gemelas salen con la misma barra en el mazo; la que tiene alto de sobra cede hasta la de su gemela", {
+test_that("dos láminas de escala con las mismas barras miden lo mismo en el mazo aunque una tenga enunciados largos", {
   set.seed(4)
   d <- as.data.frame(replicate(8, sample(as.character(1:4), 120, TRUE)), stringsAsFactors = FALSE); names(d) <- paste0("p", 1:8)
   largo <- paste("Enunciado largo de una pregunta que ocupa varias líneas en la columna de las premisas y que obliga a la fila a crecer", 1:4)

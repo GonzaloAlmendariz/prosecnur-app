@@ -7,9 +7,8 @@
 # que usan cada recurso (reporte_word_como_leer_auto.R) y reporte_plan_ppt.R (congelado) la sigue pasando.
 #
 # R0 (usuario, 2026-10-22): el Word «debe estar estrechamente conectado a cómo el ppt se configura ahora, en cuántas láminas».
-# El PPT parte una multiapilada con `.lam_escala_partir` (escala simple) y `.lam_multilista_planear` (multilista); aquí se
-# repite ESA decisión sobre la espec que el PPT ya colgó de su plot (`pulso_espec` / `pulso_multilista`), sin dibujar nada,
-# y se entrega como una fila por premisa: `bloque` (1 salvo en multilista), `id` (grupo_id del tema; "" sin actores),
+# El PPT parte una multiapilada con `.lam_escala_planear_laminas` (escala simple y multilista); aquí se repite ESA decisión
+# sobre la espec que el PPT ya colgó de su plot (`pulso_espec` / `pulso_multilista`), sin dibujar nada, y se entrega como una fila por premisa: `bloque` (1 salvo en multilista), `id` (grupo_id del tema; "" sin actores),
 # `texto` (enunciado) y `parte` (número de lámina). El Word la usa como TOPE (una figura nunca cruza un corte del PPT; puede
 # ser más fina) y mapea premisas a temas por `id` o `texto`, nunca por posición. Sin espec utilizable (no nativo, nulo, en
 # filas, «Sin datos») devuelve NULL y rigen las reglas del criterio. Sin «(cont.)»: eso es del PPT.
@@ -42,8 +41,7 @@
     if (is.null(items)) return(NULL)
     for (k in seq_along(items)) items[[k]]$.bloque <- k
     .op <- c(.grosor_piso_slot(items[[1]]$espec$grosor_piso_cm), .lam_escala_ensanche_previa()); on.exit(options(.op), add = TRUE)
-    compartida <- .lam_multilista_leyenda_compartida(lapply(items, `[[`, "espec")); .lam_multilista_ensanche_fijar(items, compartida)
-    partes <- .lam_multilista_planear(items, compartida)
+    .lam_escala_ensanche_fijar(items); partes <- .lam_escala_planear_laminas(items)
     out <- lapply(seq_along(partes), function(j) do.call(rbind, lapply(partes[[j]], function(t) {
       .word_particion_filas(t$premisas, t$espec, j, t$.bloque)
     })))
@@ -52,8 +50,9 @@
   espec <- attr(plot, "pulso_espec")
   if (is.null(espec) || !identical(espec$tipo, "escala") || !NROW(espec$filas) || .lam_escala_modo_filas(espec)) return(NULL)
   .op <- c(.grosor_piso_slot(espec$grosor_piso_cm), .lam_escala_ensanche_previa()); on.exit(options(.op), add = TRUE)
-  premisas <- .lam_escala_premisas(espec); .lam_escala_ensanche_fijar(premisas, espec)   # la misma partición que el PPT
-  partes <- .lam_escala_partir(premisas, aire_min_fn = function(p) .lam_escala_aire_minimo(p, chica = .lam_escala_chica_por_premisa(espec, p))$alto)
+  premisas <- .lam_escala_premisas(espec); encabezar <- length(premisas) == 1L   # la misma partición que el PPT
+  .op <- c(.op, .lam_escala_muchos_publicos(premisas)); .lam_escala_ensanche_fijar(list(.lam_escala_bloque(espec, premisas)), encabezar)
+  partes <- .lam_escala_partes(espec, premisas)
   out <- lapply(seq_along(partes), function(j) .word_particion_filas(partes[[j]], espec, j))
   .word_particion_ordenar(do.call(rbind, out))
 }

@@ -66,7 +66,7 @@
   if (!isTRUE(auto) || !isTRUE(espec$premisas_son_grupos) || !length(premisas)) return(wp)
   textos <- vapply(premisas, function(p) as.character(p$texto %||% "")[1], "")
   notas <- unlist(lapply(premisas, function(p) p$nota), use.names = FALSE)
-  tinta <- max(c(0, .lam_ancho_tinta(textos, .std_pt("pregunta"), TRUE),
+  tinta <- max(c(0, .lam_ancho_tinta(textos, .std_pt("enunciado"), .lam_negrita("premisa", !isFALSE(premisas[[1]]$negrita))),
                  if (length(notas)) .lam_ancho_tinta(as.character(notas), .std_pt("n"))), na.rm = TRUE)
   if (!is.finite(tinta) || tinta <= 0) return(wp)
   propia <- max(1.0, tinta + 0.3)
@@ -85,8 +85,8 @@
   textos <- vapply(premisas, function(p) as.character(p$texto %||% "")[1], "")
   textos <- textos[nzchar(textos)]
   if (!length(textos)) return(wp)
-  pt <- .std_pt("pregunta")
-  lineas <- function(w) vapply(textos, function(x) .lam_lineas_tinta(x, w - 0.3, pt, TRUE), 0)
+  pt <- .std_pt("enunciado"); negrita <- .lam_negrita("premisa", !isFALSE(premisas[[1]]$negrita))
+  lineas <- function(w) vapply(textos, function(x) .lam_lineas_tinta(x, w - 0.3, pt, negrita), 0)
   tope <- lineas(wp)
   cabe <- function(w) all(lineas(w) <= tope)
   lo <- 1.0; hi <- wp

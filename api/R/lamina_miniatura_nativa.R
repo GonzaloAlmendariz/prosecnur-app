@@ -64,7 +64,7 @@
   actual <- doc$cursor; n0 <- length(doc)
   gf <- .LAM_GF$laminas; notas <- .lam_avisos_estado$notas; inicio <- .lam_avisos_estado$inicio
   on.exit({ .LAM_GF$laminas <- gf; .lam_avisos_estado$notas <- notas; .lam_avisos_estado$inicio <- inicio }, add = TRUE)
-  op <- options(prosecnur.lam_leyenda_antetitulo = FALSE); on.exit(options(op), add = TRUE)
+  op <- options(prosecnur.lam_leyenda_antetitulo = FALSE, prosecnur.letra_desplazo = .lam_miniatura_letra()); on.exit(options(op), add = TRUE)
   s <- slide; s$meta <- utils::modifyList(s$meta %||% list(), list(antetitulo = NULL))
   s$slots <- list(title = " ")
   # Lo que la lámina de paso agregue se borra siempre, también si falla a medio dibujar (el mazo de officer es compartido).
@@ -81,6 +81,20 @@
   if (is.null(doc2)) return(NULL)
   sl <- if (length(doc2) - n0 == 1L) doc2$slide$get_slide(length(doc2))$get()   # si la partió en varias, no sirve
   if (is.null(sl)) NULL else .lam_miniatura_extraer(sl)
+}
+
+#' La letra de un gráfico achicado: la leyenda de la escala baja al cuerpo de la leyenda de los demás gráficos
+#'
+#' Sola en su lámina, la escala lleva su leyenda a 14 pt (`leyenda_escala`). Aquí comparte lámina con otros gráficos y cada
+#' rol va con el mismo cuerpo en todos los paneles.
+#' @return El valor de `prosecnur.letra_desplazo` para la lámina de paso.
+#' @keywords internal
+.lam_miniatura_letra <- function() {
+  previo <- getOption("prosecnur.letra_desplazo") %||% list()
+  ppt <- previo$ppt %||% numeric(0)
+  ppt[["leyenda_escala"]] <- .std_pt("leyenda") - .std_valor("ppt", "tipografia", "leyenda_escala")
+  previo$ppt <- ppt
+  previo
 }
 
 #' Los nodos de primer nivel que son el gráfico (sin título, pie, marcadores ni nota de diferencias, que la lámina

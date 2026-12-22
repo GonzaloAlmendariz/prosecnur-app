@@ -72,40 +72,29 @@
   # primer add_slide y saldría corrido. Se fuerza antes de tocar el documento (verificador de N1).
   force(folio)
   .op_piso <- c(.grosor_piso_slot(espec$grosor_piso_cm), .lam_escala_ensanche_previa()); on.exit(options(.op_piso), add = TRUE)   # N1: piso del slot; ensanche justo
-  .op_ley <- options(prosecnur.lam_filas_leyenda = .lam_escala_filas_leyenda(espec)); on.exit(options(.op_ley), add = TRUE)   # la leyenda de varias filas reserva su alto
   .op_bajar <- options(prosecnur.lam_leyenda_bajar_in = espec$leyenda_bajar_in); on.exit(options(.op_bajar), add = TRUE)   # G8: "Mover leyenda" del slot
   # Un título de más de tres líneas baja la zona de datos antes de planear las partes (lamina_titulo_alto.R).
   .lam_con_titulo(c(titulo, .particion_titulo_cont(titulo)), sub = sub, {
-  premisas <- .lam_escala_premisas(espec); if (!.lam_escala_modo_filas(espec)) .lam_escala_ensanche_fijar(premisas, espec)   # lamina_escala_ensanche_justo.R
-  .op_muchos <- .lam_escala_muchos_publicos(premisas); on.exit(options(.op_muchos), add = TRUE)   # hasta 9 públicos en una premisa
+  premisas <- .lam_escala_premisas(espec, negrita = !nzchar(sub %||% "")); en_filas <- .lam_escala_modo_filas(espec); encabezar <- length(premisas) == 1L
+  .op_muchos <- .lam_escala_muchos_publicos(premisas); on.exit(options(.op_muchos), add = TRUE)   # ocho y nueve públicos en una premisa
+  if (!en_filas) .lam_escala_ensanche_fijar(list(.lam_escala_bloque(espec, premisas)), encabezar)   # lamina_escala_ensanche_justo.R
   # Con fila Total o Bottom Two Box el recetario compone filas bajo cada pregunta (lámina 77); se parte por
   # bloques y, si hace falta, por filas repitiendo la Total (verificador de N2).
-  en_filas <- .lam_escala_modo_filas(espec)
-  partes <- if (en_filas) .lam_filas_planear(espec, premisas) else
-    .lam_escala_partir(premisas, aire_min_fn = function(p) .lam_escala_aire_minimo(p, chica = .lam_escala_chica_por_premisa(espec, p))$alto)   # M1 con piso
-  if (!en_filas) partes <- .lam_escala_partir_por_tarjetas(partes)   # opción `partir_lamina` de las tarjetas de diferencias
+  partes <- if (en_filas) .lam_filas_planear(espec, premisas) else .lam_escala_partes(espec, premisas)
   .lam_aviso_partes(titulo, list(premisas), length(partes))
   arriba_ok <- !en_filas && .lam_escala_arriba_partes(espec, partes)   # v7.23, ítem 7: todas las partes con tarjetas, o ninguna
   for (k in seq_along(partes)) {
     doc <- officer::add_slide(doc, layout = layout, master = master)
     # El subtítulo sólo en la primera parte, bajo el título (recetario.R:122); el aviso del título, una vez por lámina.
     doc <- .lam_titulo(doc, if (k > 1) .particion_titulo_cont(titulo) else titulo, ante = ante, sub = if (k == 1L) sub else NULL, avisar = k == 1L)   # «(cont.)» una sola vez
-    # B4: la composición de la parte, como función, para recomponerla con el tope de su familia al cierre (lamina_grosor_familias.R)
-    dibujar <- local({ k_ <- k; function() {
-      lz <- .lam_lienzo()
-      tp <- if (en_filas) NULL else .lam_escala_tarjetas_parte(partes[[k_]], espec)   # v7.23, ítems 7 y 12 (lamina_escala_premisa_arriba.R)
-      op_tp <- if (!is.null(tp)) options(prosecnur.lam_reserva_derecha = tp$reserva, prosecnur.lam_leyenda_ancho_completo = FALSE) else list()
-      on.exit(options(op_tp), add = TRUE)
-      bloque <- function(lz, desplazar = 0) .lam_bloque_escala(lz, espec, partes[[k_]], solo = length(partes) == 1L, titulo_lamina = c(titulo, sub),   # ni título ni subtítulo se repiten
-                                                              encabezar_tema = length(premisas) == 1L, desplazar = desplazar,
-                                                              negrita = !nzchar(sub %||% ""))   # lámina por público: preguntas sin negrita, como Conta
-      if (en_filas) .lam_bloque_filas(lz, espec, partes[[k_]]) else if (isTRUE(tp$arriba) && arriba_ok) .lam_bloque_escala_arriba(lz, espec, partes[[k_]], negrita = !nzchar(sub %||% "")) else
-        bloque(lz, .lam_escala_centrar(bloque(.lam_lienzo())))   # centrado si sobra alto
-      lz
-    } })
-    lz <- dibujar()
+    lz <- .lam_lienzo(); parte <- partes[[k]]
+    tp <- if (en_filas) NULL else .lam_escala_tarjetas_parte(parte, espec)   # v7.23, ítems 7 y 12 (lamina_escala_premisa_arriba.R)
+    op_tp <- if (!is.null(tp)) options(prosecnur.lam_reserva_derecha = tp$reserva, prosecnur.lam_leyenda_ancho_completo = FALSE) else list()
+    tryCatch(
+      if (en_filas) .lam_bloque_filas(lz, espec, parte) else if (isTRUE(tp$arriba) && arriba_ok) .lam_bloque_escala_arriba(lz, espec, parte) else
+        .lam_escala_dibujar(lz, list(.lam_escala_bloque(espec, parte)), encabezar = encabezar, solo = length(partes) == 1L, titulo_lamina = c(titulo, sub)),
+      finally = options(op_tp))
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:escala")
-    .lam_gf_registrar(doc, lz, "prosecnur:grafico:escala", dibujar)
     doc <- .lam_pie(doc, if (en_filas) base else .lam_base_de_parte_escala(base, espec, partes, k), if (is.null(folio)) NULL else folio + k - 1L)
     doc <- por_lamina(doc)
   }

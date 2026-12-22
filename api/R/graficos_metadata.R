@@ -1536,10 +1536,10 @@
       list(name = "filete_temas", label = "Línea entre temas", tipo_input = "bool", grupo = "valores",
            default = FALSE,
            descripcion = "Dibuja una línea gris entre un tema y el siguiente. Apagada (lo habitual), los temas se separan sólo por el aire."),
-      # N1 (Renzo, 2026-10-22): piso de grosor de la barra de escala; con piso la lámina se parte en vez de adelgazar.
+      # N1 (2026-10-22) y ADR 0164: el proyecto puede pedir barras más gruesas, nunca más delgadas que el mínimo de la casa.
       list(name = "grosor_piso_cm", label = "Grosor mínimo de barra (cm)", tipo_input = "number", grupo = "valores",
            min = 0, max = 3, step = 0.01,
-           descripcion = "Las barras de la escala no bajan de este grosor: si no caben, primero se acorta el aire entre ellas y sólo después la lámina se parte. Con alto de sobra, la barra engrosa por encima de este mínimo. Vacío hereda el del informe; 0 lo quita."),
+           descripcion = "Pide barras de escala más gruesas que las de la casa (1.30 cm con hasta cuatro barras y 1.12 cm con más). Si no caben, primero se acorta el aire entre ellas y después la lámina se parte. Un valor menor que 1.12 no tiene efecto. Vacío hereda el del informe."),
       # G8 (Gonzalo, 2026-12-09): la escala que llena la lámina conserva su grosor; la leyenda baja si roza la última barra.
       list(name = "leyenda_bajar_in", label = "Bajar la leyenda (pulgadas)", tipo_input = "number", grupo = "valores",
            min = 0, max = 0.4, step = 0.05,

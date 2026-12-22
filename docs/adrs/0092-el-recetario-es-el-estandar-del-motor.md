@@ -61,7 +61,7 @@ Formato: **fecha · decisión** — origen · token · ítem del checklist.
 - **2026-10-26 · El piso de 1,12 cm rige sin declararlo**: era opt-in por proyecto (Arte lo declaraba; el catálogo y
   los proyectos nuevos no) y las apiladas por grupos salían delgadas (Gonzalo: «Las barras se ven muy delgadas cuando
   pensé que ya habíamos solucionado eso en el motor actual»). El estándar trae 1,12 cm; `grosor_piso_cm = 0` lo
-  apaga — `ppt.grosor.piso_escala_cm` · E3.
+  apagaba hasta el 22-12 — `ppt.grosor.piso_escala_cm` · E3.
 - **2026-10-23 · Hasta seis barras sin «(cont.)»**: se comprime el aire, no la barra — `51aafe5c8`, `7a301695b` · por
   crear `ppt.geometria.apretado.*` · E4.
 - **2026-10-23 · Cifra chica** a 0,28 in sobre la barra, ≥ 0,075 de la de arriba, caja de 0,22 — reemplaza
@@ -70,6 +70,22 @@ Formato: **fecha · decisión** — origen · token · ítem del checklist.
   omite — `0a3133f60` · reemplaza `ppt.reglas.cifras_chicas` (0,46 in) · E6.
 - **2026-10-23 · Filete entre temas apagado por defecto** — `51aafe5c8` · E7.
 - **2026-10-23 · `ancho_enunciado_extra_in`** (tope 1,5 in) ensancha el enunciado sin mover el Top Two Box — E8.
+- **2026-12-22 · Orden de las normas y un solo reparto** de la lámina de escala: nada se pierde, grosor, letra, aire,
+  partición y separación pareja, en ese orden (ADR 0164) — `ppt.composicion.reparto` · reemplaza los ajustes de E3 a E5.
+- **2026-12-22 · Grosor por número de barras**: 1.30 cm hasta cuatro, 1.12 cm desde cinco y 0.95 cm con ocho o nueve
+  públicos de una afirmación; `grosor_piso_cm` del proyecto solo engrosa — `ppt.composicion.reparto.grosor_cm`,
+  `grosor_minimo_cm` y `publicos`.
+- **2026-12-22 · Separación igual entre todas las barras** de una lámina, lleven o no una cifra chica encima, salvo que así
+  no quepa — `ppt.composicion.reparto.cifra_chica`, `entre_barras`, `entre_temas`.
+- **2026-12-22 · Nueve públicos**: solo la cifra chica baja, a 9 pt; las demás siguen a 14 — `ppt.composicion.reparto.publicos`.
+- **2026-12-22 · Hueco entre temas de hasta 0.75 in**: con tres o cuatro barras el sobrante queda arriba y abajo del
+  conjunto, no entre ellas — `ppt.composicion.reparto.entre_temas_tope`.
+- **2026-12-22 · Letra mayor en las láminas de escala** (Gonzalo eligió entre dos muestras): enunciado a 14 pt, público a 13
+  y leyenda a 14; los paneles siguen a 13 y 12 — `ppt.tipografia.enunciado`, `actor`, `leyenda_escala`.
+- **2026-12-22 · Enunciado a la izquierda**, en el margen del título (Gonzalo eligió entre dos muestras); antes iba
+  centrado en su columna.
+- **2026-12-22 · Columna Bottom Two Box** de 1.55 in para que su rótulo quede en una línea —
+  `ppt.composicion.escala.columna_box_con_btb`.
 - **2026-10-24 · Tabla de calor Likert con columna Top Two Box** — `8c3176b01` · `ppt.colores.verde_top_two_box` · E9.
 - **2026-10-26 · Columna Top Two Box del Word**: se mide en pulgadas, centrada con 0,12 in de aire a cada lado (0,16
   entre Top y Bottom) y termina en el margen derecho; cae en el mismo lugar en todas las figuras (Gonzalo: «el top two
@@ -156,6 +172,11 @@ Formato: **fecha · decisión** — origen · token · ítem del checklist.
 - **2026-10-23 · Radar de 5 a 8 criterios**; con menos, líneas y puntos — `51aafe5c8`, `fb148d02b` · por crear
   `ppt.reglas.radar_criterios` · O1.
 - **2026-10-26 · Grilla de seis** con filete vertical en las dos filas — `b433855dc` · G1.
+
+### Texto
+
+- **2026-12-22 · Conclusiones y recomendaciones con el texto justificado**, y también la lámina que es solo una lista de
+  viñetas — `reporte_ppt_texto_vinetas.R` · lo comprueba `verificar_mazo` (R12).
 
 El resto de reglas del inventario (donas y guías T1–T4, grillas G2–G4, divergente, dumbbell y marco de respaldo
 O2–O8) sigue en el checklist con su estado; se anotan aquí a medida que su valor pasa al JSON.

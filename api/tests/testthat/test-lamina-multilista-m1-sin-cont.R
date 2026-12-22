@@ -49,33 +49,14 @@ test_that("M1 multilista: «(cont.)» solo si el corte cae dentro de un bloque",
   o <- .ml1_lam(ml)
   expect_identical(o$partes, 2L)
   expect_false(grepl("(cont.)", .ml1_texto(o$doc, 2), fixed = TRUE))
-  op <- options(prosecnur.evitar_cont = FALSE); on.exit(options(op))
-  o2 <- .ml1_lam(ml)
-  expect_true(grepl("(cont.)", .ml1_texto(o2$doc, 2), fixed = TRUE))   # sin la regla, siempre
-  options(prosecnur.evitar_cont = NULL)
   # un solo bloque de 7 barras: el corte cae DENTRO del bloque y la segunda lámina sí continúa
   o3 <- .ml1_lam(.ml1(c(7, "corta")))
   expect_gte(o3$partes, 2L)
   expect_true(grepl("(cont.)", .ml1_texto(o3$doc, 2), fixed = TRUE))
 })
 
-test_that("M1 multilista: sin piso nada cambia, ni forzando evitar_cont = TRUE", {
-  withr::local_options(prosecnur.grosor_piso_cm = 0)   # 0 apaga el piso que el estándar trae desde 2026-10-26
-  for (ml in list(.ml1(c(2, "media"), c(2, "corta")), .ml1(c(4, "media"), c(4, "media")))) {
-    ml$bloques <- lapply(ml$bloques, function(b) { b$espec$grosor_piso_cm <- NULL; b })
-    expect_equal(.std_piso_escala_in(), 0)
-    a <- .ml1_lam(ml)
-    op <- options(prosecnur.evitar_cont = TRUE)
-    b <- .ml1_lam(ml)
-    options(op)
-    expect_identical(b$partes, a$partes)
-    if (a$partes > 1L) expect_true(grepl("(cont.)", .ml1_texto(b$doc, 2), fixed = TRUE))   # sin piso, «(cont.)» como siempre
-  }
-})
-
 # M1 (2026-10-22), «Proceso formativo» de Arte: un bloque de 5 barras con cifras chicas y otro de otra escala (Sí/No). La
-# multilista no comparte leyenda, y cada bloque reservaba 0,5 in para la suya; pero tras repartir, la lámina que lleva
-# solo el bloque grande tiene UNA leyenda. Con eso el bloque cabe entero (mínimo 4,42 in vs 4,62) y se evita el «(cont.)».
+# multilista no comparte leyenda: cada bloque lleva la suya. Con el aire de toda la lámina cediendo a la vez caben juntos.
 .ml1_sino <- function(n = 1) {
   d <- data.frame(item = sprintf("q%02d", seq_len(n)), N = 51, t1 = 0.38, t2 = 0.62, rotulo = sprintf("¿Conoce el requisito %d?", seq_len(n)))
   e <- preparar_escala(d, "item", "N", c("t1", "t2"), c(t1 = "Sí", t2 = "No"), var_etiqueta_categoria = "rotulo",
@@ -83,30 +64,25 @@ test_that("M1 multilista: sin piso nada cambia, ni forzando evitar_cont = TRUE",
   e$grosor_piso_cm <- 1.12
   e
 }
-test_that("M1 multilista: un bloque que ya no comparte lámina con otra escala usa una sola leyenda y no se parte en «(cont.)»", {
+test_that("M1 multilista: un bloque de cinco barras y otro de otra escala van en una lámina, cada uno con su leyenda, sin partirse en «(cont.)»", {
   ml <- list(bloques = list(list(espec = .ml1_espec(5, "media", "A"), titulo = NULL), list(espec = .ml1_sino(1), titulo = NULL)))
   items <- .lam_multilista_items(ml); op <- options(prosecnur.grosor_piso_cm = 1.12); on.exit(options(op))
   expect_false(.lam_multilista_leyenda_compartida(lapply(items, `[[`, "espec")))
-  expect_true(.lam_multilista_compartida_parte(items[1], FALSE))                   # un solo bloque: una sola leyenda
-  expect_false(.lam_multilista_compartida_parte(items, FALSE))                     # dos escalas distintas: una cada una
-  disp <- .lam_multilista_disponible()
-  expect_gt(.lam_multilista_alto_f(items[1], FALSE, 0), disp)                      # con leyenda propia no cabe (4,92 vs 4,62)
-  expect_lte(.lam_multilista_alto_f(items[1], TRUE, 0), disp)                      # con leyenda de la lámina sí (4,42)
+  expect_true(.lam_escala_leyenda_unica(items[1]))                                 # un solo bloque: una sola leyenda
+  expect_false(.lam_escala_leyenda_unica(items))                                   # dos escalas distintas: una cada una
+  expect_true(.lam_escala_plan(items[1])$cabe)
   o <- .ml1_lam(ml)
-  expect_identical(o$partes, 2L)                                                   # el bloque de 5 + el Sí/No, que no queda solo (ítem 17)
+  expect_identical(o$partes, 1L)                                                   # con las reglas anteriores salían dos láminas
   expect_false(any(vapply(seq_len(o$partes), function(i) grepl("(cont.)", .ml1_texto(o$doc, i), fixed = TRUE), TRUE)))
-  # apagado (N1 puro): como antes, se parte el bloque de 5 y la segunda lámina continúa
+  # sin comprimir el aire, en más de una
   options(prosecnur.evitar_cont = FALSE)
-  o0 <- .ml1_lam(ml)
-  expect_identical(o0$partes, 3L)
-  expect_true(grepl("(cont.)", .ml1_texto(o0$doc, 2), fixed = TRUE))
+  expect_gt(.ml1_lam(ml)$partes, 1L)
   options(prosecnur.evitar_cont = NULL)   # no se filtra a las pruebas que siguen
 })
 
 # M1 (2026-10-23), «Recursos de apoyo» y «Contenidos del plan» de Arte: 3 premisas x 2 públicos = 6 barras con cifras
 # chicas. Regla del usuario: «seis barras caben en una lámina». Con el piso de 1,12 cm el mínimo medido era 5,29 in contra
-# 4,62 de franja. Cuando la alternativa es partir, `.lam_multilista_apretar` combina: holgura de la cifra chica 0,075 ->
-# 0,03 in, aire del Top Two Box 0,35 -> 0,25 in y franja extendida 0,30 in hacia el pie con la leyenda pegada a la barra.
+# 4,62 de franja. Cuando la alternativa es partir, todo el aire de la lámina cede a la vez (lamina_escala_reparto.R).
 .ml1_actores <- function(np = 3, pub = c("Docentes", "Estudiantes")) {
   d <- expand.grid(pub = pub, p = seq_len(np), stringsAsFactors = FALSE)
   d$item <- sprintf("p%02d_%s", d$p, substr(d$pub, 1, 3)); d$N <- 51
@@ -124,11 +100,8 @@ test_that("M1 multilista: un bloque que ya no comparte lámina con otra escala u
 }
 test_that("M1 multilista: 3 premisas x 2 públicos con cifras chicas caben en UNA lámina sin «(cont.)», sin bajar la barra del piso", {
   ml <- list(bloques = list(list(espec = .ml1_actores(), titulo = NULL)))
-  items <- .lam_multilista_items(ml); op <- options(prosecnur.grosor_piso_cm = 1.12); on.exit(options(op))
-  on.exit(options(prosecnur.evitar_cont = NULL), add = TRUE)
-  disp <- .lam_multilista_disponible()
-  expect_gt(.lam_multilista_alto_f(items, TRUE, 0), disp)           # con el aire de siempre ni al mínimo cabe (5,29 vs 4,62)
-  expect_true(.lam_multilista_apretar(items, TRUE))
+  op <- options(prosecnur.grosor_piso_cm = 1.12, prosecnur.evitar_cont = NULL); on.exit(options(op))
+  expect_lt(.lam_escala_plan(.lam_multilista_items(ml))$reparto$s, 1)   # con el aire preferido no cabe: el aire cede
   o <- .ml1_lam(ml)
   expect_identical(o$partes, 1L)
   expect_false(grepl("(cont.)", .ml1_texto(o$doc, 1), fixed = TRUE))
@@ -141,13 +114,5 @@ test_that("M1 multilista: 3 premisas x 2 públicos con cifras chicas caben en UN
   expect_lte(max(ley$y + ley$h), .std_geom("base_y") - 0.1)         # ni llega al «Base:» y al número de página
   # sin la regla (evitar_cont = FALSE) la lámina se parte como en N1
   options(prosecnur.evitar_cont = FALSE)
-  expect_false(.lam_multilista_apretar(items, TRUE))
   expect_gte(.ml1_lam(ml)$partes, 2L)
-})
-test_that("M1 multilista: lo que ya cabía no se aprieta", {
-  op <- options(prosecnur.grosor_piso_cm = 1.12); on.exit(options(op))
-  for (ml in list(.ml1(c(2, "media"), c(2, "corta")), .ml1(c(4, "media"), c(4, "media")), .ml1(c(3, "corta")))) {
-    items <- .lam_multilista_items(ml)
-    expect_false(.lam_multilista_apretar(items, .lam_multilista_leyenda_compartida(lapply(items, `[[`, "espec"))))
-  }
 })

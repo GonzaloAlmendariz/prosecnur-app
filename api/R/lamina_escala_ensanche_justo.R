@@ -14,13 +14,6 @@
 #' @keywords internal
 .lam_escala_ensanche_previa <- function() list(prosecnur.ancho_enunciado_extra_in = getOption("prosecnur.ancho_enunciado_extra_in"))
 
-#' Partes de una escala con un ensanche dado (in)
-#' @keywords internal
-.lam_escala_partes_con <- function(premisas, espec, extra) {
-  op <- options(prosecnur.ancho_enunciado_extra_in = extra); on.exit(options(op), add = TRUE)
-  length(.lam_escala_partir(premisas, aire_min_fn = function(p) .lam_escala_aire_minimo(p, chica = .lam_escala_chica_por_premisa(espec, p))$alto))
-}
-
 #' Ensanche mínimo que ahorra las láminas que ahorraría el tope; 0 si no hace falta o no ahorra nada
 #' @param contar Función del ensanche (in) que devuelve cuántas láminas salen.
 #' @keywords internal
@@ -36,28 +29,15 @@
   .LAM_ENSANCHE_JUSTO_TOPE_IN
 }
 
-#' Ensanche justo de una escala simple
+#' Fija el ensanche justo de las láminas de unos bloques (lo restaura quien guardó `.lam_escala_ensanche_previa()`)
+#' @param bloques Bloques del gráfico entero (`.lam_escala_bloque`, `.lam_multilista_items`).
 #' @keywords internal
-.lam_escala_ensanche_justo <- function(premisas, espec) {
-  if (length(premisas) <= 1L) return(0)
-  .lam_ensanche_justo_de(function(ex) .lam_escala_partes_con(premisas, espec, ex))
-}
-
-#' Ensanche justo de una multilista: el que deja sus bloques en las láminas que ahorraría el tope
-#' @keywords internal
-.lam_multilista_ensanche_fijar <- function(items, compartida) {
+.lam_escala_ensanche_fijar <- function(bloques, encabezar = FALSE) {
+  if (length(bloques) == 1L && length(bloques[[1]]$premisas) <= 1L) return(invisible(0))
   ex <- .lam_ensanche_justo_de(function(e) {
     op <- options(prosecnur.ancho_enunciado_extra_in = e); on.exit(options(op), add = TRUE)
-    length(.lam_multilista_planear(items, compartida))
+    length(.lam_escala_planear_laminas(bloques, encabezar))
   })
-  if (ex > 0) options(prosecnur.ancho_enunciado_extra_in = ex)
-  invisible(ex)
-}
-
-#' Fija el ensanche justo de esta lámina (lo restaura quien guardó `.lam_escala_ensanche_previa()`)
-#' @keywords internal
-.lam_escala_ensanche_fijar <- function(premisas, espec) {
-  ex <- .lam_escala_ensanche_justo(premisas, espec)
   if (ex > 0) options(prosecnur.ancho_enunciado_extra_in = ex)
   invisible(ex)
 }
