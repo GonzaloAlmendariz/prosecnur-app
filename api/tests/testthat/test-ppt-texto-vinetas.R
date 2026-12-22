@@ -49,13 +49,18 @@ test_that("si el bloque no cabe a 18 pt, sigue a todo el ancho con la letra del 
   expect_false(any(xml2::xml_attr(xml2::xml_find_all(ps, ".//a:rPr", ns), "sz") == "1800"))
 })
 
-test_that("conclusiones y recomendaciones van justificadas; otra lámina de texto no", {
+test_that("conclusiones, recomendaciones y toda lista pura de viñetas van justificadas; el texto corrido no", {
   for (tt in c("Conclusiones", "Recomendaciones")) {
     x <- .tv_mazo(p_slide_texto(tt, bullets = c("Primera", "Segunda")))
     algn <- xml2::xml_attr(xml2::xml_find_all(x, "//p:sp//a:p[a:pPr/a:buChar]/a:pPr", xml2::xml_ns(x)), "algn")
     expect_true(all(algn == "just"), info = tt)
   }
-  x <- .tv_mazo(p_slide_texto("Objetivo", bullets = c("Primera", "Segunda")))
+  # Con otro título, una lista pura de viñetas también (Acreditación p86, "Lo que dicen los actores").
+  x <- .tv_mazo(p_slide_texto("Lo que dicen los actores", bullets = c("Primera", "Segunda")))
   algn <- xml2::xml_attr(xml2::xml_find_all(x, "//p:sp//a:p[a:pPr/a:buChar]/a:pPr", xml2::xml_ns(x)), "algn")
+  expect_true(all(algn == "just"))
+  # Texto corrido con otro título: no.
+  x <- .tv_mazo(p_slide_texto("Objetivo", texto = "Medir la satisfacción."))
+  algn <- xml2::xml_attr(xml2::xml_find_all(x, "//p:sp[substring(p:nvSpPr/p:cNvPr/@name, string-length(p:nvSpPr/p:cNvPr/@name) - 4) = ':text']//a:pPr", xml2::xml_ns(x)), "algn")
   expect_false(any(algn == "just"))
 })

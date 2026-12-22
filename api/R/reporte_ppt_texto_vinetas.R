@@ -18,7 +18,9 @@
 .ppt_texto_cuerpo <- function(doc, valor, spec, ph_with, cuerpo_pt = 14, titulo = NULL) {
   doc <- ph_with(doc, valor, spec)
   doc <- .ppt_texto_vinetas_reales(doc, cuerpo_pt = cuerpo_pt)
-  if (.ppt_texto_es_cierre(titulo)) doc <- .ppt_texto_justificar(doc)
+  # Conclusiones y recomendaciones no siempre se titulan así ("Lo que dicen los actores", Acreditación p86): también se
+  # justifica toda lámina de texto que es solo una lista de viñetas.
+  if (.ppt_texto_es_cierre(titulo) || .ppt_texto_solo_vinetas(doc)) doc <- .ppt_texto_justificar(doc)
   doc
 }
 
@@ -29,13 +31,24 @@
   !is.na(t) && grepl("conclusi[oó]n|recomendaci[oó]n", t, ignore.case = TRUE)
 }
 
+#' ¿El cuerpo de la lámina actual es solo una lista de viñetas (ya convertidas en `a:buChar`)?
+#' @keywords internal
+.ppt_texto_solo_vinetas <- function(doc) {
+  if (is.null(doc) || !length(doc)) return(FALSE)
+  slide <- doc$slide$get_slide(doc$cursor)$get()
+  ns <- xml2::xml_ns(slide)
+  ps <- xml2::xml_find_all(slide, "//p:sp[substring(p:nvSpPr/p:cNvPr/@name, string-length(p:nvSpPr/p:cNvPr/@name) - 4) = ':text']//a:p", ns)
+  llenos <- ps[nzchar(trimws(xml2::xml_text(ps)))]
+  length(llenos) > 0L && all(vapply(llenos, function(p) !inherits(xml2::xml_find_first(p, "./a:pPr/a:buChar", ns), "xml_missing"), TRUE))
+}
+
 #' Regla de la casa (Gonzalo, 22-12): conclusiones y recomendaciones van con el texto justificado.
 #' @keywords internal
 .ppt_texto_justificar <- function(doc) {
   if (is.null(doc) || !length(doc)) return(doc)
   slide <- doc$slide$get_slide(doc$cursor)$get()
   ns <- xml2::xml_ns(slide)
-  for (ppr in xml2::xml_find_all(slide, "//p:sp[contains(p:nvSpPr/p:cNvPr/@name, ':text')]//a:p/a:pPr", ns)) {
+  for (ppr in xml2::xml_find_all(slide, "//p:sp[substring(p:nvSpPr/p:cNvPr/@name, string-length(p:nvSpPr/p:cNvPr/@name) - 4) = ':text']//a:p/a:pPr", ns)) {
     xml2::xml_set_attr(ppr, "algn", "just")
   }
   doc
