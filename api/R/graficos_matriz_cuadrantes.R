@@ -342,13 +342,30 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
       candidatos[[length(candidatos) + 1L]] <- list(l = xp + 0.13, t = yp - h / 2 + dy, w = w, h = h, align = "left")
       candidatos[[length(candidatos) + 1L]] <- list(l = xp - 0.13 - w, t = yp - h / 2 + dy, w = w, h = h, align = "right")
     }
+    # Encima y debajo del punto, centrado: el último recurso, para el tema cuyo rótulo a un lado cruzaría la línea vertical.
+    for (dy in c(-0.13 - h, 0.13)) candidatos[[length(candidatos) + 1L]] <- list(l = xp - w / 2, t = yp + dy, w = w, h = h, align = "center")
     dentro <- function(c0) c0$l >= xl - 0.05 && c0$l + c0$w <= xl + wl + 0.05 && c0$t >= yt - 0.05 && c0$t + c0$h <= yt + hy + 0.05
     otras <- c(cajas[-i], Filter(Negate(is.null), lapply(res, function(r) if (is.null(r)) NULL else c(r$l, r$t, r$w, r$h))))
     validos <- Filter(dentro, candidatos)
     if (!length(validos)) validos <- candidatos
     n <- vapply(validos, function(c0) choques(c(c0$l, c0$t, c0$w, c0$h), otras), numeric(1))
-    res[[i]] <- validos[[which.min(n)]]   # el primero libre; si ninguno, el que menos pisa dentro del área
-    res[[i]]$choques <- min(n)
+    # Las líneas del promedio (o del corte) cruzan toda la matriz: un rótulo encima queda tachado (Acreditación p38,
+    # 2026-12-22). A igual número de choques gana el que no cruza ninguna línea.
+    cruza <- vapply(validos, function(c0) .lam_cuadrantes_cruza_lineas(c0, lx = px(espec$cx), ly = py(espec$cy), t = t), numeric(1))
+    k <- order(n, cruza)[1]   # `order` es estable: entre empatados sigue el orden de preferencia
+    res[[i]] <- validos[[k]]   # el primero libre; si ninguno, el que menos pisa dentro del área
+    res[[i]]$choques <- n[k]
   }
   res
+}
+
+#' Cuántas de las dos líneas de corte (la vertical en `lx`, la horizontal en `ly`) atraviesan la tinta de un rótulo
+#'
+#' El cuadro lleva 0.1 in de relleno a los lados y 0.05 arriba y abajo: una línea que sólo pasa por el relleno no tacha
+#' el texto.
+#' @keywords internal
+.lam_cuadrantes_cruza_lineas <- function(c0, lx, ly, t = 0.05) {
+  v <- is.finite(lx) && c0$l + 0.1 < lx && lx < c0$l + c0$w - 0.1
+  h <- is.finite(ly) && c0$t + t < ly && ly < c0$t + c0$h - t
+  as.numeric(v) + as.numeric(h)
 }
