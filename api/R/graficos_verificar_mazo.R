@@ -922,6 +922,13 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
           "el extremo negativo va naranja")
     }
 
+    # R12: conclusiones y recomendaciones, con el texto justificado.
+    sj <- .verif_cierre_sin_justificar(xml)
+    if (sj > 0L) {
+      add("R12 texto de cierre sin justificar", i, sj, "0 parrafos",
+          "conclusiones y recomendaciones van justificadas")
+    }
+
     # R3 se acumula y se juzga al final: ver abajo.
     texto_todo <- c(texto_todo, .verif_tamanos_texto(xml))   # sin las cifras del eje (R3)
   }
