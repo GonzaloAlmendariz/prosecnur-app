@@ -329,13 +329,36 @@ const animacionesDe = (slot: HTMLElement): Animation[] => (typeof slot.getAnimat
 const blancoDe = (a: Animation): Element | null => (a.effect && "target" in a.effect && a.effect.target instanceof Element ? a.effect.target : null);
 
 /**
+ * Lleva las animaciones en curso a un paso de su final y devuelve cómo dejarlas donde iban. Una fila que entra
+ * desplazada cuenta en el alto que desborda su caja: medida así, ninguna escala entraba, y al abrir la sala o la lectura en
+ * una escena con gráfico este se quedaba con la letra menor y la mitad de su lugar vacía. Un paso antes y no el final, que
+ * las daría por terminadas.
+ */
+function conLaEntradaTerminada(animaciones: readonly Animation[]): () => void {
+  const movidas: [Animation, CSSNumberish][] = [];
+  for (const a of animaciones) {
+    const fin = a.effect?.getComputedTiming().endTime;
+    const iba = a.currentTime;
+    if (a.playState !== "running" || typeof fin !== "number" || !Number.isFinite(fin) || iba === null) continue;
+    a.currentTime = Math.max(0, fin - 0.01);
+    movidas.push([a, iba]);
+  }
+  return () => {
+    for (const [a, iba] of movidas) a.currentTime = iba;
+  };
+}
+
+/**
  * Corre `medir` sin que se note: probar escalones esconde y vuelve a mostrar filas, y al volver a verse su barra crecía
  * otra vez desde cero (a media altura se leía una barra que no es la de su cifra). Lo que no se estaba moviendo antes de
  * medir queda en su estado final; lo que sí, sigue su camino.
  */
 export function sinRepetirMovimientos<T>(slot: HTMLElement, medir: () => T): T {
-  const antes = new Set(animacionesDe(slot).map(blancoDe));
+  const enCurso = animacionesDe(slot);
+  const antes = new Set(enCurso.map(blancoDe));
+  const seguir = conLaEntradaTerminada(enCurso);
   const r = medir();
+  seguir();
   // Una animación sin fin (la señal de espera) no tiene estado final al que llevarla.
   for (const a of animacionesDe(slot)) if (!antes.has(blancoDe(a)) && a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
   return r;
