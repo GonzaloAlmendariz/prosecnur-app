@@ -13,9 +13,30 @@
 
 #' Escribe el cuerpo de la lámina de texto y le da viñetas reales
 #' @keywords internal
-.ppt_texto_cuerpo <- function(doc, valor, spec, ph_with, cuerpo_pt = 14) {
+.ppt_texto_cuerpo <- function(doc, valor, spec, ph_with, cuerpo_pt = 14, titulo = NULL) {
   doc <- ph_with(doc, valor, spec)
-  .ppt_texto_vinetas_reales(doc, cuerpo_pt = cuerpo_pt)
+  doc <- .ppt_texto_vinetas_reales(doc, cuerpo_pt = cuerpo_pt)
+  if (.ppt_texto_es_cierre(titulo)) doc <- .ppt_texto_justificar(doc)
+  doc
+}
+
+#' ¿Es una lámina de conclusiones o de recomendaciones? Por su título.
+#' @keywords internal
+.ppt_texto_es_cierre <- function(titulo) {
+  t <- as.character(titulo %||% "")[1]
+  !is.na(t) && grepl("conclusi[oó]n|recomendaci[oó]n", t, ignore.case = TRUE)
+}
+
+#' Regla de la casa (Gonzalo, 22-12): conclusiones y recomendaciones van con el texto justificado.
+#' @keywords internal
+.ppt_texto_justificar <- function(doc) {
+  if (is.null(doc) || !length(doc)) return(doc)
+  slide <- doc$slide$get_slide(doc$cursor)$get()
+  ns <- xml2::xml_ns(slide)
+  for (ppr in xml2::xml_find_all(slide, "//p:sp[contains(p:nvSpPr/p:cNvPr/@name, ':text')]//a:p/a:pPr", ns)) {
+    xml2::xml_set_attr(ppr, "algn", "just")
+  }
+  doc
 }
 
 #' Convierte en viñeta real cada párrafo de la lámina actual que empieza con "• "

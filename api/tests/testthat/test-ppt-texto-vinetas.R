@@ -47,3 +47,14 @@ test_that("si el bloque no cabe en la columna de 26 cm, sigue a todo el ancho co
   expect_gt(cx / 914400 * 2.54, 25)
   expect_false(any(xml2::xml_attr(xml2::xml_find_all(ps, ".//a:rPr", ns), "sz") == "1800"))
 })
+
+test_that("conclusiones y recomendaciones van justificadas; otra lámina de texto no", {
+  for (tt in c("Conclusiones", "Recomendaciones")) {
+    x <- .tv_mazo(p_slide_texto(tt, bullets = c("Primera", "Segunda")))
+    algn <- xml2::xml_attr(xml2::xml_find_all(x, "//p:sp//a:p[a:pPr/a:buChar]/a:pPr", xml2::xml_ns(x)), "algn")
+    expect_true(all(algn == "just"), info = tt)
+  }
+  x <- .tv_mazo(p_slide_texto("Objetivo", bullets = c("Primera", "Segunda")))
+  algn <- xml2::xml_attr(xml2::xml_find_all(x, "//p:sp//a:p[a:pPr/a:buChar]/a:pPr", xml2::xml_ns(x)), "algn")
+  expect_false(any(algn == "just"))
+})

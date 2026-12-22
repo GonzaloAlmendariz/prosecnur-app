@@ -7181,7 +7181,7 @@ reporte_ppt_plan <- function(
           align = as.character(.style_value(slide$style %||% list(), "text_align", "left"))[1]
         )
 
-        doc <- .ppt_texto_cuerpo(doc, body_value, contract$slots$text, .ph_with_strict, body_size)  # viñetas reales
+        doc <- .ppt_texto_cuerpo(doc, body_value, contract$slots$text, .ph_with_strict, body_size, titulo = title_slide)  # viñetas reales
       }
 
       # Diagrama opcional bajo el texto (`reporte_ppt_numero_respuestas.R`):
