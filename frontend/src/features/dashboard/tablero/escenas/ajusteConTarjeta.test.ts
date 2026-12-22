@@ -104,6 +104,23 @@ describe("medir no mueve lo que ya estaba quieto", () => {
     expect(sinRepetirMovimientos(slot, () => ((trasMedir = true), 7))).toBe(7);
     expect(terminadas).toEqual([quieta]);
   });
+
+  it("una entrada que se canceló al esconder su fila no se revive en pausa: sigue la que la reemplaza, desde donde iba", () => {
+    const slot = document.createElement("div");
+    const barra = slot.appendChild(document.createElement("i"));
+    const entrada = (iba: number) => ({ playState: "running", currentTime: iba, animationName: "pulso-mov-llena", effect: { target: barra, getComputedTiming: () => ({ endTime: 420 }) }, finish: () => undefined });
+    const cancelada = entrada(120);
+    const nueva = entrada(0);
+    let vivas = [cancelada];
+    slot.getAnimations = () => vivas as unknown as Animation[];
+    sinRepetirMovimientos(slot, () => {
+      expect(cancelada.currentTime).toBeCloseTo(420, 1);
+      Object.assign(cancelada, { playState: "idle", currentTime: null });
+      vivas = [nueva];
+    });
+    expect(cancelada.currentTime).toBeNull();
+    expect(nueva.currentTime).toBe(120);
+  });
 });
 
 describe("el alto que sobra y la letra de siempre", () => {
