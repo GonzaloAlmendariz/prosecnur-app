@@ -374,7 +374,7 @@ export default function PestanaPlantillas() {
               <div className="pulso-plantillas-generar" role="group" aria-labelledby="pulso-plantillas-generar-pregunta">
                 <div className="pulso-plantillas-generar-texto">
                   <p id="pulso-plantillas-generar-pregunta" className="pulso-plantillas-generar-pregunta">¿Crear el informe con esta plantilla?</p>
-                  {hayLaminas && <p className="pulso-plantillas-generar-aviso">{avisoDeReemplazo(planActual.slides.length)}</p>}
+                  {hayLaminas && <p className="pulso-plantillas-generar-aviso">{avisoDeReemplazo(planActual.slides.length, !plantilla.enBlanco)}</p>}
                 </div>
                 {hayLaminas && !plantilla.enBlanco ? (
                   <div className="pulso-plantillas-generar-botones">

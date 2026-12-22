@@ -12,6 +12,9 @@ import { conteo, type PlantillaGuardada } from "./modeloPlantillas";
 import { nombreDeEstilo } from "./identidadDePlantilla";
 
 /** El detalle de cada plantilla en el menú: el formato, o lo que le falta para poder usarse. */
+/** Causa corta de una plantilla territorial sin Hojas de ruta ni Monitoreo territorial; el motivo del motor va en el title. */
+export const SIN_TERRITORIO = "Sin datos territoriales";
+
 export function detalleDePlantilla(p: PlantillaInforme, disponible: boolean, motivo: string): string {
   if (!disponible) return motivo;
   if (p.enBlanco) return "Portada e índice";
@@ -53,7 +56,8 @@ export function MenuPlantillas({ actual, hayTerritorio, motivoSinTerritorio, gua
                       aria-current={elegida ? "true" : undefined} aria-disabled={disponible ? undefined : true}
                       onClick={() => { if (disponible) onElegir(p); }}>
                       <strong>{p.nombre}</strong>
-                      <small>{detalleDePlantilla(p, disponible, motivoSinTerritorio)}</small>
+                      {/* 2026-12-22: el motivo entero (cuatro líneas en naranja) va en el title; la fila dice la causa corta. */}
+                      <small>{disponible ? detalleDePlantilla(p, disponible, motivoSinTerritorio) : SIN_TERRITORIO}</small>
                     </AccionPrincipal>
                   </TarjetaAccionable>
                 );

@@ -7,7 +7,8 @@
 #   portada_fondo         color del fondo de la portada (hex)
 #   portada_titulo_color  color del título (hex)
 #   portada_mayusculas    "si" o "no": título en mayúsculas
-#   portada_acento        color del rótulo y del filete (hex); sin él, el coral del estándar
+#   portada_acento        color del antetítulo (y del filete si no hay `portada_filete`); sin él, el coral del estándar
+#   portada_filete        color del filete bajo el título (hex); sin él, el del acento (Gonzalo, 2026-12-21)
 #   portada_logos         "arriba" (lo de hoy) o "pie"
 #
 # Sin clave la portada sale como hoy. Aplica a la portada nativa (plantilla Pulso, `.lam_laminas_portada`). En la
@@ -19,7 +20,7 @@
 # las mismas imágenes del layout. Un logo propio del cliente (lamina_logos_cliente.R) ocupa su lugar como hoy.
 
 #' Formato de portada que piden los presets
-#' @return Lista con `fondo`, `titulo`, `acento` (hex con "#" o NULL), `mayus` (TRUE, FALSE o NA) y `logos`
+#' @return Lista con `fondo`, `titulo`, `acento`, `filete` (hex con "#" o NULL), `mayus` (TRUE, FALSE o NA) y `logos`
 #'   ("arriba", "pie" o NULL).
 #' @keywords internal
 .graficos_formato_portada <- function(presets = list()) {
@@ -29,7 +30,7 @@
   }
   m <- tolower(.graficos_formato_base_clave(presets, "portada_mayusculas"))
   l <- tolower(.graficos_formato_base_clave(presets, "portada_logos"))
-  list(fondo = hex("portada_fondo"), titulo = hex("portada_titulo_color"), acento = hex("portada_acento"),
+  list(fondo = hex("portada_fondo"), titulo = hex("portada_titulo_color"), acento = hex("portada_acento"), filete = hex("portada_filete"),
        mayus = if (m %in% c("si", "sí", "true")) TRUE else if (m %in% c("no", "false")) FALSE else NA,
        logos = if (l %in% c("arriba", "pie")) l else NULL)
 }
@@ -37,7 +38,7 @@
 #' ¿La portada se redibuja sin las piezas del layout?
 #' @keywords internal
 .lam_portada_formato_redibuja <- function(fp) {
-  is.list(fp) && (!is.null(fp$fondo) || !is.null(fp$acento) || !is.null(fp$logos))
+  is.list(fp) && (!is.null(fp$fondo) || !is.null(fp$acento) || !is.null(fp$filete) || !is.null(fp$logos))
 }
 
 #' Color de texto para un fondo de portada: blanco si el fondo es oscuro (umbral de graficador_contraste_texto.R), NULL

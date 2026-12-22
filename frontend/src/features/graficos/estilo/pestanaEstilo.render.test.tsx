@@ -79,14 +79,15 @@ describe("PestanaEstilo · markup", () => {
     expect(html).toContain('class="pulso-f6-estilo-cabecera"');
     expect(html).not.toMatch(/<h2[^>]*>Formato<\/h2>/);
     expect(html).not.toContain("pulso-f6-estilo-barra");
-    expect(html).toContain("Salidas por pieza");
+    // 2026-12-22: la tabla de salidas por pieza se retiró (demasiada información).
+    expect(html).not.toContain("Salidas por pieza");
     expect(html).not.toContain("A qué salida llega");
     expect(html).not.toContain("tal cual");
     expect(html).not.toMatch(/[“”«»]/);
   });
 
-  // Revamp del formato (fase 1): arriba la tarjeta del formato vigente y la lista de formatos; debajo, las diez piezas
-  // del formato dibujadas y el interruptor para comparar con Pulso, que con Pulso vigente se apaga.
+  // Revamp del formato (fase 1): arriba la tarjeta del formato vigente y la lista de formatos. 2026-12-22: las diez piezas
+  // del formato arrancan plegadas; la tarjeta lleva el botón que las abre (con ellas, el interruptor de Comparar con Pulso).
   it("formato vigente, lista de formatos y piezas del formato", () => {
     const html = pintar("?pestana=identidad");
     expect(html).toContain('data-formato-tarjeta="pulso"');
@@ -94,10 +95,10 @@ describe("PestanaEstilo · markup", () => {
     expect(html).toContain(">Predefinidos<");
     expect(html).toContain(">Formatos guardados<");
     expect(html).toContain("Guardar como formato");
-    expect(html).toContain('data-qa-geometry-group="graficos/formato-piezas" data-qa-geometry-contract="equal"');
-    expect(html.match(/data-pieza-formato="[a-z]+"/g)).toHaveLength(30);   // diez piezas en cada una de las tres subpestañas
-    expect(html).toMatch(/role="switch"[^>]*aria-checked="false"[^>]*disabled=""/);
-    expect(html).toContain("Comparar con Pulso");
+    expect(html).not.toContain('data-qa-geometry-group="graficos/formato-piezas"');
+    expect(html).not.toMatch(/data-pieza-formato=/);
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*aria-controls="pulso-formato-piezas-grilla"[^>]*>Ver cada pieza/);
+    expect(html).not.toContain("Comparar con Pulso");
     expect(html).not.toContain("Muestra en vivo");
   });
 

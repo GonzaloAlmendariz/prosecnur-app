@@ -141,7 +141,6 @@ const SNAPSHOT_TABLAS_ARIA: Record<string, number> = {
   "features/codificacion/aplicar/DetalleAplicar.tsx": 1,
   "features/codificacion/aplicar/RespuestasDeAplicar.tsx": 1,
   "features/codificacion/tabla/TablaCodificar.tsx": 1,
-  "features/graficos/estilo/PiezasIdentidad.tsx": 1,
   "features/hojasRuta/mapa/cuotas/EditorDimension.tsx": 2,
   "features/hojasRuta/mapa/cuotas/EditorSedes.tsx": 2,
   "features/hojasRuta/mapa/poblacion/PoblacionPaneles.tsx": 1,
