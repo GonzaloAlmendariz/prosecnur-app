@@ -62,3 +62,11 @@ test_that("el mismo gráfico de 10 opciones sale con la misma barra aunque un t�
   sola <- unique(.gci_grosores(.gci_plan_ppt(10L, titulos = list("Temas de las publicaciones"), sub = "Estudiantes de pregrado"), 1))
   expect_equal(g2[1], sola[1], tolerance = 0.005)
 })
+
+test_that("sobre el piso, las de 7 opciones salen iguales aunque una tenga título de dos líneas (medición v8, DCI p21 y p45)", {
+  largo <- "Temas de las publicaciones institucionales que el público dice leer con más frecuencia durante el semestre académico"
+  out <- .gci_plan_ppt(c(7L, 7L, 4L, 5L), largos = 1L, titulos = list(largo, "Temas", "Otro", "Más"),
+                       sub = "Estudiantes de pregrado de los últimos ciclos que respondieron la pregunta")
+  g <- vapply(1:4, function(k) unique(.gci_grosores(out, k))[1], 0)   # antes 0.489 frente a 0.54 in
+  expect_equal(g[1], g[2], tolerance = 0.005)
+})

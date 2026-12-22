@@ -122,10 +122,12 @@
     g <- recomponer(L, fam$minimo[k])
     if (is.numeric(g)) laminas[[i]]$grosor <- g
   }
-  # Las categóricas bajo el piso con el mismo número de opciones salen iguales entre sí (evaluación v6, DCI p18 y p30: 10
+  # Las categóricas con el mismo número de opciones salen iguales entre sí (evaluación v6, DCI p18 y p30: 10
   # opciones a 0.70 u 0.80 cm según el alto del título). Se igualan hacia ARRIBA (medición v7): las más delgadas se
   # recomponen con la barra de la más gruesa y recortan aire; el común es lo más grueso que todas alcanzan así.
-  sub <- Filter(function(L) identical(L$firma, "categorias") && is.finite(L$n %||% NA_real_) && L$grosor < (L$piso %||% 0) - 0.003, laminas)
+  # Vale también para las que la primera pasada dejó bajo el común de la familia (medición v8, DCI p21 y p33 con 7
+  # opciones: un título de dos líneas les deja menos fila y quedaban en 1.13 cm frente a 1.25 de p45, p58 y p71).
+  sub <- Filter(function(L) identical(L$firma, "categorias") && is.finite(L$n %||% NA_real_), laminas)
   for (n in unique(vapply(sub, function(L) as.integer(L$n), 0L))) {
     gem <- Filter(function(L) identical(as.integer(L$n), n), sub)
     if (length(gem) < 2L) next
