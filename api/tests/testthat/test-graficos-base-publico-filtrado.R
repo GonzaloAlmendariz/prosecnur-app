@@ -1,0 +1,32 @@
+# El pie de una lámina filtrada a un solo público lo nombra a él, no a la base entera (prueba DCI v4, 2026-12-22).
+
+.bpf_inst <- function() list(
+  survey = data.frame(type = c("integer", "select_one", "select_one"), list_name = c(NA, "pp", "q"), name = c("id", "pp", "q"),
+                      label = c("id", "Público", "Medio"), stringsAsFactors = FALSE),
+  choices = data.frame(list_name = c("pp", "pp", "q", "q", "q"), name = c("1", "2", "1", "2", "3"),
+                       label = c("Estudiantes de pregrado", "UNSA posgrado", "Web", "Radio", "TV"), stringsAsFactors = FALSE))
+
+test_that("un filtro de una variable y un valor da el nombre del grupo; lo demás no nombra a nadie", {
+  inst <- .bpf_inst()
+  expect_identical(.base_publico_filtrado(list(pp = "1"), inst), "estudiantes de pregrado")
+  expect_identical(.base_publico_filtrado(list("base$pp" = list("2")), inst), "UNSA posgrado")   # la sigla no se baja
+  expect_null(.base_publico_filtrado(list(pp = c("1", "2")), inst))
+  expect_null(.base_publico_filtrado(list(pp = "1", q = "2"), inst))
+  expect_null(.base_publico_filtrado(list(otra = "3"), inst))                                      # un código sin etiqueta
+  expect_identical(.base_publico_filtrado(list(otra = "Docentes"), inst), "docentes")             # el valor escrito
+  expect_null(.base_publico_filtrado(list(), inst))
+})
+
+test_that("en el PPT con varias bases, la lámina filtrada dice su público y la otra la palabra de la base", {
+  set.seed(2)
+  mk <- function(n) data.frame(id = 1:n, pp = sample(c("1", "2"), n, TRUE), q = sample(c("1", "2", "3"), n, TRUE))
+  ds <- list(encuesta_medios = mk(300), docentes = mk(80)); is <- list(encuesta_medios = .bpf_inst(), docentes = .bpf_inst())
+  plan <- p_plan(slides = list(p_slide_1_grafico(p_barras_agrupadas(var = "encuesta_medios$q", filtros = list(pp = "1")), titulo = "Medio"),
+                               p_slide_1_grafico(p_barras_agrupadas(var = "encuesta_medios$q"), titulo = "Medio total")))
+  out <- tempfile(fileext = ".pptx")
+  suppressMessages(reporte_ppt_plan(data = ds, instrumento = is, plan = plan, path_ppt = out, mensajes_progreso = FALSE))
+  x <- officer::read_pptx(out)
+  pie <- function(k) { s <- officer::slide_summary(x, k); grep("^Base", s$text, value = TRUE)[1] }
+  expect_match(pie(1), "^Base: [0-9,]+ estudiantes de pregrado")
+  expect_match(pie(2), "^Base: 300 encuesta medios")
+})

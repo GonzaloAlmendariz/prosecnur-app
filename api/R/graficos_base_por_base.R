@@ -29,6 +29,31 @@
   gsub("_+", " ", trimws(src))
 }
 
+#' El público de una lámina filtrada a un solo grupo, como se nombra en el pie, o NULL
+#'
+#' Prueba DCI v4 (2026-12-22): una lámina filtrada a "Estudiantes de pregrado" decía en el pie "Base: 1,393 Encuesta de
+#' medios PUCP…", el nombre de la base entera, con la n del grupo. Con un filtro de una sola variable y un solo valor el
+#' pie nombra ese grupo con su etiqueta del formulario (o el valor escrito, si no es un código). Un filtro con varias
+#' variables o varios valores no nombra a nadie: la base sigue con su palabra.
+#' @param filtros Los de la lámina: lista nombrada por variable.
+#' @param inst Instrumento de la base.
+#' @keywords internal
+.base_publico_filtrado <- function(filtros, inst = NULL) {
+  if (!is.list(filtros) || is.data.frame(filtros) || length(filtros) != 1L || is.null(names(filtros))) return(NULL)
+  val <- filtros[[1]]
+  if (is.data.frame(val) || (is.list(val) && !is.null(names(val)))) return(NULL)
+  cod <- unique(trimws(as.character(unlist(val)))); cod <- cod[!is.na(cod) & nzchar(cod)]
+  if (length(cod) != 1L) return(NULL)
+  var <- sub("^.*\\$", "", names(filtros)[1])
+  rot <- if (!is.null(inst)) tryCatch(.explorar_map_choices(var, inst), error = function(e) NULL) else NULL
+  etq <- if (length(rot) && !is.na(rot[cod]) && nzchar(rot[cod])) unname(rot[cod]) else cod
+  etq <- trimws(etq)
+  if (!nzchar(etq) || grepl("^[0-9.]+$", etq)) return(NULL)   # un código sin etiqueta no nombra a nadie
+  # En minúscula como la palabra de la base ("820 estudiantes de pregrado"), salvo una sigla ("820 UNSA").
+  if (!grepl("^[[:upper:]]{2}", etq)) etq <- paste0(tolower(substr(etq, 1, 1)), substring(etq, 2))
+  etq
+}
+
 #' El nombre de una base tal como puede verse en una lámina
 #'
 #' «default» es el nombre INTERNO de la base única (o de la primera que el usuario no nombró): nunca se escribe en un
