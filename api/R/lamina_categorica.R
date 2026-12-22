@@ -175,13 +175,27 @@
     # alto del recetario (3.4); con una narrativa arriba (N7), la zona baja y las columnas se acortan.
     .lam_columnas(lz, espec, x0 = ml + 0.6, ybase = 6.05, wv = ancho - 1.2, hmax = min(3.4, (6.05 - 0.68 - yt) * 1.1), unidad_n = unidad_n)
   } else {
-    geo <- .lam_barras_geo(espec); size <- geo$size; fila <- geo$fila; g <- geo$g; wlab <- geo$wlab
-    ag <- geo$ancho_geo; xb <- ml + (ag$dx %||% 0)
-    if (!is.null(encabezado) && nzchar(encabezado)) {
-      .lam_txt(lz, encabezado, .lam_barras_ancho_x_encabezado(xb + wlab + 0.25, sub, titulo), yt - 0.25, 4, 0.26, .std_pt("antetitulo"), .std_color("texto_suave"), bold = TRUE, nombre = "encabezado")
+    # Un solo grosor de barra en todo el informe (Gonzalo, 2026-12-22): la lámina se compone como función para
+    # recomponerla al cierre del mazo con el grosor de la más apretada (lamina_grosor_familias.R, familia "categorias").
+    dibujar <- function() {
+      lz <- .lam_lienzo()
+      geo <- .lam_barras_geo(espec); size <- geo$size; fila <- geo$fila; g <- geo$g; wlab <- geo$wlab
+      tope <- .lam_gf_tope()
+      if (is.numeric(tope) && length(tope) == 1L && is.finite(tope) && tope < g) { g <- tope; fila <- min(fila, g / 0.62) }   # misma proporción barra/fila
+      ag <- geo$ancho_geo; xb <- ml + (ag$dx %||% 0)
+      if (!is.null(encabezado) && nzchar(encabezado)) {
+        .lam_txt(lz, encabezado, .lam_barras_ancho_x_encabezado(xb + wlab + 0.25, sub, titulo), yt - 0.25, 4, 0.26, .std_pt("antetitulo"), .std_color("texto_suave"), bold = TRUE, nombre = "encabezado")
+      }
+      y0 <- yt + .lam_uso_area_arranque(length(espec$largos), fila, extra = if ((isTRUE(espec$escala_completa) && isTRUE(espec$marcas_eje)) || identical(.lam_referencia_barra(espec), "eje")) 0.3 else 0)
+      .lam_barras_h(lz, espec, xb, y0, ag$w %||% ancho, wlab = wlab, g = g, fila = fila, size = size, escala = ag$escala)
+      .lam_gf_anotar_categorias(lz, g)
+      lz
     }
-    y0 <- yt + .lam_uso_area_arranque(length(espec$largos), fila, extra = if ((isTRUE(espec$escala_completa) && isTRUE(espec$marcas_eje)) || identical(.lam_referencia_barra(espec), "eje")) 0.3 else 0)
-    .lam_barras_h(lz, espec, xb, y0, ag$w %||% ancho, wlab = wlab, g = g, fila = fila, size = size, escala = ag$escala)
+    lz <- dibujar()
+    doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:categorica")
+    .lam_gf_registrar(doc, lz, "prosecnur:grafico:categorica", dibujar)
+    doc <- .lam_pie(doc, base, folio)
+    return(list(doc = por_lamina(doc), partes = 1L))
   }
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:categorica")
   doc <- .lam_pie(doc, base, folio)

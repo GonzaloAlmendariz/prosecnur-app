@@ -35,9 +35,24 @@
   invisible(lz)
 }
 
-#' Firma de familia de un lienzo: sus barras de escala y sus barras Sí/No
+#' Firma de familia de un lienzo: sus barras de escala y sus barras Sí/No, o la que el lienzo declare
 #' @keywords internal
-.lam_gf_firma <- function(lz) sprintf("escala:%d-si_no:%d", as.integer(lz$gf_escala %||% 0), as.integer(lz$gf_dic %||% 0))
+.lam_gf_firma <- function(lz) lz$gf_firma %||% sprintf("escala:%d-si_no:%d", as.integer(lz$gf_escala %||% 0), as.integer(lz$gf_dic %||% 0))
+
+#' Piso de la familia de barras categóricas (in): una lámina con barra más delgada (muchas opciones) no entra a la
+#' familia y conserva la suya, para no adelgazar todo el informe por ella.
+.LAM_GF_CATEGORIAS_PISO <- 0.2
+
+#' Anota una lámina de barras categóricas (una serie): todas son una sola familia, tengan las opciones que tengan
+#'
+#' Gonzalo (2026-12-22, DCI p22 y p24): el grosor de barra cambiaba entre láminas (anchas con 4 opciones, delgadas con 12).
+#' Eligió un solo grosor en todo el informe: con pocas opciones el gráfico ocupa menos alto y queda aire.
+#' @keywords internal
+.lam_gf_anotar_categorias <- function(lz, grosor) {
+  if (!is.environment(lz) || !is.finite(grosor) || grosor < .LAM_GF_CATEGORIAS_PISO) return(invisible(lz))
+  lz$gf_grosor <- grosor; lz$gf_firma <- "categorias"
+  invisible(lz)
+}
 
 #' Registra una lámina compuesta en el mazo en curso
 #'
