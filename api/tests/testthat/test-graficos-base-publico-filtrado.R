@@ -39,3 +39,10 @@ test_that("el pie de varias bases no repite el comienzo común de sus nombres", 
   expect_identical(.base_partes_sin_comienzo_comun(c("2 a 140 Encuesta 2026 de pregrado", "30 Encuesta 2026 de posgrado")),
                    c("2 a 140 Encuesta 2026 de pregrado", "30 Encuesta 2026 de posgrado"))   # quedaría una palabra: no se corta
 })
+
+test_that("el pie de grupos dentro de una base de nombre largo nombra solo a los grupos", {
+  N <- matrix(c(2, 140, 40, 1393), ncol = 2)
+  f <- .base_frase(c("Estudiantes de posgrado", "Estudiantes de pregrado"), N, publico = "Encuesta de medios PUCP y comunicación institucional")
+  expect_identical(f, "Base: 2 a 140 estudiantes de posgrado y 40 a 1,393 estudiantes de pregrado")
+  expect_identical(.base_frase(c("TC", "TPA"), matrix(c(24, 91), ncol = 2), publico = "docentes"), "Base: 24 docentes de TC y 91 de TPA")
+})
