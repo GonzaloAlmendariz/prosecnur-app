@@ -473,6 +473,7 @@
   }
   .lam_gf_anotar(lz, g, nb, NROW(espec$categorias))   # B4: el grosor que dibuja (ya apretado al tope) y las barras de este bloque (lamina_grosor_familias.R)
   y <- y + ta$pad; tot <- ta$alto; altos <- vapply(seq_along(premisas), function(i) max(.lam_premisa_alto(premisas[[i]], wp), length(premisas[[i]]$filas) * ta$filas[i]), 0)
+  fondo_previo <- -Inf   # borde inferior de la barra dibujada antes: el aire de una cifra chica se mide hasta ahí
   for (i in seq_along(premisas)) {
     p <- premisas[[i]]; a <- altos[i]; wpp <- .lam_premisa_ancho_de(p, wp); hp <- .lam_alto_premisa_txt(p$texto, wpp); hn <- .lam_premisa_alto(p, wp); fila <- ta$filas[i]
     if (i > 1 && con_filete && filete_temas) .lam_caja(lz, ML, y - ta$gaps[i - 1L] / 2, W - ML - MR, 0.008, .std_color("filete"), nombre = "filete")
@@ -502,7 +503,10 @@
                             align = "right", nombre = "respuestas")
       }
       antes_barra <- length(lz$cajas)
-      .lam_con_cifra_chica_ajustada(fila - g, .lam_barra_apilada(lz, x_bar, yb, WB, .lam_escala_seg(espec, fl$i), g))   # lamina_escala_muchos_publicos.R
+      # El aire es hasta la barra de arriba, contando el que queda entre premisas: con una barra por premisa (frecuencias
+      # de DCI, 2026-12-22) medirlo como `fila - g` quitaba la guía de todas las cifras chicas aunque sobrara espacio.
+      .lam_con_cifra_chica_ajustada(yb - fondo_previo, .lam_barra_apilada(lz, x_bar, yb, WB, .lam_escala_seg(espec, fl$i), g))   # lamina_escala_muchos_publicos.R
+      fondo_previo <- yb + g
       if (!is.null(fl$n)) .lam_n_encima_barra(lz, fl$n, x_bar + WB, yb, desde = antes_barra)   # lamina_filtro_sub_n.R
       for (cc in cb$cols) .lam_etiqueta_box(lz, espec, cc$x, yb, g, fl$i, con_n = hay_chica, caja = cc$caja, color = cc$color,
                                             w = wcol, prefijo = cc$prefijo)
