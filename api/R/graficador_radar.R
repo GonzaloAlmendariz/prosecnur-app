@@ -805,7 +805,7 @@ graficar_radar <- function(
 
   # Límites radiales (escala real 0-1). Se definen antes de la geometría para
   # poder mapear el polígono al rango visual completo cuando hay piso > 0.
-  if (is.null(limites)) {
+  if (!length(limites)) {   # el preset guardado en la app llega como lista vacía, no como NULL
     # ADR 0092 (F2.7d): con valores altos el eje arranca en la decena bajo el
     # mínimo menos 3 puntos, como el radar del recetario: lo = 80 tanto con
     # datos de 84 a 98 como con los de la lámina 90 (91 a 98; con el múltiplo
