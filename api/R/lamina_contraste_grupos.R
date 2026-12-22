@@ -63,3 +63,12 @@
   m_max <- espec$serie$m_max %||% length(contenido)
   c(contenido, rep(una, max(0L, m_max - length(contenido))))
 }
+
+#' Cuerpo de la cifra de una sub-fila del contraste con grupos: 12 pt si el paso lo deja, 9.5 pt como mínimo
+#' (A3 de la evaluación v6: las cifras salían siempre a 9.5 pt aunque la sub-fila tuviera sitio)
+#' @keywords internal
+.lam_puntos_pt_subfila <- function(u) {
+  u <- suppressWarnings(as.numeric(u)[1])
+  if (!is.finite(u)) return(9.5)
+  max(9.5, min(12, floor(u * 72 / 1.15 * 2) / 2))
+}

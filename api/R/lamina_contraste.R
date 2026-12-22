@@ -53,7 +53,7 @@
     v <- vs[i]
     .lam_caja(lz, px(v) - 0.003, y0, 0.006, y1 - y0, .std_color("filete"), nombre = "puntos:guia")   # P10: se ve sobre el gris, como en las pesas
     # `cada`: en un área angosta (una ranura) se rotula una guía de cada `cada`, desde la primera.
-    if ((i - 1L) %% cada == 0L) .lam_txt(lz, paste0(format(v, trim = TRUE), "%"), px(v) - 0.4, y1 + 0.04, 0.8, 0.26, 9.5, .std_color("texto_suave"), align = "center", nombre = "puntos:eje")
+    if ((i - 1L) %% cada == 0L) .lam_txt(lz, paste0(format(v, trim = TRUE), "%"), px(v) - 0.4, y1 + 0.04, 0.8, 0.26, 11, .std_color("texto_suave"), align = "center", nombre = "puntos:eje")
   }
   .lam_caja(lz, px(eje[["lo"]]), y1 - 0.004, px(eje[["hi"]]) - px(eje[["lo"]]), 0.008, .std_color("filete"), nombre = "puntos:base_eje")
 }
@@ -216,6 +216,7 @@
     .lam_linea(lz, m$ml, ys, m$fin, ys, .std_color("texto_tenue"), pt = 0.9, nombre = "puntos:separador", dash = "dash")
   }
   seg <- .lam_aclarar(.std_color("tenue"), 0.4)
+  pt_sub <- .lam_puntos_pt_subfila(u)   # A3: la cifra de cada sub-fila crece hasta 12 pt si su paso lo deja
   for (i in seq_len(n)) {
     yc <- centros[i]
     # El cuadro ocupa la fila y centra su texto sobre el bloque de sus sub-filas: el rótulo entero (S4).
@@ -230,14 +231,15 @@
       for (j in rev(seq_len(k))) .lam_marca(lz, espec$formas[j], px(v[j]), yc, 0.15, espec$colores[j], nombre = "puntos:marca")
       jl <- orden[1]; jh <- orden[2]
       # La cifra pegada a su punto, por fuera del segmento (el cuadro de texto ya trae 0.1 in de margen interno).
-      .lam_txt(lz, espec$cifras[i, jl], px(v[jl]) - 0.03 - 0.6, .lam_y_centrada(yc, 10), 0.6, 0.25, 10, suave, align = "right", nombre = "puntos:cifra")
-      .lam_txt(lz, espec$cifras[i, jh], px(v[jh]) + 0.03, .lam_y_centrada(yc, 10), 0.6, 0.25, 10, suave, nombre = "puntos:cifra")
+      # A3 (evaluación v6): la cifra fuera de la barra va a 12 pt en negrita, como en el resto del informe.
+      .lam_txt(lz, espec$cifras[i, jl], px(v[jl]) - 0.03 - 0.75, .lam_y_centrada(yc, 12), 0.75, 0.28, 12, suave, bold = TRUE, align = "right", nombre = "puntos:cifra")
+      .lam_txt(lz, espec$cifras[i, jh], px(v[jh]) + 0.03, .lam_y_centrada(yc, 12), 0.75, 0.28, 12, suave, bold = TRUE, nombre = "puntos:cifra")
     } else {
       for (j in seq_len(k)) {
         ys <- yc + (j - (k + 1) / 2) * u
         .lam_caja(lz, px(eje[["lo"]]), ys - 0.012, max(0.01, px(v[j]) - px(eje[["lo"]])), 0.024, .lam_aclarar(espec$colores[j], 0.7), nombre = "puntos:tallo")
         .lam_marca(lz, espec$formas[j], px(v[j]), ys, 0.12, espec$colores[j], nombre = "puntos:marca")
-        .lam_txt(lz, espec$cifras[i, j], px(v[j]) - 0.02, .lam_y_centrada(ys, 9.5), 0.6, 0.24, 9.5, azul, nombre = "puntos:cifra")
+        .lam_txt(lz, espec$cifras[i, j], px(v[j]) - 0.02, .lam_y_centrada(ys, pt_sub), 0.75, 0.24, pt_sub, azul, nombre = "puntos:cifra")
       }
     }
     # Pregunta con menos de 30 casos en un grupo: su diferencia en gris (graficos_dumbbell_grupo_chico.R).
