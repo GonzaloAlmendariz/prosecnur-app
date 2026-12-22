@@ -14,15 +14,23 @@ function px(valor: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** Lo que un hermano del dock reserva: su ancho natural o, si el CSS declara que cede, hasta `--pulso-dock-reserva`. */
+function anchoReservado(el: HTMLElement): number {
+  const tope = px(getComputedStyle(el).getPropertyValue("--pulso-dock-reserva"));
+  return tope > 0 ? Math.min(el.scrollWidth, tope) : el.scrollWidth;
+}
+
 /**
  * Cuánto ancho le deja el header al dock, sin depender de lo que el dock
  * muestra en ese momento (así recoger o soltar un módulo no vuelve a cambiar la
  * medida y no hay bucle).
  *
- * - Header en una fila (`flex-wrap: nowrap`, ancho > 1320): el contenido del
+ * - Header en una fila (`flex-wrap: nowrap`): el contenido del
  *   header menos la marca y su marco, el mínimo del separador y el ancho
  *   NATURAL de las acciones (`scrollWidth`, porque las acciones encogen).
- * - Header que envuelve (≤ 1320): las acciones bajan de fila y el cluster
+ * - Header en una fila entre 901 y 1320: las acciones declaran `--pulso-dock-reserva` y el nombre del proyecto cede antes
+ *   que los módulos.
+ * - Header que envuelve (≤ 900): las acciones bajan de fila y el cluster
  *   puede ocupar la fila entera.
  */
 export function medirCupoDelDock(nav: HTMLElement): MedidaDock | null {
@@ -48,7 +56,7 @@ export function medirCupoDelDock(nav: HTMLElement): MedidaDock | null {
       resto += gap;
       resto += el.classList.contains("pulso-app-header-spacer")
         ? px(getComputedStyle(el).minWidth)
-        : el.scrollWidth;
+        : anchoReservado(el);
     }
   }
 

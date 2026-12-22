@@ -3797,6 +3797,25 @@ a { color: var(--pulso-primary); }
   display: none;
 }
 
+/* Entre 901 y 1320 el dock y el proyecto comparten una sola fila: el nombre del proyecto cede y se corta. Antes el
+   proyecto bajaba a una segunda fila y la cabecera pasaba de 72 a 115 px. */
+@media (min-width: 901px) and (max-width: 1320px) {
+  .pulso-app-header:not(:has(.pulso-phase-rail)),
+  :root[data-pulso-layout-mode] .pulso-app-header:not(:has(.pulso-phase-rail)) {
+    flex-wrap: nowrap;
+  }
+
+  .pulso-app-header:not(:has(.pulso-phase-rail)) .pulso-nav-cluster,
+  :root[data-pulso-layout-mode] .pulso-app-header:not(:has(.pulso-phase-rail)) .pulso-nav-cluster {
+    flex: none;
+  }
+
+  .pulso-app-header:not(:has(.pulso-phase-rail)) .pulso-app-header-actions {
+    --pulso-dock-reserva: 300px;
+    flex: 1 1 0;
+  }
+}
+
 :root[data-pulso-layout-mode="compact"] .pulso-nav-cluster,
 :root[data-pulso-layout-mode="short"] .pulso-nav-cluster {
   flex: 0 1 auto;
