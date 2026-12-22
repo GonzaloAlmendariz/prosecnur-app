@@ -1,9 +1,9 @@
 /**
  * Vista de armado de un recorrido (diseño de recorridos por escenas, "Cómo se arma"; prototipo aprobado,
  * `tmp/revamp-recorridos/js/armar.js` y `css/3-vistas.css`, capturas `armar-*`): el guion a la izquierda, la escena
- * elegida editable al centro y el panel de la escena a la derecha. El centro es una mesa con su cabecera: el estilo del
- * recorrido a la izquierda y, a la derecha, el patrón de lámina, la impresión y "Presentar", la acción principal
- * (`PresentarElRecorrido`).
+ * elegida editable al centro y el panel de la escena a la derecha. El centro es una mesa con dos barras: arriba, lo del
+ * recorrido entero (formato y revisión a la izquierda; la impresión y "Presentar", la acción principal, a la derecha,
+ * `PresentarElRecorrido`); al pie, lo de la escena elegida (`EscenarioDeArmado`).
  *
  * El editor edita la ESCENA (`modelo/operacionesDeEscenas.ts`): nada de lo que guarda una escena se pierde al
  * editarla. Ocupa el alto de la ventana desde donde empieza; el guion y el panel desplazan por dentro y el escenario
@@ -20,7 +20,7 @@ import type { FuenteDeEscenas } from "../escenas/fuente";
 import type { Paso, Recorrido } from "../modelo/tipos";
 import type { EleccionDeEscena } from "../modelo/operacionesDeEscenas";
 import { ProveedorDeArmado } from "./armado";
-import { BotonDelFormato, BotonDeRevision } from "./BotonDelFormato";
+import { BotonDelFormato, BotonDeRevision, PreviaALaVista } from "./BotonDelFormato";
 import { BotonImprimir } from "./BotonImprimir";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EscenarioDeArmado } from "./EscenarioDeArmado";
@@ -107,15 +107,16 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
           >
             <header className="tablero-arm-cab">
               <span className="tablero-arm-cab-formato">
-                <BotonDelFormato guardado={p.recorrido} previa={previa} />
+                <BotonDelFormato guardado={p.recorrido} />
                 <BotonDeRevision />
+                <PreviaALaVista guardado={p.recorrido} previa={previa} />
               </span>
               <span className="tablero-arm-cab-acciones">
                 {p.sinHerramientas ? null : <BotonImprimir recorrido={p.recorrido} />}
                 <PresentarElRecorrido numero={recorrido.pasos.indexOf(paso) + 1} alPresentar={p.alPresentar} />
               </span>
             </header>
-            <EscenarioDeArmado alElegir={p.alElegir} />
+            <EscenarioDeArmado alElegir={p.alElegir} alDuplicar={() => p.alDuplicar(paso.id)} alBorrar={() => p.alBorrar(paso.id)} />
           </div>
           <InspectorDelArmado alElegir={p.alElegir} />
         </div>

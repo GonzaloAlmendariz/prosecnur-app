@@ -315,7 +315,7 @@ describe("protección y teclado", () => {
     const sala = document.querySelector<HTMLElement>(".tb-pres-ctl.is-sala");
     // Medida como la de Presentar (aquí sin ancho, así que cede todo): sin esa medida no tenía escalón.
     expect(sala?.dataset.cede).toMatch(/^[0-5]$/);
-    expect([...(sala?.querySelectorAll<HTMLElement>(".tb-pres-b-txt") ?? [])].map((t) => `${t.textContent}:${t.dataset.cede}`)).toEqual(["Preguntar:4", "Respuestas:1", "Escenas:2", "Más:3", "Guardar:5"]);
+    expect([...(sala?.querySelectorAll<HTMLElement>(".tb-pres-b-txt") ?? [])].map((t) => `${t.textContent}:${t.dataset.cede}`)).toEqual(["Escenas:2", "Preguntar:4", "Respuestas:1", "Guardar:5", "Más:3"]);
   });
 
   it("Más: lo que no aplica en foco se ve apagado con su causa", async () => {

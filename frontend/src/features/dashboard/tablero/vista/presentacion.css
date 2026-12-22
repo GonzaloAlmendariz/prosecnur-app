@@ -300,8 +300,8 @@ body.tb-pres-abierta {
 /* Prototipo aprobado, v14-recorridos.css `.tb-rec-pres-expositor`, `-auto`, `-atajos`. */
 
 .tb-pres.is-expositor .tb-pres-cuerpo {
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 36%);
-  gap: var(--pulso-space-7);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 28%);
+  gap: var(--pulso-space-6);
 }
 
 /* La escena arranca donde arranca el panel: los dos se leen desde la misma línea, no uno arriba y otro a media altura. */
@@ -517,7 +517,7 @@ body.tb-pres-abierta {
 
 @media (max-width: 1100px) {
   .tb-pres.is-expositor .tb-pres-cuerpo {
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 34%);
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 30%);
     gap: var(--pulso-space-5);
   }
 }
