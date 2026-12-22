@@ -37,8 +37,9 @@
   # Columna y letra de lectura solo si el bloque cabe hasta 1.2 cm del borde
   # inferior; si no, sigue a todo el ancho con la letra del preset.
   pt <- max(cuerpo_pt, vineta_pt)
-  textos <- vapply(ps, xml2::xml_text, "")
-  caben <- floor((columna_cm - sangria_in * 2.54) / (pt * 0.0185))
+  textos <- vapply(xml2::xml_find_all(xml2::xml_parent(ps[[which(es_vineta)[1]]]), "./a:p", ns), xml2::xml_text, "")
+  # Ancho medio de un carácter de Arial: media eme (0.0176 cm por punto).
+  caben <- floor((columna_cm - sangria_in * 2.54) / (pt * 0.0176))
   alto_cm <- sum(ceiling(pmax(1, nchar(textos)) / caben)) * pt * 1.2 / 72 * 2.54 +
     (length(textos) - 1) * pt * aire_factor / 72 * 2.54
   cuerpo_sp <- xml2::xml_parent(xml2::xml_parent(ps[[which(es_vineta)[1]]]))
