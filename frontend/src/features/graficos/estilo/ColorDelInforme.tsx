@@ -1,10 +1,12 @@
 // Selector de un color del informe (portada, títulos, sección y pie). Gonzalo, 2026-12-21: el selector nativo suelto "no
-// se ve bien". Cada color marca el vigente entre los colores de la casa como muestras y "Otro color" para
-// uno libre; "Del formato" vuelve al que trae el formato. Mismas muestras que Colores de las respuestas.
+// se ve bien"; 2026-12-22: la fila de ocho muestras por color "no se ve nada bien" tampoco. Cada color es ahora una fila
+// de formulario: el rótulo a la izquierda y, a la derecha, un campo con la muestra y el nombre del color vigente que abre
+// un panel con los colores de la casa, "Otro color" y "Del formato" (vuelve al que trae el formato).
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { Check } from "../../../vendor/lucide-react";
+import { Popover } from "../../../components/Popover";
+import { Check, ChevronDown, RotateCcw } from "../../../vendor/lucide-react";
 import "./coloresRespuestas.css";
 import "./formatoInforme.css";
 
@@ -14,11 +16,17 @@ export const COLORES_DE_LA_CASA: ReadonlyArray<{ nombre: string; hex: string }> 
   { nombre: "Coral", hex: "#CA5651" },
   { nombre: "Azul medio", hex: "#4F7FAF" },
   { nombre: "Azul tenue", hex: "#8E9DBD" },
-  { nombre: "Texto suave", hex: "#5A6480" },
-  { nombre: "Filete", hex: "#D5D9DF" },
-  { nombre: "Fondo", hex: "#F2F2F2" },
+  { nombre: "Azul gris", hex: "#5A6480" },
+  { nombre: "Gris", hex: "#D5D9DF" },
+  { nombre: "Gris claro", hex: "#F2F2F2" },
   { nombre: "Blanco", hex: "#FFFFFF" },
 ];
+
+/** Nombre del color para el campo: el de la casa si coincide, si no el código. */
+export function nombreDelColor(hex: string): string {
+  const h = hex.toUpperCase();
+  return COLORES_DE_LA_CASA.find((c) => c.hex === h)?.nombre ?? h;
+}
 
 export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato }: {
   rotulo: string;
@@ -29,34 +37,50 @@ export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato 
   onDelFormato: () => void;
 }) {
   const id = useId();
+  const [abierto, setAbierto] = useState(false);
   const actual = valor.toUpperCase();
+  const elegir = (hex: string) => { onElegir(hex); setAbierto(false); };
+  const disparador = (
+    <button type="button" className="pulso-f6-fi-colorcampo" aria-haspopup="dialog" aria-expanded={abierto}
+      aria-labelledby={`${id}-rotulo ${id}-valor`}>
+      <i className="pulso-f6-fi-colorcampo-muestra" style={{ background: actual }} aria-hidden="true" />
+      <span id={`${id}-valor`} className="pulso-f6-fi-colorcampo-nombre">{nombreDelColor(actual)}</span>
+      {propio ? null : <span className="pulso-f6-fi-colorcampo-origen">Del formato</span>}
+      <ChevronDown size={14} aria-hidden="true" />
+    </button>
+  );
   return (
-    <div className="pulso-f6-fi-colorsel" role="group" aria-labelledby={`${id}-rotulo`}>
-      <div className="pulso-f6-fi-colorsel-cabeza">
-        <span id={`${id}-rotulo`} className="pulso-f6-fi-colorsel-rotulo">{rotulo}</span>
-        <span className="pulso-f6-fi-colorsel-estado">
-          {/* Sin color propio el botón queda deshabilitado: el mismo lugar y el mismo tamaño, sin saltos al elegir. */}
-          <PulsoButton variant="ghost" size="sm" onClick={onDelFormato} disabled={!propio}
-            aria-label={propio ? `${rotulo}: volver al del formato` : `${rotulo}: ya es el del formato`}>Del formato</PulsoButton>
-        </span>
-      </div>
-      <div className="pulso-f6-fi-colorsel-muestras">
-        {COLORES_DE_LA_CASA.map((m) => {
-          const elegida = actual === m.hex;
-          return (
-            <button key={m.hex} type="button" className={elegida ? "pulso-cr-muestra is-elegida" : "pulso-cr-muestra"}
-              style={{ background: m.hex }} title={m.nombre} aria-label={`${rotulo}: ${m.nombre}`} aria-pressed={elegida}
-              onClick={() => onElegir(m.hex)}>
-              {elegida ? <Check size={14} aria-hidden="true" /> : null}
-            </button>
-          );
-        })}
-        <label className="pulso-cr-otro" htmlFor={`${id}-otro`} title={actual}>
-          <input id={`${id}-otro`} type="color" value={actual.toLowerCase()} aria-label={`${rotulo}: otro color`}
-            onChange={(e) => onElegir(e.target.value.toUpperCase())} />
-          Otro color
-        </label>
-      </div>
+    <div className="pulso-f6-fi-fila">
+      <span id={`${id}-rotulo`} className="pulso-f6-fi-fila-rotulo">{rotulo}</span>
+      <Popover trigger={disparador} open={abierto} onOpenChange={setAbierto} side="bottom" align="end" maxWidth={248}
+        ariaLabel={`Color: ${rotulo}`} className="pulso-f6-fi-colorpanel" enfocarPanel>
+        <div className="pulso-f6-fi-colorpanel-muestras" role="group" aria-label="Colores de la casa">
+          {COLORES_DE_LA_CASA.map((m) => {
+            const elegida = actual === m.hex;
+            return (
+              <button key={m.hex} type="button" className={elegida ? "pulso-cr-muestra is-elegida" : "pulso-cr-muestra"}
+                style={{ background: m.hex }} title={m.nombre} aria-label={`${rotulo}: ${m.nombre}`} aria-pressed={elegida}
+                onClick={() => elegir(m.hex)}>
+                {elegida ? <Check size={14} aria-hidden="true" /> : null}
+              </button>
+            );
+          })}
+        </div>
+        <div className="pulso-f6-fi-colorpanel-pie">
+          <label className="pulso-f6-fi-colorpanel-otro" htmlFor={`${id}-otro`}>
+            <input id={`${id}-otro`} type="color" value={actual.toLowerCase()} aria-label={`${rotulo}: otro color`}
+              onChange={(e) => onElegir(e.target.value.toUpperCase())} />
+            Otro color
+          </label>
+          {propio ? (
+            <PulsoButton variant="ghost" size="sm" onClick={() => { onDelFormato(); setAbierto(false); }}
+              aria-label={`${rotulo}: volver al del formato`}>
+              <RotateCcw size={14} aria-hidden="true" />
+              Del formato
+            </PulsoButton>
+          ) : null}
+        </div>
+      </Popover>
     </div>
   );
 }

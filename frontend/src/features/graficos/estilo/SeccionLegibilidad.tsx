@@ -43,7 +43,6 @@ export function SeccionLegibilidad({ estilo, onCambiar }: { estilo: EstiloClient
           </PulsoButton>
         ) : null}
       </header>
-      <p className="pulso-f6-estilo-ayuda">Vale para todos los gráficos del informe, en la lámina y en el Word.</p>
 
       <div className="pulso-f6-leg-columnas" data-qa-geometry-group="graficos/f6-leg-columnas" data-qa-geometry-contract="intrinsic">
         <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-leg-negrita" data-qa-geometry-group="graficos/f6-leg-negrita" data-qa-geometry-contract="intrinsic">

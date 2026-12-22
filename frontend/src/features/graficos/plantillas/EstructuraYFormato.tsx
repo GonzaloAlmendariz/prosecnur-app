@@ -9,9 +9,8 @@ import type { TextosLamina } from "../formato/LaminaDeFormato";
 import type { FilaEstructura } from "./modeloAdelanto";
 import { IdasAFormato } from "./IdasAFormato";
 
-export function EstructuraYFormato({ nombre, estructura, formato, textos, enBlanco = false }: {
+export function EstructuraYFormato({ nombre, estructura, formato, textos }: {
   nombre: string;
-  enBlanco?: boolean;
   estructura: readonly FilaEstructura[];
   formato: AparienciaFormato;
   textos: TextosLamina;
@@ -32,10 +31,9 @@ export function EstructuraYFormato({ nombre, estructura, formato, textos, enBlan
         </ol>
         </Panel>
       </section>
-      <span className="pulso-plantillas-mas" aria-hidden="true">+</span>
       <section className="pulso-plantillas-pieza" aria-labelledby="pulso-plantillas-formato" data-qa-geometry-member>
         <h4 id="pulso-plantillas-formato" className="pulso-plantillas-pieza-rotulo">Formato</h4>
-        <TarjetaDeFormato f={formato} textos={textos} pie={<IdasAFormato enBlanco={enBlanco} />} />
+        <TarjetaDeFormato f={formato} textos={textos} pie={<IdasAFormato />} />
       </section>
     </div>
   );

@@ -1,8 +1,12 @@
 // Piezas del formato (escena 2 del prototipo): diez veces la misma lámina, cada una con su pieza resaltada. "Comparar
 // con Pulso" pone al lado la lámina de Pulso; con Pulso vigente no hay con qué comparar y el interruptor se apaga.
+// Gonzalo, 2026-12-22 (Formato con menos información): la galería arranca plegada; la tarjeta de arriba ya muestra
+// portada, lámina y sección; las diez láminas se abren con BotonPiezasDelFormato, en la cabecera de la tarjeta.
 
 import { useState } from "react";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { ChevronDown } from "../../../vendor/lucide-react";
 import { LaminaDeFormato, type PiezaFormato, type TipoLaminaFormato } from "./LaminaDeFormato";
 import type { AparienciaFormato, GraficoMaqueta } from "./modeloFormato";
 import { useEjemploDelEstudio } from "./useEjemploDelEstudio";
@@ -23,11 +27,24 @@ export const PIEZAS_DEL_FORMATO: readonly Pieza[] = [
   { id: "sino", nombre: "Sí y No", pieza: "grafico", grafico: "sino" },
 ];
 
-export function PiezasDelFormato({ f, pulso }: { f: AparienciaFormato; pulso: AparienciaFormato }) {
+const ID_GRILLA = "pulso-formato-piezas-grilla";
+
+export function BotonPiezasDelFormato({ abierta, onCambiar }: { abierta: boolean; onCambiar: (abierta: boolean) => void }) {
+  return (
+    <PulsoButton variant="secondary" size="sm" aria-expanded={abierta} aria-controls={ID_GRILLA}
+      className={abierta ? "pulso-formato-piezas-plegar is-abierta" : "pulso-formato-piezas-plegar"} onClick={() => onCambiar(!abierta)}>
+      {abierta ? "Ocultar las piezas" : "Ver cada pieza"}
+      <ChevronDown size={14} aria-hidden="true" />
+    </PulsoButton>
+  );
+}
+
+export function PiezasDelFormato({ f, pulso, abierta = true }: { f: AparienciaFormato; pulso: AparienciaFormato; abierta?: boolean }) {
   const [pedido, setPedido] = useState(false);
   const ejemplo = useEjemploDelEstudio();
   const esPulso = f.id === pulso.id;
   const comparar = pedido && !esPulso;
+  if (!abierta) return null;
   return (
     <section className="pulso-formato-piezas" aria-labelledby="pulso-formato-piezas-titulo">
       <header className="pulso-formato-piezas-cabecera">
@@ -35,7 +52,7 @@ export function PiezasDelFormato({ f, pulso }: { f: AparienciaFormato; pulso: Ap
         <PulsoSwitch size="sm" label="Comparar con Pulso" checked={comparar} disabled={esPulso} onCheckedChange={setPedido}
           title={esPulso ? "El formato vigente ya es Pulso" : undefined} />
       </header>
-      <ul
+      <ul id={ID_GRILLA}
         className={`pulso-formato-piezas-grilla${comparar ? " is-comparando" : ""}`}
         data-qa-geometry-group="graficos/formato-piezas"
         data-qa-geometry-contract="equal"

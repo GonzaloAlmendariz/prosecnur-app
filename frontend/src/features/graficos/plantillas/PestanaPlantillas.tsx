@@ -359,7 +359,7 @@ export default function PestanaPlantillas() {
                 </div>
               )}
             >
-              <EstructuraYFormato nombre={plantilla.nombre} estructura={estructura} formato={formatoNuevo} enBlanco={!!plantilla.enBlanco}
+              <EstructuraYFormato nombre={plantilla.nombre} estructura={estructura} formato={formatoNuevo}
                 textos={{ portada: textos.titulo, ...(textos.secciones[0] ? { seccion: textos.secciones[0] } : {}), ...(textos.pregunta ? { tituloPregunta: textos.pregunta } : {}) }} />
               {cambiosIdentidad.length > 0 && (
                 <div className="pulso-plantillas-identidad" role="note" aria-label="Cambios en el formato del informe">
@@ -374,7 +374,7 @@ export default function PestanaPlantillas() {
               <div className="pulso-plantillas-generar" role="group" aria-labelledby="pulso-plantillas-generar-pregunta">
                 <div className="pulso-plantillas-generar-texto">
                   <p id="pulso-plantillas-generar-pregunta" className="pulso-plantillas-generar-pregunta">¿Crear el informe con esta plantilla?</p>
-                  {hayLaminas && <p className="pulso-plantillas-generar-aviso">{avisoDeReemplazo(planActual.slides.length)}</p>}
+                  {hayLaminas && <p className="pulso-plantillas-generar-aviso">{avisoDeReemplazo(planActual.slides.length, !plantilla.enBlanco)}</p>}
                 </div>
                 {hayLaminas && !plantilla.enBlanco ? (
                   <div className="pulso-plantillas-generar-botones">

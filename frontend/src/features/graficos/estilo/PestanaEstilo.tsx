@@ -4,7 +4,7 @@
 //
 // Un solo dueño de desplazamiento (C4, No Scroll Jail): el cuerpo. La vista previa del Word acompaña pegada arriba.
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
   ESTILO_LUGARES_LOGO,
@@ -42,7 +42,6 @@ import {
 } from "./modeloEstilo";
 import { SeccionLetra } from "./SeccionLetra";
 import { SeccionLegibilidad } from "./SeccionLegibilidad";
-import { SeccionAntetitulo } from "./SeccionAntetitulo";
 import { SeccionFormatoInforme } from "./SeccionFormatoInforme";
 import { SeccionBarraFondo } from "./SeccionBarraFondo";
 import { formatoInformeModificado } from "./modeloFormatoInforme";
@@ -59,7 +58,7 @@ import { usePaletasRespuestas } from "./usePaletasRespuestas";
 import { MuestraIdentidad, type DatosMuestra, type LogoMuestra } from "./MuestraIdentidad";
 import { TarjetaDeFormato } from "../formato/TarjetaDeFormato";
 import { ListaDeFormatos } from "../formato/ListaDeFormatos";
-import { PiezasDelFormato } from "../formato/PiezasDelFormato";
+import { BotonPiezasDelFormato, PiezasDelFormato } from "../formato/PiezasDelFormato";
 import { useFormatoPulso, useFormatoVigente } from "../formato/useFormatos";
 import { IMAGEN_POR_DEFECTO } from "./TarjetaLogo";
 import { urlDelArchivo } from "../../../api/core";
@@ -95,6 +94,7 @@ const ID_PANEL = "f6-id-detalle";
 
 export default function PestanaEstilo() {
   const [sub, setSub] = useSubpestana(SUB_IDENTIDAD);
+  const [verPiezas, setVerPiezas] = useState(false);
   const location = useLocation();
   const scope = useGraficosReportScope(location.search);
   const { state } = useSession();
@@ -216,10 +216,11 @@ export default function PestanaEstilo() {
         {/* Revamp del formato (fase 1, escena 2): la tarjeta del formato vigente y la lista de formatos; debajo, sus
             piezas dibujadas y las piezas editables. */}
         <div className="pulso-formato-cabeza" data-qa-geometry-group="graficos/formato-cabeza" data-qa-geometry-contract="intrinsic">
-          <TarjetaDeFormato f={formato} className="pulso-formato-tarjeta-vigente" data-qa-geometry-member />
+          <TarjetaDeFormato f={formato} className="pulso-formato-tarjeta-vigente" data-qa-geometry-member
+            acciones={<BotonPiezasDelFormato abierta={verPiezas} onCambiar={setVerPiezas} />} />
           <ListaDeFormatos vigenteId={lineaId ?? "pulso"} />
         </div>
-        <PiezasDelFormato f={formato} pulso={pulso} />
+        <PiezasDelFormato f={formato} pulso={pulso} abierta={verPiezas} />
         <h3 className="pulso-f6-id-ajustes-titulo">Ajustes del formato</h3>
         <div className="pulso-f6-id-grid">
           <PiezasIdentidad piezas={piezas} actual={sub} onElegir={setSub} idPanel={ID_PANEL} />
@@ -240,7 +241,7 @@ export default function PestanaEstilo() {
                   </PulsoButton>
                 ) : null}
               </header>
-              <p className="pulso-f6-estilo-ayuda">El logo de cada lugar de la portada y la contraportada, en el PPT y en el Word. Si no subes uno, va el de por defecto. Sólo PNG con fondo transparente, hasta 5 MB.</p>
+              <p className="pulso-f6-estilo-ayuda">PNG con fondo transparente, hasta 5 MB. Sin logo propio va el del formato.</p>
               <div className="pulso-f6-estilo-logos" data-qa-geometry-group="graficos/f6-estilo-logos" data-qa-geometry-contract="equal">
                 {ESTILO_LUGARES_LOGO.map((lugar) => (
                   <TarjetaLogo
@@ -276,7 +277,6 @@ export default function PestanaEstilo() {
             />}
             {/* O8: negrita por elemento y modo de leyenda, para todo el informe. */}
             {sub === "letra" && <SeccionLegibilidad estilo={estilo} onCambiar={cambiar} />}
-            {sub === "letra" && <SeccionAntetitulo estilo={estilo} onCambiar={cambiar} />}
             {/* Fase 3 del formato: portada, separador y línea del pie (graficos_formato_informe.R). */}
             {sub === "partes" && <SeccionFormatoInforme estilo={estilo} onCambiar={cambiar} />}
 
@@ -293,8 +293,9 @@ export default function PestanaEstilo() {
             {sub === "rotulos" && <RotulosCortos />}
           </div>
           {/* ID8: la muestra del Word sigue junto a sus piezas (logos y letra); la del PPT la reemplazan la tarjeta y las
-              piezas del formato. No en el compartido: sin logos ni letra. */}
-          {scope !== "consolidated" && <MuestraIdentidad datos={muestra} />}
+              piezas del formato. No en el compartido: sin logos ni letra. 2026-12-22: sólo bajo logos y letra, no en cada
+              ajuste (Gonzalo: demasiada información). */}
+          {scope !== "consolidated" && (sub === "logos" || sub === "letra") && <MuestraIdentidad datos={muestra} />}
           </div>
         </div>
       </div>
