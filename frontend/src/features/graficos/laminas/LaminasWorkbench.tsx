@@ -28,6 +28,7 @@ import { PANEL_REPETIR_LAMINA } from "./repetir/panelRepetir";
 import { lecturaRepetir, motivoSinRepetir } from "./repetir/opcionesRepetir";
 import { SelectorVistaEstructura } from "./SelectorVistaEstructura";
 import { useDibujoDeFondo } from "./useDibujoDeFondo";
+import { usePreviaLaminas } from "./usePreviaLaminas";
 import { lazyWithReload } from "../../../lib/lazyWithReload";
 import { CargaDeModulo } from "../../../components/CargaDeModulo";
 import { PanelAvisos } from "./PanelAvisos";
@@ -153,8 +154,10 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   // Repetir para otras preguntas (20-12): sólo una lámina de una pregunta; si no, el botón dice por qué.
   const repetir = usePanelDireccionable(PANEL_REPETIR_LAMINA);
   const lecturaPremisa = useMemo(() => (slide ? lecturaRepetir(slide, variables) : { ok: false as const, motivo: "" }), [slide, variables]);
-  // El lote que dibuja las láminas en segundo plano (antes lo montaba la tira de miniaturas).
-  useDibujoDeFondo(estructura, lamina ? lamina.posicion : null);
+  // Maquetas de fábrica; "Previsualizar" dibuja la lámina abierta y "Todas", el informe (previaLaminas.ts, 21-12).
+  const previa = usePreviaLaminas(slide);
+  // El lote que dibuja las láminas en segundo plano (antes lo montaba la tira de miniaturas): sólo con "Todas".
+  useDibujoDeFondo(estructura, lamina ? lamina.posicion : null, previa.todas);
 
   const escribirFoco = useCallback((valor: string | null) => {
     navigate({ pathname: location.pathname, search: conNivel(location.search, "foco", valor) }, { replace: true });
@@ -197,11 +200,10 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   const prepOk = !!state?.analitica_prep_ok || parseGraficosReportScope(location.search) === "consolidated";
   // Por defecto el visor muestra la maqueta (cambiar un título o un gráfico se ve al instante, sin dibujar nada); la vista
   // previa del motor sólo corre con «Previsualizar» activo.
-  const verComoQueda = useLaminasUi((s) => s.verComoQueda);
-  const alternarComoQueda = useLaminasUi((s) => s.alternarComoQueda);
+  const { verComoQueda } = previa;
   // Q4-4: con un dato obligatorio pendiente no se pide el dibujo al motor (respondería con un error): queda la maqueta.
   const falta = slide ? faltaEnLamina(slide) : null;
-  const vista = usePreviewLamina(slide, lamina?.antetituloHeredado ?? null, prepOk && verComoQueda && !falta);
+  const vista = usePreviewLamina(previa.slideDibujo, lamina?.antetituloHeredado ?? null, prepOk && verComoQueda && !falta);
   const ranuras = useRanurasLamina(slide);
   const { graficadoresById, slidesById } = useGraficosRegistry();
   const nombreRanura = useCallback((k: number) => {
@@ -434,7 +436,11 @@ function MesaLista({ onIrEditorAnterior }: Props) {
       <VisorLamina
         slide={slide}
         verComoQueda={verComoQueda}
-        onAlternarComoQueda={alternarComoQueda}
+        onAlternarComoQueda={previa.alternarLamina}
+        previaTodas={previa.todas}
+        onAlternarTodas={previa.alternarTodas}
+        textoPendiente={previa.textoPendiente}
+        onConfirmarTexto={previa.confirmarTexto}
         onTexto={(campo) => {
           // Como un clic en un gráfico abre su tarjeta: el texto abre su campo en Contenido, ya enfocado.
           setSeccion("contenido");

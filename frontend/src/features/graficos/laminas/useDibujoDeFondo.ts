@@ -1,6 +1,6 @@
 // Dibujo de las láminas en segundo plano (F6 §5.3), sin la tira de miniaturas que lo hacía visible (GI3, 19-12: la
-// tira sale de Láminas). El lote sigue corriendo como antes: el lienzo, sin "Previsualizar", muestra la lámina ya
-// dibujada en vez de la maqueta, y pasar a la siguiente es inmediato porque las vecinas ya están listas.
+// tira sale de Láminas). Desde el 21-12 (Gonzalo) sólo corre con "Previsualizar" en "Todas": de fábrica el lienzo
+// muestra maquetas y no se dibuja nada; con "Todas", pasar a la siguiente es inmediato porque las vecinas ya están.
 
 import { useMemo } from "react";
 import type { EstructuraInforme } from "./modeloEstructura";
@@ -15,11 +15,11 @@ export function ordenDeDibujo<T extends { posicion: number }>(laminas: readonly 
     .map((x) => x.l);
 }
 
-/** Sin lámina activa (informe vacío) no se pide nada. */
-export function useDibujoDeFondo(estructura: EstructuraInforme, posicionActiva: number | null): void {
+/** Sin lámina activa (informe vacío) o sin "Todas" no se pide nada. */
+export function useDibujoDeFondo(estructura: EstructuraInforme, posicionActiva: number | null, todas: boolean): void {
   const delLote = useMemo(
-    () => (posicionActiva ? ordenDeDibujo(estructura.laminas, posicionActiva) : []),
-    [estructura.laminas, posicionActiva],
+    () => (posicionActiva && todas ? ordenDeDibujo(estructura.laminas, posicionActiva) : []),
+    [estructura.laminas, posicionActiva, todas],
   );
-  useMiniaturasLote(delLote, posicionActiva !== null);
+  useMiniaturasLote(delLote, posicionActiva !== null && todas);
 }

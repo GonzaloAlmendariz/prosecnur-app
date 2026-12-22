@@ -101,9 +101,11 @@ type Props = {
   falta?: string | null;
   /** Su miniatura se está dibujando: la maqueta lo dice mientras tanto (AvisoMaqueta). */
   dibujando?: boolean;
+  /** La lámina lleva un párrafo: el aviso sugiere ver el gráfico para escribirlo (AvisoMaqueta). */
+  parrafo?: boolean;
 };
 
-export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar, onTexto, onPrevisualizar, prepOk, falta = null, dibujando = false }: Props) {
+export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar, onTexto, onPrevisualizar, prepOk, falta = null, dibujando = false, parrafo = false }: Props) {
   const variables = useVariablesConIndicadores(useMemo(() => [slide], [slide]));
   const { graficadoresById, slidesById, registry } = useGraficosRegistry();
   const slots = SLIDE_GRAF_SLOTS[slide.tipo] ?? [];
@@ -162,7 +164,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
             <span className="pulso-f6-maqueta-titulo">{lamina.titulo}</span>
           </button>
         )}
-        <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} />
+        <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} parrafo={parrafo} />
       </div>
     );
   }
@@ -239,7 +241,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
           {baseEscrita || baseDelFormato || (slots.length > 1 ? "Cada gráfico lleva su base debajo" : "Base del gráfico")}
         </button>
       )}
-      <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} />
+      <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} parrafo={parrafo} />
     </div>
   );
 }

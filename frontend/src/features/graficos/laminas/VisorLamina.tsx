@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Download,
   Eye,
+  Images,
   ChevronLeft,
   ChevronRight,
   History,
@@ -20,6 +21,7 @@ import {
   ListTree,
   Loader2,
   Plus,
+  RefreshCw,
   SlidersHorizontal,
 } from "../../../vendor/lucide-react";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -47,7 +49,8 @@ import { estadoDeLamina, ETIQUETA_ESTADO, mensajeSinImagen, motivoDeEstado, type
 import type { VistaPreviaLamina } from "./usePreviewLamina";
 import { useLaminasUi, type ZoomVisor } from "./laminasStore";
 import { useMiniaturasLoteStore } from "./miniaturas/miniaturasStore";
-import { srcDelVisor, useDibujoEnCurso, useImagenCacheada } from "./miniaturas/imagenCacheada";
+import { useDibujoEnCurso } from "./miniaturas/imagenCacheada";
+import { llevaParrafo } from "./previaLaminas";
 import { ImagenConFundido } from "./ImagenConFundido";
 import { RanurasSobreLamina } from "./RanurasSobreLamina";
 import { nombreSlot } from "./selectores/etiquetas";
@@ -68,9 +71,15 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 type Props = {
   slide: Slide;
   lamina: LaminaEnEstructura;
-  /** "Previsualizar" activo: el dibujo del motor en vez de la maqueta. */
+  /** "Previsualizar" activo para esta lámina: el dibujo del motor en vez de la maqueta (previaLaminas.ts). */
   verComoQueda: boolean;
   onAlternarComoQueda: () => void;
+  /** "Todas": el dibujo sigue encendido al recorrer el informe. */
+  previaTodas: boolean;
+  onAlternarTodas: () => void;
+  /** Hay texto escrito que el dibujo todavía no muestra: "Actualizar texto" lo confirma. */
+  textoPendiente: boolean;
+  onConfirmarTexto: () => void;
   /** Clic en el antetítulo, el título o la base: abre ese campo en los ajustes. */
   onTexto: (campo: CampoTextoLamina) => void;
   total: number;
@@ -112,7 +121,7 @@ const ZOOMS: { valor: ZoomVisor; label: string; factor: number }[] = [
 ];
 
 export function VisorLamina({
-  slide, verComoQueda, onAlternarComoQueda, onTexto, onInsertarLamina,
+  slide, verComoQueda, onAlternarComoQueda, previaTodas, onAlternarTodas, textoPendiente, onConfirmarTexto, onTexto, onInsertarLamina,
   lamina, total, vista, prepOk, parte, onParte, onIr, motorNativoApagado, onAbrirAjustes, ajustesAbiertos, onVerAvisos, ajustesRef, estructuraAbierta, onAlternarEstructura,
   ranuras, ranuraActiva, nombreRanura, onRanura, onFondo, onCambiarGrafico, formas = null, onEditarEnFormato,
 }: Props) {
@@ -144,12 +153,11 @@ export function VisorLamina({
   const falta = faltaEnLamina(slide);
   // Hallazgo 7: mientras llega la imagen nueva, la anterior se queda nítida y la barra dice "Actualizando" (presentacionPreview.ts).
   const presentacion = presentacionPreview({ verComoQueda, falta, fase: vista.fase, imagenMotor: real, imagenLote, error: vista.error });
-  // Segunda pasada, hallazgo 4: sin "Previsualizar", la lámina abre en el dibujo que el lote ya tiene al día; la maqueta
-  // queda de respaldo mientras no lo hay (o tras una edición, hasta que el lote lo rehace).
-  const cacheada = useImagenCacheada(slide, lamina.antetituloHeredado);
+  // Gonzalo (21-12): sin "Previsualizar" la hoja es siempre la maqueta, aunque el lote tenga la lámina dibujada.
   const dibujando = useDibujoEnCurso(slide, lamina.antetituloHeredado);
-  const src = srcDelVisor({ srcPreview: presentacion.src, verComoQueda, falta, cacheada });
+  const src = presentacion.src;
   const { slidesById } = useGraficosRegistry();
+  const conParrafo = llevaParrafo(slidesById[slide.tipo]?.args);
   const camposTexto = useMemo(
     () => camposTextoDe(slide.tipo, slidesById[slide.tipo]?.args, composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente !== "estructura"),
     [slide.tipo, slidesById],
@@ -199,9 +207,9 @@ export function VisorLamina({
           <ChevronRight aria-hidden="true" />
         </PulsoButton>
         <BotonConTecla accion="insertar" ayuda="Insertar una lámina nueva después de esta">
-          <PulsoButton variant="primary" className="pulso-f6-visor-insertar" onClick={onInsertarLamina}>
+          <PulsoButton variant="primary" className="pulso-f6-visor-insertar" aria-label="Insertar lámina" onClick={onInsertarLamina}>
             <Plus aria-hidden="true" />
-            Lámina
+            <span className="pulso-f6-rotulo-minimo">Lámina</span>
           </PulsoButton>
         </BotonConTecla>
         <DeshacerEnBarra />
@@ -279,12 +287,29 @@ export function VisorLamina({
           className="pulso-f6-previsualizar"
           aria-pressed={verComoQueda}
           disabled={!prepOk && !verComoQueda}
-          title={prepOk ? (verComoQueda ? "Dejar de previsualizar" : "Ver la lámina como saldrá en el PowerPoint") : "Prepara la base en Analítica para previsualizar"}
+          title={prepOk
+            ? (verComoQueda ? "Volver a la maqueta" : "Ver esta lámina como saldrá en el PowerPoint; al pasar a otra lámina vuelve la maqueta")
+            : "Prepara la base en Analítica para previsualizar"}
           onClick={onAlternarComoQueda}
         >
           {verComoQueda && cargando ? <Loader2 className="pulso-spin" aria-hidden="true" /> : <Eye aria-hidden="true" />}
           {/* "Previsualizar" (Gonzalo, 2026-10-14): el dibujo real del PowerPoint vive aquí; el Informe muestra maquetas. */}
           <span className="pulso-f6-rotulo-ajustable">Previsualizar</span>
+        </PulsoButton>
+        {/* "Todas" (Gonzalo, 21-12): dibuja el informe entero en segundo plano, así que se pide aparte y se apaga igual. */}
+        <PulsoButton
+          variant="secondary"
+          className="pulso-f6-previsualizar-todas"
+          aria-pressed={previaTodas}
+          aria-label="Previsualizar todas las láminas"
+          disabled={!prepOk && !previaTodas}
+          title={prepOk
+            ? (previaTodas ? "Volver a las maquetas en todo el informe" : "Dibujar todas las láminas como saldrán; el motor las prepara en segundo plano, de la más cercana a la más lejana")
+            : "Prepara la base en Analítica para previsualizar"}
+          onClick={onAlternarTodas}
+        >
+          <Images aria-hidden="true" />
+          <span className="pulso-f6-rotulo-ajustable">Todas</span>
         </PulsoButton>
         {/* Las guías miden el dibujo del motor: sólo existen al previsualizar, no sobre la maqueta. */}
         {verComoQueda && (
@@ -346,8 +371,10 @@ export function VisorLamina({
           ) : (
             <MaquetaLamina slide={slide} lamina={lamina} ranuraActiva={ranuraActiva} onRanura={onRanura} onCambiar={onCambiarGrafico} onTexto={onTexto}
               // Segunda pasada, hallazgo 4: la maqueta ya no repite "Previsualizar" (está en la barra); sólo dice la causa
-              // cuando la base no está preparada.
-              onPrevisualizar={prepOk ? undefined : onAlternarComoQueda} prepOk={prepOk} falta={falta} dibujando={dibujando} />
+              // cuando la base no está preparada. Gonzalo (21-12): la que lleva un párrafo sugiere ver el gráfico para
+              // escribirlo.
+              onPrevisualizar={!prepOk || (conParrafo && !verComoQueda) ? onAlternarComoQueda : undefined} parrafo={conParrafo}
+              prepOk={prepOk} falta={falta} dibujando={dibujando} />
           )}
           {src && (() => {
             const portada = zonasPortada(slide.tipo, varianteDe(slide));
@@ -365,6 +392,15 @@ export function VisorLamina({
         {!conGraficosNoAplica && <MarcasDelLienzo rotuloPie={rotuloMarcaPie(formato, src ? formasDeLaParte : null)} onEditar={onEditarEnFormato} />}
         {/* Mientras se dibuja la primera vez ya lo dicen "Generando" en la barra (con su porcentaje) y la nota de la
             maqueta; una tercera píldora sobre el borde de la hoja repetía lo mismo. */}
+        {/* Con la vista previa encendida, escribir no redibuja a cada tecla (previaLaminas.ts): el dibujo sigue con el texto
+            anterior hasta que el analista lo confirma. */}
+        {textoPendiente && !presentacion.error && (
+          <p className="pulso-f6-lienzo-aviso is-info" role="status" data-qa="texto-pendiente">
+            <RefreshCw size={14} aria-hidden="true" />
+            La vista previa muestra el texto anterior.
+            <PulsoButton variant="secondary" size="sm" onClick={onConfirmarTexto}>Actualizar texto</PulsoButton>
+          </p>
+        )}
         {presentacion.error && (
           <p className="pulso-f6-lienzo-aviso is-error" role="alert">
             <AlertTriangle size={14} aria-hidden="true" />
