@@ -79,6 +79,8 @@ export type PlanPregunta = {
   motivo_omision?: string;
   /** Con `bridge_soportado` falso: el código del motivo (`sin_texto_emparejado`, `sin_modo`…), para ofrecer la acción. */
   motivo_codigo?: string;
+  /** El enlace con "Otros" se corrigió o pide revisión: se lee con `leerAvisoOtro`. */
+  aviso_otro?: unknown;
 };
 
 export type PlanAdaptacion = {

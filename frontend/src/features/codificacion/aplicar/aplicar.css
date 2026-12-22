@@ -118,6 +118,8 @@
 }
 
 .pulso-aplicar-aviso {
+  display: grid;
+  gap: var(--pulso-space-3);
   padding: var(--pulso-space-4) var(--pulso-space-5) 0;
 }
 

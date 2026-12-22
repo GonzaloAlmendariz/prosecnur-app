@@ -19,6 +19,7 @@ import { useSession } from "../../lib/SessionContext";
 import { Database, RefreshCw, Tags } from "../../vendor/lucide-react";
 import { AdaptarAplicacion } from "./AdaptarAplicacion";
 import { AdaptarOmitidas } from "./AdaptarOmitidas";
+import { AvisosOpcionOtrosEnAplicar } from "./AvisoOpcionOtros";
 import { DetalleAplicar } from "./aplicar/DetalleAplicar";
 import { ListaAplicar } from "./aplicar/ListaAplicar";
 import { AVISO_BASE_CAMBIO, claveDePregunta, franjaDeAplicar, preguntaElegida, resumenDelPlan } from "./aplicar/modeloAplicar";
@@ -227,6 +228,8 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
                 <Alert kind="info">{AVISO_BASE_CAMBIO}.</Alert>
               </div>
             ) : null}
+
+            <AvisosOpcionOtrosEnAplicar preguntas={plan.preguntas} />
 
             {elegida ? (
               <ListaAplicar
