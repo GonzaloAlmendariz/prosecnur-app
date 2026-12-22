@@ -31,3 +31,26 @@
 label.pulso-f6-fi-fila-rotulo { cursor: pointer; }
 .pulso-f6-fi-nota { margin: 0; padding-top: 6px; border-top: 1px solid var(--pulso-border); color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
 
+/* Combinaciones de color (CombinacionesInforme.tsx): tarjetas con la portada y una lámina dibujadas con sus colores. */
+.pulso-f6-fi-combinaciones { margin-top: var(--pulso-space-3); }
+.pulso-f6-fi-combinaciones-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--pulso-space-3); margin: var(--pulso-space-2) 0 0; padding: 0; list-style: none; }
+.pulso-f6-fi-combinacion { display: flex; flex-direction: column; align-items: stretch; gap: var(--pulso-space-2); padding: var(--pulso-space-2); }
+.pulso-f6-fi-combinacion-nombre { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+.pulso-f6-fi-combinacion-minis { inline-size: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pulso-f6-fi-mini {
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: 3px; inline-size: 100%; aspect-ratio: 16 / 9;
+  padding: 0 8%; border-radius: 3px; background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-text) 10%, transparent); overflow: hidden;
+}
+.pulso-f6-fi-mini i { display: block; border-radius: 1px; }
+.pulso-f6-fi-mini.is-portada { align-items: center; }
+.pulso-f6-fi-mini.is-portada .is-ante { inline-size: 28%; block-size: 3px; }
+.pulso-f6-fi-mini.is-portada .is-titulo { inline-size: 70%; block-size: 4px; }
+.pulso-f6-fi-mini.is-portada .is-titulo.is-corto { inline-size: 45%; }
+.pulso-f6-fi-mini.is-portada .is-filete { inline-size: 80%; block-size: 2px; margin-top: 3px; }
+.pulso-f6-fi-mini.is-lamina { justify-content: flex-start; padding-top: 8%; }
+.pulso-f6-fi-mini.is-lamina .is-num { inline-size: 18%; block-size: 3px; }
+.pulso-f6-fi-mini.is-lamina .is-titulo { inline-size: 62%; block-size: 3px; margin-bottom: 3px; }
+.pulso-f6-fi-mini.is-lamina .is-barra { inline-size: 70%; block-size: 4px; background: color-mix(in srgb, var(--pulso-text) 22%, transparent); }
+.pulso-f6-fi-mini.is-lamina .is-barra.is-corta { inline-size: 44%; }
+.pulso-f6-fi-mini.is-lamina .is-pie { position: absolute; inset-inline: 8%; inset-block-end: 12%; block-size: 2px; }

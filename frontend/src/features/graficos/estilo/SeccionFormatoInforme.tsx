@@ -14,6 +14,7 @@ import {
 } from "./modeloFormatoInforme";
 import { ColorDelInforme } from "./ColorDelInforme";
 import { ColorTituloLamina } from "./ColorTituloLamina";
+import { CombinacionesInforme } from "./CombinacionesInforme";
 import "./formatoInforme.css";
 
 type Cambiar = (f: (e: EstiloCliente) => EstiloCliente) => void;
@@ -67,6 +68,7 @@ export function SeccionFormatoInforme({ estilo, onCambiar }: { estilo: EstiloCli
       </header>
       <p className="pulso-f6-estilo-ayuda">Solo en el PowerPoint. Una plantilla de cliente trae su propia portada y banda de sección.</p>
 
+      <CombinacionesInforme estilo={estilo} onCambiar={onCambiar} />
       {/* 2026-12-22: dos columnas parejas de filas. A la izquierda títulos, pie y separador (seis filas); a la derecha la
           portada (seis filas). */}
       <div className="pulso-f6-fi-grupos" data-qa-geometry-group="graficos/f6-formato-informe" data-qa-geometry-contract="intrinsic">
