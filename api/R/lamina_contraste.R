@@ -271,7 +271,7 @@
   # el porcentaje en sí»); quién menos quién, el grupo chico y la regla, al analista.
   doc <- .lam_pie(doc, .lam_pie_resumen(base, sentido, espec$nota_grupo_chico, espec$texto_regla, en_pie = espec$nota_base,
                                         valores = .lam_pie_valores(espec$indicador)) |>
-                     .lam_unir_base(espec$nota_filas_chicas), folio)   # el asterisco de las filas chicas se explica en la lámina
+                     .lam_unir_base(espec$nota_filas_chicas) |> .lam_unir_base(espec$nota_omitidas), folio)   # el asterisco de las filas chicas se explica en la lámina
   list(doc = por_lamina(doc), partes = 1L)
 }
 
