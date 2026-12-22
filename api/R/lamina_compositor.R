@@ -80,9 +80,7 @@
   # Con fila Total o Bottom Two Box el recetario compone filas bajo cada pregunta (lámina 77); se parte por
   # bloques y, si hace falta, por filas repitiendo la Total (verificador de N2).
   en_filas <- .lam_escala_modo_filas(espec)
-  partes <- if (en_filas) .lam_filas_planear(espec, premisas) else
-    .lam_escala_partir(premisas, aire_min_fn = function(p) .lam_escala_aire_minimo(p, chica = .lam_escala_chica_por_premisa(espec, p))$alto)   # M1 con piso
-  if (!en_filas) partes <- .lam_escala_partir_por_tarjetas(partes)   # opción `partir_lamina` de las tarjetas de diferencias
+  partes <- .lam_escala_planear(espec, premisas, en_filas)   # lamina_cuantas.R
   .lam_aviso_partes(titulo, list(premisas), length(partes))
   arriba_ok <- !en_filas && .lam_escala_arriba_partes(espec, partes)   # v7.23, ítem 7: todas las partes con tarjetas, o ninguna
   for (k in seq_along(partes)) {

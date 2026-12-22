@@ -70,6 +70,19 @@
 #' @return Lista con `geo` (la geometría a dibujar), `estilo` y `caben` (lógico por panel).
 #' @keywords internal
 .lam_perfil_plan <- function(especs, geo, preguntas, publicos, compartida, titulo = NULL, sub = NULL) {
+  # Una lámina pide el mismo plan varias veces (si cabe, si se parte, al dibujar) y con cuatro gráficos cada uno toma
+  # segundos: los últimos se guardan con todo lo que los decide, el estándar y las opciones de la lámina incluidos.
+  op <- options(); clave <- list(especs, geo, preguntas, publicos, compartida, titulo, sub, .std(), op[startsWith(names(op), "prosecnur.")])
+  for (h in .LAM_PLANES$lista) if (identical(h$clave, clave)) return(h$plan)
+  r <- .lam_perfil_plan_nuevo(especs, geo, preguntas, publicos, compartida, titulo, sub)
+  .LAM_PLANES$lista <- utils::head(c(list(list(clave = clave, plan = r)), .LAM_PLANES$lista), 4L)
+  r
+}
+.LAM_PLANES <- new.env(parent = emptyenv())
+
+#' El plan de `.lam_perfil_plan`, calculado
+#' @keywords internal
+.lam_perfil_plan_nuevo <- function(especs, geo, preguntas, publicos, compartida, titulo = NULL, sub = NULL) {
   r <- .lam_perfil_plan_regla(especs, geo, preguntas, publicos, compartida, titulo, sub)
   if (all(r$caben) || isTRUE(getOption("prosecnur.lam_panel_ajustar"))) return(r)
   # Segunda pasada: el reparto de alto entre filas cuenta también las barras ajustadas (lamina_panel_ajustado.R), que

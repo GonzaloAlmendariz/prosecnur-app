@@ -69,6 +69,7 @@
 #' dibujar una multilista, así que ahí sigue la ruta anterior.
 #' @keywords internal
 .lam_multilista_adjuntar <- function(grid, rendered, bases_publico = NULL) {
+  if (.solo_espec()) grid <- ggplot2::ggplot()   # `grid` no se evalúa: componer los bloques es la mitad del tiempo
   bloques <- lapply(rendered, function(p) {
     m <- attr(p, "pulso_multilista_bloque") %||% list()
     # Las filas van en el orden que fija la espec (`espec$orden$aplicado`), el mismo de la ruta anterior y del Word.

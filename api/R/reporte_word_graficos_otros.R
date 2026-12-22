@@ -111,12 +111,13 @@
 #' @keywords internal
 .word_g_competencias <- function(espec) {
   navy <- .std_word("colores", "titulos"); T <- .WORD_TINTA
-  M <- .word_radar_pct(espec$valores); ejes <- as.character(espec$ejes); gr <- as.character(espec$grupos)
+  M <- .word_radar_pct(.radar_valores(espec)); ejes <- as.character(espec$ejes); gr <- as.character(espec$grupos)
   cols <- if (!is.null(espec$colores)) unname(espec$colores[gr]) else rep_len(c(.std_paleta("actores")[1], .std_paleta("actores")[2], .std_paleta("actores")[3]), length(gr))
-  o <- order(rowMeans(M)); lv <- ejes[o]
+  o <- order(rowMeans(M, na.rm = TRUE), na.last = FALSE); lv <- ejes[o]
   d <- do.call(rbind, lapply(seq_along(gr), function(j) data.frame(c = factor(ejes, levels = lv), a = factor(gr[j], levels = gr), v = M[, j])))
-  r <- data.frame(c = factor(ejes, levels = lv), mn = apply(M, 1, min), mx = apply(M, 1, max))
-  lo <- max(0, min(80, floor(min(M) / 5) * 5))
+  d <- d[is.finite(d$v), , drop = FALSE]; con <- rowSums(is.finite(M)) > 0   # lo que un público no respondió no es un punto en 0
+  r <- data.frame(c = factor(ejes, levels = lv)[con], mn = apply(M[con, , drop = FALSE], 1, min, na.rm = TRUE), mx = apply(M[con, , drop = FALSE], 1, max, na.rm = TRUE))
+  lo <- max(0, min(80, floor(min(M, na.rm = TRUE) / 5) * 5))
   g <- ggplot2::ggplot() + ggplot2::geom_segment(data = r, ggplot2::aes(x = .data$mn, xend = .data$mx, y = .data$c, yend = .data$c), colour = T$gris, linewidth = 0.6) +
     ggplot2::geom_point(data = d, ggplot2::aes(.data$v, .data$c, colour = .data$a), size = 2.6) +
     ggplot2::scale_colour_manual(values = stats::setNames(cols, gr), name = NULL) +
@@ -135,7 +136,7 @@
 #' @keywords internal
 .word_g_radar <- function(espec) {
   navy <- .std_word("colores", "titulos"); T <- .WORD_TINTA
-  M <- .word_radar_pct(espec$valores); ejes <- as.character(espec$ejes); gr <- as.character(espec$grupos)
+  M <- .word_radar_pct(.radar_valores(espec)); ejes <- as.character(espec$ejes); gr <- as.character(espec$grupos)
   if (length(ejes) > 8L) return(.word_g_radar_en_barras(espec))   # G11: con más de 8 ejes, barras
   lo <- espec$lo %||% 80; k <- length(ejes); ang <- pi / 2 - 2 * pi * (0:(k - 1)) / k
   rr <- function(v) (pmax(v, lo) - lo) / (100 - lo)
@@ -144,14 +145,14 @@
   anillos <- as.numeric(espec$anillos %||% seq(lo + 5, 100, 5)); anillos <- anillos[anillos > lo & anillos <= 100]
   cols <- if (!is.null(espec$colores)) unname(espec$colores[gr]) else rep_len(c(.std_paleta("actores")[1], .std_paleta("actores")[2], .std_paleta("actores")[3]), length(gr))
   ring <- do.call(rbind, lapply(anillos, function(v) data.frame(r = v, x = rr(v) * cos(c(ang, ang[1])), y = rr(v) * sin(c(ang, ang[1])))))
-  ser <- do.call(rbind, lapply(seq_along(gr), function(j) data.frame(a = gr[j], x = rr(M[c(seq_len(k), 1), j]) * cos(c(ang, ang[1])),
-                                                                  y = rr(M[c(seq_len(k), 1), j]) * sin(c(ang, ang[1])))))
+  ser <- do.call(rbind, lapply(seq_along(gr), function(j) do.call(rbind, lapply(.radar_tramos(.radar_con_dato(espec, gr[j])), function(i)
+    data.frame(a = gr[j], tramo = paste(j, i[1]), x = rr(M[i, j]) * cos(ang[i]), y = rr(M[i, j]) * sin(ang[i]))))))
   ser$a <- factor(ser$a, levels = gr)
   lab <- data.frame(t = .word_envolver(ejes, 16), x = 1.2 * cos(ang), y = 1.13 * sin(ang), h = ifelse(abs(cos(ang)) < 0.15, 0.5, ifelse(cos(ang) > 0, 0, 1)))
   g <- ggplot2::ggplot() + ggplot2::geom_path(data = ring, ggplot2::aes(.data$x, .data$y, group = .data$r), colour = .std_color("filete"), linewidth = 0.3) +
     ggplot2::annotate("text", x = rr(anillos) * cos(pi / 2 - pi / k), y = rr(anillos) * sin(pi / 2 - pi / k), label = paste0(anillos, "%"),
                       size = .word_pt(7.5, "rotulo"), colour = T$gris, family = "Arial") +
-    ggplot2::geom_path(data = ser, ggplot2::aes(.data$x, .data$y, group = .data$a, colour = .data$a), linewidth = 0.9) +
+    ggplot2::geom_path(data = ser, ggplot2::aes(.data$x, .data$y, group = .data$tramo, colour = .data$a), linewidth = 0.9) +
     ggplot2::geom_point(data = ser, ggplot2::aes(.data$x, .data$y, colour = .data$a), size = 1.6) +
     ggplot2::geom_text(data = lab, ggplot2::aes(.data$x, .data$y, label = .data$t, hjust = .data$h), size = .word_pt(8, "rotulo"), colour = navy, family = "Arial",
                        fontface = .word_cara("categorias"), lineheight = 0.9) +
@@ -205,9 +206,9 @@
 #' Con 10 ejes el radar del recetario dejaba los rótulos montados sobre los anillos y la forma no se leía.
 #' @keywords internal
 .word_g_radar_en_barras <- function(espec) {
-  M <- .word_radar_pct(espec$valores)
+  M <- .word_radar_pct(.radar_valores(espec))
   if (ncol(M) > 1L) return(.word_g_competencias(espec))
-  v <- M[, 1]; o <- order(-v)
+  v <- M[, 1]; o <- order(-v, na.last = NA)
   e <- list(tipo = "categorica", rotulos = as.character(espec$ejes)[o], largos = v[o] / 100,
             cifras = paste0(.pulso_fmt_half_up(v[o], 0), "%"), escala_completa = TRUE, marcas_eje = FALSE)
   .word_g_barras(e)

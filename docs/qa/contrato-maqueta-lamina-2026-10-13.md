@@ -31,7 +31,25 @@ distintas (dos bloques con escalas distintas, ranuras chicas, eje ancho) no se a
 
 Cada cláusula se cita por su código (`M3 en lámina 12`), como las del Contrato de Superficie.
 
-### M1 · Informa la naturaleza, no imita
+### M1: Dibuja el gráfico con sus cifras, sin imitar el PPT
+
+Cambio del 2026-12-22, aprobado por Gonzalo: la maqueta conceptual. Donde una cláusula anterior diga "sin cifras",
+manda esta.
+
+- Cada ranura dibuja su gráfico con las cifras reales. Salen de la especificación que el motor calcula para la lámina
+  (`POST /api/graficos/maqueta-cifras`), con los mismos pesos, filtros, orden y colores; la maqueta no calcula ni
+  inventa ninguna. El gráfico no se dibuja en R ni pasa por PowerPoint.
+- Se lee en la hoja de un MacBook (780 px de ancho): ninguna letra del dibujo baja de 13 px, los rótulos ocupan hasta dos
+  renglones y cada fila lleva una cifra principal.
+- Hasta seis filas; el resto se cuenta ("y 4 opciones más").
+- Sobre el gráfico va su pregunta o, con un solo gráfico, el subtítulo de la lámina. El tipo va al pie, a la derecha.
+- La posición y el tamaño exactos de cada pieza siguen siendo de la vista previa.
+
+La ficha que se describe a continuación queda para los casos sin dibujo: sin pregunta, sin respuestas, tipo retirado,
+cálculo fallido o tipo sin dibujo conceptual (citas textuales y total con cruce por nivel). Dice la causa cuando no está a
+la vista.
+
+#### Ficha de respaldo
 
 Cada ranura con gráfico es una **ficha** con, en este orden de importancia:
 
@@ -44,7 +62,7 @@ Cada ranura con gráfico es una **ficha** con, en este orden de importancia:
 | Leyenda | la escala | un contenedor elegante con las respuestas y sus colores; con escalas distintas, una por bloque |
 | Ajustes | lo que cambia la lámina | chips: «Top Two Box», «Sale en 2 láminas», «2 bloques», «Por grupos: Sexo» |
 
-No lleva cifras, ni el texto exacto del PPT, ni posiciones finas.
+La ficha no lleva cifras, ni el texto exacto del PPT, ni posiciones finas.
 
 ### M2 · Las proporciones de la composición son las reales
 
@@ -98,13 +116,16 @@ cómo leer, ficha técnica, recomendaciones y cierre se dibujan con la anatomía
 
 - Ranura sin gráfico: «Elegir gráfico» dentro de la ranura punteada.
 - Gráfico sin pregunta: su forma en gris y «Falta elegir la pregunta».
-- Sin datos todavía (cargando): la forma en gris, sin cifras inventadas.
+- Cifras en camino: pistas grises con la forma del gráfico, sin cifras inventadas. Al recalcular, el dibujo anterior sigue,
+  atenuado.
+- Sin respuestas o cálculo fallido: la ficha con su aviso.
 
 ### M8 · Los cambios se ven cambiar
 
 Cuando el analista cambia algo, la maqueta pasa al estado nuevo con una transición corta (150–250 ms, curva de salida
 suave): una barra que aparece crece, la columna Top Two Box entra desde la derecha, el ancho de la pregunta se desliza.
-Nada se anima solo ni en bucle, y con «reducir movimiento» del sistema operativo no hay transiciones.
+La primera vez que se ve un gráfico con sus cifras, los datos crecen desde el eje (420 ms, con hasta 90 ms de desfase entre
+filas); al volver a la lámina no se repite. Nada se anima en bucle, y con "reducir movimiento" del sistema operativo no hay transiciones.
 
 ### M9 · La galería es la prueba
 
@@ -159,5 +180,4 @@ agrega por inventario, no a ciegas: cada pieza de la tabla de M1 que hoy no tien
 ## Fuera de este contrato
 
 - El texto exacto del PPT (eso es el motor); la maqueta lo aproxima con el texto real recortado.
-- Las cifras: la maqueta no calcula porcentajes ni los inventa. Dibuja proporciones verosímiles y fijas por escala, y
-  una marca donde irá cada cifra. Las cifras reales están en «Ver cómo queda».
+- El cálculo de las cifras: es del motor (M1).
