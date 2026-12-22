@@ -275,3 +275,34 @@ describe("la maqueta dice lo que dirá la lámina", () => {
     expect(lineaDelGrafico({ ...p, dibujo: { ...torta, subtitulo: "Acuerdo por competencia" } })).toBe("Acuerdo por competencia");
   });
 });
+
+describe("el Top Two Box no pesa más que las demás cifras", () => {
+  it("con una afirmación mide lo que las cifras de la barra; con varias, lo que el rótulo de su fila", () => {
+    const una = textos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.escalaUna))));
+    expect(una.find((t) => t.texto === "79%")?.z).toBe(una.find((t) => t.texto === "47%")?.z);
+    const varias = textos(escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.escala as object), filas: [filaEscala("Biblioteca"), filaEscala("Tutoría")] }))));
+    const caja = varias.filter((t) => t.texto === "79%");
+    expect(caja.map((t) => t.z)).toEqual([14, 14]);
+    expect(varias.find((t) => t.texto === "Biblioteca")?.z).toBe(14);
+    expect(caja[1].y - caja[0].y).toBeLessThanOrEqual(78);
+  });
+});
+
+describe("la llave de la pregunta con filtro", () => {
+  it("abraza las barras que habilitan, deja el resto tenue y no toca las cifras", () => {
+    const d = normalizarDibujo({ forma: "barras", orientacion: "barras", tope: 1, encabezado: null, filas: ["Dependiente", "Independiente", "Busca empleo"].map((rotulo) => ({ rotulo, v: 0.3, cifra: "30%", color: "#081F5C", destacada: false })) });
+    const piezas = escenaConcepto({ ...entrada(d, 350, 267), llave: { k: 2, x: 380, y: 9 } });
+    const llave = piezas.find((x) => x.tipo === "trazo") as Extract<Pieza, { tipo: "trazo" }>;
+    const [, a, x, b] = /^M[\d.]+ ([\d.]+)H([\d.]+)V([\d.]+)/.exec(llave.d)!.map(Number);
+    const barras = piezas.flatMap((p) => (p.tipo === "datos" ? p.rects : []));
+    expect(a).toBeCloseTo(barras[0].y); expect(b).toBeCloseTo(barras[1].y + barras[1].h);
+    expect(barras[2].color).not.toBe(barras[0].color);
+    const cifras = textos(piezas).filter((t) => t.texto === "30%");
+    for (const t of cifras) expect(t.x).toBeLessThan(x - 7);
+  });
+
+  it("quiénes responden va bajo la pregunta", () => {
+    const t = textos(escenaConcepto({ ...entrada(normalizarDibujo(barras(3)), 350, 267), quienes: "Sólo quienes trabajan" }));
+    expect(t.find((x) => x.texto === "Sólo quienes trabajan")!.y).toBeLessThan(60);
+  });
+});

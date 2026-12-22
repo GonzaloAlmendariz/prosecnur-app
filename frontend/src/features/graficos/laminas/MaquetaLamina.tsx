@@ -142,6 +142,8 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const dep = dependenciaDe(slide);
   const rectDe = dep ? ranuras.find((r) => r.slot === dep.de)?.rect : undefined;
   const rectA = dep ? ranuras.find((r) => r.slot === dep.a)?.rect : undefined;
+  // Con las barras del filtro dibujadas, la llave sale de sus filas; si no, va entre los dos paneles (LlaveDependencia).
+  const filasFiltro = dep && rectDe && rectA && rectA.x >= rectDe.x + rectDe.w - 0.001 ? filasQueHabilitan(cifras.get(dep.de)?.dibujo, dep.habilita) : undefined;
   const quienes = dep ? (dep.frase || quienesPorDefecto(dep.habilita)) : "";
   const seccionActiva = useAntetituloSeccionActivo();
   const antetitulo = antetituloQueSale(leerSlideMeta(slide).antetitulo, lamina.antetituloHeredado, seccionActiva);
@@ -286,7 +288,9 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
                 titulo={conGrafico === 1
                   ? lineaDelGrafico({ subtitulo, dibujo, pregunta: ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel, conTitulo: !!tituloDeLamina(slide.payload) })
                   : ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel}
-                nota={notaDeRanura(ficha.avisos, conDependencia === base ? null : ficha.ajustes[0])}
+                nota={notaDeRanura(ficha.avisos, conDependencia === base || r.slot === dep?.a || filasFiltro ? null : ficha.ajustes[0])}
+                quienes={r.slot === dep?.a && r.slot ? ficha.ajustes[0] : null}
+                llave={filasFiltro && rectDe && rectA && r.slot === dep?.de ? { k: filasFiltro.k, x: (rectA.x - rectDe.x) * unidades, y: 9 } : null}
                 filas={r.preguntas.length > 1 ? r.preguntas.length : Math.max(r.preguntas[0]?.filas ?? 1, BARRAS_POR_OPCION.has(r.graficador ?? "") ? r.preguntas[0]?.opciones.length ?? 1 : 1)}
                 circular={r.graficador === "p_pie" || r.graficador === "p_donut"} {...medidas(r.rect)} />
             ) : (
@@ -296,7 +300,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         );
       })}
 
-      {rectDe && rectA && <LlaveDependencia de={rectDe} a={rectA} filas={dep ? filasQueHabilitan(cifras.get(dep.de)?.dibujo, dep.habilita) : undefined} />}
+      {rectDe && rectA && !filasFiltro && <LlaveDependencia de={rectDe} a={rectA} />}
 
       {zonaDelParrafo && <ParrafoMaqueta zona={zonaDelParrafo} texto={parrafoVisible} onEditar={() => onTexto("texto")} />}
 

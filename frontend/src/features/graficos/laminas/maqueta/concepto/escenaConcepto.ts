@@ -16,6 +16,10 @@ export type EntradaConcepto = {
   /** Filas que se esperan, para las pistas de la espera. */
   filas: number;
   circular: boolean;
+  /** Las `k` primeras filas habilitan la pregunta de al lado: la llave sale de ellas y llega a (`x`, `y`), desde la esquina de esta ranura. */
+  llave?: { k: number; x: number; y: number } | null;
+  /** Quiénes responden la pregunta: va bajo ella, como en la lámina. */
+  quienes?: string | null;
   w: number;
   h: number;
   familia: string;
@@ -126,6 +130,17 @@ function espera(t: Trazador, e: EntradaConcepto, c: Caja): void {
   }
 }
 
+/** Sitio de la llave a la derecha de las cifras. */
+const SITIO_LLAVE = 30;
+
+/** Las barras del filtro y su llave, como en la lámina: las que habilitan en el color principal, el resto tenue. */
+function filtroConLlave(t: Trazador, d: DibujoMaqueta & { forma: "barras" }, c: Caja, llave: { k: number; x: number; y: number }): void {
+  const f = dibujarBarras(t, { ...d, filas: d.filas.map((x, i) => ({ ...x, color: null, destacada: i < llave.k })) }, { ...c, w: c.w - SITIO_LLAVE });
+  if (!f) return;
+  const x = c.x + c.w - 14, y = (i: number) => f.y0 + f.paso * (i + 0.5), a = y(0) - f.h / 2, b = y(Math.min(llave.k, f.n) - 1) + f.h / 2, xt = llave.x - 20;
+  t.piezas.push({ tipo: "trazo", d: `M${x - 7} ${a}H${x}V${b}H${x - 7}M${x} ${(a + b) / 2}H${xt}V${llave.y}H${llave.x - 6}`, color: TINTA.principal, grosor: 1.8 });
+}
+
 export function escenaConcepto(e: EntradaConcepto): Pieza[] {
   const t = new Trazador(e.familia), chica = e.h < 150, z = chica || e.w < 420 ? 14 : 15, peso = chica || e.w < 420 ? 700 : 400;
   // La cifra suelta lleva su rótulo debajo, no una cabecera.
@@ -134,9 +149,12 @@ export function escenaConcepto(e: EntradaConcepto): Pieza[] {
   const sube = e.dibujo?.forma === "escala" && e.dibujo.filas.length > 1 && !!e.dibujo.caja;
   const L = e.titulo && !cifra ? renglones(e.titulo, e.w - (sube ? 104 : 0), z, peso, e.h >= 200 ? 2 : 1, e.familia) : [];
   L.forEach((l, i) => t.texto(0, 14 + i * 18, l, z, { peso }));
-  const cab = !L.length ? 0 : sube ? L.length * 18 - 15 : L.length * 18 + (chica ? 5 : 9), pie = e.nota && e.h >= 90 ? 20 : 0;
+  const quienes = e.quienes && L.length && !sube ? 16 : 0;
+  if (quienes) t.texto(0, 14 + L.length * 18, e.quienes as string, LETRA_MINIMA, { color: TINTA.suave, max: e.w });
+  const cab = !L.length ? 0 : sube ? L.length * 18 - 15 : L.length * 18 + quienes + (chica ? 5 : 9), pie = e.nota && e.h >= 90 ? 20 : 0;
   const c: Caja = { x: 0, y: cab, w: e.w, h: Math.max(20, e.h - cab - pie) };
-  if (e.dibujo) dibujar(t, e.dibujo, c, L.length ? e.titulo : null); else espera(t, e, c);
+  if (e.llave && e.dibujo?.forma === "barras") filtroConLlave(t, e.dibujo, c, e.llave);
+  else if (e.dibujo) dibujar(t, e.dibujo, c, L.length ? e.titulo : null); else espera(t, e, c);
   if (pie && e.nota) t.texto(0, e.h - 4, e.nota.texto, LETRA_MINIMA, { color: e.nota.aviso ? TINTA.aviso : TINTA.suave, peso: e.nota.aviso ? 700 : 400, max: e.w });
   return t.piezas;
 }

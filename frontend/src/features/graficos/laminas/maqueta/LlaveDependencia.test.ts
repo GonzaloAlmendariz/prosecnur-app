@@ -16,13 +16,11 @@ describe("llave de la dependencia en la maqueta (F5)", () => {
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(izq.x + izq.w - 0.02);
   });
 
-  it("con las cifras puestas, la llave abraza sólo las filas que habilitan", () => {
+  it("con las cifras puestas se sabe qué filas habilitan", () => {
     const dibujo = (r: string[]) => ({ forma: "barras" as const, orientacion: "barras" as const, tope: 1, encabezado: null, filas: r.map((rotulo) => ({ rotulo, v: 0.2, cifra: "20%", color: null, destacada: false })) });
     expect(filasQueHabilitan(dibujo(["A", "B", "C", "D"]), ["B", "A"])).toEqual({ k: 2, n: 4 });
     expect(filasQueHabilitan(dibujo(["A", "C", "B"]), ["A", "B"])).toBeUndefined();
     expect(filasQueHabilitan(null, ["A"])).toBeUndefined();
-    const abajoDeLaLlave = Number(/^M [\d.]+ [\d.]+ H [\d.]+ V ([\d.]+)/.exec(trazoLlave(izq, der, { k: 2, n: 4 }))?.[1]);
-    expect(abajoDeLaLlave).toBeLessThan(izq.y + izq.h / 2);
   });
 
   it("uno sobre otro, la llave va bajo el de arriba", () => {

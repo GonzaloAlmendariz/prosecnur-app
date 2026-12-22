@@ -20,6 +20,8 @@ export function repartirFilas(n: number, alto: number, max = MAX_FILAS): { filas
 const letraFila = (paso: number): number => (paso >= 39 ? 14 : LETRA_MINIMA);
 /** ¿Caben dos renglones de rótulo en la fila? */
 const dosRenglones = (paso: number, z: number): boolean => paso >= z * 2.4;
+/** Separación máxima entre filas de una escala, para que dos barras no queden una en cada extremo. */
+const PASO_MAX = 78;
 const letraCifra = (paso: number): number => (paso >= 32 ? 19 : paso >= 24 ? 16 : 14);
 const sobre = (color: string): string => (textoSobre(color) === "claro" ? TINTA.claro : TINTA.texto);
 
@@ -73,7 +75,7 @@ function escalaUna(t: Trazador, d: DibujoEscala, c: Caja): void {
   }));
   for (const s of textos) t.texto(s.x, y + s.z * 0.36, s.s, s.z, { ancla: "middle", peso: 700, color: s.color, cifra: true });
   if (conCaja) {
-    const z = c.w >= 480 && alto >= 90 ? 38 : alto >= 60 ? 26 : 20;
+    const z = Math.max(14, ...textos.map((s) => s.z));   // del tamaño de las cifras de la barra (Gonzalo, 2026-12-22)
     t.texto(c.x + c.w, y + z * 0.36, f.caja as string, z, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
     // El rótulo va sobre la cifra, en los renglones que haga falta para no pisar la barra.
     t.texto(c.x + c.w, y - Math.max(h / 2, z * 0.4) - 7, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: Math.max(wCaja + 40, 120) });
@@ -101,10 +103,11 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
   const conCaja = d.filas.some((f) => f.caja), conCaja2 = d.filas.some((f) => f.caja2) && c.w >= 420;
   const ley = d.categorias.filter((k, i) => k.leyenda && d.filas.some((f) => f.u[i] > 0));
   const hl = altoLeyenda(ley, c.x, c.x + c.w, t.familia);
-  const y0 = c.y + (conCaja ? 18 : 0), conLeyenda = leyenda && hl > 0 && c.h - hl - (y0 - c.y) >= FILA_MIN * Math.min(3, d.filas.length);
+  let y0 = c.y + (conCaja ? 18 : 0);
+  const conLeyenda = leyenda && hl > 0 && c.h - hl - (y0 - c.y) >= FILA_MIN * Math.min(3, d.filas.length);
   const libre = c.h - (y0 - c.y) - (conLeyenda ? hl : 0);
   const r = repartirFilas(d.filas.length, libre), filas = filasPorTema(d.filas, r.filas), resto = d.filas.length - filas.length;
-  const paso = (resto ? libre - 19 : libre) / filas.length, z = letraFila(paso), h = Math.min(26, paso * 0.6);
+  const paso = Math.min(PASO_MAX, (resto ? libre - 19 : libre) / filas.length), z = letraFila(paso), h = Math.min(26, paso * 0.6);
   const temas = [...new Set(filas.map((f) => f.tema))].filter((x): x is string => !!x);
   // Los temas van en su columna sólo si agrupan filas y hay ancho; si no, acompañan al rótulo.
   const colTema = temas.length && c.w >= 520 && filas.length > temas.length ? Math.min(160, Math.max(90, c.w * 0.2)) : 0;
@@ -113,14 +116,16 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
   const rotulos = rotulosDistintivos(filas.map(rotulo), (r) => dosRenglones(paso, z) || t.ancho(r, z) <= (c.w - colTema) * (c.w - colTema < 420 ? 0.5 : 0.42) - 16);
   const wRot = columnaRotulos(t, rotulos, c.w - colTema, z, paso);
   const bx = c.x + colTema + wRot, bw = c.w - colTema - wRot - wCaja - wCaja2;
+  // Con dos o tres filas el bloque no se estira a todo el alto: queda junto y centrado.
+  if (!resto) y0 += (libre - paso * filas.length) / 2;
   if (conCaja) t.texto(c.x + c.w, c.y + 11, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: conCaja2 ? 84 : c.w * 0.5 });
   if (conCaja2) t.texto(bx, c.y + 11, `${d.caja2 ?? ""}, a la izquierda`, LETRA_MINIMA, { peso: 700, color: TINTA.peor, max: bw * 0.6 });
   filas.forEach((f, i) => {
     const y = y0 + paso * (i + 0.5), xb = bx + wCaja2;
     t.bloque(c.x + colTema, y, rotulos[i], wRot - 16, paso, z, { peso: f.total ? 700 : 400 });
     apilada(t, f, colores, xb, y, bw, h, i, !conCaja);
-    if (conCaja2 && f.caja2) t.texto(xb - 10, y + 6, f.caja2, letraCifra(paso) - 1, { ancla: "end", peso: 700, color: TINTA.peor, cifra: true });
-    if (f.caja) t.texto(c.x + c.w, y + letraCifra(paso) * 0.36, f.caja, letraCifra(paso), { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
+    if (conCaja2 && f.caja2) t.texto(xb - 10, y + 6, f.caja2, z, { ancla: "end", peso: 700, color: TINTA.peor, cifra: true });
+    if (f.caja) t.texto(c.x + c.w, y + z * 0.36, f.caja, z, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
   });
   if (colTema) {
     let desde = 0;
@@ -166,11 +171,12 @@ export function dibujarDivergente(t: Trazador, d: DibujoDivergente, c: Caja): vo
 const colorBarra = (f: { color: string | null; destacada: boolean }, hayDestacada: boolean): string =>
   f.color ?? (hayDestacada && !f.destacada ? "color-mix(in srgb, var(--maqueta-principal, var(--pulso-primary)) 42%, var(--pulso-surface))" : TINTA.principal);
 
-export function dibujarBarras(t: Trazador, d: DibujoBarras, c: Caja): void {
-  if (d.orientacion === "columnas" && c.h >= 110 && c.w / d.filas.length >= 44) { columnas(t, d, c); return; }
+/** Devuelve dónde quedaron las filas, para la llave de una dependencia. */
+export function dibujarBarras(t: Trazador, d: DibujoBarras, c: Caja): { y0: number; paso: number; h: number; n: number } | null {
+  if (d.orientacion === "columnas" && c.h >= 110 && c.w / d.filas.length >= 44) { columnas(t, d, c); return null; }
   const y0 = c.y + (d.encabezado ? 18 : 0), alto = c.h - (y0 - c.y);
   const r = repartirFilas(d.filas.length, alto), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), zc = letraCifra(paso);
-  if (r.resto && c.h < 130) { barrasResumen(t, d, c); return; }
+  if (r.resto && c.h < 130) { barrasResumen(t, d, c); return null; }
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), wc = Math.max(...filas.map((f) => t.ancho(f.cifra, zc, 700))) + 12;
   const x = c.x + wRot, w = c.w - wRot - wc, h = Math.min(28, paso * 0.62), dest = filas.some((f) => f.destacada);
   if (d.encabezado) t.texto(c.x + c.w, c.y + 11, d.encabezado, LETRA_MINIMA, { ancla: "end", color: TINTA.suave, max: c.w * 0.7 });
@@ -182,6 +188,7 @@ export function dibujarBarras(t: Trazador, d: DibujoBarras, c: Caja): void {
     t.texto(c.x + c.w, y + zc * 0.36, f.cifra, zc, { ancla: "end", peso: 700, cifra: true });
   });
   if (r.resto) t.texto(c.x, c.y + c.h - 4, plural(r.resto, "opción", "opciones"), LETRA_MINIMA, { color: TINTA.suave });
+  return { y0, paso, h, n: filas.length };
 }
 
 /** Panel chico donde no caben todas las filas: la silueta de todas y la mayor en grande, en vez de cortar la lista. */

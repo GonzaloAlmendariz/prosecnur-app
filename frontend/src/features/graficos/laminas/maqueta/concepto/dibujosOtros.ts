@@ -73,7 +73,7 @@ export function dibujarCalor(t: Trazador, d: DibujoCalor, c: Caja): void {
       t.marco(c.x + wRot + cw * j + 1, y + 1, cw - 2, paso - 2, f.colores[j] || TINTA.pista);
       t.texto(c.x + wRot + cw * (j + 0.5), y + paso / 2 + 5, f.cifras[j] ?? "", z, { ancla: "middle", color: f.textos[j] || TINTA.texto, peso: 700, cifra: true });
     }
-    if (f.caja) t.texto(c.x + c.w, y + paso / 2 + 6, f.caja, 17, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
+    if (f.caja) t.texto(c.x + c.w, y + paso / 2 + 5, f.caja, z, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
   });
   const sobran = [r.resto ? plural(r.resto, "fila", "filas") : "", d.columnas.length > nc ? plural(d.columnas.length - nc, "columna", "columnas") : ""].filter(Boolean);
   if (sobran.length) t.texto(c.x, c.y + c.h - 4, sobran.join(" "), LETRA_MINIMA, { color: TINTA.suave });

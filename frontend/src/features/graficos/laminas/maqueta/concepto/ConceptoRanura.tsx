@@ -16,9 +16,12 @@ type Props = EntradaConcepto & {
   recalculando?: boolean;
 };
 
-export function ConceptoRanura({ clave, recalculando = false, dibujo, titulo, nota, filas, circular, w, h, familia }: Props) {
-  const piezas = useMemo(() => escenaConcepto({ dibujo, titulo, nota, filas, circular, w, h, familia }),
-    [dibujo, titulo, nota, filas, circular, w, h, familia]);
+export function ConceptoRanura({ clave, recalculando = false, dibujo, titulo, nota, filas, circular, llave, quienes, w, h, familia }: Props) {
+  const conLlave = !!llave;
+  const piezas = useMemo(() => escenaConcepto({ dibujo, titulo, nota, filas, circular, llave: conLlave ? { k: llave.k, x: llave.x, y: llave.y } : null, quienes, w, h, familia }),
+    // La llave llega como objeto nuevo en cada render: entra por sus medidas.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dibujo, titulo, nota, filas, circular, conLlave, llave?.k, llave?.x, llave?.y, quienes, w, h, familia]);
   const [nuevo] = useState(() => !vistos.has(clave));
   const hay = !!dibujo;
   useEffect(() => { if (hay) vistos.add(clave); }, [hay, clave]);
