@@ -3797,22 +3797,23 @@ a { color: var(--pulso-primary); }
   display: none;
 }
 
-/* Entre 901 y 1320 el dock y el proyecto comparten una sola fila: el nombre del proyecto cede y se corta. Antes el
-   proyecto bajaba a una segunda fila y la cabecera pasaba de 72 a 115 px. */
+/* Entre 901 y 1320 el dock y el proyecto comparten una fila: el nombre del proyecto cede y se corta, y los módulos no se
+   recogen. Antes el proyecto bajaba siempre a una segunda fila y la cabecera pasaba de 73 a 115 px. Sigue en dos filas
+   cuando lo acompañan la bandeja de entregables, el aviso de sesión o más de un estado: no caben al lado sin tapar el
+   nombre. */
 @media (min-width: 901px) and (max-width: 1320px) {
-  .pulso-app-header:not(:has(.pulso-phase-rail)),
-  :root[data-pulso-layout-mode] .pulso-app-header:not(:has(.pulso-phase-rail)) {
+  .pulso-app-header:not(:has(.pulso-phase-rail, .pulso-app-header-actions > :nth-child(2), .proy-chip-estado ~ .proy-chip-estado, .pulso-project-chip-status ~ .pulso-project-chip-status)),
+  :root[data-pulso-layout-mode] .pulso-app-header:not(:has(.pulso-phase-rail, .pulso-app-header-actions > :nth-child(2), .proy-chip-estado ~ .proy-chip-estado, .pulso-project-chip-status ~ .pulso-project-chip-status)) {
     flex-wrap: nowrap;
   }
 
-  .pulso-app-header:not(:has(.pulso-phase-rail)) .pulso-nav-cluster,
-  :root[data-pulso-layout-mode] .pulso-app-header:not(:has(.pulso-phase-rail)) .pulso-nav-cluster {
+  .pulso-app-header:not(:has(.pulso-phase-rail, .pulso-app-header-actions > :nth-child(2), .proy-chip-estado ~ .proy-chip-estado, .pulso-project-chip-status ~ .pulso-project-chip-status)) .pulso-nav-cluster,
+  :root[data-pulso-layout-mode] .pulso-app-header:not(:has(.pulso-phase-rail, .pulso-app-header-actions > :nth-child(2), .proy-chip-estado ~ .proy-chip-estado, .pulso-project-chip-status ~ .pulso-project-chip-status)) .pulso-nav-cluster {
     flex: none;
   }
 
-  .pulso-app-header:not(:has(.pulso-phase-rail)) .pulso-app-header-actions {
-    --pulso-dock-reserva: 300px;
-    flex: 1 1 0;
+  .pulso-app-header-actions {
+    --pulso-dock-reserva: 240px;
   }
 }
 

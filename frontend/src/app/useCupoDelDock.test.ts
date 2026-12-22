@@ -33,13 +33,13 @@ describe("medirCupoDelDock", () => {
   });
 
   it("con --pulso-dock-reserva, el proyecto cede hasta ese ancho y caben los ocho módulos (418 px)", () => {
-    const cupo = cabecera("--pulso-dock-reserva: 300px");
-    expect(cupo).toBe(839 - 10 - 300);
+    const cupo = cabecera("--pulso-dock-reserva: 240px");
+    expect(cupo).toBe(839 - 10 - 240);
     expect(cupo).toBeGreaterThanOrEqual(418);
   });
 
   it("unas acciones más angostas que la reserva no apartan ancho de más", () => {
-    expect(cabecera("--pulso-dock-reserva: 300px", false, 180)).toBe(839 - 10 - 180);
+    expect(cabecera("--pulso-dock-reserva: 240px", false, 180)).toBe(839 - 10 - 180);
   });
 
   it("si la cabecera envuelve, las acciones no descuentan", () => {

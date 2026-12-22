@@ -30,7 +30,7 @@ function anchoReservado(el: HTMLElement): number {
  *   NATURAL de las acciones (`scrollWidth`, porque las acciones encogen).
  * - Header en una fila entre 901 y 1320: las acciones declaran `--pulso-dock-reserva` y el nombre del proyecto cede antes
  *   que los módulos.
- * - Header que envuelve (≤ 900): las acciones bajan de fila y el cluster
+ * - Header que envuelve (≤ 900, o con más de un elemento junto al proyecto): las acciones bajan de fila y el cluster
  *   puede ocupar la fila entera.
  */
 export function medirCupoDelDock(nav: HTMLElement): MedidaDock | null {
