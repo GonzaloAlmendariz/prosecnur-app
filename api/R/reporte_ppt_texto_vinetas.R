@@ -1,0 +1,67 @@
+# Viñetas reales en la lámina de texto (`p_slide_texto`).
+#
+# El constructor convierte cada viñeta en una línea que empieza con "• " y el
+# render la escribía como texto: sin sangría francesa (la segunda línea arranca
+# bajo la viñeta), sin aire entre párrafos y a todo el ancho de la lámina, con
+# líneas de unos 150 caracteres. Medido en las conclusiones de dos informes
+# (evaluación v6, 22-12). Aquí el cuerpo se escribe igual que antes y luego cada
+# párrafo que empieza con "• " pasa a viñeta de PowerPoint (`a:buChar`) con
+# sangría francesa, y todos los párrafos del cuerpo ganan aire después.
+
+#' Escribe el cuerpo de la lámina de texto y le da viñetas reales
+#' @keywords internal
+.ppt_texto_cuerpo <- function(doc, valor, spec, ph_with, cuerpo_pt = 14) {
+  doc <- ph_with(doc, valor, spec)
+  .ppt_texto_vinetas_reales(doc, cuerpo_pt = cuerpo_pt)
+}
+
+#' Convierte en viñeta real cada párrafo de la lámina actual que empieza con "• "
+#' @keywords internal
+.ppt_texto_vinetas_reales <- function(doc, cuerpo_pt = 14,
+                                      sangria_in = 0.30, aire_factor = 0.55) {
+  if (is.null(doc) || !length(doc)) return(doc)
+  slide <- doc$slide$get_slide(doc$cursor)$get()
+  ns <- xml2::xml_ns(slide)
+  ps <- xml2::xml_find_all(slide, "//p:sp//a:p", ns)
+  if (!length(ps)) return(doc)
+  es_vineta <- vapply(ps, function(p) {
+    t <- xml2::xml_find_first(p, ".//a:t", ns)
+    !inherits(t, "xml_missing") && startsWith(xml2::xml_text(t), "\u2022 ")
+  }, logical(1))
+  if (!any(es_vineta)) return(doc)
+
+  emu <- as.integer(round(sangria_in * 914400))
+  aire <- as.integer(round(max(4, cuerpo_pt * aire_factor) * 100))
+  # Solo el cuerpo que trae viñetas: el título y los demás cuadros no se tocan.
+  cuerpo <- xml2::xml_parent(ps[[which(es_vineta)[1]]])
+  for (p in xml2::xml_find_all(cuerpo, "./a:p", ns)) {
+    ppr <- xml2::xml_find_first(p, "./a:pPr", ns)
+    if (inherits(ppr, "xml_missing")) {
+      xml2::xml_add_child(p, "a:pPr", .where = 0)
+      ppr <- xml2::xml_find_first(p, "./a:pPr", ns)
+    }
+    for (viejo in xml2::xml_find_all(ppr, "./a:spcAft|./a:buNone|./a:buChar|./a:buFont|./a:buAutoNum", ns)) {
+      xml2::xml_remove(viejo)
+    }
+    # El orden del esquema de a:pPr es lnSpc, spcBef, spcAft, bu*: spcAft va
+    # después de lo que ya haya de interlineado y antes de las viñetas.
+    previos <- xml2::xml_find_all(ppr, "./a:lnSpc|./a:spcBef", ns)
+    if (length(previos)) {
+      xml2::xml_add_sibling(previos[[length(previos)]], "a:spcAft", .where = "after")
+    } else {
+      xml2::xml_add_child(ppr, "a:spcAft", .where = 0)
+    }
+    aft <- xml2::xml_find_first(ppr, "./a:spcAft", ns)
+    xml2::xml_add_child(aft, "a:spcPts", val = as.character(aire))
+
+    t <- xml2::xml_find_first(p, ".//a:t", ns)
+    if (inherits(t, "xml_missing") || !startsWith(xml2::xml_text(t), "\u2022 ")) next
+    xml2::xml_text(t) <- sub("^\u2022 ", "", xml2::xml_text(t))
+    xml2::xml_set_attr(ppr, "marL", as.character(emu))
+    xml2::xml_set_attr(ppr, "indent", as.character(-emu))
+    xml2::xml_add_sibling(aft, "a:buFont", typeface = "Arial", .where = "after")
+    fuente <- xml2::xml_find_first(ppr, "./a:buFont", ns)
+    xml2::xml_add_sibling(fuente, "a:buChar", char = "\u2022", .where = "after")
+  }
+  doc
+}
