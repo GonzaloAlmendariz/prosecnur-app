@@ -21,9 +21,13 @@ test_that("cada viñeta es un párrafo con buChar, sangría francesa y aire desp
   expect_true(all(as.integer(xml2::xml_attr(ppr, "marL")) > 0))
   expect_identical(as.integer(xml2::xml_attr(ppr, "indent")), -as.integer(xml2::xml_attr(ppr, "marL")))
   expect_true(all(as.integer(xml2::xml_attr(xml2::xml_find_all(ppr, "./a:spcAft/a:spcPts", ns), "val")) > 0))
-  # Columna de 22 cm a 18 pt.
-  cx <- as.numeric(xml2::xml_attr(xml2::xml_find_first(ps[[1]], "ancestor::p:sp/p:spPr/a:xfrm/a:ext", ns), "cx"))
-  expect_equal(cx / 914400 * 2.54, 22, tolerance = 0.01)
+  # Columna de 26 cm a 18 pt, y la caja baja hasta 1.2 cm del borde (19.05 cm de alto).
+  sp <- xml2::xml_find_first(ps[[1]], "ancestor::p:sp", ns)
+  cx <- as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, "./p:spPr/a:xfrm/a:ext", ns), "cx"))
+  expect_equal(cx / 914400 * 2.54, 26, tolerance = 0.01)
+  y0 <- as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, "./p:spPr/a:xfrm/a:off", ns), "y"))
+  cy <- as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, "./p:spPr/a:xfrm/a:ext", ns), "cy"))
+  expect_equal((y0 + cy) / 914400 * 2.54, 19.05 - 1.2, tolerance = 0.02)
   expect_true(all(xml2::xml_attr(xml2::xml_find_all(ps, ".//a:rPr", ns), "sz") == "1800"))
   expect_false(any(grepl("\u2022", xml2::xml_text(xml2::xml_find_all(x, "//a:t", ns)), fixed = TRUE)))
 })
@@ -33,7 +37,7 @@ test_that("un texto corrido no gana viñetas", {
   expect_length(xml2::xml_find_all(x, "//a:buChar", xml2::xml_ns(x)), 0L)
 })
 
-test_that("si el bloque no cabe en la columna de 22 cm, sigue a todo el ancho con la letra del preset", {
+test_that("si el bloque no cabe en la columna de 26 cm, sigue a todo el ancho con la letra del preset", {
   largas <- rep(paste(rep("La infraestructura y el acceso a recursos bibliográficos son los aspectos con menor valoración", 2), collapse = " "), 7)
   x <- .tv_mazo(p_slide_texto("Conclusiones", bullets = largas))
   ns <- xml2::xml_ns(x)

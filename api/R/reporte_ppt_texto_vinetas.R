@@ -7,8 +7,9 @@
 # (evaluación v6, 22-12). Aquí el cuerpo se escribe igual que antes y luego cada
 # párrafo que empieza con "• " pasa a viñeta de PowerPoint (`a:buChar`) con
 # sangría francesa, y todos los párrafos del cuerpo ganan aire después. Con
-# viñetas el cuerpo va en una columna de 22 cm a 18 pt (renglones de unos 90
-# caracteres), decisión del 22-12 sobre las maquetas de las conclusiones.
+# viñetas el cuerpo va en una columna de 26 cm a 18 pt (renglones de unos 110
+# caracteres) y su caja baja hasta 1.2 cm del borde: Gonzalo, 22-12, pidió
+# líneas algo más largas que la maqueta de 22 cm, que dejaba vacío a la derecha.
 
 #' Escribe el cuerpo de la lámina de texto y le da viñetas reales
 #' @keywords internal
@@ -21,7 +22,7 @@
 #' @keywords internal
 .ppt_texto_vinetas_reales <- function(doc, cuerpo_pt = 14,
                                       sangria_in = 0.30, aire_factor = 0.9,
-                                      columna_cm = 22, vineta_pt = 18) {
+                                      columna_cm = 26, vineta_pt = 18) {
   if (is.null(doc) || !length(doc)) return(doc)
   slide <- doc$slide$get_slide(doc$cursor)$get()
   ns <- xml2::xml_ns(slide)
@@ -46,7 +47,10 @@
   off <- xml2::xml_find_first(cuerpo_sp, "./p:spPr/a:xfrm/a:off", ns)
   y0_cm <- if (inherits(off, "xml_missing")) 3.73 else as.numeric(xml2::xml_attr(off, "y")) / 914400 * 2.54
   alto_lamina_in <- tryCatch(officer::slide_size(doc)$height, error = function(e) 7.5)
-  if (y0_cm + alto_cm > alto_lamina_in * 2.54 - 1.2) {
+  # La columna de lectura es para la lámina que es solo una lista (conclusiones). Con texto corrido o una base al lado de
+  # las viñetas, todo sigue a todo el ancho con la letra del preset.
+  solo_vinetas <- all(startsWith(textos[nzchar(trimws(textos))], "\u2022 "))
+  if (!solo_vinetas || y0_cm + alto_cm > alto_lamina_in * 2.54 - 1.2) {
     pt <- cuerpo_pt
     columna_cm <- Inf
   }
@@ -60,6 +64,10 @@
   if (!inherits(ext, "xml_missing")) {
     cx <- as.numeric(xml2::xml_attr(ext, "cx"))
     xml2::xml_set_attr(ext, "cx", as.character(as.integer(round(min(cx, columna_cm / 2.54 * 914400)))))
+    # La caja llega hasta donde puede llegar la tinta, para que el texto no se salga de ella.
+    cy <- as.numeric(xml2::xml_attr(ext, "cy"))
+    cy_max <- (alto_lamina_in * 2.54 - 1.2 - y0_cm) / 2.54 * 914400
+    if (is.finite(cy_max) && cy_max > cy) xml2::xml_set_attr(ext, "cy", as.character(as.integer(round(cy_max))))
   }
   for (p in xml2::xml_find_all(cuerpo, "./a:p", ns)) {
     ppr <- xml2::xml_find_first(p, "./a:pPr", ns)
