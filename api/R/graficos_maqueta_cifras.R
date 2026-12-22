@@ -173,6 +173,7 @@
 .mq_serie <- function(e, el = NULL) .mq_serie_de(e$periodos, e$series, e$colores, e$valores, e$cifras, e$eje)
 
 .mq_radar <- function(e, el = NULL) {
+  e$valores <- .radar_valores(e)   # sin dato no es 0: la línea se corta
   list(forma = "radar", tabla = !isFALSE(e$con_tabla), ejes = .mq_l(.mq_t(e$ejes)), lo = .mq_n(e$lo / 100), hi = .mq_n(e$hi / 100),
        grupos = lapply(seq_along(e$grupos), function(j) list(rotulo = .mq_t(e$grupos[j]), color = unname(e$colores[e$grupos[j]]),
                                                              v = .mq_l(.mq_n(e$valores[, j])), cifras = .mq_l(.mq_t(e$cifras[, j])))))

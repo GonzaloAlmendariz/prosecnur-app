@@ -142,10 +142,10 @@
   # por dentro de la serie más baja (como el radar anterior).
   if (K <= 5L && nrow(niv)) {
     d_lado <- vapply(espec$grupos, function(a) {
-      v <- pmax(espec$lo, 100 * espec$valores[, a])
+      v <- pmax(espec$lo, 100 * .radar_valores(espec)[, a])
       ((rr(v[1]) + rr(v[2])) / 2) * G$r * cos(half)
     }, numeric(1))
-    niv <- niv[niv$rho + 0.12 < min(d_lado), , drop = FALSE]
+    niv <- niv[niv$rho + 0.12 < min(d_lado, Inf, na.rm = TRUE), , drop = FALSE]
   }
   # Una de cada dos (desde la más externa) si la distancia vertical no deja la altura de la cifra.
   h <- pt * 1.2 / 72 + 0.02
@@ -177,12 +177,13 @@
     v <- 100 * as.numeric(espec$valores[, a]); v[!is.finite(v)] <- lo
     f <- rr(pmax(lo, v)); col <- unname(espec$colores[[a]] %||% .std_color("azul"))
     xs <- px(f, seq_len(K)); ys <- py(f, seq_len(K))
-    con_area <- diff(range(xs)) > 1e-4 || diff(range(ys)) > 1e-4
+    ok <- .radar_con_dato(espec, a); con_area <- diff(range(xs)) > 1e-4 || diff(range(ys)) > 1e-4
     if (con_area) {
-      if (sintetica) .lam_ln_poligono(lz, xs, ys, col, alfa = 0.14, nombre = "radar:area")
-      .lam_radar_nat_trazo(lz, xs, ys, col, pt = pt_serie, nombre = "radar:serie")
+      if (sintetica && all(ok)) .lam_ln_poligono(lz, xs, ys, col, alfa = 0.14, nombre = "radar:area")
+      if (all(ok)) .lam_radar_nat_trazo(lz, xs, ys, col, pt = pt_serie, nombre = "radar:serie")
+      else for (i in .radar_tramos(ok)) if (length(i) > 1L) .lam_radar_nat_trazo(lz, xs[i], ys[i], col, pt = pt_serie, nombre = "radar:serie", cerrar = FALSE)
     }
-    for (k in seq_len(K)) .lam_ln_circulo(lz, xs[k], ys[k], N$punto * if (K > 10L) 0.85 else 1, col, nombre = "radar:punto")
+    for (k in which(ok)) .lam_ln_circulo(lz, xs[k], ys[k], N$punto * if (K > 10L) 0.85 else 1, col, nombre = "radar:punto")
   }
   # Cifras de los anillos, en gris y con el fondo de la lámina detrás (no las cruza una línea).
   pt_niv <- max(8, min(10, G$pt - 2))

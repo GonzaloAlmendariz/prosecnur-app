@@ -250,6 +250,16 @@ describe("la maqueta dice lo que dirá la lámina", () => {
     expect(dichos(escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.radar as object), lo: 0, hi: 1 }))))).not.toContain("Eje: 0 a 100%");
   });
 
+  it("un público sin una de las preguntas corta su línea: ni va al centro ni se rellena", () => {
+    const r = CRUDOS.radar as { grupos: { v: (number | null)[]; cifras: string[] }[] };
+    const d = normalizarDibujo({ ...r, tabla: true, grupos: [r.grupos[0], { ...r.grupos[1], v: [0.86, 0.73, null, 0.77, 0.77], cifras: ["86%", "73%", "—", "77%", "77%"] }] });
+    const piezas = escenaConcepto(entrada(d)), trazos = piezas.flatMap((x) => (x.tipo === "trazo" && x.dato ? [x] : []));
+    expect(trazos.map((x) => !!x.relleno)).toEqual([true, false]);
+    expect(trazos[1].d.match(/M/g)).toHaveLength(3);
+    expect(piezas.filter((x) => x.tipo === "punto")).toHaveLength(4);
+    expect(dichos(piezas)).toContain("—");
+  });
+
   it("láminas, base y pregunta del motor llegan sólo si dicen algo", () => {
     expect(normalizarDibujo({ ...(CRUDOS.torta as object), laminas: 3, base: "Base: 172 estudiantes", con_pregunta: true })).toMatchObject({ laminas: 3, base: "Base: 172 estudiantes", conPregunta: true });
     const callado = normalizarDibujo({ ...(CRUDOS.torta as object), laminas: 1, base: "", subtitulo: {} });
