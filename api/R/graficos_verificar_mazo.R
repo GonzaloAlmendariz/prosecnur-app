@@ -1080,6 +1080,17 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   # no es la familia, pero es lo que el XML deja distinguir.
   paleta <- c(rep("rampa", length(rampa)), rep("azul", length(azul)))[ok]
   barras <- vapply(gr, function(g) g$n, integer(1))[ok]
+  # Medición v8 (22-12): una barra de un porcentaje chico es más corta que gruesa y no entra como segmento, así que una
+  # categórica de 10 opciones contaba 8 o 9 barras según sus cifras y se mezclaba con las de 12 en la misma firma. En la
+  # categórica de un gráfico se cuentan las filas: toda forma azul con el grosor de sus barras, sea cual sea su largo.
+  if (length(azul) == 1L && length(rampa) == 0L) {
+    g_in <- azul[[1]]$grosor
+    filas <- Filter(function(f) f$col %in% .VERIF_AZUL && f$w > 0 && abs(f$h - g_in) <= 0.01, formas)
+    if (length(filas)) {
+      y <- sort(vapply(filas, function(f) f$y, 0))
+      barras <- max(barras, 1L + sum(diff(y) > g_in / 2))   # filas separadas por más de media barra
+    }
+  }
   orden <- order(paleta, barras)
   firma <- paste(paleta[orden], barras[orden], sep = ":", collapse = "-")
   # B4, ronda 6: la barra Si/No (dicotomica: azul institucional y celeste en la misma fila) tambien es parte de la
