@@ -273,6 +273,9 @@
   if (is.null(grupo) && identical(n, "prosecnur:slide_1:right") && identical(tipo, "sp")) return("pie")
   if (is.null(grupo) && .pptx_es_logo(n)) return("pie")
   if (is.null(grupo) && grepl("^prosecnur:[^:]+:text$", n)) return("texto")
+  # La narrativa sobre el gráfico (`prosecnur:narrativa`, lamina_compositor.R) es texto: como grupo de primer nivel
+  # salía "grafico" y el marco del gráfico se partía en dos cajas.
+  if (is.null(grupo) && identical(n, "prosecnur:narrativa")) return("texto")
   if (grepl("(^|[: ])base( |:|$)", n) || grepl("^base lamina$", n)) return("base")
   if (grepl("folio|(^|:)pie$|^pie lamina$|(^|:)nota$", n)) return("pie")
   if (grepl("leyenda", n, fixed = TRUE)) return("leyenda")

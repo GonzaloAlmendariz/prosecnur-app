@@ -9,7 +9,7 @@
 // pasa por un normalizador defensivo antes de llegar a la UI (patrón `normalizeGraficosShareInspect`).
 
 import { apiFetch, apiPath, getSession, handle, headers } from "./core";
-import { normalizeMotivoSinImagen, type MotivoSinImagen, type PreviewSlideOptions, type Slide } from "./graficos";
+import { normalizeMotivoSinImagen, normalizePreviewForma, type MotivoSinImagen, type PreviewForma, type PreviewSlideOptions, type Slide } from "./graficos";
 
 // ---------- Tipos ----------
 
@@ -69,6 +69,9 @@ export type MiniaturaLamina = {
   graficos: MiniaturaGraficos | null;
   /** Sólo en `sin_imagen`: por qué no hay miniatura (timeout de LibreOffice ≠ equipo sin LibreOffice). */
   motivo_sin_imagen: MotivoSinImagen | null;
+  /** Formas de la primera parte leídas del PPTX (aditivo): el visor pone sobre la imagen grande los marcos de Título y
+   *  Gráfico donde el PPT los dibujó. Vacío si no vino. */
+  formas: PreviewForma[];
 };
 
 export type MiniaturasLote = {
@@ -166,6 +169,7 @@ function normalizarLamina(v: unknown, k: number): MiniaturaLamina | null {
     error,
     graficos: normalizarGraficos(l.graficos),
     motivo_sin_imagen: final === "sin_imagen" ? normalizeMotivoSinImagen(l.motivo_sin_imagen) : null,
+    formas: final === "sin_imagen" ? [] : arreglo(l.formas).map((f) => normalizePreviewForma(objeto(f))),
   };
 }
 

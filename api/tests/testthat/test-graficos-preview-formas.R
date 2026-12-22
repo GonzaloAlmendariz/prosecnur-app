@@ -227,3 +227,16 @@ test_that("las ranuras de una plantilla de cliente dan título, pie y gráfico p
   expect_identical(unname(roles["prosecnur:slide_2_narrativo:right"]), "grafico")
   expect_identical(sum(roles == "grafico"), 2L)
 })
+
+test_that("la narrativa sobre el gráfico es texto y el gráfico queda en una sola caja de primer nivel", {
+  out <- .pf_mazo(list(a = p_slide_1_grafico_narrativo(grafico = p_barras_apiladas("p1"), titulo = "Una escala",
+                                                       texto = "Una línea de lectura sobre el gráfico.")))
+  formas <- .preview_formas_lamina(out, .pptx_slide_paths(out)[[1]])
+  narr <- .pf_por_nombre(formas, "prosecnur:narrativa")
+  expect_length(narr, 1L)
+  expect_identical(narr[[1]]$rol, "texto")
+  graficos <- Filter(function(f) identical(f$rol, "grafico") && is.na(f$grupo %||% NA), formas)
+  expect_length(graficos, 1L)
+  # el gráfico arranca debajo de la narrativa
+  expect_gt(graficos[[1]]$y, narr[[1]]$y + narr[[1]]$h - 1e-3)
+})

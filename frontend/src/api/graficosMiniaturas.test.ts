@@ -47,6 +47,17 @@ describe("normalizeMiniaturasLote", () => {
     expect(r.laminas[2].error).toEqual({ code: "E_MINIATURA_FALLIDA", message: "falló" });
   });
 
+  it("lee las formas de la lámina (rol y caja en pulgadas) y sin ellas deja una lista vacía", () => {
+    const r = normalizeMiniaturasLote({ laminas: [
+      { slide_id: "a", estado: "ok", miniatura: { file_id: "f" },
+        formas: [{ nombre: "prosecnur:grafico:escala", rol: "grafico", x: 0.495, y: 1.9, w: 12.505, h: 4.96, grupo: null }] },
+      { slide_id: "b", estado: "ok", miniatura: { file_id: "g" } },
+    ] });
+    expect(r.laminas[0].formas).toHaveLength(1);
+    expect(r.laminas[0].formas[0]).toMatchObject({ rol: "grafico", y: 1.9, h: 4.96, grupo: null });
+    expect(r.laminas[1].formas).toEqual([]);
+  });
+
   it('una lámina "ok" sin imagen se degrada a sin_imagen y un estado desconocido no se vuelve ok', () => {
     const r = normalizeMiniaturasLote({ laminas: [{ slide_id: "a", estado: "ok", miniatura: {} }, { slide_id: "b", estado: "raro" }] });
     expect(r.laminas.map((l) => l.estado)).toEqual(["sin_imagen", "pendiente"]);

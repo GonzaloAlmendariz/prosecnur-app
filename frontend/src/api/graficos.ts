@@ -1051,7 +1051,7 @@ const listaDeObjetos = (v: unknown): Record<string, unknown>[] => {
 const numeroONulo = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const textoONulo = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 
-function normalizePreviewForma(f: Record<string, unknown>): PreviewForma {
+export function normalizePreviewForma(f: Record<string, unknown>): PreviewForma {
   const rol = typeof f.rol === "string" && ROLES_FORMA_PREVIEW.has(f.rol) ? (f.rol as RolFormaPreview) : "otro";
   return {
     nombre: typeof f.nombre === "string" ? f.nombre : "",

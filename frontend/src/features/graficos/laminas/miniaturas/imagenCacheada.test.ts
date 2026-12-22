@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { EntradaMiniatura } from "./loteMiniaturas";
-import { dibujoEnCurso, imagenVigente, srcDelVisor } from "./imagenCacheada";
+import type { PreviewForma } from "../../../../api/graficos";
+import { dibujoEnCurso, formasDeLaImagen, formasVigentes, imagenVigente, srcDelVisor } from "./imagenCacheada";
 
 const entrada = (e: Partial<EntradaMiniatura> = {}): EntradaMiniatura => ({
   estado: "ok", clave: "k1", src: "mini.png", imagen: "grande.png", anterior: null, error: null, ...e,
@@ -56,5 +57,40 @@ describe("dibujoEnCurso", () => {
     expect(dibujoEnCurso(entrada({ estado: "pendiente" }), "k2")).toBe(false);
     expect(dibujoEnCurso(undefined, "k1")).toBe(false);
     expect(dibujoEnCurso(entrada({ estado: "pendiente" }), null)).toBe(false);
+  });
+});
+
+const forma = (nombre: string, y: number): PreviewForma => ({
+  nombre, rol: "grafico", x: 0.5, y, w: 12.5, h: 5, ptMin: null, ptMax: null, lineas: null, recortado: null, grupo: null, ptEstandar: null,
+});
+
+describe("formasDeLaImagen", () => {
+  const lote = [forma("lote", 1.9)];
+  const previa = [forma("previa", 1.4)];
+  const base = { imagenPreview: "previa.png", formasPreview: previa, imagenLote: "lote.png", formasLote: lote, parte: 1 };
+
+  test("sobre la imagen del lote, sin vista previa, los marcos usan las formas del lote", () => {
+    expect(formasDeLaImagen({ ...base, src: "lote.png", imagenPreview: null, formasPreview: null })).toBe(lote);
+  });
+
+  test("sobre la imagen de la vista previa, las formas de la vista previa", () => {
+    expect(formasDeLaImagen({ ...base, src: "previa.png" })).toBe(previa);
+  });
+
+  test("las formas del lote son de la primera parte: en otra parte no se usan", () => {
+    expect(formasDeLaImagen({ ...base, src: "lote.png", parte: 2 })).toBeNull();
+  });
+
+  test("sin imagen (maqueta) no hay formas", () => {
+    expect(formasDeLaImagen({ ...base, src: null })).toBeNull();
+  });
+});
+
+describe("formasVigentes", () => {
+  test("las formas del lote sólo con la clave vigente", () => {
+    const f = [forma("lote", 1.9)];
+    expect(formasVigentes(entrada({ formas: f }), "k1")).toBe(f);
+    expect(formasVigentes(entrada({ formas: f }), "k2")).toBeNull();
+    expect(formasVigentes(entrada({ formas: [] }), "k1")).toBeNull();
   });
 });

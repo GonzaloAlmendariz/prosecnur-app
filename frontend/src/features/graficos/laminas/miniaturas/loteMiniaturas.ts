@@ -19,6 +19,7 @@
 //    pendiente vuelve a «sin pedir» y se pide en el siguiente plan: nadie intentó dibujarlo, así que no «falló».
 //  - Los errores no se reintentan solos (evita un bucle contra un motor que falla): sólo con «Reintentar» o al editar.
 
+import type { PreviewForma } from "../../../../api/graficos";
 import { MOTIVO_TIPO_RETIRADO, type MiniaturaEstado, type MiniaturasLote } from "../../../../api/graficosMiniaturas";
 
 export type EntradaMiniatura = {
@@ -29,6 +30,8 @@ export type EntradaMiniatura = {
   src: string | null;
   /** La lámina en tamaño completo, para el visor (sin pedir otra vista previa). */
   imagen?: string | null;
+  /** Formas de esa imagen leídas del PPTX: los marcos del visor caen donde el PPT dibujó cada pieza. */
+  formas?: readonly PreviewForma[] | null;
   /** Imagen previa de esta lámina, para no vaciar la caja mientras se rehace (C2). */
   anterior: string | null;
   /** Mensaje legible del error (sin código). */
@@ -157,6 +160,7 @@ export function fusionarLote(entradas: Entradas, lote: MiniaturasLote, vigente: 
       const retirado = !!g?.motivos.includes(MOTIVO_TIPO_RETIRADO);
       poner(l.slide_id, {
         estado: l.estado, clave, src: l.estado === "sin_imagen" ? null : imagen, imagen: grande, anterior: null, error: null, vacios,
+        formas: grande && l.formas.length ? l.formas : null,
         ...(retirado ? { retirado } : {}),
       });
     }
