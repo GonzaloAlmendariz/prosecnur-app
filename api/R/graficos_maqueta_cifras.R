@@ -31,7 +31,7 @@
 #   cifra        valor, rotulo, detalle
 #   partes       partes [{titulo, dibujo}]
 
-.MAQUETA_PALABRAS <- 14L
+.MAQUETA_PALABRAS <- 28L
 
 #' Vector como lista, para que un solo elemento viaje como arreglo JSON
 #' @keywords internal
@@ -117,8 +117,9 @@
 }
 
 .mq_torta <- function(e, el = NULL) {
-  rot <- .mq_t(e$rotulos); v <- .mq_n(e$valores); cf <- .mq_t(e$cifras); col <- unname(as.character(e$colores))
-  list(forma = "torta", hueco = identical(e$forma, "donut"),
+  rot <- .mq_t(e$rotulos); v <- .mq_n(e$valores); cf <- .mq_t(e$cifras); col <- unname(.lam_colores_pie(length(rot), e))
+  # Al centro de la dona, la porción que la lámina destaca (la primera de la especificación), no la mayor.
+  list(forma = "torta", hueco = identical(e$forma, "donut"), centro = list(cifra = cf[1], rotulo = .mq_t(e$frase_centro %||% rot[1])),
        partes = lapply(seq_along(rot), function(i) list(rotulo = rot[i], v = v[i], cifra = cf[i], color = col[i] %||% NA_character_)))
 }
 
@@ -166,7 +167,7 @@
 .mq_serie <- function(e, el = NULL) .mq_serie_de(e$periodos, e$series, e$colores, e$valores, e$cifras, e$eje)
 
 .mq_radar <- function(e, el = NULL) {
-  list(forma = "radar", ejes = .mq_l(.mq_t(e$ejes)), lo = .mq_n(e$lo / 100), hi = .mq_n(e$hi / 100),
+  list(forma = "radar", tabla = !isFALSE(e$con_tabla), ejes = .mq_l(.mq_t(e$ejes)), lo = .mq_n(e$lo / 100), hi = .mq_n(e$hi / 100),
        grupos = lapply(seq_along(e$grupos), function(j) list(rotulo = .mq_t(e$grupos[j]), color = unname(e$colores[e$grupos[j]]),
                                                              v = .mq_l(.mq_n(e$valores[, j])), cifras = .mq_l(.mq_t(e$cifras[, j])))))
 }
@@ -310,6 +311,18 @@
   e
 }
 
+#' ¿Sólo hace falta la especificación del gráfico? La maqueta la lee y descarta el dibujo de ggplot
+#' @keywords internal
+.solo_espec <- function() isTRUE(getOption("prosecnur.solo_espec"))
+
+#' Un lienzo vacío con la especificación, para no dibujar lo que nadie verá; `NULL` si el dibujo hace falta
+#' @keywords internal
+.lienzo_solo_espec <- function(espec) {
+  if (!.solo_espec() || is.null(espec)) return(NULL)
+  p <- ggplot2::ggplot(); attr(p, "pulso_espec") <- espec
+  p
+}
+
 #' Un gráfico de la lámina renderizado sin escribir el archivo
 #' @return `list(p, el)`, o `list(ausente = <dibujo sin cifras>)`.
 #' @keywords internal
@@ -321,6 +334,7 @@
   el <- sl$slots$plot %||% sl$slots$grafico
   if (is.null(el)) el <- Find(function(x) inherits(x, "ppt_element") && !identical(x$.element_type, "text"), sl$slots)
   degradado <- FALSE
+  previo <- options(prosecnur.solo_espec = TRUE); on.exit(options(previo), add = TRUE)
   r <- withCallingHandlers(
     reporte_ppt_plan(data = ctx$data_sources, instrumento = ctx$inst_sources, presets = presets, plan = p_plan(slides = list(sl)),
                      env_diapos = .graficos_palette_env(ctx$paletas %||% list(), parent = environment()), template_pptx = ctx$template_pptx, template_id = ctx$template_id,

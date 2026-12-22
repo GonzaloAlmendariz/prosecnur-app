@@ -976,6 +976,7 @@ graficar_radar <- function(
   # G11 (2026-10-13): sin radar (`p_tabla`) la misma cuenta sale como la tabla del diseño (láminas 197/225), en piezas
   # editables, en vez de la ruta anterior.
   if (isTRUE(ocultar_radar) && !is.null(espec_radar)) { espec_radar$tipo <- "tabla"; espec_radar$version <- "tabla/1" }
+  if (exportar == "rplot" && !is.null(solo <- .lienzo_solo_espec(espec_radar))) return(solo)   # la maqueta: sin dibujo
 
   # ---------------------------------------------------------------------------
   # 5) Plot (base)

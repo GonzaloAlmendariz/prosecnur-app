@@ -140,3 +140,38 @@ test_that("el dependiente se calcula sobre quienes dieron la respuesta que lo ha
   expect_identical(sort(unname(cifras(TRUE))), c("25%", "75%"))
   expect_identical(sort(unname(cifras(FALSE))), c("10%", "20%", "30%", "40%"))
 })
+
+test_that("leer sólo la especificación da el mismo dibujo que armar el gráfico entero", {
+  skip_if_not_installed("ggplot2")
+  casos <- list(list(graficador = "p_barras_multiapiladas", args = list(modo = "var", vars = list("s1", "s2"))),
+                list(graficador = "p_barras_apiladas", args = list(var = "s1", cruces = "sexo")),
+                list(graficador = "p_donut", args = list(var = "s1")))
+  leer <- function() lapply(casos, function(g) suppressMessages(.maqueta_cifras_lamina(.maq_ctx(list(grafico = g), "p_slide_1_grafico")))$graficos$grafico)
+  rapido <- leer()
+  testthat::local_mocked_bindings(.solo_espec = function() FALSE)
+  expect_identical(rapido, leer())
+  expect_false(isTRUE(getOption("prosecnur.solo_espec")))
+})
+
+test_that("una dona de cuatro respuestas llega con los colores de la lámina y su centro es la primera porción", {
+  skip_if_not_installed("ggplot2")
+  g <- suppressMessages(.maqueta_cifras_lamina(.maq_ctx(list(grafico = list(graficador = "p_donut", args = list(var = "s1"))), "p_slide_1_grafico")))$graficos$grafico
+  col <- vapply(g$partes, `[[`, "", "color")
+  expect_true(all(grepl("^#[0-9A-Fa-f]{6}", col))); expect_length(unique(col), 4L)
+  expect_identical(g$centro$cifra, g$partes[[1]]$cifra)
+})
+
+test_that("la tabla del radar viaja según la lámina", {
+  e <- list(tipo = "radar", ejes = c("A", "B", "C"), lo = 0, hi = 100, grupos = "G", colores = c(G = "#081F5C"), valores = matrix(c(.1, .2, .3), 3), cifras = matrix(c("10%", "20%", "30%"), 3))
+  expect_true(.maqueta_dibujo(e)$tabla)
+  expect_false(.maqueta_dibujo(c(e, con_tabla = FALSE))$tabla)
+})
+
+test_that("la vista previa arma la dependencia como al exportar", {
+  s <- list(id = "s1", tipo = "p_slide_2_graficos", payload = list(titulo = "T", izquierda = .maq_sexo, derecha = list(graficador = "p_barras_agrupadas", args = list(var = "s1")),
+                                                                  meta = list(dependencia = list(de = "izquierda", habilita = list("Hombre")))))
+  tipos <- function(x) vapply(Filter(function(e) inherits(e, "ppt_element"), x$slots), function(e) e$.element_type %||% "", "")
+  expect_true("filtro_subpregunta" %in% tipos(.mini_rebuild_slide(s)))
+  s$payload$meta <- NULL
+  expect_false("filtro_subpregunta" %in% tipos(.mini_rebuild_slide(s)))
+})
