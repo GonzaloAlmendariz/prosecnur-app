@@ -30,13 +30,21 @@ export function ponerLeyendaComun(raiz: HTMLElement): void {
   const leyendas = graficos.map((g) => g.querySelector(LEYENDA));
   const primera = leyendas[0];
   const comun = graficos.length > 1 && !!primera && leyendas.every((l) => l !== null && firmaDeLeyenda(l) === firmaDeLeyenda(primera));
-  if (!comun || !primera) {
+  const quitar = () => {
     raiz.removeAttribute("data-leyenda-comun");
     if (lugar.firstChild) lugar.replaceChildren();
+  };
+  if (!comun || !primera) {
+    quitar();
     return;
   }
   const copia = primera.cloneNode(true) as HTMLElement;
   for (const a of ["data-larga", "data-oculta", "data-midiendo", "aria-label"]) copia.removeAttribute(a);
   lugar.replaceChildren(copia);
+  // Va en un solo renglón: con muchas respuestas o nombres largos no entra, y cada gráfico conserva la suya, que sí se parte.
+  if (copia.scrollWidth > lugar.clientWidth + 1) {
+    quitar();
+    return;
+  }
   raiz.setAttribute("data-leyenda-comun", "");
 }

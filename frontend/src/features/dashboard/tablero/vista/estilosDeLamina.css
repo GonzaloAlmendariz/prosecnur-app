@@ -64,6 +64,8 @@
 
 .tb-lam:not([data-tb-tema="oscuro"], [data-paleta], [data-estilo="informe"]) {
   --tb-acento: var(--lam-p1);
+  /* El tono mayor de la escala del mapa de calor, también en marino, como en la página. */
+  --pulso-data-seq-4: var(--pulso-tablero-cat-1);
   --tb-acento-suave: color-mix(in srgb, var(--lam-p1) 9%, transparent);
 }
 
