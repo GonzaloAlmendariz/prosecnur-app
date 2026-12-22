@@ -48,6 +48,7 @@
   cifras <- vapply(especs, function(e) !is.null(e) && .lam_es_cifra(e), TRUE)
   if (any(cifras)) return(list(base = .lam_grilla_base_graficos(els[!cifras], especs[!cifras]), solo = TRUE, rendered = rendered))
   b <- base_auto(els)
+  if (any(grepl("(sin ", b, fixed = TRUE))) excl <- character(0)   # la exclusión ya va pegada a su lado (.base_rotulo_de_elemento)
   list(base = if (length(excl)) .lam_unir_base(b, excl) else b, solo = FALSE, rendered = rendered)
 }
 

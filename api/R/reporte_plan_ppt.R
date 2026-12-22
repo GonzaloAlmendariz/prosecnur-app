@@ -3160,9 +3160,9 @@ reporte_ppt_plan <- function(
       }, error = function(e) NA_character_)
       if (!is.na(ref)) {
         refs <- c(refs, ref)
-        ev <- as.list((el$overrides %||% list())$etiquetas_vars %||% list()); rot <- ev[[ref]] %||% .base_rotulo_de_cruce(el, ref, .tab_freq, presets)   # ev[[ref]] es NULL si falta: lista, no vector
+        rot <- .base_rotulo_de_elemento(el, ref, .tab_freq, presets, instrument_sources[[sub("\\$.*$", "", ref)]])   # graficos_base_por_base.R
         if (length(rot) && is.null(rotulos[[ref]])) rotulos[[ref]] <- as.character(rot)[1]
-        if (length(el$filtros) && is.null(filtros_ref[[ref]])) filtros_ref[[ref]] <- el$filtros
+        if (is.null(filtros_ref[[ref]])) filtros_ref[[ref]] <- .base_filtros_con_cruce(el, el$filtros %||% list(), .resolve_ref, .filter_data, ref)   # lo que el gráfico muestra
       }
     }
     refs <- unique(refs)

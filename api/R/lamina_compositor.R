@@ -524,6 +524,7 @@
                       nota_de(ps[[2]], els[[2]]$overrides$nota_pie %||% els[[2]]$nota_pie %||% NULL))
   }
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
+  if (grepl("(sin ", texto(base) %||% "", fixed = TRUE)) nota <- sub("Excluye (el|los) grupos? [^.]*\\.?", "", texto(nota) %||% "")   # ya va pegada a su lado (.base_rotulo_de_elemento)
   base_txt <- paste(c(texto(base), texto(nota)), collapse = ". ")
   preguntas <- lapply(els, function(el) {
     texto(el$overrides$titulo) %||% texto(el$title_slide) %||%

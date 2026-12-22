@@ -106,11 +106,11 @@
 
 #' Los grupos de un gráfico que divide por un cruce, como se nombran en el pie, o NULL sin cruce
 #'
-#' "estudiantes de pregrado y estudiantes de posgrado": sin los grupos excluidos ni los que no tienen casos. Lo usa el
-#' pie de dos bases con el mismo nombre (`.base_partes_sin_comienzo_comun`; prueba DCI v5, p77).
-#' @param tab_freq La función de frecuencias del render (`.tab_freq(var, filtros, source)`).
+#' En el orden del formulario, sin los grupos excluidos ni los que no tienen casos, y con el comienzo común una sola vez:
+#' "estudiantes de pregrado y posgrado", no "estudiantes de posgrado y estudiantes de pregrado" (prueba DCI v5, p77).
+#' @param tab_freq La función de frecuencias del render (`.tab_freq(var, filtros, source)`). @param inst Instrumento.
 #' @keywords internal
-.base_rotulo_de_cruce <- function(el, ref, tab_freq, presets = NULL) {
+.base_rotulo_de_cruce <- function(el, ref, tab_freq, presets = NULL, inst = NULL) {
   cref <- as.character(unlist(tryCatch(.excluir_grupos_cruce_ref(el, presets), error = function(e) NULL)))[1]
   if (is.na(cref) || !nzchar(cref)) return(NULL)
   tab <- tryCatch(tab_freq(cref, filtros = el$filtros %||% list(), source = sub("\\$.*$", "", ref)), error = function(e) NULL)
@@ -118,5 +118,30 @@
   n <- suppressWarnings(as.numeric(tab$n)); op <- trimws(as.character(tab$Opciones))
   op <- op[is.finite(n) & n > 0 & !is.na(op) & nzchar(op) & !grepl("^total$", op, ignore.case = TRUE)]
   if (!length(op)) return(NULL)
-  .base_lista(vapply(op, .base_rotulo, "", USE.NAMES = FALSE))
+  orden <- if (!is.null(inst)) tryCatch(unname(.explorar_map_choices(sub("^.*\\$", "", cref), inst)), error = function(e) NULL)
+  if (length(orden)) op <- op[order(match(op, orden), seq_along(op))]
+  .base_lista_comun(vapply(op, .base_rotulo, "", USE.NAMES = FALSE))
+}
+
+#' "a b c y a b d" se escribe "a b c y d": las palabras con que empiezan todos los rótulos van una sola vez
+#' @keywords internal
+.base_lista_comun <- function(x) {
+  if (length(x) < 2L) return(.base_lista(x))
+  pal <- strsplit(x, "\\s+"); k <- 0L
+  while (all(lengths(pal) > k + 1L) && length(unique(tolower(vapply(pal, `[[`, "", k + 1L)))) == 1L) k <- k + 1L
+  if (!k) return(.base_lista(x))
+  paste(paste(pal[[1]][seq_len(k)], collapse = " "), .base_lista(vapply(pal, function(p) paste(p[-seq_len(k)], collapse = " "), "")))
+}
+
+#' El rótulo de un gráfico en el pie de dos bases con el mismo nombre: su `etiquetas_vars` o los grupos de su cruce, y
+#' entre paréntesis los grupos que excluye ("docentes (sin estudiantes de posgrado)"), para que la exclusión quede
+#' pegada a su lado y no parezca de toda la lámina (prueba DCI v5, p77)
+#' @keywords internal
+.base_rotulo_de_elemento <- function(el, ref, tab_freq, presets = NULL, inst = NULL) {
+  ev <- as.list((el$overrides %||% list())$etiquetas_vars %||% list())   # lista: ev[[ref]] es NULL si falta
+  rot <- as.character(ev[[ref]] %||% .base_rotulo_de_cruce(el, ref, tab_freq, presets, inst))[1]
+  if (!length(rot) || is.na(rot) || !nzchar(trimws(rot))) return(NULL)
+  ex <- as.character(unlist((el$.excluir_grupos_aplicado %||% list())$rotulos))
+  if (length(ex)) rot <- sprintf("%s (sin %s)", rot, .base_lista(vapply(ex, .base_rotulo, "", USE.NAMES = FALSE)))
+  rot
 }
