@@ -136,7 +136,7 @@
 .pulso-informe-ficha dd.is-vacio { color: var(--pulso-text-faint); }
 
 @media (max-width: 1280px) {
-  .pulso-informe-rejilla { grid-template-columns: 212px minmax(0, 1fr); }
+  .pulso-informe-rejilla { grid-template-columns: 236px minmax(0, 1fr); }
   .pulso-informe-ficha > div { grid-template-columns: 136px minmax(0, 1fr); }
 }
 

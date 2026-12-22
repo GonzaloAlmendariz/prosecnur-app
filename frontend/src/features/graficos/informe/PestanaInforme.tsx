@@ -45,10 +45,10 @@ const PREFIJO = "graficos-informe-parte";
 const ID_DETALLE = "graficos-informe-detalle";
 
 const DETALLE: Readonly<Record<ParteInforme, string>> = {
-  compara: "Públicos, diferencias, medición anterior y ediciones",
-  ficha: "Estudio, cliente y fechas de campo",
-  reglas: "Redondeo, casos, base y Otros",
-  "estilo-cliente": "Informe completo de un estudio que se repite",
+  compara: "Públicos, grupos y ediciones",
+  ficha: "Estudio, cliente y fechas",
+  reglas: "Redondeo, casos y base",
+  "estilo-cliente": "Informes que se repiten",
   llevar: "Plan portátil y secciones",
 };
 
