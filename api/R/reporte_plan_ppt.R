@@ -3045,7 +3045,7 @@ reporte_ppt_plan <- function(
   }
 
   .base_auto_from_refs <- function(refs, filtros = list(), sufijo_auto = NULL, formato = "Base: %s", excluir_opciones = NULL,
-                                   etiquetas = NULL) {
+                                   etiquetas = NULL, filtros_por_ref = NULL) {
     refs <- .extract_ref_values(refs)
     refs <- refs[!is.na(refs) & nzchar(trimws(refs))]
     if (!length(refs)) return(NULL)
@@ -3099,10 +3099,13 @@ reporte_ppt_plan <- function(
       ))
     }
 
-    parts <- character(0); srcs_ok <- character(0)
+    parts <- character(0); srcs_ok <- character(0); filtros0 <- filtros
     alguna_reducida <- FALSE
     for (src in srcs_used) {
-      idx <- which(vapply(ctxs, `[[`, character(1), "source") == src)[1]; ref_src <- .base_ref_de_mayor_n(refs[vapply(ctxs, `[[`, character(1), "source") == src], function(r) .tab_freq(r, filtros = filtros, source = src))   # la de mayor N
+      # En una lámina de varios gráficos, cada uno con sus filtros (p. ej. un grupo excluido): la base de cada lado los respeta.
+      fsrc <- function(r) (filtros_por_ref %||% list())[[r]] %||% filtros0
+      idx <- which(vapply(ctxs, `[[`, character(1), "source") == src)[1]; ref_src <- .base_ref_de_mayor_n(refs[vapply(ctxs, `[[`, character(1), "source") == src], function(r) .tab_freq(r, filtros = fsrc(r), source = src))   # la de mayor N
+      filtros <- fsrc(ref_src)
 
       ctx_ref <- tryCatch(.resolve_ref(ref_src, source = src, arg_name = "var"), error = function(e) NULL)
       excluir_src <- if (is.null(ctx_ref)) excluir_opciones else .exclusion_for_ctx(ctx_ref, excluir_opciones)
@@ -3143,8 +3146,24 @@ reporte_ppt_plan <- function(
   # compara 4 actores. Este combinador junta las refs de todos los
   # elementos: si cruzan varias fuentes, la Base sale prorrateada por
   # fuente (reusa .base_auto_from_refs); si no, cae al primer elemento.
+  # Los grupos de un gráfico que divide por un cruce, como se nombran en el pie ("estudiantes de pregrado y estudiantes de
+  # posgrado"), sin los grupos excluidos ni los que no tienen casos; NULL sin cruce. Lo usa el pie de dos bases con el
+  # mismo nombre (graficos_base_por_base.R; prueba DCI v5, p77).
+  .base_rotulo_de_cruce <- function(el, ref) {
+    cref <- tryCatch(.excluir_grupos_cruce_ref(el, presets), error = function(e) NULL)
+    cref <- as.character(unlist(cref))[1]
+    if (is.na(cref) || !nzchar(cref)) return(NULL)
+    src <- sub("\\$.*$", "", ref)
+    tab <- tryCatch(.tab_freq(cref, filtros = el$filtros %||% list(), source = src), error = function(e) NULL)
+    if (!is.data.frame(tab) || !all(c("Opciones", "n") %in% names(tab))) return(NULL)
+    n <- suppressWarnings(as.numeric(tab$n)); op <- trimws(as.character(tab$Opciones))
+    op <- op[is.finite(n) & n > 0 & !is.na(op) & nzchar(op) & !grepl("^total$", op, ignore.case = TRUE)]
+    if (!length(op)) return(NULL)
+    .base_lista(vapply(op, .base_rotulo, "", USE.NAMES = FALSE))
+  }
+
   .base_auto_de_elementos <- function(els, sufijo_auto = NULL, formato = "Base: %s") {
-    refs <- character(0)
+    refs <- character(0); rotulos <- list(); filtros_ref <- list()
     for (el in els) {
       if (!inherits(el, "ppt_element")) next
       ref <- tryCatch({
@@ -3156,7 +3175,12 @@ reporte_ppt_plan <- function(
           if (!is.null(src) && nzchar(as.character(src)[1])) paste0(src, "$", trimws(v)) else v
         }
       }, error = function(e) NA_character_)
-      if (!is.na(ref)) refs <- c(refs, ref)
+      if (!is.na(ref)) {
+        refs <- c(refs, ref)
+        ev <- as.list((el$overrides %||% list())$etiquetas_vars %||% list()); rot <- ev[[ref]] %||% .base_rotulo_de_cruce(el, ref)   # ev[[ref]] es NULL si falta: lista, no vector
+        if (length(rot) && is.null(rotulos[[ref]])) rotulos[[ref]] <- as.character(rot)[1]
+        if (length(el$filtros) && is.null(filtros_ref[[ref]])) filtros_ref[[ref]] <- el$filtros
+      }
     }
     refs <- unique(refs)
     srcs <- unique(vapply(refs, function(r) {
@@ -3166,7 +3190,7 @@ reporte_ppt_plan <- function(
     srcs <- srcs[nzchar(srcs)]
     if (length(refs) >= 2L && length(srcs) >= 2L) {
       combinada <- tryCatch(
-        .base_auto_from_refs(refs, sufijo_auto = sufijo_auto, formato = formato),
+        .base_auto_from_refs(refs, sufijo_auto = sufijo_auto, formato = formato, etiquetas = rotulos, filtros_por_ref = filtros_ref),
         error = function(e) NULL
       )
       if (!is.null(combinada) && nzchar(trimws(as.character(combinada)[1]))) return(combinada)
