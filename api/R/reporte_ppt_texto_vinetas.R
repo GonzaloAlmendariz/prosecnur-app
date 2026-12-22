@@ -6,7 +6,9 @@
 # líneas de unos 150 caracteres. Medido en las conclusiones de dos informes
 # (evaluación v6, 22-12). Aquí el cuerpo se escribe igual que antes y luego cada
 # párrafo que empieza con "• " pasa a viñeta de PowerPoint (`a:buChar`) con
-# sangría francesa, y todos los párrafos del cuerpo ganan aire después.
+# sangría francesa, y todos los párrafos del cuerpo ganan aire después. Con
+# viñetas el cuerpo va en una columna de 22 cm a 18 pt (renglones de unos 90
+# caracteres), decisión del 22-12 sobre las maquetas de las conclusiones.
 
 #' Escribe el cuerpo de la lámina de texto y le da viñetas reales
 #' @keywords internal
@@ -18,7 +20,8 @@
 #' Convierte en viñeta real cada párrafo de la lámina actual que empieza con "• "
 #' @keywords internal
 .ppt_texto_vinetas_reales <- function(doc, cuerpo_pt = 14,
-                                      sangria_in = 0.30, aire_factor = 0.55) {
+                                      sangria_in = 0.30, aire_factor = 0.9,
+                                      columna_cm = 22, vineta_pt = 18) {
   if (is.null(doc) || !length(doc)) return(doc)
   slide <- doc$slide$get_slide(doc$cursor)$get()
   ns <- xml2::xml_ns(slide)
@@ -31,9 +34,32 @@
   if (!any(es_vineta)) return(doc)
 
   emu <- as.integer(round(sangria_in * 914400))
-  aire <- as.integer(round(max(4, cuerpo_pt * aire_factor) * 100))
+  # Columna y letra de lectura solo si el bloque cabe hasta 1.2 cm del borde
+  # inferior; si no, sigue a todo el ancho con la letra del preset.
+  pt <- max(cuerpo_pt, vineta_pt)
+  textos <- vapply(ps, xml2::xml_text, "")
+  caben <- floor((columna_cm - sangria_in * 2.54) / (pt * 0.0185))
+  alto_cm <- sum(ceiling(pmax(1, nchar(textos)) / caben)) * pt * 1.2 / 72 * 2.54 +
+    (length(textos) - 1) * pt * aire_factor / 72 * 2.54
+  cuerpo_sp <- xml2::xml_parent(xml2::xml_parent(ps[[which(es_vineta)[1]]]))
+  off <- xml2::xml_find_first(cuerpo_sp, "./p:spPr/a:xfrm/a:off", ns)
+  y0_cm <- if (inherits(off, "xml_missing")) 3.73 else as.numeric(xml2::xml_attr(off, "y")) / 914400 * 2.54
+  alto_lamina_in <- tryCatch(officer::slide_size(doc)$height, error = function(e) 7.5)
+  if (y0_cm + alto_cm > alto_lamina_in * 2.54 - 1.2) {
+    pt <- cuerpo_pt
+    columna_cm <- Inf
+  }
+  aire <- as.integer(round(max(4, pt * aire_factor) * 100))
   # Solo el cuerpo que trae viñetas: el título y los demás cuadros no se tocan.
   cuerpo <- xml2::xml_parent(ps[[which(es_vineta)[1]]])
+  for (r in xml2::xml_find_all(cuerpo, ".//a:rPr", ns)) {
+    xml2::xml_set_attr(r, "sz", as.character(as.integer(round(pt * 100))))
+  }
+  ext <- xml2::xml_find_first(xml2::xml_parent(cuerpo), "./p:spPr/a:xfrm/a:ext", ns)
+  if (!inherits(ext, "xml_missing")) {
+    cx <- as.numeric(xml2::xml_attr(ext, "cx"))
+    xml2::xml_set_attr(ext, "cx", as.character(as.integer(round(min(cx, columna_cm / 2.54 * 914400)))))
+  }
   for (p in xml2::xml_find_all(cuerpo, "./a:p", ns)) {
     ppr <- xml2::xml_find_first(p, "./a:pPr", ns)
     if (inherits(ppr, "xml_missing")) {
