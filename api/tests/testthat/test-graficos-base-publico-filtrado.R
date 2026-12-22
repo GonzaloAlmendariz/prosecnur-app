@@ -54,3 +54,10 @@ test_that("dos bases con el mismo nombre no se nombran con un pedazo de él", {
   expect_identical(.base_partes_sin_comienzo_comun(p, rotulos = c("Estudiantes", NA)), c("2,599", "1,796"))
   expect_identical(.base_partes_sin_comienzo_comun(p), c("2,599", "1,796"))
 })
+
+test_that("la palabra elegida para una base va en minúscula como el resto del pie, salvo siglas", {
+  withr::local_options(prosecnur.base_sufijos = list(doc = "Docentes", unsa = "UNSA", pre = "Estudiantes de pregrado"))
+  expect_identical(.base_sufijo_de_fuente("doc"), "docentes")
+  expect_identical(.base_sufijo_de_fuente("unsa"), "UNSA")
+  expect_identical(.base_sufijo_de_fuente("pre"), "estudiantes de pregrado")
+})

@@ -22,7 +22,9 @@
   propio <- getOption("prosecnur.base_sufijos", list())[[src]]
   # Sin palabra elegida, la clave de la base sin sus guiones bajos: «140 estudiantes 2018», no «estudiantes_2018»
   # (Gonzalo, 2026-10-14).
-  if (is.character(propio) && length(propio) == 1L && nzchar(propio)) return(propio)
+  # En minúscula como el resto del pie ("836 docentes"), salvo una sigla ("820 UNSA") o un nombre con mayúsculas dentro
+  # (prueba Acreditación v5: "836 Docentes" en los pies y "836 docentes" en los resúmenes).
+  if (is.character(propio) && length(propio) == 1L && nzchar(propio)) return(.base_rotulo_minuscula(propio))
   # Sin palabra, el nombre que la base tiene en la app (alias de Carga, como el Dashboard; graficos_rotulo_publico.R) en
   # minúscula: "140 docentes, administrativos y egresados", no "docentes adm egresados" (prueba DCI, 2026-12-20).
   if (!identical(.graficos_rotulo_base_declarado(src), src)) return(.base_rotulo(src))
@@ -144,4 +146,12 @@
   ex <- as.character(unlist((el$.excluir_grupos_aplicado %||% list())$rotulos))
   if (length(ex)) rot <- sprintf("%s (sin %s)", rot, .base_lista(vapply(ex, .base_rotulo, "", USE.NAMES = FALSE)))
   rot
+}
+
+#' Primera letra en minúscula, salvo una sigla o un rótulo con otra mayúscula dentro ("Docentes" -> "docentes")
+#' @keywords internal
+.base_rotulo_minuscula <- function(x) {
+  x <- trimws(x)
+  if (grepl("^[[:upper:]]{2}", x) || grepl("[[:upper:]]", substring(x, 2))) return(x)
+  paste0(tolower(substr(x, 1, 1)), substring(x, 2))
 }
