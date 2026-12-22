@@ -94,7 +94,28 @@
     }
   }
   recorrer(arbol, c(ax = 0, bx = 1, ay = 0, by = 1), NULL, NULL)
-  out
+  c(out, .pf_logos_layout(doc, layout, ns))
+}
+
+#' Los logos que pone el diseño de la plantilla
+#'
+#' El logo de Pulso (arriba a la derecha) es una imagen del layout, no de la lámina: sin esto la marca del pie del visor
+#' no lo encontraba y lo marcaba donde lo pone el formato, corrido (Gonzalo, 2026-12-21). Toda imagen de primer nivel del
+#' layout se informa como `logo de la plantilla` con rol "pie", salvo que la lámina oculte las formas del diseño
+#' (`showMasterSp="0"`).
+#' @keywords internal
+.pf_logos_layout <- function(doc, layout, ns) {
+  if (is.null(layout) || identical(xml2::xml_attr(xml2::xml_root(doc), "showMasterSp"), "0")) return(list())
+  ns_l <- xml2::xml_ns(layout)
+  pics <- xml2::xml_find_all(layout, "//p:cSld/p:spTree/p:pic", ns_l)
+  out <- lapply(pics, function(h) {
+    v <- .pf_xfrm(h, "pic", ns_l)
+    if (is.null(v)) return(NULL)
+    caja <- round(v / .PF_EMU, 3)
+    list(nombre = "logo de la plantilla", rol = "pie", x = caja[1], y = caja[2], w = caja[3], h = caja[4],
+         pt_min = NA, pt_max = NA, lineas = NA, recortado = NA, grupo = NA_character_, pt_estandar = NA_real_)
+  })
+  Filter(Negate(is.null), out)
 }
 
 # ---- geometría --------------------------------------------------------------
