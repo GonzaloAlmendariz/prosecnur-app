@@ -2,10 +2,31 @@
 
 /* ---- Comparar (auditoría, hallazgo 3): botón de la tarjeta, barra de la galería y vista partida ---- */
 
+/* "Comparar" vive sobre la esquina del esquema y aparece al pasar, al enfocar, en la tarjeta elegida y en las marcadas:
+   repetido en las 22 tarjetas pesaba más que el nombre. Sin puntero fino queda siempre a la vista. */
 .pulso-f6-tarjeta-pie {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: var(--pulso-space-2);
+  position: absolute;
+  z-index: 1;
+  right: var(--pulso-space-3);
+  bottom: var(--pulso-space-3);
+}
+
+.pulso-f6-tarjetas.is-laminas .pulso-f6-tarjeta-cuerpo {
+  min-height: calc(2 * 1.3 * var(--pulso-type-subtitle-size) + var(--pulso-control-height-sm) + var(--pulso-space-2));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pulso-f6-tarjeta-pie {
+    opacity: 0;
+    transition: opacity var(--motion-dur-hover) var(--motion-ease-out);
+  }
+
+  .pulso-f6-tarjeta-tipo:hover .pulso-f6-tarjeta-pie,
+  .pulso-f6-tarjeta-tipo:focus-within .pulso-f6-tarjeta-pie,
+  .pulso-f6-tarjeta-tipo:has(input:checked) .pulso-f6-tarjeta-pie,
+  .pulso-f6-tarjeta-pie[data-marcada] {
+    opacity: 1;
+  }
 }
 
 /* "Comparar" es el botón secundario del kit (con borde: no se lee como enlace); marcado, toma el acento del módulo. */

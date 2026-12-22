@@ -10,6 +10,8 @@ import { detalleDeFila, type LaminaEnEstructura } from "./modeloEstructura";
 
 export type MarcaValidacion = "error" | "warning";
 
+const CON_PUNTO = new Set(["error", "aviso", "ruta-anterior"]);
+
 export function puntoDeEstado(resumen: ResumenLamina | undefined, validacion: MarcaValidacion | undefined): { clase: string; texto: string } {
   if (validacion === "error") return { clase: "error", texto: "Tiene un problema que bloquea exportar" };
   if (resumen?.estado === "ruta_anterior") return { clase: "ruta-anterior", texto: "Sale como imagen" };
@@ -45,7 +47,8 @@ export function ContenidoFilaLamina({ lamina, resumen, punto }: Props) {
       {resumen && resumen.partes > 1 && (
         <span className="pulso-f6-lamina-partes" aria-hidden="true">×{resumen.partes}</span>
       )}
-      <span className={`pulso-f6-punto is-${punto.clase}`} title={punto.texto} aria-hidden="true" />
+      {/* Sólo se marca lo que pide atención: el punto vacío en cada lámina sin vista previa era ruido, no un estado. */}
+      {CON_PUNTO.has(punto.clase) && <span className={`pulso-f6-punto is-${punto.clase}`} title={punto.texto} aria-hidden="true" />}
     </>
   );
 }

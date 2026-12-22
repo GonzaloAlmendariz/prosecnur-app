@@ -1,7 +1,10 @@
 // Pestaña Informe de Gráficos (GI1, revamp aprobado el 2026-12-19): lo que se declara una vez para todo el informe.
 // Puro: qué partes tiene, cómo se lee la parte del `foco` (también los focos viejos de Reglas) y qué dice cada una.
 
-import { formatoConteo } from "../../../lib/formatoNumero";
+import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
+import type { ReglaDiferencias } from "../../../api/graficosDiferencias";
+import { nombrePrueba, rotuloAlfa } from "../laminas/diferencias/modeloDiferencias";
+
 export type ParteInforme = "compara" | "ficha" | "reglas" | "estilo-cliente" | "llevar";
 
 export const PARTES_INFORME: readonly { clave: ParteInforme; rotulo: string }[] = [
@@ -21,6 +24,14 @@ export function parteDeInforme(foco: string | null | undefined): ParteInforme {
   if (directa) return directa;
   if (FOCOS_DE_REGLAS.has(f)) return "reglas";
   return "compara";
+}
+
+/** La regla de diferencias en una línea: prueba, nivel, diferencia mínima y casos por grupo. */
+export function reglaEnPalabras(r: Pick<ReglaDiferencias, "prueba" | "conglomerado" | "alfa" | "umbral_puntos" | "base_minima">): string {
+  const minimo = r.umbral_puntos > 0 ? `diferencia de al menos ${formatoDecimal(r.umbral_puntos)} puntos` : "sin diferencia mínima";
+  const casos = `${formatoConteo(r.base_minima)} casos o más por grupo`;
+  const prueba = nombrePrueba(r);
+  return (r.prueba === "umbral" ? [prueba, minimo, casos] : [prueba, rotuloAlfa(r.alfa), minimo, casos]).join(", ");
 }
 
 export type PublicosDelInforme = {

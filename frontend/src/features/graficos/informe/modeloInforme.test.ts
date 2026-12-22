@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { parteDeInforme, publicosDelInforme, textoVentana } from "./modeloInforme";
+import { parteDeInforme, publicosDelInforme, reglaEnPalabras, textoVentana } from "./modeloInforme";
 
 describe("pestaña Informe", () => {
+  it("dice la regla de diferencias vigente; sin prueba no nombra un nivel", () => {
+    const base = { conglomerado: "", alfa: 0.05, umbral_puntos: 10, base_minima: 50 } as const;
+    expect(reglaEnPalabras({ ...base, prueba: "umbral" })).toBe("Sin prueba, diferencia de al menos 10 puntos, 50 casos o más por grupo");
+    expect(reglaEnPalabras({ ...base, prueba: "z", umbral_puntos: 0 })).toBe("Prueba z, p < 0.05, sin diferencia mínima, 50 casos o más por grupo");
+    // Mata: redondear un umbral con decimales.
+    expect(reglaEnPalabras({ ...base, prueba: "umbral", umbral_puntos: 7.5 })).toContain("7.5 puntos");
+  });
+
   it("abre la parte del foco y, sin foco, lo que se compara", () => {
     expect(parteDeInforme(null)).toBe("compara");
     expect(parteDeInforme("ficha")).toBe("ficha");

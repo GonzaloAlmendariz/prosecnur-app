@@ -179,6 +179,36 @@
   display: none;
 }
 
+/* Riel con el nombre bajo el ícono (`nombresAbajo`): el botón ocupa el ancho del riel, que se ensancha a 76 px. */
+.pulso-context-tab-layout:has(> * .pulso-context-tab-rail--nombres),
+.pulso-context-tab-layout:has(> .pulso-context-tab-rail--nombres) {
+  --pulso-rail-compressed-width: 76px;
+}
+
+.pulso-context-tab-rail--nombres {
+  --pulso-rail-nombre-ancho: 64px;
+  padding-inline: max(0px, calc((100% - var(--pulso-rail-nombre-ancho)) / 2 - var(--pulso-rail-margen-boton)));
+}
+
+.pulso-context-tab-rail--nombres .pulso-context-tab-item {
+  flex-basis: 52px;
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 3px;
+  width: var(--pulso-rail-nombre-ancho);
+  min-width: var(--pulso-rail-nombre-ancho);
+  max-width: var(--pulso-rail-nombre-ancho);
+  height: 52px;
+}
+
+.pulso-context-tab-nombre {
+  color: currentColor;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 @media (min-width: 1321px) and (min-height: 721px) {
   .pulso-context-tab-rail--labeled .pulso-context-tab-list {
     align-items: stretch;

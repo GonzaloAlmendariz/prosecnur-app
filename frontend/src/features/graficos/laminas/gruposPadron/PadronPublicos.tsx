@@ -10,6 +10,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import type { PadronPropuesto } from "../../../../api/graficosPadron";
 import { useVariables } from "../../useVariables";
 import { AyudaGlobo } from "../AyudaGlobo";
+import { nombreBase } from "../modeloMaqueta";
 import { FilaPadron } from "./FilaPadron";
 import { FilasExtra } from "./FilasExtra";
 import { MetaPublico } from "./MetaPublico";
@@ -92,6 +93,8 @@ export function PadronPublicos({ graficador, args, scope, onCambio, soloBases = 
             data-qa-geometry-contract={soloBases ? "equal" : "intrinsic"}>
             {bases.map((b) => {
               const nombre = nombrePublico(b);
+              // `nombre` es la clave con que el padrón se guarda; lo que se lee nunca es el identificador interno ("Default").
+              const visible = nombreBase(b);
               const incluido = !cobertura || publicoIncluido(args, b);
               const p = propuestaDe(propuestas, b);
               const motivo = p?.motivo ?? "";
@@ -99,10 +102,10 @@ export function PadronPublicos({ graficador, args, scope, onCambio, soloBases = 
               return (
                 <li key={b} className={incluido ? "pulso-f6-grupos-fila is-incluido" : "pulso-f6-grupos-fila"} data-qa-geometry-member>
                   {cobertura ? (
-                    <PulsoSwitch size="sm" label={nombre} checked={incluido} disabled={incluido && ultimoPublico(args, todas, b)}
+                    <PulsoSwitch size="sm" label={visible} checked={incluido} disabled={incluido && ultimoPublico(args, todas, b)}
                       onCheckedChange={(v) => onCambio(alternarPublico(args, todas, b, v))} />
                   ) : (
-                    <span className="pulso-f6-publicos-nombre">{nombre}</span>
+                    <span className="pulso-f6-publicos-nombre">{visible}</span>
                   )}
                   {incluido && !soloBases && (
                     <>

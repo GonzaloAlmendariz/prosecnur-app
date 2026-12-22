@@ -156,4 +156,13 @@ describe("ContextTabRail", () => {
       /\.pulso-context-tab-item:hover:not\(:active\)\s*\{\s*transform:\s*none;/,
     );
   });
+
+  it("muestra el nombre bajo el ícono sólo si se pide, sin repetirlo al lector de pantalla", () => {
+    const render = (nombresAbajo?: boolean) => renderToStaticMarkup(
+      <ContextTabRail ariaLabel="Pestañas" activeKey="preparar" items={ITEMS} panelId="p" tabId={(k) => `t-${k}`}
+        onChange={vi.fn()} nombresAbajo={nombresAbajo} />,
+    );
+    expect(render()).not.toContain("pulso-context-tab-nombre");
+    expect(render(true)).toContain('<span class="pulso-context-tab-nombre" aria-hidden="true">Ver base</span>');
+  });
 });

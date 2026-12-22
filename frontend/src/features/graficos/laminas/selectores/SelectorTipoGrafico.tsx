@@ -6,7 +6,7 @@
 // del anterior (`compatibleGraficadorRef`) y escribe la pregunta donde la lee el graficador.
 
 import { BarChart3, MousePointer2 } from "../../../../vendor/lucide-react";
-import { useCallback, useId, useMemo, useRef } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import type { GraficadorMetadata, GraficadorRef, Slide } from "../../../../api/graficos";
 import { toast } from "../../../../components/toasterStore";
@@ -41,7 +41,6 @@ import { entradaDeGrafico, nombreConVersion, varianteGrafico } from "../../catal
 import { esTipoRetirado } from "../../retirados";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
-import { formatoConteo } from "../../../../lib/formatoNumero";
 import { useFormatoPulso, useFormatoVigente } from "../../formato/useFormatos";
 
 type Props = {
@@ -145,6 +144,27 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
     const meta = fabrica ? graficadoresById[fabrica] : undefined;
     ui.elegirPreguntaGrafico(ref, meta ? familiaDe(meta) : null, meta ? fabrica : null);
   };
+  // La galería es continua: elegir una familia lleva a su sección y elegir una tarjeta marca su familia sin mover nada.
+  const secciones = useRef(new Map<string, HTMLElement>());
+  const eligioTarjeta = useRef(false);
+  const abierto = panel.abierto;
+  useEffect(() => {
+    if (!abierto) return;
+    if (eligioTarjeta.current) { eligioTarjeta.current = false; return; }
+    // En el cuadro siguiente: al abrir, el diálogo todavía no tiene medidas cuando corre este efecto.
+    const cuadro = requestAnimationFrame(() => {
+      const seccion = secciones.current.get(familia);
+      const columna = seccion?.closest<HTMLElement>(".pulso-f6-selector-col");
+      if (!seccion || !columna) return;
+      const relleno = parseFloat(getComputedStyle(columna).paddingTop) || 0;
+      columna.scrollTop += seccion.getBoundingClientRect().top - columna.getBoundingClientRect().top - relleno;
+    });
+    return () => cancelAnimationFrame(cuadro);
+  }, [abierto, familia]);
+  const elegirTarjeta = (version: string, f: typeof familia) => {
+    eligioTarjeta.current = f !== familia;
+    ui.elegirGrafico(version, f);
+  };
   const cuerpoDelDialogo = useRef<HTMLDivElement>(null);
   const portalEn = useCallback(() => cuerpoDelDialogo.current?.closest<HTMLElement>(".pulso-f6-selector") ?? null, []);
 
@@ -245,56 +265,64 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
         </fieldset>
         </div>
       )}
-      galeria={(
-        <section aria-labelledby={`${grupo}-galeria`}>
-          <div className="pulso-f6-galeria-cabeza">
-            <h3 id={`${grupo}-galeria`}>{FAMILIAS_GRAFICO.find((f) => f.id === familia)?.label}</h3>
-            <span>{formatoConteo(lista.length)} {lista.length === 1 ? "gráfico" : "gráficos"}</span>
-          </div>
-          {vacio ? (
-            loading && !registry
-              ? <CargaDeBloque label="Cargando los gráficos del estudio" />
-              : <EstadoVacio icono={<BarChart3 size={16} aria-hidden="true" />} titulo={vacio} />
-          ) : (
-            <ul
-              key={familia}
-              className="pulso-f6-tarjetas is-graficos"
-              role="radiogroup"
-              aria-labelledby={`${grupo}-galeria`}
-              data-qa-geometry-group="graficos/f6-selector-grafico-tarjetas"
-              data-qa-geometry-contract="equal"
-              data-qa-geometry-capacity="owned"
-            >
-              {lista.map((e) => {
-                const version = versionDe(e);
-                const meta = metaDe(e, version);
-                const deLaRanura = esDeLaRanura(e);
-                return (
-                  <li key={e.id} data-qa-geometry-member>
-                    <TarjetaTipoGrafico
-                      nombreGrupo={`${grupo}-grafico`}
-                      tipo={meta.name}
-                      nombre={e.nombre}
-                      descripcion={e.descripcion}
-                      salida={salidaDe(meta.name)}
-                      bloqueo={bloqueoDeMeta(meta)}
-                      elegida={e.id === candidato?.id}
-                      actual={deLaRanura}
-                      versiones={e.versiones}
-                      version={version}
-                      versionActual={deLaRanura ? entradaActual : null}
-                      onElegirVersion={(v) => ui.elegirGrafico(v)}
-                      onElegir={() => ui.elegirGrafico(version)}
-                      onAplicar={() => { if (e.id !== candidato?.id) ui.elegirGrafico(version); else aplicar(e, versionCandidata); }}
-                      formato={formato}
-                      pulso={pulso}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+      galeria={vacio && (sinRanura || !registry) ? (
+        loading && !registry && !sinRanura
+          ? <CargaDeBloque label="Cargando los gráficos del estudio" />
+          : <EstadoVacio icono={<BarChart3 size={16} aria-hidden="true" />} titulo={vacio} />
+      ) : (
+        <div className="pulso-f6-galeria-continua">
+          {familias.map((f) => {
+            const entradas = porFamilia.get(f.id) ?? [];
+            return (
+              <section key={f.id} aria-labelledby={`${grupo}-galeria-${f.id}`} data-familia-grafico={f.id}
+                ref={(nodo) => { if (nodo) secciones.current.set(f.id, nodo); else secciones.current.delete(f.id); }}>
+                <div className="pulso-f6-galeria-cabeza">
+                  <h3 id={`${grupo}-galeria-${f.id}`}>{f.label}</h3>
+                </div>
+                {entradas.length === 0 ? (
+                  <EstadoVacio tamano="compacto" icono={<BarChart3 size={16} aria-hidden="true" />} titulo="Esta forma no tiene gráficos en este estudio." />
+                ) : (
+                  <ul
+                    className="pulso-f6-tarjetas is-graficos"
+                    role="radiogroup"
+                    aria-labelledby={`${grupo}-galeria-${f.id}`}
+                    data-qa-geometry-group={`graficos/f6-selector-grafico-tarjetas-${f.id}`}
+                    data-qa-geometry-contract="equal"
+                    data-qa-geometry-capacity="owned"
+                  >
+                    {entradas.map((e) => {
+                      const version = versionDe(e);
+                      const meta = metaDe(e, version);
+                      const deLaRanura = esDeLaRanura(e);
+                      return (
+                        <li key={e.id} data-qa-geometry-member>
+                          <TarjetaTipoGrafico
+                            nombreGrupo={`${grupo}-grafico`}
+                            tipo={meta.name}
+                            nombre={e.nombre}
+                            descripcion={e.descripcion}
+                            salida={salidaDe(meta.name)}
+                            bloqueo={bloqueoDeMeta(meta)}
+                            elegida={e.id === candidato?.id}
+                            actual={deLaRanura}
+                            versiones={e.versiones}
+                            version={version}
+                            versionActual={deLaRanura ? entradaActual : null}
+                            onElegirVersion={(v) => elegirTarjeta(v, f.id)}
+                            onElegir={() => elegirTarjeta(version, f.id)}
+                            onAplicar={() => { if (e.id !== candidato?.id) elegirTarjeta(version, f.id); else aplicar(e, versionCandidata); }}
+                            formato={formato}
+                            pulso={pulso}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
       )}
       detalle={candidato && metaCandidata && !sinRanura ? (
         <DetalleTipoGrafico

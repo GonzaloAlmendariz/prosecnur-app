@@ -62,8 +62,11 @@
   border-top: 0;
 }
 
-.pulso-f6-grupos-fila.is-incluido {
-  background: var(--module-accent-soft);
+/* Lista plana: el interruptor ya dice qué público entra. El relleno del acento sumaba una tarjeta con sombra dentro del
+   panel, distinta de los demás campos. */
+.pulso-f6-publicos .pulso-f6-grupos-lista {
+  background: var(--pulso-surface);
+  box-shadow: none;
 }
 
 .pulso-f6-grupos-fila .is-chico {
