@@ -19,7 +19,12 @@ const LOGO: Readonly<Record<LogoFormato, string>> = {
   pucp: "/logos-estandar/pucp.png",
   unhcr: "/logos-estandar/unhcr.png",
 };
-const LOGO_BLANCO: Partial<Record<LogoFormato, string>> = { unhcr: "/logos-estandar/unhcr-blanco.png" };
+// La estrella de PULSO y de la PUCP va siempre clara: sobre oscuro no sirve pasar a blanco el emblema relleno.
+const LOGO_BLANCO: Readonly<Record<LogoFormato, string>> = {
+  pulso: "/logos-estandar/pulso-blanco.png",
+  pucp: "/logos-estandar/pucp-blanco.png",
+  unhcr: "/logos-estandar/unhcr-blanco.png",
+};
 
 /**
  * Los textos y datos del estudio (ejemploDelEstudio.ts). Lo que falta no se inventa: el título, la base o la portada sin
@@ -46,13 +51,12 @@ type Props = {
   subtitulo?: string | null;
 };
 
-/** El logo sobre un fondo oscuro: su versión blanca si existe; si no, el mismo en blanco por filtro. */
+/** El logo sobre un fondo oscuro: su versión blanca. */
 function Logo({ logo, sobreOscuro, className, pieza }: { logo: LogoFormato; sobreOscuro?: boolean; className: string; pieza?: Record<string, string | undefined> }) {
-  const blanco = sobreOscuro ? LOGO_BLANCO[logo] : undefined;
   return (
     <img
-      className={`${className}${sobreOscuro && !blanco ? " is-blanco" : ""}`}
-      src={blanco ?? LOGO[logo]}
+      className={className}
+      src={(sobreOscuro ? LOGO_BLANCO : LOGO)[logo]}
       alt=""
       draggable={false}
       {...pieza}

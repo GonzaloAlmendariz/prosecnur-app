@@ -151,9 +151,9 @@
                        8.5, .std_word("colores", "suave"), FALSE, TRUE), antes = 8)
 }
 
-#' Ruta de un logo del estándar (recortados de la plantilla: image1 = PUCP, image8 = PULSO PUCP, como `logo_tinta()`)
+#' Ruta de un logo del estándar (recortados de la plantilla). El de PULSO PUCP va relleno: la estrella es siempre clara
 #' @keywords internal
-.word_logo <- function(nombre = c("pucp", "pulso", "pulso_relleno")) {
+.word_logo <- function(nombre = c("pucp", "pulso")) {
   nombre <- match.arg(nombre)
   # Al lado del JSON del estándar: `.std_ruta()` ya resuelve el paquete instalado, load_all y la raíz del repo.
   file.path(dirname(.std_ruta()), "logos", paste0("logo_", nombre, ".png"))
@@ -184,8 +184,7 @@
 .word_logos <- function(h = 0.5, logos = list(), aire = 0) {
   # Rutas con nombres que no sean columnas: compose() evalúa `value` dentro de los datos de la tabla (columnas a y b).
   logo_izq <- .word_logo_o_recetario(logos$portada_izquierda, "pucp")
-  # El de PULSO PUCP va relleno, como en los informes de referencia (CCSS v7.39); el de contorno queda para la contraportada.
-  logo_der <- .word_logo_o_recetario(logos$portada_derecha, "pulso_relleno"); w <- .std_word("pagina", "ancho_util") / 2
+  logo_der <- .word_logo_o_recetario(logos$portada_derecha, "pulso"); w <- .std_word("pagina", "ancho_util") / 2
   ft <- flextable::flextable(data.frame(a = "", b = "")) |> flextable::delete_part("header") |> flextable::border_remove() |>
     flextable::width(j = 1, width = w) |> flextable::width(j = 2, width = w) |>
     flextable::compose(j = 1, value = flextable::as_paragraph(flextable::as_image(src = logo_izq, width = h * .word_png_aspecto(logo_izq), height = h))) |>
@@ -203,7 +202,7 @@
 #' @param aire Puntos de espacio bajo el logo (`.WORD_ORIGINAL_AIRE_LOGOS`).
 #' @keywords internal
 .word_logo_cabecera <- function(h = 0.5, logos = list(), aire = 0) {
-  logo <- .word_logo_o_recetario(logos$portada_derecha, "pulso_relleno")
+  logo <- .word_logo_o_recetario(logos$portada_derecha, "pulso")
   officer::block_list(officer::fpar(officer::external_img(logo, width = h * .word_png_aspecto(logo), height = h),
                                     fp_p = officer::fp_par(text.align = "right", padding = 0, padding.bottom = aire)))
 }

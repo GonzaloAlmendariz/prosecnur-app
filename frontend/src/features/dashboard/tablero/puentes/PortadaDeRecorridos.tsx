@@ -18,7 +18,7 @@ import { Escenario } from "../escenas/Escenario";
 import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
 import type { Escena, Recorrido, Tablero } from "../modelo/tipos";
 import { useContextoDeRecorridos } from "../recorridos/contextoDeRecorridos";
-import { resumenDelRecorrido } from "../recorridos/resumenDelRecorrido";
+import { resumenCorto, resumenDelRecorrido } from "../recorridos/resumenDelRecorrido";
 import { paginasDelRecorrido } from "./paginasDelRecorrido";
 import "./portada.css";
 
@@ -54,7 +54,6 @@ function PrimeraEscena({ recorrido, escenas }: { recorrido: Recorrido; escenas: 
 
 function TarjetaDeRecorrido({ tablero, recorrido, alArmar, alPresentar }: { tablero: Tablero; recorrido: Recorrido; alArmar: () => void; alPresentar: () => void }) {
   const escenas = useMemo(() => escenasDelRecorrido(tablero, recorrido), [tablero, recorrido]);
-  const resumen = useMemo(() => resumenDelRecorrido(escenas), [escenas]);
   const paginas = useMemo(() => paginasDelRecorrido(tablero, recorrido), [tablero, recorrido]);
   const nombre = recorrido.nombre.trim() || "Recorrido sin nombre";
   const primera = recorrido.pasos[0];
@@ -73,12 +72,14 @@ function TarjetaDeRecorrido({ tablero, recorrido, alArmar, alPresentar }: { tabl
           <AccionPrincipal onClick={alArmar} aria-label={`Armar ${nombre}`}>{nombre}</AccionPrincipal>
           <ArrowRight className="tablero-portada-rec-flecha" size={16} aria-hidden="true" />
         </span>
-        <span className="tablero-portada-rec-dato">{resumen}</span>
         <span className="tablero-portada-rec-dato tablero-portada-rec-paginas">
           <LayoutTemplate size={14} aria-hidden="true" />
           {paginas.length ? `Del tablero: ${paginas.join(", ")}` : "Todavía no muestra páginas del tablero"}
         </span>
         <span className="tablero-portada-rec-acciones">
+          <span className="tablero-portada-rec-dato" title={resumenDelRecorrido(escenas)}>
+            {resumenCorto(escenas)}
+          </span>
           <PulsoButton variant="secondary" size="sm" className={TARJETA_SECUNDARIA} disabled={!primera} onClick={alPresentar} aria-label={`Presentar ${nombre}`}>
             <Play size={15} aria-hidden="true" />
             Presentar

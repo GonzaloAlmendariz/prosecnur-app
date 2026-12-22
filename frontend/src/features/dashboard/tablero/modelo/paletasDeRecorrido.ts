@@ -39,8 +39,8 @@ export const NOMBRES_DE_PALETA: Readonly<Record<PaletaRecorrido, string>> = {
 export type ColoresDePaleta = { principal: string; secundario: string; claro: string };
 
 export const COLORES_DE_PALETA: Readonly<Record<PaletaRecorrido, ColoresDePaleta>> = {
-  // La de partida: el acento del tablero (`--pulso-data-seq-4`) y el ocre de su categórica.
-  tablero: { principal: "#2457d6", secundario: "#c8742b", claro: "#7aa2f8" },
+  // La de partida: el marino y el ocre de la categórica del tablero (`--pulso-tablero-cat-1` y `-2`).
+  tablero: { principal: "#081f5c", secundario: "#c8742b", claro: "#7aa2f8" },
   informe: { principal: "#002060", secundario: "#ca5651", claro: "#9db8ea" },
   azul: { principal: "#1f4e79", secundario: "#a5770a", claro: "#9fc3e6" },
   vino: { principal: "#6b1e2e", secundario: "#8a6d3b", claro: "#e3a3b1" },

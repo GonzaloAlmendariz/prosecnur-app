@@ -482,6 +482,9 @@
   }
   .lam_gf_anotar(lz, g, nb, NROW(espec$categorias))   # B4: el grosor que dibuja (ya apretado al tope) y las barras de este bloque (lamina_grosor_familias.R)
   y <- y + ta$pad; tot <- ta$alto; altos <- vapply(seq_along(premisas), function(i) max(.lam_premisa_alto(premisas[[i]], wp), length(premisas[[i]]$filas) * ta$filas[i]), 0)
+  # El aire sobre cada barra se mide hasta la barra de arriba: con una barra por premisa el hueco entre premisas también
+  # es aire, y la cifra chica conserva su guía (Gonzalo, 2026-12-22). La primera no tiene barra encima.
+  fondo <- -Inf
   for (i in seq_along(premisas)) {
     p <- premisas[[i]]; a <- altos[i]; wpp <- .lam_premisa_ancho_de(p, wp); hp <- .lam_alto_premisa_txt(p$texto, wpp); hn <- .lam_premisa_alto(p, wp); fila <- ta$filas[i]
     if (i > 1 && con_filete && filete_temas) .lam_caja(lz, ML, y - ta$gaps[i - 1L] / 2, W - ML - MR, 0.008, .std_color("filete"), nombre = "filete")
@@ -511,7 +514,8 @@
                             align = "right", nombre = "respuestas")
       }
       antes_barra <- length(lz$cajas)
-      .lam_con_cifra_chica_ajustada(fila - g, .lam_barra_apilada(lz, x_bar, yb, WB, .lam_escala_seg(espec, fl$i), g))   # lamina_escala_muchos_publicos.R
+      .lam_con_cifra_chica_ajustada(yb - fondo, .lam_barra_apilada(lz, x_bar, yb, WB, .lam_escala_seg(espec, fl$i), g))   # lamina_escala_muchos_publicos.R
+      fondo <- yb + g
       if (!is.null(fl$n)) .lam_n_encima_barra(lz, fl$n, x_bar + WB, yb, desde = antes_barra)   # lamina_filtro_sub_n.R
       for (cc in cb$cols) .lam_etiqueta_box(lz, espec, cc$x, yb, g, fl$i, con_n = hay_chica, caja = cc$caja, color = cc$color,
                                             w = wcol, prefijo = cc$prefijo)

@@ -90,34 +90,11 @@ export function opcionesDelResultado(r: Pick<Resultado, "celdas">): { codigo: st
   return out;
 }
 
-// --- Plano de una página (encuadre) ---------------------------------------------------------------
+// --- Bloques de una página (encuadre) -------------------------------------------------------------
 
-/** Una ficha del plano: el bloque y su ancho en la rejilla de 12 columnas de la página. */
-export type FichaDelPlano = { id: string; ancho: number };
-/** Una fila del plano: sus fichas en el orden de la página y lo que queda libre a la derecha (en columnas). */
-export type FilaDelPlano = { fichas: FichaDelPlano[]; libre: number };
-
-/**
- * La página en filas de fichas (prototipo aprobado, `armar-1-bloque` y `armar-3-bloques`): conserva el orden de
- * lectura (fila, luego columna) y la proporción de anchos, y ninguna ficha pisa a otra. Un bloque abre fila nueva
- * cuando empieza a la izquierda de donde terminó el anterior, como la colocación automática de una rejilla: así dos
- * columnas apiladas de la página quedan en filas que se leen en orden y un bloque montado sobre otro baja a la
- * siguiente. Quien dibuja reparte cada fila con el ancho de cada ficha y deja `libre` como hueco a la derecha.
- */
-export function planoEnFilas(pagina: Pick<Pagina, "bloques">): FilaDelPlano[] {
-  const orden = [...pagina.bloques].sort((a, b) => a.posicion.fila - b.posicion.fila || a.posicion.col - b.posicion.col);
-  const filas: FilaDelPlano[] = [];
-  let fin = Number.POSITIVE_INFINITY;
-  for (const b of orden) {
-    const ancho = Math.min(12, Math.max(1, b.posicion.ancho));
-    const col = Math.min(12 - ancho, Math.max(0, b.posicion.col));
-    const fila = filas[filas.length - 1];
-    if (!fila || col < fin) filas.push({ fichas: [{ id: b.id, ancho }], libre: 0 });
-    else fila.fichas.push({ id: b.id, ancho });
-    fin = col + ancho;
-  }
-  for (const f of filas) f.libre = Math.max(0, 12 - f.fichas.reduce((s, x) => s + x.ancho, 0));
-  return filas;
+/** Los bloques de la página en su orden de lectura: por fila y, en la misma fila, de izquierda a derecha. */
+export function bloquesEnOrden(pagina: Pick<Pagina, "bloques">): Bloque[] {
+  return [...pagina.bloques].sort((a, b) => a.posicion.fila - b.posicion.fila || a.posicion.col - b.posicion.col);
 }
 
 /** Lo que el plano sabe de cada bloque para nombrarlo. */

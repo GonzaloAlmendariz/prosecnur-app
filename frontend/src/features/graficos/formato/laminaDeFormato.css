@@ -148,10 +148,6 @@
   margin-left: auto;
 }
 
-.pulso-lm .is-blanco {
-  filter: brightness(0) invert(1);
-}
-
 .pulso-lm-num {
   margin-left: auto;
   color: var(--plantilla-marca-lamina-numero);

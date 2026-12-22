@@ -1,7 +1,7 @@
 /**
  * Guion del recorrido, a la izquierda del escenario: una tarjeta por escena con su número, su miniatura, el titular en
- * una línea y, debajo, lo que la escena lleva (`resumenDelRecorrido.ts`, `detalleDeEscena`). Duplicar y borrar la
- * elegida arriba y, al pasar el puntero, sobre cada tarjeta; "Agregar escena" al pie abre un menú corto con lo que se
+ * una línea y, debajo, lo que la escena lleva (`resumenDelRecorrido.ts`, `detalleDeEscena`). Arriba, cuántas escenas son
+ * y cuánto duran. Duplicar y borrar, al pasar el puntero, sobre cada tarjeta (y la elegida, al pie del escenario); "Agregar escena" al pie abre un menú corto con lo que se
  * puede crear (`MenuNuevaEscena`).
  *
  * Se reordena arrastrando (puntero, 4 px de umbral) con `@dnd-kit`: ninguna tarjeta se mueve, una ficha con el número
@@ -30,7 +30,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { getEventCoordinates } from "@dnd-kit/utilities";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { conModificador, nombreDeAtajo } from "../../../../lib/teclado";
+import { conModificador } from "../../../../lib/teclado";
 import { Copy, GripVertical, Trash2, TriangleAlert } from "../../../../vendor/lucide-react";
 import { useRevisionDelGuion } from "./revisionDelGuion";
 import { escenasDelRecorrido } from "../escenas/entradas";
@@ -42,7 +42,7 @@ import { useArmado } from "./armado";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { MenuNuevaEscena } from "./MenuNuevaEscena";
 import { MiniaturaDeEscena } from "./MiniaturaDeEscena";
-import { detalleDeEscena, vecinaEnElGuion } from "./resumenDelRecorrido";
+import { detalleDeEscena, resumenCorto, resumenDelRecorrido, vecinaEnElGuion } from "./resumenDelRecorrido";
 
 export type GuionDeEscenasProps = {
   alElegir: (id: string) => void;
@@ -140,7 +140,7 @@ function ItemDelGuion({ escena, indice, activa, enTab, pedir, destino, unaSola, 
         <b title={titular}>{titular}</b>
         <small title={detalle}>{detalle}</small>
       </span>
-      {/* Fuera del recorrido del tabulador: con el teclado, la escena elegida se duplica y se borra desde la cabecera. */}
+      {/* Fuera del recorrido del tabulador: con el teclado, la escena elegida se duplica y se borra desde el pie del escenario. */}
       <span className="tablero-arm-guion-acciones">
         <PulsoButton variant="icon" size="sm" tabIndex={-1} aria-label={`Duplicar la escena ${indice + 1}`} ayuda="Duplicar" onClick={alDuplicar}>
           <Copy size={14} aria-hidden="true" />
@@ -245,14 +245,7 @@ export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNuev
     <nav className="tablero-arm-guion" aria-label="Guion" onKeyDown={alTeclear}>
       <div className="tablero-arm-guion-cab">
         <b>Guion</b>
-        <span>
-          <PulsoButton variant="icon" size="sm" aria-label="Duplicar la escena" ayuda="Duplicar la escena" atajo={nombreDeAtajo("D")} onClick={() => alDuplicar(elegida)}>
-            <Copy size={15} aria-hidden="true" />
-          </PulsoButton>
-          <PulsoButton variant="icon" size="sm" aria-label="Borrar la escena" ayuda={unaSola ? "Es la única escena del recorrido" : "Borrar la escena"} atajo={unaSola ? undefined : "Supr"} aria-disabled={unaSola || undefined} onClick={() => !unaSola && alBorrar(elegida)}>
-            <Trash2 size={15} aria-hidden="true" />
-          </PulsoButton>
-        </span>
+        <small title={resumenDelRecorrido(escenas)}>{resumenCorto(escenas)}</small>
       </div>
       <div className="tablero-arm-guion-scroll" data-guion-scroll>
         <DndContext sensors={sensores} collisionDetection={closestCenter} measuring={MEDICION} onDragStart={(e) => setArrastre({ activa: String(e.active.id), sobre: null })} onDragOver={alPasar} onDragEnd={alSoltar} onDragCancel={() => setArrastre(null)}>
