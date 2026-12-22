@@ -19,6 +19,7 @@ import { irASeccion } from "../tarjetaGrafico/irASeccion";
 import { SeccionLaminaPlegable } from "./SeccionLaminaPlegable";
 import { esSeccionLamina, MIN_SECCIONES_INDICE, seccionesDeLamina, seccionLaminaAbierta, SECCIONES_LAMINA } from "./seccionesLamina";
 import { TextosLamina, useContenidoLamina } from "./TextosLamina";
+import { ConfirmarTextos } from "./ConfirmarTextos";
 
 type Props = {
   slide: Slide;
@@ -72,6 +73,7 @@ export function PestanaLamina({ slide, lamina, ranura, graficos = null }: Props)
         : slide.tipo === "p_slide_cierre_hallazgos"
           ? <CierreHallazgos slide={slide} args={especial.ajustes} />
           : <AjustesHallazgos slide={slide} args={especial.ajustes} />)}
+      <ConfirmarTextos slide={slide} />
     </div>
   );
 }

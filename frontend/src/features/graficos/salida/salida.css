@@ -180,7 +180,7 @@
   color: var(--pulso-text);
 }
 
-.pulso-salida-punto-texto { min-width: 0; overflow-wrap: anywhere; }
+.pulso-salida-punto-texto { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
 
 /* El tipo de cada punto: una etiqueta del kit con el tono de su efecto al exportar. */
 .pulso-salida-punto-tipo {

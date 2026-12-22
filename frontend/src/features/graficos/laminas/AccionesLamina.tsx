@@ -24,7 +24,6 @@ type Props = {
 export function AccionesLamina({ posicion, total, onInsertar, onDuplicar, onRepetir, motivoSinRepetir = null, rotuloRepetir = "Repetir para otras preguntas", onMover, onEliminar }: Props) {
   return (
     <div className="pulso-f6-acciones-lamina" role="toolbar" aria-label={`Acciones de la lámina ${posicion}`}>
-      <span className="pulso-f6-acciones-rotulo">Lámina {posicion}</span>
       <PulsoButton variant="icon" tone="quiet" size="md" onClick={onInsertar}
         aria-label="Insertar una lámina después" title="Insertar una lámina después">
         <Plus aria-hidden="true" />

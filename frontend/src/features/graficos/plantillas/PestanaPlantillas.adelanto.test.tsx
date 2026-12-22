@@ -38,7 +38,7 @@ vi.mock("../../../api/planner", () => ({
 vi.mock("../usePptStyleProfiles", () => ({ usePptStyleProfiles: () => ({ profiles: [], loading: false, error: "" }) }));
 vi.mock("../useGraficosRegistry", () => ({ useGraficosRegistry: () => ({ registry: null, slidesById: {}, graficadoresById: {} }) }));
 vi.mock("../useVariables", () => ({ useVariables: () => ({ variables: [], multi: false, relacionBases: null, sources: [] }) }));
-vi.mock("../../../lib/navegacion/useDireccion", () => ({ useSeccion: () => ({ irA: vi.fn() }) }));
+vi.mock("../../../lib/navegacion/useDireccion", async (original) => ({ ...(await original<object>()), useSeccion: () => ({ irA: vi.fn() }) }));
 vi.mock("../../project/ProjectShell", () => ({ useOptionalProjectShell: () => null }));
 
 const { usePlanStore } = await import("../store");
@@ -169,7 +169,7 @@ describe("pestaña Plantillas: un informe armado no se reemplaza en silencio", (
 
   it("el aviso dice cuántas láminas tiene el informe y ofrece un informe aparte antes que reemplazar", async () => {
     await montar();
-    expect(host.textContent).toContain("El proyecto ya tiene un informe de 52 láminas.");
+    expect(host.textContent).toContain("Ya hay un informe de 52 láminas.");
     expect(boton("Crear informe aparte")).toBeDefined();
     expect(boton("Reemplazar las 52 láminas")).toBeDefined();
     expect(boton("Crear láminas")).toBeUndefined();

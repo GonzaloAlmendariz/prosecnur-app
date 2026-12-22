@@ -18,6 +18,7 @@ import { useGraficosReportScope } from "../reportScope";
 import { usePlanStore } from "../store";
 import { estadoDeLamina, leerLaminaVisor, type LaminaVisor } from "./estadoLamina";
 import { useLaminasUi } from "./laminasStore";
+import { laminaParaDibujo } from "./previaLaminas";
 import { crearCargaPreviewPorJob, type ProgresoPreview } from "./miniaturas/previewPorJob";
 import { crearRegistroPreviewLaminas } from "./previewLaminaRegistro";
 import { useDatosInformeUi } from "./datosInforme/store";
@@ -38,7 +39,9 @@ const vivo: { alcance: string; onProgreso: ((slideId: string, p: ProgresoPreview
 
 /** Coordinadores por lámina y respuestas por clave, a nivel de módulo (U6, previewLaminaRegistro.ts). */
 const registro = crearRegistroPreviewLaminas((id, cache) => crearCoordinadorPreviewLamina((_clave, { signal }) => {
-  const slide = usePlanStore.getState().plan.slides.find((s) => s.id === id);
+  const delPlan = usePlanStore.getState().plan.slides.find((s) => s.id === id);
+  // Con texto sin confirmar, el dibujo sigue con los textos de antes (previaLaminas.ts).
+  const slide = delPlan ? laminaParaDibujo(delPlan, useLaminasUi.getState().textosCongelados) : null;
   if (!slide) return Promise.reject(new Error("La lámina ya no está en el informe."));
   return cargarPreview({
     // El cargador lee la lámina vigente del plan al disparar (después del debounce), no la de un render.
