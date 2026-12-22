@@ -55,9 +55,9 @@
 #' Gonzalo (2026-12-22, DCI p22 y p24): el grosor de barra cambiaba entre láminas (anchas con 4 opciones, delgadas con 12).
 #' Eligió un solo grosor en todo el informe: con pocas opciones el gráfico ocupa menos alto y queda aire.
 #' @keywords internal
-.lam_gf_anotar_categorias <- function(lz, grosor) {
+.lam_gf_anotar_categorias <- function(lz, grosor, n = NA_integer_) {
   if (!is.environment(lz) || !is.finite(grosor)) return(invisible(lz))   # bajo el piso no fija el común (.lam_gf_familias), pero recorta aire hacia él
-  lz$gf_grosor <- grosor; lz$gf_firma <- "categorias"
+  lz$gf_grosor <- grosor; lz$gf_firma <- "categorias"; lz$gf_n <- n
   invisible(lz)
 }
 
@@ -70,7 +70,7 @@
 .lam_gf_registrar <- function(doc, lz, nombre, rehacer) {
   if (!inherits(doc, "rpptx") || !.lam_avisos_activo() || is.null(lz$gf_grosor)) return(invisible(NULL))
   .LAM_GF$laminas[[length(.LAM_GF$laminas) + 1L]] <- list(idx = length(doc), grosor = lz$gf_grosor, nombre = nombre, firma = .lam_gf_firma(lz),
-                                                         piso = .lam_gf_categorias_piso(),
+                                                         piso = .lam_gf_categorias_piso(), n = lz$gf_n %||% NA_integer_,
                                                          rehacer = .lam_gf_con_contexto(rehacer))
   invisible(NULL)
 }
@@ -99,22 +99,37 @@
   if (!inherits(doc, "rpptx") || length(laminas) < 2L) return(invisible(0L))
   fam <- .lam_gf_familias(laminas)
   hechas <- 0L
-  for (L in laminas) {
+  recomponer <- function(L, tope) {
+    op <- options(prosecnur.lam_gf_tope = tope)
+    lz <- tryCatch(L$rehacer(), error = function(e) NULL)
+    options(op)
+    if (is.null(lz) || !length(lz$formas)) return(NULL)
+    doc <<- officer::on_slide(doc, L$idx)
+    slide <- doc$slide$get_slide(doc$cursor)$get()
+    viejo <- xml2::xml_find_all(slide, sprintf("//p:grpSp[p:nvGrpSpPr/p:cNvPr[@name='%s']]", L$nombre))
+    if (length(viejo) != 1L) return(NULL)   # sin el grupo a la vista no se toca la lámina
+    xml2::xml_remove(viejo)
+    doc <<- .lam_agrupar(doc, lz, nombre = L$nombre)
+    hechas <<- hechas + 1L
+    lz$gf_grosor %||% tope
+  }
+  for (i in seq_along(laminas)) {
+    L <- laminas[[i]]
     k <- match(L$firma, fam$firma)
     # Las categóricas más delgadas que su familia también se recomponen: recortan aire hacia el grosor común.
     mas_delgada <- identical(L$firma, "categorias") && L$grosor < fam$minimo[k] - 0.003
     if (is.na(k) || (L$grosor <= fam$minimo[k] + 0.003 && !mas_delgada)) next
-    op <- options(prosecnur.lam_gf_tope = fam$minimo[k])
-    lz <- tryCatch(L$rehacer(), error = function(e) NULL)
-    options(op)
-    if (is.null(lz) || !length(lz$formas)) next
-    doc <- officer::on_slide(doc, L$idx)
-    slide <- doc$slide$get_slide(doc$cursor)$get()
-    viejo <- xml2::xml_find_all(slide, sprintf("//p:grpSp[p:nvGrpSpPr/p:cNvPr[@name='%s']]", L$nombre))
-    if (length(viejo) != 1L) next   # sin el grupo a la vista no se toca la lámina
-    xml2::xml_remove(viejo)
-    doc <- .lam_agrupar(doc, lz, nombre = L$nombre)
-    hechas <- hechas + 1L
+    g <- recomponer(L, fam$minimo[k])
+    if (is.numeric(g)) laminas[[i]]$grosor <- g
+  }
+  # Las categóricas bajo el piso con el mismo número de opciones salen iguales entre sí, con la barra de la más apretada
+  # después de recortar aire (evaluación v6, DCI p18 y p30: 10 opciones a 0.70 u 0.80 cm según el alto del título).
+  sub <- Filter(function(L) identical(L$firma, "categorias") && is.finite(L$n %||% NA_real_) && L$grosor < (L$piso %||% 0) - 0.003, laminas)
+  for (n in unique(vapply(sub, function(L) as.integer(L$n), 0L))) {
+    gem <- Filter(function(L) identical(as.integer(L$n), n), sub)
+    if (length(gem) < 2L) next
+    tope <- min(vapply(gem, `[[`, 0, "grosor"))
+    for (L in gem) if (L$grosor > tope + 0.003) recomponer(L, tope)
   }
   if (length(doc)) doc <- officer::on_slide(doc, length(doc))
   invisible(hechas)

@@ -1,7 +1,7 @@
 # Un solo grosor de barra en todo el informe (Gonzalo, 2026-12-22, DCI p22 con 12 opciones y p24 con 4): las láminas de
 # barras de una serie salen con la barra de la más apretada; con pocas opciones el gráfico ocupa menos alto.
 
-.gci_plan_ppt <- function(ks, largos = integer(0)) {
+.gci_plan_ppt <- function(ks, largos = integer(0), titulos = NULL, sub = NULL) {
   set.seed(7); n <- 400
   d <- data.frame(id = seq_len(n))
   survey <- data.frame(type = "integer", list_name = NA, name = "id", label = "id", stringsAsFactors = FALSE)
@@ -13,7 +13,7 @@
     d[[v]] <- sample(etq, n, TRUE, prob = rev(seq_len(k)))   # la base trae el rótulo, como las de la casa
     choices <- rbind(choices, data.frame(list_name = v, name = etq, label = etq))
   }
-  slides <- lapply(seq_along(ks), function(j) p_slide_1_grafico(p_barras_agrupadas(var = paste0("p", j)), titulo = sprintf("Lámina %d", j)))
+  slides <- lapply(seq_along(ks), function(j) p_slide_1_grafico(p_barras_agrupadas(var = paste0("p", j)), titulo = titulos[j] %||% sprintf("Lámina %d", j), subtitulo = sub))
   out <- tempfile(fileext = ".pptx")
   suppressMessages(reporte_ppt_plan(data = d, instrumento = list(survey = survey, choices = choices), plan = p_plan(slides = slides),
                                     path_ppt = out, mensajes_progreso = FALSE))
@@ -50,4 +50,12 @@ test_that("al igualar la barra, la fila no baja del alto de un rótulo de varias
   expect_gt(max(h), 0.6)                                   # el caso es real: rótulos de varias líneas
   expect_true(all(y[-1] >= y[-length(y)] + h[-length(h)] - 0.01))
   expect_equal(unique(.gci_grosores(out, 1)), unique(.gci_grosores(out, 2)), tolerance = 0.005)
+})
+
+test_that("el mismo gráfico de 10 opciones sale con la misma barra aunque un título ocupe dos líneas", {
+  largo <- "Temas de las publicaciones institucionales que el público dice leer con más frecuencia durante el semestre académico"
+  out <- .gci_plan_ppt(c(10L, 10L), titulos = list(largo, "Temas de las publicaciones"), sub = "Estudiantes de pregrado")
+  g1 <- unique(.gci_grosores(out, 1)); g2 <- unique(.gci_grosores(out, 2))
+  expect_lt(g1[1], .std_piso_escala_in())                # bajo el piso: no entra a la familia común
+  expect_equal(g1, g2, tolerance = 0.005)                # pero iguala a su gemela de 10 opciones
 })

@@ -198,7 +198,7 @@
       }
       y0 <- yt + .lam_uso_area_arranque(length(espec$largos), fila, extra = if ((isTRUE(espec$escala_completa) && isTRUE(espec$marcas_eje)) || identical(.lam_referencia_barra(espec), "eje")) 0.3 else 0)
       .lam_barras_h(lz, espec, xb, y0, ag$w %||% ancho, wlab = wlab, g = g, fila = fila, size = size, escala = ag$escala)
-      .lam_gf_anotar_categorias(lz, g)
+      .lam_gf_anotar_categorias(lz, g, length(espec$largos))
       lz
     }
     lz <- dibujar()
