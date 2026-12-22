@@ -20,7 +20,9 @@
 # mismos códigos con las mismas etiquetas (o ninguno), siguen compartiendo
 # `<lista>_recod`. Si difieren, cada uno recibe `lst_<parent>_recod`, el nombre
 # que ya da la reparación del proyecto (`.pulso_recod_list_names()`).
-.codif_nombres_lista_recod <- function(parents, listas, firmas) {
+# `ocupadas`: listas que usa cualquier otra pregunta del formulario; tomarlas
+# le reescribiría sus opciones.
+.codif_nombres_lista_recod <- function(parents, listas, firmas, ocupadas = character(0)) {
   sin_lista <- is.na(listas) | !nzchar(listas)
   comun <- ifelse(sin_lista, NA_character_, paste0(listas, "_recod"))
   difiere <- !sin_lista & vapply(listas, function(l) {
@@ -31,7 +33,7 @@
     propio <- base <- paste0("lst_", parents[i], "_recod")
     n <- 1L
     # Otra pregunta puede usar una lista que ya se llama `lst_<parent>`.
-    while (propio %in% out[!difiere | seq_along(out) < i]) {
+    while (propio %in% c(ocupadas, out[!difiere | seq_along(out) < i])) {
       n <- n + 1L
       propio <- paste0(base, "_", n)
     }
@@ -49,7 +51,11 @@
     listas <- vapply(parents, function(p) {
       .extract_listname(as.character(survey$type[match(p, survey$name)]))
     }, character(1), USE.NAMES = FALSE)
-    destino <- .codif_nombres_lista_recod(parents, listas, vapply(padres, .codif_firma_codigos_nuevos, character(1)))
+    # Las recodificadas de la ronda anterior no ocupan: se vuelven a escribir.
+    ajenas <- !as.character(survey$name) %in% paste0(parents, "_recod")
+    ocupadas <- vapply(as.character(survey$type[ajenas]), .extract_listname, character(1), USE.NAMES = FALSE)
+    firmas <- vapply(padres, .codif_firma_codigos_nuevos, character(1))
+    destino <- .codif_nombres_lista_recod(parents, listas, firmas, ocupadas)
 
     for (i in seq_along(padres)) {
       p <- padres[[i]]

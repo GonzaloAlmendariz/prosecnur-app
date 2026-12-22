@@ -93,3 +93,21 @@ test_that("la lista propia lleva el nombre que da la reparación del proyecto y 
   expect_identical(.codif_nombres_lista_recod(c("a", "b", "c"), c("lst_x", "lst_x", "lst_a"), c("3=Mango", "3=Uva", "")),
                    c("lst_a_recod_2", "lst_b_recod", "lst_a_recod"))
 })
+
+test_that("la lista que ya usa otra pregunta del formulario conserva sus opciones", {
+  td <- withr::local_tempdir()
+  inst <- file.path(td, "inst.xlsx")
+  openxlsx::write.xlsx(list(
+    survey = data.frame(type = c(paste("select_multiple", c("lst_fruta", "lst_fruta")), "select_one lst_desayuno_recod"),
+                        name = c("desayuno", "cena", "lugar"), label = c("desayuno", "cena", "lugar")),
+    choices = data.frame(list_name = c("lst_fruta", "lst_fruta", "lst_desayuno_recod"),
+                         name = c("1", "2", "1"), label = c("Pera", "Otra", "Casa"))
+  ), inst)
+  nuevos <- list(desayuno = c("3", "Mango"), cena = c("3", "Uva"))
+  f <- .lc_adaptar(td, multiples, nuevos, entrada = inst)
+  f <- .lc_adaptar(td, multiples, nuevos, entrada = f)
+  ch <- readxl::read_excel(f, sheet = "choices")
+  expect_identical(ch$label[ch$list_name == "lst_desayuno_recod"], "Casa")
+  expect_identical(.lc_lista(f, "desayuno"), "lst_desayuno_recod_2")
+  expect_identical(unname(.lc_opciones(f, "desayuno")["3"]), "Mango")
+})
