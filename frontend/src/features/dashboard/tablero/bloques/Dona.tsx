@@ -47,11 +47,27 @@ import { noSustantivasDe, residualesAlFinal } from "./opcionesResiduales";
 import { varianteDelBloque } from "../modelo/varianteDeBloque";
 
 const RADIO = 40;
+/** Hueco del anillo, en % del contorno, que solo viene del redondeo de sus porcentajes. */
+const MUESCA_DE_REDONDEO = 0.3;
 const GROSOR = 16;
 
 /** Color de una opción: el de su lista si la pregunta la trae; si no, el categórico que le tocó (`indice`). */
 const tono = (contexto: BloqueProps["contexto"], variable: string | null, c: Celda, indice: number) =>
   ({ "--tb-tono": colorDeOpcion(contexto, variable, c.codigo) ?? TONOS_CATEGORICOS[tonoCategorico(indice)] }) as CSSProperties;
+
+/**
+ * Contorno de una porción: el arco de `desde` a `desde + largo` (en % de la vuelta, desde arriba), en dos mitades para que
+ * también valga la vuelta entera. Es un arco propio y no un círculo con trazo discontinuo: Chromium cortaba en diagonal el
+ * comienzo de algunos trazos y, en la torta, deformaba las porciones chicas.
+ */
+export function contornoDeArco(desde: number, largo: number, radio: number): string {
+  const en = (pct: number) => {
+    const a = (pct / 100) * 2 * Math.PI - Math.PI / 2;
+    return `${(50 + radio * Math.cos(a)).toFixed(3)} ${(50 + radio * Math.sin(a)).toFixed(3)}`;
+  };
+  const tramo = `A${radio} ${radio} 0 0 1`;
+  return `M${en(desde)} ${tramo} ${en(desde + largo / 2)} ${tramo} ${en(desde + largo)}`;
+}
 
 /**
  * Las opciones en el orden del formato del bloque (`leerFormato(...).orden`, como las barras), cada una con su posición
@@ -152,6 +168,10 @@ export function arcosDelCuadro(orden: readonly string[], largos: ReadonlyMap<str
     const arco = { ...base, clave, desde: acumulado, largo };
     acumulado += largo;
     return [arco];
+  }).map((arco, k, todos) => {
+    // Los porcentajes de R llegan redondeados y pueden sumar 99.9: el último arco cierra el anillo, sin muesca a las 12.
+    const falta = 100 - acumulado;
+    return k === todos.length - 1 && falta > 0 && falta <= MUESCA_DE_REDONDEO ? { ...arco, largo: arco.largo + falta } : arco;
   });
 }
 
@@ -282,35 +302,31 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                   <circle className="tb-dona-pista" cx="50" cy="50" r={radio} fill="none" strokeWidth={grosor} />
                   {dibujados.map((a) =>
                     a.celda ? (
-                      <circle
+                      <path
                         key={a.clave}
                         className={`tb-dona-arco${claveEnFoco !== null && claveEnFoco !== a.clave ? " is-atenuado" : ""}`}
                         data-clave={a.clave}
+                        data-cmp-desde={a.desde.toFixed(3)}
                         style={tono(contexto, variable, a.celda, a.tono ?? a.i)}
-                        cx="50"
-                        cy="50"
+                        d={contornoDeArco(a.desde, a.largo, radio)}
                         r={radio}
                         fill="none"
                         strokeWidth={grosor}
-                        pathLength={100}
-                        strokeDasharray={`${a.largo.toFixed(3)} ${(100 - a.largo).toFixed(3)}`}
-                        strokeDashoffset={(25 - a.desde).toFixed(3)}
+                        data-cmp-largo={a.largo.toFixed(3)}
                         {...marca({ celda: a.celda, resultado: res, categoria: categoriaDe(a.celda) }, false)}
                       />
                     ) : (
-                      <circle
+                      <path
                         key={a.clave}
                         className={`tb-dona-arco is-otras${claveEnFoco !== null ? " is-atenuado" : ""}`}
                         data-clave={a.clave}
+                        data-cmp-desde={a.desde.toFixed(3)}
                         style={{ stroke: `url(#${trama})` }}
-                        cx="50"
-                        cy="50"
+                        d={contornoDeArco(a.desde, a.largo, radio)}
                         r={radio}
                         fill="none"
                         strokeWidth={grosor}
-                        pathLength={100}
-                        strokeDasharray={`${a.largo.toFixed(3)} ${(100 - a.largo).toFixed(3)}`}
-                        strokeDashoffset={(25 - a.desde).toFixed(3)}
+                        data-cmp-largo={a.largo.toFixed(3)}
                       />
                     ),
                   )}

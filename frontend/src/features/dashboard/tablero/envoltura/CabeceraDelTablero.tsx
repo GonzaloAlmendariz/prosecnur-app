@@ -94,6 +94,14 @@ function TituloDelTablero({ titulo, nivel }: { titulo: string; nivel: 1 | 2 }) {
 }
 
 export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = null, campo = null, elaboradoPor = null, encargo = null, logos = [], acciones, filtros, debajo }: CabeceraDelTableroProps) {
+  const conAutoria = !!(elaboradoPor || encargo);
+  // Los casos aparecen al filtrar: en la línea de la autoría no agregan un renglón y la página no baja.
+  const lineaDeCasos = casos ? (
+    <span className="tb-env-casos">
+      <Users size={14} aria-hidden="true" />
+      <span>{casos}</span>
+    </span>
+  ) : null;
   return (
     <header className="tb-env-cab">
       <div className="tb-env-cab-sup">
@@ -111,7 +119,7 @@ export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = nu
               {subtitulo}
             </p>
           ) : null}
-          {elaboradoPor || encargo ? (
+          {conAutoria ? (
             <p className="tb-env-autoria">
               {elaboradoPor ? (
                 <span>
@@ -123,16 +131,12 @@ export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = nu
                   Por encargo de <strong>{encargo}</strong>
                 </span>
               ) : null}
+              {lineaDeCasos}
             </p>
           ) : null}
-          {casos || campo ? (
+          {(casos && !conAutoria) || campo ? (
             <p className="tb-env-meta">
-              {casos ? (
-                <span className="tb-env-casos">
-                  <Users size={14} aria-hidden="true" />
-                  <span>{casos}</span>
-                </span>
-              ) : null}
+              {conAutoria ? null : lineaDeCasos}
               {campo ? (
                 <span className="tb-env-campo">
                   <CalendarRange size={14} aria-hidden="true" />
