@@ -310,13 +310,14 @@
   e
 }
 
-#' Un gráfico de la lámina renderizado sin escribir el archivo y leído como dibujo conceptual
+#' Un gráfico de la lámina renderizado sin escribir el archivo
+#' @return `list(p, el)`, o `list(ausente = <dibujo sin cifras>)`.
 #' @keywords internal
-.maqueta_grafico <- function(ctx, g, presets) {
+.maqueta_render <- function(ctx, g, presets) {
   mini <- list(tipo = "p_slide_1_grafico", id = ctx$slide$id, payload = list(titulo = "Maqueta", grafico = g))
   conteo <- new.env(parent = emptyenv())
   sl <- .mini_rebuild_slide(mini, icon_registry = ctx$icon_registry, conteo = conteo)
-  if (any(conteo$motivos %in% c("borrador_incompleto", "tipo_retirado"))) return(list(forma = "sin_dibujo", tipo = "", motivo = conteo$motivos[1]))
+  if (any(conteo$motivos %in% c("borrador_incompleto", "tipo_retirado"))) return(list(ausente = list(forma = "sin_dibujo", tipo = "", motivo = conteo$motivos[1])))
   el <- sl$slots$plot %||% sl$slots$grafico
   if (is.null(el)) el <- Find(function(x) inherits(x, "ppt_element") && !identical(x$.element_type, "text"), sl$slots)
   degradado <- FALSE
@@ -327,8 +328,30 @@
     pulso_lamina_degradada = function(cnd) degradado <<- TRUE,
     message = function(m) invokeRestart("muffleMessage"), warning = function(w) invokeRestart("muffleWarning"))
   p <- if (length(r$rendered)) r$rendered[[1]]
-  if (degradado || is.null(p)) return(list(forma = "sin_datos"))
-  .maqueta_dibujo(.maqueta_espec(p, el), el)
+  if (degradado || is.null(p)) return(list(ausente = list(forma = "sin_datos")))
+  list(p = p, el = el)
+}
+
+#' Un gráfico de la lámina leído como dibujo conceptual
+#' @keywords internal
+.maqueta_grafico <- function(ctx, g, presets) {
+  r <- .maqueta_render(ctx, g, presets)
+  r$ausente %||% .maqueta_dibujo(.maqueta_espec(r$p, r$el), r$el)
+}
+
+#' Los gráficos unidos por una dependencia, cada uno en su ranura
+#'
+#' El dependiente se calcula sobre quienes dieron la respuesta que lo habilita. Como al exportar, la lámina se compone con
+#' `p_filtro_subpregunta` (graficos_dependencia.R) y de ella se lee cada lado: su base es la misma.
+#' @keywords internal
+.maqueta_dependencia <- function(ctx, d, presets) {
+  g <- .dependencia_como_lamina(ctx$slide)$payload$grafico
+  slots <- c(d$de, d$a, d$a2)
+  r <- .maqueta_render(ctx, g, presets)
+  if (!is.null(r$ausente)) return(stats::setNames(rep(list(r$ausente), length(slots)), slots))
+  e <- attr(r$p, "pulso_espec")
+  lados <- list(list(e$plot_filtro, r$el$independiente), list(e$plot_sub, r$el$dependiente), list(e$plot_sub2, r$el$dependiente2))[seq_along(slots)]
+  stats::setNames(lapply(lados, function(l) if (is.null(l[[1]])) list(forma = "sin_datos") else .maqueta_dibujo(.maqueta_espec(l[[1]], l[[2]]), l[[2]])), slots)
 }
 
 #' Los gráficos de una lámina como dibujos conceptuales, por ranura
@@ -345,13 +368,19 @@
   ctx$slide <- .sig_slide_como_leer(ctx$slide)
   payload <- as.list(ctx$slide$payload %||% list())
   con <- names(payload)[vapply(payload, function(x) is.list(x) && length(x$graficador) == 1L && nzchar(as.character(x$graficador)), NA)]
-  graficos <- stats::setNames(lapply(con, function(nm) tryCatch(
-    .maqueta_grafico(ctx, payload[[nm]], presets),
-    error = function(e) {
-      id <- .api_error_id()
-      message(sprintf("[prosecnur-app] maqueta %s: %s", id, conditionMessage(e)))
-      list(forma = "error", ref = id)
-    })), con)
+  # El fallo de un cálculo queda en su ranura: los demás gráficos se dibujan.
+  seguro <- function(expr) tryCatch(expr, error = function(e) {
+    id <- .api_error_id()
+    message(sprintf("[prosecnur-app] maqueta %s: %s", id, conditionMessage(e)))
+    list(forma = "error", ref = id)
+  })
+  d <- .dependencia_de(ctx$slide); unidos <- c(d$de, d$a, d$a2)
+  juntos <- if (length(unidos)) seguro(.maqueta_dependencia(ctx, d, presets))
+  graficos <- stats::setNames(lapply(con, function(nm) {
+    if (!(nm %in% unidos)) seguro(.maqueta_grafico(ctx, payload[[nm]], presets))
+    else if (identical(juntos$forma, "error")) juntos
+    else juntos[[nm]]
+  }), con)
   list(ok = TRUE, graficos = if (length(graficos)) graficos else structure(list(), names = character(0)))
 }
 

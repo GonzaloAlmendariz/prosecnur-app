@@ -151,6 +151,13 @@ describe("memoria de cifras", () => {
     const s = laminaConSlots(slide({ filtros: { sede: "1" } }), ["derecha"]).payload as Record<string, unknown>;
     expect(Object.keys(s).sort()).toEqual(["derecha", "filtros", "titulo"]);
   });
+  it("con dependencia, la lámina va entera y cambiar el gráfico que habilita recalcula al dependiente", () => {
+    const meta = { dependencia: { de: "izquierda", habilita: ["Sí"] } }, con = slide({ meta });
+    const p = laminaConSlots(con, ["derecha"]).payload as Record<string, unknown>;
+    expect(p.izquierda).toBeTruthy(); expect(p.meta).toEqual(meta);
+    const otro = slide({ meta, izquierda: { graficador: "p_pie", args: { var: "otra" } } });
+    expect(clavesDeCifras(otro, "ctx").get("derecha")).not.toBe(clavesDeCifras(con, "ctx").get("derecha"));
+  });
 });
 
 describe("pintura", () => {

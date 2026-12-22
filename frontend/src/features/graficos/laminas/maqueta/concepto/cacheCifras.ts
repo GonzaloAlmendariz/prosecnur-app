@@ -33,13 +33,21 @@ function restoDeLamina(slide: Slide): unknown {
   return { tipo: slide.tipo, ...payload };
 }
 
+/** El gráfico del que dependen los demás (`meta.dependencia`): su pregunta decide la base de ellos. */
+function filtroDeLamina(slide: Slide): unknown {
+  const payload = (slide.payload ?? {}) as Record<string, unknown>;
+  const dep = (payload.meta as { dependencia?: { de?: unknown } } | null | undefined)?.dependencia;
+  return dep ? payload[String(dep.de)] ?? null : null;
+}
+
 export function clavesDeCifras(slide: Slide, contexto: string): Map<string, string> {
-  const resto = JSON.stringify(restoDeLamina(slide)), payload = slide.payload as Record<string, unknown>;
+  const resto = JSON.stringify([restoDeLamina(slide), filtroDeLamina(slide)]), payload = slide.payload as Record<string, unknown>;
   return new Map(slotsConGrafico(slide).map((s) => [s, `${contexto}|${resto}|${s}|${JSON.stringify(payload[s])}`]));
 }
 
-/** La lámina con sólo esas ranuras: el motor calcula lo que falta y nada más. */
+/** La lámina con sólo esas ranuras: el motor calcula lo que falta y nada más. Con dependencia va entera: se calculan juntas. */
 export function laminaConSlots(slide: Slide, slots: readonly string[]): Slide {
+  if (filtroDeLamina(slide)) return slide;
   const payload = Object.fromEntries(Object.entries((slide.payload ?? {}) as Record<string, unknown>).filter(([k, v]) => !conGrafico(v) || slots.includes(k)));
   return { ...slide, payload } as Slide;
 }

@@ -125,3 +125,18 @@ test_that("HTTP: POST /api/graficos/maqueta-cifras pide una lámina y está mont
   expect_identical(as.integer(r$status), 400L)
   expect_match(as.character(r$body), "E_NO_SLIDE")
 })
+
+test_that("el dependiente se calcula sobre quienes dieron la respuesta que lo habilita, como al exportar", {
+  skip_if_not_installed("ggplot2")
+  sub <- list(graficador = "p_barras_agrupadas", args = list(var = "s1"))
+  lam <- function(dep) list(izquierda = .maq_sexo, derecha = sub, meta = if (dep) list(dependencia = list(de = "izquierda", habilita = list("Hombre"))))
+  cifras <- function(dep) {
+    r <- suppressMessages(.maqueta_cifras_lamina(.maq_ctx(lam(dep))))$graficos
+    expect_identical(names(r), c("izquierda", "derecha")); expect_identical(r$izquierda$forma, "torta"); expect_identical(r$derecha$forma, "barras")
+    f <- r$derecha$filas; f <- f[vapply(f, `[[`, 0, "v") > 0]
+    stats::setNames(vapply(f, `[[`, "", "cifra"), vapply(f, `[[`, "", "rotulo"))
+  }
+  # Los 40 hombres (código 2) son las filas 61 a 100: 10 respondieron 3 y 30 respondieron 4.
+  expect_identical(sort(unname(cifras(TRUE))), c("25%", "75%"))
+  expect_identical(sort(unname(cifras(FALSE))), c("10%", "20%", "30%", "40%"))
+})
