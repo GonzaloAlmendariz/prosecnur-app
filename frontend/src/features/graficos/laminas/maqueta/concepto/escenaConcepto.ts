@@ -2,11 +2,11 @@
 // lámina final y, si hace falta, una nota. Una figura principal por fila, hasta seis filas y letra de 13 px o más. Puro:
 // `ConceptoRanura` la pinta y las pruebas la leen.
 
-import type { DibujoMaqueta, DibujoPartes } from "../../../../../api/graficosMaqueta";
+import type { DibujoEscala, DibujoMaqueta, DibujoPartes } from "../../../../../api/graficosMaqueta";
 import { dibujarBarras, dibujarBrecha, dibujarDivergente, dibujarEscala, dibujarGrupos, dibujarHistograma, dibujarRango } from "./dibujosBarras";
 import { dibujarCalor, dibujarCifra, dibujarCuadrantes, dibujarMapa, dibujarNube, dibujarRadar, dibujarSerie, dibujarTabla, dibujarTorta } from "./dibujosOtros";
 import { renglones } from "./medirTexto";
-import { LETRA_MINIMA, TINTA, Trazador, type Caja, type Pieza } from "./piezas";
+import { altoLeyenda, LETRA_MINIMA, suma, TINTA, Trazador, type Caja, type Pieza } from "./piezas";
 
 export type EntradaConcepto = {
   /** `null` mientras llegan las cifras: pistas grises, ningún número. */
@@ -26,14 +26,40 @@ export function tieneDibujo(d: DibujoMaqueta | null | undefined): d is DibujoMaq
   return !!d && d.forma !== "sin_dibujo" && d.forma !== "sin_datos" && d.forma !== "error";
 }
 
+/** La leyenda que sirve a todos los bloques, o vacía si un color nombra respuestas distintas (acuerdo y satisfacción). */
+export function leyendaComun(escalas: readonly DibujoEscala[]): { rotulo: string; color: string }[] {
+  // La escala más larga ordena: una de cinco puntos contiene a la de cuatro.
+  const orden = [...escalas].sort((a, b) => b.categorias.length - a.categorias.length), salida: { rotulo: string; color: string }[] = [];
+  for (const e of orden) for (const [i, k] of e.categorias.entries()) {
+    if (!k.leyenda || !e.filas.some((f) => f.u[i] > 0)) continue;
+    const mismo = salida.find((q) => q.rotulo === k.rotulo || q.color === k.color);
+    if (!mismo) salida.push({ rotulo: k.rotulo, color: k.color });
+    else if (mismo.rotulo !== k.rotulo || mismo.color !== k.color) return [];
+  }
+  return salida;
+}
+
+/** Por bloque, la leyenda que va a su pie: la del tramo cuando el siguiente cambia de escala, vacía si sigue. En columnas, sólo si una sirve a todos. */
+export function leyendasPorTramo(escalas: readonly DibujoEscala[], vertical: boolean): { rotulo: string; color: string }[][] | null {
+  const todas = leyendaComun(escalas);
+  if (todas.length) return escalas.map((_, i) => (i === escalas.length - 1 ? todas : []));
+  if (!vertical) return null;
+  let desde = 0;
+  return escalas.map((_, i) => {
+    if (i < escalas.length - 1 && leyendaComun(escalas.slice(desde, i + 2)).length) return [];
+    const tramo = leyendaComun(escalas.slice(desde, i + 1));
+    desde = i + 1;
+    return tramo;
+  });
+}
+
 function partes(t: Trazador, d: DibujoPartes, c: Caja): void {
   const n = d.partes.length, vertical = d.apiladas || c.w / n < 220, sep = vertical ? 10 : 24;
   const pesos = d.partes.map((p) => (vertical && "filas" in p.dibujo ? Math.min(6, p.dibujo.filas.length) + 1.6 : 1)), total = pesos.reduce((a, b) => a + b, 0);
-  // Bloques con la misma escala: una sola leyenda al pie.
+  // Bloques seguidos con la misma escala comparten una sola leyenda, al pie del último.
   const escalas = d.partes.flatMap((p) => (p.dibujo.forma === "escala" ? [p.dibujo] : []));
-  const comun = n > 1 && escalas.length === n && new Set(escalas.map((e) => JSON.stringify(e.categorias))).size === 1
-    ? escalas[0].categorias.filter((k, i) => k.leyenda && escalas.some((e) => e.filas.some((f) => f.u[i] > 0))) : [];
-  const hl = comun.length ? t.leyenda(comun, c.x, c.x + c.w, c.y + c.h - 3) : 0;
+  const leyendas = n > 1 && escalas.length === n ? leyendasPorTramo(escalas, vertical) : null;
+  const altos = d.partes.map((_, i) => (leyendas?.[i] ? altoLeyenda(leyendas[i], c.x, c.x + c.w, t.familia) : 0)), hl = suma(altos);
   const libre = (vertical ? c.h - hl : c.w) - sep * (n - 1);
   let a = vertical ? c.y : c.x;
   d.partes.forEach((p, i) => {
@@ -44,9 +70,11 @@ function partes(t: Trazador, d: DibujoPartes, c: Caja): void {
     // El rótulo de la columna de cifras comparte el último renglón del título del bloque.
     const sube = p.dibujo.forma === "escala" && p.dibujo.filas.length > 1 && !!p.dibujo.caja;
     const cab = L.length ? L.length * 17 + (sube ? -15 : 6) : 0;
-    dibujar(t, p.dibujo, { ...caja, y: caja.y + cab, h: caja.h - cab }, !!p.titulo, hl === 0);
-    a += q + sep;
+    dibujar(t, p.dibujo, { ...caja, y: caja.y + cab, h: caja.h - cab }, !!p.titulo, !leyendas);
+    if (vertical && altos[i]) t.leyenda(leyendas![i], c.x, c.x + c.w, a + q + altos[i] - 3);
+    a += q + sep + (vertical ? altos[i] : 0);
   });
+  if (!vertical && leyendas) t.leyenda(leyendas[n - 1], c.x, c.x + c.w, c.y + c.h - 3);
 }
 
 function dibujar(t: Trazador, d: DibujoMaqueta, c: Caja, conTitulo: boolean, leyenda = true): void {

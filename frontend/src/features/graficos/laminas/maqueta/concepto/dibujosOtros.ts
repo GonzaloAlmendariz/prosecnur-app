@@ -6,7 +6,7 @@ import { medirTexto } from "./medirTexto";
 import { altoLeyenda, figura, LETRA_MINIMA, mayores, plural, TINTA, type Caja, type Trazador } from "./piezas";
 
 export function dibujarTorta(t: Trazador, d: DibujoTorta, c: Caja): void {
-  const partes = d.partes.filter((p) => p.v > 0), mayor = partes.reduce((a, b) => (b.v > a.v ? b : a), partes[0]);
+  const partes = d.partes.filter((p) => p.v > 0), mayor = (d.hueco && d.centro) || partes.reduce((a, b) => (b.v > a.v ? b : a), partes[0]);
   const torta = (x: number, y: number, r: number) => t.piezas.push({ tipo: "torta", x, y, r, hueco: d.hueco ? r * 0.6 : 0, partes: partes.map((p) => ({ v: p.v, color: p.color })) });
   // Compacta: la dona chica y su respuesta mayor en grande (cuatro gráficos en una lámina).
   if (c.h < 170) {
@@ -22,7 +22,7 @@ export function dibujarTorta(t: Trazador, d: DibujoTorta, c: Caja): void {
       if (f.resto) t.texto(x, c.y + c.h - 3, plural(f.resto, "opción", "opciones"), LETRA_MINIMA, { color: TINTA.suave });
       return;
     }
-    const m = mayores(partes);
+    const m = (d.hueco && d.centro) || mayores(partes);
     figura(t, x, c, m.cifra, m.rotulo);
     return;
   }
@@ -163,8 +163,11 @@ export function dibujarSerie(t: Trazador, d: DibujoSerie, c: Caja): void {
 }
 
 export function dibujarRadar(t: Trazador, d: DibujoRadar, c: Caja): void {
-  const n = d.ejes.length, lateral = c.w >= 560 && c.h >= 150, wr = lateral ? c.w * 0.64 : c.w, hl = lateral ? 0 : altoLeyenda(d.grupos, c.x, c.x + c.w, t.familia);
-  const cx = c.x + wr / 2, cy = c.y + (c.h - hl) / 2, R = Math.max(20, Math.min((c.h - hl) / 2 - 22, wr / 2 - 96));
+  const n = d.ejes.length, lateral = d.tabla && c.w >= 560 && c.h >= 150, alLado = !lateral && c.h < 170 && c.w >= 300 && d.grupos.length <= 5;
+  // Bajo y ancho: la leyenda va en columna al costado y el radar gana ese alto.
+  const wl = alLado ? Math.min(c.w * 0.34, Math.max(...d.grupos.map((g) => t.ancho(g.rotulo, LETRA_MINIMA))) + 22) : 0, hl = lateral || alLado ? 0 : altoLeyenda(d.grupos, c.x, c.x + c.w, t.familia);
+  const wr = lateral ? c.w * (d.grupos.length > 3 ? 0.5 : 0.54) : c.w - wl;
+  const cx = c.x + wr / 2, cy = c.y + (c.h - hl) / 2, R = Math.max(20, Math.min((c.h - hl) / 2 - 20, wr / 2 - (alLado ? 84 : 96)));
   const P = (i: number, v: number) => { const a = (i / n) * 2 * Math.PI, q = R * Math.max(0, Math.min(1, (v - d.lo) / (d.hi - d.lo || 1))); return [cx + q * Math.sin(a), cy - q * Math.cos(a)] as const; };
   const poligono = (v: (i: number) => number) => `M${d.ejes.map((_, i) => P(i, v(i)).map((q) => q.toFixed(1)).join(" ")).join("L")}Z`;
   for (const f of [0.5, 1]) t.piezas.push({ tipo: "trazo", d: poligono(() => d.lo + (d.hi - d.lo) * f), color: TINTA.linea, grosor: 1 });
@@ -176,24 +179,31 @@ export function dibujarRadar(t: Trazador, d: DibujoRadar, c: Caja): void {
     else t.bloque(tx, y + sy * 6, e, max, 34, LETRA_MINIMA, { ancla: sx > 0 ? "start" : "end" });
   });
   for (const g of d.grupos) t.piezas.push({ tipo: "trazo", d: poligono((i) => g.v[i] ?? d.lo), color: g.color, grosor: 2.6, relleno: g.color, opacidad: 0.07, dato: true });
-  if (!lateral) { if (hl) t.leyenda(d.grupos, c.x, c.x + c.w, c.y + c.h - 3); return; }
-  // Al costado, el criterio donde más se separan los públicos: es lo que el radar cuenta.
-  const rango = d.ejes.map((_, i) => { const v = d.grupos.map((g) => g.v[i]).filter((q): q is number => q !== null && q !== undefined); return v.length ? Math.max(...v) - Math.min(...v) : 0; });
-  const varios = d.grupos.length > 1, k = varios ? rango.indexOf(Math.max(...rango)) : 0, x = c.x + wr + 14, w = c.x + c.w - x;
-  if (!varios) {
-    const f = repartirFilas(n, c.h), paso = Math.min(36, f.alto / f.filas), y0 = c.y + (c.h - paso * f.filas) / 2;
-    d.ejes.slice(0, f.filas).forEach((e, i) => { t.bloque(x, y0 + paso * (i + 0.5), e, w - 50, paso, 14); t.texto(c.x + c.w, y0 + paso * (i + 0.5) + 6, d.grupos[0].cifras[i] ?? "", 18, { ancla: "end", peso: 700, cifra: true }); });
-    return;
-  }
-  const f = repartirFilas(d.grupos.length, c.h - 48), paso = Math.min(40, f.alto / f.filas), y0 = c.y + Math.max(0, (c.h - 48 - paso * f.filas) / 2);
-  t.texto(x, y0 + 14, d.ejes[k], 15, { peso: 700, max: w });
-  t.texto(x, y0 + 32, "Mayor diferencia", LETRA_MINIMA, { color: TINTA.suave, max: w });
-  d.grupos.slice(0, f.filas).forEach((g, i) => {
-    const y = y0 + 48 + paso * (i + 0.5);
-    t.marco(x, y - 2, 20, 4, g.color);
-    t.texto(x + 28, y + 5, g.rotulo, 14, { max: w - 84 });
-    t.texto(c.x + c.w, y + 7, g.cifras[k] ?? "", 21, { ancla: "end", peso: 700, cifra: true });
+  d.grupos.forEach((g, j) => {
+    if (!alLado) return;
+    const y = cy + (j - (d.grupos.length - 1) / 2) * 20;
+    t.marco(c.x + wr, y - 6, 12, 12, g.color, { rx: 2 });
+    t.texto(c.x + wr + 19, y + 5, g.rotulo, LETRA_MINIMA, { max: wl - 19 });
   });
+  if (!lateral) { if (hl) t.leyenda(d.grupos, c.x, c.x + c.w, c.y + c.h - 3); return; }
+  // Al costado, la tabla de la lámina: una fila por criterio y una columna por público, con su color en la cabecera.
+  const x = c.x + wr + 14, x1 = c.x + c.w, w = x1 - x, ng = d.grupos.length, cw = Math.min(84, (w * (ng > 3 ? 0.68 : 0.62)) / ng), xr = x1 - cw * ng;
+  // Con columnas angostas el nombre del público va en la leyenda, no recortado en la cabecera.
+  const nombres = ng > 1 && d.grupos.every((g) => t.ancho(g.rotulo, LETRA_MINIMA, 700) <= cw - 8), hg = ng > 1 && !nombres ? altoLeyenda(d.grupos, x, x1, t.familia) + 6 : 0;
+  const cab = ng > 1 ? (nombres ? 30 : 16) : 0, r = repartirFilas(n, c.h - cab - hg, 9), paso = Math.min(36, r.alto / r.filas), y0 = c.y + Math.max(0, (c.h - hg - cab - paso * r.filas - (r.resto ? 18 : 0)) / 2) + cab;
+  if (ng > 1) d.grupos.forEach((g, j) => {
+    const xc = xr + cw * (j + 0.5);
+    if (nombres) t.texto(xc, y0 - 13, g.rotulo, LETRA_MINIMA, { ancla: "middle", peso: 700 });
+    t.marco(xc - cw / 2 + 4, y0 - 6, cw - 8, 4, g.color);
+  });
+  d.ejes.slice(0, r.filas).forEach((e, i) => {
+    const y = y0 + paso * i, mejor = d.grupos.reduce((a, g) => ((g.v[i] ?? -1) > (a.v[i] ?? -1) ? g : a), d.grupos[0]).cifras[i];
+    if (i % 2 === 0) t.marco(x, y, w, paso, "color-mix(in srgb, var(--maqueta-principal, var(--pulso-primary)) 5%, transparent)");
+    t.bloque(x + 6, y + paso / 2, e, xr - x - 10, paso, LETRA_MINIMA);
+    d.grupos.forEach((g, j) => t.texto(xr + cw * (j + 0.5), y + paso / 2 + 5, g.cifras[i] ?? "", ng > 3 ? 14 : 16, { ancla: "middle", peso: ng === 1 || g.cifras[i] === mejor ? 700 : 400, cifra: true, max: cw }));
+  });
+  if (r.resto) t.texto(x + 6, y0 + paso * r.filas + 14, plural(r.resto, "criterio", "criterios"), LETRA_MINIMA, { color: TINTA.suave });
+  if (hg) t.leyenda(d.grupos, x, x1, c.y + c.h - 3);
 }
 
 export function dibujarTabla(t: Trazador, d: DibujoTabla, c: Caja): void {
@@ -215,24 +225,20 @@ export function dibujarTabla(t: Trazador, d: DibujoTabla, c: Caja): void {
 
 export function dibujarNube(t: Trazador, d: DibujoNube, c: Caja): void {
   const lateral = d.ranking.length > 0 && c.w >= 420, w = lateral ? c.w * 0.6 : c.w;
-  const mx = Math.max(...d.palabras.map((p) => p.n)), mn = Math.min(...d.palabras.map((p) => p.n)), zMax = c.h >= 180 ? 36 : 26;
-  const letra = (n: number) => 15 + ((n - mn) / (mx - mn || 1)) * (zMax - 15);
-  // Renglones centrados y sin rotar: la más mencionada al centro, las demás alternan arriba y abajo.
-  const nr = Math.max(1, Math.min(5, Math.floor(c.h / 44))), filas: { p: DibujoNube["palabras"][number]; z: number; w: number }[][] = Array.from({ length: nr }, () => []);
-  const orden = Array.from({ length: nr }, (_, i) => Math.floor(nr / 2) + (i % 2 ? -Math.ceil(i / 2) : Math.ceil(i / 2))).filter((i) => i >= 0 && i < nr);
-  const sep = 16, usado = filas.map(() => 0);
-  for (const p of d.palabras) {
-    const z = Math.round(letra(p.n)), an = t.ancho(p.rotulo, z, 700);
-    const k = orden.filter((i) => usado[i] + an + (usado[i] ? sep : 0) <= w - 10).sort((a, b) => usado[a] - usado[b] || orden.indexOf(a) - orden.indexOf(b))[0];
-    if (k === undefined) continue;
-    if (filas[k].length % 2) filas[k].unshift({ p, z, w: an }); else filas[k].push({ p, z, w: an });
-    usado[k] += an + (usado[k] ? sep : 0);
+  const mx = Math.max(...d.palabras.map((p) => p.n)), mn = Math.min(...d.palabras.map((p) => p.n)), zMax = c.h >= 180 ? 46 : 28;
+  // De mayor a menor, cada palabra en el primer hueco de una espiral que sale del centro: la más mencionada queda en medio.
+  const cx = c.x + w / 2, cy = c.y + c.h / 2, puestas: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  for (const p of [...d.palabras].sort((a, b) => b.n - a.n)) {
+    const z = Math.round(LETRA_MINIMA + Math.pow((p.n - mn) / (mx - mn || 1), 0.8) * (zMax - LETRA_MINIMA)), mw = t.ancho(p.rotulo, z, 700) / 2 + 4, mh = z * 0.5 + 1;
+    for (let k = 0; k < 900; k++) {
+      const a = k * 0.35, q = k * 0.19, x = cx + q * Math.cos(a) * (w / c.h), y = cy + q * Math.sin(a), b = { x0: x - mw, x1: x + mw, y0: y - mh, y1: y + mh };
+      if (b.x0 < c.x || b.x1 > c.x + w || b.y0 < c.y || b.y1 > c.y + c.h) continue;
+      if (puestas.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)) continue;
+      puestas.push(b);
+      t.texto(x, y + z * 0.34, p.rotulo, z, { ancla: "middle", peso: 700, color: p.color ?? TINTA.principal, cifra: true });
+      break;
+    }
   }
-  filas.forEach((f, i) => {
-    let x = c.x + (w - usado[i]) / 2;
-    const zf = Math.max(0, ...f.map((q) => q.z)), y = c.y + (c.h / nr) * (i + 0.5) + zf * 0.34;
-    for (const q of f) { t.texto(x, y, q.p.rotulo, q.z, { peso: 700, color: q.p.color ?? TINTA.principal, cifra: true }); x += q.w + sep; }
-  });
   if (!lateral) return;
   const x = c.x + w + 22, x1 = c.x + c.w, r = repartirFilas(d.ranking.length, c.h - 22, 8), paso = Math.min(34, r.alto / r.filas), lista = d.ranking.slice(0, r.filas), wr = (x1 - x) * 0.46, tope = Math.max(...lista.map((p) => p.n));
   t.texto(x, c.y + 11, "Menciones", LETRA_MINIMA, { peso: 700 });
@@ -247,7 +253,7 @@ export function dibujarNube(t: Trazador, d: DibujoNube, c: Caja): void {
 export function dibujarMapa(t: Trazador, d: DibujoMapa, c: Caja): void {
   const lateral = (d.filas.length > 0 || !!d.cifra) && c.w >= 400, prop = d.caja[0] / d.caja[1];
   const wm = lateral ? Math.min(c.w * 0.5, Math.max(c.w * 0.3, c.h * prop)) : c.w;
-  t.piezas.push({ tipo: "mapa", caja: { x: c.x, y: c.y, w: wm, h: c.h }, vista: d.caja, areas: d.areas });
+  t.piezas.push({ tipo: "mapa", caja: { x: c.x, y: c.y, w: wm, h: c.h }, vista: d.caja, areas: d.areas, ...(lateral ? {} : { entero: true }) });
   if (!lateral) return;
   const x = c.x + wm + 24, x1 = c.x + c.w;
   if (d.cifra && !d.filas.length) {

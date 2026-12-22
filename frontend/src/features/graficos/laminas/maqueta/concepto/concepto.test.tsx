@@ -2,12 +2,13 @@
 import { avisoSinCifras, subtituloDeLamina } from "./textosMaqueta";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { normalizarCifrasMaqueta, normalizarDibujo, type DibujoMaqueta } from "../../../../../api/graficosMaqueta";
+import { normalizarCifrasMaqueta, normalizarDibujo, type DibujoEscala, type DibujoMaqueta } from "../../../../../api/graficosMaqueta";
 import type { Slide } from "../../../../../api/graficos";
 import { ConceptoRanura } from "./ConceptoRanura";
 import { clavesDeCifras, laminaConSlots, slotsConGrafico } from "./cacheCifras";
-import { repartirFilas } from "./dibujosBarras";
-import { escenaConcepto, tieneDibujo, type EntradaConcepto } from "./escenaConcepto";
+import { repartirFilas, rotulosDistintivos } from "./dibujosBarras";
+import { medirTexto } from "./medirTexto";
+import { escenaConcepto, leyendaComun, tieneDibujo, type EntradaConcepto } from "./escenaConcepto";
 import { LETRA_MINIMA, mayores, type Pieza } from "./piezas";
 import { unidadesDeHoja } from "./useAnchoHoja";
 
@@ -111,6 +112,52 @@ describe("escena conceptual", () => {
   it("dos bloques con la misma escala comparten una leyenda", () => {
     expect(dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.partes)))).filter((t) => t === "De acuerdo")).toHaveLength(1);
   });
+
+  it("dos bloques con una escala y otro con otra: una leyenda por escala, al pie de su tramo, y ninguna fila callada", () => {
+    const bloque = (titulo: string, nombres: readonly string[]) => ({ titulo, dibujo: { forma: "escala", categorias: nombres.map((rotulo, i) => ({ rotulo, color: colores[i], leyenda: true })), caja: "Top Two Box", filas: [filaEscala(`${titulo} uno`), filaEscala(`${titulo} dos`)] } });
+    const acuerdo = categorias.map((c) => c.rotulo), satis = ["Muy insatisfecho", "Insatisfecho", "Satisfecho", "Muy satisfecho"];
+    const p = dichos(escenaConcepto(entrada(normalizarDibujo({ forma: "partes", apiladas: true, partes: [bloque("Gestión", acuerdo), bloque("Formación", acuerdo), bloque("Atención", satis)] }))));
+    expect(p.filter((t) => t === "De acuerdo")).toHaveLength(1);
+    expect(p.filter((t) => t === "Satisfecho")).toHaveLength(1);
+    expect(p.indexOf("De acuerdo")).toBeGreaterThan(p.indexOf("Formación dos"));
+    expect(p.some((t) => /más$/.test(t))).toBe(false);
+  });
+
+  it("una escala de cinco puntos sirve de leyenda a la de cuatro; un color con dos nombres, no", () => {
+    const esc = (r: readonly string[], c: readonly string[]) => normalizarDibujo({ forma: "escala", caja: null, categorias: r.map((rotulo, i) => ({ rotulo, color: c[i], leyenda: true })), filas: [{ rotulo: "a", u: r.map(() => 1 / r.length), cifras: r.map(() => "20%") }] }) as DibujoEscala;
+    const cinco = esc(["Mal", "Regular", "Bien"], ["#111111", "#999999", "#222222"]), cuatro = esc(["Mal", "Bien"], ["#111111", "#222222"]);
+    expect(leyendaComun([cuatro, cinco]).map((k) => k.rotulo)).toEqual(["Mal", "Regular", "Bien"]);
+    expect(leyendaComun([cuatro, esc(["No", "Sí"], ["#111111", "#222222"])])).toEqual([]);
+  });
+
+  it("el radar lleva su tabla al costado, con todos los empates en negrita, y no la lleva si la lámina la apaga", () => {
+    const con = textos(escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.radar as object), tabla: true }))));
+    expect(con.filter((t) => t.texto === "86%").map((t) => t.peso)).toEqual([700, 700]);
+    expect(con.find((t) => t.texto === "73%")?.peso).toBe(400);
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.radar as object), tabla: false })))).some((t) => t.includes("%"))).toBe(false);
+  });
+
+  it("las palabras de la nube no se pisan", () => {
+    const palabras = Array.from({ length: 28 }, (_, i) => ({ rotulo: `palabra${"x".repeat(i % 7)}${i}`, n: 60 - i * 2, color: "#294076" }));
+    const c = textos(escenaConcepto(entrada(normalizarDibujo({ forma: "nube", palabras, ranking: [] })))).filter((t) => t.texto.startsWith("palabra"))
+      .map((t) => { const w = medirTexto(t.texto, t.z, 700, "Arial") / 2; return { x0: t.x - w, x1: t.x + w, y0: t.y - t.z * 0.8, y1: t.y + t.z * 0.1 }; });
+    expect(c.length).toBeGreaterThan(12);
+    c.forEach((a, i) => c.slice(i + 1).forEach((b) => expect(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).toBe(false)));
+  });
+
+  it("al centro de la dona va la respuesta que destaca la lámina, no la mayor", () => {
+    const p = dichos(escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.dona as object), centro: { cifra: "41%", rotulo: "No" } }), 350, 133)));
+    expect(p).toContain("41%");
+  });
+});
+
+describe("rotulosDistintivos", () => {
+  const r = ["La formación desarrolla la competencia: Tributación.", "La formación desarrolla la competencia: Auditoría.", "Los espacios son suficientes."];
+  it("si no caben, muestra lo que distingue a los que empiezan igual", () => {
+    expect(rotulosDistintivos(r, (s) => s.length < 40)).toEqual(["…Tributación.", "…Auditoría.", r[2]]);
+  });
+  it("si caben, quedan enteros", () => expect(rotulosDistintivos(r, () => true)).toEqual(r));
+  it("dos rótulos iguales no se vacían", () => expect(rotulosDistintivos(["a b c d e", "a b c d e"], () => false)).toEqual(["…e", "…e"]));
 });
 
 describe("repartirFilas", () => {

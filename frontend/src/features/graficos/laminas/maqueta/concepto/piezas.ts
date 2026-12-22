@@ -1,6 +1,7 @@
 // Las piezas de un dibujo conceptual: texto, rectángulos de datos, trazos y círculos, en unidades de la hoja (780 de ancho
 // en un MacBook). Puro: los dibujos las arman y `ConceptoRanura` las pinta.
 
+import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { cortarTexto, medirTexto, renglones } from "./medirTexto";
 
 /** Ninguna letra de la maqueta baja de aquí (px de la hoja a su tamaño real). */
@@ -31,7 +32,7 @@ export type Pieza =
   | { tipo: "trazo"; d: string; color: string; grosor: number; relleno?: string; opacidad?: number; dato?: boolean }
   | { tipo: "punto"; x: number; y: number; r: number; color: string; mitad?: boolean }
   | { tipo: "torta"; x: number; y: number; r: number; hueco: number; partes: { v: number; color: string }[] }
-  | { tipo: "mapa"; caja: Caja; vista: [number, number]; areas: { d: string; color: string }[] };
+  | { tipo: "mapa"; caja: Caja; vista: [number, number]; areas: { d: string; color: string }[]; entero?: boolean };
 
 type OpcionesTexto = { color?: string; peso?: number; ancla?: "start" | "middle" | "end"; cifra?: boolean; max?: number;
   /** Un borde del color del fondo: el texto que pasa sobre una línea se sigue leyendo. */
@@ -101,7 +102,7 @@ export const plural = (n: number, uno: string, varios: string): string => `y ${n
 /** Las respuestas con la cifra mayor: si empatan, el panel chico las nombra a todas y no elige una. */
 export function mayores<T extends { rotulo: string; v: number; cifra: string }>(filas: readonly T[]): { filas: T[]; cifra: string; rotulo: string } {
   const max = filas.reduce((a, b) => (b.v > a.v ? b : a), filas[0]), con = filas.filter((f) => f.cifra === max.cifra);
-  return { filas: con, cifra: max.cifra, rotulo: con.length === 1 ? max.rotulo : con.length === 2 ? `${con[0].rotulo} y ${con[1].rotulo}` : `${con.length} opciones con la misma cifra` };
+  return { filas: con, cifra: max.cifra, rotulo: con.length === 1 ? max.rotulo : con.length === 2 ? `${con[0].rotulo} y ${con[1].rotulo}` : `${formatoConteo(con.length)} opciones con la misma cifra` };
 }
 
 /** La figura del panel chico: la cifra grande y su rótulo debajo o, si no hay alto, al lado. */

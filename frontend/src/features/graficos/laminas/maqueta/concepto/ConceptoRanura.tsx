@@ -34,7 +34,7 @@ function PiezaConcepto({ p }: { p: Pieza }) {
   switch (p.tipo) {
     case "texto":
       return (
-        <text className={p.cifra ? "pulso-concepto-cifra" : p.halo ? "pulso-concepto-halo" : undefined} x={p.giro ? 0 : p.x} y={p.giro ? 0 : p.y} fontSize={p.z} fontWeight={p.peso} textAnchor={p.ancla} style={{ fill: p.color }}
+        <text className={[p.cifra && "pulso-concepto-cifra", p.halo && "pulso-concepto-halo"].filter(Boolean).join(" ") || undefined} x={p.giro ? 0 : p.x} y={p.giro ? 0 : p.y} fontSize={p.z} fontWeight={p.peso} textAnchor={p.ancla} style={{ fill: p.color }}
           transform={p.giro ? `translate(${p.x} ${p.y}) rotate(-90)` : undefined}>{p.texto}</text>
       );
     case "marco":
@@ -60,7 +60,7 @@ function PiezaConcepto({ p }: { p: Pieza }) {
       return <Torta p={p} />;
     case "mapa":
       return (
-        <svg x={p.caja.x} y={p.caja.y} width={p.caja.w} height={p.caja.h} viewBox={`0 0 ${p.vista[0]} ${p.vista[1]}`} preserveAspectRatio="xMidYMid slice" overflow="hidden">
+        <svg x={p.caja.x} y={p.caja.y} width={p.caja.w} height={p.caja.h} viewBox={`0 0 ${p.vista[0]} ${p.vista[1]}`} preserveAspectRatio={p.entero ? "xMidYMid meet" : "xMidYMid slice"} overflow="hidden">
           <g className="pulso-concepto-mapa">{p.areas.map((a, k) => <path key={k} d={a.d} style={{ fill: a.color || "none" }} />)}</g>
         </svg>
       );

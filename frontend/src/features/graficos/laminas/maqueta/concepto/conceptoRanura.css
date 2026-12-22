@@ -17,7 +17,7 @@
 .pulso-concepto.is-recalculando { opacity: 0.45; }
 
 /* El nombre de un punto que pasa sobre la línea del corte. */
-.pulso-concepto-halo { paint-order: stroke; stroke: var(--pulso-surface); stroke-width: 4; stroke-linejoin: round; }
+.pulso-concepto-halo { paint-order: stroke; stroke: var(--maqueta-fondo, var(--pulso-surface)); stroke-width: 4; stroke-linejoin: round; }
 
 .pulso-concepto-cifra { font-variant-numeric: tabular-nums; }
 

@@ -31,7 +31,7 @@ import { useCifrasMaqueta } from "./maqueta/concepto/useCifrasMaqueta";
 import { AvisoMaqueta } from "./maqueta/AvisoMaqueta";
 import { ParrafoMaqueta, unionDeRects, zonaParrafo } from "./maqueta/ParrafoMaqueta";
 import { llevaParrafo } from "./previaLaminas";
-import { LlaveDependencia } from "./maqueta/LlaveDependencia";
+import { filasQueHabilitan, LlaveDependencia } from "./maqueta/LlaveDependencia";
 import { useConteosMaqueta } from "./maqueta/useConteosMaqueta";
 import { firmaReglaDeRanura } from "./maqueta/reglaDeRanura";
 import { useTotalesRegla } from "./reglaPreguntas/useConteoRegla";
@@ -290,7 +290,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         );
       })}
 
-      {rectDe && rectA && <LlaveDependencia de={rectDe} a={rectA} />}
+      {rectDe && rectA && <LlaveDependencia de={rectDe} a={rectA} filas={dep ? filasQueHabilitan(cifras.get(dep.de)?.dibujo, dep.habilita) : undefined} />}
 
       {zonaDelParrafo && <ParrafoMaqueta zona={zonaDelParrafo} texto={parrafoVisible} onEditar={() => onTexto("texto")} />}
 

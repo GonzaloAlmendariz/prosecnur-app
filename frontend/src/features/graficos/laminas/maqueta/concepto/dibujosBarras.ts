@@ -6,12 +6,13 @@ import { textoSobre } from "../../../estilo/modeloColoresRespuestas";
 import { altoLeyenda, figura, LETRA_MINIMA, MAX_FILAS, mayores, plural, suma, TINTA, type Caja, type Trazador } from "./piezas";
 
 /** Alto mínimo de una fila con su rótulo en un renglón. */
-const FILA_MIN = 19;
+const FILA_MIN = 19, FILA_JUNTA = 16.5;
 
 /** Cuántas filas se dibujan y dónde termina su zona (deja el renglón de "y N más" si no caben todas). */
 export function repartirFilas(n: number, alto: number, max = MAX_FILAS): { filas: number; alto: number; resto: number } {
   const caben = Math.max(1, Math.min(max, Math.floor(alto / FILA_MIN)));
-  if (n <= caben) return { filas: n, alto, resto: 0 };
+  // Antes de callar una o dos filas, las filas se juntan un poco: la letra de 13 px aún tiene su renglón.
+  if (n <= caben || (n <= max && alto >= n * FILA_JUNTA)) return { filas: n, alto, resto: 0 };
   const conNota = Math.max(1, Math.min(max, Math.floor((alto - 19) / FILA_MIN)));
   return { filas: conNota, alto: alto - 19, resto: n - conNota };
 }
@@ -26,7 +27,19 @@ const sobre = (color: string): string => (textoSobre(color) === "claro" ? TINTA.
 function columnaRotulos(t: Trazador, rotulos: readonly string[], w: number, z: number, paso: number): number {
   const dos = dosRenglones(paso, z);
   const pide = Math.max(...rotulos.map((r) => { const a = t.ancho(r, z); return dos && a > w * 0.3 ? a * 0.56 + 14 : a; })) + 16;
-  return Math.min(w * 0.42, Math.max(w * 0.16, pide));
+  return Math.min(w * (w < 420 ? 0.5 : 0.42), Math.max(w * 0.16, pide));
+}
+
+/** Rótulos que comparten el comienzo y no caben enteros: se muestra la parte que los distingue. */
+export function rotulosDistintivos(rotulos: readonly string[], cabe: (r: string) => boolean): string[] {
+  const palabras = rotulos.map((r) => r.split(" ")), comun = palabras.map((a, i) => Math.max(0, ...palabras.map((b, j) => {
+    let n = 0;
+    while (i !== j && n < a.length - 1 && n < b.length - 1 && a[n] === b[n]) n += 1;
+    return n;
+  })));
+  const clave = (i: number) => palabras[i].slice(0, comun[i]).join(" ");
+  const cortos = new Set(rotulos.flatMap((r, i) => (comun[i] >= 4 && !cabe(r) ? [clave(i)] : [])));
+  return rotulos.map((r, i) => (cortos.has(clave(i)) ? `…${palabras[i].slice(comun[i]).join(" ")}` : r));
 }
 
 /** Los segmentos de una fila apilada; las cifras de adentro sólo cuando no hay una columna que las resuma. */
@@ -60,7 +73,7 @@ function escalaUna(t: Trazador, d: DibujoEscala, c: Caja): void {
   }));
   for (const s of textos) t.texto(s.x, y + s.z * 0.36, s.s, s.z, { ancla: "middle", peso: 700, color: s.color, cifra: true });
   if (conCaja) {
-    const z = c.w >= 480 ? 38 : 26;
+    const z = c.w >= 480 && alto >= 90 ? 38 : 26;
     t.texto(c.x + c.w, y + z * 0.36, f.caja as string, z, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
     // El rótulo va sobre la cifra, en los renglones que haga falta para no pisar la barra.
     t.texto(c.x + c.w, y - Math.max(h / 2, z * 0.4) - 7, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: Math.max(wCaja + 40, 120) });
@@ -97,13 +110,14 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
   const colTema = temas.length && c.w >= 520 && filas.length > temas.length ? Math.min(160, Math.max(90, c.w * 0.2)) : 0;
   const rotulo = (f: FilaEscala) => (f.tema && !colTema && temas.length > 1 ? (f.rotulo ? `${f.tema}, ${f.rotulo}` : f.tema) : f.rotulo);
   const wCaja = conCaja ? (c.w >= 420 ? 64 : 50) : 0, wCaja2 = conCaja2 ? 64 : 0;
-  const wRot = columnaRotulos(t, filas.map(rotulo), c.w - colTema, z, paso);
+  const rotulos = rotulosDistintivos(filas.map(rotulo), (r) => dosRenglones(paso, z) || t.ancho(r, z) <= (c.w - colTema) * (c.w - colTema < 420 ? 0.5 : 0.42) - 16);
+  const wRot = columnaRotulos(t, rotulos, c.w - colTema, z, paso);
   const bx = c.x + colTema + wRot, bw = c.w - colTema - wRot - wCaja - wCaja2;
   if (conCaja) t.texto(c.x + c.w, c.y + 11, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: conCaja2 ? 84 : c.w * 0.5 });
   if (conCaja2) t.texto(bx, c.y + 11, `${d.caja2 ?? ""}, a la izquierda`, LETRA_MINIMA, { peso: 700, color: TINTA.peor, max: bw * 0.6 });
   filas.forEach((f, i) => {
     const y = y0 + paso * (i + 0.5), xb = bx + wCaja2;
-    t.bloque(c.x + colTema, y, rotulo(f), wRot - 16, paso, z, { peso: f.total ? 700 : 400 });
+    t.bloque(c.x + colTema, y, rotulos[i], wRot - 16, paso, z, { peso: f.total ? 700 : 400 });
     apilada(t, f, colores, xb, y, bw, h, i, !conCaja);
     if (conCaja2 && f.caja2) t.texto(xb - 10, y + 6, f.caja2, letraCifra(paso) - 1, { ancla: "end", peso: 700, color: TINTA.peor, cifra: true });
     if (f.caja) t.texto(c.x + c.w, y + letraCifra(paso) * 0.36, f.caja, letraCifra(paso), { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
@@ -247,8 +261,8 @@ export function dibujarBrecha(t: Trazador, d: DibujoBrecha, c: Caja): void {
     if (con.length > 1) t.datos("x", a.x, y, i, [{ x: a.x, y: y - 2.5, w: b.x - a.x, h: 5, color: "color-mix(in srgb, var(--pulso-text-muted) 45%, var(--pulso-surface))" }]);
     const iguales = con.length === 2 && Math.abs(a.x - b.x) < 1;
     con.forEach((p, k) => t.piezas.push({ tipo: "punto", x: p.x, y, r: rad, color: d.grupos[p.j]?.color ?? TINTA.principal, ...(iguales && k === 1 ? { mitad: true } : {}) }));
-    t.texto(a.x - rad - 5, y + 5, f.cifras[a.j] ?? "", LETRA_MINIMA, { ancla: "end", cifra: true });
-    if (con.length > 1 && !iguales) t.texto(b.x + rad + 5, y + 5, f.cifras[b.j] ?? "", LETRA_MINIMA, { cifra: true });
+    t.texto(a.x - rad - 5, y + 5, f.cifras[a.j] ?? "", LETRA_MINIMA, { ancla: "end", cifra: true, halo: true });
+    if (con.length > 1 && !iguales) t.texto(b.x + rad + 5, y + 5, f.cifras[b.j] ?? "", LETRA_MINIMA, { cifra: true, halo: true });
     if (f.diferencia) t.texto(c.x + c.w, y + zc * 0.36, f.diferencia, zc, { ancla: "end", peso: 700, cifra: true });
   });
   if (r.resto) t.texto(c.x, c.y + c.h - 4, plural(r.resto, "fila", "filas"), LETRA_MINIMA, { color: TINTA.suave });
