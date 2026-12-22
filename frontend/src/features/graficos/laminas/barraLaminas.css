@@ -482,3 +482,28 @@
     display: none;
   }
 }
+
+/* Ventana baja: la cabecera de la pestaña queda en una línea. El antetítulo repite la sección elegida arriba, así que
+   se omite, y cada cifra va junto a su rótulo. */
+@media (max-height: 680px) {
+  .pulso-f6-cabecera.pulso-cabecera-pestana .pulso-tab-heading {
+    grid-template-areas: "tesela titulo estado centro cifras acciones";
+    min-block-size: 44px;
+    padding-block: var(--pulso-space-1);
+  }
+
+  .pulso-f6-cabecera .pulso-tab-heading-eyebrow { display: none; }
+  .pulso-f6-cabecera .pulso-tab-heading-title { align-self: center; }
+
+  .pulso-f6-cabecera.pulso-cabecera-pestana .pulso-tab-heading-icon {
+    inline-size: 28px;
+    block-size: 28px;
+  }
+
+  .pulso-f6-cabecera .pulso-cifra-pestana {
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: var(--pulso-space-1);
+  }
+}

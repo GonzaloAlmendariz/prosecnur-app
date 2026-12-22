@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ENTRADAS_POR_COMPOSICION, type Composicion } from "../modelo/composiciones";
-import { ALTO_DE_FRANJA, dentroDe, repartir, repartirPagina, sePisan, ZONA, type Caja } from "./reparto";
+import { ALTO_DE_FRANJA, dentroDe, repartir, repartirPagina, sePisan, ZONA, zonaDeLaEscena, type Caja } from "./reparto";
 
 const DE_BLOQUES = (Object.entries(ENTRADAS_POR_COMPOSICION) as [Composicion, number | null][]).filter(
   (x): x is [Exclude<Composicion, "pagina">, number] => x[1] !== null,
@@ -70,6 +70,25 @@ describe("reparto por composición", () => {
   });
 });
 
+describe("zona de la escena", () => {
+  const fondo = ZONA.y + ZONA.h;
+
+  it("sube con el titular en una línea y termina siempre en el mismo borde", () => {
+    const una = zonaDeLaEscena({ titular: "Turno", subtitulo: "" });
+    const conSubtitulo = zonaDeLaEscena({ titular: "Turno", subtitulo: "Pregrado" });
+    const dos = zonaDeLaEscena({ titular: "Seis de cada diez estudiantes consideran que las autoridades informan a tiempo", subtitulo: "" });
+    expect([una.y, conSubtitulo.y, dos.y]).toEqual([148, 172, ZONA.y]);
+    for (const z of [una, conSubtitulo, dos]) expect(z.y + z.h).toBe(fondo);
+  });
+
+  it("un gráfico solo toma todo el ancho de la zona que se le da", () => {
+    const zona = zonaDeLaEscena({ titular: "Turno", subtitulo: "" });
+    const [b] = repartir({ composicion: "uno-ancho", claves: ["a"], division: null, conFranja: false, zona }).bloques;
+    expect([b.x, b.w]).toEqual([ZONA.x, ZONA.w]);
+    expect(dentroDe(b, zona)).toBe(true);
+  });
+});
+
 describe("vista general de la página", () => {
   const pagina = [
     { clave: "u~a", posicion: { col: 0, fila: 0, ancho: 12, alto: 2 }, encendido: true },
@@ -99,6 +118,15 @@ describe("vista general de la página", () => {
     const abajo = Math.max(...r.bloques.map((b) => b.y + b.h));
     expect(abajo).toBeGreaterThan(ZONA.y + ZONA.h - 10);
     expect(r.bloques.filter((b) => b.tenue).every((b) => b.zoomMin < r.bloques.find((x) => !x.tenue)!.zoomMin)).toBe(true);
+  });
+
+  it("con toda la página encendida, un bloque bajo recibe más alto que el que le tocaría por sus filas", () => {
+    const r = repartirPagina(pagina.map((x) => ({ ...x, encendido: true })));
+    const alto = (k: string) => r.bloques.find((b) => b.clave === k)?.h ?? 0;
+    expect(alto("u~a")).toBeGreaterThan((ZONA.h * 2) / 11);
+    expect(alto("u~d")).toBeGreaterThan(alto("u~a"));
+    expect(sinPisarse(r.bloques)).toBe(true);
+    expect(Math.max(...r.bloques.map((b) => b.y + b.h))).toBeGreaterThan(ZONA.y + ZONA.h - 10);
   });
 
   it("sin ninguno listado (o todos), nada se atenúa; sin bloques, nada que colocar", () => {

@@ -17,7 +17,7 @@
  * Dentro de un `PulsoField` toma el id del rótulo y su `aria-describedby`.
  */
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePulsoFieldControl } from "../../../../../components/PulsoField";
 import { PulsoInput } from "../../../../../components/PulsoInput";
@@ -51,9 +51,11 @@ export type SelectorDePreguntaProps = {
    * valor elegido lo muestra quien lo monta (las casillas de roles del inspector).
    */
   boton?: string;
+  /** Con `boton`: el ícono que va antes de su rótulo. */
+  icono?: ReactNode;
 };
 
-export function SelectorDePregunta({ valor, opciones, alElegir, placeholder = "Elegir una pregunta", ariaLabel, disabled = false, vacio = "No hay preguntas que ofrecer", boton }: SelectorDePreguntaProps) {
+export function SelectorDePregunta({ valor, opciones, alElegir, placeholder = "Elegir una pregunta", ariaLabel, disabled = false, vacio = "No hay preguntas que ofrecer", boton, icono }: SelectorDePreguntaProps) {
   const field = usePulsoFieldControl();
   const [abierto, setAbierto] = useState(false);
   const [consulta, setConsulta] = useState("");
@@ -209,6 +211,7 @@ export function SelectorDePregunta({ valor, opciones, alElegir, placeholder = "E
           onClick={() => (abierto ? cerrar(false) : abrir())}
           onKeyDown={alTeclearEnElDisparador}
         >
+          {icono}
           {boton}
         </PulsoButton>
       ) : (

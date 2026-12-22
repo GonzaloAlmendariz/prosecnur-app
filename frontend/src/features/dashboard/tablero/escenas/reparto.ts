@@ -21,8 +21,29 @@ export const ALTO_DE_ESCENA = 720;
 
 export type Caja = { x: number; y: number; w: number; h: number };
 
-/** Zona de evidencia: entre el titular y el pie. */
+/** Zona de evidencia: entre el titular y el pie, con la cabecera más alta (título de dos líneas o con subtítulo largo). */
 export const ZONA: Caja = { x: 72, y: 196, w: 1136, h: 436 };
+/** Alto de una línea del titular en su escalón mayor (`marco.ts`): 38 x 1.16. */
+const LINEA_DEL_TITULAR = 48;
+/** Alto del subtítulo libre con su aire. */
+const LINEA_DEL_SUBTITULO = 24;
+/** Letras del titular que entran de sobra en una línea de 1000 a su escalón mayor. Uno más largo reserva dos líneas. */
+export const LETRAS_POR_LINEA = 46;
+
+/**
+ * La zona de evidencia de una escena según lo que diga su cabecera: el título de una línea no deja reservada la segunda
+ * (el gráfico empezaba a más de 100 unidades del título y usaba la mitad de la lámina). Sale del texto que escribió el
+ * analista, nunca de las cifras (C2): la escena da la misma zona con cualquier dato. `escala` es la del titular en el
+ * estilo del recorrido (`--lam-tit-escala`). `arriba` es
+ * lo que se reserva sobre los gráficos (la leyenda común). El fondo de la zona no se mueve.
+ */
+export function zonaDeLaEscena({ titular, subtitulo, escala = 1, arriba = 0 }: { titular: string; subtitulo: string; escala?: number; arriba?: number }): Caja {
+  const lineas = titular.trim().length * escala > LETRAS_POR_LINEA ? 2 : 1;
+  const sobra = (lineas === 1 ? LINEA_DEL_TITULAR : 0) - (subtitulo.trim() ? LINEA_DEL_SUBTITULO : 0) - Math.max(0, escala - 1) * LINEA_DEL_TITULAR;
+  const sube = Math.max(0, Math.round(sobra)) - arriba;
+  return { ...ZONA, y: ZONA.y - sube, h: ZONA.h + sube };
+}
+
 /** Área segura de la capa libre (imagen y formas): todo menos los márgenes. */
 export const AREA_SEGURA: Caja = { x: 72, y: 44, w: 1136, h: 608 };
 /** Alto que la franja de texto toma al pie de la zona. */
@@ -66,9 +87,9 @@ const DEFINICIONES: Readonly<Record<Exclude<Composicion, "pagina">, Definicion>>
     celdas: [[0, 0]],
     texto: (d) => ({ x: prop(d, 0.62) + g, w: 1 - prop(d, 0.62) - g }),
   },
-  "uno-ancho": { columnas: () => [{ x: 0.1, w: 0.8, zoom: escala(21) }], celdas: [[0, 0]] },
+  "uno-ancho": { columnas: () => [{ x: 0, w: 1, zoom: escala(21) }], celdas: [[0, 0]] },
   "dos-lado": { columnas: () => [{ x: 0, w: mitad, zoom: escala(18) }, { x: mitad + g, w: mitad, zoom: escala(18) }], celdas: [[0, 0], [1, 0]] },
-  "dos-sobre": { columnas: () => [{ x: 0.1, w: 0.8, zoom: escala(15) }], celdas: [[0, 0], [0, 1]] },
+  "dos-sobre": { columnas: () => [{ x: 0, w: 1, zoom: escala(15) }], celdas: [[0, 0], [0, 1]] },
   "dos-principal": {
     columnas: (d) => [{ x: 0, w: prop(d, 0.6), zoom: escala(18) }, { x: prop(d, 0.6) + g, w: 1 - prop(d, 0.6) - g, zoom: escala(15) }],
     celdas: [[0, 0], [1, 0]],
@@ -112,12 +133,6 @@ export function composicionConLateral(c: Exclude<Composicion, "pagina">): Exclud
   }
 }
 
-/** Con la columna lateral, un gráfico solo toma todo el ancho que queda (sin márgenes ni columna de texto). */
-const DEFINICIONES_CON_LATERAL: Readonly<Record<Exclude<Composicion, "pagina">, Definicion>> = {
-  ...DEFINICIONES,
-  "uno-ancho": { columnas: () => [{ x: 0, w: 1, zoom: escala(21) }], celdas: [[0, 0]] },
-};
-
 /**
  * Lugar de un bloque: su caja, la escala mayor con que puede crecer (`zoom`) y la menor legible (`zoomMin`). Con la
  * tarjeta de diferencias, `zoomPreferido` es la menor de siempre: se baja de ella solo si sin eso quedan opciones fuera.
@@ -146,12 +161,8 @@ export type PedidoDeReparto = {
    * bloques se reparten en lo que queda con la misma composición; un bloque solo toma todo ese ancho.
    */
   lateral?: number;
-  /**
-   * El gráfico se dibuja comparado: un gráfico solo a todo el ancho toma el ancho entero de la zona, sin los márgenes
-   * de lectura que lleva sin comparar (S10 de la prueba con un estudio real: comparado usaba cuatro quintos del ancho y,
-   * con sus columnas de grupos, quedaba apretado en el centro).
-   */
-  comparada?: boolean;
+  /** La zona de la escena (`zonaDeLaEscena`). Sin ella, la de la cabecera más alta. No aplica con la columna lateral. */
+  zona?: Caja;
 };
 
 /** Hueco entre la zona de los bloques y la columna lateral. */
@@ -168,12 +179,11 @@ export function zonaConLateral(fraccion: number): { zona: Caja; lateral: Caja | 
 }
 
 /** El reparto de una composición de bloques. Las claves que sobran (más que celdas) no se colocan. */
-export function repartir({ composicion, claves, division, conFranja, anotadas, lateral = 0, comparada = false }: PedidoDeReparto): RepartoDeEscena {
-  const { zona: Z } = zonaConLateral(lateral);
-  const conLateral = Z !== ZONA;
-  // Con la columna lateral, un bloque solo toma todo el ancho que queda, sin columna de texto ni márgenes; comparado, un
-  // gráfico solo a todo el ancho también.
-  const def = conLateral ? DEFINICIONES_CON_LATERAL[composicionConLateral(composicion)] : comparada && composicion === "uno-ancho" ? DEFINICIONES_CON_LATERAL["uno-ancho"] : DEFINICIONES[composicion];
+export function repartir({ composicion, claves, division, conFranja, anotadas, lateral = 0, zona = ZONA }: PedidoDeReparto): RepartoDeEscena {
+  const conLateral = lateral > 0;
+  const Z = conLateral ? zonaConLateral(lateral).zona : zona;
+  // Con la columna lateral, un bloque solo toma todo el ancho que queda, sin columna de texto.
+  const def = DEFINICIONES[conLateral ? composicionConLateral(composicion) : composicion];
   const columnas = def.columnas(division);
   const zoomMin = conLateral && claves.length > 1 ? ZOOM_MINIMO_CON_LATERAL : ZOOM_MINIMO;
   const altoZona = Z.h - (conFranja ? ALTO_DE_FRANJA + HUECO_V / 2 : 0);
@@ -219,6 +229,8 @@ const ALTO_DE_LUGAR_CON_LATERAL = 22;
 const HUECO_CON_LATERAL = 6;
 /** En la vista general, los bloques encendidos no bajan de 12 px de letra; los atenuados sí pueden (no se leen). */
 const ZOOM_MINIMO_DE_PAGINA = Math.round((12 / LETRA_DEL_BLOQUE) * 100) / 100;
+/** Con toda la página a la vista es un panorama: antes de cortar un bloque, su letra baja a 9. */
+const ZOOM_MINIMO_DE_PANORAMA = Math.round((9 / LETRA_DEL_BLOQUE) * 100) / 100;
 /** Con la tarjeta, un escalón menos (11) antes que dejar opciones fuera. */
 const ZOOM_MINIMO_DE_PAGINA_CON_LATERAL = Math.round((11 / LETRA_DEL_BLOQUE) * 100) / 100;
 
@@ -227,7 +239,8 @@ const ZOOM_MINIMO_DE_PAGINA_CON_LATERAL = Math.round((11 / LETRA_DEL_BLOQUE) * 1
  * de evidencia entera. Las columnas se reparten el ancho por igual. Las filas de la página sin ningún bloque encendido
  * miden lo justo para que cada bloque atenuado que las cruza muestre su nombre (`ALTO_DE_LUGAR`); las filas con un
  * bloque encendido se reparten el resto, así los encendidos dibujan su gráfico legible sin cambiar el orden de la página. Sin bloques
- * listados (o todos), todas las filas miden lo mismo.
+ * listados (o todos), el alto se reparte por la raíz del alto de cada bloque: una página larga estirada a la escena
+ * dejaba a los bloques bajos (una fila de cifras) sin lugar ni para su número; ahora los altos ceden y los bajos caben.
  */
 export function repartirPagina(bloques: readonly BloqueEnPagina[], Z: Caja = ZONA): RepartoDeEscena {
   if (!bloques.length) return { bloques: [], texto: null, franja: null };
@@ -244,7 +257,12 @@ export function repartirPagina(bloques: readonly BloqueEnPagina[], Z: Caja = ZON
   const atenuada = (f: number) => Math.max(0, ...cubren(f).map((b) => (altoDeLugar + huecoV) / Math.max(1, b.posicion.alto)));
   const reparte = !parcial || nEncendidas === 0;
   const fijas = reparte ? 0 : encendida.reduce((s, e, f) => (e ? s : s + atenuada(f)), 0);
-  const alto = encendida.map((e, f) => (reparte ? Z.h / filas : e ? Math.max(0, Z.h - fijas) / nEncendidas : atenuada(f)));
+  // Peso de una fila: el del bloque más bajo que la cruza (raíz de su alto, repartida entre sus filas); un hueco pesa como la menor.
+  const pesos = encendida.map((_, f) => Math.max(0, ...cubren(f).map((b) => 1 / Math.sqrt(Math.max(1, b.posicion.alto)))));
+  const menor = Math.min(...pesos.filter((p) => p > 0));
+  const peso = pesos.map((p) => p || menor);
+  const pesoTotal = peso.reduce((a, b) => a + b, 0);
+  const alto = encendida.map((e, f) => (reparte ? (Z.h * peso[f]) / pesoTotal : e ? Math.max(0, Z.h - fijas) / nEncendidas : atenuada(f)));
   const arriba = (f: number) => alto.slice(0, f).reduce((a, b) => a + b, 0);
   const columna = Z.w / COLUMNAS_DE_PAGINA;
   const hueco = HUECO_DE_PAGINA / 2;
@@ -260,7 +278,7 @@ export function repartirPagina(bloques: readonly BloqueEnPagina[], Z: Caja = ZON
         w: Math.max(0, b.posicion.ancho * columna - 2 * hueco),
         h: Math.max(0, y1 - y0 - huecoV),
         zoom: escala(13),
-        zoomMin: tenue ? 0.55 : conLateral ? ZOOM_MINIMO_DE_PAGINA_CON_LATERAL : ZOOM_MINIMO_DE_PAGINA,
+        zoomMin: tenue ? 0.55 : conLateral ? ZOOM_MINIMO_DE_PAGINA_CON_LATERAL : reparte ? ZOOM_MINIMO_DE_PANORAMA : ZOOM_MINIMO_DE_PAGINA,
         principal: false,
         tenue,
       };

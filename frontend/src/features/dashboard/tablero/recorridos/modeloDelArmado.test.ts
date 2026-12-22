@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { tableroParaR } from "../modelo/escenas";
 import type { Escena } from "../modelo/tipos";
 import {
+  bloquesEnOrden,
   agrupacionesDelBloque,
   conBorrador,
   esquemaDeComposicion,
@@ -13,7 +14,6 @@ import {
   opcionesDeFiltro,
   LARGO_DISTINTIVO,
   nombresDelPlano,
-  planoEnFilas,
   redimensionarCaja,
   segundosDe,
 } from "./modeloDelArmado";
@@ -51,19 +51,10 @@ describe("modelo de la vista de armado", () => {
     ]);
   });
 
-  it("el plano de la página pone cada bloque en filas, en el orden de la página y sin que ninguno pise a otro", () => {
-    const filas = planoEnFilas(t.paginas[0]);
-    expect(filas.flatMap((f) => f.fichas).length).toBe(t.paginas[0].bloques.length);
-    for (const f of filas) expect(f.fichas.reduce((s, x) => s + x.ancho, 0) + f.libre).toBe(12);
-  });
-
-  it("dos bloques montados en la página quedan en filas distintas y dos columnas apiladas se leen en orden", () => {
+  it("los bloques de la página se listan en su orden de lectura, también los montados y los de columnas apiladas", () => {
     const bloque = (id: string, fila: number, col: number, ancho: number, alto = 2) => ({ ...t.paginas[0].bloques[0], id, posicion: { fila, col, ancho, alto } });
-    // "casos" (col 0, 3 de ancho) y "sexo" (fila 1, col 0, 6 de ancho) se pisan en la página: el plano los separa.
-    const filas = planoEnFilas({ bloques: [bloque("sexo", 1, 0, 6), bloque("laboral", 0, 6, 6), bloque("casos", 0, 0, 3), bloque("mayoria", 3, 6, 6), bloque("actitudes", 8, 0, 12)] });
-    expect(filas.map((f) => f.fichas.map((x) => x.id))).toEqual([["casos", "laboral"], ["sexo", "mayoria"], ["actitudes"]]);
-    expect(filas[0].libre).toBe(3);
-    expect(filas[2].libre).toBe(0);
+    const orden = bloquesEnOrden({ bloques: [bloque("sexo", 1, 0, 6), bloque("laboral", 0, 6, 6), bloque("casos", 0, 0, 3), bloque("mayoria", 3, 6, 6), bloque("actitudes", 8, 0, 12)] });
+    expect(orden.map((b) => b.id)).toEqual(["casos", "laboral", "sexo", "mayoria", "actitudes"]);
   });
 
   it("los nombres que quedarían iguales se distinguen: por su enunciado o, si es el mismo, por el tipo de gráfico", () => {

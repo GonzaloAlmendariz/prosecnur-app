@@ -1,7 +1,8 @@
 /**
- * El formato del recorrido en la cabecera del escenario: la forma, el estilo y la paleta guardados (o el que se mira en la galería, con
- * "Vista previa") y el botón que abre el formato en el panel de la derecha (`?panel=formato`). Junto a él, "Revisión"
- * con cuántos avisos tiene el guion: abre el mismo panel en la revisión del guion.
+ * Lo del recorrido entero en la cabecera del escenario: "Formato" abre el formato en el panel de la derecha
+ * (`?panel=formato`) y su ayuda dice la forma, el estilo y la paleta guardados; "Revisión", con cuántos avisos tiene el
+ * guion, abre el mismo panel en la revisión. Mientras se mira otro formato en la galería, `PreviaALaVista` dice cuál es:
+ * va después de los dos botones, para que aparezca sin mover nada.
  */
 
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -17,29 +18,41 @@ import { NOMBRES_DE_PALETA, paletaDe } from "../modelo/paletasDeRecorrido";
 import type { Recorrido } from "../modelo/tipos";
 import type { PreviaDeFormato } from "./previaDelFormato";
 
-export function BotonDelFormato({ guardado, previa }: { guardado: Recorrido; previa: PreviaDeFormato }) {
-  const formato = usePanelDireccionable(PANEL_FORMATO_RECORRIDO);
+type FormatoALaVista = { guardado: Recorrido; previa: PreviaDeFormato };
+
+/** La forma, el estilo y la paleta que se ven, y si son una vista previa y no lo guardado. */
+function formatoALaVista({ guardado, previa }: FormatoALaVista): { texto: string; mirando: boolean } {
   const estilo = previa?.estilo ?? guardado.estilo;
   const paleta = previa?.paleta ?? paletaDe(guardado);
   const forma = previa?.forma ?? formaDe(guardado);
-  const mirando = estilo !== guardado.estilo || paleta !== paletaDe(guardado) || forma !== formaDe(guardado);
-  const texto = `${NOMBRES_DE_FORMA[forma]}, ${NOMBRES_DE_ESTILO[estilo]}, paleta ${NOMBRES_DE_PALETA[paleta]}`;
+  return {
+    texto: `${NOMBRES_DE_FORMA[forma]}, ${NOMBRES_DE_ESTILO[estilo]}, paleta ${NOMBRES_DE_PALETA[paleta]}`,
+    mirando: estilo !== guardado.estilo || paleta !== paletaDe(guardado) || forma !== formaDe(guardado),
+  };
+}
+
+export function BotonDelFormato({ guardado }: { guardado: Recorrido }) {
+  const formato = usePanelDireccionable(PANEL_FORMATO_RECORRIDO);
+  const { texto } = formatoALaVista({ guardado, previa: null });
   return (
-    <span className="tablero-arm-formato">
-      <PulsoButton
-        variant="secondary"
-        size="sm"
-        aria-pressed={formato.abierto}
-        onClick={() => formato.alternar()}
-        ayuda={formato.abierto ? "Volver a la escena" : "Estilo, paleta y patrón del recorrido"}
-      >
-        <Palette size={15} aria-hidden="true" />
-        Formato
-      </PulsoButton>
-      <span className={`tablero-arm-formato-estado${mirando ? " is-previa" : ""}`} aria-live="polite">
-        {mirando ? <span className="tablero-arm-formato-previa">Vista previa</span> : null}
-        {texto}
-      </span>
+    <PulsoButton variant="secondary" size="sm" aria-pressed={formato.abierto} onClick={() => formato.alternar()} ayuda={formato.abierto ? "Volver a la escena" : `Formato del recorrido: ${texto}`}>
+      <Palette size={15} aria-hidden="true" />
+      Formato
+    </PulsoButton>
+  );
+}
+
+/** Qué formato se mira en la galería, mientras se mira. */
+export function PreviaALaVista(p: FormatoALaVista) {
+  const { texto, mirando } = formatoALaVista(p);
+  return (
+    <span className="tablero-arm-formato-estado" aria-live="polite">
+      {mirando ? (
+        <>
+          <span className="tablero-arm-formato-previa">Vista previa</span>
+          {texto}
+        </>
+      ) : null}
     </span>
   );
 }

@@ -374,13 +374,16 @@ test_that("catalogo PULSO conserva geometria y alfa en navy blanco y negro", {
   source_img <- png::readPNG(source)
   variants <- lapply(paths, png::readPNG)
   expect_true(all(vapply(variants, function(img) identical(dim(img), dim(source_img)), logical(1))))
-  expect_true(all(vapply(variants, function(img) {
+  # La blanca cambia el emblema (contorno, con la estrella clara: test-logo-pulso-estrella-clara.R); las letras son las mismas.
+  expect_true(all(vapply(variants[c(1L, 3L)], function(img) {
     isTRUE(all.equal(img[, , 4], source_img[, , 4], tolerance = 0))
   }, logical(1))))
+  letras <- seq.int(460L, dim(source_img)[2])
+  expect_equal(variants[[2L]][, letras, 4], source_img[, letras, 4], tolerance = 0)
 
   visible <- source_img[, , 4] > 0
   visible_rgb <- rep(visible, 3)
   expect_equal(variants[[1L]][, , 1:3][visible_rgb], source_img[, , 1:3][visible_rgb], tolerance = 1 / 255)
-  expect_true(all(variants[[2L]][, , 1:3][visible_rgb] == 1))
+  expect_true(all(variants[[2L]][, , 1:3] == 1))
   expect_true(all(variants[[3L]][, , 1:3][visible_rgb] == 0))
 })
