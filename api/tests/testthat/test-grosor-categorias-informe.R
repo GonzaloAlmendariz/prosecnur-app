@@ -58,4 +58,7 @@ test_that("el mismo gráfico de 10 opciones sale con la misma barra aunque un t�
   g1 <- unique(.gci_grosores(out, 1)); g2 <- unique(.gci_grosores(out, 2))
   expect_lt(g1[1], .std_piso_escala_in())                # bajo el piso: no entra a la familia común
   expect_equal(g1, g2, tolerance = 0.005)                # pero iguala a su gemela de 10 opciones
+  # y se iguala hacia arriba (medición v7): la del título corto no adelgaza, es la de dos líneas la que recorta aire.
+  sola <- unique(.gci_grosores(.gci_plan_ppt(10L, titulos = list("Temas de las publicaciones"), sub = "Estudiantes de pregrado"), 1))
+  expect_equal(g2[1], sola[1], tolerance = 0.005)
 })
