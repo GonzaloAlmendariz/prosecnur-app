@@ -78,11 +78,6 @@ export type ContextTabRailProps<K extends string> = {
    * icon-only.
    */
   showLabels?: boolean;
-  /**
-   * El nombre de cada pestaña bajo su ícono, a cualquier tamaño de ventana. Es opt-in para rieles de pocas pestañas con
-   * nombre corto (una palabra); el tooltip conserva la descripción.
-   */
-  nombresAbajo?: boolean;
 };
 
 type ContextTabTooltip<K extends string> = {
@@ -123,7 +118,6 @@ export function ContextTabRail<K extends string>({
   className,
   footer,
   showLabels = false,
-  nombresAbajo = false,
 }: ContextTabRailProps<K>) {
   const [tooltip, setTooltip] = useState<ContextTabTooltip<K> | null>(null);
 
@@ -186,7 +180,6 @@ export function ContextTabRail<K extends string>({
       className={[
         "pulso-context-tab-rail",
         showLabels ? "pulso-context-tab-rail--labeled" : undefined,
-        nombresAbajo ? "pulso-context-tab-rail--nombres" : undefined,
         className,
       ].filter(Boolean).join(" ")}
       aria-label={ariaLabel}
@@ -254,7 +247,6 @@ export function ContextTabRail<K extends string>({
                     encabezado del workbench, que es donde hay sitio para decirlo
                     con palabras. */}
                 <Icon className="pulso-context-tab-icon" aria-hidden="true" focusable="false" />
-                {nombresAbajo ? <span className="pulso-context-tab-nombre" aria-hidden="true">{item.label}</span> : null}
                 {showLabels ? (
                   <span className="pulso-context-tab-copy">
                     <span className="pulso-context-tab-label">{item.label}</span>

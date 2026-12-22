@@ -433,7 +433,6 @@ export default function GraficosPage() {
                 panelId="graficos-panel"
                 tabId={(key) => `graficos-tab-${key}`}
                 onChange={irPestana}
-                nombresAbajo
               />
             )}
           >

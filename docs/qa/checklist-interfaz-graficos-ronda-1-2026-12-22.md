@@ -16,5 +16,5 @@ Alcance: cabecera, Láminas, Informe y Salida. Formato y Plantillas van en su pr
 | U5 | Tipo de lámina: zonas de gráfico visibles; "Comparar" al pasar, enfocar o elegir | `laminas/selectores/` | Hecho |
 | U6 | Tipo de gráfico: galería continua por familia, que abre en la familia del gráfico actual | `laminas/selectores/SelectorTipoGrafico.tsx` | Hecho |
 | U7 | Públicos de Cobertura: lista plana y "Base principal" en lugar de "Default" | `laminas/gruposPadron/` | Hecho |
-| U8 | Nombre bajo el ícono en el riel de Gráficos | `components/ContextTabRail.tsx` (`nombresAbajo`) | En la rama, por aprobar: se aparta del riel solo con ícono de los demás módulos y lo decide Gonzalo |
+| U8 | Riel de Gráficos solo con ícono, como los demás módulos | `components/ContextTabRail.tsx` | Descartado el nombre bajo el ícono: decisión de Gonzalo del 2026-12-09, que no se reabre |
 | U9 | Ventana de 1280: chip del proyecto centrado con la barra de módulos; la barra de acciones de Estructura no repite el número de la lámina, que se cortaba | `app/theme.css`, `laminas/estructuraInforme.css` | Hecho |
