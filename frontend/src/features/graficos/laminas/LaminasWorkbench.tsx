@@ -6,6 +6,7 @@
 import { Presentation } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { searchDePiezaIdentidad } from "../estilo/direccionIdentidad";
 import { useSession } from "../../../lib/SessionContext";
 import { useAvisosPlanSesion } from "../avisosPlan";
 import { useDeclaracionAplicada } from "../useDeclaracionAplicada";
@@ -468,6 +469,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
         onCambiarGrafico={abrirSelectorGrafico}
         onInsertarLamina={() => abrirSelectorLamina("insertar")}
         formas={vista.formas}
+        onEditarEnFormato={(pieza) => navigate({ pathname: location.pathname, search: searchDePiezaIdentidad(location.search, pieza) })}
       />
       <div
         ref={marcoInspectorRef}
