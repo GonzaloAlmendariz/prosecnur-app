@@ -401,3 +401,28 @@
   border-radius: 0;
   box-shadow: none;
 }
+
+/* El párrafo de la lámina (ParrafoMaqueta, 21-12): el texto confirmado en el hueco que deja el gráfico, con el filete
+   del acento como el motor. Se corta dentro de su caja; el texto entero está en el campo. */
+.pulso-f6-maqueta-parrafo {
+  position: absolute;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+}
+
+.pulso-f6-maqueta-parrafo-texto {
+  display: block;
+  padding-left: 1.2cqw;
+  border-left: 0.35cqw solid var(--maqueta-titulo-color, var(--pulso-border-strong));
+  color: var(--maqueta-base-color, var(--pulso-text));
+  font-size: max(1.6cqw, 8px);
+  line-height: 1.35;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.pulso-f6-maqueta-parrafo .is-vacio {
+  color: var(--pulso-text-faint);
+}
