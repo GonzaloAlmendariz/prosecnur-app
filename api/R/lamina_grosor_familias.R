@@ -66,15 +66,21 @@
 .lam_gf_registrar <- function(doc, lz, nombre, rehacer) {
   if (!inherits(doc, "rpptx") || !.lam_avisos_activo() || is.null(lz$gf_grosor)) return(invisible(NULL))
   .LAM_GF$laminas[[length(.LAM_GF$laminas) + 1L]] <- list(idx = length(doc), grosor = lz$gf_grosor, nombre = nombre, firma = .lam_gf_firma(lz),
+                                                         piso = .lam_gf_categorias_piso(),
                                                          rehacer = .lam_gf_con_contexto(rehacer))
   invisible(NULL)
 }
 
 #' Familias del registro: por firma (barras de escala y Sí/No), las de dos o más láminas, con su grosor mínimo
+#'
+#' Una lámina cuya barra no llega al piso del estándar (el que regía al componerla) no entra a su familia: conserva su
+#' barra y no adelgaza a sus gemelas (Gonzalo, 2026-12-22: "¿por qué las barras salen tan delgadas?").
 #' @return data.frame `firma`, `minimo`, `n`.
 #' @keywords internal
 .lam_gf_familias <- function(laminas = .LAM_GF$laminas) {
-  if (!length(laminas)) return(data.frame(firma = character(0), minimo = numeric(0), n = integer(0)))
+  vacio <- data.frame(firma = character(0), minimo = numeric(0), n = integer(0))
+  if (length(laminas)) laminas <- Filter(function(L) L$grosor >= (L$piso %||% 0) - 0.003, laminas)
+  if (!length(laminas)) return(vacio)
   fi <- vapply(laminas, `[[`, "", "firma"); gr <- vapply(laminas, `[[`, 0, "grosor")
   f <- stats::aggregate(gr, list(firma = fi), function(x) c(minimo = min(x), n = length(x)))
   out <- data.frame(firma = f$firma, minimo = f$x[, "minimo"], n = as.integer(f$x[, "n"]), stringsAsFactors = FALSE)
