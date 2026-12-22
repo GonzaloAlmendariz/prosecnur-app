@@ -6,7 +6,6 @@
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ClipboardList, Scale } from "../../../vendor/lucide-react";
 import { ListaPartes, type GrupoDePartes } from "../../../components/ListaPartes";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -23,6 +22,8 @@ import { EnlaceFichaDelEstudio } from "../../estudio/EnlaceFichaDelEstudio";
 import { PANEL_DATOS_INFORME, PANEL_DIFERENCIAS_INFORME, PANEL_DIFERENCIAS_REGLA } from "../panelesGraficos";
 import { DatosInformeDialog } from "../laminas/datosInforme/DatosInformeDialog";
 import { useDatosInformeUi } from "../laminas/datosInforme/store";
+import { useDiferenciasUi } from "../laminas/diferencias/store";
+import { getDiferenciasRegla, type ReglaDiferenciasRespuesta } from "../../../api/graficosDiferencias";
 import { ReglaDiferenciasDialog } from "../laminas/diferencias/ReglaDiferenciasDialog";
 import { PlanPortatilContenido } from "../compartir/PlanPortatilContenido";
 import { SeccionesJsonContenido } from "../compartir/SeccionesJsonContenido";
@@ -32,7 +33,7 @@ import { itemsCompartirMenu } from "../compartir/menuCompartir";
 import { modoMultibaseDelPlan } from "../modoMultibase";
 import { useGraficosReportScope } from "../reportScope";
 import { useVariables } from "../useVariables";
-import { PARTES_INFORME, parteDeInforme, publicosDelInforme, textoVentana, type ParteInforme } from "./modeloInforme";
+import { PARTES_INFORME, parteDeInforme, publicosDelInforme, reglaEnPalabras, textoVentana, type ParteInforme } from "./modeloInforme";
 import "../estiloInforme/estiloInforme.css";
 import "../salida/salida.css";
 import "./informe.css";
@@ -58,7 +59,7 @@ export default function PestanaInforme() {
   const parte = parteDeInforme(foco);
   const elegir = (k: ParteInforme) => navigate({ pathname, search: conNivel(search, "foco", k) }, { replace: true });
   const grupos: GrupoDePartes<ParteInforme>[] = [
-    { id: "declarar", titulo: "Se declara una vez", partes: PARTES_INFORME.slice(0, 3).map((p) => ({ clave: p.clave, rotulo: p.rotulo, detalle: DETALLE[p.clave] })) },
+    { id: "declarar", titulo: "Datos y reglas", partes: PARTES_INFORME.slice(0, 3).map((p) => ({ clave: p.clave, rotulo: p.rotulo, detalle: DETALLE[p.clave] })) },
     { id: "contenido", titulo: "Contenido", partes: PARTES_INFORME.slice(3).map((p) => ({ clave: p.clave, rotulo: p.rotulo, detalle: DETALLE[p.clave] })) },
   ];
   const propia = parte === "compara" || parte === "ficha" || parte === "llevar";
@@ -121,86 +122,94 @@ function LoQueSeCompara() {
   const anterior = respuesta?.informe?.medicion_anterior;
   const nCifras = anterior ? Object.keys(anterior.cifras).length : 0;
   const ediciones = respuesta?.informe?.ediciones ?? [];
-  const abrirDatos = (
-    <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>
-      <ClipboardList size={14} aria-hidden="true" /> Datos del informe
-    </PulsoButton>
-  );
+  const reglaDelInforme = useReglaDelInforme();
   const revisarMarcas = () => navigate({ pathname, search: searchConPanel(searchConNivel(search, "pestana", "laminas"), PANEL_DIFERENCIAS_INFORME) });
   const variasBases = nBasesPrincipalesDeEstado(sesion?.state) >= 2;
   return (
-    <>
-      <Seccion titulo="Públicos" acciones={abrirDatos}>
-        <p className="pulso-salida-nota">{publicos.texto}</p>
-        {publicos.nombres.length > 0 && (
-          <ul className="pulso-informe-fichas" aria-label="Públicos del informe">
-            {publicos.nombres.map((n) => <li key={n}>{n}</li>)}
-          </ul>
-        )}
-      </Seccion>
-      <Seccion
-        titulo="Diferencias entre grupos"
-        acciones={(
-          <>
-            <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DIFERENCIAS_REGLA.id} onClick={regla.abrir}>
-              <Scale size={14} aria-hidden="true" /> Regla de diferencias
-            </PulsoButton>
-            <PulsoButton variant="secondary" size="sm" onClick={revisarMarcas}>Revisar las marcas por lámina</PulsoButton>
-          </>
-        )}
-      >
-        <p className="pulso-salida-nota">La regla vale para todo el informe: qué prueba se usa y desde qué diferencia una lámina marca a un grupo.</p>
-      </Seccion>
-      <Seccion
-        titulo="Medición anterior"
-        acciones={(
-          <>
-            {variasBases ? (
-              <>
-                <Link className="pulso-button pulso-button--secondary pulso-button--sm" to="/carga?pestana=equivalencias">Emparejar en Carga</Link>
-                <Link className="pulso-button pulso-button--ghost pulso-button--sm" to="/analitica?pestana=comparativos">Ver en Analítica</Link>
-              </>
-            ) : (
-              <Link className="pulso-button pulso-button--secondary pulso-button--sm" to="/carga?pestana=bases">Agregar la base en Carga</Link>
-            )}
-            <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>Escribir las cifras</PulsoButton>
-          </>
-        )}
-      >
-        <p className="pulso-salida-nota">
-          La medición anterior entra como otra base del estudio, emparejada pregunta por pregunta con la actual, o con sus cifras escritas en Datos del informe.
-        </p>
-        {nCifras > 0 && anterior && (
-          <p className="pulso-salida-nota">{`${anterior.rotulo || "Medición anterior"}: ${nCifras} ${nCifras === 1 ? "cifra escrita" : "cifras escritas"}.`}</p>
-        )}
-      </Seccion>
-      <Seccion titulo="Ediciones" acciones={(
-        <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>
-          {ediciones.length ? "Cambiar las ediciones" : "Declarar ediciones"}
-        </PulsoButton>
-      )}>
-        <p className="pulso-salida-nota">
-          {ediciones.length
+    <Panel title="Comparaciones" className="pulso-salida-bloque" aria-label="Comparaciones" data-qa-geometry-member>
+      <dl className="pulso-informe-ajustes">
+        <Ajuste nombre="Públicos" valor={publicos.nombres.length ? null : publicos.rotulo} nota={publicos.texto} nombres={publicos.nombres} etiqueta="Públicos del informe">
+          <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>
+            {publicos.nombres.length ? "Cambiar los públicos" : "Declarar públicos"}
+          </PulsoButton>
+        </Ajuste>
+        <Ajuste nombre="Diferencias entre grupos" valor={reglaDelInforme.valor} nota={reglaDelInforme.nota}>
+          <PulsoButton variant="ghost" size="sm" onClick={revisarMarcas}>Revisar por lámina</PulsoButton>
+          <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DIFERENCIAS_REGLA.id} onClick={regla.abrir}>Cambiar la regla</PulsoButton>
+        </Ajuste>
+        <Ajuste nombre="Medición anterior"
+          valor={nCifras > 0 && anterior ? `${anterior.rotulo || "Medición anterior"}, ${nCifras} ${nCifras === 1 ? "cifra escrita" : "cifras escritas"}` : null}
+          vacio={nCifras > 0 ? undefined : "Sin declarar"}
+          nota="Entra como otra base del estudio, emparejada con la actual, o con sus cifras escritas.">
+          {variasBases ? (
+            <>
+              <Link className="pulso-button pulso-button--ghost pulso-button--sm" to="/analitica?pestana=comparativos">Ver en Analítica</Link>
+              <Link className="pulso-button pulso-button--ghost pulso-button--sm" to="/carga?pestana=equivalencias">Emparejar en Carga</Link>
+            </>
+          ) : (
+            <Link className="pulso-button pulso-button--ghost pulso-button--sm" to="/carga?pestana=bases">Agregar la base en Carga</Link>
+          )}
+          <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>
+            {nCifras > 0 ? "Cambiar las cifras" : "Escribir las cifras"}
+          </PulsoButton>
+        </Ajuste>
+        <Ajuste nombre="Ediciones" valor={null} vacio={ediciones.length ? undefined : "Ninguna"} nombres={ediciones.map((e) => e.rotulo)} etiqueta="Ediciones del informe"
+          nota={ediciones.length
             ? "El mismo informe sobre los casos de cada edición. Se exportan desde el menú Exportar, en Por edición."
-            : "Sin ediciones: el informe se exporta con todos los casos. Una edición repite el informe sobre los casos de un actor o una carrera."}
-        </p>
-        {ediciones.length > 0 && (
-          <ul className="pulso-informe-fichas" aria-label="Ediciones del informe">
-            {ediciones.map((e) => <li key={e.id}>{e.rotulo}</li>)}
-          </ul>
-        )}
-      </Seccion>
-    </>
+            : "El informe se exporta con todos los casos. Una edición lo repite sobre los casos de un actor o una carrera."}>
+          <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>
+            {ediciones.length ? "Cambiar las ediciones" : "Declarar ediciones"}
+          </PulsoButton>
+        </Ajuste>
+      </dl>
+    </Panel>
   );
 }
 
+/** Una fila de Comparaciones: qué es, cómo está hoy y, a la derecha, con qué se cambia. */
+function Ajuste({ nombre, valor, vacio, nota, nombres = [], etiqueta, children }: {
+  nombre: string; valor: string | null; vacio?: string; nota?: string; nombres?: readonly string[]; etiqueta?: string; children: ReactNode;
+}) {
+  return (
+    <div className="pulso-informe-ajuste">
+      <dt>{nombre}</dt>
+      <dd className="pulso-informe-ajuste-valor">
+        {valor && <strong>{valor}</strong>}
+        {!valor && vacio && <span className="is-vacio">{vacio}</span>}
+        {nombres.length > 0 && (
+          <ul className="pulso-informe-fichas" aria-label={etiqueta}>
+            {nombres.map((n) => <li key={n}>{n}</li>)}
+          </ul>
+        )}
+        {nota && <small>{nota}</small>}
+      </dd>
+      <dd className="pulso-informe-ajuste-acciones">{children}</dd>
+    </div>
+  );
+}
+
+/** La regla de diferencias vigente en palabras. Se vuelve a leer al aplicar otra (`version` del store). */
+function useReglaDelInforme(): { valor: string | null; nota: string } {
+  const version = useDiferenciasUi((s) => s.version);
+  const [r, setR] = useState<ReglaDiferenciasRespuesta | "error" | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    getDiferenciasRegla().then((x) => { if (vivo) setR(x); }).catch(() => { if (vivo) setR("error"); });
+    return () => { vivo = false; };
+  }, [version]);
+  if (r === null) return { valor: null, nota: "Leyendo la regla del informe" };
+  if (r === "error") return { valor: null, nota: "No se pudo leer la regla del informe." };
+  return { valor: reglaEnPalabras(r.regla), nota: r.origen === "estudio" ? "Vale para las láminas, el Word y las tablas de cruces." : "Propuesta según el diseño del estudio; vale mientras no se guarde otra." };
+}
+
 /** Públicos declarados por variable en Datos del informe (G12), o `null` si el informe compara cada base. */
-function publicosDeclarados(r: DatosInformeRespuesta | null): { texto: string; nombres: string[] } | null {
+function publicosDeclarados(r: DatosInformeRespuesta | null): { rotulo: string; texto: string; nombres: string[] } | null {
   const p = r?.informe?.publicos;
   if (!r || !p) return null;
   const v = r.variables.find((x) => x.variable === p.variable && (!p.base || x.base === p.base));
   const rotulo = v?.rotulo || p.variable;
   return {
+    rotulo,
     texto: `Cada categoría de "${rotulo}" es un público del informe en los gráficos de Síntesis.`,
     nombres: (v?.categorias ?? []).map((c) => c.rotulo),
   };

@@ -28,6 +28,7 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const ir = (slideId: string) => navigate({ pathname, search: conNivel(searchConNivel(search, "pestana", "laminas"), "foco", slideId) });
+  const sinColor = revision.laminas.filter((l) => l.puntos.some((p) => p.tipo === "colores")).length;
   const tipos = new Set(revision.laminas.flatMap((l) => l.puntos.map((p) => p.tipo)));
   const coberturaMotor = revision.laminasTotales > 0 && revision.vistas < revision.laminasTotales
     ? `Los avisos del motor llegan con la vista previa de cada lámina: ${formatoConteo(revision.vistas)} de ${laminas(revision.laminasTotales)} ${revision.laminasTotales === 1 ? "previsualizada" : "previsualizadas"}.`
@@ -44,7 +45,9 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
           <div className="pulso-salida-arreglos">
             {revision.completarColores && (
               <div className="pulso-salida-arreglo">
-                <span>Hay respuestas sin color fijo. Se completan con los colores que ya usa el informe o, si no hay, con los de la paleta.</span>
+                <span>
+                  <strong>{laminas(sinColor)} con respuestas sin color fijo.</strong> Se completan con los colores que ya usa el informe o, si no hay, con los de la paleta.
+                </span>
                 <PulsoButton variant="secondary" size="sm" onClick={revision.completarColores}>Completar los colores</PulsoButton>
               </div>
             )}
@@ -76,7 +79,10 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
                 <ul className="pulso-salida-puntos">
                   {l.puntos.map((p, k) => (
                     <li key={`${p.tipo}-${k}`} className={`pulso-salida-punto is-${p.tipo}`}>
-                      <span className="pulso-salida-punto-tipo">{ROTULO_TIPO[p.tipo]}</span>
+                      {/* La etiqueta va una vez por tipo: repetida en cada renglón tapaba lo que cambia, que es la pregunta. */}
+                      {l.puntos[k - 1]?.tipo === p.tipo
+                        ? <span className="pulso-sr-only">{ROTULO_TIPO[p.tipo]}</span>
+                        : <span className="pulso-salida-punto-tipo">{ROTULO_TIPO[p.tipo]}</span>}
                       <span className="pulso-salida-punto-texto">{p.texto}</span>
                     </li>
                   ))}

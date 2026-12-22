@@ -120,7 +120,6 @@ export function SelectorTipoLamina({ slide, posicion, cerrar }: Props) {
     }),
   })), [registry, slidesById]);
   const nombreDe = (op: OpcionLamina): string => nombreDeOpcion(op, slidesById);
-  const usoDe = (op: OpcionLamina): string => usoDeOpcion(op, slidesById);
   const opciones = useMemo(() => {
     if (busqueda) {
       const todas = intenciones.flatMap((i) => opcionesDe(i));
@@ -371,7 +370,6 @@ export function SelectorTipoLamina({ slide, posicion, cerrar }: Props) {
                       nombre={nombreDe(op)}
                       clase={preset?.clase ?? "lamina"}
                       meta={preset?.grafico || sinGraficoDe(op) ? "" : rotuloRanuras(t)}
-                      uso={usoDe(op)}
                       glifo={preset?.grafico?.graficador}
                       graficos={graficosDe(op)}
                       variante={varianteInicial(op)}

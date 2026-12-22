@@ -261,7 +261,7 @@ function NodoArbol({ nodo, registrar, abierto, onAlternar, onPlegado, fila }: {
           onAnimationEnd={saliendo ? alTerminarLaSalida(terminar) : undefined}
           {...(saliendo ? ATRIBUTOS_INERTES : SIN_ATRIBUTOS)}
         >
-          {/* Filas de lámina: marco fijo de 52 px (C2), sea cual sea el título. */}
+          {/* Filas de lámina: marco fijo de 40 px (C2), sea cual sea el título. */}
           <ul className="pulso-f6-filas" data-qa-geometry-group="graficos/f6-estructura-filas" data-qa-geometry-contract="equal">
             {nodo.clase === "bloque"
               ? nodo.laminas.map((l) => fila(l, 0))

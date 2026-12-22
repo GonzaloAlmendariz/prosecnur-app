@@ -17,6 +17,8 @@ import { clavePreview } from "../../previewLaminaCoordinador";
 import { useGraficosReportScope } from "../../reportScope";
 import { usePlanStore } from "../../store";
 import type { LaminaEnEstructura } from "../modeloEstructura";
+import { useLaminasUi } from "../laminasStore";
+import { laminaParaDibujo } from "../previaLaminas";
 import { avanceLote, planPedido, type LaminaClave } from "./loteMiniaturas";
 import { useMiniaturasLoteStore } from "./miniaturasStore";
 import { iniciarPollLote } from "./pollLote";
@@ -48,28 +50,34 @@ export function useClaveGlobalMiniaturas(): string {
   return useMemo(() => clavePreview({ presets, paletas, overrides, scope }), [presets, paletas, overrides, scope]);
 }
 
-/** `visible`: la tira se ve (en el marco compacto se pliega por CSS y no tiene sentido dibujar lo que nadie mira). */
+/** `visible`: alguien mira lo dibujado (21-12: sólo con "Previsualizar" en "Todas"; sin eso no se dibuja nada). */
 export function useMiniaturasLote(laminas: readonly LaminaEnEstructura[], visible: boolean) {
   const { search } = useLocation();
   const scope = useGraficosReportScope(search);
   const { state } = useSession();
   const habilitada = (!!state?.analitica_prep_ok || scope === "consolidated") && visible;
+  // La respuesta de un pedido en vuelo lee si el modo sigue encendido al llegar, no al salir.
+  const habilitadaRef = useRef(habilitada);
+  habilitadaRef.current = habilitada;
   const slides = usePlanStore((s) => s.plan.slides);
   const entradas = useMiniaturasLoteStore((s) => s.entradas);
   const vigente = useMiniaturasLoteStore((s) => s.vigente);
   const lotes = useMiniaturasLoteStore((s) => s.lotes);
   const forzadas = useMiniaturasLoteStore((s) => s.forzadas);
   const enVuelo = useMiniaturasLoteStore((s) => s.enVuelo);
+  // Mientras el analista escribe con la vista previa encendida, el lote dibuja con los textos de antes (previaLaminas.ts).
+  const congelados = useLaminasUi((s) => s.textosCongelados);
 
   // Misma clave que la vista previa: lámina + antetítulo heredado + estilo global + alcance.
   const global = useClaveGlobalMiniaturas();
   const pedibles = useMemo<LaminaPedible[]>(() => {
     const porId = new Map(slides.map((s) => [s.id, s]));
     return laminas.flatMap((l) => {
-      const slide = porId.get(l.id);
+      const delPlan = porId.get(l.id);
+      const slide = delPlan ? laminaParaDibujo(delPlan, congelados) : null;
       return slide ? [{ id: l.id, slide, clave: `${global}|${claveLocal(slide, l.antetituloHeredado)}` }] : [];
     });
-  }, [laminas, slides, global]);
+  }, [laminas, slides, global, congelados]);
 
   // Pedir lo que cambió (o lo pendiente sin lote), con espera para no lanzar un lote por tecla.
   useEffect(() => {
@@ -93,7 +101,12 @@ export function useMiniaturasLote(laminas: readonly LaminaEnEstructura[], visibl
         reemplazar: plan.reemplazar,
         ...(scope === "consolidated" ? { scope: "consolidated" as const } : {}),
       }).then(
-        (r) => useMiniaturasLoteStore.getState().iniciarLote({ loteId: r.lote_id, jobId: r.job_id, claves }, { reemplazo: plan.reemplazar }),
+        (r) => {
+          const st = useMiniaturasLoteStore.getState();
+          st.iniciarLote({ loteId: r.lote_id, jobId: r.job_id, claves }, { reemplazo: plan.reemplazar });
+          // Se apagó "Todas" mientras el pedido viajaba: el lote recién registrado se suelta y su job se cancela.
+          if (!habilitadaRef.current) for (const jobId of st.abandonarLotes()) void apiJobCancel(jobId).catch(() => undefined);
+        },
         (e: unknown) => useMiniaturasLoteStore.getState().fallar(claves, e instanceof Error ? e.message : String(e)),
       );
       // Un lote que no reemplaza (láminas recién vistas) no cancela nada: basta la espera corta para agrupar el scroll.
@@ -120,6 +133,14 @@ export function useMiniaturasLote(laminas: readonly LaminaEnEstructura[], visibl
       }, { leer: (loteId) => apiGraficosMiniaturasLote(loteId) }));
     }
   }, [lotes]);
+
+  // Apagar "Todas" corta lo que falta dibujar: lo ya dibujado queda para la próxima vez.
+  useEffect(() => {
+    if (habilitada) return;
+    for (const parar of polls.current.values()) parar();
+    polls.current.clear();
+    for (const jobId of useMiniaturasLoteStore.getState().abandonarLotes()) void apiJobCancel(jobId).catch(() => undefined);
+  }, [habilitada]);
 
   // Salir de Láminas cancela los lotes (cola cancelable); lo ya dibujado queda en la caché del backend y en la tira.
   useEffect(() => {

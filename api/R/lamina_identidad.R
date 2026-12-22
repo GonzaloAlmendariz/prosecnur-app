@@ -377,7 +377,7 @@
     .lam_portada_encargo(lz, .lam_portada_lineas(enc), 1.6, 4.5, 10.1, 0.7, .std_pt("portada_encargo"), azul, align = "center")
   }
   redibuja <- .lam_portada_formato_redibuja(fp)
-  if (redibuja) .lam_portada_formato_filete(lz, coral)
+  if (redibuja) .lam_portada_formato_filete(lz, fp$filete %||% coral)
   logos <- if (redibuja) .lam_logos_cliente(c("portada_izquierda", "portada_derecha")) else .lam_logos_cliente_tapar(lz, c("portada_izquierda", "portada_derecha"))
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:portada")
   if (redibuja) doc <- .lam_portada_formato_logos(doc, fp, names(logos), variante, layout)
