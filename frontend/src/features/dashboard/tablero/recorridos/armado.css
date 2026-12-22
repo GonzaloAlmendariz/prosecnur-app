@@ -10,6 +10,8 @@
 .tablero-arm {
   /* Alto de las tres cabeceras (guion, escenario y panel, la única de dos líneas): comparten su borde inferior. */
   --arm-cab: 48px;
+  /* Alto de los dos pies (el del guion y el del escenario): comparten su filete. */
+  --arm-barra-pie: 52px;
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr) 320px;
   grid-template-rows: minmax(0, 1fr);
@@ -95,16 +97,14 @@
   font-weight: var(--pulso-type-subtitle-weight);
 }
 
-.tablero-arm-guion-cab > span {
-  display: inline-flex;
-  gap: 2px;
-}
-
-/* Apagado con su causa: sin la caja que el hover pone. */
-.tablero-arm-guion-cab .pulso-button.pulso-button--icon.pulso-button--quiet[aria-disabled="true"]:hover {
-  border-color: transparent;
-  background: transparent;
-  color: var(--pulso-text-faint);
+.tablero-arm-guion-cab small {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* --- Guion ---------------------------------------------------------------------------------- */
@@ -456,7 +456,10 @@
 .tablero-arm-guion-pie {
   flex: none;
   display: flex;
-  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-3);
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--arm-barra-pie);
+  padding: 0 var(--pulso-space-3);
   border-top: 1px solid var(--pulso-border);
 }
 
@@ -497,12 +500,16 @@
   container: arm-cab / inline-size;
 }
 
-/* Formato y Revisión, a la izquierda de la cabecera, separados como dos botones. */
+/* Lo del recorrido entero: Formato y Revisión, a la izquierda de la cabecera; detrás, el formato que se mira. */
 .tablero-arm-cab-formato {
   min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--pulso-space-3);
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-cab-formato > .pulso-button {
+  flex: none;
 }
 
 .tablero-arm-revision-cuenta {
@@ -524,26 +531,15 @@
   color: var(--pulso-warn-fg);
 }
 
-/* El formato del recorrido: el botón que abre el panel y, junto a él, el estilo guardado o el que se mira. */
-.tablero-arm-formato {
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
-}
-
 .tablero-arm-formato-estado {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--pulso-text-muted);
+  margin-left: var(--pulso-space-2);
+  color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-}
-
-.tablero-arm-formato-estado.is-previa {
-  color: var(--pulso-text);
 }
 
 .tablero-arm-formato-previa {
@@ -564,7 +560,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2);
   margin-left: auto;
 }
 
@@ -572,7 +568,6 @@
 .tablero-arm-presentar {
   display: inline-flex;
   align-items: stretch;
-  margin-left: var(--pulso-space-1);
 }
 
 .tablero-arm-presentar .pulso-button.tablero-arm-presentar-boton {
@@ -593,26 +588,23 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-1);
   border-radius: 0 0 calc(var(--pulso-radius-card) - 1px) calc(var(--pulso-radius-card) - 1px);
   background: var(--pulso-surface-3);
 }
 
-/* La escena y su pie, juntos y al centro de la mesa. */
+/* La escena, al centro de la mesa y con el mismo aire por los cuatro lados. */
 .tablero-arm-escenario-caja {
-  /* El pie mide lo que sus controles (28 px) más el aire que lo separa del escenario: sin relleno debajo, que el
-     chequeo de geometría leía como capacidad sin usar (6 px) y le quitaba ese alto al escenario. 36 = 8 de aire + 28 del control. */
-  --arm-pie: 36px;
-  --arm-escenario: min(100cqw, calc((100cqh - var(--arm-pie)) * 16 / 9));
+  --arm-escenario: min(100cqw, calc(100cqh * 16 / 9));
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  margin: var(--pulso-space-3);
   container-type: size;
 }
 
-/* El escenario, 16:9 y tan grande como cabe con su pie. */
+/* El escenario, 16:9 y tan grande como cabe. */
 .tablero-arm-escenario-marco {
   position: relative;
   flex: none;
@@ -628,8 +620,8 @@
   border-radius: var(--pulso-radius);
 }
 
-/* El pie va pegado al escenario y mide su ancho: a la izquierda, en qué escena se está y las flechas; a la derecha,
-   sus acciones. Cuando el escenario es angosto, las acciones quedan en su ícono (con su nombre accesible). */
+/* Lo de la escena elegida, en una barra al pie de la mesa que comparte filete con el pie del guion: a la izquierda, en
+   cuál se está y las flechas; a la derecha, sus acciones. En una mesa angosta "Ver la entrada" queda en su ícono. */
 .tablero-arm-escenario-pie {
   flex: none;
   display: flex;
@@ -637,10 +629,11 @@
   justify-content: space-between;
   gap: var(--pulso-space-2);
   box-sizing: border-box;
-  width: var(--arm-escenario);
-  height: var(--arm-pie);
-  padding-top: var(--pulso-space-2);
-  margin-inline: auto;
+  height: var(--arm-barra-pie);
+  padding: 0 var(--pulso-space-3) 0 var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+  border-radius: 0 0 calc(var(--pulso-radius-card) - 1px) calc(var(--pulso-radius-card) - 1px);
+  background: var(--pulso-surface);
   container: arm-pie / inline-size;
 }
 
@@ -649,6 +642,10 @@
   flex: none;
   display: inline-flex;
   align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-pie-pasos {
   gap: 2px;
 }
 
@@ -662,12 +659,12 @@
   white-space: nowrap;
 }
 
-/* Apagado con su causa: sin la caja que el hover pone. */
+/* Apagado con su causa: conserva su caja, para que la barra no cambie de forma, y no responde al puntero. */
 .tablero-arm-pie-acciones .pulso-button[aria-disabled="true"],
 .tablero-arm-pie-acciones .pulso-button[aria-disabled="true"]:hover {
-  border-color: transparent;
-  background: transparent;
-  color: var(--pulso-text-faint);
+  border-color: var(--pulso-control-disabled-border);
+  background: var(--pulso-control-disabled-bg);
+  color: var(--pulso-control-disabled-fg);
   cursor: not-allowed;
 }
 
@@ -887,64 +884,65 @@
   min-height: 44px;
 }
 
-/* Encuadre: la página en filas de fichas (orden y proporción de la página, sin solapes). */
+/* Encuadre: los bloques de la página, una fila por bloque a lo ancho, en una sola caja con filetes entre filas. */
+.tablero-arm-graficos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+}
+
 .tablero-arm-plano {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface);
 }
 
-.tablero-arm-plano-fila {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 6px;
-}
-
-/* Cada ficha reparte la fila según su ancho en la página; nunca baja de su palabra más larga y, si no cabe, pasa
-   a la línea siguiente. */
 .tablero-arm-plano-bloque {
   display: flex;
-  flex: var(--plano-ancho, 3) 1 0%;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
-  min-width: min-content;
-  position: relative;
+  gap: var(--pulso-space-2);
+  width: 100%;
   min-height: 36px;
   margin: 0;
   padding: 6px var(--pulso-space-2);
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
   font: inherit;
   text-align: left;
-  /* El nombre se parte entre palabras dentro de su ficha: así la fila conserva la proporción de la página. */
   white-space: normal;
-  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.tablero-arm-plano-libre {
-  flex: var(--plano-ancho, 0) 1 0%;
-  min-width: 0;
+.tablero-arm-plano-bloque + .tablero-arm-plano-bloque {
+  border-top: 1px solid var(--pulso-border);
 }
 
-/* La ficha se dibuja con su pseudo-elemento, como el resto de miniaturas del panel (no es un bloque con marco). */
-.tablero-arm-plano-bloque::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-control-radius);
+.tablero-arm-plano-bloque:active {
+  transform: none;
+}
+
+.tablero-arm-plano-casilla {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 4px;
   background: var(--pulso-surface);
-  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
+  color: var(--pulso-surface);
 }
 
 .tablero-arm-plano-marca {
-  position: relative;
-  flex: none;
   animation: tablero-arm-marca-entra var(--motion-dur-fast) var(--motion-ease-out);
 }
 
@@ -956,43 +954,39 @@
   }
 }
 
-.tablero-arm-plano-bloque > span {
-  position: relative;
+.tablero-arm-plano-nombre {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-medium);
-  line-height: 1.25;
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: none;
+  line-height: 1.3;
+}
+
+.tablero-arm-plano-principal {
+  flex: none;
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 @media (hover: hover) {
-  .tablero-arm-plano-bloque:not(.is-encendido):hover::before {
-    border-color: var(--pulso-border-strong);
+  .tablero-arm-plano-bloque:hover {
     background: var(--pulso-surface-2);
   }
 }
 
 .tablero-arm-plano-bloque:focus-visible {
   outline: var(--mov-foco);
-  outline-offset: 1px;
-}
-
-.tablero-arm-plano-bloque.is-encendido::before {
-  border-color: var(--module-accent, var(--pulso-primary));
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  outline-offset: -2px;
 }
 
 .tablero-arm-plano-bloque.is-encendido {
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--pulso-text);
 }
 
-.tablero-arm-plano-bloque.is-principal::before {
+.tablero-arm-plano-bloque.is-encendido .tablero-arm-plano-casilla {
+  border-color: var(--module-accent, var(--pulso-primary));
   background: var(--module-accent, var(--pulso-primary));
-}
-
-.tablero-arm-plano-bloque.is-principal {
-  color: var(--pulso-surface);
 }
 
 .tablero-arm-cuenta {
@@ -1002,15 +996,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* La cuenta y "Ver en la página" en un renglón bajo el plano: el botón al extremo, sin sumar una fila. */
+/* "Gráficos" y, al otro extremo, cuántos lleva la escena: el rótulo de la lista. */
 .tablero-arm-cuenta-fila {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: var(--pulso-space-1) var(--pulso-space-2);
+  gap: var(--pulso-space-2);
   min-width: 0;
-  margin-top: calc(-1 * var(--pulso-space-1));
+}
+
+.tablero-arm-cuenta-rotulo {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .tablero-arm-aviso {
@@ -1256,8 +1254,15 @@
   flex-direction: column;
 }
 
-.tablero-arm-anadir-propio {
-  display: flex;
+/* Las dos acciones al pie del encuadre, del mismo ancho. Una sola ocupa su mitad. */
+.tablero-arm-encuadre-acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-encuadre-acciones .pulso-button {
+  width: 100%;
 }
 
 .tablero-arm-rotulo {
@@ -1303,7 +1308,7 @@
     grid-template-columns: 172px minmax(0, 1fr) 296px;
   }
 
-  /* En el guion angosto, duplicar y borrar taparían la miniatura: quedan los de la cabecera y sus atajos. */
+  /* En el guion angosto, duplicar y borrar taparían la miniatura: quedan los del pie del escenario y sus atajos. */
   .tablero-arm-guion-boton ~ .tablero-arm-guion-acciones {
     display: none;
   }
@@ -1337,6 +1342,20 @@
     grid-template-columns: 148px minmax(0, 1fr) 296px;
   }
 
+  /* Con 148 px, la cabecera del guion dice solo su nombre: la cuenta ya va al pie del escenario ("Escena 5 de 12"). */
+  .tablero-arm-guion-cab small {
+    display: none;
+  }
+
+  .tablero-arm-guion-pie {
+    padding-inline: var(--pulso-space-2);
+  }
+
+  .tablero-arm-guion-agregar {
+    padding-inline: var(--pulso-space-1);
+    font-size: var(--pulso-type-caption-size);
+  }
+
   .tablero-arm-esquemas,
   .tablero-arm-clases {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1353,7 +1372,7 @@
   .tablero-arm-guion-agarre,
   .tablero-arm-guion-acciones,
   .tablero-arm-opcion,
-  .tablero-arm-plano-bloque::before {
+  .tablero-arm-plano-bloque {
     transition: none;
   }
 
@@ -1394,12 +1413,4 @@
 
 .tablero-arm-nueva-clases {
   padding: var(--pulso-space-1) var(--pulso-space-3) var(--pulso-space-3);
-}
-
-/* "Escena sin gráficos", al pie del reparto: separada del último control por un filete, como las demás acciones del panel. */
-.tablero-arm-sin-graficos {
-  display: flex;
-  margin-top: var(--pulso-space-3);
-  padding-top: var(--pulso-space-3);
-  border-top: 1px solid var(--pulso-border);
 }
