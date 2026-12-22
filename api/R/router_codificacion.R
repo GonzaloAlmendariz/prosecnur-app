@@ -238,6 +238,7 @@
   for (i in seq_along(rows)) {
     modo <- tolower(trimws(as.character(rows[[i]]$modo_so %||% "")))
     if (modo %in% c("padre", "hijo")) rows[[i]]$modo_so_explicit <- TRUE
+    if (nzchar(as.character(rows[[i]]$other_dummy_col %||% ""))) rows[[i]]$other_dummy_explicit <- TRUE
   }
   rows
 }
@@ -247,6 +248,7 @@
   if (is.null(data_df)) {
     data_df <- tryCatch(codif_data_cached(sid, source), error = function(e) NULL)
   }
+  draft <- .codif_corregir_enlaces_otro(sid, draft, data_df, source = source)
   data_cols <- if (is.data.frame(data_df)) names(data_df) else character(0)
   grupos_map <- codif_get(sid, "grupos_recod", source = source) %||% list()
   recod_map <- codif_get(sid, "respuestas_recod", source = source) %||% list()
@@ -524,6 +526,7 @@
   lbls <- .codif_choice_labels(ch)
   codes <- as.character(ch$name)
   cols_data <- names(data_df)
+  sugerido <- .codif_codigo_otro_sugerido(codes, lbls)
   lapply(seq_len(nrow(ch)), function(i) {
     code <- codes[i]
     label <- lbls[i]
@@ -536,17 +539,12 @@
     # exponemos pN/code como referencia seleccionable para el codificador.
     col_dummy <- if (nzchar(col_dummy_real)) col_dummy_real else if (parent %in% cols_data) sprintf("%s/%s", parent, code) else ""
     if (is.na(col_dummy)) col_dummy <- ""
-    # Heuristic: is this the "Otros" option? label contains "otro"/"otra"
-    # (case-insensitive after strip accents), or it's the last code >= 70.
-    label_norm <- tolower(iconv(label, from = "UTF-8", to = "ASCII//TRANSLIT", sub = ""))
-    es_otros <- grepl("\\b(other|otro|otra|otros|otras)\\b|especific", label_norm) ||
-                suppressWarnings(as.integer(code)) %in% c(70L, 95L, 98L, 99L)
     list(
       codigo = code,
       label = label,
       col_dummy = col_dummy,
       existe_en_data = nzchar(col_dummy_real) || parent %in% cols_data,
-      es_otros_sugerido = isTRUE(es_otros),
+      es_otros_sugerido = identical(code, sugerido),   # a lo más una (codificacion_opcion_otro.R)
       es_otros_por_rotulo = isTRUE(.codif_rotulo_es_otro(label))   # regla única (codificacion_opcion_otro.R)
     )
   })
@@ -1421,23 +1419,20 @@ isTRUE_vec <- function(x) {
   }
   label_row[is.na(label_row)] <- ""
   existing_code_to_col <- list()
-  other_code_to_col <- list()
+  existing_labels <- character(0)
   rx <- sprintf("^\\Q%s\\E/([^/]+)_recod$", parent_col)
   for (j in seq_along(tech_row)) {
     m <- regmatches(tech_row[j], regexec(rx, tech_row[j], perl = TRUE))[[1]]
     if (length(m) >= 2L && nzchar(m[2]) && m[2] != "ejemplo") {
       existing_code_to_col[[m[2]]] <- j
-      label_norm <- .normalize_text(label_row[j])[1]
-      code_norm <- .normalize_text(m[2])[1]
-      if (startsWith(label_norm, "otro") || startsWith(label_norm, "other") || identical(code_norm, "other")) {
-        other_code_to_col[[m[2]]] <- j
-      }
+      existing_labels[[m[2]]] <- label_row[j]
     }
   }
   other_dummy_code <- .codif_sm_codigo_de_dummy(other_dummy_col, parent_col)
-  if (nzchar(other_dummy_code) && !is.null(existing_code_to_col[[other_dummy_code]])) {
-    other_code_to_col[[other_dummy_code]] <- existing_code_to_col[[other_dummy_code]]
-  }
+  # Solo se desmarca la opción enlazada: "Otro familiar" es una respuesta válida.
+  other_code_to_col <- existing_code_to_col[.codif_codigos_otro_al_aplicar(
+    names(existing_code_to_col), unname(existing_labels), other_dummy_code
+  )]
 
   # Índice de la última columna ocupada en row 1 (para append de columnas
   # nuevas). Buscamos la última no-vacía.
@@ -1647,11 +1642,13 @@ isTRUE_vec <- function(x) {
     text_col <- as.character(row$text_col %||% "")
     parent_col <- as.character(row$parent_col %||% "")
     parent <- as.character(row$parent %||% group_key)
+    # Excel recorta el nombre de la hoja a 31 caracteres (codificacion_hojas_plantilla.R).
+    sheet <- .codif_hoja_de_variable_en_libro(wb, parent)
+    if (is.na(sheet)) { skipped <- c(skipped, parent); next }
 
     # Dispatch per arquetipo.
     if (tipo == "text") {
-      # Text solitaria / huerfana not adopted. Sheet == parent.
-      sheet <- parent
+      # Text solitaria / huerfana not adopted.
       source_col <- if (nzchar(text_col)) text_col else parent
       recod_col <- paste0(source_col, "_recod")
       # Varios códigos por respuesta (elegido, de la matriz o un texto en dos códigos):
@@ -1665,28 +1662,24 @@ isTRUE_vec <- function(x) {
       if (isTRUE(ok)) patched <- c(patched, parent) else skipped <- c(skipped, parent)
     } else if (tipo == "select_one" && modo_so == "hijo") {
       # SO hijo: texto se codifica en <text_col>_recod.
-      sheet <- parent
       if (!nzchar(text_col)) { skipped <- c(skipped, parent); next }
       recod_col <- paste0(text_col, "_recod")
       ok <- .patch_text_sheet(wb, sheet, recod_col, text_col, grupos, data_df)
       if (isTRUE(ok)) patched <- c(patched, parent) else skipped <- c(skipped, parent)
     } else if (tipo == "select_one" && modo_so == "padre") {
       # SO padre: mezcla opciones originales + nuevas del texto "Otros".
-      sheet <- parent
       pc <- if (nzchar(parent_col)) parent_col else parent
       reserved <- .codif_choice_codes_for_var(inst, pc)
       ok <- .patch_so_padre_sheet(wb, sheet, pc, text_col, grupos, data_df, reserved_codes = reserved)
       if (isTRUE(ok)) patched <- c(patched, group_key) else skipped <- c(skipped, group_key)
     } else if (tipo == "integer") {
       # Integer: valor original → match de regla (between/gte/lte) → código.
-      sheet <- parent
       pc <- if (nzchar(parent_col)) parent_col else parent
       ok <- .patch_integer_sheet(wb, sheet, pc, grupos, data_df)
       if (isTRUE(ok)) patched <- c(patched, parent) else skipped <- c(skipped, parent)
     } else if (tipo == "select_multiple") {
       # SM: cada grupo activa una columna <parent>/<code>_recod. Nuevas
       # columnas se crean al extremo derecho de la hoja.
-      sheet <- parent
       pc <- if (nzchar(parent_col)) parent_col else parent
       if (!nzchar(text_col)) { skipped <- c(skipped, parent); next }
       ok <- .patch_sm_sheet(
@@ -1871,7 +1864,8 @@ isTRUE_vec <- function(x) {
                           (tipo == "text")) &&
                          !nzchar(.codif_columna_faltante(r, names(data_df))$motivo),
       motivo_omision = .codif_motivo_plan(r, names(data_df))$mensaje,
-      motivo_codigo = .codif_motivo_plan(r, names(data_df))$motivo
+      motivo_codigo = .codif_motivo_plan(r, names(data_df))$motivo,
+      aviso_otro = if (tipo == "select_multiple") r$other_dummy_aviso else NULL
     )
   }
 
@@ -2447,6 +2441,10 @@ mount_codificacion <- function(pr) {
           } else if (nzchar(dummy_col)) {
             rows[[i]]$other_dummy_col <- dummy_col
           }
+          if (clear_dummy || nzchar(dummy_col)) {
+            rows[[i]]$other_dummy_explicit <- !clear_dummy
+            rows[[i]]$other_dummy_aviso <- NULL
+          }
           rows[[i]]$use <- TRUE
           hit <- TRUE
           break
@@ -2608,6 +2606,8 @@ mount_codificacion <- function(pr) {
           rows[[i]]$modo_so_migrated_from <- ""
           rows[[i]]$modo_so_migrated_reason <- ""
           rows[[i]]$other_dummy_col <- ""
+          rows[[i]]$other_dummy_explicit <- FALSE
+          rows[[i]]$other_dummy_aviso <- NULL
           hit <- TRUE
           break
         }

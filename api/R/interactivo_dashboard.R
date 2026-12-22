@@ -195,7 +195,7 @@
 .interactivo_has_var_or_dummies <- function(df, var) {
   if (!is.data.frame(df)) return(FALSE)
   if (var %in% names(df)) return(TRUE)
-  var_esc <- gsub("([\\W])", "\\\\\\1", as.character(var)[1])
+  var_esc <- gsub("([\\W])", "\\\\\\1", as.character(var)[1], perl = TRUE)
   any(grepl(paste0("^", var_esc, "[/\\.]"), names(df)))
 }
 
@@ -1001,7 +1001,7 @@ resolver_var_spec <- function(var_madre, ctx, df = NULL) {
     ))
   }
 
-  var_esc <- gsub("([\\W])", "\\\\\\1", var_madre)
+  var_esc <- gsub("([\\W])", "\\\\\\1", var_madre, perl = TRUE)
   pat_dum <- paste0("^", var_esc, "(\\.|_recod\\.)")
   cols <- grep(pat_dum, names(data), value = TRUE)
 

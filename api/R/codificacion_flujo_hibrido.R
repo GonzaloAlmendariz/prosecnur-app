@@ -827,7 +827,7 @@ resolve_parent_col_original <- function(parent_name, name_map){
 find_text_other_for_parent <- function(parent_original, name_map){
   if (!nzchr(parent_original)) return(NA_character_)
   suf <- c("_other","_otra","_otro","_specify","_text","_elsewhere","_elswhere")
-  rx  <- paste0("^", gsub("([\\W])","\\\\\\1", parent_original),
+  rx  <- paste0("^", gsub("([\\W])","\\\\\\1", parent_original, perl = TRUE),
                 "(", paste0(suf, collapse="|"), ")$")
   hit <- name_map$original[grepl(rx, name_map$original, ignore.case = TRUE, perl = TRUE)]
   hit[1] %||% NA_character_
@@ -842,7 +842,7 @@ find_text_other_for_parent <- function(parent_original, name_map){
 #' @export
 find_dummy_cols_for_parent <- function(parent_original, name_map){
   if (!nzchr(parent_original)) return(character(0))
-  rx  <- paste0("^", gsub("([\\W])","\\\\\\1", parent_original), "\\s*/\\s*[^/]+$")
+  rx  <- paste0("^", gsub("([\\W])","\\\\\\1", parent_original, perl = TRUE), "\\s*/\\s*[^/]+$")
   name_map$original[grepl(rx, name_map$original, perl = TRUE)]
 }
 
@@ -3558,14 +3558,10 @@ construir_plantilla_desde_familias <- function(inst, dat, split){
 
 
 safe_sheet_name <- function(x, used = character(0)) {
-  x <- as.character(x %||% "Hoja")
-  x <- trimws(x)
-  x <- gsub("[\\[\\]\\*\\:\\?/\\\\]", "_", x)
-  x <- gsub("^'+|'+$", "", x)
-  if (!nzchar(x)) x <- "Hoja"
-  if (nchar(x) > 31) x <- substr(x, 1, 31)
+  x <- .codif_hoja_nombre_base(x)
   base <- x; k <- 1L
-  while (x %in% used) {
+  # Excel no distingue mayúsculas en el nombre de una hoja.
+  while (tolower(x) %in% tolower(used)) {
     suf <- paste0(" (", k, ")")
     maxlen <- 31 - nchar(suf)
     x <- paste0(substr(base, 1, maxlen), suf)
@@ -3762,8 +3758,10 @@ exportar_plantilla_codificacion_xlsx <- function(plantilla,
   openxlsx::writeData(wb, st_nav, nav, startRow = 1, colNames = TRUE)
 
   if (nrow(nav)){
-    links <- vapply(nav$hoja, function(h){
-      tgt <- safe_sheet_name(h, character(0))
+    destinos <- .codif_hojas_destino(nav$hoja, plantilla$sheets, c("INSTRUCCIONES", "NAVEGACION", "FAMILIAS", "CHOICES", "DICCIONARIO"))
+    links <- vapply(seq_along(nav$hoja), function(i){
+      h <- nav$hoja[i]
+      tgt <- destinos[i]
       sprintf('HYPERLINK("#\'%s\'!A1","%s")', tgt, h)
     }, FUN.VALUE = character(1))
     openxlsx::writeFormula(wb, st_nav, x = links, startCol = 1, startRow = 2)

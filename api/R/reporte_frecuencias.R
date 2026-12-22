@@ -667,7 +667,7 @@ split_sm_tokens <- function(x) {
 .has_var_or_dummies <- function(data, var) {
   if (!is.data.frame(data)) return(FALSE)
   if (var %in% names(data)) return(TRUE)
-  var_esc <- gsub("([\\W])", "\\\\\\1", var)
+  var_esc <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
   any(grepl(paste0("^", var_esc, "[/\\.]"), names(data)))
 }
 
@@ -1018,7 +1018,7 @@ mk_styles_spss <- function() {
                                      orders_list = NULL) {
   has_main <- var %in% names(data)
 
-  var_escaped   <- gsub("([\\W])", "\\\\\\1", var)
+  var_escaped   <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
   subvars_slash <- names(data)[grepl(paste0("^", var_escaped, "/"), names(data))]
   subvars_dot   <- names(data)[grepl(paste0("^", var_escaped, "\\.[^.]+$"), names(data))]
 

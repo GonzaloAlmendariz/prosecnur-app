@@ -44,7 +44,7 @@
   n <- nrow(data)
   w <- .peso_vec(data)
   has_main <- var %in% names(data)
-  var_escaped <- gsub("([\\W])", "\\\\\\1", var)
+  var_escaped <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
   subvars <- c(names(data)[grepl(paste0("^", var_escaped, "/"), names(data))],
                names(data)[grepl(paste0("^", var_escaped, "\\.[^.]+$"), names(data))])
   if (!has_main && !length(subvars)) return(NULL)

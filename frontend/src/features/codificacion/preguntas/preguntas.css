@@ -1123,6 +1123,7 @@
 /* Sin ícono, la acción se alinea con el texto (el kit la corre lo que mide el ícono). */
 .pulso-preg-insp-cuerpo > .pulso-alert .pulso-alert-acciones {
   margin-inline-start: 0;
+  padding-inline-start: 0;
 }
 
 .pulso-preg-insp-aviso-detalle {

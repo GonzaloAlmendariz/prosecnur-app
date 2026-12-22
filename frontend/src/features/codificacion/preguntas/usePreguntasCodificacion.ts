@@ -154,13 +154,13 @@ export function usePreguntasCodificacion() {
     });
   }
 
-  /** Elegir la opción que ya está elegida la quita. */
-  function elegirOpcionOtros(padre: PreguntaAbierta, columna: string) {
+  /** Elegir la opción que ya está elegida la quita, salvo que se confirme la que puso el motor. */
+  function elegirOpcionOtros(padre: PreguntaAbierta, columna: string, confirmar = false) {
     const texto = columnaEmparejada(padre);
     if (!texto) return;
     void conUnidad(padre.parent, async () => {
       const actual = columnaOtros(padre);
-      if (actual && actual === columna) {
+      if (actual && actual === columna && !confirmar) {
         await apiCodifPareja(padre.parent, texto, undefined, "", { clear_dummy: true });
         anunciar(`Selección de "Otros" quitada en ${padre.parent}.`);
       } else {
