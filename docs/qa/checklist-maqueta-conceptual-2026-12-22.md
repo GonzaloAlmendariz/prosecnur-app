@@ -3,6 +3,7 @@
 Tipo: Checklist vivo
 Estado: En curso
 Fecha: 2026-12-22
+Autoridad: maqueta conceptual aprobada por Gonzalo el 2026-12-22
 
 Pedido: una maqueta más elaborada, fiel a la información y animada, que se lea en un MacBook y consuma pocos recursos.
 Contrato: `contrato-maqueta-lamina-2026-10-13.md`, cláusulas M1, M7 y M8.

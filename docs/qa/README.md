@@ -78,7 +78,8 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
 - [Checklist de los entregables de HSyVBG 2026](checklist-entregables-hsyvbg-2026-10-13.md): el motor frente a la maqueta aprobada por la OIGD.
 - [Checklist de láminas y graficadores](checklist-graficadores-laminas-2026-10-13.md): dictado sobre el recetario mientras corría el loop de Arte.
 - [Checklist de limpieza, codificación y base limpiada fuera](checklist-limpieza-codificacion-base-externa-2026-10-13.md): pedido a partir de la base de HSyVBG.
-- [Contrato de la maqueta de lámina](contrato-maqueta-lamina-2026-10-13.md): propuesta de ficha visual robusta para todos los tipos de gráfico.
+- [Contrato de la maqueta de lámina](contrato-maqueta-lamina-2026-10-13.md): maqueta con cifras reales por tipo de gráfico y ficha de respaldo.
+- [Checklist: maqueta conceptual de Láminas](checklist-maqueta-conceptual-2026-12-22.md): cifras reales, lectura en MacBook, animación y estados.
 - [Etiquetas para los entregables desde Procesamiento](propuesta-etiquetas-entregables-2026-10-13.md): propuesta G18, la app detecta y el analista corrige.
 
 ### Formularios (constructor, opciones y motor de reglas)
