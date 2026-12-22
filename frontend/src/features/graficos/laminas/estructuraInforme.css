@@ -395,6 +395,8 @@
 }
 
 .pulso-f6-acciones-lamina {
+  /* Alineada a la derecha y sin rótulo: la fila elegida y la barra del visor ya dicen qué lámina es. */
+  justify-content: flex-end;
   flex: none;
   display: flex;
   align-items: center;
@@ -411,23 +413,5 @@
   height: 18px;
   margin-inline: var(--pulso-space-1);
   background: var(--pulso-border);
-}
-
-.pulso-f6-acciones-rotulo {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-type-eyebrow-weight);
-  color: var(--pulso-text-faint);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-/* Con la Estructura angosta (280 px o menos: ventanas de 1280 y 1024) el rótulo perdía el número o se montaba bajo el
-   botón de agregar: cede su texto y queda como espaciador; la barra ya nombra la lámina. */
-@container (max-width: 290px) {
-  .pulso-f6-acciones-rotulo {
-    visibility: hidden;
-  }
 }
 

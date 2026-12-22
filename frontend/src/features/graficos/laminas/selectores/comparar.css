@@ -15,6 +15,11 @@
   min-height: calc(2 * 1.3 * var(--pulso-type-subtitle-size) + var(--pulso-control-height-sm) + var(--pulso-space-2));
 }
 
+/* El conteo ("2 gráficos y 3 cifras") baja de renglón antes de quedar debajo del botón. */
+.pulso-f6-tarjetas.is-laminas .pulso-f6-tarjeta-tipo:has(.pulso-f6-tarjeta-pie) .pulso-f6-tarjeta-admite {
+  padding-right: 6.75rem;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .pulso-f6-tarjeta-pie {
     opacity: 0;

@@ -37,8 +37,8 @@ export function ContenidoFilaLamina({ lamina, resumen, punto }: Props) {
       </span>
       <span className="pulso-f6-lamina-texto">
         <span className="pulso-f6-lamina-titulo">{lamina.titulo}</span>
-        {/* X2 H3: la pregunta y "y N más" corren en el mismo renglón y bajan a un segundo si no caben; el conteo no
-            reserva ancho fijo. El texto entero queda en el title de la fila. */}
+        {/* X2 H3: la pregunta y "y N más" van en un renglón: la pregunta se corta con elipsis y el conteo se
+            lee siempre. El texto entero queda en el title de la fila. */}
         <span className="pulso-f6-lamina-detalle">
           <span className="pulso-f6-lamina-pregunta">{detalle.texto}</span>
           {detalle.mas > 0 && <span className="pulso-f6-lamina-mas">{` y ${formatoConteo(detalle.mas)} más`}</span>}

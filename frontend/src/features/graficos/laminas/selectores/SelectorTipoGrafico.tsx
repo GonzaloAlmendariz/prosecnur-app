@@ -148,19 +148,20 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   const secciones = useRef(new Map<string, HTMLElement>());
   const eligioTarjeta = useRef(false);
   const abierto = panel.abierto;
+  const irAFamilia = useCallback((id: string) => {
+    const seccion = secciones.current.get(id);
+    const columna = seccion?.closest<HTMLElement>(".pulso-f6-selector-col");
+    if (!seccion || !columna) return;
+    const relleno = parseFloat(getComputedStyle(columna).paddingTop) || 0;
+    columna.scrollTop += seccion.getBoundingClientRect().top - columna.getBoundingClientRect().top - relleno;
+  }, []);
   useEffect(() => {
     if (!abierto) return;
     if (eligioTarjeta.current) { eligioTarjeta.current = false; return; }
     // En el cuadro siguiente: al abrir, el diálogo todavía no tiene medidas cuando corre este efecto.
-    const cuadro = requestAnimationFrame(() => {
-      const seccion = secciones.current.get(familia);
-      const columna = seccion?.closest<HTMLElement>(".pulso-f6-selector-col");
-      if (!seccion || !columna) return;
-      const relleno = parseFloat(getComputedStyle(columna).paddingTop) || 0;
-      columna.scrollTop += seccion.getBoundingClientRect().top - columna.getBoundingClientRect().top - relleno;
-    });
+    const cuadro = requestAnimationFrame(() => irAFamilia(familia));
     return () => cancelAnimationFrame(cuadro);
-  }, [abierto, familia]);
+  }, [abierto, familia, irAFamilia]);
   const elegirTarjeta = (version: string, f: typeof familia) => {
     eligioTarjeta.current = f !== familia;
     ui.elegirGrafico(version, f);
@@ -253,6 +254,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
                   value={f.id}
                   checked={f.id === familia}
                   onChange={() => ui.elegirFamilia(f.id)}
+                  onClick={() => { if (f.id === familia) irAFamilia(f.id); }}
                 />
                 <strong>{f.label}</strong>
                 <span className="pulso-f6-opcion-cuenta" title={tipoPregunta ? `${admiten} de ${n} dibujan esta pregunta` : undefined}>
@@ -270,7 +272,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
           ? <CargaDeBloque label="Cargando los gráficos del estudio" />
           : <EstadoVacio icono={<BarChart3 size={16} aria-hidden="true" />} titulo={vacio} />
       ) : (
-        <div className="pulso-f6-galeria-continua">
+        <div className="pulso-f6-galeria-continua" role="radiogroup" aria-label="Tipo de gráfico">
           {familias.map((f) => {
             const entradas = porFamilia.get(f.id) ?? [];
             return (
@@ -284,7 +286,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
                 ) : (
                   <ul
                     className="pulso-f6-tarjetas is-graficos"
-                    role="radiogroup"
+                    role="group"
                     aria-labelledby={`${grupo}-galeria-${f.id}`}
                     data-qa-geometry-group={`graficos/f6-selector-grafico-tarjetas-${f.id}`}
                     data-qa-geometry-contract="equal"

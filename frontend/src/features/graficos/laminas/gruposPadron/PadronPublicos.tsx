@@ -109,21 +109,21 @@ export function PadronPublicos({ graficador, args, scope, onCambio, soloBases = 
                   )}
                   {incluido && !soloBases && (
                     <>
-                      <FilaPadron nombre={nombre} padron={padronDe(args, nombre)}
+                      <FilaPadron nombre={visible} padron={padronDe(args, nombre)}
                         onCambio={(pad) => onCambio(conPadron(args, nombre, pad, guarda))} />
                       {cobertura && (
-                        <MetaPublico nombre={nombre} meta={metaDe(args, nombre)} onCambio={(m) => onCambio(conMeta(args, nombre, m))} />
+                        <MetaPublico nombre={visible} meta={metaDe(args, nombre)} onCambio={(m) => onCambio(conMeta(args, nombre, m))} />
                       )}
                       {util && (
                         <div className="pulso-f6-publicos-propuesta">
                           <span className="pulso-f6-dato-ayuda is-nota">
                             {textoPropuesta(p, cobertura)}
-                            <AyudaGlobo rotulo={`Propuesta de ${nombre}`} detalle={origenPropuesta(p, cobertura)} />
+                            <AyudaGlobo rotulo={`Propuesta de ${visible}`} detalle={origenPropuesta(p, cobertura)} />
                           </span>
                           {propuestaEnUso(args, b, p, cobertura) ? (
                             <span className="pulso-f6-dato-ayuda">En uso</span>
                           ) : (
-                            <PulsoButton variant="secondary" size="sm" aria-label={`Usar la propuesta de ${nombre}`}
+                            <PulsoButton variant="secondary" size="sm" aria-label={`Usar la propuesta de ${visible}`}
                               onClick={() => onCambio(conPropuesta(args, propuestas, [b], cobertura, guarda))}>
                               Usar
                             </PulsoButton>
@@ -133,7 +133,7 @@ export function PadronPublicos({ graficador, args, scope, onCambio, soloBases = 
                       {!util && motivo && (
                         <span className="pulso-f6-dato-ayuda">
                           Sin propuesta
-                          <AyudaGlobo rotulo={`Sin propuesta para ${nombre}`} detalle={motivo} />
+                          <AyudaGlobo rotulo={`Sin propuesta para ${visible}`} detalle={motivo} />
                         </span>
                       )}
                     </>
