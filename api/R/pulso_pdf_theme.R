@@ -178,10 +178,10 @@ pulso_pdf_abrir <- function(path, geo = pulso_pdf_geo(), onefile = TRUE,
 
 # --- Logo con corrección de aspecto -----------------------------------------
 # Rutas candidatas (system.file en el paquete instalado + fallback getwd() en dev).
-# El primero es el logo ESTÁNDAR (emblema de contorno, ADR 0093): la DAA de la
-# PUCP observó el 2026-10-30 que el emblema de círculo relleno no es el
-# oficial. `hojas_ruta/assets/logo_pulso.png` sigue siendo el de círculo relleno
-# y queda sólo como respaldo, para los motores que todavía lo leen directo.
+# El primero es el logo ESTÁNDAR: emblema relleno, con la estrella clara sobre el
+# papel. La estrella nunca va oscura (Gonzalo, 2026-12-22), así que el emblema de
+# contorno sólo existe en blanco, para fondo oscuro. `hojas_ruta/assets/logo_pulso.png`
+# es el mismo logo con margen transparente y queda de respaldo.
 # El camino del logo se busca una vez por proceso: `system.file()` bajo pkgload costaba
 # 1.3 s por hoja dibujada (perfil de la vista impresa territorial, 09-12).
 .pulso_pdf_logo_memo <- new.env(parent = emptyenv())
@@ -210,20 +210,18 @@ pulso_pdf_abrir <- function(path, geo = pulso_pdf_geo(), onefile = TRUE,
 # de la página (npc no es isométrico en una hoja no cuadrada). `just` = c(h, v).
 # Si `png` no está o el archivo falla, degrada al texto "PULSO PUCP".
 # Cuánto se escala el ancho pedido para que el TEXTO «PULSO PUCP» salga del
-# mismo tamaño con cualquiera de los dos archivos: sólo cambia la insignia
-# (Gonzalo, 2026-10-30). Medido sobre el canal alfa: el bloque de texto ocupa
-# 0.565 del alto en el de círculo relleno (1078×423) y 0.504 en el de contorno
-# (1255×577), así que a igual texto el de contorno va al 95.7 % del ancho. Los
-# anchos de los llamadores se calibraron con el de círculo relleno.
+# mismo tamaño con cualquiera de los dos archivos. Medido sobre el canal alfa: el
+# bloque de texto ocupa 479 de 1078 px de ancho en el que trae margen y 479 de
+# 863 en el estándar, que va recortado, así que a igual texto el estándar va al
+# 80 % del ancho. Los anchos de los llamadores se calibraron con el que trae margen.
 .pulso_pdf_logo_escala <- function(path) {
   if (is.na(path)) return(1)
-  if (grepl("estandar[/\\]logos[/\\]logo_pulso\\.png$", path)) (0.3924 * 0.565) / (0.4598 * 0.504) else 1
+  if (grepl("estandar[/\\]logos[/\\]logo_pulso\\.png$", path)) 863 / 1078 else 1
 }
 
 # Ancho y alto con que un motor que dibuja el logo por su cuenta debe pintarlo:
 # la escala que conserva el texto y, si se pide, un alto máximo para no tocar
-# la regla de su pie (el logo de contorno no trae margen transparente y es más
-# alto que el de círculo relleno a igual ancho).
+# la regla de su pie.
 .pulso_pdf_logo_medidas <- function(img, ancho, aspecto_pagina, path = .pulso_pdf_logo_path(),
                                     alto_max = Inf) {
   ancho <- ancho * .pulso_pdf_logo_escala(path)
@@ -310,11 +308,10 @@ pulso_pdf_footer <- function(page_no, periodo = "", tokens = pulso_pdf_tokens(),
                              ty = pulso_pdf_type(), geo = pulso_pdf_geo(),
                              pagina = TRUE, logo_npc = 0.135) {
   m <- geo$margin; right <- 1 - m
-  # 0,066 y no 0,062: la insignia de contorno es más alta que la de círculo
-  # relleno a igual texto y tocaba la regla.
+  # 0,066 deja aire entre la regla y el emblema del logo.
   grid::grid.lines(x = grid::unit(c(m, right), "npc"), y = grid::unit(0.066, "npc"),
                    gp = grid::gpar(col = tokens$line, lwd = 0.7))
-  # 0,040 y no 0,036: con la insignia de contorno el logo quedaba a 4,4 mm del borde
+  # 0,040 y no 0,036: más abajo, el logo queda a 4,4 mm del borde
   # inferior en vertical, donde muchas impresoras ya no imprimen (test-collection-ficha-campo).
   .pulso_pdf_draw_logo(m, 0.040, width_npc = logo_npc, geo = geo, tokens = tokens)
   if (nzchar(periodo)) {

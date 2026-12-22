@@ -35,6 +35,7 @@ import "./aperturas.css";
 import { useEstiloConTema } from "./temaDeSala";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 import { CapaLibre, libresDeLaEscena } from "../escenas/CapaDePresentacion";
+import { LogoDelEstudio } from "../lector/publicado/logos/LogoDelEstudio";
 
 const SIN_ROTULOS: Readonly<Record<string, string>> = {};
 
@@ -371,7 +372,7 @@ export function Lamina(props: LaminaProps) {
         <CapaLibre formas={libres.formas} imagenes={libres.imagenes} src={imagenes} />
         {conLogo && srcLogo ? (
           <span className="tb-lam-logo" data-pos={recorrido.patron.logo}>
-            <img src={srcLogo} alt={logo?.alt || "Logo del estudio"} />
+            <LogoDelEstudio src={srcLogo} alt={logo?.alt || "Logo del estudio"} />
           </span>
         ) : conLogo && modo === "escenario" ? (
           <span className="tb-lam-logo is-lugar" data-pos={recorrido.patron.logo} aria-label="Lugar del logo">

@@ -7,7 +7,9 @@
 # y lo claro a transparente, así un logo con fondo blanco (sin alfa) no sale
 # como un rectángulo blanco: alfa = (1 − luminancia) / (1 − tinta), donde la
 # tinta es la luminancia más oscura del logo, y se multiplica por el alfa del
-# archivo. Es una silueta: un logo de varios colores sale de un solo blanco.
+# archivo. Es una silueta: un logo de varios colores sale de un solo blanco. El
+# emblema de PULSO y de la PUCP sale de contorno, con la estrella clara
+# (collection_mail_logo_emblema.R).
 #
 # El derivado se escribe en tempdir con un id `<id>-blanco-<huella>` (la huella
 # cambia con el archivo), viaja en el ZIP como una imagen más y el original
@@ -48,7 +50,7 @@
     raw <- readBin(img$path, "raw", file.info(img$path)$size)
     px <- .cmail_decode(raw, img$type)
     if (is.null(px)) return(NULL)
-    writeBin(.cmail_encode(.cmail_white_silhouette(px), "png"), path)
+    writeBin(.cmail_encode(.logo_emblema_negativo(.cmail_white_silhouette(px)), "png"), path)
   }
   list(id = id, path = path, type = "png", size = img$size,
        bytes = as.numeric(file.info(path)$size), url = NULL, alt = img$alt %||% "",

@@ -53,6 +53,7 @@ import "./escenario.css";
 import "./foco.css";
 import "../vista/estilosDeLamina.css";
 import "../vista/aperturas.css";
+import { LogoDelEstudio } from "../lector/publicado/logos/LogoDelEstudio";
 
 export type EscenaDibujadaProps = {
   fuente: FuenteDeEscenas;
@@ -649,7 +650,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       </footer>
       {patron.logo === "arriba" && srcLogo ? (
         <span className="tb-lam-logo" data-pos="arriba">
-          <img src={srcLogo} alt={logo?.alt || "Logo del estudio"} />
+          <LogoDelEstudio src={srcLogo} alt={logo?.alt || "Logo del estudio"} />
         </span>
       ) : null}
     </div>
