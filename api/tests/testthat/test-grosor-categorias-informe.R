@@ -31,7 +31,8 @@ test_that("4 y 6 opciones salen con la misma barra, gruesa; 12 no adelgaza a las
   expect_true(all(lengths(g) == 1L))
   expect_equal(g[[1]], g[[3]], tolerance = 0.005)
   expect_gte(g[[1]], .std_piso_escala_in() - 0.005)      # el común no baja del piso del estándar (1.12 cm)
-  expect_lt(g[[2]], g[[1]])                              # la de 12 conserva la suya, sola
+  expect_lt(g[[2]], g[[1]])                              # la de 12 no adelgaza a las demás
+  expect_gt(g[[2]], 0.26)                                # y recorta su aire hacia el común (antes 0.239 in)
 })
 
 test_that("una lámina sola conserva su barra (no hay con quién igualarla)", {

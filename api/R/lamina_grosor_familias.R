@@ -44,6 +44,10 @@
 #' el grosor común es el de las láminas que lo sostienen, nunca el de la más apretada (Gonzalo, 2026-12-22, "barras
 #' tan delgadas").
 #' @keywords internal
+#' Aire mínimo entre dos barras categóricas cuando una lámina apretada recorta su aire hacia el grosor común (in)
+#' @keywords internal
+.LAM_GF_CATEGORIAS_AIRE_MIN <- 0.12
+
 .lam_gf_categorias_piso <- function() { p <- .std_piso_escala_in(); if (p > 0) p else 0.2 }
 
 #' Anota una lámina de barras categóricas (una serie): todas son una sola familia, tengan las opciones que tengan
@@ -52,7 +56,7 @@
 #' Eligió un solo grosor en todo el informe: con pocas opciones el gráfico ocupa menos alto y queda aire.
 #' @keywords internal
 .lam_gf_anotar_categorias <- function(lz, grosor) {
-  if (!is.environment(lz) || !is.finite(grosor) || grosor < .lam_gf_categorias_piso() - 1e-6) return(invisible(lz))
+  if (!is.environment(lz) || !is.finite(grosor)) return(invisible(lz))   # bajo el piso no fija el común (.lam_gf_familias), pero recorta aire hacia él
   lz$gf_grosor <- grosor; lz$gf_firma <- "categorias"
   invisible(lz)
 }
@@ -97,7 +101,9 @@
   hechas <- 0L
   for (L in laminas) {
     k <- match(L$firma, fam$firma)
-    if (is.na(k) || L$grosor <= fam$minimo[k] + 0.003) next
+    # Las categóricas más delgadas que su familia también se recomponen: recortan aire hacia el grosor común.
+    mas_delgada <- identical(L$firma, "categorias") && L$grosor < fam$minimo[k] - 0.003
+    if (is.na(k) || (L$grosor <= fam$minimo[k] + 0.003 && !mas_delgada)) next
     op <- options(prosecnur.lam_gf_tope = fam$minimo[k])
     lz <- tryCatch(L$rehacer(), error = function(e) NULL)
     options(op)

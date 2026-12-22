@@ -187,6 +187,10 @@
         nb <- .std_negrita_forzada("categorias") || .lam_jer_activa(espec)
         alto_rot <- max(.lam_alto_tinta(espec$rotulos, wlab, size, nb))
         g <- tope; fila <- min(fila, max(g / 0.62, alto_rot))
+      } else if (is.numeric(tope) && length(tope) == 1L && is.finite(tope) && tope > g) {
+        # La lámina más apretada que su familia (más opciones) recorta el aire entre barras para acercarse al grosor
+        # común, sin cambiar el paso de fila (Gonzalo, 2026-12-22: "que recorte el aire, no que se adelgace").
+        g <- min(tope, max(g, fila - .LAM_GF_CATEGORIAS_AIRE_MIN))
       }
       ag <- geo$ancho_geo; xb <- ml + (ag$dx %||% 0)
       if (!is.null(encabezado) && nzchar(encabezado)) {
