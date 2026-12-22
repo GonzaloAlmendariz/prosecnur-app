@@ -56,7 +56,16 @@
   calificada <- !is.na(base) & nzchar(base)
   bases_por_var <- tapply(base[calificada], var[calificada], function(b) length(unique(b)))
   entre_publicos <- names(bases_por_var)[bases_por_var >= 2L]
-  m[!(calificada & var %in% entre_publicos)]
+  fuera <- calificada & var %in% entre_publicos
+  # Acreditación p75 (2026-12-22): la misma premisa lleva otra variable en cada base (docentes$p9_5, estudiantes$p10_5),
+  # así que la regla de arriba no la veía y la brecha rotulaba el tema "Docentes". Dos señales más de una fila por
+  # público: el rótulo es el nombre de su base, o cada fila viene de una base distinta (dos o más, una fila cada una).
+  valor <- vapply(m, function(v) as.character(unlist(v))[1] %||% NA_character_, "")
+  forma <- function(x) tolower(trimws(gsub("[_[:space:]]+", " ", x)))
+  fuera <- fuera | (calificada & !is.na(valor) & forma(valor) == forma(base))
+  b <- base[calificada]
+  if (length(b) >= 2L && !anyDuplicated(b)) fuera <- fuera | calificada
+  m[!fuera]
 }
 
 #' Pone el mapa de nombres cortos del plan en el contexto del informe (sólo si hay alguno)
