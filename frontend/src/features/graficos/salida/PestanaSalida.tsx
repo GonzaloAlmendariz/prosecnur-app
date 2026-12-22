@@ -15,7 +15,6 @@ import { DetalleParteWord, PaginaDeParteWord, useWordEnSalida } from "../word/Wo
 import { PARTES_WORD, type ParteWord } from "../word/modeloPestanaWord";
 import { ExportarSalida, type ExportarSalidaProps } from "./ExportarSalida";
 import { RevisionPreviaSalida } from "./RevisionPrevia";
-import { rotuloRevision } from "./modeloRevision";
 import { useRevisionPrevia } from "./useRevisionPrevia";
 import "./salida.css";
 
@@ -54,7 +53,7 @@ export default function PestanaSalida(props: Props) {
       titulo: "Exportación",
       partes: [
         {
-          clave: "revision", rotulo: "Revisión previa", detalle: rotuloRevision(revision.total),
+          clave: "revision", rotulo: "Revisión previa", detalle: "Pendientes por lámina",
           estado: revision.total ? { tono: "aviso", texto: formatoConteo(revision.total) } : { tono: "listo", texto: "Sin pendientes" },
         },
         { clave: "exportar", rotulo: "Resultado", detalle: "Última exportación" },
@@ -70,15 +69,18 @@ export default function PestanaSalida(props: Props) {
   const ayuda = esWord
     ? word.resumen
     : parte === "revision"
-      ? `${formatoConteo(laminas)} ${laminas === 1 ? "lámina" : "láminas"}, ${rotuloRevision(revision.total).toLocaleLowerCase("es")}`
+      ? null
       : "Las láminas que no se pueden dibujar se omiten al exportar";
 
   return (
     <div className="pulso-f6-informe pulso-salida" data-audit-ready="graficos-salida" data-qa-surface="graficos/salida">
-      <header className="pulso-f6-informe-barra">
-        <p className="pulso-f6-informe-ayuda" role="note">{ayuda}</p>
-        {esWord && !word.motivo && <span className="pulso-f6-w-previa"><PreviaWord prepOk={!!sesion?.state?.analitica_prep_ok} /></span>}
-      </header>
+      {/* La revisión no lleva barra: su conteo ya está en la cabecera y en la lista de partes. */}
+      {ayuda && (
+        <header className="pulso-f6-informe-barra">
+          <p className="pulso-f6-informe-ayuda" role="note">{ayuda}</p>
+          {esWord && !word.motivo && <span className="pulso-f6-w-previa"><PreviaWord prepOk={!!sesion?.state?.analitica_prep_ok} /></span>}
+        </header>
+      )}
       <div className="pulso-f6-informe-cuerpo" data-qa-scroll-owner="salida">
         <div className={`pulso-f6-w pulso-salida-rejilla${esWord ? "" : " is-sin-previa"}`}>
           <ListaPartes etiqueta="Partes de Salida" grupos={grupos} actual={parte} onElegir={elegir} idPanel={ID_DETALLE}

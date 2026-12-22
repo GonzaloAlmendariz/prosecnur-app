@@ -10,6 +10,8 @@ import { Keyboard, Layers3, MoreHorizontal, Redo2, RotateCcw, Undo2 } from "../.
 import { SaveStatusIndicator, type SaveState } from "../../../components/SaveStatusIndicator";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { useSession } from "../../../lib/SessionContext";
+import { nombreVisibleDelProyecto } from "../../../api/client";
+import { useOptionalProjectShell } from "../../project/ProjectShell";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { ExportarInformeMenu, type ExportarInformeMenuProps } from "../ExportarInformeMenu";
 import { modoMultibaseDelPlan, type ModoMultibase } from "../modoMultibase";
@@ -81,12 +83,19 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
   }, [slides]);
   const modo = modoMultibaseDelPlan(state?.estudio_processing_mode, nBasesPrincipalesDeEstado(state), state?.active_base, reportScope);
 
+  // El nombre del estudio ya está arriba, en el proyecto abierto: la cabecera sólo lleva el del informe si es otro.
+  const proyecto = useOptionalProjectShell()?.project.status;
+  const nombreArriba = proyecto?.has_project ? nombreVisibleDelProyecto(proyecto) : null;
+  const tituloPropio = hydrated && titulo !== "Informe"
+    && !mismoNombre(titulo, state?.estudio_nombre) && !mismoNombre(titulo, nombreArriba);
+
   const meta = PESTANAS_GRAFICOS.find((p) => p.key === pestana) ?? PESTANAS_GRAFICOS[0];
   const estado: EstadoDePestana | null = enConflicto
     ? { tono: "bloqueado", texto: "En conflicto" }
     : !hydrated ? null : dirty ? { tono: "parcial", texto: "Aplicando" } : { tono: "listo", texto: "Aplicado" };
   const hrefRevision = searchRevisionPrevia(location.search);
-  const cifras: CifraDePestana[] = [
+  // Mientras el plan se lee no hay cifra que dar: "0 láminas" decía que el informe estaba vacío.
+  const cifras: CifraDePestana[] = !hydrated ? [] : [
     {
       clave: "laminas",
       valor: formatoConteo(slides.length),
@@ -97,7 +106,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
   ];
   // GI5 y G14: en vez de "N avisos" y de "variables con gráfico", la revisión previa. Con el informe vacío no hay nada
   // que revisar y la cifra no aparece; "Sin pendientes" sólo con láminas.
-  if (slides.length > 0) {
+  if (hydrated && slides.length > 0) {
     cifras.push({
       clave: "revision",
       // Con cero va "0 por revisar" en verde, con la misma forma que "67 láminas": "Sin pendientes" sin número quedaba
@@ -122,9 +131,9 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
         estado={estado}
         cifras={cifras}
         ariaCifras="Cifras del informe"
-        centro={(
+        centro={!tituloPropio && !modo.visible ? undefined : (
           <span className="pulso-f6-barra pulso-f6-barra-id" role="group" aria-label="Nombre del informe">
-            <TituloBarra titulo={titulo} />
+            {tituloPropio && <TituloBarra titulo={titulo} />}
             {modo.visible && <AlcanceDelInforme modo={modo} />}
           </span>
         )}
@@ -192,6 +201,12 @@ export function AlcanceDelInforme({ modo }: { modo: ModoMultibase }) {
       </div>
     </Popover>
   );
+}
+
+/** El título de la portada repite el nombre del estudio, sin contar mayúsculas, espacios ni el punto final. */
+export function mismoNombre(titulo: string, estudio: string | null | undefined): boolean {
+  const normal = (t: string) => t.trim().replace(/\s+/g, " ").replace(/\.$/, "").toLocaleLowerCase("es");
+  return !!estudio && normal(titulo) === normal(estudio);
 }
 
 /** Título del informe en la barra (G11): el texto tal como viene; si llega entero en mayúsculas, va más liviano. */

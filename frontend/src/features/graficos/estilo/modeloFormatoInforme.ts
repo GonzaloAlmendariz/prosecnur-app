@@ -7,7 +7,7 @@ import type { EstiloCliente } from "../../../api/graficosEstilo";
 export type ClaveFormatoInforme =
   | "pie_linea" | "pie_linea_color"
   | "seccion_estilo" | "seccion_color"
-  | "portada_fondo" | "portada_titulo_color" | "portada_mayusculas" | "portada_acento" | "portada_logos"
+  | "portada_fondo" | "portada_titulo_color" | "portada_mayusculas" | "portada_acento" | "portada_filete" | "portada_logos"
   | "barra_fondo";
 
 export type FormatoInforme = Partial<Record<ClaveFormatoInforme, string>>;
@@ -31,16 +31,18 @@ export const OPCIONES_FORMATO = {
 } as const;
 
 export const COLORES_FORMATO: readonly { clave: ClaveFormatoInforme; rotulo: string; defecto: string }[] = [
-  { clave: "pie_linea_color", rotulo: "Color de la línea", defecto: "#D5D9DF" },
-  { clave: "seccion_color", rotulo: "Color del número y la barra", defecto: "#CA5651" },
+  { clave: "pie_linea_color", rotulo: "Línea", defecto: "#D5D9DF" },
+  { clave: "seccion_color", rotulo: "Número, antetítulo y franja", defecto: "#CA5651" },
   { clave: "portada_fondo", rotulo: "Fondo", defecto: "#F2F2F2" },
-  { clave: "portada_titulo_color", rotulo: "Color del título", defecto: "#081F5C" },
-  { clave: "portada_acento", rotulo: "Color del rótulo y el filete", defecto: "#CA5651" },
+  { clave: "portada_titulo_color", rotulo: "Título", defecto: "#081F5C" },
+  { clave: "portada_acento", rotulo: "Antetítulo", defecto: "#CA5651" },
+  // Sin color propio, el filete toma el del antetítulo (lamina_portada_formato.R).
+  { clave: "portada_filete", rotulo: "Filete", defecto: "#CA5651" },
 ];
 
 const CLAVES = new Set<string>([
   "pie_linea", "pie_linea_color", "seccion_estilo", "seccion_color",
-  "portada_fondo", "portada_titulo_color", "portada_mayusculas", "portada_acento", "portada_logos", "barra_fondo",
+  "portada_fondo", "portada_titulo_color", "portada_mayusculas", "portada_acento", "portada_filete", "portada_logos", "barra_fondo",
 ]);
 
 export function leerFormatoInforme(e: EstiloCliente): FormatoInforme {

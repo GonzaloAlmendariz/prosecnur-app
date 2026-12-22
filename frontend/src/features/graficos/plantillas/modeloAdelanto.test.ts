@@ -24,11 +24,12 @@ describe("adelanto de la plantilla", () => {
     expect(seleccionSinLeer(3)).toBe("3 preguntas quedan fuera del informe.");
     expect(avisoDeReemplazo(0)).toBe("");
     expect(avisoDeReemplazo(1)).toBe(
-      "El proyecto ya tiene un informe de 1 lámina. Reemplazarlo la borra; el informe aparte sale como un PowerPoint nuevo y la deja como está.",
+      "Ya hay un informe de 1 lámina. El informe aparte sale como un PowerPoint nuevo y no la toca.",
     );
     expect(avisoDeReemplazo(1524)).toBe(
-      "El proyecto ya tiene un informe de 1,524 láminas. Reemplazarlo las borra; el informe aparte sale como un PowerPoint nuevo y las deja como están.",
+      "Ya hay un informe de 1,524 láminas. El informe aparte sale como un PowerPoint nuevo y no las toca.",
     );
+    expect(avisoDeReemplazo(20, false)).toBe("Ya hay un informe de 20 láminas.");
   });
 });
 

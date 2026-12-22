@@ -7,6 +7,7 @@ import type { AparienciaFormato } from "../formato/modeloFormato";
 import { TarjetaDeFormato } from "../formato/TarjetaDeFormato";
 import type { TextosLamina } from "../formato/LaminaDeFormato";
 import type { FilaEstructura } from "./modeloAdelanto";
+import { IdasAFormato } from "./IdasAFormato";
 
 export function EstructuraYFormato({ nombre, estructura, formato, textos }: {
   nombre: string;
@@ -30,10 +31,9 @@ export function EstructuraYFormato({ nombre, estructura, formato, textos }: {
         </ol>
         </Panel>
       </section>
-      <span className="pulso-plantillas-mas" aria-hidden="true">+</span>
       <section className="pulso-plantillas-pieza" aria-labelledby="pulso-plantillas-formato" data-qa-geometry-member>
         <h4 id="pulso-plantillas-formato" className="pulso-plantillas-pieza-rotulo">Formato</h4>
-        <TarjetaDeFormato f={formato} textos={textos} />
+        <TarjetaDeFormato f={formato} textos={textos} pie={<IdasAFormato />} />
       </section>
     </div>
   );

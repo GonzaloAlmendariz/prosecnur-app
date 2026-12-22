@@ -47,7 +47,7 @@ export function piezasIdentidad(e: EntradaPiezas): ParteDeLista<ClavePieza>[] {
       estado: e.conLogos ? { tono: "listo", texto: "Propios" } : POR_DEFECTO },
     { clave: "letra", rotulo: "Letra", detalle: e.conLetra ? "Tamaño ajustado" : "Tamaño estándar",
       estado: e.conLetra ? { tono: "listo", texto: "Ajustada" } : POR_DEFECTO },
-    { clave: "partes", rotulo: "Portada, sección y pie", detalle: e.conPartes ? "Ajustadas" : "Las del formato",
+    { clave: "partes", rotulo: "Portada, títulos, sección y pie", detalle: e.conPartes ? "Ajustadas" : "Las del formato",
       estado: e.conPartes ? { tono: "listo", texto: "Ajustadas" } : POR_DEFECTO },
     { clave: "iconos", rotulo: "Íconos propios", detalle: "Objetivo y capítulos", estado: { tono: "conteo", texto: String(e.nIconos) } },
   ];

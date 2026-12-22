@@ -2216,7 +2216,7 @@ a { color: var(--pulso-primary); }
 
 @media (max-width: 1320px) {
   .pulso-app-header {
-    align-items: flex-start;
+    align-items: center;
     gap: 8px 10px;
     padding: 8px 12px;
     flex-wrap: wrap;
@@ -3786,7 +3786,7 @@ a { color: var(--pulso-primary); }
 
 :root[data-pulso-layout-mode="compact"] .pulso-app-header,
 :root[data-pulso-layout-mode="short"] .pulso-app-header {
-  align-items: flex-start;
+  align-items: center;
   gap: var(--pulso-space-2) 10px;
   padding: var(--pulso-space-2) var(--pulso-space-3);
   flex-wrap: wrap;
@@ -6042,7 +6042,7 @@ a { color: var(--pulso-primary); }
 
 @media (max-width: 900px) {
   .pulso-app-header {
-    align-items: flex-start;
+    align-items: center;
     gap: 8px 10px;
     padding: 8px 12px;
     flex-wrap: wrap;

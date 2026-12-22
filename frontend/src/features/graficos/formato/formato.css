@@ -201,6 +201,14 @@
   gap: var(--pulso-space-3);
 }
 
+.pulso-formato-piezas-plegar svg {
+  transition: transform 160ms ease;
+}
+
+.pulso-formato-piezas-plegar.is-abierta svg {
+  transform: rotate(180deg);
+}
+
 .pulso-formato-piezas-cabecera h3 {
   margin: 0;
   font-size: var(--pulso-type-subtitle-size);
