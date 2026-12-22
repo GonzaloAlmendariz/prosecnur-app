@@ -1,0 +1,12 @@
+test_that("la referencia del 60 % solo va con el Top Two Box o si la lámina la pide", {
+  a <- .panorama_referencia_por_indicador(list(indicador = "SIN INF", referencia = 60))
+  expect_true(is.na(a$referencia)); expect_false(a$mostrar_bajo_umbral)
+  b <- .panorama_referencia_por_indicador(list(indicador = "Top Two Box", referencia = 60))
+  expect_equal(b$referencia, 60)
+  c <- .panorama_referencia_por_indicador(list(indicador = "SIN INF", referencia = 20), overrides = list(referencia = 20))
+  expect_equal(c$referencia, 20)
+  d <- data.frame(publico = rep(c("A", "B"), each = 3), item = rep(c("x", "y", "z"), 2), valor = c(5, 10, 2, 8, 1, 3))
+  e <- attr(do.call(graficar_panorama, c(list(data = d), .panorama_referencia_por_indicador(list(indicador = "SIN INF", referencia = 60)))), "pulso_espec")
+  expect_true(is.na(e$referencia))
+  expect_false(e$mostrar_bajo_umbral)
+})
