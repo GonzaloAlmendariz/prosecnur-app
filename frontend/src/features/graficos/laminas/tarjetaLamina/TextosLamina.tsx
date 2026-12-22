@@ -16,6 +16,7 @@ import { useAntetituloSeccionActivo } from "../antetituloQueSale";
 import { ContenidoEspecialLamina } from "../contenidoEspecial/ContenidoEspecialLamina";
 import { contenidoEspecialDe, esArgEspecial, tituloPorDefecto, type ContenidoEspecial } from "../contenidoEspecial/modeloContenidoEspecial";
 import { contenidoDeLamina, type ContenidoLamina } from "../contenidoLamina";
+import { useLaminasUi } from "../laminasStore";
 import type { LaminaEnEstructura } from "../modeloEstructura";
 
 /** Orden de los textos en la lámina: arriba hacia abajo. Los demás campos van después, en el orden del registro. */
@@ -84,8 +85,12 @@ export function TextosLamina({ slide, lamina, contenido, especial, parte = "text
   const idAnte = useId();
   const ante = antetituloDelTipo(slide.tipo);
 
+  // Los campos que acaban de confirmarse (ConfirmarTextos): su borde hace la animación de confirmado.
+  const confirmados = useLaminasUi((s) => (s.confirmados?.slideId === slide.id ? s.confirmados : null));
+  const confirmado = (campo: string) => (confirmados?.campos.includes(campo) ? confirmados.vez : undefined);
   const campoDe = (c: ContenidoLamina["campos"][number]) => (
     <CampoTexto
+      confirmado={confirmado(c.name)}
       key={c.name}
       campo={{ ...c, ...((slide.tipo === "p_slide_objetivo_icono" ? TEXTOS_OBJETIVO[c.name] : null) ?? TEXTOS_CAMPO[c.name] ?? rotuloTexto(c) ?? {}) }}
       valor={typeof payload[c.name] === "string" ? (payload[c.name] as string) : ""}
@@ -106,16 +111,18 @@ export function TextosLamina({ slide, lamina, contenido, especial, parte = "text
   return (
     <div className="pulso-f6-pila" data-qa-geometry-group="graficos/f6-contenido-campos" data-qa-geometry-contract="intrinsic">
       {ante.modo === "editable" ? (
-        <div className="pulso-f6-campo">
+        <div className="pulso-f6-campo" key={`ante-${confirmado("antetitulo") ?? 0}`} data-confirmado={confirmado("antetitulo") !== undefined || undefined}>
           <label htmlFor={idAnte}>Antetítulo</label>
-          <input
-            id={idAnte}
-            data-campo="antetitulo"
-            className="pulso-f6-input"
-            value={meta.antetitulo ?? ""}
-            placeholder={(seccionActiva && lamina.antetituloHeredado) || "Sin antetítulo"}
-            onChange={(e) => updatePayload(slide.id, { meta: conSlideMeta(slide, { antetitulo: e.target.value }).payload.meta })}
-          />
+          <span className="pulso-f6-input-marco">
+            <input
+              id={idAnte}
+              data-campo="antetitulo"
+              className="pulso-f6-input"
+              value={meta.antetitulo ?? ""}
+              placeholder={(seccionActiva && lamina.antetituloHeredado) || "Sin antetítulo"}
+              onChange={(e) => updatePayload(slide.id, { meta: conSlideMeta(slide, { antetitulo: e.target.value }).payload.meta })}
+            />
+          </span>
           <span className="pulso-f6-ayuda-texto">
             {lamina.antetituloHeredado && seccionActiva
               ? `Vacío, hereda “${lamina.antetituloHeredado}” del separador.`
@@ -162,27 +169,32 @@ export function TextosLamina({ slide, lamina, contenido, especial, parte = "text
   );
 }
 
-function CampoTexto({ campo, valor, placeholder, ayuda = null, onCambio }: {
+function CampoTexto({ campo, valor, placeholder, ayuda = null, onCambio, confirmado }: {
   campo: { name: string; label: string; multilinea: boolean; descripcion: string };
   valor: string;
   placeholder: string;
   /** Ayuda que no viene del registro (qué sale si queda vacío). */
   ayuda?: string | null;
   onCambio: (v: string) => void;
+  /** Número de la confirmación que lo incluyó: reinicia la animación del borde (ConfirmarTextos). */
+  confirmado?: number;
 }) {
   const id = useId();
   const idAyuda = `${id}-ayuda`;
   const textoAyuda = [campo.descripcion, ayuda].filter((t): t is string => !!t).join(" ");
   return (
-    <div className="pulso-f6-campo">
+    <div className="pulso-f6-campo" key={confirmado ?? 0} data-confirmado={confirmado !== undefined || undefined}>
       <label htmlFor={id}>{campo.label}</label>
-      {campo.multilinea ? (
-        <textarea id={id} data-campo={campo.name} className="pulso-f6-input" rows={3} value={valor} placeholder={placeholder}
-          aria-describedby={textoAyuda ? idAyuda : undefined} onChange={(e) => onCambio(e.target.value)} />
-      ) : (
-        <input id={id} data-campo={campo.name} className="pulso-f6-input" value={valor} placeholder={placeholder}
-          aria-describedby={textoAyuda ? idAyuda : undefined} onChange={(e) => onCambio(e.target.value)} />
-      )}
+      {/* El marco lleva la luz de "Confirmar textos" (inspectorLamina.css); un input no admite ::after. */}
+      <span className="pulso-f6-input-marco">
+        {campo.multilinea ? (
+          <textarea id={id} data-campo={campo.name} className="pulso-f6-input" rows={3} value={valor} placeholder={placeholder}
+            aria-describedby={textoAyuda ? idAyuda : undefined} onChange={(e) => onCambio(e.target.value)} />
+        ) : (
+          <input id={id} data-campo={campo.name} className="pulso-f6-input" value={valor} placeholder={placeholder}
+            aria-describedby={textoAyuda ? idAyuda : undefined} onChange={(e) => onCambio(e.target.value)} />
+        )}
+      </span>
       {textoAyuda && <span id={idAyuda} className="pulso-f6-ayuda-texto">{textoAyuda}</span>}
     </div>
   );

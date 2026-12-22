@@ -3,9 +3,9 @@
 // mientras se la mira: al pasar a otra lámina se apaga. "Todas" lo deja encendido al recorrer el informe y dibuja las
 // demás en segundo plano (el lote, de la más cercana a la más lejana), que es lo costoso y por eso se pide aparte.
 //
-// Con la vista previa encendida, escribir un texto no vuelve a dibujar la lámina a cada tecla: el dibujo se queda con
-// los textos de antes y el visor ofrece "Actualizar texto" para confirmarlos (los textos congelados). Un analista
-// redacta mirando el gráfico; que la imagen salte mientras escribe o borra lo distrae. Tests en previaLaminas.test.ts.
+// Los textos (Gonzalo, 21-12): la maqueta los muestra mientras se escriben, pero el dibujo del motor no los toma hasta
+// que el analista pulsa "Confirmar textos" en el panel de la lámina (los textos congelados). Así la vista previa no se
+// redibuja a cada tecla ni al borrar. Tests en previaLaminas.test.ts.
 
 import type { Slide } from "../../../api/graficos";
 import { clavePreview } from "../previewLaminaCoordinador";
@@ -82,6 +82,17 @@ export function laminaParaDibujo(slide: Slide, congelados: Record<string, Textos
 /** ¿El texto escrito ya es el del dibujo? (deshacer hasta el texto original no deja nada que confirmar) */
 export function textosAlDia(slide: Slide, t: TextosLamina | undefined): boolean {
   return !t || mismosTextos(textosDe(slide), t);
+}
+
+/** Los campos cuyo texto escrito todavía no está en el dibujo, en el orden del panel ("antetitulo" incluido). */
+export function camposSinConfirmar(slide: Slide, t: TextosLamina | undefined): string[] {
+  if (!t) return [];
+  const ahora = textosDe(slide);
+  const distinto = (a: unknown, b: unknown) => String(a ?? "") !== String(b ?? "");
+  return [
+    ...(distinto(ahora.antetitulo, t.antetitulo) ? ["antetitulo"] : []),
+    ...CAMPOS_TEXTO.filter((c) => distinto(ahora.campos[c], t.campos[c])),
+  ];
 }
 
 /** La lámina lleva un párrafo propio (texto arriba, a la derecha o a la izquierda del gráfico). */
