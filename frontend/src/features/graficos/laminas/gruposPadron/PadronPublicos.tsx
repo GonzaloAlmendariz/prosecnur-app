@@ -10,6 +10,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import type { PadronPropuesto } from "../../../../api/graficosPadron";
 import { useVariables } from "../../useVariables";
 import { AyudaGlobo } from "../AyudaGlobo";
+import { nombreBase } from "../modeloMaqueta";
 import { FilaPadron } from "./FilaPadron";
 import { FilasExtra } from "./FilasExtra";
 import { MetaPublico } from "./MetaPublico";
@@ -92,6 +93,8 @@ export function PadronPublicos({ graficador, args, scope, onCambio, soloBases = 
             data-qa-geometry-contract={soloBases ? "equal" : "intrinsic"}>
             {bases.map((b) => {
               const nombre = nombrePublico(b);
+              // `nombre` es la clave con que el padrón se guarda; lo que se lee nunca es el identificador interno ("Default").
+              const visible = nombreBase(b);
               const incluido = !cobertura || publicoIncluido(args, b);
               const p = propuestaDe(propuestas, b);
               const motivo = p?.motivo ?? "";
@@ -99,28 +102,28 @@ export function PadronPublicos({ graficador, args, scope, onCambio, soloBases = 
               return (
                 <li key={b} className={incluido ? "pulso-f6-grupos-fila is-incluido" : "pulso-f6-grupos-fila"} data-qa-geometry-member>
                   {cobertura ? (
-                    <PulsoSwitch size="sm" label={nombre} checked={incluido} disabled={incluido && ultimoPublico(args, todas, b)}
+                    <PulsoSwitch size="sm" label={visible} checked={incluido} disabled={incluido && ultimoPublico(args, todas, b)}
                       onCheckedChange={(v) => onCambio(alternarPublico(args, todas, b, v))} />
                   ) : (
-                    <span className="pulso-f6-publicos-nombre">{nombre}</span>
+                    <span className="pulso-f6-publicos-nombre">{visible}</span>
                   )}
                   {incluido && !soloBases && (
                     <>
-                      <FilaPadron nombre={nombre} padron={padronDe(args, nombre)}
+                      <FilaPadron nombre={visible} padron={padronDe(args, nombre)}
                         onCambio={(pad) => onCambio(conPadron(args, nombre, pad, guarda))} />
                       {cobertura && (
-                        <MetaPublico nombre={nombre} meta={metaDe(args, nombre)} onCambio={(m) => onCambio(conMeta(args, nombre, m))} />
+                        <MetaPublico nombre={visible} meta={metaDe(args, nombre)} onCambio={(m) => onCambio(conMeta(args, nombre, m))} />
                       )}
                       {util && (
                         <div className="pulso-f6-publicos-propuesta">
                           <span className="pulso-f6-dato-ayuda is-nota">
                             {textoPropuesta(p, cobertura)}
-                            <AyudaGlobo rotulo={`Propuesta de ${nombre}`} detalle={origenPropuesta(p, cobertura)} />
+                            <AyudaGlobo rotulo={`Propuesta de ${visible}`} detalle={origenPropuesta(p, cobertura)} />
                           </span>
                           {propuestaEnUso(args, b, p, cobertura) ? (
                             <span className="pulso-f6-dato-ayuda">En uso</span>
                           ) : (
-                            <PulsoButton variant="secondary" size="sm" aria-label={`Usar la propuesta de ${nombre}`}
+                            <PulsoButton variant="secondary" size="sm" aria-label={`Usar la propuesta de ${visible}`}
                               onClick={() => onCambio(conPropuesta(args, propuestas, [b], cobertura, guarda))}>
                               Usar
                             </PulsoButton>
@@ -130,7 +133,7 @@ export function PadronPublicos({ graficador, args, scope, onCambio, soloBases = 
                       {!util && motivo && (
                         <span className="pulso-f6-dato-ayuda">
                           Sin propuesta
-                          <AyudaGlobo rotulo={`Sin propuesta para ${nombre}`} detalle={motivo} />
+                          <AyudaGlobo rotulo={`Sin propuesta para ${visible}`} detalle={motivo} />
                         </span>
                       )}
                     </>

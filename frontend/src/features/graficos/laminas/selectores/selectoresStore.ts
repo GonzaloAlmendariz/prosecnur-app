@@ -52,7 +52,8 @@ type SelectoresUi = {
   setConfirmando: (c: boolean) => void;
   prepararGrafico: () => void;
   elegirFamilia: (f: FamiliaGrafico) => void;
-  elegirGrafico: (nombre: string) => void;
+  /** Elige la forma; con `familia`, la lista de familias sigue a la tarjeta elegida en la galería continua. */
+  elegirGrafico: (nombre: string, familia?: FamiliaGrafico) => void;
   /** Elige la pregunta y, con ella, la familia y la forma de fábrica que la dibuja. */
   elegirPreguntaGrafico: (pregunta: string | null, familia: FamiliaGrafico | null, fabrica: string | null) => void;
 };
@@ -101,7 +102,7 @@ export const useSelectoresUi = create<SelectoresUi>((set) => ({
   setConfirmando: (confirmando) => set({ confirmando }),
   prepararGrafico: () => set({ familia: null, candidatoGrafico: null, preguntaGrafico: null }),
   elegirFamilia: (familia) => set({ familia, candidatoGrafico: null }),
-  elegirGrafico: (candidatoGrafico) => set({ candidatoGrafico }),
+  elegirGrafico: (candidatoGrafico, familia) => set(familia ? { candidatoGrafico, familia } : { candidatoGrafico }),
   elegirPreguntaGrafico: (preguntaGrafico, familia, fabrica) => set((s) => ({
     preguntaGrafico, familia: familia ?? s.familia, candidatoGrafico: fabrica ?? s.candidatoGrafico,
   })),

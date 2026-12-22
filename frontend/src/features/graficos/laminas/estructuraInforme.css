@@ -103,6 +103,11 @@
   padding: 0;
 }
 
+/* contenidoEspecial.css usa la misma clase como rejilla de tarjetas con 8 px entre filas: aquí las filas van seguidas. */
+.pulso-f6-arbol .pulso-f6-filas {
+  display: block;
+}
+
 .pulso-f6-nodo + .pulso-f6-nodo {
   margin-top: var(--pulso-space-1);
 }
@@ -230,15 +235,16 @@
   border-left: 1px solid var(--pulso-border);
 }
 
-/* Fila de lámina: marco fijo de 52 px pase lo que pase con el título (C2): título en un renglón y pregunta en dos. */
+/* Fila de lámina: marco fijo de 40 px pase lo que pase con el título (C2): título y pregunta, un renglón cada uno; el texto
+   entero va en el title de la fila. Con 52 px y dos renglones de pregunta cabían 9 láminas de 20 a 1440x900. */
 .pulso-f6-lamina,
 .pulso-f6-lamina-replica {
   display: grid;
-  grid-template-columns: 20px 28px minmax(0, 1fr) auto auto;
+  grid-template-columns: 20px 24px minmax(0, 1fr);
   align-items: center;
   gap: var(--pulso-space-2);
   width: 100%;
-  height: 52px;
+  height: 40px;
   margin: 1px 0;
   padding: 0 var(--pulso-space-2) 0 var(--pulso-space-1);
   border: 0;
@@ -286,8 +292,8 @@
 .pulso-f6-lamina-tipo {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   color: var(--pulso-text-faint);
 }
 
@@ -304,7 +310,7 @@
 }
 
 .pulso-f6-lamina-titulo {
-  /* F6 (2026-12-09): la fila mide 52 px fijos (arrastre y réplica), así que el título queda en un renglón; el texto
+  /* F6 (2026-12-09): la fila mide 40 px fijos (arrastre y réplica), así que el título queda en un renglón; el texto
      completo va en el title de la fila (EstructuraInforme.tsx). */
   overflow: hidden;
   white-space: nowrap;
@@ -320,21 +326,27 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
-/* X2 H3 (QA de la oleada 2): la pregunta usa todo el ancho y baja a un segundo renglón; "y 2 más" sigue al texto en
-   la misma línea en vez de reservar su ancho, y el corte con elipsis cae al final del segundo renglón. */
+/* La pregunta en un renglón, en peso normal para que el título mande; "y 2 más" no se corta: cede la pregunta. */
 .pulso-f6-lamina-detalle {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  display: flex;
+  min-width: 0;
   overflow: hidden;
-  /* El botón de la fila no parte renglones; la pregunta sí. */
-  white-space: normal;
-  overflow-wrap: break-word;
+  white-space: pre;
   font-size: var(--pulso-type-eyebrow-size);
-  line-height: 1.2;
+  line-height: 1.25;
   color: var(--pulso-text-soft);
-  font-weight: var(--pulso-type-eyebrow-weight);
+  font-weight: var(--pulso-weight-regular);
+}
+
+.pulso-f6-lamina-pregunta {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pulso-f6-lamina-mas {
+  flex: none;
 }
 
 .pulso-f6-lamina-partes {
@@ -346,9 +358,11 @@
   color: var(--pulso-text-soft);
 }
 
-.pulso-f6-lamina:not(:has(.pulso-f6-lamina-partes)),
-.pulso-f6-lamina-replica:not(:has(.pulso-f6-lamina-partes)) {
-  grid-template-columns: 20px 28px minmax(0, 1fr) auto;
+/* Las partes y el punto sólo existen cuando dicen algo; van a la derecha, en columnas que se crean con ellos. */
+.pulso-f6-lamina,
+.pulso-f6-lamina-replica {
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
 }
 
 .pulso-f6-punto {
@@ -381,6 +395,8 @@
 }
 
 .pulso-f6-acciones-lamina {
+  /* Alineada a la derecha y sin rótulo: la fila elegida y la barra del visor ya dicen qué lámina es. */
+  justify-content: flex-end;
   flex: none;
   display: flex;
   align-items: center;
@@ -397,23 +413,5 @@
   height: 18px;
   margin-inline: var(--pulso-space-1);
   background: var(--pulso-border);
-}
-
-.pulso-f6-acciones-rotulo {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-type-eyebrow-weight);
-  color: var(--pulso-text-faint);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-/* Con la Estructura angosta (1024 px) el rótulo se montaba bajo el botón de
-   agregar: cede su texto y queda como espaciador; la barra ya nombra la lámina. */
-@container (max-width: 250px) {
-  .pulso-f6-acciones-rotulo {
-    visibility: hidden;
-  }
 }
 
