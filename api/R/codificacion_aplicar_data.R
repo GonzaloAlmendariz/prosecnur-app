@@ -181,10 +181,8 @@ read_sheet_ci <- function(path_xlsx, sheet_name){
 .ppra_clean <- function(x) gsub("[^A-Za-z0-9]+", "", tolower(trimws(as.character(x))))
 ppra_resolve_template_sheet <- function(path_plantilla, parent_var){
   sh <- readxl::excel_sheets(path_plantilla)
-  hit <- which(sh == parent_var); if (length(hit)) return(sh[hit[1]])
-  hit <- which(tolower(sh) == tolower(parent_var)); if (length(hit)) return(sh[hit[1]])
-  p31 <- substr(parent_var, 1, 31)
-  hit <- which(sh == p31 | tolower(sh) == tolower(p31)); if (length(hit)) return(sh[hit[1]])
+  hoja <- .codif_hoja_de_variable_en_archivo(path_plantilla, parent_var, sh)
+  if (!is.na(hoja)) return(hoja)
   cl_parent <- .ppra_clean(parent_var); cl_sheets <- .ppra_clean(sh)
   hit <- which(cl_sheets == cl_parent); if (length(hit)) return(sh[hit[1]])
   d <- adist(cl_parent, cl_sheets); j <- which.min(d)
@@ -575,15 +573,14 @@ ppra_sm_parent_recod <- function(df, parent, path_instrumento, path_plantilla,
     }
   }
 
+  # La opción "Otro" que se desmarca cuando su texto recibe un código: la enlazada
+  # en Preguntas o, sin enlace, la que dice su rótulo (codificacion_opcion_otro.R).
+  other_codes <- .codif_codigos_otro_al_aplicar(
+    classic, ch$label, .codif_otro_enlazado_en_familias(parent, path_familias)
+  )
+
   # overrides clásico desde plantilla
-  classic_is_other <- .normcode(classic) == "other"
-  if ("label" %in% names(ch)) {
-    lab_norm_for_other <- .normcode(ch$label)
-    classic_is_other <- classic_is_other |
-      startsWith(lab_norm_for_other, "other") |
-      startsWith(lab_norm_for_other, "otro")
-  }
-  names(classic_is_other) <- classic
+  classic_is_other <- stats::setNames(classic %in% other_codes, classic)
   classic_text_override <- rep(FALSE, nrow(df_work))
   if (!is.null(tpl)) {
     for (code in classic) {
@@ -606,7 +603,7 @@ ppra_sm_parent_recod <- function(df, parent, path_instrumento, path_plantilla,
   new_tokens <- vector("list", nrow(df_work))
   new_label_candidates <- list()
   if (!is.null(tpl)) {
-    rx_new <- paste0("^", parent, "/[^/]+_(?i:recod)$")
+    rx_new <- paste0("^", .codif_regex_escape(parent), "/[^/]+_(?i:recod)$")
     new_cols <- tnames[grepl(rx_new, tnames, perl = TRUE)]
     new_cols <- new_cols[!.ppra_is_sm_example_col(parent, new_cols)]
     if (length(new_cols)) {
@@ -635,23 +632,6 @@ ppra_sm_parent_recod <- function(df, parent, path_instrumento, path_plantilla,
     }
   }
 
-  # Identificar el/los código(s) de la opción "Otros" del SM, para poder
-  # desmarcarlo cuando el analista ya clasificó la respuesta abierta en un
-  # grupo nuevo. Heurísticas combinadas (any-match):
-  #   1) `ch$code` cuyo normalize == "other" (cubre name="other")
-  #   2) `ch$label` que empiece por "otro" o "other" (cubre codes
-  #      numéricos tipo 70/99 cuya label es "Otros")
-  # Si ninguna detecta nada, skip — no rompemos el comportamiento viejo.
-  other_codes <- character(0)
-  other_codes <- c(
-    other_codes,
-    classic[.normcode(classic) == "other"]
-  )
-  if ("label" %in% names(ch)) {
-    lab_norm <- .normcode(ch$label)
-    other_codes <- c(other_codes, as.character(ch$code[startsWith(lab_norm, "other") | startsWith(lab_norm, "otro")]))
-  }
-  other_codes <- unique(other_codes[!is.na(other_codes) & nzchar(other_codes)])
   other_col_idx <- match(other_codes, colnames(mat))
   other_col_idx <- other_col_idx[!is.na(other_col_idx)]
 
@@ -843,7 +823,7 @@ resolve_child_recod_col <- function(parent, colnames_tpl, text_col = NULL){
   if (length(j)) return(nm[j[1]])
 
   # 3) Fallback: parent/..._recod o parent_..._recod
-  rx <- paste0("^(?:", parent, "([_/]).+_recod)$")
+  rx <- paste0("^(?:", .codif_regex_escape(parent), "([_/]).+_recod)$")
   cand <- nm[grepl(rx, nm, ignore.case = TRUE, perl = TRUE)]
   if (!length(cand)) return(NA_character_)
   cand[1]
@@ -851,7 +831,7 @@ resolve_child_recod_col <- function(parent, colnames_tpl, text_col = NULL){
 
 .text_matrix_sm_cols <- function(parent, cols) {
   if (!length(cols)) return(character(0))
-  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", parent), "/[^/]+_(?i:recod)$")
+  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", parent, perl = TRUE), "/[^/]+_(?i:recod)$")
   out <- cols[grepl(rx, cols, perl = TRUE)]
   out <- out[!.ppra_is_sm_example_col(parent, out)]
   out

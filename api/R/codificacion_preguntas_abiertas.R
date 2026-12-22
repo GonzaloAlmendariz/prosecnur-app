@@ -109,7 +109,9 @@
         modo_so = modo_so,
         dummy_col = if (tipo == "select_multiple") {
           .codif_sm_dummy_efectiva(r$other_dummy_col, parent, data_df)
-        } else as.character(r$other_dummy_col %||% "")
+        } else as.character(r$other_dummy_col %||% ""),
+        # Enlace de "Otro" corregido o dudoso, hasta que el analista elija (codificacion_opcion_otro.R).
+        aviso_otro = if (tipo == "select_multiple") r$other_dummy_aviso else NULL
       )
     } else NULL
 

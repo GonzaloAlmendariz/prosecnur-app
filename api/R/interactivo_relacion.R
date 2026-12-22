@@ -520,7 +520,7 @@ relacion_tab_server <- function(
     .has_var_or_dummies <- function(df, var) {
       if (!is.data.frame(df)) return(FALSE)
       if (var %in% names(df)) return(TRUE)
-      var_esc <- gsub("([\\W])", "\\\\\\1", var)
+      var_esc <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
       any(grepl(paste0("^", var_esc, "[/\\.]"), names(df)))
     }
 
@@ -566,7 +566,7 @@ relacion_tab_server <- function(
         if (is.list(out) && length(out$cols)) return(out)
       }
 
-      var_esc <- gsub("([\\W])", "\\\\\\1", var_madre)
+      var_esc <- gsub("([\\W])", "\\\\\\1", var_madre, perl = TRUE)
       cols <- grep(paste0("^", var_esc, "\\."), names(df), value = TRUE)
 
       surv <- instrumento$survey %||% NULL

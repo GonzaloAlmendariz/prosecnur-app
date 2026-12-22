@@ -178,8 +178,8 @@
   sin <- vapply(skipped, function(k) {
     row <- .codif_group_owner_row(k, indexes)
     if (is.null(row)) return(FALSE)
-    sheet <- as.character(row$parent %||% k)[1]
-    if (is.na(sheet) || !sheet %in% hojas) return(FALSE)
+    sheet <- .codif_hoja_de_variable_en_libro(wb, as.character(row$parent %||% k)[1], hojas)
+    if (is.na(sheet)) return(FALSE)
     isTRUE(.codif_hoja_sin_llave(wb, sheet, data_df))
   }, logical(1))
   skipped[sin]
