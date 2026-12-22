@@ -30,3 +30,12 @@ test_that("en el PPT con varias bases, la lámina filtrada dice su público y la
   expect_match(pie(1), "^Base: [0-9,]+ estudiantes de pregrado")
   expect_match(pie(2), "^Base: 300 encuesta medios")
 })
+
+test_that("el pie de varias bases no repite el comienzo común de sus nombres", {
+  p <- c("2,599 Encuesta de medios PUCP 2026 de estudiantes de pregrado", "1,796 Encuesta de medios PUCP 2026 de estudiantes de posgrado")
+  expect_identical(.base_partes_sin_comienzo_comun(p), c("2,599 estudiantes de pregrado", "1,796 estudiantes de posgrado"))
+  expect_identical(.base_partes_sin_comienzo_comun(c("52 docentes", "172 estudiantes")), c("52 docentes", "172 estudiantes"))
+  expect_identical(.base_partes_sin_comienzo_comun("52 docentes"), "52 docentes")
+  expect_identical(.base_partes_sin_comienzo_comun(c("2 a 140 Encuesta 2026 de pregrado", "30 Encuesta 2026 de posgrado")),
+                   c("2 a 140 Encuesta 2026 de pregrado", "30 Encuesta 2026 de posgrado"))   # quedaría una palabra: no se corta
+})

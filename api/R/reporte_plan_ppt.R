@@ -3122,6 +3122,7 @@ reporte_ppt_plan <- function(
     }
 
     if (!length(parts)) return(NULL)
+    parts <- .base_partes_sin_comienzo_comun(parts)   # graficos_base_por_base.R
     base_core <- if (length(parts) == 1L) {
       parts
     } else if (length(parts) == 2L) {

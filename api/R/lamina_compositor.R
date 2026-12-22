@@ -47,6 +47,7 @@
   desplazo <- getOption("prosecnur.lam_folio_desplazo", 0L)
   if (!is.null(folio) && desplazo != 0L) folio <- folio + desplazo
   der <- getOption("prosecnur.lam_base_derecha")
+  if (!is.null(base)) base <- gsub("[«»]", "\"", base)   # comillas rectas en el pie, como en todo texto de la lámina (prueba DCI v5)
   if (!is.null(base) && nzchar(base) && is.numeric(der) && der > 0) {
     .lam_base_derecha_dibujar(lz, base, der)
   } else if (!is.null(base) && nzchar(base)) {

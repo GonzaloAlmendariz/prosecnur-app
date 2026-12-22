@@ -64,3 +64,29 @@
   x <- trimws(as.character(nombre %||% "")[1])
   if (is.na(x) || !nzchar(x) || identical(tolower(x), "default")) "" else x
 }
+
+#' Las partes del pie de una lámina con varias bases, sin el comienzo que todas repiten
+#'
+#' Prueba DCI v5 (2026-12-22): dos bases llamadas "Encuesta de medios PUCP 2026 de estudiantes de pregrado" y "... de
+#' posgrado" daban "Base: 2,599 Encuesta de medios PUCP 2026 de estudiantes de pregrado y 1,796 Encuesta de medios...".
+#' Se quita el comienzo común hasta un "de" (o "del", "para", "en") tras el que a cada nombre le queden al menos dos
+#' palabras: "Base: 2,599 estudiantes de pregrado y 1,796 estudiantes de posgrado". Sin comienzo común, no cambia.
+#' @param partes "N nombre" por base.
+#' @keywords internal
+.base_partes_sin_comienzo_comun <- function(partes) {
+  if (length(partes) < 2L) return(partes)
+  m <- regmatches(partes, regexec("^([0-9][0-9.,]*(?: a [0-9][0-9.,]*)?) (.+)$", partes, perl = TRUE))
+  if (any(lengths(m) != 3L)) return(partes)
+  n <- vapply(m, `[[`, "", 2L); nombres <- vapply(m, `[[`, "", 3L)
+  pal <- strsplit(nombres, "\\s+")
+  k <- 0L
+  while (all(lengths(pal) > k + 1L) && length(unique(tolower(vapply(pal, `[[`, "", k + 1L)))) == 1L) k <- k + 1L
+  if (!k) return(partes)
+  cortes <- which(tolower(pal[[1]][seq_len(k)]) %in% c("de", "del", "para", "en"))
+  cortes <- cortes[vapply(cortes, function(j) all(lengths(pal) - j >= 2L), TRUE)]
+  if (!length(cortes)) return(partes)
+  j <- max(cortes)
+  resto <- vapply(pal, function(p) paste(p[-seq_len(j)], collapse = " "), "")
+  resto <- ifelse(grepl("^[[:upper:]]{2}", resto), resto, paste0(tolower(substr(resto, 1, 1)), substring(resto, 2)))
+  paste(n, resto)
+}

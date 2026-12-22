@@ -311,5 +311,5 @@ test_that("el pie del panorama dice que cada punto es una pregunta, con las pala
   expect_identical(.lam_pie_valores("Top Two Box", tipo = "panorama"),
                    "Cada punto es una pregunta y marca el porcentaje del público que eligió las dos respuestas más favorables (Top Two Box)")
   expect_identical(.lam_pie_valores(NULL, tipo = "panorama"), .lam_pie_valores("Top Two Box", tipo = "panorama"))
-  expect_identical(.lam_pie_valores("Satisfechos", tipo = "panorama"), "Cada punto es una pregunta y marca el porcentaje del público en «Satisfechos»")
+  expect_identical(.lam_pie_valores("Satisfechos", tipo = "panorama"), "Cada punto es una pregunta y marca el porcentaje del público en \"Satisfechos\"")
 })
