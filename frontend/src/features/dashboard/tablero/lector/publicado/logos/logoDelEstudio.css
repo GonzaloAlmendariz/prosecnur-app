@@ -1,0 +1,12 @@
+/* El logo con el emblema de PULSO o de la PUCP donde va en blanco (fondo oscuro o de color): se dibuja su versión de
+   contorno, con la estrella clara, en la misma caja. La imagen original se corre fuera de la vista y sigue midiendo la
+   caja. Los lugares son los de la regla de `vista/aperturas.css` y `lector/publicado/formatos.css`. */
+[data-tb-tema="oscuro"] .tb-env-logos img[data-negativo],
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]):not([data-forma="institucional"]) :is(.tb-lam-logos:not(.is-panel), .tb-lam-logo) img[data-negativo],
+.tb-lam[data-tb-tema="oscuro"] :is(.tb-lam-logos:not(.is-panel), .tb-lam-logo) img[data-negativo],
+.tb-lam:not([data-tb-tema="oscuro"], [data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]) .tb-lam-ap-panel .tb-lam-logos img[data-negativo] {
+  background: var(--logo-negativo) center / contain no-repeat;
+  object-position: -9999px 0;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}

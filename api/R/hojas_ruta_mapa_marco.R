@@ -144,8 +144,8 @@
   .hfp_line(L, R, 0.052, col = tk$line, lwd = 0.7)
   logo <- .hojas_ruta_ficha_png(.pulso_pdf_logo_path())
   if (!is.null(logo)) {
-    # Alto acotado bajo la regla del pie (0,052), con aire: el logo de contorno
-    # la cruzaba al ancho de siempre.
+    # Alto acotado bajo la regla del pie (0,052), con aire: el logo
+    # no debe cruzarla.
     med <- .pulso_pdf_logo_medidas(logo, 0.075, .hojas_ruta_mapa_aspecto, alto_max = 0.036)
     lw <- med$ancho; lh <- med$alto
     grid::grid.raster(logo, x = L, y = 0.027, width = lw, height = lh, just = c("left", "center"),

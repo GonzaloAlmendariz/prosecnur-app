@@ -15,6 +15,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarRange, Users } from "../../../../vendor/lucide-react";
 import { recortePorPalabras } from "./recortePorPalabras";
 import "./envoltura.css";
+import { LogoDelEstudio } from "../lector/publicado/logos/LogoDelEstudio";
 
 export type LogoDeLaCabecera = { id: string; src: string; alt: string };
 
@@ -100,7 +101,7 @@ export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = nu
         {logos.length ? (
           <div className="tb-env-logos">
             {logos.map((l) => (
-              <img key={l.id} src={l.src} alt={l.alt} />
+              <LogoDelEstudio key={l.id} src={l.src} alt={l.alt} />
             ))}
           </div>
         ) : null}

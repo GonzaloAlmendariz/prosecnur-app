@@ -783,10 +783,11 @@
 }
 
 /* Sobre un fondo de color u oscuro, los logos van en negativo (en blanco), como la versión de un logo para fondos
-   oscuros: una placa blanca cortaba la lámina en franjas. */
-.tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos, .tb-lam-logo) img,
-.tb-lam[data-tb-tema="oscuro"] :is(.tb-lam-logos, .tb-lam-logo) img,
-.tb-lam .tb-lam-ap-panel .tb-lam-logos img {
+   oscuros: una placa blanca cortaba la lámina en franjas. El panel de la portada en bloque es al revés: claro cuando la
+   lámina es oscura o de color, y ahí el logo va con sus colores. */
+.tb-lam:is([data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]):is([data-maqueta="portada"], [data-maqueta="separador"], [data-maqueta="cierre"]) :is(.tb-lam-logos:not(.is-panel), .tb-lam-logo) img,
+.tb-lam[data-tb-tema="oscuro"] :is(.tb-lam-logos:not(.is-panel), .tb-lam-logo) img,
+.tb-lam:not([data-tb-tema="oscuro"], [data-estilo="informe"], [data-estilo="banda"], [data-estilo="acento"]) .tb-lam-ap-panel .tb-lam-logos img {
   padding: 0;
   background: none;
   filter: brightness(0) invert(1);
