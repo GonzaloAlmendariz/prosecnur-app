@@ -71,13 +71,22 @@
 #' posgrado" daban "Base: 2,599 Encuesta de medios PUCP 2026 de estudiantes de pregrado y 1,796 Encuesta de medios...".
 #' Se quita el comienzo común hasta un "de" (o "del", "para", "en") tras el que a cada nombre le queden al menos dos
 #' palabras: "Base: 2,599 estudiantes de pregrado y 1,796 estudiantes de posgrado". Sin comienzo común, no cambia.
-#' @param partes "N nombre" por base.
+#'
+#' Dos bases con el mismo nombre visible (prueba DCI v5: las dos se llamaban "Encuesta de medios PUCP y comunicación
+#' institucional") no se distinguen por su nombre: cada una va con su clave si las claves difieren y, si no, solo con su
+#' número. Nunca con un pedazo del nombre.
+#' @param partes "N nombre" por base. @param claves Clave de cada base, en el mismo orden (opcional).
 #' @keywords internal
-.base_partes_sin_comienzo_comun <- function(partes) {
+.base_partes_sin_comienzo_comun <- function(partes, claves = NULL) {
   if (length(partes) < 2L) return(partes)
   m <- regmatches(partes, regexec("^([0-9][0-9.,]*(?: a [0-9][0-9.,]*)?) (.+)$", partes, perl = TRUE))
   if (any(lengths(m) != 3L)) return(partes)
   n <- vapply(m, `[[`, "", 2L); nombres <- vapply(m, `[[`, "", 3L)
+  if (anyDuplicated(tolower(nombres))) {
+    cl <- if (length(claves) == length(partes)) trimws(gsub("_+", " ", claves)) else character(0)
+    if (length(cl) && !anyDuplicated(tolower(cl)) && all(nzchar(cl)) && !any(tolower(cl) %in% tolower(nombres))) return(paste(n, cl))
+    return(n)
+  }
   pal <- strsplit(nombres, "\\s+")
   k <- 0L
   while (all(lengths(pal) > k + 1L) && length(unique(tolower(vapply(pal, `[[`, "", k + 1L)))) == 1L) k <- k + 1L

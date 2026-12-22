@@ -3098,7 +3098,7 @@ reporte_ppt_plan <- function(
       ))
     }
 
-    parts <- character(0)
+    parts <- character(0); srcs_ok <- character(0)
     alguna_reducida <- FALSE
     for (src in srcs_used) {
       idx <- which(vapply(ctxs, `[[`, character(1), "source") == src)[1]; ref_src <- .base_ref_de_mayor_n(refs[vapply(ctxs, `[[`, character(1), "source") == src], function(r) .tab_freq(r, filtros = filtros, source = src))   # la de mayor N
@@ -3118,11 +3118,11 @@ reporte_ppt_plan <- function(
       alguna_reducida <- alguna_reducida || reducida
 
       N_pretty <- format(N_total, big.mark = ",", scientific = FALSE)
-      parts <- c(parts, .fmt_base_part(N_pretty, src))
+      parts <- c(parts, .fmt_base_part(N_pretty, src)); srcs_ok <- c(srcs_ok, src)
     }
 
     if (!length(parts)) return(NULL)
-    parts <- .base_partes_sin_comienzo_comun(parts)   # graficos_base_por_base.R
+    parts <- .base_partes_sin_comienzo_comun(parts, claves = srcs_ok)   # graficos_base_por_base.R
     base_core <- if (length(parts) == 1L) {
       parts
     } else if (length(parts) == 2L) {

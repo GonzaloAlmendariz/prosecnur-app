@@ -46,3 +46,9 @@ test_that("el pie de grupos dentro de una base de nombre largo nombra solo a los
   expect_identical(f, "Base: 2 a 140 estudiantes de posgrado y 40 a 1,393 estudiantes de pregrado")
   expect_identical(.base_frase(c("TC", "TPA"), matrix(c(24, 91), ncol = 2), publico = "docentes"), "Base: 24 docentes de TC y 91 de TPA")
 })
+
+test_that("dos bases con el mismo nombre no se nombran con un pedazo de él", {
+  p <- c("2,599 Encuesta de medios PUCP y comunicación institucional", "1,796 Encuesta de medios PUCP y comunicación institucional")
+  expect_identical(.base_partes_sin_comienzo_comun(p, claves = c("pregrado", "posgrado")), c("2,599 pregrado", "1,796 posgrado"))
+  expect_identical(.base_partes_sin_comienzo_comun(p), c("2,599", "1,796"))
+})
