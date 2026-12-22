@@ -341,15 +341,18 @@
   # Con Bottom Two Box la afirmación sola no encabeza: si es corta va en filas (lámina 97, `.lam_escala_modo_filas`) y
   # si es larga, en el bloque de premisas (láminas 221/222), como la batería (decisión «2c»).
   if (isTRUE(solo) && length(premisas) == 1L && length(premisas[[1]]$filas) == 1L && is.null(espec$box2$unidades)) {
-    p <- premisas[[1]]; fl <- p$filas[[1]]; g <- 0.72
+    # Evaluación v6 (Acreditación p48, DCI p19): la barra sola no pasa del tope de la escala (1.30 cm), la pregunta va justo
+    # encima del rótulo del box (antes 1.15 in de aire, 2.9 cm) y sin público al lado la barra arranca en el margen.
+    p <- premisas[[1]]; fl <- p$filas[[1]]; g <- min(0.72, max(.lam_escala_grosor_max_in(), .std_piso_escala_in()))
+    sep <- if (length(cb$cols)) 0.62 else 0.25
     # Si la pregunta ya es el título de la lámina, no se repite como encabezado (CCSS 2026: calidad de la educación en
     # escala de 7, multiapilada `var` de una sola pregunta). lamina_escala_mismo_texto.R
     repite <- .lam_mismo_texto_alguno(p$texto, titulo_lamina)
     wt <- W - ML - MR - 0.4; ht <- if (repite) 0 else .lam_alto_txt(p$texto, wt, 20, TRUE)
-    alto_grupo <- ht + 1.15 + g + 1.0
+    alto_grupo <- ht + sep + g + 1.0
     yt <- Y_DATOS + max(0.3, (Y_BASE - 0.2 - Y_DATOS - alto_grupo) / 2)
     if (!repite) .lam_txt(lz, p$texto, L$x_premisa, yt, wt, ht, 20, azul, bold = TRUE, nombre = "pregunta")
-    yb <- yt + ht + 1.15; xb <- L$x_premisa + 1.75; wb <- L$x_top_two_box - xb - 0.1   # sin Bottom Two Box: la barra termina antes de la columna del box
+    yb <- yt + ht + sep; xb <- L$x_premisa + (if (nzchar(fl$actor)) 1.75 else 0); wb <- L$x_top_two_box - xb - 0.1   # sin Bottom Two Box: la barra termina antes de la columna del box
     if (nzchar(fl$actor)) .lam_txt(lz, fl$actor, L$x_premisa, yb + g / 2 - (if (con_n) 0.18 else 0.15), 1.6, 0.3, .std_pt("actor"), azul, bold = TRUE, nombre = "actor")
     if (con_n) .lam_txt(lz, respuestas(fl$valid), L$x_premisa, yb + g / 2 + 0.08, 1.7, 0.26, .std_pt("n"), .std_color("texto_tenue"), nombre = "respuestas")
     .lam_barra_apilada(lz, xb, yb, wb, .lam_escala_seg(espec, fl$i), g)
@@ -469,7 +472,8 @@
                                fila, g, gap + extra_gap, lapply(premisas, function(p) vapply(p$filas, function(fl) .lam_tiene_peq(.lam_escala_seg(espec, fl$i), WB), TRUE)),
                                piso_lab = vapply(premisas, function(p) max(vapply(p$filas, lab_alto, 0)), 0),
                                extra = extra_alto + (if (llenar) .lam_escala_extra_parejo(max(0, .lam_escala_alto_llenar(y0) - tot), length(premisas), TRUE) else 0),   # el `extra_alto` de la multilista ya viene asignado a sus fronteras
-                               tope_entre = if (llenar && length(premisas) > 1L) Inf else if (llenando) .std_comp("llenar", "aire_entre_temas_max") else .std_comp("escala", "aire_entre_temas_max"), repartir = llenando)
+                               tope_entre = if (llenando || llenar) .std_comp("llenar", "aire_entre_temas_max") else .std_comp("escala", "aire_entre_temas_max"), repartir = llenando)
+  # B2 (evaluación v6): con 2 o 3 temas el aire entre ellos también tiene tope; lo que sobra centra el bloque.
   ta <- ta_de()
   if (is.null(estirar) && is.null(aire) && is.null(grosor)) {   # lamina_escala_tope.R: la última barra no queda bajo la leyenda
     st <- .lam_escala_apretar_al_tope(list(g = g, fila = fila, gap = gap, extra_gap = extra_gap), function(e) {

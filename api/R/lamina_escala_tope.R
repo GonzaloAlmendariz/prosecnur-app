@@ -85,3 +85,9 @@
   estado$fila <- estado$fila - (estado$g - g_nuevo); estado$g <- g_nuevo
   estado
 }
+
+#' Grosor máximo de la barra de escala (in): con pocas filas la barra crece poco, hasta 1.30 cm, y lo que sobra va como
+#' aire repartido (Gonzalo, 2026-12-22, evaluación v6: "que se engrosen pero poco"; antes llegaba a 1.83 cm con una fila).
+#' @keywords internal
+.LAM_ESCALA_GROSOR_MAX_CM <- 1.30
+.lam_escala_grosor_max_in <- function() .LAM_ESCALA_GROSOR_MAX_CM / 2.54

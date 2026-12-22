@@ -185,7 +185,7 @@
   n <- max(1L, as.integer(n_filas))
   g <- tabla[[length(tabla)]]$grosor
   for (fila in tabla) if (n <= fila$filas_hasta) { g <- fila$grosor; break }
-  if (identical(tipo, "escala_apilada")) max(g, .std_piso_escala_in()) else g
+  if (identical(tipo, "escala_apilada")) min(max(g, .std_piso_escala_in()), max(.lam_escala_grosor_max_in(), .std_piso_escala_in())) else g   # tope de 1.30 cm (lamina_escala_tope.R)
 }
 
 #' Piso de grosor de las barras de escala, en pulgadas (0 = sin piso)
