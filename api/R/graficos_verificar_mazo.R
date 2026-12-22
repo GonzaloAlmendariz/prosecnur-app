@@ -859,7 +859,7 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
 
       # R7: el titulo no puede pegarse al borde superior.
     tt <- .verif_titulo_top_cm(xml)
-    if (!is.na(tt) && tt < u$titulo_top_min_cm) {
+    if (!is.na(tt) && tt < .verif_titulo_top_min_cm(xml, u$titulo_top_min_cm)) {
       add("R7 posicion del titulo", i, round(tt, 3),
           sprintf(">= %.2f cm", u$titulo_top_min_cm), "pegado al borde")
     }
@@ -1014,6 +1014,20 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
     if (length(nums) >= 2L) return(nums[[2]] / .VERIF_EMU * .VERIF_CM_POR_IN)
   }
   NA_real_
+}
+
+
+#' Borde superior mínimo del título: el título de dos líneas sube lo que decidió Gonzalo (`titulo_sube_dos_lineas`,
+#' CCSS ronda 2, 2026-12-03), así que su piso baja lo mismo; el de una línea sigue con el p10 del aprobado
+#' @keywords internal
+.verif_titulo_top_min_cm <- function(xml, min_cm) {
+  sps <- regmatches(xml, gregexpr("<p:sp>.*?</p:sp>", xml))[[1]]
+  sp <- Filter(function(x) grepl('sz="2400"', x, fixed = TRUE), sps)
+  if (!length(sp)) return(min_cm)
+  txt <- paste(gsub("<[^>]+>", "", regmatches(sp[[1]], gregexpr("<a:t>.*?</a:t>", sp[[1]]))[[1]]), collapse = "")
+  n <- tryCatch(.lam_lineas_tinta(txt, 10.4, 24, TRUE), error = function(e) 1L)
+  sube <- suppressWarnings(as.numeric(.std_valor("ppt", "geometria", "titulo_sube_dos_lineas") %||% 0))
+  if (identical(as.integer(n), 2L) && is.finite(sube)) min_cm - sube * .VERIF_CM_POR_IN else min_cm
 }
 
 
