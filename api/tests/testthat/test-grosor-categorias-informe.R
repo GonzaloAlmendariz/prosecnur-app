@@ -25,12 +25,13 @@
   round(as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, ".//a:xfrm/a:ext"), "cy")) / 914400, 3)
 }
 
-test_that("4 y 12 opciones en el mismo informe salen con la misma barra", {
+test_that("4 y 6 opciones salen con la misma barra, gruesa; 12 no adelgaza a las demás", {
   out <- .gci_plan_ppt(c(4L, 12L, 6L))
   g <- lapply(1:3, function(k) unique(.gci_grosores(out, k)))
-  expect_true(all(lengths(g) >= 1L))
-  expect_equal(g[[1]], g[[2]], tolerance = 0.005)
-  expect_equal(g[[3]], g[[2]], tolerance = 0.005)
+  expect_true(all(lengths(g) == 1L))
+  expect_equal(g[[1]], g[[3]], tolerance = 0.005)
+  expect_gte(g[[1]], .std_piso_escala_in() - 0.005)      # el común no baja del piso del estándar (1.12 cm)
+  expect_lt(g[[2]], g[[1]])                              # la de 12 conserva la suya, sola
 })
 
 test_that("una lámina sola conserva su barra (no hay con quién igualarla)", {
@@ -39,7 +40,7 @@ test_that("una lámina sola conserva su barra (no hay con quién igualarla)", {
 })
 
 test_that("al igualar la barra, la fila no baja del alto de un rótulo de varias líneas", {
-  out <- .gci_plan_ppt(c(3L, 12L), largos = 1L)
+  out <- .gci_plan_ppt(c(3L, 6L), largos = 1L)
   xml <- xml2::read_xml(unz(out, "ppt/slides/slide1.xml"))
   sp <- xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='rotulo']]")
   y <- as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, ".//a:xfrm/a:off"), "y")) / 914400

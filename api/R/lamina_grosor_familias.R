@@ -39,9 +39,12 @@
 #' @keywords internal
 .lam_gf_firma <- function(lz) lz$gf_firma %||% sprintf("escala:%d-si_no:%d", as.integer(lz$gf_escala %||% 0), as.integer(lz$gf_dic %||% 0))
 
-#' Piso de la familia de barras categóricas (in): una lámina con barra más delgada (muchas opciones) no entra a la
-#' familia y conserva la suya, para no adelgazar todo el informe por ella.
-.LAM_GF_CATEGORIAS_PISO <- 0.2
+#' Piso de la familia de barras categóricas (in): el piso de barra del estándar (`piso_escala_cm`, 1.12 cm), o 0.2 si
+#' el informe lo apagó. Una lámina con barra más delgada (muchas opciones) no entra a la familia y conserva la suya:
+#' el grosor común es el de las láminas que lo sostienen, nunca el de la más apretada (Gonzalo, 2026-12-22, "barras
+#' tan delgadas").
+#' @keywords internal
+.lam_gf_categorias_piso <- function() { p <- .std_piso_escala_in(); if (p > 0) p else 0.2 }
 
 #' Anota una lámina de barras categóricas (una serie): todas son una sola familia, tengan las opciones que tengan
 #'
@@ -49,7 +52,7 @@
 #' Eligió un solo grosor en todo el informe: con pocas opciones el gráfico ocupa menos alto y queda aire.
 #' @keywords internal
 .lam_gf_anotar_categorias <- function(lz, grosor) {
-  if (!is.environment(lz) || !is.finite(grosor) || grosor < .LAM_GF_CATEGORIAS_PISO) return(invisible(lz))
+  if (!is.environment(lz) || !is.finite(grosor) || grosor < .lam_gf_categorias_piso() - 1e-6) return(invisible(lz))
   lz$gf_grosor <- grosor; lz$gf_firma <- "categorias"
   invisible(lz)
 }
