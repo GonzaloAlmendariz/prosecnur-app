@@ -1,5 +1,5 @@
 // El párrafo de la lámina en la maqueta (Gonzalo, 21-12): la maqueta muestra el texto mientras se escribe, donde el
-// motor lo pone (arriba del gráfico, a su derecha o a su izquierda), en el hueco que deja la ranura del gráfico.
+// motor lo pone (arriba del gráfico, a su derecha o a su izquierda), en el hueco que dejan las ranuras de gráfico.
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -7,6 +7,15 @@ type Rect = { x: number; y: number; w: number; h: number };
 const MARGEN = 0.037;
 const SEPARACION = 0.02;
 const BAJO_CABECERA = 0.17;
+
+/** El rectángulo que abarcan todas las ranuras de gráfico: con dos gráficos, el hueco se mide contra los dos. */
+export function unionDeRects(rects: readonly (Rect | undefined)[]): Rect | undefined {
+  const r = rects.filter((x): x is Rect => !!x);
+  if (!r.length) return undefined;
+  const x = Math.min(...r.map((a) => a.x)), y = Math.min(...r.map((a) => a.y));
+  const x2 = Math.max(...r.map((a) => a.x + a.w)), y2 = Math.max(...r.map((a) => a.y + a.h));
+  return { x, y, w: x2 - x, h: y2 - y };
+}
 
 /** El hueco del párrafo: el lado de la hoja que la ranura del gráfico deja libre; null si no queda espacio. */
 export function zonaParrafo(grafico: Rect | undefined): Rect | null {
