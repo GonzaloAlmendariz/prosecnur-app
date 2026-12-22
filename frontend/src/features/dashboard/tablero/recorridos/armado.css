@@ -589,7 +589,7 @@
   display: flex;
   flex-direction: column;
   border-radius: 0 0 calc(var(--pulso-radius-card) - 1px) calc(var(--pulso-radius-card) - 1px);
-  background: var(--pulso-surface-3);
+  background: var(--pulso-surface);
 }
 
 /* La escena, al centro de la mesa y con el mismo aire por los cuatro lados. */
@@ -600,7 +600,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  margin: var(--pulso-space-3);
+  padding: var(--pulso-space-3);
+  background: var(--pulso-surface-3);
   container-type: size;
 }
 
@@ -632,8 +633,6 @@
   height: var(--arm-barra-pie);
   padding: 0 var(--pulso-space-3) 0 var(--pulso-space-2);
   border-top: 1px solid var(--pulso-border);
-  border-radius: 0 0 calc(var(--pulso-radius-card) - 1px) calc(var(--pulso-radius-card) - 1px);
-  background: var(--pulso-surface);
   container: arm-pie / inline-size;
 }
 
