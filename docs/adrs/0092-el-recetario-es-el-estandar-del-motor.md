@@ -171,6 +171,11 @@ Formato: **fecha · decisión** — origen · token · ítem del checklist.
 
 - **2026-10-23 · Radar de 5 a 8 criterios**; con menos, líneas y puntos — `51aafe5c8`, `fb148d02b` · por crear
   `ppt.reglas.radar_criterios` · O1.
+- **2026-12-22 · Tabla al costado del radar** con una franja del color de cada público sobre su columna, sin nombres en el
+  encabezado, cifras de 12 a 15 pt según los públicos y la mayor de cada criterio en negrita. La leyenda va debajo,
+  centrada en la tabla y sin salir de su ancho, en dos filas si hace falta (Gonzalo: "la leyenda se debe ajustar al
+  gráfico y estar centrada y puede estar en dos filas"). Reemplaza en esa lámina a la leyenda en el antetítulo (G4) y a
+  la tabla a 11 pt del 20-12; con seis públicos o más sigue la tabla aparte (G11) — `ppt.composicion.tabla_radar`.
 - **2026-10-26 · Grilla de seis** con filete vertical en las dos filas — `b433855dc` · G1.
 
 ### Texto

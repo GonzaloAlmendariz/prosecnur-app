@@ -355,6 +355,44 @@
         "enc_pt": 12,
         "relleno_pt": 12
       },
+      "tabla_radar": {
+        "pasos": [
+          {
+            "pt": 15,
+            "col": 0.95,
+            "col1": 2.3
+          },
+          {
+            "pt": 14,
+            "col": 0.9,
+            "col1": 2.2
+          },
+          {
+            "pt": 14,
+            "col": 0.8,
+            "col1": 2
+          },
+          {
+            "pt": 13,
+            "col": 0.75,
+            "col1": 1.9
+          },
+          {
+            "pt": 12,
+            "col": 0.7,
+            "col1": 1.8
+          }
+        ],
+        "col1_max": 3,
+        "fila": 0.5,
+        "aire_celda": 0.12,
+        "relleno": 0.08,
+        "franja": 0.07,
+        "bajo_franja": 0.02,
+        "sobre_leyenda": 0.16,
+        "bajo_titulo": 0.35,
+        "cebra": "#E4E7EE"
+      },
       "tabla_general": {
         "col1": 2.2,
         "col": 1.15,

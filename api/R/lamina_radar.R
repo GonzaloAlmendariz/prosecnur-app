@@ -266,13 +266,13 @@
   }
   R <- .LAM_RADAR; g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   doc <- officer::add_slide(doc, layout = layout, master = master)
-  arriba <- .lam_leyenda_va_arriba(espec$grupos, ante)   # G4: la leyenda sube al antetítulo
+  en_tabla <- .lam_radar_leyenda_en_tabla(espec)   # con tabla al costado, la leyenda va bajo ella (lamina_radar_tabla_franja.R)
+  arriba <- !en_tabla && .lam_leyenda_va_arriba(espec$grupos, ante)   # G4: la leyenda sube al antetítulo
   if (is.null(sub) || !nzchar(trimws(sub))) sub <- espec$subtitulo %||% sub   # el indicador del radar, si la lámina no trae subtítulo
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub, leyenda = if (arriba) espec$colores)
   # El radar con piezas nativas (lamina_radar_nativo.R), en la caja que deja la tabla o, sin ella, a todo el ancho; la
   # leyenda de abajo, si la hay, reserva su franja.
-  sintetica <- length(espec$grupos) == 1L && trimws(tolower(espec$grupos[1])) %in% c("total", "")   # «Total» sin leyenda
-  abajo <- !sintetica && !arriba
+  abajo <- !.lam_radar_sintetica(espec) && !arriba && !en_tabla   # "Total" sin leyenda
   y0 <- .lam_radar_nat_y0(titulo, sub)
   lugar <- if (isTRUE(espec$con_tabla)) .lam_radar_tabla_lugar(espec)   # la tabla al costado (lamina_radar_costado.R)
   caja <- .lam_radar_nat_caja(espec, y0, (yf - (if (abajo) 0.45 else 0.05)) - y0)
@@ -281,11 +281,7 @@
   lz <- .lam_lienzo()
   if (abajo) .lam_leyenda(lz, yf - 0.3, espec$grupos, unname(espec$colores), centrar_en = G$cx %||% (caja[1] + caja[3] / 2))
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:radar:leyenda")
-  if (isTRUE(espec$con_tabla)) {
-    d <- data.frame(.lam_radar_ejes_tabla(espec), espec$cifras, check.names = FALSE, stringsAsFactors = FALSE)
-    names(d) <- c(espec$encabezado, espec$grupos)
-    doc <- .lam_tabla_ttb(doc, d, lugar$x, yt + R$dy_tabla, lugar$ws, lugar$cabecera, lugar$cuerpo, pt = lugar$pt)
-  }
+  if (isTRUE(espec$con_tabla)) doc <- .lam_radar_tabla_dibujar(doc, espec, lugar, y0, yf - 0.05)
   doc <- .lam_pie(doc, base, folio)
   list(doc = por_lamina(doc), partes = 1L)
 }
@@ -306,13 +302,12 @@
   if (identical(disp, "siguiente")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp), titulo, sub) && isTRUE(.lam_tabla_cabe(.lam_radar_espec_tabla(espec))))
   g_ <- .std_geom; yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   alto <- suppressWarnings(as.numeric(espec$alto_radar %||% NA))[1]
-  sintetica <- k == 1L && trimws(tolower(espec$grupos[1])) %in% c("total", "")
-  abajo <- !sintetica && !.lam_leyenda_va_arriba(espec$grupos)   # la leyenda de abajo reserva su franja, como la lámina
+  abajo <- !.lam_radar_sintetica(espec) && !.lam_radar_leyenda_en_tabla(espec) && !.lam_leyenda_va_arriba(espec$grupos)   # la leyenda de abajo reserva su franja, como la lámina
   # Sin el título de la lámina se mide con uno de tres líneas y subtítulo de una (el peor caso del catálogo).
   y0 <- if (is.null(titulo)) .lam_radar_nat_y0(strrep("Titulo de prueba largo ", 6), "Subtitulo") else
     .lam_radar_nat_y0(titulo, if (is.null(sub) || !nzchar(trimws(as.character(sub)[1]))) espec$subtitulo else sub)
   if (!is.finite(alto)) alto <- (yf - (if (abajo) 0.45 else 0.05)) - y0 else y0 <- yt + 0.1
   if (!isTRUE(.lam_radar_nat_geom(espec, .lam_radar_nat_caja(espec, y0, alto))$cabe)) return(FALSE)
   if (!isTRUE(espec$con_tabla)) return(TRUE)
-  .lam_radar_angosta_cabe(espec)   # hasta 5 públicos, la tabla a 11 pt al costado (lamina_radar_costado.R)
+  .lam_radar_angosta_cabe(espec)   # hasta 5 públicos, la tabla al costado (lamina_radar_costado.R)
 }

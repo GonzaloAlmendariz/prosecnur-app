@@ -7,8 +7,8 @@ source("setup-load-all.R")
 
 .mp_comp <- c("Estados financieros", "Auditoría", "Costos y presupuestos", "Finanzas", "Tributación", "Visión empresarial")
 .mp_publicos <- c("Docentes", "Estudiantes", "Egresados", "Empleadores", "Autoridades")
-# Nombres largos (Acreditación, 2026-12-20). Gonzalo eligió (2026-12-20): hasta 5 públicos la tabla va al costado a
-# 11 pt; con 6 o más, sigue G11 (debajo o en la lámina siguiente).
+# Nombres largos (Acreditación, 2026-12-20). Gonzalo eligió (2026-12-20): hasta 5 públicos la tabla va al
+# costado; con 6 o más, sigue G11 (debajo o en la lámina siguiente).
 .mp_largos <- c("Docentes de pregrado", "Estudiantes de pregrado", "Estudiantes", "Administrativos", "Egresados")
 .mp_seis <- c(.mp_largos, "Grupos de interés")
 .mp_datos <- function(ejes = .mp_comp, grupos = .mp_publicos) {
@@ -27,7 +27,7 @@ source("setup-load-all.R")
 test_that("hasta 5 públicos la tabla va al costado; con 6, debajo o en la lámina siguiente (G11)", {
   expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_publicos[1:3])), "costado")
   expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_publicos[1:4])), "costado")
-  # Con 5 públicos, cortos o largos, la tabla a 11 pt cabe al costado (lamina_radar_costado.R).
+  # Con 5 públicos, cortos o largos, la tabla cabe al costado (lamina_radar_costado.R).
   expect_identical(.lam_radar_disposicion(.mp_espec()), "costado")
   expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_largos)), "costado")
   expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_seis)), "siguiente")                       # 6 criterios: no cabe debajo
@@ -156,7 +156,7 @@ test_that("G11: con más de 24 barras, un panel por público con la cifra a 10 p
   expect_equal(unique(ggplot2::ggplot_build(.radar_mb_barras(pocos))$data[[2]]$size * ggplot2::.pt), 11)
 })
 
-test_that("5 públicos: radar y tabla a 11 pt lado a lado, ejes enteros partidos", {
+test_that("5 públicos: radar y tabla lado a lado con cifras de 12 pt o más, ejes enteros partidos", {
   skip_if_not_installed("officer")
   e <- .mp_espec()
   doc <- .mp_doc(); n0 <- length(doc)
@@ -168,8 +168,8 @@ test_that("5 públicos: radar y tabla a 11 pt lado a lado, ejes enteros partidos
   expect_equal(as.numeric(xml2::xml_attr(off, "x")) / 914400, t$x, tolerance = 0.01)
   expect_lte(t$x + sum(t$ws), .std_geom("ancho") - .std_geom("margen_der") + 0.01)   # pegada al margen derecho, dentro
   expect_gte(.lam_radar_geom(e)$unidad, .LAM_RADAR_U_MIN)
-  sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x, "//a:tbl//a:tr[position() > 1]//a:rPr"), "sz"))
-  expect_true(length(sz) > 0 && all(sz == 1100))
+  sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x, "//a:tbl//a:rPr"), "sz"))
+  expect_gte(t$pt, 12); expect_true(length(sz) > 0 && all(sz == 100 * t$pt))
   # Con 5 de nombre largo también; con 6, sigue G11.
   expect_true(.lam_radar_angosta_cabe(.mp_espec(grupos = .mp_largos)))
   expect_false(.lam_radar_angosta_cabe(.mp_espec(grupos = .mp_seis)))
@@ -189,8 +189,8 @@ test_that("con 5 públicos la tabla se angosta y el radar no baja del tamaño qu
     t4 <- .lam_radar_tabla_lugar(.mp_espec(grupos = g[1:4])); t5 <- .lam_radar_tabla_lugar(.mp_espec(grupos = g))
     expect_gte(t5$zona_w, .LAM_RADAR_ZONA_MIN - 1e-9)
     expect_gte(.lam_radar_geom(.mp_espec(grupos = g))$unidad, 0.95 * .lam_radar_geom(.mp_espec(grupos = g[1:4]))$unidad)
-    expect_lte(t5$lineas_enc, 2L)
+    expect_gte(t5$pt, 12); expect_lte(t5$pt, t4$pt)
   }
-  # Con 4 la tabla conserva el relleno y la letra de 11 pt: solo se angosta cuando hace falta.
-  expect_identical(.lam_radar_tabla_lugar(.mp_espec(grupos = .mp_publicos[1:4]))$pt, list(enc = 11, cuerpo = 11, lr = 6))
+  # Con 4 la tabla conserva la letra mayor: solo se achica cuando hace falta.
+  expect_equal(.lam_radar_tabla_lugar(.mp_espec(grupos = .mp_publicos[1:4]))$pt, 15)
 })

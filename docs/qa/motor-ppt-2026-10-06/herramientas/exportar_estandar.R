@@ -144,6 +144,12 @@ composicion <- list(unidad = "in",
   # nativa genérica del camino general. Letra en pt; `relleno_pt`, el margen interno de la celda.
   tabla_costado = list(col1 = 2.2, col = 1.15, fila = 0.5, fila_min = 0.4, hueco = 0.3, hueco_v = 0.2,
                        min_graf_w = 3.6, dy = 0.6, cuerpo_pt = 13, enc_pt = 12, relleno_pt = 12),
+  # La tabla al costado del radar: franja de color por público y leyenda debajo (Gonzalo, 2026-12-22; lamina_radar_costado.R
+  # y lamina_radar_tabla_franja.R). `pasos`, de la letra mayor a la menor: letra, columna de cada público y la de criterios.
+  tabla_radar = list(pasos = list(list(pt = 15, col = 0.95, col1 = 2.3), list(pt = 14, col = 0.9, col1 = 2.2), list(pt = 14, col = 0.8, col1 = 2.0),
+                                  list(pt = 13, col = 0.75, col1 = 1.9), list(pt = 12, col = 0.7, col1 = 1.8)),
+                     col1_max = 3.0, fila = 0.5, aire_celda = 0.12, relleno = 0.08, franja = 0.07, bajo_franja = 0.02, sobre_leyenda = 0.16,
+                     bajo_titulo = 0.35, cebra = "#E4E7EE"),
   tabla_general = list(col1 = 2.2, col = 1.15, fila = 0.42, cuerpo_pt = 12, enc_pt = 12, relleno_pt = 14),
   multilista = list(                 # varios bloques en una lámina (lamina_multilista.R; recetario p144)
     rotulo_box_sobre = 0.37),        # el rótulo TOP TWO BOX sobre la franja de un bloque con título (p144)
