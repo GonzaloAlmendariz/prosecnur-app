@@ -181,7 +181,13 @@
       lz <- .lam_lienzo()
       geo <- .lam_barras_geo(espec); size <- geo$size; fila <- geo$fila; g <- geo$g; wlab <- geo$wlab
       tope <- .lam_gf_tope()
-      if (is.numeric(tope) && length(tope) == 1L && is.finite(tope) && tope < g) { g <- tope; fila <- min(fila, g / 0.62) }   # misma proporción barra/fila
+      if (is.numeric(tope) && length(tope) == 1L && is.finite(tope) && tope < g) {
+        # Misma proporción barra/fila, pero la fila no baja del alto de su rótulo más largo: los rótulos se midieron
+        # contra la fila original y uno de tres líneas se montaría sobre el de abajo.
+        nb <- .std_negrita_forzada("categorias") || .lam_jer_activa(espec)
+        alto_rot <- max(.lam_alto_tinta(espec$rotulos, wlab, size, nb))
+        g <- tope; fila <- min(fila, max(g / 0.62, alto_rot))
+      }
       ag <- geo$ancho_geo; xb <- ml + (ag$dx %||% 0)
       if (!is.null(encabezado) && nzchar(encabezado)) {
         .lam_txt(lz, encabezado, .lam_barras_ancho_x_encabezado(xb + wlab + 0.25, sub, titulo), yt - 0.25, 4, 0.26, .std_pt("antetitulo"), .std_color("texto_suave"), bold = TRUE, nombre = "encabezado")

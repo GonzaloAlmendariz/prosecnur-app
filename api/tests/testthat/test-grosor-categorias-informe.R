@@ -1,16 +1,17 @@
 # Un solo grosor de barra en todo el informe (Gonzalo, 2026-12-22, DCI p22 con 12 opciones y p24 con 4): las láminas de
 # barras de una serie salen con la barra de la más apretada; con pocas opciones el gráfico ocupa menos alto.
 
-.gci_plan_ppt <- function(ks) {
+.gci_plan_ppt <- function(ks, largos = integer(0)) {
   set.seed(7); n <- 400
   d <- data.frame(id = seq_len(n))
   survey <- data.frame(type = "integer", list_name = NA, name = "id", label = "id", stringsAsFactors = FALSE)
   choices <- data.frame(list_name = character(0), name = character(0), label = character(0), stringsAsFactors = FALSE)
   for (j in seq_along(ks)) {
     k <- ks[j]; v <- paste0("p", j)
-    d[[v]] <- as.character(sample(seq_len(k), n, TRUE, prob = rev(seq_len(k))))
-    survey <- rbind(survey, data.frame(type = "select_one", list_name = v, name = v, label = sprintf("Pregunta con %d opciones", k)))
-    choices <- rbind(choices, data.frame(list_name = v, name = as.character(seq_len(k)), label = sprintf("Opción número %d", seq_len(k))))
+    survey <- rbind(survey, data.frame(type = paste("select_one", v), list_name = v, name = v, label = sprintf("Pregunta con %d opciones", k)))
+    etq <- if (j %in% largos) sprintf("Opción número %d, con un rótulo largo que el analista escribió completo para que se lea entero en la lámina sin abreviar nada de lo que dice", seq_len(k)) else sprintf("Opción número %d", seq_len(k))
+    d[[v]] <- sample(etq, n, TRUE, prob = rev(seq_len(k)))   # la base trae el rótulo, como las de la casa
+    choices <- rbind(choices, data.frame(list_name = v, name = etq, label = etq))
   }
   slides <- lapply(seq_along(ks), function(j) p_slide_1_grafico(p_barras_agrupadas(var = paste0("p", j)), titulo = sprintf("Lámina %d", j)))
   out <- tempfile(fileext = ".pptx")
@@ -35,4 +36,16 @@ test_that("4 y 12 opciones en el mismo informe salen con la misma barra", {
 test_that("una lámina sola conserva su barra (no hay con quién igualarla)", {
   out <- .gci_plan_ppt(4L)
   expect_gt(max(.gci_grosores(out, 1)), 0.5)
+})
+
+test_that("al igualar la barra, la fila no baja del alto de un rótulo de varias líneas", {
+  out <- .gci_plan_ppt(c(3L, 12L), largos = 1L)
+  xml <- xml2::read_xml(unz(out, "ppt/slides/slide1.xml"))
+  sp <- xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='rotulo']]")
+  y <- as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, ".//a:xfrm/a:off"), "y")) / 914400
+  h <- as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, ".//a:xfrm/a:ext"), "cy")) / 914400
+  o <- order(y); y <- y[o]; h <- h[o]
+  expect_gt(max(h), 0.6)                                   # el caso es real: rótulos de varias líneas
+  expect_true(all(y[-1] >= y[-length(y)] + h[-length(h)] - 0.01))
+  expect_equal(unique(.gci_grosores(out, 1)), unique(.gci_grosores(out, 2)), tolerance = 0.005)
 })
