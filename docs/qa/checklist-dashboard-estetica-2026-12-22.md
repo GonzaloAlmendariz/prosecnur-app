@@ -26,4 +26,5 @@ Rutas relativas a `frontend/src/features/dashboard/tablero/`.
 | 14 | Filas comparadas con la parte que distingue a cada pregunta; el enunciado completo queda en el `title` | `bloques/comparado/` | Hecho |
 | 15 | Rótulo del interruptor de casos fuera de su sección en el inspector | `editor/inspector/inspector.css` | Hecho |
 | 16 | Filete a medias a la izquierda de la primera cifra con el dibujo a escala | `bloques/bloques.css` | Hecho |
-| 17 | Top Two Box: suma exacta en radar y comparados, suma de enteros en la escala | `bloques/cifraDePartida.ts`, `bloques/topTwoBox.ts` | Bloqueado: requiere decisión. Comprobado en una misma página: 73 % en el radar y 72 % en la escala (33 % + 39 %) |
+| 17 | Cabecera del lector solo con el ícono de pantalla completa; Buscar con más de 8 páginas y Vistas si el tablero ya las tiene | `lector/AccionesEnLaApp.tsx`, `envoltura/` | Hecho |
+| 18 | Top Two Box: suma exacta en radar y comparados, suma de enteros en la escala | `bloques/cifraDePartida.ts`, `bloques/topTwoBox.ts` | Bloqueado: requiere decisión. Comprobado en una misma página: 73 % en el radar y 72 % en la escala (33 % + 39 %) |

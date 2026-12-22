@@ -46,9 +46,9 @@ export function buscarEnElTablero(paginas: readonly Pagina[], tituloDe: (pagina:
   return [...dePaginas, ...deBloques].slice(0, tope);
 }
 
-/** Buscar aparece cuando hay dónde perderse: más de una página o más de 8 bloques. */
+/** Buscar aparece con más de 8 páginas: con menos, las pestañas ya las muestran todas (Gonzalo, 2026-12-22). */
 export function conBuscar(paginas: readonly Pagina[]): boolean {
-  return paginas.length > 1 || paginas.reduce((n, p) => n + p.bloques.length, 0) > 8;
+  return paginas.length > 8;
 }
 
 /** Lleva la vista al bloque cuando su página ya está pintada y lo marca 1.6 s. Reintenta unos cuadros si aún no está. */
