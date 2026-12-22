@@ -27,8 +27,10 @@ export function Opciones({ id, rotulo, clave, opciones, estilo, onCambiar }: {
   const valor = leerFormatoInforme(estilo)[clave] ?? DEL_FORMATO;
   const todas: OpcionSegmentada<string>[] = [{ clave: DEL_FORMATO, rotulo: "Del formato" }, ...opciones];
   return (
-    <div className="pulso-f6-leg-fila-ajuste is-apilada">
-      <span id={id}>{rotulo}</span>
+    // 2026-12-22 (Gonzalo: "le falta mucho pulido"): fila de formulario, el nombre a la izquierda y el control a la derecha,
+    // igual que los colores; antes el control iba apilado debajo del nombre.
+    <div className="pulso-f6-fi-fila">
+      <span id={id} className="pulso-f6-fi-fila-rotulo">{rotulo}</span>
       <RadioSegmentado etiqueta={rotulo} valor={valor} opciones={todas}
         onCambiar={(k) => onCambiar((e) => conFormatoInforme(e, clave, k === DEL_FORMATO ? undefined : k))} />
     </div>
@@ -65,38 +67,40 @@ export function SeccionFormatoInforme({ estilo, onCambiar }: { estilo: EstiloCli
       </header>
       <p className="pulso-f6-estilo-ayuda">Solo en el PowerPoint. Una plantilla de cliente trae su propia portada y banda de sección.</p>
 
+      {/* 2026-12-22: dos columnas parejas de filas. A la izquierda títulos, pie y separador (seis filas); a la derecha la
+          portada (seis filas). */}
       <div className="pulso-f6-fi-grupos" data-qa-geometry-group="graficos/f6-formato-informe" data-qa-geometry-contract="intrinsic">
-        <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-fi-titulos">
-          <h4 id="f6-fi-titulos" className="pulso-f6-estilo-subtitulo">Títulos de las láminas</h4>
-          <ColorTituloLamina />
-          <p className="pulso-f6-fi-nota">La portada y los separadores sin color propio también lo toman.</p>
-          <AjusteAntetitulo estilo={estilo} onCambiar={onCambiar} />
+        <div className="pulso-f6-fi-columna">
+          <div className="pulso-f6-fi-grupo" role="group" aria-labelledby="f6-fi-titulos">
+            <h4 id="f6-fi-titulos" className="pulso-f6-fi-grupo-titulo">Títulos de las láminas</h4>
+            <ColorTituloLamina />
+            <AjusteAntetitulo estilo={estilo} onCambiar={onCambiar} />
+            <p className="pulso-f6-fi-nota">La portada y los separadores sin color propio también toman el color del título.</p>
+          </div>
+          <div className="pulso-f6-fi-grupo" role="group" aria-labelledby="f6-fi-pie">
+            <h4 id="f6-fi-pie" className="pulso-f6-fi-grupo-titulo">Línea del pie</h4>
+            <Opciones id="f6-fi-pie-linea" rotulo="Línea sobre la base" clave="pie_linea"
+              opciones={[{ clave: "si", rotulo: "Con línea" }, { clave: "no", rotulo: "Sin línea" }]} estilo={estilo} onCambiar={onCambiar} />
+            <Color clave="pie_linea_color" estilo={estilo} onCambiar={onCambiar} />
+          </div>
+          <div className="pulso-f6-fi-grupo" role="group" aria-labelledby="f6-fi-seccion">
+            <h4 id="f6-fi-seccion" className="pulso-f6-fi-grupo-titulo">Separador de sección</h4>
+            <Opciones id="f6-fi-seccion-estilo" rotulo="Estilo" clave="seccion_estilo" opciones={OPCIONES_FORMATO.seccion_estilo}
+              estilo={estilo} onCambiar={onCambiar} />
+            <Color clave="seccion_color" estilo={estilo} onCambiar={onCambiar} />
+          </div>
         </div>
-        <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-fi-pie">
-          <h4 id="f6-fi-pie" className="pulso-f6-estilo-subtitulo">Línea del pie</h4>
-          <Opciones id="f6-fi-pie-linea" rotulo="Línea sobre la base" clave="pie_linea"
-            opciones={[{ clave: "si", rotulo: "Con línea" }, { clave: "no", rotulo: "Sin línea" }]} estilo={estilo} onCambiar={onCambiar} />
-          <Color clave="pie_linea_color" estilo={estilo} onCambiar={onCambiar} />
-        </div>
-        <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-fi-seccion">
-          <h4 id="f6-fi-seccion" className="pulso-f6-estilo-subtitulo">Separador de sección</h4>
-          <Opciones id="f6-fi-seccion-estilo" rotulo="Estilo" clave="seccion_estilo" opciones={OPCIONES_FORMATO.seccion_estilo}
-            estilo={estilo} onCambiar={onCambiar} />
-          <Color clave="seccion_color" estilo={estilo} onCambiar={onCambiar} />
-        </div>
-        {/* 2026-12-22: la portada ocupa la fila entera con sus ajustes en columnas; en una columna dejaba las otras dos
-            con un hueco de 600 px. */}
-        <div className="pulso-f6-leg-grupo is-portada" role="group" aria-labelledby="f6-fi-portada">
-          <h4 id="f6-fi-portada" className="pulso-f6-estilo-subtitulo">Portada</h4>
-          <div className="pulso-f6-fi-portada-ajustes">
-          <Color clave="portada_fondo" estilo={estilo} onCambiar={onCambiar} />
-          <Color clave="portada_titulo_color" estilo={estilo} onCambiar={onCambiar} />
-          <Color clave="portada_acento" estilo={estilo} onCambiar={onCambiar} />
-          <Color clave="portada_filete" estilo={estilo} onCambiar={onCambiar} />
-          <Opciones id="f6-fi-portada-mayus" rotulo="Título en mayúsculas" clave="portada_mayusculas"
-            opciones={[{ clave: "si", rotulo: "Sí" }, { clave: "no", rotulo: "No" }]} estilo={estilo} onCambiar={onCambiar} />
-          <Opciones id="f6-fi-portada-logos" rotulo="Logos" clave="portada_logos" opciones={OPCIONES_FORMATO.portada_logos}
-            estilo={estilo} onCambiar={onCambiar} />
+        <div className="pulso-f6-fi-columna">
+          <div className="pulso-f6-fi-grupo" role="group" aria-labelledby="f6-fi-portada">
+            <h4 id="f6-fi-portada" className="pulso-f6-fi-grupo-titulo">Portada</h4>
+            <Color clave="portada_fondo" estilo={estilo} onCambiar={onCambiar} />
+            <Color clave="portada_titulo_color" estilo={estilo} onCambiar={onCambiar} />
+            <Opciones id="f6-fi-portada-mayus" rotulo="Título en mayúsculas" clave="portada_mayusculas"
+              opciones={[{ clave: "si", rotulo: "Sí" }, { clave: "no", rotulo: "No" }]} estilo={estilo} onCambiar={onCambiar} />
+            <Color clave="portada_acento" estilo={estilo} onCambiar={onCambiar} />
+            <Color clave="portada_filete" estilo={estilo} onCambiar={onCambiar} />
+            <Opciones id="f6-fi-portada-logos" rotulo="Logos" clave="portada_logos" opciones={OPCIONES_FORMATO.portada_logos}
+              estilo={estilo} onCambiar={onCambiar} />
           </div>
         </div>
       </div>

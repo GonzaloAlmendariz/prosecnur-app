@@ -21,8 +21,8 @@ export function conAntetituloSeccion(e: EstiloCliente, activo: boolean): EstiloC
 export function AjusteAntetitulo({ estilo, onCambiar }: { estilo: EstiloCliente; onCambiar: (f: (e: EstiloCliente) => EstiloCliente) => void }) {
   const activo = leerAntetituloSeccion(estilo);
   return (
-    <div className="pulso-f6-leg-fila-ajuste">
-      <label htmlFor="f6-estilo-antetitulo-seccion">Nombre de la sección sobre el título</label>
+    <div className="pulso-f6-fi-fila">
+      <label htmlFor="f6-estilo-antetitulo-seccion" className="pulso-f6-fi-fila-rotulo">Nombre de la sección encima</label>
       <Switch id="f6-estilo-antetitulo-seccion" checked={activo} ariaLabel="Nombre de la sección sobre el título de cada lámina"
         onToggle={() => onCambiar((e) => conAntetituloSeccion(e, !leerAntetituloSeccion(e)))} />
     </div>
