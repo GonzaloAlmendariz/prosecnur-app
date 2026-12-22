@@ -201,6 +201,14 @@
   gap: var(--pulso-space-3);
 }
 
+.pulso-formato-piezas-plegar svg {
+  transition: transform 160ms ease;
+}
+
+.pulso-formato-piezas-plegar.is-abierta svg {
+  transform: rotate(180deg);
+}
+
 .pulso-formato-piezas-cabecera h3 {
   margin: 0;
   font-size: var(--pulso-type-subtitle-size);
@@ -369,4 +377,14 @@
   left: 3px;
   width: 12px;
   height: 3px;
+}
+
+/* "Editar en Formato" junto a las marcas: separado de ellas por el doble del hueco, con su flecha del tamaño del texto. */
+.pulso-formato-marcas-editar {
+  margin-inline-start: var(--pulso-space-2);
+}
+
+.pulso-formato-marcas-editar svg {
+  width: 14px;
+  height: 14px;
 }

@@ -19,7 +19,7 @@ describe("Comparar en la tarjeta", () => {
     let alternadas = 0;
     act(() => root.render(
       <TarjetaTipoLamina nombreGrupo="g" opcion="p_slide_2_graficos" tipo="p_slide_2_graficos" nombre="Dos gráficos" clase="lamina"
-        meta="" uso="" graficos={{}} variante={null} elegida={false} actual={false} sobrantes={0} onElegir={() => {}} onAplicar={() => {}}
+        meta="" graficos={{}} variante={null} elegida={false} actual={false} sobrantes={0} onElegir={() => {}} onAplicar={() => {}}
         comparar={{ marcada: false, puede: false, onAlternar: () => { alternadas += 1; } }} />,
     ));
     const boton = host.querySelector<HTMLButtonElement>("[data-comparar-tarjeta]")!;

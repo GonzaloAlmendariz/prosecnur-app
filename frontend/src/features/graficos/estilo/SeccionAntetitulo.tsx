@@ -16,18 +16,15 @@ export function conAntetituloSeccion(e: EstiloCliente, activo: boolean): EstiloC
   return out;
 }
 
-export function SeccionAntetitulo({ estilo, onCambiar }: { estilo: EstiloCliente; onCambiar: (f: (e: EstiloCliente) => EstiloCliente) => void }) {
+/** Gonzalo, 2026-12-22 (Formato con menos información): la opción va en una fila dentro de "Títulos de las láminas", en
+ *  Portada, títulos, sección y pie, y no como sección propia bajo la letra. */
+export function AjusteAntetitulo({ estilo, onCambiar }: { estilo: EstiloCliente; onCambiar: (f: (e: EstiloCliente) => EstiloCliente) => void }) {
   const activo = leerAntetituloSeccion(estilo);
   return (
-    <section className="pulso-f6-estilo-seccion" aria-labelledby="f6-estilo-antetitulo-titulo" data-qa-geometry-member>
-      <header className="pulso-f6-estilo-seccion-cabecera">
-        <h3 id="f6-estilo-antetitulo-titulo">Nombre de la sección</h3>
-      </header>
-      <div className="pulso-f6-leg-fila-ajuste">
-        <label htmlFor="f6-estilo-antetitulo-seccion">Sobre el título de cada lámina</label>
-        <Switch id="f6-estilo-antetitulo-seccion" checked={activo} ariaLabel="Nombre de la sección sobre el título de cada lámina"
-          onToggle={() => onCambiar((e) => conAntetituloSeccion(e, !leerAntetituloSeccion(e)))} />
-      </div>
-    </section>
+    <div className="pulso-f6-fi-fila">
+      <label htmlFor="f6-estilo-antetitulo-seccion" className="pulso-f6-fi-fila-rotulo">Nombre de la sección encima</label>
+      <Switch id="f6-estilo-antetitulo-seccion" checked={activo} ariaLabel="Nombre de la sección sobre el título de cada lámina"
+        onToggle={() => onCambiar((e) => conAntetituloSeccion(e, !leerAntetituloSeccion(e)))} />
+    </div>
   );
 }

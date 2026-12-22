@@ -85,7 +85,8 @@ function Etiqueta({ elemento, dato }: { elemento: CajaGuia; dato: string | null 
       style={{ left: `${Math.min(elemento.pos.left, 60)}%`, top: `${elemento.pos.top}%` }}
     >
       <strong>{elemento.nombre}</strong>
-      <span>{ROTULO_ROL[elemento.rol]}{elemento.grupo ? `, en ${elemento.grupo}` : ""}</span>
+      {/* Sin el identificador ni el grupo del motor (Gonzalo, 2026-12-21): el rol sólo cuando dice algo más que el nombre. */}
+      {ROTULO_ROL[elemento.rol] !== elemento.nombre && <span>{ROTULO_ROL[elemento.rol]}</span>}
       {dato && <span className="pulso-f6-guia-nombre-dato">{dato}</span>}
     </span>
   );

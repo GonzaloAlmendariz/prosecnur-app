@@ -355,6 +355,20 @@ label.pulso-f6-opcion:has(input:focus-visible) {
   font-variant-numeric: tabular-nums;
 }
 
+/* El esquema de la lámina en la tarjeta y en el detalle: cada zona de gráfico es un bloque lleno en el tono del módulo.
+   Con sólo un borde punteado sobre blanco, las 22 composiciones se veían iguales a este tamaño. */
+.pulso-f6-tarjeta-lienzo .pulso-composicion__ranura.is-vacia,
+.pulso-f6-detalle-lienzo .pulso-composicion__ranura.is-vacia {
+  fill: color-mix(in srgb, var(--composicion-acento) 20%, var(--composicion-papel));
+  stroke: color-mix(in srgb, var(--composicion-acento) 38%, var(--composicion-papel));
+  stroke-dasharray: none;
+}
+
+.pulso-f6-tarjeta-lienzo .pulso-composicion,
+.pulso-f6-detalle-lienzo .pulso-composicion {
+  --composicion-titulo: var(--composicion-titulo-estilo, var(--composicion-tinta));
+}
+
 .pulso-f6-tarjeta-chips {
   position: absolute;
   top: calc(var(--pulso-space-3) + var(--pulso-space-1));
@@ -933,6 +947,18 @@ label.pulso-f6-opcion.is-apagada > span:last-child {
       transform: none;
     }
   }
+}
+
+/* Galería continua del Tipo de gráfico: todas las familias, una bajo otra. Con una familia a la vez, las de una o dos
+   formas dejaban la columna casi vacía y comparar dos familias obligaba a ir y volver. Cada sección iguala sus filas. */
+.pulso-f6-galeria-continua {
+  display: grid;
+  gap: var(--pulso-space-6);
+}
+
+/* La última sección puede subir hasta el borde de la columna cuando se elige en la lista. */
+.pulso-f6-galeria-continua > section:last-child {
+  min-height: 60vh;
 }
 
 /* La forma que no puede dibujar la pregunta o no cabe en el espacio se ve apagada (G6): la maqueta pierde color y el

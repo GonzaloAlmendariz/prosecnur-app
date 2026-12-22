@@ -580,18 +580,14 @@
 
 .pulso-plantillas-ecuacion {
   display: grid;
-  grid-template-columns: minmax(220px, 280px) 24px minmax(0, 1fr);
-  gap: var(--pulso-space-3);
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: var(--pulso-space-5);
   align-items: start;
 }
 
 @container (max-width: 720px) {
   .pulso-plantillas-ecuacion {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pulso-plantillas-mas {
-    display: none;
   }
 }
 
@@ -607,14 +603,6 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-type-eyebrow-weight);
-}
-
-.pulso-plantillas-mas {
-  align-self: center;
-  justify-self: center;
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-regular);
 }
 
 /* El marco es el Panel del kit (sin relleno); la lista sólo pone sus filas. */
@@ -747,4 +735,29 @@
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
+}
+
+/* Dónde se editan los colores (2026-12-21): bajo los colores de la tarjeta del formato, la ayuda y dos botones del kit
+   separados que abren la pestaña Formato. */
+.pulso-plantillas-idas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  margin-top: var(--pulso-space-3);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.pulso-plantillas-idas-texto {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-plantillas-idas-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
 }

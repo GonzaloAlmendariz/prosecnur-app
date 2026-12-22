@@ -33,7 +33,8 @@ import type { PreviewFormas, Slide } from "../../../api/graficos";
 import { MaquetaLamina } from "./MaquetaLamina";
 import { DeshacerEnBarra } from "./DeshacerEnBarra";
 import { MarcasDelLienzo } from "../formato/MarcasDelLienzo";
-import { CapaPiezaFormato } from "../formato/CapaPiezaFormato";
+import type { ClavePieza } from "../estilo/modeloPiezasIdentidad";
+import { CapaPiezaFormato, rotuloMarcaPie } from "../formato/CapaPiezaFormato";
 import { useFormatoVigente } from "../formato/useFormatos";
 import { ranurasSobreFormas } from "./zonasDesdeFormas";
 import { faltaEnLamina } from "./faltaLamina";
@@ -103,6 +104,8 @@ type Props = {
   onInsertarLamina: () => void;
   /** Formas y ranuras del estándar de la vista previa (K11, `normalizePreviewFormas`); sin ellas las guías lo dicen. */
   formas?: PreviewFormas | null;
+  /** Lleva a la parte de Formato donde se cambia esa pieza para todas las láminas (marcas bajo la hoja y guías). */
+  onEditarEnFormato?: (pieza: ClavePieza) => void;
 };
 
 
@@ -115,7 +118,7 @@ const ZOOMS: { valor: ZoomVisor; label: string; factor: number }[] = [
 export function VisorLamina({
   slide, verComoQueda, onAlternarComoQueda, previaTodas, onAlternarTodas, onTexto, onInsertarLamina,
   lamina, total, vista, prepOk, parte, onParte, onIr, motorNativoApagado, onAbrirAjustes, ajustesAbiertos, onVerAvisos, ajustesRef, estructuraAbierta, onAlternarEstructura,
-  ranuras, ranuraActiva, nombreRanura, onRanura, onFondo, onCambiarGrafico, formas = null,
+  ranuras, ranuraActiva, nombreRanura, onRanura, onFondo, onCambiarGrafico, formas = null, onEditarEnFormato,
 }: Props) {
   const descarga = useGeneracion({ titulo: "Lámina en PowerPoint", modulo: "Procesamiento", formato: "pptx", articulo: "la" });
   const descargando = descarga.estado.fase === "en_curso";
@@ -305,7 +308,7 @@ export function VisorLamina({
         {/* Las guías miden el dibujo del motor: sólo existen al previsualizar, no sobre la maqueta. */}
         {verComoQueda && (
           <span className="pulso-f6-guias">
-            <BotonGuias modelo={guias} roles={rolesGuias} disponible={!!formas?.disponible && !cargando} hayRanuras={(formas?.ranuras.length ?? 0) > 0} />
+            <BotonGuias onEditarLetra={onEditarEnFormato ? () => onEditarEnFormato("letra") : undefined} modelo={guias} roles={rolesGuias} disponible={!!formas?.disponible && !cargando} hayRanuras={(formas?.ranuras.length ?? 0) > 0} />
           </span>
         )}
         <span className="pulso-f6-zoom">
@@ -378,7 +381,7 @@ export function VisorLamina({
           {/* Revamp del formato (escena 4): la pieza que piden las marcas de abajo, donde el formato la pone. */}
           <CapaPiezaFormato f={formato} formas={src ? formasDeLaParte : null} />
         </figure>
-        {!conGraficosNoAplica && <MarcasDelLienzo />}
+        {!conGraficosNoAplica && <MarcasDelLienzo rotuloPie={rotuloMarcaPie(formato, src ? formasDeLaParte : null)} onEditar={onEditarEnFormato} />}
         {/* Mientras se dibuja la primera vez ya lo dicen "Generando" en la barra (con su porcentaje) y la nota de la
             maqueta; una tercera píldora sobre el borde de la hoja repetía lo mismo. */}
         {presentacion.error && (

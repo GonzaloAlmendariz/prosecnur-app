@@ -227,3 +227,21 @@ test_that("las ranuras de una plantilla de cliente dan título, pie y gráfico p
   expect_identical(unname(roles["prosecnur:slide_2_narrativo:right"]), "grafico")
   expect_identical(sum(roles == "grafico"), 2L)
 })
+
+# Gonzalo, 2026-12-21: el logo de Pulso lo pone el layout de la plantilla; la marca del pie lo marcaba corrido porque no
+# venía entre las formas. Las imágenes del layout se informan como logo, salvo que la lámina oculte el diseño.
+test_that("las imágenes del layout salen como logo de la plantilla, en su caja", {
+  ns <- 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+  arbol <- function(raiz, atr = "", ...) sprintf('<%s %s %s><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>%s</p:spTree></p:cSld></%s>', raiz, ns, atr, paste0(c("", ...), collapse = ""), raiz)
+  pic <- '<p:pic><p:nvPicPr><p:cNvPr id="6" name="Google Shape;66;p47"/><p:cNvPicPr/><p:nvPr userDrawn="1"/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/></p:blipFill><p:spPr><a:xfrm><a:off x="10047721" y="119062"/><a:ext cx="1927827" cy="846037"/></a:xfrm></p:spPr></p:pic>'
+  layout <- xml2::read_xml(arbol("p:sldLayout", "", pic))
+  lamina <- xml2::read_xml(arbol("p:sld"))
+  f <- .preview_formas_de_xml(lamina, layout = layout)
+  expect_length(f, 1L)
+  expect_equal(f[[1]]$nombre, "logo de la plantilla")
+  expect_equal(f[[1]]$rol, "pie")
+  expect_equal(c(f[[1]]$x, f[[1]]$y, f[[1]]$w, f[[1]]$h), round(c(10047721, 119062, 1927827, 846037) / 914400, 3))
+  oculta <- xml2::read_xml(arbol("p:sld", 'showMasterSp="0"'))
+  expect_length(.preview_formas_de_xml(oculta, layout = layout), 0L)
+  expect_length(.preview_formas_de_xml(lamina), 0L)
+})
