@@ -1,0 +1,11 @@
+test_that("el nombre del público en el antetítulo se lee aunque su serie sea pálida, y el punto conserva el color", {
+  expect_identical(.lam_color_texto_legible("#1F4E79"), "#1F4E79")
+  claro <- .lam_color_texto_legible("#F4B183")
+  expect_false(identical(claro, "#F4B183"))
+  expect_gte(1.05 / (.lam_luminancia_wcag(claro) + 0.05), 4.5)
+  lz <- .lam_lienzo()
+  .lam_txt_ante_leyenda(lz, "Servicios", c(Docentes = "#F4B183", Egresados = "#1F4E79"), 0.5, 0.2, 9, 0.26, 10, "#7F7F7F")
+  xml <- paste(unlist(lz$formas), collapse = "")
+  expect_match(xml, "F4B183", fixed = TRUE)
+  expect_match(xml, toupper(sub("#", "", claro)), fixed = TRUE)
+})
