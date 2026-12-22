@@ -21,7 +21,6 @@ import {
   ListTree,
   Loader2,
   Plus,
-  RefreshCw,
   SlidersHorizontal,
 } from "../../../vendor/lucide-react";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -49,7 +48,6 @@ import type { VistaPreviaLamina } from "./usePreviewLamina";
 import { useLaminasUi, type ZoomVisor } from "./laminasStore";
 import { useMiniaturasLoteStore } from "./miniaturas/miniaturasStore";
 import { useDibujoEnCurso } from "./miniaturas/imagenCacheada";
-import { llevaParrafo } from "./previaLaminas";
 import { ImagenConFundido } from "./ImagenConFundido";
 import { RanurasSobreLamina } from "./RanurasSobreLamina";
 import { nombreSlot } from "./selectores/etiquetas";
@@ -76,9 +74,6 @@ type Props = {
   /** "Todas": el dibujo sigue encendido al recorrer el informe. */
   previaTodas: boolean;
   onAlternarTodas: () => void;
-  /** Hay texto escrito que el dibujo todavía no muestra: "Actualizar texto" lo confirma. */
-  textoPendiente: boolean;
-  onConfirmarTexto: () => void;
   /** Clic en el antetítulo, el título o la base: abre ese campo en los ajustes. */
   onTexto: (campo: CampoTextoLamina) => void;
   total: number;
@@ -118,7 +113,7 @@ const ZOOMS: { valor: ZoomVisor; label: string; factor: number }[] = [
 ];
 
 export function VisorLamina({
-  slide, verComoQueda, onAlternarComoQueda, previaTodas, onAlternarTodas, textoPendiente, onConfirmarTexto, onTexto, onInsertarLamina,
+  slide, verComoQueda, onAlternarComoQueda, previaTodas, onAlternarTodas, onTexto, onInsertarLamina,
   lamina, total, vista, prepOk, parte, onParte, onIr, motorNativoApagado, onAbrirAjustes, ajustesAbiertos, onVerAvisos, ajustesRef, estructuraAbierta, onAlternarEstructura,
   ranuras, ranuraActiva, nombreRanura, onRanura, onFondo, onCambiarGrafico, formas = null,
 }: Props) {
@@ -154,7 +149,6 @@ export function VisorLamina({
   const dibujando = useDibujoEnCurso(slide, lamina.antetituloHeredado);
   const src = presentacion.src;
   const { slidesById } = useGraficosRegistry();
-  const conParrafo = llevaParrafo(slidesById[slide.tipo]?.args);
   const camposTexto = useMemo(
     () => camposTextoDe(slide.tipo, slidesById[slide.tipo]?.args, composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente !== "estructura"),
     [slide.tipo, slidesById],
@@ -368,10 +362,8 @@ export function VisorLamina({
           ) : (
             <MaquetaLamina slide={slide} lamina={lamina} ranuraActiva={ranuraActiva} onRanura={onRanura} onCambiar={onCambiarGrafico} onTexto={onTexto}
               // Segunda pasada, hallazgo 4: la maqueta ya no repite "Previsualizar" (está en la barra); sólo dice la causa
-              // cuando la base no está preparada. Gonzalo (21-12): la que lleva un párrafo sugiere ver el gráfico para
-              // escribirlo.
-              onPrevisualizar={!prepOk || (conParrafo && !verComoQueda) ? onAlternarComoQueda : undefined} parrafo={conParrafo}
-              prepOk={prepOk} falta={falta} dibujando={dibujando} />
+              // cuando la base no está preparada.
+              onPrevisualizar={prepOk ? undefined : onAlternarComoQueda} prepOk={prepOk} falta={falta} dibujando={dibujando} />
           )}
           {src && (() => {
             const portada = zonasPortada(slide.tipo, varianteDe(slide));
@@ -389,15 +381,6 @@ export function VisorLamina({
         {!conGraficosNoAplica && <MarcasDelLienzo />}
         {/* Mientras se dibuja la primera vez ya lo dicen "Generando" en la barra (con su porcentaje) y la nota de la
             maqueta; una tercera píldora sobre el borde de la hoja repetía lo mismo. */}
-        {/* Con la vista previa encendida, escribir no redibuja a cada tecla (previaLaminas.ts): el dibujo sigue con el texto
-            anterior hasta que el analista lo confirma. */}
-        {textoPendiente && !presentacion.error && (
-          <p className="pulso-f6-lienzo-aviso is-info" role="status" data-qa="texto-pendiente">
-            <RefreshCw size={14} aria-hidden="true" />
-            La vista previa muestra el texto anterior.
-            <PulsoButton variant="secondary" size="sm" onClick={onConfirmarTexto}>Actualizar texto</PulsoButton>
-          </p>
-        )}
         {presentacion.error && (
           <p className="pulso-f6-lienzo-aviso is-error" role="alert">
             <AlertTriangle size={14} aria-hidden="true" />

@@ -24,6 +24,8 @@ import { fichaDeRanura } from "./maqueta/fichaModelo";
 import { nombreGraficoEnFicha, nombreTipoEnFicha } from "./maqueta/nombreEnFicha";
 import { FichaRanura } from "./maqueta/FichaRanura";
 import { AvisoMaqueta } from "./maqueta/AvisoMaqueta";
+import { ParrafoMaqueta, zonaParrafo } from "./maqueta/ParrafoMaqueta";
+import { llevaParrafo } from "./previaLaminas";
 import { LlaveDependencia } from "./maqueta/LlaveDependencia";
 import { useConteosMaqueta } from "./maqueta/useConteosMaqueta";
 import { firmaReglaDeRanura } from "./maqueta/reglaDeRanura";
@@ -101,11 +103,10 @@ type Props = {
   falta?: string | null;
   /** Su miniatura se está dibujando: la maqueta lo dice mientras tanto (AvisoMaqueta). */
   dibujando?: boolean;
-  /** La lámina lleva un párrafo: el aviso sugiere ver el gráfico para escribirlo (AvisoMaqueta). */
-  parrafo?: boolean;
+
 };
 
-export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar, onTexto, onPrevisualizar, prepOk, falta = null, dibujando = false, parrafo = false }: Props) {
+export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar, onTexto, onPrevisualizar, prepOk, falta = null, dibujando = false }: Props) {
   const variables = useVariablesConIndicadores(useMemo(() => [slide], [slide]));
   const { graficadoresById, slidesById, registry } = useGraficosRegistry();
   const slots = SLIDE_GRAF_SLOTS[slide.tipo] ?? [];
@@ -144,6 +145,10 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   // Con un público, la base sale con el texto del formato ("Base: 617" o "617 respuestas de la muestra total (100%)"),
   // nunca con el nombre interno de la base; con varios, cada público por su nombre (baseAutomatica).
   const nBase = nBaseDeLamina(slide, variables, nFiltrada);
+  // El párrafo, como el título, se ve en la maqueta mientras se escribe (ParrafoMaqueta).
+  const conParrafo = llevaParrafo(slidesById[slide.tipo]?.args);
+  const parrafoVisible = String((slide.payload as Record<string, unknown>).texto ?? "");
+  const zonaDelParrafo = conParrafo ? zonaParrafo(ranuras.find((r) => r.k !== null)?.rect) : null;
   const baseDelFormato = nBase !== null ? textoBase(formato, formatoConteo(nBase)) : baseAuto;
   const logoArriba = formato.lamina.logoCasa === "arriba-der" || formato.lamina.logoCliente.lugar === "arriba-der";
 
@@ -164,7 +169,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
             <span className="pulso-f6-maqueta-titulo">{lamina.titulo}</span>
           </button>
         )}
-        <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} parrafo={parrafo} />
+        <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} />
       </div>
     );
   }
@@ -235,13 +240,15 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
 
       {rectDe && rectA && <LlaveDependencia de={rectDe} a={rectA} />}
 
+      {zonaDelParrafo && <ParrafoMaqueta zona={zonaDelParrafo} texto={parrafoVisible} onEditar={() => onTexto("texto")} />}
+
       {campos.has("base") && (
         <button type="button" className={`pulso-f6-maqueta-zona pulso-f6-maqueta-pie is-${formato.lamina.base.lugar}`} onClick={() => onTexto("base")} aria-label="Editar base"
           title={baseEscrita || baseDelFormato || undefined}>
           {baseEscrita || baseDelFormato || (slots.length > 1 ? "Cada gráfico lleva su base debajo" : "Base del gráfico")}
         </button>
       )}
-      <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} parrafo={parrafo} />
+      <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} />
     </div>
   );
 }

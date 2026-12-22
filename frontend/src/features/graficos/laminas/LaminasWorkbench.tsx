@@ -438,8 +438,6 @@ function MesaLista({ onIrEditorAnterior }: Props) {
         onAlternarComoQueda={previa.alternarLamina}
         previaTodas={previa.todas}
         onAlternarTodas={previa.alternarTodas}
-        textoPendiente={previa.textoPendiente}
-        onConfirmarTexto={previa.confirmarTexto}
         onTexto={(campo) => {
           // Como un clic en un gráfico abre su tarjeta: el texto abre su campo en Contenido, ya enfocado.
           setSeccion("contenido");

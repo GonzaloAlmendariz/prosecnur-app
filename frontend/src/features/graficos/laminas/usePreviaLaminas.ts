@@ -1,6 +1,6 @@
-// El estado de la vista previa para la lámina abierta (previaLaminas.ts): si se ve como saldrá, qué lámina se manda a
-// dibujar (con los textos congelados) y si hay texto escrito sin confirmar. Al cambiar de lámina apaga la vista previa
-// de una sola; al escribir con la vista previa encendida, congela los textos que tenía el dibujo.
+// El estado de la vista previa para la lámina abierta (previaLaminas.ts): si se ve como saldrá y qué lámina se manda a
+// dibujar (con los textos congelados). Al cambiar de lámina apaga la vista previa de una sola; al escribir un texto,
+// congela los que tenía el dibujo hasta "Confirmar textos".
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { Slide } from "../../../api/graficos";
@@ -14,11 +14,8 @@ export type PreviaDeLamina = {
   todas: boolean;
   /** La lámina que se manda al motor: la del plan, con los textos de antes mientras no se confirmen. */
   slideDibujo: Slide | null;
-  /** Hay texto escrito que el dibujo todavía no muestra. */
-  textoPendiente: boolean;
   alternarLamina: () => void;
   alternarTodas: () => void;
-  confirmarTexto: () => void;
 };
 
 export function usePreviaLaminas(slide: Slide | null): PreviaDeLamina {
@@ -29,18 +26,17 @@ export function usePreviaLaminas(slide: Slide | null): PreviaDeLamina {
 
   useEffect(() => { useLaminasUi.getState().alCambiarDeLamina(id); }, [id]);
 
-  // Con la vista previa encendida, la primera tecla en un texto congela los textos que tenía el dibujo.
+  // La primera tecla en un texto congela los textos confirmados: los usa el dibujo; la maqueta muestra lo escrito.
   const anterior = useRef<Slide | null>(null);
   useEffect(() => {
     const antes = anterior.current;
     anterior.current = slide;
-    if (!slide || !antes || !verComoQueda) return;
+    if (!slide || !antes) return;
     if (soloCambianTextos(antes, slide)) useLaminasUi.getState().congelarTextos(slide.id, textosDe(antes));
-  }, [slide, verComoQueda]);
+  }, [slide]);
 
   const congelado = id ? congelados[id] : undefined;
   const slideDibujo = useMemo(() => (slide && congelado ? laminaParaDibujo(slide, { [slide.id]: congelado }) : slide), [slide, congelado]);
-  const textoPendiente = !!slide && verComoQueda && !textosAlDia(slide, congelado);
 
   // Deshacer hasta el texto del dibujo no deja nada que confirmar: se suelta el congelado.
   useEffect(() => {
@@ -49,7 +45,6 @@ export function usePreviaLaminas(slide: Slide | null): PreviaDeLamina {
 
   const alternarLamina = useCallback(() => { if (id) useLaminasUi.getState().alternarPreviaLamina(id); }, [id]);
   const alternarTodas = useCallback(() => useLaminasUi.getState().alternarPreviaTodas(id), [id]);
-  const confirmarTexto = useCallback(() => { if (id) useLaminasUi.getState().confirmarTextos(id); }, [id]);
 
-  return { verComoQueda, todas: previa.todas, slideDibujo, textoPendiente, alternarLamina, alternarTodas, confirmarTexto };
+  return { verComoQueda, todas: previa.todas, slideDibujo, alternarLamina, alternarTodas };
 }

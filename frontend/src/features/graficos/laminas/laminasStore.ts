@@ -40,13 +40,15 @@ type LaminasUiStore = {
   previa: ModoPrevia;
   alternarPreviaLamina: (id: string) => void;
   alternarPreviaTodas: (id: string | null) => void;
-  /** Al abrir otra lámina se apaga la vista previa de una sola y se sueltan los textos sin confirmar de la anterior. */
+  /** Al abrir otra lámina se apaga la vista previa de una sola (los textos sin confirmar siguen esperando). */
   alCambiarDeLamina: (id: string | null) => void;
   /** Por lámina, los textos con que sigue el dibujo mientras el analista escribe con la vista previa encendida. */
   textosCongelados: Record<string, TextosLamina>;
   congelarTextos: (id: string, t: TextosLamina) => void;
-  /** "Actualizar texto": el dibujo toma los textos escritos. */
-  confirmarTextos: (id: string) => void;
+  /** "Confirmar textos": el dibujo toma los textos escritos; `campos` son los que se confirmaron (su borde lo celebra). */
+  confirmarTextos: (id: string, campos?: string[]) => void;
+  /** La última confirmación, para la animación del borde de cada campo confirmado. */
+  confirmados: { slideId: string; campos: string[]; vez: number } | null;
   setConsulta: (q: string) => void;
   alternarNodo: (id: string) => void;
   fijarCerrados: (ids: string[]) => void;
@@ -91,28 +93,25 @@ export const useLaminasUi = create<LaminasUiStore>((set) => ({
   previa: PREVIA_APAGADA,
   alternarPreviaLamina: (id) => set((s) => {
     const previa = alternarPreviaLamina(s.previa, id);
-    return { previa, textosCongelados: previa === PREVIA_APAGADA ? {} : s.textosCongelados };
+    return { previa };
   }),
   alternarPreviaTodas: (id) => set((s) => {
-    const previa = alternarPreviaTodas(s.previa, id);
-    return { previa, textosCongelados: previa === PREVIA_APAGADA ? {} : s.textosCongelados };
+    return { previa: alternarPreviaTodas(s.previa, id) };
   }),
   alCambiarDeLamina: (id) => set((s) => {
     const previa = previaAlCambiarDeLamina(s.previa, id);
-    const otras = Object.keys(s.textosCongelados).filter((k) => k !== id);
-    if (previa === s.previa && !otras.length) return s;
-    const textosCongelados = { ...s.textosCongelados };
-    for (const k of otras) delete textosCongelados[k];
-    return { previa, textosCongelados };
+    return previa === s.previa ? s : { previa };
   }),
   textosCongelados: {},
   congelarTextos: (id, t) => set((s) => (s.textosCongelados[id] ? s : { textosCongelados: { ...s.textosCongelados, [id]: t } })),
-  confirmarTextos: (id) => set((s) => {
+  confirmarTextos: (id, campos) => set((s) => {
     if (!s.textosCongelados[id]) return s;
     const textosCongelados = { ...s.textosCongelados };
     delete textosCongelados[id];
-    return { textosCongelados };
+    const confirmados = campos?.length ? { slideId: id, campos, vez: (s.confirmados?.vez ?? 0) + 1 } : s.confirmados;
+    return { textosCongelados, confirmados };
   }),
+  confirmados: null,
   setConsulta: (consulta) => set({ consulta }),
   alternarNodo: (id) => set((s) => {
     const cerrados = { ...s.cerrados };

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import type { Slide } from "../../../api/graficos";
+import { listaDeCampos } from "./tarjetaLamina/ConfirmarTextos";
 import {
-  alternarPreviaLamina, alternarPreviaTodas, conTextos, laminaParaDibujo, llevaParrafo, PREVIA_APAGADA, previaActiva,
+  alternarPreviaLamina, alternarPreviaTodas, camposSinConfirmar, conTextos, laminaParaDibujo, llevaParrafo, PREVIA_APAGADA, previaActiva,
   previaAlCambiarDeLamina, soloCambianTextos, textosAlDia, textosDe,
 } from "./previaLaminas";
 import { useLaminasUi } from "./laminasStore";
@@ -79,19 +80,17 @@ describe("textos congelados", () => {
 });
 
 describe("store de Láminas", () => {
-  test("apagar la vista previa o cambiar de lámina suelta los textos sin confirmar", () => {
+  test("cambiar de lámina o apagar la vista previa no suelta los textos sin confirmar", () => {
     const s = useLaminasUi.getState();
     s.alternarPreviaLamina("a");
     s.congelarTextos("a", textosDe(lamina({ texto: "Uno" })));
-    expect(useLaminasUi.getState().textosCongelados.a).toBeDefined();
     s.alCambiarDeLamina("b");
-    expect(useLaminasUi.getState().textosCongelados).toEqual({});
+    expect(useLaminasUi.getState().textosCongelados.a?.campos.texto).toBe("Uno");
     expect(useLaminasUi.getState().previa).toEqual(PREVIA_APAGADA);
-
     s.alternarPreviaTodas("b");
-    s.congelarTextos("b", textosDe(lamina({ texto: "Uno" }, "b")));
     s.alternarPreviaTodas("b");
-    expect(useLaminasUi.getState().textosCongelados).toEqual({});
+    expect(useLaminasUi.getState().textosCongelados.a).toBeDefined();
+    s.confirmarTextos("a");
   });
 
   test("congelar guarda los primeros textos y confirmar los suelta", () => {
@@ -102,5 +101,34 @@ describe("store de Láminas", () => {
     expect(useLaminasUi.getState().textosCongelados.c?.campos.texto).toBe("Uno");
     s.confirmarTextos("c");
     expect(useLaminasUi.getState().textosCongelados.c).toBeUndefined();
+  });
+
+  test("confirmar con campos deja la marca para la animación", () => {
+    const s = useLaminasUi.getState();
+    s.congelarTextos("d", textosDe(lamina({ titulo: "A" }, "d")));
+    s.confirmarTextos("d", ["titulo"]);
+    const c = useLaminasUi.getState().confirmados;
+    expect(c?.slideId).toBe("d");
+    expect(c?.campos).toEqual(["titulo"]);
+    const vez = c?.vez ?? 0;
+    s.congelarTextos("d", textosDe(lamina({ titulo: "B" }, "d")));
+    s.confirmarTextos("d", ["titulo"]);
+    expect(useLaminasUi.getState().confirmados?.vez).toBe(vez + 1);
+  });
+});
+
+describe("textos sin confirmar", () => {
+  test("lista los campos que cambiaron, antetítulo incluido", () => {
+    const conAnte = (s: Slide, ante: string) => conTextos(s, { campos: textosDe(s).campos, antetitulo: ante });
+    const antes = textosDe(conAnte(lamina({ titulo: "A", texto: "Uno", base: "Base: 10" }), "Ante"));
+    const ahora = conAnte(lamina({ titulo: "B", texto: "Uno", base: "Base: 12" }), "Otro");
+    expect(camposSinConfirmar(ahora, antes)).toEqual(["antetitulo", "titulo", "base"]);
+    expect(camposSinConfirmar(ahora, undefined)).toEqual([]);
+  });
+
+  test("nombra los campos en lenguaje del analista", () => {
+    expect(listaDeCampos(["titulo"])).toBe("título");
+    expect(listaDeCampos(["titulo", "texto"])).toBe("título y texto");
+    expect(listaDeCampos(["antetitulo", "pie", "etiqueta"])).toBe("antetítulo, nota al pie y rótulo del bloque");
   });
 });

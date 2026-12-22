@@ -8,7 +8,7 @@ import type { PreviewForma } from "../../../api/graficos";
 import { zonasDeTextoReales } from "./zonasDesdeFormas";
 import "./maquetaLamina.css";
 
-export type CampoTextoLamina = "antetitulo" | "titulo" | "base" | "subtitulo" | "fecha" | "subtexto";
+export type CampoTextoLamina = "antetitulo" | "titulo" | "base" | "subtitulo" | "fecha" | "subtexto" | "texto";
 
 type Zona = { campo: CampoTextoLamina; etiqueta: string; x: number; y: number; w: number; h: number };
 
