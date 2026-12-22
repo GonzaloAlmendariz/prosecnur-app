@@ -130,7 +130,7 @@ const DE_VARIAS: ReadonlySet<TipoDeComparar> = new Set<TipoDeComparar>(["bateria
 export type ComparadoListo = { r: Resultado; datos: DatosComparados; bateria: BateriaComparada | null };
 
 /** El gráfico comparado con todas sus cifras: sus filas, sus grupos y su Total. `null` mientras falte alguna. */
-export function datosDelComparado(x: EntradaComparada, carga: CargaDeEscena, cargaTotal: CargaDeEscena | null | undefined, minimo: Pick<MinimoCasos, "insuficiente">, rotulos: Readonly<Record<string, string>> = {}): ComparadoListo | null {
+export function datosDelComparado(x: EntradaComparada, carga: CargaDeEscena, cargaTotal: CargaDeEscena | null | undefined, minimo: Pick<MinimoCasos, "insuficiente">, rotulos: Readonly<Record<string, string>> = {}, listas: ContextoDeBloque["listas"] = undefined): ComparadoListo | null {
   if (!x.comparado || !x.vista || !x.original || carga.estado !== "listo" || !carga.resultado) return null;
   // Lo pedido por partes y la sustitución no salen de un cruce: los dibuja `ComparadoPorPartes` o el bloque de siempre.
   if (x.porPartes || x.sustituida) return null;
@@ -142,7 +142,7 @@ export function datosDelComparado(x: EntradaComparada, carga: CargaDeEscena, car
   // del bloque (los mismos 12 que en las otras vías, M9) o, en estricta, los elegidos en "Ver como" o los de partida.
   const pedidos = x.elegidos ?? x.eleccion?.grupos ?? null;
   if (tipo && DE_VARIAS.has(tipo)) {
-    const b = armarBateria(carga.resultado, total, x.original, minimo, rotulos, pedidos);
+    const b = armarBateria(carga.resultado, total, x.original, minimo, rotulos, pedidos, listas);
     return b ? { r: b.r, datos: b.datos, bateria: b } : null;
   }
   return { r: carga.resultado, datos: armarComparado(carga.resultado, total, x.original, minimo, pedidos), bateria: null };
@@ -152,8 +152,8 @@ export function datosDelComparado(x: EntradaComparada, carga: CargaDeEscena, car
  * La forma del gráfico comparado en su lugar (`formaComparada.ts`): la de la regla, con sus grupos, sus filas y el
  * largo de sus rótulos. `null` si no es un gráfico comparado con sus cifras.
  */
-export function formaQueCabe(x: EntradaComparada, carga: CargaDeEscena, lugar: Pick<LugarDeBloque, "w" | "h">, cargaTotal?: CargaDeEscena | null): FormaComparada | null {
-  const listo = datosDelComparado(x, carga, cargaTotal, { insuficiente: 0 });
+export function formaQueCabe(x: EntradaComparada, carga: CargaDeEscena, lugar: Pick<LugarDeBloque, "w" | "h">, cargaTotal?: CargaDeEscena | null, listas?: ContextoDeBloque["listas"]): FormaComparada | null {
+  const listo = datosDelComparado(x, carga, cargaTotal, { insuficiente: 0 }, {}, listas);
   return listo ? formaDeLosDatos(x.original, listo, lugar, x.eleccion?.forma ?? null) : null;
 }
 
@@ -383,7 +383,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   // respaldo; sin él, deja el gráfico sin comparar y la nota dice por qué.
   const sustituida = entrada.comparado ? (entrada.sustituida ?? null) : null;
   const pedido = entrada.comparado && !sustituida ? (entrada.porPartes ?? null) : null;
-  const listo = entrada.comparado && contexto && !lugar.tenue ? datosDelComparado(entrada, carga, cargaTotal, contexto.minimo, contexto.rotulos) : null;
+  const listo = entrada.comparado && contexto && !lugar.tenue ? datosDelComparado(entrada, carga, cargaTotal, contexto.minimo, contexto.rotulos, contexto.listas) : null;
   // Lo pedido por partes (grupo por grupo, por ítem o por mapa), con todas sus cifras y su forma (`formaPorPartes.ts`).
   const porPartes = pedido && contexto && !lugar.tenue ? listoPorPartes(pedido, carga, cargaTotal, contexto.minimo) : null;
   const pedida = entrada.comparado ? (entrada.eleccion?.forma ?? null) : null;

@@ -112,7 +112,7 @@ function Pegadas({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCompara
         <li key={`${f.codigo ?? "x"}-${f.etiqueta}`} className="tb-agrupada" data-ancla={f.codigo ?? undefined}>
           <span className="tb-agrupada-cab">
             <span className="tb-agrupada-rot" title={f.etiqueta || undefined}>
-              {f.etiqueta}
+              {f.rotulo ?? f.etiqueta}
             </span>
             {publicable(f.total) ? <small className="tb-comparado-total-op">{`Total ${formatoPorcentaje(f.total.valor)}`}</small> : null}
           </span>
@@ -257,7 +257,7 @@ function Calor({ r, datos, contexto, ia }: { r: Resultado; datos: DatosComparado
       {datos.filas.map((f) => (
         <div key={`${f.codigo ?? "x"}-${f.etiqueta}`} className="tb-calor-fila" data-ancla={f.codigo ?? undefined}>
           <span className="tb-calor-rot" title={f.etiqueta || undefined}>
-            {f.etiqueta}
+            {f.rotulo ?? f.etiqueta}
           </span>
           {datos.total ? <CeldaDeCalor c={f.total} maximo={maximo} r={null} rTexto={datos.resultadoTotal ?? null} contexto={contexto} ia={ia} fila={f} grupo={null} clase=" is-total" fmt={cifraDe(datos)} /> : null}
           {datos.grupos.map((s) => (
@@ -288,7 +288,7 @@ function CalorGirado({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCom
       <span className="tb-calor-esquina" data-qa-geometry-capacity="owned" />
       {datos.filas.map((f) => (
         <span key={`${f.codigo ?? "x"}-${f.etiqueta}`} className={`tb-calor-col${atenuada(ia.resaltado, ia.variable, f.codigo) ? " is-atenuado" : ""}`} title={f.etiqueta || undefined} data-ancla={f.codigo ?? undefined}>
-          {f.etiqueta}
+          {f.rotulo ?? f.etiqueta}
         </span>
       ))}
       {datos.total ? fila("total", "Total", datos.total.base, null, datos.filas.map((f) => f.total), " is-total") : null}
@@ -341,7 +341,7 @@ export function CruceComparado({ bloque, carga, contexto, resaltado, alResaltar,
                   {datos.filas.map((f, i) => (
                     <li key={`${f.codigo ?? "x"}-${i}`} style={tonoOpcion(contexto, ia.variable, f.codigo, i, k).estilo} title={f.etiqueta || undefined}>
                       <i />
-                      {f.etiqueta}
+                      {f.rotulo ?? f.etiqueta}
                     </li>
                   ))}
                   <Extra datos={datos} />
