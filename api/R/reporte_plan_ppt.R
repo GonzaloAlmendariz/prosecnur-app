@@ -3102,8 +3102,7 @@ reporte_ppt_plan <- function(
     parts <- character(0); srcs_ok <- character(0); filtros0 <- filtros
     alguna_reducida <- FALSE
     for (src in srcs_used) {
-      # En una lámina de varios gráficos, cada uno con sus filtros (p. ej. un grupo excluido): la base de cada lado los respeta.
-      fsrc <- function(r) (filtros_por_ref %||% list())[[r]] %||% filtros0
+      fsrc <- function(r) (filtros_por_ref %||% list())[[r]] %||% filtros0   # cada gráfico de la lámina con sus filtros
       idx <- which(vapply(ctxs, `[[`, character(1), "source") == src)[1]; ref_src <- .base_ref_de_mayor_n(refs[vapply(ctxs, `[[`, character(1), "source") == src], function(r) .tab_freq(r, filtros = fsrc(r), source = src))   # la de mayor N
       filtros <- fsrc(ref_src)
 
@@ -3146,22 +3145,6 @@ reporte_ppt_plan <- function(
   # compara 4 actores. Este combinador junta las refs de todos los
   # elementos: si cruzan varias fuentes, la Base sale prorrateada por
   # fuente (reusa .base_auto_from_refs); si no, cae al primer elemento.
-  # Los grupos de un gráfico que divide por un cruce, como se nombran en el pie ("estudiantes de pregrado y estudiantes de
-  # posgrado"), sin los grupos excluidos ni los que no tienen casos; NULL sin cruce. Lo usa el pie de dos bases con el
-  # mismo nombre (graficos_base_por_base.R; prueba DCI v5, p77).
-  .base_rotulo_de_cruce <- function(el, ref) {
-    cref <- tryCatch(.excluir_grupos_cruce_ref(el, presets), error = function(e) NULL)
-    cref <- as.character(unlist(cref))[1]
-    if (is.na(cref) || !nzchar(cref)) return(NULL)
-    src <- sub("\\$.*$", "", ref)
-    tab <- tryCatch(.tab_freq(cref, filtros = el$filtros %||% list(), source = src), error = function(e) NULL)
-    if (!is.data.frame(tab) || !all(c("Opciones", "n") %in% names(tab))) return(NULL)
-    n <- suppressWarnings(as.numeric(tab$n)); op <- trimws(as.character(tab$Opciones))
-    op <- op[is.finite(n) & n > 0 & !is.na(op) & nzchar(op) & !grepl("^total$", op, ignore.case = TRUE)]
-    if (!length(op)) return(NULL)
-    .base_lista(vapply(op, .base_rotulo, "", USE.NAMES = FALSE))
-  }
-
   .base_auto_de_elementos <- function(els, sufijo_auto = NULL, formato = "Base: %s") {
     refs <- character(0); rotulos <- list(); filtros_ref <- list()
     for (el in els) {
@@ -3177,7 +3160,7 @@ reporte_ppt_plan <- function(
       }, error = function(e) NA_character_)
       if (!is.na(ref)) {
         refs <- c(refs, ref)
-        ev <- as.list((el$overrides %||% list())$etiquetas_vars %||% list()); rot <- ev[[ref]] %||% .base_rotulo_de_cruce(el, ref)   # ev[[ref]] es NULL si falta: lista, no vector
+        ev <- as.list((el$overrides %||% list())$etiquetas_vars %||% list()); rot <- ev[[ref]] %||% .base_rotulo_de_cruce(el, ref, .tab_freq, presets)   # ev[[ref]] es NULL si falta: lista, no vector
         if (length(rot) && is.null(rotulos[[ref]])) rotulos[[ref]] <- as.character(rot)[1]
         if (length(el$filtros) && is.null(filtros_ref[[ref]])) filtros_ref[[ref]] <- el$filtros
       }

@@ -103,3 +103,20 @@
   resto <- ifelse(grepl("^[[:upper:]]{2}", resto), resto, paste0(tolower(substr(resto, 1, 1)), substring(resto, 2)))
   paste(n, resto)
 }
+
+#' Los grupos de un gráfico que divide por un cruce, como se nombran en el pie, o NULL sin cruce
+#'
+#' "estudiantes de pregrado y estudiantes de posgrado": sin los grupos excluidos ni los que no tienen casos. Lo usa el
+#' pie de dos bases con el mismo nombre (`.base_partes_sin_comienzo_comun`; prueba DCI v5, p77).
+#' @param tab_freq La función de frecuencias del render (`.tab_freq(var, filtros, source)`).
+#' @keywords internal
+.base_rotulo_de_cruce <- function(el, ref, tab_freq, presets = NULL) {
+  cref <- as.character(unlist(tryCatch(.excluir_grupos_cruce_ref(el, presets), error = function(e) NULL)))[1]
+  if (is.na(cref) || !nzchar(cref)) return(NULL)
+  tab <- tryCatch(tab_freq(cref, filtros = el$filtros %||% list(), source = sub("\\$.*$", "", ref)), error = function(e) NULL)
+  if (!is.data.frame(tab) || !all(c("Opciones", "n") %in% names(tab))) return(NULL)
+  n <- suppressWarnings(as.numeric(tab$n)); op <- trimws(as.character(tab$Opciones))
+  op <- op[is.finite(n) & n > 0 & !is.na(op) & nzchar(op) & !grepl("^total$", op, ignore.case = TRUE)]
+  if (!length(op)) return(NULL)
+  .base_lista(vapply(op, .base_rotulo, "", USE.NAMES = FALSE))
+}
