@@ -60,11 +60,12 @@
   isolation: isolate;
   min-width: 0;
   /* Arriba, lugar para la regla de 12 columnas de un gesto. */
-  padding: var(--pulso-space-5) var(--pulso-space-4) var(--pulso-space-6);
+  padding: var(--pulso-space-5) var(--pulso-space-3) var(--pulso-space-6);
   background: var(--pulso-bg);
   touch-action: none;
-  /* El carril de la barra se reserva: al aparecer la barra el ancho útil no cambia, y la escala al ancho no salta. */
-  scrollbar-gutter: stable;
+  /* El carril de la barra se reserva: al aparecer la barra el ancho útil no cambia, y la escala al ancho no salta. En los
+     dos lados: la página queda a la misma distancia de ambos bordes. */
+  scrollbar-gutter: stable both-edges;
 }
 
 /* La página a escala puede ser más ancha que el lienzo (al 100 %): el área desplaza en los dos ejes. Es el único dueño
