@@ -5,14 +5,7 @@
 
 /* Selector de un color del informe (ColorDelInforme.tsx): una fila de formulario, rótulo y campo con la muestra; el campo
    abre un panel con los colores de la casa (2026-12-22). */
-.pulso-f6-fi-colorcampo {
-  display: inline-flex; align-items: center; gap: var(--pulso-space-2); inline-size: 200px; block-size: 32px;
-  padding: 0 var(--pulso-space-2) 0 6px; border: 1px solid var(--pulso-border-strong); border-radius: var(--pulso-radius-control, 8px);
-  background: var(--pulso-surface); color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-body-size); cursor: pointer;
-  transition: border-color var(--motion-dur-fast) var(--motion-ease-out);
-}
-.pulso-f6-fi-colorcampo:hover, .pulso-f6-fi-colorcampo[aria-expanded="true"] { border-color: var(--pulso-primary); }
-.pulso-f6-fi-colorcampo:focus-visible { outline: 2px solid var(--pulso-primary); outline-offset: 1px; }
+.pulso-f6-fi-colorcampo { display: inline-flex; align-items: center; gap: var(--pulso-space-2); inline-size: 200px; }
 .pulso-f6-fi-colorcampo-muestra { inline-size: 20px; block-size: 20px; border-radius: 5px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-text) 14%, transparent); }
 .pulso-f6-fi-colorcampo-nombre { flex: 1 1 auto; text-align: start; white-space: nowrap; }
 .pulso-f6-fi-colorcampo-origen { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); white-space: nowrap; }
@@ -37,3 +30,4 @@
 .pulso-f6-fi-fila-rotulo { color: var(--pulso-text); font-size: var(--pulso-type-body-size); }
 label.pulso-f6-fi-fila-rotulo { cursor: pointer; }
 .pulso-f6-fi-nota { margin: 0; padding-top: 6px; border-top: 1px solid var(--pulso-border); color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
+

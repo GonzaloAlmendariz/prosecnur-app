@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { Popover } from "../../../components/Popover";
 import { Check, ChevronDown, RotateCcw } from "../../../vendor/lucide-react";
+import "../../../components/kit-inputs.css";
 import "./coloresRespuestas.css";
 import "./formatoInforme.css";
 
@@ -41,7 +42,7 @@ export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato 
   const actual = valor.toUpperCase();
   const elegir = (hex: string) => { onElegir(hex); setAbierto(false); };
   const disparador = (
-    <button type="button" className="pulso-f6-fi-colorcampo" aria-haspopup="dialog" aria-expanded={abierto}
+    <button type="button" className="pulso-select-trigger pulso-f6-fi-colorcampo" aria-haspopup="dialog" aria-expanded={abierto}
       aria-labelledby={`${id}-rotulo ${id}-valor`}>
       <i className="pulso-f6-fi-colorcampo-muestra" style={{ background: actual }} aria-hidden="true" />
       <span id={`${id}-valor`} className="pulso-f6-fi-colorcampo-nombre">{nombreDelColor(actual)}</span>
