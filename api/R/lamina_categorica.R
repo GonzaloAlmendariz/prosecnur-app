@@ -136,6 +136,15 @@
   NA_character_
 }
 
+#' Una forma ya decidida al dibujar: si al llegar aquí ninguna cabe (el contexto de la lámina cambió desde que se decidió
+#' que iba nativa), va en barras con aviso en vez de perder la lámina del mazo (medición v7, 22-12: 5 láminas de DCI).
+#' @keywords internal
+.lam_categorica_forma_o_barras <- function(forma) {
+  if (length(forma) == 1L && !is.na(forma)) return(forma)
+  if (exists(".pulso_aviso", mode = "function")) .pulso_aviso("Barras: los rótulos no caben en su fila; la lámina va en barras con la columna de rótulos natural.")
+  "barras"
+}
+
 #' ¿Caben las columnas en su paso, medidas con tinta? Cada palabra del rótulo en el paso (no se parte a media palabra),
 #' el rótulo en dos líneas y el «N respuestas» de encima sin tocar al vecino
 #' @param wv Ancho de las columnas (in), el mismo que recibe `.lam_columnas`.
