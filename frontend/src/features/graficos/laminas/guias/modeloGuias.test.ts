@@ -11,6 +11,7 @@ import {
   formatoCm,
   fueraDeRecetario,
   LIENZO_ESTANDAR,
+  nombreDePieza,
   rolesPresentes,
   rotuloPt,
   type CapasGuias,
@@ -208,7 +209,15 @@ describe("combinación de capas", () => {
 
   it("la parte que se mira es la que se dibuja", () => {
     const datos: PreviewFormas = { disponible: true, porParte: { 1: [forma({ nombre: "a" })], 2: [forma({ nombre: "b" }), forma({ nombre: "c" })] }, ranuras: [] };
-    expect(construirGuias(datos, 2, capas({ cajas: true }), []).cajas.map((e) => e.nombre)).toEqual(["b", "c"]);
+    expect(construirGuias(datos, 2, capas({ cajas: true }), []).cajas.map((e) => e.id)).toEqual(["p2-f0", "p2-f1"]);
+  });
+
+  it("el nombre es el del oficio, nunca el identificador del motor", () => {
+    const m = construirGuias(LAMINA, 1, capas({ cajas: true }), []);
+    expect(m.cajas.map((e) => e.nombre)).toEqual(["Título", "Gráfico", "Cifra", "Base"]);
+    expect(nombreDePieza("rotulo", "texto")).toBe("Nombre de la categoría");
+    expect(nombreDePieza("Folio lamina", "pie")).toBe("Número de lámina");
+    expect(nombreDePieza("algo:raro", "texto")).toBe("Texto");
   });
 });
 

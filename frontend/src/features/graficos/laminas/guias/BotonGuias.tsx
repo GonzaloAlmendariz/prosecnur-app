@@ -34,11 +34,13 @@ type Props = {
   disponible: boolean;
   /** La parte tiene ranuras del estándar (las láminas de estructura no). */
   hayRanuras: boolean;
+  /** Lleva a Formato › Letra, donde se cambian los tamaños de todas las láminas. */
+  onEditarLetra?: () => void;
 };
 
 const SALIDA_MS = 120;
 
-export function BotonGuias({ modelo, roles, disponible, hayRanuras }: Props) {
+export function BotonGuias({ modelo, roles, disponible, hayRanuras, onEditarLetra }: Props) {
   const panel = usePanelDireccionable(PANEL_GUIAS_LAMINA);
   const capas = useGuiasUi((s) => s.capas);
   const encendidas = capasEncendidas(capas);
@@ -86,6 +88,7 @@ export function BotonGuias({ modelo, roles, disponible, hayRanuras }: Props) {
         roles={roles}
         disponible={disponible}
         hayRanuras={hayRanuras}
+        onEditarLetra={onEditarLetra}
       />
     </>
   );
@@ -100,7 +103,7 @@ type PropsPanel = Props & {
   onCerrar: (devolverFoco: boolean) => void;
 };
 
-function PanelGuias({ id, abierto, propsPanel, ancla, enfocarAlAbrir, onCerrar, modelo, roles, disponible, hayRanuras }: PropsPanel) {
+function PanelGuias({ id, abierto, propsPanel, ancla, enfocarAlAbrir, onCerrar, modelo, roles, disponible, hayRanuras, onEditarLetra }: PropsPanel) {
   const capas = useGuiasUi((s) => s.capas);
   const alternarCapa = useGuiasUi((s) => s.alternarCapa);
   const apagarCapas = useGuiasUi((s) => s.apagarCapas);
@@ -214,6 +217,12 @@ function PanelGuias({ id, abierto, propsPanel, ancla, enfocarAlAbrir, onCerrar, 
         <div className="pulso-f6-guias-estado" role="status">
           <EstadoGuias modelo={modelo} disponible={disponible} hayRanuras={hayRanuras} recetario={capas.recetario} tipografia={capas.tipografia} />
         </div>
+        {/* Los tamaños se miran aquí y se cambian en Formato, para todas las láminas (Gonzalo, 2026-12-21). */}
+        {capas.tipografia && onEditarLetra && (
+          <PulsoButton variant="secondary" size="sm" className="pulso-f6-guias-editar-letra" onClick={() => { onCerrar(false); onEditarLetra(); }}>
+            Cambiar los tamaños en Formato
+          </PulsoButton>
+        )}
 
         {disponible && modelo.elementos.length > 0 && (
           <details className="pulso-f6-guias-elementos">

@@ -102,7 +102,7 @@ describe("lámina de cuatro gráficos con 87 cajas chicas", () => {
   // Mutante que mata: dejar caer la regla de umbral (un rótulo por pieza de 0.7 × 0.3 in a 1024 = 34 × 14 px).
   it("una caja por debajo del umbral no rotula en línea, pero su dato sigue al pasar el mouse", () => {
     const rs = colocarRotulos(modelo, HOJA_1024);
-    const piezas = modelo.elementos.filter((e) => e.nombre.startsWith("pieza"));
+    const piezas = modelo.elementos.filter((e) => e.forma.startsWith("pieza"));
     expect(rs.filter((r) => piezas.some((p) => r.id === `c:${p.id}`))).toEqual([]);
     expect(datoDeForma(modelo, piezas[0].id)).toMatch(/pt, .* cm$/);
   });
@@ -178,7 +178,7 @@ describe("prioridad estable", () => {
     };
     const m = construirGuias(datos, 1, capas({ tipografia: true }), []);
     const ids = colocarRotulos(m, HOJA_1440).map((r) => r.id);
-    const id = (n: string) => `c:${m.elementos.find((e) => e.nombre === n)?.id}`;
+    const id = (n: string) => `c:${m.elementos.find((e) => e.forma === n)?.id}`;
     expect(ids).toContain(id("titulo"));
     expect(ids).not.toContain(id("cifra"));
     expect(ids).toContain(id("texto grande"));
