@@ -3,10 +3,10 @@
 // de las formas reales del PPT.
 import { describe, expect, it } from "vitest";
 import type { PreviewForma } from "../../../api/graficos";
-import { cajasDePieza, ranurasSobreFormas, zonasDeTextoReales } from "./zonasDesdeFormas";
+import { cajasDePieza, ranurasSobreFormas, rotuloPieReal, zonasDeTextoReales } from "./zonasDesdeFormas";
 
-const forma = (rol: PreviewForma["rol"], x: number, y: number, w: number, h: number, grupo: string | null = null): PreviewForma =>
-  ({ nombre: rol, rol, x, y, w, h, ptMin: null, ptMax: null, lineas: null, recortado: null, grupo } as PreviewForma);
+const forma = (rol: PreviewForma["rol"], x: number, y: number, w: number, h: number, grupo: string | null = null, nombre: string = rol): PreviewForma =>
+  ({ nombre, rol, x, y, w, h, ptMin: null, ptMax: null, lineas: null, recortado: null, grupo } as PreviewForma);
 
 // Lámina ACNUR: título arriba (sin antetítulo) y gráfico desde 1.3 in.
 const ACNUR = [forma("titulo", 0.5, 0.25, 12, 0.9), forma("grafico", 0.6, 1.3, 12, 4.8), forma("base", 8, 6.1, 4.6, 0.3), forma("pie", 0, 6.55, 13.333, 0.95)];
@@ -35,5 +35,39 @@ describe("zonas desde las formas reales", () => {
     expect(r[0].rect.x).toBeCloseTo(0.5 / 13.333, 4);
     expect(r[1].rect.x).toBeCloseTo(7 / 13.333, 4);
     expect(ranurasSobreFormas([dos[0]], ranuras)).toEqual(ranuras);
+  });
+
+  // Gonzalo, 2026-12-21: en una lámina de Pulso "Logos y pie" resaltaba la base (sin logos en la lámina) y "Base" caía en
+  // una caja fija que no seguía al texto. El motor nativo escribe la base y el número dentro del grupo `prosecnur:pie`.
+  const PULSO = [
+    forma("titulo", 0.35, 0.3, 10.4, 0.8, null, "prosecnur:titulo"),
+    forma("grafico", 0.35, 1.3, 12.6, 5, null, "prosecnur:grafico:escala"),
+    forma("pie", 0.35, 6.75, 12.6, 0.5, null, "prosecnur:pie"),
+    forma("base", 0.35, 6.75, 10.5, 0.48, "prosecnur:pie", "Base lamina"),
+    forma("pie", 12.2, 6.75, 0.6, 0.3, "prosecnur:pie", "Folio lamina"),
+  ];
+
+  it("la base se resalta sobre su caja dentro del pie, con el largo de sus dos líneas", () => {
+    const [base] = cajasDePieza(PULSO, "base");
+    expect(base.w).toBeCloseTo(10.5 / 13.333, 4);
+    expect(base.h).toBeCloseTo(0.48 / 7.5, 4);
+    const [zona] = zonasDeTextoReales(PULSO, [{ campo: "base", x: 0.03, y: 0.9, w: 0.16, h: 0.03 }]);
+    expect(zona.w).toBeCloseTo(10.5 / 13.333, 4);
+  });
+
+  it("el pie sin logos es el número de lámina y no arrastra la base", () => {
+    const pie = cajasDePieza(PULSO, "logos");
+    expect(pie).toHaveLength(1);
+    expect(pie[0].x).toBeCloseTo(12.2 / 13.333, 4);
+    expect(rotuloPieReal(PULSO)).toBe("Número de lámina");
+  });
+
+  it("la marca dice lo que la lámina lleva", () => {
+    const conLogo = [...PULSO, forma("pie", 11, 0.2, 1.8, 0.6, null, "prosecnur:logo_casa")];
+    expect(rotuloPieReal(conLogo)).toBe("Logos y pie");
+    expect(rotuloPieReal([forma("pie", 11, 0.2, 1.8, 0.6, null, "logo cliente")])).toBe("Logos");
+    expect(rotuloPieReal(ACNUR)).toBe("Pie de lámina");
+    expect(rotuloPieReal(PULSO.slice(0, 2))).toBeNull();
+    expect(rotuloPieReal(null)).toBeUndefined();
   });
 });

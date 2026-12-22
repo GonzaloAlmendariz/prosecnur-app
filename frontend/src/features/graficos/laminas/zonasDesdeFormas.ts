@@ -35,17 +35,50 @@ export function envolvente(cajas: readonly CajaFraccion[]): CajaFraccion | null 
   return { x, y, w: x2 - x, h: y2 - y };
 }
 
-/** Lo que se resalta en el lienzo, por pieza del formato. */
-const ROLES_DE_PIEZA: Record<"titulo" | "grafico" | "base" | "logos", readonly RolFormaPreview[]> = {
-  titulo: ["titulo"],
-  grafico: ["grafico"],
-  base: ["base"],
-  logos: ["pie"],
-};
+/**
+ * El pie de la lámina que escribe el motor nativo es un grupo (`prosecnur:pie`) con la base y el número de lámina
+ * dentro. Como grupo de primer nivel tiene rol "pie", así que la marca "Logos y pie" resaltaba también la base, y la
+ * marca "Base" no encontraba forma de primer nivel y caía en una caja fija de 16cqw que no seguía al texto (Gonzalo,
+ * 2026-12-21). Las piezas de texto del pie se leen dentro de ese grupo.
+ */
+const gruposDePie = (formas: readonly PreviewForma[]): Set<string> =>
+  new Set(formas.filter((f) => f.grupo === null && f.rol === "pie" && formas.some((o) => o.grupo === f.nombre)).map((f) => f.nombre));
+
+/** Las formas de la pieza: las de primer nivel con su rol y, para base y pie, las que van dentro del grupo del pie. */
+function formasDePieza(formas: readonly PreviewForma[] | null | undefined, pieza: PiezaConZona): PreviewForma[] {
+  const todas = formas ?? [];
+  if (pieza === "titulo" || pieza === "grafico") return todas.filter((f) => f.grupo === null && f.rol === pieza);
+  const pies = gruposDePie(todas);
+  const rol: RolFormaPreview = pieza === "base" ? "base" : "pie";
+  // Un grupo de pie se reemplaza por lo que lleva dentro: nunca resalta la base junto con el número de lámina.
+  return todas.filter((f) => f.rol === rol && (f.grupo === null ? !pies.has(f.nombre) : pies.has(f.grupo)));
+}
+
+export type PiezaConZona = "titulo" | "grafico" | "base" | "logos";
 
 /** Las cajas reales de una pieza del formato; vacío si la vista previa no la trae. */
-export function cajasDePieza(formas: readonly PreviewForma[] | null | undefined, pieza: keyof typeof ROLES_DE_PIEZA): CajaFraccion[] {
-  return cajasDeRol(formas, ROLES_DE_PIEZA[pieza]);
+export function cajasDePieza(formas: readonly PreviewForma[] | null | undefined, pieza: PiezaConZona): CajaFraccion[] {
+  return formasDePieza(formas, pieza).map(enFraccion).filter((c): c is CajaFraccion => !!c);
+}
+
+/** ¿La forma es un logo? Mismo criterio que `.pptx_es_logo` del motor (el nombre lleva "logo"). */
+const esLogo = (f: PreviewForma) => /logo/i.test(f.nombre);
+/** ¿La forma es el número de lámina? (`Folio lamina` del motor nativo, `folio` en las plantillas). */
+const esNumero = (f: PreviewForma) => /folio/i.test(f.nombre);
+
+/**
+ * Lo que de verdad hay en el pie de la lámina, para rotular su marca: con logos y otra cosa, "Logos y pie"; sólo logos,
+ * "Logos"; sólo el número, "Número de lámina"; otro texto de pie, "Pie de lámina". `null` cuando la lámina no trae pie
+ * ni logos (la marca no se muestra) o cuando no hay formas que leer (`undefined`: decide el formato).
+ */
+export function rotuloPieReal(formas: readonly PreviewForma[] | null | undefined): string | null | undefined {
+  if (!formas?.length) return undefined;
+  const pie = formasDePieza(formas, "logos");
+  if (!pie.length) return null;
+  const logos = pie.some(esLogo);
+  const resto = pie.filter((f) => !esLogo(f));
+  if (logos) return resto.length ? "Logos y pie" : "Logos";
+  return resto.every(esNumero) ? "Número de lámina" : "Pie de lámina";
 }
 
 /**
@@ -56,9 +89,11 @@ export function zonasDeTextoReales<Z extends { campo: string; x: number; y: numb
   formas: readonly PreviewForma[] | null | undefined,
   zonas: readonly Z[],
 ): Z[] {
-  const rol: Record<string, RolFormaPreview> = { antetitulo: "antetitulo", titulo: "titulo", base: "base" };
+  const rol: Record<string, RolFormaPreview> = { antetitulo: "antetitulo", titulo: "titulo" };
   return zonas.map((z) => {
-    const caja = rol[z.campo] ? envolvente(cajasDeRol(formas, [rol[z.campo]])) : null;
+    // La base del motor nativo va dentro del grupo del pie: se lee ahí, como la marca "Base".
+    const caja = z.campo === "base" ? envolvente(cajasDePieza(formas, "base"))
+      : rol[z.campo] ? envolvente(cajasDeRol(formas, [rol[z.campo]])) : null;
     return caja ? { ...z, x: caja.x, y: caja.y, w: caja.w, h: caja.h } : z;
   });
 }

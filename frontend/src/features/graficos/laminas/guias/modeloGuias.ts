@@ -205,8 +205,10 @@ export function calcularEspacios(cajas: readonly Caja[], lienzo: Lienzo = LIENZO
 export type CajaGuia = {
   id: string;
   rol: RolFormaPreview;
-  /** Lo que se lee al pasar el mouse: el nombre de la forma, o su rol si el PPTX no la nombra. */
+  /** Lo que se lee al pasar el mouse y en la lista: el nombre de la pieza para quien arma el informe (`nombreDePieza`). */
   nombre: string;
+  /** El nombre de la forma en el PPTX: sólo para trazar (QA, tests), nunca se muestra. */
+  forma: string;
   grupo: string | null;
   caja: Caja;
   pos: Porcentaje;
@@ -237,6 +239,31 @@ export type ModeloGuias = {
   resumen: { elementos: number; textos: number; fueraDeRecetario: number; recortados: number; sinReferencia: boolean };
 };
 
+/**
+ * El nombre que ve quien arma el informe. El PPTX nombra sus formas con el identificador del motor ("rotulo",
+ * "Titulo lamina", "prosecnur:grafico:categorica"); la guía mostraba eso y el grupo que la contiene (Gonzalo,
+ * 2026-12-21: "información interna"). Las piezas conocidas toman su nombre del oficio; las demás, su rol.
+ */
+const NOMBRE_DE_PIEZA: ReadonlyArray<[RegExp, string]> = [
+  [/^antetitulo lamina$/i, "Antetítulo"],
+  [/^titulo lamina$|^prosecnur:titulo$/i, "Título"],
+  [/^subtitulo lamina$/i, "Subtítulo"],
+  [/^base lamina$|(^|:)base$/i, "Base"],
+  [/^folio lamina$|folio/i, "Número de lámina"],
+  [/logo/i, "Logo"],
+  [/^rotulo$|:rotulo$/i, "Nombre de la categoría"],
+  [/cifra_fuera|^cifra$|:cifra$/i, "Cifra"],
+  [/leyenda/i, "Leyenda"],
+  [/^premisa$/i, "Pregunta"],
+  [/^actor$/i, "Público"],
+  [/(^|:)n$|casos|respuestas/i, "Número de casos"],
+];
+
+export function nombreDePieza(nombre: string, rol: RolFormaPreview): string {
+  const conocido = NOMBRE_DE_PIEZA.find(([re]) => re.test(nombre));
+  return conocido ? conocido[1] : ROTULO_ROL[rol];
+}
+
 export const idForma = (parte: number, i: number) => `p${parte}-f${i}`;
 
 export function construirGuias(
@@ -254,7 +281,8 @@ export function construirGuias(
     elementos.push({
       id: idForma(parte, i),
       rol: f.rol,
-      nombre: f.nombre || ROTULO_ROL[f.rol],
+      nombre: nombreDePieza(f.nombre, f.rol),
+      forma: f.nombre,
       grupo: f.grupo,
       caja,
       pos: aPorcentaje(caja, lienzo),
