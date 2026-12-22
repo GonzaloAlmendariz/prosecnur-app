@@ -476,3 +476,8 @@
     transform: none;
   }
 }
+
+/* El camino de los tamaños medidos a donde se cambian: bajo el resumen, alineado a su borde izquierdo. */
+.pulso-f6-guias-editar-letra {
+  justify-self: start;
+}

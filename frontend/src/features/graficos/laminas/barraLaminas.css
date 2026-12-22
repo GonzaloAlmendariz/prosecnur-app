@@ -80,8 +80,48 @@
   color: var(--pulso-text-faint);
 }
 
-.pulso-f6-barra-alcance {
-  cursor: help;
+/* El alcance abre su explicación con un clic (Gonzalo, 2026-12-21: el cursor de ayuda prometía algo que el clic no daba). */
+.pulso-f6-barra .pulso-f6-barra-alcance {
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pulso-f6-barra .pulso-f6-barra-alcance:hover {
+    border-color: var(--pulso-border-strong);
+    background: var(--pulso-surface);
+    color: var(--pulso-text);
+  }
+}
+
+.pulso-f6-barra .pulso-f6-barra-alcance[aria-expanded="true"] {
+  border-color: var(--pulso-border-strong);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text);
+}
+
+.pulso-f6-barra .pulso-f6-barra-alcance:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.pulso-f6-alcance-explicacion {
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+  color: var(--pulso-text);
+}
+
+.pulso-f6-alcance-explicacion p {
+  margin: 0;
+}
+
+.pulso-f6-alcance-explicacion p + p {
+  margin-top: var(--pulso-space-2);
+}
+
+.pulso-f6-alcance-explicacion-donde {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
 }
 
 /* El alcance es la identidad del informe: el ícono en el acento del módulo, el resto neutro. */

@@ -370,3 +370,13 @@
   width: 12px;
   height: 3px;
 }
+
+/* "Editar en Formato" junto a las marcas: separado de ellas por el doble del hueco, con su flecha del tamaño del texto. */
+.pulso-formato-marcas-editar {
+  margin-inline-start: var(--pulso-space-2);
+}
+
+.pulso-formato-marcas-editar svg {
+  width: 14px;
+  height: 14px;
+}
