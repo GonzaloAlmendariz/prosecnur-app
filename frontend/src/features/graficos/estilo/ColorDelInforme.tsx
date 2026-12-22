@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { Popover } from "../../../components/Popover";
 import { Check, ChevronDown, RotateCcw } from "../../../vendor/lucide-react";
+import "../../../components/kit-inputs.css";
 import "./coloresRespuestas.css";
 import "./formatoInforme.css";
 
@@ -22,10 +23,20 @@ export const COLORES_DE_LA_CASA: ReadonlyArray<{ nombre: string; hex: string }> 
   { nombre: "Blanco", hex: "#FFFFFF" },
 ];
 
-/** Nombre del color para el campo: el de la casa si coincide, si no el código. */
+/** Los colores de las combinaciones del informe (modeloCombinaciones.ts), con nombre para el campo. */
+const COLORES_DE_COMBINACIONES: ReadonlyArray<{ nombre: string; hex: string }> = [
+  { nombre: "Marino", hex: "#122842" }, { nombre: "Verde", hex: "#4F9C3F" }, { nombre: "Gris azulado", hex: "#F2F5F9" },
+  { nombre: "Gris azulado", hex: "#D9E2EC" }, { nombre: "Grafito", hex: "#232D3C" }, { nombre: "Rojo", hex: "#C00000" },
+  { nombre: "Marfil", hex: "#F7F6F3" }, { nombre: "Gris cálido", hex: "#D8D2CC" }, { nombre: "Azul profundo", hex: "#042354" },
+  { nombre: "Ocre", hex: "#C98A1B" }, { nombre: "Ocre claro", hex: "#EBB23B" }, { nombre: "Gris azulado", hex: "#F3F6F9" },
+  { nombre: "Gris azulado", hex: "#D8E0E7" }, { nombre: "Tinta", hex: "#171717" }, { nombre: "Gris medio", hex: "#6F6F6F" },
+  { nombre: "Pizarra", hex: "#374150" },
+];
+
+/** Nombre del color para el campo: el de la casa o el de una combinación si coincide, si no el código. */
 export function nombreDelColor(hex: string): string {
   const h = hex.toUpperCase();
-  return COLORES_DE_LA_CASA.find((c) => c.hex === h)?.nombre ?? h;
+  return COLORES_DE_LA_CASA.find((c) => c.hex === h)?.nombre ?? COLORES_DE_COMBINACIONES.find((c) => c.hex === h)?.nombre ?? h;
 }
 
 export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato }: {
@@ -41,7 +52,7 @@ export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato 
   const actual = valor.toUpperCase();
   const elegir = (hex: string) => { onElegir(hex); setAbierto(false); };
   const disparador = (
-    <button type="button" className="pulso-f6-fi-colorcampo" aria-haspopup="dialog" aria-expanded={abierto}
+    <button type="button" className="pulso-select-trigger pulso-f6-fi-colorcampo" aria-haspopup="dialog" aria-expanded={abierto}
       aria-labelledby={`${id}-rotulo ${id}-valor`}>
       <i className="pulso-f6-fi-colorcampo-muestra" style={{ background: actual }} aria-hidden="true" />
       <span id={`${id}-valor`} className="pulso-f6-fi-colorcampo-nombre">{nombreDelColor(actual)}</span>
