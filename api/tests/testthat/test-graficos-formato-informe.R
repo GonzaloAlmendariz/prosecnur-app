@@ -5,7 +5,7 @@ source("setup-load-all.R")
 
 test_that("el estilo del cliente acepta el formato del informe y rechaza claves, opciones y colores inválidos", {
   ok <- list(formato_informe = list(pie_linea = "si", seccion_estilo = "banda", seccion_color = "#0072BC",
-                                    portada_logos = "pie", portada_fondo = "0072bc"))
+                                    portada_logos = "pie", portada_fondo = "0072bc", portada_filete = "#9688D3"))
   expect_silent(.graficos_estilo_cliente_validar(ok))
   expect_error(.graficos_estilo_cliente_validar(list(formato_informe = list(pie = "si"))), "desconocida")
   expect_error(.graficos_estilo_cliente_validar(list(formato_informe = list(seccion_estilo = "lateral"))), "ilustracion")

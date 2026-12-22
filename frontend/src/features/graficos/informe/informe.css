@@ -51,6 +51,69 @@
   font-weight: var(--pulso-type-caption-weight);
 }
 
+/* Comparaciones: una fila por ajuste con nombre, estado de hoy y acciones a la derecha. Antes eran cuatro tarjetas con
+   un párrafo y sus botones debajo, y ninguna decía qué regla estaba vigente. */
+.pulso-informe-ajustes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-width: 0;
+}
+
+.pulso-informe-ajuste {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--pulso-space-2) var(--pulso-space-5);
+  padding: var(--pulso-space-4) 0;
+}
+
+.pulso-informe-ajuste + .pulso-informe-ajuste { box-shadow: inset 0 1px 0 var(--pulso-border); }
+.pulso-informe-ajuste:first-child { padding-top: 0; }
+.pulso-informe-ajuste:last-child { padding-bottom: 0; }
+
+.pulso-informe-ajuste dt,
+.pulso-informe-ajuste dd { margin: 0; }
+
+.pulso-informe-ajuste dt {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.45;
+  color: var(--pulso-text);
+}
+
+.pulso-informe-ajuste-valor {
+  display: grid;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+  color: var(--pulso-text);
+}
+
+.pulso-informe-ajuste-valor > strong { font-weight: var(--pulso-weight-medium); }
+.pulso-informe-ajuste-valor > .is-vacio { color: var(--pulso-text-soft); }
+
+.pulso-informe-ajuste-valor > small {
+  max-width: 68ch;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+  color: var(--pulso-text-soft);
+}
+
+.pulso-informe-ajuste-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--pulso-space-2);
+}
+
+/* Angosto: las acciones bajan bajo el estado, alineadas con él. */
+@media (max-width: 1180px) {
+  .pulso-informe-ajuste { grid-template-columns: 136px minmax(0, 1fr); }
+  .pulso-informe-ajuste-acciones { grid-column: 2; justify-content: flex-start; }
+}
+
 .pulso-informe-ficha {
   display: flex;
   flex-direction: column;

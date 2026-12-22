@@ -135,6 +135,8 @@ describe("ListaPartes · teclado y modelo", () => {
     ] }];
     expect(anchoDeSlot(soloCuentas)).toBe("angosto");
     expect(anchoDeSlot(GRUPOS)).toBe("ancho");
+    // Un aviso que es sólo un número no le quita ancho al detalle de las demás filas.
+    expect(anchoDeSlot([{ id: "g", partes: [{ clave: "a", rotulo: "A", estado: { tono: "aviso", texto: "8" } }] }])).toBe("angosto");
     expect(renderToStaticMarkup(<ListaPartes etiqueta="x" grupos={soloCuentas} actual="a" onElegir={noop} />))
       .toContain('class="pulso-lista-partes is-slot-angosto"');
   });

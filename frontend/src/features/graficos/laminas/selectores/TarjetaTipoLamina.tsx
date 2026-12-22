@@ -23,7 +23,6 @@ type Props = {
   clase: ClaseTarjeta;
   /** Cuántos gráficos admite (vacío en las tarjetas por intención, que traen su gráfico). */
   meta: string;
-  uso: string;
   /**
    * Con un gráfico de partida, la miniatura es su glifo en vez de la composición. Las tarjetas de la galería no piden
    * la lámina real (sería un lote por tarjeta y satura el motor): sólo el detalle y «Comparar» (useMiniaturasSelector).
@@ -42,7 +41,7 @@ type Props = {
 };
 
 export function TarjetaTipoLamina({
-  nombreGrupo, opcion, tipo, nombre, clase, meta, uso, glifo, graficos, variante, elegida, actual, sobrantes, onElegir, onAplicar, comparar,
+  nombreGrupo, opcion, tipo, nombre, clase, meta, glifo, graficos, variante, elegida, actual, sobrantes, onElegir, onAplicar, comparar,
 }: Props) {
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
@@ -66,12 +65,11 @@ export function TarjetaTipoLamina({
             ? <GlifoGrafico tipo={glifo} />
             : <ComposicionLamina tipo={tipo} slots={SLIDE_GRAF_SLOTS[tipo] ?? []} graficos={graficos} variante={variante} />}
         </span>
-        {/* Nombre y para qué sirve se leen enteros (pueden ocupar dos renglones; nunca «…»). Cuántos gráficos admite va
+        {/* El nombre se lee entero (puede ocupar dos renglones); para qué sirve va en el detalle de la elegida. Cuántos gráficos admite va
             al pie de la tarjeta: la grilla iguala el alto de todas (C1 `equal`) y ese renglón queda alineado entre
             vecinas sin importar cuántas líneas tome el texto de cada una. */}
         <span className="pulso-f6-tarjeta-cuerpo">
           <span className="pulso-f6-tarjeta-nombre">{nombre}</span>
-          {uso && <span className="pulso-f6-tarjeta-uso">{uso}</span>}
           <span className="pulso-f6-tarjeta-admite">
             {/* La clase solo se nombra cuando no es la de siempre: "Lámina" en cada tarjeta repetía lo que es el selector. */}
             {clase !== "lamina" && <span className="pulso-f6-tarjeta-clase">{ROTULO_CLASE[clase]}</span>}
@@ -90,7 +88,7 @@ export function TarjetaTipoLamina({
         )}
       </label>
       {comparar && (
-        <div className="pulso-f6-tarjeta-pie">
+        <div className="pulso-f6-tarjeta-pie" data-marcada={comparar.marcada || undefined}>
           <PulsoButton
             variant="secondary"
             size="sm"
@@ -103,7 +101,7 @@ export function TarjetaTipoLamina({
             onClick={() => { if (comparar.puede) comparar.onAlternar(); }}
           >
             <Columns2 size={13} aria-hidden="true" />
-            Comparar
+            <span className="pulso-f6-comparar-rotulo">Comparar</span>
           </PulsoButton>
         </div>
       )}

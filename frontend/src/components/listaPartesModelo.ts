@@ -42,8 +42,8 @@ export function reservaSlotDeEstado(grupos: readonly GrupoDePartes[]): boolean {
  * «5 sin colores») el slot es ancho para que la palabra no se trunque ni empuje al rótulo.
  */
 export function anchoDeSlot(grupos: readonly GrupoDePartes[]): "angosto" | "ancho" {
-  const tonos = grupos.flatMap((g) => g.partes.flatMap((p) => (p.estado ? [p.estado.tono] : [])));
-  return tonos.every((t) => t === "conteo" || t === "listo") ? "angosto" : "ancho";
+  const estados = grupos.flatMap((g) => g.partes.flatMap((p) => (p.estado ? [p.estado] : [])));
+  return estados.every((e) => e.tono === "conteo" || e.tono === "listo" || /^\d{1,3}$/.test(e.texto ?? "")) ? "angosto" : "ancho";
 }
 
 /** Las partes visibles, en orden: las de un grupo plegado cerrado no se recorren con el teclado. */

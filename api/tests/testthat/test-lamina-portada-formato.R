@@ -55,6 +55,17 @@ test_that("con fondo, título, mayúsculas y acento la portada los toma y redibu
   expect_true(all(c("portada:logo:portada_izquierda", "portada:logo:portada_derecha") %in% nombres))
 })
 
+test_that("el filete puede llevar un color propio y el antetítulo conserva el suyo (Gonzalo, 2026-12-21)", {
+  x <- .portada_render(list(portada_acento = "#E4A34C", portada_filete = "#9688D3"))
+  expect_true("E4A34C" %in% .colores_de(.forma(x, "portada:rotulo")))
+  expect_true("9688D3" %in% .colores_de(.forma(x, "portada:filete")))
+  expect_false("E4A34C" %in% .colores_de(.forma(x, "portada:filete")))
+  # Solo con el filete declarado la portada ya se redibuja y el filete toma su color.
+  y <- .portada_render(list(portada_filete = "#9688D3"))
+  expect_true("9688D3" %in% .colores_de(.forma(y, "portada:filete")))
+  expect_identical(xml2::xml_attr(y, "showMasterSp"), "0")
+})
+
 test_that("con portada_logos = pie los logos bajan al pie; en la variante banda quedan sobre la banda", {
   y_logo <- function(x) as.numeric(xml2::xml_attr(xml2::xml_find_first(.forma(x, "portada:logo:portada_izquierda"), ".//a:off"), "y")) / 914400
   x <- .portada_render(list(portada_logos = "pie"))

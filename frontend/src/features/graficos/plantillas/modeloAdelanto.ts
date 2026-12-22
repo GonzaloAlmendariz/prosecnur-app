@@ -97,10 +97,12 @@ export function seleccionSinLeer(fuera: number): string {
  * El aviso junto a los botones de crear cuando el proyecto ya tiene láminas (ítem 48, 2026-11-13): dice cuántas son y
  * qué hace cada opción. Reemplazar el informe borra esas láminas; el informe aparte las deja y sale como otro archivo.
  */
-export function avisoDeReemplazo(laminas: number): string {
+export function avisoDeReemplazo(laminas: number, conAparte = true): string {
+  // 2026-12-22 (Gonzalo: demasiada información): el botón "Reemplazar las N láminas" ya dice qué borra y pide
+  // confirmación; el aviso sólo cuenta lo que hay y qué hace el informe aparte. "En blanco" no ofrece informe aparte.
   if (laminas <= 0) return "";
   const una = laminas === 1;
   const cuantas = una ? "1 lámina" : `${laminas.toLocaleString("en-US")} láminas`;
-  return `El proyecto ya tiene un informe de ${cuantas}. Reemplazarlo ${una ? "la borra" : "las borra"}; el informe aparte sale `
-    + `como un PowerPoint nuevo y ${una ? "la deja como está" : "las deja como están"}.`;
+  const base = `Ya hay un informe de ${cuantas}.`;
+  return conAparte ? `${base} El informe aparte sale como un PowerPoint nuevo y no ${una ? "la toca" : "las toca"}.` : base;
 }
