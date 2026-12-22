@@ -19,7 +19,7 @@ import { marcarLoQueNoCabe } from "../vista/Lamina";
 import { dibujoPorCapacidad } from "./capacidadDelBloque";
 import { TIPOS_CON_DIBUJO } from "./CuerpoDelBloque";
 import { cifrasFinalesVisibles, pasoDeNombres, repartoDeCifrasFinales } from "./Lineas";
-import { arcosDelCuadro, contornoDeArco } from "./Dona";
+import { arcosDelCuadro, cierreDelAnillo, contornoDeArco } from "./Dona";
 import type { ArcoDibujado } from "./donaConOtras";
 import { EstadoCargando } from "./estados";
 import { componenteDe } from "./registro";
@@ -243,12 +243,14 @@ describe("porciones de la dona y la torta", () => {
     expect(contornoDeArco(0, 100, 40)).toBe("M50.000 10.000 A40 40 0 0 1 50.000 90.000 A40 40 0 0 1 50.000 10.000");
     expect(contornoDeArco(25, 25, 40)).toMatch(/^M90\.000 50\.000 .* 50\.000 90\.000$/);
   });
-  it("el redondeo de los porcentajes no deja una muesca al cerrar el anillo; una opción sin cifra sí deja su hueco", () => {
+  it("el redondeo se cierra en el trazo y no en la cifra; el hueco de una opción sin cifra se queda, por chico que sea", () => {
+    const con = { estado: "publicable", valor: 0.5 } as const;
+    const arcos = [{ largo: 60 }, { largo: 39.8 }];
+    expect(cierreDelAnillo(arcos, [con, con])).toBeCloseTo(0.2, 6);
+    expect(cierreDelAnillo(arcos, [con, con, { estado: "suprimida", valor: null }])).toBe(0);
+    expect(cierreDelAnillo([{ largo: 60 }, { largo: 35 }], [con, con])).toBe(0);
     const base = { clave: "", celda: null, i: 0, desde: 0, largo: 0 } as unknown as ArcoDibujado;
-    const conocidos = new Map([["a", base], ["b", base]]);
-    const fin = (b: number) => arcosDelCuadro(["a", "b"], new Map([["a", 60], ["b", b]]), conocidos).reduce((t, x) => t + x.largo, 0);
-    expect(fin(39.9)).toBeCloseTo(100, 6);
-    expect(fin(35)).toBeCloseTo(95, 6);
+    expect(arcosDelCuadro(["a", "b"], new Map([["a", 60], ["b", 39.8]]), new Map([["a", base], ["b", base]])).map((x) => x.largo)).toEqual([60, 39.8]);
   });
 });
 

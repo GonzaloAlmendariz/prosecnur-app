@@ -168,11 +168,17 @@ export function arcosDelCuadro(orden: readonly string[], largos: ReadonlyMap<str
     const arco = { ...base, clave, desde: acumulado, largo };
     acumulado += largo;
     return [arco];
-  }).map((arco, k, todos) => {
-    // Los porcentajes de R llegan redondeados y pueden sumar 99.9: el último arco cierra el anillo, sin muesca a las 12.
-    const falta = 100 - acumulado;
-    return k === todos.length - 1 && falta > 0 && falta <= MUESCA_DE_REDONDEO ? { ...arco, largo: arco.largo + falta } : arco;
   });
+}
+
+/**
+ * Lo que falta para cerrar el anillo por el redondeo de los porcentajes (pueden sumar 99.9): se le suma al trazo de la
+ * última porción, nunca a su cifra. Con una opción sin cifra el hueco es de ella y se queda, por chico que sea.
+ */
+export function cierreDelAnillo(arcos: readonly Pick<ArcoDibujado, "largo">[], opciones: readonly Pick<Celda, "estado" | "valor">[]): number {
+  if (!arcos.length || opciones.some((c) => c.estado !== "publicable" || c.valor === null)) return 0;
+  const falta = 100 - arcos.reduce((t, a) => t + a.largo, 0);
+  return falta > 0 && falta <= MUESCA_DE_REDONDEO ? falta : 0;
 }
 
 /** El rótulo del centro solo se escribe si cabe entero en sus dos líneas; si no, el centro lleva solo la cifra. */
@@ -237,6 +243,8 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         const reunidas = enOrden.filter((o) => vaAOtras(o.i));
         // Lo que se ve en este cuadro: el reparto final o, mientras viaja, el largo que lleva cada porción.
         const dibujados = arcosDelCuadro(viaje.orden, viaje.valores, conocidos.current);
+        const cierre = cierreDelAnillo(dibujados, enOrden.map((o) => o.c));
+        const contorno = (a: ArcoDibujado) => contornoDeArco(a.desde, a.largo + (a === dibujados[dibujados.length - 1] ? cierre : 0), radio);
         // Llamadas con la cifra de cada porción alrededor del anillo, cuando el marco deja sitio (prototipo). Cuáles
         // llevan llamada se decide sobre el reparto final; su lugar y su cifra, sobre el cuadro.
         // El arco reunido no lleva llamada: su cifra sería la suma de las reunidas, que el navegador no escribe.
@@ -308,7 +316,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                         data-clave={a.clave}
                         data-cmp-desde={a.desde.toFixed(3)}
                         style={tono(contexto, variable, a.celda, a.tono ?? a.i)}
-                        d={contornoDeArco(a.desde, a.largo, radio)}
+                        d={contorno(a)}
                         r={radio}
                         fill="none"
                         strokeWidth={grosor}
@@ -322,7 +330,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                         data-clave={a.clave}
                         data-cmp-desde={a.desde.toFixed(3)}
                         style={{ stroke: `url(#${trama})` }}
-                        d={contornoDeArco(a.desde, a.largo, radio)}
+                        d={contorno(a)}
                         r={radio}
                         fill="none"
                         strokeWidth={grosor}
