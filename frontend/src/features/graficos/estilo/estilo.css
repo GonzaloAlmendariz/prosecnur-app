@@ -566,68 +566,6 @@
   min-width: 0;
 }
 
-/* La columna (piezas + «A qué salida llega») mide ~500 px: con menos alto visible, pegada escondería su pie. */
-@media (max-height: 820px) {
-  .pulso-f6-id-piezas {
-    position: static;
-  }
-}
-
-.pulso-f6-id-salidas {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: var(--pulso-space-3);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface);
-  font-size: var(--pulso-type-body-size);
-}
-
-.pulso-f6-id-salidas-lab {
-  margin-bottom: var(--pulso-space-1);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.pulso-f6-id-salidas-fila {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px 40px;
-  align-items: center;
-  justify-items: center;
-}
-
-.pulso-f6-id-salidas-fila > :first-child {
-  justify-self: start;
-  color: var(--pulso-text-soft);
-}
-
-.pulso-f6-id-salidas-fila.is-cabecera b {
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
-}
-
-.pulso-f6-id-salidas-fila i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--pulso-border-strong);
-}
-
-.pulso-f6-id-salidas-fila i.is-si {
-  background: var(--module-accent);
-  box-shadow: none;
-}
-
-.pulso-f6-id-salidas-nota {
-  margin: var(--pulso-space-1) 0 0;
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  /* 1.35 y no 1.4: a 11.5 px (rol caption, P1) el medio interlineado bajo la
-     última línea pasaba de 2 px y el gate lo leía como capacidad sin usar. */
-  line-height: 1.35;
-}
 
 /* ID3c del rediseño (2026-10-15): diálogo de formatos guardados (Radix, en un portal: sólo tokens globales, ver
    feedback "un portal sale del alcance de los tokens"). Las tarjetas de la biblioteca se retiraron con ella (ítem 20). */

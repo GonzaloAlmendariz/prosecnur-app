@@ -55,14 +55,11 @@ export function SeccionLetra({
           </PulsoButton>
         ) : null}
       </header>
-      <p className="pulso-f6-estilo-ayuda">
-        Para un cliente que pide letras más grandes en todos sus informes. Aplica a toda la jerarquía, en el PPT y en el Word;
-        las cifras de los gráficos nunca bajan de 8 pt.
-      </p>
+      <p className="pulso-f6-estilo-ayuda">En el PPT y en el Word. Las cifras de los gráficos no bajan de 8 pt.</p>
 
       <fieldset className="pulso-f6-estilo-opciones is-pasos" data-qa-geometry-group="graficos/f6-estilo-pasos" data-qa-geometry-contract="equal">
         <legend className="pulso-f6-estilo-leyenda">
-          General <SelloProcedencia procedencia={procedenciaPaso} />
+          General {procedenciaPaso === "propio" ? <SelloProcedencia procedencia={procedenciaPaso} /> : null}
         </legend>
         {ESTILO_PASOS.map((id) => {
           const d = desplazamiento(id);
@@ -96,7 +93,7 @@ export function SeccionLetra({
             <li key={rol} className="pulso-f6-estilo-rol" data-qa-geometry-member>
               <div className="pulso-f6-estilo-rol-cabecera">
                 <label htmlFor={idSelect}>{ETIQUETA_ROL[rol]}</label>
-                <SelloProcedencia procedencia={procedencia} />
+                {procedencia === "propio" ? <SelloProcedencia procedencia={procedencia} /> : null}
               </div>
               <select
                 id={idSelect}

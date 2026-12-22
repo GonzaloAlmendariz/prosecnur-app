@@ -7,6 +7,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { RotateCcw } from "../../../vendor/lucide-react";
 import { RadioSegmentado, type OpcionSegmentada } from "../subpestanas/RadioSegmentado";
 import { MarcaModificado } from "./SelloProcedencia";
+import { AjusteAntetitulo } from "./SeccionAntetitulo";
 import {
   COLORES_FORMATO, conFormatoInforme, formatoInformeModificado, leerFormatoInforme, OPCIONES_FORMATO, sinFormatoInforme,
   type ClaveFormatoInforme,
@@ -62,13 +63,14 @@ export function SeccionFormatoInforme({ estilo, onCambiar }: { estilo: EstiloCli
           </PulsoButton>
         ) : null}
       </header>
-      <p className="pulso-f6-estilo-ayuda">Solo en el PowerPoint. En una plantilla de cliente la portada y la banda de sección son de la plantilla.</p>
+      <p className="pulso-f6-estilo-ayuda">Solo en el PowerPoint. Una plantilla de cliente trae su propia portada y banda de sección.</p>
 
       <div className="pulso-f6-fi-grupos" data-qa-geometry-group="graficos/f6-formato-informe" data-qa-geometry-contract="intrinsic">
         <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-fi-titulos">
           <h4 id="f6-fi-titulos" className="pulso-f6-estilo-subtitulo">Títulos de las láminas</h4>
           <ColorTituloLamina />
           <p className="pulso-f6-fi-nota">La portada y los separadores sin color propio también lo toman.</p>
+          <AjusteAntetitulo estilo={estilo} onCambiar={onCambiar} />
         </div>
         <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-fi-pie">
           <h4 id="f6-fi-pie" className="pulso-f6-estilo-subtitulo">Línea del pie</h4>
@@ -82,16 +84,20 @@ export function SeccionFormatoInforme({ estilo, onCambiar }: { estilo: EstiloCli
             estilo={estilo} onCambiar={onCambiar} />
           <Color clave="seccion_color" estilo={estilo} onCambiar={onCambiar} />
         </div>
-        <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-fi-portada">
+        {/* 2026-12-22: la portada ocupa la fila entera con sus ajustes en columnas; en una columna dejaba las otras dos
+            con un hueco de 600 px. */}
+        <div className="pulso-f6-leg-grupo is-portada" role="group" aria-labelledby="f6-fi-portada">
           <h4 id="f6-fi-portada" className="pulso-f6-estilo-subtitulo">Portada</h4>
+          <div className="pulso-f6-fi-portada-ajustes">
           <Color clave="portada_fondo" estilo={estilo} onCambiar={onCambiar} />
           <Color clave="portada_titulo_color" estilo={estilo} onCambiar={onCambiar} />
-          <Opciones id="f6-fi-portada-mayus" rotulo="Título en mayúsculas" clave="portada_mayusculas"
-            opciones={[{ clave: "si", rotulo: "Sí" }, { clave: "no", rotulo: "No" }]} estilo={estilo} onCambiar={onCambiar} />
           <Color clave="portada_acento" estilo={estilo} onCambiar={onCambiar} />
           <Color clave="portada_filete" estilo={estilo} onCambiar={onCambiar} />
+          <Opciones id="f6-fi-portada-mayus" rotulo="Título en mayúsculas" clave="portada_mayusculas"
+            opciones={[{ clave: "si", rotulo: "Sí" }, { clave: "no", rotulo: "No" }]} estilo={estilo} onCambiar={onCambiar} />
           <Opciones id="f6-fi-portada-logos" rotulo="Logos" clave="portada_logos" opciones={OPCIONES_FORMATO.portada_logos}
             estilo={estilo} onCambiar={onCambiar} />
+          </div>
         </div>
       </div>
     </section>

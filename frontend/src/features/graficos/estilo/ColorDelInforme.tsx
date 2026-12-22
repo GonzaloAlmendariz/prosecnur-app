@@ -34,11 +34,13 @@ export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato 
     <div className="pulso-f6-fi-colorsel" role="group" aria-labelledby={`${id}-rotulo`}>
       <div className="pulso-f6-fi-colorsel-cabeza">
         <span id={`${id}-rotulo`} className="pulso-f6-fi-colorsel-rotulo">{rotulo}</span>
-        <span className="pulso-f6-fi-colorsel-estado">
-          {/* Sin color propio el botón queda deshabilitado: el mismo lugar y el mismo tamaño, sin saltos al elegir. */}
-          <PulsoButton variant="ghost" size="sm" onClick={onDelFormato} disabled={!propio}
-            aria-label={propio ? `${rotulo}: volver al del formato` : `${rotulo}: ya es el del formato`}>Del formato</PulsoButton>
-        </span>
+        {/* Gonzalo, 2026-12-22: sin color propio no se muestra (antes iba deshabilitado en cada color). La cabecera
+            guarda la altura del botón para que la fila no salte al elegir. */}
+        {propio ? (
+          <span className="pulso-f6-fi-colorsel-estado">
+            <PulsoButton variant="ghost" size="sm" onClick={onDelFormato} aria-label={`${rotulo}: volver al del formato`}>Del formato</PulsoButton>
+          </span>
+        ) : null}
       </div>
       <div className="pulso-f6-fi-colorsel-muestras">
         {COLORES_DE_LA_CASA.map((m) => {

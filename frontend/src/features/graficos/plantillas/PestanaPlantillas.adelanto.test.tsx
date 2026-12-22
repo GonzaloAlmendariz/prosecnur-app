@@ -169,7 +169,7 @@ describe("pestaña Plantillas: un informe armado no se reemplaza en silencio", (
 
   it("el aviso dice cuántas láminas tiene el informe y ofrece un informe aparte antes que reemplazar", async () => {
     await montar();
-    expect(host.textContent).toContain("El proyecto ya tiene un informe de 52 láminas.");
+    expect(host.textContent).toContain("Ya hay un informe de 52 láminas.");
     expect(boton("Crear informe aparte")).toBeDefined();
     expect(boton("Reemplazar las 52 láminas")).toBeDefined();
     expect(boton("Crear láminas")).toBeUndefined();
