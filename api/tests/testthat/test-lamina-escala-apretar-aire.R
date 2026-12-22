@@ -32,3 +32,12 @@ test_that("seis públicos con piso declarado de 0.35 cm conservan la barra grues
   expect_identical(o$partes, 1L)
   expect_gte(min(h), 0.43)   # antes 0.344 in (0.87 cm) con este piso
 })
+
+test_that("en la lámina de varios bloques la cifra chica no adelgaza la barra bajo el piso del estándar", {
+  withr::local_options(prosecnur.grosor_piso_cm = 0.35)
+  items <- list(list(premisas = list(list(filas = vector("list", 6L)))))
+  dec <- with_mocked_bindings(.lam_multilista_grosor(items, 6L, disp = 1, fijo = 0.5),
+                              .lam_multilista_peq = function(it) TRUE, .lam_escala_alto = function(premisas, nb) 6 * 0.7)
+  g0 <- .std_grosor(6L, "escala_apilada")
+  expect_gte(dec$decidir(1)$grosor, min(g0, .lam_escala_piso_estandar_in()) - 1e-6)   # antes: g0 - 0.12
+})

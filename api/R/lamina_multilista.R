@@ -157,7 +157,7 @@
        decidir = function(f) {
          aire <- if (aire0 > 0) max(0, .std_aire_chica() - (fila0 * f - g0)) else 0
          fila <- fila0 * f + aire
-         list(aire = aire, grosor = if (peq && fila - g0 < .std_aire_chica()) max(0.24, fila - .std_aire_chica(), .std_piso_escala_in()) else g0)   # N1: piso
+         list(aire = aire, grosor = if (peq && fila - g0 < .std_aire_chica()) max(0.24, fila - .std_aire_chica(), .std_piso_escala_in(), min(g0, .lam_escala_piso_estandar_in())) else g0)   # N1: piso del informe y, hasta su barra, el del estándar (Acreditación p27)
        })
 }
 

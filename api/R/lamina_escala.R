@@ -448,7 +448,13 @@
     g <- grosor
   } else {
     peq <- any(vapply(premisas, function(p) any(vapply(p$filas, function(fl) .lam_tiene_peq(.lam_escala_seg(espec, fl$i), WB), TRUE)), TRUE))
-    if (peq && fila - g < .std_aire_chica()) g <- max(0.24, fila - .std_aire_chica(), .std_piso_escala_in())   # N1: la cifra chica no adelgaza por debajo del piso
+    if (peq && fila - g < .std_aire_chica()) {
+      # N1: la cifra chica no adelgaza la barra por debajo del piso del estándar (1.12 cm) aunque el informe declare uno
+      # más bajo (Acreditación p27, 2026-12-22: 0.61 cm con piso de 0.35). Cuando la lámina se aprieta al tope después,
+      # la fila crece para el aire de la cifra y `.lam_escala_apretar_al_tope` decide qué ceder.
+      g <- max(0.24, fila - .std_aire_chica(), .std_piso_escala_in(), min(g, .lam_escala_piso_estandar_in()))
+      if (is.null(estirar) && is.null(aire)) fila <- max(fila, g + .std_aire_chica())
+    }
   }
   y <- y0 + desplazar
   if (un_tema) y <- max(y, .lam_escala_y_bajo_titulo(rotulo_sobre %||% .std_comp("escala", "rotulo_box_sobre")))   # lamina_escala_tope.R   # G19: arranca bajo el título; si sobra alto tras engrosar y separar temas, se centra (lamina_escala_llenar.R)

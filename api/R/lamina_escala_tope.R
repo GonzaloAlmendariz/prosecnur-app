@@ -65,9 +65,12 @@
   fondo + 0.08 + sobre
 }
 
-#' Piso de la barra de escala del estándar (`ppt.grosor.piso_escala_cm`), en pulgadas, sin mirar lo que declare el informe
+#' Piso de la barra de escala del estándar (`ppt.grosor.piso_escala_cm`), en pulgadas, aunque el informe declare uno más bajo
+#'
+#' Un piso declarado en 0 lo apaga a propósito (`.std_piso_escala_in`) y aquí también: devuelve 0.
 #' @keywords internal
 .lam_escala_piso_estandar_in <- function() {
+  if (.std_piso_escala_in() <= 0) return(0)
   v <- suppressWarnings(as.numeric(.std_valor("ppt", "grosor", "piso_escala_cm")))
   if (length(v) != 1L || !is.finite(v) || v <= 0) 0 else v / 2.54
 }
