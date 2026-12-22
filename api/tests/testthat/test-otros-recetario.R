@@ -130,7 +130,7 @@ test_that("el PPTX dibuja cada ítem en su propio párrafo, con cuenta, mini-bar
   expect_true("Ingeniero de proyectos" %in% t_all)
   expect_true("OTROS APARTE" %in% t_all)
   expect_true("Respuestas «Otros»: ¿cuál es su puesto actual?" %in% t_all)
-  expect_true("Base: 45 respuestas en «Otros» en la pregunta ¿Cuál es su puesto actual?" %in% t_all)
+  expect_true("Base: 45 respuestas en \"Otros\" en la pregunta ¿Cuál es su puesto actual?" %in% t_all)
   n_txt <- xml2::xml_text(xml2::xml_find_all(xml, ".//p:sp[starts-with(p:nvSpPr/p:cNvPr/@name, 'otros:n')]//a:t", ns))
   expect_equal(head(n_txt, 4), c("7", "6", "5", "5"))
   expect_length(xml2::xml_find_all(xml, ".//p:sp[starts-with(p:nvSpPr/p:cNvPr/@name, 'otros:barra')]", ns), 22L)
