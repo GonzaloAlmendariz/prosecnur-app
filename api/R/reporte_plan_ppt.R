@@ -3044,7 +3044,8 @@ reporte_ppt_plan <- function(
     .reporte_plan_base_componer_nota(N_total, sufijo_auto, formato, reducida)
   }
 
-  .base_auto_from_refs <- function(refs, filtros = list(), sufijo_auto = NULL, formato = "Base: %s", excluir_opciones = NULL) {
+  .base_auto_from_refs <- function(refs, filtros = list(), sufijo_auto = NULL, formato = "Base: %s", excluir_opciones = NULL,
+                                   etiquetas = NULL) {
     refs <- .extract_ref_values(refs)
     refs <- refs[!is.na(refs) & nzchar(trimws(refs))]
     if (!length(refs)) return(NULL)
@@ -3118,11 +3119,13 @@ reporte_ppt_plan <- function(
       alguna_reducida <- alguna_reducida || reducida
 
       N_pretty <- format(N_total, big.mark = ",", scientific = FALSE)
-      parts <- c(parts, .fmt_base_part(N_pretty, src)); srcs_ok <- c(srcs_ok, src)
+      parts <- c(parts, .fmt_base_part(N_pretty, src))
+      rot_src <- as.character(unlist((etiquetas %||% list())[ref_src]))[1]   # el rótulo que el gráfico le da a esa ref
+      srcs_ok <- c(srcs_ok, if (length(rot_src) && !is.na(rot_src) && nzchar(trimws(rot_src))) trimws(rot_src) else NA_character_)
     }
 
     if (!length(parts)) return(NULL)
-    parts <- .base_partes_sin_comienzo_comun(parts, claves = srcs_ok)   # graficos_base_por_base.R
+    parts <- .base_partes_sin_comienzo_comun(parts, rotulos = srcs_ok)   # graficos_base_por_base.R
     base_core <- if (length(parts) == 1L) {
       parts
     } else if (length(parts) == 2L) {
@@ -3215,7 +3218,8 @@ reporte_ppt_plan <- function(
         filtros = filtros_base,
         sufijo_auto = sufijo_auto,
         formato = formato,
-        excluir_opciones = excluir_base
+        excluir_opciones = excluir_base,
+        etiquetas = (el$overrides %||% list())$etiquetas_vars
       ))
     }
 
@@ -3291,7 +3295,8 @@ reporte_ppt_plan <- function(
       filtros = .base_filtros_con_cruce(el, el$filtros %||% list(), .resolve_ref, .filter_data, refs_base[[1]]),   # reporte_plan_base_cruce.R
       sufijo_auto = sufijo_auto,
       formato = formato,
-      excluir_opciones = excluir_base
+      excluir_opciones = excluir_base,
+      etiquetas = (el$overrides %||% list())$etiquetas_vars
     )
   }
 

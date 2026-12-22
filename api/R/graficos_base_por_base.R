@@ -73,18 +73,22 @@
 #' palabras: "Base: 2,599 estudiantes de pregrado y 1,796 estudiantes de posgrado". Sin comienzo común, no cambia.
 #'
 #' Dos bases con el mismo nombre visible (prueba DCI v5: las dos se llamaban "Encuesta de medios PUCP y comunicación
-#' institucional") no se distinguen por su nombre: cada una va con su clave si las claves difieren y, si no, solo con su
-#' número. Nunca con un pedazo del nombre.
-#' @param partes "N nombre" por base. @param claves Clave de cada base, en el mismo orden (opcional).
+#' institucional") no se distinguen por su nombre: cada una va con el rótulo que el gráfico le da a su pregunta
+#' (`etiquetas_vars`: "2,599 estudiantes y 1,796 docentes, administrativos y egresados") y, sin él, solo con su número.
+#' Nunca con un pedazo del nombre ni con la clave interna de la base.
+#' @param partes "N nombre" por base. @param rotulos Rótulo de cada base en este gráfico, en el mismo orden (o NA).
 #' @keywords internal
-.base_partes_sin_comienzo_comun <- function(partes, claves = NULL) {
+.base_partes_sin_comienzo_comun <- function(partes, rotulos = NULL) {
   if (length(partes) < 2L) return(partes)
   m <- regmatches(partes, regexec("^([0-9][0-9.,]*(?: a [0-9][0-9.,]*)?) (.+)$", partes, perl = TRUE))
   if (any(lengths(m) != 3L)) return(partes)
   n <- vapply(m, `[[`, "", 2L); nombres <- vapply(m, `[[`, "", 3L)
   if (anyDuplicated(tolower(nombres))) {
-    cl <- if (length(claves) == length(partes)) trimws(gsub("_+", " ", claves)) else character(0)
-    if (length(cl) && !anyDuplicated(tolower(cl)) && all(nzchar(cl)) && !any(tolower(cl) %in% tolower(nombres))) return(paste(n, cl))
+    r <- if (length(rotulos) == length(partes)) trimws(as.character(rotulos)) else rep(NA_character_, length(partes))
+    if (!anyNA(r) && all(nzchar(r)) && !anyDuplicated(tolower(r))) {
+      r <- ifelse(grepl("^[[:upper:]]{2}", r), r, paste0(tolower(substr(r, 1, 1)), substring(r, 2)))
+      return(paste(n, r))
+    }
     return(n)
   }
   pal <- strsplit(nombres, "\\s+")
