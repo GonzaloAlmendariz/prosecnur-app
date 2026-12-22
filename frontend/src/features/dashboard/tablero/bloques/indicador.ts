@@ -13,6 +13,7 @@
  * Archivo puro: sin React.
  */
 
+import { formatoDecimal, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, Resultado } from "../modelo/tipos";
 import { codigoDelAspecto } from "./BloqueMarco";
 
@@ -91,8 +92,9 @@ export function celdaDelIndicador(r: Resultado, que: QueSeCompara, segmento: str
  * Escala del indicador: proporción de 0 a 1, o promedio entre el menor y el mayor código que entró. Sin los códigos
  * (`origen: "valores"`), entre el menor y el mayor valor publicado, y el nombre lo dice: nunca una escala inventada
  * (revisión metodológica del 2026-11-24, M10).
+ * Una suma de porcentajes enteros (`suma_de_enteros`) se escribe sin decimales: "72.0 %" diría una precisión que no tiene.
  */
-export type EscalaDelIndicador = { tipo: "proporcion"; min: 0; max: 1 } | { tipo: "promedio"; min: number; max: number; origen?: "valores" };
+export type EscalaDelIndicador = { tipo: "proporcion"; min: 0; max: 1; decimales?: 0 } | { tipo: "promedio"; min: number; max: number; origen?: "valores" };
 
 /** Los valores publicados de unos resultados (celdas y agrupaciones con cifra). */
 function valoresPublicados(partes: readonly Resultado[]): number[] {
@@ -100,7 +102,10 @@ function valoresPublicados(partes: readonly Resultado[]): number[] {
 }
 
 export function escalaDelIndicador(partes: readonly Resultado[], que: QueSeCompara): EscalaDelIndicador {
-  if (que?.tipo !== "promedio") return { tipo: "proporcion", min: 0, max: 1 };
+  if (que?.tipo !== "promedio") {
+    const enteros = que !== null && partes.some((r) => r.grupos.some((g) => g.codigo === que.codigo && g.suma_de_enteros));
+    return enteros ? { tipo: "proporcion", min: 0, max: 1, decimales: 0 } : { tipo: "proporcion", min: 0, max: 1 };
+  }
   const nums = partes.flatMap((r) => r.codigos.map(Number)).filter((x) => Number.isFinite(x));
   if (nums.length >= 2) return { tipo: "promedio", min: Math.min(...nums), max: Math.max(...nums) };
   const valores = valoresPublicados(partes);
@@ -109,6 +114,11 @@ export function escalaDelIndicador(partes: readonly Resultado[], que: QueSeCompa
   const max = Math.max(...valores);
   // Un solo valor: el eje va de 0 a él (o de él a 0), para que la marca no quede en un rango vacío.
   return min === max ? { tipo: "promedio", min: Math.min(0, min), max: Math.max(0, max) || 1, origen: "valores" } : { tipo: "promedio", min, max, origen: "valores" };
+}
+
+/** La cifra del indicador escrita: el promedio con dos decimales, el porcentaje con los de la app o sin ellos en una suma de enteros. */
+export function cifraDelIndicador(valor: number, escala: EscalaDelIndicador | null | undefined): string {
+  return escala?.tipo === "promedio" ? formatoDecimal(valor, 2) : formatoPorcentaje(valor, escala?.decimales);
 }
 
 /** Posición de 0 a 1 de un valor en la escala del indicador. Es geometría del dibujo, no se publica. */

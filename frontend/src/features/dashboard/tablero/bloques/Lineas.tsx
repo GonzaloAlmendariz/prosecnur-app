@@ -19,13 +19,13 @@ import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
-import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import { formatoCasos, formatoDecimal, formatoEntero } from "../modelo/formato";
 import type { Bloque, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila } from "./causas";
 import { EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { cifraDePartida, pieDeLaCifra } from "./cifraDePartida";
-import { celdaDelIndicador, dibujable, escalaDelIndicador, leyendaDeHuecos, nombreAccesibleDelGrafico, nombreDelIndicador, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
+import { cifraDelIndicador, celdaDelIndicador, dibujable, escalaDelIndicador, leyendaDeHuecos, nombreAccesibleDelGrafico, nombreDelIndicador, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
 import { columnasDelCalor, textoDeCelda } from "./MapaCalor";
 import { casosDelGrupo, encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
 import { TONOS_CATEGORICOS, baseDePartes, nombreDePregunta, partesDe, tonoCategorico } from "./partes";
@@ -222,9 +222,7 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
       ...s.celdas.map((c, k) =>
         textoDeCelda(
         dibujable(c)
-          ? escala.tipo === "promedio"
-            ? formatoDecimal(c.valor, 2)
-            : formatoPorcentaje(c.valor)
+          ? cifraDelIndicador(c.valor, escala)
           : c?.estado === "base_insuficiente"
             ? `${formatoCasos(c.n)}, sin porcentaje`
             : c

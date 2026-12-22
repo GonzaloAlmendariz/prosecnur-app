@@ -11,7 +11,8 @@
 
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { ContextoDeBloque } from "../../../modelo/contratoVista";
-import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../../../modelo/formato";
+import { formatoCasos, formatoEntero } from "../../../modelo/formato";
+import { cifraDelIndicador } from "../../indicador";
 import type { Celda, Resultado } from "../../../modelo/tipos";
 import { tituloDeGrupo } from "../../baseDeGrupo";
 import { categoriaDe, tonoSegmento, type Interaccion } from "../../Cruce";
@@ -36,7 +37,7 @@ const px = (x: number): string => `${Math.round(x * 100) / 100}px`;
 const BORDE_DEL_DIVISOR = 5;
 const marcaDelEje = (v: number, promedio: boolean): string => (promedio ? formatoEntero(v) : `${Math.round(v * 100)} %`);
 /** La cifra de una fila: el porcentaje o, en una batería o un radar de promedios, el promedio con dos decimales. */
-export const cifraDeFila = (datos: Pick<DatosComparados, "escala">) => (v: number): string => (datos.escala?.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v));
+export const cifraDeFila = (datos: Pick<DatosComparados, "escala">) => (v: number): string => cifraDelIndicador(v, datos.escala);
 
 /** Una cifra de la tabla, partida en su separador decimal para que la columna quede alineada por el punto. */
 export function CifraAlineada({ texto }: { texto: string | null }) {

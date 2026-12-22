@@ -701,6 +701,8 @@ export type Celda = {
   diferencia: number | null;
   /** Solo en una celda de grupo (E3): los códigos de las opciones que suma. */
   codigos?: string[];
+  /** Solo en la suma que arma el tablero (`bloques/cifraDePartida.ts`): suma porcentajes enteros y se escribe sin decimales. */
+  suma_de_enteros?: true;
 };
 
 export type Resultado = {

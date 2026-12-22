@@ -696,6 +696,11 @@ polyline.tb-radar-serie { fill: none; }
 .tb-radar-rot { position: absolute; width: max-content; max-width: 30%; max-height: 3.6em; overflow: hidden; min-width: min-content; overflow-wrap: normal; word-break: normal; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; color: var(--tb-texto-suave); transform: translate(-50%, -50%); text-align: center; }
 .tb-radar-rot[data-alinear="izquierda"] { transform: translate(0, -50%); text-align: left; }
 .tb-radar-rot[data-alinear="derecha"] { transform: translate(-100%, -50%); text-align: right; }
+/* Arriba y abajo, un nombre de dos líneas crece hacia afuera: la línea más cercana al dibujo queda donde iría una sola. */
+.tb-radar-rot[data-vertical="arriba"] { transform: translate(-50%, calc(-100% + 0.6em)); }
+.tb-radar-rot[data-vertical="abajo"] { transform: translate(-50%, -0.6em); }
+/* La regla general de la app parte las palabras de todo `span`; aquí el nombre mide al menos su palabra más larga. */
+.tb-radar .tb-radar-rot > span { max-width: none; overflow-wrap: normal; }
 .tb-radar-valores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; max-height: 100%; }
 .tb-radar-valores > li > span { min-width: 0; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-radar-valores > li { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 6px 0; border-bottom: 1px solid var(--tb-borde); font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
