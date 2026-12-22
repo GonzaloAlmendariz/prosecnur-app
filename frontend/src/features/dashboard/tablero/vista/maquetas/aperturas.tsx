@@ -11,6 +11,7 @@ import { creditosDeLaPortada } from "../../modelo/creditosDeRecorrido";
 import { seccionesDelRecorrido, type FormaRecorrido } from "../../modelo/formasDeRecorrido";
 import { dosCifras, numeroDeSeparador, titularesDeLaSeccion } from "../../modelo/maquetas";
 import { Apoyo, Marca, Pie, RanuraDeFicha, titularDibujado, type MaquetaProps } from "./comun";
+import { LogoDelEstudio } from "../../lector/publicado/logos/LogoDelEstudio";
 
 type Dato = [string, string];
 
@@ -74,7 +75,7 @@ export function LogosDeApertura({ p, clase = "" }: { p: MaquetaProps; clase?: st
   }
   return (
     <span className={`tb-lam-logos ${clase}`} data-parte="1">
-      {logos.map((l) => <img key={l.id} src={l.src} alt={l.alt || "Logo del estudio"} />)}
+      {logos.map((l) => <LogoDelEstudio key={l.id} src={l.src} alt={l.alt || "Logo del estudio"} />)}
     </span>
   );
 }

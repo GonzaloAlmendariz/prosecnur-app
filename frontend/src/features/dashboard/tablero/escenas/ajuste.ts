@@ -30,6 +30,10 @@ const CAJAS_DE_ANCHO = ".tb-calor";
 /** Alto que se reserva al pie del cuerpo para decir cuántas filas quedaron fuera. */
 const RESERVA_DE_LA_NOTA = 22;
 const PASO = 0.05;
+/** Hasta cuántas veces la letra menor crece un dibujo que llena su caja: más allá, la letra le quita lugar al dibujo. */
+const CRECE_LLENO = 1.4;
+/** Un mapa crece menos: su lista de áreas muestra las que caben, y con la letra más grande pierde áreas. */
+const CRECE_LLENO_MAPA = 1.15;
 /**
  * Lo que se aprieta, en orden, antes de dejar una fila fuera (`escenario.css`): el aire entre filas, los rótulos a una
  * línea (el entero va en `title`) y, al final, lo mínimo que todavía separa una fila de otra.
@@ -325,13 +329,36 @@ const animacionesDe = (slot: HTMLElement): Animation[] => (typeof slot.getAnimat
 const blancoDe = (a: Animation): Element | null => (a.effect && "target" in a.effect && a.effect.target instanceof Element ? a.effect.target : null);
 
 /**
+ * Lleva las animaciones en curso a un paso de su final y devuelve cómo dejarlas donde iban. Una fila que entra
+ * desplazada cuenta en el alto que desborda su caja: medida así, ninguna escala entraba, y al abrir la sala o la lectura en
+ * una escena con gráfico este se quedaba con la letra menor y la mitad de su lugar vacía. Un paso antes y no el final, que
+ * las daría por terminadas.
+ */
+function conLaEntradaTerminada(animaciones: readonly Animation[]): () => void {
+  const movidas: [Animation, CSSNumberish][] = [];
+  for (const a of animaciones) {
+    const fin = a.effect?.getComputedTiming().endTime;
+    const iba = a.currentTime;
+    if (a.playState !== "running" || typeof fin !== "number" || !Number.isFinite(fin) || iba === null) continue;
+    a.currentTime = Math.max(0, fin - 0.01);
+    movidas.push([a, iba]);
+  }
+  return () => {
+    for (const [a, iba] of movidas) a.currentTime = iba;
+  };
+}
+
+/**
  * Corre `medir` sin que se note: probar escalones esconde y vuelve a mostrar filas, y al volver a verse su barra crecía
  * otra vez desde cero (a media altura se leía una barra que no es la de su cifra). Lo que no se estaba moviendo antes de
  * medir queda en su estado final; lo que sí, sigue su camino.
  */
 export function sinRepetirMovimientos<T>(slot: HTMLElement, medir: () => T): T {
-  const antes = new Set(animacionesDe(slot).map(blancoDe));
+  const enCurso = animacionesDe(slot);
+  const antes = new Set(enCurso.map(blancoDe));
+  const seguir = conLaEntradaTerminada(enCurso);
   const r = medir();
+  seguir();
   // Una animación sin fin (la señal de espera) no tiene estado final al que llevarla.
   for (const a of animacionesDe(slot)) if (!antes.has(blancoDe(a)) && a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
   return r;
@@ -466,8 +493,20 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   }
   // Ni así: el bloque toma su caja entera y deja fuera las filas que no caben.
   slot.dataset.ajuste = "lleno";
-  if (cuerpo) dejarFueraLasMenos(slot, cuerpo);
-  return { zoom: min, lleno: true };
+  if (!cuerpo) return { zoom: min, lleno: true };
+  dejarFueraLasMenos(slot, cuerpo);
+  if (cuerpo.dataset.quedan || cuerpo.dataset.recorta) return { zoom: min, lleno: true };
+  // Un dibujo que se estira a su caja (un mapa, unas líneas) nunca entra con su alto propio y quedaba con la letra menor
+  // aunque dentro de la caja sobrara lugar: con la caja llena y todo a la vista, su letra crece mientras siga entrando.
+  const apretado = slot.dataset.compacto;
+  slot.removeAttribute("data-compacto");
+  const z = mayorEscalaQueEntra(Math.min(max, Math.round(min * (articulo.querySelector(".tb-mapa-numeros") ? CRECE_LLENO_MAPA : CRECE_LLENO) * 100) / 100), min, (x) => {
+    ponerZoom(slot, lugar, x);
+    return entra(lugar, articulo, cuerpo) && !rotulosCortados(articulo);
+  });
+  if (z === null && apretado) slot.dataset.compacto = apretado;
+  ponerZoom(slot, lugar, z ?? min);
+  return { zoom: z ?? min, lleno: true };
 }
 
 /**

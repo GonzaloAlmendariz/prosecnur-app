@@ -10,9 +10,12 @@ Formato: PNG RGBA con fondo transparente
 
 Variantes:
 - navy.png: activo fuente, color institucional dominante #042354.
-- white.png: RGB #FFFFFF con el mismo canal alfa del activo fuente.
+- white.png: para fondo oscuro. Letras en blanco y emblema de contorno, con la
+  estrella y el barco en blanco (estandar/logos/emblema_blanco.png), en la misma
+  caja que el emblema del activo fuente.
 - black.png: RGB #000000 con el mismo canal alfa del activo fuente.
 
-Las variantes blanca y negra se generan sustituyendo únicamente el color RGB.
-No se recorta ni se redimensiona el lienzo; el antialias permanece en el canal
-alfa para conservar exactamente la silueta y las proporciones de la marca.
+La estrella del emblema va siempre clara: sobre fondo claro la da el emblema
+relleno (azul o negro) y sobre fondo oscuro el de contorno en blanco. No se usa
+el contorno en azul ni el relleno en blanco. La negra sustituye únicamente el
+color RGB. No se recorta ni se redimensiona el lienzo.

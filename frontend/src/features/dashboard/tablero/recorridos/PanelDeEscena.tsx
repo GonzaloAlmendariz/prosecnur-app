@@ -28,6 +28,7 @@ export function PanelDeEscena() {
   const c = useContextoDeRecorridos();
   const { tablero: t, recorrido: r } = a;
   const guion = useRevisionDelGuion();
+  const titular = a.escena.titular.trim();
   const avisos = [...(a.error ? [a.error.mensaje] : []), ...avisosDelPaso(c.revision, r.id, a.paso.id).map((x) => textoDelAviso(x, c.rotulo))];
   const nombreDe = (id: string): string => {
     const g = r.graficos.find((x) => x.id === id);
@@ -49,8 +50,9 @@ export function PanelDeEscena() {
     <div className="tablero-arm-panel-vista" id="tablero-arm-escena" role="region" aria-label={`Escena ${a.indice + 1}`}>
       <header className="tablero-arm-panel-cab">
         <span className="tablero-arm-panel-nombre">
-          <small>{`Escena ${a.indice + 1}`}</small>
-          <strong>{loQueMuestra(a.escena)}</strong>
+          {/* El número ya va en la pestaña del panel: aquí, el titular de la escena y lo que muestra. */}
+          <strong title={titular || undefined}>{titular || loQueMuestra(a.escena)}</strong>
+          {titular ? <small>{loQueMuestra(a.escena)}</small> : null}
         </span>
         <PulsoButton variant="icon" size="sm" aria-label={algunoAbierto ? "Plegar los grupos" : "Desplegar los grupos"} ayuda={algunoAbierto ? "Plegar los grupos" : "Desplegar los grupos"} onClick={plegar}>
           <Plegar size={15} aria-hidden="true" />

@@ -188,13 +188,13 @@ pulso_pdf_portada <- function(portada, tokens = pulso_pdf_tokens(),
   width_npc <- width_npc * .pulso_pdf_logo_escala(path)
   h_npc <- width_npc * (img_h / img_w) * (geo$page_w / geo$page_h)
   # El logo canónico es oscuro sobre transparente; sobre la banda navy se pinta
-  # su silueta en blanco usando el canal alfa, que es lo que hace el manual de
-  # marca para fondos oscuros.
+  # su silueta en blanco usando el canal alfa, con el emblema de contorno: la
+  # estrella va siempre clara (collection_mail_logo_emblema.R).
   if (length(dim(img)) == 3L && dim(img)[3L] == 4L) {
     alpha <- img[, , 4L]
     blanco <- array(1, dim = c(img_h, img_w, 4L))
     blanco[, , 4L] <- alpha
-    img <- blanco
+    img <- .logo_emblema_negativo(blanco)
   }
   grid::grid.raster(img, x = grid::unit(x, "npc"), y = grid::unit(y, "npc"),
                     just = just, interpolate = TRUE,

@@ -6,9 +6,9 @@
  *   la página y aparecía un tercer desplazamiento;
  * - los botones de Añadir no recortan su nombre: pasan a la fila siguiente;
  * - las fichas de Composición alinean su miniatura y su nombre al mismo borde (la regla global de botón los centra);
- * - el pie va dentro de la zona del escenario, pegado a él, y no en el fondo de la ventana;
+ * - el pie del escenario y el del guion miden lo mismo: comparten su filete;
  * - la barra "Explorando" se centra sin `transform`, que su entrada anima (entraba en diagonal);
- * - las fichas del plano no se colocan con posiciones absolutas (se montaban) y tienen un alto que se puede pulsar.
+ * - los bloques de la página van en filas a lo ancho, con un alto que se puede pulsar.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -37,24 +37,22 @@ describe("hoja de la vista de armado", () => {
     expect(boton).toMatch(/min-width:\s*max-content/);
   });
 
-  it("las fichas del plano van en el flujo de su fila, con 36 px de alto mínimo", () => {
-    const ficha = regla(".tablero-arm-plano-bloque");
-    expect(ficha).not.toMatch(/position:\s*absolute/);
-    expect(ficha).toMatch(/min-height:\s*36px/);
-    expect(ficha).toMatch(/min-width:\s*min-content/);
-    // Se parte entre palabras dentro de la ficha (no a media palabra ni sacando la ficha de su fila).
-    expect(ficha).toMatch(/white-space:\s*normal/);
-    expect(regla(".tablero-arm-plano-fila")).toMatch(/flex-wrap:\s*wrap/);
+  it("cada bloque de la página ocupa su fila a lo ancho, con 36 px de alto mínimo", () => {
+    const fila = regla(".tablero-arm-plano-bloque");
+    expect(fila).not.toMatch(/position:\s*absolute/);
+    expect(fila).toMatch(/width:\s*100%/);
+    expect(fila).toMatch(/min-height:\s*36px/);
+    expect(fila).toMatch(/white-space:\s*normal/);
   });
 
   it("las fichas de Composición estiran su contenido al mismo borde", () => {
     expect(regla(".tablero-arm-opcion")).toMatch(/align-items:\s*stretch/);
   });
 
-  it("el escenario deja sitio a su pie y los dos miden lo mismo de ancho", () => {
-    expect(regla(".tablero-arm-escenario-caja")).toMatch(/--arm-escenario:\s*min\(100cqw, calc\(\(100cqh - var\(--arm-pie\)\)/);
+  it("el escenario cabe en su zona y su pie comparte alto con el del guion", () => {
+    expect(regla(".tablero-arm-escenario-caja")).toMatch(/--arm-escenario:\s*min\(100cqw, calc\(100cqh \* 16 \/ 9\)\)/);
     expect(regla(".tablero-arm-escenario-marco")).toMatch(/width:\s*var\(--arm-escenario\)/);
-    expect(regla(".tablero-arm-escenario-pie")).toMatch(/width:\s*var\(--arm-escenario\)/);
+    for (const pie of [".tablero-arm-escenario-pie", ".tablero-arm-guion-pie"]) expect(regla(pie)).toMatch(/height:\s*var\(--arm-barra-pie\)/);
   });
 
   it("la barra Explorando va en el flujo, fuera del contenido: no flota sobre la página (K9)", () => {

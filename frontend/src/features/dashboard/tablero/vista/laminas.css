@@ -976,13 +976,18 @@
 .tb-lam .tb-lam-slot.is-ficha[data-compacta="3"] table.tb-ficha-tecnica { font-size: calc(13 * var(--lam-u)); }
 
 .tb-lam .tb-lam-slot.is-ficha > .tb-lam-bloque > .tb-bloque {
-  padding: calc(18 * var(--lam-u)) calc(26 * var(--lam-u)) calc(12 * var(--lam-u));
-  border: 1px solid var(--lam-linea);
-  border-radius: calc(18 * var(--lam-u));
-  background: color-mix(in srgb, var(--lam-tinta) 4%, var(--lam-fondo));
+  padding: calc(6 * var(--lam-u)) 0;
+  border: 0;
+  border-top: calc(2 * var(--lam-u)) solid var(--lam-acento);
+  border-radius: 0;
+  background: none;
 }
 
+/* Sobre el color pleno del estilo Acento, la ficha sí lleva su caja: sin ella no se lee. */
 .tb-lam[data-estilo="acento"][data-maqueta="cierre"] .tb-lam-slot.is-ficha > .tb-lam-bloque > .tb-bloque {
+  padding: calc(18 * var(--lam-u)) calc(26 * var(--lam-u)) calc(12 * var(--lam-u));
+  border: 0;
+  border-radius: calc(18 * var(--lam-u));
   background: var(--pulso-surface);
   color: var(--pulso-text);
 }

@@ -7,7 +7,7 @@ import { opcionesDeDestino, tituloDeLaGrabacion } from "./EscenaGrabada";
 import type { Paso } from "../modelo/tipos";
 import { lugarDeLaGrabacion } from "./grabarPaso";
 import type { DatosParaProponer } from "./laminasDePartida";
-import { modoDeLaDireccion, searchDelModo } from "./ModoDeRecorridos";
+import { modoDeLaDireccion, opcionesDelModo, searchDelModo } from "./ModoDeRecorridos";
 import { tableroDePrueba } from "./recorridosDePrueba";
 import { cerrarGrabacion, deshacerGrabacion, grabarYMostrar, moverGrabacion, useEscenaGrabada } from "./useEscenaGrabada";
 
@@ -127,8 +127,10 @@ describe("Armar, Leer, Presentar (K1)", () => {
     expect(armar.get("vista")).toBeNull();
     const presentar = new URLSearchParams(searchDelModo("?seccion=recorridos&foco=e1", "presentar"));
     expect([presentar.get("panel"), presentar.get("foco")]).toEqual(["presentar", "e1"]);
-    // Desde Armar, Presentar parte de la primera escena aunque la elegida sea otra.
-    const desdeArmar = new URLSearchParams(searchDelModo("?seccion=recorridos&foco=e8", "presentar", "e1"));
-    expect([desdeArmar.get("panel"), desdeArmar.get("foco")]).toEqual(["presentar", "e1"]);
+  });
+
+  it("al armar no ofrece Presentar, que es el botón principal del armado; en Leer sí", () => {
+    expect(opcionesDelModo("armar").map(([o]) => o)).toEqual(["armar", "leer"]);
+    expect(opcionesDelModo("leer").map(([o]) => o)).toEqual(["armar", "leer", "presentar"]);
   });
 });

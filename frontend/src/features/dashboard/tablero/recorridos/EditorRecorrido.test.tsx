@@ -97,7 +97,10 @@ describe("vista de armado", () => {
     expect(host.querySelector(".tablero-arm-escenario .tb-esc-marco")).not.toBeNull();
     const grupos = [...host.querySelectorAll(".tablero-arm-panel .tablero-insp-sec-tit")].map((x) => x.textContent);
     expect(grupos).toEqual(["Encuadre", "Reparto", "Texto", "Elementos", "Estado", "Movimiento", "Nota del expositor"]);
-    expect(host.querySelector(".tablero-arm-panel-cab strong")?.textContent).toBe("Dos lado a lado");
+    // El número ya va en la pestaña del panel: la cabecera dice el titular y lo que muestra la escena.
+    const cab = host.querySelector(".tablero-arm-panel-cab");
+    expect(cab?.textContent).toContain("Dos lado a lado");
+    expect(cab?.textContent).not.toMatch(/Escena \d/);
   });
 
   it("Reparto ofrece los de dos gráficos, nombrados por su forma y sin Comparación (R7); deshacer vuelve al de antes", () => {
