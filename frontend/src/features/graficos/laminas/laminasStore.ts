@@ -157,3 +157,12 @@ export const useLaminasUi = create<LaminasUiStore>((set) => ({
     return { resumenes: { ...s.resumenes, [slideId]: r } };
   }),
 }));
+
+/** Los textos sin confirmar y la vista previa son de un proyecto: al cambiar de sesión o cerrar el proyecto se olvidan,
+ * para que la vista previa del proyecto reabierto no dibuje textos viejos de una lámina con el mismo id. */
+export const EVENTOS_QUE_OLVIDAN_TEXTOS = ["pulso:session-changed", "pulso:session-lost", "pulso:project-closed"] as const;
+if (typeof window !== "undefined") {
+  for (const ev of EVENTOS_QUE_OLVIDAN_TEXTOS) {
+    window.addEventListener(ev, () => useLaminasUi.setState({ textosCongelados: {}, confirmados: null, previa: PREVIA_APAGADA }));
+  }
+}
