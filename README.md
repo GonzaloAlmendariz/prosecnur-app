@@ -77,6 +77,16 @@ make install-frontend  # dependencias del frontend
 make install-desktop   # dependencias de Electron
 ```
 
+Hooks de git, una vez por clon:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Antes de cada `git push` corren `make preflight-rapido` (los pasos del CI que
+tardan segundos) y detienen el push si algo queda en rojo. También quitan de los
+mensajes de commit el enlace de sesión y la firma de Claude Code.
+
 Formas de correr la app:
 
 ```bash

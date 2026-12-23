@@ -1,0 +1,7 @@
+#!/bin/bash
+# El repo es público: el mensaje queda sin enlace de sesión ni firma de herramientas.
+# Se activa una vez por equipo con `git config core.hooksPath .githooks`.
+limpio=$(mktemp) || exit 1
+grep -aviE '^claude-session:|^co-authored-by: *claude|claude\.ai/code/session_|generated with \[?claude code' "$1" > "$limpio"
+cat "$limpio" > "$1"
+rm -f "$limpio"
