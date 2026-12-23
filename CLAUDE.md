@@ -125,7 +125,7 @@ commitear un `.pulso` de cliente sin pasarlo por
 Electron, R embebido, asociación `.pulso`, instaladores, updater y workflows → `desktop-packaging` + revisiones aplicables → `verificador`. Construir no autoriza firmar, publicar, taggear ni subir.
 
 **Rama 7: Operar el repo**
-Working tree grande / fin de sesión → `/cerrar-trabajo`, push o diagnóstico de CI → `/publicar` (pre-flight local espejo del CI + monitoreo + auto-diagnóstico), corte de versión → `/preparar-release`, notas de versión (in-app + doc + GitHub) y versiones sin mapear → `/notas-parche`, salud del código (mensual) → `/auditoria-deuda`, trabajo de fondo que no cabe en una sesión y se deja corriendo → `/preparar-loop-indefinido` (arma el encargo que cada tick del reloj de fondo vuelve a abrir), commits sueltos → agente `curador-commits`.
+Working tree grande / fin de sesión → `/cerrar-trabajo`, push o diagnóstico de CI → `/publicar` (pre-flight local espejo del CI + monitoreo + auto-diagnóstico), corte de versión → `/preparar-release`, notas de versión (in-app + doc + GitHub) y versiones sin mapear → `/notas-parche`, salud del código (mensual) → `/auditoria-deuda`, calidad que no se alcanza en una tanda y vuelve sesión tras sesión (motor de gráficos, coherencia visual, un motor de entregables) → `/goal`, trabajo de fondo que no cabe en una sesión y se deja corriendo → `/preparar-loop-indefinido` (arma el encargo que cada tick del reloj de fondo vuelve a abrir), commits sueltos → agente `curador-commits`.
 
 **Rama 8: Gobernar (decisiones)**
 Arquitectura/ADRs → documentación local + `guardian-contratos`; mapa de dominio
@@ -157,7 +157,7 @@ repite aquí.
 - Micro-helpers (`%||%`, `*_scalar`, `*_slug`, `*_chr`…): usar los compartidos existentes (`helpers_calc_comunes.R`, `reporte_helpers_*.R`); no redefinir por módulo.
 - Engine nuevo = test nuevo (testthat, edition 3). Lógica calculable siempre con test; render (PDF/PPT/XLSX) al menos con contrato de artefactos (`expect_report_artifacts_registered`) o golden.
 - Routers delgados: validación de input + llamada a engine + serialización. La lógica de dominio nueva va al engine, no al `mount_*`. Todo mount nuevo se registra en `plumber_app.R`.
-- Dependencias nuevas van a `api/DESCRIPTION`; el CI instala exactamente lo declarado ahí.
+- Dependencias nuevas van a `api/DESCRIPTION` y a `api/renv.lock`, con versión exacta: el CI restaura la librería del lock y `node scripts/check-r-lock.mjs` falla si una dependencia directa no está registrada ahí.
 - **`api/NAMESPACE` se genera, nunca se edita a mano** (ADR 0070). Exportar una función es `@export` en su roxygen + `Rscript -e 'roxygen2::roxygenise("api")'`; `DESCRIPTION` fija `roclets = c("namespace")` así que esa corrida no crea `api/man/`. `@export` significa *alcanzable por nombre desde fuera del namespace* (worker `callr`, launcher, script, consola): lo que solo se llaman entre sí los engines y routers no se exporta, y un nombre con punto inicial (`.helper`) es interno y se alcanza con `:::`. Los `@importFrom` transversales viven en `api/R/prosecnurapp-package.R`. El gate es `test-namespace-contract.R`.
 
 ## Reglas de código: frontend
@@ -167,7 +167,7 @@ repite aquí.
 - Rutas y navegación se declaran en `src/lib/modules.ts` + `src/app/App.tsx`; hay tests de contrato (`auditReadyRoutes.contract.test.ts`, `uiQuickCheckNavigation.contract.test.ts`) que fallan si el registro y las rutas divergen.
 - TS estricto se mantiene: sin `any` nuevos en producción, sin `@ts-ignore`.
 - Componentes nuevos en archivo propio; nunca inline dentro de un page-file que ya supera 1000 líneas.
-- Colores solo con tokens `--pulso-*` de `theme.css` (~178 tokens); no hex hardcodeado en CSS de features.
+- Colores solo con tokens `--pulso-*`, definidos en `src/app/tokens.css` y sus hojas `tokens-*.css`; no hex hardcodeado en CSS de features.
 - Íconos lucide siempre vía el shim `src/vendor/lucide-react.ts`.
 - Páginas pesadas se cargan con `lazyWithReload` para no arrastrar su payload al bundle principal.
 - Layout mediante `PageFrame` con `layout` (`document`/`workbench`/`canvas`/`data`) y `scrollOwner` explícitos; respetar la regla No Scroll Jail de `docs/ui-layout-grammar.md`. Matriz de viewports de QA: 1710x1107, 1440x1000, 1366x768, 1280x720, 1024x600.
@@ -261,7 +261,7 @@ Verificación:
 - Auditoría canónica: `make audit-reference-build`, `make audit-project-visual-matrix`, `make desktop-audit`
 - Proyectos de referencia: `make reference-project-verify` (gate de PII + cobertura), `make reference-project-run REFERENCE_PROJECT=<slug>`, `make reference-project-visual-matrix REFERENCE_PROJECT=<slug>`
 
-CI (`.github/workflows/quality.yml`, tres jobs en paralelo): **agentic-os** (tests del sincronizador + `--check` de adaptadores), **frontend** (typecheck, vitest, build de producción, `pnpm audit --audit-level=high` en frontend y desktop), **backend-r** (deps de `DESCRIPTION`, `load_all`, `R CMD INSTALL`, `test_dir`). `release.yml` reusa este workflow. Antes de pushear conviene correr el pre-flight del skill `/publicar`, que espeja el CI localmente.
+CI (`.github/workflows/quality.yml`): **agentic-os** (tests del sincronizador, `--check` de adaptadores, `--audit` de gobierno, lock de R y gobierno documental), **frontend** (contratos de scripts, typecheck, vitest, build de producción y del visor publicado, `pnpm audit --audit-level=high` en frontend y desktop), **backend-r-deps** (restaura la librería exacta de `api/renv.lock`), del que dependen **backend-r** (`load_all`, `R CMD build`, `R CMD check`) y **backend-r-tests** (`R CMD INSTALL` y `test_dir` repartido en cuatro shards), y **ui-contracts** (contratos del quick-check y del QA visual, con Chromium). `release.yml` reusa este workflow. Antes de pushear conviene correr el pre-flight del skill `/publicar`, que espeja el CI localmente.
 
 ## Versionado y release
 
