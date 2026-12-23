@@ -13,7 +13,7 @@ paths:
 
 **Un gráfico, tres salidas.** El PPT, el Dashboard y Recorridos muestran lo mismo: color, orden, redondeo y base. Un cambio de estilo se comprueba en las tres. Todo gráfico sale con formas nativas y editables de PowerPoint, nunca como imagen (ADR 0093). El Dashboard y Recorridos son dos entregables distintos y ninguno lleva al otro.
 
-**Composición.** Cada pieza se ubica desde el borde medido de su vecina, no desde una constante. El texto se mide con `.lam_lineas_tinta()`. Ninguna cifra ni categoría se pierde. En una lámina de escala, cuando algo no cabe cede el aire y después se parte la lámina: la letra no baja y el grosor lo fija el número de barras (ADR 0164). En las demás, primero más ancho, luego la letra hasta su mínimo y al final otra lámina.
+**Composición.** Cada pieza se ubica desde el borde medido de su vecina, no desde una constante. El texto se mide con `.lam_lineas_tinta()`. Ninguna cifra ni categoría se pierde. En una lámina de escala, cuando algo no cabe cede el aire y después se parte la lámina: la letra no baja y el grosor lo fija el número de barras (ADR 0164). En las demás, primero más ancho, luego la letra hasta su mínimo, después otra forma con los mismos datos y al final otra lámina con el mismo eje; un tope de cantidad no la manda al gráfico de respaldo (ADR 0165).
 
 **Cambio en el motor.** Antes de proponerlo, `Rscript api/scripts/comparar_informes_ppt.R` genera los informes con las dos versiones y termina con código 1 si se pierde una cifra o un texto.
 
