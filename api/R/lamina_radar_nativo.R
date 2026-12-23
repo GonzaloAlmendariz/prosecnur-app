@@ -166,7 +166,7 @@
     x <- G$cx + niv$f * ((1 - s) * cos(a) + s * cos(b)); y <- G$cy - niv$f * ((1 - s) * sin(a) + s * sin(b))
     x <- if (k == 1L) x + 0.03 else x - niv$w / 2
     toca <- vapply(seq_along(x), function(i) any(trazos[, 1] > x[i] - m & trazos[, 1] < x[i] + niv$w[i] + m & abs(trazos[, 2] - y[i]) < h / 2 + m), TRUE)
-    data.frame(x = x, y = y, toca = toca, s = s)
+    data.frame(x = x, y = y, toca = toca, s = s, justo = m < 0.04)
   }
   lado <- function(k, libre = TRUE) {
     # Con margen holgado en cualquier punto del tramo y, si no lo hay, con el justo: antes de omitirla.
@@ -179,11 +179,13 @@
     }
     d
   }
-  # Gana el lado que conserva más cifras; a igualdad, el de siempre (entre los dos primeros ejes).
+  # Gana el lado que conserva más cifras; a igualdad, el que deja menos con el margen justo y, después, el de siempre
+  # (entre los dos primeros ejes).
   lados <- lapply(seq_len(K), lado); n <- vapply(lados, function(d) as.integer(NROW(d)), 0L)
   if (max(n) < min(2L, nrow(niv))) return(lado(1L, FALSE))
   corre <- vapply(lados, function(d) if (is.null(d)) Inf else sum(abs(d$s - 0.5)), 0)
-  lados[[order(-n, seq_len(K) != 1L, corre)[1]]]
+  justas <- vapply(lados, function(d) if (is.null(d)) Inf else sum(d$justo), 0)
+  lados[[order(-n, justas, seq_len(K) != 1L, corre)[1]]]
 }
 
 #' Dibuja el radar nativo en una caja del lienzo
