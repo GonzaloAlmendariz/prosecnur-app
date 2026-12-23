@@ -53,9 +53,9 @@ test_that("Escala de acuerdo (3 barras) + bloque Sí/No de una barra: una sola l
   expect_identical(.sc_lam(ml)$partes, 2L)
 })
 
-test_that("Escala de 5 barras + bloque Sí/No: seis barras caben en una lámina; con una barra más se parte", {
-  on.exit(options(prosecnur.evitar_cont = NULL, prosecnur.grosor_piso_cm = NULL))
-  ml <- .sc_ml(c(2, 2, 1)); options(prosecnur.grosor_piso_cm = 1.12)
-  expect_identical(.sc_lam(ml)$partes, 1L)
+test_that("Escala de 4 barras + bloque Sí/No en una lámina; con 5 no quedan 1.42 cm entre temas y se parte", {
+  on.exit(options(prosecnur.evitar_cont = NULL, prosecnur.grosor_piso_cm = NULL)); options(prosecnur.grosor_piso_cm = 1.12)
+  expect_identical(.sc_lam(.sc_ml(c(2, 2)))$partes, 1L)
+  expect_identical(.sc_lam(.sc_ml(c(2, 2, 1)))$partes, 2L)
   expect_identical(.sc_lam(.sc_ml(c(2, 2, 2)))$partes, 2L)
 })
