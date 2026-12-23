@@ -8,7 +8,7 @@ paths:
 
 # Escritorio, instaladores y publicación
 
-**Electron.** `sandbox: true`, `contextIsolation: true` y `nodeIntegration: false`. El preload expone lo mínimo y nunca un secreto. La navegación, las ventanas nuevas y `shell.openExternal` pasan por una lista de orígenes permitidos.
+**Electron.** `sandbox: true`, `contextIsolation: true` y `nodeIntegration: false`. El preload expone lo mínimo y nunca un secreto. Los secretos se guardan con `safeStorage` y, si el sistema no puede cifrar, no se guardan. La navegación, las ventanas nuevas y `shell.openExternal` pasan por una lista de orígenes permitidos.
 
 **Motor.** R corre como proceso hijo, escucha solo en localhost y se cierra con la app. Los recursos se encuentran tanto desde el repo como dentro del instalador.
 
