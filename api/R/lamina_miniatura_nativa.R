@@ -218,6 +218,7 @@
   if (is.null(ctx) || !length(graficos)) return(list(doc = doc, hechos = hechos))
   piezas <- lapply(graficos, function(g) {
     if (g$k > length(ctx$rendered)) return(NULL)
+    op <- options(prosecnur.lam_panel_titulo = g$pregunta); on.exit(options(op), add = TRUE)   # el panel ya la escribe: la escala no la repite
     tryCatch(.lam_miniatura_preparar(doc, ctx$rendered[[g$k]], ctx$els[[g$k]], ctx$slide, ctx$titulo_de_var, g$w, g$h),
              error = function(e) NULL)
   })

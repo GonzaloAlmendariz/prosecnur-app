@@ -83,3 +83,80 @@ test_that("una escala de públicos a todo el ancho conserva la columna angosta; 
   junto <- .lam_panel_escala_comun(list(solo, .lam_panel_geo_regla(.pe_escala(3L), 0.495, 1.6, w, 2.9)))
   expect_true(.lam_panel_geo_regla(pub, 0.495, 1.6, w, 2.9, "Tutoría", estilo = list(escala = junto, titulo_pt = 16))$ancha)
 })
+
+# ---- casos de la revisión del 2026-12-23: afirmaciones por público, "Una sola lámina" y paneles angostos ----
+
+.pe_enunciados <- function(espec) gsub("\\s+", " ", unique(as.character(espec$filas$grupo_id)))
+.pe_textos <- function(f) gsub("\\s+", " ", trimws(f$texto[f$tipo == "texto"]))
+
+test_that("varias afirmaciones por público: cada bloque lleva su enunciado, a todo el ancho y en media lámina", {
+  por_publico <- .pe_escala(2L, publicos = 2L)
+  for (tipo in c("graficos_2_vertical", "graficos_2")) {
+    e <- list(por_publico, .pe_cat(4L))
+    expect_identical(.pe_caben(e, tipo), c(TRUE, TRUE), info = tipo)
+    f <- .pe_formas(e, tipo); en <- f[f$nombre == "panel:enunciado" & f$tipo == "texto", ]
+    expect_setequal(gsub("\\s+", " ", en$texto), .pe_enunciados(por_publico))
+    expect_equal(nrow(.lam_geom_choques(f, 13.333, 7.5)), 0L, info = tipo)
+    # Cada enunciado queda en la altura de sus dos barras (al lado) o sobre ellas y bajo las del bloque anterior (encima).
+    ys <- sort(unique(round(f$y[f$nombre == "segmento"], 3))); en <- en[order(en$y), ]; medio <- en$y + en$h / 2
+    if (identical(tipo, "graficos_2")) {
+      expect_true(all(medio < ys[c(1, 3)])); expect_gt(medio[2], ys[2])
+    } else expect_true(all(medio > ys[c(1, 3)] & medio < ys[c(2, 4)] + 0.5))
+  }
+})
+
+test_that("una sola afirmación por público es la pregunta de su panel, también con dos escalas; un título del analista manda", {
+  una <- .pe_escala(1L, publicos = 3L); txt <- .pe_enunciados(una)
+  expect_identical(.lam_panel_pregunta(una, ""), as.character(una$filas$grupo_id)[1])
+  expect_identical(.lam_panel_pregunta(una, "Tutoría"), "Tutoría")
+  expect_identical(.lam_panel_pregunta(.pe_escala(2L), ""), "")          # sin públicos, el enunciado ya es el rótulo de la fila
+  otra <- .nor_espec(1L, publicos = 3L, largo = TRUE, prefijo = "Además, ", cola = .pe_cola)
+  for (dibujar in list(.lam_laminas_paneles, .lam_laminas_vertical)) {
+    f <- .nor_laminas(list(doc = dibujar(.nor_doc(), list(una, otra), c("", ""), titulo = "Dos escalas", base = "Base: 172 estudiantes")))[[1]]
+    expect_true(all(c(txt, .pe_enunciados(otra)) %in% .pe_textos(f)))
+    expect_equal(nrow(.lam_geom_choques(f, 13.333, 7.5)), 0L)
+  }
+  # Con varias afirmaciones, la lámina de dos escalas del recetario no las escribe: va por la que sí.
+  g <- lapply(list(.pe_escala(2L, publicos = 2L), una), function(e) { p <- ggplot2::ggplot(); attr(p, "pulso_espec") <- e; p })
+  expect_false(.lam_compositor_aplica_paneles(g)); expect_true(.lam_compositor_aplica_paneles(g[c(2, 2)]))
+})
+
+test_that("con \"Una sola lámina\" la barra de la escala no baja del piso aunque el otro gráfico vaya ajustado a su celda", {
+  withr::local_options(prosecnur.lam_una_lamina = TRUE)
+  f <- .pe_formas(list(.pe_escala(4L), .pe_cat(6L)), "graficos_2_vertical")
+  expect_gte(min(f$h[f$nombre == "segmento"]), .std_piso_panel_in() - 0.005)
+  expect_equal(nrow(.lam_geom_choques(f, 13.333, 7.5)), 0L)
+  ajustadas <- list(tipo = "barras", cabe = TRUE, ajustada = TRUE, g = 0.1)
+  escala <- list(tipo = "escala", cabe = TRUE, ajustada = TRUE, g = 0.4, size_lab = 12)
+  expect_null(.lam_panel_escala_comun(list(escala, ajustadas)))
+  expect_equal(.lam_panel_escala_comun(list(escala, list(tipo = "barras", cabe = TRUE, g = 0.3)))$g, 0.3)
+})
+
+test_that("si el enunciado no cabe al lado, va encima de su barra: tres gráficos en fila y enunciados muy largos", {
+  largo <- .nor_espec(2L, largo = TRUE, cola = paste0(.nor_cola, " universitaria, incluidas las sedes descentralizadas y los programas de posgrado"))
+  casos <- list(graficos_3_fila = list(.pe_escala(3L), .pe_cat(4L), .pe_cat(3L)), graficos_2 = list(largo, .pe_cat()))
+  for (tipo in names(casos)) {
+    e <- casos[[tipo]]; preg <- c("", rep("Nivel curricular", length(e) - 1L))
+    expect_true(all(.pe_caben(e, tipo, preg)), info = tipo)
+    f <- .pe_formas(e, tipo, preg); en <- f[f$nombre == "panel:enunciado" & f$tipo == "texto", ]
+    expect_setequal(gsub("\\s+", " ", en$texto), gsub("\\s+", " ", e[[1]]$filas$rotulo))
+    expect_equal(nrow(.lam_geom_choques(f, 13.333, 7.5)), 0L, info = tipo)
+    seg <- f[f$nombre == "segmento", ]
+    expect_gte(max(seg$x + seg$w) - min(seg$x), .std_comp("panel_escala", "barra_min"))
+    expect_lte(max(mapply(.lam_lineas_tinta, en$texto, en$w, en$pt, TRUE)), .std_comp("panel_escala", "lineas_max"))
+  }
+})
+
+test_that("la barra de Sí/No mide lo mismo que la de la escala, y la cifra chica queda más cerca de su barra", {
+  sino <- preparar_categorica(c("Sí", "No"), c(.59, .41), c("59%", "41%"), NULL)
+  f <- .pe_formas(list(.pe_escala(3L), sino), "graficos_2", c("", "¿Conoce la misión?"))
+  alto_sino <- f$h[f$tipo != "texto" & f$x > 6.7 & f$h > 0.2 & f$h < 0.8 & f$w > 0.5]
+  expect_gt(length(alto_sino), 0L)
+  expect_equal(max(alto_sino), max(f$h[f$nombre == "segmento"]), tolerance = 0.01)
+  ocho <- preparar_categorica(paste("Opción", 1:8), (8:1) / 36, sprintf("%.0f%%", 100 * (8:1) / 36), NULL)
+  f <- .pe_formas(list(.pe_escala(2L), ocho), "graficos_2_vertical")
+  s <- f[f$nombre == "segmento", ]; ys <- sort(unique(round(s$y, 3))); ch <- f[f$nombre == "cifra_fuera" & f$tipo == "texto" & f$y > ys[1], ]
+  expect_gt(nrow(ch), 0L)
+  base <- ch$y + 0.05 + 0.905 * ch$pt / 72
+  expect_true(all(ys[2] - base <= base - 0.716 * ch$pt / 72 - ys[1] - max(s$h) + 1e-6))
+})

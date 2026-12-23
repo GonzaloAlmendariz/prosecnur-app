@@ -288,7 +288,7 @@
         "entre_textos_visible": 0.12,
         "cifra_chica": {
           "preferido": 0.36,
-          "con_guia": 0.26,
+          "con_guia": 0.28,
           "margen": 0.04
         },
         "bajo_cabecera": 0.22,
@@ -432,7 +432,14 @@
         "aire": 0.14,
         "aire_cifra_chica": 0.2,
         "entre_enunciados": 0.12,
-        "cabecera": 0.4
+        "cabecera": 0.4,
+        "columna_corta": 1.2,
+        "lineas_max": 6,
+        "barra_min": 1.8,
+        "entre_bloques": 0.16,
+        "entre_bloques_tope": 0.5,
+        "publico_min": 1.5,
+        "publico_max": 2.2
       },
       "perfil": {
         "titulo_pt": 16,

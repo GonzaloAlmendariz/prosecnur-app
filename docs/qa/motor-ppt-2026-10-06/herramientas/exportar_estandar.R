@@ -118,7 +118,7 @@ composicion <- list(unidad = "in",
     entre_temas_visible = 0.56,                                    # de la última barra de un tema a la primera del siguiente: 1.42 cm; si no caben, la lámina se parte (B2 de verificar_mazo pide 1.40)
     entre_textos = list(preferido = 0.22, minimo = 0.06),          # entre dos enunciados largos
     entre_textos_visible = 0.12,                                   # los mismos, si cada afirmación lleva varios públicos: 0.30 cm
-    cifra_chica = list(preferido = 0.36, con_guia = 0.26, margen = 0.04),   # sobre una barra con una cifra fuera de su tramo; por debajo de `con_guia` va sin guía
+    cifra_chica = list(preferido = 0.36, con_guia = 0.28, margen = 0.04),   # sobre una barra con una cifra fuera de su tramo; por debajo de `con_guia` va sin guía
     bajo_cabecera = 0.22,                                          # del título y subtítulo de la lámina a la zona de las barras
     primera = list(preferido = 0.10, minimo = 0),                  # la primera barra bajo el rótulo Top Two Box
     primera_con_chica = list(preferido = 0.18, minimo = 0.04),     # la misma, si lleva una cifra chica encima
@@ -159,7 +159,9 @@ composicion <- list(unidad = "in",
     alto_desde = 3.5,                # y desde este alto (in) la fila crece con el alto del panel
     letra_ancho_pt = list(13, 12, 11), letra_pt = list(12, 11.5, 11, 10.5), columna_min = 1.6, columna_max = 2.2, columna_frac = 0.4,
     fila_max = list(1, 0.95, 0.9), grosor_max_cm = 1.12, grosor_frac = 0.6,
-    aire = 0.14, aire_cifra_chica = 0.2, entre_enunciados = 0.12, cabecera = 0.4),
+    aire = 0.14, aire_cifra_chica = 0.2, entre_enunciados = 0.12, cabecera = 0.4,
+    columna_corta = 1.2, lineas_max = 6, barra_min = 1.8,          # no cabe un enunciado de más líneas ni una barra más corta (in)
+    entre_bloques = 0.16, entre_bloques_tope = 0.5, publico_min = 1.5, publico_max = 2.2),   # varias afirmaciones por público (lamina_panel_grupos.R)
   perfil = list(                     # paneles de las láminas de perfil y mixtas, como Conta (lamina_perfil_panel.R; ítems 18–20)
     titulo_pt = 16,                  # pregunta del panel, centrada
     rotulo_pt = c(13, 12.5, 12, 11.5, 11),   # categoría: 13 pt y baja medio punto sólo si así quedan más paneles nativos

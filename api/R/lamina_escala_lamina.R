@@ -124,6 +124,7 @@
 #' @return El lienzo, con el plan en `lz$escala_plan`.
 #' @keywords internal
 .lam_escala_dibujar <- function(lz, bloques, encabezar = FALSE, solo = TRUE, titulo_lamina = NULL) {
+  titulo_lamina <- c(titulo_lamina, getOption("prosecnur.lam_panel_titulo"))   # gráfico achicado en un panel (lamina_miniatura_nativa.R)
   b1 <- bloques[[1]]
   if (isTRUE(solo) && length(bloques) == 1L && length(b1$premisas) == 1L && length(b1$premisas[[1]]$filas) == 1L && is.null(b1$espec$box2$unidades) && !nzchar(b1$titulo %||% "")) {
     return(.lam_escala_dibujar_sola(lz, b1$espec, b1$premisas[[1]], titulo_lamina))

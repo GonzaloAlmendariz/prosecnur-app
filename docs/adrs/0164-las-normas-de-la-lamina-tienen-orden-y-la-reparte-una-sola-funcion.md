@@ -71,7 +71,12 @@ las láminas de dos a cuatro gráficos la columna de enunciados era fija (1.6 in
 cabía, así que la lámina se partía aunque sobrara lugar. `api/R/lamina_panel_escala.R` compone ese panel: a todo el ancho
 usa las columnas de la lámina de escala; en media lámina la columna y la fila crecen con el enunciado. Las barras de la
 lámina miden todas lo mismo, nunca menos que el piso de panel (0.66 cm), y si los gráficos no caben la lámina se parte
-como antes. Los números viven en `ppt.composicion.panel_escala`.
+como antes. Si el enunciado no cabe al lado (un tercio de lámina, un texto muy largo), va encima de su barra. Los números
+viven en `ppt.composicion.panel_escala`.
+
+Una escala que compara públicos en varias afirmaciones escribe el enunciado de cada bloque también en un panel
+(`api/R/lamina_panel_grupos.R`): antes salían los públicos repetidos y ningún texto decía a qué afirmación correspondían.
+Si solo hay una afirmación y el gráfico no tiene título, es la pregunta del panel.
 
 ### 6. Red de seguridad
 

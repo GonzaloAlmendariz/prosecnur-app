@@ -487,6 +487,7 @@
   if (any(vapply(especs, is.null, TRUE))) return(FALSE)
   if (!all(vapply(especs, function(e) identical(e$tipo, "escala") && NROW(e$filas) >= 1L && !.lam_escala_en_filas(e), TRUE))) return(FALSE)
   if (!.lam_paneles_misma_escala(especs)) return(FALSE)
+  if (any(vapply(especs, .lam_panel_con_bloques, TRUE))) return(FALSE)   # varias afirmaciones por público: la mixta las escribe (lamina_panel_grupos.R)
   # La apilada mide con su propia geometría: los bloques van uno bajo otro (verificador de N2).
   if (identical(tipo, "p_slide_2_graficos_vertical")) return(isTRUE(.lam_vertical_geo(especs)$cabe))
   disp <- (.std_geom("leyenda_y") - 0.1) - (.std_geom("zona_datos_y0") + 0.8)
