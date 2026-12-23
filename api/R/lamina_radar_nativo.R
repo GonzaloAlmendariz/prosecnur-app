@@ -147,7 +147,7 @@
 #' quedan dos libres, van en el de siempre aunque una serie las cruce.
 #' @keywords internal
 .lam_radar_nat_niveles <- function(espec, G, rr, pt) {
-  K <- length(espec$ejes); half <- pi / K; h <- pt * 1.2 / 72; m <- 0.02
+  K <- length(espec$ejes); half <- pi / K; h <- pt * 1.2 / 72; m <- 0.04
   niv <- data.frame(v = espec$anillos, stringsAsFactors = FALSE)
   if (!nrow(niv)) return(niv)
   niv$t <- paste0(format(niv$v, trim = TRUE), "%"); niv$w <- .lam_ancho_tinta(niv$t, pt, FALSE)
