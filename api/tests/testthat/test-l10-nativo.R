@@ -50,8 +50,8 @@ test_that("L10-5: el lollipop de once opciones con un rótulo de dos líneas cab
   xml <- .l10n_xml(.lam_laminas_lollipop(.l10n_doc(), e, "Agrupaciones", folio = 5)$doc)
   sz <- xml2::xml_attr(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='lollipop:rotulo']]//a:rPr"), "sz")
   expect_true(all(as.numeric(sz) == pt * 100))
-  # Rótulos cortos: 11 pt del recetario.
-  expect_identical(.lam_lollipop_pt(c("A", "B", "C")), 11)
+  # Rótulos cortos: 12 pt, la letra de los rótulos de categoría desde que el ranking usa todo el ancho (2026-12-23).
+  expect_identical(.lam_lollipop_pt(c("A", "B", "C")), 12)
 })
 
 test_that("L10-5: en la ruta real el lollipop de once opciones sale nativo", {
