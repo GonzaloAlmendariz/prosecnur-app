@@ -11,18 +11,28 @@
 
 #' Hallazgos que detienen un cambio del motor hasta que alguien los acepta
 #' @keywords internal
-.LAM_CMP_GRAVES <- c("lamina_perdida", "cifra_perdida", "barra_bajo_minimo", "letra_menor", "choque_nuevo")
+.LAM_CMP_GRAVES <- c("lamina_perdida", "cifra_perdida", "texto_perdido", "barra_bajo_minimo", "letra_menor", "choque_nuevo")
 
 .lam_cmp_clave <- function(titulo) {
   x <- gsub("\\(cont\\.?\\)", "", as.character(titulo), ignore.case = TRUE)
   trimws(gsub("\\s+", " ", tolower(x)))
 }
 
+#' El texto y el tamaño de cada celda de las tablas de una lámina: `.lam_geom_formas` ve la tabla como una sola forma
+#' @keywords internal
+.lam_cmp_celdas <- function(slide) {
+  celdas <- xml2::xml_find_all(slide, "//a:tbl//a:tc")
+  texto <- vapply(celdas, function(n) paste(xml2::xml_text(xml2::xml_find_all(n, ".//a:t")), collapse = ""), "")
+  pt <- vapply(celdas, function(n) as.numeric(xml2::xml_attr(xml2::xml_find_first(n, ".//a:r/a:rPr"), "sz")) / 100, 0)
+  data.frame(nombre = rep("tabla", length(texto)), texto = texto, pt = pt, stringsAsFactors = FALSE)[nzchar(trimws(texto)), , drop = FALSE]
+}
+
 #' Lo que se puede medir de cada lámina de un .pptx
 #'
 #' @param path Ruta del .pptx.
 #' @return data.frame con una fila por lámina: `lamina`, `titulo`, `clave`, `grosor_min` y `grosor_max` (cm, solo barras
-#'   de escala), `barras`, `letra_min` (pt) y `cifras` (lista con las cifras escritas).
+#'   de escala), `barras`, `cifras` y `textos` (listas con lo escrito, también en las tablas) y `letra` (lista: el cuerpo más chico, en
+#'   puntos, de cada tipo de texto según el nombre de su forma).
 #' @keywords internal
 .lam_huella_mazo <- function(path) {
   dir <- tempfile("huella_"); on.exit(unlink(dir, recursive = TRUE), add = TRUE)
@@ -31,19 +41,23 @@
   archivos <- list.files(base, pattern = "^slide[0-9]+\\.xml$")
   archivos <- archivos[order(as.integer(gsub("\\D", "", archivos)))]
   filas <- lapply(seq_along(archivos), function(k) {
-    f <- .lam_geom_formas(xml2::read_xml(file.path(base, archivos[k])))
+    x <- xml2::read_xml(file.path(base, archivos[k])); f <- .lam_geom_formas(x)
     tx <- f[f$tipo == "texto", , drop = FALSE]; seg <- f[f$nombre == "segmento", , drop = FALSE]
     titulo <- tx$texto[tx$nombre == "Titulo lamina"][1]
     if (is.na(titulo)) titulo <- if (nrow(tx)) tx$texto[which.max(tx$pt)] else ""
     # El folio cambia cuando una lámina se parte: no es una cifra del informe.
-    es_cifra <- grepl("^[0-9][0-9.,]*\\s*%?( de [0-9]+)?$", trimws(tx$texto)) & !grepl("folio|numero|slide", tx$nombre, ignore.case = TRUE) & tx$y < 6.95
+    tx <- tx[!(grepl("folio|numero|slide", tx$nombre, ignore.case = TRUE) | (tx$y >= 6.95 & grepl("^[0-9]+$", trimws(tx$texto)))), , drop = FALSE]
+    todo <- rbind(tx[tx$nombre != "Titulo lamina", c("nombre", "texto", "pt")], .lam_cmp_celdas(x))
+    es_cifra <- grepl("^[0-9][0-9.,]*\\s*%?( de [0-9]+)?$", trimws(todo$texto))
+    con_rol <- todo[!is.na(todo$pt) & !grepl("^(tx|pg|rc|pt|ln|pl)[0-9]+$", todo$nombre), , drop = FALSE]   # las formas de rvg no tienen rol
     data.frame(lamina = k, titulo = gsub("\\s+", " ", titulo), clave = .lam_cmp_clave(titulo),
                barras = length(unique(round(seg$y, 2))),
                grosor_min = if (nrow(seg)) min(seg$h) * 2.54 else NA_real_, grosor_max = if (nrow(seg)) max(seg$h) * 2.54 else NA_real_,
-               letra_min = if (nrow(tx)) min(tx$pt) else NA_real_, cifras = I(list(sort(trimws(tx$texto[es_cifra])))), stringsAsFactors = FALSE)
+               cifras = I(list(sort(trimws(todo$texto[es_cifra])))), textos = I(list(unique(gsub("\\s+", " ", trimws(todo$texto[!es_cifra]))))),
+               letra = I(list(if (nrow(con_rol)) tapply(con_rol$pt, con_rol$nombre, min) else numeric(0))), stringsAsFactors = FALSE)
   })
   if (!length(filas)) return(data.frame(lamina = integer(0), titulo = character(0), clave = character(0), barras = integer(0), grosor_min = numeric(0),
-                                        grosor_max = numeric(0), letra_min = numeric(0), cifras = I(list())))
+                                        grosor_max = numeric(0), cifras = I(list()), textos = I(list()), letra = I(list())))
   do.call(rbind, filas)
 }
 
@@ -66,11 +80,16 @@
     ca <- table(unlist(a$cifras)); cd <- table(unlist(d$cifras))
     falta <- names(ca)[as.integer(ca) > ifelse(is.na(cd[names(ca)]), 0L, as.integer(cd[names(ca)]))]
     if (length(falta)) anotar("cifra_perdida", tit, paste(falta, collapse = ", "), "")
+    # Un texto se busca sin espacios ni saltos: partirlo en otra línea no es perderlo.
+    junto <- function(x) gsub("\\s+", "", x); ta <- unique(unlist(a$textos)); falta <- ta[!junto(ta) %in% junto(unlist(d$textos))]
+    if (length(falta)) anotar("texto_perdido", tit, paste(falta, collapse = " | "), "")
     ga <- menor(a$grosor_min); gd <- menor(d$grosor_min)
     if (!is.na(gd) && gd < minimo_cm - 0.01 && (is.na(ga) || gd < ga - 0.01)) anotar("barra_bajo_minimo", tit, cm(ga), cm(gd)) else
       if (!is.na(ga) && !is.na(gd) && abs(ga - gd) > 0.02) anotar("grosor", tit, cm(ga), cm(gd))
-    la <- menor(a$letra_min); ld <- menor(d$letra_min)
-    if (!is.na(la) && !is.na(ld) && ld < la - 0.05) anotar("letra_menor", tit, sprintf("%.1f pt", la), sprintf("%.1f pt", ld))
+    # Cada tipo de texto con el suyo: la base a 10 pt no puede tapar un enunciado que baja de 14 a 11.
+    por_rol <- function(l) { v <- unlist(lapply(l, function(z) stats::setNames(as.numeric(z), names(z)))); tapply(v, names(v), min) }
+    la <- por_rol(a$letra); ld <- por_rol(d$letra)
+    for (n in intersect(names(la), names(ld))) if (ld[[n]] < la[[n]] - 0.05) anotar("letra_menor", tit, sprintf("%s a %.1f pt", n, la[[n]]), sprintf("%.1f pt", ld[[n]]))
   }
   for (k in setdiff(unique(D$clave), A$clave)) anotar("lamina_nueva", D$titulo[D$clave == k][1], "", sprintf("lámina %d", D$lamina[D$clave == k][1]))
   if (isTRUE(choques)) {

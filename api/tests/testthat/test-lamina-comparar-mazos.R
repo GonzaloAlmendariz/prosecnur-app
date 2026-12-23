@@ -46,3 +46,29 @@ test_that("un cambio de grosor sobre el mínimo se anota sin ser grave", {
     xml2::xml_set_attr(xml2::xml_find_first(n, "p:spPr/a:xfrm/a:ext"), "cy", round(1.20 / 2.54 * 914400))), choques = FALSE)
   expect_identical(r$hallazgo, "grosor"); expect_false(r$grave)
 })
+
+test_that("un texto que falta es grave, y partirlo en otra línea no lo es", {
+  antes <- .cmp_mazo(.cmp_t)
+  r <- .lam_comparar_mazos(antes, .cmp_mazo(.cmp_t, function(x) xml2::xml_remove(.cmp_formas(x, "premisa")[[1]])), choques = FALSE)
+  expect_identical(r$hallazgo, "texto_perdido"); expect_true(r$grave); expect_identical(r$antes, .nor_txt[1])
+  partido <- .cmp_mazo(.cmp_t, function(x) { n <- xml2::xml_find_first(.cmp_formas(x, "premisa")[[1]], ".//a:t"); xml2::xml_set_text(n, sub(" ", "  ", xml2::xml_text(n))) })
+  expect_equal(nrow(.lam_comparar_mazos(antes, partido, choques = FALSE)), 0L)
+})
+
+test_that("la letra se compara por tipo de texto: la base a 10 pt no tapa un enunciado que baja de 14 a 11", {
+  r <- .lam_comparar_mazos(.cmp_mazo(.cmp_t), .cmp_mazo(.cmp_t, function(x) for (n in .cmp_formas(x, "premisa"))
+    xml2::xml_set_attr(xml2::xml_find_first(n, "p:txBody//a:rPr"), "sz", "1100")), choques = FALSE)
+  expect_identical(r$hallazgo, "letra_menor"); expect_identical(r$antes, "premisa a 14.0 pt"); expect_identical(r$despues, "11.0 pt")
+})
+
+test_that("una cifra que falta dentro de una tabla es grave", {
+  con_tabla <- function(borrar = FALSE) {
+    doc <- officer::add_slide(.nor_doc(), layout = "Graficos2", master = "Office Theme")
+    d <- data.frame(Pregunta = c("Tutoría", "Biblioteca"), Docentes = c("81%", "64%"), stringsAsFactors = FALSE)
+    if (borrar) d$Docentes[2] <- ""
+    doc <- officer::ph_with(doc, flextable::flextable(d), location = officer::ph_location(left = 1, top = 2, width = 5, height = 2))
+    out <- tempfile(fileext = ".pptx"); print(doc, target = out); out
+  }
+  r <- .lam_comparar_mazos(con_tabla(), con_tabla(TRUE), choques = FALSE)
+  expect_identical(r$hallazgo, "cifra_perdida"); expect_identical(r$antes, "64%")
+})

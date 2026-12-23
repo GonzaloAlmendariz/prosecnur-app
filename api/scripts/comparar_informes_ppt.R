@@ -3,7 +3,7 @@
 # comparar_informes_ppt.R — qué cambia en los informes completos entre dos versiones del motor
 # =============================================================================
 #
-# Exporta los mismos informes con dos versiones del motor y dice, lámina por lámina, qué cambió: láminas y cifras que se
+# Exporta los mismos informes con dos versiones del motor y dice, lámina por lámina, qué cambió: láminas, textos y cifras que se
 # pierden, barras de escala bajo el mínimo, letra más chica, choques nuevos y cambios de grosor. Se corre antes de dar por
 # buena una modificación del motor (ADR 0164).
 #
@@ -34,6 +34,8 @@ if (any(es_pptx) && !all(es_pptx)) stop("Con un .pptx, los dos lados deben ser .
 
 # Un árbol por versión: la carpeta dada o un worktree temporal, que se quita al terminar.
 temporales <- character(0)
+quitar_temporales <- function(...) { for (d in temporales) system2("git", c("worktree", "remove", "--force", shQuote(d)), stdout = FALSE, stderr = FALSE); temporales <<- character(0) }
+invisible(reg.finalizer(globalenv(), quitar_temporales, onexit = TRUE))   # también si algo falla o se interrumpe
 arbol_de <- function(ref) {
   if (dir.exists(ref)) return(normalizePath(ref))
   d <- tempfile("motor_"); r <- system2("git", c("worktree", "add", "--detach", shQuote(d), shQuote(ref)), stdout = FALSE, stderr = FALSE)
@@ -58,7 +60,7 @@ pares <- if (all(es_pptx)) list(informe = c(antes, despues)) else {
     if (any(mal)) cat(sprintf("  No se pudo exportar con %s; el motivo está en %s\n", names(arboles)[mal], registros[mal]), sep = "")
     list(par = archivos, mal = any(mal))
   })
-  for (d in temporales) system2("git", c("worktree", "remove", "--force", shQuote(d)), stdout = FALSE, stderr = FALSE)
+  quitar_temporales()
   if (any(vapply(estado, `[[`, TRUE, "mal"))) quit(status = 2)
   stats::setNames(lapply(estado, `[[`, "par"), nombres)
 }
