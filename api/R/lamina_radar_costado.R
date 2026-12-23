@@ -23,23 +23,34 @@
 #' cifras, porque el nombre va en la leyenda de abajo (lamina_radar_tabla_franja.R). Toma la primera letra de
 #' `ppt.composicion.tabla_radar.pasos` con la que el radar conserva `.LAM_RADAR_ZONA_MIN`, los criterios caben en dos
 #' líneas y la tabla cabe de alto; si ninguna, la última.
+#' @param zona_min,zona_piso Ancho que conserva el gráfico al elegir la letra y ancho del que no baja (in). Los del radar;
+#'   las barras y las líneas y puntos pasan los suyos (lamina_tabla_publicos.R), con su alto `disp`, sus bordes y su hueco.
+#' @param una_linea Ensanchar la columna de criterios si así todos quedan en una línea y al gráfico le sobra ancho.
 #' @return `list(x, ws, fila, fila_min, lineas, zona_w, pt, filas_leyenda, alto_min)`.
 #' @keywords internal
-.lam_radar_tabla_lugar <- function(espec) {
-  M <- .std_comp("tabla_radar"); g_ <- .std_geom; fin <- g_("ancho") - g_("margen_der"); k <- length(espec$grupos)
-  ejes <- .lam_radar_ejes_tabla(espec); K <- length(ejes); disp <- g_("contenido_y1") - g_("zona_datos_y0") - M$bajo_titulo
+.lam_radar_tabla_lugar <- function(espec, zona_min = .LAM_RADAR_ZONA_MIN, zona_piso = zona_min - 0.6, disp = NULL,
+                                   x0 = .std_geom("margen_izq"), x1 = .std_geom("ancho") - .std_geom("margen_der"), hueco = 0.25,
+                                   una_linea = FALSE) {
+  M <- .std_comp("tabla_radar"); g_ <- .std_geom; fin <- x1; k <- length(espec$grupos)
+  ejes <- .lam_radar_ejes_tabla(espec); K <- length(ejes)
+  if (is.null(disp)) disp <- g_("contenido_y1") - g_("zona_datos_y0") - M$bajo_titulo
   for (p in M$pasos) {
     col <- max(p$col, .lam_ancho_tinta(as.character(espec$cifras), p$pt, TRUE) + 0.2)
-    zona <- function(c1) fin - (c1 + k * col) - 0.25 - g_("margen_izq")
+    zona <- function(c1) fin - (c1 + k * col) - hueco - x0
     c1 <- p$col1; lineas <- function(w) max(.lam_lineas_tinta(ejes, w, p$pt, FALSE))
-    while (lineas(c1) > 2L && c1 + 0.1 <= M$col1_max + 1e-9 && zona(c1 + 0.1) >= .LAM_RADAR_ZONA_MIN) c1 <- c1 + 0.1
+    while (lineas(c1) > 2L && c1 + 0.1 <= M$col1_max + 1e-9 && zona(c1 + 0.1) >= zona_min) c1 <- c1 + 0.1
+    if (una_linea && lineas(c1) > 1L) {
+      anchas <- c1 + 0.1 * seq_len(max(0, floor((M$col1_max - c1) / 0.1 + 1e-6)))
+      sirve <- anchas[vapply(anchas, function(w) zona(w) >= zona_min && lineas(w) == 1L, TRUE)]
+      if (length(sirve)) c1 <- sirve[1]
+    }
     lin <- lineas(c1); ws <- c(c1, rep(col, k)); fila_min <- round(lin * p$pt * 1.2 / 72 + M$aire_celda, 2)
     nl <- if (.lam_radar_sintetica(espec)) 0L else length(.lam_leyenda_filas(espec$grupos, sum(ws)))
     out <- list(x = fin - sum(ws), ws = ws, fila = max(M$fila, fila_min), fila_min = fila_min, lineas = lin, zona_w = zona(c1), pt = p$pt,
                 filas_leyenda = nl, alto_min = M$franja + M$bajo_franja + K * fila_min + (if (nl) M$sobre_leyenda + 0.3 * nl else 0))
-    if (out$zona_w >= .LAM_RADAR_ZONA_MIN - 1e-9 && lin <= 2L && out$alto_min <= disp) break
+    if (out$zona_w >= zona_min - 1e-9 && lin <= 2L && out$alto_min <= disp) break
   }
-  out$cabe <- out$zona_w >= .LAM_RADAR_ZONA_MIN - 0.6 && lin <= 3L && out$alto_min <= disp + 0.01
+  out$cabe <- out$zona_w >= zona_piso - 1e-9 && lin <= 3L && out$alto_min <= disp + 0.01
   out
 }
 

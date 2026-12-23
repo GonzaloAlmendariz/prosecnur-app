@@ -226,8 +226,8 @@ test_that("lámina de líneas y puntos con tabla: nativa al costado, gráfico m�
   tbl <- xml2::xml_find_all(xml, "//a:tbl")
   expect_length(tbl, 1L)
   celdas <- xml2::xml_text(xml2::xml_find_all(tbl, ".//a:tc"))
-  expect_identical(celdas[1:3], c(" ", "Docentes", "Estudiantes"))
-  expect_identical(celdas[4:6], c("Tema 1", e$cifras_a[1], e$cifras_b[1]))
+  # Sin fila de encabezado: el público va por su franja de color y la leyenda bajo la tabla (lamina_tabla_publicos.R).
+  expect_identical(celdas[1:3], c("Tema 1", e$cifras_a[1], e$cifras_b[1]))
   off <- xml2::xml_find_first(xml, "//p:graphicFrame[.//a:tbl]/p:xfrm/a:off")
   x_tab <- as.numeric(xml2::xml_attr(off, "x")) / 914400
   expect_gt(x_tab, 7)                                                                # al costado, a la derecha
@@ -241,6 +241,8 @@ test_that("lámina de líneas y puntos con tabla: nativa al costado, gráfico m�
 test_that("lámina de líneas y puntos: sin sitio en ninguna parte la tabla se omite con aviso y el gráfico sigue", {
   r <- .rt_render(12L, forma = "puntos", tabla = "si")
   e <- attr(r$g, "pulso_espec")
+  expect_identical(.lam_pesas_tabla_plan(e)$lugar, "costado")   # doce criterios de una línea sí caben: la fila mide lo que su texto
+  e$tabla$ejes <- paste("Criterio con un nombre largo que pide dos o tres líneas en su columna de la tabla", 1:12)
   plan <- .lam_pesas_tabla_plan(e)
   expect_identical(plan$lugar, "omitir")
   avisos <- character(0)

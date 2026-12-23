@@ -31,25 +31,29 @@
 
 #' Dibuja la tabla, sus franjas y su leyenda entre `y0` y `yf`, centradas en ese alto
 #' @param lugar Salida de `.lam_radar_tabla_lugar`.
+#' @param filas `NULL`, o `list(y, alto)`: las filas van a la altura de las del gráfico vecino (lamina_tabla_publicos.R).
+#' @param nombre Nombre del gráfico en las piezas de la lámina.
 #' @return El documento.
 #' @keywords internal
-.lam_radar_tabla_dibujar <- function(doc, espec, lugar, y0, yf) {
+.lam_radar_tabla_dibujar <- function(doc, espec, lugar, y0, yf, filas = NULL, nombre = "radar") {
   M <- .std_comp("tabla_radar"); azul <- .std_color("azul"); ejes <- .lam_radar_ejes_tabla(espec); K <- length(ejes); k <- length(espec$grupos)
   ws <- lugar$ws; ancho <- sum(ws); x <- lugar$x; nl <- lugar$filas_leyenda
   fijo <- M$franja + M$bajo_franja + (if (nl) M$sobre_leyenda + 0.3 * nl else 0)
   fila <- max(lugar$fila_min, min(lugar$fila, (yf - y0 - fijo) / K))
   y <- y0 + max(0, yf - y0 - fijo - K * fila) / 2; yt <- y + M$franja + M$bajo_franja
+  if (is.list(filas)) { fila <- filas$alto; yt <- filas$y; y <- yt - M$franja - M$bajo_franja }
   lz <- .lam_lienzo()
-  # El rótulo de la primera columna solo si lo declaró el analista; "Indicador" es el de fábrica y no dice nada.
+  # El rótulo de la primera columna solo si lo declaró el analista; "Indicador" es el de fábrica y no dice nada. El cuadro de
+  # texto trae 0.1 in de margen: se descuenta para que arranque donde arrancan los criterios.
   enc <- trimws(as.character(espec$encabezado %||% "")[1])
   if (!is.na(enc) && nzchar(enc) && !identical(enc, "Indicador"))
-    .lam_txt(lz, enc, x + M$relleno, yt - 0.3, ws[1] - M$relleno, 0.26, .std_pt("actor"), azul, bold = TRUE, nombre = "radar:tabla_encabezado")
+    .lam_txt(lz, enc, x + M$relleno - 0.1, yt - 0.3, ws[1] - M$relleno + 0.1, 0.26, .std_pt("actor"), azul, bold = TRUE, nombre = paste0(nombre, ":tabla_encabezado"))
   xs <- x + cumsum(ws)[seq_len(k)]
   if (nl) {
-    for (j in seq_len(k)) .lam_caja(lz, xs[j] + 0.06, y, ws[j + 1L] - 0.12, M$franja, unname(espec$colores[[j]]), nombre = "radar:franja", borde = NA)
+    for (j in seq_len(k)) .lam_caja(lz, xs[j] + 0.06, y, ws[j + 1L] - 0.12, M$franja, unname(espec$colores[[j]]), nombre = paste0(nombre, ":franja"), borde = NA)
     .lam_leyenda_panel(lz, yt + K * fila + M$sobre_leyenda, espec$grupos, unname(espec$colores), x + ancho / 2, x, x + ancho)
   }
-  doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:radar:leyenda")
+  doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:", nombre, ":leyenda"))
   d <- data.frame(ejes, as.matrix(espec$cifras), check.names = FALSE, stringsAsFactors = FALSE); names(d) <- paste0("c", seq_along(d))
   ft <- flextable::delete_part(flextable::flextable(d), part = "header")
   ft <- flextable::font(ft, fontname = .std_pt("fuente"), part = "all"); ft <- flextable::fontsize(ft, size = lugar$pt, part = "body")
