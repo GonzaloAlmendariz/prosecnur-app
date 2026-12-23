@@ -15,9 +15,11 @@ function scratch() {
   fs.mkdirSync(path.join(dir, 'frontend/src/lib/navegacion'), { recursive: true })
   fs.mkdirSync(path.join(dir, 'frontend/src/api'), { recursive: true })
   fs.mkdirSync(path.join(dir, '.claude/skills/fixture'), { recursive: true })
+  fs.mkdirSync(path.join(dir, '.claude/rules'), { recursive: true })
   fs.mkdirSync(path.join(dir, '.claude/agents'), { recursive: true })
   fs.writeFileSync(path.join(dir, 'Makefile'), 'listo:\n\t@true\n')
   fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '# fixture\n')
+  fs.writeFileSync(path.join(dir, '.claude/rules/fixture.md'), '---\npaths:\n  - "Makefile"\n---\n\n# regla fixture\n')
   fs.writeFileSync(path.join(dir, '.claude/skills/fixture/SKILL.md'), '# skill fixture\n')
   fs.writeFileSync(path.join(dir, '.claude/agents/fixture.md'), '# agent fixture\n')
   fs.writeFileSync(path.join(dir, 'frontend/src/lib/modules.ts'), [
@@ -88,7 +90,7 @@ const baseManifest = (over = {}) => ({
         forbidden_prefixes: ['prosecnur-']
       },
       instructions: {
-        roots: ['CLAUDE.md', '.claude/skills', '.claude/agents'],
+        roots: ['CLAUDE.md', '.claude/rules', '.claude/skills', '.claude/agents'],
         forbidden_fragments: [
           'contrato de navegación v2',
           'uno de estos tres niveles',
@@ -117,7 +119,7 @@ test('un fixture semántico conforme pasa y expone estado legible', () => {
     { navigation: 'ok', frontendApi: 'ok', externalSkills: 'ok', instructions: 'ok' }
   )
   assert.equal(report.semantic.frontendApi.domainModules.length, 1)
-  assert.equal(report.semantic.instructions.scanned, 3)
+  assert.equal(report.semantic.instructions.scanned, 4)
 })
 
 test('policy.semantic_contract es obligatorio y falla con una acción concreta', () => {
@@ -290,6 +292,46 @@ test('rutas y make targets citados deben existir', () => {
   assert.equal(errors.filter((e) => e.includes('inexistente')).length, 2)
 })
 
+test('una regla cuya carpeta cambió de nombre falla con el patrón que quedó suelto', () => {
+  const dir = scratch()
+  file(dir, 'api/R/motor_base.R', 5)
+  file(dir, 'frontend/src/features/carga/panel/Carga.tsx', 5)
+  fs.writeFileSync(path.join(dir, '.claude/rules/motor.md'), [
+    '---',
+    'paths:',
+    '  - "api/R/{motor_,retirado_}*.R"',
+    '  - "frontend/src/features/{carga,renombrada}/**"',
+    '---',
+    '',
+    '# Motor',
+    ''
+  ].join('\n'))
+  const { errors, report } = runGovernanceAudit(baseManifest(), dir)
+  assert.deepEqual(report.rules.unreachable, [
+    { doc: '.claude/rules/motor.md', pattern: 'api/R/retirado_*.R' },
+    { doc: '.claude/rules/motor.md', pattern: 'frontend/src/features/renombrada/**' }
+  ])
+  assert.equal(errors.filter((e) => e.includes('regla que no se carga')).length, 2)
+
+  file(dir, 'api/R/retirado_uno.R', 5)
+  file(dir, 'frontend/src/features/renombrada/Vista.tsx', 5)
+  assert.deepEqual(runGovernanceAudit(baseManifest(), dir).errors, [])
+})
+
+test('una regla sin paths falla, porque se cargaría en toda sesión', () => {
+  const dir = scratch()
+  fs.writeFileSync(path.join(dir, '.claude/rules/suelta.md'), '# Regla sin zona\n')
+  const { errors } = runGovernanceAudit(baseManifest(), dir)
+  assert.deepEqual(errors, ['regla sin zona: .claude/rules/suelta.md no declara paths y se cargaría en toda sesión'])
+})
+
+test('las rutas que cita una regla también deben existir', () => {
+  const dir = scratch()
+  fs.appendFileSync(path.join(dir, '.claude/rules/fixture.md'), 'El motor vive en `api/R/fantasma.R`.\n')
+  const { report } = runGovernanceAudit(baseManifest(), dir)
+  assert.deepEqual(report.docs.brokenPaths, [{ doc: '.claude/rules/fixture.md', cited: 'api/R/fantasma.R' }])
+})
+
 test('una ruta con el doble de la carga mediana avisa sin fallar', () => {
   const dir = scratch()
   const routes = {
@@ -319,7 +361,7 @@ test('--audit corre sobre el repositorio real y emite veredicto', () => {
   } catch (error) {
     assert.equal(error.status, 1, 'un hallazgo debe salir con código 1, no con un fallo de ejecución')
     const found = `${error.stdout ?? ''}${error.stderr ?? ''}`
-    assert.match(found, /^ERROR: (archivo congelado creció|congelado inexistente|congelado sin línea base|monolito sin gobierno|skill huérfano|agente huérfano|ruta inexistente citada|make target citado|contrato semántico)/m,
+    assert.match(found, /^ERROR: (archivo congelado creció|congelado inexistente|congelado sin línea base|monolito sin gobierno|skill huérfano|agente huérfano|ruta inexistente citada|regla sin zona|regla que no se carga|make target citado|contrato semántico)/m,
       'todo hallazgo debe pertenecer a una categoría declarada de la auditoría')
   }
 })

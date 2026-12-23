@@ -21,9 +21,12 @@ Prosecnur is a local-first desktop app: Electron + React/Vite/TypeScript +
 R/Plumber in `api/`, with portable `.pulso` projects and secrets kept outside
 `.pulso`. Do not reference or modify the deprecated `../prosecnur/` directory.
 
-House rules, verification gates and the project agentic OS (subagents in
-`.claude/agents/`, skills in `.claude/skills/`) are defined in `CLAUDE.md` at
-the repo root. Debt metrics baseline lives in `docs/qa/deuda-baseline.md`.
+House rules and verification checks are defined in `CLAUDE.md` at the repo
+root. The rules of each area live in `.claude/rules/`: every file lists in its
+frontmatter the `paths` it governs. Before editing or reviewing files, read the
+rules whose `paths` match them, because only Claude loads them on its own.
+Subagents are in `.claude/agents/` and skills in `.claude/skills/`. Debt metrics
+baseline lives in `docs/qa/deuda-baseline.md`.
 
 ## Claude + Codex compatibility
 
