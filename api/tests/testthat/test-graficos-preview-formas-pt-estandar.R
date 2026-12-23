@@ -62,16 +62,16 @@ test_that("escala en filas con cifras chicas y Top Two Box: premisa, cifra_fuera
   expect_identical(.pe_una(formas, "cifra_fuera")$pt_estandar, 12)
   expect_identical(.pe_una(formas, "box:rotulo")$pt_estandar, as.numeric(.std_pt("rotulo_top_two_box")))
   for (n in c("premisa", "cifra", "cifra_fuera", "box:rotulo")) expect_false(.pe_rojo(.pe_una(formas, n)), info = n)
-  # `box:cifra` de la escala no tiene un cuerpo único (14 en filas, 28 en la afirmación sola)
-  expect_true(is.na(.pe_una(formas, "box:cifra")$pt_estandar))
+  expect_identical(.pe_una(formas, "box:cifra")$pt_estandar, as.numeric(.std_pt("cifra")))
 })
 
-test_that("la afirmación sola con Top Two Box (cifra de 28 pt) no se marca contra el 14 de `cifra`", {
+# Gonzalo, 2026-12-23: el Top Two Box mide lo mismo que las demás cifras, también en la afirmación sola (antes, 28 pt).
+test_that("el Top Two Box de la afirmación sola mide lo que las cifras de la barra", {
   formas <- .pe_formas(list(a = p_slide_1_grafico(titulo = "Sola", grafico = p_barras_apiladas("p1",
     overrides = list(mostrar_barra_extra = TRUE, barra_extra_preset = "top2box", top2box_labels = .pe_niv[3:4])))))
   box <- .pe_una(formas, "box:cifra")
-  expect_identical(box$pt_max, 28)
-  expect_true(is.na(box$pt_estandar))
+  expect_identical(box$pt_max, as.numeric(.std_pt("cifra")))
+  expect_identical(box$pt_estandar, as.numeric(.std_pt("cifra")))
   expect_false(.pe_rojo(box))
 })
 

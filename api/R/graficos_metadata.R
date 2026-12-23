@@ -183,6 +183,12 @@
 
 # Las claves que `barra_extra` reemplaza siguen declaradas para planes y proyectos viejos (se migran al abrirlos), pero
 # ya no se ofrecen: `heredado = TRUE`.
+# Color de la columna Top Two Box de un gráfico (Gonzalo, 2026-12-23; lamina_color_box.R). Vacío: el del informe.
+.arg_color_top_two_box <- function() {
+  list(name = "color_barra_extra", label = "Color del Top Two Box", tipo_input = "color", grupo = "estilo", via_overrides = TRUE,
+       descripcion = "Color del rótulo y las cifras de la columna Top Two Box de este gráfico. Vacío: el del informe.")
+}
+
 .arg_heredado_barra_extra <- function(arg) {
   arg$heredado <- TRUE
   arg$descripcion <- paste0("(Heredado: ahora es la opción «Barra extra».) ", arg$descripcion %||% "")
@@ -1460,7 +1466,8 @@
       # M10 de la maqueta (Gonzalo, 2026-10-13): «poder mostrar o quitar el número de respuestas por actor».
       list(name = "mostrar_respuestas", label = "Respuestas por público", tipo_input = "bool", grupo = "valores",
            default = FALSE,
-           descripcion = "Opcional, apagado por defecto: escribe «116 respuestas» bajo el nombre de cada público. El pie «Base» y el «x de y» de las bases chicas no dependen de esto.")
+           descripcion = "Opcional, apagado por defecto: escribe \"116 respuestas\" bajo el nombre de cada público. El pie \"Base\" y el \"x de y\" de las bases chicas no dependen de esto."),
+      .arg_color_top_two_box()
     ), .args_graf_comunes())
   ),
 
@@ -1520,6 +1527,7 @@
              descripcion = "Combina las dos mejores categorías (ej. 'Muy de acuerdo' + 'De acuerdo') en una barra extra.")),
       list(name = "top2box_labels",label = "Etiquetas Top 2",tipo_input = "codigos_list",  grupo = "filtro",
            descripcion = "Las dos categorías de la escala que suman el Top Two Box. Sin ellas, el gráfico omite la columna y lo avisa: no se deducen del orden."),
+      .arg_color_top_two_box(),
       list(name = "wrap_y",        label = "Ancho etiquetas Y", tipo_input = "number",    grupo = "avanzado",
            descripcion = "Máximo de caracteres por línea en las etiquetas del eje Y. Recomendado: 30-80."),
       # C40: formal de `p_barras_multiapiladas()`; en «Combinar bloques» cada bloque lo hereda. Default = preset `multi_apiladas`.
@@ -1531,7 +1539,7 @@
       # M10 de la maqueta (Gonzalo, 2026-10-13): «poder mostrar o quitar el número de respuestas por actor».
       list(name = "mostrar_respuestas", label = "Respuestas por público", tipo_input = "bool", grupo = "valores",
            default = FALSE,
-           descripcion = "Opcional, apagado por defecto: escribe «116 respuestas» bajo el nombre de cada público. El pie «Base» y el «x de y» de las bases chicas no dependen de esto."),
+           descripcion = "Opcional, apagado por defecto: escribe \"116 respuestas\" bajo el nombre de cada público. El pie \"Base\" y el \"x de y\" de las bases chicas no dependen de esto."),
       # N2 (Renzo, 2026-10-22): la línea gris que separa un tema del siguiente.
       list(name = "filete_temas", label = "Línea entre temas", tipo_input = "bool", grupo = "valores",
            default = FALSE,
@@ -2732,6 +2740,7 @@
       list(name = "top2box_labels", label = "Categorías del Top 2 Box", tipo_input = "categorias_escala", grupo = "valores",
            via_overrides = TRUE, ejemplo = "ej. De acuerdo, Totalmente de acuerdo",
            descripcion = "Qué categorías suman al Top 2 Box, por su nombre exacto tal como aparece en la escala."),
+      .arg_color_top_two_box(),
       # Paleta y color del mapa de calor (Gonzalo, 2026-12-20; lamina_calor_paleta.R).
       list(name = "paleta_calor", label = "Paleta del mapa de calor", tipo_input = "choice", grupo = "estilo", via_overrides = TRUE,
            default = "azul",
@@ -2777,9 +2786,9 @@
            descripcion = "La palabra del aviso de cada línea. Ej. «nivel» escribe «Crece con el nivel»."),
       list(name = "lectura", label = "Lectura al margen", tipo_input = "textarea", grupo = "textos",
            descripcion = "Texto en gris a la derecha, sin marcas. Sirve para un análisis complementario."),
-      list(name = "leyenda_series", label = "Leyenda de las líneas", tipo_input = "choice", grupo = "textos", default = "derecha",
-           choices = list(list(value = "derecha", label = "A la derecha"), list(value = "abajo", label = "Abajo")),
-           descripcion = "A la derecha, junto a la lectura; o abajo, centrada, con el gráfico a todo el ancho."),
+      list(name = "leyenda_series", label = "Leyenda de las líneas", tipo_input = "choice", grupo = "textos", default = "abajo",
+           choices = list(list(value = "abajo", label = "Abajo"), list(value = "derecha", label = "A la derecha")),
+           descripcion = "Abajo, centrada, con el gráfico a todo el ancho; o a la derecha, junto a la lectura."),
       list(name = "mostrar_tendencia", label = "Aviso de tendencia", tipo_input = "bool", grupo = "datos", default = TRUE,
            descripcion = "Recuadro que dice si la línea crece o baja con el nivel. Apagado, quedan solo las marcas de cada nivel."),
       list(name = "rotular_bandas", label = "Rótulo de la banda entre líneas", tipo_input = "bool", grupo = "textos", default = TRUE,

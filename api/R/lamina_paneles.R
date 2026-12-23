@@ -41,7 +41,7 @@
 .lam_likert_panel <- function(lz, espec, x, y, w, filas, g = 0.34, fila = 0.66, wlab = 1.45, size_lab = 11, altos = NULL,
                               aire = NULL, alinear = "right", hueco = 0.1, cab = 0.3, bloques = NULL) {
   ttb_col <- !is.null(espec$box$unidades)
-  verde <- .std_color("verde_top_two_box")
+  verde <- .color_top_two_box(espec)
   wttb <- if (ttb_col) .std_geom("columna_top_two_box") else 0
   xb <- x + wlab + 0.12; wb <- w - wlab - 0.12 - wttb - (if (ttb_col) hueco else 0)
   if (ttb_col) {

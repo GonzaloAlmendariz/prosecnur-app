@@ -224,10 +224,8 @@
   .lam_barra_apilada(lz, xb, yb, wb, .lam_escala_seg(espec, fl$i), g)
   for (cc in cb$cols) {
     .lam_txt(lz, cc$rotulo, cc$x - 0.1, yb - 0.45, wcol + 0.1, 0.26, .std_pt("rotulo_top_two_box"), cc$color, bold = TRUE, align = "center", nombre = paste0(cc$prefijo, ":rotulo"))
-    .lam_txt(lz, cc$caja$cifras[fl$i], cc$x - 0.1, yb + g / 2 - 0.3, wcol + 0.1, 0.6, 28, cc$color, bold = TRUE, align = "center", nombre = paste0(cc$prefijo, ":cifra"))
-    # Base chica: "x de y" bajo la cifra, con la misma regla que las filas.
-    casos <- if (con_n && .lam_base_chica(espec)) .lam_casos_texto(cc$caja, espec, fl$i) else NULL
-    if (!is.null(casos)) .lam_txt(lz, casos, cc$x - 0.1, yb + g / 2 + 0.3, wcol + 0.1, 0.24, .std_pt("n"), .std_color("texto_tenue"), align = "center", nombre = paste0(cc$prefijo, ":casos"))
+    # La cifra mide lo mismo que en las demás láminas de escala (Gonzalo, 2026-12-23), con "x de y" debajo si la base es chica.
+    .lam_etiqueta_box(lz, espec, cc$x - 0.1, yb, g, fl$i, con_n = con_n && .lam_base_chica(espec), caja = cc$caja, color = cc$color, w = wcol + 0.1, prefijo = cc$prefijo)
   }
   l <- espec$leyenda
   .lam_leyenda(lz, yb + g + .std_comp("escala", "aire_leyenda_solo"), espec$categorias$rotulo[l], espec$categorias$color[l], centrar_en = xb + wb / 2, pt = .std_pt("leyenda_escala"))

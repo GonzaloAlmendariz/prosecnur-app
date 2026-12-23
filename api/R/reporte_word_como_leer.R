@@ -43,7 +43,7 @@
   stopifnot(length(rot) == k, k >= 3L, k <= 5L)
   pal <- unname(if (k == 5L) .std_paleta("likert_neutro") else if (k == 3L) .std_paleta("likert")[c(1, 3, 4)] else .std_paleta("likert")[seq_len(k)])
   x1 <- cumsum(pct); x0 <- x1 - pct; d <- data.frame(x0 = x0, x1 = x1, k = factor(rot, levels = rot), p = pct)
-  idx <- if (arriba) (k - 1L):k else 1:2; col <- if (arriba) .WORD_TINTA$verde else .std_color("naranja_bottom_two_box"); nom <- if (arriba) "Top Two Box" else "Bottom Two Box"
+  idx <- if (arriba) (k - 1L):k else 1:2; col <- if (arriba) getOption("prosecnur.color_top_two_box") %||% .WORD_TINTA$verde else .std_color("naranja_bottom_two_box"); nom <- if (arriba) "Top Two Box" else "Bottom Two Box"
   a <- x0[idx[1]]; b <- x1[idx[2]]; s <- sum(pct[idx])
   g <- ggplot2::ggplot(d) + ggplot2::geom_rect(ggplot2::aes(xmin = .data$x0, xmax = .data$x1 + 0.05, ymin = 0, ymax = 1, fill = .data$k)) +
     ggplot2::scale_fill_manual(values = stats::setNames(pal, rot)) +

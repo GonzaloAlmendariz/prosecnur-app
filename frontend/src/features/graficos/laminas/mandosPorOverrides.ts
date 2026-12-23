@@ -6,7 +6,7 @@
 
 // U10 (2026-11-05): `mostrar_frecuencia` del histograma tampoco es formal de `p_histograma()`; su `...` lo pasaría a
 // `overrides`, pero `.clean_rebuild_args` descarta antes todo lo que no es formal con nombre (router_graficos.R).
-export const MANDOS_ESPEJO_OVERRIDES: ReadonlySet<string> = new Set(["pista_barras", "colorear_por_opcion", "marca_mediana", "mostrar_frecuencia", "referencia_barra", "paleta_calor", "color_calor"]);
+export const MANDOS_ESPEJO_OVERRIDES: ReadonlySet<string> = new Set(["pista_barras", "colorear_por_opcion", "marca_mediana", "mostrar_frecuencia", "referencia_barra", "paleta_calor", "color_calor", "color_barra_extra"]);
 
 /**
  * B8 (ronda 20): «Referencia de las barras» viaja por `overrides` en las barras agrupadas y categóricas, pero en

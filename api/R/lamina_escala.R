@@ -206,7 +206,7 @@
   sprintf("%d de %d", as.integer(round(x)), as.integer(round(y)))
 }
 
-.lam_etiqueta_box <- function(lz, espec, x, yb, g, i, con_n, caja = espec$box, color = .std_color("verde_top_two_box"),
+.lam_etiqueta_box <- function(lz, espec, x, yb, g, i, con_n, caja = espec$box, color = .color_top_two_box(espec),
                               w = .std_comp("escala", "columna_box"), prefijo = "box") {
   casos <- if (isTRUE(con_n)) .lam_casos_texto(caja, espec, i) else NULL
   .lam_txt(lz, caja$cifras[i], x, yb + (g - 0.32) / 2 - (if (!is.null(casos)) 0.1 else 0), w, 0.32, .std_pt("cifra"), color,
@@ -234,7 +234,7 @@
   tope <- .std_geom("ancho") - .std_geom("margen_der") - .lam_ancho_tinta(rot_der, .std_pt("rotulo_top_two_box"), TRUE) / 2
   centro <- function(dx) min(L$x_top_two_box + 0.75, tope) - dx
   cols <- list()
-  if (ttb) cols[[1]] <- list(caja = espec$box, color = .std_color("verde_top_two_box"), x = centro(paso) - wcol / 2,
+  if (ttb) cols[[1]] <- list(caja = espec$box, color = .color_top_two_box(espec), x = centro(paso) - wcol / 2,
                              prefijo = "box", rotulo = .lam_rotulo_box(espec$box$rotulo %||% .PPT_ROTULO_TOP_TWO_BOX))
   if (btb) cols[[2]] <- list(caja = espec$box2, color = .std_color("naranja_bottom_two_box_texto"), x = centro(0) - wcol / 2,
                              prefijo = "box2", rotulo = .lam_rotulo_box(espec$box2$rotulo %||% "Bottom Two Box"))
@@ -252,7 +252,7 @@
 #' barra y 0.22 in de aire. Grosor de la tabla estándar y aire para las cifras chicas.
 #' @keywords internal
 .lam_filas_box <- function(lz, espec, filas, x, y, w, pregunta = NULL, wlab = .std_comp("filas", "ancho_rotulo"), g = NULL, fila = NULL) {
-  azul <- .std_color("azul"); verde <- .std_color("verde_top_two_box")
+  azul <- .std_color("azul"); verde <- .color_top_two_box(espec)
   naranja <- .std_color("naranja_bottom_two_box_texto")
   cols <- Filter(Negate(is.null), list(
     if (!is.null(espec$box$unidades)) list(b = espec$box, color = verde),
