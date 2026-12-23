@@ -38,7 +38,7 @@ test_that("el worker callr corre con locale UTF-8 aunque el padre no lo garantic
     }
   )
 
-  deadline <- Sys.time() + 30
+  deadline <- Sys.time() + 90
   repeat {
     job <- job_poll(job_id)
     if (!identical(job$status, "running")) break
@@ -79,7 +79,7 @@ test_that("una función top-level del paquete se re-resuelve en el namespace fre
     args = list("cube")
   )
 
-  deadline <- Sys.time() + 30
+  deadline <- Sys.time() + 90
   repeat {
     job <- job_poll(job_id)
     if (!identical(job$status, "running")) break

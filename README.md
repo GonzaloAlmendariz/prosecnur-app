@@ -159,8 +159,8 @@ El CI ([`.github/workflows/quality.yml`](.github/workflows/quality.yml)) corre
 el frontend (typecheck, vitest, build y auditoría de dependencias), los
 contratos de interfaz con Chromium, la sincronización de agentes y el backend R
 con las versiones exactas de `api/renv.lock`: los contratos transversales, que
-avisan en unos 10 minutos, `R CMD check` y la suite testthat completa en cuatro
-partes.
+avisan en unos 5 minutos, `R CMD check` y la suite testthat completa, repartida
+en ocho máquinas (`scripts/suite-r.R`).
 
 Para reproducir defectos sin datos reales, el repo trae un proyecto sintético
 de auditoría (`make audit-reference-build`, ver

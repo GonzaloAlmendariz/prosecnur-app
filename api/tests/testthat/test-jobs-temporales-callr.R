@@ -4,7 +4,7 @@
 # que nada se borraba: un warm start deja ~713 MB por corrida y un backend de
 # una mañana acumuló 16 GB (2026-10-30, disco lleno en una semana).
 
-.esperar_job <- function(job_id, segundos = 30) {
+.esperar_job <- function(job_id, segundos = 90) {
   deadline <- Sys.time() + segundos
   repeat {
     job <- job_poll(job_id)

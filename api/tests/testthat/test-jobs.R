@@ -22,7 +22,9 @@ test_that("job_submit no rompe workers antiguos sin progress_path", {
     args = list(value = 42L)
   )
 
-  deadline <- Sys.time() + 15
+  # Solo evita que un worker colgado detenga la suite: con otros archivos
+  # corriendo a la vez, arrancar el proceso toma más de 15 segundos.
+  deadline <- Sys.time() + 90
   repeat {
     job <- job_poll(job_id)
     if (!identical(job$status, "running")) break

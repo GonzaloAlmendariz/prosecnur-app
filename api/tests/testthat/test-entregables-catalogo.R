@@ -111,8 +111,7 @@
 }
 
 .cat_kinds_en_api <- function() {
-  dir_r <- testthat::test_path("..", "..", "R")
-  archivos <- sort(list.files(dir_r, pattern = "\\.R$", full.names = TRUE))
+  archivos <- .fuentes_r_con(testthat::test_path("..", "..", "R"), names(.REGISTRADORES))
   do.call(rbind, lapply(archivos, function(f) {
     .cat_kinds_literales(parse(f, keep.source = FALSE, encoding = "UTF-8"), basename(f))
   }))

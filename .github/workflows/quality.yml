@@ -22,7 +22,10 @@ concurrency:
 
 env:
   R_VERSION: '4.5.1'
-  NODE_VERSION: '20'
+  # La misma versión de los hilos de la nube. Las pruebas de la interfaz usan un
+  # 31 % menos de procesador que con Node 20, sin soporte desde abril de 2026
+  # (medido el 2026-12-23). Los instaladores se arman en release.yml, con la suya.
+  NODE_VERSION: '22'
   PNPM_VERSION: '10'
 
 jobs:
@@ -73,16 +76,16 @@ jobs:
         if: ${{ !cancelled() && steps.node.outcome == 'success' }}
         run: node scripts/release-contract.mjs preview
 
-  # Frontend y backend corren en paralelo: el typecheck roto avisa en ~3-4 min
-  # en vez de esperar los ~15 min del suite R (historial: dos releases muertos
-  # por TS2307 que recién se supo a los 20 min).
+  # Frontend y backend corren en paralelo, y las pruebas del frontend van en su
+  # propio job: un typecheck o un build roto avisa en unos 5 minutos en vez de
+  # esperar a los demás (historial: dos releases muertos por TS2307 que recién
+  # se supo a los 20 min).
   frontend:
-    name: Frontend (typecheck, tests, build, audits)
+    name: Frontend (typecheck, build, contracts, audits)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # El árbol ya no cabe en el tope por defecto de Node (~2 GB): en el corte
-    # 0.9.6 murieron por «JavaScript heap out of memory» primero el typecheck
-    # y, con él arreglado, el build de producción. Con 6 GB pasan los dos.
+    # El build de producción no cabe en el tope por defecto de Node (~2 GB): en
+    # el corte 0.9.6 murió por «JavaScript heap out of memory». Con 6 GB pasa.
     env:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
@@ -122,7 +125,7 @@ jobs:
       - name: Repository script contract tests
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
-          node --test $(ls scripts/tests/*.test.mjs | grep -vE 'check-r-lock|ui-quick-check-|visual-qa-readiness')
+          node --test $(ls scripts/tests/*.test.mjs | grep -vE 'check-r-lock|suite-r|ui-quick-check-|visual-qa-readiness')
 
       - name: Check technical-debt baseline
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -130,11 +133,7 @@ jobs:
 
       - name: Frontend typecheck
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: pnpm -C frontend exec tsc --noEmit --pretty false
-
-      - name: Frontend tests
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: pnpm -C frontend test
+        run: pnpm -C frontend typecheck
 
       - name: Frontend production build
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -157,115 +156,68 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm -C desktop audit --audit-level=high
 
-  # El backend R va en tres jobs. Antes era uno solo de ~90 min: 40 de ellos
-  # recompilando la librería R en cada run, porque `actions/cache` sólo guarda
-  # en su post-step si el job termina en verde, y con la suite en rojo la
-  # caché no se escribía nunca. Ahora la librería se restaura y se GUARDA en
-  # `backend-r-deps` en cuanto queda instalada, pase lo que pase después; el
-  # check y los tests la consumen en paralelo, y los tests se reparten en
-  # cuatro shards.
-  backend-r-deps:
-    name: Backend R (lock + librería exacta)
+  # Vitest reparte sus archivos entre tres máquinas. En una sola tardaban 15
+  # minutos y eran 3 de cada 4 minutos del job del frontend (2026-12-23).
+  frontend-tests:
+    name: Frontend tests (shard ${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 30
+    strategy:
+      # Como en los tests de R: un shard rojo no cancela a los otros.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      # El contexto `runner` no existe a nivel de job: declarar aquí
-      # `env: R_LIBS_USER: ${{ runner.temp }}/…` invalida el workflow entero y
-      # GitHub lo rechaza sin crear un solo job. Se exporta desde un step, que
-      # es donde $RUNNER_TEMP sí está resuelto, y queda visible para el resto.
-      - name: Configure R library path
-        run: echo "R_LIBS_USER=${RUNNER_TEMP}/prosecnur-r-library" >> "$GITHUB_ENV"
-
-      - name: Setup R
-        uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
-        with:
-          r-version: ${{ env.R_VERSION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      # Vive aquí y no en `frontend` porque ejecuta los descargadores de
-      # binarios R con Rscript: sin R en el PATH el proceso ni arranca y el
-      # assert sólo puede reportar `null null`. Va antes del grueso del job
-      # para que un lock roto avise en segundos, no a los 27 minutos.
-      - name: R lock and offline installer contract tests
-        run: node --test scripts/tests/check-r-lock.test.mjs
-
-      - name: Install R system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libcurl4-openssl-dev \
-            libfontconfig1-dev \
-            libfreetype6-dev \
-            libfribidi-dev \
-            libgdal-dev \
-            libgeos-dev \
-            libharfbuzz-dev \
-            libjpeg-dev \
-            libpoppler-cpp-dev \
-            libpng-dev \
-            libproj-dev \
-            libqpdf-dev \
-            librsvg2-dev \
-            libsodium-dev \
-            libssl-dev \
-            libtiff-dev \
-            libudunits2-dev \
-            libuv1-dev \
-            libxml2-dev \
-            libxt6 \
-            poppler-utils \
-            qpdf
-
-      - name: Restore exact R library
-        id: r-cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          path: ${{ env.R_LIBS_USER }}
-          key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
+          version: ${{ env.PNPM_VERSION }}
 
-      - name: Restore and verify exact R dependencies
-        run: Rscript launcher/install-r-deps.R
+      - name: Install frontend dependencies
+        run: pnpm -C frontend install --frozen-lockfile
 
-      # Se guarda aquí, no en un post-step: así una suite roja no condena al
-      # run siguiente a recompilar la librería entera.
-      - name: Save exact R library
-        if: steps.r-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ env.R_LIBS_USER }}
-          key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
+      - name: Frontend tests
+        run: pnpm -C frontend test --shard=${{ matrix.shard }}/3
 
-  # Los contratos que cualquier archivo puede romper (una ruta personal, un E_*
-  # sin registrar, una clave de sesión sin censar) corren también aquí, solos.
-  # Cuatro de ellos estaban en rojo en 25 de las 58 corridas con R en rojo, y en
-  # los shards eso se sabe entre 40 y 90 minutos después (medido el 2026-12-23).
-  # Este job avisa en unos 10 y no hace esperar a ningún otro. La lista vive en
-  # scripts/gate-area.R.
-  backend-r-contratos:
-    name: Backend R contracts (early warning)
-    needs: backend-r-deps
+  # La librería R se compila en unos 40 minutos, así que queda guardada con el
+  # hash de api/renv.lock y los demás jobs la restauran. Este solo la arma
+  # cuando el lock cambia; si ya existe, termina en segundos y los deja pasar.
+  # La guarda en cuanto queda instalada, no al final: `actions/cache` a secas
+  # solo escribe si el job termina en verde.
+  backend-r-deps:
+    name: Backend R (librería exacta)
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Configure R library path
-        run: echo "R_LIBS_USER=${RUNNER_TEMP}/prosecnur-r-library" >> "$GITHUB_ENV"
+      # setup-r deja R_LIBS_USER en $RUNNER_TEMP/Library, y la caché se busca
+      # por esa misma ruta escrita igual en todos los jobs.
+      - name: Look for the exact R library
+        id: r-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/Library
+          key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
+          lookup-only: true
 
       - name: Setup R
+        if: steps.r-cache.outputs.cache-hit != 'true'
         uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
         with:
           r-version: ${{ env.R_VERSION }}
 
       - name: Install R system dependencies
+        if: steps.r-cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -292,14 +244,135 @@ jobs:
             poppler-utils \
             qpdf
 
-      - name: Restore exact R library
+      - name: Install exact R dependencies
+        if: steps.r-cache.outputs.cache-hit != 'true'
+        run: Rscript launcher/install-r-deps.R
+
+      - name: Save exact R library
+        if: steps.r-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/Library
+          key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
+
+  # Los contratos que cualquier archivo puede romper (una ruta personal, un E_*
+  # sin registrar, una clave de sesión sin censar) corren también aquí, solos.
+  # Cuatro de ellos estaban en rojo en 25 de las 58 corridas con R en rojo
+  # (2026-12-23). Este job avisa en unos 5 minutos y no hace esperar a ningún
+  # otro. La lista vive en scripts/gate-area.R.
+  backend-r-contratos:
+    name: Backend R contracts (early warning)
+    needs: backend-r-deps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Las máquinas de GitHub bajan los paquetes de Ubuntu de un servidor que a
+      # ratos entrega 100 KB por segundo: en una de cada cuatro corridas, alguna
+      # máquina de pruebas tardó más de 9 minutos en quedar lista, y en una de
+      # cada diez más de 22 (70 corridas, 2026-12-23). Los .deb se guardan por
+      # semana. apt compara versiones: usa los guardados que sigan vigentes y
+      # baja los demás, así que sin caché todo funciona igual, solo más lento.
+      # Los jobs que siguen repiten estos pasos con su alias (`*`).
+      - &apt-carpeta
+        name: Keep downloaded Ubuntu packages
+        run: |
+          mkdir -p "$HOME/apt-debs/partial"
+          echo "Dir::Cache::archives \"$HOME/apt-debs/\";" | sudo tee /etc/apt/apt.conf.d/99apt-debs
+          echo "SEMANA=$(date -u +%G-%V)" >> "$GITHUB_ENV"
+
+      - &apt-guardados
+        name: Restore Ubuntu packages
+        id: apt
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: ${{ env.R_LIBS_USER }}
+          path: ~/apt-debs/*.deb
+          key: apt-${{ runner.os }}-${{ env.R_VERSION }}-${{ env.SEMANA }}
+
+      - &setup-r
+        name: Setup R
+        uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
+        with:
+          r-version: ${{ env.R_VERSION }}
+
+      - &sistema-r
+        name: Install R system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libcurl4-openssl-dev \
+            libfontconfig1-dev \
+            libfreetype6-dev \
+            libfribidi-dev \
+            libgdal-dev \
+            libgeos-dev \
+            libharfbuzz-dev \
+            libjpeg-dev \
+            libpoppler-cpp-dev \
+            libpng-dev \
+            libproj-dev \
+            libqpdf-dev \
+            librsvg2-dev \
+            libsodium-dev \
+            libssl-dev \
+            libtiff-dev \
+            libudunits2-dev \
+            libuv1-dev \
+            libxml2-dev \
+            libxt6 \
+            poppler-utils \
+            qpdf
+
+      # Los de LibreOffice se bajan aquí sin instalarlos, para que las máquinas
+      # de pruebas también los encuentren.
+      - name: Download the packages the test machines add
+        if: steps.apt.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y --no-install-recommends --download-only \
+            fonts-liberation \
+            libreoffice-core \
+            libreoffice-writer \
+            libreoffice-impress
+
+      - name: Save Ubuntu packages
+        if: steps.apt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/apt-debs/*.deb
+          key: apt-${{ runner.os }}-${{ env.R_VERSION }}-${{ env.SEMANA }}
+
+      - &libreria-r
+        name: Restore exact R library
+        id: libreria
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/Library
           key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
           fail-on-cache-miss: true
 
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Cada uno corre aunque otro haya fallado, para ver todos los rojos.
+      - name: Verify exact R dependencies
+        run: Rscript launcher/install-r-deps.R
+
+      # Aquí y no con los demás contratos de scripts: necesitan Rscript.
+      - name: R lock and offline installer contract tests
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        run: node --test scripts/tests/check-r-lock.test.mjs
+
+      - name: R test runner contract
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        run: node --test scripts/tests/suite-r.test.mjs
+
       - name: Cross-cutting contracts
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
         run: Rscript scripts/gate-area.R --transversales
 
   backend-r:
@@ -310,52 +383,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      # El contexto `runner` no existe a nivel de job: declarar aquí
-      # `env: R_LIBS_USER: ${{ runner.temp }}/…` invalida el workflow entero y
-      # GitHub lo rechaza sin crear un solo job. Se exporta desde un step, que
-      # es donde $RUNNER_TEMP sí está resuelto, y queda visible para el resto.
-      - name: Configure R library path
-        run: echo "R_LIBS_USER=${RUNNER_TEMP}/prosecnur-r-library" >> "$GITHUB_ENV"
-
-      - name: Setup R
-        uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
-        with:
-          r-version: ${{ env.R_VERSION }}
-
-      - name: Install R system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libcurl4-openssl-dev \
-            libfontconfig1-dev \
-            libfreetype6-dev \
-            libfribidi-dev \
-            libgdal-dev \
-            libgeos-dev \
-            libharfbuzz-dev \
-            libjpeg-dev \
-            libpoppler-cpp-dev \
-            libpng-dev \
-            libproj-dev \
-            libqpdf-dev \
-            librsvg2-dev \
-            libsodium-dev \
-            libssl-dev \
-            libtiff-dev \
-            libudunits2-dev \
-            libuv1-dev \
-            libxml2-dev \
-            libxt6 \
-            poppler-utils \
-            qpdf
-
-      - name: Restore exact R library
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ env.R_LIBS_USER }}
-          key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
-          fail-on-cache-miss: true
+      - *apt-carpeta
+      - *apt-guardados
+      - *setup-r
+      - *sistema-r
+      - *libreria-r
 
       - name: R load_all
         run: Rscript -e "dir.create(Sys.getenv('R_LIBS_USER'), recursive = TRUE, showWarnings = FALSE); .libPaths(c(Sys.getenv('R_LIBS_USER'), .libPaths())); pkgload::load_all('api', quiet = TRUE)"
@@ -373,84 +405,46 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/r-check"
           R CMD check --no-manual --no-build-vignettes --output="${RUNNER_TEMP}/r-check" "$package_tarball"
 
+  # La suite suma 177 minutos de pruebas (2026-12-23). Se reparte entre ocho
+  # máquinas y, dentro de cada una, entre cuatro procesos (scripts/suite-r.R).
   backend-r-tests:
-    name: Backend R tests (shard ${{ matrix.shard }}/4)
+    name: Backend R tests (shard ${{ matrix.shard }}/8)
     needs: backend-r-deps
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 60
     strategy:
       # Un shard rojo no cancela a los otros: el run tiene que mostrar TODOS
       # los rojos de una vez, no el primero.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - *apt-carpeta
+      - *apt-guardados
+      - *setup-r
+      - *sistema-r
+      - *libreria-r
 
-      # El contexto `runner` no existe a nivel de job: declarar aquí
-      # `env: R_LIBS_USER: ${{ runner.temp }}/…` invalida el workflow entero y
-      # GitHub lo rechaza sin crear un solo job. Se exporta desde un step, que
-      # es donde $RUNNER_TEMP sí está resuelto, y queda visible para el resto.
-      - name: Configure R library path
-        run: echo "R_LIBS_USER=${RUNNER_TEMP}/prosecnur-r-library" >> "$GITHUB_ENV"
-
-      - name: Setup R
-        uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
-        with:
-          r-version: ${{ env.R_VERSION }}
-
-      # fonts-liberation: Liberation Sans tiene las métricas de Arial. El motor de láminas mide la tinta de los textos
-      # con systemfonts y el gate de geometría (test-graficos-geometria-extrema.R) la compara: sin Arial ni su
-      # equivalente, fontconfig cae en DejaVu, más ancha, y las cuentas no son las de PowerPoint.
-      - name: Install R system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libcurl4-openssl-dev \
-            libfontconfig1-dev \
-            libfreetype6-dev \
-            libfribidi-dev \
-            libgdal-dev \
-            libgeos-dev \
-            libharfbuzz-dev \
-            libjpeg-dev \
-            libpoppler-cpp-dev \
-            libpng-dev \
-            libproj-dev \
-            libqpdf-dev \
-            librsvg2-dev \
-            libsodium-dev \
-            libssl-dev \
-            libtiff-dev \
-            libudunits2-dev \
-            libuv1-dev \
-            libxml2-dev \
-            libxt6 \
-            poppler-utils \
-            qpdf \
-            fonts-liberation
-
-      - name: Restore exact R library
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ env.R_LIBS_USER }}
-          key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
-          fail-on-cache-miss: true
-
-      # Sin estas dos herramientas, 18 tests de render real se saltaban en el CI
-      # y sólo corrían en una Mac (docs/qa/auditoria-saltos-tests-2026-11-04.md):
-      # Quarto (reportes de Cálculo de muestra, sustento, territorial y
-      # enumeradores) y LibreOffice headless (vistas previas de láminas, visor
-      # Word, miniaturas y Word del editor de formularios). Quarto va fijado a
-      # la misma versión que se usa en local y se verifica contra el digest
-      # que publica GitHub para ese asset.
-      - name: Install render tools (Quarto, LibreOffice)
+      # Quarto y LibreOffice, para los tests de render real, que sin ellos se
+      # saltan (docs/qa/auditoria-saltos-tests-2026-11-04.md): reportes de
+      # Cálculo de muestra, sustento, territorial y enumeradores; vistas previas
+      # de láminas, visor Word, miniaturas y Word del editor de formularios.
+      # Quarto va fijado a la misma versión que se usa en local y se verifica
+      # contra el digest que publica GitHub para ese asset.
+      # fonts-liberation: Liberation Sans tiene las métricas de Arial. El motor
+      # de láminas mide la tinta de los textos con systemfonts y el gate de
+      # geometría (test-graficos-geometria-extrema.R) la compara: sin Arial ni
+      # su equivalente, fontconfig cae en DejaVu, más ancha, y las cuentas no
+      # son las de PowerPoint.
+      - name: Install render tools (Quarto, LibreOffice, fonts)
         env:
           QUARTO_VERSION: 1.9.37
           QUARTO_SHA256: 98aad03c8ce11705caa7c48b8f6ea59f6ab02d1579e754ddb530c0f2e7b471c6
         run: |
           sudo apt-get install -y --no-install-recommends \
+            fonts-liberation \
             libreoffice-core \
             libreoffice-writer \
             libreoffice-impress
@@ -465,22 +459,18 @@ jobs:
       # Los workers callr de jobs deserializan closures contra el paquete
       # INSTALADO (trampa conocida: jobs.R re-resuelve por nombre en el
       # namespace instalado). Sin este paso, los tests de contrato HTTP que
-      # disparan jobs reales se skipean en CI.
+      # disparan jobs reales se skipean en CI. Va sin compilar a bytecode, que
+      # era casi todo el paso (de 3 a 4 minutos): `R CMD check` sí lo compila.
       - name: R CMD INSTALL (runtime de jobs)
         run: |
           R_LIB="$(Rscript -e 'cat(Sys.getenv("R_LIBS_USER"))')"
           mkdir -p "$R_LIB"
-          R CMD INSTALL --no-docs --no-multiarch --library="$R_LIB" api
+          R CMD INSTALL --no-docs --no-multiarch --no-byte-compile --library="$R_LIB" api
 
-      # Cada shard corre los archivos test-*.R cuyo índice (orden alfabético)
-      # cae en su resto módulo 4. TESTTHAT_MAX_FAILS=Inf: testthat se detenía
-      # a los 10 fallos y escondía el resto.
+      # Corre todos los archivos de su parte aunque fallen, y al final lista
+      # los rojos con su detalle.
       - name: R tests
-        env:
-          SHARD: ${{ matrix.shard }}
-          TESTTHAT_MAX_FAILS: Inf
-        run: |
-          Rscript -e "dir.create(Sys.getenv('R_LIBS_USER'), recursive = TRUE, showWarnings = FALSE); .libPaths(c(Sys.getenv('R_LIBS_USER'), .libPaths())); pkgload::load_all('api', quiet = TRUE); f <- sort(list.files('api/tests/testthat', pattern = '^test-.*[.]R$')); k <- as.integer(Sys.getenv('SHARD')); f <- f[(seq_along(f) - 1L) %% 4L == (k - 1L)]; cat(sprintf('shard %d: %d archivos\n', k, length(f))); testthat::test_dir('api/tests/testthat', filter = paste0('^(', paste(gsub('^test-|[.]R$', '', f), collapse = '|'), ')$'), reporter = 'summary')"
+        run: Rscript scripts/suite-r.R --parte ${{ matrix.shard }}/8
 
   # Los contratos del inspector visual arrancan Chromium de verdad
   # (ui-quick-check.mjs hace chromium.launch() con el @playwright/test del

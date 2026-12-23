@@ -22,14 +22,14 @@ subagente sólo prepara evidencia local.
 
    Son unos 20 segundos y cubre lo que en el CI da rojo antes del primer
    minuto: gobernanza documental, Agentic OS, lock de R, contrato de release,
-   tests de desktop, contratos de `scripts/tests` y baseline de deuda. Corre todos los pasos
-   aunque uno falle. Con un paso en rojo no se pushea: 12 de los 43 runs
+   tests de desktop, contratos de `scripts/tests`, baseline de deuda y tipos de
+   la interfaz. Corre todos los pasos aunque uno falle. Con un paso en rojo no se pushea: 12 de los 43 runs
    fallidos medidos cayeron por uno de estos
    (`docs/qa/diagnostico-ciclo-release-2026-11-10.md`). La lista de pasos vive
    en `scripts/preflight-rapido.mjs`, atada a `quality.yml` por un contrato; no
    la copies aquí.
 3. Lee `.github/workflows/quality.yml` y ejecuta localmente el resto de sus
-   gates vigentes: typecheck, tests, build de producción, suite R,
+   gates vigentes: tests, build de producción, suite R,
    contratos de UI y audits de frontend/desktop.
 
 4. Respeta la API modular: funcionalidad nueva vive en
