@@ -147,7 +147,7 @@
 #' quedan dos libres, van en el de siempre aunque una serie las cruce.
 #' @keywords internal
 .lam_radar_nat_niveles <- function(espec, G, rr, pt) {
-  K <- length(espec$ejes); half <- pi / K; h <- pt * 1.2 / 72; m <- 0.04
+  K <- length(espec$ejes); half <- pi / K; h <- pt * 1.2 / 72
   niv <- data.frame(v = espec$anillos, stringsAsFactors = FALSE)
   if (!nrow(niv)) return(niv)
   niv$t <- paste0(format(niv$v, trim = TRUE), "%"); niv$w <- .lam_ancho_tinta(niv$t, pt, FALSE)
@@ -160,8 +160,8 @@
     cbind(as.numeric(outer(1 - tt, x) + outer(tt, x[s])), as.numeric(outer(1 - tt, y) + outer(tt, y[s])))
   }))
   niv <- niv[order(-niv$v), , drop = FALSE]
-  # El anillo i en el lado k, a la fracción `s` de su tramo entre los dos ejes.
-  en <- function(k, s) {
+  # El anillo i en el lado k, a la fracción `s` de su tramo entre los dos ejes y con `m` de margen frente a las series.
+  en <- function(k, s, m) {
     a <- G$ang[k]; b <- G$ang[k] - 2 * half
     x <- G$cx + niv$f * ((1 - s) * cos(a) + s * cos(b)); y <- G$cy - niv$f * ((1 - s) * sin(a) + s * sin(b))
     x <- if (k == 1L) x + 0.03 else x - niv$w / 2
@@ -169,7 +169,9 @@
     data.frame(x = x, y = y, toca = toca, s = s)
   }
   lado <- function(k, libre = TRUE) {
-    op <- lapply(c(0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74), function(s) en(k, s)); d <- NULL
+    # Con margen holgado en cualquier punto del tramo y, si no lo hay, con el justo: antes de omitirla.
+    sitios <- c(0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74); d <- NULL
+    op <- c(lapply(sitios, en, k = k, m = 0.04), lapply(sitios, en, k = k, m = 0.02))
     for (i in seq_len(nrow(niv))) for (o in op) {
       if (libre && o$toca[i]) next
       if (!is.null(d) && any(o$x[i] < d$x + d$w + 0.12 & d$x < o$x[i] + niv$w[i] + 0.12 & abs(o$y[i] - d$y) < h + 0.03)) next
