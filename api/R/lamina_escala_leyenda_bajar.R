@@ -14,3 +14,25 @@
   tope <- .std_comp("pie", "base_y") - 0.35 - getOption("prosecnur.lam_reserva_pie", 0)
   max(y, min(y + dy, tope))
 }
+
+#' La `y` más baja a la que puede ir la leyenda de la lámina, sobre "Base:" y sobre lo que reserve el pie
+#'
+#' Una leyenda de varias filas sube 0.3 in por fila (`.lam_leyenda`). Una afirmación con ocho o nueve públicos puede bajarla
+#' un poco más (`prosecnur.lam_piso_leyenda_extra`, lamina_escala_muchos_publicos.R), hasta 0.35 in sobre "Base:".
+#' @param k Filas de la leyenda.
+#' @keywords internal
+.lam_piso_leyenda <- function(k = 1L) {
+  reserva <- getOption("prosecnur.lam_reserva_pie", 0)
+  piso <- .std_geom("base_y") - .std_comp("llenar", "piso_leyenda") - reserva - 0.3 * max(0L, as.integer(k)[1] - 1L)
+  extra <- suppressWarnings(as.numeric(getOption("prosecnur.lam_piso_leyenda_extra", 0))[1])
+  if (is.na(extra) || extra <= 0) return(piso)
+  max(piso, min(piso + extra, .std_comp("pie", "base_y") - 0.35 - reserva))
+}
+
+#' Filas que ocupa la leyenda de una escala en su lámina (la cuenta de `.lam_leyenda`)
+#' @keywords internal
+.lam_escala_filas_leyenda <- function(espec) {
+  labels <- tryCatch(espec$categorias$rotulo[espec$leyenda], error = function(e) NULL)
+  if (!length(labels)) return(1L)
+  length(.lam_leyenda_plan_lamina(labels, (.std_geom("ancho") - .std_reserva_derecha()) / 2, .std_pt("leyenda_escala"))$filas)
+}

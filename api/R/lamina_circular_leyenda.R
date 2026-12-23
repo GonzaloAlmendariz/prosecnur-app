@@ -10,6 +10,15 @@
 .LAM_LEY_CUADRO <- 0.17    # lado del cuadro de color (in)
 .LAM_LEY_SANGRIA <- 0.24   # del borde del cuadro a la tinta del rótulo (in); su caja empieza 0.1 in antes
 
+#' Lo que la leyenda dice de cada categoría: su rótulo y, si no tiene porción (0 %), también su porcentaje
+#'
+#' El porcentaje va en la figura; la categoría sin casos no tiene dónde llevarlo y se perdería.
+#' @keywords internal
+.lam_circular_rotulos_leyenda <- function(espec) {
+  sin <- !is.na(espec$valores) & espec$valores <= 0 & nzchar(espec$cifras)
+  ifelse(sin, sprintf("%s (%s)", espec$rotulos, espec$cifras), espec$rotulos)
+}
+
 #' Geometría de la leyenda de rótulos: ancho, alto de cada fila y alto total, o `NULL` si un rótulo pasa de tres líneas
 #' @param w_max Ancho máximo de la leyenda (in). @param alto Alto disponible (in).
 #' @param w_cifra Ancho de la columna de cifras delante del rótulo (in); 0, sin cifras (lo normal: van en la figura).

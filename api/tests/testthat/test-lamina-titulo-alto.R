@@ -26,10 +26,10 @@ test_that("en la lámina exportada el gráfico empieza bajo la última línea de
   # La comprobación de punta a punta: componer y medir la primera forma del bloque contra el fondo del título.
   skip_if_not(exists(".lam_laminas_escala"))
   local_mocked_bindings(
-    .lam_escala_premisas = function(espec) premisas,
+    .lam_escala_premisas = function(espec, ...) premisas,
     .lam_escala_modo_filas = function(espec) FALSE,
-    .lam_escala_partir = function(premisas, ...) list(premisas),
-    .lam_bloque_escala = function(lz, espec, premisas, solo = TRUE, ...) {
+    .lam_escala_partes = function(espec, premisas) list(premisas), .lam_escala_ensanche_fijar = function(...) invisible(0),
+    .lam_escala_dibujar = function(lz, ...) {
       assign("y_bloque", .std_geom("zona_datos_y0"), envir = globalenv()); invisible(lz)
     }
   )

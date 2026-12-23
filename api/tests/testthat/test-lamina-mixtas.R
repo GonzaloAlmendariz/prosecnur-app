@@ -63,7 +63,7 @@ test_that("dos escalas en la misma fila con la misma escala comparten una sola l
   expect_identical(sum(ley == "Sí"), 1L)                           # una leyenda Sí/No para los dos paneles de abajo
   expect_identical(sum(ley == "De acuerdo"), 1L)                   # y la del likert de arriba
   cuadros <- .mx_off(xml, "leyenda:cuadro")
-  expect_true(all(cuadros$y[cuadros$y > 5] >= .std_geom("contenido_y1") - 0.1))
+  expect_true(all(cuadros$y[cuadros$y > 5] >= .std_geom("contenido_y1") - 0.2))   # los paneles caben enteros sobre ella
 })
 
 # P4 (checklist-poblacion-y-filtro, 2026-10-14): un panel que no cabe ya no manda la lámina entera a la ruta anterior; va

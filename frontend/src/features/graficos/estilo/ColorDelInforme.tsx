@@ -11,8 +11,10 @@ import "../../../components/kit-inputs.css";
 import "./coloresRespuestas.css";
 import "./formatoInforme.css";
 
+export type MuestraDeColor = { nombre: string; hex: string };
+
 /** Los colores de la casa para las partes del informe (api/inst/estandar/estandar_pulso.json, `ppt.colores`). */
-export const COLORES_DE_LA_CASA: ReadonlyArray<{ nombre: string; hex: string }> = [
+export const COLORES_DE_LA_CASA: ReadonlyArray<MuestraDeColor> = [
   { nombre: "Azul", hex: "#081F5C" },
   { nombre: "Coral", hex: "#CA5651" },
   { nombre: "Azul medio", hex: "#4F7FAF" },
@@ -21,6 +23,18 @@ export const COLORES_DE_LA_CASA: ReadonlyArray<{ nombre: string; hex: string }> 
   { nombre: "Gris", hex: "#D5D9DF" },
   { nombre: "Gris claro", hex: "#F2F2F2" },
   { nombre: "Blanco", hex: "#FFFFFF" },
+];
+
+/** Colores que se leen como cifra sobre el blanco de la lámina, con el verde del estándar primero (columna Top Two Box). */
+export const COLORES_TOP_TWO_BOX: ReadonlyArray<MuestraDeColor> = [
+  { nombre: "Verde", hex: "#70AD47" },
+  { nombre: "Azul", hex: "#081F5C" },
+  { nombre: "Azul medio", hex: "#4F7FAF" },
+  { nombre: "Azul gris", hex: "#5A6480" },
+  { nombre: "Coral", hex: "#CA5651" },
+  { nombre: "Ocre", hex: "#C98A1B" },
+  { nombre: "Marino", hex: "#122842" },
+  { nombre: "Grafito", hex: "#232D3C" },
 ];
 
 /** Los colores de las combinaciones del informe (modeloCombinaciones.ts), con nombre para el campo. */
@@ -36,16 +50,20 @@ const COLORES_DE_COMBINACIONES: ReadonlyArray<{ nombre: string; hex: string }> =
 /** Nombre del color para el campo: el de la casa o el de una combinación si coincide, si no el código. */
 export function nombreDelColor(hex: string): string {
   const h = hex.toUpperCase();
-  return COLORES_DE_LA_CASA.find((c) => c.hex === h)?.nombre ?? COLORES_DE_COMBINACIONES.find((c) => c.hex === h)?.nombre ?? h;
+  return COLORES_DE_LA_CASA.find((c) => c.hex === h)?.nombre ?? COLORES_TOP_TWO_BOX.find((c) => c.hex === h)?.nombre ?? COLORES_DE_COMBINACIONES.find((c) => c.hex === h)?.nombre ?? h;
 }
 
-export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato }: {
+export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato, muestras = COLORES_DE_LA_CASA, origen = "Del formato" }: {
   rotulo: string;
   /** El color vigente, propio o del formato, en `#RRGGBB`. */
   valor: string;
   propio: boolean;
   onElegir: (hex: string) => void;
   onDelFormato: () => void;
+  /** Los colores que ofrece el panel; por defecto, los de la casa. */
+  muestras?: ReadonlyArray<MuestraDeColor>;
+  /** De dónde sale el color cuando no es propio: el formato o, en la tarjeta de un gráfico, el informe. */
+  origen?: string;
 }) {
   const id = useId();
   const [abierto, setAbierto] = useState(false);
@@ -56,7 +74,7 @@ export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato 
       aria-labelledby={`${id}-rotulo ${id}-valor`}>
       <i className="pulso-f6-fi-colorcampo-muestra" style={{ background: actual }} aria-hidden="true" />
       <span id={`${id}-valor`} className="pulso-f6-fi-colorcampo-nombre">{nombreDelColor(actual)}</span>
-      {propio ? null : <span className="pulso-f6-fi-colorcampo-origen">Del formato</span>}
+      {propio ? null : <span className="pulso-f6-fi-colorcampo-origen">{origen}</span>}
       <ChevronDown size={14} aria-hidden="true" />
     </button>
   );
@@ -66,7 +84,7 @@ export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato 
       <Popover trigger={disparador} open={abierto} onOpenChange={setAbierto} side="bottom" align="end" maxWidth={248}
         ariaLabel={`Color: ${rotulo}`} className="pulso-f6-fi-colorpanel" enfocarPanel>
         <div className="pulso-f6-fi-colorpanel-muestras" role="group" aria-label="Colores de la casa">
-          {COLORES_DE_LA_CASA.map((m) => {
+          {muestras.map((m) => {
             const elegida = actual === m.hex;
             return (
               <button key={m.hex} type="button" className={elegida ? "pulso-cr-muestra is-elegida" : "pulso-cr-muestra"}
@@ -85,9 +103,9 @@ export function ColorDelInforme({ rotulo, valor, propio, onElegir, onDelFormato 
           </label>
           {propio ? (
             <PulsoButton variant="ghost" size="sm" onClick={() => { onDelFormato(); setAbierto(false); }}
-              aria-label={`${rotulo}: volver al del formato`}>
+              aria-label={`${rotulo}: volver al ${origen.toLowerCase()}`}>
               <RotateCcw size={14} aria-hidden="true" />
-              Del formato
+              {origen}
             </PulsoButton>
           ) : null}
         </div>

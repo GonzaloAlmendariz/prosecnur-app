@@ -9,7 +9,7 @@
 
 #' Lámina de ranking con puntos (lámina 72, recetario_m3a.R:81-95)
 #'
-#' Rótulos a la derecha en una columna de 6.3 in, guías cada 10 % con su cifra arriba, un tallo fino y un punto
+#' Rótulos alineados a la derecha en una columna que mide el más largo (hasta 6.3 in), guías cada 10 % con su cifra arriba, un tallo fino y un punto
 #' por opción con su cifra a la derecha; las residuales («Otros», «No sabe») al final y, sólo con `residuales_gris`, en gris claro.
 #' @keywords internal
 .lam_laminas_lollipop <- function(doc, espec, titulo, ante = NULL, base = NULL, folio = NULL, sub = NULL, encabezado = NULL,
@@ -18,9 +18,9 @@
   g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der")
   yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue"); gris <- .graficos_no_sustantivo_color()
-  pt <- .lam_lollipop_pt(espec$rotulos); if (!is.finite(pt)) pt <- 11
+  pt <- .lam_lollipop_pt(espec$rotulos); if (!is.finite(pt)) pt <- 9
   lab <- espec$rotulos; pc <- espec$largos * 100; k <- length(lab); cols_u <- .espec_colores_de(espec, lab)
-  wl <- 6.3; xs <- ml + wl + 0.25; ws <- W - mr - xs - 0.7; fl <- (yf - yt - 0.45) / k
+  wl <- .lam_lollipop_columna(lab, pt); xs <- ml + wl + 0.25; ws <- W - mr - xs - 0.7; fl <- (yf - yt - 0.45) / k
   esc <- max(10, ceiling(max(pc) / 10) * 10)
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
@@ -60,12 +60,18 @@
   k >= 1L && k <= 15L && is.finite(.lam_lollipop_pt(espec$rotulos))
 }
 
-#' Tamaño de los rótulos del ranking: 11 pt del recetario o, si alguno no cabe en su fila en dos líneas, el mayor
+#' Ancho de la columna de rótulos (in): la tinta del más largo a ese tamaño, hasta 6.3 in (dos líneas)
+#'
+#' Era fija y con rótulos cortos ("Octavo ciclo") el gráfico empezaba a media lámina (Gonzalo, 2026-12-23).
+#' @keywords internal
+.lam_lollipop_columna <- function(rotulos, pt) min(6.3, max(1, .lam_ancho_tinta(rotulos, pt) + 0.25))
+
+#' Tamaño de los rótulos del ranking: 12 pt o, si alguno no cabe en su fila en dos líneas, el mayor
 #' (hasta 9 pt, sobre el piso de lectura de 8) en que todos caben; `NA` si ni así
 #' @keywords internal
 .lam_lollipop_pt <- function(rotulos) {
   k <- length(rotulos); fl <- (.std_geom("contenido_y1") - .std_geom("zona_datos_y0") - 0.45) / max(1L, k)
-  for (pt in c(11, 10.5, 10, 9.5, 9)) {
+  for (pt in c(12, 11.5, 11, 10.5, 10, 9.5, 9)) {
     if (all(vapply(rotulos, function(r) .lam_alto_txt(r, 6.3, pt) <= max(fl, 0.4) + 0.03 && .lam_lineas(r, 6.3, pt) <= 2L, TRUE))) return(pt)
   }
   NA_real_

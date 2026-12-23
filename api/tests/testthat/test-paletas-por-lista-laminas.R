@@ -69,10 +69,12 @@ test_that("sin colores en la espec, las láminas categóricas y circulares salen
   # apilada clásica; sin paleta del usuario sus segmentos llevan la dicotómica de la casa.
   d2 <- withr::with_options(list(prosecnur.casos_junto = list(cuando = "siempre")), .lam_laminas_dicotomia(.pll_doc(), e2, "Dico", base = "Base: 100", folio = 74))
   expect_identical(.pll_fill(.pll_xml(d2), "segmento"), .pll_hex(.std_paleta("dicotomica")[1:2]))
-  expect_identical(.pll_hash(.lam_laminas_torta(.pll_doc(), pie3, "Torta", folio = 69, unidad_n = "egresados")),
-                   "a084ddc7714be9d3b2b879aa246c4457fea5015b79dfb190a881e2d38165a90a")
+  # 2026-12-23 (Gonzalo, galería, G6): porcentajes más grandes sobre la torta y la dona, y en la leyenda sólo la categoría. Las
+  # dos huellas se rehicieron con ese cambio (antes a084ddc7… y 7086d71f…); los rellenos no cambian.
+  expect_identical(.pll_hash(.lam_laminas_dona_grande(.pll_doc(), pie3, "Torta", folio = 69, unidad_n = "egresados")),
+                   "d37f4786e8c721932f152c94fa0100aac5efd60cf0c7310e0b17cbf55a220b65")
   expect_identical(.pll_hash(.lam_laminas_dona(.pll_doc(), dona2, "Dona", folio = 70, unidad_n = "estudiantes", rotulo_centro = "conoce")),
-                   "7086d71f4e00b8600a8ddb36312272a22864a987d9517b551b1bf753016fbee1")
+                   "64a40917be54e7c6274c56ae314bf1ce77ac69a6238442d142aac235397bb9bb")
 })
 
 test_that("en la ruta real, una paleta de perfil o ajena deja categórica, dicotomía y torta idénticas a sin paleta", {

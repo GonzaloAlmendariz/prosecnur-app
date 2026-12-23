@@ -117,7 +117,6 @@ export const ROTULOS_FIJADOS_WORD: Readonly<Record<string, string>> = {
   word_tabla: "Tabla de datos en el Word",
   size_barra_extra: "Tamaño de la cifra de la barra extra",
   size_titulo_extra: "Tamaño del título de la barra extra",
-  color_barra_extra: "Color de la barra extra",
   titulo_barra_extra: "Título de la barra extra",
   prefijo_barra_extra: "Prefijo de la barra extra",
   barra_extra_semaforo: "Semáforo de la barra extra",

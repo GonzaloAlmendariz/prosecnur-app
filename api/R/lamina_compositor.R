@@ -18,7 +18,6 @@
   # recién insertado, ADR 0135). El cuadro del título queda vacío y sin relleno: no se ve y la vista previa sigue
   # ubicando su ranura.
   hay_rotulo <- any(vapply(list(titulo, ante, sub), function(x) any(nzchar(trimws(as.character(x %||% "")))), logical(1)))
-  if (hay_rotulo) .lam_caja(lz, ml0, yt - 0.12, 0.05, if (is.null(sub)) 0.72 else 0.98, .std_color("azul"), nombre = "titulo:barra")
   color_ante <- if (!is.null(ante) && .lam_ante_es_subcapitulo(ante)) .std_color("coral") else .std_color("texto_suave")   # G8: subcapítulo sin lámina
   if (length(leyenda)) {   # G4: el antetítulo hace de leyenda (lamina_antetitulo_leyenda.R)
     .lam_txt_ante_leyenda(lz, ante, leyenda, ml, yt - 0.17, 10.4, 0.26, .std_pt("antetitulo"), color_ante)
@@ -32,6 +31,10 @@
   # (`titulo_sube_dos_lineas`, la revisora lo subió entre 3 y 14 pt). Con antetítulo no sube: lo pisaría.
   sin_ante <- !length(leyenda) && !(!is.null(ante) && nzchar(ante))
   sube <- if (n_lin == 2L && sin_ante) .std_valor("ppt", "geometria", "titulo_sube_dos_lineas") %||% 0 else 0
+  if (hay_rotulo) {   # con tres líneas o más, la barra llega al fin del título
+    alto_barra <- max(if (is.null(sub)) 0.72 else 0.98, if (n_lin >= 3L) 0.23 + n_lin * tpt * 1.2 / 72 else 0)
+    .lam_caja(lz, ml0, yt - 0.12, 0.05, alto_barra, .std_color("azul"), nombre = "titulo:barra")
+  }
   .lam_txt(lz, titulo, ml, yt + 0.06 - sube, 10.4, 0.5, tpt, .lam_titulo_color(), bold = TRUE, nombre = "Titulo lamina")   # lamina_titulo_color.R
   # P8: un título de dos o más líneas empuja el subtítulo lo que miden las líneas de más (lamina_titulo_alto.R).
   baja <- (n_lin - 1L) * tpt * 1.2 / 72
@@ -72,40 +75,29 @@
   # primer add_slide y saldría corrido. Se fuerza antes de tocar el documento (verificador de N1).
   force(folio)
   .op_piso <- c(.grosor_piso_slot(espec$grosor_piso_cm), .lam_escala_ensanche_previa()); on.exit(options(.op_piso), add = TRUE)   # N1: piso del slot; ensanche justo
-  .op_ley <- options(prosecnur.lam_filas_leyenda = .lam_escala_filas_leyenda(espec)); on.exit(options(.op_ley), add = TRUE)   # la leyenda de varias filas reserva su alto
   .op_bajar <- options(prosecnur.lam_leyenda_bajar_in = espec$leyenda_bajar_in); on.exit(options(.op_bajar), add = TRUE)   # G8: "Mover leyenda" del slot
   # Un título de más de tres líneas baja la zona de datos antes de planear las partes (lamina_titulo_alto.R).
   .lam_con_titulo(c(titulo, .particion_titulo_cont(titulo)), sub = sub, {
-  premisas <- .lam_escala_premisas(espec); if (!.lam_escala_modo_filas(espec)) .lam_escala_ensanche_fijar(premisas, espec)   # lamina_escala_ensanche_justo.R
-  .op_muchos <- .lam_escala_muchos_publicos(premisas); on.exit(options(.op_muchos), add = TRUE)   # hasta 9 públicos en una premisa
+  premisas <- .lam_escala_premisas(espec, negrita = !nzchar(sub %||% "")); en_filas <- .lam_escala_modo_filas(espec); encabezar <- length(premisas) == 1L
+  .op_muchos <- .lam_escala_muchos_publicos(premisas); on.exit(options(.op_muchos), add = TRUE)   # ocho y nueve públicos en una premisa
+  if (!en_filas) .lam_escala_ensanche_fijar(list(.lam_escala_bloque(espec, premisas)), encabezar)   # lamina_escala_ensanche_justo.R
   # Con fila Total o Bottom Two Box el recetario compone filas bajo cada pregunta (lámina 77); se parte por
   # bloques y, si hace falta, por filas repitiendo la Total (verificador de N2).
-  en_filas <- .lam_escala_modo_filas(espec)
-  partes <- if (en_filas) .lam_filas_planear(espec, premisas) else
-    .lam_escala_partir(premisas, aire_min_fn = function(p) .lam_escala_aire_minimo(p, chica = .lam_escala_chica_por_premisa(espec, p))$alto)   # M1 con piso
-  if (!en_filas) partes <- .lam_escala_partir_por_tarjetas(partes)   # opción `partir_lamina` de las tarjetas de diferencias
+  partes <- if (en_filas) .lam_filas_planear(espec, premisas) else .lam_escala_partes(espec, premisas)
   .lam_aviso_partes(titulo, list(premisas), length(partes))
   arriba_ok <- !en_filas && .lam_escala_arriba_partes(espec, partes)   # v7.23, ítem 7: todas las partes con tarjetas, o ninguna
   for (k in seq_along(partes)) {
     doc <- officer::add_slide(doc, layout = layout, master = master)
     # El subtítulo sólo en la primera parte, bajo el título (recetario.R:122); el aviso del título, una vez por lámina.
     doc <- .lam_titulo(doc, if (k > 1) .particion_titulo_cont(titulo) else titulo, ante = ante, sub = if (k == 1L) sub else NULL, avisar = k == 1L)   # «(cont.)» una sola vez
-    # B4: la composición de la parte, como función, para recomponerla con el tope de su familia al cierre (lamina_grosor_familias.R)
-    dibujar <- local({ k_ <- k; function() {
-      lz <- .lam_lienzo()
-      tp <- if (en_filas) NULL else .lam_escala_tarjetas_parte(partes[[k_]], espec)   # v7.23, ítems 7 y 12 (lamina_escala_premisa_arriba.R)
-      op_tp <- if (!is.null(tp)) options(prosecnur.lam_reserva_derecha = tp$reserva, prosecnur.lam_leyenda_ancho_completo = FALSE) else list()
-      on.exit(options(op_tp), add = TRUE)
-      bloque <- function(lz, desplazar = 0) .lam_bloque_escala(lz, espec, partes[[k_]], solo = length(partes) == 1L, titulo_lamina = c(titulo, sub),   # ni título ni subtítulo se repiten
-                                                              encabezar_tema = length(premisas) == 1L, desplazar = desplazar,
-                                                              negrita = !nzchar(sub %||% ""))   # lámina por público: preguntas sin negrita, como Conta
-      if (en_filas) .lam_bloque_filas(lz, espec, partes[[k_]]) else if (isTRUE(tp$arriba) && arriba_ok) .lam_bloque_escala_arriba(lz, espec, partes[[k_]], negrita = !nzchar(sub %||% "")) else
-        bloque(lz, .lam_escala_centrar(bloque(.lam_lienzo())))   # centrado si sobra alto
-      lz
-    } })
-    lz <- dibujar()
+    lz <- .lam_lienzo(); parte <- partes[[k]]
+    tp <- if (en_filas) NULL else .lam_escala_tarjetas_parte(parte, espec)   # v7.23, ítems 7 y 12 (lamina_escala_premisa_arriba.R)
+    op_tp <- if (!is.null(tp)) options(prosecnur.lam_reserva_derecha = tp$reserva, prosecnur.lam_leyenda_ancho_completo = FALSE) else list()
+    tryCatch(
+      if (en_filas) .lam_bloque_filas(lz, espec, parte) else if (isTRUE(tp$arriba) && arriba_ok) .lam_bloque_escala_arriba(lz, espec, parte) else
+        .lam_escala_dibujar(lz, list(.lam_escala_bloque(espec, parte)), encabezar = encabezar, solo = length(partes) == 1L, titulo_lamina = c(titulo, sub)),
+      finally = options(op_tp))
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:escala")
-    .lam_gf_registrar(doc, lz, "prosecnur:grafico:escala", dibujar)
     doc <- .lam_pie(doc, if (en_filas) base else .lam_base_de_parte_escala(base, espec, partes, k), if (is.null(folio)) NULL else folio + k - 1L)
     doc <- por_lamina(doc)
   }
@@ -358,7 +350,7 @@
   }
   if (identical(espec$tipo, "pie")) {
     unidad <- if (any(grepl("$", el_plot$var %||% "", fixed = TRUE)) && nzchar(base_var)) base_var else "respuestas"
-    f <- if (identical(espec$forma, "pie")) .lam_laminas_torta else .lam_laminas_dona
+    f <- if (identical(espec$forma, "pie")) .lam_laminas_dona_grande else .lam_laminas_dona
     return(f(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo), base = paste(c(texto(base), texto(pie)), collapse = ". "),
              folio = length(doc) + 1L, sub = texto(subtitulo), unidad_n = unidad, layout = layout, master = master, por_lamina = por_lamina,
              rotulo_centro = espec$frase_centro)$doc)
@@ -498,6 +490,7 @@
   if (any(vapply(especs, is.null, TRUE))) return(FALSE)
   if (!all(vapply(especs, function(e) identical(e$tipo, "escala") && NROW(e$filas) >= 1L && !.lam_escala_en_filas(e), TRUE))) return(FALSE)
   if (!.lam_paneles_misma_escala(especs)) return(FALSE)
+  if (any(vapply(especs, .lam_panel_con_bloques, TRUE))) return(FALSE)   # varias afirmaciones por público: la mixta las escribe (lamina_panel_grupos.R)
   # La apilada mide con su propia geometría: los bloques van uno bajo otro (verificador de N2).
   if (identical(tipo, "p_slide_2_graficos_vertical")) return(isTRUE(.lam_vertical_geo(especs)$cabe))
   disp <- (.std_geom("leyenda_y") - 0.1) - (.std_geom("zona_datos_y0") + 0.8)

@@ -73,6 +73,9 @@ test_that("PPT: la lámina nativa de puntos escribe el criterio completo y la de
   w <- .lam_pesas_ancho_rotulo(.rrc_nombres6, FALSE)
   expect_true(is.finite(w))
   expect_true(all(vapply(.rrc_nombres6, function(x) .lam_lineas(x, w, 13, TRUE) <= 3L, TRUE)))
+  # Las líneas que cuenta la columna son las que compone PowerPoint: seis criterios de Arte van en dos como mucho y no se
+  # leen de corrido uno con otro (medición del 2026-12-23).
+  expect_lte(max(.lam_lineas_tinta(.rrc_nombres6, w, 13, TRUE)), 2L)
   # tres líneas: un criterio que a 3.8 in pide tres, la columna lo acepta en vez de caer a la ruta de respaldo
   tres <- "Habilidades para la comunicación oral, escrita y no verbal en contextos profesionales diversos"
   expect_true(is.finite(.lam_pesas_ancho_rotulo(c("Uno", tres), FALSE)))

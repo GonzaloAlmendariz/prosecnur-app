@@ -132,8 +132,6 @@ test_that("bloques con escalas distintas llevan una leyenda cada uno", {
 })
 
 test_that("si no cabe, se reparte por bloques enteros; un bloque solo que no cabe se parte y repite su título", {
-  # Sin piso: con él (el del estándar desde 2026-10-26) el motor evita el «(cont.)», que cubre test-lamina-multilista-m1-sin-cont.R
-  withr::local_options(prosecnur.grosor_piso_cm = 0)
   skip_if_not_installed("officer")
   skip_if_not_installed("cowplot")
   data <- .mlt_datos()
@@ -149,7 +147,8 @@ test_that("si no cabe, se reparte por bloques enteros; un bloque solo que no cab
   expect_gt(pp$n, 2L)
   expect_true(all(vapply(pp$partes, `[[`, "", "estado") == "nativa"))
   expect_false(pp$partes[[1]]$continuacion)
-  expect_true(all(vapply(pp$partes[-1], `[[`, TRUE, "continuacion")))
+  # «(cont.)» solo en la lámina que continúa un bloque, no en la que empieza otro.
+  expect_identical(sum(vapply(pp$partes, `[[`, TRUE, "continuacion")), 1L)
   por_lamina <- lapply(seq_len(pp$n), function(i) .mlt_textos(.mlt_xml(out, i)))
   # Ningún bloque se corta entre láminas salvo el que no cabe solo, que repite su título en cada trozo.
   donde <- function(t) which(vapply(por_lamina, function(x) t %in% x, TRUE))
@@ -263,8 +262,9 @@ test_that("en una lámina multilista todas las barras tienen el mismo grosor y c
   expect_lt(diff(range(seg$h)), 1e-3)
   tol <- 0.05 + 1e-6
   expect_lte(abs(f$y[f$nombre == "bloque:titulo"][1] - 1.60), tol)
-  expect_lte(abs(min(seg$y) - 2.53), tol)
-  expect_lte(abs(min(f$y[f$nombre == "leyenda:texto"]) - 6.26), tol)
+  # La primera barra queda a 0.1 in de la p144 y la leyenda puede bajar hasta su piso: el alto se reparte en toda la lámina.
+  expect_lte(abs(min(seg$y) - 2.53), 0.10)
+  expect_gte(min(f$y[f$nombre == "leyenda:texto"]), 6.26 - tol); expect_lte(min(f$y[f$nombre == "leyenda:texto"]), .lam_piso_leyenda() + 1e-6)
   # El rótulo «Top Two Box» del bloque 1 (p144: 1.95), sin mover la primera barra.
   expect_lte(abs(min(f$y[f$nombre == "box:rotulo"]) - 1.95), tol)
 })
@@ -272,7 +272,7 @@ test_that("en una lámina multilista todas las barras tienen el mismo grosor y c
 test_that("un título de bloque que repite su única premisa no se escribe dos veces (Arte, lám. 14)", {
   e <- list(tipo = "escala")
   pr <- list(list(texto = "¿Qué tan satisfecho(a) se encuentra con las asesorías?"))
-  local_mocked_bindings(.lam_escala_premisas = function(espec) pr, .lam_escala_en_filas = function(e) FALSE)
+  local_mocked_bindings(.lam_escala_premisas = function(espec, ...) pr, .lam_escala_en_filas = function(e) FALSE)
   e$filas <- data.frame(x = 1)
   it <- .lam_multilista_items(list(bloques = list(list(espec = e, titulo = "¿Qué tan satisfecho(a) se encuentra con las asesorías?"))))
   expect_length(it, 1L); expect_null(it[[1]]$titulo)

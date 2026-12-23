@@ -23,7 +23,7 @@ catálogo normal se vuelve a renderizar para confirmar que no cambia donde no de
 | C | Afirmaciones de cuatro líneas en la divergente se montan sobre la siguiente | divergentes | `lamina_divergentes_area.R` | Hecho: la columna se ensancha y, si no basta, el cuerpo baja hasta 9.5 pt |
 | C2 | En el resumen divergente, la leyenda de rótulos largos pisa la de "Sin información" | divergente estilo resumen | `lamina_divergentes_resumen_filas.R` | Hecho: el cuerpo de la leyenda baja hasta 9 pt |
 | D | Boxplot y media con rango caen al gráfico de imagen con rótulos largos; ahí los rótulos del eje se pisan y salen por el borde izquierdo | boxplot, media y rango | `lamina_rotulos_numericos.R`, `graficador_rotulos_eje_cat.R` | Hecho: la columna nativa se ensancha hasta 3.4 in y el respaldo parte los rótulos |
-| B2 | Con seis públicos y la barra apretada al tope, la cifra chica que va fuera de su segmento ("5 %") roza la barra de arriba | multiapiladas por público, 6 públicos | `lamina_escala_tope.R` | Pendiente: conservar su aire devuelve la última barra bajo la leyenda (B); hace falta otra ubicación para la cifra chica, decisión de diseño |
+| B2 | Con seis públicos y la barra apretada al tope, la cifra chica que va fuera de su segmento ("5 %") roza la barra de arriba | multiapiladas por público, 6 públicos | `lamina_escala_reparto.R` | Hecho (2026-12-22): el aire de la cifra chica es parte del reparto de la lámina (ADR 0164); la barra se asienta en su grosor y la fila con cifra afuera recibe el aire que necesita |
 | E | Serie temporal: la leyenda de nombres largos sale por los dos bordes de la lámina | serie del recetario | `graficador_serie_leyenda.R` | Hecho: la leyenda se reparte en filas |
 | E2 | Serie temporal: las cifras de series que empiezan o terminan cerca se enciman ("79 %" sobre "72 %"); con la leyenda en dos filas el gráfico es más bajo y se nota más | serie del recetario | `lamina_serie_lineas.R` (`.lam_serie_lineas_cifras`) | Hecho (2026-12-20): la serie de varias mediciones es nativa y cada cifra va en el primer lugar libre, sin pisar líneas, puntos ni otra cifra |
 | I0 | Título de tres líneas sin subtítulo: el título del eje del boxplot, de la media con rango y de los cuadrantes, y la pregunta del filtro por subpregunta, se montan sobre la tercera línea | boxplot, media, cuadrantes, filtro por subpregunta | `lamina_titulo_alto.R` (`.lam_cabecera_desplazo`) | Hecho |
@@ -45,7 +45,7 @@ catálogo normal se vuelve a renderizar para confirmar que no cambia donde no de
 (`api/R/lamina_geometria_verificar.R`). El verificador mide la tinta de cada texto (las líneas que de verdad compone,
 no el cuadro) y marca cuatro reglas: `fuera` (forma o texto fuera de la lámina), `texto_sobre_texto`,
 `texto_sobre_forma` (un texto a medias sobre una barra o un filete) y `texto_duplicado`. Los pendientes de esta tabla
-que el verificador detecta están declarados en el test con su código (G, H, B2, I, L1). Un choque
+que el verificador detecta están declarados en el test con su código (I, L1). Un choque
 nuevo pone el test en rojo, y un pendiente que deja de chocar también, para que se quite de la lista y se marque hecho
 aquí. Lo que pasa dentro de una imagen (gráficos de respaldo sin rvg) no se ve en el XML: F2, L2, P1 a P10 y parte de G
 siguen requiriendo mirar el render.

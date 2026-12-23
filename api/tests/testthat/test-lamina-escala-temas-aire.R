@@ -1,5 +1,5 @@
 # G11/G13/G19/G20 (Gabriela Palacios, revisión de Arte 2026-10-28). Las barras de un mismo tema más juntas y más aire
-# entre temas, sin que el bloque crezca (lamina_escala_temas.R); el bloque arranca arriba, bajo el título; la columna
+# entre temas; el sobrante se reparte parejo arriba, entre los temas y abajo (ítem 14, 2026-12-08); la columna
 # Top Two Box más pegada a la barra y la barra más larga; el rótulo de la columna en mayúsculas en la lámina.
 .gta_formas <- function(doc) {
   x <- doc$slide$get_slide(doc$cursor)$get()
@@ -27,46 +27,20 @@
   list(y = ys, h = h, aire = diff(ys) - h, x0 = min(seg$x), fin = max(seg$x + seg$w))
 }
 
-test_that("el helper junta las filas de cada tema, pasa el aire a la separación entre temas y no crece", {
-  g <- 0.44; fila <- g + 0.5
-  r <- .lam_escala_temas_aire(hn = c(0.6, 0.6), nf = c(3, 3), fila = fila, g = g, gaps = 0.5,
-                              chica = list(rep(FALSE, 3), rep(FALSE, 3)))
-  expect_equal(r$filas - g, rep(.std_comp("escala", "aire_tema"), 2))
-  alto0 <- 2 * 3 * fila + 0.5
-  expect_lte(r$alto, alto0 + 1e-9)
-  # Aire entre temas (última barra de uno a primera del otro): antes fila - g + gap; ahora mayor, hasta el tope.
-  expect_gt(r$gaps + .std_comp("escala", "aire_tema"), (fila - g) + 0.5)
-  expect_lte(r$gaps + .std_comp("escala", "aire_tema"), max((fila - g) + 0.5, .std_comp("escala", "aire_entre_temas_max")) + 1e-9)
-})
-
-test_that("una cifra chica entre barras del mismo tema conserva su aire; un bloque apretado no se toca", {
-  g <- 0.44
-  r <- .lam_escala_temas_aire(hn = c(0.6, 0.6), nf = c(3, 3), fila = g + 0.6, g = g, gaps = 0.3,
-                              chica = list(c(FALSE, TRUE, FALSE), rep(FALSE, 3)))
-  expect_equal(r$filas[1] - g, max(0.28 + .lam_holgura_chica(), .std_aire_chica()))
-  expect_equal(r$filas[2] - g, .std_comp("escala", "aire_tema"))
-  # Venía con menos aire del que pediría la cifra chica: se queda como estaba (nunca se abre la fila).
-  r2 <- .lam_escala_temas_aire(hn = c(0.6, 0.6), nf = c(3, 3), fila = g + 0.24, g = g, gaps = 0.26,
-                               chica = list(c(FALSE, TRUE, TRUE), c(TRUE, TRUE, TRUE)))
-  expect_equal(r2$filas - g, rep(0.24, 2))
-  expect_equal(r2$alto, 2 * 3 * (g + 0.24) + 0.26)
-})
-
-test_that("en la lámina: el aire dentro del tema es menor que entre temas y el bloque arranca bajo el título (G11/G19)", {
-  withr::local_options(prosecnur.grosor_piso_cm = 0)
+test_that("en la lámina: el aire dentro del tema es menor que entre temas y el sobrante queda parejo arriba y abajo (G11/G19, ítem 14)", {
   o <- suppressMessages(.lam_laminas_escala(.gta_doc(), .gta_espec(), "Formulación", folio = 1))
   expect_identical(o$partes, 1L)
   f <- .gta_formas(o$doc); b <- .gta_barras(f)
   expect_length(b$y, 6L)
   dentro <- b$aire[c(1, 2, 4, 5)]; entre <- b$aire[3]
-  expect_true(all(abs(dentro - .std_comp("escala", "aire_tema")) < 1e-3))
-  expect_gt(entre, 3 * max(dentro))
-  # Arriba: el rótulo de la columna queda 0,45 in sobre el inicio de la franja (zona de datos + 0,1); una lámina que ya
-  # llena su alto sólo baja su parte pareja del sobrante (ítem 14, `.lam_escala_extra_parejo`): un tercio con dos temas.
+  expect_true(all(abs(dentro - .std_rep("entre_barras", "preferido")) < 1e-3))
+  expect_gt(entre, 2.5 * max(dentro))
+  # El rótulo de la columna no sube de su sitio bajo el título y el sobrante queda parejo: lo que se deja arriba es lo que
+  # se deja entre la leyenda y su piso.
   rot <- f[f$nombre == "box:rotulo", ]
-  expect_gte(rot$y, .std_geom("zona_datos_y0") + 0.1 - 0.45 - 1e-3)
-  expect_lt(rot$y, .std_geom("zona_datos_y0") + 0.1 - 0.45 + 0.25)
-  expect_lt(min(b$y), .std_geom("zona_datos_y0") + 0.1 + 0.4)
+  arriba <- rot$y - (.std_geom("zona_datos_y0") + 0.1 - 0.45)
+  expect_gte(arriba, -1e-3)
+  expect_lt(abs(arriba - (.lam_piso_leyenda() - min(f$y[f$nombre == "leyenda:cuadro"]))), 0.15)
   # Nada sale de la franja de datos (la leyenda incluida) ni de la lámina.
   gr <- f[!grepl("lamina", f$nombre), ]   # sin el pie (base y folio) ni el título
   expect_lte(max(gr$y + gr$h), .std_geom("base_y") + 1e-6)
@@ -74,7 +48,6 @@ test_that("en la lámina: el aire dentro del tema es menor que entre temas y el 
 })
 
 test_that("la columna Top Two Box se acerca y la barra se alarga; el rótulo va en mayúsculas sólo en la lámina (G13/G20)", {
-  withr::local_options(prosecnur.grosor_piso_cm = 0)
   e <- .gta_espec()
   o <- suppressMessages(.lam_laminas_escala(.gta_doc(), e, "Formulación", folio = 1))
   f <- .gta_formas(o$doc); b <- .gta_barras(f); L <- .std_geom("likert")
@@ -92,11 +65,4 @@ test_that("la columna Top Two Box se acerca y la barra se alarga; el rótulo va 
   expect_identical(unique(f$texto[f$nombre == "box:rotulo"]), "TOP TWO BOX")
   # La especificación (la que leen el Word y la UI) conserva su rótulo.
   expect_identical(e$box$rotulo %||% .PPT_ROTULO_TOP_TWO_BOX, "Top Two Box")
-})
-
-test_that("ítem 14: en la lámina llena el sobrante se reparte parejo entre arriba, los temas y abajo", {
-  expect_equal(.lam_escala_extra_parejo(3, 2L, TRUE), 1)    # dos temas: un hueco entre ellos de tres
-  expect_equal(.lam_escala_extra_parejo(5, 4L, TRUE), 3)    # cuatro temas: tres huecos entre ellos de cinco
-  expect_equal(.lam_escala_extra_parejo(3, 1L, TRUE), 3)    # un tema: lo reparten sus públicos, como antes
-  expect_equal(.lam_escala_extra_parejo(3, 2L, FALSE), 3)   # lámina que no llena: sin cambio
 })

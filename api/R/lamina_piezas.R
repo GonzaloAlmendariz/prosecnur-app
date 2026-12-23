@@ -277,9 +277,12 @@
 #' Líneas de una narrativa: cada párrafo (salto de línea) se mide aparte con la tinta (verificador de N7)
 #' @keywords internal
 .lam_narrativa_lineas <- function(texto, w, size = 15) {
+  negrita <- grepl("**", as.character(texto)[1], fixed = TRUE)
   parrafos <- strsplit(gsub("**", "", as.character(texto)[1], fixed = TRUE), "\n")[[1]]
   if (!length(parrafos)) return(1L)
-  sum(vapply(parrafos, function(p) max(1, ceiling(.lam_ancho_tinta(p, size, TRUE) / (w - 0.22 - 0.1))), 0))
+  # Palabra por palabra, como parte el cuadro de texto: con el largo total entre el ancho, el filete quedaba una o dos
+  # líneas más corto que un texto en columna, o una más largo que un texto de una línea.
+  sum(.lam_lineas_tinta(parrafos, w - 0.22, size, negrita))
 }
 
 #' Narrativa del recetario: filete coral y párrafo con tramos en negrita (`narrativa()`, recetario_piezas.R:30)

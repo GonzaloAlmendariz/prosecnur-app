@@ -1,0 +1,26 @@
+#!/bin/bash
+# Revisión corta antes de empujar: los pasos del CI que tardan segundos.
+# Se activa una vez por equipo con `git config core.hooksPath .githooks`.
+
+# Borrar una rama remota no sube código: git manda el commit local en ceros.
+sube=0
+while read -r _ commit_local _; do
+  case "$commit_local" in *[!0]*) sube=1 ;; esac
+done
+[ "$sube" = 1 ] || exit 0
+
+if ! command -v node > /dev/null; then
+  echo "pre-push: no se encontró node y se omite la revisión corta." >&2
+  exit 0
+fi
+
+# git deja aquí variables (GIT_DIR y otras) que desvían a las pruebas que crean su propio repositorio.
+unset $(git rev-parse --local-env-vars)
+
+if [ ! -d frontend/node_modules ]; then
+  pnpm -C frontend install --frozen-lockfile --prefer-offline || exit 1
+fi
+
+node scripts/preflight-rapido.mjs && exit 0
+echo "pre-push: no se empujó. Si el rojo viene de archivos de otra sesión, dilo y usa git push --no-verify." >&2
+exit 1

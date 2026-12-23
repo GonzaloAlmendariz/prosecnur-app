@@ -35,6 +35,9 @@
   pg <- .lam_grilla_bases_por_grafico(els, especs, base_auto)
   excl <- .lam_grilla_notas_exclusion(rendered)
   rendered <- .lam_grilla_con_n_panel(rendered, pg$n)
+  # Una escala de varios públicos no cabe en un "N respuestas" bajo su pregunta: el pie los nombra a todos.
+  if (any(vapply(pg$frase, .lam_base_varios, TRUE)))
+    return(list(base = .lam_unir_base(.lam_bases_unir(.lam_bases_sin_repetir(pg$frase)), excl), solo = TRUE, rendered = rendered))
   ns <- round(pg$n[is.finite(pg$n) & pg$n > 0])
   if (length(unique(ns)) > 1L && .lam_mixta_misma_fuente(especs, els) && any(!is.na(pg$frase))) {
     k <- which.max(ifelse(is.finite(pg$n) & !is.na(pg$frase), pg$n, -Inf))

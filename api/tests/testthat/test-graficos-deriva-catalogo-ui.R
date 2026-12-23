@@ -54,7 +54,10 @@ source("setup-load-all.R")
   "top2box", "top2box_labels",
   # p_heatmap_cruce y p_radar: paleta y color del mapa de calor, leídos de `overrides` por `.calor_aplicar_mandos`
   # (lamina_calor_paleta.R; test-calor-paleta.R).
-  "paleta_calor", "color_calor"
+  "paleta_calor", "color_calor",
+  # p_barras_multiapiladas y p_heatmap_cruce: color del Top Two Box, leído de `overrides` por `.color_top_two_box`
+  # (lamina_color_box.R; test-lamina-color-box.R lo comprueba en la lámina exportada).
+  "color_barra_extra"
 )
 
 # Nunca van a la UI por diseno: los rellena el plan o son mecanica del export.

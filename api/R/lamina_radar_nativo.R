@@ -208,7 +208,7 @@
 .lam_radar_nat_caja <- function(espec, y0, alto) {
   g_ <- .std_geom; R <- .LAM_RADAR
   x0 <- g_("margen_izq_borde")
-  x1 <- if (isTRUE(espec$con_tabla)) .lam_radar_tabla_lugar(espec)$x - 0.25 else g_("ancho") - g_("margen_der") - .std_reserva_derecha()
+  x1 <- if (isTRUE(espec$con_tabla)) .lam_radar_tabla_lugar(espec)$x - 0.25 else g_("ancho") - g_("margen_der")
   c(x0, y0, x1 - x0, alto)
 }
 

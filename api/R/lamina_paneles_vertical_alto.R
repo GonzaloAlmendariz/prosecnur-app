@@ -74,3 +74,22 @@
   }
   list(y0 = y_ini + desplazo, wlab = wlab, g = g, fila = fila, altos = altos, gap = gap, pregunta_alto = hp, size_lab = size_lab)
 }
+
+#' Grosor de Contabilidad por número de barras de la lámina (in), del estándar (`ppt.composicion.llenar.grosor`)
+#'
+#' Solo lo usan los dos gráficos en vertical, que todavía no pasan por el reparto único (lamina_escala_reparto.R).
+#' @keywords internal
+.lam_grosor_holgado <- function(nb) {
+  tabla <- .std_comp("llenar", "grosor"); g <- tabla[[length(tabla)]]$grosor
+  for (t in tabla) if (nb <= t$filas_hasta) { g <- t$grosor; break }
+  min(g, max(.lam_reparto_grosor(1L), .std_piso_escala_in()))
+}
+
+#' Cuánto engrosar la barra con el alto que sobra: hacia el grosor de Contabilidad, sin pasarlo
+#' @param g Grosor decidido (in). @param nb Barras de la lámina. @param sobra Alto que sobra (in).
+#' @return El incremento de grosor por barra (>= 0).
+#' @keywords internal
+.lam_escala_engrosar <- function(g, nb, sobra) {
+  if (!is.finite(sobra) || sobra <= 0 || nb < 1) return(0)
+  max(0, min(.lam_grosor_holgado(nb) - g, sobra / nb))
+}

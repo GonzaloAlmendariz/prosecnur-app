@@ -24,6 +24,8 @@
     if (is.null(b) || !length(b) || is.na(b[1]) || !nzchar(trimws(b[1]))) NA_character_ else trimws(as.character(b[1]))
   }, "")
   n <- vapply(k, function(i) {
+    # "Base: 52 docentes y 172 estudiantes" no es un n: leer el primero dejaba "52 respuestas" bajo una escala de los dos.
+    if (.lam_base_varios(frase[i])) return(NA_real_)
     nb <- if (is.na(frase[i])) NA_real_ else .lam_base_principal_n(frase[i])
     if (is.finite(nb)) return(nb)
     e <- especs[[i]]
@@ -56,6 +58,18 @@
   rendered
 }
 
+#' Los públicos de una frase de base: "Base: 52 docentes y 172 estudiantes" son dos; una frase con otra forma, uno
+#' @keywords internal
+.lam_base_publicos <- function(frase) {
+  resto <- sub("^Base:\\s*", "", sub("[.]\\s*$", "", trimws(as.character(frase)[1])))
+  partes <- trimws(strsplit(resto, ",\\s+|\\s+y\\s+")[[1]])
+  if (length(partes) > 1L && all(grepl("^[0-9][0-9.,]*\\s+[^0-9\\s]", partes, perl = TRUE))) partes else resto
+}
+
+#' ¿La frase de base nombra más de un público?
+#' @keywords internal
+.lam_base_varios <- function(frase) !is.na(frase) && length(.lam_base_publicos(frase)) > 1L
+
 #' Une las bases de varios públicos en una sola frase: «Base: 115 docentes y 279 estudiantes» (Q5, ola 2)
 #'
 #' Sólo cuando todas son frases «Base: …» sin otra oración dentro; si no, se juntan como antes, con punto.
@@ -66,5 +80,6 @@
   resto <- sub("^Base:\\s*", "", sub("[.]\\s*$", "", bases))
   simples <- grepl("^Base:", bases) & !grepl("[.]", resto)
   if (length(bases) < 2L || !all(simples)) return(paste(bases, collapse = ". "))
-  paste0("Base: ", .excluir_grupos_enumerar(resto))
+  # El público que está en dos gráficos se nombra una vez.
+  paste0("Base: ", .excluir_grupos_enumerar(unique(unlist(lapply(bases, .lam_base_publicos)))))
 }

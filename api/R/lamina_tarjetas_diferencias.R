@@ -478,7 +478,7 @@
     return(.lam_premisa_arriba_a_su_fila(prem))
   }
   # El punto va a la mitad exacta de la cifra, que es la de su barra: la escala centra la caja de la cifra en la barra
-  # (`.lam_bloque_escala`: caja de 0.3 in en `yb + (g - 0.3) / 2`).
+  # (`.lam_escala_dibujar_bloque`: caja de 0.3 in en `yb + (g - 0.3) / 2`).
   k <- .lam_fila_de_premisa(prem, box$y + box$h / 2)
   if (anyNA(k)) { prem$x_fin <- NA_real_; return(prem) }
   prem$x_fin <- box$x[k] + box$w[k] / 2 + .lam_ancho_tinta(box$texto[k], .std_pt("cifra"), TRUE) / 2 + 0.07

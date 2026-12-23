@@ -117,7 +117,7 @@
     avisos <- c(avisos, "La cobertura no tiene el padrón de ningún público: sale sólo con los casos. Escribe el universo de cada público en la lámina para ver la tasa.")
   }
   list(version = "cobertura/1", tipo = "cobertura",
-       publicos = tabla, extras = ex,
+       publicos = tabla, extras = ex, colores_propios = length(colores) > 0L,   # sin declarar, los casos van en azul
        colores = c(tasa = .std_color("azul"), meta = .std_color("tarjeta_total")),
        leyenda = .COBERTURA_LEYENDA[hay], con_barras = any(hay),
        avisos = unique(avisos), decimales = dec)

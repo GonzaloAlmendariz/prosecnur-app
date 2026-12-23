@@ -5,7 +5,9 @@
 # Revisión del PPT v7.23 de CCSS, lámina 42 (ítem 10). Gonzalo: «la leyenda como ya quedamos en mil ocasiones va a la
 # derecha del gráfico, no al lado del último eje de la línea». Deshace el etiquetado directo de la v7.11 (lámina 45):
 #
-#   - a la derecha del área de las líneas, en el panel lateral, una entrada por serie: su muestra (tramo de línea con su
+#   - desde 2026-12-23 la leyenda de las series va por defecto en una fila centrada bajo el gráfico, que usa todo el ancho
+#     ("la leyenda va abajo y la línea ocupa todo el ancho, no va al costado", `.lam_ln_leyenda_abajo`);
+#   - con `leyenda_series = "derecha"`, en el panel lateral, una entrada por serie: su muestra (tramo de línea con su
 #     punto, en el color de la serie), el rótulo en ese color, su parte del total en gris («35% en el total», el mismo
 #     número de la franja de arriba: es lo que ata la serie de abajo con su parte de la franja) y, si la hay, el chip de
 #     la tendencia;
@@ -105,16 +107,21 @@
 
 #' Leyenda de las series en una fila centrada bajo el gráfico (`leyenda_series = "abajo"`)
 #'
-#' Cada serie con su muestra (tramo de línea y punto) y su rótulo en el color de la serie, en el orden del panel lateral.
-#' Si no caben en una fila, pasan a la siguiente.
+#' Cada serie con su muestra (tramo de línea y punto), su rótulo en el color de la serie y, si la tiene, el recuadro de su
+#' tendencia, en el orden del panel lateral. Si no caben en una fila, pasan a la siguiente. La parte del total no se repite:
+#' la lleva la franja de arriba; sin franja, va en gris tras el rótulo.
 #' @param x0,x1 Bordes entre los que se centra. @param y Borde superior de la primera fila.
 #' @return Alto usado (in).
 #' @keywords internal
-.lam_ln_leyenda_abajo <- function(lz, espec, x0, x1, y, pt = 11) {
+.lam_ln_leyenda_abajo <- function(lz, espec, x0, x1, y, pt = .std_pt("leyenda")) {
   items <- .lam_ln_leyenda_items(espec, 0)
   if (!length(items)) return(0)
   s <- .LAM_LN_LEY_SANGRIA; sep <- 0.5; lh <- .LAM_LN_LEYENDA_ABAJO_FILA
-  w <- vapply(items, function(it) s + .lam_ancho_tinta(it$rotulo, pt, TRUE), numeric(1))
+  nota <- vapply(items, function(it) if (is.null(espec$total)) it$nota %||% "" else "", "")
+  w_rot <- vapply(items, function(it) .lam_ancho_tinta(it$rotulo, pt, TRUE), numeric(1))
+  w_nota <- ifelse(nzchar(nota), .lam_ancho_tinta(nota, pt - 1) + 0.12, 0)
+  w_chip <- vapply(items, function(it) if (is.null(it$chip)) 0 else .lam_ln_chip_ancho(it$chip$texto) + 0.15, numeric(1))
+  w <- s + w_rot + w_nota + w_chip
   filas <- list(); actual <- integer(0); ancho <- 0
   for (k in seq_along(items)) {
     nuevo <- ancho + (if (length(actual)) sep else 0) + w[k]
@@ -129,7 +136,9 @@
       it <- items[[k]]
       .lam_ln_linea(lz, x, ym, x + 0.3, ym, it$muestra, pt = 2.6, nombre = "leyenda:serie:muestra")
       .lam_ln_circulo(lz, x + 0.15, ym, 0.06, it$muestra, borde = .std_color("tarjeta_fondo"), pt = 1.2, nombre = "leyenda:serie:muestra")
-      .lam_tyc_txt(lz, it$rotulo, x + s, ym, w[k] - s + 0.04, pt, it$color, bold = TRUE, nombre = "leyenda:serie")
+      .lam_tyc_txt(lz, it$rotulo, x + s, ym, w_rot[k] + 0.04, pt, it$color, bold = TRUE, nombre = "leyenda:serie")
+      if (nzchar(nota[k])) .lam_tyc_txt(lz, nota[k], x + s + w_rot[k] + 0.12, ym, w_nota[k], pt - 1, .std_color("texto_suave"), nombre = "leyenda:serie:total")
+      if (!is.null(it$chip)) .lam_ln_chip(lz, x + s + w_rot[k] + w_nota[k] + 0.15, ym, it$chip)
       x <- x + w[k] + sep
     }
   }

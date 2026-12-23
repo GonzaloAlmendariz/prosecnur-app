@@ -48,7 +48,9 @@
       "cifra": 14,
       "cifra_fuera": 12,
       "leyenda": 12,
-      "actor": 12,
+      "enunciado": 14,
+      "actor": 13,
+      "leyenda_escala": 14,
       "rotulo_categoria": 12,
       "rotulo_barra": 14,
       "resumen_capitulo": 10,
@@ -251,18 +253,77 @@
     },
     "composicion": {
       "unidad": "in",
+      "reparto": {
+        "grosor_cm": [
+          {
+            "barras_hasta": 4,
+            "cm": 1.3
+          },
+          {
+            "barras_hasta": 999,
+            "cm": 1.12
+          }
+        ],
+        "publicos": {
+          "desde": 8,
+          "cm": 0.95
+        },
+        "entre_barras": {
+          "preferido": 0.16,
+          "minimo": 0.1
+        },
+        "entre_barras_sueltas": {
+          "preferido": 0.16,
+          "minimo": 0
+        },
+        "entre_temas": {
+          "preferido": 0.26,
+          "minimo": 0.1
+        },
+        "entre_temas_visible": 0.56,
+        "entre_textos": {
+          "preferido": 0.22,
+          "minimo": 0.06
+        },
+        "entre_textos_visible": 0.12,
+        "cifra_chica": {
+          "preferido": 0.36,
+          "con_guia": 0.26,
+          "margen": 0.04
+        },
+        "bajo_cabecera": 0.22,
+        "primera": {
+          "preferido": 0.1,
+          "minimo": 0
+        },
+        "primera_con_chica": {
+          "preferido": 0.18,
+          "minimo": 0.04
+        },
+        "bajo_titulo_con_box": {
+          "preferido": 0.35,
+          "minimo": 0.25
+        },
+        "bajo_titulo": {
+          "preferido": 0.1,
+          "minimo": 0.06
+        },
+        "entre_bloques": {
+          "preferido": 0.4,
+          "minimo": 0.14
+        },
+        "sobre_leyenda": {
+          "preferido": 0.45,
+          "minimo": 0.14
+        },
+        "entre_barras_tope": 0.65,
+        "entre_temas_tope": 0.75
+      },
       "escala": {
-        "aire_tema": 0.14,
-        "aire_entre_temas_max": 0.9,
-        "aire_leyenda": 0.3,
-        "aire_leyenda_multilista": 0.09,
-        "aire_leyenda_apretada": 0.12,
-        "aire_leyenda_fila": 0.17,
         "aire_leyenda_solo": 0.55,
         "rotulo_box_sobre": 0.45,
-        "primera_chica": 0.18,
         "columna_box": 1.5,
-        "columna_box_con_btb": 1.25
+        "columna_box_con_btb": 1.55
       },
       "filtro": {
         "columna_box": 1.3,
@@ -295,6 +356,44 @@
         "enc_pt": 12,
         "relleno_pt": 12
       },
+      "tabla_radar": {
+        "pasos": [
+          {
+            "pt": 15,
+            "col": 0.95,
+            "col1": 2.3
+          },
+          {
+            "pt": 14,
+            "col": 0.9,
+            "col1": 2.2
+          },
+          {
+            "pt": 14,
+            "col": 0.8,
+            "col1": 2
+          },
+          {
+            "pt": 13,
+            "col": 0.75,
+            "col1": 1.9
+          },
+          {
+            "pt": 12,
+            "col": 0.7,
+            "col1": 1.8
+          }
+        ],
+        "col1_max": 3,
+        "fila": 0.5,
+        "aire_celda": 0.12,
+        "relleno": 0.08,
+        "franja": 0.07,
+        "bajo_franja": 0.02,
+        "sobre_leyenda": 0.16,
+        "bajo_titulo": 0.35,
+        "cebra": "#E4E7EE"
+      },
       "tabla_general": {
         "col1": 2.2,
         "col": 1.15,
@@ -304,16 +403,48 @@
         "relleno_pt": 14
       },
       "multilista": {
-        "gap_bloques": 0.27,
-        "aire_titulo": 0.1,
-        "aire_ttb": 0.35,
-        "rotulo_box_sobre": 0.37,
-        "alto_leyenda": 0.5
+        "rotulo_box_sobre": 0.37
       },
-      "apretada": {
-        "holgura_chica": 0.03,
-        "aire_ttb": 0.25,
-        "extra_franja": 0.3
+      "panel_escala": {
+        "ancho_desde": 10,
+        "alto_desde": 3.5,
+        "letra_ancho_pt": [
+          13,
+          12,
+          11
+        ],
+        "letra_pt": [
+          12,
+          11.5,
+          11,
+          10.5
+        ],
+        "columna_min": 1.6,
+        "columna_max": 2.2,
+        "columna_frac": 0.4,
+        "fila_max": [
+          1,
+          0.95,
+          0.9
+        ],
+        "grosor_max_cm": 1.12,
+        "grosor_frac": 0.6,
+        "aire": 0.14,
+        "aire_cifra_chica": 0.2,
+        "entre_enunciados": 0.12,
+        "cabecera": 0.4,
+        "columna_corta": 1.2,
+        "lineas_max": 6,
+        "barra_min": 1.8,
+        "entre_bloques": 0.16,
+        "entre_bloques_tope": 0.5,
+        "publico_min": 1.5,
+        "publico_max": 2.2
+      },
+      "barra_pista": {
+        "cifra_fuera_hasta": 0.5,
+        "cifra_fuera_junto": 0.65,
+        "aire_cifra": 0.1
       },
       "perfil": {
         "titulo_pt": 16,
@@ -349,9 +480,6 @@
         "fecha_pt": 18
       },
       "llenar": {
-        "aire_leyenda": 0.45,
-        "aire_entre_temas_max": 1,
-        "aire_publicos_max": 0.65,
         "piso_leyenda": 0.32,
         "grosor": [
           {

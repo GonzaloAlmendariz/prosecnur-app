@@ -18,7 +18,7 @@
 #   letras      matriz con las letras de significancia ("" sin letras)
 #   escala_completa, marcas_eje  eje de 0 a 100 % y guías con su cifra
 
-.LAM_BS <- list(pt_rot = c(12, 11.5, 11, 10.5, 10), rot_max = 3.6, gap_grupo = 0.2, gap_barra = 0.02, b_max = 0.4,
+.LAM_BS <- list(pt_rot = c(12, 11.5, 11, 10.5, 10), rot_max = 3.6, rot_frac = 0.4, gap_grupo = 0.2, gap_grupo_min = 0.1, gap_barra = 0.02, b_max = 0.4,
                 b_min = 0.12, pt_cifra_max = 12, pt_cifra_min = 8)
 
 #' Especificación de barras de varias series
@@ -91,14 +91,17 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
   alto_eje <- if (isTRUE(espec$marcas_eje)) 0.3 else 0.05
   H <- caja[4] - alto_eje
   gap_g <- min(B$gap_grupo, H * 0.06)
-  b <- min(B$b_max, (H - (K - 1) * gap_g - K * (S - 1) * B$gap_barra) / (K * S))
+  grosor <- function(gap) min(B$b_max, (H - (K - 1) * gap - K * (S - 1) * B$gap_barra) / (K * S))
+  # Con muchos criterios cede el aire entre grupos antes que el gráfico (o su tabla) quede fuera de la lámina.
+  while (grosor(gap_g) < B$b_min && gap_g - 0.02 >= B$gap_grupo_min - 1e-9) gap_g <- gap_g - 0.02
+  b <- grosor(gap_g)
   if (b < B$b_min) return(list(cabe = FALSE))
   alto_grupo <- S * b + (S - 1) * B$gap_barra
   # Rótulos: el cuerpo más grande con el que cada rótulo cabe en el alto de su grupo, en hasta tres líneas.
   rot <- NULL
   for (pt in B$pt_rot) {
     tinta <- max(.lam_ancho_tinta(espec$categorias, pt, TRUE)) + 0.25
-    wlab <- min(B$rot_max, max(1.2, tinta))
+    wlab <- min(B$rot_max, B$rot_frac * caja[3], max(1.2, tinta))   # con una tabla al lado, el rótulo largo se parte antes que quitarle ancho a la barra
     r <- vapply(espec$categorias, function(t) .lam_partir_tinta(t, wlab, pt, TRUE), "", USE.NAMES = FALSE)
     n <- lengths(strsplit(r, "\n", fixed = TRUE))
     if (all(n <= 3L) && all(n * pt * 1.2 / 72 <= alto_grupo + gap_g * 0.8)) { rot <- list(pt = pt, wlab = wlab, txt = r, n = n); break }
@@ -163,7 +166,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
 .lam_barras_series_caja <- function(leyenda_abajo) {
   g_ <- .std_geom
   y0 <- g_("zona_datos_y0") + 0.05; y1 <- g_("contenido_y1") - (if (leyenda_abajo) 0.45 else 0.05)
-  x0 <- g_("margen_izq"); x1 <- g_("ancho") - g_("margen_der") - .std_reserva_derecha()
+  x0 <- g_("margen_izq"); x1 <- g_("ancho") - g_("margen_der")
   c(x0, y0, x1 - x0, y1 - y0)
 }
 
@@ -183,8 +186,8 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
 
 #' Lámina de barras de varias series (enganche de `.lam_slide_1_nativa`)
 #'
-#' La leyenda sube al antetítulo (G4) o, si la lámina lo apaga, va centrada bajo las barras. La nota de significancia
-#' del gráfico se escribe sobre la base (lamina_nota_significancia.R).
+#' La leyenda va bajo la tabla de públicos si la lleva al costado; si no, sube al antetítulo (G4) o, si la lámina lo apaga,
+#' va centrada bajo las barras. La nota de significancia del gráfico se escribe sobre la base (lamina_nota_significancia.R).
 #' @keywords internal
 .lam_barras_series_slide_1 <- function(doc, p, titulo, ante = NULL, base = NULL, pie = NULL, sub = NULL, layout = "Graficos2",
                                        master = "Office Theme", por_lamina = function(doc) doc) {
@@ -197,12 +200,13 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
   .lam_con_nota_sig(.lam_nota_sig_de(p), por_lamina, function(por_lamina) {
     doc <- officer::add_slide(doc, layout = layout, master = master)
     arriba <- .lam_leyenda_va_arriba(espec$series)
-    doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub, leyenda = if (arriba) espec$colores)
     ct <- .lam_barras_series_caja_tabla(p, !arriba, avisar = TRUE); caja <- ct$caja   # la tabla de datos, si la lleva
+    en_tabla <- !is.null(ct$publicos)   # la leyenda va bajo la tabla, como en el radar (lamina_tabla_publicos.R)
+    doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub, leyenda = if (arriba && !en_tabla) espec$colores)
     lz <- .lam_lienzo(); G <- .lam_barras_series_dibujar(lz, espec, caja)
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:barras_series")
-    doc <- .lam_barras_series_tabla_emitir(doc, p, ct$tabla)
-    if (!arriba) {
+    doc <- if (en_tabla) .lam_barras_series_publicos_emitir(doc, ct, G) else .lam_barras_series_tabla_emitir(doc, p, ct$tabla)
+    if (!arriba && !en_tabla) {
       lz <- .lam_lienzo()
       .lam_leyenda(lz, caja[2] + caja[4] + 0.12, espec$series, unname(espec$colores), centrar_en = ((G$xb0 %||% caja[1]) + (G$xb1 %||% (caja[1] + caja[3]))) / 2)
       doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:barras_series:leyenda")
