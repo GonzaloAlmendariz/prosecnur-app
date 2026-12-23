@@ -1,535 +1,31 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "canonical": {
     "protected_paths": [
       ".claude"
     ],
-    "instructions": [
-      "AGENTS.md",
-      "CLAUDE.md",
-      "docs/loops-reparacion.md"
-    ],
     "skills_dir": ".claude/skills",
     "agents_dir": ".claude/agents"
-  },
-  "providers": {
-    "claude": {
-      "settings": ".claude/settings.json",
-      "workflows_dir": ".claude/workflows",
-      "agent_teams_env": "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
-      "agent_teams_value": "1",
-      "teammate_mode": "in-process"
-    },
-    "codex": {
-      "config": ".codex/config.toml",
-      "total_threads": 4,
-      "multi_agent": true
-    }
   },
   "adapters": {
     "codex_skills_dir": ".agents/skills",
     "codex_agents_dir": ".codex/agents"
   },
   "skills": [
-    "auditoria-deuda",
     "cerrar-trabajo",
-    "contrato-superficie",
-    "dominio-prosecnur",
-    "entregables-oficina",
-    "estudio-real",
-    "goal",
-    "integraciones-datos",
-    "jobs-asincronos",
     "notas-parche",
-    "nucleo-metodologico",
-    "orquestar-trabajo",
     "preparar-loop-indefinido",
     "preparar-release",
     "publicar",
-    "revamp-visual",
-    "scope-lock",
+    "revision-visual",
     "ver-ui"
   ],
   "agents": [
-    "auditor-deuda",
-    "autor-regresiones",
-    "backend-r",
-    "curador-commits",
-    "desktop-packaging",
-    "diagnosticador-regresiones",
-    "especialista-entregables",
-    "especialista-integraciones",
-    "frontend-react",
-    "guardian-contratos",
-    "qa-visual-desktop",
-    "revisor-metodologico",
-    "verificador"
+    "critico-visual",
+    "revisor-metodologico"
   ],
-  "profiles": {
-    "read-only": {
-      "codex_sandbox": "read-only",
-      "may_edit_product": false
-    },
-    "reviewer": {
-      "codex_sandbox": "read-only",
-      "may_edit_product": false
-    },
-    "writer": {
-      "codex_sandbox": "workspace-write",
-      "may_edit_product": true
-    },
-    "gate": {
-      "codex_sandbox": "workspace-write",
-      "may_edit_product": false
-    }
-  },
-  "agent_profiles": {
-    "auditor-deuda": "read-only",
-    "autor-regresiones": "writer",
-    "backend-r": "writer",
-    "curador-commits": "writer",
-    "desktop-packaging": "writer",
-    "diagnosticador-regresiones": "read-only",
-    "especialista-entregables": "writer",
-    "especialista-integraciones": "writer",
-    "frontend-react": "writer",
-    "guardian-contratos": "read-only",
-    "qa-visual-desktop": "reviewer",
-    "revisor-metodologico": "read-only",
-    "verificador": "gate"
-  },
-  "documentation": {
-    "agentic_index_dir": "docs/sistema/agentic",
-    "navigation_scope_semantics": "Cada dirección listada es una raíz del contrato vivo e incluye sus descendientes; [] declara una capacidad sistémica sin superficie de producto propia.",
-    "skill_navigation_roots": {
-      "auditoria-deuda": [],
-      "cerrar-trabajo": [],
-      "contrato-superficie": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "dominio-prosecnur": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "entregables-oficina": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "estudio-real": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "goal": [],
-      "integraciones-datos": [
-        "editor-xlsform",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "jobs-asincronos": [
-        "calc-muestra",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "notas-parche": [],
-      "nucleo-metodologico": [
-        "procesamiento"
-      ],
-      "orquestar-trabajo": [],
-      "preparar-loop-indefinido": [],
-      "preparar-release": [],
-      "publicar": [],
-      "revamp-visual": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "scope-lock": [],
-      "ver-ui": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ]
-    },
-    "agent_navigation_roots": {
-      "auditor-deuda": [],
-      "autor-regresiones": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "backend-r": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "curador-commits": [],
-      "desktop-packaging": [],
-      "diagnosticador-regresiones": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "especialista-entregables": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "especialista-integraciones": [
-        "editor-xlsform",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "frontend-react": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "guardian-contratos": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "qa-visual-desktop": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "revisor-metodologico": [
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ],
-      "verificador": [
-        "diseno-estudio",
-        "calc-muestra",
-        "editor-xlsform",
-        "hojas-ruta",
-        "material-campo",
-        "monitoreo",
-        "procesamiento",
-        "dashboard"
-      ]
-    }
-  },
-  "external_skills": [
-    "emil-design-eng",
-    "govern-visual-harmony"
-  ],
-  "orchestration": {
-    "strategy": "adaptive-waves",
-    "max_parallel_workers": 3,
-    "max_parallel_writers": 2,
-    "max_depth": 1,
-    "retry_limit": 1,
-    "lead_only_spawn": true,
-    "fallback": "sequential",
-    "serial_conditions": [
-      "single_file",
-      "undefined_contract",
-      "overlapping_ownership",
-      "pulso_migration",
-      "destructive_action",
-      "credentials",
-      "publication",
-      "external_service"
-    ]
-  },
-  "routes": {
-    "construir": {
-      "code_change": true,
-      "skills": [
-        "scope-lock",
-        "goal",
-        "orquestar-trabajo",
-        "dominio-prosecnur",
-        "nucleo-metodologico",
-        "contrato-superficie",
-        "cerrar-trabajo"
-      ],
-      "external": [],
-      "pools": {
-        "discovery": [
-          "diagnosticador-regresiones",
-          "guardian-contratos",
-          "revisor-metodologico"
-        ],
-        "implementation": [
-          "autor-regresiones",
-          "backend-r",
-          "frontend-react"
-        ],
-        "review": [
-          "guardian-contratos",
-          "revisor-metodologico",
-          "qa-visual-desktop"
-        ],
-        "gate": [
-          "verificador"
-        ]
-      }
-    },
-    "disenar": {
-      "code_change": true,
-      "skills": [
-        "scope-lock",
-        "goal",
-        "orquestar-trabajo",
-        "revamp-visual",
-        "contrato-superficie",
-        "ver-ui",
-        "cerrar-trabajo"
-      ],
-      "external": [
-        "emil-design-eng",
-        "govern-visual-harmony"
-      ],
-      "pools": {
-        "discovery": [
-          "diagnosticador-regresiones",
-          "qa-visual-desktop",
-          "guardian-contratos"
-        ],
-        "implementation": [
-          "autor-regresiones",
-          "frontend-react"
-        ],
-        "review": [
-          "qa-visual-desktop",
-          "guardian-contratos"
-        ],
-        "gate": [
-          "verificador"
-        ]
-      }
-    },
-    "entregables": {
-      "code_change": true,
-      "skills": [
-        "scope-lock",
-        "orquestar-trabajo",
-        "entregables-oficina",
-        "jobs-asincronos",
-        "cerrar-trabajo"
-      ],
-      "external": [],
-      "pools": {
-        "discovery": [
-          "diagnosticador-regresiones",
-          "guardian-contratos",
-          "revisor-metodologico"
-        ],
-        "implementation": [
-          "autor-regresiones",
-          "especialista-entregables"
-        ],
-        "review": [
-          "guardian-contratos",
-          "revisor-metodologico",
-          "qa-visual-desktop"
-        ],
-        "gate": [
-          "verificador"
-        ]
-      }
-    },
-    "integraciones": {
-      "code_change": true,
-      "skills": [
-        "scope-lock",
-        "orquestar-trabajo",
-        "dominio-prosecnur",
-        "integraciones-datos",
-        "jobs-asincronos",
-        "cerrar-trabajo"
-      ],
-      "external": [],
-      "pools": {
-        "discovery": [
-          "diagnosticador-regresiones",
-          "guardian-contratos",
-          "revisor-metodologico"
-        ],
-        "implementation": [
-          "autor-regresiones",
-          "especialista-integraciones",
-          "frontend-react"
-        ],
-        "review": [
-          "guardian-contratos",
-          "revisor-metodologico"
-        ],
-        "gate": [
-          "verificador"
-        ]
-      }
-    },
-    "desktop_release": {
-      "code_change": true,
-      "skills": [
-        "scope-lock",
-        "orquestar-trabajo",
-        "cerrar-trabajo"
-      ],
-      "external": [],
-      "pools": {
-        "discovery": [
-          "diagnosticador-regresiones",
-          "guardian-contratos"
-        ],
-        "implementation": [
-          "autor-regresiones",
-          "desktop-packaging"
-        ],
-        "review": [
-          "guardian-contratos",
-          "qa-visual-desktop"
-        ],
-        "gate": [
-          "verificador"
-        ]
-      }
-    },
-    "estudios_reales": {
-      "code_change": false,
-      "skills": [
-        "orquestar-trabajo",
-        "estudio-real",
-        "dominio-prosecnur"
-      ],
-      "external": [],
-      "pools": {
-        "discovery": [
-          "revisor-metodologico",
-          "guardian-contratos"
-        ],
-        "implementation": [],
-        "review": [],
-        "gate": []
-      }
-    },
-    "operar_repo": {
-      "code_change": true,
-      "skills": [
-        "orquestar-trabajo",
-        "goal",
-        "cerrar-trabajo",
-        "publicar",
-        "preparar-loop-indefinido",
-        "preparar-release",
-        "notas-parche",
-        "auditoria-deuda"
-      ],
-      "external": [],
-      "pools": {
-        "discovery": [
-          "auditor-deuda"
-        ],
-        "implementation": [
-          "curador-commits"
-        ],
-        "review": [],
-        "gate": [
-          "verificador"
-        ]
-      }
-    },
-    "gobernar": {
-      "code_change": false,
-      "skills": [
-        "orquestar-trabajo",
-        "dominio-prosecnur"
-      ],
-      "external": [],
-      "pools": {
-        "discovery": [
-          "guardian-contratos",
-          "revisor-metodologico"
-        ],
-        "implementation": [],
-        "review": [],
-        "gate": []
-      }
-    }
-  },
   "policy": {
+    "frozen_growth_threshold": 8000,
     "frozen_growth_files": [
       "api/R/monitoreo_engine.R",
       "api/R/router_monitoreo.R",
@@ -550,9 +46,27 @@
       "frontend/src/features/calcMuestra/CalcMuestraPage.tsx",
       "frontend/src/features/monitoreo/profiles/aulas/aulasMonitoreo.css"
     ],
-    "code_change_final_gate": "verificador",
-    "repair_protocol": "docs/loops-reparacion.md",
-    "generated_adapters_are_editable": false,
+    "frozen_growth_baseline": {
+      "api/R/monitoreo_engine.R": 39981,
+      "api/R/router_monitoreo.R": 6046,
+      "api/R/reporte_plan_ppt.R": 8715,
+      "frontend/src/features/monitoreo/profiles/telefonico/TelefonicoMonitoreoPage.tsx": 17618,
+      "frontend/src/features/monitoreo/profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 14780,
+      "frontend/src/features/monitoreo/monitoreo.css": 37107,
+      "frontend/src/features/monitoreo/profiles/profilePage.css": 19912,
+      "frontend/src/features/monitoreo/profiles/territorial/territorialProfile.css": 17116,
+      "frontend/src/features/graficos/v2/styles/editor-v2.css": 33119,
+      "frontend/src/app/theme.css": 30216,
+      "frontend/src/app/tokens.css": 568,
+      "api/R/hojas_ruta_engine.R": 10224,
+      "frontend/src/features/carga/carga-v2.css": 9534,
+      "frontend/src/features/recopiladores/RecopiladoresPage.tsx": 6,
+      "frontend/src/features/recopiladores/recopiladores.css": 13,
+      "api/R/calc_muestra_aulas.R": 4733,
+      "frontend/src/features/calcMuestra/CalcMuestraPage.tsx": 3002,
+      "frontend/src/features/monitoreo/profiles/aulas/aulasMonitoreo.css": 5885
+    },
+    "frozen_growth_exempt": [],
     "semantic_contract": {
       "navigation": {
         "version": 3,
@@ -569,16 +83,6 @@
       "frontend_api": {
         "directory": "frontend/src/api",
         "compatibility_barrel": "frontend/src/api/client.ts"
-      },
-      "external_skills": {
-        "allowed": [
-          "emil-design-eng",
-          "govern-visual-harmony"
-        ],
-        "route": "disenar",
-        "forbidden_prefixes": [
-          "prosecnur-"
-        ]
       },
       "instructions": {
         "roots": [
@@ -603,31 +107,21 @@
           "prosecnur-project",
           "prosecnur-project-ui-check",
           "prosecnur-ux-evaluator",
-          "visual-ui-inspector"
+          "visual-ui-inspector",
+          "auditoria-deuda",
+          "contrato-superficie",
+          "dominio-prosecnur",
+          "entregables-oficina",
+          "integraciones-datos",
+          "jobs-asincronos",
+          "nucleo-metodologico",
+          "orquestar-trabajo",
+          "revamp-visual",
+          "scope-lock",
+          "ORCHESTRATION CONTRACT",
+          "`verificador`"
         ]
       }
-    },
-    "frozen_growth_threshold": 8000,
-    "frozen_growth_baseline": {
-      "api/R/monitoreo_engine.R": 39981,
-      "api/R/router_monitoreo.R": 6046,
-      "api/R/reporte_plan_ppt.R": 8715,
-      "frontend/src/features/monitoreo/profiles/telefonico/TelefonicoMonitoreoPage.tsx": 17618,
-      "frontend/src/features/monitoreo/profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 14780,
-      "frontend/src/features/monitoreo/monitoreo.css": 37107,
-      "frontend/src/features/monitoreo/profiles/profilePage.css": 19912,
-      "frontend/src/features/monitoreo/profiles/territorial/territorialProfile.css": 17116,
-      "frontend/src/features/graficos/v2/styles/editor-v2.css": 33119,
-      "frontend/src/app/theme.css": 30216,
-      "api/R/hojas_ruta_engine.R": 10224,
-      "frontend/src/features/carga/carga-v2.css": 9534,
-      "frontend/src/features/recopiladores/RecopiladoresPage.tsx": 2208,
-      "frontend/src/features/recopiladores/recopiladores.css": 3311,
-      "frontend/src/app/tokens.css": 568,
-      "api/R/calc_muestra_aulas.R": 4733,
-      "frontend/src/features/calcMuestra/CalcMuestraPage.tsx": 3002,
-      "frontend/src/features/monitoreo/profiles/aulas/aulasMonitoreo.css": 5885
-    },
-    "frozen_growth_exempt": []
+    }
   }
 }

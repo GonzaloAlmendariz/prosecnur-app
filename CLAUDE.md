@@ -36,7 +36,7 @@ El resultado se lee del código de salida, sin pasar el comando por `| tail` ni 
 
 La mayoría de los arreglos de este repo corrige algo que se notaba al mirar el resultado.
 
-- Primero una versión completa de punta a punta. El resto del tiempo se va en mirarla, ampliarla y corregir lo peor, en dos rondas como máximo. En la segunda, un subagente nuevo la critica como lo haría un experto exigente.
+- Primero una versión completa de punta a punta. El resto del tiempo se va en mirarla, ampliarla y corregir lo peor, en dos rondas como máximo. En la segunda, el agente `critico-visual` la revisa como lo haría un experto exigente.
 - Una vista o una lámina nueva parte de la mejor que ya existe en su módulo: su geometría, sus controles y su tono.
 - Al entregar se dice qué quedó débil y qué no se pudo comprobar.
 
