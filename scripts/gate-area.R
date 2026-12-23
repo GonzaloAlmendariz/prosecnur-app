@@ -13,6 +13,7 @@
 #
 #   Rscript scripts/gate-area.R aulas --patron "refuerzo|reemplazo|marcas"
 #   Rscript scripts/gate-area.R aulas        # TODAS las de aulas: 250 suites, lento
+#   Rscript scripts/gate-area.R --transversales   # solo los contratos: unos 5 min
 #
 # `--patron` es lo normal durante el trabajo: el área entera se reserva para el
 # cierre. Los transversales entran SIEMPRE, se acote lo que se acote — que es
@@ -22,6 +23,7 @@
 
 args <- commandArgs(trailingOnly = TRUE)
 area <- if (length(args)) args[[1]] else "aulas"
+solo_transversales <- identical(area, "--transversales")
 patron_arg <- if (length(args) > 2 && identical(args[[2]], "--patron")) args[[3]] else NULL
 
 # Los que se corren SIEMPRE, sea cual sea el área. No son «de aulas»: son del
@@ -61,22 +63,29 @@ if (!dir.exists(dir_tests)) stop("Ejecuta esto desde la raíz del repo.", call. 
 
 # Sin `%||%`: ese helper vive en el paquete y aquí todavía no está cargado.
 patron <- if (is.null(patron_arg)) area else patron_arg
-del_area <- list.files(dir_tests, pattern = paste0("^test-.*(", patron, ").*\\.R$"))
+del_area <- if (solo_transversales) character(0) else
+  list.files(dir_tests, pattern = paste0("^test-.*(", patron, ").*\\.R$"))
 suites <- unique(c(del_area, TRANSVERSALES))
 suites <- suites[file.exists(file.path(dir_tests, suites))]
 
-cat(sprintf("Gate del área «%s»: %d suites (%d del área + %d transversales)\n\n",
-            area, length(suites), length(del_area), length(TRANSVERSALES)))
+if (solo_transversales) {
+  cat(sprintf("Contratos transversales: %d suites\n\n", length(suites)))
+} else {
+  cat(sprintf("Gate del área «%s»: %d suites (%d del área + %d transversales)\n\n",
+              area, length(suites), length(del_area), length(TRANSVERSALES)))
+}
 
 suppressMessages(pkgload::load_all("api", quiet = TRUE))
 total_ok <- 0L
 total_ko <- 0L
 rotas <- character(0)
+detalle <- character(0)
 for (suite in suites) {
   res <- try(testthat::test_file(file.path(dir_tests, suite), reporter = "silent"), silent = TRUE)
   if (inherits(res, "try-error")) {
     cat(sprintf("  %-58s ERROR AL CARGAR\n", suite))
     rotas <- c(rotas, suite)
+    detalle <- c(detalle, sprintf("%s\n%s", suite, trimws(res)))
     next
   }
   d <- as.data.frame(res)
@@ -85,12 +94,18 @@ for (suite in suites) {
   total_ok <- total_ok + ok
   total_ko <- total_ko + ko
   if (ko > 0) rotas <- c(rotas, suite)
+  for (caso in res) for (e in caso$results) {
+    if (inherits(e, c("expectation_failure", "expectation_error"))) {
+      detalle <- c(detalle, sprintf("%s: %s\n%s", suite, caso$test, conditionMessage(e)))
+    }
+  }
   cat(sprintf("  %-58s %5d pass %s\n", suite, ok,
               if (ko > 0) sprintf("/ %d FALLA", ko) else ""))
 }
 
 cat(sprintf("\n%d pass · %d fail · %d suites rotas\n", total_ok, total_ko, length(rotas)))
 if (length(rotas)) {
+  cat("\n", paste(detalle, collapse = "\n\n"), "\n\n", sep = "")
   cat("ROTAS: ", paste(rotas, collapse = ", "), "\n")
   quit(status = 1L)
 }

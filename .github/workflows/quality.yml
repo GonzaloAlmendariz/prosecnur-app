@@ -242,6 +242,66 @@ jobs:
           path: ${{ env.R_LIBS_USER }}
           key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
 
+  # Los contratos que cualquier archivo puede romper (una ruta personal, un E_*
+  # sin registrar, una clave de sesión sin censar) corren también aquí, solos.
+  # Cuatro de ellos estaban en rojo en 25 de las 58 corridas con R en rojo, y en
+  # los shards eso se sabe entre 40 y 90 minutos después (medido el 2026-12-23).
+  # Este job avisa en unos 10 y no hace esperar a ningún otro. La lista vive en
+  # scripts/gate-area.R.
+  backend-r-contratos:
+    name: Backend R contracts (early warning)
+    needs: backend-r-deps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Configure R library path
+        run: echo "R_LIBS_USER=${RUNNER_TEMP}/prosecnur-r-library" >> "$GITHUB_ENV"
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
+        with:
+          r-version: ${{ env.R_VERSION }}
+
+      - name: Install R system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libcurl4-openssl-dev \
+            libfontconfig1-dev \
+            libfreetype6-dev \
+            libfribidi-dev \
+            libgdal-dev \
+            libgeos-dev \
+            libharfbuzz-dev \
+            libjpeg-dev \
+            libpoppler-cpp-dev \
+            libpng-dev \
+            libproj-dev \
+            libqpdf-dev \
+            librsvg2-dev \
+            libsodium-dev \
+            libssl-dev \
+            libtiff-dev \
+            libudunits2-dev \
+            libuv1-dev \
+            libxml2-dev \
+            libxt6 \
+            poppler-utils \
+            qpdf
+
+      - name: Restore exact R library
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ env.R_LIBS_USER }}
+          key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
+          fail-on-cache-miss: true
+
+      - name: Cross-cutting contracts
+        run: Rscript scripts/gate-area.R --transversales
+
   backend-r:
     name: Backend R (load_all + R CMD check)
     needs: backend-r-deps

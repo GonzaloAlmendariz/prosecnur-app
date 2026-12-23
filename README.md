@@ -156,9 +156,11 @@ make ui-quick-check                            # chequeo visual rápido con Play
 ```
 
 El CI ([`.github/workflows/quality.yml`](.github/workflows/quality.yml)) corre
-tres trabajos: frontend (typecheck, vitest, build y auditoría de
-dependencias), backend R (instalación desde `DESCRIPTION`, `R CMD INSTALL` y
-la suite testthat completa) y la sincronización de agentes.
+el frontend (typecheck, vitest, build y auditoría de dependencias), los
+contratos de interfaz con Chromium, la sincronización de agentes y el backend R
+con las versiones exactas de `api/renv.lock`: los contratos transversales, que
+avisan en unos 10 minutos, `R CMD check` y la suite testthat completa en cuatro
+partes.
 
 Para reproducir defectos sin datos reales, el repo trae un proyecto sintético
 de auditoría (`make audit-reference-build`, ver
