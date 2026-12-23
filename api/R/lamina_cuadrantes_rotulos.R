@@ -30,7 +30,7 @@
 #' Dónde va el rótulo de cada punto sin pisar a otro ni a los puntos
 #'
 #' Hasta dos líneas en `wmax` in (2.4 con la lista, 3.2 sin ella). Pesan, en este orden: no pisar otro rótulo, un punto ni
-#' el rótulo de una línea de corte; quedar dentro del área; no ir tachado por una línea; que el punto más cercano sea el
+#' el rótulo de una línea de corte; quedar dentro del área; no ir tachado por una línea ni al otro lado de ella; que el punto más cercano sea el
 #' propio (o llevar guía); y la cercanía, con preferencia por la derecha.
 #' @return Lista por tema: caja (`l`, `t`, `w`, `h`), `align`, `choques` y, si va lejos, `guia` = c(x1, y1, x2, y2).
 #' @keywords internal
@@ -57,7 +57,10 @@
     for (j in seq_len(NROW(cortes))) duro <- duro + toca(C, cortes[j, 1], cortes[j, 2], cortes[j, 3], cortes[j, 4])
     fuera <- C$x0 < xl - 0.02 | C$x1 > xl + wl + 0.02 | C$y0 < yt - 0.02 | C$y1 > yt + hy + 0.02
     cruza <- (C$x0 < lx & lx < C$x1) + (C$y0 < ly & ly < C$y1)
-    C$duro <- duro; C$fijo <- 100 * duro + 60 * fuera + 30 * cruza + ifelse(ajeno & !C$guia, 12, 0) + C$costo
+    # Al otro lado de una línea de corte, el nombre se lee en otro cuadrante que su punto.
+    otro <- (sign((C$x0 + C$x1) / 2 - lx) * sign(X[i] - lx) < 0) + (sign((C$y0 + C$y1) / 2 - ly) * sign(Y[i] - ly) < 0)
+    C$gx <- pmin(pmax(X[i], C$x0 - 0.03), C$x1 + 0.03); C$gy <- pmin(pmax(Y[i], C$y0), C$y1)   # donde termina la guía
+    C$duro <- duro; C$fijo <- 100 * duro + 60 * fuera + 30 * cruza + 45 * otro + ifelse(ajeno & !C$guia, 12, 0) + C$costo
     if (any(C$guia)) {   # la guía no pasa sobre otro punto
       for (q in which(C$guia)) { b <- .lam_cuadrantes_borde(X[i], Y[i], C[q, ]); tt <- seq(0, 1, length.out = 12); gx <- X[i] + tt * (b[1] - X[i]); gy <- Y[i] + tt * (b[2] - Y[i])
         if (n > 1L && any(outer(gx, X[-i], "-")^2 + outer(gy, Y[-i], "-")^2 < (r + 0.03)^2)) C$fijo[q] <- C$fijo[q] + 40 }
@@ -65,19 +68,33 @@
     C
   })
   guia_de <- function(i, q) { b <- .lam_cuadrantes_borde(X[i], Y[i], q); c(X[i], Y[i], b[1], b[2]) }
-  corta <- function(g, L) { tt <- seq(0.1, 1, length.out = 12); gx <- g[1] + tt * (g[3] - g[1]); gy <- g[2] + tt * (g[4] - g[2]); vapply(seq_len(nrow(L)), function(q) any(gx > L$x0[q] & gx < L$x1[q] & gy > L$y0[q] & gy < L$y1[q]), TRUE) }
+  corta <- function(g, L) { tt <- seq(0.1, 1, length.out = 12); gx <- g[1] + tt * (g[3] - g[1]); gy <- g[2] + tt * (g[4] - g[2]); Reduce(`|`, Map(function(a, b) a > L$x0 & a < L$x1 & b > L$y0 & b < L$y1, gx, gy)) }
+  # ¿Se cruza cada guía (x, y)-(gx, gy) con la de otro tema? Las dos se alargan un cuarto: casi tocarse también confunde.
+  cruzan <- function(x, y, gx, gy, x2, y2, gx2, gy2) {
+    ax <- 1.25 * (gx - x); ay <- 1.25 * (gy - y); bx <- 1.25 * (gx2 - x2); by <- 1.25 * (gy2 - y2); d <- ax * by - ay * bx
+    t <- ((x2 - x) * by - (y2 - y) * bx) / d; u <- ((x2 - x) * ay - (y2 - y) * ax) / d
+    abs(d) > 1e-9 & t >= 0 & t <= 1 & u >= 0 & u <= 1
+  }
+  # Cada lugar como lista de vectores: indexar un data.frame en cada vuelta tomaba casi todo el tiempo.
+  P <- lapply(L, as.list)
   costo <- function(i, el) {   # costo de cada lugar de `i` con los demás ya puestos
-    C <- L[[i]]; tot <- C$fijo; ch <- C$duro
-    for (j in seq_len(n)[-i]) if (!is.na(el[j])) {
-      o <- L[[j]][el[j], ]; t <- toca(C, o$x0, o$y0, o$x1, o$y1); tot <- tot + 100 * t; ch <- ch + t
-      if (o$guia) tot <- tot + 50 * corta(guia_de(j, o), C)
+    C <- P[[i]]; tot <- C$fijo; ch <- C$duro
+    for (j in seq_len(n)[-i]) if (!is.na(k <- el[j])) {
+      o <- P[[j]]; t <- toca(C, o$x0[k], o$y0[k], o$x1[k], o$y1[k]); tot <- tot + 100 * t; ch <- ch + t
+      if (o$guia[k]) tot <- tot + 50 * corta(c(X[j], Y[j], o$gx[k], o$gy[k]), C) + 40 * (C$guia & cruzan(X[i], Y[i], C$gx, C$gy, X[j], Y[j], o$gx[k], o$gy[k]))   # dos líneas guía que se cruzan
     }
     list(tot = tot, ch = ch)
   }
-  # Primero los puntos más rodeados; después se repasa cada rótulo con los demás en su sitio hasta que ninguno mejora.
-  cerca <- vapply(seq_len(n), function(i) sum(sqrt((X - X[i])^2 + (Y - Y[i])^2) < 0.7), 0); el <- rep(NA_integer_, n)
-  for (i in order(-cerca, Y)) el[i] <- which.min(costo(i, el)$tot)
-  for (v in seq_len(8L)) { antes <- el; for (i in seq_len(n)) el[i] <- which.min(costo(i, el)$tot); if (identical(antes, el)) break }
+  # Se ubican uno por uno y después se repasa cada rótulo con los demás en su sitio hasta que ninguno mejora. El primero
+  # condiciona a los demás: se prueban cuatro órdenes (los más rodeados primero, y por posición) y queda el de menor costo.
+  cerca <- vapply(seq_len(n), function(i) sum(sqrt((X - X[i])^2 + (Y - Y[i])^2) < 0.7), 0)
+  pruebas <- lapply(list(order(-cerca, Y), order(X), order(-X), order(Y)), function(orden) {
+    el <- rep(NA_integer_, n)
+    for (i in orden) el[i] <- which.min(costo(i, el)$tot)
+    for (v in seq_len(8L)) { antes <- el; for (i in orden) el[i] <- which.min(costo(i, el)$tot); if (identical(antes, el)) break }
+    list(el = el, total = sum(vapply(seq_len(n), function(i) costo(i, el)$tot[el[i]], 0)))
+  })
+  el <- pruebas[[which.min(vapply(pruebas, `[[`, 0, "total"))]]$el
   lapply(seq_len(n), function(i) {
     q <- L[[i]][el[i], ]; w <- med[[i]]$w; h <- med[[i]]$h
     l <- switch(q$align, left = q$x0 - 0.1, right = q$x1 + 0.1 - w, (q$x0 + q$x1) / 2 - w / 2)

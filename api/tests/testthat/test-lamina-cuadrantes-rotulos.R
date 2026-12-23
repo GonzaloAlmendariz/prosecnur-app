@@ -29,6 +29,17 @@ test_that("el rótulo que queda más cerca de otro punto lleva una línea hasta 
   expect_true(any(!vapply(u, function(r) is.null(r$guia), TRUE)))   # en este caso alguno la necesita
 })
 
+test_that("el nombre queda del mismo lado de las líneas de corte que su punto", {
+  # "Comunicación" estaba sobre el promedio y su nombre, debajo: se leía en otro cuadrante.
+  e <- .cr_espec(); e$x <- c(60, 74.8, 73.9, 76, 76.8, 76.8, 78, 87, 72.2); e$y <- c(67, 72, 70.6, 71.6, 73, 72.4, 73, 75, 70.6); e$cx <- 73; e$cy <- 71
+  u <- .cr_ubicar(e)
+  for (i in seq_along(u)) {
+    yc <- u[[i]]$t + u[[i]]$h / 2; xc <- if (u[[i]]$align == "left") u[[i]]$l + 0.1 else if (u[[i]]$align == "right") u[[i]]$l + u[[i]]$w - 0.1 else u[[i]]$l + u[[i]]$w / 2
+    expect_identical(sign(yc - .cr_py(e$cy)), sign(.cr_py(e$y[i]) - .cr_py(e$cy)), info = e$temas[i])
+    expect_identical(sign(xc - .cr_px(e$cx)), sign(.cr_px(e$x[i]) - .cr_px(e$cx)), info = e$temas[i])
+  }
+})
+
 test_that("con espacio de sobra ningún rótulo lleva línea guía", {
   e <- .cr_espec(); e$x <- seq(52, 82, length.out = 9); e$y <- rep(c(58, 66, 74), 3); e$cx <- 50; e$cy <- 50
   expect_true(all(vapply(.cr_ubicar(e), function(r) is.null(r$guia), TRUE)))
