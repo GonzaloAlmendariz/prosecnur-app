@@ -475,11 +475,17 @@ jobs:
       # namespace instalado). Sin este paso, los tests de contrato HTTP que
       # disparan jobs reales se skipean en CI. Va sin compilar a bytecode, que
       # era casi todo el paso (de 3 a 4 minutos): `R CMD check` sí lo compila.
+      # La huella, igual que la deja el launcher, dice que el instalado es esta
+      # misma fuente. Sin ella, cada trabajo y cada servidor de las pruebas
+      # vuelve a cargar el código entero: el doble de memoria y 20 s más.
       - name: R CMD INSTALL (runtime de jobs)
         run: |
           R_LIB="$(Rscript -e 'cat(Sys.getenv("R_LIBS_USER"))')"
           mkdir -p "$R_LIB"
           R CMD INSTALL --no-docs --no-multiarch --no-byte-compile --library="$R_LIB" api
+          Rscript -e 'huella <- new.env()' \
+            -e 'sys.source("api/R/jobs_huella_fuente.R", huella)' \
+            -e 'stopifnot(huella$.jobs_marcar_instalado("api"))'
 
       # Corre todos los archivos de su parte aunque fallen, y al final lista
       # los rojos con su detalle.
