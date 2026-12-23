@@ -19,6 +19,18 @@ test_that("una escala de un solo público va con una barra por categoría y la l
   expect_equal(max(llave$y + llave$h), y[2] + bar$h[1], tolerance = 0.01)
 })
 
+test_that("las categorías del Top Two Box van arriba aunque el instrumento declare la escala al revés", {
+  # En dos informes reales con la escala en sentidos opuestos, lo positivo salía arriba en uno y abajo en el otro.
+  niv <- c(c1 = "Totalmente en desacuerdo", c2 = "En desacuerdo", c3 = "De acuerdo", c4 = "Totalmente de acuerdo")
+  d <- data.frame(item = "a", N = 100, c1 = .1, c2 = .2, c3 = .4, c4 = .3, rotulo = "Afirmación")
+  orden <- function(cols) {
+    e <- preparar_escala(d, "item", "N", cols, niv[cols], var_etiqueta_categoria = "rotulo")
+    e$box <- list(unidades = 70, cols = c("c3", "c4"), cifras = "70%", rotulo = "TOP TWO BOX")
+    .lam_escala_categorias_geom(e, 1L)$rot[1:4]
+  }
+  expect_identical(orden(paste0("c", 1:4)), unname(rev(niv))); expect_identical(orden(paste0("c", 4:1)), unname(rev(niv)))
+})
+
 test_that("con texto largo, cifras chicas o los casos encendidos nada se pierde ni se pisa y la barra no baja de 1.12 cm", {
   skip_if_not_installed("officer")
   for (largo in c(FALSE, TRUE)) for (chica in c(FALSE, TRUE)) for (casos in c(FALSE, TRUE)) {

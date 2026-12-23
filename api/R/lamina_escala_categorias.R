@@ -26,8 +26,10 @@
   E <- .std_comp("escala_unica"); g_ <- .std_geom; seg <- .lam_escala_seg(espec, i)
   propias <- !(espec$categorias$especial %in% TRUE)
   # Con Top Two Box, de mayor a menor acuerdo; sin él (una frecuencia), en su orden. Al final, las especiales con casos.
-  con_box <- !is.null(espec$box$unidades)
-  k <- c(if (con_box) rev(which(propias)) else which(propias), which(!propias & seg$dibujar)); n <- length(k)
+  con_box <- !is.null(espec$box$unidades); k <- which(propias)
+  # Un instrumento puede declarar la escala en cualquiera de los dos sentidos: las del box van arriba en los dos.
+  if (con_box && mean(match(espec$box$cols, espec$categorias$col), na.rm = TRUE) > mean(k)) k <- rev(k)
+  k <- c(k, which(!propias & seg$dibujar)); n <- length(k)
   pt <- .std_pt("rotulo_barra"); rot <- as.character(espec$categorias$rotulo)[k]
   x0 <- g_("margen_izq") + .LAM_SANGRIA_TXT; x1 <- g_("ancho") - g_("margen_der")
   w_box <- if (!con_box) 0 else max(.lam_ancho_tinta(.lam_rotulo_box(espec$box$rotulo %||% .PPT_ROTULO_TOP_TWO_BOX), .std_pt("rotulo_top_two_box"), TRUE), 1) + 0.25
