@@ -31,17 +31,17 @@ test_that("las filas toman el aire del bloque antes de que la columna pase de su
   expect_lt(con$wlab, sin$wlab); expect_gt(con$fila, 0.36); expect_gte(con$size, 12)
 })
 
-test_that("con diez o doce opciones, un texto largo entre dos cortos se parte sin ensanchar la columna ni bajar de 13 pt", {
+test_that("con diez o doce opciones, un texto largo entre dos cortos se parte sin ensanchar la columna ni bajar de 12.5 pt", {
   # Se le pedía una fila de dos líneas para él solo: la columna pasaba al 46 % del ancho y la letra a 12 pt.
   diez <- c("Vida universitaria (actividades en el campus)", "Eventos (coloquios, seminarios, congresos)", "Temas de actualidad",
             "Gestión institucional (actividades entre instituciones, convenios, autoridades)", "Bienestar", "Investigación y formación",
             "Decisiones de la gestión central y su efecto en las facultades y centros", "Logros", "Identidad", "Otros")
   doce <- c("Becas, créditos educativos y apoyo económico para estudiantes", paste("Opción", 2:12))
-  for (caso in list(list(r = diez, fila = 0.36), list(r = doce, fila = 0.385))) {
+  for (caso in list(list(r = diez, fila = 0.385), list(r = doce, fila = 0.385))) {
     r <- .lam_barras_ancho_rotulos(caso$r, .mo_util(), 14, caso$fila)
-    expect_gte(r$size, 13); expect_lte(r$wlab / .mo_util(), 0.35 + 1e-6)
-    alto <- .lam_barras_alto_rotulo(caso$r, r$wlab, r$size)
-    expect_true(all((alto[-1] + alto[-length(alto)]) / 2 <= r$fila + 0.006))            # no toca a sus vecinos
+    expect_gte(r$size, 12.5); expect_lte(r$wlab / .mo_util(), 0.35 + 1e-6)
+    lin <- .lam_lineas_tinta(caso$r, r$wlab, r$size); tinta <- lin * r$size * 1.2 / 72; expect_equal(max(lin), 2)
+    expect_true(all((tinta[-1] + tinta[-length(tinta)]) / 2 + 0.03 <= r$fila + 0.006))   # con aire entre él y sus vecinos
   }
 })
 

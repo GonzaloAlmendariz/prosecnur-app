@@ -168,7 +168,7 @@ composicion <- list(unidad = "in",
   barras_rotulos = list(             # columna de rótulos de las barras categóricas (lamina_barras_ancho.R; Gonzalo, 2026-12-23)
     columna = c(0.35, 0.4, 0.45),    # fracción del ancho útil: primero 35 %; si no caben ni a 12 pt, hasta 45 %
     columna_max = 0.7, paso = 0.025, # pasado el 45 %, a 12 pt y lo justo para que cada rótulo quepa en su fila
-    aire_lineas = list(preferido = 0.08, minimo = 0.03),   # entre un rótulo de dos o tres líneas y el de la fila vecina (in)
+    aire_lineas = list(preferido = 0.07, minimo = 0.03),   # entre un rótulo de dos o tres líneas y el de la fila vecina (in)
     sobre_fila = 1.25),   # un rótulo partido entre dos de una línea pasa de su fila hasta esta proporción
   barras_paneles = list(             # barras de varias series: agrupadas o un panel por serie (lamina_barras_series_paneles.R; Gonzalo, 2026-12-23)
     barra_min = 0.15,                # barra agrupada más delgada (in); por debajo, un panel por serie

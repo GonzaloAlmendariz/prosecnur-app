@@ -450,7 +450,7 @@
         "columna_max": 0.7,
         "paso": 0.025,
         "aire_lineas": {
-          "preferido": 0.08,
+          "preferido": 0.07,
           "minimo": 0.03
         },
         "sobre_fila": 1.25
