@@ -441,6 +441,11 @@
         "publico_min": 1.5,
         "publico_max": 2.2
       },
+      "barra_pista": {
+        "cifra_fuera_hasta": 0.5,
+        "cifra_fuera_junto": 0.65,
+        "aire_cifra": 0.1
+      },
       "perfil": {
         "titulo_pt": 16,
         "rotulo_pt": [13, 12.5, 12, 11.5, 11],

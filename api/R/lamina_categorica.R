@@ -51,6 +51,9 @@
   # es el de los rótulos salvo que el gráfico declare `size_texto_barras` (lamina_tamanos_declarados.R).
   size_cif <- (espec$tamanos %||% list())$cifra_pt %||% size
   wcif <- max(0.8, max(.lam_ancho_txt(espec$cifras, size_cif, TRUE)) + 0.12)
+  # En media lámina o menos, las cifras van en su columna a la derecha de la pista, que gana el ancho que esa columna no usa.
+  afuera <- .lam_barras_cifra_afuera(w, pista, espec$cifra_junto); tinta_cif <- max(.lam_ancho_tinta(espec$cifras, size_cif, TRUE))
+  if (afuera) wcif <- 0.12 + .std_comp("barra_pista", "aire_cifra") + tinta_cif
   wbar <- w - wlab - wcif; yy <- y
   azul <- .std_color("azul"); tenue <- .std_color("tenue")
   cols <- .espec_colores_de(espec, et)   # ADR 0097: con paleta del usuario cada barra lleva su color (y no hay tenue)
@@ -66,14 +69,15 @@
     if (pista) .lam_barras_pista(lz, x + wlab + 0.12, yb, wbar / escala, g)
     if (bw > 0.004) .lam_caja(lz, x + wlab + 0.12, yb, bw, g, fill, nombre = "barra")
     h_cif <- max(0.3, size_cif * 1.25 / 72)
+    if (afuera) .lam_barras_cifra_columna(lz, espec$cifras[k], x + w, tinta_cif, yb + (g - h_cif) / 2, h_cif, size_cif, azul, bold = st$cifra_bold %||% TRUE)
     # La caja de la cifra suma sus márgenes internos (0.1 in por lado) a la columna: con 0.12 de holgura «60% (12)» se partía
     # en dos líneas (CCSS 2026, B3). La columna, que decide el largo de las barras, no cambia. B8: si no cabe a la derecha
     # dentro del área, entra a la barra con contraste (lamina_referencia_barra.R).
     # Con riel, el tope es el fin del riel: la cifra que no cabe dentro de él entra a la barra (CCSS v7.33, «Mi madre» 96%).
     x_tope <- if (pista && escala > 0) x + wlab + 0.12 + wbar / escala + .LAM_CIFRA_MARGEN_CAJA / 2 else x + w + .LAM_CIFRA_MARGEN_CAJA
-    .lam_cifra_barra(lz, espec$cifras[k], x + wlab + 0.12, bw + 0.02, yb + (g - h_cif) / 2, h_cif, size_cif, azul, fill,
-                     x_tope = x_tope, w_fuera = wcif + .LAM_CIFRA_MARGEN_CAJA,
-                     bold = st$cifra_bold %||% TRUE, nombre = "cifra")
+    if (!afuera) .lam_cifra_barra(lz, espec$cifras[k], x + wlab + 0.12, bw + 0.02, yb + (g - h_cif) / 2, h_cif, size_cif, azul, fill,
+                                  x_tope = x_tope, w_fuera = wcif + .LAM_CIFRA_MARGEN_CAJA,
+                                  bold = st$cifra_bold %||% TRUE, nombre = "cifra")
     yy <- yy + fila
   }
   # Marcas 0-25-50-75-100 % bajo las barras, opcionales con la escala de 0 a 100 % (Gonzalo, 2026-10-09: «A,bas y en

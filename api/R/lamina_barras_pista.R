@@ -14,6 +14,11 @@
 #   - "siempre": igual que "auto" (se conserva para los planes que lo declaran);
 #   - "nunca": como antes, la barra sola.
 # Sólo cambia el dibujo: largos y cifras son los de la espec.
+#
+# Dónde va la cifra depende del ancho del gráfico (Gonzalo, 2026-12-23): a lo ancho de la lámina sigue al final de la barra,
+# dentro de la pista; en media lámina o menos la pista es corta y la cifra terminaba montada sobre su borde, así que todas
+# las del gráfico van afuera, en una columna a la derecha de la pista. Dos gráficos de barras de una misma lámina llevan la
+# cifra en el mismo lugar, salvo el que ocupa todo el ancho.
 
 #' Valores válidos del mando `pista_barras`
 #' @keywords internal
@@ -41,4 +46,31 @@
 .lam_barras_pista <- function(lz, x0, yb, w100, g) {
   if (w100 > 0.004) .lam_caja(lz, x0, yb, w100, g, .lam_barras_pista_color(), nombre = "barra:pista")
   invisible(lz)
+}
+
+#' ¿Las cifras van en una columna a la derecha de la pista? Con pista y un gráfico de media lámina o menos
+#' @param w Ancho del gráfico, con sus rótulos y sus cifras (in). @param junto ¿Otro gráfico de barras de la lámina ya las lleva ahí?
+#' @keywords internal
+.lam_barras_cifra_afuera <- function(w, pista, junto = FALSE) {
+  isTRUE(pista) && w <= .std_comp("barra_pista", if (isTRUE(junto)) "cifra_fuera_junto" else "cifra_fuera_hasta") * .std_geom("ancho") + 1e-6
+}
+
+#' Marca las categóricas de una lámina cuando alguno de sus gráficos de barras lleva las cifras a la derecha de la pista
+#' @param especs Especs de los paneles. @param k Paneles que se dibujan con piezas nativas. @param geo_de Función `(k)` con su geometría.
+#' @return `especs`, con `cifra_junto` en las categóricas.
+#' @keywords internal
+.lam_barras_cifra_juntas <- function(especs, k, geo_de) {
+  k <- k[vapply(especs[k], function(e) is.list(e) && identical(e$tipo, "categorica"), TRUE)]
+  if (length(k) < 2L) return(especs)
+  afuera <- vapply(k, function(i) { g <- geo_de(i); identical(g$tipo, "barras") && .lam_barras_cifra_afuera(g[["w"]], .lam_barras_pista_activa(especs[[i]])) }, TRUE)
+  if (any(afuera)) for (i in k) especs[[i]]$cifra_junto <- TRUE
+  especs
+}
+
+#' La cifra en su columna a la derecha de la pista, alineada con las demás del gráfico
+#' @param x_fin Fin de la columna de cifras. @param tinta Ancho de la cifra más ancha del gráfico (in).
+#' @keywords internal
+.lam_barras_cifra_columna <- function(lz, texto, x_fin, tinta, y, h, size, color, bold = TRUE, nombre = "cifra") {
+  ins <- .LAM_CIFRA_MARGEN_CAJA / 2; w <- tinta + 0.1 + 2 * ins   # la caja suma sus márgenes internos y un respiro para no partir la cifra
+  .lam_txt(lz, texto, x_fin + ins - w, y, w, h, size, color, bold = bold, align = "right", nombre = nombre)
 }

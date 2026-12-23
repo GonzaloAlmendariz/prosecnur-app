@@ -359,12 +359,14 @@
   }
   graficos <- list(); rangos <- vector("list", length(P))
   nativos <- setdiff(seq_along(P), c(cifras, which(lengths((respaldo %||% list())[seq_along(P)]) > 0L)))
-  especs <- .lam_ranking_parejas(especs, P, nativos, function(k) {
+  geo_de <- function(k) {
     p <- P[[k]]
     if (!is.null(p$receta$lateral)) return(NULL)
     .lam_panel_geo(especs[[k]], p$x, p$y, p$w, p$h, preguntas[[k]] %||% NULL, (publicos %||% list())[k][[1]] %||% NULL, !compartida[k],
                    receta = p$receta, estilo = if (is.null(p$receta) || isTRUE(p$receta$conserva_estilo)) estilo)
-  })
+  }
+  especs <- .lam_ranking_parejas(especs, P, nativos, geo_de)
+  especs <- .lam_barras_cifra_juntas(especs, nativos, geo_de)   # la cifra, en el mismo lugar en las barras de la lámina (lamina_barras_pista.R)
   for (k in setdiff(seq_along(P), cifras)) {
     p <- P[[k]]
     if (!is.null((respaldo %||% list())[k][[1]])) {

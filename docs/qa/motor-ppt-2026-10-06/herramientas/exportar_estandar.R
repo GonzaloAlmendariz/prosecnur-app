@@ -162,6 +162,10 @@ composicion <- list(unidad = "in",
     aire = 0.14, aire_cifra_chica = 0.2, entre_enunciados = 0.12, cabecera = 0.4,
     columna_corta = 1.2, lineas_max = 6, barra_min = 1.8,          # no cabe un enunciado de más líneas ni una barra más corta (in)
     entre_bloques = 0.16, entre_bloques_tope = 0.5, publico_min = 1.5, publico_max = 2.2),   # varias afirmaciones por público (lamina_panel_grupos.R)
+  barra_pista = list(                # la barra sobre su fondo gris (lamina_barras_pista.R; Gonzalo, 2026-12-23)
+    cifra_fuera_hasta = 0.5,         # con esta fracción del ancho de la lámina o menos, la cifra va a la derecha del fondo
+    cifra_fuera_junto = 0.65,        # y hasta esta, si otro gráfico de barras de la misma lámina ya la lleva ahí
+    aire_cifra = 0.1),               # del fin del fondo a la columna de cifras (in)
   perfil = list(                     # paneles de las láminas de perfil y mixtas, como Conta (lamina_perfil_panel.R; ítems 18–20)
     titulo_pt = 16,                  # pregunta del panel, centrada
     rotulo_pt = c(13, 12.5, 12, 11.5, 11),   # categoría: 13 pt y baja medio punto sólo si así quedan más paneles nativos
