@@ -583,6 +583,7 @@
       "instructions": {
         "roots": [
           "CLAUDE.md",
+          ".claude/rules",
           ".claude/skills",
           ".claude/agents"
         ],

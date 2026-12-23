@@ -25,7 +25,8 @@ const CITED_PATH = /`([A-Za-z0-9_./-]+\.(?:R|tsx?|mjs|css|json|md|ya?ml))`/g
 const CITED_MAKE = /`make ([a-z0-9-]+)/g
 const MAKE_TARGET = /^([a-zA-Z0-9_-]+):/gm
 const NAVIGATION_GRAMMAR = ['modulo', 'modo', 'seccion', 'pestana', 'panel']
-const REQUIRED_INSTRUCTION_ROOTS = ['CLAUDE.md', '.claude/skills', '.claude/agents']
+const RULES_DIR = '.claude/rules'
+const REQUIRED_INSTRUCTION_ROOTS = ['CLAUDE.md', RULES_DIR, '.claude/skills', '.claude/agents']
 const REQUIRED_NAVIGATION_PATHS = {
   manifest_path: 'frontend/src/lib/modules.ts',
   direction_path: 'frontend/src/lib/navegacion/direccion.ts'
@@ -72,7 +73,7 @@ function walkSources(root, dir, out) {
 
 function governanceDocs(root) {
   const docs = ['CLAUDE.md', 'AGENTS.md', 'docs/loops-reparacion.md']
-  for (const [dir, file] of [['.claude/skills', 'SKILL.md'], ['.claude/agents', null]]) {
+  for (const [dir, file] of [[RULES_DIR, null], ['.claude/skills', 'SKILL.md'], ['.claude/agents', null]]) {
     const abs = path.join(root, dir)
     if (!fs.existsSync(abs)) continue
     for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
@@ -84,6 +85,53 @@ function governanceDocs(root) {
 }
 
 const slash = (value) => value.split(path.sep).join('/')
+
+// Los patrones que una regla declara en `paths`, tal como los lee Claude Code.
+function rulePatterns(text) {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1] ?? ''
+  const list = /^paths:[ \t]*\r?\n((?:[ \t]+-[^\n]*(?:\n|$))+)/m.exec(frontmatter)?.[1] ?? ''
+  return [...list.matchAll(/^[ \t]+-[ \t]+["']?(.+?)["']?[ \t]*\r?$/gm)].map(([, pattern]) => pattern)
+}
+
+function expandBraces(pattern) {
+  const group = /\{([^{}]*)\}/.exec(pattern)
+  if (!group) return [pattern]
+  const before = pattern.slice(0, group.index)
+  const after = pattern.slice(group.index + group[0].length)
+  return group[1].split(',').flatMap((option) => expandBraces(`${before}${option}${after}`))
+}
+
+function globToRegExp(pattern) {
+  const tokens = { '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' }
+  const source = pattern
+    .replace(/[.+^$()|[\]\\]/g, '\\$&')
+    .replace(/\*\*\/|\*\*|\*|\?/g, (token) => tokens[token])
+  return new RegExp(`^${source}$`)
+}
+
+function patternReachesFile(repoRoot, pattern) {
+  const segments = pattern.split('/')
+  const wildcard = segments.findIndex((segment) => /[*?]/.test(segment))
+  if (wildcard === -1) return fs.existsSync(path.join(repoRoot, pattern))
+  const expression = globToRegExp(pattern)
+  const pending = [segments.slice(0, wildcard).join('/')]
+  while (pending.length) {
+    const dir = pending.pop()
+    let entries
+    try {
+      entries = fs.readdirSync(path.join(repoRoot, dir), { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue
+      const relative = dir ? `${dir}/${entry.name}` : entry.name
+      if (entry.isDirectory()) pending.push(relative)
+      else if (entry.isFile() && expression.test(relative)) return true
+    }
+  }
+  return false
+}
 
 function isSafeRelativePath(value) {
   if (typeof value !== 'string' || value.trim() !== value || value.length === 0 || path.isAbsolute(value)) return false
@@ -618,6 +666,23 @@ export function runGovernanceAudit(manifest, repoRoot) {
   report.makeTargets = { cited: citedTargets.size, broken: brokenTargets }
   for (const t of brokenTargets) errors.push(`make target citado en documentación pero inexistente: make ${t}`)
 
+  // Una regla por zona se carga cuando se abre un archivo que coincide con sus
+  // `paths`. Si la carpeta cambia de nombre, la regla deja de cargarse y nada
+  // lo avisa: cada patrón tiene que alcanzar al menos un archivo.
+  const ruleReport = { files: 0, patterns: 0, unreachable: [] }
+  for (const doc of docs.filter((item) => item.startsWith(`${RULES_DIR}/`))) {
+    const patterns = rulePatterns(fs.readFileSync(abs(doc), 'utf8')).flatMap(expandBraces)
+    ruleReport.files += 1
+    ruleReport.patterns += patterns.length
+    if (patterns.length === 0) errors.push(`regla sin zona: ${doc} no declara paths y se cargaría en toda sesión`)
+    for (const pattern of patterns) {
+      if (patternReachesFile(repoRoot, pattern)) continue
+      ruleReport.unreachable.push({ doc, pattern })
+      errors.push(`regla que no se carga: ${doc} apunta a "${pattern}" y ningún archivo coincide`)
+    }
+  }
+  report.rules = ruleReport
+
   // F. Carga por ruta. Informativo: una rama muy por encima del resto es señal
   //    de solapamiento, no un fallo objetivo.
   const load = Object.entries(manifest.routes ?? {})
@@ -654,6 +719,7 @@ export function formatAuditReport(report) {
   }
   lines.push(`Huérfanos: ${report.orphans.skills.length} skills, ${report.orphans.agents.length} agentes.`)
   lines.push(`Documentos de gobierno: ${report.docs.scanned} leídos, ${report.docs.brokenPaths.length} rutas rotas.`)
+  lines.push(`Reglas por zona: ${report.rules.files} archivos, ${report.rules.patterns} patrones, ${report.rules.unreachable.length} sin archivos.`)
   lines.push(`Make targets citados: ${report.makeTargets.cited}, inexistentes: ${report.makeTargets.broken.length}.`)
   lines.push(`Carga por ruta: ${report.load.map((r) => `${r.name}=${r.total}`).join(', ')}.`)
   if (report.semantic) {
