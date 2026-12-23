@@ -184,8 +184,8 @@ gate-area:
 
 # Lo que en el CI da rojo antes del primer minuto y en local tarda segundos:
 # gobernanza documental, Agentic OS, lock de R, contrato de release, contratos
-# de scripts y baseline de deuda. Se corre antes de cada push. No reemplaza al
-# gate completo (typecheck, vitest, build, suite de R).
+# de scripts, baseline de deuda y tipos de la interfaz. Se corre antes de cada
+# push. No reemplaza al gate completo (vitest, build, suite de R).
 preflight-rapido:
 	@node scripts/preflight-rapido.mjs
 
