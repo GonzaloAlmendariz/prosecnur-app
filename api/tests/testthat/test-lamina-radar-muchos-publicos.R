@@ -167,3 +167,21 @@ test_that("con 5 públicos la tabla se angosta y el radar no baja del tamaño qu
   # Con 4 la tabla conserva la letra mayor: solo se achica cuando hace falta.
   expect_equal(.lam_radar_tabla_lugar(.mp_espec(grupos = .mp_publicos[1:4]))$pt, 15)
 })
+
+test_that("las cifras de los anillos no van encima de una serie y se leen al menos dos", {
+  # Con cinco públicos, "60%" y "70%" tapaban las líneas; con cinco criterios solo se leía el primer anillo.
+  for (g in list(.mp_publicos[1:3], .mp_publicos)) for (n in 5:6) {
+    e <- .mp_espec(grupos = g, ejes = .mp_comp[seq_len(n)])
+    set.seed(n); e$valores[] <- stats::runif(length(e$valores), 0.57, 0.83); e$lo <- 50; e$hi <- 90; e$anillos <- c(60, 70, 80, 90)
+    G <- .lam_radar_nat_geom(e, c(0.5, 1.7, 6, 4.6)); rr <- function(v) pmin(1, pmax(0, (v - e$lo) / (e$hi - e$lo)))
+    niv <- .lam_radar_nat_niveles(e, G, rr, 10)
+    expect_gte(nrow(niv), 2L)
+    for (s in e$grupos) {
+      f <- rr(100 * e$valores[, s]) * G$r; x <- G$cx + f * cos(G$ang); y <- G$cy - f * sin(G$ang); k <- c(seq_along(x)[-1], 1L)
+      for (t in seq(0, 1, 0.05)) for (i in seq_len(nrow(niv))) {
+        px <- x + t * (x[k] - x); py <- y + t * (y[k] - y)
+        expect_false(any(px > niv$x[i] & px < niv$x[i] + niv$w[i] & abs(py - niv$y[i]) < 10 * 1.2 / 72 / 2))
+      }
+    }
+  }
+})

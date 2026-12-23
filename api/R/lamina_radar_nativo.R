@@ -139,30 +139,37 @@
   .lam_registrar(lz, xml, l, t, w, h)
 }
 
-#' Cifras de los anillos que se rotulan: entre los dos primeros ejes, sin montarse entre sí ni pasar por encima de las series
+#' Cifras de los anillos que se rotulan, en el espacio entre dos ejes donde menos series las cruzan
+#'
+#' Siempre entre los dos primeros ejes, con cinco públicos quedaban sobre las líneas y con cinco criterios solo se leía el
+#' primer anillo. Si en ese espacio alguna toca una serie se prueba en los demás; las que aun así la tocan se omiten
+#' mientras queden dos. Entre ellas no se montan: una de cada dos, desde la más externa.
 #' @keywords internal
 .lam_radar_nat_niveles <- function(espec, G, rr, pt) {
-  K <- length(espec$ejes); ang <- G$ang
-  mid <- (ang[1] + ang[2]) / 2; half <- (ang[1] - ang[2]) / 2
+  K <- length(espec$ejes); half <- pi / K; h <- pt * 1.2 / 72; m <- 0.02
   niv <- data.frame(v = espec$anillos, stringsAsFactors = FALSE)
   if (!nrow(niv)) return(niv)
-  niv$rho <- rr(niv$v) * G$r * cos(half)
-  niv$x <- G$cx + niv$rho * cos(mid) + 0.03; niv$y <- G$cy - niv$rho * sin(mid)
-  niv$t <- paste0(format(niv$v, trim = TRUE), "%")
-  niv <- niv[niv$rho > 0.05, , drop = FALSE]
-  # Con 3 a 5 ejes el lado entre los dos primeros es corto y las series corren pegadas a él: sólo las cifras que quedan
-  # por dentro de la serie más baja (como el radar anterior).
-  if (K <= 5L && nrow(niv)) {
-    d_lado <- vapply(espec$grupos, function(a) {
-      v <- pmax(espec$lo, 100 * espec$valores[, a])
-      ((rr(v[1]) + rr(v[2])) / 2) * G$r * cos(half)
-    }, numeric(1))
-    niv <- niv[niv$rho + 0.12 < min(d_lado), , drop = FALSE]
+  niv$t <- paste0(format(niv$v, trim = TRUE), "%"); niv$w <- .lam_ancho_tinta(niv$t, pt, FALSE)
+  niv$rho <- rr(niv$v) * G$r * cos(half); niv <- niv[niv$rho > 0.05, , drop = FALSE]
+  if (!nrow(niv)) return(niv)
+  lo <- espec$lo %||% 0; tt <- seq(0, 1, length.out = 40)
+  trazos <- do.call(rbind, lapply(espec$grupos, function(a) {
+    v <- 100 * as.numeric(espec$valores[, a]); v[!is.finite(v)] <- lo; f <- rr(pmax(lo, v)) * G$r
+    x <- G$cx + f * cos(G$ang); y <- G$cy - f * sin(G$ang); s <- c(seq_len(K)[-1], 1L)
+    cbind(as.numeric(outer(1 - tt, x) + outer(tt, x[s])), as.numeric(outer(1 - tt, y) + outer(tt, y[s])))
+  }))
+  en <- function(k) {
+    a <- G$ang[k] - half; d <- niv
+    d$x <- G$cx + d$rho * cos(a) + if (k == 1L) 0.03 else -d$w / 2
+    d$y <- G$cy - d$rho * sin(a)
+    juntas <- function(d) nrow(d) >= 2L && any(abs(diff(d$y)) < h + 0.02 & abs(diff(d$x)) < d$w[-1] + 0.06)
+    while (juntas(d)) d <- d[rev(seq(nrow(d), 1L, by = -2L)), , drop = FALSE]
+    d$toca <- vapply(seq_len(nrow(d)), function(i) any(trazos[, 1] > d$x[i] - m & trazos[, 1] < d$x[i] + d$w[i] + m & abs(trazos[, 2] - d$y[i]) < h / 2 + m), TRUE)
+    d
   }
-  # Una de cada dos (desde la más externa) si la distancia vertical no deja la altura de la cifra.
-  h <- pt * 1.2 / 72 + 0.02
-  while (nrow(niv) >= 2L && min(abs(diff(niv$y))) < h) niv <- niv[rev(seq(nrow(niv), 1L, by = -2L)), , drop = FALSE]
-  niv
+  lados <- lapply(seq_len(K), en); libres <- vapply(lados, function(d) sum(!d$toca), 0L)
+  d <- lados[[if (!any(lados[[1]]$toca)) 1L else which.max(libres)]]
+  if (sum(!d$toca) >= min(2L, nrow(d))) d[!d$toca, , drop = FALSE] else d
 }
 
 #' Dibuja el radar nativo en una caja del lienzo
