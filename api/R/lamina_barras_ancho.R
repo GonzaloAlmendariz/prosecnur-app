@@ -48,6 +48,7 @@
 #' Normas en orden (Gonzalo, 2026-12-23: con nueve opciones o más los textos ocupaban más de la mitad del ancho):
 #' la columna no pasa de `columna` del ancho útil; el cuerpo baja hasta 12 pt; las filas toman el aire de arriba y de
 #' abajo del gráfico (`fila_max`); y solo entonces la columna crece, a 12 pt y lo justo para que cada rótulo quepa.
+#' Con ocho opciones o menos hay alto para dos líneas a 14 pt y la columna se queda en el 35 %.
 #'
 #' @param rotulos Rótulos. @param ancho Ancho útil (in). @param size Cuerpo pedido. @param fila Alto de la fila (in).
 #' @param nb ¿Rótulos en negrita? @param previa Columna de antes (respaldo si con el tope no cabe).
@@ -73,17 +74,28 @@
     list(wlab = w_t, size = s, acotada = TRUE, fila = f)
   }
   topes <- unique(pmax(tope, unlist(K$columna) * ancho))
-  # Con un punto menos de letra y hasta el segundo ancho, todos en una línea: mejor que partir uno y dejar una palabra suelta.
-  # Si en la fila no caben dos líneas, hasta el tercero: doce opciones bajaban de 14 a 12 pt y caben a 13.
-  una_en <- if (fila < 2 * size * 1.2 / 72 + K$aire_lineas$minimo) max(topes) else topes[min(2L, length(topes))]
-  for (s in seq(size, max(.lam_barras_piso_pt(size), size - 1), by = -0.5)) {
-    una <- max(.lam_ancho_tinta(rotulos, s, nb)) + 0.3
-    if (length(topes) > 1L && una <= una_en && s * 1.2 / 72 <= fila) return(list(wlab = una, size = s, acotada = TRUE, fila = fila))
+  una_linea <- function(limite) {   # todos en una línea, con un punto menos de letra como mucho
+    for (s in seq(size, max(.lam_barras_piso_pt(size), size - 1), by = -0.5)) {
+      una <- max(.lam_ancho_tinta(rotulos, s, nb)) + 0.3
+      if (una <= limite && s * 1.2 / 72 <= fila) return(list(wlab = una, size = s, acotada = TRUE, fila = fila))
+    }
   }
-  for (aire in c("preferido", "minimo")) for (f in unique(c(fila, fila_max))) for (tp in topes) {
-    r <- .lam_barras_ancho_en(rotulos, tp, size, f, nb, aire)
-    if (!is.null(r)) return(hecha(tp, r$size, f))
+  partidos <- function(aire, desde = 0) {   # en dos o tres líneas: el ancho con la letra más grande
+    for (f in unique(c(fila, fila_max))) {
+      op <- lapply(topes, function(tp) c(.lam_barras_ancho_en(rotulos, tp, size, f, nb, aire), list(tope = tp)))
+      op <- op[vapply(op, function(r) !is.null(r$size) && r$size >= desde, TRUE)]
+      if (!length(op)) next
+      # Con el aire mínimo, el que deja más rótulos en una línea: dos líneas seguidas se leían como un párrafo.
+      lin <- vapply(op, function(r) sum(.lam_lineas_tinta(rotulos, r$tope, r$size, nb) > 1L), 0)
+      r <- op[[if (aire == "minimo") which.min(lin) else which.max(vapply(op, `[[`, 0, "size"))]]
+      return(hecha(r$tope, r$size, f))
+    }
   }
+  # Con ocho opciones o menos hay alto para partir el texto: ni la letra ni las barras ceden. Con más, una línea si cabe
+  # en el segundo ancho; si no, partidos con un punto menos de letra; y recién después el tercer ancho.
+  bajas <- length(topes) > 1L && fila < 2 * size * 1.2 / 72 + K$aire_lineas$preferido
+  r <- (if (bajas) una_linea(topes[2]) %||% partidos("preferido", size - 1) %||% una_linea(max(topes))) %||% partidos("preferido") %||% partidos("minimo")
+  if (!is.null(r)) return(r)
   piso <- .lam_barras_piso_pt(size)
   for (tp in seq(max(topes), max(topes, K$columna_max * ancho), by = K$paso * ancho)) {
     r <- .lam_barras_ancho_en(rotulos, tp, piso, fila_max, nb)

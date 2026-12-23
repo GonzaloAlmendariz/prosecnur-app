@@ -44,7 +44,12 @@
   nb <- .std_negrita_forzada("categorias")
   # Media columna, 2.6 in como en el recetario; el gráfico con su texto al lado es más ancho y su columna crece con él.
   ancho <- w > .std_comp("perfil", "columna_ancha_desde")
-  tope <- if (w <= 4.5) w * 0.55 else if (ancho) w * .std_comp("perfil", "columna_ancha") else min(2.6, w * 0.45)
+  tope <- if (w <= 4.5) w * 0.55 else min(2.6, w * 0.45)
+  # Solo si en 2.6 in algún rótulo pide más de dos líneas o más alto que su fila: si caben, las barras no ceden largo.
+  if (ancho && length(espec$rotulos)) {
+    sobra <- .lam_barras_alto_rotulo(espec$rotulos, tope, size, nb, "preferido") > (fin - y0 - .std_comp("perfil", "margen_inf")) / n
+    if (any(sobra | .lam_lineas_tinta(espec$rotulos, tope, size, nb) > 2L)) tope <- w * .std_comp("perfil", "columna_ancha")
+  }
   if (.lam_reserva_inferior() > 0) tope <- w * 0.55   # con tarjetas debajo (ADR 0129 §6) el rótulo gana ancho en vez de líneas
   tinta <- if (length(espec$rotulos)) max(.lam_ancho_tinta(espec$rotulos, size, nb)) else 0
   wlab <- min(tope, max(rb$wlab %||% 1.2, tinta + 0.3))

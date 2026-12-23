@@ -38,6 +38,13 @@ test_that("doce opciones que caben en una línea no bajan de 13 pt", {
   expect_gte(r$size, 13); expect_lte(r$wlab / .mo_util(), 0.45); expect_true(all(.lam_lineas_tinta(doce, r$wlab, r$size) == 1L))
 })
 
+test_that("con ocho opciones o menos el texto se parte en dos líneas: ni la letra ni las barras ceden", {
+  # Pasar todo a una línea ensanchaba la columna y acortaba las barras entre 15 y 25 % en los informes reales.
+  ocho <- c("Eventos académicos abiertos a toda la comunidad", "Gestión institucional (convenios, autoridades, etc.)", paste("Opción", 3:8))
+  r <- .lam_barras_ancho_rotulos(ocho, .mo_util(), 14, 0.578)
+  expect_equal(r$size, 14); expect_lte(r$wlab / .mo_util(), 0.35 + 1e-6); expect_equal(max(.lam_lineas_tinta(ocho, r$wlab, 14)), 2)
+})
+
 .mo_series <- function(K, S) {
   v <- matrix(rep(c(.79, .67, .83, .62, .77), length.out = K * S), K, S); s <- c("Docentes", "Estudiantes", "Posgrado", "Administrativos", "Egresados")[seq_len(S)]
   c(preparar_barras_series(rep(.ld_afirmaciones, length.out = K), s, v, matrix(paste0(round(100 * v), "%"), K, S), stats::setNames(.std_paleta("actores")[seq_len(S)], s), escala_completa = TRUE),

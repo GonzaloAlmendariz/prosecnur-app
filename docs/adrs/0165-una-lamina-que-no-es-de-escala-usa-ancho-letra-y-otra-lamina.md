@@ -33,6 +33,9 @@ afirmaciones) y al pasarlo la lámina caía entera al gráfico de respaldo o sal
 4. **Otra lámina**, en partes parejas y con el mismo eje. Las barras de una pregunta de nueve opciones o más no se parten
    (Gonzalo, 22-12).
 
+Antes de ensanchar una columna de rótulos se parte el texto en dos líneas, si la fila tiene el alto: con ocho opciones o
+menos la columna queda en el 35 % y la letra en 14 pt, y las barras no pierden largo.
+
 Un tope de cantidad no manda la lámina al gráfico de respaldo.
 
 ### 2. Las formas
