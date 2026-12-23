@@ -136,6 +136,10 @@
     gs4 <- geos(mejor$estilo, g4)
     if (identical(vapply(gs4, tipo, ""), vapply(mejor$geos, tipo, ""))) { mejor$geo <- g4; mejor$geos <- gs4 }
   }
+  if (all(mejor$caben)) {   # una torta o una dona chica toma alto de la otra fila (lamina_panel_circular_reparto.R)
+    r <- .lam_panel_circular_repartir(mejor$geo, mejor$geos, function(g) geos(mejor$estilo, g), titulo, sub)
+    mejor$geo <- r$geo; mejor$geos <- r$geos
+  }
   barras <- Filter(function(x) isTRUE(x$cabe) && identical(x$tipo, "barras") && isTRUE(x$perfil), mejor$geos)
   if (length(barras)) mejor$estilo$grosor_in <- min(vapply(barras, `[[`, 0, "g"))
   mejor$estilo$escala <- .lam_panel_escala_comun(mejor$geos)   # lamina_panel_escala.R

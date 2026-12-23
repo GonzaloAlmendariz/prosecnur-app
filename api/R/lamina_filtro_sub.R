@@ -25,7 +25,7 @@
   n <- espec$n_sub
   cuantos <- if (length(n) && is.finite(n)) format(as.integer(n), big.mark = ",") else ""
   quienes <- espec$frase %||% sprintf("que respondieron %s",
-                                      paste0("«", espec$habilita, "»", collapse = if (length(espec$habilita) > 2) ", " else " o "))
+                                      paste0("\"", espec$habilita, "\"", collapse = if (length(espec$habilita) > 2) ", " else " o "))
   if (!nzchar(cuantos)) return(sprintf("Sólo quienes %s", sub("^que\\s+", "", quienes)))
   unidad <- espec$unidad_n %||% "respuestas"
   publico <- if (is.null(espec$frase) && !identical(unidad, "respuestas")) paste0(" ", unidad) else ""
@@ -141,7 +141,7 @@
   .lam_barra_apilada(lz, x, yb, wb, .lam_escala_seg(s, 1L), h)
   if (!is.null(n_encima)) .lam_n_encima_barra(lz, n_encima, x + wb, yb, desde = desde)   # G16: «N = 77» sobre el extremo derecho
   if (wbox > 0) {
-    verde <- .std_color("verde_top_two_box")
+    verde <- .color_top_two_box(s)
     rot <- .lam_rotulo_box(s$box$rotulo %||% .PPT_ROTULO_TOP_TWO_BOX)
     # En una línea (a 12 pt «TOP TWO BOX» no cabe en la columna del filtro, 1,3 in, y la barra no cede: mide lo que la del filtro). La
     # caja crece, centrada sobre su cifra; lo que no pasa del margen derecho es la tinta, no la caja (invisible).
@@ -273,9 +273,10 @@
 }
 
 
-#' F1: el filtro dicotómico como torta o dona, como la columna de p193 (Gonzalo, 2026-10-14: «mantenerlo sólo para filtros
-#' dicotómicos»): el disco mide lo que la subpregunta, las dos cifras grandes a su izquierda con su rótulo y sus casos, y lo
-#' que habilita girado hacia la subpregunta (a las 3) con un conector hasta su título (el trazo de la llave).
+#' F1: el filtro dicotómico como torta o dona, como la columna de p193 (Gonzalo, 2026-10-14: "mantenerlo sólo para filtros
+#' dicotómicos"): el disco mide lo que la subpregunta, con lo que habilita girado hacia ella (a las 3) y un conector hasta su
+#' título (el trazo de la llave). El porcentaje va grande sobre su porción, o al centro de la dona el de lo que habilita, y a
+#' la izquierda la leyenda dice cada respuesta con sus casos (Gonzalo, 2026-12-23: en la leyenda, la categoría).
 #' @keywords internal
 .lam_filtro_sub_circular <- function(lz, f, habilita, x, y0, w, alto, x_titulo, y_titulo, alto_sub = 2.2,
                                      color = .std_color("azul"), t = 0.022) {
@@ -292,16 +293,24 @@
     tam <- min(26, max(16, r * 16))
     .lam_txt(lz, f$cifras[hab[1]], cx - r, cy - tam / 144 - 0.05, 2 * r, tam / 72 + 0.1, tam, color, bold = TRUE, align = "center", nombre = "dona:cifra")
   }
-  # Las cifras a la izquierda del disco, como p193: grande en el color de su porción, el rótulo con sus casos debajo.
-  orden <- c(hab, setdiff(seq_len(k), hab)); xc <- cx - r - 0.25; paso <- min(1.1, d / max(1L, k))
-  y_c <- cy - paso * k / 2
-  n <- .espec_casos(f)
-  for (j in seq_along(orden)) {
-    i <- orden[j]; yk <- y_c + (j - 1) * paso
-    .lam_txt(lz, f$cifras[i], xc - 1.75, yk, 1.6, 0.42, 22, if (i %in% hab) color else .std_color("azul_medio"), bold = TRUE, align = "right",
-             nombre = "circular:cifra")
-    et <- if (length(n) >= i && is.finite(n[i])) sprintf("%s (%d)", f$rotulos[i], as.integer(n[i])) else f$rotulos[i]
-    .lam_txt(lz, et, xc - 1.75, yk + 0.4, 1.6, 0.26, 10.5, color, bold = i %in% hab, align = "right", nombre = "circular:rotulo")
+  r_cifra <- if (dona) r * (1 - 0.213) else r * 0.62; aro <- if (dona) 2 * r * 0.213 else Inf
+  chicas <- .lam_circular_chicas(f$cifras, fr, r_cifra, .std_pt("cifra"), aro)
+  # En la torta, la cifra de lo que habilita no puede salir de una porción angosta: ahí empieza el conector. Va con su rótulo.
+  junto <- if (dona) integer(0) else intersect(hab, which(chicas))
+  .lam_circular_cifras(lz, f, cx, cy, r, fr, acum + giro, cols, prefijo = if (dona) "dona" else "torta", r_cifra = r_cifra, color_sobre = TRUE,
+                       nombre_dentro = "circular:cifra", aro = aro, omitir = c(if (dona && length(hab)) hab[1], junto),
+                       size_dentro = .lam_circular_size_mayor(f$cifras, fr, r_cifra, aro, candidatos = if (dona) 16 else c(20, 18, 16)))
+  # La leyenda a la izquierda, más lejos si de ese lado sale una cifra con su guía.
+  orden <- c(hab, setdiff(seq_len(k), hab)); n <- .espec_casos(f); pt <- 14; paso <- 0.42
+  et <- ifelse(is.finite(n[seq_len(k)]), sprintf("%s (%s)", f$rotulos, format(round(n[seq_len(k)]), big.mark = ",", trim = TRUE)), f$rotulos)
+  et[junto] <- paste0(f$cifras[junto], " ", et[junto])
+  xc <- cx - r - 0.35 - (if (any(chicas[setdiff(seq_len(k), c(hab, junto))])) 0.45 else 0)
+  w_et <- min(max(.lam_ancho_tinta(et, pt, TRUE)) + 0.24, max(0.8, xc - x - 0.2)); altos <- pmax(paso, .lam_lineas_tinta(et, w_et, pt, TRUE) * pt * 1.2 / 72 + 0.14)
+  yk <- cy - sum(altos) / 2; linea <- pt * 1.2 / 72
+  for (i in orden) {
+    .lam_caja(lz, xc - w_et - 0.1, yk + 0.05 + (linea - 0.2) / 2, 0.2, 0.2, cols[i], nombre = "circular:cuadro")
+    .lam_txt(lz, et[i], xc - w_et + 0.1, yk, w_et, altos[i], pt, color, bold = i %in% hab, nombre = "circular:rotulo")
+    yk <- yk + altos[i]
   }
   # Conector: del borde del sector a las 3, en horizontal hasta la calle, y de ahí al título de la subpregunta.
   xt <- x_titulo - 0.22; yt <- y_titulo + 0.16

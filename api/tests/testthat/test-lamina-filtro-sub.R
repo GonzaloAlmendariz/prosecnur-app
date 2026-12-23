@@ -35,7 +35,8 @@
   lam <- lapply(seq_len(length(officer::read_pptx(out))), function(k) xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k))))
   nombres <- unlist(lapply(lam, function(x) xml2::xml_attr(xml2::xml_find_all(x, "//p:cNvPr"), "name")))
   textos <- unlist(lapply(lam, function(x) xml2::xml_text(xml2::xml_find_all(x, "//a:t"))))
-  list(fx = fx, nombres = nombres, textos = textos)
+  de <- function(nombre) unlist(lapply(lam, function(x) xml2::xml_text(xml2::xml_find_all(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr/@name='%s']//p:txBody", nombre)))))
+  list(fx = fx, nombres = nombres, textos = textos, de = de)
 }
 
 test_that("p192: filtro dicotómico arriba y la subpregunta abajo, con la base de quienes respondieron «Sí»", {
@@ -103,6 +104,10 @@ test_that("F1: con un filtro de dos respuestas la torta y la dona salen nativas 
     expect_true("prosecnur:grafico:filtro_sub" %in% r$nombres, info = gf)
     expect_equal(sum(r$nombres == "conector"), 3L, info = gf)
     expect_true(any(r$nombres == if (gf == "torta") "torta:porcion" else "dona:porcion"), info = gf)
+    # El porcentaje va sobre la figura y la leyenda dice cada respuesta con sus casos (Gonzalo, 2026-12-23).
+    rot <- r$de("circular:rotulo")
+    expect_length(rot, 2L); expect_false(any(grepl("%", rot, fixed = TRUE)), info = gf); expect_match(rot[1], "^Sí \\(\\d+\\)$")
+    expect_equal(sum(r$nombres %in% c("circular:cifra", "dona:cifra")), 2L, info = gf)
   }
 })
 

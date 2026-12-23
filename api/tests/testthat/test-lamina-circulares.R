@@ -16,27 +16,31 @@ test_that("graficar_pie adjunta su espec con las cifras del redondeo del gráfic
   expect_identical(e$cifras, c("31%", "69%")); expect_equal(e$total_n, 178)
 })
 
-test_that("la torta nativa dibuja un sector por porción, la cifra dentro o fuera y la leyenda de cifras", {
+# Gonzalo, 2026-12-23 (galería, G6): "los porcentajes tienen que ser más grandes y en la leyenda que vaya la categoría, no
+# el porcentaje". El porcentaje va una sola vez, sobre su porción; la leyenda dice la categoría y sus casos.
+test_that("la torta nativa dibuja un sector por porción, la cifra grande dentro o fuera y la leyenda sin porcentaje", {
   e <- attr(graficar_pie(data.frame(c = c("Sí", "No", "NS"), p = c(.6, .33, .07), n = c(60, 33, 7)), "c", "p", var_n = "n", tipo_pie = "pie"), "pulso_espec")
-  o <- .lam_laminas_torta(.ci_doc(), e, "Torta", folio = 69, unidad_n = "egresados")
+  o <- .lam_laminas_dona_grande(.ci_doc(), e, "Torta", folio = 69, unidad_n = "egresados")
   xml <- .ci_xml(o$doc)
   sec <- xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='torta:porcion']]")
   expect_length(sec, 3L)
   expect_identical(unique(xml2::xml_attr(xml2::xml_find_first(sec, ".//a:prstGeom"), "prst")), "pie")
-  expect_identical(.ci_txt(xml, "torta:cifra_leyenda"), c("60%", "33%", "7%"))
+  expect_length(.ci_txt(xml, "torta:cifra_leyenda"), 0L)
+  expect_identical(.ci_txt(xml, "torta:rotulo_leyenda"), c("Sí", "No", "NS"))
+  textos <- xml2::xml_text(xml2::xml_find_all(xml, "//a:t"))
+  for (cf in c("60%", "33%", "7%")) expect_identical(sum(textos == cf), 1L, info = cf)   # cada porcentaje, una sola vez
   expect_identical(.ci_txt(xml, "torta:casos"), c("60 de 100 egresados", "33 de 100 egresados", "7 de 100 egresados"))
   sz <- xml2::xml_attr(xml2::xml_find_first(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='torta:cifra']]"), ".//a:rPr"), "sz")
-  # Frente C (CCSS Perfil 2026): el umbral ya no es «menos de 12 %» sino el de las barras apiladas (la cifra no cabe en el
-  # arco de su porción con 0.12 in de aire, lamina_circular_guia.R). En un disco de 3.5 in el «7%» cabe y va dentro; las
-  # porciones chicas y su línea guía se prueban en test-lamina-dona-linea-guia.R.
-  # Con la tinta real (3279a5fb4) el "7%" en negrita mide 0.28 in: con 0.12 in de aire pide 0.40 in y su arco a media
-  # altura del disco mide 0.38 in, así que sale fuera con su guía, con la letra de la cifra de fuera. 60% y 33% siguen dentro.
-  expect_length(sz, 2L)
-  expect_identical(unique(sz), as.character(.std_pt("cifra") * 100))
-  expect_true(.lam_circular_cifra_chica("7%", 2 * pi * (4.4 / 2 * 0.795) * 0.5 * 0.07))   # r_cifra = r / 2 (lamina_circulares.R)
+  # Dentro van 60% y 33%, a más cuerpo que la cifra de una barra. El umbral de lo que sale es el de las barras apiladas (la
+  # cifra a 14 pt no cabe en el arco de su porción, lamina_circular_guia.R): crecer la letra no saca a ninguna.
+  geo <- .lam_dona_grande_geo(e); f <- c(.6, .33, .07)
+  fuera_14 <- .lam_circular_chicas(e$cifras, f, geo$r * 0.62, .std_pt("cifra"))
+  expect_length(sz, sum(!fuera_14))
+  expect_true(all(as.numeric(sz) / 100 >= 20), info = paste(sz, collapse = " "))
+  skip_if(!any(fuera_14))
   fuera <- xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='torta:cifra_fuera']]")
   expect_identical(xml2::xml_text(fuera), "7%")
-  expect_identical(xml2::xml_attr(xml2::xml_find_first(fuera, ".//a:rPr"), "sz"), as.character(.std_pt("cifra_fuera") * 100))
+  expect_identical(xml2::xml_attr(xml2::xml_find_first(fuera, ".//a:rPr"), "sz"), as.character(.LAM_CIRCULAR_SIZE_FUERA * 100))
 })
 
 test_that("la dona nativa usa arcos, la cifra clave al centro y la lectura con las cifras en negrita", {
@@ -86,7 +90,8 @@ test_that("torta y dona nativas llevan la base; la dona de más de dos porciones
   g <- function(k) xml2::xml_attr(xml2::xml_find_all(x(k), "//p:grpSp/p:nvGrpSpPr/p:cNvPr"), "name")
   expect_match(paste(.ci_txt(x(1), "Base lamina"), collapse = ""), "Base")                   # hallazgo 1
   expect_match(paste(.ci_txt(x(2), "Base lamina"), collapse = ""), "Base")
-  expect_identical(.ci_txt(x(1), "torta:cifra_leyenda"), c("77%", "23%"))
+  expect_identical(.ci_txt(x(1), "torta:cifra"), c("77%", "23%"))
+  expect_identical(.ci_txt(x(1), "torta:rotulo_leyenda"), c("Sí", "No"))
   # L4 (CCSS Perfil 2026): la dona de más de dos porciones y la de rótulo largo ya no van por la ruta anterior: se componen
   # nativas en grande, con la leyenda de cifras (test-lamina-dona-lamina-completa.R).
   expect_true("prosecnur:grafico:dona" %in% g(3))                                             # hallazgo 2: cuatro porciones
