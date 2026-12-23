@@ -5,7 +5,7 @@
 # cuatro máquinas que tienen cuatro procesadores, y cada PR esperaba más de una hora. Aquí cada proceso carga el paquete
 # una vez y toma el siguiente archivo libre hasta que no queda ninguno. `scripts/gate-area.R` corre igual sus suites.
 #
-#   Rscript scripts/suite-r.R --parte 2/4              # lo que corre cada máquina del CI
+#   Rscript scripts/suite-r.R --parte 2/8              # lo que corre cada máquina del CI
 #   Rscript scripts/suite-r.R --patron "^graficos-"    # los archivos test-graficos-*.R
 #   Rscript scripts/suite-r.R                          # la suite entera en esta máquina
 #
@@ -14,9 +14,9 @@
 #
 # Sale con 1 si una prueba falla, si un archivo no se puede correr o si un proceso termina antes de tiempo.
 
-# Los archivos que tardan un minuto o más van primero, para que ninguno empiece cuando los demás procesos ya terminaron.
-# La lista solo cambia el orden: un nombre que falte o sobre no deja ninguna prueba sin correr. Al final de cada corrida
-# salen los más lentos.
+# Los archivos que tardan un minuto o más se reparten primero, uno por máquina, y cada máquina empieza por los suyos: así
+# ninguno arranca cuando los demás procesos ya terminaron. La lista solo cambia el orden: un nombre que falte o sobre no
+# deja ninguna prueba sin correr. Al final de cada corrida salen los más lentos.
 LENTOS <- c(
   "reference-projects-fixtures", "calc-muestra-aulas-mc-grano-titular", "graficos-geometria-extrema",
   "calc-muestra-aulas", "dashboard-tablero-paquete", "monitoreo-territorial-cache-fase",
@@ -30,6 +30,7 @@ LENTOS <- c(
 )
 
 nombre_corto <- function(archivo) sub("[.][rR]$", "", sub("^test-", "", archivo))
+lentos_primero <- function(archivos) archivos[order(match(nombre_corto(archivos), LENTOS), na.last = TRUE)]
 
 # ---- Un proceso ------------------------------------------------------------------------------------------------------
 
@@ -79,13 +80,13 @@ trabajar <- function(cola) {
 
 # ---- El reparto ------------------------------------------------------------------------------------------------------
 
-# Con `parte = "k/n"`, los archivos cuyo índice alfabético cae en el resto k: cada archivo va a una sola máquina.
+# Con `parte = "k/n"`, uno de cada n archivos empezando por el k: cada archivo va a una sola máquina.
 elegir <- function(archivos, parte = NULL, patron = NULL) {
   if (!is.null(patron)) archivos <- archivos[grepl(patron, nombre_corto(archivos))]
   if (is.null(parte)) return(archivos)
   kn <- suppressWarnings(as.integer(strsplit(parte, "/", fixed = TRUE)[[1]]))
-  if (length(kn) != 2L || anyNA(kn) || kn[[1]] < 1L || kn[[1]] > kn[[2]]) stop("--parte espera k/n, por ejemplo 2/4.")
-  archivos[(seq_along(archivos) - 1L) %% kn[[2]] == kn[[1]] - 1L]
+  if (length(kn) != 2L || anyNA(kn) || kn[[1]] < 1L || kn[[1]] > kn[[2]]) stop("--parte espera k/n, por ejemplo 2/8.")
+  lentos_primero(archivos)[(seq_along(archivos) - 1L) %% kn[[2]] == kn[[1]] - 1L]
 }
 
 # Las pruebas que miden cuánto tarda algo corren al final y de una en una: con otras a la vez medirían la espera.
@@ -155,7 +156,7 @@ correr_pruebas <- function(archivos, carpeta = file.path("api", "tests", "testth
   if (!file.exists(file.path("scripts", "suite-r.R"))) stop("Ejecuta esto desde la raíz del repo.")
   if (!length(archivos)) stop("Ningún archivo de pruebas coincide.")
   paquete <- if (is.null(paquete)) NULL else normalizePath(paquete)
-  archivos <- archivos[order(match(nombre_corto(archivos), LENTOS), na.last = TRUE)]
+  archivos <- lentos_primero(archivos)
   solos <- mide_tiempo(file.path(carpeta, archivos))
   cat(sprintf("%d archivos de prueba, hasta %d a la vez\n\n", length(archivos), n_procesos))
 

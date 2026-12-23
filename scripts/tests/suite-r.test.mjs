@@ -52,8 +52,12 @@ test('si los procesos se cortan todos, lo que quedó sin tomar también sale en 
   assert.match(r.salida, /Ningún proceso pudo empezar|test-c\.R no terminó/)
 })
 
-test('las partes cubren todos los archivos una sola vez', () => {
-  const codigo = 'source("scripts/suite-r.R"); f <- sprintf("test-%03d.R", 1:203); p <- unlist(lapply(1:4, function(k) elegir(f, parte = paste0(k, "/4")))); stopifnot(identical(sort(p), f))'
+test('las partes cubren todos los archivos una sola vez, con los lentos repartidos', () => {
+  const codigo = `source("scripts/suite-r.R")
+    f <- sort(c(sprintf("test-%03d.R", 1:203), paste0("test-", LENTOS, ".R")))
+    partes <- lapply(1:8, function(k) elegir(f, parte = paste0(k, "/8")))
+    lentos <- vapply(partes, function(p) sum(nombre_corto(p) %in% LENTOS), integer(1))
+    stopifnot(identical(sort(unlist(partes)), f), max(lentos) - min(lentos) <= 1L)`
   const r = spawnSync('Rscript', ['-e', codigo], { cwd: RAIZ, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
 })
