@@ -288,7 +288,7 @@
         "entre_textos_visible": 0.12,
         "cifra_chica": {
           "preferido": 0.36,
-          "con_guia": 0.28,
+          "con_guia": 0.26,
           "margen": 0.04
         },
         "bajo_cabecera": 0.22,

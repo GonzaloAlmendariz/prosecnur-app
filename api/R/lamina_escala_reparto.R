@@ -48,6 +48,23 @@
 #' @keywords internal
 .lam_reparto_chica_min <- function() 2 * .std_rep("cifra_chica", "margen") + 0.72 * .std_pt("cifra_fuera") / 72
 
+#' Cuánto baja la cifra chica hacia su barra y si lleva guía, según el aire que hay sobre la barra
+#'
+#' La cifra se lee con su barra: su tinta nunca queda más cerca de la barra de arriba que de la suya. Con el aire de
+#' `con_guia` baja lo justo para quedar a la misma distancia de las dos y conserva la guía; quitarla queda para cuando no hay
+#' lugar (Gonzalo, 2026-12-22: solo en casos extremos). Sin guía, la base de la cifra queda a `margen` de su barra sea cual
+#' sea su letra: con nueve públicos va a 9 pt y, con el lugar pensado para 12, quedaba más cerca de la barra de arriba.
+#' @param aire Alto libre sobre la barra (in).
+#' @return `list(baja, guia)`: pulgadas que baja la cifra y si lleva guía.
+#' @keywords internal
+.lam_cifra_chica_lugar <- function(aire) {
+  pt <- .std_pt("cifra_fuera"); margen <- .std_rep("cifra_chica", "margen")
+  if (aire < .std_rep("cifra_chica", "con_guia") - 1e-6)
+    return(list(baja = margen + .LAM_ASCENSO * (.std_valor("ppt", "tipografia", "cifra_fuera") - pt) / 72, guia = FALSE))
+  base <- 0.23 - .LAM_ASCENSO * pt / 72   # de la barra a la base de la letra, con la caja a 0.28 in y su margen de 0.05
+  list(baja = max(0, min(base - margen, (2 * base + 0.72 * pt / 72 - aire) / 2)), guia = TRUE)
+}
+
 #' Compone una lámina de escala: la `y` de cada pieza con un grosor y un nivel de aire dados
 #'
 #' @param bloques Lista de `list(titulo_alto, con_box, rotulo_dentro, temas, leyenda_filas)`. `temas`: lista de
