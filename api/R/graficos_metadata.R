@@ -1983,7 +1983,7 @@
       list(name = "var", label = "Indicador", tipo_input = "variable", grupo = "datos",
            descripcion = "Pregunta de una sola respuesta sobre la que se calcula el porcentaje."),
       list(name = "cruces", label = "Comparar por", tipo_input = "variable", grupo = "datos",
-           descripcion = "Pregunta de una sola respuesta que define los grupos (entre 2 y 12)."),
+           descripcion = "Pregunta de una sola respuesta que define los grupos (entre 2 y 45)."),
       list(name = "corte", label = "Respuestas que suman", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Las respuestas que forman el porcentaje (ej. Satisfecho y Muy satisfecho)."),
       list(name = "excluir_opciones", label = "Excluir del denominador", tipo_input = "codigos_list", grupo = "filtro",
