@@ -64,7 +64,16 @@ o público, va a 14) y, en el radar, la tabla con una franja de color por públi
 están en el estándar y su registro, en el ADR 0092. El reparto mide con esa letra: si no cabe, cede el aire y después se
 parte la lámina, según las normas 3 a 5.
 
-### 5. Red de seguridad
+### 5. La escala junto a otro gráfico va en una lámina cuando los dos caben
+
+Gonzalo eligió el 23-12 juntar la escala con el gráfico que la acompaña, cada uno con su leyenda, siempre que quepan. En
+las láminas de dos a cuatro gráficos la columna de enunciados era fija (1.6 in) y ninguna escala con oraciones completas
+cabía, así que la lámina se partía aunque sobrara lugar. `api/R/lamina_panel_escala.R` compone ese panel: a todo el ancho
+usa las columnas de la lámina de escala; en media lámina la columna y la fila crecen con el enunciado. Las barras de la
+lámina miden todas lo mismo, nunca menos que el piso de panel (0.66 cm), y si los gráficos no caben la lámina se parte
+como antes. Los números viven en `ppt.composicion.panel_escala`.
+
+### 6. Red de seguridad
 
 - **Combinaciones.** `test-lamina-escala-normas.R` cruza afirmaciones, públicos, cifras chicas, textos largos y ajustes de
   proyecto, y comprueba cada norma sobre las formas dibujadas. Con el motor anterior falla.

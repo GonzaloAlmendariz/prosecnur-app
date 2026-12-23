@@ -154,6 +154,12 @@ composicion <- list(unidad = "in",
   tabla_general = list(col1 = 2.2, col = 1.15, fila = 0.42, cuerpo_pt = 12, enc_pt = 12, relleno_pt = 14),
   multilista = list(                 # varios bloques en una lámina (lamina_multilista.R; recetario p144)
     rotulo_box_sobre = 0.37),        # el rótulo TOP TWO BOX sobre la franja de un bloque con título (p144)
+  panel_escala = list(               # la escala junto a otro gráfico (lamina_panel_escala.R; Gonzalo, 2026-12-23)
+    ancho_desde = 10,                # desde este ancho (in) el panel ocupa toda la lámina y se dibuja como la lámina de escala
+    alto_desde = 3.5,                # y desde este alto (in) la fila crece con el alto del panel
+    letra_ancho_pt = list(13, 12, 11), letra_pt = list(12, 11.5, 11, 10.5), columna_min = 1.6, columna_max = 2.2, columna_frac = 0.4,
+    fila_max = list(1, 0.95, 0.9), grosor_max_cm = 1.12, grosor_frac = 0.6,
+    aire = 0.14, aire_cifra_chica = 0.2, entre_enunciados = 0.12, cabecera = 0.4),
   perfil = list(                     # paneles de las láminas de perfil y mixtas, como Conta (lamina_perfil_panel.R; ítems 18–20)
     titulo_pt = 16,                  # pregunta del panel, centrada
     rotulo_pt = c(13, 12.5, 12, 11.5, 11),   # categoría: 13 pt y baja medio punto sólo si así quedan más paneles nativos

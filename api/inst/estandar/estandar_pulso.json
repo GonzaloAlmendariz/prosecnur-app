@@ -405,6 +405,35 @@
       "multilista": {
         "rotulo_box_sobre": 0.37
       },
+      "panel_escala": {
+        "ancho_desde": 10,
+        "alto_desde": 3.5,
+        "letra_ancho_pt": [
+          13,
+          12,
+          11
+        ],
+        "letra_pt": [
+          12,
+          11.5,
+          11,
+          10.5
+        ],
+        "columna_min": 1.6,
+        "columna_max": 2.2,
+        "columna_frac": 0.4,
+        "fila_max": [
+          1,
+          0.95,
+          0.9
+        ],
+        "grosor_max_cm": 1.12,
+        "grosor_frac": 0.6,
+        "aire": 0.14,
+        "aire_cifra_chica": 0.2,
+        "entre_enunciados": 0.12,
+        "cabecera": 0.4
+      },
       "perfil": {
         "titulo_pt": 16,
         "rotulo_pt": [13, 12.5, 12, 11.5, 11],

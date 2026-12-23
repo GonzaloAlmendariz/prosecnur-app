@@ -350,6 +350,8 @@
 # cosa. La vara es parecerse al entregable TIPICO, no a su peor lamina.
 .VERIF_UMBRALES <- list(
   grosor_escala_cm     = 0.77,
+  # Una escala junto a otro gráfico: el piso de panel del estándar (0.66 cm), no el de su propia lámina.
+  grosor_escala_panel_cm = 0.65,
   grosor_categorica_cm = 0.65,
   barras_por_grafico   = 7L,
   # LA VARA MEDIA UNA PALETA Y EL MAZO TIENE DOS. `barras_por_grafico` sale de
@@ -819,10 +821,11 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
     # R1 y R2: grosor y numero de barras en escala.
     gr_esc <- .verif_graficos(.verif_segmentos(formas, .VERIF_RAMPA))
     n_graf_escala <- n_graf_escala + length(gr_esc)
+    piso_esc <- if (grepl('name="prosecnur:grafico:mixta"', xml, fixed = TRUE)) u$grosor_escala_panel_cm %||% u$grosor_escala_cm else u$grosor_escala_cm
     for (g in gr_esc) {
-      if (g$grosor * .VERIF_CM_POR_IN < u$grosor_escala_cm) {
+      if (g$grosor * .VERIF_CM_POR_IN < piso_esc) {
         add("R1 grosor de escala", i, round(g$grosor * .VERIF_CM_POR_IN, 3),
-            sprintf(">= %.2f cm", u$grosor_escala_cm),
+            sprintf(">= %.2f cm", piso_esc),
             sprintf("%d barras", g$n))
       }
       if (g$n > u$barras_por_grafico) {

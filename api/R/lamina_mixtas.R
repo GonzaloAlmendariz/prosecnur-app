@@ -228,6 +228,7 @@
   # Escala: el likert compacto (likert_panel). El recetario lo pone 0.45 in bajo la pregunta con público y, sin
   # él, 0.35 en el panel ancho y 0.2 en los de media columna; la fila mide 0.85, 0.66 o 0.5 in según haya una,
   # dos o tres o más filas, y la barra el 58 % de la fila (0.5, 0.38 y 0.3 in en recetario_m2b.R).
+  if (.lam_panel_escala_propia(espec, w, h, receta, estilo)) return(.lam_panel_escala_geo(espec, x, y, w, h, pregunta, publico, leyenda, estilo, dy))   # lamina_panel_escala.R
   filas <- espec$orden$aplicado %||% seq_len(NROW(espec$filas))
   n <- length(filas); y0 <- y + (if (con_pub) 0.45 else if (w > 7) 0.35 else 0.2) + dy
   rot <- espec$filas$rotulo[filas]
@@ -247,8 +248,10 @@
   chica <- fila - g < .std_geom("aire_cifra_chica") &&
     any(vapply(filas, function(i) isTRUE(.lam_tiene_peq(.lam_escala_seg(espec, i), wb)), TRUE))
   fila_dib <- if (chica) g + .std_geom("aire_cifra_chica") else fila
-  list(tipo = "escala", filas = filas, y0 = y0, fila = fila, g = g, wlab = wlab, size_lab = size_lab, ttb = ttb,
-       cabe = fila >= 0.4 && all(altos <= fila + 0.05) && ley_cabe && n * fila_dib <= disp + 1e-6)   # la leyenda no sale del panel (O8b)
+  if (!is.null(estilo$escala)) { g <- min(g, estilo$escala$g); size_lab <- min(size_lab, estilo$escala[["pt"]]) }   # una letra y una barra por lámina
+  cabe <- fila >= 0.4 && all(altos <= fila + 0.05) && ley_cabe && n * fila_dib <= disp + 1e-6   # la leyenda no sale del panel (O8b)
+  if (!cabe && (is.null(receta) || isTRUE(receta$conserva_estilo))) return(.lam_panel_escala_geo(espec, x, y, w, h, pregunta, publico, leyenda, estilo, dy))
+  list(tipo = "escala", filas = filas, y0 = y0, fila = fila, g = g, wlab = wlab, size_lab = size_lab, ttb = ttb, cabe = cabe)
 }
 
 #' Un panel de lámina mixta: pregunta, público y el gráfico que afirma su especificación
@@ -289,11 +292,14 @@
     .lam_columnas(lz, espec, x0 = geo$x0, ybase = geo$ybase, wv = geo$wv, hmax = geo$hmax)
     return(invisible(geo$ybase + 0.42))
   }
-  yy <- .lam_likert_panel(lz, espec, x, geo$y0, w, geo$filas, g = geo$g, fila = geo$fila, wlab = geo$wlab, size_lab = geo$size_lab)
+  # `[["w"]]`: `$` completaría "w" con "wlab" en la geometría que no lo trae.
+  yy <- .lam_likert_panel(lz, espec, x, geo$y0, geo[["w"]] %||% w, geo$filas, g = geo$g, fila = geo$fila, wlab = geo$wlab, size_lab = geo$size_lab,
+                          aire = geo$aire, alinear = geo$alinear %||% "right", hueco = geo$hueco %||% 0.1, cab = geo[["cab"]] %||% 0.3)
   if (isTRUE(leyenda)) {
     xb <- x + geo$wlab + 0.12; wb <- w - geo$wlab - 0.12 - geo$ttb
     ley <- espec$leyenda
-    yy <- .lam_leyenda_panel(lz, yy + 0.03, espec$categorias$rotulo[ley], espec$categorias$color[ley], centro = xb + wb / 2, x0 = x, x1 = x + w)
+    yy <- .lam_leyenda_panel(lz, yy + 0.03, espec$categorias$rotulo[ley], espec$categorias$color[ley],
+                             centro = if (isTRUE(geo$ancha)) .std_geom("ancho") / 2 else xb + wb / 2, x0 = x, x1 = x + w)
   }
   invisible(yy)
 }

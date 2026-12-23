@@ -130,8 +130,16 @@
       }
     }
   }
+  # La lámina con una escala a todo el ancho que cupo con la letra o la barra al mínimo usa el alto libre bajo el título (lamina_panel_escala.R).
+  if (all(mejor$caben) && .lam_panel_escala_apretada(mejor$geos)) {
+    g4 <- .lam_perfil_reparto(.lam_perfil_estirar(mejor$geo, titulo, sub), especs, preguntas, publicos, compartida, mejor$estilo)
+    gs4 <- geos(mejor$estilo, g4)
+    if (identical(vapply(gs4, tipo, ""), vapply(mejor$geos, tipo, ""))) { mejor$geo <- g4; mejor$geos <- gs4 }
+  }
   barras <- Filter(function(x) isTRUE(x$cabe) && identical(x$tipo, "barras") && isTRUE(x$perfil), mejor$geos)
   if (length(barras)) mejor$estilo$grosor_in <- min(vapply(barras, `[[`, 0, "g"))
+  mejor$estilo$escala <- .lam_panel_escala_comun(mejor$geos)   # lamina_panel_escala.R
+  if (!is.null(mejor$estilo$escala) && !is.null(mejor$estilo$grosor_in)) mejor$estilo$grosor_in <- mejor$estilo$escala$g
   mejor$caben <- .lam_perfil_ultimo_recurso(mejor, especs, preguntas, publicos, compartida)   # lamina_panel_ajustado.R
   mejor$geos <- NULL; mejor$puntos <- NULL
   mejor
