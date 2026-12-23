@@ -93,3 +93,14 @@ test_that("dentro de la misma paleta si se comparan", {
   ))
   expect_equal(nrow(out), 1L)
 })
+
+
+test_that("la caja de la base no cuenta como una barra mas", {
+  # Acreditacion (22-12): con barras de 1.04 cm, la caja de "Base:" (0.40 in de alto y del mismo azul) sumaba una fila y
+  # una lamina de 7 opciones quedaba en la firma de las de 8.
+  forma <- function(y, w, h, texto = "") list(x = 3, y = y, w = w, h = h, col = "081F5C", texto = texto)
+  barras <- lapply(1:7, function(i) forma(1 + i * 0.6, 6 - i * 0.7, 0.409))
+  base <- forma(7.06, 10.5, 0.4, "Base: 172 docentes")
+  expect_identical(.verif_grosores_de_lamina(c(barras, list(base)), 1L)$firma, "azul:7")
+  expect_identical(.verif_grosores_de_lamina(barras, 1L)$firma, "azul:7")
+})

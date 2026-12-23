@@ -1092,7 +1092,9 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   # categórica de un gráfico se cuentan las filas: toda forma azul con el grosor de sus barras, sea cual sea su largo.
   if (length(azul) == 1L && length(rampa) == 0L) {
     g_in <- azul[[1]]$grosor
-    filas <- Filter(function(f) f$col %in% .VERIF_AZUL && f$w > 0 && abs(f$h - g_in) <= 0.01, formas)
+    # Sin los textos: la caja de "Base:" mide 0.40 in y es del mismo azul, y con barras de 1.04 cm contaba como una fila más
+    # (Acreditación, 22-12: láminas de 7 opciones en la firma de las de 8).
+    filas <- Filter(function(f) f$col %in% .VERIF_AZUL && !nzchar(f$texto) && f$w > 0 && abs(f$h - g_in) <= 0.01, formas)
     if (length(filas)) {
       y <- sort(vapply(filas, function(f) f$y, 0))
       barras <- max(barras, 1L + sum(diff(y) > g_in / 2))   # filas separadas por más de media barra
