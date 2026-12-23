@@ -5,9 +5,9 @@ description: Publica cambios o un release de Prosecnur con preflight local, efec
 
 # Publicar
 
-Publicación es una operación externa y fail-closed. El lead confirma alcance,
-branch, SHA y autoridad antes de cada push, tag, reintento o edición de un
-release; los workers sólo preparan evidencia local.
+Publicación es una operación externa y fail-closed. Confirma alcance, branch,
+SHA y autoridad antes de cada push, tag, reintento o edición de un release. Un
+subagente sólo prepara evidencia local.
 
 ## 1. Preflight
 
@@ -80,9 +80,9 @@ verde. Si la guarda bloquea, no se rodea: se espera el verde.
 
 Después de crear localmente el tag autorizado, ejecuta
 `node scripts/release-contract.mjs stable --tag vX.Y.Z`. El push del tag es un
-segundo efecto externo y requiere autoridad. El workflow debe detenerse ante
-cualquier plataforma o asset ausente. La firma de distribución ya no es uno de
-esos gates (ADR 0056).
+segundo efecto externo y requiere autoridad. El workflow se detiene si falta un
+archivo de Windows; los DMG de macOS pueden faltar y sólo dejan un aviso. La
+firma de distribución ya no es uno de esos gates (ADR 0056).
 
 ## 3. Monitoreo y diagnóstico
 
@@ -104,7 +104,7 @@ release estable, verifica además mediante GitHub API:
 - release no draft y asociado al tag correcto;
 - notas correspondientes a `.github/RELEASE_NOTES.md`;
 - instalador y ZIP Windows íntegros, con `latest.yml` presente;
-- dos DMG macOS, uno por arquitectura;
+- dos DMG macOS, uno por arquitectura; si faltan, se dice en el cierre;
 - ningún asset de otro canal.
 
 El ADR 0056 retiró la exigencia de firma de distribución: los instalables salen
