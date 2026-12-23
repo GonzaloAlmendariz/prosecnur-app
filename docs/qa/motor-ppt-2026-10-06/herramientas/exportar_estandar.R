@@ -75,6 +75,9 @@ paletas <- list(
   actores = list(colores = c(Docentes = "#0B4F8C", Estudiantes = "#2A9D8F", Egresados = "#E9C46A", Autoridades = "#8E9DBD", Administrativos = "#081F5C", Empleadores = "#9DC3E6"),
                  rotulos = c("Docentes", "Estudiantes", "Egresados", "Autoridades", "Administrativos", "Empleadores"),
                  uso = "Cada público conserva su color en todo el informe; si el nombre ya está junto a la barra, no necesita color."),
+  # Cinco líneas o más en una serie (graficador_serie_temporal.R): colores ya usados por públicos y grupos, separados en tono.
+  lineas = list(colores = c("#081F5C", "#2A9D8F", "#C8742B", "#7B5BA6", "#9DC3E6", "#E9C46A", "#8A93A8", "#B4506B"),
+                uso = "Serie con cinco líneas o más: cada línea con un color distinto, porque la rampa de azules no las separa."),
   # Grupos de un mismo público en el contraste de puntos del resumen ejecutivo (ADR 0134/0135).
   grupos = list(colores = c("#0B4F8C", "#C8742B", "#2A9D8F", "#7B5BA6"),
                 uso = "Grupos de un mismo público en un contraste de puntos (dedicación, pertenencia, ciclo): cada grupo con su color y su forma, que lo distinguen también impreso en blanco y negro."),
@@ -162,6 +165,27 @@ composicion <- list(unidad = "in",
     aire = 0.14, aire_cifra_chica = 0.2, entre_enunciados = 0.12, cabecera = 0.4,
     columna_corta = 1.2, lineas_max = 6, barra_min = 1.8,          # no cabe un enunciado de más líneas ni una barra más corta (in)
     entre_bloques = 0.16, entre_bloques_tope = 0.5, publico_min = 1.5, publico_max = 2.2),   # varias afirmaciones por público (lamina_panel_grupos.R)
+  barras_rotulos = list(             # columna de rótulos de las barras categóricas (lamina_barras_ancho.R; Gonzalo, 2026-12-23)
+    columna = c(0.35, 0.4, 0.45),    # fracción del ancho útil: primero 35 %; si no caben ni a 12 pt, hasta 45 %
+    columna_max = 0.7, paso = 0.025, # pasado el 45 %, a 12 pt y lo justo para que cada rótulo quepa en su fila
+    aire_lineas = list(preferido = 0.08, minimo = 0.03)),   # entre un rótulo de dos o tres líneas y el de la fila vecina (in)
+  barras_paneles = list(             # barras de varias series: agrupadas o un panel por serie (lamina_barras_series_paneles.R; Gonzalo, 2026-12-23)
+    barra_min = 0.15,                # barra agrupada más delgada (in); por debajo, un panel por serie
+    aire_cifras = 0.045, alto_numero = 0.73,   # aire entre dos cifras vecinas (in) y alto de un número por unidad de cuerpo
+    rotulo_pt = c(14, 13.5, 13, 12.5, 12, 11.5, 11), columna = c(0.3, 0.35, 0.4), rotulo_min = 1.4, aire_lineas = 0.06,
+    cifra_pt = 12, sep_cifra = 0.06, barra_larga_min = 0.7,   # largo de una barra al 100 % en el panel más angosto (in)
+    nombre_pt = 13, sobre_franja = 0.04, franja = 0.07, bajo_franja = 0.06,
+    entre = 0.22, sep_rotulo = 0.08, fila_max = 0.62, barra_max = 0.36, barra_frac = 0.6),
+  escala_unica = list(               # una pregunta de escala con un solo público, en la lámina entera (lamina_escala_categorias.R)
+    forma = "categorias",            # "categorias": una barra por categoría con la llave del box; "apilada": una sola barra
+    texto_pt = 18, alto_texto = 0.65, fila_max = 0.86, fila_min = 0.42, barra_frac = 0.62, columna_min = 1.6, columna_max = 0.4, llave = 0.32),
+  serie_tabla = list(                # serie con más líneas de las que admiten cifras junto al punto (in; pt) (lamina_serie_tabla.R)
+    nombre_pt = c(12, 11.5, 11), nombre_max = c(4.8, 3.6), paso_comodo = 1.5, marca = 0.42, cifra_pt = 12, fila = 0.29, grafico_min = 1.6),
+  numericos_muchos = list(           # promedio por grupo en filas y reparto en láminas (in; pt) (lamina_numericos_muchos.R)
+    laminas_max = 4, sobre_filas = 0.35, fila_max = 0.62, fila_min = 0.28, rotulo_pt = c(13, 12, 11), columna = c(0.3, 0.35, 0.4), columna_densa = 4.6,
+    barra_max = 0.36, barra_frac = 0.62, barra_larga_min = 3),
+  cifra_sola = list(valor = 96, valor_min = 40, rotulo = 24, detalle = 14, aire = 0.08, ancho_rotulo = 0.7),   # una cifra en su lámina (pt; in) (lamina_cifra_sola.R)
+  texto_lado = list(escala_min = 0.85),   # un gráfico achicado por debajo de esto junto a su texto: el texto va arriba (lamina_texto_arriba.R)
   barra_pista = list(                # la barra sobre su fondo gris (lamina_barras_pista.R; Gonzalo, 2026-12-23)
     cifra_fuera_hasta = 0.5,         # con esta fracción del ancho de la lámina o menos, la cifra va a la derecha del fondo
     cifra_fuera_junto = 0.65,        # y hasta esta, si otro gráfico de barras de la misma lámina ya la lleva ahí
@@ -170,6 +194,7 @@ composicion <- list(unidad = "in",
     titulo_pt = 16,                  # pregunta del panel, centrada
     rotulo_pt = c(13, 12.5, 12, 11.5, 11),   # categoría: 13 pt y baja medio punto sólo si así quedan más paneles nativos
     rotulo_pt_con_tarjetas = c(10.5, 10),   # ADR 0129 §6: con tarjetas debajo del gráfico, el panel puede bajar a 10 pt
+    columna_ancha_desde = 6.3, columna_ancha = 0.42,   # un gráfico con texto al lado (más de media lámina): su columna de rótulos (Gonzalo, 2026-12-23)
     grosor_max_cm = 0.99,            # la barra más gruesa de Conta (el piso es piso_panel_cm)
     grosor_frac = 0.7,               # fracción de la fila que ocupa la barra
     aire_fila = 0.06,                # aire mínimo entre dos barras
