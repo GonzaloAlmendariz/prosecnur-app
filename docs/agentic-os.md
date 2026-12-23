@@ -20,7 +20,7 @@ Tres ideas sostienen todo el sistema:
 ```mermaid
 flowchart TB
   subgraph FUENTE["FUENTE CANÓNICA — se edita a mano"]
-    I["AGENTS.md · CLAUDE.md<br/>docs/loops-reparacion.md"]
+    I["AGENTS.md, CLAUDE.md<br/>.claude/rules/*.md<br/>docs/loops-reparacion.md"]
     S[".claude/skills/*/SKILL.md<br/>18 skills"]
     A[".claude/agents/*.md<br/>13 agentes"]
     M["agentic/manifest.json<br/>rutas · perfiles · límites · política"]
@@ -99,7 +99,8 @@ Ambos corren en el job `Agentic OS` de `quality.yml`.
 
 | Pregunta | Fuente |
 |---|---|
-| ¿Qué rama es esta tarea? | `CLAUDE.md` |
+| ¿Qué rige en toda sesión y cómo se comprueba un cambio? | `CLAUDE.md` |
+| ¿Qué reglas tiene esta carpeta? | `.claude/rules/`, según los `paths` de cada archivo |
 | ¿Qué carga y quién implementa? | `agentic/manifest.json` → `routes` |
 | ¿Qué puede editar este agente? | `manifest.json` → `agent_profiles` + `profiles` |
 | ¿Cómo se reparan bugs? | `docs/loops-reparacion.md` |
@@ -110,7 +111,11 @@ Ambos corren en el job `Agentic OS` de `quality.yml`.
 ## Fuente única y adaptadores
 
 - `AGENTS.md` da a Codex la autorización y los límites durables.
-- `CLAUDE.md` enruta capacidades y reglas de casa para Claude.
+- `CLAUDE.md` lleva lo que rige en toda sesión: forma de trabajo,
+  comprobaciones, git y redacción.
+- `.claude/rules/*.md` lleva las reglas de cada zona. Claude carga cada archivo
+  al abrir uno que coincide con sus `paths`; Codex las lee porque `AGENTS.md`
+  se lo indica. `--audit` falla si un patrón deja de alcanzar archivos.
 - `.claude/skills/*/SKILL.md` y `.claude/agents/*.md` son las únicas fuentes
   canónicas editables.
 - `.agents/skills/` y `.codex/agents/` son adaptadores generados para Codex.
@@ -152,9 +157,9 @@ pero describa un producto antiguo:
   `frontend/src/api/`; `frontend/src/api/client.ts` es únicamente el barrel de
   compatibilidad para imports existentes.
 - **Overlays locales:** las instrucciones gobernadas son `CLAUDE.md`,
-  `.claude/skills/` y `.claude/agents/`. El auditor rechaza afirmaciones
-  obsoletas sobre navegación, API, integraciones o dependencias externas
-  retiradas.
+  `.claude/rules/`, `.claude/skills/` y `.claude/agents/`. El auditor rechaza
+  afirmaciones obsoletas sobre navegación, API, integraciones o dependencias
+  externas retiradas.
 
 El contrato semántico usa la versión del producto que declara cada fuente; no
 cambia `schema_version: 2` del manifiesto.

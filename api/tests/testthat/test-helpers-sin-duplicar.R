@@ -1,8 +1,8 @@
 # EL GUARD de la clase 7: un concepto con DOS implementaciones.
 #
 # **La regla ya existía y el repo la incumplía sin que nada lo dijera.**
-# CLAUDE.md: «Micro-helpers (`%||%`, `*_scalar`, `*_slug`, `*_chr`…): usar los
-# compartidos existentes; no redefinir por módulo». Una regla en prosa no falla
+# `.claude/rules/motor-r.md` pide usar los helpers compartidos (`%||%`,
+# `*_scalar`, `*_slug`) y no redefinirlos por módulo. Una regla en prosa no falla
 # nunca — sólo se lee cuando alguien va a buscarla, y el que escribe un helper
 # de cuatro líneas no va a buscarla.
 #
@@ -67,8 +67,8 @@ test_that("no crecen los micro-helpers de texto con cuerpo repetido", {
   expect_lte(
     length(repes), TOPE_CUERPOS_DUPLICADOS,
     label = paste0(
-      "Micro-helpers con el MISMO cuerpo en sitios distintos (CLAUDE.md: se ",
-      "comparten, no se redefinen por módulo): ",
+      "Micro-helpers con el MISMO cuerpo en sitios distintos ",
+      "(.claude/rules/motor-r.md: se comparten, no se redefinen por módulo): ",
       paste(detalle, collapse = " · "),
       ". Si vienes de CERRAR uno, baja TOPE_CUERPOS_DUPLICADOS a este número."
     )

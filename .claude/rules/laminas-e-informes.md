@@ -1,0 +1,35 @@
+---
+paths:
+  - "api/R/{lamina_,graficador_,graficos_,reporte_,ppt_,estandar_,pulso_pdf,xlsx_,interactivo_,entregables_}*.R"
+  - "api/R/construir_plantilla_ppt.R"
+  - "frontend/src/features/{graficos,dashboard}/**"
+---
+
+# Láminas, gráficos e informes
+
+**Cierre.** El PPT, el Word o el PDF se convierte a imagen y se lee página por página: cortes, textos montados, aire vacío, leyenda, orden y cifras contra su tabla. Se dice qué páginas se vieron. En PPT pasa además `test-graficos-geometria-extrema.R`, y un tipo de lámina nuevo entra a ese catálogo.
+
+**Estudios reales.** Se trabajan dentro de la app: lo que un informe necesita queda en su `.pulso`, no en un script aparte.
+
+**Un gráfico, tres salidas.** El PPT, el Dashboard y Recorridos muestran lo mismo: color, orden, redondeo y base. Un cambio de estilo se comprueba en las tres. Todo gráfico sale con formas nativas y editables de PowerPoint, nunca como imagen (ADR 0093). El Dashboard y Recorridos son dos entregables distintos y ninguno lleva al otro.
+
+**Composición.** Cada pieza se ubica desde el borde medido de su vecina, no desde una constante. El texto se mide con `.lam_lineas_tinta()`. Ninguna cifra ni categoría se pierde. En una lámina de escala, cuando algo no cabe cede el aire y después se parte la lámina: la letra no baja y el grosor lo fija el número de barras (ADR 0164). En las demás, primero más ancho, luego la letra hasta su mínimo y al final otra lámina.
+
+**Cambio en el motor.** Antes de proponerlo, `Rscript api/scripts/comparar_informes_ppt.R` genera los informes con las dos versiones y termina con código 1 si se pierde una cifra o un texto.
+
+**Estilo aprobado por Gonzalo:**
+
+- Las escalas Likert usan la rampa `likert` del estándar (`.graficos_paleta_likert()`).
+- Top Two Box mide lo mismo que las demás cifras y su color se puede editar.
+- En tortas y donas el porcentaje va grande sobre la figura y la leyenda lleva solo la categoría. Una categoría en 0 % conserva su cifra.
+- En líneas por nivel, la leyenda va abajo y el gráfico usa todo el ancho.
+- El gráfico empieza en el margen de la lámina.
+- El porcentaje de una barra va junto a ella si el gráfico ocupa todo el ancho, y en columna a la derecha si ocupa media lámina o menos.
+- Los comparativos entre públicos llevan tabla con una franja de color por público y la leyenda debajo. Cobertura y participación, una fila por público con barra, tasa, casos y meta.
+- Una escala y un Sí/No van en la misma lámina si caben, cada uno con su leyenda.
+- Un informe con varios públicos va por pregunta, comparándolos, y no con un capítulo por público. Las barras agrupadas de nueve o más opciones quedan en una sola lámina, con la barra más delgada.
+- Lo que ya dice el título no se repite junto al gráfico. Se prueban los dos usos: pregunta como título y hallazgo en el texto, y hallazgo como título con la pregunta de subtítulo.
+
+**Motores.** El plan se arma con `p_plan()` y `p_slide_*()` (`reporte_plan_slides.R`). El PDF comparte `pulso_pdf_theme.R` y el Excel `xlsx_theme.R`: no se abre otra paleta ni otro estilo local. Un cambio en un preset se revisa en PPT y en Word.
+
+**Archivo entregado.** Se registra con `.register_output_file()` y tiene su entrada en `entregables_catalogo.R` (ADR 0133). Una entrega de varios archivos lleva un solo `manifest`. El texto de cliente no lleva detalle interno, rondas de revisión ni nombres de columna.
