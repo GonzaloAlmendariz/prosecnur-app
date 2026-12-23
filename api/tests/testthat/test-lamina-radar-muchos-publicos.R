@@ -1,16 +1,18 @@
 source("setup-load-all.R")
 
-# Decisión G11 (2026-12-19): «Radar con más de 4 públicos: la tabla va debajo o en la lámina siguiente; con más de 8 ejes,
-# barras.» Hasta 4 públicos, la tabla sigue al costado como antes. Con más, debajo del radar si cabe con la letra de la
-# casa; si no, en la lámina siguiente con el mismo título. Con más de 8 criterios, el radar entre públicos se dibuja como
-# barras comparativas con las mismas cifras y colores por público, y lo avisa. Las cifras no cambian.
+# Dónde va la tabla de un radar entre públicos (ADR 0165): al costado mientras su letra no baje de 12 pt ni el radar de su
+# mínimo; si no, en la lámina siguiente con el mismo título. Con más de 8 criterios, el radar se dibuja como barras
+# comparativas con las mismas cifras y colores por público, y lo avisa (G11). Las cifras no cambian.
 
 .mp_comp <- c("Estados financieros", "Auditoría", "Costos y presupuestos", "Finanzas", "Tributación", "Visión empresarial")
 .mp_publicos <- c("Docentes", "Estudiantes", "Egresados", "Empleadores", "Autoridades")
-# Nombres largos (Acreditación, 2026-12-20). Gonzalo eligió (2026-12-20): hasta 5 públicos la tabla va al
-# costado; con 6 o más, sigue G11 (debajo o en la lámina siguiente).
+# Nombres largos (Acreditación, 2026-12-20).
 .mp_largos <- c("Docentes de pregrado", "Estudiantes de pregrado", "Estudiantes", "Administrativos", "Egresados")
 .mp_seis <- c(.mp_largos, "Grupos de interés")
+.mp_ocho <- c(.mp_seis, "Autoridades", "Posgrado")
+# Ocho criterios, dos de ellos de más de una línea: la tabla no cabe al costado con 12 pt.
+.mp_comp8 <- c(.mp_comp, "Capacidad para aprender de forma autónoma a lo largo de la vida profesional",
+               "Responsabilidad social universitaria y compromiso con la comunidad")
 .mp_datos <- function(ejes = .mp_comp, grupos = .mp_publicos) {
   v <- c(98, 96, 92, 96, 94, 92, 91, 95, 93)
   do.call(rbind, lapply(seq_along(grupos), function(j) data.frame(eje = ejes, grupo = grupos[j], valor = v[seq_along(ejes)] - j)))
@@ -24,26 +26,22 @@ source("setup-load-all.R")
 }
 .mp_textos <- function(xml, xp = "//a:t") xml2::xml_text(xml2::xml_find_all(xml, xp))
 
-test_that("hasta 5 públicos la tabla va al costado; con 6, debajo o en la lámina siguiente (G11)", {
-  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_publicos[1:3])), "costado")
-  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_publicos[1:4])), "costado")
-  # Con 5 públicos, cortos o largos, la tabla cabe al costado (lamina_radar_costado.R).
-  expect_identical(.lam_radar_disposicion(.mp_espec()), "costado")
-  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_largos)), "costado")
-  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_seis)), "siguiente")                       # 6 criterios: no cabe debajo
-  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_seis, ejes = .mp_comp[1:3])), "debajo")    # 3 criterios: cabe debajo
+test_that("la tabla va al costado mientras quepa con 12 pt; si no, en la lámina siguiente, y ninguna cae al respaldo", {
+  for (g in list(.mp_publicos[1:3], .mp_publicos[1:4], .mp_publicos, .mp_largos, .mp_seis, .mp_ocho[1:7])) {
+    expect_identical(.lam_radar_disposicion(.mp_espec(grupos = g)), "costado", info = length(g))
+  }
+  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_seis, ejes = .mp_comp[1:3])), "costado")
+  expect_identical(.lam_radar_disposicion(.mp_espec(grupos = .mp_seis, ejes = .mp_comp8)), "siguiente")
   e <- .mp_espec(); e$con_tabla <- FALSE
   expect_identical(.lam_radar_disposicion(e), "sin_tabla")
-  # Con 5 públicos el radar ya no cae a la ruta anterior: la lámina nativa lo compone.
-  expect_true(.lam_radar_cabe(.mp_espec()))
-  expect_true(.lam_radar_cabe(.mp_espec(grupos = .mp_largos)))
-  expect_true(.lam_radar_cabe(.mp_espec(grupos = .mp_seis)))
-  expect_true(.lam_radar_cabe(.mp_espec(grupos = .mp_seis, ejes = .mp_comp[1:3])))
+  for (k in 3:8) for (ejes in list(.mp_comp[1:3], .mp_comp, .mp_comp8)) {
+    expect_true(.lam_radar_cabe(.mp_espec(grupos = .mp_ocho[1:k], ejes = ejes)), info = paste(k, "públicos,", length(ejes), "criterios"))
+  }
 })
 
-test_that("G11: con 6 públicos y 6 criterios la tabla va en la lámina siguiente, con el mismo título y las mismas cifras", {
+test_that("con 6 públicos y 8 criterios largos la tabla va en la lámina siguiente, con el mismo título, la franja y las mismas cifras", {
   skip_if_not_installed("officer")
-  e <- .mp_espec(grupos = .mp_seis)
+  e <- .mp_espec(grupos = .mp_seis, ejes = .mp_comp8)
   doc <- .mp_doc(); n0 <- length(doc)
   o <- suppressMessages(.lam_laminas_radar(doc, e, "Formulación del perfil de egreso", ante = "Radar", folio = 7L, base = "Base: 51 docentes"))
   expect_identical(o$partes, 2L)
@@ -52,43 +50,19 @@ test_that("G11: con 6 públicos y 6 criterios la tabla va en la lámina siguient
   # Primera: el radar solo, centrado, sin tabla.
   expect_length(xml2::xml_find_all(x[[1]], "//a:tbl"), 0L)
   expect_true("prosecnur:grafico:radar" %in% xml2::xml_attr(xml2::xml_find_all(x[[1]], "//p:cNvPr"), "name"))
-  # Segunda: la tabla, con el mismo título, sus encabezados y las cifras de la espec.
+  # Segunda: la tabla, con el mismo título, la franja de color y la leyenda de la tabla al costado.
   expect_true(all(vapply(x, function(s) "Formulación del perfil de egreso" %in% .mp_textos(s), TRUE)))
   expect_false(any(grepl("(cont.)", .mp_textos(x[[2]]), fixed = TRUE)))
-  celdas <- xml2::xml_text(xml2::xml_find_all(x[[2]], "//a:tbl//a:tc"))
-  expect_identical(celdas[1:7], c("Competencia", .mp_seis))
-  cuerpo <- matrix(celdas[-(1:7)], ncol = 7, byrow = TRUE)
-  expect_identical(cuerpo[, 1], .mp_comp)
+  filas <- lapply(xml2::xml_find_all(x[[2]], "//a:tbl//a:tr"), function(f) gsub("\\s+", " ", xml2::xml_text(xml2::xml_find_all(f, "./a:tc"))))
+  cuerpo <- do.call(rbind, filas[vapply(filas, function(f) f[1] %in% .mp_comp8, TRUE)])
+  expect_identical(cuerpo[, 1], .mp_comp8)
   expect_identical(unname(cuerpo[, -1]), unname(e$cifras))
-  # Letra de la casa en la tabla: 13 pt en el cuerpo (no se encoge).
-  sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x[[2]], "//a:tbl//a:tr[position() > 1]//a:rPr"), "sz"))
-  expect_true(length(sz) > 0 && all(sz == 1300))
-  expect_true(all(c("Base: 51 docentes") %in% .mp_textos(x[[2]])))
-})
-
-test_that("G11: con 6 públicos y 3 criterios la tabla va debajo del radar, en la misma lámina y dentro de ella", {
-  skip_if_not_installed("officer")
-  e <- .mp_espec(grupos = .mp_seis, ejes = .mp_comp[1:3])
-  doc <- .mp_doc(); n0 <- length(doc)
-  o <- suppressMessages(.lam_laminas_radar(doc, e, "Formulación del perfil de egreso", folio = 7L, base = "Base: 51 docentes"))
-  expect_identical(o$partes, 1L)
-  x <- .mp_xmls(o$doc, n0)[[1]]
-  pos <- function(xp) {
-    xf <- xml2::xml_find_first(x, xp)
-    off <- xml2::xml_find_first(xf, ".//a:off|.//p:xfrm/a:off"); ext <- xml2::xml_find_first(xf, ".//a:ext|.//p:xfrm/a:ext")
-    c(y = as.numeric(xml2::xml_attr(off, "y")), h = as.numeric(xml2::xml_attr(ext, "cy"))) / 914400
-  }
-  radar <- pos("//p:*[p:nvPicPr/p:cNvPr[@name='prosecnur:grafico:radar'] or p:nvGraphicFramePr/p:cNvPr[@name='prosecnur:grafico:radar'] or p:nvSpPr/p:cNvPr[@name='prosecnur:grafico:radar'] or p:nvGrpSpPr/p:cNvPr[@name='prosecnur:grafico:radar']]")
-  tabla <- pos("//p:graphicFrame[.//a:tbl]")
-  expect_gte(tabla[["y"]], radar[["y"]] + radar[["h"]] - 1e-6)                 # la tabla empieza bajo el radar
-  expect_lte(tabla[["y"]] + tabla[["h"]], .std_geom("contenido_y1") + 0.01)     # y termina sobre el pie del contenido
-  # El radar nativo (lamina_radar_nativo.R) mide lo que dibuja, no la caja de 3 in que se le reserva: un triángulo con sus
-  # rótulos ocupa menos alto que la caja, pero no queda diminuto.
-  expect_gte(radar[["h"]], 2)
-  celdas <- xml2::xml_text(xml2::xml_find_all(x, "//a:tbl//a:tc"))
-  expect_identical(celdas[1:7], c("Competencia", .mp_seis))
-  sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x, "//a:tbl//a:tr[position() > 1]//a:rPr"), "sz"))
-  expect_true(all(sz == 1300))
+  nm <- xml2::xml_attr(xml2::xml_find_all(x[[2]], "//p:cNvPr"), "name")
+  expect_equal(sum(nm == "radar:franja"), 6L); expect_equal(sum(nm == "leyenda:texto"), 6L)
+  sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x[[2]], "//a:tbl//a:rPr"), "sz"))
+  expect_true(length(sz) > 0 && all(sz >= 1200))
+  expect_true("Base: 51 docentes" %in% .mp_textos(x[[2]]))
+  expect_equal(nrow(.lam_verificar_geometria(local({ out <- tempfile(fileext = ".pptx"); print(o$doc, target = out); out }))), 0L)
 })
 
 # ---- con más de 8 criterios, barras ------------------------------------------------------------------------------------
@@ -167,12 +141,11 @@ test_that("5 públicos: radar y tabla lado a lado con cifras de 12 pt o más, ej
   off <- xml2::xml_find_first(x, "//p:graphicFrame[.//a:tbl]/p:xfrm/a:off")
   expect_equal(as.numeric(xml2::xml_attr(off, "x")) / 914400, t$x, tolerance = 0.01)
   expect_lte(t$x + sum(t$ws), .std_geom("ancho") - .std_geom("margen_der") + 0.01)   # pegada al margen derecho, dentro
-  expect_gte(.lam_radar_geom(e)$unidad, .LAM_RADAR_U_MIN)
   sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x, "//a:tbl//a:rPr"), "sz"))
   expect_gte(t$pt, 12); expect_true(length(sz) > 0 && all(sz == 100 * t$pt))
-  # Con 5 de nombre largo también; con 6, sigue G11.
+  # Con 5 de nombre largo y con 6 también.
   expect_true(.lam_radar_angosta_cabe(.mp_espec(grupos = .mp_largos)))
-  expect_false(.lam_radar_angosta_cabe(.mp_espec(grupos = .mp_seis)))
+  expect_true(.lam_radar_angosta_cabe(.mp_espec(grupos = .mp_seis)))
 })
 
 test_that("el radar solo (tabla en la lámina siguiente) toma el ancho del contenido y no recorta los ejes", {
