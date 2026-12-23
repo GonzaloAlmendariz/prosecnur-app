@@ -15,13 +15,19 @@
 .lam_laminas_lollipop <- function(doc, espec, titulo, ante = NULL, base = NULL, folio = NULL, sub = NULL, encabezado = NULL,
                                   layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
   force(folio)
+  partes <- .lam_lollipop_partes(espec)
+  if (length(partes) > 1L) {
+    for (z in seq_along(partes)) doc <- .lam_laminas_lollipop(doc, partes[[z]], if (z == 1L) titulo else .particion_titulo_cont(titulo), ante, base, if (is.null(folio)) NULL else folio + z - 1L,
+                                                              sub, encabezado, layout, master, por_lamina)$doc
+    return(list(doc = doc, partes = length(partes)))
+  }
   g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der")
   yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue"); gris <- .graficos_no_sustantivo_color()
   pt <- .lam_lollipop_pt(espec$rotulos); if (!is.finite(pt)) pt <- 9
   lab <- espec$rotulos; pc <- espec$largos * 100; k <- length(lab); cols_u <- .espec_colores_de(espec, lab)
   wl <- .lam_lollipop_columna(lab, pt); xs <- ml + wl + 0.25; ws <- W - mr - xs - 0.7; fl <- (yf - yt - 0.45) / k
-  esc <- max(10, ceiling(max(pc) / 10) * 10)
+  esc <- max(10, ceiling(max(pc, (espec$tope_largo %||% 0) * 100) / 10) * 10)   # repartido, el eje es el mismo en todas las láminas
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
@@ -53,11 +59,23 @@
   list(doc = por_lamina(doc), partes = 1L)
 }
 
-#' ¿El ranking con puntos cabe? Hasta 15 opciones con rótulos en su fila (dos líneas en 6.3 in, a 11 pt o algo menos)
+#' ¿El ranking con puntos cabe? Con rótulos en su fila (dos líneas en 6.3 in, a 11 pt o algo menos), en una o en varias láminas
 #' @keywords internal
 .lam_lollipop_cabe <- function(espec) {
   k <- length(espec$rotulos)
-  k >= 1L && k <= 15L && is.finite(.lam_lollipop_pt(espec$rotulos))
+  k >= 1L && all(vapply(.lam_lollipop_partes(espec), function(e) is.finite(.lam_lollipop_pt(e$rotulos)), TRUE))
+}
+
+#' El ranking con puntos repartido en láminas parejas de hasta quince filas, con el mismo eje
+#' @return Lista de especificaciones, una por lámina.
+#' @keywords internal
+.lam_lollipop_partes <- function(espec, tope = 15L) {
+  k <- length(espec$rotulos); if (k <= tope) return(list(espec))
+  unname(lapply(split(seq_len(k), .lam_reparto_parejo(k, ceiling(k / tope))), function(i) {
+    e <- espec; e$tope_largo <- max(espec$largos)
+    for (cc in c("rotulos", "cifras", "largos", "casos", "n")) if (length(espec[[cc]]) == k) e[[cc]] <- espec[[cc]][i]
+    e
+  }))
 }
 
 #' Ancho de la columna de rótulos (in): la tinta del más largo a ese tamaño, hasta 6.3 in (dos líneas)
