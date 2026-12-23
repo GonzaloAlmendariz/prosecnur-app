@@ -205,14 +205,14 @@
   x_panel <- xr - ancho_panel
   y_pie <- .std_comp("pie", "base_y") - 0.12
   prot <- .lam_tyc_protagonista(espec$protagonista)
-  if (identical(espec$leyenda_series, "abajo")) {
-    # `leyenda_series = "abajo"` (Gonzalo, 2026-11-25, CCSS Gráfico 47: "la leyenda debería estar abajo y no al lado"):
-    # sin panel lateral. El gráfico usa todo el ancho; debajo, la leyenda de las series centrada y, si las hay, la
+  if (!identical(espec$leyenda_series, "derecha")) {
+    # Lo normal (Gonzalo, 2026-11-25, CCSS Gráfico 47: "la leyenda debería estar abajo y no al lado"; por defecto desde
+    # 2026-12-23): sin panel lateral. El gráfico usa todo el ancho; debajo, la leyenda de las series centrada y, si las hay, la
     # lectura y las notas en gris, a todo el ancho.
     textos <- c(espec$lectura, espec$no_comparables); textos <- textos[!is.na(textos) & nzchar(textos)]
     lineas <- unlist(lapply(textos, function(t) .lam_tyc_envolver(t, xr - 0.25 - x0, 9.5)))
     alto_textos <- length(lineas) * 9.5 * 1.25 / 72 + if (length(lineas)) 0.06 else 0
-    alto_ley <- .LAM_LN_LEYENDA_ABAJO_FILA
+    alto_ley <- .lam_ln_leyenda_abajo(.lam_lienzo(), espec, x0, xr - 0.25, 0)   # medida: si no caben en una fila, son dos
     caja <- list(l = x0, t = y + 0.1, r = xr - 0.25, b = y_pie - alto_ley - alto_textos - 0.08)
     res <- prot(lz, espec, caja)
     usado <- .lam_ln_leyenda_abajo(lz, espec, caja$l, caja$r, caja$b + 0.08)

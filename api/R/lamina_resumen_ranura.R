@@ -500,6 +500,8 @@
 
 # --- Cobertura y participación (`cobertura/1`) ------------------------------------------------------------------------
 
+.COBERTURA_RANURA_PT <- c(14, 11)   # la tasa y su meta en una ranura
+
 #' @keywords internal
 .lam_rr_cobertura_geo <- function(espec, x, y, w, h) {
   if (!identical(espec$tipo, "cobertura")) return(list(cabe = FALSE))
@@ -516,10 +518,11 @@
   rotulos <- c(as.character(pb$rotulo), as.character(ex$rotulo)); detalles <- c(as.character(pb$texto_padron), as.character(ex$detalle))
   tinta_txt <- max(c(vapply(rotulos, function(t) .lam_ancho_tinta(t, 12, TRUE), 0), vapply(detalles, function(t) .lam_ancho_tinta(t %||% "", 10.5, FALSE), 0)))
   wtxt <- if (barras) min(2.2, tinta_txt + 0.25) else w - wc - 0.1
-  xt <- x + wc + 0.05; xb <- xt + wtxt + 0.15; wb <- x + w - 0.55 - xb
+  wv <- if (barras) .lam_cobertura_cifras_ancho(pb, .COBERTURA_RANURA_PT) else 0
+  xt <- x + wc + 0.05; xb <- xt + wtxt + 0.15; wb <- x + w - wv - xb
   list(cabe = hrow >= 0.45 && (!barras || (wb >= 1.4 && tinta_txt + 0.25 <= 2.2 + 1e-6)) && wc < w * 0.4,
-       barras = barras, ley = ley, hrow = hrow, size_c = size_c, wc = wc, xt = xt, wtxt = wtxt, xb = xb, wb = wb,
-       g = min(.std_grosor(2L * max(1L, NROW(pb)), "categorias"), hrow * 0.3))
+       barras = barras, ley = ley, hrow = hrow, size_c = size_c, wc = wc, xt = xt, wtxt = wtxt, xb = xb, wb = wb, wv = wv,
+       g = min(.std_grosor(max(1L, NROW(pb)), "categorias"), hrow * 0.4))
 }
 
 #' @keywords internal
@@ -527,8 +530,8 @@
   if (.lam_es_cobcat(espec)) return(.lam_rr_cobcat(lz, espec, ge))   # ADR 0140 (lamina_cobertura_categorias.R)
   azul <- .std_color("azul"); suave <- .std_color("texto_suave")
   pb <- espec$publicos; ex <- espec$extras; filas <- NROW(pb) + NROW(ex)
-  ref <- .lam_referencia_barra(espec)   # B8: pista gris, eje sobrio o, sin declarar, como siempre (lamina_referencia_barra.R)
-  y0 <- ge$y + ge$ley + max(0, ge$h - ge$ley - 0.05 - ge$hrow * filas) / 2
+  ref <- .lam_referencia_barra(espec, "pista")   # B8: la pista del 100 % o un eje sobrio (lamina_referencia_barra.R)
+  y0 <- ge$y + max(0, ge$h - ge$ley - 0.05 - ge$hrow * filas) / 2
   fila <- function(cifra, color, rotulo, detalle, i) {
     yc <- y0 + (i - 0.5) * ge$hrow
     hc <- .lam_rr_lh(ge$size_c) + 0.1
@@ -539,34 +542,17 @@
     yc
   }
   centros <- numeric(NROW(pb))
-  for (i in seq_len(NROW(pb))) centros[i] <- fila(pb$texto_casos[i], pb$color[i], pb$rotulo[i], pb$texto_padron[i], i)
+  for (i in seq_len(NROW(pb))) centros[i] <- fila(pb$texto_casos[i], if (isTRUE(espec$colores_propios)) pb$color[i] else azul, pb$rotulo[i], pb$texto_padron[i], i)
   for (j in seq_len(NROW(ex))) fila(ex$cifra[j], azul, ex$rotulo[j], ex$detalle[j], NROW(pb) + j)
   if (isTRUE(ge$barras)) {
-    x <- ge$xb; yl <- y0 - ge$ley
-    for (k in names(espec$leyenda)) {
-      .lam_caja(lz, x, yl + 0.09, 0.14, 0.14, espec$colores[[k]], nombre = "leyenda:cuadro")
-      wt <- .lam_ancho_tinta(espec$leyenda[[k]], 10.5, FALSE)
-      .lam_txt(lz, espec$leyenda[[k]], x + 0.12, yl, wt + 0.3, 0.3, 10.5, azul, nombre = "leyenda:texto")
-      x <- x + 0.12 + wt + 0.45
+    for (i in seq_len(NROW(pb))) {   # la misma fila que en la lámina completa (lamina_cobertura_barra.R)
+      .lam_cobertura_barra(lz, pb, i, ge$xb, ge$wb, centros[i], ge$g, color = espec$colores[["tasa"]], pista = identical(ref, "pista"))
+      .lam_cobertura_cifras(lz, pb, i, ge$xb + ge$wb + 0.02, ge$wv + 0.1, centros[i], .COBERTURA_RANURA_PT)
     }
-    .lam_caja(lz, ge$xb - 0.01, y0 + 0.05, 0.015, ge$hrow * NROW(pb) - 0.1, .std_color("texto_tenue"), nombre = "cobertura:base_barras")
-    for (i in seq_len(NROW(pb))) {
-      yc <- centros[i]
-      series <- list(tasa = list(v = pb$tasa[i], t = pb$texto_tasa[i], y = yc - ge$g - 0.015),
-                     meta = list(v = pb$meta[i], t = pb$texto_meta[i], y = yc + 0.015))
-      for (k in names(series)) {
-        s <- series[[k]]
-        if (!is.finite(s$v)) next
-        lb <- max(0.01, ge$wb * min(100, max(0, s$v)) / 100)
-        if (identical(ref, "pista")) .lam_barras_pista(lz, ge$xb, s$y, ge$wb, ge$g)   # B8 (lamina_referencia_barra.R)
-        .lam_caja(lz, ge$xb, s$y, lb, ge$g, espec$colores[[k]], nombre = paste0("cobertura:barra_", k), borde = NA)
-        .lam_cifra_barra(lz, s$t, ge$xb, lb, s$y + ge$g / 2 - 0.14, 0.28, 10, suave, espec$colores[[k]], x_tope = ge$xb + ge$wb + 0.55,
-                         w_fuera = 0.6, nombre = "cobertura:valor")
-      }
-    }
+    .lam_cobertura_leyenda(lz, espec, ge$x, ge$x + ge$w, y0 + ge$hrow * filas + 0.08, pt = 11, color = espec$colores[["tasa"]])
     if (identical(ref, "eje")) .lam_eje_barras(lz, ge$xb, ge$wb, y0 + ge$hrow * NROW(pb) - 0.06, marcas = c(0, 50, 100), nombre = "cobertura:eje")
   }
-  invisible(y0 + ge$hrow * filas)
+  invisible(y0 + ge$hrow * filas + ge$ley)
 }
 
 # --- Escala con Sin información aparte (`divergentes/1`, estilo resumen) ----------------------------------------------
