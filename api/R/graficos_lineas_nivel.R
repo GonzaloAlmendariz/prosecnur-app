@@ -43,7 +43,7 @@
   tendencia
 }
 
-# Códigos especiales del estándar de la casa (dominio-prosecnur §5): no cuentan en el denominador.
+# Códigos especiales del estándar de la casa (.claude/rules/datos-de-encuesta.md): no cuentan en el denominador.
 .LINEAS_NIVEL_ESPECIALES <- c("90", "94", "95", "96", "97", "98", "99")
 .LINEAS_NIVEL_ESPECIAL_RX <- paste0(
   "^\\s*(no\\s+s[eé]|no\\s+sabe|ns\\s*/\\s*nr|no\\s+tengo\\s+(informaci[oó]n|opini[oó]n)|prefiero\\s+no|",
