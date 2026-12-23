@@ -19,14 +19,13 @@
 #' Los rótulos en una columna de ancho fijo `w`: el cuerpo (de `size` hasta el piso) con el que caben en su fila, o NULL
 #' @return `list(wlab, size)` o NULL.
 #' @keywords internal
-.lam_barras_ancho_en <- function(rotulos, w, size, fila, nb = FALSE) {
+.lam_barras_ancho_en <- function(rotulos, w, size, fila, nb = FALSE, aire = "minimo") {
   U <- .LAM_BARRAS_ANCHO
-  piso <- min(size, max(U$piso_pt, .std_valor("ppt", "tipografia", "cifra_minimo") %||% 8))
+  piso <- .lam_barras_piso_pt(size)
   for (s in unique(c(seq(size, piso, by = -0.5), piso))) {
     if (s < piso) next
     lin <- .lam_lineas_tinta(rotulos, w, s, nb)
-    if (all(lin <= U$lineas) && all(.lam_alto_tinta(rotulos, w, s, nb) <= fila + 0.02) &&
-        all(vapply(rotulos, function(r) .lam_alto_txt(r, w, s) <= fila + 0.02, TRUE))) return(list(wlab = w, size = s))
+    if (all(lin <= U$lineas) && all(.lam_barras_alto_rotulo(rotulos, w, s, nb, aire) <= fila + 0.005)) return(list(wlab = w, size = s))
   }
   NULL
 }

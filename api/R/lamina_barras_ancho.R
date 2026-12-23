@@ -16,7 +16,7 @@
 
 #' Constantes de la norma de uso del ancho (CCSS-8)
 #' @keywords internal
-.LAM_BARRAS_ANCHO <- list(aire = 1.15, tope_rotulo = 0.35, lineas = 3L, piso_pt = 12, tope_ancho = c(0.5, 0.6, 0.7), pocas = 3L, frac_pocas = 0.75,
+.LAM_BARRAS_ANCHO <- list(aire = 1.15, tope_rotulo = 0.35, lineas = 3L, piso_pt = 12, pocas = 3L, frac_pocas = 0.75,
                           sep_barra = 0.12, sep_cifra = 0.04)
 
 #' Tope de la columna de rótulos (fracción del ancho útil): el 35 % de la norma; con un panel lateral (ADR 0129) el ancho
@@ -32,41 +32,69 @@
 #' @keywords internal
 .lam_barras_ancho_cifra <- function(cifras, size) max(0.8, max(.lam_ancho_tinta(cifras, size, TRUE)) + 0.12)
 
+#' Alto (in) que un rótulo de barra pide a su fila: la tinta de sus líneas y el aire que lo separa del vecino
+#'
+#' El cuadro del rótulo lleva además sus márgenes internos, que van centrados en la fila y no se ven. La usan la elección
+#' de la columna y la compuerta (`.lam_categorica_forma`): decidir y dibujar miden igual.
+#' @param aire Aire entre dos rótulos partidos: `"preferido"` al elegir la columna y `"minimo"` antes de ensancharla.
+#' @keywords internal
+.lam_barras_alto_rotulo <- function(rotulos, wlab, size, nb = FALSE, aire = "minimo") {
+  lin <- .lam_lineas_tinta(rotulos, wlab, size, nb)
+  unname(lin * size * 1.2 / 72 + ifelse(lin > 1L, .std_comp("barras_rotulos", "aire_lineas", aire), 0))
+}
+
 #' Columna de rótulos acotada: el ancho de su tinta, con tope del 35 % del ancho útil y envoltorio de hasta 3 líneas
+#'
+#' Normas en orden (Gonzalo, 2026-12-23: con nueve opciones o más los textos ocupaban más de la mitad del ancho):
+#' la columna no pasa de `columna` del ancho útil; el cuerpo baja hasta 12 pt; las filas toman el aire de arriba y de
+#' abajo del gráfico (`fila_max`); y solo entonces la columna crece, a 12 pt y lo justo para que cada rótulo quepa.
 #'
 #' @param rotulos Rótulos. @param ancho Ancho útil (in). @param size Cuerpo pedido. @param fila Alto de la fila (in).
 #' @param nb ¿Rótulos en negrita? @param previa Columna de antes (respaldo si con el tope no cabe).
-#' @return `list(wlab, size, acotada)`.
+#' @param fila_max Alto al que puede crecer la fila si cede el aire de la zona de datos.
+#' @return `list(wlab, size, acotada, fila)`.
 #' @keywords internal
-.lam_barras_ancho_rotulos <- function(rotulos, ancho, size, fila, nb = FALSE, previa = NULL, declarada = NULL) {
-  U <- .LAM_BARRAS_ANCHO; tope <- .lam_barras_tope_rotulo() * ancho
-  # v7.25, ítem 8: el ancho declarado por el gráfico (`canvas_w_etiquetas`, «Espacio para etiquetas») manda también en
+.lam_barras_ancho_rotulos <- function(rotulos, ancho, size, fila, nb = FALSE, previa = NULL, declarada = NULL, fila_max = fila) {
+  U <- .LAM_BARRAS_ANCHO; K <- .std_comp("barras_rotulos"); tope <- .lam_barras_tope_rotulo() * ancho
+  # v7.25, ítem 8: el ancho declarado por el gráfico (`canvas_w_etiquetas`, "Espacio para etiquetas") manda también en
   # la lámina nativa de barras; si sus rótulos no caben ahí ni en tres líneas, se avisa y sigue el ancho automático.
   if (!is.null(declarada) && is.finite(declarada) && declarada > 0) {
     d <- .lam_barras_ancho_en(rotulos, max(0.8, declarada), size, fila, nb)
-    if (!is.null(d)) return(c(d, list(acotada = TRUE)))
+    if (!is.null(d)) return(c(d, list(acotada = TRUE, fila = fila)))
     if (exists(".pulso_aviso", mode = "function")) .pulso_aviso(sprintf("Barras: los rótulos no caben en el espacio para etiquetas declarado (%.1f cm); va el automático.", declarada * 2.54))
   }
   natural <- max(1.4, max(.lam_ancho_tinta(rotulos, size, nb)) + 0.3)
-  if (natural <= tope) return(list(wlab = natural, size = size, acotada = FALSE))
-  piso <- min(size, max(U$piso_pt, .std_valor("ppt", "tipografia", "cifra_minimo") %||% 8))   # un cuerpo declarado bajo el piso no sube
-  # A1 (evaluación v6, DCI p18: 10 opciones): antes de bajar la letra del piso o volver a la columna natural de 16 cm,
-  # la columna se ensancha hasta la mitad del ancho útil, luego al 60 % y al 70 % (medición v7, DCI p20: 9 opciones de hasta
-  # 86 caracteres bajo un título de dos líneas con subtítulo no cabían a 12 pt en la mitad y la lámina salía del mazo).
-  for (tp in unique(c(tope, pmax(tope, U$tope_ancho * ancho)))) for (s in unique(c(seq(size, piso, by = -0.5), piso))) {
-    if (s < piso) next
-    lin <- .lam_lineas_tinta(rotulos, tp, s, nb)
-    # Cabe en su fila por la tinta y por la cuenta de `.lam_categorica_forma` (que no debe cambiar de forma por esto).
-    if (all(lin <= U$lineas) && all(.lam_alto_tinta(rotulos, tp, s, nb) <= fila + 0.02) &&
-        all(vapply(rotulos, function(r) .lam_alto_txt(r, tp, s) <= fila + 0.02, TRUE))) {
-      # v7.25, ítem 8: la columna se ajusta a la tinta de los rótulos ya partidos, no al tope.
-      w_t <- .lam_barras_ancho_tinta_partida(rotulos, tp, s, nb)
-      if (w_t < tp && is.null(.lam_barras_ancho_en(rotulos, w_t, s, fila, nb))) w_t <- tp   # la cuenta de la fila manda
-      return(list(wlab = w_t, size = s, acotada = TRUE))
-    }
+  if (natural <= tope) return(list(wlab = natural, size = size, acotada = FALSE, fila = fila))
+  fila_max <- max(fila, fila_max)
+  hecha <- function(w, s, f) {
+    # v7.25, ítem 8: la columna se ajusta a la tinta de los rótulos ya partidos, no al tope.
+    w_t <- .lam_barras_ancho_tinta_partida(rotulos, w, s, nb)
+    if (w_t < w && any(.lam_barras_alto_rotulo(rotulos, w_t, s, nb) > f + 0.005)) w_t <- w
+    list(wlab = w_t, size = s, acotada = TRUE, fila = f)
   }
-  list(wlab = previa %||% natural, size = size, acotada = FALSE)
+  topes <- unique(pmax(tope, unlist(K$columna) * ancho))
+  # Con un punto menos de letra y hasta el segundo ancho, todos en una línea: mejor que partir uno y dejar una palabra suelta.
+  # Si en la fila no caben dos líneas, hasta el tercero: doce opciones bajaban de 14 a 12 pt y caben a 13.
+  una_en <- if (fila < 2 * size * 1.2 / 72 + K$aire_lineas$minimo) max(topes) else topes[min(2L, length(topes))]
+  for (s in seq(size, max(.lam_barras_piso_pt(size), size - 1), by = -0.5)) {
+    una <- max(.lam_ancho_tinta(rotulos, s, nb)) + 0.3
+    if (length(topes) > 1L && una <= una_en && s * 1.2 / 72 <= fila) return(list(wlab = una, size = s, acotada = TRUE, fila = fila))
+  }
+  for (aire in c("preferido", "minimo")) for (f in unique(c(fila, fila_max))) for (tp in topes) {
+    r <- .lam_barras_ancho_en(rotulos, tp, size, f, nb, aire)
+    if (!is.null(r)) return(hecha(tp, r$size, f))
+  }
+  piso <- .lam_barras_piso_pt(size)
+  for (tp in seq(max(topes), max(topes, K$columna_max * ancho), by = K$paso * ancho)) {
+    r <- .lam_barras_ancho_en(rotulos, tp, piso, fila_max, nb)
+    if (!is.null(r)) return(hecha(tp, piso, fila_max))
+  }
+  list(wlab = previa %||% natural, size = size, acotada = FALSE, fila = fila)
 }
+
+#' Cuerpo mínimo (pt) de un rótulo de barra: 12, o el declarado si es menor (un cuerpo declarado bajo el piso no sube)
+#' @keywords internal
+.lam_barras_piso_pt <- function(size) min(size, max(.LAM_BARRAS_ANCHO$piso_pt, .std_valor("ppt", "tipografia", "cifra_minimo") %||% 8))
 
 #' Geometría horizontal de las barras de la lámina completa: columna de rótulos, escala y bloque
 #'

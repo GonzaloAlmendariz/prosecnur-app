@@ -107,8 +107,10 @@
   wlab <- min(6.3, max(1.4, max(.lam_ancho_tinta(espec$rotulos, size, nb)) + 0.3))
   ancho <- g_("ancho") - g_("margen_izq") - g_("margen_der")   # CCSS-8 (lamina_barras_ancho.R): columna acotada y bloque a lo ancho
   w_decl <- (espec$tamanos %||% list())$w_etiquetas   # `canvas_w_etiquetas`, fracción del ancho útil (v7.25, ítem 8)
-  r <- .lam_barras_ancho_rotulos(espec$rotulos, ancho, size, fila, nb, previa = wlab, declarada = if (is.null(w_decl)) NULL else w_decl * ancho)
+  r <- .lam_barras_ancho_rotulos(espec$rotulos, ancho, size, fila, nb, previa = wlab, declarada = if (is.null(w_decl)) NULL else w_decl * ancho,
+                                 fila_max = max(fila, .lam_uso_area_fila(n, yf - yt - .LAM_USO_AREA$reserva_min)$fila))
   wlab <- r$wlab; size <- r$size
+  if (r$fila > fila) { fila <- r$fila; g <- min(.LAM_USO_AREA$barra_max, fila * 0.62) }   # las filas toman el aire del bloque para partir los rótulos
   list(size = size, fila = fila, g = g, wlab = wlab, ancho_geo = .lam_barras_ancho_geo(espec, ancho, wlab, (espec$tamanos %||% list())$cifra_pt %||% size))
 }
 
@@ -128,11 +130,9 @@
   # lámina 25: «Voluntariado» invadía a «Académica», «Entretenimiento» se partía y los «N respuestas» se montaban).
   if (cols_ok && .std_reserva_derecha() > 0) cols_ok <- .lam_columnas_caben(espec, ancho - 1.2)
   geo <- .lam_barras_geo(espec)
-  altos <- if (.std_reserva_derecha() > 0 && !.lam_jer_activa(espec)) {
-    # Con el panel de tarjetas, por tinta como la columna de rótulos (que se ajusta a la tinta): contando letras,
-    # «Política universitaria» salía en dos líneas en una columna hecha para una y la lámina caía al respaldo.
-    vapply(espec$rotulos, function(r) .lam_alto_tinta(r, geo$wlab, geo$size, .std_negrita_forzada("categorias")), 0)
-  } else .lam_jer_altos(espec, geo$wlab, geo$size)
+  # La misma cuenta que eligió la columna (lamina_barras_ancho.R): contando letras, un rótulo de una línea salía en dos y la
+  # lámina caía al respaldo.
+  altos <- if (.lam_jer_activa(espec)) .lam_jer_altos(espec, geo$wlab, geo$size) else .lam_barras_alto_rotulo(espec$rotulos, geo$wlab, geo$size, .std_negrita_forzada("categorias"))
   barras_ok <- geo$fila >= 0.26 && all(altos <= geo$fila + 0.02)   # TXT-26: con jerarquía, por tinta
   if (identical(preferida, "columnas") && cols_ok) return("columnas")
   if (barras_ok) return("barras")
@@ -198,7 +198,7 @@
         # Misma proporción barra/fila, pero la fila no baja del alto de su rótulo más largo: los rótulos se midieron
         # contra la fila original y uno de tres líneas se montaría sobre el de abajo.
         nb <- .std_negrita_forzada("categorias") || .lam_jer_activa(espec)
-        alto_rot <- max(.lam_alto_tinta(espec$rotulos, wlab, size, nb))
+        alto_rot <- max(.lam_barras_alto_rotulo(espec$rotulos, wlab, size, nb))
         g <- tope; fila <- min(fila, max(g / 0.62, alto_rot))
       } else if (is.numeric(tope) && length(tope) == 1L && is.finite(tope) && tope > g) {
         # La lámina más apretada que su familia (más opciones) recorta el aire entre barras para acercarse al grosor

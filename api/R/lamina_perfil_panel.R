@@ -42,11 +42,14 @@
   y0 <- y + (rb$dy %||% (0.3 + (if (con_pub) 0.26 else 0) + .std_comp("perfil", "aire_titulo"))) + dy
   size <- estilo$rotulo_pt
   nb <- .std_negrita_forzada("categorias")
-  tope <- if (w <= 4.5) w * 0.55 else min(2.6, w * 0.45)
+  # Media columna, 2.6 in como en el recetario; el gráfico con su texto al lado es más ancho y su columna crece con él.
+  ancho <- w > .std_comp("perfil", "columna_ancha_desde")
+  tope <- if (w <= 4.5) w * 0.55 else if (ancho) w * .std_comp("perfil", "columna_ancha") else min(2.6, w * 0.45)
   if (.lam_reserva_inferior() > 0) tope <- w * 0.55   # con tarjetas debajo (ADR 0129 §6) el rótulo gana ancho en vez de líneas
   tinta <- if (length(espec$rotulos)) max(.lam_ancho_tinta(espec$rotulos, size, nb)) else 0
   wlab <- min(tope, max(rb$wlab %||% 1.2, tinta + 0.3))
   altos <- vapply(espec$rotulos, function(r) .lam_alto_tinta(r, wlab, size, nb), 0)
+  if (ancho && size > min(unlist(.std_comp("perfil", "rotulo_pt")))) altos <- .lam_barras_alto_rotulo(espec$rotulos, wlab, size, nb, "preferido") + 0.08   # dos rótulos partidos no se pegan
   # Los topes del recetario (0.42: la cuadrícula); un rótulo que a 13 pt va en dos líneas («Tiempo parcial por asignaturas
   # (TPA)», como en Contabilidad) sube el tope de la fila a lo que mide, si el panel tiene el alto.
   tope_fila <- rb$fila %||% max(if (alto) 0.95 else if (h < 2.5) 0.42 else 0.5, max(c(0, altos)) - 0.07)
@@ -144,6 +147,7 @@
   if (length(barras)) mejor$estilo$grosor_in <- min(vapply(barras, `[[`, 0, "g"))
   mejor$estilo$escala <- .lam_panel_escala_comun(mejor$geos)   # lamina_panel_escala.R
   if (!is.null(mejor$estilo$escala) && !is.null(mejor$estilo$grosor_in)) mejor$estilo$grosor_in <- mejor$estilo$escala$g
+  mejor <- .lam_perfil_igualar_filas(mejor, especs, preguntas, publicos)   # lamina_perfil_filas_iguales.R
   mejor$caben <- .lam_perfil_ultimo_recurso(mejor, especs, preguntas, publicos, compartida)   # lamina_panel_ajustado.R
   mejor$geos <- NULL; mejor$puntos <- NULL
   mejor
