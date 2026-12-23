@@ -53,7 +53,7 @@
   wcif <- max(0.8, max(.lam_ancho_txt(espec$cifras, size_cif, TRUE)) + 0.12)
   # En media lámina o menos, las cifras van en su columna a la derecha de la pista, que gana el ancho que esa columna no usa.
   afuera <- .lam_barras_cifra_afuera(w, pista, espec$cifra_junto); tinta_cif <- max(.lam_ancho_tinta(espec$cifras, size_cif, TRUE))
-  if (afuera) wcif <- 0.12 + .std_comp("barra_pista", "aire_cifra") + tinta_cif
+  if (afuera) wcif <- 0.12 + .std_comp("barra_pista", "aire_cifra") + tinta_cif + .LAM_CIFRA_MARGEN_CAJA / 2
   wbar <- w - wlab - wcif; yy <- y
   azul <- .std_color("azul"); tenue <- .std_color("tenue")
   cols <- .espec_colores_de(espec, et)   # ADR 0097: con paleta del usuario cada barra lleva su color (y no hay tenue)

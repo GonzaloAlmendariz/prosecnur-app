@@ -68,9 +68,9 @@
 }
 
 #' La cifra en su columna a la derecha de la pista, alineada con las demás del gráfico
-#' @param x_fin Fin de la columna de cifras. @param tinta Ancho de la cifra más ancha del gráfico (in).
+#' @param x_fin Fin del gráfico: ahí termina la caja, y la tinta un margen interno antes. @param tinta Ancho de la cifra más ancha del gráfico (in).
 #' @keywords internal
 .lam_barras_cifra_columna <- function(lz, texto, x_fin, tinta, y, h, size, color, bold = TRUE, nombre = "cifra") {
   ins <- .LAM_CIFRA_MARGEN_CAJA / 2; w <- tinta + 0.1 + 2 * ins   # la caja suma sus márgenes internos y un respiro para no partir la cifra
-  .lam_txt(lz, texto, x_fin + ins - w, y, w, h, size, color, bold = bold, align = "right", nombre = nombre)
+  .lam_txt(lz, texto, x_fin - w, y, w, h, size, color, bold = bold, align = "right", nombre = nombre)
 }

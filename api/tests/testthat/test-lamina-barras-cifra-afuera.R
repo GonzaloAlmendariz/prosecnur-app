@@ -19,8 +19,8 @@ test_that("en media lámina o menos, todas las cifras van a la derecha del fondo
     r <- cifras_de(espec_sexo, w)
     expect_length(r$cifra, 3L)
     tinta <- .lam_ancho_tinta(espec_sexo$cifras, 12, TRUE)
+    expect_equal(vapply(r$cifra, fin, 0), rep(1 + w, 3), tolerance = 1e-6)                 # una sola columna, que no sale del gráfico
     fines <- vapply(r$cifra, fin, 0) - .LAM_CIFRA_MARGEN_CAJA / 2
-    expect_equal(fines, rep(1 + w, 3), tolerance = 1e-6)                                   # una sola columna, al borde del gráfico
     expect_true(all(fines - tinta >= vapply(r$pista, fin, 0) + 0.05), info = as.character(w))   # ninguna toca el fondo gris
   }
 })
