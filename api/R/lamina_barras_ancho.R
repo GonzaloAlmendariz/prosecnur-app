@@ -16,7 +16,7 @@
 
 #' Constantes de la norma de uso del ancho (CCSS-8)
 #' @keywords internal
-.LAM_BARRAS_ANCHO <- list(aire = 1.15, tope_rotulo = 0.35, lineas = 3L, piso_pt = 12, tope_ancho = c(0.5, 0.6), pocas = 3L, frac_pocas = 0.75,
+.LAM_BARRAS_ANCHO <- list(aire = 1.15, tope_rotulo = 0.35, lineas = 3L, piso_pt = 12, tope_ancho = c(0.5, 0.6, 0.7), pocas = 3L, frac_pocas = 0.75,
                           sep_barra = 0.12, sep_cifra = 0.04)
 
 #' Tope de la columna de rótulos (fracción del ancho útil): el 35 % de la norma; con un panel lateral (ADR 0129) el ancho
@@ -51,7 +51,7 @@
   if (natural <= tope) return(list(wlab = natural, size = size, acotada = FALSE))
   piso <- min(size, max(U$piso_pt, .std_valor("ppt", "tipografia", "cifra_minimo") %||% 8))   # un cuerpo declarado bajo el piso no sube
   # A1 (evaluación v6, DCI p18: 10 opciones): antes de bajar la letra del piso o volver a la columna natural de 16 cm,
-  # la columna se ensancha hasta la mitad del ancho útil, y luego hasta el 60 % (medición v7, DCI p20: 9 opciones de hasta
+  # la columna se ensancha hasta la mitad del ancho útil, luego al 60 % y al 70 % (medición v7, DCI p20: 9 opciones de hasta
   # 86 caracteres bajo un título de dos líneas con subtítulo no cabían a 12 pt en la mitad y la lámina salía del mazo).
   for (tp in unique(c(tope, pmax(tope, U$tope_ancho * ancho)))) for (s in unique(c(seq(size, piso, by = -0.5), piso))) {
     if (s < piso) next
