@@ -28,9 +28,9 @@ Cuando dos chocan, cede la de número mayor.
 
 1. **Nada se pierde ni se pisa.** Todas las barras, todas las cifras y todos los textos, sin tocar la leyenda ni el
    texto vecino.
-2. **El grosor lo fija el número de barras de la lámina.** Hasta cuatro barras, 1.30 cm; desde cinco, 1.12 cm. Nunca
-   menos de 1.12 cm. Única excepción: una afirmación comparada entre ocho o nueve públicos, 0.95 cm en una lámina
-   (Gonzalo, 20-12).
+2. **El grosor lo fija el número de barras de la lámina.** Hasta cuatro barras, 1.30 cm; desde cinco, 1.12 cm. Un
+   enunciado largo no la adelgaza: si no cabe, la lámina se parte. Única excepción: una afirmación comparada entre ocho o
+   nueve públicos, 0.95 cm en una lámina (Gonzalo, 20-12).
 3. **La letra no se achica para que algo quepa.** Única excepción: la cifra chica de la lámina de nueve públicos, a 9 pt.
 4. **Cuando falta alto cede el aire**, todo a la vez y en la misma proporción, del preferido al mínimo. La separación entre
    dos afirmaciones de varios públicos no cede: mide 1.42 cm o más. La cifra que no cabe en su tramo pierde la guía y baja

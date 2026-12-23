@@ -116,7 +116,8 @@ composicion <- list(unidad = "in",
     entre_barras_sueltas = list(preferido = 0.16, minimo = 0),     # lo que se suma si cada tema tiene una sola barra
     entre_temas = list(preferido = 0.26, minimo = 0.10),           # lo que se suma entre temas de varias barras
     entre_temas_visible = 0.56,                                    # de la última barra de un tema a la primera del siguiente: 1.42 cm; si no caben, la lámina se parte (B2 de verificar_mazo pide 1.40)
-    entre_textos = list(preferido = 0.22, minimo = 0.12),          # entre dos enunciados largos
+    entre_textos = list(preferido = 0.22, minimo = 0.06),          # entre dos enunciados largos
+    entre_textos_visible = 0.12,                                   # los mismos, si cada afirmación lleva varios públicos: 0.30 cm
     cifra_chica = list(preferido = 0.36, con_guia = 0.26, margen = 0.04),   # sobre una barra con una cifra fuera de su tramo; por debajo de `con_guia` va sin guía
     bajo_cabecera = 0.22,                                          # del título y subtítulo de la lámina a la zona de las barras
     primera = list(preferido = 0.10, minimo = 0),                  # la primera barra bajo el rótulo Top Two Box

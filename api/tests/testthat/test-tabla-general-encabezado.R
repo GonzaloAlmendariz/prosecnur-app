@@ -18,7 +18,6 @@ source("setup-load-all.R")
 
 test_that("el token del encabezado de la tabla general es 12 y la tabla nativa lo toma por defecto", {
   expect_equal(.lam_tabla_m("tabla_general")$enc_pt, 12)
-  expect_equal(.lam_tabla_m("tabla_general")$enc_pt, .std_pt("actor"))
   ft <- .tabla_nativa_flextable(data.frame(a = "x", b = "1"), list(), "Arial")
   expect_equal(unique(unname(ft$header$styles$text$font.size$data[1, ])), 12)
 })

@@ -35,10 +35,9 @@
   mal <- character(0); plano <- function(x) gsub("\\s+", " ", trimws(x)); total <- 0L
   for (k in seq_along(laminas)) {
     f <- laminas[[k]]; seg <- f[f$nombre == "segmento", ]; g <- unique(round(seg$h * 2.54, 2)); ys <- sort(unique(round(seg$y, 3))); nb <- length(ys); total <- total + nb
-    nueve <- una_afirmacion && nb == 9L; minimo <- if (una_afirmacion && nb >= 8L) 0.95 else 1.12
+    nueve <- una_afirmacion && nb == 9L; toca <- if (una_afirmacion && nb >= 8L) 0.95 else if (nb <= 4L) 1.30 else 1.12
     if (length(g) != 1L) mal <- c(mal, sprintf("lámina %d: barras de distinto grosor (%s cm)", k, paste(g, collapse = ", ")))
-    if (min(g) < minimo - 0.01) mal <- c(mal, sprintf("lámina %d: barra de %.2f cm, mínimo %.2f", k, min(g), minimo))
-    if (max(g) > 1.31) mal <- c(mal, sprintf("lámina %d: barra de %.2f cm, máximo 1.30", k, max(g)))
+    if (any(abs(g - toca) > 0.01)) mal <- c(mal, sprintf("lámina %d: barra de %.2f cm, con %d barras le toca %.2f", k, g[which.max(abs(g - toca))], nb, toca))
     if (nb > 6L && !una_afirmacion) mal <- c(mal, sprintf("lámina %d: %d barras, máximo 6", k, nb))
     esperado <- c(cifra = "cifra", cifra_fuera = "cifra_fuera", actor = "actor", premisa = "enunciado", `leyenda:texto` = "leyenda_escala", `box:rotulo` = "rotulo_top_two_box")
     for (nm in if (nueve) setdiff(names(esperado), "cifra_fuera") else names(esperado)) {   # con nueve públicos la cifra chica va más pequeña

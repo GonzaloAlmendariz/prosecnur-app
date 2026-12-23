@@ -30,12 +30,12 @@ test_that("con ocho o nueve públicos en una premisa la barra mide 0,95 cm y la 
   withr::local_options(prosecnur.letra_desplazo = NULL, prosecnur.grosor_piso_cm = NULL)
   for (p in list(prem(6), prem(7), c(prem(4), prem(4)))) expect_identical(.lam_escala_muchos_publicos(p), list())
   temas <- function(n) list(list(temas = list(list(hn = 0, nf = n, chica = rep(TRUE, n), lab = 0.34))))
-  expect_equal(.lam_reparto_grosores(temas(7L)) * 2.54, 1.12)
+  expect_equal(.lam_reparto_grosor_de(temas(7L)) * 2.54, 1.12)
   for (n in 8:9) {
     previo <- .lam_escala_muchos_publicos(prem(n))
     cifra <- .std_pt("cifra"); fuera <- .std_pt("cifra_fuera"); piso_ley <- .lam_piso_leyenda()
     options(previo)
-    expect_equal(.lam_reparto_grosores(temas(n)) * 2.54, 0.95)   # Gonzalo: con 0.66 quedaban demasiado finas (2026-12-20)
+    expect_equal(.lam_reparto_grosor_de(temas(n)) * 2.54, 0.95)   # Gonzalo: con 0.66 quedaban demasiado finas (2026-12-20)
     expect_gt(piso_ley, .lam_piso_leyenda())                     # la leyenda puede bajar para darles alto
     expect_equal(cifra, .std_pt("cifra"))
     expect_equal(fuera, if (n == 9L) .std_valor("ppt", "tipografia", "cifra_minimo") + 1 else .std_pt("cifra_fuera"))

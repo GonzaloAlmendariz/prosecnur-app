@@ -8,7 +8,7 @@
 #
 # Normas, en orden de prioridad (ADR 0164; los valores viven en `ppt.composicion.reparto` del estándar):
 #   1. Nada se pierde ni se pisa: todas las barras y todas las cifras, sin tocar la leyenda ni el texto vecino.
-#   2. La barra tiene el grosor que le toca por el número de barras de su lámina y nunca baja del mínimo (1.12 cm).
+#   2. La barra tiene el grosor que le toca por el número de barras de su lámina (1.30 o 1.12 cm). Un texto largo no la adelgaza.
 #   3. La letra no se achica para que algo quepa.
 #   4. Cuando falta alto cede el aire, todo a la vez y en la misma proporción, hasta su mínimo; la separación entre
 #      afirmaciones de varios públicos no cede. La cifra que no cabe en su tramo pierde la guía y baja junto a su barra.
@@ -31,16 +31,14 @@
   max(g / 2.54, .std_piso_escala_in())
 }
 
-#' Grosores que admite una lámina, del que le toca al mínimo
+#' Grosor que le toca a una lámina por sus bloques (in)
 #'
 #' Una sola afirmación comparada entre ocho o nueve públicos va en una lámina con la barra de `publicos` (Gonzalo,
 #' 2026-12-20: "Hasta 9 en una lámina"): es la única excepción al mínimo y está declarada en el estándar.
 #' @keywords internal
-.lam_reparto_grosores <- function(bloques) {
+.lam_reparto_grosor_de <- function(bloques) {
   temas <- unlist(lapply(bloques, `[[`, "temas"), recursive = FALSE); nb <- sum(vapply(temas, `[[`, 0, "nf"))
-  g <- .lam_reparto_grosor(nb)
-  if (length(temas) == 1L && nb >= .std_rep("publicos", "desde")) return(.std_rep("publicos", "cm") / 2.54)
-  unique(c(g, .std_piso_escala_in()))
+  if (length(temas) == 1L && nb >= .std_rep("publicos", "desde")) .std_rep("publicos", "cm") / 2.54 else .lam_reparto_grosor(nb)
 }
 
 # De la cima de la línea a la base de la letra, en cuerpos (Arial).
@@ -64,7 +62,8 @@
 #' @param junta Separación mínima entre la última barra de un tema y la primera del siguiente. Con `parejo = 2` se calcula sola:
 #'   la mayor que pide la lámina, para que un enunciado de más líneas no separe unas barras más que otras. Si así no cabe, la
 #'   fija `.lam_reparto_decidir` con el alto que sobre.
-#' @param firme `TRUE`: la separación entre temas de varias barras no baja de `entre_temas_visible`, aunque el resto del aire ceda.
+#' @param firme `TRUE`: entre temas de varias barras la separación no baja de `entre_temas_visible` ni la de sus enunciados de
+#'   `entre_textos_visible`, aunque el resto del aire ceda.
 #' @return `list(bloques, fin, separaciones)`; cada bloque con `y_titulo`, `y_base` (referencia del rótulo de la columna),
 #'   `y_leyenda` y `temas` (`y`, `alto`, `barras`, `aire`: el que queda sobre cada barra).
 #' @keywords internal
@@ -95,7 +94,7 @@
         previo <- if (i > 1L) B$temas[[i - 1L]] else bloques[[b - 1L]]$temas[[length(bloques[[b - 1L]]$temas)]]
         varias <- nf > 1L || previo$nf > 1L   # con varias barras por tema, los temas se separan más que sus barras
         d <- max(pide[1], aire_barras + (if (varias) aire_temas else v(.std_rep("entre_barras_sueltas"))), if (varias && length(int)) max(int) + aire_temas else 0, if (varias && firme) .std_rep("entre_temas_visible") else 0)
-        y <- max(fondo_txt + aire_textos, fondo + max(d, junta) - hueco) + entre
+        y <- max(fondo_txt + max(aire_textos, if (varias && firme) .std_rep("entre_textos_visible") else 0), fondo + max(d, junta) - hueco) + entre
         sep <- c(sep, y + hueco - fondo)
       }
       yb <- y + hueco + c(0, cumsum(g + int))
@@ -123,14 +122,12 @@
   firme <- TRUE
   alto <- function(g, s, ...) .lam_reparto_componer(bloques, y0, g, s, ..., firme = firme)$fin + sobre(s) - y0
   disp <- piso_leyenda - y0; tol <- 1e-6; s_min <- if (isTRUE(comprime)) 0 else 1
-  grosores <- .lam_reparto_grosores(bloques)
-  prueba <- function() vapply(grosores, function(g) alto(g, s_min, parejo = 0) <= disp + tol, TRUE)
-  caben <- prueba(); cabe <- any(caben)
-  if (!cabe) { firme <- FALSE; caben <- prueba() }   # la lámina se parte; si llega aquí entera, se dibuja con lo que hay
-  g <- grosores[if (any(caben)) which(caben)[1] else length(grosores)]
+  g <- .lam_reparto_grosor_de(bloques); entra <- function() alto(g, s_min, parejo = 0) <= disp + tol
+  cabe <- entra()
+  if (!cabe) { firme <- FALSE; if (!entra()) g <- min(g, .std_piso_escala_in()) }   # la lámina se parte; lo que no se puede partir se dibuja con lo que hay
   parejo <- 0; for (k in 2:1) if (alto(g, s_min, k) <= disp + tol) { parejo <- k; break }   # la misma separación entre todas las barras, si cabe
   s <- 1; dentro <- 0; entre <- 0; dy <- 0; junta <- NULL
-  if (!any(caben)) s <- 0 else if (alto(g, 1, parejo) > disp + tol) {   # falta alto: cede todo el aire en la misma proporción
+  if (!entra()) s <- 0 else if (alto(g, 1, parejo) > disp + tol) {   # falta alto: cede todo el aire en la misma proporción
     lo <- s_min; hi <- 1
     for (k in 1:30) { m <- (lo + hi) / 2; if (alto(g, m, parejo) <= disp) lo <- m else hi <- m }
     s <- lo

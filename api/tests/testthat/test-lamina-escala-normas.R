@@ -69,7 +69,7 @@ test_that("entre dos afirmaciones de varios públicos quedan 1.40 cm: cede el ai
     if (!any(entre)) return(invisible())
     expect_gte(min(hueco[entre]), 1.40); expect_lt(max(hueco[!entre]), min(hueco[entre]))
     p <- f[f$nombre == "premisa" & f$tipo == "texto", ]; p <- p[order(p$y), ]
-    expect_gte(min(p$y[-1] - (p$y + p$h)[-nrow(p)]), .std_rep("entre_textos", "minimo") - 0.005)   # ni se tocan dos enunciados largos
+    expect_gte(min(p$y[-1] - (p$y + p$h)[-nrow(p)]), .std_rep("entre_textos_visible") - 0.005)   # ni se tocan dos enunciados largos
   }
   for (caso in list(c(3L, 2L), c(2L, 3L), c(2L, 2L))) for (chica in c(TRUE, FALSE)) {
     f <- .nor_laminas(suppressMessages(.lam_laminas_escala(.nor_doc(), .nor_espec(caso[1], caso[2], chica = chica), "Gestión", folio = 1)))
@@ -79,6 +79,17 @@ test_that("entre dos afirmaciones de varios públicos quedan 1.40 cm: cede el ai
   e <- .nor_espec(3L, 2L, largo = TRUE, cola = paste0(.nor_cola, " y de los equipos de apoyo que trabajan en cada una de las sedes"))
   f <- .nor_laminas(suppressMessages(.lam_laminas_escala(.nor_doc(), e, "Gestión", folio = 1)))
   expect_length(f, 2L); for (x in f) revisar(x, 2L)
+})
+
+test_that("un enunciado muy largo no adelgaza las barras de su lámina: llevan el grosor que les toca o la lámina se parte", {
+  # Arte p15 (23-12): con cuatro barras y un enunciado de nueve líneas salían a 1.12 cm; las demás de cuatro barras, a 1.30.
+  t <- function(lineas) list(hn = lineas * 0.235, nf = 1, chica = TRUE, lab = 0.34)
+  for (y0 in c(1.35, 1.7, 2.1)) for (l in 2:12) for (l2 in c(2, 4, 6)) {
+    r <- .lam_reparto_decidir(list(list(titulo_alto = 0, con_box = TRUE, leyenda_filas = 0L, temas = list(t(l), t(l2), t(2), t(2)))), y0, .lam_piso_leyenda())
+    if (r$cabe) expect_equal(r$g * 2.54, 1.30)
+  }
+  f <- .nor_laminas(suppressMessages(.lam_laminas_escala(.nor_doc(), .nor_espec(4L, 2L, largo = c(TRUE, FALSE, FALSE, TRUE)), .nor_txt[1], folio = 1)))
+  expect_true(all(vapply(f, function(x) abs(max(x$h[x$nombre == "segmento"]) * 2.54 - 1.30) < 0.01, TRUE)))
 })
 
 test_that("con subtítulo el enunciado va sin negrita y se mide sin negrita", {
