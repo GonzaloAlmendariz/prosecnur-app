@@ -61,6 +61,19 @@ test_that("la separación es la misma entre todas las barras aunque los enunciad
   expect_lt(max(huecos(1L, 6L)), 0.01)
 })
 
+test_that("entre dos afirmaciones de varios públicos quedan 1.40 cm: cuando falta alto cede antes el aire entre públicos", {
+  # Contabilidad y Arte (22-12): al juntar láminas partidas la separación entre temas bajaba a 0.95 cm (B2 de verificar_mazo).
+  for (caso in list(c(3L, 2L), c(2L, 3L), c(2L, 2L))) for (chica in c(TRUE, FALSE)) {
+    f <- .nor_laminas(suppressMessages(.lam_laminas_escala(.nor_doc(), .nor_espec(caso[1], caso[2], chica = chica), "Gestión", folio = 1)))
+    expect_length(f, 1L)
+    s <- f[[1]][f[[1]]$nombre == "segmento", ]; hueco <- (diff(sort(unique(round(s$y, 3)))) - s$h[1]) * 2.54
+    entre <- seq_along(hueco) %% caso[2] == 0L
+    expect_gte(min(hueco[entre]), 1.40); expect_lt(max(hueco[!entre]), min(hueco[entre]))
+  }
+  # Con enunciados de cuatro líneas no hay alto para tanto: cede también, y la lámina no se parte por eso.
+  expect_identical(suppressMessages(.lam_laminas_escala(.nor_doc(), .nor_espec(3L, 2L, largo = TRUE), "Gestión", folio = 1))$partes, 1L)
+})
+
 test_that("con subtítulo el enunciado va sin negrita y se mide sin negrita", {
   # La medida contaba la negrita aunque la lámina no la llevara: sobraban líneas y las barras quedaban desiguales.
   p <- .lam_escala_premisas(.nor_espec(4L, largo = TRUE), negrita = FALSE)[[1]]; b <- .lam_escala_premisas(.nor_espec(4L, largo = TRUE))[[1]]

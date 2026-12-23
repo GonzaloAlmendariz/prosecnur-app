@@ -77,6 +77,8 @@ Formato: **fecha · decisión** — origen · token · ítem del checklist.
   y `publicos`; el mínimo es `ppt.grosor.piso_escala_cm`.
 - **2026-12-22 · Separación igual entre todas las barras** de una lámina, lleven o no una cifra chica encima, salvo que así
   no quepa — `ppt.composicion.reparto.cifra_chica`, `entre_barras`, `entre_temas`.
+- **2026-12-22 · Entre dos afirmaciones de varios públicos, 1.42 cm mientras quepa**: es el aire que cede al final —
+  `ppt.composicion.reparto.entre_temas_visible`.
 - **2026-12-22 · Nueve públicos**: solo la cifra chica baja, a 9 pt; las demás siguen a 14 — `ppt.composicion.reparto.publicos`.
 - **2026-12-22 · Hueco entre temas de hasta 0.75 in**: con tres o cuatro barras el sobrante queda arriba y abajo del
   conjunto, no entre ellas — `ppt.composicion.reparto.entre_temas_tope`.

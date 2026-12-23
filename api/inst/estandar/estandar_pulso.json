@@ -280,6 +280,7 @@
           "preferido": 0.26,
           "minimo": 0.1
         },
+        "entre_temas_visible": 0.56,
         "entre_textos": {
           "preferido": 0.22,
           "minimo": 0.06

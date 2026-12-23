@@ -48,7 +48,7 @@ test_that("CCSS-14 escala: una cadena de tres cifras chicas («2% 1% 2%») ya no
   .ce_guias_rectas(f[f$nombre == "guia", ])
 })
 
-test_that("CCSS-14 escala: un par sin cruce («1% ⌐1%») conserva la colocación aprobada", {
+test_that("CCSS-14 escala: un par sin cruce («1% ⌐1%») conserva la colocación aprobada, sin salir del margen", {
   niv <- c(t1 = "No la uso", t2 = "Algunas veces al mes", t3 = "Puntuales", t4 = "Todo el día")
   d <- data.frame(item = "wa", N = 397, t1 = 0.01, t2 = 0.01, t3 = 0.19, t4 = 0.79, rotulo = "WhatsApp")
   e <- preparar_escala(d, "item", "N", paste0("t", 1:4), niv, var_etiqueta_categoria = "rotulo")
@@ -58,7 +58,9 @@ test_that("CCSS-14 escala: un par sin cruce («1% ⌐1%») conserva la colocaci�
   cs <- seg$x[1:2] + seg$w[1:2] / 2
   # La segunda se separa lo que miden las dos más 0,08 in (antes un 0,46 fijo: «un pequeño error en ese 2 % y su rama»).
   sep <- sum(.lam_ancho_tinta(c("1%", "1%"), .std_pt("cifra_fuera"), TRUE)) / 2 + 0.08
-  expect_equal(cf$x + cf$w / 2, c(cs[1], cs[1] + sep), tolerance = 0.01)
+  # Con una sola barra, que arranca en el margen, la tinta de la primera no sale de él (medición v8, 22-12: quedaba a 0.58 cm).
+  primera <- max(cs[1], .std_geom("margen_izq") + .lam_ancho_tinta("1%", .std_pt("cifra_fuera"), TRUE) / 2)
+  expect_equal(cf$x + cf$w / 2, c(primera, primera + sep), tolerance = 0.01)
 })
 
 test_that("CCSS-14 divergentes: tres cifras chicas del lado del acuerdo sin cruzar codos ni la línea del centro", {

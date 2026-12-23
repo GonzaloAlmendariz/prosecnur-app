@@ -32,8 +32,9 @@ Cuando dos chocan, cede la de número mayor.
    menos de 1.12 cm. Única excepción: una afirmación comparada entre ocho o nueve públicos, 0.95 cm en una lámina
    (Gonzalo, 20-12).
 3. **La letra no se achica para que algo quepa.** Única excepción: la cifra chica de la lámina de nueve públicos, a 9 pt.
-4. **Cuando falta alto cede el aire**, todo a la vez y en la misma proporción, del preferido al mínimo. La cifra que no
-   cabe en su tramo pierde la guía y baja junto a su barra.
+4. **Cuando falta alto cede el aire**, todo a la vez y en la misma proporción, del preferido al mínimo. La separación entre
+   dos afirmaciones de varios públicos cede al final: mientras quepa, mide 1.42 cm. La cifra que no cabe en su tramo
+   pierde la guía y baja junto a su barra.
 5. **Si ni así cabe, la lámina se parte**, en el menor número de láminas y con los altos más parejos.
 6. **La separación es la misma entre todas las barras**, salvo que así no quepa. Si cada afirmación lleva varios públicos,
    hay dos separaciones, siempre las mismas en la lámina: una entre los públicos de una afirmación y otra mayor entre
@@ -58,9 +59,10 @@ el grosor sale de una tabla.
 ### 4. El estilo se elige una vez y rige en todos los informes
 
 Gonzalo eligió el 22-12, entre láminas de muestra: el enunciado alineado a la izquierda en el margen del título, la letra
-mayor en las láminas de escala (enunciado y leyenda a 14 pt, público a 13) y, en el radar, la tabla con una franja de
-color por público y la leyenda centrada debajo. Sus valores están en el estándar y su registro, en el ADR 0092. El reparto
-mide con esa letra: si no cabe, cede el aire y después se parte la lámina, según las normas 3 a 5.
+mayor en las láminas de escala (enunciado y leyenda a 14 pt, público a 13; si la fila lleva un solo rótulo, sea afirmación
+o público, va a 14) y, en el radar, la tabla con una franja de color por público y la leyenda centrada debajo. Sus valores
+están en el estándar y su registro, en el ADR 0092. El reparto mide con esa letra: si no cabe, cede el aire y después se
+parte la lámina, según las normas 3 a 5.
 
 ### 5. Red de seguridad
 

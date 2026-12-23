@@ -10,8 +10,8 @@
 #   1. Nada se pierde ni se pisa: todas las barras y todas las cifras, sin tocar la leyenda ni el texto vecino.
 #   2. La barra tiene el grosor que le toca por el número de barras de su lámina y nunca baja del mínimo (1.12 cm).
 #   3. La letra no se achica para que algo quepa.
-#   4. Cuando falta alto cede el aire, todo a la vez y en la misma proporción, hasta su mínimo; la cifra que no cabe en su
-#      tramo pierde la guía y baja junto a su barra.
+#   4. Cuando falta alto cede el aire, todo a la vez y en la misma proporción, hasta su mínimo; la separación entre
+#      afirmaciones de varios públicos cede al final. La cifra que no cabe en su tramo pierde la guía y baja junto a su barra.
 #   5. Si ni así cabe, la lámina se parte.
 #   6. La separación es la misma entre todas las barras de la lámina, salvo que así no quepa. Cuando sobra alto, el aire se
 #      reparte parejo hasta un tope y el conjunto queda centrado.
@@ -64,12 +64,13 @@
 #' @param junta Separación mínima entre la última barra de un tema y la primera del siguiente. Con `parejo = 2` se calcula sola:
 #'   la mayor que pide la lámina, para que un enunciado de más líneas no separe unas barras más que otras. Si así no cabe, la
 #'   fija `.lam_reparto_decidir` con el alto que sobre.
+#' @param firme `TRUE`: la separación entre temas de varias barras no baja de `entre_temas_visible`, aunque el resto del aire ceda.
 #' @return `list(bloques, fin, separaciones)`; cada bloque con `y_titulo`, `y_base` (referencia del rótulo de la columna),
 #'   `y_leyenda` y `temas` (`y`, `alto`, `barras`, `aire`: el que queda sobre cada barra).
 #' @keywords internal
-.lam_reparto_componer <- function(bloques, y0, g, s = 1, parejo = 2, dentro = 0, entre = 0, junta = NULL) {
+.lam_reparto_componer <- function(bloques, y0, g, s = 1, parejo = 2, dentro = 0, entre = 0, junta = NULL, firme = FALSE) {
   if (parejo >= 2 && is.null(junta)) {
-    libre <- .lam_reparto_componer(bloques, y0, g, s, parejo, dentro, entre, junta = 0)
+    libre <- .lam_reparto_componer(bloques, y0, g, s, parejo, dentro, entre, junta = 0, firme)
     if (length(libre$separaciones) < 2L) return(libre)
     junta <- max(libre$separaciones) - entre
   }
@@ -93,7 +94,7 @@
       } else {
         previo <- if (i > 1L) B$temas[[i - 1L]] else bloques[[b - 1L]]$temas[[length(bloques[[b - 1L]]$temas)]]
         varias <- nf > 1L || previo$nf > 1L   # con varias barras por tema, los temas se separan más que sus barras
-        d <- max(pide[1], aire_barras + (if (varias) aire_temas else v(.std_rep("entre_barras_sueltas"))), if (varias && length(int)) max(int) + aire_temas else 0)
+        d <- max(pide[1], aire_barras + (if (varias) aire_temas else v(.std_rep("entre_barras_sueltas"))), if (varias && length(int)) max(int) + aire_temas else 0, if (varias && firme) .std_rep("entre_temas_visible") else 0)
         y <- max(fondo_txt + aire_textos, fondo + max(d, junta) - hueco) + entre
         sep <- c(sep, y + hueco - fondo)
       }
@@ -119,12 +120,14 @@
 #' @keywords internal
 .lam_reparto_decidir <- function(bloques, y0, piso_leyenda, comprime = TRUE) {
   ley <- .std_rep("sobre_leyenda"); sobre <- function(s) ley$minimo + s * (ley$preferido - ley$minimo)
-  alto <- function(g, s, ...) .lam_reparto_componer(bloques, y0, g, s, ...)$fin + sobre(s) - y0
+  firme <- FALSE
+  alto <- function(g, s, ...) .lam_reparto_componer(bloques, y0, g, s, ..., firme = firme)$fin + sobre(s) - y0
   disp <- piso_leyenda - y0; tol <- 1e-6; s_min <- if (isTRUE(comprime)) 0 else 1
   grosores <- .lam_reparto_grosores(bloques)
   caben <- vapply(grosores, function(g) alto(g, s_min, parejo = 0) <= disp + tol, TRUE)
   g <- grosores[if (any(caben)) which(caben)[1] else length(grosores)]
   parejo <- 0; for (k in 2:1) if (alto(g, s_min, k) <= disp + tol) { parejo <- k; break }   # la misma separación entre todas las barras, si cabe
+  firme <- TRUE; if (alto(g, s_min, parejo) > disp + tol) firme <- FALSE   # la de los temas es la última en ceder: cede antes la de sus barras
   s <- 1; dentro <- 0; entre <- 0; dy <- 0; junta <- NULL
   if (!any(caben)) s <- 0 else if (alto(g, 1, parejo) > disp + tol) {   # falta alto: cede todo el aire en la misma proporción
     lo <- s_min; hi <- 1
@@ -132,11 +135,11 @@
     s <- lo
   } else {   # sobra alto: aire parejo arriba, entre temas y abajo, con tope; el conjunto queda centrado
     sobra <- disp - alto(g, 1, parejo); temas <- unlist(lapply(bloques, `[[`, "temas"), recursive = FALSE); n <- length(temas)
-    base <- .lam_reparto_componer(bloques, y0, g, 1, parejo)
+    base <- .lam_reparto_componer(bloques, y0, g, 1, parejo, firme = firme)
     if (parejo < 2 && length(base$separaciones) > 1L) {   # no caben todas iguales: el sobrante iguala primero las más juntas
       lo <- 0; hi <- max(base$separaciones)
       for (k in 1:30) { m <- (lo + hi) / 2; if (alto(g, 1, parejo, junta = m) <= disp) lo <- m else hi <- m }
-      junta <- lo; base <- .lam_reparto_componer(bloques, y0, g, 1, parejo, junta = junta); sobra <- disp - alto(g, 1, parejo, junta = junta)
+      junta <- lo; base <- .lam_reparto_componer(bloques, y0, g, 1, parejo, junta = junta, firme = firme); sobra <- disp - alto(g, 1, parejo, junta = junta)
     }
     if (n == 1L && temas[[1]]$nf > 1L) {
       int <- diff(base$bloques[[1]]$temas[[1]]$barras) - g
@@ -146,7 +149,7 @@
     }
     dy <- max(0, (disp - alto(g, 1, parejo, dentro, entre, junta)) / 2)
   }
-  r <- .lam_reparto_componer(bloques, y0 + dy, g, s, parejo, dentro, entre, junta)
+  r <- .lam_reparto_componer(bloques, y0 + dy, g, s, parejo, dentro, entre, junta, firme)
   list(cabe = any(caben), g = g, s = s, parejo = parejo, y0 = y0 + dy, alto = alto(g, 1, parejo), bloques = r$bloques, fin = r$fin,
        y_leyenda = min(piso_leyenda, r$fin + sobre(s)))
 }
