@@ -22,7 +22,10 @@ concurrency:
 
 env:
   R_VERSION: '4.5.1'
-  NODE_VERSION: '20'
+  # La misma versión de los hilos de la nube. Las pruebas de la interfaz usan un
+  # 31 % menos de procesador que con Node 20, sin soporte desde abril de 2026
+  # (medido el 2026-12-23). Los instaladores se arman en release.yml, con la suya.
+  NODE_VERSION: '22'
   PNPM_VERSION: '10'
 
 jobs:
