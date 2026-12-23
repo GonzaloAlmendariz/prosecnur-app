@@ -65,7 +65,7 @@ describe("Tooltip", () => {
     );
     const boton = c.querySelector("button")!;
     const original = boton.matches.bind(boton);
-    boton.matches = (selector: string) => (selector === ":focus-visible" ? false : original(selector));
+    boton.matches = ((selector: string) => (selector === ":focus-visible" ? false : original(selector))) as typeof boton.matches;
     act(() => boton.focus());
     expect(globo()).toBeNull();
   });
