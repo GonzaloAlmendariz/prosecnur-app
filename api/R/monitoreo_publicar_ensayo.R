@@ -19,7 +19,7 @@
 #   3. Normalización / comparación. `monitoreo_publicar_ensayo_comparar()` es
 #      pura: recibe filas de texto y devuelve el diff de una pestaña.
 #
-# Grano (contrato del lead, dominio-prosecnur): cada pestaña de `names(tabs)` se
+# Grano: cada pestaña de `names(tabs)` se
 # sobrescribe ENTERA. La identidad de fila es la primera columna cuando es única
 # y no vacía a los dos lados; si no, se compara la fila completa como
 # multiconjunto y solo hay añadidas y borradas (`sin_clave = TRUE`). La cabecera

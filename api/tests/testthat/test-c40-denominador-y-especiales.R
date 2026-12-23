@@ -6,7 +6,7 @@
 #   quien eligió alguno de ESOS códigos. El % de las categorías que se conservan se infla. Lo correcto es lo que hace el
 #   lollipop (`graficador_lollipop.R`): recortar filas DESPUÉS de calcular la cifra.
 #
-# D2 (90-99). Invariante dominio-prosecnur §5 / nucleo-metodologico regla 3: los códigos 90-99 no se borran de los datos
+# D2 (90-99). Invariante (.claude/rules/datos-de-encuesta.md): los códigos 90-99 no se borran de los datos
 #   y sólo se muestran si están presentes. `.tab_freq` pide `freq_table_spss(mostrar_todo = TRUE)` sin
 #   `codigos_solo_si_presentes`, así que con `mostrar_ceros` encendido reaparecen 98/99 ausentes al 0 %; Word lo enciende
 #   por defecto y PPT no. En escala, `preparar_escala(mostrar_categorias_en_cero = TRUE)` dibuja también las columnas

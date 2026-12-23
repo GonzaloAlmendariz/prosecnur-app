@@ -83,7 +83,7 @@ calc_muestra_aulas_construir_input_rows <- function(base_madre = NULL,
 
 # El worker `callr` resuelve funciones contra el PAQUETE INSTALADO, no contra
 # load_all(): los tests que disparen este job de verdad necesitan
-# `R CMD INSTALL` antes (trampa ya pagada dos veces, ver skill /jobs-asincronos).
+# `R CMD INSTALL` antes (trampa ya pagada dos veces, ver .claude/rules/motor-r.md).
 calc_muestra_aulas_construir_job <- function(base_madre = NULL,
                                              estudiantes = NULL,
                                              inscripciones = NULL,
