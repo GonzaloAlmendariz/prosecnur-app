@@ -14,19 +14,25 @@
 #
 # Sale con 1 si una prueba falla, si un archivo no se puede correr o si un proceso termina antes de tiempo.
 
-# Los archivos que tardan un minuto o más se reparten primero, uno por máquina, y cada máquina empieza por los suyos: así
-# ninguno arranca cuando los demás procesos ya terminaron. La lista solo cambia el orden: un nombre que falte o sobre no
-# deja ninguna prueba sin correr. Al final de cada corrida salen los más lentos.
+# Los archivos que en el CI tardan más de 100 segundos, de mayor a menor (medidos el 2026-12-23). Se reparten primero,
+# uno por máquina, y cada máquina empieza por los suyos: así ninguno arranca cuando los demás procesos ya terminaron. La
+# lista solo cambia el orden: un nombre que falte o sobre no deja ninguna prueba sin correr. Al final de cada corrida
+# salen los más lentos.
 LENTOS <- c(
-  "reference-projects-fixtures", "calc-muestra-aulas-mc-grano-titular", "graficos-geometria-extrema",
-  "calc-muestra-aulas", "dashboard-tablero-paquete", "monitoreo-territorial-cache-fase",
-  "monitoreo-territorial-manzana-en-uso", "dashboard-tablero-resolver", "collection-territorial-papel-conteo-paridad",
-  "word-multiapiladas-modos", "xlsform-formulario-tanda2", "lamina-grilla-dona-histograma", "xlsform-formulario-pdf",
-  "analitica-frecuencias-preview", "dashboard-tablero-diferencias-grupos", "audit-reference",
-  "dashboard-tablero-diferencias", "dashboard-tablero-publicar", "monitoreo-supervision-dirigida",
-  "analitica-cruces-preview", "lamina-resumen-ranura", "graficos-miniaturas-http", "validacion-methodology-report",
-  "lamina-avisos-lineas", "audit-projects", "dashboard-tablero-paquete-comparar", "monitoreo-publish-qa",
-  "dashboard-tablero-paquete-comparar-pagina", "calc-muestra-aulas-mc-budget"
+  "graficos-geometria-extrema", "calc-muestra-aulas-mc-grano-contracasos", "monitoreo-territorial-manzana-en-uso",
+  "lamina-grilla-dona-histograma", "monitoreo-territorial-cache-fase", "calc-muestra-aulas-mc-grano-titular",
+  "reference-projects-fixtures", "xlsform-formulario-tanda2", "word-multiapiladas-modos", "calc-muestra-aulas",
+  "dashboard-tablero-paquete", "xlsform-formulario-pdf", "dashboard-tablero-resolver", "audit-reference",
+  "monitoreo-supervision-dirigida", "dashboard-tablero-diferencias-grupos", "graficos-miniaturas-http",
+  "ola3-cuatro-respaldo", "collection-territorial-papel-conteo-paridad", "lamina-partir-composicion",
+  "analitica-cruces-preview", "dashboard-tablero-paquete-comparar", "calc-muestra-aulas-mc-budget",
+  "lamina-resumen-ranura", "analitica-frecuencias-preview", "audit-projects",
+  "dashboard-tablero-paquete-comparar-pagina", "monitoreo-publish-qa", "material-campo-qa-seed",
+  "monitoreo-acreditacion-apertura-rapida", "monitoreo-engine", "monitoreo-supervision-rondas",
+  "dashboard-tablero-publicar", "collection-deployment-huella-lectura", "validacion-methodology-report",
+  "ola4-apilada-medio-espacio", "graficos-rotulos-resumen", "dashboard-tablero-bases", "ola2-base-composicion",
+  "collection-render-zonas", "dashboard-tablero-diferencias", "api-http-transporte", "lamina-avisos-lineas",
+  "http-contract-jobs"
 )
 
 nombre_corto <- function(archivo) sub("[.][rR]$", "", sub("^test-", "", archivo))
