@@ -111,7 +111,6 @@ composicion <- list(unidad = "in",
   # mínimo: cuando falta alto todos ceden a la vez, en la misma proporción; cuando sobra, crecen hasta su tope.
   reparto = list(
     grosor_cm = list(list(barras_hasta = 4, cm = 1.30), list(barras_hasta = 999, cm = 1.12)),   # Gonzalo, 2026-12-22: "que se engrosen pero poco"
-    grosor_minimo_cm = 1.12,
     publicos = list(desde = 8, cm = 0.95),   # única excepción: una afirmación entre ocho o nueve públicos (Gonzalo, 2026-12-20)
     entre_barras = list(preferido = 0.16, minimo = 0.10),          # entre dos barras del mismo tema
     entre_barras_sueltas = list(preferido = 0.16, minimo = 0),     # lo que se suma si cada tema tiene una sola barra

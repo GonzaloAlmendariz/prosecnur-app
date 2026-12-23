@@ -174,8 +174,8 @@
 #' La tabla es escalonada (`filas_hasta`): la barra no adelgaza en continuo y
 #' tampoco por tener cifras chicas; en ese caso la fila gana aire.
 #'
-#' N1 (Renzo, 2026-10-22): con un piso declarado (`grosor_piso_cm`, ver `.std_piso_escala_in()`) la barra de ESCALA no
-#' baja de él; las categóricas no lo usan. Sin piso, la tabla manda como siempre.
+#' La barra de ESCALA no baja del mínimo (`.std_piso_escala_in()`: el del estándar o el del informe, si pide más); las
+#' categóricas no lo usan.
 #' @param n_filas Filas (barras) de la lámina.
 #' @param tipo `escala_apilada` (Likert y escalas) o `categorias`.
 #' @keywords internal

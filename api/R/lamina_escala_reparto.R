@@ -40,8 +40,11 @@
   temas <- unlist(lapply(bloques, `[[`, "temas"), recursive = FALSE); nb <- sum(vapply(temas, `[[`, 0, "nf"))
   g <- .lam_reparto_grosor(nb)
   if (length(temas) == 1L && nb >= .std_rep("publicos", "desde")) return(.std_rep("publicos", "cm") / 2.54)
-  unique(c(g, max(.std_piso_escala_in(), min(g, .std_rep("grosor_minimo_cm") / 2.54))))
+  unique(c(g, .std_piso_escala_in()))
 }
+
+# De la cima de la línea a la base de la letra, en cuerpos (Arial).
+.LAM_ASCENSO <- 0.905
 
 #' Aire mínimo sobre una barra cuya cifra chica va pegada a ella, sin guía (in): la cifra y su margen arriba y abajo
 #' @keywords internal

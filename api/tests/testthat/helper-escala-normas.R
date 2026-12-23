@@ -51,6 +51,13 @@
       piezas <- if (grepl("rotulo", tx$nombre[i])) tx$texto[i] else strsplit(tx$texto[i], "[[:space:]]+")[[1]]
       if (max(.lam_ancho_tinta(piezas, tx$pt[i], isTRUE(tx$bold[i]))) > tx$w[i] - 0.19) mal <- c(mal, sprintf("lámina %d: \"%s\" se parte en su cuadro", k, tx$texto[i]))
     }
+    # La cifra chica se lee con su barra: su tinta queda más cerca de ella que de la barra de arriba (base de la letra a
+    # 0.905 de su cuerpo bajo el margen del cuadro, y número de 0.716 de alto).
+    for (i in which(f$nombre == "cifra_fuera" & f$tipo == "texto")) {
+      base <- f$y[i] + 0.05 + 0.905 * f$pt[i] / 72; propia <- min(ys[ys > base - 0.01]); arriba <- ys[ys < propia - 0.01]
+      if (length(arriba) && base - 0.716 * f$pt[i] / 72 - max(arriba) - max(seg$h) < propia - base)
+        mal <- c(mal, sprintf("lámina %d: la cifra chica \"%s\" queda más cerca de la barra de arriba que de la suya", k, f$texto[i]))
+    }
     choques <- .lam_geom_choques(f, 13.333, 7.5)
     if (nrow(choques)) mal <- c(mal, sprintf("lámina %d: %s, %s y %s", k, choques$regla, choques$a, choques$b))
     ley <- f$y[f$nombre == "leyenda:cuadro"]

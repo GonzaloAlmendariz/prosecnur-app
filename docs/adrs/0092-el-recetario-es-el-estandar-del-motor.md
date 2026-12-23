@@ -73,8 +73,8 @@ Formato: **fecha · decisión** — origen · token · ítem del checklist.
 - **2026-12-22 · Orden de las normas y un solo reparto** de la lámina de escala: nada se pierde, grosor, letra, aire,
   partición y separación pareja, en ese orden (ADR 0164) — `ppt.composicion.reparto` · reemplaza los ajustes de E3 a E5.
 - **2026-12-22 · Grosor por número de barras**: 1.30 cm hasta cuatro, 1.12 cm desde cinco y 0.95 cm con ocho o nueve
-  públicos de una afirmación; `grosor_piso_cm` del proyecto solo engrosa — `ppt.composicion.reparto.grosor_cm`,
-  `grosor_minimo_cm` y `publicos`.
+  públicos de una afirmación; `grosor_piso_cm` del proyecto solo engrosa — `ppt.composicion.reparto.grosor_cm`
+  y `publicos`; el mínimo es `ppt.grosor.piso_escala_cm`.
 - **2026-12-22 · Separación igual entre todas las barras** de una lámina, lleven o no una cifra chica encima, salvo que así
   no quepa — `ppt.composicion.reparto.cifra_chica`, `entre_barras`, `entre_temas`.
 - **2026-12-22 · Nueve públicos**: solo la cifra chica baja, a 9 pt; las demás siguen a 14 — `ppt.composicion.reparto.publicos`.

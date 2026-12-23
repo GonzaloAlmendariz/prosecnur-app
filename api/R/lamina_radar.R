@@ -228,10 +228,8 @@
 
 #' La tabla del recetario (`tabla_ttb`) en su sitio; el estilo vive en `.lam_tabla_ttb_ft` (lamina_tabla_familia.R)
 #' @keywords internal
-.lam_tabla_ttb <- function(doc, d, x, y, ws, rowh, rowh_cuerpo = rowh, nombre = NULL, pt = NULL) {
-  # `pt`: list(enc, cuerpo, lr) de la tabla al costado del radar (lamina_radar_costado.R); sin él, la letra de la casa.
-  ft <- if (is.null(pt)) .lam_tabla_ttb_ft(d, ws, rowh, rowh_cuerpo) else
-    .lam_tabla_ttb_ft(d, ws, rowh, rowh_cuerpo, cuerpo_pt = pt$cuerpo, enc_pt = pt$enc, relleno_lr = pt$lr %||% 6)
+.lam_tabla_ttb <- function(doc, d, x, y, ws, rowh, rowh_cuerpo = rowh, nombre = NULL) {
+  ft <- .lam_tabla_ttb_ft(d, ws, rowh, rowh_cuerpo)
   loc <- officer::ph_location(left = x, top = y, width = sum(ws),
                               height = if (identical(rowh_cuerpo, rowh)) rowh * (nrow(d) + 1) else rowh + rowh_cuerpo * nrow(d))
   if (!is.null(nombre)) loc$ph_label <- nombre   # la tabla sola (lámina 197/225) se nombra como pieza del motor

@@ -1181,8 +1181,8 @@ graficar_barras_apiladas <- function(
     # N2 (Renzo, 2026-10-22): la línea gris entre un tema y el siguiente de la multiapilada. N2b: apagada por defecto (pedido expreso: sin líneas
     # entre temas); sólo `TRUE` explícito la dibuja. El filete del Total no depende de esto.
     filete_temas          = FALSE,
-    # N1 (Renzo, 2026-10-22): piso de grosor de la barra en la lámina nativa de escala, en cm. NULL = el del informe o ninguno;
-    # 0 = sin piso aunque el informe lo declare. Con piso, la lámina se parte en vez de apretar la barra (`.std_grosor()`).
+    # N1 (Renzo, 2026-10-22): grosor mínimo de la barra en la lámina nativa de escala, en cm. NULL = el del informe o el del
+    # estándar (1.12). Solo puede pedir barras más gruesas: un valor menor, o 0, no tiene efecto (ADR 0164).
     grosor_piso_cm        = NULL,
     # v7.25, ítem 4: dónde va el enunciado en la lámina nativa: «auto» (encima de su barra cuando la batería lleva
     # tarjetas), «arriba» (siempre encima) o «izquierda» (siempre en su columna). lamina_escala_premisa_arriba_ajuste.R

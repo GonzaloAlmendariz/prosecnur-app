@@ -35,8 +35,9 @@ Cuando dos chocan, cede la de número mayor.
 4. **Cuando falta alto cede el aire**, todo a la vez y en la misma proporción, del preferido al mínimo. La cifra que no
    cabe en su tramo pierde la guía y baja junto a su barra.
 5. **Si ni así cabe, la lámina se parte**, en el menor número de láminas y con los altos más parejos.
-6. **La separación es la misma entre todas las barras**, salvo que así no quepa. Cuando sobra alto, el aire se reparte
-   parejo hasta un tope y el conjunto queda centrado.
+6. **La separación es la misma entre todas las barras**, salvo que así no quepa. Si cada afirmación lleva varios públicos,
+   hay dos separaciones, siempre las mismas en la lámina: una entre los públicos de una afirmación y otra mayor entre
+   afirmaciones. Cuando sobra alto, el aire se reparte parejo hasta un tope y el conjunto queda centrado.
 
 Y una de texto: **conclusiones y recomendaciones van justificadas** (Gonzalo, 22-12), también cuando la lámina es solo una
 lista de viñetas con otro título.
@@ -82,3 +83,11 @@ mide con esa letra: si no cabe, cede el aire y después se parte la lámina, seg
 - Las láminas que no son de escala (categóricas, mapas de calor, comparaciones, grillas) conservan su camino actual hasta
   que se decida llevarlas al mismo reparto.
 - `verificar_mazo` no corre todavía al exportar.
+
+## Cumplimiento
+
+- `test-lamina-escala-normas.R` comprueba las normas 1 a 6 sobre las láminas escritas, con el caso que pone en rojo cada
+  revisión.
+- `test-lamina-comparar-mazos.R` comprueba que la comparación detecte una lámina, un texto o una cifra que faltan (también
+  dentro de una tabla), una barra bajo el mínimo, una letra más chica y un choque nuevo.
+- `test-graficos-geometria-extrema.R` revisa los choques del catálogo con datos al extremo.

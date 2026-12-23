@@ -95,4 +95,5 @@ test_that("la revisión reconoce los defectos que llegaron a los informes", {
   expect_match(con(function(f) f[!(f$nombre == "segmento" & f$y == max(f$y[f$nombre == "segmento"])), ]), "5 barras escritas de 6", all = FALSE)
   expect_match(con(function(f) { s <- grepl("^leyenda", f$nombre); f$y[s] <- f$y[s] - 0.9; f }), "la leyenda toca", all = FALSE)
   expect_match(con(function(f) { s <- f$nombre == "premisa"; f$w[s] <- 0.9; f }), "se parte en su cuadro", all = FALSE)            # "Administrativo / s"
+  expect_match(con(function(f) { s <- f$nombre == "cifra_fuera"; f$y[s] <- f$y[s] - 0.12; f }), "más cerca de la barra de arriba", all = FALSE)   # nueve públicos
 })

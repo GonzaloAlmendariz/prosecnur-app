@@ -4,7 +4,7 @@
 # no se partieran en «(cont.)»: las barras de todas las láminas quedaban 3 cm más cortas (12,2 cm frente a 15,7 cm del
 # motor antiguo). Gonzalo: «no debería estar ese ensanche y aun así no aumentar el número de láminas». Aquí la columna
 # conserva su ancho del estándar y, sólo cuando la escala se partiría, crece lo justo —en pasos de 0,1 in, hasta 1,2 in—
-# para ahorrar las láminas que el ensanche máximo ahorraría. Rige con `evitar_cont` (piso de grosor declarado) y sin un
+# para ahorrar las láminas que el ensanche máximo ahorraría. Rige con `evitar_cont` y sin un
 # ensanche del informe (`ancho_enunciado_extra_in`), que manda cuando existe.
 
 .LAM_ENSANCHE_JUSTO_TOPE_IN <- 1.2

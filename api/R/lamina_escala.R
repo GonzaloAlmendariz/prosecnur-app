@@ -77,9 +77,12 @@
     # desborda sin recorte); la guía (0,03 in) y su codo (a 0,04 in) quedan a 0,02 in por debajo de ella: ya no tocan el número.
     nuevo <- identical(attr(pos, "reparto"), "nuevo")
     # Ítem 20 (v7 RV): el reparto nuevo ya no traza diagonales; sus guías van rectas por un carril común.
-    ac <- if (aire < .std_comp("reparto", "cifra_chica", "con_guia") - 1e-6) .std_comp("reparto", "cifra_chica", "margen") else 0
+    # Sin guía, la base de la cifra queda a `margen` de su barra sea cual sea su letra: con nueve públicos va a 9 pt y, con
+    # el lugar pensado para 12, quedaba más cerca de la barra de arriba que de la suya.
+    ac <- if (aire < .std_comp("reparto", "cifra_chica", "con_guia") - 1e-6)
+      .std_comp("reparto", "cifra_chica", "margen") + .LAM_ASCENSO * (.std_valor("ppt", "tipografia", "cifra_fuera") - .std_pt("cifra_fuera")) / 72 else 0
     for (k in seq_along(peq)) {
-      if (ac > 0) {} else if (nuevo) .lam_callout_carril(lz, cs[k], pos[k], y, tenue, y_cifra = y - 0.06) else   # sin guía al acercarla
+      if (ac != 0) {} else if (nuevo) .lam_callout_carril(lz, cs[k], pos[k], y, tenue, y_cifra = y - 0.06) else   # sin guía al acercarla
         .lam_callout_guia(lz, cs[k], pos[k], y, 0.03, y - 0.04, FALSE, tenue)   # CCSS-14: la de siempre (Arte idéntico)
       .lam_txt(lz, peq[[k]]$v, pos[k] - 0.32, y - 0.28 + ac, 0.64, 0.22, .std_pt("cifra_fuera"), azul, bold = TRUE,
                align = "center", nombre = "cifra_fuera")
