@@ -46,7 +46,8 @@ identidad exacta, monotonicidad y que el tag apunte a `HEAD`.
 Ejecuta lo que declaran los workflows vigentes, no una lista recordada.
 Primero el pre-flight rápido, que tarda unos 20 segundos y espeja los pasos
 baratos de `quality.yml` (gobernanza documental, Agentic OS, lock de R, contrato
-de release, tests de desktop, contratos de `scripts/tests` y baseline de deuda):
+de release, tests de desktop, contratos de `scripts/tests`, baseline de deuda y
+tipos de la interfaz):
 
 ```bash
 make preflight-rapido
@@ -57,10 +58,9 @@ R sobre un árbol que el CI rechazará en el primer minuto. Después, el resto d
 gate:
 
 ```bash
-pnpm -C frontend exec tsc --noEmit --pretty false
 pnpm -C frontend test
 pnpm -C frontend exec vite build --outDir /tmp/prosecnur-vite-build --emptyOutDir
-Rscript -e "pkgload::load_all('api', quiet=TRUE); testthat::test_dir('api/tests/testthat', reporter='summary')"
+Rscript scripts/suite-r.R
 ```
 
 Completa los contratos de UI con Chromium (`scripts/tests/ui-quick-check-*` y
