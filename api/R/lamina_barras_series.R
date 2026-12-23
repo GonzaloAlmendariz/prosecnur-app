@@ -166,7 +166,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
 .lam_barras_series_caja <- function(leyenda_abajo) {
   g_ <- .std_geom
   y0 <- g_("zona_datos_y0") + 0.05; y1 <- g_("contenido_y1") - (if (leyenda_abajo) 0.45 else 0.05)
-  x0 <- g_("margen_izq"); x1 <- g_("ancho") - g_("margen_der") - .std_reserva_derecha()
+  x0 <- g_("margen_izq"); x1 <- g_("ancho") - g_("margen_der")
   c(x0, y0, x1 - x0, y1 - y0)
 }
 

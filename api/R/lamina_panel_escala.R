@@ -88,7 +88,8 @@
   mejor <- NULL; encima <- FALSE
   for (size in tamanos) {
     inicio <- min(R$columna_min, tope, max(R$columna_corta, max(.lam_ancho_tinta(rot, size, TRUE)) + 0.25))   # nombres cortos: la barra gana lo que sobra
-    for (wlab in if (ancho) fija else seq(inicio, tope, by = 0.1)) {
+    # Una barra sin rótulo (su afirmación es el título de la lámina) empieza en el margen.
+    for (wlab in if (ancho) fija else if (!any(nzchar(rot))) 0 else seq(inicio, tope, by = 0.1)) {
       m <- medir(size, wlab)
       if (is.null(mejor) || (m$sirve && !mejor$sirve) || (m$sirve == mejor$sirve && m$total < mejor$total - 1e-9)) mejor <- m
       if (m$sirve && m$total <= disp && m$lineas <= 3) { mejor <- m; break }

@@ -244,7 +244,7 @@
   if (isTRUE(espec$con_tabla)) return(g_("margen_izq"))
   if (isTRUE(espec$grande)) {   # el radar solo grande, centrado en su zona (lamina_radar_costado.R)
     w <- .lam_radar_zona(espec)$w
-    return(g_("margen_izq") + (g_("ancho") - g_("margen_izq") - g_("margen_der") - .std_reserva_derecha() - w) / 2)
+    return(g_("margen_izq") + (g_("ancho") - g_("margen_izq") - g_("margen_der") - w) / 2)
   }
   if (.std_reserva_derecha() > 0) return(max(g_("margen_izq"), (g_("margen_izq") + g_("ancho") - g_("margen_der") - R$ancho) / 2))
   g_("ancho") / 2 - R$ancho / 2

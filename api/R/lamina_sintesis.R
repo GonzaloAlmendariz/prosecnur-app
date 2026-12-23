@@ -22,7 +22,7 @@
 #' @keywords internal
 .lam_sint_zona <- function() {
   g_ <- .std_geom
-  list(x0 = g_("margen_izq"), x1 = g_("ancho") - g_("margen_der") - .std_reserva_derecha(),
+  list(x0 = g_("margen_izq"), x1 = g_("ancho") - g_("margen_der"),
        y0 = g_("zona_datos_y0"), y1 = g_("contenido_y1") - 0.1)
 }
 

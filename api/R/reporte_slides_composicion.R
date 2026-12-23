@@ -127,7 +127,7 @@
     tit_c <- if (is.character(tit_c) && length(tit_c) && !is.na(tit_c[1])) tit_c[1] else NULL
     caben <- .lam_mixta_caben(especs_c, .lam_mixta_geo(stype), unname(els), helpers$title_of_var, titulo = tit_c)
     para_lamina <- rendered
-    enc_c <- if (any(!caben)) .lam_mixta_encabezados(especs_c, unname(els), helpers$title_of_var)
+    enc_c <- if (any(!caben)) .lam_mixta_encabezados(especs_c, unname(els), helpers$title_of_var, tit_c)
     for (i in which(!caben)) {
       # G6/A12: sin título ni subtítulo (el panel tiene su encabezado) y con el alto real de su cajón (lamina_titulo_lienzo.R).
       alto_i <- .composicion_alto_respaldo(stype, i, enc_c$preguntas[[i]] %||% NULL, (enc_c$publicos %||% list())[i][[1]] %||% NULL)
@@ -147,9 +147,15 @@
     b <- .lam_grilla_base(if (is.character(decl) && length(decl) && nzchar(trimws(decl[1]))) decl[1], unname(els), unname(rendered), FALSE, function(e) NULL)
     redib <- .lam_mixta_redibujador(unname(els), function(el, ancho_slot, alto_slot) helpers$render_element(el, ancho_slot = ancho_slot, alto_slot = alto_slot),
                                     helpers$inject_title_override)
-    nativo <- .lam_composicion_mixta(doc, stype, unname(para_lamina), unname(els), slide, titulo_de_var = helpers$title_of_var, base = b$base,
-                                     solo_base_declarada = b$solo, redibujar = redib)
-    if (!is.null(nativo)) return(list(doc = .texto2_dibujar_texto(nativo, slide), rendered = unname(rendered), elementos = els))
+    componer <- function(d, ps, s) {
+      d <- .lam_composicion_mixta(d, stype, ps, unname(els), s, titulo_de_var = helpers$title_of_var, base = b$base,
+                                  solo_base_declarada = b$solo, redibujar = redib)
+      if (!is.null(d)) .texto2_dibujar_texto(d, s)
+    }
+    # La escala con texto al lado que no cabe ni achicada sale en varias láminas, con su texto en cada una (lamina_texto_partir.R).
+    nativo <- if (!all(caben)) .lam_texto1_partir(doc, stype, rendered[[1]], els[[1]], slide, helpers$title_of_var, function(d, p, s) componer(d, list(p), s))
+    nativo <- nativo %||% componer(doc, unname(para_lamina), slide)
+    if (!is.null(nativo)) return(list(doc = nativo, rendered = unname(rendered), elementos = els))
   }
   tipo_std <- if (identical(stype, "graficos_2_vertical")) "p_slide_2_graficos_vertical" else stype
   if (.lam_compositor_aplica_paneles(unname(rendered), slide, tipo = tipo_std)) {

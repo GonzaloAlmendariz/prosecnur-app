@@ -95,7 +95,7 @@
   }
   if (isTRUE(espec$grande)) {
     g_ <- .std_geom
-    w <- min(.LAM_RADAR_GRANDE_W, g_("ancho") - g_("margen_izq") - g_("margen_der") - .std_reserva_derecha())
+    w <- min(.LAM_RADAR_GRANDE_W, g_("ancho") - g_("margen_izq") - g_("margen_der"))
     return(list(w = w, enteros = TRUE, rot_max = .LAM_RADAR_ROT_GRANDE, ajustada = TRUE))
   }
   list(w = R$ancho, enteros = FALSE, rot_max = R$rot_max, ajustada = FALSE)
