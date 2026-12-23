@@ -50,7 +50,7 @@
 # (no regex sobre texto) para no confundir comentarios ni llamadas multilínea;
 # mismo enfoque que .errores_escanear_codigos en errors_registry.R.
 .session_schema_escanear_claves <- function(dir_r) {
-  archivos <- list.files(dir_r, pattern = "\\.R$", full.names = TRUE)
+  archivos <- .fuentes_r_con(dir_r, .session_schema_setters)
   # El propio censo y el registro de errores contienen literales que no son
   # escrituras reales: fuera del alcance.
   archivos <- archivos[!basename(archivos) %in% c("session_schema.R", "errors_registry.R")]
