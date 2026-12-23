@@ -813,6 +813,8 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   for (i in seq_along(laminas)) {
     xml <- laminas[[i]]
     formas <- .verif_formas(xml)
+    # La barra de ejemplo de "Cómo leer" no es un resultado: su grosor no se mide (Contabilidad p7, 23-12); sus textos, sí.
+    if (grepl('name="prosecnur:top_two_box"', xml, fixed = TRUE)) formas <- Filter(function(f) nzchar(f$texto), formas)
 
     # R1 y R2: grosor y numero de barras en escala.
     gr_esc <- .verif_graficos(.verif_segmentos(formas, .VERIF_RAMPA))
