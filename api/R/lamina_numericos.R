@@ -98,7 +98,7 @@
   lo <- floor(espec$rango[1]); hi <- ceiling(espec$rango[2]); if (hi <= lo) hi <- lo + 1
   paso <- .lam_paso_guias(lo, hi)
   if (paso >= 5) { lo <- floor(lo / paso) * paso; hi <- ceiling(hi / paso) * paso; paso <- .lam_paso_guias(lo, hi) }
-  wr <- .lam_num_ancho_rotulo(G$rotulo, 1.75, 12)   # rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
+  wr <- .lam_num_ancho_rotulo((espec$todo %||% G)$rotulo, 1.75, 12)   # rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
   xl <- ml + wr + 0.15; wl <- W - mr - xl - 1.7; px <- function(v) xl + wl * (v - lo) / (hi - lo); fila <- (yf - yt - 0.9) / k
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
@@ -167,7 +167,7 @@
   if (dom[2] >= hi) hi <- hi + paso
   if (dom[1] <= lo && (lo - paso >= 0 || dom[1] < 0)) lo <- lo - paso
   dn <- if (isTRUE(espec$denso)) .lam_numericos_denso(espec)   # muchos grupos: filas juntas (lamina_numericos_muchos.R)
-  wr <- dn$w %||% .lam_num_ancho_rotulo(espec$rotulos, 2.05, 13)   # al cuerpo mayor que puede tocarle; rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
+  wr <- dn$w %||% .lam_num_ancho_rotulo((espec$todo %||% espec)$rotulos, 2.05, 13)   # al cuerpo mayor que puede tocarle; rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
   xl <- ml + wr + 0.15; wl <- W - mr - xl - 1.8
   # Si el mínimo sigue en el borde (el eje no baja de cero), el eje se corre a la derecha lo que mide ese número, que
   # así se escribe a su costado como los demás en vez de subirse encima de la barra.
@@ -251,7 +251,7 @@
   }
   dn <- if (isTRUE(espec$denso)) .lam_numericos_denso(espec)   # muchas filas: juntas, con la columna más ancha (lamina_numericos_muchos.R)
   if (!is.null(dn)) con_n <- FALSE else espec$rotulos <- .lam_pesas_rotulos(espec$rotulos, con_dif, avisar = TRUE)   # R3: completos; recorte con aviso sólo si no caben en 3 líneas
-  wrot0 <- dn$w %||% .lam_pesas_ancho_rotulo(espec$rotulos, con_dif); if (!is.finite(wrot0)) wrot0 <- if (con_dif) 2.8 else 2.2   # L10-1
+  wrot0 <- dn$w %||% .lam_pesas_ancho_rotulo(if (is.null(espec$todo)) espec$rotulos else .lam_pesas_rotulos(espec$todo$rotulos, con_dif), con_dif); if (!is.finite(wrot0)) wrot0 <- if (con_dif) 2.8 else 2.2   # L10-1
   xl <- ml + wrot0 + 0.2; wl <- x_der - xl - (if (con_dif) 2.4 else 1.0)
   yb <- yt + 0.75; fila <- (yf - yb - 0.6) / k
   tp <- .lam_pesas_tabla_alinear(tp, yb, fila)   # la tabla al costado ocupa el alto del gráfico, fila con fila (lamina_tabla_costado.R)
@@ -389,14 +389,14 @@
       k >= 1L && k <= 12L && dos_lineas(espec$rotulos, wr, 12) && all(.lam_ancho_txt(espec$cifras, 16, TRUE) <= paso - 0.05)
     },
     boxplot = {
-      k <- NROW(espec$grupos); fila <- (yf - yt - 0.9) / max(1L, k); wr <- .lam_num_ancho_rotulo(espec$grupos$rotulo, 1.75, 12)   # lamina_rotulos_numericos.R
+      k <- NROW(espec$grupos); fila <- (yf - yt - 0.9) / max(1L, k); wr <- .lam_num_ancho_rotulo((espec$todo %||% espec$grupos)$rotulo, 1.75, 12)   # lamina_rotulos_numericos.R
       k >= 1L && fila >= 0.3 &&   # hasta trece grupos; con más se reparte (lamina_numericos_muchos.R)
         all(vapply(espec$grupos$rotulo, function(x) .lam_alto_txt(x, wr, 12, TRUE), 0) <= fila * 0.95) &&
         is.null(espec$cortes_chip)
     },
     media_rango = {
       k <- length(espec$media); fila <- (yf - yt - 1.0) / max(1L, k)
-      k >= 1L && k <= 12L && is.finite(.lam_media_rango_rotulo_pt(espec$rotulos, fila, .lam_num_ancho_rotulo(espec$rotulos, 2.05, 13))) &&
+      k >= 1L && k <= 12L && is.finite(.lam_media_rango_rotulo_pt(espec$rotulos, fila, .lam_num_ancho_rotulo((espec$todo %||% espec)$rotulos, 2.05, 13))) &&
         all(.lam_ancho_txt(paste("Media", espec$cifras), 12, TRUE) <= 1.55)
     },
     pesas = {
@@ -404,7 +404,7 @@
       tp <- .lam_pesas_tabla_plan(espec); if (!is.null(tp) && !identical(tp$lugar, "omitir")) yf <- tp$graf_y1   # la tabla debajo le quita alto
       fila <- (yf - yt - 0.75 - 0.6) / max(1L, k)
       rot <- .lam_pesas_rotulos(espec$rotulos, espec$mostrar_diferencia)   # R3: hasta 3 líneas (graficos_rotulo_completo.R)
-      wrot <- .lam_pesas_ancho_rotulo(rot, espec$mostrar_diferencia); extra <- if (any(is.finite(espec$n_fila))) 0.3 else 0
+      wrot <- .lam_pesas_ancho_rotulo(if (is.null(espec$todo)) rot else .lam_pesas_rotulos(espec$todo$rotulos, espec$mostrar_diferencia), espec$mostrar_diferencia); extra <- if (any(is.finite(espec$n_fila))) 0.3 else 0
       k >= 1L && k <= 12L && is.finite(wrot) && .lam_pesas_caben(rot, wrot) &&
         all(vapply(rot, function(x) .lam_alto_txt(x, wrot, 13, TRUE), 0) + extra <= fila)
     },

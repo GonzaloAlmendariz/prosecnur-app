@@ -67,6 +67,35 @@ test_that("un ranking con puntos de veinte opciones se reparte en dos láminas c
   expect_identical(eje[[1]], eje[[2]])
 })
 
+test_that("en un gráfico repartido el eje empieza y termina en el mismo sitio, aunque los nombres largos queden en una lámina", {
+  skip_if_not_installed("officer")
+  fx <- .ld_fuente(); ch <- fx$inst$est$choices
+  largo <- "Provincia constitucional del Callao y los distritos del norte de Lima"
+  ch$label[ch$list_name == "rg" & ch$name == "1"] <- largo; fx$inst$est$choices <- ch
+  casos <- list(boxplot = p_boxplot("est$horas", cruce = "est$region"), media_rango = p_media_rango("est$horas", cruce = "est$region"))
+  for (nm in names(casos)) {
+    m <- .tp_mazo(list(p_slide_1_grafico(grafico = casos[[nm]], titulo = "Resultado")), fx = fx)
+    expect_gte(length(m), 2L)
+    con <- vapply(m[1:2], function(l) any(startsWith(gsub("[[:space:]]", "", l$formas$texto), gsub(" ", "", largo))), TRUE)
+    expect_identical(con, c(TRUE, FALSE), info = nm)
+    x <- lapply(m, function(l) l$formas$x[l$formas$nombre == paste0(nm, ":eje")])
+    expect_gt(length(x[[1]]), 2L); expect_equal(x[[1]], x[[2]], tolerance = 1e-3, info = nm)
+  }
+  # El ranking con puntos.
+  d <- data.frame(cat = c(largo, sprintf("Opción %d", 2:20)), v = 40:21)
+  e <- attr(graficar_lollipop(d, "cat", "v"), "pulso_espec")
+  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp")); n0 <- length(doc)
+  o <- .lam_laminas_lollipop(doc, e, "Resultado"); out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
+  expect_identical(o$partes, 2L)
+  x <- lapply(n0 + 1:2, function(k) { f <- .lam_geom_formas(xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k)))); f$x[f$nombre == "lollipop:eje"] })
+  expect_gt(length(x[[1]]), 2L); expect_equal(x[[1]], x[[2]], tolerance = 1e-3)
+  # El promedio en filas, con más grupos de los que caben en una lámina.
+  k <- 26L
+  e <- list(tipo = "numerico", etiqueta = "Media", rotulos = c(largo, sprintf("Grupo %d", 2:k)), valores = seq_len(k), cifras = as.character(seq_len(k)), n = c(1200, rep(20, k - 1L)))
+  g <- lapply(.lam_numericos_laminas(e), .lam_numerico_filas_geom)
+  expect_gte(length(g), 2L); expect_equal(g[[1]][c("xb", "wb")], g[[2]][c("xb", "wb")])
+})
+
 test_that("doce afirmaciones divergentes van en dos láminas de seis, con el mismo largo por punto", {
   skip_if_not_installed("officer")
   m <- .ld_lamina(p_barras_divergentes(vars = paste0("est$a", 1:12), n_negativas = 2))

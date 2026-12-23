@@ -14,7 +14,7 @@
   if (identical(espec$tipo, "media_rango")) espec$dominio <- c(min(espec$inf), max(espec$sup))
   cabe <- function(e) if (identical(e$forma, "filas")) .lam_numerico_filas_cabe(e) else isTRUE(.lam_numericos_cabe(e))
   for (n in seq_len(min(.std_comp("numericos_muchos", "laminas_max"), k))) {
-    partes <- unname(lapply(split(seq_len(k), .lam_reparto_parejo(k, n)), function(i) .lam_numericos_corte(espec, i)))
+    partes <- unname(lapply(split(seq_len(k), .lam_reparto_parejo(k, n)), function(i) .lam_numericos_corte(espec, i, filas = ceiling(k / n))))
     if (all(vapply(partes, cabe, TRUE))) return(partes)
     if (!espec$tipo %in% c("media_rango", "pesas")) next
     juntas <- lapply(partes, function(e) { e$denso <- TRUE; e })   # las filas se juntan antes de pasar a otra lámina
@@ -36,12 +36,17 @@
   pesas = if (is.null(.lam_pesas_tabla_plan(espec))) length(espec$rotulos))
 
 #' Las filas `i` de un gráfico de números, con el eje del gráfico entero
+#'
+#' `todo` guarda los nombres, las cifras y los casos de todas las filas, y las filas de la lámina más llena: con ellos se
+#' miden las columnas y la letra, para que el eje empiece y termine en el mismo sitio en cada lámina.
 #' @keywords internal
-.lam_numericos_corte <- function(espec, i) {
+.lam_numericos_corte <- function(espec, i, filas = length(i)) {
   campos <- switch(espec$tipo, numerico = c("valores", "cifras", "rotulos", "n"), boxplot = "atipicos", media_rango = c("media", "cifras", "inf", "sup", "n", "rotulos"),
                    pesas = c("rotulos", "a", "b", "cifras_a", "cifras_b", "textos_diferencia", "n_fila"))
   k <- .lam_numericos_k(espec)
   if (identical(espec$tipo, "numerico")) espec$tope <- espec$tope %||% max(espec$valores)
+  espec$todo <- if (identical(espec$tipo, "boxplot")) list(rotulo = espec$grupos$rotulo) else espec[c("rotulos", "cifras", "n", "n_fila")]
+  espec$todo$filas <- filas
   for (cc in campos) if (length(espec[[cc]]) == k) espec[[cc]] <- espec[[cc]][i]
   if (identical(espec$tipo, "boxplot")) espec$grupos <- espec$grupos[i, , drop = FALSE]
   # Un separador va después de la fila que cierra su bloque: queda en la lámina que la lleva, salvo que sea la última.
@@ -54,14 +59,18 @@
 #' @keywords internal
 .lam_numericos_denso <- function(espec) {
   C <- function(v) .std_comp("numericos_muchos", v); g <- .std_geom
-  rango <- identical(espec$tipo, "media_rango"); n <- if (rango) espec$n else espec$n_fila; k <- length(espec$rotulos)
+  rango <- identical(espec$tipo, "media_rango"); k <- length(espec$rotulos)
   if (k < 1L || (!rango && !is.null(.lam_pesas_tabla_plan(espec)))) return(NULL)
-  rot <- if (any(is.finite(n))) ifelse(is.finite(n), sprintf("%s (n\u00a0=\u00a0%s)", espec$rotulos, format(round(n), big.mark = ",", trim = TRUE)), espec$rotulos) else as.character(espec$rotulos)
-  fila <- (g("contenido_y1") - g("zona_datos_y0") - if (rango) 1.0 else 1.35) / k
+  nombres <- function(e) {
+    n <- if (rango) e$n else e$n_fila
+    if (any(is.finite(n))) ifelse(is.finite(n), sprintf("%s (n\u00a0=\u00a0%s)", e$rotulos, format(round(n), big.mark = ",", trim = TRUE)), e$rotulos) else as.character(e$rotulos)
+  }
+  rot <- nombres(espec); todos <- nombres(espec$todo %||% espec)
+  fila <- (g("contenido_y1") - g("zona_datos_y0") - if (rango) 1.0 else 1.35) / (espec$todo$filas %||% k)
   if (fila < C("fila_min")) return(NULL)
   for (pt in C("rotulo_pt")) {
-    w <- min(C("columna_densa"), max(1.6, .lam_ancho_tinta(rot, pt) + 0.3)); alto <- vapply(rot, .lam_alto_txt, 0, w = w, size = pt, USE.NAMES = FALSE)
-    if (all(alto - 0.1 <= fila * 0.96) && all(.lam_lineas_tinta(rot, w, pt) <= 2L)) return(list(rotulos = rot, w = w, pt = pt, alto = alto))
+    w <- min(C("columna_densa"), max(1.6, .lam_ancho_tinta(todos, pt) + 0.3)); alto <- vapply(rot, .lam_alto_txt, 0, w = w, size = pt, USE.NAMES = FALSE)
+    if (all(vapply(todos, .lam_alto_txt, 0, w = w, size = pt) - 0.1 <= fila * 0.96) && all(.lam_lineas_tinta(todos, w, pt) <= 2L)) return(list(rotulos = rot, w = w, pt = pt, alto = alto))
   }
   NULL
 }
@@ -71,15 +80,15 @@
 #' @keywords internal
 .lam_numerico_filas_geom <- function(espec, unidad_n = "respuestas") {
   C <- function(v) .std_comp("numericos_muchos", v); g <- .std_geom
-  k <- length(espec$valores); ml <- g("margen_izq"); fin <- g("ancho") - g("margen_der")
+  k <- espec$todo$filas %||% length(espec$valores); ml <- g("margen_izq"); fin <- g("ancho") - g("margen_der")
   y0 <- g("zona_datos_y0") + C("sobre_filas"); fila <- min(C("fila_max"), (g("contenido_y1") - y0) / max(1L, k))
   if (k < 1L || fila < C("fila_min")) return(NULL)
-  w_cifra <- max(.lam_ancho_tinta(espec$cifras, 14, TRUE)) + 0.3
-  casos <- ifelse(is.finite(espec$n), sprintf("%s %s", format(round(espec$n), big.mark = ",", trim = TRUE), unidad_n), "")
-  w_casos <- if (any(nzchar(casos))) max(.lam_ancho_tinta(casos, 11)) + 0.3 else 0
+  todo <- espec$todo %||% espec; w_cifra <- max(.lam_ancho_tinta(todo$cifras, 14, TRUE)) + 0.3
+  en_casos <- function(n) ifelse(is.finite(n), sprintf("%s %s", format(round(n), big.mark = ",", trim = TRUE), unidad_n), "")
+  casos <- en_casos(espec$n); ct <- en_casos(todo$n); w_casos <- if (any(nzchar(ct))) max(.lam_ancho_tinta(ct, 11)) + 0.3 else 0
   for (pt in C("rotulo_pt")) for (frac in C("columna")) {
-    w <- min((fin - ml) * frac, max(1, .lam_ancho_tinta(espec$rotulos, pt) + 0.3))
-    if (all(vapply(espec$rotulos, .lam_alto_txt, 0, w = w, size = pt) - 0.1 <= fila * 0.96)) {
+    w <- min((fin - ml) * frac, max(1, .lam_ancho_tinta(todo$rotulos, pt) + 0.3))
+    if (all(vapply(todo$rotulos, .lam_alto_txt, 0, w = w, size = pt) - 0.1 <= fila * 0.96)) {
       xb <- ml + w + 0.1
       return(list(ml = ml, w = w, pt = pt, xb = xb, wb = fin - w_casos - w_cifra - xb, w_cifra = w_cifra, w_casos = w_casos, fin = fin, casos = casos,
                   y0 = y0, fila = fila, g = min(C("barra_max"), fila * C("barra_frac"))))
