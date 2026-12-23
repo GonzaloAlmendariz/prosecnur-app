@@ -10,19 +10,17 @@ y el puente `window.__pulsoNav`. No requiere scripts fuera del repositorio.
 
 ## 1. Elige proyecto
 
-Si el usuario no indica uno, selecciona por cobertura:
+Si el usuario no indica uno, selecciona por cobertura. Cada carpeta de
+`api/inst/reference_projects/` trae un proyecto anonimizado o ficticio, y su
+`reference-project.json` declara qué aporta (`aporta`) y qué módulos recorre
+(`modulos_cubiertos`). La lista al día sale con:
 
-| Proyecto | Cobertura principal |
-|---|---|
-| `acnur_acg` | pipeline completo, gráficos y territorio |
-| `acnur_pdm` | repeats, universo y dashboard |
-| `acrconta` | acreditación multiactor, Sheets y plan |
-| `hsvg2026` | cálculo de muestra de cursos-horario a escala |
+```bash
+grep '"aporta"' api/inst/reference_projects/*/reference-project.json
+```
 
-Los proyectos reales anonimizados viven en
-`api/inst/reference_projects/<slug>/<slug>.pulso`. Verifica cobertura/PII con
-`make reference-project-verify`. Para interacción o mutación usa siempre la
-copia temporal que prepara:
+Verifica cobertura/PII con `make reference-project-verify`. Para interacción o
+mutación usa siempre la copia temporal que prepara:
 
 ```bash
 make reference-project-run REFERENCE_PROJECT=<slug>
@@ -155,8 +153,7 @@ make reference-project-visual-matrix REFERENCE_PROJECT=<slug>
 
 Guarda evidencia en la ruta temporal reportada por el runner. Registra proyecto,
 URL/dirección final, readiness, viewport, screenshot y errores de
-página/API/recursos. Quien actúe como QA o gate permanece read-only; sólo el
-owner de implementación aprovecha HMR para editar sus globs.
+página/API/recursos.
 
 ## 6. Higiene
 
@@ -170,7 +167,7 @@ owner de implementación aprovecha HMR para editar sus globs.
 
 ## 7. Trampas de medición del QA visual
 
-Cada una costó al menos un ciclo. Vivían en `CLAUDE.md`; su sitio es este skill.
+Cada una costó al menos un ciclo.
 
 - **El tope por defecto son 30 s y no alcanza para Monitoreo**: su warm start
   con proyecto real tarda 4–6 min, así que el runner se rinde en

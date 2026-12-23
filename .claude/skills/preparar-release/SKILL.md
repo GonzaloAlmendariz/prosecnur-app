@@ -25,8 +25,7 @@ no hagas el bump por inferencia ni para “probar” el workflow.
 - Exige working tree limpio y una unidad cerrada. Conserva cambios ajenos y no
   incorpores artefactos de QA o build.
 - Congela versión objetivo, rango de commits, plataformas y canal. Tag, push,
-  ejecución remota y publicación requieren autoridad explícita; sólo el lead
-  controla esos efectos externos.
+  ejecución remota y publicación requieren autoridad explícita.
 
 ## 2. Identidad y notas
 
@@ -82,9 +81,9 @@ visual proporcional con proyecto de referencia.
 ### `stable`
 
 - Se inicia únicamente por push de un tag `vX.Y.Z`.
-- Corre `stable --tag`, Quality y ambos builds sin tolerancias.
-- Exige integridad del instalador y del ZIP Windows, su `latest.yml`, y los dos
-  DMG de macOS verificados con `hdiutil`.
+- Corre `stable --tag`, Quality y ambos builds.
+- Exige integridad del instalador y del ZIP Windows y su `latest.yml`. Los DMG
+  de macOS que salgan se verifican con `hdiutil`.
 - Windows es el artefacto **bloqueante**; el DMG de macOS es best-effort y su
   ausencia deja un warning, no un fallo. Un archivo de Windows ausente sí
   detiene el release.

@@ -7,7 +7,7 @@ paths:
 
 # Láminas, gráficos e informes
 
-**Cierre.** El PPT, el Word o el PDF se convierte a imagen y se lee página por página: cortes, textos montados, aire vacío, leyenda, orden y cifras contra su tabla. Se dice qué páginas se vieron. En PPT pasa además `test-graficos-geometria-extrema.R`, y un tipo de lámina nuevo entra a ese catálogo.
+**Cierre.** El PPT, el Word o el PDF se convierte a imagen y se lee página por página: cortes, textos montados, aire vacío, leyenda, orden y cifras contra su tabla. Se dice qué páginas se vieron. LibreOffice dibuja igual `vert` y `vert270`, pone en horizontal un marcador vacío y no ajusta el texto a su caja como PowerPoint: lo que dependa de eso se declara sin comprobar. Cada conversión lleva su perfil (`-env:UserInstallation=file://<carpeta temporal>`), porque dos sesiones con el mismo se bloquean. En PPT pasa además `test-graficos-geometria-extrema.R`, y un tipo de lámina nuevo entra a ese catálogo.
 
 **Estudios reales.** Se trabajan dentro de la app: lo que un informe necesita queda en su `.pulso`, no en un script aparte.
 

@@ -1,6 +1,6 @@
 ---
 name: preparar-loop-indefinido
-description: Arma, actualiza y rearma el encargo de un /loop indefinido - el archivo de encargo que cada tick vuelve a abrir y es la única memoria que sobrevive a la compactación. Usar cuando el usuario pida "déjalo en loop", "sigue sin detenerte", "prepara un loop indefinido", al armar el reloj del loop, o al retomar un loop abierto en otra sesión.
+description: Arma, actualiza y rearma el encargo de un /loop indefinido - el archivo de encargo que cada tick vuelve a abrir y es la única memoria que sobrevive a la compactación - y lleva las metas que duran varias sesiones. Usar cuando el usuario pida "déjalo en loop", "sigue sin detenerte", "prepara un loop indefinido", "abre un goal de X" o "sigue con el goal", al armar el reloj del loop, o al retomar en otra sesión un loop o una meta abierta.
 ---
 
 # Loop indefinido — preparar el encargo
@@ -149,6 +149,37 @@ y ese turno lo relanza de inmediato, antes de trabajar.
 6. **Pregunta el tope de consumo** («¿hasta qué porcentaje del uso semanal?») y
    anótalo en la primera línea del encargo, junto a la cadencia.
 
+## Meta de varias sesiones
+
+Hay calidades que no se alcanzan en una tanda: que el mazo salga sin retoques,
+que la app se vea como una sola. Cuando el trabajo va a volver sesión tras
+sesión, el encargo se acompaña de un documento de la meta, que dura más que el
+loop. Vive en la memoria del proyecto (`project_goal_<tema>.md`) y no en el
+repo, que es público. Lleva tres partes:
+
+- **Vara**: de 4 a 8 afirmaciones comprobables, cada una con su medición. Se
+  nombra la calidad ("el mazo sale sin retoques") y no una tarea ("arreglar el
+  pie de la lámina 9"). Lo que no se puede medir no es vara.
+- **Cola**: lo que falta, con dónde vive y su estado: sin empezar, a medias (con
+  lo que falta), hecho (con su evidencia) o bloqueado (con lo que lo
+  desbloquea).
+- **Trampas**: lo que ya llevó a una conclusión falsa.
+
+Al continuar una meta:
+
+1. Se muestra la cola entera, no "faltan 3".
+2. Se mide antes de tocar nada, y el número o la captura de partida se anota.
+3. Se toma el siguiente punto de la cola, no el más fácil ni el más vistoso.
+4. Se mide después. Una comprobación que pasaría igual sin el arreglo no prueba
+   nada.
+5. Lo que se aprenda de un punto que no se tocó también se anota: de dónde sale
+   un valor, qué lo bloquea.
+6. Un hallazgo nuevo entra a la cola aunque se cierre en el momento.
+
+La meta la cierra sólo el usuario. Si el final se comprueba con un comando o una
+cifra, no hace falta reloj: basta el `/goal <condición>` de Claude Code, que
+sigue turno a turno hasta cumplirla.
+
 ## El control del loop
 
 Gonzalo, 2026-11-12, al cerrar el loop del rediseño de Procesamiento: «Me
@@ -160,7 +191,7 @@ mismo». Lo que ese loop hacía en cada tick, y que todo loop indefinido hace:
   lanzan agentes nuevos; en el tope se detiene todo y se avisa. Se dice con
   franqueza qué cabe en el margen y en qué orden.
 - **El ritmo se ajusta al margen, y se dice.** Con margen amplio de consumo y la
-  máquina tranquila, se suma un writer (hasta el máximo de la oleada); con poco
+  máquina tranquila, se suma un writer (hasta dos, en archivos distintos); con poco
   margen o la máquina cargada, se baja a uno, o a ninguno y solo se verifica.
   Cada cambio de ritmo se anuncia con su motivo ("vamos en 70 % con 10 de
   margen: subo a tres agentes"; "77 %: no lanzo más"). Gonzalo, 2026-11-12:
@@ -175,9 +206,11 @@ mismo». Lo que ese loop hacía en cada tick, y que todo loop indefinido hace:
   nunca dos corridas pesadas (gates, tsc, capturas, servidores) a la vez. Si la
   máquina se resiente o el usuario lo avisa, baja a un agente por vez. El
   backend del usuario no se toca.
-- **Cada entrega pasa por un tercero antes del commit.** Escritor → verificador o
-  QA independiente en la app → commit por nombre de archivo. Un rechazo vuelve
-  al mismo escritor con los hallazgos numerados, no a uno nuevo.
+- **Cada entrega pasa por un tercero antes del commit.** Escritor → segunda
+  mirada de quien no la escribió (`critico-visual` para lo que se ve,
+  `revisor-metodologico` para las cifras) y las comprobaciones de `CLAUDE.md` →
+  commit por nombre de archivo. Un rechazo vuelve al mismo escritor con los
+  hallazgos numerados, no a uno nuevo.
 - **La vara del prototipo o del contrato en cada QA**, con veredicto por
   pantalla (fiel, fiel con diferencias menores, no fiel) y causa de cada
   diferencia (el motor no da el dato, decisión escrita, o defecto).
@@ -232,9 +265,8 @@ mismo». Lo que ese loop hacía en cada tick, y que todo loop indefinido hace:
   instrucciones textuales, las cifras que no guarda nadie más, las prohibiciones
   y las trampas.
 - Cuando el encargo deje de poder releerse de un vistazo, el bloque duradero baja
-  a `docs/qa/goal-<tema>-<fecha>.md` (skill `/goal`) y el encargo lleva el
-  puntero **más el tablero**. El tablero nunca se sustituye por un puntero: se
-  dibuja siempre en el encargo.
+  al documento de la meta y el encargo lleva el puntero **más el tablero**. El
+  tablero nunca se sustituye por un puntero: se dibuja siempre en el encargo.
 
 ## Anti-patrones — cada uno costó un tick o mató un loop
 
@@ -259,7 +291,7 @@ mismo». Lo que ese loop hacía en cada tick, y que todo loop indefinido hace:
   ya hecho y lo reporta como nuevo.
 - Cerrar el turno sin rearmar después de una interrupción del usuario.
 - Declarar el loop terminado porque la etapa quedó cerrada y el turno «terminó
-  bien». Igual que un GOAL, un loop indefinido lo cierra sólo el usuario;
+  bien». Igual que una meta, un loop indefinido lo cierra sólo el usuario;
   cerrar una etapa no cierra el loop.
 - Un «siguiente» difuso («seguir revisando X»).
 - **Cerrar una etapa con los datos cómodos**: la cadena era perfecta a `n=30` y a
