@@ -11,8 +11,8 @@
 #   2. La barra tiene el grosor que le toca por el número de barras de su lámina y nunca baja del mínimo (1.12 cm).
 #   3. La letra no se achica para que algo quepa.
 #   4. Cuando falta alto cede el aire, todo a la vez y en la misma proporción, hasta su mínimo; la separación entre
-#      afirmaciones de varios públicos cede al final. La cifra que no cabe en su tramo pierde la guía y baja junto a su barra.
-#   5. Si ni así cabe, la lámina se parte.
+#      afirmaciones de varios públicos no cede. La cifra que no cabe en su tramo pierde la guía y baja junto a su barra.
+#   5. Si ni así cabe, la lámina se parte: dos afirmaciones apretadas van en dos láminas.
 #   6. La separación es la misma entre todas las barras de la lámina, salvo que así no quepa. Cuando sobra alto, el aire se
 #      reparte parejo hasta un tope y el conjunto queda centrado.
 # Un ajuste del proyecto (`grosor_piso_cm`) puede pedir barras más gruesas, nunca más delgadas que el mínimo.
@@ -120,14 +120,15 @@
 #' @keywords internal
 .lam_reparto_decidir <- function(bloques, y0, piso_leyenda, comprime = TRUE) {
   ley <- .std_rep("sobre_leyenda"); sobre <- function(s) ley$minimo + s * (ley$preferido - ley$minimo)
-  firme <- FALSE
+  firme <- TRUE
   alto <- function(g, s, ...) .lam_reparto_componer(bloques, y0, g, s, ..., firme = firme)$fin + sobre(s) - y0
   disp <- piso_leyenda - y0; tol <- 1e-6; s_min <- if (isTRUE(comprime)) 0 else 1
   grosores <- .lam_reparto_grosores(bloques)
-  caben <- vapply(grosores, function(g) alto(g, s_min, parejo = 0) <= disp + tol, TRUE)
+  prueba <- function() vapply(grosores, function(g) alto(g, s_min, parejo = 0) <= disp + tol, TRUE)
+  caben <- prueba(); cabe <- any(caben)
+  if (!cabe) { firme <- FALSE; caben <- prueba() }   # la lámina se parte; si llega aquí entera, se dibuja con lo que hay
   g <- grosores[if (any(caben)) which(caben)[1] else length(grosores)]
   parejo <- 0; for (k in 2:1) if (alto(g, s_min, k) <= disp + tol) { parejo <- k; break }   # la misma separación entre todas las barras, si cabe
-  firme <- TRUE; if (alto(g, s_min, parejo) > disp + tol) firme <- FALSE   # la de los temas es la última en ceder: cede antes la de sus barras
   s <- 1; dentro <- 0; entre <- 0; dy <- 0; junta <- NULL
   if (!any(caben)) s <- 0 else if (alto(g, 1, parejo) > disp + tol) {   # falta alto: cede todo el aire en la misma proporción
     lo <- s_min; hi <- 1
@@ -150,7 +151,7 @@
     dy <- max(0, (disp - alto(g, 1, parejo, dentro, entre, junta)) / 2)
   }
   r <- .lam_reparto_componer(bloques, y0 + dy, g, s, parejo, dentro, entre, junta, firme)
-  list(cabe = any(caben), g = g, s = s, parejo = parejo, y0 = y0 + dy, alto = alto(g, 1, parejo), bloques = r$bloques, fin = r$fin,
+  list(cabe = cabe, g = g, s = s, parejo = parejo, y0 = y0 + dy, alto = alto(g, 1, parejo), bloques = r$bloques, fin = r$fin,
        y_leyenda = min(piso_leyenda, r$fin + sobre(s)))
 }
 

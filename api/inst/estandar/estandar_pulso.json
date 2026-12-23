@@ -283,7 +283,7 @@
         "entre_temas_visible": 0.56,
         "entre_textos": {
           "preferido": 0.22,
-          "minimo": 0.06
+          "minimo": 0.12
         },
         "cifra_chica": {
           "preferido": 0.36,

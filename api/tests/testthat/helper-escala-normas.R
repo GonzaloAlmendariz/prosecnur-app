@@ -8,11 +8,11 @@
 .nor_cola <- " y permiten desarrollar con regularidad las actividades de enseñanza e investigación de toda la comunidad"
 
 #' Escala inventada: `n` afirmaciones, cada una con `publicos` barras (0: una barra sin público)
-#' @param largo Textos largos: todos (`TRUE`), ninguno o, con un vector, solo los que diga.
-.nor_espec <- function(n, publicos = 0L, chica = TRUE, largo = FALSE, prefijo = "") {
+#' @param largo Textos largos: todos (`TRUE`), ninguno o, con un vector, solo los que diga. @param cola Lo que alarga el texto.
+.nor_espec <- function(n, publicos = 0L, chica = TRUE, largo = FALSE, prefijo = "", cola = .nor_cola) {
   k <- n * max(1L, publicos); i <- seq_len(k) - 1L
   t1 <- if (chica) 2 + i %% 4 else 10 + i %% 3; t2 <- 9 + (i * 5) %% 13; t5 <- if (chica) 1 + (i * 3) %% 5 else rep(0, k); t4 <- 24 + (i * 7) %% 16
-  frases <- paste0(prefijo, .nor_txt[(seq_len(n) - 1L) %% 9L + 1L], ifelse(rep_len(largo, n), .nor_cola, ""))
+  frases <- paste0(prefijo, .nor_txt[(seq_len(n) - 1L) %% 9L + 1L], ifelse(rep_len(largo, n), cola, ""))
   d <- data.frame(item = sprintf("p%03d", seq_len(k)), N = 172, t1 = t1 / 100, t2 = t2 / 100, t3 = (100 - t1 - t2 - t4 - t5) / 100, t4 = t4 / 100, t5 = t5 / 100)
   d$rotulo <- if (publicos) rep(.nor_pub[seq_len(publicos)], n) else frases
   a <- list(d, "item", "N", paste0("t", 1:5), .nor_niv, var_etiqueta_categoria = "rotulo", colores_grupos = as.list(setNames(.std_paleta("likert"), .nor_niv)),

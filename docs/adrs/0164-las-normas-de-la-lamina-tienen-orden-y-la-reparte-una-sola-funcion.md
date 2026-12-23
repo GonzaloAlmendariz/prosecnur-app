@@ -33,8 +33,8 @@ Cuando dos chocan, cede la de número mayor.
    (Gonzalo, 20-12).
 3. **La letra no se achica para que algo quepa.** Única excepción: la cifra chica de la lámina de nueve públicos, a 9 pt.
 4. **Cuando falta alto cede el aire**, todo a la vez y en la misma proporción, del preferido al mínimo. La separación entre
-   dos afirmaciones de varios públicos cede al final: mientras quepa, mide 1.42 cm. La cifra que no cabe en su tramo
-   pierde la guía y baja junto a su barra.
+   dos afirmaciones de varios públicos no cede: mide 1.42 cm o más. La cifra que no cabe en su tramo pierde la guía y baja
+   junto a su barra.
 5. **Si ni así cabe, la lámina se parte**, en el menor número de láminas y con los altos más parejos.
 6. **La separación es la misma entre todas las barras**, salvo que así no quepa. Si cada afirmación lleva varios públicos,
    hay dos separaciones, siempre las mismas en la lámina: una entre los públicos de una afirmación y otra mayor entre
@@ -81,7 +81,8 @@ parte la lámina, según las normas 3 a 5.
 - El ADR 0065 decía que una barra mide lo mismo en toda la presentación. Ahora mide lo mismo en todas las láminas con el
   mismo número de barras, con dos medidas (1.30 y 1.12 cm). La razón de aquel ADR se mantiene: el tamaño no depende de lo
   que sobre en cada lámina.
-- Algunas láminas que antes se partían ahora caben en una, porque el aire cede antes que la partición.
+- Algunas láminas que antes se partían ahora caben en una, porque el aire cede antes que la partición. No se juntan si
+  las afirmaciones quedarían a menos de 1.42 cm.
 - Las láminas que no son de escala (categóricas, mapas de calor, comparaciones, grillas) conservan su camino actual hasta
   que se decida llevarlas al mismo reparto.
 - `verificar_mazo` no corre todavía al exportar.

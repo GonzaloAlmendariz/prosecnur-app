@@ -61,17 +61,24 @@ test_that("la separación es la misma entre todas las barras aunque los enunciad
   expect_lt(max(huecos(1L, 6L)), 0.01)
 })
 
-test_that("entre dos afirmaciones de varios públicos quedan 1.40 cm: cuando falta alto cede antes el aire entre públicos", {
+test_that("entre dos afirmaciones de varios públicos quedan 1.40 cm: cede el aire entre públicos o la lámina se parte", {
   # Contabilidad y Arte (22-12): al juntar láminas partidas la separación entre temas bajaba a 0.95 cm (B2 de verificar_mazo).
+  revisar <- function(f, publicos) {
+    s <- f[f$nombre == "segmento", ]; hueco <- (diff(sort(unique(round(s$y, 3)))) - s$h[1]) * 2.54
+    entre <- seq_along(hueco) %% publicos == 0L
+    if (!any(entre)) return(invisible())
+    expect_gte(min(hueco[entre]), 1.40); expect_lt(max(hueco[!entre]), min(hueco[entre]))
+    p <- f[f$nombre == "premisa" & f$tipo == "texto", ]; p <- p[order(p$y), ]
+    expect_gte(min(p$y[-1] - (p$y + p$h)[-nrow(p)]), .std_rep("entre_textos", "minimo") - 0.005)   # ni se tocan dos enunciados largos
+  }
   for (caso in list(c(3L, 2L), c(2L, 3L), c(2L, 2L))) for (chica in c(TRUE, FALSE)) {
     f <- .nor_laminas(suppressMessages(.lam_laminas_escala(.nor_doc(), .nor_espec(caso[1], caso[2], chica = chica), "Gestión", folio = 1)))
-    expect_length(f, 1L)
-    s <- f[[1]][f[[1]]$nombre == "segmento", ]; hueco <- (diff(sort(unique(round(s$y, 3)))) - s$h[1]) * 2.54
-    entre <- seq_along(hueco) %% caso[2] == 0L
-    expect_gte(min(hueco[entre]), 1.40); expect_lt(max(hueco[!entre]), min(hueco[entre]))
+    expect_length(f, 1L); revisar(f[[1]], caso[2])
   }
-  # Con enunciados de cuatro líneas no hay alto para tanto: cede también, y la lámina no se parte por eso.
-  expect_identical(suppressMessages(.lam_laminas_escala(.nor_doc(), .nor_espec(3L, 2L, largo = TRUE), "Gestión", folio = 1))$partes, 1L)
+  # Con enunciados de ocho líneas no hay alto para tres afirmaciones: van en dos láminas, no apretadas en una.
+  e <- .nor_espec(3L, 2L, largo = TRUE, cola = paste0(.nor_cola, " y de los equipos de apoyo que trabajan en cada una de las sedes"))
+  f <- .nor_laminas(suppressMessages(.lam_laminas_escala(.nor_doc(), e, "Gestión", folio = 1)))
+  expect_length(f, 2L); for (x in f) revisar(x, 2L)
 })
 
 test_that("con subtítulo el enunciado va sin negrita y se mide sin negrita", {
