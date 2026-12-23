@@ -51,8 +51,9 @@ test_that("la lámina 91 sale en piezas: puntos, nombres de cuadrantes, lista de
   expect_match(x, "Altos en ambos", fixed = TRUE)
   expect_match(x, ">Salud<", fixed = TRUE)
   expect_false(any(grepl("se pisan", avisos)))
-  # Nombres largos y puntos juntos: alguno no encuentra lugar libre y la lámina lo avisa (no se acortan solos).
-  largos <- data.frame(tema = paste("Estoy satisfecho(a) con la calidad del servicio número", 1:6), x = 50:55, y = 50:55)
+  # Seis nombres largos con sus puntos juntos se separan con su línea guía; con cuarenta alguno no encuentra lugar libre y
+  # la lámina lo avisa (no se acortan solos).
+  largos <- data.frame(tema = paste("Estoy satisfecho(a) con la calidad del servicio número", 1:40), x = 50 + (1:40) / 10, y = 50 + (1:40) / 10)
   e3 <- attr(graficar_matriz_cuadrantes(largos), "pulso_espec")
   px <- function(v) 1.2 + 7.2 * (v - e3$lim_x[1]) / diff(e3$lim_x); py <- function(v) 2.1 + 3.7 * (e3$lim_y[2] - v) / diff(e3$lim_y)
   u <- .lam_cuadrantes_rotulos(e3, px, py, 1.2, 7.2, 2.1, 3.7)

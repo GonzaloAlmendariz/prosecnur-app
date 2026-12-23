@@ -30,10 +30,11 @@
 #'
 #' @param df Tabla preparada de la serie (`.serie`, `.periodo`, `.y`), como la de `.espec_serie_dos`.
 #' @param cifras `FALSE` cuando el graficador apaga las cifras (más series que `max_series_con_cifras`).
+#' @param tabla `TRUE` si el gráfico pide sus cifras: las que no caben junto a los puntos van en la tabla (lamina_serie_tabla.R).
 #' @param rotulo Indicador que va sobre la zona de datos ("Top Two Box"), o `NULL`.
 #' @return Lista `serie_lineas/1`; `NULL` si no hay dos mediciones con algún valor.
 #' @keywords internal
-.espec_serie_lineas <- function(df, colores, decimales = 0L, limite_y = NULL, cifras = TRUE, rotulo = NULL) {
+.espec_serie_lineas <- function(df, colores, decimales = 0L, limite_y = NULL, cifras = TRUE, rotulo = NULL, tabla = cifras) {
   periodos <- levels(df$.periodo); series <- levels(droplevels(factor(df$.serie)))
   if (length(periodos) < 2L || !length(series)) return(NULL)
   v <- vapply(series, function(s) vapply(periodos, function(p) {
@@ -53,7 +54,7 @@
   cf <- matrix(ifelse(is.finite(v), .pulso_fmt_pct_half_up(v, dec, escala = 1), ""), nrow = nrow(v), dimnames = dimnames(v))
   rotulo <- trimws(as.character(rotulo %||% "")[1]); if (is.na(rotulo)) rotulo <- ""
   list(version = "serie_lineas/1", tipo = "serie_lineas", periodos = periodos, series = series,
-       colores = unname(colores[series]), valores = v, cifras = if (isTRUE(cifras)) cf else NULL,
+       colores = unname(colores[series]), valores = v, cifras = if (isTRUE(cifras)) cf else NULL, textos = if (isTRUE(tabla)) cf else NULL,
        eje = c(lo = lim[1], hi = lim[2], paso = paso), rotulo = rotulo)
 }
 
@@ -149,7 +150,9 @@
 .lam_serie_lineas_cabe <- function(espec) {
   if (!identical(espec$tipo, "serie_lineas")) return(FALSE)
   K <- length(espec$periodos); S <- length(espec$series)
-  if (K < 2L || K > 12L || S < 1L || S > 8L) return(FALSE)
+  if (K < 2L || K > 12L || S < 1L) return(FALSE)
+  if (.lam_serie_tabla_aplica(espec)) return(TRUE)   # las cifras en su tabla (lamina_serie_tabla.R)
+  if (S > 8L) return(FALSE)
   geo <- .lam_serie_lineas_geo(espec)
   geo$lin_per <= 2L && length(geo$ley$filas) <= 3L && isTRUE(geo$ley$cabe %||% TRUE) && geo$ybot - geo$ytop >= 2
 }
@@ -161,7 +164,8 @@
   force(folio)
   g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der"); yt <- g_("zona_datos_y0")
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue"); fondo <- .std_color("tarjeta_fondo")
-  geo <- .lam_serie_lineas_geo(espec); yv <- geo$yv; XS <- geo$XS
+  con_tabla <- .lam_serie_tabla_aplica(espec)   # las cifras y la leyenda, en la tabla bajo el gráfico (lamina_serie_tabla.R)
+  geo <- if (con_tabla) .lam_serie_tabla_geo(espec) else .lam_serie_lineas_geo(espec); yv <- geo$yv; XS <- geo$XS
   V <- espec$valores; K <- nrow(V); S <- ncol(V)
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
@@ -180,7 +184,7 @@
   for (k in seq_len(S)) for (i in seq_len(K)) {
     if (is.finite(V[i, k])) .lam_ln_circulo(lz, XS[i], yv(V[i, k]), 0.075, espec$colores[k], borde = fondo, pt = 1.6, nombre = "serie:punto")
   }
-  cf <- .lam_serie_lineas_cifras(espec, geo)
+  cf <- if (!con_tabla) .lam_serie_lineas_cifras(espec, geo)
   if (!is.null(cf) && NROW(cf$cifras)) for (q in seq_len(nrow(cf$cifras))) {
     r <- cf$cifras[q, ]
     .lam_tyc_txt(lz, r$lab, r$xc, r$yc, r$w + 0.04, cf$size, espec$colores[r$k], bold = TRUE, align = "center", nombre = "serie:cifra")
@@ -189,8 +193,9 @@
     .lam_txt(lz, espec$periodos[i], XS[i] - geo$w_per / 2 - 0.1, geo$y_per - 0.05, geo$w_per + 0.2, geo$h_per + 0.1, geo$pt_per, azul,
              bold = TRUE, align = "center", nombre = "serie:periodo")
   }
+  if (con_tabla) .lam_serie_tabla_dibujar(lz, espec, geo)
   # Leyenda al pie: la muestra de cada serie es su trazo con el punto, en el ancho del cuadro de la leyenda.
-  pl <- geo$ley; y <- geo$y_ley
+  pl <- if (con_tabla) list(filas = list()) else geo$ley; y <- geo$y_ley
   for (r in seq_along(pl$filas)) {
     x <- .leyenda_x_fila(pl$totales[r], (ml + W - mr) / 2, ml, W - mr)
     for (k in pl$filas[[r]]) {
@@ -208,9 +213,9 @@
 
 #' La especificación nativa de una serie: pendientes si son dos mediciones y caben; si no, líneas si caben; si no, `NULL`
 #' @keywords internal
-.espec_serie_elegir <- function(df, colores, decimales = 0L, limite_y = NULL, cifras = TRUE, rotulo = NULL) {
+.espec_serie_elegir <- function(df, colores, decimales = 0L, limite_y = NULL, cifras = TRUE, rotulo = NULL, tabla = cifras) {
   e2 <- .espec_serie_dos(df, colores, decimales, limite_y)
   if (!is.null(e2) && isTRUE(cifras) && isTRUE(.lam_numericos_cabe(e2))) return(e2)
-  en <- .espec_serie_lineas(df, colores, decimales, limite_y, cifras = cifras, rotulo = rotulo)
+  en <- .espec_serie_lineas(df, colores, decimales, limite_y, cifras = cifras, rotulo = rotulo, tabla = tabla)
   if (!is.null(en) && isTRUE(.lam_serie_lineas_cabe(en))) en else NULL
 }

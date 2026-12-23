@@ -73,6 +73,7 @@
   ubic <- .lam_cuadrantes_rotulos(e, px, py, xl, wl, yt, hy, size = pt$tema, obstaculos = obst)
   dest <- e$cuadrante == e$destacado
   col <- ifelse(dest, coral, azul)
+  for (u in ubic) if (!is.null(u$guia)) g <- g + ggplot2::annotate("segment", x = u$guia[1], y = u$guia[2], xend = u$guia[3], yend = u$guia[4], colour = tenue, linewidth = 0.3)
   g <- g + ggplot2::annotate("point", x = px(e$x), y = py(e$y), colour = col, size = 2.6)
   for (i in seq_len(n)) {
     u <- ubic[[i]]
