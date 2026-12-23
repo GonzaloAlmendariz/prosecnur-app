@@ -127,7 +127,7 @@ lineas_del_archivo <- function(registros, archivo) {
   character(0)
 }
 
-repartir <- function(archivos, carpeta, paquete, n_procesos, margen_mb, al_terminar) {
+repartir <- function(archivos, carpeta, paquete, n_procesos, margen_mb, al_terminar, en_cada_vuelta) {
   if (!length(archivos)) return(list())
   cola <- tempfile("suite-r-")
   dir.create(cola)
@@ -152,6 +152,7 @@ repartir <- function(archivos, carpeta, paquete, n_procesos, margen_mb, al_termi
   procesos <- lapply(seq_len(max(1L, min(n_procesos, length(archivos)))), function(i) abrir())
   repeat {
     recoger()
+    en_cada_vuelta()
     procesos <- lapply(procesos, function(p) if (pide_relevo(p) && quedan()) abrir() else p)
     if (!any(vapply(procesos, function(p) p$is_alive(), logical(1)))) break
     Sys.sleep(0.5)
@@ -197,9 +198,13 @@ correr_pruebas <- function(archivos, carpeta = file.path("api", "tests", "testth
                 if (length(h$saltos)) sprintf(", %d sin correr", length(h$saltos)) else "",
                 if (length(h$fallas)) sprintf(", %d EN ROJO", length(h$fallas)) else ""))
   }
+  # Una máquina del CI que agota su memoria se pierde sin dejar registro. En las que terminan, este mínimo dice cuánto
+  # margen queda.
+  libre_gb <- Inf
+  medir <- function() libre_gb <<- min(libre_gb, ps::ps_system_memory()[["avail"]] / 2^30)
   inicio <- Sys.time()
-  hechos <- c(repartir(archivos[!solos], carpeta, paquete, n_procesos, margen_mb, avisar),
-              repartir(archivos[solos], carpeta, paquete, 1L, margen_mb, avisar))
+  hechos <- c(repartir(archivos[!solos], carpeta, paquete, n_procesos, margen_mb, avisar, medir),
+              repartir(archivos[solos], carpeta, paquete, 1L, margen_mb, avisar, medir))
   minutos <- as.numeric(difftime(Sys.time(), inicio, units = "mins"))
 
   segundos <- vapply(hechos, function(h) h$segundos, numeric(1))
@@ -210,6 +215,7 @@ correr_pruebas <- function(archivos, carpeta = file.path("api", "tests", "testth
   cat("\nLos más lentos:\n", vapply(lentos, function(h) sprintf("  %7.1f s  %s\n", h$segundos, nombre_corto(h$archivo)), ""), sep = "")
   cat(sprintf("\n%d comprobaciones bien, %d en rojo, %d sin correr. %.1f minutos (%.1f de pruebas).\n",
               sum(vapply(hechos, function(h) h$pasan, numeric(1))), length(fallas), length(saltos), minutos, sum(segundos) / 60))
+  cat(sprintf("Memoria libre en el momento más cargado: %.1f de %.1f GB.\n", libre_gb, ps::ps_system_memory()[["total"]] / 2^30))
   if (length(fallas)) cat("\nEN ROJO\n\n", paste(fallas, collapse = "\n\n"), "\n", sep = "")
   !length(fallas)
 }
