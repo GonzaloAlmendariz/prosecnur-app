@@ -139,18 +139,19 @@
   .lam_registrar(lz, xml, l, t, w, h)
 }
 
-#' Cifras de los anillos que se rotulan, en el espacio entre dos ejes donde menos series las cruzan
+#' Cifras de los anillos que se rotulan, en el espacio entre dos ejes donde ninguna serie las cruza
 #'
 #' Siempre entre los dos primeros ejes, con cinco públicos quedaban sobre las líneas y con cinco criterios solo se leía el
-#' primer anillo. Si en ese espacio alguna toca una serie se prueba en los demás; las que aun así la tocan se omiten
-#' mientras queden dos. Entre ellas no se montan: una de cada dos, desde la más externa.
+#' primer anillo. Cada cifra se corre a lo largo de su anillo si con eso queda libre; la que no encuentra sitio se omite,
+#' y las demás guardan aire entre sí: "90%" y "100%" juntas en un mismo renglón se leían como una sola. Si en ningún lado
+#' quedan dos libres, van en el de siempre aunque una serie las cruce.
 #' @keywords internal
 .lam_radar_nat_niveles <- function(espec, G, rr, pt) {
   K <- length(espec$ejes); half <- pi / K; h <- pt * 1.2 / 72; m <- 0.02
   niv <- data.frame(v = espec$anillos, stringsAsFactors = FALSE)
   if (!nrow(niv)) return(niv)
   niv$t <- paste0(format(niv$v, trim = TRUE), "%"); niv$w <- .lam_ancho_tinta(niv$t, pt, FALSE)
-  niv$rho <- rr(niv$v) * G$r * cos(half); niv <- niv[niv$rho > 0.05, , drop = FALSE]
+  niv$f <- rr(niv$v) * G$r; niv <- niv[niv$f * cos(half) > 0.05, , drop = FALSE]
   if (!nrow(niv)) return(niv)
   lo <- espec$lo %||% 0; tt <- seq(0, 1, length.out = 40)
   trazos <- do.call(rbind, lapply(espec$grupos, function(a) {
@@ -158,18 +159,29 @@
     x <- G$cx + f * cos(G$ang); y <- G$cy - f * sin(G$ang); s <- c(seq_len(K)[-1], 1L)
     cbind(as.numeric(outer(1 - tt, x) + outer(tt, x[s])), as.numeric(outer(1 - tt, y) + outer(tt, y[s])))
   }))
-  en <- function(k) {
-    a <- G$ang[k] - half; d <- niv
-    d$x <- G$cx + d$rho * cos(a) + if (k == 1L) 0.03 else -d$w / 2
-    d$y <- G$cy - d$rho * sin(a)
-    juntas <- function(d) nrow(d) >= 2L && any(abs(diff(d$y)) < h + 0.02 & abs(diff(d$x)) < d$w[-1] + 0.06)
-    while (juntas(d)) d <- d[rev(seq(nrow(d), 1L, by = -2L)), , drop = FALSE]
-    d$toca <- vapply(seq_len(nrow(d)), function(i) any(trazos[, 1] > d$x[i] - m & trazos[, 1] < d$x[i] + d$w[i] + m & abs(trazos[, 2] - d$y[i]) < h / 2 + m), TRUE)
+  niv <- niv[order(-niv$v), , drop = FALSE]
+  # El anillo i en el lado k, a la fracción `s` de su tramo entre los dos ejes.
+  en <- function(k, s) {
+    a <- G$ang[k]; b <- G$ang[k] - 2 * half
+    x <- G$cx + niv$f * ((1 - s) * cos(a) + s * cos(b)); y <- G$cy - niv$f * ((1 - s) * sin(a) + s * sin(b))
+    x <- if (k == 1L) x + 0.03 else x - niv$w / 2
+    toca <- vapply(seq_along(x), function(i) any(trazos[, 1] > x[i] - m & trazos[, 1] < x[i] + niv$w[i] + m & abs(trazos[, 2] - y[i]) < h / 2 + m), TRUE)
+    data.frame(x = x, y = y, toca = toca, s = s)
+  }
+  lado <- function(k, libre = TRUE) {
+    op <- lapply(c(0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74), function(s) en(k, s)); d <- NULL
+    for (i in seq_len(nrow(niv))) for (o in op) {
+      if (libre && o$toca[i]) next
+      if (!is.null(d) && any(o$x[i] < d$x + d$w + 0.12 & d$x < o$x[i] + niv$w[i] + 0.12 & abs(o$y[i] - d$y) < h + 0.03)) next
+      d <- rbind(d, cbind(niv[i, c("v", "t", "w")], o[i, ])); break
+    }
     d
   }
-  lados <- lapply(seq_len(K), en); libres <- vapply(lados, function(d) sum(!d$toca), 0L)
-  d <- lados[[if (!any(lados[[1]]$toca)) 1L else which.max(libres)]]
-  if (sum(!d$toca) >= min(2L, nrow(d))) d[!d$toca, , drop = FALSE] else d
+  # Gana el lado que conserva más cifras; a igualdad, el de siempre (entre los dos primeros ejes).
+  lados <- lapply(seq_len(K), lado); n <- vapply(lados, function(d) as.integer(NROW(d)), 0L)
+  if (max(n) < min(2L, nrow(niv))) return(lado(1L, FALSE))
+  corre <- vapply(lados, function(d) if (is.null(d)) Inf else sum(abs(d$s - 0.5)), 0)
+  lados[[order(-n, seq_len(K) != 1L, corre)[1]]]
 }
 
 #' Dibuja el radar nativo en una caja del lienzo

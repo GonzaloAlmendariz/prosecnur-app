@@ -185,3 +185,15 @@ test_that("las cifras de los anillos no van encima de una serie y se leen al men
     }
   }
 })
+
+test_that("dos cifras de la escala no quedan pegadas en el mismo renglón", {
+  # "90%" y "100%" a 0.06 in, a un lado del centro, se leían como una sola cifra.
+  e <- .mp_espec(grupos = .mp_publicos[1:3], ejes = .mp_comp[1:6]); e$lo <- 60; e$hi <- 100; e$anillos <- c(70, 80, 90, 100)
+  G <- .lam_radar_nat_geom(e, c(0.5, 1.7, 5.6, 4.4)); rr <- function(v) pmin(1, pmax(0, (v - e$lo) / (e$hi - e$lo)))
+  for (s in c(11, 17, 23, 26)) {
+    set.seed(s); e$valores[] <- stats::runif(length(e$valores), 0.65, 0.85)
+    d <- .lam_radar_nat_niveles(e, G, rr, 10); expect_gte(nrow(d), 3L)
+    for (i in seq_len(nrow(d))[-1]) for (j in seq_len(i - 1L))
+      expect_true(max(d$x[i] - d$x[j] - d$w[j], d$x[j] - d$x[i] - d$w[i]) >= 0.11 || abs(d$y[i] - d$y[j]) >= 10 * 1.2 / 72 + 0.02)
+  }
+})
