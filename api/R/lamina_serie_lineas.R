@@ -44,7 +44,8 @@
   if (!any(is.finite(v))) return(NULL)
   dec <- suppressWarnings(as.integer(decimales)[1]); if (!is.finite(dec) || dec < 0L) dec <- 0L
   lim <- suppressWarnings(as.numeric(limite_y))
-  if (length(lim) != 2L || !all(is.finite(lim))) {
+  declarado <- length(lim) == 2L && all(is.finite(lim))
+  if (!declarado) {
     lim <- c(max(0, floor((min(v, na.rm = TRUE) - 8) / 10) * 10), min(100, ceiling((max(v, na.rm = TRUE) + 8) / 10) * 10))
   }
   if (lim[2] <= lim[1]) lim[2] <- lim[1] + 10
@@ -55,7 +56,7 @@
   rotulo <- trimws(as.character(rotulo %||% "")[1]); if (is.na(rotulo)) rotulo <- ""
   list(version = "serie_lineas/1", tipo = "serie_lineas", periodos = periodos, series = series,
        colores = unname(colores[series]), valores = v, cifras = if (isTRUE(cifras)) cf else NULL, textos = if (isTRUE(tabla)) cf else NULL,
-       eje = c(lo = lim[1], hi = lim[2], paso = paso), rotulo = rotulo)
+       eje = c(lo = lim[1], hi = lim[2], paso = paso), eje_declarado = declarado, rotulo = rotulo)
 }
 
 #' Reparto de la lámina de la serie: leyenda, mediciones, eje y posición de cada medición
@@ -173,7 +174,7 @@
   # El indicador de la serie ("Top Two Box") sobre la zona de datos, donde lo pone la lámina 88 (recetario_m3c.R:71).
   if (nzchar(espec$rotulo %||% "")) .lam_txt(lz, espec$rotulo, ml, yt - 0.25, W - ml - mr, 0.26, 10, .std_color("texto_suave"), bold = TRUE,
                                              nombre = "serie:rotulo")
-  lo <- espec$eje[["lo"]]; hi <- espec$eje[["hi"]]; paso <- espec$eje[["paso"]]
+  eje <- geo$eje %||% espec$eje; lo <- eje[["lo"]]; hi <- eje[["hi"]]; paso <- eje[["paso"]]
   for (gv in seq(lo, hi, by = paso)) {
     .lam_caja(lz, geo$x_eje, yv(gv) - 0.003, geo$x_fin - geo$x_eje, 0.006, .std_color("filete"), nombre = "serie:guia")
     .lam_tyc_txt(lz, paste0(format(gv, trim = TRUE), "%"), geo$x_eje - 0.08, yv(gv), 0.5, 10, tenue, align = "right", nombre = "serie:eje")

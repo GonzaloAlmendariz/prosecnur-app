@@ -15,6 +15,16 @@
   !is.null(.lam_serie_tabla_geo(espec))
 }
 
+#' Eje del gráfico con tabla: las decenas que abrazan los datos, sin el aire que piden las cifras junto a los puntos
+#' @keywords internal
+.lam_serie_tabla_eje <- function(espec) {
+  if (isTRUE(espec$eje_declarado) || espec$eje[["paso"]] > 10) return(espec$eje)
+  v <- espec$valores[is.finite(espec$valores)]; lo <- floor(min(v) / 10) * 10; hi <- ceiling(max(v) / 10) * 10
+  if (hi - lo < 20) { if (hi < 100) hi <- hi + 10 else lo <- lo - 10 }
+  if (hi - lo < 20) lo <- max(0, lo - 10)
+  c(lo = lo, hi = hi, paso = 10)
+}
+
 #' Geometría del gráfico con su tabla debajo
 #' @return Lista con lo que usa `.lam_laminas_serie_lineas` (`x_eje`, `XS`, `yv`...) más las filas, o `NULL` si no cabe.
 #' @keywords internal
@@ -33,8 +43,8 @@
     y_filas <- g_("contenido_y1") - sum(h_filas); y_per <- y_filas - h_per - 0.08; ybot <- y_per - 0.08
     ytop <- g_("zona_datos_y0") + (if (nzchar(espec$rotulo %||% "")) 0.15 else 0.05)
     if (ybot - ytop < C("grafico_min")) next
-    lo <- espec$eje[["lo"]]; hi <- espec$eje[["hi"]]
-    return(list(ml = ml, fin = fin, x_eje = x_eje, x_fin = fin, XS = x_eje + (seq_len(K) - 0.5) * paso, paso = paso, w_per = w_per, pt_per = 12, lin_per = lin_per, h_per = h_per,
+    eje <- .lam_serie_tabla_eje(espec); lo <- eje[["lo"]]; hi <- eje[["hi"]]
+    return(list(eje = eje, ml = ml, fin = fin, x_eje = x_eje, x_fin = fin, XS = x_eje + (seq_len(K) - 0.5) * paso, paso = paso, w_per = w_per, pt_per = 12, lin_per = lin_per, h_per = h_per,
                 y_per = y_per, ybot = ybot, ytop = ytop, yv = local({ a <- ybot; b <- ytop; function(p) a - (a - b) * (p - lo) / (hi - lo) }),
                 pt = pt, w_nom = w_nom, h_filas = h_filas, y_filas = y_filas, x_nom = ml + C("marca")))
   }

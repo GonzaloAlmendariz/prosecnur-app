@@ -28,6 +28,15 @@ test_that("seis series llevan sus cifras en una tabla, cada columna bajo su medi
   expect_equal(nrow(.lam_verificar_geometria(l$archivo)), 0L)
 })
 
+test_that("con la tabla el eje abraza los datos por decenas, salvo que el analista lo fije", {
+  df <- .st_serie(6L); df$valor <- 51 + df$valor %% 25
+  e <- attr(graficar_serie_temporal(df), "pulso_espec")
+  expect_identical(e$eje[["lo"]], 40)                                    # con las cifras junto a los puntos hace falta aire
+  expect_equal(.lam_serie_tabla_eje(e), c(lo = 50, hi = 80, paso = 10))
+  fijo <- attr(graficar_serie_temporal(df, limite_y = c(0, 100)), "pulso_espec")
+  expect_equal(.lam_serie_tabla_eje(fijo)[["hi"]], 100); expect_equal(.lam_serie_tabla_eje(fijo)[["lo"]], 0)
+})
+
 test_that("desde cinco series cada una lleva un color distinto y no un tono de azul", {
   cinco <- attr(graficar_serie_temporal(.st_serie(5L)), "pulso_espec")$colores
   expect_identical(toupper(unname(cinco)), toupper(unlist(.std_paleta("lineas"), use.names = FALSE)[1:5]))

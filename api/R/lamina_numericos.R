@@ -112,7 +112,7 @@
   for (i in seq_len(k)) {
     yc <- yt + 0.35 + (i - 0.5) * fila; hb <- min(0.42, fila * 0.55)
     hr <- .lam_alto_txt(G$rotulo[i], wr, 12, TRUE)
-    .lam_txt(lz, G$rotulo[i], ml, yc - 0.15 - max(0, hr - 0.3) / 2, wr, hr, 12, azul, bold = TRUE, align = "right", nombre = "boxplot:rotulo")
+    .lam_txt(lz, G$rotulo[i], ml, yc - 0.15 - max(0, hr - 0.3) / 2, wr, hr, 12, azul, bold = fila >= 0.4, align = "right", nombre = "boxplot:rotulo")   # con filas juntas, sin negrita, como los demás
     bi <- G$bigote_inf[i]; bs <- G$bigote_sup[i]
     .lam_caja(lz, px(bi), yc - 0.008, max(px(bs) - px(bi), 0.002), 0.016, suave, nombre = "boxplot:bigote")
     .lam_caja(lz, px(bi) - 0.006, yc - hb / 4, 0.012, hb / 2, suave, nombre = "boxplot:tope")
@@ -182,6 +182,7 @@
     .lam_txt(lz, .lam_num(v), px(v) - 0.45, yt + 0.05, 0.9, 0.24, 10, tenue, align = "center", nombre = "media_rango:eje")
   }
   if (!is.null(encabezado) && nzchar(encabezado)) .lam_txt(lz, encabezado, xl, yt - 0.25, wl, 0.26, 10, suave, bold = TRUE, nombre = "media_rango:encabezado")
+  if (!is.null(dn)) .lam_txt(lz, "Media", W - mr - 1.25, yt + 0.03, 1.25, 0.26, 10, azul, bold = TRUE, align = "center", nombre = "media_rango:titulo_columna")
   pt_rot <- .lam_media_rango_rotulo_pt(espec$rotulos, fila, wr)
   if (!is.finite(pt_rot)) pt_rot <- 13
   h1 <- .lam_alto_txt("X", wr, pt_rot, TRUE)
@@ -212,7 +213,8 @@
     }
     dm <- if (is.null(dn)) 0.26 else min(0.26, fila * 0.66)
     .lam_caja(lz, px(espec$media[i]) - dm / 2, yc - dm / 2, dm, dm, azul, nombre = "media_rango:media", geom = "ellipse")
-    .lam_txt(lz, paste("Media", espec$cifras[i]), W - mr - 1.6, yc - 0.15, 1.6, 0.3, 12, azul, bold = TRUE, nombre = "media_rango:cifra")
+    if (!is.null(dn)) .lam_txt(lz, espec$cifras[i], W - mr - 1.25, yc - 0.15, 1.25, 0.3, 12, azul, bold = TRUE, align = "center", nombre = "media_rango:cifra") else
+      .lam_txt(lz, paste("Media", espec$cifras[i]), W - mr - 1.6, yc - 0.15, 1.6, 0.3, 12, azul, bold = TRUE, nombre = "media_rango:cifra")
   }
   etiqueta_rango <- etiqueta_rango %||% switch(espec$tipo_rango %||% "minmax", minmax = "Rango (mínimo a máximo)",
                                                iqr = "50 % central (cuartiles 1 a 3)", p10_p90 = "Percentiles 10 a 90", "Rango")
