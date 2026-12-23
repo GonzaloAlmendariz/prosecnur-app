@@ -11,10 +11,9 @@
 #   - el punto que difiere del resto lleva halo y ▲▼ (firme) o △▽ con halo punteado (frágil);
 #   - un punto sin la base mínima va hueco, su tramo punteado y sin marca;
 #   - bajo cada nivel, su rótulo y «N estudiantes»;
-#   - la leyenda de las series a la DERECHA del gráfico, en el panel lateral, sobre la lectura (muestra, rótulo, su parte
-#     del total y el chip de tendencia), y la de los símbolos al pie (lamina_lineas_nivel_leyenda.R). Revisión del PPT
-#     v7.23 de CCSS, lámina 42 (ítem 10): «la leyenda va a la derecha del gráfico, no al lado del último eje de la
-#     línea». Deshace el rótulo al final de cada línea de la v7.11 (lámina 45).
+#   - la leyenda de las series ABAJO, con el gráfico a todo el ancho (Gonzalo, 2026-12-23): muestra, rótulo, su parte del
+#     total si no hay franja y el recuadro de tendencia; la de los símbolos va al pie (lamina_lineas_nivel_leyenda.R).
+#     `leyenda_series = "derecha"` la lleva al panel lateral, sobre la lectura (v7.23 de CCSS, lámina 42).
 
 #' Línea recta con trazo opcional punteado
 #' @keywords internal

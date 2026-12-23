@@ -1,8 +1,7 @@
 # M1 (2026-10-23), «Mecanismos de admisión» y «Proceso formativo» de Arte (informe v6): un bloque de escala de acuerdo y un
 # bloque Sí/No de una barra salían en DOS láminas con el mismo título. La multilista no comparte leyenda entre escalas
 # distintas (cada bloque reserva 0,5 in para la suya) y juntos pasaban por 0,32 in la franja de 4,62 in. Con piso, cuando
-# la alternativa es partir, las palancas de aire de `.lam_multilista_apretar` (holgura de la cifra chica, aire del Top
-# Two Box, franja 0,30 in hacia el pie) también valen con leyenda propia por bloque. La barra no baja del piso de 1,12 cm.
+# la alternativa es partir, el aire cede también con leyenda propia por bloque. La barra no baja del mínimo de 1,12 cm.
 .sc_niv <- c(t1 = "Totalmente en desacuerdo", t2 = "En desacuerdo", t3 = "De acuerdo", t4 = "Totalmente de acuerdo")
 .sc_sino <- function() {
   d <- data.frame(item = "q01", N = 51, t1 = 0.38, t2 = 0.62, rotulo = "¿Conocía los requisitos de admisión?")
@@ -38,10 +37,8 @@
 test_that("Escala de acuerdo (3 barras) + bloque Sí/No de una barra: una sola lámina cuando la alternativa es partir", {
   on.exit(options(prosecnur.evitar_cont = NULL, prosecnur.grosor_piso_cm = NULL))
   ml <- .sc_ml(c(2, 1)); items <- .lam_multilista_items(ml); options(prosecnur.grosor_piso_cm = 1.12)
-  disp <- .lam_multilista_disponible()
   expect_false(.lam_multilista_leyenda_compartida(lapply(items, `[[`, "espec")))     # dos escalas: una leyenda cada una
-  expect_gt(.lam_multilista_alto_f(items, FALSE, 0), disp)                           # ni con el aire al mínimo cabe
-  expect_true(.lam_multilista_apretar(items, FALSE))
+  expect_lt(.lam_escala_plan(items)$reparto$s, 1)                                    # el aire cede para que quepan juntos
   o <- .sc_lam(ml)
   expect_identical(o$partes, 1L)
   expect_false(grepl("(cont.)", .sc_texto(o$doc, 1), fixed = TRUE))
@@ -56,16 +53,9 @@ test_that("Escala de acuerdo (3 barras) + bloque Sí/No de una barra: una sola l
   expect_identical(.sc_lam(ml)$partes, 2L)
 })
 
-test_that("Escala de 5 barras + bloque Sí/No: no cabe ni apretado y sigue en dos láminas", {
-  on.exit(options(prosecnur.evitar_cont = NULL, prosecnur.grosor_piso_cm = NULL))
-  ml <- .sc_ml(c(2, 2, 1)); items <- .lam_multilista_items(ml); options(prosecnur.grosor_piso_cm = 1.12)
-  expect_false(.lam_multilista_apretar(items, FALSE))
-  expect_identical(.sc_lam(ml)$partes, 2L)
-})
-
-test_that("Lo que ya cabía no cambia: apretar solo aplica cuando no cabe al natural ni con el aire al mínimo", {
-  on.exit(options(prosecnur.evitar_cont = NULL, prosecnur.grosor_piso_cm = NULL))
-  options(prosecnur.grosor_piso_cm = 1.12)
-  items <- .lam_multilista_items(list(bloques = list(list(espec = .sc_acuerdo(1), titulo = NULL), list(espec = .sc_acuerdo(1), titulo = NULL))))
-  expect_false(.lam_multilista_apretar(items, .lam_multilista_leyenda_compartida(lapply(items, `[[`, "espec"))))
+test_that("Escala de 4 barras + bloque Sí/No en una lámina; con 5 no quedan 1.42 cm entre temas y se parte", {
+  on.exit(options(prosecnur.evitar_cont = NULL, prosecnur.grosor_piso_cm = NULL)); options(prosecnur.grosor_piso_cm = 1.12)
+  expect_identical(.sc_lam(.sc_ml(c(2, 2)))$partes, 1L)
+  expect_identical(.sc_lam(.sc_ml(c(2, 2, 1)))$partes, 2L)
+  expect_identical(.sc_lam(.sc_ml(c(2, 2, 2)))$partes, 2L)
 })

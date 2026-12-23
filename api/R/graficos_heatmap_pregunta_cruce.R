@@ -42,7 +42,7 @@ graficar_heatmap_pregunta_cruce <- function(data, instrumento, var, cruce, filtr
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$c, y = .data$f, fill = .data$v_color)) +
     ggplot2::geom_tile(colour = .std_color("fondo"), linewidth = 1) +
     ggplot2::geom_text(ggplot2::aes(label = paste0(.data$v, "%")), size = 11 / ggplot2::.pt, fontface = "bold",
-                       colour = ifelse(df$col %in% e$col_box, .std_color("verde_top_two_box"),
+                       colour = ifelse(df$col %in% e$col_box, .color_top_two_box(e),
                                                      ifelse(df$v > mean(e$rango), "white", .std_color("azul")))) +
     ggplot2::scale_fill_gradientn(colours = tramos, limits = e$rango, guide = "none", na.value = "transparent") +
     ggplot2::scale_x_discrete(position = "top", labels = function(x) vapply(x, function(s) paste(strwrap(s, 16), collapse = "\n"), "")) +

@@ -8,7 +8,7 @@ export type ClaveFormatoInforme =
   | "pie_linea" | "pie_linea_color"
   | "seccion_estilo" | "seccion_color"
   | "portada_fondo" | "portada_titulo_color" | "portada_mayusculas" | "portada_acento" | "portada_filete" | "portada_logos"
-  | "barra_fondo";
+  | "barra_fondo" | "color_top_two_box";
 
 export type FormatoInforme = Partial<Record<ClaveFormatoInforme, string>>;
 
@@ -38,11 +38,14 @@ export const COLORES_FORMATO: readonly { clave: ClaveFormatoInforme; rotulo: str
   { clave: "portada_acento", rotulo: "Antetítulo", defecto: "#CA5651" },
   // Sin color propio, el filete toma el del antetítulo (lamina_portada_formato.R).
   { clave: "portada_filete", rotulo: "Filete", defecto: "#CA5651" },
+  // La columna Top Two Box de todos los gráficos, en PPT y Word (lamina_color_box.R); un gráfico puede llevar el suyo.
+  { clave: "color_top_two_box", rotulo: "Columna Top Two Box", defecto: "#70AD47" },
 ];
 
 const CLAVES = new Set<string>([
   "pie_linea", "pie_linea_color", "seccion_estilo", "seccion_color",
   "portada_fondo", "portada_titulo_color", "portada_mayusculas", "portada_acento", "portada_filete", "portada_logos", "barra_fondo",
+  "color_top_two_box",
 ]);
 
 export function leerFormatoInforme(e: EstiloCliente): FormatoInforme {
@@ -65,10 +68,15 @@ export function conFormatoInforme(e: EstiloCliente, clave: ClaveFormatoInforme, 
   return out;
 }
 
-/** La barra de fondo vive en el mismo bloque pero tiene su propia sección: "Restablecer" de la portada no la toca. */
-const SOLO_BARRAS: ReadonlySet<ClaveFormatoInforme> = new Set(["barra_fondo"]);
+/** Lo de las barras vive en el mismo bloque pero tiene su propia sección: "Restablecer" de la portada no lo toca. */
+const SOLO_BARRAS: ReadonlySet<ClaveFormatoInforme> = new Set(["barra_fondo", "color_top_two_box"]);
 
-/** Quita la portada, el separador y el pie elegidos; conserva la barra de fondo. */
+/** El color de la columna Top Two Box de todo el informe: el elegido o el verde del estándar. */
+export function colorTopTwoBoxDelInforme(e: EstiloCliente): string {
+  return leerFormatoInforme(e).color_top_two_box ?? COLORES_FORMATO.find((c) => c.clave === "color_top_two_box")!.defecto;
+}
+
+/** Quita la portada, el separador y el pie elegidos; conserva la barra de fondo y el color del Top Two Box. */
 export function sinFormatoInforme(e: EstiloCliente): EstiloCliente {
   const f = leerFormatoInforme(e);
   const queda: FormatoInforme = {};
@@ -78,7 +86,7 @@ export function sinFormatoInforme(e: EstiloCliente): EstiloCliente {
   return out;
 }
 
-/** Portada, separador o pie con algo elegido (la barra de fondo se cuenta aparte). */
+/** Portada, separador o pie con algo elegido (lo de las barras se cuenta aparte). */
 export function formatoInformeModificado(e: EstiloCliente): boolean {
   return Object.keys(leerFormatoInforme(e)).some((k) => !SOLO_BARRAS.has(k as ClaveFormatoInforme));
 }

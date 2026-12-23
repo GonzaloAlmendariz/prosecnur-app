@@ -350,6 +350,8 @@
 # cosa. La vara es parecerse al entregable TIPICO, no a su peor lamina.
 .VERIF_UMBRALES <- list(
   grosor_escala_cm     = 0.77,
+  # Una escala junto a otro gráfico: el piso de panel del estándar (0.66 cm), no el de su propia lámina.
+  grosor_escala_panel_cm = 0.65,
   grosor_categorica_cm = 0.65,
   barras_por_grafico   = 7L,
   # LA VARA MEDIA UNA PALETA Y EL MAZO TIENE DOS. `barras_por_grafico` sale de
@@ -813,14 +815,17 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   for (i in seq_along(laminas)) {
     xml <- laminas[[i]]
     formas <- .verif_formas(xml)
+    # La barra de ejemplo de "Cómo leer" no es un resultado: su grosor no se mide (Contabilidad p7, 23-12); sus textos, sí.
+    if (grepl('name="prosecnur:top_two_box"', xml, fixed = TRUE)) formas <- Filter(function(f) nzchar(f$texto), formas)
 
     # R1 y R2: grosor y numero de barras en escala.
     gr_esc <- .verif_graficos(.verif_segmentos(formas, .VERIF_RAMPA))
     n_graf_escala <- n_graf_escala + length(gr_esc)
+    piso_esc <- if (grepl('name="prosecnur:grafico:mixta"', xml, fixed = TRUE)) u$grosor_escala_panel_cm %||% u$grosor_escala_cm else u$grosor_escala_cm
     for (g in gr_esc) {
-      if (g$grosor * .VERIF_CM_POR_IN < u$grosor_escala_cm) {
+      if (g$grosor * .VERIF_CM_POR_IN < piso_esc) {
         add("R1 grosor de escala", i, round(g$grosor * .VERIF_CM_POR_IN, 3),
-            sprintf(">= %.2f cm", u$grosor_escala_cm),
+            sprintf(">= %.2f cm", piso_esc),
             sprintf("%d barras", g$n))
       }
       if (g$n > u$barras_por_grafico) {
@@ -920,6 +925,13 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
       add("R4 rojo en la rampa", i, rr,
           sprintf("<= %d", u$rojo_en_rampa_max),
           "el extremo negativo va naranja")
+    }
+
+    # R12: conclusiones y recomendaciones, con el texto justificado.
+    sj <- .verif_cierre_sin_justificar(xml)
+    if (sj > 0L) {
+      add("R12 texto de cierre sin justificar", i, sj, "0 parrafos",
+          "conclusiones y recomendaciones van justificadas")
     }
 
     # R3 se acumula y se juzga al final: ver abajo.
@@ -1085,7 +1097,9 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   # categórica de un gráfico se cuentan las filas: toda forma azul con el grosor de sus barras, sea cual sea su largo.
   if (length(azul) == 1L && length(rampa) == 0L) {
     g_in <- azul[[1]]$grosor
-    filas <- Filter(function(f) f$col %in% .VERIF_AZUL && f$w > 0 && abs(f$h - g_in) <= 0.01, formas)
+    # Sin los textos: la caja de "Base:" mide 0.40 in y es del mismo azul, y con barras de 1.04 cm contaba como una fila más
+    # (Acreditación, 22-12: láminas de 7 opciones en la firma de las de 8).
+    filas <- Filter(function(f) f$col %in% .VERIF_AZUL && !nzchar(f$texto) && f$w > 0 && abs(f$h - g_in) <= 0.01, formas)
     if (length(filas)) {
       y <- sort(vapply(filas, function(f) f$y, 0))
       barras <- max(barras, 1L + sum(diff(y) > g_in / 2))   # filas separadas por más de media barra

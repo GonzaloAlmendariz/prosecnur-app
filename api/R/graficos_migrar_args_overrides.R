@@ -20,7 +20,8 @@
 .GRAFICOS_ARGS_SOLO_OVERRIDES <- c("mostrar_significancia", "significancia_alpha", "orden_barras")
 .GRAFICOS_ARGS_ESPEJO_OVERRIDES <- c("pista_barras", "colorear_por_opcion", "marca_mediana", "mostrar_frecuencia",   # mostrar_frecuencia: histograma (U10)
                                      "referencia_barra",   # B8: agrupadas y categóricas (lamina_referencia_barra.R)
-                                     "paleta_calor", "color_calor")   # mapa de calor (lamina_calor_paleta.R)
+                                     "paleta_calor", "color_calor",   # mapa de calor (lamina_calor_paleta.R)
+                                     "color_barra_extra")   # color del Top Two Box (lamina_color_box.R)
 
 # Mandos del espejo que en algún graficador son formales del constructor: ahí van sólo en `args` y el constructor los pasa
 # él a `overrides` (`p_cobertura` con `referencia_barra`, graficos_cobertura_plan.R). La misma excepción que la tarjeta

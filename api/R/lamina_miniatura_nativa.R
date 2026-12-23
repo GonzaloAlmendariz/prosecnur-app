@@ -34,8 +34,17 @@
   piezas <- NULL
   for (e in escalas) {
     wz <- if (e > 0) min(ancho, max(4, w / e)) else ancho; hz <- if (e > 0) min(alto, max(1, h / e)) else alto
-    piezas <- .lam_miniatura_con_zona(ancho - wz, alto - hz, .lam_miniatura_piezas(doc, p, el, slide, titulo_de_var))
-    if (!is.null(piezas) && (e == 0 || !.lam_miniatura_solapa(piezas$xml))) break
+    dibujar <- function(ex = 0) {
+      if (ex > 0) { op <- options(prosecnur.ancho_enunciado_extra_in = .std_enunciado_extra_in() + ex); on.exit(options(op), add = TRUE) }
+      .lam_miniatura_con_zona(ancho - wz, alto - hz, .lam_miniatura_piezas(doc, p, el, slide, titulo_de_var))
+    }
+    piezas <- dibujar()
+    falta <- if (is.null(piezas) || e == 0) 0 else .lam_miniatura_falta_palabra(piezas$xml)
+    if (falta > 0) {   # la columna del enunciado toma de la barra lo que le falta a su palabra más larga
+      otras <- dibujar(falta + 0.02)
+      if (!is.null(otras)) { piezas <- otras; falta <- .lam_miniatura_falta_palabra(piezas$xml) }
+    }
+    if (!is.null(piezas) && (e == 0 || !(falta > 0 || .lam_miniatura_solapa(piezas$xml)))) break
   }
   if (is.null(piezas)) return(NULL)
   W <- piezas$caja[3] - piezas$caja[1]; H <- piezas$caja[4] - piezas$caja[2]
@@ -64,13 +73,13 @@
   actual <- doc$cursor; n0 <- length(doc)
   gf <- .LAM_GF$laminas; notas <- .lam_avisos_estado$notas; inicio <- .lam_avisos_estado$inicio
   on.exit({ .LAM_GF$laminas <- gf; .lam_avisos_estado$notas <- notas; .lam_avisos_estado$inicio <- inicio }, add = TRUE)
-  op <- options(prosecnur.lam_leyenda_antetitulo = FALSE); on.exit(options(op), add = TRUE)
+  op <- options(prosecnur.lam_leyenda_antetitulo = FALSE, prosecnur.letra_desplazo = .lam_miniatura_letra()); on.exit(options(op), add = TRUE)
   s <- slide; s$meta <- utils::modifyList(s$meta %||% list(), list(antetitulo = NULL))
   s$slots <- list(title = " ")
   # Lo que la lámina de paso agregue se borra siempre, también si falla a medio dibujar (el mazo de officer es compartido).
   on.exit({
     for (i in seq_len(max(0L, length(doc) - n0))) officer::remove_slide(doc, index = length(doc))
-    officer::on_slide(doc, index = actual)
+    if (n0 > 0L) officer::on_slide(doc, index = actual)   # al decidir si la primera lámina se parte, aún no hay ninguna
   }, add = TRUE)
   doc2 <- tryCatch(withCallingHandlers(
     .lam_slide_1_nativa(doc, p, s, " ", NULL, el, presets = NULL, layout = "Graficos2", master = "Office Theme",
@@ -81,6 +90,20 @@
   if (is.null(doc2)) return(NULL)
   sl <- if (length(doc2) - n0 == 1L) doc2$slide$get_slide(length(doc2))$get()   # si la partió en varias, no sirve
   if (is.null(sl)) NULL else .lam_miniatura_extraer(sl)
+}
+
+#' La letra de un gráfico achicado: la leyenda de la escala baja al cuerpo de la leyenda de los demás gráficos
+#'
+#' Sola en su lámina, la escala lleva su leyenda a 14 pt (`leyenda_escala`). Aquí comparte lámina con otros gráficos y cada
+#' rol va con el mismo cuerpo en todos los paneles.
+#' @return El valor de `prosecnur.letra_desplazo` para la lámina de paso.
+#' @keywords internal
+.lam_miniatura_letra <- function() {
+  previo <- getOption("prosecnur.letra_desplazo") %||% list()
+  ppt <- previo$ppt %||% numeric(0)
+  ppt[["leyenda_escala"]] <- .std_pt("leyenda") - .std_valor("ppt", "tipografia", "leyenda_escala")
+  previo$ppt <- ppt
+  previo
 }
 
 #' Los nodos de primer nivel que son el gráfico (sin título, pie, marcadores ni nota de diferencias, que la lámina
@@ -135,6 +158,26 @@
   FALSE
 }
 
+#' Lo que le falta a un cuadro de texto para su palabra más larga (in), o 0. Con la zona de datos muy angosta, el enunciado de
+#' un bloque de públicos queda en una columna de menos de una pulgada y se parte a media palabra: entonces la lámina de paso se
+#' rehace con esa columna más ancha.
+#' @keywords internal
+.lam_miniatura_falta_palabra <- function(xml) {
+  doc <- xml2::read_xml(paste0('<r xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ',
+                               'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ',
+                               'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">', paste(xml, collapse = ""), '</r>'))
+  num <- function(n, a) suppressWarnings(as.numeric(xml2::xml_attr(n, a)))
+  falta <- vapply(xml2::xml_find_all(doc, "//p:sp[p:txBody/a:bodyPr[@wrap='square']]"), function(n) {
+    t <- trimws(paste(xml2::xml_text(xml2::xml_find_all(n, ".//a:t")), collapse = " ")); if (!nzchar(t)) return(0)
+    cuerpo <- xml2::xml_find_first(n, "./p:txBody/a:bodyPr"); letra <- xml2::xml_find_first(n, ".//a:rPr")
+    util <- (num(xml2::xml_find_first(n, "./p:spPr/a:xfrm/a:ext"), "cx") - sum(num(cuerpo, "lIns"), num(cuerpo, "rIns"), na.rm = TRUE)) / .EMU
+    sz <- num(letra, "sz") / 100
+    if (!is.finite(util) || !is.finite(sz)) 0 else .lam_palabra_max(t, sz, identical(xml2::xml_attr(letra, "b"), "1")) - util
+  }, 0)
+  falta <- max(0, falta)
+  if (falta > 0.02) falta else 0
+}
+
 #' Escala y traslada las piezas a la caja (pulgadas): una sola escala, centradas a lo ancho y arriba
 #' @keywords internal
 .lam_miniatura_colocar <- function(doc, piezas, x, y, w, h, escala = NULL) {
@@ -177,6 +220,10 @@
     sprintf('<a:%s cx="%s" cy="%s"', etq, r(v[1] * s), r(v[2] * s))
   })
   xml <- reemplazar(xml, ' sz="\\d+"', function(t) sprintf(' sz="%s"', r(max(100, num(t) * s))))
+  # Una tabla mide sus columnas y sus filas aparte de su marco: sin esto conservaba su tamaño y se montaba sobre lo vecino.
+  xml <- reemplazar(xml, '<a:gridCol w="\\d+"', function(t) sprintf('<a:gridCol w="%s"', r(num(t) * s)))
+  xml <- reemplazar(xml, '<a:tr h="\\d+"', function(t) sprintf('<a:tr h="%s"', r(num(t) * s)))
+  xml <- reemplazar(xml, ' mar[LRTB]="\\d+"', function(t) sprintf(' %s="%s"', sub("^ (\\w+)=.*$", "\\1", t), r(num(t) * s)))
   xml <- reemplazar(xml, '<a:ln w="\\d+"', function(t) sprintf('<a:ln w="%s"', r(num(t) * s)))
   reemplazar(xml, ' (lIns|tIns|rIns|bIns)="\\d+"', function(t) {
     sprintf(' %s="%s"', sub("^ (\\w+)=.*$", "\\1", t), r(utils::tail(num(t), 1) * s))
@@ -204,6 +251,8 @@
   if (is.null(ctx) || !length(graficos)) return(list(doc = doc, hechos = hechos))
   piezas <- lapply(graficos, function(g) {
     if (g$k > length(ctx$rendered)) return(NULL)
+    # La pregunta que ya escribe el panel (o el título de la lámina, con un solo gráfico) la escala no la repite.
+    op <- options(prosecnur.lam_panel_titulo = c(g$pregunta, if (length(ctx$rendered) == 1L) ctx$titulo)); on.exit(options(op), add = TRUE)
     tryCatch(.lam_miniatura_preparar(doc, ctx$rendered[[g$k]], ctx$els[[g$k]], ctx$slide, ctx$titulo_de_var, g$w, g$h),
              error = function(e) NULL)
   })

@@ -27,6 +27,7 @@ import {
   type Composicion,
 } from "./twoBox";
 import { CifraTwoBox } from "./CifraTwoBox";
+import { ColorTopTwoBox } from "./ColorTopTwoBox";
 import { opcionesActivas } from "../../barraExtra";
 import "./tarjetaGrafico.css";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -70,6 +71,7 @@ function BarraExtraPorBloque({ slideId, slot, valor, composicion, onAbrirBloques
         ariaLabel="Columna de Top Two Box o de media de todos los bloques"
         ayuda="Muestra una columna a la derecha de cada barra. Cada bloque puede tener la suya."
       />
+      {resumen.conBarra > 0 && <ColorTopTwoBox args={args} onCambio={(p) => updateSlotArgs(slideId, slot, p)} />}
       {/* Estado de los bloques, no ayuda (ADR 0135 §8): sigue visible. */}
       <p className="pulso-f6-dato-ayuda" role="status">
         {resumen.total === 0 ? "Aún no hay bloques." : `${resumen.conBarra} de ${resumen.total} ${resumen.total === 1 ? "bloque lleva" : "bloques llevan"} barra extra${resumen.propios > 0 ? `; ${resumen.propios} ${resumen.propios === 1 ? "tiene" : "tienen"} la suya propia` : ""}. `}
@@ -128,6 +130,9 @@ function BarraExtraDeEscala({ slideId, slot, valor, composicion }: PropsCuerpo) 
           ? { rotulo: "Volver a la del informe", onClick: () => cambiar({ valor: heredaDe }) }
           : undefined}
       />
+      {opcionesActivas(mostrado).includes("top2box") && (
+        <ColorTopTwoBox args={args} onCambio={(p) => updateSlotArgs(slideId, slot, p)} />
+      )}
       {/* Oleada I2, ítem 2: la cifra de cada caja encendida, como la suma la lámina. */}
       {escala.fase === "lista" && (
         <CifraTwoBox graficador={valor.graficador} scope={scope} args={args} cajas={{

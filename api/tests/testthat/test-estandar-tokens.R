@@ -28,12 +28,9 @@ test_that("las paletas del núcleo traen sus colores en orden", {
 })
 
 test_that("el grosor de barra sale de la tabla por número de filas, escalonado", {
-  withr::local_options(prosecnur.grosor_piso_cm = 0)   # la tabla cruda: sin el piso de 1,12 cm que el estándar trae
   expect_equal(.std_grosor(1, "escala_apilada"), 0.50)
   expect_equal(.std_grosor(3, "escala_apilada"), 0.48)
-  expect_equal(.std_grosor(4, "escala_apilada"), 0.44)
-  expect_equal(.std_grosor(9, "escala_apilada"), 0.38)
-  expect_equal(.std_grosor(14, "escala_apilada"), 0.32)
+  for (n in c(4, 9, 14)) expect_equal(.std_grosor(n, "escala_apilada"), 1.12 / 2.54)   # nunca bajo el mínimo (ADR 0164)
   expect_equal(.std_grosor(3, "categorias"), 0.26)
   expect_equal(.std_grosor(7, "categorias"), 0.30)
   expect_equal(.std_grosor(20, "categorias"), 0.32)

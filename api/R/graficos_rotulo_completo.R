@@ -79,9 +79,12 @@
 .lam_pesas_ancho_max <- function(con_dif) (if (isTRUE(con_dif)) 2.8 else 2.2) + 1.6
 
 #' ¿Caben los rótulos de las pesas en `w` pulgadas con hasta `lineas` líneas a 13 pt?
+#'
+#' Cuenta las líneas sobre la tinta, como las compone PowerPoint: la cuenta estimada daba dos líneas a "Comunicación eficaz:
+#' oral, escrita y no verbal", que salía en tres y se leía de corrido con el criterio siguiente (Arte, 2026-12-23).
 #' @keywords internal
 .lam_pesas_caben <- function(rotulos, w, lineas = .ROTULO_COMPLETO_LINEAS) {
-  all(vapply(rotulos, function(x) .lam_lineas(x, w, 13, TRUE) <= lineas, TRUE))
+  all(.lam_lineas_tinta(rotulos, w, 13, TRUE) <= lineas)
 }
 
 #' Rótulos de las pesas nativas que entran en la columna: completos o, si ni en 3 líneas al tope caben, recortados

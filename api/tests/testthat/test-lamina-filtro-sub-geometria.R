@@ -69,7 +69,7 @@ test_that("PPT 23: la leyenda de la escala dependiente se centra en la lámina, 
   # Bloque de la leyenda: del primer cuadro a la tinta del último texto (el texto mide su caja menos el margen que se le añade).
   ult <- which.max(txt$x)
   fin <- txt$x[ult] + 0.12 + .lam_ancho_tinta(xml2::xml_text(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='leyenda:texto']]"))[ult],
-                                              .std_pt("leyenda"))
+                                              .std_pt("leyenda_escala"))
   centro <- (min(cua$x) + fin) / 2
   expect_lt(abs(centro - .std_geom("ancho") / 2), 0.02)
 })

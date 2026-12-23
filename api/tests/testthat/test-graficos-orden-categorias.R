@@ -214,7 +214,7 @@ test_that("la reconstrucción del plan JSON (vista previa y workers) conserva or
   out <- tempfile(fileext = ".pptx")
   suppressMessages(suppressWarnings(reporte_ppt_plan(data = f$df, instrumento = f$inst, plan = plan, presets = pres, path_ppt = out, mensajes_progreso = FALSE)))
   x <- xml2::read_xml(.pptx_leer_parte(out, .pptx_slide_paths(out)[[1]]))
-  nativo <- trimws(xml2::xml_text(xml2::xml_find_all(x, "//p:sp[p:nvSpPr/p:cNvPr[@name='torta:rotulo' or @name='dona:rotulo']]")))
+  nativo <- trimws(xml2::xml_text(xml2::xml_find_all(x, "//p:sp[p:nvSpPr/p:cNvPr[@name='torta:rotulo_leyenda' or @name='dona:rotulo_leyenda' or @name='dona:rotulo']]")))
   r <- suppressMessages(suppressWarnings(reporte_ppt_plan(data = f$df, instrumento = f$inst, plan = plan, presets = pres, solo_lista = TRUE,
                                                          build_render_meta = TRUE, mensajes_progreso = FALSE)))
   word <- attr(r$render_meta[[1]]$plot_word, "pulso_espec") %||% attr(r$render_meta[[1]]$plot, "pulso_espec")

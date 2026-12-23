@@ -1,17 +1,6 @@
 # Acreditación p27 (Gonzalo, 2026-12-22: "¿por qué las barras salen tan delgadas?"): una afirmación con seis públicos que
 # no cabía sobre su leyenda adelgazaba la barra hasta el piso declarado (0.35 cm en el .pulso) aunque sobrara aire entre
-# filas. Ahora cede primero ese aire y la barra no baja del piso del estándar mientras haya aire que ceder.
-
-test_that("el aire sobrante se cede antes que la barra", {
-  withr::local_options(prosecnur.grosor_piso_cm = 0.35)
-  medir <- function(e) 6 * e$fila + 5 * e$gap
-  st <- .lam_escala_apretar_al_tope(list(g = 0.44, fila = 1.0, gap = 0.1, extra_gap = 0), medir, 4.9)
-  expect_lte(medir(st), 4.9 + 1e-9)
-  expect_equal(st$g, 0.44)                                    # bastó con el aire
-  st2 <- .lam_escala_apretar_al_tope(list(g = 0.6, fila = 1.0, gap = 0.1, extra_gap = 0), medir, 3.6)
-  expect_lte(medir(st2), 3.6 + 1e-9)
-  expect_gte(st2$g, .lam_escala_piso_estandar_in() - 1e-6)    # adelgaza hasta el piso del estándar, no hasta el declarado
-})
+# filas. La barra no baja del mínimo del estándar aunque el proyecto declare menos (ADR 0164).
 
 test_that("seis públicos con piso declarado de 0.35 cm conservan la barra gruesa", {
   withr::local_options(prosecnur.grosor_piso_cm = 0.35)
@@ -31,13 +20,4 @@ test_that("seis públicos con piso declarado de 0.35 cm conservan la barra grues
   h <- as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, "p:spPr/a:xfrm/a:ext"), "cy")) / 914400
   expect_identical(o$partes, 1L)
   expect_gte(min(h), 0.43)   # antes 0.344 in (0.87 cm) con este piso
-})
-
-test_that("en la lámina de varios bloques la cifra chica no adelgaza la barra bajo el piso del estándar", {
-  withr::local_options(prosecnur.grosor_piso_cm = 0.35)
-  items <- list(list(premisas = list(list(filas = vector("list", 6L)))))
-  dec <- with_mocked_bindings(.lam_multilista_grosor(items, 6L, disp = 1, fijo = 0.5),
-                              .lam_multilista_peq = function(it) TRUE, .lam_escala_alto = function(premisas, nb) 6 * 0.7)
-  g0 <- .std_grosor(6L, "escala_apilada")
-  expect_gte(dec$decidir(1)$grosor, min(g0, .lam_escala_piso_estandar_in()) - 1e-6)   # antes: g0 - 0.12
 })

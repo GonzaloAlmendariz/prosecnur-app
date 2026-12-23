@@ -1,74 +1,57 @@
 # =============================================================================
-# lamina_radar_costado.R — el radar con 5 o 6 públicos y la tabla angosta al costado
+# lamina_radar_costado.R — el radar con la tabla al costado, hasta 5 públicos
 # =============================================================================
 #
 # G11 (2026-12-19) mandaba la tabla debajo o a la lámina siguiente con más de 4 públicos, porque sus columnas no cabían
 # al lado. En la prueba de Acreditación (2026-12-20) Gonzalo pidió el radar a un lado y la tabla al otro, con los ejes
-# partidos en dos líneas en vez de recortados con puntos suspensivos. Medido de 3 a 8 públicos, lo que decide es el ancho
-# de la tabla (cada público suma una columna), y Gonzalo eligió: hasta 5 públicos, radar y tabla lado a lado con la
-# tabla SIEMPRE a 11 pt, así con menos públicos el radar crece todavía más; con 6 o más, la tabla aparte (G11). Cada
-# columna mide lo que pide la palabra más larga de su público (el encabezado se parte en dos líneas, "Estudiantes / de
-# pregrado"), pegada al margen derecho; con 5 públicos la tabla se angosta para que el radar no baje del tamaño que
-# tiene con 4 (`.LAM_RADAR_ZONA_MIN`). El radar toma lo que queda a la izquierda y sus ejes llevan el nombre entero,
-# partido por palabras. Si el encabezado pide más de dos líneas o un criterio más de tres, la tabla no cabe de alto o el radar queda
-# por debajo de `.LAM_RADAR_U_MIN`, sigue G11 (debajo o siguiente).
+# partidos en dos líneas en vez de recortados con puntos suspensivos: hasta 5 públicos, lado a lado; con 6 o más, la tabla
+# aparte (G11). Desde el 2026-12-22 la tabla lleva una franja de color por público y la leyenda debajo, sin el nombre en
+# cada columna (lamina_radar_tabla_franja.R): las columnas miden lo que piden las cifras y la letra sube de 11 a 12-15 pt
+# sin achicar el radar. El radar toma lo que queda a la izquierda y sus ejes llevan el nombre entero, partido por palabras.
 
 .LAM_RADAR_COSTADO_ANGOSTA <- 5L   # públicos con la tabla al costado
-.LAM_RADAR_TABLA_PT <- 11          # letra de la tabla al costado del radar (encabezado y cuerpo)
 .LAM_RADAR_U_MIN <- 1.0            # pulgadas por unidad de radio: por debajo, el radar no se lee
 .LAM_RADAR_ROT_ANGOSTA <- 1.45     # ancho de un rótulo de eje de lado con la tabla al costado (in)
-# Ancho mínimo de la zona del radar con la tabla al costado: el que deja la tabla con 4 públicos. Con 5, la tabla se
-# angosta (menos aire en las columnas, encabezado a 10 pt) antes que achicar el radar (Gonzalo, 2026-12-20: "4 públicos
+# Ancho mínimo de la zona del radar con la tabla al costado: el que deja la tabla con 4 públicos. Con 5, la tabla baja su
+# letra y angosta sus columnas antes que achicar el radar (Gonzalo, 2026-12-20: "4 públicos
 # se ve bien, ese debería ser el mínimo"; con 5 veía "demasiado espacio entre cosas").
 .LAM_RADAR_ZONA_MIN <- 5.8
 
-# Pasos para angostar la tabla, del más holgado al más justo: letra del encabezado y del cuerpo, relleno a cada lado de
-# la celda (pt), aire de la columna sobre su palabra más larga y ancho inicial de la primera columna.
-.LAM_RADAR_TABLA_PASOS <- list(
-  list(enc = 11, cuerpo = 11, lr = 6, aire = 0.25, c1 = 1.75),
-  list(enc = 11, cuerpo = 11, lr = 3, aire = 0.16, c1 = 1.6),
-  list(enc = 10, cuerpo = 11, lr = 3, aire = 0.15, c1 = 1.6),
-  list(enc = 10, cuerpo = 10, lr = 3, aire = 0.14, c1 = 1.45)
-)
-
 #' Dónde va la tabla del radar al costado y cuánto ancho le deja al radar
 #'
-#' La tabla pegada al margen derecho, con la primera columna ensanchada de 0.1 en 0.1 (hasta 2.6) si un criterio pide
-#' más de tres líneas y cada público con lo que pide su palabra más larga. Toma el primer paso de
-#' `.LAM_RADAR_TABLA_PASOS` que deja al radar al menos `.LAM_RADAR_ZONA_MIN`; si ninguno, el más angosto.
-#' @return `list(x, ws, cabecera, cuerpo, lineas_enc, lineas, zona_w, angosta, pt)`; `pt` es
-#'   `list(enc, cuerpo, lr)` para `.lam_tabla_ttb`.
+#' La tabla va pegada al margen derecho. Cada columna lleva la franja de color de su público y solo mide lo que piden las
+#' cifras, porque el nombre va en la leyenda de abajo (lamina_radar_tabla_franja.R). Toma la primera letra de
+#' `ppt.composicion.tabla_radar.pasos` con la que el radar conserva `.LAM_RADAR_ZONA_MIN`, los criterios caben en dos
+#' líneas y la tabla cabe de alto; si ninguna, la última.
+#' @param zona_min,zona_piso Ancho que conserva el gráfico al elegir la letra y ancho del que no baja (in). Los del radar;
+#'   las barras y las líneas y puntos pasan los suyos (lamina_tabla_publicos.R), con su alto `disp`, sus bordes y su hueco.
+#' @param una_linea Ensanchar la columna de criterios si así todos quedan en una línea y al gráfico le sobra ancho.
+#' @return `list(x, ws, fila, fila_min, lineas, zona_w, pt, filas_leyenda, alto_min)`.
 #' @keywords internal
-.lam_radar_tabla_lugar <- function(espec) {
-  out <- NULL
-  for (p in .LAM_RADAR_TABLA_PASOS) {
-    out <- .lam_radar_tabla_paso(espec, p)
-    if (out$zona_w >= .LAM_RADAR_ZONA_MIN - 1e-9) break
+.lam_radar_tabla_lugar <- function(espec, zona_min = .LAM_RADAR_ZONA_MIN, zona_piso = zona_min - 0.6, disp = NULL,
+                                   x0 = .std_geom("margen_izq"), x1 = .std_geom("ancho") - .std_geom("margen_der"), hueco = 0.25,
+                                   una_linea = FALSE) {
+  M <- .std_comp("tabla_radar"); g_ <- .std_geom; fin <- x1; k <- length(espec$grupos)
+  ejes <- .lam_radar_ejes_tabla(espec); K <- length(ejes)
+  if (is.null(disp)) disp <- g_("contenido_y1") - g_("zona_datos_y0") - M$bajo_titulo
+  for (p in M$pasos) {
+    col <- max(p$col, .lam_ancho_tinta(as.character(espec$cifras), p$pt, TRUE) + 0.2)
+    zona <- function(c1) fin - (c1 + k * col) - hueco - x0
+    c1 <- p$col1; lineas <- function(w) max(.lam_lineas_tinta(ejes, w, p$pt, FALSE))
+    while (lineas(c1) > 2L && c1 + 0.1 <= M$col1_max + 1e-9 && zona(c1 + 0.1) >= zona_min) c1 <- c1 + 0.1
+    if (una_linea && lineas(c1) > 1L) {
+      anchas <- c1 + 0.1 * seq_len(max(0, floor((M$col1_max - c1) / 0.1 + 1e-6)))
+      sirve <- anchas[vapply(anchas, function(w) zona(w) >= zona_min && lineas(w) == 1L, TRUE)]
+      if (length(sirve)) c1 <- sirve[1]
+    }
+    lin <- lineas(c1); ws <- c(c1, rep(col, k)); fila_min <- round(lin * p$pt * 1.2 / 72 + M$aire_celda, 2)
+    nl <- if (.lam_radar_sintetica(espec)) 0L else length(.lam_leyenda_filas(espec$grupos, sum(ws)))
+    out <- list(x = fin - sum(ws), ws = ws, fila = max(M$fila, fila_min), fila_min = fila_min, lineas = lin, zona_w = zona(c1), pt = p$pt,
+                filas_leyenda = nl, alto_min = M$franja + M$bajo_franja + K * fila_min + (if (nl) M$sobre_leyenda + 0.3 * nl else 0))
+    if (out$zona_w >= zona_min - 1e-9 && lin <= 2L && out$alto_min <= disp) break
   }
+  out$cabe <- out$zona_w >= zona_piso - 1e-9 && lin <= 3L && out$alto_min <= disp + 0.01
   out
-}
-
-#' Medidas de la tabla al costado con un paso de `.LAM_RADAR_TABLA_PASOS`
-#' @keywords internal
-.lam_radar_tabla_paso <- function(espec, p) {
-  R <- .LAM_RADAR; g_ <- .std_geom; fin <- g_("ancho") - g_("margen_der")
-  # `.lam_lineas_tinta` descuenta el relleno de 6 pt por lado; con menos relleno se le pasa el ancho equivalente.
-  equiv <- function(w) w + 2 * (6 - p$lr) / 72
-  palabra <- function(x) max(.lam_ancho_tinta(strsplit(trimws(x), "\\s+")[[1]], p$enc, TRUE))
-  cols <- pmax(0.7, vapply(as.character(espec$grupos), palabra, 0, USE.NAMES = FALSE) + p$aire)
-  # El encabezado en dos líneas como mucho: "Estudiantes de / pregrado", no una palabra por línea.
-  for (j in seq_along(cols)) while (.lam_lineas_tinta(espec$grupos[j], equiv(cols[j]), p$enc, TRUE) > 2L && cols[j] < 2.5) cols[j] <- cols[j] + 0.05
-  lin_e <- max(vapply(seq_along(cols), function(j) .lam_lineas_tinta(espec$grupos[j], equiv(cols[j]), p$enc, TRUE), 0L))
-  ejes <- .lam_radar_ejes_tabla(espec)
-  c1 <- p$c1
-  while (max(.lam_lineas_tinta(ejes, equiv(c1), p$cuerpo, TRUE)) > 3L && c1 + 0.1 <= 2.6 + 1e-9) c1 <- c1 + 0.1
-  lin_c <- max(.lam_lineas_tinta(ejes, equiv(c1), p$cuerpo, TRUE))
-  rel <- 2 * 6 / 72   # relleno vertical de la celda
-  cabecera <- max(R$fila, round(lin_e * p$enc * 1.2 / 72 + rel, 2))
-  cuerpo <- if (lin_c <= 1L) R$fila else max(R$fila, round(lin_c * p$cuerpo * 1.2 / 72 + rel, 2))
-  ws <- c(c1, cols); x <- fin - sum(ws)
-  list(x = x, ws = ws, cabecera = cabecera, cuerpo = cuerpo, lineas_enc = lin_e, lineas = lin_c,
-       zona_w = x - 0.25 - g_("margen_izq"), angosta = TRUE, pt = list(enc = p$enc, cuerpo = p$cuerpo, lr = p$lr))
 }
 
 #' ¿Cabe la tabla del recetario al costado? Hasta 4 públicos y con sus columnas dentro de la lámina
@@ -81,15 +64,12 @@
     .LAM_RADAR$x_tabla + sum(.lam_radar_anchos(espec)) <= .std_geom("ancho") - .std_geom("margen_der") + 0.01
 }
 
-#' ¿Caben el radar y la tabla a 11 pt lado a lado? (hasta 5 públicos)
+#' ¿Caben el radar y la tabla lado a lado? (hasta 5 públicos)
 #' @keywords internal
 .lam_radar_angosta_cabe <- function(espec) {
   k <- length(espec$grupos)
   if (k < 1L || k > .LAM_RADAR_COSTADO_ANGOSTA) return(FALSE)
-  t <- .lam_radar_tabla_lugar(espec)
-  if (t$lineas_enc > 2L || t$lineas > 3L || t$zona_w < .LAM_RADAR_ZONA_MIN - 0.6) return(FALSE)
-  K <- length(.lam_radar_ejes_tabla(espec))
-  if (.std_geom("zona_datos_y0") + .LAM_RADAR$dy_tabla + t$cabecera + K * t$cuerpo > .std_geom("contenido_y1") + 0.01) return(FALSE)
+  if (!isTRUE(.lam_radar_tabla_lugar(espec)$cabe)) return(FALSE)
   e <- espec; e$con_tabla <- TRUE
   geo <- .lam_radar_geom(e)
   geo$unidad >= .LAM_RADAR_U_MIN && all(geo$lineas <= 4L)
@@ -115,7 +95,7 @@
   }
   if (isTRUE(espec$grande)) {
     g_ <- .std_geom
-    w <- min(.LAM_RADAR_GRANDE_W, g_("ancho") - g_("margen_izq") - g_("margen_der") - .std_reserva_derecha())
+    w <- min(.LAM_RADAR_GRANDE_W, g_("ancho") - g_("margen_izq") - g_("margen_der"))
     return(list(w = w, enteros = TRUE, rot_max = .LAM_RADAR_ROT_GRANDE, ajustada = TRUE))
   }
   list(w = R$ancho, enteros = FALSE, rot_max = R$rot_max, ajustada = FALSE)

@@ -13,6 +13,13 @@
   border-top: 0;
 }
 
+/* El campo de color del informe (estilo/ColorDelInforme.tsx) dentro de la tarjeta lleva el rótulo de sus vecinos. */
+.pulso-f6-twobox .pulso-f6-fi-fila-rotulo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
 .pulso-f6-twobox-caja {
   display: grid;
   gap: var(--pulso-space-1);

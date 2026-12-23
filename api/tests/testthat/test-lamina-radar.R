@@ -1,5 +1,6 @@
 # Radar con tabla (lámina 90 del recetario, ADR 0093, N6): el radar sigue en ggplot, con la geometría del recetario,
-# y la lámina, la leyenda y la tabla de PowerPoint son nativas.
+# y la lámina, la leyenda y la tabla de PowerPoint son nativas. Desde el 2026-12-22 la tabla lleva una franja de color por
+# público y la leyenda va centrada debajo (lamina_radar_tabla_franja.R).
 
 .rd_comp <- c("Estados financieros", "Auditoría", "Costos y presupuestos", "Finanzas", "Tributación", "Visión empresarial")
 .rd_datos <- function() {
@@ -24,35 +25,57 @@ test_that("la espec del radar trae ejes, series, piso, anillos y las cifras de l
   expect_false(attr(suppressWarnings(graficar_radar(.rd_datos(), escala_valor = "proporcion_100")), "pulso_espec")$con_tabla)
 })
 
-test_that("la lámina 90 lleva el radar a la izquierda, la leyenda en el antetítulo y la tabla nativa con sus cifras", {
+test_that("la lámina 90 lleva el radar a la izquierda y la tabla nativa, con una franja por público y la leyenda debajo", {
   e <- .rd_espec(titulo_tabla = "Competencia")
   expect_true(.lam_radar_cabe(e))
   o <- .lam_laminas_radar(.rd_doc(), e, "Formulación del perfil de egreso", ante = "Radar con tabla", folio = 90, base = "Base: 51 docentes")
   xml <- .rd_xml(o$doc)
   tbl <- xml2::xml_find_all(xml, "//a:tbl")
   expect_length(tbl, 1L)
+  # Sin fila de encabezado: el público se reconoce por el color de su franja y su nombre va una vez, en la leyenda.
   celdas <- xml2::xml_text(xml2::xml_find_all(tbl, ".//a:tc"))
-  expect_identical(celdas[1:4], c("Competencia", "Docentes", "Estudiantes", "Egresados"))
-  expect_identical(celdas[5:8], c("Estados financieros", "98%", "96%", "98%"))
+  expect_identical(celdas[1:4], c("Estados financieros", "98%", "96%", "98%"))
+  f <- .lam_geom_formas(xml); lugar <- .lam_radar_tabla_lugar(e); fin <- lugar$x + sum(lugar$ws)
   off <- xml2::xml_find_first(xml, "//p:graphicFrame[.//a:tbl]/p:xfrm/a:off")
-  expect_equal(as.numeric(xml2::xml_attr(off, "x")) / 914400, .lam_radar_tabla_lugar(e)$x, tolerance = 0.01)   # al margen derecho, a 11 pt
-  # G4 (2026-10-14): la leyenda sube al antetítulo, tras el capítulo, cada público en su color; abajo ya no se repite.
-  expect_length(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='leyenda:texto']]"), 0L)
-  ante <- xml2::xml_find_first(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='Antetitulo lamina']]")
-  expect_match(xml2::xml_text(ante), "RADAR CON TABLA.*DOCENTES.*ESTUDIANTES.*EGRESADOS")
-  colores_ante <- xml2::xml_attr(xml2::xml_find_all(ante, ".//a:srgbClr"), "val")
-  expect_true(all(toupper(sub("^#", "", unname(e$colores))) %in% toupper(colores_ante)))
-  # Una lámina que lo apaga vuelve a la leyenda centrada bajo el radar.
-  withr::with_options(list(prosecnur.lam_leyenda_antetitulo = FALSE), {
-    o2 <- .lam_laminas_radar(.rd_doc(), e, "Formulación del perfil de egreso", ante = "Radar con tabla", folio = 90)
-  })
-  ley <- xml2::xml_text(xml2::xml_find_all(.rd_xml(o2$doc), "//p:sp[p:nvSpPr/p:cNvPr[@name='leyenda:texto']]"))
-  expect_identical(ley, c("Docentes", "Estudiantes", "Egresados"))
+  expect_equal(as.numeric(xml2::xml_attr(off, "x")) / 914400, lugar$x, tolerance = 0.01)                     # al margen derecho
+  franjas <- f[f$nombre == "radar:franja", ]
+  expect_equal(nrow(franjas), 3L)
+  colores <- xml2::xml_attr(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='radar:franja']]/p:spPr/a:solidFill/a:srgbClr"), "val")
+  expect_identical(toupper(colores), toupper(sub("^#", "", unname(unlist(e$colores)))))
+  # Gonzalo, 2026-12-22: "la leyenda se debe ajustar al gráfico y estar centrada y puede estar en dos filas".
+  ley <- f[f$nombre %in% c("leyenda:texto", "leyenda:muestra"), ]
+  expect_identical(xml2::xml_text(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='leyenda:texto']]")), c("Docentes", "Estudiantes", "Egresados"))
+  expect_gte(min(ley$x), lugar$x - 0.01); expect_lte(max(ley$x + ley$w), fin + 0.05)
+  y_tabla <- as.numeric(xml2::xml_attr(off, "y")) / 914400 + nrow(e$cifras) * as.numeric(xml2::xml_attr(xml2::xml_find_first(tbl, "./a:tr"), "h")) / 914400
+  expect_gt(min(ley$y), y_tabla)
+  # El antetítulo queda solo con el capítulo.
+  ante <- xml2::xml_text(xml2::xml_find_first(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='Antetitulo lamina']]"))
+  expect_match(ante, "RADAR CON TABLA"); expect_no_match(ante, "DOCENTES")
   # Los ejes van en el sentido del reloj desde arriba: el segundo (Auditoría) queda a la derecha del primero.
   gg <- ggplot2::ggplot_build(.lam_radar_gg(e))
   txt <- gg$data[[4]]; txt$label <- gsub("\n", " ", txt$label)   # los ejes van enteros, partidos por palabras
   expect_gt(txt$x[txt$label == "Auditoría"], txt$x[txt$label == "Estados financieros"])
   expect_lt(txt$x[txt$label == "Visión empresarial"], 0)
+})
+
+test_that("la leyenda bajo la tabla pasa a dos filas centradas cuando los nombres no caben en una", {
+  d <- do.call(rbind, lapply(seq_len(5), function(j) data.frame(eje = .rd_comp, grupo = c("Docentes", "Estudiantes de pregrado", "Estudiantes de posgrado",
+    "Egresados de los últimos años", "Grupos de interés")[j], valor = c(98, 96, 92, 96, 94, 92) - j)))
+  e <- .rd_espec(d); lugar <- .lam_radar_tabla_lugar(e); expect_identical(lugar$filas_leyenda, 2L)
+  f <- .lam_geom_formas(.rd_xml(.lam_laminas_radar(.rd_doc(), e, "Formulación del perfil de egreso", folio = 90)$doc))
+  ley <- f[f$nombre %in% c("leyenda:texto", "leyenda:muestra"), ]; tx <- ley[ley$nombre == "leyenda:texto", ]
+  expect_length(unique(round(tx$y, 2)), 2L)
+  expect_gte(min(ley$x), lugar$x - 0.01); expect_lte(max(ley$x + ley$w), lugar$x + sum(lugar$ws) + 0.05)
+  expect_lte(max(ley$y + ley$h), .std_geom("contenido_y1") + 0.05)
+})
+
+test_that("la cifra mayor de cada criterio va en negrita, salvo que todas empaten; una sin dato no cuenta", {
+  e <- .rd_espec()
+  e$cifras[1, ] <- "90%"; e$cifras[2, ] <- c("90%", "90%", "80%"); e$cifras[3, ] <- c("\u2014", "70%", "80%"); e$cifras[4, ] <- c("\u2014", "\u2014", "80%")
+  expect_identical(.lam_radar_mayores(e)[1:4], list(integer(0), 1:2, 3L, integer(0)))
+  # Lo que cuenta es la cifra que se lee: 86.6 y 87.4 % salen los dos como 87% y empatan.
+  d <- .rd_datos(); d$valor[d$eje == "Auditoría"] <- c(86.6, 87.4, 80)
+  expect_identical(.lam_radar_mayores(.rd_espec(d))[[2]], 1:2)
 })
 
 test_that("lo que no cabe en la lámina del recetario sigue por la ruta anterior", {

@@ -3730,7 +3730,7 @@ reporte_ppt_plan <- function(
           conditionMessage(out)
         )
       }
-      return(out)
+      return(.con_color_box(out, el$overrides))   # lamina_color_box.R
     }
 
     # Mapeo estandar: (el, preset_args)
@@ -3762,7 +3762,7 @@ reporte_ppt_plan <- function(
     if (inherits(out, "error")) {
       # fallback final: intentar SOLO con `el` (por si un renderer nuevo no usa presets)
       out2 <- tryCatch(do.call(fn, list(el = el)), error = identity)
-      if (!inherits(out2, "error")) return(out2)
+      if (!inherits(out2, "error")) return(.con_color_box(out2, el$overrides))
 
       .slide_abort_render(
         "Renderer encontrado (", fn_name, ") pero fallo al ejecutarse: ",
@@ -3770,7 +3770,7 @@ reporte_ppt_plan <- function(
       )
     }
 
-    out
+    .con_color_box(out, el$overrides)
   }
 
   # --- Renderer para ggplot crudo (p_ggplot_raw) ---
@@ -4029,12 +4029,8 @@ reporte_ppt_plan <- function(
         # antes lo escribian cada uno a mano.
         base_args$titulo_barra_extra <- .PPT_ROTULO_TOP_TWO_BOX
       }
-      col_extra <- as.character(base_args$color_barra_extra %||% "")[1]
-      if (is.na(col_extra)) col_extra <- ""
-      col_extra <- trimws(col_extra)
-      if (!nzchar(col_extra) || identical(toupper(col_extra), .std_color("azul"))) {
-        base_args$color_barra_extra <- .std_color("verde_top_two_box")
-      }
+      # El color de la columna: el del gráfico, el del informe o el del estándar (lamina_color_box.R).
+      base_args$color_barra_extra <- .color_hex_o_nada(overrides$color_barra_extra) %||% .color_top_two_box()
 
       base_args
     }

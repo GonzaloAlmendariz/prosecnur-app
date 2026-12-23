@@ -29,7 +29,11 @@ test_that("sin conexión manual de barrido, Monitoreo lista la pestaña de Mater
   # El mismo id que tendría la fuente conectada a mano: si después se conecta o el sync la guarda, es la misma.
   expect_identical(v$id, monitoreo_normalize_sources(list(.mfm_manual()))[[1]]$id)
   # Fecha estable: dos lecturas dan la misma lista (la llave de la caché del estado no cambia).
-  expect_identical(monitoreo_fuentes_con_material(s), monitoreo_fuentes_con_material(s))
+  # La fuente Kobo lleva su fecha, como la guardada en el proyecto: sin ella se fecha al leerla y las dos lecturas difieren
+  # si caen en segundos distintos.
+  fechado <- s; fechado$monitoreo_sources[[1]]$created_at <- "2026-11-30T08:00:00Z"
+  primera <- monitoreo_fuentes_con_material(fechado); Sys.sleep(1.1)
+  expect_identical(monitoreo_fuentes_con_material(fechado), primera)
   expect_identical(r$por_campana, list("telefonica.principal" = "material"))
   # La fuente Kobo no cambia: la plataforma se sigue conectando en Monitoreo.
   kobo <- c(.mfm_kobo, list(created_at = "2026-11-30T08:00:00Z"))

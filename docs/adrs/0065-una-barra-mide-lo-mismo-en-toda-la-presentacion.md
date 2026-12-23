@@ -1,7 +1,8 @@
 # ADR 0065 — Una barra mide lo mismo en toda la presentación
 
 Fecha: 2026-08-07
-Estado: Aceptado
+Estado: Aceptado; enmendado por el ADR 0164 en las láminas de escala del PPT (el grosor sale del número de barras: 1.30 cm
+hasta cuatro, 1.12 cm desde cinco)
 Ámbito: motor de gráficos (barras apiladas y multiapiladas)
 Relacionado: ADR 0063 (el mazo se deriva de la declaración), ADR 0064 (el
 enunciado vive en la diapositiva)

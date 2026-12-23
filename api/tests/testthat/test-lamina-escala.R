@@ -26,7 +26,7 @@
 
 test_that("once afirmaciones se parten en dos láminas de 5 y 6, como 221 y 222", {
   e <- .espec_bateria(11)
-  partes <- .lam_escala_partir(.lam_escala_premisas(e))
+  partes <- .lam_escala_partes(e, .lam_escala_premisas(e))
   expect_length(partes, 2L)
   expect_equal(vapply(partes, length, 0L), c(5L, 6L))
   # partir conserva las filas y su orden

@@ -173,15 +173,13 @@ test_that("la lámina nativa del PPT lleva el total, las líneas, el halo, el ch
   # Las sombras de las series anidadas son formas libres translúcidas; las tres series no se pisan en el panel.
   expect_gte(length(xml2::xml_find_all(xml, "//a:custGeom")), 2L)
   expect_match(as.character(xml), "<a:alpha val=", fixed = TRUE)
-  # Sin solapes en el panel: el rótulo de cada serie y su chip no se montan sobre el de la otra.
-  caja <- function(n) {
-    sp <- xml2::xml_find_all(xml, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n))
-    off <- xml2::xml_find_first(sp, ".//a:off"); ext <- xml2::xml_find_first(sp, ".//a:ext")
-    data.frame(t = as.numeric(xml2::xml_attr(off, "y")), b = as.numeric(xml2::xml_attr(off, "y")) + as.numeric(xml2::xml_attr(ext, "cy")))
+  # Sin solapes en la leyenda: el rótulo de cada serie y su recuadro de tendencia no se montan sobre el de la otra.
+  g <- .lam_geom_formas(xml); g <- g[g$nombre %in% c("leyenda:serie", "chip:99", "chip:95") & g$tipo != "texto" | g$nombre == "leyenda:serie", ]
+  expect_gte(nrow(g), 3L)
+  for (i in seq_len(nrow(g) - 1L)) for (j in seq(i + 1L, nrow(g))) {
+    expect_true(g$x[i] + g$w[i] <= g$x[j] + 0.01 || g$x[j] + g$w[j] <= g$x[i] + 0.01 || g$y[i] + g$h[i] <= g$y[j] + 0.01 || g$y[j] + g$h[j] <= g$y[i] + 0.01,
+                info = paste(g$nombre[i], g$nombre[j]))
   }
-  pan <- rbind(caja("panel:serie"), caja("chip:99"), caja("chip:95"))
-  pan <- pan[order(pan$t), ]
-  expect_true(all(pan$t[-1] >= pan$b[-nrow(pan)] - 1))
 })
 
 test_that("con el motor nativo apagado la lámina sale por la ruta anterior con la figura", {
@@ -218,11 +216,11 @@ test_that("el Word incluye la figura con la base debajo", {
 # Gonzalo: «la leyenda va a la derecha del gráfico, no al lado del último eje de la línea»; «no queda claro que quienes
 # trabajan de arriba son los que están abajo»; «¿ese "crece con el nivel" es significante?».
 
-test_that("v7.23 ítem 10: la leyenda de las series va a la derecha de las líneas, con su parte del total, y la de símbolos al pie", {
+test_that("v7.23 ítem 10: la leyenda de las series a la derecha de las líneas lleva su parte del total, y la de símbolos va al pie", {
   skip_if_not_installed("officer")
   old <- options(prosecnur.sig_informe = list(regla = .ln_regla(), familia = NULL)); on.exit(options(old), add = TRUE)
   out <- tempfile(fileext = ".pptx")
-  suppressMessages(suppressWarnings(reporte_ppt_plan(data = .ln_base(), instrumento = .ln_inst(), plan = .ln_plan(), path_ppt = out,
+  suppressMessages(suppressWarnings(reporte_ppt_plan(data = .ln_base(), instrumento = .ln_inst(), plan = .ln_plan(leyenda_series = "derecha"), path_ppt = out,
                                                      mensajes_progreso = FALSE)))
   xml <- xml2::read_xml(unz(out, "ppt/slides/slide1.xml"))
   textos <- xml2::xml_text(xml2::xml_find_all(xml, "//a:t"))
@@ -251,7 +249,7 @@ test_that("v7.23 ítem 10: la leyenda de las series va a la derecha de las líne
 })
 
 test_that("v7.23 ítem 10: la figura ggplot con leyenda a la derecha la lleva entera y la de símbolos va bajo el gráfico", {
-  e <- .ln_modelo(.ln_el(lectura = "Lectura."))
+  e <- .ln_modelo(.ln_el(lectura = "Lectura.", leyenda_series = "derecha"))
   g <- .lineas_nivel_gg_lineas(e, "Arial")
   b <- suppressWarnings(ggplot2::ggplot_build(g))
   et <- unlist(lapply(b$data, function(d) if ("label" %in% names(d)) as.character(d$label)))
@@ -307,8 +305,9 @@ test_that("sin familia del informe, o con otra corrección, la tendencia conserv
 # ---- Leyenda abajo, sin recuadro de tendencia y sin leyenda de símbolos ---------------------------------------------
 
 # Comentario del coordinador al informe de CCSS (2026-11-25, Gráfico 47): "tiene notas en donde las notas debería ser la
-# base, la leyenda debería estar abajo y no al lado", y el informe no habla de la prueba de tendencia. Tres opciones del
-# gráfico, apagadas por defecto: la lámina de siempre no cambia.
+# base, la leyenda debería estar abajo y no al lado", y el informe no habla de la prueba de tendencia. Son tres opciones del
+# gráfico. Desde el 2026-12-23 la leyenda abajo es la de fábrica (Gonzalo, galería, H22: "la leyenda va abajo y la línea
+# ocupa todo el ancho").
 .ln_piezas <- function(...) {
   old <- options(prosecnur.sig_informe = list(regla = .ln_regla(), familia = NULL)); on.exit(options(old), add = TRUE)
   out <- tempfile(fileext = ".pptx")
@@ -320,14 +319,29 @@ test_that("sin familia del informe, o con otra corrección, la tendencia conserv
        textos = xml2::xml_text(xml2::xml_find_all(xml, "//a:t")), x_niveles = x_de("lineas:nivel"))
 }
 
-test_that("por defecto la leyenda va a la derecha, con el recuadro de tendencia y la leyenda de símbolos", {
+test_that("por defecto la leyenda va abajo con su recuadro de tendencia y la línea usa todo el ancho", {
   skip_if_not_installed("officer")
   p <- .ln_piezas()
-  expect_identical(p$espec$leyenda_series, "derecha")
-  expect_true("panel:serie" %in% p$nombres)
-  expect_true(any(grepl("^chip:", p$nombres)))
+  expect_identical(p$espec$leyenda_series, "abajo")
+  expect_identical(sum(p$nombres == "leyenda:serie"), 2L)
+  expect_true(any(grepl("^chip:", p$nombres)))                         # la tendencia no se pierde al bajar la leyenda
   expect_true("leyenda:texto" %in% p$nombres)
-  expect_false("leyenda:serie" %in% p$nombres)
+  expect_false("panel:serie" %in% p$nombres)
+  d <- .ln_piezas(leyenda_series = "derecha")
+  expect_identical(d$espec$leyenda_series, "derecha")
+  expect_true("panel:serie" %in% d$nombres)
+  expect_true(any(grepl("^chip:", d$nombres)))
+  expect_false("leyenda:serie" %in% d$nombres)
+  expect_gt(max(p$x_niveles), max(d$x_niveles))
+})
+
+test_that("tres niveles o más sin comparar se enumeran con comas", {
+  expect_identical(.excluir_grupos_enumerar(c("Quinto ciclo", "Sexto ciclo", "Décimo ciclo")), "Quinto ciclo, Sexto ciclo y Décimo ciclo")
+  r <- .ln_regla(); r$base_minima <- 1e4
+  e <- suppressMessages(suppressWarnings(.lineas_nivel_modelo(.ln_fuente(), .ln_el(), list(regla = r, familia = NULL))))
+  expect_gte(sum(!e$niveles$comparable), 3L)
+  expect_match(e$no_comparables, ", .* y .* no se comparan")
+  expect_false(grepl(" y .* y ", e$no_comparables))
 })
 
 test_that("con las tres opciones: leyenda de series centrada abajo, sin recuadros ni símbolos, y las marcas se conservan", {
@@ -345,7 +359,7 @@ test_that("con las tres opciones: leyenda de series centrada abajo, sin recuadro
   expect_true(any(grepl("^lineas:halo:", p$nombres)))
   expect_true("panel:lectura" %in% p$nombres)                          # la lectura va bajo la leyenda, no se pierde
   # El gráfico usa el ancho que antes ocupaba el panel: el último nivel queda más a la derecha que con la leyenda al lado.
-  expect_gt(max(p$x_niveles), max(.ln_piezas()$x_niveles))
+  expect_gt(max(p$x_niveles), max(.ln_piezas(leyenda_series = "derecha")$x_niveles))
 })
 
 test_that("rotular_bandas = FALSE quita el rótulo gris de la banda y deja la sombra", {
@@ -362,7 +376,7 @@ test_that("rotular_bandas = FALSE quita el rótulo gris de la banda y deja la so
 test_that("cada opción es independiente y el Word las respeta", {
   skip_if_not_installed("officer")
   solo_tendencia <- .ln_piezas(mostrar_tendencia = FALSE)
-  expect_true("panel:serie" %in% solo_tendencia$nombres)               # la leyenda sigue a la derecha
+  expect_true("leyenda:serie" %in% solo_tendencia$nombres)             # la leyenda sigue abajo
   expect_false(any(grepl("^chip:", solo_tendencia$nombres)))
   e <- .ln_modelo(.ln_el(leyenda_series = "abajo", mostrar_tendencia = FALSE, leyenda_simbolos = FALSE))
   expect_null(.lineas_nivel_word_simbolos(e))

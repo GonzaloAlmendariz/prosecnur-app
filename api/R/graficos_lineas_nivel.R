@@ -78,8 +78,8 @@
 #' @param publico Cómo se nombran los casos bajo cada nivel («estudiantes»).
 #' @param nombre_nivel Qué crece en el chip de tendencia («nivel» → «Crece con el nivel»).
 #' @param grupos Códigos del cruce a mostrar; sin ellos, todos los que tienen casos, en orden de código.
-#' @param leyenda_series Dónde va la leyenda de las series: `"derecha"` (por defecto, en el panel lateral con la lectura) o
-#'   `"abajo"` (centrada bajo el gráfico, que entonces usa todo el ancho; la lectura, si la hay, va debajo).
+#' @param leyenda_series Dónde va la leyenda de las series: `"abajo"` (por defecto, centrada bajo el gráfico, que usa todo el
+#'   ancho; la lectura, si la hay, va debajo) o `"derecha"` (en un panel lateral con la lectura).
 #' @param mostrar_tendencia Si cada serie lleva el recuadro «Crece (o Baja) significativamente con el nivel». Apagado, la
 #'   tendencia no se prueba ni se dibuja; las marcas de cada nivel frente al resto no cambian.
 #' @param rotular_bandas Si la banda sombreada entre dos series anidadas lleva su rótulo en gris ("por horas o fines de
@@ -100,7 +100,7 @@ p_lineas_nivel <- function(
     publico = NULL,
     nombre_nivel = NULL,
     grupos = NULL,
-    leyenda_series = "derecha",
+    leyenda_series = "abajo",
     mostrar_tendencia = TRUE,
     leyenda_simbolos = TRUE,
     rotular_bandas = TRUE,
@@ -122,7 +122,7 @@ p_lineas_nivel <- function(
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")
   texto <- function(x) { x <- as.character(unlist(x %||% ""))[1]; if (is.na(x) || !nzchar(trimws(x))) NULL else trimws(x) }
   g <- if (is.null(grupos)) NULL else trimws(as.character(unlist(grupos)))
-  ley <- tolower(texto(leyenda_series) %||% "derecha")
+  ley <- tolower(texto(leyenda_series) %||% "abajo")
   if (!ley %in% c("derecha", "abajo")) .plan_spec_abort(sprintf("p_lineas_nivel(): `leyenda_series` es «%s»; los valores son «derecha» y «abajo».", ley))
   el <- list(
     .element_type   = "lineas_nivel",
@@ -351,7 +351,8 @@ p_lineas_nivel <- function(
   })
   no_comp <- niv[!comparable]
   if (length(no_comp) && isTRUE(el$mostrar_significancia)) {
-    avisa(sprintf("%s no se compara: tiene menos de %d %s%s.", paste(unname(etq[no_comp]), collapse = " y "), as.integer(nmin), el$publico,
+    avisa(sprintf("%s no se %s de %d %s%s.", .excluir_grupos_enumerar(unname(etq[no_comp])),
+                  if (length(no_comp) == 1L) "compara: tiene menos" else "comparan: tienen menos", as.integer(nmin), el$publico,
                   if (cmin > 0) sprintf(" o de %d %ss", as.integer(cmin), .sig_nombre_conglomerado(regla$conglomerado)) else ""))
   }
 
@@ -387,11 +388,11 @@ p_lineas_nivel <- function(
        niveles = data.frame(codigo = niv, etiqueta = unname(etq[niv]), n = unname(n_niv), comparable = unname(comparable),
                             stringsAsFactors = FALSE),
        series = series_out, anidadas = anidadas, bandas = bandas, lectura = el$lectura, publico = el$publico,
-       leyenda_series = el$leyenda_series %||% "derecha", leyenda_simbolos = !identical(el$leyenda_simbolos, FALSE),
+       leyenda_series = el$leyenda_series %||% "abajo", leyenda_simbolos = !identical(el$leyenda_simbolos, FALSE),
        rotular_bandas = !identical(el$rotular_bandas, FALSE),
        significancia = isTRUE(el$mostrar_significancia) && !is.null(ev),
        no_comparables = if (length(no_comp) && isTRUE(el$mostrar_significancia))
-         sprintf("%s no se %s: menos de %d %s.", paste(unname(etq[no_comp]), collapse = " y "),
+         sprintf("%s no se %s: menos de %d %s.", .excluir_grupos_enumerar(unname(etq[no_comp])),
                  if (length(no_comp) == 1L) "compara" else "comparan", as.integer(nmin), el$publico) else NULL,
        n_total = sum(valido), avisos = avisos)
 }

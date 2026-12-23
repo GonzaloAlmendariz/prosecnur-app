@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conFormatoInforme, formatoInformeModificado, leerFormatoInforme, presetsConFormatoInforme, sinFormatoInforme } from "./modeloFormatoInforme";
+import { colorTopTwoBoxDelInforme, conFormatoInforme, formatoInformeModificado, leerFormatoInforme, presetsConFormatoInforme, sinFormatoInforme } from "./modeloFormatoInforme";
 
 describe("formato del informe en el estilo del cliente", () => {
   it("lee solo las claves conocidas y acepta escalares de largo 1", () => {
@@ -14,6 +14,20 @@ describe("formato del informe en el estilo del cliente", () => {
     expect("formato_informe" in b).toBe(false);
     expect(b.letra).toEqual({ paso: "estandar" });
     expect(sinFormatoInforme(a)).toEqual({ letra: { paso: "estandar" } });
+  });
+});
+
+describe("color del Top Two Box del informe", () => {
+  it("sin elegir es el verde del estándar; elegido, viaja a presets.base y no cuenta como cambio de la portada", () => {
+    expect(colorTopTwoBoxDelInforme({})).toBe("#70AD47");
+    const e = conFormatoInforme({}, "color_top_two_box", "#CA5651");
+    expect(colorTopTwoBoxDelInforme(e)).toBe("#CA5651");
+    expect(presetsConFormatoInforme({ base: {} }, e).base).toEqual({ color_top_two_box: "#CA5651" });
+    expect(formatoInformeModificado(e)).toBe(false);
+  });
+  it("restablecer la portada lo conserva", () => {
+    const e = conFormatoInforme(conFormatoInforme({}, "color_top_two_box", "#CA5651"), "portada_fondo", "#FFFFFF");
+    expect(sinFormatoInforme(e).formato_informe).toEqual({ color_top_two_box: "#CA5651" });
   });
 });
 

@@ -5,6 +5,7 @@
 
 import { AyudaGlobo } from "../AyudaGlobo";
 import { SelectorCategorias } from "../SelectorCategorias";
+import { ColorTopTwoBox } from "../tarjetaGrafico/ColorTopTwoBox";
 import { FilaSegmentada } from "../tarjetaGrafico/FilaSegmentada";
 import { segmentacionFija } from "../opcionesEnSegmentado";
 import {
@@ -29,7 +30,7 @@ const MODOS = segmentacionFija([
   { value: "no", label: "No" },
 ]);
 
-const AYUDA = "Automática: sale si la escala es ordinal de cuatro puntos o más. Va al final de la tabla, en verde, y no entra a la escala de color.";
+const AYUDA = "Automática: sale si la escala es ordinal de cuatro puntos o más. Va al final de la tabla, con su propio color, y no entra a la escala de color.";
 
 const esModo = (v: string): v is ModoTopTwoBoxCruce => v === "auto" || v === "si" || v === "no";
 
@@ -50,6 +51,7 @@ export function TopTwoBoxCruce({ id, args, variable, scope, onCambio }: Props) {
           textoRespaldo={<div className="pulso-f6-dato is-apilado"><span className="pulso-f6-dato-rotulo">Categorías del Top Two Box</span><span className="pulso-f6-dato-ayuda">La pregunta no tiene categorías que sumar.</span></div>}
           onCambio={(etiquetas) => onCambio(parcheTopTwoBoxCruce(args, { etiquetas }))} />
       )}
+      {actual.modo !== "no" && <ColorTopTwoBox args={args} onCambio={onCambio} />}
     </div>
   );
 }

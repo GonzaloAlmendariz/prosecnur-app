@@ -110,7 +110,7 @@
 #' @keywords internal
 .word_g_escala <- function(espec, envolver = .WORD_ESCALA_ENVOLTURA) {   # constantes: reporte_word_escala_fijados.R
   navy <- .std_word("colores", "titulos"); gris <- .std_color("texto_tenue"); filete <- .std_word("colores", "filete")
-  verde <- .std_color("verde_top_two_box"); naranja <- .std_color("naranja_bottom_two_box")
+  verde <- .color_top_two_box(espec); naranja <- .std_color("naranja_bottom_two_box")
   orden <- espec$orden$aplicado %||% seq_len(nrow(espec$filas))
   F <- espec$filas[orden, , drop = FALSE]; U <- espec$unidades[orden, , drop = FALSE]; A <- espec$anchos[orden, , drop = FALSE]
   Ci <- espec$cifras[orden, , drop = FALSE]; Dw <- espec$dibujar[orden, , drop = FALSE]

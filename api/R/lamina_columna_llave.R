@@ -79,16 +79,16 @@
   if (length(kb)) {
     arriba <- yb - alto * sum(seg$ancho[seq_len(max(kb))] * seg$dibujar[seq_len(max(kb))])
     abajo <- yb - alto * sum(seg$ancho[seq_len(min(kb) - 1L)] * seg$dibujar[seq_len(min(kb) - 1L)])
-    verde <- .std_color("verde_top_two_box")
+    verde <- .color_top_two_box(espec)
     xll <- xc + wc + 0.08; g <- 0.016; ym <- (arriba + abajo) / 2
     .lam_caja(lz, xll, arriba + 0.01, 0.1, g, verde, nombre = "columna:llave")
     .lam_caja(lz, xll, abajo - 0.01 - g, 0.1, g, verde, nombre = "columna:llave")
     .lam_caja(lz, xll + 0.1 - g, arriba + 0.01, g, abajo - arriba - 0.02, verde, nombre = "columna:llave")
     .lam_caja(lz, xll + 0.1, ym - g / 2, 0.08, g, verde, nombre = "columna:llave")
     xt <- xll + 0.27
-    .lam_txt(lz, rot_box, xt, ym - 0.42, w_box + 0.2, 0.28, .std_pt("rotulo_top_two_box"), verde, bold = TRUE, nombre = "columna:llave:rotulo")
-    .lam_txt(lz, as.character(espec$box$cifras[1]), xt, ym - 0.14, w_box + 0.2, 0.55, .std_pt("cifra") * 2, verde, bold = TRUE,
-             nombre = "columna:llave:cifra")
+    # Rótulo y cifra, uno sobre otro y centrados en el pico; la cifra mide lo mismo que las de la columna (Gonzalo, 2026-12-23).
+    .lam_txt(lz, rot_box, xt, ym - 0.27, w_box + 0.2, 0.28, .std_pt("rotulo_top_two_box"), verde, bold = TRUE, nombre = "columna:llave:rotulo")
+    .lam_txt(lz, as.character(espec$box$cifras[1]), xt, ym - 0.03, w_box + 0.2, 0.3, pt_cifra, verde, bold = TRUE, nombre = "columna:llave:cifra")
   }
   attr(lz, "geo") <- list(xc = xc, wc = wc, yb = yb, alto = alto)
   lz

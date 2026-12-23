@@ -101,13 +101,14 @@
 #' @param f,acum Fracción de cada porción y su acumulado (desde las 12, horario).
 #' @keywords internal
 #' @param r_cifra Radio donde va la cifra dentro (la torta, a media distancia del centro; la dona, a media altura del aro).
-#' @param size_dentro Cuerpo de la cifra dentro de la porción (el panel lo baja si el aro es delgado).
+#' @param size_dentro,size_fuera Cuerpo de la cifra dentro de la porción (el panel lo baja si el aro es delgado) y fuera de ella.
 #' @param aro Grosor del aro de la dona (in): la cifra que no cabe en él a su ángulo sale fuera. `Inf`, sin esa regla.
 #' @param omitir Porciones sin cifra en la figura (la que el analista puso al centro de la dona).
 #' @param color_sobre `TRUE`: la cifra de dentro toma el color que se lee sobre su porción (la dona); si no, la regla de la
 #'   torta (blanca sobre la primera, azul sobre las demás, salvo paleta propia).
 .lam_circular_cifras <- function(lz, espec, cx, cy, r, f, acum, cols, prefijo = "torta", r_cifra = r * 0.5, color_sobre = FALSE,
-                                 nombre_dentro = paste0(prefijo, ":cifra"), size_dentro = .std_pt("cifra"), omitir = integer(0), aro = Inf) {
+                                 nombre_dentro = paste0(prefijo, ":cifra"), size_dentro = .std_pt("cifra"), omitir = integer(0), aro = Inf,
+                                 size_fuera = .std_pt("cifra_fuera")) {
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue"); k <- length(f)
   mid <- acum[seq_len(k)] + f / 2
   chica <- .lam_circular_chicas(espec$cifras, f, r_cifra, size_dentro, aro)
@@ -115,12 +116,13 @@
   for (i in setdiff(which(f > 0 & !chica), omitir)) {   # `omitir`: la porción cuya cifra ya está al centro
     a <- 2 * pi * mid[i]; tx <- cx + r_cifra * sin(a); ty <- cy - r_cifra * cos(a)
     col_t <- if (isTRUE(color_sobre) || !is.null(espec$colores)) .lam_texto_sobre(cols[i]) else if (i == 1L) "#FFFFFF" else azul
-    .lam_txt(lz, espec$cifras[i], tx - 0.4, ty - h_dentro / 2, 0.8, h_dentro, size_dentro, col_t, bold = TRUE, align = "center",
+    w_dentro <- max(0.8, .lam_ancho_tinta(espec$cifras[i], size_dentro, TRUE) + 0.24)
+    .lam_txt(lz, espec$cifras[i], tx - w_dentro / 2, ty - h_dentro / 2, w_dentro, h_dentro, size_dentro, col_t, bold = TRUE, align = "center",
              nombre = nombre_dentro)
   }
   idx <- setdiff(which(f > 0 & chica), omitir)
   if (!length(idx)) return(invisible(lz))
-  size <- .std_pt("cifra_fuera")
+  size <- size_fuera
   R <- r + .LAM_GUIA_LARGO_IN
   # La caja con sus 0.1 in de margen interno a cada lado; el alto, una línea con sus márgenes.
   wtxt <- .lam_ancho_tinta(espec$cifras[idx], size, TRUE) + 0.24; htxt <- size * 1.2 / 72 + 0.1

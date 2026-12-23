@@ -12,7 +12,7 @@ import {
   COLORES_FORMATO, conFormatoInforme, formatoInformeModificado, leerFormatoInforme, OPCIONES_FORMATO, sinFormatoInforme,
   type ClaveFormatoInforme,
 } from "./modeloFormatoInforme";
-import { ColorDelInforme } from "./ColorDelInforme";
+import { ColorDelInforme, type MuestraDeColor } from "./ColorDelInforme";
 import { ColorTituloLamina } from "./ColorTituloLamina";
 import { CombinacionesInforme } from "./CombinacionesInforme";
 import "./formatoInforme.css";
@@ -38,7 +38,9 @@ export function Opciones({ id, rotulo, clave, opciones, estilo, onCambiar }: {
   );
 }
 
-function Color({ clave, estilo, onCambiar }: { clave: ClaveFormatoInforme; estilo: EstiloCliente; onCambiar: Cambiar }) {
+export function Color({ clave, estilo, onCambiar, muestras }: {
+  clave: ClaveFormatoInforme; estilo: EstiloCliente; onCambiar: Cambiar; muestras?: readonly MuestraDeColor[];
+}) {
   const def = COLORES_FORMATO.find((c) => c.clave === clave);
   if (!def) return null;
   const leidos = leerFormatoInforme(estilo);
@@ -46,7 +48,7 @@ function Color({ clave, estilo, onCambiar }: { clave: ClaveFormatoInforme; estil
   // El filete sin color propio sigue al antetítulo, como en el motor.
   const heredado = clave === "portada_filete" ? leidos.portada_acento : undefined;
   return (
-    <ColorDelInforme rotulo={def.rotulo} valor={elegido ?? heredado ?? def.defecto} propio={!!elegido}
+    <ColorDelInforme rotulo={def.rotulo} valor={elegido ?? heredado ?? def.defecto} propio={!!elegido} muestras={muestras}
       onElegir={(hex) => onCambiar((e) => conFormatoInforme(e, clave, hex))}
       onDelFormato={() => onCambiar((e) => conFormatoInforme(e, clave, undefined))} />
   );

@@ -6,10 +6,12 @@
 # (`.lam_alto_tinta`, como compone PowerPoint), así la partición y el dibujo usan el alto que de verdad ocupa el texto.
 # Sin `systemfonts` vuelve a la estimación por caracteres.
 
-#' Alto del enunciado de una premisa (in) en el cuerpo de pregunta, en negrita
+#' Alto del enunciado de una premisa (in), con la letra y la negrita con que se dibuja
+#'
+#' @param negrita La de la lámina: sin ella cuando lleva subtítulo (`.lam_escala_premisas`). El formato del informe manda.
 #' @keywords internal
-.lam_alto_premisa_txt <- function(texto, w) {
-  size <- .std_pt("pregunta")
-  if (!requireNamespace("systemfonts", quietly = TRUE)) return(.lam_alto_txt(texto, w, size, TRUE))
-  unname(.lam_alto_tinta(texto, w, size, TRUE)[[1]])
+.lam_alto_premisa_txt <- function(texto, w, negrita = TRUE) {
+  size <- .std_pt("enunciado"); negrita <- .lam_negrita("premisa", !isFALSE(negrita))
+  if (!requireNamespace("systemfonts", quietly = TRUE)) return(.lam_alto_txt(texto, w, size, negrita))
+  unname(.lam_alto_tinta(texto, w, size, negrita)[[1]])
 }

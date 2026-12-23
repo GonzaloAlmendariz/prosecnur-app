@@ -29,7 +29,7 @@ test_that("la apilada declara su leyenda: etiquetas, colores y las capas que la 
   expect_length(sin$ggobj$layers, length(p$layers) - 8L)
 })
 
-test_that("en el PPT la leyenda sale como formas nativas a 12 pt", {
+test_that("en el PPT la leyenda sale como formas nativas con la letra de la casa", {
   skip_if_not_installed("officer")
   skip_if_not_installed("rvg")
   # Desde el ADR 0093 la lámina de un gráfico de escala la compone el motor nativo: la leyenda es parte
@@ -48,7 +48,9 @@ test_that("en el PPT la leyenda sale como formas nativas a 12 pt", {
     marca <- if (length(meta)) "prosecnur:leyenda:texto:" else 'name="leyenda:texto"'
     expect_match(xml, marca, fixed = TRUE)
     expect_match(xml, ">Totalmente de acuerdo<", fixed = TRUE)
-    expect_match(xml, 'sz="1200"', fixed = TRUE)
+    # En la lámina de escala, 14 pt (Gonzalo, 2026-12-22, "Letra mayor"); en la ruta anterior, los 12 pt de los paneles.
+    pt <- .std_pt(if (length(meta)) "leyenda" else "leyenda_escala")
+    expect_match(xml, sprintf('sz="%d"', as.integer(100 * pt)), fixed = TRUE)
   }
 })
 

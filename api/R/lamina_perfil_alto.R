@@ -25,7 +25,8 @@
 .lam_perfil_estirar <- function(geo, titulo = NULL, sub = NULL) {
   P <- geo$paneles
   # Las disposiciones con receta (corona, tira) dibujan lo que fija el recetario: no se estiran.
-  if (length(P) < 2L || !is.null(geo$cifras) || any(!vapply(P, function(p) is.null(p$receta), TRUE))) return(geo)
+  # Un solo gráfico se estira si lleva su texto al lado: el título deja libre la misma franja.
+  if ((length(P) < 2L && is.null(geo$texto)) || !is.null(geo$cifras) || any(!vapply(P, function(p) is.null(p$receta), TRUE))) return(geo)
   y0 <- min(vapply(P, `[[`, 0, "y")); y1 <- max(vapply(P, function(p) p$y + p$h, 0))
   tope <- if (is.null(titulo) || !nzchar(trimws(as.character(titulo)[1]))) y0 else
     max(.std_comp("perfil", "zona_y0_min"), .lam_titulo_fin(titulo, sub) + .std_comp("perfil", "aire_bajo_titulo"))

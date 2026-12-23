@@ -60,3 +60,21 @@
   }
   publicos
 }
+
+#' Las notas de base de los gráficos de una lámina, cada una con el público de su gráfico
+#'
+#' La dona, la torta y la categórica traen su base sin público ("Base: 172"): solas en su lámina el compositor se lo agrega y,
+#' junto a un texto o a otro gráfico, el pie quedaba sin decir de quiénes son los casos (norma 1 del ADR 0164: nada se pierde).
+#' Una nota escrita por el analista, o con su propio sufijo, se respeta.
+#' @keywords internal
+.lam_mixta_notas <- function(especs, els) {
+  texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
+  con_publico <- function(nota, el) {
+    ref <- as.character(unlist(el$var %||% el$vars %||% ""))[1]
+    if (is.null(nota) || is.na(ref) || !grepl("$", ref, fixed = TRUE)) nota else .lam_base_con_publico(nota, .lam_base_visible(el))
+  }
+  # `els` y `especs` van en el mismo orden; una espec puede faltar (panel de respaldo).
+  propias <- lapply(els, function(el) texto((el$overrides %||% list())$nota_pie))
+  de_espec <- lapply(seq_along(especs), function(k) con_publico(texto(especs[[k]]$nota), if (k <= length(els)) els[[k]]))
+  unique(unlist(c(propias, de_espec)))
+}

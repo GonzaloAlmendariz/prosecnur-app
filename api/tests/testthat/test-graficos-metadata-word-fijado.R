@@ -61,7 +61,7 @@ test_that("cada arg fijado no cambia la espec: el Word no lo puede leer", {
                  color_texto_barras_fuera = "#FF0000", mostrar_valores = FALSE, mostrar_n_en_etiquetas = TRUE,
                  textos_negrita = "ninguno", umbral_ocultar_etiqueta = 0.1, umbral_mostrar_etiqueta = 0.3,
                  umbral_etiqueta_normal = 0.3, size_ejes = 5, ancho_max_eje_y = 5, size_barra_extra = 3,
-                 size_titulo_extra = 3, color_barra_extra = "#FF0000", titulo_barra_extra = "XYZ",
+                 size_titulo_extra = 3, titulo_barra_extra = "XYZ",
                  prefijo_barra_extra = "N=", barra_extra_semaforo = TRUE, barra_extra_umbral_alto = 50,
                  barra_extra_umbral_medio = 40, grosor_barras = 0.3, grosor_modo = "manual", grosor_barras_mult = 2,
                  alto_por_categoria = 1)
@@ -93,7 +93,7 @@ test_that("el valor publicado es el que dibuja el renderer", {
   expect_equal(pt_de("Top Two Box"), por$size_titulo_extra$valor)    # rótulo del box
 
   box <- Filter(function(l) any(as.character(l$label) %in% e$box$cifras), texto)[[1]]
-  expect_identical(unique(box$colour), por$color_barra_extra$valor)
+  expect_identical(unique(box$colour), .color_top_two_box())   # se elige: el del gráfico, el del informe o el estándar (lamina_color_box.R)
 
   rect <- Filter(function(l) all(c("ymin", "ymax") %in% names(l)) && !"label" %in% names(l), b$data)[[1]]
   expect_equal(unique(round(rect$ymax - rect$ymin, 6)), por$grosor_barras$valor)

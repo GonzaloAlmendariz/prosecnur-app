@@ -8,7 +8,8 @@
 # viajan con él al guardar un formato. Al armar los presets del export y de la vista previa, cada clave elegida entra
 # a `presets$base` salvo que los presets ya la traigan.
 
-.FORMATO_INFORME_COLORES <- c("pie_linea_color", "seccion_color", "portada_fondo", "portada_titulo_color", "portada_acento", "portada_filete")
+.FORMATO_INFORME_COLORES <- c("pie_linea_color", "seccion_color", "portada_fondo", "portada_titulo_color", "portada_acento", "portada_filete",
+                              "color_top_two_box")   # 2026-12-23: la columna Top Two Box de todo el informe (lamina_color_box.R)
 .FORMATO_INFORME_OPCIONES <- list(
   pie_linea = c("si", "no"),
   seccion_estilo = c("ilustracion", "barra", "banda"),

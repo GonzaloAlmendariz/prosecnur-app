@@ -295,7 +295,7 @@
              align = if (sube_b) "center" else if (mayor_a) "right" else "left", nombre = "pesas:cifra_b")
     if (con_dif) .lam_txt(lz, espec$textos_diferencia[i], W - mr - 1.3, yc - 0.15, 1.3, 0.3, 13, azul, bold = TRUE, align = "center", nombre = "pesas:diferencia")
   }
-  .lam_leyenda(lz, ley_y, espec$leyenda, espec$colores, centrar_en = ley_c)
+  if (is.null(tp$publicos)) .lam_leyenda(lz, ley_y, espec$leyenda, espec$colores, centrar_en = ley_c)   # con la tabla de públicos, va bajo ella
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:pesas")
   doc <- .lam_pesas_tabla_emitir(doc, espec, tp)
   doc <- .lam_pie(doc, base, folio)

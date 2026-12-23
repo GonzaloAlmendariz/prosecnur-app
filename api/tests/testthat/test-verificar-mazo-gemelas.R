@@ -93,3 +93,29 @@ test_that("dentro de la misma paleta si se comparan", {
   ))
   expect_equal(nrow(out), 1L)
 })
+
+
+test_that("la caja de la base no cuenta como una barra mas", {
+  # Acreditacion (22-12): con barras de 1.04 cm, la caja de "Base:" (0.40 in de alto y del mismo azul) sumaba una fila y
+  # una lamina de 7 opciones quedaba en la firma de las de 8.
+  forma <- function(y, w, h, texto = "") list(x = 3, y = y, w = w, h = h, col = "081F5C", texto = texto)
+  barras <- lapply(1:7, function(i) forma(1 + i * 0.6, 6 - i * 0.7, 0.409))
+  base <- forma(7.06, 10.5, 0.4, "Base: 172 docentes")
+  expect_identical(.verif_grosores_de_lamina(c(barras, list(base)), 1L)$firma, "azul:7")
+  expect_identical(.verif_grosores_de_lamina(barras, 1L)$firma, "azul:7")
+})
+
+
+test_that("la barra de ejemplo de la lamina Top Two Box no se mide como un resultado", {
+  # Contabilidad (23-12): el ejemplo de "Como leer este informe" (1.83 cm) quedaba en la firma de una escala de dos barras: la guia de su cifra chica cuenta como otra.
+  e <- preparar_escala(data.frame(item = c("a", "b"), N = 90, t1 = 0.1, t2 = 0.2, t3 = 0.3, t4 = 0.4, rotulo = c("Docentes", "Estudiantes")), "item", "N",
+                       paste0("t", 1:4), c(t1 = "Totalmente en desacuerdo", t2 = "En desacuerdo", t3 = "De acuerdo", t4 = "Totalmente de acuerdo"),
+                       var_etiqueta_categoria = "rotulo", colores_grupos = as.list(setNames(.std_paleta("likert")[1:4], c("Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo"))))
+  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
+  doc <- .lam_laminas_top_two_box(doc, list(valores = c(5, 5, 35, 55)))$doc
+  doc <- suppressMessages(.lam_laminas_escala(doc, e, "Gestión", folio = 2))$doc
+  f <- withr::local_tempfile(fileext = ".pptx"); print(doc, target = f)
+  firma <- lapply(.verif_laminas_xml(f), function(x) .verif_grosores_de_lamina(.verif_formas(x), 1L)$firma)
+  expect_identical(firma[[1]], firma[[2]])   # el caso es real: por sus colores comparten firma
+  expect_false(any(grepl("^(R1|B4) ", verificar_mazo(f)$hallazgos$regla)))
+})

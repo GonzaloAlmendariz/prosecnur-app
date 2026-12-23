@@ -109,6 +109,7 @@
   t <- espec[["tabla"]]
   if (!is.list(t) || !length(t$ejes)) return(NULL)
   k <- length(t$ejes); caja <- .lam_pesas_caja(); min_w <- .lam_tabla_m()$min_graf_w + 3.4
+  pub <- .lam_pesas_publicos_plan(espec, caja, min_w); if (!is.null(pub)) return(pub)   # franja de color y leyenda, como el radar
   decidir <- function(M) {
     med <- .lam_tabla_costado_medidas(t$ejes, t$grupos, t$encabezado, M = M)
     d <- .lam_tabla_costado_decidir(k, med, caja, min_graf_w = min_w, min_graf_h = 1.35 + 0.45 * k, M = M)
@@ -135,6 +136,7 @@
 #' @keywords internal
 .lam_pesas_tabla_emitir <- function(doc, espec, plan) {
   if (is.null(plan) || identical(plan$lugar, "omitir")) return(doc)
+  if (!is.null(plan$publicos)) return(.lam_tabla_publicos_dibujar(doc, plan$publicos, plan$sitio, plan$yb, plan$fila, plan$y0, plan$graf_y1, "pesas"))
   t <- espec[["tabla"]]
   d <- data.frame(t$ejes, t$cifras, check.names = FALSE, stringsAsFactors = FALSE)
   names(d) <- c(t$encabezado, t$grupos)
@@ -149,9 +151,10 @@
 #' va al costado.
 #' @param estilo Estilo de la tabla nativa (`tabla_dibuja`, `tabla_ejes`, `tabla_grupos`, `tabla_encabezado`).
 #' @param loc Cajón del gráfico (`left`, `top`, `width`, `height`, en pulgadas).
+#' @param avisar Decir si la tabla va debajo o se omite (al dibujar, no al decidir si cabe).
 #' @return `NULL` si se omite; si no, `list(left, top, width, height, graf_w, graf_h, lugar)`.
 #' @keywords internal
-.lam_tabla_costado_geom <- function(estilo, loc) {
+.lam_tabla_costado_geom <- function(estilo, loc, avisar = TRUE) {
   l <- suppressWarnings(as.numeric(c(loc$left, loc$top, loc$width, loc$height)))
   if (length(l) != 4L || any(!is.finite(l))) return(NULL)
   M <- .lam_tabla_m("tabla_general")
@@ -162,7 +165,7 @@
   min_h <- if (identical(estilo$tabla_dibuja, "barras")) 0.9 + 0.17 * k * p else 1.35 + 0.45 * k
   d <- .lam_tabla_costado_decidir(k, med, caja, min_graf_w = .lam_tabla_m()$min_graf_w + 1.5, min_graf_h = min_h,
                                   M = .lam_tabla_m(), dy = 0.1)
-  .lam_tabla_costado_avisar(d)
+  if (isTRUE(avisar)) .lam_tabla_costado_avisar(d)
   if (identical(d$lugar, "omitir")) return(NULL)
   # R12-4: al costado, la tabla se centra en el alto del cajón; arriba dejaba ~2,4 in vacías junto a las barras.
   if (identical(d$lugar, "costado")) d$y <- max(d$y, caja$y0 + (caja$y1 - caja$y0 - d$h) / 2)
@@ -180,6 +183,7 @@
 #' @param fila Alto de cada fila del gráfico.
 #' @keywords internal
 .lam_pesas_tabla_alinear <- function(tp, yb, fila) {
+  if (!is.null(tp$publicos)) { tp$yb <- yb; tp$fila <- fila; return(tp) }
   if (is.null(tp) || !identical(tp$lugar, "costado") || !is.finite(fila) || fila < (tp$med$need %||% tp$fila)) return(tp)
   k <- round((tp$h - tp$h_enc) / tp$fila)
   tp$fila <- fila; tp$y <- yb - tp$h_enc; tp$h <- tp$h_enc + k * fila
