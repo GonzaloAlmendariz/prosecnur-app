@@ -154,6 +154,8 @@
     }
     # La escala con texto al lado que no cabe ni achicada sale en varias láminas, con su texto en cada una (lamina_texto_partir.R).
     nativo <- if (!all(caben)) .lam_texto1_partir(doc, stype, rendered[[1]], els[[1]], slide, helpers$title_of_var, function(d, p, s) componer(d, list(p), s))
+    # El gráfico que junto a su texto quedaría achicado hasta no leerse lo lleva arriba (lamina_texto_arriba.R).
+    if (is.null(nativo) && !all(caben)) nativo <- .lam_texto_arriba(doc, stype, rendered[[1]], els[[1]], slide, helpers$title_of_var, base = b$base)
     nativo <- nativo %||% componer(doc, unname(para_lamina), slide)
     if (!is.null(nativo)) return(list(doc = nativo, rendered = unname(rendered), elementos = els))
   }
