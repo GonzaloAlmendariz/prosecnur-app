@@ -50,19 +50,19 @@ jobs:
       # Los pasos de este job son independientes entre sí: cada uno corre
       # aunque otro haya fallado, para que un run muestre TODOS los rojos y no
       # el primero. Sólo dependen de que Node haya quedado instalado.
-      - name: Test synchronizer and orchestration policy
+      - name: Test agentic synchronizer, audit and hooks
         run: node --test agentic/tests/*.test.mjs
 
       - name: Check generated adapters
         if: ${{ !cancelled() && steps.node.outcome == 'success' }}
-        run: node agentic/sync-agentic-os.mjs --check --platform=none
+        run: node agentic/sync-agentic-os.mjs --check
 
       # --check valida estructura; --audit valida verdad: archivos congelados
-      # que crecieron, monolitos nuevos sin gobierno, skills/agentes huérfanos
-      # y rutas o make targets citados que ya no existen.
+      # que crecieron, monolitos nuevos sin gobierno, reglas que no alcanzan
+      # archivos y rutas o make targets citados que ya no existen.
       - name: Audit governance truth
         if: ${{ !cancelled() && steps.node.outcome == 'success' }}
-        run: node agentic/sync-agentic-os.mjs --audit --platform=none
+        run: node agentic/sync-agentic-os.mjs --audit
 
       - name: Check exact R lock and immutable CI
         if: ${{ !cancelled() && steps.node.outcome == 'success' }}

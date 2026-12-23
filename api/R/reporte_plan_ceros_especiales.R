@@ -2,7 +2,7 @@
 # reporte_plan_ceros_especiales.R — frecuencias del plan sin resucitar 90-99 ausentes (C40 D2)
 # =============================================================================
 #
-# Invariante dominio-prosecnur §5 / nucleo-metodologico regla 3: los códigos especiales 90-99 nunca se borran de los
+# Invariante (.claude/rules/datos-de-encuesta.md): los códigos especiales 90-99 nunca se borran de los
 # datos y sólo se muestran si están presentes. Una categoría sustantiva sin casos sí puede mostrarse (mostrar_ceros).
 # `reporte_plan_ppt.R` (congelado a crecimiento) pedía `freq_table_spss(mostrar_todo = TRUE)` sin
 # `codigos_solo_si_presentes`, así que con `incluir_sin_n` reaparecían 98/99 al 0 % en PPT y Word.

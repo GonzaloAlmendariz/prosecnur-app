@@ -19,12 +19,12 @@ paths:
 
 **Limpieza.** Un cambio en los datos invalida todo lo que se calculó con ellos: `.limpieza_invalidate_downstream()`.
 
-**Ponderación.** `ponderacion_compute()` vuelve a calcular `peso` cada vez; no se guarda. Hay diseños que no llevan ponderación.
+**Ponderación.** `ponderacion_compute()` vuelve a calcular `peso` cada vez; no se guarda. El raking de `ponderacion_engine.R` está escrito sin el paquete `survey`, para que cada paso se pueda seguir. Hay diseños que no llevan ponderación.
 
 **Muestra.** Hay estudios que se cubren o se cuotean y no calculan un tamaño de muestra: `docs/tipos-estudio-2024-2026.md`.
 
 **Carga.** `normalize_data_for_xlsform()` lleva los datos hacia el XLSForm, que manda. El orden de sus pasos es parte del contrato: alias de variables, alias con ceros a la izquierda, hijo único, mapas de códigos, "Otro" de SurveyMonkey, variable madre, descarte de columnas 0/1 y metadata. Un repeat conserva sus claves de padre e hijo. Las bases hermanas no se apilan.
 
-**Plataformas.** En SurveyMonkey y Kobo, importar, actualizar e importar bases hermanas son caminos distintos y no se intercambian. Los tokens se guardan con `api/R/secrets.R`, fuera del `.pulso`, y no salen en mensajes ni registros. Las pruebas usan los archivos de `api/tests/testthat/fixtures/`. En Google Sheets hay personas trabajando en vivo: se escribe solo si Gonzalo lo pidió.
+**Plataformas.** En SurveyMonkey y Kobo, importar, actualizar e importar bases hermanas son caminos distintos y no se intercambian. Los tokens se guardan con `api/R/secrets.R`, fuera del `.pulso`, y no salen en mensajes ni registros. Las pruebas usan los archivos de `api/tests/testthat/fixtures/`. En Google Sheets hay personas trabajando en vivo: se escribe solo si Gonzalo lo pidió y solo en las hojas que creó la app.
 
 **Datos de prueba.** `api/inst/reference_projects/` tiene estudios anonimizados y ficticios. Un `.pulso` de cliente no entra al repo sin pasar por `api/scripts/pulso_anonimizar.R`.

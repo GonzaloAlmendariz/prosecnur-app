@@ -9,7 +9,7 @@
 # ahora Codificación sólo agrupaba TEXTOS (el puente compara respuestas
 # escritas), así que agrupar códigos existentes no tenía efecto.
 #
-# Invariantes (dominio-prosecnur / nucleo-metodologico):
+# Invariantes (.claude/rules/datos-de-encuesta.md):
 #   - La variable original NUNCA se toca. El resultado es una columna nueva
 #     `target`, que el instrumento declara como select_one con su propia lista
 #     `lst_<target>` (sin arrastrar el catálogo original).

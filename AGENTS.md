@@ -42,16 +42,9 @@ node agentic/sync-agentic-os.mjs --check
 ```
 
 After changing a canonical agent or skill, regenerate adapters with `--write`
-and run `--check` again. Do not hand-edit generated adapters. See
-`docs/agentic-os.md` and `agentic/manifest.json` for the compatibility contract.
-
-## Adaptive orchestration
-
-The canonical `orquestar-trabajo` skill is the single source for wave limits,
-the ORCHESTRATION CONTRACT, the `ownedFiles` collision preflight and the
-fallback cascade. Load it whenever a wave has two writers or more than one
-agent on the same module; a single line of work does not need it. Only the lead
-delegates, and the final `verificador` runs serially after every wave.
+and run `--audit`, which also covers what `--check` verifies. Do not hand-edit
+generated adapters. See `docs/agentic-os.md` and `agentic/manifest.json` for the
+compatibility contract.
 
 ## Writing
 

@@ -16,7 +16,7 @@
 #     respuesta síncrona; un error de dominio vuelve como `{ok: false, error: {code, status, message, details}}` (el
 #     patrón de `/preview-slide-job`), y uno inesperado como E_INTERNAL con `error_id`.
 #
-# Las dos trampas de jobs-asincronos: el worker se resuelve por nombre en el namespace recién cargado (thunk con
+# Las dos trampas de un job: el worker se resuelve por nombre en el namespace recién cargado (thunk con
 # environment global, sin closures del paquete) y el bootstrap UTF-8 lo pone `job_submit()`. Las fuentes viajan por RDS,
 # una vez por huella.
 

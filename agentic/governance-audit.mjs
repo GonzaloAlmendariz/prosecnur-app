@@ -35,8 +35,6 @@ const REQUIRED_FRONTEND_API = {
   directory: 'frontend/src/api',
   compatibility_barrel: 'frontend/src/api/client.ts'
 }
-const REQUIRED_EXTERNAL_SKILLS = ['emil-design-eng', 'govern-visual-harmony']
-const REQUIRED_EXTERNAL_ROUTE = 'disenar'
 const LEGACY_NAVIGATION_ALIASES = [
   'perfil', 'family', 'camino', 'ruta',
   'tab', 'vista', 'view',
@@ -226,17 +224,16 @@ function validateSemanticContract(manifest, repoRoot, errors) {
     configured: Boolean(semantic && typeof semantic === 'object' && !Array.isArray(semantic)),
     navigation: { status: 'error', version: null, grammar: [], manifestPath: null, directionPath: null },
     frontendApi: { status: 'error', directory: null, barrel: null, barrelLines: null, domainModules: [] },
-    externalSkills: { status: 'error', allowed: [], declared: [], routeReferences: [] },
     instructions: { status: 'error', roots: [], scanned: 0, violations: [] }
   }
   const semanticError = (message) => errors.push(`contrato semántico: ${message}`)
 
   if (!report.configured) {
-    semanticError('falta policy.semantic_contract — declara navegación, API frontend, skills externos e instrucciones canónicas')
+    semanticError('falta policy.semantic_contract: declara navegación, API frontend e instrucciones canónicas')
     return report
   }
 
-  // G. El manifiesto de navegación y la implementación de direcciones deben
+  // El manifiesto de navegación y la implementación de direcciones deben
   // describir la misma gramática v3. Los alias legacy pueden seguir leyéndose,
   // pero no sustituyen ninguno de los cinco nombres canónicos.
   const navigation = semantic.navigation
@@ -340,7 +337,7 @@ function validateSemanticContract(manifest, repoRoot, errors) {
   }
   report.navigation.status = navigationSourceValid ? 'ok' : 'error'
 
-  // H. `client.ts` ya no es el API: es una superficie de compatibilidad corta
+  // `client.ts` ya no es el API: es una superficie de compatibilidad corta
   // que re-exporta módulos por dominio.
   const frontendApi = semantic.frontend_api
   let apiValid = true
@@ -422,108 +419,7 @@ function validateSemanticContract(manifest, repoRoot, errors) {
   }
   report.frontendApi.status = apiValid ? 'ok' : 'error'
 
-  // I. Los overlays de producto viven ya en el repositorio. Solo los skills
-  // universales expresamente permitidos pueden ser dependencias externas.
-  const externalPolicy = semantic.external_skills
-  let externalValid = true
-  if (!externalPolicy || typeof externalPolicy !== 'object' || Array.isArray(externalPolicy)) {
-    semanticError('policy.semantic_contract.external_skills debe ser un objeto')
-    externalValid = false
-  }
-  const allowed = externalPolicy?.allowed
-  const externalRoute = externalPolicy?.route
-  const forbiddenPrefixes = externalPolicy?.forbidden_prefixes
-  if (!Array.isArray(allowed) || allowed.length === 0 ||
-      allowed.some((item) => typeof item !== 'string' || item.length === 0) ||
-      new Set(allowed).size !== allowed.length) {
-    semanticError('external_skills.allowed debe ser una lista no vacía de nombres únicos')
-    externalValid = false
-  }
-  if (!Array.isArray(forbiddenPrefixes) || forbiddenPrefixes.length === 0 ||
-      forbiddenPrefixes.some((item) => typeof item !== 'string' || item.length === 0)) {
-    semanticError('external_skills.forbidden_prefixes debe ser una lista no vacía de prefijos')
-    externalValid = false
-  }
-  const safeAllowed = Array.isArray(allowed) ? allowed.filter((item) => typeof item === 'string') : []
-  const safePrefixes = Array.isArray(forbiddenPrefixes) ? forbiddenPrefixes.filter((item) => typeof item === 'string') : []
-  if (externalRoute !== REQUIRED_EXTERNAL_ROUTE) {
-    semanticError(`external_skills.route debe ser ${REQUIRED_EXTERNAL_ROUTE}; recibido ${JSON.stringify(externalRoute)}`)
-    externalValid = false
-  }
-  if (safeAllowed.length !== REQUIRED_EXTERNAL_SKILLS.length ||
-      REQUIRED_EXTERNAL_SKILLS.some((name) => !safeAllowed.includes(name))) {
-    semanticError(`external_skills.allowed debe contener exactamente ${REQUIRED_EXTERNAL_SKILLS.join(', ')}`)
-    externalValid = false
-  }
-  const declared = Array.isArray(manifest.external_skills)
-    ? manifest.external_skills.filter((item) => typeof item === 'string')
-    : []
-  report.externalSkills.allowed = safeAllowed
-  report.externalSkills.declared = declared
-  if (!Array.isArray(manifest.external_skills) ||
-      manifest.external_skills.some((item) => typeof item !== 'string' || item.length === 0) ||
-      new Set(manifest.external_skills).size !== manifest.external_skills.length) {
-    semanticError('manifest.external_skills debe ser una lista de nombres únicos')
-    externalValid = false
-  }
-  const allowedSet = new Set(safeAllowed)
-  const declaredSet = new Set(declared)
-  const missingExternal = safeAllowed.filter((name) => !declaredSet.has(name))
-  const unexpectedExternal = declared.filter((name) => !allowedSet.has(name))
-  if (missingExternal.length || unexpectedExternal.length || declaredSet.size !== declared.length) {
-    semanticError(`manifest.external_skills debe coincidir con allowed; faltan [${missingExternal.join(', ')}], sobran [${unexpectedExternal.join(', ')}]`)
-    externalValid = false
-  }
-  for (const name of new Set([...safeAllowed, ...declared])) {
-    const prefix = safePrefixes.find((candidate) => name.startsWith(candidate))
-    if (prefix) {
-      semanticError(`skill externo prohibido por prefijo "${prefix}": ${name}; absorbe el overlay de producto en .claude/skills`)
-      externalValid = false
-    }
-  }
-  const routeReferences = []
-  for (const [routeName, route] of Object.entries(manifest.routes ?? {})) {
-    if (!Array.isArray(route.external)) {
-      semanticError(`routes.${routeName}.external debe ser una lista`)
-      externalValid = false
-      continue
-    }
-    for (const name of route.external) {
-      routeReferences.push({ route: routeName, skill: name })
-      if (!allowedSet.has(name) || !declaredSet.has(name)) {
-        semanticError(`routes.${routeName}.external usa "${name}" fuera del conjunto externo permitido y declarado`)
-        externalValid = false
-      }
-      const prefix = safePrefixes.find((candidate) => typeof name === 'string' && name.startsWith(candidate))
-      if (prefix) {
-        semanticError(`routes.${routeName}.external conserva el overlay retirado "${name}" (prefijo prohibido "${prefix}")`)
-        externalValid = false
-      }
-    }
-  }
-  const policyRoute = manifest.routes?.[REQUIRED_EXTERNAL_ROUTE]
-  if (!policyRoute) {
-    semanticError(`falta routes.${REQUIRED_EXTERNAL_ROUTE}, única ruta autorizada para skills externos`)
-    externalValid = false
-  } else {
-    const routeExternal = Array.isArray(policyRoute.external) ? policyRoute.external : []
-    if (routeExternal.length !== REQUIRED_EXTERNAL_SKILLS.length ||
-        REQUIRED_EXTERNAL_SKILLS.some((name) => !routeExternal.includes(name))) {
-      semanticError(`routes.${REQUIRED_EXTERNAL_ROUTE}.external debe contener exactamente ${REQUIRED_EXTERNAL_SKILLS.join(', ')}`)
-      externalValid = false
-    }
-  }
-  for (const [routeName, route] of Object.entries(manifest.routes ?? {})) {
-    if (routeName === REQUIRED_EXTERNAL_ROUTE || !Array.isArray(route.external)) continue
-    if (route.external.length > 0) {
-      semanticError(`routes.${routeName}.external debe quedar vacío; los skills externos solo pertenecen a ${REQUIRED_EXTERNAL_ROUTE}`)
-      externalValid = false
-    }
-  }
-  report.externalSkills.routeReferences = routeReferences
-  report.externalSkills.status = externalValid ? 'ok' : 'error'
-
-  // J. Solo se escanean fuentes canónicas: no adaptadores generados ni
+  // Solo se escanean fuentes canónicas: no adaptadores generados ni
   // documentos históricos. Los fragmentos son literales deliberadamente
   // precisos para que una negación o una memoria histórica no dispare ruido.
   const instructions = semantic.instructions
@@ -578,11 +474,10 @@ function validateSemanticContract(manifest, repoRoot, errors) {
 }
 
 /**
- * @returns {{errors: string[], warnings: string[], report: object}}
+ * @returns {{errors: string[], report: object}}
  */
 export function runGovernanceAudit(manifest, repoRoot) {
   const errors = []
-  const warnings = []
   const report = {}
   const abs = (p) => path.join(repoRoot, p)
   const exists = (p) => fs.existsSync(abs(p))
@@ -593,7 +488,7 @@ export function runGovernanceAudit(manifest, repoRoot) {
   const exempt = new Set(policy.frozen_growth_exempt ?? [])
   const threshold = Number.isInteger(policy.frozen_growth_threshold) ? policy.frozen_growth_threshold : null
 
-  // A. Los archivos congelados existen y no crecieron sobre su línea base.
+  // Los archivos congelados existen y no crecieron sobre su línea base.
   const frozenReport = []
   for (const file of frozen) {
     if (!exists(file)) {
@@ -615,8 +510,8 @@ export function runGovernanceAudit(manifest, repoRoot) {
   }
   report.frozen = frozenReport
 
-  // B. Ningún monolito queda sin gobierno. Todo archivo sobre el umbral está
-  //    congelado o exento con decisión explícita.
+  // Ningún monolito queda sin gobierno. Todo archivo sobre el umbral está
+  // congelado o exento con decisión explícita.
   if (threshold) {
     const governed = new Set([...frozen, ...exempt])
     const ungoverned = []
@@ -635,17 +530,7 @@ export function runGovernanceAudit(manifest, repoRoot) {
     }
   }
 
-  // C. Nada declarado queda sin conectar a una ruta.
-  const routes = Object.values(manifest.routes ?? {})
-  const usedSkills = new Set(routes.flatMap((r) => r.skills ?? []))
-  const usedAgents = new Set(routes.flatMap((r) => Object.values(r.pools ?? {}).flat()))
-  const orphanSkills = (manifest.skills ?? []).filter((s) => !usedSkills.has(s))
-  const orphanAgents = (manifest.agents ?? []).filter((a) => !usedAgents.has(a))
-  report.orphans = { skills: orphanSkills, agents: orphanAgents }
-  for (const s of orphanSkills) errors.push(`skill huérfano: ${s} está declarado y sincronizado pero ninguna ruta lo carga`)
-  for (const a of orphanAgents) errors.push(`agente huérfano: ${a} está declarado pero ningún pool lo usa`)
-
-  // D y E. Lo que los documentos de gobierno citan, existe.
+  // Lo que los documentos de gobierno citan, existe.
   const docs = governanceDocs(repoRoot)
   const brokenPaths = []
   const citedTargets = new Set()
@@ -683,25 +568,11 @@ export function runGovernanceAudit(manifest, repoRoot) {
   }
   report.rules = ruleReport
 
-  // F. Carga por ruta. Informativo: una rama muy por encima del resto es señal
-  //    de solapamiento, no un fallo objetivo.
-  const load = Object.entries(manifest.routes ?? {})
-    .map(([name, r]) => ({ name, own: (r.skills ?? []).length, external: (r.external ?? []).length }))
-    .map((r) => ({ ...r, total: r.own + r.external }))
-    .sort((a, b) => b.total - a.total)
-  report.load = load
-  if (load.length > 1) {
-    const median = load.map((r) => r.total).sort((a, b) => a - b)[Math.floor(load.length / 2)]
-    for (const r of load) {
-      if (r.total >= median * 2) warnings.push(`ruta sobrecargada: ${r.name} carga ${r.total} (${r.own} propios + ${r.external} externos) contra una mediana de ${median}; revisa solapamiento`)
-    }
-  }
-
-  // G–J. Contratos semánticos de producto que una verificación puramente
-  // estructural no puede inferir del manifest.
+  // Contratos semánticos de producto que una verificación puramente estructural
+  // no puede inferir del manifest.
   report.semantic = validateSemanticContract(manifest, repoRoot, errors)
 
-  return { errors, warnings, report }
+  return { errors, report }
 }
 
 export function formatAuditReport(report) {
@@ -717,17 +588,14 @@ export function formatAuditReport(report) {
     lines.push('Monolitos sin gobierno:')
     for (const f of report.ungoverned) lines.push(`  ${String(f.lines).padStart(6)}  ${f.file}`)
   }
-  lines.push(`Huérfanos: ${report.orphans.skills.length} skills, ${report.orphans.agents.length} agentes.`)
   lines.push(`Documentos de gobierno: ${report.docs.scanned} leídos, ${report.docs.brokenPaths.length} rutas rotas.`)
   lines.push(`Reglas por zona: ${report.rules.files} archivos, ${report.rules.patterns} patrones, ${report.rules.unreachable.length} sin archivos.`)
   lines.push(`Make targets citados: ${report.makeTargets.cited}, inexistentes: ${report.makeTargets.broken.length}.`)
-  lines.push(`Carga por ruta: ${report.load.map((r) => `${r.name}=${r.total}`).join(', ')}.`)
   if (report.semantic) {
     const semantic = report.semantic
-    lines.push(`Contrato semántico: navegación=${semantic.navigation.status}, API=${semantic.frontendApi.status}, externos=${semantic.externalSkills.status}, instrucciones=${semantic.instructions.status}.`)
+    lines.push(`Contrato semántico: navegación=${semantic.navigation.status}, API=${semantic.frontendApi.status}, instrucciones=${semantic.instructions.status}.`)
     lines.push(`  Navegación: v${semantic.navigation.version ?? '?'} ${semantic.navigation.grammar.join(' → ') || 'sin gramática'}.`)
     lines.push(`  API frontend: ${semantic.frontendApi.domainModules.length} módulos; barrel ${semantic.frontendApi.barrelLines ?? '?'} líneas.`)
-    lines.push(`  Skills externos: ${semantic.externalSkills.declared.join(', ') || 'ninguno'}; ${semantic.externalSkills.routeReferences.length} referencias de ruta.`)
     lines.push(`  Instrucciones canónicas: ${semantic.instructions.scanned} Markdown; ${semantic.instructions.violations.length} fragmentos obsoletos.`)
   }
   return lines.join('\n')

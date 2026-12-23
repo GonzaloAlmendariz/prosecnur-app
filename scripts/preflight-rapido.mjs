@@ -41,19 +41,19 @@ const pruebas = (dir, excluir) =>
 
 export const PASOS = [
   {
-    nombre: 'Agentic OS, tests del sincronizador',
+    nombre: 'Agentic OS, tests del sincronizador, la auditoría y los hooks',
     ci: 'node --test agentic/tests/*.test.mjs',
     args: () => ['--test', '--test-reporter=spec', ...pruebas('agentic/tests')],
   },
   {
     nombre: 'Agentic OS, adaptadores generados',
-    ci: 'node agentic/sync-agentic-os.mjs --check --platform=none',
-    args: () => ['agentic/sync-agentic-os.mjs', '--check', '--platform=none'],
+    ci: 'node agentic/sync-agentic-os.mjs --check',
+    args: () => ['agentic/sync-agentic-os.mjs', '--check'],
   },
   {
     nombre: 'Agentic OS, auditoría de gobierno',
-    ci: 'node agentic/sync-agentic-os.mjs --audit --platform=none',
-    args: () => ['agentic/sync-agentic-os.mjs', '--audit', '--platform=none'],
+    ci: 'node agentic/sync-agentic-os.mjs --audit',
+    args: () => ['agentic/sync-agentic-os.mjs', '--audit'],
   },
   {
     nombre: 'Lock de R',

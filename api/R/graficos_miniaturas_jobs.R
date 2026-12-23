@@ -1,7 +1,7 @@
 # graficos_miniaturas_jobs.R — jobs `callr` de la vista previa: miniaturas en lote y vista previa asíncrona de una lámina.
 # Contrato: docs/qa/contrato-miniaturas-preview-f6-2026-10-11.md. Motor y caché: graficos_miniaturas.R.
 #
-# Las dos trampas de jobs-asincronos:
+# Las dos trampas de un trabajo en segundo plano (.claude/rules/motor-r.md):
 #   1. Namespace: el worker NO recibe un closure del paquete (su environment `namespace:prosecnurapp` obligaría a
 #      deserializarlo contra el paquete INSTALADO, que puede estar viejo o no estar). Recibe un thunk con environment
 #      global que, ya hecho el bootstrap de `job_submit()` (load_all en dev, library en prod), busca el worker por nombre

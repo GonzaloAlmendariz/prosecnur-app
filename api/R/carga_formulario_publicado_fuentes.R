@@ -17,7 +17,7 @@
 # - `opciones_sin_par`: entero nombrado variable -> respuestas cuya etiqueta no
 #   existe en la lista del instrumento (quedan vacías).
 #
-# Capas (integraciones-datos), sin mezclar:
+# Capas, sin mezclar:
 # - transporte: `sm_api_fetch_survey_details`, `.carga_platform_fetch_sm_bulk`
 #   (envueltos en `.cfp_sm_transporte`, que traduce fallas a E_SM_API_FAILED);
 # - traducción del proveedor: `sm_api_xlsform` vía `.sm_mb_inst_generado`, el

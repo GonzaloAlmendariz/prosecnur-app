@@ -230,7 +230,7 @@ session_header <- function(req) {
 #   Plan de retiro del espejo (auditoría 2026-07, unidad 5.8): bloqueado por
 #   routers no migrados; candidato a retiro cuando el censo de consumidores
 #   (`grep -rl '\$rp_data\b\|\$rp_inst\b' api/R/`) baje a cero — revisar en la
-#   auditoría mensual de deuda (/auditoria-deuda). Censo al 2026-07-23:
+#   auditoría de deuda (scripts/debt-audit.mjs). Censo al 2026-07-23:
 #   ~30 archivos, concentrados en routers (analitica, carga, dashboard,
 #   diseno_estudio, estudio, graficos, hojas_ruta, plan_trabajo, sistema),
 #   dashboard_* (source, pane, resumen, secciones, dimensiones, relacion,

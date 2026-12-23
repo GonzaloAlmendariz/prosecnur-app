@@ -140,7 +140,8 @@ desparejas" no lo es.
 
 **C1–C4 las verifica `scripts/ui-quick-check.mjs`. C5 no.** Esa frontera es la
 razón de que un revamp tenga dos gates: el visual cierra C1–C4; C5 pasa por
-`dominio-prosecnur` y `revisor-metodologico`.
+`.claude/rules/datos-de-encuesta.md` y, si cambia una cifra, por el agente
+`revisor-metodologico`.
 
 #### C1 — Declaración
 
