@@ -138,6 +138,10 @@
   if (!any(ok)) return(NULL)
   rot <- vapply(grupos, .base_rotulo, "", USE.NAMES = FALSE)
   pub <- if (is.null(publico) || is.na(publico[1]) || !nzchar(trimws(publico[1]))) NULL else .base_rotulo(publico)
+  # Un público que es el nombre largo de una base ("Encuesta de medios PUCP y comunicación institucional") no encabeza
+  # sus grupos: los grupos ya se nombran solos ("2 a 140 estudiantes de posgrado y 40 a 1,393 estudiantes de pregrado";
+  # prueba DCI v5, 2026-12-22). Una palabra corta ("docentes") sí: "24 docentes de TC y 91 de TPA".
+  if (!is.null(pub) && length(strsplit(trimws(pub), "\\s+")[[1]]) > 3L) pub <- NULL
   # Sin público, un grupo que empieza con cifra va con «de» para no juntar dos números («129 a 139 de 2do ciclo»).
   items <- if (is.null(pub)) ifelse(grepl("^[[:digit:]]", rot), paste(ns, "de", rot), paste(ns, rot)) else
     c(paste(ns[1], pub, "de", rot[1]), paste(ns[-1], "de", rot[-1]))

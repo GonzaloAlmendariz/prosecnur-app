@@ -47,6 +47,7 @@
   desplazo <- getOption("prosecnur.lam_folio_desplazo", 0L)
   if (!is.null(folio) && desplazo != 0L) folio <- folio + desplazo
   der <- getOption("prosecnur.lam_base_derecha")
+  if (!is.null(base)) base <- gsub("[«»]", "\"", base)   # comillas rectas en el pie, como en todo texto de la lámina (prueba DCI v5)
   if (!is.null(base) && nzchar(base) && is.numeric(der) && der > 0) {
     .lam_base_derecha_dibujar(lz, base, der)
   } else if (!is.null(base) && nzchar(base)) {
@@ -203,6 +204,8 @@
     # N3: la categórica de una serie (columnas, lámina 68) es nativa cuando tiene categorías que dibujar.
     # Va nativa si cabe en columnas o en barras; si no cabe en ninguna, sigue la ruta anterior (verificador de N3).
     if (identical((slide$meta %||% list())$motor_nativo, FALSE)) return(FALSE)
+    # Se decide con la cabecera que tendrá al dibujarse (título de dos líneas con subtítulo), como `.lam_slide_1_nativa`.
+    op_cab <- options(prosecnur.lam_desplazo_cabecera = .lam_cabecera_desplazo(.lam_texto_plano((slide$slots %||% list())$title %||% slide$title), .lam_texto_plano((slide$slots %||% list())$subtitle))); on.exit(options(op_cab), add = TRUE)
     return(.lam_dicotomia_cabe(espec, .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")) ||
              !is.na(.lam_categorica_forma(espec)))
   }
@@ -430,7 +433,7 @@
     unidad <- if (any(grepl("$", el_plot$var %||% "", fixed = TRUE)) && nzchar(base_var)) base_var else "respuestas"
     # La agrupada de una serie va en barras horizontales (lámina 73); en selección múltiple (los porcentajes
     # suman más de 100) lleva el encabezado del recetario.
-    forma <- .lam_categorica_forma(espec, if (identical(el_plot$.element_type, "barras_agrupadas")) "barras" else "columnas")
+    forma <- .lam_categorica_forma(espec, if (identical(el_plot$.element_type, "barras_agrupadas")) "barras" else "columnas") |> .lam_categorica_forma_o_barras()
     multiple <- sum(espec$valores) > 1.02
     return(.lam_laminas_categorica(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
                                    base = paste(c(texto(base), texto(pie)), collapse = ". "), folio = length(doc) + 1L,
@@ -523,6 +526,7 @@
                       nota_de(ps[[2]], els[[2]]$overrides$nota_pie %||% els[[2]]$nota_pie %||% NULL))
   }
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
+  if (grepl("(sin ", texto(base) %||% "", fixed = TRUE)) nota <- sub("Excluye (el|los) grupos? [^.]*\\.?", "", texto(nota) %||% "")   # ya va pegada a su lado (.base_rotulo_de_elemento)
   base_txt <- paste(c(texto(base), texto(nota)), collapse = ". ")
   preguntas <- lapply(els, function(el) {
     texto(el$overrides$titulo) %||% texto(el$title_slide) %||%

@@ -14,6 +14,16 @@ test_that("las familias se arman por firma y sólo cuentan las de dos o más lá
   expect_lte(.lam_grosor_holgado(4), 0.45)
 })
 
+test_that("una gemela bajo el piso del estándar no adelgaza a su familia", {
+  piso <- 1.12 / 2.54
+  L <- list(list(firma = "escala:6", grosor = 0.55, piso = piso), list(firma = "escala:6", grosor = 0.48, piso = piso),
+            list(firma = "escala:6", grosor = 0.24, piso = piso))
+  f <- .lam_gf_familias(L)
+  expect_equal(f$minimo, 0.48); expect_identical(f$n, 2L)
+  # Sola sobre el piso, ya no hay familia: cada lámina conserva su barra.
+  expect_equal(nrow(.lam_gf_familias(L[c(1, 3)])), 0L)
+})
+
 .gf_inst <- function(etiquetas) list(
   survey = data.frame(name = paste0("p", seq_along(etiquetas)), type = "select_one lk", list_name = "lk", label = etiquetas, stringsAsFactors = FALSE),
   choices = data.frame(list_name = "lk", name = as.character(1:4), label = c("Nada", "Poco", "Algo", "Mucho"), stringsAsFactors = FALSE), orders_list = NULL)

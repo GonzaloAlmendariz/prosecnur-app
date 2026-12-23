@@ -115,3 +115,28 @@ test_that("el graficador copia grosor_piso_cm a la espec y la metadata lo declar
   expect_length(a, 1L)
   expect_identical(a[[1]]$tipo_input, "number"); expect_gte(a[[1]]$min, 0)
 })
+
+test_that("con pocas filas la barra de escala crece solo hasta 1.30 cm (Gonzalo, 2026-12-22)", {
+  withr::local_options(prosecnur.grosor_piso_cm = NULL)
+  for (n in c(1, 2, 4)) {
+    o <- .laminas_gp(.espec_gp(n))
+    expect_lte(max(.alto_seg_cm(o$doc)), 1.30 + 0.01)
+    expect_gte(min(.alto_seg_cm(o$doc)), PISO_CM - 0.005)
+  }
+})
+
+test_that("la pregunta sola va justo sobre su barra, que arranca en el margen (evaluación v6, una barra suelta)", {
+  withr::local_options(prosecnur.grosor_piso_cm = NULL)
+  e <- .espec_gp(1)
+  o <- .laminas_gp(e)
+  x <- o$doc$slide$get_slide(o$doc$cursor)$get()
+  caja <- function(nombre) {
+    sp <- xml2::xml_find_first(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]/p:spPr/a:xfrm", nombre))
+    off <- xml2::xml_find_first(sp, "a:off"); ext <- xml2::xml_find_first(sp, "a:ext")
+    as.numeric(c(xml2::xml_attr(off, "x"), xml2::xml_attr(off, "y"), xml2::xml_attr(ext, "cx"), xml2::xml_attr(ext, "cy"))) / 914400
+  }
+  pq <- caja("pregunta"); sg <- caja("segmento")
+  expect_lt(sg[2] - (pq[2] + pq[4]), 0.7)          # antes 1.15 in de aire entre la pregunta y la barra
+  expect_lt(abs(sg[1] - pq[1]), 0.05)              # sin público al lado, la barra arranca donde la pregunta
+  expect_lte(sg[4] * 2.54, 1.30 + 0.01)
+})

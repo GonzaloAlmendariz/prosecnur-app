@@ -161,3 +161,16 @@ test_that("el pie de la matriz nombra a cada público por su rótulo, no por la 
   d <- data.frame(tema = "A", x = 1, y = 2, nx = 10, ny = 20, base_x = "est_pre", base_y = "docentes")
   expect_identical(.matriz_cuadrantes_base(d), "Base: 10 estudiantes de pregrado y 20 docentes.")
 })
+
+test_that("un rótulo no queda tachado por la línea del promedio si tiene otro lugar libre (Acreditación p38)", {
+  # Un tema justo sobre la línea horizontal del promedio: centrado en su punto, la línea le pasaba por la mitad.
+  espec <- list(temas = c("Ética y ciudadanía", "Investigación"), x = c(60, 80), y = c(70, 85), cx = 70, cy = 70,
+                cuadrante = c("abajo_izq", "arriba_der"), destacado = "abajo_der")
+  px <- function(v) 1 + (v - 50) / 50 * 8; py <- function(v) 1 + (100 - v) / 50 * 5
+  u <- .lam_cuadrantes_rotulos(espec, px, py, xl = 1, wl = 8, yt = 1, hy = 5)
+  for (k in seq_along(u)) expect_identical(.lam_cuadrantes_cruza_lineas(u[[k]], px(70), py(70)), 0, info = espec$temas[k])
+  expect_identical(u[[1]]$choques, 0)
+  # La regla: la línea que sólo pasa por el relleno del cuadro no cuenta.
+  expect_identical(.lam_cuadrantes_cruza_lineas(list(l = 0, t = 0, w = 2, h = 0.3), lx = 0.05, ly = 0.02), 0)
+  expect_identical(.lam_cuadrantes_cruza_lineas(list(l = 0, t = 0, w = 2, h = 0.3), lx = 1, ly = 0.15), 2)
+})

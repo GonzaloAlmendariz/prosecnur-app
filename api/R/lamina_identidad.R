@@ -138,6 +138,12 @@
   # 3 a 5 puntos (la compuerta no deja pasar más: la paleta likert tiene cinco colores y el quinto es «Sin
   # información»; con 6 y 7 salían colores NA, verificador de N7). Con 3, el positivo es el verde fuerte.
   pal <- switch(as.character(k), "5" = .std_paleta("likert_neutro"), "3" = .std_paleta("likert")[c(1, 3, 4)], .std_paleta("likert")[seq_len(k)])
+  # Evaluación v6 (DCI p8): los colores que declara el plan (`colores`, los de las escalas del informe) mandan sobre los
+  # del estándar; antes la lámina nativa los ignoraba y el ejemplo salía con el neutro gris aunque el informe lo pinta amarillo.
+  col_plan <- unlist(slots$colores %||% (slots$estilo %||% list())$colores, use.names = FALSE)
+  if (length(col_plan) == k && all(grepl("^#?[0-9A-Fa-f]{6}$", col_plan))) pal <- ifelse(startsWith(col_plan, "#"), col_plan, paste0("#", col_plan))
+  # Una escala que va de lo positivo a lo negativo (el primer color es un verde de la paleta) tiene el Top Two Box a la izquierda.
+  positivo_izq <- toupper(sub("^#", "", pal[1])) %in% toupper(sub("^#", "", .std_paleta("likert")[3:4]))
   rot <- if (k == 4L) .std_valor("ppt", "paletas", "likert", "rotulos")[1:4] else {
     r <- rep("", k); r[1] <- gsub("\\s*\\n\\s*", " ", slots$extremo_izquierda %||% ""); r[k] <- gsub("\\s*\\n\\s*", " ", slots$extremo_derecha %||% ""); r
   }
@@ -162,7 +168,7 @@
   .lam_caja(lz, x3, yb - 0.32, 0.025, 0.2, verde, nombre = "ttb:llave"); .lam_caja(lz, x4 - 0.025, yb - 0.32, 0.025, 0.2, verde, nombre = "ttb:llave")
   .lam_caja(lz, (x3 + x4) / 2 - 0.0125, yb - 0.5, 0.025, 0.2, verde, nombre = "ttb:llave")
   llave <- if (length(idx) == 1L) (if (idx == k) "El valor superior" else if (idx == 1L) "El valor inferior" else "El valor que se toma")
-           else if (max(idx) == k) "Los dos valores superiores" else if (min(idx) == 1L) "Los dos valores inferiores" else "Los valores que se suman"
+           else if (max(idx) == k || (min(idx) == 1L && positivo_izq)) "Los dos valores superiores" else if (min(idx) == 1L) "Los dos valores inferiores" else "Los valores que se suman"
   if (length(idx) > 2L) llave <- sub("dos ", "", llave, fixed = TRUE)
   .lam_txt(lz, llave, (x3 + x4) / 2 - 2, yb - 0.85, 4, 0.3, 12, verde, bold = TRUE, align = "center", nombre = "ttb:llave_rotulo")
   xt <- xb + wb + 0.2

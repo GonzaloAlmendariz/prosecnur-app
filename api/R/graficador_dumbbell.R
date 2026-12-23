@@ -112,12 +112,14 @@ graficar_dumbbell <- function(
     d <- data
     if (identical(escala_valor, "proporcion_1")) d[[var_valor]] <- suppressWarnings(as.numeric(d[[var_valor]])) * 100
     col_casos <- .dumbbell_col_casos(d, var_n, var_n_casos)
+    om <- .comparacion_omitir_pocos_casos(d, var_eje, var_grupo, col_casos); d <- om$data   # piso de 5 casos (graficos_dumbbell_grupo_chico.R)
     espec <- .espec_contraste(d, var_eje, var_grupo, var_valor, var_n_casos = col_casos, universos = universos,
                               separar_tras = separar_tras, orden = orden, decimales = valores_decimales,
                               colores = colores_grupos, encabezado_diferencia = encabezado_brecha, limite_x = limite_x,
                               titulo_eje = titulo_eje, base_en = match.arg(base_en), leyenda_con_n = leyenda_con_n,
                               publico = attr(data, "dumbbell_publico", exact = TRUE))   # aperturas: «24 docentes de TC y 91 de TPA»
     espec$indicador <- subtitulo                      # el nombre del indicador (corte_etiqueta) para el pie de las cifras
+    espec$nota_omitidas <- om$nota
     return(.graficar_contraste_gg(espec, titulo = titulo, subtitulo = subtitulo, nota_pie = nota_pie, font_family = font_family))
   }
   leyenda_posicion <- match.arg(leyenda_posicion)

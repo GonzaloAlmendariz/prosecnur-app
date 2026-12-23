@@ -3044,7 +3044,8 @@ reporte_ppt_plan <- function(
     .reporte_plan_base_componer_nota(N_total, sufijo_auto, formato, reducida)
   }
 
-  .base_auto_from_refs <- function(refs, filtros = list(), sufijo_auto = NULL, formato = "Base: %s", excluir_opciones = NULL) {
+  .base_auto_from_refs <- function(refs, filtros = list(), sufijo_auto = NULL, formato = "Base: %s", excluir_opciones = NULL,
+                                   etiquetas = NULL, filtros_por_ref = NULL) {
     refs <- .extract_ref_values(refs)
     refs <- refs[!is.na(refs) & nzchar(trimws(refs))]
     if (!length(refs)) return(NULL)
@@ -3052,6 +3053,9 @@ reporte_ppt_plan <- function(
     .fmt_base_part <- function(n_txt, src) {
       src <- trimws(as.character(src %||% "")[1])
       if (!nzchar(src) || identical(src, "default") || .base_fuente_sin_nombre(src)) return(.base_pie_parte_default(n_txt, sufijo_auto))   # CCSS-15; tabla repetida: graficos_base_tabla_repetida.R
+      # Una lámina filtrada a un solo público lo nombra a él, no a la base entera (graficos_base_por_base.R).
+      pub <- .base_publico_filtrado(filtros, instrument_sources[[src]])
+      if (!is.null(pub)) return(paste(n_txt, pub))
       paste(n_txt, .base_sufijo_de_fuente(src))   # graficos_base_por_base.R
     }
 
@@ -3095,10 +3099,12 @@ reporte_ppt_plan <- function(
       ))
     }
 
-    parts <- character(0)
+    parts <- character(0); srcs_ok <- character(0); filtros0 <- filtros
     alguna_reducida <- FALSE
     for (src in srcs_used) {
-      idx <- which(vapply(ctxs, `[[`, character(1), "source") == src)[1]; ref_src <- .base_ref_de_mayor_n(refs[vapply(ctxs, `[[`, character(1), "source") == src], function(r) .tab_freq(r, filtros = filtros, source = src))   # la de mayor N
+      fsrc <- function(r) (filtros_por_ref %||% list())[[r]] %||% filtros0   # cada gráfico de la lámina con sus filtros
+      idx <- which(vapply(ctxs, `[[`, character(1), "source") == src)[1]; ref_src <- .base_ref_de_mayor_n(refs[vapply(ctxs, `[[`, character(1), "source") == src], function(r) .tab_freq(r, filtros = fsrc(r), source = src))   # la de mayor N
+      filtros <- fsrc(ref_src)
 
       ctx_ref <- tryCatch(.resolve_ref(ref_src, source = src, arg_name = "var"), error = function(e) NULL)
       excluir_src <- if (is.null(ctx_ref)) excluir_opciones else .exclusion_for_ctx(ctx_ref, excluir_opciones)
@@ -3116,9 +3122,12 @@ reporte_ppt_plan <- function(
 
       N_pretty <- format(N_total, big.mark = ",", scientific = FALSE)
       parts <- c(parts, .fmt_base_part(N_pretty, src))
+      rot_src <- as.character(unlist((etiquetas %||% list())[ref_src]))[1]   # el rótulo que el gráfico le da a esa ref
+      srcs_ok <- c(srcs_ok, if (length(rot_src) && !is.na(rot_src) && nzchar(trimws(rot_src))) trimws(rot_src) else NA_character_)
     }
 
     if (!length(parts)) return(NULL)
+    parts <- .base_partes_sin_comienzo_comun(parts, rotulos = srcs_ok)   # graficos_base_por_base.R
     base_core <- if (length(parts) == 1L) {
       parts
     } else if (length(parts) == 2L) {
@@ -3137,7 +3146,7 @@ reporte_ppt_plan <- function(
   # elementos: si cruzan varias fuentes, la Base sale prorrateada por
   # fuente (reusa .base_auto_from_refs); si no, cae al primer elemento.
   .base_auto_de_elementos <- function(els, sufijo_auto = NULL, formato = "Base: %s") {
-    refs <- character(0)
+    refs <- character(0); rotulos <- list(); filtros_ref <- list()
     for (el in els) {
       if (!inherits(el, "ppt_element")) next
       ref <- tryCatch({
@@ -3149,7 +3158,12 @@ reporte_ppt_plan <- function(
           if (!is.null(src) && nzchar(as.character(src)[1])) paste0(src, "$", trimws(v)) else v
         }
       }, error = function(e) NA_character_)
-      if (!is.na(ref)) refs <- c(refs, ref)
+      if (!is.na(ref)) {
+        refs <- c(refs, ref)
+        rot <- .base_rotulo_de_elemento(el, ref, .tab_freq, presets, instrument_sources[[sub("\\$.*$", "", ref)]])   # graficos_base_por_base.R
+        if (length(rot) && is.null(rotulos[[ref]])) rotulos[[ref]] <- as.character(rot)[1]
+        if (is.null(filtros_ref[[ref]])) filtros_ref[[ref]] <- .base_filtros_con_cruce(el, el$filtros %||% list(), .resolve_ref, .filter_data, ref)   # lo que el gráfico muestra
+      }
     }
     refs <- unique(refs)
     srcs <- unique(vapply(refs, function(r) {
@@ -3159,7 +3173,7 @@ reporte_ppt_plan <- function(
     srcs <- srcs[nzchar(srcs)]
     if (length(refs) >= 2L && length(srcs) >= 2L) {
       combinada <- tryCatch(
-        .base_auto_from_refs(refs, sufijo_auto = sufijo_auto, formato = formato),
+        .base_auto_from_refs(refs, sufijo_auto = sufijo_auto, formato = formato, etiquetas = rotulos, filtros_por_ref = filtros_ref),
         error = function(e) NULL
       )
       if (!is.null(combinada) && nzchar(trimws(as.character(combinada)[1]))) return(combinada)
@@ -3211,7 +3225,8 @@ reporte_ppt_plan <- function(
         filtros = filtros_base,
         sufijo_auto = sufijo_auto,
         formato = formato,
-        excluir_opciones = excluir_base
+        excluir_opciones = excluir_base,
+        etiquetas = (el$overrides %||% list())$etiquetas_vars
       ))
     }
 
@@ -3287,7 +3302,8 @@ reporte_ppt_plan <- function(
       filtros = .base_filtros_con_cruce(el, el$filtros %||% list(), .resolve_ref, .filter_data, refs_base[[1]]),   # reporte_plan_base_cruce.R
       sufijo_auto = sufijo_auto,
       formato = formato,
-      excluir_opciones = excluir_base
+      excluir_opciones = excluir_base,
+      etiquetas = (el$overrides %||% list())$etiquetas_vars
     )
   }
 
@@ -7165,7 +7181,7 @@ reporte_ppt_plan <- function(
           align = as.character(.style_value(slide$style %||% list(), "text_align", "left"))[1]
         )
 
-        doc <- .ph_with_strict(doc, body_value, contract$slots$text)
+        doc <- .ppt_texto_cuerpo(doc, body_value, contract$slots$text, .ph_with_strict, body_size, titulo = title_slide)  # viñetas reales
       }
 
       # Diagrama opcional bajo el texto (`reporte_ppt_numero_respuestas.R`):

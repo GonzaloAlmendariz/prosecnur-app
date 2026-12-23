@@ -25,7 +25,7 @@
 #' @param medir Función sin argumentos que devuelve el alto del bloque con los valores actuales de `estado`.
 #' @param estado Lista con `g`, `fila`, `gap` y `extra_gap`.
 #' @param tope Alto disponible desde el arranque del bloque.
-#' @return `estado` apretado (igual si ya cabía). La barra no baja de 0.24 in ni del piso declarado.
+#' @return `estado` apretado (igual si ya cabía). Cede primero el aire sobrante; la barra no baja de 0.24 in ni del piso declarado.
 #' @keywords internal
 .lam_escala_apretar_al_tope <- function(estado, medir, tope) {
   if (!is.finite(tope) || tope <= 0) return(estado)
@@ -33,17 +33,22 @@
     alto <- medir(estado)
     if (alto <= tope) break
     f_ <- max(0.85, tope / alto)
-    # Primero adelgaza la barra (sin bajar del piso declarado, N1) y conserva el aire de las cifras chicas; sólo si la
-    # barra ya está en su piso cede el aire.
-    piso <- max(0.24, .std_piso_escala_in())
-    g_nuevo <- max(piso, min(estado$g, estado$g * f_))
-    if (g_nuevo < estado$g - 1e-6) {
-      estado$fila <- estado$fila - (estado$g - g_nuevo); estado$g <- g_nuevo
-    } else {
-      estado$fila <- max(estado$g + 0.04, estado$fila * f_)
-      estado$gap <- estado$gap * f_
-      estado$extra_gap <- estado$extra_gap * f_
-    }
+    # Orden (Gonzalo, 2026-12-22, Acreditación p27: barras de 0.61 cm en filas de 2.1 cm): 1) cede el aire que sobra
+    # sobre el de las cifras chicas; 2) adelgaza la barra hasta el piso del estándar (1.12 cm), aunque el informe
+    # declare uno más bajo; 3) cede el aire de las cifras chicas; 4) solo entonces baja al piso declarado (N1) o a
+    # 0.24 in. Antes adelgazaba primero y, con un piso declarado bajo, la barra caía aunque sobrara aire entre filas.
+    piso_decl <- max(0.24, .std_piso_escala_in())
+    piso_std <- max(piso_decl, .lam_escala_piso_estandar_in())
+    holgura <- estado$fila - estado$g
+    if (holgura > .std_aire_chica() + 1e-6) {
+      estado <- .lam_escala_ceder_aire(estado, f_, estado$g + .std_aire_chica())
+    } else if (estado$g > piso_std + 1e-6) {
+      estado <- .lam_escala_adelgazar(estado, f_, piso_std)
+    } else if (holgura > 0.04 + 1e-6) {
+      estado <- .lam_escala_ceder_aire(estado, f_, estado$g + 0.04)
+    } else if (estado$g > piso_decl + 1e-6) {
+      estado <- .lam_escala_adelgazar(estado, f_, piso_decl)
+    } else break
   }
   estado
 }
@@ -59,3 +64,30 @@
   if (length(fondo) != 1L || is.na(fondo)) return(-Inf)
   fondo + 0.08 + sobre
 }
+
+#' Piso de la barra de escala del estándar (`ppt.grosor.piso_escala_cm`), en pulgadas, aunque el informe declare uno más bajo
+#'
+#' Un piso declarado en 0 lo apaga a propósito (`.std_piso_escala_in`) y aquí también: devuelve 0.
+#' @keywords internal
+.lam_escala_piso_estandar_in <- function() {
+  if (.std_piso_escala_in() <= 0) return(0)
+  v <- suppressWarnings(as.numeric(.std_valor("ppt", "grosor", "piso_escala_cm")))
+  if (length(v) != 1L || !is.finite(v) || v <= 0) 0 else v / 2.54
+}
+
+.lam_escala_ceder_aire <- function(estado, f_, fila_min) {
+  estado$fila <- max(fila_min, estado$fila * f_); estado$gap <- estado$gap * f_; estado$extra_gap <- estado$extra_gap * f_
+  estado
+}
+
+.lam_escala_adelgazar <- function(estado, f_, piso) {
+  g_nuevo <- max(piso, estado$g * f_)
+  estado$fila <- estado$fila - (estado$g - g_nuevo); estado$g <- g_nuevo
+  estado
+}
+
+#' Grosor máximo de la barra de escala (in): con pocas filas la barra crece poco, hasta 1.30 cm, y lo que sobra va como
+#' aire repartido (Gonzalo, 2026-12-22, evaluación v6: "que se engrosen pero poco"; antes llegaba a 1.83 cm con una fila).
+#' @keywords internal
+.LAM_ESCALA_GROSOR_MAX_CM <- 1.30
+.lam_escala_grosor_max_in <- function() .LAM_ESCALA_GROSOR_MAX_CM / 2.54

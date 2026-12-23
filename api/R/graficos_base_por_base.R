@@ -22,11 +22,38 @@
   propio <- getOption("prosecnur.base_sufijos", list())[[src]]
   # Sin palabra elegida, la clave de la base sin sus guiones bajos: «140 estudiantes 2018», no «estudiantes_2018»
   # (Gonzalo, 2026-10-14).
-  if (is.character(propio) && length(propio) == 1L && nzchar(propio)) return(propio)
+  # En minúscula como el resto del pie ("836 docentes"), salvo una sigla ("820 UNSA") o un nombre con mayúsculas dentro
+  # (prueba Acreditación v5: "836 Docentes" en los pies y "836 docentes" en los resúmenes).
+  if (is.character(propio) && length(propio) == 1L && nzchar(propio)) return(.base_rotulo_minuscula(propio))
   # Sin palabra, el nombre que la base tiene en la app (alias de Carga, como el Dashboard; graficos_rotulo_publico.R) en
   # minúscula: "140 docentes, administrativos y egresados", no "docentes adm egresados" (prueba DCI, 2026-12-20).
   if (!identical(.graficos_rotulo_base_declarado(src), src)) return(.base_rotulo(src))
   gsub("_+", " ", trimws(src))
+}
+
+#' El público de una lámina filtrada a un solo grupo, como se nombra en el pie, o NULL
+#'
+#' Prueba DCI v4 (2026-12-22): una lámina filtrada a "Estudiantes de pregrado" decía en el pie "Base: 1,393 Encuesta de
+#' medios PUCP…", el nombre de la base entera, con la n del grupo. Con un filtro de una sola variable y un solo valor el
+#' pie nombra ese grupo con su etiqueta del formulario (o el valor escrito, si no es un código). Un filtro con varias
+#' variables o varios valores no nombra a nadie: la base sigue con su palabra.
+#' @param filtros Los de la lámina: lista nombrada por variable.
+#' @param inst Instrumento de la base.
+#' @keywords internal
+.base_publico_filtrado <- function(filtros, inst = NULL) {
+  if (!is.list(filtros) || is.data.frame(filtros) || length(filtros) != 1L || is.null(names(filtros))) return(NULL)
+  val <- filtros[[1]]
+  if (is.data.frame(val) || (is.list(val) && !is.null(names(val)))) return(NULL)
+  cod <- unique(trimws(as.character(unlist(val)))); cod <- cod[!is.na(cod) & nzchar(cod)]
+  if (length(cod) != 1L) return(NULL)
+  var <- sub("^.*\\$", "", names(filtros)[1])
+  rot <- if (!is.null(inst)) tryCatch(.explorar_map_choices(var, inst), error = function(e) NULL) else NULL
+  etq <- if (length(rot) && !is.na(rot[cod]) && nzchar(rot[cod])) unname(rot[cod]) else cod
+  etq <- trimws(etq)
+  if (!nzchar(etq) || grepl("^[0-9.]+$", etq)) return(NULL)   # un código sin etiqueta no nombra a nadie
+  # En minúscula como la palabra de la base ("820 estudiantes de pregrado"), salvo una sigla ("820 UNSA").
+  if (!grepl("^[[:upper:]]{2}", etq)) etq <- paste0(tolower(substr(etq, 1, 1)), substring(etq, 2))
+  etq
 }
 
 #' El nombre de una base tal como puede verse en una lámina
@@ -38,4 +65,93 @@
 .base_nombre_visible <- function(nombre) {
   x <- trimws(as.character(nombre %||% "")[1])
   if (is.na(x) || !nzchar(x) || identical(tolower(x), "default")) "" else x
+}
+
+#' Las partes del pie de una lámina con varias bases, sin el comienzo que todas repiten
+#'
+#' Prueba DCI v5 (2026-12-22): dos bases llamadas "Encuesta de medios PUCP 2026 de estudiantes de pregrado" y "... de
+#' posgrado" daban "Base: 2,599 Encuesta de medios PUCP 2026 de estudiantes de pregrado y 1,796 Encuesta de medios...".
+#' Se quita el comienzo común hasta un "de" (o "del", "para", "en") tras el que a cada nombre le queden al menos dos
+#' palabras: "Base: 2,599 estudiantes de pregrado y 1,796 estudiantes de posgrado". Sin comienzo común, no cambia.
+#'
+#' Dos bases con el mismo nombre visible (prueba DCI v5: las dos se llamaban "Encuesta de medios PUCP y comunicación
+#' institucional") no se distinguen por su nombre: cada una va con el rótulo que el gráfico le da a su pregunta
+#' (`etiquetas_vars`: "2,599 estudiantes y 1,796 docentes, administrativos y egresados") y, sin él, solo con su número.
+#' Nunca con un pedazo del nombre ni con la clave interna de la base.
+#' @param partes "N nombre" por base. @param rotulos Rótulo de cada base en este gráfico, en el mismo orden (o NA).
+#' @keywords internal
+.base_partes_sin_comienzo_comun <- function(partes, rotulos = NULL) {
+  if (length(partes) < 2L) return(partes)
+  m <- regmatches(partes, regexec("^([0-9][0-9.,]*(?: a [0-9][0-9.,]*)?) (.+)$", partes, perl = TRUE))
+  if (any(lengths(m) != 3L)) return(partes)
+  n <- vapply(m, `[[`, "", 2L); nombres <- vapply(m, `[[`, "", 3L)
+  if (anyDuplicated(tolower(nombres))) {
+    r <- if (length(rotulos) == length(partes)) trimws(as.character(rotulos)) else rep(NA_character_, length(partes))
+    if (!anyNA(r) && all(nzchar(r)) && !anyDuplicated(tolower(r))) {
+      r <- ifelse(grepl("^[[:upper:]]{2}", r), r, paste0(tolower(substr(r, 1, 1)), substring(r, 2)))
+      return(paste(n, r))
+    }
+    return(n)
+  }
+  pal <- strsplit(nombres, "\\s+")
+  k <- 0L
+  while (all(lengths(pal) > k + 1L) && length(unique(tolower(vapply(pal, `[[`, "", k + 1L)))) == 1L) k <- k + 1L
+  if (!k) return(partes)
+  cortes <- which(tolower(pal[[1]][seq_len(k)]) %in% c("de", "del", "para", "en"))
+  cortes <- cortes[vapply(cortes, function(j) all(lengths(pal) - j >= 2L), TRUE)]
+  if (!length(cortes)) return(partes)
+  j <- max(cortes)
+  resto <- vapply(pal, function(p) paste(p[-seq_len(j)], collapse = " "), "")
+  resto <- ifelse(grepl("^[[:upper:]]{2}", resto), resto, paste0(tolower(substr(resto, 1, 1)), substring(resto, 2)))
+  paste(n, resto)
+}
+
+#' Los grupos de un gráfico que divide por un cruce, como se nombran en el pie, o NULL sin cruce
+#'
+#' En el orden del formulario, sin los grupos excluidos ni los que no tienen casos, y con el comienzo común una sola vez:
+#' "estudiantes de pregrado y posgrado", no "estudiantes de posgrado y estudiantes de pregrado" (prueba DCI v5, p77).
+#' @param tab_freq La función de frecuencias del render (`.tab_freq(var, filtros, source)`). @param inst Instrumento.
+#' @keywords internal
+.base_rotulo_de_cruce <- function(el, ref, tab_freq, presets = NULL, inst = NULL) {
+  cref <- as.character(unlist(tryCatch(.excluir_grupos_cruce_ref(el, presets), error = function(e) NULL)))[1]
+  if (is.na(cref) || !nzchar(cref)) return(NULL)
+  tab <- tryCatch(tab_freq(cref, filtros = el$filtros %||% list(), source = sub("\\$.*$", "", ref)), error = function(e) NULL)
+  if (!is.data.frame(tab) || !all(c("Opciones", "n") %in% names(tab))) return(NULL)
+  n <- suppressWarnings(as.numeric(tab$n)); op <- trimws(as.character(tab$Opciones))
+  op <- op[is.finite(n) & n > 0 & !is.na(op) & nzchar(op) & !grepl("^total$", op, ignore.case = TRUE)]
+  if (!length(op)) return(NULL)
+  orden <- if (!is.null(inst)) tryCatch(unname(.explorar_map_choices(sub("^.*\\$", "", cref), inst)), error = function(e) NULL)
+  if (length(orden)) op <- op[order(match(op, orden), seq_along(op))]
+  .base_lista_comun(vapply(op, .base_rotulo, "", USE.NAMES = FALSE))
+}
+
+#' "a b c y a b d" se escribe "a b c y d": las palabras con que empiezan todos los rótulos van una sola vez
+#' @keywords internal
+.base_lista_comun <- function(x) {
+  if (length(x) < 2L) return(.base_lista(x))
+  pal <- strsplit(x, "\\s+"); k <- 0L
+  while (all(lengths(pal) > k + 1L) && length(unique(tolower(vapply(pal, `[[`, "", k + 1L)))) == 1L) k <- k + 1L
+  if (!k) return(.base_lista(x))
+  paste(paste(pal[[1]][seq_len(k)], collapse = " "), .base_lista(vapply(pal, function(p) paste(p[-seq_len(k)], collapse = " "), "")))
+}
+
+#' El rótulo de un gráfico en el pie de dos bases con el mismo nombre: su `etiquetas_vars` o los grupos de su cruce, y
+#' entre paréntesis los grupos que excluye ("docentes (sin estudiantes de posgrado)"), para que la exclusión quede
+#' pegada a su lado y no parezca de toda la lámina (prueba DCI v5, p77)
+#' @keywords internal
+.base_rotulo_de_elemento <- function(el, ref, tab_freq, presets = NULL, inst = NULL) {
+  ev <- as.list((el$overrides %||% list())$etiquetas_vars %||% list())   # lista: ev[[ref]] es NULL si falta
+  rot <- as.character(ev[[ref]] %||% .base_rotulo_de_cruce(el, ref, tab_freq, presets, inst))[1]
+  if (!length(rot) || is.na(rot) || !nzchar(trimws(rot))) return(NULL)
+  ex <- as.character(unlist((el$.excluir_grupos_aplicado %||% list())$rotulos))
+  if (length(ex)) rot <- sprintf("%s (sin %s)", rot, .base_lista(vapply(ex, .base_rotulo, "", USE.NAMES = FALSE)))
+  rot
+}
+
+#' Primera letra en minúscula, salvo una sigla o un rótulo con otra mayúscula dentro ("Docentes" -> "docentes")
+#' @keywords internal
+.base_rotulo_minuscula <- function(x) {
+  x <- trimws(x)
+  if (grepl("^[[:upper:]]{2}", x) || grepl("[[:upper:]]", substring(x, 2))) return(x)
+  paste0(tolower(substr(x, 1, 1)), substring(x, 2))
 }

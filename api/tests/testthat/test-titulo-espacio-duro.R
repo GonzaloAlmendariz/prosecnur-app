@@ -37,3 +37,9 @@ test_that("el rótulo del Word une «N°» con su número y la cifra del título
   texto <- paste(xml2::xml_text(xml2::xml_find_all(x, "//w:body/w:p[1]//w:t", ns)), collapse = "")
   expect_identical(texto, "Gráfico N° 7: El 38 % es primera generación")
 })
+
+test_that("«(1 de 3)» de una lámina partida no se corta entre líneas", {
+  nb <- "\u00a0"
+  expect_identical(.texto_espacio_duro("Uso de medios (1 de 3)"), paste0("Uso de medios (1", nb, "de", nb, "3)"))
+  expect_identical(.texto_espacio_duro("Uso de medios de comunicación"), "Uso de medios de comunicación")
+})

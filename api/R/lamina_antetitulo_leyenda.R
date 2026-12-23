@@ -42,7 +42,7 @@
   runs <- character(0)
   if (!is.null(ante) && nzchar(ante)) runs <- c(runs, run(toupper(ante), color_ante), run("   ", color_ante))
   for (k in seq_along(colores)) {
-    runs <- c(runs, run("● ", colores[[k]]), run(toupper(names(colores)[k]), colores[[k]]))
+    runs <- c(runs, run("● ", colores[[k]]), run(toupper(names(colores)[k]), .lam_color_texto_legible(colores[[k]])))   # el nombre se lee aunque la serie sea pálida (lamina_color_legible.R)
     if (k < length(colores)) runs <- c(runs, run("    ", color_ante))
   }
   xml <- paste0(

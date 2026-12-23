@@ -27,9 +27,11 @@
 # Acotado (Arte idéntico): un par sin codos cruzados («1% ⌐1%», el «2% ⌐6%» aprobado en Arte) conserva la colocación de
 # siempre; el reparto nuevo entra sólo cuando la anterior cruza codos (cadenas como «5% 3% 5%», fila Instagram).
 
-test_that("CCSS-14 escala: una cadena de tres cifras chicas («2% 1% 2%») ya no cruza codos y sus tintas no se tocan", {
+test_that("CCSS-14 escala: una cadena de tres cifras chicas («1% 1% 1%») ya no cruza codos y sus tintas no se tocan", {
   niv <- c(t1 = "No la uso", t2 = "Algunas veces", t3 = "Uno o dos días", t4 = "Tres o más", t5 = "Puntuales", t6 = "Todo el día")
-  d <- data.frame(item = "ig", N = 397, t1 = .02, t2 = .01, t3 = .02, t4 = .15, t5 = .40, t6 = .40, rotulo = "Instagram")
+  # Con la barra pegada al margen (pregunta sola sin actor, 22-12) los segmentos de 2 % ya no cruzan codos: la cadena
+  # se arma con cifras de 1 %.
+  d <- data.frame(item = "ig", N = 397, t1 = .012, t2 = .006, t3 = .012, t4 = .17, t5 = .40, t6 = .40, rotulo = "Instagram")
   e <- preparar_escala(d, "item", "N", paste0("t", 1:6), niv, var_etiqueta_categoria = "rotulo")
   f <- .ce_formas(suppressMessages(.lam_laminas_escala(.ce_doc(), e, "Uso de redes", folio = 1))$doc)
   seg <- f[f$nombre == "segmento", ]; seg <- seg[order(seg$x), ]
@@ -43,6 +45,7 @@ test_that("CCSS-14 escala: una cadena de tres cifras chicas («2% 1% 2%») ya no
   # Reparto nuevo: tintas a 0.12 in o más, segmentos y cifras en el mismo orden, guías en escalera sin diagonales y con
   # los codos a alturas distintas; las cifras siguen en una sola fila.
   expect_true(all(diff(centros) - (tinta[-1] + tinta[-m]) / 2 >= 0.12 - 1e-6))
+  expect_gte(centros[1] - tinta[1] / 2, .std_geom("margen_izq") - 1e-6)   # la primera tinta no sale del margen
   expect_true(all(order(centros) == order(cs)))
   expect_lt(diff(range(cf$y)), 1e-6)
   .ce_guias_rectas(f[f$nombre == "guia", ])
@@ -58,7 +61,9 @@ test_that("CCSS-14 escala: un par sin cruce («1% ⌐1%») conserva la colocaci�
   cs <- seg$x[1:2] + seg$w[1:2] / 2
   # La segunda se separa lo que miden las dos más 0,08 in (antes un 0,46 fijo: «un pequeño error en ese 2 % y su rama»).
   sep <- sum(.lam_ancho_tinta(c("1%", "1%"), .std_pt("cifra_fuera"), TRUE)) / 2 + 0.08
-  expect_equal(cf$x + cf$w / 2, c(cs[1], cs[1] + sep), tolerance = 0.01)
+  # La primera va sobre su segmento salvo que su tinta saliera del margen izquierdo (barra pegada al margen, 22-12).
+  c1 <- max(cs[1], .std_geom("margen_izq") + .lam_ancho_tinta("1%", .std_pt("cifra_fuera"), TRUE) / 2)
+  expect_equal(cf$x + cf$w / 2, c(c1, max(cs[2], c1 + sep)), tolerance = 0.01)
 })
 
 test_that("CCSS-14 divergentes: tres cifras chicas del lado del acuerdo sin cruzar codos ni la línea del centro", {

@@ -16,7 +16,7 @@
 
 #' Constantes de la norma de uso del ancho (CCSS-8)
 #' @keywords internal
-.LAM_BARRAS_ANCHO <- list(aire = 1.15, tope_rotulo = 0.35, lineas = 3L, piso_pt = 11, pocas = 3L, frac_pocas = 0.75,
+.LAM_BARRAS_ANCHO <- list(aire = 1.15, tope_rotulo = 0.35, lineas = 3L, piso_pt = 12, tope_ancho = c(0.5, 0.6, 0.7), pocas = 3L, frac_pocas = 0.75,
                           sep_barra = 0.12, sep_cifra = 0.04)
 
 #' Tope de la columna de rótulos (fracción del ancho útil): el 35 % de la norma; con un panel lateral (ADR 0129) el ancho
@@ -50,15 +50,18 @@
   natural <- max(1.4, max(.lam_ancho_tinta(rotulos, size, nb)) + 0.3)
   if (natural <= tope) return(list(wlab = natural, size = size, acotada = FALSE))
   piso <- min(size, max(U$piso_pt, .std_valor("ppt", "tipografia", "cifra_minimo") %||% 8))   # un cuerpo declarado bajo el piso no sube
-  for (s in unique(c(seq(size, piso, by = -0.5), piso))) {
+  # A1 (evaluación v6, DCI p18: 10 opciones): antes de bajar la letra del piso o volver a la columna natural de 16 cm,
+  # la columna se ensancha hasta la mitad del ancho útil, luego al 60 % y al 70 % (medición v7, DCI p20: 9 opciones de hasta
+  # 86 caracteres bajo un título de dos líneas con subtítulo no cabían a 12 pt en la mitad y la lámina salía del mazo).
+  for (tp in unique(c(tope, pmax(tope, U$tope_ancho * ancho)))) for (s in unique(c(seq(size, piso, by = -0.5), piso))) {
     if (s < piso) next
-    lin <- .lam_lineas_tinta(rotulos, tope, s, nb)
+    lin <- .lam_lineas_tinta(rotulos, tp, s, nb)
     # Cabe en su fila por la tinta y por la cuenta de `.lam_categorica_forma` (que no debe cambiar de forma por esto).
-    if (all(lin <= U$lineas) && all(.lam_alto_tinta(rotulos, tope, s, nb) <= fila + 0.02) &&
-        all(vapply(rotulos, function(r) .lam_alto_txt(r, tope, s) <= fila + 0.02, TRUE))) {
+    if (all(lin <= U$lineas) && all(.lam_alto_tinta(rotulos, tp, s, nb) <= fila + 0.02) &&
+        all(vapply(rotulos, function(r) .lam_alto_txt(r, tp, s) <= fila + 0.02, TRUE))) {
       # v7.25, ítem 8: la columna se ajusta a la tinta de los rótulos ya partidos, no al tope.
-      w_t <- .lam_barras_ancho_tinta_partida(rotulos, tope, s, nb)
-      if (w_t < tope && is.null(.lam_barras_ancho_en(rotulos, w_t, s, fila, nb))) w_t <- tope   # la cuenta de la fila manda
+      w_t <- .lam_barras_ancho_tinta_partida(rotulos, tp, s, nb)
+      if (w_t < tp && is.null(.lam_barras_ancho_en(rotulos, w_t, s, fila, nb))) w_t <- tp   # la cuenta de la fila manda
       return(list(wlab = w_t, size = s, acotada = TRUE))
     }
   }

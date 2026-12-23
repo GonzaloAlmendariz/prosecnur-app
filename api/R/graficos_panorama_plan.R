@@ -139,6 +139,18 @@ p_panorama <- function(vars,
          titulo = el$title_slide %||% NULL),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
   )
+  args <- .panorama_referencia_por_indicador(args, el$overrides)
   args <- .keep_formals(graficar_panorama, args, contexto = "graficar_panorama")
   .regla_preguntas_en_espec(do.call(graficar_panorama, args), ap$texto)
+}
+
+#' La referencia del 60 % es del Top Two Box: con otro indicador ("SIN INF") no se dibuja ni se cuenta, salvo que la lámina
+#' la pida (evaluación v6, Acreditación p77: la síntesis de "SIN INF" arrastraba "Referencia 60%" y "Bajo 60%")
+#' @keywords internal
+.panorama_referencia_por_indicador <- function(args, overrides = NULL) {
+  ind <- as.character(args$indicador %||% "Top Two Box")[1]
+  if (grepl("top two box", ind, ignore.case = TRUE) || !is.null((overrides %||% list())$referencia)) return(args)
+  args$referencia <- NA_real_
+  if (is.null((overrides %||% list())$mostrar_bajo_umbral)) args$mostrar_bajo_umbral <- FALSE
+  args
 }
