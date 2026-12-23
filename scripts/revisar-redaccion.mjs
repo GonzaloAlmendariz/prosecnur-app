@@ -92,7 +92,9 @@ const ES_COMENTARIO = /^\s*(?:\/\/|\/\*|\*|#|\{\/\*|<!--)/u
 const TIENE_TEXTO_VISIBLE = /["'`]|>[^<>{}]*[\p{L}]/u
 
 const LITERAL_O_JSX = /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`|(?<!=)>([^<>{}]+)(?=[<{]|$)/gu
-const ES_CODIGO = /(?:^|[;{\s])[a-z-]+\s*:\s*[^;]+;|--|\[\[|: (?:number|string|boolean)\b/u
+// Una hoja de estilo tiene una propiedad en cada parte. Una oración con dos puntos y punto y coma, no.
+const ES_CSS = /^\s*[a-z-]+\s*:[^;:]+(?:;\s*[a-z-]+\s*:[^;:]+)*;?\s*$|(?:^|[^$])\{[^}]*;/u
+const ES_CODIGO = /--|\[\[|: (?:number|string|boolean)\b/u
 
 /** Textos de una línea que puede leer una persona. En prosa, la línea sin su código entre acentos graves. */
 function fragmentosVisibles(texto, esCodigo) {
@@ -100,7 +102,7 @@ function fragmentosVisibles(texto, esCodigo) {
   return [...texto.matchAll(LITERAL_O_JSX)]
     .map((m) => m[1] ?? m[2] ?? m[3] ?? m[4])
     // Sin espacios y en minúscula es una clave o una clase, no un rótulo. CSS, listas de clases y tipos tampoco se leen.
-    .filter((f) => /\s|^\p{Lu}/u.test(f.trim()) && !ES_CODIGO.test(f))
+    .filter((f) => /\s|^\p{Lu}|[^\p{ASCII}\p{L}]/u.test(f.trim()) && !(f.includes(';') && ES_CSS.test(f)) && !ES_CODIGO.test(f))
 }
 
 /**

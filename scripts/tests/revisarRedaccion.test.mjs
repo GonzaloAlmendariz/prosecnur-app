@@ -129,6 +129,7 @@ test('marca el punto y coma en texto visible, no el de la sintaxis, el CSS ni la
   assert.deepEqual(reglas('informe.md', 'Se corrige el azar; hay varias pruebas.'), ['punto-y-coma'])
   assert.deepEqual(reglas('Nota.tsx', 'const t = "Azul, hora 1; terracota, hora 2."'), ['punto-y-coma'])
   assert.deepEqual(reglas('Nota.tsx', '<p>Faltan datos; revisa la base</p>'), ['punto-y-coma'])
+  assert.deepEqual(reglas('Nota.tsx', '<p>Faltan datos: carga la base; revisa el instrumento.</p>'), ['punto-y-coma'])
   assert.deepEqual(reglas('modelo.ts', 'const a = "Aula"; const b = "Docente"; let c = f(a); return c'), [])
   assert.deepEqual(reglas('modelo.ts', 'const s = "color: red; margin: 0"'), [])
   assert.deepEqual(reglas('Nota.tsx', '<p>Aulas&nbsp; por facultad</p>'), [])
@@ -138,6 +139,8 @@ test('marca el punto y coma en texto visible, no el de la sintaxis, el CSS ni la
 test('marca comillas inglesas y emojis, y deja pasar las rectas y los signos tipográficos', () => {
   assert.deepEqual(reglas('correo.md', 'La sección “Datos” cambia.'), ['comillas-inglesas'])
   assert.deepEqual(reglas('Aviso.tsx', '<span>Listo ✅</span>'), ['emoji'])
+  assert.deepEqual(reglas('Aviso.tsx', '<span>✅</span>'), ['emoji'])
+  assert.deepEqual(reglas('Aviso.tsx', 'const icono = "✅"'), ['emoji'])
   assert.deepEqual(reglas('correo.md', 'La sección "Datos" cambia: 1 → 2 ✓'), [])
 })
 
