@@ -1,0 +1,205 @@
+#!/usr/bin/env Rscript
+# Corre archivos de prueba de R en varios procesos a la vez.
+#
+# **Por qué existe.** La suite suma 177 minutos de pruebas (medido el 2026-12-23). El CI las corría de una en una en
+# cuatro máquinas que tienen cuatro procesadores, y cada PR esperaba más de una hora. Aquí cada proceso carga el paquete
+# una vez y toma el siguiente archivo libre hasta que no queda ninguno. `scripts/gate-area.R` corre igual sus suites.
+#
+#   Rscript scripts/suite-r.R --parte 2/4              # lo que corre cada máquina del CI
+#   Rscript scripts/suite-r.R --patron "^graficos-"    # los archivos test-graficos-*.R
+#   Rscript scripts/suite-r.R                          # la suite entera en esta máquina
+#
+# `--procesos` cambia cuántos corren a la vez (4, o menos si la máquina tiene menos procesadores). Cada uno ocupa entre
+# 1 y 3 GB de memoria.
+#
+# Sale con 1 si una prueba falla, si un archivo no se puede correr o si un proceso termina antes de tiempo.
+
+# Los archivos que tardan un minuto o más van primero, para que ninguno empiece cuando los demás procesos ya terminaron.
+# La lista solo cambia el orden: un nombre que falte o sobre no deja ninguna prueba sin correr. Al final de cada corrida
+# salen los más lentos.
+LENTOS <- c(
+  "reference-projects-fixtures", "calc-muestra-aulas-mc-grano-titular", "graficos-geometria-extrema",
+  "calc-muestra-aulas", "dashboard-tablero-paquete", "monitoreo-territorial-cache-fase",
+  "monitoreo-territorial-manzana-en-uso", "dashboard-tablero-resolver", "collection-territorial-papel-conteo-paridad",
+  "word-multiapiladas-modos", "xlsform-formulario-tanda2", "lamina-grilla-dona-histograma", "xlsform-formulario-pdf",
+  "analitica-frecuencias-preview", "dashboard-tablero-diferencias-grupos", "audit-reference",
+  "dashboard-tablero-diferencias", "dashboard-tablero-publicar", "monitoreo-supervision-dirigida",
+  "analitica-cruces-preview", "lamina-resumen-ranura", "graficos-miniaturas-http", "validacion-methodology-report",
+  "lamina-avisos-lineas", "audit-projects", "dashboard-tablero-paquete-comparar", "monitoreo-publish-qa",
+  "dashboard-tablero-paquete-comparar-pagina", "calc-muestra-aulas-mc-budget"
+)
+
+nombre_corto <- function(archivo) sub("[.][rR]$", "", sub("^test-", "", archivo))
+
+# ---- Un proceso ------------------------------------------------------------------------------------------------------
+
+fallas_de <- function(resultado, archivo) {
+  unlist(lapply(resultado, function(caso) {
+    malas <- Filter(function(e) inherits(e, c("expectation_failure", "expectation_error")), caso$results)
+    vapply(malas, function(e) {
+      linea <- if (is.null(e$srcref)) "" else paste0(":", as.integer(e$srcref)[[1]])
+      sprintf("%s%s, \"%s\"\n%s", archivo, linea, caso$test, paste(format(e, simplify = "branch"), collapse = "\n"))
+    }, character(1))
+  }))
+}
+
+saltos_de <- function(resultado, archivo) {
+  unlist(lapply(resultado, function(caso) {
+    saltos <- Filter(function(e) inherits(e, "expectation_skip"), caso$results)
+    vapply(saltos, function(e) sprintf("%s, \"%s\": %s", archivo, caso$test, conditionMessage(e)), character(1))
+  }))
+}
+
+trabajar <- function(cola) {
+  plan <- readRDS(file.path(cola, "plan.rds"))
+  if (!is.null(plan$paquete)) suppressMessages(pkgload::load_all(plan$paquete, quiet = TRUE))
+  for (i in seq_along(plan$archivos)) {
+    # Crear una carpeta es atómico: solo un proceso lo logra, y ese se queda con el archivo.
+    if (!dir.create(file.path(cola, sprintf("tomado-%05d", i)), showWarnings = FALSE)) next
+    archivo <- plan$archivos[[i]]
+    cat("\n##### ", archivo, "\n", sep = "")
+    inicio <- proc.time()[["elapsed"]]
+    r <- tryCatch(
+      testthat::test_file(file.path(plan$carpeta, archivo), reporter = "summary", stop_on_failure = FALSE),
+      error = identity
+    )
+    hecho <- list(archivo = archivo, segundos = proc.time()[["elapsed"]] - inicio, pasan = 0L, fallas = NULL, saltos = NULL)
+    if (inherits(r, "error")) {
+      hecho$fallas <- sprintf("%s no se pudo correr\n%s", archivo, conditionMessage(r))
+    } else {
+      hecho$pasan <- sum(as.data.frame(r)$passed)
+      hecho$fallas <- fallas_de(r, archivo)
+      hecho$saltos <- saltos_de(r, archivo)
+    }
+    destino <- file.path(cola, sprintf("hecho-%05d.rds", i))
+    saveRDS(hecho, paste0(destino, ".parcial"))
+    file.rename(paste0(destino, ".parcial"), destino)
+  }
+}
+
+# ---- El reparto ------------------------------------------------------------------------------------------------------
+
+# Con `parte = "k/n"`, los archivos cuyo índice alfabético cae en el resto k: cada archivo va a una sola máquina.
+elegir <- function(archivos, parte = NULL, patron = NULL) {
+  if (!is.null(patron)) archivos <- archivos[grepl(patron, nombre_corto(archivos))]
+  if (is.null(parte)) return(archivos)
+  kn <- suppressWarnings(as.integer(strsplit(parte, "/", fixed = TRUE)[[1]]))
+  if (length(kn) != 2L || anyNA(kn) || kn[[1]] < 1L || kn[[1]] > kn[[2]]) stop("--parte espera k/n, por ejemplo 2/4.")
+  archivos[(seq_along(archivos) - 1L) %% kn[[2]] == kn[[1]] - 1L]
+}
+
+# Las pruebas que miden cuánto tarda algo corren al final y de una en una: con otras a la vez medirían la espera.
+mide_tiempo <- function(rutas) {
+  vapply(rutas, function(r) any(grepl("(system|proc)[.]time[(]", readLines(r, warn = FALSE), useBytes = TRUE)), logical(1),
+         USE.NAMES = FALSE)
+}
+
+lineas_del_archivo <- function(registros, archivo) {
+  for (registro in registros[file.exists(registros)]) {
+    lineas <- readLines(registro, warn = FALSE)
+    desde <- match(paste0("##### ", archivo), lineas)
+    if (!is.na(desde)) return(utils::tail(lineas[desde:length(lineas)], 60L))
+  }
+  character(0)
+}
+
+repartir <- function(archivos, carpeta, paquete, n_procesos, al_terminar) {
+  if (!length(archivos)) return(list())
+  cola <- tempfile("suite-r-")
+  dir.create(cola)
+  on.exit(unlink(cola, recursive = TRUE), add = TRUE)
+  saveRDS(list(archivos = archivos, carpeta = normalizePath(carpeta), paquete = paquete), file.path(cola, "plan.rds"))
+  registros <- file.path(cola, sprintf("proceso-%d.txt", seq_len(max(1L, min(n_procesos, length(archivos))))))
+  procesos <- lapply(registros, function(registro) {
+    processx::process$new(file.path(R.home("bin"), "Rscript"), c(file.path("scripts", "suite-r.R"), "--trabajador", cola),
+                          stdout = registro, stderr = "2>&1", cleanup_tree = TRUE)
+  })
+  hechos <- list()
+  recoger <- function() {
+    for (rds in setdiff(sort(list.files(cola, pattern = "^hecho-[0-9]+[.]rds$")), names(hechos))) {
+      hechos[[rds]] <<- readRDS(file.path(cola, rds))
+      al_terminar(hechos[[rds]])
+    }
+  }
+  while (any(vapply(procesos, function(p) p$is_alive(), logical(1)))) {
+    recoger()
+    Sys.sleep(0.5)
+  }
+  recoger()
+
+  # Un proceso que muere (sin memoria, un `quit()` dentro de una prueba) deja su archivo tomado y sin resultado.
+  perdidos <- setdiff(archivos, vapply(hechos, function(h) h$archivo, character(1)))
+  cortes <- lapply(perdidos, function(archivo) {
+    ultimas <- lineas_del_archivo(registros, archivo)
+    causa <- if (length(ultimas)) "se cortó el proceso que lo corría" else "ningún proceso llegó a tomarlo"
+    list(archivo = archivo, segundos = 0, pasan = 0L, saltos = NULL,
+         fallas = paste(c(sprintf("%s no terminó: %s.", archivo, causa), ultimas), collapse = "\n"))
+  })
+  # Sin ningún resultado, lo que falló fue la carga del paquete: basta decirlo una vez.
+  if (!length(hechos)) {
+    cortes <- cortes[1]
+    cortes[[1]]$fallas <- paste(c("Ningún proceso pudo empezar:", utils::tail(readLines(registros[[1]], warn = FALSE), 40L)),
+                                collapse = "\n")
+  }
+  c(unname(hechos), cortes)
+}
+
+procesos_por_defecto <- function() {
+  n <- parallel::detectCores()
+  min(4L, if (is.na(n)) 1L else n)
+}
+
+# Corre los archivos, imprime el avance y el resumen, y devuelve TRUE si todo pasó.
+correr_pruebas <- function(archivos, carpeta = file.path("api", "tests", "testthat"), paquete = "api",
+                           n_procesos = procesos_por_defecto()) {
+  if (!file.exists(file.path("scripts", "suite-r.R"))) stop("Ejecuta esto desde la raíz del repo.")
+  if (!length(archivos)) stop("Ningún archivo de pruebas coincide.")
+  paquete <- if (is.null(paquete)) NULL else normalizePath(paquete)
+  archivos <- archivos[order(match(nombre_corto(archivos), LENTOS), na.last = TRUE)]
+  solos <- mide_tiempo(file.path(carpeta, archivos))
+  cat(sprintf("%d archivos de prueba, hasta %d a la vez\n\n", length(archivos), n_procesos))
+
+  vistos <- 0L
+  avisar <- function(h) {
+    vistos <<- vistos + 1L
+    cat(sprintf("%5d/%d %7.1f s  %-62s %5d bien%s%s\n", vistos, length(archivos), h$segundos, nombre_corto(h$archivo), h$pasan,
+                if (length(h$saltos)) sprintf(", %d sin correr", length(h$saltos)) else "",
+                if (length(h$fallas)) sprintf(", %d EN ROJO", length(h$fallas)) else ""))
+  }
+  inicio <- Sys.time()
+  hechos <- c(repartir(archivos[!solos], carpeta, paquete, n_procesos, avisar),
+              repartir(archivos[solos], carpeta, paquete, 1L, avisar))
+  minutos <- as.numeric(difftime(Sys.time(), inicio, units = "mins"))
+
+  segundos <- vapply(hechos, function(h) h$segundos, numeric(1))
+  saltos <- unlist(lapply(hechos, function(h) h$saltos))
+  fallas <- unlist(lapply(hechos, function(h) h$fallas))
+  if (length(saltos)) cat("\nSin correr:\n", paste0("  ", gsub("\n", " ", saltos), "\n"), sep = "")
+  lentos <- utils::head(hechos[order(-segundos)], 10L)
+  cat("\nLos más lentos:\n", vapply(lentos, function(h) sprintf("  %7.1f s  %s\n", h$segundos, nombre_corto(h$archivo)), ""), sep = "")
+  cat(sprintf("\n%d comprobaciones bien, %d en rojo, %d sin correr. %.1f minutos (%.1f de pruebas).\n",
+              sum(vapply(hechos, function(h) h$pasan, numeric(1))), length(fallas), length(saltos), minutos, sum(segundos) / 60))
+  if (length(fallas)) cat("\nEN ROJO\n\n", paste(fallas, collapse = "\n\n"), "\n", sep = "")
+  !length(fallas)
+}
+
+# ---- Entrada ---------------------------------------------------------------------------------------------------------
+
+principal <- function(args) {
+  valor <- function(nombre, defecto = NULL) {
+    i <- match(nombre, args)
+    if (is.na(i)) return(defecto)
+    if (i == length(args)) stop(sprintf("%s espera un valor.", nombre))
+    args[[i + 1L]]
+  }
+  if ("--trabajador" %in% args) return(trabajar(valor("--trabajador")))
+  carpeta <- valor("--carpeta", file.path("api", "tests", "testthat"))
+  paquete <- valor("--paquete", "api")
+  archivos <- elegir(sort(list.files(carpeta, pattern = "^test-.*[.][rR]$")), valor("--parte"), valor("--patron"))
+  bien <- correr_pruebas(archivos, carpeta, if (paquete == "ninguno") NULL else paquete,
+                         as.integer(valor("--procesos", procesos_por_defecto())))
+  if (!bien) quit(status = 1L)
+}
+
+# Con `source()` (así lo usa scripts/gate-area.R) quedan solo las funciones.
+if (sys.nframe() == 0L) principal(commandArgs(TRUE))

@@ -73,16 +73,16 @@ jobs:
         if: ${{ !cancelled() && steps.node.outcome == 'success' }}
         run: node scripts/release-contract.mjs preview
 
-  # Frontend y backend corren en paralelo: el typecheck roto avisa en ~3-4 min
-  # en vez de esperar los ~15 min del suite R (historial: dos releases muertos
-  # por TS2307 que recién se supo a los 20 min).
+  # Frontend y backend corren en paralelo, y las pruebas del frontend van en su
+  # propio job: un typecheck o un build roto avisa en unos 5 minutos en vez de
+  # esperar a los demás (historial: dos releases muertos por TS2307 que recién
+  # se supo a los 20 min).
   frontend:
-    name: Frontend (typecheck, tests, build, audits)
+    name: Frontend (typecheck, build, contracts, audits)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # El árbol ya no cabe en el tope por defecto de Node (~2 GB): en el corte
-    # 0.9.6 murieron por «JavaScript heap out of memory» primero el typecheck
-    # y, con él arreglado, el build de producción. Con 6 GB pasan los dos.
+    # El build de producción no cabe en el tope por defecto de Node (~2 GB): en
+    # el corte 0.9.6 murió por «JavaScript heap out of memory». Con 6 GB pasa.
     env:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
@@ -122,7 +122,7 @@ jobs:
       - name: Repository script contract tests
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
-          node --test $(ls scripts/tests/*.test.mjs | grep -vE 'check-r-lock|ui-quick-check-|visual-qa-readiness')
+          node --test $(ls scripts/tests/*.test.mjs | grep -vE 'check-r-lock|suite-r|ui-quick-check-|visual-qa-readiness')
 
       - name: Check technical-debt baseline
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -130,11 +130,7 @@ jobs:
 
       - name: Frontend typecheck
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: pnpm -C frontend exec tsc --noEmit --pretty false
-
-      - name: Frontend tests
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: pnpm -C frontend test
+        run: pnpm -C frontend typecheck
 
       - name: Frontend production build
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -156,6 +152,37 @@ jobs:
       - name: Desktop audit
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm -C desktop audit --audit-level=high
+
+  # Vitest reparte sus archivos entre tres máquinas. En una sola tardaban 15
+  # minutos y eran 3 de cada 4 minutos del job del frontend (2026-12-23).
+  frontend-tests:
+    name: Frontend tests (shard ${{ matrix.shard }}/3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      # Como en los tests de R: un shard rojo no cancela a los otros.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Install frontend dependencies
+        run: pnpm -C frontend install --frozen-lockfile
+
+      - name: Frontend tests
+        run: pnpm -C frontend test --shard=${{ matrix.shard }}/3
 
   # El backend R va en tres jobs. Antes era uno solo de ~90 min: 40 de ellos
   # recompilando la librería R en cada run, porque `actions/cache` sólo guarda
@@ -241,6 +268,10 @@ jobs:
         with:
           path: ${{ env.R_LIBS_USER }}
           key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
+
+      # Aquí y no con los demás contratos de scripts: necesita R y testthat.
+      - name: R test runner contract
+        run: node --test scripts/tests/suite-r.test.mjs
 
   # Los contratos que cualquier archivo puede romper (una ruta personal, un E_*
   # sin registrar, una clave de sesión sin censar) corren también aquí, solos.
@@ -377,7 +408,7 @@ jobs:
     name: Backend R tests (shard ${{ matrix.shard }}/4)
     needs: backend-r-deps
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 90
     strategy:
       # Un shard rojo no cancela a los otros: el run tiene que mostrar TODOS
       # los rojos de una vez, no el primero.
@@ -465,22 +496,19 @@ jobs:
       # Los workers callr de jobs deserializan closures contra el paquete
       # INSTALADO (trampa conocida: jobs.R re-resuelve por nombre en el
       # namespace instalado). Sin este paso, los tests de contrato HTTP que
-      # disparan jobs reales se skipean en CI.
+      # disparan jobs reales se skipean en CI. Va sin compilar a bytecode, que
+      # era casi todo el paso (de 3 a 4 minutos): `R CMD check` sí lo compila.
       - name: R CMD INSTALL (runtime de jobs)
         run: |
           R_LIB="$(Rscript -e 'cat(Sys.getenv("R_LIBS_USER"))')"
           mkdir -p "$R_LIB"
-          R CMD INSTALL --no-docs --no-multiarch --library="$R_LIB" api
+          R CMD INSTALL --no-docs --no-multiarch --no-byte-compile --library="$R_LIB" api
 
       # Cada shard corre los archivos test-*.R cuyo índice (orden alfabético)
-      # cae en su resto módulo 4. TESTTHAT_MAX_FAILS=Inf: testthat se detenía
-      # a los 10 fallos y escondía el resto.
+      # cae en su resto módulo 4, en cuatro procesos a la vez. Corre todos
+      # aunque fallen, y al final lista los rojos con su detalle.
       - name: R tests
-        env:
-          SHARD: ${{ matrix.shard }}
-          TESTTHAT_MAX_FAILS: Inf
-        run: |
-          Rscript -e "dir.create(Sys.getenv('R_LIBS_USER'), recursive = TRUE, showWarnings = FALSE); .libPaths(c(Sys.getenv('R_LIBS_USER'), .libPaths())); pkgload::load_all('api', quiet = TRUE); f <- sort(list.files('api/tests/testthat', pattern = '^test-.*[.]R$')); k <- as.integer(Sys.getenv('SHARD')); f <- f[(seq_along(f) - 1L) %% 4L == (k - 1L)]; cat(sprintf('shard %d: %d archivos\n', k, length(f))); testthat::test_dir('api/tests/testthat', filter = paste0('^(', paste(gsub('^test-|[.]R$', '', f), collapse = '|'), ')$'), reporter = 'summary')"
+        run: Rscript scripts/suite-r.R --parte ${{ matrix.shard }}/4
 
   # Los contratos del inspector visual arrancan Chromium de verdad
   # (ui-quick-check.mjs hace chromium.launch() con el @playwright/test del

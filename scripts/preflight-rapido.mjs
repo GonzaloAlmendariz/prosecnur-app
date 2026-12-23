@@ -11,18 +11,19 @@
 //   node scripts/preflight-rapido.mjs           todos los pasos
 //   node scripts/preflight-rapido.mjs --lista   imprime los pasos y sale
 //
-// Corre TODOS los pasos aunque uno falle: el objetivo es ver todos los rojos de
-// una vez, no el primero. Sale con 1 si alguno falló.
+// Corre TODOS los pasos, a la vez, aunque uno falle: el objetivo es ver todos los
+// rojos de una vez, no el primero. Ninguno escribe en el repo. Sale con 1 si
+// alguno falló.
 //
-// No reemplaza al gate completo (typecheck, vitest, build, suite de R, contratos
-// de UI con Chromium): es lo que se corre antes de cada push.
+// No reemplaza al gate completo (vitest, build, suite de R, contratos de UI con
+// Chromium): es lo que se corre antes de cada push.
 //
 // `ci` es el texto literal del `run:` de quality.yml que el paso espeja.
 // scripts/tests/preflightRapido.test.mjs falla si quality.yml gana un paso en el
-// job agentic-os o en el job frontend que no esté aquí ni en la lista de
+// job agentic-os o en los del frontend que no esté aquí ni en la lista de
 // excluidos con motivo, o si un `ci` deja de existir en el workflow.
 
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -30,7 +31,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** La misma exclusión que el job `frontend`: esos contratos exigen R o Chromium. */
-export const EXCLUIDOS_DE_SCRIPTS = /check-r-lock|ui-quick-check-|visual-qa-readiness/u
+export const EXCLUIDOS_DE_SCRIPTS = /check-r-lock|suite-r|ui-quick-check-|visual-qa-readiness/u
 
 const pruebas = (dir, excluir) =>
   readdirSync(path.join(RAIZ, dir))
@@ -42,7 +43,7 @@ export const PASOS = [
   {
     nombre: 'Agentic OS, tests del sincronizador',
     ci: 'node --test agentic/tests/*.test.mjs',
-    args: () => ['--test', ...pruebas('agentic/tests')],
+    args: () => ['--test', '--test-reporter=spec', ...pruebas('agentic/tests')],
   },
   {
     nombre: 'Agentic OS, adaptadores generados',
@@ -77,13 +78,19 @@ export const PASOS = [
   },
   {
     nombre: 'Contratos de scripts',
-    ci: "node --test $(ls scripts/tests/*.test.mjs | grep -vE 'check-r-lock|ui-quick-check-|visual-qa-readiness')",
-    args: () => ['--test', ...pruebas('scripts/tests', EXCLUIDOS_DE_SCRIPTS)],
+    ci: "node --test $(ls scripts/tests/*.test.mjs | grep -vE 'check-r-lock|suite-r|ui-quick-check-|visual-qa-readiness')",
+    args: () => ['--test', '--test-reporter=spec', ...pruebas('scripts/tests', EXCLUIDOS_DE_SCRIPTS)],
   },
   {
     nombre: 'Baseline de deuda técnica',
     ci: 'node scripts/debt-audit.mjs --check',
     args: () => ['scripts/debt-audit.mjs', '--check'],
+  },
+  {
+    nombre: 'Tipos del frontend',
+    ci: 'pnpm -C frontend typecheck',
+    comando: 'pnpm',
+    args: () => ['-C', 'frontend', 'typecheck'],
   },
 ]
 
@@ -95,8 +102,7 @@ export const PASOS = [
 export const FUERA_DEL_PREFLIGHT = {
   'pnpm -C frontend install --frozen-lockfile': 'instala dependencias; tarda y toca node_modules',
   'pnpm -C desktop install --frozen-lockfile': 'instala dependencias; tarda y toca node_modules',
-  'pnpm -C frontend exec tsc --noEmit --pretty false': 'typecheck: minutos, no segundos',
-  'pnpm -C frontend test': 'vitest completo: minutos, no segundos',
+  'pnpm -C frontend test --shard=${{ matrix.shard }}/3': 'vitest completo: minutos, no segundos',
   'pnpm -C frontend exec vite build --outDir /tmp/prosecnur-vite-build --emptyOutDir': 'build de producción: minutos y mucha memoria',
   'pnpm -C frontend exec vite build --config vite.visor.config.ts --outDir /tmp/prosecnur-visor-build --emptyOutDir\nnode scripts/visor-peso.mjs /tmp/prosecnur-visor-build':
     'build de producción del visor del tablero y su peso: minutos; va en el gate completo',
@@ -108,26 +114,28 @@ const LINEAS_DE_UN_ROJO = 40
 
 function correr(paso) {
   const inicio = Date.now()
-  const r = spawnSync(paso.comando ?? process.execPath, paso.args(), { cwd: RAIZ, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  return {
-    paso,
-    ok: r.status === 0,
-    estado: r.status,
-    segundos: (Date.now() - inicio) / 1000,
-    salida: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? `\n${r.error.message}` : ''}`,
-  }
+  return new Promise((resolve) => {
+    const salida = []
+    const terminar = (estado) => {
+      const r = { paso, ok: estado === 0, estado, segundos: (Date.now() - inicio) / 1000, salida: Buffer.concat(salida).toString('utf8') }
+      console.log(`${r.ok ? 'OK   ' : 'ROJO '} ${r.segundos.toFixed(1).padStart(6)} s  ${paso.nombre}`)
+      resolve(r)
+    }
+    const hijo = spawn(paso.comando ?? process.execPath, paso.args(), { cwd: RAIZ, stdio: ['ignore', 'pipe', 'pipe'] })
+    hijo.stdout.on('data', (d) => salida.push(d))
+    hijo.stderr.on('data', (d) => salida.push(d))
+    hijo.on('error', (e) => salida.push(Buffer.from(`\n${e.message}`)))
+    hijo.on('close', (codigo, senal) => terminar(codigo ?? senal))
+  })
 }
 
-function main() {
+async function main() {
   if (process.argv.includes('--lista')) {
     for (const p of PASOS) console.log(`${p.nombre}: ${p.ci}`)
     return
   }
-  const resultados = PASOS.map((paso) => {
-    const r = correr(paso)
-    console.log(`${r.ok ? 'OK   ' : 'ROJO '} ${r.segundos.toFixed(1).padStart(6)} s  ${paso.nombre}`)
-    return r
-  })
+  const inicio = Date.now()
+  const resultados = await Promise.all(PASOS.map(correr))
   const rojos = resultados.filter((r) => !r.ok)
   for (const r of rojos) {
     const lineas = r.salida.trimEnd().split('\n')
@@ -136,9 +144,9 @@ function main() {
     if (lineas.length > LINEAS_DE_UN_ROJO) console.log(`   (últimas ${LINEAS_DE_UN_ROJO} de ${lineas.length} líneas; corre el comando para verlas todas)`)
     console.log(lineas.slice(-LINEAS_DE_UN_ROJO).join('\n'))
   }
-  const total = resultados.reduce((s, r) => s + r.segundos, 0)
+  const total = (Date.now() - inicio) / 1000
   console.log(`\n${rojos.length ? `${rojos.length} de ${PASOS.length} pasos en rojo` : `${PASOS.length} pasos en verde`}, ${total.toFixed(1)} s.`)
   if (rojos.length) process.exitCode = 1
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main()
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main()

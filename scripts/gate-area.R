@@ -13,7 +13,7 @@
 #
 #   Rscript scripts/gate-area.R aulas --patron "refuerzo|reemplazo|marcas"
 #   Rscript scripts/gate-area.R aulas        # TODAS las de aulas: 250 suites, lento
-#   Rscript scripts/gate-area.R --transversales   # solo los contratos: unos 5 min
+#   Rscript scripts/gate-area.R --transversales   # solo los contratos: un par de minutos
 #
 # `--patron` es lo normal durante el trabajo: el área entera se reserva para el
 # cierre. Los transversales entran SIEMPRE, se acote lo que se acote — que es
@@ -75,37 +75,6 @@ if (solo_transversales) {
               area, length(suites), length(del_area), length(TRANSVERSALES)))
 }
 
-suppressMessages(pkgload::load_all("api", quiet = TRUE))
-total_ok <- 0L
-total_ko <- 0L
-rotas <- character(0)
-detalle <- character(0)
-for (suite in suites) {
-  res <- try(testthat::test_file(file.path(dir_tests, suite), reporter = "silent"), silent = TRUE)
-  if (inherits(res, "try-error")) {
-    cat(sprintf("  %-58s ERROR AL CARGAR\n", suite))
-    rotas <- c(rotas, suite)
-    detalle <- c(detalle, sprintf("%s\n%s", suite, trimws(res)))
-    next
-  }
-  d <- as.data.frame(res)
-  ok <- sum(d$passed)
-  ko <- sum(d$failed) + sum(d$error)
-  total_ok <- total_ok + ok
-  total_ko <- total_ko + ko
-  if (ko > 0) rotas <- c(rotas, suite)
-  for (caso in res) for (e in caso$results) {
-    if (inherits(e, c("expectation_failure", "expectation_error"))) {
-      detalle <- c(detalle, sprintf("%s: %s\n%s", suite, caso$test, conditionMessage(e)))
-    }
-  }
-  cat(sprintf("  %-58s %5d pass %s\n", suite, ok,
-              if (ko > 0) sprintf("/ %d FALLA", ko) else ""))
-}
-
-cat(sprintf("\n%d pass · %d fail · %d suites rotas\n", total_ok, total_ko, length(rotas)))
-if (length(rotas)) {
-  cat("\n", paste(detalle, collapse = "\n\n"), "\n\n", sep = "")
-  cat("ROTAS: ", paste(rotas, collapse = ", "), "\n")
-  quit(status = 1L)
-}
+# Varios procesos a la vez, igual que en el CI.
+source(file.path("scripts", "suite-r.R"))
+if (!correr_pruebas(suites, dir_tests)) quit(status = 1L)
