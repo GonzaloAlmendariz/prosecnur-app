@@ -31,11 +31,18 @@ test_that("las filas toman el aire del bloque antes de que la columna pase de su
   expect_lt(con$wlab, sin$wlab); expect_gt(con$fila, 0.36); expect_gte(con$size, 12)
 })
 
-test_that("doce opciones que caben en una línea no bajan de 13 pt", {
-  # Con la columna detenida en el 40 % del ancho el ranking salía a 12 pt; al 45 % cada rótulo cabe a 13.
+test_that("con diez o doce opciones, un texto largo entre dos cortos se parte sin ensanchar la columna ni bajar de 13 pt", {
+  # Se le pedía una fila de dos líneas para él solo: la columna pasaba al 46 % del ancho y la letra a 12 pt.
+  diez <- c("Vida universitaria (actividades en el campus)", "Eventos (coloquios, seminarios, congresos)", "Temas de actualidad",
+            "Gestión institucional (actividades entre instituciones, convenios, autoridades)", "Bienestar", "Investigación y formación",
+            "Decisiones de la gestión central y su efecto en las facultades y centros", "Logros", "Identidad", "Otros")
   doce <- c("Becas, créditos educativos y apoyo económico para estudiantes", paste("Opción", 2:12))
-  r <- .lam_barras_ancho_rotulos(doce, .mo_util(), 14, 0.385)
-  expect_gte(r$size, 13); expect_lte(r$wlab / .mo_util(), 0.45); expect_true(all(.lam_lineas_tinta(doce, r$wlab, r$size) == 1L))
+  for (caso in list(list(r = diez, fila = 0.36), list(r = doce, fila = 0.385))) {
+    r <- .lam_barras_ancho_rotulos(caso$r, .mo_util(), 14, caso$fila)
+    expect_gte(r$size, 13); expect_lte(r$wlab / .mo_util(), 0.35 + 1e-6)
+    alto <- .lam_barras_alto_rotulo(caso$r, r$wlab, r$size)
+    expect_true(all((alto[-1] + alto[-length(alto)]) / 2 <= r$fila + 0.006))            # no toca a sus vecinos
+  }
 })
 
 test_that("con ocho opciones o menos el texto se parte en dos líneas: ni la letra ni las barras ceden", {
@@ -43,6 +50,14 @@ test_that("con ocho opciones o menos el texto se parte en dos líneas: ni la let
   ocho <- c("Eventos académicos abiertos a toda la comunidad", "Gestión institucional (convenios, autoridades, etc.)", paste("Opción", 3:8))
   r <- .lam_barras_ancho_rotulos(ocho, .mo_util(), 14, 0.578)
   expect_equal(r$size, 14); expect_lte(r$wlab / .mo_util(), 0.35 + 1e-6); expect_equal(max(.lam_lineas_tinta(ocho, r$wlab, 14)), 2)
+})
+
+test_that("un texto partido no deja una palabra sola en su última línea", {
+  t <- "Actualización del plan de estudios según las necesidades del mercado"
+  expect_equal(.lam_lineas_tinta(t, 5.2, 12)[[1]], 2)
+  w <- .lam_barras_ancho_parejo(t, 5.2, 12)
+  expect_lt(w, 4.2); expect_equal(.lam_lineas_tinta(t, w, 12)[[1]], 2)     # a 5.2 in "mercado" quedaba solo
+  expect_equal(.lam_barras_ancho_parejo("Bienestar", 5.2, 12), 5.2)
 })
 
 .mo_series <- function(K, S) {

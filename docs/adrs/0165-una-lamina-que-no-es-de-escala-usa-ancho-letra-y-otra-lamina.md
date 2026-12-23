@@ -33,8 +33,12 @@ afirmaciones) y al pasarlo la lámina caía entera al gráfico de respaldo o sal
 4. **Otra lámina**, en partes parejas y con el mismo eje. Las barras de una pregunta de nueve opciones o más no se parten
    (Gonzalo, 22-12).
 
-Antes de ensanchar una columna de rótulos se parte el texto en dos líneas, si la fila tiene el alto: con ocho opciones o
-menos la columna queda en el 35 % y la letra en 14 pt, y las barras no pierden largo.
+Antes de ensanchar una columna de rótulos se parte el texto en dos líneas: la columna queda en el 35 % y las barras no
+pierden largo. Un rótulo de dos líneas entre dos de una cabe aunque pase de su fila hasta una cuarta parte; lo que se mide es
+que no toque a sus vecinos. El texto se reparte parejo entre sus líneas.
+
+En un gráfico repartido, la columna de rótulos y la letra se miden con todas las filas, no con las de cada lámina: el eje
+empieza y termina en el mismo sitio y un 50 % mide lo mismo en todas.
 
 Un tope de cantidad no manda la lámina al gráfico de respaldo.
 
@@ -46,7 +50,7 @@ Un tope de cantidad no manda la lámina al gráfico de respaldo.
 | Barras por grupo con la cifra de 12 pt contra la vecina | Un panel por grupo, con su franja de color y la misma escala | `lamina_barras_series_paneles.R` |
 | Radar entre públicos, de tres a siete | Tabla al costado; la aparte queda para cuando no cabe a 11 pt | `lamina_radar_costado.R` |
 | Gráfico que junto a su texto baja del 85 % de su tamaño | El texto arriba, a todo el ancho | `lamina_texto_arriba.R` |
-| Escala o frecuencia de un solo público | Una barra por categoría y la llave del Top Two Box | `lamina_escala_categorias.R` |
+| Escala o frecuencia de un solo público (Gonzalo, 2026-12-23) | Una barra por categoría y la llave del Top Two Box | `lamina_escala_categorias.R` |
 | Una sola cifra, o el promedio de una pregunta sin grupos | La cifra a 96 pt, centrada, con lo que mide y sus casos | `lamina_cifra_sola.R` |
 | Promedio, caja, rango o pesas con muchos grupos | Filas; después, láminas con el mismo eje | `lamina_numericos_muchos.R` |
 | Puntos comparativos y ranking con puntos | Hasta 45 grupos, en láminas de quince | `lamina_lollipop.R` |

@@ -452,7 +452,8 @@
         "aire_lineas": {
           "preferido": 0.08,
           "minimo": 0.03
-        }
+        },
+        "sobre_fila": 1.25
       },
       "barras_paneles": {
         "barra_min": 0.15,

@@ -34,13 +34,24 @@
 
 #' Alto (in) que un rótulo de barra pide a su fila: la tinta de sus líneas y el aire que lo separa del vecino
 #'
-#' El cuadro del rótulo lleva además sus márgenes internos, que van centrados en la fila y no se ven. La usan la elección
-#' de la columna y la compuerta (`.lam_categorica_forma`): decidir y dibujar miden igual.
+#' El cuadro del rótulo lleva además sus márgenes internos, que van centrados en la fila y no se ven. Con
+#' `.lam_barras_fila_rotulo` la usan la elección de la columna y la compuerta (`.lam_categorica_forma`).
 #' @param aire Aire entre dos rótulos partidos: `"preferido"` al elegir la columna y `"minimo"` antes de ensancharla.
 #' @keywords internal
 .lam_barras_alto_rotulo <- function(rotulos, wlab, size, nb = FALSE, aire = "minimo") {
   lin <- .lam_lineas_tinta(rotulos, wlab, size, nb)
   unname(lin * size * 1.2 / 72 + ifelse(lin > 1L, .std_comp("barras_rotulos", "aire_lineas", aire), 0))
+}
+
+#' Alto (in) que cada rótulo pide a las filas del gráfico, según los que tiene al lado
+#'
+#' Un rótulo de dos líneas entre dos de una no pide una fila de dos líneas: basta con que no toque a sus vecinos y no pase
+#' de la fila más que una cuarta parte. Pedírsela dejaba la columna en 47 % con diez opciones y dos textos largos.
+#' @keywords internal
+.lam_barras_fila_rotulo <- function(rotulos, wlab, size, nb = FALSE, aire = "minimo") {
+  h <- .lam_barras_alto_rotulo(rotulos, wlab, size, nb, aire); k <- length(h)
+  tinta <- .lam_lineas_tinta(rotulos, wlab, size, nb) * size * 1.2 / 72
+  unname(pmax(tinta / .std_comp("barras_rotulos", "sobre_fila"), (h + c(0, h[-k])) / 2, (h + c(h[-1], 0)) / 2))
 }
 
 #' Columna de rótulos acotada: el ancho de su tinta, con tope del 35 % del ancho útil y envoltorio de hasta 3 líneas
@@ -70,7 +81,7 @@
   hecha <- function(w, s, f) {
     # v7.25, ítem 8: la columna se ajusta a la tinta de los rótulos ya partidos, no al tope.
     w_t <- .lam_barras_ancho_tinta_partida(rotulos, w, s, nb)
-    if (w_t < w && any(.lam_barras_alto_rotulo(rotulos, w_t, s, nb) > f + 0.005)) w_t <- w
+    if (w_t < w && any(.lam_barras_fila_rotulo(rotulos, w_t, s, nb) > f + 0.005)) w_t <- w
     list(wlab = w_t, size = s, acotada = TRUE, fila = f)
   }
   topes <- unique(pmax(tope, unlist(K$columna) * ancho))
