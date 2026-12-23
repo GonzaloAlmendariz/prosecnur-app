@@ -49,7 +49,8 @@
     tx <- tx[!(grepl("folio|numero|slide", tx$nombre, ignore.case = TRUE) | (tx$y >= 6.95 & grepl("^[0-9]+$", trimws(tx$texto)))), , drop = FALSE]
     todo <- rbind(tx[tx$nombre != "Titulo lamina", c("nombre", "texto", "pt")], .lam_cmp_celdas(x))
     es_cifra <- grepl("^[0-9][0-9.,]*\\s*%?( de [0-9]+)?$", trimws(todo$texto))
-    con_rol <- todo[!is.na(todo$pt) & !grepl("^(tx|pg|rc|pt|ln|pl)[0-9]+$", todo$nombre), , drop = FALSE]   # las formas de rvg no tienen rol
+    # Sin rol: las formas de rvg y las que la plantilla dejó sin nombre.
+    con_rol <- todo[!is.na(todo$pt) & !is.na(todo$nombre) & nzchar(trimws(todo$nombre)) & !grepl("^(tx|pg|rc|pt|ln|pl)[0-9]+$", todo$nombre), , drop = FALSE]
     data.frame(lamina = k, titulo = gsub("\\s+", " ", titulo), clave = .lam_cmp_clave(titulo),
                barras = length(unique(round(seg$y, 2))),
                grosor_min = if (nrow(seg)) min(seg$h) * 2.54 else NA_real_, grosor_max = if (nrow(seg)) max(seg$h) * 2.54 else NA_real_,

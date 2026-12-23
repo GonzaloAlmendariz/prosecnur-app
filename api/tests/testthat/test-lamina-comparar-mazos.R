@@ -72,3 +72,13 @@ test_that("una cifra que falta dentro de una tabla es grave", {
   r <- .lam_comparar_mazos(con_tabla(), con_tabla(TRUE), choques = FALSE)
   expect_identical(r$hallazgo, "cifra_perdida"); expect_identical(r$antes, "64%")
 })
+
+test_that("un texto en una forma sin nombre se compara igual y no detiene la comparación", {
+  sin_nombre <- function(quitar = FALSE) .cmp_mazo(.cmp_t, function(x) {
+    n <- .cmp_formas(x, "premisa")[[1]]
+    if (quitar) xml2::xml_remove(n) else xml2::xml_set_attr(xml2::xml_find_first(n, "p:nvSpPr/p:cNvPr"), "name", "")
+  })
+  antes <- sin_nombre()
+  expect_equal(nrow(.lam_comparar_mazos(antes, antes, choques = FALSE)), 0L)
+  expect_identical(.lam_comparar_mazos(antes, sin_nombre(TRUE), choques = FALSE)$hallazgo, "texto_perdido")
+})
