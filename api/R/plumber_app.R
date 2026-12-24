@@ -141,6 +141,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_hojas_ruta_marco_elegible(pr)
     pr <- mount_hojas_ruta_icc(pr)
     pr <- mount_hojas_ruta_semillas(pr)
+    pr <- mount_hojas_ruta_nse_diseno(pr)   # NSE de la muestra frente a lo esperado por el diseño
     pr <- mount_hojas_ruta_bitacora(pr)
     pr <- mount_hojas_ruta_vista_previa(pr)   # U15: ficha de una UMP
     pr <- mount_hojas_ruta_cuotas(pr)         # cuotas por ficha sin re-sortear

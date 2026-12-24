@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chipsDeFase, type ChipDeFase } from "../chrome/chipsDeFase";
 import { ReglaPiloto } from "./manzanas/ReglaPiloto";
-import { ParecidoAlMarco } from "./manzanas/ParecidoAlMarco";
+import { NseDeLaMuestra } from "./manzanas/NseDeLaMuestra";
 import { muestraV1 } from "./manzanas/sorteoV1";
 import { Backpack, Inbox } from "../../../vendor/lucide-react";
 import { AvisosDeLaBarra } from "../chrome/AvisosDeLaBarra";
@@ -782,17 +782,6 @@ export default function HojasRutaMapaPage() {
     for (const d of cargados) for (const m of d.manzanas) out[m.nse] = (out[m.nse] ?? 0) + Math.max(0, m.viviendas);
     return out;
   }, [distritos, borrador, ciudadAbierta]);
-  // B38: NSE del marco (viviendas de los distritos confirmados) y de la muestra (UMP titulares).
-  const perfilNseMarco = useMemo(() => {
-    const out: Record<number, number> = {};
-    for (const d of distritos) if (confirmados.includes(d.ubigeo)) for (const m of d.manzanas) out[m.nse] = (out[m.nse] ?? 0) + Math.max(0, m.viviendas);
-    return Object.keys(out).length ? out : null;
-  }, [distritos, confirmados]);
-  const perfilNseMuestra = useMemo(() => {
-    const out: Record<number, number> = {};
-    for (const t of titulares) if (t.manzana) out[t.manzana.nse] = (out[t.manzana.nse] ?? 0) + 1;
-    return Object.keys(out).length ? out : null;
-  }, [titulares]);
   // El distrito bajo el cursor, junto al cursor (antes iba al inspector y lo hacía saltar). En
   // Selección, la titular: qué ruta es y que el clic la enfoca, como el de la lista.
   const rotuloDelCursor = useMemo(() => {
@@ -1183,7 +1172,7 @@ export default function HojasRutaMapaPage() {
               viviendas={territorios.reduce((a, t) => a + t.viviendas, 0)}
               manzanas={territorios.reduce((a, t) => a + t.manzanas, 0)}
               listoParaSortear={Boolean(salidas?.sample_size_preview) && confirmados.length > 0}
-              parecido={<ParecidoAlMarco marco={perfilNseMarco} muestra={perfilNseMuestra} causaV1={Boolean(muestraV1(salidas?.sample?.alerts))} />}
+              nse={muestraV1(salidas?.sample?.alerts) ? null : <NseDeLaMuestra muestra={salidas?.sample ?? null} />}
               conPiloto={fase === "field" && Boolean(estado?.runs?.pilot)}
               bloqueado={bloqueado}
               guardando={guardando}

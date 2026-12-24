@@ -1647,6 +1647,8 @@ export type HojasRutaSemillaComparada = {
   por_revisar_pct: number | null;
   mediana_viviendas: number | null;
   nse_distancia: number | null;
+  /** Niveles de NSE fuera del rango habitual del diseño. */
+  nse_fuera: number | null;
   cercania_km: number | null;
   sin_asignar: number;
 };
@@ -1662,7 +1664,7 @@ export function normalizarSemillasComparadas(raw: unknown): HojasRutaSemillaComp
     return [{
       semilla, actual: r.actual === true, titulares: comoNumero(r.titulares), por_revisar: comoNumero(r.por_revisar),
       por_revisar_pct: numONull(r.por_revisar_pct), mediana_viviendas: numONull(r.mediana_viviendas),
-      nse_distancia: numONull(r.nse_distancia), cercania_km: numONull(r.cercania_km), sin_asignar: comoNumero(r.sin_asignar),
+      nse_distancia: numONull(r.nse_distancia), nse_fuera: numONull(r.nse_fuera), cercania_km: numONull(r.cercania_km), sin_asignar: comoNumero(r.sin_asignar),
     }];
   });
 }
