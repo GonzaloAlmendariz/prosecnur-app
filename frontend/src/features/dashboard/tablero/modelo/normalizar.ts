@@ -128,6 +128,7 @@ import {
   type PartesDelHtml,
   type PesoDelHtml,
   type ResultadoDelPaquete,
+  type ConDosFiltros,
   type EfectoEnElEstudio,
   type OmitidoDelPaquete,
   type RecursoDelPaquete,
@@ -2597,6 +2598,18 @@ function efectoDelResumen(x: unknown): EfectoEnElEstudio | null {
   };
 }
 
+function conDosFiltrosDelResumen(x: unknown): ConDosFiltros | null {
+  if (esNulo(x)) return null;
+  const o = objeto(x, "con_dos_filtros", forma);
+  return {
+    combinaciones: numero(o.combinaciones),
+    umbral: numero(o.umbral),
+    con_base_pequena: numeroONulo(o.con_base_pequena),
+    peso_estimado_bytes: numeroONulo(o.peso_estimado_bytes),
+    pasa_tope: logico(o.pasa_tope),
+  };
+}
+
 /** Respuesta de `GET /api/dashboard/tablero/paquete/resumen` (contrato E8, 13.7). */
 export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
   const o = objeto(x, "resumen", forma);
@@ -2625,6 +2638,7 @@ export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
     efecto: efectoDelResumen(o.efecto),
     recorridos: { total: numero(rec.total), cuerpo: o.recorridos ?? null },
     opciones_a_la_vez: opcionesALaVezLeidas(o.opciones_a_la_vez),
+    con_dos_filtros: conDosFiltrosDelResumen(o.con_dos_filtros),
     omitidos: lista(o.omitidos, "omitidos", forma).flatMap((x2): OmitidoDelPaquete[] => {
       const oo = objeto(x2, "omitido", forma);
       const pagina = textoONulo(oo.pagina);
