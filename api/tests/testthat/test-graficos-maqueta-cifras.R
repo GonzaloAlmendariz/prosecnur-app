@@ -201,3 +201,20 @@ test_that("dos gráficos: la composición dice en cuántas láminas sale, las mi
   suppressWarnings(suppressMessages(.mini_render_pptx(ctx, f)))
   expect_true(r$ok); expect_identical(r$laminas, length(.pptx_slide_paths(f)))
 })
+
+.maq_multi <- function(args, presets = NULL) suppressMessages(.maqueta_cifras_lamina(.maq_ctx(
+  list(titulo = "A", grafico = list(graficador = "p_barras_multiapiladas", args = args)), "p_slide_1_grafico", presets)))$graficos$grafico$filas
+
+test_that("cada barra dice de qué pregunta o tema es, por identificador y no por rótulo", {
+  skip_if_not_installed("ggplot2")
+  expect_identical(vapply(.maq_multi(list(modo = "var", vars = c("s2", "s1"))), `[[`, "", "id"), c("s2", "s1"))
+  f <- .maq_multi(list(modo = "var_cruce", vars = c("s1", "s2"), cruces = "sexo"))
+  expect_identical(vapply(f, `[[`, "", "grupo_id"), c("s1", "s1", "s2", "s2"))
+})
+
+test_that("el Top Two Box que enciende el estilo del informe suma las respuestas elegidas en el gráfico", {
+  skip_if_not_installed("ggplot2")
+  estilo <- list(multi_apiladas = list(mostrar_barra_extra = TRUE, barra_extra_preset = "top2box"))
+  f <- .maq_multi(list(modo = "var", vars = c("s1", "s2"), top2box_labels = "Muy de acuerdo"), estilo)
+  expect_identical(vapply(f, `[[`, "", "caja"), c("30%", "30%"))
+})

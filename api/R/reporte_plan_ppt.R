@@ -4487,7 +4487,7 @@ reporte_ppt_plan <- function(
 
         row <- tibble::tibble(
           categoria = label_v,
-          N         = unname(N_by_v[v]), .base = ctx_v$source
+          N         = unname(N_by_v[v]), .base = ctx_v$source, .ref = v
         )
         for (i in seq_along(all_opts)) {
           opt <- all_opts[i]

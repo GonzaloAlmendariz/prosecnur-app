@@ -83,7 +83,9 @@
   list(forma = "escala",
        categorias = lapply(seq_len(nrow(ct)), function(j) list(rotulo = .mq_t(ct$rotulo[j]), color = ct$color[j], especial = isTRUE(ct$especial[j]),
                                                                 leyenda = j %in% k)),
+       # `id` y `grupo_id` ubican la fila en la tabla de variables del editor: por identificador, no por rótulo.
        filas = lapply(o, function(i) list(
+         id = as.character((f$ref %||% f$id)[i]), grupo_id = as.character(f$grupo_id[i]),
          rotulo = .mq_t(f$rotulo[i]), tema = if (is.na(f$grupo_titulo[i])) NA_character_ else .mq_t(f$grupo_titulo[i]), total = isTRUE(f$es_total[i]),
          n = .mq_n(.espec_casos(f)[i]), u = .mq_l(.mq_n(ifelse(e$dibujar[i, ], e$anchos[i, ], 0))), cifras = .mq_l(.mq_t(e$cifras[i, ])),
          caja = caja(e$box, i), caja2 = caja(e$box2, i))),

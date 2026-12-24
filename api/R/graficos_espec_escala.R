@@ -98,6 +98,7 @@ preparar_escala <- function(data, var_categoria, var_n, cols_porcentaje, etiquet
     n = suppressWarnings(as.numeric(df[[var_n]])), n_casos = suppressWarnings(as.numeric(df[[var_n_casos]])),
     es_total = es_total, stringsAsFactors = FALSE
   )
+  if (".ref" %in% names(df)) filas$ref <- as.character(df[[".ref"]])   # la pregunta de cada barra, para ubicarla en el editor
   origen <- seq_len(nrow(filas)); if (isTRUE(invertir_barras)) origen <- rev(origen)
 
   # ---- cifras y anchos: unidades del motor, anchos por cifra rotulada ---------
