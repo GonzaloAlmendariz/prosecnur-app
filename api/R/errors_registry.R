@@ -281,6 +281,9 @@ errores_registrados <- function() {
     "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD",                 "collection_territorial_papel.R",    "404",
     # Dimensión de la cuota en columnas de la hoja de conteo (etapa 10).
     "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS",           "collection_territorial_papel.R",    "422",
+    # Hojas de conteo pendientes: sin corte de Monitoreo o sin cuotas por completar.
+    "E_COLLECTION_TERRITORIAL_CONTEO_SIN_AVANCE",            "collection_territorial_papel_pendientes.R", "409",
+    "E_COLLECTION_TERRITORIAL_CONTEO_COMPLETO",              "collection_territorial_papel_pendientes.R", "409",
     "E_COLLECTION_BARRIDO_PLANTILLA_INVALIDA",               "collection_barrido_plantilla.R",    "422",
     # La base de barrido llena con la selección de Cálculo de muestra.
     "E_COLLECTION_BARRIDO_SIN_SELECCION",                    "collection_barrido_base.R",         "409",

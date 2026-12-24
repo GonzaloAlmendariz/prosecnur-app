@@ -236,17 +236,36 @@
   list(mapa = mapa, paginas = rep(if (any(mapa)) 2L else 1L, length(cabeceras)))
 }
 
-# La banda de arriba de la cabecera: el nombre de cada sexo sobre sus tres columnas (cuota, conteo y logradas), en
+# La banda de arriba de la cabecera: el nombre de cada sexo sobre sus columnas (`por`: cuota, conteo y logradas), en
 # navy; sobre la primera y la última columna, la banda sigue en el gris de la cabecera para que se lean de dos pisos.
-.mtp_conteo_banda <- function(sexos, xs, y, banda_h, tk) {
+.mtp_conteo_banda <- function(sexos, xs, y, banda_h, tk, por = 3L) {
   .mtp_caja(xs[[1]], y + banda_h, xs[[2]] - xs[[1]], banda_h, fill = tk$tbl_header, col = NA)
   n <- length(xs)
   .mtp_caja(xs[[n - 1L]], y + banda_h, xs[[n]] - xs[[n - 1L]], banda_h, fill = tk$tbl_header, col = NA)
   for (j in seq_along(sexos)) {
-    x0 <- xs[[3L * j - 1L]]; x1 <- xs[[3L * j + 2L]]
+    x0 <- xs[[por * (j - 1L) + 2L]]; x1 <- xs[[por * j + 2L]]
     .mtp_caja(x0, y + banda_h, x1 - x0, banda_h, fill = tk$navy, col = NA)
     .hojas_ruta_hd_txt_at(sexos[[j]], (x0 + x1) / 2, y + banda_h / 2, 8, tk$sobre_navy, "bold", just = c("center", "center"))
     if (j > 1L) grid::grid.lines(x = rep(x0, 2), y = c(y, y + banda_h), gp = grid::gpar(col = "white", lwd = 1.2))
+  }
+  invisible(NULL)
+}
+
+# Lo logrado por celda hasta el corte (collection_territorial_papel_pendientes.R), con la forma de la matriz de la
+# cuota; NULL en la hoja sin avance.
+.mtp_conteo_avance <- function(cab, dim_columnas = NULL) {
+  if (is.null(cab$logradas)) return(NULL)
+  .mtp_conteo_matriz(Map(function(q, n) list(celda = q$celda, n = n), cab$cuotas, cab$logradas), cab$dimensiones, dim_columnas)
+}
+
+# Lo logrado y lo que falta de una celda; la que ya llegó a su cuota se marca en el espacio del conteo.
+.mtp_conteo_celda_avance <- function(hechas, falta, xs, yi, fila_h, es_total, tk) {
+  .hojas_ruta_hd_txt_at(if (is.na(hechas)) "-" else format(hechas), xs[[2]] + 0.010, yi, 10, tk$ink)
+  if (is.null(falta) || is.na(falta)) return(invisible(NULL))
+  .hojas_ruta_hd_txt_at(format(falta), xs[[3]] + 0.010, yi, 10, tk$navy, "bold")
+  if (falta == 0L && !es_total) {
+    .mtp_caja(xs[[4]], yi + fila_h / 2, xs[[5]] - xs[[4]], fila_h, fill = tk$canvas, col = NA)
+    .hojas_ruta_hd_txt_at("Completa", (xs[[4]] + xs[[5]]) / 2, yi, 7.4, tk$soft, just = c("center", "center"))
   }
   invisible(NULL)
 }
@@ -263,7 +282,7 @@
     cab <- ctx$cabeceras[[k]]
     ubigeo_mapa <- .mtpm_ubigeo(cab)  # ficha urbana: la cara 2 es el mapa del distrito (Z22)
     grid::grid.newpage(); paginas <- paginas + 1L
-    pulso_pdf_header(sprintf("Hoja de conteo de %s", .hojas_ruta_title_case(cab$label)), .mtp_conteo_subtitulo_de(ctx, cab),
+    pulso_pdf_header(.mtpp_titulo(ctx, cab), .mtpp_subtitulo(ctx, cab),
                      tokens = tk, ty = ty, geo = geo, y_subtitulo = 0.944, y_regla = 0.922)
     .mtp_campos(list(list("Encuestador", cab$encuestador), list("Fecha", ""), list("Hoja n.º", "")), margen, 0.876, ancho, tk, ty)
 
@@ -275,28 +294,38 @@
     if (!nzchar(cabeza_filas)) cabeza_filas <- "Perfil"
     # Cabecera de dos niveles (09-12, I3): cada sexo arriba, en una banda que abarca sus tres columnas, y debajo
     # sólo lo que cambia. Antes cada columna repetía el sexo ("Hombre: conteo (una raya por entrevista)").
-    cols <- c(cabeza_filas, rep(c(.mtp_mayuscula_inicial(tx$celda), "Conteo: una raya por entrevista", "Logradas"), length(sexos)),
-              tx$ultima)
+    # Una hoja de pendientes trae lo logrado hasta el corte y, si la celda se exige, lo que falta.
+    ma <- .mtp_conteo_avance(cab, ctx$dim_columnas)
+    exigidas <- identical(tx$celda, "cuota")
+    conteo <- "Conteo: una raya por entrevista"
+    grupo <- if (is.null(ma)) c(0.065, NA, 0.070) else if (exigidas) c(0.050, 0.064, 0.054, NA) else c(0.074, 0.064, NA)
+    names(grupo) <- if (is.null(ma)) c(.mtp_mayuscula_inicial(tx$celda), conteo, "Logradas")
+                    else c(.mtp_mayuscula_inicial(tx$celda), "Logradas", if (exigidas) "Faltan", conteo)
+    por <- length(grupo)
+    cols <- c(cabeza_filas, rep(names(grupo), length(sexos)), if (is.null(ma) || !exigidas) tx$ultima else "Faltan en la fila")
     filas <- c(rownames(m), tx$total)
     # La primera columna crece con el rótulo más largo (hasta 0.20) y lo que aún no cabe parte en líneas: "No cursa
     # estudios superiores" se montaba sobre la cuota de la columna vecina (Z22).
     mide <- function(x) grid::convertWidth(grid::grobWidth(grid::textGrob(x, gp = grid::gpar(fontsize = 9))), "npc", valueOnly = TRUE)
     primera_w <- max(0.110, min(0.200, max(vapply(filas, mide, 0)) + 0.014))
     filas_rot <- vapply(filas, function(f) paste(.mtp_partir(f, primera_w - 0.012, 9), collapse = "\n"), "")
-    fijo <- c(primera_w, rep(c(0.065, NA, 0.070), length(sexos)), 0.080)
+    fijo <- c(primera_w, rep(unname(grupo), length(sexos)), 0.080)
     fijo[is.na(fijo)] <- (ancho - sum(fijo, na.rm = TRUE)) / length(sexos)
     banda_h <- 0.024
     y <- 0.830 - banda_h
     fila_h <- max(0.040, min(0.060, (y - 0.300) / (length(filas) + 1L)))
     cab_h <- 0.030
-    logradas <- 1L + 3L * seq_along(sexos)
+    # La casilla sombreada: la que se llena al cerrar la jornada o, con avance, lo ya logrado.
+    logradas <- 1L + por * (seq_along(sexos) - 1L) + match("Logradas", names(grupo))
     yb <- .mtp_tabla(cols, fijo, margen, y, fila_h, length(filas), tk, primera = filas_rot, sombra = logradas,
                      cuerpo = 9, chars_npc = 150, cab_h = cab_h)
     # La cuota impresa en su celda; la fila Total suma por sexo y la última columna, por rango.
     # ADR 0126: lo que se exige va en negrita azul; lo que es referencia, en gris y sin negrita.
     xs <- margen + c(0, cumsum(fijo))
-    .mtp_conteo_banda(sexos, xs, y, banda_h, tk)
+    .mtp_conteo_banda(sexos, xs, y, banda_h, tk, por)
     totales <- rbind(m, Total = colSums(m, na.rm = TRUE))
+    hechas <- if (!is.null(ma)) rbind(ma, Total = colSums(ma, na.rm = TRUE))
+    falta <- if (!is.null(ma)) { d <- pmax(m - ma, 0L); rbind(d, Total = colSums(d, na.rm = TRUE)) }
     for (i in seq_along(filas)) {
       yi <- y - cab_h - (i - 1) * fila_h - fila_h / 2
       peso <- if (i == length(filas)) "bold" else "plain"
@@ -304,19 +333,22 @@
       celda_exigida <- identical(tx$celda, "cuota") || (es_total && tx$total_meta)
       for (j in seq_along(sexos)) {
         v <- totales[i, j]
-        .hojas_ruta_hd_txt_at(if (is.na(v)) "-" else format(v), xs[[3L * j - 1L]] + 0.010, yi, 10,
-                              if (celda_exigida) tk$navy else tk$soft, if (celda_exigida) "bold" else "plain")
+        .hojas_ruta_hd_txt_at(if (is.na(v)) "-" else format(v), xs[[por * (j - 1L) + 2L]] + 0.010, yi, 10,
+                              if (celda_exigida && is.null(ma)) tk$navy else tk$soft, if (celda_exigida && is.null(ma)) "bold" else "plain")
+        if (!is.null(ma) && !is.na(v)) .mtp_conteo_celda_avance(hechas[i, j], if (exigidas) falta[i, j], xs[por * (j - 1L) + 2:(por + 2L)], yi, fila_h, es_total, tk)
       }
       fila_exigida <- tx$fila_meta && !es_total
-      .hojas_ruta_hd_txt_at(format(sum(totales[i, ], na.rm = TRUE)), xs[[length(cols)]] + 0.010, yi, 10,
+      .hojas_ruta_hd_txt_at(format(sum((if (is.null(ma) || !exigidas) totales else falta)[i, ], na.rm = TRUE)), xs[[length(cols)]] + 0.010, yi, 10,
                             if (fila_exigida) tk$navy else tk$ink, if (fila_exigida) "bold" else peso)
     }
     grid::grid.lines(x = c(margen, margen + ancho), y = rep(y - cab_h - (length(filas) - 1) * fila_h, 2),
                      gp = grid::gpar(col = tk$navy, lwd = pulso_pdf_pesos()$columna))
-    .hojas_ruta_hd_txt_at(if (.mtp_conteo_es_heredada(cab$dimensiones)) "Marque una raya por entrevista efectiva en la celda de su sexo y edad; al cerrar la jornada, anote las logradas en la casilla sombreada."
-                          else "Marque una raya por entrevista efectiva en la celda de su perfil; al cerrar la jornada, anote las logradas en la casilla sombreada.",
+    .hojas_ruta_hd_txt_at(if (!is.null(ma)) sprintf("Las logradas son las entrevistas válidas hasta el corte del %s. Marque una raya por cada entrevista efectiva nueva en la celda de su perfil.", ctx$corte)
+                          else if (.mtp_conteo_es_heredada(cab$dimensiones)) "Marque una raya por entrevista efectiva en la celda de su sexo y edad. Al cerrar la jornada, anote las logradas en la casilla sombreada."
+                          else "Marque una raya por entrevista efectiva en la celda de su perfil. Al cerrar la jornada, anote las logradas en la casilla sombreada.",
                           margen, yb - 0.014, 7, tk$soft)
-    .hojas_ruta_hd_txt_at(tx$corte, margen, yb - 0.028, 7, tk$soft)
+    .hojas_ruta_hd_txt_at(if (!is.null(ma) && exigidas) "Cuando una celda llega a su número de faltantes, deje de entrevistar a personas de ese perfil. En las celdas completas no se hacen más entrevistas."
+                          else tx$corte, margen, yb - 0.028, 7, tk$soft)
 
     yo <- yb - 0.070
     if (length(cab$area_asignada %||% list())) yo <- .mtp_conteo_centros(cab, margen, yo, ancho, tk, geo) - 0.050

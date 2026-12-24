@@ -10,7 +10,7 @@
 
 # conteo: sólo cuotas (collection_territorial_papel_conteo.R); leeme: el de toda la campaña (collection_territorial_leeme.R)
 .MTP_PIEZAS <- c("ruteo", "consolidados", "conteo", "leeme")
-.MTP_ALCANCES <- c("titulares", "todas")
+.MTP_ALCANCES <- c("titulares", "todas", "pendientes")
 
 .mtp_txt <- function(x) if (is.null(x) || !length(x) || is.na(x[[1]])) "" else as.character(x[[1]])
 
@@ -618,6 +618,8 @@
 #' PDF de la hoja de ruteo o de consolidados de la campaña territorial (D1).
 #' Sin `unidad`, una por UMP titular (`alcance = "todas"` suma los reemplazos).
 #' `pieza = "leeme"` entrega el LEEME de impresión de toda la campaña (Markdown, sin `unidad`).
+#' `alcance = "pendientes"` (sólo `pieza = "conteo"`): las unidades sin completar en el corte de Monitoreo, con lo
+#' logrado y lo que falta por celda (collection_territorial_papel_pendientes.R).
 #' `dim_columnas` (sólo `pieza = "conteo"`): la clave de la dimensión de la cuota que va en columnas; sin ella,
 #' la primera declarada. Una clave que alguna unidad no tiene es 422, con esas unidades y las claves posibles.
 #' @keywords internal
@@ -635,6 +637,9 @@ collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo
     stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS", "Elegir la dimensión de las columnas es sólo para la hoja de conteo.",
              details = list(pieza = pieza, dim_columnas = dc))
   }
+  if (identical(alcance, "pendientes") && !identical(pieza, "conteo")) {
+    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "Las hojas pendientes son solo las de conteo.", details = list(pieza = pieza, alcance = alcance))
+  }
   # El LEEME describe el paquete entero y lee sus propias cabeceras: no pasa por el contexto de una UMP.
   if (identical(pieza, "leeme")) return(collection_territorial_leeme_archivo(sid, campaign_id, unidad))
   ctx <- .mtp_contexto(sid, campaign_id, unidad, alcance)
@@ -642,6 +647,7 @@ collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo
     stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "La hoja de conteo es de un territorial por cuotas: esta muestra se envió por UMP.",
              details = list(pieza = pieza))
   }
+  if (identical(alcance, "pendientes")) ctx <- .mtpp_contexto(ctx, sid, campaign_id)
   if (nzchar(dc)) {
     claves <- lapply(ctx$cabeceras, .mtp_conteo_claves)
     sin <- vapply(claves, function(k) !dc %in% k, logical(1))

@@ -1013,7 +1013,7 @@ export async function apiMaterialTerritorialPapel(
   campaignId: string,
   pieza: PiezaDePapel,
   /** `dim_columnas` (sólo conteo): la clave de la dimensión de la cuota que va en columnas; sin ella, la primera. */
-  opciones: { unidad?: string; alcance?: "titulares" | "todas"; dim_columnas?: string } = {},
+  opciones: { unidad?: string; alcance?: "titulares" | "todas" | "pendientes"; dim_columnas?: string } = {},
 ): Promise<HojaDePapel> {
   const r = await handle<unknown>(
     await apiFetch("/api/recopiladores/campaigns/territorial/papel", {

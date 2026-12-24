@@ -163,6 +163,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_telefonica_base_cliente(pr)    # ADR 0156: base del cliente y rondas; fuera del modo público
     pr <- mount_collection_telefonica_reparto(pr) # reparto en uso: vista previa del cambio y vuelta al anterior
     pr <- mount_territorial_contacto(pr)       # contacto de confirmación de credenciales y cartas
+    pr <- mount_collection_territorial_pendientes(pr) # hojas de conteo con cuotas por completar
     pr <- mount_territorial_conservadas(pr)    # manzanas observadas que se conservan con una nota
     pr <- mount_telefonica_supervision(pr)     # ADR 0155 §2: cortes y base del supervisor; fuera del modo público
     pr <- mount_telefonica_drive(pr)           # ADR 0155 §3: generar y subir a Drive; fuera del modo público
