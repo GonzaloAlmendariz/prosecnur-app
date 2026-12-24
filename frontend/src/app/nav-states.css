@@ -207,6 +207,12 @@
   border-color: transparent;
 }
 
+/* La activa conserva su texto: mientras Monitoreo carga, todas sus secciones quedan sin clic y el gris de arriba
+ * caía sobre el relleno del módulo (5f6a7b sobre a0464e, ilegible). */
+[data-nav-item][data-nav-item][data-nav-state="selected"]:is(:disabled, [aria-disabled="true"]) {
+  color: var(--pulso-nav-selected-fg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-nav-item] {
     transition: none;
