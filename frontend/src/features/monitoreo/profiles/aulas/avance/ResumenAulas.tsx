@@ -130,6 +130,7 @@ function Cifra({ protagonista }: { protagonista: Protagonista }) {
             <span>de {muestra == null ? "—" : fmt(muestra)}</span>
           </p>
           <EstadoChip label={chip.texto} tone={tonoDeEstadoChip(chip.tono)} />
+          {protagonista.sobrante ? <p className="aulas-res-sobrante">{protagonista.sobrante}</p> : null}
         </div>
       </div>
       {protagonista.causa ? (
@@ -298,7 +299,10 @@ function PorGrupo({ modelo }: { modelo: ModeloResumenAulas }) {
                     <b>{t.nombre}</b>
                     <b className="aulas-res-num">{t.avanceTexto}</b>
                   </span>
-                  <span className="aulas-res-tarjeta-lectura">{t.lectura}</span>
+                  <span className="aulas-res-tarjeta-lectura">
+                    <span>{t.lectura}</span>
+                    {t.sobrante ? <span>{t.sobrante}</span> : null}
+                  </span>
                   <span className="aulas-res-tarjeta-barra" aria-hidden="true">
                     <i style={{ width: `${t.relleno}%` }} />
                   </span>

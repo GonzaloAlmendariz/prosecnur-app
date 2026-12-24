@@ -260,15 +260,17 @@ function Cuota({ cuota, etiquetaEje, procedencia, avisoDelEje, enFoco, onFoco }:
             <col className="is-cifra" />
             <col className="is-barra" />
             <col className="is-cifra" />
+            <col className="is-cifra-ancha" />
             <col className="is-estado" />
           </colgroup>
           <thead>
             <tr>
               <th scope="col">{etiquetaEje}</th>
-              <th scope="col" className="is-num">Efectivas</th>
+              <th scope="col" className="is-num">Cuentan</th>
               <th scope="col" className="is-num">Cuota</th>
               <th scope="col"><span className="aulas-pf-oculto">Avance a la cuota</span></th>
               <th scope="col" className="is-num">Avance</th>
+              <th scope="col" className="is-num" title="Efectivas por encima de la cuota, que no cuentan">Excedente</th>
               <th scope="col">Estado</th>
             </tr>
           </thead>
@@ -290,6 +292,7 @@ function Cuota({ cuota, etiquetaEje, procedencia, avisoDelEje, enFoco, onFoco }:
                     )}
                   </td>
                   <td className="is-num"><b>{f.avanceTexto}</b></td>
+                  <td className="is-num">{f.sobrante > 0 ? fmt(f.sobrante) : "—"}</td>
                   <td><EstadoChip label={f.estado.texto} tone={tonoDeEstadoChip(f.estado.tono)} /></td>
                 </tr>
               );

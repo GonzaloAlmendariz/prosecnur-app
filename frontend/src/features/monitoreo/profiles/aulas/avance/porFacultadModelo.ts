@@ -1,5 +1,5 @@
 import type { MonitoreoAulasDashboard, MonitoreoAulasDesenlace, MonitoreoAulasRefuerzosTablero } from "../../../../../api/monitoreo";
-import { avanceCuota, numeroONulo } from "../avanceCuota";
+import { avanceCuota, dentroDeLaCuota, numeroONulo } from "../avanceCuota";
 import { composicionReferencial } from "../composicionReferencial";
 import { colchonPorFacultad, SIN_VALOR_DEL_EJE } from "../consumoDeCadena";
 import { fmt, pctPerfil } from "../kpisDeAulas";
@@ -64,7 +64,9 @@ export type FilaDelEje = {
   clave: string;
   valor: string;
   nombre: string;
+  /** Las que cuentan para la cuota; las que la pasan van en `sobrante`. */
   efectivas: number;
+  sobrante: number;
   /** «119» o «Sin meta». */
   cuotaTexto: string;
   relleno: number;
@@ -371,7 +373,7 @@ function cuotaPorEje(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResum
           ? { tono: "neutro" as const, texto: "Fuera del diseño" }
           : { tono: "neutro" as const, texto: "Sin cuota" };
         return {
-          clave: f.clave, valor: f.facultad, nombre, efectivas: f.validas, cuotaTexto: "Sin meta", relleno: 0,
+          clave: f.clave, valor: f.facultad, nombre, efectivas: f.validas, sobrante: 0, cuotaTexto: "Sin meta", relleno: 0,
           avanceTexto: "—", estado, fuera: true,
           aria: `${nombre}: ${fmt(f.validas)} efectivas sin meta en el diseño; no cuentan para ninguna cuota`,
         };
@@ -379,11 +381,13 @@ function cuotaPorEje(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResum
       const estado = f.cumplida
         ? { tono: "ok" as const, texto: "Cumplida" }
         : { tono: "aviso" as const, texto: `Faltan ${fmt(f.brecha)}` };
-      const avanceTexto = pctPerfil(f.avance ?? 0);
+      const dentro = dentroDeLaCuota({ cuota: f.cuota ?? 0, validas: f.validas, brecha: f.brecha });
+      const avanceTexto = pctPerfil(dentro.avance);
       return {
-        clave: f.clave, valor: f.facultad, nombre, efectivas: f.validas, cuotaTexto: fmt(personasDeCuota(f.cuota)), relleno: f.relleno,
+        clave: f.clave, valor: f.facultad, nombre, efectivas: dentro.cubierto, sobrante: dentro.sobrante,
+        cuotaTexto: fmt(personasDeCuota(f.cuota)), relleno: Math.min(100, dentro.avance),
         avanceTexto, estado, fuera: false,
-        aria: `${nombre}: ${fmt(f.validas)} de ${fmt(personasDeCuota(f.cuota))}, ${avanceTexto}, ${enMinuscula(estado.texto)}`,
+        aria: `${nombre}: ${fmt(dentro.cubierto)} de ${fmt(personasDeCuota(f.cuota))}, ${avanceTexto}, ${enMinuscula(estado.texto)}${dentro.sobrante > 0 ? `, ${fmt(dentro.sobrante)} más sobre su cuota` : ""}`,
       };
     });
   const conMeta = filas.filter((f) => !f.fuera);

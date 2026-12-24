@@ -104,12 +104,13 @@ function ccss(): MonitoreoAulasDashboard {
 }
 
 describe("construirResumenAulas", () => {
-  it("la cifra protagonista de HSVG: 3,327 de 2,500, muestra cumplida y la sobremuestra", () => {
+  it("la cifra protagonista de HSVG: 2,500 de 2,500, las 827 que pasan la meta aparte y la sobremuestra", () => {
     const m = construirResumenAulas(hsvg());
     expect(m.estado).toBe("listo");
-    expect(m.protagonista.cuentan).toBe(3327);
+    expect(m.protagonista.cuentan).toBe(2500);
+    expect(m.protagonista.sobrante).toBe("827 más sobre la meta de su facultad, no cuentan");
     expect(m.protagonista.muestra).toBe(2500);
-    expect(m.protagonista.avanceTexto).toBe("133 %");
+    expect(m.protagonista.avanceTexto).toBe("100.0 %");
     expect(m.protagonista.proporcion).toBe(1);
     expect(m.protagonista.chip).toEqual({ tono: "ok", texto: "Muestra cumplida" });
     expect(m.protagonista.secundarios).toEqual([
@@ -180,19 +181,27 @@ describe("construirResumenAulas", () => {
   it("las tarjetas van de menor a mayor avance y las de fuera del diseño al final", () => {
     const m = construirResumenAulas(ccss());
     expect(m.grupos.titulo).toBe("Por nivel");
-    expect(m.grupos.tarjetas.map((t) => [t.nombre, t.avanceTexto, t.lectura, t.tono])).toEqual([
-      ["Nivel 9", "91.9 %", "57 de 62, faltan 5", "aviso"],
-      ["Nivel 8", "110.3 %", "107 de 97", "ok"],
-      ["Nivel 5", "—", "140 efectivas fuera del diseño", "neutro"],
+    expect(m.grupos.tarjetas.map((t) => [t.nombre, t.avanceTexto, t.lectura, t.sobrante, t.tono])).toEqual([
+      ["Nivel 9", "91.9 %", "57 de 62, faltan 5", null, "aviso"],
+      ["Nivel 8", "100.0 %", "97 de 97", "10 más", "ok"],
+      ["Nivel 5", "—", "140 efectivas fuera del diseño", null, "neutro"],
     ]);
     // El foco lleva el valor del motor, no el rótulo.
     expect(m.grupos.tarjetas[0].valor).toBe("9");
   });
 
+  it("lo que cuenta y lo que falta suman la muestra aunque otra facultad pase su meta", () => {
+    const d = ccss();
+    const m = construirResumenAulas(d);
+    expect(m.protagonista.cuentan! + 5).toBe(m.protagonista.muestra);
+    expect(m.protagonista.avanceTexto).toBe("98.8 %");
+    expect(m.protagonista.sobrante).toBe("70 más sobre la meta de su nivel, no cuentan");
+  });
+
   it("los nombres de facultad en mayúsculas se normalizan", () => {
     const m = construirResumenAulas(hsvg());
     expect(m.grupos.titulo).toBe("Por facultad");
-    expect(m.grupos.tarjetas.map((t) => t.nombre)).toEqual(["Estudios Generales Ciencias", "Derecho", "Educación"]);
+    expect(m.grupos.tarjetas.map((t) => t.nombre)).toEqual(["Derecho", "Educación", "Estudios Generales Ciencias"]);
     expect(m.grupos.tarjetas.every((t) => t.relleno <= 100)).toBe(true);
   });
 

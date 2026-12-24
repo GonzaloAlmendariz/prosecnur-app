@@ -413,7 +413,14 @@
         respuestas_sin_sexo = .maac_toma_int(sin_sexo_k, k)
       )
     }
-    cuota_total <- sum(vapply(filas, function(x) x$cuota, numeric(1)))
+    # La meta del plan suma lo esperado de cada aula y llega con decimales. Se
+    # reparte en personas enteras que suman el total redondeado: así Resumen, el
+    # libro y el PDF dicen la misma meta y cubierto + faltan es siempre la meta.
+    crudas <- vapply(filas, function(x) as.numeric(x$cuota), numeric(1))
+    crudas[!is.finite(crudas)] <- 0
+    enteras <- reparto_mayor_resto(crudas, .pulso_round_half_up(sum(crudas)))
+    for (i in seq_along(filas)) filas[[i]]$cuota <- as.numeric(enteras[[i]])
+    cuota_total <- sum(enteras)
     num_total <- sum(vapply(filas, function(x) as.numeric(x$respuestas_validas), numeric(1)))
   }
 
