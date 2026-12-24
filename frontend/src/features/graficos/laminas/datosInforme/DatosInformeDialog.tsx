@@ -12,12 +12,14 @@ import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { toast } from "../../../../components/toasterStore";
+import { contarCambios } from "../../../../lib/contarCambios";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { PANEL_DATOS_INFORME } from "../../panelesGraficos";
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
 import { CajaDiferencias } from "../diferencias/CajaDiferencias";
 import { CodigoError } from "../diferencias/CodigoError";
 import {
+  borradorDesdeInforme,
   claveVariable,
   leerFilasCifras,
   nuevaFilaCifra,
@@ -64,6 +66,7 @@ export function DatosInformeDialog() {
   const datos = carga?.estado === "listo" ? carga.datos : null;
   const variables = datos?.variables ?? [];
   const validacion = useMemo(() => (borrador ? validarBorrador(borrador, variables) : null), [borrador, variables]);
+  const guardado = useMemo(() => (datos ? borradorDesdeInforme(datos.informe, datos.variables) : null), [datos]);
   const cargando = abierto && (carga === null || (carga.estado === "cargando" && !borrador));
 
   const guardar = () => {
@@ -82,6 +85,7 @@ export function DatosInformeDialog() {
       title="Datos del informe"
       icon={<ClipboardList size={16} aria-hidden="true" />}
       dismissible={!guardando}
+      cambiosSinGuardar={{ cantidad: guardado && borrador ? contarCambios(guardado, borrador) : 0, guardar }}
       bodyClassName="pulso-sig-regla-cuerpo"
       footerStatus={errorGuardar
         ? <span className="pulso-sig-error-pie" role="alert"><AlertCircle size={12} aria-hidden="true" /> {errorGuardar}</span>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { contarCambios } from "../../lib/contarCambios";
 import { sinMarcadores } from "./sugerenciasModulo";
 import { apiCodifColumnas, PreguntaAbierta } from "../../api/client";
 import { Dialog } from "../../components/Dialog";
@@ -35,6 +36,7 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
     if (pj && typeof pj === "object" && "dummy_col" in pj && pj.dummy_col) return pj.dummy_col;
     return "";
   });
+  const [inicial] = useState({ childCol, modoSo, dummyCol });
   const [columnas, setColumnas] = useState<string[]>([]);
   const [showAllCols, setShowAllCols] = useState(() => {
     if (!preselectedChild) return false;
@@ -108,6 +110,12 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
       )}
       icon={<Link2 size={18} />}
       size="sm"
+      cambiosSinGuardar={{
+        cantidad: contarCambios(inicial, { childCol, modoSo, dummyCol }),
+        guardar: onConfirmClick,
+        etiqueta: esActualizar ? "Actualizar" : "Confirmar",
+        puedeGuardar: Boolean(childCol),
+      }}
       returnFocusTo={retorno}
       footer={(
         <>
