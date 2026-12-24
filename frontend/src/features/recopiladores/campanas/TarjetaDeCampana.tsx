@@ -309,7 +309,7 @@ export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = n
             ayuda="Solo cambia la marca de la etapa. Se reabre desde el menú de la campaña abierta."
             onClick={() => onCerrarEtapas?.(campana, porCerrar)}
           >
-            <Check size={14} aria-hidden /> Cerrar {porCerrar.length} {porCerrar.length === 1 ? "etapa" : "etapas"}
+            <Check size={14} aria-hidden /> Cerrar {formatoConteoDe(porCerrar.length, "etapa")}
           </PulsoButton>
         ) : null}
       </div>
