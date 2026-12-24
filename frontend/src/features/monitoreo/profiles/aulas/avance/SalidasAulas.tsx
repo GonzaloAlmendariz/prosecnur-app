@@ -18,7 +18,7 @@ import {
   type Salida,
   type VistaPrevia,
 } from "./salidasModelo";
-import { corteCorto } from "../../../core/barraComun";
+import { corteDeLaHoja } from "../../../core/barraComun";
 import { construirCorte } from "../../../corte/corteContract";
 import { HojaDelCliente, type TablaDelCliente } from "../../../salidas/estandar/HojaDelCliente";
 import { filaElegida, pestanasPublicadas } from "../../../salidas/estandar/filasDeSalidas";
@@ -227,7 +227,7 @@ function VistaPreviaDelAvance({ vista, corte }: { vista: VistaPrevia; corte: str
     : null;
   const vacio = vista.tipo === "cargando" ? "Armando la vista previa…" : vista.tipo === "vacio" ? vista.vacio.causa : "";
   return (
-    <HojaDelCliente encabezado="Monitoreo de cursos-horario" corte={corte ? corteCorto(corte) : ""} titulo="Avance de campo" tabla={tabla} vacio={vacio}>
+    <HojaDelCliente encabezado="Monitoreo de cursos-horario" corte={corte ? corteDeLaHoja(corte) : ""} titulo="Avance de campo" tabla={tabla} vacio={vacio}>
       {vista.tipo === "tabla" && vista.sub ? <p className="aulas-sl-nota">{vista.sub}</p> : null}
     </HojaDelCliente>
   );

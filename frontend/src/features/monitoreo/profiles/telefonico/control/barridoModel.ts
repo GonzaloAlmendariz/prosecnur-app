@@ -14,6 +14,7 @@ import type { MonitoreoAcreditacionReports, MonitoreoStateRule } from "../../../
 import { filasDeBloque } from "../navegacion/bloques";
 import { esMetaUnica } from "../metaUnica";
 import { claveDeStatus, clasificadorDeStatus, esStatusSinLlamar, type FamiliaDelCliente } from "./familiasDelCliente";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 type Fila = Record<string, unknown>;
 
@@ -192,10 +193,10 @@ export function llamadosPorFecha(filas: readonly Fila[]): {
   const anio = [...porAnio.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   const porFecha: Array<{ fecha: string; casos: number }> = [];
   [...porDia.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([iso, casos]) => {
-    if (iso.slice(0, 4) === anio) porFecha.push({ fecha: `${iso.slice(8, 10)}/${iso.slice(5, 7)}`, casos });
+    if (iso.slice(0, 4) === anio) porFecha.push({ fecha: formatoFecha.fechaCorta(iso), casos });
     else {
       otra += casos;
-      const etiqueta = `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+      const etiqueta = formatoFecha.fechaConAnio(iso);
       otras.set(etiqueta, (otras.get(etiqueta) ?? 0) + casos);
     }
   });

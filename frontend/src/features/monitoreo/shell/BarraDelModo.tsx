@@ -99,8 +99,10 @@ export type BarraDelModo = {
    */
   selector?: ReactNode;
   indicadores: readonly IndicadorDelModo[];
-  /** Fecha y hora del corte, ya formateadas («27/07/26 09:04»). */
+  /** Fecha y hora del corte, ya formateadas ("27 jul, 09:04"). */
   corte: string;
+  /** La misma marca con el año ("27 de julio de 2026, 09:04"), para la ayuda. */
+  corteCompleto?: string;
   estado: EstadoDelModo;
   actualizar: AccionDeActualizar;
   /** Variantes de Actualizar que viven en el menú del botón. */
@@ -187,13 +189,13 @@ export function MenuDeActualizar({
 }
 
 /**
- * El corte con el año aparte ("16/11<span>/26</span> 18:30"): con la banda angosta cede el año, que el `title`
+ * El corte con el año aparte ("16 nov<span> 2025</span>, 18:30"): con la banda angosta cede el año, que el `title`
  * conserva. Un corte con otra forma se pinta tal cual.
  */
 export function CorteDeLaBarra({ corte }: { corte: string }) {
-  const partes = corte.match(/^(\d{2}\/\d{2})(\/\d{2}) (\d{2}:\d{2})$/);
+  const partes = corte.match(/^(\d{1,2} \p{L}+)( \d{4})(, \d{2}:\d{2})$/u);
   if (!partes) return <>{corte}</>;
-  return <>{partes[1]}<span className="mon-modo-corte-anio">{partes[2]}</span> {partes[3]}</>;
+  return <>{partes[1]}<span className="mon-modo-corte-anio">{partes[2]}</span>{partes[3]}</>;
 }
 
 function itemsDelMenu(lista: HTMLElement | null) {
@@ -269,12 +271,12 @@ export function HerramientasDelModo({
   return (
     <div className="mon-modo-herramientas">
       {lecturas ? (
-        <CorteConLecturas lecturas={lecturas.lista} modo={lecturas.modo} titulo={barra.corte ? `Corte: ${barra.corte}` : "Fecha y hora del último corte"}>
+        <CorteConLecturas lecturas={lecturas.lista} modo={lecturas.modo} titulo={barra.corte ? `Corte: ${barra.corteCompleto || barra.corte}` : "Fecha y hora del último corte"}>
           <small>Corte</small>
           <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte ? <CorteDeLaBarra corte={barra.corte} /> : "Sin corte"}</b>
         </CorteConLecturas>
       ) : (
-        <span className="mon-modo-stat is-corte" title={barra.corte ? `Corte: ${barra.corte}` : "Fecha y hora del último corte"}>
+        <span className="mon-modo-stat is-corte" title={barra.corte ? `Corte: ${barra.corteCompleto || barra.corte}` : "Fecha y hora del último corte"}>
           <small>Corte</small>
           <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte ? <CorteDeLaBarra corte={barra.corte} /> : "Sin corte"}</b>
         </span>

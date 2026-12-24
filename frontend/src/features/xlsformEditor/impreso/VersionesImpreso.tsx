@@ -11,11 +11,10 @@ import { TarjetaImpreso } from "./TarjetaImpreso";
 import type { SincroniaImpreso } from "./useEstadoImpreso";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { History } from "../../../vendor/lucide-react";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 export function momentoImpreso(iso: string): string {
-  const fecha = new Date(iso);
-  if (!iso || Number.isNaN(fecha.getTime())) return "";
-  return fecha.toLocaleString("es-PE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return formatoFecha.fechaYHora(iso);
 }
 
 export function textoSincronia(s: SincroniaImpreso): string {

@@ -20,6 +20,8 @@ import { construirCalidadDuracion, corteEnTexto } from "../../../core/calidadDur
 import { rotuloDeAplicador } from "../rotulos";
 import "./duracion.css";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
+import { Fecha } from "../../../../../components/Fecha";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
 
 /**
  * Control › Señales › Duración (territorial.md §3.7): los tres estados de la duración con su base, el ritmo por
@@ -303,7 +305,7 @@ function PorEncuestador({ modelo }: { modelo: ModeloDuracion }) {
                 <td className={`is-num${fila.corta ? " is-corta" : ""}`}>{fmt(fila.corta)}</td>
                 <td className={`is-num${fila.muyCorta ? " is-muy-corta" : ""}`}>{fmt(fila.muyCorta)}</td>
                 <td className="is-num">{fila.mediana != null ? `${formatoDecimal(fila.mediana, 1)} min` : "—"}</td>
-                <td className="is-num">{fila.ultimo || "—"}</td>
+                <td className="is-num"><Fecha valor={fila.ultimoIso}>{fila.ultimo || SIN_CIFRA}</Fecha></td>
               </tr>
             ))}
           </tbody>

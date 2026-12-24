@@ -6,6 +6,7 @@ import type {
 import { fmt, pctPerfil } from "../kpisDeAulas";
 import { readinessDeAulas } from "../navegacion/readinessDeAulas";
 import type { Vacio } from "./porFacultadModelo";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * Avance › Salidas (ficha A5 de `docs/qa/revamp-monitoreo/aulas.md`), listo
@@ -84,15 +85,7 @@ function texto(valor: unknown): string {
 
 /** «01/10 a las 15:03», en la hora de Lima como el resto del perfil. */
 export function momentoCorto(iso: string): string {
-  const d = new Date(iso);
-  if (!iso || Number.isNaN(d.getTime())) return "";
-  const partes = new Intl.DateTimeFormat("es-PE", {
-    timeZone: "America/Lima", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
-  }).formatToParts(d);
-  // A dos dígitos a mano: sin ICU completo (vitest, algunos Node) «2-digit»
-  // sale a un dígito.
-  const v = (t: string) => (partes.find((p) => p.type === t)?.value ?? "").padStart(2, "0");
-  return `${v("day")}/${v("month")} a las ${v("hour")}:${v("minute")}`;
+  return formatoFecha.fechaYHora(formatoFecha.enLima(iso));
 }
 
 function salidaDelLibro(config: EntradaDeSalidas["config"], corte: string): Salida {

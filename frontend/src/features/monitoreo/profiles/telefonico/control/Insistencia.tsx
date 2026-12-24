@@ -9,12 +9,10 @@ import { estadoDeInsistencia, repartoDelEquipo } from "./insistenciaModel";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 function corteCorto(valor: string | null | undefined) {
-  const fecha = new Date(String(valor ?? ""));
-  if (Number.isNaN(fecha.getTime())) return "";
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}`;
+  return formatoFecha.fechaCorta(valor);
 }
 
 /** Condicional de Medios de Vida 2026: cuántos teléfonos tiene cada caso en cola. */

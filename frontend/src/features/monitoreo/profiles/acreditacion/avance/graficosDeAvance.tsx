@@ -5,6 +5,7 @@ import { marcasDeEje, type DiaDeAvance } from "./avanceModelo";
 import { ALTO_DEL_EJE_DE_FECHAS, ANCHO_DEL_DIA, ejeDeFechas as ejeDeFechasComun } from "../../../core/ejeDeFechas";
 import { altoDeCifras, letraQueCabe, type LetraDeRotulos } from "./letraQueCabe";
 import { ejeHastaCierre } from "./cierrePrevisto";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * Gráficos de Avance dibujados en SVG con los datos del corte. Todos llevan
@@ -14,13 +15,9 @@ import { ejeHastaCierre } from "./cierrePrevisto";
  * deforma.
  */
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
-
 /** «11 jun». */
 export function fechaCorta(iso: string): string {
-  const [, mes, dia] = iso.slice(0, 10).split("-").map(Number);
-  if (!mes || !dia) return iso;
-  return `${dia} ${MESES[mes - 1]}`;
+  return formatoFecha.fechaCorta(iso.slice(0, 10)) || iso;
 }
 
 export function useTamano<T extends HTMLElement>() {

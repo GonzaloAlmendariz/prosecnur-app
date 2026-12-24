@@ -7,6 +7,7 @@ import { estadoDeInsistencia, repartoDelEquipo } from "../../../telefonico/contr
 import { fmt } from "../../formato";
 import { PestanaSinContenido } from "../../piezas/AvisoDeTarjeta";
 import { RotuloEnBarra } from "../../navegacion/rotuloDePestana";
+import * as formatoFecha from "../../../../../../lib/formatoFecha";
 
 /**
  * Plataforma de las respuestas del barrido, para rotular la efectiva en la
@@ -25,10 +26,7 @@ export function plataformaDeRespuestas(fuentes: readonly MonitoreoSource[]): str
 }
 
 function corteDiaMes(valor: string | null | undefined) {
-  const fecha = new Date(String(valor ?? ""));
-  if (Number.isNaN(fecha.getTime())) return "";
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}`;
+  return formatoFecha.fechaCorta(valor);
 }
 
 /** Chips de la cabecera: casos en cola y cuántos ya tienen efectiva en la plataforma. */

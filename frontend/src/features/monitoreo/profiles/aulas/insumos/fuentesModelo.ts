@@ -1,6 +1,7 @@
 import type { MonitoreoAulasConfig, MonitoreoAulasDashboard, MonitoreoSource } from "../../../../../api/monitoreo";
 import { fmt } from "../kpisDeAulas";
 import { fechaDeCorrida } from "../../../../recopiladores/fechaDeCorrida";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * Insumos › Fuentes (ficha I1, `docs/qa/revamp-monitoreo/aulas.md`). ¿Qué está
@@ -48,16 +49,10 @@ export type ModeloFuentes = {
   cursosDelPlan: number;
 };
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
-
 /** «18 set, 16:42» o el texto tal cual si no es una fecha legible. */
 export function fechaCorta(iso: string | undefined | null): string {
   const t = (iso ?? "").trim();
-  if (!t) return "";
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(t);
-  if (!m) return t;
-  const base = `${Number(m[3])} ${MESES[Number(m[2]) - 1] ?? m[2]}`;
-  return m[4] ? `${base}, ${Number(m[4])}:${m[5]}` : base;
+  return formatoFecha.fechaYHora(formatoFecha.enLima(t)) || t;
 }
 
 function n(v: unknown): number {

@@ -66,7 +66,7 @@ describe("Control › Señales › Duración en pantalla", () => {
 
   it("concuerda en número y declara la ventana de todo el campo", () => {
     expect(visible).not.toMatch(/\b1 muy cortas\b|\b1 cortas\b/);
-    expect(visible).toContain("Del 13/06 al 28/06, 16 días con envíos");
+    expect(visible).toContain("Del 13 jun al 28 jun, 16 días con envíos");
     expect(visible).toContain("35 con duración");
   });
 

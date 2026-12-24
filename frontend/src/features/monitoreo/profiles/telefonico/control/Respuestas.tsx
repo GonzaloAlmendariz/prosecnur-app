@@ -21,14 +21,16 @@ import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { ChipSeleccion } from "../../../../../components/ChipSeleccion";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
+import { Fecha } from "../../../../../components/Fecha";
 
 function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);
 }
 
 function fechaCorta(fecha: string | null) {
-  const partes = fecha?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return partes ? `${partes[3]}/${partes[2]}` : fecha ?? "—";
+  return fecha ? formatoFecha.fechaCorta(fecha.slice(0, 10)) || fecha : SIN_CIFRA;
 }
 
 export type PasoDeLaCadena = { nombre: string; valor: number; detalle: string; merma?: string };
@@ -172,7 +174,7 @@ export function Respuestas({
                 <tr key={`${envio.responseId || envio.codigo}-${indice}`}>
                   <th scope="row">{envio.codigo}</th>
                   <td>{envio.categoria || "—"}</td>
-                  <td className="is-num">{fechaCorta(envio.fecha)}</td>
+                  <td className="is-num"><Fecha valor={envio.fecha}>{fechaCorta(envio.fecha)}</Fecha></td>
                   <td className="mon-respuestas-barra">
                     <i aria-hidden="true">
                       <b

@@ -10,6 +10,7 @@ import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
+import { Fecha } from "../../../../../components/Fecha";
 
 const NIVEL: Record<NivelDeAviso, string> = { alta: "Alta", media: "Media", baja: "Baja" };
 
@@ -213,7 +214,7 @@ export function Avisos({
                     <li key={`${caso.codigo}-${i}`}>
                       <b>{caso.codigo}</b>
                       <span>{caso.responsable || "Sin asignar"}</span>
-                      <span className="is-num mon-avisos-fecha">{fechaDiaMes(caso.fecha)}</span>
+                      <span className="is-num mon-avisos-fecha"><Fecha valor={caso.fecha}>{fechaDiaMes(caso.fecha)}</Fecha></span>
                       <small>{caso.nota}</small>
                     </li>
                   ))}

@@ -10,21 +10,21 @@ describe("corteCorto: el corte de la barra en hora de Lima", () => {
   it("pasa a Lima una marca en UTC, igual que la hoja del cliente", () => {
     // 23:10 UTC son las 18:10 en Lima: la barra decía 23:10 en un equipo en UTC.
     vi.stubEnv("TZ", "UTC");
-    expect(corteCorto("2026-11-16T23:10:00Z")).toBe("16/11/26 18:10");
+    expect(corteCorto("2026-11-16T23:10:00Z")).toBe("16 nov, 18:10");
   });
 
   it("cambia de día cuando la marca UTC cae pasada la medianoche", () => {
-    expect(corteCorto("2026-11-17T03:05:00Z")).toBe("16/11/26 22:05");
+    expect(corteCorto("2026-11-17T03:05:00Z")).toBe("16 nov, 22:05");
   });
 
   it("respeta una marca que ya trae el huso de Lima", () => {
-    expect(corteCorto("2026-06-18T12:00:00-05:00")).toBe("18/06/26 12:00");
-    expect(corteCorto("2026-06-18T17:00:00+00:00")).toBe("18/06/26 12:00");
+    expect(corteCorto("2026-06-18T12:00:00-05:00")).toBe("18 jun, 12:00");
+    expect(corteCorto("2026-06-18T17:00:00+00:00")).toBe("18 jun, 12:00");
   });
 
   it("toma como local una marca sin zona", () => {
-    expect(corteCorto("2026-07-27 09:04:00")).toBe("27/07/26 09:04");
-    expect(corteCorto("2026-07-27T09:04")).toBe("27/07/26 09:04");
+    expect(corteCorto("2026-07-27 09:04:00")).toBe("27 jul, 09:04");
+    expect(corteCorto("2026-07-27T09:04")).toBe("27 jul, 09:04");
   });
 
   it("no depende del huso del equipo", () => {
@@ -43,8 +43,8 @@ describe("corteCorto: el corte de la barra en hora de Lima", () => {
 
 describe("diaYMesDeLima", () => {
   it("da día y mes de Lima con dos cifras", () => {
-    expect(diaYMesDeLima("2026-07-03T02:00:00Z")).toBe("02/07");
-    expect(diaYMesDeLima("2026-07-02")).toBe("02/07");
+    expect(diaYMesDeLima("2026-07-03T02:00:00Z")).toBe("2 jul");
+    expect(diaYMesDeLima("2026-07-02")).toBe("2 jul");
     expect(diaYMesDeLima("")).toBe("");
     expect(diaYMesDeLima("ayer")).toBe("");
   });

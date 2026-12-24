@@ -17,18 +17,16 @@ export type FilaDeDistritoOcurrencias = { distrito: string; intentos: number; pa
  */
 export type DiaDeOcurrencias = { rotulo: string; dia: string; mes: string; conRotulo: boolean; intentos: number; efectivas: number };
 
-const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
 /** Días que caben rotulados uno por uno; desde ahí se rotula uno de cada `paso`. */
 const DIAS_ROTULADOS = 18;
 
-/** Día y mes del eje desde "13/07"; el mes solo en el primer día rotulado de cada mes. */
+/** Día y mes del eje desde "13 jul"; el mes solo en el primer día rotulado de cada mes. */
 export function rotulosDelEje(rotulos: readonly string[]): Array<{ dia: string; mes: string; conRotulo: boolean }> {
   const paso = Math.max(1, Math.ceil(rotulos.length / DIAS_ROTULADOS));
   let mesAnterior = "";
   return rotulos.map((rotulo, indice) => {
-    const [dia = rotulo, mesNumero = ""] = rotulo.split("/");
+    const [dia = rotulo, mes = ""] = rotulo.split(" ");
     const conRotulo = indice % paso === 0;
-    const mes = MESES_CORTOS[Number(mesNumero) - 1] ?? "";
     const nuevoMes = conRotulo && mes !== mesAnterior;
     if (nuevoMes) mesAnterior = mes;
     return { dia, mes: nuevoMes ? mes : "", conRotulo };

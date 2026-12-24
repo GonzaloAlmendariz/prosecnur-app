@@ -146,7 +146,7 @@ describe('"vencida" al día de la última sincronización (2g)', () => {
     expect(tit.tramos.find((t) => t.clave === "agendado")?.aulas).toBe(1);
     expect(tit.tramos.find((t) => t.clave === "agendado_vencido")?.aulas).toBe(1);
     expect(tit.tramos.find((t) => t.clave === "agendado_tras_corte")?.aulas).toBe(2);
-    expect(tit.tramos.find((t) => t.clave === "agendado_vencido")?.detalle).toContain("18/09");
+    expect(tit.tramos.find((t) => t.clave === "agendado_vencido")?.detalle).toContain("18 set");
     expect(sinColocar(tit)).toBe(0);
   });
 
@@ -154,6 +154,6 @@ describe('"vencida" al día de la última sincronización (2g)', () => {
     const acciones = accionesDeHoy(tablero(CORTE));
     expect(acciones.map((a) => a.clave)).toEqual(["agendado_vencido", "agendado_tras_corte"]);
     expect(acciones[1].codigos).toEqual(["CH 2", "CH 3"]);
-    expect(acciones[1].hacer).toContain("del 18/09");
+    expect(acciones[1].hacer).toContain("del 18 set");
   });
 });

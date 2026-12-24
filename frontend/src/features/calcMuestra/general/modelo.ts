@@ -23,6 +23,8 @@ import {
 import { fmtDec, fmtInt, fmtPct, fmtPp } from "../sharedCore";
 import { tecnicaLabel } from "./catalogos";
 import { proponerColumnas } from "./propuestaColumnas";
+import * as formatoFecha from "../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../lib/formatoNumero";
 
 // ---------------------------------------------------------------------------
 // Error del motor, listo para pintar
@@ -456,16 +458,12 @@ export function hashCorto(hash: string, largo = 10): string {
 }
 
 /**
- * «2026-09-27 08:25» en la hora local del equipo, a partir del ISO UTC que
+ * "27 set, 08:25" en la hora local del equipo, a partir del ISO UTC que
  * publica el motor. Pintaba «13:25 UTC» a las 08:25 de Lima (L8, 2026-09-27);
  * el ISO sigue entero en el `title` y en el libro de entrega, que son registro.
  */
 export function formatearFechaLocal(iso: string): string {
-  if (!iso) return "—";
-  const d = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso) ? new Date(iso) : null;
-  if (!d || Number.isNaN(d.getTime())) return iso;
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())} ${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  return iso ? formatoFecha.fechaYHora(iso) || iso : SIN_CIFRA;
 }
 
 /**

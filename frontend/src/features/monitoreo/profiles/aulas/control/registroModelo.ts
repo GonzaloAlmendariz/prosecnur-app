@@ -1,6 +1,7 @@
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
 import type { MonitoreoAulasDashboard, MonitoreoRow } from "../../../../../api/monitoreo";
 import { fmt } from "../kpisDeAulas";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * Control › Registro de campo (ficha Ctl4), con el contrato del 31 de octubre
@@ -66,9 +67,7 @@ function cifra(v: unknown): string {
 /** «2026-09-10 10:58» (hora del libro) → «10/09 10:58», como el resto de la app. */
 export function fechaDelParte(raw: unknown): string {
   const valor = texto(raw);
-  const m = valor.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/);
-  if (!m) return valor;
-  return m[4] ? `${m[3]}/${m[2]} ${m[4]}` : `${m[3]}/${m[2]}/${m[1].slice(2)}`;
+  return formatoFecha.fechaYHora(valor) || valor;
 }
 
 function lecturaDe(p: MonitoreoRow): Pick<ItemDeParte, "lectura" | "tono"> {

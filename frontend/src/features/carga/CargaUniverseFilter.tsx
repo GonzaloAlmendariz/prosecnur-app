@@ -29,6 +29,7 @@ import { EstadoVacio } from "../../components/EstadoVacio";
 import { Search, Inbox } from "../../vendor/lucide-react";
 
 import { LoadingBlock } from "../../components/States";
+import * as formatoFecha from "../../lib/formatoFecha";
 type Props = {
   baseNombre?: string | null;
   disabled?: boolean;
@@ -371,6 +372,5 @@ function UniverseSummary({ summary, enabled }: { summary: CargaUniverseSummary; 
 }
 
 function formatAppliedAt(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
+  return formatoFecha.fechaYHora(value) || value;
 }

@@ -19,6 +19,7 @@ import { PulsoButton } from "../../../../../components/PulsoButton";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
 import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
+import { Fecha } from "../../../../../components/Fecha";
 
 /**
  * Control › Equipo (territorial.md §3.8): una fila por código de aplicador con
@@ -145,7 +146,7 @@ function EquipoTabImpl({
                   <td className="is-por-dia">{fila.porDia ? <Sparkline valores={fila.porDia} codigo={fila.codigo} /> : "—"}</td>
                   <td className="is-num">{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</td>
                   {coordinacion ? <CeldasDeCoordinacion control={coordinacion.porCodigo.get(fila.codigo.toUpperCase()) ?? null} /> : null}
-                  <td>{fila.ultimo || "—"}</td>
+                  <td><Fecha valor={fila.ultimoIso}>{fila.ultimo || SIN_CIFRA}</Fecha></td>
                 </tr>
                 );
               })}

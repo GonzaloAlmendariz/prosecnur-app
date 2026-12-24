@@ -15,14 +15,11 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { Filter } from "../../../vendor/lucide-react";
 import { embudoDeLaCampana, type EmbudoDelEnvio } from "./modeloEmbudoDeEnvios";
 import "./embudoDeEnvios.css";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 const porcentaje = (n: number) => `${(n * 100).toFixed(1)} %`;
 
-const fechaDia = (dia: string) => {
-  if (!dia) return "Sin fecha";
-  const [a, m, d] = dia.split("-").map(Number);
-  return new Date(a, m - 1, d).toLocaleDateString("es-PE", { weekday: "short", day: "numeric", month: "short" });
-};
+const fechaDia = (dia: string) => formatoFecha.fechaDia(dia) || "Sin fecha";
 
 function FilaDelEnvio({ e }: { e: EmbudoDelEnvio }) {
   const estado = e.salio ? `Salió el ${fechaDia(e.dia)}` : `Sale el ${fechaDia(e.dia)}`;

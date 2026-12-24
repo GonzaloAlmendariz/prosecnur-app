@@ -29,7 +29,7 @@ describe("filas de Salidas", () => {
       internalSheets: { spreadsheet_id: "y" },
     });
     const estados = Object.fromEntries(filas.map((fila) => [fila.clave, fila.estado]));
-    expect(estados["sheets-cliente"]).toBe("Publicado el 02/07");
+    expect(estados["sheets-cliente"]).toBe("Publicado el 2 jul");
     expect(estados["sheets-interno"]).toBe("Publicado");
   });
 

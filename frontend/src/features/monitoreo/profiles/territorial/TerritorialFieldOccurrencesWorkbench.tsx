@@ -59,6 +59,7 @@ import { EntregaEnBloque } from "../../entregas/EntregaEnBloque";
 import { archivoAnidado } from "../../entregas/modeloEntrega";
 import { useEntrega } from "../../entregas/useEntrega";
 import { nombreDeDistrito, rotuloDeAplicador } from "./rotulos";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 type OccurrenceTab = "states" | "distritos" | "registro" | "ump" | "alerts" | "rhythm";
 type OccurrenceBusy = "" | "config" | "upload" | "inspect";
@@ -177,15 +178,11 @@ function formatPercentLabel(value: unknown) {
 }
 
 function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
+  return formatoFecha.fechaYHora(value) || value;
 }
 
 function formatShortDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value || "Sin fecha";
-  return date.toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
+  return formatoFecha.fechaCorta(value) || value || "Sin fecha";
 }
 
 function shortenMiddle(value: string, max = 32) {

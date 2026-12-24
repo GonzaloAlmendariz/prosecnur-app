@@ -13,6 +13,7 @@ import { ExternalLink, FilePen } from "../../../../vendor/lucide-react";
 import { cargaVigente, destinatariosDelEnvio, detalleDelBorrador, envioEnCamino, remitenteListo, rotuloDelBorrador } from "./modeloRuta";
 import { textoDeError } from "./useAccion";
 import { paraActualizar, useQuienRespondioAlDia } from "../useQuienRespondioAlDia";
+import { Fecha } from "../../../../components/Fecha";
 
 type Props = { estado: EstadoDeLaRuta; onCambio: () => void };
 
@@ -78,7 +79,7 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
     <li className="rec-ruta-envio">
       <div className="rec-ruta-envio-cabeza">
         <span className="rec-ruta-envio-nombre">{envio.label}</span>
-        {envio.date ? <span className="rec-ruta-envio-fecha">{fechaCorta(envio.date)}</span> : null}
+        {envio.date ? <span className="rec-ruta-envio-fecha"><Fecha valor={envio.date}>{fechaCorta(envio.date)}</Fecha></span> : null}
         <span className={`rec-ruta-chip is-${!b ? "falta" : st === "sent" ? "hecho" : st === "borrado" ? "aviso" : "espera"}`}>
           {rotuloDelBorrador(envio)}
         </span>

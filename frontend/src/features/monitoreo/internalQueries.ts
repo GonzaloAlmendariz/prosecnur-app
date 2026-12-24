@@ -7,6 +7,7 @@ import type {
   MonitoreoInternalQueryTotal,
 } from "../../api/client";
 import { MES_LARGO } from "./mesesEnPalabras";
+import * as formatoFecha from "../../lib/formatoFecha";
 
 export type InternalQueryFilters = {
   search: string;
@@ -505,7 +506,7 @@ export function formatInternalQueryDateLabel(value: unknown) {
   const text = cleanString(value);
   const date = parseInternalQueryDate(text);
   if (!date) return text || "Sin fecha";
-  return `${date.getDate()} ${MES_LARGO[date.getMonth()] ?? ""}`.trim();
+  return formatoFecha.fechaCorta(date);
 }
 
 export function formatInternalQueryDateAxisLabel(value: unknown) {

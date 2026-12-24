@@ -70,26 +70,14 @@ const SNAPSHOT_PUNTO: Record<string, number> = {
 const SNAPSHOT_TO_LOCALE: Record<string, number> = {
   "core/colaDeInsistencia/ResponsablesDeCola.tsx": 1,
   "core/formatoComun.ts": 1,
-  "core/rotulosComunes.ts": 1,
-  "fuentes/vocabulario.ts": 1,
   "profiles/acreditacion/avance/PesasDeComposicion.tsx": 1,
   "profiles/acreditacion/avance/PorCuota.tsx": 1,
   "profiles/acreditacion/avance/variablesDeControlModelo.ts": 1,
-  "profiles/acreditacion/avanceCorreoMatriz.ts": 1,
-  "profiles/acreditacion/formato.ts": 1,
-  "profiles/aulas/AulasDosSheets.tsx": 1,
   "profiles/aulas/AulasEfectividadSeguimiento.tsx": 1,
-  "profiles/aulas/destinoDelLibro.ts": 1,
   "profiles/aulas/kpisDeAulas.ts": 2,
   "profiles/telefonico/avance/Ritmo.tsx": 1,
   "profiles/telefonico/control/Equipo.tsx": 1,
-  "profiles/territorial/TerritorialAdvanceWorkbench.tsx": 1,
-  "profiles/territorial/TerritorialFieldOccurrencesWorkbench.tsx": 1,
-  "profiles/territorial/TerritorialProductionAnnulmentWorkspace.tsx": 1,
-  "profiles/territorial/TerritorialSourceConsole.tsx": 1,
   "public/MonitoreoPublicReportPage.tsx": 14,
-  "salidas/MonitoreoOutputsWorkbench.tsx": 1,
-  "shell/MonitoreoModuleChrome.tsx": 1,
 };
 
 const SNAPSHOT_LENGTH_CRUDO: Record<string, number> = {

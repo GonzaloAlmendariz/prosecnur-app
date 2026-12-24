@@ -7,6 +7,7 @@ import { bloquesDeSesion } from "./sistemaPabellon";
 import { EstadoEnCelda } from "./EstadoEnCelda";
 import { ESTADOS_OPERATIVOS } from "./aulasPresentation";
 import { fmt } from "./kpisDeAulas";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * A dónde hay que ir, facultad por facultad.
@@ -20,10 +21,7 @@ const ROTULO = new Map(ESTADOS_OPERATIVOS.map((e) => [e.value, e.label]));
 
 /** «2026-08-11» → «mar 11/08». La fecha larga no cabe y no se lee de un golpe. */
 function fechaCorta(iso: string): string {
-  const d = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return iso;
-  const dia = d.toLocaleDateString("es-PE", { weekday: "short" }).replace(".", "");
-  return `${dia} ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return formatoFecha.fechaDia(iso) || iso;
 }
 
 export function AulasAgendaPorFacultad({ filas, choques, hrefDeFicha, onVerFicha }: {

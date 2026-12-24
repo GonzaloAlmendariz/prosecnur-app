@@ -30,7 +30,8 @@ import { CabeceraDeTarjeta } from "../navegacion/rotuloDePestana";
 import { VacioDeBloque } from "../piezas/AvisoDeTarjeta";
 import { clasePublico, paletaDePublicos, type PaletaDePublicos } from "../paletaPublicos";
 import "../paletaPublicos.css";
-import { formatoDecimal } from "../../../../../lib/formatoNumero";
+import { SIN_CIFRA, formatoDecimal } from "../../../../../lib/formatoNumero";
+import { Fecha } from "../../../../../components/Fecha";
 
 function porcentaje(valor: number, total: number) {
   return total > 0 ? pctConEspacio((valor / total) * 100) : "—";
@@ -283,7 +284,7 @@ export function ResumenVista({
               <BarrasPorDia dias={ultimos.dias} etiqueta="Efectivas por día en los últimos 14 días del corte" />
               <div className="acr-res-ultimos-cifras">
                 <div className="acr-res-kpi"><small>Promedio de 7 días</small><b className="acr-av-num">{formatoDecimal(ultimos.promedio7, 1)}</b></div>
-                <div className="acr-res-kpi"><small>Mejor día</small><b className="acr-av-num">{ultimos.mejor ? fmt(ultimos.mejor.efectivas) : "—"} <span className="acr-av-tenue">{ultimos.mejor ? fechaCorta(ultimos.mejor.fecha) : ""}</span></b></div>
+                <div className="acr-res-kpi"><small>Mejor día</small><b className="acr-av-num">{ultimos.mejor ? fmt(ultimos.mejor.efectivas) : SIN_CIFRA} <span className="acr-av-tenue"><Fecha valor={ultimos.mejor?.fecha}>{ultimos.mejor ? fechaCorta(ultimos.mejor.fecha) : ""}</Fecha></span></b></div>
                 <div className="acr-res-kpi"><small>Días sin efectivas</small><b className="acr-av-num">{fmt(ultimos.sinEfectivas)}</b></div>
               </div>
             </div>

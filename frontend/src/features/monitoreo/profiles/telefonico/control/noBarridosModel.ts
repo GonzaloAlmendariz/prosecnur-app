@@ -17,6 +17,8 @@
 import type { MonitoreoAcreditacionReports } from "../../../../../api/client";
 import { filasDeBloque } from "../navegacion/bloques";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
 
 /**
  * Umbrales de severidad, en días sin barrer. Un solo lugar: Avisos, la ficha
@@ -118,10 +120,7 @@ export function severidadDe(dias: number | null): Severidad {
 const ORDEN: Record<Severidad, number> = { grave: 0, aviso: 1, "sin-dato": 2, reciente: 3 };
 
 function corteCorto(corteIso: string | null | undefined) {
-  const corte = corteIso ? new Date(corteIso) : null;
-  if (!corte || Number.isNaN(corte.getTime())) return "";
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(corte.getDate())}/${dos(corte.getMonth() + 1)}`;
+  return formatoFecha.fechaCorta(corteIso);
 }
 
 function tieneBloque(reports: MonitoreoAcreditacionReports | null | undefined, id: string) {
@@ -245,8 +244,7 @@ export function diasLegibles(dias: number | null) {
 
 /** «23/10» desde una fecha ISO. */
 export function fechaCorta(fechaIso: string | null) {
-  if (!fechaIso) return "—";
-  return `${fechaIso.slice(8, 10)}/${fechaIso.slice(5, 7)}`;
+  return fechaIso ? formatoFecha.fechaCorta(fechaIso.slice(0, 10)) || fechaIso : SIN_CIFRA;
 }
 
 /** Los casos del operador que ya pasan el umbral de aviso (lo que se le reclama). */

@@ -42,6 +42,7 @@ import {
 } from "./ajustes/TarjetaDeConexion";
 import { esEspacioValido, TarjetaHuggingFace, type HfBusyState, type HfMessage, type HfSettingsState } from "./ajustes/TarjetaHuggingFace";
 import "./ajustes/ajustes.css";
+import * as formatoFecha from "../../lib/formatoFecha";
 
 // Ajustes de Prosecnur (`?panel=configuracion`): cuentas conectadas, pantalla, novedades y acerca de.
 // Las secciones conservan sus ids de enlace (`foco=connections|appearance|notes|credits`) para no romper los
@@ -141,15 +142,7 @@ const EMPTY_CONNECTIONS: Record<ConnectionProvider, ConnectionTokenState> = {
 };
 
 function formatDate(iso: string): string {
-  try {
-    return new Date(iso + "T00:00:00").toLocaleDateString("es-PE", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return iso;
-  }
+  return formatoFecha.fechaConAnio(iso) || iso;
 }
 
 

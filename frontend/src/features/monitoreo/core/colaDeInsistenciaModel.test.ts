@@ -31,10 +31,10 @@ describe("mensajeDeLaCola", () => {
       caso({}),
       caso({ codigo: "TEL0002", intentos: 3, status: "Apagado", fecha: "2026-11-12" }),
       caso({ codigo: "TEL0003", intentos: null, status: "", fecha: null, sinAsignar: true }),
-    ], "16/11")).toBe([
-      "Cola de Carla Mendoza al 16/11 (3 casos)",
-      "- TEL0001: 1 intento, No contesta, 09/11",
-      "- TEL0002: 3 intentos, Apagado, 12/11",
+    ], "16 nov")).toBe([
+      "Cola de Carla Mendoza al 16 nov (3 casos)",
+      "- TEL0001: 1 intento, No contesta, 9 nov",
+      "- TEL0002: 3 intentos, Apagado, 12 nov",
       "- TEL0003 (sin asignar)",
     ].join("\n"));
   });

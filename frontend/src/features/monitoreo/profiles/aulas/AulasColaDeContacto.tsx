@@ -12,6 +12,8 @@ import { AulasGestionesPorAula } from "./AulasGestionesPorAula";
 import { agendamiento } from "./agendamiento";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import type { ChromeStatusTone } from "../../../../components/ModuleCommandBar";
+import * as formatoFecha from "../../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../../lib/formatoNumero";
 
 /** El tono de cada estado de la cola, por el color que ya pintaba (P6). */
 const TONO_DE_LA_COLA: Record<string, ChromeStatusTone> = {
@@ -41,15 +43,8 @@ const TONO_DE_LA_COLA: Record<string, ChromeStatusTone> = {
  * cualquier cosa; enseñarla tal cual deja ver el error, e inventarle una fecha
  * lo escondería.
  */
-const CALENDARIO = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "numeric", month: "short" });
-
 function diaLegible(iso: string): string {
-  if (!iso) return "—";
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-  if (!m) return iso;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  if (Number.isNaN(d.getTime())) return iso;
-  return CALENDARIO.format(d).replace(/\.$/, "");
+  return formatoFecha.fechaDia(/^\d{4}-\d{2}-\d{2}$/.test(iso.trim()) ? iso : "") || iso || SIN_CIFRA;
 }
 
 export function AulasColaDeContacto({ filas, conReservas, facultadEnFoco, onFoco }: {

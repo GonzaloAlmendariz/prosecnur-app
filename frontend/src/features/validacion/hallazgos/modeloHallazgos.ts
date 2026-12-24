@@ -53,6 +53,7 @@ import { esFichaFisica, nCasosEnFicha } from "./fichaFisica";
 import { filtroFueraDeLista, traeValorFueraDeLista } from "./filtroFueraDeLista";
 import { CLAVE_RESPONDIDAS_DE_SECCION, esReglaDeSeccion } from "./seccionDelSalto";
 import { CLAVE_VALOR_MAS_COMUN, SUBTIPO_MODA, rotuloDeValorMasComun, valorMasComun, type ValorMasComun } from "./valorMasComun";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 // ---------------------------------------------------------------------------
 // Palabras
@@ -63,15 +64,9 @@ export function conteo(n: number, singular: string, plural: string): string {
   return `${formatoConteo(n)} ${n === 1 ? singular : plural}`;
 }
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
-
 /** "8 nov" de una fecha ISO, en la hora local; con `conAnio`, "8 nov 2026". `null` si no se puede leer. */
-export function fechaCorta(valor: string | null | undefined, conAnio = false): string | null {
-  if (!valor) return null;
-  const fecha = new Date(valor);
-  if (Number.isNaN(fecha.getTime())) return null;
-  const base = `${fecha.getDate()} ${MESES[fecha.getMonth()]}`;
-  return conAnio ? `${base} ${fecha.getFullYear()}` : base;
+export function fechaCorta(valor: string | null | undefined): string | null {
+  return formatoFecha.fechaCorta(valor) || null;
 }
 
 /** El mismo día en la hora local. */
@@ -675,7 +670,7 @@ export function tablaDeCasos(drill: InstrumentoDrillResult | null, item: Limpiez
       if (c.clave === "ctx:recopilador") valores[c.clave] = ctx?.recopilador ?? "Sin dato";
       else if (c.clave === "ctx:numero_encuesta") valores[c.clave] = ctx?.numero_encuesta ?? "Sin dato";
       else if (c.clave === "ctx:digitador") valores[c.clave] = ctx?.digitador ?? "Sin dato";
-      else if (c.clave === "ctx:fecha_respuesta") valores[c.clave] = fechaCorta(ctx?.fecha_respuesta, true) ?? ctx?.fecha_respuesta ?? "Sin dato";
+      else if (c.clave === "ctx:fecha_respuesta") valores[c.clave] = fechaCorta(ctx?.fecha_respuesta) ?? ctx?.fecha_respuesta ?? "Sin dato";
       else if (c.clave === CLAVE_PATRON_DE_BATERIA || c.clave === CLAVE_RESPONDIDAS_DE_SECCION) valores[c.clave] = esperado[i]?.hecho ?? "Sin dato";
       else if (c.clave === CLAVE_VALOR_MAS_COMUN) valores[c.clave] = modas[i] ? rotuloDeValorMasComun(modas[i] as ValorMasComun) : "Sin dato";
       else if (c.clave === CLAVE_LECTURA_DE_FECHAS) valores[c.clave] = [esperado[i]?.hecho, esperado[i]?.choque].filter(Boolean).join(", ") || "Sin dato";
@@ -1067,7 +1062,7 @@ export function antetituloDelCaso(metadatos: ContextoDeCaso | null): string | nu
   const partes: string[] = [];
   if (metadatos.recopilador) partes.push(`${metadatos.recopilador}.`);
   if (metadatos.digitador) partes.push(`Digitó ${metadatos.digitador}.`);
-  const fecha = fechaCorta(metadatos.fecha_respuesta ?? metadatos.fecha_envio, true);
+  const fecha = fechaCorta(metadatos.fecha_respuesta ?? metadatos.fecha_envio);
   const duracion = metadatos.duracion_min !== null
     ? ` en ${formatoDecimal(metadatos.duracion_min, metadatos.duracion_min % 1 === 0 ? 0 : 1)} ${metadatos.duracion_min === 1 ? "minuto" : "minutos"}`
     : "";

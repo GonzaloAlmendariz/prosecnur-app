@@ -17,7 +17,7 @@ import type { ContextoDeCaso } from "../../../../api/validacionAuditoria";
 import { fechaCorta, type ParCasiIgual } from "../modeloHallazgos";
 
 function fecha(c: ContextoDeCaso | null): string {
-  return fechaCorta(c?.fecha_envio ?? c?.fecha_respuesta, true) ?? "Sin dato";
+  return fechaCorta(c?.fecha_envio ?? c?.fecha_respuesta) ?? "Sin dato";
 }
 
 function duracion(c: ContextoDeCaso | null): string {

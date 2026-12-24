@@ -173,10 +173,10 @@
 #' @keywords internal
 .cmail_footer_contrast_check <- function(pal) {
   foot <- round(.cmail_contrast(pal$footer, pal$page_bg), 2)
-  fmt <- function(x) formatC(x, format = "f", digits = 2, decimal.mark = ",")
+  fmt <- function(x) formatC(x, format = "f", digits = 2, decimal.mark = ".")
   if (foot < .CMAIL_CONTRAST_MIN) {
     return(.cmail_check("campana_footer_contrast", "error", foot,
-                        sprintf("El pie legal sobre el fondo %s tiene contraste %s:1 (mínimo 4,5:1): la dirección y la baja deben leerse. Elige en Identidad un fondo de página más oscuro o más claro.",
+                        sprintf("El pie legal sobre el fondo %s tiene contraste %s:1 (mínimo 4.5:1): la dirección y la baja deben leerse. Elige en Identidad un fondo de página más oscuro o más claro.",
                                 pal$page_bg, fmt(foot)),
                         targets = list(.cmail_identity_target("page_bg"))))
   }

@@ -273,13 +273,13 @@
     return(push)
   }
   r2 <- function(x) round(x, 2)
-  fmt <- function(x) formatC(x, format = "f", digits = 2, decimal.mark = ",")
+  fmt <- function(x) formatC(x, format = "f", digits = 2, decimal.mark = ".")
 
   has_callout <- any(vapply(tpl$blocks %||% list(), function(b) identical(b$type, "callout"), NA))
   text_ratio <- r2(min(.cmail_contrast(pal$text, pal$page_bg), if (has_callout) .cmail_contrast(pal$text, pal$panel_box) else Inf))
   push(if (text_ratio < .CMAIL_CONTRAST_MIN) {
     .cmail_check("campana_text_contrast", "error", text_ratio,
-                 sprintf("El texto sobre el fondo %s tiene contraste %s:1 (mínimo 4,5:1): ni blanco ni grafito se leen bien sobre un tono medio. Elige en Identidad un fondo de página más oscuro o más claro.",
+                 sprintf("El texto sobre el fondo %s tiene contraste %s:1 (mínimo 4.5:1): ni blanco ni grafito se leen bien sobre un tono medio. Elige en Identidad un fondo de página más oscuro o más claro.",
                          pal$page_bg, fmt(text_ratio)),
                  targets = list(.cmail_identity_target("page_bg")))
   } else {
@@ -295,7 +295,7 @@
     edge <- r2(.cmail_contrast(pal$button_bg, pal$page_bg))
     push(if (ink < .CMAIL_CONTRAST_MIN) {
       .cmail_check("campana_button_contrast", "error", ink,
-                   sprintf("El texto del botón (%s) sobre su relleno %s tiene contraste %s:1 (mínimo 4,5:1). En Identidad elige otro relleno o deja el color del texto en automático.",
+                   sprintf("El texto del botón (%s) sobre su relleno %s tiene contraste %s:1 (mínimo 4.5:1). En Identidad elige otro relleno o deja el color del texto en automático.",
                            pal$button_fg, pal$button_bg, fmt(ink)),
                    targets = btn_targets)
     } else if (edge < .CMAIL_CONTRAST_UI) {

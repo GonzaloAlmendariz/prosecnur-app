@@ -19,6 +19,7 @@ import { MarcoDesplazable } from "../../piezas/MarcoDesplazable";
 import { clasePublico, paletaDePublicos } from "../../paletaPublicos";
 import "../../paletaPublicos.css";
 import { alClicDeFilaQueReenvia } from "../../../../../../components/filaQueReenvia";
+import { Fecha } from "../../../../../../components/Fecha";
 
 /** El caso elegido es un panel direccionable: `panel=caso&foco=<response_id>`. */
 export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Caso por resolver", clase: "inspector", requiereElemento: true };
@@ -181,7 +182,7 @@ export function PorResolver({
                       <td className="is-num">
                         <span className="acr-celda-doble">
                           <span>{fila.completitud}</span>
-                          <small>{fila.fecha ? fechaCorta(fila.fecha) : "Sin fecha"}</small>
+                          <small><Fecha valor={fila.fecha}>{fila.fecha ? fechaCorta(fila.fecha) : "Sin fecha"}</Fecha></small>
                         </span>
                       </td>
                       <td>

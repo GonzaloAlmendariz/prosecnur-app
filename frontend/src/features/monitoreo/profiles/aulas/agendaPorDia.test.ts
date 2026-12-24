@@ -40,7 +40,7 @@ describe("la agenda por día", () => {
     // El 10/08/2026 es lunes. Si la columna DIA dijera «Viernes» —escrita a
     // mano y equivocada—, el grupo diría un día y contendría otro.
     const res = agendaPorDia([aula("2026-08-10", "lista", "Viernes")]);
-    expect(res.dias[0].etiqueta).toBe("Lunes 10/08");
+    expect(res.dias[0].etiqueta).toBe("Lunes 10 ago");
   });
 
   it("un estado que el motor no declare se cuenta aparte", () => {
@@ -79,8 +79,8 @@ describe("la agenda por día", () => {
 
 describe("etiquetaDeFecha", () => {
   it("compone el dia de la semana desde la fecha", () => {
-    expect(etiquetaDeFecha("2026-09-14")).toBe("Lunes 14/09");
-    expect(etiquetaDeFecha("2026-09-20")).toBe("Domingo 20/09");
+    expect(etiquetaDeFecha("2026-09-14")).toBe("Lunes 14 set");
+    expect(etiquetaDeFecha("2026-09-20")).toBe("Domingo 20 set");
     expect(etiquetaDeFecha("")).toBe("Sin fecha agendada");
   });
 
@@ -95,7 +95,7 @@ describe("etiquetaDeFecha", () => {
   });
 
   it("el 29 de febrero existe en bisiesto y no en el resto", () => {
-    expect(etiquetaDeFecha("2028-02-29")).toBe("Martes 29/02");
+    expect(etiquetaDeFecha("2028-02-29")).toBe("Martes 29 feb 2028");
     expect(etiquetaDeFecha("2026-02-29")).toBe("2026-02-29");
   });
 });

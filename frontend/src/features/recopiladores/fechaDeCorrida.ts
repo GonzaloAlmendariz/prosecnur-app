@@ -1,7 +1,7 @@
 // La fecha de la corrida, legible. Vive aparte para que el diálogo de rehacer
 // el plan la use sin importar el componente de la sección.
 
-import { fechaConAnio } from "../../lib/formatoFecha";
+import { fechaYHora } from "../../lib/formatoFecha";
 
 /**
  * La fecha de la corrida que produjo el plan, sacada de su `run_id`.
@@ -16,5 +16,5 @@ export function fechaDeCorrida(runId: string | null | undefined) {
   const [, a, mes, d, h, min] = m;
   const mi = Number(mes) - 1;
   if (mi < 0 || mi > 11) return "";
-  return `${fechaConAnio(`${a}-${mes}-${d}`)}, ${h}:${min}`;
+  return fechaYHora(`${a}-${mes}-${d} ${h}:${min}`);
 }

@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import { clicDeFilaAbre } from "../../../../../components/filaQueReenvia";
 import { CAUSA_SIN_MEDIR, SIN_MEDIR, partesDelAplicador, type CasoDeBandeja } from "./bandejaModel";
+import { Fecha } from "../../../../../components/Fecha";
 
 // `clicDeFilaAbre` vive en core/filaQueReenvia.ts (lo comparten las tablas de Monitoreo); se reexporta para sus tests.
 export { clicDeFilaAbre };
@@ -39,7 +40,7 @@ export function FilaDeCaso({ caso, elegido, onAlternar }: { caso: CasoDeBandeja;
           {caso.etiqueta}
         </button>
       </th>
-      <td className="is-dia"><span>{caso.dia}</span>{caso.hora ? <> <span>{caso.hora}</span></> : null}</td>
+      <td className="is-dia"><Fecha valor={caso.fechaIso}><span>{caso.dia}</span>{caso.hora ? <>, <span>{caso.hora}</span></> : null}</Fecha></td>
       <td className="is-distrito" title={caso.distrito}><span className="mon-ban-recorte">{caso.distrito}</span></td>
       <td><UmpDelCaso ump={caso.ump} /></td>
       <td className="is-aplicador" title={caso.aplicador}><Aplicador aplicador={caso.aplicador} /></td>

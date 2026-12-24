@@ -21,6 +21,7 @@ import "./modeloTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { rotuloEnFrase } from "../segmentoDeCuotas";
 import { pedirConfirmacion } from "../../../../../components/ConfirmarAccion";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /** La sub-vista Calendario de Modelo › Cuotas y calendario (`panel=calendario`, ver direccionTelefonica.ts). */
 export const PANEL_CALENDARIO: PanelDeclarado = { id: "calendario", label: "Calendario", clase: "inspector" };
@@ -428,12 +429,12 @@ export function Cuotas({
               <span className="mon-ctl-antetitulo">Días de campo con efectivas</span>
               <ul className="mon-metas-dias">
                 {calendario.dias.map((dia) => (
-                  <li key={dia.fecha} title={`${dia.fecha.slice(8, 10)}/${dia.fecha.slice(5, 7)}: ${n(dia.casos)} efectivas`}>
+                  <li key={dia.fecha} title={`${formatoFecha.fechaCorta(dia.fecha)}: ${n(dia.casos)} efectivas`}>
                     <div className="mon-metas-dia-columna">
                       <strong className="is-num">{n(dia.casos)}</strong>
                       <i aria-hidden="true" style={{ height: `${(dia.casos / maximoDia) * 85}%` }} />
                     </div>
-                    <span>{`${dia.fecha.slice(8, 10)}/${dia.fecha.slice(5, 7)}`}</span>
+                    <span>{formatoFecha.fechaCorta(dia.fecha)}</span>
                   </li>
                 ))}
               </ul>

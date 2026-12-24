@@ -10,6 +10,7 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import type { FuenteDeEfectividad, PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { efectividadDelPlan, type FilaDeEfectividad } from "./modeloEfectividad";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 const porcentaje = (n: number) => `${(n * 100).toFixed(1)} %`;
 
@@ -18,10 +19,7 @@ function conTasa(valor: number | null, base: number | null): string {
   return base != null && base > 0 ? `${formatoConteo(valor)} (${porcentaje(valor / base)})` : formatoConteo(valor);
 }
 
-const fechaDia = (dia: string) => {
-  const [a, m, d] = dia.split("-").map(Number);
-  return dia ? new Date(a, m - 1, d).toLocaleDateString("es-PE", { weekday: "short", day: "numeric", month: "short" }) : "";
-};
+const fechaDia = (dia: string) => formatoFecha.fechaDia(dia);
 
 const COLUMNAS: PulsoTableColumna<FilaDeEfectividad>[] = [
   {

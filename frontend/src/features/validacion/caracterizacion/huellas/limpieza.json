@@ -90,7 +90,7 @@
     ]
   },
   "limpieza_base-promovida": {
-    "marcado": "3ff0e0df148b07891fd1bec08c622cc75567399278bf880e0b6b5d5509cdd82f",
+    "marcado": "5d39322816e0311632b72d1b42811dd9a6b80c1c26644e8221cd6daba5f2516f",
     "pedidos": "6a67e0ee5f7b7a68437a0d681b2db8f376691966f7ef80868b89bd919bba0fcc"
   },
   "limpieza_borrador-sin-casos": {
@@ -201,7 +201,7 @@
     ]
   },
   "limpieza_revierte-promocion": {
-    "marcado": "aaec9e4cbf38058b1f8008f0ee8d07e60f55eef865a2895fc5eb167d932750fb",
+    "marcado": "4d5a16d5e8b9af86547c6345a792b5a2bf50e8239bf7d4a70d3b868f05c24155",
     "pedidos": "a8d3a7c17b8ed5ce0840f6985689eb27065ad5d90dacaf2661aa6fca59839f53",
     "guardado": [
       "POST /api/validacion/v2/limpieza/revertir-promocion [base=default]\n"

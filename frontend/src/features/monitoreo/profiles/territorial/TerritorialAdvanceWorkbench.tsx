@@ -60,6 +60,7 @@ import {
   territorialRouteBlockIsReplacement,
   type TerritorialSelectedMapFeature,
 } from "./TerritorialRouteCoverageAtlas";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 type TerritorialAdvanceTab = "resumen" | "distritos" | "ump" | "ritmo";
 
@@ -2160,9 +2161,7 @@ function uniqueNonEmpty(values: string[]) {
 }
 
 function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value || "Sin corte";
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  return formatoFecha.fechaYHora(value) || value || "Sin corte";
 }
 
 // React.memo (unidad 3.6): la página re-renderiza en cada poll de sync y

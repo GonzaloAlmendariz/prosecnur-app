@@ -27,6 +27,7 @@ import { leerEnvio, type LecturaDelEnvio } from "./estadoDelEnvio";
 import { TablaDeEnvios, type HrefsDeEnvios } from "./TablaDeEnvios";
 import "./calendarioDeEnvios.css";
 import { fechaConHora, rangoDeFechas } from "../../../lib/formatoFecha";
+import { Fecha } from "../../../components/Fecha";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
 
@@ -253,7 +254,7 @@ function DetalleDelEnvio({ envio }: { envio: EnvioDelCalendario }) {
         {envio.lectura ? <EstadoChip label={envio.lectura.rotulo} tone={envio.lectura.tono} /> : envio.estado ? <EstadoChip label={ROTULO_DE_ESTADO[envio.estado]} tone={TONO[envio.estado]} /> : <EstadoChip label="Otra campaña del estudio" tone="neutral" />}
       </div>
       <dl className="rec-calenv-datos">
-        <dt>Fecha prevista</dt><dd>{fechaCorta(envio.fecha)}</dd>
+        <dt>Fecha prevista</dt><dd><Fecha valor={envio.fecha}>{fechaCorta(envio.fecha)}</Fecha></dd>
         {envio.destinatarios ? <><dt>Destinatarios</dt><dd>{envio.destinatarios.replace(/^Destinatarios:\s*/, "")}</dd></> : null}
         {envio.exportadoEn ? <><dt>Exportado</dt><dd>{horaDeExportacion(envio.exportadoEn)}</dd></> : null}
       </dl>

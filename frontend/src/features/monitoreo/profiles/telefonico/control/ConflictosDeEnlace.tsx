@@ -1,5 +1,8 @@
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import type { CasoEnLaHoja, ConflictoDeEnlace } from "./discrepanciasModel";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
+import { Fecha } from "../../../../../components/Fecha";
 
 const MOTIVO: Record<ConflictoDeEnlace["motivo"], string> = {
   "otro-caso": "Otro caso de la hoja",
@@ -8,9 +11,7 @@ const MOTIVO: Record<ConflictoDeEnlace["motivo"], string> = {
 
 /** "2026-11-10T16:50:18" a "10/11 16:50": el día y la hora del envío en una línea. */
 function fechaHora(valor: string) {
-  const partes = valor.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
-  if (!partes) return valor || "—";
-  return `${partes[3]}/${partes[2]}${partes[4] ? ` ${partes[4]}:${partes[5]}` : ""}`;
+  return formatoFecha.fechaYHora(valor) || valor || SIN_CIFRA;
 }
 
 function EnLaHoja({ codigo, caso }: { codigo: string; caso: CasoEnLaHoja | null }) {
@@ -71,7 +72,7 @@ export function ConflictosDeEnlace({ conflictos }: { conflictos: readonly Confli
                     <small className="mon-dsc-una-linea" title={`Usuario ${item.enumerador} en la plataforma`}>Operador: {item.operador}</small>
                   ) : null}
                 </td>
-                <td className="is-num">{fechaHora(item.fecha)}</td>
+                <td className="is-num"><Fecha valor={item.fecha}>{fechaHora(item.fecha)}</Fecha></td>
               </tr>
             ))}
           </tbody>

@@ -418,7 +418,7 @@ describe("el caso completo y su dirección", () => {
   it("el antetítulo solo con lo que el motor publicó", () => {
     expect(antetituloDelCaso({ fecha_respuesta: null, recopilador: null, numero_encuesta: null, digitador: null, fecha_envio: null, duracion_min: null, n_respondidas: 21, n_preguntas: 23 })).toBeNull();
     expect(antetituloDelCaso({ fecha_respuesta: "2026-11-03T15:00:00", recopilador: "Correo, 1.ª invitación", numero_encuesta: null, digitador: null, fecha_envio: null, duracion_min: 14, n_respondidas: 6, n_preguntas: 6 }))
-      .toBe("Correo, 1.ª invitación. Respondió el 3 nov 2026 en 14 minutos");
+      .toBe("Correo, 1.ª invitación. Respondió el 3 nov en 14 minutos");
     expect(antetituloDelCaso({ fecha_respuesta: null, recopilador: "Ana", numero_encuesta: "412", digitador: "Luis", fecha_envio: null, duracion_min: null, n_respondidas: null, n_preguntas: null }))
       .toBe("Ana. Digitó Luis");
   });

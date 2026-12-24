@@ -42,6 +42,7 @@ import { fmt } from "./kpisDeAulas";
 import type { GenerarPlantillaDeDisponibilidad } from "./entregasDeAulas";
 import { EntregaAnclada } from "../../entregas/EntregaAnclada";
 import { useEntrega } from "../../entregas/useEntrega";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * Cuánta gente hace falta en campo, a qué hora y en qué edificio.
@@ -82,12 +83,8 @@ const tituloDeCelda = (fila: string, hora: string, firme: number, plausible: num
     .filter(Boolean)
     .join(", ");
 
-/** «2026-09-12» → «sáb 12/09»: la fecha exacta, corta para una línea de detalle. */
-const fechaCorta = (iso: string): string => {
-  const etiqueta = etiquetaDeFecha(iso); // «Sábado 12/09», o el crudo si no parsea
-  const m = /^(\p{L}+) (.+)$/u.exec(etiqueta);
-  return m ? `${m[1].slice(0, 3).toLowerCase()} ${m[2]}` : etiqueta;
-};
+/** "sáb 12 set": la fecha exacta, corta para una línea de detalle. */
+const fechaCorta = (iso: string): string => formatoFecha.fechaDia(iso) || iso;
 
 /** El momento pactado de la clase, en palabras del operativo. */
 const MOMENTO_LEGIBLE = { inicio: "al inicio", intermedio: "en el receso", final: "al final" } as const;

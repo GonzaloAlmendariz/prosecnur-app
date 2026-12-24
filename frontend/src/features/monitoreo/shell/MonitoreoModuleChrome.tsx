@@ -17,6 +17,7 @@ import { nombreDeLaPildora, normalizarMetrica, tituloDeLaPildora, type MetricaDe
 import { useCambioDelAvance } from "./cambioDelAvance";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { CifraQueCuenta } from "../../../components/CifraQueCuenta";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 export type MonitoreoModuleChromeProps<K extends MonitoreoSeccion = MonitoreoSeccionDePagina> = {
   routes: MonitoreoModoDefinicion[];
@@ -85,18 +86,14 @@ function formatChromeCount(value: number) {
 }
 
 function formatChromeDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  return formatoFecha.fechaYHora(value) || value;
 }
 
 /* La píldora del chrome da ~104px y el sello completo pide ~126px, así que se
  * cortaba a media hora ("24/07/26, 6:3…"). En la píldora va la fecha, que entra
  * entera; la hora exacta vive en el `title`, que ya llevaba el valor completo. */
 function formatChromeDateCompact(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("es-PE", { dateStyle: "short" });
+  return formatoFecha.fechaCorta(value) || value;
 }
 
 function chromeSyncProgressPercent(progress: MonitoreoModuleSyncProgress | null | undefined) {
@@ -218,7 +215,7 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
     const iso = String(generatedAt || syncedAt || "").trim();
     if (!iso) return "";
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : d.toLocaleDateString("es-PE");
+    return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : formatoFecha.fechaCorta(d);
   })();
   const cutOrigen = syncedAt
     ? "última sincronización de datos"

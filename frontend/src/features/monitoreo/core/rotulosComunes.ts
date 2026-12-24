@@ -7,6 +7,7 @@ import { ACREDITACION_DAILY_NO_DATE_LABEL, CALENDAR_DAY_MS, isAcreditacionNoDate
 import { formatInternalQueryDateLabel } from "../internalQueries";
 import { pctDecimal } from "./formatoComun";
 import { formatoDecimal } from "../../../lib/formatoNumero";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 export function compactSelectLabel(value: string, maxLength = 68) {
   const text = String(value ?? "").replace(/\s+/g, " ").trim();
@@ -161,11 +162,7 @@ export function collectorNumber(value: unknown) {
 export function caseResponseDateTimeLabel(item: MonitoreoInternalQueryCase) {
   const rawDateTime = String(item.response_datetime || "").trim();
   if (rawDateTime) {
-    const date = new Date(rawDateTime);
-    if (!Number.isNaN(date.getTime())) {
-      return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
-    }
-    return rawDateTime;
+    return formatoFecha.fechaYHora(rawDateTime) || rawDateTime;
   }
   const rawDate = String(item.date || "").trim();
   if (!rawDate) return "Sin fecha";
@@ -177,7 +174,7 @@ export function caseResponseTimeDetailLabel(item: MonitoreoInternalQueryCase) {
   if (!rawDateTime) return "Sin hora registrada";
   const date = new Date(rawDateTime);
   if (Number.isNaN(date.getTime())) return "Hora no normalizada";
-  return date.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+  return formatoFecha.horaDe(date);
 }
 
 export function explicitBoolean(value: unknown): boolean | null {

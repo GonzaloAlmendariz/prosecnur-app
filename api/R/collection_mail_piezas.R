@@ -282,7 +282,7 @@
   if (!length(pieces)) return(push)
   pal <- .cmail_theme_palette(tpl, .cmail_one(tpl$theme$accent) %||% .CMAIL_DEFAULT_ACCENT, NULL)
   bg <- if (isTRUE(pal$campana)) pal$page_bg else "#ffffff"
-  fmt <- function(x) formatC(x, format = "f", digits = 2, decimal.mark = ",")
+  fmt <- function(x) formatC(x, format = "f", digits = 2, decimal.mark = ".")
   faint <- list()
   for (b in pieces) {
     icon <- identical(b$type, "icon_text")

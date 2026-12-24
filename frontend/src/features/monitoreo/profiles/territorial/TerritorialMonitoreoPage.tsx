@@ -124,6 +124,7 @@ import "./territorialProfile.css";
 // y con igual especificidad gana el orden.
 import "./escalaDeSuperficies.css";
 import { pct } from "../../core/formatoComun";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 const TERRITORIAL_FIELD_SCOPES: MonitoreoReportScope[] = [
   "source",
@@ -1670,6 +1671,7 @@ export default function TerritorialMonitoreoPage() {
           ),
           indicadores: [],
           corte: corteCorto(state?.synced_at),
+            corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(state?.synced_at)),
           estado: estadoDelModo({ actualizando: chromeSyncing, cargando: loadingView === "initial", hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
           actualizar: actualizarDelModo.actualizar,
           otrasActualizaciones: actualizarDelModo.otrasActualizaciones,

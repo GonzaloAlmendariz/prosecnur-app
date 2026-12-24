@@ -155,7 +155,7 @@ describe("los dos gráficos se leen como uno", () => {
     // El globo se pinta con colores en vez de palabras, asi que la palabra tiene
     // que seguir viva en el `aria-label`: si el color sustituye al texto, el
     // lector de pantalla no puede quedarse sin el.
-    expect(acumulado).toMatch(/aria-label="\d{2}\/\d{2}, \d+ \/ \d+/);
+    expect(acumulado).toMatch(/aria-label="\d{1,2} \p{L}{3}, \d+ \/ \d+/u);
     expect(acumulado).toContain(", inferido");
   });
 

@@ -115,7 +115,7 @@ describe("de dónde salen", () => {
   it("nombra la fuente en el idioma de quien la usa", () => {
     const o = origenDe();
     expect(tituloDeLaFuente(o)).toBe("Selección de cursos-horario, de Cálculo de muestra");
-    expect(detalleDeLaFuente(o)).toBe("2,616 unidades, selección aleatoria del 21 ago 2026 y la lista no se edita aquí".replace("2,616", (2616).toLocaleString("es-PE")));
+    expect(detalleDeLaFuente(o)).toBe("2,616 unidades, selección aleatoria del 21 ago y la lista no se edita aquí".replace("2,616", (2616).toLocaleString("es-PE")));
   });
 
   it("si manda Monitoreo, lleva a su agenda", () => {
@@ -125,11 +125,11 @@ describe("de dónde salen", () => {
   });
 
   it("fecha corta y huella corta", () => {
-    expect(fechaDelSorteo("sel_aulas_20260815093000_ab")).toBe("15 ago 2026");
+    expect(fechaDelSorteo("sel_aulas_20260815093000_ab")).toBe("15 ago");
     expect(fechaDelSorteo("sel_aulas_20260801211224_e3", false)).toBe("1 ago");
     expect(fechaDelSorteo("legacy-monitoreo-aulas")).toBe("");
     expect(fechaDelSorteo("sel_20261301000000")).toBe("");
-    expect(fechaDelSorteo("2026-08-21")).toBe("21 ago 2026");
+    expect(fechaDelSorteo("2026-08-21")).toBe("21 ago");
     expect(fechaDelSorteo("2026-08-21", false)).toBe("21 ago");
     expect(huellaCorta("sha256:a3f2000000000000000000000000ce19")).toBe("a3f2…19");
     expect(huellaCorta("")).toBe("");
@@ -230,17 +230,17 @@ describe("la lista de diferencias", () => {
 describe("huella y vigencia en una línea", () => {
   it("usa la fecha del plan cuando la trae", () => {
     const o = origenDe({ plan: { ...ORIGEN_CAMBIO_CRUDO.plan, fecha: "2026-08-01" } });
-    expect(huellaYVigencia(o)).toEqual({ huella: "a3f2…19", cuando: "selección aleatoria del 1 ago 2026" });
+    expect(huellaYVigencia(o)).toEqual({ huella: "a3f2…19", cuando: "selección aleatoria del 1 ago" });
   });
 
   it("si el plan no la trae y es del sorteo vigente, la de generación de la selección", () => {
     const o = origenAlDia();
-    expect(huellaYVigencia(o).cuando).toBe("selección aleatoria del 1 ago 2026");
+    expect(huellaYVigencia(o).cuando).toBe("selección aleatoria del 1 ago");
     const sinRun = origenDe({
       plan: { ...ORIGEN_CAMBIO_CRUDO.plan, run_id: "sel_qa" },
       sorteo_vigente: { run_id: "sel_qa", generado_at: "2026-09-03 10:15:00", desfasado: false },
     });
-    expect(huellaYVigencia(sinRun).cuando).toBe("selección aleatoria del 3 set 2026");
+    expect(huellaYVigencia(sinRun).cuando).toBe("selección aleatoria del 3 set");
   });
 
   it("no presta la fecha de otro sorteo", () => {
@@ -266,7 +266,7 @@ describe("el plan al día (revamp v5): verde por conformidad, no por ausencia", 
 describe("el aviso de Origen › Cursos-horario", () => {
   it("otro sorteo: lo dice con su fecha y manda a Origen", () => {
     expect(avisoDeLaLista({ selection_run_id: "sel_aulas_20260821160928_bf", desfasado: true }, null)).toEqual({
-      texto: "La selección aleatoria vigente es otra (del 21 ago 2026, 16:09).",
+      texto: "La selección aleatoria vigente es otra (del 21 ago, 16:09).",
       enlace: { label: "Ver qué cambió", to: "/material-campo?modo=aulas&seccion=preparacion&pestana=fuente" },
     });
   });

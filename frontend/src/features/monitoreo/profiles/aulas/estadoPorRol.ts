@@ -1,5 +1,6 @@
 import { delMapaPorFacultad } from "./delMapaPorFacultad";
 import type { MonitoreoAulasDashboard } from "../../../../api/monitoreo";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * El estado de aplicación leído por ROL, que es la forma del libro.
@@ -44,10 +45,10 @@ const n = (v: unknown) => {
   return Number.isFinite(x) && x > 0 ? Math.round(x) : 0;
 };
 
-/** «2026-09-18» → «18/09»; vacío si el motor no publica el día. */
+/** "2026-09-18" a "18 set"; vacío si el motor no publica el día. */
 const diaLegible = (v: unknown): string => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(typeof v === "string" ? v : "");
-  return m ? `${m[3]}/${m[2]}` : "";
+  return m ? formatoFecha.fechaCorta(m[0]) : "";
 };
 
 /** `null` cuando el motor no lo publica (plan sin fecha agendada). */

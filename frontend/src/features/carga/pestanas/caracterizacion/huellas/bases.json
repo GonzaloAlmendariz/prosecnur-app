@@ -48,15 +48,15 @@
     "pedidos": "d65ce24193d0313f4beb2688d9448844ad733a2f0cc4c5efa3ea96dde5d48bc6"
   },
   "una-base_bases_plataforma": {
-    "marcado": "0635b4c4e6ae750a860270a110652ae5a7ecb0c0ec195a79c67eb99d4237df96",
+    "marcado": "fd1107c0b637427bb2566429b3eafcd8ca6b3b3f71dd039bc9c74284afd0bdee",
     "pedidos": "abdcfe73b042a2611541c5369432e88138c60998c3046f520fcac6f213547f3d"
   },
   "una-base_bases_plataforma-catalogo-kobo": {
-    "marcado": "e13ae4d3ffb90a97b48ea47dbd2331709a2c5c688917f89b388409797274774c",
+    "marcado": "7ad2f623702b12ede0936cc2e25fee5c63a4988dd844945289d81e99f80d262c",
     "pedidos": "c8e84157e8368340a5c6d1915c71de092b5c2d1240bd66fa048c2f4ce023f59b"
   },
   "una-base_bases_plataforma-catalogo-sm": {
-    "marcado": "71db8d60e372c57c832706f2c06d30bb7caec5a6819edadce5a3c7e122b97b6e",
+    "marcado": "a9fcbbe76a6ca0941f754f03311d6dd2930b1925d0b7fc3d2bcdea4b12a3d291",
     "pedidos": "abdcfe73b042a2611541c5369432e88138c60998c3046f520fcac6f213547f3d"
   },
   "una-base_bases_plataforma-importando": {
@@ -184,11 +184,11 @@
     "pedidos": "5a918df1aa6d389594ecf0357b36d36ba6fc216769492b698d8edea9ce898acf"
   },
   "varias_separadas_bases_agregar-fuente": {
-    "marcado": "365af266fdd23a06f86a7cbd43d2598c37a8995d3227e64d34678db7bf5bbb13",
+    "marcado": "c533918571bf1ed6a6088118551829919130579ce89e4cfaf141a0a803548414",
     "pedidos": "cd9bcd33f08e017f0a885d457110c9237abb29d31fecd194f5e98f64792fd0af"
   },
   "varias_separadas_bases_agregar-kobo": {
-    "marcado": "6297b37a120a9837fd3296af04176e69ecf50f68aa912e53c696a76a644be519",
+    "marcado": "b13a0c51829ae18993248ed0d7bfbebc200866b5f7a2e5e2478bac4f57d27487",
     "pedidos": "97aecebd0c202f919257fa8f05e8308b1519cf1e845193b9e4055c8e73407e95"
   },
   "varias_separadas_bases_agregar-monitoreo": {
@@ -200,7 +200,7 @@
     "pedidos": "7226a4f8aa22f98879475a7616e23ba8f38938750b3b29fe3c5f1749e0815832"
   },
   "varias_separadas_bases_agregar-surveymonkey": {
-    "marcado": "f03c0918774a1891bbf5ce992cf5f6c8eba643e6baada8f7c5d44be35e925143",
+    "marcado": "aa98e81bdce7988eae375def84a934a6692ef6f8be0e373156217a38c2a7afd3",
     "pedidos": "74a8877f13f1f4cb9c66dd1ddd42849a21f6b28bd7679b342926280c6d7caa93"
   },
   "varias_separadas_bases_agregar-varias": {

@@ -11,6 +11,7 @@ import { serieDeRendimiento, veredictoDeCeldaDeCuota } from "./serieDeRendimient
 import { cabeElRotuloAplicado } from "./rotuloDeZonaCabe";
 import { fmt } from "./kpisDeAulas";
 import { anchoDeBarraDelDia } from "./anchoDeBarra";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * El rendimiento diario de cada facultad, y el que cabe esperar de la próxima
@@ -40,7 +41,7 @@ const MARGEN = 4;
 const UTIL = 100 - MARGEN * 2;
 const dm = (fecha: string) => {
   const m = fecha.match(/(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[3]}/${m[2]}` : fecha;
+  return m ? formatoFecha.fechaCorta(m[0]) : fecha;
 };
 
 /**

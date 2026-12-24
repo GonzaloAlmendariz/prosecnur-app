@@ -126,9 +126,8 @@ describe("textos de duración", () => {
 
 describe("fechaDelEnvio", () => {
   it("escribe la fecha ISO como el resto de Monitoreo", () => {
-    expect(fechaDelEnvio("2026-11-09")).toBe("09/11");
-    expect(fechaDelEnvio("2026-11-09", true)).toBe("09/11/2026");
-    expect(fechaDelEnvio("2026-11-09 14:05:00")).toBe("09/11 14:05");
+    expect(fechaDelEnvio("2026-11-09")).toBe("9 nov");
+    expect(fechaDelEnvio("2026-11-09 14:05:00")).toBe("9 nov, 14:05");
     expect(fechaDelEnvio("ayer")).toBe("ayer");
   });
 });

@@ -1,3 +1,4 @@
+import { SIN_CIFRA } from "../../../../../../lib/formatoNumero";
 import { useMemo, useState } from "react";
 import { Download, Search, SearchX, Users } from "lucide-react";
 import { Termino } from "../../../../../../components/Termino";
@@ -28,6 +29,7 @@ import { MarcoDesplazable } from "../../piezas/MarcoDesplazable";
 import { clasePublico, paletaDePublicos } from "../../paletaPublicos";
 import "../../paletaPublicos.css";
 import { alClicDeFilaQueReenvia } from "../../../../../../components/filaQueReenvia";
+import { Fecha } from "../../../../../../components/Fecha";
 
 /** Estados que van como columna en «Estado por público»; los demás aparecen si hay. */
 const COLUMNAS_FIJAS: readonly EstadoDePersona[] = ["efectiva", "sin-respuesta", "parcial", "rechazo"];
@@ -179,7 +181,7 @@ export function Personas({ consultas }: { consultas: MonitoreoInternalQueries })
                         </span>
                       </td>
                     ) : null}
-                    <td className="is-num">{persona.fecha ? fechaCorta(persona.fecha) : "—"}</td>
+                    <td className="is-num"><Fecha valor={persona.fecha}>{persona.fecha ? fechaCorta(persona.fecha) : SIN_CIFRA}</Fecha></td>
                   </tr>
                 ))}
               </tbody>

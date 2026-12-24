@@ -36,6 +36,7 @@ import { EstadoVacio } from "../../components/EstadoVacio";
 import { Inbox } from "../../vendor/lucide-react";
 import { EstadoChip } from "../../components/EstadoChip";
 import { LoadingBlock } from "../../components/States";
+import * as formatoFecha from "../../lib/formatoFecha";
 // «Base preparada fuera de la plataforma» (ADR 0100, P2 y Enmienda 1 / P2b): la
 // base que llegó con menos casos o menos variables que el instrumento declara
 // qué se retiró y por qué. De los casos sólo se muestra el agregado; los
@@ -430,7 +431,7 @@ function OrigenExternoResultado({ datos }: { datos: OrigenExterno }) {
       {(procedencia || datos.bloque?.declarado_at) && (
         <p className="pulso-origen-externo-procedencia">
           {procedencia || "Script sin nombre declarado"}
-          {datos.bloque?.declarado_at ? `, declarada el ${datos.bloque.declarado_at.slice(0, 10)}` : ""}
+          {datos.bloque?.declarado_at ? `, declarada el ${formatoFecha.fechaCorta(datos.bloque.declarado_at)}` : ""}
         </p>
       )}
     </div>

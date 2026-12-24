@@ -15,6 +15,7 @@
 // inventa su propia forma de decir "última lectura de la plataforma".
 
 import { formatoConteo } from "../../../lib/formatoNumero";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 /** Cuántos recopiladores siguen el canal de su encuesta y cuántos no (A5). */
 export function textoDeHerencia(heredan: number, excepciones: number) {
@@ -54,17 +55,7 @@ export function textoDeAlias(alias: string, nombreEnPlataforma: string) {
  * no dicen *cuándo*, que es lo único que se quiere saber.
  */
 function fechaCorta(fecha: string | null | undefined) {
-  const valor = String(fecha ?? "").trim();
-  if (!valor) return "";
-  const parsed = new Date(valor);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleString("es-PE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatoFecha.fechaYHora(fecha);
 }
 
 export function textoDeActualizacion(fecha: string | null | undefined) {

@@ -6,6 +6,7 @@ import { colaDeContacto } from "./colaDeContacto";
 import { fmt } from "./kpisDeAulas";
 import { ritmoDeAgendacion } from "./ritmoDeAgendacion";
 import "./aulasRitmoDeAgendacion.css";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * El ritmo diario de la agendación, EN la pestaña de contacto (dictado
@@ -18,14 +19,8 @@ import "./aulasRitmoDeAgendacion.css";
  * jornada es la de la última gestión tecleada.
  */
 
-const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
-
-/** «2026-09-03» → «mié 3/09», sin locale (el patrón de la casa). */
-const etiquetaCorta = (iso: string): string => {
-  const d = new Date(`${iso}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return iso;
-  return `${DIAS[d.getDay()]} ${d.getDate()}/${String(d.getMonth() + 1).padStart(2, "0")}`;
-};
+/** "2026-09-03" a "jue 3 set". */
+const etiquetaCorta = (iso: string): string => formatoFecha.fechaDia(iso) || iso;
 
 export function AulasRitmoDeAgendacion({ filas }: {
   filas: ReadonlyArray<MonitoreoAulasPlanRow>;

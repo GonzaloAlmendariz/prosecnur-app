@@ -10,14 +10,12 @@ import type { InstrumentoDrillResult } from "../../../api/client";
 import { normalizarCaseIds } from "../../../api/validacionAuditoria";
 import type { DecisionesPreservadas, LimpiezaDecision, LimpiezaDecisionActionType, LimpiezaQueueItem, ReglaTreatmentScope } from "../types";
 import type { ReglaLike, VariableHoverData } from "../components/v2";
+import * as formatoFecha from "../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../lib/formatoNumero";
 
 export const NEW_DECISION = "__new__";
 
 export const numberFormatter = new Intl.NumberFormat("es-PE");
-export const dateTimeFormatter = new Intl.DateTimeFormat("es-PE", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 export type EditorForm = {
   id: string;
@@ -779,10 +777,7 @@ export function stringifyCellValue(value: unknown) {
 }
 
 export function formatDateTime(value?: string) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return dateTimeFormatter.format(date);
+  return value ? formatoFecha.fechaYHora(value) || value : SIN_CIFRA;
 }
 
 export function humanizeAction(actionType?: LimpiezaDecisionActionType | null) {

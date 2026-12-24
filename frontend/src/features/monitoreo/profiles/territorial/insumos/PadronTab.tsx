@@ -10,6 +10,8 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import "./insumos.css";
 import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
+import { Fecha } from "../../../../../components/Fecha";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
 
 /**
  * Insumos › Padrón (territorial.md §3.3): quién está en el padrón y cuánto
@@ -75,7 +77,7 @@ function PadronTabImpl({
                     <td>{fila.nombre}</td>
                     <td className="is-num">{modelo.conCasos ? fmt(fila.casos) : "—"}</td>
                     {porCuotas ? null : <td className="is-num">{modelo.conCasos ? fmt(fila.umps) : "—"}</td>}
-                    <td>{fila.ultimo || "—"}</td>
+                    <td><Fecha valor={fila.ultimoIso}>{fila.ultimo || SIN_CIFRA}</Fecha></td>
                     {conExcepcion ? <td><EstadoDelCodigo estado={estadoDeExcepcion(fila.estado)} /></td> : null}
                   </tr>
                 ))}

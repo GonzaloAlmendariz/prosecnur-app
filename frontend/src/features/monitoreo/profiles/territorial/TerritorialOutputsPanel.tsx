@@ -10,7 +10,8 @@ import { construirResumen } from "./avance/resumenModel";
 import { partesDelAplicador } from "./control/bandejaModel";
 import { construirEquipo } from "./control/equipoModel";
 import { RotuloDePestana } from "./navegacion/RotuloDePestana";
-import { fechaYHoraDeLima, pctEntero } from "./rotulos";
+import { corteDeLaHoja } from "../../core/barraComun";
+import { pctEntero } from "./rotulos";
 
 export type TerritorialOutputsPanelProps = {
   config?: Partial<MonitoreoConfig>;
@@ -92,7 +93,7 @@ export function TerritorialOutputsPanel({
   reports,
   onPublished,
 }: TerritorialOutputsPanelProps) {
-  const fechaDelCorte = fechaYHoraDeLima(syncedAt);
+  const fechaDelCorte = corteDeLaHoja(syncedAt);
   const hojaDelCliente = (
     <HojaDelCliente
       encabezado="Monitoreo territorial"

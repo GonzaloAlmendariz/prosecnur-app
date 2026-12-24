@@ -53,6 +53,7 @@ describe("textoValorFijado: lo que sale, con su unidad", () => {
   test("un umbral 0–1 declarado en proporción se lee como porcentaje (escalaVisualDeArg)", () => {
     expect(textoValorFijado(f({ arg: "umbral_mostrar_etiqueta", valor: 0.07, unidad: "proporción" }))).toBe("7 %");
     expect(textoValorFijado(f({ arg: "umbral_ocultar_etiqueta", valor: 0, unidad: "proporción" }))).toBe("0 %");
+    expect(textoValorFijado(f({ arg: "size_leyenda", valor: 8.5, unidad: "pt" }))).toBe("8.5 pt");
   });
 
   test("una proporción que no es umbral conserva su unidad", () => {

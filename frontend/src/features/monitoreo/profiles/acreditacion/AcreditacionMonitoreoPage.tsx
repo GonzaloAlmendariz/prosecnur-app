@@ -284,6 +284,8 @@ import { phoneRowNumber, phoneRowOptionalNumber, phoneRowRatioPct, phoneAttemptV
 import { formatCaseLabel, isTelefonicoMonitoreoState, pctFrom, unknownArray } from "../../core/baseComunTelAcr";
 import { AcreditacionCumplimientoBadge } from "../../core/CumplimientoChip";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
+import * as formatoFecha from "../../../../lib/formatoFecha";
+import { Fecha } from "../../../../components/Fecha";
 export { caseResponseDateTimeLabel, caseResponseTimeDetailLabel } from "../../core/rotulosComunes";
 
 const ACREDITACION_ROUTE = MONITOREO_MODOS.find((route) => route.family === "acreditacion") ?? MONITOREO_MODOS[0];
@@ -1850,10 +1852,6 @@ type AcreditacionCalendarReportRow = {
   isException: boolean;
 };
 
-const CALENDAR_DATE_FORMATTER = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short" });
-const CALENDAR_WEEKDAY_FORMATTER = new Intl.DateTimeFormat("es-PE", { weekday: "short" });
-const ACREDITACION_FIELD_PHASE_ID = "acreditacion-campo";
-
 export type AcreditacionFieldScheduleDraft = {
   startWeek: number;
   durationWeeks: number;
@@ -1914,14 +1912,14 @@ export function upsertAcreditacionFieldSchedulePhase(
   return phases.map((phase, index) => index === targetIndex ? nextPhase : phase);
 }
 
+const ACREDITACION_FIELD_PHASE_ID = "acreditacion-campo";
+
 function formatCalendarDateLabel(value: string | null | undefined) {
-  const date = parseCalendarIsoDate(value);
-  return date ? CALENDAR_DATE_FORMATTER.format(date).replace(".", "") : "";
+  return formatoFecha.fechaCorta(parseCalendarIsoDate(value));
 }
 
 function formatCalendarWeekdayLabel(value: string | null | undefined) {
-  const date = parseCalendarIsoDate(value);
-  return date ? CALENDAR_WEEKDAY_FORMATTER.format(date).replace(".", "") : "";
+  return formatoFecha.diaDeLaSemana(parseCalendarIsoDate(value));
 }
 
 function calendarReportScheduleRows(phase: MonitoreoStrategyPhase): AcreditacionCalendarReportRow[] {
@@ -4548,9 +4546,7 @@ type AcreditacionPhoneNoAnswerCase = {
 function phoneCaseDateLabel(row: Record<string, unknown>) {
   const raw = phoneRowValue(row, ["Fecha"], "");
   if (!raw || normalizeSourceMatch(raw).includes("sin fecha")) return "";
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
+  return formatoFecha.fechaCorta(raw) || raw;
 }
 
 function phoneNoAnswerCaseFromRow(row: Record<string, unknown>, index: number, ownerKey: string): AcreditacionPhoneNoAnswerCase {
@@ -4785,7 +4781,7 @@ function AcreditacionPhoneQualityAlertsPanel({
           <strong><ShieldAlert size={16} /> Observaciones de llamadas y asignación</strong>
         </div>
         <div className="mon-quality-alert-meta">
-          <span>{generatedAt ? formatDate(generatedAt) : "Sin sincronizar"}</span>
+          <span><Fecha valor={generatedAt}>{generatedAt ? formatDate(generatedAt) : "Sin sincronizar"}</Fecha></span>
           <span>{formatMetric(observationCount)} activa{observationCount === 1 ? "" : "s"}</span>
         </div>
       </header>
@@ -5229,7 +5225,7 @@ function AcreditacionPhoneComparisonCaseCard({
       </div>
       <footer>
         {responsible ? <span>{responsible}</span> : null}
-        {date ? <span>{formatDate(date)}</span> : null}
+        {date ? <span><Fecha valor={date}>{formatDate(date)}</Fecha></span> : null}
         <span>{tone === "ok" ? "Efectivas coinciden" : tone === "warning" ? "Cruce pendiente" : "Sin efectiva"}</span>
       </footer>
     </section>
@@ -8826,7 +8822,7 @@ function AcreditacionCaseDetail({
         <div><dt>Cuenta avance</dt><dd>{caseCountsLabel(item)}</dd></div>
         <div><dt>Responsable/recopilador</dt><dd>{internalQueryCollectorDisplayLabel(item)}</dd></div>
         <div><dt>Response ID</dt><dd>{item.response_id || "Sin response_id"}</dd></div>
-        <div><dt>Fecha y hora</dt><dd>{caseResponseDateTimeLabel(item)}</dd></div>
+        <div><dt>Fecha y hora</dt><dd><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></dd></div>
         <div><dt>Hora respuesta</dt><dd>{caseResponseTimeDetailLabel(item)}</dd></div>
         <div><dt>Duplicados</dt><dd>{Number(item.duplicate_count ?? item.duplicate_group_size ?? 0) > 1 ? fmt(item.duplicate_count ?? item.duplicate_group_size) : "No"}</dd></div>
       </dl>
@@ -9205,7 +9201,7 @@ function AcreditacionPlatformRecordsView({
                         <DetalleDeCelda referencia={caseDisplayName(item)} detalle={item.response_id} />
                       </td>
 	                      <td>
-	                        <span>{caseResponseDateTimeLabel(item)}</span>
+	                        <span><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></span>
 	                        <DetalleDeCelda referencia={caseResponseDateTimeLabel(item)} detalle={caseResponseTimeDetailLabel(item)} />
 	                      </td>
                       <td>
@@ -13615,6 +13611,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
           barraDelModo={{
             indicadores: nav.indicadores,
             corte: corteCorto(state?.synced_at),
+            corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(state?.synced_at)),
             estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
             actualizar: actualizarDelModo.actualizar,
             otrasActualizaciones: actualizarDelModo.otrasActualizaciones,

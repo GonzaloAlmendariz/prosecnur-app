@@ -4,6 +4,7 @@
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
 import type { CargaPlatformProvider } from "../../../api/client";
 import type { ItemCatalogo } from "../plataforma/modeloPlataforma";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 /** Cómo se llama una fuente en cada plataforma. */
 export const FUENTE_DE: Record<CargaPlatformProvider, { una: string; singular: string; plural: string; paso: string }> = {
@@ -33,13 +34,12 @@ export function conteoDelCatalogo(provider: CargaPlatformProvider, visibles: num
     : `${formatoConteo(visibles)} de ${formatoConteoDe(total, singular, plural)}`;
 }
 
-/** "Modificada el 12 oct. 2026"; vacío si la plataforma no da la fecha. */
+/** "Modificada el 12 oct"; vacío si la plataforma no da la fecha. */
 export function modificadoEl(provider: CargaPlatformProvider, fecha: string | null): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha ?? "");
   if (!m) return "";
   // Solo el día, sin zona horaria: "2026-02-01" no se vuelve 31 de enero.
-  const dia = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  const texto = dia.toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric" });
+  const texto = formatoFecha.fechaCorta(m[0]);
   return `${provider === "kobo" ? "Modificado" : "Modificada"} el ${texto}`;
 }
 

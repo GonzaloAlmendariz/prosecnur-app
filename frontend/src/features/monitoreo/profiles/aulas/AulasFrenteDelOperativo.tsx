@@ -5,6 +5,8 @@ import { COLOR_RESULTADO } from "../../coloresDeResultado";
 import { ChipHora, ChipLugar } from "./AulasSistemaPabellon";
 import { frenteDelOperativo } from "./frenteDelOperativo";
 import { fmt } from "./kpisDeAulas";
+import * as formatoFecha from "../../../../lib/formatoFecha";
+import { Fecha } from "../../../../components/Fecha";
 
 /**
  * A qué aulas hay que ir a reclamar hoy.
@@ -15,10 +17,7 @@ import { fmt } from "./kpisDeAulas";
  */
 
 function fechaCorta(iso: string): string {
-  const d = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return iso;
-  const dia = d.toLocaleDateString("es-PE", { weekday: "short" }).replace(".", "");
-  return `${dia} ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return formatoFecha.fechaDia(iso) || iso;
 }
 
 /**
@@ -58,10 +57,7 @@ export function AulasFrenteDelOperativo({ filas, partes, corte }: {
   // no el reloj del navegador, así que un proyecto reabierto días después
   // contaba el atraso contra un día que el panel no nombraba en ninguna parte.
   const diaDelCorte = (() => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(corte)) return "";
-    const [a, m, d] = corte.split("-").map(Number);
-    return new Date(a, m - 1, d).toLocaleDateString("es-PE",
-      { day: "numeric", month: "long" });
+    return /^\d{4}-\d{2}-\d{2}$/.test(corte) ? formatoFecha.fechaCorta(corte) : "";
   })();
   const ancho = f.vencidas ? Math.round((100 * f.vencidasConParte) / f.vencidas) : 100;
 
@@ -143,7 +139,7 @@ export function AulasFrenteDelOperativo({ filas, partes, corte }: {
               </span>
               <span className="aulas-frente-codigo">{a.codigo}</span>
               <span className="aulas-frente-facultad" title={a.facultad}>{a.facultad}</span>
-              <span className="aulas-frente-cuando">{fechaCorta(a.fecha)}</span>
+              <span className="aulas-frente-cuando"><Fecha valor={a.fecha}>{fechaCorta(a.fecha)}</Fecha></span>
               {/* El `title` lleva el texto ENTERO del Excel —«LUN 16:00 V110»—
                   aunque la celda muestre la sesión ya ordenada: el vocabulario
                   del equipo no se pierde. La hora y el aula van como el par de

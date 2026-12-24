@@ -67,8 +67,8 @@ describe("pasos plegados y abiertos", () => {
 
   it("un paso hecho se resume en una línea con sus cifras", () => {
     expect(resumenDelPaso("publicos", estado)).toBe("2 públicos en la prueba, 1 con horario de oficina (08:30 a 17:00)");
-    expect(resumenDelPaso("asignacion", estado)).toBe("Asignados el 11/11 con la semilla 20261103: 140 personas, 50/50");
-    expect(resumenDelPaso("etiquetas", estado)).toBe('"Envío mañana" y "Envío tarde" puestas el 11/11');
+    expect(resumenDelPaso("asignacion", estado)).toBe("Asignados el 11 nov con la semilla 20261103: 140 personas, 50/50");
+    expect(resumenDelPaso("etiquetas", estado)).toBe('"Envío mañana" y "Envío tarde" puestas el 11 nov');
   });
 
   it("un paso pendiente dice lo que le falta", () => {
@@ -107,7 +107,7 @@ describe("plan", () => {
   });
 
   it("la banda del recordatorio lleva su fecha y si ya salió", () => {
-    expect(cabeceraDeRonda(estado.horario.plan, 1)).toEqual({ fecha: "12/11", salio: false });
+    expect(cabeceraDeRonda(estado.horario.plan, 1)).toEqual({ fecha: "12 nov", salio: false });
     expect(cabeceraDeRonda(estado.horario.plan, 2)).toEqual({ fecha: "", salio: false });
   });
 });

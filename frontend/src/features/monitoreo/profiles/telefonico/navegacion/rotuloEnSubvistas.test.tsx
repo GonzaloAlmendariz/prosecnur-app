@@ -59,7 +59,7 @@ describe("rótulo en las sub-vistas y en Insistencia", () => {
   });
 
   it("Salvedades encabeza su tarjeta con el rótulo, con filas y vacía (C3)", () => {
-    const fila = { id: "1", fecha: "02/07", codigo: "PDM1218", responsable: "Ana", kobo: "Completa", fuente: "Kobo", hojaDice: "No barrido", queHacer: "Revisar" };
+    const fila = { id: "1", fecha: "2 jul", codigo: "PDM1218", responsable: "Ana", kobo: "Completa", fuente: "Kobo", hojaDice: "No barrido", queHacer: "Revisar" };
     const lleno = pintar(<Salvedades filas={[fila]} elegida="1" revisadas={424} onElegir={() => {}} detalle={null} />);
     expect(lleno.indexOf("data-rotulo-de-pestana")).toBeLessThan(lleno.indexOf("<b>Efectivas no identificables</b>"));
     expect(lleno).toContain(">PDM1218<");
@@ -86,7 +86,7 @@ describe("rótulo en las sub-vistas y en Insistencia", () => {
     const html = pintar(<Calendario state={state} reports={reports} />);
     expect(html.indexOf("data-rotulo-de-pestana")).toBeLessThan(html.indexOf("<b>Cronograma de campo</b>"));
     expect(html).toContain("Días de campo del corte");
-    expect(html.match(/>30\/06</g)?.length).toBe(1);
+    expect(html.match(/>30 jun</g)?.length).toBe(1);
     expect(html).toContain(">5<");
   });
 });

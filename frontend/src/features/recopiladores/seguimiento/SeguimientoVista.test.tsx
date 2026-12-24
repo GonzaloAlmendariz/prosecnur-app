@@ -222,7 +222,7 @@ describe("Prueba de horarios", () => {
     // Asignados y sin etiquetas: el siguiente paso es el 3.
     expect(html).toMatch(/rec-seg-paso is-sigue is-abierto"[^>]*aria-labelledby="rec-seg-paso-etiquetas"/);
     // Hechos plegados a su resumen, con "Cambiar"; el que sigue, abierto; pendientes con lo que falta.
-    expect(t).toContain("Asignados el 11/11 con la semilla 20261111: 2,970 personas, 50/50");
+    expect(t).toContain("Asignados el 11 nov con la semilla 20261111: 2,970 personas, 50/50");
     expect(t).not.toContain("Volver a asignar");
     expect(t).toContain("Cambiar");
     expect(t).toContain("Poner las etiquetas en Mailchimp");

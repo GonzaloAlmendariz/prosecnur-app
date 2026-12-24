@@ -1,5 +1,6 @@
 import { AulasAvanceDiario } from "./AulasAvanceDiario";
 import { fmt, fmtCuenta } from "./kpisDeAulas";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * Cómo avanzó la recolección, día por día.
@@ -34,10 +35,8 @@ export type RitmoDiario = {
 
 /** «Lun 10/08», que es como se nombra un día de campo en el resto del perfil. */
 function etiquetaDeDia(iso: string) {
-  const d = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return iso;
-  const dia = d.toLocaleDateString("es-PE", { weekday: "short" });
-  return `${dia.charAt(0).toUpperCase()}${dia.slice(1, 3)} ${d.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit" })}`;
+  const dia = formatoFecha.fechaDia(iso);
+  return dia ? `${dia.charAt(0).toUpperCase()}${dia.slice(1)}` : iso;
 }
 
 export function AulasRitmoDiario({ ritmo, hasta }: {

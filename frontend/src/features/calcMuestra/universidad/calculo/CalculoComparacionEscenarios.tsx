@@ -18,12 +18,9 @@ import {
 } from "../shared/constants";
 import type { UniversityAulasScenario } from "../shared/study";
 import "./calculoComparacionEscenarios.css";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 const DECIMAL = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });
-const DATE = new Intl.DateTimeFormat("es-PE", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 function fmtDelta(value: number): string {
   return fmtSignedInt(value).replace("-", "−");
@@ -34,8 +31,7 @@ function fmtPrecision(value: number): string {
 }
 
 function fmtDate(value: string): string {
-  const parsed = new Date(value);
-  return Number.isFinite(parsed.getTime()) ? DATE.format(parsed) : value;
+  return formatoFecha.fechaYHora(value) || value;
 }
 
 function fmtHash(value: string): string {

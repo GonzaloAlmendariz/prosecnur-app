@@ -36,6 +36,8 @@ import { nombreEnLaHoja } from "./discrepanciasModel";
 import "./controlTelefonico.css";
 import "./supervision.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
 
 function n(valor: number) {
   return formatoConteo(valor);
@@ -50,9 +52,7 @@ function n(valor: number) {
  */
 /** «2026-07-01» → «01/07», como el resto de fechas del perfil; otro formato pasa tal cual. */
 function fechaDeEnvio(valor: string | null | undefined) {
-  if (!valor) return "—";
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor);
-  return iso ? `${iso[3]}/${iso[2]}` : valor;
+  return valor ? formatoFecha.fechaCorta(valor.slice(0, 10)) || valor : SIN_CIFRA;
 }
 
 export function Supervision({

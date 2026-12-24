@@ -83,7 +83,7 @@ describe("semántica de navegación de Monitoreo", () => {
     expect(html).toContain('data-rail-tooltip="Recopiladores\n1 enlace · inclusión"');
     expect(html).toContain('class="pulso-context-tab-rail-footer"');
     // Día y mes: el año vive en el `title`, no en la cápsula del rail.
-    expect(html).toContain('class="mon-rail-sync-date">23/07</span>');
+    expect(html).toContain('class="mon-rail-sync-date">23 jul</span>');
     expect(html).toContain('title="Última actualización: 23/07/26');
     expect(html).toContain('class="mon-rail-sync-time">10:20</span>');
     expect(html).toContain('title="Última actualización: 23/07/26, 10:20 a. m."');
@@ -124,8 +124,8 @@ describe("semántica de navegación de Monitoreo", () => {
 
     // Sin año: la cápsula compite por 40 px de ancho en el rail y el año no
     // aporta a un corte reciente. Se conserva en el `title`.
-    expect(updated).toContain('class="mon-rail-sync-date">09/07</span>');
-    expect(updated).toContain('09/07/26');
+    expect(updated).toContain('class="mon-rail-sync-date">9 jul</span>');
+    expect(updated).toContain('9 de julio de 2026, 07:24');
     expect(updated).toContain('class="mon-rail-sync-time">07:24</span>');
     // La ausencia va en dos líneas, como fecha y hora: en una sola se cortaba.
     expect(empty).toContain('class="mon-rail-sync-date">Sin</span>');

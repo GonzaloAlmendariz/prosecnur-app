@@ -27,8 +27,8 @@ describe("semanasDeCarga agrupa las fechas en semanas de lunes a domingo", () =>
   it("la etiqueta dice el rango de la semana de calendario, no de sus fechas", () => {
     // La semana ES de lunes a domingo aunque el campo solo pise dos días: así
     // «Hoy» cae siempre en alguna, esté agendado o no.
-    expect(semanas[0].etiqueta).toBe("del 14/09 al 20/09");
-    expect(semanas[1].etiqueta).toBe("del 21/09 al 27/09");
+    expect(semanas[0].etiqueta).toBe("del 14 al 20 set");
+    expect(semanas[1].etiqueta).toBe("del 21 al 27 set");
   });
 
   it("el carril no es una semana", () => {

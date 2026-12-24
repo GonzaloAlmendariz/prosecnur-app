@@ -300,7 +300,7 @@ describe("lista y archivos", () => {
   it("estado de cada archivo en una línea", () => {
     const base = { clave: "base_limpia" as const, nombre: "Base limpia", archivo: "b.xlsx", formato: "xlsx", causas: [], causa_estado: null, generado_en: "2026-11-12T10:53:15Z", file_id: "f", disponible: true, guardado_en: null, contenido: [] };
     expect(lineaDeArchivo({ ...base, estado: "al_dia" }).tono).toBe("ok");
-    expect(lineaDeArchivo({ ...base, estado: "al_dia" }).texto).toMatch(/^Al día, 12 nov \d\d:\d\d$/);
+    expect(lineaDeArchivo({ ...base, estado: "al_dia" }).texto).toMatch(/^Al día, 12 nov, \d\d:\d\d$/);
     expect(lineaDeArchivo({ ...base, estado: "desactualizado", causas: ["cambiaron_las_decisiones"] })).toEqual({ texto: "Desactualizado: cambiaron las decisiones", tono: "aviso" });
     expect(lineaDeArchivo({ ...base, estado: "al_dia", disponible: false }).texto).toMatch(/\. No se guardó con el proyecto$/);
     expect(lineaDeArchivo({ ...base, estado: "no_generado" }).texto).toBe("Se genera al cerrar la base");

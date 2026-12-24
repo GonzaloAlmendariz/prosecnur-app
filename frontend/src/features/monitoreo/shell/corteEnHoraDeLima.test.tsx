@@ -17,15 +17,15 @@ describe("el corte en hora de Lima", () => {
   it("la barra y el pie del rail dicen la misma hora con el equipo en UTC", () => {
     vi.stubEnv("TZ", "UTC");
     const sello = "2026-11-16T23:10:00Z";
-    expect(corteCorto(sello)).toBe("16/11/26 18:10");
+    expect(corteCorto(sello)).toBe("16 nov, 18:10");
     const pie = renderToStaticMarkup(<MonitoreoRailLastUpdate label="Corte" value={sello} />);
-    expect(pie).toContain('<span class="mon-rail-sync-date">16/11</span>');
+    expect(pie).toContain('<span class="mon-rail-sync-date">16 nov</span>');
     expect(pie).toContain('<span class="mon-rail-sync-time">18:10</span>');
   });
 
   it("el corte de la barra separa el año, que cede con la banda angosta", () => {
-    const html = renderToStaticMarkup(<CorteDeLaBarra corte="16/11/26 18:10" />);
-    expect(html).toBe('16/11<span class="mon-modo-corte-anio">/26</span> 18:10');
+    const html = renderToStaticMarkup(<CorteDeLaBarra corte="16 nov 2025, 18:10" />);
+    expect(html).toBe('16 nov<span class="mon-modo-corte-anio"> 2025</span>, 18:10');
     expect(renderToStaticMarkup(<CorteDeLaBarra corte="Sin corte" />)).toBe("Sin corte");
   });
 });

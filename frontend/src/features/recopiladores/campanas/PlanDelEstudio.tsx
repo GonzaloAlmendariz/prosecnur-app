@@ -30,6 +30,7 @@ import { PANEL_CONCILIAR_MAILCHIMP } from "./panelesCampanas";
 import { ROTULO_DEL_TIPO } from "./modeloRegistro";
 import { lunesDelRango, modeloDelPlan, posicionEn, type FilaDelPublico, type TonoDeHito } from "./modeloPlanDelEstudio";
 import "./planDelEstudio.css";
+import { Fecha } from "../../../components/Fecha";
 
 const ICONO: Record<TipoDeCampana, typeof Mail> = { correo: Mail, telefonica: Phone, aulas: School, territorial: MapPin, supervision: ClipboardCheck };
 
@@ -174,7 +175,7 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
                 <span className="rec-plan-eje-vacio" />
                 <div className="rec-plan-pista">
                   {lunesDelRango(modelo.rango).map((d) => (
-                    <span key={d} className="rec-plan-semana" style={{ left: `${posicionEn(modelo.rango!, d) - 50 / modelo.rango!.dias}%` }}>{fechaCorta(d)}</span>
+                    <span key={d} className="rec-plan-semana" style={{ left: `${posicionEn(modelo.rango!, d) - 50 / modelo.rango!.dias}%` }}><Fecha valor={d}>{fechaCorta(d)}</Fecha></span>
                   ))}
                 </div>
               </div>

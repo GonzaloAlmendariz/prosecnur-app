@@ -99,6 +99,6 @@ describe("AulasAgendaPorDia plegable", () => {
     expect(html).toContain("<summary");
     // Lo que se lee con la franja cerrada.
     expect(plano).toMatch(/\d+ días de campo/);
-    expect(plano).toContain("de Lunes 10/08 a Martes 11/08");
+    expect(plano).toContain("de Lunes 10 ago a Martes 11 ago");
   });
 });

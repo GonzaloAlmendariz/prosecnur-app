@@ -14,6 +14,7 @@ import {
 } from "../../../../api/client";
 import { EmptyState } from "../../../../components/States";
 import { pedirConfirmacion } from "../../../../components/ConfirmarAccion";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 type TerritorialProductionAnnulmentRequest = {
   phase?: MonitoreoTerritorialPhase;
@@ -559,9 +560,7 @@ function territorialAnnulmentStatusLabel(value: string | undefined | null) {
 }
 
 function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  return formatoFecha.fechaYHora(value) || value;
 }
 
 function formatMetric(value: unknown, fallback = "0") {

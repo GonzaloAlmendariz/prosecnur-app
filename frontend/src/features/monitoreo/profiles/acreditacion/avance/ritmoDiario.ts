@@ -1,5 +1,6 @@
 import type { MonitoreoReportWeekday } from "../../../../../api/client";
 import { formatDate, normalizeSourceMatch } from "../formato";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 // Familia de helpers del ritmo diario (puntos por día, cortes de reporte y
 // calendario del reporte al cliente), extraída del page-file congelado
@@ -190,7 +191,7 @@ export function compactAdvanceDateTickLabel(value: string) {
   if (isAcreditacionNoDateLabel(value)) return "S/D";
   const parsed = parseAcreditacionDailyDate(value);
   if (!parsed) return shortAdvanceDateLabel(value);
-  const month = parsed.toLocaleDateString("es-PE", { month: "short" }).replace(".", "").toLowerCase();
+  const month = formatoFecha.fechaCorta(parsed).split(" ")[1];
   return `${month}<br>${String(parsed.getDate()).padStart(2, "0")}`;
 }
 
@@ -205,16 +206,20 @@ export function advanceAxisDate(value: string) {
   return parsed ? calendarIsoDate(parsed) : shortAdvanceDateLabel(value);
 }
 
+/** "30/06/2026" y "2026/06/30", que el lector de la serie no reconoce, como `Date`. */
+function fechaDeOtraForma(value: string): Date | null {
+  const diaPrimero = value.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+  const anioPrimero = value.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+  const [anio, mes, dia] = diaPrimero ? [diaPrimero[3], diaPrimero[2], diaPrimero[1]] : anioPrimero ? anioPrimero.slice(1) : [];
+  if (!anio) return null;
+  const completa = anio.length === 2 ? `20${anio}` : anio;
+  return formatoFecha.leerFecha(`${completa}-${mes.padStart(2, "0")}-${dia.padStart(2, "0")}`);
+}
+
 export function shortAdvanceDateLabel(value: string) {
   if (isAcreditacionNoDateLabel(value)) return ACREDITACION_DAILY_NO_DATE_LABEL;
-  const parsed = parseAcreditacionDailyDate(value);
-  if (parsed) {
-    return parsed.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit" });
-  }
-  const dayFirst = value.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
-  if (dayFirst) return `${dayFirst[1].padStart(2, "0")}/${dayFirst[2].padStart(2, "0")}`;
-  const yearFirst = value.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
-  if (yearFirst) return `${yearFirst[3].padStart(2, "0")}/${yearFirst[2].padStart(2, "0")}`;
+  const parsed = parseAcreditacionDailyDate(value) ?? fechaDeOtraForma(value);
+  if (parsed) return formatoFecha.fechaCorta(parsed);
   return value.length > 6 ? value.slice(5) : value;
 }
 

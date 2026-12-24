@@ -22,6 +22,7 @@ import { clasePublico, paletaDePublicos } from "../paletaPublicos";
 import "../paletaPublicos.css";
 import { useSubvistaEnFoco } from "../../../core/subvistaEnFoco";
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
+import { Fecha } from "../../../../../components/Fecha";
 
 const GRAFICOS_DE_RITMO = ["publico", "acumulado"] as const;
 
@@ -140,7 +141,7 @@ export function RitmoVista({ actores, diarioGeneral, diarioPorPublico, fuentes, 
               <thead>
                 <tr>
                   <th scope="col"><Termino>Público</Termino></th>
-                  {mapa.semanas.map((semana) => <th key={semana} scope="col" className="is-num">{fechaCorta(semana)}</th>)}
+                  {mapa.semanas.map((semana) => <th key={semana} scope="col" className="is-num"><Fecha valor={semana}>{fechaCorta(semana)}</Fecha></th>)}
                 </tr>
               </thead>
               <tbody>
@@ -210,7 +211,7 @@ export function RitmoVista({ actores, diarioGeneral, diarioPorPublico, fuentes, 
             ) : (
               <ul className="acr-ri-ultimas">
                 {pulso.ultimaPorPublico.map((item) => (
-                  <li key={item.publico}><span>{item.publico}</span><b className="acr-av-num">{item.fecha ? fechaCorta(item.fecha) : "Sin efectivas"}</b></li>
+                  <li key={item.publico}><span>{item.publico}</span><b className="acr-av-num"><Fecha valor={item.fecha}>{item.fecha ? fechaCorta(item.fecha) : "Sin efectivas"}</Fecha></b></li>
                 ))}
               </ul>
             )}

@@ -1,4 +1,5 @@
 import { AlertTriangle } from "../../../../vendor/lucide-react";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * El plan de aulas que Monitoreo enseña no es el del sorteo vigente.
@@ -43,9 +44,5 @@ export function AulasOrigenDesfasado({ origen }: {
  */
 export function fechaDeCorrida(runId?: string): string {
   const m = /_(\d{4})(\d{2})(\d{2})\d{6}_/.exec(runId ?? "");
-  if (!m) return "";
-  const [, a, mes, d] = m;
-  const fecha = new Date(Number(a), Number(mes) - 1, Number(d));
-  if (Number.isNaN(fecha.getTime())) return "";
-  return fecha.toLocaleDateString("es-PE", { day: "numeric", month: "long" });
+  return m ? formatoFecha.fechaCorta(`${m[1]}-${m[2]}-${m[3]}`) : "";
 }

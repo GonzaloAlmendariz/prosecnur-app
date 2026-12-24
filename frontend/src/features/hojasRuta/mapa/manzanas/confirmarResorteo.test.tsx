@@ -8,7 +8,7 @@ const nada = () => undefined;
 
 describe("volver a sortear una muestra enviada (1 nov 2026)", () => {
   test("la fecha del sorteo se lee del ISO y falta sin dato", () => {
-    expect(fechaDelSorteo("2026-11-01T15:30:00Z")).toMatch(/2026/);
+    expect(fechaDelSorteo("2026-11-01T15:30:00Z")).toMatch(/^1 nov, \d\d:30$/);
     expect(fechaDelSorteo(null)).toBeNull();
     expect(fechaDelSorteo("")).toBeNull();
     expect(fechaDelSorteo("no es fecha")).toBeNull();

@@ -133,7 +133,7 @@
     } else if (as.integer(size$width) < .CMAIL_BANNER_W - .CMAIL_BANNER_W_TOL ||
                size$width / size$height < .CMAIL_BANNER_RATIO[[1]] || size$width / size$height > .CMAIL_BANNER_RATIO[[2]]) {
       .cmail_check("banner_size", "error", sprintf("%d×%d", as.integer(size$width), as.integer(size$height)),
-                   "El banner de mailing mide al menos 1200 px de ancho (lo ideal, 1200 × 600) y tiene forma de banner, entre 4:3 y 3,4:1.",
+                   "El banner de mailing mide al menos 1200 px de ancho (lo ideal, 1200 × 600) y tiene forma de banner, entre 4:3 y 3.4:1.",
                    targets = list(.cmail_target("__cabecera")))
     } else if (isTRUE(img$bytes > .CMAIL_BANNER_MAX_BYTES)) {
       .cmail_check("banner_size", "warning", as.integer(img$bytes), "El banner supera 1 MB; tarda en cargar.")
@@ -355,7 +355,7 @@
                  targets = targets)
   } else if (ratio < 4.5) {
     .cmail_check("accent_contrast", "warning", ratio,
-                 sprintf("El texto blanco sobre el acento %s tiene contraste %.2f:1; se recomienda 4,5:1.", accent, ratio),
+                 sprintf("El texto blanco sobre el acento %s tiene contraste %.2f:1 y se recomienda 4.5:1.", accent, ratio),
                  targets = targets)
   } else {
     .cmail_check("accent_contrast", "ok", ratio, sprintf("Contraste del texto blanco sobre el acento: %.2f:1.", ratio))
@@ -373,14 +373,14 @@
   accent <- .cmail_one(tpl$theme$accent) %||% .CMAIL_DEFAULT_ACCENT
   ink <- .cmail_accent_ink(.cmail_theme_palette(tpl, accent, accent), accent)
   ratio <- round(ink$ratio, 2)
-  fmt <- formatC(ink$ratio, format = "f", digits = 2, decimal.mark = ",")
+  fmt <- formatC(ink$ratio, format = "f", digits = 2, decimal.mark = ".")
   targets <- lapply(blocks, function(b) .cmail_target(as.character(b$block_id), "tone"))
   push(if (ink$ok) {
     .cmail_check("paragraph_accent_contrast", "ok", ratio,
                  sprintf("Los párrafos en tono acento se leen sobre el fondo: %s:1.", fmt))
   } else {
     .cmail_check("paragraph_accent_contrast", "warning", ratio,
-                 sprintf("El acento %s se lee poco sobre el fondo %s (%s:1; mínimo 4,5:1), así que los párrafos en tono acento salen del color del texto.",
+                 sprintf("El acento %s se lee poco sobre el fondo %s (%s:1, mínimo 4.5:1), así que los párrafos en tono acento salen del color del texto.",
                          ink$accent, ink$bg, fmt),
                  targets = targets)
   })

@@ -2,11 +2,10 @@ import { AlertTriangle } from "../../vendor/lucide-react";
 import { Dialog } from "../../components/Dialog";
 import { PulsoButton } from "../../components/PulsoButton";
 import type { ArchivoCambiado } from "./archivoCambiado";
+import * as formatoFecha from "../../lib/formatoFecha";
 
 function fechaCorta(iso: string): string {
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return "";
-  return fecha.toLocaleString("es-PE", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false });
+  return formatoFecha.fechaYHora(iso);
 }
 
 /**
