@@ -1685,6 +1685,8 @@
     blueprint     = "pie",
     args = c(list(
       list(name = "var", label = "Variable", tipo_input = "variable", grupo = "datos"),
+      list(name = "casos_leyenda", label = "Casos en la leyenda", tipo_input = "bool", grupo = "valores", default = FALSE,
+           descripcion = "Escribe bajo cada respuesta de la leyenda sus casos, por ejemplo \"150 de 178 egresados\". Solo en láminas de un gráfico con leyenda: la dona de dos respuestas ya los dice en su frase."),
       list(name = "top_k", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",
            descripcion = "Muestra las categorías más frecuentes hasta este número y junta el resto en \"Otros\". Conviene con más de 6 categorías. Vacío: todas."),
       list(name = "etiqueta_otros", label = "Etiqueta de Otros", tipo_input = "string", grupo = "filtro",
@@ -1705,6 +1707,8 @@
            descripcion = "La respuesta cuya cifra va al centro de la dona y abre la lectura. Vacío: en lámina completa, la primera; en un panel, ninguna (cada cifra va en su porción)."),
       list(name = "frase_centro", label = "Frase del centro", tipo_input = "string", grupo = "textos",
            descripcion = "Lo que se lee bajo la cifra del centro («conoce la misión»). Vacío: el nombre de la respuesta."),
+      list(name = "casos_leyenda", label = "Casos en la leyenda", tipo_input = "bool", grupo = "valores", default = FALSE,
+           descripcion = "Escribe bajo cada respuesta de la leyenda sus casos, por ejemplo \"150 de 178 egresados\". Solo en láminas de un gráfico con leyenda: la dona de dos respuestas ya los dice en su frase."),
       list(name = "top_k", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",
            descripcion = "Muestra las categorías más frecuentes hasta este número y junta el resto en \"Otros\". Conviene con más de 6 categorías. Vacío: todas."),
       list(name = "etiqueta_otros", label = "Etiqueta de Otros", tipo_input = "string", grupo = "filtro",

@@ -2685,7 +2685,8 @@ p_barras_multiapiladas <- function(
 #' @family reporte
 #' @export
 p_pie <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
-                  overrides = list(), base = list(), filtros = list(), orden_categorias = NULL) {
+                  overrides = list(), base = list(), filtros = list(), orden_categorias = NULL,
+                  casos_leyenda = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
     .plan_spec_abort("`var` debe ser character(1) no vacio.")
   }
@@ -2703,6 +2704,7 @@ p_pie <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
 
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")
+  overrides <- .ppt_slot_override(overrides, "casos_leyenda", casos_leyenda, "bool")   # los casos bajo cada respuesta de la leyenda
   filtros <- .ppt_norm_filters(filtros)
 
   el <- list(
@@ -2724,7 +2726,7 @@ p_pie <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
 #' @export
 p_donut <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
                   overrides = list(), base = list(), filtros = list(), orden_categorias = NULL,
-                  al_centro = NULL, frase_centro = NULL) {
+                  al_centro = NULL, frase_centro = NULL, casos_leyenda = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
     .plan_spec_abort("`var` debe ser character(1) no vacio.")
   }
@@ -2745,6 +2747,7 @@ p_donut <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
   # Recetario p70: la respuesta del centro y su frase (inventario de configuraciones, ítem 9).
   overrides <- .ppt_slot_override(overrides, "al_centro", al_centro, "texto")
   overrides <- .ppt_slot_override(overrides, "frase_centro", frase_centro, "texto")
+  overrides <- .ppt_slot_override(overrides, "casos_leyenda", casos_leyenda, "bool")   # los casos bajo cada respuesta de la leyenda
   filtros <- .ppt_norm_filters(filtros)
 
   el <- list(
