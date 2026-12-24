@@ -6,12 +6,13 @@ import { useMemo, useReducer, useState } from "react";
 import { Shuffle } from "../../../vendor/lucide-react";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
 import { PulsoInput } from "../../../components/PulsoInput";
+import { GlidingTabList } from "../../../components/GlidingTabList";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { renderMarkdownInline } from "../helpers/markdown";
 import { conTablasHtml } from "../helpers/markdownTabla";
 import "../helpers/markdownTabla.css";
 import { semillaNueva } from "../shell/simulador/calculosPrueba";
-import { generarConjoint, validarDiseno, type DisenoConjoint } from "./modeloConjoint";
+import { generarConjoint, parteDeParesIguales, validarDiseno, type DisenoConjoint } from "./modeloConjoint";
 import { parDeMuestra as elegirPar } from "./muestraPar";
 import { disenoInicial, reducirConjoint } from "./estadoPanelConjoint";
 import { EditorAtributos } from "./EditorAtributos";
@@ -22,6 +23,15 @@ function parDeMuestra(d: DisenoConjoint, semilla: number): string | null {
   const par = elegirPar(d, semilla);
   if (!par) return null;
   return conTablasHtml(par.tabla.replace(/\$\{([^}]+)\}/g, (_m, n: string) => par.valores[n] ?? ""), renderMarkdownInline);
+}
+
+const pct = (x: number) => `${(x * 100).toFixed(1)} %`;
+
+/** Cuántos pares saldrían iguales con los perfiles elegidos por separado y qué hace "Evitar". */
+export function textoParesIguales(parte: number, pares: number, evitar: boolean): string {
+  const personas = 1 - (1 - parte) ** pares;
+  if (evitar) return `Sin este ajuste, el ${pct(parte)} de los pares tendría dos perfiles iguales. Cuando ocurre, el segundo toma otro nivel de un atributo elegido al azar.`;
+  return `El ${pct(parte)} de los pares tendrá dos perfiles iguales, que no aportan a la comparación. Con ${pares} ${pares === 1 ? "par" : "pares"} por persona, el ${pct(personas)} de las personas verá al menos uno.`;
 }
 
 export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
@@ -43,6 +53,8 @@ export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
     const { survey } = generarConjoint(d);
     return { calculos: survey.filter((f) => f.type === "calculate").length, paginas: d.tareas };
   }, [d, problemas]);
+
+  const iguales = useMemo(() => (problemas.length ? null : parteDeParesIguales(d.atributos)), [d.atributos, problemas]);
 
   const insertar = () => setRechazo(onInsertar({ ...d, intro: d.intro?.trim() || undefined }));
 
@@ -94,6 +106,32 @@ export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
             primer atributo gane peso solo por ir arriba.
           </p>
           <PulsoSwitch label="Orden aleatorio por encuestado" checked={Boolean(d.ordenAleatorio)} onCheckedChange={(v) => despachar({ tipo: "general", cambios: { ordenAleatorio: v } })} />
+        </section>
+
+        <section className="xfe-conjoint__bloque" aria-labelledby="xfe-cj-iguales">
+          <h3 id="xfe-cj-iguales">4. Perfiles iguales en un par</h3>
+          {iguales != null ? <p className="xfe-conjoint__explica">{textoParesIguales(iguales, d.tareas, Boolean(d.evitarIguales))}</p> : null}
+          <GlidingTabList
+            activeKey={d.evitarIguales ? "evitar" : "permitir"}
+            mode="tabs"
+            role="radiogroup"
+            aria-label="Perfiles iguales en un par"
+            className="pulso-segmentado is-compacto"
+            onRovingKeyChange={(clave) => despachar({ tipo: "general", cambios: { evitarIguales: clave === "evitar" } })}
+          >
+            {[["permitir", "Permitir"], ["evitar", "Evitar"]].map(([clave, rotulo]) => (
+              <button
+                key={clave}
+                type="button"
+                role="radio"
+                data-gliding-key={clave}
+                aria-checked={(clave === "evitar") === Boolean(d.evitarIguales)}
+                onClick={() => despachar({ tipo: "general", cambios: { evitarIguales: clave === "evitar" } })}
+              >
+                {rotulo}
+              </button>
+            ))}
+          </GlidingTabList>
         </section>
 
         {problemas.length || rechazo.length || bloqueo ? (

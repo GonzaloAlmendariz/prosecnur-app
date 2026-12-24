@@ -11,7 +11,7 @@ import { calcularValores, semillaNueva } from "../shell/simulador/calculosPrueba
 import type { BuilderNode } from "../types";
 import { reducirVinetas } from "./estadoPanelConjoint";
 import { EditorAtributos } from "./EditorAtributos";
-import { generarVinetas, validarVinetas, vinetasIniciales, type DisenoVinetas } from "./modeloVinetas";
+import { generarVinetas, repeticionDeVinetas, validarVinetas, vinetasIniciales, type DisenoVinetas } from "./modeloVinetas";
 import "./panelConjoint.css";
 
 /** Una viñeta sorteada del diseño, con los huecos ya llenos. */
@@ -28,6 +28,14 @@ function vinetaDeMuestra(d: DisenoVinetas, semilla: number): string | null {
   const valores = calcularValores(nodos, {}, semilla);
   const texto = survey.find((f) => f.name.endsWith("_texto"))?.label ?? "";
   return renderMarkdownInline(texto.replace(/\$\{([^}]+)\}/g, (_m, n: string) => valores[n] ?? ""));
+}
+
+/** Qué tan seguido una persona vería la misma viñeta dos veces. */
+export function textoVinetasRepetidas(d: Pick<DisenoVinetas, "vinetas" | "atributos">): string {
+  const { combinaciones, parteConRepetidas } = repeticionDeVinetas(d);
+  const posibles = `${combinaciones} ${combinaciones === 1 ? "combinación posible" : "combinaciones posibles"}`;
+  if (d.vinetas > combinaciones) return `Las combinaciones no alcanzan: hay ${posibles} para ${d.vinetas} viñetas por persona, y todas las personas verán alguna repetida.`;
+  return `Con ${posibles} y ${d.vinetas} ${d.vinetas === 1 ? "viñeta" : "viñetas"} por persona, el ${(parteConRepetidas * 100).toFixed(1)} % de las personas verá alguna repetida.`;
 }
 
 export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
@@ -67,6 +75,7 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
       el?.setSelectionRange(desde + hueco.length, desde + hueco.length);
     });
   };
+  const repetidas = useMemo(() => (problemas.length || d.vinetas < 2 ? null : textoVinetasRepetidas(d)), [d, problemas]);
   const insertar = () => setRechazo(onInsertar({ ...d, intro: d.intro?.trim() || undefined }));
 
   return (
@@ -115,6 +124,7 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
             probabilidad; con pesos, la selección aleatoria los respeta.
           </p>
           <EditorAtributos atributos={d.atributos} despachar={despachar} />
+          {repetidas ? <p className="xfe-conjoint__explica" role="status">{repetidas}</p> : null}
         </section>
 
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-vi-escala">

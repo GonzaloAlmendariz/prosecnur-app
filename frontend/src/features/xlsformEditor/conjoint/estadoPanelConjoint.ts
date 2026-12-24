@@ -51,7 +51,7 @@ export type AccionAtributo =
 
 export type AccionConjoint =
   | AccionAtributo
-  | { tipo: "general"; cambios: Partial<Pick<DisenoConjoint, "prefijo" | "tareas" | "pregunta" | "intro" | "ordenAleatorio">> }
+  | { tipo: "general"; cambios: Partial<Pick<DisenoConjoint, "prefijo" | "tareas" | "pregunta" | "intro" | "ordenAleatorio" | "evitarIguales">> }
   | { tipo: "rotuloPerfil"; indice: 0 | 1; texto: string }
   | { tipo: "reiniciar"; diseno: DisenoConjoint };
 
