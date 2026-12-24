@@ -246,7 +246,7 @@ export function CargaUniverseFilter({ baseNombre, disabled = false, onApplied, o
                       {rankedVariables.map((variable, index) => (
                         <option key={variable.variable} value={variable.variable}>
                           {index < 3 && isUniverseVariableSuggested(variable) ? "Prioridad sugerida: " : ""}
-                          {variable.variable}{variable.n_distinct != null ? `, ${variable.n_distinct} valores` : ""}
+                          {variable.label ? `${variable.label} (${variable.variable})` : variable.variable}{variable.n_distinct != null ? `, ${variable.n_distinct} valores` : ""}
                         </option>
                       ))}
                     </select>
@@ -337,11 +337,11 @@ function UniverseValueRow({
   return (
     <div className="pulso-carga-universe-value-row">
       <span className="pulso-carga-universe-value-label">
-        <strong>{value.value || "Vacío"}</strong>
-        <code>{value.missing ? "sin valor" : value.value}</code>
+        <strong title={value.label || undefined}>{value.missing ? "Sin respuesta" : value.label || value.value}</strong>
+        {value.label ? <code>{`código ${value.value}`}</code> : null}
       </span>
       <b>{formatoConteo(value.count)}</b>
-      <div className="pulso-carga-universe-classification" role="radiogroup" aria-label={`Clasificar ${value.value || "vacíos"}`}>
+      <div className="pulso-carga-universe-classification" role="radiogroup" aria-label={`Clasificar ${value.label || value.value || "sin respuesta"}`}>
         {value.missing ? (
           <span className="is-fixed">Sin clasificar</span>
         ) : (["real", "test", "unclassified"] as UniverseClassification[]).map((option) => (

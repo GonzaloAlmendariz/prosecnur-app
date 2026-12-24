@@ -330,9 +330,31 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
   )
 }
 
-.cuf_value_inventory <- function(data, variable = "") {
+# Etiqueta de cada columna y de cada opción de la variable elegida, del formulario de la base.
+.cuf_etiquetas <- function(inst, variable = "") {
+  survey <- (inst %||% list())$survey
+  choices <- (inst %||% list())$choices
+  vacias <- stats::setNames(character(0), character(0))
+  if (!is.data.frame(survey) || !"name" %in% names(survey)) return(list(variables = vacias, opciones = vacias))
+  fila <- match(variable, as.character(survey$name))
+  lista <- if (!is.na(fila) && "list_name" %in% names(survey)) as.character(survey$list_name[[fila]]) else NA_character_
+  opciones <- vacias
+  if (!is.na(lista) && nzchar(lista) && is.data.frame(choices) && all(c("list_name", "name") %in% names(choices))) {
+    suyas <- choices[as.character(choices$list_name) %in% lista, , drop = FALSE]
+    opciones <- .survey_label_map(suyas)
+  }
+  list(variables = .survey_label_map(survey), opciones = opciones)
+}
+
+.cuf_value_inventory <- function(data, variable = "", inst = NULL) {
+  etiquetas <- .cuf_etiquetas(inst, variable)
+  rotulo <- function(mapa, clave) {
+    x <- if (clave %in% names(mapa)) trimws(as.character(mapa[[clave]])) else ""
+    if (is.na(x) || identical(x, clave)) "" else x
+  }
   vars <- lapply(names(data), function(nm) list(
     variable = nm,
+    label = rotulo(etiquetas$variables, nm),
     type = paste(class(data[[nm]]), collapse = "/"),
     n_distinct = as.integer(length(unique(trimws(as.character(data[[nm]])))))
   ))
@@ -342,7 +364,7 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
     values[is.na(values) | !nzchar(values)] <- ""
     counts <- sort(table(values), decreasing = TRUE)
     observed <- lapply(seq_along(counts), function(i) list(
-      value = names(counts)[i], count = as.integer(counts[[i]]),
+      value = names(counts)[i], label = rotulo(etiquetas$opciones, names(counts)[i]), count = as.integer(counts[[i]]),
       missing = !nzchar(names(counts)[i])
     ))
   }
@@ -373,7 +395,7 @@ carga_universe_filter_get <- function(sid, base_name = NULL) {
   source_fid <- .cuf_source_fid(base, s = s)
   loaded <- .cuf_file_df(s, source_fid)
   cfg <- normalize_carga_universe_filter(stored, require_real_values = FALSE)
-  inventory <- .cuf_value_inventory(loaded$data, cfg$variable)
+  inventory <- .cuf_value_inventory(loaded$data, cfg$variable, s$rp_inst_sources[[base_name]])
   summary <- stored$audit %||% .cuf_classify(
     loaded$data,
     cfg,
@@ -404,7 +426,7 @@ carga_universe_filter_preview <- function(sid, base_name, config) {
   source_fid <- .cuf_source_fid(base, s = s)
   loaded <- .cuf_file_df(s, source_fid)
   classified <- .cuf_classify(loaded$data, cfg, allow_empty_selection = !length(cfg$real_values))
-  inventory <- .cuf_value_inventory(loaded$data, cfg$variable)
+  inventory <- .cuf_value_inventory(loaded$data, cfg$variable, s$rp_inst_sources[[base_name]])
   # Qué pasa con el trabajo de Validación si se aplica. Sin valores reales elegidos todavía no hay universo que comparar.
   trabajo <- if (!cfg$enabled || length(cfg$real_values)) {
     carga_universo_efecto_en_trabajo(s, base_name, source_fid, if (cfg$enabled) which(classified$keep) else NULL)

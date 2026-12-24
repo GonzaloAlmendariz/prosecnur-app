@@ -2337,13 +2337,13 @@
 .pulso-carga-universe-values-head,
 .pulso-carga-universe-value-row {
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) 72px minmax(250px, auto);
+  grid-template-columns: minmax(0, 1fr) 72px 250px;
   align-items: center;
   gap: 8px;
 }
 
 .pulso-carga-universe-values-head {
-  padding: 0 8px;
+  padding: 6px 9px 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
@@ -2366,11 +2366,9 @@
 }
 
 .pulso-carga-universe-value-label strong {
-  overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .pulso-carga-universe-value-label code,
@@ -2387,7 +2385,7 @@
 
 .pulso-carga-universe-classification {
   display: inline-flex;
-  justify-self: end;
+  justify-self: start;
   padding: 2px;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-control-radius);

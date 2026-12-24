@@ -1370,12 +1370,16 @@ export type CargaUniverseFilterConfig = {
 
 export type CargaUniverseVariable = {
   variable: string;
+  /** El enunciado del formulario; "" si no lo tiene. */
+  label?: string;
   type?: string | null;
   n_distinct?: number;
 };
 
 export type CargaUniverseObservedValue = {
   value: string;
+  /** La etiqueta de la opción en el formulario; "" si no la tiene. */
+  label?: string;
   count: number;
   missing?: boolean;
 };
