@@ -1,3 +1,4 @@
+import { aulaAplicada } from "./aulaAplicada";
 import type { MonitoreoRow } from "../../../../api/monitoreo";
 import { MINIMO_PARA_COMPARAR } from "./rendimientoPorFacultad";
 
@@ -89,18 +90,10 @@ function fechaDe(valor: unknown): string {
  * El fixture de los tests tenía la forma del `course_status` y no la de la
  * agenda, así que ningún test lo vio. Ahora los hay de las dos formas.
  */
-const APLICADO_ESTADO = new Set(["en_aplicacion", "cerrando"]);
-const APLICADO_OPERATIVO = new Set(["aplicada", "cerrada", "parcial"]);
 /** Su desenlace ya no es aplicarse por esta vía. */
 const FUERA = new Set(["reemplazada", "rechazo", "rechazada", "retirada", "cancelada"]);
 
 const clave = (v: unknown) => texto(v).toLowerCase().replace(/\s+/g, "_");
-
-function estaAplicado(f: MonitoreoRow): boolean {
-  return APLICADO_ESTADO.has(clave(f.application_state))
-    || APLICADO_OPERATIVO.has(clave(f.operational_status))
-    || numero(f.respuestas_validas) > 0;
-}
 
 function estaFuera(f: MonitoreoRow): boolean {
   return FUERA.has(clave(f.application_state))
@@ -142,7 +135,7 @@ export function cierrePorAgenda(
   const porFacultad = new Map<string, { aulas: number; esperadas: number; efectivas: number }>();
   let conseguidas = 0;
   for (const f of filas) {
-    if (!estaAplicado(f)) continue;
+    if (!aulaAplicada(f)) continue;
     const fac = texto(f.faculty);
     const acc = porFacultad.get(fac) ?? { aulas: 0, esperadas: 0, efectivas: 0 };
     acc.aulas += 1;
@@ -163,7 +156,7 @@ export function cierrePorAgenda(
   let esperadasSinAgendar = 0;
 
   for (const f of filas) {
-    if (estaAplicado(f) || estaFuera(f)) continue;
+    if (aulaAplicada(f) || estaFuera(f)) continue;
     const esperadas = numero(f.expected_valid);
     const fecha = fechaDe(f.scheduled_date ?? f.fecha_agendada ?? f.applied_at);
     if (!fecha) {

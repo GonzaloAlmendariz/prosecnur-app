@@ -1,3 +1,4 @@
+import { aulaAplicada } from "./aulaAplicada";
 import type { MonitoreoAulasPlanRow } from "../../../../api/monitoreo";
 import { ESTADOS_QUE_LIBERAN } from "./candidatosDeReemplazo";
 import { pronosticoDelAula } from "./pronosticoDelAula";
@@ -33,9 +34,7 @@ import type { CuotaDeFacultad } from "./brechaDeLaFacultad";
 const texto = (v: unknown) => (v == null ? "" : String(v).trim());
 
 /** Ya rindió: por sus respuestas primero, por su estado después. */
-const yaSalio = (f: MonitoreoAulasPlanRow) =>
-  Number(f.respuestas_validas) > 0
-  || ESTADOS_QUE_LIBERAN.has(texto(f.operational_status).toLowerCase());
+const yaSalio = (f: MonitoreoAulasPlanRow) => aulaAplicada(f);
 
 /**
  * Tiene fecha y todavía no ha salido: su rendimiento está por venir.
