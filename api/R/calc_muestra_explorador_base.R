@@ -159,15 +159,34 @@ duplicated_ok <- function(nombre, mapping) {
 # ella se admiten varios valores.
 .cm_expl_aplicar_filtros <- function(datos, filtros) {
   if (!length(filtros)) return(datos)
+  datos[.cm_expl_filas_filtradas(datos, filtros), , drop = FALSE]
+}
+
+# Filas de la hoja que cumplen todos los filtros.
+.cm_expl_filas_filtradas <- function(datos, filtros) {
+  filas <- rep(TRUE, nrow(datos))
   for (filtro in filtros) {
     columna <- .cm_aulas_scalar(filtro$columna %||% filtro$column, "")
     valores <- .cm_aulas_chr_vec(filtro$valores %||% filtro$values)
     if (!nzchar(columna) || !length(valores)) next
     if (!columna %in% names(datos)) next
-    actuales <- trimws(as.character(datos[[columna]]))
-    datos <- datos[actuales %in% trimws(valores), , drop = FALSE]
+    filas[filas] <- trimws(as.character(datos[[columna]][filas])) %in% trimws(valores)
   }
+  filas
+}
+
+# Curso-horario de cada fila. Depende de la fila y del nombre de las columnas, no de los filtros, así que
+# la ruta lo calcula una vez al leer la hoja y lo guarda con ella; cada filtro solo elige filas.
+.cm_expl_con_identidad <- function(datos) {
+  attr(datos, "curso_horario") <- .cm_expl_identidad(datos)
   datos
+}
+
+.cm_expl_identidad <- function(datos) {
+  guardada <- attr(datos, "curso_horario", exact = TRUE)
+  if (length(guardada) == nrow(datos)) return(guardada)
+  tryCatch(trimws(as.character(.cm_aulas_classroom_id(datos, .cm_aulas_config_mapping(list())))),
+           error = function(e) NULL)
 }
 
 #' Perfil descriptivo de una hoja de una base declarada.
@@ -191,6 +210,8 @@ calc_muestra_explorar_base <- function(datos = NULL, sheet = "", filtros = list(
     stop_api(400, "E_CALC_MUESTRA_EXPLORAR_HOJA", "La hoja indicada no trae filas legibles.")
   }
   filas_totales <- nrow(datos)
+  identidad <- .cm_expl_identidad(datos)
+  if (length(filtros)) identidad <- identidad[.cm_expl_filas_filtradas(datos, filtros)]
   datos <- .cm_expl_aplicar_filtros(datos, filtros)
   filas <- nrow(datos)
 
@@ -213,11 +234,9 @@ calc_muestra_explorar_base <- function(datos = NULL, sheet = "", filtros = list(
   # a solas da 847 donde los cursos-horario son 5.269—, por eso se compone con
   # `.cm_aulas_classroom_id`, el mismo constructor que usa el motor, con sus
   # guardas anti-colapso de identidad.
-  cursos_horario <- tryCatch({
-    claves <- .cm_aulas_classroom_id(datos, mapping)
-    claves <- trimws(as.character(claves))
-    length(unique(claves[nzchar(claves) & claves != "::" & claves != "::::"]))
-  }, error = function(e) NA_integer_)
+  cursos_horario <- if (is.null(identidad)) NA_integer_ else {
+    length(unique(identidad[nzchar(identidad) & identidad != "::" & identidad != "::::"]))
+  }
 
   columnas <- lapply(names(datos), function(nombre) {
     x <- datos[[nombre]]
