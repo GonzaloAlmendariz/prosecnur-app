@@ -1,42 +1,75 @@
-/* G12 parte 2: editor de multiapiladas (maqueta aprobada 2026-10-13). Intrínseco: crece con sus temas. Sólo tokens. */
-.pulso-mapi-quecompara { display: flex; flex-direction: column; gap: var(--pulso-space-1); }
-.pulso-mapi-rotulo { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-faint); }
-.pulso-mapi-desc { margin: 0; color: var(--pulso-text); }
-
-/* Explicación de la opción elegida: boceto de cómo sale el gráfico + qué es cada barra + ejemplo. */
-.pulso-mapi-explica { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: var(--pulso-space-3); align-items: start; padding: var(--pulso-space-2) var(--pulso-space-3); border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-card); background: var(--pulso-surface-2); }
-.pulso-mapi-explica-texto { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--pulso-type-body-size); line-height: 1.4; }
-.pulso-mapi-explica-linea { margin: 0; color: var(--pulso-text-soft); }
-.pulso-mapi-explica-linea strong { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.pulso-mapi-boceto { display: flex; flex-direction: column; gap: 6px; padding: var(--pulso-space-2); border-radius: var(--pulso-control-radius); background: var(--pulso-surface); }
-.pulso-mapi-boceto-bloque { display: flex; flex-direction: column; gap: 3px; }
-.pulso-mapi-boceto-titulo { font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
-.pulso-mapi-boceto-fila { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 6px; align-items: center; }
-.pulso-mapi-boceto-rotulo { font-size: var(--pulso-type-micro-size); color: var(--pulso-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pulso-mapi-boceto-barra { display: flex; height: 8px; border-radius: 2px; overflow: hidden; }
-.pulso-mapi-boceto-barra > .is-t1 { background: color-mix(in srgb, var(--pulso-primary) 18%, var(--pulso-surface)); }
-.pulso-mapi-boceto-barra > .is-t2 { background: color-mix(in srgb, var(--pulso-primary) 38%, var(--pulso-surface)); }
-.pulso-mapi-boceto-barra > .is-t3 { background: color-mix(in srgb, var(--pulso-primary) 68%, var(--pulso-surface)); }
-.pulso-mapi-boceto-barra > .is-t4 { background: var(--pulso-primary); }
-@media (max-width: 1100px) { .pulso-mapi-explica { grid-template-columns: minmax(0, 1fr); } .pulso-mapi-boceto { max-width: 260px; } }
-.pulso-mapi-temas { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
-.pulso-mapi-publicos { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); white-space: pre-wrap; }
-.pulso-mapi-tarjeta { border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-card); padding: var(--pulso-space-2); display: flex; flex-direction: column; gap: var(--pulso-space-1); background: var(--pulso-surface); min-width: 0; }
-.pulso-mapi-tema { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--pulso-space-1); align-items: center; }
+/* Editor de multiapiladas, dentro del panel del gráfico, y tarjetas de tema por público (que también usan el radar, la
+   brecha y la serie). Una columna: el panel mide unos 400 px y es el dueño del desplazamiento. Solo tokens. */
+.pulso-mapi { display: flex; flex-direction: column; gap: var(--pulso-space-3); min-width: 0; padding-block: var(--pulso-space-1) var(--pulso-space-2); }
 .pulso-mapi-acciones { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-.pulso-mapi-linea { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--pulso-space-1); align-items: start; }
-.pulso-mapi-pub { color: var(--pulso-text-soft); padding-top: 6px; font-size: var(--pulso-type-body-size); overflow-wrap: anywhere; }
+.pulso-mapi-campo { display: flex; flex-direction: column; gap: var(--pulso-space-1); min-width: 0; }
+.pulso-mapi-campo > .pulso-f6-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.pulso-mapi-campo > .pulso-f6-dato-rotulo { font-size: var(--pulso-type-body-size); }
+
+/* Cada barra: tres opciones con la miniatura del gráfico que sale. Es el segmentado del kit, con más alto. */
+.pulso-mapi-tipo { display: flex; flex-direction: column; gap: var(--pulso-space-1); min-width: 0; }
+.pulso-mapi-tipo > .pulso-f6-dato-rotulo { font-size: var(--pulso-type-body-size); }
+.pulso-f6-segmento.pulso-mapi-tipos.pulso-gliding-tab-list { height: auto; }
+.pulso-f6-segmento.pulso-mapi-tipos.pulso-gliding-tab-list > button { height: auto; padding: var(--pulso-space-2) var(--pulso-space-1); white-space: normal; }
+.pulso-mapi-tipos .pulso-f6-segmento-rotulo { display: grid; justify-items: center; gap: 6px; overflow: visible; }
+.pulso-mapi-mini { display: block; width: 64px; height: 36px; flex: none; }
+.pulso-mapi-mini .is-titulo { fill: var(--pulso-text-soft); }
+.pulso-mapi-mini .is-rotulo { fill: var(--pulso-text-faint); }
+.pulso-mapi-mini .is-t1 { fill: color-mix(in srgb, var(--pulso-primary) 22%, var(--pulso-surface)); }
+.pulso-mapi-mini .is-t2 { fill: color-mix(in srgb, var(--pulso-primary) 42%, var(--pulso-surface)); }
+.pulso-mapi-mini .is-t3 { fill: color-mix(in srgb, var(--pulso-primary) 70%, var(--pulso-surface)); }
+.pulso-mapi-mini .is-t4 { fill: var(--pulso-primary); }
+.pulso-mapi-mini .is-publico-1 { fill: var(--pulso-primary); }
+.pulso-mapi-mini .is-publico-2 { fill: var(--pulso-accent-violet); }
+.pulso-mapi-mini .is-publico-3 { fill: var(--pulso-warn-accent); }
+.pulso-mapi-tipos button:disabled .pulso-mapi-mini { filter: grayscale(1); }
+.pulso-mapi-motivo { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
+
+/* Bloque: una caja solo cuando hay varios. Contraído es una fila con su miniatura y lo que compara. */
+.pulso-mapi-bloque { border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-card); background: var(--pulso-surface); min-width: 0; }
+.pulso-mapi-bloque-cabeza { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--pulso-space-1); padding: var(--pulso-space-2); }
+.pulso-mapi-bloque-boton { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: var(--pulso-space-2); min-width: 0; padding: 0; border: 0; background: transparent; color: var(--pulso-text); font: inherit; text-align: left; cursor: pointer; }
+.pulso-mapi-bloque-boton:focus-visible { outline: var(--mov-foco); outline-offset: 2px; border-radius: var(--pulso-control-radius); }
+.pulso-mapi-bloque-boton > .pulso-mapi-mini { width: 48px; height: 27px; }
+.pulso-mapi-bloque-texto { display: grid; gap: 2px; min-width: 0; }
+.pulso-mapi-bloque-nombre { font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); overflow-wrap: anywhere; }
+.pulso-mapi-bloque-resumen { display: flex; flex-wrap: wrap; gap: 2px var(--pulso-space-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.pulso-mapi-pendiente { display: inline-flex; align-items: center; gap: var(--pulso-space-1); color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.pulso-mapi-chevron { color: var(--pulso-text-soft); transform: rotate(-90deg); transition: transform var(--motion-dur-fast) var(--motion-ease-out); }
+.pulso-mapi-bloque.is-abierto .pulso-mapi-chevron { transform: none; }
+.pulso-mapi-bloque-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-3); min-width: 0; padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-3); border-top: 1px solid var(--pulso-border); }
+
+.pulso-mapi-escala { margin: 0; color: var(--pulso-text); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
+.pulso-mapi-escala > span { color: var(--pulso-text-soft); font-weight: var(--pulso-weight-semibold); margin-right: var(--pulso-space-1); }
+.pulso-mapi-problemas { list-style: none; margin: 0; padding: var(--pulso-space-2) var(--pulso-space-3); display: grid; gap: var(--pulso-space-2); border: 1px solid var(--pulso-warn-border); border-radius: var(--pulso-control-radius); background: var(--pulso-warn-bg); color: var(--pulso-warn-fg); font-size: var(--pulso-type-body-size); line-height: 1.4; }
+.pulso-mapi-problemas > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); min-width: 0; }
+.pulso-mapi-plegable { border-top: 1px solid var(--pulso-border); }
+.pulso-mapi-plegable > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); list-style: none; padding-block: var(--pulso-space-2); cursor: pointer; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-soft); }
+.pulso-mapi-plegable > summary::-webkit-details-marker { display: none; }
+.pulso-mapi-plegable > summary > svg { flex: none; }
+.pulso-mapi-plegable[open] > summary > svg { transform: rotate(180deg); }
+.pulso-mapi-plegable-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-3); padding-bottom: var(--pulso-space-2); }
+
+/* Temas por público: una tarjeta por tema; con más de dos, contraídas en un renglón. */
+.pulso-mapi-temas { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
+.pulso-mapi-tarjeta { border: 1px solid var(--pulso-border); border-radius: var(--pulso-control-radius); padding: var(--pulso-space-2); display: flex; flex-direction: column; gap: var(--pulso-space-2); background: var(--pulso-surface); min-width: 0; }
+.pulso-mapi-bloque .pulso-mapi-tarjeta { border-width: 1px 0 0; border-radius: 0; padding: var(--pulso-space-2) 0 0; }
+.pulso-mapi-tema { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--pulso-space-1); align-items: center; }
+.pulso-mapi-tema.is-contraible { grid-template-columns: auto minmax(0, 1fr) auto; }
+.pulso-mapi-tema-nombre.pulso-f6-input { field-sizing: content; width: 100%; min-width: 0; box-sizing: border-box; height: auto; min-height: var(--pulso-control-height-sm); padding-block: 5px; line-height: 1.35; resize: none; font-weight: var(--pulso-weight-semibold); }
+.pulso-mapi-tema > .pulso-mapi-acciones { flex-wrap: wrap; justify-content: flex-end; }
+.pulso-mapi-tema-alternar[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.pulso-mapi-tema-resumen { display: flex; flex-wrap: wrap; gap: 0 var(--pulso-space-2); margin: 0; padding-left: calc(var(--pulso-control-height-sm) + var(--pulso-space-1)); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.pulso-mapi-lineas { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
+.pulso-mapi-linea { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--pulso-space-2); align-items: start; }
+.pulso-mapi-pub { color: var(--pulso-text-soft); padding-top: 9px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.3; overflow-wrap: anywhere; }
 .pulso-mapi-pregunta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pulso-mapi-linea.is-aviso .pulso-mapi-pregunta { outline: 1px solid var(--pulso-warn-border); outline-offset: 2px; border-radius: var(--pulso-radius); background: var(--pulso-warn-bg); }
-.pulso-mapi-aviso { color: var(--pulso-warn-fg); font-size: var(--pulso-type-body-size); }
-.pulso-mapi-agregar { align-self: flex-start; }
-.pulso-mapi-estado { display: flex; flex-wrap: wrap; gap: var(--pulso-space-1) var(--pulso-space-3); color: var(--pulso-text-soft); padding-top: var(--pulso-space-2); border-top: 1px solid var(--pulso-border); }
-.pulso-mapi-estado .is-ok { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.pulso-mapi-estado .is-aviso { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
-.pulso-mapi-estado .is-error { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.pulso-mapi-linea.is-aviso .pulso-gv2-variable-trigger { border-color: var(--pulso-warn-border); background: var(--pulso-warn-bg); }
+.pulso-mapi-aviso { color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+.pulso-mapi-fuera { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
 /* P20: la matriz sugiere, la lámina decide. ADR 0104: sólo sugiere lo declarado, en violeta (acento de comparación). */
 .pulso-mapi-completar.pulso-button { margin-right: var(--pulso-space-1); color: var(--pulso-accent-violet); border-color: color-mix(in srgb, var(--pulso-accent-violet) 40%, var(--pulso-border)); }
-.pulso-mapi-sugerencia { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: var(--pulso-radius-chip); font: inherit; font-size: var(--pulso-type-body-size); text-align: left; cursor: pointer; border: 1px solid color-mix(in srgb, var(--pulso-accent-violet) 45%, transparent); background: color-mix(in srgb, var(--pulso-accent-violet) 9%, var(--pulso-surface)); color: color-mix(in srgb, var(--pulso-accent-violet) 70%, var(--pulso-text)); transition: background-color 120ms ease, border-color 120ms ease; }
+.pulso-mapi-sugerencia { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: var(--pulso-radius-chip); font: inherit; font-size: var(--pulso-type-caption-size); text-align: left; cursor: pointer; border: 1px solid color-mix(in srgb, var(--pulso-accent-violet) 45%, transparent); background: color-mix(in srgb, var(--pulso-accent-violet) 9%, var(--pulso-surface)); color: color-mix(in srgb, var(--pulso-accent-violet) 70%, var(--pulso-text)); transition: background-color 120ms ease, border-color 120ms ease; }
 .pulso-mapi-sugerencia:hover { background: color-mix(in srgb, var(--pulso-accent-violet) 16%, var(--pulso-surface)); border-color: var(--pulso-accent-violet); }
 .pulso-mapi-sugerencia:focus-visible { outline: 2px solid var(--pulso-accent-violet); outline-offset: 2px; }
 /* Una sola línea con elipsis: el texto completo va en title y aria-label. Con overflow-wrap el chip medía su
@@ -51,48 +84,12 @@
 .pulso-mapi-conteo { color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; }
 .pulso-mapi-conteo.is-excede { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
 .pulso-mapi-sin-cupo { color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); padding-top: 6px; }
-/* Deshabilitado honesto (contrato D7): surface-3, text-faint y borde; nunca opacidad. */
-.pulso-gv2-multi-builder .pulso-gv2-variable-trigger:disabled { opacity: 1; background: var(--pulso-surface-3); color: var(--pulso-text-faint); border-color: var(--pulso-border); cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .pulso-mapi-chevron { transition: none; } }
 
-/* R9-1 (acabado): el editor de multiapiladas entra en la familia de Láminas. Alturas 28/36, el radio único de control,
-   dos niveles de marco como mucho (bloque › tarjeta del tema) y filas a todo el ancho, con el borde derecho parejo. */
-.pulso-gv2-multi-builder { display: flex; flex-direction: column; gap: var(--pulso-space-3); min-width: 0; }
-.pulso-mapi-seccion { display: flex; flex-direction: column; gap: var(--pulso-space-1); min-width: 0; }
-.pulso-mapi-seccion-titulo { display: flex; align-items: center; gap: var(--pulso-space-2); margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
-.pulso-mapi-seccion-titulo > svg { width: var(--pulso-icon-size-sm); height: var(--pulso-icon-size-sm); color: var(--pulso-text-soft); flex: none; }
-.pulso-mapi-seccion-ayuda { margin: 0 0 var(--pulso-space-1); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.45; }
-.pulso-mapi-seccion-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
-.pulso-mapi-campo { display: flex; flex-direction: column; gap: var(--pulso-space-1); min-width: 0; }
-.pulso-mapi-campo-rotulo { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
-.pulso-mapi-campo-ayuda { font-size: var(--pulso-type-micro-size); color: var(--pulso-text-soft); line-height: 1.35; }
-.pulso-mapi-campo > .pulso-f6-input { width: 100%; min-width: 0; }
-.pulso-mapi-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pulso-space-2); }
-.pulso-mapi-bloques { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
-/* El bloque es el Panel del kit (su marco y su relleno); aquí sólo su orden interno. */
-.pulso-mapi-bloque.pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
-.pulso-mapi-bloque-cabeza { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--pulso-space-2); min-height: var(--pulso-control-height-sm); }
-.pulso-mapi-bloque-titulo { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); white-space: nowrap; }
-.pulso-mapi-bloque-cabeza > .pulso-f6-segmento { justify-self: start; }
-.pulso-mapi-bloque-textos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 88px; gap: var(--pulso-space-2); align-items: end; }
-.pulso-mapi-picker { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
-.pulso-mapi-vacio { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
-.pulso-mapi-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; border-top: 1px solid var(--pulso-border); }
-.pulso-mapi-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--pulso-space-2); min-height: var(--pulso-control-height-md); padding-block: 2px; border-bottom: 1px solid var(--pulso-border); }
-.pulso-mapi-lista.con-publico .pulso-mapi-fila { grid-template-columns: 104px minmax(0, 1fr) auto auto; }
-.pulso-mapi-fila-publico { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pulso-mapi-fila-etiqueta { min-width: 0; color: var(--pulso-text); font-size: var(--pulso-type-body-size); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pulso-mapi-fila-codigo { color: var(--pulso-text-soft); font-size: var(--pulso-type-micro-size); white-space: nowrap; }
-/* Plegable sin caja: un filete arriba lo separa (no suma un nivel de marco dentro del bloque). */
-.pulso-mapi-plegable { border-top: 1px solid var(--pulso-border); }
-.pulso-mapi-plegable > summary { display: flex; align-items: center; min-height: var(--pulso-control-height-sm); cursor: pointer; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
-.pulso-mapi-plegable[open] { padding-bottom: var(--pulso-space-2); }
-.pulso-mapi-plegable-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
-.pulso-mapi-escala { display: flex; align-items: center; gap: var(--pulso-space-2); min-height: var(--pulso-control-height-sm); color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }
-.pulso-mapi-escala[data-tono="ok"] { color: var(--pulso-success-fg); }
-.pulso-mapi-escala[data-tono="error"] { color: var(--pulso-danger-fg); }
-.pulso-mapi-escala[data-tono="idle"] { color: var(--pulso-text-soft); }
-.pulso-mapi-escala > svg { width: var(--pulso-icon-size-sm); height: var(--pulso-icon-size-sm); flex: none; }
-/* El disparador del selector de preguntas, dentro del editor: 36 de alto, el radio único y sin degradado ni sombra. */
-.pulso-gv2-multi-builder .pulso-gv2-variable-trigger { border-color: var(--pulso-border); }
-.pulso-gv2-multi-builder .pulso-gv2-variable-trigger:hover:not(:disabled) { border-color: var(--pulso-border-strong); box-shadow: none; }
-.pulso-gv2-multi-builder .pulso-gv2-variable-trigger-icon { width: var(--pulso-control-height-sm); height: var(--pulso-control-height-sm); border-radius: calc(var(--pulso-control-radius) - 2px); box-shadow: none; }
+/* El nombre del tema se lee como título; el campo aparece al pasar el cursor o al enfocarlo. */
+.pulso-mapi-tema-nombre.pulso-f6-input:not(:hover, :focus, :placeholder-shown) { border-color: transparent; background: transparent; }
+
+/* Con poca altura, la elección de qué es cada barra baja a una línea y la lista queda a la vista. */
+@media (max-height: 760px) {
+  .pulso-mapi-tipos .pulso-mapi-mini { display: none; }
+}

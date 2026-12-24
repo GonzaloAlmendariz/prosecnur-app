@@ -59,7 +59,7 @@ const SNAPSHOT: Record<string, number> = {
   "lineaFijadaRecetario.css": 2,
   "multiapiladas/multiapiladas.css": 3,
   "subpestanas/subpestanas.css": 1,
-  "temasEquivalentes/temasEquivalentes.css": 3,
+  "temasEquivalentes/temasEquivalentes.css": 1,
   "v2/styles/editor-v2.css": 311,
   "v2/timeline/slidePicker.css": 5,
   // El marco del lienzo de la tarjeta venía de laminas/tiraMiniaturas.css (3), que salió con la tira (GI3, 19-12).

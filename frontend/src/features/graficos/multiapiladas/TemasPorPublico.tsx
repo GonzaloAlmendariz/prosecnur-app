@@ -5,8 +5,8 @@
 // P20: la matriz de equivalencias sugiere la pregunta de cada público vacío y la lámina decide (enmienda al ADR 0103).
 // ADR 0104: sólo sugiere lo que la persona declaró; no hay sugerencia «parecida».
 
-import { Fragment, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Link2, Plus, X } from "../../../vendor/lucide-react";
+import { Fragment, useId, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronDown, Link2, Plus, X } from "../../../vendor/lucide-react";
 import VariablePicker from "../VariablePicker";
 import type { VarWithSource } from "../useVariables";
 import { parseVarRef } from "../useVariables";
@@ -17,6 +17,9 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { PulsoButton } from "../../../components/PulsoButton";
 
 export { conRef, nombrePublico, otraEscala, refDePublico, type TemaPublicos };
+
+/** Desde cuántos temas la lista empieza contraída entera; con dos, el primero queda abierto. */
+const TEMAS_EN_LISTA = 3;
 
 type Props = {
   temas: readonly TemaPublicos[];
@@ -36,6 +39,9 @@ type Props = {
   tope?: number;
   /** Lo que va al lado de «Agregar tema» (el conteo de barras). */
   pie?: ReactNode;
+  /** Un público puede no participar (multiapiladas): los que no tienen pregunta en un tema se ofrecen a su pie
+   *  en lugar de ocupar una línea vacía. En el radar, la brecha y la serie participan todos. */
+  publicosOpcionales?: boolean;
   /** Lo que va entre el tema `i` y el siguiente (D4: el separador del dumbbell). */
   entreTemas?: (i: number) => ReactNode;
 };
@@ -58,18 +64,23 @@ function ChipSugerencia({ s, publico, variables, onAplicar }: { s: SugerenciaPub
   );
 }
 
-export function TemasPorPublico({ temas, publicos, variables, onChange, nuevoTema, matriz = SIN_MATRIZ, filtroTipo, cupo = Infinity, cupoOtroTema = cupo, tope = MAX_BARRAS_MULTIAPILADAS, pie, entreTemas }: Props) {
+export function TemasPorPublico({ temas, publicos, variables, onChange, nuevoTema, matriz = SIN_MATRIZ, filtroTipo, cupo = Infinity, cupoOtroTema = cupo, tope = MAX_BARRAS_MULTIAPILADAS, pie, entreTemas, publicosOpcionales = false }: Props) {
   const lista = temas.length ? temas : [nuevoTema(1)];
+  // Con varios temas la lista se lee contraída, un renglón por tema; el incompleto queda abierto. Lo que se abre o se
+  // cierra a mano manda sobre eso.
+  const id = useId();
+  const [aMano, setAMano] = useState<Readonly<Record<string, boolean>>>({});
+  /** Públicos que se pidieron para un tema y todavía no tienen pregunta: "tema:público". */
+  const [sumados, setSumados] = useState<ReadonlySet<string>>(new Set());
+  const contraible = lista.length > 1;
+  const estaAbierto = (t: TemaPublicos, i: number) => !contraible || (aMano[t.key] ?? (!t.vars.length || (i === 0 && lista.length < TEMAS_EN_LISTA)));
   const mover = (i: number, d: -1 | 1) => {
     const j = i + d; if (j < 0 || j >= lista.length) return;
     const next = [...lista]; [next[i], next[j]] = [next[j], next[i]]; onChange(next);
   };
   const otroTema = cabeOtroTema(lista, publicos.length, cupoOtroTema);
-  const n = (p: string) => Math.max(0, ...lista.map((t) => buscar(variables, refDePublico(t, p))?.n_non_empty ?? 0));
   return (
     <div className="pulso-mapi-temas" data-qa-geometry-group="graficos/mapi-temas" data-qa-geometry-contract="intrinsic">
-      {/* R11-10: un público sin pregunta elegida no queda con el nombre suelto: dice que no tiene preguntas. */}
-      <p className="pulso-mapi-publicos">{publicos.map((p) => `${nombrePublico(p)}: ${n(p) ? formatoConteo(n(p)) : "sin preguntas"}`).join("   ")}</p>
       {lista.map((tema, i) => {
         const sugerencias = sugerenciasDeTema(tema, publicos, variables, matriz);
         const lote = aplicablesEnLote(sugerencias);
@@ -81,12 +92,27 @@ export function TemasPorPublico({ temas, publicos, variables, onChange, nuevoTem
           const titulo = tema.title.trim() || aplicadas.find((s) => s.etiquetaEstandar)?.etiquetaEstandar || "";
           reemplazar({ ...actualizado, title: titulo });
         };
+        const abierto = estaAbierto(tema, i);
+        const conEscalaAjena = tema.vars.some((r) => otraEscala(variables, tema, r));
+        const nombre = tema.title.trim() || `Tema ${i + 1}`;
+        // Un público que no entra en el tema solo ocupa una línea si se pidió o si la matriz le propone una pregunta.
+        const usados = publicos.filter((p) => sumados.has(`${tema.key}:${p}`) || refDePublico(tema, p));
+        const lineas = publicosOpcionales && usados.length ? publicos.filter((p) => usados.includes(p) || !!sugerencias[p]) : publicos;
+        const fuera = publicos.filter((p) => !lineas.includes(p));
         return (
         <Fragment key={tema.key || i}>
         <div className="pulso-mapi-tarjeta" data-qa-geometry-member data-qa-geometry-group="graficos/mapi-tarjeta" data-qa-geometry-contract="intrinsic">
-          <div className="pulso-mapi-tema">
-            <input className="pulso-f6-input" aria-label="Nombre del tema" value={tema.title} placeholder="Nombre del tema"
-                   onChange={(e) => onChange(lista.map((t, j) => (j === i ? { ...t, title: e.target.value } : t)))} />
+          <div className={`pulso-mapi-tema${contraible ? " is-contraible" : ""}`}>
+            {contraible && (
+              <PulsoButton variant="icon" tone="quiet" size="sm" className="pulso-mapi-tema-alternar" aria-expanded={abierto} aria-controls={`${id}-${i}`}
+                aria-label={`${abierto ? "Contraer" : "Expandir"} ${nombre}`} onClick={() => setAMano((m) => ({ ...m, [tema.key]: !abierto }))}>
+                <ChevronDown aria-hidden="true" />
+              </PulsoButton>
+            )}
+            {/* Un enunciado largo se lee entero: el campo crece con su texto (multiapiladas.css, field-sizing). */}
+            <textarea className="pulso-f6-input pulso-mapi-tema-nombre" rows={1} aria-label="Nombre del tema" value={tema.title} placeholder="Nombre del tema"
+                   onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+                   onChange={(e) => onChange(lista.map((t, j) => (j === i ? { ...t, title: e.target.value.replace(/\n/g, " ") } : t)))} />
             <span className="pulso-mapi-acciones">
               {lote.length > 0 && (
                 <PulsoButton variant="secondary" size="sm" className="pulso-mapi-completar" onClick={() => aplicar(lote)}
@@ -100,7 +126,14 @@ export function TemasPorPublico({ temas, publicos, variables, onChange, nuevoTem
               <PulsoButton variant="icon" tone="quiet" size="sm" intent="remove" aria-label="Quitar el tema" onClick={() => onChange(lista.filter((_, j) => j !== i))}><X aria-hidden="true" /></PulsoButton>
             </span>
           </div>
-          {publicos.map((p) => {
+          {!abierto && (
+            <p className="pulso-mapi-tema-resumen">
+              {tema.vars.length ? tema.vars.map((r) => nombrePublico(parseVarRef(r).source ?? "")).filter(Boolean).join(", ") : "Sin preguntas"}
+              {conEscalaAjena && <span className="pulso-mapi-aviso">Otra escala</span>}
+            </p>
+          )}
+          {abierto && <div id={`${id}-${i}`} className="pulso-mapi-lineas">
+          {lineas.map((p) => {
             const ref = refDePublico(tema, p);
             const distinta = ref && otraEscala(variables, tema, ref);
             const sinCupo = !ref && cupo < 1;
@@ -111,7 +144,7 @@ export function TemasPorPublico({ temas, publicos, variables, onChange, nuevoTem
                 <div className="pulso-mapi-pregunta">
                   {sugerida && <ChipSugerencia s={sugerida} publico={p} variables={variables} onAplicar={() => aplicar([sugerida])} />}
                   {sinCupo ? <span className="pulso-mapi-sin-cupo">Ya hay {tope} barras.</span> : (
-                  <VariablePicker value={ref || null} allowEmpty ocultarBase fuenteInicial={p} placeholder="Elegir pregunta…" filter={filtroTipo}
+                  <VariablePicker value={ref || null} allowEmpty ocultarBase tituloDeLista={tema.title} fuenteInicial={p} placeholder="Elegir pregunta" filter={filtroTipo}
                                   onChange={(v) => {
                                     const actualizado = conRef(tema, publicos, p, v);
                                     // Sin nombre todavía, el tema toma la etiqueta de su primera pregunta: es el nombre que el analista escribiría.
@@ -124,6 +157,16 @@ export function TemasPorPublico({ temas, publicos, variables, onChange, nuevoTem
               </div>
             );
           })}
+          {fuera.length > 0 && (
+            <div className="pulso-mapi-fuera">
+              {fuera.map((p) => (
+                <PulsoButton key={p} variant="ghost" size="sm" disabled={cupo < 1} title={cupo < 1 ? MOTIVO_TOPE : undefined} onClick={() => setSumados((x) => new Set(x).add(`${tema.key}:${p}`))}>
+                  <Plus size={14} aria-hidden="true" /> {nombrePublico(p)}
+                </PulsoButton>
+              ))}
+            </div>
+          )}
+          </div>}
         </div>
         {entreTemas && i < lista.length - 1 && entreTemas(i)}
         </Fragment>

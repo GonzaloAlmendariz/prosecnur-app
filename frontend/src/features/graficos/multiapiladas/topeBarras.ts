@@ -53,7 +53,7 @@ function esUnaPremisaEntrePublicos(refs: string[]): boolean {
 function conteoDe(args: Record<string, unknown>, anidado: boolean): ConteoBarras {
   const modo = typeof args.modo === "string" && args.modo ? args.modo : "var";
   if (modo === "multilista") {
-    // Un bloque no puede ser otro «Combinar bloques»: no se sabe qué dibujaría.
+    // Un bloque no puede contener otros bloques: no se sabe qué dibujaría.
     if (anidado) return { barras: 0, exacto: false };
     const bloques = Array.isArray(args.bloques) ? args.bloques.filter(esObjeto) : [];
     return bloques.reduce<ConteoBarras>((acc, b) => {
