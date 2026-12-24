@@ -27,7 +27,6 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { GraficoPropioDeLaEscena, preguntasDeGraficoPropio } from "./GraficoPropioDeLaEscena";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { PlanoDePagina } from "./PlanoDePagina";
-import { conTitularDePartida, titularDelBloque } from "./titularDelBloque";
 
 const SIN_ENCUADRE = "__sin";
 const SEGUN_LA_PAGINA = "__orden";
@@ -44,7 +43,7 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
   const elegirPagina = (v: string) => {
     useRecorridosStore.getState().pedirVistaGeneral(null);
     const p = v === SIN_ENCUADRE ? null : v;
-    a.editar((x) => conTitularDePartida(x, ponerPagina(x, p, primerBloqueConDatos(t, p), a.esPropio), (b) => titularDelBloque(t, b)));
+    a.editar((x) => ponerPagina(x, p, primerBloqueConDatos(t, p), a.esPropio));
   };
   const selectorDePagina = conSegmentado ? (
     <Segmentado valor={valor} opciones={opciones} alCambiar={elegirPagina} etiqueta="Página del encuadre" />
@@ -147,7 +146,7 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
           size="sm"
           aria-label="Escena sin gráficos"
           ayuda="Cambia la escena a separador, portada, texto o cierre"
-          onClick={() => a.editar((x) => ponerClase(conTitularDePartida(x, ponerPagina(x, null, null, () => false), (b) => titularDelBloque(t, b)), "separador"))}
+          onClick={() => a.editar((x) => ponerClase(ponerPagina(x, null, null, () => false), "separador"))}
         >
           <Type size={14} aria-hidden="true" />
           Sin gráficos
