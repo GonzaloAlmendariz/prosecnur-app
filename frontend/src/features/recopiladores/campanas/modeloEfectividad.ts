@@ -8,7 +8,7 @@
  */
 
 import type { Efectividad, PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
-import { diaDe } from "./modeloPlanDelEstudio";
+import { diaDe, nombreDelEnvio } from "./modeloPlanDelEstudio";
 
 export type FilaDeEfectividad = {
   clave: string;
@@ -41,7 +41,7 @@ export function efectividadDelPublico(p: PublicoDelPlan): EfectividadDelPublico 
     filas.push({
       clave: `${e.campanaId}/${e.sendId}`,
       marca: e.kind === "invitacion" ? "I" : `R${Math.max(1, e.posicion - 1)}`,
-      rotulo: e.label,
+      rotulo: nombreDelEnvio(e),
       dia: diaDe(e.enviadoAt) || e.fecha,
       enPlan: true,
       partes: Math.max(1, e.grupos),

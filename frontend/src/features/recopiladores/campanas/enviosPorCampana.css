@@ -3,9 +3,6 @@
 
 .rec-envios {
   container-type: inline-size;
-  margin-top: var(--pulso-space-4);
-  padding-top: var(--pulso-space-4);
-  border-top: 1px solid var(--pulso-border);
 }
 
 .rec-envios-cabeza {
@@ -14,12 +11,6 @@
   align-items: center;
   gap: var(--pulso-space-2) var(--pulso-space-4);
   margin-bottom: var(--pulso-space-3);
-}
-.rec-envios-cabeza h3 {
-  margin: 0;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-card-size);
-  font-weight: var(--pulso-type-card-weight);
 }
 .rec-envios-elegir { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
 
@@ -440,7 +431,7 @@
 .rec-carta-aviso.is-fuera { border-color: var(--pulso-info-border); background: var(--pulso-info-bg); color: var(--pulso-info-fg); }
 
 .rec-carta-acciones { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); margin-top: auto; padding-top: var(--pulso-space-2); }
-.rec-carta-pasos { margin-left: auto; display: flex; gap: var(--pulso-space-2); }
+.rec-carta-pasos { flex: 1 0 auto; display: flex; justify-content: flex-end; gap: 6px; }
 
 /* El ancho que manda es el del panel, no el de la ventana: debajo de 1000 px la carta va bajo la caja. */
 @container (max-width: 900px) {

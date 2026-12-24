@@ -7,31 +7,31 @@
 // envío y lo que sigue. Lectura `GET campaigns/conjunto` (collection_campaigns_conjunto.R).
 //
 // Contrato de Superficie: C1 `material-campo/plan-del-estudio` (intrinsic); C2 la línea tiene el ancho del panel
-// y cada fila su alto fijo; C3 lectura y error dentro del panel; C5 sin fechas, la línea no se pinta y la tabla lo
-// dice por público.
+// y cada fila su alto fijo; C3 mientras se lee, el panel ya tiene una fila por público en la línea y en la tabla, así
+// que las campañas de abajo no se mueven, y el error va en ese mismo espacio; C5 sin fechas, la línea no se pinta y la
+// tabla lo dice por público. Los sobres y el rendimiento de cada envío se abren en su propio diálogo.
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiPlanDelEstudio, type PlanDelEstudio as Plan } from "../../../api/materialPlanDelEstudio";
-import type { TipoDeCampana } from "../../../api/materialCampanas";
 import { Panel } from "../../../components/Panel";
+import { Dialog } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
+import { CambiarFechaDeEnvio, type EnvioConFecha } from "./CambiarFechaDeEnvio";
 import { EfectividadPorEnvio } from "./EfectividadPorEnvio";
+import { efectividadDelPlan } from "./modeloEfectividad";
 import { fechaConHora, fechaCorta, fechaDia } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
-import { CalendarRange, ClipboardCheck, Mail, MapPin, Phone, School } from "../../../vendor/lucide-react";
+import { Activity, CalendarRange, Mail } from "../../../vendor/lucide-react";
 import { DialogoConciliarMailchimp } from "./DialogoConciliarMailchimp";
 import { EnviosPorCampana } from "./EnviosPorCampana";
 import { hayPorConciliar } from "./modeloConciliacion";
-import { PANEL_CONCILIAR_MAILCHIMP } from "./panelesCampanas";
-import { ROTULO_DEL_TIPO } from "./modeloRegistro";
+import { PANEL_CONCILIAR_MAILCHIMP, PANEL_ENVIOS_POR_CAMPANA, PANEL_RENDIMIENTO_POR_ENVIO } from "./panelesCampanas";
 import { lunesDelRango, modeloDelPlan, posicionEn, type FilaDelPublico, type TonoDeHito } from "./modeloPlanDelEstudio";
 import "./planDelEstudio.css";
-
-const ICONO: Record<TipoDeCampana, typeof Mail> = { correo: Mail, telefonica: Phone, aulas: School, territorial: MapPin, supervision: ClipboardCheck };
 
 const LEYENDA: { tono: TonoDeHito; texto: string }[] = [
   { tono: "enviado", texto: "Enviado" },
@@ -45,6 +45,8 @@ const LEYENDA: { tono: TonoDeHito; texto: string }[] = [
 type Props = {
   /** Cambia cuando cambia el registro o el estado de las campañas: vuelve a leer. */
   revision: string;
+  /** Los públicos con campaña, que la lista ya conoce: reservan su fila mientras se lee el plan. */
+  publicos: readonly string[];
   /** El enlace a una campaña por su id; `null` si ya no está en la lista. */
   hrefDeId: (id: string) => string | null;
 };
@@ -53,12 +55,17 @@ const conteoDeEnvios = (n: number) => `${formatoConteo(n)} ${n === 1 ? "envío" 
 
 type Lectura = { fase: "leyendo" } | { fase: "lista"; plan: Plan } | { fase: "error"; causa: string };
 
-export function PlanDelEstudio({ revision, hrefDeId }: Props) {
+export function PlanDelEstudio({ revision, publicos, hrefDeId }: Props) {
   const navegar = useNavigate();
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
   // El diálogo de conciliación es un panel direccionable: `?panel=conciliar-mailchimp&foco=<público>`.
   const location = useLocation();
   const panelConciliar = usePanelDireccionable(PANEL_CONCILIAR_MAILCHIMP);
+  const panelEnvios = usePanelDireccionable(PANEL_ENVIOS_POR_CAMPANA);
+  const panelRendimiento = usePanelDireccionable(PANEL_RENDIMIENTO_POR_ENVIO);
+  const [conFecha, setConFecha] = useState<EnvioConFecha | null>(null);
+  // Tras cambiar una fecha se vuelve a leer sin vaciar lo que ya está en pantalla.
+  const [relectura, setRelectura] = useState(0);
   const conciliando = panelConciliar.abierto ? new URLSearchParams(location.search).get("foco") : null;
   const setConciliando = (publico: string | null) => {
     const params = new URLSearchParams(location.search);
@@ -74,36 +81,14 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
       .then((plan) => setLectura({ fase: "lista", plan }))
       .catch((e: unknown) => { if (!ctl.signal.aborted) setLectura({ fase: "error", causa: e instanceof Error ? e.message : "No se pudo leer el plan del estudio." }); });
     return () => ctl.abort();
-  }, [revision]);
+  }, [revision, relectura]);
 
   const modelo = useMemo(() => (lectura.fase === "lista" ? modeloDelPlan(lectura.plan) : null), [lectura]);
   const ir = (id: string) => { const href = hrefDeId(id); if (href) navegar(href); };
 
   const publicoDe = (nombre: string) => (lectura.fase === "lista" ? lectura.plan.publicos.find((x) => x.publico === nombre) : undefined);
   const columnas: PulsoTableColumna<FilaDelPublico>[] = [
-    { id: "publico", encabezado: "Público", ancho: 150, celda: (f) => <b>{f.publico}</b>, valor: (f) => f.publico },
-    {
-      id: "campanas", encabezado: "Campañas", ancho: 200, celda: (f) => {
-        const p = publicoDe(f.publico);
-        if (!p) return null;
-        const correos = Array.from(new Map(p.envios.map((e) => [e.campanaId, e.campana])).entries());
-        return (
-          <span className="rec-plan-canales">
-            {correos.map(([id, nombre]) => (
-              <button key={id} type="button" className="rec-plan-canal" onClick={() => ir(id)}><Mail size={12} aria-hidden /> {nombre || ROTULO_DEL_TIPO.correo}</button>
-            ))}
-            {p.otras.map((o) => {
-              const Icono = ICONO[o.tipo];
-              return (
-                <button key={o.id} type="button" className="rec-plan-canal" onClick={() => ir(o.id)}>
-                  <Icono size={12} aria-hidden /> {o.name || ROTULO_DEL_TIPO[o.tipo]}{o.ronda ? ` (ronda ${o.ronda})` : ""}
-                </button>
-              );
-            })}
-          </span>
-        );
-      },
-    },
+    { id: "publico", encabezado: "Público", ancho: 150, celda: (f) => <b title={f.publico}>{f.publico}</b>, valor: (f) => f.publico },
     {
       id: "salieron", encabezado: "Salieron", ancho: 220,
       celda: (f) => {
@@ -122,8 +107,20 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
       celda: (f) => (f.ultimo ? `${f.ultimo.rotulo}, ${fechaDia(f.ultimo.dia)}` : <span className="rec-plan-vacio">Nada todavía</span>),
     },
     {
-      id: "siguiente", encabezado: "Lo siguiente", ancho: 260,
-      celda: (f) => (f.siguiente ? `${f.siguiente.rotulo}, ${fechaDia(f.siguiente.dia)}` : <span className="rec-plan-vacio">{f.planSinConciliar ? "Plan sin conciliar con Mailchimp" : f.total ? "Sin envíos por delante" : "Sin envíos"}</span>),
+      id: "resolver", encabezado: "Por resolver", ancho: 420,
+      celda: (f) => {
+        const p = f.porResolver;
+        if (!p) return <span className="rec-plan-vacio">{f.planSinConciliar ? "Plan sin conciliar con Mailchimp" : f.total ? "Nada pendiente" : "Sin envíos de correo"}</span>;
+        const { cambiar } = p;
+        return (
+          <span className="rec-plan-resolver">
+            <span className={cambiar ? "is-pasado" : undefined} title={p.texto}>{p.texto}</span>
+            {cambiar ? (
+              <PulsoButton variant="secondary" size="sm" onClick={() => setConFecha({ ...cambiar, nombre: p.nombre, publico: f.publico, fecha: p.dia })}>Cambiar fecha</PulsoButton>
+            ) : null}
+          </span>
+        );
+      },
     },
     {
       // Red de seguridad para envíos armados directamente en Mailchimp (collection_campaigns_conciliar.R).
@@ -143,20 +140,25 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
   const sueltosSinPublico = plan ? plan.sinPublicoMailchimp.reduce((n, r) => n + r.campanas, 0) : 0;
   const hayTono = (t: TonoDeHito) => Boolean(modelo?.filas.some((f) => f.hitos.some((h) => h.tono === t)));
   const hoy = plan?.hoy ?? "";
+  const conEnvios = Boolean(plan?.publicos.some((p) => p.envios.length || p.fueraDelPlan.length));
+  const conRendimiento = Boolean(plan && efectividadDelPlan(plan.publicos).length);
   return (
     <Panel
       className="rec-plan"
       title={<><CalendarRange size={16} aria-hidden /> Plan del estudio</>}
       actions={plan ? (
-        <span className="rec-plan-lectura">
-          {plan.lecturaMailchimpAt ? `Mailchimp leído el ${fechaConHora(plan.lecturaMailchimpAt)}` : "Sin lectura de Mailchimp: lo enviado se ve al actualizar Monitoreo"}
+        <span className="rec-plan-acciones">
+          <span className="rec-plan-lectura">
+            {plan.lecturaMailchimpAt ? `Mailchimp leído el ${fechaConHora(plan.lecturaMailchimpAt)}` : "Sin lectura de Mailchimp: lo enviado se ve al actualizar Monitoreo"}
+          </span>
+          {conEnvios ? <PulsoButton variant="secondary" size="sm" onClick={() => panelEnvios.abrir()}><Mail size={14} aria-hidden /> Envíos por campaña</PulsoButton> : null}
+          {conRendimiento ? <PulsoButton variant="secondary" size="sm" onClick={() => panelRendimiento.abrir()}><Activity size={14} aria-hidden /> Rendimiento por envío</PulsoButton> : null}
         </span>
-      ) : null}
+      ) : <span className="rec-plan-acciones"><span className="rec-plan-lectura" role="status">{lectura.fase === "leyendo" ? "Leyendo los envíos" : ""}</span></span>}
       data-qa-geometry-group="material-campo/plan-del-estudio"
       data-qa-geometry-contract="intrinsic"
     >
-      {lectura.fase === "leyendo" ? <p className="rec-plan-nota" role="status">Leyendo las campañas del estudio</p> : null}
-      {lectura.fase === "error" ? <p className="rec-plan-nota is-error" role="alert">{lectura.causa}</p> : null}
+      {!plan ? <ReservaDelPlan publicos={publicos} error={lectura.fase === "error" ? lectura.causa : null} /> : null}
       {modelo && plan ? (
         <>
           <p className="rec-plan-resumen">
@@ -253,8 +255,30 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
               {conteoDeEnvios(plan.deOtroEstudio)} de la audiencia de Mailchimp {plan.deOtroEstudio === 1 ? "fue" : "fueron"} a personas que no están en el universo del estudio y no se {plan.deOtroEstudio === 1 ? "cuenta" : "cuentan"}, aunque su etiqueta tenga el nombre de un público de este estudio: la audiencia está compartida con otro estudio.
             </p>
           ) : null}
-          {plan.publicos.some((p) => p.envios.length || p.fueraDelPlan.length) ? <EnviosPorCampana plan={plan} ir={ir} /> : null}
-          <EfectividadPorEnvio publicos={plan.publicos} fuente={plan.efectividadFuente} />
+          <Dialog
+            size="lg"
+            open={panelEnvios.abierto && conEnvios}
+            onOpenChange={(v) => { if (!v) panelEnvios.cerrar(); }}
+            icon={<Mail size={16} aria-hidden />}
+            title={PANEL_ENVIOS_POR_CAMPANA.label}
+          >
+            <div {...panelEnvios.props}><EnviosPorCampana plan={plan} ir={ir} /></div>
+          </Dialog>
+          <Dialog
+            size="lg"
+            open={panelRendimiento.abierto && conRendimiento}
+            onOpenChange={(v) => { if (!v) panelRendimiento.cerrar(); }}
+            icon={<Activity size={16} aria-hidden />}
+            title={PANEL_RENDIMIENTO_POR_ENVIO.label}
+          >
+            <div {...panelRendimiento.props}><EfectividadPorEnvio publicos={plan.publicos} fuente={plan.efectividadFuente} /></div>
+          </Dialog>
+          <CambiarFechaDeEnvio
+            envio={conFecha}
+            hoy={hoy}
+            onCerrar={() => setConFecha(null)}
+            onGuardada={() => { setConFecha(null); setRelectura((n) => n + 1); }}
+          />
           <DialogoConciliarMailchimp
             publico={conciliando ? publicoDe(conciliando) ?? null : null}
             onCerrar={() => setConciliando(null)}
@@ -263,5 +287,30 @@ export function PlanDelEstudio({ revision, hrefDeId }: Props) {
         </>
       ) : null}
     </Panel>
+  );
+}
+
+const MARCAS_DE_LA_RESERVA = [12, 30, 48];
+
+/** El lugar del plan mientras se lee: las mismas filas, con la misma altura, que tendrá la línea y la tabla. */
+function ReservaDelPlan({ publicos, error }: { publicos: readonly string[]; error: string | null }) {
+  return (
+    <div className="rec-plan-reserva" aria-hidden={error ? undefined : true}>
+      <p className={`rec-plan-resumen${error ? " is-error" : ""}`} role={error ? "alert" : undefined}>{error ?? "\u00a0"}</p>
+      <div className="rec-plan-linea">
+        <div className="rec-plan-eje" />
+        {publicos.map((p) => (
+          <div key={p} className="rec-plan-fila">
+            <span className="rec-plan-publico" title={p}>{p}</span>
+            <div className="rec-plan-pista">
+              {error ? null : MARCAS_DE_LA_RESERVA.map((x) => <span key={x} className="rec-plan-hueco" style={{ left: `${x}%` }} />)}
+            </div>
+          </div>
+        ))}
+        <div className="rec-plan-pie" />
+      </div>
+      <div className="rec-plan-reserva-leyenda" />
+      <div className="rec-plan-reserva-tabla" style={{ ["--rec-plan-filas" as string]: String(publicos.length) }} />
+    </div>
   );
 }

@@ -208,6 +208,8 @@ collection_campaigns_conjunto <- function(sid) {
   registro <- tryCatch(.mc_envios_registro(s), error = function(e) list())
   leidos <- .mcamp_conj_leidos(s, registro)
   correos <- l$correo$campaigns
+  # En acreditación, la ronda del público a la que pertenece cada correo.
+  ronda_de <- lapply(stats::setNames(l$campaigns, vapply(l$campaigns, `[[`, "", "id")), function(c) (c$relacion %||% list())$ronda)
 
   publicos <- list()
   orden <- character(0)
@@ -237,7 +239,8 @@ collection_campaigns_conjunto <- function(sid) {
       fechas <- sort(Filter(nzchar, vapply(mc, function(m) m$enviado_at, "")))
       n <- vapply(mc, function(m) m$enviados, integer(1))
       publicos[[k]]$envios[[length(publicos[[k]]$envios) + 1L]] <- list(
-        campana_id = paste0("correo.", cid), campana = .mcamp_conj_txt(c$name), send_id = sid_envio,
+        campana_id = paste0("correo.", cid), campana = .mcamp_conj_txt(c$name),
+        ronda = .mcamp_conj_int(ronda_de[[paste0("correo.", cid)]]), send_id = sid_envio,
         label = .mcamp_conj_txt(x$label), kind = .mcamp_conj_txt(x$kind), posicion = i,
         fecha = .mcamp_conj_txt(x$date), audiencia = .mcamp_conj_txt(x$audience),
         estado = .mcamp_conj_estado_envio(x, detalles[[i]], mc),

@@ -173,32 +173,42 @@
 /* — Tabla por público (PulsoTable) — */
 .rec-plan-vacio { color: var(--pulso-text-muted); }
 
-.rec-plan-canales { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Lo pendiente y su acción en una línea: la fila mide lo mismo con botón y sin él. */
+.rec-plan-resolver { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-3); width: 100%; min-width: 0; }
+.rec-plan-resolver > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-plan-resolver > .is-pasado { color: var(--pulso-warn-fg); }
+.rec-plan-resolver > button { flex: none; }
 
-.rec-plan-canal {
-  all: unset;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.rec-plan-acciones { min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pulso-space-2); }
+.rec-plan-acciones > .rec-plan-lectura { margin-inline-end: var(--pulso-space-1); }
+
+/* — Mientras se lee: las mismas filas, sin envíos — */
+.rec-plan-resumen.is-error { color: var(--pulso-danger-fg); }
+.rec-plan-hueco {
+  position: absolute;
+  top: calc(50% - 12px);
+  width: 24px;
   height: 24px;
-  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--pulso-surface-3);
+}
+.rec-plan-reserva-leyenda { height: 14px; margin: var(--pulso-space-2) 0 var(--pulso-space-3); }
+.rec-plan-reserva-tabla {
+  box-sizing: border-box;
+  height: calc(34px + var(--rec-plan-filas) * 36px);
   border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface);
-  color: var(--pulso-text);
-  cursor: pointer;
-  font-size: var(--pulso-type-caption-size);
-  white-space: nowrap;
+  border-radius: var(--pulso-radius-card);
 }
 
-.rec-plan-canal:hover { border-color: var(--pulso-border-strong); background: var(--pulso-surface-2); }
-.rec-plan-canal:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+/* — Cambiar fecha (CambiarFechaDeEnvio.tsx) — */
+.rec-plan-fecha { display: grid; gap: var(--pulso-space-3); }
+.rec-plan-fecha dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--pulso-space-3); align-items: center; margin: 0; font-size: var(--pulso-type-body-size); }
+.rec-plan-fecha dt { color: var(--pulso-text-muted); }
+.rec-plan-fecha dd { margin: 0; }
 
 /* — Rendimiento por envío: una fila por envío o ronda, aporte con escala común por público — */
-.rec-efe { margin-top: var(--pulso-space-4); display: flex; flex-direction: column; gap: var(--pulso-space-2); }
+.rec-efe { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
 .rec-efe-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-3); flex-wrap: wrap; }
-.rec-efe-cabeza h3 { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
 .rec-efe-envio { display: inline-flex; align-items: center; gap: var(--pulso-space-2); min-width: 0; }
 .rec-efe-envio > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 .rec-efe-envio strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -5,7 +5,7 @@ import { normalizarPlanDelEstudio, type EnvioDelPlan, type PublicoDelPlan } from
 import { filaDelPublico, lunesDelRango, modeloDelPlan, posicionEn, rangoDelPlan } from "./modeloPlanDelEstudio";
 
 const envio = (over: Partial<EnvioDelPlan>): EnvioDelPlan => ({
-  campanaId: "correo.pregrado", campana: "Pregrado", sendId: "invitacion", label: "Invitación", kind: "invitacion",
+  campanaId: "correo.pregrado", campana: "Pregrado", ronda: null, sendId: "invitacion", label: "Invitación", kind: "invitacion",
   posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null, ...over,
 });
 
@@ -40,6 +40,22 @@ describe("modeloPlanDelEstudio", () => {
   it("sin rondas fuera de la app, la fecha pasada sin envío se marca", () => {
     const f = filaDelPublico({ ...plan, fueraDelPlan: [] }, "2026-12-10");
     expect(f.hitos.find((h) => h.marca === "R1")?.tono).toBe("pasado");
+  });
+
+  it("lo atrasado se nombra en Por resolver con su ronda, y desde la segunda ronda la marca la lleva", () => {
+    const f = filaDelPublico(publico([
+      envio({ ronda: 1, fecha: "2026-11-30", estado: "enviado", enviadoAt: "2026-11-30T14:00:00+00:00" }),
+      envio({ campanaId: "correo.r3", ronda: 3, fecha: "2026-12-15" }),
+      envio({ campanaId: "correo.r3", ronda: 3, sendId: "recordatorio-1", label: "Recordatorio 1", kind: "recordatorio", posicion: 2, fecha: "2026-12-28" }),
+    ]), "2026-12-23");
+    expect(f.hitos.map((h) => h.marca)).toEqual(["I", "Ronda 3, I", "Ronda 3, R1"]);
+    expect(f.porResolver).toEqual({
+      nombre: "Invitación de la ronda 3", texto: "Invitación de la ronda 3, prevista para el mar 15 dic", dia: "2026-12-15",
+      cambiar: { campanaId: "correo.r3", sendId: "invitacion" },
+    });
+    // Resuelto lo atrasado, queda el que sigue y no se ofrece cambiar su fecha.
+    const despues = filaDelPublico(publico([envio({ fecha: "2026-12-28" })]), "2026-12-23");
+    expect(despues.porResolver).toMatchObject({ texto: "Invitación, lun 28 dic", cambiar: null });
   });
 
   it("el rango va de lunes a domingo e incluye hoy si está cerca del plan", () => {

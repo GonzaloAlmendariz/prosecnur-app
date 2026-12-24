@@ -64,4 +64,18 @@ export const PANEL_CONCILIAR_MAILCHIMP: PanelDeclarado = {
   clase: "dialogo",
 };
 
-export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS, PANEL_CONCILIAR_MAILCHIMP] as const;
+/** Los sobres de cada campaña de correo, uno por envío. `?panel=envios-por-campana` sobre la lista de campañas. */
+export const PANEL_ENVIOS_POR_CAMPANA: PanelDeclarado = {
+  id: "envios-por-campana",
+  label: "Envíos por campaña",
+  clase: "dialogo",
+};
+
+/** Entregados, aperturas, clics y respuestas por envío. `?panel=rendimiento-por-envio` sobre la lista de campañas. */
+export const PANEL_RENDIMIENTO_POR_ENVIO: PanelDeclarado = {
+  id: "rendimiento-por-envio",
+  label: "Rendimiento por envío",
+  clase: "dialogo",
+};
+
+export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_ENVIOS_POR_CAMPANA, PANEL_RENDIMIENTO_POR_ENVIO] as const;

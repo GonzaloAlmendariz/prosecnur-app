@@ -13,7 +13,8 @@ import type { EnvioDelPlan, PlanDelEstudio } from "../../../api/materialPlanDelE
 import { MAIL_SEND_AUDIENCES, type MailSendAudience } from "../../../api/materialMail";
 import { ROTULO_DE_AUDIENCIA } from "../correos/modeloEnvios";
 import { leerFecha } from "../../../lib/formatoFecha";
-import { filaDelPublico, type TonoDeHito } from "./modeloPlanDelEstudio";
+import { formatoConteo } from "../../../lib/formatoNumero";
+import { filaDelPublico, nombreDelEnvio, type TonoDeHito } from "./modeloPlanDelEstudio";
 
 export type SobreDeEnvio = {
   clave: string;
@@ -34,6 +35,8 @@ export type SobreDeEnvio = {
   /** Hora del envío real (HH:MM) si Mailchimp lo envió; "" si no. */
   hora: string;
   enviados: number | null;
+  /** Enviados menos rebotes; `null` si todavía no hay lectura de rebotes. */
+  entregados: number | null;
   /** Campañas de Mailchimp que lo enviaron (grupos A y B de una prueba de horarios: 2). */
   grupos: number;
   /** A quién va, como en Entrega: "Todos", "Sin respuesta"; "" fuera del plan o si el envío no lo dice. */
@@ -101,7 +104,6 @@ export function campanasDelPlan(plan: PlanDelEstudio, hoy: string = plan.hoy): P
     const fila = filaDelPublico(p, hoy);
     const hito = new Map(fila.hitos.map((h) => [h.clave, h]));
     const delPlan: SobreDeEnvio[] = [...p.envios]
-      .sort((a, b) => rondaDe(a) - rondaDe(b) || a.posicion - b.posicion)
       .map((e) => {
         const clave = `${e.campanaId}/${e.sendId}`;
         const h = hito.get(clave);
@@ -115,16 +117,20 @@ export function campanasDelPlan(plan: PlanDelEstudio, hoy: string = plan.hoy): P
           campana: e.campana,
           sendId: e.sendId,
           ronda: n,
-          nombre: e.label || rotuloDeRonda(n),
+          nombre: nombreDelEnvio({ ...e, label: e.label || rotuloDeRonda(n) }),
           tono,
           dia: h?.dia ?? e.fecha,
           hora: tono === "enviado" ? horaDe(e.enviadoAt) : "",
           enviados: tono === "enviado" ? e.enviados : null,
+          entregados: tono === "enviado" ? e.efectividad?.recibieron ?? null : null,
           grupos: e.grupos,
           destinatarios: e.kind === "invitacion" ? ROTULO_DE_AUDIENCIA.todos : destinatariosDe(e.audiencia),
           titulos: [],
         };
-      });
+      })
+      // Por fecha, como en la línea de tiempo: con dos rondas, la invitación de la segunda va después de los
+      // recordatorios de la primera. Lo que no tiene fecha queda al final, en el orden del plan.
+      .sort((a, b) => (a.dia || "9999").localeCompare(b.dia || "9999") || a.ronda - b.ronda);
     // Solo una ronda con fecha posterior al último envío del plan es un recordatorio extra. Una anterior es un
     // envío sin registro que el backend todavía no emparejó con el plan: conserva su número de ronda en Mailchimp.
     const ultima = delPlan.reduce((m, s) => Math.max(m, s.ronda), -1);
@@ -150,6 +156,7 @@ export function campanasDelPlan(plan: PlanDelEstudio, hoy: string = plan.hoy): P
           dia: r.dia,
           hora: "",
           enviados: r.enviados,
+          entregados: r.efectividad?.recibieron ?? null,
           grupos: r.campanas,
           destinatarios: "",
           titulos: r.titulos,
@@ -186,6 +193,13 @@ export function campanaInicial(pilas: readonly PilaDeCampana[], hoy: string): st
     .flatMap((p) => p.sobres.filter((s) => (s.tono === "listo" || s.tono === "previsto") && s.dia && s.dia >= hoy).map((s) => ({ p, s })))
     .sort((a, b) => a.s.dia.localeCompare(b.s.dia))[0];
   return (proxima?.p ?? pilas[0])?.clave ?? "";
+}
+
+/** "1,767 de 1,800 entregados" o, sin lectura de rebotes, "1,800 enviados". "" si no salió. */
+export function alcanceDelSobre(s: Pick<SobreDeEnvio, "enviados" | "entregados">): string {
+  if (s.enviados === null) return "";
+  if (s.entregados !== null) return `${formatoConteo(s.entregados)} de ${formatoConteo(s.enviados)} ${s.enviados === 1 ? "entregado" : "entregados"}`;
+  return `${formatoConteo(s.enviados)} ${s.enviados === 1 ? "enviado" : "enviados"}`;
 }
 
 /** Cuántos sobres de la pila hay por tono, en el orden enviado, listo, pasado, previsto. */

@@ -7,7 +7,7 @@ import { efectividadDelPlan, efectividadDelPublico } from "./modeloEfectividad";
 const cif = (recibieron: number, respondieron: number | null, aporte: number | null) => ({ recibieron, abrieron: null, clic: null, respondieron, aporte });
 
 const envio = (over: Partial<EnvioDelPlan>): EnvioDelPlan => ({
-  campanaId: "correo.e", campana: "Estudiantes", sendId: "invitacion", label: "Invitación", kind: "invitacion", posicion: 1,
+  campanaId: "correo.e", campana: "Estudiantes", ronda: null, sendId: "invitacion", label: "Invitación", kind: "invitacion", posicion: 1,
   fecha: "2026-11-01", audiencia: "todos", estado: "enviado", enviadoAt: "2026-11-02T13:00:00+00:00", enviados: 10, grupos: 1,
   conciliadoPor: null, efectividad: null, ...over,
 });

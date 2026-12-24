@@ -345,3 +345,16 @@ test_that("una supervisión por lote de antes no sale como campaña del plan: es
   otras <- unlist(lapply(collection_campaigns_conjunto(sid)$publicos, function(p) vapply(p$otras, `[[`, "", "tipo")))
   expect_identical(unname(otras), "telefonica")
 })
+
+test_that("cada envío dice la ronda del público que abre su campaña, solo si el estudio tiene rondas", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  rondas <- function(g) lapply(g$publicos, function(p) unique(vapply(p$envios, `[[`, 1L, "ronda")))
+  expect_identical(rondas(collection_campaigns_conjunto(sid)), list(NA_integer_, NA_integer_))
+  testthat::local_mocked_bindings(
+    .mcamp_proposito = function(...) "acreditacion",
+    .macr_relacion_de_correo = function(s, reg, campaign_id) {
+      list(publico = campaign_id, ronda = if (campaign_id == "docentes") 3L else 1L, viene_de = NULL)
+    }
+  )
+  expect_identical(rondas(collection_campaigns_conjunto(sid)), list(1L, 3L))
+})

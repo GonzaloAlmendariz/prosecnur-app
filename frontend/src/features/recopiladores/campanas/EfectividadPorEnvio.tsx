@@ -57,12 +57,12 @@ export function EfectividadPorEnvio({ publicos, fuente }: { publicos: readonly P
   if (!datos.length) return null;
   const actual = datos.find((d) => d.publico === elegido) ?? datos[0];
   const base = actual.base != null && actual.efectivas != null
-    ? `Base alcanzable de ${actual.publico}: ${formatoConteo(actual.base)}; respondieron ${conTasa(actual.efectivas, actual.base)}${actual.atribuidas != null ? `, ${formatoConteo(actual.atribuidas)} atribuidas a un envío` : ""}.`
+    ? `Base alcanzable de ${actual.publico}: ${formatoConteo(actual.base)}. Respondieron ${conTasa(actual.efectivas, actual.base)}${actual.atribuidas != null ? `, ${formatoConteo(actual.atribuidas)} atribuidas a un envío` : ""}.`
     : "";
   return (
-    <section className="rec-efe" aria-labelledby="rec-efe-titulo">
+    <section className="rec-efe" aria-label="Rendimiento por envío">
       <div className="rec-efe-cabeza">
-        <h3 id="rec-efe-titulo">Rendimiento por envío</h3>
+        {base ? <p className="rec-plan-nota">{base}</p> : null}
         {datos.length > 1 ? (
           <GlidingRadioGroup
             value={actual.publico}
@@ -76,7 +76,6 @@ export function EfectividadPorEnvio({ publicos, fuente }: { publicos: readonly P
           </GlidingRadioGroup>
         ) : null}
       </div>
-      {base ? <p className="rec-plan-nota">{base}</p> : null}
       <PulsoTable<FilaDeEfectividad>
         columnas={COLUMNAS}
         filas={actual.filas}
@@ -86,7 +85,7 @@ export function EfectividadPorEnvio({ publicos, fuente }: { publicos: readonly P
       />
       <p className="rec-plan-nota">
         {fuente === "monitoreo"
-          ? "Cifras de Monitoreo › Correo. Abrieron, clic y respondieron se leen sobre los que recibieron ese envío; el aporte es lo que respondieron sobre la base alcanzable del público. Una respuesta se atribuye al envío donde hizo clic o, sin clic, al último que recibió antes de responder."
+          ? "Cifras de Monitoreo, vista Correo. Abrieron, clic y respondieron se leen sobre los que recibieron ese envío. El aporte es lo que respondieron sobre la base alcanzable del público. Una respuesta se atribuye al envío donde hizo clic o, sin clic, al último que recibió antes de responder."
           : "Monitoreo todavía no cruzó el universo del estudio: sin respuestas atribuidas por envío. Recibieron, abrieron y clic salen del reporte de Mailchimp."}
       </p>
     </section>

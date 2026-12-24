@@ -86,6 +86,14 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     expect(ir({ ...base, seccion: "revision", pestana: "otra" }).reescribir).toEqual({ ...base, seccion: "revision", pestana: "prueba" });
   });
 
+  it("los diálogos del plan del estudio se abren por su dirección, sobre la lista", () => {
+    for (const panel of ["envios-por-campana", "rendimiento-por-envio"]) {
+      const r = ir({ panel });
+      expect(r.vista).toBe("lista");
+      expect(r.reescribir).toBeNull();
+    }
+  });
+
   it("si `campana` y `modo` discrepan, manda la campaña", () => {
     expect(ir({ modo: "correo", campana: "aulas.principal", seccion: "accesos" })).toEqual({
       vista: "campana",

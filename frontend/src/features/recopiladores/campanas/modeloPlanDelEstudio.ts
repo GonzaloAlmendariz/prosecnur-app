@@ -9,7 +9,7 @@
 // puede saber si salió, y el texto lo dice así en vez de darlo por atrasado.
 
 import type { EnvioDelPlan, PlanDelEstudio, PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
-import { leerFecha } from "../../../lib/formatoFecha";
+import { fechaDia, leerFecha } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 
 export type TonoDeHito = "enviado" | "listo" | "previsto" | "pasado" | "sin_conciliar" | "fuera";
@@ -40,6 +40,17 @@ export type FilaDelPublico = {
   planSinConciliar: boolean;
   ultimo: { rotulo: string; dia: string } | null;
   siguiente: { rotulo: string; dia: string } | null;
+  /** Lo primero que pide atención: un envío con la fecha pasada o, si no hay, el que sigue. */
+  porResolver: PorResolver | null;
+};
+
+export type PorResolver = {
+  nombre: string;
+  /** "Invitación de la ronda 3, prevista para el mar 15 dic". */
+  texto: string;
+  dia: string;
+  /** Con la fecha pasada se ofrece cambiarla; `null` en un envío que todavía no llega a su fecha. */
+  cambiar: { campanaId: string; sendId: string } | null;
 };
 
 export type Rango = { desde: string; hasta: string; dias: number };
@@ -68,7 +79,13 @@ function sumarDias(d: string, n: number): string {
 }
 
 function marcaDe(e: EnvioDelPlan): string {
-  return e.kind === "invitacion" ? "I" : `R${Math.max(1, e.posicion - 1)}`;
+  const marca = e.kind === "invitacion" ? "I" : `R${Math.max(1, e.posicion - 1)}`;
+  return e.ronda && e.ronda > 1 ? `Ronda ${e.ronda}, ${marca}` : marca;
+}
+
+/** "Invitación" o, desde la segunda ronda del público, "Invitación de la ronda 2". */
+export function nombreDelEnvio(e: Pick<EnvioDelPlan, "label" | "ronda">): string {
+  return e.ronda && e.ronda > 1 ? `${e.label} de la ronda ${e.ronda}` : e.label;
 }
 
 function tonoDe(e: EnvioDelPlan, hoy: string, conRondas: boolean): TonoDeHito {
@@ -104,7 +121,7 @@ export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
       dia: d,
       tono,
       marca: marcaDe(e),
-      nombre: e.label,
+      nombre: nombreDelEnvio(e),
       rotulo: `${e.label} de ${e.campana}: ${ROTULO_DE_ESTADO[tono]}${tono === "enviado" ? conteo(e.enviados) + grupos : ""}${
         e.conciliadoPor === "orden" ? "; ronda de Mailchimp emparejada por fecha, sin registro de la app" : ""}`,
       campanaId: e.campanaId,
@@ -136,6 +153,10 @@ export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
   // anuncia un "siguiente" que no se va a enviar desde aquí.
   const planSinConciliar = conRondas && !p.envios.some((e) => e.estado === "enviado");
   const sig = planSinConciliar ? null : pendientes[0] ?? null;
+  const atrasado = p.envios
+    .filter((e) => tonoDe(e, hoy, conRondas) === "pasado")
+    .sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  const porResolver = atrasado ?? sig;
   return {
     publico: p.publico,
     hitos,
@@ -145,7 +166,15 @@ export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
     rondas: p.fueraDelPlan.length,
     planSinConciliar,
     ultimo: ultimo ? { rotulo: ultimo.nombre, dia: ultimo.dia } : null,
-    siguiente: sig ? { rotulo: sig.label, dia: sig.fecha } : null,
+    siguiente: sig ? { rotulo: nombreDelEnvio(sig), dia: sig.fecha } : null,
+    porResolver: porResolver ? {
+      nombre: nombreDelEnvio(porResolver),
+      texto: atrasado
+        ? `${nombreDelEnvio(atrasado)}, ${atrasado.kind === "invitacion" ? "prevista" : "previsto"} para el ${fechaDia(atrasado.fecha)}`
+        : `${nombreDelEnvio(porResolver)}, ${fechaDia(porResolver.fecha)}`,
+      dia: porResolver.fecha,
+      cambiar: atrasado ? { campanaId: atrasado.campanaId, sendId: atrasado.sendId } : null,
+    } : null,
   };
 }
 

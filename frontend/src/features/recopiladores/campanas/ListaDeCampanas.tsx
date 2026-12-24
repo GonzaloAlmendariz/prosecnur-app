@@ -97,6 +97,14 @@ function TituloDelEstudio({ nombre, campanas }: { nombre: string | undefined; ca
   );
 }
 
+/** Los públicos que tendrá el plan, en el orden de la lista: el de cada correo y el que declara cada otra campaña. */
+function publicosDelPlan(campanas: readonly CampanaMaterial[]): string[] {
+  const nombres = campanas
+    .filter((c) => c.tipo !== "supervision")
+    .map((c) => (c.tipo === "correo" ? c.actor : c.relacion?.publico) || "Todo el estudio");
+  return [...new Set(nombres)].sort((a, b) => Number(a === "Todo el estudio") - Number(b === "Todo el estudio"));
+}
+
 export function ListaDeCampanas({
   registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onFormulariosDeControl, onCanalesPorPublico, onCalendarioDeEnvios, onReintentar, asuntos = {},
   hrefSeguimiento = null, asignadasTerritorial = null,
@@ -111,6 +119,7 @@ export function ListaDeCampanas({
   );
   // Revamp v5 (ADR 0125 §5): en acreditación, un bloque por público con sus rondas en orden.
   const porPublico = agruparPorPublico(visibles);
+  const conCorreo = visibles.some((c) => c.tipo === "correo");
 
   return (
     <PageFrame
@@ -126,13 +135,12 @@ export function ListaDeCampanas({
       <div className="rec-campanas rec-lista" data-qa-geometry-group="material-campo/lista" data-qa-geometry-contract="intrinsic">
         {/* Un solo encabezado de página: qué es y la acción que la llena. */}
         {/* Cabecera de pestaña del kit, como las campañas abiertas (auditoría M11 y M46): el título con la letra de
-            las demás cabeceras, la línea de qué es y las acciones a la derecha. */}
+            las demás cabeceras y las acciones a la derecha. */}
         <header className="rec-campanas-cabeza">
           <TabHeading
             eyebrow="Material de campo"
             titulo="Campañas"
             icono={Layers}
-            detalle="Cada campaña arma el material de un operativo y se lo entrega a Monitoreo. El avance del campo se ve en Monitoreo."
             control={(
               <span className="rec-campanas-cabeza-acciones">
                 {hrefSeguimiento ? (
@@ -198,11 +206,13 @@ export function ListaDeCampanas({
           // ADR 0155 §1: la lista agrupa por estudio; en acreditación, dentro, un bloque por público (ADR 0125 §5).
           <section className="rec-lista-estudio" aria-label="Campañas del estudio" data-qa-geometry-group="material-campo/estudio" data-qa-geometry-contract="intrinsic">
             <TituloDelEstudio nombre={nombreDelEstudio} campanas={visibles} />
-            {/* Todas las campañas por público en una línea de tiempo (Gonzalo 10-12: vista panorámica). */}
-            <PlanDelEstudio
+            {/* Todas las campañas por público en una línea de tiempo (Gonzalo 10-12: vista panorámica). Es una línea
+                de envíos: sin una campaña de correo no hay nada que ubicar en ella. */}
+            {conCorreo ? <PlanDelEstudio
+              publicos={publicosDelPlan(visibles)}
               revision={`${registro.registry_revision ?? ""}-${registro.state_revision ?? ""}`}
               hrefDeId={(id) => { const c = campanaPorId(registro, id); return c ? hrefDe(c) : null; }}
-            />
+            /> : null}
             {porPublico.grupos.map((g) => (
               <section key={g.publico} className="rec-campanas-publico" aria-label={`Campañas de ${g.publico}`}>
                 <h3 className="rec-campanas-publico-titulo">{g.publico}<small>{cuentaDeCampanas(g.campanas.length)}</small></h3>

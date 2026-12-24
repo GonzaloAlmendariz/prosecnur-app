@@ -71,6 +71,16 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(lista(conCorreos(12)).match(/data-qa-geometry-member/g)).toHaveLength(12 * 3); // la tarjeta y sus dos envíos
   });
 
+  it("el plan del estudio va solo con una campaña de correo y reserva una fila por público mientras se lee", () => {
+    const html = lista(LLENO);
+    expect(html).toContain("Plan del estudio");
+    expect(html).toContain("rec-plan-reserva-tabla");
+    expect(html).toContain("Leyendo los envíos");
+    const sinCorreo = lista({ ...LLENO, campaigns: LLENO.campaigns.filter((c) => c.tipo !== "correo") });
+    expect(sinCorreo).toContain("Campo en aulas");
+    expect(sinCorreo).not.toContain("Plan del estudio");
+  });
+
   it("agrupa por estudio: el título lleva la cuenta de campañas (ADR 0155 §1)", () => {
     const html = lista(LLENO);
     expect(html).toContain('data-qa-geometry-group="material-campo/estudio" data-qa-geometry-contract="intrinsic"');
