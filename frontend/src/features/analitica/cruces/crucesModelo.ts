@@ -86,7 +86,7 @@ export function textoDeBaseDeCruce(tabla: CrucesPreviewTabla): string | undefine
 }
 
 /** Fija los decimales de una cifra ya formateada: "17.3" con 2 es "17.30". */
-function conDecimales(texto: string, digitos: number): string {
+export function conDecimales(texto: string, digitos: number): string {
   const [entero, fraccion = ""] = texto.split(".");
   return `${entero}.${fraccion.padEnd(digitos, "0")}`;
 }

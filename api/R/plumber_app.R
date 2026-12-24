@@ -131,6 +131,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_analitica_universo(pr)
     pr <- mount_analitica_frecuencias_preview(pr)   # M12: las tablas de Frecuencias tal como salen en el archivo
     pr <- mount_analitica_cruces_preview(pr)   # M13: las tablas de Cruces tal como salen en el archivo
+    pr <- mount_analitica_cruces_diferencias(pr)   # la lista de diferencias entre grupos de esas tablas
     pr <- mount_analitica_uniones(pr)   # I3: unir opciones y "Otras respuestas" en Categorías
     pr <- mount_label_overrides(pr)
     pr <- mount_hojas_ruta(pr)

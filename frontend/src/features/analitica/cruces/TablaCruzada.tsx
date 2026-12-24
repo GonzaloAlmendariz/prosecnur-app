@@ -19,6 +19,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { anchoDeBarra } from "../tablas/GrupoDeFrecuencia";
 import { textoCasos } from "../tablas/vistaPreviaModelo";
 import { seVenCasos, seVePorcentaje, type ModoDeCifras } from "../tablas/vistaDeTablasStore";
+import type { CeldaMarcada } from "./diferenciasStore";
 import {
   celdasPorFila, claseDeLetras, TABLA_SIN_RESPUESTAS, columnasDeCifras, conLetraDeColumna, notasDeLaTabla, porcentajeDeCelda, rotuloDeBase, rotuloDeN, textoDeBaseDeCruce,
   textoDelPorcentajeDeCruce,
@@ -29,7 +30,12 @@ function partible(rotulo: string): string {
   return rotulo.replace(/\//g, "/\u200b");
 }
 
-function Celda({ celda, letras, columna, cifras, inicio = false, excluida = false, conBarra = false }: {
+function marcaDeCelda(marcada: CeldaMarcada | null, cruce: string, columna: string, fila: string): "si" | "par" | undefined {
+  if (marcada?.cruce !== cruce || marcada.fila !== fila) return undefined;
+  return marcada.columna === columna ? "si" : marcada.par === columna ? "par" : undefined;
+}
+
+function Celda({ celda, letras, columna, cifras, inicio = false, excluida = false, conBarra = false, marcada }: {
   /** `undefined`: el servicio no trae celda para esta fila. */
   celda: { n: number | null; pct: number | null } | undefined;
   letras?: string | null;
@@ -41,8 +47,10 @@ function Celda({ celda, letras, columna, cifras, inicio = false, excluida = fals
   excluida?: boolean;
   /** La columna del Total lleva la barra de su porcentaje. */
   conBarra?: boolean;
+  /** La celda de la diferencia que se abrió desde la lista (`si`) o la del grupo con que se compara (`par`). */
+  marcada?: "si" | "par";
 }) {
-  const marcas = { "data-columna": columna, "data-inicio": inicio ? "" : undefined, "data-excluida": excluida ? "" : undefined };
+  const marcas = { "data-columna": columna, "data-inicio": inicio ? "" : undefined, "data-excluida": excluida ? "" : undefined, "data-marcada": marcada };
   // Una celda que el servicio no trae para esta fila no se rellena con otra.
   if (celda === undefined) return <span className="cruces-cifra is-sin-dato" role="cell" {...marcas}>Sin dato</span>;
   const clase = seVePorcentaje(cifras) ? claseDeLetras(letras ?? null) : null;
@@ -64,7 +72,7 @@ function Celda({ celda, letras, columna, cifras, inicio = false, excluida = fals
   );
 }
 
-export const TablaCruzada = memo(function TablaCruzada({ tabla, cruces, ponderado, notaComun, cifras = "porcentaje" }: {
+export const TablaCruzada = memo(function TablaCruzada({ tabla, cruces, ponderado, notaComun, cifras = "porcentaje", marcada = null }: {
   tabla: CrucesPreviewTabla;
   /** Las variables de cruce que se ven, en el orden del archivo. */
   cruces: readonly CrucesPreviewCruce[];
@@ -74,6 +82,7 @@ export const TablaCruzada = memo(function TablaCruzada({ tabla, cruces, ponderad
   notaComun: string | null;
   /** Qué cifras se leen en cada celda. */
   cifras?: ModoDeCifras;
+  marcada?: CeldaMarcada | null;
 }) {
   const idTitulo = useId();
   const notas = notasDeLaTabla(tabla, cruces, notaComun);
@@ -187,6 +196,7 @@ export const TablaCruzada = memo(function TablaCruzada({ tabla, cruces, ponderad
                       columna={columna.codigo}
                       inicio={k === 0}
                       excluida={columna.excluida && columna.exclusion_aplicada}
+                      marcada={marcaDeCelda(marcada, cruce.variable, columna.codigo, fila.codigo)}
                     />
                   );
                 }))}

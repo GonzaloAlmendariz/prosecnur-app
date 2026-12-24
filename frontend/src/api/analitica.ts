@@ -439,7 +439,7 @@ export class FrecuenciasPreviewInvalida extends Error {
  * opcional cae a su vacío; `exigido` falla con el error de la vista previa,
  * que nombra el campo, en vez de pintar un cero.
  */
-function lectorDeR(invalida: (campo: string) => Error) {
+export function lectorDeR(invalida: (campo: string) => Error) {
   const desenvolver = (v: unknown): unknown => (Array.isArray(v) && v.length === 1 ? v[0] : v);
   const esObjeto = (v: unknown): v is Record<string, unknown> =>
     typeof v === "object" && v !== null && !Array.isArray(v);

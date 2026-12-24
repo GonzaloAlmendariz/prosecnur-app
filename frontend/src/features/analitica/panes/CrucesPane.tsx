@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, type ReactNode } from "react";
-import {
-  apiAnaliticaCruces,
-  apiAnaliticaVariables,
-  type VariableInstrumento,
-} from "../../../api/analitica";
+import { apiAnaliticaCruces, apiAnaliticaVariables, type VariableInstrumento } from "../../../api/analitica";
 import { useFoco } from "../../../lib/navegacion/useFoco";
 import { useSession } from "../../../lib/SessionContext";
 import { AjustesDeCruces } from "../cruces/AjustesDeCruces";
 import { cifrasDeCabeceraDeCruces, columnasPorVariable, etiquetasDeCategorias, motivoSinGenerarCruces, vacioDePreguntasDeCruces, variablesDeCruce } from "../cruces/crucesModelo";
+import { useDiferenciasStore } from "../cruces/diferenciasStore";
+import { useDiferenciasDeCruces } from "../cruces/useDiferenciasDeCruces";
 import { useVistaPreviaDeCruces } from "../cruces/useVistaPreviaDeCruces";
 import { VistaPreviaDeCruces } from "../cruces/VistaPreviaDeCruces";
 import { resumenSecciones } from "../estructuraDeSecciones";
@@ -32,9 +30,7 @@ import { ALFA_CRUCES } from "./crucesSignificancia";
 // el archivo y calculada por el motor con la config guardada
 // (`POST /api/analitica/cruces/preview`); a la derecha lo que se decide sobre
 // el archivo y el archivo mismo. La pregunta elegida va en la dirección
-// (`foco`); sin ella se ve la primera.
-//
-// La config se guarda con el autosave (`analitica_config`): el pedido del archivo va con el cuerpo vacío.
+// (`foco`); sin ella se ve la primera. La config se guarda con el autosave (`analitica_config`): el pedido del archivo va con el cuerpo vacío.
 
 const SIN_VARIABLES: VariableInstrumento[] = [];
 const leerVariables = async () => (await apiAnaliticaVariables({ conTablas: true })).variables; // ADR 0157: con los grupos que se repiten
@@ -61,7 +57,6 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
   const idDelMotivo = useId();
   const sesion = useSession().state;
   const dimensionesListas = Boolean(sesion?.analitica_dim_ok);
-
   // Modo "dimensiones" guardado sin dimensiones generadas: vuelve a "estandar"
   // para que el archivo no falle (comportamiento de siempre).
   useEffect(() => {
@@ -70,6 +65,9 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
 
   // Las tablas: las del motor, releídas cuando cambia lo que cambia el archivo.
   const vista = useVistaPreviaDeCruces(foco);
+  const diferencias = useDiferenciasDeCruces(vista);
+  const soltarCelda = useDiferenciasStore((s) => s.soltar);
+  const elegirPregunta = useCallback((variable: string | null) => { soltarCelda(); elegir(variable); }, [soltarCelda, elegir]);
   // Las variables del formulario: para elegir variables de cruce, bases por pregunta y las preguntas que la hoja no trae.
   const variables = useLecturaPorBase(leerVariables, claveDeLaBase(baseQueLeeAnalitica(sesion), sesion?.analitica_fuente, 0));
   const lista = variables.datos ?? SIN_VARIABLES;
@@ -99,6 +97,7 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
   );
   const elegida = preguntaQueSeVe(foco, grupos);
   const soltarFoco = useCallback(() => elegir(null), [elegir]);
+  const activarLetras = useCallback(() => setCruces({ show_sig: true }), [setCruces]);
   const bloqueo = motivoSinGenerarCruces(vista.hoja, cruces.cruces_vars.length, vista);
 
   // Lo de siempre al generar: alfa 0.05 y fila Total; el motor lee el resto de la config guardada.
@@ -125,14 +124,14 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
         <ListaDePreguntas
           pestana="cruces"
           grupos={grupos}
-          elegida={elegida}
+          elegida={diferencias.abierta ? null : elegida}
           // Con la hoja recortada, la lista se completa con el formulario: no se publica a medias.
           leyendo={(vista.hoja.fase !== "error" && vista.hoja.datos === null)
             || (Boolean(preview?.recortado) && variables.datos === null && variables.fase !== "error")}
           sinLeer={vista.hoja.fase === "error"}
           // Sin variables de cruce no hay tablas: el vacío dice eso y cuántas hay para elegir (H6).
           vacio={vacioDePreguntasDeCruces(cruces.cruces_vars.length, variables.fase === "lista" ? cruzables.length : undefined)}
-          onElegir={elegir}
+          onElegir={elegirPregunta} marcadas={diferencias.marcadas}
           pie={hayPreguntasFuera(resumen, secciones.length, excluidas.length)
             ? <PieDePreguntas resumen={resumen} seccionesDeclaradas={secciones.length} excluidas={excluidas.length} />
             : undefined}
@@ -140,7 +139,7 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
       )}
       tabla={(
         <VistaPreviaDeCruces
-          vista={vista}
+          vista={vista} diferencias={diferencias.lectura} onElegir={elegir} onActivarLetras={activarLetras}
           elegida={elegida}
           cruzables={cruzables} cruzablesLeidas={variables.fase === "lista"}
           resumen={resumen}
@@ -148,7 +147,7 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
           etiquetaDeBase={etiquetaDeBase}
           onSoltarFoco={soltarFoco}
           selector={grupos.length > 0 ? (
-            <IrAPregunta preguntas={grupos.flatMap((g) => g.preguntas)} elegida={elegida} onElegir={(v) => elegir(v || null)} />
+            <IrAPregunta preguntas={grupos.flatMap((g) => g.preguntas)} elegida={elegida} onElegir={(v) => elegirPregunta(v || null)} />
           ) : undefined}
           onAgregarCruce={addCruceVar}
         />
