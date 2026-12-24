@@ -88,7 +88,7 @@ test_that("multiactor: una fila por público, con sus dos canales reunidos y las
   expect_length(out$publicos, 1L)
   docentes <- out$publicos[[1]]
   expect_equal(docentes$actor, "Docentes")
-  expect_setequal(unlist(docentes$canales), c("Correo", "Teléfono"))
+  expect_setequal(unlist(docentes$canales), c("Correo", "Telefónico"))
   expect_equal(docentes$respuestas, 5L)
   expect_equal(docentes$efectivas, 4L)
   expect_equal(.hc_motivos(docentes$excluidas), c("Parciales" = 1L))

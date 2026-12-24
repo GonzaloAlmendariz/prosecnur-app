@@ -6197,7 +6197,8 @@ test_that("paquete manual para procesamiento exporta revision y excluye uuid anu
   expect_equal(unlist(out$included_statuses, use.names = FALSE), c("validada", "revision"))
   expect_equal(out$counts$raw_rows, 4L)
   expect_equal(out$counts$exported_rows, 3L)
-  expect_equal(out$counts$revision, 3L)
+  # Solo el caso sin GPS: sin manzanas de la ruta, la distancia de los otros dos no se midió y no los observa.
+  expect_equal(out$counts$revision, 1L)
   expect_equal(out$counts$active_annulments, 1L)
   expect_equal(out$counts$annulled_responses, 1L)
   expect_equal(as.character(exported$`_uuid`), c("a", "c", "d"))
