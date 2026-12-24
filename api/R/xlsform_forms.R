@@ -310,6 +310,16 @@
   s
 }
 
+# TRUE si dos entradas guardan el mismo cuestionario. La hora y los avisos no cuentan: se recalculan en cada envío.
+# Se compara en JSON porque lo leído de un `.pulso` y lo recibido del editor difieren en atributos, no en contenido.
+.xlsform_forms_mismo_contenido <- function(previa, actual) {
+  if (is.null(previa) || is.null(actual)) return(FALSE)
+  huella <- function(e) {
+    as.character(jsonlite::toJSON(e[c("name", "source", "workbook")], auto_unbox = TRUE, null = "null", digits = NA))
+  }
+  identical(huella(previa), huella(actual))
+}
+
 # Confirma explícitamente que una persona revisó la lógica correspondiente al
 # hash actual del workbook. La confirmación no se infiere de que existan reglas:
 # queda ligada al contenido y se invalida automáticamente cuando este cambia.

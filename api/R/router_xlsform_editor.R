@@ -1277,8 +1277,10 @@ mount_xlsform_editor <- function(pr) {
         id = parsed$id %||% NULL,
         name = parsed$name %||% NULL
       )
+      previa <- .xlsform_forms_get(s, entry$id)
       s <- .xlsform_forms_upsert(s, entry, cliente = TRUE)
-      if (!is.null(s$project_path) && nzchar(s$project_path)) {
+      # Volver a enviar lo mismo (lo hace "Uso y Kobo" al abrirse) no es un cambio del proyecto.
+      if (!.xlsform_forms_mismo_contenido(previa, .xlsform_forms_get(s, entry$id))) {
         s <- .mark_project_dirty(s, "xlsform_forms")
       }
       .session_env[[sid]] <- s
