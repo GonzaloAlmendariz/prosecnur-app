@@ -209,6 +209,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_graficos_lineas(pr)
     pr <- mount_graficos_diferencias(pr)   # ADR 0128: diferencias entre grupos
     pr <- mount_graficos_informe(pr)   # G8, G12 y G13: datos del informe
+    pr <- mount_graficos_bases_escritas(pr)   # base escrita que no es la de los casos del gráfico
     pr <- mount_graficos_propuesta(pr)   # H13: propuesta del motor para los resúmenes
     pr <- mount_graficos_regla(pr)   # ADR 0135: conteo en vivo de la regla de preguntas
     pr <- mount_graficos_inventario(pr)   # ADR 0135: qué tiene el estudio para cada tipo de gráfico

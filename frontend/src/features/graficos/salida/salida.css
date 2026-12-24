@@ -166,6 +166,37 @@
   white-space: nowrap;
 }
 
+.pulso-salida-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  /* Alineado con el título, como los puntos. */
+  padding-left: calc(26px + var(--pulso-space-3));
+}
+
+.pulso-salida-base dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-5);
+  margin: 0;
+  min-width: 0;
+}
+
+.pulso-salida-base dt {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-salida-base dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-salida-base-acciones { display: flex; gap: var(--pulso-space-2); }
+
 .pulso-salida-puntos {
   display: flex;
   flex-direction: column;

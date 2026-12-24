@@ -306,7 +306,8 @@
   lamina <- function(tipo, titulo, cuerpo) list(
     id = .graficos_plan_slide_id("auto"), tipo = tipo,
     payload = c(list(titulo = titulo, texto = ""), cuerpo,
-                list(base = base_label, pie = "", etiqueta = "", meta = list(suppress_base_placeholder = FALSE))))
+                list(base = base_label, pie = "", etiqueta = "",
+                     meta = c(list(suppress_base_placeholder = FALSE), if (identical(tipo, "p_slide_2_graficos_narrativo")) .graficos_plan_base_de_dos(base_label)))))
   slides <- list()
   i <- 1L
   while (i <= length(graphs)) {

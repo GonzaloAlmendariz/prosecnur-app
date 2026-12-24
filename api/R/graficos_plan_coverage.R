@@ -1539,7 +1539,7 @@
           base = base_label,
           pie = "",
           etiqueta = "",
-          meta = list(suppress_base_placeholder = isTRUE(suprimir_base))
+          meta = c(list(suppress_base_placeholder = isTRUE(suprimir_base)), .graficos_plan_base_de_dos(base_label))
         )
       )
       i <- i + 2L
@@ -2069,6 +2069,8 @@
   acnur_cortes <- list(); acnur_ctxs <- list()   # dónde empieza cada fuente (graficos_acnur_repeats_en_seccion.R)
   for (src in coverage_for_plan$sources %||% list()) {
     source <- .graficos_scalar_chr(src$name, "default")
+    # La base de la fuente no es la de cada pregunta: la lámina va sin base escrita y el motor pone la de sus casos.
+    if (!identical(profile_id, "acnur_kobo_cruncher_plus")) src$base_label <- ""
     acnur_cortes[[length(acnur_cortes) + 1L]] <- list(fuente = source, inicio = length(slides))
     vars <- src$variables %||% list()
     vars <- Filter(function(v) {
