@@ -56,6 +56,7 @@ export type EditorCommandBarProps = {
   diagnostics: BuilderDiagnostic[];
   onArreglar?: DiagnosticsBadgeProps["onArreglar"];
   nombreDeFila?: DiagnosticsBadgeProps["nombreDeFila"];
+  contenido?: DiagnosticsBadgeProps["contenido"];
   publication: XlsformFormPublication | null;
   /** La publicación describe el libro abierto (ver usePublicacionAlDia). */
   revisionAlDia?: boolean;
@@ -188,6 +189,7 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
             logicaExterna={props.logicaExterna}
             onArreglar={props.onArreglar}
             nombreDeFila={props.nombreDeFila}
+            contenido={props.contenido}
           />
           <LeyendaIconos />
           <ExportMenu

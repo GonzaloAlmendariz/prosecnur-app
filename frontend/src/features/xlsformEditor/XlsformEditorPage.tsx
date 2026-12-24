@@ -114,6 +114,7 @@ import {
   CHOICES_COLUMNS_WITH_VAR_REFS,
 } from "./parsing/sheetUtils";
 import { SheetsView } from "./sheets/SheetsView";
+import { omitirSugerencia, revisarContenido } from "./contenido/revisionContenido";
 import { crearManejadoresHojas } from "./state/manejadoresHojas";
 import {
   buildType,
@@ -2134,6 +2135,16 @@ export default function XlsformEditorPage() {
   function avisarCodigoEnCitas(cambiadas: number, viejo: string, nuevo: string) {
     toasts.push({ kind: "info", ...avisoCodigoEnCitas(cambiadas, viejo, nuevo) });
   }
+  const sugerencias = useMemo(
+    () => (workbook ? revisarContenido(workbook, publicacionActiva?.con_respuestas ?? true) : []),
+    [workbook, publicacionActiva?.con_respuestas],
+  );
+  const contenido = {
+    sugerencias,
+    onAplicar: updateWorkbook,
+    onOmitir: (clave: string) => updateWorkbook((draft) => omitirSugerencia(draft, clave)),
+    onIrAFila: irAFila,
+  };
   const { sheetsUpdateCell, sheetsUpdateCells, aplicarArreglo, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn, sheetsDeleteColumn } = crearManejadoresHojas(
     updateWorkbook,
     (cambiadas, anterior, nuevo) =>
@@ -2776,6 +2787,7 @@ export default function XlsformEditorPage() {
           diagnostics={diagnostics}
           onArreglar={aplicarArreglo}
           nombreDeFila={(fila) => structure?.byRow.get(fila)?.name ?? ""}
+          contenido={contenido}
           publication={activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null}
           revisionAlDia={revisionAlDia}
           selection={selection}
@@ -3200,6 +3212,7 @@ export default function XlsformEditorPage() {
                 onSelectRow={irAFila}
                 seccionAbierta={pestanaEditor.foco}
                 onSeccionAbierta={fijarFocoEnSitio}
+                contenido={contenido}
                 contexto={contextoResumen(
                   estadoCabecera,
                   {

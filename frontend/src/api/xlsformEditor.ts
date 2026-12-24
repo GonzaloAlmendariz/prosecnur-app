@@ -71,6 +71,8 @@ export type XlsformFormPublication = {
    * acto sin efecto visible para el usuario.
    */
   bound_bases: XlsformPublicationBoundBase[];
+  /** Hay respuestas de este formulario, o pudo haberlas en la plataforma: sus códigos ya no se cambian sin costo. */
+  con_respuestas?: boolean;
   can_publish: boolean;
   can_delete: boolean;
 };
@@ -314,6 +316,7 @@ export function normalizeXlsformFormPublication(value: unknown): XlsformFormPubl
     blockers,
     warnings,
     bound_bases: boundBases,
+    con_respuestas: v.con_respuestas !== false,
     can_publish: typeof v.can_publish === "boolean" ? v.can_publish : canPublishDefault,
     can_delete: typeof v.can_delete === "boolean" ? v.can_delete : latestRevision == null,
   };

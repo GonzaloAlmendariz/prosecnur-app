@@ -1,0 +1,10 @@
+test_that("un formulario tiene respuestas por su base, por una base sin formulario conocido o por Kobo", {
+  entry <- list(id = "f1", workbook = list(), source = list())
+  revisiones <- list(r1 = list(revision_id = "r1", form_id = "f1"), r2 = list(revision_id = "r2", form_id = "f2"))
+  con <- function(...) list(instrument_revisions = revisiones, estudio = list(bases = list(default = list(...))))
+  expect_false(xlsform_form_con_respuestas(list(), entry))
+  expect_true(xlsform_form_con_respuestas(con(n_filas = 10L, instrument_revision_id = "r1"), entry))
+  expect_false(xlsform_form_con_respuestas(con(n_filas = 10L, instrument_revision_id = "r2"), entry))
+  expect_false(xlsform_form_con_respuestas(con(n_filas = 0L, instrument_revision_id = "r1"), entry))
+  expect_true(xlsform_form_con_respuestas(con(n_filas = 10L, instrument_revision_id = ""), entry))
+})

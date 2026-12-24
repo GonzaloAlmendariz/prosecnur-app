@@ -25,6 +25,7 @@ import { LogicaExternaDeshacer, LogicaExternaDisparador } from "./LogicaExterna"
 import { CONSECUENCIA_LOGICA_EXTERNA, rotuloLogicaExterna } from "./logicaExternaModel";
 import type { AccionesLogicaExterna } from "./useLogicaExterna";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { RevisionContenido, type AccionesDeContenido } from "../contenido/RevisionContenido";
 
 /** Formulario abierto y acciones para declarar/deshacer la lógica hecha fuera. */
 export type LogicaExternaCabecera = { formId: string; acciones: AccionesLogicaExterna };
@@ -43,6 +44,8 @@ export type DiagnosticsBadgeProps = {
   onArreglar?: (arreglo: ArregloDiagnostico) => void;
   /** Nombre interno de una fila de Preguntas. */
   nombreDeFila?: (fila: number) => string;
+  /** Sugerencias de contenido: van aparte de los errores y no impiden publicar. */
+  contenido?: AccionesDeContenido;
 };
 
 export function DiagnosticsBadge({
@@ -55,6 +58,7 @@ export function DiagnosticsBadge({
   logicaExterna,
   onArreglar,
   nombreDeFila,
+  contenido,
 }: DiagnosticsBadgeProps) {
   const [cierres, setCierres] = useState(0);
   const cerrar = () => setCierres((n) => n + 1);
@@ -116,6 +120,7 @@ export function DiagnosticsBadge({
         } : undefined}
         onArreglar={onArreglar}
         nombreDeFila={nombreDeFila}
+        contenido={contenido ? { ...contenido, onIrAFila: (fila) => { contenido.onIrAFila(fila); cerrar(); } } : undefined}
         onClose={cerrar}
       />
     </Popover>
@@ -136,6 +141,7 @@ function DiagnosticsContenido({
   logicaExterna,
   onArreglar,
   nombreDeFila,
+  contenido,
   onClose,
 }: {
   diagnostics: BuilderDiagnostic[];
@@ -147,6 +153,7 @@ function DiagnosticsContenido({
   onFocusCatalog: (name: string) => void;
   onArreglar?: (arreglo: ArregloDiagnostico) => void;
   nombreDeFila?: (fila: number) => string;
+  contenido?: AccionesDeContenido;
   onClose: () => void;
 }) {
   // Severidad ordering: error > warn > info, y dentro de cada nivel,
@@ -262,6 +269,12 @@ function DiagnosticsContenido({
             {pendientes.map((diag) => (
               <DiagnosticItem key={diag.id} diag={diag} selection={selection} onSelectRow={onSelectRow} onFocusCatalog={onFocusCatalog} />
             ))}
+          </>
+        ) : null}
+        {contenido?.sugerencias.length ? (
+          <>
+            <div className="pulso-diagnostics-popover-grupo">Contenido</div>
+            <RevisionContenido {...contenido} />
           </>
         ) : null}
         {notas.length > 0 ? (

@@ -26,6 +26,8 @@ const SECCION = /^(?:secci[oó]n|m[oó]dulo|bloque|parte|cap[ií]tulo)\s+(?:\d+|
 const ROMANO = /^[IVX]+\s*[.)]\s+\S/;
 const INSTRUCCION = /^\(.*\)$|^\[.*\]$|^(?:marque|marcar|seleccione|elija|lea|leer|mostrar|muestre|encuestador|entrevistador|nota:|instrucci[oó]n|respuesta (?:[uú]nica|m[uú]ltiple|espont[aá]nea))/i;
 const MAX_OPCION = 90;
+/** Respuestas que suelen llevar un código fuera de la cuenta (75, 88, 99). */
+const SIN_RESPUESTA = /^(no (sabe|responde|contesta|aplica|opina|corresponde)|ns\b|prefier[eo] no )/i;
 
 const esPregunta = (t: string) => /[¿?]/.test(t);
 /** "DATOS GENERALES": todo en mayúsculas, sin ser una sigla suelta. */
@@ -134,7 +136,7 @@ export function leerPegado(texto: string): PiezaPegada[] {
       const sigueLista = enPregunta && /^\d+$/.test(num[1]!) && (n === ultimaOpcion + 1 || (n === 0 && !cur!.opciones.length)) && !esPregunta(resto)
         && (ultimaOpcion > 0 || n <= 1) && !(n === ultimaPregunta + 1 && l.sangria <= cur!.sangria && ultimaOpcion > 0 && cur!.opciones.length >= 2 && l.trasBlanco);
       // "99. No responde" salta la cuenta, pero sigue siendo una opción.
-      const especial = enPregunta && n >= 90 && cur!.opciones.length > 0 && !esPregunta(resto);
+      const especial = enPregunta && (n >= 90 || SIN_RESPUESTA.test(resto)) && cur!.opciones.length > 0 && !esPregunta(resto);
       if (sigueLista || especial) opcion(l.texto, resto, num[1]);
       else abrir("pregunta", l.texto, resto, num[1], l.sangria);
       continue;
