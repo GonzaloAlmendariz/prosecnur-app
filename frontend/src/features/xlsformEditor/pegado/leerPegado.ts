@@ -20,7 +20,7 @@ export type PiezaPegada = {
 type Linea = { texto: string; sangria: number; trasBlanco: boolean };
 
 const NUMERO = /^(?:p(?:regunta)?\s*)?(\d{1,3}[a-z]?)\s*(?:[.)\-:]+|\t)\s*(?=\S)/i;
-const VINETA = /^(?:[•●○◯□☐▢◻❑▪■·*–—]|[-o](?=\s)|\(\s*\)|\[\s*\]|_{2,})\s*/;
+const VINETA = /^(?:[•●○◯□☐▢◻❑▪■\u00b7*–—]|[-o](?=\s)|\(\s*\)|\[\s*\]|_{2,})\s*/;
 const LETRA = /^\(?([a-z])[.)]\s+/i;
 const SECCION = /^(?:secci[oó]n|m[oó]dulo|bloque|parte|cap[ií]tulo)\s+(?:\d+|[ivx]+|[a-z])\b/i;
 const ROMANO = /^[IVX]+\s*[.)]\s+\S/;

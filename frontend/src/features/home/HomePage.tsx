@@ -12,7 +12,7 @@ import { useProjectModules } from "../project/ProjectModulesContext";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { PANEL_CONFIGURACION, PANEL_MODULOS } from "./panelesHome";
 import { PANEL_ESTUDIO } from "../estudio/panelEstudio";
-import { MissionControl, modulosDelHome, type ProcState } from "./MissionControl";
+import { MissionControl, tarjetasDelHome, type ProcState } from "./MissionControl";
 import { useDisposicionRejilla } from "./useDisposicionRejilla";
 import { ModuleCarousel } from "./ModuleCarousel";
 import { modulosSugeridos } from "./modulosSugeridos";
@@ -99,7 +99,7 @@ export default function HomePage() {
   // El reparto en filas se mide sobre el contenedor de la rejilla. Las columnas se publican en `.home-wrap`
   // para que cabecera, rejilla y pie compartan el mismo ancho de contenido.
   const suiteRef = useRef<HTMLDivElement | null>(null);
-  const disposicion = useDisposicionRejilla(suiteRef, modulosDelHome(addedSlugs).length);
+  const disposicion = useDisposicionRejilla(suiteRef, tarjetasDelHome(addedSlugs, overview, proc));
 
   const picker = useMemo(
     () => ({
