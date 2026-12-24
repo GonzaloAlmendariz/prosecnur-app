@@ -531,6 +531,8 @@ type AnaliticaStore = {
   // y se limpia con el siguiente guardado bueno. Sin esto, un guardado fallido
   // dejaba `dirty` en verdadero sin que ninguna pantalla lo dijera.
   errorGuardado: string | null;
+  // La configuración no se pudo leer: su causa, o `null`. Mientras tanto no está hidratada y nada se guarda.
+  errorLectura: string | null;
   // Cuántas veces se pidió reintentar el guardado: el autosave lo vigila.
   reintentosGuardado: number;
 
@@ -631,6 +633,7 @@ export const useAnaliticaStore = create<AnaliticaStore>((set) => ({
   hydrated: false,
   dirty: false,
   errorGuardado: null,
+  errorLectura: null,
   reintentosGuardado: 0,
 
   // Al rehidratar (otra base, otra sesión, otro proyecto) no queda nada por guardar: el error anterior ya no aplica.

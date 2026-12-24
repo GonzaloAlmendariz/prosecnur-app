@@ -99,6 +99,40 @@ describe("autoguardado de Analítica", () => {
     expect(useAnaliticaStore.getState().dirty).toBe(false);
   });
 
+  it("una lectura fallida no hidrata los valores iniciales: reintenta y no guarda nada hasta leer", async () => {
+    const { useAnaliticaStore } = await import("./store");
+    api.get.mockReset()
+      .mockRejectedValueOnce(new Error("Sin respuesta."))
+      .mockResolvedValue({ ok: true, config: { variables_excluidas: ["p1", "p2"] } });
+    api.put.mockResolvedValue({ ok: true, saved_at: "a" });
+    await montar();
+    expect(useAnaliticaStore.getState().hydrated).toBe(false);
+    expect(useAnaliticaStore.getState().errorLectura).toBe("Sin respuesta.");
+    await act(async () => { useAnaliticaStore.getState().setFrecuencias({ orden: "asc" }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1900); });
+    expect(api.put).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(useAnaliticaStore.getState().hydrated).toBe(true);
+    expect(useAnaliticaStore.getState().errorLectura).toBeNull();
+    expect(useAnaliticaStore.getState().config.variables_excluidas).toEqual(["p1", "p2"]);
+  });
+
+  it("salir de Analítica antes de los 2 s guarda el cambio, y guardar el proyecto también lo espera", async () => {
+    const { useAnaliticaStore } = await import("./store");
+    const { flushPendingSyncs } = await import("../../lib/pendingFlushRegistry");
+    api.put.mockResolvedValue({ ok: true, saved_at: "a" });
+    await montar();
+    await act(async () => { useAnaliticaStore.getState().setFrecuencias({ orden: "asc" }); });
+    await act(async () => { await flushPendingSyncs(); });
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(useAnaliticaStore.getState().dirty).toBe(false);
+
+    await act(async () => { useAnaliticaStore.getState().setFrecuencias({ orden: "desc" }); });
+    await act(async () => { root.render(<></>); await vi.advanceTimersByTimeAsync(0); });
+    expect(api.put).toHaveBeenCalledTimes(2);
+    expect((api.put.mock.calls[1][0] as { frecuencias: { orden: string } }).frecuencias.orden).toBe("desc");
+  });
+
   it("sin cambios durante el POST, queda limpio al terminar", async () => {
     const { useAnaliticaStore } = await import("./store");
     await montar();

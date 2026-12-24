@@ -5,6 +5,7 @@ import {
   type CalcMuestraEstudio,
   type CalcMuestraState,
 } from "../../../api/client";
+import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { useCalcMuestraStore } from "../store";
 
 /**
@@ -37,6 +38,14 @@ export async function autosaveEstudioActual(
   } finally {
     useCalcMuestraStore.getState().setGuardando(false);
   }
+}
+
+/** Guarda el cambio que todavía espera su turno, y rechaza si el motor no lo recibió. */
+async function guardarEstudioPendiente(): Promise<void> {
+  const { hydrated, dirty } = useCalcMuestraStore.getState();
+  if (!hydrated || !dirty) return;
+  await autosaveEstudioActual();
+  if (useCalcMuestraStore.getState().errorGuardado) throw new Error("El último cambio de Cálculo de muestra no se guardó.");
 }
 
 export { IndicadorGuardadoCalcMuestra } from "./IndicadorGuardadoCalcMuestra";
@@ -77,6 +86,14 @@ export function useCalcMuestraAutosave(onState?: (state: CalcMuestraState) => vo
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
   }, [estudio, dirty, hydrated]);
+
+  // Guardar el proyecto y salir del módulo adelantan el cambio pendiente: la espera se cancelaba y el cambio se perdía.
+  useEffect(() => {
+    const soltar = registerPendingFlush(guardarEstudioPendiente, "Cálculo de muestra");
+    return () => {
+      guardarEstudioPendiente().catch(() => undefined).finally(soltar);
+    };
+  }, []);
 
   // Escuchar cambios globales de sesión
   useEffect(() => {

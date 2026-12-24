@@ -6,7 +6,7 @@ import { pestanaPedidaNoDisponible } from "./pestanaNoDisponible";
 import { apiAnaliticaPreparar } from "../../api/client";
 import { useSession } from "../../lib/SessionContext";
 import { Alert } from "../../components/Alert";
-import { LoadingBlock } from "../../components/States";
+import { ErrorBlock, LoadingBlock } from "../../components/States";
 import { PageFrame } from "../../components/PageFrame";
 import { ChromeSlotPortal } from "../../app/ModuleChromeSlots";
 import { ChromeBaseSelector } from "../../components/ChromeBaseSelector";
@@ -56,6 +56,7 @@ export default function AnaliticaPage() {
   // pintara con ellos publicaría cifras falsas (U6: «Excluidas 0» durante la
   // espera, con la readiness ya en verde).
   const configHidratada = useAnaliticaStore((s) => s.hydrated);
+  const errorLectura = useAnaliticaStore((s) => s.errorLectura);
 
   const prepOk = !!state?.analitica_prep_ok;
   // **Los prerequisitos son insumos UTILIZABLES, no archivos subidos.**
@@ -265,6 +266,14 @@ export default function AnaliticaPage() {
                     la readiness. */}
                 {prepBusy ? (
                   <div data-audit-ready="false"><LoadingBlock label="Preparando datos" /></div>
+                ) : prepOk && !configHidratada && errorLectura ? (
+                  <div data-audit-ready="false">
+                    <ErrorBlock
+                      label="No se pudo leer la configuración de Analítica"
+                      detail={errorLectura}
+                      queda="Se vuelve a intentar en unos segundos. La configuración del estudio no cambió."
+                    />
+                  </div>
                 ) : prepOk && !configHidratada ? (
                   <div data-audit-ready="false"><LoadingBlock label="Cargando la configuración de Analítica" /></div>
                 ) : prepOk ? (

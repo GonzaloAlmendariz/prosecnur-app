@@ -9,8 +9,9 @@ import { getSession } from "../../api/core";
 import { normalizeGraficosConfig } from "../../api/graficosConfigNormalizer";
 import { normalizeGraficosConfigDefaults } from "../../api/graficosConfigDefaults";
 import { normalizeEstiloClienteDefaults } from "../../api/graficosEstilo";
+import { registerPendingFlush } from "../../lib/pendingFlushRegistry";
 import { GraficosConfig, usePlanStore } from "./store";
-import { buildGraficosConfig, buildGraficosConfigFromStore, graficosConfigFromRemote } from "./configSnapshot";
+import { buildGraficosConfig, buildGraficosConfigFromStore, flushGraficosConfigIfHydrated, graficosConfigFromRemote } from "./configSnapshot";
 import type { GraficosReportScope } from "./reportScope";
 import { registrarAlcanceHidratado } from "./alcanceHidratado";
 import {
@@ -276,6 +277,17 @@ export function useGraficosAutosave(reportScope: GraficosReportScope = "active")
     persistConsolidated,
     dirty, hydrated, enConflicto, markClean,
   ]);
+
+  // Salir de Gráficos antes de los 2 s cancelaba la espera, y al volver se leía la versión anterior.
+  useEffect(() => {
+    const guardarPendiente = async () => {
+      if (usePlanStore.getState().dirty) await flushGraficosConfigIfHydrated();
+    };
+    const soltar = registerPendingFlush(guardarPendiente, "Gráficos");
+    return () => {
+      guardarPendiente().catch(() => undefined).finally(soltar);
+    };
+  }, []);
 
   // Aterriza el plan sugerido del preflight en el editor compartido. Hidrata
   // en vez de usar los setters del plan a propósito: la semilla es una
