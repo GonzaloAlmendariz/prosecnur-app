@@ -62,7 +62,7 @@ import { avisoLibroImportado, type TonoAviso } from "./avisoLibroImportado";
 import { avisoDisponibilidadImportada } from "./avisoDisponibilidadImportada";
 import { avisoTraslapeRecalculado } from "./avisoLibroPublicado";
 
-/** Material › Entrega de cursos-horario, donde se construyen las tablas del Sheets (R13). */
+/** Material › Traspaso a Monitoreo de cursos-horario, donde se construyen las tablas del Sheets (R13). */
 const RUTA_CONSTRUIR_EN_MATERIAL = "/material-campo?modo=aulas&campana=aulas.principal&seccion=cierre&pestana=traspaso";
 import { sugerenciasDeDescarte } from "./AulasSexoYDescartes";
 import { AulasOrigenDesfasado } from "./AulasOrigenDesfasado";
@@ -1447,7 +1447,7 @@ export default function AulasMonitoreoPage() {
     }
   }, []);
 
-  // R13: las tablas del Sheets se construyen en Material › Entrega (mismo motor,
+  // R13: las tablas del Sheets se construyen en Material › Traspaso a Monitoreo (mismo motor,
   // 8d9659dfe); Monitoreo lleva allá y se queda con leer y supervisar.
   const navigate = useNavigate();
   const irAMaterial = useCallback(() => navigate(RUTA_CONSTRUIR_EN_MATERIAL), [navigate]);

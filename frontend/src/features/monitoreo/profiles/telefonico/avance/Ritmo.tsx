@@ -295,9 +295,9 @@ export function Ritmo({
               <thead>
                 <tr>
                   <th scope="col">Día</th>
-                  <th scope="col" className="is-num">Plataforma</th>
+                  <th scope="col" className="is-num" title="Encuestas efectivas de la plataforma">Efectivas</th>
                   <th scope="col" className="is-num">Acumulado</th>
-                  <th scope="col" className="is-num">Hoja</th>
+                  <th scope="col" className="is-num" title="Casos de la hoja de barrido por la fecha de su último intento">Llamados</th>
                 </tr>
               </thead>
               <tbody>

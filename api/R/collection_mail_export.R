@@ -84,8 +84,8 @@
   }
   who <- if (is.null(n_valid)) "" else sprintf(" y audiencia.csv trae a los %d destinatarios", as.integer(n_valid))
   .cmail_check("reminder_audience", "warning", if (is.null(n_valid)) NULL else as.integer(n_valid),
-               sprintf(paste0("Es un recordatorio%s. El borrador de Entrega › Envío por Mailchimp deja fuera a quien ya respondió: ",
-                             "actualiza Seguimiento › Respuestas justo antes de pulsar Send. Si armas el envío a mano en Mailchimp, excluye con un segmento la etiqueta \"%s\" de esta campaña, la que lleva el nombre del público."),
+               sprintf(paste0("Es un recordatorio%s. El borrador de Salida a campo › Envío por Mailchimp deja fuera a quien ya respondió: ",
+                             "actualiza Seguimiento › Quién respondió justo antes de pulsar Send. Si armas el envío a mano en Mailchimp, excluye con un segmento la etiqueta \"%s\" de esta campaña, la que lleva el nombre del público."),
                        who, .MC_TAG_DEFAULT))
 }
 

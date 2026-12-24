@@ -76,7 +76,7 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
     const [, sinSubir, esperando] = filasDelTraspasoTelefonico(config(), supervision([
       corte("Corte I", "2026-11-20", "2026-11-22", { estado: "esperando_monitoreo", casos: null }),
     ]));
-    expect([rotuloDelEstado(sinSubir), sinSubir.causa]).toEqual(["Sin subir", "La base de cada corte se sube en Material › Seguimiento › Cortes."]);
+    expect([rotuloDelEstado(sinSubir), sinSubir.causa]).toEqual(["Sin subir", "La base de cada corte se sube en Material › Seguimiento › Cortes de supervisión."]);
     expect([rotuloDelEstado(esperando), esperando.causa]).toEqual(["Esperando a Monitoreo", "Sin selección de casos: Corte I."]);
   });
 

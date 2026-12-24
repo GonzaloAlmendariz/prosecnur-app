@@ -74,11 +74,11 @@ function filaDeBases(lectura: LecturaDeSupervision): FilaDelTraspaso {
   const causa = causaDeLectura(lectura);
   if (lectura === "error" || causa) return { ...base, estado: "sin-dato", causa: causa ?? undefined };
   const cortes = nombrarCortes(lectura.cortes);
-  if (!cortes.length) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin cortes", causa: "Los cortes se fechan en Material › Seguimiento › Cortes." };
+  if (!cortes.length) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin cortes", causa: "Los cortes se fechan en Material › Seguimiento › Cortes de supervisión." };
   // Monitoreo lee la base de un corte cuando está en un Sheets (creado en Drive o pegado); el Excel no le llega.
   const subidos = cortes.filter((k) => k.generada?.tipo === "sheets").map((k) => k.nombre);
   if (!subidos.length) {
-    return { ...base, estado: "sin-entregar", rotuloEstado: "Sin subir", causa: "La base de cada corte se sube en Material › Seguimiento › Cortes." };
+    return { ...base, estado: "sin-entregar", rotuloEstado: "Sin subir", causa: "La base de cada corte se sube en Material › Seguimiento › Cortes de supervisión." };
   }
   return { ...base, estado: "al-dia", rotuloEstado: rotuloDeCortesSubidos(subidos) };
 }

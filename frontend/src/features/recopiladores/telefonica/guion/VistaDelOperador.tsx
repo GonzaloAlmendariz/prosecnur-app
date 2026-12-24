@@ -141,7 +141,7 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
             ))}
           </div>
         ) : (
-          <p className="rec-guion-vacio">El catálogo de Status está vacío: se declara en Origen › Status del barrido.</p>
+          <p className="rec-guion-vacio">El catálogo de Status está vacío: se declara en Preparación › Status del barrido.</p>
         )}
       </section>
     </aside>

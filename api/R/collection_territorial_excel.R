@@ -71,7 +71,7 @@
   if (!length(eq$equipo)) {
     stop_api(409, "E_COLLECTION_TERRITORIAL_SIN_EQUIPO",
              if (identical(eq$code_format, "DNI")) "La lista de encuestadores de Monitoreo identifica por DNI: cárgala con códigos (P001, P002…) para asignar."
-             else "Aún no hay encuestadores: carga la lista en Monitoreo › Territorial.",
+             else "Aún no hay encuestadores: carga la lista en Monitoreo › Insumos › Padrón.",
              details = list(code_format = eq$code_format))
   }
   list(s = s, hit = hit, fase = fase, envio = envio, eq = eq, unidades = .mta_unidades(envio))

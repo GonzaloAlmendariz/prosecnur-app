@@ -1,4 +1,4 @@
-// Material › Entrega: qué encuestador de la lista de Monitoreo va a cada columna del
+// Material › Traspaso a Monitoreo: qué encuestador de la lista de Monitoreo va a cada columna del
 // calendario del plan (decisión I3, «la de Monitoreo»). Elegir asigna todas las UMP de
 // esa columna; «Guardar asignación» lo persiste por UMP. Contrato en
 // docs/qa/contrato-equipo-territorial-2026-10-31.md.

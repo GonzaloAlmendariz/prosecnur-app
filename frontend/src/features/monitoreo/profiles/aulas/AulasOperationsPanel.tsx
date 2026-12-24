@@ -359,7 +359,7 @@ export function AulasOperationsPanel({
           <button
             type="button"
             onClick={() => onIrAMaterial()}
-            title="Las tablas del Sheets se construyen en Material › Entrega; aquí se leen y se supervisan"
+            title="Las tablas del Sheets se construyen en Material › Traspaso a Monitoreo; aquí se leen y se supervisan"
           >
             <UploadCloud size={14} />
             <span>Construir en Material</span>

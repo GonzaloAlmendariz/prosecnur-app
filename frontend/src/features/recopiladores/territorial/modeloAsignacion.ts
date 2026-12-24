@@ -47,7 +47,7 @@ export function motivoDeBloqueo(a: AsignacionTerritorial | null): string | null 
   if (a.sin_fuente) return "La muestra enviada desde Hojas de ruta ya no está: vuelve a enviarla para asignar encuestadores.";
   if (a.stale) return "La muestra cambió en Hojas de ruta desde el envío: reenvíala antes de asignar encuestadores.";
   if (a.code_format === "DNI") return "La lista de encuestadores de Monitoreo identifica por DNI. Para asignar aquí, cárgala en Monitoreo con códigos (P001, P002…).";
-  if (!a.equipo.length) return "Aún no hay encuestadores. La lista se carga en Monitoreo › Territorial, y de ahí se asignan aquí.";
+  if (!a.equipo.length) return "Aún no hay encuestadores. La lista se carga en Monitoreo › Insumos › Padrón, y de ahí se asignan aquí.";
   return null;
 }
 
