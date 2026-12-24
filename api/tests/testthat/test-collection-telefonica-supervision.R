@@ -535,3 +535,32 @@ test_that("un corte de Material cuyo lote tenía la base de una supervisión de 
   # Solo se lee: lo guardado del corte sigue sin base.
   expect_null(.mts_config(session_get(sid), .tsup_tel)$cortes[[1]]$generada)
 })
+
+test_that("los sospechosos se eligen por caso, la base sale sin los que quedan fuera y la selección aleatoria no se toca", {
+  sid <- .tsup_sesion(list(.tsup_ronda())); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, .tsup_cuatro(), rev = 0L)
+  corte <- "corte-2026-11-23"
+  marca <- function(r) vapply(r$casos, `[[`, TRUE, "supervisar")
+  expect_identical(marca(collection_telefonica_supervision_casos(sid, .tsup_tel, corte)), c(TRUE, TRUE, TRUE))
+  r <- collection_telefonica_supervision_elegir(sid, .tsup_tel, corte, list("T002"), FALSE)
+  expect_identical(marca(r), c(TRUE, FALSE, TRUE))
+  g <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(g$cortes[[1]]$casos, 3L)
+  expect_identical(g$cortes[[1]]$fuera, 1L)
+  # Guardar otra cosa de los cortes no borra la elección.
+  .tsup_put(sid, libro = "dentro"); .tsup_put(sid, libro = "aparte")
+  expect_identical(.mts_contexto_base(sid, .tsup_tel, corte)$lote$casos |> vapply(`[[`, "", "llave"), c("T001", "T003"))
+  expect_identical(collection_telefonica_supervision_excel(sid, .tsup_tel, corte)$casos, 2L)
+  # Ni la selección aleatoria, ni los marcados, ni un caso ajeno.
+  for (ll in c("T001", "T003", "T999")) {
+    expect_identical(.tsup_code(collection_telefonica_supervision_elegir(sid, .tsup_tel, corte, list(ll), FALSE)),
+                     "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA")
+  }
+  expect_identical(marca(collection_telefonica_supervision_elegir(sid, .tsup_tel, corte, list("T002"), TRUE)), c(TRUE, TRUE, TRUE))
+  expect_identical(.tsup_code(collection_telefonica_supervision_elegir(sid, .tsup_tel, "corte-2026-11-26", list("T002"), FALSE)),
+                   "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION")
+  # Con la base ya en Sheets la elección no llegaría al supervisor.
+  .mts_marcar_generada(sid, .tsup_tel, corte, list(tipo = "sheets", spreadsheet_id = "SUP1"))
+  expect_identical(.tsup_code(collection_telefonica_supervision_elegir(sid, .tsup_tel, corte, list("T002"), FALSE)),
+                   "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO")
+})

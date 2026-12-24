@@ -14,7 +14,6 @@ import {
   apiTelefonicaSupervisionExcel,
   apiTelefonicaSupervisionSheets,
   apiTelefonicaSupervisionSheetsDrive,
-  type CasoDeSupervision,
   type CasosDelCorte,
   type DondeVaLaBase,
   type EstadoDeCorte,
@@ -26,37 +25,23 @@ import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
-import { PulsoTable, PULSO_TABLE_ALTO_FILA, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
 import { Activity, CalendarDays, ExternalLink, FileSpreadsheet, ShieldCheck, Trash2, UploadCloud } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import {
   rotuloDelEstado,
-  rotuloDeMotivo,
   sePuedeGenerar,
   TONO_DE_ESTADO,
-  TONO_DE_MOTIVO,
   tituloDelCorte,
   type CorteConNombre,
 } from "./modeloCortes";
+import { CasosDelCortePorMotivo } from "./CasosDelCorte";
 import { FalloEnDrive, ResultadoEnDrive, useSubirADrive } from "./SubirADrive";
 import { fechaConHora } from "../../../lib/formatoFecha";
 
 /** Monitoreo, Control › Supervisión del perfil telefónico: donde se ven y se marcan los casos. */
 export const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
-
-const COLUMNAS_DE_CASOS: readonly PulsoTableColumna<CasoDeSupervision>[] = [
-  { id: "caso", encabezado: "Caso", ancho: 150, celda: (c) => <b>{c.llave}</b>, valor: (c) => c.llave },
-  { id: "operador", encabezado: "Operador", ancho: 200, celda: (c) => c.responsable || "Sin operador", valor: (c) => c.responsable },
-  {
-    id: "motivo",
-    encabezado: "Por qué entra",
-    ancho: 360,
-    celda: (c) => <EstadoChip label={rotuloDeMotivo(c.motivo, c.detalle)} tone={c.motivo ? TONO_DE_MOTIVO[c.motivo] : "neutral"} />,
-    valor: (c) => rotuloDeMotivo(c.motivo, c.detalle),
-  },
-];
 
 const ACCION_EN_SHEETS = { sembrada: "creada", respetada: "ya existía, sin tocar" } as const;
 
@@ -111,7 +96,8 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
   };
 
   const m = corte.por_motivo;
-  const filas = casos?.casos ?? [];
+  // Los sospechosos que se dejaron fuera no van en la base: la cifra es la que recibirá el supervisor.
+  const fuera = casos?.casos.filter((c) => !c.supervisar).length ?? 0;
 
   return (
     <Panel
@@ -157,13 +143,13 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
           <dt>Estado</dt>
           <dd><EstadoChip label={rotuloDelEstado(corte, estado)} tone={TONO_DE_ESTADO[estado]} /></dd>
           <dt>Casos a supervisar</dt>
-          <dd>{corte.casos === null ? "Monitoreo los elige al cerrar el corte" : formatoConteo(corte.casos)}</dd>
+          <dd>{corte.casos === null ? "Monitoreo los elige al cerrar el corte" : formatoConteo(corte.casos - fuera)}</dd>
           {m ? (
             <>
               <dt>Por selección aleatoria</dt>
               <dd>{formatoConteo(m.sorteo)}, entre las efectivas de cada operador</dd>
               <dt>Sospechosos</dt>
-              <dd>{formatoConteo(m.sospecha)}, entran siempre</dd>
+              <dd>{fuera ? `${formatoConteo(m.sospecha - fuera)} de ${formatoConteo(m.sospecha)}` : formatoConteo(m.sospecha)}</dd>
               <dt>Marcados en Monitoreo</dt>
               <dd>{formatoConteo(m.marcado)}, entran siempre</dd>
             </>
@@ -209,19 +195,17 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
               {casos?.causa ? <p className="rec-terr-nota" role="status">{casos.causa}</p> : null}
               {!casos && !errorCasos ? <p className="rec-terr-nota" role="status">Leyendo los casos del corte</p> : null}
               {casos && !casos.causa ? (
-                <PulsoTable
-                  columnas={COLUMNAS_DE_CASOS}
-                  filas={filas}
-                  idDeFila={(c) => c.llave}
-                  ariaLabel={`Casos del ${corte.nombre}`}
-                  densidad="compacta"
-                  altoMaximo={Math.min(520, (filas.length + 1) * PULSO_TABLE_ALTO_FILA.compacta + 40)}
-                  vacio="Monitoreo no publicó los casos de este corte."
+                <CasosDelCortePorMotivo
+                  key={corte.id}
+                  campaignId={campaignId}
+                  corteId={corte.id}
+                  nombre={corte.nombre}
+                  casos={casos.casos}
+                  baseEnSheets={corte.generada?.tipo === "sheets"}
+                  conExcel={corte.generada?.tipo === "excel"}
+                  onCambio={setCasos}
                 />
               ) : null}
-              <p className="rec-terr-nota">
-                Los sospechosos y los marcados se ven y se marcan en Monitoreo, Control › Supervisión; aquí llegan con su motivo.
-              </p>
             </>
           ) : (
             <p className="rec-terr-nota rec-sup-sin-casos">

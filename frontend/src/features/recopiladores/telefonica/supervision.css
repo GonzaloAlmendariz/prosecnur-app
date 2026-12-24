@@ -295,3 +295,37 @@
   gap: var(--pulso-space-2);
   margin-bottom: var(--pulso-space-2);
 }
+
+/* Los casos del corte por motivo: cada operador con sospechosos es un grupo que se expande en su lugar. */
+.rec-sup-grupos { display: flex; flex-direction: column; gap: var(--pulso-space-3); min-width: 0; }
+.rec-sup-seccion { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
+.rec-sup-seccion > h4 { margin: 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); color: var(--pulso-text); }
+.rec-sup-grupo {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface);
+}
+.rec-sup-grupo-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-2);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  text-align: left;
+  cursor: pointer;
+}
+.rec-sup-grupo-cabeza:hover { background: var(--pulso-surface-2); }
+.rec-sup-grupo-n { font-variant-numeric: tabular-nums; }
+.rec-sup-grupo-motivo { margin-left: auto; color: var(--pulso-text-soft); }
+.rec-sup-grupo-cuerpo { padding: 0 var(--pulso-space-3) var(--pulso-space-3); }
+.rec-sup-grupo-acciones { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); margin-bottom: var(--pulso-space-2); }
+.rec-sup-casilla { width: 16px; height: 16px; margin: 0; accent-color: var(--pulso-module-fieldkit); }

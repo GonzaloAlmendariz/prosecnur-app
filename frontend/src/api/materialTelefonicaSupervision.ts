@@ -6,6 +6,7 @@
 //                                422 E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA si un corte está al revés o se
 //                                cruza; 409 _STALE con revisión vieja y _CORTE_EN_USO si cambia uno con selección
 //   GET  casos?id=&corte=        los casos que Monitoreo eligió para el corte, con su motivo
+//   POST seleccion {id, corte, llaves, supervisar}  qué sospechosos entran en la base; devuelve los casos
 //   POST excel {id, corte}       la base del supervisor del corte en Excel
 //   POST sheets {id, corte, enlace?}  la pestaña del corte en el Sheets de supervisión
 //   POST sheets/drive {id, corte}     la misma base, creada en la carpeta del estudio en Drive (etapa 7)
@@ -88,6 +89,8 @@ export type CasoDeSupervision = {
   fecha: string;
   motivo: MotivoDeSupervision | null;
   detalle: string;
+  /** `false`: un sospechoso que se dejó fuera de la base del supervisor. */
+  supervisar: boolean;
 };
 
 export type CasosDelCorte = { casos: CasoDeSupervision[]; causa: string | null };
@@ -199,6 +202,7 @@ export function normalizarCasosDelCorte(r: unknown): CasosDelCorte {
       fecha: texto(c.fecha),
       motivo: motivoDesde(c.motivo),
       detalle: texto(c.detalle),
+      supervisar: c.supervisar !== false,
     })).filter((c) => c.llave),
     causa: null,
   };
@@ -276,6 +280,15 @@ export async function apiTelefonicaSupervisionCasos(campaignId: string, corteId:
     throw e;
   }
   return normalizarCasosDelCorte(crudo);
+}
+
+/** Deja dentro o fuera de la base a los sospechosos pedidos; el resto de la selección no se toca. */
+export async function apiTelefonicaSupervisionElegir(campaignId: string, corteId: string, llaves: readonly string[], supervisar: boolean): Promise<CasosDelCorte> {
+  return normalizarCasosDelCorte(await handle<unknown>(await apiFetch(`${RUTA}/seleccion`, {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ id: campaignId, corte: corteId, llaves, supervisar }),
+  })));
 }
 
 /** La base del supervisor de un corte, con su nombre y el meta del entregable (ADR 0133). */
