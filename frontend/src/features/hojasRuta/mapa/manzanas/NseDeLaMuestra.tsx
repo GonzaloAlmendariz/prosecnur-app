@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getNseDeLaMuestra, type NseDeLaMuestra as DatosNse } from "../../../../api/hojasRutaNse";
-import { formatoDecimal } from "../../../../lib/formatoNumero";
+import { formatoDecimalFijo } from "../../../../lib/formatoNumero";
 import { NSE } from "../territorio/TerritorioGraficos";
 import { useAbrirAjustes } from "../ajustes/useAjustesDiseno";
 import "./nseDeLaMuestra.css";
@@ -11,7 +11,7 @@ import "./nseDeLaMuestra.css";
  * ya cargados y avisaba en 7 de cada 10 selecciones correctas. Un nivel fuera del rango remite al marco, no a la semilla:
  * repetir la selección hasta que se parezca deja de ser una selección aleatoria.
  */
-const pct = (v: number) => `${formatoDecimal(v * 100, 1)} %`;
+const pct = (v: number) => `${formatoDecimalFijo(v * 100, 1)} %`;
 const TOKEN = new Map(NSE.map(([n, , t]) => [n, t]));
 const lista = (xs: string[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(xs);
 
@@ -34,25 +34,21 @@ export function CuadroNse({ datos, onVerMarco }: { datos: DatosNse; onVerMarco?:
       <p className="hr-graf-nota">
         {t} UMP {t === 1 ? "titular" : "titulares"} en {d} {d === 1 ? "distrito" : "distritos"}{s ? `, ${s} sin NSE` : ""}
       </p>
-      <table>
-        <thead><tr><th scope="col">NSE</th><th scope="col">Muestra</th><th scope="col">Esperado</th><th scope="col">Rango habitual</th></tr></thead>
-        <tbody>
-          {datos.niveles.map((n) => (
-            <tr key={n.codigo} data-fuera={n.fuera || undefined}>
-              <th scope="row">{n.nivel}</th>
-              <td>{pct(n.muestra)}</td>
-              <td>{pct(n.esperado)}</td>
-              <td title={`${pct(n.desde)} a ${pct(n.hasta)}`}>
-                <span className="hr-nse-eje" role="img" aria-label={`Entre ${pct(n.desde)} y ${pct(n.hasta)}`}>
-                  <i className="hr-nse-rango" style={{ left: x(n.desde), width: x(Math.max(0, n.hasta - n.desde)) }} />
-                  <i className="hr-nse-esperado" style={{ left: x(n.esperado) }} />
-                  <i className="hr-nse-punto" style={{ left: x(n.muestra), background: `var(${TOKEN.get(n.codigo) ?? "--pulso-module-routes"})` }} />
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="hr-nse-filas">
+        <li aria-hidden="true"><span>NSE</span><span>Muestra</span><span>Esperado</span><span>Rango habitual</span></li>
+        {datos.niveles.map((n) => (
+          <li key={n.codigo} data-fuera={n.fuera || undefined} aria-label={`${n.nivel}: muestra ${pct(n.muestra)}, esperado ${pct(n.esperado)}, rango habitual de ${pct(n.desde)} a ${pct(n.hasta)}`}>
+            <span>{n.nivel}</span>
+            <b>{pct(n.muestra)}</b>
+            <b>{pct(n.esperado)}</b>
+            <span className="hr-nse-eje" title={`${pct(n.desde)} a ${pct(n.hasta)}`}>
+              <i className="hr-nse-rango" style={{ left: x(n.desde), width: x(Math.max(0, n.hasta - n.desde)) }} />
+              <i className="hr-nse-esperado" style={{ left: x(n.esperado) }} />
+              <i className="hr-nse-punto" style={{ left: x(n.muestra), background: `var(${TOKEN.get(n.codigo) ?? "--pulso-module-routes"})` }} />
+            </span>
+          </li>
+        ))}
+      </ul>
       <ul className="hr-nse-leyenda" aria-hidden="true">
         <li><i className="hr-nse-punto" />Muestra</li>
         <li><i className="hr-nse-esperado" />Esperado por el diseño</li>

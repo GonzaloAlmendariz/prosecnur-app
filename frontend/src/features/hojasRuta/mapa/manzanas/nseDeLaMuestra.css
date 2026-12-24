@@ -1,12 +1,10 @@
 /* NSE de la muestra: cada nivel sobre su rango habitual. */
-.hr-nse table { width: 100%; border-collapse: collapse; font-size: var(--pulso-type-caption-size); }
-.hr-nse th, .hr-nse td { padding: 4px 8px 4px 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--pulso-text); }
-.hr-nse th { font-weight: 400; color: var(--pulso-text-soft); }
-.hr-nse thead th { font-size: var(--pulso-type-micro-size); font-weight: 700; }
-.hr-nse th:first-child { text-align: left; }
-.hr-nse th:last-child { text-align: left; }
-.hr-nse td:last-child { width: 40%; padding-right: 0; }
-.hr-nse tr[data-fuera] th, .hr-nse tr[data-fuera] td { color: var(--pulso-warn-fg); font-weight: 700; }
+.hr-nse-filas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); column-gap: 12px; row-gap: 6px; font-size: var(--pulso-type-caption-size); }
+.hr-nse-filas li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; color: var(--pulso-text-soft); }
+.hr-nse-filas b { font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; color: var(--pulso-text); }
+.hr-nse-filas li:first-child { font-size: var(--pulso-type-micro-size); font-weight: 700; }
+.hr-nse-filas li:first-child span:is(:nth-child(2), :nth-child(3)) { text-align: right; }
+.hr-nse-filas li[data-fuera] :is(span, b) { color: var(--pulso-warn-fg); font-weight: 700; }
 
 .hr-nse-eje { position: relative; display: block; height: 14px; margin: 0 5px; }
 .hr-nse-eje i { position: absolute; }
