@@ -392,6 +392,7 @@ export const PLAN_CON_UN_FORMULARIO = {
 export function rutasDeMonitoreo(familia: string, instrumento: "local" | "needs_upload", basePrevia = false): Ruta[] {
   return [
     ["GET", "/api/carga/monitoreo-handoff/status", traspaso(instrumento, basePrevia)],
+    ["GET", "/api/carga/monitoreo-handoff/diferencias", { ok: true, corte: "", pendiente: false, bases: [] }],
     ["GET", "/api/estudio/processing-suggestions", SUGERENCIAS(familia, familia === "acreditacion")],
     ["GET", "/api/carga/processing-intake", PLAN_CON_UN_FORMULARIO],
   ];

@@ -36,6 +36,7 @@ import { CabeceraDeBases } from "./bases/CabeceraDeBases";
 import { OrigenesALaVista } from "./bases/OrigenesALaVista";
 import { ColeccionDeBases } from "./bases/ColeccionDeBases";
 import { InspectorDeBase } from "./bases/InspectorDeBase";
+import { useCorteDeMonitoreo } from "./bases/useCorteDeMonitoreo";
 import { LineaDeRelacion, PanelDeRelacion, type RelacionDeBases } from "./bases/RelacionEntreBases";
 import { SubidaDeUnaBase, type SubidaDeUnaBaseProps } from "./bases/SubidaDeUnaBase";
 import type { EtiquetasDeGrupos } from "../../analitica/basesDelEstudio";
@@ -130,6 +131,10 @@ export function PestanaBases({
   const foco = focoDelInspector(direccion.panel, direccion.foco, location.state);
   // El inspector está siempre a la vista (prototipo "carga-bases"): la base del `foco` o la primera.
   const objetivo = baseDelInspector(coleccion, foco);
+  const corte = useCorteDeMonitoreo(
+    (varias ? madres : registrada ? [registrada] : []).map((b) => [b.nombre, b.data_file_name, b.imported_at, b.n_filas].join(":")).join("|"),
+    coleccion.bases.some((b) => b.respuestas !== null),
+  );
   const enfocar = (nombre: string) => ir(searchConInspector(location.search, nombre));
   const unaBaseConArchivos = !varias && coleccion.bases.length > 0;
   const sinBases = coleccion.bases.length === 0;
@@ -267,6 +272,7 @@ export function PestanaBases({
             onAgregarFuente={() => ir(searchConAgregarFuente(location.search, objetivo.base.nombre))}
             onCambiarFuente={varias ? null : () => ir(searchConAgregarBase(location.search, null))}
             onActualizar={() => ir(searchConActualizarFuente(location.search, objetivo.base.nombre))}
+            corte={corte}
             avisoDelFormulario={varias ? null : (
               <InstrumentRevisionBindingNotice
                 binding={unaBase.enlaceConRevision}

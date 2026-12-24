@@ -3,12 +3,13 @@
 # Un público con dos canales tiene dos fuentes, y mostrar una fila por fuente lo hacía figurar dos veces.
 # Las efectivas salen de la conciliación de Monitoreo, la misma que después arma las bases.
 
-.carga_handoff_publicos <- function(s, data) {
+# Cada respuesta del corte con su público, su canal y el motivo por el que no cuenta ("" si cuenta).
+.carga_handoff_filas_de_publicos <- function(s, data) {
   data <- .monitoreo_apply_source_metadata_to_data(data, monitoreo_normalize_sources(s$monitoreo_sources %||% list()))
   cfg <- monitoreo_normalize_config(s$monitoreo_config %||% list(), data)
   profile <- cfg$monitoreo_profile %||% list()
   filas <- which(.monitoreo_report_role_mask(data, "respuestas"))
-  if (!length(filas)) return(list())
+  if (!length(filas)) return(NULL)
   casos <- .carga_rollup_vigente(s, s$monitoreo_snapshot, data, cfg)$records
   sub <- data[filas, , drop = FALSE]
   actor <- as.character(.monitoreo_report_trace_actor_values(sub, profile))
@@ -25,6 +26,13 @@
     canal[is.na(canal)] <- ""
     motivo[casos$cuenta[pos] %in% TRUE] <- ""
   }
+  list(filas = filas, sub = sub, actor = actor, clave = clave, canal = canal, motivo = motivo)
+}
+
+.carga_handoff_publicos <- function(s, data) {
+  x <- .carga_handoff_filas_de_publicos(s, data)
+  if (is.null(x)) return(list())
+  sub <- x$sub; filas <- x$filas; actor <- x$actor; clave <- x$clave; canal <- x$canal; motivo <- x$motivo
   indice <- .acm_source_index(s$monitoreo_sources)
   preguntas <- grep("^q[0-9]{4}(?:__.+)?$", names(sub), value = TRUE, perl = TRUE)
   con_q <- rowSums(vapply(preguntas, function(q) .acm_has_value(sub[[q]]), logical(length(filas)))) > 0
