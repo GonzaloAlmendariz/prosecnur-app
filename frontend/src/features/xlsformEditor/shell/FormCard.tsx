@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import {
   Cloud,
   Copy,
+  History,
   FilePlus2,
   FileSpreadsheet,
   MoreHorizontal,
@@ -28,6 +29,7 @@ import {
   Lightbulb,
   ArrowUpRight,
 } from "../../../vendor/lucide-react";
+import { fechaConHora } from "../../../lib/formatoFecha";
 import { agruparNotas } from "./agruparNotas";
 import type { XlsformFormPublication, XlsformPublicationDiagnostic } from "../../../api/client";
 import { campanasDeFuente } from "../../../api/xlsformCampanas";
@@ -65,6 +67,8 @@ export type FormCardProps = {
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
   onDuplicate?: (id: string) => void;
+  /** Vuelve a la versión guardada al actualizar el cuestionario con otro archivo. */
+  onVersionAnterior?: (id: string) => void;
   publication: XlsformFormPublication | null;
   isPublishing: boolean;
   isConfirmingLogic: boolean;
@@ -109,6 +113,7 @@ export function FormCard({
   onRename,
   onDelete,
   onDuplicate,
+  onVersionAnterior,
   publication,
   isPublishing,
   isConfirmingLogic,
@@ -352,6 +357,20 @@ export function FormCard({
                   <Copy size={15} /> Duplicar
                 </button>
               )}
+              {onVersionAnterior && publication?.version_anterior ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="pulso-xf-home-card-menu-item"
+                  title={`Guardada el ${fechaConHora(publication.version_anterior.guardada_en)}`}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onVersionAnterior(entry.id);
+                  }}
+                >
+                  <History size={15} /> Volver a la versión anterior
+                </button>
+              ) : null}
               {puedeAgregarCampana && (
                 <button
                   type="button"

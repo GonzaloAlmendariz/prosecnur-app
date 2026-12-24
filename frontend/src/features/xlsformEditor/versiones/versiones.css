@@ -1,0 +1,6 @@
+.xf-version { display: grid; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); line-height: 1.45; }
+.xf-version > li { display: grid; grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--pulso-border); }
+.xf-version > li > span { overflow-wrap: anywhere; }
+.xf-version__clase { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.xf-version__clase.is-mas { color: var(--pulso-success-fg); }
+.xf-version__clase.is-menos { color: var(--pulso-danger-fg); }

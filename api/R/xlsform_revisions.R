@@ -451,6 +451,7 @@
                  xlsform_nombres_estables_avisos(s, entry$workbook %||% list(), latest)),
     bound_bases = .xlsform_revision_bound_bases(s, form_id, latest),
     con_respuestas = xlsform_form_con_respuestas(s, entry),
+    version_anterior = .xlsform_version_anterior_resumen(entry),
     can_publish = !length(blockers) && !identical(status, "published"),
     can_delete = is.null(latest)
   )

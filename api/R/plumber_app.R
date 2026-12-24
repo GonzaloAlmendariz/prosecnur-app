@@ -126,6 +126,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_xlsform_logica_externa(pr)
     pr <- mount_formularios_conexion(pr)   # uso del formulario, Kobo y formularios de control
     pr <- mount_xlsform_usos(pr)           # usos de una pregunta en los demás módulos
+    pr <- mount_xlsform_version_anterior(pr) # versión previa a una actualización por archivo
     pr <- mount_xlsform_libro_codigos(pr)   # libro de códigos desde el formulario
     pr <- mount_xlsform_formulario_por_uso(pr)   # Monitoreo pide armar el formulario de control o de registro
     pr <- mount_surveymonkey_multibase(pr)

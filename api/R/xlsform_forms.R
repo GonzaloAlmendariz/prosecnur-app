@@ -294,8 +294,9 @@
   # Ni el autosave ni las demás rutas que reescriben la entrada son dueños de
   # las opciones de Impreso (L36 · DOC.4, `xlsform_impreso.R`): se conservan.
   if (is.null(entry$impreso) && !is.null(previous$impreso)) entry$impreso <- previous$impreso
-  # Tampoco del uso ni del vínculo con Kobo (xlsform_control_contrato.R, xlsform_kobo_vinculo.R).
-  for (propio in c("uso", "kobo")) if (is.null(entry[[propio]]) && !is.null(previous[[propio]])) entry[[propio]] <- previous[[propio]]
+  # Tampoco del uso, del vínculo con Kobo ni de la versión anterior (xlsform_control_contrato.R,
+  # xlsform_kobo_vinculo.R, xlsform_version_anterior.R).
+  for (propio in c("uso", "kobo", "version_anterior")) if (is.null(entry[[propio]]) && !is.null(previous[[propio]])) entry[[propio]] <- previous[[propio]]
   first <- length(forms) == 0L
   forms[[id]] <- entry
   s$xlsform_forms <- forms

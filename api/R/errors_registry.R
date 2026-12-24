@@ -764,6 +764,7 @@ errores_registrados <- function() {
     "E_FORM_MISSING_WORKBOOK",                               "router_xlsform_editor.R",           "400",
     "E_FORM_NO_ES_CONTROL",                                  "collection_formularios_control.R",  "409",
     "E_FORM_NOT_FOUND",                                      "router_xlsform_editor.R",           "404",
+    "E_FORM_SIN_VERSION_ANTERIOR",                           "xlsform_version_anterior.R",        "404",
     "E_FORM_USO",                                            "xlsform_kobo_vinculo.R",            "400",
     "E_FORM_USOS_CODIGO",                                    "xlsform_usos.R",                    "400",
     "E_FORM_USOS_COMPARTIDO",                                "xlsform_usos.R",                    "409",

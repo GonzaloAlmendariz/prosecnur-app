@@ -198,6 +198,8 @@ import { leerOrden } from "./conjoint/modeloOrden";
 import { ToastDeck, useToastDeck } from "./shell/ToastDeck";
 import { historialAlAbrir, recordarHistorial } from "./state/historialEntreModulos";
 import { UsosEnModulosProvider } from "./usos/UsosEnModulos";
+import { VersionNuevaDialog } from "./versiones/VersionNuevaDialog";
+import { useVersionNueva, type ArchivoImportado } from "./versiones/useVersionNueva";
 import { PegarPreguntasDialog } from "./pegado/PegarPreguntasDialog";
 import { insertarPiezas, type PiezaRevisada } from "./pegado/modeloPegado";
 import { stripMarkdown } from "./helpers/markdown";
@@ -1579,6 +1581,15 @@ export default function XlsformEditorPage() {
     [workbook, cerrarExportXlsform],
   );
 
+  const versionNueva = useVersionNueva({
+    forms,
+    activo: { id: activeFormId, workbook },
+    abrir: switchToForm,
+    poner: (nuevo) => dispatch({ type: "SET", workbook: nuevo }),
+    alTerminar: refreshForms,
+    toasts,
+  });
+
   // Descartar el snapshot ofrecido al montar y empezar de cero. Limpia
   // el bucket del proyecto actual — los snapshots de otros proyectos
   // quedan intactos.
@@ -1614,16 +1625,33 @@ export default function XlsformEditorPage() {
     return true;
   }
 
+  function abrirImportado(importado: ArchivoImportado) {
+    if (blockIfAtFormLimit()) return;
+    loadWorkbook(
+      importado.workbook,
+      importado.source,
+      `Abrimos ${importado.archivo} para trabajarlo como constructor de formulario dentro de Prosecnur.`
+    );
+    setSmLogicRules([]);
+    setSmVisualLogicRules([]);
+    setSmLogicChoiceOverrides({});
+    toasts.push({
+      kind: "success",
+      title: "Borrador importado como nuevo",
+      detail: `Abrimos ${importado.archivo} como un formulario nuevo. Revisa lógica y público antes de publicar.`,
+    });
+    const idiomas = avisoDeIdiomas(importado.workbook);
+    if (idiomas) toasts.push({ kind: "info", title: "Cuestionario en varios idiomas", detail: idiomas });
+  }
+
   async function onImportXls(file?: File) {
     if (!file) return;
     if (blockUntilRestoreDecision("importar otro XLSForm")) {
       if (xlsInputRef.current) xlsInputRef.current.value = "";
       return;
     }
-    if (blockIfAtFormLimit()) {
-      if (xlsInputRef.current) xlsInputRef.current.value = "";
-      return;
-    }
+    // Con el estudio lleno se puede actualizar un cuestionario, pero no agregar otro.
+    if (!forms.length && blockIfAtFormLimit()) return;
     resetMessages();
     setBusy(`Importando ${file.name}…`);
     try {
@@ -1633,6 +1661,7 @@ export default function XlsformEditorPage() {
         // No es un XLSForm: es una Matriz PULSO IAC-CINDA. En vez de cargar un
         // workbook, pedimos al usuario elegir audiencias y generamos un
         // formulario por cada una en el paso siguiente.
+        if (blockIfAtFormLimit()) return;
         if (out.audiences.length === 0) {
           const detail = "Detectamos una matriz PULSO pero sin columnas de audiencia reconocibles.";
           setError(detail);
@@ -1646,21 +1675,9 @@ export default function XlsformEditorPage() {
         });
         return;
       }
-      loadWorkbook(
-        out.workbook,
-        out.source,
-        `Abrimos ${file.name} para trabajarlo como constructor de formulario dentro de Prosecnur.`
-      );
-      setSmLogicRules([]);
-      setSmVisualLogicRules([]);
-      setSmLogicChoiceOverrides({});
-      toasts.push({
-        kind: "success",
-        title: "Borrador importado como nuevo",
-        detail: `Abrimos ${file.name} como un formulario nuevo. Revisa lógica y público antes de publicar.`,
-      });
-      const idiomas = avisoDeIdiomas(out.workbook);
-      if (idiomas) toasts.push({ kind: "info", title: "Cuestionario en varios idiomas", detail: idiomas });
+      const importado = { workbook: out.workbook, source: out.source, archivo: file.name };
+      if (await versionNueva.buscar(importado)) return;
+      abrirImportado(importado);
     } catch (e: unknown) {
       const msg = (e as Error).message;
       setError(msg);
@@ -2868,6 +2885,7 @@ export default function XlsformEditorPage() {
           onDelete={onDeleteForm}
           onRename={onRenameForm}
           onDuplicate={(id) => { void onDuplicateForm(id); }}
+          onVersionAnterior={(id) => { void versionNueva.volver(id); }}
           publications={publicationUi.byFormId}
           llaveDelCaso={llaveDelCaso}
           publishingFormId={publicationUi.publishingFormId}
@@ -3256,6 +3274,17 @@ export default function XlsformEditorPage() {
       )}
 
 
+
+      {versionNueva.version ? (
+        <VersionNuevaDialog
+          version={versionNueva.version}
+          ocupado={versionNueva.ocupado}
+          puedeAparte={canCreateForm}
+          onAparte={() => { const v = versionNueva.version!; versionNueva.cerrar(); abrirImportado(v); }}
+          onActualizar={() => { void versionNueva.actualizar(); }}
+          onCerrar={versionNueva.cerrar}
+        />
+      ) : null}
 
       <LogicaExternaDialogo control={logicaExterna} formName={forms.find((f) => f.id === logicaExterna.formId)?.name ?? null} />
 	      {smLogicDialogOpen && workbook ? createPortal((
