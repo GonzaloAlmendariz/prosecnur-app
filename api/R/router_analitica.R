@@ -4580,19 +4580,12 @@ mount_analitica <- function(pr) {
 	      cfg <- .analitica_get_config(sid)
 	      overrides <- .bases_overrides_parse((cfg$bases %||% list())$overrides)
 	      reviewed <- .analitica_apply_data_review(ctx$rp_data, ctx$rp_inst, cfg)
-	      variables <- .bases_metadata_preview(reviewed$data, reviewed$inst)
+	      # Solo las variables que salen en el archivo.
+	      sale <- .excluir_cols(reviewed$data, .analitica_bases_cols_fuera(reviewed$data, reviewed$inst, cfg))
+	      variables <- .bases_metadata_preview(sale, reviewed$inst)
+	      # Etiquetas y medida van dentro del SAV con cualquiera de los dos escritores (helpers_bases_sav_medidas.R).
 	      py <- .bases_pyreadstat_python()
-	      writer <- if (nzchar(py)) {
-	        list(engine = "pyreadstat", ok = TRUE, python = py, fallback = FALSE)
-	      } else {
-	        list(
-	          engine = "haven",
-	          ok = FALSE,
-	          python = NULL,
-	          fallback = TRUE,
-	          message = "pyreadstat no disponible; se usara haven como fallback."
-	        )
-	      }
+	      writer <- if (nzchar(py)) list(engine = "pyreadstat", ok = TRUE, python = py) else list(engine = "haven", ok = TRUE)
 	      list(ok = TRUE, variables = variables, overrides = overrides, sav_writer = writer)
 	    })) |>
     plumber::pr_post("/api/analitica/bases/data", wrap_endpoint(function(req, res, ...) {
@@ -4649,11 +4642,16 @@ mount_analitica <- function(pr) {
         sav_name <- .analitica_export_filename(sid, "bases_sav", "sav", base = names(ds)[1])
         sav_path <- file.path(s$dir, "downloads", sprintf("%s_%s", uuid::UUIDgenerate(), sav_name))
         escrito <- .bases_export_sav(ds[[1]], is_[[1]], sav_path, NULL, overrides = overrides)
-        meta <- .register_output_file(sid, "bases_sav", sav_path, original_name = sav_name)
-        .analitica_status_set(sid, "analitica_bases_sav_ok", TRUE)
-        return(entregable_respuesta(list(ok = TRUE, n_bases = 1L, file_id = meta$file_id,
-                                         filename = meta$original_name, size = meta$size,
-                                         avisos = as.list(.bases_sav_avisos(escrito))), meta))
+        if (isTRUE(attr(escrito, "sav_medidas_ok"))) {
+          meta <- .register_output_file(sid, "bases_sav", sav_path, original_name = sav_name)
+          .analitica_status_set(sid, "analitica_bases_sav_ok", TRUE)
+          return(entregable_respuesta(list(ok = TRUE, n_bases = 1L, file_id = meta$file_id,
+                                           filename = meta$original_name, size = meta$size,
+                                           avisos = as.list(.bases_sav_avisos(escrito))), meta))
+        }
+        # El tipo de medida no quedó dentro del archivo: sale con el respaldo.
+        unlink(sav_path, force = TRUE)
+        incluir_sps <- TRUE
       }
 
       # Multi-base o con sps: zip.
@@ -4666,15 +4664,17 @@ mount_analitica <- function(pr) {
         # Prefijo por base si hay más de una; sino, nombres "limpios".
         prefix <- if (length(ds) > 1L || !is.null(.analitica_active_export_base(sid))) paste0(nombre, "__") else ""
         sav_path <- file.path(stage, paste0(prefix, "datos.sav"))
-        sps_path <- if (incluir_sps) file.path(stage, paste0(prefix, "niveles_medida.sps")) else NULL
+        sps_path <- file.path(stage, paste0(prefix, "niveles_medida.sps"))
         escrito <- .bases_export_sav(ds[[nombre]], is_[[nombre]], sav_path, sps_path, overrides = overrides)
+        medidas_ok <- isTRUE(attr(escrito, "sav_medidas_ok"))
+        if (!incluir_sps && medidas_ok) sps_path <- NULL
         files_in_zip <- c(files_in_zip, basename(sav_path))
         if (!is.null(sps_path)) files_in_zip <- c(files_in_zip, basename(sps_path))
         per_base[[length(per_base) + 1L]] <- list(
           nombre = nombre,
           sav = basename(sav_path),
           sps = if (!is.null(sps_path)) basename(sps_path) else NULL,
-          avisos = as.list(.bases_sav_avisos(escrito))
+          avisos = as.list(c(.bases_sav_avisos(escrito), if (!medidas_ok) .SAV_AVISO_MEDIDAS_EN_RESPALDO))
         )
       }
       zip_name <- .analitica_export_filename(
