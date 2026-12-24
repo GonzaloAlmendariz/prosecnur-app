@@ -47,6 +47,7 @@
  * Archivo puro: no importa React, `src/lib`, `src/api` ni `src/components`.
  */
 
+import { esListaDeTramos } from "./listaDeTramos";
 import { conRotuloDeOtrasRespuestas } from "./otrasRespuestas";
 import { normZonasDelResultado, normZonasDelTerritorio, type ZonasDelResultado } from "./zonas";
 import {
@@ -2402,24 +2403,25 @@ function variablesDeFuente(o: Crudo): { variables: VariableDeFuente[]; avisos: A
       const nivel = o ? deCatalogo(NIVELES_TERRITORIO, o.nivel) : null;
       return o && nivel ? { nivel, coinciden: Math.max(0, Math.round(numero(o.coinciden))), opciones: Math.max(0, Math.round(numero(o.opciones))) } : null;
     };
+    const opciones = lista(vo.opciones, "opciones", forma).flatMap((op) => {
+      const oo = objeto(op, "opcion", forma);
+      const codigo = textoONulo(oo.codigo);
+      if (codigo === null) return [];
+      return [
+        {
+          codigo,
+          etiqueta: textoODefecto(oo.etiqueta, codigo),
+          ...(oo.no_sustantiva !== undefined ? { no_sustantiva: logicoONulo(oo.no_sustantiva) } : {}),
+        },
+      ];
+    });
     return [
       {
         variable: nombre,
         etiqueta: textoODefecto(vo.etiqueta, nombre),
-        // Una de una opción con lista ordenada es una escala (fila 31 del plan).
-        tipo: tipo === "unica" && ordinal === true ? "escala" : tipo,
-        opciones: lista(vo.opciones, "opciones", forma).flatMap((op) => {
-          const oo = objeto(op, "opcion", forma);
-          const codigo = textoONulo(oo.codigo);
-          if (codigo === null) return [];
-          return [
-            {
-              codigo,
-              etiqueta: textoODefecto(oo.etiqueta, codigo),
-              ...(oo.no_sustantiva !== undefined ? { no_sustantiva: logicoONulo(oo.no_sustantiva) } : {}),
-            },
-          ];
-        }),
+        // Una de una opción con lista ordenada es una escala (fila 31 del plan), salvo unos tramos de edad o tiempo.
+        tipo: tipo === "unica" && ordinal === true && !esListaDeTramos(opciones) ? "escala" : tipo,
+        opciones,
         sirve_como_corte: logico(vo.sirve_como_corte),
         categorias: lista(vo.categorias, "categorias", forma).map(normCategoria),
         seccion: seccionDe(vo.seccion),
