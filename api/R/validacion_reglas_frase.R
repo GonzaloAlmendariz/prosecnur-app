@@ -553,6 +553,17 @@
 
 .vrf_comillas <- function(x) sprintf("\"%s\"", x)
 
+# El nombre que una regla propia se pone sola termina en el código de su pregunta ("Valor fuera de rango:
+# minutos_espera"). Un código de la base se lee con su enunciado; el número de la pregunta ("P3", "p12_1") se queda,
+# porque así la nombra el equipo. Un nombre escrito a mano no cambia.
+.vrf_nombre_con_etiqueta <- function(nombre, variables, ctx) {
+  v <- as.character(unlist(variables, use.names = FALSE))
+  if (length(v) != 1L || is.na(v) || !endsWith(nombre, paste0(": ", v)) || grepl("^[A-Za-z]{1,2}[0-9]", v)) return(nombre)
+  et <- .vrf_etiqueta(v, ctx)
+  if (identical(et, v)) return(nombre)
+  paste0(substr(nombre, 1L, nchar(nombre) - nchar(v)), .vrf_comillas(et))
+}
+
 # `info` trae: origen, familia, direccion, target, tabla, condicion (árbol de la
 # condición de la base, en saltos), cuerpo (lo que marca, sin la parte de
 # "tiene respuesta"), filtro (gate), limites, propia (la regla guardada) y
@@ -560,7 +571,7 @@
 .vrf_nombre <- function(info, ctx) {
   if (identical(info$origen, "propia")) {
     nm <- trimws(as.character(info$propia$nombre %||% ""))
-    return(if (nzchar(nm)) nm else .vrf_nombre_familia("propia", info$familia))
+    return(if (nzchar(nm)) .vrf_nombre_con_etiqueta(nm, info$propia$variables, ctx) else .vrf_nombre_familia("propia", info$familia))
   }
   et <- .vrf_comillas(.vrf_etiqueta(info$target, ctx))
   switch(info$familia,

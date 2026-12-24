@@ -28,6 +28,7 @@ import { actionNeedsVariable, formatDateTime, humanizeAction, type ChoiceOption,
 import { AtajosDeLaMesa } from "./AtajosDeLaMesa";
 import { MotivoDeDecision } from "./MotivoDeDecision";
 import { ROTULO_FICHA_FISICA, esFichaFisica } from "./fichaFisica";
+import { useVentanaBaja } from "./useVentanaBaja";
 import type { LineaDeEfecto, OpcionDeTratamiento } from "./modeloHallazgos";
 
 /** La tecla de guardar según el sistema (lib/teclado): Cmd en macOS, Ctrl en Windows. */
@@ -123,6 +124,7 @@ export function Decision({
 }) {
   const [confirmar, setConfirmar] = useState<LimpiezaDecision | null>(null);
   const idCausa = useId();
+  const ventanaBaja = useVentanaBaja();
   const cuerpo = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const desplazable = cuerpo.current?.closest(".pulso-panel-de-mesa-cuerpo");
@@ -136,6 +138,49 @@ export function Decision({
     { valor: "marcados", rotulo: alcance.marcados },
   ] as const;
 
+  // En una ventana baja el cuerpo empieza por los tratamientos: el motivo baja con ellos y "Decidida el..." va después.
+  const motivo = (
+    <MotivoDeDecision
+      valor={form.rationale}
+      onCambio={(rationale) => setForm((f) => ({ ...f, rationale }))}
+      frecuentes={frecuentes}
+      falta={faltaMotivo}
+      idCausa={idCausa}
+    />
+  );
+  const avisosPrimero = !ventanaBaja || !!avisos.noAplicable || !!avisos.casosNuevos;
+  const losAvisos = avisos.decidida || avisos.noAplicable || avisos.casosNuevos || avisos.yaNoMarca || marcaDeFicha ? (
+      <div className="pulso-hz-avisos">
+        {marcaDeFicha ? (
+          <p className="pulso-hz-decidida">
+            <span>{marcaDeFicha.texto}</span>
+            <PulsoButton variant="link" size="sm" disabled={guardando} onClick={() => setConfirmar(marcaDeFicha.decision)}>
+              Eliminar la decisión
+            </PulsoButton>
+          </p>
+        ) : null}
+        {avisos.decidida && decisionLista ? (
+          <p className="pulso-hz-decidida">
+            <span>{avisos.decidida}</span>
+            <PulsoButton variant="link" size="sm" disabled={guardando} onClick={() => setConfirmar(decisionLista)}>
+              Eliminar la decisión
+            </PulsoButton>
+          </p>
+        ) : null}
+        {avisos.noAplicable ? <p className="pulso-hz-aviso" data-tono="aviso">{avisos.noAplicable}</p> : null}
+        {avisos.casosNuevos && decisionLista ? (
+          <div className="pulso-hz-aviso" data-tono="aviso" role="status">
+            <p>{avisos.casosNuevos.texto}</p>
+            <p className="pulso-hz-aviso-ids">{avisos.casosNuevos.ids.join(", ")}</p>
+            <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={() => onIncluirCasosNuevos(decisionLista)}>
+              Incluir casos nuevos
+            </PulsoButton>
+          </div>
+        ) : null}
+        {avisos.yaNoMarca ? <p className="pulso-hz-aviso">{avisos.yaNoMarca}</p> : null}
+      </div>
+    ) : null;
+
   return (
     <PanelDeMesa
       zona="decision"
@@ -144,18 +189,13 @@ export function Decision({
       acciones={<AtajosDeLaMesa nTratamientos={opciones.length} />}
       pie={(
         <>
-          <MotivoDeDecision
-            valor={form.rationale}
-            onCambio={(rationale) => setForm((f) => ({ ...f, rationale }))}
-            frecuentes={frecuentes}
-            falta={faltaMotivo}
-            idCausa={idCausa}
-          />
+          {ventanaBaja ? null : motivo}
           <PieConEfecto
             className="pulso-hz-pie"
             cifra={efecto.cifra}
             efecto={(
               <>
+                {ventanaBaja && opcionElegida ? <b className="pulso-hz-elegido">{opcionElegida.titulo}</b> : null}
                 <span id={causaNoGuardar && causaNoGuardar === efecto.texto ? idCausa : undefined} aria-busy={efectoOcupado || undefined} data-midiendo={efectoOcupado ? "" : undefined}>{efecto.texto}</span>
                 {/* Por qué no se puede guardar, a la vista y no solo en el título del botón (si el efecto no lo dice ya). */}
                 {causaNoGuardar && causaNoGuardar !== efecto.texto ? <span id={idCausa} className="pulso-hz-causa" data-motivo={faltaMotivo ? "" : undefined}>{causaNoGuardar}</span> : null}
@@ -181,37 +221,7 @@ export function Decision({
       )}
     >
       <div key={clave} ref={cuerpo} className="pulso-hz-decision" data-qa-geometry-group="validacion/hallazgos-decision" data-qa-geometry-contract="intrinsic">
-        {avisos.decidida || avisos.noAplicable || avisos.casosNuevos || avisos.yaNoMarca || marcaDeFicha ? (
-          <div className="pulso-hz-avisos">
-            {marcaDeFicha ? (
-              <p className="pulso-hz-decidida">
-                <span>{marcaDeFicha.texto}</span>
-                <PulsoButton variant="link" size="sm" disabled={guardando} onClick={() => setConfirmar(marcaDeFicha.decision)}>
-                  Eliminar la decisión
-                </PulsoButton>
-              </p>
-            ) : null}
-            {avisos.decidida && decisionLista ? (
-              <p className="pulso-hz-decidida">
-                <span>{avisos.decidida}</span>
-                <PulsoButton variant="link" size="sm" disabled={guardando} onClick={() => setConfirmar(decisionLista)}>
-                  Eliminar la decisión
-                </PulsoButton>
-              </p>
-            ) : null}
-            {avisos.noAplicable ? <p className="pulso-hz-aviso" data-tono="aviso">{avisos.noAplicable}</p> : null}
-            {avisos.casosNuevos && decisionLista ? (
-              <div className="pulso-hz-aviso" data-tono="aviso" role="status">
-                <p>{avisos.casosNuevos.texto}</p>
-                <p className="pulso-hz-aviso-ids">{avisos.casosNuevos.ids.join(", ")}</p>
-                <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={() => onIncluirCasosNuevos(decisionLista)}>
-                  Incluir casos nuevos
-                </PulsoButton>
-              </div>
-            ) : null}
-            {avisos.yaNoMarca ? <p className="pulso-hz-aviso">{avisos.yaNoMarca}</p> : null}
-          </div>
-        ) : null}
+        {avisosPrimero ? losAvisos : null}
 
         <section className="pulso-hz-bloque" aria-labelledby="pulso-hz-que">
           <h5 id="pulso-hz-que">{tituloOpciones}</h5>
@@ -269,6 +279,9 @@ export function Decision({
             <div className="pulso-hz-campos">{renderActionSpecificFields(form, setForm, choiceOptions, numerica)}</div>
           ) : null}
         </section>
+
+        {ventanaBaja ? motivo : null}
+        {avisosPrimero ? null : losAvisos}
 
         <section className="pulso-hz-bloque" aria-labelledby="pulso-hz-sobre">
           <h5 id="pulso-hz-sobre">{alcance.titulo}</h5>

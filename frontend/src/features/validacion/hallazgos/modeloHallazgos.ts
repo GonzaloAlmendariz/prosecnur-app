@@ -588,12 +588,17 @@ function listaDeRol(valor: string | Array<string | null> | null | undefined): st
   return (Array.isArray(valor) ? valor : [valor]).filter((v): v is string => typeof v === "string" && v.trim() !== "");
 }
 
+/** "No (código 2)": entre paréntesis y sin la palabra, el código se leía como una cantidad de casos. */
+export function conCodigo(etiqueta: string, codigo: string): string {
+  return `${etiqueta} (código ${codigo})`;
+}
+
 /** Lo que se escribe de un valor crudo de la base: la etiqueta de su opción si la hay, o el valor; vacío es "Vacía". */
 export function valorEscrito(crudo: unknown, etiquetas: Record<string, string | null> | null | undefined): string {
   if (crudo === null || crudo === undefined || crudo === "" || crudo === "NA") return "Vacía";
   const texto = typeof crudo === "number" ? (Number.isInteger(crudo) ? formatoConteo(crudo) : formatoDecimal(crudo, 2)) : String(crudo);
   const etiqueta = etiquetas?.[String(crudo)];
-  return etiqueta ? `${etiqueta} (${String(crudo)})` : texto;
+  return etiqueta ? conCodigo(etiqueta, String(crudo)) : texto;
 }
 
 /**
@@ -1098,17 +1103,17 @@ export function respondidasDeSeccion(seccion: SeccionDelCaso): string {
 /** El valor de una respuesta del caso como se lee, con su estado cuando está vacía. */
 export function valorDeRespuesta(v: VariableDelCaso): string {
   if (v.opciones.length) {
-    return v.opciones.map((o) => (o.etiqueta && o.etiqueta.toLowerCase() !== o.codigo.toLowerCase() ? `${o.etiqueta} (${o.codigo})` : o.etiqueta ?? o.codigo)).join(", ");
+    return v.opciones.map((o) => (o.etiqueta && o.etiqueta.toLowerCase() !== o.codigo.toLowerCase() ? conCodigo(o.etiqueta, o.codigo) : o.etiqueta ?? o.codigo)).join(", ");
   }
   if (v.valor === null) {
     if (v.estado === "vacia_por_salto") return "No le correspondía";
     if (v.estado === "relevancia_indeterminada") return "Vacía, sin saber si le correspondía";
     return "Vacía";
   }
-  if (v.especial) return `${v.especial_etiqueta ?? "Código especial"} (${v.valor})`;
+  if (v.especial) return v.especial_etiqueta ? conCodigo(v.especial_etiqueta, v.valor) : `Código especial ${v.valor}`;
   // La etiqueta lleva el código detrás, salvo que diga lo mismo ("Sur" y "sur").
   if (!v.valor_etiqueta || v.valor_etiqueta.toLowerCase() === v.valor.toLowerCase()) return v.valor_etiqueta ?? v.valor;
-  return `${v.valor_etiqueta} (${v.valor})`;
+  return conCodigo(v.valor_etiqueta, v.valor);
 }
 
 /** Las secciones con alguna pregunta de los hallazgos del caso: las que el panel enseña primero. */
