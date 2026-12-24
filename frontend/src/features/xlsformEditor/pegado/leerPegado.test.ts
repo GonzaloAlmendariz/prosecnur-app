@@ -88,6 +88,10 @@ Sección 2. Vivienda
     expect(leerPegado("¿Votó?\nSí\nNo\nNo sabe\nPrefiero no responder")[0]!.opciones.map((o) => o.codigo)).toEqual(["1", "2", "98", "99"]);
   });
 
+  test("una opción sin código no cambia los códigos escritos", () => {
+    expect(leerPegado("1. ¿Qué usa?\n1. Primera\n2. Segunda\n90. No aplica\n• No sabe\n• Otra")[0]!.opciones.map((o) => o.codigo)).toEqual(["1", "2", "90", "98", "3"]);
+  });
+
   test("un enunciado partido en dos líneas es uno", () => {
     expect(resumen("1. ¿Qué tan importante es para usted\nla calidad del servicio?\nNada\nPoco")).toEqual([
       "select_one / ¿Qué tan importante es para usted la calidad del servicio? / 1=Nada|2=Poco",

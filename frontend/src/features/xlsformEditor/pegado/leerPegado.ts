@@ -61,16 +61,26 @@ type EnCurso = { crudo: string[]; clase: PiezaPegada["clase"]; numero: string; e
 /** Códigos de la casa para lo que se escribe sin código: 98 y 99 no se confunden con un punto de la escala. */
 const codigoEspecial = (t: string) => (/^(?:no sabe|no s[eé]|ns\b)/i.test(t) ? "98" : /^(?:no responde|no contesta|prefiero no|prefiere no|nr\b)/i.test(t) ? "99" : "");
 
+/** Los códigos escritos se conservan. Solo una opción sin código, o con uno repetido, recibe el siguiente libre. */
 function conCodigos(opciones: EnCurso["opciones"]): OpcionPegada[] {
-  const escritos = opciones.map((o) => o.codigo);
-  if (escritos.every(Boolean) && new Set(escritos).size === escritos.length) return opciones;
-  let n = 0;
   const usados = new Set<string>();
-  return opciones.map((o) => {
-    const especial = codigoEspecial(o.etiqueta);
-    if (especial && !usados.has(especial)) { usados.add(especial); return { codigo: especial, etiqueta: o.etiqueta }; }
-    n += 1;
-    return { codigo: String(n), etiqueta: o.etiqueta };
+  const propios = opciones.map((o) => {
+    if (!o.codigo || usados.has(o.codigo)) return "";
+    usados.add(o.codigo);
+    return o.codigo;
+  });
+  let n = 0;
+  return opciones.map((o, i) => {
+    let codigo = propios[i]!;
+    if (!codigo) {
+      codigo = codigoEspecial(o.etiqueta);
+      if (!codigo || usados.has(codigo)) {
+        do n += 1; while (usados.has(String(n)));
+        codigo = String(n);
+      }
+      usados.add(codigo);
+    }
+    return { codigo, etiqueta: o.etiqueta };
   });
 }
 
