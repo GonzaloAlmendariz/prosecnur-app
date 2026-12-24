@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { apiGuardarRellamada, apiQuitarRellamada, apiRellamadas, type RellamadaCorregida } from "../../../../api/monitoreoRellamadas";
+import { avisarConDeshacer } from "../../../../components/avisoConDeshacer";
 import type { CasoDeCola } from "../colaDeInsistenciaModel";
 import { filaDelCaso } from "./agenda";
-import { momentoDeLaFranja, type Franja } from "./momentoDeRellamada";
+import { ETIQUETA_DE_FRANJA, momentoDeLaFranja, type Franja } from "./momentoDeRellamada";
 
 /** Las correcciones guardadas y cómo cambiarlas. Con `franja: null` vuelve a regir lo que dice la hoja. */
 export function useRellamadas(ahora: Date) {
@@ -23,9 +24,13 @@ export function useRellamadas(ahora: Date) {
         const momento = franja === "sin" ? { fecha: null, hora: null } : momentoDeLaFranja(franja, ahora);
         setCorregidas(await apiGuardarRellamada({ codigo: caso.codigo, fila: filaDelCaso(caso), ...momento }));
       }
+      const previa = corregidas.find((r) => r.codigo === caso.codigo);
+      const hecho = franja == null ? "vuelve al momento de la hoja" : franja === "sin" ? "sin momento" : ETIQUETA_DE_FRANJA[franja].toLowerCase();
+      avisarConDeshacer(`Rellamada del caso ${caso.codigo}: ${hecho}`, async () =>
+        setCorregidas(await (previa ? apiGuardarRellamada(previa) : apiQuitarRellamada(caso.codigo))));
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "No se pudo guardar el momento de la rellamada.");
     }
-  }, [ahora]);
+  }, [ahora, corregidas]);
   return { corregidas, cambiar, error };
 }

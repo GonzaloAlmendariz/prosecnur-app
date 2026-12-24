@@ -24,15 +24,13 @@ const TOKEN_DEL_KIT = ["--pulso", "danger", "solid"].join("-");
 
 /**
  * Los archivos con acciones destructivas de Monitoreo: anular un caso, anular
- * la producción de un aplicador (y su confirmación en el diálogo) y revertir
- * una subsanación. Revertir una ANULACIÓN no destruye —los casos vuelven a
- * contar— y su botón es primario a propósito.
+ * la producción de un aplicador (y su confirmación en el diálogo). Revertir una
+ * anulación o una subsanación se deshace desde el aviso: no es destructivo.
  */
 const CON_ACCION_DESTRUCTIVA = [
   "profiles/territorial/control/BandejaTab.tsx",
   "profiles/territorial/control/EquipoTab.tsx",
   "profiles/territorial/control/DialogoDeAnulacion.tsx",
-  "profiles/territorial/control/SubsanacionesTab.tsx",
 ];
 
 describe("D13: lo destructivo de Monitoreo va en el botón de peligro del kit", () => {

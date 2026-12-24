@@ -4,14 +4,14 @@
     "pedidos": "ffe80ae6918c60993639c8e2ead7bc16de102cf5ce95c98d249f85ae13ffc888"
   },
   "reglas-panel_compara-pregunta": {
-    "marcado": "22c366560bacf6fd5b0bc5e8dd32accb4239439e4f96fa6818f1b9051a00e203",
+    "marcado": "5ee0f0724dd2a1b6d3d2da99576f5b56a411f85fcc38d8f80119481d6934ff77",
     "pedidos": "f2ae5530266715c33ff7d54111eb746b7fd4ba2bf6faefe647b820fa6c9c6e70",
     "guardado": [
       "PUT /api/validacion/v2/reglas_custom/RC_002 [base=default]\n{\"id\":\"RC_002\",\"activa\":false,\"nombre\":\"Sexo y servicio\",\"tipo\":\"coherencia_2v\",\"variables\":[\"sexo\",\"q7\"],\"params\":{\"op_x\":\"==\",\"valor_x\":\"1\",\"op_y\":\"!=\",\"valor_y_variable\":\"edad\"},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"advertencia\",\"hallazgo_kind\":\"caso_validar\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"${edad} >= \\\"18\\\"\",\"gate_conditions\":[{\"variable\":\"edad\",\"op\":\">=\",\"value\":\"18\"}]}"
     ]
   },
   "reglas-panel_condiciones-alguna": {
-    "marcado": "22c366560bacf6fd5b0bc5e8dd32accb4239439e4f96fa6818f1b9051a00e203",
+    "marcado": "7fbcf281647ac5adc16a4203bb1aab6522180fca53a7cc3a3cfbce1d0486d9f6",
     "pedidos": "feeaa05d4ee606fe76309ee1fb87ede2819eebef7a462f4ceb77d9a1e07756e6",
     "guardado": [
       "PUT /api/validacion/v2/reglas_custom/RC_003 [base=default]\n{\"id\":\"RC_003\",\"activa\":true,\"nombre\":\"Edad o sexo fuera de lugar\",\"tipo\":\"condiciones\",\"variables\":[\"edad\",\"sexo\"],\"params\":{\"modo\":\"alguna\",\"condiciones\":[{\"variable\":\"edad\",\"op\":\"<\",\"valor\":18},{\"variable\":\"sexo\",\"op\":\"==\",\"valor\":\"1\"}]},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"advertencia\",\"hallazgo_kind\":\"caso_validar\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"\",\"gate_conditions\":[]}"
@@ -22,7 +22,7 @@
     "pedidos": "ffd2f6914b50381fda507b47b1b73ea6d4a7dfd914e1081a531d2692949b49a2"
   },
   "reglas-panel_guardar-y-auditar": {
-    "marcado": "22549dcaad09a5edf6e61d57469882924f2a882448f7c6e8648bd3a17c01b95f",
+    "marcado": "fae0e6cb4f95b985a1aeb0284487f8f009bd6d9dc7c465b2b7aa14b60d43edca",
     "pedidos": "653c50c66ba75deae62c0e44184c614f9df0147ad9044e4229a6236b73b5cae1",
     "guardado": [
       "PUT /api/validacion/v2/reglas_custom/RC_001 [base=default]\n{\"id\":\"RC_001\",\"activa\":true,\"nombre\":\"Edad entre 16 y 25\",\"tipo\":\"rango_num\",\"variables\":[\"edad\"],\"params\":{\"min\":\"16\",\"max\":\"25\"},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"error\",\"hallazgo_kind\":\"inconsistencia_usuario\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"\",\"gate_conditions\":[]}",
@@ -60,7 +60,7 @@
     ]
   },
   "reglas-panel_usar-sugerida": {
-    "marcado": "22c366560bacf6fd5b0bc5e8dd32accb4239439e4f96fa6818f1b9051a00e203",
+    "marcado": "ab612a34c4a266f255d2fa69e57de4ae0eb64b8aa74c3f960f3600649a6e0c36",
     "pedidos": "e60d35dc9a0660045669475bed48fd7cf9ab600bc985ac032eb52df066cadef8",
     "guardado": [
       "POST /api/validacion/v2/reglas_custom [base=default]\n{\"activa\":true,\"nombre\":\"Duplicados por documento\",\"tipo\":\"duplicados\",\"variables\":[\"dni\"],\"params\":{\"missing_key_policy\":\"ignore_missing\"},\"mensaje\":\"Documento repetido\",\"severidad\":\"advertencia\",\"hallazgo_kind\":\"caso_validar\",\"planned_action_type\":\"exclude_cases\",\"recommended_scope\":\"selected\",\"gate_expr\":\"\",\"gate_conditions\":[],\"origen\":\"sembrado\",\"semilla\":{\"origen\":\"procedencia\",\"porque\":\"La columna dni identifica a cada persona y tiene 3 repetidos.\",\"n_casos_afectados\":3}}"

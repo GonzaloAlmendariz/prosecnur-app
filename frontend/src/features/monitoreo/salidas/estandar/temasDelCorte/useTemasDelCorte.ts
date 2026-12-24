@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiMonitoreoState } from "../../../../../api/client";
 import type { MonitoreoReportScope } from "../../../profiles/types";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
 import { apiMarcarTemaRevisado, apiTemasRevisados, type ClaveDeTema } from "../../../../../api/monitoreoTemasRevisados";
 import { temasDelCorte } from "./cargarTemas";
 import type { FamiliaConTemas, TemaDelCorte } from "./temasModelo";
@@ -53,9 +54,11 @@ export function useTemasDelCorte(familia: FamiliaConTemas, corteId: string): Est
   const marcar = useCallback(async (clave: ClaveDeTema, revisado: boolean) => {
     try {
       setRevisados(await apiMarcarTemaRevisado(clave, revisado));
+      const rotulo = temas?.find((tema) => tema.clave === clave)?.rotulo ?? "Tema";
+      avisarConDeshacer(`${rotulo}: ${revisado ? "revisado" : "por revisar"}`, async () => setRevisados(await apiMarcarTemaRevisado(clave, !revisado)));
     } catch (causa) {
       setError(causa instanceof Error ? causa.message : String(causa));
     }
-  }, []);
+  }, [temas]);
   return { temas, revisados, error, reintentar: () => setIntento((n) => n + 1), marcar };
 }

@@ -47,6 +47,8 @@ export async function apiV2LimpiezaDecisionSave(
   payload: Partial<LimpiezaDecision> & {
     source_id: string;
     action_type: LimpiezaDecision["action_type"];
+    /** Deshacer: la decisión vuelve con los casos que tenía registrados. */
+    restaurar?: boolean;
   },
   baseNombre?: string | null,
 ) {

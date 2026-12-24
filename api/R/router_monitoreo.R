@@ -2163,7 +2163,9 @@
     if (!is.list(payload)) payload <- list()
 
     item <- tryCatch({
-      if (identical(kind, "code")) {
+      if (isTRUE(change$quitar)) {
+        result <- .monitoreo_territorial_quitar_conciliacion(tcfg, kind, payload)
+      } else if (identical(kind, "code")) {
         if (is.null(code_context)) {
           code_context <- .monitoreo_territorial_code_reconciliation_context(tcfg)
         }

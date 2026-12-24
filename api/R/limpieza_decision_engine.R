@@ -932,6 +932,9 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL, retirar_codific
   }
   previa <- if (length(idx)) decisions[[idx[1]]] else NULL
   if (!is.null(scope)) {
+    # `restaurar`: deshacer devuelve la decisión tal como estaba. Los casos que tenía registrados se conservan de la
+    # versión que llega, no de la que se deshace.
+    if (isTRUE(payload$restaurar)) previa <- payload
     normalized <- .limpieza_registrar_casos_resueltos(
       normalized, previa, scope, now, incluir_nuevos = isTRUE(payload$incluir_casos_nuevos))
   }

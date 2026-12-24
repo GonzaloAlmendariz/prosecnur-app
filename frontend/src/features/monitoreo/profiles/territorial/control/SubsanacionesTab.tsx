@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from "react";
-import { ArrowRight, Loader2, MapPin, Scale, Undo2 } from "lucide-react";
+import { ArrowRight, Loader2, MapPin, Scale } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
@@ -9,6 +9,7 @@ import { diaYMes, fmt } from "../rotulos";
 import { MapaDeMovimientos, type MovimientoEnfocado } from "./MapaDeMovimientos";
 import { ajusteParaAplicar, construirSubsanaciones, lugarDelPaquete, type PaqueteSugerido } from "./subsanacionesModel";
 import { useRechazos } from "./useRechazos";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./subsanaciones.css";
@@ -38,7 +39,7 @@ function SubsanacionesTabImpl({
 }: {
   reports: MonitoreoTerritorialDashboard | null;
   phase: MonitoreoTerritorialPhase;
-  onApply?: (adjustment: MonitoreoTerritorialOperationalAdjustment) => Promise<unknown>;
+  onApply?: (adjustment: MonitoreoTerritorialOperationalAdjustment) => Promise<MonitoreoTerritorialOperationalAdjustment>;
   onRevert?: (id: string, reason?: string) => Promise<unknown>;
 }) {
   const { rechazos, rechazar } = useRechazos(phase);
@@ -48,7 +49,6 @@ function SubsanacionesTabImpl({
   const [notas, setNotas] = useState<Record<string, string>>({});
   const [enCurso, setEnCurso] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
-  const [porRevertir, setPorRevertir] = useState<string | null>(null);
   // El paquete que encuadra el mapa (M6): el elegido en la lista o, si no hay, el primero.
   const [elegido, setElegido] = useState<string | null>(null);
   const sugerencias = useMemo(() => {
@@ -110,7 +110,11 @@ function SubsanacionesTabImpl({
     setEnCurso(paquete.id);
     setAviso(null);
     try {
-      await onApply(ajusteParaAplicar(paquete, notas[paquete.id] ?? ""));
+      const aplicada = await onApply(ajusteParaAplicar(paquete, notas[paquete.id] ?? ""));
+      const { id } = aplicada;
+      if (id && onRevert) {
+        avisarConDeshacer(`Subsanación aplicada de la UMP ${paquete.origen.ump} a la UMP ${paquete.destino.ump}`, () => onRevert(id, "Deshecha al aplicar"));
+      }
       setAviso({ tono: "ok", texto: `Paquete aplicado: UMP ${paquete.origen.ump} → UMP ${paquete.destino.ump}. El avance se recalculó.` });
     } catch (error) {
       setAviso({ tono: "error", texto: error instanceof Error ? error.message : String(error) });
@@ -139,7 +143,10 @@ function SubsanacionesTabImpl({
     try {
       await onRevert(id, "Revertida desde Control › Subsanaciones");
       setAviso({ tono: "ok", texto: "Subsanación revertida y avance recalculado" });
-      setPorRevertir(null);
+      const ajuste = reports?.operational_adjustments?.applied?.find((item) => item.id === id);
+      if (ajuste && onApply) {
+        avisarConDeshacer("Subsanación revertida", () => onApply({ ...ajuste, id: undefined, status: undefined, created_at: undefined, reverted_at: undefined }));
+      }
     } catch (error) {
       setAviso({ tono: "error", texto: error instanceof Error ? error.message : String(error) });
     } finally {
@@ -304,17 +311,10 @@ function SubsanacionesTabImpl({
                 <span>{entrada.texto}</span>
                 {entrada.nota ? <em>"{entrada.nota}"</em> : null}
                 {entrada.estado === "activa" && onRevert ? (
-                  porRevertir === entrada.id ? (
-                    <span className="mon-sub-confirmar">
-                      <PulsoButton variant="danger" confirm size="sm" disabled={enCurso != null} onClick={() => { void revertir(entrada.id); }}>
-                        {enCurso === entrada.id ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <Undo2 size={14} aria-hidden="true" />}
-                        Confirmar reversión
-                      </PulsoButton>
-                      <button data-estilo-propio type="button" className="mon-sub-boton" onClick={() => setPorRevertir(null)}>Cancelar</button>
-                    </span>
-                  ) : (
-                    <button data-estilo-propio type="button" className="mon-sub-boton" disabled={enCurso != null} onClick={() => setPorRevertir(entrada.id)}>Revertir</button>
-                  )
+                  <button data-estilo-propio type="button" className="mon-sub-boton" disabled={enCurso != null} onClick={() => { void revertir(entrada.id); }}>
+                    {enCurso === entrada.id ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : null}
+                    Revertir
+                  </button>
                 ) : null}
               </li>
             ))}

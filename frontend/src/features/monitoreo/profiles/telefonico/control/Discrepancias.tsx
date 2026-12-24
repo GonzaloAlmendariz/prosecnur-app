@@ -21,6 +21,8 @@ import {
   rotuloDeDecision,
   SIN_RESPONSABLE,
 } from "./discrepanciasModel";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
+import { apiMonitoreoAcreditacionCaseReconciliation } from "../../../../../api/monitoreo";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import { MarcarParaSupervisar } from "./MarcarParaSupervisar";
 import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
@@ -271,6 +273,13 @@ function FichaDeDiscrepancia({
       onStateChange?.(result.state);
       setEnvio({ guardando: false, error: "", hecho: true });
       setBorrador({ codigo: "", decision: "", nota: "" });
+      const { responseId: response_id, codigo: codpulso, decision: anterior, nota: note } = caso;
+      avisarConDeshacer(`Caso ${codpulso}: ${actual.decision === "cuenta" ? "cuenta" : "no cuenta"}`, async () => {
+        const vuelta = anterior === "pendiente"
+          ? await apiMonitoreoAcreditacionCaseReconciliation({ response_id, action: "undo" })
+          : await apiMonitoreoTelefonicoDecidirDiscrepancia({ response_id, codpulso, decision: anterior, note });
+        onStateChange?.(vuelta.state);
+      });
     } catch (error) {
       setEnvio({ guardando: false, error: (error as Error).message, hecho: false });
     }

@@ -246,7 +246,6 @@ describe("Validación, Hallazgos: cola y decisión (rebanada V3)", () => {
     expect(hay(".pulso-hz-fila", "2 casos a la ficha física")).toBe(true);
     expect(hay(".pulso-hz-fila", "Con borrador")).toBe(false);
     await pulsar(".pulso-hz-decidida button", "Eliminar la decisión");
-    await pulsar('[role="dialog"] button', "Eliminar");
     expect(cuerposEnviados().some((c) => c.startsWith("DELETE ") && c.includes("D_FICHA"))).toBe(true);
     fijar("hallazgos_ficha-fisica-quitar");
   });
@@ -322,7 +321,6 @@ describe("Validación, Cierre de base: lo que se guarda", () => {
     await pulsar(SEGMENTO_COLA, "Decididos");
     await pulsar(FILA, "Sexo y servicio");
     await pulsar(".pulso-hz-decidida button", "Eliminar la decisión");
-    await pulsar('[role="dialog"] button', "Eliminar");
     fijar("limpieza_elimina-decision");
   });
 

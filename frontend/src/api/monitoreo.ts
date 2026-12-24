@@ -2996,9 +2996,10 @@ export type MonitoreoTerritorialProductionAnnulmentsPayload = {
   affected_blocks?: MonitoreoTerritorialAnnulledBlock[];
 };
 
+/** Con `quitar`, el cambio retira la conciliación en vez de guardarla. */
 export type MonitoreoTerritorialReconciliationBatchChange =
-  | { client_id: string; kind: "code"; reconciliation: MonitoreoTerritorialCodeReconciliation }
-  | { client_id: string; kind: "ump"; reconciliation: MonitoreoTerritorialUmpReconciliation };
+  | { client_id: string; kind: "code"; quitar?: boolean; reconciliation: MonitoreoTerritorialCodeReconciliation }
+  | { client_id: string; kind: "ump"; quitar?: boolean; reconciliation: MonitoreoTerritorialUmpReconciliation };
 
 export type MonitoreoTerritorialReconciliationBatchFailure = {
   client_id: string;

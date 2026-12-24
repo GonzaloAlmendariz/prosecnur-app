@@ -1433,6 +1433,7 @@ errores_registrados <- function() {
     "E_TERRITORIAL_PRODUCTION_ANNULMENT_RESPONSIBLE",        "router_monitoreo.R",                "400",
     "E_TERRITORIAL_RECONCILIATION_BATCH_EMPTY",              "router_monitoreo.R",                "400",
     "E_TERRITORIAL_RECONCILIATION_BATCH_KIND",               "router_monitoreo.R",                "400",
+    "E_TERRITORIAL_CONCILIACION_YA_QUITADA",                 "monitoreo_territorial_quitar_conciliacion.R", "409",
     "E_TERRITORIAL_SPATIAL_DISMISS_CANDIDATE",               "router_monitoreo.R",                "400",
     "E_TERRITORIAL_SPATIAL_DISMISS_PATTERN",                 "router_monitoreo.R",                "400",
     "E_TERRITORIAL_UMP_RECONCILE_ASSIGNED_UMP",              "router_monitoreo.R",                "400",

@@ -15,6 +15,7 @@ import {
   type MarcadoDeSupervision,
   type SupervisadoEnRonda,
 } from "../../../../../api/monitoreoTelefonico";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
 import { claveDeCodigo, mensajeDeError } from "./rondasModel";
 
 export function marcadoDe(marcados: readonly MarcadoDeSupervision[], codigo: string) {
@@ -45,12 +46,22 @@ type EstadoDeMarcados = {
 };
 
 export const useMarcadosDeSupervisionStore = create<EstadoDeMarcados>()((set, get) => {
-  const ejecutar = async (codigo: string, pedido: () => Promise<MarcadoDeSupervision[]>) => {
+  const quitar = (codigo: string) => {
+    const nota = marcadoDe(get().marcados, codigo)?.nota;
+    return ejecutar(codigo, () => apiSupervisionDesmarcar(codigo),
+      { hecho: `Caso ${codigo} fuera de la supervisión`, pedido: () => apiSupervisionMarcar({ codigo, ...(nota ? { nota } : {}) }) });
+  };
+  const ejecutar = async (
+    codigo: string,
+    pedido: () => Promise<MarcadoDeSupervision[]>,
+    vuelta: { hecho: string; pedido: () => Promise<MarcadoDeSupervision[]> },
+  ) => {
     const clave = claveDeCodigo(codigo);
     set((estado) => ({ enCurso: [...estado.enCurso, clave], error: null }));
     try {
       const marcados = await pedido();
       set({ marcados, cargado: true });
+      avisarConDeshacer(vuelta.hecho, async () => set({ marcados: await vuelta.pedido() }));
     } catch (error) {
       set({ error: { codigo, texto: mensajeDeError(error) } });
     } finally {
@@ -75,10 +86,11 @@ export const useMarcadosDeSupervisionStore = create<EstadoDeMarcados>()((set, ge
     },
     alternar: (codigo, nota) => (
       marcadoDe(get().marcados, codigo)
-        ? ejecutar(codigo, () => apiSupervisionDesmarcar(codigo))
-        : ejecutar(codigo, () => apiSupervisionMarcar({ codigo, ...(nota != null ? { nota } : {}) }))
+        ? quitar(codigo)
+        : ejecutar(codigo, () => apiSupervisionMarcar({ codigo, ...(nota != null ? { nota } : {}) }),
+          { hecho: `Caso ${codigo} marcado para supervisar`, pedido: () => apiSupervisionDesmarcar(codigo) })
     ),
-    quitar: (codigo) => ejecutar(codigo, () => apiSupervisionDesmarcar(codigo)),
+    quitar,
     reemplazar: (marcados, supervisados) => set((estado) => ({ marcados, supervisados: supervisados ?? estado.supervisados, cargado: true })),
   };
 });

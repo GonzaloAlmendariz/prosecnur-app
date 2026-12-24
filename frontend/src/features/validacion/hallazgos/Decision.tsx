@@ -14,13 +14,12 @@
  * los casos nuevos con "Incluir casos nuevos", la línea de la decidida con
  * "Eliminar la decisión" y, si la regla tiene más de una, sus decisiones.
  */
-import { useId, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useId, useLayoutEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PieConEfecto } from "../../../components/procesamiento/PieConEfecto";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { Dialog } from "../../../components/Dialog";
 import { teclaMod } from "../../../lib/teclado";
 import type { LimpiezaDecision } from "../types";
 import { renderActionSpecificFields } from "../limpieza/CamposDeAccion";
@@ -122,7 +121,6 @@ export function Decision({
   /** El hallazgo abierto: al cambiar, el cuerpo entra de nuevo (sube 4 px y aparece). */
   clave?: string;
 }) {
-  const [confirmar, setConfirmar] = useState<LimpiezaDecision | null>(null);
   const idCausa = useId();
   const ventanaBaja = useVentanaBaja();
   const cuerpo = useRef<HTMLDivElement>(null);
@@ -154,7 +152,7 @@ export function Decision({
         {marcaDeFicha ? (
           <p className="pulso-hz-decidida">
             <span>{marcaDeFicha.texto}</span>
-            <PulsoButton variant="link" size="sm" disabled={guardando} onClick={() => setConfirmar(marcaDeFicha.decision)}>
+            <PulsoButton variant="link" size="sm" disabled={guardando} onClick={() => onEliminar(marcaDeFicha.decision)}>
               Eliminar la decisión
             </PulsoButton>
           </p>
@@ -162,7 +160,7 @@ export function Decision({
         {avisos.decidida && decisionLista ? (
           <p className="pulso-hz-decidida">
             <span>{avisos.decidida}</span>
-            <PulsoButton variant="link" size="sm" disabled={guardando} onClick={() => setConfirmar(decisionLista)}>
+            <PulsoButton variant="link" size="sm" disabled={guardando} onClick={() => onEliminar(decisionLista)}>
               Eliminar la decisión
             </PulsoButton>
           </p>
@@ -323,29 +321,6 @@ export function Decision({
           </section>
         ) : null}
       </div>
-
-      <Dialog
-        open={confirmar !== null}
-        onOpenChange={(abierto) => { if (!abierto) setConfirmar(null); }}
-        title="Eliminar la decisión"
-        tono="peligro"
-        footer={(
-          <>
-            <PulsoButton variant="secondary" onClick={() => setConfirmar(null)}>Cancelar</PulsoButton>
-            <PulsoButton
-              variant="danger"
-              onClick={() => {
-                if (confirmar) onEliminar(confirmar);
-                setConfirmar(null);
-              }}
-            >
-              Eliminar
-            </PulsoButton>
-          </>
-        )}
-      >
-        <p className="pulso-hz-confirmar">El hallazgo vuelve a quedar por decidir. Los datos de la base no cambian hasta cerrar la base.</p>
-      </Dialog>
     </PanelDeMesa>
   );
 }

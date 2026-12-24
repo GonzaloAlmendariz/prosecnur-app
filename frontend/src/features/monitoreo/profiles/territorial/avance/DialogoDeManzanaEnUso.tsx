@@ -8,12 +8,14 @@ import {
 } from "../../../../../api/client";
 import type { PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { useModalPropio } from "../../../../../components/salidaDeModal";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import {
   BOTON_DE_ACCION,
   TITULO_DE_ACCION,
   consecuenciaDeAccion,
   pedidoDeAccion,
+  pedidoParaDeshacer,
   type ClaveDeAccion,
   type EleccionDeManzana,
 } from "./manzanaEnUsoModelo";
@@ -87,6 +89,13 @@ export function DialogoDeManzanaEnUso({
       await apiMonitoreoTerritorialManzanaEnUso(resultado.pedido);
       await onHecho();
       onCerrar();
+      const vuelta = pedidoParaDeshacer(resultado.pedido, uso);
+      if (vuelta) {
+        avisarConDeshacer(`${rotulo}: ${TITULO_DE_ACCION[clave].toLowerCase()}`, async () => {
+          await apiMonitoreoTerritorialManzanaEnUso(vuelta);
+          await onHecho();
+        });
+      }
     } catch (error) {
       setPaso({ tipo: "error", mensaje: error instanceof Error ? error.message : String(error) });
     }

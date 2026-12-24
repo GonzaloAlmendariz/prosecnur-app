@@ -283,6 +283,7 @@ import { phoneQuotaGoalHasActor, phoneQuotaGoalTotal, phoneQuotaRemoveGoal, phon
 import { phoneRowNumber, phoneRowOptionalNumber, phoneRowRatioPct, phoneAttemptValue, phoneDurationAlertThreshold, phoneDurationAlertDisplayDetail, phoneAlertCaseCount, phoneContractReadyCount, acreditacionPhoneAlertSignalRows } from "../../core/alertasTelefonicasComunes";
 import { formatCaseLabel, isTelefonicoMonitoreoState, pctFrom, unknownArray } from "../../core/baseComunTelAcr";
 import { AcreditacionCumplimientoBadge } from "../../core/CumplimientoChip";
+import { avisarDecisionDeCaso } from "../../core/avisarDecisionDeCaso";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
 export { caseResponseDateTimeLabel, caseResponseTimeDetailLabel } from "../../core/rotulosComunes";
 
@@ -13392,9 +13393,9 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
       setSavingAcreditacion(false);
     }
   }, [clearScopeStateCache]);
-  const saveCaseReconciliationDecision = useCallback(async (payload: AcreditacionCaseReconciliationPayload) => {
+  const saveCaseReconciliationDecision = useCallback(async (payload: AcreditacionCaseReconciliationPayload, esVuelta = false): Promise<boolean> => {
     const responseId = payload.response_id.trim();
-    if (!responseId) return;
+    if (!responseId) return false;
     setCaseReconciliationBusyId(responseId);
     setCaseReconciliationStatus(null);
     setError("");
@@ -13417,14 +13418,17 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
           ? "Caso incluido con salvedad y reporte actualizado."
           : result.decision.action === "undo" ? "Decisión deshecha y reporte actualizado." : "Caso mantenido fuera del avance y reporte actualizado.",
       });
+      if (!esVuelta) avisarDecisionDeCaso({ ...payload, response_id: responseId }, state, (d) => saveCaseReconciliationDecision(d, true));
+      return true;
     } catch (e) {
       const message = (e as Error).message;
       setError(message);
       setCaseReconciliationStatus({ tone: "error", message });
+      return false;
     } finally {
       setCaseReconciliationBusyId("");
     }
-  }, [clearScopeStateCache]);
+  }, [clearScopeStateCache, state]);
   // Releer el estado tras un sync o al pedir «Recalcular»: el backend rehace el
   // tablero en el primer GET de cada scope (build lazy, monitoreo_perf.R).
   const recargarEstado = useCallback(async () => {

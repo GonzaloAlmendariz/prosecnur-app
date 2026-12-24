@@ -1738,13 +1738,6 @@ button.pulso-hz-sentido:hover {
   font-weight: var(--pulso-type-micro-weight);
 }
 
-.pulso-hz-confirmar {
-  margin: 0;
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-body-size);
-  line-height: 1.5;
-}
-
 /* ---------- El caso completo ---------- */
 
 .pulso-hz-caso-nav {

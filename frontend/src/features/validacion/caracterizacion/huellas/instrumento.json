@@ -58,7 +58,7 @@
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "instrumento_excluir-variable": {
-    "marcado": "c4fcb152723b4fbc1245b6d4527b01424734e0e103c2bbb5a576625f7ff899ad",
+    "marcado": "87eed050af34e1db12cf8b642bbd6fb6f35f57e249bd816f167498a78d3fb340",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[\"obs_campo\",\"edad\"],\"motivos\":{\"edad\":\"La edad se valida en otra base\"}}"
@@ -111,7 +111,7 @@
     "pedidos": "1812eea26243b7d621925a1c6d058c74f1a61e301f49761cde6d0e6b5b884912"
   },
   "instrumento_reponer-variable": {
-    "marcado": "c4fcb152723b4fbc1245b6d4527b01424734e0e103c2bbb5a576625f7ff899ad",
+    "marcado": "3529b00717f32455dba54a1554341f46cc0ea888316e44615ffd00e387d079f6",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[]}"
@@ -133,14 +133,14 @@
     ]
   },
   "reglas_desactiva-con-motivo": {
-    "marcado": "8132bd2fbc07e66c04b95444ddbc3fce3f6e9fa9696cc81c5f3976fe8ffa6f04",
+    "marcado": "9683a72473794aa7258735975c96bc9d7ca606d96b3dfde83f7689b24f1c6370",
     "pedidos": "6e4eb328f14877d5c15441f2e659c4ffdbdf1be26f7e042c8b21436fce09ea89",
     "guardado": [
       "PATCH /api/validacion/v2/instrumento/regla/R_REQ_EDAD/activa [base=default]\n{\"activa\":false,\"motivo\":\"Se revisa en el consolidado\"}"
     ]
   },
   "reglas_excluye-pregunta": {
-    "marcado": "c4fcb152723b4fbc1245b6d4527b01424734e0e103c2bbb5a576625f7ff899ad",
+    "marcado": "87eed050af34e1db12cf8b642bbd6fb6f35f57e249bd816f167498a78d3fb340",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[\"obs_campo\",\"edad\"],\"motivos\":{\"edad\":\"La edad se valida en otra base\"}}"
