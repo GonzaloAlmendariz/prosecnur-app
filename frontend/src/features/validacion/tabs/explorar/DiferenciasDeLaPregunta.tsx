@@ -7,6 +7,7 @@ import {
 } from "../../../../api/validacion";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { ErrorBlock, LoadingBlock } from "../../../../components/States";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 import { filasDeMedidas, resumenDeDiferencias, type FilaDeMedida } from "./diferenciasModelo";
 
 type Lectura = { variable: string; medidas: FilaDeMedida[]; dif: ExplorarDiferencias };
@@ -67,7 +68,7 @@ export default function DiferenciasDeLaPregunta({ baseNombre, variable, cierre }
         <PulsoTable columnas={CAMBIOS} filas={dif.cambios} idDeFila={(c) => String(c.fila)} ariaLabel="Casos que cambiaron" densidad="compacta" />
       )}
       {dif.n_cambios > dif.cambios.length && (
-        <p className="vx-diferencias-resumen">Se muestran los primeros {dif.cambios.length}. El registro de decisiones los trae todos.</p>
+        <p className="vx-diferencias-resumen">Se muestran los primeros {formatoConteo(dif.cambios.length)}. El registro de decisiones los trae todos.</p>
       )}
     </div>
   );
