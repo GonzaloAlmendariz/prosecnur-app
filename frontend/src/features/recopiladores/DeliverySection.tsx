@@ -29,6 +29,7 @@ import { GenerarEnFila } from "./entregas/GenerarEnFila";
 import { formatoDelNombre } from "../../components/entregables/archivoDesdeRespuesta";
 import { fechaConHora } from "../../lib/formatoFecha";
 import { huellaCorta } from "./origen";
+import { DetalleTecnico } from "./DetalleTecnico";
 
 type Props = {
   payload: CollectionStatePayload | null;
@@ -182,9 +183,11 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
             <dl>
               <div><dt>Fecha</dt><dd title={receipt.handed_off_at}>{fechaConHora(receipt.handed_off_at) || receipt.handed_off_at}</dd></div>
               <div><dt>Revisión</dt><dd>{receipt.state_revision}</dd></div>
-              <div><dt>Huella del plan</dt><dd title={receipt.plan_fingerprint}>{huellaCorta(receipt.plan_fingerprint)}</dd></div>
-              <div><dt>Huella de los accesos</dt><dd title={receipt.deployment_fingerprint}>{huellaCorta(receipt.deployment_fingerprint)}</dd></div>
             </dl>
+            <DetalleTecnico datos={[
+              { rotulo: "Huella del plan", valor: huellaCorta(receipt.plan_fingerprint), completo: receipt.plan_fingerprint },
+              { rotulo: "Huella de los accesos", valor: huellaCorta(receipt.deployment_fingerprint), completo: receipt.deployment_fingerprint },
+            ]} />
             {/* El traspaso enlaza al que recibe: Material entrega y no hace seguimiento. */}
             <p className="rec-receipt-siguiente">
               Monitoreo la trae en Insumos › Fuentes y la sigue contra las metas de Cálculo de muestra.{" "}
