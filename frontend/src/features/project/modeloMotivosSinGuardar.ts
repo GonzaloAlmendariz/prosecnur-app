@@ -36,20 +36,20 @@ export function normalizarMotivosSinGuardar(crudo: unknown): MotivoSinGuardar[] 
 // Prefijo de la clave de sesión → dónde vive el cambio. El orden importa: el
 // primero que casa gana (`calc_muestra` antes que cualquier `calc`).
 const AREAS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^(planner|bitacora|diseno|proyecto_color)/, "Ficha del estudio"],
   [/^choice_code_mapping/, "Códigos de respuesta"],
   [/^(estudio|multi|equivalencias|surveymonkey|files|data|inst)/, "Bases y archivos de Carga"],
-  [/^instrumento|^xlsform/, "Formulario"],
+  [/^instrumento|^xlsform/, "Formularios"],
   [/^(validacion|reglas|evaluacion|explorador)/, "Validación"],
   [/^limpieza/, "Limpieza"],
   [/^codif/, "Codificación"],
   [/^analitica/, "Analítica"],
   [/^(graficos|plan|rp)/, "Gráficos"],
-  [/^dashboard|^public/, "Presentaciones"],
+  [/^(dashboard|tablero|public)/, "Presentaciones"],
   [/^monitoreo/, "Monitoreo"],
-  [/^(collection|material)/, "Recopiladores"],
+  [/^(collection|material)/, "Material de campo"],
   [/^hojas/, "Hojas de ruta"],
   [/^calc/, "Cálculo de muestra"],
-  [/^(diseno|bitacora)/, "Bitácora"],
 ];
 
 export function areaDeMotivo(motivo: string): string {
