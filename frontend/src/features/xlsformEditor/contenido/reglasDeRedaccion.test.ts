@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
-import { clavesOmitidas, omitirSugerencia, revisarContenido } from "./revisionContenido";
+import { clavesOmitidas, omitirSugerencia, revisarContenido } from "./reglasDeRedaccion";
 
 const libro = (survey: string[][], choices: string[][]): XlsformEditorWorkbook => ({
   survey: { name: "survey", columns: ["type", "name", "label", "relevant"], rows: survey },

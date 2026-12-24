@@ -2,7 +2,7 @@
 
 import { PulsoButton } from "../../../components/PulsoButton";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
-import type { SugerenciaDeContenido } from "./revisionContenido";
+import type { SugerenciaDeContenido } from "./reglasDeRedaccion";
 import "./contenido.css";
 
 export type AccionesDeContenido = {
