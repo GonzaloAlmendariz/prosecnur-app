@@ -156,26 +156,21 @@
 /* — Barra de etapas: un tramo por sección (o por envío, en correo). El tramo
    cerrado va en el acento con su check; sin dato de cierre, gris y sin check — */
 .rec-etapas {
-  --rec-etapa-min: 58px;
-  display: grid;
-  gap: 4px;
-  grid-template-columns: repeat(auto-fit, minmax(var(--rec-etapa-min), 1fr));
+  /* Cada tramo mide al menos lo que su nombre y reparte el resto: "Salida a campo" no se corta junto a "Cierre". */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 4px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-/* Los envíos se llaman "Recordatorio 2": con menos de 92 px se cortarían. Si no
-   caben en una fila, bajan a la siguiente con el mismo ancho. */
-.rec-etapas.is-envios {
-  --rec-etapa-min: 92px;
-  row-gap: 8px;
-}
-
 .rec-etapa {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 4px;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -342,7 +337,6 @@
   .rec-tarjeta-campana-notas { font-size: var(--pulso-type-body-size); gap: 4px; }
 
   .rec-etapas {
-    --rec-etapa-min: 120px;
     border-top: 1px solid var(--pulso-surface-3);
     gap: 8px;
     grid-area: etapas;
@@ -377,3 +371,7 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-panel);
 }
+
+/* En ventanas angostas bajan los botones, no se corta el título. */
+.rec-campanas-cabeza > .pulso-tab-heading > .pulso-tab-heading-copy { flex: 1 0 auto; }
+.rec-campanas-cabeza > .pulso-tab-heading > .pulso-tab-heading-control { flex: 0 1 auto; }
