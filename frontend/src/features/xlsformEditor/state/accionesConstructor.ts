@@ -116,6 +116,17 @@ function libre(base: string, usados: Set<string>, desde: number): string {
 }
 
 /** Escala numérica recién creada: de 1 a 10, de uno en uno. */
+/** `base` si está libre; si no, `base_2`, `base_3`… */
+export function nombreLibreDe(draft: XlsformEditorWorkbook, base: string): string {
+  const usados = nombresUsados(draft);
+  return usados.has(base) ? libre(base, usados, 2) : base;
+}
+
+export function listaLibre(draft: XlsformEditorWorkbook, base: string): string {
+  const usadas = listasUsadas(draft);
+  return usadas.has(base) ? libre(base, usadas, 2) : base;
+}
+
 export const PARAMETROS_ESCALA = "start=1 end=10 step=1";
 
 /** Clave del menú de alta para la escala Likert; nunca se escribe en `type`. */

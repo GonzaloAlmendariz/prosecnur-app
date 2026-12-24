@@ -196,6 +196,7 @@ import { leerRespaldo } from "./conjoint/leerRespaldo";
 import { leerOrden } from "./conjoint/modeloOrden";
 import { ToastDeck, useToastDeck } from "./shell/ToastDeck";
 import { historialAlAbrir, recordarHistorial } from "./state/historialEntreModulos";
+import { insertarLectura, type Lectura } from "./state/lecturaEnunciado";
 import { useAvisoDeEliminado } from "./state/useAvisoDeEliminado";
 import { EditorCommandBar } from "./shell/EditorCommandBar";
 import { EditorSmImportNotice } from "./shell/EditorSmImportNotice";
@@ -2315,6 +2316,18 @@ export default function XlsformEditorPage() {
     selectBuilderFocus({ kind: "survey", rowIndex: hecho.rowIndex });
   }
 
+  /** Agrega la pregunta leída de un enunciado, en el "+" de la Estructura o debajo de la elegida. */
+  function agregarLectura(lectura: Lectura, destino?: DestinoInsercion) {
+    if (!workbook) return;
+    const indice = destino && structure ? indiceInsercion(structure, destino, workbook.survey.rows.length) : resolveInsertionIndex(structure, selection, workbook.survey);
+    let creada = { name: "", listName: "" };
+    updateWorkbook((draft) => { creada = insertarLectura(draft, indice, lectura); });
+    if (creada.listName) setCatalogFocus(creada.listName);
+    if (lectura.enunciado) pedirFocoEnEstructura();
+    else pedirFocoAlCrear(creada.name);
+    selectBuilderFocus({ kind: "survey", rowIndex: indice });
+  }
+
   function insertarDesdeEstructura(destino: DestinoInsercion, baseType: string) {
     if (!workbook || !structure) return;
     if (esBloque(baseType)) { void insertarBloque(cableadoBloque, baseType, destino); return; }
@@ -2947,6 +2960,7 @@ export default function XlsformEditorPage() {
                             items={addMenuItems}
                             anchorElement={addMenuButtonRef.current}
                             onClose={() => setShowAddMenu(false)}
+                            onEnunciado={(l) => agregarLectura(l)}
                           />
                         )}
                       </div>
@@ -2960,6 +2974,7 @@ export default function XlsformEditorPage() {
                         onApplyMove={applyOutlineMove}
                         avisosPorFila={avisosPorFila}
                         onInsertar={insertarDesdeEstructura}
+                        onEnunciado={(destino, l) => agregarLectura(l, destino)}
                         onMoverFila={(rowIndex, direccion) => moveSelection(direccion, rowIndex)}
                         formularioId={activeFormId}
                         tareaDeSorteo={tareaDeSorteo}
