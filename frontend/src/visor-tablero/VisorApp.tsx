@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ColumnasDeRejilla, FiltroActivo, Resaltado } from "../features/dashboard/tablero/modelo/contratoVista";
 import type { OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
-import { baseDePagina, basePredeterminada, basesDeLosMapas, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
+import { baseDePagina, basePredeterminada, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Bloque, Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import type { FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
@@ -31,15 +31,12 @@ import {
   abrirPaquete,
   basesDelPaquete,
   filtrosDeLaBarra,
-  geoDelPaquete,
   imagenesDelPaquete,
   abiertoDesdeElDisco,
   lectorDelPaquete,
   origenDelPaquete,
-  paginaConTerritorio,
   recursosDelDisco,
   recursosIncrustados,
-  rutaDeGeo,
   type LectorDeArchivos,
   type PaqueteAbierto,
 } from "./origenPaquete";
@@ -48,7 +45,6 @@ import { BuscarEnElTablero, conBuscar } from "../features/dashboard/tablero/envo
 import { CabeceraDelTablero } from "../features/dashboard/tablero/envoltura/CabeceraDelTablero";
 import { EntradaDeRecorridos } from "../features/dashboard/tablero/envoltura/EntradaDeRecorridos";
 import { PestanasDelTablero } from "../features/dashboard/tablero/envoltura/PestanasDelTablero";
-import type { GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import { tituloDelBloque } from "../features/dashboard/tablero/bloques/BloqueMarco";
 import { enunciadoGuardado } from "../features/dashboard/tablero/bloques/partes";
 import { esEnunciado, rotuloCorto } from "../features/dashboard/tablero/modelo/rotulos";
@@ -71,6 +67,9 @@ import { atributosDeTema } from "../features/dashboard/tablero/lector/publicado/
 import { casosDeLaBase, casosDelEstado, textoDelCampo } from "./estudioDelPaquete";
 import { RecorridoDelVisor } from "./RecorridoDelVisor";
 import { SalaDesdeLaPagina } from "./SalaDesdeLaPagina";
+import { CopiaDelTablero } from "./CopiaDelTablero";
+import { useGeosDeLaPagina } from "./useGeosDeLaPagina";
+import { BotonImprimir, lineaDeFiltros, usePedidoDeImpresion } from "../features/dashboard/tablero/vista/ImpresionDelTablero";
 import { leerCompararDeDireccion, useCompararDelPaquete } from "./compararDelPaquete";
 import { CompararPor } from "../features/dashboard/tablero/vista/CompararPor";
 import { crearRecuerdoDeLaSala } from "./vivoDelPaquete";
@@ -234,40 +233,11 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const [contenedor, columnas] = useColumnas();
   const paginaRef = useRef<HTMLDivElement>(null);
   const reducido = useMovimientoReducido();
-  // Contornos del mapa: `undefined` mientras se leen, `null` si el paquete no los trae.
-  const [geo, setGeo] = useState<GeoDelTablero | null | undefined>(undefined);
   // La página lee las capas de su base (contrato E3, sección 15): su territorio, sus rótulos y sus listas.
   const bases = useMemo(() => basesDelPaquete(paquete), [paquete]);
   const basePagina = baseDePagina(tablero, pagina, bases.activa);
   const capas = useMemo(() => capasDe(tablero, basePagina), [tablero, basePagina]);
-  const leerGeo = paginaConTerritorio(pagina) && capas.territorio !== null;
-  const rutaGeo = rutaDeGeo(paquete.indice, basePagina);
-  useEffect(() => {
-    if (!leerGeo) return undefined;
-    const control = new AbortController();
-    geoDelPaquete(leer, control.signal, rutaGeo).then((g) => {
-      if (!control.signal.aborted) setGeo(g);
-    });
-    return () => control.abort();
-  }, [leer, leerGeo, rutaGeo]);
-  // Un mapa de otra base se dibuja con los contornos de la suya (`geo_<código>`), no con los de la página.
-  const [geoDeOtras, setGeoDeOtras] = useState<{ clave: string; geo: Record<string, GeoDelTablero | null> } | null>(null);
-  const otras = basesDeLosMapas(tablero, pagina, bases.activa).filter((b) => capasDe(tablero, b).territorio !== null);
-  const claveDeOtras = otras.length ? JSON.stringify(otras.map((b) => [b, rutaDeGeo(paquete.indice, b)])) : "";
-  useEffect(() => {
-    if (!claveDeOtras) return undefined;
-    const control = new AbortController();
-    const pares = JSON.parse(claveDeOtras) as [string, string][];
-    void Promise.all(pares.map(([, ruta]) => geoDelPaquete(leer, control.signal, ruta))).then((geos) => {
-      if (!control.signal.aborted) setGeoDeOtras({ clave: claveDeOtras, geo: Object.fromEntries(pares.map(([b], i) => [b, geos[i] ?? null])) });
-    });
-    return () => control.abort();
-  }, [leer, claveDeOtras]);
-  const basesDeLaPagina = useMemo(() => {
-    if (!claveDeOtras) return bases;
-    const leidas = geoDeOtras?.clave === claveDeOtras ? geoDeOtras.geo : {};
-    return { ...bases, geo: Object.fromEntries((JSON.parse(claveDeOtras) as [string, string][]).map(([b]) => [b, leidas[b]])) };
-  }, [bases, claveDeOtras, geoDeOtras]);
+  const { leerGeo, geo, basesDeLaPagina } = useGeosDeLaPagina({ paquete, leer, pagina, bases, basePagina });
 
   useEffect(() => {
     if (!pagina) return;
@@ -409,6 +379,10 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const recorridoDeLaSala = sala ? tablero.recorridos.find((r) => r.id === sala.recorrido) ?? null : null;
   const paginaBajoLaSala = useMemo(() => (sala ? bajoLaSala({ bloque: sala.bloque, foco: sala.foco }) : null), [sala, bajoLaSala]);
 
+  // La versión para papel del tablero; el recorrido abierto tiene la suya, una lámina por hoja.
+  const impresion = usePedidoDeImpresion(!abierto && !sala);
+  const filtrosConNombre = filtro.map((f) => ({ pregunta: rotulo(f.variable), opcion: categoria(f.variable, f.codigo) ?? f.codigo }));
+
   if (!pagina) return <p className="visor-aviso">El tablero no tiene páginas.</p>;
   // Un resaltado no lleva ficha: se ve en los gráficos y se quita con otro clic. Solo un clic que filtra la muestra.
   const ficha = fijado && fijado.accion === "filtra" ? (
@@ -446,6 +420,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           abierto ? null : (
             <AccionesDelTablero
               buscar={conBuscar(tablero.paginas) ? <BuscarEnElTablero paginas={tablero.paginas} tituloDe={tituloDeBusqueda} abrirPagina={elegirPagina} /> : undefined}
+              imprimir={<BotonImprimir preparando={impresion.pedida} alImprimir={impresion.pedir} />}
               pantalla={<BotonPantallaCompleta objetivo={contenedor} conRotulo />}
             />
           )
@@ -498,6 +473,8 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             {/* El nombre de la página como h2, solo para lectores: los títulos de los bloques son h3 y bajo el h1 del tablero
                 saltaban un nivel (axe, heading-order). Sin título del tablero, el h1 ya es el nombre de la página. */}
             {titulo ? <h2 className="tb-solo-lector">{pagina.nombre}</h2> : null}
+            {/* Al imprimir desde el menú del navegador, los controles no salen y los filtros se nombran aquí. */}
+            {filtro.length ? <p className="tb-solo-papel tb-papel-filtros">{lineaDeFiltros(filtrosConNombre)}</p> : null}
             <PaginaRender
               tablero={tablero}
               pagina={pagina}
@@ -537,6 +514,20 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
                 setSala(null);
               }}
               alTerminar={() => setSala(null)}
+            />
+          ) : null}
+          {impresion.pedida ? (
+            <CopiaDelTablero
+              paquete={paquete}
+              origen={origen}
+              leer={leer}
+              bases={bases}
+              imagenes={imagenes}
+              titulo={titulo}
+              filtro={filtro}
+              filtros={filtrosConNombre}
+              categorias={categorias}
+              alTerminar={impresion.terminar}
             />
           ) : null}
           {explorando && !sala ? <VueltaALaEscena escena={explorando.indice + 1} alVolver={() => abrirSala(explorando.bloque, false)} /> : null}
