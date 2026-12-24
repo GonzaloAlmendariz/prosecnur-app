@@ -1820,10 +1820,10 @@
            )),
       list(name = "etiqueta_cima_formato", label = "Formato de etiqueta superior", tipo_input = "choice", grupo = "valores",
            default = "lineal",
-           descripcion = "Permite partir la etiqueta superior en dos lineas cuando los conteos por grupo son largos.",
+           descripcion = "Permite partir la etiqueta superior en dos líneas cuando los conteos por grupo son largos.",
            choices = list(
-             list(value = "lineal", label = "Una linea"),
-             list(value = "dos_lineas", label = "Dos lineas")
+             list(value = "lineal", label = "Una línea"),
+             list(value = "dos_lineas", label = "Dos líneas")
            )),
       list(name = "etiqueta_cima_orden_grupo", label = "Orden conteo/porcentaje por grupo", tipo_input = "choice", grupo = "valores",
            default = "frecuencia_porcentaje",
@@ -3805,7 +3805,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 
       list(name = "mostrar_promedio", label = "Mostrar promedio en pie", tipo_input = "bool", grupo = "valores",
            default = FALSE,
-           descripcion = "Agrega un promedio al pie cuando existe un valor numerico o codigos numericos."),
+           descripcion = "Agrega un promedio al pie cuando existe un valor numérico o códigos numéricos."),
       list(name = "promedio_label", label = "Etiqueta del promedio", tipo_input = "string", grupo = "valores", default = "Promedio"),
       list(name = "promedio_decimales", label = "Decimales del promedio", tipo_input = "number", grupo = "valores", default = 1),
       list(name = "promedio_maximo", label = "Máximo de escala", tipo_input = "number", grupo = "valores",
@@ -3992,8 +3992,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       list(name = "etiqueta_cima_formato", label = "Formato de etiqueta superior", tipo_input = "choice", grupo = "valores",
            default = "lineal",
            choices = list(
-             list(value = "lineal", label = "Una linea"),
-             list(value = "dos_lineas", label = "Dos lineas")
+             list(value = "lineal", label = "Una línea"),
+             list(value = "dos_lineas", label = "Dos líneas")
            )),
       list(name = "etiqueta_cima_orden_grupo", label = "Orden conteo/porcentaje por grupo", tipo_input = "choice", grupo = "valores",
            default = "frecuencia_porcentaje",
@@ -5865,7 +5865,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       step = 0.0001,
       control = "stepper",
       descripcion = "Porcentaje visible de la barra para mostrar o mover la etiqueta. Ej. escribe 0.05 para 0.05%; escribe 1 para 1%.",
-      efecto = "Define desde que tamano se muestra o cambia de posicion la etiqueta."
+      efecto = "Define desde qué tamaño se muestra o cambia de posición la etiqueta."
     ), patch)
   }
 
@@ -6053,13 +6053,13 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
              payload = list(titulo = "ACNUR KOICA", subtitulo = "Resultados Kobo + mapas de cobertura territorial", fecha = "", subtexto = "")),
         list(id = "tpl-acnur-2", tipo = "p_slide_texto",
              payload = list(
-               titulo = "Ficha tecnica",
+               titulo = "Ficha técnica",
                texto = c("Fuente: KoboToolbox.", "Procesamiento: Motor Prosecnur."),
                bullets = "",
                base = ""
              )),
         list(id = "tpl-acnur-3", tipo = "p_slide_texto",
-             payload = list(titulo = "Diseno KOICA", texto = "Intervencion y comparacion territorial.", bullets = "", base = "")),
+             payload = list(titulo = "Diseño KOICA", texto = "Intervencion y comparacion territorial.", bullets = "", base = "")),
         list(id = "tpl-acnur-4", tipo = "p_slide_1_grafico_narrativo",
              payload = list(titulo = "Cobertura territorial KOICA", texto = "", grafico = NULL, base = "", pie = "", etiqueta = "")),
         list(id = "tpl-acnur-5", tipo = "p_slide_indice", payload = list()),

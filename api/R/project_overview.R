@@ -744,7 +744,7 @@
 # placeholder genérico. Solo si tampoco hay archivo cae al sentinel.
 .overview_project_name <- function(protocol, project_path) {
   title <- trimws(.diseno_scalar(protocol$title, ""))
-  if (nzchar(title) && !title %in% c("Estudio sin título", "Proyecto sin titulo")) return(title)
+  if (nzchar(title) && !title %in% c("Estudio sin título", "Proyecto sin título", "Proyecto sin titulo")) return(title)
   path <- .diseno_scalar(project_path, "")
   if (!nzchar(path)) path <- .diseno_scalar(protocol$project_file, "")
   path <- gsub("\\\\", "/", path)

@@ -32,7 +32,7 @@ export const CAUSA_DE_FIJA = "No se quita: la leen Monitoreo, la supervisión o 
 export function notaDeColumna(nombre: string, observacion: string): string | null {
   if (nombre === "Origen") return "muestra o respaldo";
   if (nombre === "Responsable") return "lista de operadores";
-  if (nombre === "Status") return "lista de Status del barrido";
+  if (nombre === "Status") return "lista de estados del barrido";
   if (nombre === TELEFONO_DE_LA_ENCUESTA) return "cuál de los teléfonos, en desplegable";
   if (nombre === "Intentos") return "número";
   if (nombre === "Fecha") return "fecha del último intento";

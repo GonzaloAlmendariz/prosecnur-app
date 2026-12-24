@@ -189,7 +189,7 @@ vmr_territorial_universe_sentences <- function(universe) {
     parts <- vapply(breakdown, function(b) {
       sprintf("%s %s", .vmr_terr_fmt(b$count), .vmr_lower_first(.vmr_terr_chr(b$label)))
     }, character(1))
-    lines <- c(lines, sprintf("Base final: %s registros validos (%s).",
+    lines <- c(lines, sprintf("Base final: %s registros válidos (%s).",
                               .vmr_terr_fmt(universe$included), paste(parts, collapse = "; ")))
   }
   dup <- .vmr_terr_int(universe$duplicates_count, NA_integer_)

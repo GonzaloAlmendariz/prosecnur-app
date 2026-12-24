@@ -177,7 +177,7 @@ function summarizeProblems(details: unknown): string {
 // seguir. `raw` (body del backend) solo se anexa como detalle si es corto
 // y legible (ni JSON/HTML ni multilínea) — nunca se vuelca el body crudo.
 export function downloadFailedMessage(status: number, raw = ""): string {
-  const base = `No se pudo descargar el archivo (HTTP ${status}). Reintenta; si persiste, revisa la conexión con el backend.`;
+  const base = `No se pudo descargar el archivo (HTTP ${status}). Reintenta; si persiste, revisa la conexión con el motor.`;
   const detail = raw.trim();
   const legible = detail.length > 0
     && detail.length < 120

@@ -197,7 +197,7 @@ export function CalculoCursosHorarioFacultadTab({
             una cuarta magnitud decorativa justo donde importa distinguir la
             muestra de la sobremuestra. */}
         <div className="cmv2-ch-kpis" data-qa-geometry-group="calc-muestra/cursos-horario-totales" data-qa-geometry-contract="equal">
-          <div className="cmv2-ch-kpi cmv2-ch-kpi--hero" data-qa-geometry-member data-qa-geometry-capacity="owned" title="Los cursos-horario que hay que visitar: el sorteo reparte exactamente estos por facultad. Las aulas de reemplazo no se cuentan aquí; las construye la selección en cadenas por titular."><span>{fmtInt(model.aulasBaseTotal)}</span><small>CH titulares</small></div>
+          <div className="cmv2-ch-kpi cmv2-ch-kpi--hero" data-qa-geometry-member data-qa-geometry-capacity="owned" title="Los cursos-horario que hay que visitar: la selección aleatoria reparte exactamente estos por facultad. Las aulas de reemplazo no se cuentan aquí; las construye la selección en cadenas por titular."><span>{fmtInt(model.aulasBaseTotal)}</span><small>CH titulares</small></div>
         </div>
 
         <div className="cmv2-table-wrap cmv2-ch-tabla-wrap" tabIndex={0} aria-label="Cursos-horario requeridos por facultad" data-qa-geometry-capacity="owned">
@@ -269,7 +269,7 @@ export function CalculoCursosHorarioFacultadTab({
           <small className="cmv2-calc-confirm-que-hace">
             {estado.vigente
               ? "Queda como constancia de que revisaste este plan; si el marco o el cálculo cambian, vuelve a pendiente."
-              : "Confirmar deja constancia de que revisaste este plan. No condiciona el sorteo."}
+              : "Confirmar deja constancia de que revisaste este plan. No condiciona la selección aleatoria."}
           </small>
         </div>
         <div className="cmv2-inline-actions">

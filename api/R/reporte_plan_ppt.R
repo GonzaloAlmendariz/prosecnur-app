@@ -152,7 +152,7 @@ reporte_ppt_plan <- function(
   missing_inst <- setdiff(names(data_sources), names(instrument_sources))
   if (length(missing_inst)) {
     .plan_input_abort(
-      "`instrumento` no contiene definicion para estas fuentes de `data`: ",
+      "`instrumento` no contiene definición para estas fuentes de `data`: ",
       paste(missing_inst, collapse = ", ")
     )
   }
@@ -297,7 +297,7 @@ reporte_ppt_plan <- function(
     selected <- .ppt_slide_template_select_placeholder(props, spec)
     if (!is.null(selected)) return(selected)
     .plan_input_abort(
-      "No se encontro el placeholder efectivo type='", spec$type %||% "<NA>",
+      "No se encontró el placeholder efectivo type='", spec$type %||% "<NA>",
       "' idx='", spec$type_idx %||% "<NA>",
       "' en layout='", layout_name %||% "<NA>",
       "', master='", master_name %||% "<NA>", "'."
@@ -2069,7 +2069,7 @@ reporte_ppt_plan <- function(
   .resolve_ref <- function(ref, source = NULL, arg_name = "var") {
     ref_info <- .parse_ref_parts(ref)
     if (is.na(ref_info$var) || !nzchar(ref_info$var)) {
-      .plan_input_abort("`", arg_name, "` debe ser character(1) no vacio.")
+      .plan_input_abort("`", arg_name, "` debe ser character(1) no vacío.")
     }
     ctx <- .source_ctx(.resolve_source_name(source = source, ref = ref, arg_name = arg_name))
     ctx$var_requested <- ref_info$var
@@ -2118,7 +2118,7 @@ reporte_ppt_plan <- function(
       .resolve_ref(ref, source = source, arg_name = arg_name)$source
     }, character(1)))
     if (length(srcs) != 1L) {
-      .plan_input_abort("Las referencias de `", arg_name, "` deben pertenecer a una sola fuente en este grafico.")
+      .plan_input_abort("Las referencias de `", arg_name, "` deben pertenecer a una sola fuente en este gráfico.")
     }
     srcs[1]
   }
@@ -3726,7 +3726,7 @@ reporte_ppt_plan <- function(
       out <- tryCatch(.call_keep_formals(fn, args), error = identity)
       if (inherits(out, "error")) {
         .slide_abort_render(
-          "Renderer encontrado (", fn_name, ") pero fallo al ejecutarse: ",
+          "Renderer encontrado (", fn_name, ") pero falló al ejecutarse: ",
           conditionMessage(out)
         )
       }
@@ -3765,7 +3765,7 @@ reporte_ppt_plan <- function(
       if (!inherits(out2, "error")) return(.con_color_box(out2, el$overrides))
 
       .slide_abort_render(
-        "Renderer encontrado (", fn_name, ") pero fallo al ejecutarse: ",
+        "Renderer encontrado (", fn_name, ") pero falló al ejecutarse: ",
         conditionMessage(out)
       )
     }
@@ -4563,7 +4563,7 @@ reporte_ppt_plan <- function(
       # --- segmentos: opciones de var (y paleta de var)
       ln_var <- .list_name_from_ctx(ctx_var)
       if (is.na(ln_var) || !nzchar(ln_var)) {
-        stop("multiapiladas (modo='cruce'): no se encontro list_name para `var`=", var, call. = FALSE)
+        stop("multiapiladas (modo='cruce'): no se encontró list_name para `var`=", var, call. = FALSE)
       }
       excluir_opciones <- .exclusion_for_ctx(ctx_var, excluir_opciones)
       colores_grupos <- .paleta_auto(ln_var, env_diapos)
@@ -6339,7 +6339,7 @@ reporte_ppt_plan <- function(
           codes_box_global <- unname(label_to_code[el$box_labels])
           if (any(is.na(codes_box_global))) {
             stop(
-              "radar_tabla (modo='box'): no se mapearon correctamente los codigos desde `box_labels`.\n",
+              "radar_tabla (modo='box'): no se mapearon correctamente los códigos desde `box_labels`.\n",
               "Labels pedidos: ", paste(el$box_labels, collapse = " | "),
               call. = FALSE
             )
@@ -6384,7 +6384,7 @@ reporte_ppt_plan <- function(
             )
             if (!length(matched_sel)) {
               stop(
-                "radar_tabla (modo='box'): no se mapearon correctamente las categorias desde `box_labels`.\n",
+                "radar_tabla (modo='box'): no se mapearon correctamente las categorías desde `box_labels`.\n",
                 "Labels pedidos: ", paste(el$box_labels, collapse = " | "),
                 "\nLabels disponibles: ", paste(unique(opts_chr), collapse = " | "),
                 call. = FALSE
@@ -6582,7 +6582,7 @@ reporte_ppt_plan <- function(
         opened_template_path <- template_interno
         doc <- officer::read_pptx(path = template_interno)
       } else {
-        if (isTRUE(mensajes_progreso)) message("No se encontro plantilla interna. Usando PPT default.")
+        if (isTRUE(mensajes_progreso)) message("No se encontró plantilla interna. Usando PPT default.")
         doc <- officer::read_pptx()
       }
 
@@ -6656,7 +6656,7 @@ reporte_ppt_plan <- function(
         if (!is.null(ttl) && nzchar(trimws(ttl))) {
           doc <- .ph_with_strict(doc, ttl, contract$slots$title)
         } else {
-          .plan_input_abort("title_slide requiere `title` no vacio.")
+          .plan_input_abort("title_slide requiere `title` no vacío.")
         }
 
         # opcionales (solo si vienen)
@@ -7157,7 +7157,7 @@ reporte_ppt_plan <- function(
             doc <- officer::ph_with(doc, value = title_value, location = loc_piso)
           }
         } else {
-          .plan_input_abort("text_slide requiere `title` no vacio.")
+          .plan_input_abort("text_slide requiere `title` no vacío.")
         }
 
         if (is.null(txt) || !nzchar(trimws(as.character(txt)[1]))) txt <- " "
@@ -7207,7 +7207,7 @@ reporte_ppt_plan <- function(
         .plan_input_abort("La plantilla NO tiene layout requerido para `technical_table`: 'Title and Content' o 'General Objective'.")
       }
       if (is.null(title_slide) || !nzchar(trimws(as.character(title_slide)[1]))) {
-        .plan_input_abort("technical_table requiere `title` no vacio.")
+        .plan_input_abort("technical_table requiere `title` no vacío.")
       }
       if (is.null(table_data) || !is.data.frame(table_data) || ncol(table_data) < 2L || !nrow(table_data)) {
         .plan_input_abort("technical_table requiere `slots$table` como data.frame con al menos dos columnas y una fila.")

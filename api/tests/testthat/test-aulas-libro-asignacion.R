@@ -86,7 +86,7 @@ test_that("B68: la configuración vigente manda — fijadas, duración y semilla
   # trae una cita FIJADA— y deja el sorteo para lo que nadie fijó, que es el
   # orden de mando real. Antes decía «Sorteo: n.º 4» aunque quien había
   # repartido esa cita fuese el coordinador.
-  expect_match(texto, "sorteo n.º 4", fixed = TRUE)
+  expect_match(texto, "signación aleatoria n.º 4", fixed = TRUE)
   expect_match(texto, "1 cita tomada de la hoja de los aplicadores", fixed = TRUE)
 })
 

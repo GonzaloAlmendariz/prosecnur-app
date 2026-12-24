@@ -263,7 +263,7 @@ export function crearStorePlataforma(depsParciales: Partial<DepsPlataforma> = {}
             tipo: "error",
             codigo: "E_CARGA_JOB_CONTRATO",
             titulo: tituloDeError("E_CARGA_JOB_CONTRATO"),
-            mensaje: "El backend no devolvió el identificador del trabajo en segundo plano. Revisa las bases del estudio antes de reintentar.",
+            mensaje: "El motor no devolvió el identificador del trabajo en segundo plano. Revisa las bases del estudio antes de reintentar.",
           });
           return null;
         }

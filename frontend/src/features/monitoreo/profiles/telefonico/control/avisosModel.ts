@@ -74,7 +74,7 @@ const AVISOS_FUERTES = ["cruce llave bajo", "filtro columna no encontrada", "sta
 const TITULO_FUERTE: Record<string, string> = {
   "cruce llave bajo": "Casi ninguna respuesta cruza con la hoja",
   "filtro columna no encontrada": "Un filtro apunta a una columna que no existe",
-  "status desconocido": "Status sin regla de estado",
+  "status desconocido": "Estado sin regla",
 };
 
 function nivelDe(tono: AcreditacionQualityAlertItem["tone"]): NivelDeAviso {
@@ -417,7 +417,7 @@ export function avisosDeLosBloques(
       codigo: "fecha_irregular",
       destino: { etiqueta: "Hoja del equipo", direccion: null },
       donde: "",
-      fuente: "Status de la hoja por día",
+      fuente: "Estados de la hoja por día",
       desglose: otras.map((item) => ({ etiqueta: item.etiqueta, valor: item.casos })),
       afectados: [],
     });

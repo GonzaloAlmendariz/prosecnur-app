@@ -70,7 +70,7 @@
     if (nzchar(previous) && !identical(previous, survey_id)) {
       .acm_fail(
         "E_ACREDITACION_MAPPING_SOURCE_AMBIGUOUS",
-        sprintf("La fuente '%s' declara mas de un survey_id.", source_id),
+        sprintf("La fuente '%s' declara más de un survey_id.", source_id),
         details = list(source_id = source_id)
       )
     }
@@ -92,7 +92,7 @@
   if (length(hits) > 1L) {
     .acm_fail(
       "E_ACREDITACION_MAPPING_VARIANT_AMBIGUOUS",
-      sprintf("La revision contiene mas de una variante para survey_id '%s'.", survey_id),
+      sprintf("La revisión contiene más de una variante para survey_id '%s'.", survey_id),
       details = list(survey_id = survey_id)
     )
   }
@@ -111,7 +111,7 @@
   if (!isTRUE(valid)) {
     .acm_fail(
       "E_ACREDITACION_MAPPING_VARIANT_STALE",
-      sprintf("La variante SurveyMonkey '%s' no esta confirmada y sellada para esta revision.", survey_id),
+      sprintf("La variante SurveyMonkey '%s' no está confirmada y sellada para esta revisión.", survey_id),
       details = list(survey_id = survey_id)
     )
   }
@@ -163,7 +163,7 @@
   if (length(matches) != 1L) {
     .acm_fail(
       if (length(matches)) "E_ACREDITACION_MAPPING_MATRIX_AMBIGUOUS" else "E_ACREDITACION_MAPPING_MATRIX_UNKNOWN",
-      sprintf("No se pudo resolver de forma unica la fila matriz '%s' de la fuente '%s'.", source_var, source_id),
+      sprintf("No se pudo resolver de forma única la fila matriz '%s' de la fuente '%s'.", source_var, source_id),
       details = list(
         source_id = source_id,
         source_variable = source_var,
@@ -233,7 +233,7 @@
   source_index <- .acm_source_index(monitoreo_sources)
   canonical_survey_id <- .acm_scalar((revision$source %||% list())$survey_id)
   if (!nzchar(canonical_survey_id)) {
-    .acm_fail("E_ACREDITACION_MAPPING_CANONICAL_SOURCE", "La revision no fija un survey_id canonico.")
+    .acm_fail("E_ACREDITACION_MAPPING_CANONICAL_SOURCE", "La revisión no fija un survey_id canónico.")
   }
   labels <- .acm_survey_labels(instrumento)
   source_labels <- attr(data, "monitoreo_source_variable_labels", exact = TRUE) %||% list()
@@ -259,7 +259,7 @@
     if (!canonical && is.null(variant)) {
       .acm_fail(
         "E_ACREDITACION_MAPPING_VARIANT_UNKNOWN",
-        sprintf("El survey_id '%s' no pertenece a la revision publicada.", survey_id),
+        sprintf("El survey_id '%s' no pertenece a la revisión publicada.", survey_id),
         details = list(source_id = source_id, survey_id = survey_id)
       )
     }
@@ -297,7 +297,7 @@
       if (!target %in% expected) {
         .acm_fail(
           "E_ACREDITACION_MAPPING_TARGET_UNKNOWN",
-          sprintf("La variable '%s' de la fuente '%s' no tiene destino canonico.", source_var, source_id),
+          sprintf("La variable '%s' de la fuente '%s' no tiene destino canónico.", source_var, source_id),
           details = list(
             source_id = source_id,
             survey_id = survey_id,

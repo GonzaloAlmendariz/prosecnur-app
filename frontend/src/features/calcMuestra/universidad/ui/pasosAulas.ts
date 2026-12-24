@@ -9,7 +9,7 @@ export type PasoAulas = { id: string; rotulo: string; pestanas: readonly string[
  * reúne Población, Cursos-horario y Cobertura. Explorador e Histórico no son pasos:
  * describen la base o el estudio anterior y no se cierran.
  *
- * Selección sigue los cinco pasos de la maqueta (Objetivo, Método, Sorteo, Revisión,
+ * Selección sigue los cinco pasos de la maqueta (Objetivo, Método, Selección aleatoria, Revisión,
  * Reemplazos). Relato, Sustento técnico y "¿Esta selección u otra?" no son pasos:
  * cuentan o auditan una selección ya hecha.
  *
@@ -31,7 +31,7 @@ export const PASOS_AULAS: Readonly<Record<"definicion" | "marco" | "aulas", read
   aulas: [
     { id: "objetivo", rotulo: "Objetivo", pestanas: ["objetivo"] },
     { id: "metodo", rotulo: "Método", pestanas: ["metodo", "laboratorio"] },
-    { id: "sorteo", rotulo: "Sorteo", pestanas: ["seleccion"] },
+    { id: "sorteo", rotulo: "Selección aleatoria", pestanas: ["seleccion"] },
     { id: "revision", rotulo: "Revisión", pestanas: ["solidez", "perfil"] },
     { id: "reemplazos", rotulo: "Reemplazos", pestanas: ["reemplazos"] },
   ],

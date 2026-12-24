@@ -158,7 +158,7 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL, agrupar_
     stop(sprintf("No encuentro el .pulso de origen: %s", origen), call. = FALSE)
   }
   if (!nzchar(sal %||% "")) {
-    stop("La sal de anonimizacion no puede ser vacia.", call. = FALSE)
+    stop("La sal de anonimización no puede ser vacía.", call. = FALSE)
   }
   slug <- slug %||% tools::file_path_sans_ext(basename(origen))
   offset <- .pulso_pii_gps_offset(sal)

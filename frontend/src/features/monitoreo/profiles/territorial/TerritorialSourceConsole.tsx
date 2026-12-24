@@ -140,7 +140,7 @@ export function territorialPhaseStatusLabel(item: MonitoreoTerritorialPhaseCoher
     case "dashboard_stale":
       return `${label} tiene tablero desactualizado respecto de su fuente.`;
     case "source_snapshot_mismatch":
-      return `${label} tiene desalineación entre fuente aplicada y snapshot.`;
+      return `${label} tiene desalineación entre la fuente aplicada y los datos guardados.`;
     case "sync_error":
       return `La última actualización de ${label} terminó con error.`;
     default:
@@ -575,7 +575,7 @@ function TerritorialSourceConsoleImpl({
       });
       const result = normalizeMonitoreoSheetsSyncResult(snapshot.result_data);
       onStateChange(result.state);
-      setMessage("Snapshot de Hojas de Ruta sincronizado.");
+      setMessage("Copia de Hojas de ruta actualizada.");
     } catch (error) {
       setMessage("");
       notifyError(error);
@@ -1176,7 +1176,7 @@ function TerritorialSourceConsoleImpl({
 
       {activeTab === "filter" && mapping ? (
         <div className="mon-territorial-source-workgrid mon-territorial-source-workgrid--filter">
-          <section className="mon-territorial-source-card mon-territorial-filter-config-summary" aria-label="Configuracion operativa del formulario">
+          <section className="mon-territorial-source-card mon-territorial-filter-config-summary" aria-label="Configuración operativa del formulario">
             <header>
               <span><SlidersHorizontal size={14} /> Configuración operativa del formulario</span>
               <strong>{phaseLabel(phase)}, {activeAssetName || "Formulario territorial"}</strong>

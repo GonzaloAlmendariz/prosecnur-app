@@ -106,17 +106,17 @@ COLLECTION_BARRIDO_PLANTILLA_VERSION <- "barrido_telefonico/v2"
     list(codigo = .mtf_txt(s$codigo), status = .mtf_txt(s$status %||% s$etiqueta), clase = .mtf_txt(s$clase),
          definicion = .mtf_txt(s$definicion))
   })
-  if (!length(catalogo)) problemas <- c(problemas, "El catálogo de Status está vacío")
+  if (!length(catalogo)) problemas <- c(problemas, "El catálogo de estados está vacío")
   for (s in catalogo) {
-    if (!nzchar(s$codigo) || !nzchar(s$status)) { problemas <- c(problemas, "Cada Status necesita código y etiqueta"); break }
-    if (!s$clase %in% .MBP_CLASES) { problemas <- c(problemas, sprintf("La clase de \"%s\" no es efectiva, pendiente, no_contacto, rechazo ni invalido", s$status)); break }
+    if (!nzchar(s$codigo) || !nzchar(s$status)) { problemas <- c(problemas, "Cada estado necesita código y etiqueta"); break }
+    if (!s$clase %in% .MBP_CLASES) { problemas <- c(problemas, sprintf("La clase de \"%s\" no es efectiva, pendiente, no_contacto, rechazo ni inválido", s$status)); break }
   }
   largas <- Filter(function(s) nchar(s$definicion) > .MBP_DEFINICION_MAX, catalogo)
   if (length(largas)) {
     problemas <- c(problemas, sprintf("La definición de \"%s\" tiene más de %d caracteres", largas[[1]]$status, .MBP_DEFINICION_MAX))
   }
   etiquetas <- vapply(catalogo, `[[`, "", "status"); codigos <- vapply(catalogo, `[[`, "", "codigo")
-  if (anyDuplicated(etiquetas) || anyDuplicated(codigos)) problemas <- c(problemas, "Hay un Status o un código repetido")
+  if (anyDuplicated(etiquetas) || anyDuplicated(codigos)) problemas <- c(problemas, "Hay un estado o un código repetido")
   informacion <- .mbl_informacion_leer(informacion)
   problemas <- c(problemas, .mbl_informacion_problemas(informacion))
   if (length(problemas)) {

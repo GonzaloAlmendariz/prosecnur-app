@@ -44,14 +44,14 @@ test_that("el libro trae las cuatro hojas, el listado completo y π sin redondea
   calc_muestra_general_exportar_workbook(corrida, list(file_id = "f1", hoja = "padron",
                                          columnas = list(id = "codigo", estrato = "zona", tamano = "")),
                                          comp, res, path)
-  expect_identical(openxlsx::getSheetNames(path), c("Corrida", "Memoria de cálculo", "Estratos", "Listado"))
+  expect_identical(openxlsx::getSheetNames(path), c("Selección", "Memoria de cálculo", "Estratos", "Listado"))
   listado <- openxlsx::read.xlsx(path, sheet = "Listado", check.names = FALSE)
   expect_identical(nrow(listado), nrow(s$unidades))
   expect_identical(sum(listado$Estado == "Titular"), s$corrida$n_titulares)
   tit <- listado[listado$Estado == "Titular", ]
   esperado <- s$unidades$pi[match(tit$Id, s$unidades$id)]
   expect_equal(tit[["π"]], esperado, tolerance = 1e-12)
-  ficha <- openxlsx::read.xlsx(path, sheet = "Corrida", colNames = FALSE, skipEmptyRows = TRUE)
+  ficha <- openxlsx::read.xlsx(path, sheet = "Selección", colNames = FALSE, skipEmptyRows = TRUE)
   expect_true(s$corrida$run_id %in% ficha[[2]])
   expect_true(s$corrida$marco_hash %in% ficha[[2]])
 })
@@ -127,7 +127,7 @@ test_that("L10: con estratos, el método de selección dice que se sortea dentro
     withr::defer(unlink(path), envir = parent.frame())
     calc_muestra_general_exportar_workbook(c(s, list(n_fuente = res$n_operativo)),
       list(columnas = list(id = "codigo", estrato = estrato, tamano = "")), comp, res, path)
-    ficha <- openxlsx::read.xlsx(path, sheet = "Corrida", colNames = FALSE, skipEmptyRows = TRUE)
+    ficha <- openxlsx::read.xlsx(path, sheet = "Selección", colNames = FALSE, skipEmptyRows = TRUE)
     ficha[[2]][ficha[[1]] == "Método de selección"]
   }
   expect_identical(metodo_de("zona"), "Muestreo aleatorio simple sin reemplazo dentro de cada estrato (2 estratos)")

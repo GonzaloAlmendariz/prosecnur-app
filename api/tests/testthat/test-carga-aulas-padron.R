@@ -62,7 +62,7 @@ test_that("deriva codigo, nivel, carrera y sexo, una fila por persona", {
 
 test_that("el codigo repetido avisa, no se traga en silencio", {
   p <- carga_aulas_padron(.tp_xlsx(list(Data = .tp_base())))
-  expect_match(paste(attr(p, "avisos"), collapse = " | "), "codigo repetido")
+  expect_match(paste(attr(p, "avisos"), collapse = " | "), "código repetido")
 })
 
 test_that("toma el nivel CURRICULAR aunque la base traiga tambien el de creditos", {
@@ -110,8 +110,8 @@ test_that("una fila sin codigo se salta con aviso, y un nivel ilegible no se imp
   base$NIVEL_CURRICULAR <- c("7", "7", "noveno", "6", "10")
   p <- carga_aulas_padron(.tp_xlsx(list(Data = base)))
   avisos <- paste(attr(p, "avisos"), collapse = " | ")
-  expect_match(avisos, "sin codigo")
-  expect_match(avisos, "nivel no numerico")
+  expect_match(avisos, "sin código")
+  expect_match(avisos, "nivel no numérico")
   # El nivel ilegible queda NA: no se adivina «noveno» -> 9. Una cifra
   # inventada es peor que ninguna, y esa persona no acredita celda.
   sos <- Filter(function(f) identical(f$codigo, "20205678"), p$filas)[[1]]
@@ -170,7 +170,7 @@ test_that("el filtro recorta a la poblacion declarada y lo dice", {
   expect_length(p$filas, 3L)
   expect_true(all(vapply(p$filas, function(f) f$nivel %in% 6:9, logical(1))))
   expect_true(p$filtro$declarado)
-  expect_match(paste(attr(p, "avisos"), collapse = " | "), "Filtro de poblacion aplicado")
+  expect_match(paste(attr(p, "avisos"), collapse = " | "), "Filtro de población aplicado")
 })
 
 test_that("el filtro tolera como este escrito el valor, pero no adivina", {
@@ -324,6 +324,6 @@ test_that("el aviso del filtro declarado cuenta también la carrera", {
   # Los avisos viajan como ATRIBUTO, no como campo: leerlos con `$avisos` da
   # `NULL` y el test pasaría con cualquier aviso, o sin ninguno.
   avisos <- paste(attr(out, "avisos") %||% character(0), collapse = " ")
-  expect_true(grepl("Filtro de poblacion aplicado", avisos, fixed = TRUE))
+  expect_true(grepl("Filtro de población aplicado", avisos, fixed = TRUE))
   expect_false(grepl("sin filtro", avisos, fixed = TRUE))
 })

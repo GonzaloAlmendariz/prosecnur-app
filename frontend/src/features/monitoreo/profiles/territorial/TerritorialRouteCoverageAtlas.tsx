@@ -232,7 +232,7 @@ export function TerritorialRouteCoverageMap({
           setBlockMaps((previous) => ({ ...previous, ...nextBlockMaps }));
         }
         if (results.some((result) => result.status === "rejected")) {
-          setMapError("No se pudo cargar toda la cartografia de Hojas de Ruta.");
+          setMapError("No se pudo cargar toda la cartografía de Hojas de Ruta.");
         }
       })
       .finally(() => {
@@ -294,8 +294,8 @@ export function TerritorialRouteCoverageMap({
     ? `${formatMetric(selectionTotals.titulares)} titulares, ${formatMetric(selectionTotals.reemplazos)} reemplazos, ${formatMetric(activeUbigeos.size)} distritos`
     : `${formatMetric(effectiveZoneKeys.size)} zonas con cierre, ${formatMetric(effectiveBlocks.length)} UMP completas`;
   const ariaLabel = mode === "selection"
-    ? "Mapa estatico con bordes de Lima Metropolitana y manzanas titulares y reemplazos seleccionadas"
-    : "Mapa estatico con bordes de Lima Metropolitana y zonas con cierre de avance";
+    ? "Mapa estático con bordes de Lima Metropolitana y manzanas titulares y reemplazos seleccionadas"
+    : "Mapa estático con bordes de Lima Metropolitana y zonas con cierre de avance";
 
   return (
     <div className="mon-territorial-route-coverage-map">

@@ -662,7 +662,7 @@ test_that("otro instrumento bloquea aunque no haya filas nuevas", {
   expect_equal(.sm_mb_refresh_action(list(new_rows = 0L), structure), "blocked")
   expect_equal(.sm_mb_refresh_action(list(new_rows = 3L), structure), "blocked")
   expect_match(.sm_mb_refresh_motivo_bloqueo(structure), "Equivalencias", fixed = TRUE)
-  expect_equal(.sm_mb_refresh_motivo_bloqueo(list(diffs = list())), "La base no paso el diagnostico.")
+  expect_equal(.sm_mb_refresh_motivo_bloqueo(list(diffs = list())), "La base no pasó el diagnóstico.")
 })
 
 # =============================================================================

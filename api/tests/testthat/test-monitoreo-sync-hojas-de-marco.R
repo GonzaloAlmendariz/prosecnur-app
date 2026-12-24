@@ -68,7 +68,7 @@ test_that("sin Drive, entra la pestana que trae una columna que el corte no tien
   cambio <- function(h, d) .monitoreo_hojas_que_cambiaron(h, d, modificado = .hm_drive_caido, cabeceras = cabeceras)
   expect_message(
     out <- monitoreo_fuentes_avance(.hm_todas[1:2], "acreditacion", candidatas = .hm_todas, datos = .hm_datos, cambio = cambio),
-    "se comparan los titulos"
+    "se comparan los títulos"
   )
   expect_identical(.hm_ids(out), c("sm", "kobo", "uni-a"))
   # Una lectura de titulos por archivo, con todas sus pestanas.

@@ -731,7 +731,7 @@ collection_state_reseed <- function(sid, expected_revision, dry_run = FALSE) {
   if (!length(origen$rows)) {
     stop_api(
       409, "E_COLLECTION_SIN_ORIGEN",
-      "No hay seleccion de aulas vigente de la que rehacer el plan."
+      "No hay selección de aulas vigente de la que rehacer el plan."
     )
   }
   descartado <- .collection_reseed_descartado(current)

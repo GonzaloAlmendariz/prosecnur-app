@@ -1037,7 +1037,7 @@
   cfg <- cfg %||% .analitica_get_config(sid)
   sources <- .load_rp_sources(sid)
   if (length(sources$data_sources) != 1L) {
-    stop_api(409, "E_MULTIBASE_INTEGRATED_REQUIRED", "Este reporte requiere una base integrada unica.")
+    stop_api(409, "E_MULTIBASE_INTEGRATED_REQUIRED", "Este reporte requiere una base integrada única.")
   }
   base_name <- names(sources$data_sources)[1]
   data <- sources$data_sources[[base_name]]

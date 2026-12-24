@@ -41,7 +41,7 @@
   .pulso_cancelar_jobs_de_sesion(sid_anterior)
   # Una apertura que salio bien no falla porque no se pudo limpiar la anterior.
   tryCatch(isTRUE(session_delete(sid_anterior)), error = function(e) {
-    message(sprintf("[prosecnur-app] no se pudo borrar la sesion anterior %s: %s", sid_anterior, conditionMessage(e)))
+    message(sprintf("[prosecnur-app] no se pudo borrar la sesión anterior %s: %s", sid_anterior, conditionMessage(e)))
     FALSE
   })
 }

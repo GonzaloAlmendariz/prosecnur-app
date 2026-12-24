@@ -33,7 +33,7 @@ describe("Revisión de la campaña telefónica (ADR 0161)", () => {
     expect(filas.every((f) => f.seccion === "preparacion")).toBe(true);
   });
 
-  it("un catálogo de Status vacío no pasa por bueno", () => {
+  it("un catálogo de estados vacío no pasa por bueno", () => {
     expect(comprobacionesTelefonicas(config({ status: [] })).find((f) => f.id === "status")?.ok).toBe(false);
   });
 });

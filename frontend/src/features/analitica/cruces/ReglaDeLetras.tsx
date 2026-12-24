@@ -27,7 +27,7 @@ export function ReglaDeLetras({ regla, ponderado, leyendo }: {
         <>
           <p className="cruces-regla-titulo">Regla aplicada</p>
           <dl className="cruces-regla-filas" aria-label="Regla aplicada">
-            {origen ? <div><dt>Origen</dt><dd>{origen === "Propuesta" ? "Propuesta de la app; el estudio no declaró la suya" : "Declarada en el estudio"}</dd></div> : null}
+            {origen ? <div><dt>Origen</dt><dd>{origen === "Propuesta" ? "Propuesta de la app. El estudio no declaró la suya" : "Declarada en el estudio"}</dd></div> : null}
             {filasDeLaRegla(regla, ponderado).map((f) => (
               <div key={f.rotulo}><dt>{f.rotulo}</dt><dd>{f.valor}</dd></div>
             ))}

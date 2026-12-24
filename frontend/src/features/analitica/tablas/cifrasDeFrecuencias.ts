@@ -145,7 +145,7 @@ export const OPCIONES_DE_ORDEN: readonly OpcionDeSegmentado<FrecuenciasConfig["o
 
 /** Qué regla se aplica con cada opción: lo que la tabla no deja ver a primera vista. */
 export const NOTA_DE_ORDEN: Record<FrecuenciasConfig["orden"], string> = {
-  desc: "Recomendado. Las escalas y las preguntas de Sí o No quedan en el orden del formulario; Otros y No sabe, al final.",
-  asc: "Las escalas y las preguntas de Sí o No quedan en el orden del formulario; Otros y No sabe, al final.",
+  desc: "Recomendado. Las escalas y las preguntas de Sí o No quedan en el orden del formulario. Otros y No sabe, al final.",
+  asc: "Las escalas y las preguntas de Sí o No quedan en el orden del formulario. Otros y No sabe, al final.",
   original: "Todas las preguntas en el orden del formulario, también las de opciones sin escala.",
 };

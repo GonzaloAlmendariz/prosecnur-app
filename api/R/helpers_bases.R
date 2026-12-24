@@ -1401,7 +1401,7 @@
     )
   }
   if (!file.exists(out_tmp) || file.info(out_tmp)$size <= 0L) {
-    stop("pyreadstat no produjo un SAV valido.", call. = FALSE)
+    stop("pyreadstat no produjo un SAV válido.", call. = FALSE)
   }
   ok <- file.copy(out_tmp, path_sav, overwrite = TRUE)
   if (!isTRUE(ok) || !file.exists(path_sav) || file.info(path_sav)$size <= 0L) {

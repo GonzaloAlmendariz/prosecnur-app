@@ -298,7 +298,7 @@ test_that("marco advierte cuando base y catalogo no empatan completamente", {
   expect_equal(frame$relation_audit$matched_classrooms, 1L)
   expect_equal(frame$relation_audit$unmatched_base_classrooms, 1L)
   expect_equal(frame$relation_audit$catalog_only_classrooms, 1L)
-  expect_true(any(grepl("problemas criticos", unlist(frame$warnings), fixed = TRUE)))
+  expect_true(any(grepl("problemas críticos", unlist(frame$warnings), fixed = TRUE)))
 })
 
 test_that("marco marca revisar cuando el catalogo deja una brecha no critica", {

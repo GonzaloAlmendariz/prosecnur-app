@@ -123,7 +123,7 @@ monitoreo_territorial_muestra_enviada_desde <- function(envio, viva, phase = "fi
   causa <- if (is.na(sv) || is.na(se)) {
     "La muestra de Hojas de ruta cambió después del envío"
   } else if (sv != se) {
-    sprintf("La muestra de Hojas de ruta se volvió a sortear después del envío (semilla %d; la enviada es la %d)", sv, se)
+    sprintf("La muestra de Hojas de ruta se volvió a seleccionar después del envío (semilla %d; la enviada es la %d)", sv, se)
   } else {
     "La muestra de Hojas de ruta cambió después del envío (misma semilla, otra configuración)"
   }
@@ -140,7 +140,7 @@ monitoreo_territorial_muestra_enviada_desde <- function(envio, viva, phase = "fi
   cambio_txt <- if (length(partes)) {
     paste(partes, collapse = ", ")
   } else {
-    "las UMP y sus papeles son los mismos, pero cambió su recorrido (rango, viviendas, orden o método del sorteo)"
+    "las UMP y sus papeles son los mismos, pero cambió su recorrido (rango, viviendas, orden o método de la selección aleatoria)"
   }
   # Asignación directa: `modifyList` recursivo descarta las listas sin nombres.
   out$estado <- "distinta"

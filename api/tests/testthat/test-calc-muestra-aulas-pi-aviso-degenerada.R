@@ -50,7 +50,7 @@ test_that("aviso A: la pi que suma 119 sobre un sorteo de 55 se declara, con sus
   expect_equal(cifras[[2]], "55.00")
   expect_gt(length(unique(cifras)), 1L)
   # Y dice lo que deja de ser verdad, no solo que hay un numero raro.
-  expect_true(grepl("no es un peso de diseno", av, fixed = TRUE))
+  expect_true(grepl("no es un peso de diseño", av, fixed = TRUE))
 })
 
 test_that("aviso A: el estrato saturado NO avisa aunque sus 20 aulas tengan pi = 1", {
@@ -112,7 +112,7 @@ test_that("aviso A: la tolerancia es media aula ABSOLUTA, sin el SE del Monte Ca
 
 test_that("los dos avisos usan el MISMO vacio: character(0), no \"\"", {
   # El de escala entra en un `unique(c(...))` donde un "" contaria como aviso y
-  # dejaria sin efecto el fallback "Sin advertencias metodologicas criticas.".
+  # dejaria sin efecto el fallback "Sin advertencias metodológicas críticas.".
   # Ese consumidor decide la direccion de la unificacion; el de la fila se
   # guarda con `length()` en su call site.
   expect_identical(.pid_A(.pid_design, .pid_design, .pid_estratos), character(0))
@@ -132,7 +132,7 @@ test_that("aviso B: todos los titulares en pi = 1 con fraccion de sorteo < 1 se 
   # La cifra que la juzga: 55 de 119 aulas no es un censo.
   expect_true(grepl("0.46", av, fixed = TRUE))
   expect_true(grepl("55 de 119 aulas", av, fixed = TRUE))
-  expect_true(grepl("ponderacion queda sin efecto", av, fixed = TRUE))
+  expect_true(grepl("ponderación queda sin efecto", av, fixed = TRUE))
   # Dos cifras distintas: el valor medido y la fraccion que lo condena.
   expect_false(identical("1.000", "0.46"))
   # Y el dominio es el titular: las reservas de la misma tabla no lo cambian.
@@ -210,7 +210,7 @@ test_that("aviso B: un solo titular por debajo de 1 ya no es ponderacion anulada
 }
 
 .pid_hay_aviso_peso <- function(r) {
-  any(grepl("ponderacion queda sin efecto", r$sel$selection$weight_warning, fixed = TRUE))
+  any(grepl("ponderación queda sin efecto", r$sel$selection$weight_warning, fixed = TRUE))
 }
 
 test_that("motor: un estrato saturado da pi = 1 legitima y NO dispara ningun aviso", {

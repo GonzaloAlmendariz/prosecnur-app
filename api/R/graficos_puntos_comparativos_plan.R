@@ -9,7 +9,7 @@
   if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(trimws(x))) {
     .plan_spec_abort(
       "p_puntos_comparativos(): `", argumento,
-      "` debe ser character(1) no vacio."
+      "` debe ser character(1) no vacío."
     )
   }
   trimws(x)

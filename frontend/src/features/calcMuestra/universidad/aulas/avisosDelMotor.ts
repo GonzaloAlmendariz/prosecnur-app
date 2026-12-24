@@ -24,6 +24,8 @@
  * resume genérico y el crudo va detrás del disclosure. Nunca se descarta.
  */
 
+import { paraBuscar } from "../../../../lib/busqueda";
+
 export type AvisoTraducido = {
   /** Título propio; `null` deja el que trae el motor. */
   titulo: string | null;
@@ -84,7 +86,7 @@ const DICCIONARIO: Array<{ patron: RegExp; titulo: string; resumen: string }> = 
       "La selección corrió sin descontar repetidos.",
   },
   {
-    patron: /ajuste de tamano divulgado|balance del sorteo/i,
+    patron: /ajuste de tamano divulgado|balance (?:del sorteo|de la seleccion aleatoria)/i,
     // Título y resumen se componen aparte, porque el aviso puede traer sólo
     // ajustes, sólo balances o ambos, y un título fijo prometía las dos cosas
     // aunque el aviso trajera una. Ver `componerAvisoDeSorteo`.
@@ -109,9 +111,9 @@ const DICCIONARIO: Array<{ patron: RegExp; titulo: string; resumen: string }> = 
       "que cambia es que no será del perfil exacto.",
   },
   {
-    patron: /al menos 100 corridas|simulacion insuficiente/i,
+    patron: /al menos 100 (?:corridas|repeticiones)|simulacion insuficiente/i,
     titulo: "Simulación corta para leer estabilidad",
-    resumen: "La optimización por candidatas necesita al menos 100 corridas para una lectura preliminar.",
+    resumen: "La optimización por candidatas necesita al menos 100 repeticiones para una lectura preliminar.",
   },
 ];
 
@@ -129,9 +131,9 @@ const DICCIONARIO: Array<{ patron: RegExp; titulo: string; resumen: string }> = 
  * estratos balanceó» y otro de «8 ajustó; 4 balanceó», ambos bajo el mismo
  * título.
  */
-function componerAvisoDeSorteo(limpio: string): AvisoTraducido {
-  const ajustes = (limpio.match(/ajuste de tamano divulgado/gi) ?? []).length;
-  const balances = (limpio.match(/balance del sorteo/gi) ?? []).length;
+function componerAvisoDeSorteo(plano: string): AvisoTraducido {
+  const ajustes = (plano.match(/ajuste de tamano divulgado/gi) ?? []).length;
+  const balances = (plano.match(/balance (?:del sorteo|de la seleccion aleatoria)/gi) ?? []).length;
   const partes: string[] = [];
   if (ajustes) partes.push(`en ${ajustes} estrato${ajustes === 1 ? "" : "s"} la selección entregó más o menos aulas que la cuota y se corrigió con una selección ponderada`);
   if (balances) partes.push(`en ${balances} estrato${balances === 1 ? "" : "s"} balanceó con menos variables porque las demás no varían dentro del estrato`);
@@ -144,7 +146,7 @@ function componerAvisoDeSorteo(limpio: string): AvisoTraducido {
         : "Notas de esta selección";
   return {
     titulo,
-    resumen: partes.length ? `${partes.join("; ")}. El resultado final respeta las cuotas.` : "Esta corrida dejó notas de la selección.",
+    resumen: partes.length ? `${partes.join("; ")}. El resultado final respeta las cuotas.` : "Esta selección tiene notas del motor.",
     mostrarCrudo: true,
   };
 }
@@ -154,10 +156,12 @@ export function traducirAvisoDelMotor(detalle: string): AvisoTraducido {
   if (!limpio) {
     return { titulo: null, resumen: "Revisa la auditoría técnica del selector.", mostrarCrudo: false };
   }
-  const conocido = DICCIONARIO.find((entrada) => entrada.patron.test(limpio));
+  // Las selecciones guardadas traen el mensaje sin tildes y las nuevas con ellas: se compara sin tildes.
+  const plano = paraBuscar(limpio);
+  const conocido = DICCIONARIO.find((entrada) => entrada.patron.test(plano));
   if (conocido) {
-    if (!conocido.resumen && /ajuste de tamano divulgado|balance del sorteo/i.test(limpio)) {
-      return componerAvisoDeSorteo(limpio);
+    if (!conocido.resumen && /ajuste de tamano divulgado|balance (?:del sorteo|de la seleccion aleatoria)/i.test(plano)) {
+      return componerAvisoDeSorteo(plano);
     }
     return { titulo: conocido.titulo, resumen: conocido.resumen, mostrarCrudo: true };
   }
@@ -166,7 +170,7 @@ export function traducirAvisoDelMotor(detalle: string): AvisoTraducido {
       titulo: null,
       // Genérico a propósito: prometer más de lo que se sabe sería peor que
       // admitir que el detalle está en el mensaje del motor.
-      resumen: "El motor dejó una nota técnica sobre esta corrida.",
+      resumen: "El motor dejó una nota técnica sobre esta selección.",
       mostrarCrudo: true,
     };
   }
@@ -193,9 +197,9 @@ const NATURALEZA_POR_PATRON: Array<{ patron: RegExp; naturaleza: NaturalezaAviso
   // Lo que pide una decisión o deja al estudio con menos de lo que pidió.
   { patron: /reserva|profundidad|descuento_sin_ids|implementacion alternativa|no disponible o fallo/i, naturaleza: "asunto" },
   // Lo que sólo cuenta cómo se comportó el sorteo.
-  { patron: /ajuste de tamano divulgado|balance del sorteo|descuento secuencial/i, naturaleza: "nota" },
+  { patron: /ajuste de tamano divulgado|balance (?:del sorteo|de la seleccion aleatoria)|descuento secuencial/i, naturaleza: "nota" },
   // Lo que se resuelve corriendo algo.
-  { patron: /al menos \d+ corridas|simulacion insuficiente|auditoria_pendiente|simulaci.n corta/i, naturaleza: "pendiente" },
+  { patron: /al menos \d+ (?:corridas|repeticiones)|simulacion insuficiente|auditoria_pendiente|simulaci.n corta/i, naturaleza: "pendiente" },
 ];
 
 export function naturalezaDelAviso(risk: Record<string, unknown>): NaturalezaAviso {
@@ -205,7 +209,7 @@ export function naturalezaDelAviso(risk: Record<string, unknown>): NaturalezaAvi
   // La salud deriva de cifras del propio cálculo: si una cruza su umbral, hay
   // algo que mirar, no una nota de procedimiento.
   if (code.startsWith("salud_")) return "asunto";
-  const texto = `${code} ${String(risk.title ?? "")} ${String(risk.detail ?? "")}`;
+  const texto = paraBuscar(`${code} ${String(risk.title ?? "")} ${String(risk.detail ?? "")}`);
   const encontrado = NATURALEZA_POR_PATRON.find((entrada) => entrada.patron.test(texto));
   // Sin señal, se trata como asunto: callar algo que pedía atención es peor que
   // pedir atención de más.

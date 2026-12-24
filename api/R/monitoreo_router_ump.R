@@ -165,7 +165,7 @@
   cfg <- monitoreo_normalize_config(parsed$config %||% s$monitoreo_config %||% list(), main_data)
   family <- .monitoreo_scalar(cfg$monitoreo_profile$family, "")
   if (!identical(family, "territorial")) {
-    stop_api(400, "E_MONITOREO_UMP_EXPORT_FAMILY", "El export de UMPs esta disponible para Monitoreo territorial.")
+    stop_api(400, "E_MONITOREO_UMP_EXPORT_FAMILY", "El export de UMPs está disponible para Monitoreo territorial.")
   }
   report <- .monitoreo_territorial_occurrences_dashboard(sid, cfg)
   by_ump <- report$by_ump %||% list()

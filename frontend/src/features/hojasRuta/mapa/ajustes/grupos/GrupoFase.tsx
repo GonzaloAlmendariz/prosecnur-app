@@ -10,7 +10,7 @@ export function GrupoFase({ fase, reglaPiloto }: { fase: string; reglaPiloto: Re
       <dl className="hr-ajustes-formula" aria-label="Fase vigente">
         <div><dt>Fase</dt><dd>{fase === "pilot" ? "Piloto" : "Campo real"}</dd></div>
       </dl>
-      {reglaPiloto ? <section className="hr-ajustes-bloque">{reglaPiloto}</section> : <p className="hr-mapa-nota">{fase === "pilot" ? "La regla del piloto se decide en el campo real." : "Este estudio no tiene corrida piloto."}</p>}
+      {reglaPiloto ? <section className="hr-ajustes-bloque">{reglaPiloto}</section> : <p className="hr-mapa-nota">{fase === "pilot" ? "La regla del piloto se decide en el campo real." : "Este estudio no tiene selección piloto."}</p>}
     </div>
   );
 }

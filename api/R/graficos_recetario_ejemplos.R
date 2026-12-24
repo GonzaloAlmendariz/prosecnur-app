@@ -65,7 +65,7 @@
     stop_api(400L, "E_BAD_RECETARIO_EJEMPLO", "La página del recetario debe ser un número entero positivo.")
   }
   if (!is.null(clase) && !clase %in% .RECETARIO_EJEMPLO_CLASES) {
-    stop_api(400L, "E_BAD_RECETARIO_EJEMPLO", "«clase» debe ser lamina o grafico.")
+    stop_api(400L, "E_BAD_RECETARIO_EJEMPLO", "«clase» debe ser lámina o gráfico.")
   }
   cat <- .recetario_ejemplos_catalogo()
   ids <- vapply(cat$recetarios, function(r) as.character(r$id), character(1))

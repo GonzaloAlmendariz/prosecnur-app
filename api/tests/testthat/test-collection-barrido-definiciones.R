@@ -1,4 +1,4 @@
-# La definición de cada Status del barrido telefónico: dato del motor (las de la hoja Información
+# La definición de cada Estados del barrido telefónico: dato del motor (las de la hoja Información
 # del barrido de ACNUR PDM), guardada por campaña y escrita en el libro y en el Sheets.
 
 .mbd_code <- function(expr) tryCatch({ force(expr); NA_character_ }, api_error = function(e) e$code)
@@ -44,7 +44,7 @@ test_that("la definición se guarda en el PUT, vuelve en el GET y es opcional", 
 # La tabla de Status de la hoja Información empieza debajo de los cuatro campos y una fila en blanco.
 .mbd_info <- function(path) openxlsx::read.xlsx(path, sheet = "Información", startRow = 6, check.names = FALSE, sep.names = " ")
 
-test_that("el libro trae la hoja Información con cada Status y su definición", {
+test_that("el libro trae la hoja Información con cada Estados y su definición", {
   sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
   r <- collection_barrido_plantilla(sid, filas = 10)
   path <- session_get(sid)$files[[r$file_id]]$path

@@ -120,7 +120,7 @@ export function LibroDeBarrido({ config, campaignId, onCambio, acciones, salidas
       >
         <p className="rec-terr-nota">
           El Sheets donde trabajan los operadores. Barrido: una fila por caso con sus teléfonos y, al final, las columnas donde
-          anotan cada llamada; "Contactar después" se resalta y la hora acordada va en {vigente.observacion}.
+          anotan cada llamada. "Contactar después" se resalta y la hora acordada va en {vigente.observacion}.
         </p>
         <GlidingTabList
           className="rec-tel-libro-hojas"

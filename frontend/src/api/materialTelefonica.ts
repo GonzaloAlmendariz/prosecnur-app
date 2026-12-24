@@ -384,7 +384,7 @@ export async function apiMaterialTelefonicaPlantilla(campaignId: string): Promis
   );
   const o = esRegistro(r) ? r : {};
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió la plantilla.");
+  if (!file_id) throw new Error("El motor no devolvió la plantilla.");
   return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), filas: entero(o.filas), status: entero(o.status) };
 }
 
@@ -437,7 +437,7 @@ export async function apiMaterialTelefonicaBaseBarrido(campaignId: string): Prom
   );
   const o = esRegistro(r) ? r : {};
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió la base de barrido.");
+  if (!file_id) throw new Error("El motor no devolvió la base de barrido.");
   return {
     ...camposDeEntregable(o), file_id, filename: texto(o.filename), filas: entero(o.casos), status: 0,
     casos: entero(o.casos), muestra: entero(o.muestra), respaldo: entero(o.respaldo),
@@ -456,7 +456,7 @@ export function normalizarBarridoEnSheets(r: unknown): BarridoEnSheets {
   const lista = (v: unknown): unknown[] =>
     Array.isArray(v) ? v : typeof v === "string" ? [v] : esRegistro(v) && Object.keys(v).length ? [v] : [];
   const url = texto(o.url);
-  if (!url) throw new Error("El backend no devolvió el Sheets.");
+  if (!url) throw new Error("El motor no devolvió el Sheets.");
   return {
     url,
     hojas: lista(o.hojas).filter(esRegistro).map((h): PestanaSembrada => ({

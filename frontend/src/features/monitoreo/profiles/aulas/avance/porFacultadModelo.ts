@@ -393,9 +393,9 @@ function cuotaPorEje(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResum
     ? `${fmt(cumplen)} de ${fmt(conMeta.length)} ${plural} con meta ya cumplen`
     : `${esFemenino(eje.etiqueta) ? "Ninguna" : "Ningún"} ${enMinuscula(eje.etiqueta)} tiene meta`;
   const origen = eje.fuenteValor === "padron"
-    ? `; ${articulo(eje.etiqueta)} ${enMinuscula(eje.etiqueta)} sale del padrón con el código del alumno`
+    ? `, según ${articulo(eje.etiqueta)} ${enMinuscula(eje.etiqueta)} del padrón con el código del alumno`
     : eje.fuenteValor === "plan"
-      ? `; ${articulo(eje.etiqueta)} ${enMinuscula(eje.etiqueta)} sale del plan de cursos-horario`
+      ? `, según ${articulo(eje.etiqueta)} ${enMinuscula(eje.etiqueta)} del plan de cursos-horario`
       : "";
   return { tipo: "eje", titulo, sub: `${cuenta}${origen}`, filas };
 }
@@ -488,7 +488,7 @@ function consumoDe(
   }
   const colchon = colchonPorFacultad(agenda, eje.columna).filter((f) => f.gastadas + f.libres > 0);
   if (!colchon.length) {
-    return { filas: [], sub, vacio: { causa: "El sorteo no dotó de reservas de cadena a ningún titular.", clase: "legitimo" } };
+    return { filas: [], sub, vacio: { causa: "La selección aleatoria no dotó de reservas de cadena a ningún titular.", clase: "legitimo" } };
   }
   const maximo = Math.max(...colchon.map((f) => f.gastadas + f.libres));
   const filas = colchon
@@ -580,7 +580,7 @@ export function construirPorFacultad(dashboard: MonitoreoAulasDashboard | null):
   const discrepancias = (rep?.discrepancias ?? []).map((d) => texto(d.texto)).filter(Boolean);
   const avisoDelEje = [texto(bloque?.aviso_eje), ...discrepancias].filter(Boolean).join(" ") || null;
   const conPlanner = rep?.origen === "planner" && procedencia && procedencia.chip
-    ? { ...procedencia, detalle: `${procedencia.detalle}${procedencia.detalle ? " " : ""}Universo y variables declarados en el Planner.` }
+    ? { ...procedencia, detalle: `${procedencia.detalle}${procedencia.detalle ? " " : ""}Universo y variables declarados en la Ficha del estudio.` }
     : procedencia;
   return {
     estado, eje, rotulo, cuota,

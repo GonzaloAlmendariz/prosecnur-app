@@ -171,7 +171,7 @@ test_that("anclas hacen matching exacto, cercano solo en tamano y degradan rotul
   expect_identical(nearest$matched_dimension, "tamano")
   expect_identical(nearest$matched_key, "T2")
   expect_identical(nearest$match_level, "tamano_cercano")
-  expect_match(nearest$warning, "tamano", ignore.case = TRUE)
+  expect_match(nearest$warning, "tamaño", ignore.case = TRUE)
 
   incompatible <- .i18b_anchor(anchors, "modality", "fac_a")
   expect_identical(incompatible$match_level, "incompatible")

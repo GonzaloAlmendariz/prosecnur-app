@@ -64,7 +64,7 @@ export function ClassroomMethodSources({
     { label: "Fuente académica", value: selection?.academic_reference ?? "Deville & Tillé; Statistics Canada; Groves & Heeringa" },
     { label: "Implementación", value: selection?.implementation_reference ?? "sampling::samplecube(); BalancedSampling::lcube/lpm2" },
     { label: "Probabilidades", value: selection ? classroomProbabilitySourceLabel(selection.probability_source) : classroomMethodLabel(comparison?.recommendation?.method_id ?? "") || "pendiente" },
-    { label: "Pesos", value: selection?.weight_source ?? "peso del curso-horario = 1 / probabilidad final; probabilidad estudiantil agregada" },
+    { label: "Pesos", value: selection?.weight_source ?? "peso del curso-horario = 1 / probabilidad final. Probabilidad estudiantil agregada" },
     { label: "No respuesta", value: selection?.nonresponse_policy ?? "códigos de disposición y ajuste posterior por dominio" },
   ];
   return (

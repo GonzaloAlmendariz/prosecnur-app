@@ -25,7 +25,7 @@ const CAMPOS: ReadonlyArray<{ campo: CampoDeTextoDelLibro; placeholder: string; 
   { campo: "speech_whatsapp", placeholder: "Mensaje para pedir un horario de llamada por WhatsApp", multilinea: true },
 ];
 
-export const SIN_DEFINICION = "Sin definición; se escribe en Status del barrido";
+export const SIN_DEFINICION = "Sin definición; se escribe en Estados del barrido";
 
 export function HojaInformacion({ config, guardar }: Props) {
   const idTitulo = useId();
@@ -49,21 +49,21 @@ export function HojaInformacion({ config, guardar }: Props) {
           ))}
         </PulsoFieldRow>
         <section className="rec-tel-libro-status" aria-labelledby={idTitulo}>
-          <h4 id={idTitulo}>Status y su definición</h4>
+          <h4 id={idTitulo}>Estados y su definición</h4>
           <div className="rec-tel-libro-tabla">
             <div className="rec-tel-libro-tabla-cabeza" aria-hidden>
               <span>Status</span>
               <span>Definición</span>
             </div>
             {config.status.length ? (
-              <dl data-qa-geometry-exento="celdas de la tabla Status y Definición">
+              <dl data-qa-geometry-exento="celdas de la tabla de estados y definiciones">
                 {config.status.flatMap((s) => [
                   <dt key={`${s.codigo}-n`}>{s.status}</dt>,
                   <dd key={`${s.codigo}-d`} className={s.definicion ? undefined : "is-vacia"}>{s.definicion || SIN_DEFINICION}</dd>,
                 ])}
               </dl>
             ) : (
-              <p className="rec-tel-libro-vacio">Sin status en el catálogo; se agregan en Status del barrido</p>
+              <p className="rec-tel-libro-vacio">Sin estados en el catálogo; se agregan en Estados del barrido</p>
             )}
           </div>
         </section>

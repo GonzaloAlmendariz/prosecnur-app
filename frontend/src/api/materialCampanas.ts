@@ -367,7 +367,7 @@ function normalizarTipo(valor: unknown): DisponibilidadDeTipo | null {
 }
 
 export function normalizarRegistroDeCampanas(valor: unknown): RegistroDeCampanas {
-  if (!esRegistro(valor)) throw new Error("El backend devolvió un registro de campañas inválido.");
+  if (!esRegistro(valor)) throw new Error("El motor devolvió un registro de campañas inválido.");
   const vistas = new Set<string>();
   const campaigns: CampanaMaterial[] = [];
   for (const crudo of lista(valor.campaigns)) {
@@ -393,7 +393,7 @@ export function normalizarRegistroDeCampanas(valor: unknown): RegistroDeCampanas
 
 export function normalizarEscrituraDeCampana(valor: unknown): EscrituraDeCampana {
   const campaign = esRegistro(valor) ? normalizarCampana(valor.campaign) : null;
-  if (!esRegistro(valor) || !campaign) throw new Error("El backend devolvió una campaña inválida.");
+  if (!esRegistro(valor) || !campaign) throw new Error("El motor devolvió una campaña inválida.");
   return {
     campaign,
     registry_revision: enteroONulo(valor.registry_revision),

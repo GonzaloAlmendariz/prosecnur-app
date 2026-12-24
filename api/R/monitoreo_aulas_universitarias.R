@@ -3136,7 +3136,7 @@ monitoreo_aulas_dashboard <- function(plan = list(), responses = data.frame(), c
         # problema, es el orden del trabajo.
         if ((enlaces$sin_personalizar %||% 0L) > 0L) {
           sprintf(
-            paste0("Los %d enlaces del plan son direcciones base, sin el parametro por ",
+            paste0("Los %d enlaces del plan son direcciones base, sin el parámetro por ",
                    "unidad que distingue a cada curso-horario. Se comprobara cuando se ",
                    "generen los enlaces personalizados y sus QR."),
             enlaces$sin_personalizar

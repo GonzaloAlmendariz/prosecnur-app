@@ -91,7 +91,7 @@ test_that("«Avance diario» no desaparece cuando no hay serie", {
   expect_true(any(grepl("^Avance diario$", textos)),
               info = "la seccion se esfumo en vez de contener su vacio")
   # Y dice la CAUSA, no solo el hecho.
-  expect_true(any(grepl("no hay (efectivas por dia|base de respuestas)", textos)),
+  expect_true(any(grepl("no hay (efectivas por día|base de respuestas)", textos)),
               info = paste(utils::head(textos, 40), collapse = " | "))
 })
 

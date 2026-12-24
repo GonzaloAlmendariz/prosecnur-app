@@ -110,7 +110,7 @@ export function FichaCorrida({
           <div className="cmg-avisos-vivos" aria-live="polite">
             {desactualizado && (
               <AvisoModulo tone="warn" role="note" title="La selección quedó desactualizada">
-                {desactualizado.texto} Vuelve a sortear.
+                {desactualizado.texto} Repite la selección.
               </AvisoModulo>
             )}
             {c.piso_incumplible && (

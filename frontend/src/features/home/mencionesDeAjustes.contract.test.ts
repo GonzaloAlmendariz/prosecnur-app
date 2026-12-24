@@ -41,6 +41,7 @@ describe("los avisos que mandan a Ajustes", () => {
   });
 
   it("cada mención de la app y del motor nombra una sección que existe", () => {
+    expect(FUENTES.length).toBeGreaterThan(1000);
     const rotas = FUENTES.flatMap(({ ruta, texto }) => mencionesRotas(texto).map((m) => `${ruta}: ${m}`));
     expect(rotas).toEqual([]);
   });

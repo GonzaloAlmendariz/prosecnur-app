@@ -137,16 +137,16 @@ calc_muestra_general_exportar_workbook <- function(corrida, marco, comp, resulta
   col <- marco$columnas %||% list()
 
   # --- Corrida -------------------------------------------------------------
-  pulso_xlsx_new_sheet(wb, "Corrida")
-  openxlsx::writeData(wb, "Corrida", "Sorteo de la muestra", startRow = 1, startCol = 1)
-  openxlsx::addStyle(wb, "Corrida", titulo, rows = 1, cols = 1)
+  pulso_xlsx_new_sheet(wb, "Selección")
+  openxlsx::writeData(wb, "Selección", "Selección aleatoria de la muestra", startRow = 1, startCol = 1)
+  openxlsx::addStyle(wb, "Selección", titulo, rows = 1, cols = 1)
   ficha <- data.frame(
     campo = c("Componente", "Método de selección", "Universo (N del marco)",
-              "n a campo sorteado", "Titulares", "Reservas", "Semilla",
-              "Generador aleatorio", "Versión de R", "Identificador de corrida",
+              "n a campo seleccionado", "Titulares", "Reservas", "Semilla",
+              "Generador aleatorio", "Versión de R", "Identificador de la selección",
               "Hash del marco (SHA-256)", "Hash de la configuración",
               "Archivo del marco", "Hoja", "Columna id", "Columna estrato",
-              "Columna tamaño", "Fecha del sorteo (UTC)"),
+              "Columna tamaño", "Fecha de la selección aleatoria (UTC)"),
     valor = c(comp$actor %||% "", .cm_general_metodo_rotulo(cr$metodo, corrida$estratos),
               as.character(cr$N), as.character(corrida$n_fuente), as.character(cr$n_titulares),
               as.character(cr$n_reservas), as.character(cr$semilla), cr$rng_kind, cr$r_version,
@@ -155,19 +155,19 @@ calc_muestra_general_exportar_workbook <- function(corrida, marco, comp, resulta
               if (nzchar(col$tamano %||% "")) col$tamano else "—", corrida$sorteado_at %||% ""),
     stringsAsFactors = FALSE
   )
-  openxlsx::writeData(wb, "Corrida", ficha, startRow = 3, colNames = FALSE)
-  openxlsx::addStyle(wb, "Corrida", cuerpo, rows = 3:(2 + nrow(ficha)), cols = 1:2, gridExpand = TRUE)
+  openxlsx::writeData(wb, "Selección", ficha, startRow = 3, colNames = FALSE)
+  openxlsx::addStyle(wb, "Selección", cuerpo, rows = 3:(2 + nrow(ficha)), cols = 1:2, gridExpand = TRUE)
   fila_nota <- 4 + nrow(ficha)
   notas <- c(
-    "Para repetir el sorteo: el mismo archivo de marco (mismo hash), la misma semilla y el mismo método dan el mismo listado en cualquier máquina.",
+    "Para repetir la selección aleatoria: el mismo archivo de marco (mismo hash), la misma semilla y el mismo método dan el mismo listado en cualquier máquina.",
     "El peso base de cada titular es 1/π. Las reservas no tienen π propia: si se libera un lote, la π del estrato se recalcula como (n_h + liberadas)/N_h."
   )
   notas <- c(notas, .cm_general_nota_varianza(cr$metodo, cr$modalidad))
   if (isTRUE(cr$piso_incumplible)) notas <- c(notas, "El piso por estrato no cabía en n: se repartió proporcional sin piso.")
-  if (isTRUE(cr$reservas_omitidas_pps)) notas <- c(notas, "En PPS no se sortean reservas: su π al liberarlas no sería exacta.")
-  openxlsx::writeData(wb, "Corrida", notas, startRow = fila_nota, startCol = 1)
-  openxlsx::addStyle(wb, "Corrida", nota, rows = fila_nota:(fila_nota + length(notas) - 1), cols = 1)
-  openxlsx::setColWidths(wb, "Corrida", cols = 1:2, widths = c(30, 70))
+  if (isTRUE(cr$reservas_omitidas_pps)) notas <- c(notas, "En PPS no se seleccionan reservas: su π al liberarlas no sería exacta.")
+  openxlsx::writeData(wb, "Selección", notas, startRow = fila_nota, startCol = 1)
+  openxlsx::addStyle(wb, "Selección", nota, rows = fila_nota:(fila_nota + length(notas) - 1), cols = 1)
+  openxlsx::setColWidths(wb, "Selección", cols = 1:2, widths = c(30, 70))
 
   # --- Memoria de cálculo --------------------------------------------------
   memoria <- calc_muestra_general_memoria(comp, resultado)

@@ -70,7 +70,7 @@ function isRecord(value: unknown): value is UnknownRecord {
 }
 
 function contractError(detail: string): Error {
-  return new Error(`El backend devolvió un catálogo de materiales inválido: ${detail}`);
+  return new Error(`El motor devolvió un catálogo de materiales inválido: ${detail}`);
 }
 
 function str(value: unknown): string {

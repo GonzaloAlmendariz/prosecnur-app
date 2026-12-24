@@ -150,7 +150,7 @@ function porDiaDe(dashboard: MonitoreoAulasDashboard): PorDia {
   const media = numeroONulo(dashboard.ritmo_diario?.media_diaria);
   return {
     tipo: "barras",
-    sub: media != null ? `volumen; media de ${unDecimalPerfil(media)} por día con campo` : `volumen de ${fmt(dias.length)} días`,
+    sub: media != null ? `volumen. Media de ${unDecimalPerfil(media)} por día con campo` : `volumen de ${fmt(dias.length)} días`,
     barras: dias.map((d) => {
       const dia = diaDeLaSemana(d.fecha);
       const nombre = dia == null ? "" : DIAS_CORTOS[dia];
@@ -243,7 +243,7 @@ function porHoraDe(dashboard: MonitoreoAulasDashboard): PorHora {
   ].filter(Boolean).join(" ");
   return {
     tipo: "barras",
-    sub: `efectivas contra lo esperado de los cursos-horario aplicados a esa hora; 100 % es lo previsto`,
+    sub: `efectivas contra lo esperado de los cursos-horario aplicados a esa hora. 100 % es lo previsto`,
     barras,
     pie: pie || null,
   };
@@ -364,7 +364,7 @@ function aplicadoresDe(dashboard: MonitoreoAulasDashboard): Aplicadores {
   const conEvidencia = r.grupos.filter((g) => !g.pocos && g.grupo !== "Sin aplicador").length;
   return {
     tipo: "tabla",
-    sub: `${fmt(conEvidencia)} con ${fmt(3)} o más cursos-horario; los demás, al final`,
+    sub: `${fmt(conEvidencia)} con ${fmt(3)} o más cursos-horario. Los demás, al final`,
     filas: ordenados.map((g) => ({
       clave: g.grupo,
       aplicador: g.grupo,

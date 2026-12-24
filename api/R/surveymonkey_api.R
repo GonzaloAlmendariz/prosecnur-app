@@ -287,7 +287,7 @@ sm_api_list_surveys <- function(token, base_url = "https://api.surveymonkey.com/
     if (res$status_code == 401L) {
       stop("Token rechazado por SurveyMonkey (HTTP 401).", call. = FALSE)
     }
-    stop(sprintf("API SurveyMonkey devolvio HTTP %d: %s", res$status_code, body), call. = FALSE)
+    stop(sprintf("API SurveyMonkey devolvió HTTP %d: %s", res$status_code, body), call. = FALSE)
   }
 
   parsed <- if (nzchar(body)) {
@@ -768,7 +768,7 @@ sm_api_enrich_response_recipients <- function(data,
   if (length(failed_collectors)) {
     warning(
       sprintf(
-        "SurveyMonkey: fallo el enriquecimiento de destinatarios en %d colector(es) (%s); esas filas quedan sin datos de destinatario.",
+        "SurveyMonkey: falló el enriquecimiento de destinatarios en %d colector(es) (%s); esas filas quedan sin datos de destinatario.",
         length(unique(failed_collectors)), paste(unique(failed_collectors), collapse = ", ")
       ),
       call. = FALSE
@@ -926,7 +926,7 @@ sm_api_fetch_responses_bulk <- function(survey_id,
     stop("SurveyMonkey rechazo el acceso a respuestas por limite del plan.", call. = FALSE)
   }
   if (res$status_code >= 400L) {
-    stop(sprintf("API SurveyMonkey devolvio HTTP %d: %s", res$status_code, body), call. = FALSE)
+    stop(sprintf("API SurveyMonkey devolvió HTTP %d: %s", res$status_code, body), call. = FALSE)
   }
 
   parsed <- jsonlite::fromJSON(body, simplifyVector = FALSE)
@@ -1022,7 +1022,7 @@ sm_api_fetch_all_responses_bulk <- function(survey_id,
     if (length(rows) < min(per_page, 100L)) break
     page <- page + 1L
     if (page > max_pages) {
-      stop("Se alcanzo el limite de paginas configurado para SurveyMonkey.", call. = FALSE)
+      stop("Se alcanzó el límite de páginas configurado para SurveyMonkey.", call. = FALSE)
     }
   }
   max_modified_at <- .sm_api_max_modified_at(out)

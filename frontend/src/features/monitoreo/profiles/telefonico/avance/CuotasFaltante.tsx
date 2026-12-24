@@ -101,7 +101,7 @@ function BloqueReferencial({ filas, segmento }: { filas: FilaReferencial[]; segm
       data-qa-geometry-member="referenciales">
       <header className="mon-ctl-panel-cabecera">
         <b>Referenciales</b>
-        <span>Se describen frente al listado; no tienen faltante ni se cumplen</span>
+        <span>Se describen frente al listado. No tienen faltante ni se cumplen</span>
       </header>
       {filas.length ? (
         <div className="mon-tel-cuotas-ref-cuerpo">

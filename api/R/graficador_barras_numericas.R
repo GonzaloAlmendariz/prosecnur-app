@@ -304,7 +304,7 @@ graficar_barras_numericas <- function(
       values_to = ".valor"
     )
 
-  if (!is.numeric(df_long$.valor)) stop("Las columnas de `vars_valor` deben ser numericas.", call. = FALSE)
+  if (!is.numeric(df_long$.valor)) stop("Las columnas de `vars_valor` deben ser numéricas.", call. = FALSE)
 
   df_long$.serie <- dplyr::recode(df_long$.col_val, !!!etiquetas_series)
   serie_lvls <- unname(etiquetas_series)
@@ -380,7 +380,7 @@ graficar_barras_numericas <- function(
   if (isTRUE(mostrar_valores)) {
 
     if (!requireNamespace("scales", quietly = TRUE)) {
-      stop("Para etiquetas numericas se requiere 'scales'.", call. = FALSE)
+      stop("Para etiquetas numéricas se requiere 'scales'.", call. = FALSE)
     }
 
     df_lab <- df_long
@@ -1058,14 +1058,14 @@ graficar_histograma <- function(
 
   if (!is.data.frame(data)) stop("`data` debe ser un data.frame.", call. = FALSE)
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    stop("`var` debe ser character(1) no vacio.", call. = FALSE)
+    stop("`var` debe ser character(1) no vacío.", call. = FALSE)
   }
   var <- trimws(var)
   if (!var %in% names(data)) stop("La variable `var` no existe en `data`.", call. = FALSE)
 
   if (!is.null(grupo)) {
     if (!is.character(grupo) || length(grupo) != 1L || !nzchar(trimws(grupo))) {
-      stop("`grupo` debe ser NULL o character(1) no vacio.", call. = FALSE)
+      stop("`grupo` debe ser NULL o character(1) no vacío.", call. = FALSE)
     }
     grupo <- trimws(grupo)
     if (!grupo %in% names(data)) stop("La variable `grupo` no existe en `data`.", call. = FALSE)
@@ -1074,7 +1074,7 @@ graficar_histograma <- function(
   x <- suppressWarnings(as.numeric(data[[var]]))
   peso <- .graficos_peso_columna(data, var_peso)
   keep <- is.finite(x) & peso > 0
-  if (!any(keep)) stop("`var` no tiene valores numericos finitos.", call. = FALSE)
+  if (!any(keep)) stop("`var` no tiene valores numéricos finitos.", call. = FALSE)
 
   estilo <- match.arg(estilo)
   if (identical(estilo, "recetario") && .histograma_recetario_aplica(x[keep], grupo, bins, ancho_bin)) {
@@ -1116,7 +1116,7 @@ graficar_histograma <- function(
       g <- g[ok_g]
       niveles_grupo <- unique(g)
     }
-    if (!nrow(d)) stop("No hay casos validos despues de filtrar `grupo`.", call. = FALSE)
+    if (!nrow(d)) stop("No hay casos válidos después de filtrar `grupo`.", call. = FALSE)
     niveles_grupo <- niveles_grupo[!is.na(niveles_grupo) & nzchar(trimws(niveles_grupo))]
     d$.grupo <- g
   }
@@ -1132,7 +1132,7 @@ graficar_histograma <- function(
     keep_group <- !(.norm_group(d$.grupo) %in% excl_norm)
     d <- d[keep_group, , drop = FALSE]
     niveles_grupo <- niveles_grupo[!(.norm_group(niveles_grupo) %in% excl_norm)]
-    if (!nrow(d)) stop("No hay casos validos despues de excluir grupos.", call. = FALSE)
+    if (!nrow(d)) stop("No hay casos válidos después de excluir grupos.", call. = FALSE)
   }
   if (!is.null(orden_grupos) && length(orden_grupos)) {
     orden_grupos <- as.character(unlist(orden_grupos, use.names = FALSE))
@@ -1150,7 +1150,7 @@ graficar_histograma <- function(
   if (!is.null(ancho_bin)) {
     ancho_bin <- as.numeric(ancho_bin)
     if (!is.finite(ancho_bin) || ancho_bin <= 0) {
-      stop("`ancho_bin` debe ser numerico positivo.", call. = FALSE)
+      stop("`ancho_bin` debe ser numérico positivo.", call. = FALSE)
     }
     breaks <- seq(lo, hi, by = ancho_bin)
     if (tail(breaks, 1) <= max(d$.x, na.rm = TRUE)) {
@@ -1416,7 +1416,7 @@ graficar_histograma <- function(
   y_lab <- switch(
     modo,
     porcentaje_total = "Porcentaje del total",
-    porcentaje_bin = "Proporcion dentro del intervalo",
+    porcentaje_bin = "Proporción dentro del intervalo",
     conteo = "Frecuencia"
   )
   y_max <- if (identical(modo, "porcentaje_bin")) 1 else max(stats::aggregate(.valor ~ .bin, tab, sum)$.valor, na.rm = TRUE)

@@ -81,7 +81,7 @@ describe("Telefónica › Operadores", () => {
   });
 });
 
-describe("Telefónica › Status del barrido", () => {
+describe("Telefónica › Estados del barrido", () => {
   it("pinta las cinco clases con su conteo y el número de orden de cada status", async () => {
     await act(async () => { raiz.render(<TableroDeStatus config={config()} guardando={false} error="" guardar={vi.fn(async () => true)} />); });
     const columnas = [...contenedor.querySelectorAll<HTMLElement>(".rec-tel-st-columna")];

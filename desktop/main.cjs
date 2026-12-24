@@ -46,7 +46,7 @@ function showFatalErrorDialog(err, source) {
     const choice = dialog.showMessageBoxSync({
       type: "error",
       title: "Prosecnur tuvo un problema",
-      message: "Algo fallo al iniciar Prosecnur.",
+      message: "Algo falló al iniciar Prosecnur.",
       detail,
       buttons: ["Copiar detalles", "Cerrar"],
       defaultId: 0,
@@ -1767,12 +1767,12 @@ async function startBackendImpl() {
         requestedPort < MIN_R_PORT ||
         requestedPort > MAX_R_PORT) {
       throw new Error(
-        `PULSO_PORT debe ser un puerto local valido en modo Electron+Vite. Recibido: ${process.env.PULSO_PORT || "(vacio)"}`
+        `PULSO_PORT debe ser un puerto local válido en modo Electron+Vite. Recibido: ${process.env.PULSO_PORT || "(vacio)"}`
       );
     }
     if (!(await canUsePort(requestedPort))) {
       throw new Error(
-        `PULSO_PORT=${requestedPort} ya esta ocupado. En modo Electron+Vite no se cambia de puerto automaticamente ` +
+        `PULSO_PORT=${requestedPort} ya está ocupado. En modo Electron+Vite no se cambia de puerto automáticamente ` +
         `porque Vite proxya /api a ese puerto. Cierra el proceso que lo usa o elige otro PULSO_PORT.`
       );
     }
@@ -2394,7 +2394,7 @@ if (!gotLock) {
         process.env.RHOME = macSetup.rHome;
       }
     } catch (err) {
-      writeLog(`[bootstrap] fallo: ${err && err.message ? err.message : err}\n`);
+      writeLog(`[bootstrap] falló: ${err && err.message ? err.message : err}\n`);
       app.quit();
       return;
     }

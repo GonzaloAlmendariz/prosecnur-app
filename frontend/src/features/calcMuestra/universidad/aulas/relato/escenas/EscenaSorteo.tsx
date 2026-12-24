@@ -417,7 +417,7 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
                 <span className="cmv2-relato-paso-orden">…</span>
                 <span className="cmv2-relato-paso-quien">
                   <strong>+{fmtInt(ocultos)} pasos más</strong>
-                  <small>agregados por el tope de la vista; el orden completo vive en la corrida</small>
+                  <small>agregados por el tope de la vista; el orden completo vive en la selección</small>
                 </span>
               </li>
             )}
@@ -462,7 +462,7 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
         />
       )}
       {escena.ajustesTamano.length > 0 && (
-        <ul className="cmv2-relato-huecos is-ajuste" aria-label="Ajustes de tamaño divulgados por la corrida">
+        <ul className="cmv2-relato-huecos is-ajuste" aria-label="Ajustes de tamaño divulgados por la selección">
           {escena.ajustesTamano.map((texto) => (
             <li key={texto}>{texto}</li>
           ))}

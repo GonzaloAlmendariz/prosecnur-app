@@ -503,7 +503,7 @@ describe("Frecuencias: se vuelve a pedir cuando cambia lo que cambia el archivo"
     await pulsar("Formulario");
     expect(hoja()?.hasAttribute("data-releyendo")).toBe(true);
     const s = await store();
-    await act(async () => { s.getState().setErrorGuardado("Sin conexión con el backend."); });
+    await act(async () => { s.getState().setErrorGuardado("Sin conexión con el motor."); });
     expect(texto().match(/No se pudieron guardar los ajustes\. La vista previa muestra los anteriores\./g)).toHaveLength(1);
     expect(hoja()?.hasAttribute("data-releyendo")).toBe(false);
     expect(boton("Generar Excel")?.disabled).toBe(true);

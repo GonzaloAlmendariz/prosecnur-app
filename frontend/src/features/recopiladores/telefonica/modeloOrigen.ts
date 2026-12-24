@@ -1,4 +1,4 @@
-// Origen de la campaña telefónica (ADR 0155 §4): el catálogo de Status agrupado por
+// Origen de la campaña telefónica (ADR 0155 §4): el catálogo de estados agrupado por
 // clase y la lista de operadores. Funciones puras; la vista sólo pinta y guarda con
 // el PUT de la configuración, que conserva el orden del catálogo, la clase y la definición
 // de cada status (collection_campaigns_telefonica.R). Ese PUT reemplaza el catálogo entero:

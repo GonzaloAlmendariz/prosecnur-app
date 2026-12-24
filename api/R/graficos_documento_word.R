@@ -48,9 +48,9 @@
   }
   if (!is.null(x$indices) && length(.as_json_list(x$indices))) {
     ind <- .as_json_list(x$indices)
-    if (!is.list(ind) || is.null(names(ind))) stop_api(400, "E_BAD_DOCUMENTO_WORD", "«indices» debe ser un objeto con contenido, graficos y tablas.")
+    if (!is.list(ind) || is.null(names(ind))) stop_api(400, "E_BAD_DOCUMENTO_WORD", "«índices» debe ser un objeto con contenido, gráficos y tablas.")
     mal <- setdiff(names(ind), c("contenido", "graficos", "tablas"))
-    if (length(mal)) stop_api(400, "E_BAD_DOCUMENTO_WORD", sprintf("«indices» no admite «%s»; admite contenido, graficos y tablas.", mal[1]))
+    if (length(mal)) stop_api(400, "E_BAD_DOCUMENTO_WORD", sprintf("«índices» no admite «%s»; admite contenido, gráficos y tablas.", mal[1]))
     oi <- list()
     if (!is.null(ind$contenido)) {
       v <- unlist(ind$contenido)
@@ -61,7 +61,7 @@
       if (is.null(ind[[k]])) next
       v <- unlist(ind[[k]])
       ok <- length(v) == 1L && !is.na(v) && (is.logical(v) || tolower(trimws(as.character(v))) %in% c("inicio", "anexo"))
-      if (!ok) stop_api(400, "E_BAD_DOCUMENTO_WORD", sprintf("«indices.%s» debe ser inicio, anexo o false.", k))
+      if (!ok) stop_api(400, "E_BAD_DOCUMENTO_WORD", sprintf("«índices.%s» debe ser inicio, anexo o false.", k))
       oi[[k]] <- if (is.logical(v)) { if (v) "inicio" else FALSE } else tolower(trimws(as.character(v)))
     }
     if (length(oi)) out$indices <- oi

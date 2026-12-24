@@ -232,7 +232,7 @@ monitoreo_aulas_publicar_marcas <- function(spreadsheet_id, plan = list(),
   }, plan %||% list())
   if (!length(marcadas)) {
     stop_api(409, "E_MARCAS_SIN_NADA_QUE_PUBLICAR",
-             "No hay ningun curso-horario marcado como refuerzo por contactar.")
+             "No hay ningún curso-horario marcado como refuerzo por contactar.")
   }
 
   pendientes <- vapply(marcadas, function(r) .mams_txt(r$operational_code), character(1))
@@ -386,10 +386,10 @@ monitoreo_aulas_publicar_marcas_texto <- function(out) {
   n_res <- length(out$respetadas %||% list())
   n_sin <- length(out$sin_fila %||% character(0))
   verbo <- if (isTRUE(out$aplicado)) "Se pintaron" else "Se pintarian"
-  partes <- sprintf("%s %d %s en la hoja de agendacion", verbo, n_esc,
+  partes <- sprintf("%s %d %s en la hoja de agendación", verbo, n_esc,
                     if (n_esc == 1) "celda" else "celdas")
   if (n_res) {
-    partes <- paste0(partes, sprintf("; %d %s porque el equipo ya escribio ahi",
+    partes <- paste0(partes, sprintf("; %d %s porque el equipo ya escribió ahi",
                                      n_res, if (n_res == 1) "se respeto" else "se respetaron"))
   }
   if (n_sin) {

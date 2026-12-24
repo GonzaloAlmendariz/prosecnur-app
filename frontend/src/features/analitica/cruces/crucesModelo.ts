@@ -347,7 +347,7 @@ export function filasDeLaRegla(regla: CrucesPreviewRegla, ponderado: boolean): F
     filas.push({ rotulo: "Base mínima", valor: `${formatoConteo(regla.base_minima)} casos sin ponderar por columna` });
   }
   if (regla.max_letras !== null) {
-    filas.push({ rotulo: "Letras", valor: `Hasta ${formatoConteo(regla.max_letras)} columnas; con más, cada una frente al resto` });
+    filas.push({ rotulo: "Letras", valor: `Hasta ${formatoConteo(regla.max_letras)} columnas. Con más, cada una frente al resto` });
   }
   // Lo que el motor saca de la prueba por su rótulo o su código (`.SIG_FUERA_DE_PRUEBA_RX`), salvo con `incluir_ns`.
   filas.push({

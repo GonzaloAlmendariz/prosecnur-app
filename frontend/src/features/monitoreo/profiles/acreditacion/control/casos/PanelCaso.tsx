@@ -181,7 +181,7 @@ export function PanelCaso({
               />
             </label>
             {modelo.opcionesOcultas > 0 ? (
-              <small className="acr-av-tenue">{`Se muestran ${fmt(modelo.opcionesVisibles.length)} de ${fmt(modelo.opciones.length)}; ${busqueda ? "afina la búsqueda" : "busca para encontrar al resto"}.`}</small>
+              <small className="acr-av-tenue">{`Se muestran ${fmt(modelo.opcionesVisibles.length)} de ${fmt(modelo.opciones.length)}. ${busqueda ? "Afina la búsqueda" : "Busca para encontrar al resto"}.`}</small>
             ) : null}
             {padron.estado === "cargando" ? (
               <VacioDeBloque vacio="cargando" icono={null} titulo="Cargando el padrón de este público…" />

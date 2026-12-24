@@ -143,13 +143,13 @@ p_serie_temporal <- function(
   }
   .serie_sig_sin_cruce(mostrar_significancia)   # L10-9: entre olas no se marca; se dice en vez de callar
   if (!is.list(vars) || !length(vars)) {
-    .plan_spec_abort("p_serie_temporal(): `vars` debe ser una lista nombrada no vacia.")
+    .plan_spec_abort("p_serie_temporal(): `vars` debe ser una lista nombrada no vacía.")
   }
   if (is.null(names(vars)) || any(!nzchar(trimws(names(vars))))) {
-    .plan_spec_abort("p_serie_temporal(): cada tema necesita nombre — es la etiqueta de la linea.")
+    .plan_spec_abort("p_serie_temporal(): cada tema necesita nombre — es la etiqueta de la línea.")
   }
   if (!length(.radar_mb_codigos(corte))) {
-    .plan_spec_abort("p_serie_temporal(): `corte` debe traer al menos un codigo de la escala.")
+    .plan_spec_abort("p_serie_temporal(): `corte` debe traer al menos un código de la escala.")
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")

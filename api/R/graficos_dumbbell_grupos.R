@@ -106,7 +106,7 @@
   if (!length(refs) || any(is.na(refs) | !nzchar(trimws(refs)))) {
     .plan_spec_abort("p_dumbbell(): con `cruce`, `vars` debe traer al menos una pregunta.")
   }
-  if (!length(.radar_mb_codigos(corte))) .plan_spec_abort("p_dumbbell(): `corte` debe traer al menos un codigo de la escala.")
+  if (!length(.radar_mb_codigos(corte))) .plan_spec_abort("p_dumbbell(): `corte` debe traer al menos un código de la escala.")
   grupos <- trimws(as.character(unlist(grupos)))
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   ov <- .dumbbell_slot_overrides(overrides, orden, mostrar_brecha, umbral_brecha_pct, etiqueta_brecha)   # O7c

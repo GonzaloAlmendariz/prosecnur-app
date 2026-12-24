@@ -140,7 +140,7 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
       >
         <p className="rec-terr-nota">
           Lo que abre el supervisor: la respuesta de la plataforma y el status del barrido, protegidos, y sus columnas al final. El
-          Status de la supervisión usa la misma lista del barrido; Monitoreo lee el Status final.
+          Status de la supervisión usa la misma lista del barrido. Monitoreo lee el Status final.
         </p>
         <figure className="rec-tel-libro-figura">
           <div
@@ -187,7 +187,7 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
           <p className="rec-terr-nota" role="status">Leyendo las columnas</p>
         ) : (
           <div className="rec-sup-vacio">
-            <EstadoVacio tamano="compacto" icono={<ListChecks size={20} />} titulo="Sin columnas de la supervisión" descripcion={columnas.error || "El backend no devolvió las columnas."} />
+            <EstadoVacio tamano="compacto" icono={<ListChecks size={20} />} titulo="Sin columnas de la supervisión" descripcion={columnas.error || "El motor no devolvió las columnas."} />
           </div>
         )}
         {c && columnas.error ? <p className="rec-terr-error" role="alert">{columnas.error}</p> : null}

@@ -286,7 +286,7 @@ function FichaDeDiscrepancia({
       <section className="mon-dsc-ficha-bloque" aria-label="Lo que dice la hoja">
         <span className="mon-ctl-antetitulo">La hoja de barrido</span>
         <dl>
-          <div><dt>Status</dt><dd>{caso.hojaDice || "—"}</dd></div>
+          <div><dt>Estado en la hoja</dt><dd>{caso.hojaDice || "—"}</dd></div>
           <div><dt>Responsable</dt><dd>{caso.responsable}</dd></div>
           <div><dt>Fecha</dt><dd>{caso.fechaHoja || "—"}</dd></div>
         </dl>

@@ -96,7 +96,7 @@ reporte_spss <- function(data,
          call. = FALSE)
   }
   if (!is.null(path_sps) && !nzchar(path_sps)) {
-    stop("Si se usa `path_sps`, debe ser una ruta no vacia.", call. = FALSE)
+    stop("Si se usa `path_sps`, debe ser una ruta no vacía.", call. = FALSE)
   }
 
   if (!is.data.frame(data)) {

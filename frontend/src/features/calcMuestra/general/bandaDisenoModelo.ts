@@ -137,7 +137,7 @@ export function vigenciaSorteo(args: {
     return {
       estado: "desactualizado",
       motivo: "marco",
-      texto: `El marco cambió después del sorteo (huella ${hashCorto(c.marco_hash, 8)} → ${hashCorto(marco.marco_hash, 8)}).`,
+      texto: `El marco cambió después de la selección aleatoria (huella ${hashCorto(c.marco_hash, 8)} → ${hashCorto(marco.marco_hash, 8)}).`,
       nCampo: null,
     };
   }
@@ -270,7 +270,7 @@ export function estadoMesaGeneral(args: {
     clave: "listo",
     tono: "ok",
     etiqueta: "Diseño completo",
-    siguiente: "Calculado y sorteado: listo para el reporte.",
+    siguiente: "Calculado y seleccionado: listo para el reporte.",
     accion: irA("resultados", "Ver Resultados"),
   };
 }
@@ -920,7 +920,7 @@ function veredictoAcreditacion(args: {
   const sorteoTexto = sorteos.sorteables === 0
     ? "ninguna técnica selecciona unidades"
     : leyendo
-      ? "leyendo los sorteos…"
+      ? "leyendo las selecciones…"
       : `${fmtInt(sorteos.vigentes)} de ${fmtInt(sorteos.sorteables)} seleccionados`;
   const detalle = `${fmtInt(calculados.length)} de ${fmtInt(total)} calculados; ${sorteoTexto}`;
 

@@ -381,12 +381,12 @@
   codigo <- trimws(.monitoreo_scalar(payload$codpulso %||% payload$CodPulso %||% payload$codigo, ""))
   decision <- .monitoreo_scalar(payload$decision %||% payload$action, "")
   nota <- trimws(.monitoreo_scalar(payload$note %||% payload$nota, ""))
-  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decision.")
+  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decisión.")
   if (!decision %in% c("cuenta", "no_cuenta")) {
-    stop_api(400, "E_MONITOREO_DECISION_ACTION", "La decision debe ser «cuenta» o «no_cuenta».")
+    stop_api(400, "E_MONITOREO_DECISION_ACTION", "La decisión debe ser «cuenta» o «no_cuenta».")
   }
   if (!nzchar(nota)) {
-    stop_api(400, "E_MONITOREO_NOTE_REQUIRED", "Agrega una nota: la decision queda en el proyecto con quien decidio y por que.")
+    stop_api(400, "E_MONITOREO_NOTE_REQUIRED", "Agrega una nota: la decisión queda en el proyecto con quien decidió y por qué.")
   }
   cfg <- if (is.list(config)) config else list()
   profile <- cfg$monitoreo_profile %||% list()

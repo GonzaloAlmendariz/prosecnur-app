@@ -1,7 +1,7 @@
 // Telefónica › Entrega › Asignación › Operadores por cuota (vista `telefonica.entrega.asignacion` del
 // prototipo): los operadores de la campaña arriba y una caja por cuota; se arrastra un operador a la cuota
 // que atiende y se quita con su ×. Con teclado: espacio toma al operador, las flechas saltan de cuota y
-// espacio lo suelta (como en Status del barrido). Sin variable de cuota hay una sola caja: la lista de
+// espacio lo suelta (como en Estados del barrido). Sin variable de cuota hay una sola caja: la lista de
 // arriba muestra solo a quien no está en ella (y desaparece si están todos), así no se lee dos veces la
 // misma lista de operadores.
 //
@@ -118,7 +118,7 @@ export function OperadoresPorCuota({ cuotas, responsables, estratos, variable, c
       <p className="rec-terr-nota">
         {unaSola
           ? "Sin variable de cuota, todos los casos se reparten entre los operadores de la lista; quien se quita con su × deja de recibir casos."
-          : "Se arrastra a cada operador a la cuota que atiende; sus casos se reparten solo entre los operadores de esa cuota. Un operador puede atender más de una."}
+          : "Se arrastra a cada operador a la cuota que atiende. Sus casos se reparten solo entre los operadores de esa cuota. Un operador puede atender más de una."}
       </p>
       <DndContext
         sensors={sensores}

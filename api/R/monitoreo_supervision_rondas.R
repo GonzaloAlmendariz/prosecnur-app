@@ -418,7 +418,7 @@
     # Migración: la Ronda 1 sin guardar pasa a guardada, idéntica.
     virtual <- .monitoreo_supervision_ronda_virtual(base, cfg)
     if (!nrow(virtual$casos)) {
-      stop_api(409, "E_MONITOREO_SUPERVISION_SIN_NUEVAS", "No hay efectivas de Kobo para sortear la Ronda 1.")
+      stop_api(409, "E_MONITOREO_SUPERVISION_SIN_NUEVAS", "No hay efectivas de Kobo para seleccionar la Ronda 1.")
     }
     virtual$guardada <- TRUE
     virtual$generada_el <- ahora
@@ -608,7 +608,7 @@
   derived <- monitoreo_state_derived(sid, s, sources)
   data <- derived$data
   if (!is.data.frame(data) || !nrow(data)) {
-    stop_api(409, "E_MONITOREO_NO_SNAPSHOT", "Sincroniza Kobo y la hoja de barrido antes de sortear una ronda.")
+    stop_api(409, "E_MONITOREO_NO_SNAPSHOT", "Sincroniza Kobo y la hoja de barrido antes de seleccionar una ronda.")
   }
   cfg <- derived$cfg
   cfg$monitoreo_profile$supervision_rondas <- NULL

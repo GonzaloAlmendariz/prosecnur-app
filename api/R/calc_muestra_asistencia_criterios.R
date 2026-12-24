@@ -333,14 +333,14 @@ calc_muestra_asistencia_criterios_celdas <- function(
   if (!is.null(exact)) return(list(
     level = "exacta", dimension = exact$dimension_key, key = exact$cell_key,
     label = exact$cell_label, stats = .cm_criterios_anchor_stats(exact),
-    warning = "Coincidencia historica exacta."
+    warning = "Coincidencia histórica exacta."
   ))
   nearest <- .cm_criterios_anchor_nearest_size(cells, faculty$history_key, request)
   if (!is.null(nearest)) return(list(
     level = "tamano_cercano", dimension = nearest$dimension_key,
     key = nearest$cell_key, label = nearest$cell_label,
     stats = .cm_criterios_anchor_stats(nearest),
-    warning = "La celda exacta no publica; se usa la banda de tamano cercana."
+    warning = "La celda exacta no publica; se usa la banda de tamaño cercana."
   ))
   faculty_cell <- .cm_criterios_reference_faculty(reference, faculty$history_key)
   if (.cm_criterios_anchor_cell_valid(faculty_cell)) {
@@ -348,7 +348,7 @@ calc_muestra_asistencia_criterios_celdas <- function(
       level = "facultad", dimension = "facultad", key = faculty_cell$celda_key,
       label = faculty_cell$celda_label,
       stats = .cm_criterios_anchor_stats(faculty_cell),
-      warning = "Sin celda conjunta publicable; se degrada a la facultad historica."
+      warning = "Sin celda conjunta publicable; se degrada a la facultad histórica."
     ))
   }
   global <- reference$global %||% list()
@@ -356,7 +356,7 @@ calc_muestra_asistencia_criterios_celdas <- function(
     return(list(
       level = "global", dimension = "global", key = "global", label = "Global",
       stats = .cm_criterios_anchor_stats(global, "global"),
-      warning = "Sin celda ni facultad publicable; se degrada al global historico."
+      warning = "Sin celda ni facultad publicable; se degrada al global histórico."
     ))
   }
   list(
@@ -376,13 +376,13 @@ calc_muestra_asistencia_criterios_celdas <- function(
     matched <- list(
       level = "sin_publicacion", dimension = NA_character_, key = NA_character_,
       label = NA_character_, stats = .cm_criterios_anchor_empty_stats(),
-      warning = "No hay una referencia historica conjunta publicada."
+      warning = "No hay una referencia histórica conjunta publicada."
     )
   } else if (!nzchar(request$dimension) || !nzchar(request$key)) {
     matched <- list(
       level = "incompatible", dimension = NA_character_, key = NA_character_,
       label = NA_character_, stats = .cm_criterios_anchor_empty_stats(),
-      warning = "El criterio no comparte una caracteristica compatible con la referencia."
+      warning = "El criterio no comparte una característica compatible con la referencia."
     )
   } else {
     matched <- .cm_criterios_anchor_match(reference, faculty, request)

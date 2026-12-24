@@ -27,8 +27,8 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
       ["Cortes de supervisión", "vuelve", "Control › Supervisión", "Al día"],
     ]);
     expect(filas.map((f) => f.detalle)).toEqual([
-      "Status, intentos y responsable de cada caso; subido al Drive del estudio",
-      "Una por corte de supervisión, con el Status final del supervisor",
+      "Estado, intentos y responsable de cada caso; subido al Drive del estudio",
+      "Una por corte de supervisión, con el estado final del supervisor",
       "Qué casos entran en cada corte lo decide Monitoreo y vuelve a Material",
     ]);
     expect(filas.map((f) => f.estado)).toEqual(["al-dia", "al-dia", "al-dia"]);
@@ -39,13 +39,13 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
       config({ construido: true, url: URL_LIBRO, pestana: "BBDD", monitoreo_lo_toma: "material", conectado_en_monitoreo: true, del_cliente: true }),
       supervision([]),
     );
-    expect([libro.estado, rotuloDelEstado(libro), libro.detalle]).toEqual(["al-dia", "Conectado", "Status, intentos y responsable de cada caso; el Sheets que ya leía Monitoreo"]);
+    expect([libro.estado, rotuloDelEstado(libro), libro.detalle]).toEqual(["al-dia", "Conectado", "Estado, intentos y responsable de cada caso; el Sheets que ya leía Monitoreo"]);
   });
 
   it("sin libro, Sin generar con dónde se genera", () => {
     const [libro] = filasDelTraspasoTelefonico(config(), supervision([]));
     expect([libro.estado, rotuloDelEstado(libro), libro.causa]).toEqual(["sin-entregar", "Sin generar", "Se genera en Material › Preparación › Libro de barrido."]);
-    expect(libro.detalle).toBe("Status, intentos y responsable de cada caso");
+    expect(libro.detalle).toBe("Estado, intentos y responsable de cada caso");
   });
 
   it("si Monitoreo lee otro documento como barrido, la fila lo dice con su causa", () => {
@@ -88,7 +88,7 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
       ["sin-dato", "No se pudo leer la supervisión de la campaña."],
       ["sin-dato", "No se pudo leer la supervisión de la campaña."],
     ]);
-    const sinRuta = filasDelTraspasoTelefonico(config(), { ...supervision([]), causa: "Esta versión del backend todavía no guarda los cortes de supervisión." }).slice(1);
+    const sinRuta = filasDelTraspasoTelefonico(config(), { ...supervision([]), causa: "Esta versión del motor todavía no guarda los cortes de supervisión." }).slice(1);
     expect(sinRuta.every((f) => f.estado === "sin-dato" && f.causa?.startsWith("Esta versión"))).toBe(true);
   });
 });

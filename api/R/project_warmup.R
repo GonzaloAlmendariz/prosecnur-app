@@ -252,7 +252,7 @@
 .project_warmup_hojas_ruta_cartography <- function(sid, remaining_ms = .project_warmup_default_budget_ms) {
   if (!exists(".hojas_ruta_warmup_targets_payload", mode = "function") &&
       !exists(".hojas_ruta_state_payload", mode = "function")) {
-    return(.project_warmup_skip("Hojas de ruta no esta disponible en este build."))
+    return(.project_warmup_skip("Hojas de ruta no está disponible en este build."))
   }
   targets <- if (exists(".hojas_ruta_warmup_targets_payload", mode = "function")) {
     .hojas_ruta_warmup_targets_payload(sid, max_ubigeos = 8L)
@@ -267,7 +267,7 @@
   ubigeos <- unique(trimws(as.character(unlist(targets$ubigeos %||% list(), use.names = FALSE))))
   ubigeos <- ubigeos[!is.na(ubigeos) & nzchar(ubigeos)]
   if (!length(ubigeos)) {
-    return(.project_warmup_skip("Sin ubigeos seleccionados para cartografia local."))
+    return(.project_warmup_skip("Sin ubigeos seleccionados para cartografía local."))
   }
 
   started_at <- Sys.time()
@@ -314,7 +314,7 @@
   status <- if (any(status_values == "ready")) "ready" else if (any(status_values == "timeout")) "timeout" else "error"
   list(
     status = status,
-    message = sprintf("Cartografia local revisada para %s distrito(s).", length(results)),
+    message = sprintf("Cartografía local revisada para %s distrito(s).", length(results)),
     details = list(
       active_phase = targets$active_phase %||% NULL,
       frame_ok = isTRUE(targets$frame_ok),
@@ -368,7 +368,7 @@
   }
   if (is.list(s$graficos_config) || is.list(s$graficos_plan) ||
       isTRUE(s$graficos_ppt_ok) || isTRUE(s$graficos_word_ok)) {
-    added <- add_module(ids, reasons, "graficos", "Configuracion de graficos presente")
+    added <- add_module(ids, reasons, "graficos", "Configuración de gráficos presente")
     ids <- added$ids
     reasons <- added$reasons
   }
@@ -384,7 +384,7 @@
       reasons <- added$reasons
     }
   } else if (identical(family, "territorial")) {
-    added <- add_module(ids, reasons, "hojas_ruta_cartografia", "Cartografia requerida por monitoreo territorial")
+    added <- add_module(ids, reasons, "hojas_ruta_cartografia", "Cartografía requerida por monitoreo territorial")
     ids <- added$ids
     reasons <- added$reasons
   }
@@ -399,7 +399,7 @@
   }
   if (is.list(s$monitoreo_config) || is.list(s$monitoreo_snapshot) ||
       length(s$monitoreo_sources %||% list()) > 0L) {
-    added <- add_module(ids, reasons, "monitoreo", "Configuracion de monitoreo presente")
+    added <- add_module(ids, reasons, "monitoreo", "Configuración de monitoreo presente")
     ids <- added$ids
     reasons <- added$reasons
     if (identical(family, "territorial")) {
@@ -575,7 +575,7 @@
   }
   s <- session_get(sid)
   if (is.null(s$monitoreo_config) && is.null(s$monitoreo_snapshot)) {
-    return(.project_warmup_skip("Sin configuracion local de monitoreo."))
+    return(.project_warmup_skip("Sin configuración local de monitoreo."))
   }
   family <- .project_warmup_monitoreo_family_rapida(sid)
   compact_scopes <- .project_warmup_monitoreo_compact_scopes(family, .monitoreo_estudio_usa_telefono(s$monitoreo_config, s$monitoreo_sources))
@@ -667,7 +667,7 @@
     }
     return(list(
       status = if (ready) "ready" else if (any(scope_status == "ready")) "timeout" else "error",
-      message = if (ready) sprintf("Monitoreo %s preparado.", family_label) else sprintf("Monitoreo %s quedo parcialmente preparado.", family_label),
+      message = if (ready) sprintf("Monitoreo %s preparado.", family_label) else sprintf("Monitoreo %s quedó parcialmente preparado.", family_label),
       details = list(
         family = family,
         scopes = unname(scope_results),
@@ -687,7 +687,7 @@
       message = "Monitoreo listo para entrar."
     )
   }
-  .project_warmup_ready("Configuracion local de monitoreo disponible.", list(
+  .project_warmup_ready("Configuración local de monitoreo disponible.", list(
     family = family,
     has_snapshot = !is.null(s$monitoreo_snapshot),
     hydrated_by_frontend = !identical(family, "territorial"),
@@ -738,9 +738,9 @@
           plan_built = isTRUE(s$plan_built)
         )
         if (!any(unlist(flags, use.names = FALSE))) {
-          return(.project_warmup_skip("Sin validacion local que hidratar."))
+          return(.project_warmup_skip("Sin validación local que hidratar."))
         }
-        .project_warmup_ready("Flags de validacion hidratados.", flags)
+        .project_warmup_ready("Flags de validación hidratados.", flags)
       }
     ),
     list(
@@ -755,9 +755,9 @@
           aplicado = isTRUE(s$codif_aplicado)
         )
         if (!any(unlist(flags, use.names = FALSE))) {
-          return(.project_warmup_skip("Sin estado de codificacion local que preparar."))
+          return(.project_warmup_skip("Sin estado de codificación local que preparar."))
         }
-        .project_warmup_ready("Estado de codificacion disponible.", flags)
+        .project_warmup_ready("Estado de codificación disponible.", flags)
       }
     ),
     list(
@@ -773,7 +773,7 @@
           multibase_ok = isTRUE(s$analitica_multibase_ok)
         )
         if (!any(unlist(flags, use.names = FALSE))) {
-          return(.project_warmup_skip("Sin caches analiticos locales persistidos."))
+          return(.project_warmup_skip("Sin caches analíticos locales persistidos."))
         }
         .project_warmup_ready("Estado analitico disponible.", flags)
       }
@@ -786,9 +786,9 @@
         has_config <- is.list(s$graficos_config) || is.list(s$graficos_plan) ||
           isTRUE(s$graficos_ppt_ok) || isTRUE(s$graficos_word_ok)
         if (!isTRUE(has_config)) {
-          return(.project_warmup_skip("Sin configuracion local de graficos que hidratar."))
+          return(.project_warmup_skip("Sin configuración local de gráficos que hidratar."))
         }
-        .project_warmup_ready("Configuracion local de graficos disponible.", list(
+        .project_warmup_ready("Configuración local de gráficos disponible.", list(
           ppt_ok = isTRUE(s$graficos_ppt_ok),
           word_ok = isTRUE(s$graficos_word_ok)
         ))
@@ -901,7 +901,7 @@
         module = task$module,
         status = "error",
         started_at = task_started,
-        message = "No se pudo preparar este modulo.",
+        message = "No se pudo preparar este módulo.",
         details = list(),
         error = .project_warmup_compact(conditionMessage(e), 220)
       ),
@@ -956,7 +956,7 @@
           module = t$module,
           status = "timeout",
           started_at = Sys.time(),
-          message = "Quedo para background al agotarse el presupuesto inicial.",
+          message = "Quedó en segundo plano al agotarse el presupuesto inicial.",
           details = list()
         )
       }
@@ -1033,7 +1033,7 @@
   # La sesión llega compacta (monitoreo_acreditacion_compacto.R).
   s <- .monitoreo_acr_expandir_sesion(readRDS(session_path))
   sid <- as.character(s$id %||% "")
-  if (!nzchar(sid)) stop("Sesion invalida para warmup de proyecto.", call. = FALSE)
+  if (!nzchar(sid)) stop("Sesión inválida para warmup de proyecto.", call. = FALSE)
   .session_env[[sid]] <- s
   .project_warmup_run(
     sid = sid,

@@ -365,7 +365,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                 {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
                 <p className="rec-nueva-pie-nota">
                   Las unidades salen de la muestra decidida en Cálculo de muestra: al abrir la campaña se siembran desde Unidades.
-                  {fuente === "derivada" ? ' Esta versión del backend no guarda el nombre: la campaña se llama "Campo en aulas".' : ""}
+                  {fuente === "derivada" ? ' Esta versión del motor no guarda el nombre: la campaña se llama "Campo en aulas".' : ""}
                 </p>
               </div>
             ) : null}

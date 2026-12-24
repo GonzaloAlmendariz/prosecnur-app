@@ -193,7 +193,7 @@ carga_aulas_padron <- function(path, hoja = NULL, filtro = list()) {
   if (!is.character(path) || length(path) != 1L || is.na(path) ||
       !nzchar(path) || !file.exists(path)) {
     stop_api(400, "E_AULAS_PADRON_NO_EXISTE",
-             "No se encontro el archivo de matriculados del que sale el padron.")
+             "No se encontró el archivo de matriculados del que sale el padrón.")
   }
   hojas <- tryCatch(openxlsx::getSheetNames(path), error = function(e) character(0))
   if (!length(hojas)) {
@@ -243,13 +243,13 @@ carga_aulas_padron <- function(path, hoja = NULL, filtro = list()) {
         sprintf(paste(
           "El archivo trae «%s» pero no el nivel curricular, y no son lo mismo:",
           "una dice en que ciclo te pone la curricula y la otra cuanto has",
-          "avanzado en creditos. Pide la extraccion con NIVEL_CURRICULAR."
+          "avanzado en créditos. Pide la extracción con NIVEL_CURRICULAR."
         ), impostor)
       )
     }
     stop_api(
       422, "E_AULAS_PADRON_SIN_COLUMNAS",
-      "Ninguna hoja trae a la vez el codigo del alumno y su nivel curricular."
+      "Ninguna hoja trae a la vez el código del alumno y su nivel curricular."
     )
   }
 
@@ -257,8 +257,8 @@ carga_aulas_padron <- function(path, hoja = NULL, filtro = list()) {
   col_niv <- .cap_columna(df, .CAP_ROLES$nivel)
   col_car <- .cap_columna(df, .CAP_ROLES$carrera)
   col_sex <- .cap_columna(df, .CAP_ROLES$sexo)
-  if (!nzchar(col_car)) avisos <- c(avisos, "El padron no trae carrera: el panel referencial de carrera queda sin dato.")
-  if (!nzchar(col_sex)) avisos <- c(avisos, "El padron no trae sexo: el panel referencial de sexo queda sin dato.")
+  if (!nzchar(col_car)) avisos <- c(avisos, "El padrón no trae carrera: el panel referencial de carrera queda sin dato.")
+  if (!nzchar(col_sex)) avisos <- c(avisos, "El padrón no trae sexo: el panel referencial de sexo queda sin dato.")
 
   # **El recorte a la población del estudio, antes de derivar nada.** Se aplica
   # aquí y no en el cruce porque el cruce ya no puede: el `.pulso` subrogó los
@@ -277,7 +277,7 @@ carga_aulas_padron <- function(path, hoja = NULL, filtro = list()) {
   desconocidas <- setdiff(names(filtro) %||% character(0), .CAP_FILTRO_CLAVES)
   if (length(desconocidas)) {
     stop_api(400, "E_AULAS_PADRON_FILTRO_CLAVE", sprintf(
-      "El filtro de poblacion no conoce %s. Las claves son: %s.",
+      "El filtro de población no conoce %s. Las claves son: %s.",
       paste(sprintf("«%s»", desconocidas), collapse = ", "),
       paste(.CAP_FILTRO_CLAVES, collapse = ", ")))
   }
@@ -327,22 +327,22 @@ carga_aulas_padron <- function(path, hoja = NULL, filtro = list()) {
   }
   if (!nrow(df)) {
     stop_api(422, "E_AULAS_PADRON_VACIO",
-             "El filtro de poblacion no dejo ninguna fila.")
+             "El filtro de población no dejo ninguna fila.")
   }
   declarado <- length(.monitoreo_chr_vec(filtro$facultades)) > 0L ||
     length(.monitoreo_chr_vec(filtro$carreras)) > 0L ||
     length(niveles_ok) > 0L || is.finite(edad_min) ||
     length(.monitoreo_chr_vec(filtro$condiciones)) > 0L
   if (declarado) {
-    avisos <- c(avisos, sprintf("Filtro de poblacion aplicado: %d de %d filas.",
+    avisos <- c(avisos, sprintf("Filtro de población aplicado: %d de %d filas.",
                                 nrow(df), antes))
   } else {
     # Aviso fuerte a proposito. Un padron sin filtro traduce codigos de gente
     # que no es poblacion del estudio, y como «resuelve en el padron» significa
     # «es poblacion», eso acredita celdas que no corresponden.
     avisos <- c(avisos, paste(
-      "El padron se cargo SIN filtro de poblacion: traduce a cualquiera que",
-      "figure en el archivo, no solo a la poblacion del estudio. Declara al",
+      "El padrón se cargó SIN filtro de población: traduce a cualquiera que",
+      "figure en el archivo, no solo a la población del estudio. Declara al",
       "menos la facultad y los niveles."))
   }
 
@@ -355,14 +355,14 @@ carga_aulas_padron <- function(path, hoja = NULL, filtro = list()) {
 
   sin_codigo <- !nzchar(codigos)
   if (any(sin_codigo)) {
-    avisos <- c(avisos, sprintf("%d fila(s) sin codigo de alumno: se saltan.", sum(sin_codigo)))
+    avisos <- c(avisos, sprintf("%d fila(s) sin código de alumno: se saltan.", sum(sin_codigo)))
   }
   sin_nivel <- !sin_codigo & !is.finite(niveles)
   if (any(sin_nivel)) {
     # No se imputa. Una persona sin nivel legible no puede acreditar celda, y
     # decirlo es lo unico honesto: una cifra inventada es peor que ninguna.
     avisos <- c(avisos, sprintf(
-      "%d fila(s) con nivel no numerico: esas personas no podran acreditar celda.",
+      "%d fila(s) con nivel no numérico: esas personas no podrán acreditar celda.",
       sum(sin_nivel)))
   }
 
@@ -376,7 +376,7 @@ carga_aulas_padron <- function(path, hoja = NULL, filtro = list()) {
   dup <- duplicated(codigos)
   if (any(dup)) {
     avisos <- c(avisos, sprintf(
-      "%d fila(s) con codigo repetido: se conserva la primera de cada persona.",
+      "%d fila(s) con código repetido: se conserva la primera de cada persona.",
       sum(dup)))
   }
   codigos <- codigos[!dup]; niveles <- niveles[!dup]
@@ -384,7 +384,7 @@ carga_aulas_padron <- function(path, hoja = NULL, filtro = list()) {
 
   if (!length(codigos)) {
     stop_api(422, "E_AULAS_PADRON_VACIO",
-             "El archivo no dejo ninguna persona con codigo legible.")
+             "El archivo no dejo ninguna persona con código legible.")
   }
 
   filas <- lapply(seq_along(codigos), function(i) list(

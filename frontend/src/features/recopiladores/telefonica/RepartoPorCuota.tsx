@@ -38,7 +38,7 @@ type Props = {
   onAsignar: () => void;
   /** El resultado de "Asignar" (el contenedor de la descarga). */
   salida?: ReactNode;
-  /** Imprime una ficha por operador (sus casos, el guion y el catálogo de Status). */
+  /** Imprime una ficha por operador (sus casos, el guion y el catálogo de estados). */
   onImprimirFichas?: () => void;
   imprimiendo?: boolean;
 };
@@ -86,7 +86,7 @@ export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, gua
               variant="secondary"
               size="sm"
               disabled={!disponible || imprimiendo || !filas.some((f) => f.total > 0)}
-              ayuda="Una hoja A4 por operador: sus casos por cuota, el guion de llamada y los Status"
+              ayuda="Una hoja A4 por operador: sus casos por cuota, el guion de llamada y los estados"
               onClick={onImprimirFichas}
             >
               <Printer size={14} aria-hidden /> Imprimir fichas

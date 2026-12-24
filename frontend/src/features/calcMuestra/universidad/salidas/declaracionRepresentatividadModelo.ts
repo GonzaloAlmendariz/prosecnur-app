@@ -47,7 +47,7 @@ export function construirDeclaracion(vista: VistaPreviaDeRepresentatividad | nul
   if (vista.sorteoVigente === false) {
     return {
       estado: "distinto", universo, variables, reimportar: false,
-      diferencia: "Lo guardado es de un sorteo anterior; Monitoreo mide otro.",
+      diferencia: "Lo guardado es de una selección aleatoria anterior; Monitoreo mide otra.",
       boton: "Actualizar lo guardado",
     };
   }

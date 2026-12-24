@@ -302,7 +302,7 @@
   alto <- suppressWarnings(as.numeric(espec$alto_radar %||% NA))[1]
   abajo <- !.lam_radar_sintetica(espec) && !.lam_radar_leyenda_en_tabla(espec) && !.lam_leyenda_va_arriba(espec$grupos)   # la leyenda de abajo reserva su franja, como la lámina
   # Sin el título de la lámina se mide con uno de tres líneas y subtítulo de una (el peor caso del catálogo).
-  y0 <- if (is.null(titulo)) .lam_radar_nat_y0(strrep("Titulo de prueba largo ", 6), "Subtitulo") else
+  y0 <- if (is.null(titulo)) .lam_radar_nat_y0(strrep("Título de prueba largo ", 6), "Subtitulo") else
     .lam_radar_nat_y0(titulo, if (is.null(sub) || !nzchar(trimws(as.character(sub)[1]))) espec$subtitulo else sub)
   if (!is.finite(alto)) alto <- (yf - (if (abajo) 0.45 else 0.05)) - y0 else y0 <- yt + 0.1
   if (!isTRUE(.lam_radar_nat_geom(espec, .lam_radar_nat_caja(espec, y0, alto))$cabe)) return(FALSE)

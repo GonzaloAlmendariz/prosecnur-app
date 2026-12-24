@@ -137,7 +137,7 @@ export function derivarSaludDiseno(piezas: SaludPiezas): SaludObservacion[] {
       // El «y» hacía obligatorio comparar, que desde el 2026-08-22 ya no lo es
       // para sortear (commit f2623619). Se nombra lo que de verdad hay que
       // hacer: probar otro método, que se puede con o sin comparación previa.
-      accion: "Prueba otro método o vuelve a sortear antes de defender el diseño.",
+      accion: "Prueba otro método o repite la selección antes de defender el diseño.",
     });
   } else if (score != null && score < UMBRAL_SCORE_OBSERVACION) {
     observaciones.push({

@@ -51,9 +51,9 @@ export function SessionLostBanner() {
       <AlertTriangle size={16} style={{ flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 1.5 }}>
         <strong>Tu sesión se reinició.</strong>{" "}
-        El backend no reconoce el identificador actual. Prosecnur está intentando
-        reconectar la app; si el aviso permanece, recarga la ventana y vuelve a abrir
-        el proyecto desde recientes.
+        El motor de la app perdió la conexión con este proyecto y Prosecnur la está
+        recuperando. Si el aviso permanece, recarga la ventana y vuelve a abrir el
+        proyecto desde Recientes.
       </div>
       <button
         type="button"

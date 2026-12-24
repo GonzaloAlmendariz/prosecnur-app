@@ -1012,7 +1012,7 @@
 pulso_anonimizar_encuestadores_archivo <- function(origen, destino, sal) {
   .pulso_anon_exigir_destino_distinto(origen, destino)
   if (!file.exists(origen)) stop(sprintf("No encuentro el .pulso de origen: %s", origen), call. = FALSE)
-  if (!nzchar(sal %||% "")) stop("La sal de anonimizacion no puede ser vacia.", call. = FALSE)
+  if (!nzchar(sal %||% "")) stop("La sal de anonimización no puede ser vacía.", call. = FALSE)
   stage <- tempfile("pulso-anon-equipo-"); dir.create(stage, recursive = TRUE)
   on.exit(unlink(stage, recursive = TRUE, force = TRUE), add = TRUE)
   zip::unzip(origen, exdir = stage)

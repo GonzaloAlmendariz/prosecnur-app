@@ -263,7 +263,7 @@ describe("construirPorFacultad · procedencia de la cuota y aviso del eje", () =
       discrepancias: [{ tipo: "variable_sin_celdas", variable: "nivel", texto: 'El Planner declara "nivel" como variable de cuota y el diseño no reparte metas por ella.' }],
     };
     const m = construirPorFacultad(d);
-    expect(m.procedencia?.detalle).toContain("Universo y variables declarados en el Planner.");
+    expect(m.procedencia?.detalle).toContain("Universo y variables declarados en la Ficha del estudio.");
     expect(m.avisoDelEje).toBe('El Planner declara "nivel" como variable de cuota y el diseño no reparte metas por ella.');
   });
 

@@ -189,10 +189,10 @@ function ConfiguracionDeCasos({ datos, idLlave }: { datos: Datos; idLlave: strin
   );
 }
 
-/** Origen › Status del barrido: el catálogo de Status que usan los operadores. */
+/** Origen › Estados del barrido: el catálogo de estados que usan los operadores. */
 export function StatusTelefonico({ datos }: { datos: Datos }) {
   const { config } = datos;
-  if (!config) return <Cargando datos={datos} titulo="Status del barrido" />;
+  if (!config) return <Cargando datos={datos} titulo="Estados del barrido" />;
   return <TableroDeStatus config={config} guardando={datos.guardando} error={datos.error} guardar={datos.guardar} />;
 }
 
@@ -251,8 +251,8 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
       <Panel data-qa-geometry-member data-qa-geometry-capacity="owned" title={<><ShieldAlert size={16} aria-hidden /> Antes de abrir el Sheets al equipo</>}>
         <ul className="rec-tel-lista">
           <li>No cambies los encabezados de la fila 1 ni la llave: Monitoreo deja de reconocer el barrido.</li>
-          <li>Status es obligatorio en cuanto hay Intentos o Fecha: una fila sin Status sale del avance.</li>
-          <li>Para filtrar, usa vistas de filtro; un filtro con orden reordena la hoja de todos.</li>
+          <li>El estado es obligatorio en cuanto hay intentos o fecha: una fila sin estado sale del avance.</li>
+          <li>Para filtrar, usa vistas de filtro. Un filtro con orden reordena la hoja de todos.</li>
         </ul>
       </Panel>
     </>

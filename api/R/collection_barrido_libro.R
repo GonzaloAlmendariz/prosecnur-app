@@ -29,7 +29,7 @@
 .MBL_OPCIONES_DEFECTO <- list(ordenar_por = "codigo", proteger = TRUE, desplegable_status = TRUE,
                               desplegable_responsable = TRUE, filtro = TRUE)
 .MBL_OPCIONES_BOOL <- c("proteger", "desplegable_status", "desplegable_responsable", "filtro")
-.MBL_OPCIONES_ROTULO <- c(proteger = "Proteger la hoja", desplegable_status = "Desplegable de Status",
+.MBL_OPCIONES_ROTULO <- c(proteger = "Proteger la hoja", desplegable_status = "Lista de estados",
                           desplegable_responsable = "Desplegable de Responsable", filtro = "Filtro")
 # Amarillo suave, el mismo de la vista previa (--pulso-warn-border en tokens.css). Más claro se confunde con el
 # crema de las celdas del operador (#FFF6D6) y la fila no se distingue justo donde se escribe.

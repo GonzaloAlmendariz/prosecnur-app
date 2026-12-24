@@ -140,7 +140,7 @@
   # La sesión llega compacta (monitoreo_acreditacion_compacto.R).
   s <- .monitoreo_acr_expandir_sesion(readRDS(session_path))
   sid <- as.character(s$id %||% "")
-  if (!nzchar(sid)) stop("Sesion invalida para el warmup territorial paralelo.", call. = FALSE)
+  if (!nzchar(sid)) stop("Sesión inválida para el warmup territorial paralelo.", call. = FALSE)
   .session_env[[sid]] <- s
   report <- if (!is.null(progress_path)) job_progress_writer(progress_path) else NULL
   tramo_results <- vector("list", length(tramos))
@@ -317,7 +317,7 @@ attr(.project_warmup_paralelo_prewarm_job, "prosecnur_job_function_name") <- ".p
         tryCatch(job_cancel(jobs[[nm]]$id), error = function(e) NULL)
         states[[nm]] <- list(
           status = "timeout",
-          error = "Quedo para background al agotarse el presupuesto inicial."
+          error = "Quedó en segundo plano al agotarse el presupuesto inicial."
         )
       }
       break
@@ -469,7 +469,7 @@ attr(.project_warmup_paralelo_prewarm_job, "prosecnur_job_function_name") <- ".p
     message = if (isTRUE(all_ready)) {
       "Monitoreo territorial local preparado."
     } else {
-      "Monitoreo territorial quedo parcialmente preparado."
+      "Monitoreo territorial quedó parcialmente preparado."
     },
     details = list(
       parallel = TRUE,

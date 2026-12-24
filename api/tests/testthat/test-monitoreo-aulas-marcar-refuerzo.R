@@ -65,7 +65,7 @@ test_that("una comprometida con otra cosa no se pisa", {
 
 test_that("sin plan, sin código o con un tipo inventado da su error propio", {
   expect_error(monitoreo_aulas_marcar_refuerzo(list(), "R 1.1"), "No hay plan")
-  expect_error(monitoreo_aulas_marcar_refuerzo(list(.mmr_fila("R 1.1")), ""), "Falta el codigo")
+  expect_error(monitoreo_aulas_marcar_refuerzo(list(.mmr_fila("R 1.1")), ""), "Falta el código")
   expect_error(monitoreo_aulas_marcar_refuerzo(list(.mmr_fila("R 1.1")), "R 9.9"),
                "No existe el curso-horario")
   expect_error(monitoreo_aulas_marcar_refuerzo(list(.mmr_fila("R 1.1")), "R 1.1", tipo = "A"),
@@ -177,11 +177,11 @@ test_that("no retira una marca cuya gestion ya empezo", {
   # El agendador la paso a EN CONTACTO: retirarla borraria su trabajo.
   expect_error(
     monitoreo_aulas_desmarcar_refuerzo(.mrf_marcada(list(sample_status = "en_contacto")), "R 1.1"),
-    "gestion empezo"
+    "gestión empezó"
   )
   expect_error(
     monitoreo_aulas_desmarcar_refuerzo(.mrf_marcada(list(sample_status = "AGENDADA")), "R 1.1"),
-    "gestion empezo"
+    "gestión empezó"
   )
 })
 
@@ -206,7 +206,7 @@ test_that("retirar y volver a marcar deja la fila como al principio", {
 
 test_that("retirar exige codigo y plan", {
   expect_error(monitoreo_aulas_desmarcar_refuerzo(list(), "R 1.1"), "No hay plan")
-  expect_error(monitoreo_aulas_desmarcar_refuerzo(.mrf_marcada(), ""), "Falta el codigo")
+  expect_error(monitoreo_aulas_desmarcar_refuerzo(.mrf_marcada(), ""), "Falta el código")
   expect_error(monitoreo_aulas_desmarcar_refuerzo(.mrf_marcada(), "R 9.9"), "No existe")
 })
 
@@ -262,7 +262,7 @@ test_that("un codigo que no existe cae como fallida, no como excepcion del lote"
 })
 
 test_that("el lote vacio y el plan vacio se rechazan con su propio codigo", {
-  expect_error(monitoreo_aulas_marcar_refuerzos(.mrf_libro_n("R 1.1"), list()), "ningun curso-horario")
+  expect_error(monitoreo_aulas_marcar_refuerzos(.mrf_libro_n("R 1.1"), list()), "ningún curso-horario")
   expect_error(monitoreo_aulas_marcar_refuerzos(list(), list(list(codigo = "R 1.1"))), "No hay plan")
 })
 
@@ -286,7 +286,7 @@ test_that("el texto del lote dice las DOS cifras cuando alguna no entro", {
               fallidas = list(list(operational_code = "R 1.2", code = "E_REFUERZO_NO_DISPONIBLE")))
   # «2» a secas se leeria como si hubieran entrado todas.
   expect_match(monitoreo_aulas_lote_texto(dos, "marcados"), "2 de 3")
-  expect_match(monitoreo_aulas_lote_texto(dos, "marcados"), "R 1\\.2 no entro")
+  expect_match(monitoreo_aulas_lote_texto(dos, "marcados"), "R 1\\.2 no entró")
 })
 
 test_that("el lote acepta codigos sueltos, que es como llegan de JSON", {

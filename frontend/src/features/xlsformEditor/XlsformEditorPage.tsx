@@ -636,7 +636,7 @@ export default function XlsformEditorPage() {
       toasts.push({ kind: "info", title: "Formulario eliminado", durationMs: 4000 });
     } catch (err: unknown) {
       await refreshBackendFormIndex().catch(() => undefined);
-      const detail = err instanceof Error ? err.message : "El backend rechazó la eliminación.";
+      const detail = err instanceof Error ? err.message : "El motor rechazó la eliminación.";
       toasts.push({
         kind: "danger",
         title: "No se pudo eliminar el formulario",
@@ -670,7 +670,7 @@ export default function XlsformEditorPage() {
       // Ante hash obsoleto (409), validación o cualquier rechazo, no hacemos
       // optimismo: recargamos el estado remoto y mostramos el error original.
       await refreshBackendFormIndex().catch(() => undefined);
-      const detail = err instanceof Error ? err.message : "El backend rechazó la publicación.";
+      const detail = err instanceof Error ? err.message : "El motor rechazó la publicación.";
       setPublicationUi((prev) => ({
         ...prev,
         errorsByFormId: { ...prev.errorsByFormId, [id]: detail },

@@ -862,7 +862,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
         <EntregaEnBloque entrega={xlsform} />
         <EntregaEnBloque entrega={excelUmp} />
 
-        <section className="mon-field-occurrences-connect-summary" aria-label="Estado de configuracion de ocurrencias">
+        <section className="mon-field-occurrences-connect-summary" aria-label="Estado de configuración de ocurrencias">
           <span>
             <FileCheck2 size={14} />
             <strong>{configStatusLabel}</strong>
@@ -886,7 +886,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
         </section>
 
         {(showAssetPicker || connectionError || assetsError || assetSelectionError) ? (
-          <section className="mon-field-occurrences-connect" aria-label="Seleccion de formulario Kobo para ocurrencias">
+          <section className="mon-field-occurrences-connect" aria-label="Selección de formulario Kobo para ocurrencias">
             <header>
               <div>
                 <span><PlugZap size={13} /> Formularios Kobo</span>
@@ -939,7 +939,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
                   <p className="mon-field-occurrences-connect-note">Configura Kobo en Usuarios para cargar formularios desde la API.</p>
                 ) : null}
                 {hasKoboToken && !assetsLoaded && !assetsLoading ? (
-                  <p className="mon-field-occurrences-connect-note">Carga el catalogo Kobo para elegir el formulario de ocurrencias.</p>
+                  <p className="mon-field-occurrences-connect-note">Carga el catálogo Kobo para elegir el formulario de ocurrencias.</p>
                 ) : null}
                 {assetsLoaded ? (
                   <div className="mon-field-occurrences-assets">
@@ -1964,7 +1964,7 @@ function OccurrenceUmpDetail({
         {replacementCount > 0 ? <OccurrenceDetailMetric label="reemplazos usados" value={formatMetric(replacementCount)} tone="replacement" /> : null}
         {activeBlockCount > 1 ? <OccurrenceDetailMetric label="manzanas activas" value={formatMetric(activeBlockCount)} /> : null}
       </div>
-      <div className="mon-field-occurrences-detail-meter" aria-label="Composicion efectiva y no efectiva">
+      <div className="mon-field-occurrences-detail-meter" aria-label="Composición efectiva y no efectiva">
         <span className="is-effective" style={{ width: `${effectivePct}%` }} />
         <span className="is-noneffective" style={{ width: `${nonEffectivePct}%` }} />
       </div>
@@ -2016,7 +2016,7 @@ function OccurrenceUmpDetail({
               <article key={`${record.row_id || code}:${index}`}>
                 <strong>{code}</strong>
                 <span>{stamp || "Sin fecha reportada"}</span>
-                <em>{note || "Sin observacion ni mensaje de ruta"}</em>
+                <em>{note || "Sin observación ni mensaje de ruta"}</em>
               </article>
             );
           }) : <em>Sin registros fuente asociados a esta UMP.</em>}

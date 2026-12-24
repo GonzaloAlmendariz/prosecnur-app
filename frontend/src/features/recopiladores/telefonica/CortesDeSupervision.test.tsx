@@ -340,7 +340,7 @@ describe("Supervisión › Cortes de supervisión", () => {
     simularBackend(() => new Response(JSON.stringify({ error: "404 - Resource Not Found" }), { status: 404 }));
     await montar();
     expect(contenedor.textContent).toContain("Sin cortes de supervisión");
-    expect(contenedor.textContent).toContain("Esta versión del backend todavía no guarda los cortes de supervisión.");
+    expect(contenedor.textContent).toContain("Esta versión del motor todavía no guarda los cortes de supervisión.");
     expect(boton("Nuevo corte").disabled).toBe(true);
   });
 });

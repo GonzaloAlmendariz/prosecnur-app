@@ -231,14 +231,14 @@ export function AulasAuditoriaTab({
                 origen={selection ? "motor" : undefined}
               />
               <CifraMotor
-                label="Corrida de selección"
+                label="Identificador de la selección"
                 value={selection?.selection_run_id ? String(selection.selection_run_id) : "pendiente"}
                 detalle="identificador auditable"
                 origen={selection?.selection_run_id ? "motor" : undefined}
                 monospace
               />
               <CifraMotor
-                label="Corridas MC"
+                label="Repeticiones de la simulación"
                 value={mcRuns ? fmtInt(mcRuns) : "—"}
                 detalle="auditoría por simulación"
                 origen={mcRuns ? "motor" : undefined}

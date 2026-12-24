@@ -116,7 +116,7 @@ export function paqueteDefensaMotivo(context: PaqueteDefensaContext): string {
   });
   const diff = status.selectionTargetDiff;
   if (diff) {
-    return `La selección se sorteó para ${diff.seleccionadas} cursos-horario y la fórmula pide ${diff.pedidas}. El paquete no se emite con las dos cifras a la vez: vuelve a sortear con el objetivo vigente, o ajusta el objetivo al sorteo.`;
+    return `La selección se hizo para ${diff.seleccionadas} cursos-horario y la fórmula pide ${diff.pedidas}. El paquete no se emite con las dos cifras a la vez: repite la selección con el objetivo vigente, o ajusta el objetivo a la selección aleatoria.`;
   }
   return "El paquete requiere cálculo, marco y selección vigentes para el escenario elegido.";
 }

@@ -109,7 +109,7 @@ monitoreo_aulas_marcas_texto <- function(out) {
   partes <- character(0)
   partes <- c(partes, sprintf("%d %s", n_esc,
     if (n_esc == 1) "celda por marcar" else "celdas por marcar"))
-  if (n_res) partes <- c(partes, sprintf("%d que el equipo ya escribio y se respetan", n_res))
+  if (n_res) partes <- c(partes, sprintf("%d que el equipo ya escribió y se respetan", n_res))
   if (n_sin) partes <- c(partes, sprintf("%d sin fila en la hoja", n_sin))
   paste(partes, collapse = " · ")
 }

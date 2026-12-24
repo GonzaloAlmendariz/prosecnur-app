@@ -895,10 +895,10 @@ MONITOREO_AULAS_DIAS_PARA_CUBRIR <- 5L
       denominador = "elegibles de los cursos-horario aplicados al corte",
       disparador = paste0(
         "el margen restante: conseguido + aforo pendiente x tau observada, ",
-        "contra la cuota del diseno"
+        "contra la cuota del diseño"
       ),
       guarda = paste0(
-        "la banda al 95 % acota la proyeccion; riesgo firme es que ni su ",
+        "la banda al 95 % acota la proyección; riesgo firme es que ni su ",
         "extremo optimista cierre la cuota"
       ),
       senal = "la banda también dice si tau difiere de lo supuesto, que es otra pregunta",

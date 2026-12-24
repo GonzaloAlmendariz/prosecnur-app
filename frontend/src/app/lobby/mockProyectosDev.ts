@@ -78,9 +78,9 @@ function simularProgreso(p: ProyectoAbierto, ahora: number, totalMs: number): Pr
   if (p.estado !== "preparando" || p.warmup.inicioMs === null) return p;
   const tareas = [
     { id: "project", module: "project", message: "Proyecto activo verificado", ms: 0.06 },
-    { id: "graficos", module: "graficos", message: "Configuracion local de graficos disponible.", ms: 0.14 },
+    { id: "graficos", module: "graficos", message: "Configuración local de gráficos disponible.", ms: 0.14 },
     { id: "xlsform", module: "xlsform", message: "Estado del editor XLSForm", ms: 0.24 },
-    { id: "monitoreo", module: "monitoreo", message: "Preparando consultas de revision", ms: 0.78 },
+    { id: "monitoreo", module: "monitoreo", message: "Preparando consultas de revisión", ms: 0.78 },
     { id: "carga", module: "carga", message: "Estado de carga disponible.", ms: 0.92 },
   ];
   const t = Math.min(0.97, (ahora - p.warmup.inicioMs) / totalMs);

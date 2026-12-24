@@ -350,7 +350,7 @@ export async function esperarJob(
         // Best-effort: si el cancel no llega, al menos dejamos de pollear.
       }
       throw new Error(
-        `${label}: superó los ${Math.round(timeoutMs / 60_000)} minutos de espera. Se pidió cancelar el job en el backend; revisa su estado y reintenta.`,
+        `${label}: superó los ${Math.round(timeoutMs / 60_000)} minutos de espera. Se pidió cancelar el trabajo en el motor; revisa su estado y reintenta.`,
       );
     }
     let snap: JobSnapshot | null = null;
@@ -363,7 +363,7 @@ export async function esperarJob(
         // que el job ya no existe (los jobs viven en memoria del backend).
         notFoundSeguidos += 1;
         if (notFoundSeguidos >= maxNotFound) {
-          throw new Error(`${label}: el backend se reinició y el job ya no existe. Vuelve a lanzar el proceso.`);
+          throw new Error(`${label}: el motor se reinició y el trabajo ya no existe. Vuelve a lanzar el proceso.`);
         }
       }
       // Otros errores de red/backend: transitorios, se reintenta en el próximo tick.

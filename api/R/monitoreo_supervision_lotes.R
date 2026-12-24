@@ -64,7 +64,7 @@
     sprintf("%s %% de %d efectivas nuevas, por enumerador con mínimo 1",
             format(r$porcentaje, trim = TRUE, decimal.mark = "."), as.integer(r$universo %||% 0L))
   } else {
-    sprintf("%d casos sorteados sobre %d efectivas, por enumerador con mínimo 1",
+    sprintf("%d casos seleccionados sobre %d efectivas, por enumerador con mínimo 1",
             as.integer(sorteados), as.integer(r$universo %||% 0L))
   }
   if (identical(r$seleccion, "dirigida")) return(sprintf("%s: %s", base, .monitoreo_supervision_linea_motivos(conteo)))

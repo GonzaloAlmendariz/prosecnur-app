@@ -479,7 +479,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     shortLabel: "Hojas de ruta",
     tagline: "Cuotas, rutas y cartografía para el equipo de campo",
     blurb:
-      "Muestreo territorial aleatorio: sortea zonas, manzanas y viviendas sobre la cartografía, arma cuotas y rutas por conglomerado y envía la selección a Material de campo, que imprime las hojas de zona. Monitoreo recibe las metas.",
+      "Muestreo territorial aleatorio: selecciona al azar zonas, manzanas y viviendas sobre la cartografía, arma cuotas y rutas por conglomerado y envía la selección a Material de campo, que imprime las hojas de zona. Monitoreo recibe las metas.",
     features: [
       "Cuotas por conglomerado (UPM)",
       "Rutas de visita por conglomerado",
@@ -700,7 +700,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             tabs: [
               { id: "casos", label: "Casos", icon: PhoneCall, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=casos", layoutPolicy: "viewport" },
               { id: "operadores", label: "Operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=operadores", layoutPolicy: "viewport" },
-              { id: "estados", label: "Status del barrido", icon: ListChecks, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=estados", layoutPolicy: "viewport" },
+              { id: "estados", label: "Estados del barrido", icon: ListChecks, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=estados", layoutPolicy: "viewport" },
               { id: "plantilla", label: "Libro de barrido", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=plantilla", layoutPolicy: "viewport" },
               { id: "guion", label: "Guion de llamada", icon: ScrollText, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=guion", layoutPolicy: "viewport" },
             ],
@@ -993,9 +993,9 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
         motivo:
           "El tablero publicado es un artefacto que ve el cliente y lleva su " +
           "propia cabecera de identidad, que no es chrome de la app. Conserva su " +
-          "capa de nombres `dash-*` (excepcion ya documentada en " +
+          "capa de nombres `dash-*` (excepción ya documentada en " +
           "docs/ui-layout-grammar.md) con los valores reasignados a los tokens " +
-          "compartidos, asi que no divergen aunque se llamen distinto.",
+          "compartidos, así que no divergen aunque se llamen distinto.",
       },
     },
     title: "Presentaciones",

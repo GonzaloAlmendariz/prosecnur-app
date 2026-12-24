@@ -7,7 +7,7 @@
   if (!nzchar(body_raw)) return(list())
   tryCatch(
     jsonlite::fromJSON(body_raw, simplifyVector = FALSE),
-    error = function(e) stop_api(400, "E_BAD_JSON", "Body JSON invalido.")
+    error = function(e) stop_api(400, "E_BAD_JSON", "Body JSON inválido.")
   )
 }
 
@@ -298,7 +298,7 @@
   s$hojas_ruta_ui_state <- active$ui_state
   s$hojas_ruta_workspace_outputs <- active$workspace_outputs
   if (cambio_real) {
-    s <- .mark_project_dirty(s, if (is.null(notice)) "hojas_ruta_runs" else "hojas_ruta_runs (corrida antigua migrada a Piloto)")
+    s <- .mark_project_dirty(s, if (is.null(notice)) "hojas_ruta_runs" else "hojas_ruta_runs (selección antigua migrada a Piloto)")
   }
   .session_env[[sid]] <- s
   invisible(s)
@@ -353,7 +353,7 @@
     changed <- TRUE
     notice <- list(
       kind = "legacy_sample_migrated",
-      message = "La corrida de 30 entrevistas quedó guardada como Piloto.",
+      message = "La selección de 30 entrevistas quedó guardada como Piloto.",
       migrated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
       pilot_total_entrevistas = as.integer(legacy_sample$total_entrevistas %||% 0L),
       pilot_titulars = as.integer(length(.hojas_ruta_sample_titular_ids(legacy_sample)))
@@ -701,7 +701,7 @@ mount_hojas_ruta <- function(pr) {
       runs <- current$session$hojas_ruta_runs
       pilot <- runs$pilot %||% NULL
       if (is.null(pilot)) {
-        stop_api(409, "E_NO_PILOT_RUN", "No hay una piloto historica desde la cual crear campo real.")
+        stop_api(409, "E_NO_PILOT_RUN", "No hay una piloto histórica desde la cual crear campo real.")
       }
       # Crear campo desde el piloto reemplaza la corrida de campo entera: con muestra o envío, sólo
       # si se pide explícitamente (revisión de guardian-contratos de la P1, B2).
@@ -952,7 +952,7 @@ mount_hojas_ruta <- function(pr) {
       )
       sample_override <- parsed$sample %||% parsed$sample_snapshot %||% parsed$sampleSnapshot %||% outputs$sample %||% NULL
       if (is.null(sample_override) || !is.list(sample_override)) {
-        stop_api(409, "E_NO_SAMPLE", "Primero genera una seleccion de manzanas antes de pedir reemplazos puntuales.")
+        stop_api(409, "E_NO_SAMPLE", "Primero genera una selección de manzanas antes de pedir reemplazos puntuales.")
       }
       # ADR 0115 §5: los reemplazos puntuales salen del marco elegible con el que se sorteó.
       marco_muestra <- hojas_ruta_marco_elegible_de_la_muestra(cfg, sample_override)
@@ -1156,7 +1156,7 @@ mount_hojas_ruta <- function(pr) {
       # que el reporte tenga contenido util.
       if (is.null(outputs$sample_size_preview)) {
         stop_api(409, "E_NO_SAMPLE_SIZE",
-                 "Ejecuta el calculo de tamano muestral en Hojas de Ruta antes de generar el reporte.")
+                 "Ejecuta el calculo de tamaño muestral en Hojas de Ruta antes de generar el reporte.")
       }
       frame <- tryCatch(hojas_ruta_inei_frame(), error = function(e) NULL)
       territorios_all <- if (!is.null(frame)) .hojas_ruta_territories(frame) else list()
@@ -1240,7 +1240,7 @@ mount_hojas_ruta <- function(pr) {
         }
         if (is.null(meta$path) || !file.exists(meta$path)) {
           stop_api(404, "E_NO_REPORTE",
-                   "No hay reporte decisional generado todavia.")
+                   "No hay reporte decisional generado todavía.")
         }
       }
       n <- file.info(meta$path)$size

@@ -394,7 +394,7 @@ export default function HojasRutaMapaPage() {
         setSorteoBorrador(null);
         setEstado(await apiHojasRutaState());
       } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : "No se pudo cambiar de corrida");
+        setError(e instanceof Error ? e.message : "No se pudo cambiar de selección");
       } finally {
         setGuardando(false);
       }

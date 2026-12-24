@@ -518,7 +518,7 @@ function LightTerritorialMap({
           <div>
             <MapPinned size={22} />
             <strong>Capa territorial pendiente</strong>
-            <span>La tabla ya está disponible; las coordenadas locales se dibujarán cuando existan en caché.</span>
+            <span>La tabla ya está disponible; las coordenadas locales se dibujarán cuando estén guardadas en esta computadora.</span>
           </div>
         </div>
       )}

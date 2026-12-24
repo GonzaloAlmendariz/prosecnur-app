@@ -91,7 +91,7 @@ test_that("un peso en 0 baja los casos en 1 en los KPIs, el Word y la hoja XLSX;
   fila_casos <- function(cfg, data) {
     rows <- .ficha_tecnica_rows(data = data, cfg = cfg)
     as.integer(gsub(",", "", sub("^Base de análisis del entregable: ([0-9,]+) casos.*$", "\\1",
-                                  rows$Detalle[rows$Campo == "Tamano de la muestra"])))
+                                  rows$Detalle[rows$Campo == "Tamaño de la muestra"])))
   }
   data <- .tablero_fuente(sid)$data
   antes <- list(ficha = casos_ficha(), kpi = kpi_casos(), fila = fila_casos(.ftc_cfg_export(sid), data))

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Telefónica › Status del barrido: el guardado conserva la definición de cada status.
+// Telefónica › Estados del barrido: el guardado conserva la definición de cada status.
 // El catálogo viaja completo en cada PUT; si una tarjeta arrastrada lo reenvía sin las
 // definiciones, el backend las guarda vacías y la hoja Información desaparece del libro.
 // Por eso estos tests miran el cuerpo del PUT y no solo lo que pinta la vista.
@@ -102,7 +102,7 @@ async function escribir(campo: HTMLTextAreaElement, valor: string) {
   });
 }
 
-describe("Telefónica › Status del barrido, definiciones", () => {
+describe("Telefónica › Estados del barrido, definiciones", () => {
   it("el PUT tras un arrastre lleva la definición de cada status", async () => {
     await pintar(normalizarConfigTelefonica(payload(CON_DEFINICIONES)));
     expect(dnd.props?.onDragEnd).toBeTypeOf("function");
@@ -291,7 +291,7 @@ const definicionVisible = (nombre: string) => {
   return id ? document.getElementById(id)?.textContent : undefined;
 };
 
-describe("Telefónica › Status del barrido, guardado en cola", () => {
+describe("Telefónica › Estados del barrido, guardado en cola", () => {
   it("una definición confirmada mientras viaja otro PUT sale en el siguiente, con la revisión nueva, aunque se abra otra tarjeta", async () => {
     const primero = retencion();
     const servidor = nuevoServidor({ retenidos: new Map([[1, primero.promesa]]) });

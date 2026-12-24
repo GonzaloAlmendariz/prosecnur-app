@@ -80,7 +80,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
       aria-label="Operadores"
       actions={totalDeCasos > 0 ? (
         <PulsoButton variant="secondary" size="sm" disabled={fichas.ocupado} onClick={() => { void fichas.imprimir(); }}
-          ayuda="Una hoja A4 por operador: sus casos por cuota, el guion de llamada y los Status">
+          ayuda="Una hoja A4 por operador: sus casos por cuota, el guion de llamada y los estados">
           <Printer size={14} aria-hidden /> Imprimir fichas
         </PulsoButton>
       ) : undefined}

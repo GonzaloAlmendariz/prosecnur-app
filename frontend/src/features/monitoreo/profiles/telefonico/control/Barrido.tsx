@@ -109,7 +109,7 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
             nota={`${porcentaje(modelo.listado ? (modelo.llamados / modelo.listado) * 100 : null)} del listado`}
           />
           <TarjetaDeEmbudo
-            rotulo="Status Efectivo en la hoja"
+            rotulo="Efectivos en la hoja"
             valor={modelo.efectivasHoja}
             base={modelo.llamados}
             tramos={[{ clave: "efectiva", valor: modelo.efectivasHoja }]}
@@ -197,10 +197,10 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
       </div>
 
       <div className="mon-barrido-lateral">
-        <section className="mon-ctl-panel mon-barrido-status" aria-label="Status en la hoja">
+        <section className="mon-ctl-panel mon-barrido-status" aria-label="Estado en la hoja">
           {/* La explicación va una sola vez, en el subtítulo (y entera en su tooltip). */}
           <header className="mon-ctl-panel-cabecera" title="La hoja guarda un status por caso, el del último intento: no guarda cada llamada, su hora ni el número marcado.">
-            <b>Status en la hoja</b>
+            <b>Estado en la hoja</b>
             <span>del último intento</span>
           </header>
           <div className="mon-barrido-status-lista">

@@ -620,7 +620,7 @@ cargar_plan_excel <- function(path, sheet = "Plan"){
       rhs2 = txt,
       omit = TRUE,
       issue_code = "cross_table_ambiguous",
-      detail = paste("Variables presentes en multiples hojas:", paste(detalle, collapse = "; "))
+      detail = paste("Variables presentes en múltiples hojas:", paste(detalle, collapse = "; "))
     ))
   }
 
@@ -693,7 +693,7 @@ cargar_plan_excel <- function(path, sheet = "Plan"){
         omit = TRUE,
         issue_code = "cross_table_ambiguous",
         detail = paste0(
-          "Cruce principal-hijo sin agregacion explicita para la variable '", v,
+          "Cruce principal-hijo sin agregación explícita para la variable '", v,
           "' en la hoja '", hoja, "'."
         )
       ))
@@ -716,7 +716,7 @@ cargar_plan_excel <- function(path, sheet = "Plan"){
         rhs2 = txt,
         omit = TRUE,
         issue_code = "runtime_skip",
-        detail = paste0("Agregacion no soportada para la variable '", v, "': ", agreg_plan)
+        detail = paste0("Agregación no soportada para la variable '", v, "': ", agreg_plan)
       ))
     }
   }
@@ -1183,7 +1183,7 @@ evaluar_consistencia <- function(datos,
         flag = pr$flag,
         estado_dinamico = "incorrecta_ejecucion",
         issue_code = "runtime_skip",
-        detalle = "La expresion no devolvio un vector logico/numerico evaluable.",
+        detalle = "La expresion no devolvió un vector logico/numerico evaluable.",
         expresion_evaluada = rhs2
       )
       next
@@ -1197,7 +1197,7 @@ evaluar_consistencia <- function(datos,
         flag = pr$flag,
         estado_dinamico = "incorrecta_ejecucion",
         issue_code = "runtime_skip",
-        detalle = "La expresion devolvio una longitud distinta al numero de filas.",
+        detalle = "La expresion devolvió una longitud distinta al número de filas.",
         expresion_evaluada = rhs2
       )
       next

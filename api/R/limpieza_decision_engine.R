@@ -373,7 +373,7 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
   }
   if (!isTRUE(.limpieza_revertir_promocion(sid, base_nombre))) {
     stop_api(409, "E_LIMPIEZA_SIN_PROMOCION",
-             "Esta base no tiene una promocion de limpieza vigente que revertir.")
+             "Esta base no tiene una promoción de limpieza vigente que revertir.")
   }
   # ADR 0157 (D4): las tablas que la cascada promovió vuelven con la encuesta.
   if (!is.null(madre_resuelta)) .limpieza_cascada_revertir(sid, madre_resuelta)

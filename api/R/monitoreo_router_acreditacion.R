@@ -117,7 +117,7 @@
   if (!is.list(payload)) payload <- list()
   response_id <- .monitoreo_scalar(payload$response_id %||% payload$responseId, "")
   action <- .monitoreo_scalar(payload$action %||% payload$accion, "")
-  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decision.")
+  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decisión.")
   if (!action %in% c("keep_excluded", "include_with_caveat")) {
     stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded o include_with_caveat.")
   }
@@ -136,7 +136,7 @@
   reviewable_case <- .monitoreo_text_key(item$base_result %||% "") %in% c("sin cruce", "sin llave") ||
     .monitoreo_text_key(item$issue_type %||% "") %in% c("fuera_base", "sin_llave", "incluido_con_salvedad")
   if (!isTRUE(assisted$eligible) && is.null(assisted$manual_decision) && !isTRUE(reviewable_case)) {
-    stop_api(409, "E_MONITOREO_CASE_NOT_REVIEWABLE", "Este caso no tiene evidencia secundaria para revision asistida.")
+    stop_api(409, "E_MONITOREO_CASE_NOT_REVIEWABLE", "Este caso no tiene evidencia secundaria para revisión asistida.")
   }
 
   note <- .monitoreo_scalar(payload$note %||% payload$nota, "")

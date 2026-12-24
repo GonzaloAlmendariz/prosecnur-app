@@ -190,7 +190,7 @@ calc_muestra_aulas_profundidad_por_facultad <- function(cadenas_filas, default =
     elegida$replacement_impact_score <- NA_real_
     elegida$chain_depth <- 1L
     elegida$activation_weight_status <- "reserve_conditional"
-    elegida$analysis_weight_warning <- "Reserva condicional: usar peso analitico final solo si se activa en campo y se ajusta no respuesta."
+    elegida$analysis_weight_warning <- "Reserva condicional: usar peso analítico final solo si se activa en campo y se ajusta no respuesta."
     elegida$active_overlap <- NA_real_
     elegida$titular_overlap <- NA_real_
     elegida$eligible_delta_vs_titular <- .cm_aulas_num(elegida$eligible_n[[1]], 0) - obj

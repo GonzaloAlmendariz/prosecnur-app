@@ -79,10 +79,10 @@
   if (is.null(color)) return(NULL)
   color <- as.character(color)[1]
   if (is.na(color) || !nzchar(trimws(color))) {
-    stop("`", arg_name, "` debe ser NULL o un color valido.", call. = FALSE)
+    stop("`", arg_name, "` debe ser NULL o un color válido.", call. = FALSE)
   }
   ok <- !inherits(try(grDevices::col2rgb(color), silent = TRUE), "try-error")
-  if (!ok) stop("`", arg_name, "` debe ser NULL o un color valido.", call. = FALSE)
+  if (!ok) stop("`", arg_name, "` debe ser NULL o un color válido.", call. = FALSE)
   color
 }
 

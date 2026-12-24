@@ -38,7 +38,7 @@ p_ranking <- function(var,
                       filtros = list(),
                       excluir_opciones = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("p_ranking(): `var` debe ser character(1) no vacio.")
+    .plan_spec_abort("p_ranking(): `var` debe ser character(1) no vacío.")
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   ov <- .ppt_slot_override(overrides, "estilo", estilo, "opcion", opciones = .RANKING_ESTILOS)

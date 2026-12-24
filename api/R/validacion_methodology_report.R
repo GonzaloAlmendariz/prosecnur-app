@@ -223,11 +223,11 @@
   type <- tolower(.vmr_text(type, "regla"))
   target <- if (nzchar(variables)) variables else "las variables involucradas"
   if (grepl("required|oblig", type)) return(paste("Comprueba que", target, "tenga respuesta cuando corresponde."))
-  if (grepl("skip|salto|relev", type)) return(paste("Comprueba la ruta de salto y la aplicacion condicional de", target, "."))
+  if (grepl("skip|salto|relev", type)) return(paste("Comprueba la ruta de salto y la aplicación condicional de", target, "."))
   if (grepl("range|rango|fecha", type)) return(paste("Comprueba que", target, "permanezca dentro del rango permitido."))
   if (grepl("duplicate|duplic", type)) return(paste("Detecta registros repetidos por la llave definida en", target, "."))
   if (grepl("repeat", type)) return("Contrasta el numero de filas del grupo repeat con el conteo declarado por el instrumento.")
-  if (grepl("catalog|choice", type)) return(paste("Comprueba que", target, "use valores admitidos por el catalogo."))
+  if (grepl("catalog|choice", type)) return(paste("Comprueba que", target, "use valores admitidos por el catálogo."))
   paste("Evalua la consistencia definida para", target, ".")
 }
 
@@ -1131,7 +1131,7 @@ build_validation_methodology_report_model <- function(scope,
                                                        upstream_universe = NULL,
                                                        generated_at = Sys.time()) {
   plan <- .vmr_df((scope$plan_result %||% list())$plan %||% NULL)
-  if (!nrow(plan)) stop_api(409, "E_NO_PLAN", "No hay un plan de validacion construido para generar el reporte.")
+  if (!nrow(plan)) stop_api(409, "E_NO_PLAN", "No hay un plan de validación construido para generar el reporte.")
   eval_df <- .vmr_eval_table(scope$evaluacion %||% list())
   eval_id_col <- .vmr_col(eval_df, c("id_regla", "rule_id", "id"))
   evaluation_available <- nrow(eval_df) > 0L && nzchar(eval_id_col)
@@ -3007,9 +3007,9 @@ validacion_methodology_report_pdf_job_runner <- function(model_path,
                                                          result_path = NULL,
                                                          progress_path = NULL) {
   report <- if (!is.null(progress_path)) job_progress_writer(progress_path) else function(...) invisible(NULL)
-  report("prepare", percent = 15, message = "Preparando inventario metodologico...")
+  report("prepare", percent = 15, message = "Preparando inventario metodológico...")
   model <- readRDS(model_path)
-  report("render", percent = 55, message = "Renderizando reglas y formulas...")
+  report("render", percent = 55, message = "Renderizando reglas y fórmulas...")
   validation_methodology_report_pdf(model, result_path)
   report("export", percent = 95, message = "Guardando PDF...")
   list(ok = TRUE, size = as.numeric(file.info(result_path)$size %||% 0), filename = basename(result_path), n_rules = length(model$rules %||% list()))

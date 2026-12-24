@@ -53,7 +53,7 @@
     out <- lapply(claves, function(clave) {
       ids <- as.character(unlist(reparto[[clave]], use.names = FALSE))
       if (anyNA(ids) || any(!nzchar(ids))) {
-        stop("Los IDs de `reparto` deben ser nombres de columna no vacios.", call. = FALSE)
+        stop("Los IDs de `reparto` deben ser nombres de columna no vacíos.", call. = FALSE)
       }
       ids
     })
@@ -188,7 +188,7 @@ graficar_barras_divergentes <- function(
     stop("Faltan columnas en `data`: ", paste(faltan, collapse = ", "), call. = FALSE)
   }
   if (length(cols_porcentaje) < 2L) {
-    stop("Una escala divergente necesita al menos dos categorias.", call. = FALSE)
+    stop("Una escala divergente necesita al menos dos categorías.", call. = FALSE)
   }
 
   etiquetas <- etiquetas_grupos %||% stats::setNames(cols_porcentaje, cols_porcentaje)
@@ -203,7 +203,7 @@ graficar_barras_divergentes <- function(
   if (!length(particion$negativas) || !length(particion$positivas)) {
     stop(
       paste0(
-        "El reparto deja un lado vacio: revisa `n_negativas`",
+        "El reparto deja un lado vacío: revisa `n_negativas`",
         if (!is.null(reparto)) " y las exclusiones." else "."
       ),
       call. = FALSE

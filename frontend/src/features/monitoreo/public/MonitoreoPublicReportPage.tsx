@@ -1014,7 +1014,7 @@ function InternalReport({ payload }: { payload: MonitoreoPublicReportPayload }) 
   );
   const issues = internalRows(queries.issues ?? queries.lagging_districts);
   const metrics = [
-    { label: "Registros", value: formatMetric(internal.n_rows ?? payload.n_rows), hint: "snapshot operativo", tone: "base" as const },
+    { label: "Registros", value: formatMetric(internal.n_rows ?? payload.n_rows), hint: "corte operativo", tone: "base" as const },
     { label: "Casos accionables", value: formatMetric(cases.length), hint: "filas de revisión", tone: cases.length ? "warning" as const : "ready" as const },
     { label: "Alertas", value: formatMetric(issues.length), hint: "prioridades internas", tone: issues.length ? "warning" as const : "ready" as const },
     { label: "Audiencia", value: "Interna", hint: "Space privado", tone: "danger" as const },
@@ -1033,7 +1033,7 @@ function InternalReport({ payload }: { payload: MonitoreoPublicReportPayload }) 
         <InternalDataTable title="Casos accionables" rows={cases} icon={<ShieldAlert size={14} />} />
         <InternalDataTable title="Alertas y auditoría" rows={issues} icon={<CheckCircle2 size={14} />} />
       </section>
-      <InternalDataTable title="Snapshot operativo completo" rows={snapshotRows} icon={<Layers3 size={14} />} wide />
+      <InternalDataTable title="Corte completo" rows={snapshotRows} icon={<Layers3 size={14} />} wide />
     </>
   );
 }

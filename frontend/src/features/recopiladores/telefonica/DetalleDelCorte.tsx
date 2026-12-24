@@ -220,7 +220,7 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
                 />
               ) : null}
               <p className="rec-terr-nota">
-                Los sospechosos y los marcados se ven y se marcan en Monitoreo, Control › Supervisión; aquí llegan con su motivo.
+                Los sospechosos y los marcados se ven y se marcan en Monitoreo, Control › Supervisión. Aquí llegan con su motivo.
               </p>
             </>
           ) : (

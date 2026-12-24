@@ -65,7 +65,7 @@
       stop_api(
         400, "E_UNIVERSE_FILTER_CORRECTION_INCOMPLETE",
         sprintf(paste0(
-          "La correccion '%s' requiere key_variable, key_values, variable, ",
+          "La corrección '%s' requiere key_variable, key_values, variable, ",
           "from_values y to_value."
         ), normalized$id)
       )
@@ -75,7 +75,7 @@
   ids <- vapply(out, `[[`, character(1), "id")
   if (anyDuplicated(ids)) {
     stop_api(400, "E_UNIVERSE_FILTER_RULE_ID_DUPLICATED",
-             "Los identificadores de corrections deben ser unicos.")
+             "Los identificadores de corrections deben ser únicos.")
   }
   out
 }
@@ -95,7 +95,7 @@
     if (!nzchar(normalized$variable) || !length(normalized$values)) {
       stop_api(
         400, "E_UNIVERSE_FILTER_EXCLUSION_INCOMPLETE",
-        sprintf("La exclusion '%s' requiere variable y values.", normalized$id)
+        sprintf("La exclusión '%s' requiere variable y values.", normalized$id)
       )
     }
     normalized
@@ -103,7 +103,7 @@
   ids <- vapply(out, `[[`, character(1), "id")
   if (anyDuplicated(ids)) {
     stop_api(400, "E_UNIVERSE_FILTER_RULE_ID_DUPLICATED",
-             "Los identificadores de exclusion_rules deben ser unicos.")
+             "Los identificadores de exclusion_rules deben ser únicos.")
   }
   out
 }
@@ -116,7 +116,7 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
   }
   version <- suppressWarnings(as.integer(config$version %||% 1L))[1]
   if (is.na(version) || version != 1L) {
-    stop_api(400, "E_UNIVERSE_FILTER_VERSION", "Solo se admite universe_filter version 1.")
+    stop_api(400, "E_UNIVERSE_FILTER_VERSION", "Solo se admite universe_filter versión 1.")
   }
   out <- list(
     version = 1L,
@@ -152,7 +152,7 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
   fid <- .cuf_scalar(file_id)
   meta <- (s$files %||% list())[[fid]]
   if (!nzchar(fid) || is.null(meta) || !file.exists(meta$path %||% "")) {
-    stop_api(409, "E_UNIVERSE_FILTER_SOURCE_MISSING", "No se encontro la base fuente del filtro.")
+    stop_api(409, "E_UNIVERSE_FILTER_SOURCE_MISSING", "No se encontró la base fuente del filtro.")
   }
   ext <- tolower(.cuf_scalar(meta$ext, tools::file_ext(meta$path)))
   df <- if (exists(".read_data_any_path", mode = "function")) {
@@ -164,7 +164,7 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
   } else if (identical(ext, "sav")) {
     haven::read_sav(meta$path)
   } else {
-    stop_api(400, "E_UNIVERSE_FILTER_EXT", sprintf("Extension no soportada: %s.", ext))
+    stop_api(400, "E_UNIVERSE_FILTER_EXT", sprintf("Extensión no soportada: %s.", ext))
   }
   list(data = as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE), meta = meta)
 }
@@ -231,7 +231,7 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
       stop_api(
         409, "E_UNIVERSE_FILTER_CORRECTION_VARIABLE_UNKNOWN",
         sprintf(
-          "La correccion '%s' usa variables inexistentes: %s.",
+          "La corrección '%s' usa variables inexistentes: %s.",
           rule$id, paste(missing_variables, collapse = ", ")
         )
       )
@@ -267,7 +267,7 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
     if (!(rule$variable %in% names(data))) {
       stop_api(
         409, "E_UNIVERSE_FILTER_EXCLUSION_VARIABLE_UNKNOWN",
-        sprintf("La exclusion '%s' usa la variable inexistente '%s'.",
+        sprintf("La exclusión '%s' usa la variable inexistente '%s'.",
                 rule$id, rule$variable)
       )
     }

@@ -70,13 +70,13 @@
       409,
       "E_NO_VALID_RP_DATA",
       if (isTRUE(consolidado)) {
-        "Las fuentes procesadas del consolidado no estan disponibles o quedaron incompletas."
+        "Las fuentes procesadas del consolidado no están disponibles o quedaron incompletas."
       } else {
         .graficos_base_error(
           sid,
           paste(
-            "La fuente procesada para Graficos no esta disponible o quedo incompleta.",
-            "Vuelve a aplicar la codificacion o recarga la base desde Fase 1."
+            "La fuente procesada para Gráficos no está disponible o quedó incompleta.",
+            "Vuelve a aplicar la codificación o recarga la base desde Fase 1."
           )
         )
       }

@@ -82,12 +82,12 @@ describe("autoguardado de Analítica", () => {
     const { useAnaliticaStore } = await import("./store");
     useAnaliticaStore.setState({ errorGuardado: null, reintentosGuardado: 0 });
     await montar();
-    api.put.mockRejectedValueOnce(new Error("Sin conexión con el backend."));
+    api.put.mockRejectedValueOnce(new Error("Sin conexión con el motor."));
     await act(async () => { useAnaliticaStore.getState().setFrecuencias({ orden: "desc" }); });
     await act(async () => { vi.advanceTimersByTime(2000); });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(api.put).toHaveBeenCalledTimes(1);
-    expect(useAnaliticaStore.getState().errorGuardado).toBe("Sin conexión con el backend.");
+    expect(useAnaliticaStore.getState().errorGuardado).toBe("Sin conexión con el motor.");
     expect(useAnaliticaStore.getState().dirty).toBe(true);
 
     api.put.mockResolvedValue({ ok: true, saved_at: "b" });

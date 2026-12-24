@@ -107,7 +107,7 @@
   raw <- suppressWarnings(as.numeric(x %||% default))[1]
   if (!is.finite(raw) || raw <= 0 || raw > 1) {
     stop_api(400, "E_OPERATIONAL_DUPLICATE_THRESHOLD",
-             sprintf("'%s' debe ser un numero mayor que 0 y menor o igual que 1.", field))
+             sprintf("'%s' debe ser un número mayor que 0 y menor o igual que 1.", field))
   }
   raw
 }
@@ -136,7 +136,7 @@ normalize_validation_operational_config <- function(config = NULL,
   version <- suppressWarnings(as.integer(config$version %||% 2L))[1]
   if (is.na(version) || version != 2L) {
     stop_api(400, "E_OPERATIONAL_VERSION_UNSUPPORTED",
-             "Solo se admite operational_config version 2.")
+             "Solo se admite operational_config versión 2.")
   }
 
   fp_in <- config$field_period %||% list()

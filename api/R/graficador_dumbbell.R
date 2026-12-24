@@ -162,7 +162,7 @@ graficar_dumbbell <- function(
   vb <- stats::setNames(df$.valor[df$.grupo == b], df$.eje[df$.grupo == b])
   ejes <- intersect(names(va), names(vb))
   if (!length(ejes)) {
-    stop("Ningun tema tiene valor en las dos bases: no hay brecha que dibujar.", call. = FALSE)
+    stop("Ningún tema tiene valor en las dos bases: no hay brecha que dibujar.", call. = FALSE)
   }
 
   res <- data.frame(

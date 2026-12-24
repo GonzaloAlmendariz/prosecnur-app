@@ -50,10 +50,10 @@ export function comprobacionesTelefonicas(config: ConfigTelefonica): Comprobacio
     },
     {
       id: "status",
-      rotulo: "Status del barrido",
+      rotulo: "Estados del barrido",
       ok: config.status.length > 0 && sinDefinicion === 0,
       detalle: config.status.length === 0
-        ? "El catálogo de Status está vacío"
+        ? "El catálogo de estados está vacío"
         : sinDefinicion > 0
           ? `${plural(sinDefinicion, "status sin definición", "status sin definición")}: el operador no sabe cuándo usarlo`
           : `${plural(config.status.length, "status", "status")} con su definición`,

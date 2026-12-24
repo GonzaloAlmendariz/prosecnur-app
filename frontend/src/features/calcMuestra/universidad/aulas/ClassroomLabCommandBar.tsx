@@ -63,7 +63,7 @@ export function ClassroomLabCommandBar({
           className="cmv2-ghost"
           onClick={() => void onCompare(config, corridasEstabilidad)}
           disabled={Boolean(busy) || !model.frameReady || !model.hasCalculatedQuota}
-          title="Repite la selección aleatoria muchas veces sobre el mismo marco para medir cuánto cambia el resultado de una corrida a otra. Responde si la muestra es estable, no cuál método usar."
+          title="Repite la selección aleatoria muchas veces sobre el mismo marco para medir cuánto cambia el resultado de una repetición a otra. Responde si la muestra es estable, no cuál método usar."
         >
           {busy === "Comparando métodos" ? <Loader2 size={14} className="pulso-spin" /> : <Sigma size={14} />}
           Medir estabilidad ({corridasEstabilidad} corridas{estabilidad.delEstudio ? "" : " por defecto"})

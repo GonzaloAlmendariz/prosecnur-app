@@ -337,7 +337,7 @@ function registroKpi(dashboard: MonitoreoAulasDashboard | null, facultadEnFoco =
       icono: ClipboardCheck,
       value: "S/D",
       pista: "el reparto por facultad no llegó con los datos",
-      detalle: "Cuenta el curso-horario que alguien registró en esta app, el que su parte declara aplicado y el que ya recibe respuestas por la plataforma. Con una facultad en el selector hace falta el reparto que calcula el motor sobre el plan entero, y este payload no lo trae.",
+      detalle: "Cuenta el curso-horario que alguien registró en esta app, el que su parte declara aplicado y el que ya recibe respuestas por la plataforma. Con una facultad en el selector hace falta el reparto que calcula el motor sobre el plan entero, y esta lectura no lo trae.",
     };
   }
   return {

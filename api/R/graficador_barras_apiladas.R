@@ -1424,7 +1424,7 @@ graficar_barras_apiladas <- function(
     if (is.null(x)) return(default)
     x_num <- suppressWarnings(as.numeric(x)[1])
     if (!is.finite(x_num) || is.na(x_num)) {
-      stop(sprintf("`%s` debe ser numerico finito.", nombre), call. = FALSE)
+      stop(sprintf("`%s` debe ser numérico finito.", nombre), call. = FALSE)
     }
     if (x_num < 0 || x_num > 1) {
       stop(sprintf("`%s` debe estar en escala 0-1.", nombre), call. = FALSE)

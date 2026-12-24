@@ -188,7 +188,7 @@ export function CadenasReemplazoVisual({
   return (
     <div className="cmv2-did-result">
       <div className="cmv2-did-result-head">
-        <span className="cmv2-eyebrow">Plan B ya sorteado: qué entra si un curso-horario cae</span>
+        <span className="cmv2-eyebrow">Plan B ya seleccionado: qué entra si un curso-horario cae</span>
         <BadgeMotor estado="validado" />
       </div>
 

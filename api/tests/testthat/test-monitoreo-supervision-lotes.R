@@ -35,7 +35,7 @@ test_that("cada ronda guardada es un lote con la forma del anexo A3", {
   expect_identical(l1$casos[[2]]$responsable, "Beto")
   expect_match(l1$criterio, "10 % de 40 efectivas nuevas")
   expect_match(l1$criterio, "1 agregado por el analista")
-  expect_match(lotes[[2]]$criterio, "2 casos sorteados sobre 40 efectivas")
+  expect_match(lotes[[2]]$criterio, "2 casos seleccionados sobre 40 efectivas")
 })
 
 test_that("sin rondas guardadas no hay lotes: la ronda virtual no la decidió nadie", {

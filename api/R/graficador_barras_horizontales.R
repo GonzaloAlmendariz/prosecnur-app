@@ -67,7 +67,7 @@
   # Las categorías en 0 % se dibujan si llegan: mostrarlas o no lo decide quien
   # arma la tabla (mostrar_ceros), no el graficador.
   df <- df[is.finite(df$valor), , drop = FALSE]
-  if (!nrow(df)) stop("No hay categorias con valor para graficar.", call. = FALSE)
+  if (!nrow(df)) stop("No hay categorías con valor para graficar.", call. = FALSE)
 
   # Dos categorías sin paleta propia: dicotomía partida del recetario (barras_h
   # deriva a `dicotomia()` en el estilo moderno, recetario.R:187-189).

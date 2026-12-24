@@ -164,7 +164,7 @@ pulso_pdf_abrir <- function(path, geo = pulso_pdf_geo(), onefile = TRUE,
   w <- geo$page_w; h <- geo$page_h
   if (!is.numeric(w) || !is.numeric(h) || !length(w) || !length(h) ||
       !is.finite(w[[1L]]) || !is.finite(h[[1L]])) {
-    stop("pulso_pdf_abrir(): la geometria no trae page_w/page_h numericos.")
+    stop("pulso_pdf_abrir(): la geometría no trae page_w/page_h numéricos.")
   }
   if (isTRUE(incrustar) && isTRUE(capabilities("cairo"))) {
     grDevices::cairo_pdf(path, width = w[[1L]], height = h[[1L]],

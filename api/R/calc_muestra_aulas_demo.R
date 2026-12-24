@@ -30,7 +30,7 @@
     file.path(getwd(), "..", "api", "inst", "catalogos", "preset_hsvg_pucp_2025_aulas_demo.json")
   )
   hit <- candidates[file.exists(candidates)][1]
-  if (is.na(hit)) stop("No se encontro el preset de aulas demo 2025.", call. = FALSE)
+  if (is.na(hit)) stop("No se encontró el preset de aulas demo 2025.", call. = FALSE)
   hit
 }
 
@@ -141,9 +141,9 @@
     overall_score = c(historical_score, min(100, historical_score + 3.5), min(100, historical_score + 4), min(100, historical_score + 5)),
     warnings = c(
       "Replica historica importada desde workbook 2025.",
-      "Recalcular para obtener seleccion actual con cube_balanceado.",
-      "Requiere BalancedSampling; registra fallback si no esta disponible.",
-      "Si se usa, pi_final debe estimarse por Monte Carlo posterior a optimizacion."
+      "Recalcular para obtener selección actual con cube_balanceado.",
+      "Requiere BalancedSampling; registra fallback si no está disponible.",
+      "Si se usa, pi_final debe estimarse por Monte Carlo posterior a optimización."
     ),
     operational_reason = c(
       "Reproduce el orden historico M1...M12 del estudio 2025.",
@@ -154,8 +154,8 @@
     methodological_reason = c(
       "Benchmark PPS historico con probabilidades reconstruidas desde tamaño elegible y trazabilidad de olas.",
       "Motor recomendado para mejorar balance sin esconder la logica probabilistica.",
-      "Modo avanzado para balance y dispersion cuando se quiere reducir concentracion.",
-      "Optimizacion operativa; no reportar probabilidades puras de cube como finales."
+      "Modo avanzado para balance y dispersión cuando se quiere reducir concentración.",
+      "Optimización operativa; no reportar probabilidades puras de cube como finales."
     ),
     stringsAsFactors = FALSE,
     check.names = FALSE
@@ -178,10 +178,10 @@
     coverage_mean = methods$coverage_unique_pct,
     duplicate_loss_mean = methods$duplicate_loss,
     note = c(
-      "Demo precargada desde seleccion historica; corre Comparar metodos para simular de nuevo.",
-      "Estimacion preliminar de mejora; recalculable con el marco cargado.",
-      "Estimacion preliminar; depende de disponibilidad de BalancedSampling.",
-      "Estimacion preliminar; exige Monte Carlo si se usa como seleccion final."
+      "Demo precargada desde selección histórica; corre Comparar métodos para simular de nuevo.",
+      "Estimación preliminar de mejora; recalculable con el marco cargado.",
+      "Estimación preliminar; depende de disponibilidad de BalancedSampling.",
+      "Estimación preliminar; exige Monte Carlo si se usa como selección final."
     ),
     stringsAsFactors = FALSE,
     check.names = FALSE
@@ -191,10 +191,10 @@
     severity = c("baja", "ok", "media", "ok"),
     title = c("Replica historica", "Datos personales excluidos", "Sexo por aula no precargado", "Comparador recalculable"),
     detail = c(
-      "La seleccion M1...M12 fue importada del workbook 2025 para reproducir el caso real.",
-      "La demo no guarda nombres, correos, telefonos ni codigos reales de estudiantes o docentes.",
-      "Si se carga la base madre completa, el selector puede recalcular balance por sexo desde estudiantes unicos.",
-      "El usuario puede correr Comparar metodos para producir metricas actuales con los motores disponibles."
+      "La selección M1...M12 fue importada del workbook 2025 para reproducir el caso real.",
+      "La demo no guarda nombres, correos, teléfonos ni códigos reales de estudiantes o docentes.",
+      "Si se carga la base madre completa, el selector puede recalcular balance por sexo desde estudiantes únicos.",
+      "El usuario puede correr Comparar métodos para producir métricas actuales con los motores disponibles."
     ),
     method = c("sistematico_pps", "sistematico_pps", "sistematico_pps", "cube_balanceado"),
     stringsAsFactors = FALSE,
@@ -209,7 +209,7 @@
     recommendation = list(
       method_id = "cube_balanceado",
       method_label = .cm_aulas_method_label("cube_balanceado"),
-      operational_reason = "Usar la replica historica para entender el caso 2025 y recalcular con balance por cuotas cuando se construya una nueva seleccion.",
+      operational_reason = "Usar la réplica histórica para entender el caso 2025 y recalcular con balance por cuotas cuando se construya una nueva selección.",
       methodological_reason = "Cube balanceado mejora representatividad manteniendo probabilidades prescritas; pool controlado queda como modo avanzado con Monte Carlo.",
       overall_score = methods$overall_score[methods$method_id == "cube_balanceado"][[1]],
       representativity_score = methods$representativity_score[methods$method_id == "cube_balanceado"][[1]],
@@ -226,7 +226,7 @@
     simulation_runs = .cm_aulas_int(config$selector$simulation_runs, 500L),
     notes = list(
       "Demo historica sanitarizada del flujo base -> calculo -> seleccion -> agenda.",
-      "La comparacion precargada separa replica historica de motores recalculables.",
+      "La comparación precargada separa réplica histórica de motores recalculables.",
       "Monitoreo debe activar reservas trazadas sin redisenar el marco base."
     )
   )
@@ -315,7 +315,7 @@
       eligible_delta = .cm_aulas_int(best$eligible_n, 0L) - .cm_aulas_int(titular$eligible_n, 0L),
       overlap_delta = .cm_aulas_int(best$duplicate_overlap, 0L),
       balance_effect = if (.cm_aulas_scalar(best$stratum[[1]], "") == .cm_aulas_scalar(titular$stratum[[1]], "")) "mantiene_estrato" else "altera_estrato",
-      warning = if (.cm_aulas_scalar(best$stratum[[1]], "") == .cm_aulas_scalar(titular$stratum[[1]], "")) "" else "El reemplazo sugerido cambia la celda metodologica.",
+      warning = if (.cm_aulas_scalar(best$stratum[[1]], "") == .cm_aulas_scalar(titular$stratum[[1]], "")) "" else "El reemplazo sugerido cambia la celda metodológica.",
       stringsAsFactors = FALSE,
       check.names = FALSE
     )
@@ -414,20 +414,20 @@ calc_muestra_aulas_demo_hsvg_2025 <- function() {
         "sin PII embebida"
       ),
       detail = c(
-        "Total de poblacion objetivo del calculo 2025.",
+        "Total de población objetivo del calculo 2025.",
         "Marco colapsado por curso-horario/aula desde el workbook historico.",
         "Aulas titulares de la primera ola historica.",
         "Bolsas M2...M12 importadas como reservas operativas.",
         "Aulas cruzadas con la base de control de campo.",
-        "Aulas de reserva efectivamente usadas en la operacion 2025.",
-        "No se guardan nombres, correos, telefonos ni codigos reales de estudiantes/docentes."
+        "Aulas de reserva efectivamente usadas en la operación 2025.",
+        "No se guardan nombres, correos, teléfonos ni códigos reales de estudiantes/docentes."
       ),
       stringsAsFactors = FALSE,
       check.names = FALSE
     ),
     warnings = as.list(c(
       "Demo historica sanitarizada: los identificadores estudiantiles son sinteticos y solo sirven para mostrar metricas agregadas.",
-      "La variable sexo por aula no esta precargada; al cargar base madre real se recalcula desde estudiantes unicos.",
+      "La variable sexo por aula no está precargada; al cargar base madre real se recalcula desde estudiantes únicos.",
       "Las aulas adicionales se tratan como reservas/agenda operativa, no como rediseno muestral."
     )),
     methodology = list(
@@ -455,7 +455,7 @@ calc_muestra_aulas_demo_hsvg_2025 <- function() {
   selection_df$pi_final <- pi_base
   selection_df$probability_source <- "historical_systematic_pps_reconstructed_from_mos"
   selection_df$mc_runs <- 0L
-  selection_df$mc_error_summary <- "Monte Carlo no ejecutado en replica historica; recalculable desde Comparar metodos."
+  selection_df$mc_error_summary <- "Monte Carlo no ejecutado en réplica histórica; recalculable desde Comparar métodos."
   demo_extra_idx <- selection_df$sample_role == "extra_reserve_pool"
   if (any(demo_extra_idx)) {
     selection_df$probability_source[demo_extra_idx] <- "extra_pool_not_selected"
@@ -490,9 +490,9 @@ calc_muestra_aulas_demo_hsvg_2025 <- function() {
   selection_df$nonresponse_policy <- cfg$selector$nonresponse_policy
   selection_df$replacement_policy <- cfg$selector$replacement_policy
   methodological_warning <- c(
-    "Seleccion historica importada desde workbook 2025; no fue generada de nuevo por el motor actual.",
+    "Selección histórica importada desde workbook 2025; no fue generada de nuevo por el motor actual.",
     "IDs estudiantiles sinteticos anonimos para demo; no exportar ni interpretar como PII.",
-    "La comparacion avanzada debe recalcularse si se disena una nueva seleccion."
+    "La comparación avanzada debe recalcularse si se disena una nueva selección."
   )
   selection_df$methodological_warning <- paste(methodological_warning, collapse = " | ")
 
@@ -608,8 +608,8 @@ calc_muestra_aulas_demo_hsvg_2025 <- function() {
     ),
     methodology = list(
       design = "Replica historica: base institucional -> marco curso-horario/aula -> M1 -> reservas M2...M12 -> agenda/control.",
-      selector = "Seleccion historica importada; usar Generar seleccion para recalcular con el motor actual.",
-      probabilities = "pi_base, pi_design y pi_final importadas desde la seleccion historica cuando existen.",
+      selector = "Selección histórica importada; usar Generar selección para recalcular con el motor actual.",
+      probabilities = "pi_base, pi_design y pi_final importadas desde la selección histórica cuando existen.",
       monte_carlo = "No ejecutado para la replica precargada.",
       weights = "weight_classroom = 1/pi_final; weight_student usa IDs sinteticos anonimos solo para demo.",
       representativity = sprintf("Score de representatividad %.1f; distancia ponderada %.4f.", representativity$representativity_score, representativity$weighted_distance),

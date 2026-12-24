@@ -79,6 +79,9 @@ export const REGLAS = [
     ['b[oó]vedas?', 'el nombre de lo que se guarda'],
     ['mix de aulas', 'composición de aulas'],
     ['reglas? de la casa', 'criterio o norma, con su nombre'],
+    // Gonzalo, 2026-12-24: volvían en Cálculo de muestra, Monitoreo y Material de campo.
+    ['corridas?', '"selección" para la que se guarda, "repetición" para la de una simulación'],
+    ['backend|snapshots?|payloads?', 'motor, datos guardados o corte, según el caso'],
   ].map(([jerga, termino]) => ({
     id: 'jerga',
     patron: new RegExp(`(?<![\\p{L}_.-])(?:${jerga})(?![\\p{L}_-])`, 'iu'),
@@ -86,6 +89,20 @@ export const REGLAS = [
     mensaje: `Jerga o expresión coloquial. En su lugar: ${termino}.`,
   })),
 ]
+
+// "Status" es también la columna del libro de barrido del cliente: ese nombre se conserva cuando el texto lo dice.
+REGLAS.push({ id: 'status', patron: /(?<!columna )(?<![\p{L}_$.`-])Status(?![\p{L}_-])/u, enFragmentos: true, mensaje: 'Status: el rótulo es "Estado". Solo se conserva como nombre de una columna del cliente.' })
+
+// Palabras que siempre llevan tilde o eñe. Los avisos del motor y de la app de escritorio se escribían en ASCII.
+const SIN_TILDE = [
+  '\\p{L}+cion', 'sesion', 'razon', 'segun', 'tambien', 'ningun', 'algun', 'aqui', 'despues', 'todavia', 'dias?', 'paginas?',
+  'codigos?', 'titulos?', 'metodos?', 'catalogos?', 'parametros?', 'minimos?', 'maximos?', 'ultim[oa]s?', 'unic[oa]s?',
+  'validos', 'invalid[oa]s', 'vaci[oa]s?', 'tecnic[oa]s?', 'disenos?', 'tamanos?', 'pestanas?', 'graficos', 'laminas?',
+  'podra', 'debera', 'automatic[oa]s?', 'automaticamente', 'cartografia', 'categorias?', 'auditorias?', 'telefonic[oa]s?',
+  'telefonos?', 'analisis', 'estadistic[oa]s?', 'metodologic[oa]s?', 'modulos?', 'indices?', 'lineas?', 'numeros',
+  'quedo', 'encontro', 'devolvio', 'recibio', 'termino (?:sin|con)', 'fallo (?:al|el|la)', 'mas (?:de|que|tarde)', 'no esta', 'esta list[oa] para',
+].join('|')
+REGLAS.push({ id: 'sin-tilde', patron: new RegExp(`(?<![\\p{L}\\p{N}_.$/<-])(?:${SIN_TILDE})(?![\\p{L}\\p{N}_(/=-])`, 'iu'), enFragmentos: true, minimoDePalabras: 4, descarta: /[<>=|&{}]|%in%|\w\(|`|'\w+'|^\s*(?:#|\/\/|\p{Ll}|[^\p{L}\d¿¡])|\breadonly\b| \? |\\\\/u, mensaje: 'Falta la tilde o la eñe.' })
 
 const EXTENSIONES_DE_CODIGO = /\.(?:tsx?|jsx?|mjs|cjs|R|r|css)$/u
 const ES_COMENTARIO = /^\s*(?:\/\/|\/\*|\*|#|\{\/\*|<!--)/u
@@ -100,7 +117,7 @@ const ES_CODIGO = /--|\[\[|: (?:number|string|boolean)\b/u
 function fragmentosVisibles(texto, esCodigo) {
   if (!esCodigo) return [texto.replace(/`[^`]*`/gu, '')]
   return [...texto.matchAll(LITERAL_O_JSX)]
-    .map((m) => m[1] ?? m[2] ?? m[3] ?? m[4])
+    .map((m) => m[1] ?? m[2] ?? (m[3] ?? m[4]).replace(/\$\{[^{}]*\}/gu, '…'))
     // Sin espacios y en minúscula es una clave o una clase, no un rótulo. CSS, listas de clases y tipos tampoco se leen.
     .filter((f) => /\s|^\p{Lu}|[^\p{ASCII}\p{L}]/u.test(f.trim()) && !(f.includes(';') && ES_CSS.test(f)) && !ES_CODIGO.test(f))
 }
@@ -119,6 +136,8 @@ export function revisarLineas(archivo, lineas) {
       if (regla.enFragmentos) {
         if (comentario) continue
         for (const fragmento of fragmentosVisibles(texto, esCodigo)) {
+          if (regla.minimoDePalabras && (!esCodigo || (fragmento.match(/\p{L}{2,}/gu) ?? []).length < regla.minimoDePalabras)) continue
+          if (regla.descarta?.test(fragmento)) continue
           const f = regla.patron.exec(fragmento)
           if (!f) continue
           hallazgos.push({ archivo, linea: numero, regla: regla.id, mensaje: regla.mensaje, fragmento: recorte(fragmento, f.index) })

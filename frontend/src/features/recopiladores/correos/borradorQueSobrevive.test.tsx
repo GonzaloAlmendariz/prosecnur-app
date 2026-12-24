@@ -234,10 +234,10 @@ describe("la salida que descarta pregunta antes", () => {
     desmontarEditor();
     act(() => { st().reiniciar(); st().campanasLista([], 7); });
 
-    api.apiMailTemplatePut.mockRejectedValueOnce(new Error("Sin conexión con el backend."));
+    api.apiMailTemplatePut.mockRejectedValueOnce(new Error("Sin conexión con el motor."));
     let fallo: Awaited<ReturnType<typeof guardarBorradorPendiente>> | null = null;
     await act(async () => { fallo = await guardarBorradorPendiente(); });
-    expect(fallo).toEqual({ ok: false, mensaje: "Sin conexión con el backend." });
+    expect(fallo).toEqual({ ok: false, mensaje: "Sin conexión con el motor." });
     expect(campanaConBorradorPendiente(st())).toBe("a");
 
     api.apiMailTemplatePut.mockResolvedValue({ ...respuesta(8), noop: false, send_warnings: [] });

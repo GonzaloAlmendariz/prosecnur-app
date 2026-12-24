@@ -1055,7 +1055,7 @@ monitoreo_acreditacion_alerts <- function(barrido = NULL, respuestas = NULL, pro
     if (!nzchar(key)) {
       add("Alta", "llave_faltante_barrido", "Fila de barrido sin llave para cruzar.", "", owner)
     } else if (!is.null(barrido_by_key[[key]])) {
-      add("Alta", "llave_duplicada_barrido", "La llave aparece mas de una vez en barrido.", key, owner)
+      add("Alta", "llave_duplicada_barrido", "La llave aparece más de una vez en barrido.", key, owner)
     }
     if (nzchar(key)) barrido_by_key[[key]] <- row
     item <- owner_counts[[owner]] %||% list(total = 0L, no_barrido = 0L)
@@ -1085,7 +1085,7 @@ monitoreo_acreditacion_alerts <- function(barrido = NULL, respuestas = NULL, pro
   for (key in names(response_channels)) {
     channels <- response_channels[[key]]
     if (all(c("correo", "telefonico") %in% channels)) {
-      add("Alta", "doble_canal", "Caso con respuesta en correo y telefonico.", key, "")
+      add("Alta", "doble_canal", "Caso con respuesta en correo y telefónico.", key, "")
     }
   }
   thresholds <- profile$alerts %||% list()
@@ -1560,9 +1560,9 @@ monitoreo_estado_cumplimiento <- function(n_efectivo, n_objetivo) {
 
   default_events <- list(
     list(id = "call_no_answer", label = "Llamada no contesta", modality = "telefono", outcome = "no_efectivo", counts_attempt = TRUE, counts_contact = FALSE, counts_complete = FALSE, stop_contact = FALSE),
-    list(id = "call_later", label = "Contactar despues", modality = "telefono", outcome = "pendiente_contacto", counts_attempt = TRUE, counts_contact = FALSE, counts_complete = FALSE, stop_contact = FALSE),
+    list(id = "call_later", label = "Contactar después", modality = "telefono", outcome = "pendiente_contacto", counts_attempt = TRUE, counts_contact = FALSE, counts_complete = FALSE, stop_contact = FALSE),
     list(id = "call_whatsapp_contact", label = "Contactado por WhatsApp", modality = "whatsapp", outcome = "contactado_whatsapp", counts_attempt = TRUE, counts_contact = TRUE, counts_complete = FALSE, stop_contact = FALSE),
-    list(id = "phone_wrong_number", label = "Numero incorrecto", modality = "telefono", outcome = "numero_incorrecto", counts_attempt = TRUE, counts_contact = FALSE, counts_complete = FALSE, stop_contact = TRUE),
+    list(id = "phone_wrong_number", label = "Número incorrecto", modality = "telefono", outcome = "numero_incorrecto", counts_attempt = TRUE, counts_contact = FALSE, counts_complete = FALSE, stop_contact = TRUE),
     list(id = "phone_out_of_service", label = "No efectivo / fuera de servicio", modality = "telefono", outcome = "fuera_de_servicio", counts_attempt = TRUE, counts_contact = FALSE, counts_complete = FALSE, stop_contact = TRUE),
     list(id = "call_completed", label = "Encuesta completa por llamada", modality = "telefono", outcome = "completo", counts_attempt = TRUE, counts_contact = TRUE, counts_complete = TRUE, stop_contact = TRUE),
     list(id = "email_sent", label = "Correo enviado", modality = "email", outcome = "enviado", counts_attempt = TRUE, counts_contact = FALSE, counts_complete = FALSE, stop_contact = FALSE),
@@ -1772,31 +1772,31 @@ monitoreo_acreditacion_dashboard <- function(acreditacion = list()) {
     )
     if (identical(cum$estado, "brecha_relevante")) {
       add_alerta("bloqueante", comp$id, comp$actor, "brecha_relevante",
-                 "Brecha relevante: requiere refuerzo o aprobacion metodologica.")
+                 "Brecha relevante: requiere refuerzo o aprobación metodológica.")
     } else if (identical(cum$estado, "brecha_menor_documentada")) {
       add_alerta("advertencia", comp$id, comp$actor, "brecha_menor",
-                 "Brecha menor: documentar justificacion antes del cierre.")
+                 "Brecha menor: documentar justificación antes del cierre.")
     } else if (identical(cum$estado, "sin_objetivo")) {
       add_alerta("advertencia", comp$id, comp$actor, "sin_objetivo",
                  "Sin meta efectiva configurada.")
     }
     if (n_efectivo > 0L && n_efectivo < 30L) {
       add_alerta("advertencia", comp$id, comp$actor, "minimo_estadistico",
-                 "Avance bajo n=30 para analisis estadistico.")
+                 "Avance bajo n=30 para análisis estadístico.")
     }
     bench <- cum$benchmark_comparado
     if (!is.null(bench) && is.finite(bench$cobertura_actual) &&
         is.finite(bench$mediana_historica) &&
         (bench$cobertura_actual - bench$mediana_historica) <= -0.15) {
       add_alerta("advertencia", comp$id, comp$actor, "benchmark_bajo",
-                 "Cobertura 15pp o mas por debajo de la mediana historica interna.")
+                 "Cobertura 15pp o más por debajo de la mediana histórica interna.")
     }
     subcuotas <- seg$sub_cuotas_progreso %||% list()
     if (length(subcuotas)) {
       estados <- vapply(subcuotas, function(x) .monitoreo_scalar(x$estado, ""), character(1))
       if (any(estados %in% c("vacia", "parcial"))) {
         add_alerta("advertencia", comp$id, comp$actor, "subcuotas_incompletas",
-                   "Hay subcuotas vacias o parciales.")
+                   "Hay subcuotas vacías o parciales.")
       }
     }
     bolsa <- seg$bolsa_operativa %||% list()
@@ -1910,7 +1910,7 @@ monitoreo_acreditacion_cerrar <- function(acreditacion, plan_refuerzo = "", apro
   plan_refuerzo <- .monitoreo_scalar(plan_refuerzo, acr$plan_refuerzo %||% "")
   aprobar_brechas <- .monitoreo_bool(aprobar_brechas, acr$aprobacion_metodologica %||% FALSE)
   if (isTRUE(bloqueado) && !aprobar_brechas && !nzchar(plan_refuerzo)) {
-    stop("Hay brechas relevantes sin plan de refuerzo o aprobacion metodologica.", call. = FALSE)
+    stop("Hay brechas relevantes sin plan de refuerzo o aprobación metodológica.", call. = FALSE)
   }
   acr$modo_trabajo <- "cierre_campo"
   acr$plan_refuerzo <- plan_refuerzo
@@ -2096,7 +2096,7 @@ monitoreo_territorial_phase_source_status <- function(tcfg = list(), phase = NUL
   list(
     active_route_phase = phase,
     phase_source_status = "missing_source",
-    message = sprintf("%s seleccionado, pero todavia no tiene fuente configurada.", phase_label)
+    message = sprintf("%s seleccionado, pero todavía no tiene fuente configurada.", phase_label)
   )
 }
 
@@ -2524,7 +2524,7 @@ monitoreo_territorial_phase_source_status <- function(tcfg = list(), phase = NUL
 
 .monitoreo_territorial_read_enumerator_excel <- function(path) {
   if (!requireNamespace("readxl", quietly = TRUE)) {
-    stop("El paquete R 'readxl' no esta instalado para leer Excel.", call. = FALSE)
+    stop("El paquete R 'readxl' no está instalado para leer Excel.", call. = FALSE)
   }
   sheets <- readxl::excel_sheets(path)
   frames <- list()
@@ -2641,10 +2641,10 @@ monitoreo_territorial_enumerator_roster_from_excel <- function(path,
   if (identical(code_format, "DNI")) {
     bad_dni <- !.monitoreo_territorial_valid_code(dni, "DNI")
     if (any(bad_dni)) {
-      stop("Para usar DNI como codigo Pulso, todas las filas de encuestadores deben tener DNI valido.", call. = FALSE)
+      stop("Para usar DNI como código Pulso, todas las filas de encuestadores deben tener DNI válido.", call. = FALSE)
     }
     if (any(duplicated(dni))) {
-      stop("Para usar DNI como codigo Pulso, los DNI deben ser unicos.", call. = FALSE)
+      stop("Para usar DNI como código Pulso, los DNI deben ser únicos.", call. = FALSE)
     }
   }
   previous <- .monitoreo_territorial_normalize_enumerator_roster(previous)
@@ -2699,7 +2699,7 @@ monitoreo_territorial_enumerator_roster_from_excel <- function(path,
 
 monitoreo_territorial_enumerator_roster_template <- function(path) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("El paquete R 'openxlsx' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'openxlsx' no está instalado.", call. = FALSE)
   }
   template <- data.frame(
     `N°` = seq_len(100),
@@ -2718,8 +2718,8 @@ monitoreo_territorial_enumerator_roster_template <- function(path) {
       "Apellido paterno del encuestador.",
       "Apellido materno del encuestador.",
       "Nombres del encuestador.",
-      "Opcional si usas PXXX. Obligatorio si eliges DNI como codigo Pulso.",
-      "Opcional. Prosecnur no lo usa para generar el codigo Pulso.",
+      "Opcional si usas PXXX. Obligatorio si eliges DNI como código Pulso.",
+      "Opcional. Prosecnur no lo usa para generar el código Pulso.",
       "Opcional. Campo operativo para control de envio."
     ),
     stringsAsFactors = FALSE
@@ -2747,12 +2747,12 @@ monitoreo_territorial_enumerator_roster_template <- function(path) {
 
 monitoreo_territorial_enumerator_codes_workbook <- function(path, roster = list()) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("El paquete R 'openxlsx' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'openxlsx' no está instalado.", call. = FALSE)
   }
   roster <- .monitoreo_territorial_normalize_enumerator_roster(roster)
   assignments <- roster$assignments %||% list()
   if (!length(assignments)) {
-    stop("Primero sube el Excel de encuestadores para generar los codigos Pulso.", call. = FALSE)
+    stop("Primero sube el Excel de encuestadores para generar los códigos Pulso.", call. = FALSE)
   }
   rows <- data.frame(
     `NOMBRE COMPLETO` = vapply(assignments, function(item) .monitoreo_scalar(item$nombre, ""), character(1)),
@@ -2762,18 +2762,18 @@ monitoreo_territorial_enumerator_codes_workbook <- function(path, roster = list(
   )
   rows <- rows[nzchar(rows$`NOMBRE COMPLETO`) & nzchar(rows$`CODIGO PULSO`), , drop = FALSE]
   if (!nrow(rows)) {
-    stop("No hay codigos Pulso validos para descargar.", call. = FALSE)
+    stop("No hay códigos Pulso válidos para descargar.", call. = FALSE)
   }
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, "Codigos Pulso")
 
-  openxlsx::writeData(wb, "Codigos Pulso", "ENTREGA DE CODIGOS PULSO", startRow = 1, startCol = 1, colNames = FALSE)
+  openxlsx::writeData(wb, "Codigos Pulso", "ENTREGA DE CÓDIGOS PULSO", startRow = 1, startCol = 1, colNames = FALSE)
   openxlsx::mergeCells(wb, "Codigos Pulso", cols = 1:2, rows = 1)
   openxlsx::writeData(
     wb,
     "Codigos Pulso",
-    "IMPORTANTE: usa el CODIGO PULSO exactamente como aparece aqui. Este codigo identifica las encuestas Kobo de cada encuestador; no agregues espacios, letras extra ni cambios de mayusculas.",
+    "IMPORTANTE: usa el CÓDIGO PULSO exactamente como aparece aquí. Este código identifica las encuestas Kobo de cada encuestador; no agregues espacios, letras extra ni cambios de mayúsculas.",
     startRow = 2,
     startCol = 1,
     colNames = FALSE
@@ -2912,7 +2912,7 @@ monitoreo_territorial_enumerator_codes_workbook <- function(path, roster = list(
     package_id = .monitoreo_scalar(item$package_id %||% item$packageId, ""),
     completion_package = isTRUE(item$completion_package %||% item$completionPackage),
     package_index = .monitoreo_int(item$package_index %||% item$packageIndex, 0L),
-    reason = .monitoreo_scalar(item$reason %||% item$motivo, "Subsanacion operativa de avance"),
+    reason = .monitoreo_scalar(item$reason %||% item$motivo, "Subsanación operativa de avance"),
     note = .monitoreo_scalar(item$note %||% item$nota %||% item$comentario, "")
   )
   entry
@@ -3975,7 +3975,7 @@ monitoreo_demo_acreditacion <- function() {
         meta = list(tipo = "cobertura", valor = 80L, variable_control = "condicion_laboral"),
         seguimiento = list(
           n_efectivo = 78L,
-          notas_campo = "Pendiente refuerzo con coordinacion de carrera.",
+          notas_campo = "Pendiente refuerzo con coordinación de carrera.",
           intentos_canal = list(email = 96L, whatsapp = 44L, telefono = 12L)
         )
       ),
@@ -4026,7 +4026,7 @@ monitoreo_demo_acreditacion <- function() {
         meta = list(tipo = "cuota", valor = 150L, variable_control = "ciclo_egreso"),
         seguimiento = list(
           n_efectivo = 110L,
-          notas_campo = "Canal telefonico en refuerzo.",
+          notas_campo = "Canal telefónico en refuerzo.",
           intentos_canal = list(email = 420L, whatsapp = 210L, telefono = 170L)
         )
       )
@@ -4061,8 +4061,8 @@ monitoreo_demo_config <- function(data = NULL) {
         modality = "telefono",
         start_week = 1L,
         end_week = 3L,
-        target_rule = "Pendientes contactables con telefono valido",
-        kpi_focus = c("contacto efectivo", "conversion despues de contacto", "maximo de intentos"),
+        target_rule = "Pendientes contactables con teléfono válido",
+        kpi_focus = c("contacto efectivo", "conversión después de contacto", "máximo de intentos"),
         kpi_modules = c("progress", "distribution", "enumerator_activity", "contact_efficiency", "non_effective_attempts"),
         breakdown_vars = c("zona"),
         outcome_var = "estado"
@@ -4073,7 +4073,7 @@ monitoreo_demo_config <- function(data = NULL) {
         modality = "email",
         start_week = 4L,
         end_week = 4L,
-        target_rule = "No respondieron, no rechazaron y tienen correo valido",
+        target_rule = "No respondieron, no rechazaron y tienen correo válido",
         kpi_focus = c("envios", "rebotes", "respuesta posterior al envio"),
         kpi_modules = c("progress", "distribution", "delivery"),
         breakdown_vars = c("distrito")
@@ -4092,12 +4092,12 @@ monitoreo_demo_config <- function(data = NULL) {
         contact_vars = c("telefono"),
         sensitive_vars = c("telefono"),
         roster_source = "responses",
-        notes = "Demo local con identificadores y telefono simulados."
+        notes = "Demo local con identificadores y teléfono simulados."
       ),
       strategies = list(
         list(
           id = "estrategia-refuerzo-egresados",
-          label = "Refuerzo telefonico y correo",
+          label = "Refuerzo telefónico y correo",
           objective = "Cerrar brechas por corte territorial sin exponer datos sensibles en reportes.",
           owner = "Coordinacion de campo",
           status = "active"
@@ -4293,7 +4293,7 @@ monitoreo_normalize_sources <- function(sources = list()) {
 monitoreo_upsert_source <- function(sources, source) {
   current <- monitoreo_normalize_sources(sources)
   incoming <- monitoreo_normalize_sources(list(source))
-  if (!length(incoming)) stop("Fuente de monitoreo invalida.", call. = FALSE)
+  if (!length(incoming)) stop("Fuente de monitoreo inválida.", call. = FALSE)
   src <- incoming[[1]]
   ids <- vapply(current, `[[`, character(1), "id")
   idx <- match(src$id, ids)
@@ -4447,10 +4447,10 @@ monitoreo_sheets_oauth_status <- function() {
     # estaba guardado y lo que fallaba era la clave que lo cifra.
     if (isTRUE(required)) {
       if (prosecnur_secret_locked(.monitoreo_sheets_secret_name())) {
-        stop(paste("La autorizacion de Google Sheets esta guardada pero no se puede descifrar",
+        stop(paste("La autorización de Google Sheets está guardada pero no se puede descifrar",
                    "en esta maquina. Vuelve a autorizar Google Sheets en la app."), call. = FALSE)
       }
-      stop("Falta autorizacion local de Google Sheets.", call. = FALSE)
+      stop("Falta autorización local de Google Sheets.", call. = FALSE)
     }
     return(NULL)
   }
@@ -4464,7 +4464,7 @@ monitoreo_sheets_oauth_status <- function() {
   if (is.na(raw) || !nzchar(raw)) {
     if (isTRUE(required)) {
       if (prosecnur_secret_locked(.monitoreo_sheets_client_secret_name())) {
-        stop(paste("El cliente OAuth de Google Sheets esta guardado pero no se puede descifrar",
+        stop(paste("El cliente OAuth de Google Sheets está guardado pero no se puede descifrar",
                    "en esta maquina. Vuelve a registrarlo en Ajustes, Cuentas conectadas."), call. = FALSE)
       }
       stop("Falta cliente OAuth local de Google Sheets.", call. = FALSE)
@@ -4473,7 +4473,7 @@ monitoreo_sheets_oauth_status <- function() {
   }
   client <- tryCatch(jsonlite::fromJSON(raw, simplifyVector = FALSE), error = function(e) NULL)
   if (!is.list(client)) {
-    if (isTRUE(required)) stop("El cliente OAuth local no es valido.", call. = FALSE)
+    if (isTRUE(required)) stop("El cliente OAuth local no es válido.", call. = FALSE)
     return(NULL)
   }
   client
@@ -4528,7 +4528,7 @@ monitoreo_sheets_oauth_save <- function(oauth) {
 }
 
 .monitoreo_sheets_client_from_config <- function(config) {
-  if (!is.list(config)) stop("El cliente OAuth debe ser un JSON valido.", call. = FALSE)
+  if (!is.list(config)) stop("El cliente OAuth debe ser un JSON válido.", call. = FALSE)
   client <- config$installed %||% config$web %||% config
   client_id <- .monitoreo_scalar(client$client_id, "")
   client_secret <- .monitoreo_scalar(client$client_secret, "")
@@ -4620,7 +4620,7 @@ monitoreo_sheets_oauth_prepare <- function(client_config, redirect_uri) {
 
 monitoreo_sheets_oauth_exchange <- function(code, state = "", redirect_uri = "", token_response = NULL) {
   code <- .monitoreo_scalar(code, "")
-  if (!nzchar(code)) stop("Falta codigo OAuth de Google.", call. = FALSE)
+  if (!nzchar(code)) stop("Falta código OAuth de Google.", call. = FALSE)
   raw_client <- tryCatch(prosecnur_secret_load(.monitoreo_sheets_client_secret_name()), error = function(e) NA_character_)
   raw_state <- tryCatch(prosecnur_secret_load(.monitoreo_sheets_state_secret_name()), error = function(e) NA_character_)
   if (is.na(raw_client) || !nzchar(raw_client) || is.na(raw_state) || !nzchar(raw_state)) {
@@ -4631,7 +4631,7 @@ monitoreo_sheets_oauth_exchange <- function(code, state = "", redirect_uri = "",
   expected_state <- .monitoreo_scalar(expected$state, "")
   state <- .monitoreo_scalar(state, "")
   if (nzchar(expected_state) && nzchar(state) && !identical(state, expected_state)) {
-    stop("El estado OAuth no coincide. Inicia la autorizacion nuevamente.", call. = FALSE)
+    stop("El estado OAuth no coincide. Inicia la autorización nuevamente.", call. = FALSE)
   }
   redirect_uri <- .monitoreo_scalar(redirect_uri, "")
   if (!nzchar(redirect_uri)) redirect_uri <- .monitoreo_scalar(expected$redirect_uri, "")
@@ -4658,7 +4658,7 @@ monitoreo_sheets_oauth_exchange <- function(code, state = "", redirect_uri = "",
     text <- rawToChar(res$content)
     parsed <- if (nzchar(text)) tryCatch(jsonlite::fromJSON(text, simplifyVector = FALSE), error = function(e) list(raw = text)) else list()
     if (res$status_code >= 300L) {
-      msg <- parsed$error_description %||% parsed$error$message %||% sprintf("Google OAuth respondio HTTP %s.", res$status_code)
+      msg <- parsed$error_description %||% parsed$error$message %||% sprintf("Google OAuth respondió HTTP %s.", res$status_code)
       stop(msg, call. = FALSE)
     }
   }
@@ -4671,9 +4671,9 @@ monitoreo_sheets_oauth_exchange <- function(code, state = "", redirect_uri = "",
 
 .monitoreo_sheets_refresh_access_token <- function(payload = NULL, token_response = NULL) {
   if (is.null(payload)) payload <- .monitoreo_sheets_oauth_payload(required = TRUE)
-  if (!is.list(payload)) stop("OAuth de Google Sheets no es valido.", call. = FALSE)
+  if (!is.list(payload)) stop("OAuth de Google Sheets no es válido.", call. = FALSE)
   refresh_token <- .monitoreo_scalar(payload$refresh_token %||% payload$refreshToken, "")
-  if (!nzchar(refresh_token)) stop("La autorizacion de Google Sheets no tiene refresh_token. Autoriza nuevamente.", call. = FALSE)
+  if (!nzchar(refresh_token)) stop("La autorización de Google Sheets no tiene refresh_token. Autoriza nuevamente.", call. = FALSE)
   client <- .monitoreo_sheets_oauth_client(required = TRUE)
   token_uri <- .monitoreo_scalar(client$token_uri, "https://oauth2.googleapis.com/token")
   if (is.null(token_response)) {
@@ -4688,7 +4688,7 @@ monitoreo_sheets_oauth_exchange <- function(code, state = "", redirect_uri = "",
     text <- rawToChar(res$content)
     parsed <- if (nzchar(text)) tryCatch(jsonlite::fromJSON(text, simplifyVector = FALSE), error = function(e) list(raw = text)) else list()
     if (res$status_code >= 300L) {
-      msg <- parsed$error_description %||% parsed$error$message %||% sprintf("Google OAuth refresh respondio HTTP %s.", res$status_code)
+      msg <- parsed$error_description %||% parsed$error$message %||% sprintf("Google OAuth refresh respondió HTTP %s.", res$status_code)
       stop(msg, call. = FALSE)
     }
   } else {
@@ -4752,7 +4752,7 @@ monitoreo_sheets_oauth_exchange <- function(code, state = "", redirect_uri = "",
   }
   parsed <- first$parsed
   if (first$status_code >= 300L) {
-    msg <- parsed$error$message %||% parsed$error_description %||% sprintf("Google Sheets respondio HTTP %s.", first$status_code)
+    msg <- parsed$error$message %||% parsed$error_description %||% sprintf("Google Sheets respondió HTTP %s.", first$status_code)
     if (nzchar(fallo_refresco)) {
       msg <- paste0(msg, " (y renovar el acceso tampoco funciono: ", fallo_refresco, ")")
     }
@@ -4807,12 +4807,12 @@ monitoreo_sheets_oauth_exchange <- function(code, state = "", redirect_uri = "",
 
 .monitoreo_sheets_validate_controlled_tabs <- function(tab_names) {
   tab_names <- as.character(tab_names %||% character(0))
-  if (!length(tab_names)) stop("No hay pestanas Prosecnur para publicar.", call. = FALSE)
+  if (!length(tab_names)) stop("No hay pestañas Prosecnur para publicar.", call. = FALSE)
   allowed <- .monitoreo_sheets_controlled_tab_names()
   invalid <- tab_names[!tab_names %in% allowed]
   if (length(invalid)) {
     stop(
-      sprintf("La publicacion solo puede escribir pestanas controladas de monitoreo: %s.", paste(invalid, collapse = ", ")),
+      sprintf("La publicación solo puede escribir pestañas controladas de monitoreo: %s.", paste(invalid, collapse = ", ")),
       call. = FALSE
     )
   }
@@ -5849,7 +5849,7 @@ monitoreo_sync_source <- function(source, since = NULL, progress = NULL, sid = N
   kind <- .monitoreo_scalar(source$kind, "")
   connection_token <- .monitoreo_scalar(connection_token, "")
   if (identical(kind, "kobo")) {
-    if (!is.null(progress)) progress(0L, 8L, "Kobo: preparando perfil de conexion")
+    if (!is.null(progress)) progress(0L, 8L, "Kobo: preparando perfil de conexión")
     profile_id <- .monitoreo_scalar(source$connection_profile_id %||% source$profile_id, "")
     base_url <- .monitoreo_scalar(source$base_url, "")
     if (!nzchar(base_url)) base_url <- .connections_profile_base_url("kobo", profile_id)
@@ -5871,7 +5871,7 @@ monitoreo_sync_source <- function(source, since = NULL, progress = NULL, sid = N
           progress = progress
         ),
         error = function(e) {
-          warning(sprintf("Kobo: la consulta incremental fallo (%s); se hara una actualizacion completa.", conditionMessage(e)), call. = FALSE)
+          warning(sprintf("Kobo: la consulta incremental falló (%s); se hará una actualización completa.", conditionMessage(e)), call. = FALSE)
           if (!is.null(progress)) progress(3L, 8L, "Kobo: consulta incremental no disponible; actualización completa")
           NULL
         }
@@ -6111,7 +6111,7 @@ monitoreo_sync_sources <- function(sources, config = list(), since = NULL, progr
     }
   }
   if (!length(dfs)) {
-    report("snapshot", percent = 82, message = "No se pudo actualizar ninguna fuente; se conservara el snapshot anterior.", step = n_sources + 1L, steps = n_sources + 1L)
+    report("snapshot", percent = 82, message = "No se pudo actualizar ninguna fuente; se conservará el corte anterior.", step = n_sources + 1L, steps = n_sources + 1L)
     empty <- data.frame()
     cfg <- monitoreo_normalize_config(config, empty)
     return(list(
@@ -6578,7 +6578,7 @@ monitoreo_snapshot_artifacts <- function(data,
   reports <- tryCatch(.monitoreo_snapshot_report_bundle(dashboard, family), error = function(e) list(error = conditionMessage(e)))
   chart_models <- tryCatch(
     .monitoreo_snapshot_chart_models(data, cfg, dashboard, synced_at = synced_at, generated_at = generated_at),
-    error = function(e) list(schema = "monitoreo_chart_models_v1", generated_at = generated_at, error = conditionMessage(e), empty_reason = "fallo al generar modelos de graficos")
+    error = function(e) list(schema = "monitoreo_chart_models_v1", generated_at = generated_at, error = conditionMessage(e), empty_reason = "fallo al generar modelos de gráficos")
   )
   has_errors <- length(errors %||% list()) > 0L ||
     nzchar(.monitoreo_scalar(source_metadata$error %||% "", "")) ||
@@ -8408,7 +8408,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
 
 .monitoreo_write_minimal_xlsx <- function(sheets, path) {
   if (!requireNamespace("zip", quietly = TRUE)) {
-    stop("El paquete R 'zip' no esta instalado para escribir XLSX.", call. = FALSE)
+    stop("El paquete R 'zip' no está instalado para escribir XLSX.", call. = FALSE)
   }
   sheets <- sheets[vapply(sheets, is.data.frame, logical(1))]
   if (!length(sheets)) stop("No hay hojas para escribir en el XLSX.", call. = FALSE)
@@ -8832,7 +8832,7 @@ monitoreo_territorial_occurrences_xlsform <- function(context,
         "note",
         "ocurrencias_intro",
         "**OCURRENCIAS DE TRABAJO DE CAMPO**",
-        "Completa un solo consolidado por codigo Pulso y UMP. No registres nombres, direcciones ni telefonos de hogares."
+        "Completa un solo consolidado por código Pulso y UMP. No registres nombres, direcciones ni teléfonos de hogares."
       ),
       row("begin_group", "identificacion_consolidado", "IDENTIFICACIÓN DEL CONSOLIDADO"),
       row(code_question_type, "codigo_pulso", "**CÓDIGO PULSO**", "Selecciona o escribe tu código exactamente como fue asignado.", "yes"),
@@ -14070,7 +14070,7 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
     warnings[[length(warnings) + 1L]] <- list(
       level = "info",
       code = "route_sheet_roster_missing",
-      message = "La hoja permite ver asignaciones, pero las sugerencias de Codigo Pulso requieren roster de encuestadores."
+      message = "La hoja permite ver asignaciones, pero las sugerencias de Código Pulso requieren roster de encuestadores."
     )
   }
   if (nrow(unmatched_sheet_df)) {
@@ -14614,7 +14614,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   }
   geometry_alerts <- unique(audit$geometry_match[audit$geometry_match %in% c("geometry_unresolved", "route_context_missing")])
   for (alert in geometry_alerts) {
-    drift[[length(drift) + 1L]] <- list(severity = "warning", code = alert, message = "Hay respuestas o manzanas sin geometria defendible para clasificar distancia.")
+    drift[[length(drift) + 1L]] <- list(severity = "warning", code = alert, message = "Hay respuestas o manzanas sin geometría defendible para clasificar distancia.")
   }
 
   empty_table <- list(schema = "monitoreo_territorial_table_v1", rows = list(), cells = list(), total_rows = 0L)
@@ -15975,9 +15975,9 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
     return(list(
       label = "Excluido del avance",
       note = if (nzchar(note)) {
-        paste("Decision manual: se mantiene excluida.", note)
+        paste("Decisión manual: se mantiene excluida.", note)
       } else {
-        "Decision manual: se mantiene excluida con trazabilidad por response_id."
+        "Decisión manual: se mantiene excluida con trazabilidad por response_id."
       }
     ))
   }
@@ -15988,15 +15988,15 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
     if (!nzchar(assigned_key)) {
       return(list(
         label = "Excluido del avance",
-        note = "Decision manual incompleta: falta una persona valida del universo/base para sumar al avance."
+        note = "Decisión manual incompleta: falta una persona válida del universo/base para sumar al avance."
       ))
     }
     return(list(
       label = "Incluido en avance",
       note = if (nzchar(assigned_label)) {
-        sprintf("Decision manual: incluida con salvedad contra %s.", assigned_label)
+        sprintf("Decisión manual: incluida con salvedad contra %s.", assigned_label)
       } else {
-        "Decision manual: incluida con salvedad contra el universo."
+        "Decisión manual: incluida con salvedad contra el universo."
       }
     ))
   }
@@ -16005,13 +16005,13 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
   if (nzchar(response_id) && response_id %in% exclude_ids) {
     return(list(
       label = "Excluido del avance",
-      note = "Decision auditada: esta respuesta queda fuera del avance."
+      note = "Decisión auditada: esta respuesta queda fuera del avance."
     ))
   }
   if (nzchar(response_id) && response_id %in% include_ids) {
     return(list(
       label = "Excluido del avance",
-      note = "Decision heredada sin persona asignada: queda fuera hasta vincularla a un registro valido del universo/base."
+      note = "Decisión heredada sin persona asignada: queda fuera hasta vincularla a un registro válido del universo/base."
     ))
   }
   result_key <- .monitoreo_text_key(result)
@@ -16020,9 +16020,9 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
     return(list(
       label = "Incluido en avance",
       note = if (isTRUE(email_rescue)) {
-        "Incluido automaticamente: cruza por correo exacto con una persona del universo; revisar si el codigo declarado difiere."
+        "Incluido automáticamente: cruza por correo exacto con una persona del universo; revisar si el código declarado difiere."
       } else {
-        "Incluido automaticamente: esta en base por llave exacta."
+        "Incluido automáticamente: está en base por llave exacta."
       }
     ))
   }
@@ -16209,7 +16209,7 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
     note <- switch(result,
       "Cruzó" = "Respuesta vinculada al universo base por coincidencia exacta de llave.",
       "Sin cruce" = "La respuesta trae llave, pero no aparece en la base/barrido configurado.",
-      "Sin llave" = "No se detecto una llave reconciliable en la respuesta.",
+      "Sin llave" = "No se detectó una llave reconciliable en la respuesta.",
       ""
     )
     data.frame(
@@ -17498,7 +17498,7 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
       grepl("sin cruce", result_key)) {
     return(list(
       label = "Incluido con salvedad",
-      note = "Kobo completa pasa filtros del monitoreo telefonico; no cruza con la base y queda visible como salvedad."
+      note = "Kobo completa pasa filtros del monitoreo telefónico; no cruza con la base y queda visible como salvedad."
     ))
   }
   if (!isTRUE(has_base) && !identical(result, "Sin llave")) {
@@ -18364,11 +18364,11 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
     if (isTRUE(manual_include_requested) && !isTRUE(manual_include_with_base)) {
       decision <- list(
         label = "Excluido del avance",
-        note = "Decision manual sin persona vigente del universo/base; queda fuera hasta reasignar un registro valido."
+        note = "Decisión manual sin persona vigente del universo/base; queda fuera hasta reasignar un registro válido."
       )
     }
     if (isTRUE(email_rescue_code_mismatch)) {
-      decision$note <- "Incluido automaticamente: el correo exacto cruza con una persona del universo, pero el codigo declarado difiere del codigo base."
+      decision$note <- "Incluido automáticamente: el correo exacto cruza con una persona del universo, pero el código declarado difiere del código base."
     }
     advancement <- .monitoreo_internal_advancement(
       response_states[[i]],
@@ -19330,7 +19330,7 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
   resumen <- section("resumen_operativo")
   if (!nrow(resumen)) resumen <- section("resumen_avance")
   avance <- section("avance_campo")
-  quick <- block(resumen, "Lectura rapida de avance")
+  quick <- block(resumen, "Lectura rápida de avance")
   if (!nrow(quick)) quick <- block(resumen, "Lectura rápida de avance")
   if (!nrow(quick)) quick <- block(resumen, "Tarjetas ejecutivas")
   district <- block(resumen, "Avance por distrito")
@@ -22063,10 +22063,10 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
     }
     dup <- unique(keys[.monitoreo_report_nonempty(keys) & duplicated(keys)])
     if (length(dup)) {
-      for (key in utils::head(dup, 25L)) add("Alta", "llave_duplicada_barrido", "La llave aparece mas de una vez en barrido.", "", key)
+      for (key in utils::head(dup, 25L)) add("Alta", "llave_duplicada_barrido", "La llave aparece más de una vez en barrido.", "", key)
     }
   } else if (nrow(barrido)) {
-    add("Alta", "llave_no_detectada", "No se detecto columna CodPulso/Codigo en el barrido.", "", "")
+    add("Alta", "llave_no_detectada", "No se detectó columna CodPulso/Codigo en el barrido.", "", "")
   }
   if (nrow(barrido)) {
     owner_key <- .monitoreo_text_key(owner)
@@ -22108,7 +22108,7 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
           add(
             "Sugerencia",
             "sugerencia_formato_codpulso",
-            sprintf("El codigo %s cruza como CodPulso, pero conviene escribirlo como %s para evitar ambiguedades.", raw_code, suggestion),
+            sprintf("El código %s cruza como CodPulso, pero conviene escribirlo como %s para evitar ambigüedades.", raw_code, suggestion),
             "",
             key
           )
@@ -22212,7 +22212,7 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
     return(data.frame(
       Nivel = "OK",
       `Tipo alerta` = "Sin alertas",
-      `Detalle del tipo de alerta` = "Barrido y respuestas conectadas no muestran diferencias criticas.",
+      `Detalle del tipo de alerta` = "Barrido y respuestas conectadas no muestran diferencias críticas.",
       Responsable = "",
       CodPulso = "",
       Detalle = "",
@@ -22439,7 +22439,7 @@ monitoreo_supervision_sample <- function(data, config = list(), n = NULL, seed =
 
 monitoreo_export_workbook <- function(data, config = list(), path) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("El paquete R 'openxlsx' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'openxlsx' no está instalado.", call. = FALSE)
   }
   dashboard <- monitoreo_build_dashboard(data, config)
   cfg <- monitoreo_normalize_config(config, data)
@@ -25263,20 +25263,20 @@ detect_monitoreo_family <- function(session = NULL, config = list(), data = NULL
     tcfg <- cfg$territorial %||% list()
     add("Avance de campo", "Distrito", tcfg$district_var)
     add("Avance de campo", "UMP declarada", tcfg$ump_var)
-    add("Encuestadores y rutas", "Codigo encuestador", tcfg$pulso_code_var %||% tcfg$enumerator_code_var)
+    add("Encuestadores y rutas", "Código encuestador", tcfg$pulso_code_var %||% tcfg$enumerator_code_var)
     add("Encuestadores y rutas", "Responsable", tcfg$submitted_by_var)
-    add("Validacion de tiempos", "Inicio", tcfg$start_var)
-    add("Validacion de tiempos", "Fin", tcfg$end_var)
-    add("Validacion de tiempos", "Duracion", tcfg$duration_var)
+    add("Validación de tiempos", "Inicio", tcfg$start_var)
+    add("Validación de tiempos", "Fin", tcfg$end_var)
+    add("Validación de tiempos", "Duración", tcfg$duration_var)
     add("GPS y territorio", "GPS", tcfg$gps_var %||% tcfg$geopoint_var)
-    add("Auditoria tecnica", "ID respuesta", tcfg$id_var)
-    add("Auditoria tecnica", "Estado", tcfg$status_var)
+    add("Auditoría técnica", "ID respuesta", tcfg$id_var)
+    add("Auditoría técnica", "Estado", tcfg$status_var)
   } else {
     add("Avance de campo", "ID caso", cfg$id_var)
     add("Encuestadores y rutas", "Enumerador", cfg$enumerator_var)
     add("Avance de campo", "Fecha", cfg$date_var)
     add("Avance de campo", "Estado", cfg$status_var)
-    add("Validacion de tiempos", "Duracion", cfg$duration_var)
+    add("Validación de tiempos", "Duración", cfg$duration_var)
     for (ctrl in .monitoreo_chr_vec(cfg$control_vars)) add("Avance de campo", "Variable de control", ctrl)
   }
   out <- do.call(rbind, rows)
@@ -25309,7 +25309,7 @@ detect_monitoreo_family <- function(session = NULL, config = list(), data = NULL
     add("Cuotas resumen", "Cuotas territoriales", "route_quota_progress$blocks", "Cuota, avance y brecha por unidad territorial", "Cuota ausente queda Sin meta configurada")
     add("Fuentes y actualización", "Fuentes activas", "columnas .source_* agregadas", "Fuente, conector y registros procesados", "Actualización ausente queda No registrado")
   } else if (identical(family, "territorial")) {
-    add("Tabla maestra", "Salidas del corte / base maestra", "response_audit; snapshot$data para UUID/GPS", "Tabla por respuesta con tiempo, GPS, UMP y encuestador", "UUID o altitud pueden quedar vacios si la fuente no los trae")
+    add("Tabla maestra", "Salidas del corte / base maestra", "response_audit; snapshot$data para UUID/GPS", "Tabla por respuesta con tiempo, GPS, UMP y encuestador", "UUID o altitud pueden quedar vacíos si la fuente no los trae")
     add("Resumen territorial", "Salidas del corte / KPIs territoriales", "monitoreo_build_dashboard(); territorial_reports$advance", "KPIs, distrito, UMP/manzana, responsable y avance diario", "Meta, fecha o distrito pueden quedar No disponible")
     add("Ritmo diario", "Gráficos de avance diario", "daily_progress; territorial_reports$advance$daily", "UMP finalizadas por día: general, distrito y encuestador", "Sin fecha produce estado factual vacío")
     add("Manzanas y responsables", "Hojas de ruta y responsables", "route_blocks; response_audit", "UMP titular, manzana de referencia, reemplazos y responsable operativo", "Código/responsable pueden quedar sin dato")
@@ -27437,7 +27437,7 @@ monitoreo_publication_logic_parity_map <- function(code_gs_path = "/mnt/data/Cod
     audit <- .monitoreo_workbook_df(reports$response_audit %||% list())
     if (!nrow(audit)) audit <- .monitoreo_workbook_df(reports$map$points %||% list())
     if (!nrow(audit)) audit <- .monitoreo_workbook_df(reports$.publication_source_data %||% list())
-    if (!nrow(audit)) return(.monitoreo_publication_empty_df("Sin auditoria de tiempos para este corte."))
+    if (!nrow(audit)) return(.monitoreo_publication_empty_df("Sin auditoría de tiempos para este corte."))
     audit <- .monitoreo_publication_valid_response_df(audit, keep_review = TRUE)
   }
   if (!nrow(audit)) return(.monitoreo_publication_empty_df("Sin respuestas válidas para validación de tiempos."))
@@ -27446,7 +27446,7 @@ monitoreo_publication_logic_parity_map <- function(code_gs_path = "/mnt/data/Cod
   if (!identical(audience, "internal")) {
     status_col <- .monitoreo_report_col(audit, c("duration_status", "Estado duracion", "Estado duración"))
     district_col <- .monitoreo_report_col(audit, c("distrito", "district"))
-    if (!nzchar(status_col) && !any(is.finite(seconds))) return(.monitoreo_publication_empty_df("La validacion de tiempos no esta configurada para este corte cliente."))
+    if (!nzchar(status_col) && !any(is.finite(seconds))) return(.monitoreo_publication_empty_df("La validación de tiempos no está configurada para este corte cliente."))
     status <- if (nzchar(status_col)) as.character(audit[[status_col]]) else rep("", nrow(audit))
     labels <- vapply(seq_len(nrow(audit)), function(i) .monitoreo_publication_duration_label(status[[i]], seconds[[i]], tcfg), character(1))
     tmp <- data.frame(
@@ -30748,24 +30748,24 @@ monitoreo_publication_model <- function(data,
         avance_por_canal_recopilador = "Avance operativo por canal, fuente y responsable de carga cuando existe.",
         cobertura_pendientes = "Cobertura y pendientes contra universo.",
         metas_internas_actor = "Mínimos esperados por actor para seguimiento interno.",
-        tabla_maestra = "Tabla maestra limpia por respuesta, ordenada del registro mas reciente al mas antiguo.",
+        tabla_maestra = "Tabla maestra limpia por respuesta, ordenada del registro más reciente al más antiguo.",
         resumen_operativo = "Resumen operativo interno factual.",
         produccion_responsable = "Producción por responsable con ranking y detalle verificable.",
         pendientes_por_actor = "Faltantes internos por actor.",
         control_seguimiento = "Vista interna de avance, mínimos y seguimiento cuando existe.",
         monitoreo_telefonico = "Seguimiento telefónico interno cuando existe.",
         alertas_internas = "Puntos de atención internos cuando existen.",
-        avance_campo = "Avance operativo reutilizando los reportes del modulo Monitoreo.",
+        avance_campo = "Avance operativo reutilizando los reportes del módulo Monitoreo.",
         encuestadores_rutas = "UMP titulares, manzanas de referencia, reemplazos y responsable operativo.",
         responsables_rutas = "Responsables observados por registros y asignación planificada.",
         cuotas_ump = "Cuotas por UMP titular, sexo/edad y edades exactas observadas.",
-        validacion_tiempos = "Control de duracion, inicio, fin y casos fuera de rango.",
+        validacion_tiempos = "Control de duración, inicio, fin y casos fuera de rango.",
         ocurrencias_campo = "Ocurrencias levantadas en campo.",
-        casos_accionables = "Casos que requieren supervision o decision operativa.",
-        gps_territorio = "Calidad GPS, cruce territorial y resumen cartografico.",
-        anulaciones = "Tachas auditadas de produccion local y su impacto operativo.",
-        fuentes_actualizacion = "Fuentes conectadas, ultima actualizacion y mapa de campos.",
-        auditoria_tecnica = "Trazabilidad del corte segun audiencia.",
+        casos_accionables = "Casos que requieren supervisión o decisión operativa.",
+        gps_territorio = "Calidad GPS, cruce territorial y resumen cartográfico.",
+        anulaciones = "Tachas auditadas de producción local y su impacto operativo.",
+        fuentes_actualizacion = "Fuentes conectadas, última actualización y mapa de campos.",
+        auditoria_tecnica = "Trazabilidad del corte según audiencia.",
         base_tecnica = "Registros internos del corte o diccionario seguro para cliente.",
         ""
       )
@@ -34152,7 +34152,7 @@ monitoreo_publication_sheets_tabs <- function(data, config = list(), audience = 
 
 .monitoreo_publication_write_workbook_sheets <- function(sheets, path, audience = "client", use_sheet_rows = TRUE) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("El paquete R 'openxlsx' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'openxlsx' no está instalado.", call. = FALSE)
   }
   audience <- .monitoreo_workbook_audience(audience)
   wb <- openxlsx::createWorkbook()
@@ -34181,7 +34181,7 @@ monitoreo_publication_workbook_from_tabs <- function(tabs, path, audience = "cli
 
 monitoreo_publication_workbook <- function(data, config = list(), path, audience = "client", include_targets = FALSE, context = list(), dashboard = NULL, synced_at = "", sheets = NULL) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("El paquete R 'openxlsx' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'openxlsx' no está instalado.", call. = FALSE)
   }
   audience <- .monitoreo_workbook_audience(audience)
   family <- .monitoreo_publication_family_key(detect_monitoreo_family(config = config, data = data))

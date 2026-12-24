@@ -653,7 +653,7 @@ export function clasificarResultadoJob(entrada: EntradaClasificacion): Resultado
         ? exitosoSeparado(entrada.resultData)
         : exitosoUnico(entrada.resultData);
       if (!exito) {
-        return error("E_CARGA_JOB_CONTRATO", "El backend respondió un resultado que la pantalla no reconoce. Revisa las bases del estudio antes de reintentar.");
+        return error("E_CARGA_JOB_CONTRATO", "El motor respondió un resultado que la pantalla no reconoce. Revisa las bases del estudio antes de reintentar.");
       }
       return entrada.cancelSolicitado
         ? { tipo: "cancelado-importado", ...exito }

@@ -12,22 +12,22 @@
 .puntos_comparativos_codigos <- function(x, argumento, permitir_null = FALSE) {
   if (is.null(x) && isTRUE(permitir_null)) return(NULL)
   if (is.null(x) || !length(x)) {
-    stop("`", argumento, "` debe declarar al menos un codigo no vacio.", call. = FALSE)
+    stop("`", argumento, "` debe declarar al menos un código no vacío.", call. = FALSE)
   }
 
   valores <- as.character(unlist(x, use.names = FALSE))
   if (!length(valores) || anyNA(valores)) {
-    stop("`", argumento, "` debe contener codigos no vacios.", call. = FALSE)
+    stop("`", argumento, "` debe contener códigos no vacíos.", call. = FALSE)
   }
   # El editor envia un vector, pero se conserva compatibilidad con planes que
   # hayan serializado una lista como texto separado por coma/semicolon/barra.
   valores <- unlist(strsplit(valores, "[,;|]", perl = TRUE), use.names = FALSE)
   valores <- trimws(valores)
   if (!length(valores) || any(!nzchar(valores))) {
-    stop("`", argumento, "` debe contener codigos no vacios.", call. = FALSE)
+    stop("`", argumento, "` debe contener códigos no vacíos.", call. = FALSE)
   }
   if (anyDuplicated(valores)) {
-    stop("`", argumento, "` contiene codigos duplicados; deben ser unicos.", call. = FALSE)
+    stop("`", argumento, "` contiene códigos duplicados; deben ser únicos.", call. = FALSE)
   }
   valores
 }
@@ -54,7 +54,7 @@
   if (is.na(tipo) || !grepl("^select_one(?:\\s|$)", tipo, perl = TRUE)) {
     stop(
       "puntos_comparativos: `", rol, "` (`", variable,
-      "`) debe ser select_one; se encontro `",
+      "`) debe ser select_one; se encontró `",
       if (is.na(tipo) || !nzchar(tipo)) "desconocido" else tipo,
       "`.",
       call. = FALSE
@@ -65,7 +65,7 @@
   if (!identical(diseno, "independiente")) {
     stop(
       "puntos_comparativos: `", rol, "` (`", variable,
-      "`) debe ser una select_one plana independiente; se detecto `", diseno,
+      "`) debe ser una select_one plana independiente; se detectó `", diseno,
       "` (repeat/cluster).",
       call. = FALSE
     )
@@ -89,7 +89,7 @@
       anyNA(etiquetas) || any(!nzchar(etiquetas))) {
     stop(
       "puntos_comparativos: la escala de `", rol,
-      "` debe tener codigos unicos y etiquetas no vacias.",
+      "` debe tener códigos únicos y etiquetas no vacías.",
       call. = FALSE
     )
   }
@@ -124,7 +124,7 @@
     if (length(candidatos) != 1L) {
       stop(
         "puntos_comparativos: `excluir_opciones` contiene `", token,
-        "`, que no resuelve de forma unica a un codigo de la escala del indicador.",
+        "`, que no resuelve de forma única a un código de la escala del indicador.",
         call. = FALSE
       )
     }
@@ -132,7 +132,7 @@
   }
   if (anyDuplicated(resueltos)) {
     stop(
-      "puntos_comparativos: `excluir_opciones` resuelve codigos duplicados; deben ser unicos.",
+      "puntos_comparativos: `excluir_opciones` resuelve códigos duplicados; deben ser únicos.",
       call. = FALSE
     )
   }
@@ -147,7 +147,7 @@
     if (length(declaracion_chr) != 1L || is.na(declaracion_chr) ||
         !nzchar(trimws(declaracion_chr))) {
       stop(
-        "puntos_comparativos: la declaracion `attr(data, 'var_peso')` no resuelve una columna de peso.",
+        "puntos_comparativos: la declaración `attr(data, 'var_peso')` no resuelve una columna de peso.",
         call. = FALSE
       )
     }
@@ -226,7 +226,7 @@
   faltan_corte <- setdiff(corte_codigos, indicador$codigos)
   if (length(faltan_corte)) {
     stop(
-      "puntos_comparativos: el corte contiene el codigo `",
+      "puntos_comparativos: el corte contiene el código `",
       paste(faltan_corte, collapse = ", "),
       "`, que no existe en la escala del indicador.",
       call. = FALSE
@@ -270,7 +270,7 @@
   )
   if (length(codigos_indicador_desconocidos)) {
     stop(
-      "puntos_comparativos: el indicador observa codigos fuera de su escala: ",
+      "puntos_comparativos: el indicador observa códigos fuera de su escala: ",
       paste(codigos_indicador_desconocidos, collapse = ", "), ".",
       call. = FALSE
     )
@@ -298,7 +298,7 @@
     stop(
       paste0(
         "puntos_comparativos: las etiquetas acreditadas de los grupos observados ",
-        "deben ser distinguibles despues de normalizar caja y espacios."
+        "deben ser distinguibles después de normalizar caja y espacios."
       ),
       call. = FALSE
     )
@@ -315,7 +315,7 @@
       etiqueta <- grupos$etiquetas[match(grupo, grupos$codigos)]
       stop(
         "puntos_comparativos: el grupo `", etiqueta, "` (`", grupo,
-        "`) quedo con denominador/base cero, sin peso positivo.",
+        "`) quedó con denominador/base cero, sin peso positivo.",
         call. = FALSE
       )
     }
@@ -334,7 +334,7 @@
   out <- do.call(rbind, filas)
   if (anyDuplicated(out$grupo)) {
     stop(
-      "puntos_comparativos: las etiquetas observadas de `cruces` deben ser unicas.",
+      "puntos_comparativos: las etiquetas observadas de `cruces` deben ser únicas.",
       call. = FALSE
     )
   }
@@ -400,7 +400,7 @@ graficar_puntos_comparativos <- function(
   casos <- suppressWarnings(as.numeric(data[[var_n]]))
   if (length(grupos) < 2L || length(grupos) > 12L || anyNA(grupos) ||
       any(!nzchar(trimws(grupos))) || anyDuplicated(grupos)) {
-    stop("`data` debe contener entre 2 y 12 grupos unicos no vacios.", call. = FALSE)
+    stop("`data` debe contener entre 2 y 12 grupos únicos no vacíos.", call. = FALSE)
   }
   if (any(!is.finite(valores)) || any(valores < 0 | valores > 100)) {
     stop("Los porcentajes deben ser finitos y estar entre 0 y 100.", call. = FALSE)

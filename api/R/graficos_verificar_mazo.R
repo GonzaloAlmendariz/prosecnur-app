@@ -831,7 +831,7 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
       if (g$n > u$barras_por_grafico) {
         add("R2 barras por grafico", i, g$n,
             sprintf("<= %d", u$barras_por_grafico),
-            "la lamina deberia partirse")
+            "la lámina debería partirse")
       }
     }
 
@@ -856,9 +856,9 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
       }
       if (!is.null(u$barras_por_grafico_categorico) &&
           g$n > u$barras_por_grafico_categorico) {
-        add("R11 barras por grafico categorico", i, g$n,
+        add("R11 barras por gráfico categorico", i, g$n,
             sprintf("<= %d", u$barras_por_grafico_categorico),
-            "la lamina deberia partirse")
+            "la lámina debería partirse")
       }
     }
 
@@ -896,7 +896,7 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
     if (dif > u$grosor_dispersion_max_cm) {
       add("B3 grosores desiguales", i, round(dif, 3),
           sprintf("<= %.2f cm", u$grosor_dispersion_max_cm),
-          "dos bloques de la misma lamina con distinto grosor")
+          "dos bloques de la misma lámina con distinto grosor")
     }
 
     # B4 se acumula y se juzga al final: comparar una lamina con su gemela exige
@@ -958,7 +958,7 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
     if (gemelas$dif[r] <= u$grosor_gemelas_max_cm) next
     add("B4 gemelas desiguales", NA_integer_, round(gemelas$dif[r], 3),
         sprintf("<= %.2f cm", u$grosor_gemelas_max_cm),
-        sprintf("laminas de firma %s salen a distinto grosor: %s",
+        sprintf("láminas de firma %s salen a distinto grosor: %s",
                 gemelas$firma[r], gemelas$laminas[r]))
   }
 

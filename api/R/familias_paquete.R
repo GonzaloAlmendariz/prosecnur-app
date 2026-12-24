@@ -12,11 +12,11 @@
 # Nota: esta definicion es interna y no cambia la API publica.
 
 .familias_prosecnur <- list(
-  validacion = "Reglas, auditoria, lectura y plan de limpieza",
-  codificacion = "Flujo de codificacion y adaptaciones de instrumento/data",
-  reporte = "Entregables SAV, PPT, Excel, Word y produccion de encuestadores",
-  graficador = "Graficos reutilizables para reportes y tableros",
+  validacion = "Reglas, auditoría, lectura y plan de limpieza",
+  codificacion = "Flujo de codificación y adaptaciones de instrumento/data",
+  reporte = "Entregables SAV, PPT, Excel, Word y producción de encuestadores",
+  graficador = "Gráficos reutilizables para reportes y tableros",
   interactivo = "Dashboard y modulos interactivos",
-  surveymonkey = "Traduccion y adaptacion de exportaciones SurveyMonkey",
-  indicador = "Definicion de indicadores y puntajes (0-100)"
+  surveymonkey = "Traducción y adaptación de exportaciones SurveyMonkey",
+  indicador = "Definición de indicadores y puntajes (0-100)"
 )

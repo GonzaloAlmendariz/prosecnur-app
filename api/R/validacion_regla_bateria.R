@@ -101,7 +101,7 @@
   } else if (identical(patron, "vacias")) {
     n_vacias >= minimo
   } else {
-    stop("patron de bateria desconocido: ", patron)
+    stop("patrón de batería desconocido: ", patron)
   }
   if (con_ademas) marca <- marca & n_ademas >= ademas_minimo
   stats::setNames(

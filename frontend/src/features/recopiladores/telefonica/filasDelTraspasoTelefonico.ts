@@ -13,7 +13,7 @@ import { nombrarCortes } from "./modeloCortes";
 /** La supervisión de la campaña: `null` mientras se lee, `"error"` si la lectura falló. */
 export type LecturaDeSupervision = SupervisionTelefonica | null | "error";
 
-const DETALLE_DEL_LIBRO = "Status, intentos y responsable de cada caso";
+const DETALLE_DEL_LIBRO = "Estado, intentos y responsable de cada caso";
 
 /** Causa del libro cuando Monitoreo no lo toma de Material (`barrido.monitoreo_lo_toma`). */
 export const CAUSA_OTRO_DOCUMENTO = "Monitoreo lee otro documento como barrido, conectado a mano en Insumos › Fuentes.";
@@ -67,7 +67,7 @@ function causaDeLectura(lectura: LecturaDeSupervision): string | null {
 
 function filaDeBases(lectura: LecturaDeSupervision): FilaDelTraspaso {
   const base = {
-    id: "bases-supervision", que: "Bases de supervisión", detalle: "Una por corte de supervisión, con el Status final del supervisor",
+    id: "bases-supervision", que: "Bases de supervisión", detalle: "Una por corte de supervisión, con el estado final del supervisor",
     como: "toma" as const, donde: "Control › Supervisión",
   };
   if (lectura === null) return { ...base, estado: "sin-dato", rotuloEstado: "Leyendo" };

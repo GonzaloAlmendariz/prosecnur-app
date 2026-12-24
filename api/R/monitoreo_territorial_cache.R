@@ -1118,7 +1118,7 @@
   cfg <- monitoreo_normalize_config(s$monitoreo_config %||% snapshot$config %||% list(), data)
   family <- cfg$monitoreo_profile$family %||% "acreditacion"
   if (!identical(family, "territorial")) {
-    stop("La preparacion de mapa requiere un monitoreo territorial.", call. = FALSE)
+    stop("La preparación de mapa requiere un monitoreo territorial.", call. = FALSE)
   }
   active_phase <- .monitoreo_territorial_phase(phase %||% cfg$territorial$active_route_phase, "pilot")
   layer_vec <- intersect(.monitoreo_chr_vec(layers %||% .monitoreo_territorial_map_cache_layers), .monitoreo_territorial_map_cache_layers)

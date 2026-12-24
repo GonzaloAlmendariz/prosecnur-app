@@ -4344,7 +4344,7 @@ function AcreditacionPhoneIncidenceInsights({ rows }: { rows: Array<Record<strin
                 <em>{review ? `${formatMetric(review)} sin efectiva` : "sin incidencia"}</em>
               </div>
               <div className="mon-phone-compare-bars">
-                <span title={`${item.name}: ${formatMetric(item.metrics.effective)} efectivas telefonicas de ${formatMetric(swept)} barridos`}>
+                <span title={`${item.name}: ${formatMetric(item.metrics.effective)} efectivas telefónicas de ${formatMetric(swept)} barridos`}>
                   <small>Efectivas</small>
                   <i style={{ "--phone-compare-bar": `${Math.max(0, Math.min(100, effectivePct))}%` } as CSSProperties} />
                   <b>{formatMetric(item.metrics.effective)}</b>
@@ -5374,14 +5374,14 @@ function phoneCodPulsoDifferenceParts(comparison: Pick<PhonePlatformComparisonTo
 export function phoneCodPulsoDifferenceHint(comparison: Pick<PhonePlatformComparisonTotals, "mismatch" | "phoneWithoutPlatform" | "platformWithoutPhone" | "withoutCode" | "total">) {
   if (!comparison.mismatch) return comparison.total ? `${fmt(comparison.total)} registros comparados` : "todavía no hay cruce que comparar";
   const parts: string[] = [];
-  if (comparison.platformWithoutPhone) parts.push(`${fmt(comparison.platformWithoutPhone)} Kobo con telefono pendiente`);
+  if (comparison.platformWithoutPhone) parts.push(`${fmt(comparison.platformWithoutPhone)} Kobo con teléfono pendiente`);
   if (comparison.phoneWithoutPlatform) parts.push(`${fmt(comparison.phoneWithoutPlatform)} tel. sin Kobo`);
   if (comparison.withoutCode) parts.push(`${fmt(comparison.withoutCode)} sin código personal`);
   return parts.length ? parts.join(", ") : `${fmt(comparison.mismatch)} diferencias`;
 }
 
 export function phoneCodPulsoDifferenceSentence(comparison: Pick<PhonePlatformComparisonTotals, "mismatch" | "phoneWithoutPlatform" | "platformWithoutPhone" | "withoutCode" | "total">) {
-  if (!comparison.mismatch) return comparison.total ? "Las efectivas telefonicas coinciden con Kobo por código personal." : "Todavia no hay efectivas telefonicas que cruzar con Kobo.";
+  if (!comparison.mismatch) return comparison.total ? "Las efectivas telefónicas coinciden con Kobo por código personal." : "Todavía no hay efectivas telefónicas que cruzar con Kobo.";
   return `${phoneCodPulsoDifferenceParts(comparison).join("; ")}.`;
 }
 
@@ -7131,7 +7131,7 @@ function AcreditacionActiveSourcesView({
         <div>
           <span>Fuentes activas</span>
           <strong>{fmt(summary.activeSurveys + summary.activeSheetBases)} piezas alimentando monitoreo</strong>
-          <p>Resumen operativo de lo que se usara para nutrir avance, actores, bases y recopiladores.</p>
+          <p>Resumen operativo de lo que se usará para nutrir avance, actores, bases y recopiladores.</p>
         </div>
         <div className="mon-acr-active-kpis">
           <StatTile label="Encuestas" value={fmt(summary.activeSurveys)} tone={summary.activeSurveys ? "good" : "warn"} />
@@ -7192,7 +7192,7 @@ function AcreditacionActiveSourcesView({
               <span>Bases Sheets vinculadas</span>
               <strong>{fmt(sheetSources.length)} fuente{sheetSources.length === 1 ? "" : "s"}</strong>
             </div>
-            <em>{state?.has_snapshot ? "Snapshot local listo" : "Sin snapshot"}</em>
+            <em>{state?.has_snapshot ? "Con datos guardados" : "Sin datos guardados"}</em>
           </div>
           <div className="mon-acr-active-source-list">
             {sheetSources.map((source) => (
@@ -7934,8 +7934,8 @@ function telefonicoCaseBaseTrace(item: MonitoreoInternalQueryCase) {
       tone: "base" as const,
       label: "CodPulso ubicado",
       detail: cleaned
-        ? `${cleaned} esta en la base; esto no cambia el estado telefonico.`
-        : "CodPulso ubicado; esto no cambia el estado telefonico.",
+        ? `${cleaned} está en la base; esto no cambia el estado telefónico.`
+        : "CodPulso ubicado; esto no cambia el estado telefónico.",
     };
   }
   return {
@@ -9499,9 +9499,9 @@ function AcreditacionCaseDetail({
   const telefonicoDecisionDetail = telefonicoOutsideBase
     ? "La respuesta cuenta en Kobo, pero su CodPulso no queda respaldado por la base telefónica del corte."
     : telefonicoPlatformEffective && telefonicoPhoneEffective
-      ? "La plataforma cuenta la efectiva y el barrido telefonico declara efectivo el mismo CodPulso."
+      ? "La plataforma cuenta la efectiva y el barrido telefónico declara efectivo el mismo CodPulso."
       : telefonicoPlatformEffective
-        ? `La plataforma cuenta la efectiva y el CodPulso esta en base; el barrido todavia declara "${telefonicoPhoneState}".`
+        ? `La plataforma cuenta la efectiva y el CodPulso está en base; el barrido todavía declara "${telefonicoPhoneState}".`
       : telefonicoPhoneEffective
           ? "El barrido declara efectiva, pero Kobo no trae una respuesta completa valida para ese CodPulso."
           : "El caso no tiene efectiva Kobo ni efectiva telefónica con los criterios activos.";
@@ -12313,7 +12313,7 @@ function AcreditacionAdvanceStorage({
   const segments = isPhoneScope
     ? [
       { key: "completed", label: "Tel. efectivas", value: phoneEffective, pct: safePercentValue(phoneEffective, phoneUniverse) ?? 0, hint: "estado efectivo", detail: "Casos que el barrido telefónico declara como efectivos; se contrastan con Kobo por CodPulso." },
-      { key: "phone", label: "Sin efectiva tel.", value: phoneSweptWithoutEffective, pct: safePercentValue(phoneSweptWithoutEffective, phoneUniverse) ?? 0, hint: "barridas no efectivas", detail: "Casos ya barridos con un estado telefonico distinto de efectivo." },
+      { key: "phone", label: "Sin efectiva tel.", value: phoneSweptWithoutEffective, pct: safePercentValue(phoneSweptWithoutEffective, phoneUniverse) ?? 0, hint: "barridas no efectivas", detail: "Casos ya barridos con un estado telefónico distinto de efectivo." },
       { key: "pending", label: "Por barrer", value: phonePending, pct: safePercentValue(phonePending, phoneUniverse) ?? 0, hint: "base telefonica", detail: "Casos de la base telefónica que todavía no tienen estado de llamada." },
     ]
     : [

@@ -1,4 +1,4 @@
-// Telefónica › Status del barrido (ADR 0155 §4, vista `telefonica.origen.estados` del
+// Telefónica › Estados del barrido (ADR 0155 §4, vista `telefonica.origen.estados` del
 // prototipo): los status agrupados por clase en cinco columnas. Una tarjeta se arrastra a
 // otra columna para cambiar su clase; con un clic se abren su clase en un desplegable (el
 // camino con teclado) y su definición, que va a la hoja Información del libro. El número
@@ -176,7 +176,7 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
       className="rec-tel-tarjeta rec-tel-status-panel"
       data-entra="sube"
       data-qa-geometry-member
-      aria-label="Status del barrido"
+      aria-label="Estados del barrido"
       actions={porCompletar ? (
         <PulsoButton
           variant="secondary"
@@ -190,8 +190,8 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
     >
       <p className="rec-terr-nota">
         {config.status_propio
-          ? "El catálogo propio del estudio, agrupado por cómo lo cuenta Monitoreo. Una tarjeta pasa a otra clase arrastrándola; con un clic se editan su clase y su definición, que va a la hoja Información del libro."
-          : "El catálogo por defecto, agrupado por cómo lo cuenta Monitoreo. La clase es una propuesta que se confirma con el cliente antes del campo. Una tarjeta pasa a otra clase arrastrándola; con un clic se editan su clase y su definición, que va a la hoja Información del libro."}
+          ? "El catálogo propio del estudio, agrupado por cómo lo cuenta Monitoreo. Una tarjeta pasa a otra clase arrastrándola. Con un clic se editan su clase y su definición, que va a la hoja Información del libro."
+          : "El catálogo por defecto, agrupado por cómo lo cuenta Monitoreo. La clase es una propuesta que se confirma con el cliente antes del campo. Una tarjeta pasa a otra clase arrastrándola. Con un clic se editan su clase y su definición, que va a la hoja Información del libro."}
       </p>
       <DndContext
         sensors={sensores}

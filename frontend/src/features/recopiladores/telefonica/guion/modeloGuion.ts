@@ -124,8 +124,8 @@ export const ROTULO_DE_CLASE: Readonly<Record<ClaseDeStatus, string>> = {
 export type StatusNumerado = StatusDelBarrido & { orden: number };
 
 /**
- * El catálogo de Status agrupado por clase, en el orden de Monitoreo; las clases sin status no salen. Cada status
- * lleva su número en la lista completa (el mismo que muestra Origen › Status del barrido); el código interno no se
+ * El catálogo de estados agrupado por clase, en el orden de Monitoreo; las clases sin status no salen. Cada status
+ * lleva su número en la lista completa (el mismo que muestra Origen › Estados del barrido); el código interno no se
  * muestra.
  */
 export function statusPorClase(status: readonly StatusDelBarrido[]): { clase: ClaseDeStatus; status: StatusNumerado[] }[] {

@@ -170,7 +170,7 @@ export function Ritmo({
             {/* La decisión que apoya: si el ritmo de hoy alcanza para cerrar en la fecha. */}
             {necesario != null && ventana && (alCierre.estado === "alcanza" || alCierre.estado === "no-alcanza") ? (
               <span className={`mon-cadencia-bajada${alCierre.estado === "no-alcanza" ? " is-alerta" : ""}`}>
-                {decimal(alCierre.actual)} por día; para cerrar el {fechaCorta(ventana.cierre)} hacen falta {decimal(necesario)}
+                {decimal(alCierre.actual)} por día. Para cerrar el {fechaCorta(ventana.cierre)} hacen falta {decimal(necesario)}
               </span>
             ) : null}
             {kobo.categorias.length > 1 ? (

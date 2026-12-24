@@ -219,8 +219,8 @@ describe("con un método elegido, Selección sortea sin comparar", () => {
 
   it('en Simulación no dice "Falta comparar los métodos": pide las corridas', () => {
     const notice = resolveAulasStageNotice(model({ ...sinComparar, metodoElegido: true }), "laboratorio");
-    expect(notice?.title).toBe("Faltan las corridas de simulación");
+    expect(notice?.title).toBe("Faltan las repeticiones de simulación");
     expect(notice?.detail).toContain("ya puede correrse");
-    expect(notice?.actionLabel).toBe("Ejecutar corridas");
+    expect(notice?.actionLabel).toBe("Ejecutar repeticiones");
   });
 });

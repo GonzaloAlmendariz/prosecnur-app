@@ -276,7 +276,7 @@
         variable = nm,
         kind = "extra_question",
         severity = "review",
-        message = "La pregunta existe solo en este origen; se agregara como variante con sufijo.",
+        message = "La pregunta existe solo en este origen; se agregará como variante con sufijo.",
         current = .mi_scalar(oq$.label[i], nm),
         needs_decision = TRUE,
         suggested_name = suggested_name,
@@ -312,7 +312,7 @@
         variable = nm,
         kind = "wording",
         severity = "review",
-        message = "El fraseo difiere; se mantiene el label guia salvo que el usuario defina otro.",
+        message = "El fraseo difiere; se mantiene el label guía salvo que el usuario defina otro.",
         ref = .mi_scalar(gq$.label[gi], nm),
         current = .mi_scalar(oq$.label[i], nm),
         needs_decision = TRUE,
@@ -331,7 +331,7 @@
       variable = nm,
       kind = "missing_in_origin",
       severity = "info",
-      message = "La pregunta guia no existe en este origen; quedara vacia para sus casos.",
+      message = "La pregunta guía no existe en este origen; quedará vacía para sus casos.",
       ref = .mi_scalar(gq$.label[i], nm),
       needs_decision = FALSE,
       suggested_name = nm,
@@ -467,7 +467,7 @@
   if (length(origins) < 1L) stop_api(400, "E_MULTI_ORIGINS", "Agrega al menos un origen.")
   key_values <- vapply(origins, `[[`, character(1), "key_slug")
   if (anyDuplicated(key_values)) {
-    stop_api(400, "E_MULTI_KEY_DUP", "Los valores de llave deben ser unicos dentro de la integracion.")
+    stop_api(400, "E_MULTI_KEY_DUP", "Los valores de llave deben ser únicos dentro de la integración.")
   }
 
   diffs <- list()
@@ -1483,7 +1483,7 @@ mount_multi_integrated <- function(pr) {
       parsed <- .xlsform_editor_parse_body(req)
       audit <- parsed$audit %||% NULL
       if (is.null(audit) || is.null(audit$diffs)) {
-        stop_api(400, "E_MULTI_AUDIT_REQUIRED", "Falta la auditoria para generar el Word.")
+        stop_api(400, "E_MULTI_AUDIT_REQUIRED", "Falta la auditoría para generar el Word.")
       }
       downloads_dir <- file.path(session_get(sid)$dir, "downloads")
       dir.create(downloads_dir, recursive = TRUE, showWarnings = FALSE)

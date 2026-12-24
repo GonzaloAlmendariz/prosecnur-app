@@ -137,7 +137,7 @@ export function CortesDeSupervision({ campaignId, sup, hoy, foco = null }: Props
       >
         {vacioConAccion ? null : (
           <p className="rec-terr-nota">
-            Cada corte cubre las encuestas de unos días; aquí se definen sus fechas. Al cerrarse, Monitoreo elige los casos y aquí se
+            Cada corte cubre las encuestas de unos días. Aquí se definen sus fechas. Al cerrarse, Monitoreo elige los casos y aquí se
             genera la base del supervisor.
           </p>
         )}

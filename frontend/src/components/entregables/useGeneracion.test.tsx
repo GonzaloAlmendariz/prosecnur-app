@@ -252,7 +252,7 @@ describe("generación por job", () => {
 
   it("el job perdido (backend reiniciado) termina en fallo legible", async () => {
     await act(async () => { void gen().seguirJob("job-4"); });
-    await act(async () => { espia.polls.get("job-4")?.({ failure: { kind: "lost", message: "El backend se reinició y el trabajo ya no existe. Vuelve a lanzarlo." } }); });
+    await act(async () => { espia.polls.get("job-4")?.({ failure: { kind: "lost", message: "El motor se reinició y el trabajo ya no existe. Vuelve a lanzarlo." } }); });
     expect(gen().estado).toMatchObject({ fase: "fallo", causa: expect.stringMatching(/reinició/) });
   });
 

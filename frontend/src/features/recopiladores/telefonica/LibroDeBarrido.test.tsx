@@ -276,7 +276,7 @@ describe("libro de barrido, hoja Información", () => {
     const pares = [...document.querySelectorAll(".rec-tel-libro-tabla dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
     expect(pares).toEqual([
       ["No barrido", "Casos sin contactar, sin intentos de llamada."],
-      ["Contactar después", "Sin definición; se escribe en Status del barrido"],
+      ["Contactar después", "Sin definición; se escribe en Estados del barrido"],
       ["Efectivo", "Encuestas realizadas."],
     ]);
   });

@@ -1,8 +1,8 @@
 // Impresos de la campaña telefónica, en A4 vertical, con el diálogo del sistema (que también guarda como PDF):
 //
-// - Guion de llamada: los pasos numerados, las respuestas a las objeciones y el catálogo de Status por clase.
+// - Guion de llamada: los pasos numerados, las respuestas a las objeciones y el catálogo de estados por clase.
 // - Fichas de operador (con `operadores`): una hoja por operador con sus casos por cuota, dónde trabaja, el guion
-//   con su nombre ya puesto y el catálogo de Status. Sin datos personales: los casos viven en el libro de barrido.
+//   con su nombre ya puesto y el catálogo de estados. Sin datos personales: los casos viven en el libro de barrido.
 //
 // Mismo mecanismo que la copia para imprimir del Dashboard: un portal fuera de la pantalla que, al imprimir, es lo
 // único que se ve (`useImpresion.ts`).
@@ -92,9 +92,9 @@ function CatalogoDeStatus({ config }: { config: ConfigTelefonica }) {
   if (!grupos.length) return null;
   return (
     <section className="rec-imp-bloque">
-      <h2 className="rec-imp-h2">Catálogo de Status</h2>
+      <h2 className="rec-imp-h2">Catálogo de estados</h2>
       <table className="rec-imp-tabla rec-imp-status">
-        <thead><tr><th>N.º</th><th>Status</th><th>Cuándo se usa</th><th>Clase</th></tr></thead>
+        <thead><tr><th>N.º</th><th>Estado</th><th>Cuándo se usa</th><th>Clase</th></tr></thead>
         <tbody>
           {grupos.flatMap((g) => g.status.map((s) => (
             <tr key={s.codigo} className={`is-${g.clase}`}>

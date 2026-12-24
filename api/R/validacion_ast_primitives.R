@@ -204,7 +204,7 @@ ast_range_date <- function(var, min = NULL, max = NULL, inclusive = TRUE,
   min_date <- if (!is.null(min)) suppressWarnings(as.Date(min)) else NULL
   max_date <- if (!is.null(max)) suppressWarnings(as.Date(max)) else NULL
   if ((!is.null(min_date) && is.na(min_date)) || (!is.null(max_date) && is.na(max_date))) {
-    stop("ast_range_date(): min/max deben ser fechas validas.")
+    stop("ast_range_date(): min/max deben ser fechas válidas.")
   }
   if (!is.null(min_date) && !is.null(max_date) && min_date > max_date) {
     stop("ast_range_date(): min no puede ser mayor que max.")

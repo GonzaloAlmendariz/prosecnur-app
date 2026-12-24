@@ -55,7 +55,7 @@ describe("pasos de Selección y Entrega de aulas (D17)", () => {
 
   it("Selección tiene los cinco pasos de la maqueta y Simulación cae en Método", () => {
     const pasos = pasosDeAulas("aulas", "laboratorio", SELECCION);
-    expect(pasos.map((p) => p.rotulo)).toEqual(["Objetivo", "Método", "Sorteo", "Revisión", "Reemplazos"]);
+    expect(pasos.map((p) => p.rotulo)).toEqual(["Objetivo", "Método", "Selección aleatoria", "Revisión", "Reemplazos"]);
     expect(pasos.find((p) => p.actual)?.rotulo).toBe("Método");
     expect(pasos[0].hecho).toBe(true);
   });

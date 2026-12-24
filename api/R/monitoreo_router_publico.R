@@ -308,7 +308,7 @@
   response_count <- suppressWarnings(as.integer(detail$response_count %||% collector$response_count %||% 0L))
   warnings <- character(0)
   if (identical(configured_use, "telefono_asistido") && isTRUE(recipient_summary$available) && as.integer(recipient_summary$total %||% 0L) == 0L) {
-    warnings <- c(warnings, "Telefono asistido necesita destinatarios o base de casos.")
+    warnings <- c(warnings, "Teléfono asistido necesita destinatarios o base de casos.")
   }
   if (identical(configured_use, "telefono_asistido") && isTRUE(roster_required)) {
     warnings <- c(warnings, "Requiere base operativa para intentos, responsable y estado de llamada.")

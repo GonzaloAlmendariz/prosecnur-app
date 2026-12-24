@@ -77,11 +77,11 @@ export function Estados({
 
   return (
     <div className="mon-insumos mon-estados" data-qa-geometry-group="telefonico-insumos-estados" data-qa-geometry-contract="intrinsic">
-      <section className="mon-ctl-panel mon-estados-vocabulario" aria-label="Vocabulario de Status" data-qa-geometry-capacity="owned">
+      <section className="mon-ctl-panel mon-estados-vocabulario" aria-label="Vocabulario de estados" data-qa-geometry-capacity="owned">
         {/* §2a-bis: el rótulo de la pestaña encabeza su primera tarjeta. */}
         {hayRotulo ? <header className="mon-insumos-cabecera mon-tel-cabecera-rotulo"><RotuloDePestana /></header> : null}
         <header className="mon-insumos-cabecera">
-          <strong>Vocabulario de Status</strong>
+          <strong>Vocabulario de estados</strong>
           <span>
             {declaracion.sinConfirmar
               ? `${n(declaracion.sinConfirmar)} de ${n(filas.length)} sin confirmar`
@@ -198,7 +198,7 @@ export function Estados({
           )}
           {/* El aviso va dentro de la tarjeta de los intentos, que es de lo que habla. */}
           <NotaDelModo tono="neutro" className="mon-insumos-nota-modo">
-            Los intentos se informan; cerrar un caso lo decide el supervisor en la hoja.
+            Los intentos se informan. Cerrar un caso lo decide el supervisor en la hoja.
           </NotaDelModo>
         </section>
 

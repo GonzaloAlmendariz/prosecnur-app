@@ -295,7 +295,7 @@ export function HojasDelPaquete({ campaignId, unidades }: ConCampana) {
       data-qa-geometry-member
       aria-label="Hojas de campo"
       title={<><ListOrdered size={16} aria-hidden /> Hojas de ruteo y de consolidados</>}
-      hint="Una de cada por UMP, con su encuestador y los códigos del estudio. Los reemplazos se imprimen cuando se activan; inclúyelos si quieres llevarlos de reserva."
+      hint="Una de cada por UMP, con su encuestador y los códigos del estudio. Los reemplazos se imprimen cuando se activan. Inclúyelos si quieres llevarlos de reserva."
     >
       <PulsoSwitch size="sm" label={`Incluir los reemplazos (${reemplazos.toLocaleString("es-PE")} UMP más)`} checked={conReemplazos} disabled={generando} onCheckedChange={setConReemplazos} />
       <div className="rec-terr-fila">

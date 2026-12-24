@@ -138,8 +138,8 @@ export function ColumnasDelBarrido({ config, guardar }: Props) {
       title={<><Columns3 size={16} aria-hidden /> Columnas del barrido</>}
     >
       <p className="rec-terr-nota">
-        Se ordenan arrastrando la fila; el orden es el de izquierda a derecha en el Sheets. Las protegidas solo las cambia el
-        analista; el operador escribe desde Status.
+        Se ordenan arrastrando la fila. El orden es el de izquierda a derecha en el Sheets. Las protegidas solo las cambia el
+        analista. El operador escribe desde Status.
       </p>
       <span id={idCausa} className="pulso-sr-only">{CAUSA_DE_FIJA}</span>
       <DndContext

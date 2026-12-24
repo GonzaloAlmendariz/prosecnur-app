@@ -79,7 +79,7 @@
     v <- .cmail_one(theme[[key]])
     if (is.null(v) || !(v %in% values)) add(key, code, msg)
   }
-  enum("estilo", .CMAIL_ESTILOS, "bad_estilo", "El estilo del correo es sobrio o campana.")
+  enum("estilo", .CMAIL_ESTILOS, "bad_estilo", "El estilo del correo es sobrio o campaña.")
   enum("text_align", .CMAIL_TEXT_ALIGNS, "bad_text_align", "La alineación del texto es justify, left o center.")
   enum("onda", .CMAIL_ONDAS, "bad_onda", "La onda es ninguna o pie.")
   enum("justify_phone", .CMAIL_JUSTIFY_PHONE, "bad_justify_phone", "En el teléfono el justificado es izquierda o justificado.")

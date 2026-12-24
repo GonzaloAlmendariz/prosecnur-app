@@ -287,7 +287,7 @@ test_that("politica 5.6: gt/lt con umbral no numerico avisa y deja 0 filas (fall
       df,
       list(list(variable = "edad", op = "gt", value = "abc"))
     ),
-    "umbral no numerico"
+    "umbral no numérico"
   )
   expect_equal(nrow(out), 0L)
 })

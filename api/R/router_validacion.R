@@ -890,7 +890,7 @@ mount_validacion <- function(pr) {
       base <- .get_base_nombre(req)
       scope <- .get_base_scope(sid, base)
       if (is.null(scope$plan_result) || is.null(scope$plan_result$plan)) {
-        stop_api(409, "E_NO_PLAN", "Primero construye el plan de validacion.")
+        stop_api(409, "E_NO_PLAN", "Primero construye el plan de validación.")
       }
       s <- session_get(sid)
       resolved_base <- tryCatch(.resolve_base_nombre(s, base), error = function(e) base)
@@ -925,7 +925,7 @@ mount_validacion <- function(pr) {
       base <- .get_base_nombre(req)
       scope <- .get_base_scope(sid, base)
       if (is.null(scope$plan_result) || is.null(scope$plan_result$plan)) {
-        stop_api(409, "E_NO_PLAN", "Primero construye el plan de validacion.")
+        stop_api(409, "E_NO_PLAN", "Primero construye el plan de validación.")
       }
       s <- session_get(sid)
       resolved_base <- tryCatch(.resolve_base_nombre(s, base), error = function(e) base)

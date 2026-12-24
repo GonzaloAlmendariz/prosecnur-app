@@ -135,7 +135,7 @@ p_radar <- function(modo = c("sm", "box", "publicos"),
   if (is.null(margen_etiquetas) || !is.null(overrides$margen_etiquetas)) return(overrides)
   m <- suppressWarnings(as.numeric(margen_etiquetas))
   if (length(m) != 1L || !is.finite(m) || m < 1 || m > 2) {
-    .plan_spec_abort("`margen_etiquetas` debe ser NULL o un numero entre 1 y 2.")
+    .plan_spec_abort("`margen_etiquetas` debe ser NULL o un número entre 1 y 2.")
   }
   overrides$margen_etiquetas <- m
   overrides
@@ -146,7 +146,7 @@ p_radar <- function(modo = c("sm", "box", "publicos"),
   if (is.null(limites) || !is.null(overrides$limites)) return(overrides)
   lim <- suppressWarnings(as.numeric(unlist(limites)))
   if (length(lim) != 2L || any(!is.finite(lim)) || lim[1] >= lim[2]) {
-    .plan_spec_abort("`limites` debe ser NULL o un par c(min, max) de numeros finitos con min < max.")
+    .plan_spec_abort("`limites` debe ser NULL o un par c(min, max) de números finitos con min < max.")
   }
   overrides$limites <- lim
   overrides

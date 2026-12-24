@@ -51,7 +51,7 @@ hojas_ruta_detectar_campos <- function(data) {
     if (any(bad)) {
       invalid[[length(invalid) + 1L]] <- list(
         campo = "IDMANZANA",
-        mensaje = sprintf("%d fila(s) con IDMANZANA demasiado corto o vacio.", sum(bad))
+        mensaje = sprintf("%d fila(s) con IDMANZANA demasiado corto o vacío.", sum(bad))
       )
     }
   }
@@ -124,11 +124,11 @@ hojas_ruta_validar_config <- function(data, config) {
   }
   if (identical(cfg$count_mode, "suma") &&
       (!nzchar(cfg$value_var) || !cfg$value_var %in% names(data))) {
-    add_issue("value_var", "Para sumar cuotas debes seleccionar un campo numerico.")
+    add_issue("value_var", "Para sumar cuotas debes seleccionar un campo numérico.")
   }
   if (identical(cfg$count_mode, "suma") && nzchar(cfg$value_var) &&
       cfg$value_var %in% names(data) && !is.numeric(data[[cfg$value_var]])) {
-    add_issue("value_var", "El campo de suma debe ser numerico.")
+    add_issue("value_var", "El campo de suma debe ser numérico.")
   }
   list(ok = length(issues) == 0L, issues = issues, config = cfg)
 }
@@ -275,7 +275,7 @@ hojas_ruta_preview <- function(data, config = list()) {
                   x = 0.5, y = 0.925,
                   gp = grid::gpar(fontsize = 10, col = "#1f2933"))
   if (nzchar(config$project_code)) {
-    grid::grid.text(sprintf("Codigo de estudio: %s", config$project_code),
+    grid::grid.text(sprintf("Código de estudio: %s", config$project_code),
                     x = 0.08, y = 0.89, just = "left",
                     gp = grid::gpar(fontsize = 9, col = "#5f6b7a"))
   }
@@ -366,10 +366,10 @@ hojas_ruta_generar_zip <- function(data, config = list(), result_path) {
   cfg <- hojas_ruta_normalize_config(config)
   preview <- hojas_ruta_preview(data, cfg)
   if (!isTRUE(preview$campos$ok)) {
-    stop("La base no cumple las columnas canonicas requeridas.", call. = FALSE)
+    stop("La base no cumple las columnas canónicas requeridas.", call. = FALSE)
   }
   if (length(preview$config_issues) > 0L) {
-    stop("La configuracion de cuotas esta incompleta.", call. = FALSE)
+    stop("La configuración de cuotas esta incompleta.", call. = FALSE)
   }
 
   filas <- data
@@ -458,17 +458,17 @@ hojas_ruta_generar_zip <- function(data, config = list(), result_path) {
 HOJAS_RUTA_INEI_VERSION <- "inei2017-lima-callao-manzanas-full-v1"
 HOJAS_RUTA_INEI_AGE_SIMPLE_VERSION <- "inei2017-cpv2017-c5p41-sexo-distrito-v1"
 HOJAS_RUTA_INEI_SOURCE <- paste(
-  "INEI - Censos Nacionales 2017: XII de Poblacion, VII de Vivienda",
+  "INEI - Censos Nacionales 2017: XII de Población, VII de Vivienda",
   "y III de Comunidades Indigenas"
 )
 HOJAS_RUTA_INEI_AGE_SIMPLE_SOURCE <- paste(
-  "INEI REDATAM CPV2017 - Manzana: Poblacio.C5P41 Edad en anos",
+  "INEI REDATAM CPV2017 - Manzana: Poblacio.C5P41 Edad en años",
   "por Poblacio.SEXO"
 )
 HOJAS_RUTA_CARTO_MANZANAS_VERSION <- "planmet-imp-inei2017-manzanas-lima-v1"
 HOJAS_RUTA_CARTO_MANZANAS_SOURCE <- paste(
   "IMP PlanMet 2040 - capa Manzanas Urbanas; fuente declarada:",
-  "INEI 2017, Equipo Tecnico Plan Met 40, IMP 2020"
+  "INEI 2017, Equipo Técnico Plan Met 40, IMP 2020"
 )
 HOJAS_RUTA_CARTO_MANZANAS_CATALOG_URL <- "https://portal.imp.gob.pe/sim/catalogo-de-datos-planmet-2040/"
 HOJAS_RUTA_CARTO_MANZANAS_LAYER_URL <- paste0(
@@ -487,7 +487,7 @@ HOJAS_RUTA_CARTO_CALLAO_MANZANAS_LAYER_URL <- paste0(
 )
 HOJAS_RUTA_CARTO_CALLAO_MANZANAS_QUERY_URL <- paste0(HOJAS_RUTA_CARTO_CALLAO_MANZANAS_LAYER_URL, "/query")
 HOJAS_RUTA_CALLES_INEI_VERSION <- "inei2017-streets-lima-callao-v1"
-HOJAS_RUTA_CALLES_INEI_SOURCE <- "INEI - Informacion Digital Urbano Censal Ciudad Lima Metropolitana 2017"
+HOJAS_RUTA_CALLES_INEI_SOURCE <- "INEI - Información Digital Urbano Censal Ciudad Lima Metropolitana 2017"
 HOJAS_RUTA_CALLES_OSM_VERSION <- "osm-overture-streets-lima-callao-v3"
 HOJAS_RUTA_INEI_OFFICIAL_VERSION <- "inei2017-official-lima-callao-manzanas-v1"
 HOJAS_RUTA_NSE_INEI_VERSION <- "nse-geoperu-inei-lima-callao-manzanas-v1"
@@ -604,7 +604,7 @@ hojas_ruta_contexto_curado_path <- function() {
   if (identical(source, "inei2017_official") &&
       !file.exists(hojas_ruta_inei_official_frame_path())) {
     if (isTRUE(require_available)) {
-      stop("No se encontro el frame oficial INEI 2017 empaquetado.", call. = FALSE)
+      stop("No se encontró el frame oficial INEI 2017 empaquetado.", call. = FALSE)
     }
     return("current")
   }
@@ -712,7 +712,7 @@ hojas_ruta_inei_frame <- function(source = "current") {
   source <- .hojas_ruta_normalize_frame_source(source, require_available = TRUE)
   path <- hojas_ruta_inei_frame_path(source)
   if (!file.exists(path)) {
-    stop("No se encontro el marco INEI 2017 empaquetado.", call. = FALSE)
+    stop("No se encontró el marco INEI 2017 empaquetado.", call. = FALSE)
   }
   info <- file.info(path)
   key <- paste(
@@ -764,7 +764,7 @@ hojas_ruta_inei_frame_summary <- function(source = "current") {
   source <- .hojas_ruta_normalize_frame_source(source, require_available = TRUE)
   path <- hojas_ruta_inei_frame_path(source)
   if (!file.exists(path)) {
-    stop("No se encontro el marco INEI 2017 empaquetado.", call. = FALSE)
+    stop("No se encontró el marco INEI 2017 empaquetado.", call. = FALSE)
   }
   info <- file.info(path)
   key <- .hojas_ruta_frame_summary_signature(source, path, info)
@@ -820,7 +820,7 @@ hojas_ruta_inei_age_simple <- function(required = FALSE) {
   path <- hojas_ruta_inei_age_simple_path()
   if (!file.exists(path)) {
     if (isTRUE(required)) {
-      stop("No se encontro la edad simple INEI 2017 empaquetada.", call. = FALSE)
+      stop("No se encontró la edad simple INEI 2017 empaquetada.", call. = FALSE)
     }
     return(data.frame())
   }
@@ -884,18 +884,18 @@ hojas_ruta_inei_age_simple <- function(required = FALSE) {
     list(
       id = "pps",
       label = "PPS estratificado",
-      description = "Seleccion por dominio con probabilidad proporcional a viviendas/poblacion."
+      description = "Selección por dominio con probabilidad proporcional a viviendas/poblacion."
     ),
     list(id = "pps_tope", label = "PPS con tope", description = "PPS con la medida topada en el percentil 95 del distrito: menos rutas en manzanas grandes; no autoponderado (ADR 0120)."),
     list(
       id = "sistematico",
-      label = "Sistematico con arranque aleatorio",
-      description = "Seleccion sistematica ordenada dentro de cada dominio territorial."
+      label = "Sistemático con arranque aleatorio",
+      description = "Selección sistemática ordenada dentro de cada dominio territorial."
     ),
     list(
       id = "conglomerado_fijo",
       label = "Conglomerados con carga fija",
-      description = "Seleccion de manzanas y carga operativa fija, salvo la ultima manzana."
+      description = "Selección de manzanas y carga operativa fija, salvo la última manzana."
     )
   )
 }
@@ -1017,12 +1017,12 @@ hojas_ruta_inei_age_simple <- function(required = FALSE) {
   if (identical(source, "official")) {
     return(list(
       id = "inei2017_official",
-      source = "INEI - Informacion Digital Urbano Censal Ciudad Lima Metropolitana 2017",
+      source = "INEI - Información Digital Urbano Censal Ciudad Lima Metropolitana 2017",
       source_url = "https://www.inei.gob.pe/",
       layer_url = "",
       query_url = "",
       year = 2017L,
-      provider = "Instituto Nacional de Estadistica e Informatica",
+      provider = "Instituto Nacional de Estadística e Informática",
       version = HOJAS_RUTA_INEI_OFFICIAL_VERSION,
       coverage = "Lima Metropolitana y Callao",
       dir_name = "manzanas_inei2017_lima_callao",
@@ -1065,7 +1065,7 @@ hojas_ruta_inei_age_simple <- function(required = FALSE) {
     layer_url = HOJAS_RUTA_CARTO_MANZANAS_LAYER_URL,
     query_url = HOJAS_RUTA_CARTO_MANZANAS_QUERY_URL,
     year = 2017L,
-    provider = "Instituto Metropolitano de Planificacion - PlanMet 2040",
+    provider = "Instituto Metropolitano de Planificación - PlanMet 2040",
     version = HOJAS_RUTA_CARTO_MANZANAS_VERSION,
     coverage = "Lima Metropolitana",
     dir_name = "manzanas_lima_2017",
@@ -1136,7 +1136,7 @@ hojas_ruta_inei_age_simple <- function(required = FALSE) {
     packaged_blocks = stats$n_manzanas,
     note = paste(
       "La app no consulta internet por defecto.",
-      "La fuente online queda solo como paso tecnico opcional para preparar o refrescar el paquete local."
+      "La fuente online queda solo como paso técnico opcional para preparar o refrescar el paquete local."
     )
   )
 }
@@ -1233,7 +1233,7 @@ hojas_ruta_cartografia_zonas_meta <- function(ubigeo = NULL) {
     available = length(files) > 0L && as.integer(manifest_zones %||% 0L) > 0L,
     source = "INEI - Zonas censales Lima Metropolitana y Callao 2017",
     year = 2017L,
-    provider = "Instituto Nacional de Estadistica e Informatica",
+    provider = "Instituto Nacional de Estadística e Informática",
     version = HOJAS_RUTA_ZONAS_INEI_VERSION,
     coverage = "Lima Metropolitana y Callao",
     geometry = "poligono_zona_censal",
@@ -1251,7 +1251,7 @@ hojas_ruta_cartografia_zonas_meta <- function(ubigeo = NULL) {
     ubigeo = ubigeo %||% NA_character_,
     ubigeo_available = if (!is.null(ubigeo_file)) file.exists(ubigeo_file) else NA,
     ubigeo_path = if (!is.null(ubigeo_file)) normalizePath(ubigeo_file, mustWork = FALSE) else NA_character_,
-    note = "Capa oficial usada para limites de zona y validacion de reemplazos cuando existe."
+    note = "Capa oficial usada para limites de zona y validación de reemplazos cuando existe."
   )
 }
 
@@ -1263,7 +1263,7 @@ hojas_ruta_cartografia_zonas_meta <- function(ubigeo = NULL) {
 hojas_ruta_nse_inei <- function(required = FALSE) {
   path <- hojas_ruta_nse_inei_path()
   if (!file.exists(path)) {
-    if (isTRUE(required)) stop("No se encontro NSE oficial GeoPeru/INEI empaquetado.", call. = FALSE)
+    if (isTRUE(required)) stop("No se encontró NSE oficial GeoPeru/INEI empaquetado.", call. = FALSE)
     return(data.frame())
   }
   .hojas_ruta_nse_inei_leer(path)
@@ -1293,7 +1293,7 @@ hojas_ruta_nse_inei <- function(required = FALSE) {
     ok = ok,
     available = available,
     source = manifest$source %||% "GeoPeru/IDEP - INEI, Ingreso per capita del Hogar",
-    provider = manifest$provider %||% "Instituto Nacional de Estadistica e Informatica (INEI)",
+    provider = manifest$provider %||% "Instituto Nacional de Estadística e Informática (INEI)",
     distributor = manifest$distributor %||% "Plataforma Nacional de Datos Georreferenciados GeoPeru / IDEP",
     source_url = manifest$source_url %||% "https://visor.geoperu.gob.pe/?layers=1207",
     download_url = manifest$download_url %||% "https://descargas.geoperu.gob.pe/peru_estrato_nacional_.zip",
@@ -1337,9 +1337,9 @@ hojas_ruta_frame_audit_meta <- function() {
     major_differences = summary$major_differences %||% list(),
     checksum = .hojas_ruta_checksum(audit_path),
     message = if (available) {
-      "Auditoria disponible: diferencias registradas sin bloquear el motor."
+      "Auditoría disponible: diferencias registradas sin bloquear el motor."
     } else {
-      "Auditoria del frame oficial pendiente."
+      "Auditoría del frame oficial pendiente."
     }
   )
 }
@@ -1443,9 +1443,9 @@ hojas_ruta_frame_audit_meta <- function() {
       source = manifest$source %||% HOJAS_RUTA_CALLES_INEI_SOURCE,
       source_url = manifest$source_url %||% "https://www.gob.pe/institucion/inei/informes-publicaciones/2392772-solicitud-de-impresion-de-planos-urbanos-y-mapas-distritales",
       extract_url = NA_character_,
-      provider = manifest$provider %||% "Instituto Nacional de Estadistica e Informatica (INEI)",
+      provider = manifest$provider %||% "Instituto Nacional de Estadística e Informática (INEI)",
       provider_url = "https://www.inei.gob.pe/",
-      license = manifest$license %||% "Fuente oficial INEI 2017; uso operativo local como referencia cartografica.",
+      license = manifest$license %||% "Fuente oficial INEI 2017; uso operativo local como referencia cartográfica.",
       license_url = manifest$license_url %||% manifest$source_url %||% NA_character_,
       version = manifest$version %||% HOJAS_RUTA_CALLES_INEI_VERSION,
       schema_version = as.integer(manifest$schema_version %||% 1L),
@@ -1454,7 +1454,7 @@ hojas_ruta_frame_audit_meta <- function() {
       format = paste("GeoJSON", manifest$compression %||% "gzip_por_distrito", sep = " / "),
       geometry = manifest$geometry %||% "linea_vial",
       mode = manifest$packaging_mode %||% "local_only",
-      attribution = manifest$attribution %||% "Fuente: INEI, Informacion Digital Urbano Censal 2017",
+      attribution = manifest$attribution %||% "Fuente: INEI, Información Digital Urbano Censal 2017",
       manifest_path = normalizePath(manifest_path, mustWork = FALSE),
       packaged_dir = normalizePath(packaged_dir, mustWork = FALSE),
       checksum = .hojas_ruta_checksum(manifest_path),
@@ -1463,7 +1463,7 @@ hojas_ruta_frame_audit_meta <- function() {
       packaged_length_km = stats$length_km,
       source_layer = manifest$source_layer %||% "Ejv_LimaMetropolitana",
       year = as.integer(manifest$year %||% 2017L),
-      note = manifest$note %||% "Capa vial censal local para orientacion de campo."
+      note = manifest$note %||% "Capa vial censal local para orientación de campo."
     ))
   }
   list(
@@ -1490,7 +1490,7 @@ hojas_ruta_frame_audit_meta <- function() {
     packaged_length_km = stats$length_km,
     included_highways = manifest$included_highways %||% list(),
     excluded_highways = manifest$excluded_highways %||% list(),
-    note = manifest$note %||% "Capa de referencia vial para orientacion en campo."
+    note = manifest$note %||% "Capa de referencia vial para orientación en campo."
   )
 }
 
@@ -1540,7 +1540,7 @@ hojas_ruta_cartografia_calles_meta <- function(ubigeo = NULL) {
     sources = list(inei2017 = inei, osm_overture = osm),
     fallback_packaged_streets = as.integer(fallback$packaged_streets %||% 0L),
     note = paste(
-      "La pagina 2 del PDF usa INEI 2017 como base vial operativa cuando esta disponible.",
+      "La página 2 del PDF usa INEI 2017 como base vial operativa cuando está disponible.",
       "OSM/Overture queda como respaldo local para no perder cobertura."
     )
   )
@@ -1590,7 +1590,7 @@ hojas_ruta_cartografia_contexto_meta <- function(ubigeo = NULL) {
     included_classes = manifest$included_classes %||% list(),
     curated_path = normalizePath(hojas_ruta_contexto_curado_path(), mustWork = FALSE),
     note = paste(
-      manifest$note %||% "Capa local de contexto urbano para orientacion en campo.",
+      manifest$note %||% "Capa local de contexto urbano para orientación en campo.",
       "Incluye curaduria local para parques e hitos publicos faltantes."
     )
   )
@@ -1749,7 +1749,7 @@ hojas_ruta_cartografia_contexto_meta <- function(ubigeo = NULL) {
   url <- .hojas_ruta_url_query(base, params)
   res <- curl::curl_fetch_memory(url, handle = .hojas_ruta_http_handle())
   if (res$status_code >= 400L) {
-    stop(sprintf("La capa de manzanas respondio HTTP %s.", res$status_code), call. = FALSE)
+    stop(sprintf("La capa de manzanas respondió HTTP %s.", res$status_code), call. = FALSE)
   }
   txt <- rawToChar(res$content)
   jsonlite::fromJSON(txt, simplifyVector = FALSE)
@@ -1895,7 +1895,7 @@ hojas_ruta_block_map_preview <- function(ubigeo, limit = 1200L, refresh = FALSE,
     alerts[[length(alerts) + 1L]] <- list(
       level = "warn",
       code = "W_CARTOGRAPHY_UNSUPPORTED_COVERAGE",
-      message = "El distrito no esta en el registro de territorios de Hojas de ruta: no hay cartografia local de sus manzanas."
+      message = "El distrito no está en el registro de territorios de Hojas de ruta: no hay cartografía local de sus manzanas."
     )
     return(list(
       ok = FALSE,
@@ -1931,7 +1931,7 @@ hojas_ruta_block_map_preview <- function(ubigeo, limit = 1200L, refresh = FALSE,
       level = "warn",
       code = "W_BLOCK_MAP_NOT_PACKAGED_LOCAL",
       message = paste(
-        "La cartografia local de manzanas para este distrito aun no esta empaquetada.",
+        "La cartografía local de manzanas para este distrito aun no está empaquetada.",
         sprintf("El software funciona sin internet; falta incorporar el paquete local %s.", meta$coverage)
       )
     )
@@ -1963,7 +1963,7 @@ hojas_ruta_block_map_preview <- function(ubigeo, limit = 1200L, refresh = FALSE,
       alerts[[length(alerts) + 1L]] <- list(
         level = "info",
         code = "I_BLOCK_MAP_LIMITED",
-        message = sprintf("Vista rapida: se muestran %s de %s manzanas para mantener fluido el mapa.",
+        message = sprintf("Vista rápida: se muestran %s de %s manzanas para mantener fluido el mapa.",
                           format(to_fetch, big.mark = ","), format(count, big.mark = ","))
       )
     }
@@ -2021,7 +2021,7 @@ hojas_ruta_block_map_preview <- function(ubigeo, limit = 1200L, refresh = FALSE,
     alerts[[length(alerts) + 1L]] <- list(
       level = "error",
       code = "E_BLOCK_MAP_SOURCE",
-      message = paste("No se pudo consultar la cartografia de manzanas:", conditionMessage(e))
+      message = paste("No se pudo consultar la cartografía de manzanas:", conditionMessage(e))
     )
     list(
       ok = FALSE,
@@ -2302,7 +2302,7 @@ hojas_ruta_zone_map_preview <- function(ubigeo) {
     alerts[[length(alerts) + 1L]] <- list(
       level = "warn",
       code = "W_ZONE_MAP_UNSUPPORTED_COVERAGE",
-      message = "La capa de zonas esta disponible para distritos del marco Lima Metropolitana y Callao."
+      message = "La capa de zonas está disponible para distritos del marco Lima Metropolitana y Callao."
     )
     return(list(
       ok = FALSE,
@@ -2346,7 +2346,7 @@ hojas_ruta_zone_map_preview <- function(ubigeo) {
     alerts[[length(alerts) + 1L]] <- list(
       level = "warn",
       code = "W_ZONE_MAP_NOT_PACKAGED_LOCAL",
-      message = "No se encontro la cartografia local de manzanas necesaria para derivar zonas."
+      message = "No se encontró la cartografía local de manzanas necesaria para derivar zonas."
     )
     return(list(
       ok = FALSE,
@@ -2606,7 +2606,7 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
     alerts[[length(alerts) + 1L]] <- list(
       level = "info",
       code = "I_STREET_MAP_OSM_FALLBACK",
-      message = "Se uso OSM/Overture como respaldo porque la capa INEI 2017 no estaba disponible para este distrito."
+      message = "Se usó OSM/Overture como respaldo porque la capa INEI 2017 no estaba disponible para este distrito."
     )
   }
   returned <- length(local$features %||% list())
@@ -2800,7 +2800,7 @@ hojas_ruta_context_map_preview <- function(ubigeo) {
     alerts[[length(alerts) + 1L]] <- list(
       level = "warn",
       code = "W_CONTEXT_MAP_NOT_PACKAGED_LOCAL",
-      message = "La capa local de contexto urbano aun no esta empaquetada para este distrito."
+      message = "La capa local de contexto urbano aun no está empaquetada para este distrito."
     )
     return(list(
       ok = FALSE,
@@ -2975,12 +2975,12 @@ hojas_ruta_context_map_preview_json <- function(ubigeo) {
     note = if (full_frame) {
       paste(
         "Marco local completo para Lima Metropolitana, Callao y las ciudades del registro de territorios (ADR 0119).",
-        "El frame actual sigue siendo el default; el frame oficial INEI 2017 queda disponible para auditoria y activacion controlada."
+        "El frame actual sigue siendo el default; el frame oficial INEI 2017 queda disponible para auditoría y activación controlada."
       )
     } else {
       paste(
         "Marco empaquetado para el piloto funcional Lima/Callao.",
-        "Las cuotas por edad/sexo usan edad simple oficial INEI REDATAM cuando esta disponible;",
+        "Las cuotas por edad/sexo usan edad simple oficial INEI REDATAM cuando está disponible;",
         "las manzanas siguen limitadas al piloto hasta activar el frame oficial validado."
       )
     }
@@ -3033,12 +3033,12 @@ hojas_ruta_context_map_preview_json <- function(ubigeo) {
     note = if (full_frame) {
       paste(
         "Marco local completo para Lima Metropolitana, Callao y las ciudades del registro de territorios (ADR 0119).",
-        "El frame actual sigue siendo el default; el frame oficial INEI 2017 queda disponible para auditoria y activacion controlada."
+        "El frame actual sigue siendo el default; el frame oficial INEI 2017 queda disponible para auditoría y activación controlada."
       )
     } else {
       paste(
         "Marco empaquetado para el piloto funcional Lima/Callao.",
-        "Las cuotas por edad/sexo usan edad simple oficial INEI REDATAM cuando esta disponible;",
+        "Las cuotas por edad/sexo usan edad simple oficial INEI REDATAM cuando está disponible;",
         "las manzanas siguen limitadas al piloto hasta activar el frame oficial validado."
       )
     }
@@ -3859,7 +3859,7 @@ hojas_ruta_integrada_normalize_config <- function(config = list()) {
   attr(cells, "age_source") <- list(
     type = if (identical(cfg$row_var, "zona")) "edad_simple_c5p41_distribuida_zona" else "edad_simple_c5p41",
     label = if (identical(cfg$row_var, "zona")) {
-      "Edad simple oficial INEI 2017 distribuida a zona con pesos de poblacion de manzana"
+      "Edad simple oficial INEI 2017 distribuida a zona con pesos de población de manzana"
     } else {
       "Edad simple oficial INEI 2017"
     },
@@ -3986,7 +3986,7 @@ hojas_ruta_integrada_normalize_config <- function(config = list()) {
   if (!nrow(cells)) return(cells)
   source <- list(
     type = "bucket_overlap",
-    label = "Aproximacion por buckets piloto",
+    label = "Aproximación por buckets piloto",
     granularity = "manzana_piloto",
     reason = exact$reason %||% "unknown"
   )
@@ -4082,7 +4082,7 @@ hojas_ruta_integrada_normalize_config <- function(config = list()) {
     alerts[[length(alerts) + 1L]] <- list(
       level = "warn",
       code = "W_AGE_BUCKET_APPROXIMATION",
-      message = "No se pudo usar edad simple oficial para esta configuracion; la poblacion se aproxima desde buckets del marco piloto."
+      message = "No se pudo usar edad simple oficial para esta configuración; la población se aproxima desde buckets del marco piloto."
     )
   }
   alerts
@@ -4180,7 +4180,7 @@ hojas_ruta_exportar_matriz_poblacional <- function(config = list(), path) {
   }
   preview <- hojas_ruta_population_preview_integrado(config)
   if (!isTRUE(preview$ok)) {
-    stop("La matriz poblacional no esta lista para exportar.", call. = FALSE)
+    stop("La matriz poblacional no está lista para exportar.", call. = FALSE)
   }
   cells <- .hojas_ruta_rows_df(preview$cells)
   matrix <- .hojas_ruta_population_matrix_wide(cells)
@@ -4490,7 +4490,7 @@ hojas_ruta_quota_preview_integrado <- function(config = list()) {
     alerts[[length(alerts) + 1L]] <- list(
       level = "warn",
       code = "W_PILOT_FRAME",
-      message = "El marco empaquetado actual es piloto Lima/Callao; requiere reemplazo por el extracto oficial completo antes de produccion."
+      message = "El marco empaquetado actual es piloto Lima/Callao; requiere reemplazo por el extracto oficial completo antes de producción."
     )
   }
   route_status <- .hojas_ruta_route_multiple_status(cfg, frame)
@@ -4520,7 +4520,7 @@ hojas_ruta_quota_preview_integrado <- function(config = list()) {
       alerts[[length(alerts) + 1L]] <- list(
         level = "info",
         code = "I_SMALL_CELLS",
-        message = sprintf("%d celda(s) con poblacion positiva quedaron con cuota 0 por redondeo.", small)
+        message = sprintf("%d celda(s) con población positiva quedaron con cuota 0 por redondeo.", small)
       )
     }
   }
@@ -4947,7 +4947,7 @@ hojas_ruta_generar_reemplazos_manual_pdf <- function(config = list(), sample = N
     stop("Selecciona al menos una manzana titular para generar reemplazos puntuales.", call. = FALSE)
   }
   if (is.null(sample) || !is.list(sample)) {
-    stop("Primero genera una seleccion de manzanas antes de pedir reemplazos puntuales.", call. = FALSE)
+    stop("Primero genera una selección de manzanas antes de pedir reemplazos puntuales.", call. = FALSE)
   }
   report("preview", percent = 5, message = "Preparando las titulares elegidas")
   blocks <- .hojas_ruta_rows_df(sample$blocks %||% list())
@@ -5169,7 +5169,7 @@ hojas_ruta_generar_reemplazos_manual_pdf <- function(config = list(), sample = N
           level = "warn",
           code = "W_REPLACEMENT_FALLBACK_SAME_ZONE",
           message = sprintf(
-            "%s zona %s no tiene reemplazos disponibles en otra zona; se uso la misma zona como ultimo recurso para %s.",
+            "%s zona %s no tiene reemplazos disponibles en otra zona; se usó la misma zona como último recurso para %s.",
             district_name,
             titular_zona,
             as.character(titular$id_manzana[[1]] %||% "")
@@ -5257,7 +5257,7 @@ hojas_ruta_generar_reemplazos_manual_pdf <- function(config = list(), sample = N
     add_error("E_DELIVERY_NO_TITULAR_BLOCKS", "No hay manzanas titulares listas para generar el ZIP.")
   }
   if (!.hojas_ruta_projection_orientation_ok()) {
-    add_error("E_MAP_ORIENTATION_INVALID", "La prueba de orientacion del mapa fallo: norte debe quedar arriba y este a la derecha.")
+    add_error("E_MAP_ORIENTATION_INVALID", "La prueba de orientación del mapa falló: norte debe quedar arriba y este a la derecha.")
   }
   replacement_policy <- cfg$replacement_policy %||% "paired_by_titular_zone"
   if (replacement_policy %in% .hojas_ruta_replacement_policies() && nrow(blocks)) {
@@ -5274,7 +5274,7 @@ hojas_ruta_generar_reemplazos_manual_pdf <- function(config = list(), sample = N
     if (nrow(replacements)) {
       overlap <- intersect(as.character(blocks$id_manzana), as.character(replacements$id_manzana))
       if (length(overlap)) {
-        add_error("E_REPLACEMENT_OVERLAPS_TITULAR", "Una o mas manzanas de reemplazo tambien estan seleccionadas como titulares.")
+        add_error("E_REPLACEMENT_OVERLAPS_TITULAR", "Una o mas manzanas de reemplazo también están seleccionadas como titulares.")
       }
       if (!all(c("titular_id_manzana", "titular_ubigeo", "titular_zona") %in% names(replacements))) {
         add_error("E_REPLACEMENT_PAIR_METADATA", "Los reemplazos no tienen trazabilidad completa hacia su titular.")
@@ -5331,7 +5331,7 @@ hojas_ruta_generar_reemplazos_manual_pdf <- function(config = list(), sample = N
         }
         required_range_cols <- c("titular_hoja_num", "titular_rango_inicio", "titular_rango_fin", "rango_inicio", "rango_fin")
         if (!all(required_range_cols %in% names(checked))) {
-          add_error("E_REPLACEMENT_RANGE_METADATA", "Los reemplazos no tienen la numeracion heredada completa de su titular.")
+          add_error("E_REPLACEMENT_RANGE_METADATA", "Los reemplazos no tienen la numeración heredada completa de su titular.")
         } else {
           bad_range <- suppressWarnings(as.integer(checked$titular_hoja_num)) != suppressWarnings(as.integer(checked$expected_hoja_num)) |
             suppressWarnings(as.integer(checked$titular_rango_inicio)) != suppressWarnings(as.integer(checked$expected_rango_inicio)) |
@@ -8049,7 +8049,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
                    gp = grid::gpar(col = "black", lwd = 0.5))
   grid::grid.rect(x = 0.06, y = 0.485, width = 0.57, height = 0.76,
                   gp = grid::gpar(fill = "#f8fafc", col = "black", lwd = 0.7))
-  grid::grid.text("Cartografia no disponible para esta zona",
+  grid::grid.text("Cartografía no disponible para esta zona",
                   x = 0.345, y = 0.52,
                   gp = grid::gpar(fontsize = 12, fontface = "bold", col = "#222222"))
   grid::grid.text("Se conserva la hoja zonal con resumen operativo y manzanas seleccionadas.",
@@ -8330,9 +8330,9 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
   if (!isTRUE(sample$ok)) {
     blocking <- Filter(function(x) identical(x$level, "error"), sample$alerts %||% list())
     message <- if (length(blocking)) {
-      as.character(blocking[[1]]$message %||% "La seleccion de manzanas no esta lista para generar hojas de ruta.")
+      as.character(blocking[[1]]$message %||% "La selección de manzanas no está lista para generar hojas de ruta.")
     } else {
-      "La seleccion de manzanas no esta lista para generar hojas de ruta."
+      "La selección de manzanas no está lista para generar hojas de ruta."
     }
     stop(message, call. = FALSE)
   }
@@ -8340,7 +8340,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
   if (!isTRUE(validation$ok)) {
     sample$alerts <- c(sample$alerts %||% list(), validation$alerts)
     first <- validation$alerts[[1]]
-    stop(as.character(first$message %||% "La validacion integral de hojas de ruta fallo."), call. = FALSE)
+    stop(as.character(first$message %||% "La validación integral de hojas de ruta fallo."), call. = FALSE)
   }
   sample
 }
@@ -8603,7 +8603,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
 .hojas_ruta_workbook_alerts <- function(sample) {
   alerts <- .hojas_ruta_rows_df(sample$alerts %||% list())
   if (!nrow(alerts)) {
-    return(data.frame(Estado = "Sin alertas", Mensaje = "La seleccion no tiene alertas bloqueantes.", stringsAsFactors = FALSE))
+    return(data.frame(Estado = "Sin alertas", Mensaje = "La selección no tiene alertas bloqueantes.", stringsAsFactors = FALSE))
   }
   keep <- intersect(c("level", "code", "message"), names(alerts))
   alerts <- alerts[, keep, drop = FALSE]
@@ -8865,8 +8865,8 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
       constante_salto_manual = sample$config$route_jump_manual %||% 1L,
       politica_reemplazos = sample$config$replacement_policy %||% "paired_by_titular_zone",
       reemplazos_por_titular = sample$config$replacements_per_titular %||% 1L,
-      regla_esquina_inicio = "Auto por hash estable o codigo fijo 1/2/3/4.",
-      regla_recorrido = "Hash estable de semilla + id_manzana; codigo fijo 1/2.",
+      regla_esquina_inicio = "Auto por hash estable o código fijo 1/2/3/4.",
+      regla_recorrido = "Hash estable de semilla + id_manzana; código fijo 1/2.",
       regla_vivienda_inicio = "Casa/domicilio inicial entre 1 y constante_salto; si no hay salto, inicia en 1.",
       regla_constante_salto = "Auto=max(1, floor(viviendas / entrevistas)); manual=valor definido; deshabilitado=sin salto.",
       modo_rangos_edad = sample$config$age_range_mode %||% "manual",

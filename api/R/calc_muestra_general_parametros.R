@@ -33,7 +33,7 @@
   z = list(rotulo = "Nivel de confianza", ayuda = "Se ingresa como z: 1.645 = 90 %, 1.96 = 95 %, 2.576 = 99 %."),
   p = list(rotulo = "Proporción esperada", ayuda = "Sin estimación previa, 0.5 es lo conservador."),
   e = list(rotulo = "Margen de error", ayuda = "Como proporción: 0.05 = ±5 puntos."),
-  deff = list(rotulo = "Efecto de diseño", ayuda = "1 si no hay conglomerados; mayor que 1 si el diseño pierde precisión."),
+  deff = list(rotulo = "Efecto de diseño", ayuda = "1 si no hay conglomerados. Mayor que 1 si el diseño pierde precisión."),
   tasa_respuesta = list(rotulo = "Tasa de respuesta", ayuda = "El n a campo es el n de completas dividido por esta tasa."),
   oversample_pct = list(rotulo = "Sobremuestra", ayuda = "Reserva adicional sobre los casos a abordar."),
   n_minimo_estrato = list(rotulo = "Piso por estrato", ayuda = "Mínimo de casos por estrato, sin pasar del tamaño del estrato."),
@@ -46,12 +46,12 @@
   estadistico_conglomerado = list(rotulo = "Estadístico del conglomerado", ayuda = "Media, mediana o el menor de ambos.",
                                   tipo = "opciones", opciones = c("media", "mediana", "min_media_mediana")),
   tipo_indicador = list(rotulo = "Qué se estima",
-                        ayuda = "Una proporción (porcentaje de personas) usa p y un margen en puntos; una media (ingreso, horas, puntaje) usa el coeficiente de variación y un margen relativo.",
+                        ayuda = "Una proporción (porcentaje de personas) usa p y un margen en puntos. Una media (ingreso, horas, puntaje) usa el coeficiente de variación y un margen relativo.",
                         tipo = "opciones", opciones = c("proporcion", "media")),
   cv = list(rotulo = "Coeficiente de variación esperado",
             ayuda = "Sólo para medias: desviación estándar / media. Sin estimación previa, 1 es conservador para variables sesgadas como el ingreso."),
   asignacion = list(rotulo = "Asignación entre estratos",
-                    ayuda = "Proporcional reparte según el tamaño del estrato; Neyman, según tamaño × variabilidad (da el menor error total); potencia, según √tamaño × variabilidad (protege a los estratos chicos si también se reportan por separado).",
+                    ayuda = "Proporcional reparte según el tamaño del estrato. Neyman, según tamaño × variabilidad (da el menor error total). Potencia, según √tamaño × variabilidad (protege a los estratos chicos si también se reportan por separado).",
                     tipo = "opciones", opciones = c("proporcional", "neyman", "potencia"))
 )
 

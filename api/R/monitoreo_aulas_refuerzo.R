@@ -37,7 +37,7 @@ monitoreo_aulas_marcar_refuerzo <- function(plan = list(), codigo = "", para = "
              "No hay plan de cursos-horario sobre el que marcar un refuerzo.")
   }
   if (!nzchar(codigo)) {
-    stop_api(400, "E_AULA_SIN_CODIGO", "Falta el codigo del curso-horario que entra.")
+    stop_api(400, "E_AULA_SIN_CODIGO", "Falta el código del curso-horario que entra.")
   }
   tipo <- .mar_txt(tipo, "refuerzo")
   if (!tipo %in% c("refuerzo", "complemento")) {
@@ -136,7 +136,7 @@ monitoreo_aulas_desmarcar_refuerzo <- function(plan = list(), codigo = "") {
              "No hay plan de cursos-horario sobre el que retirar una marca.")
   }
   if (!nzchar(codigo)) {
-    stop_api(400, "E_AULA_SIN_CODIGO", "Falta el codigo del curso-horario que se retira.")
+    stop_api(400, "E_AULA_SIN_CODIGO", "Falta el código del curso-horario que se retira.")
   }
   pos <- which(vapply(plan, function(r) identical(.mar_txt(r$operational_code), codigo), logical(1)))
   if (!length(pos)) {
@@ -152,12 +152,12 @@ monitoreo_aulas_desmarcar_refuerzo <- function(plan = list(), codigo = "") {
 
   if (!identical(estado, "refuerzo_por_contactar")) {
     stop_api(409, "E_REFUERZO_YA_EN_MARCHA",
-             sprintf("'%s' ya no esta solo marcada (%s): su gestion empezo y retirarla borraria lo que otro anoto.",
+             sprintf("'%s' ya no está solo marcada (%s): su gestión empezó y retirarla borraría lo que otro anotó.",
                      codigo, .mar_txt(fila$sample_status, "sin estado")))
   }
   if (!origen %in% c("refuerzo", "complemento")) {
     stop_api(409, "E_REFUERZO_AJENO",
-             sprintf("La marca de '%s' no la puso la app, asi que no es suya para retirar.", codigo))
+             sprintf("La marca de '%s' no la puso la app, así que no es suya para retirar.", codigo))
   }
 
   # Vuelve al inventario, que es de donde salio: `sin_contactar` es el estado de
@@ -259,7 +259,7 @@ monitoreo_aulas_marcar_refuerzos <- function(plan = list(), pedidos = list(), ah
              "No hay plan de cursos-horario sobre el que marcar refuerzos.")
   }
   if (!length(pedidos)) {
-    stop_api(400, "E_REFUERZO_LOTE_VACIO", "El lote no trae ningun curso-horario que marcar.")
+    stop_api(400, "E_REFUERZO_LOTE_VACIO", "El lote no trae ningún curso-horario que marcar.")
   }
   # El sello es COMUN a todo el lote: quince marcas de la misma decision con
   # quince horas distintas harian parecer que se decidieron una a una.
@@ -291,7 +291,7 @@ monitoreo_aulas_desmarcar_refuerzos <- function(plan = list(), pedidos = list())
   # un vector en elementos.
   if (is.character(pedidos)) pedidos <- as.list(pedidos)
   if (!length(pedidos)) {
-    stop_api(400, "E_REFUERZO_LOTE_VACIO", "El lote no trae ningun curso-horario que retirar.")
+    stop_api(400, "E_REFUERZO_LOTE_VACIO", "El lote no trae ningún curso-horario que retirar.")
   }
   out <- .mar_en_lote(plan, pedidos, function(plan, p) {
     r <- monitoreo_aulas_desmarcar_refuerzo(plan, codigo = p$codigo)
@@ -317,6 +317,6 @@ monitoreo_aulas_lote_texto <- function(out, verbo = "marcados") {
   }
   sprintf("Quedaron %s %d de %d; %s.", verbo, hechas, pedidas,
           paste(vapply(out$fallidas, function(f) {
-            sprintf("%s no entro (%s)", .mar_txt(f$operational_code, "uno"), .mar_txt(f$code))
+            sprintf("%s no entró (%s)", .mar_txt(f$operational_code, "uno"), .mar_txt(f$code))
           }, character(1)), collapse = "; "))
 }

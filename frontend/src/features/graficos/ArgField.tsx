@@ -1727,7 +1727,7 @@ function buildTypeHint(meta: ArgMetadata, options: { forText?: boolean; forNumbe
     return "Este control usa una interfaz dedicada para combinar condiciones lógicas.";
   }
   if (tipo === "base_config") {
-    return "Parametros base usados por el render del graficador.";
+    return "Parámetros base usados por el render del graficador.";
   }
   if (tipo === "meta") {
     return "Configuración técnica interna; normalmente no requiere edición manual.";

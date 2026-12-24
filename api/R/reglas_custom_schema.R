@@ -220,7 +220,7 @@
     codes <- .regla_chr_values(params$exclusive_codes %||% params$codes %||% params$valores %||% list())
     if (!length(codes)) {
       stop_api(400, "E_REGLA_SM_EXCLUSIVE_CODES",
-               "'select_multiple_exclusive' requiere codigos excluyentes.")
+               "'select_multiple_exclusive' requiere códigos excluyentes.")
     }
   } else if (tipo == "select_multiple_cardinality") {
     mn <- .as_num(params$min)

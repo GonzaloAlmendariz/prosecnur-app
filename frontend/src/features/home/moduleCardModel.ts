@@ -634,8 +634,8 @@ export function buildModuleCardView(
             : "Empieza o importa un formulario",
         facts: [
           // Un instrumento sin grupos no tiene secciones: "0 secciones" junto a "32 preguntas" se leía como falta.
-          ...(editor.sections_count > 0 ? [{ label: "secciones", value: formatCount(editor.sections_count) }] : []),
-          { label: "catálogos", value: formatCount(editor.catalogs_count) },
+          ...(editor.sections_count > 0 ? [{ label: editor.sections_count === 1 ? "sección" : "secciones", value: formatCount(editor.sections_count) }] : []),
+          { label: editor.catalogs_count === 1 ? "catálogo" : "catálogos", value: formatCount(editor.catalogs_count) },
           { label: "origen", value: origin },
         ],
         // Sin preguntas, "Crear formulario" abre el espacio con "Cómo empezar" ya desplegado.
@@ -655,7 +655,7 @@ export function buildModuleCardView(
           state: "pending",
           statusLabel: "No aplica",
           viz: { kind: "stat", value: "No aplica", label: "en este estudio" },
-          sub: "Este estudio no sortea manzanas: no lleva hojas de ruta.",
+          sub: "Este estudio no lleva selección de manzanas ni hojas de ruta.",
           facts: [],
           action: moduleAction(module, "Abrir hojas de ruta"),
           alert: null,

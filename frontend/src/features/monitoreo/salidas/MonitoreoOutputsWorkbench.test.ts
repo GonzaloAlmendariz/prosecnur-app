@@ -134,7 +134,7 @@ describe("MonitoreoOutputsWorkbench operational package status", () => {
     expect(monitoreoOperationalPackageMessage(result, kind)).toBe(
       "Paquete revisable, pero faltan campos para aplicar con seguridad.",
     );
-    expect(monitoreoOperationalPackageDetail(result)).toContain("3 filas sin payload aplicable");
+    expect(monitoreoOperationalPackageDetail(result)).toContain("3 filas sin datos que aplicar");
   });
 
   test("marks endpoint-ready territorial packages as applicable while publication remains blocked", () => {
@@ -171,8 +171,8 @@ describe("MonitoreoOutputsWorkbench operational package status", () => {
     expect(monitoreoOperationalPackageMessage(result, kind)).toBe(
       "Paquete aplicable; falta aplicar y revalidar antes de publicar.",
     );
-    expect(monitoreoOperationalPackageDetail(result)).toContain("payload aplicable; falta aplicar/revalidar");
-    expect(monitoreoOperationalPackageDetail(result)).not.toContain("payload publicable listo");
+    expect(monitoreoOperationalPackageDetail(result)).toContain("datos listos, falta aplicarlos y volver a validar");
+    expect(monitoreoOperationalPackageDetail(result)).not.toContain("datos listos para publicar");
   });
 
   test("uses ready only after the operational package no longer blocks publication", () => {
@@ -209,7 +209,7 @@ describe("MonitoreoOutputsWorkbench operational package status", () => {
     expect(monitoreoOperationalPackageMessage(result, kind)).toBe(
       "Paquete aplicado y revalidado; la salida puede continuar a publicación.",
     );
-    expect(monitoreoOperationalPackageDetail(result)).toContain("payload publicable listo");
+    expect(monitoreoOperationalPackageDetail(result)).toContain("datos listos para publicar");
   });
 
   test("labels uploaded package files as the review source", () => {
@@ -289,11 +289,11 @@ describe("MonitoreoOutputsWorkbench operational package status", () => {
 
     expect(kind).toBe("blocked");
     expect(monitoreoOperationalPackageMessage(result, kind)).toBe(
-      "Paquete parcial con payload listo, pero faltan filas críticas.",
+      "Paquete parcial con datos listos. Faltan filas críticas.",
     );
     expect(detail).toContain("1 UMP faltantes");
-    expect(detail).toContain("payload parcial listo");
-    expect(detail).not.toContain("payload aplicable listo");
+    expect(detail).toContain("datos parciales listos");
+    expect(detail).not.toContain("datos listos para publicar");
   });
 });
 
@@ -313,7 +313,7 @@ describe("MonitoreoOutputsWorkbench evidence pack highlights", () => {
 
     expect(highlights[0]).toMatchObject({
       kind: "operational_request",
-      label: "Solicitud de payload operacional",
+      label: "Solicitud de datos operativos",
     });
     expect(highlights[0].detail).toContain("no aplica cambios");
     expect(highlights[0].detail).toContain(".pulso");

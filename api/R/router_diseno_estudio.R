@@ -15,7 +15,7 @@
   if (!nzchar(trimws(body_raw))) return(list())
   tryCatch(
     jsonlite::fromJSON(body_raw, simplifyVector = FALSE),
-    error = function(e) stop_api(400, "E_DISENO_JSON", "Body JSON invalido.")
+    error = function(e) stop_api(400, "E_DISENO_JSON", "Body JSON inválido.")
   )
 }
 
@@ -112,7 +112,7 @@
     id = id,
     module_id = module_id,
     tone = tone,
-    title = if (nzchar(title)) title else "Nota de bitacora",
+    title = if (nzchar(title)) title else "Nota de bitácora",
     body = body,
     occurred_at = occurred_at,
     created_at = .diseno_scalar(entry$created_at %||% entry$createdAt, .diseno_now_iso()),
@@ -358,7 +358,7 @@
   # §5). Sin nombre declarado, el Home usa el del archivo (.overview_project_name).
   identidad <- .planner_identidad(s)
   list(
-    title = .diseno_scalar(if (nzchar(identidad$nombre)) identidad$nombre else NULL, "Proyecto sin titulo"),
+    title = .diseno_scalar(if (nzchar(identidad$nombre)) identidad$nombre else NULL, "Proyecto sin título"),
     client = .diseno_scalar(identidad$cliente, ""),
     code = .diseno_scalar(identidad$codigo, ""),
     client_type = .diseno_scalar(calc_context$tipo_cliente, ""),
@@ -431,7 +431,7 @@
   list(
     .diseno_status(
       "proyecto", "Proyecto .pulso", "/", if (has_project) "ready" else "warning",
-      if (has_project) paste("Archivo activo:", protocol$project_file) else "Sesion efimera o proyecto aun sin guardar.",
+      if (has_project) paste("Archivo activo:", protocol$project_file) else "Sesión efimera o proyecto aun sin guardar.",
       c(if (has_project) "Guardado explicito disponible" else "Abrir o crear proyecto para trazabilidad"),
       category = "nucleo"
     ),
@@ -450,37 +450,37 @@
     .diseno_status(
       "validacion", "Validacion", "/validacion",
       if (has_validation_result) "ready" else if (has_validation_plan) "active" else "pending",
-      if (has_validation_result) "Auditoria corrida y disponible para sustento." else if (has_validation_plan) "Plan de validacion construido; falta correr o revisar resultados." else "Sin plan de validacion.",
-      c(if (has_validation_plan) "Plan construido" else "", if (has_validation_result) "Auditoria corrida" else ""),
+      if (has_validation_result) "Auditoría ejecutada y disponible para sustento." else if (has_validation_plan) "Plan de validación construido; falta correr o revisar resultados." else "Sin plan de validación.",
+      c(if (has_validation_plan) "Plan construido" else "", if (has_validation_result) "Auditoría ejecutada" else ""),
       category = "calidad"
     ),
     .diseno_status(
       "codificacion", "Codificacion", "/codificacion", if (has_codif) "ready" else "pending",
-      if (has_codif) "Decisiones de codificacion disponibles por base." else "Sin decisiones de codificacion registradas.",
+      if (has_codif) "Decisiones de codificación disponibles por base." else "Sin decisiones de codificación registradas.",
       c(if (has_codif) "Preguntas abiertas tratadas" else ""),
       category = "procesamiento"
     ),
     .diseno_status(
       "analitica", "Analitica", "/analitica", if (has_analitica) "ready" else if (has_data) "active" else "pending",
-      if (has_analitica) "Configuracion o salidas analiticas detectadas." else if (has_data) "Datos listos para preparar reportes." else "Requiere bases cargadas.",
-      c(if (isTRUE(s$analitica_ficha_tecnica_ok)) "Ficha tecnica generada" else "", if (isTRUE(s$analitica_panel_ok)) "Panel wide listo" else ""),
+      if (has_analitica) "Configuración o salidas analíticas detectadas." else if (has_data) "Datos listos para preparar reportes." else "Requiere bases cargadas.",
+      c(if (isTRUE(s$analitica_ficha_tecnica_ok)) "Ficha técnica generada" else "", if (isTRUE(s$analitica_panel_ok)) "Panel wide listo" else ""),
       category = "entregables"
     ),
     .diseno_status(
       "graficos", "Graficos", "/graficos", if (has_graficos) "ready" else if (has_analitica) "active" else "pending",
-      if (has_graficos) "Plan visual o exportaciones graficas detectadas." else "Sin plan de graficos.",
+      if (has_graficos) "Plan visual o exportaciones graficas detectadas." else "Sin plan de gráficos.",
       c(if (isTRUE(s$graficos_ppt_ok)) "PPT generado" else "", if (isTRUE(s$graficos_word_ok)) "Word generado" else ""),
       category = "entregables"
     ),
     .diseno_status(
       "dashboard", "Presentaciones", "/tablero", if (has_dashboard) "ready" else if (has_data) "active" else "pending",
-      if (has_dashboard) "Configuracion o curacion de dashboard disponible." else "Dashboard aun sin curar.",
+      if (has_dashboard) "Configuración o curación de dashboard disponible." else "Dashboard aun sin curar.",
       c(if (.diseno_has_content(s$dashboard_curacion)) "Curacion registrada" else ""),
       category = "entregables"
     ),
     .diseno_status(
       "calc-muestra", "Calculo de muestra", "/calc-muestra", if (has_calc || has_aulas) "ready" else "pending",
-      if (has_calc || has_aulas) sprintf("%d componente(s), n objetivo %d, %d unidad(es) de aulas.", protocol$sample_components_count, protocol$sample_target_n, protocol$classroom_units_count) else "Sin diseno muestral calculado.",
+      if (has_calc || has_aulas) sprintf("%d componente(s), n objetivo %d, %d unidad(es) de aulas.", protocol$sample_components_count, protocol$sample_target_n, protocol$classroom_units_count) else "Sin diseño muestral calculado.",
       c(if (has_aulas) "Selección de cursos-horario disponible" else "", if (protocol$sample_target_n > 0L) sprintf("n=%d", protocol$sample_target_n) else ""),
       category = "metodologia"
     ),
@@ -527,13 +527,13 @@
     add("Base de estudio definida", sprintf("%d base(s) y %d registros forman el universo operativo cargado.", protocol$bases_count, protocol$records_count), "Carga", "ready")
   }
   if (protocol$sample_target_n > 0L) {
-    add("Tamano muestral trazable", sprintf("El calculo declara n objetivo %d y n operativo %d.", protocol$sample_target_n, protocol$sample_operational_n), "Calculo de muestra", "ready")
+    add("Tamaño muestral trazable", sprintf("El calculo declara n objetivo %d y n operativo %d.", protocol$sample_target_n, protocol$sample_operational_n), "Calculo de muestra", "ready")
   }
   if (protocol$classroom_units_count > 0L) {
     add("Agenda de aulas disponible", sprintf("%d unidad(es) de aula pueden fluir hacia fichas QR y monitoreo.", protocol$classroom_units_count), "Calculo de muestra", "ready")
   }
   if (.diseno_has_content(s$hojas_ruta_workspace_outputs)) {
-    add("Territorio operativo documentado", "Hojas de ruta aporta configuracion, fase y salidas territoriales para campo.", "Hojas de ruta", "ready")
+    add("Territorio operativo documentado", "Hojas de ruta aporta configuración, fase y salidas territoriales para campo.", "Hojas de ruta", "ready")
   }
   if (protocol$workplan_tasks_count > 0L) {
     add("Cronograma operativo importado", sprintf("Plan de Trabajo aporta %d actividad(es) y %d hito(s) para comparar planificado contra ejecutado.", protocol$workplan_tasks_count, protocol$workplan_milestones_count), "Plan de trabajo", "ready")
@@ -542,7 +542,7 @@
     add("Corte de campo conectable", "Monitoreo aporta fuentes, snapshot o familia operativa para controlar avance.", "Monitoreo", "ready")
   }
   if (length(out) == 0L) {
-    add("Expediente en preparacion", "Carga datos o inicia el calculo metodologico para que el protocolo se complete automaticamente.", "Diseno del estudio", "warning")
+    add("Expediente en preparación", "Carga datos o inicia el calculo metodológico para que el protocolo se complete automáticamente.", "Diseño del estudio", "warning")
   }
   out
 }
@@ -599,19 +599,19 @@
   }
   by_id <- setNames(statuses, vapply(statuses, `[[`, character(1), "id"))
   if (identical(by_id$carga$state, "pending")) {
-    add("Sin base cargada", "El protocolo no puede sostener poblacion, variables ni avance sin datos de estudio.", "/carga")
+    add("Sin base cargada", "El protocolo no puede sostener población, variables ni avance sin datos de estudio.", "/carga")
   }
   if (identical(by_id$validacion$state, "pending") && protocol$records_count > 0L) {
-    add("Validacion pendiente", "La ficha puede explicar el estudio, pero falta evidencia de calidad de datos.", "/validacion")
+    add("Validación pendiente", "La ficha puede explicar el estudio, pero falta evidencia de calidad de datos.", "/validacion")
   }
   if (identical(by_id[["calc-muestra"]]$state, "pending")) {
-    add("Muestra sin sustento calculado", "Define componentes, marco o meta para que la seleccion quede trazable.", "/calc-muestra")
+    add("Muestra sin sustento calculado", "Define componentes, marco o meta para que la selección quede trazable.", "/calc-muestra")
   }
   if (identical(by_id$monitoreo$state, "pending") && (protocol$classroom_units_count > 0L || protocol$route_outputs_count > 0L)) {
     add("Campo sin monitoreo conectado", "Hay insumos operativos, pero aun no existe fuente/snapshot para seguimiento.", "/monitoreo")
   }
   if (length(out) == 0L) {
-    add("Sin riesgos criticos detectados", "El expediente tiene fuentes suficientes para revisar y continuar.", "/diseno-estudio", "ready")
+    add("Sin riesgos críticos detectados", "El expediente tiene fuentes suficientes para revisar y continuar.", "/diseno-estudio", "ready")
   }
   out
 }

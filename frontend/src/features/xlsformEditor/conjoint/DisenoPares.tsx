@@ -66,7 +66,7 @@ export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
           <h3 id="xfe-cj-tareas">1. Pares</h3>
           <p className="xfe-conjoint__explica">
             Cada par es una página con dos perfiles lado a lado y una pregunta de elección. Con más pares por persona
-            se obtienen más comparaciones con la misma muestra; lo usual va de 5 a 10.
+            se obtienen más comparaciones con la misma muestra. Lo usual va de 5 a 10.
           </p>
           <PulsoFieldRow geometryGroup="xlsform/conjoint-tareas" className="xfe-conjoint__fila">
             <PulsoField label="Pares por persona">
@@ -94,7 +94,7 @@ export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
           <h3 id="xfe-cj-atributos">2. Atributos</h3>
           <p className="xfe-conjoint__explica">
             Cada perfil toma al azar un nivel de cada atributo. Sin pesos, todos los niveles salen con la misma
-            probabilidad; con pesos, la selección aleatoria los respeta. Un atributo puede depender de otro: si la condición no se cumple, se muestra
+            probabilidad. Con pesos, la selección aleatoria los respeta. Un atributo puede depender de otro: si la condición no se cumple, se muestra
             "—" y en la base queda NA.
           </p>
           <EditorAtributos atributos={d.atributos} despachar={despachar} />

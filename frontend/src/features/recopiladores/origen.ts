@@ -408,7 +408,7 @@ const VACIO_DEL_FILTRO: Readonly<Record<FiltroDeDiferencias, string>> = {
 
 /** El vacío de la lista: dice por qué está vacía, no solo que lo está. */
 export function vacioDeLaLista(origen: CollectionOrigen, filtro: FiltroDeDiferencias): string {
-  if (filtro === "todas" && origen.solo_corrida) return "Las unidades son las mismas; solo cambió la corrida.";
+  if (filtro === "todas" && origen.solo_corrida) return "Las unidades son las mismas; solo cambió la selección.";
   return VACIO_DEL_FILTRO[filtro];
 }
 

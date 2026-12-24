@@ -1179,7 +1179,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
   }
   if ((length(existing) + length(assets)) > independent_limit) {
     stop_api(400, "E_BASE_LIMITE",
-             sprintf("La importacion excede el limite de %d bases hermanas independientes.", independent_limit))
+             sprintf("La importación excede el limite de %d bases hermanas independientes.", independent_limit))
   }
 
   existing_names <- names(existing)
@@ -1481,7 +1481,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
     if (length(candidates) > 1L) {
       stop_api(
         409, "E_KOBO_REPEAT_AMBIGUOUS",
-        sprintf("El repeat '%s' tiene mas de una base hija vinculada.", spec$name)
+        sprintf("El repeat '%s' tiene más de una base hija vinculada.", spec$name)
       )
     }
     blob_col <- .kobo_repeat_blob_column(data_df, spec$name)

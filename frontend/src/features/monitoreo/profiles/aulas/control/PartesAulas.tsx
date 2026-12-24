@@ -77,7 +77,7 @@ function PartesAulasImpl({ dashboard, cargando, vacioSinTablero }: {
           ) : (
             <p className="aulas-ins-nota" data-qa-geometry-empty="legitimo">Todos los partes con datos cuadran.</p>
           )}
-          <p className="aulas-ins-pie">El parte se corrige en la hoja del libro; Monitoreo solo lee.</p>
+          <p className="aulas-ins-pie">El parte se corrige en la hoja del libro. Monitoreo solo lee.</p>
         </section>
         <div className="aulas-ins-derecha" data-qa-geometry-member="derecha" data-qa-geometry-group="aulas-control-partes-derecha" data-qa-geometry-contract="intrinsic">
           <section className="aulas-ins-panel" aria-labelledby="aulas-pt-aula" data-qa-geometry-member="cambio">

@@ -174,7 +174,7 @@ function TablaDeCampanas({ campanas, encuestas, ocupado, onEncuesta }: {
         idDeFila={(c) => c.campaign_id}
         vacio="El estudio no tiene campañas de correo en Mailchimp."
       />
-      <p className="rec-seg-nota">Los porcentajes de "Respondieron" son sobre quienes tienen enlace personal; los de "Con enlace", sobre los contactos efectivos.</p>
+      <p className="rec-seg-nota">Los porcentajes de "Respondieron" son sobre quienes tienen enlace personal. Los de "Con enlace", sobre los contactos efectivos.</p>
     </>
   );
 }
@@ -277,7 +277,7 @@ function AntesDeCadaEnvio({ onGuardar, ocupadoGuardando }: Acciones) {
           </dd>
         </div>
         <div className="rec-seg-dato">
-          <dt>Última corrida automática</dt>
+          <dt>Última actualización automática</dt>
           <dd>{fondo.corriendo ? "Actualizando ahora" : estado.config.ultima_at ? fechaHoraLegible(estado.config.ultima_at) : "Todavía no corrió"}</dd>
         </div>
       </dl>

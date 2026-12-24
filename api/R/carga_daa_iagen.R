@@ -133,7 +133,7 @@
 #' @export
 carga_daa_iagen <- function(path) {
   if (!is.character(path) || length(path) != 1L || !nzchar(path) || !file.exists(path)) {
-    stop_api(400, "E_DAA_IAGEN_NO_EXISTE", "No se encontro la base DAA de IAGEN.")
+    stop_api(400, "E_DAA_IAGEN_NO_EXISTE", "No se encontró la base DAA de IAGEN.")
   }
   wb <- tryCatch(openxlsx::loadWorkbook(path), error = function(e) NULL)
   hojas <- if (is.null(wb)) character(0) else tryCatch(names(wb), error = function(e) character(0))
@@ -141,7 +141,7 @@ carga_daa_iagen <- function(path) {
   if (!length(hojas_facultad)) {
     stop_api(
       422, "E_DAA_IAGEN_SIN_HOJAS",
-      "La base DAA no trae hojas de facultad legibles (solo se encontro el resumen «N», o nada).",
+      "La base DAA no trae hojas de facultad legibles (solo se encontró el resumen «N», o nada).",
       details = list(hojas = as.list(hojas))
     )
   }

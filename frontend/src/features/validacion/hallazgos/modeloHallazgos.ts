@@ -953,7 +953,7 @@ export function lineaDeAlcance(opciones: {
   if (!todos) {
     return `Se aplica solo ${marcados === 1 ? "al caso marcado" : `a los ${formatoConteo(marcados)} casos marcados`}.${encuestado}`;
   }
-  return `Se aplica ${n === 1 ? "al caso" : `a los ${formatoConteo(n)} casos`} que la regla marca hoy; los que marque una auditoría nueva quedan por decidir.${encuestado}`;
+  return `Se aplica ${n === 1 ? "al caso" : `a los ${formatoConteo(n)} casos`} que la regla marca hoy. Los que marque una auditoría nueva quedan por decidir.${encuestado}`;
 }
 
 /**

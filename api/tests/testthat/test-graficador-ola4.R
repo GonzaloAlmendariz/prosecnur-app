@@ -126,7 +126,7 @@ test_that("un reparto que deja un lado vacio se rechaza", {
       data = .df_likert(), var_categoria = "item",
       cols_porcentaje = .cols_likert, n_negativas = 0
     ),
-    "lado vacio"
+    "lado vacío"
   )
 })
 
@@ -439,7 +439,7 @@ test_that("una ref sin frecuencia aborta la bateria y nombra la ref", {
 
   expect_error(
     .ola4_tabla_escala(c("p1", "p2"), list(), n_negativas = 1),
-    "p2.*no devolvio frecuencias utilizables"
+    "p2.*no devolvió frecuencias utilizables"
   )
 })
 
@@ -464,7 +464,7 @@ test_that("una ref vaciada por exclusion aborta la bateria y nombra la ref", {
       excluir_opciones = "solo_p2",
       n_negativas = 1
     ),
-    "p2.*vacia tras aplicar exclusiones"
+    "p2.*vacía tras aplicar exclusiones"
   )
 })
 
@@ -507,7 +507,7 @@ test_that("las exclusiones no pueden dejar un lado divergente vacio", {
       n_negativas = 2,
       incluir_neutro = TRUE
     ),
-    "lado negativo vacio"
+    "lado negativo vacío"
   )
 })
 
@@ -533,7 +533,7 @@ test_that("cada ref conserva ambos lados aunque la bateria global los tenga", {
       n_negativas = 2,
       incluir_neutro = TRUE
     ),
-    "p1.*lado negativo vacio"
+    "p1.*lado negativo vacío"
   )
 })
 
@@ -548,7 +548,7 @@ test_that("los constructores rechazan una declaracion incompleta", {
   expect_error(p_barras_divergentes(vars = character(0)), "al menos una pregunta")
   expect_error(p_dumbbell(vars = list(), corte = "3"), "los dos públicos en `bases`", fixed = TRUE)   # ADR 0135: sin temas, `bases`
   expect_error(p_dumbbell(vars = list("a$b", "c$d"), corte = "3"), "de dos a cuatro referencias")   # H2: el par sin nombre se admite; una sola ref no
-  expect_error(p_dumbbell(vars = list("T" = "a$b"), corte = ""), "al menos un codigo")
+  expect_error(p_dumbbell(vars = list("T" = "a$b"), corte = ""), "al menos un código")
   expect_error(p_lollipop(var = ""), "character\\(1\\)")
 })
 

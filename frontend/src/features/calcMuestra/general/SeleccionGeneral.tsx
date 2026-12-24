@@ -279,7 +279,7 @@ export function SeleccionGeneralVista({
                   aria-describedby="cmg-reservas-ayuda"
                 />
                 <small id="cmg-reservas-ayuda">
-                  {esPps ? MOTIVO_SIN_RESERVAS_PPS : "Réplicas en orden aleatorio; se liberan por lotes completos."}
+                  {esPps ? MOTIVO_SIN_RESERVAS_PPS : "Réplicas en orden aleatorio. Se liberan por lotes completos."}
                 </small>
               </div>
               )}
@@ -326,7 +326,7 @@ export function SeleccionGeneralVista({
               </button>
               {corrida && (
                 <Link className="cmv2-ghost" to={hrefPestana("seleccion-corrida")}>
-                  Ver la corrida
+                  Ver la selección
                 </Link>
               )}
               {motivoNoSe ? (
@@ -354,7 +354,7 @@ export function SeleccionGeneralVista({
             variant="inline"
             icon={<ListOrdered size={18} aria-hidden="true" />}
             title="Todavía no hay selección"
-            hint="Siguiente: selecciona en la pestaña Selección aleatoria; aquí aparecerán las unidades con π y peso."
+            hint="Siguiente: selecciona en la pestaña Selección aleatoria. Aquí aparecerán las unidades con π y peso."
             cta={(
               <Link className="cmv2-ghost" to={hrefPestana("seleccion-sorteo")}>
                 Ir a Selección aleatoria

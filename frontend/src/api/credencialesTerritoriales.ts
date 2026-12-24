@@ -21,7 +21,7 @@ const texto = (v: unknown): string => {
 export function normalizarPdfDePresentacion(crudo: unknown): PdfDePresentacion {
   const o = crudo && typeof crudo === "object" && !Array.isArray(crudo) ? (crudo as Record<string, unknown>) : {};
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió el PDF.");
+  if (!file_id) throw new Error("El motor no devolvió el PDF.");
   return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), personas: entero(o.personas) ?? 0, paginas: entero(o.paginas) };
 }
 

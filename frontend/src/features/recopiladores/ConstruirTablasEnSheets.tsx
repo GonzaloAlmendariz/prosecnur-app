@@ -14,7 +14,7 @@ import { construirTablasEnSheets, estadoEnElSheets, rotuloDeHoja, type Resultado
 export const TABLAS = {
   libro: {
     titulo: "Las tablas que campo llena",
-    nota: "Arma en el Sheets del estudio las hojas que llena el equipo; Monitoreo las lee para el seguimiento. Antes de escribir lee lo que el equipo ya tecleó y no pisa sus hojas.",
+    nota: "Arma en el Sheets del estudio las hojas que llena el equipo. Monitoreo las lee para el seguimiento. Antes de escribir lee lo que el equipo ya tecleó y no pisa sus hojas.",
     campo: "Enlace del Sheets del operativo",
     accion: "Construir las tablas en Sheets",
     publicar: async (enlace?: string) => {

@@ -2043,7 +2043,7 @@ export function IndependentSiblingsSurveyMonkeyWizard({
                       Actualizadas {refreshResult.results.filter((row) => row.ok && !row.skipped).length} bases, {" "}
                       {refreshResult.results.filter((row) => row.ok && row.noop).length} sin cambios, {" "}
                       {refreshResult.results.reduce((sum, row) => sum + Number(row.n_new ?? 0), 0)} registros válidos nuevos, {" "}
-                      {(refreshResult.codificacion_jobs ?? []).filter((job) => job.ok && job.job_id).length} jobs de recodificación lanzados.
+                      {(refreshResult.codificacion_jobs ?? []).filter((job) => job.ok && job.job_id).length} recodificaciones en curso.
                     </span>
                     {refreshResult.results.map((row) => {
                       const detail = smRefreshResultSourcesText(row);

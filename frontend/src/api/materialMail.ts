@@ -777,7 +777,7 @@ function isRecord(value: unknown): value is UnknownRecord {
 }
 
 function contractError(detail: string): Error {
-  return new Error(`El backend devolvió un correo inválido: ${detail}`);
+  return new Error(`El motor devolvió un correo inválido: ${detail}`);
 }
 
 /** Escalar de texto; un vector de largo uno de R llega como `["x"]`. */

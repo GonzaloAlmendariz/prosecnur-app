@@ -645,7 +645,7 @@ calc_muestra_aulas_normalize_config <- function(config = list()) {
     return(list(role = "estudiantes", label = "Estudiantes elegibles", confidence = 0.78))
   }
   if (has_classroom && (has_schedule || has_teacher || has_modality)) {
-    return(list(role = "catalogo_curso_horario", label = "Catalogo curso-horario", confidence = 0.74))
+    return(list(role = "catalogo_curso_horario", label = "Catálogo curso-horario", confidence = 0.74))
   }
   list(role = "desconocida", label = "Hoja no clasificada", confidence = 0.25)
 }
@@ -654,7 +654,7 @@ calc_muestra_aulas_inspect_workbook <- function(path, max_rows = 80L) {
   ext <- tolower(tools::file_ext(path))
   if (ext %in% c("xlsx", "xls")) {
     if (!requireNamespace("readxl", quietly = TRUE)) {
-      stop("El paquete R 'readxl' no esta instalado para leer Excel.", call. = FALSE)
+      stop("El paquete R 'readxl' no está instalado para leer Excel.", call. = FALSE)
     }
     sheet_names <- readxl::excel_sheets(path)
     sheets <- lapply(sheet_names, function(sheet_name) {
@@ -720,7 +720,7 @@ calc_muestra_aulas_inspect_workbook <- function(path, max_rows = 80L) {
   ext <- tolower(tools::file_ext(path))
   if (ext %in% c("xlsx", "xls")) {
     if (!requireNamespace("readxl", quietly = TRUE)) {
-      stop("El paquete R 'readxl' no esta instalado para leer Excel.", call. = FALSE)
+      stop("El paquete R 'readxl' no está instalado para leer Excel.", call. = FALSE)
     }
     sheet <- .cm_aulas_scalar(sheet, "")
     if (nzchar(sheet)) {
@@ -733,7 +733,7 @@ calc_muestra_aulas_inspect_workbook <- function(path, max_rows = 80L) {
         # "error", asi que los tryCatch genericos existentes no cambian.
         stop(errorCondition(
           sprintf(
-            "No se encontro la pestana '%s' en el Excel. Hojas disponibles: %s.",
+            "No se encontró la pestaña '%s' en el Excel. Hojas disponibles: %s.",
             sheet,
             paste(available, collapse = ", ")
           ),
@@ -759,7 +759,7 @@ calc_muestra_aulas_inspect_workbook <- function(path, max_rows = 80L) {
   sid_est <- .cm_aulas_col(estudiantes, mapping$student_id)
   sid_ins <- .cm_aulas_col(inscripciones, mapping$student_id)
   if (!nzchar(sid_est) || !nzchar(sid_ins)) {
-    stop("No se encontro identificador de estudiante en ambas bases.", call. = FALSE)
+    stop("No se encontró identificador de estudiante en ambas bases.", call. = FALSE)
   }
   merge(
     inscripciones,
@@ -1157,11 +1157,11 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
     stop(
       if (nzchar(declarada)) {
         sprintf(
-          "No se encontro la columna de estudiante declarada ('%s'): la base cargada no la trae. Elige la columna correcta en Variables > Identificador de estudiante.",
+          "No se encontró la columna de estudiante declarada ('%s'): la base cargada no la trae. Elige la columna correcta en Variables > Identificador de estudiante.",
           declarada
         )
       } else {
-        "No se encontro columna de estudiante. Configura mapping$student_id."
+        "No se encontró columna de estudiante. Configura mapping$student_id."
       },
       call. = FALSE
     )
@@ -1560,21 +1560,21 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
   # valores -> no hay ids parseables, la cobertura por estudiantes unicos no
   # es medible (el guard de .cm_aulas_coverage_overlap la reporta NA, no 0).
   if (!any(nzchar(student_id))) {
-    warnings <- c(warnings, "La columna de estudiante no trae valores; sin ids parseables la cobertura por estudiantes unicos se reportara NA.")
+    warnings <- c(warnings, "La columna de estudiante no trae valores; sin ids parseables la cobertura por estudiantes únicos se reportará NA.")
   }
-  if (!any(nzchar(modality))) warnings <- c(warnings, "No se encontro modalidad; no se pudo auditar presencialidad.")
-  if (!any(nzchar(condition))) warnings <- c(warnings, "No se encontro condicion academica; no se pudo aplicar filtro regular.")
-  if (!any(nzchar(level))) warnings <- c(warnings, "No se encontro nivel; no se pudo excluir posgrado de forma automatica.")
+  if (!any(nzchar(modality))) warnings <- c(warnings, "No se encontró modalidad; no se pudo auditar presencialidad.")
+  if (!any(nzchar(condition))) warnings <- c(warnings, "No se encontró condición académica; no se pudo aplicar filtro regular.")
+  if (!any(nzchar(level))) warnings <- c(warnings, "No se encontró nivel; no se pudo excluir posgrado de forma automática.")
   if (isTRUE(catalog_audit$used) && catalog_audit$matched_classrooms == 0L) {
-    warnings <- c(warnings, "Se cargo catalogo curso-horario, pero no se pudo empatar con la base principal.")
+    warnings <- c(warnings, "Se cargó catálogo curso-horario, pero no se pudo empatar con la base principal.")
   }
   if (isTRUE(catalog_audit$used) && catalog_audit$matched_classrooms > 0L && catalog_audit$teacher_values == 0L) {
-    warnings <- c(warnings, "El catalogo curso-horario empato aulas, pero no se encontro docente/contacto.")
+    warnings <- c(warnings, "El catálogo curso-horario emparejó aulas, pero no se encontró docente/contacto.")
   }
   if (isTRUE(relation_audit$used) && relation_audit$status == "critico") {
-    warnings <- c(warnings, "La validacion entre base principal y catalogo curso-horario tiene problemas criticos.")
+    warnings <- c(warnings, "La validación entre base principal y catálogo curso-horario tiene problemas críticos.")
   } else if (isTRUE(relation_audit$used) && relation_audit$status == "revisar") {
-    warnings <- c(warnings, "La validacion entre base principal y catalogo curso-horario requiere revision.")
+    warnings <- c(warnings, "La validación entre base principal y catálogo curso-horario requiere revisión.")
   }
 
   # EF3 fase 1: el hash se sella ANTES de anotar la efectividad esperada —
@@ -1618,7 +1618,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
       unit_observation = "estudiante",
       sampling_unit = "curso_horario_aula",
       construction = "Base madre estudiante x curso_horario o join estudiantes + inscripciones; colapso a aula por curso_horario.",
-      anonymity = "El marco puede contener identificadores internos para diseno; monitoreo no exige student_id en respuestas."
+      anonymity = "El marco puede contener identificadores internos para diseño; monitoreo no exige student_id en respuestas."
     )
   )
   # Perfil institucional del marco: la lógica vive en calc_muestra_perfil.R
@@ -1722,12 +1722,12 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
     ),
     decision_metodologica = c(
       "Aula o curso-horario como unidad seleccionable",
-      "Seleccion proporcional al tamano como benchmark",
+      "Selección proporcional al tamaño como benchmark",
       "Muestreo balanceado como motor recomendado",
       "Implementacion reproducible en R",
-      "Balance con dispersion multidimensional",
-      "Probabilidades y pesos de diseno",
-      "No respuesta y codigos de disposicion",
+      "Balance con dispersión multidimensional",
+      "Probabilidades y pesos de diseño",
+      "No respuesta y códigos de disposición",
       "Reservas coordinadas sin rediseno silencioso",
       "Reporte de calidad y trazabilidad"
     ),
@@ -1736,11 +1736,11 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
       "Mantener sistematico_pps como benchmark auditable y fallback.",
       "Usar cube_balanceado cuando hay auxiliares confiables.",
       "Preferir sampling::samplecube(); registrar version/fallback.",
-      "Usar local_pivotal_balanceado solo si BalancedSampling esta disponible.",
+      "Usar local_pivotal_balanceado solo si BalancedSampling está disponible.",
       "Producir pi_base, pi_design, pi_final y pesos asociados.",
-      "Registrar politica de no respuesta y ajustes posteriores.",
+      "Registrar política de no respuesta y ajustes posteriores.",
       "Activar M2...Mk como reservas equivalentes, no como sobremuestra.",
-      "Exportar diagnosticos, errores, fuentes y advertencias."
+      "Exportar diagnósticos, errores, fuentes y advertencias."
     ),
     official_reference = c(
       "OECD PISA 2022 Technical Report; IEA TIMSS/PIRLS; NCES/NAEP",
@@ -1811,20 +1811,20 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
     implicancia_prosecnur = c(
       "El marco se colapsa por curso-horario y mantiene estudiantes solo para control interno.",
       "La app siempre puede comparar el selector avanzado contra una regla simple PPS.",
-      "La seleccion busca reproducir cuotas y auxiliares del marco, no solo tamano.",
-      "La bitacora guarda motor, semilla, fallback y advertencias.",
-      "Modo avanzado para reducir concentracion por programa, nivel u horario.",
+      "La selección busca reproducir cuotas y auxiliares del marco, no solo tamaño.",
+      "La bitácora guarda motor, semilla, fallback y advertencias.",
+      "Modo avanzado para reducir concentración por programa, nivel u horario.",
       "Los cursos-horario seleccionados salen con su peso y con los pesos estudiantiles agregados.",
       "Monitoreo mide caídas y sesgos sin exigir identificador personal en respuestas.",
       "Las reservas se trazan por ola y motivo, sin cambiar el marco base.",
-      "El workbook permite auditoria metodologica y operativa."
+      "El workbook permite auditoría metodológica y operativa."
     ),
     advertencia = c(
       "La encuesta puede ser anonima; no exportar PII estudiantil.",
-      "PPS sobrerrepresenta tamanos grandes si no hay balance adicional.",
+      "PPS sobrerrepresenta tamaños grandes si no hay balance adicional.",
       "Si se optimiza entre candidatas, las probabilidades finales no son cube puro.",
       "Si falla el paquete, debe registrarse fallback.",
-      "Si BalancedSampling no esta disponible, caer a cube o PPS.",
+      "Si BalancedSampling no está disponible, caer a cube o PPS.",
       "Los pesos finales deben usar pi_final, no una probabilidad intermedia.",
       "Los ajustes por no respuesta se documentan al cierre.",
       "Un reemplazo no debe confundirse con sobremuestra.",
@@ -1948,7 +1948,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
       # Ultimo recurso: hasta las certezas exceden la cuota. Se recortan
       # certezas divulgandolo — su pi publicada (1) ya no describe el proceso.
       warning <- sprintf(
-        "Recorte de tamano alcanzo unidades de certeza (pik >= 1): se conservaron %d de %d certezas para cerrar la cuota; la pi publicada de las recortadas no describe el proceso.",
+        "Recorte de tamaño alcanzo unidades de certeza (pik >= 1): se conservaron %d de %d certezas para cerrar la cuota; la pi publicada de las recortadas no describe el proceso.",
         quota, length(certeza)
       )
       picked <- if (length(certeza) > quota) sorteo(certeza, quota) else certeza
@@ -2055,14 +2055,14 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
   if (engine == "local_pivotal_balanceado") {
     picked <- .cm_aulas_pick_local(df, pik, selector, seed)
     if (is.null(picked)) {
-      warnings <- c(warnings, "BalancedSampling::lcube/lpm2 no disponible o fallo; se uso sampling::samplecube().")
+      warnings <- c(warnings, "BalancedSampling::lcube/lpm2 no disponible o falló; se usó sampling::samplecube().")
       engine_used <- "cube_balanceado"
     }
   }
   if (is.null(picked) && engine_used == "cube_balanceado") {
     picked <- .cm_aulas_pick_cube(df, pik, selector, seed)
     if (is.null(picked)) {
-      warnings <- c(warnings, "sampling::samplecube() no disponible o fallo; se uso sistematico_pps.")
+      warnings <- c(warnings, "sampling::samplecube() no disponible o falló; se usó sistematico_pps.")
       engine_used <- "sistematico_pps"
     }
   }
@@ -2074,12 +2074,12 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
     picked <- sample(seq_len(nrow(df)), quota)
   }
   if (is.null(picked) && engine_used == "manual_auditable") {
-    warnings <- c(warnings, "manual_auditable no selecciona automaticamente; se uso sistematico_pps para producir una propuesta inicial.")
+    warnings <- c(warnings, "manual_auditable no selecciona automáticamente; se usó sistematico_pps para producir una propuesta inicial.")
     engine_used <- "sistematico_pps"
     picked <- .cm_aulas_pick_systematic(pik, seed, ids = df$classroom_id)
   }
   if (is.null(picked)) {
-    warnings <- c(warnings, "No se pudo usar el motor solicitado; se uso muestreo aleatorio ponderado.")
+    warnings <- c(warnings, "No se pudo usar el motor solicitado; se usó muestreo aleatorio ponderado.")
     engine_used <- "weighted_random"
     if (!is.null(seed)) set.seed(seed)
     picked <- sample(seq_len(nrow(df)), quota, prob = pmax(pik, 1e-9))
@@ -2092,7 +2092,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
   # siempre (warning + metadata), nunca se aplica en silencio.
   if (fixed$added_n > 0L || fixed$removed_n > 0L) {
     warnings <- c(warnings, sprintf(
-      "Ajuste de tamano divulgado: el sorteo %s entrego %d aulas para una cuota de %d; se %s por sorteo ponderado sobre pik.",
+      "Ajuste de tamaño divulgado: la selección aleatoria %s entrego %d aulas para una cuota de %d; se %s por selección aleatoria ponderada sobre pik.",
       engine_used, raw_n, quota,
       if (fixed$added_n > 0L) sprintf("agregaron %d", fixed$added_n) else sprintf("quitaron %d", fixed$removed_n)
     ))
@@ -2601,7 +2601,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
       reserve$replacement_impact_score <- score_val[[i]][k]
       reserve$chain_depth <- max_depth
       reserve$activation_weight_status <- "reserve_conditional"
-      reserve$analysis_weight_warning <- "Reserva condicional: usar peso analitico final solo si se activa en campo y se ajusta no respuesta."
+      reserve$analysis_weight_warning <- "Reserva condicional: usar peso analítico final solo si se activa en campo y se ajusta no respuesta."
       reserve$active_overlap <- score_ov[[i]][k]
       reserve$titular_overlap <- score_tov[[i]][k]
       reserve$eligible_delta_vs_titular <- score_ed[[i]][k]
@@ -2631,7 +2631,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
   extra$replacement_impact_score <- NA_real_
   extra$chain_depth <- NA_integer_
   extra$activation_weight_status <- "not_selected_extra_pool"
-  extra$analysis_weight_warning <- "Reserva extra: no forma parte de M1 ni de una cadena priorizada; no usar peso analitico salvo decision metodologica documentada."
+  extra$analysis_weight_warning <- "Reserva extra: no forma parte de M1 ni de una cadena priorizada; no usar peso analítico salvo decisión metodológica documentada."
   extra$active_overlap <- NA_integer_
   extra$titular_overlap <- NA_integer_
   extra$eligible_delta_vs_titular <- NA_real_
@@ -2641,7 +2641,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
 .cm_aulas_select_waves <- function(aula_frame, selector, engine, waves, seed = NULL, objective = NULL, on_progress = NULL) {
   waves <- .cm_aulas_chr_vec(waves)
   include_reserves <- length(waves) > 1L || .cm_aulas_int(selector$replacement_waves, 0L) > 0L
-  .cm_aulas_progress(on_progress, "sorteo_titulares", message = "Sorteo de titulares", force = TRUE)
+  .cm_aulas_progress(on_progress, "sorteo_titulares", message = "Selección aleatoria de titulares", force = TRUE)
   rr_cfg <- selector$rerandomizacion
   titulars <- if (isTRUE(rr_cfg$activa)) {
     .cm_aulas_rerandomizar(
@@ -2756,7 +2756,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
   counts <- stats::setNames(rep(0L, nrow(aula_frame)), aula_frame$classroom_id)
   for (i in seq_len(runs)) {
     .cm_aulas_progress(on_progress, "simulacion_mc", current = i, total = runs,
-                       message = sprintf("Simulación Monte Carlo: corrida %d de %d", i, runs))
+                       message = sprintf("Simulación Monte Carlo: repetición %d de %d", i, runs))
     sim <- .cm_aulas_select_waves(aula_frame, sim_selector, engine, waves, seed = selector$seed + i * 7919L, objective = objective)
     # Dominio del conteo: SOLO titulares. Este pi alimenta pi_final y de ahi sale
     # weight_classroom = 1/pi como peso de ANALISIS del aula que entro a la
@@ -2770,11 +2770,11 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
   pi <- counts / runs
   se <- sqrt(pmax(pi * (1 - pi), 0) / runs)
   budgeted <- runs < requested_runs
-  pool_note <- if (.cm_aulas_engine_key(engine) == "pool_controlado") sprintf(" y hasta %s selecciones candidatas por corrida", sim_selector$candidate_pool_size) else ""
+  pool_note <- if (.cm_aulas_engine_key(engine) == "pool_controlado") sprintf(" y hasta %s selecciones candidatas por repetición", sim_selector$candidate_pool_size) else ""
   note <- if (budgeted) {
-    sprintf("Marco grande: se ejecutaron %s de %s corridas presupuestadas para mantener interactividad; pi es la probabilidad de salir titular y el SE reportado refleja las corridas ejecutadas%s.", runs, requested_runs, pool_note)
+    sprintf("Marco grande: se ejecutaron %s de %s repeticiones presupuestadas para mantener interactividad; pi es la probabilidad de salir titular y el SE reportado refleja las repeticiones ejecutadas%s.", runs, requested_runs, pool_note)
   } else {
-    sprintf("Simulacion ejecutada con %s corridas: pi es la probabilidad de salir titular%s.", runs, pool_note)
+    sprintf("Simulación ejecutada con %s repeticiones: pi es la probabilidad de salir titular%s.", runs, pool_note)
   }
   list(
     pi = pi,
@@ -3016,7 +3016,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
       avg_abs_error = NA_real_,
       max_abs_error = NA_real_,
       tolerance = tolerance,
-      detail = "Variable no disponible en el marco o en la seleccion.",
+      detail = "Variable no disponible en el marco o en la selección.",
       stringsAsFactors = FALSE,
       check.names = FALSE
     ))
@@ -3041,13 +3041,13 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
     # un 0 sin esa frase se lee como «la selección está desbalanceada» y lo que
     # dice en realidad es «se comparó con otra referencia».
     detail = if (identical(fuente_dist, "classroom_weighted_by_eligible_fallback")) {
-      sprintf(paste("Error medio %.1f pp; maximo %.1f pp. Medido contra el MARCO DE AULAS",
-                    "ponderado por elegibles: la poblacion de estudiantes no trae esta",
-                    "columna. Si el diseno reparte por poblacion matriculada, esta",
-                    "distancia no es la del diseno."),
+      sprintf(paste("Error medio %.1f pp; máximo %.1f pp. Medido contra el MARCO DE AULAS",
+                    "ponderado por elegibles: la población de estudiantes no trae esta",
+                    "columna. Si el diseño reparte por población matriculada, esta",
+                    "distancia no es la del diseño."),
               100 * avg_abs, 100 * max_abs)
     } else {
-      sprintf("Error medio %.1f pp; maximo %.1f pp.", 100 * avg_abs, 100 * max_abs)
+      sprintf("Error medio %.1f pp; máximo %.1f pp.", 100 * avg_abs, 100 * max_abs)
     },
     stringsAsFactors = FALSE,
     check.names = FALSE
@@ -3057,7 +3057,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
 .cm_aulas_weight_stability <- function(selection_df, selector = list()) {
   selected_m1 <- selection_df[selection_df$wave == "M1", , drop = FALSE]
   if (!nrow(selected_m1)) {
-    return(list(cv = NA_real_, n_eff = NA_real_, n_eff_ratio = NA_real_, score = NA_real_, active = FALSE, detail = "Sin seleccion M1."))
+    return(list(cv = NA_real_, n_eff = NA_real_, n_eff_ratio = NA_real_, score = NA_real_, active = FALSE, detail = "Sin selección M1."))
   }
   weights <- suppressWarnings(as.numeric(selected_m1$weight_classroom %||% NA_real_))
   if (!length(weights) || all(!is.finite(weights))) {
@@ -3172,7 +3172,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
     return(list(score = NA_real_, max_excess = NA_real_, detail = "Sin distribuciones de perfil."))
   }
   vars <- profile_distributions[profile_distributions$dimension %in% c("program", "level", "schedule", "size_group"), , drop = FALSE]
-  if (!nrow(vars)) return(list(score = NA_real_, max_excess = NA_real_, detail = "Sin variables de dispersion activas."))
+  if (!nrow(vars)) return(list(score = NA_real_, max_excess = NA_real_, detail = "Sin variables de dispersión activas."))
   by_dim <- split(vars, vars$dimension)
   excess <- vapply(by_dim, function(df) {
     max(0, max(df$selected_prop, na.rm = TRUE) - max(df$frame_prop, na.rm = TRUE))
@@ -3180,7 +3180,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
   max_excess <- max(excess, na.rm = TRUE)
   tol <- .cm_aulas_num(objective$dispersion_tolerance, 0.15)
   score <- round(max(0, 100 * (1 - max_excess / tol)), 1)
-  list(score = score, max_excess = round(max_excess, 6), detail = sprintf("Concentracion adicional maxima %.1f pp.", 100 * max_excess))
+  list(score = score, max_excess = round(max_excess, 6), detail = sprintf("Concentración adicional máxima %.1f pp.", 100 * max_excess))
 }
 
 .cm_aulas_metric_row <- function(metric_id, metric_group, label, base_weight, active, score, distance = NA_real_, detail = "") {
@@ -3219,7 +3219,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
   # columna sample_role en cada par.
   roles <- roles %||% .cm_aulas_role_values(selection_df)
   selection_df <- selection_df[roles != "extra_reserve_pool", , drop = FALSE]
-  if (!nrow(selection_df)) stop("Se requiere una seleccion para calcular representatividad.", call. = FALSE)
+  if (!nrow(selection_df)) stop("Se requiere una selección para calcular representatividad.", call. = FALSE)
 
   profile_rows <- list()
   metric_rows <- list()
@@ -3252,9 +3252,9 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
 
   component_weights <- objective$component_weights
   component_metrics <- rbind(
-    .cm_aulas_metric_row("unique_coverage", "coverage", "Cobertura unica", component_weights$unique_coverage, is.finite(cov_score), cov_score, detail = "Estudiantes unicos cubiertos frente a exposicion alumno-curso seleccionada."),
-    .cm_aulas_metric_row("duplicate_loss", "overlap", "Perdida por repetidos", component_weights$duplicate_loss, is.finite(dup_score), dup_score, detail = sprintf("Perdida por duplicacion %.1f %%.", 100 * dup_loss)),
-    .cm_aulas_metric_row("dispersion", "dispersion", "Evitar concentracion", component_weights$dispersion, is.finite(dispersion$score), dispersion$score, detail = dispersion$detail),
+    .cm_aulas_metric_row("unique_coverage", "coverage", "Cobertura única", component_weights$unique_coverage, is.finite(cov_score), cov_score, detail = "Estudiantes únicos cubiertos frente a exposición alumno-curso seleccionada."),
+    .cm_aulas_metric_row("duplicate_loss", "overlap", "Perdida por repetidos", component_weights$duplicate_loss, is.finite(dup_score), dup_score, detail = sprintf("Pérdida por duplicación %.1f %%.", 100 * dup_loss)),
+    .cm_aulas_metric_row("dispersion", "dispersion", "Evitar concentración", component_weights$dispersion, is.finite(dispersion$score), dispersion$score, detail = dispersion$detail),
     .cm_aulas_metric_row("weight_stability", "weights", "Estabilidad de pesos", component_weights$weight_stability, isTRUE(weight_stability$active), weight_stability$score, detail = weight_stability$detail),
     .cm_aulas_metric_row("reserve_depth", "reserves", "Profundidad de reservas", component_weights$reserve_depth, has_reserve, reserve_score, detail = if (has_reserve) sprintf("Reservas/titulares promedio %.2f.", reserve_ratio) else "Sin reservas configuradas o generadas.")
   )
@@ -3274,7 +3274,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
   student_vars <- sum(.cm_aulas_text_key(objective$variables$source_preference) == "student", na.rm = TRUE)
   if (pop_rows == 0L && student_vars > 0L) {
     warnings <- c(warnings, sprintf(
-      "El marco no trae la tabla de estudiantes (rehidratado sin population): %d dimension(es) del objetivo se midieron por aula en vez de por estudiante unico. El score NO es comparable con el de un marco recien construido; reconstruye el marco para el score completo.",
+      "El marco no trae la tabla de estudiantes (rehidratado sin population): %d dimension(es) del objetivo se midieron por aula en vez de por estudiante único. El score NO es comparable con el de un marco recien construido; reconstruye el marco para el score completo.",
       student_vars))
   }
   missing <- metrics[!(metrics$active %in% TRUE), , drop = FALSE]
@@ -3294,7 +3294,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
   }
   if (isTRUE(weight_stability$active) && is.finite(weight_stability$cv) && weight_stability$cv > objective$weight_cv_critical) {
     warnings <- c(warnings, sprintf(
-      "CV de pesos %.2f, por encima del critico %.2f; revisar probabilidades o postestratificacion.",
+      "CV de pesos %.2f, por encima del crítico %.2f; revisar probabilidades o postestratificación.",
       weight_stability$cv, objective$weight_cv_critical
     ))
   }
@@ -3401,7 +3401,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
       "AAPOR Standard Definitions; NCES/NAEP",
       "AAPOR Standard Definitions",
       "UN Statistics Division; Eurostat; NCES/NAEP",
-      "ADR 0019 y politica de privacidad operativa"
+      "ADR 0019 y política de privacidad operativa"
     ),
     stringsAsFactors = FALSE,
     check.names = FALSE
@@ -3437,7 +3437,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
   included <- .cm_aulas_text_key(aula_frame$included) %in% c("true", "t", "1", "si", "s")
   if (is.logical(aula_frame$included)) included <- aula_frame$included %in% TRUE
   aula_frame <- aula_frame[included, , drop = FALSE]
-  if (!nrow(aula_frame)) stop("No hay aulas elegibles despues de filtros.", call. = FALSE)
+  if (!nrow(aula_frame)) stop("No hay aulas elegibles después de filtros.", call. = FALSE)
   aula_frame$eligible_n <- suppressWarnings(as.numeric(aula_frame$eligible_n))
   aula_frame$eligible_n[!is.finite(aula_frame$eligible_n)] <- 0
   aula_frame$stratum <- .cm_aulas_make_stratum(aula_frame, selector$strata_cols)
@@ -3477,8 +3477,8 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
   if (engine == "sistematico_pps") return("Da más probabilidad a los cursos-horario con más estudiantes elegibles; sirve de punto de comparación para los demás métodos.")
   if (engine == "cube_balanceado") return("Busca que los cursos-horario seleccionados reproduzcan el marco en facultad, programa, nivel, horario y tamaño.")
   if (engine == "local_pivotal_balanceado") return("Además de balancear, intenta dispersar la muestra para evitar concentración académica u operativa.")
-  if (engine == "pool_controlado") return("Sortea varias veces y se queda con la seleccion donde menos estudiantes se repiten entre cursos-horario; sus probabilidades se estiman por simulacion.")
-  if (engine == "estratificado_aleatorio") return("Sortea al azar dentro de cada grupo, sin ningun ajuste posterior.")
+  if (engine == "pool_controlado") return("Selecciona al azar varias veces y se queda con la selección donde menos estudiantes se repiten entre cursos-horario; sus probabilidades se estiman por simulación.")
+  if (engine == "estratificado_aleatorio") return("Selecciona al azar dentro de cada grupo, sin ningún ajuste posterior.")
   "Requiere decisión documentada por el equipo metodológico."
 }
 
@@ -3629,7 +3629,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
     add("low_reserve_depth", "media", "Baja profundidad de reservas", sprintf("%s celda(s) tienen menos reservas que titulares.", nrow(low)))
   }
   if (.cm_aulas_engine_key(engine) == "pool_controlado" && .cm_aulas_int(selector$simulation_runs, 0L) < 100L) {
-    add("low_simulation_runs", "media", "Simulación insuficiente", "La optimización por candidatas requiere al menos 100 corridas para una lectura preliminar.")
+    add("low_simulation_runs", "media", "Simulación insuficiente", "La optimización por candidatas requiere al menos 100 repeticiones para una lectura preliminar.")
   }
   if (length(warnings)) {
     add("method_fallback", "media", "Fallback metodológico", paste(unique(warnings), collapse = " | "))
@@ -3845,7 +3845,7 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
   method_label <- .cm_aulas_method_label(.cm_aulas_engine_key(engine))
   for (i in seq_len(budget_runs)) {
     .cm_aulas_progress(on_progress, "simulacion", current = i, total = budget_runs,
-                       message = sprintf("%s: corrida %d de %d", method_label, i, budget_runs))
+                       message = sprintf("%s: repetición %d de %d", method_label, i, budget_runs))
     selected <- .cm_aulas_select_waves(aula_frame, local_selector, engine, waves, seed = local_selector$seed + i * 3571L, objective = objective)
     selected$pi_final <- as.numeric(design_pi[selected$classroom_id])
     selected$weight_classroom <- ifelse(selected$pi_final > 0, 1 / selected$pi_final, NA_real_)
@@ -3866,9 +3866,9 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
     coverage_mean = round(mean(coverage, na.rm = TRUE), 6),
     duplicate_loss_mean = round(mean(duplicate_loss, na.rm = TRUE), 6),
     note = if (budget_runs < requested_runs) {
-      sprintf("Marco grande: se ejecutaron %s de %s corridas presupuestadas para mantener interactividad.", budget_runs, requested_runs)
+      sprintf("Marco grande: se ejecutaron %s de %s repeticiones presupuestadas para mantener interactividad.", budget_runs, requested_runs)
     } else {
-      sprintf("Simulacion ejecutada con %s corridas.", budget_runs)
+      sprintf("Simulación ejecutada con %s repeticiones.", budget_runs)
     },
     stringsAsFactors = FALSE,
     check.names = FALSE
@@ -3924,10 +3924,10 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
   }
   if (descuento_secuencial) {
     warnings <- c(warnings, paste(
-      "Comparacion de metodos con descuento secuencial aplicado al sorteo:",
-      "las pi de esta tarjeta son referenciales del diseno estatico",
+      "Comparación de métodos con descuento secuencial aplicado a la selección aleatoria:",
+      "las pi de esta tarjeta son referenciales del diseño estático",
       "(pi_design); la pi del proceso secuencial solo se estima por Monte",
-      "Carlo en la seleccion final, no en la comparacion."
+      "Carlo en la selección final, no en la comparación."
     ))
   }
   risk_flags <- .cm_aulas_risk_flags(aula_frame, selected, local_selector, engine, engine_used, warnings, balance, concentration)
@@ -4087,8 +4087,8 @@ calc_muestra_aulas_comparar_metodos <- function(frame_result, config = list(), m
     },
     notes = list(
       "PPS se conserva como benchmark auditable.",
-      "La optimizacion por solape cambia probability_source a monte_carlo_after_optimization.",
-      "La comparacion no activa campo ni rediseña Monitoreo."
+      "La optimización por solape cambia probability_source a monte_carlo_after_optimization.",
+      "La comparación no activa campo ni rediseña Monitoreo."
     )
   )
 }
@@ -4137,14 +4137,14 @@ calc_muestra_aulas_comparar_metodos <- function(frame_result, config = list(), m
 
 calc_muestra_aulas_simular_reemplazos <- function(frame_result, selection_result, config = list(), on_progress = NULL) {
   if (is.null(selection_result) || !is.list(selection_result)) {
-    stop("Se requiere una seleccion de aulas antes de simular reemplazos.", call. = FALSE)
+    stop("Se requiere una selección de aulas antes de simular reemplazos.", call. = FALSE)
   }
   .cm_aulas_progress(on_progress, "preparando", message = "Preparando simulación de reemplazos", force = TRUE)
   cfg <- calc_muestra_aulas_normalize_config(config %||% frame_result$config %||% selection_result$selector %||% list())
   objective <- cfg$objective
   aula_frame <- .cm_aulas_prepare_frame(frame_result, cfg)
   selection_df <- .cm_aulas_selection_private(selection_result, aula_frame)
-  if (!nrow(selection_df)) stop("La seleccion no contiene aulas.", call. = FALSE)
+  if (!nrow(selection_df)) stop("La selección no contiene aulas.", call. = FALSE)
   if (!"selection_slot_id" %in% names(selection_df)) selection_df$selection_slot_id <- ""
   if (!"replacement_order" %in% names(selection_df)) selection_df$replacement_order <- vapply(selection_df$wave, .cm_aulas_wave_number, integer(1)) - 1L
   selection_df <- .cm_aulas_assign_operational_codes(selection_df)
@@ -4206,7 +4206,7 @@ calc_muestra_aulas_simular_reemplazos <- function(frame_result, selection_result
       local_score$after_score <- if (!is.null(after_obj)) after_obj$representativity_score else NA_real_
       local_score$score_delta <- if (is.finite(local_score$after_score)) local_score$after_score - before_obj$representativity_score else NA_real_
       local_score$representativity_warning <- if (is.finite(local_score$score_delta) && local_score$score_delta < -10) {
-        "El reemplazo reduce el score de representatividad en mas de 10 puntos."
+        "El reemplazo reduce el score de representatividad en más de 10 puntos."
       } else {
         ""
       }
@@ -4272,10 +4272,10 @@ calc_muestra_aulas_simular_reemplazos <- function(frame_result, selection_result
       overlap_delta = best_score$overlap,
       balance_effect = if (identical(titular$stratum[[1]], best$stratum[[1]])) "mantiene_estrato" else "altera_estrato",
       warning = paste(c(
-        if (identical(titular$stratum[[1]], best$stratum[[1]])) "" else "El reemplazo sugerido cambia la celda metodologica.",
+        if (identical(titular$stratum[[1]], best$stratum[[1]])) "" else "El reemplazo sugerido cambia la celda metodológica.",
         best_score$representativity_warning
       )[nzchar(c(
-        if (identical(titular$stratum[[1]], best$stratum[[1]])) "" else "El reemplazo sugerido cambia la celda metodologica.",
+        if (identical(titular$stratum[[1]], best$stratum[[1]])) "" else "El reemplazo sugerido cambia la celda metodológica.",
         best_score$representativity_warning
       ))], collapse = " | "),
       stringsAsFactors = FALSE,
@@ -4317,7 +4317,7 @@ calc_muestra_aulas_seleccionar <- function(frame_result, config = list(), on_pro
   included <- .cm_aulas_text_key(aula_frame$included) %in% c("true", "t", "1", "si", "s")
   if (is.logical(aula_frame$included)) included <- aula_frame$included %in% TRUE
   aula_frame <- aula_frame[included, , drop = FALSE]
-  if (!nrow(aula_frame)) stop("No hay aulas elegibles despues de filtros.", call. = FALSE)
+  if (!nrow(aula_frame)) stop("No hay aulas elegibles después de filtros.", call. = FALSE)
   aula_frame$eligible_n <- suppressWarnings(as.numeric(aula_frame$eligible_n))
   aula_frame$eligible_n[!is.finite(aula_frame$eligible_n)] <- 0
   aula_frame$stratum <- .cm_aulas_make_stratum(aula_frame, selector$strata_cols)
@@ -4405,7 +4405,7 @@ calc_muestra_aulas_seleccionar <- function(frame_result, config = list(), on_pro
   # corridas realmente ejecutadas, no la de las solicitadas.
   selection_df$mc_error_summary <- if (is.finite(mc$error)) {
     if (isTRUE(mc$budgeted)) {
-      sprintf("max_se=%s (%s de %s corridas presupuestadas)", mc$error, mc$runs, mc$requested)
+      sprintf("max_se=%s (%s de %s repeticiones presupuestadas)", mc$error, mc$runs, mc$requested)
     } else {
       sprintf("max_se=%s", mc$error)
     }
@@ -4448,7 +4448,7 @@ calc_muestra_aulas_seleccionar <- function(frame_result, config = list(), on_pro
     selection_df$weight_student[extra_idx] <- NA_real_
     selection_df$peso_base[extra_idx] <- NA_real_
     selection_df$activation_weight_status[extra_idx] <- "not_selected_extra_pool"
-    selection_df$analysis_weight_warning[extra_idx] <- "Reserva extra no seleccionada; solo usar si se documenta una activacion excepcional."
+    selection_df$analysis_weight_warning[extra_idx] <- "Reserva extra no seleccionada; solo usar si se documenta una activación excepcional."
     selection_df$weight_warning[extra_idx] <- selection_df$analysis_weight_warning[extra_idx]
   }
   selection_df$student_ids_hash <- {
@@ -4484,7 +4484,7 @@ calc_muestra_aulas_seleccionar <- function(frame_result, config = list(), on_pro
     fallback_warnings,
     aviso_escala,
     if (probability_source == "monte_carlo_after_optimization") {
-      "Se eligio la mejor muestra entre candidatas; pi_final usa simulacion Monte Carlo posterior a la optimizacion."
+      "Se eligio la mejor muestra entre candidatas; pi_final usa simulación Monte Carlo posterior a la optimización."
     } else {
       character(0)
     },
@@ -4492,7 +4492,7 @@ calc_muestra_aulas_seleccionar <- function(frame_result, config = list(), on_pro
     # (estimada por Monte Carlo del mismo sorteo secuencial), no la del diseno
     # estatico; se divulga siempre.
     if (probability_source == "monte_carlo_sequential_discount") {
-      "Descuento secuencial aplicado en el sorteo: pi_final se estima por Monte Carlo del proceso secuencial (probability_source monte_carlo_sequential_discount); pi_design se conserva como referencia del diseno estatico y como rescate divulgado cuando el estimador MC es invalido."
+      "Descuento secuencial aplicado en la selección aleatoria: pi_final se estima por Monte Carlo del proceso secuencial (probability_source monte_carlo_sequential_discount); pi_design se conserva como referencia del diseño estático y como rescate divulgado cuando el estimador MC es inválido."
     } else {
       character(0)
     },
@@ -4501,14 +4501,14 @@ calc_muestra_aulas_seleccionar <- function(frame_result, config = list(), on_pro
     # el de las corridas EJECUTADAS. Se expone a nivel de diseno, no solo en la
     # celda mc_error_summary.
     if (isTRUE(mc$budgeted)) {
-      sprintf("Marco grande: el Monte Carlo final ejecuto %s de %s corridas presupuestadas para mantener interactividad; el SE reportado refleja las corridas ejecutadas.", mc$runs, mc$requested)
+      sprintf("Marco grande: el Monte Carlo final ejecutó %s de %s repeticiones presupuestadas para mantener interactividad; el SE reportado refleja las repeticiones ejecutadas.", mc$runs, mc$requested)
     } else {
       character(0)
     },
     # Divulgacion del rescate: aulas seleccionadas cuyo conteo Monte Carlo fue 0
     # por el presupuesto recortado recuperan pi_final desde el diseno prescrito.
     if (mc_rescued_n > 0L) {
-      sprintf("%s aula(s) seleccionada(s) con conteo Monte Carlo nulo por presupuesto recortado; pi_final rescatada del diseno prescrito para preservar pesos finitos.", mc_rescued_n)
+      sprintf("%s aula(s) seleccionada(s) con conteo Monte Carlo nulo por presupuesto recortado; pi_final rescatada del diseño prescrito para preservar pesos finitos.", mc_rescued_n)
     } else {
       character(0)
     },
@@ -4518,7 +4518,7 @@ calc_muestra_aulas_seleccionar <- function(frame_result, config = list(), on_pro
       character(0)
     }
   ))
-  if (!length(methodological_warning)) methodological_warning <- "Sin advertencias metodologicas criticas."
+  if (!length(methodological_warning)) methodological_warning <- "Sin advertencias metodológicas críticas."
   selection_df$methodological_warning <- paste(methodological_warning, collapse = " | ")
 
   .cm_aulas_progress(on_progress, "consolidando", message = "Consolidando selección y pesos", force = TRUE)
@@ -4669,7 +4669,7 @@ calc_muestra_aulas_seleccionar <- function(frame_result, config = list(), on_pro
     methodology = list(
       design = "Muestreo estratificado de conglomerados aula/curso_horario con PPS sobre elegibles efectivos y variables auxiliares de balance.",
       selector = sprintf("Motor solicitado: %s. Motor usado: %s.", engine, engine_used),
-      probabilities = sprintf("pi_base y pi_design desde el diseno; pi_final segun %s.", probability_source),
+      probabilities = sprintf("pi_base y pi_design desde el diseño; pi_final según %s.", probability_source),
       monte_carlo = mc$note,
       weights = "weight_classroom = 1/pi_final; weight_student se calcula como agregado interno desde pi_student.",
       representativity = sprintf("Score de representatividad %.1f; distancia ponderada %.4f.", representativity$representativity_score, representativity$weighted_distance),

@@ -152,7 +152,7 @@ describe("AulasAuditoriaTab — vigencia de la selección", () => {
         "Firma del marco actual",
         "Marco actual generado",
       ],
-      ["Probabilidad reportada", "Corrida de selección", "Corridas MC"],
+      ["Probabilidad reportada", "Identificador de la selección", "Repeticiones de la simulación"],
     ]);
   });
 
@@ -167,13 +167,13 @@ describe("AulasAuditoriaTab — vigencia de la selección", () => {
       "Semilla",
       "Firma usada por la selección",
       "Firma del marco actual",
-      "Corrida de selección",
+      "Identificador de la selección",
     ]);
     expect(etiquetasPorMonospace(html, false)).toEqual([
       "Método usado",
       "Marco actual generado",
       "Probabilidad reportada",
-      "Corridas MC",
+      "Repeticiones de la simulación",
     ]);
   });
 

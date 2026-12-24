@@ -122,7 +122,7 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
           <h3 id="xfe-vi-atributos">3. Atributos</h3>
           <p className="xfe-conjoint__explica">
             Cada viñeta toma al azar un nivel de cada atributo. Sin pesos, todos los niveles salen con la misma
-            probabilidad; con pesos, la selección aleatoria los respeta.
+            probabilidad. Con pesos, la selección aleatoria los respeta.
           </p>
           <EditorAtributos atributos={d.atributos} despachar={despachar} />
           {repetidas ? <p className="xfe-conjoint__explica" role="status">{repetidas}</p> : null}
