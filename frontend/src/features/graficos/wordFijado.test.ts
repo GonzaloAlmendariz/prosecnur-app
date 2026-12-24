@@ -57,12 +57,12 @@ describe("textoValorFijado: lo que sale, con su unidad", () => {
   });
 
   test("una proporción que no es umbral conserva su unidad", () => {
-    expect(textoValorFijado(f({ arg: "grosor_barras", valor: 0.58, unidad: "proporción" }))).toBe("0,58 (proporción)");
+    expect(textoValorFijado(f({ arg: "grosor_barras", valor: 0.58, unidad: "proporción" }))).toBe("0.58 (proporción)");
   });
 
   test("pt, cm, lógicos y choices", () => {
     expect(textoValorFijado(f({ arg: "size_leyenda", valor: 8, unidad: "pt" }))).toBe("8 pt");
-    expect(textoValorFijado(f({ arg: "legend_key_cm", valor: 0.282, unidad: "cm" }))).toBe("0,282 cm");
+    expect(textoValorFijado(f({ arg: "legend_key_cm", valor: 0.282, unidad: "cm" }))).toBe("0.282 cm");
     expect(textoValorFijado(f({ arg: "mostrar_leyenda", valor: true }))).toBe("Sí");
     expect(textoValorFijado(f({ arg: "mostrar_n_en_etiquetas", valor: false }))).toBe("No");
     const posicion = meta({ name: "leyenda_posicion", tipo_input: "choice", choices: [{ value: "abajo", label: "Abajo" }] });
