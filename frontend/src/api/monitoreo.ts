@@ -4786,6 +4786,10 @@ export type MonitoreoState = {
    * nada, y tiene el mismo derecho a saberlo que quien pulsó el botón.
    */
   aviso_fuentes_vacias?: MonitoreoAvisoFuentesVacias | null;
+  /** Respuestas de Kobo ya leídas que cambiaron en la última lectura; ausente si no cambió ninguna. */
+  cambios_del_corte?: MonitoreoCambiosDelCorte | null;
+  /** Resultado del último "Actualizar", fuente por fuente. `leyo: false`: el corte es el anterior. */
+  ultima_actualizacion?: MonitoreoUltimaActualizacion | null;
   pending_regeneration?: boolean;
   n_rows: number;
   variables: MonitoreoVariable[];
@@ -4826,6 +4830,31 @@ export type MonitoreoSyncResult = {
    * pantalla enseña las cifras de antes con la fecha de ahora.
    */
   aviso_fuentes_vacias?: MonitoreoAvisoFuentesVacias | null;
+};
+
+export type MonitoreoCambiosDelCorte = {
+  filas: {
+    clave: "no_aprobadas" | "estado" | "corregidas" | "eliminadas" | "nuevas";
+    respuestas: number;
+    /** Efectivas de más o de menos por ese cambio; ausente en territorial, que las cuenta con el tablero. */
+    efecto?: number;
+  }[];
+  efectivas_antes?: number;
+  efectivas_despues?: number;
+};
+
+export type MonitoreoUltimaActualizacion = {
+  en: string;
+  leyo: boolean;
+  fuentes: {
+    id: string;
+    nombre: string;
+    leida: boolean;
+    registros?: number;
+    modo?: "full" | "incremental" | "advance" | string;
+    motivo?: string;
+    ultima_lectura?: string;
+  }[];
 };
 
 /** Ver `aviso_fuentes_vacias` en `MonitoreoSyncResult`. */

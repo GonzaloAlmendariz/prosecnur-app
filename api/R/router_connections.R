@@ -445,7 +445,7 @@
     stop_api(
       400,
       code,
-      sprintf("Falta token %s guardado.", .connections_provider_label(provider))
+      sprintf("Este equipo no tiene guardada la clave de %s. Se agrega en la conexión de la fuente.", .connections_provider_label(provider))
     )
   }
   token

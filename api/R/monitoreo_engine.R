@@ -140,7 +140,7 @@
     add_candidate(preferred_profile_id, token, "required")
   }
   if (!length(out)) {
-    stop("Falta token SurveyMonkey guardado.", call. = FALSE)
+    stop("Este equipo no tiene guardada la clave de SurveyMonkey. Se agrega en Insumos, al cambiar la conexión de la fuente.", call. = FALSE)
   }
   out
 }
@@ -3727,6 +3727,7 @@ monitoreo_default_config <- function(data = NULL) {
     }
     ""
   }
+  cols <- .monitoreo_sin_detalle_de_revision(cols) # lo no aprobado en Kobo se descuenta aparte
   status_var <- pick(c("^response_status$", "validation_status", "estado", "status"))
   list(
     enumerator_var = pick(c("enumerador", "encuestador", "interviewer", "enumerator", "username", "submitted_by")),
@@ -4461,7 +4462,7 @@ monitoreo_sheets_oauth_status <- function() {
         stop(paste("La autorizacion de Google Sheets esta guardada pero no se puede descifrar",
                    "en esta maquina. Vuelve a autorizar Google Sheets en la app."), call. = FALSE)
       }
-      stop("Falta autorizacion local de Google Sheets.", call. = FALSE)
+      stop("Google Sheets no está autorizado en este equipo. Se autoriza en Insumos, al cambiar la conexión de la fuente.", call. = FALSE)
     }
     return(NULL)
   }
@@ -5854,7 +5855,7 @@ monitoreo_sheets_read_source <- function(source) {
   identical(.monitoreo_sync_mode(value), "advance")
 }
 
-monitoreo_sync_source <- function(source, since = NULL, progress = NULL, sid = NULL, connection_token = NULL, sync_mode = "full") {
+monitoreo_sync_source <- function(source, since = NULL, progress = NULL, sid = NULL, connection_token = NULL, sync_mode = "full", previo = NULL) {
   sync_mode <- .monitoreo_sync_mode(sync_mode)
   requested_sync_mode <- sync_mode
   kind <- .monitoreo_scalar(source$kind, "")
@@ -5874,13 +5875,7 @@ monitoreo_sync_source <- function(source, since = NULL, progress = NULL, sid = N
     if (.monitoreo_sync_mode_is_advance(requested_sync_mode) && is.finite(cursor_id)) {
       if (!is.null(progress)) progress(3L, 8L, "Kobo: buscando registros nuevos")
       payload <- tryCatch(
-        kobo_api_fetch_all_asset_data(
-          asset_uid = source$asset_uid,
-          token = token,
-          base_url = base_url,
-          min_id = cursor_id,
-          progress = progress
-        ),
+        .monitoreo_kobo_leer_avance(source, token, base_url, cursor_id, previo, progress), # nuevas y cambios: monitoreo_sync_cambios.R
         error = function(e) {
           warning(sprintf("Kobo: la consulta incremental fallo (%s); se hara una actualizacion completa.", conditionMessage(e)), call. = FALSE)
           if (!is.null(progress)) progress(3L, 8L, "Kobo: consulta incremental no disponible; actualización completa")
@@ -5908,6 +5903,7 @@ monitoreo_sync_source <- function(source, since = NULL, progress = NULL, sid = N
     data <- monitoreo_auditoria_enriquecer(monitoreo_enrich_kobo_datetime_columns(data), token = token, base_url = base_url, progress = progress, asset_uid = source$asset_uid) # duración activa por audit.csv: monitoreo_duracion_auditoria.R
     max_id <- .monitoreo_kobo_max_submission_id(data, fallback = cursor_id)
     attr(data, "sync_mode") <- sync_mode
+    attr(data, "sync_cambios") <- payload$cambios
     attr(data, "sync_cursor") <- .monitoreo_normalize_sync_cursor(list(
       kobo_max_id = max_id,
       updated_at = .monitoreo_now_iso(),
@@ -5992,7 +5988,7 @@ monitoreo_sync_source <- function(source, since = NULL, progress = NULL, sid = N
   data
 }
 
-monitoreo_sync_sources <- function(sources, config = list(), since = NULL, progress_path = NULL, build_dashboard = TRUE, sid = NULL, connection_tokens = list(), sync_mode = "full") {
+monitoreo_sync_sources <- function(sources, config = list(), since = NULL, progress_path = NULL, build_dashboard = TRUE, sid = NULL, connection_tokens = list(), sync_mode = "full", previos = list()) {
   sync_mode <- .monitoreo_sync_mode(sync_mode)
   sources <- Filter(function(s) isTRUE(s$enabled), monitoreo_normalize_sources(sources))
   if (.monitoreo_sync_mode_is_advance(sync_mode)) {
@@ -6079,7 +6075,8 @@ monitoreo_sync_sources <- function(sources, config = list(), since = NULL, progr
         (connection_tokens %||% list())[[.monitoreo_scalar(src$asset_uid, "")]],
       ""
     )
-    df <- tryCatch(monitoreo_sync_source(src, since = since, progress = local_progress, sid = sid, connection_token = source_token, sync_mode = sync_mode), error = function(e) {
+    previo <- (previos %||% list())[[.monitoreo_scalar(src$id, "")]]
+    df <- tryCatch(do.call(monitoreo_sync_source, c(list(src, since = since, progress = local_progress, sid = sid, connection_token = source_token, sync_mode = sync_mode), if (!is.null(previo)) list(previo = previo))), error = function(e) {
       errors[[length(errors) + 1L]] <<- list(source_id = src$id, source_label = src$label, message = conditionMessage(e))
       report("source_error", current = i, total = n_sources, step = i, steps = n_sources + 1L,
              percent = max(source_start, min(source_end - 1, source_start + round(source_span * 0.85))),
@@ -6112,6 +6109,7 @@ monitoreo_sync_sources <- function(sources, config = list(), since = NULL, progr
         kind = .monitoreo_scalar(src$kind, ""),
         mode = result_sync_mode,
         rows = as.integer(nrow(df)),
+        cambios = attr(df, "sync_cambios", exact = TRUE),
         connection_profile_id = .monitoreo_scalar(sources[[i]]$connection_profile_id, ""),
         cursor = if (is.list(sync_cursor)) .monitoreo_normalize_sync_cursor(sync_cursor) else list()
       )
@@ -6865,11 +6863,12 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
 
 .monitoreo_valid_mask <- function(data, cfg) {
   if (!nrow(data)) return(logical(0))
+  aprobable <- !.monitoreo_kobo_no_aprobada(data)
   status_var <- cfg$status_var
-  if (!nzchar(status_var) || !status_var %in% names(data)) return(rep(TRUE, nrow(data)))
+  if (!nzchar(status_var) || !status_var %in% names(data)) return(aprobable)
   valid <- tolower(.monitoreo_chr_vec(cfg$valid_statuses))
-  if (!length(valid)) return(rep(TRUE, nrow(data)))
-  tolower(trimws(as.character(data[[status_var]]))) %in% valid
+  if (!length(valid)) return(aprobable)
+  tolower(trimws(as.character(data[[status_var]]))) %in% valid & aprobable
 }
 
 .monitoreo_empty_mask <- function(x) {
@@ -7695,6 +7694,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
   if (!n) return(logical(0))
   consent_yes <- consent_yes %in% TRUE
   if (length(consent_yes) != n) consent_yes <- rep(FALSE, n)
+  if (is.data.frame(data)) consent_yes <- consent_yes & !.monitoreo_kobo_no_aprobada(data)
   field <- .monitoreo_scalar(tcfg$platform_effective_var, "")
   values <- .monitoreo_chr_vec(tcfg$platform_effective_values)
   normalized_values <- unique(vapply(values, .monitoreo_safe_name, character(1)))
@@ -7703,7 +7703,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
   if (nzchar(field_resolved) && length(normalized_values)) {
     raw <- trimws(as.character(data[[field_resolved]]))
     raw[is.na(raw)] <- ""
-    return(vapply(raw, .monitoreo_safe_name, character(1)) %in% normalized_values)
+    return(vapply(raw, .monitoreo_safe_name, character(1)) %in% normalized_values & !.monitoreo_kobo_no_aprobada(data))
   }
   consent_yes
 }
@@ -14272,7 +14272,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   add_issue(!consent_yes & !consent_no, "consentimiento_no_confirmado")
   add_issue(underage, "menor_edad")
   add_issue(!district_ok, "distrito_fuera_marco")
-  add_issue(!valid_status, "estado_kobo_no_aceptable")
+  add_issue(!valid_status | .monitoreo_kobo_no_aprobada(data), "estado_kobo_no_aceptable")
   add_issue(duplicated_id, "id_duplicado")
   add_issue(geo$geo_estado == "geo_no_defendible", "gps_no_defendible")
   add_issue(geo$geo_estado == "geo_sin_gps", "gps_sin_gps")
@@ -15561,6 +15561,7 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
       }
     }
   }
+  out[role == "respuestas" & .monitoreo_kobo_no_aprobada(df)] <- "Sin respuesta"
   out
 }
 

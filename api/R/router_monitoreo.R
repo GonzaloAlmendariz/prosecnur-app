@@ -1255,6 +1255,8 @@
     # revisar antes de creerle a las cifras— pero NO es un error: el sync
     # terminó bien, sólo que de vacío.
     aviso_fuentes_vacias = snapshot$aviso_fuentes_vacias %||% NULL,
+    cambios_del_corte = snapshot$cambios_del_corte %||% NULL, # monitoreo_sync_cambios.R
+    ultima_actualizacion = snapshot$ultima_actualizacion %||% NULL,
     pending_regeneration = isTRUE(snapshot$pending_regeneration),
     n_rows = as.integer(nrow(display_data)),
     variables = monitoreo_variables_cached(sid, display_data, snapshot$synced_at %||% "", cfg),
@@ -2756,7 +2758,8 @@ monitoreo_sync_job_runner <- function(sources_path,
                                       since = NULL,
                                       sid = NULL,
                                       sync_mode = "full",
-                                      progress_path = NULL) {
+                                      progress_path = NULL,
+                                      previos_path = NULL) {
   sources <- readRDS(sources_path)
   cfg <- readRDS(cfg_path)
   sync_mode <- .monitoreo_sync_mode(sync_mode)
@@ -2781,6 +2784,7 @@ monitoreo_sync_job_runner <- function(sources_path,
   if ("sid" %in% sync_formals) sync_args$sid <- sid
   if ("connection_tokens" %in% sync_formals) sync_args$connection_tokens <- connection_tokens
   if ("sync_mode" %in% sync_formals) sync_args$sync_mode <- sync_mode
+  if ("previos" %in% sync_formals && !is.null(previos_path) && file.exists(previos_path)) sync_args$previos <- readRDS(previos_path)
   do.call(sync_fun, sync_args)
 }
 
@@ -5729,13 +5733,14 @@ mount_monitoreo <- function(pr) {
       sources_path <- job_save_rds(sid, "monitoreo_sources", sources)
       cfg_path <- job_save_rds(sid, "monitoreo_config", cfg)
       connection_tokens_path <- job_save_rds(sid, "monitoreo_connection_tokens", connection_tokens)
+      previos_path <- job_save_rds(sid, "monitoreo_indice_previo", monitoreo_kobo_indice_previo(s$monitoreo_snapshot$data, sources))
       sync_job_runner <- monitoreo_sync_job_runner
       attr(sync_job_runner, "prosecnur_job_function_name") <- "monitoreo_sync_job_runner"
       job_id <- job_submit(
         sid = sid,
         kind = "monitoreo.sync",
 	        func = sync_job_runner,
-	        args = list(sources_path = sources_path, cfg_path = cfg_path, connection_tokens_path = connection_tokens_path, since = since, sid = sid, sync_mode = sync_mode),
+	        args = list(sources_path = sources_path, cfg_path = cfg_path, connection_tokens_path = connection_tokens_path, since = since, sid = sid, sync_mode = sync_mode, previos_path = previos_path),
 	        on_complete = function(j) {
 	          complete_report <- if (!is.null(j$progress_path)) job_progress_writer(j$progress_path) else function(...) invisible(NULL)
 	          tryCatch(unlink(connection_tokens_path), error = function(e) NULL)
@@ -5745,7 +5750,7 @@ mount_monitoreo <- function(pr) {
 	          monitoreo_sync_apply_deferred(j$sid, j$result_data, sync_mode = sync_mode, report = complete_report)
 	        },
 	        # Cancelado, error del worker o kill: on_complete no corre y los tokens no pueden quedar en jobs/inputs (ADR 0005).
-	        on_cleanup = function(j) job_unlink_inputs(c(connection_tokens_path, sources_path, cfg_path)),
+	        on_cleanup = function(j) job_unlink_inputs(c(connection_tokens_path, sources_path, cfg_path, previos_path)),
 	        dedupe_key = "monitoreo.sync"  # un sync a la vez por sesión (M7, jobs_dedupe.R)
       )
       job_respuesta_inicio(job_id, "monitoreo.sync")

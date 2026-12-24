@@ -13614,7 +13614,8 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
           barraDelModo={{
             indicadores: nav.indicadores,
             corte: corteCorto(state?.synced_at),
-            estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
+            estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error, corte: state }),
+            lectura: state,
             actualizar: actualizarDelModo.actualizar,
             otrasActualizaciones: actualizarDelModo.otrasActualizaciones,
           }}

@@ -225,7 +225,8 @@ kobo_api_asset_data_url <- function(asset_uid,
                                     base_url = kobo_api_default_base_url(),
                                     page = 1L,
                                     page_size = 1000L,
-                                    query = NULL) {
+                                    query = NULL,
+                                    fields = NULL) {
   uid <- trimws(as.character(asset_uid %||% "")[1])
   if (!nzchar(uid)) stop("Falta el asset UID de Kobo.", call. = FALSE)
   page <- suppressWarnings(as.integer(page %||% 1L))
@@ -239,6 +240,10 @@ kobo_api_asset_data_url <- function(asset_uid,
     paste0("&query=", utils::URLencode(query_json, reserved = TRUE))
   } else {
     ""
+  }
+  # Solo esas columnas, como lista JSON: `fields=["_id","_uuid"]`.
+  if (length(fields)) {
+    query_part <- paste0(query_part, "&fields=", utils::URLencode(as.character(jsonlite::toJSON(as.character(fields))), reserved = TRUE))
   }
   sprintf(
     "%s/api/v2/assets/%s/data/?format=json&start=%d&limit=%d%s",
@@ -571,8 +576,9 @@ kobo_api_fetch_asset_data <- function(asset_uid,
                                       base_url = kobo_api_default_base_url(),
                                       page = 1L,
                                       page_size = 1000L,
-                                      query = NULL) {
-  url <- kobo_api_asset_data_url(asset_uid, base_url, page, page_size, query)
+                                      query = NULL,
+                                      fields = NULL) {
+  url <- kobo_api_asset_data_url(asset_uid, base_url, page, page_size, query, fields)
   .kobo_api_fetch_json(url, token)
 }
 
@@ -587,7 +593,8 @@ kobo_api_fetch_all_asset_data <- function(asset_uid,
                                           max_pages = 500L,
                                           query = NULL,
                                           min_id = NULL,
-                                          progress = NULL) {
+                                          progress = NULL,
+                                          fields = NULL) {
   page <- 1L
   out <- list()
   total <- NA_integer_
@@ -607,7 +614,7 @@ kobo_api_fetch_all_asset_data <- function(asset_uid,
 
   repeat {
     payload <- if (is.null(next_url)) {
-      kobo_api_fetch_asset_data(asset_uid, token, base_url, page = page, page_size = page_size, query = query)
+      kobo_api_fetch_asset_data(asset_uid, token, base_url, page = page, page_size = page_size, query = query, fields = fields)
     } else {
       .kobo_api_fetch_json(next_url, token)
     }

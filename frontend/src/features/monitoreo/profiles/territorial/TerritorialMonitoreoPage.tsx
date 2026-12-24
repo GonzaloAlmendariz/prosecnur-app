@@ -1669,7 +1669,8 @@ export default function TerritorialMonitoreoPage() {
           ),
           indicadores: [],
           corte: corteCorto(state?.synced_at),
-          estado: estadoDelModo({ actualizando: chromeSyncing, cargando: loadingView === "initial", hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
+          estado: estadoDelModo({ actualizando: chromeSyncing, cargando: loadingView === "initial", hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error, corte: state }),
+          lectura: state,
           actualizar: actualizarDelModo.actualizar,
           otrasActualizaciones: actualizarDelModo.otrasActualizaciones,
         }}

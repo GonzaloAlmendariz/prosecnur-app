@@ -136,7 +136,7 @@ export function Ritmo({
   const fechas = eje.fechas;
   const esFuturo = (iso: string) => eje.desdeFuturo >= 0 && fechas.indexOf(iso) >= eje.desdeFuturo;
   const bandaFutura = eje.desdeFuturo >= 0 && ventana
-    ? { desde: eje.desdeFuturo, rotulo: `Quedan ${n(ventana.diasRestantes)} ${ventana.diasRestantes === 1 ? "día" : "días"} hasta el cierre`, rotuloCorto: "Por venir" }
+    ? { desde: eje.desdeFuturo, rotulo: `${n(ventana.diasRestantes)} ${ventana.diasRestantes === 1 ? "día" : "días"} del corte al cierre`, rotuloCorto: "Por venir" }
     : null;
   // Lo que falta es el total de Avance › Cuotas (suma por cuota, sin compensar).
   const totalDeCuotas = useMemo(
