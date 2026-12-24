@@ -11,6 +11,7 @@
 #   GET  /api/recopiladores/mail-sync/destinatarios         la lista frente a quienes recibirían el envío
 #   POST /api/recopiladores/mail-sync/destinatarios/corregir y /deshacer
 #   POST /api/recopiladores/mail-sync/borrador/eliminar     borrar un borrador que creó la app
+#   GET y POST /api/recopiladores/mail-contacts/ronda       la lista de una ronda posterior, con quienes no respondieron
 #   POST /api/recopiladores/mail-contacts/kobo-anonimo       el formulario de Kobo acepta respuestas sin iniciar sesión
 #
 # Fuera del modo público: plumber_app.R lo monta solo en la app local.
@@ -60,6 +61,12 @@ mount_mail_ruta <- function(pr) {
       body <- .collection_parse_body(req)
       collection_mail_borrador_eliminar(session_header(req), body$campaign_id, body$send_id, body$mailchimp_campaign_id,
                                         programado = isTRUE(body$programado))
+    })) |>
+    plumber::pr_get("/api/recopiladores/mail-contacts/ronda", wrap_endpoint(function(req, res, campaign_id = NULL, ...) {
+      collection_mail_ronda_oferta(session_header(req), campaign_id = campaign_id)
+    })) |>
+    plumber::pr_post("/api/recopiladores/mail-contacts/ronda", wrap_endpoint(function(req, res, ...) {
+      collection_mail_ronda_usar(session_header(req), campaign_id = .collection_parse_body(req)$campaign_id)
     })) |>
     plumber::pr_post("/api/recopiladores/mail-contacts/kobo-anonimo", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)

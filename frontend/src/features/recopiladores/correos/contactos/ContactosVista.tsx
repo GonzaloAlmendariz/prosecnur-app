@@ -119,7 +119,7 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
         </div>
       ) : sinContactos ? (
         <div className="rec-contactos-vacio" data-qa-geometry-capacity="owned">
-          <ImportarLaLista onCambio={refrescar} />
+          <ImportarLaLista campaignId={campaignId} onCambio={refrescar} />
         </div>
       ) : (
         <>

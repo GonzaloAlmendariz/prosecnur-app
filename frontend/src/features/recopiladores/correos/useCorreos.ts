@@ -15,9 +15,11 @@ import {
   apiMailTemplatePut,
   type MailExportPayload,
   type MailExportScope,
+  type MailRecipients,
   type MailRecipientsMapping,
   type MailTemplate,
 } from "../../../api/materialMail";
+import { apiUsarListaDeLaRonda } from "../../../api/mailRonda";
 import { errorLegible, type ErrorLegible } from "../../../components/entregables/generacionModelo";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { camposNoDeclarados } from "./camposDeclarados";
@@ -418,24 +420,28 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     }
   }, [s]);
 
-  const importar = useCallback(async (file: File) => {
+  const traerLista = useCallback(async (leer: (id: string | null) => Promise<MailRecipients>, falla: (cause: unknown) => string) => {
     // El mapeo adivinado lee los campos de la plantilla GUARDADA.
     if (hayQueGuardar(s.getState()) && !(await guardar())) return;
     s.getState().setOcupado("importando");
     s.getState().setAviso(null);
     try {
       const id = s.getState().campana;
-      const destinatarios = await apiMailRecipientsImport(file, null, id);
+      const destinatarios = await leer(id);
       if (id && vigente(id)) {
         s.getState().setDestinatarios(destinatarios);
         s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
       }
     } catch (cause) {
-      if (vivo.current) s.getState().setAviso({ tono: "error", texto: avisoDeImportacion(cause) });
+      if (vivo.current) s.getState().setAviso({ tono: "error", texto: falla(cause) });
     } finally {
       if (vivo.current) s.getState().setOcupado(null);
     }
   }, [guardar, s, vigente]);
+  const importar = useCallback((file: File) => traerLista((id) => apiMailRecipientsImport(file, null, id), avisoDeImportacion), [traerLista]);
+  const usarRonda = useCallback(() => traerLista(
+    (id) => apiUsarListaDeLaRonda(id ?? ""), (cause) => mensajeDe(cause, "No se pudo armar la lista de la ronda."),
+  ), [traerLista]);
 
   const mapear = useCallback(async (mapping: MailRecipientsMapping) => {
     // Un campo nuevo sólo se puede mapear cuando la plantilla que lo declara está guardada.
@@ -503,7 +509,7 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
   }, [guardar]);
 
   return {
-    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, importar, mapear, olvidar, subirImagen,
+    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, importar, usarRonda, mapear, olvidar, subirImagen,
     /** El guardado automático de este borrador falló: la barra ofrece "Guardar" para ver la causa. */
     autoguardadoFallido: falloAutomatico !== null && falloAutomatico === clave,
   };

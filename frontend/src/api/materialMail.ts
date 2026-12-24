@@ -671,6 +671,8 @@ export type MailRecipientsTrato = {
 export type MailRecipients = {
   loaded: boolean;
   file_name: string | null;
+  /** De qué lista y con qué corte se armó; ausente si salió de un archivo. */
+  ronda?: { origen: string; corte: string } | null;
   imported_at: string | null;
   row_count: number;
   /** Cómo se leyó el CSV; `null` en un XLSX o si el backend no lo dice. */
@@ -1631,6 +1633,7 @@ export function normalizeMailRecipients(value: unknown): MailRecipients {
   return {
     loaded,
     file_name: strOrNull(value.file_name),
+    ronda: isRecord(value.ronda) && str(value.ronda.origen) ? { origen: str(value.ronda.origen), corte: str(value.ronda.corte) } : null,
     imported_at: strOrNull(value.imported_at),
     row_count: Math.max(0, int(value.row_count, 0)),
     encoding: oneOf(value.encoding, ["utf-8", "windows-1252", "utf-16"] as const) ?? null,

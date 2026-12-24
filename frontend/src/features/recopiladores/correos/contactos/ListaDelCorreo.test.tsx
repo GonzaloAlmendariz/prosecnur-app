@@ -37,7 +37,7 @@ describe("Lista importada en Contactos (ADR 0161)", () => {
 
   it("sin lista no se dibuja la tarjeta; el vacío de Contactos importa aquí mismo", () => {
     expect(renderToStaticMarkup(<ListaDelCorreo onCambio={noop} />)).toBe("");
-    const vacio = renderToStaticMarkup(<ImportarLaLista onCambio={noop} />);
+    const vacio = renderToStaticMarkup(<ImportarLaLista campaignId={null} onCambio={noop} />);
     expect(vacio).toContain("Esta campaña todavía no tiene contactos");
     expect(vacio).toContain("Importar la lista");
     expect(vacio).not.toContain("Personas");

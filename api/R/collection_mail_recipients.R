@@ -440,6 +440,7 @@
     campaign_id = campaign_id,
     loaded = TRUE,
     file_name = store$file_name,
+    ronda = store$ronda,
     imported_at = store$imported_at,
     encoding = store$encoding,
     row_count = as.integer(nrow(store$rows)),

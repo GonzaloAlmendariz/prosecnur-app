@@ -109,10 +109,9 @@ beforeEach(() => {
 });
 
 describe("pestaña Contactos", () => {
-  it("cero contactos: el vacío dice la causa y lleva a importar", () => {
+  it("cero contactos: primero se lee si hay una lista de la ronda que proponer", () => {
     const html = pintar({ lista: pagina(0, { cargados: false }), perfil: null, perfilCarga: "lista" });
-    expect(html).toContain("Esta campaña todavía no tiene contactos");
-    expect(html).toContain("Importar la lista");
+    expect(html).toContain("Leyendo quién respondió en las rondas anteriores");
     expect(html).not.toContain("contactos-perfil");
   });
 

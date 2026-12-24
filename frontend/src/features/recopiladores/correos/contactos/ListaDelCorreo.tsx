@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { MailRecipients, MailRecipientsMapping } from "../../../../api/materialMail";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { fechaCorta } from "../../../../lib/formatoFecha";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { FileSpreadsheet, Trash2, Users } from "../../../../vendor/lucide-react";
 import { Segmented } from "../../../xlsformEditor/kit";
@@ -14,6 +15,7 @@ import { useListaDelCorreo } from "../listaDelCorreo";
 import { notasDeLectura } from "../modeloCorreo";
 import { ImportarArchivo, SelectorDeColumna } from "../PanelDestinatarios";
 import { useCorreosStore } from "../store";
+import { ListaDeLaRonda } from "./ListaDeLaRonda";
 import "../correos.css";
 
 type Props = {
@@ -44,10 +46,13 @@ function useAccionesDeLaLista(onCambio: () => void) {
   return { listo: acciones !== null, ocupado: ocupado || acciones === null, error, correr };
 }
 
-/** Sin lista: el vacío de Contactos con el botón que importa aquí mismo. */
-export function ImportarLaLista({ onCambio }: Props) {
+/** Sin lista: la de quienes no respondieron, si es una ronda posterior, o el vacío con el botón que importa. */
+export function ImportarLaLista({ campaignId, onCambio }: Props & { campaignId: string | null }) {
   const { ocupado, error, correr } = useAccionesDeLaLista(onCambio);
-  return (
+  const importar = (primario: boolean) => (
+    <ImportarArchivo etiqueta={primario ? "Importar la lista" : "Importar un archivo"} primario={primario} disabled={ocupado} onArchivo={(file) => correr((a) => a.importar(file))} />
+  );
+  const vacio = (
     <EstadoVacio
       tamano="normal"
       icono={<Users size={22} />}
@@ -55,11 +60,15 @@ export function ImportarLaLista({ onCambio }: Props) {
       descripcion="Una fila por persona con su correo, en CSV o XLSX. Las columnas del correo y del nombre se eligen después."
       accion={(
         <span className="rec-lista-importar">
-          <ImportarArchivo etiqueta="Importar la lista" primario disabled={ocupado} onArchivo={(file) => correr((a) => a.importar(file))} />
+          {importar(true)}
           {error ? <span className="rec-contactos-error" role="alert">{error}</span> : null}
         </span>
       )}
     />
+  );
+  if (!campaignId) return vacio;
+  return (
+    <ListaDeLaRonda campaignId={campaignId} ocupado={ocupado} error={error} onUsar={() => correr((a) => a.usarRonda())} importar={importar(false)} sinOferta={vacio} />
   );
 }
 
@@ -108,9 +117,10 @@ export function TarjetaDeLaLista({ destinatarios, ocupado, error, onImportar, on
     <section className="rec-contactos-enlace rec-lista-del-correo" aria-labelledby="rec-lista-del-correo-titulo" data-testid="contactos-lista">
       <h2 id="rec-lista-del-correo-titulo" className="rec-contactos-titulo">
         <FileSpreadsheet size={16} aria-hidden />
-        Lista importada
+        {destinatarios.ronda ? "Lista de la ronda" : "Lista importada"}
       </h2>
       <p className="rec-contactos-nota">
+        {destinatarios.ronda ? `${destinatarios.ronda.origen}${destinatarios.ronda.corte ? `, corte del ${fechaCorta(destinatarios.ronda.corte)}` : ""}. ` : ""}
         {destinatarios.file_name ? `${destinatarios.file_name}: ` : ""}
         {counts ? `${formatoConteo(counts.total)} ${counts.total === 1 ? "fila" : "filas"}` : ""}
         {counts ? (fuera.length ? `; quedan fuera ${fuera.join(", ")}.` : ", todas con correo válido.") : ""}
