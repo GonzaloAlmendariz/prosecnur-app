@@ -137,4 +137,5 @@
 .rec-tel-comprobacion-texto { display: grid; gap: 2px; min-width: 0; }
 .rec-tel-comprobacion-texto strong { color: var(--pulso-text); font-size: var(--pulso-type-body-size); font-weight: 600; }
 .rec-tel-comprobacion-texto span { color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); }
+.rec-tel-comprobacion-acciones { align-items: center; display: inline-flex; gap: var(--pulso-space-3); }
 .rec-tel-comprobacion-enlace { font-size: var(--pulso-type-body-size); white-space: nowrap; }

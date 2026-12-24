@@ -309,6 +309,8 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
   # Las rondas (y la metadata de su base del cliente) no se editan aquí: se conservan tal cual (ADR 0156).
   rondas <- .mtel_config_cruda(s$material_telefonica_config, hit$entry$id)$rondas
   if (!is.null(rondas)) guardado$rondas <- rondas
+  # Igual con la diferencia frente a la hoja que se decidió conservar (collection_telefonica_casos.R).
+  guardado$hoja_conservada <- .mtel_config_cruda(s$material_telefonica_config, hit$entry$id)$hoja_conservada
   session_set(sid, "material_telefonica_config", .mtel_config_con(s$material_telefonica_config, hit$entry$id, guardado))
   collection_telefonica_config_get(sid, hit$entry$id)
 }

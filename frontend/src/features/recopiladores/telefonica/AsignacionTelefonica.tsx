@@ -50,6 +50,7 @@ import { OperadoresPorCuota } from "./OperadoresPorCuota";
 import { useNombreOficial } from "../../home/useNombreOficial";
 import { ImpresionDelGuion } from "../impreso/ImpresionDelGuion";
 import { useFichasDeOperador } from "../impreso/useFichasDeOperador";
+import { RepartoDeLaHojaAviso } from "./RepartoDeLaHojaAviso";
 import { RepartoPorCuota } from "./RepartoPorCuota";
 import "./asignacion.css";
 
@@ -71,7 +72,7 @@ export function useAsignacionTelefonica(campaignId: string, revisionDelShell: nu
   const [error, setError] = useState("");
   const [pendiente, setPendiente] = useState<Asignacion | null>(null);
   const revision = useRef(0);
-  const deseada = useRef<Asignacion | null>(null);
+  const deseada = useRef<{ asignacion: Asignacion; responsables?: readonly string[] } | null>(null);
   const enVuelo = useRef(false);
   const vivo = useRef(true);
   const leida = useRef(false);
@@ -110,12 +111,12 @@ export function useAsignacionTelefonica(campaignId: string, revisionDelShell: nu
 
   const bombear = useCallback(async (): Promise<void> => {
     if (enVuelo.current || !deseada.current) return;
-    const asignacion = deseada.current;
+    const { asignacion, responsables } = deseada.current;
     deseada.current = null;
     enVuelo.current = true;
     let ok = true;
     try {
-      aceptar(await apiMaterialTelefonicaGuardarAsignacion(campaignId, asignacion, revision.current));
+      aceptar(await apiMaterialTelefonicaGuardarAsignacion(campaignId, asignacion, revision.current, responsables));
     } catch (e: unknown) {
       ok = false;
       deseada.current = null;
@@ -133,8 +134,8 @@ export function useAsignacionTelefonica(campaignId: string, revisionDelShell: nu
     if (ok) releerShell.current?.();
   }, [aceptar, campaignId]);
 
-  const pedir = useCallback((asignacion: Asignacion) => {
-    deseada.current = asignacion;
+  const pedir = useCallback((asignacion: Asignacion, responsables?: readonly string[]) => {
+    deseada.current = { asignacion, responsables };
     setPendiente(asignacion);
     setError("");
     void bombear();
@@ -190,6 +191,7 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
 
   return (
     <>
+      <RepartoDeLaHojaAviso campaignId={campaignId} datos={datos} vigente={vigente} guardando={guardando} pedir={pedir} />
       <OperadoresPorCuota
         cuotas={cuotas}
         responsables={datos.responsables}

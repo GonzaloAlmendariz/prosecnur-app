@@ -200,7 +200,7 @@ export function StatusTelefonico({ datos }: { datos: Datos }) {
 export function OperadoresDeLaCampana({ datos }: { datos: Datos }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Operadores" />;
-  return <OperadoresTelefonicos config={config} guardando={datos.guardando} guardar={datos.guardar} />;
+  return <OperadoresTelefonicos config={config} guardando={datos.guardando} guardar={datos.guardar} onCambio={() => { void datos.recargar(); }} />;
 }
 
 /** Entrega › Asignación a operadores: el reparto de los casos de cada cuota. */

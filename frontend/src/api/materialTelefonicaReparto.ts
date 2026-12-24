@@ -187,13 +187,15 @@ export async function apiMaterialTelefonicaGuardarAsignacion(
   campaignId: string,
   asignacion: AsignacionTelefonica,
   expectedRevision: number,
+  /** Solo si la asignación nombra a quien todavía no está en la lista de operadores. */
+  responsables?: readonly string[],
 ): Promise<ConfigDelReparto> {
   return normalizarConfigDelReparto(
     await handle<unknown>(
       await apiFetch("/api/recopiladores/campaigns/telefonica/config", {
         method: "PUT",
         headers: headers({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ id: campaignId, asignacion, expected_revision: expectedRevision }),
+        body: JSON.stringify({ id: campaignId, asignacion, expected_revision: expectedRevision, ...(responsables ? { responsables } : {}) }),
       }),
     ),
   );
