@@ -34,6 +34,7 @@ export default function ListaDePreguntas({
   onElegir,
   repeatCode = null,
   repeatLabel = null,
+  cambios,
 }: {
   /** Clave del estado de la lista (la base explorada). */
   base: string;
@@ -42,6 +43,8 @@ export default function ListaDePreguntas({
   onElegir: (v: ExploradorVariable) => void;
   repeatCode?: string | null;
   repeatLabel?: string | null;
+  /** Casos que cambió la limpieza en cada variable. */
+  cambios?: ReadonlyMap<string, number>;
 }) {
   const { buscando, consulta, plegadas } = useEstadoDeLaLista(base);
   const buscar = useListaDePreguntasStore((s) => s.buscar);
@@ -154,6 +157,7 @@ export default function ListaDePreguntas({
                   v={v}
                   elegida={v.name === elegida}
                   onClick={() => onElegir(v)}
+                  nCambios={cambios?.get(v.name) ?? 0}
                   especifica={v.repeat_scope === "conditional" ? (repeatCode && repeatLabel ? `Variable específica de ${repeatLabel}` : "Variable condicional según el servicio") : null}
                 />
               </li>
@@ -236,16 +240,19 @@ function FilaPregunta({
   elegida,
   onClick,
   especifica,
+  nCambios,
 }: {
   v: ExploradorVariable;
   elegida: boolean;
   onClick: () => void;
   especifica: string | null;
+  nCambios: number;
 }) {
   const frac = completitud(v);
   const pct = frac === null ? null : Math.round(frac * 100);
   const baja = frac !== null && frac < UMBRAL_COMPLETITUD;
   const texto = v.label || v.name;
+  const cambio = nCambios ? `${formatoConteo(nCambios)} ${nCambios === 1 ? "valor cambiado" : "valores cambiados"} en la limpieza` : null;
   const tipo = TIPO_ETIQUETA[v.tipo] ?? TIPO_ETIQUETA.mixto;
   return (
     <button type="button" className="vx-pregunta-fila" data-pregunta={v.name} aria-current={elegida ? "true" : undefined} onClick={onClick} title={texto}>
@@ -256,6 +263,7 @@ function FilaPregunta({
       <span className="vx-pregunta-codigo">
         <i className="vx-tp" data-tono={TIPO_TONO[v.tipo]} title={tipo.larga} aria-label={tipo.larga} role="img" />
         {texto !== v.name ? <code>{v.name}</code> : <span>{tipo.larga}</span>}
+        {cambio && <i className="vx-pregunta-cambio" title={cambio} aria-label={cambio} role="img" />}
         {especifica && <span className="pulso-variable-repeat-scope" title={especifica}>Específica</span>}
       </span>
       {pct !== null && (

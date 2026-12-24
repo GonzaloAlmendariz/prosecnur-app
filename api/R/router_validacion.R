@@ -409,7 +409,8 @@
 # -----------------------------------------------------------------------------
 .resolve_explorar_data <- function(sid, base_nombre = NULL, fuente = "raw") {
   fuente <- if (is.null(fuente)) "raw" else as.character(fuente)
-  if (!(fuente %in% c("raw", "final"))) {
+  # "vigente" es la que rige el estudio (limpia y codificada si lo está); la piden otros módulos, no la pantalla.
+  if (!(fuente %in% c("raw", "final", "vigente"))) {
     stop_api(400, "E_BAD_FUENTE",
              sprintf("fuente debe ser 'raw' o 'final' (recibido: '%s').", fuente))
   }
@@ -452,10 +453,16 @@
 
   inst <- inst_sources[[effective_base]]
 
+  if (identical(fuente, "vigente")) {
+    return(list(data = data_sources[[effective_base]], instrumento = inst,
+                effective_base = effective_base, fuente = "vigente"))
+  }
+  # Explorar parte de lo recibido, no de la base que rige (explorador_base_recibida.R).
+  recibida <- .explorar_base_recibida(sid, effective_base)
   if (identical(fuente, "raw")) {
     return(list(
-      data = data_sources[[effective_base]],
-      instrumento = inst,
+      data = recibida$data %||% data_sources[[effective_base]],
+      instrumento = recibida$instrumento %||% inst,
       effective_base = effective_base,
       fuente = "raw"
     ))
@@ -466,15 +473,15 @@
   preview <- scope$limpieza_preview %||% NULL
   artifacts <- scope$limpieza_artifacts %||% NULL
   finalized_at <- artifacts$finalized_at %||% NULL
-  if (is.null(preview) || is.null(preview$data_final) ||
-      is.null(finalized_at) || !nzchar(as.character(finalized_at))) {
+  if (is.null(finalized_at) || !nzchar(as.character(finalized_at))) {
     stop_api(409, "E_NOT_FINALIZED",
              "La base final aún no se ha cerrado. Termina Limpieza primero.")
   }
 
   list(
-    data = preview$data_final,
-    instrumento = inst,
+    # Un cierre sin decisiones deja la base tal como se recibió.
+    data = preview$data_final %||% recibida$data %||% data_sources[[effective_base]],
+    instrumento = recibida$instrumento %||% inst,
     effective_base = effective_base,
     fuente = "final"
   )

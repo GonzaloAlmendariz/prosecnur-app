@@ -195,8 +195,8 @@ export async function apiV2InstrumentoVariablesExcluidasSave(
 
 /**
  * Fuente de datos del explorador:
- *  - "raw" (default): data original cargada, antes de limpieza.
- *  - "final": data tras aplicar todas las decisiones de Limpieza. Requiere
+ *  - "raw" (default): la base recibida, antes de la limpieza y de la codificación.
+ *  - "final": la base limpia, con todas las decisiones aplicadas. Requiere
  *    que Limpieza ya se haya finalizado — si no, el backend responde 409
  *    E_NOT_FINALIZED.
  */
@@ -211,6 +211,30 @@ export async function apiV2ExplorarVariables(
     await apiFetch(`/api/validacion/v2/explorar/variables${qs}`, {
       headers: v2Headers(baseNombre),
     }),
+  );
+}
+
+/** Un caso cuyo valor cambió la limpieza, con lo recibido, lo que quedó y el motivo de la decisión. */
+export type CambioDeLimpieza = { fila: number; caso: string; recibido: string; limpio: string; motivo: string };
+
+export type ExplorarDiferencias = {
+  ok: true;
+  /** `false` si la base no está cerrada o no se puede unir caso por caso con lo recibido. */
+  comparable: boolean;
+  n_recibidos: number;
+  n_limpios: number;
+  n_excluidos: number;
+  /** Preguntas con algún valor distinto, y en cuántos casos. */
+  variables: { variable: string; n_casos: number }[];
+  /** Solo con `var`: los primeros 500; `n_cambios` dice cuántos son. */
+  cambios: CambioDeLimpieza[];
+  n_cambios: number;
+};
+
+export async function apiV2ExplorarDiferencias(baseNombre?: string | null, variable?: string | null) {
+  const qs = variable ? `?var=${encodeURIComponent(variable)}` : "";
+  return handle<ExplorarDiferencias>(
+    await apiFetch(`/api/validacion/v2/explorar/diferencias${qs}`, { headers: v2Headers(baseNombre) }),
   );
 }
 
