@@ -47,6 +47,8 @@ export type EditorCommandBarProps = {
   dirty: boolean;
   lastSavedAt: number | null;
   canUndo: boolean;
+  /** El cuestionario cambió por otra vía y lo anterior ya no se puede deshacer: el botón lo dice. */
+  historialDescartado?: boolean;
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
@@ -131,13 +133,15 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
               <span className="pulso-xf-status-dot" aria-hidden="true" />
               <span className={dirty ? undefined : "pulso-xf-cmd-label"}>{etiquetaGuardado(dirty)}</span>
             </span>
-            {(canUndo || canRedo) && (
+            {(canUndo || canRedo || props.historialDescartado) && (
               <span className="pulso-xlsform-history-controls">
                 <button
                   type="button"
                   onClick={props.onUndo}
                   disabled={!canUndo}
-                  title="Deshacer (Cmd/Ctrl+Z)"
+                  title={!canUndo && props.historialDescartado
+                    ? "El cuestionario cambió fuera de esta vista. Los cambios anteriores ya no se pueden deshacer."
+                    : "Deshacer (Cmd/Ctrl+Z)"}
                   className="pulso-xlsform-history-button"
                   aria-label="Deshacer último cambio"
                 >

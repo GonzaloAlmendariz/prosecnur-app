@@ -6,6 +6,7 @@
 // necesita para dejar la selección donde corresponde. Sin React: se prueban con Vitest.
 // =============================================================================
 
+import { getSiblingRows } from "../parsing/buildIndex";
 import { buildType } from "../parsing/parseType";
 import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, insertRecord, rowToRecord, setCell } from "../parsing/sheetUtils";
 import { agregarListas, listasDeEntrada } from "../banco/modeloBanco";
@@ -340,4 +341,20 @@ export function referenciasRotasAlEliminar(survey: XlsformEditorSheet, structure
     (total, name) => total + findVarReferences(survey, name, SURVEY_COLUMNS_WITH_VAR_REFS).filter((ref) => ref.rowIndex < fila || ref.rowIndex > fin).length,
     0,
   );
+}
+
+/**
+ * Fila que queda abierta al eliminar la de `fila`, contada ya sin ella: la hermana siguiente, si no hay la anterior, y
+ * si estaba sola, su sección. Null cuando el cuestionario queda vacío.
+ */
+export function filaTrasEliminar(structure: BuilderStructure | null, fila: number): number | null {
+  const nodo = structure?.byRow.get(fila);
+  if (!structure || !nodo) return null;
+  const bloque = nodo.kind === "section" || nodo.kind === "repeat";
+  const fin = bloque ? structure.sections.get(`section-${fila}`)?.endRowIndex ?? fila : fila;
+  const { prevRow, nextRow } = getSiblingRows(structure, fila);
+  if (nextRow != null) return nextRow - (fin - fila + 1);
+  if (prevRow != null) return prevRow;
+  const madre = structure.sections.get(nodo.sectionId);
+  return madre && madre.kind !== "root" ? madre.rowIndex : null;
 }

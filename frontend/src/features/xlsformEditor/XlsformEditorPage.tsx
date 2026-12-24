@@ -146,6 +146,7 @@ import {
   clearSnapshot,
   clearSnapshotFromBackend,
   createPersistenceScheduler,
+  scopeKey,
   guardarFormularioEnServidor,
   deleteForm,
   deriveFormName,
@@ -194,6 +195,8 @@ import { leerLista } from "./conjoint/leerLista";
 import { leerRespaldo } from "./conjoint/leerRespaldo";
 import { leerOrden } from "./conjoint/modeloOrden";
 import { ToastDeck, useToastDeck } from "./shell/ToastDeck";
+import { historialAlAbrir, recordarHistorial } from "./state/historialEntreModulos";
+import { useAvisoDeEliminado } from "./state/useAvisoDeEliminado";
 import { EditorCommandBar } from "./shell/EditorCommandBar";
 import { EditorSmImportNotice } from "./shell/EditorSmImportNotice";
 import { usePublicacionAlDia } from "./shell/usePublicacionAlDia";
@@ -221,7 +224,7 @@ import { insertarMetadatos, metadatosDeClave } from "./state/metadatos";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden, migrarTextosOrden } from "./ordenTabla/modeloOrdenTabla";
 import { subtituloEstructura } from "./outline/modeloEstructura";
 import { moverDespuesDe } from "./state/moverDespuesDe";
-import { ETIQUETA_PREGUNTA_NUEVA, PARAMETROS_ESCALA, ALTA_LIKERT, codigoNuevo, indiceAlFinal, indiceInsercion, insertarEn, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
+import { ETIQUETA_PREGUNTA_NUEVA, PARAMETROS_ESCALA, ALTA_LIKERT, codigoNuevo, filaTrasEliminar, indiceAlFinal, indiceInsercion, insertarEn, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
 import type { RowMovePlan } from "./outline/outlineUtils";
 import { applyRowMove } from "./outline/outlineUtils";
 import { FichaConstructor } from "./canvas/ficha/FichaConstructor";
@@ -423,6 +426,7 @@ export default function XlsformEditorPage() {
     });
   }
   const persistence = persistenceRef.current;
+  const avisarEliminado = useAvisoDeEliminado(workbook, toasts);
 
   // Guardar/duplicar proyecto esperan este flusher (G-13): sin él, un edit
   // hecho dentro de la ventana del debounce no llega al backend antes de que
@@ -447,6 +451,9 @@ export default function XlsformEditorPage() {
   // hay proyecto). Determina el bucket de localStorage para que el
   // banner "Tenías un formulario abierto" sea independiente por proyecto.
   const projectScope = project.status.path ?? null;
+  useEffect(() => {
+    if (activeFormId) recordarHistorial(scopeKey(projectScope), activeFormId, editorState.history);
+  }, [activeFormId, editorState.history, projectScope]);
   const projectScopeRef = useRef(projectScope);
   useEffect(() => {
     projectScopeRef.current = projectScope;
@@ -1348,7 +1355,7 @@ export default function XlsformEditorPage() {
       nextStatus: string,
       opts?: { formId?: string; register?: boolean; activate?: boolean; hallazgos?: Hallazgo[]; savedAt?: number },
     ): string => {
-      // LOAD_FORM resetea historia y dirty=false. Sellamos (flush) cualquier
+      // LOAD_FORM deja dirty=false. Sellamos (flush) cualquier
       // autosave pendiente del formulario ANTERIOR antes de cargar el nuevo —
       // así no perdemos sus últimas ediciones (persistence.cancel las perdería).
       persistence.flush();
@@ -1356,7 +1363,8 @@ export default function XlsformEditorPage() {
       const loadedWorkbook = cloneWorkbook(next);
       // Rankings de un formulario anterior al 2026-12-03: sus textos de siempre pasan una vez a columnas propias.
       migrarTextosOrden(loadedWorkbook);
-      dispatch({ type: "LOAD_FORM", formId, workbook: loadedWorkbook });
+      const previo = historialAlAbrir(scopeKey(projectScope), formId, loadedWorkbook);
+      dispatch({ type: "LOAD_FORM", formId, workbook: loadedWorkbook, historial: previo.historial, historialDescartado: previo.descartado });
       setSource(nextSource);
       cerrarExportXlsform();
       cerrarExportImpreso();
@@ -2488,8 +2496,6 @@ export default function XlsformEditorPage() {
     // La confirmación vive en el propio botón de la ficha: «¿Eliminar?» y, si la pieza está citada en otras filas,
     // cuántas referencias rompe (E11b). Antes era un window.confirm.
     const rotas = referenciasRotasAlEliminar(workbook.survey, structure, currentRow);
-
-    const nextRow = currentRow > 0 ? currentRow - 1 : null;
     updateWorkbook((draft) => {
       const draftStructure = parseBuilderStructure(draft.survey);
       if (currentNode.kind === "section" || currentNode.kind === "repeat") {
@@ -2500,18 +2506,13 @@ export default function XlsformEditorPage() {
         deleteRow(draft.survey, currentRow);
       }
     });
-    if (rotas > 0) {
-      toasts.push({
-        kind: "warn",
-        title: "Eliminado con referencias rotas",
-        detail: `${rotas} ${rotas === 1 ? "celda" : "celdas"} ahora apuntan a un nombre inexistente. Revisa los avisos.`,
-      });
-    }
-    setSelection(
-      nextRow != null
-        ? { kind: "survey", rowIndex: nextRow }
-        : { kind: "settings" },
-    );
+    avisarEliminado(currentNode.label || currentNode.name || previewKindLabel(currentNode), rotas, () => {
+      pedirFocoEnEstructura();
+      dispatch({ type: "UNDO" });
+      setSelection({ kind: "survey", rowIndex: currentRow });
+    });
+    const destino = filaTrasEliminar(structure, currentRow);
+    setSelection(destino != null ? { kind: "survey", rowIndex: destino } : { kind: "settings" });
   }
 
   function addChoice() {
@@ -2732,6 +2733,7 @@ export default function XlsformEditorPage() {
           lastSavedAt={lastSavedAt}
           canUndo={canUndo}
           canRedo={canRedo}
+          historialDescartado={editorState.historialDescartado}
           onUndo={() => { recordarElegida.current(); dispatch({ type: "UNDO" }); }}
           onRedo={() => { recordarElegida.current(); dispatch({ type: "REDO" }); }}
           diagnostics={diagnostics}
