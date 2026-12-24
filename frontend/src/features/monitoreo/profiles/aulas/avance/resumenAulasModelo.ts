@@ -37,6 +37,9 @@ export type EjeDelResumen = {
 export type DatoSecundario = { rotulo: string; valor: string; titulo?: string };
 
 export type Protagonista = {
+  /** Contra qué se cuenta: la muestra del diseño o la meta del plan, cuando el diseño no declara cuotas. */
+  rotulo: string;
+  meta: "Muestra" | "Meta del plan";
   /** Efectivas dentro de la cuota, sin las que la pasan; `null` si el bloque no llegó. */
   cuentan: number | null;
   /** Las que pasan la meta de su grupo: "54 más sobre la meta de su facultad, no cuentan". */
@@ -193,6 +196,8 @@ function protagonistaDe(
   ];
   if (!bloque || !bloque.total) {
     return {
+      rotulo: "Cuentan para la muestra",
+      meta: "Muestra",
       cuentan: null,
       sobrante: null,
       muestra: null,
@@ -265,7 +270,10 @@ function protagonistaDe(
     ];
   }
 
+  const delPlan = bloque.fuente === "plan_expected";
   return {
+    rotulo: delPlan ? "Cuentan para la meta del plan" : "Cuentan para la muestra",
+    meta: delPlan ? "Meta del plan" : "Muestra",
     cuentan,
     sobrante: dentro && dentro.sobrante > 0
       ? `${fmt(dentro.sobrante)} más sobre la meta de su ${eje.etiqueta.toLocaleLowerCase("es")}, ${dentro.sobrante === 1 ? "no cuenta" : "no cuentan"}`
@@ -380,7 +388,7 @@ function ritmoDe(dashboard: MonitoreoAulasDashboard | null, protagonista: Protag
 
   const metas: Array<{ clave: string; rotulo: string; valor: number }> = [];
   if (protagonista.muestra != null && protagonista.muestra > 0) {
-    metas.push({ clave: "muestra", rotulo: "Muestra", valor: protagonista.muestra });
+    metas.push({ clave: "muestra", rotulo: protagonista.meta, valor: protagonista.muestra });
   }
   if (metaOperativa != null && metaOperativa > (protagonista.muestra ?? 0)) {
     metas.push({ clave: "operativa", rotulo: "Meta operativa", valor: metaOperativa });

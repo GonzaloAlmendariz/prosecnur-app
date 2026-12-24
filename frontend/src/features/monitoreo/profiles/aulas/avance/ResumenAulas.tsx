@@ -109,7 +109,7 @@ function Cifra({ protagonista }: { protagonista: Protagonista }) {
   return (
     <section className="aulas-res-panel aulas-res-cifra" aria-labelledby="aulas-res-cifra-titulo">
       <div className="aulas-res-cifra-fila">
-        <svg className="aulas-res-anillo" viewBox="0 0 112 112" role="img" aria-label={`Avance a la muestra: ${protagonista.avanceTexto}`}>
+        <svg className="aulas-res-anillo" viewBox="0 0 112 112" role="img" aria-label={`${protagonista.rotulo}: ${protagonista.avanceTexto}`}>
           <circle cx="56" cy="56" r={radio} className="aulas-res-anillo-fondo" />
           {protagonista.proporcion > 0 ? (
             <circle
@@ -124,7 +124,7 @@ function Cifra({ protagonista }: { protagonista: Protagonista }) {
           <text x="56" y="56" textAnchor="middle" dominantBaseline="central">{protagonista.avanceTexto}</text>
         </svg>
         <div className="aulas-res-cifra-texto">
-          <h3 id="aulas-res-cifra-titulo" className="aulas-res-rotulo">Cuentan para la muestra</h3>
+          <h3 id="aulas-res-cifra-titulo" className="aulas-res-rotulo">{protagonista.rotulo}</h3>
           <p className="aulas-res-cifra-numero">
             <b>{cuentan == null ? "—" : fmt(cuentan)}</b>
             <span>de {muestra == null ? "—" : fmt(muestra)}</span>

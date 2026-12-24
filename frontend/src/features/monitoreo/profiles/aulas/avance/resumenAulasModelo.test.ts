@@ -141,6 +141,14 @@ describe("construirResumenAulas", () => {
     ]);
   });
 
+  it("sin cuota del diseño, la cifra y el gráfico dicen que la meta es la del plan", () => {
+    const d = hsvg() as unknown as { avance_cuota: { fuente: string } };
+    d.avance_cuota.fuente = "plan_expected";
+    const m = construirResumenAulas(d as unknown as MonitoreoAulasDashboard);
+    expect(m.protagonista.rotulo).toBe("Cuentan para la meta del plan");
+    expect(m.ritmo.tipo === "serie" && m.ritmo.metas[0].rotulo).toBe("Meta del plan");
+  });
+
   it("las seis partes del invariante, con las palabras del eje", () => {
     const m = construirResumenAulas(ccss());
     expect(m.invariante.total).toBe(644);

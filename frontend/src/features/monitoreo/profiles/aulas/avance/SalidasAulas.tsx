@@ -42,7 +42,7 @@ export type ContextoDeSalidas = {
   corte: string;
   clientSheets: MonitoreoLastSheetsPublication | null | undefined;
   ocupado: boolean;
-  /** R13: lleva a Material › Entrega, donde se construyen las tablas del Sheets. */
+  /** R13: lleva a Material › Traspaso a Monitoreo, donde se construyen las tablas del Sheets. */
   irAMaterial: () => void;
   /** Pide el libro en Excel; lo entrega el contenedor del kit en el panel de la salida. */
   generarLibro: () => Promise<LibroGenerado>;
@@ -147,6 +147,19 @@ function SalidasAulasImpl({ contexto }: { contexto: ContextoDeSalidas }) {
           : null,
       };
     }
+    if (clave === "pdf" && salida?.acciones.some((a) => a.accion === "metas")) {
+      return {
+        accion: (
+          <div className="mon-sal-acc" data-salida-accion="pdf">
+            <p className="mon-sal-acc-texto">{salida.detalle}</p>
+            <div className="mon-sal-acc-botones">
+              <PulsoButton variant="primary" size="sm" nav onClick={() => escribirFoco(null, { seccion: "modelo", pestana: "metas", panel: null })}>Abrir Metas</PulsoButton>
+            </div>
+          </div>
+        ),
+        vista: null,
+      };
+    }
     const comun = clave === "pdf" ? "pdf-cliente" : "sheets-cliente";
     const accion = contexto.motor
       ? accionDe(comun)
@@ -191,7 +204,7 @@ function SalidasAulasImpl({ contexto }: { contexto: ContextoDeSalidas }) {
           <PulsoButton
             variant="primary"
             disabled={contexto.ocupado}
-            title="Material › Entrega construye las tablas con el mismo motor"
+            title="Material › Traspaso a Monitoreo construye las tablas con el mismo motor"
             onClick={() => {
               revisar.cerrar();
               contexto.irAMaterial();

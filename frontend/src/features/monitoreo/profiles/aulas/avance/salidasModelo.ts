@@ -29,7 +29,7 @@ export const MARCA_SALIDAS_AULAS = readinessDeAulas("avance", "salidas");
 
 export type TonoDeSalida = "ok" | "aviso" | "neutro" | "info";
 
-export type AccionDeSalida = "revisar" | "publicar" | "pdf" | "conectar" | "excel";
+export type AccionDeSalida = "revisar" | "publicar" | "pdf" | "conectar" | "excel" | "metas";
 
 export type Salida = {
   clave: "libro" | "pdf" | "cliente" | "excel";
@@ -106,7 +106,7 @@ function salidaDelLibro(config: EntradaDeSalidas["config"], corte: string): Sali
       clave: "libro", titulo: "Libro del operativo", estado: "Sin destino", tono: "neutro",
       // ADR 0125: el libro lo construye Material sobre el enlace del estudio;
       // sin destino, el botón lleva justo allá.
-      detalle: "Todavía no se construyó. Material lo arma sobre el Sheets del estudio, en Material › Entrega.",
+      detalle: "Todavía no se construyó. Material lo arma sobre el Sheets del estudio, en Material › Traspaso a Monitoreo.",
       acciones: [revisar, { accion: "publicar", rotulo: "Construir en Material", principal: true }],
     };
   }
@@ -149,6 +149,17 @@ const SALIDA_PDF: Salida = {
   detalle: "Avance por facultad y sexo, sin metas. Se genera con el corte vigente.",
   acciones: [{ accion: "pdf", rotulo: "Generar PDF" }],
 };
+
+/** Sin cuota del diseño el motor no arma el PDF: la fila lo dice antes de pulsar y lleva a donde se declara. */
+const SALIDA_PDF_SIN_CUOTA: Salida = {
+  ...SALIDA_PDF, estado: "Falta la cuota", tono: "aviso",
+  detalle: "Mide el avance contra la cuota del diseño por facultad, que este estudio no declara. Resumen mide contra la meta del plan, que suma las respuestas esperadas de cada aula.",
+  acciones: [{ accion: "metas", rotulo: "Abrir Metas" }],
+};
+
+function salidaDelPdf(config: EntradaDeSalidas["config"]): Salida {
+  return config && !config.design_targets?.facultades?.length ? SALIDA_PDF_SIN_CUOTA : SALIDA_PDF;
+}
 
 const SALIDA_EXCEL: Salida = {
   clave: "excel", titulo: "Libro en Excel", estado: "Bajo pedido", tono: "neutro",
@@ -276,7 +287,7 @@ function vistaPreviaDe(tablas: EntradaDeSalidas["tablas"], error: string, sinPla
 
 export function construirSalidas(entrada: EntradaDeSalidas): ModeloSalidas {
   return {
-    salidas: [salidaDelLibro(entrada.config, entrada.corte), SALIDA_PDF, salidaDelCliente(entrada.clientSheets), SALIDA_EXCEL],
+    salidas: [salidaDelLibro(entrada.config, entrada.corte), salidaDelPdf(entrada.config), salidaDelCliente(entrada.clientSheets), SALIDA_EXCEL],
     queToca: queTocaDe(entrada.config),
     vistaPrevia: vistaPreviaDe(entrada.tablas, entrada.errorTablas, entrada.sinPlanTablas ?? ""),
   };
