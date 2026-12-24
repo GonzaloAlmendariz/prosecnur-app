@@ -172,7 +172,7 @@ test_that("filtros: la lista nombrada pasa a reglas sin el NA fantasma; la coma 
                                      list(variable = "sexo", op = "notin", value = "3")))
   # Sin cruce no hay grupos: el elemento sale igual y se avisa.
   expect_message(sin_cruce <- .excluir_grupos_elemento(p_barras_apiladas("doc$q1", excluir_grupos = "3"), src$data_sources,
-                                                       src$inst_sources, "doc"), "no tiene \"Dividir por\"")
+                                                       src$inst_sources, "doc"), "no tiene variable de grupo")
   expect_identical(sin_cruce$filtros, list())
   expect_null(sin_cruce$.excluir_grupos_aplicado)
 })
@@ -281,7 +281,7 @@ test_that("el cruce heredado del preset de la agrupada se resuelve; sin cruce se
   src <- .eg_fuentes()
   o <- .excluir_grupos_elemento(el, src$data_sources, src$inst_sources, "doc", presets)
   expect_identical(o$.excluir_grupos_aplicado$rotulos, "Otro")
-  expect_message(.excluir_grupos_elemento(el, src$data_sources, src$inst_sources, "doc", NULL), "no tiene \"Dividir por\"")
+  expect_message(.excluir_grupos_elemento(el, src$data_sources, src$inst_sources, "doc", NULL), "no tiene variable de grupo")
 })
 
 test_that("significancia: con un grupo excluido la nota dice que compara sólo los grupos mostrados (decisión 4, respaldo)", {
@@ -353,5 +353,5 @@ test_that("los presets llegan explícitos: el cruce heredado se excluye en el ex
   expect_identical(attr(out$rendered[[1]], "pulso_barras_series", exact = TRUE), c("Hombre", "Mujer"))
   # Sin `presets`, `.plan_excluir_grupos` ya no los toma del marco que lo llama.
   plan <- p_plan(slides = list(p_slide_1_grafico(p_barras_agrupadas("doc$q1", excluir_grupos = "3"), titulo = "Grupos")))
-  expect_message(.plan_excluir_grupos(plan, src$data_sources, src$inst_sources, "doc"), "no tiene \"Dividir por\"")
+  expect_message(.plan_excluir_grupos(plan, src$data_sources, src$inst_sources, "doc"), "no tiene variable de grupo")
 })

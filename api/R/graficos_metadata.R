@@ -1216,11 +1216,11 @@
     args = c(list(
       list(name = "var",    label = "Variable",   tipo_input = "variable",     grupo = "datos",
            descripcion = "La pregunta que quieres graficar."),
-      list(name = "cruces", label = "Dividir por",tipo_input = "variable_opt", grupo = "datos",
+      list(name = "cruces", label = "Variable de grupo",tipo_input = "variable_opt", grupo = "datos",
            descripcion = "Segunda variable para segmentar (ej. sexo, región). Si la dejas vacía, muestra una serie única."),
       # I2 (Gonzalo, 2026-11-08): el analista decide qué grupos del cruce entran; misma forma que en p_histograma.
       list(name = "excluir_grupos", label = "Excluir grupos", tipo_input = "codigos_list", grupo = "datos",
-           descripcion = "Grupos de \"Dividir por\" que no entran en el gráfico, por ejemplo uno con pocos casos. Salen de las barras y de la base, y el pie de la lámina lo dice."),
+           descripcion = "Grupos de esa variable que no entran en el gráfico, por ejemplo uno con pocos casos. Salen de las barras y de la base, y el pie de la lámina lo dice."),
       list(name = "mostrar_significancia", label = "Marcar diferencias significativas", tipo_input = "bool", grupo = "datos",
            default = FALSE,
            descripcion = "Agrega a cada barra la letra de los grupos a los que supera de forma significativa, con la misma prueba que usan las tablas de cruces. Necesita un cruce con dos o más grupos."),
@@ -1444,11 +1444,11 @@
     args = c(list(
       list(name = "var",    label = "Variable",    tipo_input = "variable",     grupo = "datos",
            descripcion = "Variable categórica, típicamente de escala (Likert)."),
-      list(name = "cruces", label = "Dividir por", tipo_input = "variable_opt", grupo = "datos",
+      list(name = "cruces", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
            descripcion = "Si la eliges, cada barra es un grupo de la variable de cruce."),
       # I2 (Gonzalo, 2026-11-08): el analista decide qué grupos del cruce entran; misma forma que en p_histograma.
       list(name = "excluir_grupos", label = "Excluir grupos", tipo_input = "codigos_list", grupo = "datos",
-           descripcion = "Grupos de \"Dividir por\" que no entran en el gráfico, por ejemplo uno con pocos casos. Salen de las barras y de la base, y el pie de la lámina lo dice."),
+           descripcion = "Grupos de esa variable que no entran en el gráfico, por ejemplo uno con pocos casos. Salen de las barras y de la base, y el pie de la lámina lo dice."),
       list(name = "mostrar_significancia", label = "Marcar diferencias significativas", tipo_input = "bool", grupo = "datos",
            default = FALSE,
            descripcion = "Agrega a cada segmento la letra de los grupos a los que supera de forma significativa, con la misma prueba que usan las tablas de cruces. Necesita un cruce con dos o más grupos."),
@@ -1478,17 +1478,16 @@
     categoria     = "distribution",
     blueprint     = "bars-multi-stacked",
     args = c(list(
-      # Mismas palabras que el constructor de multi-apiladas
-      # (`MultiApiladasBuilder.tsx`): dos vocabularios para la misma decisión
-      # obligan al analista a traducir «Variables × cruce» a «Abrir preguntas
-      # por grupos» cada vez que cambia de superficie.
+      # Mismas palabras que el editor por bloques (`multiapiladas/EditorBloque.tsx`),
+      # que escribe `modo` por su cuenta: la persona elige qué es cada barra
+      # (una pregunta, un grupo o un público) y cuántos bloques lleva.
       list(name = "modo", label = "Qué es cada barra", tipo_input = "choice", grupo = "datos",
            descripcion = "Decide qué ocupa cada fila del gráfico. Los campos de abajo cambian según lo elegido.",
            choices = list(
-             list(value = "var",        label = "Comparar preguntas", hint = "Varias preguntas con la misma escala, una fila por pregunta."),
-             list(value = "cruce",      label = "Abrir una pregunta por grupos", hint = "Una pregunta dividida por región, sexo, sede u otro grupo."),
-             list(value = "var_cruce",  label = "Abrir preguntas por grupos", hint = "Varias preguntas, cada una abierta por el mismo grupo."),
-             list(value = "multilista", label = "Combinar bloques", hint = "Varios bloques verticales, incluso con escalas distintas.")
+             list(value = "var",        label = "Una pregunta", hint = "Varias preguntas con la misma escala, una fila por pregunta."),
+             list(value = "cruce",      label = "Un grupo", hint = "Una pregunta dividida por región, sexo, sede u otro grupo."),
+             list(value = "var_cruce",  label = "Un grupo, en varias preguntas", hint = "Varias preguntas, cada una abierta por el mismo grupo."),
+             list(value = "multilista", label = "Varios bloques", hint = "Varios bloques verticales, incluso con escalas distintas.")
            )),
       list(name = "vars",          label = "Preguntas",     tipo_input = "variables_list", grupo = "datos",
            depende = list(arg = "modo", valores = list("var", "var_cruce", "multilista")),
@@ -1496,13 +1495,13 @@
       list(name = "var",           label = "Pregunta",tipo_input = "variable_opt",   grupo = "datos",
            depende = list(arg = "modo", valores = list("cruce")),
            descripcion = "Una sola pregunta partida por los grupos del cruce."),
-      list(name = "cruces",        label = "Dividir por", tipo_input = "variable_opt", grupo = "datos",
+      list(name = "cruces",        label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
            depende = list(arg = "modo", valores = list("cruce", "var_cruce")),
            descripcion = "Cada grupo de esta variable abre su propia barra."),
       # I2 (Gonzalo, 2026-11-08): el analista decide qué grupos del cruce entran; misma forma que en p_histograma.
       list(name = "excluir_grupos", label = "Excluir grupos", tipo_input = "codigos_list", grupo = "datos",
            depende = list(arg = "modo", valores = list("cruce", "var_cruce")),
-           descripcion = "Grupos de \"Dividir por\" que no entran en el gráfico, por ejemplo uno con pocos casos. Salen de las barras y de la base, y el pie de la lámina lo dice."),
+           descripcion = "Grupos de esa variable que no entran en el gráfico, por ejemplo uno con pocos casos. Salen de las barras y de la base, y el pie de la lámina lo dice."),
       # U11 (checklist de mandos del mazo, 2026-11-05): el render por cruce ya marcaba las diferencias
       # (`.graficos_sig_aplicar_transpuesto`, reporte_plan_ppt.R) pero el mando no se ofrecía ni era formal.
       list(name = "mostrar_significancia", label = "Marcar diferencias significativas", tipo_input = "bool", grupo = "datos",
@@ -1530,7 +1529,7 @@
       .arg_color_top_two_box(),
       list(name = "wrap_y",        label = "Ancho etiquetas Y", tipo_input = "number",    grupo = "avanzado",
            descripcion = "Máximo de caracteres por línea en las etiquetas del eje Y. Recomendado: 30-80."),
-      # C40: formal de `p_barras_multiapiladas()`; en «Combinar bloques» cada bloque lo hereda. Default = preset `multi_apiladas`.
+      # C40: formal de `p_barras_multiapiladas()`; con varios bloques cada bloque lo hereda. Default = preset `multi_apiladas`.
       list(name = "invertir_barras", label = "Invertir el orden de las barras", tipo_input = "bool", grupo = "filtro",
            default = FALSE, descripcion = "Dibuja las barras en el orden contrario."),   # O7c: formal del constructor desde 383c1fe2b
       list(name = "mostrar_categorias_en_cero", label = "Mostrar categorías en 0 %", tipo_input = "bool", grupo = "valores",
@@ -1729,7 +1728,7 @@
              list(value = "pct",    label = "Porcentaje", hint = "Participación del grupo sobre el total válido; sin cruce, la cobertura de la variable."),
              list(value = "N",      label = "Conteo (N)", hint = "Cantidad de casos válidos.")
            )),
-      list(name = "cruce",   label = "Dividir por", tipo_input = "variable_opt", grupo = "datos"),
+      list(name = "cruce",   label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos"),
       list(name = "decimales", label = "Decimales", tipo_input = "number", grupo = "valores", default = 1, min = 0, max = 4, step = 1,
            descripcion = "Decimales de la cifra. No lo gobierna Reglas: el numérico no rotula porcentajes."),   # O7c
       list(name = "mostrar_leyenda", label = "Mostrar la leyenda", tipo_input = "bool", grupo = "valores", default = TRUE,
@@ -1852,7 +1851,7 @@
     blueprint     = "boxplot",
     args = c(list(
       list(name = "var",                label = "Variable numérica", tipo_input = "variable",     grupo = "datos"),
-      list(name = "cruce",              label = "Dividir por",       tipo_input = "variable_opt", grupo = "datos"),
+      list(name = "cruce",              label = "Variable de grupo",       tipo_input = "variable_opt", grupo = "datos"),
       list(name = "chip_decimales",     label = "Decimales del promedio", tipo_input = "number",   grupo = "filtro"),
       list(name = "cortes_chip",        label = "Cortes del semáforo",    tipo_input = "codigos_list", grupo = "semaforo",
            descripcion = "Valores numéricos que separan los colores (ej. [3, 4] → rojo <3, amarillo 3-4, verde >4)."),
@@ -1874,7 +1873,7 @@
     blueprint     = "mean-range",
     args = c(list(
       list(name = "var",                label = "Variable numérica", tipo_input = "variable",     grupo = "datos"),
-      list(name = "cruce",              label = "Dividir por",       tipo_input = "variable_opt", grupo = "datos"),
+      list(name = "cruce",              label = "Variable de grupo",       tipo_input = "variable_opt", grupo = "datos"),
       # C40: el formal de `p_media_rango()` es `decimales_promedio` (lo traduce a `chip_decimales` del graficador); con
       # el nombre del graficador el slot lo descartaba en `.clean_rebuild_args`. Default 1 = graficador y recetario.
       list(name = "decimales_promedio", label = "Decimales",         tipo_input = "number",       grupo = "filtro",
@@ -1956,7 +1955,7 @@
       list(name = "estilo", label = "Estilo", tipo_input = "choice", grupo = "estilo",
            default = "recetario",
            choices = list(
-             list(value = "recetario", label = "Recetario", hint = "Lámina 71: totales de cada lado y la especial en su columna."),
+             list(value = "recetario", label = "Estándar", hint = "Lámina 71: totales de cada lado y la especial en su columna."),
              list(value = "resumen", label = "Escala con Sin información aparte", hint = "La del resumen ejecutivo: leyenda alineada con cada lado, cifras oscuras y la que no cabe en un extremo fuera de la barra.")
            ),
            descripcion = "Cómo se compone la lámina. El cálculo es el mismo."),
@@ -2109,7 +2108,7 @@
     args = c(list(
       list(name = "vars", label = "Indicadores", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Los indicadores, en el orden de las barras."),
-      list(name = "cruce", label = "Dividir por", tipo_input = "variable_opt", grupo = "datos",
+      list(name = "cruce", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
            descripcion = "Con un solo indicador: una barra por grupo de esta pregunta."),
       list(name = "orden", label = "Orden", tipo_input = "choice", grupo = "estilo", default = "declarado",
            choices = list(
@@ -2133,7 +2132,7 @@
     args = c(list(
       list(name = "vars", label = "Indicadores", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Los indicadores, en el orden de las filas."),
-      list(name = "cruce", label = "Dividir por", tipo_input = "variable_opt", grupo = "datos",
+      list(name = "cruce", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
            descripcion = "Cada grupo de esta pregunta es una columna, después del total."),
       list(name = "mostrar_significancia", label = "Letras de significancia", tipo_input = "bool", grupo = "estilo", default = TRUE,
            descripcion = "Con cruce, la letra de cada columna y las diferencias significativas en las celdas."),
@@ -2156,7 +2155,7 @@
     args = c(list(
       list(name = "vars", label = "Indicadores", tipo_input = "variables_list", grupo = "datos",
            descripcion = "El indicador del eje horizontal y el del vertical."),
-      list(name = "cruce", label = "Dividir por", tipo_input = "variable", grupo = "datos",
+      list(name = "cruce", label = "Variable de grupo", tipo_input = "variable", grupo = "datos",
            descripcion = "Cada grupo de esta pregunta es un punto."),
       list(name = "eje_x", label = "Nombre del eje horizontal", tipo_input = "string", grupo = "textos", placeholder = "El nombre del indicador"),
       list(name = "eje_y", label = "Nombre del eje vertical", tipo_input = "string", grupo = "textos", placeholder = "El nombre del indicador"),
@@ -2219,7 +2218,7 @@
       list(name = "estilo", label = "Estilo", tipo_input = "choice", grupo = "estilo",
            default = "recetario",
            choices = list(
-             list(value = "recetario", label = "Recetario", hint = "Láminas 85 y 86: dos grupos y la diferencia al margen."),
+             list(value = "recetario", label = "Estándar", hint = "Láminas 85 y 86: dos grupos y la diferencia al margen."),
              list(value = "resumen", label = "Contraste de públicos", hint = "La del resumen ejecutivo: una forma por grupo, bandas alternas, la diferencia fuera del gráfico y la base en la nota, sólo con los casos. Con un cruce admite hasta cuatro grupos.")
            ),
            descripcion = "Cómo se compone la lámina. La diferencia se calcula igual."),
@@ -2568,7 +2567,7 @@
       list(name = "vars",         label = "Preguntas",  tipo_input = "variables_list", grupo = "datos",
            depende = list(arg = "modo", valores = list("box", "publicos")),
            descripcion = "Varias preguntas que comparten escala, resumidas por cortes (ej. Top-Two-Box); entre públicos, cada tema con su pregunta en cada base. El radar pide de 5 a 8 criterios: entre públicos, con menos se dibuja como barras comparativas y se avisa."),
-      list(name = "cruce",        label = "Dividir por",          tipo_input = "variable_opt",   grupo = "datos",
+      list(name = "cruce",        label = "Variable de grupo",          tipo_input = "variable_opt",   grupo = "datos",
            depende = list(arg = "modo", valores = list("sm", "box")),
            descripcion = "Cada grupo de esta variable es una línea del radar."),
 
@@ -2709,7 +2708,7 @@
       list(name = "vars",         label = "Preguntas",  tipo_input = "variables_list", grupo = "datos",
            depende = list(arg = "modo", valores = list("box")),
            descripcion = "Varias preguntas que comparten escala, resumidas por cortes (ej. Top-Two-Box)."),
-      list(name = "cruce",        label = "Dividir por",          tipo_input = "variable_opt",   grupo = "datos",
+      list(name = "cruce",        label = "Variable de grupo",          tipo_input = "variable_opt",   grupo = "datos",
            descripcion = "Cada grupo de esta variable es una columna de la tabla."),
       list(name = "titulo_tabla", label = "Título de la tabla",   tipo_input = "string",         grupo = "textos"),
       list(name = "top_n",        label = "Top N",                tipo_input = "number",         grupo = "filtro"),
@@ -2895,7 +2894,7 @@
 # la condición); «marco» = lámina del recetario con el dibujo ggplot adentro; «ruta_anterior» = sin pieza del recetario.
 .GRAFICOS_FAMILIAS_EDITOR <- .GRAFICOS_FAMILIAS_FORMA   # G15 (19-12): familias por forma, graficos_formas.R
 .GRAFICOS_SALIDA_EDITOR <- list(
-  p_barras_agrupadas = list("comparadas", "nativa", condicion = "Con \"Dividir por\" (dos o más series) va en piezas nativas si las barras caben en la lámina; si no, sale por la ruta anterior."),
+  p_barras_agrupadas = list("comparadas", "nativa", condicion = "Con variable de grupo (dos o más series) va en piezas nativas si las barras caben en la lámina; si no, sale por la ruta anterior."),
   p_barras_categoricas = list("barras", "nativa", condicion = "Si los rótulos no caben ni en columnas ni en barras, sale por la ruta anterior."),
   p_dicotomica = list("barras", "nativa", condicion = "Sólo con dos opciones; con más, sale como barras categóricas."),
   p_barras_apiladas = list("barras_100", "nativa"),

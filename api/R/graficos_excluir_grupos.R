@@ -192,7 +192,7 @@
   if (!length(pedidos)) return(el)
   cruce_ref <- .excluir_grupos_cruce_ref(el, presets)
   if (is.null(cruce_ref)) {
-    .pulso_aviso(sprintf("Los grupos a excluir %s no se aplican: el gráfico no tiene \"Dividir por\".", .excluir_grupos_citar(pedidos)))
+    .pulso_aviso(sprintf("Los grupos a excluir %s no se aplican: el gráfico no tiene variable de grupo.", .excluir_grupos_citar(pedidos)))
     return(el)
   }
 
