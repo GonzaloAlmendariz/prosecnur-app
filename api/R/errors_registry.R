@@ -1145,6 +1145,8 @@ errores_registrados <- function() {
     "E_PROPUESTA_SIN_LAMINA",                                "router_graficos_propuesta.R",       "400,404",
     "E_PROPUESTA_TIPO",                                      "graficos_propuesta_resumen.R",      "422",
     "E_PUBLIC_MODE",                                         "collection_mail_contactos.R",               "403",
+    "E_PULSO_CAMBIO_EXTERNO",                                "project_pulso_cambio_externo.R",    "409",
+    "E_PULSO_CARPETA_AUSENTE",                               "project_pulso_cambio_externo.R",    "409",
     "E_PULSO_CORRUPT",                                       "project_pulso.R",                   "400",
     "E_PULSO_NOT_FOUND",                                     "project_pulso.R",                   "404",
     "E_PULSO_READ_FAILED",                                   "project_pulso.R",                   "400",

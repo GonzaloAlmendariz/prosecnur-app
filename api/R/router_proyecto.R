@@ -15,7 +15,7 @@
 
 mount_proyecto <- function(pr) {
   pr |>
-    plumber::pr_post("/api/project/save", wrap_endpoint(function(req, res, path = NULL, project_name = NULL, allow_empty_overwrite = FALSE, ...) {
+    plumber::pr_post("/api/project/save", wrap_endpoint(function(req, res, path = NULL, project_name = NULL, allow_empty_overwrite = FALSE, forzar = FALSE, ...) {
       sid <- session_header(req)
       # Plumber matchea keys del body JSON contra los args de la función,
       # pero también permite leer el body crudo. Aceptamos ambas formas
@@ -51,7 +51,8 @@ mount_proyecto <- function(pr) {
       }
 
       allow_empty <- isTRUE(allow_empty_overwrite) || isTRUE(body$allow_empty_overwrite)
-      build_pulso(sid, requested_path, project_name = proj_name, allow_empty_overwrite = allow_empty)
+      build_pulso(sid, requested_path, project_name = proj_name, allow_empty_overwrite = allow_empty,
+                  forzar = isTRUE(forzar) || isTRUE(body$forzar))
     })) |>
     plumber::pr_post("/api/project/duplicate", wrap_endpoint(function(req, res, source_path = NULL, target_path = NULL, project_name = NULL, open_copy = TRUE, overwrite = FALSE, ...) {
       current_sid <- session_header(req)

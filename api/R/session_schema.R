@@ -277,6 +277,7 @@ session_schema <- function() {
     "project_dirty",               "literal", "interna",        "session_store.R",   "session_set", "exenta de dirty; build la excluye",
     "project_dirty_reasons",       "literal", "interna",        "session_store.R",   "directa",      "motivos de project_dirty (L22); exenta de dirty; build la excluye",
     "project_last_saved_at",       "literal", "interna",        "session_store.R",   "bootstrap",   "exenta de dirty; build la excluye",
+    "project_huella",              "literal", "interna",        "project_pulso_cambio_externo.R", "directa", "versión del .pulso con la que trabaja la sesión; build la excluye",
     "data_raw",                    "literal", "persistible",    "session_store.R",   "bootstrap",   "campo legacy pre-estudio; suele quedar NULL",
     "files",                       "literal", "persistible",    "io.R",              "session_set", "build recorta la copia persistida al subset de inputs referenciados",
     "instrumento",                 "literal", "persistible",    "router_carga.R",    "session_set", "campo legacy single-base",
