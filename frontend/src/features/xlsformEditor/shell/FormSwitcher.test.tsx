@@ -83,6 +83,10 @@ describe("menú de formularios", () => {
     const html = menu(seis, false);
     expect(html).toContain("6 de 6");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Importar XLSForm/);
-    expect(html).toContain("el tope del proyecto");
+    expect(html).toContain("6 de 6 formularios. Elimina uno para agregar otro.");
+    expect(html).toContain("Ir a la biblioteca");
+    // El motivo va una vez, fuera de las opciones atenuadas: dentro de una se cortaba.
+    expect(html.match(/Elimina uno/g)).toHaveLength(1);
+    expect(menu([entrada()], true)).not.toContain("Ir a la biblioteca");
   });
 });

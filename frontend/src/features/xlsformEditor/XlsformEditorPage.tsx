@@ -1754,7 +1754,7 @@ export default function XlsformEditorPage() {
       toasts.push({
         kind: "warn",
         title: `Límite de ${MAX_FORMS} formularios`,
-        detail: `Quedó(aron) fuera ${plan.skipped.join(", ")} por el tope del proyecto. Elimina formularios para generar el resto.`,
+        detail: `Sin generar: ${plan.skipped.join(", ")}. Elimina formularios para generar el resto.`,
         durationMs: 7000,
       });
     }
@@ -2021,11 +2021,13 @@ export default function XlsformEditorPage() {
   // SurveyMonkey). Devuelve `true` si ya no hay cupo.
   function blockIfAtFormLimit(): boolean {
     if (canCreateForm) return false;
+    // Queda a la vista hasta cerrarlo: la importación no siguió y la salida está en la biblioteca.
     toasts.push({
       kind: "info",
-      title: `Límite de ${MAX_FORMS} formularios`,
-      detail: "Este proyecto ya tiene el máximo de formularios. Elimina uno para crear otro.",
-      durationMs: 5000,
+      title: `${forms.length} de ${MAX_FORMS} formularios`,
+      detail: "Elimina uno para agregar otro.",
+      durationMs: 0,
+      ...(workbook ? { action: { label: "Ir a la biblioteca", onClick: onBackToHub } } : {}),
     });
     return true;
   }
