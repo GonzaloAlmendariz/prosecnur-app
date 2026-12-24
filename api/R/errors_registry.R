@@ -271,6 +271,8 @@ errores_registrados <- function() {
     # El Excel de asignación que llena campo (C1/C3).
     "E_COLLECTION_TERRITORIAL_SIN_EQUIPO",                   "collection_territorial_excel.R", "409",
     # Códigos de resultado y formato de las hojas (D1).
+    "E_COLLECTION_TERRITORIAL_CONSERVADA_INVALIDA",          "collection_territorial_conservadas.R", "422",
+    "E_COLLECTION_TERRITORIAL_CONSERVADA_UNIDAD",            "collection_territorial_conservadas.R", "404",
     "E_COLLECTION_TERRITORIAL_FORMATOS_STALE",               "collection_territorial_formatos.R", "409",
     "E_COLLECTION_TERRITORIAL_FORMATOS_INVALIDOS",           "collection_territorial_formatos.R", "422",
     # Pieza que no existe; también la lanza collection_territorial_leeme.R cuando el LEEME se pide por UMP (422).

@@ -42,7 +42,11 @@ export type UnidadTerritorial = {
   rango_inicio: number | null;
   rango_fin: number | null;
   viviendas: number | null;
+  /** Se revisó y se decidió conservarla: por qué avisaba, la nota y cuándo. Sin constancia, `null` o ausente. */
+  conservada?: ManzanaConservada | null;
 };
+
+export type ManzanaConservada = { motivo: string; nota: string; en: string };
 
 export type TipoDeEnvio = "ump" | "cuotas";
 
@@ -230,6 +234,9 @@ export function normalizarUnidadTerritorial(valor: unknown): UnidadTerritorial |
     rango_inicio: enteroONulo(valor.rango_inicio),
     rango_fin: enteroONulo(valor.rango_fin),
     viviendas: enteroONulo(valor.viviendas),
+    conservada: esRegistro(valor.conservada) && texto(valor.conservada.nota)
+      ? { motivo: texto(valor.conservada.motivo), nota: texto(valor.conservada.nota), en: texto(valor.conservada.en) }
+      : null,
   };
 }
 
@@ -735,6 +742,26 @@ export async function apiMaterialTerritorialGuardarSupervisores(
       }),
     ),
   );
+}
+
+// ---- manzanas observadas que se conservan (collection_territorial_conservadas.R) ----
+
+async function pedirConservadas(ruta: string, cuerpo: Record<string, unknown>): Promise<UnidadesTerritoriales> {
+  return normalizarUnidadesTerritoriales(await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/territorial/conservadas${ruta}`, {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify(cuerpo),
+  })));
+}
+
+/** Conserva una manzana observada con una nota: deja de avisar por ese motivo. Devuelve las unidades. */
+export function apiMaterialTerritorialConservar(campaignId: string, unitId: string, motivo: string, nota: string): Promise<UnidadesTerritoriales> {
+  return pedirConservadas("", { id: campaignId, unit_id: unitId, motivo, nota });
+}
+
+/** Quita la constancia: la manzana vuelve a "Por revisar". */
+export function apiMaterialTerritorialConservarQuitar(campaignId: string, unitId: string): Promise<UnidadesTerritoriales> {
+  return pedirConservadas("/quitar", { id: campaignId, unit_id: unitId });
 }
 
 // ---- el Excel con el que campo asigna (checklist-formatos-campo C1/C3) ------------
