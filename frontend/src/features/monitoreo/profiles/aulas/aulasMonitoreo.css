@@ -3069,12 +3069,9 @@
 
 /* La cabecera de pestaña es la variante «sección» del TabHeading del kit
    (L14). En aulas vive DENTRO de la tarjeta del workbench, como su primera fila:
-   lleva el relleno y el filete que la separan del contenido. La altura de 44 px
-   es la de la cabecera; el relleno va aparte. */
+   la tarjeta de título de los demás módulos, con su misma sangría. */
 .mon-profile-page.is-aulas-flow .mon-profile-workbench > .pulso-tab-heading {
-  box-sizing: content-box;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--pulso-border);
+  margin: var(--marco-aire-titulo) var(--marco-aire-derecho) 0 var(--marco-aire-titulo);
   background: var(--pulso-surface);
 }
 

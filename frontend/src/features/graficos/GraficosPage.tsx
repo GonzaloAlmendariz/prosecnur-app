@@ -360,20 +360,20 @@ export default function GraficosPage() {
         ? isSharedReport ? "graficos-consolidado" : "graficos"
         : false}
       resetScrollKey={`${state?.active_base ?? ""}:${reportScope}`}
-      toolbar={
+      toolbar={isSharedReport && (sharedPreflightStatus !== "ready" || (seededSlideCount > 0 && !dirty)) ? (
         <>
-          {isSharedReport && sharedPreflightStatus === "loading" && (
+          {sharedPreflightStatus === "loading" && (
             <Alert kind="info">Comprobando las aprobaciones de todas las bases</Alert>
           )}
 
-          {isSharedReport && seededSlideCount > 0 && !dirty && (
+          {seededSlideCount > 0 && !dirty && (
             <Alert kind="info">
               {seededSlideCount} láminas compuestas desde {sharedPreflight?.source_order.length ?? 0} bases
               aprobadas. Todavía no se guardan: quedan fijadas al editar o exportar.
             </Alert>
           )}
 
-          {isSharedReport && sharedPreflightStatus === "blocked" && (
+          {sharedPreflightStatus === "blocked" && (
             <Alert kind="warn">
               <div className="pulso-graficos-shared-gate">
                 <div>
@@ -394,7 +394,7 @@ export default function GraficosPage() {
             </Alert>
           )}
 
-          {isSharedReport && sharedPreflightStatus === "error" && (
+          {sharedPreflightStatus === "error" && (
             <Alert kind="error">
               {sharedPreflightError || "No se pudo comprobar el informe compartido."}{" "}
               <button type="button" className="pulso-secondary" onClick={() => void loadSharedPreflight()}>
@@ -402,23 +402,8 @@ export default function GraficosPage() {
               </button>
             </Alert>
           )}
-
-          {/* Una sola barra, la de Láminas, también mientras carga: la barra del Editor anterior
-              (`GraficosHeader`) ya no se monta. Con los datos sin preparar no hay informe que nombrar ni
-              exportar ("0 láminas", "Cobertura 0/0"): la barra sale y queda el vacío de la sección (R18). */}
-          {bodyState !== "prep-bloqueado" && <BarraLaminas
-            pestana={pestana}
-            onExportPpt={(edicion) => onExport("ppt", edicion)}
-            onExportWord={(edicion) => onExport("word", edicion)}
-            generacion={exportacion}
-            pieDelFallo={pieDelFallo}
-            canExport={canExport && bodyState === "editor"}
-            isSharedReport={isSharedReport}
-            prepBlocked={!isSharedReport && !prepOk}
-          />}
-
         </>
-      }
+      ) : undefined}
     >
       {/* Selector de base en la banda del shell. Todas las secciones de
           Procesamiento lo llevan menos Carga, que en su lugar tiene el control de
@@ -431,9 +416,7 @@ export default function GraficosPage() {
         </ChromeSlotPortal>
       )}
 
-      {bodyState === "cargando" || bodyState === "reintentando" ? (
-        <LoadingBlock label={graficosBodyLoadingLabel(bodyState)} />
-      ) : bodyState === "editor" ? (
+      {bodyState !== "prep-bloqueado" ? (
         <GraficosLibrariesHost>
           <AdaptiveSplitView
             ariaLabel="Mesa de trabajo de gráficos"
@@ -450,13 +433,28 @@ export default function GraficosPage() {
               />
             )}
           >
+            <div className="pulso-graficos-vista">
+            {/* Una sola barra, la de Láminas, también mientras carga. Con los datos sin preparar no hay informe que
+                nombrar ni exportar ("0 láminas", "Cobertura 0/0"): queda el vacío de la sección (R18). */}
+            <BarraLaminas
+              pestana={pestana}
+              onExportPpt={(edicion) => onExport("ppt", edicion)}
+              onExportWord={(edicion) => onExport("word", edicion)}
+              generacion={exportacion}
+              pieDelFallo={pieDelFallo}
+              canExport={canExport && bodyState === "editor"}
+              isSharedReport={isSharedReport}
+              prepBlocked={!isSharedReport && !prepOk}
+            />
             <div
               id="graficos-panel"
               className="pulso-graficos-pestana"
               role="tabpanel"
               aria-labelledby={`graficos-tab-${pestana}`}
             >
-              {pestana === "informe"
+              {bodyState !== "editor"
+                ? <LoadingBlock label={graficosBodyLoadingLabel(bodyState)} />
+                : pestana === "informe"
                 ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el informe" /></div>}><PestanaInforme /></Suspense>
                 : pestana === "identidad"
                   ? <Suspense fallback={<div data-audit-ready="false"><CargaDeModulo label="Cargando el formato" /></div>}><PestanaEstilo /></Suspense>
@@ -475,6 +473,7 @@ export default function GraficosPage() {
                       </Suspense>
                     )
                     : <LaminasWorkbench />}
+            </div>
             </div>
           </AdaptiveSplitView>
         </GraficosLibrariesHost>

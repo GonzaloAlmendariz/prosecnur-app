@@ -2782,12 +2782,22 @@ a { color: var(--pulso-primary); }
   min-height: 100%;
 }
 
+/* Marco común de los módulos: la barra empieza donde empieza el marco, el
+   contenido 8 px más abajo y el título de la vista 14 px dentro de él, para que
+   nada salte al pasar de un módulo a otro. Contrato: marcoDeModulo.contract. */
+:root {
+  --marco-separacion: var(--pulso-space-2);
+  --marco-aire-titulo: 14px;
+  /* 24 px con el borde del marco: el margen derecho del contenido en toda la app. */
+  --marco-aire-derecho: 23px;
+}
+
 .pulso-page-frame {
   height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-3);
+  gap: var(--marco-separacion);
   transform-origin: top center;
 }
 
@@ -2881,10 +2891,6 @@ a { color: var(--pulso-primary); }
   scrollbar-gutter: stable;
 }
 
-.pulso-page-frame--compact {
-  gap: var(--pulso-space-2);
-}
-
 .pulso-page-frame--compact .pulso-page-frame-title {
   font-size: 17px;
 }
@@ -2899,7 +2905,11 @@ a { color: var(--pulso-primary); }
 
 .pulso-page-frame-body--scroll {
   overflow: auto;
-  padding-right: 2px;
+  scrollbar-width: thin;
+  /* La barra de desplazamiento ocupa el margen de la ventana: el contenido termina donde termina la barra del módulo. */
+  width: calc(100% + var(--marco-canal, 0px));
+  max-width: none;
+  margin-right: calc(-1 * var(--marco-canal, 0px));
 }
 
 .pulso-page-frame-body--fill {
@@ -20646,7 +20656,6 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-xlsform-frame .pulso-page-frame-body {
   position: relative;
   z-index: 0;
-  padding: 9px 0 0;
 }
 
 .pulso-xlsform-frame .pulso-page-frame-chrome {
