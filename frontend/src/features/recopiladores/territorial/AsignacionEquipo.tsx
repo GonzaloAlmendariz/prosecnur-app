@@ -31,6 +31,10 @@ export function useAsignacionEquipo(campaignId: string | null) {
   const [estado, setEstado] = useState<"" | "guardando" | "guardado">("");
   const [error, setError] = useState("");
 
+  // Reintentar una lectura fallida sin salir de la pestaña.
+  const [intento, setIntento] = useState(0);
+  const releer = useCallback(() => setIntento((n) => n + 1), []);
+
   useEffect(() => {
     setDatos(null);
     setBorrador({});
@@ -48,7 +52,7 @@ export function useAsignacionEquipo(campaignId: string | null) {
     return () => {
       vivo = false;
     };
-  }, [campaignId]);
+  }, [campaignId, intento]);
 
   /** Guarda una asignación entera (la del calendario o la leída del Excel de campo). */
   const guardarCuerpo = useCallback(
@@ -126,12 +130,12 @@ export function useAsignacionEquipo(campaignId: string | null) {
   };
 
   return {
-    campaignId, datos, borrador, bloqueo, cabeza, estado, error, guardar, aplicar: guardarCuerpo, cambiado: hayCambios(borrador, datos),
+    campaignId, datos, releer, borrador, bloqueo, cabeza, estado, error, guardar, aplicar: guardarCuerpo, cambiado: hayCambios(borrador, datos),
     guardarSupervisores, guardandoSupervisores, errorSupervisores,
   };
 }
 
-type Props = Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza" | "borrador" | "guardarSupervisores" | "guardandoSupervisores" | "errorSupervisores"> & {
+type Props = Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza" | "borrador" | "releer" | "guardarSupervisores" | "guardandoSupervisores" | "errorSupervisores"> & {
   /** Qué se asigna: UMP (envío aleatorio), zona (envío por cuotas, ADR 0125 A1) o ficha (ADR 0147 §6). */
   unidad?: "ump" | "zona" | "ficha";
 };

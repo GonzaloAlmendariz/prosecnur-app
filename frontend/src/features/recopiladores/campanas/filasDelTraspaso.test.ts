@@ -141,7 +141,10 @@ describe("traspaso territorial", () => {
 
   it("mientras se lee la asignación no afirma un cero; si falla, sin dato", () => {
     expect(rotuloDelEstado(fila(filasDelTraspasoTerritorial(envio(), null, coberturaDeAsignacion(envio(), null)), "asignacion"))).toBe("Leyendo");
-    expect(fila(filasDelTraspasoTerritorial(envio(), "error", coberturaDeAsignacion(envio(), null)), "asignacion").estado).toBe("sin-dato");
+    const sinLeer = fila(filasDelTraspasoTerritorial(envio(), "error", coberturaDeAsignacion(envio(), null)), "asignacion");
+    expect(sinLeer).toMatchObject({ estado: "sin-dato", rotuloEstado: "Sin leer", detalle: "Asignación sin leer", accion: "reintentar" });
+    // Una lectura fallida no afirma cuántas faltan.
+    expect(sinLeer.detalle).not.toMatch(/\d/);
   });
 
   it("la muestra la lee del módulo de origen, con la fecha del envío; una nueva selección aleatoria la desactualiza", () => {

@@ -55,7 +55,7 @@ export type FilaDelTraspaso = {
   /** La causa del estado: se lee bajo el chip cuando el estado no es "Al día". */
   causa?: string;
   /** Una acción que resuelve lo que falta en la fila (la pone el componente que conoce la navegación). */
-  accion?: "ir-a-accesos";
+  accion?: "ir-a-accesos" | "reintentar";
 };
 
 export function rotuloDelEstado(fila: Pick<FilaDelTraspaso, "estado" | "rotuloEstado">): string {
@@ -164,7 +164,7 @@ function filaDeAsignacion(lectura: LecturaDeAsignacion, cobertura: CoberturaDeAs
   const base = { id: "asignacion", que: cobertura.que, como: "consulta" as const, donde: "Control › Equipo" };
   const detalle = `${formatoConteo(cobertura.asignadas)} de ${de(cobertura.total, cobertura.singular, cobertura.plural)} con encuestador`;
   if (lectura === null) return { ...base, detalle: "Leyendo la asignación guardada", estado: "sin-dato", rotuloEstado: "Leyendo" };
-  if (lectura === "error") return { ...base, detalle: `${de(cobertura.total, cobertura.singular, cobertura.plural)} por asignar`, estado: "sin-dato", causa: "No se pudo leer la asignación guardada." };
+  if (lectura === "error") return { ...base, detalle: "Asignación sin leer", estado: "sin-dato", rotuloEstado: "Sin leer", causa: "No se pudo leer la asignación guardada.", accion: "reintentar" };
   if (lectura.desactualizada) return { ...base, detalle, estado: "desactualizado", causa: "La asignación guardada es de un envío anterior de Hojas de ruta." };
   if (!cobertura.asignadas) return { ...base, detalle, estado: "sin-entregar", rotuloEstado: "Sin asignar" };
   if (cobertura.asignadas < cobertura.total) return { ...base, detalle, estado: "desactualizado", rotuloEstado: "Incompleta" };
