@@ -219,3 +219,21 @@
 .rec-terr-ficha-panel {
   overflow-y: auto;
 }
+
+/* Credenciales y carta: el contacto de confirmación, tres campos en una fila sobre los documentos. */
+.rec-terr-contacto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+.rec-terr-contacto > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); }
+.rec-terr-contacto h2 { margin: 0; font-size: var(--pulso-type-title-size); }
+.rec-terr-contacto-fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--pulso-space-3); }
+.rec-terr-contacto-fila > :first-child { flex: 1 1 520px; min-width: 0; }
+.rec-terr-contacto-acciones { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
