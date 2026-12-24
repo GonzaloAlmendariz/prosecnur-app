@@ -2778,6 +2778,7 @@
 }
 
 .cmv2-form-grid label span,
+.cmv2-param > label,
 .cmv2-param span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);

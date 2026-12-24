@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type {
   CalcMuestraEstudio,
   CalcMuestraComponente,
+  CalcMuestraParametros,
   CalcMuestraWorkspace,
   CalcMuestraWorkspaceMotorRecorrido,
 } from "../../api/client";
@@ -53,6 +54,8 @@ type EstudioState = {
   calculando: boolean;
   reporteDisponible: boolean;
   reporteJobId: string | null;
+  /** Parámetros cambiados después de calcular. Entran al estudio al calcular de nuevo. */
+  borradorParametros: Record<string, Partial<CalcMuestraParametros>>;
 };
 
 type EstudioActions = {
@@ -68,6 +71,7 @@ type EstudioActions = {
   setCalculando: (v: boolean) => void;
   setReporteMeta: (m: { disponible: boolean; jobId?: string | null }) => void;
   markClean: () => void;
+  setBorradorParametros: (id: string, borrador: Partial<CalcMuestraParametros> | null) => void;
   setGuardando: (v: boolean) => void;
   setErrorGuardado: (v: boolean) => void;
 };
@@ -81,6 +85,7 @@ const initialEstudio: EstudioState = {
   calculando: false,
   reporteDisponible: false,
   reporteJobId: null,
+  borradorParametros: {},
 };
 
 export const useCalcMuestraStore = create<EstudioState & EstudioActions>((set) => ({
@@ -88,11 +93,17 @@ export const useCalcMuestraStore = create<EstudioState & EstudioActions>((set) =
   hydrate: (estudio) =>
     set(() => ({
       estudio,
+      borradorParametros: {},
       hydrated: true,
       dirty: false,
       guardando: false,
       errorGuardado: false,
     })),
+  setBorradorParametros: (id, borrador) =>
+    set((s) => {
+      const { [id]: _anterior, ...resto } = s.borradorParametros;
+      return { borradorParametros: borrador ? { ...resto, [id]: borrador } : resto };
+    }),
   replaceEstudio: (estudio) =>
     set(() => ({
       estudio,

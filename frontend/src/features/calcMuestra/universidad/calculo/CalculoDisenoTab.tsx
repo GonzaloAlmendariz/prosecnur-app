@@ -21,6 +21,7 @@ import type {
 } from "../../../../api/client";
 import { fmtInt, fmtPct, fmtPp, safeNumber } from "../../sharedCore";
 import { hasUsefulResult } from "../shared/study";
+import { CampoConUnidad } from "../../campos/CampoConUnidad";
 import { FormulaLatex } from "../ui";
 import { CampoNumero, SwapValor, ltxInt, ltxNum } from "./calculoUi";
 import { ReferenciaAsistenciaTau } from "./ReferenciaAsistenciaTau";
@@ -37,6 +38,15 @@ import "./calculo.css";
 import { Panel } from "../../../../components/Panel";
 
 type ParamPatch = Partial<CalcMuestraParametros>;
+
+const ROTULO_CAMBIO: Partial<Record<keyof CalcMuestraParametros, string>> = {
+  z: "Confianza",
+  e: "Margen de error",
+  p: "Proporción esperada",
+  deff: "Efecto de diseño",
+  tau: "Tasa de respaldo",
+  oversample_pct: "Sobremuestra",
+};
 
 /** Diferencias reales entre borrador y comprometido, para el resumen de confirmación. */
 function difs(committed: CalcMuestraParametros, draft: ParamPatch): Array<keyof CalcMuestraParametros> {
@@ -72,6 +82,14 @@ export function CalculoDisenoTab({
   // sólo si esa tabla no la trae, a la global.
   const [draftP, setDraftP] = useState<Record<string, number>>({});
 
+  // Campos con un valor que el motor no puede usar, y cuántas veces se descartó: al descartar releen lo guardado.
+  const [imposibles, setImposibles] = useState<string[]>([]);
+  const [vuelta, setVuelta] = useState(0);
+  const marcarImposible = (rotulo: string, imposible: boolean) =>
+    setImposibles((actuales) => (imposible === actuales.includes(rotulo)
+      ? actuales
+      : imposible ? [...actuales, rotulo] : actuales.filter((r) => r !== rotulo)));
+
   const total = totalComp.parametros;
   const faculty = facultyComp.parametros;
   const estratos = facultyComp.marco.estratos ?? [];
@@ -97,7 +115,8 @@ export function CalculoDisenoTab({
     const est = estratos.find((e) => e.id === id);
     return est != null && draftP[id] !== safeNumber(est.p_facultad, faculty.p);
   });
-  const sucio = cambiosTotal.length > 0 || cambiosFaculty.length > 0 || cambiosP.length > 0;
+  const nCambios = cambiosTotal.length + cambiosFaculty.length + cambiosP.length;
+  const sucio = nCambios > 0;
 
   const habiaResultado = hasUsefulResult(totalComp) || hasUsefulResult(facultyComp);
   const [desactualizado, setDesactualizado] = useState(false);
@@ -113,6 +132,8 @@ export function CalculoDisenoTab({
     setDraftTotal({});
     setDraftFaculty({});
     setDraftP({});
+    setImposibles([]);
+    setVuelta((v) => v + 1);
   }
 
   function aplicar() {
@@ -221,9 +242,9 @@ export function CalculoDisenoTab({
             }
             controles={
               <>
-                <CampoNumero label="Confianza z (universidad)" value={zT} step={0.01} onChange={(v) => setTotal({ z: v })} />
-                <CampoNumero label="Confianza z (facultades)" value={zF} step={0.01} onChange={(v) => setFaculty({ z: v })} />
-                <CampoNumero label="Error global e" value={eT} step={0.005} suffix="prop." onChange={(v) => setTotal({ e: v })} />
+                <CampoNumero key={`z1-${vuelta}`} label="Confianza z (universidad)" clave="z" value={zT} onImposible={marcarImposible} onChange={(v) => setTotal({ z: v })} />
+                <CampoNumero key={`z2-${vuelta}`} label="Confianza z (facultades)" clave="z" value={zF} onImposible={marcarImposible} onChange={(v) => setFaculty({ z: v })} />
+                <CampoNumero key={`e3-${vuelta}`} label="Margen de error global" clave="e" value={eT} onImposible={marcarImposible} onChange={(v) => setTotal({ e: v })} />
               </>
             }
             visual={
@@ -250,8 +271,8 @@ export function CalculoDisenoTab({
             }
             controles={
               <>
-                <CampoNumero label="p esperada (universidad)" value={pT} step={0.01} onChange={(v) => setTotal({ p: v })} />
-                <CampoNumero label="p esperada (facultades)" value={pF} step={0.01} onChange={(v) => setFaculty({ p: v })} />
+                <CampoNumero key={`p4-${vuelta}`} label="p esperada (universidad)" clave="p" value={pT} onImposible={marcarImposible} onChange={(v) => setTotal({ p: v })} />
+                <CampoNumero key={`p5-${vuelta}`} label="p esperada (facultades)" clave="p" value={pF} onImposible={marcarImposible} onChange={(v) => setFaculty({ p: v })} />
               </>
             }
             visual={
@@ -277,8 +298,8 @@ export function CalculoDisenoTab({
             }
             controles={
               <>
-                <CampoNumero label="deff (universidad)" value={deffT} step={0.1} onChange={(v) => setTotal({ deff: v })} />
-                <CampoNumero label="deff (facultades)" value={deffF} step={0.1} onChange={(v) => setFaculty({ deff: v })} />
+                <CampoNumero key={`deff6-${vuelta}`} label="deff (universidad)" clave="deff" value={deffT} onImposible={marcarImposible} onChange={(v) => setTotal({ deff: v })} />
+                <CampoNumero key={`deff7-${vuelta}`} label="deff (facultades)" clave="deff" value={deffF} onImposible={marcarImposible} onChange={(v) => setFaculty({ deff: v })} />
               </>
             }
             visual={
@@ -320,8 +341,8 @@ export function CalculoDisenoTab({
                     onChange={(ev) => setCompartido({ tau: Number(ev.target.value) })}
                   />
                 </label>
-                <CampoNumero label="Sobremuestra (universidad)" value={oversampleT} step={0.05} suffix="prop." onChange={(v) => setTotal({ oversample_pct: v })} />
-                <CampoNumero label="Sobremuestra (facultades)" value={oversampleF} step={0.05} suffix="prop." onChange={(v) => setFaculty({ oversample_pct: v })} />
+                <CampoNumero key={`oversample_pct8-${vuelta}`} label="Sobremuestra (universidad)" clave="oversample_pct" value={oversampleT} onImposible={marcarImposible} onChange={(v) => setTotal({ oversample_pct: v })} />
+                <CampoNumero key={`oversample_pct9-${vuelta}`} label="Sobremuestra (facultades)" clave="oversample_pct" value={oversampleF} onImposible={marcarImposible} onChange={(v) => setFaculty({ oversample_pct: v })} />
               </>
             }
             visual={
@@ -359,7 +380,7 @@ export function CalculoDisenoTab({
                 <tr>
                   <th>Facultad</th>
                   <th>N facultad</th>
-                  <th>p por facultad</th>
+                  <th>Proporción esperada</th>
                 </tr>
               </thead>
               <tbody>
@@ -371,19 +392,14 @@ export function CalculoDisenoTab({
                       <td><strong>{est.label}</strong></td>
                       <td>{fmtInt(safeNumber(est.N))}</td>
                       <td>
-                        <span className="cmv2-number-cell">
-                          <input
-                            type="number"
-                            min={0.01}
-                            max={0.99}
-                            step={0.01}
-                            value={valor}
-                            aria-label={`p esperada para ${est.label}`}
-                            onChange={(e) =>
-                              setDraftP((prev) => ({ ...prev, [est.id]: safeNumber(e.currentTarget.value, committedP) }))
-                            }
-                          />
-                        </span>
+                        <CampoConUnidad
+                          key={vuelta}
+                          clave="p"
+                          etiqueta={`Proporción esperada para ${est.label}`}
+                          valor={valor}
+                          onNumero={(p) => setDraftP((prev) => ({ ...prev, [est.id]: p }))}
+                          onImposible={(v) => marcarImposible(`p de ${est.label}`, v)}
+                        />
                       </td>
                     </tr>
                   );
@@ -410,15 +426,15 @@ export function CalculoDisenoTab({
         </div>
       )}
 
-      {sucio && (
+      {(sucio || imposibles.length > 0) && (
         <div className="cmv2-calc-confirm-bar" role="region" aria-label="Cambios de parámetros pendientes de confirmar">
           <div className="cmv2-calc-confirm-copy">
-            <strong>{cambiosTotal.length + cambiosFaculty.length + cambiosP.length} cambio(s) sin aplicar</strong>
+            <strong>{nCambios === 1 ? "1 cambio sin aplicar" : `${nCambios} cambios sin aplicar`}</strong>
             <span>
-              {[
-                ...cambiosTotal.map((k) => `${k} (universidad)`),
-                ...cambiosFaculty.map((k) => `${k} (facultades)`),
-                ...(cambiosP.length ? [`p por facultad ×${fmtInt(cambiosP.length)}`] : []),
+              {imposibles.length > 0 ? `Corrige ${imposibles.join(" y ")} para aplicar.` : [
+                ...cambiosTotal.map((k) => `${ROTULO_CAMBIO[k] ?? k} (universidad)`),
+                ...cambiosFaculty.map((k) => `${ROTULO_CAMBIO[k] ?? k} (facultades)`),
+                ...(cambiosP.length ? [`Proporción esperada de ${cambiosP.length === 1 ? "1 facultad" : `${fmtInt(cambiosP.length)} facultades`}`] : []),
               ].join(", ")}
             </span>
           </div>
@@ -426,7 +442,7 @@ export function CalculoDisenoTab({
             <button type="button" className="cmv2-ghost" onClick={descartar}>
               <RotateCcw size={13} aria-hidden="true" /> Descartar
             </button>
-            <button type="button" className="cmv2-primary" onClick={aplicar}>
+            <button type="button" className="cmv2-primary" onClick={aplicar} disabled={imposibles.length > 0}>
               <Check size={13} aria-hidden="true" /> Aplicar cambios
             </button>
           </div>

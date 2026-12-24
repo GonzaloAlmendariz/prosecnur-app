@@ -13,7 +13,6 @@ import { defaultComponente } from "../../sharedCore";
 import { EstratosGeneralVista } from "../EstratosGeneral";
 import {
   filasDeEstratos,
-  leerProporcion,
   patchAgregar,
   patchProporcion,
   patchQuitar,
@@ -40,27 +39,16 @@ const noop = () => undefined;
 
 describe("editar la p escribe p_facultad", () => {
   it("una p válida va al estrato editado y a ninguno más", () => {
-    const patch = patchProporcion(comp(), 1, "0.3");
+    const patch = patchProporcion(comp(), 1, 0.3);
     expect(patch?.marco?.estratos?.map((e) => e.p_facultad)).toEqual([undefined, 0.3]);
     // Declarar una p no toca el N del marco.
     expect(patch?.marco).not.toHaveProperty("marco_validado");
   });
 
-  it("acepta coma decimal", () => {
-    expect(patchProporcion(comp(), 0, "0,1")?.marco?.estratos?.[0]?.p_facultad).toBe(0.1);
-  });
-
   it("vacío borra la p: vuelve a la global", () => {
     const conP = comp({ marco: { ...comp().marco, estratos: [est("e1", "Norte", 3000, { p_facultad: 0.2 })] } });
-    const patch = patchProporcion(conP, 0, "  ");
+    const patch = patchProporcion(conP, 0, null);
     expect(patch?.marco?.estratos?.[0]).not.toHaveProperty("p_facultad");
-  });
-
-  it("fuera de (0, 1) no escribe nada", () => {
-    for (const texto of ["0", "1", "1.5", "-0.2", "abc"]) {
-      expect(leerProporcion(texto).tipo).toBe("invalida");
-      expect(patchProporcion(comp(), 0, texto)).toBeNull();
-    }
   });
 
   it("editar N_h o quitar un estrato recompone el N del marco", () => {
@@ -95,7 +83,7 @@ describe("columnas", () => {
   it("la p global es el placeholder", () => {
     const c = comp();
     const html = renderToStaticMarkup(<EstratosGeneralVista comp={{ ...c, parametros: { ...c.parametros, p: 0.4 } }} marcoDeclarado={false} onComponente={noop} />);
-    expect(html).toMatch(/aria-label="Proporción esperada de Norte"[^>]*placeholder="0.4"/);
+    expect(html).toMatch(/aria-label="Proporción esperada de Norte"[^>]*placeholder="40"/);
   });
 });
 

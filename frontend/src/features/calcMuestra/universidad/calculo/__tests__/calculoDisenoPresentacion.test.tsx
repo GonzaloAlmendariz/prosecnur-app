@@ -60,6 +60,6 @@ describe("presentación de Diseño", () => {
     const html = render();
     expect(html).toContain("Parámetros por facultad");
     expect(html).toContain("Ingeniería");
-    expect(html).toContain('aria-label="p esperada para Ingeniería"');
+    expect(html).toContain('aria-label="Proporción esperada para Ingeniería"');
   });
 });

@@ -3,6 +3,7 @@ import { metaCuotaFijada, sugerenciaCuota } from "../criterioSalida";
 import { safeNumber, type ComponentePatch } from "../sharedCore";
 import { tecnicaDelActor } from "./actores";
 import { actorVisual } from "./catalogos";
+import { CampoConUnidad } from "../campos/CampoConUnidad";
 import { CampoMargen, CampoMeta } from "./CampoMeta";
 import { margenReferencia, metaPorMargen } from "./modeloPropuesta";
 import { campoMetaDelActor, pieDeCuota } from "./modelo";
@@ -81,10 +82,12 @@ export function MetaAcreditacion({
                   <td className="cmg-num">
                     {cuota ? (
                       // ADR 0143: en un barrido la respuesta esperada dice si la meta es alcanzable (el motor avisa por segmento).
-                      <PercentCell
-                        value={comp.parametros.tasa_respuesta}
-                        ariaLabel={`Respuesta esperada de ${meta.label}`}
-                        onChange={(v) => onComponente(comp.id, { parametros: { tasa_respuesta: v } })}
+                      <CampoConUnidad
+                        clave="tasa_respuesta"
+                        className="cmg-campo-tasa"
+                        valor={comp.parametros.tasa_respuesta}
+                        etiqueta={`Respuesta esperada de ${meta.label}`}
+                        onNumero={(v) => onComponente(comp.id, { parametros: { tasa_respuesta: v } })}
                       />
                     ) : <span className="cmg-sin-dato">En la meta</span>}
                   </td>
@@ -167,10 +170,12 @@ function MetaDelActor({
   }
   return (
     <div className="cmv2-target-stack">
-      <PercentCell
-        value={comp.parametros[campo.clave]}
-        ariaLabel={`${campo.rotulo} de ${actor}`}
-        onChange={(v) => onComponente(comp.id, { parametros: { [campo.clave]: v } })}
+      <CampoConUnidad
+        clave={campo.clave}
+        className="cmg-campo-tasa"
+        valor={comp.parametros[campo.clave]}
+        etiqueta={`${campo.rotulo} de ${actor}`}
+        onNumero={(v) => onComponente(comp.id, { parametros: { [campo.clave]: v } })}
       />
       <PieDeMeta detalle={campo.detalle} piezas={campo.piezas} />
     </div>
@@ -189,23 +194,5 @@ function PieDeMeta({ detalle, piezas }: { detalle: string; piezas: readonly stri
         <span key={`${i}-${pieza}`} className="cmg-meta-pieza" aria-hidden="true">{pieza}</span>
       ))}
     </small>
-  );
-}
-
-function PercentCell({ value, ariaLabel, onChange }: { value: number; ariaLabel: string; onChange: (value: number) => void }) {
-  return (
-    <label className="cmv2-number-cell cmv2-percent-cell">
-      <input
-        type="number"
-        lang="es-PE"
-        min={0}
-        max={100}
-        step={5}
-        aria-label={ariaLabel}
-        value={Number.isFinite(value) ? String(Math.round(value * 100)) : ""}
-        onChange={(e) => onChange(safeNumber(e.currentTarget.value, 0) / 100)}
-      />
-      <span aria-hidden="true">%</span>
-    </label>
   );
 }

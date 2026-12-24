@@ -1,0 +1,80 @@
+.campo-unidad {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.campo-unidad .campo-unidad-caja {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface);
+}
+
+.campo-unidad .campo-unidad-caja:focus-within {
+  border-color: var(--pulso-primary-border);
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+/* La caja lleva el borde y el foco. El selector repite la clase para ganar a los campos generales de la app. */
+.campo-unidad.campo-unidad .campo-unidad-caja > input.campo-unidad-entrada,
+.campo-unidad.campo-unidad .campo-unidad-caja > input.campo-unidad-entrada:is(:focus, :focus-visible, [aria-invalid="true"]) {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.campo-unidad .campo-unidad-sufijo {
+  flex: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.campo-unidad[data-limite] .campo-unidad-caja {
+  border-color: var(--pulso-warn-border);
+}
+
+.campo-unidad .campo-unidad-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 8px;
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.35;
+  text-align: left;
+}
+
+.campo-unidad .campo-unidad-aviso button {
+  min-height: 28px;
+  white-space: nowrap;
+}
+
+/* Junto a los selectores de Parámetros, del mismo alto. */
+.cmg-parametros .campo-unidad .campo-unidad-caja {
+  min-height: 40px;
+  padding: 0 12px;
+}

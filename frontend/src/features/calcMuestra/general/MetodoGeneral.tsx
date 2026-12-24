@@ -6,7 +6,7 @@ import { Panel } from "../../../components/Panel";
 import { EmptyState } from "../../../components/States";
 import { searchConNivel } from "../../../lib/navegacion/useDireccion";
 import { MatrizServiciosTable } from "../ComponenteTablas";
-import { setTecnica, type ComponentePatch } from "../sharedCore";
+import { fmtInt, setTecnica, type ComponentePatch } from "../sharedCore";
 import { FlujoVertical } from "../universidad/ui";
 import { AccionCalcular } from "./AccionCalcular";
 import { nDelMarco } from "./bandaDisenoModelo";
@@ -16,6 +16,7 @@ import { EstratosGeneral } from "./EstratosGeneral";
 import { esTecnicaDeElementos } from "./modelo";
 import { usaProporcionPorEstrato } from "./modeloEstratos";
 import { curvasDeParametros, patchDeParametro } from "./modeloParametros";
+import { useBorradorDeParametros } from "./useBorradorDeParametros";
 import { CurvasParametros } from "./CurvasParametros";
 import { MemoriaCalculoGeneral } from "./MemoriaCalculoGeneral";
 import { ParametrosTecnicaVista } from "./ParametrosTecnica";
@@ -92,8 +93,9 @@ export function MetodoGeneralVista({
 }) {
   const matrizMode = (comp.marco.matriz_operativa?.length ?? 0) > 0;
   // El estratificado lleva su tabla aunque aún no tenga estratos: es donde se agregan.
+  const borrador = useBorradorDeParametros(comp, onComponente);
   // Las curvas sólo con lo que la técnica consume (z y p de una proporción).
-  const curvas = curvasDeParametros(catalogo.fase === "listo" ? catalogo.catalogo : null, comp);
+  const curvas = curvasDeParametros(catalogo.fase === "listo" ? catalogo.catalogo : null, borrador.comp);
   const estratosMode = !matrizMode && ((comp.marco.estratos?.length ?? 0) > 0 || usaProporcionPorEstrato(comp.tecnica));
   return (
     // El tabpanel es el de `PestanasMesa`, nombrado por su tab; esto es la
@@ -134,20 +136,28 @@ export function MetodoGeneralVista({
       {pestana === "metodo-parametros" && (
         <Panel aria-labelledby="cmg-parametros-titulo" title={<span id="cmg-parametros-titulo">Los que usa esta técnica</span>}>
           <ParametrosTecnicaVista
-            comp={comp}
+            // Al deshacer, los campos vuelven a leer el valor guardado.
+            key={`${comp.id}-${borrador.vuelta}`}
+            comp={borrador.comp}
             estado={catalogo}
             onReintentar={onReintentar}
             onParametro={(clave, valor) => {
               const parametros = patchDeParametro(clave, valor);
-              if (parametros) onComponente(comp.id, { parametros });
+              if (parametros) borrador.cambiar(parametros);
             }}
+            onImposible={borrador.marcarImposible}
           />
           <AccionCalcular
-            calculado={Boolean(comp.resultado)}
+            calculado={Boolean(comp.resultado) && !borrador.pendiente}
             calculando={calculando}
-            onCalcular={onCalcular}
-            nota="Calcula el n con estos parámetros. Cambiar uno borra el resultado anterior."
-            motivo={marcoN === 0 ? "Declara primero el N del marco en Marco." : null}
+            onCalcular={() => { borrador.aplicar(); onCalcular(); }}
+            nota={borrador.pendiente && comp.resultado
+              ? `El resultado anterior, ${fmtInt(comp.resultado.n_objetivo)} ${comp.resultado.n_objetivo === 1 ? "encuesta completa" : "encuestas completas"}, se conserva hasta calcular de nuevo.`
+              : ""}
+            motivo={marcoN === 0
+              ? "Declara primero el N del marco en Marco."
+              : borrador.imposibles.length > 0 ? `Corrige ${borrador.imposibles.join(" y ")} para calcular.` : null}
+            onDeshacer={borrador.pendiente || borrador.imposibles.length > 0 ? borrador.deshacer : undefined}
           />
         </Panel>
       )}
