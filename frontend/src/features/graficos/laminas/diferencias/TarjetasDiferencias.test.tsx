@@ -44,7 +44,7 @@ describe("TarjetasDiferenciasVista", () => {
     );
     expect(on).toContain('data-estado="tarjetas_todas"');
     expect(on).toContain("Mostrar todos los grupos aunque no difieran");
-    expect(on).toContain("la flecha marca solo las diferencias");
+    expect(on).toContain("La flecha marca solo las diferencias");
     const meta = { tarjetas_diferencias: { publico: "estudiantes" } };
     const v = tarjetasConTodas(meta, true);
     expect(v).toEqual({ publico: "estudiantes", activo: true, todas: true });
