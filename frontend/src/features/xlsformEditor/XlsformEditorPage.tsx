@@ -15,7 +15,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -58,6 +58,7 @@ import type { XlsformPaperExportOptions } from "../../api/xlsformEditor";
 import { useExportacionImpresa, useExportacionXlsform } from "./entregas/useExportaciones";
 import { apiLibroCodigos } from "../../api/formulariosIngesta";
 import { useCerrarAlCambiarPestana } from "./entregas/useCerrarAlCambiarPestana";
+import { conservarEnKobo, type CorreccionParaKobo } from "./opciones/conservarEnKobo";
 import { avisoCodigoEnCitas, renombrarCodigoEnCitas } from "./opciones/renombrarCodigo";
 import { useProjectShell } from "../project/ProjectShell";
 import { ImportSurveyMonkeyDialog } from "./shell/ImportSurveyMonkeyDialog";
@@ -2637,21 +2638,32 @@ export default function XlsformEditorPage() {
   // Un solo catálogo de tipos (outline/tiposInsertables.ts) para este menú y el «+» de la Estructura; aquí se suma
   // el cierre suelto de sección, que en la Estructura no existe (el cierre es el borde de la sección).
   // "Uso y Kobo" publica la copia del servidor: antes se guarda el borrador y, si el guardado falla, no se abre.
-  async function abrirUsoYKobo(formId: string) {
+  async function guardarParaPublicar(formId: string): Promise<boolean> {
     await persistence.flushAndSync();
     // El libro de este momento, no el del clic: durante la espera el autosave pudo enviar uno más nuevo, y volver a
     // enviar el del clic lo pisaría en el servidor.
-    if (activeFormIdRef.current !== formId) return;
+    if (activeFormIdRef.current !== formId) return false;
     const actual = workbookRef.current;
     if (actual) {
       try {
         await guardarFormularioEnServidor(formId, actual, { sourceKind: source?.kind ?? null, sourceName: source?.original_name ?? null, source });
       } catch (e) {
         toasts.push({ kind: "warn", title: "No se pudo guardar el formulario", detail: `Antes de publicar hay que guardar el último cambio. ${e instanceof Error ? e.message : ""}`.trim(), durationMs: 8000 });
-        return;
+        return false;
       }
     }
-    setUsoYKoboAbierto(true);
+    return true;
+  }
+
+  async function abrirUsoYKobo(formId: string) {
+    if (await guardarParaPublicar(formId)) setUsoYKoboAbierto(true);
+  }
+
+  // Una corrección pedida desde la comparación con Kobo: se escribe en el editor y se guarda antes de comparar otra vez.
+  async function corregirParaKobo(formId: string, correccion: CorreccionParaKobo): Promise<boolean> {
+    let hecha = false;
+    flushSync(() => updateWorkbook((draft) => { hecha = conservarEnKobo(draft, correccion); }));
+    return hecha && guardarParaPublicar(formId);
   }
 
   const cableadoBloque: CableadoBloque = {
@@ -3215,7 +3227,7 @@ export default function XlsformEditorPage() {
       <ToastDeck items={toasts.items} onDismiss={toasts.dismiss} />
 
       {usoYKoboAbierto && activeFormId ? (
-        <UsoYKoboDialog formId={activeFormId} abierto onCerrar={() => setUsoYKoboAbierto(false)} onCambio={() => { void refreshBackendFormIndex().catch(() => undefined); }} />
+        <UsoYKoboDialog formId={activeFormId} abierto onCerrar={() => setUsoYKoboAbierto(false)} onCambio={() => { void refreshBackendFormIndex().catch(() => undefined); }} onCorregir={(c) => corregirParaKobo(activeFormId, c)} />
       ) : null}
 
       {ubicarEn != null && workbook ? (

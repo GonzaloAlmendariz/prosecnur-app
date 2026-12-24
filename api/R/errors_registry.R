@@ -753,6 +753,8 @@ errores_registrados <- function() {
     "E_FORM_HAS_REVISIONS",                                  "xlsform_forms.R",                   "409",
     "E_FORM_KOBO_ENLACE",                                    "xlsform_datos_vinculados.R",        "502",
     "E_FORM_KOBO_FUENTE",                                    "xlsform_datos_vinculados.R",        "409",
+    "E_FORM_KOBO_SIN_VINCULO",                               "xlsform_kobo_comparar.R",           "409",
+    "E_FORM_KOBO_VACIO",                                     "xlsform_kobo_comparar.R",           "502",
     "E_FORM_LIMIT",                                          "xlsform_forms.R",                   "409",
     "E_FORM_CONTROL_INCOMPLETO",                             "xlsform_kobo_vinculo.R",            "409",
     "E_FORM_KOBO_DEPLOY",                                    "xlsform_kobo_vinculo.R",            "502",

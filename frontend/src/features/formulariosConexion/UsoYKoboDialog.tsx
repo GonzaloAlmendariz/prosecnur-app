@@ -5,6 +5,9 @@
 // El de control exige los campos con los que Monitoreo lo cruza, y cuáles son depende del tipo de estudio: el
 // diálogo los lista con su estado y no deja publicar en Kobo mientras falte uno.
 //
+// Publicar cambios pasa antes por la comparación con lo que Kobo tiene (CambiosEnKobo.tsx), y un formulario con
+// errores no se publica.
+//
 // Kobo: publicar desde aquí (la app sube el mismo XLSForm de "Exportar .xlsx" y lo despliega), vincular un
 // proyecto que ya existe pegando su dirección, o seguir exportando el .xlsx y subirlo a mano, como siempre.
 
@@ -24,16 +27,22 @@ import {
   ClipboardCheck,
 } from "../../vendor/lucide-react";
 import {
+  apiCompararConKobo,
   apiConexionDeFormulario,
   apiDeclararUso,
   apiDesvincularKobo,
   apiPublicarEnKobo,
   apiVincularKobo,
   type CampoDeControl,
+  type ComparacionConKobo,
   type ConexionDeFormulario,
   type UsoDeFormulario,
 } from "../../api/formulariosConexion";
+import { apiXlsformFormGet } from "../../api/xlsformEditor";
 import { fechaConHora } from "../../lib/formatoFecha";
+import type { CorreccionParaKobo } from "../xlsformEditor/opciones/conservarEnKobo";
+import { erroresDelFormulario } from "../xlsformEditor/shell/avisosDelFormulario";
+import { CambiosEnKobo } from "./CambiosEnKobo";
 import { enElEstudio } from "./nombresDeFamilia";
 import "./usoYKobo.css";
 
@@ -74,19 +83,24 @@ function Campo({ campo }: { campo: CampoDeControl }) {
   );
 }
 
-export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
+export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio, onCorregir }: {
   formId: string;
   abierto: boolean;
   onCerrar: () => void;
   /** Cambió el uso o el vínculo: la biblioteca relee. */
   onCambio?: () => void;
+  /** Con el formulario abierto en el editor: escribe la corrección, la guarda y dice si se pudo. */
+  onCorregir?: (correccion: CorreccionParaKobo) => Promise<boolean>;
 }) {
   const [conexion, setConexion] = useState<ConexionDeFormulario | null>(null);
-  const [ocupado, setOcupado] = useState<"" | "leyendo" | "uso" | "publicando" | "vinculando" | "quitando">("");
+  const [ocupado, setOcupado] = useState<"" | "leyendo" | "uso" | "comparando" | "corrigiendo" | "publicando" | "vinculando" | "quitando">("");
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [direccion, setDireccion] = useState("");
   const [cambiando, setCambiando] = useState(false);
+  const [comparacion, setComparacion] = useState<ComparacionConKobo | null>(null);
+  // Títulos de los errores del formulario guardado, que es el que se publica.
+  const [errores, setErrores] = useState<string[]>([]);
 
   useEffect(() => {
     if (!abierto) return undefined;
@@ -94,8 +108,14 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
     setOcupado("leyendo");
     setError("");
     setAviso("");
-    apiConexionDeFormulario(formId)
-      .then((c) => { if (vigente) setConexion(c); })
+    setComparacion(null);
+    setErrores([]);
+    Promise.all([apiConexionDeFormulario(formId), apiXlsformFormGet(formId)])
+      .then(([c, f]) => {
+        if (!vigente) return;
+        setConexion(c);
+        setErrores(erroresDelFormulario(f.form?.workbook).map((e) => e.title));
+      })
       .catch((e: Error) => { if (vigente) setError(e.message); })
       .finally(() => { if (vigente) setOcupado(""); });
     return () => { vigente = false; };
@@ -117,12 +137,43 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
     }
   }
 
+  async function comparar() {
+    setOcupado("comparando");
+    setError("");
+    setAviso("");
+    try {
+      setComparacion(await apiCompararConKobo(formId));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setOcupado("");
+    }
+  }
+
+  async function corregir(correccion: CorreccionParaKobo) {
+    if (!onCorregir) return;
+    setOcupado("corrigiendo");
+    setError("");
+    try {
+      if (!(await onCorregir(correccion))) throw new Error("El formulario cambió y esta corrección ya no aplica.");
+      setComparacion(await apiCompararConKobo(formId));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setOcupado("");
+    }
+  }
+
   const uso = conexion?.uso ?? "encuesta";
   // Un registro se revisa contra su propio contrato (unidad, fecha y quién registra), no contra el de control.
   const control = uso === "registro" ? conexion?.contrato_uso ?? null : conexion?.control ?? null;
   const esControl = uso === "control";
   const kobo = conexion?.kobo ?? null;
-  const bloqueado = uso !== "encuesta" && control !== null && !control.cumple;
+  const faltanCampos = uso !== "encuesta" && control !== null && !control.cumple;
+  const bloqueado = faltanCampos || errores.length > 0;
+  const motivoBloqueo = faltanCampos
+    ? "Primero agrega los campos obligatorios."
+    : errores.length ? `Corrige ${errores.length === 1 ? "el error" : `los ${errores.length} errores`} del formulario: ${errores.slice(0, 3).join(". ")}${errores.length > 3 ? `. Y ${errores.length - 3} más` : ""}.` : "";
   const nFaltan = control?.obligatorios.filter((c) => c.estado !== "ok").length ?? 0;
 
   return (
@@ -221,20 +272,13 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
                 <PulsoButtonEnlace variant="ghost" size="sm" href={kobo.url} target="_blank" rel="noreferrer">
                   Abrir en Kobo <ExternalLink size={13} aria-hidden="true" />
                 </PulsoButtonEnlace>
-                <PulsoButton
-                  variant="secondary"
-                  size="sm"
-                  disabled={Boolean(ocupado) || bloqueado}
-                  title={bloqueado ? `Faltan campos obligatorios: ${control?.faltan.join(", ")}` : undefined}
-                  onClick={() => void hacer("publicando", async () => {
-                    await apiPublicarEnKobo(formId);
-                    return "Kobo tiene la versión actual del formulario. Las respuestas ya recogidas se conservan.";
-                  })}
-                >
-                  {ocupado === "publicando" ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <UploadCloud size={14} aria-hidden="true" />}
-                  {ocupado === "publicando" ? "Publicando" : "Publicar los cambios"}
-                </PulsoButton>
-                <PulsoButton variant="ghost" size="sm" disabled={Boolean(ocupado)} onClick={() => { setCambiando(true); setDireccion(""); }}>
+                {comparacion ? null : (
+                  <PulsoButton variant="secondary" size="sm" disabled={!conexion || Boolean(ocupado) || bloqueado} onClick={() => void comparar()}>
+                    {ocupado === "comparando" ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <UploadCloud size={14} aria-hidden="true" />}
+                    {ocupado === "comparando" ? "Comparando con Kobo" : "Publicar los cambios"}
+                  </PulsoButton>
+                )}
+                <PulsoButton variant="ghost" size="sm" disabled={Boolean(ocupado)} onClick={() => { setCambiando(true); setDireccion(""); setComparacion(null); }}>
                   Cambiar de proyecto
                 </PulsoButton>
                 <PulsoButton
@@ -243,12 +287,28 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
                   disabled={Boolean(ocupado)}
                   onClick={() => void hacer("quitando", async () => {
                     await apiDesvincularKobo(formId);
+                    setComparacion(null);
                     return "Se quitó el vínculo. El proyecto sigue en Kobo y las fuentes de Monitoreo no cambian.";
                   })}
                 >
                   Quitar vínculo
                 </PulsoButton>
               </div>
+              {bloqueado ? <span className="fcx-camino-bloqueo">{motivoBloqueo}</span> : null}
+              {comparacion && !bloqueado ? (
+                <CambiosEnKobo
+                  comparacion={comparacion}
+                  ocupado={Boolean(ocupado)}
+                  publicando={ocupado === "publicando"}
+                  onCorregir={onCorregir ? (c) => void corregir(c) : undefined}
+                  onCancelar={() => setComparacion(null)}
+                  onPublicar={() => void hacer("publicando", async () => {
+                    await apiPublicarEnKobo(formId);
+                    setComparacion(null);
+                    return "Kobo tiene la versión actual del formulario.";
+                  })}
+                />
+              ) : null}
             </div>
           ) : (
             <div className="fcx-caminos">
@@ -259,7 +319,6 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
                   variant="primary"
                   size="sm"
                   disabled={!conexion || Boolean(ocupado) || bloqueado}
-                  title={bloqueado ? `Faltan campos obligatorios: ${control?.faltan.join(", ")}` : undefined}
                   onClick={() => void hacer("publicando", async () => {
                     await apiPublicarEnKobo(formId);
                     setCambiando(false);
@@ -269,7 +328,7 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio }: {
                   {ocupado === "publicando" ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <UploadCloud size={14} aria-hidden="true" />}
                   {ocupado === "publicando" ? "Publicando" : "Publicar en Kobo"}
                 </PulsoButton>
-                {bloqueado ? <span className="fcx-camino-bloqueo">Primero agrega los campos obligatorios.</span> : null}
+                {bloqueado ? <span className="fcx-camino-bloqueo">{motivoBloqueo}</span> : null}
               </div>
               <div className="fcx-camino">
                 <strong>Vincular un proyecto que ya existe</strong>

@@ -200,6 +200,75 @@ export async function apiPublicarEnKobo(formId: string, opciones: { connection_p
   return { kobo: normalizarVinculoKobo(r.kobo), reemplazado: r.reemplazado === true || (Array.isArray(r.reemplazado) && r.reemplazado[0] === true) };
 }
 
+/** Un cambio que alcanza a respuestas ya recogidas en Kobo (api/R/xlsform_kobo_comparar.R). */
+export type CambioEnKobo = {
+  clase: "codigo_pregunta" | "pregunta_quitada" | "tipo_pregunta" | "entra_repeticion" | "sale_repeticion" | "codigo_opcion" | "opcion_quitada" | "texto_opcion";
+  /** Texto de la pregunta o de la opción. */
+  texto: string;
+  /** Texto que la opción tiene en Kobo, cuando cambió. */
+  antes: string;
+  de: string;
+  a: string;
+  nombre: string;
+  lista: string;
+  preguntas: string[];
+  corregible: boolean;
+};
+
+export type ComparacionConKobo =
+  | { legible: false; motivo: string; descarga: string }
+  | {
+    legible: true;
+    nombre: string;
+    /** null si Kobo no informa cuántas respuestas tiene. */
+    respuestas: number | null;
+    /** Fecha en que el proyecto se editó en Kobo después de publicarlo desde la app. */
+    editado_en: string;
+    afecta: CambioEnKobo[];
+    nuevas: { preguntas: number; opciones: number; textos: number; reglas: number };
+    n_kobo: number;
+    n_comunes: number;
+  };
+
+const CLASES_DE_CAMBIO: ReadonlySet<string> = new Set<CambioEnKobo["clase"]>([
+  "codigo_pregunta", "pregunta_quitada", "tipo_pregunta", "entra_repeticion", "sale_repeticion", "codigo_opcion", "opcion_quitada", "texto_opcion",
+]);
+
+const verdadero = (value: unknown) => value === true || (Array.isArray(value) && value[0] === true);
+const entero = (value: unknown) => Number(texto(value)) || 0;
+
+export function normalizarComparacion(value: unknown): ComparacionConKobo {
+  const r = registro(value);
+  if (!verdadero(r.legible)) return { legible: false, motivo: texto(r.motivo), descarga: texto(r.descarga) };
+  const nuevas = registro(r.nuevas);
+  const respuestas = texto(r.respuestas);
+  return {
+    legible: true,
+    nombre: texto(r.nombre),
+    respuestas: respuestas === "" ? null : Number(respuestas),
+    editado_en: texto(r.editado_en),
+    afecta: lista(r.afecta).map(registro).filter((c) => CLASES_DE_CAMBIO.has(texto(c.clase))).map((c) => ({
+      clase: texto(c.clase) as CambioEnKobo["clase"],
+      texto: texto(c.texto),
+      antes: texto(c.antes),
+      de: texto(c.de),
+      a: texto(c.a),
+      nombre: texto(c.nombre),
+      lista: texto(c.lista),
+      preguntas: textos(c.preguntas),
+      corregible: verdadero(c.corregible),
+    })),
+    nuevas: { preguntas: entero(nuevas.preguntas), opciones: entero(nuevas.opciones), textos: entero(nuevas.textos), reglas: entero(nuevas.reglas) },
+    n_kobo: entero(r.n_kobo),
+    n_comunes: entero(r.n_comunes),
+  };
+}
+
+/** Lo que cambiaría en Kobo al publicar. Solo lee. */
+export async function apiCompararConKobo(formId: string): Promise<ComparacionConKobo> {
+  return normalizarComparacion(await handle<unknown>(await apiFetch(`${ruta(formId)}/kobo/comparar`, { method: "GET", headers: headers() })));
+}
+
 export async function apiVincularKobo(formId: string, url: string): Promise<{ kobo: VinculoKobo | null; nombre_leido: boolean }> {
   const r = registro(await handle<unknown>(await apiFetch(`${ruta(formId)}/kobo/vincular`, postJson({ url }))));
   return { kobo: normalizarVinculoKobo(r.kobo), nombre_leido: r.nombre_leido === true || (Array.isArray(r.nombre_leido) && r.nombre_leido[0] === true) };

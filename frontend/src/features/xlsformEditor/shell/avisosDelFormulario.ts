@@ -32,3 +32,8 @@ export function avisosDelFormulario(
   const plano = ({ id, title, detail, rowIndex }: BuilderDiagnostic) => ({ id, title, detail, ...(rowIndex != null ? { rowIndex } : {}) });
   return { avisos: fusion.filter(cuentaComoAviso).map(plano), notas: fusion.filter((d) => d.nota).map(plano) };
 }
+
+/** Los errores que el editor muestra en este formulario: con uno solo, Kobo rechaza el archivo. */
+export function erroresDelFormulario(workbook: XlsformEditorWorkbook | null | undefined): BuilderDiagnostic[] {
+  return workbook ? buildDiagnostics(workbook, buildXlsformIndex(workbook)).filter((d) => d.level === "error") : [];
+}
