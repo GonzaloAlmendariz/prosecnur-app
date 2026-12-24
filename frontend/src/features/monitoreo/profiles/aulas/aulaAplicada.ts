@@ -4,6 +4,7 @@
 // su parte y sus encuestas podía figurar como agendada. El estado también se mira, porque un aula puede cerrarse sin
 // haber traído ninguna.
 
+import { formatoConteo } from "../../../../lib/formatoNumero";
 import { ESTADOS_QUE_LIBERAN } from "./candidatosDeReemplazo";
 
 type FilaDeAula = {
@@ -36,5 +37,5 @@ export function rotuloDeAplicada(fila: object): string {
   const logradas = cuenta(f.respuestas_validas);
   const esperadas = cuenta(f.expected_valid);
   if (ESTADOS_QUE_LIBERAN.has(clave(f.operational_status)) || !esperadas || logradas >= esperadas) return "Aplicado";
-  return `Aplicado, ${logradas.toLocaleString("es-PE")} de ${esperadas.toLocaleString("es-PE")}`;
+  return `Aplicado, ${formatoConteo(logradas)} de ${formatoConteo(esperadas)}`;
 }

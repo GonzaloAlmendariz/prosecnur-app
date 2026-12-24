@@ -203,7 +203,7 @@ function BandejaTabImpl({
           </span>
         </header>
         {porCuotas ? null : (
-          <GpsSinMedir n={consultas?.kpis.gps_sin_medir ?? 0} validas={consultas?.kpis.validas ?? 0} fase={phase} onMedido={onRecargar} />
+          <GpsSinMedir n={consultas?.kpis?.gps_sin_medir ?? 0} validas={consultas?.kpis?.validas ?? 0} fase={phase} onMedido={onRecargar} />
         )}
         <div className="mon-ban-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Casos, con desplazamiento">
           {vista === "anulados" ? (
