@@ -35,7 +35,7 @@
   sub <- x$sub; filas <- x$filas; actor <- x$actor; clave <- x$clave; canal <- x$canal; motivo <- x$motivo
   indice <- .acm_source_index(s$monitoreo_sources)
   preguntas <- grep("^q[0-9]{4}(?:__.+)?$", names(sub), value = TRUE, perl = TRUE)
-  con_q <- rowSums(vapply(preguntas, function(q) .acm_has_value(sub[[q]]), logical(length(filas)))) > 0
+  con_q <- Reduce(`|`, lapply(preguntas, function(q) .acm_has_value(sub[[q]])), logical(length(filas)))
   # Una respuesta sin público declarado no tiene base a la que ir: se cuenta en su propia fila.
   orden <- unique(clave[order(clave == "sin_actor")])
   lapply(orden, function(k) {

@@ -98,6 +98,10 @@ test_that("multiactor: una fila por público, con sus dos canales reunidos y las
   # Sin conciliación guardada el lote la calcula, en vez de pedir que se abra Monitoreo.
   sel <- .acb_selected_cases(.acb_cache_context(session_get(sid)))
   expect_equal(nrow(sel$selected), 4L)
+  # Al inicio del campo el corte puede traer una sola respuesta.
+  s$monitoreo_snapshot$data <- rbind(base, correo[1, ])
+  .session_env[[sid]] <- s
+  expect_equal(.carga_monitoreo_handoff_status(sid)$publicos[[1]]$respuestas, 1L)
 })
 
 test_that("un formulario que no declara la encuesta de SurveyMonkey del público se señala antes de crear la base", {
