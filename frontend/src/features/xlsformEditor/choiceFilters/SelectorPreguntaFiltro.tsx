@@ -2,6 +2,7 @@
 // el sello del tipo y la marca «ya tiene filtro». Reemplaza al <select> nativo de ~500 preguntas sin búsqueda. Las
 // filas van alineadas a la izquierda. Teclado: flechas mueven, Enter elige (patrón combobox con aria-activedescendant).
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { Search } from "../../../vendor/lucide-react";
 import { Sello } from "../kit";
@@ -29,8 +30,8 @@ export function SelectorPreguntaFiltro({ preguntas, elegidas, onElegir, etiqueta
   const [busca, setBusca] = useState("");
   const [activo, setActivo] = useState(0);
   const visibles = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    return q ? preguntas.filter((p) => `${p.name} ${p.titulo}`.toLowerCase().includes(q)) : preguntas;
+    const q = paraBuscar(busca);
+    return q ? preguntas.filter((p) => paraBuscar(`${p.name} ${p.titulo}`).includes(q)) : preguntas;
   }, [preguntas, busca]);
   const mostradas = visibles.slice(0, TOPE);
   const idOpcion = (i: number) => `${id}-op-${i}`;

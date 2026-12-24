@@ -1,6 +1,7 @@
 // La matriz de Hallazgos por caso: qué filas se ven, en qué orden y cómo se
 // nombra cada caso. Sin React, para probarlo aparte.
 
+import { paraBuscar } from "../../../../lib/busqueda";
 import type { CasoPorFamilias, HallazgosPorCaso } from "../../../../api/validacionPorCaso";
 import { rotuloDeCaso } from "../../rotuloDeCaso";
 
@@ -28,10 +29,10 @@ export function filasDeLaMatriz(
   familia: string | null,
   busqueda: string,
 ): CasoPorFamilias[] {
-  const q = busqueda.trim().toLowerCase();
+  const q = paraBuscar(busqueda);
   let filas = casos.filter((c) => (familia ? marcasEn(c, familia) > 0 : true));
   if (q) {
-    filas = filas.filter((c) => nombreDelCaso(c).texto.toLowerCase().includes(q) || c.id.toLowerCase() === q);
+    filas = filas.filter((c) => paraBuscar(nombreDelCaso(c).texto).includes(q) || paraBuscar(c.id) === q);
   }
   if (familia) {
     // `sort` es estable: a igual cuenta, el orden del motor.

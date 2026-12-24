@@ -6,6 +6,7 @@
  * 2026-08-20). La fila muestra elegibles Y esperadas — son cosas distintas y
  * la diferencia es el rendimiento del aula (T3 del mismo pliego).
  */
+import { paraBuscar } from "../../../../lib/busqueda";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtInt } from "../../sharedCore";
@@ -165,12 +166,11 @@ export function SeleccionPorFacultadCard({
   if (!facultades.length) return null;
   const facultadActiva =
     facultades.find((f) => f.facultad === activa) ?? facultades[0];
-  const q = query.trim().toLowerCase();
+  const q = paraBuscar(query);
   const titularesVisibles = q
     ? facultadActiva.titulares.filter((c) =>
         [c.titular, ...c.reemplazos].some((f) =>
-          `${texto(f.course_name)} ${texto(f.course_id)} ${texto(f.schedule)} ${texto(f.teacher)}`
-            .toLowerCase()
+          paraBuscar(`${texto(f.course_name)} ${texto(f.course_id)} ${texto(f.schedule)} ${texto(f.teacher)}`)
             .includes(q),
         ),
       )

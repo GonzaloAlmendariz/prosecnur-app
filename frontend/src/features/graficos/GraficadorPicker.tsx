@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../lib/busqueda";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   useEffect,
@@ -142,18 +143,17 @@ export default function GraficadorPicker({
   );
 
   const filteredGraficadores = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("es");
+    const normalizedQuery = paraBuscar(query);
     return inventory.filter((graf) => {
       if (family !== "all" && graficadorCategory(graf) !== family) return false;
       if (!normalizedQuery) return true;
-      const searchable = [
+      const searchable = paraBuscar([
         graf.name,
         graf.titulo_humano,
         graf.descripcion,
         ...graf.args.map((arg) => `${arg.label} ${arg.descripcion ?? ""}`),
       ]
-        .join(" ")
-        .toLocaleLowerCase("es");
+        .join(" "));
       return searchable.includes(normalizedQuery);
     });
   }, [family, inventory, query]);

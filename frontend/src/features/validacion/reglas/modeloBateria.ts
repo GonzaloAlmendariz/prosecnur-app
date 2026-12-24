@@ -8,6 +8,7 @@
  * a `p29_14` comparten `p29`. Las preguntas se cruzan por su código, nunca por
  * su rótulo.
  */
+import { paraBuscar } from "../../../lib/busqueda";
 import type { ExploradorVariable } from "../types";
 
 /** Una pregunta del inventario con la sección del formulario donde vive, si se conoce. */
@@ -36,10 +37,10 @@ export function enOrdenDelFormulario(elegidas: readonly string[], variables: rea
 
 /** Las preguntas que coinciden con la búsqueda, por código o por rótulo. */
 export function buscarPreguntas(q: string, variables: readonly ExploradorVariable[], tope = 60): ExploradorVariable[] {
-  const t = q.trim().toLocaleLowerCase("es");
+  const t = paraBuscar(q);
   if (!t) return [];
   return variables
-    .filter((v) => v.name.toLocaleLowerCase("es").includes(t) || (v.label ?? "").toLocaleLowerCase("es").includes(t))
+    .filter((v) => paraBuscar(v.name).includes(t) || paraBuscar(v.label).includes(t))
     .slice(0, tope);
 }
 

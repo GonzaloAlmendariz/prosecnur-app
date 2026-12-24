@@ -3,6 +3,7 @@
  * etiqueta, el código y cuántas respuestas tiene cada una. Con más de ocho, un
  * buscador. Era `OptionChecklist` de `components/ReglaEditor.tsx`.
  */
+import { paraBuscar } from "../../../../lib/busqueda";
 import { useState } from "react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoInput } from "../../../../components/PulsoInput";
@@ -26,9 +27,9 @@ export function ListaDeOpciones({
 }) {
   const [busqueda, setBusqueda] = useState("");
   const elegidas = new Set(valor);
-  const q = busqueda.trim().toLowerCase();
+  const q = paraBuscar(busqueda);
   const visibles = opciones
-    .filter((o) => !q || o.code.toLowerCase().includes(q) || o.label.toLowerCase().includes(q))
+    .filter((o) => !q || paraBuscar(o.code).includes(q) || paraBuscar(o.label).includes(q))
     .slice(0, compacta ? 80 : 140);
 
   function alternar(codigo: string) {

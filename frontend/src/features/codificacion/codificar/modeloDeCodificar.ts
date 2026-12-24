@@ -2,6 +2,7 @@
 // tarjetas de los códigos con sus respuestas, las cifras de la cabecera y el aviso de "ya marcada" para
 // un lote de respuestas.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import type { Grupo, MarcaPrevia, RespuestaUnica } from "../../../api/codificacion";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { displayRespuestaLabel } from "../codificacionLabels";
@@ -23,9 +24,9 @@ export function filtrarPorCodigo<T extends { texto_normalizado: string }>(
 
 /** Las respuestas que casan con lo buscado, por su texto o por su clave. */
 export function buscarRespuestas<T extends { texto: string; texto_normalizado: string }>(respuestas: readonly T[], consulta: string): T[] {
-  const q = consulta.trim().toLowerCase();
+  const q = paraBuscar(consulta);
   if (!q) return [...respuestas];
-  return respuestas.filter((r) => r.texto.toLowerCase().includes(q) || r.texto_normalizado.includes(q));
+  return respuestas.filter((r) => paraBuscar(r.texto).includes(q) || r.texto_normalizado.includes(q));
 }
 
 /** Una respuesta de la lista: su texto entero, sus veces y los códigos que lleva. */

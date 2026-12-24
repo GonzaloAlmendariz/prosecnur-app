@@ -1,5 +1,6 @@
 // Auditoría de decisiones de SurveyMonkey del asistente de fuentes independientes (sale de BasesPanel.tsx en L6).
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { AlertTriangle, Check, CheckCircle2, Loader2, RefreshCw, Search, SlidersHorizontal, X as XIcon } from "lucide-react";
@@ -164,9 +165,9 @@ function SmDecisionCaseAudit({
   const nearCompleteTotal = rows.filter((row) => row.nearComplete === true).length;
   const manualTotal = manualSet.size;
   function matchesQuery(row: SmDecisionCaseRow) {
-    const q = query.trim().toLowerCase();
+    const q = paraBuscar(query);
     if (!q) return true;
-    const haystack = [
+    const haystack = paraBuscar([
       row.campania,
       row.collector_id,
       row.collector_label,
@@ -177,7 +178,7 @@ function SmDecisionCaseAudit({
       row.estado,
       row.decision,
       row.motivo,
-    ].join(" ").toLowerCase();
+    ].join(" "));
     return q.split(/\s+/).filter(Boolean).every((token) => haystack.includes(token));
   }
   const filtered = rows.filter((row) => {

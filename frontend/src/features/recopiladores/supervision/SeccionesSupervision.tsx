@@ -4,6 +4,7 @@
 // por defecto». El selector es el del kit que ya elige columnas en Material (PulsoSwitch, como «Columnas
 // sensibles»), con búsqueda para las variables del instrumento, que pueden ser cientos.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -40,9 +41,9 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
 }) {
   const [busqueda, setBusqueda] = useState("");
   const { elegidas } = columnas;
-  const filtro = busqueda.trim().toLocaleLowerCase("es-PE");
+  const filtro = paraBuscar(busqueda);
   const variables = useMemo(
-    () => columnas.disponibles.resultados.filter((v) => !filtro || v.nombre.toLocaleLowerCase("es-PE").includes(filtro) || v.etiqueta.toLocaleLowerCase("es-PE").includes(filtro)),
+    () => columnas.disponibles.resultados.filter((v) => !filtro || paraBuscar(v.nombre).includes(filtro) || paraBuscar(v.etiqueta).includes(filtro)),
     [columnas.disponibles.resultados, filtro],
   );
   return (

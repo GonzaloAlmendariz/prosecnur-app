@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../lib/busqueda";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Filter, Search, X } from "lucide-react";
 import type { ProcessingSheetColumn, ProcessingSheetColumnFilter } from "../../api/client";
@@ -74,9 +75,9 @@ function CategoryPanel({
   const selected = new Set(value && typeof value !== "string" && value.op === "in" ? value.values : []);
   const cats = column.categories ?? [];
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = paraBuscar(query);
     if (!q) return cats;
-    return cats.filter((c) => c.label.toLowerCase().includes(q) || c.code.toLowerCase().includes(q));
+    return cats.filter((c) => paraBuscar(c.label).includes(q) || paraBuscar(c.code).includes(q));
   }, [cats, query]);
 
   function commit(next: Set<string>) {
@@ -165,11 +166,11 @@ function RangePanel({
       <div className="pulso-sheet-filter-range">
         <label>
           <span>Mín</span>
-          <input type="number" value={min} onChange={(e) => setMin(e.target.value)} placeholder={column.value_min != null ? String(column.value_min) : ""} />
+          <input type="number" step="any" value={min} onChange={(e) => setMin(e.target.value)} placeholder={column.value_min != null ? String(column.value_min) : ""} />
         </label>
         <label>
           <span>Máx</span>
-          <input type="number" value={max} onChange={(e) => setMax(e.target.value)} placeholder={column.value_max != null ? String(column.value_max) : ""} />
+          <input type="number" step="any" value={max} onChange={(e) => setMax(e.target.value)} placeholder={column.value_max != null ? String(column.value_max) : ""} />
         </label>
       </div>
       {column.value_min != null && column.value_max != null ? (

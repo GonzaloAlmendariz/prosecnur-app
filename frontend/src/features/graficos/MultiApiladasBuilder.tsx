@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../lib/busqueda";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { nombreVisibleDeFuente } from "./baseDeReferencia";
 import { BarraExtraBloque } from "./BarraExtraBloque";
@@ -743,18 +744,18 @@ function VariableChoicePopover({
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const selected = value ? findVar(value, variables, multi) : undefined;
-  const q = query.trim().toLowerCase();
+  const q = paraBuscar(query);
   const options = variables
     .map((v) => ({ ...v, ref: formatVarRef(v.source, v.name, multi) }))
     .filter((v) => !excludeRefs?.has(v.ref) || v.ref === value)
     .filter((v) => {
       if (!q) return true;
       return (
-        v.name.toLowerCase().includes(q) ||
-        v.label.toLowerCase().includes(q) ||
-        v.source.toLowerCase().includes(q) ||
-        (v.seccion ?? "").toLowerCase().includes(q) ||
-        (v.list_name ?? "").toLowerCase().includes(q)
+        paraBuscar(v.name).includes(q) ||
+        paraBuscar(v.label).includes(q) ||
+        paraBuscar(v.source).includes(q) ||
+        paraBuscar(v.seccion).includes(q) ||
+        paraBuscar(v.list_name).includes(q)
       );
     })
     .slice(0, 180);

@@ -11,6 +11,7 @@
 // propio. Se mueve arrastrando la cabecera, nunca sale de la ventana y la lista larga tiene alto fijo.
 // =============================================================================
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, GripVertical, Search, X } from "../../../vendor/lucide-react";
@@ -106,10 +107,10 @@ export function ConnectionConditionPicker({
 
   const filteredItems = useMemo(() => {
     if (!sourceCatalog) return [];
-    const q = query.trim().toLowerCase();
+    const q = paraBuscar(query);
     if (!q) return sourceCatalog.items;
     return sourceCatalog.items.filter(
-      (it) => (it.label ?? "").toLowerCase().includes(q) || (it.name ?? "").toLowerCase().includes(q),
+      (it) => paraBuscar(it.label).includes(q) || paraBuscar(it.name).includes(q),
     );
   }, [sourceCatalog, query]);
   // Con pocas opciones (Sí/No) no hace falta buscador, y la lista mide lo que sus filas: el panel queda bajo y no tapa

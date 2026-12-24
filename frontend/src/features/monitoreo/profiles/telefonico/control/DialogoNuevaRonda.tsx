@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../../../../lib/busqueda";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useModalPropio } from "../../../../../components/salidaDeModal";
@@ -76,9 +77,9 @@ export function DialogoNuevaRonda({
   }, [porcentaje, porcentajeValido, claveAgregados, publico]);
   const previa = vista.previa;
   const encontrados = useMemo(() => {
-    const termino = busqueda.trim().toLowerCase();
+    const termino = paraBuscar(busqueda);
     if (!termino) return [];
-    return base.filter((caso) => [caso.codigo, caso.progres, caso.enumerador].some((valor) => valor.toLowerCase().includes(termino))).slice(0, 12);
+    return base.filter((caso) => [caso.codigo, caso.progres, caso.enumerador].some((valor) => paraBuscar(valor).includes(termino))).slice(0, 12);
   }, [base, busqueda]);
 
   const generar = async () => {

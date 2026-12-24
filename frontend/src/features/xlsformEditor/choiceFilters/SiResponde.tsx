@@ -2,6 +2,7 @@
 // depende el filtro, para elegirlas y ver al lado qué opciones quedan. En una cascada, cada respuesta dice cuántas
 // opciones deja ver; "sin opciones" es el caso que vacía la pregunta.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useState } from "react";
 import { SlidersHorizontal, Search } from "../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -48,8 +49,8 @@ function PreguntaNumerica({ e, valor, atajos, onCambio }: { e: Entrada; valor: s
 function PreguntaConOpciones({ e, valor, cuentas, destello, onCambio }: { e: Entrada; valor: string | string[] | undefined; cuentas?: ReadonlyMap<string, number>; destello: boolean; onCambio: (v: string | string[]) => void }) {
   const [busca, setBusca] = useState("");
   const respuestas = e.respuestas ?? [];
-  const q = busca.trim().toLowerCase();
-  const filas = q ? respuestas.filter((r) => `${r.codigo} ${r.etiqueta}`.toLowerCase().includes(q)) : respuestas;
+  const q = paraBuscar(busca);
+  const filas = q ? respuestas.filter((r) => paraBuscar(`${r.codigo} ${r.etiqueta}`).includes(q)) : respuestas;
   const marcadas = Array.isArray(valor) ? valor : valor ? [valor] : [];
   const pulsar = (codigo: string) => {
     if (e.multiple) onCambio(marcadas.includes(codigo) ? marcadas.filter((x) => x !== codigo) : [...marcadas, codigo]);

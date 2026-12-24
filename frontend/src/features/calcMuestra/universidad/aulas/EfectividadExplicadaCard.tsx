@@ -12,6 +12,7 @@
  * Las tablas de referencia se DERIVAN de las filas del motor (no son curvas
  * copiadas en prosa: un solo dueño del dato).
  */
+import { paraBuscar } from "../../../../lib/busqueda";
 import { useMemo, useState } from "react";
 import { fmtInt } from "../../sharedCore";
 import {
@@ -79,15 +80,14 @@ export function EfectividadExplicadaCard({
   // el periodo es dato de la fila (auditoría), no copy de pantalla.
   const refTexto =
     fuente.tipo === "historico" ? "histórico del estudio anterior" : "estudio de calibración";
-  const q = query.trim().toLowerCase();
+  const q = paraBuscar(query);
   const enFacultad = facSel
     ? conCuenta.filter((f) => (texto(f.faculty_aula) || texto(f.faculty)).toUpperCase() === facSel)
     : conCuenta;
   const candidatas = q
     ? enFacultad
         .filter((f) =>
-          `${texto(f.course_name)} ${texto(f.course_id)} ${texto(f.schedule)} ${texto(f.teacher)} ${texto(f.faculty_aula) || texto(f.faculty)}`
-            .toLowerCase()
+          paraBuscar(`${texto(f.course_name)} ${texto(f.course_id)} ${texto(f.schedule)} ${texto(f.teacher)} ${texto(f.faculty_aula) || texto(f.faculty)}`)
             .includes(q),
         )
         .slice(0, 8)

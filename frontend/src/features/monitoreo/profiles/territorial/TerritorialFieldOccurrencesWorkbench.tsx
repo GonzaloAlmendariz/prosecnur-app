@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../../../lib/busqueda";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import {
@@ -436,7 +437,7 @@ function buildOccurrenceAlertReviewItems({
       meta,
       detail,
       value: OCCURRENCE_STATUS_META[row.status].label,
-      searchText: `${title} ${meta} ${detail} ${row.search_text}`.toLocaleLowerCase("es-PE"),
+      searchText: paraBuscar(`${title} ${meta} ${detail} ${row.search_text}`),
     };
   });
 
@@ -452,7 +453,7 @@ function buildOccurrenceAlertReviewItems({
       meta,
       detail,
       value: formatMetric(row.no_efectivas || row.intentos),
-      searchText: `${title} ${meta} ${detail}`.toLocaleLowerCase("es-PE"),
+      searchText: paraBuscar(`${title} ${meta} ${detail}`),
     };
   });
 
@@ -468,7 +469,7 @@ function buildOccurrenceAlertReviewItems({
       meta: compactParts([occurrenceRecordStamp(row), row.responsable, place]),
       detail,
       value: row.route_match_status || "Revisar",
-      searchText: `${title} ${place} ${detail} ${row.route_match_status}`.toLocaleLowerCase("es-PE"),
+      searchText: paraBuscar(`${title} ${place} ${detail} ${row.route_match_status}`),
     };
   });
 
@@ -489,7 +490,7 @@ function buildOccurrenceAlertReviewItems({
       meta: compactParts([occurrenceRecordStamp(row), row.responsable, occurrenceRecordPlace(row)]),
       detail,
       value: rate,
-      searchText: `${title} ${detail} ${row.responsable}`.toLocaleLowerCase("es-PE"),
+      searchText: paraBuscar(`${title} ${detail} ${row.responsable}`),
     };
   });
 
@@ -549,10 +550,10 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
   );
   const occurrenceAssetCatalogKey = `occurrences::${selectedProfile?.id || selectedProfileId || "default"}::${occurrenceBaseUrl}`;
   const filteredOccurrenceAssets = useMemo(() => {
-    const q = assetQuery.trim().toLocaleLowerCase("es-PE");
+    const q = paraBuscar(assetQuery);
     return occurrenceAssets
       .filter((asset) => {
-        const haystack = `${asset.name} ${asset.uid}`.toLocaleLowerCase("es-PE");
+        const haystack = paraBuscar(`${asset.name} ${asset.uid}`);
         return !q || haystack.includes(q);
       })
       .sort((a, b) => {
@@ -612,7 +613,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
     return counts;
   }, [alertReviewItems]);
   const filteredAlertItems = useMemo(() => {
-    const query = alertSearch.trim().toLocaleLowerCase("es-PE");
+    const query = paraBuscar(alertSearch);
     return alertReviewItems
       .filter((item) => alertFilter === "todos" || item.kind === alertFilter)
       .filter((item) => !query || item.searchText.includes(query))
@@ -1433,7 +1434,7 @@ function buildOccurrenceRegisterRows(rows: OccurrenceRouteUmpRow[]) {
         : row.advance_started
           ? `${advanceLabel}, sin reporte`
           : "Sin reporte";
-    const searchText = [
+    const searchText = paraBuscar([
       row.search_text,
       title,
       routeMeta,
@@ -1442,7 +1443,7 @@ function buildOccurrenceRegisterRows(rows: OccurrenceRouteUmpRow[]) {
       reporter,
       dateLabel,
       sourceLabel,
-    ].join(" ").toLocaleLowerCase("es-PE");
+    ].join(" "));
     return {
       row,
       status,
@@ -1488,7 +1489,7 @@ function OccurrenceRegisterWorkspace({ rows }: { rows: OccurrenceRouteUmpRow[] }
     Array.from(new Set(registerRows.map((item) => item.row.distrito).filter(Boolean))).sort((a, b) => a.localeCompare(b, "es-PE"))
   ), [registerRows]);
   const filteredRows = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("es-PE");
+    const query = paraBuscar(search);
     return registerRows.filter((item) => {
       if (statusFilter !== "todos" && item.status !== statusFilter) return false;
       if (districtFilter !== "todos" && item.row.distrito !== districtFilter) return false;
@@ -1624,8 +1625,8 @@ function OccurrenceUmpWorkspace({ rows, allRows, onExportUmp }: {
     if (districtFilter !== "todos" && row.distrito !== districtFilter) return false;
     if (responsableFilter !== "todos" && row.responsable !== responsableFilter) return false;
     if (outcomeFilter !== "todos" && row.dominant_outcome?.key !== outcomeFilter) return false;
-    const q = search.trim().toLocaleLowerCase("es-PE");
-    return !q || row.search_text.includes(q);
+    const q = paraBuscar(search);
+    return !q || paraBuscar(row.search_text).includes(q);
   }), [districtFilter, outcomeFilter, responsableFilter, rows, search, statusFilter]);
   const selectedRow = filteredRows.find((row) => row.id === selectedId) ?? filteredRows[0] ?? null;
   const counts = useMemo(() => {

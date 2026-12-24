@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../../../lib/busqueda";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -615,10 +616,10 @@ function TerritorialSourceConsoleImpl({
   const entregandoPadron = plantillaPadron.enCurso || codigosPadron.enCurso;
 
   const filteredAssets = useMemo(() => {
-    const q = assetQuery.trim().toLocaleLowerCase("es-PE");
+    const q = paraBuscar(assetQuery);
     return assets
       .filter((asset) => assetFilter === "all" || asset.deployment_active)
-      .filter((asset) => !q || `${asset.name} ${asset.uid}`.toLocaleLowerCase("es-PE").includes(q))
+      .filter((asset) => !q || paraBuscar(`${asset.name} ${asset.uid}`).includes(q))
       .sort((a, b) => {
         if (a.uid === activeAssetUid) return -1;
         if (b.uid === activeAssetUid) return 1;

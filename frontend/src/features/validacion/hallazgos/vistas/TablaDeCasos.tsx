@@ -25,6 +25,7 @@
  * desplaza en horizontal, la tabla es dueña de ese eje y el encabezado sigue
  * con ella.
  */
+import { paraBuscar } from "../../../../lib/busqueda";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Search } from "../../../../vendor/lucide-react";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -73,13 +74,13 @@ export function TablaDeCasos({
   const idCausa = useId();
   const [busqueda, setBusqueda] = useState("");
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = paraBuscar(busqueda);
     if (!q) return filas;
     return filas.filter(
       (f) =>
-        (f.id ?? "").toLowerCase().includes(q) ||
-        (f.id ? rotuloDeCaso(f.id).texto.toLowerCase().includes(q) : false) ||
-        Object.values(f.valores).some((v) => v.toLowerCase().includes(q)),
+        paraBuscar(f.id).includes(q) ||
+        (f.id ? paraBuscar(rotuloDeCaso(f.id).texto).includes(q) : false) ||
+        Object.values(f.valores).some((v) => paraBuscar(v).includes(q)),
     );
   }, [busqueda, filas]);
   const [paginaPedida, setPaginaPedida] = useState(0);

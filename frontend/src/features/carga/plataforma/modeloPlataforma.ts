@@ -44,6 +44,7 @@
  *  - Cancelar tarde: el worker pudo terminar antes de morir y `job_poll`
  *    lo cosecha como `done` (jobs.R:317-327) → «cancelé y aun así se importó».
  */
+import { paraBuscar } from "../../../lib/busqueda";
 import type { ConnectionTokenState } from "../../../api/multiIntegrado";
 import type { EstudioPayload } from "../../../api/estudio";
 import type {
@@ -219,10 +220,10 @@ export function normalizarCatalogo(proveedor: ProveedorPlataforma, raw: unknown)
 }
 
 export function filtrarCatalogo(items: readonly ItemCatalogo[], consulta: string): ItemCatalogo[] {
-  const q = consulta.trim().toLowerCase();
+  const q = paraBuscar(consulta);
   if (!q) return [...items];
   return items.filter((item) =>
-    `${item.titulo} ${item.alias ?? ""} ${item.id}`.toLowerCase().includes(q),
+    paraBuscar(`${item.titulo} ${item.alias ?? ""} ${item.id}`).includes(q),
   );
 }
 
