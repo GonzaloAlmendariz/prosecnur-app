@@ -2658,7 +2658,7 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   s_clean$project_dirty_reasons <- NULL
   s_clean$project_last_saved_at <- NULL
   saveRDS(s_clean, file = file.path(stage_dir, "state.rds"),
-          version = 3, compress = "xz")
+          version = 3, compress = getOption("prosecnurapp.pulso_compresion", "xz"))
 
   # 3) Manifest JSON
   app_version <- tryCatch(

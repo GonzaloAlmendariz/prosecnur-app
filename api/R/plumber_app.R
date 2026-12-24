@@ -83,6 +83,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
   } else {
     pr <- mount_jobs(pr)
     pr <- mount_proyecto(pr)
+    pr <- mount_proyecto_recuperacion(pr)
     pr <- mount_proteccion_diseno(pr)   # ADR 0162: clave que protege el diseño del estudio
     pr <- mount_project_overview(pr)
     pr <- mount_carga(pr)
@@ -292,6 +293,7 @@ run_app <- function(host = "127.0.0.1", port = 8787L,
       # de apagar (medido en la prueba real del 2026-12-01). Por eso el aviso va en try() y se sale directo.
       try(message("[prosecnur-app] El proceso que lanzó este backend ya no existe: apagando."), silent = TRUE)
       try(jobs_kill_all(), silent = TRUE)
+      try(.pulso_recuperacion_al_salir(inesperado = TRUE), silent = TRUE)
       quit(save = "no", status = 0)
     }
 
@@ -308,6 +310,7 @@ run_app <- function(host = "127.0.0.1", port = 8787L,
           message(sprintf("[prosecnur-app] Timeout con %d job(s) activos, matando.", running))
           jobs_kill_all()
         }
+        try(.pulso_recuperacion_al_salir(inesperado = FALSE), silent = TRUE)
         message("[prosecnur-app] Shutdown: quit().")
         quit(save = "no", status = 0)
       }
@@ -316,6 +319,7 @@ run_app <- function(host = "127.0.0.1", port = 8787L,
     later::later(tick, delay = tick_interval)
   }
   later::later(tick, delay = tick_interval)
+  .pulso_recuperacion_iniciar()
 
   message(sprintf("[prosecnur-app] Listening on %s", url))
   plumber::pr_set_docs(pr, FALSE)
