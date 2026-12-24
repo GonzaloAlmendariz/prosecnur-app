@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { altoQueMuestraTodo, bloquesRecortados } from "./ajustarAlto";
+import { altoQueMuestraTodo, bloquesRecortados } from "./altoQueFalta";
 
 const lienzo = () => {
   const el = document.createElement("div");

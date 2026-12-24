@@ -1,5 +1,5 @@
 /**
- * El botón "Ajustar alto" al pie de cada bloque del lienzo que deja opciones fuera (`ajustarAlto.ts`). Va en la capa de
+ * El botón "Ajustar alto" al pie de cada bloque del lienzo que deja opciones fuera (`altoQueFalta.ts`). Va en la capa de
  * pantalla, sin escala, en la línea de la base. Un bloque que ya lleva un aviso de límite no lo muestra: el aviso ocupa
  * ese lugar y su salida es otra.
  */
@@ -9,7 +9,7 @@ import { useRef } from "react";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import type { Bloque } from "../../modelo/tipos";
 import { escalarRect, rectDe, type Pasos } from "../geometriaLienzo";
-import { altoQueMuestraTodo, useBloquesRecortados } from "./ajustarAlto";
+import { altoQueMuestraTodo, useBloquesRecortados } from "./altoQueFalta";
 
 export type AjustarAltoProps = {
   bloques: readonly Bloque[];
