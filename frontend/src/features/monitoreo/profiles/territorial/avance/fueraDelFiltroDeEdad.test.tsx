@@ -50,7 +50,7 @@ describe("encuestas fuera del filtro de edad en el avance (Z21)", () => {
 
   it("la insignia de Avance de la cabecera lo lleva en su lectura", () => {
     expect(insigniasDelModo(lecturaDelAvance(CON_FILTRO), null).avance).toMatchObject({
-      lectura: "37 casos que cuentan de una meta de 36; 3 encuestas quedan fuera del filtro de edad (18 a 25 años)",
+      lectura: "37 efectivas de una meta de 36; 3 encuestas quedan fuera del filtro de edad (18 a 25 años)",
     });
   });
 
@@ -66,6 +66,6 @@ describe("encuestas fuera del filtro de edad en el avance (Z21)", () => {
     const html = pintar(CORTE_DE_RESUMEN as MonitoreoTerritorialDashboard);
     expect(html).not.toContain("filtro de edad");
     expect(html).not.toContain("por edad");
-    expect(insigniasDelModo(lecturaDelAvance(CORTE_DE_RESUMEN as MonitoreoTerritorialDashboard), null).avance).toMatchObject({ lectura: "37 casos que cuentan de una meta de 36" });
+    expect(insigniasDelModo(lecturaDelAvance(CORTE_DE_RESUMEN as MonitoreoTerritorialDashboard), null).avance).toMatchObject({ lectura: "37 efectivas de una meta de 36" });
   });
 });

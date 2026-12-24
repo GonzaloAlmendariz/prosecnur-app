@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import { brechasDelCorte, repartoDeBrechas, type BrechaDeCurso } from "./brechasDelCorte";
 import { facultadCorta } from "./facultadEnPalabras";
 import { fmt, pctPerfil } from "./kpisDeAulas";
@@ -106,7 +107,7 @@ export function AulasBrechasDelCorte({ filas, onRelevo }: {
           </caption>
           <thead>
             <tr>
-              <th scope="col">Curso-horario</th>
+              <th scope="col"><Termino>Curso-horario</Termino></th>
               <th scope="col">Cuándo</th>
               <th scope="col" className="es-num">Rinde</th>
               <th scope="col" className="es-num">Faltan</th>
@@ -169,7 +170,7 @@ function Fila({ b, onRelevo }: { b: BrechaDeCurso; onRelevo?: (codigo: string) =
           // Elegir un lado en silencio esconde que alguien marcó esa casilla.
           <span className="aulas-brc-conflicto">
             revisar el parte
-            {b.enElAula != null ? <em>dice aplicada, {fmt(b.enElAula)} en el aula, 0 válidas</em> : null}
+            {b.enElAula != null ? <em>dice aplicada, {fmt(b.enElAula)} en el aula, 0 efectivas</em> : null}
           </span>
         ) : b.severidad === "sin_aplicar" ? (
           <span className="aulas-brc-nada">sin campo</span>
@@ -185,7 +186,7 @@ function Fila({ b, onRelevo }: { b: BrechaDeCurso; onRelevo?: (codigo: string) =
             {b.efectivas === 0 && b.enElAula != null ? (
               <em>{b.enElAula === 0
                 ? "el parte no encontró a nadie"
-                : `${fmt(b.enElAula)} en el aula, ninguna válida`}</em>
+                : `${fmt(b.enElAula)} en el aula, ninguna efectiva`}</em>
             ) : (
               // Contra lo que preveía SU facultad: sin esa referencia, el
               // porcentaje no dice si es bueno o malo.

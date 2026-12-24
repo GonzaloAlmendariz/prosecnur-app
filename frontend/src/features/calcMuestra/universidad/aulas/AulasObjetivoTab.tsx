@@ -9,6 +9,7 @@
  * única vez "cuota de aulas por facultad" y "reemplazo (M1, M2…)".
  */
 import { CheckCircle2 } from "lucide-react";
+import { Termino } from "../../../../components/Termino";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
@@ -173,10 +174,10 @@ export function AulasObjetivoTab({
                 <thead>
                   <tr>
                     <th>Facultad</th>
-                    <th>Cuota</th>
+                    <th><Termino>Cuota</Termino></th>
                     {showEstAula && <th>Est./curso-horario</th>}
-                    <th>Titulares</th>
-                    {showReemplazos && <th>Reservas</th>}
+                    <th><Termino>Titulares</Termino></th>
+                    {showReemplazos && <th><Termino>Reservas</Termino></th>}
                     {showExtra && <th>Extra</th>}
                     {showTotal && <th>A coordinar</th>}
                   </tr>

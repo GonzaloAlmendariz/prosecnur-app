@@ -110,9 +110,9 @@ const ACCIONES: Readonly<Record<string, string>> = {
   graficos_consolidado_draft: "Se cambió el informe consolidado",
   graficos_consolidado_draft_set: "Se cambió el informe consolidado",
   graficos_consolidado_start: "Se cambió el informe consolidado",
-  dashboard_source: "Se cambió la base del Dashboard",
-  dashboard_config: "Se cambió la configuración del Dashboard",
-  dashboard_curacion: "Se cambió la selección del Dashboard",
+  dashboard_source: "Se cambió la base del tablero",
+  dashboard_config: "Se cambió la configuración del tablero",
+  dashboard_curacion: "Se cambió la selección del tablero",
 
   // Campo
   monitoreo_config: "Se cambió la configuración de Monitoreo",

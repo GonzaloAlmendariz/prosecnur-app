@@ -1,3 +1,4 @@
+import { Termino } from "../../../../components/Termino";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -258,7 +259,7 @@ function TerritorialReviewCasesWorkbenchImpl({
                         <tr>
                           <th>Fecha</th>
                           <th>Hora</th>
-                          <th>UMP</th>
+                          <th><Termino>UMP</Termino></th>
                           <th>Manzana</th>
                           <th>Distrito</th>
                           <th>Encuestador</th>

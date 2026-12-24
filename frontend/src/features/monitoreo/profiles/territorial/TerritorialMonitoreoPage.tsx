@@ -12,6 +12,7 @@ import {
   Search,
   ShieldAlert,
 } from "lucide-react";
+import { Termino } from "../../../../components/Termino";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import {
   apiMonitoreoState,
@@ -314,7 +315,7 @@ function territorialReportKpis(
 function StatTile({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "good" | "warn" | "danger" }) {
   return (
     <div className={`ter-stat ter-stat--${tone}`}>
-      <span>{label}</span>
+      <span><Termino>{label}</Termino></span>
       <strong>{value}</strong>
     </div>
   );
@@ -610,7 +611,7 @@ function RouteView({ reports }: { reports: MonitoreoTerritorialDashboard | null 
             { key: "mz", label: "Manzana", render: (row) => `${row.zona || ""}, ${row.manzana || row.id_manzana || ""}` },
             { key: "distrito", label: "Distrito", render: (row) => row.distrito },
             { key: "tipo", label: "Tipo", render: (row) => row.tipo_manzana },
-            { key: "validas", label: "Válidas", render: (row) => fmt(row.validas) },
+            { key: "validas", label: "Efectivas", render: (row) => fmt(row.validas) },
             { key: "meta", label: "Meta", render: (row) => fmt(row.meta, "S/D") },
           ]}
         />
@@ -777,7 +778,7 @@ function ValidationView({
             { key: "ump", label: "UMP", render: (row) => row.ump || "" },
             { key: "mz", label: "Manzana", render: (row) => `${row.zona || ""}, ${row.manzana || row.id_manzana || ""}` },
             { key: "tipo", label: "Tipo", render: (row) => row.tipo_manzana || "titular" },
-            { key: "validas", label: "Válidas", render: (row) => fmt(row.validas) },
+            { key: "validas", label: "Efectivas", render: (row) => fmt(row.validas) },
             { key: "responsable", label: "Responsable", render: (row) => row.responsable || "" },
           ]}
         />
@@ -799,7 +800,7 @@ function AdvanceView({ reports }: { reports: MonitoreoTerritorialDashboard | nul
   return (
     <div className="ter-stack">
       <div className="ter-stat-row">
-        <StatTile label="Válidas" value={fmt(territorialReportKpis(reports).validas)} tone="good" />
+        <StatTile label="Efectivas" value={fmt(territorialReportKpis(reports).validas)} tone="good" />
         <StatTile label="Meta" value={fmt(territorialReportKpis(reports).meta, "S/D")} />
         <StatTile label="Avance" value={pct(territorialReportKpis(reports).avance_pct)} tone="good" />
         <StatTile label="Brecha" value={fmt(reports.advance?.brecha, "S/D")} tone="warn" />
@@ -814,7 +815,7 @@ function AdvanceView({ reports }: { reports: MonitoreoTerritorialDashboard | nul
           empty="No hay avance por distrito hidratado."
           columns={[
             { key: "distrito", label: "Distrito", render: (row) => row.distrito },
-            { key: "validas", label: "Válidas", render: (row) => fmt(row.validas) },
+            { key: "validas", label: "Efectivas", render: (row) => fmt(row.validas) },
             { key: "meta", label: "Meta", render: (row) => fmt(row.meta, "S/D") },
             { key: "avance", label: "Avance", render: (row) => pct(row.avance_pct) },
             // Z23: con cuotas cuya meta vive en la sede, la falta del distrito se mide allá y no hay número propio.
@@ -834,7 +835,7 @@ function AdvanceView({ reports }: { reports: MonitoreoTerritorialDashboard | nul
           columns={[
             { key: "fecha", label: "Fecha", render: (row) => row.date_label || row.date },
             { key: "total", label: "Total", render: (row) => fmt(row.total) },
-            { key: "validas", label: "Válidas", render: (row) => fmt(row.validas) },
+            { key: "validas", label: "Efectivas", render: (row) => fmt(row.validas) },
             { key: "revision", label: "Revisión", render: (row) => fmt(row.revision) },
           ]}
         />

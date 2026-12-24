@@ -82,7 +82,7 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
             id="distancia"
             encabezado={<RotuloDePestana />}
             titulo="Distancia del GPS a la manzana"
-            base={`${fmt(modelo.distancia.base)} que cuentan con GPS cruzable`}
+            base={`${fmt(modelo.distancia.base)} efectivas con GPS cruzable`}
             criterio="En observación desde 150 m"
             mediana={modelo.distancia.mediana != null ? `Mediana ${fmt(Math.round(modelo.distancia.mediana))} m` : "Sin mediana"}
             histograma={modelo.distancia}
@@ -204,9 +204,9 @@ function MatrizPorDistrito({ modelo, sinDistancia }: { modelo: ReturnType<typeof
       data-qa-geometry-member="matriz"
       titulo={titulo}
       tituloId="mon-sen-matriz"
-      bajada={<>{fmt(modelo.total.casos + modelo.sinDistrito)} que cuentan
-        {modelo.fuera ? <span className="mon-ter-cuenta" title="Sin consentimiento o no válidas: no entran a las señales">{fmt(modelo.fuera)} fuera del conteo</span> : null}
-        {!porEncuestador && modelo.sinDistrito ? <span className="mon-ter-cuenta" title="Cuentan pero no traen distrito: no entran a la matriz">{fmt(modelo.sinDistrito)} sin distrito</span> : null}</>}
+      bajada={<>{fmt(modelo.total.casos + modelo.sinDistrito)} efectivas
+        {modelo.fuera ? <span className="mon-ter-cuenta" title="Sin consentimiento o no efectivas: no entran a las señales">{fmt(modelo.fuera)} fuera del conteo</span> : null}
+        {!porEncuestador && modelo.sinDistrito ? <span className="mon-ter-cuenta" title="Efectivas que no traen distrito: no entran a la matriz">{fmt(modelo.sinDistrito)} sin distrito</span> : null}</>}
       acciones={
         <GlidingRadioGroup
           className="pulso-segmentado is-compacto mon-sen-corte"

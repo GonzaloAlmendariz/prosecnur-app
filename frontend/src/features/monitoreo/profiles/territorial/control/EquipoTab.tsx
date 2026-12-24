@@ -1,3 +1,4 @@
+import { Termino } from "../../../../../components/Termino";
 import { useRetirarPanelSinElemento } from "../../../core/panelSinElemento";
 import { memo, useMemo } from "react";
 import { Ban, Users, X } from "lucide-react";
@@ -16,6 +17,7 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./equipo.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
 import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 /**
@@ -98,12 +100,12 @@ function EquipoTabImpl({
                 <th scope="col">Encuestador</th>
                 {conExcepcion ? <th scope="col" className="is-estado">Estado</th> : null}
                 <th scope="col" className="is-num">Recibidas</th>
-                <th scope="col" className="is-num" title="Efectivas de la plataforma que no se anularon, en observación incluidas, por quien las envió: la base del avance">Cuentan</th>
-                {porCuotas ? null : <th scope="col" className="is-num">UMP</th>}
+                <th scope="col" className="is-num" title="Efectivas de la plataforma que no se anularon, en observación incluidas, por quien las envió: la base del avance">Efectivas</th>
+                {porCuotas ? null : <th scope="col" className="is-num"><Termino>UMP</Termino></th>}
                 <th scope="col" className="is-distritos">Distritos</th>
                 {conGpsObservado ? <th scope="col">GPS observado</th> : null}
                 <th scope="col" className="is-num is-cortas">Menos de 5{"\u00a0"}min</th>
-                <th scope="col" className="is-por-dia">Cuentan por día</th>
+                <th scope="col" className="is-por-dia">Efectivas por día</th>
                 <th scope="col" className="is-num" title="Cada respuesta una vez, por su motivo principal, como en la bandeja">Casos en observación</th>
                 {coordinacion ? (
                   <>
@@ -194,7 +196,7 @@ function Sparkline({ valores, codigo }: { valores: readonly number[]; codigo: st
   const maximo = Math.max(1, ...valores);
   const total = valores.reduce((suma, valor) => suma + valor, 0);
   return (
-    <svg className="mon-eq-spark" viewBox={`0 0 ${valores.length * 4} 16`} preserveAspectRatio="none" role="img" aria-label={`${codigo}: ${fmt(total)} que cuentan en ${fmt(valores.filter(Boolean).length)} días`}>
+    <svg className="mon-eq-spark" viewBox={`0 0 ${valores.length * 4} 16`} preserveAspectRatio="none" role="img" aria-label={`${codigo}: ${fmt(total)} efectivas en ${fmt(valores.filter(Boolean).length)} días`}>
       {valores.map((valor, indice) => (
         <rect key={indice} x={indice * 4} width={3} y={16 - (valor / maximo) * 16} height={(valor / maximo) * 16} />
       ))}
@@ -203,12 +205,16 @@ function Sparkline({ valores, codigo }: { valores: readonly number[]; codigo: st
 }
 
 /**
- * Inspector del código. Con él abierto la tabla suelta Estado, "Cuentan por día"
+ * Inspector del código. Con él abierto la tabla suelta Estado, "Efectivas por día"
  * y las columnas de coordinación, que se leen aquí (M5, 16/11); con la tabla
  * angosta suelta también Distritos, que aquí van en su lista. Entra deslizando
  * desde su borde y, al cambiar de código, su cuerpo se funde (M4): la `key` del
  * código reinicia la entrada sin volver a deslizar el panel.
  */
+function oVacio(valor: number | null | undefined) {
+  return valor == null ? SIN_CIFRA : fmt(valor);
+}
+
 function InspectorDeCodigo({
   fila,
   coordinacion,
@@ -237,13 +243,13 @@ function InspectorDeCodigo({
           </button>
         </header>
         <dl className="mon-eq-cifras">
-          <div><dt>Cuentan</dt><dd>{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</dd></div>
-          {porCuotas ? null : <div><dt>UMP</dt><dd>{fmt(fila.umps)}</dd></div>}
-          <div><dt>Casos en observación</dt><dd>{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</dd></div>
+          <div><dt><Termino>Efectivas</Termino></dt><dd>{oVacio(fila.cuentan)}</dd></div>
+          {porCuotas ? null : <div><dt><Termino>UMP</Termino></dt><dd>{fmt(fila.umps)}</dd></div>}
+          <div><dt>Casos en observación</dt><dd>{oVacio(fila.enObservacion)}</dd></div>
         </dl>
         {fila.porDia ? (
           <section aria-labelledby="mon-eq-por-dia">
-            <h4 id="mon-eq-por-dia" className="mon-eq-subtitulo">Cuentan por día</h4>
+            <h4 id="mon-eq-por-dia" className="mon-eq-subtitulo">Efectivas por día</h4>
             <Sparkline valores={fila.porDia} codigo={fila.codigo} />
           </section>
         ) : null}

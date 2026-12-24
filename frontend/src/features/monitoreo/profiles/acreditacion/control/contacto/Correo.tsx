@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Termino } from "../../../../../../components/Termino";
 import { EstadoChip } from "../../../../../../components/EstadoChip";
 import { Download, Loader2, Mail, RefreshCw } from "lucide-react";
 import type { MonitoreoMailchimpAudiencia, MonitoreoMailchimpEstado } from "../../../../../../api/monitoreoMailchimp";
@@ -70,7 +71,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
             <table className="acr-pub-tabla acr-co-matriz">
               <thead>
                 <tr>
-                  <th scope="col">Público</th>
+                  <th scope="col"><Termino>Público</Termino></th>
                   <th scope="col" className="is-num" title="Personas del universo con un correo válido en la audiencia">Alcanzable</th>
                   {Array.from({ length: secuencia.columnas }, (_, indice) => <th key={indice} scope="col" className="acr-co-col">{rotuloDeColumna(indice + 1)}</th>)}
                   <th scope="col">Ritmo</th>

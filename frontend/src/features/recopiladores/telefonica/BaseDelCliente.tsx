@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { Termino } from "../../../components/Termino";
 import {
   apiMaterialTelefonicaBaseCliente,
   apiMaterialTelefonicaColumnasBaseCliente,
@@ -375,7 +376,7 @@ function CasosLeidos({ base, declarados }: { base: Base; declarados: { muestra: 
       <dt>Teléfonos por caso</dt><dd>{base.telefonos !== declarados.telefonos && declarados.telefonos > 0
         ? `${textoDeTelefonos(base.telefonos)} (se declararon ${fmt(declarados.telefonos)})`
         : textoDeTelefonos(base.telefonos)}</dd>
-      <dt>Estratos</dt><dd><Columnas nombres={base.estratos} /></dd>
+      <dt><Termino>Estratos</Termino></dt><dd><Columnas nombres={base.estratos} /></dd>
       <dt>Otras columnas</dt><dd><Columnas nombres={base.otras_columnas} /></dd>
     </dl>
   );

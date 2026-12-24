@@ -129,7 +129,7 @@ describe("Avance › Salidas: la fila entera elige su vista previa (M15)", () =>
 describe("modelos de la vista por salida", () => {
   it("producción por encuestador: código y nombre aparte, sin cero inventado y sin total", () => {
     const tabla = tablaTerritorialDeProduccion(REPORTS);
-    expect(tabla?.cabecera).toEqual(["Código", "Encuestador", "Recibidas", "Cuentan", "UMP"]);
+    expect(tabla?.cabecera).toEqual(["Código", "Encuestador", "Recibidas", "Efectivas", "UMP"]);
     expect(tabla?.total).toBeUndefined();
     const celdas = tabla?.filas.map((fila) => fila.celdas);
     expect(celdas).toContainEqual(["P402", "Quispe Mamani Rosa", "7", "—", "1"]);

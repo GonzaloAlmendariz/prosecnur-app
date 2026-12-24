@@ -1,5 +1,6 @@
 import { memo, useMemo, type CSSProperties } from "react";
 import { Info, Target } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
@@ -159,7 +160,9 @@ function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: Mo
       </svg>
       <div className="mon-res-cifra-texto">
         <p className="mon-res-cifra-numero"><CifraQueCuenta as="b" clave="territorial:resumen:cuentan" valor={modelo.cuentan} formato={fmt} /> / {fmt(modelo.meta)}</p>
-        <p className="mon-res-base" title={modelo.cabecera?.base || "Casos que cuentan para la meta, sobre la meta de la fase"}>Cuentan para la meta</p>
+        {modelo.cabecera?.base
+          ? <p className="mon-res-base" title={modelo.cabecera.base}>Efectivas</p>
+          : <p className="mon-res-base"><Termino>Efectivas</Termino></p>}
         {modelo.cabecera ? (
           <>
             {modelo.cabecera.sinCuota ? <p className="mon-res-base">Sin cuota: <CifraQueCuenta as="b" clave="territorial:resumen:sin-cuota" valor={modelo.cabecera.sinCuota} formato={fmt} /></p> : null}
@@ -342,16 +345,16 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
           <thead>
             <tr>
               <th scope="col">Distrito</th>
-              <th scope="col">Cuentan / meta</th>
+              <th scope="col">Efectivas / meta</th>
               <th scope="col" className="is-num">Avance</th>
-              <th scope="col" className="is-num">En observación</th>
+              <th scope="col" className="is-num"><Termino>En observación</Termino></th>
               <th scope="col" className="is-num">No cuentan</th>
               {cuotas ? (
                 <>
                   <th scope="col" className="is-num">{cuotas.zonas.some((z) => z.marginales.length > 0) ? "Metas" : "Celdas"}</th>
                   <th scope="col" title={`Efectivas por día, del ${modelo.ritmo[0]?.rotulo ?? ""} al ${modelo.ritmo.at(-1)?.rotulo ?? ""}`}>Por día</th>
                 </>
-              ) : <th scope="col">UMP</th>}
+              ) : <th scope="col"><Termino>UMP</Termino></th>}
             </tr>
           </thead>
           <tbody>

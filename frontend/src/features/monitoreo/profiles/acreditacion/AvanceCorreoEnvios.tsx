@@ -1,5 +1,6 @@
 import { Fragment, useId, useMemo, useState } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import type { MonitoreoMailchimpEnvio } from "../../../../api/monitoreoMailchimp";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { ChevronDown, ChevronRight, Send } from "../../../../vendor/lucide-react";
@@ -101,7 +102,7 @@ export function AvanceCorreoEnvios({
                 <th scope="col">Fecha</th>
                 <th scope="col">Envío</th>
                 <th scope="col">Tipo</th>
-                <th scope="col">Público</th>
+                <th scope="col"><Termino>Público</Termino></th>
                 <th scope="col" className="is-num es-grupo">Enviados</th>
                 <th scope="col" className="is-num">Entregados</th>
                 <th scope="col" className="is-num">Rebotes duros y blandos</th>

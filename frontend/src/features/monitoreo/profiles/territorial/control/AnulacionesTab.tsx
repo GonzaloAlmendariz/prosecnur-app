@@ -1,5 +1,6 @@
 import { memo, useMemo, useState, type CSSProperties } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import {
@@ -151,7 +152,7 @@ function AnulacionesTabImpl({
           <table className="mon-anu-tabla">
             <thead>
               <tr>
-                <th scope="col">UMP</th>
+                <th scope="col"><Termino>UMP</Termino></th>
                 <th scope="col">Manzana</th>
                 <th scope="col">Distrito</th>
                 <th scope="col" className="is-num">Casos anulados</th>

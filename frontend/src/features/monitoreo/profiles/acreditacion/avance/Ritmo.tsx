@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { CalendarRange, ListChecks } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import type { MonitoreoStrategyPhase } from "../../../../../api/client";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
@@ -138,7 +139,7 @@ export function RitmoVista({ actores, diarioGeneral, diarioPorPublico, fuentes, 
             <table className="acr-pub-tabla acr-ri-calor">
               <thead>
                 <tr>
-                  <th scope="col">Público</th>
+                  <th scope="col"><Termino>Público</Termino></th>
                   {mapa.semanas.map((semana) => <th key={semana} scope="col" className="is-num">{fechaCorta(semana)}</th>)}
                 </tr>
               </thead>

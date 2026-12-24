@@ -39,7 +39,7 @@ export function impactoEnFrases(impacto: MonitoreoTerritorialProductionAnnulment
   const antes = Number(impacto.before?.valid_responses);
   const despues = Number(impacto.after?.valid_responses);
   if (Number.isFinite(antes) && Number.isFinite(despues)) {
-    lineas.push({ clave: "estudio", texto: `Estudio: ${fmt(antes)} → ${fmt(despues)} que cuentan` });
+    lineas.push({ clave: "estudio", texto: `Estudio: ${fmt(antes)} → ${fmt(despues)} efectivas` });
   }
   return { casos: Math.max(0, Math.round(Number(impacto.responses_excluded) || 0)), lineas };
 }

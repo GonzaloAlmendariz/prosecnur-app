@@ -15,6 +15,7 @@
  * tolerancia pensada para el agregado, y marcarlas como incumplidas sería un
  * aviso falso; el umbral que calla los avisos es el que el propio estudio fijó.
  */
+import { Termino } from "../../../../components/Termino";
 import type { CalcMuestraSexoPorFacultad } from "../../../../api/calcMuestra";
 import { fmtInt } from "../../sharedCore";
 
@@ -65,7 +66,7 @@ export function SexoPorFacultadCard({
           <thead>
             <tr>
               <th scope="col">Facultad</th>
-              <th scope="col">Titulares</th>
+              <th scope="col"><Termino>Titulares</Termino></th>
               <th scope="col">{etiquetaReferencia(balance.referencia)}</th>
               <th scope="col">Sus aulas ofrecen</th>
               <th scope="col" className="cmv2-sexo-th-barras">

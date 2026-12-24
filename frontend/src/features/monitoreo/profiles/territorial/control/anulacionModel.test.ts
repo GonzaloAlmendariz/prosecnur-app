@@ -24,7 +24,7 @@ describe("anular un caso o una producción", () => {
     expect(casos).toBe(1);
     expect(lineas.map((linea) => linea.texto)).toEqual([
       "UMP 145 (San Martín de Porres): 8 → 7 de 8",
-      "Estudio: 1,283 → 1,282 que cuentan",
+      "Estudio: 1,283 → 1,282 efectivas",
     ]);
   });
 

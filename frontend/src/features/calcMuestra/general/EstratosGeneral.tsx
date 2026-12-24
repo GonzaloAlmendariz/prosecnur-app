@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
 
+import { Termino } from "../../../components/Termino";
 import type { CalcMuestraComponente, CalcMuestraEstrato } from "../../../api/calcMuestra";
 import { fmtInt, type ComponentePatch } from "../sharedCore";
 import { Panel } from "../../../components/Panel";
@@ -85,7 +86,7 @@ export function EstratosGeneralVista({
             </caption>
             <thead>
               <tr>
-                <th scope="col">Estrato</th>
+                <th scope="col"><Termino>Estrato</Termino></th>
                 <th scope="col" className="cmg-num">N<sub>h</sub></th>
                 {conP && <th scope="col" className="cmg-num">p esperada</th>}
                 <th scope="col" className="cmg-num">Casos completos</th>

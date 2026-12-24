@@ -43,6 +43,6 @@ describe("hoja del cliente territorial", () => {
 
   it("la columna de lo que cuenta usa el vocabulario del modo", () => {
     const tabla = tablaTerritorialDelCliente(corte([["ATE", 10, 20]]));
-    expect(tabla?.cabecera).toEqual(["Distrito", "Meta", "Cuentan para la meta", "Faltan", "Avance"]);
+    expect(tabla?.cabecera).toEqual(["Distrito", "Meta", "Efectivas", "Faltan", "Avance"]);
   });
 });

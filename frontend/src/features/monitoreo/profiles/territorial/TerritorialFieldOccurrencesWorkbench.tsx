@@ -276,8 +276,8 @@ function latestOccurrenceDateLabel(values: string[]) {
 
 function occurrenceAdvanceProgressLabel(row: Pick<OccurrenceRouteUmpRow, "advance_validas" | "advance_meta">) {
   return row.advance_meta > 0
-    ? `${formatMetric(row.advance_validas)}/${formatMetric(row.advance_meta)} válidas`
-    : `${formatMetric(row.advance_validas)} válidas`;
+    ? `${formatMetric(row.advance_validas)}/${formatMetric(row.advance_meta)} efectivas`
+    : `${formatMetric(row.advance_validas)} efectivas`;
 }
 
 function occurrenceRowsAdvanceContext(rows: OccurrenceRouteUmpRow[]) {
@@ -285,8 +285,8 @@ function occurrenceRowsAdvanceContext(rows: OccurrenceRouteUmpRow[]) {
   const meta = rows.reduce((sum, row) => sum + Math.max(0, row.advance_meta), 0);
   const latest = latestOccurrenceDateLabel(rows.map((row) => row.advance_last_activity));
   const progress = meta > 0
-    ? `${formatMetric(validas)}/${formatMetric(meta)} válidas`
-    : `${formatMetric(validas)} válidas`;
+    ? `${formatMetric(validas)}/${formatMetric(meta)} efectivas`
+    : `${formatMetric(validas)} efectivas`;
   return latest ? `${progress}, último ingreso ${latest}` : progress;
 }
 
@@ -1007,7 +1007,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
               </span>
               <span className={coverageCounts.missing ? "is-warning" : ""}>
                 <strong>{formatMetric(coverageCounts.missing)}</strong>
-                <em>sin registro, {formatMetric(coverageCounts.validasMissing)} válidas sin ocurrencias</em>
+                <em>sin registro, {formatMetric(coverageCounts.validasMissing)} efectivas sin ocurrencias</em>
               </span>
               <span>
                 <strong>{formatMetric(coverageCounts.replacementFamilies)}</strong>
@@ -1295,7 +1295,7 @@ function OccurrenceDistrictMatrix({ rows }: { rows: OccurrenceDistrictSummary[] 
             >
               <div className="mon-field-occurrences-district-name">
                 <strong>{distritoLegible(row.distrito) || "Sin distrito"}</strong>
-                <span>{formatMetric(row.ump_reportadas)} reportadas, {formatMetric(row.ump_completas_sin_reporte ?? 0)} completas sin ocurrencias, {formatMetric(row.ump_incompletas_sin_reporte ?? 0)} incompletas, {formatMetric(validasSinReporte)} válidas{ultimoIngresoSinReporte ? `, último ingreso ${ultimoIngresoSinReporte}` : ""}</span>
+                <span>{formatMetric(row.ump_reportadas)} reportadas, {formatMetric(row.ump_completas_sin_reporte ?? 0)} completas sin ocurrencias, {formatMetric(row.ump_incompletas_sin_reporte ?? 0)} incompletas, {formatMetric(validasSinReporte)} efectivas{ultimoIngresoSinReporte ? `, último ingreso ${ultimoIngresoSinReporte}` : ""}</span>
               </div>
               <div className="mon-field-occurrences-district-coverage" aria-label="Cobertura UMP">
                 <span>
@@ -1683,7 +1683,7 @@ function OccurrenceUmpWorkspace({ rows, allRows, onExportUmp }: {
           <span className="is-sin_reporte"><strong>{formatMetric(counts.sinReporte)}</strong><em>sin reporte</em></span>
           <span className="is-completa_sin_reporte"><strong>{formatMetric(counts.completasSinReporte)}</strong><em>completas sin ocurrencias</em></span>
           <span className="is-incompleta_sin_reporte"><strong>{formatMetric(counts.incompletasSinReporte)}</strong><em>incompletas sin ocurrencias</em></span>
-          <span className="is-iniciada_sin_reporte"><strong>{formatMetric(counts.validasSinReporte)}</strong><em>válidas sin ocurrencias{counts.ultimaSinReporte ? `, ${counts.ultimaSinReporte}` : ""}</em></span>
+          <span className="is-iniciada_sin_reporte"><strong>{formatMetric(counts.validasSinReporte)}</strong><em>efectivas sin ocurrencias{counts.ultimaSinReporte ? `, ${counts.ultimaSinReporte}` : ""}</em></span>
           <span className="is-revisar_cruce"><strong>{formatMetric(counts.sinConciliacion)}</strong><em>sin conciliación</em></span>
         </div>
         <div className="mon-field-occurrences-workspace-stats is-context" aria-label="Contexto de cobertura UMP">
@@ -1957,9 +1957,9 @@ function OccurrenceUmpDetail({
 
       <div className="mon-field-occurrences-detail-kpis">
         <OccurrenceDetailMetric label="intentos" value={formatMetric(row.intentos)} />
-        <OccurrenceDetailMetric label="efectivas" value={formatMetric(row.efectivas)} tone="effective" />
+        <OccurrenceDetailMetric label="efectivas del parte" value={formatMetric(row.efectivas)} tone="effective" />
         <OccurrenceDetailMetric label="no efectivas" value={formatMetric(row.no_efectivas)} tone="noneffective" />
-        <OccurrenceDetailMetric label="válidas avance" value={occurrenceAdvanceProgressLabel(row)} />
+        <OccurrenceDetailMetric label="efectivas en plataforma" value={occurrenceAdvanceProgressLabel(row)} />
         <OccurrenceDetailMetric label="reportes fuente" value={formatMetric(sourceTotal)} />
         {replacementCount > 0 ? <OccurrenceDetailMetric label="reemplazos usados" value={formatMetric(replacementCount)} tone="replacement" /> : null}
         {activeBlockCount > 1 ? <OccurrenceDetailMetric label="manzanas activas" value={formatMetric(activeBlockCount)} /> : null}

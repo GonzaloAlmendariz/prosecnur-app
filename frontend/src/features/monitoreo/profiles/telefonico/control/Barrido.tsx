@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { PhoneCall } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
@@ -148,8 +149,8 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
                   <th scope="col" className="is-num">Listado</th>
                   <th scope="col" className="is-num">Llamados</th>
                   <th scope="col">% llamado</th>
-                  <th scope="col" className="is-num">Parcial</th>
-                  <th scope="col" className="is-num">Rechazo</th>
+                  <th scope="col" className="is-num"><Termino>Parcial</Termino></th>
+                  <th scope="col" className="is-num"><Termino>Rechazo</Termino></th>
                   <th scope="col" className="is-num">Sin llamar</th>
                   <th scope="col" className="is-num">Efectivas plataforma</th>
                 </tr>

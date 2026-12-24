@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Info } from "lucide-react";
 
+import { Termino } from "../../../../../components/Termino";
 import type { MonitoreoAulasDashboard } from "../../../../../api/monitoreo";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { esFocoDelEje, focoDesdeTexto } from "../AulasCuotasResumen";
@@ -211,7 +212,7 @@ function Cuota({ cuota, etiquetaEje, procedencia, avisoDelEje, enFoco, onFoco }:
                 <th scope="col">{etiquetaEje}</th>
                 <th scope="col">{cuota.segunda}</th>
                 <th scope="col" className="is-num">Logradas</th>
-                <th scope="col" className="is-num">Cuota</th>
+                <th scope="col" className="is-num"><Termino>Cuota</Termino></th>
                 <th scope="col"><span className="aulas-pf-oculto">Avance a la cuota</span></th>
                 <th scope="col" className="is-num" title="Proyección del motor con todo el plan en juego">Al cierre</th>
                 <th scope="col">Lectura</th>
@@ -265,8 +266,8 @@ function Cuota({ cuota, etiquetaEje, procedencia, avisoDelEje, enFoco, onFoco }:
           <thead>
             <tr>
               <th scope="col">{etiquetaEje}</th>
-              <th scope="col" className="is-num">Efectivas</th>
-              <th scope="col" className="is-num">Cuota</th>
+              <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
+              <th scope="col" className="is-num"><Termino>Cuota</Termino></th>
               <th scope="col"><span className="aulas-pf-oculto">Avance a la cuota</span></th>
               <th scope="col" className="is-num">Avance</th>
               <th scope="col">Estado</th>
@@ -335,8 +336,8 @@ function LateralDeLaPestana({ lateral, etiquetaEje, enFoco }: { lateral: Lateral
                   <tr>
                     <th scope="col"><span className="aulas-pf-oculto">{d.etiqueta}</span></th>
                     <th scope="col"><span className="aulas-pf-oculto">Comparación</span></th>
-                    <th scope="col" className="is-num">Padrón</th>
-                    <th scope="col" className="is-num">Efectivas</th>
+                    <th scope="col" className="is-num"><Termino>Padrón</Termino></th>
+                    <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -396,7 +397,7 @@ function LateralDeLaPestana({ lateral, etiquetaEje, enFoco }: { lateral: Lateral
                 <th scope="col">Tipo</th>
                 <th scope="col" className="is-num">Aulas</th>
                 <th scope="col" className="is-num">Elegibles</th>
-                <th scope="col" className="is-num">Efectivas</th>
+                <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
                 <th scope="col" className="is-num">Tasa</th>
               </tr>
             </thead>

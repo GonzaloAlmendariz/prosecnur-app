@@ -6,7 +6,7 @@ import * as acreditacion from "./acreditacion/sync/scopePrefetch";
 import * as telefonico from "./telefonico/sync/scopePrefetch";
 
 const pedir = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
-vi.mock("../../../../../api/client", () => ({ apiMonitoreoState: pedir }));
+vi.mock("../../../api/client", () => ({ apiMonitoreoState: pedir }));
 
 beforeEach(() => {
   vi.useFakeTimers();

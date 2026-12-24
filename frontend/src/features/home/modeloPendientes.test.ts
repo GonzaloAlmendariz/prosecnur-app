@@ -35,7 +35,7 @@ describe("pendientes del estudio", () => {
     expect(casos).toMatchObject({ motivo: "14 casos por revisar", base: "de 420 registros", accion: { label: "Revisar casos" } });
     expect(casos!.accion.route).toMatch(/modo=telefonico&seccion=control/);
     expect(corte).toMatchObject({ motivo: "Último corte del 16 nov", base: "hace 37 días, con 2 de 400 efectivas" });
-    expect(tablero).toMatchObject({ motivo: "Dashboard sin publicar", base: "4 páginas, 25 bloques" });
+    expect(tablero).toMatchObject({ motivo: "Tablero sin publicar", base: "4 páginas, 25 bloques" });
     // Hojas de ruta no aplica a un estudio telefónico: no pide elegir territorio.
     expect(resto).toEqual([]);
   });

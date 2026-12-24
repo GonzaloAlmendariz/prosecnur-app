@@ -39,6 +39,11 @@
   overflow-wrap: anywhere;
 }
 
+.pulso-tooltip-titulo {
+  display: block;
+  font-weight: var(--pulso-weight-semibold);
+}
+
 /* La tecla: borde fino claro, misma letra y cifras de ancho fijo. */
 .pulso-tooltip-atajo {
   flex: none;

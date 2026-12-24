@@ -1,3 +1,4 @@
+import { Termino } from "../../../../components/Termino";
 import { CampoFecha } from "../../../../components/CampoFecha";
 import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -7362,7 +7363,7 @@ function AcreditacionSourcesWorkbench({
 function StatTile({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "good" | "warn" }) {
   return (
     <div className={`mon-profile-stat mon-profile-stat--${tone}`}>
-      <span>{label}</span>
+      <span><Termino>{label}</Termino></span>
       <strong>{value}</strong>
     </div>
   );
@@ -9016,7 +9017,7 @@ function AcreditacionEffectivesView({
   return (
     <div className="mon-query-grid mon-query-grid--effectives">
       <section className="mon-query-kpi-strip" aria-label="Indicadores de efectivas">
-        <span className="is-effective"><em>Efectivas reales</em><strong>{fmt(summary.effective)}</strong><small>completas válidas</small></span>
+        <span className="is-effective"><em>Efectivas reales</em><strong>{fmt(summary.effective)}</strong><small>completas y dentro de los filtros</small></span>
         <span className="is-partial"><em>Parciales</em><strong>{fmt(summary.partial)}</strong><small>no inflan avance</small></span>
         <span className="is-refusal"><em>Rechazos</em><strong>{fmt(summary.refusal)}</strong><small>consentimiento u otro filtro</small></span>
         <span className="is-warning"><em>Sin respuesta</em><strong>{fmt(summary.pending)}</strong><small>en base</small></span>

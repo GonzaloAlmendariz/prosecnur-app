@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from "react";
 import { Ban, Inbox, X } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritorialPhase } from "../../../../../api/client";
@@ -230,7 +231,7 @@ function BandejaTabImpl({
                   <th scope="col" title="Inicio del identificador del envío en la plataforma; el completo aparece al pasar el cursor">Envío</th>
                   <th scope="col" className="is-dia">Día</th>
                   <th scope="col" className="is-distrito">Distrito</th>
-                  <th scope="col">UMP</th>
+                  <th scope="col"><Termino>UMP</Termino></th>
                   <th scope="col">Encuestador</th>
                   <th scope="col">Motivo</th>
                   <th scope="col" className="is-num" title={COLUMNA_DISTANCIA} aria-label={COLUMNA_DISTANCIA}>Distancia</th>
@@ -361,7 +362,7 @@ function TablaDeConsultasDeManzana({
     <table className="mon-ban-tabla">
       <thead>
         <tr>
-          <th scope="col">UMP</th>
+          <th scope="col"><Termino>UMP</Termino></th>
           <th scope="col">Distrito</th>
           <th scope="col">En uso</th>
           <th scope="col" className="is-num">Casos en uso</th>
@@ -396,10 +397,10 @@ function TablaDeUmps({ umps }: { umps: readonly UmpIncompleta[] }) {
     <table className="mon-ban-tabla">
       <thead>
         <tr>
-          <th scope="col">UMP</th>
+          <th scope="col"><Termino>UMP</Termino></th>
           <th scope="col">Distrito</th>
           <th scope="col">Encuestador</th>
-          <th scope="col" className="is-num">Cuentan</th>
+          <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
           <th scope="col" className="is-num">Meta</th>
         </tr>
       </thead>

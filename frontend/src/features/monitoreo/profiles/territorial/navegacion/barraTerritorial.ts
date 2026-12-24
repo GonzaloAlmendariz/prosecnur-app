@@ -65,7 +65,7 @@ export function insigniasDelModo(
       valor: porcentajeDelAvance(avance.cuentan, avance.meta) ?? "",
       base: `${fmt(avance.cuentan)}/${fmt(avance.meta)}`,
       lectura: [
-        `${fmt(avance.cuentan)} casos que cuentan de una meta de ${fmt(avance.meta)}`,
+        `${fmt(avance.cuentan)} efectivas de una meta de ${fmt(avance.meta)}`,
         avance.faltan != null ? `faltan ${fmt(avance.faltan)} en las celdas de cuota` : "",
         avance.sinCuota ? `${fmt(avance.sinCuota)} sin cuota` : "",
         avance.fueraDelFiltro ?? "",

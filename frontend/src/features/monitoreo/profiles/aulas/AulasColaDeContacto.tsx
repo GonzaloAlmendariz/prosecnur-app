@@ -1,3 +1,4 @@
+import { Termino } from "../../../../components/Termino";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { useMemo } from "react";
 
@@ -199,7 +200,7 @@ export function AulasColaDeContacto({ filas, conReservas, facultadEnFoco, onFoco
           <table className="aulas-cola-tabla" data-qa-geometry-capacity="owned" data-qa-geometry-member>
             <thead>
               <tr>
-                <th scope="col">Curso-horario</th>
+                <th scope="col"><Termino>Curso-horario</Termino></th>
                 <th scope="col">Docente</th>
                 <th scope="col">Día y hora</th>
                 <th scope="col" className="es-num">Gestiones</th>
@@ -241,7 +242,7 @@ export function AulasColaDeContacto({ filas, conReservas, facultadEnFoco, onFoco
           <table className="aulas-cola-tabla" data-qa-geometry-capacity="owned" data-qa-geometry-member>
             <thead>
               <tr>
-                <th scope="col">Curso-horario</th>
+                <th scope="col"><Termino>Curso-horario</Termino></th>
                 <th scope="col">Docente</th>
                 <th scope="col">Teléfono</th>
                 <th scope="col" className="es-num">Gestiones</th>

@@ -87,10 +87,10 @@ export function pendientesDelEstudio(modulos: readonly ModuloDelInicio[], overvi
   if (presentaciones && tablero && tablero.bloques > 0) {
     const paginas = cuenta(tablero.paginas, "página", "páginas");
     if (tablero.enlaces === 0) {
-      agrega("dashboard", "dashboard.publicar", "Dashboard sin publicar", `${paginas}, ${cuenta(tablero.bloques, "bloque", "bloques")}`,
+      agrega("dashboard", "dashboard.publicar", "Tablero sin publicar", `${paginas}, ${cuenta(tablero.bloques, "bloque", "bloques")}`,
         "Publicar", "/tablero?seccion=publicacion");
     } else if (tablero.revision > tablero.revision_publicada) {
-      agrega("dashboard", "dashboard.cambios", "Cambios del Dashboard sin publicar", `versión publicada ${haceCuanto(tablero.publicado_en, ahora) || "antes"}`,
+      agrega("dashboard", "dashboard.cambios", "Cambios del tablero sin publicar", `versión publicada ${haceCuanto(tablero.publicado_en, ahora) || "antes"}`,
         "Publicar", "/tablero?seccion=publicacion", tablero.revision_publicada);
     }
   }

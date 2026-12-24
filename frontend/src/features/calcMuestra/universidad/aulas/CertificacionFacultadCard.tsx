@@ -14,6 +14,7 @@
  * «certificada» dicen la CAUSA (no cubre, sin tasa, sin titulares): un
  * hueco jamás se pinta como un cero medido.
  */
+import { Termino } from "../../../../components/Termino";
 import type {
   CalcMuestraCertificacionFacultad,
   CalcMuestraReferenciaAsistencia,
@@ -184,8 +185,8 @@ export function CertificacionFacultadCard({
           <thead>
             <tr>
               <th scope="col">Facultad</th>
-              <th scope="col">Cuota</th>
-              <th scope="col">Titulares</th>
+              <th scope="col"><Termino>Cuota</Termino></th>
+              <th scope="col"><Termino>Titulares</Termino></th>
               <th scope="col">Elegibles</th>
               <th scope="col">Esperadas</th>
               <th scope="col">Margen</th>

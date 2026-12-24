@@ -38,10 +38,10 @@ export function RitmoDelCampo({ modelo }: { modelo: ModeloResumen }) {
     >
       {dias.length ? (
         <div className="mon-res-grafico-marco" role="img" aria-label={descripcionDelRitmo(dias, modelo, promedio)}>
-          {/* Con cuotas el acumulado incluye las sin cuota: no es "Cuentan para la meta" (igual que Ritmo diario). */}
-          <span className="mon-res-eje-titulo" aria-hidden="true">{modelo.cabecera ? "Acumulado de las que cuentan" : "Acumulado para la meta"}</span>
+          {/* Con cuotas el acumulado incluye las sin cuota: no es "Efectivas" de Resumen (igual que Ritmo diario). */}
+          <span className="mon-res-eje-titulo" aria-hidden="true">{modelo.cabecera ? "Acumulado de efectivas" : "Acumulado para la meta"}</span>
           <PanelAcumulado dias={dias} meta={modelo.meta} geometria={geometria} x={x} />
-          <span className="mon-res-eje-titulo mon-res-eje-titulo--dia" aria-hidden="true">Cuentan por día</span>
+          <span className="mon-res-eje-titulo mon-res-eje-titulo--dia" aria-hidden="true">Efectivas por día</span>
           <PanelPorDia dias={dias} geometria={geometria} x={x} paso={paso} />
           {/* Las fechas van en HTML, como los ejes: dentro del SVG estirado con
            * preserveAspectRatio="none" el texto se ensanchaba con el panel. */}
@@ -61,7 +61,7 @@ export function RitmoDelCampo({ modelo }: { modelo: ModeloResumen }) {
       {dias.length ? (
         <span className="mon-res-leyenda">
           {modelo.meta > 0 ? <span className="is-meta">Meta ({fmt(modelo.meta)})</span> : null}
-          <span className="is-dia">Cuentan por día</span>
+          <span className="is-dia">Efectivas por día</span>
           <span className="is-observacion">De ellas, en observación</span>
           {promedio != null ? <span className="is-promedio">Promedio por día ({fmt(promedio)})</span> : null}
         </span>
@@ -115,7 +115,7 @@ function PanelPorDia({ dias, geometria, x, paso }: { dias: readonly DiaDelRitmo[
         {dias.map((dia, indice) => (
           <g key={dia.fecha}>
             <rect className="mon-res-barra" data-cuentan={dia.cuentan} x={x(indice) - paso * 0.3} width={paso * 0.6} y={y(dia.cuentan)} height={alto - y(dia.cuentan)}>
-              <title>{`${dia.rotulo}: ${fmt(dia.cuentan)} ${dia.cuentan === 1 ? "cuenta" : "cuentan"}, ${fmt(dia.observacion)} en observación`}</title>
+              <title>{`${dia.rotulo}: ${fmt(dia.cuentan)} ${dia.cuentan === 1 ? "efectiva" : "efectivas"}, ${fmt(dia.observacion)} en observación`}</title>
             </rect>
             <rect className="mon-res-barra is-observacion" x={x(indice) - paso * 0.3} width={paso * 0.6} y={y(dia.observacion)} height={alto - y(dia.observacion)} />
           </g>

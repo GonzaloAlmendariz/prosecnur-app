@@ -1,3 +1,4 @@
+import { Termino } from "../../../../../components/Termino";
 import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 import { memo, useMemo } from "react";
 import { Map as MapIcon } from "lucide-react";
@@ -104,8 +105,8 @@ function MetasTabImpl({
                 <tr>
                   <th scope="col">Distrito</th>
                   <th scope="col" className="is-num">Meta</th>
-                  <th scope="col" className="is-num">UMP</th>
-                  <th scope="col" className="is-num">Reemplazos</th>
+                  <th scope="col" className="is-num"><Termino>UMP</Termino></th>
+                  <th scope="col" className="is-num"><Termino>Reemplazos</Termino></th>
                   <th scope="col" className="is-num">Por UMP</th>
                   {conViviendas ? <th scope="col" className="is-num">Viviendas</th> : null}
                   {conViviendas ? <th scope="col" className="is-num">Población</th> : null}

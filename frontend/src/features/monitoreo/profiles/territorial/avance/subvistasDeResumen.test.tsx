@@ -48,7 +48,7 @@ describe("Avance › Resumen › Distritos", () => {
     expect(visibles).toContain("San Juan de Lurigancho");
     expect(visibles).toContain("San Martín de Porres");
     expect(visibles).toContain("En observación");
-    expect(visibles).toContain("Cuentan / meta");
+    expect(visibles).toContain("Efectivas / meta");
     for (const vetado of VETADOS) expect(visibles.filter((texto) => texto.includes(vetado))).toEqual([]);
     expect(visibles.filter((texto) => texto.includes("·"))).toEqual([]);
   });

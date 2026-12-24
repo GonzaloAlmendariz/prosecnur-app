@@ -159,7 +159,7 @@ export function MonitoreoOutputsWorkbench(props: MonitoreoOutputsWorkbenchProps)
     ? [
         `${fmt(corte.ingesta)} recibidas`,
         corte.procesable != null ? `${fmt(corte.procesable)} procesables` : null,
-        `${corte.oficial == null ? "efectivas sin determinar" : `${fmt(corte.oficial)} válidas`}`,
+        `${corte.oficial == null ? "efectivas sin determinar" : `${fmt(corte.oficial)} efectivas`}`,
         syncedAt ? `corte ${formatDate(syncedAt)}` : null,
       ].filter((pieza): pieza is string => Boolean(pieza))
     : [];

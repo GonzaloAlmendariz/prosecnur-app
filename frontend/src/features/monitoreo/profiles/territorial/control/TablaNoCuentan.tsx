@@ -1,3 +1,4 @@
+import { Termino } from "../../../../../components/Termino";
 import { CheckCircle2 } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { CasoQueNoCuenta } from "./noCuentanModel";
@@ -12,7 +13,7 @@ export function TablaNoCuentan({ casos }: { casos: readonly CasoQueNoCuenta[] })
           <th scope="col">Caso</th>
           <th scope="col" className="is-dia">Día</th>
           <th scope="col" className="is-distrito">Distrito</th>
-          <th scope="col">UMP</th>
+          <th scope="col"><Termino>UMP</Termino></th>
           <th scope="col">Encuestador</th>
           <th scope="col">Motivo</th>
         </tr>

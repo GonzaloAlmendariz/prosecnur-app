@@ -10,7 +10,7 @@ describe("insignia de Avance territorial", () => {
     expect(insignias.avance).toEqual({
       valor: "107.9 %",
       base: "1,295/1,200",
-      lectura: "1,295 casos que cuentan de una meta de 1,200",
+      lectura: "1,295 efectivas de una meta de 1,200",
     });
   });
 

@@ -178,7 +178,7 @@ describe("Flujo, enlace, vinculación, paquete y Sheets", () => {
   it("la vinculación tiene Curso-horario, Código, Enlace y QR", () => {
     const p = plan(4);
     const html = renderToStaticMarkup(<table><CuerpoDeVinculacion filas={filasDeVinculacion(p, despliegue(p))} rotuloDeEstado={(e) => e} onQr={() => undefined} /></table>);
-    for (const col of ["Curso-horario", "Código", "Enlace", "QR"]) expect(html).toContain(`<th>${col}</th>`);
+    for (const col of ["Curso-horario", "Código", "Enlace", "QR"]) expect(html).toMatch(new RegExp(`<th>(<span[^>]*>)?${col}<`));
     expect(html).toContain("Descargar el QR de CH 1");
   });
 

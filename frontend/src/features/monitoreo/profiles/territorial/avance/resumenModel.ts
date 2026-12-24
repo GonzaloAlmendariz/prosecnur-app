@@ -170,7 +170,7 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
     { clave: "no-cuentan", rotulo: "No cuentan", valor: noCuentan, resta: true },
     // Z23: las válidas de distritos sin cuota no suman a ninguna celda; se restan a la vista, no se esconden.
     ...(cabecera ? [{ clave: "sin-cuota" as const, rotulo: "Sin cuota", valor: cabecera.sinCuota, resta: true }] : []),
-    { clave: "cuentan", rotulo: "Cuentan para la meta", valor: cuentan },
+    { clave: "cuentan", rotulo: "Efectivas", valor: cuentan },
     { clave: "observacion", rotulo: "En observación", valor: observacion, nivel: 1 },
     { clave: "sin-observacion", rotulo: "Sin observación", valor: Math.max(0, cuentan - observacion), nivel: 1 },
   ];

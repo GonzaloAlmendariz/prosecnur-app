@@ -35,7 +35,7 @@ export function tablaTerritorialDelCliente(reports: MonitoreoTerritorialDashboar
   const avance = avanceContraMetas(resumen.distritos.map((fila) => ({ efectivas: fila.cuentan, meta: fila.meta })));
   const conteo = (valor: number | null) => (valor == null ? "—" : formatoConteo(valor));
   return {
-    cabecera: ["Distrito", "Meta", "Cuentan para la meta", "Faltan", "Avance"],
+    cabecera: ["Distrito", "Meta", "Efectivas", "Faltan", "Avance"],
     numericas: [false, true, true, true, true],
     filas: resumen.distritos.map((fila, indice) => {
       const calculo = avance.filas[indice];
@@ -57,7 +57,7 @@ export function tablaTerritorialDeProduccion(reports: MonitoreoTerritorialDashbo
   const { filas } = construirEquipo(reports, reports);
   if (!filas.length) return null;
   return {
-    cabecera: ["Código", "Encuestador", "Recibidas", "Cuentan", "UMP"],
+    cabecera: ["Código", "Encuestador", "Recibidas", "Efectivas", "UMP"],
     numericas: [false, false, true, true, true],
     filas: filas.map((fila) => {
       const { codigo, nombre } = partesDelAplicador(fila.aplicador);

@@ -1,5 +1,6 @@
 import { memo, useMemo, type CSSProperties } from "react";
 import { Clock } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
@@ -104,9 +105,9 @@ function Cuentas({ modelo }: { modelo: ModeloDuracion }) {
     <>
       {fmt(modelo.conDuracion)} con duración
       {modelo.mediana != null ? <span className="mon-ter-cuenta">Mediana {formatoDecimal(modelo.mediana, 1)} min</span> : null}
-      {modelo.sinDuracion ? <span className="mon-ter-cuenta" title="Cuentan pero no traen duración">{fmt(modelo.sinDuracion)} sin duración</span> : null}
+      {modelo.sinDuracion ? <span className="mon-ter-cuenta" title="Efectivas que no traen duración">{fmt(modelo.sinDuracion)} sin duración</span> : null}
       {modelo.apartadas ? <span className="mon-ter-cuenta" title="Formulario abierto: no se juzgan y no entran en la mediana">{fmt(modelo.apartadas)} {modelo.apartadas === 1 ? "apartada" : "apartadas"}</span> : null}
-      {modelo.fuera ? <span className="mon-ter-cuenta" title="Sin consentimiento o no válidas: no entran a las señales">{fmt(modelo.fuera)} no cuentan</span> : null}
+      {modelo.fuera ? <span className="mon-ter-cuenta" title="Sin consentimiento o no efectivas: no entran a las señales">{fmt(modelo.fuera)} no cuentan</span> : null}
     </>
   );
 }
@@ -228,7 +229,7 @@ function CasosCortos({ casos, onAbrir, umbral }: { casos: CasoCorto[]; onAbrir: 
                 <th scope="col">Caso</th>
                 <th scope="col">Envío</th>
                 <th scope="col">Distrito</th>
-                <th scope="col">UMP</th>
+                <th scope="col"><Termino>UMP</Termino></th>
                 <th scope="col">Encuestador</th>
                 <th scope="col" className="is-num">Duración</th>
                 <th scope="col">Estado</th>

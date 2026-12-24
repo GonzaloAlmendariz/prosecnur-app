@@ -20,11 +20,12 @@ import { GlidingTabList } from "../../components/GlidingTabList";
 import { Panel } from "../../components/Panel";
 import { useFocoDeVuelta } from "../../components/useFocoDeVuelta";
 import { PULSO_HF_DEFAULT_NAMESPACE, PULSO_HF_DEFAULT_TOKEN_ALIAS } from "../../lib/huggingFace";
-import { FolderLock, Info, KeyRound, Monitor, ScrollText, type LucideIcon } from "../../vendor/lucide-react";
+import { BookText, FolderLock, Info, KeyRound, Monitor, ScrollText, type LucideIcon } from "../../vendor/lucide-react";
 import { ConexionCloudflare } from "./ConexionCloudflare";
 import type { ReleaseNote } from "./releaseNotes";
 import { NOMBRE_DE_SECCION, type SettingsTab, type TarjetaDeConfiguracion } from "./seccionesConfiguracion";
 import { SeccionAcercaDe } from "./ajustes/SeccionAcercaDe";
+import { SeccionVocabulario } from "./ajustes/SeccionVocabulario";
 import { SeccionNovedades } from "./ajustes/SeccionNovedades";
 import { SeccionPantalla } from "./ajustes/SeccionPantalla";
 import { SeccionProyecto } from "./ajustes/SeccionProyecto";
@@ -651,6 +652,15 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
       description: "",
     },
     {
+      id: "vocabulary",
+      label: NOMBRE_DE_SECCION.vocabulary,
+      hint: "Términos y definiciones",
+      Icon: BookText,
+      meta: "",
+      title: "Vocabulario",
+      description: "",
+    },
+    {
       id: "notes",
       label: NOMBRE_DE_SECCION.notes,
       hint: "Historial de versiones",
@@ -805,6 +815,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
             )}
             {activeTab === "project" && <SeccionProyecto />}
             {activeTab === "appearance" && <SeccionPantalla />}
+            {activeTab === "vocabulary" && <SeccionVocabulario />}
             {activeTab === "notes" && <SeccionNovedades notas={notes} />}
             {activeTab === "credits" && <SeccionAcercaDe pulsoName={pulsoName} ultima={latestNote} onVerNovedades={() => setActiveTab("notes")} />}
           </div>

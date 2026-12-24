@@ -8,6 +8,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 
+import { Termino } from "../../../components/Termino";
 import { apiMailTemplate } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { fechaDia } from "../../../lib/formatoFecha";
@@ -122,7 +123,7 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
         <h4 style={{ "--i": 1 } as CSSProperties} aria-live="polite">{titulo}</h4>
         <p style={{ "--i": 1 } as CSSProperties}>{deQue}</p>
         <dl style={{ "--i": 2 } as CSSProperties}>
-          <dt>Público</dt><dd>{s.publico}</dd>
+          <dt><Termino>Público</Termino></dt><dd>{s.publico}</dd>
           {s.destinatarios ? <><dt>Destinatarios</dt><dd>{s.destinatarios}</dd></> : null}
           <dt>{s.tono === "enviado" || s.tono === "fuera" ? "Enviado" : "Fecha prevista"}</dt><dd>{cuando}</dd>
           {s.grupos > 1 ? <><dt>Grupos</dt><dd>{formatoConteo(s.grupos)} campañas de Mailchimp</dd></> : null}

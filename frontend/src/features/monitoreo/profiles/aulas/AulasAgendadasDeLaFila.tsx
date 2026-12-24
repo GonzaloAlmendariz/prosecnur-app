@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import { Popover } from "../../../../components/Popover";
 import { fmt } from "./kpisDeAulas";
 import type { MonitoreoAulasAgendadaDeLaFila } from "../../../../api/monitoreo";
@@ -130,7 +131,7 @@ export function DetalleDeAgendadas({ total, agendadas, nivel }: {
         <thead>
           <tr>
             <th>Cuándo</th>
-            <th>Curso-horario</th>
+            <th><Termino>Curso-horario</Termino></th>
             {modoNivel ? niveles.map((k) => (
               <th key={k} className="es-num" data-foco={k === String(nivel) ? "" : undefined}>Niv. {k}</th>
             )) : (

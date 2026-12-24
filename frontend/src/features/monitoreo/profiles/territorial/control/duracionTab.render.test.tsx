@@ -85,7 +85,8 @@ describe("Control › Señales › Duración en pantalla", () => {
     for (const heredado of ["mon-duration-scroll-area", "mon-duration-review-scroll", "mon-duration-enumerator-scroll", "mon-duration-daily-rows"]) {
       expect(html).not.toContain(heredado);
     }
-    expect(html).not.toMatch(/tabIndex|tabindex="0"/);
+    // El rótulo con definición recibe el foco, y no es un marco con scroll.
+    expect(html.replace(/<span class="pulso-termino"[^>]*>/g, "")).not.toMatch(/tabIndex|tabindex="0"/);
   });
 
   it("el código del caso es un botón con nombre accesible", () => {

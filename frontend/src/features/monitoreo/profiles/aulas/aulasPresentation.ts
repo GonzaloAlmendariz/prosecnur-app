@@ -357,7 +357,7 @@ const CHECK_LABELS: Record<string, string> = {
   sex_faculty_quota: "Cuota por sexo y facultad",
   // Qué se está contando como respuesta válida. Se resolvía en silencio, y
   // contar TODO o filtrar por una columna equivocada dan números muy distintos.
-  valid_response_criterion: "Criterio de respuesta válida",
+  valid_response_criterion: "Criterio de efectiva",
   // La atribución de una respuesta a su curso-horario va por el enlace: dos
   // aulas con el mismo reciben las respuestas por la misma puerta y no hay
   // forma de separarlas después. El rótulo nombra la CONSECUENCIA —el enlace

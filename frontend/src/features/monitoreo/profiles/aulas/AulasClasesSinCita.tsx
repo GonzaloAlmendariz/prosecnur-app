@@ -1,3 +1,4 @@
+import { Termino } from "../../../../components/Termino";
 import { aulaDeLaClase, type ClaseSinCita } from "./clasesSinCita";
 import { fmt } from "./kpisDeAulas";
 
@@ -47,7 +48,7 @@ export function AulasClasesSinCita({ clases }: { clases: ClaseSinCita[] }) {
         <thead>
           <tr>
             <th scope="col">Horario</th>
-            <th scope="col">Curso-horario</th>
+            <th scope="col"><Termino>Curso-horario</Termino></th>
             <th scope="col">Curso</th>
             <th scope="col">Lugar</th>
             <th scope="col">Elegibles</th>

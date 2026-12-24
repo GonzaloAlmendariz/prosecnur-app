@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { AlertTriangle, CalendarClock, CheckCircle2, Plus, XCircle } from "../../../../../vendor/lucide-react";
@@ -299,7 +300,7 @@ export function Cuotas({
               <thead>
                 <tr>
                   <th scope="col">{etiquetaDeVariable}</th>
-                  <th scope="col" className="is-num">Universo</th>
+                  <th scope="col" className="is-num"><Termino>Universo</Termino></th>
                   <th scope="col" className="is-num">Meta</th>
                   <th scope="col" className="is-num">Sobre el universo</th>
                   <th scope="col">Meta frente al reparto proporcional</th>
@@ -373,7 +374,7 @@ export function Cuotas({
           )}
           <footer className="mon-metas-pie">
             <dl className="mon-metas-total">
-              <div><dt>Universo</dt><dd className="is-num">{n(totalUniverso)}</dd></div>
+              <div><dt><Termino>Universo</Termino></dt><dd className="is-num">{n(totalUniverso)}</dd></div>
               <div><dt>Metas</dt><dd className="is-num">{n(totalMeta)}</dd></div>
               <div><dt>Sobre el universo</dt><dd className="is-num">{pct(totalUniverso ? totalMeta / totalUniverso : null)}</dd></div>
             </dl>
