@@ -1,7 +1,9 @@
 import type { CargaReviewPayload } from "../../../../api/client";
+import { PulsoButtonEnlace } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { enumerar } from "../../../../lib/enumerar";
 import { CargaReviewFuentesFindings } from "../../CargaReviewFuentesFindings";
+import { codigosResueltos } from "./comprobacionesModel";
 import "../../CargaReviewSummary.css";
 
 /**
@@ -21,7 +23,8 @@ export function AvisosDeLaBase({
 }) {
   if (clave === "codigos") {
     const fuera = revision.codigos_fuera;
-    if (!fuera || fuera.n === 0) return null;
+    if (!fuera || fuera.preguntas.length === 0) return null;
+    const hayResueltas = fuera.preguntas.some((p) => p.resuelta);
     return (
       <dl className="pulso-revision-ficha">
         <dt>Preguntas</dt>
@@ -30,13 +33,28 @@ export function AvisosDeLaBase({
             {fuera.preguntas.map((p) => (
               <li key={p.variable}>
                 <code>{p.variable}</code>
-                <span>{`${formatoConteo(p.casos)} ${p.casos === 1 ? "caso" : "casos"} con ${enumerar(p.codigos.map((c) => `"${c}"`))}, que la lista ${p.lista} no tiene.`}</span>
+                <span>{`${formatoConteo(p.casos)} ${p.casos === 1 ? "caso" : "casos"} con ${enumerar(p.codigos.map((c) => `"${c}"`))}, que la lista ${p.lista} no tiene.${p.resuelta && fuera.n > 0 ? " Resuelto en Validación." : ""}`}</span>
               </li>
             ))}
           </ul>
         </dd>
-        <dt>Efecto</dt>
-        <dd>Los valores pasan tal como vienen. En Validación se decide si se vacían o se corrigen; si no, llegan a la base limpia y a los entregables como una categoría más.</dd>
+        {fuera.n > 0 ? (
+          <>
+            <dt>Efecto</dt>
+            <dd>Los valores pasan tal como vienen. En Validación se decide si se vacían o se corrigen; si no, llegan a la base limpia y a los entregables como una categoría más.</dd>
+          </>
+        ) : (
+          <>
+            <dt>Estado</dt>
+            <dd>{codigosResueltos(revision)}</dd>
+          </>
+        )}
+        {hayResueltas ? (
+          <>
+            <dt>Decisión</dt>
+            <dd><PulsoButtonEnlace variant="secondary" size="sm" nav href="/validacion?pestana=cierre&panel=registro">Registro de decisiones</PulsoButtonEnlace></dd>
+          </>
+        ) : null}
       </dl>
     );
   }

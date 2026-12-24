@@ -251,7 +251,7 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
                 onMarcar={marcar}
                 ocupado={ocupado || guardado.guardando}
               />
-            ) : elegida === "codigos" && !revision.choice_mapping.pending && (revision.codigos_fuera?.n ?? 0) > 0 ? (
+            ) : elegida === "codigos" && !revision.choice_mapping.pending && (revision.codigos_fuera?.preguntas.length ?? 0) > 0 ? (
               <AvisosDeLaBase clave="codigos" revision={revision} />
             ) : elegida === "codigos" ? (
               <CodigosPorConfirmar mapas={revision.choice_mapping.pending ? revision.choice_mapping.maps : []} />
