@@ -25,6 +25,13 @@ describe("tamaño con que entra un bloque nuevo (S20)", () => {
     expect(tamanoDeAlta({ tipo: "tabla", aspecto: {}, posicion: { col: 0, fila: 0, ancho: 8, alto: 7 } })).toEqual({ ancho: 8, alto: 7 });
   });
 
+  // Mata: la cifra que nace en 3 filas con un título de dos líneas y pierde su base.
+  it("una cifra con el título en dos líneas nace con una fila más", () => {
+    const cifra = (titulo: string) => tamanoDeAlta({ tipo: "cifra", aspecto: { titulo }, posicion: { col: 0, fila: 0, ancho: 3, alto: 3 } });
+    expect(cifra("Edad")).toEqual({ ancho: 3, alto: 3 });
+    expect(cifra("Minutos que esperó en la última llamada")).toEqual({ ancho: 3, alto: 4 });
+  });
+
   it("ningún tipo nace desde la biblioteca bajo su mínimo", () => {
     for (const tipo of TIPOS_BLOQUE) {
       const b = bloqueDeTipo(doc, tipo);
@@ -33,6 +40,13 @@ describe("tamaño con que entra un bloque nuevo (S20)", () => {
       expect(t.ancho, tipo).toBeGreaterThanOrEqual(m.ancho);
       expect(t.alto, tipo).toBeGreaterThanOrEqual(m.alto);
     }
+  });
+});
+
+describe("cifra en un bloque bajo", () => {
+  it("el título cede a una línea antes que la base", () => {
+    const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../bloques/bloques.css"), "utf8");
+    expect(hoja).toMatch(/:has\(\.tb-cifra\[data-baja="si"\]\) \.tb-bloque-titulo \{ -webkit-line-clamp: 1; line-clamp: 1; \}/);
   });
 });
 

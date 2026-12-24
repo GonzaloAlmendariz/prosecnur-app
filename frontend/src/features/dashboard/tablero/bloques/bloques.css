@@ -271,6 +271,8 @@
    líneas, un enunciado de tres empujaba el número fuera de la vista (tanda 10, 2026-12-09). El texto entero queda en
    el título emergente. Va con más peso que la regla de la página que deja partir los rótulos. */
 :is(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra[data-baja="si"] > .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+/* En ese mismo alto el título del bloque también va en una línea: con dos, la base quedaba fuera de la tarjeta. */
+:is(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"]:has(.tb-cifra[data-baja="si"]) .tb-bloque-titulo { -webkit-line-clamp: 1; line-clamp: 1; }
 /* La unidad ("%", "años") va al lado de la cifra, a menos de la mitad de su tamaño y en peso medio. */
 .tb-cifra-unidad { font-size: 0.44em; font-weight: var(--pulso-weight-medium); letter-spacing: 0; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-num { font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 110px) * 0.24), 26cqw), calc(var(--pulso-type-display-size) * 3.2)); }
