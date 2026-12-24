@@ -21,7 +21,7 @@
   flex: none;
   margin: 6px 4px 0;
   color: var(--tb-texto-tenue);
-  font-size: 12px;
+  font-size: var(--pulso-type-caption-size);
   line-height: 1.4;
 }
 
