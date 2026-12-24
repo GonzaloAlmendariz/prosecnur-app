@@ -181,6 +181,7 @@ codificacion_propagar_rotulos_adaptados <- function(sid, parent, grupos, base = 
   }
   tmp <- tempfile(tmpdir = dirname(path), fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, tmp, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(tmp)
   if (!file.rename(tmp, path)) {
     unlink(tmp)
     stop_api(500, "E_CODIF_ROTULOS_NO_ESCRITOS",
