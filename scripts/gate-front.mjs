@@ -40,6 +40,7 @@ const TRANSVERSALES = [
   "src/app/anilloUnicoDeFoco.contract.test.ts",    // un solo anillo de foco: ninguna hoja suma halo al outline global
   "src/components/ModuleChrome.contract.test.ts",  // estados de navegación del chrome
   "src/components/toaster.contract.test.ts",       // avisos fuera del toaster
+  "src/lib/formatoFecha.contract.test.ts",         // una fecha escrita sin lib/formatoFecha
   "src/lib/teclado.contract.test.ts",              // atajos de teclado en conflicto
   // Ratchets del kit: escanean todo el árbol y CI los corre con `pnpm test`.
   // Fuera de aquí, un gate de área daba verde con una tabla a mano que el CI
