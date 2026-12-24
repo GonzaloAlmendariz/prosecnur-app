@@ -2329,6 +2329,7 @@
     inst_sources <- normalized$inst_sources
   }
   contracted <- instrument_analysis_apply_sources(s, data_sources, inst_sources)
+  contracted$data_sources <- .cgl_aplicar(s, contracted$data_sources)   # conglomerado_desde_monitoreo.R
   list(
     data_sources = contracted$data_sources,
     inst_sources = contracted$inst_sources,

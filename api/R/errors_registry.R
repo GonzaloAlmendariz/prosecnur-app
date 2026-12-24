@@ -1264,6 +1264,8 @@ errores_registrados <- function() {
     "E_SHEETS_SPREADSHEET",                                  "router_monitoreo.R",                "400",
     "E_SHEETS_TAB",                                          "router_monitoreo.R",                "400",
     "E_SHEETS_TIMEOUT",                                      "monitoreo_publicar_ensayo.R",       "504",
+    "E_CONGLOMERADO_BASE",                                   "conglomerado_desde_monitoreo.R",    "404",
+    "E_CONGLOMERADO_SIN_OFERTA",                             "conglomerado_desde_monitoreo.R",    "409",
     "E_SIG_BASE_AMBIGUA",                                    "graficos_significancia_base_lamina.R", "409",
     "E_SIG_BASE_DESCONOCIDA",                                "graficos_significancia_base_lamina.R", "409",
     "E_SIG_ESTRATO_NO_ANIDADO",                              "graficos_significancia_regla.R",    "422",

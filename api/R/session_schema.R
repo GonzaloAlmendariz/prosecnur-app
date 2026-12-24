@@ -350,6 +350,8 @@ session_schema <- function() {
     "rp_dim_config",               "literal", "persistible",    "router_analitica.R", "session_set", "",
     "rp_dim_base",                 "literal", "persistible",    "router_analitica.R", "session_set", "",
 
+    "conglomerado_monitoreo",      "literal", "persistible",    "conglomerado_desde_monitoreo.R", "session_set", "columna y llave por base; los valores se leen del corte de Monitoreo",
+
     # --- Gráficos ---
     "graficos_config",             "literal", "persistible",    "router_graficos.R", "session_set", "",
     "graficos_config_por_base",    "literal", "persistible",    "router_graficos.R", "session_set", "",

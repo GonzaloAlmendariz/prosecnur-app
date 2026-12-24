@@ -209,6 +209,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_graficos_estilo(pr)
     pr <- mount_graficos_lineas(pr)
     pr <- mount_graficos_diferencias(pr)   # ADR 0128: diferencias entre grupos
+    pr <- mount_conglomerado_monitoreo(pr)   # la manzana o el aula de cada entrevista, desde Monitoreo
     pr <- mount_graficos_informe(pr)   # G8, G12 y G13: datos del informe
     pr <- mount_graficos_bases_escritas(pr)   # base escrita que no es la de los casos del gráfico
     pr <- mount_graficos_propuesta(pr)   # H13: propuesta del motor para los resúmenes

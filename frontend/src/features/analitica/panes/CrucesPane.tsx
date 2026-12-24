@@ -166,6 +166,8 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
           ponderado={vista.hoja.datos?.ponderado ?? false}
           leyendo={vista.hoja.datos === null && vista.hoja.fase !== "error"}
           datos={datos}
+          base={baseQueLeeAnalitica(sesion) ?? ""}
+          onReleer={vista.hoja.reintentar}
           onCambio={setCruces}
           onAgregar={addCruceVar}
           onQuitar={removeCruceVar}
