@@ -48,6 +48,20 @@ test_that("guardar sube la revisión, limpia espacios y persiste por campaña", 
   expect_length(r2$objeciones, 0L)
 })
 
+test_that("el saludo de partida se lee entero y el nombre del estudio en la llamada se guarda con el guion", {
+  sid <- .tg_sesion(); on.exit(session_delete(sid), add = TRUE)
+  g <- collection_telefonica_guion_get(sid, .tg_tel)
+  expect_match(g$pasos[[1]]$texto, "le llamo por el estudio \"{{Estudio}}\".", fixed = TRUE)
+  expect_identical(g$estudio, "")
+  r <- collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 0L, estudio = " Encuesta de servicio ")
+  expect_identical(r$estudio, "Encuesta de servicio")
+  # Guardar solo los pasos conserva el nombre.
+  r <- collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 1L, pasos = r$pasos)
+  expect_identical(r$estudio, "Encuesta de servicio")
+  expect_identical(.tg_code(collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 2L, estudio = strrep("a", 121))),
+                   "E_COLLECTION_TELEFONICA_GUION_INVALIDO")
+})
+
 test_that("revisión vieja da 409; campo inexistente, paso vacío o guion sin pasos dan 422", {
   sid <- .tg_sesion(); on.exit(session_delete(sid), add = TRUE)
   ok <- list(list(titulo = "Saludo", texto = "Hola"))

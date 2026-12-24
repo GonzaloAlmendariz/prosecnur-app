@@ -75,6 +75,12 @@
   margin-bottom: var(--pulso-space-3);
 }
 
+.rec-guion-estudio {
+  display: grid;
+  gap: 4px;
+  margin-bottom: var(--pulso-space-3);
+}
+
 .rec-guion-pasos,
 .rec-guion-objeciones {
   list-style: none;
