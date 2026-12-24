@@ -1,5 +1,5 @@
 /**
- * Tarjeta "Cloudflare" de Configuración, Conexiones, grupo Publicación (contrato de publicación en Cloudflare, 3.1
+ * Tarjeta "Cloudflare" de Ajustes, Cuentas conectadas, grupo Publicación (contrato de publicación en Cloudflare, 3.1
  * y 3.7): "Token de API", "Identificador de cuenta" y "Probar conexión". Conectada, muestra el token enmascarado y
  * el subdominio leído de la cuenta, tal como lo devuelve Cloudflare.
  *
@@ -50,7 +50,7 @@ export function ConexionCloudflare({
   abiertaInicial = false,
 }: {
   estadoInicial?: EstadoConexionCloudflare | null;
-  /** Abierta al llegar desde Publicación ("Abrir Conexiones", `foco=cloudflare`). */
+  /** Abierta al llegar desde Publicación ("Abrir Cuentas conectadas", `foco=cloudflare`). */
   abiertaInicial?: boolean;
 }) {
   const [abierta, setAbierta] = useState(abiertaInicial);

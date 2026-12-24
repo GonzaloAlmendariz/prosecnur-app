@@ -171,8 +171,8 @@ describe("textos de la tarjeta Mailchimp", () => {
     expect(textoDeAvance({ percent: 3.3, message: "Mailchimp: 1,500 de 45,078" }, "Subiendo")).toBe("Mailchimp: 1,500 de 45,078, 3%");
   });
 
-  it("los errores de conexión remiten a Configuración › Conexiones", () => {
-    expect(mensajeDeError(new ApiError("E_MAILCHIMP_TOKEN", "Clave inválida"), "x")).toMatch(/Configuración › Conexiones\.$/);
+  it("los errores de conexión remiten a Ajustes, Cuentas conectadas", () => {
+    expect(mensajeDeError(new ApiError("E_MAILCHIMP_TOKEN", "Clave inválida"), "x")).toMatch(/Ajustes, Cuentas conectadas\.$/);
     expect(mensajeDeError(new ApiError("E_COLLECTION_MAIL_REVIEW_BLOCKING", "Revisión"), "x")).not.toMatch(/Conexiones/);
     expect(mensajeDeError("raro", "Por defecto")).toBe("Por defecto");
   });

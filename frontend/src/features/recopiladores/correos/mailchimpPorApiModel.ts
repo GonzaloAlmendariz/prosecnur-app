@@ -88,10 +88,15 @@ export function mensajeDeError(e: unknown, porDefecto: string): string {
   // `ApiError` agrega « · E_CODIGO» al mensaje: es para el log, no para la persona.
   const base = e instanceof Error && e.message ? e.message.replace(/\s·\s[A-Z0-9_]+$/, "") : porDefecto;
   if (e instanceof ApiError && CODIGOS_DE_CONEXION.has(e.code)) {
-    return `${base} Revisa la conexión en Configuración › Conexiones.`;
+    return `${base} ${REVISAR_CUENTAS}`;
   }
   return base;
 }
+
+const REVISAR_CUENTAS = "Revisa la conexión en Ajustes, Cuentas conectadas.";
+
+/** ¿El mensaje manda a Cuentas conectadas? Entonces va con el botón que la abre. */
+export const remiteACuentas = (mensaje: string): boolean => mensaje.endsWith(REVISAR_CUENTAS);
 
 // ---------- Lo recordado en este equipo ----------
 

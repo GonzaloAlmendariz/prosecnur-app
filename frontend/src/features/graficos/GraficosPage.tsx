@@ -58,7 +58,7 @@ import "./v2/styles/editor-v2.css";
 import "./graficosPestanas.css";
 import "./filasPlanas.css";
 import { searchConVistaEstructura } from "./laminas/vistaEstructura";
-import { focoDeAliasGraficos, resolverPestanaGraficos, PESTANAS_GRAFICOS, type GraficosTabId } from "./pestanaGraficos";
+import { RUTA_ICONOS_PROPIOS, focoDeAliasGraficos, resolverPestanaGraficos, PESTANAS_GRAFICOS, type GraficosTabId } from "./pestanaGraficos";
 import { useSeccion } from "../../lib/navegacion/useDireccion";
 import { CargaDeModulo } from "../../components/CargaDeModulo";
 const PestanaInforme = lazyWithReload(() => import("./informe/PestanaInforme"), "graficos-informe");
@@ -132,6 +132,7 @@ export default function GraficosPage() {
   // contenedor cuelga del botón "Exportar" (ADR 0133, fase 4). Si un fallo nombra la lámina que lo provocó, el
   // contenedor ofrece ir a ella.
   const [laminaConError, setLaminaConError] = useState<{ id: string; label: string } | null>(null);
+  const [faltaIcono, setFaltaIcono] = useState(false);
   // El plan que se mandó al motor (sin las omitidas): con él se lee qué lámina nombra un fallo.
   const planExportado = useRef<GraficosConfig["plan"] | null>(null);
   const falloDeLamina = useRef<{ id: string; causa: string } | null>(null);
@@ -142,6 +143,7 @@ export default function GraficosPage() {
     describirError: (e) => {
       const fallo = describirFalloDeInforme(e, planExportado.current ?? usePlanStore.getState().plan);
       setLaminaConError(fallo.lamina);
+      setFaltaIcono(fallo.faltaIcono);
       falloDeLamina.current = fallo.lamina ? { id: fallo.lamina.id, causa: fallo.legible.causa } : null;
       return fallo.legible;
     },
@@ -314,7 +316,19 @@ export default function GraficosPage() {
     }
   }
 
-  const pieDelFallo = laminaConError ? (
+  const pieDelFallo = faltaIcono ? (
+    <PulsoButton
+      variant="secondary"
+      size="sm"
+      className="pulso-entregable-texto"
+      onClick={() => {
+        exportacion.cerrar();
+        navigate(RUTA_ICONOS_PROPIOS);
+      }}
+    >
+      Abrir Íconos propios
+    </PulsoButton>
+  ) : laminaConError ? (
     <PulsoButton
       variant="secondary"
       size="sm"

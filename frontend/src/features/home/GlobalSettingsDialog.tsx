@@ -23,7 +23,7 @@ import { PULSO_HF_DEFAULT_NAMESPACE, PULSO_HF_DEFAULT_TOKEN_ALIAS } from "../../
 import { FolderLock, Info, KeyRound, Monitor, ScrollText, type LucideIcon } from "../../vendor/lucide-react";
 import { ConexionCloudflare } from "./ConexionCloudflare";
 import type { ReleaseNote } from "./releaseNotes";
-import type { SettingsTab, TarjetaDeConfiguracion } from "./seccionesConfiguracion";
+import { NOMBRE_DE_SECCION, type SettingsTab, type TarjetaDeConfiguracion } from "./seccionesConfiguracion";
 import { SeccionAcercaDe } from "./ajustes/SeccionAcercaDe";
 import { SeccionNovedades } from "./ajustes/SeccionNovedades";
 import { SeccionPantalla } from "./ajustes/SeccionPantalla";
@@ -53,7 +53,7 @@ type GlobalSettingsDialogProps = {
   onClose: () => void;
   /** Sección con la que abre; sin ella, Cuentas conectadas. */
   seccionInicial?: SettingsTab | null;
-  /** Tarjeta de Cuentas a la que llega: la deja a la vista, abierta y con el foco (Publicación, "Abrir Conexiones"). */
+  /** Tarjeta de Cuentas a la que llega: la deja a la vista, abierta y con el foco (Publicación, "Abrir Cuentas conectadas"). */
   tarjetaInicial?: TarjetaDeConfiguracion | null;
 };
 
@@ -625,7 +625,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
   const sections: { id: SettingsTab; label: string; hint: string; Icon: LucideIcon; meta: string; title: string; description: string }[] = [
     {
       id: "connections",
-      label: "Cuentas conectadas",
+      label: NOMBRE_DE_SECCION.connections,
       hint: "Plataformas y claves",
       Icon: KeyRound,
       meta: loadingConnections ? "" : `${conectadas} de ${totalDeCuentas}`,
@@ -634,7 +634,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     },
     {
       id: "project",
-      label: "Proyecto",
+      label: NOMBRE_DE_SECCION.project,
       hint: "Clave del diseño",
       Icon: FolderLock,
       meta: proteccion.activa ? (proteccion.bloqueada ? "Protegido" : "Desbloqueado") : "",
@@ -643,7 +643,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     },
     {
       id: "appearance",
-      label: "Pantalla",
+      label: NOMBRE_DE_SECCION.appearance,
       hint: "Tamaño de la interfaz",
       Icon: Monitor,
       meta: porcentajeDeTamano(tamano),
@@ -652,7 +652,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     },
     {
       id: "notes",
-      label: "Novedades",
+      label: NOMBRE_DE_SECCION.notes,
       hint: "Historial de versiones",
       Icon: ScrollText,
       meta: latestNote ? latestNote.version : "",
@@ -661,7 +661,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     },
     {
       id: "credits",
-      label: "Acerca de",
+      label: NOMBRE_DE_SECCION.credits,
       hint: "Versión y créditos",
       Icon: Info,
       meta: "",

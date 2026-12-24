@@ -4465,7 +4465,7 @@ monitoreo_sheets_oauth_status <- function() {
     if (isTRUE(required)) {
       if (prosecnur_secret_locked(.monitoreo_sheets_client_secret_name())) {
         stop(paste("El cliente OAuth de Google Sheets esta guardado pero no se puede descifrar",
-                   "en esta maquina. Vuelve a registrarlo en Configuracion global."), call. = FALSE)
+                   "en esta maquina. Vuelve a registrarlo en Ajustes, Cuentas conectadas."), call. = FALSE)
       }
       stop("Falta cliente OAuth local de Google Sheets.", call. = FALSE)
     }

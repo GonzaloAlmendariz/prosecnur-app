@@ -88,7 +88,7 @@
   args <- list(
     titulo = list(name = "titulo",   label = "Título de la lámina", tipo_input = "string",   grupo = "textos"),
     icono = list(name = "icono",    label = "Ícono",            tipo_input = "icono",    grupo = "textos",
-         descripcion = "Imagen central de la lámina, elegida entre los íconos subidos en Identidad > Íconos."),
+         descripcion = "Imagen central de la lámina, elegida entre los íconos subidos en Gráficos, Formato, Íconos propios."),
     base = list(name = "base",     label = "Base",             tipo_input = "string",   grupo = "textos",
          descripcion = "Nota al pie con la base real. Vacío = automática."),
     pie = list(name = "pie",      label = "Pie",              tipo_input = "textarea", grupo = "textos"),

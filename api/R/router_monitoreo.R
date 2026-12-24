@@ -2990,13 +2990,13 @@ mount_monitoreo <- function(pr) {
       monitoreo_sheets_oauth_status()
     })) |>
     plumber::pr_post("/api/monitoreo/sheets/connect", wrap_endpoint(function(req, res, ...) {
-      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Configuracion global. Usa /api/connections/google_sheets/oauth.")
+      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Ajustes, Cuentas conectadas. Usa /api/connections/google_sheets/oauth.")
     })) |>
     plumber::pr_post("/api/monitoreo/sheets/oauth/exchange", wrap_endpoint(function(req, res, ...) {
-      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Configuracion global. Usa /api/connections/google_sheets/oauth.")
+      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Ajustes, Cuentas conectadas. Usa /api/connections/google_sheets/oauth.")
     })) |>
     plumber::pr_get("/api/monitoreo/sheets/oauth/callback", function(req, res, code = NULL, state = NULL, error = NULL, ...) {
-      "<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>Autorizacion movida a Configuracion global</h1><p>Vuelve a Prosecnur, abre Configuracion > Conexiones y autoriza Google Sheets desde ahi.</p></body>"
+      "<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>Autorizacion movida a Ajustes</h1><p>Vuelve a Prosecnur, abre Ajustes, Cuentas conectadas y autoriza Google Sheets desde ahi.</p></body>"
     }) |>
     plumber::pr_post("/api/monitoreo/sheets/list", wrap_endpoint(function(req, res, ...) {
       parsed <- .monitoreo_parse_body(req)

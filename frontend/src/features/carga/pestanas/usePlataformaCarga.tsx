@@ -120,7 +120,7 @@ export function usePlataformaCarga({
       if (platformProvider === "surveymonkey") {
         if (!smConnection?.has_token) {
           setSmSurveys([]);
-          setPlatformError("Conecta SurveyMonkey en Configuración para leer encuestas.");
+          setPlatformError("Conecta SurveyMonkey en Ajustes, Cuentas conectadas, para leer encuestas.");
           return;
         }
         // Todo el catálogo reciente en un pedido: la búsqueda filtra lo leído.
@@ -133,7 +133,7 @@ export function usePlataformaCarga({
       } else {
         if (!koboConnection?.has_token) {
           setKoboAssets([]);
-          setPlatformError("Conecta KoboToolbox en Configuración para leer proyectos.");
+          setPlatformError("Conecta KoboToolbox en Ajustes, Cuentas conectadas, para leer proyectos.");
           return;
         }
         const baseUrl = activeKoboProfile?.base_url || koboConnection.active_profile_base_url || "https://kf.kobotoolbox.org";
@@ -296,7 +296,7 @@ export function usePlataformaCarga({
     setPlatformMessage("");
     seedDetectedKoboAsset(source);
     if (!koboConnection?.has_token) {
-      setPlatformError("Conecta KoboToolbox en Configuración para importar la fuente detectada.");
+      setPlatformError("Conecta KoboToolbox en Ajustes, Cuentas conectadas, para importar la fuente detectada.");
       return;
     }
     try {

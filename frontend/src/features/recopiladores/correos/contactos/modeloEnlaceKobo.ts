@@ -9,6 +9,8 @@ export type OpcionesDeFormularios = {
   opciones: OpcionDeFormulario[];
   /** Por qué no hay formularios que elegir; vacío si los hay. */
   aviso: string;
+  /** La cuenta está conectada y no respondió: el aviso va con el botón que abre Cuentas conectadas. */
+  sinRespuesta: boolean;
 };
 
 /**
@@ -28,8 +30,9 @@ export function opcionesDeFormularios(perfiles: readonly PerfilDeKobo[], elegido
     opciones.unshift({ uid: elegido, perfil: "", rotulo: `Formulario ${elegido}` });
   }
   let aviso = "";
-  if (!conectados.length) aviso = "Falta conectar Kobo: se agrega en Configuración › Conexiones.";
-  else if (conectados.every((p) => p.error)) aviso = "Kobo no respondió con la conexión guardada: revísala en Configuración › Conexiones.";
+  if (!conectados.length) aviso = "Falta conectar Kobo: se agrega en Ajustes, Cuentas conectadas.";
+  else if (conectados.every((p) => p.error)) aviso = "Kobo no respondió con la conexión guardada: revísala en Ajustes, Cuentas conectadas.";
   else if (!opciones.length) aviso = "Ninguna cuenta de Kobo conectada tiene formularios publicados.";
-  return { opciones, aviso };
+  // La cuenta conectada que no responde se revisa en Ajustes: el aviso va con el botón que la abre.
+  return { opciones, aviso, sinRespuesta: conectados.length > 0 && conectados.every((p) => p.error) };
 }

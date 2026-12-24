@@ -236,7 +236,7 @@ function HomeFooter({
           className="home-footer-notes"
           onClick={onOpenSettings}
         >
-          <Settings2 size={14} aria-hidden="true" /> Configuración
+          <Settings2 size={14} aria-hidden="true" /> Ajustes
         </button>
         <button type="button" className="home-footer-quit" onClick={onClose}>
           {cierraProyecto ? (

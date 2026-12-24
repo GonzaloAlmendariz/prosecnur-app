@@ -27,7 +27,7 @@ import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { useAbrirConfiguracion } from "../../home/useAbrirConfiguracion";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "./MailchimpAvance";
-import { mensajeDeError } from "./mailchimpPorApiModel";
+import { mensajeDeError, remiteACuentas } from "./mailchimpPorApiModel";
 import { esperarTrabajo, type AvanceDeTrabajo } from "./mailchimpTrabajo";
 import { PASOS_EN_MAILCHIMP, guardarEleccion, leerEleccion, puedeActualizar, resumenDeSincronizacion, segmentoEnMailchimp } from "./sincronizacionModel";
 import "./correosSincronizacion.css";
@@ -154,7 +154,8 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
 
       {!incrustado && !cargando && mc && !mcListo ? (
         <p className="rec-mail-problema-linea" role="status">
-          {mc.error ? 'No se pudo leer Mailchimp con la clave guardada: revísala con "Verificar"' : "Falta conectar Mailchimp: agrégala"} en Configuración › Conexiones.
+          {mc.error ? 'No se pudo leer Mailchimp con la clave guardada: revísala con "Verificar" en Ajustes, Cuentas conectadas.' : "Falta conectar Mailchimp."}{" "}
+          <PulsoButton variant="link" size="sm" onClick={() => abrirConfiguracion("connections")}>{mc.error ? "Abrir Cuentas conectadas" : "Conectar Mailchimp"}</PulsoButton>
         </p>
       ) : null}
 
@@ -224,7 +225,12 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
 
       {trabajando ? <MailchimpAvance avance={avance ?? null} rotulo="Cruzando respuestas" /> : null}
 
-      {error ? <p className="rec-mail-problema-linea" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="rec-mail-problema-linea" role="alert">
+          {error}
+          {remiteACuentas(error) ? <>{" "}<PulsoButton variant="link" size="sm" onClick={() => abrirConfiguracion("connections")}>Abrir Cuentas conectadas</PulsoButton></> : null}
+        </p>
+      ) : null}
 
       {resumen && resultado ? (
         <div className="rec-sync-resultado" role="status">

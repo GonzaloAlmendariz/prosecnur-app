@@ -167,7 +167,7 @@ test_that("lanzar: valida sin red el nombre, la credencial y la confirmación de
   expect_identical(err$code, "E_CLOUDFLARE_NOMBRE")
   err <- tryCatch(.tablero_enlace_lanzar(sid, .tce_nombre, FALSE), api_error = function(e) e)
   expect_identical(err$code, "E_CLOUDFLARE_SIN_CREDENCIAL")
-  expect_identical(conditionMessage(err), "Falta conectar Cloudflare en Configuración, Conexiones.")
+  expect_identical(conditionMessage(err), "Falta conectar Cloudflare en Ajustes, Cuentas conectadas.")
   expect_null(enviado)
 
   .cf_credencial_guardar(.cff_token, .cff_cuenta)

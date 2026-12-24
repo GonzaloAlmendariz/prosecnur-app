@@ -9,7 +9,7 @@ const form = (uid: string, nombre: string) => ({ uid, nombre, url: `https://ee-e
 describe("formularios de Kobo para el enlace personal", () => {
   it("con una cuenta, el nombre solo; con varias, la cuenta entre paréntesis", () => {
     const una = opcionesDeFormularios([perfil({ formularios: [form("aA", "Egresados")] })]);
-    expect(una).toEqual({ opciones: [{ uid: "aA", perfil: "pulsoeu", rotulo: "Egresados" }], aviso: "" });
+    expect(una).toEqual({ opciones: [{ uid: "aA", perfil: "pulsoeu", rotulo: "Egresados" }], aviso: "", sinRespuesta: false });
     const varias = opcionesDeFormularios([
       perfil({ formularios: [form("aA", "Egresados")] }),
       perfil({ perfil: "acnur", alias: "ACNUR", formularios: [form("aB", "Monitoreo")] }),
@@ -23,9 +23,9 @@ describe("formularios de Kobo para el enlace personal", () => {
   });
 
   it("sin nada que elegir, dice la causa y dónde se arregla", () => {
-    expect(opcionesDeFormularios([]).aviso).toBe("Falta conectar Kobo: se agrega en Configuración › Conexiones.");
+    expect(opcionesDeFormularios([]).aviso).toBe("Falta conectar Kobo: se agrega en Ajustes, Cuentas conectadas.");
     expect(opcionesDeFormularios([perfil({ connected: false })]).aviso).toMatch(/^Falta conectar Kobo/);
-    expect(opcionesDeFormularios([perfil({ error: true })]).aviso).toMatch(/^Kobo no respondió/);
+    expect(opcionesDeFormularios([perfil({ error: true })])).toMatchObject({ aviso: expect.stringMatching(/^Kobo no respondió/), sinRespuesta: true });
     expect(opcionesDeFormularios([perfil({})]).aviso).toBe("Ninguna cuenta de Kobo conectada tiene formularios publicados.");
   });
 });

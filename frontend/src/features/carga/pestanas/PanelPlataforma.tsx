@@ -190,8 +190,8 @@ export function PlatformImportPanel({
               className="pulso-catalogo-hueco"
               icono={<Link2 size={18} aria-hidden="true" />}
               titulo={`${plataforma} sin conexión`}
-              descripcion="Se conecta una vez en Configuración."
-              accion={<PulsoButton variant="secondary" size="md" onClick={abrirConexiones}>Abrir conexiones</PulsoButton>}
+              descripcion="Se conecta una vez en Ajustes, Cuentas conectadas."
+              accion={<PulsoButton variant="secondary" size="md" onClick={abrirConexiones}>Abrir Cuentas conectadas</PulsoButton>}
             />
           </>
         )}

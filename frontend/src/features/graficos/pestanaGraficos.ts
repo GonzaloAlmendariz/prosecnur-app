@@ -8,6 +8,9 @@ export type { GraficosTabId };
 export const PESTANAS_GRAFICOS = PROCESAMIENTO_PESTANAS.graficos;
 export const PESTANA_GRAFICOS_POR_DEFECTO: GraficosTabId = "laminas";
 
+/** Donde se suben los íconos del cliente: la parte "Íconos propios" de Formato. */
+export const RUTA_ICONOS_PROPIOS = PESTANAS_GRAFICOS.find((p) => p.key === "identidad")!.to + "&foco=iconos";
+
 /**
  * Claves viejas: un enlace guardado abre la pestaña nueva; nunca se escriben. Las del rediseño de 2026-10-14 (D1) y las
  * de las seis pestañas que GI1 (2026-12-19) juntó en cuatro: Word va a Salida (GI7), Reglas y Plantillas a Informe, y el
