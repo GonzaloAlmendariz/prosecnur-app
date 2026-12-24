@@ -1175,7 +1175,10 @@ test_that("índice alumno×CH se construye una vez por radiografía", {
     #      **cambian exactamente 2 rutas de todas — los dos ecos de
     #      `frame_hash` — y cero filas o campos de datos**; del culpable a HEAD
     #      el payload es identico byte a byte.
-    "26543dfb06926c618786f248c919b3a91223769e98ef2d4fe1c3a6fa6218800e"
+    #   Tildes de los mensajes del motor (2026-12-24): la etiqueta "No quita
+    #      ninguna aula aquí" recupera la suya. Comparado el payload completo
+    #      con el anterior: 22 textos, todos esa misma etiqueta.
+    "0fde9e7a3a2d05bfa9ce9982bfb1951ba8d393595eb25efe3eb7a21c1e59f1c4"
     #   7. `8c4f96c1` anadio el bloque `recorte_por_facultad` («cuanto recorta
     #      cada criterio, facultad por facultad») y el contrato del config
     #      volvio a mover el `frame_hash` que la radiografia ECOA.
