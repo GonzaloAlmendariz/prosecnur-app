@@ -111,3 +111,34 @@ export function ajustarAlEnvio(destino: DestinoTerritorial, envio: TipoDeEnvio |
   if (vigentes[0]) return { seccion: destino.seccion, pestana: vigentes[0] };
   return envio === "cuotas" ? { seccion: "preparacion", pestana: "zonas" } : MANZANAS;
 }
+
+const CLAVE_VARIANTE = "pulso:material-territorial:variante:";
+
+function varianteRecordada(campanaId: string): TipoDeEnvio | null {
+  try {
+    const guardada = window.localStorage.getItem(CLAVE_VARIANTE + campanaId);
+    return guardada === "ump" || guardada === "cuotas" ? guardada : null;
+  } catch {
+    return null;
+  }
+}
+
+export function recordarVariante(campanaId: string, envio: TipoDeEnvio): void {
+  try {
+    window.localStorage.setItem(CLAVE_VARIANTE + campanaId, envio);
+  } catch {
+    // Sin almacenamiento, la próxima vez la barra parte de la variante por UMP.
+  }
+}
+
+/**
+ * La variante con la que se dibujan la barra y las secciones. Mientras se lee la muestra se usaban las pestañas de las
+ * dos variantes y, al llegar el envío, dos salían y las demás subían bajo el cursor. Sin envío manda la pestaña
+ * abierta, si es propia de una variante; después, la última que tuvo la campaña.
+ */
+export function varianteDeLaBarra(envio: TipoDeEnvio | null | undefined, destino: DestinoTerritorial, campanaId: string): TipoDeEnvio {
+  if (envio) return envio;
+  const abierta = SECCIONES_TERRITORIALES.find((s) => s.id === destino.seccion)?.tabs?.find((t) => t.id === destino.pestana)?.variantes;
+  if (abierta?.length === 1) return abierta[0] === "cuotas" ? "cuotas" : "ump";
+  return varianteRecordada(campanaId) ?? "ump";
+}

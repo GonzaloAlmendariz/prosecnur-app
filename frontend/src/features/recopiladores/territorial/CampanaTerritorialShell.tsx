@@ -33,7 +33,7 @@ import { CredencialesYCarta } from "./CredencialesYCarta";
 import { EsperaDeImpresos, olvidarSiCambiaElEnvio } from "./VistaImpresa";
 import { HojaDeConteoPorZona } from "./HojaDeConteoPorZona";
 import { MaterialDeUnaUmp } from "./MaterialDeUnaUmp";
-import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
+import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, recordarVariante, resolverSeccionTerritorial, varianteDeLaBarra, type SeccionTerritorial } from "./navegacionTerritorial";
 import { fechaDelEnvio } from "./modeloUnidades";
 import { resumenDelEnvio } from "./modeloCuotas";
 import { PaquetesTerritoriales } from "./PaquetesTerritoriales";
@@ -156,8 +156,10 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
     navigate(hrefDe(seccion, pestana, { panel: panelDeLaUrl, foco: focoDeLaUrl }), { replace: true });
   }, [direccion?.pestana, direccion?.seccion, envio, focoDeLaUrl, hrefDe, navigate, panelDeLaUrl, pestana, seccion]);
 
-  const primeraDe = (s: SeccionTerritorial) => pestanasDeLaSeccion(s, envio)[0]?.id ?? PESTANAS_TERRITORIALES[s][0];
-  const pestanas = pestanasDeLaSeccion(seccion, envio);
+  useEffect(() => { if (envio) recordarVariante(campana.id, envio); }, [campana.id, envio]);
+  const variante = varianteDeLaBarra(envio, { seccion, pestana }, campana.id);
+  const primeraDe = (s: SeccionTerritorial) => pestanasDeLaSeccion(s, variante)[0]?.id ?? PESTANAS_TERRITORIALES[s][0];
+  const pestanas = pestanasDeLaSeccion(seccion, variante);
   const conRail = pestanas.length > 0;
   const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
   const copia = COPIA[seccion];
@@ -303,7 +305,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
               ariaLabel="Secciones de la campaña territorial"
               seccionActiva={seccion}
               className="rec-section-selector"
-              items={SECCIONES_TERRITORIALES.filter((s) => pestanasDeLaSeccion(s.id as SeccionTerritorial, envio).length > 0).map((s) => {
+              items={SECCIONES_TERRITORIALES.filter((s) => pestanasDeLaSeccion(s.id as SeccionTerritorial, variante).length > 0).map((s) => {
                 const id = s.id as SeccionTerritorial;
                 // Salida a campo sólo cuenta lo que falta asignar con la asignación ya leída: antes salía "225" en
                 // amarillo mientras llegaba, con las 225 asignadas (demo nacional, 17/11/2026).

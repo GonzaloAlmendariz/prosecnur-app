@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, resolverSeccionTerritorial } from "./navegacionTerritorial";
+import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, recordarVariante, resolverSeccionTerritorial, varianteDeLaBarra } from "./navegacionTerritorial";
 
 const rotulos = (envio: "ump" | "cuotas") => SECCIONES_TERRITORIALES.map((s) => ({
   id: s.id,
@@ -86,5 +86,37 @@ describe("Territorial: las cinco etapas (ADR 0161)", () => {
     expect(ajustarAlEnvio({ seccion: "preparacion", pestana: "codigos" }, "cuotas")).toEqual({ seccion: "preparacion", pestana: "codigos" });
     expect(ajustarAlEnvio({ seccion: "salida", pestana: "plan" }, "cuotas")).toEqual({ seccion: "salida", pestana: "plan" });
     expect(ajustarAlEnvio({ seccion: "preparacion", pestana: "ficha" }, null)).toEqual({ seccion: "preparacion", pestana: "ficha" });
+  });
+});
+
+describe("la barra mientras se lee la muestra", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const conMemoria = () => {
+    const datos = new Map<string, string>();
+    vi.stubGlobal("window", { localStorage: { getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => void datos.set(k, v) } });
+  };
+  const comun = { seccion: "preparacion", pestana: "codigos" } as const;
+
+  it("usa la última variante de la campaña y no mezcla las dos", () => {
+    conMemoria();
+    recordarVariante("campo", "cuotas");
+    const ids = pestanasDeLaSeccion("preparacion", varianteDeLaBarra(null, comun, "campo")).map((t) => t.id);
+    expect(ids).toEqual(["zonas", "conteo", "codigos", "credenciales"]);
+    expect(varianteDeLaBarra(null, comun, "otra")).toBe("ump");
+  });
+
+  it("la pestaña abierta manda sobre el recuerdo, y el envío leído sobre las dos", () => {
+    conMemoria();
+    recordarVariante("campo", "ump");
+    const zonas = { seccion: "preparacion", pestana: "zonas" } as const;
+    expect(varianteDeLaBarra(null, zonas, "campo")).toBe("cuotas");
+    expect(varianteDeLaBarra("ump", zonas, "campo")).toBe("ump");
+  });
+
+  it("cada pestaña de una sección lleva un ícono propio", () => {
+    for (const envio of ["ump", "cuotas"] as const) {
+      const iconos = pestanasDeLaSeccion("preparacion", envio).map((t) => t.icon);
+      expect(new Set(iconos).size).toBe(iconos.length);
+    }
   });
 });
