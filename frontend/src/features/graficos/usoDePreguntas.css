@@ -5,3 +5,9 @@
   background: var(--pulso-module-processing-soft);
   color: var(--pulso-module-processing);
 }
+
+/* La opción que Enter elige, con el foco en el buscador (`useListaConTeclado`). */
+.pulso-gv2-variable-option[data-senalada] {
+  border-color: var(--gv2-accent, var(--pulso-primary));
+  background: color-mix(in srgb, var(--gv2-accent-soft, var(--pulso-primary-soft)) 48%, var(--pulso-surface));
+}

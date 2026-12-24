@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Database, Search, X } from "lucide-react";
@@ -19,6 +19,7 @@ import { GrupoIndicadores } from "./GrupoIndicadores";
 import { NOMBRE_DE_TIPO } from "../analitica/indicadores/modeloDeIndicadores";
 import { usePlanStore } from "./store";
 import { laminasDePregunta, laminasPorPregunta, rotuloUso } from "./usoDePreguntas";
+import { useListaConTeclado } from "./useListaConTeclado";
 import "./usoDePreguntas.css";
 
 type Props = {
@@ -85,6 +86,7 @@ export default function VariablePicker({
   const [draftSource, setDraftSource] = useState<string | null>(null);
   const [popoverSide, setPopoverSide] = useState<"top" | "bottom">("bottom");
   const [popoverStyle, setPopoverStyle] = useState<CSSProperties>({});
+  const idLista = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -153,6 +155,8 @@ export default function VariablePicker({
     if (open) requestAnimationFrame(() => searchRef.current?.focus());
   }, [open]);
 
+  const alTeclear = useListaConTeclado({ lista: popoverRef, campo: searchRef, abierta: open, consulta: query.trim(), clave: pickerSource ?? "", idSenalada: `${idLista}-senalada` });
+
   // F3.2: un indicador se lee de la base de su ref o, sin ella, de la base abierta en el buscador.
   const idIndicador = admiteIndicadores ? idDeRefIndicador(value) : null;
   const baseIndicadores = baseDeRefIndicador(value) ?? (open ? pickerSource : null) ?? pickerSource ?? baseActiva ?? null;
@@ -194,6 +198,8 @@ export default function VariablePicker({
   const allVars = source ? variablesDeEncuesta(sources, relacionBases, source.name) : [];
   let eligible = allVars;
   if (filter) eligible = eligible.filter((v) => filter(v.tipo));
+  // Lo que no se grafica (códigos de encuesta, contactos) va al final: encabezaba la lista por su orden en la base.
+  eligible = [...eligible.filter((v) => v.graphable !== false), ...eligible.filter((v) => v.graphable === false)];
   let filtered = eligible;
   const q = query.trim().toLowerCase();
   if (q) {
@@ -204,6 +210,9 @@ export default function VariablePicker({
       safeText(v.list_name).toLowerCase().includes(q),
     );
   }
+  const cuenta = q
+    ? `${formatoConteo(filtered.length)} de ${formatoConteo(eligible.length)} preguntas`
+    : `${formatoConteo(eligible.length)} disponibles`;
   const visibleVars = soloIndicadores ? [] : filtered.slice(0, 120);
   // Con la ranura sólo de indicadores, cuántos ofrece la base con la búsqueda actual (el vacío lleva su texto).
   const indicadoresOfrecidos = indicadores.fase === "lista"
@@ -359,7 +368,7 @@ export default function VariablePicker({
             <div>
               <strong>{tituloLista ?? (soloIndicadores ? "Elegir indicador" : "Elegir variable")}</strong>
               {/* Con una sola base, su nombre interno ("default") no dice nada: solo la cuenta. */}
-              <small>{soloIndicadores ? (source?.name ?? "Base activa") : tabs.length > 1 ? `${source?.name ?? "Base activa"}, ${formatoConteo(eligible.length)} disponibles` : `${formatoConteo(eligible.length)} disponibles`}</small>
+              <small>{soloIndicadores ? (source?.name ?? "Base activa") : tabs.length > 1 ? `${source?.name ?? "Base activa"}, ${cuenta}` : cuenta}</small>
             </div>
           </div>
 
@@ -385,6 +394,11 @@ export default function VariablePicker({
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={alTeclear}
+              role="combobox"
+              aria-expanded
+              aria-autocomplete="list"
+              aria-controls={idLista}
               placeholder={soloIndicadores ? "Buscar indicador" : "Buscar por código, pregunta, sección o lista…"}
               aria-label={soloIndicadores ? "Buscar indicador" : "Buscar variable"}
             />
@@ -395,7 +409,7 @@ export default function VariablePicker({
             )}
           </div>
 
-          <div className="pulso-gv2-variable-list" role="listbox" aria-label={soloIndicadores ? "Indicadores disponibles" : "Preguntas disponibles"}>
+          <div id={idLista} className="pulso-gv2-variable-list" role="listbox" aria-label={soloIndicadores ? "Indicadores disponibles" : "Preguntas disponibles"}>
             {allowEmpty && !soloIndicadores && (
               <button
                 type="button"
