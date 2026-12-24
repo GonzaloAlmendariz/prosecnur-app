@@ -5143,6 +5143,7 @@ mount_monitoreo <- function(pr) {
                           # ahí para que la purga lo alcance (ADR 0087), y el
                           # `$` parcial-matchearía `monitoreo_aulas_padron_corte`.
                           padron = s[["monitoreo_aulas_padron"]],
+                          corte = .mac_corte_de_fuentes(s$monitoreo_sources),
                           cfg = ((s$monitoreo_config %||% list())$aulas_universitarias %||% list()))
       # Las que entraron al archivo, no las del plan: el banco sin usar se queda
       # fuera y contar el plan crudo hacia decir «Libro de 2616 aulas» de un

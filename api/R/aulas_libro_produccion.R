@@ -228,7 +228,7 @@ aulas_libro_filas_produccion <- function(plan = list(), partes = list()) {
     "«Por aula» es cuántas encuestas saca de media en cada aula que aplica:",
     "una carga alta con un promedio bajo es otra conversación que una carga",
     "baja con un promedio alto."))
-  poner("cabecera", c("APLICADOR", "AULAS APLICADAS", "ENCUESTAS EFECTIVAS",
+  poner("cabecera", c("APLICADOR", "AULAS APLICADAS SEGÚN EL PARTE", "ENCUESTAS EFECTIVAS",
                       "POR AULA", "ASISTENTES VISTOS"))
   for (k in orden) {
     n <- nombres[[k]]; g <- gente[[n]]

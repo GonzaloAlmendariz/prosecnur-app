@@ -849,7 +849,10 @@
   if (length(sexo_raw) != nrow(atr)) sexo_raw <- rep("", nrow(atr))
   sexo_key <- monitoreo_aulas_sexo_key(sexo_raw, cfg)
 
-  keep <- atr$valid & nzchar(facultad) & sexo_key %in% c("F", "M") & !(atr$matched & atr$fuera)
+  # Una respuesta de un aula que no está en el plan (agregada a mano o sin código)
+  # va en las huérfanas del total de su facultad: contarla aquí hacía que mujeres
+  # más hombres diera más que la facultad entera.
+  keep <- atr$valid & atr$matched & !atr$fuera & nzchar(facultad) & sexo_key %in% c("F", "M")
 
   # **La columna esta y ninguno de sus valores se reconoce.**
   #

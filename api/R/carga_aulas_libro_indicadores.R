@@ -74,7 +74,11 @@ aulas_libro_indicadores <- function(unidades, efectivas = NULL, responses = NULL
                                     # (`carga_aulas_libro_generar.R`). NULL, o un
                                     # estudio con el eje en el aula, dejan la
                                     # tabla por facultad exactamente como estaba.
-                                    avance_cuota = NULL) {
+                                    avance_cuota = NULL,
+                                    # Las cifras de Resumen cuando el estudio no
+                                    # trae cuotas del diseño
+                                    # (`monitoreo_aulas_avance_sin_diseno()`).
+                                    avance_sin_diseno = NULL) {
   titulares <- Filter(function(u) identical(.cai_txt(u$sample_role), "titular"), unidades)
   metas <- vapply(titulares, function(u) .cai_num(u$expected_valid), numeric(1))
 
@@ -124,6 +128,7 @@ aulas_libro_indicadores <- function(unidades, efectivas = NULL, responses = NULL
     } else NA_real_,
     aulas_cerradas = cerradas
   )
+  meta <- .cai_meta_por_grupo(meta, avance_sin_diseno)
 
   # **El corte por facultad y por sexo**: la cuota no se compensa entre celdas
   # (ADR 0079), así que un avance global sano puede esconder facultades cortas.
@@ -184,6 +189,50 @@ aulas_libro_indicadores <- function(unidades, efectivas = NULL, responses = NULL
        # cruce: ver `carga_aulas_libro_avance_cobertura.R`.
        cobertura = aulas_libro_cobertura((avance_cuota %||% list())$composicion),
        general = .calag_tabla_general(facultades, aulas_conteo))
+}
+
+#' La meta, el avance y el faltante de Resumen, cuando el bloque de cuota existe.
+#'
+#' Restar el total esconde a los grupos que no llegan detrás de los que se
+#' pasaron: con 599 efectivas y una meta de 575 la hoja decía que no faltaba
+#' nadie, y Resumen, que faltaban 28 en 3 facultades (ADR 0079).
+#'
+#' @param meta el bloque de escalares del modelo.
+#' @param avance_cuota `monitoreo_aulas_avance_sin_diseno()`, o `NULL`.
+#' @return `meta` con las cifras de Resumen, o sin cambios si no las hay.
+#' @keywords internal
+.cai_meta_por_grupo <- function(meta, avance_cuota) {
+  t <- (avance_cuota %||% list())$total
+  cuota <- .cai_num(t$cuota); cubierto <- .cai_num(t$cubierto); brecha <- .cai_num(t$brecha)
+  if (!is.finite(cuota) || cuota <= 0 || !is.finite(cubierto) || !is.finite(brecha)) return(meta)
+  estados <- vapply(avance_cuota$facultades %||% list(),
+                    function(f) .cai_num(f$brecha), numeric(1))
+  meta$meta_total <- .pulso_round_half_up(cuota)
+  if (is.finite(.cai_num(t$respuestas_validas))) meta$logrado <- .cai_num(t$respuestas_validas)
+  meta$cubierto <- floor(cubierto + 1e-9)
+  meta$avance <- cubierto / cuota
+  meta$falta <- ceiling(brecha - 1e-9)
+  meta$grupos_cortos <- sum(is.finite(estados) & estados > 0)
+  meta
+}
+
+#' Las filas del bloque «Avance general» de un estudio sin cuotas del diseño.
+#'
+#' @param m el bloque `meta` del modelo.
+#' @return lista de `list(rótulo, valor, es_proporcion)`, la misma para el xlsx
+#'   y para Sheets.
+#' @keywords internal
+.cai_filas_meta <- function(m) {
+  filas <- list(list("Encuestas de la meta", m$meta_total, FALSE),
+                list("Efectivas conseguidas", m$logrado, FALSE))
+  if (!is.null(m$cubierto)) {
+    filas <- c(filas, list(list("Efectivas que cuentan para la meta", m$cubierto, FALSE)))
+  }
+  filas <- c(filas, list(list("Avance", m$avance, TRUE), list("Faltan", m$falta, FALSE)))
+  if (!is.null(m$grupos_cortos)) {
+    filas <- c(filas, list(list("Facultades por debajo de su meta", m$grupos_cortos, FALSE)))
+  }
+  c(filas, list(list("Aulas del operativo", m$aulas, FALSE)))
 }
 
 #' Por que no hay avance diario, en una frase.
@@ -673,11 +722,7 @@ aulas_libro_escribir_indicadores <- function(wb, ind, hoja = "Avance de campo",
     openxlsx::addStyle(wb, hoja, seccion, rows = fila, cols = seq_len(n_hoja), gridExpand = TRUE)
     fila <- fila + 1L
     sin_dato <- 0L
-    for (f in list(list("Encuestas de la meta", m$meta_total, numero),
-                   list("Efectivas conseguidas", m$logrado, numero),
-                   list("Avance", m$avance, porcentaje),
-                   list("Faltan", m$falta, numero),
-                   list("Aulas del operativo", m$aulas, numero))) {
+    for (f in .cai_filas_meta(m)) {
       openxlsx::writeData(wb, hoja, f[[1]], startCol = 1, startRow = fila)
       valor <- suppressWarnings(as.numeric(f[[2]] %||% NA))[1]
       if (!length(valor) || !is.finite(valor)) {
@@ -686,7 +731,7 @@ aulas_libro_escribir_indicadores <- function(wb, ind, hoja = "Avance de campo",
         openxlsx::addStyle(wb, hoja, sin_dato_celda, rows = fila, cols = 2)
       } else {
         openxlsx::writeData(wb, hoja, round(valor, 4), startCol = 2, startRow = fila)
-        openxlsx::addStyle(wb, hoja, f[[3]], rows = fila, cols = 2)
+        openxlsx::addStyle(wb, hoja, if (isTRUE(f[[3]])) porcentaje else numero, rows = fila, cols = 2)
       }
       openxlsx::addStyle(wb, hoja, etiqueta, rows = fila, cols = 1)
       fila <- fila + 1L
