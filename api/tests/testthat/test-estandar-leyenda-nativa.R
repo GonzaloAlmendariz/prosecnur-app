@@ -1,16 +1,18 @@
 # ADR 0092 (F3) — la leyenda de las apiladas la dibuja la lámina con formas
 # nativas a 12 pt, en el mismo lugar donde el gráfico tenía la suya.
 
+# Con dos grupos: una sola barra va por categorías y no lleva leyenda (lamina_escala_categorias.R).
 .plan_apilada <- function(meta = list()) {
   dat <- data.frame(p1 = c(rep("Totalmente en desacuerdo", 4), rep("En desacuerdo", 10), rep("De acuerdo", 40), rep("Totalmente de acuerdo", 46)),
-                    stringsAsFactors = FALSE)
+                    sede = rep(c("Norte", "Sur"), 50), stringsAsFactors = FALSE)
   niveles <- c("Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo")
   inst <- list(
-    survey = data.frame(name = "p1", type = "select_one esc", list_name = "esc", label = "Pregunta", stringsAsFactors = FALSE),
-    choices = data.frame(list_name = "esc", name = niveles, label = niveles, stringsAsFactors = FALSE),
+    survey = data.frame(name = c("p1", "sede"), type = c("select_one esc", "select_one sede"), list_name = c("esc", "sede"), label = c("Pregunta", "Sede"),
+                        stringsAsFactors = FALSE),
+    choices = data.frame(list_name = c(rep("esc", 4), "sede", "sede"), name = c(niveles, "Norte", "Sur"), label = c(niveles, "Norte", "Sur"), stringsAsFactors = FALSE),
     orders_list = NULL
   )
-  list(dat = dat, inst = inst, plan = list(diapo_001 = p_slide_1_grafico(grafico = p_barras_apiladas("p1"), meta = meta)))
+  list(dat = dat, inst = inst, plan = list(diapo_001 = p_slide_1_grafico(grafico = p_barras_apiladas("p1", cruces = "sede"), meta = meta)))
 }
 
 test_that("la apilada declara su leyenda: etiquetas, colores y las capas que la dibujan", {

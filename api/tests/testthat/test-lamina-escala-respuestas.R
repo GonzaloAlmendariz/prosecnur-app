@@ -17,6 +17,7 @@
 .doc_r <- function() officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
 
 test_that("una afirmación de un público: «172 respuestas» NO sale por defecto y sí con mostrar_respuestas = TRUE", {
+  .escala_sola_apilada()
   e <- .espec_r(1)
   e$filas$grupo_id <- "Estudiantes"; e$filas$grupo_titulo <- "Existen mecanismos periódicos"; e$filas$rotulo <- "Estudiantes"
   sin <- .lam_laminas_escala(.doc_r(), e, "Gestión", base = "Base: 172 estudiantes", folio = 1)

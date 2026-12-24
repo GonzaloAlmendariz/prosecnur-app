@@ -174,6 +174,7 @@ export function ajustesDelGlifo(graficador: string, args: Readonly<Record<string
     case "p_donut": {
       const k = entero(v("top_k"));
       if (k) { glifo.otros = true; ajustes.push(`Máximo ${k} categorías`, "Resto en Otros"); }
+      if (v("casos_leyenda") === true) ajustes.push("Casos en la leyenda");
       // Recetario p70: la respuesta y la frase del centro de la dona.
       if (graficador === "p_donut" && typeof v("al_centro") === "string" && v("al_centro")) ajustes.push(`Al centro: ${v("al_centro") as string}`);
       if (graficador === "p_donut" && typeof v("frase_centro") === "string" && (v("frase_centro") as string).trim()) ajustes.push(`“${(v("frase_centro") as string).trim()}”`);

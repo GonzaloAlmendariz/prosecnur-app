@@ -588,7 +588,12 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
   # de 24 barras el gráfico se parte en un panel por público, lado a lado, con los temas en las mismas filas: cada
   # barra tiene el alto de una fila y la cifra queda a 10 pt (fase 2 del revamp de Gráficos).
   n_barras <- nlevels(d$eje) * nlevels(d$grupo)
-  if (n_barras > 24L && nlevels(d$grupo) > 1L) return(.radar_mb_barras_paneles(d, colores, titulo, navy, fuente))
+  # La lámina las dibuja con piezas nativas, con el nombre entero de cada criterio (lamina_barras_series.R).
+  con_espec <- function(g) {
+    attr(g, "pulso_series_espec") <- .espec_barras_series_radar(transform(d, eje_entero = as.character(datos$eje)), levels(datos$eje), colores)
+    g
+  }
+  if (n_barras > 24L && nlevels(d$grupo) > 1L) return(con_espec(.radar_mb_barras_paneles(d, colores, titulo, navy, fuente)))
   denso <- n_barras > 24L
   ancho <- if (denso) 0.9 else 0.8
   pt_cifra <- if (denso) max(7, min(11, 1.15 * 4.3 * 72 * ancho / n_barras)) else 11
@@ -610,9 +615,7 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
       legend.position = "bottom", legend.text = ggplot2::element_text(colour = navy, size = 11),
       plot.background = ggplot2::element_rect(fill = "transparent", colour = NA),
       panel.background = ggplot2::element_rect(fill = "transparent", colour = NA))
-  # La lámina las dibuja con piezas nativas, con el nombre entero de cada criterio (lamina_barras_series.R).
-  attr(g, "pulso_series_espec") <- .espec_barras_series_radar(transform(d, eje_entero = as.character(datos$eje)), levels(datos$eje), colores)
-  g
+  con_espec(g)
 }
 
 # Barras del radar con muchos temas y públicos: un panel por público (en la paleta de actores, en el orden del radar),

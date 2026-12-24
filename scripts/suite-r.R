@@ -9,10 +9,17 @@
 #   Rscript scripts/suite-r.R --patron "^graficos-"    # los archivos test-graficos-*.R
 #   Rscript scripts/suite-r.R                          # la suite entera en esta máquina
 #
-# `--procesos` cambia cuántos corren a la vez (4, o menos si la máquina tiene menos procesadores). Cada uno ocupa entre
-# 1 y 3 GB de memoria.
+# `--procesos` cambia cuántos corren a la vez (4, o menos si la máquina tiene menos procesadores). `--margen-mb` cambia
+# cuánta memoria suma un proceso antes de que otro lo releve.
 #
 # Sale con 1 si una prueba falla, si un archivo no se puede correr o si un proceso termina antes de tiempo.
+
+# R no devuelve al sistema la memoria que deja de usar: tras un archivo pesado un proceso ocupa hasta 2.3 GB y usa 0.6
+# (medido el 2026-12-23). Con cuatro procesos así, más los servidores y trabajos que abren las pruebas, la máquina del CI
+# agotaba sus 16 GB y se caía. El proceso que suma más de este margen sobre lo que pesaba al cargar el paquete se cierra al
+# terminar su archivo, y uno nuevo sigue con la cola.
+MARGEN_MB <- 500
+RELEVO <- 75L
 
 # Los archivos que en el CI tardan más de 100 segundos, de mayor a menor (medidos el 2026-12-23). Se reparten primero,
 # uno por máquina, y cada máquina empieza por los suyos: así ninguno arranca cuando los demás procesos ya terminaron. La
@@ -57,9 +64,18 @@ saltos_de <- function(resultado, archivo) {
   }))
 }
 
+peso_mb <- function() ps::ps_memory_info()[["rss"]] / 2^20
+
 trabajar <- function(cola) {
   plan <- readRDS(file.path(cola, "plan.rds"))
-  if (!is.null(plan$paquete)) suppressMessages(pkgload::load_all(plan$paquete, quiet = TRUE))
+  if (!is.null(plan$paquete)) {
+    # Sin el árbol de análisis de la fuente, que nadie lee: 330 MB menos por proceso y 7 s menos de carga. La opción vuelve
+    # a su valor porque algunas pruebas sí piden el árbol de los archivos que revisan.
+    antes <- options(keep.parse.data = FALSE)
+    suppressMessages(pkgload::load_all(plan$paquete, quiet = TRUE))
+    options(antes)
+  }
+  peso_inicial <- peso_mb()
   for (i in seq_along(plan$archivos)) {
     # Crear una carpeta es atómico: solo un proceso lo logra, y ese se queda con el archivo.
     if (!dir.create(file.path(cola, sprintf("tomado-%05d", i)), showWarnings = FALSE)) next
@@ -81,6 +97,7 @@ trabajar <- function(cola) {
     destino <- file.path(cola, sprintf("hecho-%05d.rds", i))
     saveRDS(hecho, paste0(destino, ".parcial"))
     file.rename(paste0(destino, ".parcial"), destino)
+    if (peso_mb() > peso_inicial + plan$margen_mb) quit(save = "no", status = RELEVO)
   }
 }
 
@@ -110,17 +127,21 @@ lineas_del_archivo <- function(registros, archivo) {
   character(0)
 }
 
-repartir <- function(archivos, carpeta, paquete, n_procesos, al_terminar) {
+repartir <- function(archivos, carpeta, paquete, n_procesos, margen_mb, al_terminar, en_cada_vuelta) {
   if (!length(archivos)) return(list())
   cola <- tempfile("suite-r-")
   dir.create(cola)
   on.exit(unlink(cola, recursive = TRUE), add = TRUE)
-  saveRDS(list(archivos = archivos, carpeta = normalizePath(carpeta), paquete = paquete), file.path(cola, "plan.rds"))
-  registros <- file.path(cola, sprintf("proceso-%d.txt", seq_len(max(1L, min(n_procesos, length(archivos))))))
-  procesos <- lapply(registros, function(registro) {
+  saveRDS(list(archivos = archivos, carpeta = normalizePath(carpeta), paquete = paquete, margen_mb = margen_mb),
+          file.path(cola, "plan.rds"))
+  registros <- character(0)
+  abrir <- function() {
+    registros <<- c(registros, file.path(cola, sprintf("proceso-%d.txt", length(registros) + 1L)))
     processx::process$new(file.path(R.home("bin"), "Rscript"), c(file.path("scripts", "suite-r.R"), "--trabajador", cola),
-                          stdout = registro, stderr = "2>&1", cleanup_tree = TRUE)
-  })
+                          stdout = registros[[length(registros)]], stderr = "2>&1", cleanup_tree = TRUE)
+  }
+  pide_relevo <- function(p) !p$is_alive() && identical(p$get_exit_status(), RELEVO)
+  quedan <- function() length(list.files(cola, pattern = "^tomado-")) < length(archivos)
   hechos <- list()
   recoger <- function() {
     for (rds in setdiff(sort(list.files(cola, pattern = "^hecho-[0-9]+[.]rds$")), names(hechos))) {
@@ -128,8 +149,12 @@ repartir <- function(archivos, carpeta, paquete, n_procesos, al_terminar) {
       al_terminar(hechos[[rds]])
     }
   }
-  while (any(vapply(procesos, function(p) p$is_alive(), logical(1)))) {
+  procesos <- lapply(seq_len(max(1L, min(n_procesos, length(archivos)))), function(i) abrir())
+  repeat {
     recoger()
+    en_cada_vuelta()
+    procesos <- lapply(procesos, function(p) if (pide_relevo(p) && quedan()) abrir() else p)
+    if (!any(vapply(procesos, function(p) p$is_alive(), logical(1)))) break
     Sys.sleep(0.5)
   }
   recoger()
@@ -158,7 +183,7 @@ procesos_por_defecto <- function() {
 
 # Corre los archivos, imprime el avance y el resumen, y devuelve TRUE si todo pasó.
 correr_pruebas <- function(archivos, carpeta = file.path("api", "tests", "testthat"), paquete = "api",
-                           n_procesos = procesos_por_defecto()) {
+                           n_procesos = procesos_por_defecto(), margen_mb = MARGEN_MB) {
   if (!file.exists(file.path("scripts", "suite-r.R"))) stop("Ejecuta esto desde la raíz del repo.")
   if (!length(archivos)) stop("Ningún archivo de pruebas coincide.")
   paquete <- if (is.null(paquete)) NULL else normalizePath(paquete)
@@ -173,9 +198,13 @@ correr_pruebas <- function(archivos, carpeta = file.path("api", "tests", "testth
                 if (length(h$saltos)) sprintf(", %d sin correr", length(h$saltos)) else "",
                 if (length(h$fallas)) sprintf(", %d EN ROJO", length(h$fallas)) else ""))
   }
+  # Una máquina del CI que agota su memoria se pierde sin dejar registro. En las que terminan, este mínimo dice cuánto
+  # margen queda.
+  libre_gb <- Inf
+  medir <- function() libre_gb <<- min(libre_gb, ps::ps_system_memory()[["avail"]] / 2^30)
   inicio <- Sys.time()
-  hechos <- c(repartir(archivos[!solos], carpeta, paquete, n_procesos, avisar),
-              repartir(archivos[solos], carpeta, paquete, 1L, avisar))
+  hechos <- c(repartir(archivos[!solos], carpeta, paquete, n_procesos, margen_mb, avisar, medir),
+              repartir(archivos[solos], carpeta, paquete, 1L, margen_mb, avisar, medir))
   minutos <- as.numeric(difftime(Sys.time(), inicio, units = "mins"))
 
   segundos <- vapply(hechos, function(h) h$segundos, numeric(1))
@@ -186,6 +215,7 @@ correr_pruebas <- function(archivos, carpeta = file.path("api", "tests", "testth
   cat("\nLos más lentos:\n", vapply(lentos, function(h) sprintf("  %7.1f s  %s\n", h$segundos, nombre_corto(h$archivo)), ""), sep = "")
   cat(sprintf("\n%d comprobaciones bien, %d en rojo, %d sin correr. %.1f minutos (%.1f de pruebas).\n",
               sum(vapply(hechos, function(h) h$pasan, numeric(1))), length(fallas), length(saltos), minutos, sum(segundos) / 60))
+  cat(sprintf("Memoria libre en el momento más cargado: %.1f de %.1f GB.\n", libre_gb, ps::ps_system_memory()[["total"]] / 2^30))
   if (length(fallas)) cat("\nEN ROJO\n\n", paste(fallas, collapse = "\n\n"), "\n", sep = "")
   !length(fallas)
 }
@@ -204,7 +234,7 @@ principal <- function(args) {
   paquete <- valor("--paquete", "api")
   archivos <- elegir(sort(list.files(carpeta, pattern = "^test-.*[.][rR]$")), valor("--parte"), valor("--patron"))
   bien <- correr_pruebas(archivos, carpeta, if (paquete == "ninguno") NULL else paquete,
-                         as.integer(valor("--procesos", procesos_por_defecto())))
+                         as.integer(valor("--procesos", procesos_por_defecto())), as.numeric(valor("--margen-mb", MARGEN_MB)))
   if (!bien) quit(status = 1L)
 }
 

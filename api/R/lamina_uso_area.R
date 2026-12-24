@@ -12,7 +12,7 @@
 
 #' Tope de la fila (in) de las barras horizontales de una serie: barra ≤ 0.62 in y fila ≤ 1.0 in
 #' @keywords internal
-.LAM_USO_AREA <- list(barra_max = 0.62, fila_max = 1.0, fila_vieja = 0.62, g_vieja = 0.42, sobre = 0.2, reserva = 0.45)
+.LAM_USO_AREA <- list(barra_max = 0.62, fila_max = 1.0, fila_vieja = 0.62, g_vieja = 0.42, sobre = 0.2, reserva = 0.45, reserva_min = 0.25)
 
 #' Fila y grosor de barra para `n` categorías en la zona de datos
 #' @keywords internal

@@ -301,6 +301,7 @@ graficar_dumbbell <- function(
   }
   # "N en la leyenda" declarado por el analista manda sobre lo de arriba (graficos_dumbbell_tres_grupos.R).
   etiquetas_leyenda <- .dumbbell_leyenda_recetario(etiquetas_leyenda, niveles_grupo, data, var_grupo, col_casos, leyenda_con_n)
+  etiquetas_leyenda <- unname(vapply(as.character(etiquetas_leyenda), .crc_mayuscula_inicial, ""))   # "Docentes (52)", como en las demás leyendas
 
   # ADR 0093 (N4): lo que afirman las pesas para la lámina nativa (láminas 85 y 86, recetario_m3c.R). Como el
   # recetario, la diferencia es el primer grupo menos el segundo («+5 pts» si el primero está más arriba) y, con

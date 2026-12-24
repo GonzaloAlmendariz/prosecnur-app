@@ -17,6 +17,19 @@ test_that("un filtro de una variable y un valor da el nombre del grupo; lo demá
   expect_null(.base_publico_filtrado(list(), inst))
 })
 
+test_that("un filtro por una característica no reemplaza a las personas: va entre paréntesis tras la base", {
+  inst <- .bpf_inst(); inst$choices <- rbind(inst$choices, data.frame(list_name = "sx", name = c("1", "2"), label = c("Mujer", "Hombre")))
+  inst$survey <- rbind(inst$survey, data.frame(type = "select_one", list_name = "sx", name = "sexo", label = "Sexo"))
+  expect_identical(.base_parte_filtrada("89", "estudiantes", list(sexo = "1"), inst), "89 estudiantes (mujer)")   # decía "89 mujer"
+  expect_identical(.base_parte_filtrada("7", "docentes", list(grado = "Doctorado"), inst), "7 docentes (doctorado)")
+  expect_identical(.base_parte_filtrada("820", "encuesta de medios", list(pp = "1"), inst), "820 estudiantes de pregrado")
+  expect_identical(.base_parte_filtrada("46", "administrativos", list(cargo = "Personal de apoyo"), inst), "46 personal de apoyo")
+  expect_null(.base_parte_filtrada("89", "estudiantes", list(), inst))
+  # Con varias bases la característica común se dice una vez (antes el pie quedaba en "Base: 3 y 6").
+  expect_identical(.base_partes_sin_comienzo_comun(c("3 docentes (mujer)", "6 estudiantes (mujer)")), c("3 docentes", "6 estudiantes (mujer)"))
+  expect_identical(.base_partes_sin_comienzo_comun(c("3 docentes (mujer)", "6 estudiantes (hombre)")), c("3 docentes (mujer)", "6 estudiantes (hombre)"))
+})
+
 test_that("en el PPT con varias bases, la lámina filtrada dice su público y la otra la palabra de la base", {
   set.seed(2)
   mk <- function(n) data.frame(id = 1:n, pp = sample(c("1", "2"), n, TRUE), q = sample(c("1", "2", "3"), n, TRUE))
