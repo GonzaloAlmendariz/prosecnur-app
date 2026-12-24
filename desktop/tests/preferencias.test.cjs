@@ -14,7 +14,7 @@ function directorioTemporal() {
 
 test("sin archivo, el tamaño de la interfaz es 100 %", () => {
   const preferencias = crearPreferencias(directorioTemporal());
-  assert.deepEqual(preferencias.leer(), { tamanoInterfaz: 1 });
+  assert.deepEqual(preferencias.leer(), { tamanoInterfaz: 1, avisosDelSistema: true });
 });
 
 test("el tamaño elegido se guarda y se vuelve a leer desde otra instancia", () => {
@@ -35,7 +35,14 @@ test("un valor fuera de la lista va al tamaño ofrecido más cercano", () => {
 test("un archivo dañado no rompe la lectura", () => {
   const dir = directorioTemporal();
   fs.writeFileSync(path.join(dir, "preferencias.json"), "{no es json");
-  assert.deepEqual(crearPreferencias(dir).leer(), { tamanoInterfaz: 1 });
+  assert.deepEqual(crearPreferencias(dir).leer(), { tamanoInterfaz: 1, avisosDelSistema: true });
+});
+
+test("apagar los avisos del sistema no toca el tamaño elegido", () => {
+  const dir = directorioTemporal();
+  crearPreferencias(dir).guardar({ tamanoInterfaz: 1.1 });
+  crearPreferencias(dir).guardar({ avisosDelSistema: false });
+  assert.deepEqual(crearPreferencias(dir).leer(), { tamanoInterfaz: 1.1, avisosDelSistema: false });
 });
 
 test("main.cjs aplica el tamaño guardado a cada página que carga la ventana", () => {

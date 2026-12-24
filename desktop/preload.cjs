@@ -152,6 +152,24 @@ contextBridge.exposeInMainWorld("prosecnurApi", {
     fijar: (factor) => ipcRenderer.invoke("ventana:fijarTamano", { factor: Number(factor) }),
   },
 
+  // Aviso del sistema al terminar una tarea larga y avance en el icono (avisos.cjs).
+  avisos: {
+    leer: () => ipcRenderer.invoke("avisos:leer"),
+    fijar: (activos) => ipcRenderer.invoke("avisos:fijar", { activos: Boolean(activos) }),
+    tareaTerminada: ({ tarea, estudio, ruta } = {}) => ipcRenderer.invoke("avisos:tareaTerminada", { tarea, estudio, ruta }),
+    avance: (valor) => ipcRenderer.invoke("avisos:avance", { valor }),
+    alAbrir: (callback) => {
+      const handler = (_event, ruta) => callback(ruta);
+      ipcRenderer.on("avisos:abrir", handler);
+      return () => ipcRenderer.removeListener("avisos:abrir", handler);
+    },
+    alEntrar: (callback) => {
+      const handler = (_event, id) => callback(id);
+      ipcRenderer.on("avisos:entrar", handler);
+      return () => ipcRenderer.removeListener("avisos:entrar", handler);
+    },
+  },
+
   setAppCloseGuardReady: (ready) => {
     ipcRenderer.send("app:closeGuardReady", Boolean(ready));
   }

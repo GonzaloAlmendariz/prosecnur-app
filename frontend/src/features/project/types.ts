@@ -237,6 +237,16 @@ export type ProsecnurApi = {
     leer: () => Promise<{ factor: number; guardado: number }>;
     fijar: (factor: number) => Promise<{ factor: number }>;
   };
+  // Aviso del sistema al terminar una tarea larga (desktop/avisos.cjs). Opcional: un shell anterior no lo expone.
+  avisos?: {
+    leer: () => Promise<boolean>;
+    fijar: (activos: boolean) => Promise<boolean>;
+    tareaTerminada: (aviso: { tarea: string; estudio: string; ruta: string }) => Promise<boolean>;
+    /** 0 a 1. Negativo: sin porcentaje. `null`: nada en curso. */
+    avance: (valor: number | null) => Promise<void>;
+    alAbrir: (callback: (ruta: string) => void) => () => void;
+    alEntrar: (callback: (idDeProyecto: string) => void) => () => void;
+  };
   // Descargas sin diálogo (ADR 0133, fase 3). Opcionales: un shell anterior no
   // las expone. Usar los envoltorios de `lib/escritorio.ts`.
   mostrarEnCarpeta?: (ruta: string) => Promise<{ ok: true } | { ok: false; motivo?: string }>;

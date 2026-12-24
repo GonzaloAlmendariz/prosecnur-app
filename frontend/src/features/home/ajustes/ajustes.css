@@ -472,3 +472,11 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
 }
+
+.ajustes-interruptor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  min-height: 32px;
+}

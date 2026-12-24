@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, safeStorage, clipboard } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, safeStorage, clipboard, Notification } = require("electron");
 const { spawn } = require("node:child_process");
 const { randomUUID, createHash } = require("node:crypto");
 const fs = require("node:fs");
@@ -13,6 +13,7 @@ const { createHfPublishBroker } = require("./hf-publish-broker.cjs");
 const { crearHandlersEntregable, esMotivoPropio, instalarDescargas } = require("./descargas.cjs");
 const { createProjectHosts } = require("./project-hosts.cjs");
 const { crearPreferencias } = require("./preferencias.cjs");
+const { crearAvisos, recienListos } = require("./avisos.cjs");
 const {
   buildContentSecurityPolicy,
   canPersistSecret,
@@ -145,6 +146,8 @@ const preferencias = {
   leer: () => (preferenciasCache ??= crearPreferencias(app.getPath("userData"))).leer(),
   guardar: (cambios) => (preferenciasCache ??= crearPreferencias(app.getPath("userData"))).guardar(cambios),
 };
+const avisos = crearAvisos({ Notification, ventana: () => mainWindow, activos: () => preferencias.leer().avisosDelSistema });
+let proyectosAntes = [];
 let backend = null;
 let backendStopping = false;
 let backendPort = null;
@@ -1025,6 +1028,12 @@ function registerIpcHandlers() {
     event.sender.setZoomFactor(tamanoInterfaz);
     return { factor: tamanoInterfaz };
   });
+
+  // Ajustes, Pantalla: aviso del sistema al terminar una tarea larga (avisos.cjs).
+  trustedHandle("avisos:leer", () => preferencias.leer().avisosDelSistema);
+  trustedHandle("avisos:fijar", (_event, args = {}) => preferencias.guardar({ avisosDelSistema: args.activos === true }).avisosDelSistema);
+  trustedHandle("avisos:tareaTerminada", (_event, args = {}) => avisos.tareaTerminada(args));
+  trustedHandle("avisos:avance", (_event, args = {}) => avisos.avance(args.valor));
 
   trustedHandle("hf:getSettings", () => readHfSettings());
 
@@ -1995,6 +2004,8 @@ function createProjectRegistry() {
     onEngineLost: (project, perdido) => { void showProjectEngineLost(project, perdido); },
     showWindow: showProjectWindow,
     onChange: (lista) => {
+      for (const p of recienListos(proyectosAntes, lista)) avisos.proyectoListo(p);
+      proyectosAntes = lista;
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send("projects:changed", lista);
       }
