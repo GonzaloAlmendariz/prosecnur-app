@@ -206,6 +206,10 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+/* La etapa en curso según el campo: nombre en negrita y su tramo a medio tono. */
+.rec-etapa.is-vigente::before { background: var(--pulso-module-fieldkit-border); }
+.rec-etapa.is-vigente .rec-etapa-rotulo { color: var(--pulso-text); font-weight: var(--pulso-weight-bold); }
+
 /* — Al pie: el estado y lo que sigue, anclados abajo en todas las tarjetas — */
 .rec-tarjeta-campana-pie {
   align-items: flex-start;

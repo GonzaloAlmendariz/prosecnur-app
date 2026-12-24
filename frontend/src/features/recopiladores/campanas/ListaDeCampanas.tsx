@@ -23,6 +23,7 @@ import { TabHeading } from "../../../components/TabHeading";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { Activity, AlertTriangle, CalendarRange, ClipboardCheck, Layers, Plus, RefreshCw, Route } from "../../../vendor/lucide-react";
 import { useNombreOficial } from "../../home/useNombreOficial";
+import type { Etapa } from "./etapas";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import type { MiniaturaDeCorreo } from "./miniaturaDeCorreo";
 import { campanaPorId, campanasArchivadas, campanasVisibles, cuentaDeCampanas } from "./modeloRegistro";
@@ -69,6 +70,9 @@ type Props = {
   hrefSeguimiento?: string | null;
   /** Titulares con encuestador de la campaña territorial (asignación de Entrega); `null` si no se leyó. */
   asignadasTerritorial?: number | null;
+  /** Cierra de una vez las etapas anteriores al campo de una campaña que ya tiene entrevistas o llamadas. */
+  onCerrarEtapas?: (campana: CampanaMaterial, etapas: readonly Etapa[]) => void;
+  ocupado?: boolean;
 };
 
 /** La readiness de la lista: falsa mientras lee; el vacío se publica como tal. */
@@ -107,7 +111,7 @@ function publicosDelPlan(campanas: readonly CampanaMaterial[]): string[] {
 
 export function ListaDeCampanas({
   registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onFormulariosDeControl, onCanalesPorPublico, onCalendarioDeEnvios, onReintentar, asuntos = {},
-  hrefSeguimiento = null, asignadasTerritorial = null,
+  hrefSeguimiento = null, asignadasTerritorial = null, onCerrarEtapas, ocupado = false,
 }: Props) {
   const navegar = useNavigate();
   const nombreDelEstudio = useNombreOficial();
@@ -115,7 +119,7 @@ export function ListaDeCampanas({
   const archivadas = registro ? campanasArchivadas(registro) : [];
   const nombreDe = (id: string) => (registro ? campanaPorId(registro, id)?.name ?? null : null);
   const tarjeta = (c: CampanaMaterial, nivel: 3 | 4 = 3) => (
-    <TarjetaDeCampana campana={c} href={hrefDe(c)} acciones={accionesDe(c)} onAccion={onAccion} asunto={asuntos[c.id] ?? null} procedencia={procedenciaDe(c, nombreDe)} asignadas={asignadasTerritorial} nivel={nivel} />
+    <TarjetaDeCampana campana={c} href={hrefDe(c)} acciones={accionesDe(c)} onAccion={onAccion} asunto={asuntos[c.id] ?? null} procedencia={procedenciaDe(c, nombreDe)} asignadas={asignadasTerritorial} nivel={nivel} onCerrarEtapas={onCerrarEtapas} ocupado={ocupado} />
   );
   // Revamp v5 (ADR 0125 §5): en acreditación, un bloque por público con sus rondas en orden.
   const porPublico = agruparPorPublico(visibles);

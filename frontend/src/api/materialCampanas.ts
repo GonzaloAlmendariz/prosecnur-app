@@ -131,6 +131,16 @@ export type CampanaMaterial = {
   relacion?: RelacionDeCampana | null;
   /** Secciones que el analista marcó como cerradas (claves de sección del tipo de campaña). */
   secciones_cerradas?: string[];
+  /** Lo que Monitoreo ya leyó del campo de esta campaña; sin entrevistas ni llamadas no viene. */
+  en_campo?: CampoDeCampana;
+};
+
+export type CampoDeCampana = {
+  actual: number;
+  /** 0 sin meta. */
+  total: number;
+  unidad: "entrevistas" | "respuestas" | "llamadas";
+  corte: string;
 };
 
 export type DisponibilidadDeTipo = {
@@ -310,6 +320,14 @@ export function seccionesCerradasDe(valor: unknown): string[] {
   return [...new Set(items.map((x) => texto(x).trim()).filter(Boolean))];
 }
 
+function campoDe(valor: unknown): CampoDeCampana | undefined {
+  if (!esRegistro(valor)) return undefined;
+  const unidad = texto(valor.unidad).trim();
+  const actual = entero(valor.actual);
+  if (!actual || (unidad !== "entrevistas" && unidad !== "respuestas" && unidad !== "llamadas")) return undefined;
+  return { actual, total: entero(valor.total), unidad, corte: texto(valor.corte).trim() };
+}
+
 export function normalizarCampana(valor: unknown): CampanaMaterial | null {
   if (!esRegistro(valor)) return null;
   const id = texto(valor.id).trim();
@@ -329,6 +347,7 @@ export function normalizarCampana(valor: unknown): CampanaMaterial | null {
     proposito: texto(valor.proposito).trim() === "acreditacion" ? "acreditacion" : null,
     // Sin la clave el backend no registra cierres: se queda sin dato y la lista no pinta check.
     secciones_cerradas: valor.secciones_cerradas === undefined ? undefined : seccionesCerradasDe(valor.secciones_cerradas),
+    en_campo: campoDe(valor.en_campo),
     relacion: esRegistro(valor.relacion)
       ? { publico: textoONulo(valor.relacion.publico), ronda: valor.relacion.ronda == null ? null : entero(valor.relacion.ronda), viene_de: textoONulo(valor.relacion.viene_de) }
       : null,

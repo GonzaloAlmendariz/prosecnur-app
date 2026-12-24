@@ -462,6 +462,10 @@ export function MaterialCampoShell() {
         miniaturas={miniaturasDeCorreo}
         asuntos={asuntos}
         asignadasTerritorial={asignadasTerritorial}
+        ocupado={reg.ocupado}
+        onCerrarEtapas={(campana, etapas) => {
+          void reg.cerrarEtapas(campana, etapas).then((out) => { if (!out.ok) setAviso({ tono: "error", texto: out.mensaje }); });
+        }}
         hrefSeguimiento={(registro?.campaigns ?? []).some((c) => c.tipo === "correo" && !c.archived)
           ? `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", seccion: SECCION_SEGUIMIENTO })}`
           : null}

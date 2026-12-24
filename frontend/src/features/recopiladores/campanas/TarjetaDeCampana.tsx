@@ -23,6 +23,7 @@ import type { ElementType } from "react";
 
 import { EstadoChip } from "../../../components/EstadoChip";
 import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../components/TarjetaAccionable";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
 import { PROSECNUR_MODULES } from "../../../lib/modules";
@@ -32,6 +33,7 @@ import type { LucideIcon } from "../../../vendor/lucide-react";
 import { Backpack, Check, Inbox, Mail, MapPinned, PhoneCall, ShieldCheck } from "../../../vendor/lucide-react";
 import type { Etapa } from "./etapas";
 import { etapasCerradasDe } from "./etapasDeMaterial";
+import { cifraDelCampo, corteDelCampo, etapaVigente, etapasPorCerrar } from "./etapaSegunCampo";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import { MenuDeCampana } from "./MenuDeCampana";
 import { ROTULO_DEL_TIPO, fechaCorta, resumenDeTarjeta, type ResumenDeTarjeta, type TonoDeCampana } from "./modeloRegistro";
@@ -178,22 +180,31 @@ type Props = {
   asignadas?: number | null;
   /** Nivel del nombre: 4 cuando la tarjeta vive bajo el título de un público. */
   nivel?: 3 | 4;
+  /** Cierra las etapas anteriores al campo cuando Monitoreo ya leyó entrevistas o llamadas. */
+  onCerrarEtapas?: (campana: CampanaMaterial, etapas: readonly Etapa[]) => void;
+  ocupado?: boolean;
 };
 
-export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = null, procedencia = null, asignadas = null, nivel = 3 }: Props) {
+export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = null, procedencia = null, asignadas = null, nivel = 3, onCerrarEtapas, ocupado = false }: Props) {
   const resumen = resumenDeTarjeta(campana, campana.tipo === "territorial" ? asignadas : null);
   const subtitulo = subtituloDeCampana(campana, asunto);
   const Icono = ICONO_DEL_TIPO[campana.tipo];
   const Nombre: ElementType = nivel === 4 ? "h4" : "h3";
   const origen = origenDeTarjeta(campana);
   const { de, etapas } = etapasDeTarjeta(campana);
-  const conAvance = Boolean(resumen.avance && resumen.avance.total > 0);
+  const campo = campana.en_campo ?? null;
+  const porCerrar = onCerrarEtapas ? etapasPorCerrar(campana) : [];
+  const vigente = de === "secciones" ? etapaVigente(campana) : null;
+  const conAvance = !campo && Boolean(resumen.avance && resumen.avance.total > 0);
   // El avance ya va en su barra y las cifras dicen lo que entró: no se repiten en el pie ni en el origen.
-  const notas = conAvance ? resumen.hechos : notasDeTarjeta(resumen);
+  const corte = campo ? corteDelCampo(campo) : "";
+  const notas = [...(corte ? [corte] : []), ...(conAvance || campo ? resumen.hechos : notasDeTarjeta(resumen))];
   // El correo dice si la lista está cargada, que no es una cifra; los demás repetirían sus cifras.
   const datoDelOrigen = resumen.cifras.length && campana.tipo !== "correo" ? null : origen.dato;
-  const estado = campana.archived ? "Archivada" : campana.fuera_del_estudio ? "Fuera del estudio" : resumen.estado;
-  const tono: ChromeStatusTone = campana.archived || campana.fuera_del_estudio ? "neutral" : TONO_DEL_ESTADO[resumen.tono];
+  // Un aviso de la muestra o de los accesos sigue mandando sobre el estado del campo.
+  const enCampo = campo !== null && resumen.tono !== "aviso";
+  const estado = campana.archived ? "Archivada" : campana.fuera_del_estudio ? "Fuera del estudio" : enCampo ? "En campo" : resumen.estado;
+  const tono: ChromeStatusTone = campana.archived || campana.fuera_del_estudio ? "neutral" : enCampo ? "info" : TONO_DEL_ESTADO[resumen.tono];
 
   return (
     <TarjetaAccionable
@@ -215,7 +226,7 @@ export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = n
         <MenuDeCampana campana={campana} acciones={acciones} onAccion={onAccion} subtitulo={subtitulo} className={TARJETA_SECUNDARIA} />
       </div>
 
-      {resumen.cifras.length || resumen.avance ? (
+      {resumen.cifras.length || resumen.avance || campo ? (
         <div className="rec-tarjeta-campana-cifras">
           {resumen.cifras.length ? (
             <dl className="rec-tarjeta-campana-numeros">
@@ -226,6 +237,16 @@ export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = n
                 </div>
               ))}
             </dl>
+          ) : null}
+          {campo ? (
+            <div className="rec-tarjeta-campana-avance">
+              {campo.total > 0 ? (
+                <span className="rec-tarjeta-campana-avance-barra" aria-hidden>
+                  <span style={{ width: `${Math.min(100, Math.round((100 * campo.actual) / campo.total))}%` }} />
+                </span>
+              ) : null}
+              <span className="rec-tarjeta-campana-avance-texto">{cifraDelCampo(campo)}</span>
+            </div>
           ) : null}
           {resumen.avance && conAvance ? (
             <div className="rec-tarjeta-campana-avance">
@@ -256,7 +277,8 @@ export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = n
           {etapas.map((etapa) => (
             <li
               key={etapa.id}
-              className={`rec-etapa${etapa.cerrada ? " is-cerrada" : ""}`}
+              className={`rec-etapa${etapa.cerrada ? " is-cerrada" : ""}${etapa.id === vigente ? " is-vigente" : ""}`}
+              aria-current={etapa.id === vigente ? "step" : undefined}
               data-cierre={etapa.cerrada === null ? "sin-dato" : etapa.cerrada ? "cerrada" : "abierta"}
               data-qa-geometry-member
               title={etapa.detalle ? `${etapa.rotulo}, ${etapa.detalle}` : etapa.rotulo}
@@ -277,6 +299,18 @@ export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = n
           <ul className="rec-tarjeta-campana-notas">
             {notas.map((nota) => <li key={nota}>{nota}</li>)}
           </ul>
+        ) : null}
+        {porCerrar.length ? (
+          <PulsoButton
+            variant="secondary"
+            size="sm"
+            className={TARJETA_SECUNDARIA}
+            disabled={ocupado}
+            ayuda="Solo cambia la marca de la etapa. Se reabre desde el menú de la campaña abierta."
+            onClick={() => onCerrarEtapas?.(campana, porCerrar)}
+          >
+            <Check size={14} aria-hidden /> Cerrar {porCerrar.length} {porCerrar.length === 1 ? "etapa" : "etapas"}
+          </PulsoButton>
         ) : null}
       </div>
     </TarjetaAccionable>

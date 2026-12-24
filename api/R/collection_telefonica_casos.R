@@ -110,8 +110,8 @@
 }
 
 # La hoja de llamadas según la última lectura de Monitoreo: llave del caso, Responsable y si ya tiene llamadas (un
-# intento anotado o un status distinto de "No barrido").
-.mtca_hoja <- function(data, publico, cfg) {
+# intento anotado o un status distinto de "No barrido"). Con `con_responsable`, solo los casos que tiene alguien.
+.mtca_hoja <- function(data, publico, cfg, con_responsable = TRUE) {
   if (is.null(data)) return(NULL)
   h <- data[.monitoreo_report_role_mask(data, "barrido"), , drop = FALSE]
   if (nzchar(publico) && nrow(h)) {
@@ -126,8 +126,11 @@
   out <- data.frame(id = trimws(as.character(h[[llave]])), responsable = trimws(as.character(h$Responsable)),
                     llamado = intentos > 0L | (nzchar(status) & !.monitoreo_text_key(status) %in% c("no barrido", "no barrida")),
                     intentos = intentos, status = status, stringsAsFactors = FALSE)
-  out <- out[!is.na(out$id) & nzchar(out$id) & !is.na(out$responsable) & nzchar(out$responsable), , drop = FALSE]
-  out <- out[!.monitoreo_text_key(out$responsable) %in% c("sin responsable", "sin asignar"), , drop = FALSE]
+  out <- out[!is.na(out$id) & nzchar(out$id), , drop = FALSE]
+  if (con_responsable) {
+    out <- out[!is.na(out$responsable) & nzchar(out$responsable) &
+                 !.monitoreo_text_key(out$responsable) %in% c("sin responsable", "sin asignar"), , drop = FALSE]
+  }
   out[!duplicated(out$id), , drop = FALSE]
 }
 
