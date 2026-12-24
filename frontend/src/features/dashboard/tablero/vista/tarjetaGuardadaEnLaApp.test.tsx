@@ -52,6 +52,13 @@ vi.mock("../../../../api/dashboardTableroDiferencias", async (original) => {
   };
 });
 
+// El guardado por lotes no llega a un motor: queda en curso y cada prueba dice cómo termina. Con la llamada real, en una
+// máquina lenta el error de conexión llegaba antes de la comprobación de "Calculando".
+vi.mock("../../../../api/dashboardTablero", async (original) => ({
+  ...(await original<typeof import("../../../../api/dashboardTablero")>()),
+  apiTableroGuardar: () => new Promise(() => undefined),
+}));
+
 const BASE: Tablero = { ...TABLERO_VIVO, cortes: { ...TABLERO_VIVO.cortes, variables: ["E_dist", "E_sex", "E_niv"] } };
 const D: DiferenciasDeEscena = { bloque: "b_lab", lado: null, variable: "L_sit", codigo: "1", por: "E_niv", otra: null };
 /** El tablero con la tarjeta guardada en la escena `id`. */
