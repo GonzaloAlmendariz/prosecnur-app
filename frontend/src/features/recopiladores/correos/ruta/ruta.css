@@ -14,7 +14,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rec-ruta-pasos {
+  /* Con más peso que la regla de abajo: apilados, los pasos fijos tapaban el paso abierto. */
+  .rec-ruta .rec-ruta-pasos {
     position: static;
   }
 }
@@ -524,3 +525,61 @@
 .rec-ruta-revision-mc li { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
 .rec-ruta-revision-mc li.is-error { color: var(--pulso-danger-fg); }
 .rec-ruta-revision-mc li.is-aviso { color: var(--pulso-warn-fg); }
+
+/* ---------- Cambios de la carga ---------- */
+
+.rec-carga-cambios,
+.rec-carga-compartidos {
+  display: grid;
+  gap: var(--pulso-space-3);
+}
+
+.rec-carga-grupos {
+  display: grid;
+  gap: var(--pulso-space-3);
+  grid-template-columns: repeat(2, minmax(0, 220px));
+}
+
+.rec-carga-grupo,
+.rec-carga-fuera {
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  display: grid;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3);
+}
+
+.rec-carga-grupo {
+  align-content: start;
+  gap: 2px;
+}
+
+.rec-carga-rotulo {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-carga-cifra {
+  font-size: var(--pulso-type-title-size, 20px);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-carga-correos summary {
+  color: var(--pulso-text-muted);
+  cursor: pointer;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-carga-correos ul {
+  display: grid;
+  font-size: var(--pulso-type-caption-size);
+  gap: 2px;
+  list-style: none;
+  margin: var(--pulso-space-2) 0 0;
+  max-height: 180px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 0;
+}

@@ -10,7 +10,7 @@ import { Alert } from "../../../../components/Alert";
 import { PulsoButton, PulsoButtonEnlace } from "../../../../components/PulsoButton";
 import { fechaCorta } from "../../../../lib/formatoFecha";
 import { ExternalLink, FilePen } from "../../../../vendor/lucide-react";
-import { cargaVigente, destinatariosDelEnvio, detalleDelBorrador, envioEnCamino, remitenteListo, rotuloDelBorrador } from "./modeloRuta";
+import { borradorConOtraEtiqueta, cargaVigente, destinatariosDelEnvio, detalleDelBorrador, envioEnCamino, remitenteListo, rotuloDelBorrador } from "./modeloRuta";
 import { textoDeError } from "./useAccion";
 import { paraActualizar, useQuienRespondioAlDia } from "../useQuienRespondioAlDia";
 
@@ -38,32 +38,31 @@ export function PasoEnvios({ estado, onCambio }: Props) {
 function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaRuta; estado: EstadoDeLaRuta; bloqueado: string; onCambio: () => void }) {
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState("");
+  const [recuperado, setRecuperado] = useState(false);
   const b = envio.borrador;
   const st = b?.mailchimp?.estado ?? null;
   const vivo = b && st !== "borrado";
   const enCamino = envioEnCamino(envio);
-  const recordatorio = envio.kind === "recordatorio";
   const destinatarios = destinatariosDelEnvio(estado, envio);
   const revisionPendiente = envio.revision != null && !envio.revision.listo;
   // D3 (decisión de Gonzalo del 2026-12-10): antes de crear el borrador de un recordatorio se vuelve a leer quién
-  // respondió, para que la etiqueta que el recordatorio excluye esté al día. Si no se puede leer desde aquí (falta
+  // respondió, para que la etiqueta que el envío excluye esté al día. Si no se puede leer desde aquí (falta
   // elegir la encuesta), se crea igual y queda el aviso de siempre.
   const alDia = useQuienRespondioAlDia(estado, () => undefined);
-  const releer = recordatorio && paraActualizar(estado).puede;
+  const releer = Boolean(envio.excluye) && paraActualizar(estado).puede;
 
   const crear = async () => {
     setCreando(true); setError("");
     try {
       if (releer && !(await alDia.actualizar())) return;
-      await apiCrearBorrador({
+      const r = await apiCrearBorrador({
         campaign_id: estado.campaign_id,
         send_id: envio.send_id,
         list_id: estado.audiencia.list_id,
         from_name: estado.remitente.from_name,
         reply_to: estado.remitente.reply_to,
-        tag: estado.etiqueta_publico,
-        exclude_tag: recordatorio ? estado.seguimiento.tag || "Respondió" : undefined,
       });
+      setRecuperado(r.recuperado);
       onCambio();
     } catch (e) {
       setError(textoDeError(e, "No se pudo crear el borrador."));
@@ -87,8 +86,11 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
       {detalle ? <p className="rec-ruta-nota">{detalle}</p> : null}
       {revisionPendiente ? <p className="rec-ruta-nota">Este envío tiene puntos por corregir en la Revisión del editor.</p> : null}
       {destinatarios.aviso ? <Alert kind="warn">{destinatarios.aviso}</Alert> : null}
+      {borradorConOtraEtiqueta(envio) ? (
+        <Alert kind="warn">Este borrador se dirige a una etiqueta anterior y no a la lista cargada ahora. Crea otro y borra el anterior en Mailchimp.</Alert>
+      ) : null}
       <div className="rec-ruta-acciones">
-        {!enCamino ? (
+        {!enCamino || borradorConOtraEtiqueta(envio) ? (
           <PulsoButton
             variant={vivo ? "secondary" : "primary"}
             size="sm"
@@ -111,6 +113,9 @@ function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: { envio: EnvioDeLaR
       {vivo && !enCamino && b?.mailchimp?.revision ? <RevisionDeMailchimpDelBorrador revision={b.mailchimp.revision} /> : null}
       {releer && !enCamino ? <p className="rec-ruta-nota">Al crearlo, primero se vuelve a leer quién respondió.</p> : null}
       {alDia.aviso ? <p className="rec-ruta-nota is-aviso" role="status">{alDia.aviso}</p> : null}
+      {recuperado ? (
+        <p className="rec-ruta-nota" role="status">Mailchimp ya había creado este borrador en un intento anterior sin respuesta. Se usa ese y no hay otro.</p>
+      ) : null}
       {error || alDia.error ? <p className="rec-ruta-error" role="alert">{error || alDia.error}</p> : null}
     </li>
   );

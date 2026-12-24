@@ -25,6 +25,8 @@ export type BorradorRegistrado = {
   subject: string;
   recipient_count: number | null;
   at: string;
+  /** Se creó para otra etiqueta que la de hoy: no se dirige a la lista cargada ahora. */
+  otra_etiqueta: boolean;
   /** Leído de Mailchimp al abrir la pestaña; null si no hay conexión. */
   mailchimp: { estado: EstadoEnMailchimp; send_time: string; emails_sent: number | null; revision: RevisionDeMailchimp | null } | null;
 };
@@ -59,6 +61,8 @@ export type EnvioDeLaRuta = {
   date: string;
   /** Destinatarios declarados en el editor: `todos` en la invitación; en un recordatorio, `sin_respuesta`, `parcial` o `ambos`. */
   audience: string;
+  /** Etiqueta de Mailchimp que el borrador deja fuera; vacía si va a todos. */
+  excluye: string;
   revision: RevisionDelEnvio | null;
   borrador: BorradorRegistrado | null;
   llega_a: LlegaA;
@@ -108,7 +112,14 @@ export type EstadoDeLaRuta = {
   /** null si no se pudieron leer de Mailchimp. */
   dominios: { dominio: string; verificado: boolean }[] | null;
   remitente_verificado: boolean | null;
-  contactos: { importados: number; efectivos: number; con_enlace: number; respondieron: number | null; leido_en: string };
+  contactos: { importados: number; efectivos: number; con_enlace: number; respondieron: number | null; leido_en: string;
+    /** Personas que suben a Mailchimp: los efectivos sin quienes tienen un motivo para quedar fuera. */
+    se_cargan: number;
+    /** Correos que están en dos públicos y nadie decidió cuál recibe. */
+    sin_decidir: number;
+    otro_publico: number;
+    rechazaron: number;
+  };
   encuesta: { plataforma: string; formulario: string; perfil: string; nombre: string; variable: string; url: string; survey_id: string };
   reglas: {
     control_activo: boolean;
@@ -139,6 +150,7 @@ function normalizarBorrador(v: unknown): BorradorRegistrado | null {
     subject: str(v.subject),
     recipient_count: numONulo(v.recipient_count),
     at: str(v.at),
+    otra_etiqueta: v.otra_etiqueta === true,
     mailchimp: mc
       ? {
           estado: (ESTADOS_MC as readonly string[]).includes(estado) ? (estado as EstadoEnMailchimp) : "desconocido",
@@ -233,6 +245,10 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       con_enlace: num(co.con_enlace),
       respondieron: numONulo(co.respondieron),
       leido_en: str(co.leido_en),
+      se_cargan: numONulo(co.se_cargan) ?? num(co.efectivos),
+      sin_decidir: num(co.sin_decidir),
+      otro_publico: num(co.otro_publico),
+      rechazaron: num(co.rechazaron),
     },
     encuesta: {
       plataforma: str(en.plataforma),
@@ -264,6 +280,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       label: str(e.label),
       date: str(e.date),
       audience: str(e.audience) || (str(e.kind) === "recordatorio" ? "sin_respuesta" : "todos"),
+      excluye: str(e.excluye),
       revision: normalizarRevision(e.revision),
       borrador: normalizarBorrador(e.borrador),
       llega_a: normalizarLlegaA(e.llega_a),

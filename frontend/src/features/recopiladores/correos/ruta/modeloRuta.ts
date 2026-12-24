@@ -108,8 +108,15 @@ export const HORAS_DE_RESPUESTAS_AL_DIA = 24;
  */
 export function destinatariosDelEnvio(e: EstadoDeLaRuta, s: EnvioDeLaRuta, ahora: Date = new Date()): { texto: string; aviso: string | null } {
   const etiqueta = e.seguimiento.tag || "Respondió";
-  if (s.kind !== "recordatorio") return { texto: `Va a todo el público "${e.etiqueta_publico}".`, aviso: null };
-  const texto = `Va a quien del público "${e.etiqueta_publico}" no tiene la etiqueta "${etiqueta}".`;
+  if (s.kind !== "recordatorio") {
+    return {
+      texto: s.excluye
+        ? `Va a quienes tienen la etiqueta "${e.etiqueta_publico}" y todavía no respondieron.`
+        : `Va a todos los que tienen la etiqueta "${e.etiqueta_publico}".`,
+      aviso: null,
+    };
+  }
+  const texto = `Va a quienes tienen la etiqueta "${e.etiqueta_publico}" y no la etiqueta "${etiqueta}".`;
   if (envioEnCamino(s)) return { texto, aviso: null };
   if (e.contactos.respondieron == null || !e.contactos.leido_en) {
     return {
@@ -131,6 +138,12 @@ export function destinatariosDelEnvio(e: EstadoDeLaRuta, s: EnvioDeLaRuta, ahora
     aviso: `Quién respondió se leyó por última vez ${ultimaSalida != null && leido < ultimaSalida ? "antes del último envío" : "hace más de un día"}. `
       + `Actualízalo (paso "Quién respondió") justo antes de pulsar Send en Mailchimp: el recordatorio deja fuera sólo a quien tenga la etiqueta "${etiqueta}" en ese momento.`,
   };
+}
+
+/** El borrador se creó para una etiqueta anterior y todavía puede salir: no se dirige a la lista cargada hoy. */
+export function borradorConOtraEtiqueta(s: EnvioDeLaRuta): boolean {
+  const st = s.borrador?.mailchimp?.estado;
+  return Boolean(s.borrador?.otra_etiqueta) && st !== "sent" && st !== "sending" && st !== "borrado";
 }
 
 /** El envío ya salió o está por salir en Mailchimp: no hay que volver a crear su borrador. */
@@ -197,8 +210,9 @@ export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
   // 7. Carga
   const listaParaCargar = mc && audienciaLista(e) && e.contactos.efectivos > 0 && enlacesListos(e);
   if (!listaParaCargar) push("carga", "espera", "Se sube con la audiencia elegida, los contactos y sus enlaces.");
-  else if (!e.carga || e.carga.list_id !== e.audiencia.list_id) push("carga", "falta", `Sube ${personas(e.contactos.efectivos)} con sus campos y etiquetas.`);
-  else if (e.carga_desfasada) push("carga", "aviso", "La lista o los enlaces cambiaron después de la carga: vuelve a subirla.");
+  else if (!e.carga || e.carga.list_id !== e.audiencia.list_id) push("carga", "falta", `Sube ${personas(e.contactos.se_cargan)} con sus campos y etiquetas.`);
+  else if (e.carga_desfasada) push("carga", "aviso", "Desactualizada: la lista o los datos del correo cambiaron después de la carga.");
+  else if (e.contactos.sin_decidir > 0) push("carga", "aviso", `${formatoConteo(e.contactos.sin_decidir)} ${uno(e.contactos.sin_decidir, "correo está", "correos están")} en dos públicos y falta elegir su encuesta.`);
   else {
     const fallos = e.carga.failed > 0 ? `; ${formatoConteo(e.carga.failed)} no se pudieron subir` : "";
     push("carga", e.carga.failed > 0 ? "aviso" : "hecho", `${personas(e.carga.recipients)} en Mailchimp con la etiqueta "${e.carga.tag}"${fallos}.`);

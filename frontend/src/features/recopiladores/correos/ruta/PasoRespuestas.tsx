@@ -30,9 +30,8 @@ export function PasoRespuestas({ estado, onCambio }: Props) {
   return (
     <div className="rec-ruta-bloque">
       <p className="rec-ruta-texto">
-        Los recordatorios van solo a quien no respondió. Antes de crear cada uno, actualiza aquí: la app lee las
-        respuestas de la encuesta, busca a cada persona por su enlace y la marca en Mailchimp con la etiqueta
-        "{estado.seguimiento.tag}", que el recordatorio excluye.
+        Los recordatorios van solo a quien no respondió. La app lee las respuestas de la encuesta, busca a cada persona
+        por su enlace y la marca en Mailchimp con la etiqueta "{estado.seguimiento.tag}", que el recordatorio excluye.
       </p>
       {n != null ? (
         <p className="rec-ruta-texto is-listo">
@@ -45,7 +44,7 @@ export function PasoRespuestas({ estado, onCambio }: Props) {
       {opciones ? (
         <SincronizarRespuestas
           campana={estado.campaign_id}
-          incrustado={{ opciones, audiencia: estado.audiencia.list_id }}
+          incrustado={{ opciones, audiencia: estado.audiencia.list_id, etiqueta: estado.seguimiento.tag }}
           onActualizado={onCambio}
         />
       ) : null}
