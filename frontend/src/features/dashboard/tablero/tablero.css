@@ -347,7 +347,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 2px;
+  gap: var(--pulso-chrome-commandbar-gap);
   margin-left: auto;
 }
 

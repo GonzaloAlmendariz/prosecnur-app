@@ -120,13 +120,8 @@
  * posicionamiento, y no puede solapar nada.
  * ------------------------------------------------------------------------- */
 
-/* Peldaño 1 — banda de sobremesa apretada: se cierra el gap de los lados. */
-@container pulso-chrome (max-width: 1400px) {
-  .pulso-module-command-bar > .pulso-command-bar-zone[data-zone="contexto"],
-  .pulso-module-command-bar > .pulso-command-bar-zone[data-zone="acciones"] {
-    gap: var(--pulso-space-1);
-  }
-}
+/* La banda apretada no cierra el gap de los lados: con 4 px, los botones de Formularios y Hojas de ruta se leían como
+ * uno solo. El mínimo entre controles de una barra es `--pulso-chrome-commandbar-gap` (6 px). */
 
 /* ── Indicadores y su escalera ──────────────────────────────────────────────
  * El valor nunca se recorta. Lo que cede, en orden: la etiqueta, y después el
