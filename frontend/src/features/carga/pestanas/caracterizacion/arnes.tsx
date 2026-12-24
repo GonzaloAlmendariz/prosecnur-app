@@ -26,6 +26,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sacarLecturasSinTurno } from "../../../../api/colaDeLecturas";
 import type { SessionState } from "../../../../api/core";
 import type { EstudioBase, EstudioPayload } from "../../../../api/estudio";
 
@@ -718,6 +719,7 @@ export function prepararGrupo(nombre: string, opciones: { conPortales?: boolean 
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("localStorage", { getItem: () => "sid-prueba", setItem: () => undefined, removeItem: () => undefined });
     reiniciarStores();
+    sacarLecturasSinTurno();
     vi.stubGlobal("confirm", () => true);
     host = document.createElement("div");
     document.body.appendChild(host);

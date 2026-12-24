@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
@@ -219,6 +220,7 @@ export default defineConfig({
     react(),
     injectPublicMetaTags(),
   ],
+  test: { setupFiles: ["./src/pruebas.setup.ts"] },
   base: normalizedBasePath,
   resolve: {
     alias: [

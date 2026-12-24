@@ -24,6 +24,9 @@ type Espera = {
 };
 
 let enElMotor = 0;
+let porTurno = true;
+/** Cambia al vaciar la cola: una lectura anterior que termina después ya no ocupa un lugar. */
+let tanda = 0;
 let fila: Espera[] = [];
 let moduloVisto: string | null = null;
 let abiertoEn = 0;
@@ -95,7 +98,8 @@ function avanzar() {
   if (volverEn !== Infinity) reloj = setTimeout(avanzar, volverEn);
 }
 
-function terminar(deModulo: string) {
+function terminar(deModulo: string, deTanda: number) {
+  if (deTanda !== tanda) return;
   enElMotor -= 1;
   if (deModulo === moduloVisto) ultimaDelModulo = Date.now();
   avanzar();
@@ -135,10 +139,11 @@ export type Pedir = (espero: boolean) => Promise<Response>;
 async function enFila(pedir: Pedir, duenio: Duenio, signal: AbortSignal | null | undefined): Promise<Response> {
   const espera = turno(duenio, signal);
   if (espera) await espera;
+  const mia = tanda;
   try {
     return await pedir(espera !== null);
   } finally {
-    terminar(duenio.modulo);
+    terminar(duenio.modulo, mia);
   }
 }
 
@@ -166,6 +171,7 @@ export function leerPorTurno(
   pedir: Pedir,
   signal?: AbortSignal | null,
 ): Promise<Response> {
+  if (!porTurno) return pedir(false);
   const modulo = moduloAbierto();
   if (clave === null) return enFila(pedir, { modulo }, signal);
   const ya = enCamino.get(clave);
@@ -184,10 +190,17 @@ export function estadoDeLaCola() {
   return { enElMotor, enFila: fila.length };
 }
 
+/** Solo para pruebas: cada lectura sale en cuanto se pide, para fijar qué pide una pantalla y en qué orden. */
+export function sacarLecturasSinTurno() {
+  porTurno = false;
+}
+
 /** Solo para pruebas. */
 export function vaciarCola() {
+  porTurno = true;
   if (reloj !== null) clearTimeout(reloj);
   reloj = null;
+  tanda += 1;
   fila = [];
   enCamino.clear();
   enElMotor = 0;
