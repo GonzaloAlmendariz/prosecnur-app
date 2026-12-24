@@ -2900,6 +2900,7 @@ load_pulso <- function(src_path) {
   }
   .pulso_renormalize_after_load(new_sid)
   .pulso_restore_active_stage_flags_after_load(new_sid)
+  instrument_revision_revisar_ilegibles(new_sid)
 
   list(
     ok            = TRUE,
