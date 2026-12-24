@@ -992,6 +992,8 @@ function registerIpcHandlers() {
 
   trustedHandle("projects:close", (_event, args) => projectHosts.close(projectIdFrom(args)));
 
+  trustedHandle("projects:save", (_event, args) => projectHosts.save(projectIdFrom(args)));
+
   trustedHandle("projects:current", () => projectHosts.current());
 
   trustedHandle("projects:refresh", (_event, args) => projectHosts.refresh(projectIdFrom(args)));
@@ -1908,12 +1910,16 @@ async function spawnProjectBackend({ onExit } = {}) {
   throw new Error("No arrancó el motor de R para el proyecto.");
 }
 
-async function askSaveBeforeClose(project) {
+async function askSaveBeforeClose(project, { ocupado = false } = {}) {
   const options = {
     type: "question",
     title: APP_NAME,
-    message: `"${project.nombre}" tiene cambios sin guardar`,
-    detail: "Si cierras sin guardar, se pierden los cambios hechos desde el último guardado.",
+    message: ocupado
+      ? `"${project.nombre}" está terminando un cálculo`
+      : `"${project.nombre}" tiene cambios sin guardar`,
+    detail: ocupado
+      ? "No se puede comprobar si tiene cambios sin guardar. Al elegir Guardar, el proyecto se guarda y se cierra cuando termine el cálculo."
+      : "Si cierras sin guardar, se pierden los cambios hechos desde el último guardado.",
     buttons: ["Guardar", "No guardar", "Cancelar"],
     defaultId: 0,
     cancelId: 2,

@@ -15,7 +15,7 @@ async function settle(times = 6) {
 
 // Backend R falso: responde open, warmup, jobs, status, save y close. El estado
 // de cada job lo decide la prueba con `finishJob`.
-function createFakeWorld({ dirty = {}, failOpen = new Set(), colores = {} } = {}) {
+function createFakeWorld({ dirty = {}, failOpen = new Set(), colores = {}, ocupados = new Set() } = {}) {
   const calls = [];
   const jobs = new Map();
   const spawned = [];
@@ -61,6 +61,7 @@ function createFakeWorld({ dirty = {}, failOpen = new Set(), colores = {} } = {}
     }
     if (method === "GET" && urlPath === "/api/project/status") {
       const ruta = sidPath.get(sid);
+      if (ocupados.has(ruta)) throw new Error("El motor local no respondió a tiempo.");
       return {
         status: 200,
         headers: {},
@@ -370,4 +371,55 @@ test("sin color declarado el proyecto queda con el de la marca", async () => {
   await hosts.open("/p/b.pulso");
   await settle();
   assert.equal(byPath(hosts, "/p/b.pulso").color, "marino");
+});
+
+test("un motor ocupado no se toma por uno sin cambios: se pregunta, y Guardar espera antes de cerrar", async () => {
+  const ocupados = new Set();
+  const world = createFakeWorld({ ocupados });
+  const asked = [];
+  let answer = "cancelar";
+  const hosts = createProjectHosts({ ...world.deps, askSaveBeforeClose: async (p, contexto) => { asked.push(contexto); return answer; } });
+  await hosts.open("/p/a.pulso");
+  await settle();
+  ocupados.add("/p/a.pulso");
+
+  assert.deepEqual(await hosts.close("p1"), { ok: false, cancelado: true });
+  assert.deepEqual(asked, [{ ocupado: true }]);
+  assert.equal(world.spawned[0].stopped, false);
+  assert.deepEqual(await hosts.confirmQuit(), { ok: false, cancelado: true });
+
+  answer = "guardar";
+  assert.deepEqual(await hosts.close("p1"), { ok: true });
+  assert.equal(world.calls.filter((c) => c.path === "/api/project/save").length, 1);
+  assert.equal(world.spawned[0].stopped, true);
+});
+
+test("un proyecto cuyo motor se cayó se cierra sin preguntar", async () => {
+  const ocupados = new Set();
+  const world = createFakeWorld({ ocupados });
+  let asked = 0;
+  const hosts = createProjectHosts({ ...world.deps, askSaveBeforeClose: async () => { asked += 1; return "cancelar"; } });
+  await hosts.open("/p/a.pulso");
+  await settle();
+  ocupados.add("/p/a.pulso");
+  world.spawned[0].onExit();
+  assert.deepEqual(await hosts.close("p1"), { ok: true });
+  assert.equal(asked, 0);
+});
+
+test("al volver al selector se lee qué proyectos tienen cambios, y se pueden guardar desde ahí", async () => {
+  const dirty = {};
+  const world = createFakeWorld({ dirty });
+  const hosts = createProjectHosts(world.deps);
+  await hosts.open("/p/a.pulso");
+  await settle();
+  world.finishJob("/p/a.pulso");
+  await world.tick();
+  assert.equal(byPath(hosts, "/p/a.pulso").sinGuardar, false);
+  dirty["/p/a.pulso"] = true;
+  await hosts.showLobby();
+  await settle();
+  assert.equal(byPath(hosts, "/p/a.pulso").sinGuardar, true);
+  assert.deepEqual(await hosts.save("p1"), { ok: true });
+  assert.equal(byPath(hosts, "/p/a.pulso").sinGuardar, false);
 });

@@ -12,7 +12,8 @@
 //     en una cola FIFO; mientras espera, el proyecto está "espera";
 //   - autoEntrar sólo para el proyecto que se abrió sin ningún otro abierto;
 //   - cerrar consulta `GET /api/project/status` y, con cambios, pregunta
-//     Guardar / No guardar / Cancelar; Cancelar no apaga nada.
+//     Guardar / No guardar / Cancelar; Cancelar no apaga nada. Un motor que no
+//     contesta está calculando, no libre de cambios: también se pregunta.
 //
 // No depende de Electron: el proceso principal inyecta cómo lanzar un backend,
 // cómo hablarle por HTTP, los diálogos y la ventana. Así las reglas se prueban
@@ -24,6 +25,10 @@ const { randomUUID } = require("node:crypto");
 const TOPE = 3;
 const POLL_MS = 1000;
 const MAX_POLL_FAILURES = 5;
+// Espera de la consulta de cambios antes de dar el motor por ocupado.
+const STATUS_MS = 6000;
+// Guardar espera a que el motor termine lo que calcula: Monitoreo de un estudio grande pasa de los 2 minutos.
+const SAVE_MS = 30 * 60 * 1000;
 
 const ESTADOS = Object.freeze(["abriendo", "espera", "preparando", "listo", "error"]);
 
@@ -103,6 +108,8 @@ function createProjectHosts({
       },
       error: entry.error,
       autoEntrar: entry.autoEntrar,
+      sinGuardar: entry.sinGuardar,
+      guardando: entry.guardando,
     };
   }
 
@@ -280,6 +287,9 @@ function createProjectHosts({
       error: null,
       // Regla 8: entra sola sólo si se abrió sin ningún otro proyecto abierto.
       autoEntrar: registry.size === 0,
+      // Cambios sin guardar según la última lectura; null si no se sabe.
+      sinGuardar: null,
+      guardando: false,
       backend: null,
       pollTimer: null,
       pollFailures: 0,
@@ -403,6 +413,7 @@ function createProjectHosts({
     const color = typeof response.body.color_proyecto === "string" ? response.body.color_proyecto.trim() : "";
     if (nombre) entry.nombre = nombre;
     if (color) entry.color = color;
+    entry.sinGuardar = response.body.dirty === true;
     return true;
   }
 
@@ -463,6 +474,10 @@ function createProjectHosts({
   async function showLobby() {
     currentId = null;
     await showWindow(null);
+    // Las tarjetas dicen qué proyectos tienen cambios sin guardar.
+    for (const entry of registry.values()) {
+      if (entry.estado === "listo") void refresh(entry.id);
+    }
   }
 
   function current() {
@@ -480,28 +495,61 @@ function createProjectHosts({
   // Cerrar
   // ---------------------------------------------------------------------------
 
-  // Devuelve "seguir" o "cancelar". Con cambios sin guardar pregunta; si el
-  // backend no responde, no hay nada que guardar y se sigue.
-  async function resolveUnsaved(entry) {
-    if (!entry.sid) return "seguir";
+  // "con-cambios", "sin-cambios" u "ocupado". Un motor vivo que no contesta está
+  // calculando (R atiende una petición a la vez) y puede tener cambios: antes se
+  // tomaba por "sin cambios" y el proyecto se cerraba sin preguntar.
+  async function readUnsaved(entry) {
     let status;
     try {
-      status = await call(entry, "GET", "/api/project/status", { timeout: 10000 });
+      status = await call(entry, "GET", "/api/project/status", { timeout: STATUS_MS });
     } catch (_error) {
-      return "seguir";
+      return motorCaido(entry) ? "sin-cambios" : "ocupado";
     }
-    if (!isOk(status) || !status.body || status.body.dirty !== true) return "seguir";
-    const choice = await askSaveBeforeClose(snapshot(entry));
+    if (!isOk(status) || !status.body) return motorCaido(entry) ? "sin-cambios" : "ocupado";
+    return status.body.dirty === true ? "con-cambios" : "sin-cambios";
+  }
+
+  // El proceso del proyecto terminó: ya no hay memoria que guardar.
+  function motorCaido(entry) {
+    return !entry.alojaLobby && !entry.backend;
+  }
+
+  // Guarda un proyecto y devuelve null, o el mensaje del fallo.
+  async function saveEntry(entry) {
+    entry.guardando = true;
+    emit();
+    let saved;
+    try {
+      saved = await call(entry, "POST", "/api/project/save", { body: {}, timeout: SAVE_MS });
+    } catch (error) {
+      saved = { status: 0, body: { error: { message: error.message } } };
+    }
+    entry.guardando = false;
+    const ok = isOk(saved);
+    if (ok) entry.sinGuardar = false;
+    emit();
+    return ok ? null : apiErrorMessage(saved, `No se pudo guardar ${entry.nombre}.`);
+  }
+
+  // Guardar desde la tarjeta del selector.
+  async function save(id) {
+    const entry = registry.get(String(id || ""));
+    if (!entry || !entry.sid || !entry.port || entry.guardando) return { ok: false };
+    const message = await saveEntry(entry);
+    return message ? { ok: false, message } : { ok: true };
+  }
+
+  // Devuelve "seguir" o "cancelar".
+  async function resolveUnsaved(entry) {
+    if (!entry.sid) return "seguir";
+    const estado = await readUnsaved(entry);
+    if (estado === "sin-cambios") return "seguir";
+    const choice = await askSaveBeforeClose(snapshot(entry), { ocupado: estado === "ocupado" });
     if (choice === "cancelar") return "cancelar";
     if (choice === "guardar") {
-      let saved;
-      try {
-        saved = await call(entry, "POST", "/api/project/save", { body: {}, timeout: 120000 });
-      } catch (error) {
-        saved = { status: 0, body: { error: { message: error.message } } };
-      }
-      if (!isOk(saved)) {
-        notifyError(apiErrorMessage(saved, `No se pudo guardar ${entry.nombre}.`));
+      const message = await saveEntry(entry);
+      if (message) {
+        notifyError(message);
         return "cancelar";
       }
     }
@@ -601,6 +649,7 @@ function createProjectHosts({
     open,
     create,
     enter,
+    save,
     close,
     current,
     showLobby,

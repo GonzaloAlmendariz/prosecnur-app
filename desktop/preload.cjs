@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld("prosecnurApi", {
     create: () => ipcRenderer.invoke("projects:create"),
     enter: (id) => ipcRenderer.invoke("projects:enter", { id: String(id || "") }),
     close: (id) => ipcRenderer.invoke("projects:close", { id: String(id || "") }),
+    save: (id) => ipcRenderer.invoke("projects:save", { id: String(id || "") }),
     current: () => ipcRenderer.invoke("projects:current"),
     showLobby: () => ipcRenderer.invoke("projects:showLobby"),
     refresh: (id) => ipcRenderer.invoke("projects:refresh", { id: String(id || "") }),
