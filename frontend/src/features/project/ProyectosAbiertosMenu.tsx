@@ -18,6 +18,7 @@ import { MiniAvance } from "../../app/lobby/TarjetaProyectoAbierto";
 import { useProyectosAbiertos } from "../../app/lobby/useProyectosAbiertos";
 import { useAhora } from "../../app/WarmupReloj";
 import { AvisoProyectoListo } from "./AvisoProyectoListo";
+import { llevarCambiosAntesDeSalir } from "./llevarCambiosAlMotor";
 import { normalizarMotivosSinGuardar, textoChipSinGuardar } from "./modeloMotivosSinGuardar";
 import { projectRelTime } from "./ProjectLifecycleDialog";
 import type { ProyectoAbierto, ProyectosAbiertosApi } from "./types";
@@ -92,7 +93,7 @@ export function ProyectosAbiertosMenu({
 
   const entrar = (id: string) => {
     setAbierto(false);
-    void api.enter(id).catch((err: unknown) => toast.error("No se pudo entrar al proyecto", { detalle: err instanceof Error ? err.message : String(err) }));
+    void llevarCambiosAntesDeSalir().then(() => api.enter(id)).catch((err: unknown) => toast.error("No se pudo entrar al proyecto", { detalle: err instanceof Error ? err.message : String(err) }));
   };
 
   return (
@@ -112,7 +113,7 @@ export function ProyectosAbiertosMenu({
                 <Loader2 size={10} aria-hidden="true" className="pulso-spin" />
                 guardando
               </span>
-            ) : status.dirty && project.error ? (
+            ) : project.error && status.dirty ? (
               <span className="proy-chip-estado is-error" title={project.error} aria-label={`No se guardó: ${project.error}`}>
                 <AlertTriangle size={10} aria-hidden="true" />
                 no se guardó
@@ -126,6 +127,15 @@ export function ProyectosAbiertosMenu({
               <span className="proy-chip-estado is-saved" title="Sin cambios desde el último guardado">
                 <CheckCircle2 size={10} aria-hidden="true" />
                 {projectRelTime(status.last_saved_at)}
+              </span>
+            ) : null}
+            {project.areasSinEnviar?.length ? (
+              <span
+                className="proy-chip-estado is-error"
+                title={`El último cambio de ${project.areasSinEnviar.join(" y ")} no llegó al motor y no está en el archivo. Revísalo y guarda otra vez.`}
+              >
+                <AlertTriangle size={10} aria-hidden="true" />
+                guardado incompleto
               </span>
             ) : null}
             {refsPerdidas.length > 0 ? (
@@ -255,7 +265,7 @@ export function ProyectosAbiertosMenu({
               className="proy-menu-accion"
               onClick={() => {
                 setAbierto(false);
-                void api.showLobby().catch(() => undefined);
+                void llevarCambiosAntesDeSalir().then(() => api.showLobby()).catch(() => undefined);
               }}
             >
               <LayoutGrid size={16} aria-hidden="true" />

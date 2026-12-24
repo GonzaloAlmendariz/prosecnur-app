@@ -20,9 +20,8 @@ import {
   motivoGuardadoBloqueado,
   ProjectStatus,
 } from "../../api/client";
-import { flushGraficosConfigIfHydrated } from "../graficos/configSnapshot";
-import { flushPendingSyncs } from "../../lib/pendingFlushRegistry";
-import { flushHojasRutaWorkspaceIfHydrated } from "../hojasRuta/configSnapshot";
+import { causaSinCodigo, leerArchivoCambiado, type ArchivoCambiado } from "./archivoCambiado";
+import { llevarCambiosAlMotor } from "./llevarCambiosAlMotor";
 import type { RecentProject } from "./types";
 
 const POLL_INTERVAL_MS = 30_000;
@@ -107,6 +106,10 @@ export function useProject(sessionId?: string) {
   // Referencias que el último guardado no pudo empaquetar. El `.pulso` salía
   // completo a la vista y roto al reabrirlo en otra máquina; ahora se dice.
   const [refsPerdidas, setRefsPerdidas] = useState<string[]>([]);
+  // Áreas cuyo último cambio no llegó al motor: el archivo se guardó sin él.
+  const [areasSinEnviar, setAreasSinEnviar] = useState<string[]>([]);
+  // El archivo cambió fuera de la app desde que se abrió: guardar espera una decisión (ArchivoCambiadoDialog).
+  const [archivoCambiado, setArchivoCambiado] = useState<ArchivoCambiado | null>(null);
 
   const refresh = useCallback(async (): Promise<ProjectStatus | null> => {
     if (!sessionId) return null;
@@ -169,7 +172,7 @@ export function useProject(sessionId?: string) {
       await refreshRecents();
       return r;
     } catch (e) {
-      setError((e as Error).message);
+      setError(causaSinCodigo(e));
       return null;
     } finally {
       setBusy(false);
@@ -203,7 +206,7 @@ export function useProject(sessionId?: string) {
       await refreshRecents();
       return r;
     } catch (e) {
-      setError((e as Error).message);
+      setError(causaSinCodigo(e));
       return null;
     } finally {
       setBusy(false);
@@ -214,8 +217,9 @@ export function useProject(sessionId?: string) {
   // de abrir diálogos o vaciar lo pendiente, con el mismo texto que el 409.
   const bloqueo = motivoGuardadoBloqueado(status);
 
-  const save = useCallback(async () => {
+  const save = useCallback(async (opciones: { forzar?: boolean } = {}) => {
     setError("");
+    setArchivoCambiado(null);
     if (!status.has_project) {
       setError("No hay proyecto abierto.");
       return null;
@@ -227,15 +231,14 @@ export function useProject(sessionId?: string) {
     setBusy(true);
     setGuardando(true);
     try {
-      await flushPendingSyncs();
-      await flushGraficosConfigIfHydrated();
-      await flushHojasRutaWorkspaceIfHydrated();
-      const r = await apiProjectSave(null);
+      setAreasSinEnviar(await llevarCambiosAlMotor());
+      const r = await apiProjectSave(null, undefined, { forzar: opciones.forzar });
       setRefsPerdidas(Array.isArray(r.refs_perdidas) ? r.refs_perdidas.filter(Boolean) : []);
       await refresh();
       return r;
     } catch (e) {
-      setError((e as Error).message);
+      setArchivoCambiado(leerArchivoCambiado(e));
+      setError(causaSinCodigo(e));
       return null;
     } finally {
       setBusy(false);
@@ -243,7 +246,7 @@ export function useProject(sessionId?: string) {
     }
   }, [status.has_project, bloqueo, refresh]);
 
-  const saveAs = useCallback(async () => {
+  const saveAs = useCallback(async (nombrePropuesto?: string) => {
     const electronApi = window.prosecnurApi;
     setError("");
     if (bloqueo) {
@@ -255,20 +258,19 @@ export function useProject(sessionId?: string) {
       if (!electronApi) {
         throw new Error("File picker no disponible (necesitas la app de escritorio).");
       }
-      const defaultName = status.name ?? "MiProyecto";
+      const defaultName = nombrePropuesto ?? status.name ?? "MiProyecto";
       const path = await electronApi.saveProjectDialog(defaultName, { defaultPath: dirname(status.path) });
       if (!path) return null;
-      await flushPendingSyncs();
-      await flushGraficosConfigIfHydrated();
-      await flushHojasRutaWorkspaceIfHydrated();
+      setAreasSinEnviar(await llevarCambiosAlMotor());
       const r = await apiProjectSave(path);
+      setArchivoCambiado(null);
       setRefsPerdidas(Array.isArray(r.refs_perdidas) ? r.refs_perdidas.filter(Boolean) : []);
       if (electronApi) await electronApi.pushRecentProject(r.path);
       await refresh();
       await refreshRecents();
       return r;
     } catch (e) {
-      setError((e as Error).message);
+      setError(causaSinCodigo(e));
       return null;
     } finally {
       setBusy(false);
@@ -299,9 +301,7 @@ export function useProject(sessionId?: string) {
         );
       }
       if (!path) return null;
-      await flushPendingSyncs();
-      await flushGraficosConfigIfHydrated();
-      await flushHojasRutaWorkspaceIfHydrated();
+      setAreasSinEnviar(await llevarCambiosAlMotor());
       const r = await apiProjectDuplicate({
         target_path: path,
         project_name: projectNameFromPath(path),
@@ -313,7 +313,7 @@ export function useProject(sessionId?: string) {
       await refreshRecents();
       return r;
     } catch (e) {
-      setError((e as Error).message);
+      setError(causaSinCodigo(e));
       return null;
     } finally {
       setBusy(false);
@@ -330,8 +330,31 @@ export function useProject(sessionId?: string) {
       const list = await electronApi.removeRecentProject(path);
       setRecents(list ?? []);
     } catch (e) {
-      setError((e as Error).message);
+      setError(causaSinCodigo(e));
     }
+  }, []);
+
+  // Descarta lo no guardado y vuelve a leer el archivo del disco en la misma sesión; la página se recarga para que
+  // ningún módulo conserve lo anterior.
+  const abrirVersionDelArchivo = useCallback(async () => {
+    if (!status.path) return false;
+    setError("");
+    setBusy(true);
+    try {
+      await apiProjectOpen(status.path, { enSitio: true });
+      window.location.reload();
+      return true;
+    } catch (e) {
+      setError(causaSinCodigo(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, [status.path]);
+
+  const descartarArchivoCambiado = useCallback(() => {
+    setArchivoCambiado(null);
+    setError("");
   }, []);
 
   const close = useCallback(async () => {
@@ -344,7 +367,7 @@ export function useProject(sessionId?: string) {
       window.dispatchEvent(new CustomEvent("pulso:project-closed"));
       return true;
     } catch (e) {
-      setError((e as Error).message);
+      setError(causaSinCodigo(e));
       return false;
     } finally {
       setBusy(false);
@@ -359,6 +382,10 @@ export function useProject(sessionId?: string) {
       guardando,
       error,
       refsPerdidas,
+      areasSinEnviar,
+      archivoCambiado,
+      abrirVersionDelArchivo,
+      descartarArchivoCambiado,
       open,
       newProject,
       save,
@@ -369,7 +396,7 @@ export function useProject(sessionId?: string) {
       refresh,
       refreshRecents,
     }),
-    [status, recents, busy, guardando, error, refsPerdidas, open, newProject, save, saveAs, duplicate, close, removeRecent, refresh, refreshRecents],
+    [status, recents, busy, guardando, error, refsPerdidas, areasSinEnviar, archivoCambiado, abrirVersionDelArchivo, descartarArchivoCambiado, open, newProject, save, saveAs, duplicate, close, removeRecent, refresh, refreshRecents],
   );
 }
 

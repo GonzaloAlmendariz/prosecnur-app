@@ -28,8 +28,14 @@ describe("pendingFlushRegistry (G-13)", () => {
       throw new Error("boom");
     });
     registerPendingFlush(ok);
-    await expect(flushPendingSyncs()).resolves.toBeUndefined();
+    await expect(flushPendingSyncs()).resolves.toEqual([]);
     expect(ok).toHaveBeenCalledTimes(1);
+  });
+
+  test("dice qué áreas no pudieron enviar su cambio", async () => {
+    registerPendingFlush(async () => { throw new Error("boom"); }, "Formularios");
+    registerPendingFlush(async () => undefined, "Analítica");
+    await expect(flushPendingSyncs()).resolves.toEqual(["Formularios"]);
   });
 
   test("des-registrar saca al flusher de la espera", async () => {
