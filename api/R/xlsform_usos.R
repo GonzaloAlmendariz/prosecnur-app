@@ -36,7 +36,7 @@ xlsform_form_con_respuestas <- function(s, entry) {
 .XUS_MODULOS <- list(
   Monitoreo = "monitoreo_config",
   `Analítica` = c("analitica_config", "analitica_config_por_base", "indicadores"),
-  `Gráficos` = c("graficos_config", "graficos_config_por_base", "graficos_consolidado"),
+  `Gráficos` = c("graficos_config", "graficos_config_por_base", "graficos_consolidado", "graficos_consolidado_draft"),
   Dashboard = "dashboard_tablero"
 )
 
@@ -153,6 +153,15 @@ xlsform_usos_de <- function(sid, form_id) {
   )
 }
 
+# Guarda la configuración con el código cambiado. Un documento con revisión (Dashboard, Indicadores, borrador de Gráficos)
+# la sube: así una publicación anterior figura desactualizada y una pantalla abierta con la anterior no reemplaza el cambio.
+.xus_escribir <- function(sid, clave, previa, nueva) {
+  if (!is.null(previa$revision)) nueva$revision <- as.integer(previa$revision) + 1L
+  session_set(sid, clave, nueva)
+  if (identical(clave, "dashboard_tablero")) .tablero_cache_al_guardar(sid, previa, nueva)
+  invisible(NULL)
+}
+
 #' Cambia el código de una pregunta en los módulos que lo usan. Devuelve en cuántos módulos cambió.
 #' @keywords internal
 xlsform_usos_renombrar <- function(sid, form_id, de, a) {
@@ -175,7 +184,7 @@ xlsform_usos_renombrar <- function(sid, form_id, de, a) {
     if (is.null(previa)) next
     nueva <- .xus_recorrer(previa, clave, cambiar = cambiar)
     if (identical(nueva, previa)) next
-    session_set(sid, clave, nueva)
+    .xus_escribir(sid, clave, previa, nueva)
     modulos <- union(modulos, modulo)
   }
   list(ok = TRUE, modulos = as.list(modulos))

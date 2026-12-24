@@ -69,3 +69,17 @@ test_that("un código que también tiene otro formulario no se cambia en los mó
   expect_equal(unlist(xlsform_usos_de(sid, "f1")$compartidas), "distrito")
   expect_error(xlsform_usos_renombrar(sid, "f1", "distrito", "d2"), "Otro formulario")
 })
+
+test_that("un documento con revisión la sube al cambiar un código, y solo si cambió", {
+  sid <- sesion_con_usos()
+  s <- session_get(sid)
+  session_set(sid, "dashboard_tablero", c(s$dashboard_tablero, list(revision = 4L)))
+  session_set(sid, "indicadores", list(revision = 2L, bases = list(default = list(indicadores = list(list(variables = list("distrito")))))))
+  session_set(sid, "graficos_consolidado_draft", list(revision = 7L, config = s$graficos_config))
+  revisiones <- function() vapply(c("dashboard_tablero", "indicadores", "graficos_consolidado_draft"), function(k) session_get(sid)[[k]]$revision, 0L)
+  xlsform_usos_renombrar(sid, "f1", "p9", "p10") # Analítica lo guarda como opción excluida: ninguno de los tres cambia
+  expect_equal(unname(revisiones()), c(4L, 2L, 7L))
+  xlsform_usos_renombrar(sid, "f1", "distrito", "distrito_res")
+  expect_equal(unname(revisiones()), c(5L, 3L, 8L))
+  expect_equal(session_get(sid)$graficos_consolidado_draft$config$plan$slides[[3]]$payload$grafico$args$var, "distrito_res")
+})
