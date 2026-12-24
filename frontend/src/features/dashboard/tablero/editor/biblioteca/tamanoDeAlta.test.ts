@@ -59,7 +59,7 @@ describe("tabla en un bloque angosto (S20)", () => {
   });
 
   it("en un bloque angosto el rótulo de fila cede su mínimo y se parte", () => {
-    const angosto = /@container tbcuerpo \(max-width: 340px\) \{([\s\S]*?)\n\}/.exec(hoja)?.[1] ?? "";
+    const angosto = /@container tbcuerpo \(max-width: 340px\) \{(\s*\.tb-tabla [\s\S]*?)\n\}/.exec(hoja)?.[1] ?? "";
     expect(angosto).toMatch(/\.tb-tabla tbody th \{[^}]*overflow-wrap: anywhere;/);
   });
 });

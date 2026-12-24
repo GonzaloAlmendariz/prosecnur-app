@@ -348,7 +348,7 @@ const SEPARACION_PX = 12;
 /** Título y pie del bloque (`--tb-tope-cuerpo`: 96 px). */
 const MARCO_PX = 96;
 
-const filasDeLaRejilla = (px: number): number => Math.max(1, Math.ceil((px + SEPARACION_PX) / (FILA_PX + SEPARACION_PX)));
+export const filasDeLaRejilla = (px: number): number => Math.max(1, Math.ceil((px + SEPARACION_PX) / (FILA_PX + SEPARACION_PX)));
 
 /**
  * Alto mínimo de un gráfico de resumen según lo que dibuja, en filas de la rejilla, para que en su ancho mínimo (un
