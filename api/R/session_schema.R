@@ -304,6 +304,7 @@ session_schema <- function() {
 
     # --- Carga / estructura ---
     "data_raw_meta",               "literal", "persistible",    "router_carga.R",    "session_set", "load reapunta $path al files store reescrito",
+    "carga_formulario_pendiente",  "literal", "persistible",    "carga_formulario_del_editor.R", "session_set", "formulario cargado que no calza con las respuestas de la base",
     "choice_code_maps_pending",    "literal", "persistible",    "router_carga.R",    "session_set", "",
     "choice_code_maps_confirmed",  "literal", "persistible",    "router_carga.R",    "session_set", "",
     "inst_estructura_por_base",    "literal", "persistible",    "carga_estructura_base.R", "session_set", "",

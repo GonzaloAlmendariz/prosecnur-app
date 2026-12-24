@@ -424,7 +424,7 @@
   existing_name <- .carga_handoff_base_for_asset(s_now, target$asset_uid)
   if (nzchar(existing_name)) {
     base_nombre <- existing_name
-    estudio_replace_base_files(sid, base_nombre,
+    estudio_reemplazar_conservando(sid, base_nombre,
                                xlsform_file_id = inst_meta$file_id,
                                data_file_id = data_meta$file_id,
                                data_ext = "xlsx",

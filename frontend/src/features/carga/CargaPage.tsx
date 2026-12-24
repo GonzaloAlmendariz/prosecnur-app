@@ -515,6 +515,8 @@ export default function CargaPage() {
   // sin bases.
   async function onEstudioChanged(payload: EstudioPayload) {
     setEstudio(payload);
+    // Con una base, sus cifras son las del registro: la última subida ya no la describe.
+    if (payload.n_bases <= 1) setDataPreview(null);
     if (payload.processing_mode === "independent_siblings" || payload.n_bases > 1) {
       setForceMultiBase(true);
     }

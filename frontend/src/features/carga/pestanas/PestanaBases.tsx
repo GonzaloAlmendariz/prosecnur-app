@@ -15,6 +15,7 @@ import { useOrdenDeSerie } from "../fuentes/useOrdenDeSerie";
 import type { MultiBaseStrategy } from "../store";
 import type { SessionState } from "../../../api/core";
 import { ActualizarFuente } from "../actualizar/ActualizarFuente";
+import { dejarArchivoPorComparar, sePuedeComparar } from "../actualizar/archivoPorComparar";
 import { searchConActualizarFuente } from "../actualizar/actualizarFuenteModel";
 import { AgregarBase, type ImportacionDelRecorrido } from "./bases/AgregarBase";
 import { AgregarFuente } from "./bases/AgregarFuente";
@@ -26,6 +27,7 @@ import {
   searchConAgregarFuente,
   searchConInspector,
   searchConRelacionParaAgregar,
+  searchSinPanelNiFoco,
   type OrigenDeAlta,
   type PasoDeArchivos,
 } from "./bases/agregarBaseModel";
@@ -136,9 +138,18 @@ export function PestanaBases({
   const origenes = origenesDeAlta({ varias, estrategia, hayPublicados: publicados.formularios.length > 0 });
 
   const panelMonitoreo = <PanelMonitoreoCarga {...monitoreo} />;
+  // Las respuestas de una base que ya las tiene se comparan antes de reemplazarlas ("Actualizar").
+  const basePorComparar = !varias && coleccion.bases[0]?.recibeNuevaVersion ? coleccion.bases[0].nombre : null;
+  const subirConComparacion: typeof unaBase.onSubir = async (tipo, archivo) => {
+    if (tipo !== "data" || !archivo || !basePorComparar || !sePuedeComparar(archivo)) return unaBase.onSubir(tipo, archivo);
+    dejarArchivoPorComparar(archivo);
+    ir(searchConActualizarFuente(searchSinPanelNiFoco(location.search), basePorComparar));
+    return false;
+  };
   const subidaDeUnaBase = (paso: PasoDeArchivos) => (
     <SubidaDeUnaBase
       {...unaBase}
+      onSubir={subirConComparacion}
       paso={paso}
       registro={{
         formulario: registrada?.xlsform_file_name || null,

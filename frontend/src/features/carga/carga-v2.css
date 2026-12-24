@@ -3234,12 +3234,13 @@
 
 .pulso-carga-universe-editor {
   display: grid;
-  grid-template-columns: minmax(220px, 0.34fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
 
 .pulso-carga-universe-field {
+  max-width: 360px;
   min-width: 0;
   display: grid;
   gap: 6px;
@@ -3481,10 +3482,6 @@
 .pulso-carga-universe-actions button:disabled {
   cursor: not-allowed;
   opacity: .5;
-}
-
-@media (max-width: 1050px) {
-  .pulso-carga-universe-editor { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 760px) {

@@ -424,7 +424,7 @@ export function coleccionDeUnaBase(sesion: SesionDeUnaBase): ColeccionDeBases {
   if (!sesion.tieneFormulario && !sesion.tieneRespuestas) return { bases: [], nBases: 0, nGruposRepetidos: 0 };
   const registrada = sesion.registrada;
   const base: BaseDeLaColeccion = registrada
-    ? { ...filaDeBase({ ...registrada, nombre: registrada.nombre || NOMBRE_BASE_UNICA }, []), puedeAgregarFuente: false, recibeNuevaVersion: false, reemplazaArchivos: false }
+    ? { ...filaDeBase({ ...registrada, nombre: registrada.nombre || NOMBRE_BASE_UNICA }, []), puedeAgregarFuente: false, recibeNuevaVersion: sesion.tieneFormulario && sesion.tieneRespuestas && recibeNuevaVersionDe(registrada.source_kind), reemplazaArchivos: false }
     : {
         nombre: NOMBRE_BASE_UNICA,
         etiqueta: "Base única",

@@ -186,19 +186,24 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
   if (source_marked) .cuf_scalar(new_fid) else meta$choice_codes_applied_data_file_id
 }
 
-.cuf_source_fid <- function(base, source_override = NULL) {
+# Lo recibido de la base, antes de limpiarla o codificarla: el universo se define sobre eso.
+.cuf_received_fid <- function(s, base, slot = "data") {
+  .cuf_scalar(if (is.null(s)) base[[paste0(slot, "_file_id")]] else .estudio_base_recibida_fid(s, base, slot))
+}
+
+.cuf_source_fid <- function(base, source_override = NULL, s = NULL) {
   override <- .cuf_scalar(source_override)
   if (nzchar(override)) return(override)
   saved <- .cuf_scalar((base$universe_filter %||% list())$source_data_file_id)
   if (nzchar(saved)) return(saved)
-  current <- .cuf_scalar(base$data_file_id)
+  current <- .cuf_received_fid(s, base)
   if (nzchar(current)) return(current)
   stop_api(409, "E_UNIVERSE_FILTER_SOURCE_MISSING", "La base no tiene data fuente.")
 }
 
-.cuf_repeat_source_fid <- function(base) {
+.cuf_repeat_source_fid <- function(base, s = NULL) {
   stored <- base$universe_filter %||% list()
-  current <- .cuf_scalar(base$data_file_id)
+  current <- .cuf_received_fid(s, base)
   effective <- .cuf_scalar(stored$effective_data_file_id)
   # Durante un refresh, el registrador de repeats reemplaza data_file_id por
   # la nueva fuente cruda antes de reaplicar el filtro. En una aplicacion
@@ -207,7 +212,7 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
   if (nzchar(current) && nzchar(effective) && !identical(current, effective)) {
     return(current)
   }
-  .cuf_source_fid(base)
+  .cuf_source_fid(base, s = s)
 }
 
 .cuf_empty_audit <- function(total) {
@@ -365,7 +370,7 @@ carga_universe_filter_get <- function(sid, base_name = NULL) {
   if (is.null(base_name)) stop_api(409, "E_UNIVERSE_FILTER_BASE", "El filtro requiere una base registrada.")
   base <- s$estudio$bases[[base_name]]
   stored <- base$universe_filter %||% .cuf_default_config()
-  source_fid <- .cuf_source_fid(base)
+  source_fid <- .cuf_source_fid(base, s = s)
   loaded <- .cuf_file_df(s, source_fid)
   cfg <- normalize_carga_universe_filter(stored, require_real_values = FALSE)
   inventory <- .cuf_value_inventory(loaded$data, cfg$variable)
@@ -396,11 +401,15 @@ carga_universe_filter_preview <- function(sid, base_name, config) {
     stop_api(409, "E_UNIVERSE_FILTER_INHERITED", "Las bases repeat heredan el filtro de su base madre.")
   }
   cfg <- normalize_carga_universe_filter(config, require_real_values = FALSE)
-  source_fid <- .cuf_source_fid(base)
+  source_fid <- .cuf_source_fid(base, s = s)
   loaded <- .cuf_file_df(s, source_fid)
   classified <- .cuf_classify(loaded$data, cfg, allow_empty_selection = !length(cfg$real_values))
   inventory <- .cuf_value_inventory(loaded$data, cfg$variable)
-  list(ok = TRUE, base_nombre = base_name, config = .cuf_public_config(cfg),
+  # Qué pasa con el trabajo de Validación si se aplica. Sin valores reales elegidos todavía no hay universo que comparar.
+  trabajo <- if (!cfg$enabled || length(cfg$real_values)) {
+    carga_universo_efecto_en_trabajo(s, base_name, source_fid, if (cfg$enabled) which(classified$keep) else NULL)
+  }
+  list(ok = TRUE, base_nombre = base_name, trabajo = trabajo, config = .cuf_public_config(cfg),
        summary = classified$summary,
        variable_inventory = inventory$variable_inventory,
        observed_values = inventory$observed_values)
@@ -426,19 +435,19 @@ carga_universe_filter_preview <- function(sid, base_name, config) {
 
 .cuf_prepare_tree <- function(s, base_name, config, source_override = NULL) {
   base <- s$estudio$bases[[base_name]]
-  source_fid <- .cuf_source_fid(base, source_override)
+  source_fid <- .cuf_source_fid(base, source_override, s)
   loaded <- .cuf_file_df(s, source_fid)
   classified <- .cuf_classify(loaded$data, config)
   prepared <- list()
   prepared[[base_name]] <- list(
     mode = "manual", source_fid = source_fid, source_meta = loaded$meta,
-    data = classified$data, audit = classified$summary, parent = NULL
+    data = classified$data, audit = classified$summary, parent = NULL, filas = which(classified$keep)
   )
 
   walk <- function(parent_name, parent_source, parent_effective) {
     for (child_name in .cuf_repeat_children(s, parent_name)) {
       child <- s$estudio$bases[[child_name]]
-      child_source <- .cuf_repeat_source_fid(child)
+      child_source <- .cuf_repeat_source_fid(child, s)
       child_loaded <- .cuf_file_df(s, child_source)
       link_key <- .cuf_scalar(child$link_key)
       parent_key <- .cuf_scalar(child$parent_index_key)
@@ -458,6 +467,7 @@ carga_universe_filter_preview <- function(sid, base_name, config) {
         mode = "inherited", source_fid = child_source, source_meta = child_loaded$meta,
         data = child_effective,
         audit = child_audit,
+        filas = which(keep),
         parent = parent_name, link_key = link_key, parent_index_key = parent_key
       )
       walk(child_name, child_loaded$data, child_effective)
@@ -477,6 +487,18 @@ carga_universe_filter_preview <- function(sid, base_name, config) {
               readBin(path, "raw", n = file.info(path)$size))
 }
 
+# El universo rige sobre lo recibido: la base deja de ser la limpia o la codificada y vuelve al formulario recibido.
+.cuf_volver_a_lo_recibido <- function(s, base_name) {
+  meta <- s$estudio$bases[[base_name]]
+  recibido <- .cuf_received_fid(s, meta, "xlsform")
+  if (nzchar(recibido) && !identical(recibido, .cuf_scalar(meta$xlsform_file_id))) {
+    s$estudio$bases[[base_name]]$xlsform_file_id <- recibido
+    s$rp_inst_sources[[base_name]] <- reporte_instrumento(path = s$files[[recibido]]$path)
+  }
+  s$estudio$bases[[base_name]]$limpieza <- NULL
+  s
+}
+
 .cuf_rp_data <- function(s, base_name, data) {
   inst <- (s$rp_inst_sources %||% list())[[base_name]]
   if (is.null(inst)) {
@@ -488,7 +510,23 @@ carga_universe_filter_preview <- function(sid, base_name, config) {
   reporte_data(data, instrumento = inst)
 }
 
+# Cada base del árbol conserva sus reglas propias y las decisiones cuyos casos siguen en el universo.
 carga_universe_filter_apply <- function(sid, base_name, config, source_override = NULL) {
+  s <- session_get(sid)
+  nombre <- .resolve_base_nombre(s, base_name)
+  if (is.null(nombre)) stop_api(409, "E_UNIVERSE_FILTER_BASE", "El filtro requiere una base registrada.")
+  accion <- function() .cuf_apply(sid, nombre, config, source_override)
+  for (nm in rev(c(nombre, .cuf_repeat_descendants(s, nombre)))) accion <- local({
+    dentro <- accion; base <- nm
+    function() carga_con_trabajo_conservado(sid, base, dentro)
+  })
+  out <- accion()
+  out$trabajo <- attr(out, "trabajo")
+  attr(out, "trabajo") <- NULL
+  out
+}
+
+.cuf_apply <- function(sid, base_name, config, source_override = NULL) {
   s <- session_get(sid)
   base_name <- .resolve_base_nombre(s, base_name)
   if (is.null(base_name)) stop_api(409, "E_UNIVERSE_FILTER_BASE", "El filtro requiere una base registrada.")
@@ -501,11 +539,14 @@ carga_universe_filter_apply <- function(sid, base_name, config, source_override 
 
   if (!cfg$enabled) {
     targets <- c(base_name, .cuf_repeat_descendants(s, base_name))
+    # Antes de tocar las bases: sin universo guardado, la fuente es lo recibido.
+    fuentes <- lapply(stats::setNames(targets, targets), function(nm) .cuf_received_fid(s, s$estudio$bases[[nm]]))
     for (nm in targets) {
+      s <- .cuf_volver_a_lo_recibido(s, nm)
       meta <- s$estudio$bases[[nm]]
       stored <- meta$universe_filter %||% list()
       source_fid <- .cuf_scalar(stored$source_data_file_id,
-                                if (identical(nm, base_name)) .cuf_source_fid(meta) else meta$data_file_id)
+                                fuentes[[nm]])
       loaded <- .cuf_file_df(s, source_fid)
       meta$choice_codes_applied_data_file_id <- .cuf_codes_mark(meta, stored, source_fid, source_fid)
       meta$data_file_id <- source_fid
@@ -531,6 +572,7 @@ carga_universe_filter_apply <- function(sid, base_name, config, source_override 
     applied_at <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
     for (nm in names(prepared)) {
       item <- prepared[[nm]]
+      s <- .cuf_volver_a_lo_recibido(s, nm)
       meta <- s$estudio$bases[[nm]]
       meta$choice_codes_applied_data_file_id <- .cuf_codes_mark(
         meta, meta$universe_filter %||% list(), item$source_fid, generated[[nm]]$file_id

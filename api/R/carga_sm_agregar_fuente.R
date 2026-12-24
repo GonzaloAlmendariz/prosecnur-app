@@ -128,7 +128,7 @@
   inst_final <- reporte_instrumento(path = inst_meta$path)
 
   # 4. La base conserva su nombre y su configuración: sólo cambian sus archivos.
-  estudio_replace_base_files(
+  estudio_reemplazar_conservando(
     sid, p$base,
     xlsform_file_id = inst_meta$file_id, data_file_id = data_meta$file_id, data_ext = "xlsx",
     rp_data = reporte_data(data_df, instrumento = inst_final), rp_inst = inst_final,

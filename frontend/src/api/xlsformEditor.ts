@@ -2,6 +2,7 @@
 // Extraído de client.ts (split por dominio, 2026-07). Los consumidores
 // importan del barrel ./client; este módulo no cambia el contrato.
 
+import type { EfectoDelUniverso, TrabajoConservado } from "./cargaTrabajo";
 import { ApiError, apiFetch, handle, headers } from "./core";
 import { normalizarCambiosDeRespuestas, type EstudioBase, type EstudioLogicSyncResult, type EstudioPayload } from "./estudio";
 import { type AsyncJobStart, type CamposDeEntregable, camposDeEntregable, jobResultDomainError, type JobStart } from "./jobs";
@@ -1217,6 +1218,9 @@ export async function apiCargaInstrumento(file_id: string) {
       secciones: string[];
       n_listas_opciones: number;
     };
+    trabajo?: TrabajoConservado | null;
+    /** El formulario no calza con las respuestas de la base, que sigue con el anterior. */
+    pendiente?: { causa: string } | null;
   }>(
     await apiFetch("/api/carga/instrumento", {
       method: "POST",
@@ -1342,6 +1346,7 @@ export async function apiCargaData(file_id: string) {
       preview_filas: Record<string, unknown>[];
     };
     cambios?: unknown;
+    trabajo?: TrabajoConservado | null;
   }>(
     await apiFetch("/api/carga/data", {
       method: "POST",
@@ -1402,6 +1407,7 @@ export type CargaUniverseFilterPreview = {
   summary: CargaUniverseSummary;
   observed_values: CargaUniverseObservedValue[];
   warnings?: string[];
+  trabajo?: EfectoDelUniverso | null;
 };
 
 function cargaUniverseFilterQuery(baseNombre?: string | null) {
