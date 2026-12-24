@@ -10,8 +10,8 @@
   pb <- espec$publicos
   if (NROW(pb) != 1L || !is.finite(pb$casos)) return(NULL)
   cuenta <- sprintf("%s %s", pb$texto_casos, if (pb$casos == 1) "caso" else "casos")
-  # La base única del estudio se rotula "Casos" en la lámina: aquí la palabra ya está en la cuenta.
-  if (isTRUE(as.character(pb$rotulo) == "Casos")) sprintf("El estudio tiene %s.", cuenta) else sprintf("%s: %s.", .word_mayuscula_inicial(pb$rotulo), cuenta)
+  # La base única del estudio se rotula "casos" en la lámina: aquí la palabra ya está en la cuenta.
+  if (identical(tolower(as.character(pb$rotulo)), "casos")) sprintf("El estudio tiene %s.", cuenta) else sprintf("%s: %s.", .word_mayuscula_inicial(pb$rotulo), cuenta)
 }
 
 #' Aviso de las figuras que salieron sin título (`NULL` sin ninguna)
