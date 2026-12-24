@@ -128,6 +128,11 @@ if (!packaged_runtime && !no_reinstall) local({
       isTRUE(file.info(desc_inst)$mtime >= inicio_instalacion) && identical(version_inst, version_fuente)
     })
     if (instalado_nuevo) {
+      # El instalador de macOS lleva las funciones ya compiladas (motor_compilado.R). En desarrollo la carpeta no existe.
+      tryCatch({
+        sys.source(file.path(repo_root, "launcher", "motor_compilado.R"), envir = .huella)
+        .huella$.motor_usar_compilado(file.path(repo_root, "r-mac-runtime", "motor"), api_dir, dirname(find.package("prosecnurapp")[1]))
+      }, error = function(e) message("[prosecnur-app] WARN: motor sin compilar: ", conditionMessage(e)))
       .huella$.jobs_marcar_instalado(api_dir)
       cat("[prosecnur-app] prosecnurapp reinstalado desde fuente.\n")
     } else if (isTRUE(ok)) {
