@@ -160,7 +160,7 @@ test_that("estudio armado en Mailchimp fuera de la app: rondas por día, grupos 
 
 .ccj_universo <- function(sid) {
   s <- session_get(sid)
-  fila <- function(tok, actor, at = "") list(case_key = paste0("codigo:", tok), actor = actor,
+  fila <- function(tok, actor, at = "") list(case_key = paste0("codigo:", tok), actor = actor, channel = "Correo",
                                               counts_in_advance = nzchar(at), response_datetime = at)
   s$monitoreo_dashboard_cache <- list(acreditacion_reports = list(internal_queries = list(case_rollup = list(
     fila("E1", "Estudiantes", "2026-10-30T10:00:00"), fila("E2", "Estudiantes"), fila("E3", "Estudiantes"),

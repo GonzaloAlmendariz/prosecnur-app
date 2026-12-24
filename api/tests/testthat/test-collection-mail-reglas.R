@@ -252,7 +252,7 @@ test_that("Monitoreo lee el grupo de control como segmento propio sin sacarlo de
   # Universo: 10 profesores; respondieron 1 del control y 4 del resto.
   resto <- setdiff(todos, tokens)
   responde <- c(tokens[1], resto[1:4])
-  rollup <- lapply(todos, function(t) list(case_key = paste0("codigo:", toupper(t)), actor = "Profesores",
+  rollup <- lapply(todos, function(t) list(case_key = paste0("codigo:", toupper(t)), actor = "Profesores", channel = "Correo",
                                            counts_in_advance = t %in% responde, date = "2026-12-02"))
   m <- monitoreo_mailchimp_modelo(list(), rollup, control_tokens = tokens)
   p <- m$publicos[[1]]
