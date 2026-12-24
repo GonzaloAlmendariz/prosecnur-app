@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
 import { Keyboard, Layers3, MoreHorizontal, Redo2, RotateCcw, Undo2 } from "../../../vendor/lucide-react";
-import { SaveStatusIndicator, type SaveState } from "../../../components/SaveStatusIndicator";
+import { SaveStatusIndicator } from "../../../components/SaveStatusIndicator";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { useSession } from "../../../lib/SessionContext";
 import { nombreVisibleDelProyecto } from "../../../api/client";
@@ -46,9 +46,6 @@ type Props = Omit<ExportarInformeMenuProps, "canExportFinal" | "omitiran" | "hre
   pestana: GraficosTabId;
 };
 
-/** Qué dice «Aplicado» (H10): el informe está en el proyecto abierto; el archivo se guarda desde el proyecto. */
-const TITULO_APLICADO = "Los cambios del informe ya están en el proyecto abierto. Para llevarlos al archivo, el proyecto se guarda desde su nombre, arriba a la derecha.";
-
 /** Dirección de la revisión previa (Salida, parte "Revisión previa") desde cualquier pestaña. */
 export function searchRevisionPrevia(search: string): string {
   return conNivel(conNivel(conNivel(search, "panel", null), "pestana", "salida"), "foco", "revision");
@@ -59,7 +56,6 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
   const location = useLocation();
   const reportScope = useGraficosReportScope(location.search);
   const slides = usePlanStore((s) => s.plan.slides);
-  const dirty = usePlanStore((s) => s.dirty);
   const hydrated = usePlanStore((s) => s.hydrated);
   const past = usePlanStore((s) => s.past.length);
   const future = usePlanStore((s) => s.future.length);
@@ -92,7 +88,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
   const meta = PESTANAS_GRAFICOS.find((p) => p.key === pestana) ?? PESTANAS_GRAFICOS[0];
   const estado: EstadoDePestana | null = enConflicto
     ? { tono: "bloqueado", texto: "En conflicto" }
-    : !hydrated ? null : dirty ? { tono: "parcial", texto: "Aplicando" } : { tono: "listo", texto: "Aplicado" };
+    : null;
   const hrefRevision = searchRevisionPrevia(location.search);
   // Mientras el plan se lee no hay cifra que dar: "0 láminas" decía que el informe estaba vacío.
   const cifras: CifraDePestana[] = !hydrated ? [] : [
@@ -148,9 +144,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
                   {ACCION_RECARGAR_BORRADOR}
                 </PulsoButton>
               </span>
-            ) : (
-              <span className="pulso-sr-only" role="status">{estado?.texto === "Aplicado" ? TITULO_APLICADO : estado?.texto ?? ""}</span>
-            )}
+            ) : null}
             {/* G14: "Exportar" sólo se apaga si no hay nada que exportar; los avisos no lo detienen. */}
             <ExportarInformeMenu {...exportar} canExportFinal={motivoSinExportar({ padrePermite: canExport, laminas: slides.length }) === null}
               motivoSinExportar={motivoSinExportar({ padrePermite: canExport, laminas: slides.length })}
@@ -219,22 +213,6 @@ export function tituloDeBarra(texto: string): { texto: string; enMayusculas: boo
 export function TituloBarra({ titulo }: { titulo: string }) {
   const { texto, enMayusculas } = tituloDeBarra(titulo);
   return <strong className={`pulso-f6-barra-titulo${enMayusculas ? " is-mayusculas" : ""}`} title={texto}>{texto}</strong>;
-}
-
-const ROTULO_APLICADO: Partial<Record<SaveState, string>> = { saved: "Aplicado", dirty: "Aplicando", loading: "Cargando" };
-
-/**
- * Marca de "Aplicado" (H10) en castellano normal (G11): el indicador del kit pinta su rótulo en versalitas, así que aquí
- * aporta sólo su ícono, su color y su anuncio (`role="status"` con el rótulo como nombre) y el rótulo visible va aparte.
- */
-export function EstadoAplicado({ estado }: { estado: SaveState }) {
-  const rotulo = ROTULO_APLICADO[estado] ?? "Aplicado";
-  return (
-    <span className="pulso-f6-barra-guardado" data-estado={estado}>
-      <SaveStatusIndicator state={estado} savedLabel={rotulo} dirtyLabel={rotulo} showLabel={false} />
-      <span aria-hidden="true">{rotulo}</span>
-    </span>
-  );
 }
 
 /** Tono del kit para el chip de avisos (G11): lo que bloquea es advertencia, no error; lo demás, neutro con su triángulo. */

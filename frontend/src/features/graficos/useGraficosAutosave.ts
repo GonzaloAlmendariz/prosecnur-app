@@ -9,6 +9,7 @@ import { getSession } from "../../api/core";
 import { normalizeGraficosConfig } from "../../api/graficosConfigNormalizer";
 import { normalizeGraficosConfigDefaults } from "../../api/graficosConfigDefaults";
 import { normalizeEstiloClienteDefaults } from "../../api/graficosEstilo";
+import { ESPERA_DE_GUARDADO_MS, reportarGuardado } from "../../lib/guardadoDeModulos";
 import { registerPendingFlush } from "../../lib/pendingFlushRegistry";
 import { GraficosConfig, usePlanStore } from "./store";
 import { buildGraficosConfig, buildGraficosConfigFromStore, flushGraficosConfigIfHydrated, graficosConfigFromRemote } from "./configSnapshot";
@@ -20,6 +21,7 @@ import {
   limpiarConflictoBorrador,
   registrarRecargaBorrador,
   useConflictoBorrador,
+  hayConflictoBorrador,
 } from "./conflictoBorrador";
 import {
   acknowledgeSlideCompositionConfig,
@@ -33,11 +35,41 @@ import {
 //   (si el backend no tiene nada, devuelve los defaults del launcher).
 // - Cualquier cambio del usuario marca `dirty: true` vía los setters del
 //   store; este hook agenda un POST debounced a `/api/graficos/config`
-//   tras 2s sin más cambios.
+//   tras la espera común.
 // - Tras guardar exitosamente, llama `markClean()` para que el badge
 //   "Guardado ✓" se muestre en el header.
 
-const DEBOUNCE_MS = 2000;
+let fallo: string | null = null;
+
+/** Un conflicto de revisión no se resuelve reintentando: lo atiende el aviso del informe compartido. */
+function reportar() {
+  const { hydrated, dirty } = usePlanStore.getState();
+  const avance = !hydrated || !dirty || hayConflictoBorrador() ? null : fallo !== null ? "error" : "guardando";
+  reportarGuardado("Gráficos", avance, guardarPlanPendiente, fallo ?? "");
+}
+function anotarFallo(e: unknown) {
+  fallo = e === null ? null : e instanceof Error ? e.message : String(e);
+  reportar();
+}
+usePlanStore.subscribe(reportar);
+useConflictoBorrador.subscribe(reportar);
+
+async function guardarPlanPendiente(): Promise<void> {
+  if (!usePlanStore.getState().dirty) return;
+  try {
+    await flushGraficosConfigIfHydrated();
+    anotarFallo(null);
+  } catch (e) {
+    anotarFallo(e);
+    throw e;
+  }
+}
+
+type EstadoDelPlan = ReturnType<typeof usePlanStore.getState>;
+const FUERA_DEL_PLAN = new Set(["dirty", "past", "future"]);
+/** Cada cambio del store crea valores nuevos: basta comparar referencias. */
+const mismoPlan = (a: EstadoDelPlan, b: EstadoDelPlan) =>
+  (Object.keys(a) as (keyof EstadoDelPlan)[]).every((k) => FUERA_DEL_PLAN.has(k) || a[k] === b[k]);
 
 // Migración v1 → v2 → v3 → v4: si el backend devuelve un config viejo (sin paletas/iconos/overrides_reusables o sin
 // UI-state v3), los rellena con defaults tolerantes. Ya no es una whitelist propia: pasa por el mismo productor que
@@ -246,6 +278,7 @@ export function useGraficosAutosave(reportScope: GraficosReportScope = "active")
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(async () => {
       // Se lee al disparar y no del cierre del efecto: el productor único ve el estado más reciente.
+      const enviado = usePlanStore.getState();
       const config = buildGraficosConfigFromStore();
       try {
         const normalized = normalizeGraficosConfig(config, { includeLegacyAliases: true });
@@ -259,12 +292,15 @@ export function useGraficosAutosave(reportScope: GraficosReportScope = "active")
             persist: () => apiGraficosConfigPut(normalized),
           });
         }
-        markClean();
-      } catch {
+        anotarFallo(null);
+        // Una edición hecha durante el envío sigue pendiente: ya tiene su propia espera.
+        if (mismoPlan(enviado, usePlanStore.getState())) markClean();
+      } catch (e) {
         // Un STALE ya dejó el informe en conflicto con su aviso (`guardarBorradorConRevision`) y el efecto no vuelve a
-        // agendar; otro error (red) queda «dirty» y el próximo cambio reintenta.
+        // agendar; otro error (red) queda pendiente y lo dice el indicador del proyecto.
+        anotarFallo(e);
       }
-    }, DEBOUNCE_MS);
+    }, ESPERA_DE_GUARDADO_MS);
     return () => {
       if (timer.current) window.clearTimeout(timer.current);
     };
@@ -278,14 +314,11 @@ export function useGraficosAutosave(reportScope: GraficosReportScope = "active")
     dirty, hydrated, enConflicto, markClean,
   ]);
 
-  // Salir de Gráficos antes de los 2 s cancelaba la espera, y al volver se leía la versión anterior.
+  // Salir de Gráficos antes de tiempo cancelaba la espera, y al volver se leía la versión anterior.
   useEffect(() => {
-    const guardarPendiente = async () => {
-      if (usePlanStore.getState().dirty) await flushGraficosConfigIfHydrated();
-    };
-    const soltar = registerPendingFlush(guardarPendiente, "Gráficos");
+    const soltar = registerPendingFlush(guardarPlanPendiente, "Gráficos");
     return () => {
-      guardarPendiente().catch(() => undefined).finally(soltar);
+      guardarPlanPendiente().catch(() => undefined).finally(soltar);
     };
   }, []);
 

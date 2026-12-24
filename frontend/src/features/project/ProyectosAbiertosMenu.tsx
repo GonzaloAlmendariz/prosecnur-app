@@ -7,7 +7,7 @@
 
 import * as Popover from "@radix-ui/react-popover";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, ChevronDown, Circle, Clock, FolderOpen, LayoutGrid, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Clock, FolderOpen, LayoutGrid } from "lucide-react";
 import { archivosFaltantes, motivoGuardadoBloqueado, nombreVisibleDelProyecto, textoArchivosFaltantes } from "../../api/client";
 import { toast } from "../../components/toasterStore";
 import { IsotipoCarga } from "../../app/marca/IsotipoCarga";
@@ -17,10 +17,11 @@ import { nombreDeAtajo } from "../../lib/teclado";
 import { MiniAvance } from "../../app/lobby/TarjetaProyectoAbierto";
 import { useProyectosAbiertos } from "../../app/lobby/useProyectosAbiertos";
 import { useAhora } from "../../app/WarmupReloj";
+import { useGuardadoDeModulos } from "../../lib/guardadoDeModulos";
 import { AvisoProyectoListo } from "./AvisoProyectoListo";
+import { EstadoDelArchivo, ReintentarGuardado } from "./EstadoDelArchivo";
 import { llevarCambiosAntesDeSalir } from "./llevarCambiosAlMotor";
 import { normalizarMotivosSinGuardar, textoChipSinGuardar } from "./modeloMotivosSinGuardar";
-import { projectRelTime } from "./ProjectLifecycleDialog";
 import type { ProyectoAbierto, ProyectosAbiertosApi } from "./types";
 import type { UseProjectReturn } from "./useProject";
 import "./proyectos-abiertos.css";
@@ -74,6 +75,7 @@ export function ProyectosAbiertosMenu({
     };
   }, [api]);
 
+  const { fallidos } = useGuardadoDeModulos();
   const { status } = project;
   const nombre = nombreVisibleDelProyecto(status) ?? lista.find((p) => p.id === actualId)?.nombre ?? "Proyecto";
   const bloqueo = motivoGuardadoBloqueado(status);
@@ -108,28 +110,8 @@ export function ProyectosAbiertosMenu({
           >
             <IsotipoCarga detenido fondo={fondoDeProyecto(status.color_proyecto ?? lista.find((p) => p.id === actualId)?.color)} className="proy-chip-iso" />
             <span className="proy-chip-nombre">{nombre}</span>
-            {project.guardando ? (
-              <span className="proy-chip-estado is-guardando" role="status" title="Guardando el proyecto. Si el motor está terminando otro cálculo, espera a que acabe.">
-                <Loader2 size={10} aria-hidden="true" className="pulso-spin" />
-                guardando
-              </span>
-            ) : project.error && status.dirty ? (
-              <span className="proy-chip-estado is-error" title={project.error} aria-label={`No se guardó: ${project.error}`}>
-                <AlertTriangle size={10} aria-hidden="true" />
-                no se guardó
-              </span>
-            ) : status.dirty ? (
-              <span className="proy-chip-estado is-dirty" title={textoSinGuardar} aria-label={textoSinGuardar}>
-                <Circle size={7} fill="currentColor" aria-hidden="true" />
-                sin guardar
-              </span>
-            ) : status.last_saved_at ? (
-              <span className="proy-chip-estado is-saved" title="Sin cambios desde el último guardado">
-                <CheckCircle2 size={10} aria-hidden="true" />
-                {projectRelTime(status.last_saved_at)}
-              </span>
-            ) : null}
-            {project.areasSinEnviar?.length ? (
+            <EstadoDelArchivo project={project} clase="proy-chip-estado" />
+            {project.areasSinEnviar?.length && !fallidos.length ? (
               <span
                 className="proy-chip-estado is-error"
                 title={`El último cambio de ${project.areasSinEnviar.join(" y ")} no llegó al motor y no está en el archivo. Revísalo y guarda otra vez.`}
@@ -274,6 +256,7 @@ export function ProyectosAbiertosMenu({
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
+      <ReintentarGuardado />
       <AvisoProyectoListo lista={lista} actualId={actualId} onEntrar={entrar} />
     </div>
   );

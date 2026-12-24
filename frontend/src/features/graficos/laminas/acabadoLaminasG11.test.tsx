@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ContextTabRail } from "../../../components/ContextTabRail";
 import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
-import { EstadoAplicado, TituloBarra, tituloDeBarra, tonoDelChipAvisos } from "./BarraLaminas";
+import { TituloBarra, tituloDeBarra, tonoDelChipAvisos } from "./BarraLaminas";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const css = (archivo: string) => readFileSync(resolve(aqui, archivo), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -46,16 +46,6 @@ describe("tono del chip de avisos", () => {
     expect(tonoDelChipAvisos("avisa")).toBe("neutral");
     expect(tonoDelChipAvisos("quieto")).toBe("neutral");
     expect(css("barraLaminas.css")).not.toMatch(/pulso-f6-barra-avisos[^{]*\{[^}]*--pulso-danger/);
-  });
-});
-
-describe("estado Aplicado", () => {
-  it("se lee en castellano normal, sin versalitas, y el estado sigue anunciándose", () => {
-    const html = renderToStaticMarkup(<EstadoAplicado estado="saved" />);
-    expect(html).toContain(">Aplicado<");
-    expect(html).toContain('role="status"');
-    expect(html).not.toMatch(/>Aplicado<[\s\S]*>Aplicado</);
-    expect(regla(css("barraLaminas.css"), ".pulso-f6-barra-guardado")).not.toMatch(/uppercase/);
   });
 });
 

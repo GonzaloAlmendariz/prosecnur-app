@@ -81,6 +81,7 @@ import { PageFrame } from "../../components/PageFrame";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../components/States";
 import { ConfigIoButtons } from "../../components/ConfigIoButtons";
 import { useSession } from "../../lib/SessionContext";
+import { ESPERA_DE_GUARDADO_MS, reportarGuardado } from "../../lib/guardadoDeModulos";
 import { registerPendingFlush } from "../../lib/pendingFlushRegistry";
 import { editorFormIdFromSearch, editorRequestedFormExists, searchConFormId } from "./state/editorDeepLink";
 
@@ -114,7 +115,7 @@ import {
   CHOICES_COLUMNS_WITH_VAR_REFS,
 } from "./parsing/sheetUtils";
 import { SheetsView } from "./sheets/SheetsView";
-import { omitirSugerencia, revisarContenido } from "./contenido/revisionContenido";
+import { omitirSugerencia, revisarContenido } from "./contenido/reglasDeRedaccion";
 import { crearManejadoresHojas } from "./state/manejadoresHojas";
 import {
   buildType,
@@ -426,14 +427,14 @@ export default function XlsformEditorPage() {
   if (persistenceRef.current === null) {
     persistenceRef.current = createPersistenceScheduler((savedAt) => {
       dispatch({ type: "MARK_SAVED", savedAt });
-    }, 2000, () => {
+    }, ESPERA_DE_GUARDADO_MS, () => {
       toasts.push({
         kind: "danger",
         title: "El último cambio no llegó al proyecto",
         detail: "Queda guardado en este equipo y se vuelve a enviar cada 5 segundos.",
         durationMs: 7000,
       });
-    });
+    }, (avance, causa) => reportarGuardado("Formularios", avance, () => persistenceRef.current?.flushAndSync(), causa));
   }
   const persistence = persistenceRef.current;
   const avisarEliminado = useAvisoDeEliminado(workbook, toasts);
@@ -452,7 +453,7 @@ export default function XlsformEditorPage() {
       void persistence.flushAndSync().finally(() => {
         unregister();
         // Fuera del editor no se repite el envío: lo que no llegó se ofrece al volver a abrir el formulario.
-        if (persistence.sinEnviar()) persistence.cancel();
+        if (persistence.sinEnviar()) persistence.dejarDeRepetir();
       });
     };
   }, [persistence]);

@@ -9,7 +9,8 @@ import { EstadoVacio } from "../../components/EstadoVacio";
 import { PulsoButton } from "../../components/PulsoButton";
 import { PulsoInput } from "../../components/PulsoInput";
 import { PulsoSelect } from "../../components/PulsoSelect";
-import { SaveStatusIndicator, type SaveState } from "../../components/SaveStatusIndicator";
+import type { SaveState } from "../../components/SaveStatusIndicator";
+import { ESPERA_DE_GUARDADO_MS, useReporteDeGuardado } from "../../lib/guardadoDeModulos";
 import { Skeleton } from "../../components/Skeleton";
 import { ErrorBlock } from "../../components/States";
 import { llevarALaVista, useRecienAgregados } from "../../components/useRecienAgregados";
@@ -39,8 +40,6 @@ type Props = {
   onAvance?: (avance: AvanceDeCodificacion) => void;
 };
 
-/** Lo que se espera tras el último cambio antes de guardar. */
-const ESPERA_DE_GUARDADO_MS = 1200;
 /** Cuántos valores sin rango se muestran; el resto se cuenta. */
 const TOPE_SIN_RANGO = 40;
 
@@ -91,6 +90,9 @@ export function IntegerCodificador({ parent, onAvance }: Props) {
       (e: unknown) => setGuardado({ estado: "error", error: e instanceof Error ? e.message : String(e) }),
     );
   }
+
+  useReporteDeGuardado("Codificación", guardado.estado === "error" ? "error" : guardado.estado === "dirty" || guardado.estado === "saving" ? "guardando" : null,
+    () => (respuestas ? guardar(gruposParaGuardar(grupos, respuestas)) : undefined), guardado.error);
 
   /** Todo cambio pasa por aquí: actualiza la mesa y programa el guardado. */
   function cambiar(siguiente: (gs: Grupo[]) => Grupo[]) {
@@ -152,7 +154,6 @@ export function IntegerCodificador({ parent, onAvance }: Props) {
   return (
     <div className="pulso-cn" data-audit-ready="codificacion-codificar">
       <div className="pulso-cn-barra">
-        <SaveStatusIndicator state={guardado.estado} variant="badge" />
         <p className="pulso-cn-cifras">
           <span>
             <strong>{formatoConteo(cobertura.valoresCubiertos)}</strong> de <strong>{formatoConteo(cobertura.valores)}</strong>{" "}

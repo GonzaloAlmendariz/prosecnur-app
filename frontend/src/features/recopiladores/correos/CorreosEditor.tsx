@@ -742,8 +742,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
           onSiguientePersona={st.siguientePersona}
           asunto={asuntoDelEnvio(envio, template)}
           onIrAlAsunto={() => { if (envio.subject?.trim()) irAPestana("envios"); else seleccionar(SOBRE); }}
-          estadoGuardado={st.builtin ? "Plantilla de fábrica" : "Guardado"}
-          guardando={st.ocupado === "guardando"}
+          deFabrica={st.builtin}
           porGuardar={porGuardar}
           puedeGuardar={porGuardar && !ocupado}
           autoguardadoFallido={acciones.autoguardadoFallido}

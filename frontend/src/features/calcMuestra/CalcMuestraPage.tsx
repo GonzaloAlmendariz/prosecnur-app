@@ -28,7 +28,7 @@ import { Alert } from "../../components/Alert";
 import { LoadingBlock } from "../../components/States";
 import { ContextTabRail } from "../../components/ContextTabRail";
 import { GlidingTabList } from "../../components/GlidingTabList";
-import { IndicadorGuardadoCalcMuestra, useCalcMuestraAutosave } from "./hooks/useCalcMuestraAutosave";
+import { useCalcMuestraAutosave } from "./hooks/useCalcMuestraAutosave";
 import { useCalcMuestraStore, useMotorStore } from "./store";
 import { useMotorPersistencia } from "./motor/useMotorPersistencia";
 import { useAvisoCaducidadResuelta } from "./avisoCaducidadResuelta";
@@ -2159,7 +2159,6 @@ export default function CalcMuestraPage() {
                 detail: chromeStatus.detail,
               },
             ]}
-            herramientas={desk === "sin_definir" ? undefined : <IndicadorGuardadoCalcMuestra />}
             acciones={
               // Sin atajos: cada sección tiene su acción, como en aulas (B1). El
               // cambio de tipo lo abre el propio indicador «Tipo», en todo modo.

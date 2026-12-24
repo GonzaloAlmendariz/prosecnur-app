@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Guardado automático del editor de correo, con la mecánica del editor de PPT (Gonzalo, 2026-12-08): el correo se
- * guarda solo dos segundos después del último cambio, y guardar el proyecto (Ctrl+S o Cmd+S) lo guarda antes sin
+ * guarda solo tras la espera común desde el último cambio, y guardar el proyecto (Ctrl+S o Cmd+S) lo guarda antes sin
  * esperar. Un borrador que no se pudo guardar (bloques por corregir) no se reintenta solo hasta que cambie.
  */
 import { act } from "react";
@@ -10,9 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SESSION_KEY } from "../../../api/core";
 import { MailApiError, mailSendInvitation, type MailRecipients, type MailTemplate, type MailTemplatePayload } from "../../../api/materialMail";
+import { ESPERA_DE_GUARDADO_MS } from "../../../lib/guardadoDeModulos";
 import { __resetPendingFlushRegistry, flushPendingSyncs } from "../../../lib/pendingFlushRegistry";
 import { hayCambios, useCorreosStore } from "./store";
-import { ESPERA_AUTOGUARDADO_MS, useCorreos } from "./useCorreos";
+import { useCorreos } from "./useCorreos";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -129,25 +130,25 @@ async function esperar(ms: number) {
 }
 
 describe("guardado automático del correo", () => {
-  it("guarda solo dos segundos después del último cambio, una vez", async () => {
+  it("guarda solo tras la espera común desde el último cambio, una vez", async () => {
     await abrirLaCampanaA();
     api.apiMailTemplatePut.mockResolvedValue(guardadoOk());
     act(() => st().editar((t) => ({ ...t, subject: "Uno" })));
-    await esperar(ESPERA_AUTOGUARDADO_MS - 500);
+    await esperar(ESPERA_DE_GUARDADO_MS - 500);
     act(() => st().editar((t) => ({ ...t, subject: "Uno dos" })));
-    await esperar(ESPERA_AUTOGUARDADO_MS - 500);
+    await esperar(ESPERA_DE_GUARDADO_MS - 500);
     expect(api.apiMailTemplatePut).not.toHaveBeenCalled();
     await esperar(600);
     expect(api.apiMailTemplatePut).toHaveBeenCalledTimes(1);
     expect(api.apiMailTemplatePut.mock.calls[0][0].template.subject).toBe("Uno dos");
     expect(hayCambios(st())).toBe(false);
-    await esperar(ESPERA_AUTOGUARDADO_MS * 2);
+    await esperar(ESPERA_DE_GUARDADO_MS * 2);
     expect(api.apiMailTemplatePut).toHaveBeenCalledTimes(1);
   });
 
   it("sin cambios no guarda nada", async () => {
     await abrirLaCampanaA();
-    await esperar(ESPERA_AUTOGUARDADO_MS * 3);
+    await esperar(ESPERA_DE_GUARDADO_MS * 3);
     expect(api.apiMailTemplatePut).not.toHaveBeenCalled();
   });
 
@@ -157,19 +158,19 @@ describe("guardado automático del correo", () => {
       problems: [{ path: "blocks[0].text", code: "empty", detail: "El párrafo está vacío." }],
     }));
     act(() => st().editar((t) => ({ ...t, blocks: [{ block_id: "p", type: "paragraph", text: "" }] })));
-    await esperar(ESPERA_AUTOGUARDADO_MS + 10);
+    await esperar(ESPERA_DE_GUARDADO_MS + 10);
     expect(api.apiMailTemplatePut).toHaveBeenCalledTimes(1);
     expect(st().problemas).toHaveLength(1);
     expect(st().aviso).toBeNull();
     expect(fallido).toBe(true);
     expect(hayCambios(st())).toBe(true);
-    await esperar(ESPERA_AUTOGUARDADO_MS * 3);
+    await esperar(ESPERA_DE_GUARDADO_MS * 3);
     expect(api.apiMailTemplatePut).toHaveBeenCalledTimes(1);
 
     api.apiMailTemplatePut.mockReset().mockResolvedValue(guardadoOk());
     act(() => st().editar((t) => ({ ...t, blocks: [{ block_id: "p", type: "paragraph", text: "Arreglado" }] })));
     expect(fallido).toBe(false);
-    await esperar(ESPERA_AUTOGUARDADO_MS + 10);
+    await esperar(ESPERA_DE_GUARDADO_MS + 10);
     expect(api.apiMailTemplatePut).toHaveBeenCalledTimes(1);
     expect(hayCambios(st())).toBe(false);
   });
@@ -181,7 +182,7 @@ describe("guardado automático del correo", () => {
     await act(async () => { await flushPendingSyncs(); });
     expect(api.apiMailTemplatePut).toHaveBeenCalledTimes(1);
     expect(hayCambios(st())).toBe(false);
-    await esperar(ESPERA_AUTOGUARDADO_MS * 2);
+    await esperar(ESPERA_DE_GUARDADO_MS * 2);
     expect(api.apiMailTemplatePut).toHaveBeenCalledTimes(1);
   });
 
@@ -190,7 +191,7 @@ describe("guardado automático del correo", () => {
     let soltar: (v: unknown) => void = () => undefined;
     api.apiMailTemplatePut.mockImplementationOnce(() => new Promise((r) => { soltar = r; }));
     act(() => st().editar((t) => ({ ...t, subject: "En vuelo" })));
-    await esperar(ESPERA_AUTOGUARDADO_MS + 10);
+    await esperar(ESPERA_DE_GUARDADO_MS + 10);
     expect(api.apiMailTemplatePut).toHaveBeenCalledTimes(1);
     act(() => st().editar((t) => ({ ...t, subject: "En vuelo y más" })));
     api.apiMailTemplatePut.mockResolvedValue({ ...respuesta(9), noop: false, send_warnings: [] });

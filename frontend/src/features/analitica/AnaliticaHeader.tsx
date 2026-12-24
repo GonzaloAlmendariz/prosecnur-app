@@ -29,7 +29,6 @@ import { useGeneracion, type Generacion } from "../../components/entregables/use
 import { ContextBar, ContextBarDivider } from "../../components/ContextBar";
 import { RepeatBadge } from "../../components/RepeatBadge";
 import { RepeatGrainNote } from "../../components/RepeatGrainNote";
-import { SaveStatusIndicator } from "../../components/SaveStatusIndicator";
 import { useAnaliticaStore, type FuentePreferida } from "./store";
 import "./plantillaAnalitica.css";
 
@@ -242,7 +241,6 @@ export function AnaliticaHeader({ prepBusy, prepError, variant = "bar" }: Analit
       {!panelVariant && <ContextBarDivider />}
 
       <div className="pulso-analitica-source-actions">
-        {!panelVariant && <SaveStatusIndicator state="saved" savedLabel="Autoguardado" />}
         {panelVariant ? (
           <AnaliticaTemplateMenu
             exportacion={plantilla}

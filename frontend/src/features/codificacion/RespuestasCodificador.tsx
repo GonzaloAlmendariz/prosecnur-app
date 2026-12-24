@@ -17,7 +17,6 @@ import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
 import { ErrorBlock } from "../../components/States";
 import { BarraDeAvance } from "../../components/BarraDeAvance";
-import { SaveStatusIndicator } from "../../components/SaveStatusIndicator";
 import { PanelDeMesa } from "../../components/procesamiento/PanelDeMesa";
 import type { CifraDePestana } from "../../components/procesamiento/CifrasDePestana";
 import { MessageSquare, Undo2 } from "../../vendor/lucide-react";
@@ -486,8 +485,6 @@ export function RespuestasCodificador({ parent, rotulo, marco, cabeceraDePregunt
   const acciones = <ConmutadorVista vista={vista} onElegir={elegirVista} />;
   const guardadoYDeshacer = (
     <>
-      {/* En la cabecera del contenedor el estado va en su ícono; el texto queda en su nombre y su `title`. */}
-      <SaveStatusIndicator state={mesa.guardado} variant="badge" showLabel={false} />
       {/* Con su nombre a la vista: la flecha sola no decía que deshace la última asignación. */}
       <PulsoButton
         variant="ghost"

@@ -15,6 +15,7 @@ import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
 import { toast } from "../../../../components/toasterStore";
+import { ESPERA_DE_GUARDADO_MS } from "../../../../lib/guardadoDeModulos";
 import { ScatterChart, SlidersHorizontal } from "../../../../vendor/lucide-react";
 import type { EtiquetasDeBase } from "../modeloDeIndicadores";
 import { useIndicadoresStore } from "../store";
@@ -30,7 +31,6 @@ import "./analisis.css";
 const SIN_ANALISIS: Analisis[] = [];
 const SIN_GUARDADOS: Record<string, unknown>[] = [];
 /** Espera tras el último cambio antes de guardar: un nombre que se escribe no se guarda letra por letra. */
-const ESPERA_GUARDADO_MS = 700;
 
 export function VistaAnalisis({ base, cabecera, inds, etiquetas, cortes, corteInicial, elegido, onElegir }: {
   base: string;
@@ -60,7 +60,7 @@ export function VistaAnalisis({ base, cabecera, inds, etiquetas, cortes, corteIn
   const { buscar, cargando, errores } = useCifrasDeAnalisis(base, pedidos);
 
   useEffect(() => {
-    const t = window.setTimeout(() => { void guardarAnalisis(base, lista); }, ESPERA_GUARDADO_MS);
+    const t = window.setTimeout(() => { void guardarAnalisis(base, lista); }, ESPERA_DE_GUARDADO_MS);
     return () => window.clearTimeout(t);
   }, [base, lista]);
   // Al salir de la vista (o cambiar de base) se guarda lo pendiente; si ya está guardado no se escribe.

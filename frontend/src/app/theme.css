@@ -1155,6 +1155,18 @@ a { color: var(--pulso-primary); }
   background: color-mix(in srgb, var(--pulso-warn-bg) 62%, #fff 38%);
 }
 
+.pulso-project-chip-status.is-guardando {
+  color: var(--pulso-primary);
+  border-color: var(--pulso-primary-border);
+  background: var(--pulso-primary-soft);
+}
+
+.pulso-project-chip-status.is-error {
+  color: var(--pulso-danger-fg);
+  border-color: var(--pulso-danger-border);
+  background: var(--pulso-danger-bg);
+}
+
 .pulso-project-chip-status.is-saved {
   color: var(--pulso-success-fg);
   border-color: color-mix(in srgb, var(--pulso-success-fg) 24%, var(--pulso-success-border));

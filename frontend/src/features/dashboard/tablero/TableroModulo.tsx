@@ -27,6 +27,7 @@ import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States
 import { esSeccionTablero, PANEL_EXPOSITOR_RECORRIDO, PANEL_PRESENTAR_RECORRIDO, PESTANA_RECORRIDO_NUEVO, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
 import { panelAbiertoEn } from "../../../lib/navegacion/paneles";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
+import { reportarGuardado } from "../../../lib/guardadoDeModulos";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { useOptionalProjectShell } from "../../project/ProjectShell";
 import { LayoutTemplate, Pin, RotateCcw } from "../../../vendor/lucide-react";
@@ -116,6 +117,18 @@ function SeccionEnConstruccion({ seccion, onIrADiseno }: { seccion: Exclude<Secc
       />
     </div>
   );
+}
+
+/** El conflicto con otra ventana no se resuelve reintentando: lo atiende el aviso de la barra. */
+useTableroStore.subscribe(({ estadoDeGuardado, errorDeGuardado }) => {
+  const enCamino = estadoDeGuardado === "pendiente" || estadoDeGuardado === "guardando";
+  reportarGuardado("Presentaciones", estadoDeGuardado === "error" ? "error" : enCamino ? "guardando" : null, guardarTablero, errorDeGuardado ?? "");
+});
+
+async function guardarTablero(): Promise<void> {
+  await useTableroStore.getState().guardarAhora();
+  const { estadoDeGuardado, errorDeGuardado } = useTableroStore.getState();
+  if (estadoDeGuardado === "error") throw new Error(errorDeGuardado ?? "No se pudo guardar el tablero.");
 }
 
 export default function TableroModulo() {
@@ -335,18 +348,9 @@ export default function TableroModulo() {
         ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" && (seccion !== "recorridos" || !calculandoLaminas)
         : seccion !== "diseno" || (pagina !== null && !calculando && geo !== undefined && geoDeLasBasesLista(geoDeOtrasBases) && cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"))));
 
-  // Un solo estado de guardado (E17): el de la ficha del proyecto. Un cambio del tablero hecho después del último
-  // guardado del proyecto cuenta como sin guardar aunque la ficha todavía no haya vuelto a preguntar.
-  const proyecto = useOptionalProjectShell()?.project ?? null;
-  const ultimoGuardado = proyecto?.status.last_saved_at ?? null;
-  const [cambioSinGuardar, setCambioSinGuardar] = useState(false);
-  useEffect(() => {
-    if (estadoDeGuardado === "pendiente" || estadoDeGuardado === "guardando") setCambioSinGuardar(true);
-  }, [estadoDeGuardado]);
-  useEffect(() => setCambioSinGuardar(false), [ultimoGuardado]);
-  const estadoVisible = estadoEnLaBarra(estadoDeGuardado, proyecto ? proyecto.status.dirty || cambioSinGuardar : null);
+  const estadoVisible = estadoEnLaBarra(estadoDeGuardado);
   // Guardar el proyecto espera el cambio del tablero que todavía va camino de la sesión.
-  useEffect(() => registerPendingFlush(() => useTableroStore.getState().guardarAhora()), []);
+  useEffect(() => registerPendingFlush(guardarTablero, "Presentaciones"), []);
   // La ficha del proyecto se entera en cuanto el tablero escribió, sin esperar su consulta periódica.
   const estadoAnterior = useRef(estadoDeGuardado);
   useEffect(() => {
