@@ -545,7 +545,9 @@
 /* La pregunta elegida (decisión I6): el clic solo la elige; agregarla es su botón, al pie y alineado a la izquierda. */
 .tablero-bib-pregunta-agregar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-start;
+  gap: 6px 8px;
   margin-top: 8px;
   animation: tablero-bib-agregar-entra var(--motion-dur-fast) var(--motion-ease-out);
 }

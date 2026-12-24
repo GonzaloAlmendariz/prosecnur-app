@@ -82,7 +82,7 @@ describe("marcas de la tarjeta", () => {
     expect(tarjeta("A5").querySelector(".tablero-bib-territorial")?.textContent).toBe("Departamento");
     expect(tarjeta("A5").querySelector(".tablero-bib-mapa")?.textContent).toBe("Armar mapa");
     expect(tarjeta("A5").querySelector(".tablero-bib-mapa")?.getAttribute("aria-label")).toBe("Armar mapa de Lugar de nacimiento");
-    expect(tarjeta("A1").querySelector(".tablero-bib-territorial")).toBeNull();
+    expect(tarjeta("A1_recod").querySelector(".tablero-bib-territorial")).toBeNull();
     expect(host.querySelectorAll(".tablero-bib-mapa")).toHaveLength(1);
   });
 
@@ -113,16 +113,27 @@ describe("marcas de la tarjeta", () => {
     expect(tarjeta("A1_recod").querySelector(".tablero-bib-recodificada")?.textContent).toBe("Recodificada");
     expect(tarjeta("A1_recod").querySelector(".tablero-bib-pregunta-rot")?.textContent).toBe("Ciclo");
     expect(tarjeta("A1_recod").querySelector(".tablero-bib-pregunta-accion")?.getAttribute("aria-label")).toBe("Ciclo (recodificada)");
-    expect(tarjeta("A1").querySelector(".tablero-bib-recodificada")).toBeNull();
+    expect(tarjeta("A4").querySelector(".tablero-bib-recodificada")).toBeNull();
+  });
+
+  it("de una pregunta recodificada se lista una sola tarjeta; la original se añade desde ella", () => {
+    const anadidas: string[] = [];
+    act(() => root.render(<BibliotecaPreguntas tablero={t0} variables={variables} busqueda="" alAnadir={(p) => anadidas.push(p.variable)} alBorrarBusqueda={() => undefined} alBuscarEnBloques={() => undefined} />));
+    expect(listadas()).not.toContain("A1");
+    act(() => tarjeta("A1_recod").querySelector<HTMLButtonElement>(".tablero-bib-pregunta-accion")!.click());
+    const botones = [...tarjeta("A1_recod").querySelectorAll<HTMLButtonElement>(".tablero-bib-pregunta-agregar button")];
+    expect(botones.map((b) => b.textContent)).toEqual(["Agregar a la página", "Agregar la original"]);
+    act(() => botones[1].click());
+    expect(anadidas).toEqual(["A1"]);
   });
 
   it("dice el gráfico con que nace y si otra página del tablero ya la usa", () => {
     pintar();
-    expect(tarjeta("A1").querySelector(".tablero-bib-grafico")?.textContent).toBe("Barras");
+    expect(tarjeta("A1_recod").querySelector(".tablero-bib-grafico")?.textContent).toBe("Barras");
     expect(tarjeta("A4").querySelector(".tablero-bib-grafico")?.textContent).toBe("Cifra destacada");
     const marca = tarjeta("A4").querySelector<HTMLElement>(".tablero-bib-enpagina")!;
     expect([marca.textContent, marca.title]).toEqual(["En el tablero", "En Detalle"]);
-    expect(tarjeta("A1").querySelector(".tablero-bib-enpagina")).toBeNull();
+    expect(tarjeta("A1_recod").querySelector(".tablero-bib-enpagina")).toBeNull();
   });
 });
 
@@ -142,7 +153,7 @@ describe("secciones", () => {
     act(() => useBibliotecaStore.getState().alternar("g2"));
     act(() => host.querySelector<HTMLButtonElement>(".tablero-bib-indice")!.click());
     const opciones = [...document.querySelectorAll<HTMLButtonElement>('.tablero-menu [role="menuitem"]')];
-    expect(opciones.map((o) => o.textContent)).toEqual(["Módulo A. Información general (5)", "Variables del marco muestral (1)", "Variables construidas (1)", "Plegar todas", "Desplegar todas"]);
+    expect(opciones.map((o) => o.textContent)).toEqual(["Módulo A. Información general (4)", "Variables del marco muestral (1)", "Variables construidas (1)", "Plegar todas", "Desplegar todas"]);
     act(() => opciones[1].click());
     expect(scroll).toHaveBeenCalledTimes(1);
     expect(useBibliotecaStore.getState().plegadas).toEqual({});
@@ -160,7 +171,7 @@ describe("secciones", () => {
     expect(listadas()).toEqual([]);
     expect(host.querySelectorAll(".tablero-bib-grupo")).toHaveLength(3);
     elegir("Desplegar todas");
-    expect(listadas()).toHaveLength(variables.length);
+    expect(listadas()).toHaveLength(variables.length - 1);
   });
 });
 
@@ -174,7 +185,7 @@ describe("filtros por clase", () => {
     expect(host.querySelector(".tablero-bib-clases")).toBeNull();
     abrir();
     expect(opciones().map((o) => [o.querySelector(".tablero-menu-texto")?.textContent, o.querySelector(".tablero-bib-opcion-cuenta")?.textContent, o.getAttribute("aria-label")])).toEqual([
-      ["Una opción", "6", "Una opción, 6 preguntas"],
+      ["Una opción", "5", "Una opción, 5 preguntas"],
       ["Numérica", "1", "Numérica, 1 pregunta"],
       ["Territorial", "1", "Territorial, 1 pregunta"],
       ["Del marco o construidas", "2", "Del marco o construidas, 2 preguntas"],
@@ -194,7 +205,7 @@ describe("filtros por clase", () => {
     act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Quitar el filtro Territorial"]')!.click());
     expect(listadas()).toEqual(["sexo_marco", "zona"]);
     alternar("construida");
-    expect(listadas()).toHaveLength(variables.length);
+    expect(listadas()).toHaveLength(variables.length - 1);
     expect(host.querySelector(".tablero-bib-clases")).toBeNull();
   });
 
