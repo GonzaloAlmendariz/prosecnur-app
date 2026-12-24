@@ -2226,7 +2226,7 @@ function margenesDeDiseno(x: unknown): MargenDeDiseno[] | null {
   const xs = crudos.flatMap((m): MargenDeDiseno[] => {
     if (!esObjeto(m)) return [];
     const valor = numeroONulo(m.valor);
-    return valor === null ? [] : [{ componente: textoONulo(m.componente), valor }];
+    return valor === null ? [] : [{ componente: textoONulo(m.componente), valor, ...(m.media === true ? { media: true as const } : {}) }];
   });
   return xs.length ? xs : null;
 }

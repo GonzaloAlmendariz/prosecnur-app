@@ -392,7 +392,7 @@
   ml <- (((primera %||% list())$piezas %||% list())$margen_logrado %||% list())$valor
   if (length(fichas) == 1L && !is.null(ml$valor)) {
     conf <- primera$piezas$confianza$valor$nivel
-    add("Margen con la muestra lograda", sprintf("±%s, con %s casos%s", .ficha_tecnica_fmt_pct(ml$valor), .ficha_tecnica_fmt_int(ml$n),
+    add("Margen con la muestra lograda", sprintf("%s, con %s casos%s", .ficha_tecnica_fmt_margen(ml$valor), .ficha_tecnica_fmt_int(ml$n),
                                                  if (is.null(conf)) "" else sprintf(" y un nivel de confianza de %s", .ficha_tecnica_fmt_pct(conf))))
   }
   filas

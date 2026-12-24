@@ -1094,8 +1094,8 @@ export type FichaDelEstudio = {
   deducidos: string[];
 };
 
-/** Un componente del diseño muestral y su margen de error (proporción). */
-export type MargenDeDiseno = { componente: string | null; valor: number };
+/** Un componente del diseño muestral y su margen de error (proporción; de la media si `media`). */
+export type MargenDeDiseno = { componente: string | null; valor: number; media?: true };
 
 export type ParteDeResultado = {
   clave: string;
