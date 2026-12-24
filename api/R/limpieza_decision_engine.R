@@ -1240,9 +1240,10 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL, retirar_codific
   }
 }
 
-.limpieza_decision_coverage <- function(scope, source_id, ready_hits, n_casos) {
+# `ajenas`: decisiones listas de otras reglas que resuelven el mismo valor (limpieza_hallazgos_coincidentes.R).
+.limpieza_decision_coverage <- function(scope, source_id, ready_hits, n_casos, ajenas = list()) {
   total <- as.integer(n_casos %||% 0L)
-  if (!length(ready_hits) || total <= 0L) {
+  if (!length(c(ready_hits, ajenas)) || total <= 0L) {
     return(list(covered = 0L, pending = max(0L, total), covers_all = FALSE))
   }
 
@@ -1258,6 +1259,8 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL, retirar_codific
     return(list(covered = total, pending = 0L, covers_all = TRUE))
   }
 
+  # Una ajena sin lista cubre solo las filas que su propia regla marca.
+  lista_ajena <- function(d) lista_de(d) %||% .limpieza_ids_marcados_con_marca(d, scope)
   explicit_ids <- unique(as.character(unlist(lapply(ready_hits, lista_de))))
   explicit_ids <- explicit_ids[!is.na(explicit_ids) & nzchar(explicit_ids)]
 
@@ -1268,13 +1271,14 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL, retirar_codific
   covered <- if (length(mapa$row_idx) && is.data.frame(df)) {
     cubiertas <- rep(FALSE, length(mapa$row_idx))
     numeracion_origen <- isTRUE(.limpieza_numeracion_auditada_es_origen(scope))
-    for (d in ready_hits) {
+    for (d in c(ready_hits, ajenas)) {
       r <- .limpieza_ids_por_marca(df, mapa$table, d$identificacion_casos)
       if (!isTRUE(r$aplicable)) next
       # Ids por número de fila de la numeración anterior que ya no se pueden
       # leer: no cubren nada (compararlos con los de hoy cubriría otra fila).
       if (.limpieza_decision_numeracion_anterior(d) && !numeracion_origen) next
-      cubiertas <- cubiertas | (r$ids[mapa$row_idx] %in% lista_de(d))
+      suyas <- if (any(vapply(ready_hits, identical, logical(1), d))) lista_de(d) else lista_ajena(d)
+      cubiertas <- cubiertas | (r$ids[mapa$row_idx] %in% suyas)
     }
     sum(cubiertas)
   } else {
@@ -1346,6 +1350,8 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL, retirar_codific
       planned_action_params = catalog$planned_action_params[[i]] %||% list()
     )
   })
+
+  queue <- .limpieza_unir_coincidentes(queue, scope, decisions)
 
   ord_pending <- vapply(queue, function(x) isTRUE(x$pending), logical(1))
   ord_cases <- vapply(queue, function(x) as.integer(x$n_casos %||% 0L), integer(1))
@@ -1968,7 +1974,7 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
   # restituiría (limpieza_tablas_dependientes.R).
   .limpieza_cascada_exigir_tabla_libre(sid, base_nombre)
   decisions <- scope$limpieza_draft %||% list()
-  queue <- .limpieza_build_decision_queue(scope, decisions)
+  queue <- .limpieza_cola_unida(.limpieza_build_decision_queue(scope, decisions))
   pending <- Filter(function(x) isTRUE(x$pending), queue)
   if (length(queue) > 0L && length(pending) > 0L) {
     stop_api(409, "E_LIMPIEZA_PENDING", "Todavía hay inconsistencias pendientes de decisión.")

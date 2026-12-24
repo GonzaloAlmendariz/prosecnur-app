@@ -242,7 +242,8 @@ build_limpieza <- function(scope, sid = NULL, base_nombre = NULL, preview_overri
     validacion_narrativa_reglas(sid, base_nombre),
     error = function(e) { narrativa_error <<- conditionMessage(e); NULL }
   ) else NULL
-  queue_publica <- validacion_cola_con_narrativa(queue, narrativa, scope)
+  queue_publica <- .limpieza_cola_unida(validacion_cola_con_narrativa(queue, narrativa, scope))
+  queue <- .limpieza_cola_unida(queue)
   preview_error <- NULL
   preview <- if (!is.null(preview_override)) {
     preview_override

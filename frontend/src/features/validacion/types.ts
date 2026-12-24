@@ -288,6 +288,8 @@ export type LimpiezaQueueItem = {
   current_action: string | null;
   pending: boolean;
   impact_expected: string;
+  /** Las otras reglas que marcan exactamente los mismos valores: un solo hallazgo y una sola decisión. */
+  reglas_coincidentes?: { source_id: string; nombre_regla: string }[];
   planned_action_type?: ReglaTreatmentActionType | null;
   recommended_scope?: ReglaTreatmentScope | null;
   planned_action_params?: Record<string, unknown> | null;

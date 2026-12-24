@@ -28,7 +28,7 @@ import type { AvisoDeFranja, CifraDeFranja, GrupoDeFranja } from "../../../compo
 import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import type { LimpiezaArtifactsBundle, LimpiezaDecision, LimpiezaSummary } from "../types";
 import { ROTULO_FICHA_FISICA, esFichaFisica } from "../hallazgos/fichaFisica";
-import { conteo, elementosDeCola, fechaCorta, type ElementoDeCola } from "../hallazgos/modeloHallazgos";
+import { conteo, elementosDeCola, fechaCorta, hallazgosPorRegla, type ElementoDeCola } from "../hallazgos/modeloHallazgos";
 
 // ---------------------------------------------------------------------------
 // Palabras
@@ -384,7 +384,7 @@ export function gruposDeDecisiones(opciones: {
   decisiones?: readonly LimpiezaDecision[];
 }): GrupoDeDecisiones[] {
   const { aplicadas, cadena, elementos } = opciones;
-  const porId = new Map(elementos.map((e) => [e.id, e]));
+  const porId = hallazgosPorRegla(elementos);
   const guardadas = new Map((opciones.decisiones ?? []).map((d) => [d.id, d]));
   return aplicadas.grupos
     .map((g): GrupoDeDecisiones => {
@@ -645,7 +645,7 @@ export type FilaDeRegistro = {
 
 /** Todas las decisiones guardadas, listas y borradores, la más reciente primero. */
 export function filasDeRegistro(data: LimpiezaSummary): FilaDeRegistro[] {
-  const porId = new Map(elementosDeCola(data).map((e) => [e.id, e]));
+  const porId = hallazgosPorRegla(elementosDeCola(data));
   return [...data.decision_draft]
     .sort((a, b) => new Date(b.updated_at ?? 0).getTime() - new Date(a.updated_at ?? 0).getTime())
     .map((d, i) => ({

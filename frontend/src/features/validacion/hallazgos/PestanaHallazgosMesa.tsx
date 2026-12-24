@@ -705,6 +705,7 @@ export function PestanaHallazgosMesa() {
                 cifra={cifra}
                 onVerRegla={verRegla}
                 pautas={estadoCentro === "lista" ? pautas?.revisar ?? [] : []}
+                coincidentes={elegido.coincidentes.map((c) => c.nombre)}
               />
             )}
             pautas={estadoCentro === "lista" && filtroFuera.length ? <AvisoFiltroFueraDeLista filtros={filtroFuera} /> : null}

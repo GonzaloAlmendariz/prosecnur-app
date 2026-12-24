@@ -487,6 +487,7 @@ limpieza_cierre_resumen <- function(sid, base_nombre, scope, preview, draft) {
   cadena <- .limpieza_cadena_casos(cifras, universo$universo, linaje, cerrada = TRUE,
                                    error_universo = universo$error)
   cola <- payload$decision_queue %||% list()
+  cola <- c(cola, unlist(lapply(cola, `[[`, "reglas_coincidentes"), recursive = FALSE))
   nombres <- stats::setNames(
     vapply(cola, function(x) calc_str(x$nombre_regla, ""), character(1)),
     vapply(cola, function(x) calc_str(x$source_id, ""), character(1)))

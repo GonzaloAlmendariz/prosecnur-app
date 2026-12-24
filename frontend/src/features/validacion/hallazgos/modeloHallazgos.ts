@@ -163,6 +163,8 @@ export type ElementoDeCola = {
   noAplicable: boolean;
   /** Casos que la regla marca hoy y no cubre la decisión congelada. */
   nCasosNuevos: number;
+  /** Las otras reglas que marcan los mismos valores y van en este hallazgo. */
+  coincidentes: { id: string; nombre: string }[];
 };
 
 function esCasiIguales(narrativa: NarrativaDeRegla, item: LimpiezaQueueItem): boolean {
@@ -201,8 +203,17 @@ export function elementosDeCola(data: LimpiezaSummary | null, ahora: Date = new 
       tratamiento: lista ? tratamientoHecho(lista.action_type) : null,
       noAplicable: lista ? normalizarAplicabilidad(lista).aplicable === false : false,
       nCasosNuevos: seguimiento?.casos_nuevos?.length ?? 0,
+      coincidentes: (item.reglas_coincidentes ?? []).map((r) => ({ id: r.source_id, nombre: r.nombre_regla || r.source_id })),
     };
   });
+}
+
+/** Cada regla con casos y su hallazgo; las que van dentro de otro conservan su nombre. */
+export function hallazgosPorRegla(elementos: readonly ElementoDeCola[]): Map<string, ElementoDeCola> {
+  return new Map(elementos.flatMap((e) => [
+    [e.id, e] as const,
+    ...e.coincidentes.map((c) => [c.id, { ...e, nombre: c.nombre }] as const),
+  ]));
 }
 
 export type PestanaDeCola = "por-decidir" | "decididos";
@@ -259,7 +270,7 @@ export function vistaDeCola(
 /** El hallazgo abierto: el del foco si está en la cola; si no, el primero por decidir; si no, el primero. */
 export function hallazgoElegido(elementos: readonly ElementoDeCola[], foco: string | null): ElementoDeCola | null {
   if (foco) {
-    const delFoco = elementos.find((e) => e.id === foco);
+    const delFoco = elementos.find((e) => e.id === foco) ?? elementos.find((e) => e.coincidentes.some((c) => c.id === foco));
     if (delFoco) return delFoco;
   }
   const pendientes = elementos.filter((e) => e.pendiente).sort(porCasos);
