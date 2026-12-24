@@ -16428,8 +16428,9 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
 
 .monitoreo_report_channel_label <- function(value, role = "", label = "") {
   text <- trimws(as.character(value %||% ""))
-  key <- .monitoreo_safe_name(text)
-  label_key <- .monitoreo_safe_name(label)
+  # Sin tildes antes de comparar: en macOS "Teléfono" quedaba como "tel_efono" y no se reconocía.
+  key <- .monitoreo_safe_name(.monitoreo_text_key(text))
+  label_key <- .monitoreo_safe_name(.monitoreo_text_key(label))
   if (key %in% c("telefono", "telefonico", "phone", "llamada")) return("Telefónico")
   if (key %in% c("whatsapp", "whartsapp", "wsp", "whatsapp_link", "link_whatsapp", "enlace_personalizado", "personalized_link")) return("Enlace personalizado")
   if (key %in% c("presencial", "qr", "ficha_qr", "fichas_qr", "ficha")) return("Ficha QR")
