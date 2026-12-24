@@ -512,7 +512,7 @@ monitoreo_snapshot_hash <- function(data) {
   out
 }
 
-monitoreo_normalize_profile <- function(profile = list(), acreditacion = NULL) {
+.monitoreo_normalize_profile_calcular <- function(profile = list(), acreditacion = NULL) {
   if (is.null(profile) || !is.list(profile)) profile <- list()
   family <- .monitoreo_text_key(profile$family %||% profile$familia %||% "acreditacion")
   family <- gsub("[^a-z0-9]+", "_", family)
@@ -16131,9 +16131,7 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
   needs <- !nzchar(trimws(actors)) | is.na(actors)
   if (any(needs)) {
     channels <- .monitoreo_report_channel_values(df)
-    actors[needs] <- vapply(which(needs), function(i) {
-      .monitoreo_report_source_actor("", source_labels[[i]], profile, channels[[i]] %||% "")
-    }, character(1))
+    actors[needs] <- .monitoreo_report_source_actores(source_labels[needs], profile, channels[needs])
   }
   actors[!nzchar(trimws(actors)) | is.na(actors)] <- "Sin actor"
   actors
