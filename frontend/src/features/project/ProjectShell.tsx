@@ -31,7 +31,8 @@ import { useSession } from "../../lib/SessionContext";
 import { useStoreResetOnSessionChange } from "../../lib/useStoreResetOnSessionChange";
 import { ArchivoCambiadoDialog } from "./ArchivoCambiadoDialog";
 import { llevarCambiosAntesDeCerrar } from "./llevarCambiosAlMotor";
-import { normalizarMotivosSinGuardar } from "./modeloMotivosSinGuardar";
+import { fechaConHora } from "../../lib/formatoFecha";
+import { areasSinGuardar, normalizarMotivosSinGuardar } from "./modeloMotivosSinGuardar";
 
 type ProjectShellCtx = {
   project: UseProjectReturn;
@@ -77,6 +78,17 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
       mountedRef.current = false;
     };
   }, []);
+
+  // El escritorio guarda este resumen para decir qué se perdió si el motor se detiene: entonces ya no se le puede preguntar.
+  const { has_project: hayProyecto, dirty: sinGuardar, last_saved_at: guardadoAt, dirty_reasons: motivosCrudos } = project.status;
+  useEffect(() => {
+    if (!hayProyecto) return;
+    void window.prosecnurApi?.projects?.anotarGuardado?.({
+      guardadoEn: fechaConHora(guardadoAt),
+      sinGuardar,
+      cambios: areasSinGuardar(normalizarMotivosSinGuardar(motivosCrudos)),
+    }).catch(() => undefined);
+  }, [hayProyecto, sinGuardar, guardadoAt, motivosCrudos]);
 
   const closeDialog = useCallback(() => {
     if (project.busy || dialogAction) return;

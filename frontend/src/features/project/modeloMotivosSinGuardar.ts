@@ -60,6 +60,11 @@ export function areaDeMotivo(motivo: string): string {
   return "Otro cambio";
 }
 
+/** Las áreas con cambios sin guardar, una vez cada una y en el orden en que llegan. */
+export function areasSinGuardar(motivos: readonly MotivoSinGuardar[]): string[] {
+  return [...new Set(motivos.map((m) => areaDeMotivo(m.motivo)))];
+}
+
 /**
  * Un motivo en lenguaje llano (R12-11): el área donde vive el cambio y, si el backend lo anotó entre paréntesis, la
  * circunstancia («Códigos de respuesta, migrado al abrir un .pulso antiguo»).

@@ -57,6 +57,35 @@ function nombreDesdeApertura(filePath, body) {
   return declarado || path.basename(filePath, path.extname(filePath));
 }
 
+// Lo que se perdió al detenerse un motor: cuándo se guardó por última vez y qué áreas tenían cambios. El motor ya no
+// responde, así que sale de lo último que anotó la ventana del proyecto. Lo que no se sabe se omite.
+function textoMotorDetenido(resumen) {
+  const partes = [];
+  if (resumen && resumen.guardadoEn) partes.push(`Último guardado: ${resumen.guardadoEn}.`);
+  if (resumen && resumen.sinGuardar) {
+    partes.push(resumen.cambios.length
+      ? `Cambios sin guardar: ${resumen.cambios.join(", ")}.`
+      : "Había cambios sin guardar.");
+  } else if (resumen) {
+    partes.push("No había cambios sin guardar.");
+  }
+  return partes.join(" ");
+}
+
+const MAX_CAMBIOS = 20;
+const texto = (valor, tope) => (typeof valor === "string" ? valor.trim().slice(0, tope) : "");
+
+// El resumen llega de la ventana: solo se conserva lo que el aviso muestra.
+function limpiarResumen(crudo) {
+  if (!crudo || typeof crudo !== "object") return null;
+  const cambios = Array.isArray(crudo.cambios) ? crudo.cambios : [];
+  return {
+    guardadoEn: texto(crudo.guardadoEn, 60),
+    sinGuardar: crudo.sinGuardar === true,
+    cambios: cambios.map((c) => texto(c, 80)).filter(Boolean).slice(0, MAX_CAMBIOS),
+  };
+}
+
 function createProjectHosts({
   lobbyPort,
   spawnBackend,
@@ -68,6 +97,8 @@ function createProjectHosts({
   onChange = () => {},
   recordRecent = () => {},
   notifyError = () => {},
+  // El motor del proyecto que muestra la ventana se detuvo: recibe el proyecto y lo que se perdió.
+  onEngineLost = () => {},
   schedule = (fn, ms) => setTimeout(fn, ms),
   cancelSchedule = (handle) => clearTimeout(handle),
   now = () => Date.now(),
@@ -289,6 +320,8 @@ function createProjectHosts({
       autoEntrar: registry.size === 0,
       // Cambios sin guardar según la última lectura; null si no se sabe.
       sinGuardar: null,
+      // Último guardado y áreas con cambios, según la ventana del proyecto.
+      resumen: null,
       guardando: false,
       backend: null,
       pollTimer: null,
@@ -424,6 +457,15 @@ function createProjectHosts({
     const ok = await leerIdentidad(entry);
     emit();
     return { ok };
+  }
+
+  // La ventana del proyecto anota su último guardado y sus áreas con cambios cada vez que cambian.
+  function anotarGuardado(crudo) {
+    const entry = currentId ? registry.get(currentId) : null;
+    const resumen = limpiarResumen(crudo);
+    if (!entry || !resumen) return { ok: false };
+    entry.resumen = resumen;
+    return { ok: true };
   }
 
   async function create() {
@@ -619,10 +661,27 @@ function createProjectHosts({
     const queued = queue.indexOf(entry.id);
     if (queued >= 0) queue.splice(queued, 1);
     entry.estado = "error";
-    entry.error = "El motor de este proyecto se cerró inesperadamente.";
+    const perdido = textoMotorDetenido(entry.resumen);
+    entry.error = ["El motor de este proyecto se detuvo.", perdido].filter(Boolean).join(" ");
     if (wasActive) activeId = null;
     emit();
+    if (currentId === entry.id) onEngineLost(snapshot(entry), perdido);
     if (wasActive) pump();
+  }
+
+  // Vuelve a abrir, desde su archivo, un proyecto cuyo motor se detuvo, y entra cuando termina de prepararse.
+  async function reopen(id) {
+    const entry = registry.get(String(id || ""));
+    if (!entry || !motorCaido(entry)) return { ok: false };
+    const filePath = entry.path;
+    forget(entry);
+    emit();
+    await showLobby();
+    const result = await open(filePath);
+    const nueva = result.ok ? registry.get(result.id) : null;
+    if (nueva && nueva.estado === "listo" && currentId === null) await enter(nueva.id);
+    else if (nueva) nueva.autoEntrar = true;
+    return result;
   }
 
   // El backend del lobby se cayó y se reinició: el proyecto que alojaba ya no
@@ -654,6 +713,8 @@ function createProjectHosts({
     current,
     showLobby,
     refresh,
+    anotarGuardado,
+    reopen,
     windowAtLobby,
     confirmQuit,
     shutdownAll,
@@ -666,4 +727,5 @@ module.exports = {
   ESTADOS,
   TOPE,
   createProjectHosts,
+  textoMotorDetenido,
 };

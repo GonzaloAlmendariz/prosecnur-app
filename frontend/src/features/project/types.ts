@@ -112,6 +112,8 @@ export type ProyectosAbiertosApi = {
   showLobby: () => Promise<void>;
   /** Relee nombre y color del proyecto tras cambiar la Ficha del estudio. */
   refresh?: (id: string) => Promise<{ ok: boolean }>;
+  /** Último guardado y áreas con cambios de esta ventana: lo que el escritorio dice si el motor se detiene. */
+  anotarGuardado?: (resumen: { guardadoEn: string; sinGuardar: boolean; cambios: string[] }) => Promise<{ ok: boolean }>;
   tope: number;
 };
 

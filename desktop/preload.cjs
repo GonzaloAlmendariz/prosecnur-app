@@ -76,6 +76,7 @@ contextBridge.exposeInMainWorld("prosecnurApi", {
     current: () => ipcRenderer.invoke("projects:current"),
     showLobby: () => ipcRenderer.invoke("projects:showLobby"),
     refresh: (id) => ipcRenderer.invoke("projects:refresh", { id: String(id || "") }),
+    anotarGuardado: (resumen) => ipcRenderer.invoke("projects:anotarGuardado", resumen),
     tope: 3,
   },
 
