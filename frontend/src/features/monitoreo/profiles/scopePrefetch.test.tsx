@@ -2,8 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import * as acreditacion from "../../acreditacion/sync/scopePrefetch";
-import * as telefonico from "./scopePrefetch";
+import * as acreditacion from "./acreditacion/sync/scopePrefetch";
+import * as telefonico from "./telefonico/sync/scopePrefetch";
 
 const pedir = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
 vi.mock("../../../../../api/client", () => ({ apiMonitoreoState: pedir }));
