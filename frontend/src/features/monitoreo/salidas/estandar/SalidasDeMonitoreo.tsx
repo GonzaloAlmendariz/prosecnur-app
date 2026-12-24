@@ -26,6 +26,7 @@ import {
   type FilaDeSalida,
   type VistaDeSalida,
 } from "./filasDeSalidas";
+import { ConMetasEnLaHoja } from "./HojaDelCliente";
 import "./salidasDeMonitoreo.css";
 import "./accionesDeSalida/accionesDeSalida.css";
 
@@ -109,7 +110,7 @@ export function SalidasDeMonitoreo({
         filas={todas}
         elegida={elegida}
         alElegir={(clave) => escribirFoco(clave)}
-        panel={fila ? { titulo: fila.titulo, bajada: vista?.bajada ?? bajadaDeSalida(String(fila.clave)), accion, vista: vista?.contenido ?? null } : null}
+        panel={fila ? { titulo: fila.titulo, bajada: vista?.bajada ?? bajadaDeSalida(String(fila.clave)), accion, vista: vista?.contenido ? <ConMetasEnLaHoja value={motor.includeTargets}>{vista.contenido}</ConMetasEnLaHoja> : null } : null}
       />
       {dialogo}
     </>
