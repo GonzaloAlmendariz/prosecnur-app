@@ -164,6 +164,8 @@ errores_registrados <- function() {
     "E_COLLECTION_MAIL_CONTACTS_CONTROL",                    "collection_mail_contactos.R",       "409,422",
     "E_MAILCHIMP_TOKEN",                                     "collection_mail_mailchimp.R",       "400",
     "E_MAILCHIMP_API",                                       "collection_mail_mailchimp.R",       "502",
+    "E_MAILCHIMP_SIN_RESPUESTA",                             "collection_mail_mailchimp_intento.R", "502",
+    "E_COLLECTION_MAIL_PUBLICO_ELEGIDO",                     "collection_mail_etiquetas.R",       "422",
     "E_MAILCHIMP_SYNC_SURVEYMONKEY",                         "collection_mail_mailchimp.R",       "502",
     # Material de campo › Correos con encuesta en Kobo (ADR 0150).
     "E_MAILCHIMP_SYNC_KOBO",                                 "collection_mail_kobo.R",            "502",

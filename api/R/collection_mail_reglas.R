@@ -77,8 +77,8 @@
 
 # Etiqueta del grupo de control de una campaña: una por público, así una
 # persona que figura en dos públicos no queda de control en ambos.
-.mreg_etiqueta_control <- function(campaign) {
-  sprintf("%s, %s", .MREG_ETIQUETA_CONTROL, .mc_audience_tag(campaign))
+.mreg_etiqueta_control <- function(session, campaign) {
+  .metq_recortar(paste(.MREG_ETIQUETA_CONTROL, .metq_publico(session, campaign), sep = .METQ_SEPARADOR))
 }
 
 # ---- siempre reciben ----------------------------------------------------------------
@@ -185,7 +185,7 @@
       semilla = if (is.na(r$semilla)) NULL else as.integer(r$semilla),
       sorteado_en = .mseg_chr(r$sorteado_en),
       etiquetado_en = .mseg_chr(r$etiquetado_en),
-      etiqueta = .mreg_etiqueta_control(campaign),
+      etiqueta = .mreg_etiqueta_control(session, campaign),
       en_sorteo = as.integer(en_sorteo),
       previstas = .mreg_tamano_control(en_sorteo, r$porcentaje),
       personas = as.integer(n_control),
@@ -323,7 +323,7 @@ collection_mail_reglas_sortear <- function(sid, campaign_id, semilla = NULL, reh
     stop_api(409, "E_COLLECTION_MAIL_REGLAS_SIN_ETIQUETA",
              "El grupo de control se sorteó después de la última carga de la audiencia: vuelve a cargarla para marcarlo en Mailchimp.")
   }
-  .mreg_etiqueta_control(campaign)
+  .mreg_etiqueta_control(session_get(sid), campaign)
 }
 
 #' Insumo de la carga de audiencia: a quién poner y a quién quitar la etiqueta
@@ -334,7 +334,7 @@ collection_mail_reglas_sortear <- function(sid, campaign_id, semilla = NULL, reh
   control <- if (isTRUE(r$control_activo) && nzchar(r$sorteado_en)) .mreg_control_claves(store) else character(0)
   historico <- as.character(store$control_historico %||% character(0))
   if (!length(control) && !length(historico)) return(NULL)
-  list(etiqueta = .mreg_etiqueta_control(campaign), poner = control, quitar = setdiff(historico, control),
+  list(etiqueta = .mreg_etiqueta_control(session, campaign), poner = control, quitar = setdiff(historico, control),
        sorteado_en = .mseg_chr(r$sorteado_en))
 }
 
