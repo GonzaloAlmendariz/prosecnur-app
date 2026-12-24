@@ -73,7 +73,7 @@ export function ProyeccionAlCierre({ lectura, onElegir }: { lectura: Lectura; on
                 <button type="button" className="acr-pub-nombre" onClick={() => onElegir(item.publico)}>{item.publico}</button>
                 <b className="is-num acr-av-num" aria-label={`Faltan ${fmt(item.faltan)}`}>{fmt(item.faltan)}</b>
                 <span className="is-num acr-av-num" aria-label={`${porDia(item.ritmo)} por día`}>{porDia(item.ritmo)}</span>
-                <span className="is-num acr-av-num" aria-label={item.faltan === 0 || item.necesario == null ? "Sin ritmo necesario" : `${porDia(item.necesario)} necesarias por día`}>{item.faltan === 0 || item.necesario == null ? "—" : porDia(item.necesario)}</span>
+                <span className="is-num acr-av-num" aria-label={item.faltan === 0 || item.necesario == null ? "Sin ritmo necesario" : `${porDia(item.necesario)} necesarias por día`}>{item.faltan === 0 || item.necesario == null ? null : porDia(item.necesario)}</span>
                 <span className="acr-alc-eje" aria-hidden="true">
                   {item.llegada === "cumplida" ? null : <i style={{ width: `${largo}%` }} />}
                   <span className="acr-alc-cierre" style={{ left: `${cierreEn}%` }} />
