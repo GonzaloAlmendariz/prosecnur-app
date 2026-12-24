@@ -57,7 +57,7 @@ test_that("rehacer exige una seleccion vigente de la que partir", {
   # control de concurrencia y el test acabaria probando OTRA barrera.
   sid <- session_create()
   rev <- collection_state_get(sid)$state_revision
-  expect_error(collection_state_reseed(sid, rev), "seleccion|E_COLLECTION_SIN_ORIGEN")
+  expect_error(collection_state_reseed(sid, rev), "No hay selección de aulas vigente")
 })
 
 test_that("el endpoint /reseed esta montado y exige revision", {

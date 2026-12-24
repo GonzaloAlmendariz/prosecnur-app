@@ -158,7 +158,7 @@ test_that("sin el saneo el motor avisa en vez de publicar un minimo mudo", {
 
   expect_warning(
     fila <- .cza_afij_fila(cfg, frame),
-    "se probaron 1 a 2 aulas y el sorteo devolvio 12"
+    "se probaron 1 a 2 aulas y la selección aleatoria devolvió 12"
   )
   expect_equal(fila$aulas_certeza, 1L)
 })
