@@ -3,17 +3,18 @@
 // de la matriz de equivalencias; se arma con los temas por público (EditorTemasEquivalentes), que la matriz sugiere.
 
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
-import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { useId, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { Plus, X } from "../../../../vendor/lucide-react";
+import { Plus } from "../../../../vendor/lucide-react";
 import { useGraficosReportScope } from "../../reportScope";
 import { GruposPadron } from "../gruposPadron/GruposPadron";
 import { PadronPublicos } from "../gruposPadron/PadronPublicos";
 import { EntradaEmparejado } from "../emparejado/EntradaEmparejado";
 import VariablePicker from "../../VariablePicker";
 import { EditorTemasEquivalentes } from "../../temasEquivalentes/EditorTemasEquivalentes";
-import { useVariables } from "../../useVariables";
+import { FilasDePreguntas, filaDeVariable } from "../../preguntas/FilasDePreguntas";
+import { RespuestasQueSuman } from "../../preguntas/RespuestasQueSuman";
+import { parseVarRef, useVariables } from "../../useVariables";
 import { publicoEnFrase } from "../mazoResumen/modeloMazo";
 import { PublicosGrafico } from "../publicosGrafico/PublicosGrafico";
 import { usaPublicos } from "../publicosGrafico/modeloPublicos";
@@ -100,9 +101,9 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
       {grupos && (
         <>
           <div className="pulso-f6-dato is-apilado" data-campo="cruce">
-            <span className="pulso-f6-dato-rotulo">{resumen ? "Partir por una variable" : "Grupos de"}</span>
+            <span className="pulso-f6-dato-rotulo">Variable de grupo</span>
             <div className="pulso-f6-dato-control">
-              <VariablePicker value={cruce || null} allowEmpty filter={esSelectOne} placeholder="Falta la pregunta (ej. sexo)"
+              <VariablePicker value={cruce || null} allowEmpty filter={esSelectOne} placeholder="Elegir variable"
                               onChange={elegirCruce} />
             </div>
           </div>
@@ -140,31 +141,20 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
           ) : (
             <div className="pulso-f6-dato is-apilado">
               <span className="pulso-f6-dato-rotulo">Preguntas</span>
-              <ul className="pulso-f6-brecha-preguntas" data-qa-geometry-group="graficos/f6-brecha-preguntas" data-qa-geometry-contract="intrinsic">
-                {preguntas.map((ref, i) => (
-                  <li key={`${ref}-${i}`} className="pulso-f6-brecha-pregunta">
-                    <div className="pulso-f6-dato-control">
-                      <VariablePicker value={ref} filter={esSelectOne}
-                                      onChange={(v) => onCambio(conPreguntas(variables, preguntas.map((p, j) => (j === i ? v ?? "" : p))))} />
-                    </div>
-                    <PulsoButton variant="icon" tone="quiet" size="sm" intent="remove" aria-label="Quitar la pregunta"
-                            onClick={() => onCambio(conPreguntas(variables, preguntas.filter((_, j) => j !== i)))}>
-                      <X aria-hidden="true" />
-                    </PulsoButton>
-                    {cruce && !mismaBase(variables, cruce, ref) && <span className="pulso-f6-dato-ayuda is-aviso">Está en otra base que el cruce.</span>}
-                    {i < preguntas.length - 1 && (
-                      <div className="pulso-f6-brecha-separador">
-                        <SeparadorEntreFilas posicion={i + 1} activo={separadores.has(i + 1)}
-                          onCambiar={(on) => onCambio(conSeparador(args, i + 1, on))} />
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <div className="pulso-f6-dato-control">
-                <VariablePicker value={null} allowEmpty filter={esSelectOne} placeholder="Agregar pregunta"
+              <FilasDePreguntas etiqueta="Preguntas del gráfico" onChange={(refs) => onCambio(conPreguntas(variables, refs))}
+                filas={preguntas.map((ref) => {
+                  const r = parseVarRef(ref);
+                  return {
+                    ...filaDeVariable(ref, variables.find((x) => x.name === r.name && (!r.source || x.source === r.source)), false),
+                    aviso: cruce && !mismaBase(variables, cruce, ref) ? "Está en otra base que la variable de grupo." : undefined,
+                  };
+                })}
+                entre={(i) => (
+                  <SeparadorEntreFilas posicion={i + 1} activo={separadores.has(i + 1)} onCambiar={(on) => onCambio(conSeparador(args, i + 1, on))} />
+                )}>
+                <VariablePicker agrega value={null} filter={esSelectOne} placeholder="Agregar pregunta" excluir={new Set(preguntas)}
                                 onChange={(v) => v && onCambio(conPreguntas(variables, [...preguntas, v]))} />
-              </div>
+              </FilasDePreguntas>
               {separadores.size > 0 && preguntas.length > 1 && (
                 <span className="pulso-f6-dato-ayuda">Con separador, las filas salen en el orden de la lista.</span>
               )}
@@ -179,22 +169,14 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
               {deLaRegla && baseCruce && (
                 <span className="pulso-f6-dato-ayuda">{`Todas las de escala de ${publicoEnFrase(baseCruce)}; la regla elige cuáles salen.`}</span>
               )}
-              {!preguntas.length && !deLaRegla && !sinPreguntas && <span className="pulso-f6-dato-ayuda"><Plus size={12} aria-hidden="true" /> Preguntas con la misma escala, de la base del cruce.</span>}
+              {!preguntas.length && !deLaRegla && !sinPreguntas && <span className="pulso-f6-dato-ayuda"><Plus size={12} aria-hidden="true" /> Preguntas con la misma escala, de la base de la variable de grupo.</span>}
             </div>
           )}
           {falta && <p className="pulso-f6-dato-ayuda is-aviso" role="status">{falta}</p>}
         </>
       )}
-      {escala.length > 0 && (
-        <fieldset className="pulso-f6-dato is-apilado pulso-f6-brecha-corte">
-          <legend className="pulso-f6-dato-rotulo">Respuestas que suman el indicador</legend>
-          {escala.map((o) => (
-            <div key={o.codigo} className="pulso-f6-brecha-opcion">
-              <PulsoSwitch size="sm" label={o.etiqueta} checked={corte.has(o.codigo)} onCheckedChange={(on) => onCambio(conCorte(args, o.codigo, on))} />
-            </div>
-          ))}
-        </fieldset>
-      )}
+      <RespuestasQueSuman rotulo="Respuestas que suman el indicador" escala={escala} marcadas={corte}
+        onAlternar={(codigo, on) => onCambio(conCorte(args, codigo, on))} />
 
     </div>
   );

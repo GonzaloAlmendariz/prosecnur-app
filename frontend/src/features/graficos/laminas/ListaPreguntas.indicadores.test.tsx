@@ -65,7 +65,7 @@ describe("ListaPreguntas con indicadores", () => {
 
   test("el selector sólo ofrece indicadores admitidos y agrega la ref con su base", async () => {
     const { host: h, onCambio } = await montar(["estudiantes$ind:tec"]);
-    const nueva = h.querySelector<HTMLButtonElement>(".pulso-f6-preguntas-fila.is-nueva .pulso-gv2-variable-trigger");
+    const nueva = h.querySelector<HTMLButtonElement>(".pulso-lpreg > .pulso-gv2-variable-picker .pulso-gv2-variable-trigger");
     act(() => nueva?.click());
     const lista = document.querySelector('[role="listbox"][aria-label="Indicadores disponibles"]');
     expect(lista).toBeTruthy();

@@ -1,14 +1,13 @@
 // La lista de preguntas de un gráfico (`vars`) en la pestaña Gráfico (catálogo del recetario, I1).
 //
 // Antes no tenía control: el inspector de las barras divergentes decía «Elige una pregunta…» con seis preguntas en la
-// lámina, y la serie temporal y la tabla no decían qué preguntas tenían. Una lista se edita aquí (cambiar, quitar,
+// lámina, y la serie temporal y la tabla no decían qué preguntas tenían. Una lista se edita aquí (ordenar, quitar,
 // agregar); unos temas con sus preguntas por base se muestran. P21: la serie temporal, el radar entre públicos y la
 // brecha entre dos bases ya no pasan por aquí: se arman con temas por público (temasEquivalentes/).
 
-import { Plus, X } from "../../../vendor/lucide-react";
 import VariablePicker from "../VariablePicker";
 import { parseVarRef, useVariables } from "../useVariables";
-import { PulsoButton } from "../../../components/PulsoButton";
+import { FilasDePreguntas, filaDeVariable, type FilaDePregunta } from "../preguntas/FilasDePreguntas";
 import type { TipoIndicador } from "../../../api/indicadores";
 import { baseDeRefIndicador, esRefIndicador, idDeRefIndicador } from "../refIndicador";
 import { useIndicadoresDeBase } from "../useIndicadoresDeBase";
@@ -57,28 +56,19 @@ export function ListaPreguntas({ valor, onCambio, describe, admiteIndicadores = 
     );
   }
 
-  const reemplazar = (i: number, ref: string | null) => {
-    const siguiente = [...lista];
-    if (ref) siguiente[i] = ref;
-    else siguiente.splice(i, 1);
-    onCambio(siguiente);
-  };
+  const publicos = new Set(variables.map((v) => v.source)).size;
+  const filas = lista.map((ref): FilaDePregunta => {
+    const r = parseVarRef(ref);
+    if (esRefIndicador(ref) || r.name === "*") return { ref, texto: nombre(ref), datos: [] };
+    return filaDeVariable(ref, variables.find((x) => x.name === r.name && (!r.source || x.source === r.source)), publicos > 1);
+  });
   return (
-    <div className="pulso-f6-preguntas" aria-describedby={describe} data-qa-geometry-group="graficos/f6-preguntas-lista" data-qa-geometry-contract="intrinsic">
-      {lista.map((ref, i) => (
-        <div key={`${ref}-${i}`} className="pulso-f6-preguntas-fila">
-          <VariablePicker value={ref} onChange={(v) => reemplazar(i, v)} placeholder={soloIndicadores ? "Falta el indicador" : "Falta la pregunta"}
-            admiteIndicadores={admiteIndicadores} soloIndicadores={soloIndicadores} excluirTiposIndicador={excluirTiposIndicador} />
-          <PulsoButton variant="icon" tone="quiet" size="sm" intent="remove" className="pulso-f6-preguntas-quitar" aria-label={`Quitar ${nombre(ref)}`} onClick={() => reemplazar(i, null)}>
-            <X aria-hidden="true" />
-          </PulsoButton>
-        </div>
-      ))}
-      <div className="pulso-f6-preguntas-fila is-nueva">
-        <Plus size={14} aria-hidden="true" />
-        <VariablePicker value={null} onChange={(v) => v && onCambio([...lista, v])} placeholder={soloIndicadores ? "Agregar indicador" : "Agregar pregunta"}
+    <div aria-describedby={describe}>
+      <FilasDePreguntas filas={filas} onChange={onCambio} etiqueta={soloIndicadores ? "Indicadores del gráfico" : "Preguntas del gráfico"}>
+        <VariablePicker agrega value={null} onChange={(v) => v && onCambio([...lista, v])} placeholder={soloIndicadores ? "Agregar indicador" : "Agregar pregunta"}
+          excluir={new Set(lista)}
           admiteIndicadores={admiteIndicadores} soloIndicadores={soloIndicadores} excluirTiposIndicador={excluirTiposIndicador} />
-      </div>
+      </FilasDePreguntas>
     </div>
   );
 }

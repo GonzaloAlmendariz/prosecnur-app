@@ -346,7 +346,9 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
   return (
     <DatosGrafico slideId={slide.id} slot={slot} valor={valor} forma={cabezaForma}
       // Revamp del formato (escena 4): cómo dibuja el formato vigente este gráfico, en cuatro rasgos; ahora en Lo heredado.
-      rasgos={<RasgosDelFormato f={formato} n={nBase !== null ? formatoConteo(nBase) : null} graficador={tecnico} />}
+      rasgos={<RasgosDelFormato f={formato} n={nBase !== null ? formatoConteo(nBase) : null} graficador={tecnico}
+        decimalesPropios={[valor.args?.decimales, (valor.args?.overrides as Record<string, unknown> | undefined)?.decimales].some((d) => d !== undefined && d !== null)
+          || !!graficadoresById[tecnico]?.args?.some((a) => a.name === "decimales")} />}
       onIrInforme={() => irA("pestana", "reglas")}
       onIrFormato={() => irA("pestana", "identidad")} />
   );

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Database, Search, X } from "lucide-react";
+import { Check, ChevronDown, Database, Plus, Search, X } from "lucide-react";
 import { useVariables, parseVarRef, formatVarRef } from "./useVariables";
 import { safeText } from "./safeText";
 import { getDerivedReportVariable } from "./derivedReportVariables";
 import { formatoConteo } from "../../lib/formatoNumero";
 import { CargaDeBloque } from "../../components/CargaDeBloque";
+import { describeScale, scaleKeyOf, type ScaleVar } from "./multiApiladasScale";
 import { textoPlano } from "./textoPlano";
 import { contextoConBaseDeLamina, estadoBaseDeRef, nombreVisibleDeFuente } from "./baseDeReferencia";
 import { FijarEnOtraBase, PastillaBaseRef } from "./PastillaBaseRef";
@@ -53,6 +54,16 @@ type Props = {
   /** Dónde se monta la lista (un diálogo modal con `translate`, que no deja tocar lo que queda fuera): sin él, el
    *  documento. La posición se mide contra ese contenedor. */
   portalEn?: () => HTMLElement | null;
+  /** Preguntas que ya están en la lista que se arma: no se ofrecen otra vez. */
+  excluir?: ReadonlySet<string>;
+  /** La pregunta que fija la escala de la lista: cada opción dice la suya y marca la que no coincide. */
+  escalaAncla?: ScaleVar;
+  /** Por qué no se puede elegir otra (el tope de barras): el selector queda deshabilitado con ese motivo. */
+  bloqueo?: string;
+  /** El título bajo el que va la pregunta: si su enunciado es el mismo, se muestra su código y no el texto repetido. */
+  tituloDeLista?: string;
+  /** El selector agrega a una lista: se muestra como acción, con "+". */
+  agrega?: boolean;
   /** Título de la lista abierta, cuando la ranura nombra lo que pide ("Elegir la pregunta" en el catálogo). */
   tituloLista?: string;
 };
@@ -74,6 +85,7 @@ type Props = {
 export default function VariablePicker({
   value, onChange, placeholder = "Sin variable seleccionada", filter, allowEmpty = false, ocultarBase = false, fuenteInicial, sinAvisoDeBase = false, soloBase = null, soloBases = null, baseDeRefSuelta = null,
   admiteIndicadores: admiteIndicadoresProp = false, excluirTiposIndicador, soloIndicadores = false, portalEn, tituloLista,
+  excluir, escalaAncla, bloqueo, tituloDeLista, agrega = false,
 }: Props) {
   const admiteIndicadores = admiteIndicadoresProp || soloIndicadores;
   const { sources: todas, multi, variables, relacionBases, baseActiva, scope, loading, error } = useVariables();
@@ -194,6 +206,7 @@ export default function VariablePicker({
   const allVars = source ? variablesDeEncuesta(sources, relacionBases, source.name) : [];
   let eligible = allVars;
   if (filter) eligible = eligible.filter((v) => filter(v.tipo));
+  if (excluir?.size) eligible = eligible.filter((v) => !excluir.has(formatVarRef(v.fuente ?? null, safeText(v.name), conPrefijo)));
   let filtered = eligible;
   const q = query.trim().toLowerCase();
   if (q) {
@@ -301,25 +314,28 @@ export default function VariablePicker({
     setOpen(true);
   }
 
+  const repetida = !!selectedVar && !!tituloDeLista && textoPlano(tituloDeLista).trim() === String(selectedLabel).trim();
   return (
-    <div className={`pulso-gv2-variable-picker${allowEmpty && (selectedVar || idIndicador) ? " has-clear" : ""}`} ref={rootRef}>
+    <div className={`pulso-gv2-variable-picker${agrega ? " is-agregar" : ""}${allowEmpty && (selectedVar || idIndicador) ? " has-clear" : ""}`} ref={rootRef}>
       <button
         type="button"
         className={`pulso-gv2-variable-trigger ${selectedVar || indicadorElegido ? "has-value" : ""}`}
         onClick={toggleOpen}
+        disabled={!!bloqueo}
+        title={bloqueo ?? (repetida ? String(selectedLabel) : undefined)}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
         <span className="pulso-gv2-variable-trigger-icon" aria-hidden="true">
-          <Database size={14} />
+          {agrega ? <Plus size={14} /> : <Database size={14} />}
         </span>
         <span className="pulso-gv2-variable-trigger-copy">
-          <strong>{rotuloIndicador ?? (selectedVar ? selectedLabel : estadoBase.tipo === "en-ninguna" ? parsed.name : placeholder)}</strong>
+          <strong>{rotuloIndicador ?? (selectedVar ? (repetida ? selectedCode : selectedLabel) : estadoBase.tipo === "en-ninguna" ? parsed.name : placeholder)}</strong>
           <small>
             {soloIndicadores && !idIndicador ? null : idIndicador
               ? (indicadorElegido ? `Indicador, ${NOMBRE_DE_TIPO[indicadorElegido.tipo].toLowerCase()}` : indicadores.fase === "lista" ? "Ya no está en la base" : "")
               : selectedVar
-              ? selectedCode
+              ? (repetida ? respuestasDe(selectedVar.n_non_empty) : selectedCode)
               : `${formatoConteo(eligible.length)} pregunta${eligible.length === 1 ? "" : "s"} disponible${eligible.length === 1 ? "" : "s"}`}
           </small>
         </span>
@@ -446,6 +462,9 @@ export default function VariablePicker({
                       {v.seccion && <em>{textoPlano(v.seccion)}</em>}
                       {v.tipo && <em>{friendlyVarType(v.tipo)}</em>}
                       {typeof v.n_non_empty === "number" && <em>{v.n_non_empty} {v.deTabla ? "registros" : "respuestas"}</em>}
+                      {escalaAncla && !!v.choices?.length && (
+                        <em className={esOtraEscala(escalaAncla, v) ? "is-muted" : undefined}>{describeScale(v)}</em>
+                      )}
                       {v.is_recoded && <em>recodificada</em>}
                       {v.data_available === false && <em className="is-muted">sin datos</em>}
                       {(() => {
@@ -487,6 +506,12 @@ export default function VariablePicker({
     </div>
   );
 }
+
+const respuestasDe = (n: number | null | undefined): string =>
+  typeof n === "number" ? `${formatoConteo(n)} ${n === 1 ? "respuesta" : "respuestas"}` : "";
+
+const esOtraEscala = (ancla: ScaleVar, v: ScaleVar): boolean =>
+  !!scaleKeyOf(ancla) && !!scaleKeyOf(v) && scaleKeyOf(ancla) !== scaleKeyOf(v);
 
 function friendlyVarType(tipo: string) {
   const normalized = safeText(tipo).toLowerCase();

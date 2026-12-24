@@ -36,6 +36,9 @@
   cursor: default;
 }
 
+/* Sin campos ni agregados para este gráfico, el grupo Forma no se muestra (la forma elegida encabeza el panel). */
+.pulso-f6-grupo[data-seccion-tarjeta="forma"]:not(:has(> .pulso-f6-grupo-cuerpo > :not(.pulso-f6-agregados), .pulso-f6-agregados-cuerpo > *)) { display: none; }
+
 /* Agregados: lo que se suma a la forma (columna de Top Two Box o de media, marcas y tarjetas de diferencias). Un
    subtítulo en el tono de los rótulos y su contenido debajo; sin nada para este gráfico, no se muestra. */
 .pulso-f6-agregados {

@@ -286,14 +286,14 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   // G12 (2026-10-13): en multiapiladas el grupo se elige dentro de su modo («Una pregunta por grupos»…); un «Dividir por»
   // suelto en la tarjeta era un segundo camino a lo mismo.
   cruces: {
-    rotulo: "Partir por una variable", ayuda: "Sin partir, el gráfico muestra una sola serie.", excepto: ["p_barras_multiapiladas"],
+    rotulo: "Variable de grupo", ayuda: "Sin variable de grupo, el gráfico muestra una sola serie.", excepto: ["p_barras_multiapiladas"],
     // En el mapa de un resultado, `cruces` es el lugar; vacío usa la pregunta de lugar del estudio (graficos_mapa_resultado_lugar.R).
     textosEn: { p_mapa_resultado_distrital: () => ({ rotulo: "Lugar", ayuda: "Vacío: la pregunta de lugar del estudio. Elegir solo si el estudio marca más de una." }) },
   },
   // G17: en la brecha el cruce, los grupos y el corte se eligen en su propia tarjeta (BrechaEntreGrupos).
   // En «Total y línea por nivel» el cruce no divide: es el eje, con un punto por nivel (registro: «Niveles del eje»).
   cruce: {
-    rotulo: "Partir por una variable", ayuda: "Sin partir, el gráfico muestra una sola serie.", excepto: ["p_barras_multiapiladas", "p_dumbbell"],
+    rotulo: "Variable de grupo", ayuda: "Sin variable de grupo, el gráfico muestra una sola serie.", excepto: ["p_barras_multiapiladas", "p_dumbbell"],
     textosEn: {
       p_lineas_nivel: () => ({ rotulo: "Niveles del eje", ayuda: "Un punto por nivel, de menor a mayor." }),
       // ADR 0137: en el mapa de calor por cruce el cruce no es opcional; sus grupos son las filas de la tabla.
@@ -491,7 +491,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   // Histograma por grupos: la tarjeta no tenía dónde elegir la pregunta que divide, y «Excluir grupos» pedía elegirla
   // (pasada final 2026-10-15). Sin grupo elegido no hay grupos que excluir.
   // `grupo` salió de RETIRADOS: el histograma por grupos tiene su dibujo (c440f928b) y es el único que lo declara.
-  grupo: { rotulo: "Partir por una variable", ayuda: "Sin partir, un solo histograma.", soloEn: ["p_histograma"] },
+  grupo: { rotulo: "Variable de grupo", ayuda: "Sin variable de grupo, un solo histograma.", soloEn: ["p_histograma"] },
   // R6-15: el histograma divide por `grupo`; las apiladas, agrupadas y multiapiladas (en modo cruce) por `cruces`
   // (b606cb545 en el motor). La guarda sigue a la variable que divide (variableQueExcluye).
   excluir_grupos: {

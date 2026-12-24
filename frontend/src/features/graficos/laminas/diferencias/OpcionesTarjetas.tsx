@@ -3,7 +3,7 @@
 // su ranura (`modeloTarjetas.ts`); el motor la lee en `.tarjetas_opcion` (api/R/graficos_tarjetas_diferencias.R).
 
 import { useId, type ReactNode } from "react";
-import { Plus, X } from "../../../../vendor/lucide-react";
+import { X } from "../../../../vendor/lucide-react";
 import VariablePicker from "../../VariablePicker";
 import { parseVarRef, useVariables } from "../../useVariables";
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
@@ -176,11 +176,8 @@ export function CrucesTarjetas({ valor, cruces, onCambio, ayudaVacia = "Sin eleg
             </div>
           );
         })}
-        <div className="pulso-f6-preguntas-fila is-nueva">
-          <Plus size={14} aria-hidden="true" />
-          <VariablePicker value={null} placeholder="Agregar otra pregunta…" sinAvisoDeBase
-            onChange={(v) => { if (v && !cruces.includes(v)) onCambio({ cruces: [...cruces, v] }); }} />
-        </div>
+        <VariablePicker agrega value={null} placeholder="Agregar pregunta" sinAvisoDeBase
+          onChange={(v) => { if (v && !cruces.includes(v)) onCambio({ cruces: [...cruces, v] }); }} />
       </div>
     </div>
   );

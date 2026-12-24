@@ -33,7 +33,9 @@ describe("TarjetasDiferenciasVista", () => {
     const off = renderToStaticMarkup(<TarjetasDiferenciasVista activas={false} onAlternar={nada} onAbrirRegla={nada} />);
     expect(off).toContain('data-estado="tarjetas_apagadas"');
     expect(off).toContain("Tarjetas de diferencias junto al total");
-    expect(off).toContain("Regla del estudio");
+    // La regla solo cuenta con las tarjetas encendidas.
+    expect(on).toContain("Regla del estudio");
+    expect(off).not.toContain("Regla del estudio");
   });
 
   it("con «Todos los grupos» lo declara en su estado y lo guarda en la opción sin perder el resto", () => {
