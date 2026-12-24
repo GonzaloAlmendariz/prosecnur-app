@@ -110,7 +110,9 @@
 #   que no necesitan gps (source + route) y la fase piloto completa.
 # `map_phases` declara que fases del map cache aporta cada worker al merge;
 # lo demas se poda para que ningun worker pise las capas de otro.
-.project_warmup_paralelo_especificaciones <- function() {
+# Sin piloto (`etapas`), el worker `resto` solo lleva los tramos de campo.
+.project_warmup_paralelo_especificaciones <- function(etapas = c("field", "pilot")) {
+  con_piloto <- "pilot" %in% etapas
   list(
     field_pesado = list(
       tramos = list(
@@ -119,11 +121,11 @@
       map_phases = "field"
     ),
     resto = list(
-      tramos = list(
-        list(phase = "field", scopes = c("source", "route_summary")),
-        list(phase = "pilot", scopes = .project_warmup_paralelo_scope_orden)
+      tramos = c(
+        list(list(phase = "field", scopes = c("source", "route_summary"))),
+        if (con_piloto) list(list(phase = "pilot", scopes = .project_warmup_paralelo_scope_orden))
       ),
-      map_phases = "pilot"
+      map_phases = if (con_piloto) "pilot" else character(0)
     )
   )
 }
@@ -200,7 +202,7 @@ attr(.project_warmup_paralelo_prewarm_job, "prosecnur_job_function_name") <- ".p
   family <- tryCatch(.project_warmup_monitoreo_family_rapida(sid), error = function(e) "")
   if (!identical(family, "territorial")) return(NULL)
   .project_warmup_paralelo_propagar_api_dir()
-  specs <- .project_warmup_paralelo_especificaciones()
+  specs <- .project_warmup_paralelo_especificaciones(.project_warmup_etapas_territoriales(session_get(sid)))
   jobs <- list()
   for (nm in names(specs)) {
     spec <- specs[[nm]]

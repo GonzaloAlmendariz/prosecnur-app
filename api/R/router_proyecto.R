@@ -152,6 +152,8 @@ mount_proyecto <- function(pr) {
       if (is.na(src_path) || !nzchar(src_path)) {
         stop_api(400, "E_NO_PATH", "Pasa 'path' en el body con la ruta al .pulso a abrir.")
       }
+      # La preparación del proyecto anterior no compite con la apertura del nuevo ni escribe después en su sesión.
+      if (file.exists(src_path)) .project_warmup_cancelar(session_header(req))
       result <- load_pulso(src_path)
       in_place <- isTRUE(body$in_place) || isTRUE(body$replace_current) || isTRUE(body$into_current)
       current_sid <- session_header(req)
