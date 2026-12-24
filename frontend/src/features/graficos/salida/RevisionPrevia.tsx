@@ -11,7 +11,7 @@ import { conNivel } from "../../../lib/navegacion/direccion";
 import { searchConNivel } from "../../../lib/navegacion/useDireccion";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { laBase } from "../relacionBases";
-import { NombresDelWord } from "./NombresDelWord";
+import { ListaDeNombresDelWord } from "./ListaDeNombresDelWord";
 import { ROTULO_TIPO, type TipoPunto } from "./modeloRevision";
 import type { ControlRevision } from "./useRevisionPrevia";
 
@@ -148,7 +148,7 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
         {coberturaMotor && <p className="pulso-salida-nota">{coberturaMotor}</p>}
       </Panel>
 
-      <NombresDelWord ir={ir} />
+      <ListaDeNombresDelWord ir={ir} />
 
       {revision.repartidas.length > 0 && (
         <Panel title={<>Láminas repartidas <span className="pulso-salida-cuenta">{formatoConteo(revision.repartidas.length)}</span></>}

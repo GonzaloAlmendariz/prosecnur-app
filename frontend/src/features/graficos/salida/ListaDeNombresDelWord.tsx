@@ -24,7 +24,7 @@ function CampoDeTitulo({ figura, onGuardar }: { figura: FiguraSinTitulo; onGuard
   );
 }
 
-export function NombresDelWord({ ir }: { ir: (slideId: string) => void }) {
+export function ListaDeNombresDelWord({ ir }: { ir: (slideId: string) => void }) {
   const slides = usePlanStore((s) => s.plan.slides);
   const transformar = usePlanStore((s) => s.transformarLaminas);
   const { variables, loading } = useVariables();
