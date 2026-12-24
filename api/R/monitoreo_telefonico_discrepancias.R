@@ -381,7 +381,7 @@
   codigo <- trimws(.monitoreo_scalar(payload$codpulso %||% payload$CodPulso %||% payload$codigo, ""))
   decision <- .monitoreo_scalar(payload$decision %||% payload$action, "")
   nota <- trimws(.monitoreo_scalar(payload$note %||% payload$nota, ""))
-  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decisión.")
+  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Elige el caso sobre el que decides.")
   if (!decision %in% c("cuenta", "no_cuenta")) {
     stop_api(400, "E_MONITOREO_DECISION_ACTION", "La decisión debe ser «cuenta» o «no_cuenta».")
   }

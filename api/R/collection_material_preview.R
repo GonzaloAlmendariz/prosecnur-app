@@ -97,7 +97,7 @@ COLLECTION_MATERIAL_PREVIEW_SCHEMA <- "collection_material_preview/v1"
   if (!isTRUE(result$ok)) {
     stop_api(
       422, "E_COLLECTION_MATERIAL_TEMPLATE_INVALID",
-      "El borrador de la receta no cumple collection_material_template/v1; la vista no se actualizó.",
+      "La plantilla tiene datos incompletos y la vista previa no se actualizó. Revisa el último cambio.",
       details = list(problems = lapply(result$problems, .cmv_problema, template = candidate))
     )
   }

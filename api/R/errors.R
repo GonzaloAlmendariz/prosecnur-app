@@ -26,7 +26,7 @@ stop_internal <- function(detail) {
   stop_api(
     500,
     "E_INTERNAL",
-    sprintf("Error interno del servidor (ref. %s).", error_id),
+    mensaje_error_interno(error_id),
     details = list(error_id = error_id)
   )
 }
@@ -34,7 +34,19 @@ stop_internal <- function(detail) {
 handle_api_error <- function(req, res, err) {
   if (inherits(err, "api_error")) {
     res$status <- err$status
-    list(error = list(code = err$code, message = conditionMessage(err), details = err$details))
+    mensaje <- conditionMessage(err)
+    if (!identical(err$code, "E_INTERNAL") && mensaje_es_interno(mensaje)) {
+      error_id <- .api_error_id()
+      message(sprintf("[prosecnur-app] %s %s: %s", err$code, error_id, mensaje))
+      return(list(error = list(
+        code = err$code,
+        message = mensaje_error_interno(error_id),
+        details = err$details,
+        error_id = error_id,
+        tecnico = mensaje
+      )))
+    }
+    list(error = list(code = err$code, message = mensaje, details = err$details))
   } else {
     # E_INTERNAL nunca expone el conditionMessage crudo al cliente: puede
     # filtrar paths absolutos del usuario u otros detalles del sistema. Al
@@ -45,7 +57,7 @@ handle_api_error <- function(req, res, err) {
     message(sprintf("[prosecnur-app] E_INTERNAL %s: %s", error_id, conditionMessage(err)))
     list(error = list(
       code = "E_INTERNAL",
-      message = sprintf("Error interno del servidor (ref. %s).", error_id),
+      message = mensaje_error_interno(error_id),
       error_id = error_id
     ))
   }

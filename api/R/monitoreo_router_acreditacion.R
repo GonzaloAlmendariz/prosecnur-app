@@ -117,7 +117,7 @@
   if (!is.list(payload)) payload <- list()
   response_id <- .monitoreo_scalar(payload$response_id %||% payload$responseId, "")
   action <- .monitoreo_scalar(payload$action %||% payload$accion, "")
-  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decisión.")
+  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Elige el caso sobre el que decides.")
   if (!action %in% c("keep_excluded", "include_with_caveat")) {
     stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded o include_with_caveat.")
   }
@@ -130,7 +130,7 @@
   queries <- .monitoreo_acreditacion_internal_queries(data, profile)
   cases <- queries$cases %||% list()
   hits <- Filter(function(item) identical(.monitoreo_scalar(item$response_id, ""), response_id), cases)
-  if (!length(hits)) stop_api(404, "E_MONITOREO_CASE_NOT_FOUND", "No se encontró el response_id en los casos del corte.")
+  if (!length(hits)) stop_api(404, "E_MONITOREO_CASE_NOT_FOUND", "El caso no está en el corte actual. Actualiza el corte y vuelve a abrirlo.")
   item <- hits[[1]]
   assisted <- item$assisted_review %||% list()
   reviewable_case <- .monitoreo_text_key(item$base_result %||% "") %in% c("sin cruce", "sin llave") ||

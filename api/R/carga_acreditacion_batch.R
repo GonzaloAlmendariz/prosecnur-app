@@ -104,12 +104,12 @@
   if (!is.list(internal) ||
       !identical(.acb_scalar(internal$schema), "monitoreo_acreditacion_internal_queries_v1")) {
     .acb_error(409, "E_ACREDITACION_BATCH_CASE_ROLLUP",
-               "El cache persistido no contiene un case_rollup oficial compatible.")
+               "El corte guardado es de una versión anterior. Actualiza el corte en Monitoreo.")
   }
   records <- .acb_records(internal$case_rollup %||% list())
   if (!length(records)) {
     .acb_error(409, "E_ACREDITACION_BATCH_EMPTY",
-               "El case_rollup persistido no contiene casos efectivos materializables.")
+               "El corte no tiene casos efectivos para pasar a Procesamiento.")
   }
   list(
     snapshot = snapshot,
@@ -208,23 +208,23 @@
       intake$revision < 1L || is.null(intake$family_id) || !nzchar(intake$family_id) ||
       !length(intake$entries)) {
     .acb_error(409, "E_ACREDITACION_BATCH_INTAKE",
-               "Primero guarda un processing_intake/v1 aprobado para los actores del corte.")
+               "Confirma primero el ingreso a Procesamiento de los públicos del corte.")
   }
   validation <- .processing_intake_validate_state(s, intake$entries, family_id = intake$family_id)
   if (!isTRUE(validation$valid)) {
     .acb_error(422, "E_ACREDITACION_BATCH_INTAKE_INVALID",
-               "El processing_intake contiene entradas bloqueadas.",
+               "El ingreso a Procesamiento tiene públicos bloqueados. Resuélvelos y vuelve a confirmarlo.",
                details = list(blockers = validation$blockers))
   }
   statuses <- vapply(validation$entries, function(entry) .acb_scalar(entry$status), character(1))
   if (any(statuses == "stale") || any(!statuses %in% c("instrument_ready", "materialized"))) {
     .acb_error(409, "E_ACREDITACION_BATCH_INTAKE_STALE",
-               "El processing_intake cambió o referencia una revisión de instrumento no vigente.")
+               "El ingreso a Procesamiento o su formulario cambiaron. Vuelve a confirmar el ingreso.")
   }
   intake_keys <- vapply(validation$entries, function(entry) .acb_scalar(entry$actor_key), character(1))
   if (!setequal(unique(actor_keys), intake_keys) || anyDuplicated(intake_keys)) {
     .acb_error(422, "E_ACREDITACION_BATCH_ACTORS",
-               "Los actores del intake no coinciden exactamente con los actores efectivos del case_rollup.")
+               "Los públicos del ingreso a Procesamiento no son los mismos que tienen casos efectivos en el corte. Vuelve a confirmar el ingreso.")
   }
   ord <- match(sort(unique(actor_keys)), intake_keys)
   list(intake = intake, entries = validation$entries[ord])

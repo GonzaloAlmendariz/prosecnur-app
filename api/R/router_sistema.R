@@ -346,7 +346,7 @@ mount_sistema <- function(pr) {
       meta <- .demo_meta(demo_name)
       if (is.null(meta)) {
         stop_api(404, "E_DEMO_UNKNOWN",
-                 sprintf("Demo desconocido: '%s'. Revisa /api/system/demos.", demo_name))
+                 sprintf("El proyecto de ejemplo \"%s\" no existe.", demo_name))
       }
       if (!isTRUE(meta$available)) {
         faltan <- if (is.list(meta$bases_resolved)) {

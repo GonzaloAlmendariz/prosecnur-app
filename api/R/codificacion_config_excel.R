@@ -1004,7 +1004,7 @@ codif_matrix_patch_case <- function(sid, base, variable, id_caso, codigo, etique
   etiqueta <- .codif_config_scalar(etiqueta, "")
   from_codigo <- .codif_config_scalar(from_codigo, "")
   if (!nzchar(base) || !nzchar(variable) || !nzchar(id_caso) || !nzchar(codigo) || !nzchar(etiqueta)) {
-    stop_api(400, "E_CODIF_MATRIX_CASE_PATCH", "Faltan base, variable, id_caso, código o etiqueta.")
+    stop_api(400, "E_CODIF_MATRIX_CASE_PATCH", "Falta indicar el caso, la pregunta o el código.")
   }
   .codif_matrix_selected_bases(sid, base)
   all_grupos <- codif_get(sid, "grupos_recod", source = base) %||% list()

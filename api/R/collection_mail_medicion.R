@@ -124,7 +124,7 @@
   df <- as.data.frame(df, stringsAsFactors = FALSE)
   col_tk <- .mmed_buscar_col(names(df), c("token", "id", "t", "codigo", "id_enlace"))
   if (is.null(col_tk)) {
-    stop_api(422, "E_MAIL_MEDICION_ASIGNACION", "La asignación necesita una columna token o id con el código del enlace personal.")
+    stop_api(422, "E_MAIL_MEDICION_ASIGNACION", "La base necesita una columna \"token\" o \"id\" con el código del enlace personal.")
   }
   col_pu <- .mmed_buscar_col(names(df), c("publico", "actor", "audiencia"))
   col_es <- .mmed_buscar_col(names(df), c("estrato"))

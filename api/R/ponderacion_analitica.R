@@ -209,7 +209,7 @@
   col <- trimws(as.character(.analitica_ponderacion_scalar(pond$peso_columna, "")))
   if (is.na(col) || !nzchar(col)) {
     stop_api(400, "E_PONDERACION_COLUMNA_SIN_NOMBRE",
-             "La ponderación por columna necesita 'peso_columna'.")
+             "Elige la columna que contiene el peso.")
   }
   if (!col %in% names(data)) {
     stop_api(422, "E_PONDERACION_COLUMNA_INEXISTENTE",

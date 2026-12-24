@@ -700,7 +700,7 @@ mount_plan_trabajo <- function(pr) {
       sid <- session_header(req)
       body <- .plan_parse_body(req)
       file_id <- .plan_scalar(body$file_id %||% body$fileId, "")
-      if (!nzchar(file_id)) stop_api(400, "E_PLAN_FILE_ID", "Falta file_id del cronograma.")
+      if (!nzchar(file_id)) stop_api(400, "E_PLAN_FILE_ID", "Elige el archivo del cronograma.")
       meta <- get_file(sid, file_id)
       ext <- tolower(.plan_scalar(meta$ext %||% tools::file_ext(meta$path), ""))
       if (!(ext %in% c("xlsx", "xls"))) {

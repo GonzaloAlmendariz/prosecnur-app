@@ -1090,7 +1090,7 @@ function normLineasNivel(x: unknown, consulta: Consulta): LineasNivelDeConsulta 
   };
   if (!esObjeto(x)) return mal("'lineas_nivel' debe ser un objeto con sus series.");
   rechazarAjenas(x, CLAVES_LINEAS_NIVEL, "La línea por nivel de la consulta", "E_TABLERO_CONSULTA");
-  if (consulta.medida !== "cruce" || consulta.cruce === null) return mal("La línea por nivel necesita la pregunta de niveles ('cruce') y la medida cruce.");
+  if (consulta.medida !== "cruce" || consulta.cruce === null) return mal("La línea por nivel necesita la pregunta de niveles.");
   if (consulta.variables.length !== 1) return mal(`La línea por nivel lleva una pregunta y trae ${consulta.variables.length}.`, "variables");
   const ajeno = (
     [
@@ -1214,7 +1214,7 @@ function normBrecha(x: unknown, consulta: Consulta): boolean {
   if (consulta.cruce === null || !MEDIDAS_DE_BRECHA.includes(consulta.medida)) {
     throw new ErrorDeTablero(
       "E_TABLERO_CONSULTA",
-      "La diferencia entre grupos necesita una pregunta que defina los grupos ('cruce') y una medida de porcentajes (frecuencia, múltiple o cruce).",
+      "La diferencia entre grupos necesita una pregunta que defina los grupos y una medida de porcentajes (frecuencia, múltiple o cruce).",
       "brecha",
     );
   }

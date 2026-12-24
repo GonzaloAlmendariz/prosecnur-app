@@ -2287,7 +2287,7 @@ mount_codificacion <- function(pr) {
         error = function(e) stop_api(400, "E_BAD_JSON", conditionMessage(e))
       )
       file_id <- as.character(parsed$file_id %||% "")[1]
-      if (!nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Falta file_id del Excel de categorizaciones.")
+      if (!nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Elige el Excel de categorizaciones.")
       meta <- get_file(sid, file_id)
       if (!tolower(meta$ext %||% "") %in% c("xlsx", "xls", "xlsm")) {
         stop_api(400, "E_UNSUPPORTED_EXT", "El archivo de categorizaciones debe ser .xlsx, .xlsm o .xls.")
@@ -2312,7 +2312,7 @@ mount_codificacion <- function(pr) {
         error = function(e) stop_api(400, "E_BAD_JSON", conditionMessage(e))
       )
       file_id <- as.character(parsed$file_id %||% "")[1]
-      if (!nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Falta file_id de la matriz.")
+      if (!nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Elige el archivo de la matriz.")
       meta <- get_file(sid, file_id)
       if (!tolower(meta$ext %||% "") %in% c("xlsx", "xls", "xlsm")) {
         stop_api(400, "E_UNSUPPORTED_EXT", "La matriz debe ser .xlsx, .xlsm o .xls.")
@@ -2698,7 +2698,7 @@ mount_codificacion <- function(pr) {
       sid <- session_header(req)
       s <- session_get(sid)
       draft <- codif_get(sid, "familias_draft")
-      if (is.null(draft)) stop_api(409, "E_NO_DRAFT", "No hay draft de familias. Genera primero con GET /api/codificacion/familias/draft.")
+      if (is.null(draft)) stop_api(409, "E_NO_DRAFT", "No hay un borrador de familias. Genéralo primero.")
       inst <- codif_inst_cached(sid)
       data_df <- codif_data_cached(sid)
       draft <- .codif_normalize_legacy_select_one_modes(sid, draft, data_df)
@@ -2729,7 +2729,7 @@ mount_codificacion <- function(pr) {
       s <- session_get(sid)
       split <- codif_get(sid, "familias_split")
       if (is.null(split)) stop_api(409, "E_NO_SPLIT",
-        "Primero valida el borrador de familias (POST /api/codificacion/familias/commit).")
+        "Primero valida el borrador de familias.")
       inst <- codif_inst_cached(sid)
       data_df <- codif_data_cached(sid)
       dat <- list(raw = data_df)
@@ -2760,7 +2760,7 @@ mount_codificacion <- function(pr) {
       s <- session_get(sid)
       meta <- codif_get(sid, "codigos_sheets_meta")
       if (is.null(meta)) stop_api(409, "E_NO_PLANTILLA",
-        "Primero genera la plantilla (POST /api/codificacion/plantilla-codigos/generar).")
+        "Primero genera la plantilla de códigos.")
       list(ok = TRUE, sheets = meta)
     })) |>
     plumber::pr_get("/api/codificacion/codigos/sheet", wrap_endpoint(function(req, res, name = NULL) {
@@ -2840,7 +2840,7 @@ mount_codificacion <- function(pr) {
     })) |>
     plumber::pr_post("/api/codificacion/familias/aplicar", wrap_endpoint(function(req, res, file_id = NULL) {
       sid <- session_header(req)
-      if (is.null(file_id) || !nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Falta file_id del xlsx de familias editado")
+      if (is.null(file_id) || !nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Elige el Excel de familias editado.")
       fam_meta <- get_file(sid, file_id)
       s <- session_get(sid)
       inst <- codif_inst_cached(sid)
@@ -2859,7 +2859,7 @@ mount_codificacion <- function(pr) {
     })) |>
     plumber::pr_post("/api/codificacion/plantilla-codigos/subir", wrap_endpoint(function(req, res, file_id = NULL) {
       sid <- session_header(req)
-      if (is.null(file_id) || !nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Falta file_id de la plantilla de códigos editada")
+      if (is.null(file_id) || !nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Elige la plantilla de códigos editada.")
       meta <- get_file(sid, file_id)
       codif_set(sid, "plantilla_codigos_file_id", file_id)
       list(ok = TRUE, original_name = meta$original_name, size = meta$size)

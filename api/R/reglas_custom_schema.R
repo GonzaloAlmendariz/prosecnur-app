@@ -127,27 +127,27 @@
     mx <- .as_num(params$max)
     if (is.na(mn) && is.na(mx)) {
       stop_api(400, "E_REGLA_RANGO_VACIO",
-               "'rango_num' requiere al menos 'min' o 'max'.")
+               "El rango necesita un mínimo, un máximo o los dos.")
     }
     if (!is.na(mn) && !is.na(mx) && mn > mx) {
       stop_api(400, "E_REGLA_RANGO_INVERTIDO",
-               "En 'rango_num', 'min' no puede ser mayor que 'max'.")
+               "El mínimo del rango no puede ser mayor que el máximo.")
     }
   } else if (tipo == "rango_fecha") {
     mn <- .as_date(params$min)
     mx <- .as_date(params$max)
     if (is.na(mn) && is.na(mx)) {
       stop_api(400, "E_REGLA_RANGO_FECHA_VACIO",
-               "'rango_fecha' requiere al menos 'min' o 'max' en formato YYYY-MM-DD.")
+               "El rango de fechas necesita una fecha inicial, una final o las dos.")
     }
     if (!is.na(mn) && !is.na(mx) && mn > mx) {
       stop_api(400, "E_REGLA_RANGO_FECHA_INVERTIDO",
-               "En 'rango_fecha', 'min' no puede ser mayor que 'max'.")
+               "La fecha inicial del rango no puede ser posterior a la final.")
     }
     tz <- as.character(params$timezone %||% "America/Lima")[1]
     if (is.na(tz) || !nzchar(tz) || !(tz %in% OlsonNames())) {
       stop_api(400, "E_REGLA_TIMEZONE_INVALIDO",
-               "'rango_fecha' requiere una zona horaria valida.")
+               "El rango de fechas necesita una zona horaria válida.")
     }
     .regla_fechas_validar(r)
   } else if (tipo %in% c("outliers_iqr", "outliers_z")) {
@@ -160,7 +160,7 @@
     vals <- unlist(params$valores %||% list())
     if (!length(vals)) {
       stop_api(400, "E_REGLA_FUERA_CAT_VACIO",
-               "'fuera_catalogo' requiere 'valores' (lista no vacía).")
+               "La regla necesita al menos un valor permitido.")
     }
   } else if (tipo == "duplicados") {
     policy <- as.character(params$missing_key_policy %||% "ignore_missing")[1]
@@ -186,7 +186,7 @@
                         paste(.regla_operadores_basicos, collapse = ", ")))
     }
     if (is.null(params$valor_x)) {
-      stop_api(400, "E_REGLA_VALOR_X", "'coherencia_2v' requiere 'valor_x'.")
+      stop_api(400, "E_REGLA_VALOR_X", "Falta el valor de la primera pregunta.")
     }
     var_y <- trimws(calc_str(params$valor_y_variable))
     if (nzchar(var_y)) {
@@ -194,7 +194,7 @@
       # coincidencia parcial de nombre.
       if (!is.null(params[["valor_y"]])) {
         stop_api(400, "E_REGLA_VALOR_Y",
-                 "'coherencia_2v' compara con un valor o con otra pregunta, no con los dos: manda 'valor_y' o 'valor_y_variable'.")
+                 "La regla compara con un valor o con otra pregunta, no con los dos. Deja uno.")
       }
       if (!(oy %in% .regla_operadores_comparar_variable)) {
         stop_api(400, "E_REGLA_OP_Y",
@@ -202,10 +202,10 @@
                          paste(.regla_operadores_comparar_variable, collapse = ", ")))
       }
       if (identical(var_y, as.character(vars[2]))) {
-        stop_api(400, "E_REGLA_VALOR_Y", "'valor_y_variable' no puede ser la misma pregunta que compara.")
+        stop_api(400, "E_REGLA_VALOR_Y", "La regla compara una pregunta consigo misma. Elige otra pregunta.")
       }
     } else if (is.null(params[["valor_y"]])) {
-      stop_api(400, "E_REGLA_VALOR_Y", "'coherencia_2v' requiere 'valor_y' o 'valor_y_variable'.")
+      stop_api(400, "E_REGLA_VALOR_Y", "Falta el valor o la pregunta con que se compara.")
     }
   } else if (tipo == "select_multiple_hierarchy") {
     map <- .transform_normalize_hierarchy_map(params$hierarchy_map %||% params$map %||% NULL)
@@ -213,32 +213,32 @@
       stop_api(
         400,
         "E_REGLA_SM_HIERARCHY_MAP",
-        "'select_multiple_hierarchy' requiere params$hierarchy_map con al menos una opcion."
+        "La jerarquía de opciones necesita al menos una opción asignada."
       )
     }
   } else if (tipo == "select_multiple_exclusive") {
     codes <- .regla_chr_values(params$exclusive_codes %||% params$codes %||% params$valores %||% list())
     if (!length(codes)) {
       stop_api(400, "E_REGLA_SM_EXCLUSIVE_CODES",
-               "'select_multiple_exclusive' requiere códigos excluyentes.")
+               "Elige al menos una opción excluyente.")
     }
   } else if (tipo == "select_multiple_cardinality") {
     mn <- .as_num(params$min)
     mx <- .as_num(params$max)
     if (is.na(mn) && is.na(mx)) {
       stop_api(400, "E_REGLA_SM_CARDINALITY",
-               "'select_multiple_cardinality' requiere al menos min o max.")
+               "Indica el mínimo o el máximo de opciones que se pueden marcar.")
     }
     if (!is.na(mn) && !is.na(mx) && mn > mx) {
       stop_api(400, "E_REGLA_SM_CARDINALITY_INVERTIDA",
-               "En cardinalidad select_multiple, min no puede ser mayor que max.")
+               "El mínimo de opciones no puede ser mayor que el máximo.")
     }
   } else if (tipo == "continuidad_secuencia") {
     # Sin params obligatorios: la secuencia es la propia columna. Se exige una
     # sola variable porque un hueco se define sobre un único orden.
     if (length(vars) != 1L) {
       stop_api(400, "E_REGLA_SECUENCIA_VARS",
-               "'continuidad_secuencia' requiere exactamente una variable.")
+               "La regla de secuencia usa una sola pregunta.")
     }
   } else if (tipo == "cruce_identidad") {
     # Una señal sola no es un hallazgo: el solape temporal mide una propiedad
@@ -246,7 +246,7 @@
     # repetida puede ser legítima. El tipo existe para exigir las dos.
     if (length(vars) < 3L) {
       stop_api(400, "E_REGLA_CRUCE_VARS",
-               "'cruce_identidad' requiere la variable de inicio, la de fin y al menos una llave.")
+               "El cruce de identidad necesita la pregunta de inicio, la de fin y al menos una llave.")
     }
   } else if (tipo == "select_multiple_selection") {
     op <- as.character(params$op %||% params$operator %||% "")
@@ -257,7 +257,7 @@
     codes <- .regla_chr_values(params$codes %||% params$valores %||% list())
     if (!length(codes)) {
       stop_api(400, "E_REGLA_SM_SELECTION_CODES",
-               "'select_multiple_selection' requiere al menos un código.")
+               "Elige al menos una opción.")
     }
   }
   # `no_nulo` no requiere params adicionales.
@@ -302,7 +302,7 @@
     }
     if (!isTRUE(ok_gate)) {
       stop_api(400, "E_REGLA_GATE_INVALIDO",
-               sprintf("gate_expr no pudo parsearse: '%s'", gate_raw))
+               sprintf("No se puede leer la condición \"%s\". Revisa paréntesis, comillas y nombres de preguntas.", gate_raw))
     }
   }
 
@@ -362,12 +362,12 @@
   if (op %in% c("in", "not_in", "contains", "not_contains", "contains_any", "contains_all", "contains_none")) {
     if (!length(.regla_chr_values(cond$valor))) {
       stop_api(400, "E_REGLA_CONDICION_VALOR",
-               sprintf("La condición %d requiere al menos un valor en 'valor'.", i))
+               sprintf("La condición %d necesita al menos un valor.", i))
     }
   } else if (is.null(cond$valor) || !length(unlist(cond$valor)) ||
              !nzchar(trimws(calc_str(cond$valor)))) {
     stop_api(400, "E_REGLA_CONDICION_VALOR",
-             sprintf("La condición %d requiere 'valor' o 'variable_comparada'.", i))
+             sprintf("La condición %d necesita un valor o una pregunta con que comparar.", i))
   }
   invisible(TRUE)
 }

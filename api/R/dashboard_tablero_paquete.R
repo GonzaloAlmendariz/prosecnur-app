@@ -863,7 +863,7 @@ TABLERO_PAQUETE_PRESUPUESTO_VARIAS <- 300L
 .tablero_paquete_verificar_lista <- function(destino) {
   indice_path <- file.path(destino, "indice.json")
   if (!file.exists(indice_path)) {
-    .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA", "El paquete no tiene indice.json.",
+    .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA", "El archivo del tablero está incompleto. Vuelve a exportarlo desde Presentaciones.",
                            archivo = "indice.json", clave = NA_character_)
   }
   indice <- .tablero_paquete_leer(indice_path)

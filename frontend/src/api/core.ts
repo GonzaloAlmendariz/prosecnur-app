@@ -4,6 +4,7 @@
 
 import type { RepeatGrain } from "../lib/repeatIdentity";
 import { lecturaDeLaApp, leerPorTurno } from "./colaDeLecturas";
+import { guardarDetalle } from "./detalleParaSoporte";
 import { esFalloDeRed, notificarFallo, notificarRespuesta, SinRespuestaDelMotor } from "./motorDisponible";
 
 export type { RepeatGrain } from "../lib/repeatIdentity";
@@ -204,6 +205,10 @@ export function downloadFailedMessage(status: number, raw = ""): string {
   return legible ? `${base} · ${detail}` : base;
 }
 
+function rutaSinParametros(url: string | undefined): string {
+  return (url ?? "").replace(/^[a-z]+:\/\/[^/]+/i, "").split("?")[0] || "sin dirección";
+}
+
 export async function handle<T>(res: Response): Promise<T> {
   const sidHeader = res.headers.get("X-Pulso-Session");
   if (sidHeader) {
@@ -242,6 +247,12 @@ export async function handle<T>(res: Response): Promise<T> {
       localStorage.removeItem(SESSION_KEY);
       window.dispatchEvent(new CustomEvent("pulso:session-lost"));
     }
+    guardarDetalle(message, {
+      codigo: code,
+      estado: res.status,
+      ruta: rutaSinParametros(res.url),
+      tecnico: typeof body?.error?.tecnico === "string" ? body.error.tecnico : undefined,
+    });
     throw new ApiError(code, message, body?.error?.details ?? null);
   }
   // Una respuesta 200 que no es JSON (la página del SPA cuando la ruta no existe, un proxy que

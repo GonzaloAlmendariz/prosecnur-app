@@ -9,6 +9,7 @@
 //   - Legado (productores aún sin migrar, ej. bootClient / MonitoreoPage):
 //     "[E_CODE] mensaje" — se normaliza al orden del contrato.
 
+import { referenciaDelError, sinReferencia } from "../api/detalleParaSoporte";
 import { textoSinMotor } from "../api/motorDisponible";
 
 export type SplitErrorDetail = {
@@ -32,23 +33,23 @@ export function splitErrorDetail(detail: string): SplitErrorDetail {
 
   const suffix = SUFFIX_RE.exec(trimmed);
   if (suffix) {
-    const message = suffix[1].trim();
+    const message = sinReferencia(suffix[1].trim());
     return { message: message || NO_DETAIL_FALLBACK, code: suffix[2] };
   }
 
   const legacy = LEGACY_PREFIX_RE.exec(trimmed);
   if (legacy) {
-    const message = legacy[2].trim();
+    const message = sinReferencia(legacy[2].trim());
     return { message: message || NO_DETAIL_FALLBACK, code: legacy[1] };
   }
 
-  return { message: trimmed, code: null };
+  return { message: sinReferencia(trimmed), code: null };
 }
 
 // La causa de un error en llano, para la forma con causa de ErrorBlock (ADR 0142,
 // etapa P7). Dos mensajes no le dicen nada a quien procesa: el del navegador
 // cuando el motor no contesta ("Failed to fetch") y el de un error interno del
-// motor ("Error interno del servidor (ref. 7F3A21C4)."), cuya referencia va
+// motor, que trae una referencia ("(ref. 7F3A21C4)") y va
 // aparte con `identificadorDelError`. Los demás mensajes del motor ya son la
 // causa y pasan sin el código.
 export const CAUSA_SIN_MOTOR = "El motor de la app no respondió.";
@@ -63,5 +64,5 @@ export function causaDelError(detail: string): string {
 
 /** La referencia de un error interno (`ref. 7F3A21C4` en el mensaje del motor), para soporte. */
 export function identificadorDelError(detail: string): string | undefined {
-  return /ref\.\s*([0-9A-F]{6,})/i.exec(detail)?.[1];
+  return referenciaDelError(detail) ?? undefined;
 }

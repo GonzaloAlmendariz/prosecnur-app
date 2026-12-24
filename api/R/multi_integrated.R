@@ -134,7 +134,7 @@
   for (nm in c("type", "name", "label")) if (!(nm %in% names(survey))) survey[[nm]] <- character(nrow(survey))
   for (nm in c("list_name", "name", "label")) if (!(nm %in% names(choices))) choices[[nm]] <- character(nrow(choices))
   if (!("type" %in% names(survey)) || !("name" %in% names(survey))) {
-    stop_api(400, "E_MULTI_BAD_XLSFORM", "El XLSForm necesita columnas 'type' y 'name'.")
+    stop_api(400, "E_MULTI_BAD_XLSFORM", "El formulario necesita las columnas \"type\" y \"name\".")
   }
   lab_col <- .mi_label_col(survey)
   if (is.na(lab_col)) {
@@ -202,11 +202,11 @@
       stop_api(400, "E_MULTI_SOURCE_KIND", "source_kind debe ser 'manual' o 'surveymonkey'.")
     }
     if (identical(source_kind, "manual")) {
-      if (!nzchar(xlsform_file_id)) stop_api(400, "E_MULTI_XLSFORM", "Cada origen manual necesita xlsform_file_id.")
-      if (!nzchar(data_file_id)) stop_api(400, "E_MULTI_DATA", "Cada origen manual necesita data_file_id.")
+      if (!nzchar(xlsform_file_id)) stop_api(400, "E_MULTI_XLSFORM", "Cada origen manual necesita su formulario.")
+      if (!nzchar(data_file_id)) stop_api(400, "E_MULTI_DATA", "Cada origen manual necesita su archivo de respuestas.")
     }
     if (identical(source_kind, "surveymonkey") && !nzchar(survey_id)) {
-      stop_api(400, "E_MULTI_SURVEY_ID", "Cada origen SurveyMonkey necesita survey_id.")
+      stop_api(400, "E_MULTI_SURVEY_ID", "Cada origen de SurveyMonkey necesita una encuesta elegida.")
     }
     list(
       id = paste(source_kind, if (nzchar(survey_id)) survey_id else xlsform_file_id, i, sep = ":"),

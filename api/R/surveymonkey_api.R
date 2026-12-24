@@ -916,7 +916,7 @@ sm_api_fetch_responses_bulk <- function(survey_id,
       "E_SM_RESPONSES_SCOPE",
       paste(
         "El token permite ver la estructura de la encuesta, pero no leer respuestas.",
-        "Activa el permiso \"View Response Details\" (responses_read_detail) en SurveyMonkey",
+        "Activa el permiso \"View Response Details\" en SurveyMonkey",
         "y vuelve a guardar/probar el token, o sube las respuestas manualmente para esos origenes."
       ),
       details = list(scope = "responses_read_detail")

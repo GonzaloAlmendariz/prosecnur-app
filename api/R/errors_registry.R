@@ -696,6 +696,7 @@ errores_registrados <- function() {
     "E_CONNECTION_PROVIDER",                                 "router_connections.R",              "400",
     "E_COPY_FAIL",                                           "reporte_calc_muestra.R",            "500",
     "E_COPY_FAILED",                                         "router_proyecto.R",                 "500",
+    "E_DATA_ES_CUESTIONARIO",                                "archivo_reconocer.R",               "400",
     "E_DATA_ILEGIBLE",                                       "carga_csv_lectura.R",               "400",
     "E_DATA_XLSFORM_INCOMPATIBLE",                           "router_carga.R",                    "400",
     "E_DELIVERY_NO_TITULAR_BLOCKS",                          "hojas_ruta_engine.R",               "indirecto",

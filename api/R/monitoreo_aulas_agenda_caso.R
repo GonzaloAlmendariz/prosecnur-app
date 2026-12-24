@@ -85,7 +85,7 @@
       422, "E_AULAS_RESERVA_SIN_CASO",
       sprintf(paste(
         "%s entra sin que su titular haya caído: declara si es B (complemento:",
-        "completa un curso-horario) o C (refuerzo de la facultad) en activation_origin."),
+        "completa un curso-horario) o C (refuerzo de la facultad)."),
         paste(sin_caso, collapse = ", "))
     )
   }

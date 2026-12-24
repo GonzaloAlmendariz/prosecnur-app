@@ -40,7 +40,7 @@ test_that("error crudo -> E_INTERNAL generico con error_id; el detalle va al log
   expect_equal(res$status, 500)
   expect_identical(payload$error$code, "E_INTERNAL")
   # Mensaje generico con la referencia embebida; nada del mensaje original.
-  expect_match(payload$error$message, "^Error interno del servidor \\(ref\\. [0-9A-F]{8}\\)\\.$")
+  expect_match(payload$error$message, "^La app no pudo completar esta acción \\(ref\\. [0-9A-F]{8}\\)\\.")
   expect_false(grepl("base_secreta", payload$error$message, fixed = TRUE))
   expect_false(grepl("/Users/", payload$error$message, fixed = TRUE))
   # error_id corto, correlacionable: presente en el campo y en el mensaje.
@@ -69,7 +69,7 @@ test_that("stop_internal emite E_INTERNAL sin filtrar el detalle al cliente", {
 
   expect_equal(res$status, 500)
   expect_identical(payload$error$code, "E_INTERNAL")
-  expect_match(payload$error$message, "^Error interno del servidor \\(ref\\. [0-9A-F]{8}\\)\\.$")
+  expect_match(payload$error$message, "^La app no pudo completar esta acción \\(ref\\. [0-9A-F]{8}\\)\\.")
   expect_false(grepl("/Users/", payload$error$message, fixed = TRUE))
   expect_false(grepl("ficha.pdf", payload$error$message, fixed = TRUE))
   # El id viaja en details y coincide con el que se embebio en el mensaje.

@@ -1284,7 +1284,7 @@
   if (!is.data.frame(template_survey) || !is.data.frame(target_survey) ||
       !"name" %in% names(template_survey) || !"name" %in% names(target_survey)) {
     stop_api(400, "E_XLSFORM_SURVEY_INVALIDO",
-             "Los XLSForms deben tener hoja survey con columna 'name'.")
+             "Cada formulario debe tener la hoja \"survey\" con la columna \"name\".")
   }
   logic_cols <- .estudio_logic_columns(template_survey, target_survey)
   if (!length(logic_cols)) {
@@ -1817,7 +1817,7 @@ mount_estudio <- function(pr) {
       # endpoint solo convierte single-base legacy.
       if (!is.null(s$estudio) && length(s$estudio$bases) > 0L) {
         stop_api(409, "E_ALREADY_MULTIBASE",
-                 "Este estudio ya tiene bases. Usa POST /api/estudio/base para agregar otras.")
+                 "Este estudio ya tiene bases. Agrega las demás desde Carga, Bases.")
       }
 
       body_raw <- if (!is.null(req$bodyRaw)) rawToChar(req$bodyRaw) else (req$postBody %||% "")

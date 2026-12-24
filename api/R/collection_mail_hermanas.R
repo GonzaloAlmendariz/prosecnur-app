@@ -119,7 +119,7 @@ collection_mail_campaigns_apply_siblings <- function(sid, expected_revision, cam
   current <- .collection_current(session)
   .collection_assert_revision(current, expected_revision)
   if (is.null(.cmail_campaign_arg(campaign_id))) {
-    stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED", "Indica la campaña de origen (campaign_id).")
+    stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED", "Elige la campaña de origen.")
   }
   partes <- .cmail_hermanas_partes(partes)
   pick <- .cmail_campaign_pick(current, campaign_id)

@@ -3,10 +3,11 @@
 // C-05: dos zonas de arrastre grandes que muestran el archivo elegido (nombre y tamaño) y "Reemplazar"; la acción
 // "Crear la base" va al pie del diálogo (`destinoAccion`), primaria y con el motivo mientras no se puede.
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { apiUpload, uploadKindForDataFile } from "../../../api/client";
 import { apiEstudioAddBase, apiEstudioGet, type EstudioPayload } from "../../../api/estudio";
+import { useArchivoEnTraslado } from "../../../lib/archivoEnTraslado";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField } from "../../../components/PulsoField";
 import { PulsoInput } from "../../../components/PulsoInput";
@@ -107,9 +108,12 @@ export function NuevaBaseArchivos({ estudio, onCambio, destinoAccion = null }: {
   const idMotivo = useId();
   const [nombre, setNombre] = useState("");
   const [formulario, setFormulario] = useState<File | null>(null);
-  const [respuestas, setRespuestas] = useState<File | null>(null);
+  const [respuestas, setRespuestas] = useState<File | null>(() => useArchivoEnTraslado.getState().archivo);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState("");
+  const [cambiados, setCambiados] = useState(false);
+  // El archivo que llegó de otro módulo ya está elegido aquí.
+  useEffect(() => useArchivoEnTraslado.getState().retirar(), []);
   const problema = errorNombreBase(nombre, Object.keys(estudio.bases ?? {}));
   const motivo = motivoParaNoCrear({ formulario: !!formulario, respuestas: !!respuestas, problemaDelNombre: problema });
   const listo = motivo === null && !subiendo;
@@ -118,6 +122,7 @@ export function NuevaBaseArchivos({ estudio, onCambio, destinoAccion = null }: {
     if (!formulario || !respuestas) return;
     setSubiendo(true);
     setError("");
+    setCambiados(false);
     try {
       const xls = await apiUpload(formulario, "xlsform");
       const data = await apiUpload(respuestas, uploadKindForDataFile(respuestas));
@@ -125,6 +130,7 @@ export function NuevaBaseArchivos({ estudio, onCambio, destinoAccion = null }: {
       // El recorrido se cierra aquí: lo elegido no se vacía, para que el diálogo no quede en blanco mientras sale.
       await onCambio(await apiEstudioGet());
     } catch (e) {
+      setCambiados((e as { code?: string })?.code === "E_DATA_ES_CUESTIONARIO");
       setError(e instanceof Error ? e.message : "No se pudo crear la base.");
     } finally {
       setSubiendo(false);
@@ -157,7 +163,22 @@ export function NuevaBaseArchivos({ estudio, onCambio, destinoAccion = null }: {
         <ZonaDeArchivo rotulo="Formulario" ayuda="XLSForm en Excel (.xlsx)" aceptar=".xlsx,.xls" archivo={formulario} deshabilitada={subiendo} onArchivo={setFormulario} />
         <ZonaDeArchivo rotulo="Respuestas" ayuda="Excel, CSV, SPSS o ZIP" aceptar=".xlsx,.csv,.sav,.zip" archivo={respuestas} deshabilitada={subiendo} onArchivo={setRespuestas} />
       </div>
-      {error ? <ErrorBlock label="No se pudo crear la base" detail={error} /> : null}
+      {error ? (
+        <ErrorBlock
+          label="No se pudo crear la base"
+          detail={error}
+          variante="enmarcado"
+          acciones={cambiados ? (
+            <PulsoButton
+              variant="secondary"
+              size="md"
+              onClick={() => { setFormulario(respuestas); setRespuestas(formulario); setError(""); setCambiados(false); }}
+            >
+              Intercambiar los archivos
+            </PulsoButton>
+          ) : undefined}
+        />
+      ) : null}
       {destinoAccion ? createPortal(accion, destinoAccion) : <div className="pulso-bases-acciones">{accion}</div>}
     </div>
   );

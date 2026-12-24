@@ -78,7 +78,7 @@ import {
 import { HallazgosPanel } from "./shell/HallazgosPanel";
 import { Panel } from "../../components/Panel";
 import { PageFrame } from "../../components/PageFrame";
-import { EmptyState, ErrorBlock, LoadingBlock } from "../../components/States";
+import { EmptyState, LoadingBlock } from "../../components/States";
 import { ConfigIoButtons } from "../../components/ConfigIoButtons";
 import { useSession } from "../../lib/SessionContext";
 import { ESPERA_DE_GUARDADO_MS, reportarGuardado } from "../../lib/guardadoDeModulos";
@@ -175,7 +175,9 @@ import {
   instrumentActorOptions,
   type InstrumentActorOption,
 } from "./shell/actorAssignmentModel";
-import { instrumentActorLabel } from "./shell/formWorkflowView";
+import { useArchivoEnTraslado } from "../../lib/archivoEnTraslado";
+import { BloqueErrorDelEditor, errorDeImportacion, type ErrorDelEditor } from "./shell/ErrorDelEditor";
+import { ENLACE_CARGA_ARCHIVOS, instrumentActorLabel } from "./shell/formWorkflowView";
 import { pdfDialogStorageKey } from "./shell/pdfExportPreference";
 import { EditorPestanas } from "./shell/EditorPestanas";
 import { usePestanaEditor } from "./shell/pestanaEditor";
@@ -354,7 +356,7 @@ export default function XlsformEditorPage() {
   const [selection, setSelection] = useState<BuilderSelection | null>(null);
   const recordarElegida = useRef<() => void>(() => {});
   const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ErrorDelEditor | null>(null);
   const [status, setStatus] = useState("Todavía no hay un formulario abierto.");
   // ADR 0133: el XLSForm y el impreso exportados van en el contenedor del kit de entregables.
   const exportacionXlsform = useExportacionXlsform();
@@ -1356,7 +1358,7 @@ export default function XlsformEditorPage() {
   }, [catalogFocus, catalogs]);
 
   function resetMessages() {
-    setError("");
+    setError(null);
     setStatus("");
   }
 
@@ -1671,7 +1673,7 @@ export default function XlsformEditorPage() {
         if (blockIfAtFormLimit()) return;
         if (out.audiences.length === 0) {
           const detail = "Detectamos una matriz PULSO pero sin columnas de audiencia reconocibles.";
-          setError(detail);
+          setError({ titulo: "Matriz PULSO sin audiencias", detalle: detail });
           toasts.push({ kind: "warn", title: "Matriz PULSO sin audiencias", detail });
           return;
         }
@@ -1686,9 +1688,7 @@ export default function XlsformEditorPage() {
       if (await versionNueva.buscar(importado)) return;
       abrirImportado(importado);
     } catch (e: unknown) {
-      const msg = (e as Error).message;
-      setError(msg);
-      toasts.push({ kind: "danger", title: "No se pudo importar", detail: msg });
+      setError(errorDeImportacion(file, e));
     } finally {
       setBusy("");
       if (xlsInputRef.current) xlsInputRef.current.value = "";
@@ -1705,9 +1705,7 @@ export default function XlsformEditorPage() {
       loadWorkbook(out.workbook, out.source, `Abrimos ${nombre}, el instrumento del estudio.`);
       toasts.push({ kind: "success", title: "Instrumento del estudio abierto", detail: `${nombre} queda en la biblioteca como un formulario más.` });
     } catch (e: unknown) {
-      const msg = (e as Error).message;
-      setError(msg);
-      toasts.push({ kind: "danger", title: "No se pudo abrir el instrumento", detail: msg });
+      setError({ titulo: "No se pudo abrir el instrumento del estudio", detalle: (e as Error).message });
     } finally {
       setAbriendoInstrumento(false);
     }
@@ -2237,10 +2235,10 @@ export default function XlsformEditorPage() {
     const nextListName = slug(nextListNameRaw, "catalogo");
     if (!nextListName || nextListName === oldListName) return;
     if (catalogs.some((catalog) => catalog.listName === nextListName)) {
-      setError(`Ya existe una lista llamada "${nextListName}".`);
+      setError({ titulo: "No se creó la lista", detalle: `Ya existe una lista llamada "${nextListName}".` });
       return;
     }
-    setError("");
+    setError(null);
     updateWorkbook((draft) => {
       const listCol = ensureColumn(draft.choices, "list_name");
       draft.choices.rows = draft.choices.rows.map((row) => {
@@ -2853,7 +2851,18 @@ export default function XlsformEditorPage() {
         Las zonas pesadas (outline, canvas, inspector, hojas y overlays)
         siguen controlando su propio scroll interno.
       */}
-      {error && <ErrorBlock label="No pudimos abrir el editor" detail={error} />}
+      {error ? (
+        <BloqueErrorDelEditor
+          error={error}
+          hayCuestionario={!!workbook}
+          onCerrar={() => setError(null)}
+          onElegirOtro={() => xlsInputRef.current?.click()}
+          onAbrirEnCarga={(archivo) => {
+            useArchivoEnTraslado.getState().dejar(archivo);
+            navigate(ENLACE_CARGA_ARCHIVOS);
+          }}
+        />
+      ) : null}
       {workbook && copiaDelEquipo && copiaDelEquipo.formId === activeFormId ? (
         <AvisoCopiaDelEquipo savedAt={copiaDelEquipo.copia.savedAt} onRecuperar={recuperarCopia} onDescartar={cerrarCopia} />
       ) : null}

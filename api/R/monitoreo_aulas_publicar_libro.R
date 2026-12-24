@@ -512,7 +512,7 @@ monitoreo_aulas_publicar_libro <- function(spreadsheet_id,
       409, "E_AULAS_LIBRO_SIN_CADENAS",
       paste0(
         if (n_sin == 1L) "1 fila del plan iría" else sprintf("%d filas del plan irían", n_sin),
-        " al Sheets sin su código de cadena (titular_operational_code): ",
+        " al Sheets sin su código de cadena: ",
         paste(utils::head(codigos, 12L), collapse = ", "), ". ",
         if (n_sin == 1L) "Con ella" else "Con ellas",
         ", todo lo que cuenta por cadena cuenta de más (\"Aulas del diseño\" de ",

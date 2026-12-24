@@ -137,7 +137,7 @@
   # Un error inesperado no viaja con su mensaje crudo (puede traer rutas): va un error_id que se busca en el stderr.
   error_id <- .api_error_id()
   message(sprintf("[prosecnur-app] E_INTERNAL %s: %s", error_id, conditionMessage(e)))
-  list(ok = FALSE, error = list(code = "E_INTERNAL", status = 500L, message = sprintf("Error interno del servidor (ref. %s).", error_id),
+  list(ok = FALSE, error = list(code = "E_INTERNAL", status = 500L, message = mensaje_error_interno(error_id),
                                 details = list(error_id = error_id)))
 }
 

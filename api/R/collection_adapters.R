@@ -476,8 +476,8 @@ COLLECTION_CONNECTION_PROFILE_ID_PATTERN <- "^[A-Za-z0-9_-]{1,64}$"
   stop_api(
     422, "E_COLLECTION_DEPLOYMENT_INVALID",
     paste(
-      "El perfil de conexión no es un identificador válido (letras, números, '_' o '-',",
-      "hasta 64 caracteres). Elige un perfil de la lista; no pegues el token aquí."
+      "El perfil de conexión no es un identificador válido (letras, números, \"_\" o \"-\",",
+      "hasta 64 caracteres). Elige un perfil de la lista. El token no va en este campo."
     ),
     details = list(
       field = "target.connection_profile_id",

@@ -3908,10 +3908,10 @@ mount_analitica <- function(pr) {
       v <- as.character(parsed$version %||% "")
       if (!startsWith(v, "analitica/")) {
         stop_api(400, "E_BAD_VERSION",
-          sprintf("JSON no es de analítica (version='%s'). Se espera 'analitica/1.x'.", v))
+          "El archivo no es una configuración exportada desde Analítica.")
       }
       cfg <- parsed$config
-      if (is.null(cfg)) stop_api(400, "E_NO_CONFIG", "El JSON no trae 'config'.")
+      if (is.null(cfg)) stop_api(400, "E_NO_CONFIG", "El archivo no es una configuración exportada desde Analítica.")
       .analitica_config_set(sid, cfg)
       list(ok = TRUE, imported_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
     })) |>

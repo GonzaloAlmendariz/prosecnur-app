@@ -642,7 +642,7 @@
   s <- session_get(sid)
   xlsform_files <- Filter(function(f) f$kind == "xlsform", s$files)
   if (length(xlsform_files) == 0) {
-    stop_api(409, "E_NO_XLSFORM", "No XLSForm uploaded yet. Upload one with kind='xlsform' first.")
+    stop_api(409, "E_NO_XLSFORM", "El estudio todavía no tiene formulario. Súbelo en Carga.")
   }
   xlsform_files[[length(xlsform_files)]]
 }
@@ -651,7 +651,7 @@
   s <- session_get(sid)
   data_files <- Filter(function(f) f$kind %in% c("data", "sav"), s$files)
   if (length(data_files) == 0) {
-    stop_api(409, "E_NO_DATA", "No data file uploaded yet. Upload with kind='data' or 'sav' first.")
+    stop_api(409, "E_NO_DATA", "El estudio todavía no tiene respuestas. Súbelas en Carga.")
   }
   data_files[[length(data_files)]]
 }
@@ -1159,7 +1159,7 @@ mount_validacion <- function(pr) {
       scope <- .get_base_scope(sid, base)
       if (is.null(scope$plan_result)) {
         stop_api(409, "E_NO_PLAN",
-                 "Primero construye el plan con POST /api/validacion/v2/instrumento/plan.")
+                 "Primero construye el plan de validación.")
       }
       files <- .resolve_base_files(sid, base)
       inst <- leer_xlsform_limpieza(files$xlsform$path, verbose = FALSE)
@@ -1260,7 +1260,7 @@ mount_validacion <- function(pr) {
       scope <- .get_base_scope(sid, base)
       if (is.null(scope$evaluacion)) {
         stop_api(409, "E_NO_AUDITORIA",
-                 "Primero corre la auditoría con POST /api/validacion/v2/instrumento/auditoria")
+                 "Primero ejecuta la auditoría.")
       }
       ev <- scope$evaluacion
       resumen <- ev$resumen

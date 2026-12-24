@@ -265,7 +265,7 @@
 .sm_mb_normalize_source_spec <- function(x, fallback = list()) {
   x <- x %||% list()
   survey_id <- .sm_mb_scalar(x$survey_id %||% x$id %||% fallback$survey_id, "")
-  if (!nzchar(survey_id)) stop_api(400, "E_SM_SURVEY_ID", "Cada fuente SurveyMonkey necesita survey_id.")
+  if (!nzchar(survey_id)) stop_api(400, "E_SM_SURVEY_ID", "Cada fuente de SurveyMonkey necesita una encuesta elegida.")
   collector_ids <- unique(c(
     .sm_mb_char_vector(x$collector_ids),
     .sm_mb_char_vector(x$collector_id)
@@ -322,7 +322,7 @@
     channel <- .sm_mb_source_channel(x)
     consent_var <- .sm_mb_consent_from_spec(x)
     validation_exclusion_profile <- .sm_mb_validation_exclusion_profile(x, collection_strategy)
-    if (!nzchar(survey_id)) stop_api(400, "E_SM_SURVEY_ID", "Cada encuesta necesita survey_id.")
+    if (!nzchar(survey_id)) stop_api(400, "E_SM_SURVEY_ID", "Falta elegir la encuesta en una de las fuentes de SurveyMonkey.")
     spec <- list(
       survey_id = survey_id,
       pais = pais,
@@ -863,7 +863,7 @@ sm_multibase_inspect_survey <- function(survey_id,
                                         base_url = "https://api.surveymonkey.com/v3",
                                         response_limit = 5L) {
   survey_id <- .sm_mb_scalar(survey_id, "")
-  if (!nzchar(survey_id)) stop_api(400, "E_SM_SURVEY_ID", "Falta survey_id.")
+  if (!nzchar(survey_id)) stop_api(400, "E_SM_SURVEY_ID", "Elige una encuesta de SurveyMonkey.")
   response_limit <- suppressWarnings(as.integer(response_limit %||% 5L))
   if (is.na(response_limit)) response_limit <- 5L
   response_limit <- max(1L, min(response_limit, 20L))
@@ -1060,7 +1060,7 @@ sm_multibase_collectors <- function(survey_id,
                                     token,
                                     base_url = "https://api.surveymonkey.com/v3") {
   survey_id <- .sm_mb_scalar(survey_id, "")
-  if (!nzchar(survey_id)) stop_api(400, "E_SM_SURVEY_ID", "Falta survey_id.")
+  if (!nzchar(survey_id)) stop_api(400, "E_SM_SURVEY_ID", "Elige una encuesta de SurveyMonkey.")
   collectors <- sm_api_fetch_collectors(
     survey_id = survey_id,
     token = token,
