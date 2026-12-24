@@ -21,7 +21,6 @@
 .pulso-mapi-mini .is-t4 { fill: var(--pulso-primary); }
 .pulso-mapi-mini .is-publico-1 { fill: var(--pulso-primary); }
 .pulso-mapi-mini .is-publico-2 { fill: var(--pulso-accent-violet); }
-.pulso-mapi-mini .is-publico-3 { fill: var(--pulso-warn-accent); }
 .pulso-mapi-tipos button:disabled .pulso-mapi-mini { filter: grayscale(1); }
 .pulso-mapi-motivo { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
 

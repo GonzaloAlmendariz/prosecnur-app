@@ -8,28 +8,32 @@ const ROTULO: Readonly<Record<TipoBarra, string>> = { pregunta: "Una pregunta", 
 const TITULO: Readonly<Record<TipoBarra, string>> = {
   pregunta: "Varias preguntas de la misma escala, una barra por pregunta",
   grupo: "Una o más preguntas divididas por sexo, ciclo, sede u otra variable",
-  publico: "El mismo tema en docentes, estudiantes u otros públicos",
+  publico: "Uno o más enunciados, y en cada uno una barra por público",
 };
 
 /** Anchos de los cuatro tramos de cada barra: una escala cualquiera, sin datos. */
-const TRAMOS = [[6, 8, 14, 12], [4, 11, 13, 12], [9, 9, 12, 10]];
+const TRAMOS = [[6, 8, 12, 10], [4, 11, 11, 10], [9, 9, 10, 8], [5, 7, 13, 11]];
+/** Dónde va cada barra y cada enunciado, como en la lámina: el enunciado a la izquierda de las barras que le tocan. */
+const BARRAS: Readonly<Record<TipoBarra, readonly number[]>> = { pregunta: [4, 15, 26], grupo: [4, 15, 26], publico: [2, 10, 21, 29] };
+const ENUNCIADOS: Readonly<Record<TipoBarra, readonly number[]>> = { pregunta: [], grupo: [18], publico: [9, 28] };
 
 export function MiniaturaTipo({ tipo }: { tipo: TipoBarra }) {
-  // Con grupos o públicos las barras van debajo del título de su pregunta o de su tema.
-  const inicio = tipo === "pregunta" ? 4 : 11;
-  const paso = tipo === "pregunta" ? 11 : 9;
   return (
     <svg className="pulso-mapi-mini" viewBox="0 0 64 36" aria-hidden="true">
-      {tipo !== "pregunta" && <rect className="is-titulo" x="2" y="3" width="30" height="3" rx="1.5" />}
-      {TRAMOS.map((tramos, i) => {
-        const y = inicio + i * paso;
-        let x = 22;
+      {ENUNCIADOS[tipo].map((centro) => (
+        <g key={centro} className="is-titulo">
+          <rect x="1" y={centro - 3.5} width="12" height="2.5" rx="1.25" />
+          <rect x="1" y={centro + 1} width="9" height="2.5" rx="1.25" />
+        </g>
+      ))}
+      {BARRAS[tipo].map((y, i) => {
+        let x = 26;
         return (
-          <g key={i}>
+          <g key={y}>
             {tipo === "publico"
-              ? <circle className={`is-publico-${i + 1}`} cx="14" cy={y + 3} r="3" />
-              : <rect className="is-rotulo" x={tipo === "pregunta" ? 2 : 8} y={y + 1.5} width={tipo === "pregunta" ? [16, 13, 15][i] : 9} height="3" rx="1.5" />}
-            {tramos.map((w, k) => {
+              ? <circle className={`is-publico-${(i % 2) + 1}`} cx="20" cy={y + 3} r="2.5" />
+              : <rect className="is-rotulo" x={tipo === "pregunta" ? 2 : 16} y={y + 1.5} width={tipo === "pregunta" ? [20, 16, 18][i] : 7} height="3" rx="1.5" />}
+            {TRAMOS[i].map((w, k) => {
               const rect = <rect key={k} className={`is-t${k + 1}`} x={x} y={y} width={w} height="6" />;
               x += w;
               return rect;
