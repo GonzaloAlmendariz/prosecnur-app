@@ -2309,6 +2309,8 @@ export default function XlsformEditorPage() {
     const r = resultado as ReturnType<typeof insertarEn> | null;
     if (!r) return;
     if (r.listName) setCatalogFocus(r.listName);
+    // Igual que "Añadir pieza" y Ctrl N: lo que se escribe enseguida va al texto de la pieza nueva.
+    if (baseType !== "calculate" && baseType !== "hidden") pedirFocoAlCrear(r.name);
     selectBuilderFocus({ kind: "survey", rowIndex: r.rowIndex });
   }
 
